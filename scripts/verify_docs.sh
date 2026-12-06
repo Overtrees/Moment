@@ -128,6 +128,22 @@ EXEMPT_FILE_TOKEN = {
      "rust/apps/ios/app/MomentXSel.swift"),
     ("docs/reports/impl_cross_block_selection_p1.md",
      "rust/apps/ios/app/MomentXSelBridge.swift"),
+    # 以下六条 2026-12-06 主干合并批登记：Web 线报告
+    # 引用已退役/更名文件，皆历史记录、正文不回改。
+    # gen_splash_svg.py 随开屏 Rust 页化（84b8bd09）
+    # 退役删除；splash_art.rs 为该报告自身的删除
+    # 记录；开发规范.md 为 DEVELOPMENT.md 旧名；
+    # diag 规格源报告未入仓（仅存于线内引用）。
+    ("docs/reports/feat_web_splash_replica.md",
+     "scripts/gen_splash_svg.py"),
+    ("docs/reports/fix_web_root_converge.md",
+     "scripts/gen_splash_svg.py"),
+    ("docs/reports/fix_web_splash_single_file.md",
+     "rust/apps/web/src/splash_art.rs"),
+    ("docs/reports/fix_web_weather_inject.md",
+     "开发规范.md"),
+    ("docs/reports/feat_web_scrolltrace_diag_20261205.md",
+     "docs/reports/diag_web_bg_seam_redux_20261205.md"),
 }
 
 def exempt(rel, tok):

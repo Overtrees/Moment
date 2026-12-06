@@ -1,6 +1,7 @@
 // 探针（批 1 bridge.rs）：输入/组字/粘贴/选区九项——
 // B-11 组字结束重放、B-5 beforeinput 三指撤销、B-10 全局
-// 撤销兜底、B-8 xsel 跨块粘贴（双侧量测口径：按行落块）、
+// 撤销兜底、B-8 跨段选区粘贴（S4 改判：原生拖选 + 原生守
+// 卫 replaceRange，双侧量测口径：按行落块）、
 // B-9 音乐胶囊粘贴分流+错位回收、B-13 原子块点击插段区
 // 分档、B-12 方向键目标列会话、MD-C5 包裹空白外置、
 // D-1 斜杠触发抑制。Chromium 口径。
@@ -101,7 +102,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'bridge_input.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.primary');
+await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 
 async function openMemo(id) {
@@ -110,6 +111,24 @@ async function openMemo(id) {
   await page.waitForTimeout(700);
 }
 async function clickBlockCenter(bid) {
+  // 就绪门（2026-12-06 漂移根治，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：导航后
+  // #mn-splash 全屏覆盖层（fixed/inset:0/z-5900）须等接管
+  // （takeover，Diag SPLASH phase 口径约 1.5–1.9s）才退场，
+  // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
+  // 中 splash 的 SVG、焦点恒停 BODY、键入全数落空（D-1
+  // 对照红的实测形态）。先等覆盖退场 + 编辑根动画落定
+  // （条件轮询、非固定睡眠），点击后验证光标确落入目标
+  // 块，未落入则重点一次（与 B-8 就绪门口径统一）。模
+  // 型断言一字未动。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
   const pt = await page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
     const r = el.getBoundingClientRect();
@@ -117,6 +136,15 @@ async function clickBlockCenter(bid) {
   }, bid);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForTimeout(250);
+  const landed = await page.evaluate((b) => {
+    const el = document.querySelector('[data-bid="' + b + '"]');
+    const s = window.getSelection();
+    return !!(el && s && s.rangeCount && el.contains(s.anchorNode));
+  }, bid);
+  if (!landed) {
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(250);
+  }
 }
 async function setCaret(bid, off) {
   return page.evaluate(([b, off]) => {
@@ -208,6 +236,21 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(400);
 let docB10 = await readDoc(page, '桥探针B10');
 ok('B-10 前置：拆块后共 4 块', !!docB10 && docB10.length === 4, 'n=' + (docB10 || []).length);
+// 就绪门补全（2026-12-06 普查补全线，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：B-13/B-10
+// 的卡区裸 mouse.click 此前无门——openMemo 的固定 700ms
+// 落在 #mn-splash 覆盖窗内时点击被覆盖层吞（本轮实跑虽
+// 过、形态与 D-1 同根）。首个裸点击前先等覆盖退场 + 编
+// 辑根动画落定（条件轮询、上限 15s）；同页会话内开屏不
+// 再现，后续三击同门覆盖。判据一字未动。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 // B-13 卡片左侧区（x=10）：不应插段（旧口径会插），只选中
 let itcRect = await page.evaluate(() => { const w = document.querySelector('[data-wrapbid="pb10-itc"]'); const r = w.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
 await page.mouse.click(itcRect.left + 10, itcRect.top + itcRect.height / 2);
@@ -244,8 +287,20 @@ await page.waitForTimeout(500);
 docB10 = await readDoc(page, '桥探针B10');
 ok('B-10 标题 input 内 Ctrl+Z 不触发应用撤销', !!docB10 && docB10.length === 5, 'n=' + (docB10 || []).length);
 
-// ---------- B-8：xsel 跨块粘贴（量测口径：按行落块） ----------
-async function xselPaste(memoId, text) {
+// ---------- B-8：跨段选区粘贴（量测口径：按行落块） ----------
+// S4 改判（断言血统）：选区生成由桥内虚拟选区（指针接管）
+// 改判浏览器原生拖选——夹具三段同属一个游程宿主，真实鼠
+// 标拖选即原生跨段选区；粘贴经原生守卫臂（paste 监听
+// nativeSpan）落 replaceRange，模型侧按行落块口径不变。
+// 批七修复线量法修正（断言血统）：S5 复跑实证——页面初载、
+// 宿主未聚焦时直接拖拽，无头 Chromium 不在宿主内成形选区
+// （选区飘移至页眉文本、activeElement 停在 BODY），粘贴遂
+// 落普通 caret 路、模型形态被误读为粘贴臂缺陷；同流程先点
+// 入块内聚焦后，拖选成形且守卫臂逐字正确（Diag 实证
+// replace range pb8-1@2..pb8-3@2）。真实用户拖选前必先点
+// 入编辑器，故量法补聚焦前置 + 选区成形前置断言（成形失
+// 败即红在前置、不再误判粘贴面）；模型断言一字未动。
+async function spanPaste(memoId, text) {
   await openMemo(memoId);
   const pt = async (bi, off) => page.evaluate(([bi, off]) => {
     const els = [...document.querySelectorAll('.editor-body [data-bid]')];
@@ -259,9 +314,42 @@ async function xselPaste(memoId, text) {
     return null;
   }, [bi, off]);
   const p0 = await pt(0, 2); const p1 = await pt(2, 2);
+  // 就绪门（批七修复线复验补强）：进场 slideIn 未落定时
+  // 点位随动画位移、桥未就绪时点击被画布吞——旧版仅等
+  // 700ms，机器繁忙时点击落空、拖拽在编辑区外成形（实
+  // 测 activeElement=BODY、选区不在任何块内）。等动画
+  // 落定（highlight 冒烟同款判据）+ 点后断言光标确在首
+  // 块内，未在位则重点一次。
+  await page.waitForFunction(
+    () => { const r = document.querySelector('#editor-root'); return !r || r.getAnimations().length === 0; },
+    null,
+    { timeout: 8000, polling: 100 }
+  ).catch(() => {});
+  const caretInFirst = () => page.evaluate(() => {
+    const s = window.getSelection();
+    const n = s && s.anchorNode;
+    const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+    const b = el && el.closest ? el.closest('[data-bid]') : null;
+    const els = [...document.querySelectorAll('.editor-body [data-bid]')];
+    return !!b && els[0] && b === els[0];
+  });
+  await page.mouse.click(p0.x, p0.y);
+  await page.waitForTimeout(300);
+  if (!(await caretInFirst())) {
+    await page.mouse.click(p0.x, p0.y);
+    await page.waitForTimeout(300);
+  }
   await page.mouse.move(p0.x, p0.y); await page.mouse.down();
   await page.mouse.move(p1.x, p1.y, { steps: 12 }); await page.waitForTimeout(150); await page.mouse.up();
   await page.waitForTimeout(300);
+  const spanFormed = await page.evaluate(() => {
+    const s = window.getSelection();
+    if (!s.rangeCount || s.isCollapsed) return false;
+    const nb = (n) => { const el = n.nodeType === 1 ? n : n.parentElement; const b = el && el.closest ? el.closest('[data-bid]') : null; return b ? b.dataset.bid : null; };
+    const a = nb(s.anchorNode); const f = nb(s.focusNode);
+    return !!a && !!f && a !== f;
+  });
+  ok('B-8 前置：原生跨段选区成形（' + memoId + '）', spanFormed);
   await page.evaluate((t) => {
     const el = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-bid]') ? document.activeElement : document.querySelector('.editor-body [data-bid]');
     const ev = new Event('paste', { bubbles: true, cancelable: true });
@@ -270,12 +358,12 @@ async function xselPaste(memoId, text) {
   }, text);
   await page.waitForTimeout(1200);
 }
-await xselPaste('pb-b8a', 'x\ny\n\nz');
+await spanPaste('pb-b8a', 'x\ny\n\nz');
 const docB8a = await readDoc(page, '桥探针B8甲');
-ok('B-8 xsel 粘贴 x\\ny\\n\\nz 按行落块（与原版量测一致）', eq((docB8a || []).map((b) => b.text), ['aax', 'y', '', 'zcc']), JSON.stringify((docB8a || []).map((b) => b.text)));
-await xselPaste('pb-b8b', 'XX');
+ok('B-8 跨段粘贴 x\\ny\\n\\nz 按行落块（与原版量测一致）', eq((docB8a || []).map((b) => b.text), ['aax', 'y', '', 'zcc']), JSON.stringify((docB8a || []).map((b) => b.text)));
+await spanPaste('pb-b8b', 'XX');
 const docB8b = await readDoc(page, '桥探针B8乙');
-ok('B-8 xsel 粘贴单行整段替换为一块', eq((docB8b || []).map((b) => b.text), ['aaXXcc']), JSON.stringify((docB8b || []).map((b) => b.text)));
+ok('B-8 跨段粘贴单行整段替换为一块', eq((docB8b || []).map((b) => b.text), ['aaXXcc']), JSON.stringify((docB8b || []).map((b) => b.text)));
 
 // ---------- B-9：音乐胶囊粘贴事务 ----------
 async function musicStatus(title) {

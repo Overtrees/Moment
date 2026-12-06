@@ -74,7 +74,7 @@ async function bootOnce(page, rec, url) {
   const t0 = Date.now();
   rec.t0 = t0;
   const nav = page.goto(url, { waitUntil: 'commit', timeout: 180000 }).catch((e) => { rec.navErr = String(e); });
-  // 轮询启动完成信号：localStorage moment_boot_ok 出现/变化 或 #main .splash 消失且 #main 有子节点
+  // 轮询启动完成信号：localStorage moment_boot_ok 出现/变化 或开屏覆盖层 #mn-splash 消失且 #main 有子节点（2026-12-01 开屏迁外壳覆盖层后改判，原 #main .splash 口径退役）
   // evaluate 加 2.5s 竞速：页面主线程忙等时单次 evaluate 会无限
   // 堵住轮询（旧版在本地源实测），竞速超时按未启动继续轮。
   let bootedAt = 0, fcp = 0;
@@ -85,7 +85,7 @@ async function bootOnce(page, rec, url) {
         page.evaluate(() => {
         let ok = null;
         try { ok = localStorage.getItem('moment_boot_ok'); } catch {}
-        const splash = !!document.querySelector('#main .splash');
+        const splash = !!document.querySelector('#mn-splash');
         const mainKids = document.querySelector('#main')?.childElementCount || 0;
         const paints = performance.getEntriesByType('paint');
         const f = paints.find((p) => p.name === 'first-contentful-paint');

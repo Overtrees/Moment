@@ -117,23 +117,41 @@ pub(super) fn plain_len(node: &Node) -> usize {
     node.plain_text().encode_utf16().count()
 }
 
-/// 字数口径逐字对原版 editor.js:2454：只统计顶层 paragraph 块
-/// 的第一个叶子的文本（去掉 \n）。标题/待办/列表等不计入——
-/// 此前按全块纯文本统计，看展备忘多出标题 4 字（118 vs 114）。
-/// 长度按 JS String.length（UTF-16 码元）计：原版是 .length，
-/// emoji 等星光平面字符算 2——此前按 chars() 计，混排夹具
-/// 编辑页字数 232 vs 原版 233，差的就是一个 😀。
-pub(super) fn orig_char_count(doc: &[Node]) -> usize {
+/// 字数口径（2026-12-05 用户改判，双端同规，定义全文见
+/// 报告 fix_wordcount_all_text_20261205）：计入全部文本块
+/// 的纯文本——paragraph / heading / quote / todo /
+/// callout / codeBlock 与列表（bulleted-list /
+/// numbered-list，plain_text 递归含全部列表项与嵌套
+/// 列表）；原子/卡片块（image / gallery / video /
+/// musicCard / link-card / imgTextCard / imageTextRow /
+/// attachment / divider 等）不计，callout 型式标题是
+/// i18n 固定文案、不在 children 内、天然不计。取文本
+/// = 块纯文本（行内标记去除后的全部文本，含链接文字；
+/// MD 段仍是 paragraph、取源码文本）。算法沿旧规：逐块
+/// 纯文本去 \n、按 JS String.length（UTF-16 码元）计长，
+/// emoji 等星光平面字符算 2。
+/// 旧口径（原版 editor.js:2454 复刻）只计顶层 paragraph
+/// 首叶子文本——全待办篇恒 0 字即本次改判缘起；首叶子
+/// quirk 与原生整段计法的余差（F7 A-2 登记）随双端统一
+/// 整块纯文本一并销账。
+pub(super) fn char_count(doc: &[Node]) -> usize {
     doc.iter()
-        .filter(|n| n.block_type() == Some("paragraph"))
-        .map(|n| {
-            n.children
-                .as_ref()
-                .and_then(|c| c.first())
-                .and_then(|f| f.text.as_ref())
-                .map(|t| t.replace('\n', "").encode_utf16().count())
-                .unwrap_or(0)
+        .filter(|n| {
+            matches!(
+                n.block_type(),
+                Some(
+                    "paragraph"
+                        | "heading"
+                        | "quote"
+                        | "todo"
+                        | "callout"
+                        | "codeBlock"
+                        | "bulleted-list"
+                        | "numbered-list"
+                )
+            )
         })
+        .map(|n| n.plain_text().replace('\n', "").encode_utf16().count())
         .sum()
 }
 
@@ -320,11 +338,8 @@ pub(super) fn normalize_inline_forms(doc: &mut Vec<Node>) -> usize {
 /// use-editor-dom.js:117-132 还原为单个源码段（其余块消
 /// 失）。Rust 块流在渲染层等价成组，点击时把模型合并回
 /// 首块（见 MergedListPreview），存储形态不变（段落文本本
-/// 就可含 \n）。
-pub(super) enum FlowRun {
-    Single(usize),
-    ListGroup(Vec<usize>),
-}
+/// 就可含 \n）。成组划分在 render.rs 的 text_runs（S2 起
+/// 取代旧 flow_runs/FlowRun，组员判定仍为本函数单点）。
 
 /// 组员资格（原版 LIST_RE，md-blocks.js:9）：段落修剪后以
 /// [-*] 或 数字. 开头（后跟空白）；且非源码编辑/聚焦态、
@@ -362,39 +377,6 @@ pub(super) fn is_list_group_member(
         i += 1;
     }
     i > 0 && i + 1 < b.len() && b[i] == b'.' && (b[i + 1] as char).is_whitespace()
-}
-
-/// 把 [start, end) 区间的块序切成渲染单元（同流内成组，
-/// 不跨调用方给定的区间边界 = 不跨栏）。
-pub(super) fn flow_runs(
-    doc: &[Node],
-    range: std::ops::Range<usize>,
-    kinds: &[bool],
-    editing_id: Option<&str>,
-    active_id: Option<&str>,
-) -> Vec<FlowRun> {
-    let mut runs = Vec::new();
-    let mut i = range.start;
-    while i < range.end {
-        if is_list_group_member(&doc[i], kinds[i], editing_id, active_id) {
-            let mut j = i + 1;
-            while j < range.end
-                && is_list_group_member(&doc[j], kinds[j], editing_id, active_id)
-            {
-                j += 1;
-            }
-            if j - i >= 2 {
-                runs.push(FlowRun::ListGroup((i..j).collect()));
-            } else {
-                runs.push(FlowRun::Single(i));
-            }
-            i = j;
-        } else {
-            runs.push(FlowRun::Single(i));
-            i += 1;
-        }
-    }
-    runs
 }
 
 /// 占位符显隐的空判定（B-14，原版 editor.js 正文宿主
@@ -711,7 +693,7 @@ pub(super) fn layout_json(layout: &Option<moment_core::MemoLayout>) -> Option<St
 
 /// 把 layout 快照写回总数据（撤销/重做恢复）：None 清空
 /// 锚、回到无锚规范分界。写后由调用方 persist 一并落盘
-/// （build_backup 保留 memo.layout，锚随之持久化）。实例
+/// （build_memo_update 保留 memo.layout，锚随之持久化）。实例
 /// layout 信号同笔镜像——写回总数据的每个 layout 写点都
 /// 须同步实例态，读口（layout_json）才恒与存量一致。
 pub(super) fn apply_memo_layout(
@@ -1154,6 +1136,85 @@ mod outside_survives_tests {
             &blk("numbered-list", Some(vec![item("项")])),
             true
         ));
+    }
+}
+
+#[cfg(test)]
+mod char_count_tests {
+    use super::*;
+
+    // 直构字面量（同 outside_survives_tests 口径）。
+    fn blk(ty: &str, children: Option<Vec<Node>>) -> Node {
+        Node {
+            node_type: Some(ty.to_string()),
+            id: Some("x".to_string()),
+            children,
+            ..Default::default()
+        }
+    }
+
+    fn item(text: &str) -> Node {
+        Node {
+            node_type: Some("list-item".to_string()),
+            children: Some(vec![text_node(text)]),
+            ..Default::default()
+        }
+    }
+
+    fn tb(ty: &str, text: &str) -> Node {
+        blk(ty, Some(vec![text_node(text)]))
+    }
+
+    /// 改判头条：全待办篇不再恒 0——待办文本全额计入
+    /// （旧 paragraph 单集口径下此夹具为 0；《装修踩坑
+    /// 清单》装机实报即此形态）。
+    #[test]
+    fn all_todo_doc_counts_todo_text() {
+        let doc = vec![tb("todo", "厨房插座带开关"), tb("todo", "防水试验")];
+        assert_eq!(char_count(&doc), 11);
+    }
+
+    /// 文本块全集同计：标题/段落/引用/提示/代码块/列表
+    /// （含嵌套递归）；段落内 \n 去除、星光平面字符
+    /// 按 UTF-16 码元算 2（算法沿旧规）。
+    #[test]
+    fn all_text_blocks_count_with_utf16_and_newline_rules() {
+        let nested = blk("numbered-list", Some(vec![item("丙丁")]));
+        let parent_item = Node {
+            node_type: Some("list-item".to_string()),
+            children: Some(vec![text_node("乙"), nested]),
+            ..Default::default()
+        };
+        let doc = vec![
+            tb("heading", "标题"),              // 2
+            tb("paragraph", "正文😀"),          // 2 + 2
+            tb("paragraph", "甲\n乙"),          // 2（\n 去除）
+            tb("quote", "引言"),                // 2
+            tb("callout", "提示正文"),          // 4
+            tb("codeBlock", "fn main() {}"),    // 12
+            blk("bulleted-list", Some(vec![item("甲"), parent_item])), // 1+1+2
+        ];
+        assert_eq!(char_count(&doc), 30);
+    }
+
+    /// 负对照：原子/卡片块即使带文本载荷（meta 标题、
+    /// 图文卡 text）也不计；空文档与空段落为 0。
+    #[test]
+    fn atomic_cards_and_empty_doc_count_zero() {
+        let mut card = blk("imgTextCard", None);
+        card.text = Some("图文说明".to_string());
+        let mut link = blk("link-card", None);
+        link.meta = Some(serde_json::json!({"title": "标题"}));
+        let doc = vec![
+            blk("image", None),
+            blk("gallery", None),
+            blk("divider", None),
+            card,
+            link,
+        ];
+        assert_eq!(char_count(&doc), 0);
+        assert_eq!(char_count(&[]), 0);
+        assert_eq!(char_count(&[tb("paragraph", "")]), 0);
     }
 }
 

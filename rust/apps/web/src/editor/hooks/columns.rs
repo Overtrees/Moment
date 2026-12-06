@@ -128,20 +128,26 @@ let mut col_anchor_done = use_signal(|| false);
             left: Some(left.to_vec()),
             right: Some(right.to_vec()),
         };
-        let mut backup = data.read().clone();
-        if let Some(m) = backup
-            .memos
-            .iter_mut()
-            .find(|m| m.id.to_string() == memo_id)
-        {
+        let mut memo = persist::memo_clone(&data.read(), &memo_id);
+        if let Some(m) = memo.as_mut() {
             m.layout = Some(new_layout.clone());
         }
-        data.set(backup.clone());
+        if let Some(m) = &memo {
+            apply_memo_to_data(data, m);
+        }
         layout_sig.set(Some(new_layout));
         diag::log("EDIT", &format!("column anchor captured boundary={b}"));
-        let mid = memo_id.clone();
+        let envelope = persist::Envelope::of(&data.read());
         spawn(async move {
-            save_backup_delta(&backup, Some(&mid), None).await;
+            if let Some(m) = memo {
+                let delta = persist::MemoDelta {
+                    upsert: Some(m),
+                    delete: None,
+                    avatars_changed: false,
+                    envelope,
+                };
+                save_memo_delta(&delta).await;
+            }
         });
     });
 }

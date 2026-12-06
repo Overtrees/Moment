@@ -80,7 +80,9 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', '/tmp/ms_check_left.zip');
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.primary');
+// P-05 双钮随迁（2026-12-03 合流批二轮）：primary 已是「合并导入」，
+// 本探针要整库替换夹具，改点「替换导入」副钮（同合流批一轮 57 处口径）。
+await page.click('.backup-modal .backup-btn:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 });

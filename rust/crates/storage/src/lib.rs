@@ -139,6 +139,58 @@ impl moment_core::AttachmentSink for StagingSink<'_> {
     }
 }
 
+/// 写侧附件来源（与 StagingSink 对偶）：ids 先行全取
+/// （仅 id 文本，量级可忽略），字节经 blob_open 增量读
+/// 流出、写方逐块拉取——导出峰值内存与附件总量、最大
+/// 单附件均解耦（impl_backup_streaming_write）。
+struct SqliteAttachmentSource<'a> {
+    conn: &'a Connection,
+    ids: Vec<String>,
+}
+
+impl<'a> SqliteAttachmentSource<'a> {
+    fn load(conn: &'a Connection) -> Result<Self> {
+        let mut stmt = conn.prepare("SELECT id FROM attachments ORDER BY id")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut ids = Vec::new();
+        for row in rows {
+            ids.push(row?);
+        }
+        Ok(Self { conn, ids })
+    }
+}
+
+impl moment_core::AttachmentSource for SqliteAttachmentSource<'_> {
+    fn ids(&self) -> Vec<String> {
+        self.ids.clone()
+    }
+
+    fn open(
+        &mut self,
+        id: &str,
+    ) -> std::result::Result<
+        Box<dyn std::io::Read + '_>,
+        moment_core::BackupZipError,
+    > {
+        let to_io = |e: rusqlite::Error| {
+            moment_core::BackupZipError::Io(std::io::Error::other(e))
+        };
+        let rowid: i64 = self
+            .conn
+            .query_row(
+                "SELECT rowid FROM attachments WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )
+            .map_err(to_io)?;
+        let blob = self
+            .conn
+            .blob_open("main", "attachments", "data", rowid, true)
+            .map_err(to_io)?;
+        Ok(Box::new(blob))
+    }
+}
+
 /// 测试便利层：收集 sink 解析（附件在 sink 侧集成内存
 /// 字节，便于逐值对账）。
 #[cfg(test)]
@@ -156,6 +208,17 @@ pub enum StoreError {
     Json(serde_json::Error),
     Backup(moment_core::BackupZipError),
     Io(std::io::Error),
+    /// 全量收敛的收缩安全闸拒绝（B-7 根治）：提交快照
+    /// 相对库内现存篇数异常收缩（空快照或差集删除过半
+    /// 且绝对量超下限），整笔拒绝、库零改动——差集删除
+    /// 自此只在「提交方即全库真值持有者」的全量路径可
+    /// 达，且有下限保护，客户端快照异常收缩不再能把
+    /// 删除提交进库再被单向对账放大。
+    SyncShrinkRefused {
+        existing: usize,
+        submitted: usize,
+        would_delete: usize,
+    },
 }
 
 impl std::fmt::Display for StoreError {
@@ -165,6 +228,14 @@ impl std::fmt::Display for StoreError {
             StoreError::Json(e) => write!(f, "json: {e}"),
             StoreError::Backup(e) => write!(f, "backup: {e}"),
             StoreError::Io(e) => write!(f, "io: {e}"),
+            StoreError::SyncShrinkRefused {
+                existing,
+                submitted,
+                would_delete,
+            } => write!(
+                f,
+                "sync shrink refused: existing={existing} submitted={submitted} would_delete={would_delete}"
+            ),
         }
     }
 }
@@ -227,6 +298,17 @@ pub struct SyncStats {
     pub upserted: usize,
     pub deleted: usize,
     pub unchanged: usize,
+}
+
+/// renormalize_library 的结果账：changes 为归一变更
+/// 总数（含隔离数，与 MigrationStats::total_changes
+/// 同口径，另加 JSON 文本不可解析行的收敛数）；
+/// quarantined 为本次隔离保全的坏篇数（原文已落
+/// meta `quarantine_json`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RenormalizeOutcome {
+    pub changes: usize,
+    pub quarantined: usize,
 }
 
 /// 定删回收统计（fix_orphan_attachment_gc）：
@@ -378,6 +460,10 @@ impl Store {
             std::io::BufReader::new(file),
             &mut sink,
         )?;
+        // 覆盖门（B-2 根治）：manifest 声明的附件缺包内
+        // 条目即整包拒绝——落库即留悬空引用，校验不过
+        // 活库逐字节不动（暂存随函数退出清理）。
+        pkg.require_complete()?;
         let stats = self.apply_package(&pkg, true)?;
         Ok((stats, mig))
     }
@@ -406,6 +492,7 @@ impl Store {
                 std::io::Cursor::new(bytes),
                 &mut sink,
             )?;
+            pkg.require_complete()?;
             let stats = self.apply_package(&pkg, true)?;
             Ok((stats, mig))
         } else {
@@ -414,6 +501,11 @@ impl Store {
                 std::io::Cursor::new(bytes),
                 &mut sink,
             )?;
+            // 覆盖门同口径：本面虽不落附件字节，换入的
+            // manifest 声明集就是新库的附件真源集，缺条
+            // 目的包换库后附件面（Web 的 IDB 店）永远凑
+            // 不齐声明集，同拒。
+            pkg.require_complete()?;
             let stats = self.swap_library(&pkg.backup, &pkg.manifest, None, pkg.stats)?;
             Ok((stats, mig))
         }
@@ -985,61 +1077,48 @@ impl Store {
             .and_then(|s| moment_core::manifest_parse_lenient(&s))
             .unwrap_or_default();
 
-        let mut attachments: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-        {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT id, data FROM attachments ORDER BY id")?;
-            let rows = stmt.query_map([], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
-            })?;
-            for row in rows {
-                let (id, data) = row?;
-                attachments.insert(id, data);
-            }
-        }
         let quarantine = self.meta("quarantine_json")?;
-        let bytes = match quarantine
+        let quarantine = quarantine
             .as_deref()
             .map(str::trim)
-            .filter(|q| !q.is_empty() && *q != "[]")
-        {
-            Some(q) => moment_core::write_backup_zip_with_quarantine(
-                &backup, &manifest, &attachments, q,
-            )?,
-            None => moment_core::write_backup_zip(
-                &backup, &manifest, &attachments,
-            )?,
-        };
+            .filter(|q| !q.is_empty() && *q != "[]");
         // 原子落盘（audit_perf_data_20261130 F9）：
-        // 整包先写同目录 .tmp 再 rename 替换——旧
-        // 形态直写最终路径，写半被杀留同名残包：
-        // 占导出保留 3 份的名额、可被误分享（恢复
-        // 时校验会拒、数据安全，但用户先见坏包）。
-        // tmp 名以 .tmp 结尾，不匹配保留回收的
-        // 「备份前缀 + .zip」名序口径；rename 失
-        // 败顺手清 tmp 再报。
+        // 先写同目录 .tmp 再 rename 替换——旧形态直
+        // 写最终路径，写半被杀留同名残包：占导出保留
+        // 3 份的名额、可被误分享（恢复时校验会拒、数
+        // 据安全，但用户先见坏包）。tmp 名以 .tmp 结
+        // 尾，不匹配保留回收的「备份前缀 + .zip」名
+        // 序口径；写/rename 失败顺手清 tmp 再报。
+        // 流式写出（impl_backup_streaming_write）：
+        // ZIP 直落 .tmp 文件，附件经 SqliteAttachment
+        // Source 的 BLOB 增量读逐块压入——峰值内存与
+        // 附件总量、最大单附件均解耦（旧形态：全表附
+        // 件先装内存图、再整包构建字节，两份随包大小
+        // 线性的驻留同存，实测 120MiB 包导出峰值增量
+        // 157MiB）。
         let tmp_path = zip_path.with_extension("zip.tmp");
-        std::fs::write(&tmp_path, &bytes)?;
+        let write_outcome = (|| -> Result<()> {
+            let file = std::fs::File::create(&tmp_path)?;
+            let mut source = SqliteAttachmentSource::load(&self.conn)?;
+            let mut out = moment_core::write_backup_zip_to(
+                std::io::BufWriter::new(file),
+                &backup,
+                &manifest,
+                quarantine,
+                &mut source,
+            )?;
+            out.flush()?;
+            Ok(())
+        })();
+        if let Err(e) = write_outcome {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e);
+        }
         if let Err(e) = std::fs::rename(&tmp_path, zip_path) {
             let _ = std::fs::remove_file(&tmp_path);
             return Err(e.into());
         }
         Ok(())
-    }
-
-    /// 导出时备忘按创建时间正序（与原版导出文件里的顺序同类）；
-    /// 验收按 id 对齐比较，不依赖此顺序。
-    fn list_memos_ordered_for_export(&self) -> Result<Vec<Memo>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT memo_json FROM memos ORDER BY created_ms ASC",
-        )?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
-        }
-        Ok(out)
     }
 
     fn meta(&self, key: &str) -> Result<Option<String>> {
@@ -1398,10 +1477,23 @@ impl Store {
         Ok(library_hash(&self.active_memo_hashes()?))
     }
 
-    /// 差量同步（阶段二保存路径）：应用侧给全量快照，本
-    /// 函数按逐篇哈希差量落库——内容未变的篇零写入，变
-    /// 化的单行 upsert，快照里消失的删除；avatars 与归一
-    /// 版本戳同事务更新。写放大从全库降到变更篇量级。
+    /// 收缩安全闸的绝对下限：差集删除 ≤ 本值恒放行
+    /// （小库全量收敛与归一隔离的少量掉篇不被误拦）；
+    /// 超过本值且过半才触发拒绝（见 sync_library）。
+    const SHRINK_GATE_ABS: usize = 8;
+
+    /// 全量收敛同步（加载收敛/归一写回专用）：应用侧给
+    /// 全量快照，本函数按逐篇哈希差量落库——内容未变的
+    /// 篇零写入，变化的单行 upsert，快照里消失的删除；
+    /// avatars 与归一版本戳同事务更新。
+    /// 差集删除的调用方登记（B-7 根治）：本函数是差集
+    /// 删除的唯一保留点，调用方只有三处——worker
+    /// cmd_save_sync（save_full 加载收敛，全库真值由加
+    /// 载链构造）、renormalize_library（篇数守恒校验在
+    /// 前、差集恒空）、测试。编辑保存链不经本函数：单
+    /// 篇变更走 apply_memo_delta，删除由调用方显式透
+    /// 传，不靠差集反推。差集删除带收缩安全闸（见函数
+    /// 体），异常收缩整笔拒绝。
     /// extra_meta 与 replace_library 同形：调用方的库级
     /// 戳记（has_library/纪元）随本事务同笔落盘
     /// （audit_perf_data_20261130 F8）——旧形态由 worker
@@ -1415,9 +1507,32 @@ impl Store {
     ) -> Result<SyncStats> {
         let existing: std::collections::HashMap<String, u64> =
             self.memo_hashes()?.into_iter().collect();
-        let mut stats = SyncStats::default();
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for memo in &backup.memos {
+            seen.insert(memo.id.to_string());
+        }
+        // 收缩安全闸（B-7 根治）：差集删除只在本全量收
+        // 敛路径可达，而全量提交方必须是全库真值持有者
+        // （加载收敛/归一写回）。提交相对库内异常收缩 =
+        // 提交方快照不可信（部分加载/竞态收缩），整笔拒
+        // 绝、库零改动：空快照对非空库恒拒；差集删除过
+        // 半且绝对量 > 8 亦拒（小库与归一隔离的少量掉篇
+        // 在下限内放行）。删除的正道是调用方经
+        // apply_memo_delta 显式透传 delete，不靠差集反推。
+        let would_delete = existing.keys().filter(|id| !seen.contains(*id)).count();
+        let refuse = (!existing.is_empty() && backup.memos.is_empty())
+            || (would_delete > Self::SHRINK_GATE_ABS
+                && would_delete * 2 > existing.len());
+        if refuse {
+            return Err(StoreError::SyncShrinkRefused {
+                existing: existing.len(),
+                submitted: backup.memos.len(),
+                would_delete,
+            });
+        }
+        let mut stats = SyncStats::default();
         let tx = self.conn.transaction()?;
+        seen.clear();
         for memo in &backup.memos {
             let id_text = memo.id.to_string();
             seen.insert(id_text.clone());
@@ -1458,6 +1573,54 @@ impl Store {
         Ok(stats)
     }
 
+    /// 单篇差量落库（B-1/B-7 根治后编辑保存链的存储落
+    /// 点）：至多一篇 upsert 或一篇 delete + 信封 meta，
+    /// 同一事务。成本只随变更篇大小走，与库规模无关——
+    /// 取代旧热路径「整库快照 → sync_library 全表哈希比
+    /// 对」的全量形态。
+    /// - upsert：单行写入（upsert_memo_tx，FTS 同步维护）。
+    /// - delete：调用方显式透传的删除——行 + FTS 行删除
+    ///   与孤儿回收（reclaim_orphans_tx）同事务，与
+    ///   remove_memo 的定删漏斗同实现，不靠差集反推。
+    /// - avatars_json：Some 时整值落 meta（信封变更专用
+    ///   笔，如头像设置）；delete 笔不传——删篇的死头像
+    ///   条目由回收子程按存续集摘除，传应用侧旧值反而
+    ///   会把已摘条目写回。
+    /// - 归一戳/extra_meta/种子收口戳与 sync_library 同
+    ///   纪律同事务落盘（F8）。
+    /// 返回 delete 笔的回收统计（无 delete 时 None）。
+    pub fn apply_memo_delta(
+        &mut self,
+        upsert: Option<&Memo>,
+        delete: Option<&str>,
+        avatars_json: Option<&str>,
+        seed_backfilled: bool,
+        extra_meta: &[(&str, &str)],
+    ) -> Result<Option<ReclaimStats>> {
+        let tx = self.conn.transaction()?;
+        let mut reclaim = None;
+        if let Some(memo) = upsert {
+            Self::upsert_memo_tx(&tx, memo)?;
+        }
+        if let Some(id_text) = delete {
+            tx.execute("DELETE FROM memos WHERE id_text = ?1", params![id_text])?;
+            tx.execute("DELETE FROM memos_fts WHERE id = ?1", params![id_text])?;
+            reclaim = Some(Self::reclaim_orphans_tx(&tx)?);
+        }
+        if let Some(a) = avatars_json {
+            Self::set_meta_tx(&tx, "avatars_json", a)?;
+        }
+        Self::set_meta_tx(&tx, "normalize_version", &NORMALIZE_VERSION.to_string())?;
+        for (k, v) in extra_meta {
+            Self::set_meta_tx(&tx, k, v)?;
+        }
+        if seed_backfilled {
+            Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
+        }
+        tx.commit()?;
+        Ok(reclaim)
+    }
+
     /// 整库替换（导入/迁移共用）：单事务清 memos+FTS →
     /// 逐篇插入 → manifest/avatars/归一戳 + extra_meta 落
     /// meta。附件表不动（Web 口径附件留文件式存储）。
@@ -1495,42 +1658,80 @@ impl Store {
 
     /// 开库整库重归一（方案 (b) 的开库半段）：meta 的
     /// normalize_version 低于 NORMALIZE_VERSION 时，把全
-    /// 库以 Value 形态过 core::migrate 归一通道，校验
-    /// （篇数守恒）后差量写回并升戳。返回归一通道的变更
-    /// 总数（0 = 已是现行版本或归一无变更）。校验不过则
-    /// 整笔放弃、原库不动（与加载期归一的 validate-then-
-    /// swap 同纪律）。
-    pub fn renormalize_library(&mut self) -> Result<usize> {
+    /// 库以 Value 形态过 core::migrate 的**逐篇**归一通道
+    /// （[`moment_core::normalize_stock_value`]，与加载路
+    /// 径 `list_memos_tolerant` 的隔离语义同源同键）：
+    /// 单篇结构坏行整篇隔离保全（原文先落 meta
+    /// `quarantine_json`，再写回收敛），好篇归一后差量
+    /// 写回并升戳。一篇坏行不再整库判死（B-4 根治：旧
+    /// 形态走严格列表 + 整包归一 + 篇数守恒校验，坏行使
+    /// 本函数恒 Err、升戳永败、每个冷启必复现）。返回
+    /// 变更账（0 变更 = 已是现行版本或归一无变更，只升
+    /// 戳）。写回经 sync_library：其以 backup.avatars 覆
+    /// 写 avatars_json，故须把现行头像带回 backup，防
+    /// 写回清头像（renormalize_preserves_avatars 锁）。
+    pub fn renormalize_library(&mut self) -> Result<RenormalizeOutcome> {
         let cur: u32 = self
             .meta("normalize_version")?
             .and_then(|s| s.parse().ok())
             .unwrap_or(0);
         if cur >= NORMALIZE_VERSION {
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let memos = self.list_memos_ordered_for_export()?;
-        if memos.is_empty() {
+        // 原始行（导出序 = 创建时间正序，与旧严格列表同
+        // 序）：逐行以 Value 读——归一作用于模型解析前
+        // 的原文，旧形行（数值时间戳等）在此可救；JSON
+        // 文本不可解析者整串作字符串条目隔离（与
+        // list_memos_tolerant_impl 的条目形态一致）。
+        let raw_rows: Vec<String> = {
+            let mut stmt = self
+                .conn
+                .prepare("SELECT memo_json FROM memos ORDER BY created_ms ASC")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            rows.collect::<std::result::Result<_, _>>()?
+        };
+        if raw_rows.is_empty() {
             self.set_meta("normalize_version", &NORMALIZE_VERSION.to_string())?;
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let mut value =
-            serde_json::json!({ "version": 2, "memos": serde_json::to_value(&memos)? });
-        let stats = moment_core::normalize_value(&mut value);
-        if stats.total_changes() == 0 {
+        let mut entries: Vec<serde_json::Value> = Vec::with_capacity(raw_rows.len());
+        let mut quarantined: Vec<serde_json::Value> = Vec::new();
+        for raw in &raw_rows {
+            match serde_json::from_str::<serde_json::Value>(raw) {
+                Ok(v) => entries.push(v),
+                Err(_) => quarantined.push(serde_json::Value::String(raw.clone())),
+            }
+        }
+        let mut value = serde_json::json!({ "version": 2, "memos": entries });
+        let outcome = moment_core::normalize_stock_value(&mut value);
+        // 文本不可解析行的收敛同样是变更（行将离开主库、
+        // 原文进隔离区），计入变更账以驱动写回。
+        let changes = outcome.stats.total_changes() + quarantined.len();
+        quarantined.extend(outcome.quarantined.iter().cloned());
+        if changes == 0 {
             self.set_meta("normalize_version", &NORMALIZE_VERSION.to_string())?;
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let backup: BackupFile = serde_json::from_value(value)?;
-        if backup.memos.len() != memos.len() {
-            return Err(StoreError::Json(serde_json::Error::io(
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidData,
-                    "renormalize validation failed: memo count changed",
-                ),
-            )));
+        // 隔离原文先落盘保全，才可写回收敛（normalize_
+        // stock_value 的调用契约）；合并去重使中途失败后
+        // 的重试不重复堆积。
+        if !quarantined.is_empty() {
+            let existing = self.meta("quarantine_json")?;
+            let (merged, _) =
+                moment_core::merge_quarantine(existing.as_deref(), &quarantined);
+            self.set_meta("quarantine_json", &merged)?;
         }
+        let mut backup: BackupFile = serde_json::from_value(value)?;
+        backup.avatars = self
+            .meta("avatars_json")?
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .filter(|v| !v.is_null());
+        let n_quarantined = quarantined.len();
         self.sync_library(&backup, &[])?;
-        Ok(stats.total_changes())
+        Ok(RenormalizeOutcome {
+            changes,
+            quarantined: n_quarantined,
+        })
     }
 }
 
@@ -1667,8 +1868,15 @@ mod avatar_tests {
         let payload = vec![9u8; 51 * 1024 * 1024];
         let mut files = BTreeMap::new();
         files.insert("big".to_string(), payload.clone());
-        let bytes =
-            moment_core::write_backup_zip(&backup, &manifest, &files).unwrap();
+        let bytes = moment_core::write_backup_zip_to(
+            std::io::Cursor::new(Vec::new()),
+            &backup,
+            &manifest,
+            None,
+            &mut files,
+        )
+        .unwrap()
+        .into_inner();
         std::fs::write(&zip_path, &bytes).unwrap();
 
         let mut store = Store::open_in_memory().unwrap();
@@ -1743,6 +1951,81 @@ mod avatar_tests {
         assert_eq!(store.library_hash().unwrap(), hash_before);
         assert_eq!(store.memo_count().unwrap(), count_before);
         assert_no_staging_left(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn incomplete_attachment_package_rejected_library_untouched() {
+        // B-2 覆盖门：manifest 声明 a1+a2、包内只有 a1
+        // 条目——三条导入面（文件 / 字节落盘 / 字节计数）
+        // 全拒，活库逐值不动；补齐 a2 后同包可导。
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-incomplete-import-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let build = |entries: &[&str]| -> Vec<u8> {
+            let mut buf = Vec::new();
+            {
+                let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
+                let opts = zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Deflated);
+                writer.start_file("memos.json", opts).unwrap();
+                writer
+                    .write_all(br#"{"version":2,"memos":[]}"#)
+                    .unwrap();
+                writer.start_file("manifest.json", opts).unwrap();
+                writer
+                    .write_all(
+                        br#"{"version":1,"attachments":{"a1":{"name":"a1.bin","type":""},"a2":{"name":"a2.bin","type":""}}}"#,
+                    )
+                    .unwrap();
+                for id in entries {
+                    writer.start_file(format!("attachments/{id}"), opts).unwrap();
+                    writer.write_all(format!("bytes-{id}").as_bytes()).unwrap();
+                }
+                let _ = writer.finish().unwrap();
+            }
+            buf
+        };
+
+        let mut store = Store::open_in_memory().unwrap();
+        let seed: Memo = serde_json::from_str(
+            r#"{"id":"seed-1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&seed).unwrap();
+        let hash_before = store.library_hash().unwrap();
+
+        let incomplete = build(&["a1"]);
+        let zip_path = dir.join("incomplete.zip");
+        std::fs::write(&zip_path, &incomplete).unwrap();
+        let err = store.import_backup(&zip_path).unwrap_err().to_string();
+        assert!(
+            err.contains("incomplete") && err.contains("a2"),
+            "file import must name the gap: {err}"
+        );
+        assert!(
+            store.import_backup_bytes(&incomplete, true).is_err(),
+            "bytes+store face must reject"
+        );
+        assert!(
+            store.import_backup_bytes(&incomplete, false).is_err(),
+            "bytes+count face must reject"
+        );
+        assert_eq!(store.library_hash().unwrap(), hash_before);
+        assert_eq!(store.memo_count().unwrap(), 1);
+        assert_no_staging_left(&dir);
+
+        // 补齐后可导、附件逐 id 落库。
+        let complete = build(&["a1", "a2"]);
+        let (stats, _) = store.import_backup_bytes(&complete, true).unwrap();
+        assert_eq!(stats.attachments, 2);
+        assert_eq!(
+            store.attachment_data("a2").unwrap().as_deref(),
+            Some(b"bytes-a2".as_slice())
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -1839,7 +2122,8 @@ mod quarantine_tests {
             )
             .unwrap();
 
-        // 严格路径仍抛错（renormalize 等整库校验面靠它）。
+        // 严格路径本身仍抛错（容错是调用方选择，不下沉
+        // 到严格列表语义里）。
         assert!(store.list_memos().is_err());
 
         let (memos, n) = store.list_memos_tolerant().unwrap();
@@ -1870,6 +2154,102 @@ mod quarantine_tests {
         let text = String::from_utf8_lossy(&bytes);
         assert!(text.contains("quarantine.json"));
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod renormalize_isolation_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn insert_raw(store: &Store, id_text: &str, created_ms: i64, raw: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT INTO memos (id_json, id_text, title, pinned, created_ms, updated_ms, plain_text, memo_json) VALUES (?1, ?2, '', 0, ?3, ?3, '', ?4)",
+                params![format!("\"{id_text}\""), id_text, created_ms, raw],
+            )
+            .unwrap();
+    }
+
+    /// B-4 负对照/回归锁：坏行（结构坏 + JSON 不可解析）
+    /// 在位、戳落后时，renormalize 不得整库抛错——好篇
+    /// 照常、坏篇原文进 quarantine_json、戳照常升。
+    #[test]
+    fn renormalize_quarantines_bad_rows_and_stamps() {
+        let mut store = Store::open_in_memory().unwrap();
+        insert_raw(
+            &store,
+            "g-1",
+            1,
+            r#"{"id":"g-1","title":"好篇","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        );
+        // 旧形（毫秒数值时间戳）：严格解析不过、归一可救。
+        insert_raw(
+            &store,
+            "o-1",
+            2,
+            r#"{"id":"o-1","createdAt":1767225600000,"updatedAt":1767225600000,"doc":[]}"#,
+        );
+        // 结构坏篇：归一后仍过不了模型解析 → 整篇隔离。
+        insert_raw(&store, "bad", 3, r#"{"id":123,"createdAt":5}"#);
+        // JSON 文本不可解析 → 整串作字符串条目隔离。
+        insert_raw(&store, "broken", 4, r#"{"id":"x-1", broken"#);
+        store.set_meta("normalize_version", "0").unwrap();
+
+        let outcome = store.renormalize_library().unwrap();
+        assert_eq!(outcome.quarantined, 2);
+        assert!(outcome.changes > 0);
+        // 好篇 + 被救回的旧形篇在库；坏行已收敛出 memos。
+        assert_eq!(store.memo_count().unwrap(), 2);
+        let (memos, n_bad) = store.list_memos_tolerant().unwrap();
+        assert_eq!(memos.len(), 2);
+        assert_eq!(n_bad, 0);
+        // 隔离原文保全：对象条目与字符串条目各一。
+        let q = store.get_meta("quarantine_json").unwrap().unwrap();
+        let qv: serde_json::Value = serde_json::from_str(&q).unwrap();
+        let entries = qv.as_array().unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().any(|e| e["id"] == json!(123)));
+        assert!(entries
+            .iter()
+            .any(|e| e.as_str().is_some_and(|s| s.contains("broken"))));
+        // 戳照常升；再跑为无-op、隔离不膨胀。
+        assert_eq!(
+            store.get_meta("normalize_version").unwrap().as_deref(),
+            Some(NORMALIZE_VERSION.to_string().as_str())
+        );
+        let again = store.renormalize_library().unwrap();
+        assert_eq!(again.changes, 0);
+        assert_eq!(again.quarantined, 0);
+        assert_eq!(store.get_meta("quarantine_json").unwrap().unwrap(), q);
+    }
+
+    /// 写回不得清掉头像（sync_library 以 backup.avatars
+    /// 覆写 avatars_json，renormalize 构造的 backup 须把
+    /// 现行头像带回）。
+    #[test]
+    fn renormalize_preserves_avatars() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .set_avatar("g-1", Some(b"data:image/png;base64,AAA".to_vec()))
+            .unwrap();
+        // 严格可解析、但归一有变更（块类型旧名 music 待改
+        // musicCard）：改前形态下 sync 写回会以空 avatars
+        // 覆写 avatars_json。
+        insert_raw(
+            &store,
+            "o-1",
+            1,
+            r#"{"id":"o-1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[{"type":"music","id":"o-p1","children":[{"text":""}]}]}"#,
+        );
+        store.set_meta("normalize_version", "0").unwrap();
+        let outcome = store.renormalize_library().unwrap();
+        assert!(outcome.changes > 0);
+        assert_eq!(
+            store.get_avatar("g-1").unwrap().as_deref(),
+            Some(b"data:image/png;base64,AAA".as_slice())
+        );
     }
 }
 

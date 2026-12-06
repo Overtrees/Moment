@@ -184,6 +184,14 @@ fn flutter_export_full_pipeline() {
 }
 
 fn build_zip(memos_json: &str, manifest_json: &str) -> Vec<u8> {
+    build_zip_with_entries(memos_json, manifest_json, &[])
+}
+
+fn build_zip_with_entries(
+    memos_json: &str,
+    manifest_json: &str,
+    entries: &[(&str, &[u8])],
+) -> Vec<u8> {
     use std::io::Write as _;
     let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let opts = zip::write::SimpleFileOptions::default()
@@ -192,16 +200,23 @@ fn build_zip(memos_json: &str, manifest_json: &str) -> Vec<u8> {
     writer.write_all(memos_json.as_bytes()).unwrap();
     writer.start_file("manifest.json", opts).unwrap();
     writer.write_all(manifest_json.as_bytes()).unwrap();
+    for (id, bytes) in entries {
+        writer.start_file(format!("attachments/{id}"), opts).unwrap();
+        writer.write_all(bytes).unwrap();
+    }
     writer.finish().unwrap().into_inner()
 }
 
 #[test]
 fn legacy_array_manifest_imports_and_exports_native() {
     // 旧形 manifest（数组形 + 条目多余键）经导入通道归一，
-    // 导出为原生字典形 {name, type}。
-    let bytes = build_zip(
+    // 导出为原生字典形 {name, type}。夹具带 a1 实体条目
+    // （9 字节与 size 声明一致）：声明缺条目的包自 B-2
+    // 覆盖门起整包拒绝，不在此测的口径内。
+    let bytes = build_zip_with_entries(
         r#"{"version":2,"memos":[{"id":"m1","title":"t","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}]}"#,
         r#"{"version":1,"attachments":[{"id":"a1","name":"x.png","type":"image/png","size":9}]}"#,
+        &[("a1", b"123456789")],
     );
     let src_path = std::env::temp_dir().join(format!(
         "moment_legacy_manifest_{}.zip",

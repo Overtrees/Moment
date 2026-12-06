@@ -5,7 +5,7 @@
 use super::super::*;
 
 /// 行内斜杠命令：不改块类型，由 JS 桥对选区就地执行。
-pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough"];
+pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough", "hashtag"];
 
 pub(in crate::editor) fn use_slash_click(
     mut doc: Signal<Vec<Node>>,
@@ -16,6 +16,7 @@ pub(in crate::editor) fn use_slash_click(
     md_edit: Signal<Option<String>>,
     dom_set: Signal<Option<(String, String, usize)>>,
     persist: PersistHandle,
+    mut active_edit: Signal<Option<String>>,
 ) {
 // 斜杠面板的点击在 Editor 作用域里执行（SlashPanel 点击后
 // 立即卸载，它自己 spawn 的异步会被一并取消——踩过）。
@@ -31,20 +32,49 @@ pub(in crate::editor) fn use_slash_click(
             let persist = persist.clone();
             if INLINE_ACTS.contains(&act.as_str()) {
                 spawn(async move {
+                    // 回包带 __mnInline 收尾落点（批七修复
+                    // 线）：写回后须先把块标回编辑中再 set
+                    // doc——面板点击的 blurBlock 已清
+                    // active_edit，不标回则含 MD 语法的块在
+                    // 写回重渲染时翻成预览（游程成员门
+                    // para_md×active）、光标随旧 DOM 丢失；
+                    // 标回后按落点发 focus_req 复位光标。
                     let js = format!(
-                        "dioxus.send(window.__mnInline ? window.__mnInline({}, {}) : '');",
+                        "const h = window.__mnInline ? window.__mnInline({}, {}) : ''; dioxus.send(JSON.stringify({{ html: h, caret: window.__mnInlineCaret || null }}));",
                         serde_json::to_string(&act).unwrap_or_default(),
                         serde_json::to_string(&bid).unwrap_or_default()
                     );
                     let mut eval = document::eval(&js);
-                    let html = eval.recv::<String>().await.unwrap_or_default();
+                    let raw = eval.recv::<String>().await.unwrap_or_default();
+                    let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+                    let html = parsed
+                        .get("html")
+                        .and_then(|h| h.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let caret = parsed
+                        .get("caret")
+                        .and_then(|c| c.get("off"))
+                        .and_then(|o| o.as_u64())
+                        .map(|o| o as usize);
                     let mut d = doc.read().clone();
                     if let Some(loc) = find_loc(&d, &bid) {
                         node_at_mut(&mut d, loc).children =
                             Some(editor_html_to_inlines(&html));
+                        active_edit.set(Some(bid.clone()));
                         doc.set(d.clone());
                         persist.call(d, title.read().clone(), data);
+                        if let Some(off) = caret {
+                            let mut focus_req = focus_req;
+                            focus_req.set(Some((bid.clone(), off)));
+                        }
                         diag::log("EDIT", &format!("slash inline {act} {bid}"));
+                    } else {
+                        // 目标块已消失（feat_web_diag_decision_coverage）
+                        diag::log_warn(
+                            "EDIT",
+                            &format!("slash inline {act} discarded: block {bid} gone"),
+                        );
                     }
                 });
             } else if act == "image" || act == "gallery" {
@@ -123,6 +153,11 @@ pub(in crate::editor) fn use_link_submit(
                     doc.set(d.clone());
                     persist.call(d, title.read().clone(), data);
                     diag::log("EDIT", &format!("slash link {bid}"));
+                } else {
+                    diag::log_warn(
+                        "EDIT",
+                        &format!("slash link discarded: block {bid} gone"),
+                    );
                 }
             });
         }

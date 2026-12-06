@@ -25,7 +25,8 @@
 //!   camera 相机（图文行无图占位）/ imgTextCard / imageTextRow /
 //!   link 链接 / attach 回形针（附件文件行）。
 //! - 手势页：swipe 左滑 / press 长按 / keyboard 键盘（斜杠命令）/
-//!   columns 双栏 / search 快速搜索（与通用 search 同名复用）。
+//!   avatar 头像（长按换头像）/ columns 双栏 / search 快速搜索
+//!   （与通用 search 同名复用）。
 //! - 专用函数（非 paths 表）：dino_markup 恐龙头像（DINO_PATHS 与
 //!   导出文档共用同一份 path 数据）/ search_markup 搜索胶囊 /
 //!   dots_markup ••• 菜单 / back_markup 返回箭头 /
@@ -71,6 +72,8 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "bold" => "M7 4h6a4 4 0 0 1 0 8H7z|M7 12h7a4 4 0 0 1 0 8H7z",
         "italic" => "M15 4H9|M15 4l-6 16|M15 20H9",
         "highlight" => "M4 16 14 6l4 4L8 20H4z|M12 8l4 4|M3 21h14",
+        // 标签（2026-12-04 恢复原版 hashtag 图标语义，feather hash 同形、描边口径同上）。
+        "hashtag" => "M4 9h16|M4 15h16|M10 3l-2 18|M16 3l-2 18",
         "codeBlock" => "M4 4h16v16H4z|m9 9-3 3 3 3|m15 9 3 3-3 3",
         "list" => "M9 6h12|M9 12h12|M9 18h12|M4 6h.01|M4 12h.01|M4 18h.01",
         "olist" => "M3 7h2V4H3m0 5h2|M3 12h2v3H3m0 0 1.5-1.5|M3 20h2v-3H3m0 0 1.5 1.5|M9 5h12|M9 12h12|M9 19h12",
@@ -99,10 +102,12 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
         "x-circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M15 9l-6 6|M9 9l6 6",
         // 手势页：左滑（箭头抵右界）、长按（同心圆+中心点）、
-        // 键盘（键点+空格条）。
+        // 键盘（键点+空格条）、头像（人像居圆，与原生
+        // person.crop.circle 同义）。
         "swipe" => "M21 12H9|M14 5l-7 7 7 7|M21 6v12",
         "press" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z|M12 12h.01",
         "keyboard" => "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z|M6 9h.01|M10 9h.01|M14 9h.01|M18 9h.01|M6 13h.01|M18 13h.01|M9 13h6",
+        "avatar" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z|M7.3 17.8a5.2 5.2 0 0 1 9.4 0",
         _ => return None,
     })
 }

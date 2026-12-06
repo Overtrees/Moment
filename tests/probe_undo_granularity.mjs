@@ -94,7 +94,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'undo_granularity.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.primary');
+await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 
 async function openMemo(id) {
@@ -103,6 +103,22 @@ async function openMemo(id) {
   await page.waitForTimeout(700);
 }
 async function clickBlockCenter(bid) {
+  // 就绪门（2026-12-06 漂移根治，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：导航后
+  // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
+  // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
+  // 中 splash、焦点恒停 BODY、爆发键入全数落空（① 前置
+  // 「爆发文本落空 ""」的实测形态）。先等覆盖退场 + 编辑
+  // 根动画落定（条件轮询、非固定睡眠），点击后验证光标
+  // 确落入目标块，未落入则重点一次。模型断言一字未动。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
   const pt = await page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
     const r = el.getBoundingClientRect();
@@ -110,6 +126,15 @@ async function clickBlockCenter(bid) {
   }, bid);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForTimeout(250);
+  const landed = await page.evaluate((b) => {
+    const el = document.querySelector('[data-bid="' + b + '"]');
+    const s = window.getSelection();
+    return !!(el && s && s.rangeCount && el.contains(s.anchorNode));
+  }, bid);
+  if (!landed) {
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(250);
+  }
 }
 async function setCaret(bid, off) {
   return page.evaluate(([b, off]) => {

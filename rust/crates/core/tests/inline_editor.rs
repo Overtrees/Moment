@@ -3,7 +3,9 @@
 //! 且再写不动点；编辑态 HTML 读→写→读稳定；浏览器风格元素
 //! （strong/em/del/mark/a/u/未知标签/实体）折字面正确。
 
-use moment_core::{editor_html_to_inlines, inlines_to_editor_html, Node};
+use moment_core::{
+    editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted, Node,
+};
 
 fn text(s: &str, marks: &[&str]) -> Node {
     let mut n = Node {
@@ -41,6 +43,13 @@ fn literal_identity(nodes: Vec<Node>) {
     let html = inlines_to_editor_html(&nodes);
     let back = editor_html_to_inlines(&html);
     assert_eq!(back, nodes, "literal identity via html: {html}");
+}
+
+/// 涂装版字面模型：涂装写→读逐节点恒等（涂装不入模型）。
+fn literal_identity_painted(nodes: Vec<Node>) {
+    let html = inlines_to_editor_html_painted(&nodes);
+    let back = editor_html_to_inlines(&html);
+    assert_eq!(back, nodes, "painted literal identity via html: {html}");
 }
 
 /// 任意输入：写→读→写 不动点（第二次的 HTML 与第一次相同）。
@@ -220,8 +229,13 @@ fn nested_elements_fold_per_run() {
 
 #[test]
 fn unknown_tags_strip_and_entities_decode() {
+    // 期望改判（web-editor-text-run S1，R51）：&nbsp; 的
+    // 实体解码本身不变（解析层 unescape 仍产 \u{a0}），
+    // 但编辑对读侧自 S1 起把 U+00A0 归一为普通空格
+    // （浏览器元素边界编辑伪影不入模型，见 inline_editor
+    // fold_text）；旧期望「\u{a0} 直达模型」随口径废止。
     let nodes = editor_html_to_inlines("<span style=\"x\">净</span>a&lt;b&nbsp;c");
-    assert_eq!(nodes, vec![plain("净a<b\u{a0}c")]);
+    assert_eq!(nodes, vec![plain("净a<b c")]);
 }
 
 #[test]
@@ -254,6 +268,99 @@ fn multi_node_literal_concatenates_to_single() {
     let back = editor_html_to_inlines(&inlines_to_editor_html(&nodes));
     assert_eq!(back, vec![plain("甲乙")]);
     fixed_point(nodes);
+}
+
+/// 涂装派生（S1）：胶囊/高亮由文本派生、读回逐节点
+/// 恒等（涂装不入模型）；未涂装版保持纯字面（对照）。
+#[test]
+fn painted_derivation_roundtrip() {
+    let nodes = vec![plain("周末 #露营 与 ==重点== 完毕")];
+    let html = inlines_to_editor_html_painted(&nodes);
+    // 涂装元素后的首个空格写 &nbsp;（元素边界续打口径，
+    // 见 emit_painted/push_painted_text）；读回归一为
+    // 普通空格、下方恒等断言即其证。
+    assert_eq!(
+        html,
+        "周末 <span class=\"mn-tag\">#露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
+    );
+    // 读回恒等：span 剥壳、mark 还原字面 ==。
+    assert_eq!(editor_html_to_inlines(&html), nodes);
+    // 未涂装版无任何元素（行为对照不变）。
+    assert_eq!(
+        inlines_to_editor_html(&nodes),
+        "周末 #露营 与 ==重点== 完毕"
+    );
+    // 高亮内的标签：mark 外层、span 内层。
+    let nested = vec![plain("==#标签==外")];
+    let html = inlines_to_editor_html_painted(&nested);
+    assert_eq!(
+        html,
+        "<mark class=\"moment-highlight\"><span class=\"mn-tag\">#标签</span></mark>外"
+    );
+    assert_eq!(editor_html_to_inlines(&html), nested);
+    // 下划线段内的标签同样涂装、往返保下划线节点；
+    // 块尾即涂装元素（</span></u>）→ 尾附零宽锚。
+    let u = vec![text("#线", &["underline"])];
+    let html = inlines_to_editor_html_painted(&u);
+    assert_eq!(
+        html,
+        "<u><span class=\"mn-tag\">#线</span></u>\u{200b}"
+    );
+    assert_eq!(editor_html_to_inlines(&html), u);
+}
+
+/// 涂装负对照：孤立 # 不成胶囊；用户字面敲入的
+/// span 形文本只作转义文本、不成真元素。
+#[test]
+fn painted_block_end_element_gets_zwsp_anchor() {
+    // 块尾涂装元素锚：胶囊/高亮收尾时尾附零宽空格，
+    // 读回剥除、字面恒等不破。
+    let nodes = vec![plain("#标签")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "<span class=\"mn-tag\">#标签</span>\u{200b}"
+    );
+    literal_identity_painted(nodes);
+    let nodes = vec![plain("前 ==亮==")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "前 <mark class=\"moment-highlight\">亮</mark>\u{200b}"
+    );
+    literal_identity_painted(nodes);
+    // 元素不在块尾则不附锚。
+    let nodes = vec![plain("#标签 后")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "<span class=\"mn-tag\">#标签</span>&nbsp;后"
+    );
+    literal_identity_painted(nodes);
+}
+
+#[test]
+fn painted_negative_controls() {
+    let nodes = vec![plain("价格 # 5 元")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "价格 # 5 元"
+    );
+    let typed = vec![plain("<span class=\"mn-tag\">#假</span>")];
+    let html = inlines_to_editor_html_painted(&typed);
+    assert!(!html.contains("<span class=\"mn-tag\">#假</span>") || html.contains("&lt;span"));
+    assert!(html.contains("&lt;span"));
+    // 字面文本里的 #假 仍按文法派生真胶囊（与上行不冲突：
+    // 派生只认文本 #、不认用户敲的元素形）。
+    assert_eq!(editor_html_to_inlines(&html), typed);
+}
+
+/// NBSP 归一（S1）：浏览器在元素边界生成的 &nbsp; 折
+/// 回为普通空格、不入模型；涂装读回同口径。
+#[test]
+fn nbsp_folded_to_space() {
+    let back = editor_html_to_inlines("记：<span class=\"mn-tag\">#旅行</span>&nbsp;再");
+    assert_eq!(back, vec![plain("记：#旅行 再")]);
+    // 含 NBSP 的字面输入经写→读得空格形（登记口径差）。
+    let back = editor_html_to_inlines(&inlines_to_editor_html(&[plain("甲\u{a0}乙")]));
+    assert_eq!(back, vec![plain("甲 乙")]);
 }
 
 #[test]

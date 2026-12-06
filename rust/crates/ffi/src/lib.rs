@@ -289,6 +289,12 @@ impl MomentLibrary {
         .map_err(|e| FfiError::Store {
             message: e.to_string(),
         })?;
+        // 覆盖门与导入同口径（B-2）：声明附件缺条目的
+        // 包在校验段即拒，确认流程不会放行一个导入必
+        // 失败的包。
+        pkg.require_complete().map_err(|e| FfiError::Store {
+            message: e.to_string(),
+        })?;
         Ok(format!(
             "memos={} attachments={} expanded={}",
             pkg.backup.memos.len(),

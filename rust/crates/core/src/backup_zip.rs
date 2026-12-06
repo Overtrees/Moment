@@ -23,9 +23,14 @@
 //!
 //! 驻留边界（如实登记）：memos.json / manifest.json 两
 //! 个文本条目整条读入内存（备忘文本量级，结构累积的对
-//! 象本体）；附件永不整包驻留。写侧（write_backup_zip）
-//! 仍是整包内存构建——导出是用户主动触发的单向产出、
-//! 不构成校验门，其流式化另行留账（报告 §六）。
+//! 象本体）；附件永不整包驻留。写侧已同批流式化
+//! （impl_backup_streaming_write）：附件经
+//! [`AttachmentSource`] 逐条目拉流压入、写出目标由调用
+//! 方给（文件 / 游标），组装侧不持有附件字节、也不持
+//! 整包字节；峰值内存只剩压缩与拷贝缓冲，与附件总量、
+//! 最大单附件均解耦。Web 送出边界（Blob/分享）须要一
+//! 份完整包字节，其 zip 字节单份驻留是该边界的固有形
+//! 态——附件在 Web 侧同样逐份喂入、不再双份驻留。
 //! 本模块只依赖 zip 的 deflate（纯 Rust 后端），可在 wasm 目标
 //! 下编译——Web 端与原生端共用同一套包格式代码。
 
@@ -49,6 +54,11 @@ pub struct BackupStats {
     pub attachments: usize,
     /// 附件解压字节量。
     pub attachment_bytes: u64,
+    /// manifest 声明却缺 ZIP 条目的附件数（覆盖缺口计
+    /// 账，见 [`BackupPackage::missing_attachments`]；
+    /// 只记不拦——拒绝与否由导入落点以
+    /// [`BackupPackage::require_complete`] 判）。
+    pub missing_attachments: usize,
 }
 
 /// 附件接收端：解析器逐条目把解码流交给 sink，sink 决
@@ -111,6 +121,30 @@ pub struct BackupPackage<T> {
     pub attachments: BTreeMap<String, T>,
     /// 解析期计账（只记不拦，见 [`BackupStats`]）。
     pub stats: BackupStats,
+    /// 附件覆盖缺口：manifest 声明的附件 id 中没有对
+    /// 应 ZIP 条目的那些（升序）。校验方向单向——
+    /// manifest 含未被备忘引用的条目是现行设计，只查
+    /// 「声明 ⊆ 实有条目」；ZIP 里多出的未声明条目不
+    /// 在此列（照常收录）。缺口非空的包导入落库即留
+    /// 悬空引用，导入落点必须先过
+    /// [`BackupPackage::require_complete`]。
+    pub missing_attachments: Vec<String>,
+}
+
+impl<T> BackupPackage<T> {
+    /// 导入落库前的覆盖门：manifest 声明的每个附件都
+    /// 必须有 ZIP 条目在包内，缺一即整包拒绝（导入方
+    /// 据此报「附件不完整，请重新导入」）。校验/计数
+    /// 等只读消费方不经本门，仍可读缺口包做计账。
+    pub fn require_complete(&self) -> Result<()> {
+        if self.missing_attachments.is_empty() {
+            Ok(())
+        } else {
+            Err(BackupZipError::IncompleteAttachments(
+                self.missing_attachments.clone(),
+            ))
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -119,6 +153,9 @@ pub enum BackupZipError {
     Json(serde_json::Error),
     Io(std::io::Error),
     MissingEntry(&'static str),
+    /// manifest 声明的附件在包内没有条目（id 升序）：
+    /// 导入落库会留悬空引用，整包拒绝。
+    IncompleteAttachments(Vec<String>),
 }
 
 impl std::fmt::Display for BackupZipError {
@@ -128,6 +165,12 @@ impl std::fmt::Display for BackupZipError {
             BackupZipError::Json(e) => write!(f, "json: {e}"),
             BackupZipError::Io(e) => write!(f, "io: {e}"),
             BackupZipError::MissingEntry(n) => write!(f, "backup missing entry: {n}"),
+            BackupZipError::IncompleteAttachments(ids) => write!(
+                f,
+                "backup attachments incomplete: {} declared entries missing from package ({})",
+                ids.len(),
+                ids.join(",")
+            ),
         }
     }
 }
@@ -229,12 +272,24 @@ fn read_package<R: Read + Seek, S: AttachmentSink>(
         }
     }
 
+    // 覆盖缺口计账（解析面单点）：manifest 声明键减去
+    // 实有条目键。方向单向（见 BackupPackage 字段注）；
+    // BTreeMap 键序即升序，缺口表天然有序。
+    let missing_attachments: Vec<String> = manifest
+        .attachments
+        .keys()
+        .filter(|id| !attachments.contains_key(*id))
+        .cloned()
+        .collect();
+    stats.missing_attachments = missing_attachments.len();
+
     Ok((
         BackupPackage {
             backup,
             manifest,
             attachments,
             stats,
+            missing_attachments,
         },
         mig_stats,
     ))
@@ -260,50 +315,106 @@ impl Read for CountingReader<'_> {
 /// 救、又不污染 memos.json 的严格导入口径。
 pub const QUARANTINE_ENTRY: &str = "quarantine.json";
 
-/// 组装一个备份 ZIP（原生形）：memos.json 与 manifest.json
-/// 均由模型直出序列化，附件逐 id 写原始字节。
-pub fn write_backup_zip(
-    backup: &BackupFile,
-    manifest: &Manifest,
-    attachments: &BTreeMap<String, Vec<u8>>,
-) -> Result<Vec<u8>> {
-    write_backup_zip_impl(backup, manifest, attachments, None)
+/// 附件来源：写侧与读侧 [`AttachmentSink`] 对偶——写方
+/// 按 [`AttachmentSource::ids`] 的顺序逐条目
+/// [`AttachmentSource::open`] 拉流压入，流读尽丢弃后才
+/// 打开下一个；组装侧不持有任何附件字节。契约：ids 须
+/// 为包内附件条目序（升序，与 manifest 对齐）；open 交
+/// 回的流必须可读尽（读尽即该条目写完）。
+pub trait AttachmentSource {
+    /// 待写附件 id 全集（升序）。
+    fn ids(&self) -> Vec<String>;
+    /// 打开一个附件的原始字节读流。
+    fn open(&mut self, id: &str) -> Result<Box<dyn Read + '_>>;
 }
 
-/// 同 [`write_backup_zip`]，另附隔离区原文条目
-/// （[`QUARANTINE_ENTRY`]，内容为隔离区文档序列化原文）。
-pub fn write_backup_zip_with_quarantine(
-    backup: &BackupFile,
-    manifest: &Manifest,
-    attachments: &BTreeMap<String, Vec<u8>>,
-    quarantine_json: &str,
-) -> Result<Vec<u8>> {
-    write_backup_zip_impl(backup, manifest, attachments, Some(quarantine_json))
+/// 内存字节图来源（小包消费方与测试用）：字节本体在来
+/// 源侧，组装侧只借游标逐条目过。
+impl AttachmentSource for BTreeMap<String, Vec<u8>> {
+    fn ids(&self) -> Vec<String> {
+        self.keys().cloned().collect()
+    }
+
+    fn open(&mut self, id: &str) -> Result<Box<dyn Read + '_>> {
+        match self.get(id) {
+            Some(data) => Ok(Box::new(Cursor::new(data.as_slice()))),
+            None => Err(BackupZipError::Io(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("attachment source missing id: {id}"),
+            ))),
+        }
+    }
 }
 
-fn write_backup_zip_impl(
+/// 备份 ZIP 流式组装器：构造即写定型条目（memos.json、
+/// manifest.json、[quarantine.json]，模型直出序列化），
+/// 附件经 [`BackupZipWriter::write_attachment`] 逐条目
+/// 拉流压入，[`BackupZipWriter::finish`] 收尾交回写出
+/// 目标。条目序与压缩口径与旧整包组装逐项同形（原生
+/// 形：Deflated、条目序 = memos → manifest → 隔离区 →
+/// 附件升序）。需要 await 逐份取附件的消费方（Web OPFS
+/// 面）直接持本组装器逐条目喂入；同步来源走
+/// [`write_backup_zip_to`] 一次性驱动。
+pub struct BackupZipWriter<W: Write + Seek> {
+    inner: zip::ZipWriter<W>,
+}
+
+impl<W: Write + Seek> BackupZipWriter<W> {
+    /// 开包并写定型条目；`quarantine_json` 为隔离区原文
+    /// （[`QUARANTINE_ENTRY`]），无隔离区时传 None。
+    pub fn new(
+        out: W,
+        backup: &BackupFile,
+        manifest: &Manifest,
+        quarantine_json: Option<&str>,
+    ) -> Result<Self> {
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        let mut inner = zip::ZipWriter::new(out);
+        inner.start_file("memos.json", opts)?;
+        inner.write_all(serde_json::to_string(backup)?.as_bytes())?;
+        inner.start_file("manifest.json", opts)?;
+        inner.write_all(serde_json::to_string(manifest)?.as_bytes())?;
+        if let Some(q) = quarantine_json {
+            inner.start_file(QUARANTINE_ENTRY, opts)?;
+            inner.write_all(q.as_bytes())?;
+        }
+        Ok(Self { inner })
+    }
+
+    /// 压入一个附件条目：`reader` 被逐块拉流（io::copy
+    /// 有界缓冲），组装侧不持有附件字节。
+    pub fn write_attachment(&mut self, id: &str, reader: &mut dyn Read) -> Result<()> {
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        self.inner.start_file(format!("attachments/{id}"), opts)?;
+        std::io::copy(reader, &mut self.inner)?;
+        Ok(())
+    }
+
+    /// 收尾并交回写出目标（文件 / 游标）。
+    pub fn finish(self) -> Result<W> {
+        Ok(self.inner.finish()?)
+    }
+}
+
+/// 流式组装一个备份 ZIP（原生形）并写到 `out`：附件经
+/// `source` 逐条目拉流，组装侧与写出侧均不整包驻留
+/// （`out` 为文件时峰值内存只剩缓冲量级）。交回 `out`
+/// 供调用方收尾（flush / 计量）。
+pub fn write_backup_zip_to<W: Write + Seek, S: AttachmentSource>(
+    out: W,
     backup: &BackupFile,
     manifest: &Manifest,
-    attachments: &BTreeMap<String, Vec<u8>>,
     quarantine_json: Option<&str>,
-) -> Result<Vec<u8>> {
-    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    let opts = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
-    writer.start_file("memos.json", opts)?;
-    writer.write_all(serde_json::to_string(backup)?.as_bytes())?;
-    writer.start_file("manifest.json", opts)?;
-    writer.write_all(serde_json::to_string(manifest)?.as_bytes())?;
-    if let Some(q) = quarantine_json {
-        writer.start_file(QUARANTINE_ENTRY, opts)?;
-        writer.write_all(q.as_bytes())?;
+    source: &mut S,
+) -> Result<W> {
+    let mut writer = BackupZipWriter::new(out, backup, manifest, quarantine_json)?;
+    for id in source.ids() {
+        let mut reader = source.open(&id)?;
+        writer.write_attachment(&id, &mut reader)?;
     }
-    for (id, data) in attachments {
-        writer.start_file(format!("attachments/{id}"), opts)?;
-        writer.write_all(data)?;
-    }
-    let cursor = writer.finish()?;
-    Ok(cursor.into_inner())
+    writer.finish()
 }
 
 fn read_entry<R: Read + Seek>(

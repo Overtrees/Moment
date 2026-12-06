@@ -59,14 +59,27 @@ async function importFixture(page) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'b_group.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 }
 function openMemoOn(page) {
   return async (id) => {
     await page.goto(base + '?open=' + id, { waitUntil: 'load' });
     await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
-    await page.waitForTimeout(700);
+    // 就绪门（2026-12-06 普查补全，定因见
+    // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+    // 700ms 落在 #mn-splash 覆盖窗内时，后续裸 mouse 拖拽
+    // （mouseDragText 跨栏拖拽等）的按下被覆盖层吞（与
+    // D-1 同根）。整替为等覆盖退场 + 编辑根动画落定
+    // （条件轮询、上限 15s）。
+    await page.waitForFunction(
+      () => {
+        const r = document.querySelector('#editor-root');
+        return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+      },
+      null,
+      { timeout: 15000, polling: 100 }
+    ).catch(() => {});
   };
 }
 

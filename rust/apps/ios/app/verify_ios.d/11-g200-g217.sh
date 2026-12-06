@@ -412,10 +412,13 @@ if len(set(counts)) > 1:
     problems.append("GM220-2 key count mismatch")
 wseg = seg(wset, "pub(crate) fn GesturesView",
            "pub(crate) fn BackupView")
+# 行数 6->7 改判（2026-12-06 主干合并批）：Web 手势页
+# 随 2026-12-04 头像条定案增至 7 行（长按换头像），
+# 锁随机制更新、序位判据不变。
 need("GM220-3 web-row",
      '("todo", "gestures.multiselect_name", '
      '"gestures.multiselect_desc")' in wseg
-     and "[(&str, &str, &str); 6]" in wseg)
+     and "[(&str, &str, &str); 7]" in wseg)
 wsw = wseg.find('"gestures.swipe_name"')
 wms = wseg.find('"gestures.multiselect_name"')
 wlp = wseg.find('"gestures.longpress_name"')

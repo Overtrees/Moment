@@ -461,6 +461,8 @@ pub fn BlobMedia(
                     if let Some((w, h)) = sz {
                         crate::imgsize::record_fid_size(&fid, w, h);
                         crate::imgsize::note_parsed(&fid, w, h);
+                    } else {
+                        crate::imgsize::note_parse_failed(&fid);
                     }
                     sz
                 } else {
@@ -487,7 +489,24 @@ pub fn BlobMedia(
                     record_media(&fid, g, u.clone(), size);
                 }
                 if *load_serial.peek() == serial {
+                    if url.is_none() {
+                        // Blob URL 构造失败记行（feat_web_diag_decision_coverage）。
+                        crate::diag::log(
+                            "ATT",
+                            &format!("blob url construct failed {fid}, placeholder kept"),
+                        );
+                    }
                     media.set(url.map(|u| (u, size)));
+                } else {
+                    // 代际弃置记行（feat_web_diag_decision_coverage）：
+                    // 晚到旧结果被守卫丢弃此前无行，换图不收敛时
+                    // Diag 读不出弃置发生过。
+                    crate::diag::log(
+                        "ATT",
+                        &format!(
+                            "blob load discarded: stale serial for {fid} (gen {g})"
+                        ),
+                    );
                 }
             } else {
                 crate::diag::log_once(
@@ -1568,6 +1587,15 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                     // C-30：MD 预览链接过协议白名单，被拦只
                     // 渲染子段（span 保 key，与文本段同形态）
                     let safe = safe_http_url(href);
+                    if safe.is_empty() && !href.is_empty() {
+                        // 白名单拦截记行（feat_web_diag_decision_coverage）：
+                        // 此前内容被拦恒静默；log_once 按 href 去重。
+                        crate::diag::log_once(
+                            &format!("md-link-blocked-{href}"),
+                            "RENDER",
+                            &format!("md link blocked by protocol whitelist: {href}"),
+                        );
+                    }
                     if safe.is_empty() {
                         rsx! { span { key: "l{i}", InlineSegs { segs: children.clone() } } }
                     } else {
@@ -1581,6 +1609,14 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                     // D-22 续项：同 URL 图口径走 imgsize
                     // （Natural 型；data: 图渲染时直读头部、
                     // http 图走缓存 + load 回填）
+                    if safe_image_url(src).is_empty() && !src.is_empty() {
+                        // 白名单拦截记行（feat_web_diag_decision_coverage）。
+                        crate::diag::log_once(
+                            &format!("md-img-blocked-{src}"),
+                            "RENDER",
+                            &format!("md image blocked by protocol whitelist: {src}"),
+                        );
+                    }
                     let safe = safe_image_url(src);
                     let rsv_style = crate::imgsize::reserve_style(
                         crate::imgsize::Reserve::Natural,

@@ -9,8 +9,18 @@
      --primary-bg 仅 2.92:1 不达 AA；批 8 先到 #6e6e73 实算
      4.54:1，用户 2026-11-24 再拍板加深一档至 #68686d 实算
      4.97:1、白底 5.54:1，有意偏离原版 1:1；深色侧 #98989d
-     达标不动）。 */
-  --text-secondary: #68686d;
+     达标不动）。
+     2026-12-01 再加深（fix_web_secondary_text_aa）：U4 的
+     4.97 系 2026-11-28 根底加深至 #DAE3F0 之前实算，底色
+     加深后 #68686d 压现行根底仅 4.28:1 已蚀至 AA 线下
+     （box 像素采样同值互证）；再加深一档至 #626267——压
+     根底 4.69:1（裕量 0.19，高于 U4 曾出货的 4.54 档）、
+     白卡 6.07、玻璃合成底 5.85、--code-bg 5.52，且与
+     --md-text-muted 及外壳启动层 §48 定值三方同值，全局
+     浅色次级灰收敛单值；深色侧 #98989d 压根底 7.31 达标
+     逐值不动。锁 verify_rustweb §49 + probe_secondary_
+     text_aa。 */
+  --text-secondary: #626267;
   --card-bg: #ffffff;
   --btn-bg: rgba(240, 240, 242, 0.7);
   --border-color: rgba(0, 0, 0, 0.05);
@@ -78,8 +88,21 @@
   --color-warning: #ff9500;
   --color-success: #34c759;
   --color-purple: #af52de;
-  --color-placeholder: #c7c7cc;
-  --color-placeholder-strong: #c0c0c6;
+  /* 占位符色（fix_web_placeholder_aa，2026-12-01 用户
+     裁定改判）：旧值系 iOS 系统占位符灰同值复刻（值
+     见本线报告）、压浅底仅 1.30–1.68 从未达 AA——用户
+     裁定脱离系统复刻、按可读性定值。浅色 #626267：与
+     --text-secondary 有意同值（AA 地板由最深实效底面
+     根底 #DAE3F0 决定：4.69，其下仅余零裕量薄片；占
+     位与已输入正文 --text-main 的层级差仍达数量级，
+     占位语义由空态位置与随输入消失承载，不靠色差）。
+     strong #55555a 为其加深一档（唯一消费面 .export-
+     chevron 字形）。深色覆盖在下方 dark 块：#8e8e93
+     （弱于深色次级 #98989d 保层级、压深底 4.98–6.44
+     达 AA；旧浅色值无深色覆盖时压深底 9.6–12.5、反
+     压次级文字成层级倒置）/ strong #aeaeb2。 */
+  --color-placeholder: #626267;
+  --color-placeholder-strong: #55555a;
   --color-icon-muted: #8A9BB0;
   --color-white: #fff;
   --color-black: #000;
@@ -223,6 +246,22 @@
   --motion-reorder: 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* 长按充能进度（tune_longpress_feel）：武装期渐进指示
+   的单点量——@property 注册使 --press-p 可被
+   @keyframes mn-press-charge 线性插值（未注册的自定
+   义属性只能离散跳变）；消费面 = 列表行 .pressing 与
+   编辑器 .mn-pressing 的 filter 深度（base.css /
+   editor.css），时长由各面武装规格决定（行 450ms /
+   编辑器触摸 480ms / 桌面文本 280ms 经 --mn-press-dur
+   注入）。不支持 @property 的环境（Safari < 16.4）
+   --press-p 恒 0、呈现回落为各面静态按下态，属渐进
+   增强、不假装。 */
+@property --press-p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --primary-bg: #000000;
@@ -264,6 +303,11 @@
     --glass-label-color: #d1d1d6;
     --glass-label-accent: #72b7ff;
     --glass-focus-ring: #72b7ff;
+    /* 占位符深色值（fix_web_placeholder_aa）：弱于深
+       色次级 #98989d 保层级、压深底全 ≥4.5；strong
+       于深色为提亮一档（与浅色加深方向镜像）。 */
+    --color-placeholder: #8e8e93;
+    --color-placeholder-strong: #aeaeb2;
     --editor-column-switch-off-bg: #48484a;
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;

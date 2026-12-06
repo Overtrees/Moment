@@ -3,7 +3,7 @@
 //  ① 写放大实测：旧形态大库（40 篇 × 约 20KB）种子 → 新版
 //     首启拆条迁移（Diag IDB split-migrate ok memos=40、盘
 //     上 memos_json 删除、memos 店 40 条）→ 深链打开一篇真
-//     实键入一字 → persist 结果行 IDB save ok up=1 del=0
+//     实键入一字 → persist 结果行 IDB save_memo ok up=1 del=0
 //     bytes=<单篇量级> full=false（与整库量级差一个数量级
 //     以上，断言 bytes ≤ 整库/8 且 ≥ 单篇下限）。
 //  ② 存量迁移无损：同 profile 先以旧版 dist 跑旧库（3 篇），
@@ -177,13 +177,13 @@ function makeMemo(id, title, text, i) {
   const para = page.locator('.editor-body [data-bid]').first();
   await para.click().catch(() => {});
   await page.keyboard.type('Z');
-  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /IDB save ok up=1 del=0 bytes=\d+ full=false/.test(l)), 15000);
-  const saveLine = lines.slice(off).filter((l) => l.includes('IDB save ok')).pop() || '';
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /IDB save_memo ok up=1 del=0 bytes=\d+ full=false/.test(l)), 15000);
+  const saveLine = lines.slice(off).filter((l) => l.includes('IDB save_memo ok')).pop() || '';
   const m = saveLine.match(/bytes=(\d+)/);
   const bytes = m ? Number(m[1]) : -1;
   ok('① 单篇编辑 persist 为增量行', !!m, saveLine);
   ok('① 写入字节为单篇量级（≥15KB 且 ≤整库/8）', bytes >= 15000 && bytes <= totalBytes / 8, `bytes=${bytes} total=${totalBytes} ratio=${(totalBytes / Math.max(bytes, 1)).toFixed(1)}x`);
-  ok('① 无 full=true 写行（迁移后）', !lines.slice(off).some((l) => l.includes('IDB save ok') && l.includes('full=true')), lines.slice(off).filter((l) => l.includes('IDB save')).join(' | '));
+  ok('① 无 full=true 写行（迁移后）', !lines.slice(off).some((l) => l.includes('IDB save_memo ok') && l.includes('full=true')), lines.slice(off).filter((l) => l.includes('IDB save')).join(' | '));
   await ctx.close();
 }
 
@@ -344,7 +344,7 @@ function makeMemo(id, title, text, i) {
       await pg.setInputFiles('#file-import', { name: 'imp.zip', mimeType: 'application/zip', buffer: zip });
     }
     await pg.waitForSelector('.backup-modal', { timeout: tag === 'huge' ? 90000 : 15000 });
-    await pg.click('.backup-modal .backup-btn.primary');
+    await pg.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
     await sleep(delay);
     await pg.close().catch(() => {});
     pg = keeper;
@@ -369,7 +369,7 @@ async function importViaUi(pg, zip) {
   await openImport(pg);
   await pg.setInputFiles('#file-import', { name: 'base.zip', mimeType: 'application/zip', buffer: zip });
   await pg.waitForSelector('.backup-modal', { timeout: 10000 });
-  await pg.click('.backup-modal .backup-btn.primary');
+  await pg.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await pg.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 30000 });
   await pg.goto(BASE, { waitUntil: 'load' }).catch(() => {});
   await waitDiag(pg, (ls) => ls.some((l) => l.includes('persisted state applied')), 20000);

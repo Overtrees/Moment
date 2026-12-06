@@ -78,7 +78,18 @@ fn push(kind: &'static str, message: &str, loc: &str, stack: String) {
             time: now_locale_string(),
         });
         if w.len() > MAX_ENTRIES {
-            w.remove(0);
+            let dropped = w.remove(0);
+            // 溢出丢弃记行（feat_web_diag_decision_coverage）：
+            // 此前丢最旧无专行、被丢条目不可知；本行走 Diag
+            // 通道（不回入本徽章队列，无递归）。
+            crate::diag::log(
+                "ERRBADGE",
+                &format!(
+                    "overflow: dropped oldest {} msg={}",
+                    dropped.kind,
+                    trunc_chars(&dropped.message, 60)
+                ),
+            );
         }
         w.len()
     };

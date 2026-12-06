@@ -3,6 +3,14 @@
     to { opacity: 1; }
 }
 
+/* 长按充能（tune_longpress_feel）：--press-p 0→1 线
+   性推进，时长由消费面 animation-duration 决定；注
+   册与口径见 tokens.css 的 @property --press-p。 */
+@keyframes mn-press-charge {
+    from { --press-p: 0; }
+    to { --press-p: 1; }
+}
+
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     button, input[type="button"], input[type="submit"], input[type="reset"] { -webkit-appearance: none; appearance: none; }
     /* 根背景双写（apply_root_bg）：html/body 内联 background-color 为画布/带区
@@ -82,6 +90,33 @@
     .page-title.scrolling {
 
     }
+    /* 个人头像（impl_home_avatar_20261204）：包裹层承
+       长按编辑；编辑态蓝环与原生 EditStroke 同几何
+       （2px accent + offset 3px）；选择面走玻璃令牌。 */
+    .home-avatar-wrap {
+        position: relative; border-radius: var(--radius-circle);
+    }
+    .home-avatar-wrap.editing {
+        outline: 2px solid var(--color-accent); outline-offset: 3px;
+    }
+    .home-avatar-menu {
+        position: absolute; top: calc(100% + 10px); left: 0; z-index: 1200;
+        min-width: 176px; padding: 6px; border-radius: var(--radius-20);
+        background: var(--glass-control-bg);
+        border: 0.5px solid var(--glass-control-border);
+        backdrop-filter: var(--glass-control-filter);
+        -webkit-backdrop-filter: var(--glass-control-filter);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .home-avatar-menu button {
+        display: block; width: 100%; padding: 10px 12px; border: none;
+        background: transparent; color: var(--text-main);
+        font-size: 15px; font-weight: var(--font-weight-normal);
+        text-align: left; border-radius: 12px; cursor: pointer;
+    }
+    .home-avatar-menu button.danger {
+        color: var(--color-danger);
+    }
     .page-title.compact {
         position: fixed;
         top: calc(env(safe-area-inset-top) + 7px);
@@ -158,7 +193,15 @@
         border: 0.5px solid var(--glass-content-border);
         cursor: pointer;
         transition: transform 0.22s cubic-bezier(0.25,0.46,0.45,0.94);
-        user-select: none; gap: 12px;
+        /* 文本选择三件套（fix_multiselect_text_selection_conflict，
+           §66 锁）：WebKit 的选区机理只认 -webkit-user-select——它
+           与标准属性分开计算（探针实测：本规则标准属性已 none 时
+           prefixed 仍为 text、标题在 WebKit 可被双击选词），iOS
+           长按选区/callout 另受 -webkit-touch-callout 管辖；只写
+           标准属性时 Safari 长按标题即被系统选区抓走，与应用长按
+           （450ms 进多选+充能）并发冲突。三件缺一不可；
+           .img-card 同式（见其规则）。 */
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; gap: 12px;
     }
 
     .item-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
@@ -172,9 +215,20 @@
         flex: 0 0 auto; min-width: 0;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         display: block;
-        max-width: 60%;
+        /* 标题截断口径与图片卡 .img-card-title-text 对齐
+           （align_card_face，2026-12-04 用户令）：此前
+           max-width:60%（以 .item-title-main 为基数）令文本
+           卡标题恒比图片卡早截约四成，收敛为同值 100%——
+           两卡标题同以各自标题区全宽为上限、单行省略。
+           锁 verify_rustweb §67、行为 probe_card_face_align。 */
+        max-width: 100%;
     }
     .item-tag-list { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: 1; flex-wrap: wrap; min-width: 0; overflow: hidden; }
+    /* 标签胶囊单枚截断口径单点（align_card_face，2026-12-04）：
+       两卡共用 TagList 组件、共用本规则——单枚上限 = 标签区
+       半宽（与宽屏图片卡既有 calc(50% - 2px) 同式，宽屏侧
+       同值收敛于 .container .item-tag 一条，不再分卡各写）。 */
+    .item-tag { max-width: calc(50% - 2px); overflow: hidden; text-overflow: ellipsis; }
     .item-tag-more { display: none; }
     .item-title.new-card-title {
         color: var(--text-secondary);
@@ -188,7 +242,10 @@
     .newcard-weather { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; padding-left: 12px; }
     .weather-temp { font-size: var(--font-16); font-weight: var(--font-weight-bold); color: var(--text-main); line-height: 1.1; letter-spacing: -0.5px; }
     .weather-city { font-size: var(--font-12); color: var(--text-secondary); line-height: 1.2; }
-.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; }
+/* 文本选择三件套同 .list-item（fix_multiselect_text_selection_
+   conflict，§66 锁）：图文卡同为列表长按面，原本连标准属性都没
+   写、整卡可被系统选区抓走。 */
+.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .img-card:last-child { margin-bottom: 0; }
     .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--glass-content-bg); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
     .img-body { padding: 10px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -197,7 +254,14 @@
        list.rs 内联 display:flex 整串迁此（单
        消费点、逐值不变），遵样式立规。 */
     .img-text .t { font-size: 0.9375rem; font-weight: var(--font-weight-bold); display: flex; align-items: center; gap: 6px; width: 100%; }
-    .img-card-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* flex: 1 1 0%（align_card_face，2026-12-04）：.t 行内
+       标题与标签区改与文本卡 .item-title 同分布（两区各
+       flex:1、basis 0 对半）——此前标题按内容基准（flex
+       0 1 auto），标题内容超行宽时收缩全由 basis 0 的标
+       签区承担、标签区被压至 0 宽（探针实证：标题 408px
+       内容下标签区 0px、胶囊成 10px 碎条）；对半后两区
+       宽恒定、与原生 titleRow 的 mainW 对半口径一致。 */
+    .img-card-title-text { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .img-text .m { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
@@ -332,6 +396,13 @@
    逐值不变），遵样式立规。 */
 .glass-search-input { width: 140px; height: 40px; border: none; background: transparent; font-size: var(--font-15); color: var(--text-main); outline: none; font-family: inherit; }
 .glass-search-input:focus-visible { outline: none; }
+/* 占位符色单点收敛（fix_web_placeholder_aa，2026-12-01）：
+   UA 默认 ::placeholder 跨引擎不一（Chromium #757575
+   浅 4.48/深 3.85、WebKit 更浅、Firefox 另带 opacity
+   稀释）且不归令牌治理——作者规则统一走 --color-
+   placeholder、opacity 归 1 防稀释，全应用 input/
+   textarea 占位同值。 */
+input::placeholder, textarea::placeholder { color: var(--color-placeholder); opacity: 1; }
 /* 深色切换玻璃胶囊根治（2026-11-22 重开线，取代第八批实色化——
    实色版已被裁定为临时缓解、非根治，玻璃构造按原版 1:1 保留）：
    真机缺陷 = 列表页浅→深切换后搜索胶囊变方形且底色停浅色。
@@ -486,7 +557,10 @@
     .container .item-tag {
         box-sizing: border-box;
         flex: 0 1 auto;
-        max-width: 100%;
+        /* 单枚上限与图片卡同值（align_card_face，2026-12-04）：
+           此前文本卡 100%、图片卡 calc(50% - 2px) 分叉，
+           收敛为本条单点、图片卡侧同值声明已删。 */
+        max-width: calc(50% - 2px);
         overflow: hidden;
         text-overflow: ellipsis;
         font-size: var(--font-11) !important;
@@ -570,7 +644,8 @@
     }
     .container .img-card .item-tag {
         flex: 0 1 auto;
-        max-width: calc(50% - 2px);
+        /* max-width 已收敛至 .container .item-tag 单点
+           （align_card_face，2026-12-04），此处只留字号面差异。 */
         font-size: var(--font-10) !important;
         line-height: 18px !important;
         padding: 0 6px !important;
@@ -661,6 +736,18 @@
    有意保留的产品动效恢复（有意偏离原版组件口径，不再以
    1:1 为由删除）；时长/曲线走浮层动效令牌，transition 声明
    保留（与原版组件的终态声明同形态）。
+   进场行程 2026-12-01 改判 24px → 12px（fix_web_popup_
+   safearea）：本条静止底距 = env(safe-area-inset-bottom)
+   + 16px，其中恒定保证间隙只有 16px；原行程 24px 超出
+   间隙——进场初帧条底边被推过安全带下界（标签页形态
+   env=0 时出屏 -6.4px、52% 不透明度时距底仅 5.4px，
+   standalone env=34 时侵入安全带 6.4px），即用户实报
+   「弹出时底部实心栏」，与 2026-11-23 确认底表进场位移
+   定案同型。12px 行程 + scale(0.94) 的底边抬升（约
+   1.6px）使全程底边间隙 ≥ env + 5px：不入安全带、不
+   出屏；220ms 时长/弹簧曲线/缩放/淡入逐值不变，上滑
+   形态保留。外壳 mnSwupdIn 同值同改（§13(v) 锁逐值
+   相等），探针 probe_undo_toast_safearea 锁全程间隙。
    两侧定位 2026-11-28 改安全区公式 max(16px,
    env(safe-area-inset-left/right))（层外同病收口
    fix_web_float_safearea_sides，verify_rustweb §25
@@ -677,7 +764,7 @@
   will-change: opacity, transform;
   animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both;
 }
-@keyframes toastSlideUpBar { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toastSlideUpBar { from { opacity: 0; transform: translateY(12px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
 /* 带动作按钮的 toast（U3 撤销）：基类 pointer-events:none
    是给无动作状态条的，has-action 开命中让按钮可点。 */
 .backup-toast.has-action { pointer-events: auto; }
@@ -693,7 +780,15 @@
    分（列表无拾起、不混淆）。选中行以 accent 内
    描边标记（box-shadow inset，不改变几何）。 */
 .img-card, .list-item { transition: filter 0.12s ease; }
-.img-card.pressing, .list-item.pressing { filter: brightness(0.93); }
+/* 按下即 0.93（与旧静态口径同起点），武装期随
+   --press-p 充能加深至 0.88：渐进指示与触发时点
+   （450ms）严格同相，松手/接管摘 .pressing 即复位
+   （tune_longpress_feel；充能时长 = 行长按规格
+   450ms，与 list.rs arm_longpress 同值、§64 锁）。 */
+.img-card.pressing, .list-item.pressing {
+    filter: brightness(calc(1 - 0.07 - 0.05 * var(--press-p, 0)));
+    animation: mn-press-charge 450ms linear forwards;
+}
 .swipe-wrapper.multi-selected .img-card,
 .swipe-wrapper.multi-selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent); }
 /* 勾选框（impl_multiselect_check_left_20261203
@@ -757,7 +852,14 @@
 .eb-dot { display: flex; align-items: center; gap: 2px; }
 .eb-bang { color: var(--color-white); font-size: var(--font-12); font-weight: var(--font-weight-bold); line-height: 1; }
 .eb-count { color: var(--color-white); font-size: var(--font-10); font-weight: var(--font-weight-bold); line-height: 1; }
-.eb-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; }
+/* 面板恒深底（--surface-overlay 双模式同值）：作用域内
+   次级文字令牌按深色值消费——浅色全局值压此深底仅约
+   2.4:1（#68686d 时代像素实测 2.45）、--color-stack-
+   text 全局值 #666 仅 2.36:1（fix_web_secondary_
+   text_aa，2026-12-01）；作用域值 #98989d 压面板合
+   成底 浅模式 4.72 / 深模式 5.92、#aeaeb2 压之
+   6.13 / 7.69。锁 §49 + probe S3。 */
+.eb-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; --text-secondary: #98989d; --color-stack-text: #aeaeb2; }
 .eb-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .eb-title { font-weight: var(--font-weight-bold); font-size: var(--font-13); }
 .eb-clear { color: var(--text-secondary); font-size: var(--font-11); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-6); }

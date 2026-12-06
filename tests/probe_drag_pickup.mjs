@@ -35,7 +35,7 @@ async function importZip(page, zip) {
   const zipPath = path.isAbsolute(zip) ? zip : path.join(path.dirname(fileURLToPath(import.meta.url)), zip);
   await page.setInputFiles('#file-import', zipPath);
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.seg-row', { timeout: 8000 });
@@ -56,7 +56,20 @@ async function openMemo(page, title) {
   if (!pt) throw new Error('card not found: ' + title);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForSelector('.editor-body', { timeout: 10000 });
-  await page.waitForTimeout(1500);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1500ms 是首个按压（mouse.down 拾起/拖拽）前的唯一就
+  // 绪等待，编辑根动画未落定时几何与命中皆可漂。整替为
+  // 等 #mn-splash 退场 + 编辑根动画落定（条件轮询、上
+  // 限 15s），与 card_menu pressCardStart 同口径。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 const readMemo = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => {
@@ -93,6 +106,8 @@ const unitEl = (page, bid) => page.evaluateHandle((b) => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      // 桥 allUnits 同口径（S3 清探针债 ⑤）：游程宿主展开其直子为单元
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };
@@ -157,24 +172,34 @@ ok('① 悬停后无拖柄元素', await noHandleEl(page));
 
 // ⑥a 文本块快拖 = 选词，不拾起
 await scrollUnitIntoView(page, 'tc02');
-const t2 = await unitRect(page, 'tc02');
+// 拖点量法改判（批七修复线，量法复审账）：旧法取段落元
+// 素 rect 的几何中心作拖拽行——多行段行高（≈27px）远大
+// 于字形高（17px），中心 y 易落在行间空隙；无头
+// Chromium 对空隙起拖只放光标不建选区（anchor 随指针
+// 漂移、selLen 恒 0），与产品无关（同页对照：沿首行字
+// 形 rect 拖拽 selLen 立得、产品选区机能无恙；CSS
+// grid/column-count/user-select 逐项对照均无关）。改沿
+// 段首文本行的字形 rect 拖拽——真人拖选起手必落在文字
+// 上，此为该手势的真实模型。
+const t2 = await page.evaluate(() => {
+  const el = document.querySelector('[data-bid="tc02"]');
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node && !node.textContent.length) node = walker.nextNode();
+  const rng = document.createRange();
+  rng.setStart(node, 0); rng.setEnd(node, Math.min(5, node.textContent.length));
+  const rr = rng.getBoundingClientRect();
+  return { x: rr.x, cy: rr.y + rr.height / 2 };
+});
 await page.mouse.move(t2.x + 6, t2.cy);
 await page.mouse.down();
 for (let i = 1; i <= 4; i++) {
   await page.mouse.move(t2.x + 6 + i * 14, t2.cy);
   await page.waitForTimeout(25);
 }
-// 编辑器的拖选是桥内虚拟选区（CSS Highlight mn-xsel 呈现，
-// 端点存桥内 xsel），原生 Selection 不承载拖选——按产品
-// 的真实选区表示量：高亮区间文本长度（无 Highlight API
-// 时回退原生选区长度）。
-const selLen = await page.evaluate(() => {
-  try {
-    const hl = window.CSS && CSS.highlights && CSS.highlights.get('mn-xsel');
-    if (hl && hl.size) { let n = 0; for (const r of hl) n += r.toString().length; return n; }
-  } catch (_) {}
-  return window.getSelection()?.toString().length || 0;
-});
+// 编辑器的拖选自 S4 起归浏览器原生（桥内虚拟选区退役），
+// 原生 Selection 即产品的真实选区表示——直接量其文本长度。
+const selLen = await page.evaluate(() => window.getSelection()?.toString().length || 0);
 ok('⑥ 文本块快拖不拾起', (await liftedBid(page)) === null);
 ok('⑥ 文本块快拖产生选区', selLen > 0, 'selLen=' + selLen);
 await page.mouse.up();
@@ -247,6 +272,7 @@ const flip = await page.evaluate(() => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };

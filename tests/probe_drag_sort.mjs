@@ -34,7 +34,7 @@ async function importZip(page, zip) {
   const zipPath = path.isAbsolute(zip) ? zip : path.join(path.dirname(fileURLToPath(import.meta.url)), zip);
   await page.setInputFiles('#file-import', zipPath);
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.click('.editor-fab.left');
   // 到位判据与冒烟套件同口径：.seg-row 为设置页独有（证明备
@@ -59,7 +59,21 @@ async function openMemo(page, title) {
   if (!pt) throw new Error('card not found: ' + title);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForSelector('.editor-body', { timeout: 10000 });
-  await page.waitForTimeout(1500);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1500ms 是首个按压（mouse.down / CDP touchStart 拖拽
+  // 排序）前的唯一就绪等待，编辑根动画未落定时几何与命
+  // 中皆可漂。整替为等 #mn-splash 退场 + 编辑根动画落
+  // 定（条件轮询、上限 15s），与 card_menu
+  // pressCardStart 同口径。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 const readMemo = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => {
@@ -101,9 +115,16 @@ const domUnits = (page) => page.evaluate(() => {
     const inner = el.querySelector('[data-bid]');
     return inner ? [inner.getAttribute('data-bid')] : null;
   };
+  // 单元模型与桥 allUnits 同口径（S3 清探针债 ⑤）：.run-host
+  // 本体不是单元、其直子展开为单元（宿主内非首成员段落同
+  // 列）；bidsOf 分辨率与桥 unitBids 同序。
   const collect = (parent, arr) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) continue;
+      if (child.classList?.contains('run-host')) {
+        for (const p of child.children) { const b = bidsOf(p); if (b) { arr.push(...b); out.all.push(...b); } }
+        continue;
+      }
       const b = bidsOf(child);
       if (b) { arr.push(...b); out.all.push(...b); }
     }
@@ -119,6 +140,8 @@ const unitEl = (page, bid) => page.evaluateHandle((b) => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      // 桥 allUnits 同口径（债 ⑤）：游程宿主展开其直子为单元
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };
@@ -174,6 +197,7 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
         const walk = (parent) => {
           for (const child of parent.children) {
             if (child.classList?.contains('editor-column')) { walk(child); continue; }
+            if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
             units.push(child);
           }
         };

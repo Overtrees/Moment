@@ -29,7 +29,20 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGE_ERROR', String(e).slice(0, 200)));
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
-await page.waitForTimeout(1200);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 1200ms 后即以裸 mouse 左滑，落在 #mn-splash 覆盖窗内
+// 时按下被覆盖层吞（与 card_menu ② 同根、仅介质不同）。
+// 整替为等覆盖退场（条件轮询、上限 15s；列表页无
+// #editor-root、该条为空安全）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 
 const diagHas = async (substr, tries = 16) => {
   for (let i = 0; i < tries; i++) {

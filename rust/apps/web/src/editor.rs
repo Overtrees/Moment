@@ -26,7 +26,8 @@
 
 use dioxus::prelude::*;
 use moment_core::{
-    editor_html_to_inlines, inlines_to_editor_html, inlines_to_html, BackupFile, Node,
+    editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
+    inlines_to_html, BackupFile, Node,
 };
 use serde_json::{json, Map, Value};
 
@@ -55,20 +56,24 @@ mod title;
 mod title_controller;
 
 use bridge::{sync_editor_cleanup, EDITOR_JS};
-use dispatch::{build_backup, handle_bridge_msg, perf_now_ms, save_backup_delta, PersistHandle};
+use dispatch::{
+    apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, save_memo_delta,
+    PersistHandle,
+};
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
     animate_bg_close, animate_menu_close, animate_text_sheet_close, bg_color_name,
     cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, BgAfter, MenuAfter, BG_COLORS,
 };
 use model::{
-    apply_memo_layout, backlinks_cached, clear_type_fields, editable_units, empty_text_node,
-    ensure_ids, find_loc, flow_runs, inlines_len, is_atomic_class,
+    apply_memo_layout, backlinks_cached, char_count, clear_type_fields, editable_units,
+    empty_text_node,
+    ensure_ids, find_loc, inlines_len, is_atomic_class, is_list_group_member,
     is_empty_para, is_text_block, layout_json, list_start, materialize_trails, new_block,
     gen_id, next_is_empty_para, node_at, node_at_mut, normalize_inline_forms,
-    orig_char_count, outside_survives,
+    outside_survives,
     placeholder_shows, plain_len, remove_start_field, restore_focus, set_attr, set_list_start,
-    shift_list_start, split_inlines_at, text_node, BacklinkCache, FlowRun, Loc,
+    shift_list_start, split_inlines_at, text_node, BacklinkCache, Loc,
 };
 use crate::timeutil::now_iso;
 pub(crate) use model::warm_open_pure_paths;
@@ -78,7 +83,7 @@ use ops::{
     op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
 };
 pub(crate) use ops::recover_pending_input;
-use render::{slash_record_recent, EditorBlock, MergedListPreview, SlashPanel};
+use render::{slash_record_recent, text_runs, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
     doc_to_html, download_text, export_char_count, export_filename, memo_to_markdown,
@@ -147,7 +152,7 @@ pub fn Editor(
     // 不再回查总表：doc/title/bg/layout/updated_at/头像全
     // 部由实例信号持有（layout 与 updated_at 的会话内写点
     // 逐点镜像，见各写点注），外部变更（列表侧删除/导入替
-    // 换等）不扰动打开中的实例；写回仍经 build_backup 的
+    // 换等）不扰动打开中的实例；写回仍经 build_memo_update 的
     // 归属守卫（state_owner）落总数据。此前口径是「渲染期
     // 现查优先、挂载快照回退」，回退的现实触发（空备忘关
     // 闭即删除后留槽播出场、查无即回空模板会把离页首帧换
@@ -232,7 +237,7 @@ pub fn Editor(
     let initial_title = use_hook(|| title.read().clone()).clone();
     // 状态归属 id（挂载锁定，同上两快照口径）：本实例的
     // doc/title 等全部挂载期状态只归属这一 id，persist 守
-    // 卫以此校验写目标（见 build_backup）。实例身份由 App
+    // 卫以此校验写目标（见 build_memo_update）。实例身份由 App
     // 槽位键控重挂绑定备忘 id（main.rs），本值与 memo_id
     // prop 在实例生命内恒等——守卫是纵深防御：任何让 prop
     // 与状态归属分叉的回归都会被拒写，而非以新 id 写旧内
@@ -267,7 +272,7 @@ pub fn Editor(
     // 实例自有 layout / updated_at（更严口径）：初值取交接
     // 备忘；会话内每个写总数据 layout 的写点（撤销/重做恢
     // 复、双栏开关、跨栏移动、首次落锚、关闭保存）与每个
-    // build_backup 写回点（persist 句柄、关闭保存）都同笔
+    // build_memo_update 写回点（persist 句柄、关闭保存）都同笔
     // 镜像本信号，渲染与编辑路径只读本信号、不回查总表。
     let mut layout_sig = use_signal(|| layout_init.clone());
     let mut updated_sig = use_signal(|| memo.updated_at.clone());
@@ -325,7 +330,7 @@ pub fn Editor(
 
     hooks::use_focus_requests(focus_req, dom_set);
 
-    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone());
+    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit);
     hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone());
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
@@ -443,11 +448,17 @@ pub fn Editor(
                     // 槽位键留存，删除后本实例改由离页条目持有
                     // 渲染（不再依赖 data 查得此备忘）。
                     on_close.call(());
-                    let mut backup = data.read().clone();
-                    backup.memos.retain(|m| m.id.to_string() != memo_id);
-                    data.set(backup.clone());
+                    data.write()
+                        .memos
+                        .retain(|m| m.id.to_string() != memo_id);
                     diag::log("EDIT", &format!("close empty memo -> deleted {memo_id}"));
-                    save_backup_delta(&backup, None, Some(&memo_id)).await;
+                    let delta = persist::MemoDelta {
+                        upsert: None,
+                        delete: Some(memo_id.clone()),
+                        avatars_changed: false,
+                        envelope: persist::Envelope::of(&data.read()),
+                    };
+                    save_memo_delta(&delta).await;
                     return;
                 }
                 // 双栏开启时把归一化 layout 一并落库（原版
@@ -463,45 +474,43 @@ pub fn Editor(
                 // 过保存：layout 派生同出自本实例 doc、随合并
                 // 一并跳过；退出流程本身不受守卫拦截，下方
                 // on_close 照常执行。
-                if let Some(mut backup) =
-                    build_backup(data, &memo_id, &state_owner, d.clone(), title.read().clone())
-                {
+                if let Some((mut memo, envelope)) = build_memo_update(
+                    data,
+                    &memo_id,
+                    &state_owner,
+                    d.clone(),
+                    title.read().clone(),
+                ) {
                     // 实例 updated_at 镜像（与 persist 句柄同
                     // 口径）：出场渲染的时间标签读实例态。
-                    if let Some(m) = backup
-                        .memos
-                        .iter()
-                        .find(|m| m.id.to_string() == memo_id)
-                    {
-                        updated_sig.set(m.updated_at.clone());
-                    }
+                    updated_sig.set(memo.updated_at.clone());
                     if let Some(b) = boundary {
-                        if let Some(m) = backup
-                            .memos
-                            .iter_mut()
-                            .find(|m| m.id.to_string() == memo_id)
-                        {
-                            let ids: Vec<String> = d
-                                .iter()
-                                .map(|n| {
-                                    n.id.as_ref()
-                                        .map(|i| i.to_string())
-                                        .unwrap_or_default()
-                                })
-                                .collect();
-                            let (left, right) = ids.split_at(b.min(ids.len()));
-                            let new_layout = moment_core::MemoLayout {
-                                version: Some(1),
-                                mode: Some("independent".to_string()),
-                                left: Some(left.to_vec()),
-                                right: Some(right.to_vec()),
-                            };
-                            m.layout = Some(new_layout.clone());
-                            layout_sig.set(Some(new_layout));
-                        }
+                        let ids: Vec<String> = d
+                            .iter()
+                            .map(|n| {
+                                n.id.as_ref()
+                                    .map(|i| i.to_string())
+                                    .unwrap_or_default()
+                            })
+                            .collect();
+                        let (left, right) = ids.split_at(b.min(ids.len()));
+                        let new_layout = moment_core::MemoLayout {
+                            version: Some(1),
+                            mode: Some("independent".to_string()),
+                            left: Some(left.to_vec()),
+                            right: Some(right.to_vec()),
+                        };
+                        memo.layout = Some(new_layout.clone());
+                        layout_sig.set(Some(new_layout));
                     }
-                    data.set(backup.clone());
-                    save_backup_delta(&backup, Some(&memo_id), None).await;
+                    apply_memo_to_data(data, &memo);
+                    let delta = persist::MemoDelta {
+                        upsert: Some(memo),
+                        delete: None,
+                        avatars_changed: false,
+                        envelope,
+                    };
+                    save_memo_delta(&delta).await;
                 }
                 // 出场（原版 handleClose 尾段的次序保留、形态
                 // 改栈式交接）：保存完成即刻 on_close，App 把
@@ -519,7 +528,7 @@ pub fn Editor(
     let panel_state = panel.read().clone();
 
     let bg_state = bg.read().clone();
-    let words = orig_char_count(&doc_snapshot);
+    let words = char_count(&doc_snapshot);
     let sub_line = format!(
         "{} · {}",
         time_label(updated_sig.read().to_millis().unwrap_or(0)),
@@ -563,23 +572,44 @@ pub fn Editor(
     // 加载前后分界漂移、回来再进来块跨栏迁移。
     let two_col = twopane_state && *wide.read();
     let show_cols = *wide.read();
+    // 分界来源记行（feat_web_diag_decision_coverage）：
+    // columns.rs 三路（锚命中/锚失效回落/无锚规范）此前全
+    // 静默，块跨栏迁移类问题无从读起；渲染热路径以
+    // log_once 按（来源,分界）去重、稳态零新增行。
+    let mut boundary_src = "single";
     let boundary = if two_col {
         // 分栏锚读实例 layout 信号（更严口径），不回查总表。
         let layout = layout_sig.read().clone();
+        boundary_src = match &layout {
+            Some(l) if normalize_boundary(&doc_snapshot, l).is_some() => "anchor",
+            Some(_) => "anchor-dead-canonical",
+            None => "canonical-unanchored",
+        };
         column_boundary(&doc_snapshot, layout.as_ref())
     } else if show_cols {
+        boundary_src = "flow-canonical";
         canonical_boundary(&doc_snapshot)
     } else {
         0
     };
+    if two_col || show_cols {
+        diag::log_once(
+            &format!("col-boundary-{boundary_src}-{boundary}"),
+            "EDIT",
+            &format!(
+                "columns boundary={boundary} via={boundary_src} doc={}",
+                doc_snapshot.len()
+            ),
+        );
+    }
     // 尾随空段已在模型层（materialize_trails 于打开时与会
     // 话内 effect 补齐），渲染无需再算视图层尾随位置。
-    // 跨块列表组合并（M6）：按流区间预计算渲染单元；双栏
-    // 左右栏各自成流、不跨栏成组（原版同流相邻才成组）。
+    // 游程划分（S2）：按流区间预计算渲染段；双栏左右栏
+    // 各自成流、不跨栏成段（原版同流相邻才成组）。
     let editing_id = md_edit.read().clone();
     let active_id = active_edit.read().clone();
     // 批 11 MD-P2 单点化：段落 md 分类每渲染趟只算一次
-    // （para_kinds 与 doc_snapshot 下标对齐），flow_runs 的
+    // （para_kinds 与 doc_snapshot 下标对齐），text_runs 的
     // 组员判定与 EditorBlock 的预览门控共同消费——此前两处
     // 各自 plain_text + md_classify 重跑。两个消费方都只需
     // 分类有无，故只存 bool（不克隆 MdKind 本体）。
@@ -599,14 +629,14 @@ pub fn Editor(
     let (runs_all, runs_left, runs_right) = if show_cols {
         (
             Vec::new(),
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 0..boundary,
                 &para_kinds,
                 editing_id.as_deref(),
                 active_id.as_deref(),
             ),
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 boundary..doc_snapshot.len(),
                 &para_kinds,
@@ -616,7 +646,7 @@ pub fn Editor(
         )
     } else {
         (
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 0..doc_snapshot.len(),
                 &para_kinds,
@@ -629,39 +659,53 @@ pub fn Editor(
     };
     let link_state = link_for.read().clone();
     let (link_x, link_top, link_bottom) = *link_pos.read();
-    // 根节点进/出场（原版 editor.js 根 style 三态，时长/曲线
-    // 字面量与原版一致、不走 var()）：关闭中 slideOut
-    // forwards；进场 slideIn both、animDone 后摘除。摘除不能
-    // 用空串：dioxus-web 的 style 保留路径只覆写不删属性，
-    // 声明从 style 串里消失不会从 CSSOM 移除（计时与置位
-    // 均实测到达、动画却常驻），须显式 animation:none 覆写
+    // 根节点进/出场三态（§39 F-2 迁全局表）：状态类承载
+    // 于 styles/editor.css（#editor-root.page-anim-in/
+    // out/none），时长/曲线字面量与原版一致、不走 var()
+    // （与 .page-slide-in 跟随 --motion-page-transition
+    // 的口径有意分叉）：关闭中 out（slideOut forwards）；
+    // 进场 in（slideIn both）、animDone 后切 none 摘除。
+    // 摘除不靠声明消失（旧内联 style 路的教训：dioxus-web
+    // 的 style 保留路径只覆写不删属性、声明从 style 串
+    // 消失不会从 CSSOM 移除、动画却常驻），none 类内显
+    // 式 animation:none 覆写落定，与旧内联覆写语义逐值
+    // 相同。
     let page_anim = if closing {
-        "animation:slideOutToRight 0.28s cubic-bezier(0.22,0.61,0.36,1) forwards;"
+        "page-anim-out"
     } else if *page_anim_done.read() {
-        "animation:none;"
+        "page-anim-none"
     } else {
-        "animation:slideInFromRight 0.28s cubic-bezier(0.22,0.61,0.36,1) both;"
+        "page-anim-in"
     };
 
     rsx! {
         div {
             id: "editor-root",
-            // 有效背景（自定义色深色压暗 / 默认 #DAE3F0 / 深色 #000）；
-            // 写具体色不用 var()（CSSOM 对 var() 简写静默拒绝的坑）。
-            // 恒自带有效背景、关闭中不改 transparent：离页窗口
-            // 内页面状态未提交（Nav 提交点后移，selected 保留
-            // 至卸载帧），根色派生同刻给出同一备忘的有效背景，
-            // 本节点自有底与根色单源同值——不是异色第二来源，
-            // 编辑器以自身底色出场、衬底不透入页色；提交帧本
-            // 实例卸载与根色翻值同属一次渲染提交（返回列表顶
-            // 部白带定案终版，见 main.rs 根色派生注）。曾试
-            // closing 改 transparent：带区虽正，衬底透出列表
-            // 色 8 色阶成交换式残差，已回退。
-            style: format!(
-                "background:{};{}",
-                effective_bg(&bg_state),
-                page_anim
-            ),
+            // 背景单源（fix_web_bg_root_single，2026-12-05）：
+            // 本节点不再自带整屏背景——整屏背景由根色派生
+            // 单点承载（编辑页在场时 html/body 内联
+            // backgroundColor 与 --mn-root-bg 恒为本篇有效
+            // 背景，与旧自有底逐值相同）。沿革：本节点自有底
+            // 本为返回列表顶部白带定案（2026-11-23）的留置形
+            // 态，前提是「与根色同值即非第二来源」；2026-12-05
+            // 过滚接缝终判推翻该前提在过滚面的成立——真机
+            // Diag 实证（SCROLLTRACE 过滚 32 采样 det/doc/ih/
+            // vvh 全恒定、五路同色、erb 恰抵文档底）：唯编辑
+            // 页把整屏背景托给元素层、其底边恰在文档底边，
+            // 底部过滚时该边被拉入视口，与浏览器以根色对文
+            // 档外区域的画布填充之间成同值绘制界面线（H-A2）。
+            // 色值同源救不了界面边，唯撤层根治：本节点透明
+            // 后，文档内由根背景透下、文档外由画布以同源根
+            // 色填充，同一 paint 源、无元素底边可入视口。离
+            // 页窗口内页面状态未提交（Nav 提交点后移），根
+            // 派生同刻仍给出本篇有效背景，出场衬底即根色同
+            // 值（与 2026-11-23 closing 改 transparent 旧案的分
+            // 界：旧案失败于状态已提交、根已翻列表色；现行
+            // 提交点后移使窗口内根恒为编辑色，见 main.rs 根
+            // 色派生注）。稳态视觉逐值不变：默认 #DAE3F0 /
+            // 自定义色 / 深色压暗皆经 effective_bg 在根上同
+            // 一派生（set_bg 发起任务内先行直写同点）。
+            class: "{page_anim}",
             button {
                 class: "editor-fab left",
                 aria_label: "{crate::i18n::t(\"editor.back_aria\")}",
@@ -804,47 +848,35 @@ pub fn Editor(
                             c
                         },
                             div { class: "editor-column", "data-editor-column": "left",
-                                for run in runs_left.iter() {
+                                for seg in runs_left.iter() {
                                     {
-                                        match run {
-                                            FlowRun::Single(bi) => {
-                                                let block = &doc_snapshot[*bi];
-                                                rsx! {
-                                                    EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                                }
-                                            }
-                                            FlowRun::ListGroup(idxs) => {
-                                                let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                                let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                                let gfirst = gbids.first().cloned().unwrap_or_default();
-                                                let glast = *idxs.last().unwrap();
-                                                rsx! {
-                                                    MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                                }
-                                            }
+                                        let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                        let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                        let key_mid = match seg {
+                                            RunSeg::Text(_) => format!("run-{first_bid}"),
+                                            RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                            _ => first_bid.clone(),
+                                        };
+                                        let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                        rsx! {
+                                            RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                         }
                                     }
                                 }
                             }
                             div { class: "editor-column", "data-editor-column": "right",
-                                for run in runs_right.iter() {
+                                for seg in runs_right.iter() {
                                     {
-                                        match run {
-                                            FlowRun::Single(bi) => {
-                                                let block = &doc_snapshot[*bi];
-                                                rsx! {
-                                                    EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                                }
-                                            }
-                                            FlowRun::ListGroup(idxs) => {
-                                                let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                                let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                                let gfirst = gbids.first().cloned().unwrap_or_default();
-                                                let glast = *idxs.last().unwrap();
-                                                rsx! {
-                                                    MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                                }
-                                            }
+                                        let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                        let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                        let key_mid = match seg {
+                                            RunSeg::Text(_) => format!("run-{first_bid}"),
+                                            RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                            _ => first_bid.clone(),
+                                        };
+                                        let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                        rsx! {
+                                            RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                         }
                                     }
                                 }
@@ -856,24 +888,18 @@ pub fn Editor(
                             && doc_snapshot[0].node_type.as_deref() == Some("paragraph")
                             && placeholder_shows(&doc_snapshot[0])
                         { "editor-body show-placeholder" } else { "editor-body" },
-                            for run in runs_all.iter() {
+                            for seg in runs_all.iter() {
                                 {
-                                    match run {
-                                        FlowRun::Single(bi) => {
-                                            let block = &doc_snapshot[*bi];
-                                            rsx! {
-                                                EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                            }
-                                        }
-                                        FlowRun::ListGroup(idxs) => {
-                                            let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                            let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                            let gfirst = gbids.first().cloned().unwrap_or_default();
-                                            let glast = *idxs.last().unwrap();
-                                            rsx! {
-                                                MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                            }
-                                        }
+                                    let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                    let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                    let key_mid = match seg {
+                                        RunSeg::Text(_) => format!("run-{first_bid}"),
+                                        RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                        _ => first_bid.clone(),
+                                    };
+                                    let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                    rsx! {
+                                        RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                     }
                                 }
                             }

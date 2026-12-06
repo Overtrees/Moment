@@ -55,8 +55,13 @@
 //!   折叠时丢弃——编辑口径的保留字母表就是标记 bool + url。
 //! - 字面文本里用户自敲的标记字符不做反斜杠转义（与原版一
 //!   致：它们在模型里是字面、在 md 预览里如何解释与原版同）。
+//! - U+00A0（不换行空格）在本对内归一为普通空格（fold_text）：
+//!   浏览器在行内元素边界把普通空格序列化为 &nbsp; 的编辑
+//!   伪影不入模型；含 NBSP 的字面输入经本对写→读得空格形
+//!   （恒等性对此一字符让位，S1 登记）。
 
-use crate::inline_html::html_to_inlines;
+use crate::inline_html::{html_to_inlines, split_highlight};
+use crate::md::tag_spans;
 use crate::model::Node;
 
 fn mark_of(node: &Node, key: &str) -> bool {
@@ -163,9 +168,9 @@ fn fold_node_literal(node: &Node, in_link: bool, out: &mut String) {
             return;
         }
         let body = if in_link {
-            escape_link_text(text)
+            escape_link_text(&fold_text(text))
         } else {
-            text.clone()
+            fold_text(text)
         };
         let (open, close) = literal_wraps(node, &body);
         out.push_str(&open);
@@ -187,25 +192,128 @@ fn any_underline(nodes: &[Node]) -> bool {
     })
 }
 
-/// 行内节点序列 → 编辑态 HTML（填充 contenteditable 用）。
-/// 全字面：折字面后整段转义；仅下划线段以 <u> 元素承载。
-pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
-    if !any_underline(nodes) {
-        return crate::escape::escape_text(&fold_literal(nodes, false)).replace('\n', "<br>");
+/// 字面段 → 编辑态 HTML 片段。paint=false 为旧口径逐字
+/// （转义 + \n→<br>）；paint=true 走派生涂装（见
+/// inlines_to_editor_html_painted）。
+fn emit_literal(lit: &str, paint: bool) -> String {
+    if paint {
+        emit_painted(lit)
+    } else {
+        crate::escape::escape_text(lit).replace('\n', "<br>")
     }
+}
+
+fn push_escaped_chars(out: &mut String, chars: &[char]) {
+    if chars.is_empty() {
+        return;
+    }
+    let s: String = chars.iter().collect();
+    out.push_str(&crate::escape::escape_text(&s).replace('\n', "<br>"));
+}
+
+/// 涂装文本段输出（带元素边界空格口径）：`after_el` 为
+/// 真（刚闭合一个涂装元素）时，段首的普通空格写成
+/// &nbsp;——Chrome 在行内元素后的空格文本节点边界续打
+/// 会吞掉普通空格并把新字吸进元素内（S1 探针实证：
+/// 胶囊后空格消失、续字入胶囊）；NBSP 是不可折叠的真
+/// 字符、续打稳定，且读回经 fold_text 归一为普通空格
+/// 不入模型、字符计数与偏移不变。其余字符照常转义。
+fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
+    if chars.is_empty() {
+        return;
+    }
+    let mut rest = chars;
+    if *after_el && rest[0] == ' ' {
+        out.push_str("&nbsp;");
+        rest = &rest[1..];
+    }
+    if !rest.is_empty() {
+        *after_el = false;
+        push_escaped_chars(out, rest);
+    }
+}
+
+/// 派生涂装（行内派生收敛单点，web-editor-text-run S1）：
+/// 对字面文本同遍派生两族行内呈现——`==…==` 包
+/// `<mark class="moment-highlight">`（split_highlight
+/// 既有文法，与只读渲染同源）、#标签 包
+/// `<span class="mn-tag">`（md::tag_spans 文法单点，与
+/// 卡面标签派生同源）。涂装纯属显示层：读回时 <mark>
+/// 还原字面 ==、<span> 剥壳保字（inline_html 解析器既
+/// 有口径），模型恒为字面文本、零迁移。成形不再依赖
+/// 任何事件链——文本在、派生即在（取代 JS 实时高亮的
+/// 事件包元素路与正文面胶囊的成形触发）。
+fn emit_painted(lit: &str) -> String {
     let mut out = String::new();
-    write_editor_nodes(nodes, &mut out);
+    let mut after_el = false;
+    for (hi, seg) in split_highlight(lit) {
+        if hi {
+            out.push_str("<mark class=\"moment-highlight\">");
+            after_el = false;
+        }
+        let chars: Vec<char> = seg.chars().collect();
+        let mut cur = 0usize;
+        for (s, e) in tag_spans(&seg) {
+            push_painted_text(&mut out, &chars[cur..s], &mut after_el);
+            out.push_str("<span class=\"mn-tag\">");
+            push_escaped_chars(&mut out, &chars[s..e]);
+            out.push_str("</span>");
+            after_el = true;
+            cur = e;
+        }
+        push_painted_text(&mut out, &chars[cur..], &mut after_el);
+        if hi {
+            out.push_str("</mark>");
+            after_el = true;
+        }
+    }
     out
 }
 
-fn write_editor_nodes(nodes: &[Node], out: &mut String) {
+/// 行内节点序列 → 编辑态 HTML（填充 contenteditable 用）。
+/// 全字面：折字面后整段转义；仅下划线段以 <u> 元素承载。
+pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
+    inlines_to_editor_html_impl(nodes, false)
+}
+
+/// 涂装版编辑态 HTML：与 inlines_to_editor_html 同折字
+/// 面，唯字面段经 emit_painted 派生胶囊/高亮呈现。编辑
+/// 面填充与同步后重涂共用本函数（派生单点）；模型侧与
+/// 读回口径不变。
+pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
+    let mut html = inlines_to_editor_html_impl(nodes, true);
+    // 块尾涂装元素锚（S1 探针实证）：块以胶囊/高亮（或
+    // 下划线包裹的胶囊）收尾时尾附零宽空格——光标落块
+    // 尾时有元素外的真实文本节点可落，续打不被吸进元
+    // 素内（无锚时 Chrome 把续字并入元素、模型字面被
+    // 改写）；读回经 fold 剥除不入模型，__mnPaint 的模
+    // 型等价文本同口径剥除，比对与偏移均不受影响。
+    if html.ends_with("</span>")
+        || html.ends_with("</mark>")
+        || html.ends_with("</span></u>")
+    {
+        html.push('\u{200b}');
+    }
+    html
+}
+
+fn inlines_to_editor_html_impl(nodes: &[Node], paint: bool) -> String {
+    if !any_underline(nodes) {
+        return emit_literal(&fold_literal(nodes, false), paint);
+    }
+    let mut out = String::new();
+    write_editor_nodes(nodes, &mut out, paint);
+    out
+}
+
+fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
     // 连续的非下划线段先攒成一段字面再转义，下划线文本段单独
     // 成 <u>；链接/容器递归（其内部下划线按已知口径差并入字面）。
     let mut plain: Vec<&Node> = Vec::new();
     let flush = |plain: &mut Vec<&Node>, out: &mut String| {
         if !plain.is_empty() {
             let lit: Vec<Node> = plain.drain(..).cloned().collect();
-            out.push_str(&crate::escape::escape_text(&fold_literal(&lit, false)).replace('\n', "<br>"));
+            out.push_str(&emit_literal(&fold_literal(&lit, false), paint));
         }
     };
     for n in nodes {
@@ -214,16 +322,16 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String) {
             let (open, close) = literal_wraps(n, n.text.as_deref().unwrap_or(""));
             let mut inner = String::new();
             inner.push_str(&open);
-            inner.push_str(n.text.as_deref().unwrap_or(""));
+            inner.push_str(&fold_text(n.text.as_deref().unwrap_or("")));
             inner.push_str(&close);
             out.push_str("<u>");
-            out.push_str(&crate::escape::escape_text(&inner).replace('\n', "<br>"));
+            out.push_str(&emit_literal(&inner, paint));
             out.push_str("</u>");
         } else if n.text.is_some() || n.block_type() == Some("link") {
             plain.push(n);
         } else if let Some(kids) = &n.children {
             flush(&mut plain, out);
-            write_editor_nodes(kids, out);
+            write_editor_nodes(kids, out, paint);
         }
     }
     flush(&mut plain, out);
@@ -244,6 +352,21 @@ pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
         out.push(empty_text());
     }
     out
+}
+
+/// 编辑器读回的文本归一：不换行空格 U+00A0 → 普通空格。
+/// 浏览器在行内元素边界（胶囊/高亮/下划线）编辑时把普
+/// 通空格序列化为 &nbsp;（与零宽空格同类的编辑伪影，
+/// 非用户输入本意），折回模型前归一，防伪影入模型
+/// （web-editor-text-run S1 派生涂装引入元素边界后的
+/// 配套口径）。仅本编辑对读侧；渲染对/导入路
+/// （html_to_inlines）不经此归一，存量 NBSP 保真不变。
+fn fold_text(text: &str) -> String {
+    if text.contains('\u{a0}') {
+        text.replace('\u{a0}', " ")
+    } else {
+        text.to_string()
+    }
 }
 
 fn empty_text() -> Node {
@@ -278,6 +401,7 @@ fn fold_parsed(node: &Node, out: &mut Vec<Node>, buf: &mut String) {
         if text.is_empty() {
             return;
         }
+        let text = &fold_text(text);
         let (open, close) = literal_wraps(node, text);
         if is_underline(node) {
             flush_buf(out, buf);

@@ -16,10 +16,29 @@ use std::io::{Cursor, Read, Write as _};
 use std::path::PathBuf;
 
 use moment_core::{
-    read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip, AttachmentSink,
+    read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
     AttachmentMeta, BackupFile, BackupPackage, BackupZipError, CollectingSink, CountingSink,
     Manifest, MigrationStats,
 };
+
+/// 测试便利层：内存字节图经流式写面组包成 Vec（生产写
+/// 面已无整包 Vec 出口，此形态仅测试对账用）。
+fn write_zip_bytes(
+    backup: &BackupFile,
+    manifest: &Manifest,
+    files: &BTreeMap<String, Vec<u8>>,
+) -> Vec<u8> {
+    let mut source = files.clone();
+    write_backup_zip_to(
+        Cursor::new(Vec::new()),
+        backup,
+        manifest,
+        None,
+        &mut source,
+    )
+    .unwrap()
+    .into_inner()
+}
 
 /// 收集 sink 解析（测试便利层）：附件在 sink 侧集成内存
 /// 字节，包形态与旧整包读等价，便于逐值对账。
@@ -83,7 +102,7 @@ fn check_roundtrip(name: &str) {
     assert_eq!(pkg.attachments.len(), 17, "{name}: attachment count");
     assert_eq!(pkg.manifest.version, 1, "{name}: manifest version");
 
-    let out = write_backup_zip(&pkg.backup, &pkg.manifest, &pkg.attachments).unwrap();
+    let out = write_zip_bytes(&pkg.backup, &pkg.manifest, &pkg.attachments);
     let pkg2 = parse_collect(&out);
 
     let a = normalize(&serde_json::to_value(&pkg.backup).unwrap());
@@ -158,7 +177,7 @@ fn native_zip_roundtrip_model_direct() {
     files.insert("a1".to_string(), vec![1u8, 2, 3]);
     files.insert("b2".to_string(), vec![4u8, 5]);
 
-    let out = write_backup_zip(&backup, &manifest, &files).unwrap();
+    let out = write_zip_bytes(&backup, &manifest, &files);
     assert_eq!(
         zip_entry(&out, "manifest.json"),
         serde_json::to_string(&manifest).unwrap().into_bytes(),
@@ -214,7 +233,7 @@ fn old_form_manifest_channel_only() {
         }
     );
     // 归一后可主线直读（原生形往返）。
-    let out = write_backup_zip(&pkg.backup, &pkg.manifest, &pkg.attachments).unwrap();
+    let out = write_zip_bytes(&pkg.backup, &pkg.manifest, &pkg.attachments);
     assert!(try_parse_collect(&out).is_ok());
 }
 
@@ -266,7 +285,7 @@ fn callout_rename_is_channel_only_and_export_is_native() {
         assert!(v.get("variant").is_none(), "variant must not survive the channel");
     }
     // 原生导出只出新名，且可主线直读（原生形往返）。
-    let out = write_backup_zip(&pkg.backup, &pkg.manifest, &pkg.attachments).unwrap();
+    let out = write_zip_bytes(&pkg.backup, &pkg.manifest, &pkg.attachments);
     let memos_json = String::from_utf8(zip_entry(&out, "memos.json")).unwrap();
     assert!(memos_json.contains(r#""calloutType":"warning""#));
     assert!(memos_json.contains(r#""calloutType":"tip""#));
@@ -325,7 +344,7 @@ fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
             })
             .collect(),
     };
-    write_backup_zip(&backup, &manifest, files).unwrap()
+    write_zip_bytes(&backup, &manifest, files)
 }
 
 #[test]
@@ -541,6 +560,226 @@ fn parse_stages_attachments_to_files() {
             "staged bytes for {id}"
         );
     }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// 手工组包（覆盖校验专用）：manifest 声明集与附件条
+/// 目集由参数独立控制，便于制造声明/实有不一致的包。
+fn build_zip(declared: &[&str], entries: &[&str]) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    writer.start_file("memos.json", opts).unwrap();
+    writer
+        .write_all(br#"{"version":2,"memos":[]}"#)
+        .unwrap();
+    let declared_json: Vec<String> = declared
+        .iter()
+        .map(|id| format!(r#""{id}":{{"name":"{id}.bin","type":""}}"#))
+        .collect();
+    let manifest = format!(
+        r#"{{"version":1,"attachments":{{{}}}}}"#,
+        declared_json.join(",")
+    );
+    writer.start_file("manifest.json", opts).unwrap();
+    writer.write_all(manifest.as_bytes()).unwrap();
+    for id in entries {
+        writer.start_file(format!("attachments/{id}"), opts).unwrap();
+        writer.write_all(format!("bytes-{id}").as_bytes()).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+
+#[test]
+fn missing_declared_attachment_is_counted_and_gated() {
+    // manifest 声明 a1+a2、包内只有 a1 条目：解析本身
+    // 成功（只读消费方仍可计账），缺口逐 id 落包，
+    // require_complete 整包拒绝并点名缺失 id。
+    let bytes = build_zip(&["a1", "a2"], &["a1"]);
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.missing_attachments, vec!["a2".to_string()]);
+    assert_eq!(pkg.stats.missing_attachments, 1);
+    assert_eq!(pkg.stats.attachments, 1);
+    let err = pkg.require_complete().unwrap_err();
+    assert!(
+        matches!(&err, BackupZipError::IncompleteAttachments(ids) if ids == &vec!["a2".to_string()]),
+        "gate error must name missing ids: {err}"
+    );
+    assert!(err.to_string().contains("a2"), "display names id: {err}");
+
+    // 迁移通道同口径（用户导入的唯一入口）。
+    let (mpkg, _) = parse_collect_migrated(&bytes);
+    assert_eq!(mpkg.missing_attachments, vec!["a2".to_string()]);
+    assert!(mpkg.require_complete().is_err());
+}
+
+#[test]
+fn undeclared_extra_entry_is_not_a_gap() {
+    // 方向单向：ZIP 里多出未声明条目不算缺口（照常收
+    // 录）；声明全有条目时覆盖门通过。
+    let bytes = build_zip(&["a1"], &["a1", "extra"]);
+    let pkg = parse_collect(&bytes);
+    assert!(pkg.missing_attachments.is_empty());
+    assert_eq!(pkg.attachments.len(), 2);
+    pkg.require_complete().unwrap();
+
+    // 空声明空条目：完整。
+    let pkg = parse_collect(&build_zip(&[], &[]));
+    assert!(pkg.missing_attachments.is_empty());
+    pkg.require_complete().unwrap();
+}
+
+/// 生成器来源：附件字节不物化——open 交回一个按需产
+/// 字节的读流（LCG 噪声按 64KiB 块现产），组装侧逐块
+/// 拉流。写出的包经现行读链回读须逐字节等。
+struct GenSource {
+    specs: Vec<(String, usize, u64)>,
+}
+
+struct GenReader {
+    left: usize,
+    state: u64,
+    chunk: Cursor<Vec<u8>>,
+}
+
+impl Read for GenReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.chunk.position() >= self.chunk.get_ref().len() as u64 {
+            if self.left == 0 {
+                return Ok(0);
+            }
+            let n = self.left.min(64 * 1024);
+            let mut data = Vec::with_capacity(n);
+            while data.len() < n {
+                self.state = self
+                    .state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                data.extend_from_slice(&(self.state >> 11).to_le_bytes());
+            }
+            data.truncate(n);
+            self.left -= n;
+            self.chunk = Cursor::new(data);
+        }
+        self.chunk.read(buf)
+    }
+}
+
+impl moment_core::AttachmentSource for GenSource {
+    fn ids(&self) -> Vec<String> {
+        self.specs.iter().map(|(id, _, _)| id.clone()).collect()
+    }
+
+    fn open(
+        &mut self,
+        id: &str,
+    ) -> Result<Box<dyn Read + '_>, BackupZipError> {
+        let (_, size, seed) = self
+            .specs
+            .iter()
+            .find(|(i, _, _)| i == id)
+            .expect("gen source id must exist");
+        Ok(Box::new(GenReader {
+            left: *size,
+            state: *seed,
+            chunk: Cursor::new(Vec::new()),
+        }))
+    }
+}
+
+fn zip_entry_names(bytes: &[u8]) -> Vec<String> {
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    (0..archive.len())
+        .map(|i| archive.by_index(i).unwrap().name().to_string())
+        .collect()
+}
+
+#[test]
+fn streaming_write_from_generated_source_roundtrips() {
+    // 16MiB 虚拟附件从不物化为 Vec：来源只记 (id, 大
+    // 小, 种子)，字节由读流现产；回读比对以同法现产的
+    // 期望字节逐值核。
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+        seed_demo_backfilled: false,
+    };
+    let mut meta = BTreeMap::new();
+    meta.insert(
+        "gen-a".to_string(),
+        AttachmentMeta {
+            name: "gen-a.bin".to_string(),
+            mime: "application/octet-stream".to_string(),
+        },
+    );
+    let manifest = Manifest {
+        version: 1,
+        attachments: meta,
+    };
+    let mut source = GenSource {
+        specs: vec![("gen-a".to_string(), 16 * MIB, 0x6e1a)],
+    };
+    let out = write_backup_zip_to(
+        Cursor::new(Vec::new()),
+        &backup,
+        &manifest,
+        Some("[{\"id\":\"bad-1\"}]"),
+        &mut source,
+    )
+    .unwrap()
+    .into_inner();
+    // 条目序锁：memos → manifest → quarantine → 附件。
+    assert_eq!(
+        zip_entry_names(&out),
+        vec![
+            "memos.json".to_string(),
+            "manifest.json".to_string(),
+            "quarantine.json".to_string(),
+            "attachments/gen-a".to_string(),
+        ]
+    );
+    let pkg = parse_collect(&out);
+    assert_eq!(pkg.attachments["gen-a"], noise_bytes(16 * MIB, 0x6e1a));
+    assert_eq!(pkg.stats.attachment_bytes, 16 * MIB as u64);
+}
+
+#[test]
+fn streaming_write_to_file_target_roundtrips() {
+    // 文件目标（storage 导出落点同形）：组装器直落盘，
+    // 回读逐值等；无隔离区时条目序无 quarantine 段。
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/test-core-streamwrite")
+        .join(format!("run-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("out.zip");
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+        seed_demo_backfilled: false,
+    };
+    let manifest = Manifest {
+        version: 1,
+        attachments: BTreeMap::new(),
+    };
+    let mut files = BTreeMap::new();
+    files.insert("f1".to_string(), noise_bytes(1024 * 1024, 0xf1));
+    let file = std::fs::File::create(&path).unwrap();
+    write_backup_zip_to(file, &backup, &manifest, None, &mut files).unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    assert_eq!(
+        zip_entry_names(&bytes),
+        vec![
+            "memos.json".to_string(),
+            "manifest.json".to_string(),
+            "attachments/f1".to_string(),
+        ]
+    );
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.attachments, files);
     std::fs::remove_dir_all(&dir).ok();
 }
 

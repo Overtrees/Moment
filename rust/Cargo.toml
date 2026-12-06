@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/storage", "crates/ffi", "apps/web"]
+members = ["crates/core", "crates/storage", "crates/ffi", "apps/web", "tools/gen-index"]
 default-members = ["crates/core", "crates/storage"]
 
 [workspace.package]

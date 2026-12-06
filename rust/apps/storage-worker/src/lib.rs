@@ -478,7 +478,9 @@ mod imp {
         }
     }
 
-    /// 开库（含 SAHPool 安装与开库整库重归一）。install
+    /// 开库（含 SAHPool 安装与开库整库重归一；重归一逐
+    /// 篇隔离、其失败降级记 Diag 不阻断 ready，见函数
+    /// 内注）。install
     /// 失败回结构化分类（见 classify_install_error）：
     /// status=occupied 仅当失败在 handle 步（真锁冲突），
     /// 其余步位 status=unavailable（本上下文存储不可用，
@@ -510,9 +512,16 @@ mod imp {
             PoolInstall::Failed(f) => return Ok(f.to_json()),
         };
         let mut store = Store::open(Path::new(DB_NAME)).map_err(|e| format!("open: {e}"))?;
-        let renormalized = store
-            .renormalize_library()
-            .map_err(|e| format!("renormalize: {e}"))?;
+        // 开库重归一失败不阻断启动（B-4 根治）：坏篇已由
+        // renormalize_library 逐篇隔离、不再是失败源；此
+        // 处残余失败（IO/写回）只随 ready 回复带回主线程
+        // 记 Diag、本轮不升戳，下个冷启重试——「整页打
+        // 不开」从 init 路径上消失，不留兜底分支。
+        let (renormalized, renormalize_quarantined, renormalize_error) =
+            match store.renormalize_library() {
+                Ok(outcome) => (outcome.changes, outcome.quarantined, None),
+                Err(e) => (0, 0, Some(e.to_string())),
+            };
         let memos = store.memo_count().map_err(|e| format!("count: {e}"))?;
         let migrated = store
             .get_meta("migration_stamp")
@@ -524,9 +533,13 @@ mod imp {
             "memos": memos,
             "migrated": migrated,
             "renormalized": renormalized,
+            "renormalize_quarantined": renormalize_quarantined,
             "pool": pool,
             "pool_dir": pool_dir,
         });
+        if let Some(err) = renormalize_error {
+            reply["renormalize_error"] = json!(err);
+        }
         if let Some(from) = renamed_from {
             reply["renamed_from"] = json!(from);
         }
@@ -733,6 +746,53 @@ mod imp {
         })
     }
 
+    /// 单篇差量保存（B-1/B-7 根治后编辑保存链的落点）：
+    /// payload 字段——memo_json（upsert 的单篇，可缺）、
+    /// delete_id（显式删除的篇 id，可缺）、avatars_json
+    /// （信封变更时传全值，可缺）、seed_backfilled
+    /// （收口戳随附）。三者至多其一为主操作（信封笔三
+    /// 者皆缺、只落 meta）。落库走 storage 的
+    /// apply_memo_delta 单事务：has_library 与现行纪元
+    /// 随本笔同事务盖戳（F8 同口径）。
+    fn cmd_save_memo(payload: &JsValue) -> Result<Value, String> {
+        let t0 = now_ms();
+        let memo: Option<moment_core::Memo> = match payload_str(payload, "memo_json") {
+            Ok(s) => Some(
+                serde_json::from_str(&s).map_err(|e| format!("memo parse: {e}"))?,
+            ),
+            Err(_) => None,
+        };
+        let delete_id = payload_str(payload, "delete_id").ok();
+        let avatars_json = payload_str(payload, "avatars_json").ok();
+        let seed_backfilled = js_sys::Reflect::get(
+            payload,
+            &JsValue::from_str("seed_backfilled"),
+        )
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+        with_store(|store| {
+            let reclaim = store
+                .apply_memo_delta(
+                    memo.as_ref(),
+                    delete_id.as_deref(),
+                    avatars_json.as_deref(),
+                    seed_backfilled,
+                    &[
+                        ("has_library", "1"),
+                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                    ],
+                )
+                .map_err(|e| format!("save_memo: {e}"))?;
+            Ok(json!({
+                "upserted": if memo.is_some() { 1 } else { 0 },
+                "deleted": if delete_id.is_some() { 1 } else { 0 },
+                "reclaimed": reclaim.map(|r| r.ids.len()).unwrap_or(0),
+                "ms": now_ms() - t0,
+            }))
+        })
+    }
+
     fn cmd_import_library(payload: &JsValue) -> Result<Value, String> {
         let t0 = now_ms();
         let memos_json = payload_str(payload, "memos_json")?;
@@ -843,12 +903,17 @@ mod imp {
                         established,
                         epoch.as_deref(),
                     ),
+                    // 存量纪元原值（观察期计数面 dualwatch
+                    // 落账用；既有消费方不读此字段，加字段
+                    // 不改变 done/epoch_stale 判读）。
+                    "epoch": epoch,
                 }))
             }),
             "memo_hashes" => cmd_memo_hashes(),
             "migrate" => cmd_migrate(payload),
             "load_all" => cmd_load_all(),
             "save_sync" => cmd_save_sync(payload),
+            "save_memo" => cmd_save_memo(payload),
             "import_library" => cmd_import_library(payload),
             "save_manifest" => cmd_save_manifest(payload),
             "search" => cmd_search(payload),

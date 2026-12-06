@@ -6,7 +6,9 @@
 
 mod backup;
 mod blocks;
+mod countfmt;
 mod diag;
+mod dualwatch;
 mod editor;
 mod errbadge;
 mod icons;
@@ -19,6 +21,7 @@ mod persist;
 mod recycle;
 mod settings;
 mod share;
+mod splash;
 mod timeutil;
 mod warmup;
 mod weather;
@@ -33,7 +36,8 @@ const EMPTY_MANIFEST: &str = "{\"version\":1,\"attachments\":{}}";
 
 /// 样式按模块拆分（styles/ 目录，对齐原版 styles 的组织）：
 /// tokens.css 设计令牌（含深色令牌组）/ base.css 基础+列表 /
-/// editor.css 编辑器+块渲染 / panels.css 功能页。
+/// editor.css 编辑器+块渲染 / panels.css 功能页 / splash.css
+/// 开屏页（Dioxus 页面，见 splash.rs）。
 /// 组件里禁止再堆内联样式；动态值只走 CSS 变量注入。
 /// 装载走 build.rs 的 OUT_DIR 副本：源文件保留注释文档，
 /// 副本已剥注释（级联语义零变，见 build.rs 与 slim 报告）。
@@ -42,6 +46,7 @@ const CSS: &str = concat!(
     include_str!(concat!(env!("OUT_DIR"), "/base.css")),
     include_str!(concat!(env!("OUT_DIR"), "/editor.css")),
     include_str!(concat!(env!("OUT_DIR"), "/panels.css")),
+    include_str!(concat!(env!("OUT_DIR"), "/splash.css")),
 );
 
 fn main() {
@@ -50,8 +55,9 @@ fn main() {
     diag::install_panic_hook();
     diag::init();
     diag::log("APP", "start");
-    // 清掉外壳的启动页占位：dioxus::launch 只往 #main 追加根节点，
-    // 不清已有子节点，启动页会残留并把应用顶到一屏之外
+    // 清 #main 占位：dioxus::launch 只往 #main 追加根节点、
+    // 不清已有子节点（开屏页化后 #main 出厂为空、本清为
+    // 宿主残留防御，行为不变）。
     if let Some(el) = web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.get_element_by_id("main"))
@@ -165,10 +171,15 @@ fn CompactTitle(
 /// 元素重挂（组件调用处挂键不重挂子组件根节点，见 list.rs
 /// AvatarContent 注释），不引入额外节点。
 #[component]
-fn KeyedAvatar(scheme_tick: Signal<u32>, size: u32) -> Element {
+fn KeyedAvatar(
+    scheme_tick: Signal<u32>,
+    size: u32,
+    avatar_gen: Signal<u32>,
+) -> Element {
     let gen = *scheme_tick.read();
+    let src_gen = *avatar_gen.read();
     rsx! {
-        list::AvatarContent { size, remount_gen: gen }
+        list::AvatarContent { size, remount_gen: gen, src_gen }
     }
 }
 
@@ -281,6 +292,13 @@ fn color_to_rgb_triplet(color: &str) -> Option<String> {
 /// 值写入：base.css 的 html/body 规则以它为内联未设时的默
 /// 认层，验收探针与 Diag 亦读它作页内同步与量测面；内联在
 /// 场时以内联为准（优先级更高），两路同值不存在分叉。
+/// 【铬面分发】写入后同拍 distribute_theme_color()：
+/// 读 body 计算底（即本次落地真值）创建/写入 theme-
+/// color meta——铬面三面（html/body/theme-color）自此
+/// 只有本函数一个值源（分发职责原在外壳管理器，
+/// feat_web_splash_rust_page 收编入应用；开屏期本函数
+/// 不被调用、meta 保持缺席，根单色由 apply_root_splash
+/// 直写并经画布传播承载）。
 /// body::before 顶带渐变是 base.css 基础规则（写死白/黑、与
 /// 原版同构），不消费本变量；编辑器曾另有 #body-before-bg
 /// 改写装置消费 --mn-root-rgb，已整套移除（见 editor.rs
@@ -308,6 +326,79 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
     }
 }
 
+/// theme-color 分发（feat_web_splash_rust_page 收编，原外壳
+/// __mnChrome.claim 的分发职责）：apply_root_bg 落地同拍在
+/// 此创建/写入 theme-color meta——index 已无静态 meta（开屏
+/// 期保持缺席、根单色经画布传播承载），单值根色存在时才由
+/// 本函数落地（这即 claim 的结构定义）。分发值 = body 计算
+/// 底回读（getComputedStyle 强制同步重算：其输入——body 内
+/// 联 backgroundColor 与 --mn-root-bg 变量——均由
+/// apply_root_bg 在同任务内先行写定，回读即落地真值；外壳
+/// 时代的次帧重分发守的是 data-mn-chrome 属性规则级联，
+/// 该级联已随外壳退役，无异步输入残留，故单拍同步分发即
+/// 完备）。双 meta 按 media 分工（light/dark 同值写入，与
+/// 旧 claim 的双 meta 形态同），浏览器按当前 scheme 取生
+/// 效者；scheme 翻转经 scheme_tick 重派生再分发。
+fn distribute_theme_color() {
+    let Some(w) = web_sys::window() else { return };
+    let Some(d) = w.document() else { return };
+    let Some(body) = d.body() else { return };
+    let body_el: &web_sys::Element = body.as_ref();
+    let Ok(Some(cs)) = w.get_computed_style(body_el) else {
+        return;
+    };
+    let Ok(bgc) = cs.get_property_value("background-color") else {
+        return;
+    };
+    let Some(hex) = rgb_str_to_hex(&bgc) else { return };
+    let Some(head) = d.head() else { return };
+    for media in [
+        "(prefers-color-scheme: light)",
+        "(prefers-color-scheme: dark)",
+    ] {
+        let found = d
+            .query_selector_all("meta[name=\"theme-color\"]")
+            .ok()
+            .and_then(|list| {
+                (0..list.length()).find_map(|i| {
+                    let el = list.item(i)?.dyn_into::<web_sys::Element>().ok()?;
+                    if el.get_attribute("media").as_deref() == Some(media) {
+                        Some(el)
+                    } else {
+                        None
+                    }
+                })
+            });
+        let el = match found {
+            Some(el) => el,
+            None => {
+                let Ok(el) = d.create_element("meta") else {
+                    continue;
+                };
+                let _ = el.set_attribute("name", "theme-color");
+                let _ = el.set_attribute("media", media);
+                let _ = head.append_child(&el);
+                el
+            }
+        };
+        let _ = el.set_attribute("content", &hex);
+    }
+}
+
+/// "rgb(r, g, b)"/"rgba(r, g, b, a)" 计算色串 → #RRGGBB
+/// （alpha 不入 theme 值，与旧 claim 的 toHex 同口径）；
+/// 解析不出三通道整数时 None（不写 meta、保持现状）。
+fn rgb_str_to_hex(s: &str) -> Option<String> {
+    let mut nums = s
+        .split(|c: char| !(c.is_ascii_digit()))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.parse::<u32>().ok());
+    let r = nums.next()??;
+    let g = nums.next()??;
+    let b = nums.next()??;
+    Some(format!("#{:02X}{:02X}{:02X}", r.min(255), g.min(255), b.min(255)))
+}
+
 pub(crate) fn apply_root_bg(color: Option<&str>) {
     let Some(w) = web_sys::window() else { return };
     let Some(d) = w.document() else { return };
@@ -317,6 +408,25 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
     };
     let style = html.style();
     let body_style = d.body().map(|b| b.style());
+    // 交接同拍压图像层（feat_web_splash_rust_page）：根上
+    // 字面一层是全站口径——应用 claim 后 html 级联里的任
+    // 何 background-image 必须同拍压住，内联
+    // background-image:none 写在两分支共同前置段（Some/
+    // None 同），防单值根色之下来源不明的图像层透出
+    // （旧 data-mn-chrome 状态规则的职责收编至此）。
+    // body 无 image 源、置 none 仅为镜像一致。
+    root_err(
+        style.set_property("background-image", "none"),
+        "set html background-image",
+        "none",
+    );
+    if let Some(bs) = &body_style {
+        root_err(
+            bs.set_property("background-image", "none"),
+            "set body background-image",
+            "none",
+        );
+    }
     match color {
         Some(c) => {
             // 权威路径：html/body 内联 backgroundColor 直写。
@@ -361,6 +471,9 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
             root_err(style.remove_property("--mn-root-rgb"), "remove --mn-root-rgb", "");
         }
     }
+    // 落地同拍分发 theme-color（值 = 本次落地真值回读，
+    // 见 distribute_theme_color 注）。
+    distribute_theme_color();
 }
 
 /// 根色模型（现行，2026-11-24 收口）：根背景 = 页面
@@ -501,6 +614,15 @@ impl Nav {
                         None
                     }
                 });
+                if hit.is_none() {
+                    // 代际弃置记行（feat_web_diag_decision_coverage）：
+                    // 旧计时到时发现条目已被顶替/清走，此前静默
+                    // 作废，TRANS 只有命中行、读不出弃置发生过。
+                    diag::log(
+                        "APP",
+                        &format!("TRANS editor unload discarded: stale gen={g}"),
+                    );
+                }
                 if let Some((id, restore)) = hit {
                     leaving_editor.set(None);
                     if selected.peek().as_deref() == Some(id.as_str()) {
@@ -577,6 +699,13 @@ impl Nav {
                         None
                     }
                 });
+                if hit.is_none() {
+                    // 代际弃置记行（feat_web_diag_decision_coverage）。
+                    diag::log(
+                        "APP",
+                        &format!("TRANS page unload discarded: stale gen={g}"),
+                    );
+                }
                 if let Some((name, dest)) = hit {
                     leaving_page.set(None);
                     page.set(dest);
@@ -652,6 +781,12 @@ impl Nav {
     /// （图片页进页 effect 已自存编辑器滚动并回顶）。
     fn go(mut self, target: &'static str) {
         if *self.page.peek() == target {
+            // 导航早退记行（feat_web_diag_decision_coverage）。
+            diag::log_once(
+                &format!("nav-go-noop-{target}"),
+                "APP",
+                &format!("nav go noop: already on {target}"),
+            );
             return;
         }
         if self.leaving_page.peek().is_some() {
@@ -682,6 +817,12 @@ impl Nav {
     fn go_back(self, dest: &'static str) {
         let cur = *self.page.peek();
         if cur.is_empty() || cur == dest {
+            // 导航早退记行（feat_web_diag_decision_coverage）。
+            diag::log_once(
+                &format!("nav-back-noop-{dest}"),
+                "APP",
+                &format!("nav go_back noop: cur={cur} dest={dest}"),
+            );
             return;
         }
         let g = self.next_gen();
@@ -1656,6 +1797,15 @@ fn App() -> Element {
     // 回调推送，出常驻横幅；数据面为 IDB 镜像、写路径已
     // 在门面侧拒绝。
     let mut storage_readonly = use_signal(|| false);
+    // 只读来源支别（B-5 续项）：Some("occupied") = 占用
+    // 页只读打开进入（横幅走专属文案）、Some("fallback")
+    // = 硬失败降级（横幅走既有兼容模式文案）；persist 回
+    // 调与 storage_readonly 同拍推送。
+    let mut storage_readonly_source = use_signal(|| Option::<String>::None);
+    // 接管可用（只读打开会话）：持有标签释放后 persist
+    // 看守置位、回调推送——只读横幅追加「以可写方式重
+    // 新打开」钮（整页重载走正常可写加载路径）。
+    let mut takeover_ready = use_signal(|| false);
     // sqlite 形态硬失败阻断：persist 置位、回调推送，出
     // 阻断提示（重试 = 整页重载）。
     let mut storage_unavailable = use_signal(|| false);
@@ -1670,6 +1820,40 @@ fn App() -> Element {
     // 碌期按钮变暗且不重复触发——点击从此有可见回应，
     // 不再是点了没反应。
     let mut retry_busy = use_signal(|| false);
+    // 占用长等待出口（B-5，fix_b5_b8 报告）：被独占等待
+    // 超过阈值后，阻断页在重试钮之外追加「导出数据副
+    // 本」出口（只读导出 IDB 镜像，settings::export_idb_
+    // mirror）；接管成功整层卸载时随 storage_blocked 清
+    // 除而复位。gen 为集次守卫（peek 读写不订阅本
+    // effect）：反复独占/接管时旧计时任务不得给新一集
+    // 提前点亮出口。阈值 120s 与复核建议的 2 分钟同值。
+    const OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000;
+    let mut occupied_long_wait = use_signal(|| false);
+    let mut occupied_gen = use_signal(|| 0u32);
+    // 镜像导出反馈态：0 待导出 / 1 导出中 / 2 已导出 /
+    // 3 失败（文案随态切换，阻断页无 toast 槽位，就地呈
+    // 现于按钮本身）。
+    let mut mirror_export_state = use_signal(|| 0u8);
+    // 只读打开忙碌态（B-5 续项）：点钮后置真至占用层卸
+    // 载（进入只读呈现即整层消失），防重复点与无反馈。
+    let mut readonly_open_busy = use_signal(|| false);
+    use_effect(move || {
+        let blocked = *storage_blocked.read();
+        let gen = *occupied_gen.peek() + 1;
+        occupied_gen.set(gen);
+        if blocked {
+            spawn(async move {
+                sleep_ms(OCCUPIED_EXPORT_DELAY_MS).await;
+                if *storage_blocked.read() && *occupied_gen.peek() == gen {
+                    occupied_long_wait.set(true);
+                }
+            });
+        } else {
+            occupied_long_wait.set(false);
+            mirror_export_state.set(0);
+            readonly_open_busy.set(false);
+        }
+    });
     // 编辑器首次手势提示（P-U1）：localStorage 一次性标记
     // moment_hint_editor_v1，点「知道了」落标记后永不再显。
     let mut gesture_hint_seen = use_signal(|| {
@@ -1745,6 +1929,16 @@ fn App() -> Element {
     let mut expanded = use_signal(HashSet::<String>::new);
     // 列表滚动位置（驱动标题收缩与紧凑胶囊，原版 TITLE_THRESHOLD=30）
     let mut scroll_y = use_signal(|| 0f64);
+    // 个人头像（impl_home_avatar_20261204）：编辑代际
+    // （写入/清除递增、头像面订阅重派生）+ 编辑态/选择
+    // 面/按压计时代际/进入时刻（长按 480ms 进编辑态、
+    // 收尾点击 300ms 吞噬，与原生 HomeAvatarButton
+    // 同口径；派生单点在 list::home_avatar_source）。
+    let mut profile_avatar_gen = use_signal(|| 0u32);
+    let mut profile_edit = use_signal(|| false);
+    let mut profile_menu = use_signal(|| false);
+    let mut profile_press_gen = use_signal(|| 0u32);
+    let mut profile_edit_at = use_signal(|| 0f64);
     let mut search_open = use_signal(|| false);
     use_hook(spawn_safe_probe);
     // 根色变量变更监视（VARMUT）：App 生命周期内只装一次、
@@ -1768,6 +1962,18 @@ fn App() -> Element {
     // 切换时重算（编辑器自定义色深色压暗口径）。
     let mut scheme_tick = use_signal(|| 0u32);
     use_hook(move || spawn_scheme_listener(scheme_tick));
+    // 开屏页状态机（feat_web_splash_rust_page）：splash_phase
+    // 0 = 开屏页在场（首页不挂载、根背景 = 渐变）、1 = 退出拍
+    // （首页同拍挂载、派生翻根色、开屏层淡出中）、2 = 开屏
+    // 已卸载（纯应用态）。boot_ready = 持久状态加载 effect
+    // 收尾置位（成功/失败/无存量三结局同点），开屏退出门 =
+    // 动效结束 ∧ boot_ready（见 splash.rs）。
+    let mut boot_ready = use_signal(|| false);
+    let mut splash_phase = use_signal(|| 0u8);
+    // 派生交接记账：根背景上一拍是否为开屏单色形态
+    // （takeover 相位行只在开屏色 → 页面根色的真交接拍
+    // 记一次）。
+    let mut root_was_splash = use_signal(|| false);
     // 冷开预热（列表页空闲期以合成数据预跑编辑器纯渲染 /
     // wiki 提取纯函数路径，把首次执行成本前移到空闲期，
     // 见 warmup 模块）：App 挂载注册一次，离开列表即中止。
@@ -1778,11 +1984,24 @@ fn App() -> Element {
     // 成到提示层消失不再有轮询滞后。回调只 set 信号、不
     // 回调用 persist 写路径。
     use_hook(move || {
-        persist::set_state_listener(move |occ, ro, un, banner| {
+        persist::set_state_listener(move |occ, ro, un, banner, ro_source, takeover| {
             storage_blocked.set(occ);
             storage_readonly.set(ro);
             storage_unavailable.set(un);
             storage_session_banner.set(banner.map(str::to_string));
+            storage_readonly_source.set(ro_source.map(str::to_string));
+            takeover_ready.set(takeover);
+            if occ {
+                // 占用即启动终局（B-5 线实证）：SAHPool 独占未
+                // 得时 persist init 在锁等待里 pend，持久状态加
+                // 载 effect 永不到达收尾，boot_ready 无人置位，
+                // 开屏退出门（动效结束 ∧ boot_ready）永不开，
+                // 占用页连同其上出口被开屏层永久覆盖。此处按
+                // 「全结局同点置位」不变式补齐这一结局：占用
+                // 呈现本身就是本页的就绪形态。接管成功后 occ
+                // 回 false、加载 effect 正常收尾，不受影响。
+                boot_ready.set(true);
+            }
         });
     });
     // 根背景派生（页面色泄漏根治 + 同步根治）：全站根级颜色
@@ -1838,12 +2057,49 @@ fn App() -> Element {
     // 离页层而以当前页身份在流内出场，提交帧编辑器卸
     // 载、列表挂载、根色翻转同帧。本派生与提交点语义一
     // 字未动，变的只是层的结构与挂载时刻。
+    // 续（2026-12-05，fix_web_bg_root_single）：过滚接缝
+    // 终判推翻「#editor-root 自有底与根同值即无害」在过
+    // 滚面的成立——元素层底边恰在文档底、过滚被拉入视
+    // 口与画布填充成同值界面线（H-A2，真机 SCROLLTRACE
+    // 实证）。#editor-root 自有底就此退役、本节点改透明
+    // （见 editor.rs 根节点注），整屏背景收敛为本派生单
+    // 源：窗口内页面状态未提交、本派生恒给编辑色，出场
+    // 衬底即根色同值，白带定案的时序前提（提交点后移 +
+    // 同帧交换）一字未动，撤的只是冗余的元素层本体。
     // 派生输入至此收口为页面状态本身（page/selected/
     // scheme）：旧压暗栈与浮层在场输入已随其功能退役整
     // 删（见 apply_root_bg 后根色模型注）。
     let mut root_bg_last = use_signal(|| Option::<String>::None);
     use_effect(move || {
         let _ = scheme_tick.read();
+        // 开屏页在场（phase 0）：根单色形态（只认开屏
+        // 相位、与页面状态无关）——开屏根页面色 = 单色
+        // （splash.rs SPLASH_COLOR_*），只过
+        // splash::apply_root_splash 一只手以 apply_root_bg
+        // 同口径直写；进首页（phase ≥1）同拍落回下方单
+        // 值色派生，交接拍记 takeover（开屏色 → 页面根
+        // 色的唯一翻转点）。
+        if *splash_phase.read() == 0 {
+            splash::apply_root_splash();
+            if !*root_was_splash.peek() {
+                root_was_splash.set(true);
+            }
+            diag::log_probe("APP", "ROOTSET");
+            return;
+        }
+        if *root_was_splash.peek() {
+            root_was_splash.set(false);
+            diag::log(
+                "SPLASH",
+                &format!(
+                    "phase takeover t={} claimed=1",
+                    web_sys::window()
+                        .and_then(|w| w.performance())
+                        .map(|p| p.now() as i64)
+                        .unwrap_or(0)
+                ),
+            );
+        }
         let mut bgc_seen: Option<Option<String>> = None;
         let base: Option<String> = if page.read().is_empty() {
             selected.read().clone().map(|id| {
@@ -2002,6 +2258,26 @@ fn App() -> Element {
                                     "APP",
                                     "seed guide text refreshed (recycle bin model)",
                                 );
+                            } else {
+                                // 种子守卫跳过记行（feat_web_diag_decision_coverage）：
+                                // 此前三守卫只有命中行，跳过原因读不出；
+                                // 与命中行同位（调用点）记，原因按在册
+                                // 状态分三类。
+                                let guide_state = parsed
+                                    .memos
+                                    .iter()
+                                    .find(|m| m.id.to_string() == "demo_guide");
+                                let reason = match guide_state {
+                                    None => "guide not in library",
+                                    Some(m) if m.deleted_at.is_some() => {
+                                        "guide in recycle bin"
+                                    }
+                                    Some(_) => "guide modified or already refreshed",
+                                };
+                                diag::log(
+                                    "APP",
+                                    &format!("seed guide refresh skipped: {reason}"),
+                                );
                             }
                             // 种子置顶一次性调整（pin-guide）：
                             // 旧存量里种子置顶仍是 demo_home 时，
@@ -2014,6 +2290,12 @@ fn App() -> Element {
                                 diag::log(
                                     "APP",
                                     "seed pin retargeted: demo_guide pinned, demo_home unpinned",
+                                );
+                            } else {
+                                // 跳过记行（feat_web_diag_decision_coverage）。
+                                diag::log(
+                                    "APP",
+                                    "seed pin swap skipped: preconditions unmet",
                                 );
                             }
                             // 种子播种判定（2026-12-03
@@ -2195,6 +2477,14 @@ fn App() -> Element {
                                 || m.title.as_deref().unwrap_or("").contains(&open))
                     })
                     .map(|m| m.id.to_string());
+                if hit.is_none() {
+                    // 深链未命中记行（feat_web_diag_decision_coverage）：
+                    // 此前静默（含命中篇在回收集被排除的情形）。
+                    diag::log(
+                        "APP",
+                        &format!("deep link open={open} -> miss (not found or recycled)"),
+                    );
+                }
                 if let Some(id) = hit {
                     diag::log("APP", &format!("deep link open={open} -> {id}"));
                     // 与 open_memo 同口径（S1）：存当前滚动位置
@@ -2209,6 +2499,12 @@ fn App() -> Element {
                     selected.set(Some(id));
                 }
             }
+            // 开屏就绪门（feat_web_splash_rust_page）：持久
+            // 状态加载的全结局（命中/无存量/解析失败）在本
+            // effect 收尾同点置位——开屏退出 = 动效结束 ∧
+            // 本标记，数据未到不开屏不退、失败结局照常进
+            // 应用（失败空状态在列表呈现）。
+            boot_ready.set(true);
         });
     });
 
@@ -2364,11 +2660,18 @@ fn App() -> Element {
     let vis_h = if is_compact { "hidden" } else { "visible" };
     let op_title = if is_compact { 0.0 } else { title_op };
 
-    // 单篇变更落盘（分条增量写）：upsert 为本笔变更的篇目
-    // id；整库形态由 idb 层信封/顺序维护。
-    let persist = move |backup: BackupFile, upsert: Option<String>| {
+    // 单篇变更落盘（单篇差量）：只带变更篇本体 + 信封
+    // 现值，整库不进保存链；篇序由存储层增量维护（新
+    // 篇追加尾部，与下方 memos.push 语义一致）。
+    let persist = move |memo: Memo, envelope: persist::Envelope| {
         spawn(async move {
-            let _ = persist::save_backup_delta(&backup, upsert.as_deref(), None).await;
+            let delta = persist::MemoDelta {
+                upsert: Some(memo),
+                delete: None,
+                avatars_changed: false,
+                envelope,
+            };
+            let _ = persist::save_memo_delta(&delta).await;
         });
     };
 
@@ -2493,12 +2796,11 @@ fn App() -> Element {
             }],
             ..Default::default()
         };
-        let mut backup = data.read().clone();
-        backup.memos.push(memo);
-        data.set(backup.clone());
+        data.write().memos.push(memo.clone());
         new_ids.write().insert(now.to_string());
         diag::log("APP", &format!("new memo id={now}"));
-        persist(backup, Some(now.to_string()));
+        let envelope = persist::Envelope::of(&data.read());
+        persist(memo, envelope);
         open_memo(now.to_string());
     };
 
@@ -2587,7 +2889,34 @@ fn App() -> Element {
 
     rsx! {
         document::Style { {CSS} }
-        div { class: "page-current",
+        // 开屏页（首页前的正式状态，feat_web_splash_rust_
+        // page）：首页同拍挂载于其下（与外壳时代结构同——
+        // 应用在覆盖层下完成首帧与数据加载），开屏层只持
+        // 内容（脸/动效）、背景归根机制；退出拍派生翻根色
+        // + 本层淡出，卸载后本节点消失（phase 2）。
+        if *splash_phase.read() < 2 {
+            splash::SplashPage {
+                ready: boot_ready,
+                on_exit_start: move |_| splash_phase.set(1),
+                on_done: move |_| splash_phase.set(2),
+            }
+        }
+        // 开屏期（phase 0）整页不绘（feat_web_splash_
+        // rust_page 结构对账）：开屏结构定案为「根持背
+        // 景、内容层透明、首页挂载于开屏之下完成首帧与
+        // 加载」——页面层若照常绘制，首页容器的根色铺
+        // 底会整幅盖住开屏根色（S1/S10b 像素实证），容器
+        // 内的列表卡/玻璃件也会透过透明开屏脸显形
+        // （S11 网格实证），与开屏的独立场景形态（原
+        // 生/外壳时代脸不透明、首页不可见）不符。抑制
+        // 落在本层（页面总容器、无自有动画、布局保留、
+        // 量测不受 opacity 影响）：组 opacity 子代不可
+        // 覆盖（visibility 会被标题 h1 的内联折叠值穿
+        // 透、page-enter 本层的 slideIn 动画播放期又会
+        // 覆盖其内联 opacity——两路均已实证漏窗，故抑
+        // 制只落此单点）；退出拍（phase 1、与 claim 同
+        // 拍）恢复、与开屏淡出成交叉淡入。
+        div { class: "page-current", style: if *splash_phase.read() == 0 { "opacity:0;pointer-events:none;" } else { "opacity:1;pointer-events:auto;" },
             // 存储独占提示（阶段二多标签口径）：覆盖层复用
             // 三态空状态呈现，第一标签关闭后由 persist 的
             // 等待循环自动接管、本层随标记清除而消失；「立
@@ -2612,6 +2941,71 @@ fn App() -> Element {
                             });
                         },
                     }
+                    // 长等待出口（B-5）：等待超阈值才出现；
+                    // 只读导出 IDB 镜像留底，不打开应用、不
+                    // 改等待/重试主链。只读打开已于 B-5 续
+                    // 项经用户裁定（2026-12-03）接线：同阈
+                    // 值出现的第二出口——以镜像为数据面进
+                    // 入只读呈现（明示横幅 + 门面零写化解
+                    // 旧定案「只读呈现会误导」的顾虑，对账
+                    // 见 impl_b5_readonly_open 报告）。
+                    if *occupied_long_wait.read() {
+                        button {
+                            class: "empty-state-btn storage-mirror-export-btn",
+                            disabled: *mirror_export_state.read() == 1,
+                            onclick: move |_| {
+                                if *mirror_export_state.read() == 1 {
+                                    return;
+                                }
+                                mirror_export_state.set(1);
+                                spawn(async move {
+                                    match crate::settings::export_idb_mirror().await {
+                                        Ok(Some(_)) => mirror_export_state.set(2),
+                                        // 镜像为空是收敛时点问题、
+                                        // 不是失败：专属态 4 文案，
+                                        // 不让用户误读为数据损坏。
+                                        Ok(None) => mirror_export_state.set(4),
+                                        Err(e) => {
+                                            diag::log("EXPORT", &format!("mirror failed: {e}"));
+                                            mirror_export_state.set(3);
+                                        }
+                                    }
+                                });
+                            },
+                            {
+                                match *mirror_export_state.read() {
+                                    1 => i18n::t("storage.occupied_exporting"),
+                                    2 => i18n::t("storage.occupied_export_done"),
+                                    3 => i18n::t("storage.occupied_export_failed"),
+                                    4 => i18n::t("storage.occupied_export_empty"),
+                                    _ => i18n::t("storage.occupied_export"),
+                                }
+                            }
+                        }
+                        // 只读打开出口（B-5 续项）：与导出同
+                        // 阈值出现；点后只向 persist 发请求
+                        // 标记，等待循环消费后整层卸载、进
+                        // 入只读呈现（数据面、写门与接管看
+                        // 守全在 persist 侧，本层不碰存储）。
+                        button {
+                            class: "empty-state-btn storage-readonly-open-btn",
+                            disabled: *readonly_open_busy.read(),
+                            onclick: move |_| {
+                                if *readonly_open_busy.read() {
+                                    return;
+                                }
+                                readonly_open_busy.set(true);
+                                persist::request_readonly_open();
+                            },
+                            {
+                                if *readonly_open_busy.read() {
+                                    i18n::t("storage.occupied_readonly_opening")
+                                } else {
+                                    i18n::t("storage.occupied_readonly_open")
+                                }
+                            }
+                        }
+                    }
                 }
             }
             // sqlite 形态硬失败阻断（阶段三姿态）：镜像已
@@ -2632,11 +3026,34 @@ fn App() -> Element {
                     }
                 }
             }
-            // dual 硬失败只读降级横幅：常驻底部，数据可看
+            // 只读横幅（常驻底部）：来源两支文案分流——
+            // occupied = 占用页只读打开（B-5 续项：成因
+            // 是另一标签在用、数据为最近保存副本，接管
+            // 可用后追加重开钮）；fallback = dual 硬失败
+            // 降级（既有兼容模式文案）。两支同为数据可看
             // 可导出、写路径已在门面拒绝。
             if *storage_readonly.read() {
                 div { class: "storage-readonly-banner", role: "alert",
-                    span { {i18n::t("storage.readonly_banner")} }
+                    span {
+                        {
+                            if storage_readonly_source.read().as_deref() == Some("occupied") {
+                                i18n::t("storage.readonly_open_banner")
+                            } else {
+                                i18n::t("storage.readonly_banner")
+                            }
+                        }
+                    }
+                    if *takeover_ready.read() {
+                        button {
+                            class: "storage-readonly-reload-btn",
+                            onclick: move |_| {
+                                if let Some(w) = web_sys::window() {
+                                    let _ = w.location().reload();
+                                }
+                            },
+                            {i18n::t("storage.readonly_reload")}
+                        }
+                    }
                 }
             }
             // 会话 IDB 降级横幅（SQLite 本上下文不可用、
@@ -2758,7 +3175,131 @@ fn App() -> Element {
                             class: "page-title",
                             style: "transform:scale({title_scale}) translateY({title_ty}px);opacity:{op_title};visibility:{vis_h};transform-origin:left center;pointer-events:auto;cursor:pointer;display:inline-block;width:fit-content;",
                             onclick: move |_| nav.go("settings"),
-                            KeyedAvatar { scheme_tick, size: 72 }
+                            // 个人头像（impl_home_avatar
+                            // _20261204）：常态点击冒泡回
+                            // h1 进设置（既有行为）；长按
+                            // 480ms 进编辑态（蓝环），编
+                            // 辑态点击才走换图链（有编辑
+                            // 头像出选择面、无则直达选
+                            // 图），与原生 HomeAvatar
+                            // Button 同门禁同口径。
+                            div {
+                                class: if *profile_edit.read() { "home-avatar-wrap editing" } else { "home-avatar-wrap" },
+                                onpointerdown: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                    spawn(async move {
+                                        sleep_ms(480).await;
+                                        if *profile_press_gen.read() == g {
+                                            if *profile_edit.read() {
+                                                // 编辑态内再长按 = 退出（Web 页眉常驻、无选图面关闭/离树面，以再长按收口）。
+                                                profile_edit.set(false);
+                                                profile_menu.set(false);
+                                                diag::log("HOME", "avatar edit exit (web longpress)");
+                                            } else {
+                                                profile_edit.set(true);
+                                                profile_edit_at.set(js_sys::Date::now());
+                                                diag::log("HOME", "avatar edit enter (web)");
+                                            }
+                                        }
+                                    });
+                                },
+                                onpointerup: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                },
+                                onpointerleave: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                },
+                                onclick: move |evt| {
+                                    if !*profile_edit.read() {
+                                        return;
+                                    }
+                                    evt.stop_propagation();
+                                    // 进入收尾点击吞噬（300ms，与原生时戳口径同值）。
+                                    if js_sys::Date::now() - *profile_edit_at.read() < 300.0 {
+                                        return;
+                                    }
+                                    if *profile_menu.read() {
+                                        profile_menu.set(false);
+                                        profile_edit.set(false);
+                                        diag::log("HOME", "avatar edit exit (web dismiss)");
+                                    } else if list::local_storage_item("profile_avatar")
+                                        .filter(|v| !v.is_empty())
+                                        .is_some()
+                                    {
+                                        profile_menu.set(true);
+                                    } else {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "const i = document.getElementById('file-profile-avatar'); if (i) i.click(); dioxus.send(null);",
+                                            );
+                                            let _ = eval.recv::<serde_json::Value>().await;
+                                        });
+                                    }
+                                },
+                                KeyedAvatar { scheme_tick, size: 72, avatar_gen: profile_avatar_gen }
+                                if *profile_menu.read() {
+                                    div { class: "home-avatar-menu",
+                                        button {
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                profile_menu.set(false);
+                                                spawn(async move {
+                                                    let mut eval = document::eval(
+                                                        "const i = document.getElementById('file-profile-avatar'); if (i) i.click(); dioxus.send(null);",
+                                                    );
+                                                    let _ = eval.recv::<serde_json::Value>().await;
+                                                });
+                                            },
+                                            "{i18n::t(\"editor.avatar_change\")}"
+                                        }
+                                        button {
+                                            class: "danger",
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                list::set_local_storage_item("profile_avatar", None);
+                                                let g = *profile_avatar_gen.read() + 1;
+                                                profile_avatar_gen.set(g);
+                                                profile_menu.set(false);
+                                                profile_edit.set(false);
+                                                diag::log("HOME", "avatar edited reset (web)");
+                                            },
+                                            "{i18n::t(\"editor.avatar_reset\")}"
+                                        }
+                                        button {
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                profile_menu.set(false);
+                                            },
+                                            "{i18n::t(\"action.cancel\")}"
+                                        }
+                                    }
+                                }
+                                input {
+                                    id: "file-profile-avatar",
+                                    r#type: "file",
+                                    accept: "image/*",
+                                    class: "hidden-input",
+                                    onchange: move |_| {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "const f = document.getElementById('file-profile-avatar'); const file = f && f.files && f.files[0]; if (f) { f.value = ''; } if (!file) { dioxus.send(''); } else { const r = new FileReader(); r.onload = () => dioxus.send(String(r.result || '')); r.onerror = () => dioxus.send(''); r.readAsDataURL(file); }",
+                                            );
+                                            if let Ok(url) = eval.recv::<String>().await {
+                                                if !url.is_empty() {
+                                                    list::set_local_storage_item("profile_avatar", Some(&url));
+                                                    let g = *profile_avatar_gen.read() + 1;
+                                                    profile_avatar_gen.set(g);
+                                                    profile_edit.set(false);
+                                                    diag::log("HOME", "avatar edited set (web)");
+                                                }
+                                            }
+                                        });
+                                    },
+                                }
+                            }
                         }
                         SearchCapsule { scheme_tick, search_open, query, compact: is_compact }
                     }
@@ -2830,7 +3371,7 @@ fn App() -> Element {
                                                         class: "card-expand-wrapper",
                                                         list::MemoRow {
                                                             memo: sub[0].clone(),
-                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &total.to_string())])),
+                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &countfmt::compact(total as u64))])),
                                                             on_open: {
                                                                 let fold_key = fold_key.clone();
                                                                 move |mid: String| {
@@ -2846,20 +3387,27 @@ fn App() -> Element {
                                                                 }
                                                             },
                                                             on_pin: move |mid: String| {
-                                                                let mut backup = data.read().clone();
-                                                                if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
-                                                                    let cur = m.pinned.unwrap_or(false);
-                                                                    m.pinned = Some(!cur);
-                                                                    // 原版 togglePin（memo-list.js:302-308）：
-                                                                    // 翻 pinned 的同时刷新 updatedAt，
-                                                                    // 组内排序与落库口径随之对齐
-                                                                    m.updated_at = moment_core::model::Timestamp(
-                                                                        crate::timeutil::now_iso(),
-                                                                    );
-                                                                }
-                                                                data.set(backup.clone());
+                                                                let memo = {
+                                                                    let mut d = data.write();
+                                                                    let mut out = None;
+                                                                    if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+                                                                        let cur = m.pinned.unwrap_or(false);
+                                                                        m.pinned = Some(!cur);
+                                                                        // 原版 togglePin（memo-list.js:302-308）：
+                                                                        // 翻 pinned 的同时刷新 updatedAt，
+                                                                        // 组内排序与落库口径随之对齐
+                                                                        m.updated_at = moment_core::model::Timestamp(
+                                                                            crate::timeutil::now_iso(),
+                                                                        );
+                                                                        out = Some(m.clone());
+                                                                    }
+                                                                    out
+                                                                };
                                                                 diag::log("APP", &format!("pin toggle {mid}"));
-                                                                persist(backup, Some(mid));
+                                                                if let Some(memo) = memo {
+                                                                    let envelope = persist::Envelope::of(&data.read());
+                                                                    persist(memo, envelope);
+                                                                }
                                                             },
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
@@ -2896,20 +3444,27 @@ fn App() -> Element {
                                                                 }
                                                             },
                                                             on_pin: move |mid: String| {
-                                                                let mut backup = data.read().clone();
-                                                                if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
-                                                                    let cur = m.pinned.unwrap_or(false);
-                                                                    m.pinned = Some(!cur);
-                                                                    // 原版 togglePin（memo-list.js:302-308）：
-                                                                    // 翻 pinned 的同时刷新 updatedAt，
-                                                                    // 组内排序与落库口径随之对齐
-                                                                    m.updated_at = moment_core::model::Timestamp(
-                                                                        crate::timeutil::now_iso(),
-                                                                    );
-                                                                }
-                                                                data.set(backup.clone());
+                                                                let memo = {
+                                                                    let mut d = data.write();
+                                                                    let mut out = None;
+                                                                    if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+                                                                        let cur = m.pinned.unwrap_or(false);
+                                                                        m.pinned = Some(!cur);
+                                                                        // 原版 togglePin（memo-list.js:302-308）：
+                                                                        // 翻 pinned 的同时刷新 updatedAt，
+                                                                        // 组内排序与落库口径随之对齐
+                                                                        m.updated_at = moment_core::model::Timestamp(
+                                                                            crate::timeutil::now_iso(),
+                                                                        );
+                                                                        out = Some(m.clone());
+                                                                    }
+                                                                    out
+                                                                };
                                                                 diag::log("APP", &format!("pin toggle {mid}"));
-                                                                persist(backup, Some(mid));
+                                                                if let Some(memo) = memo {
+                                                                    let envelope = persist::Envelope::of(&data.read());
+                                                                    persist(memo, envelope);
+                                                                }
                                                             },
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
@@ -3068,12 +3623,11 @@ fn App() -> Element {
                                     }],
                                     ..Default::default()
                                 };
-                                let mut backup = data.read().clone();
-                                backup.memos.push(memo);
-                                data.set(backup.clone());
+                                data.write().memos.push(memo.clone());
                                 new_ids.write().insert(now.to_string());
                                 diag::log("WIKI", &format!("create '{requested}' id={now}"));
-                                persist(backup, Some(now.to_string()));
+                                let envelope = persist::Envelope::of(&data.read());
+                                persist(memo, envelope);
                                 open_memo(now.to_string());
                             }
                             },
@@ -3794,6 +4348,8 @@ fn LanguageView(
                                         let code = code.clone();
                                         move |_| {
                                             if i18n::current() == code {
+                                                // 同语言跳过记行（feat_web_diag_decision_coverage）。
+                                                diag::log("LANG", &format!("apply {code} skipped: already current"));
                                                 return;
                                             }
                                             failed.set(false);
@@ -3802,8 +4358,10 @@ fn LanguageView(
                                             spawn(async move {
                                                 match i18n::apply_lang(&code2).await {
                                                     Ok(()) => busy.set(None),
-                                                    Err(e) => {
-                                                        diag::log("LANG", &format!("apply {code2} failed: {e}"));
+                                                    Err(_) => {
+                                                        // 失败记行在 apply_lang
+                                                        // 单点（i18n.rs），此处
+                                                        // 只管 UI 态，不双写。
                                                         busy.set(None);
                                                         failed.set(true);
                                                     }

@@ -111,7 +111,7 @@ async function importAndOpen(page) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'export_rich.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.goto(base + '?open=rich1', { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
@@ -120,6 +120,22 @@ async function importAndOpen(page) {
   // 快照里是占位形态）；等不到不中断，后续断言会如实反映
   await page.waitForFunction(() => document.querySelectorAll('.editor-body img').length >= 4, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(300);
+  // 基线落定门（2026-12-03 四红根治）：编辑器在开屏
+  // phase 0 已挂载于开屏之下（DOM 在、整页 opacity 抑
+  // 制），上面固定等待合计 ~1.4s 短于开屏退出拍
+  // ~1.52s——不开此门，调用方的 S0 基线会抓到开屏单色
+  // （浅 #1462C4）仍 claim 在 html/body 上的瞬态，而导
+  // 出往返后根色早已交接为编辑页有效背景，两相对照必
+  // 红（pdf/markdown/html/pdf-blocked 四例同型，tree
+  // MutationObserver 轨迹实证：翻转发生在菜单打开之
+  // 前、导出窗口内 body/#editor-root 零变更，导出快照
+  // 本就全程克隆操作不污染活页）。#mn-splash 卸载 =
+  // splash_phase 2，其前 phase 1 退出拍根色交接已完成，
+  // 是确定性落定信号；等不到即整例显性失败，不取瞬态
+  // 基线。pdf-raf-starved 段的本地复刻流程不加此门：
+  // 其断言面（遮罩残留/命中/菜单开关）不含根色基线对
+  // 账，且 rAF 饥饿下 waitForFunction 轮询不可用。
+  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 10000 });
 }
 
 async function healthCheck(page, label, s0) {
@@ -198,6 +214,25 @@ const MEASURE = () => {
     preFont: cs(q('.editor-body pre'), 'font-size'),
     imgs: document.querySelectorAll('.editor-body img').length,
     todoBoxes: document.querySelectorAll('.editor-body .todo-checkbox').length,
+    todoGeo: (() => {
+      const row = q('.editor-body .note-todo');
+      const doneRow = q('.editor-body .note-todo.is-checked');
+      if (!row) return null;
+      const rr = row.getBoundingClientRect();
+      const slot = row.querySelector('.todo-checkbox').getBoundingClientRect();
+      const txt = row.querySelector('.todo-text').getBoundingClientRect();
+      const para = q('.editor-body p, .editor-body .note-text:not(.note-todo)');
+      const pr = para ? para.getBoundingClientRect() : null;
+      const dt = doneRow ? doneRow.querySelector('.todo-text') : null;
+      return {
+        slotW: Math.round(slot.width), slotH: Math.round(slot.height),
+        slotLeft: +(slot.left - rr.left).toFixed(1),
+        textOff: +(txt.left - rr.left).toFixed(1),
+        rowH: Math.round(rr.height),
+        paraOff: pr ? +(pr.left - rr.left).toFixed(1) : null,
+        doneStrike: dt ? cs(dt, 'text-decoration-line') : null,
+      };
+    })(),
     text: body ? body.innerText : '',
     headerText: header ? header.innerText : '',
     fabsOutsideHeader: [...document.querySelectorAll('.editor-fab')].filter(e => !e.closest('.moment-export-header')).length,
@@ -367,7 +402,7 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'export_rich.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   let imported = false;
   for (let i = 0; i < 80 && !imported; i++) {
     imported = await page.evaluate(() => (localStorage.getItem('moment_diag_v1') || '').includes('IMPORT ok'));
@@ -426,6 +461,13 @@ for (const format of ['pdf', 'markdown', 'html']) {
     ok('打印 壳层 print 边距归零', rustM.shellPadTop === '0px', rustM.shellPadTop);
     ok('打印 正文图齐全', rustM.imgs >= 4, rustM.imgs);
     ok('打印 待办复选框齐全', rustM.todoBoxes === 2, rustM.todoBoxes);
+    // §74 待办行几何收敛编辑页 .todo-row 规格：44 槽贴行内距 8、
+    // 文字起点 +62（8+44+10）、已办删除线；段落负对照起点贴行左
+    // （量测须能区分待办行与普通段落，防虚报）。
+    ok('打印 待办槽 44×44 且左贴行内距 8', rustM.todoGeo && rustM.todoGeo.slotW === 44 && rustM.todoGeo.slotH === 44 && Math.abs(rustM.todoGeo.slotLeft - 8) <= 1, JSON.stringify(rustM.todoGeo));
+    ok('打印 待办文字起点 +62', rustM.todoGeo && Math.abs(rustM.todoGeo.textOff - 62) <= 1.5, rustM.todoGeo && rustM.todoGeo.textOff);
+    ok('打印 已办文字带删除线', rustM.todoGeo && /line-through/.test(rustM.todoGeo.doneStrike || ''), rustM.todoGeo && rustM.todoGeo.doneStrike);
+    ok('打印 段落负对照起点不带待办偏移', rustM.todoGeo && rustM.todoGeo.paraOff !== null && rustM.todoGeo.paraOff < 20, rustM.todoGeo && rustM.todoGeo.paraOff);
     ok('打印 标题字号大于正文', parseFloat(rustM.h2Font) > parseFloat(rustM.bodyFont), `${rustM.h2Font} vs ${rustM.bodyFont}`);
   }
   // 原版同输入生成（不可达则跳过整段）

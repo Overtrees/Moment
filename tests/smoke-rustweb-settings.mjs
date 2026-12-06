@@ -61,7 +61,9 @@ await page.waitForSelector('.backup-hero', { timeout: 8000 });
 const backupText = await page.evaluate(() => document.body.innerText);
 ok('backup hero + rows', backupText.includes('备份状态总览') && backupText.includes('导出备份') && backupText.includes('导入备份'));
 ok('no google backup remnants', !backupText.includes('Google') && !backupText.includes('谷歌'));
-const noteText = await page.$eval('.backup-note', (e) => e.innerText);
+// P-04 风险提示（.backup-note.warn）排在 iCloud 说明之前，
+// 裸 .backup-note 首匹配会取到风险提示行——取非 warn 本行。
+const noteText = await page.$eval('.backup-note:not(.warn)', (e) => e.innerText);
 ok('icloud static note present', noteText.includes('iCloud Drive'));
 // 导出行 → 确认底表 → 取消关闭
 await page.click('.backup-row:has-text("导出备份")');

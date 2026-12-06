@@ -120,7 +120,7 @@ const sameSet = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'demo_backfill_fixture.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   // 冷启（整页重载 = 导入后首次冷启动的等价面）。
   await page.reload({ waitUntil: 'load' });
@@ -242,7 +242,7 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'empty_backup_fixture.zip', mimeType: 'application/zip', buffer: emptyZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('h1.page-title', { timeout: 20000 });

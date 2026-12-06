@@ -154,11 +154,24 @@ async function importAndOpen(page) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'card_menu.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.goto(base + '?open=cm-memo', { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-wrapbid="cm-itc"]', { timeout: 15000 });
-  await page.waitForTimeout(900);
+  // 就绪门（2026-12-06 漂移根治，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：导航后
+  // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
+  // 旧固定 900ms 落在覆盖窗内时，首个长按触点命中 splash
+  // 的 SVG、按压机不武装（②「no panel」实测形态）。改等
+  // 覆盖退场 + 编辑根动画落定（条件轮询、非固定睡眠）。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 
 // ---------- 触屏 ----------
@@ -171,16 +184,46 @@ const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
   type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y, id: 1 }],
 });
+// 长按就绪门 + 面板条件轮询（2026-12-06 漂移根治，同
+// importAndOpen 就绪门口径）：按下前先确认编辑器已接管
+// （splash 退场 + 动画落定），按下后以条件轮询等面板出
+// 现（上限 3s），取代固定 750ms 单点读——负载下按压机
+// 480ms 定时器与面板渲染的调度延迟不再误判为「no
+// panel」。480ms 时点精度断言归 probe_longpress_feel
+// （页内采样口径），本探针只判菜单有无与构成。
+const waitSettled = async (p) => {
+  await p.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
+};
+const pressCardStart = async (bid) => {
+  await waitSettled(page);
+  const r = await wrapRect(page, bid);
+  await touch('touchStart', r.cx, r.cy);
+  return r;
+};
+const waitPanel = async (p, timeoutMs = 3000) => {
+  const t0 = Date.now();
+  let ms = await menuState(p);
+  while (!ms && Date.now() - t0 < timeoutMs) {
+    await p.waitForTimeout(120);
+    ms = await menuState(p);
+  }
+  return ms;
+};
 
 // ① 常驻悬浮钮整体移除
 ok('① 无 .blk-del 常驻悬浮钮', await page.evaluate(() => document.querySelectorAll('.blk-del').length === 0));
 ok('① 无 .blk-more 悬停钮残留（菜单入口只剩长按+右键）', await page.evaluate(() => document.querySelectorAll('.blk-more').length === 0));
 
 // ② 长按图文卡 → 菜单贴卡弹出（编辑+删除）、原地松手留存
-const r1 = await wrapRect(page, 'cm-itc');
-await touch('touchStart', r1.cx, r1.cy);
-await page.waitForTimeout(750);
-let ms = await menuState(page);
+const r1 = await pressCardStart('cm-itc');
+let ms = await waitPanel(page);
 ok('② 长按拾起弹浮层菜单', !!ms, ms ? '' : 'no panel');
 ok('② 菜单含编辑+删除两项', !!ms && ms.items.length === 2 && ms.items.some((i) => i.danger) && ms.items.some((i) => !i.danger),
   ms ? JSON.stringify(ms.items) : '');
@@ -207,10 +250,8 @@ const diag1 = await waitDiag(page, (t) => t.includes('card menu open') && t.incl
 ok('② Diag 记 card menu open / card menu delete', diag1.includes('card menu open') && diag1.includes('card menu delete'));
 
 // ②b 长按后移动转拖动 → 菜单自动收起
-const r2 = await wrapRect(page, 'cm-img');
-await touch('touchStart', r2.cx, r2.cy);
-await page.waitForTimeout(750);
-ok('②b 图片块长按亦弹菜单', (await menuState(page)) !== null);
+const r2 = await pressCardStart('cm-img');
+ok('②b 图片块长按亦弹菜单', (await waitPanel(page)) !== null);
 await touch('touchMove', r2.cx, r2.cy + 70);
 await page.waitForTimeout(350);
 ok('②b 移动转拖动菜单自动收起', (await menuState(page)) === null);
@@ -233,9 +274,8 @@ await page.click('.img-page .editor-fab.left');
 await page.waitForTimeout(500);
 ok('③ 图片页可关（返回编辑页）', (await page.$('.img-page')) === null);
 // 菜单 → 编辑入态
-const r3 = await wrapRect(page, 'cm-itc2');
-await touch('touchStart', r3.cx, r3.cy);
-await page.waitForTimeout(750);
+await pressCardStart('cm-itc2');
+await waitPanel(page);
 const editPt = await page.evaluate(() => {
   const b = [...document.querySelectorAll('.card-menu-panel .menu-item')].find((x) => !x.classList.contains('danger'));
   const r = b.getBoundingClientRect();
@@ -281,9 +321,9 @@ ok('③ Diag 记 card edit enter / exit', diag3.includes('card edit enter') && d
 // （高卡；视觉面口径——框 = 格网 ⊕ 4px，全矩阵见
 // probe_lift_surface；此处守菜单探针内的图库不变量）；
 // 菜单编辑入态点格换单图
-const g0 = await wrapRect(page, 'cm-gal');
-await touch('touchStart', g0.cx, g0.cy);
-await page.waitForTimeout(750 + 450);
+await pressCardStart('cm-gal');
+await waitPanel(page);
+await page.waitForSelector('.mn-lifted', { timeout: 3000 }).catch(() => {});
 const g1r = await page.evaluate(() => {
   const el = document.querySelector('.mn-lifted');
   const grid = document.querySelector('[data-wrapbid="cm-gal"] .gallery-grid');
@@ -354,10 +394,8 @@ for (const [bid, wantEdit, label] of [
   ['cm-att', false, '附件卡'],
   ['cm-div', false, '分隔线'],
 ]) {
-  const rr = await wrapRect(page, bid);
-  await touch('touchStart', rr.cx, rr.cy);
-  await page.waitForTimeout(750);
-  const m = await menuState(page);
+  await pressCardStart(bid);
+  const m = await waitPanel(page);
   await touch('touchEnd');
   await page.waitForTimeout(200);
   ok(`⑥ ${label}菜单项构成（编辑=${wantEdit}）`, !!m

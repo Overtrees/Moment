@@ -1,7 +1,7 @@
 //! 桥消息分发与持久化（批 14 二轮自 editor.rs 拆出）：
 //! JS 桥消息的统一处理入口（handle_bridge_msg）、持久化
-//! 句柄（PersistHandle）与 persist 落盘半边（build_backup
-//! 合并总数据 + save_backup_delta 分条增量写 IDB）、桥侧 inputSync 的
+//! 句柄（PersistHandle）与 persist 落盘半边（build_memo_update
+//! 只构造变更篇 + 信封、save_memo_delta 单篇落盘）、桥侧 inputSync 的
 //! Diag 节流钟。只做文件组织，行为不变。
 
 use super::*;
@@ -19,7 +19,8 @@ thread_local! {
         std::cell::Cell::new((0.0, 0));
 }
 
-/// 把标题+文档合并进总数据（persist 与离开路径共用）。
+/// 把标题+文档合并进变更篇（persist 与离开路径共用）：
+/// 只构造该篇 + 信封现值，不再整库克隆（B-1 根治）。
 /// 一致性守卫（纵深防御）：doc/title 是 Editor 实例的挂载
 /// 期状态、只归属其加载 id（state_owner）；写目标 memo_id
 /// 与之不一致即拒写、记 Diag 并返回 None——实例身份本由
@@ -27,15 +28,16 @@ thread_local! {
 /// 恒等、守卫永不触发；它拦的是「prop 换 id 而状态未换」
 /// 类回归以新 id 写旧内容覆盖目标篇存量的损坏模式（曾实
 /// 证）。调用方收到 None 须整笔跳过落盘（离开路径只跳保
-/// 存、不拦退出）。目标篇不在 data 中时维持旧口径：合并
-/// 无处落点、原样返回（留槽渲染等场景的空写无副作用）。
-pub(super) fn build_backup(
+/// 存、不拦退出）。目标篇不在 data 中时同样返回 None：
+/// 合并无处落点、整笔无写——信封变更有独立落盘笔（头
+/// 像笔），本函数只管篇内容，空写无副作用。
+pub(super) fn build_memo_update(
     data: Signal<BackupFile>,
     memo_id: &str,
     state_owner: &str,
     doc_snapshot: Vec<Node>,
     title_snapshot: String,
-) -> Option<BackupFile> {
+) -> Option<(moment_core::Memo, persist::Envelope)> {
     if memo_id != state_owner {
         diag::log(
             "EDIT",
@@ -43,32 +45,34 @@ pub(super) fn build_backup(
         );
         return None;
     }
-    let mut backup = data.read().clone();
-    if let Some(m) = backup
-        .memos
-        .iter_mut()
-        .find(|m| m.id.to_string() == memo_id)
-    {
-        m.title = if title_snapshot.is_empty() {
-            None
-        } else {
-            Some(title_snapshot)
-        };
-        m.doc = doc_snapshot;
-        m.updated_at = moment_core::model::Timestamp(now_iso());
-    }
-    Some(backup)
+    let data_read = data.read();
+    let mut memo = persist::memo_clone(&data_read, memo_id)?;
+    memo.title = if title_snapshot.is_empty() {
+        None
+    } else {
+        Some(title_snapshot)
+    };
+    memo.doc = doc_snapshot;
+    memo.updated_at = moment_core::model::Timestamp(now_iso());
+    let envelope = persist::Envelope::of(&data_read);
+    Some((memo, envelope))
 }
 
-/// persist 落盘：分条增量写（idb 层记 IDB 结果行）。upsert/
-/// delete 为本笔变更的篇目（各至多一篇；纯信封变更如头像
-/// 两者皆 None，信封经缓存比对有变才写）。
-pub(super) async fn save_backup_delta(
-    backup: &BackupFile,
-    upsert: Option<&str>,
-    delete: Option<&str>,
-) {
-    if let Err(e) = persist::save_backup_delta(backup, upsert, delete).await {
+/// 就地把一篇写回总数据信号（只触该篇，不整库克隆、
+/// 不整表替换）：订阅者通知与 set 整表等价（信号写入
+/// 本身即变更事件），列表/首页派生照常收敛。
+pub(super) fn apply_memo_to_data(mut data: Signal<BackupFile>, memo: &moment_core::Memo) {
+    let mut d = data.write();
+    if let Some(m) = d.memos.iter_mut().find(|m| m.id == memo.id) {
+        *m = memo.clone();
+    }
+}
+
+/// persist 落盘：单篇差量（存储层记结果行）。upsert/
+/// delete 为本笔变更的篇目（各至多一篇；纯信封变更如
+/// 头像两者皆 None、avatars_changed 置真）。
+pub(super) async fn save_memo_delta(delta: &persist::MemoDelta) {
+    if let Err(e) = persist::save_memo_delta(delta).await {
         diag::log("EDIT", &format!("save err: {e:?}"));
     }
 }
@@ -92,6 +96,51 @@ impl PersistHandle {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// 行内派生重涂队列（web-editor-text-run S1）：模型落定
+/// 后，对指定块按 core 派生涂装版 HTML 与未涂装版比对，
+/// 有差（胶囊/高亮成形或消解）才经 __mnPaint 回推活
+/// DOM——派生是模型纯函数，无差即 DOM 已与派生一致、
+/// 不扰动光标。JS 侧 __mnPaint 另有文本恒等/组字/选区
+/// 三守卫，跳过原因经 diagNote 回传（决策双侧记行）。
+fn queue_inline_paints(doc: &[Node], bids: &[String]) {
+    let mut paints: Vec<(String, String)> = Vec::new();
+    for bid in bids {
+        let Some(loc) = find_loc(doc, bid) else {
+            continue;
+        };
+        let kids = node_at(doc, loc).children.clone().unwrap_or_default();
+        let painted = inlines_to_editor_html_painted(&kids);
+        if painted != inlines_to_editor_html(&kids) {
+            paints.push((bid.clone(), painted));
+        }
+    }
+    if paints.is_empty() {
+        return;
+    }
+    diag::log(
+        "EDIT",
+        &format!(
+            "inline paint queued bids={}",
+            paints
+                .iter()
+                .map(|(b, _)| b.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    );
+    spawn(async move {
+        for (bid, html) in paints {
+            let js = format!(
+                "window.__mnPaint && window.__mnPaint({}, {}); dioxus.send(null);",
+                serde_json::to_string(&bid).unwrap_or_default(),
+                serde_json::to_string(&html).unwrap_or_default()
+            );
+            let mut eval = document::eval(&js);
+            let _ = eval.recv::<Value>().await;
+        }
+    });
+}
+
 pub(super) fn handle_bridge_msg(
     msg: &str,
     memo_id: &str,
@@ -136,6 +185,12 @@ pub(super) fn handle_bridge_msg(
         focus_hint.set(Some((bid.to_string(), usize::MAX)));
     }
     match op {
+        "diagNote" => {
+            // 桥内决策回传（feat_web_diag_decision_coverage）：
+            // JS 侧仲裁/守卫否决经 __mnNote 发来，收口记行。
+            let note = v.get("note").and_then(|x| x.as_str()).unwrap_or("");
+            diag::log("EDIT", &format!("js note: {note}"));
+        }
         "undo" | "redo" => {
             let sync = v.get("sync").map(|s| s.to_string());
             let off = v.get("off").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
@@ -191,11 +246,18 @@ pub(super) fn handle_bridge_msg(
             }
         }
         "selectBlock" => {
-            sel_block.set(Some(bid.to_string()));
+            // 状态变更记行（feat_web_diag_decision_coverage）：
+            // 此前六个状态 op 静默改状态，Diag 读不出选区/
+            // 焦点/面板的变更来源；变更才记、重复置同值不记。
+            if sel_block.read().as_deref() != Some(bid) {
+                sel_block.set(Some(bid.to_string()));
+                diag::log("EDIT", &format!("select block {bid}"));
+            }
         }
         "clearSelect" => {
             if sel_block.read().is_some() {
                 sel_block.set(None);
+                diag::log("EDIT", "clear select");
             }
         }
         "cardMenu" => {
@@ -229,6 +291,7 @@ pub(super) fn handle_bridge_msg(
         "cardMenuHide" => {
             if card_menu.read().is_some() {
                 card_menu.set(None);
+                diag::log("EDIT", &format!("card menu hide {bid}"));
             }
         }
         "cardEditExit" => {
@@ -406,6 +469,7 @@ pub(super) fn handle_bridge_msg(
             let top = v.get("y").and_then(|x| x.as_f64()).unwrap_or(160.0);
             let bottom = v.get("b").and_then(|x| x.as_f64()).unwrap_or(200.0);
             panel.set(Some((bid.to_string(), filter.to_string(), x, top, bottom)));
+            diag::log("EDIT", &format!("slash open {bid}"));
         }
         "slashPos" => {
             // 跟随重锚（桥 slashPos，rAF 节流 + 选区守卫后发）：
@@ -440,8 +504,14 @@ pub(super) fn handle_bridge_msg(
             }
             panel.set(None);
             link_for.set(Some(bid.to_string()));
+            diag::log("EDIT", &format!("slash link form {bid}"));
         }
-        "slashClose" => panel.set(None),
+        "slashClose" => {
+            if panel.read().is_some() {
+                panel.set(None);
+                diag::log("EDIT", &format!("slash close {bid}"));
+            }
+        }
         "slashApply" => {
             let act = v.get("act").and_then(|x| x.as_str()).unwrap_or("");
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
@@ -483,17 +553,29 @@ pub(super) fn handle_bridge_msg(
         "focusBlock" => {
             if active_edit.read().as_deref() != Some(bid) {
                 active_edit.set(Some(bid.to_string()));
+                // log_once 按块去重：焦点迁移高频，逐次记会
+                // 刷满日志环；首达每块一行足够定位来源。
+                diag::log_once(
+                    &format!("focus-block-{bid}"),
+                    "EDIT",
+                    &format!("focus block {bid}"),
+                );
             }
         }
         "blurBlock" => {
             if active_edit.read().as_deref() == Some(bid) {
                 active_edit.set(None);
+                diag::log_once(
+                    &format!("blur-block-{bid}"),
+                    "EDIT",
+                    &format!("blur block {bid}"),
+                );
             }
         }
         "pasteSync" => {
             // 富文本粘贴已由 JS 插入 DOM，这里只对齐模型。
-            // 来源含打字路径（实时高亮/软换行/粘贴落位），按
-            // 连续输入走 600ms 合并压栈。
+            // 来源含打字路径（软换行/粘贴落位），按连续输入
+            // 走 600ms 合并压栈。
             coalesce = true;
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
             let mut d = doc.read().clone();
@@ -507,6 +589,7 @@ pub(super) fn handle_bridge_msg(
             } else {
                 diag::log("EDIT", &format!("pasteSync: block not found {bid}"));
             }
+            queue_inline_paints(&doc.read(), &[bid.to_string()]);
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
         "pasteText" => {
@@ -678,11 +761,18 @@ pub(super) fn handle_bridge_msg(
             coalesce = true;
             if let Some(map) = v.get("map") {
                 let n_blocks = map.as_object().map(|o| o.len()).unwrap_or(0);
+                let synced_bids: Vec<String> = map
+                    .as_object()
+                    .map(|o| o.keys().cloned().collect())
+                    .unwrap_or_default();
                 let map_str = map.to_string();
                 let before_json = serde_json::to_string(&*doc.read()).unwrap_or_default();
                 let mut d = doc.read().clone();
                 apply_sync_map(&mut d, &map_str);
                 if serde_json::to_string(&d).unwrap_or_default() != before_json {
+                    // 派生重涂：落模型后同拍比对涂装差
+                    // （S1；DOM 侧守卫在 __mnPaint）。
+                    queue_inline_paints(&d, &synced_bids);
                     doc.set(d);
                     persist.call(doc.read().clone(), title.read().clone(), data);
                     // Diag 节流行（批 4 笔 2）：真实落模型

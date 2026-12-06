@@ -1,5 +1,6 @@
-// Rust Web misc 冒烟：启动页外壳（原始 HTML 即含 splash、挂载后
-// 消失）→ 深色模式令牌 → 图片页开关
+// Rust Web misc 冒烟：开屏页化（原始 HTML 无开屏脸——开
+// 屏是 Dioxus 页面、挂载后出现、就绪+动效后消失）→ 深
+// 色模式令牌 → 图片页开关
 import { chromium } from 'playwright-core';
 
 const url = process.argv[2] || 'http://localhost:8096/';
@@ -8,16 +9,22 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const errors = [];
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
-// 1) 启动页：原始 HTML 含 splash（恐龙 SVG + spinner），挂载后移除
+// 1) 开屏（feat_web_splash_rust_page 改判）：原始 HTML 不
+//    得含开屏脸（脸在应用 splash.rs 常量单源、index 为生成产
+//    物）；应用挂载后开屏页出现（#mn-splash + 原生画布
+//    SVG），就绪 ∧ 动效结束退出后移除。
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e)));
 const resp = await page.goto(url, { waitUntil: 'commit' });
 const html = await resp.text();
-ok('shell html has splash + dino svg', html.includes('class="splash"') && html.includes('viewBox="0 0 512 512"') && html.includes('class="spinner"'));
+ok('shell html has NO splash face (splash is a Dioxus page)', !html.includes('id="mn-splash"') && !html.includes('MN-SPLASH-GEN'));
+await page.waitForSelector('#mn-splash .mn-splash-art', { timeout: 20000 });
+ok('splash page mounts with native canvas svg', true);
 await page.waitForSelector('.list-item', { timeout: 20000 });
-const splashGone = await page.$('.splash') === null;
-ok('splash removed after mount', splashGone);
+await page.waitForFunction(() => !document.querySelector('#mn-splash'), { timeout: 20000 });
+const splashGone = await page.$('#mn-splash') === null;
+ok('splash page removed after ready+timeline', splashGone);
 await ctx.close();
 
 // 2) 深色模式：卡片底色切到暗色令牌
@@ -28,7 +35,11 @@ await page2.goto(url, { waitUntil: 'load' });
 await page2.waitForSelector('.list-item', { timeout: 20000 });
 const cardBg = await page2.$eval('.list-item', (e) => getComputedStyle(e).backgroundColor);
 console.log('DARK CARD BG:', cardBg);
-ok('dark mode card token', cardBg === 'rgba(32, 32, 36, 0.86)' || cardBg === 'rgb(28, 28, 30)');
+// 期望值随玻璃透出率定案更新（2026-12-02 核）：现行
+// 令牌 = rgba(32,32,36,0.84)（透出 16% 两端同值定
+// 案）；旧期望 0.86 已漂移——生产归档构建同测亦红，
+// 属期望过期、非应用回归。
+ok('dark mode card token', cardBg === 'rgba(32, 32, 36, 0.84)' || cardBg === 'rgb(28, 28, 30)');
 await ctx2.close();
 
 // 3) 图片页：导入真实备份 → 冬日详情点图 → 图片页开/关
@@ -43,7 +54,7 @@ await page3.click('.set-row:has-text("备份与恢复")');
 await page3.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page3.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
 await page3.waitForSelector('.backup-modal', { timeout: 8000 });
-await page3.click('.backup-modal .backup-btn.primary');
+await page3.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page3.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
 await page3.click('.editor-fab.left');
 await page3.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）

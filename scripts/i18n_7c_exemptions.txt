@@ -28,10 +28,10 @@ ja-JP:weather.cond.heavy_rain
 ja-JP:weather.cond.heavy_snow
 ja-JP:weather.cond.light_rain
 ja-JP:weather.cond.light_snow
-zh-TW:action.cancel
-zh-TW:action.unpin
 zh-TW:a11y.todo_done
 zh-TW:a11y.todo_pending
+zh-TW:action.cancel
+zh-TW:action.unpin
 zh-TW:app.title
 zh-TW:backup.history
 zh-TW:bg.color_1
@@ -55,6 +55,7 @@ zh-TW:editor.meta_line
 zh-TW:editor.words
 zh-TW:empty.search_title
 zh-TW:errbadge.clear
+zh-TW:export.att_name
 zh-TW:gestures.slash_name
 zh-TW:gestures.swipe_name
 zh-TW:group.month_of_year

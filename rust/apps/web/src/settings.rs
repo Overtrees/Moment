@@ -3,8 +3,7 @@
 
 use dioxus::prelude::*;
 use moment_core::{
-    read_backup_zip_migrated_from, write_backup_zip, BackupFile, CollectingSink, CountingSink,
-    Timestamp,
+    read_backup_zip_migrated_from, BackupFile, CollectingSink, CountingSink, Timestamp,
 };
 
 use crate::backup::BackupProvider;
@@ -111,6 +110,11 @@ impl Toast {
             let _ = eval.recv::<serde_json::Value>().await;
             if seq() == n {
                 msg.set(String::new());
+            } else {
+                // 计时弃置记行（feat_web_diag_decision_coverage）：
+                // 旧 toast 计时到时发现 seq 已被新 toast 顶替、
+                // 不误关，此前静默。
+                diag::log(self.tag, &format!("toast dismiss discarded #{n} (superseded)"));
             }
         });
     }
@@ -430,6 +434,10 @@ pub(crate) fn SettingsView(
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
 /// 2026-12-03 补「长按多选」行（P-02 列表多选手势，
 /// 与原生 GesturesView 同序：左滑之后）。
+/// 2026-12-04 补「长按换头像」行（用户裁定 Web 补条：
+/// 与原生同位，长按之后、斜杠之前；文案 gestures.
+/// avatar_* 为双处合并口径，值由文案合并线先行落定，
+/// 本行只消费不改值）。
 #[component]
 pub(crate) fn GesturesView(
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
@@ -447,10 +455,11 @@ pub(crate) fn GesturesView(
         "page-content page-slide-in"
     };
     // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows: [(&str, &str, &str); 6] = [
+    let rows: [(&str, &str, &str); 7] = [
         ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
         ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
         ("press", "gestures.longpress_name", "gestures.longpress_desc"),
+        ("avatar", "gestures.avatar_name", "gestures.avatar_desc"),
         ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
         ("columns", "gestures.columns_name", "gestures.columns_desc"),
         ("search", "gestures.search_name", "gestures.search_desc"),
@@ -734,6 +743,14 @@ pub(crate) fn BackupView(
                                         // 态（平台形态，口径差登记见报告 §六）。
                                         let mut vsink = CountingSink::default();
                                         match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut vsink) {
+                                            Ok((vpkg, _)) if !vpkg.missing_attachments.is_empty() => {
+                                                // 覆盖门（B-2）：声明附件缺条目在
+                                                // 校验段即拒，不进确认弹窗——落库
+                                                // 只会留悬空引用。
+                                                diag::log("IMPORT", &format!("validate incomplete attachments missing={} ids={}", vpkg.missing_attachments.len(), vpkg.missing_attachments.join(",")));
+                                                push_history("restore", false, &i18n::t("backup.hist_import_failed"), &name);
+                                                toast.show("error", i18n::t("status.import_incomplete"));
+                                            }
                                             Ok((vpkg, _)) => {
                                                 diag::log("IMPORT", &format!("validate ok entries={} expanded={}", vpkg.stats.entries, vpkg.stats.expanded_bytes));
                                                 // 差异预览（P-05）：收集形态
@@ -748,18 +765,36 @@ pub(crate) fn BackupView(
                                                         let cur = data.read().clone();
                                                         let current: std::collections::BTreeMap<String, moment_core::Memo> =
                                                             cur.memos.iter().map(|mm| (mm.id.to_string(), mm.clone())).collect();
-                                                        let cur_atts = persist::get_all_attachments().await;
-                                                        let current_atts: std::collections::BTreeSet<String> =
-                                                            cur_atts.iter().map(|(id, _)| id.clone()).collect();
-                                                        let cur_att_map: std::collections::BTreeMap<String, Vec<u8>> =
-                                                            cur_atts.into_iter().collect();
+                                                        // 现库附件面走逐份取（2026-12-03
+                                                        // Web 合流批改写：get_all_
+                                                        // attachments 已随线F 流式化退
+                                                        // 役，id 集经 attachment_ids、
+                                                        // 字节只对交集逐个取比）。键在
+                                                        // 册但字节取不到时不算现库已有
+                                                        // （与旧全量取只带回取到者同
+                                                        // 口径），让备份字节可补入。
+                                                        let mut current_atts: std::collections::BTreeSet<String> =
+                                                            persist::attachment_ids().await.into_iter().collect();
                                                         let incoming_atts: std::collections::BTreeSet<String> =
                                                             pkg2.attachments.keys().cloned().collect();
                                                         let mut same_atts = std::collections::BTreeSet::new();
+                                                        let mut unreadable_atts = Vec::new();
                                                         for id in incoming_atts.intersection(&current_atts) {
-                                                            if cur_att_map.get(id) == pkg2.attachments.get(id) {
-                                                                same_atts.insert(id.clone());
+                                                            match persist::get_attachment(id).await {
+                                                                Some(bytes)
+                                                                    if Some(&bytes)
+                                                                        == pkg2.attachments.get(id) =>
+                                                                {
+                                                                    same_atts.insert(id.clone());
+                                                                }
+                                                                Some(_) => {}
+                                                                None => {
+                                                                    unreadable_atts.push(id.clone())
+                                                                }
                                                             }
+                                                        }
+                                                        for id in unreadable_atts {
+                                                            current_atts.remove(&id);
                                                         }
                                                         let plan = moment_core::plan_merge(
                                                             &current,
@@ -884,13 +919,13 @@ pub(crate) fn BackupView(
                             // 冲突逐篇清单（P-05 差异预览）：
                             // 标题呈现（无标题以 id 兜底），
                             // 超 6 篇折余数行，与原生底表同口径。
-                            div { style: "text-align:left;margin-top:10px;",
-                                div { style: "font-size:var(--font-12);font-weight:var(--font-weight-bold);color:var(--text-primary);", "{i18n::t(\"backup.merge_conflicts_title\")}" }
+                            div { class: "merge-conflicts",
+                                div { class: "merge-conflicts-title", "{i18n::t(\"backup.merge_conflicts_title\")}" }
                                 for (ci, t) in conflict_rows.iter().take(6).enumerate() {
-                                    div { key: "{ci}", style: "font-size:var(--font-12);color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", "· {t}" }
+                                    div { key: "{ci}", class: "merge-conflict-item", "· {t}" }
                                 }
                                 if conflict_extra > 0 {
-                                    div { style: "font-size:var(--font-12);color:var(--text-secondary);", "· +{conflict_extra}" }
+                                    div { class: "merge-conflict-extra", "· +{conflict_extra}" }
                                 }
                             }
                         }
@@ -1019,11 +1054,20 @@ async fn apply_import(
     mut gen: Signal<u32>,
 ) {
     // 解析走 core 流式读 + 收集 sink：逐条目增量解码；
-    // 附件字节在 sink 侧累积（persist::save_all 以整份字
-    // 节为输入单位，落 OPFS 时逐份写——Web 面口径差登记
-    // 见 fix_backup_zip_cap 报告 §六），计账入 Diag。
+    // 附件字节在 sink 侧累积一份（解析产物本身），落库
+    // 时 persist::save_all 按引用取 pkg.attachments、不
+    // 再复制第二份（B-8 根治，fix_b5_b8 报告）；落 OPFS
+    // 时逐份写——Web 面口径差登记见 fix_backup_zip_cap
+    // 报告 §六，计账入 Diag。
     let mut sink = CollectingSink;
     match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
+        Ok((pkg, _)) if !pkg.missing_attachments.is_empty() => {
+            // 覆盖门（B-2）：与校验段同判据的落库前最后一
+            // 道——声明附件缺条目整包拒绝、现有数据未动。
+            diag::log("IMPORT", &format!("incomplete attachments missing={} ids={}", pkg.missing_attachments.len(), pkg.missing_attachments.join(",")));
+            push_history("restore", false, &i18n::t("backup.hist_import_failed"), &file_name);
+            toast.show("error", i18n::t("status.import_incomplete"));
+        }
         Ok((mut pkg, mig)) => {
             // 导入即收口（fix_demo_backfill_after_import）：
             // 换入的库恰为备份内容，demo 补入问题由导入
@@ -1056,10 +1100,8 @@ async fn apply_import(
             // 从此只有原生形，不再存导入原文。
             let manifest_json = serde_json::to_string(&pkg.manifest)
                 .unwrap_or_else(|_| "{\"version\":1,\"attachments\":{}}".to_string());
-            let atts: Vec<(String, Vec<u8>)> =
-                pkg.attachments.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-            let (n, m) = (pkg.backup.memos.len(), atts.len());
-            if let Err(e) = persist::save_all(&memos_json, &manifest_json, &atts).await {
+            let (n, m) = (pkg.backup.memos.len(), pkg.attachments.len());
+            if let Err(e) = persist::save_all(&memos_json, &manifest_json, &pkg.attachments).await {
                 diag::log("IMPORT", &format!("save err: {e:?}"));
                 push_history("restore", false, &i18n::t("backup.hist_import_failed"), "");
                 toast.show("error", i18n::t("status.import_error"));
@@ -1078,6 +1120,39 @@ async fn apply_import(
             toast.show("error", i18n::t("status.import_invalid"));
         }
     }
+}
+
+/// 导出组包（流式写面）：组装器定型条目先行，附件逐
+/// id 取出喂入、喂完即弃。id 列出后取不到的个别附件
+/// 跳过并记 Diag——旧 get_all_attachments 口径同样只
+/// 带回取到的，语义不变。
+async fn build_export_zip(
+    backup: &BackupFile,
+    manifest: &moment_core::Manifest,
+    quarantine_raw: Option<&str>,
+    att_ids: &[String],
+) -> Result<Vec<u8>, moment_core::BackupZipError> {
+    let mut writer = moment_core::BackupZipWriter::new(
+        std::io::Cursor::new(Vec::new()),
+        backup,
+        manifest,
+        quarantine_raw,
+    )?;
+    for id in att_ids {
+        match persist::get_attachment(id).await {
+            Some(bytes) => {
+                writer
+                    .write_attachment(id, &mut std::io::Cursor::new(bytes.as_slice()))?;
+            }
+            None => {
+                diag::log(
+                    "EXPORT",
+                    &format!("attachment {id} listed but unreadable, skipped"),
+                );
+            }
+        }
+    }
+    Ok(writer.finish()?.into_inner())
 }
 
 /// 确认后执行合并导入（P-05）：现库为底 + 计划插入
@@ -1125,17 +1200,20 @@ async fn apply_merge_import(
         moment_core::merged_manifest(&cur_manifest, &pkg.manifest, &plan);
     // 附件并集：现库全量为底（字节冲突 id 因此保留
     // 现库字节），计划新 id 逐个补入（entry 不覆写）。
+    // 现库全量经逐份取组装（2026-12-03 Web 合流批改
+    // 写：get_all_attachments 已随线F 流式化退役）。
     let mut att_map: std::collections::BTreeMap<String, Vec<u8>> =
-        persist::get_all_attachments()
-            .await
-            .into_iter()
-            .collect();
+        std::collections::BTreeMap::new();
+    for id in persist::attachment_ids().await {
+        if let Some(b) = persist::get_attachment(&id).await {
+            att_map.insert(id, b);
+        }
+    }
     for id in &plan.insert_attachment_ids {
         if let Some(b) = pkg.attachments.get(id) {
             att_map.entry(id.clone()).or_insert_with(|| b.clone());
         }
     }
-    let atts: Vec<(String, Vec<u8>)> = att_map.into_iter().collect();
     let memos_json = match serde_json::to_string(&merged) {
         Ok(s) => s,
         Err(e) => {
@@ -1154,8 +1232,10 @@ async fn apply_merge_import(
         .unwrap_or_else(|_| {
             "{\"version\":1,\"attachments\":{}}".to_string()
         });
+    // 落盘按 B-8 引用化签名直传字节图（合流批并入
+    // B-5/B-8 时改判：旧 Vec 收集转换退役）。
     if let Err(e) =
-        persist::save_all(&memos_json, &manifest_json, &atts).await
+        persist::save_all(&memos_json, &manifest_json, &att_map).await
     {
         diag::log("IMPORT", &format!("merge save err: {e:?}"));
         push_history(
@@ -1213,12 +1293,25 @@ async fn handle_export(
     // 无头像时强制填 {}——ZIP 转原生（D1 已拍板）后删除该强制键
     // （去兼容笔5）；avatars 字段与 storage 往返是头像功能的数据
     // 通道，不属兼容层，保留。
-    let atts = persist::get_all_attachments().await;
-    let att_map: std::collections::BTreeMap<String, Vec<u8>> = atts.into_iter().collect();
+    // 流式组包（impl_backup_streaming_write）：附件 id
+    // 先行列出（排序后与旧 BTreeMap 收集的条目序逐项一
+    // 致），逐份取出喂入组装器、喂完即弃——附件不再全
+    // 量驻留与整包字节同存；整包字节单份驻留是送出边
+    // 界（Blob/分享）的固有形态。
+    let mut att_ids = persist::attachment_ids().await;
+    att_ids.sort();
     // manifest 模型直出（第五步）：应用内字符串应为导入/编辑
     // 写下的原生形，直解即中；旧版本存量原文经迁移通道宽容
     // 解析兜底，全坏回退空清单——导出不因清单存量形态失败。
-    let manifest = moment_core::manifest_parse_lenient(&manifest_json).unwrap_or_default();
+    let manifest = match moment_core::manifest_parse_lenient(&manifest_json) {
+        Some(m) => m,
+        None => {
+            // 清单回落记行（feat_web_diag_decision_coverage）：
+            // 此前全坏回落空清单恒静默，导出缺附件登记读不出因。
+            diag::log("EXPORT", "manifest parse failed, exporting with empty manifest");
+            Default::default()
+        }
+    };
     // 隔离区原文附带导出（抢救路径）：存量加载隔离出的坏
     // 篇原文不在主库内，导出时以 quarantine.json 条目随包
     // 附带（导入侧忽略该条目、不放宽严格口径），原文因此
@@ -1228,13 +1321,11 @@ async fn handle_export(
             .map(|v| v.as_array().map(|a| !a.is_empty()).unwrap_or(false))
             .unwrap_or(false)
     });
-    let zip_result = match &quarantine_raw {
-        Some(q) => moment_core::write_backup_zip_with_quarantine(&backup, &manifest, &att_map, q),
-        None => write_backup_zip(&backup, &manifest, &att_map),
-    };
+    let zip_result =
+        build_export_zip(&backup, &manifest, quarantine_raw.as_deref(), &att_ids).await;
     match zip_result {
         Ok(bytes) => {
-            diag::log("EXPORT", &format!("ok {}B atts={}", bytes.len(), att_map.len()));
+            diag::log("EXPORT", &format!("ok {}B atts={}", bytes.len(), att_ids.len()));
             if let Some(q) = &quarantine_raw {
                 let n = serde_json::from_str::<serde_json::Value>(q)
                     .ok()
@@ -1276,6 +1367,112 @@ async fn handle_export(
             // 失败也记历史（审计 S5）；detail 不放内部错误原文
             push_history("export", false, &i18n::t("backup.hist_export_failed"), "");
             toast.show("error", i18n::tf("status.export_failed", &[("e", &e.to_string())]));
+        }
+    }
+}
+
+/// FNV-1a 64（镜像对账哈希：与 storage 侧 memo_hashes 同
+/// 族算法，对组装后的 memos_json 字节计算，Diag 与探针
+/// 两侧同口径复算即对账）。
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in bytes {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+/// 占用出口：导出当前 IDB 镜像（B-5，fix_b5_b8 报告）。
+/// 场景 = 本标签被另一标签独占、应用未加载：IDB 镜像是
+/// 同源共享的现行数据，本函数全程只读（组装走
+/// idb::load_mirror_state、归一只在内存候选上做、不写
+/// 回），把镜像按现行备份包形制导出给用户留底——不打
+/// 开应用、不呈现任何可编辑面。与设置页常规导出的口径
+/// 差：镜像逐字导出（含回收中待删篇），不做待删过滤——
+/// 本函数的产物是镜像快照而非备份语义。成功回
+/// (篇数, 附件数, 包字节数)，失败回用户无关的短因串
+/// （原文只进 Diag）。
+/// 回 Ok(None) = 镜像为空（dual 形态下镜像在编辑/导入
+/// 保存点与冷启对账时收敛，新装未编辑态可为空）：空镜
+/// 像不产出假备份，由调用方以专属文案告知（与失败分
+/// 开，不让用户误以为数据损坏）。
+pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String> {
+    let Some((memos_json, manifest_json)) = crate::idb::load_mirror_state().await else {
+        diag::log("EXPORT", "mirror empty: no library in idb mirror yet");
+        return Ok(None);
+    };
+    let hash = fnv1a64(memos_json.as_bytes());
+    // 归一只在内存候选上做（与加载路径 normalize_stock_
+    // value 同口径），坏篇隔离后严格解析；校验不过即失
+    // 败，镜像原文一行不动。
+    let mut raw: serde_json::Value = serde_json::from_str(&memos_json)
+        .map_err(|e| format!("mirror parse: {e}"))?;
+    let outcome = moment_core::migrate::normalize_stock_value(&mut raw);
+    let mut backup: BackupFile =
+        serde_json::from_value(raw).map_err(|e| format!("mirror model: {e}"))?;
+    if !outcome.quarantined.is_empty() {
+        diag::log(
+            "EXPORT",
+            &format!(
+                "mirror export isolated={} (originals stay in mirror)",
+                outcome.quarantined.len()
+            ),
+        );
+    }
+    backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
+    // 附件面随线F 流式化对正（合流批并入 B-5 时改判）：
+    // get_all_attachments 已退役，改走在册 id 清单逐份
+    // 探取（附件字节恒在 IDB 店、占用态可达，与镜像读
+    // 面同店）；取不到的个别附件不入包（旧整表口径同
+    // 样只带回取到的，语义不变），计数以实取为准。
+    let mut att_ids: Vec<String> = Vec::new();
+    for id in persist::attachment_ids().await {
+        if persist::get_attachment(&id).await.is_some() {
+            att_ids.push(id);
+        }
+    }
+    let manifest = moment_core::manifest_parse_lenient(&manifest_json).unwrap_or_default();
+    let mut quarantine_entries: Vec<serde_json::Value> = crate::idb::load_quarantine()
+        .await
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    // 本次内存归一新隔离的坏篇原文一并随包（与存量隔离
+    // 区同形合并）：镜像快照不静默丢篇，原文以
+    // quarantine.json 条目离开设备（导入侧忽略该条目）。
+    quarantine_entries.extend(outcome.quarantined.iter().cloned());
+    let quarantine_raw = if quarantine_entries.is_empty() {
+        None
+    } else {
+        Some(serde_json::to_string(&quarantine_entries).unwrap_or_default())
+    };
+    // 组包走线F 流式写面（build_export_zip 与设置页常
+    // 规导出同点）：定型条目 + 隔离区原文 + 附件逐份喂
+    // 入；旧整包 write_backup_zip(_with_quarantine) 已
+    // 随线F 退役，产物条目序/压缩口径同形。
+    let bytes = build_export_zip(
+        &backup,
+        &manifest,
+        quarantine_raw.as_deref(),
+        &att_ids,
+    )
+    .await
+    .map_err(|e| format!("mirror zip: {e}"))?;
+    let (n, m, size) = (backup.memos.len(), att_ids.len(), bytes.len());
+    let filename = export_filename();
+    let provider = crate::backup::current();
+    match provider.store(&filename, &bytes).await {
+        crate::backup::StoreOutcome::Shared | crate::backup::StoreOutcome::Downloaded => {
+            diag::log(
+                "EXPORT",
+                &format!("mirror ok memos={n} atts={m} bytes={size} fnv={hash:016x}"),
+            );
+            Ok(Some((n, m, size)))
+        }
+        crate::backup::StoreOutcome::Cancelled => {
+            diag::log("EXPORT", "mirror share cancelled by user");
+            Err("cancelled".to_string())
         }
     }
 }

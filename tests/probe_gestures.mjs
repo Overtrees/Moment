@@ -5,7 +5,8 @@
 //     点「知道了」消失 + localStorage 标记落盘 + Diag 记
 //     dismissed；再次打开编辑器不再出现；
 //  ③ 设置页手势速览入口：设置页有「手势速览」行，点入
-//     速览页含 6 行手势说明（含 2026-12-03 补的「长按多选」），返回回设置页。
+//     速览页含 7 行手势说明（含 2026-12-03 补的「长按多选」
+//     与 2026-12-04 补的「长按换头像」），返回回设置页。
 // 用法：node probe_gestures.mjs [base]
 import { chromium } from 'playwright-core';
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -71,11 +72,18 @@ const grow = page.locator('.set-row', { hasText: '手势速览' });
 ok('③ 设置页有手势速览行', (await grow.count()) === 1);
 await grow.first().click();
 await page.waitForTimeout(900);
-ok('③ 速览页 6 行', (await page.locator('.gesture-row').count()) === 6);
+ok('③ 速览页 7 行', (await page.locator('.gesture-row').count()) === 7);
 const gtext = await page.locator('.backup-card').innerText();
-for (const n of ['左滑列表行', '长按多选', '长按拖拽', '斜杠命令', '双栏编辑', '快速搜索']) {
+for (const n of ['左滑列表行', '长按多选', '长按拖拽', '长按换头像', '斜杠命令', '双栏编辑', '快速搜索']) {
   ok(`③ 速览含「${n}」`, gtext.includes(n));
 }
+const rowNames = await page.locator('.gesture-row .gesture-name').allInnerTexts();
+ok('③ 头像行序位（长按拖拽 < 长按换头像 < 斜杠命令）',
+  rowNames.indexOf('长按拖拽') >= 0
+  && rowNames.indexOf('长按换头像') > rowNames.indexOf('长按拖拽')
+  && rowNames.indexOf('斜杠命令') > rowNames.indexOf('长按换头像'),
+  rowNames.join('/'));
+ok('③ 头像行说明为双处合并口径', gtext.includes('首页头像与编辑页标题头像'));
 ok('③ Diag 记 gestures enter', await diagHas('gestures enter slideIn'));
 await page.click('.editor-fab.left');
 await page.waitForTimeout(900);

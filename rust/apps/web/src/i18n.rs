@@ -64,7 +64,16 @@ fn zh_map() -> &'static HashMap<String, String> {
 }
 
 pub fn current() -> String {
-    CURRENT.read().clone()
+    // 与 t() 同守：GlobalSignal 读须在 Dioxus runtime 内；
+    // runtime 外（主机单测、无头导出等纯逻辑面）无已应用
+    // 语言，直接回默认语——在场行为逐字不变（守卫缘由见
+    // t() 注释；导出 doc_to_html 取 lang 属性时首次把
+    // current() 放上单测路径，audit_export_web_sync
+    // _20261203 缺口四收口）。
+    if dioxus::dioxus_core::Runtime::try_current().is_some() {
+        return CURRENT.read().clone();
+    }
+    DEFAULT_LANG.to_string()
 }
 
 pub fn t(key: &str) -> String {
@@ -74,7 +83,9 @@ pub fn t(key: &str) -> String {
     // 应用语言包，直接走内嵌 zh-CN 保底——与在场时
     // 「PACK → zh-CN → 键名」的回退链同序、在场行为
     // 逐字不变（fix_factory_seed_i18n_2 随第二批种子
-    // 走键首次把 t() 放上单测路径而立此守）。
+    // 走键首次把 t() 放上单测路径而立此守；诊断覆盖批
+    // 改写本函数时守卫丢失、导出单测路径再爆，
+    // audit_export_web_sync_20261203 恢复）。
     if dioxus::dioxus_core::Runtime::try_current().is_some() {
         if let Some(v) = PACK.read().get(key) {
             return v.clone();
@@ -83,6 +94,14 @@ pub fn t(key: &str) -> String {
     if let Some(v) = zh_map().get(key) {
         return v.clone();
     }
+    // 缺键回落记行（feat_web_diag_decision_coverage）：
+    // 回落链末端把键名本身上屏，此前恒静默、缺键无账；
+    // log_once 按键去重，稳态零新增行。
+    diag::log_once(
+        &format!("i18n-missing-{key}"),
+        "LANG",
+        &format!("missing key {key}, falling back to key name"),
+    );
     key.to_string()
 }
 
@@ -152,9 +171,16 @@ pub async fn init_lang() {
         .and_then(|s| s.get_item(&format!("{LS_PACK_PREFIX}{saved}")).ok())
         .flatten()
     {
-        if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(&cached) {
-            set_pack(&saved, map);
-            diag::log("LANG", &format!("init {saved} from cache"));
+        match serde_json::from_str::<HashMap<String, String>>(&cached) {
+            Ok(map) => {
+                set_pack(&saved, map);
+                diag::log("LANG", &format!("init {saved} from cache"));
+            }
+            Err(e) => {
+                // 缓存包解析失败记行（feat_web_diag_decision_coverage）：
+                // 此前静默跳过、与「无缓存」不可分。
+                diag::log("LANG", &format!("init {saved} cache pack parse failed: {e}"));
+            }
         }
     }
     match fetch_pack(&saved).await {
@@ -176,7 +202,15 @@ pub async fn apply_lang(code: &str) -> Result<(), String> {
         diag::log("LANG", "applied zh-CN (builtin)");
         return Ok(());
     }
-    let map = fetch_pack(code).await?;
+    let map = match fetch_pack(code).await {
+        Ok(m) => m,
+        Err(e) => {
+            // 点选路下载失败记行（feat_web_diag_decision_coverage）：
+            // 此前只有 init 路有失败行、点选路静默上抛。
+            diag::log("LANG", &format!("apply {code} failed: {e}"));
+            return Err(e);
+        }
+    };
     set_pack(code, map);
     if let Some(s) = storage() {
         let _ = s.set_item(LS_LANG, code);

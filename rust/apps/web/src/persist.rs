@@ -20,17 +20,26 @@
 //! SAHPool 步位回结构化失败——handle 步（同步句柄创建）
 //! = 真锁冲突 → Occupied 等待接管；其余步位 = 本上下文
 //! 存储不可用（无痕/易失会话在 directory 步被 WebKit
-//! 政策性拒绝为典型）→ Unavailable 立即分流：Dual 进
-//! 会话 IDB 降级（本会话全量走 IDB 读写 + 横幅，落降级
-//! 标记待 SQLite 恢复后冷启再迁移）；Sqlite 直接阻断。
+//! 政策性拒绝为典型）→ Unavailable 分流：Dual 进会话
+//! IDB 降级（本会话全量走 IDB 读写 + 横幅，落降级标记
+//! 待 SQLite 恢复后冷启再迁移）；Sqlite 直接阻断。
+//! 定案证据口径（2026-12-01 根治）：隐私签名是政策性
+//! 拒绝、重探必同果，仍立即分流；其余签名的 Unavailable
+//! 与桥层 Failed 先以全新 Worker 有界重探（分类每次重
+//! 估）、连续失败达上限才算本启实证失败——旧形态首次
+//! 失败一票定案，正常模式一次瞬时抖动（他标签关闭瞬间
+//! 句柄释放未落定、OPFS 瞬时错误、探池多路放大）即整
+//! 会话降级，属假阳。判定单点在 wait_ready，再探决策
+//! 为纯函数 unavailable_should_reprobe /
+//! init_failed_should_reprobe（单测守边界）。
 //!
 //! 桥口径表（消费面 → dual 落点）：
 //!   load_state        → Worker load_all（迁移编排后）
-//!   save_backup_delta → Worker save_sync + IDB 分条增量镜像
+//!   save_memo_delta   → Worker save_memo + IDB 分条单篇镜像
 //!   save_backup_full  → Worker save_sync + IDB 分条全量镜像
 //!   save_all          → Worker import_library + IDB save_all 全量镜像（两段提交）
 //!   save_manifest     → Worker save_manifest + IDB kv 镜像同写
-//!   put/get/get_all_attachments → IDB attachments（文件式，两形态同）
+//!   put/get/attachment_ids → IDB attachments（文件式，两形态同）
 //!   blob_url*         → idb.rs 纯函数（不经门面）
 //!
 //! 迁移编排（dual/sqlite 首启、IDB 有存量而 SQLite 无库
@@ -162,6 +171,25 @@ static READONLY: AtomicBool = AtomicBool::new(false);
 /// 写路径同样拒绝。
 #[cfg(feature = "sqlite-backend")]
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+/// 只读打开来源标记（B-5 续项，用户 2026-12-03 裁定）：
+/// 本会话的 READONLY 是经占用页「只读打开」进入的（数
+/// 据面 = IDB 镜像、持有标签仍独占写），与 dual 硬失败
+/// 降级只读（READONLY 单置）来源分立——呈现横幅文案按
+/// 本标记分流，写门不分来源一律拒绝。
+#[cfg(feature = "sqlite-backend")]
+static READONLY_OPEN: AtomicBool = AtomicBool::new(false);
+/// 只读打开请求标记：占用页点「只读打开」置位，独占等
+/// 待循环（sqlite::wait_ready）在其 250ms 节拍内消费，
+/// 以 ReadonlyOpen 结局退出等待——请求与等待的交接只
+/// 经本标记，不改等待/重试主链。
+#[cfg(feature = "sqlite-backend")]
+static READONLY_OPEN_REQ: AtomicBool = AtomicBool::new(false);
+/// 接管可用标记（只读打开会话）：后台看守探得持有标
+/// 签已释放（本标签探针 init 成功）后置位，呈现经状态
+/// 回调推送，横幅出「以可写方式重新打开」（整页重载走
+/// 正常可写加载路径）。
+#[cfg(feature = "sqlite-backend")]
+static TAKEOVER_READY: AtomicBool = AtomicBool::new(false);
 /// 镜像写失败待对账修复标记（Diag 已记行，本标记供对账
 /// 触发判断与后续观测）。
 #[cfg(feature = "sqlite-backend")]
@@ -211,24 +239,43 @@ fn session_banner_kind() -> Option<&'static str> {
     }
 }
 
-// 存储状态呈现回调（App 启动时注册一次）：四值任一
+// 存储状态呈现回调（App 启动时注册一次）：六值任一
 // 变化经 notify_state 以最新值（独占 / 只读降级 /
-// 阻断 / 会话降级横幅支别）同步调用，把状态推给呈现信
-// 号——取代旧 500ms 轮询同步（标记清除到呈现消失曾有
-// 至多 500ms 滞后）。回调只写呈现信号，不得回调
-// persist 写路径：notify 在置位点内同步触发，WASM 单
-// 线程下重入写路径会与独占等待循环纠缠。
+// 阻断 / 会话降级横幅支别 / 只读来源 / 接管可用）同步
+// 调用，把状态推给呈现信号——取代旧 500ms 轮询同步
+// （标记清除到呈现消失曾有至多 500ms 滞后）。回调只
+// 写呈现信号，不得回调 persist 写路径：notify 在置
+// 位点内同步触发，WASM 单线程下重入写路径会与独占
+// 等待循环纠缠。
 #[cfg(feature = "sqlite-backend")]
 thread_local! {
     static STATE_LISTENER: RefCell<
-        Option<Box<dyn FnMut(bool, bool, bool, Option<&'static str>)>>,
+        Option<
+            Box<
+                dyn FnMut(
+                    bool,
+                    bool,
+                    bool,
+                    Option<&'static str>,
+                    Option<&'static str>,
+                    bool,
+                ),
+            >,
+        >,
     > = const { RefCell::new(None) };
 }
 
 /// 注册存储状态呈现回调（见 STATE_LISTENER 注）。无
 /// sqlite-backend 的构建各标记恒定、注册即忽略。
 pub fn set_state_listener(
-    listener: impl FnMut(bool, bool, bool, Option<&'static str>) + 'static,
+    listener: impl FnMut(
+            bool,
+            bool,
+            bool,
+            Option<&'static str>,
+            Option<&'static str>,
+            bool,
+        ) + 'static,
 ) {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -240,9 +287,25 @@ pub fn set_state_listener(
     }
 }
 
-/// 四值统一 notify 入口：各置位点经 set_* 写原子后调
-/// 用，以最新四值触发已注册回调（未注册时静默，标记本
-/// 身仍可经 is_* 读取）。
+/// 只读来源支别（呈现经状态回调推送）：Some
+/// ("occupied") = 占用页只读打开进入、Some("fallback")
+/// = dual 硬失败降级只读、None = 非只读。横幅文案按
+/// 支别分流（两来源的成因与恢复路径不同，不许混淆）。
+#[cfg(feature = "sqlite-backend")]
+fn readonly_source_kind() -> Option<&'static str> {
+    if !READONLY.load(Ordering::Relaxed) {
+        return None;
+    }
+    if READONLY_OPEN.load(Ordering::Relaxed) {
+        Some("occupied")
+    } else {
+        Some("fallback")
+    }
+}
+
+/// 六值统一 notify 入口：各置位点经 set_* 写原子后调
+/// 用，以最新六值触发已注册回调（未注册时静默，标记
+/// 本身仍可经 is_* 读取）。
 #[cfg(feature = "sqlite-backend")]
 fn notify_state() {
     let values = (
@@ -250,10 +313,12 @@ fn notify_state() {
         is_readonly(),
         is_unavailable(),
         session_banner_kind(),
+        readonly_source_kind(),
+        TAKEOVER_READY.load(Ordering::Relaxed),
     );
     STATE_LISTENER.with(|l| {
         if let Some(f) = &mut *l.borrow_mut() {
-            f(values.0, values.1, values.2, values.3);
+            f(values.0, values.1, values.2, values.3, values.4, values.5);
         }
     });
 }
@@ -279,6 +344,43 @@ fn set_readonly(v: bool) {
 fn set_unavailable(v: bool) {
     if UNAVAILABLE.swap(v, Ordering::Relaxed) != v {
         notify_state();
+    }
+}
+
+/// 接管可用置位点（只读打开看守探得接管后调用一次）：
+/// 值真变化才 notify——呈现横幅据此追加重开钮。
+#[cfg(feature = "sqlite-backend")]
+fn set_takeover_ready(v: bool) {
+    if TAKEOVER_READY.swap(v, Ordering::Relaxed) != v {
+        notify_state();
+    }
+}
+
+/// 占用页「只读打开」请求入口（B-5 续项）：呈现层点
+/// 钮时调用——只置请求标记并记决策行，独占等待循环在
+/// 其节拍内消费并以镜像数据面进入只读（进入点记
+/// enter_readonly 行）。非占用态调用无落点（等待循环
+/// 不在跑），标记滞留亦无消费方——下次进入占用等待时
+/// wait_ready 入口先清陈旧请求（见 sqlite::wait_ready）。
+pub fn request_readonly_open() {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        READONLY_OPEN_REQ.store(true, Ordering::Relaxed);
+        crate::diag::log("SQLITE", "readonly_open requested while occupied");
+    }
+}
+
+/// 本会话只读是否经占用页只读打开进入（呈现/审计读
+/// 面；写门不分来源，见 writes_blocked）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn is_readonly_open() -> bool {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        READONLY_OPEN.load(Ordering::Relaxed)
+    }
+    #[cfg(not(feature = "sqlite-backend"))]
+    {
+        false
     }
 }
 
@@ -340,7 +442,46 @@ pub fn is_unavailable() -> bool {
 
 #[cfg(feature = "sqlite-backend")]
 fn writes_blocked() -> bool {
-    READONLY.load(Ordering::Relaxed) || UNAVAILABLE.load(Ordering::Relaxed)
+    let ro = READONLY.load(Ordering::Relaxed);
+    let un = UNAVAILABLE.load(Ordering::Relaxed);
+    if ro || un {
+        // 拒写决策记行（feat_web_diag_decision_coverage；
+        // B-5 续项改判记名 write_blocked 并带来源）：本
+        // 函数是全部写门的单点收口，门面四写面与各臂内
+        // 闸的拒写都在此留一行（log_once 按姿态+来源组
+        // 合去重，热路径稳态零新增行）；此前拒写只能靠
+        // 更早的姿态行反推。
+        let source = if READONLY_OPEN.load(Ordering::Relaxed) {
+            "occupied-open"
+        } else {
+            "posture"
+        };
+        crate::diag::log_once(
+            &format!("write-blocked-{ro}-{un}-{source}"),
+            "SQLITE",
+            &format!("write_blocked: readonly={ro} unavailable={un} source={source}"),
+        );
+    }
+    ro || un
+}
+
+/// 空库 JSON（只读打开且镜像为空时的呈现数据面）：篇
+/// 数为零且种子收口标记置真——镜像为空是双写收敛时点
+/// 事实（见 B-5 报告存储拓扑实证），呈现必须诚实为空
+/// 库，绝不让加载路径把种子样本冒充用户数据（收口标
+/// 记在位则播种门不触发）；本数据面只在内存呈现、零
+/// 落盘（写门全拒）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+fn empty_library_json() -> String {
+    let bf = moment_core::BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+        seed_demo_backfilled: true,
+    };
+    serde_json::to_string(&bf)
+        .unwrap_or_else(|_| "{\"version\":2,\"memos\":[]}".to_string())
 }
 
 /// 门面路由形态：会话 IDB 降级中恒 Idb（数据面与写路
@@ -364,25 +505,102 @@ pub async fn load_state() -> Option<(String, String)> {
     }
 }
 
-/// 编辑保存（分条增量口径）。dual：SQLite 主写成功即成
-/// 功，镜像失败只记行 + 置待对账标记，不让保存报错（设
-/// 计稿 §1.1）；sqlite 主写失败则整体失败（镜像不单独
-/// 写，防分叉）。
-pub async fn save_backup_delta(
-    backup: &moment_core::BackupFile,
-    upsert: Option<&str>,
-    delete: Option<&str>,
-) -> Result<(), JsValue> {
+/// 信封现值（BackupFile 去 memos 的字段集）：保存链自
+/// 数据状态只读信封字段构造，不克隆 memos。
+#[derive(Clone)]
+pub struct Envelope {
+    pub version: u32,
+    pub exported_at: Option<moment_core::model::Timestamp>,
+    pub avatars: Option<serde_json::Value>,
+    pub seed_demo_backfilled: bool,
+}
+
+impl Envelope {
+    pub fn of(backup: &moment_core::BackupFile) -> Self {
+        Envelope {
+            version: backup.version,
+            exported_at: backup.exported_at.clone(),
+            avatars: backup.avatars.clone(),
+            seed_demo_backfilled: backup.seed_demo_backfilled,
+        }
+    }
+
+    /// IDB 信封 meta 字节（与 idb 全量写同单点构造）。
+    fn meta_json(&self) -> String {
+        crate::idb::envelope_meta(
+            self.version,
+            self.exported_at.as_ref(),
+            self.seed_demo_backfilled,
+            self.avatars.as_ref(),
+        )
+    }
+
+    /// SQLite avatars_json meta 值（信封变更笔专用）。
+    fn avatars_json(&self) -> String {
+        self.avatars
+            .as_ref()
+            .map(|a| a.to_string())
+            .unwrap_or_else(|| "null".to_string())
+    }
+}
+
+/// 单篇差量（保存链统一入参，B-1/B-7 根治）：至多一
+/// 篇 upsert 或一篇 delete + 信封现值——整库 BackupFile
+/// 不再进保存链。avatars_changed = 本笔含 avatars 变
+/// 更（SQLite 侧据此落 avatars meta；IDB 侧信封恒经
+/// meta 比对落盘，不看本旗）。delete 笔的删除由调用
+/// 方显式给出（透传至存储层定删），不靠全量差集反推。
+pub struct MemoDelta {
+    pub upsert: Option<moment_core::Memo>,
+    pub delete: Option<String>,
+    pub avatars_changed: bool,
+    pub envelope: Envelope,
+}
+
+/// 单篇克隆（保存链单篇构造的共用件）：自总数据只读
+/// 借用中按 id 取一篇的克隆，调用方在克隆上变更后经
+/// save_memo_delta 落盘 + 写回数据信号。
+pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_core::Memo> {
+    backup.memos.iter().find(|m| m.id.to_string() == id).cloned()
+}
+
+/// 编辑保存（单篇差量口径）。dual：SQLite 主写成功即
+/// 成功，镜像失败只记行 + 置待对账标记，不让保存报错
+/// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
+/// 单独写，防分叉）。
+pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
+    // 门面单点写门（B-5 续项收口）：只读/阻断姿态下在
+    // 路由之前短路拒绝——不分后端形态、不落任何一臂，
+    // 拒写记行在 writes_blocked 单点。各臂内同名闸保留
+    // 作纵深（同一判据函数、非第二判据）。本门面原挂
+    // 旧全量 delta 门面，B-7 保存链单篇化后由
+    // save_memo_delta 继任（2026-12-03 合流批二轮对账）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => {
-            crate::idb::save_backup_delta(backup, upsert, delete).await?;
+            crate::idb::save_memo_delta(
+                delta.upsert.as_ref(),
+                delta.delete.as_deref(),
+                &delta.envelope.meta_json(),
+            )
+            .await?;
             Ok(())
         }
         #[cfg(feature = "sqlite-backend")]
-        Backend::Dual | Backend::Sqlite => sqlite::save_delta(backup, upsert, delete).await,
+        Backend::Dual | Backend::Sqlite => sqlite::save_memo_delta(delta).await,
         #[cfg(not(feature = "sqlite-backend"))]
         _ => {
-            crate::idb::save_backup_delta(backup, upsert, delete).await?;
+            crate::idb::save_memo_delta(
+                delta.upsert.as_ref(),
+                delta.delete.as_deref(),
+                &delta.envelope.meta_json(),
+            )
+            .await?;
             Ok(())
         }
     }
@@ -391,6 +609,13 @@ pub async fn save_backup_delta(
 /// 全量写回（加载期归一收敛）。dual 同 delta 的主写 +
 /// 全量镜像口径。
 pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => {
             crate::idb::save_backup_full(backup).await?;
@@ -409,12 +634,21 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
 /// 导入（两段提交，设计稿 §5.6）：SQLite import_library
 /// 与 IDB 侧落盘无法同事务——dual 的 IDB 段是全量镜像，
 /// sqlite 的 IDB 段只是附件替换；任一段失败分别记 Diag，
-/// 半成品由下次冷启对账（dual）收敛。
+/// 半成品由下次冷启对账（dual）收敛。附件按引用取调用
+/// 方的解析产物图（BTreeMap），全链不再复制第二份
+/// （B-8 根治，fix_b5_b8 报告）。
 pub async fn save_all(
     memos_json: &str,
     manifest_raw: &str,
-    attachments: &[(String, Vec<u8>)],
+    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
         #[cfg(feature = "sqlite-backend")]
@@ -427,6 +661,13 @@ pub async fn save_all(
 }
 
 pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => crate::idb::save_manifest(manifest_raw).await,
         #[cfg(feature = "sqlite-backend")]
@@ -474,13 +715,11 @@ pub async fn attachment_size(id: &str) -> Option<usize> {
     crate::idb::attachment_size(id).await
 }
 
-pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
-    crate::idb::get_all_attachments().await
-}
-
 /// 冷启对账（设计稿 §2）：列表首绘后由 App 异步调用。
 /// 仅 dual 且本会话未迁移/未导入/未降级时执行；其余形
 /// 态空转。收敛方向只有 SQLite → IDB，对主库只读。
+/// 对账面含两面：备忘逐篇哈希 + 附件集（B-2 扩面，
+/// 见 sqlite::reconcile_attachments）。
 pub async fn reconcile_if_needed() {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -498,6 +737,33 @@ pub fn parse_backend_value(v: &str) -> Option<Backend> {
         "sqlite" => Some(Backend::Sqlite),
         _ => None,
     }
+}
+
+/// Unavailable 定案前的有界重探次数（另计首次尝试，
+/// 即非隐私签名在本启最多 4 次 init 尝试才定案）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const UNAVAILABLE_REPROBES: u32 = 3;
+/// 桥层 Failed 定案前的有界重探次数（另计首次尝试）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const INIT_FAILED_REPROBES: u32 = 1;
+
+/// Unavailable 再探决策（纯函数，可单测）：隐私签名
+/// （政策性拒绝、重探必同果）永不再探——无痕支即时分
+/// 流口径不变；其余签名在连续失败次数 strikes（本启
+/// 已失败次数，≥1）未过上限时以全新 Worker 再探，吸
+/// 收瞬时失败（见文件头定案证据口径）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool {
+    !ephemeral && strikes <= UNAVAILABLE_REPROBES
+}
+
+/// 桥层 Failed 再探决策（纯函数，可单测）：首次失败
+/// 先以全新 Worker 再探一次（部署切换期资产不一致、
+/// spawn 瞬时失败等只坏一次的形态），连续两次失败才
+/// 定案硬失败姿态。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn init_failed_should_reprobe(strikes: u32) -> bool {
+    strikes <= INIT_FAILED_REPROBES
 }
 
 /// 对账漂移计数（纯函数，可单测）：put = SQLite 有而镜
@@ -523,9 +789,68 @@ fn drift_counts(
     (put, del)
 }
 
+/// 附件漂移比对（纯函数，可单测；B-2 对账面扩入附件
+/// 集）：expected = 真源集（SQLite 现行库 manifest 声
+/// 明键 ∪ 存续备忘引用集）；actual = IDB ATT 店的
+/// (id, 字节 FNV 哈希）清单。missing = 真源有而店
+/// 缺；extra = 店有而真源无。哈希不参与判读（字节在
+/// 本机只有一份、无第二来源可比），职责是给 Diag 的
+/// 集合指纹提供可复算输入（见 attachment_set_
+/// fingerprint）。
+#[cfg(feature = "sqlite-backend")]
+fn attachment_drift(
+    expected: &std::collections::BTreeSet<String>,
+    actual: &[(String, u64)],
+) -> (Vec<String>, Vec<String>) {
+    let actual_ids: std::collections::HashSet<&str> =
+        actual.iter().map(|(id, _)| id.as_str()).collect();
+    let missing: Vec<String> = expected
+        .iter()
+        .filter(|id| !actual_ids.contains(id.as_str()))
+        .cloned()
+        .collect();
+    let mut extra: Vec<String> = actual
+        .iter()
+        .map(|(id, _)| id.clone())
+        .filter(|id| !expected.contains(id))
+        .collect();
+    extra.sort();
+    extra.dedup();
+    (missing, extra)
+}
+
+/// 附件集指纹（Diag 记账用）：(id, 哈希）升序拼接后
+/// 再 FNV——同一附件集在任何会话复算同值，分叉前后
+/// 各留一枚即可在 Diag 里对账。
+#[cfg(feature = "sqlite-backend")]
+fn attachment_set_fingerprint(actual: &[(String, u64)]) -> u64 {
+    let mut sorted: Vec<&(String, u64)> = actual.iter().collect();
+    sorted.sort();
+    let mut acc = String::new();
+    for (id, h) in sorted {
+        acc.push_str(id);
+        acc.push(':');
+        acc.push_str(&h.to_string());
+        acc.push('\n');
+    }
+    moment_core::fnv1a_64(acc.as_bytes())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_library_json_is_settled_and_empty() {
+        // 只读打开空镜像数据面：必须可严格解析为
+        // BackupFile、篇数为零、种子收口标记置真——标
+        // 记缺失会让加载路径在只读呈现里播种样本冒充
+        // 用户数据（负面对照面）。
+        let parsed: moment_core::BackupFile =
+            serde_json::from_str(&empty_library_json()).expect("empty library parses");
+        assert!(parsed.memos.is_empty());
+        assert!(parsed.seed_demo_backfilled);
+    }
 
     #[test]
     fn backend_value_parsing() {
@@ -534,6 +859,26 @@ mod tests {
         assert_eq!(parse_backend_value("sqlite"), Some(Backend::Sqlite));
         assert_eq!(parse_backend_value("auto"), None);
         assert_eq!(parse_backend_value(""), None);
+    }
+
+    #[test]
+    fn unavailable_reprobe_decision() {
+        // 隐私签名：政策性拒绝、重探必同果——任何次数
+        // 都不再探（无痕支即时分流的负对照面）。
+        assert!(!unavailable_should_reprobe(true, 1));
+        assert!(!unavailable_should_reprobe(true, 99));
+        // 一般签名：上限内再探（吸收瞬时失败），首次与
+        // 末次再探边界逐值钉死，过限即定案。
+        assert!(unavailable_should_reprobe(false, 1));
+        assert!(unavailable_should_reprobe(false, UNAVAILABLE_REPROBES));
+        assert!(!unavailable_should_reprobe(false, UNAVAILABLE_REPROBES + 1));
+    }
+
+    #[test]
+    fn init_failed_reprobe_decision() {
+        // 桥层失败只再探一次：首次再探、第二次定案。
+        assert!(init_failed_should_reprobe(1));
+        assert!(!init_failed_should_reprobe(2));
     }
 
     #[cfg(feature = "sqlite-backend")]
@@ -567,21 +912,150 @@ mod tests {
         i.clear();
         assert_eq!(drift_counts(&s, &i), (2, 0));
     }
+
+    #[cfg(feature = "sqlite-backend")]
+    #[test]
+    fn attachment_drift_counting() {
+        use std::collections::BTreeSet;
+        let expected: BTreeSet<String> =
+            ["a1".to_string(), "a2".to_string()].into_iter().collect();
+        let actual: Vec<(String, u64)> =
+            vec![("a1".to_string(), 11), ("a2".to_string(), 22)];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (Vec::<String>::new(), Vec::<String>::new())
+        );
+        // 真源声明而店缺 → missing（B-2 分叉形态）。
+        let actual: Vec<(String, u64)> = vec![("a1".to_string(), 11)];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (vec!["a2".to_string()], Vec::<String>::new())
+        );
+        // 店有旧库残留 → extra。
+        let actual: Vec<(String, u64)> = vec![
+            ("a1".to_string(), 11),
+            ("a2".to_string(), 22),
+            ("ghost".to_string(), 33),
+        ];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (Vec::<String>::new(), vec!["ghost".to_string()])
+        );
+        // 指纹与输入序无关、同集同值。
+        let shuffled: Vec<(String, u64)> =
+            vec![("a2".to_string(), 22), ("a1".to_string(), 11)];
+        let ordered: Vec<(String, u64)> =
+            vec![("a1".to_string(), 11), ("a2".to_string(), 22)];
+        assert_eq!(
+            attachment_set_fingerprint(&shuffled),
+            attachment_set_fingerprint(&ordered)
+        );
+    }
 }
 
 #[cfg(feature = "sqlite-backend")]
 mod sqlite {
     use super::*;
 
+    /// 在途请求条目：resolve/reject 与超时句柄同存——
+    /// 回复到达先摘超时、超时先到则摘条目并 reject，
+    /// 两路互斥由「谁先从在途表 remove 成功谁落地」守恒。
+    struct PendingCall {
+        resolve: js_sys::Function,
+        reject: js_sys::Function,
+        timeout_id: i32,
+    }
+
+    /// 存储桥核心（B-3 根治，fix_b3_rpc_reliability_
+    /// 20261203）：Worker 句柄、在途表与存活标记同居一
+    /// 处——onerror / onmessageerror / 超时回调只持本核
+    /// 心即可完成「全量 reject 在途 + 终止句柄 + 标记死
+    /// 亡」，桥的死亡与重建是机制而非调用方约定。旧形
+    /// 态三缺口在此一并消解：rpc 无超时（Worker 被浏览
+    /// 器回收/终止后在途请求永久挂起）、错误事件无人接
+    /// （挂死队列无事件可观测）、bridge() 只判存在不判
+    /// 存活（死桥被反复递交新请求）。
     struct Bridge {
-        worker: web_sys::Worker,
-        pending: Rc<RefCell<HashMap<u32, (js_sys::Function, js_sys::Function)>>>,
+        worker: RefCell<Option<web_sys::Worker>>,
+        pending: Rc<RefCell<HashMap<u32, PendingCall>>>,
         next_id: std::cell::Cell<u32>,
+        /// 死亡标记：onerror / onmessageerror / 任一在途
+        /// 超时置位；bridge() 见死桥先拆净再全新 spawn。
+        dead: std::cell::Cell<bool>,
+        /// 待 init 标记：每次 spawn 置位，init 回 ready
+        /// 清除。死桥重建出的新 Worker 尚未开库——非
+        /// init 的 rpc 先经 rpc() 内的 re-init 门补跑
+        /// bridge_init 才放行本条，杜绝「新桥未 init、
+        /// 后续请求全灭」。
+        needs_init: std::cell::Cell<bool>,
+        /// 就绪戳：spawn 时刻与最近一次收到回复的时刻
+        /// （Date::now 口径）——存活判读与 Diag 对账面。
+        born_ms: f64,
+        last_reply_ms: std::cell::Cell<f64>,
     }
 
     thread_local! {
         static BRIDGE: RefCell<Option<Rc<Bridge>>> =
             const { RefCell::new(None) };
+    }
+
+    /// RPC 超时分级（毫秒）：init = spawn + SAHPool
+    /// install 步位；读面（结果有界、慢即异常）；写面
+    /// （整库序列化与落盘在 Worker 内、量级随库规模）。
+    /// 超时是死亡判据而非失败猜测：Worker 失联后不再
+    /// 回任何消息，唯有超时能把「永久挂起」变成「有界
+    /// 失败 + Diag 有账 + 整桥拆除重建」。
+    fn rpc_timeout_ms(cmd: &str) -> i32 {
+        match cmd {
+            "init" => 30_000,
+            "load_all" | "memo_hashes" | "migration_status" => 20_000,
+            _ => 60_000,
+        }
+    }
+
+    /// 全量 reject 在途请求（桥死亡/拆除的统一落点）：
+    /// 逐条摘超时、以同一错误原文 reject，返回条数供
+    /// Diag 记账。在途请求永不静默孤儿化。
+    fn reject_all_pending(bridge: &Bridge, err: &str) -> usize {
+        let drained: Vec<PendingCall> = bridge
+            .pending
+            .borrow_mut()
+            .drain()
+            .map(|(_, call)| call)
+            .collect();
+        let n = drained.len();
+        if let Some(w) = web_sys::window() {
+            for call in &drained {
+                w.clear_timeout_with_handle(call.timeout_id);
+            }
+        }
+        let err = JsValue::from_str(err);
+        for call in drained {
+            let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
+        }
+        n
+    }
+
+    /// 桥拆除（死亡收口单点）：置死亡标记 → 全量
+    /// reject 在途 → 终止 Worker 句柄 → Diag 记行。已
+    /// 死则幂等返回（onerror 与超时可能同命中一座桥）。
+    /// 全局槽不在此清——bridge() 下次调用见死拆净重
+    /// 建，或 reset_bridge 先行取走。
+    fn teardown_bridge(bridge: &Rc<Bridge>, reason: &str) {
+        if bridge.dead.replace(true) {
+            return;
+        }
+        let n = reject_all_pending(bridge, &format!("storage bridge dead: {reason}"));
+        if let Some(w) = bridge.worker.borrow_mut().take() {
+            w.terminate();
+        }
+        crate::diag::log_warn(
+            "SQLITE",
+            &format!(
+                "bridge teardown: {reason} pending_rejected={n} alive_ms={:.0}",
+                js_sys::Date::now() - bridge.born_ms
+            ),
+        );
     }
 
     async fn sleep_ms(ms: i32) {
@@ -595,20 +1069,36 @@ mod sqlite {
     fn bridge() -> Result<Rc<Bridge>, String> {
         let existing = BRIDGE.with(|b| b.borrow().clone());
         if let Some(b) = existing {
-            return Ok(b);
+            if !b.dead.get() {
+                return Ok(b);
+            }
+            // 存活检查：死桥先拆净再重建——在途已在置死
+            // 时全量 reject，此处只终止残句柄并清槽，绝
+            // 不把新请求递给已知死亡的 Worker。
+            if let Some(w) = b.worker.borrow_mut().take() {
+                w.terminate();
+            }
+            BRIDGE.with(|slot| *slot.borrow_mut() = None);
         }
         let opts = web_sys::WorkerOptions::new();
         opts.set_type(web_sys::WorkerType::Module);
         let worker = web_sys::Worker::new_with_options("./storage-worker/worker.js", &opts)
             .map_err(|e| format!("spawn worker: {e:?}"))?;
+        let now = js_sys::Date::now();
         let bridge = Rc::new(Bridge {
-            worker,
+            worker: RefCell::new(None),
             pending: Rc::new(RefCell::new(HashMap::new())),
             next_id: std::cell::Cell::new(0),
+            dead: std::cell::Cell::new(false),
+            needs_init: std::cell::Cell::new(true),
+            born_ms: now,
+            last_reply_ms: std::cell::Cell::new(now),
         });
         let pending = bridge.pending.clone();
+        let alive = bridge.clone();
         let onmessage = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(
             move |e: web_sys::MessageEvent| {
+                alive.last_reply_ms.set(js_sys::Date::now());
                 let data = e.data();
                 let id = js_sys::Reflect::get(&data, &JsValue::from_str("id"))
                     .ok()
@@ -616,7 +1106,10 @@ mod sqlite {
                     .map(|v| v as u32);
                 let Some(id) = id else { return };
                 let slot = pending.borrow_mut().remove(&id);
-                let Some((resolve, reject)) = slot else { return };
+                let Some(call) = slot else { return };
+                if let Some(w) = web_sys::window() {
+                    w.clear_timeout_with_handle(call.timeout_id);
+                }
                 let ok = js_sys::Reflect::get(&data, &JsValue::from_str("ok"))
                     .ok()
                     .and_then(|v| v.as_bool())
@@ -624,40 +1117,160 @@ mod sqlite {
                 if ok {
                     let result = js_sys::Reflect::get(&data, &JsValue::from_str("result"))
                         .unwrap_or(JsValue::NULL);
-                    let _ = resolve.call1(&JsValue::UNDEFINED, &result);
+                    let _ = call.resolve.call1(&JsValue::UNDEFINED, &result);
                 } else {
                     let err = js_sys::Reflect::get(&data, &JsValue::from_str("error"))
                         .unwrap_or(JsValue::from_str("worker error"));
-                    let _ = reject.call1(&JsValue::UNDEFINED, &err);
+                    let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
                 }
             },
         );
-        bridge
-            .worker
-            .set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
+        worker.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
         onmessage.forget();
+        // 错误事件统一走桥拆除：Worker 崩溃/脚本加载失
+        // 败（onerror）与消息结构化克隆失败（onmessage-
+        // error）都意味着在途请求永无回复——当场全量
+        // reject 并置死，后续请求经 bridge() 存活检查
+        // 走新桥，不留挂死队列。
+        let err_bridge = bridge.clone();
+        let onerror = Closure::<dyn FnMut(web_sys::ErrorEvent)>::new(
+            move |e: web_sys::ErrorEvent| {
+                teardown_bridge(&err_bridge, &format!("worker onerror: {}", e.message()));
+            },
+        );
+        worker.set_onerror(Some(onerror.as_ref().unchecked_ref()));
+        onerror.forget();
+        let merr_bridge = bridge.clone();
+        let onmessageerror = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(
+            move |_e: web_sys::MessageEvent| {
+                teardown_bridge(&merr_bridge, "worker onmessageerror");
+            },
+        );
+        worker.set_onmessageerror(Some(
+            onmessageerror.as_ref().unchecked_ref(),
+        ));
+        onmessageerror.forget();
+        *bridge.worker.borrow_mut() = Some(worker);
         BRIDGE.with(|b| *b.borrow_mut() = Some(bridge.clone()));
         Ok(bridge)
     }
 
     async fn rpc(cmd: &str, payload: JsValue) -> Result<serde_json::Value, String> {
         let bridge = bridge()?;
+        // re-init 门：死桥重建后首条非 init 请求先补跑
+        // init 握手（分类/打点走 bridge_init 单点），未
+        // ready 即以确定性错误拒绝本条——新 Worker 未开
+        // 库时任何存储命令都只会回协议错误，不如在桥层
+        // 先收口。init 本身与首启 wait_ready 路径不受门
+        // 影响（ready 后标记已清）。
+        if cmd != "init" && bridge.needs_init.get() {
+            crate::diag::log(
+                "SQLITE",
+                &format!("bridge re-init before {cmd} (post-teardown respawn)"),
+            );
+            // Box::pin 打破 rpc → bridge_init → rpc 的
+            // async 递归环（E0733）。
+            match Box::pin(bridge_init()).await {
+                InitOutcome::Ready => {}
+                InitOutcome::Occupied(info) => {
+                    return Err(format!(
+                        "bridge re-init occupied {}",
+                        info.diag_tail()
+                    ));
+                }
+                InitOutcome::Unavailable(info) => {
+                    return Err(format!(
+                        "bridge re-init unavailable {}",
+                        info.diag_tail()
+                    ));
+                }
+                InitOutcome::Failed(e) => {
+                    return Err(format!("bridge re-init failed: {e}"));
+                }
+            }
+        }
         let id = bridge.next_id.get() + 1;
         bridge.next_id.set(id);
         let msg = js_sys::Object::new();
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("id"), &JsValue::from_f64(id as f64));
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("cmd"), &JsValue::from_str(cmd));
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("payload"), &payload);
+        let timeout_ms = rpc_timeout_ms(cmd);
         let pending = bridge.pending.clone();
+        let timeout_bridge = bridge.clone();
+        let cmd_owned = cmd.to_string();
         let promise = js_sys::Promise::new(&mut |resolve, reject| {
-            pending.borrow_mut().insert(id, (resolve, reject));
+            // 超时回调（一次性）：条目仍在在途表才算数
+            // （回复先到已摘除并清超时）——摘除、记
+            // Diag、reject 本条，再整桥拆除：单条超时即
+            // Worker 失联实证，余下在途同命由拆除全量
+            // reject，后续请求走新桥。执行器是 FnMut，
+            // 先克隆再 move 进 FnOnce 回调。
+            let timeout_bridge = timeout_bridge.clone();
+            let cmd_owned = cmd_owned.clone();
+            let on_timeout = Closure::once_into_js(move || {
+                let call = timeout_bridge.pending.borrow_mut().remove(&id);
+                if let Some(call) = call {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        &format!(
+                            "rpc timeout cmd={cmd_owned} id={id} after {timeout_ms}ms"
+                        ),
+                    );
+                    let err = JsValue::from_str(&format!(
+                        "rpc timeout: {cmd_owned} after {timeout_ms}ms"
+                    ));
+                    let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
+                    teardown_bridge(
+                        &timeout_bridge,
+                        &format!("rpc timeout cmd={cmd_owned}"),
+                    );
+                }
+            });
+            let timeout_id = web_sys::window()
+                .and_then(|w| {
+                    w.set_timeout_with_callback_and_timeout_and_arguments_0(
+                        on_timeout.unchecked_ref(),
+                        timeout_ms,
+                    )
+                    .ok()
+                })
+                .unwrap_or(0);
+            pending.borrow_mut().insert(
+                id,
+                PendingCall {
+                    resolve,
+                    reject,
+                    timeout_id,
+                },
+            );
         });
-        bridge
-            .worker
-            .post_message(&JsValue::from(msg))
-            .map_err(|e| format!("post {cmd}: {e:?}"))?;
+        let posted = {
+            let wb = bridge.worker.borrow();
+            match wb.as_ref() {
+                Some(w) => w.post_message(&JsValue::from(msg)),
+                None => Err(JsValue::UNDEFINED),
+            }
+        };
+        if let Err(e) = posted {
+            // 发送失败：条目与超时一并回收，不留孤儿。
+            if let Some(call) = bridge.pending.borrow_mut().remove(&id) {
+                if let Some(w) = web_sys::window() {
+                    w.clear_timeout_with_handle(call.timeout_id);
+                }
+            }
+            return Err(format!("post {cmd}: {e:?}"));
+        }
         match wasm_bindgen_futures::JsFuture::from(promise).await {
-            Ok(v) => Ok(serde_wasm_json(v)),
+            Ok(v) => {
+                let v = serde_wasm_json(v);
+                if cmd == "init"
+                    && v.get("status").and_then(|s| s.as_str()) == Some("ready")
+                {
+                    bridge.needs_init.set(false);
+                }
+                Ok(v)
+            }
             Err(e) => Err(e.as_string().unwrap_or_else(|| format!("{e:?}"))),
         }
     }
@@ -884,6 +1497,7 @@ mod sqlite {
                         log_default_pool_dir(&v);
                     }
                     log_pool_renamed(&v);
+                    log_renormalize_outcome(&v);
                     InitOutcome::Ready
                 }
                 Some("occupied") => InitOutcome::Occupied(InstallInfo::from_reply(&v)),
@@ -922,29 +1536,71 @@ mod sqlite {
         }
     }
 
-    /// 终止并丢弃当前存储 Worker（接管重试专用，见
-    /// wait_ready）：下一次 rpc 经 bridge() 全新 spawn。
-    /// 仅在等待循环内调用——彼时 init 尝试已回、无其他
-    /// RPC 在飞，terminate 不会孤儿化在途请求。
-    fn reset_bridge() {
-        let old = BRIDGE.with(|b| b.borrow_mut().take());
-        if let Some(b) = old {
-            b.worker.terminate();
+    /// 开库重归一留痕（B-4）：Worker init 回复带回隔离
+    /// 数与降级错误——隔离在位记行（原文在 SQLite 的
+    /// quarantine_json），降级失败记 warn 行（本轮未升
+    /// 戳、下个冷启重试，启动本身已继续）。每会话一次。
+    fn log_renormalize_outcome(v: &serde_json::Value) {
+        static LOGGED: AtomicBool = AtomicBool::new(false);
+        if LOGGED.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        if let Some(err) = v.get("renormalize_error").and_then(|s| s.as_str()) {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!("renormalize failed, startup continues: {err}"),
+            );
+        }
+        let quarantined = v
+            .get("renormalize_quarantined")
+            .and_then(|n| n.as_u64())
+            .unwrap_or(0);
+        if quarantined > 0 {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "renormalize quarantined={quarantined} (originals in sqlite quarantine_json)"
+                ),
+            );
         }
     }
 
-    /// 就绪等待的结局：Ready 之外两种退出都不再等待
-    /// （Unavailable 重试永不成功、Failed 是桥层问题），
-    /// 姿态由 load_state 按形态分流。
-    enum WaitOutcome {
-        Ready,
-        Unavailable(InstallInfo),
-        /// 桥层失败（原文已在 wait_ready 内记 Diag 行）。
-        Failed,
+    /// 终止并丢弃当前存储 Worker（接管重试专用，见
+    /// wait_ready）：下一次 rpc 经 bridge() 全新 spawn。
+    /// 「terminate 不孤儿化在途请求」由机制守恒而非调
+    /// 用点约定：拆除经 teardown_bridge 单点——在途非
+    /// 空先记 contract violation 行、再全量 reject 后
+    /// 终止句柄；调用方无需自证无 RPC 在飞（B-3 根治，
+    /// 旧形态此处直接 terminate 且靠注释约定）。
+    fn reset_bridge() {
+        let old = BRIDGE.with(|b| b.borrow_mut().take());
+        if let Some(b) = old {
+            if !b.pending.borrow().is_empty() {
+                crate::diag::log_warn(
+                    "SQLITE",
+                    "reset_bridge with rpc in flight (contract violation)",
+                );
+            }
+            teardown_bridge(&b, "reset_bridge");
+        }
     }
 
-    /// 就绪等待：分类在每次 init 尝试都重新评估（等待中
-    /// 签名由 Occupied 变 Unavailable 即转轨退出）。
+    /// 就绪等待的结局：Ready 之外两种退出都不再等待，
+    /// 姿态由 load_state 按形态分流。Unavailable 携带
+    /// 定案签名与本启尝试总次数（Diag 记账：定案是经
+    /// 有界重探的连续失败、还是隐私签名一次定案）。
+    enum WaitOutcome {
+        Ready,
+        Unavailable(InstallInfo, u32),
+        /// 桥层失败（原文已在 wait_ready 内记 Diag 行）。
+        Failed,
+        /// 占用等待中用户点「只读打开」（B-5 续项）：不
+        /// 再等待接管，以 IDB 镜像为数据面进入只读姿态
+        /// （落点 readonly_open_state）。
+        ReadonlyOpen,
+    }
+
+    /// 就绪等待：分类在每次 init 尝试都重新评估。
     /// Occupied（handle 步真锁冲突）置 OCCUPIED 呈现并等
     /// 待接管：每轮先重建 Worker 再试——同 Worker 实例反
     /// 复 install 在 WebKit 拿不到已释放句柄（2026-11-25
@@ -952,9 +1608,26 @@ mod sqlite {
     /// 成功）；节拍前 8 轮 250ms×8（≈2s）一轮、其后转
     /// 5s 一轮退避（每 250ms 查催促标记、随时提前唤醒），
     /// 不再无界 2s churn。接管成功记结果行后返回。
+    /// Unavailable / Failed 的定案须过有界重探（见文件
+    /// 头定案证据口径）：等待中签名变 Unavailable 不再
+    /// 立即转轨——先按再探决策重探，重探中转 Occupied
+    /// 即并入接管等待、转 Ready 即正常继续，连续失败达
+    /// 上限才退出分流。
     async fn wait_ready() -> WaitOutcome {
+        // 陈旧只读打开请求先清：请求只在占用呈现期可发
+        // （钮在占用页上），进入本次等待前的滞留值无消费
+        // 语义，清后本轮请求从零起算。
+        READONLY_OPEN_REQ.store(false, Ordering::Relaxed);
         let mut announced = false;
         let mut retries = 0u32;
+        // 回退定案的连续失败计数（分类变化即清零）：旧
+        // 形态首次失败一票定案是正常模式误降级的假阳源
+        // （见文件头），故 Unavailable（非隐私签名）与桥
+        // 层 Failed 在定案前先以全新 Worker 重探——同实
+        // 例重试在 WebKit 拿不到已释放状态，重建口径与
+        // 接管路径一致（reset_bridge）。
+        let mut unavail_strikes = 0u32;
+        let mut failed_strikes = 0u32;
         loop {
             match bridge_init().await {
                 InitOutcome::Ready => {
@@ -964,10 +1637,20 @@ mod sqlite {
                             &format!("takeover ok after {retries} retries"),
                         );
                     }
+                    if unavail_strikes > 0 || failed_strikes > 0 {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "sqlite init recovered after re-probes (unavailable={unavail_strikes} failed={failed_strikes})"
+                            ),
+                        );
+                    }
                     set_occupied(false);
                     return WaitOutcome::Ready;
                 }
                 InitOutcome::Occupied(info) => {
+                    unavail_strikes = 0;
+                    failed_strikes = 0;
                     if !announced {
                         announced = true;
                         set_occupied(true);
@@ -981,13 +1664,20 @@ mod sqlite {
                             ),
                         );
                     }
-                    // 本轮尝试已回、无 RPC 在飞：终止旧
-                    // Worker，下一轮在全新实例里重试（见
-                    // 函数注）。催促标记只缩短等待、不改
-                    // 这条路径。
+                    // 终止旧 Worker，下一轮在全新实例里
+                    // 重试（在途不变量由 reset_bridge 的机
+                    // 制守恒，见其注）。催促标记只缩短等
+                    // 待、不改这条路径。
                     reset_bridge();
                     let ticks = if retries < 8 { 8 } else { 20 };
                     for _ in 0..ticks {
+                        // 只读打开请求消费（B-5 续项）：在
+                        // 250ms 节拍内查标记，命中即以
+                        // ReadonlyOpen 结局退出等待——不
+                        // 改重试节拍与接管路径本身。
+                        if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
+                            return WaitOutcome::ReadonlyOpen;
+                        }
                         if NUDGE.swap(false, Ordering::Relaxed) {
                             break;
                         }
@@ -996,10 +1686,43 @@ mod sqlite {
                     retries += 1;
                 }
                 InitOutcome::Unavailable(info) => {
+                    failed_strikes = 0;
+                    unavail_strikes += 1;
+                    if unavailable_should_reprobe(
+                        info.is_ephemeral_signature(),
+                        unavail_strikes,
+                    ) {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker; install {}",
+                                info.diag_tail()
+                            ),
+                        );
+                        // 本轮尝试已回、无 RPC 在飞：终止
+                        // 旧 Worker，全新实例再探（同接管
+                        // 路径的重建口径）。
+                        reset_bridge();
+                        sleep_ms(400).await;
+                        continue;
+                    }
                     set_occupied(false);
-                    return WaitOutcome::Unavailable(info);
+                    return WaitOutcome::Unavailable(info, unavail_strikes);
                 }
                 InitOutcome::Failed(e) => {
+                    unavail_strikes = 0;
+                    failed_strikes += 1;
+                    if init_failed_should_reprobe(failed_strikes) {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "worker init failed, re-probing with fresh worker: {e}"
+                            ),
+                        );
+                        reset_bridge();
+                        sleep_ms(400).await;
+                        continue;
+                    }
                     crate::diag::log("SQLITE", &format!("worker init failed: {e}"));
                     set_occupied(false);
                     return WaitOutcome::Failed;
@@ -1015,15 +1738,20 @@ mod sqlite {
     /// 恢复后的冷启再迁移判读）；数据面 = IDB 组装读。
     /// sqlite → 阻断姿态（镜像已停写、只读呈现会误导，
     /// 与硬失败同落点），数据面同为 IDB 读、仅供阻断层
-    /// 后呈现。
-    async fn unavailable_state(info: &InstallInfo) -> Option<(String, String)> {
+    /// 后呈现。attempts = 本启 init 尝试总次数（经有界
+    /// 重探定案时 >1、隐私签名一次定案时 =1），随定案
+    /// 行入 Diag 供审计。
+    async fn unavailable_state(
+        info: &InstallInfo,
+        attempts: u32,
+    ) -> Option<(String, String)> {
         match backend() {
             Backend::Dual => {
                 set_session_fallback(info.is_ephemeral_signature());
                 crate::diag::log_warn(
                     "SQLITE",
                     &format!(
-                        "session idb fallback: sqlite unavailable {}",
+                        "session idb fallback: sqlite unavailable {} attempts={attempts}",
                         info.diag_tail()
                     ),
                 );
@@ -1040,7 +1768,10 @@ mod sqlite {
                 set_unavailable(true);
                 crate::diag::log_warn(
                     "SQLITE",
-                    &format!("backend unavailable, blocked; install {}", info.diag_tail()),
+                    &format!(
+                        "backend unavailable, blocked; install {} attempts={attempts}",
+                        info.diag_tail()
+                    ),
                 );
                 crate::idb::load_state().await
             }
@@ -1062,6 +1793,79 @@ mod sqlite {
             }
         }
         crate::idb::load_state().await
+    }
+
+    /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定）：
+    /// 占用等待中用户选择只读打开——置只读姿态（来源标
+    /// 记先行、使同拍 notify 携带 occupied 支别）、清占
+    /// 用呈现、起接管看守，数据面 = IDB 镜像只读组装
+    /// （load_mirror_state：不触发迁移、不写信封缓存、
+    /// 不置脏、不参与对账收敛——reconcile 见 READONLY
+    /// 自行跳过）。镜像为空回空库数据面（见
+    /// empty_library_json 注：诚实空库、不冒充种子）。
+    /// 所有权语义不变：持有标签仍是唯一写者，本标签全
+    /// 部写路径经门面单点写门拒绝（writes_blocked）。
+    async fn readonly_open_state() -> Option<(String, String)> {
+        READONLY_OPEN.store(true, Ordering::Relaxed);
+        set_readonly(true);
+        set_occupied(false);
+        spawn_takeover_watcher();
+        match crate::idb::load_mirror_state().await {
+            Some((memos_json, manifest_raw)) => {
+                let n = serde_json::from_str::<serde_json::Value>(&memos_json)
+                    .ok()
+                    .and_then(|v| {
+                        v.get("memos")
+                            .and_then(|m| m.as_array())
+                            .map(|a| a.len())
+                    })
+                    .unwrap_or(0);
+                let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
+                crate::diag::log(
+                    "SQLITE",
+                    &format!("enter_readonly source=occupied memos={n} fnv={fnv:016x}"),
+                );
+                Some((memos_json, manifest_raw))
+            }
+            None => {
+                crate::diag::log(
+                    "SQLITE",
+                    "enter_readonly source=occupied mirror=empty",
+                );
+                Some((empty_library_json(), String::new()))
+            }
+        }
+    }
+
+    /// 接管看守（只读打开会话）：5s 节拍以全新 Worker
+    /// 探 init——持有标签关闭后 SAHPool 句柄释放，探针
+    /// init 成功即本标签已实得锁：记行 + 置接管可用标
+    /// 记（呈现横幅出重开钮，整页重载走正常可写加载）。
+    /// 占用未解（Occupied）与瞬时失败（Unavailable/
+    /// Failed）都继续看守（持有方状态未定、判读只认
+    /// Ready 一义）。探针口径与 wait_ready 的重建重试同
+    /// 源（reset_bridge + bridge_init），只读会话内桥无
+    /// 其他消费方（写面已被门面挡、读面走 IDB），看守
+    /// 独占桥不与业务 RPC 相争。会话退出（页卸载）随
+    /// JS 上下文消亡，无需显式停表。
+    fn spawn_takeover_watcher() {
+        wasm_bindgen_futures::spawn_local(async move {
+            loop {
+                sleep_ms(5000).await;
+                if !READONLY_OPEN.load(Ordering::Relaxed) {
+                    return;
+                }
+                reset_bridge();
+                if let InitOutcome::Ready = bridge_init().await {
+                    crate::diag::log(
+                        "SQLITE",
+                        "readonly takeover available: holder released, probe init ready",
+                    );
+                    set_takeover_ready(true);
+                    return;
+                }
+            }
+        });
     }
 
     /// 存量归一（迁移入参通道，设计稿 §5.2）：与主加载
@@ -1197,12 +2001,25 @@ mod sqlite {
     pub async fn load_state() -> Option<(String, String)> {
         match wait_ready().await {
             WaitOutcome::Ready => {}
-            WaitOutcome::Unavailable(info) => return unavailable_state(&info).await,
+            WaitOutcome::Unavailable(info, attempts) => {
+                return unavailable_state(&info, attempts).await
+            }
             WaitOutcome::Failed => return hard_failure_state().await,
+            WaitOutcome::ReadonlyOpen => return readonly_open_state().await,
         }
-        let status = rpc("migration_status", JsValue::UNDEFINED)
-            .await
-            .unwrap_or(serde_json::Value::Null);
+        let status = match rpc("migration_status", JsValue::UNDEFINED).await {
+            Ok(v) => v,
+            Err(e) => {
+                // RPC 失败记行（feat_web_diag_decision_coverage）：
+                // 此前失败被 Null 吞、以 migrated=false 触发迁移，
+                // Diag 分不出「未迁移」与「状态不可达」。
+                crate::diag::log_warn(
+                    "SQLITE",
+                    &format!("migration_status rpc failed: {e}, treating as not migrated"),
+                );
+                serde_json::Value::Null
+            }
+        };
         let migrated = status.get("done").and_then(|v| v.as_bool()).unwrap_or(false);
         let epoch_stale = status
             .get("epoch_stale")
@@ -1271,6 +2088,18 @@ mod sqlite {
                             "session fallback recovered: idb re-migrated to sqlite",
                         );
                     }
+                    if !did && marker_forced {
+                        // 标记在位而 IDB 无存量（run_migration
+                        // 仅在此形态回 Done{false}）：降级期
+                        // 无写入可恢复，标记使命已尽——清除
+                        // 并记行，免其后每冷启重复强制判读
+                        // 空转、标记永久滞留无账。
+                        let _ = crate::idb::clear_fallback_marker().await;
+                        crate::diag::log(
+                            "SQLITE",
+                            "session fallback marker cleared: no idb state to recover",
+                        );
+                    }
                     if did && epoch_forced {
                         crate::diag::log(
                             "SQLITE",
@@ -1278,7 +2107,20 @@ mod sqlite {
                         );
                     }
                 }
-                MigrateFlow::FallbackIdb => return idb_state,
+                MigrateFlow::FallbackIdb => {
+                    if marker_forced {
+                        // 恢复再迁移本轮未成（校验不过/落
+                        // 盘失败，原因行已在 run_migration
+                        // 内记）：标记保留待下启重试，此处
+                        // 补恢复延期结果行，免审计面只见失
+                        // 败不见处置。
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            "session fallback recovery deferred: migration fell back to idb load, marker kept",
+                        );
+                    }
+                    return idb_state;
+                }
             }
         }
         match rpc("load_all", JsValue::UNDEFINED).await {
@@ -1298,7 +2140,12 @@ mod sqlite {
                 let n = v.get("memos").and_then(|x| x.as_u64()).unwrap_or(0);
                 if !has_library && n == 0 && idb_state.is_none() {
                     // 两后端皆空：与 IDB 形态同口径返回
-                    // None，应用走种子样本。
+                    // None，应用走种子样本。决策记行
+                    // （feat_web_diag_decision_coverage）。
+                    crate::diag::log(
+                        "SQLITE",
+                        "load decision: both backends empty, no persisted state (seed path)",
+                    );
                     return None;
                 }
                 if migrated_now {
@@ -1359,36 +2206,35 @@ mod sqlite {
         )
     }
 
-    /// 主写 + 镜像的统一落点：SQLite save_sync 成功后，
-    /// dual 再落 IDB 镜像（delta/full 由 mirror_full 决
-    /// 定），结果段拼进同一条 SQLITE save_sync 行（设计
-    /// 稿 §1.1）；镜像失败不报错、置 MIRROR_DIRTY 待对账。
-    async fn save_with_mirror(
-        backup: &moment_core::BackupFile,
-        mirror: Option<(Option<&str>, Option<&str>, bool)>,
-    ) -> Result<(), JsValue> {
+    /// 全量写回的主写 + 镜像落点：SQLite save_sync 成功
+    /// 后，dual 再落 IDB 全量镜像，结果段拼进同一条
+    /// SQLITE save_sync 行（设计稿 §1.1）；镜像失败不报
+    /// 错、置 MIRROR_DIRTY 待对账。save_sync 是全量收敛
+    /// 专用面（加载期归一收敛），其差集删除带 storage
+    /// 层收缩安全闸；单篇保存走 save_memo_delta，不经
+    /// 本函数。
+    async fn save_with_mirror(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
-        let json = serde_json::to_string(backup)
-            .map_err(|e| JsValue::from_str(&format!("save serialize: {e}")))?;
-        let rep = save_sync_rpc(&json)
-            .await
-            .map_err(|e| JsValue::from_str(&e))?;
+        let json = serde_json::to_string(backup).map_err(|e| {
+            // 主写失败记行（feat_web_diag_decision_coverage）：
+            // 此前主写失败只有 Err 上抛、与镜像失败记行不对称。
+            crate::diag::log_warn("SQLITE", &format!("save_sync serialize failed: {e}"));
+            JsValue::from_str(&format!("save serialize: {e}"))
+        })?;
+        let rep = save_sync_rpc(&json).await.map_err(|e| {
+            crate::diag::log_warn("SQLITE", &format!("save_sync failed: {e}"));
+            JsValue::from_str(&e)
+        })?;
         let (up, del, un, ms) = sync_counts(&rep);
         let base = format!("save_sync upserted={up} deleted={del} unchanged={un} {ms:.0}ms");
-        match (backend(), mirror) {
-            (Backend::Dual, Some((upsert, delete, full))) => {
-                let mirrored = if full {
-                    crate::idb::save_backup_full(backup)
-                        .await
-                        .map(|s| (s.upserts, s.deletes))
-                } else {
-                    crate::idb::save_backup_delta(backup, upsert, delete)
-                        .await
-                        .map(|s| (s.upserts, s.deletes))
-                };
-                match mirrored {
+        match backend() {
+            Backend::Dual => {
+                match crate::idb::save_backup_full(backup)
+                    .await
+                    .map(|s| (s.upserts, s.deletes))
+                {
                     Ok((mu, md)) => {
                         crate::diag::log(
                             "SQLITE",
@@ -1411,22 +2257,122 @@ mod sqlite {
         Ok(())
     }
 
-    pub async fn save_delta(
-        backup: &moment_core::BackupFile,
-        upsert: Option<&str>,
-        delete: Option<&str>,
-    ) -> Result<(), JsValue> {
-        save_with_mirror(backup, Some((upsert, delete, false))).await
+    pub async fn save_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
+        save_with_mirror(backup).await
     }
 
-    pub async fn save_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
-        save_with_mirror(backup, Some((None, None, true))).await
+    /// 单篇差量主写 + 镜像：Worker save_memo 成功后，
+    /// dual 再落 IDB 分条单篇镜像（与 save_with_mirror
+    /// 同政策：镜像失败不报错、置 MIRROR_DIRTY 待对账；
+    /// 主写失败整体失败）。
+    pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+        let memo_json = match &delta.upsert {
+            Some(m) => Some(
+                serde_json::to_string(m)
+                    .map_err(|e| JsValue::from_str(&format!("save_memo serialize: {e}")))?,
+            ),
+            None => None,
+        };
+        let avatars_json = if delta.avatars_changed {
+            Some(delta.envelope.avatars_json())
+        } else {
+            None
+        };
+        let mut pairs: Vec<(&str, JsValue)> = Vec::new();
+        if let Some(j) = &memo_json {
+            pairs.push(("memo_json", JsValue::from_str(j)));
+        }
+        if let Some(d) = &delta.delete {
+            pairs.push(("delete_id", JsValue::from_str(d)));
+        }
+        if let Some(a) = &avatars_json {
+            pairs.push(("avatars_json", JsValue::from_str(a)));
+        }
+        pairs.push((
+            "seed_backfilled",
+            JsValue::from_bool(delta.envelope.seed_demo_backfilled),
+        ));
+        let rep = rpc("save_memo", obj_payload(&pairs))
+            .await
+            .map_err(|e| JsValue::from_str(&e))?;
+        let up = rep.get("upserted").and_then(|v| v.as_u64()).unwrap_or(0);
+        let del = rep.get("deleted").and_then(|v| v.as_u64()).unwrap_or(0);
+        let ms = rep.get("ms").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let base = format!("save_memo upserted={up} deleted={del} {ms:.0}ms");
+        match backend() {
+            Backend::Dual => {
+                match crate::idb::save_memo_delta(
+                    delta.upsert.as_ref(),
+                    delta.delete.as_deref(),
+                    &delta.envelope.meta_json(),
+                )
+                .await
+                {
+                    Ok(st) => {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!("{base} mirror=ok up={} del={}", st.upserts, st.deletes),
+                        );
+                    }
+                    Err(e) => {
+                        MIRROR_DIRTY.store(true, Ordering::Relaxed);
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            &format!("{base} mirror=fail {e:?}"),
+                        );
+                    }
+                }
+            }
+            _ => {
+                crate::diag::log("SQLITE", &base);
+            }
+        }
+        Ok(())
+    }
+
+    /// ATTACH_DIRTY 置位点收口（B-2）：置位走 idb kv 落
+    /// 盘（跨冷启存续、对账复查的入口条件）。置位本身
+    /// 失败只记行——对账的附件集比对不依赖本标记也会
+    /// 重新检出分叉并补置，不静默丢失。
+    async fn mark_attach_dirty(reason: &str) {
+        match crate::idb::save_attach_dirty().await {
+            Ok(()) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty set: {reason}"),
+            ),
+            Err(e) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty set failed: {e:?}"),
+            ),
+        }
+    }
+
+    /// ATTACH_DIRTY 清除点收口：仅已置位时动作，清除记
+    /// 行——置位/清除成对入账，分叉生命周期在 Diag 里
+    /// 闭合可审计。
+    async fn clear_attach_dirty(reason: &str) {
+        if !crate::idb::load_attach_dirty().await {
+            return;
+        }
+        match crate::idb::clear_attach_dirty().await {
+            Ok(()) => crate::diag::log(
+                "SQLITE",
+                &format!("attach dirty cleared: {reason}"),
+            ),
+            Err(e) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty clear failed: {e:?}"),
+            ),
+        }
     }
 
     pub async fn save_all(
         memos_json: &str,
         manifest_raw: &str,
-        attachments: &[(String, Vec<u8>)],
+        attachments: &std::collections::BTreeMap<String, Vec<u8>>,
     ) -> Result<(), JsValue> {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));
@@ -1453,6 +2399,9 @@ mod sqlite {
         match seg {
             Ok(how) => {
                 SESSION_ALIGNED.store(true, Ordering::Relaxed);
+                // 附件面已随本段全量落齐：先前的分叉标记
+                // 由本次成功导入终结（B-2）。
+                clear_attach_dirty("import seg2 ok").await;
                 crate::diag::log(
                     "SQLITE",
                     &format!(
@@ -1471,6 +2420,10 @@ mod sqlite {
                         attachments.len()
                     ),
                 );
+                // 第二段失败 = 附件面与已提交的新库分叉
+                // （备忘收敛救不了附件）：置落盘标记，冷
+                // 启对账必复查附件集（B-2）。
+                mark_attach_dirty("import seg2 failed").await;
             }
         }
         Ok(())
@@ -1506,9 +2459,28 @@ mod sqlite {
             || SESSION_ALIGNED.load(Ordering::Relaxed)
             || SESSION_IDB_ONLY.load(Ordering::Relaxed)
         {
+            // 对账跳过记行（feat_web_diag_decision_coverage）：
+            // 「该对账而没对账」此前五因同为静默 return，
+            // Diag 读不出断点；记首个命中因（守卫判定序）。
+            let reason = if backend() != Backend::Dual {
+                "not-dual"
+            } else if READONLY.load(Ordering::Relaxed) {
+                "readonly"
+            } else if UNAVAILABLE.load(Ordering::Relaxed) {
+                "unavailable"
+            } else if SESSION_ALIGNED.load(Ordering::Relaxed) {
+                "session-aligned"
+            } else {
+                "session-idb-only"
+            };
+            crate::diag::log("SQLITE", &format!("reconcile skipped: {reason}"));
             return;
         }
         let t0 = js_sys::Date::now();
+        // 观察期计数面（dualwatch）：三结局各记一笔，
+        // 计数与结果绑定（漂移/失败不得计全等），计数
+        // 失败不影响对账结论——记账在结论之后、吞错。
+        let epoch = watch_epoch().await;
         match run_reconcile().await {
             Ok((n, 0, 0)) => {
                 crate::diag::log(
@@ -1517,6 +2489,10 @@ mod sqlite {
                         "reconcile ok memos={n} ms={:.0}",
                         js_sys::Date::now() - t0
                     ),
+                );
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Equal,
+                    epoch,
                 );
             }
             Ok((_, put, del)) => {
@@ -1527,10 +2503,31 @@ mod sqlite {
                         js_sys::Date::now() - t0
                     ),
                 );
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Drift,
+                    epoch,
+                );
             }
             Err(e) => {
                 crate::diag::log_warn("SQLITE", &format!("reconcile fail {e}"));
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Fail,
+                    epoch,
+                );
             }
+        }
+    }
+
+    /// 计数面用的库纪元现值：migration_status 回报的
+    /// 存量 library_epoch（不可达 → None，计数面保留
+    /// 上次已知值，不以未知覆盖）。
+    async fn watch_epoch() -> Option<String> {
+        match rpc("migration_status", JsValue::UNDEFINED).await {
+            Ok(v) => v
+                .get("epoch")
+                .and_then(|e| e.as_str())
+                .map(|s| s.to_string()),
+            Err(_) => None,
         }
     }
 
@@ -1557,6 +2554,9 @@ mod sqlite {
             }
         }
         let (put, del) = drift_counts(&sqlite_hashes, &idb_hashes);
+        // SQLite 真源对（备忘全量 + manifest 原文）：备忘
+        // 收敛与附件面对账共用同一次 load_all 回读。
+        let mut source: Option<(String, String)> = None;
         if put + del > 0 {
             // 收敛：SQLite 全量 → IDB 分条全量镜像写回
             // （对 SQLite 只读；写回不动 quarantine 键）。
@@ -1564,16 +2564,131 @@ mod sqlite {
             let memos_json = la
                 .get("memos_json")
                 .and_then(|s| s.as_str())
-                .unwrap_or_default();
+                .unwrap_or_default()
+                .to_string();
+            let manifest_raw = la
+                .get("manifest_raw")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string();
             let backup: moment_core::BackupFile =
-                serde_json::from_str(memos_json).map_err(|e| format!("sqlite parse: {e}"))?;
+                serde_json::from_str(&memos_json).map_err(|e| format!("sqlite parse: {e}"))?;
             crate::idb::save_backup_full(&backup)
                 .await
                 .map_err(|e| format!("converge write: {e:?}"))?;
             if MIRROR_DIRTY.swap(false, Ordering::Relaxed) {
                 crate::diag::log("SQLITE", "mirror dirty cleared by reconcile");
             }
+            source = Some((memos_json, manifest_raw));
         }
+        // 附件面对账（B-2）：备忘全等不再冒充整库全等，
+        // 附件集独立比对收敛（见 reconcile_attachments）。
+        reconcile_attachments(source).await?;
         Ok((sqlite_hashes.len(), put, del))
+    }
+
+    /// 冷启附件面对账（B-2 根治）：真源集 = SQLite 现行
+    /// 库的 manifest 声明键 ∪ 存续备忘引用集（与原生孤
+    /// 儿回收同一判据单点 attachment_refs_in_memo_json
+    /// ——被备忘引用的 id 永不误删）；实有集 = IDB ATT
+    /// 店 (id, 字节 FNV 哈希）。收敛动作：extra（旧库
+    /// 残留）逐 id 删除入账；missing 的字节不在本机、
+    /// 无从恢复——置 ATTACH_DIRTY + WARN 逐 id 记账，
+    /// 待重新导入补齐后由本面对账清除，绝不静默当作
+    /// 全等。真源解析不成（manifest/memos 坏形）→ 本
+    /// 轮跳过（判据不全不动刀，同原生回收的跳过口径）。
+    async fn reconcile_attachments(
+        source: Option<(String, String)>,
+    ) -> Result<(), String> {
+        let (memos_json, manifest_raw) = match source {
+            Some(pair) => pair,
+            None => {
+                let la = rpc("load_all", JsValue::UNDEFINED).await?;
+                (
+                    la.get("memos_json")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    la.get("manifest_raw")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                )
+            }
+        };
+        let Some(manifest) = moment_core::manifest_parse_lenient(&manifest_raw) else {
+            crate::diag::log_warn(
+                "SQLITE",
+                "attach reconcile skipped: manifest unparseable",
+            );
+            return Ok(());
+        };
+        let backup: moment_core::BackupFile = match serde_json::from_str(&memos_json) {
+            Ok(b) => b,
+            Err(e) => {
+                crate::diag::log_warn(
+                    "SQLITE",
+                    &format!("attach reconcile skipped: memos parse {e}"),
+                );
+                return Ok(());
+            }
+        };
+        let mut expected: std::collections::BTreeSet<String> =
+            manifest.attachments.keys().cloned().collect();
+        for m in &backup.memos {
+            if let Ok(v) = serde_json::to_value(m) {
+                expected.extend(moment_core::attachment_refs_in_memo_json(&v));
+            }
+        }
+        // 合流改写（线F × B-2 交叉）：idb::get_all_attachments
+        // 已随流式写线退役，此处按同线迁移形态改 ids 列举 +
+        // 逐份取（取不到的个别附件不入账，与旧口径「只带回
+        // 取到的」一致）；指纹只需哈希、不整包驻留。
+        let mut actual: Vec<(String, u64)> = Vec::new();
+        for id in crate::idb::attachment_ids().await {
+            if let Some(bytes) = crate::idb::get_attachment(&id).await {
+                actual.push((id, moment_core::fnv1a_64(&bytes)));
+            }
+        }
+        let fp = attachment_set_fingerprint(&actual);
+        let (missing, extra) = attachment_drift(&expected, &actual);
+        if missing.is_empty() && extra.is_empty() {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "attach reconcile ok atts={} setfp={fp:016x}",
+                    actual.len()
+                ),
+            );
+            clear_attach_dirty("attach reconcile converged").await;
+            return Ok(());
+        }
+        if !extra.is_empty() {
+            crate::idb::delete_attachments(&extra)
+                .await
+                .map_err(|e| format!("attach converge delete: {e:?}"))?;
+        }
+        if missing.is_empty() {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "attach reconcile drift extra={} converged setfp={fp:016x}",
+                    extra.len()
+                ),
+            );
+            clear_attach_dirty("attach reconcile converged").await;
+        } else {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!(
+                    "attach reconcile drift missing={} [{}] extra_removed={} setfp={fp:016x}",
+                    missing.len(),
+                    missing.join(","),
+                    extra.len()
+                ),
+            );
+            mark_attach_dirty("attach reconcile missing").await;
+        }
+        Ok(())
     }
 }

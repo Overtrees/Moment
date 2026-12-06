@@ -150,11 +150,23 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'music_capsule.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.primary');
+await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.goto(base + '?open=mc-memo', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body [data-btype="musicInput"]', { timeout: 15000 });
-await page.waitForTimeout(900);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 900ms 落在 #mn-splash 覆盖窗内时，其后 CDP 触摸/点按
+// 被覆盖层吞（与 card_menu ② 同根）。整替为等覆盖退场
+// + 编辑根动画落定（条件轮询、上限 15s）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
@@ -314,7 +326,17 @@ const belowId = (() => {
   const i = (docAt6 || []).findIndex((b) => b.id === 'mc-cap');
   return i >= 0 ? (docAt6[i + 1]?.id || '') : '';
 })();
-const focusBelow = await page.evaluate(() => document.activeElement?.dataset?.bid || '');
+// 焦点判读改判（批七修复线，量法复审账）：旧法读
+// activeElement.dataset.bid——游程宿主模型下焦点元素恒
+// 为 .run-host（无 data-bid），读数恒空、与焦点真值无
+// 关（实测同轮选区锚点确在新空段内、产品落焦无恙）。
+// 改读原生选区锚点所在的 [data-bid]（与落焦同面）。
+const focusBelow = await page.evaluate(() => {
+  const s = window.getSelection();
+  const n = s && s.anchorNode;
+  const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+  return (el && el.closest ? el.closest('[data-bid]')?.getAttribute('data-bid') : null) || '';
+});
 ok('⑥ 解析后焦点落卡下方新补空段首', !!belowId && focusBelow === belowId && belowId !== 'mc-mus',
   `below=${belowId} focus=${focusBelow}`);
 

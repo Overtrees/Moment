@@ -147,6 +147,9 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
     if !has_stores {
         legacy.close();
         let _ = delete_db(&factory, LEGACY_DB_NAME).await;
+        // 搬运子支记行（feat_web_diag_decision_coverage）：
+        // 此前 Ok(None) 静默，与「没跑搬运」不可分。
+        crate::diag::log("IDB", "rename skipped: legacy db has no stores, probe db removed");
         return Ok(None);
     }
     // 新库已有信封 = 上次搬运已提交，仅补删旧库。
@@ -155,6 +158,12 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
         new_db.close();
         legacy.close();
         delete_db(&factory, LEGACY_DB_NAME).await?;
+        // 与真搬运区分（feat_web_diag_decision_coverage）：
+        // 此前同记 migrated kv=0、不可分辨。
+        crate::diag::log(
+            "IDB",
+            "rename already committed: meta present in new db, legacy removed only",
+        );
         return Ok(Some((0, 0, 0)));
     }
     // 读旧库全量（键值配对）。
@@ -341,18 +350,19 @@ fn assemble_backup_json(meta: &str, ordered_entries: &[String]) -> String {
     root.to_string()
 }
 
-/// 模型 → 信封 JSON + 篇目顺序。逐字段手工组装（不走整包
-/// 序列化，保存热路径的序列化量只剩信封 + 变更篇）；字段
-/// 名单在此穷举列明，BackupFile 新增字段时本函数编译报错
-/// 提醒同步，不静默丢字段。
-fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
-    let BackupFile {
-        version,
-        exported_at,
-        memos,
-        avatars,
-        seed_demo_backfilled,
-    } = backup;
+/// 信封 meta JSON（BackupFile 去 memos 的根对象）：逐
+/// 字段手工组装（不走整包序列化，保存路径的序列化量只
+/// 剩信封 + 变更篇）；字段次序在此定死（version →
+/// exportedAt → seedDemoBackfilled → avatars），全量写
+/// 与单篇写共用此单点、字节口径不分叉。BackupFile 新
+/// 增信封字段时须同步本函数（envelope_of 的穷举解构
+/// 会编译报错提醒）。
+pub fn envelope_meta(
+    version: u32,
+    exported_at: Option<&moment_core::model::Timestamp>,
+    seed_demo_backfilled: bool,
+    avatars: Option<&serde_json::Value>,
+) -> String {
     let mut map = serde_json::Map::new();
     map.insert("version".to_string(), serde_json::json!(version));
     if let Some(e) = exported_at {
@@ -362,7 +372,7 @@ fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
     }
     // 种子收口标记随信封同行（与模型 serde 同口径：
     // false 不产出，存量信封字节不变）。
-    if *seed_demo_backfilled {
+    if seed_demo_backfilled {
         map.insert(
             "seedDemoBackfilled".to_string(),
             serde_json::json!(true),
@@ -371,26 +381,47 @@ fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
     if let Some(a) = avatars {
         map.insert("avatars".to_string(), a.clone());
     }
+    serde_json::Value::Object(map).to_string()
+}
+
+/// 模型 → 信封 JSON + 篇目顺序（全量写专用：顺序只能
+/// 自整库导出；单篇写走 save_memo_delta 的增量顺序维
+/// 护，不经本函数）。
+fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
+    let BackupFile {
+        version,
+        exported_at,
+        memos,
+        avatars,
+        seed_demo_backfilled,
+    } = backup;
+    let meta = envelope_meta(
+        *version,
+        exported_at.as_ref(),
+        *seed_demo_backfilled,
+        avatars.as_ref(),
+    );
     let order = memos.iter().map(|m| m.id.to_string()).collect();
-    (serde_json::Value::Object(map).to_string(), order)
+    (meta, order)
 }
 
 thread_local! {
-    /// 本会话已确立的分条信封缓存 (meta, order_json)：与库
-    /// 内现值逐字一致时跳过信封/顺序的重复写。冷缓存（未加
-    /// 载/未写过）为 None，此时一律写。仅作写跳过优化，写
-    /// 入本身幂等，缓存错位最多多写一次、不会少写。
-    static ENVELOPE_CACHE: std::cell::RefCell<Option<(String, String)>> =
+    /// 本会话已确立的分条信封缓存 (meta, order)：与库内
+    /// 现值一致时跳过信封/顺序的重复写，并为单篇写的顺
+    /// 序增量维护提供现行顺序（冷缓存时自 kv 读回）。
+    /// 仅作写跳过优化，写入本身幂等，缓存错位最多多写
+    /// 一次、不会少写。
+    static ENVELOPE_CACHE: std::cell::RefCell<Option<(String, Vec<String>)>> =
         const { std::cell::RefCell::new(None) };
 }
 
-fn envelope_cache_get() -> Option<(String, String)> {
+fn envelope_cache_get() -> Option<(String, Vec<String>)> {
     ENVELOPE_CACHE.with(|c| c.borrow().clone())
 }
 
-fn envelope_cache_set(meta: &str, order_json: &str) {
+fn envelope_cache_set(meta: &str, order: &[String]) {
     ENVELOPE_CACHE.with(|c| {
-        *c.borrow_mut() = Some((meta.to_string(), order_json.to_string()));
+        *c.borrow_mut() = Some((meta.to_string(), order.to_vec()));
     });
 }
 
@@ -427,7 +458,7 @@ async fn write_full(db: &IdbDatabase, backup: &BackupFile) -> Result<SaveStats, 
         await_req(r).await?;
     }
     await_tx(&tx).await?;
-    envelope_cache_set(&meta, &order_json);
+    envelope_cache_set(&meta, &order);
     Ok(SaveStats {
         upserts: backup.memos.len(),
         deletes: 0,
@@ -436,37 +467,64 @@ async fn write_full(db: &IdbDatabase, backup: &BackupFile) -> Result<SaveStats, 
     })
 }
 
-/// 分条增量写：只写变更篇/删篇 + 信封或顺序有变时写信封。
-/// 分条形态尚未确立（库内无 backup_meta，如种子首存）时
-/// 退化为全量写，保证首存完整。
-async fn write_delta(
-    db: &IdbDatabase,
-    backup: &BackupFile,
-    upsert: Option<&str>,
+/// 分条单篇写（B-1 根治后 IDB 保存的唯一增量落点）：
+/// 只写变更篇/删篇 + 信封或顺序有变时写信封。入参即
+/// 变更篇本体（无整库 BackupFile、无按 id 全库查找）；
+/// 顺序增量维护——现行顺序自会话缓存（冷时自 kv 读
+/// 回），delete 摘除、upsert 既存篇不动序、新篇追加
+/// 尾部（与首页新建的 memos.push 语义一致）。分条形
+/// 态尚未确立（库内无 backup_meta）时以本篇为首存：
+/// 信封自入参 meta、顺序自本篇起——加载链的首存全量
+/// 写（种子/归一）仍走 write_full，不经本函数。
+pub async fn save_memo_delta(
+    upsert: Option<&moment_core::Memo>,
     delete: Option<&str>,
+    meta: &str,
 ) -> Result<SaveStats, JsValue> {
-    if envelope_cache_get().is_none() && kv_get(db, KEY_META).await?.is_none() {
-        return write_full(db, backup).await;
+    let db = open_db().await?;
+    // 现行（信封, 顺序）：缓存优先，冷缓存自 kv 读回。
+    let (cur_meta, cur_order) = match envelope_cache_get() {
+        Some(pair) => (Some(pair.0), pair.1),
+        None => {
+            let stored_meta = kv_get(&db, KEY_META).await?;
+            let stored_order: Vec<String> = kv_get(&db, KEY_ORDER)
+                .await?
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default();
+            (stored_meta, stored_order)
+        }
+    };
+    let mut order = cur_order.clone();
+    if let Some(id) = delete {
+        order.retain(|x| x != id);
     }
-    let (meta, order) = envelope_of(backup);
-    let order_json = serde_json::to_string(&order).unwrap_or_else(|_| "[]".to_string());
-    let (tx, stores) = tx_stores(db, &[KV, MEMOS], IdbTransactionMode::Readwrite)?;
+    let mut upserts = 0usize;
+    let mut upsert_entry: Option<(String, String)> = None;
+    if let Some(m) = upsert {
+        let id = m.id.to_string();
+        if !order.contains(&id) {
+            order.push(id.clone());
+        }
+        let raw = memo_entry_raw(m).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        upsert_entry = Some((id, raw));
+        upserts = 1;
+    }
+    let (tx, stores) = tx_stores(&db, &[KV, MEMOS], IdbTransactionMode::Readwrite)?;
     let (kv, memos) = (&stores[0], &stores[1]);
     let mut reqs = Vec::new();
     let mut bytes = 0usize;
-    if envelope_cache_get().as_ref() != Some(&(meta.clone(), order_json.clone())) {
-        reqs.push(kv.put_with_key(&JsValue::from_str(&meta), &JsValue::from_str(KEY_META))?);
-        reqs.push(kv.put_with_key(&JsValue::from_str(&order_json), &JsValue::from_str(KEY_ORDER))?);
-        bytes += meta.len() + order_json.len();
+    if cur_meta.as_deref() != Some(meta) {
+        reqs.push(kv.put_with_key(&JsValue::from_str(meta), &JsValue::from_str(KEY_META))?);
+        bytes += meta.len();
     }
-    let mut upserts = 0usize;
-    if let Some(id) = upsert {
-        if let Some(m) = backup.memos.iter().find(|m| m.id.to_string() == id) {
-            let raw = memo_entry_raw(m).map_err(|e| JsValue::from_str(&e.to_string()))?;
-            bytes += raw.len();
-            reqs.push(memos.put_with_key(&JsValue::from_str(&raw), &JsValue::from_str(id))?);
-            upserts = 1;
-        }
+    if order != cur_order {
+        let order_json = serde_json::to_string(&order).unwrap_or_else(|_| "[]".to_string());
+        reqs.push(kv.put_with_key(&JsValue::from_str(&order_json), &JsValue::from_str(KEY_ORDER))?);
+        bytes += order_json.len();
+    }
+    if let Some((id, raw)) = &upsert_entry {
+        reqs.push(memos.put_with_key(&JsValue::from_str(raw), &JsValue::from_str(id))?);
+        bytes += raw.len();
     }
     let mut deletes = 0usize;
     if let Some(id) = delete {
@@ -477,28 +535,17 @@ async fn write_delta(
         await_req(r).await?;
     }
     await_tx(&tx).await?;
-    envelope_cache_set(&meta, &order_json);
-    Ok(SaveStats {
+    envelope_cache_set(meta, &order);
+    let st = SaveStats {
         upserts,
         deletes,
         bytes,
         full: false,
-    })
-}
-
-/// 编辑保存（增量）：upsert/delete 各至多一篇（编辑器与列
-/// 表侧单篇变更的统一入口）。结果记 IDB 结果行。
-pub async fn save_backup_delta(
-    backup: &BackupFile,
-    upsert: Option<&str>,
-    delete: Option<&str>,
-) -> Result<SaveStats, JsValue> {
-    let db = open_db().await?;
-    let st = write_delta(&db, backup, upsert, delete).await?;
+    };
     crate::diag::log(
         "IDB",
         &format!(
-            "save ok up={} del={} bytes={} full={}",
+            "save_memo ok up={} del={} bytes={} full={}",
             st.upserts, st.deletes, st.bytes, st.full
         ),
     );
@@ -542,7 +589,7 @@ async fn split_migrate(db: &IdbDatabase, split: &SplitBackup) -> Result<(), JsVa
     }
     await_req(&kv.delete(&JsValue::from_str(KEY_LEGACY))?).await?;
     await_tx(&tx).await?;
-    envelope_cache_set(&split.meta, &order_json);
+    envelope_cache_set(&split.meta, &split.order);
     Ok(())
 }
 
@@ -550,6 +597,14 @@ async fn split_migrate(db: &IdbDatabase, split: &SplitBackup) -> Result<(), JsVa
 /// 位）。SQLite 池分区指纹解析用：只读两键、不组装全量。
 pub async fn has_library_data() -> bool {
     let Ok(db) = open_db().await else {
+        // 开库失败回 false 记行（feat_web_diag_decision_coverage）：
+        // 本返回值直接喂 persist 池分区决策，此前静默回落
+        // 与「真无存量」不可分。
+        crate::diag::log_once(
+            "idb-has-library-open-failed",
+            "IDB",
+            "has_library_data: open failed, reporting false",
+        );
         return false;
     };
     if matches!(kv_get(&db, KEY_META).await, Ok(Some(_))) {
@@ -594,9 +649,15 @@ pub async fn load_state() -> Option<(String, String)> {
         // 顺序表外多出的条目（不应发生）按 id 序附后，不丢篇。
         let mut rest: Vec<(String, String)> = by_id.into_iter().collect();
         rest.sort_by(|a, b| a.0.cmp(&b.0));
+        if !rest.is_empty() {
+            // 附后决策记行（feat_web_diag_decision_coverage）。
+            crate::diag::log(
+                "IDB",
+                &format!("load_state: {} entries outside order table, appended by id", rest.len()),
+            );
+        }
         ordered.extend(rest.into_iter().map(|(_, raw)| raw));
-        let order_json = serde_json::to_string(&order).unwrap_or_else(|_| "[]".to_string());
-        envelope_cache_set(&meta, &order_json);
+        envelope_cache_set(&meta, &order);
         return Some((assemble_backup_json(&meta, &ordered), manifest));
     }
     // 旧形态：全量键在则先尝试拆条迁移（一次性），无论成
@@ -622,6 +683,49 @@ pub async fn load_state() -> Option<(String, String)> {
     Some((legacy, manifest))
 }
 
+/// 镜像只读组装（B-5 占用出口专用，fix_b5_b8 报告）：与
+/// load_state 同口径组装 (memos_json, manifest_json)，
+/// 但全程只读——不触发旧形态拆条迁移（旧全量键原文直
+/// 接返回，内容等价、归一在消费方内存中进行）、不写信
+/// 封缓存。占用场景下另一标签是库的唯一写者，本函数只
+/// 读不写是出口成立的前提。
+pub async fn load_mirror_state() -> Option<(String, String)> {
+    let db = open_db().await.ok()?;
+    let manifest = kv_get(&db, KEY_MANIFEST).await.ok()?.unwrap_or_default();
+    if let Some(meta) = kv_get(&db, KEY_META).await.ok()? {
+        let order: Vec<String> = kv_get(&db, KEY_ORDER)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        let s = store(&db, MEMOS, IdbTransactionMode::Readonly).ok()?;
+        let keys_v = await_req(&s.get_all_keys().ok()?).await.ok()?;
+        let vals_v = await_req(&s.get_all().ok()?).await.ok()?;
+        let keys = js_sys::Array::from(&keys_v);
+        let vals = js_sys::Array::from(&vals_v);
+        let mut by_id: std::collections::HashMap<String, String> =
+            std::collections::HashMap::new();
+        for (k, v) in keys.iter().zip(vals.iter()) {
+            if let (Some(id), Some(raw)) = (k.as_string(), v.as_string()) {
+                by_id.insert(id, raw);
+            }
+        }
+        let mut ordered: Vec<String> = Vec::with_capacity(by_id.len());
+        for id in &order {
+            if let Some(raw) = by_id.remove(id) {
+                ordered.push(raw);
+            }
+        }
+        let mut rest: Vec<(String, String)> = by_id.into_iter().collect();
+        rest.sort_by(|a, b| a.0.cmp(&b.0));
+        ordered.extend(rest.into_iter().map(|(_, raw)| raw));
+        return Some((assemble_backup_json(&meta, &ordered), manifest));
+    }
+    let legacy = kv_get(&db, KEY_LEGACY).await.ok()??;
+    Some((legacy, manifest))
+}
+
 /// 全量替换落库（导入成功后调用；包此前已经 core 校验）。
 /// 横跨 kv+memos+attachments 的单事务：清附件/备忘店、
 /// 写新条目/信封/顺序/manifest、删旧全量键，任一失败整
@@ -629,10 +733,13 @@ pub async fn load_state() -> Option<(String, String)> {
 pub async fn save_all(
     memos_json: &str,
     manifest_raw: &str,
-    attachments: &[(String, Vec<u8>)],
+    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<(), JsValue> {
-    let split = split_backup_json(memos_json)
-        .ok_or_else(|| JsValue::from_str("save_all: memos_json unsplittable"))?;
+    let split = split_backup_json(memos_json).ok_or_else(|| {
+        // 拒绝支记行（feat_web_diag_decision_coverage）。
+        crate::diag::log_warn("IDB", "save_all rejected: memos_json unsplittable");
+        JsValue::from_str("save_all: memos_json unsplittable")
+    })?;
     let order_json = serde_json::to_string(&split.order).unwrap_or_else(|_| "[]".to_string());
     let db = open_db().await?;
     let (tx, stores) = tx_stores(&db, &[KV, MEMOS, ATT], IdbTransactionMode::Readwrite)?;
@@ -655,7 +762,7 @@ pub async fn save_all(
         await_req(r).await?;
     }
     await_tx(&tx).await?;
-    envelope_cache_set(&split.meta, &order_json);
+    envelope_cache_set(&split.meta, &split.order);
     crate::diag::log(
         "IDB",
         &format!(
@@ -725,6 +832,40 @@ pub async fn clear_fallback_marker() -> Result<(), JsValue> {
     kv_delete(&db, FALLBACK_MARKER_KEY).await
 }
 
+/// 附件分叉待复查标记 kv 键（B-2 根治）：双写导入第
+/// 二段（IDB 附件面）失败、或冷启对账检出附件集与真
+/// 源集分叉时置 "1"。附件字节只在本店，备忘对账再全
+/// 等也证明不了附件面——本键令分叉跨冷启存续、必被
+/// 对账复查：收敛全等才清，缺失条目（字节不在本机）
+/// 未补齐前不清。与 MIRROR_DIRTY（会话内备忘镜像标
+/// 记）的分工：彼管备忘面、本键管附件面且落盘。普通
+/// kv 键，全量写回/分条迁移均不触本键。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const ATTACH_DIRTY_KEY: &str = "attach_dirty";
+
+/// 读回附件分叉标记（无标记/坏值同判未置位）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn load_attach_dirty() -> bool {
+    let Ok(db) = open_db().await else {
+        return false;
+    };
+    matches!(kv_get(&db, ATTACH_DIRTY_KEY).await, Ok(Some(v)) if v == "1")
+}
+
+/// 置位附件分叉标记。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn save_attach_dirty() -> Result<(), JsValue> {
+    let db = open_db().await?;
+    kv_put(&db, ATTACH_DIRTY_KEY, "1").await
+}
+
+/// 清除附件分叉标记（对账复查收敛全等时调用）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn clear_attach_dirty() -> Result<(), JsValue> {
+    let db = open_db().await?;
+    kv_delete(&db, ATTACH_DIRTY_KEY).await
+}
+
 /// 附件 id 清单（只读键，不读字节）：迁移对账计数用。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
 pub async fn attachment_ids() -> Vec<String> {
@@ -747,7 +888,9 @@ pub async fn attachment_ids() -> Vec<String> {
 /// 半边——备忘半边走 Worker，附件仍文件式落本店。dual 模
 /// 式的导入镜像走 save_all（含备忘全量），不经本函数。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
-pub async fn replace_attachments(attachments: &[(String, Vec<u8>)]) -> Result<(), JsValue> {
+pub async fn replace_attachments(
+    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
+) -> Result<(), JsValue> {
     let db = open_db().await?;
     let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
     let att = &stores[0];
@@ -785,29 +928,6 @@ pub async fn attachment_size(id: &str) -> Option<usize> {
     }
     let arr: js_sys::Uint8Array = v.unchecked_into();
     Some(arr.length() as usize)
-}
-
-pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
-    let mut out = Vec::new();
-    let Ok(db) = open_db().await else { return out };
-    let Ok(s) = store(&db, ATT, IdbTransactionMode::Readonly) else {
-        return out;
-    };
-    let Ok(keys_v) = await_req(&s.get_all_keys().unwrap()).await else {
-        return out;
-    };
-    let keys = js_sys::Array::from(&keys_v);
-    for k in keys.iter() {
-        if let Some(id) = k.as_string() {
-            if let Ok(v) = await_req(&s.get(&k).unwrap()).await {
-                if !v.is_undefined() && !v.is_null() {
-                    let arr: js_sys::Uint8Array = v.unchecked_into();
-                    out.push((id, arr.to_vec()));
-                }
-            }
-        }
-    }
-    out
 }
 
 /// 附件字节 → Blob 对象 URL（图片/音视频渲染与下载共用）。

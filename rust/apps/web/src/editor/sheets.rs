@@ -101,12 +101,8 @@ pub(super) fn apply_bg_color(
     color: Option<String>,
 ) {
     bg.set(color.clone());
-    let mut backup = data.read().clone();
-    if let Some(m) = backup
-        .memos
-        .iter_mut()
-        .find(|m| m.id.to_string() == memo_id)
-    {
+    let mut memo = persist::memo_clone(&data.read(), memo_id);
+    if let Some(m) = memo.as_mut() {
         match &color {
             Some(c) => {
                 m.bg_color = Some(c.clone());
@@ -116,7 +112,9 @@ pub(super) fn apply_bg_color(
             }
         }
     }
-    data.set(backup.clone());
+    if let Some(m) = &memo {
+        apply_memo_to_data(data, m);
+    }
     // 发起任务内同步生效（背景同步根治）：根背景先行
     // 写入，中心/顶带/底带同帧达新色；先行值即本篇有
     // 效背景、与 App 派生同值，派生 effect 随后重申
@@ -128,9 +126,17 @@ pub(super) fn apply_bg_color(
     let t = t.as_str();
     crate::apply_root_bg(Some(t));
     diag::log("EDIT", &format!("bg -> {color:?}"));
-    let mid = memo_id.to_string();
+    let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
-        save_backup_delta(&backup, Some(&mid), None).await;
+        if let Some(m) = memo {
+            let delta = persist::MemoDelta {
+                upsert: Some(m),
+                delete: None,
+                avatars_changed: false,
+                envelope,
+            };
+            save_memo_delta(&delta).await;
+        }
     });
 }
 

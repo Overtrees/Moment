@@ -144,38 +144,82 @@ pub(in crate::editor) fn use_focus_requests(
     mut focus_req: Signal<Option<(String, usize)>>,
     mut dom_set: Signal<Option<(String, String, usize)>>,
 ) {
-// 结构操作后的光标恢复
+// 结构操作后的光标恢复（消费成败记行，
+// feat_web_diag_decision_coverage：此前桥未就绪时
+// __mnFocus 缺席即静默无聚焦、无从分辨请求被吞还是
+// 已落点；JS 回送 1/0，成功按块 log_once、失败恒记）
 use_effect(move || {
     let req = focus_req.read().clone();
     if let Some((bid, off)) = req {
         focus_req.set(None);
         spawn(async move {
+            // 落点消费改走挂载守卫（批七修复线整替）：一次性
+            // __mnFocus 在「落点本身引发的渲染重构」下必丢——
+            // 如 Enter 拆段后焦点落新段使源段失活、para_md
+            // 段随之退出游程、整只 .run-host 被换新节点，焦
+            // 点随旧宿主脱落（smoke-highlight ③ 实证：focus
+            // req applied 后紧跟 blur、activeElement=BODY）。
+            // __mnFocusAtMount 是 M9 已证的站立守卫：目标被
+            // 重挂载即对新节点重落、只在用户接管（按键/点
+            // 按/组字/焦点转他块）时撤防，与 md 源码落点同
+            // 机制单点。守卫缺席（桥未就绪）才回落一次性
+            // __mnFocus 并记 dropped。
             let js = format!(
-                "if (window.__mnFocus) window.__mnFocus({}, {}); dioxus.send(null);",
+                "if (window.__mnFocusAtMount) {{ window.__mnFocusAtMount({}, {}); dioxus.send(1); }} else if (window.__mnFocus) {{ window.__mnFocus({}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
+                serde_json::to_string(&bid).unwrap_or_default(),
+                off,
                 serde_json::to_string(&bid).unwrap_or_default(),
                 off
             );
             let mut eval = document::eval(&js);
-            let _ = eval.recv::<Value>().await;
+            match eval.recv::<Value>().await {
+                Ok(v) if v.as_i64() == Some(1) => {
+                    diag::log_once(
+                        &format!("focus-req-ok-{bid}"),
+                        "EDIT",
+                        &format!("focus req applied {bid}@{off}"),
+                    );
+                }
+                _ => {
+                    diag::log_warn(
+                        "EDIT",
+                        &format!("focus req dropped {bid}@{off}: bridge not ready"),
+                    );
+                }
+            }
         });
     }
 });
 
 // 多行粘贴后，当前块的 DOM 由桥按模型回写（非受控块不会
-// 自己重渲染）并把光标放到首行末尾
+// 自己重渲染）并把光标放到首行末尾（成败记行同上）
 use_effect(move || {
     let req = dom_set.read().clone();
     if let Some((bid, html, off)) = req {
         dom_set.set(None);
         spawn(async move {
             let js = format!(
-                "if (window.__mnSetHtml) window.__mnSetHtml({}, {}, {}); dioxus.send(null);",
+                "if (window.__mnSetHtml) {{ window.__mnSetHtml({}, {}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
                 serde_json::to_string(&bid).unwrap_or_default(),
                 serde_json::to_string(&html).unwrap_or_default(),
                 off
             );
             let mut eval = document::eval(&js);
-            let _ = eval.recv::<Value>().await;
+            match eval.recv::<Value>().await {
+                Ok(v) if v.as_i64() == Some(1) => {
+                    diag::log_once(
+                        &format!("dom-set-ok-{bid}"),
+                        "EDIT",
+                        &format!("dom set applied {bid}@{off}"),
+                    );
+                }
+                _ => {
+                    diag::log_warn(
+                        "EDIT",
+                        &format!("dom set dropped {bid}@{off}: bridge not ready"),
+                    );
+                }
+            }
         });
     }
 });

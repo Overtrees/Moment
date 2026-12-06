@@ -20,7 +20,7 @@
 
 ### D2（高）DOCS「全量覆盖」与分支现实脱节：现行生产的依据文档不在 main
 
-`docs/DOCS.md` 头部称全仓 457 份、全量覆盖。实测两 worktree 有 **24 份 main 不存在的报告**：开屏线 23 份（feat_web_splash_rust_page、fix_web_splash_body_model / single_file / single_color / chrome_zones / gradient_coverage / bg_single_holder、opt_web_splash_pacing、fix_web_root_converge、fix_web_storage_mode、release_web_20261201 等）+ 诊断线 feat_web_diag_decision_coverage.md。后果：main 上检索不到现行生产开屏形态（单色根 + SVG fg + 首帧锚节奏）的任何一份依据报告；DOCS 的数量账（457/432）在合流前即已不实。verify_docs 在 main 上跑恒绿，因为它验不了「分支上有而 main 没有」。
+`docs/DOCS.md` 头部称全仓 457 份、全量覆盖。实测两 worktree 有 **24 份 main 不存在的报告**：开屏线 23 份（feat_web_splash_rust_page、fix_web_splash_body_model / single_file / single_color / chrome_zones / gradient_coverage / bg_single_holder、opt_web_splash_pacing、fix_web_root_converge、fix_web_storage_mode、deploy_web_20261201 等）+ 诊断线 feat_web_diag_decision_coverage.md。后果：main 上检索不到现行生产开屏形态（单色根 + SVG fg + 首帧锚节奏）的任何一份依据报告；DOCS 的数量账（457/432）在合流前即已不实。verify_docs 在 main 上跑恒绿，因为它验不了「分支上有而 main 没有」。
 
 ### D3（中）同规则多处表述已漂移（抽查三处全中）
 

@@ -14,51 +14,44 @@ pub(crate) struct Summary {
     pub tags: Vec<String>,
 }
 
-fn is_tag_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-' || ('\u{4e00}' <= c && c <= '\u{9fa5}')
-}
-
-/// 扫描文本中的 #标签（含 # 前缀），去重保序。
+/// 扫描文本中的 #标签（含 # 前缀），去重保序。文法经
+/// core::tag_spans 单点派生（web-editor-text-run S1 收
+/// 敛：本函数旧手写扫描与原生 HashtagScan、编辑面涂装
+/// 三处同文法，自此只此一份实现）。
 fn scan_tags(text: &str, tags: &mut Vec<String>) {
     let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '#' {
-            let mut j = i + 1;
-            while j < chars.len() && is_tag_char(chars[j]) {
-                j += 1;
-            }
-            if j > i + 1 {
-                let tag: String = chars[i..j].iter().collect();
-                if !tags.contains(&tag) {
-                    tags.push(tag);
-                }
-                i = j;
-                continue;
-            }
+    for (s, e) in moment_core::tag_spans(text) {
+        let tag: String = chars[s..e].iter().collect();
+        if !tags.contains(&tag) {
+            tags.push(tag);
         }
-        i += 1;
     }
+}
+
+/// 胶囊呈现文本（impl_card_tag_no_hash_20261204，
+/// 用户 2026-12-04 评估后裁定）：扫描值带 # 前缀是
+/// 本体（编辑输入语法与搜索值映射都以 #标签 字面
+/// 为据），卡面呈现时剥 #——「这是标签」的信号已
+/// 由蓝色胶囊本体承担、# 是重复标记且白占一字宽；
+/// 剥后文本即截断对象（.item-tag 的 max-width +
+/// ellipsis 对呈现文本咬合、每枚多显一字）。呈现
+/// 单点 = TagList，全卡共用；原生同规在
+/// MomentHomeGrid 两呈现点（锁 verify_ios
+/// [227] TH227），本端锁 verify_rustweb §70。
+fn tag_label(tag: &str) -> &str {
+    tag.strip_prefix('#').unwrap_or(tag)
 }
 
 fn strip_tag_tokens(text: &str) -> String {
-    let mut out = String::new();
     let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '#' {
-            let mut j = i + 1;
-            while j < chars.len() && is_tag_char(chars[j]) {
-                j += 1;
-            }
-            if j > i + 1 {
-                i = j;
-                continue;
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
+    let spans = moment_core::tag_spans(text);
+    let mut out = String::new();
+    let mut cur = 0usize;
+    for (s, e) in spans {
+        out.extend(&chars[cur..s]);
+        cur = e;
     }
+    out.extend(&chars[cur..]);
     out.trim().to_string()
 }
 
@@ -624,18 +617,44 @@ pub(crate) fn summarize(memo: &Memo, max_len: usize) -> Summary {
     sum
 }
 
-/// 原版 preview.js summarizeMemoDoc：只看段落块首个子节点的文本。
+/// 段落行内纯文本取材（标签派生专用，
+/// fix_web_tag_derive_concat_20261204）：直接子节点
+/// 的 text 顺序拼接——对 run 分段不敏感（斜杠插入
+/// 令 # 独立成 run、落盘不合并，分段形在往返中恒
+/// 定）；link 等容器子节点不下钻（其 text 不在直接
+/// 子节点上），与原生 paraPlainTexts 逐项同口径。
+/// 预览取材不走此面（仍首子，见 summarize_uncached）。
+fn para_inline_text(node: &moment_core::Node) -> String {
+    node.children
+        .as_ref()
+        .map(|kids| {
+            kids.iter()
+                .filter_map(|c| c.text.as_deref())
+                .collect::<String>()
+        })
+        .unwrap_or_default()
+}
+
+/// 原版 preview.js summarizeMemoDoc 口径分工（2026-12-04
+/// 标签取材修复后）：预览仍只看段落块首个子节点的文本
+/// （与原生 summary 同构、行为等价面不动）；标签改走
+/// para_inline_text 全段拼接——首子取材对 run 分段敏
+/// 感（漏检/截断错值），原生 hashtag 全链线已同病根
+/// 治（fix_hashtag_fullchain_20261204 §六登记本面）。
 fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
     let mut paras: Vec<String> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     for node in &memo.doc {
         match node.node_type.as_deref() {
             Some("paragraph") => {
+                let full = para_inline_text(node);
+                if !full.trim().is_empty() {
+                    scan_tags(&full, &mut tags);
+                }
                 if let Some(first) = node.children.as_ref().and_then(|c| c.first()) {
                     let text = first.text.clone().unwrap_or_default();
                     let text = text.trim();
                     if !text.is_empty() {
-                        scan_tags(text, &mut tags);
                         paras.push(text.to_string());
                     }
                 }
@@ -643,13 +662,20 @@ fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
             _ => {}
         }
     }
+    let tags: Vec<String> = tags.into_iter().take(3).collect();
     if paras.is_empty() {
+        // 预览无文本面时的回退与下方同序：有标签以首
+        // 标签（剥 #）为预览、无标签回 i18n 空文案；
+        // 标签集不再随预览为空被弃（分段形/首子空形
+        // 的标签只在此路可达）。
         return Summary {
-            preview: i18n::t("list.no_more_text"),
-            tags: Vec::new(),
+            preview: tags
+                .first()
+                .map(|t| t.trim_start_matches('#').to_string())
+                .unwrap_or_else(|| i18n::t("list.no_more_text")),
+            tags,
         };
     }
-    let tags: Vec<String> = tags.into_iter().take(3).collect();
     let joined = paras.join(" ");
     let stripped = strip_tag_tokens(&strip_markdown(&joined));
     let cut: String = stripped.chars().take(max_len).collect();
@@ -762,9 +788,77 @@ pub(crate) fn matches_search(memo: &Memo, q: &str) -> bool {
     search_text(memo).contains(&q)
 }
 
+/// 搜索文本缓存容量（条）。单条 = 一篇备忘的全文小写拼接
+/// （KB 级），2048 条约数 MB、浏览器可承受；且 >1000 档全库
+/// 文本可全量驻留，另留约一倍余量给编辑产生的旧键（键含
+/// updatedAt，编辑即新键、旧键不再命中）自然沉降淘汰。
+const SEARCH_CACHE_CAP: usize = 2048;
+
+/// 有界 LRU（P-W1 根治）：旧实现 HashMap + `len > 512 全清`，
+/// 超 512 篇后每次 miss 整表清空、规模档下每键回退全库逐篇
+/// 重建搜索文本（旧「300 篇 600ms/键」病灶的复活路径）。改
+/// 为逐条淘汰：每条带访问戳，命中只更新戳（O(1)，热路径零
+/// 扫描——逐键要对全库逐篇命中，任何每命中线性扫描都会反
+/// 成新的热路径税）；仅插入溢出时全表扫最小戳逐出最久未用
+/// 条目。热集恒在位、冷条目（旧版本键）戳旧、先被回收。
+struct SearchCache {
+    /// key → (搜索文本, 最近访问戳)
+    map: std::collections::HashMap<String, (String, u64)>,
+    clock: u64,
+}
+
+impl SearchCache {
+    fn new() -> Self {
+        SearchCache {
+            map: std::collections::HashMap::new(),
+            clock: 0,
+        }
+    }
+
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
+
+    fn get(&mut self, key: &str) -> Option<String> {
+        let stamp = self.tick();
+        let entry = self.map.get_mut(key)?;
+        entry.1 = stamp;
+        Some(entry.0.clone())
+    }
+
+    fn insert(&mut self, key: String, text: String) {
+        let stamp = self.tick();
+        self.map.insert(key, (text, stamp));
+        while self.map.len() > SEARCH_CACHE_CAP {
+            let oldest = self
+                .map
+                .iter()
+                .min_by_key(|(_, (_, stamp))| *stamp)
+                .map(|(k, _)| k.clone());
+            match oldest {
+                Some(old) => {
+                    self.map.remove(&old);
+                }
+                None => break,
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    #[cfg(test)]
+    fn contains(&self, key: &str) -> bool {
+        self.map.contains_key(key)
+    }
+}
+
 thread_local! {
-    static SEARCH_CACHE: std::cell::RefCell<std::collections::HashMap<String, String>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
+    static SEARCH_CACHE: std::cell::RefCell<SearchCache> =
+        std::cell::RefCell::new(SearchCache::new());
 }
 
 fn search_text(memo: &Memo) -> String {
@@ -774,7 +868,7 @@ fn search_text(memo: &Memo) -> String {
         memo.updated_at.to_millis().unwrap_or(0),
         memo.title.as_deref().unwrap_or("")
     );
-    if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+    if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow_mut().get(&key)) {
         return hit;
     }
     let mut fields: Vec<String> = vec![memo.title.clone().unwrap_or_default()];
@@ -847,13 +941,7 @@ fn search_text(memo: &Memo) -> String {
         walk_node(n, &mut fields);
     }
     let text = fields.join(" ").to_lowercase();
-    SEARCH_CACHE.with(|c| {
-        let mut map = c.borrow_mut();
-        if map.len() > 512 {
-            map.clear();
-        }
-        map.insert(key, text.clone());
-    });
+    SEARCH_CACHE.with(|c| c.borrow_mut().insert(key, text.clone()));
     text
 }
 
@@ -983,7 +1071,33 @@ pub(crate) enum CoverSource {
 /// （非静态图）；MD 段内嵌图（段落按文本卡呈现、样式门不
 /// 认，且其图为外链文本的一部分、非块级自有图）。
 pub(crate) fn cover_source(memo: &Memo, manifest_raw: &str) -> Option<CoverSource> {
-    memo.doc.iter().find_map(|n| cover_in_node(n, manifest_raw))
+    let hit = memo.doc.iter().find_map(|n| cover_in_node(n, manifest_raw));
+    if hit.is_none() {
+        // 派生跳过记行（feat_web_diag_decision_coverage）：
+        // 候选块存在却全被跳过（白名单/类型/清单判定）时
+        // 此前零 Diag、空封面读不出是「本无图」还是「有图
+        // 被跳」；log_once 按篇去重，渲染热路径稳态零行。
+        let has_candidate = memo.doc.iter().any(|n| {
+            matches!(
+                n.node_type.as_deref(),
+                Some("image" | "gallery" | "imgTextCard" | "imageTextRow" | "attachment")
+            )
+        });
+        if has_candidate {
+            // cfg 守卫：本函数有宿主单测，Diag 时钟依赖
+            // js_sys、宿主下不可调用；记行只在 wasm 生效。
+            #[cfg(target_arch = "wasm32")]
+            crate::diag::log_once(
+                &format!("cover-none-{}", memo.id),
+                "APP",
+                &format!(
+                    "cover none {}: candidates present, none usable",
+                    memo.id
+                ),
+            );
+        }
+    }
+    hit
 }
 
 fn cover_in_node(node: &moment_core::Node, manifest_raw: &str) -> Option<CoverSource> {
@@ -1122,6 +1236,11 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
             return;
         }
         spawn(async move {
+            // 封面终局记行（feat_web_diag_decision_coverage）：
+            // 此前类型闸门停/字节缺失停/重试耗尽/代际弃置
+            // 全静默，空封面在 Diag 读不出断点；终局各记一
+            // 行（log_once 按 fid+因去重，稳态零新增行）。
+            let mut resolved = false;
             for attempt in 0..5 {
                 // 重试间隙他面（块内图）可能已解析
                 // 同 fid：先探共享缓存、命中即落定。
@@ -1139,7 +1258,15 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                 let ty = crate::blocks::att_type_in_manifest(&raw, &fid);
                 let bytes = crate::persist::get_attachment(&fid).await;
                 match (ty.as_deref(), bytes) {
-                    (Some(t), _) if !t.starts_with("image/") => break,
+                    (Some(t), _) if !t.starts_with("image/") => {
+                        crate::diag::log_once(
+                            &format!("cover-gate-{fid}"),
+                            "APP",
+                            &format!("cover stop {fid}: manifest type {t} not image"),
+                        );
+                        resolved = true;
+                        break;
+                    }
                     (_, Some(b)) => {
                         let u = match ty.as_deref() {
                             Some(t) => crate::idb::blob_url_typed(&b, t),
@@ -1154,17 +1281,39 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                                 &fid, g, u.clone(), None);
                             if *load_serial.peek() == serial {
                                 url.set(Some(u));
+                            } else {
+                                crate::diag::log_once(
+                                    &format!("cover-stale-{fid}"),
+                                    "APP",
+                                    &format!("cover discarded: stale serial for {fid}"),
+                                );
                             }
                         }
+                        resolved = true;
                         break;
                     }
-                    (None, None) => break,
+                    (None, None) => {
+                        crate::diag::log_once(
+                            &format!("cover-missing-{fid}"),
+                            "APP",
+                            &format!("cover stop {fid}: no manifest type, bytes missing"),
+                        );
+                        resolved = true;
+                        break;
+                    }
                     _ => {
                         if attempt < 4 {
                             sleep_ms(300).await;
                         }
                     }
                 }
+            }
+            if !resolved {
+                crate::diag::log_once(
+                    &format!("cover-retries-{fid}"),
+                    "APP",
+                    &format!("cover stop {fid}: bytes missing after 5 retries"),
+                );
             }
         });
     }));
@@ -1210,7 +1359,9 @@ fn TagList(tags: Vec<String>) -> Element {
                     "data-tag-index": "{i}",
                     key: "{tag}-{i}",
                     style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
-                    "{tag}"
+                    // 呈现剥 #（tag_label 单点，值本体
+                    // 不动；key 仍用原值保身份稳定）。
+                    "{tag_label(tag)}"
                 }
             }
             if tags.len() > 2 {
@@ -1283,7 +1434,24 @@ fn arm_longpress(
             return;
         }
         suppress.set(true);
+        // 触发确认反馈（tune_longpress_feel 具名项）：
+        // navigator.vibrate 按平台能力渐进增强——有能
+        // 力即震 10ms；无能力（iOS Safari 已知不支持）
+        // 不假装，确认由多选呈现本身承担（勾选框与操
+        // 作栏进场）。eval 回值即本次能力实证、记行留
+        // 痕（haptic=vibrate/none 两分）。
+        let mut vib_eval = document::eval(
+            "dioxus.send(typeof navigator.vibrate === 'function' ? (navigator.vibrate(10), 1) : 0);",
+        );
+        let vib = vib_eval.recv::<i64>().await.unwrap_or(0);
         diag::log("APP", &format!("row longpress multi {mid}"));
+        diag::log(
+            "APP",
+            &format!(
+                "row longpress haptic {}",
+                if vib == 1 { "vibrate" } else { "none" }
+            ),
+        );
         on_longpress.call(mid);
     });
 }
@@ -1454,6 +1622,10 @@ pub(crate) fn MemoRow(
                             let dy = y - sy;
                             let mut eng = engaged;
                             if !eng && dy.abs() > dx.abs() + 8.0 {
+                                // 纵向接管 = 滚动意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1461,6 +1633,10 @@ pub(crate) fn MemoRow(
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
+                                // 横向接管 = 左滑意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
@@ -1589,6 +1765,10 @@ pub(crate) fn MemoRow(
                             let dy = y - sy;
                             let mut eng = engaged;
                             if !eng && dy.abs() > dx.abs() + 8.0 {
+                                // 纵向接管 = 滚动意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1596,6 +1776,10 @@ pub(crate) fn MemoRow(
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
+                                // 横向接管 = 左滑意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
@@ -1773,17 +1957,77 @@ pub(crate) fn EmptyState(
     }
 }
 
-/// 头像内容：Google 头像（localStorage google_avatar）或恐龙线稿玻璃圆。
+/// 个人头像来源三级（impl_home_avatar_20261204，与原生
+/// ProfileAvatarCore 同规）：① 用户编辑头像（localStorage
+/// profile_avatar）② 账号头像（Google，localStorage
+/// google_avatar）③ 恐龙。编辑恒最高——账号侧更新只在
+/// 未编辑时可见（编辑后账号换图不覆盖，由本派生构造
+/// 保证）。派生纯函数单点，呈现与手势面只读其结果。
+#[derive(Debug, PartialEq)]
+pub(crate) enum HomeAvatarSource {
+    Edited(String),
+    Account(String),
+    Dino,
+}
+
+pub(crate) fn home_avatar_source(
+    edited: Option<String>,
+    account: Option<String>,
+) -> HomeAvatarSource {
+    let keep = |v: Option<String>| v.filter(|s| !s.is_empty());
+    if let Some(u) = keep(edited) {
+        return HomeAvatarSource::Edited(u);
+    }
+    if let Some(u) = keep(account) {
+        return HomeAvatarSource::Account(u);
+    }
+    HomeAvatarSource::Dino
+}
+
+/// localStorage 读单点（头像两键与其余消费面共用形态）。
+pub(crate) fn local_storage_item(key: &str) -> Option<String> {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(key).ok().flatten())
+}
+
+/// localStorage 写单点（None = 摘键，与读侧空串同义
+/// 皆为「无」；个人头像写入/清除只经本点）。
+pub(crate) fn set_local_storage_item(key: &str, value: Option<&str>) {
+    if let Some(s) = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+    {
+        match value {
+            Some(v) => {
+                let _ = s.set_item(key, v);
+            }
+            None => {
+                let _ = s.remove_item(key);
+            }
+        }
+    }
+}
+
+/// 头像内容：个人头像派生（编辑 > Google 账号 > 恐龙）。
 /// remount_gen = 方案代际：根元素以其为键，翻转时在本组件模板内
 /// 重挂（玻璃背板层在新方案下首次合成）。键不能挂在组件调用处
 /// ——本框架下组件键变化不重挂子组件根节点（探针实证），必须
 /// 落到根元素上（与 SearchCapsule 的元素键同一机制）。
+/// src_gen = 头像代际（编辑写入/清除时由 App 递增）：本组件
+/// 订阅其变化重读 localStorage 派生（编辑即时收敛）。
 #[component]
-pub(crate) fn AvatarContent(size: u32, remount_gen: u32) -> Element {
-    let google = web_sys::window()
-        .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|s| s.get_item("google_avatar").ok().flatten())
-        .filter(|s| !s.is_empty());
+pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Element {
+    let _ = src_gen;
+    let source = home_avatar_source(
+        local_storage_item("profile_avatar"),
+        local_storage_item("google_avatar"),
+    );
+    let google = match &source {
+        HomeAvatarSource::Edited(u) | HomeAvatarSource::Account(u) => {
+            Some(u.clone())
+        }
+        HomeAvatarSource::Dino => None,
+    };
     rsx! {
         if let Some(src) = google {
             img {
@@ -1799,6 +2043,53 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32) -> Element {
                 span { dangerous_inner_html: "{icons::dino_markup(size - 8, 10)}" }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod home_avatar_tests {
+    use super::{home_avatar_source, HomeAvatarSource};
+
+    fn s(v: &str) -> Option<String> {
+        Some(v.to_string())
+    }
+
+    #[test]
+    fn edited_beats_account() {
+        // 编辑恒最高：账号值无论为何都不覆盖（负对照）。
+        assert_eq!(
+            home_avatar_source(s("data:edited"), s("https://acc")),
+            HomeAvatarSource::Edited("data:edited".into())
+        );
+        assert_eq!(
+            home_avatar_source(s("data:edited"), None),
+            HomeAvatarSource::Edited("data:edited".into())
+        );
+    }
+
+    #[test]
+    fn account_then_dino_fallback() {
+        assert_eq!(
+            home_avatar_source(None, s("https://acc")),
+            HomeAvatarSource::Account("https://acc".into())
+        );
+        assert_eq!(
+            home_avatar_source(None, None),
+            HomeAvatarSource::Dino
+        );
+    }
+
+    #[test]
+    fn empty_string_is_absent() {
+        // 清除编辑 = 空串/缺键同义：回落账号级，再回落恐龙。
+        assert_eq!(
+            home_avatar_source(s(""), s("https://acc")),
+            HomeAvatarSource::Account("https://acc".into())
+        );
+        assert_eq!(
+            home_avatar_source(s(""), s("")),
+            HomeAvatarSource::Dino
+        );
     }
 }
 
@@ -2131,6 +2422,8 @@ pub(crate) fn multi_export_go(
                 header_height: 0.0,
                 dark: crate::scheme_is_dark(),
                 vars: Vec::new(),
+                root_font_size: String::new(),
+                layout: "single".to_string(),
             };
             let html = ex::doc_to_html(
                 &title,
@@ -2140,6 +2433,7 @@ pub(crate) fn multi_export_go(
                 &page_bg,
                 &assets,
                 &files,
+                memo.layout.as_ref(),
             );
             let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
             let section = ex::doc_section_html(
@@ -2242,6 +2536,8 @@ pub(crate) fn multi_export_go(
                     header_height: 0.0,
                     dark: crate::scheme_is_dark(),
                     vars: Vec::new(),
+                    root_font_size: String::new(),
+                    layout: "single".to_string(),
                 };
                 let merged = ex::merged_doc_to_html(
                     &first_eff,
@@ -2271,6 +2567,8 @@ pub(crate) fn multi_export_go(
                         header_height: 0.0,
                         dark: crate::scheme_is_dark(),
                         vars: Vec::new(),
+                        root_font_size: String::new(),
+                        layout: "single".to_string(),
                     };
                     ex::merged_doc_to_html(
                         &first_eff,
@@ -2325,4 +2623,256 @@ pub(crate) fn multi_export_go(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod search_cache_tests {
+    use super::{SearchCache, SEARCH_CACHE_CAP};
+
+    fn key(id: &str, ver: u64) -> String {
+        format!("{id}|{ver}|title-{id}")
+    }
+
+    // P-W1 回归：超限只逐条淘汰最久未用、绝不整表清空——填满
+    // 后再插入一条，最旧一条出局、其余全部在位（旧实现此处
+    // 全清，命中集归零）。
+    #[test]
+    fn overflow_evicts_only_oldest() {
+        let mut c = SearchCache::new();
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+        }
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+        c.insert(key("new", 1), "text-new".into());
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+        assert!(!c.contains(&key("m0", 1)), "最久未用应被逐出");
+        assert!(c.contains(&key("m1", 1)), "次旧条目必须保留（旧实现全清即红）");
+        assert!(c.contains(&key(&format!("m{}", SEARCH_CACHE_CAP - 1), 1)));
+        assert!(c.contains(&key("new", 1)));
+    }
+
+    // 命中刷新近用序：触碰最旧条目后，它不再是淘汰首选。
+    #[test]
+    fn hit_refreshes_recency() {
+        let mut c = SearchCache::new();
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+        }
+        assert_eq!(c.get(&key("m0", 1)).as_deref(), Some("text-0"));
+        c.insert(key("new", 1), "text-new".into());
+        assert!(c.contains(&key("m0", 1)), "刚命中的热键必须保留");
+        assert!(!c.contains(&key("m1", 1)), "淘汰应落在未触碰的最旧条目");
+    }
+
+    // 编辑换版形态：同 id 旧键（旧 updatedAt）不再命中后自然
+    // 沉降，新键在位；同键重插只更新值、不增条数。
+    #[test]
+    fn stale_version_sinks_and_reinsert_updates() {
+        let mut c = SearchCache::new();
+        c.insert(key("a", 1), "old".into());
+        c.insert(key("a", 1), "old2".into());
+        assert_eq!(c.len(), 1);
+        assert_eq!(c.get(&key("a", 1)).as_deref(), Some("old2"));
+        // 灌入近满后继续编辑 a 至新版：旧版键先被逐出，新版保留。
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("x{i}"), 1), "t".into());
+        }
+        c.insert(key("a", 2), "new".into());
+        assert!(c.contains(&key("a", 2)));
+        assert!(!c.contains(&key("a", 1)), "旧版键应已被逐出");
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+    }
+}
+
+#[cfg(test)]
+mod hashtag_search_tests {
+    use super::{scan_tags, search_text, tag_label};
+
+    fn memo(id: &str, body: &str) -> moment_core::Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "title": "t", "pinned": false,
+            "createdAt": "2026-11-24T00:00:00+08:00",
+            "updatedAt": "2026-11-24T00:00:00+08:00",
+            "doc": [
+                { "id": "p", "type": "paragraph",
+                  "children": [{ "text": body }] }
+            ],
+        }))
+        .expect("memo json")
+    }
+
+    /// 与 matches_search 同谓词（其本体 = diag 留痕
+    /// 一行 + 查询小写化 + 本谓词）：宿主测试不直调
+    /// matches_search——diag 的日期面走 js_sys、非
+    /// wasm 目标必 panic（该 crate 宿主测试的既有约
+    /// 束，纯函数面才可测）。
+    fn hit(m: &moment_core::Memo, q: &str) -> bool {
+        search_text(m).contains(&q.to_lowercase())
+    }
+
+    /// 标签值搜索映射（Web 面，2026-12-04 hashtag
+    /// 恢复线实测坐实并锁）：Web 搜索是 search_text
+    /// 子串口径——正文 text 字段含 #标签 原文，带 #
+    /// 与不带 # 两形态都命中带标签篇；纯提及篇（有
+    /// 值无 #）不被带 # 查询误命中（负对照），与存
+    /// 储层 FTS 口径（storage hashtag_search_tests）
+    /// 双端同义。
+    #[test]
+    fn hashtag_value_search_mapping_web() {
+        let tagged = memo("w-tag", "周末去爬山 #标签 好天气");
+        assert!(hit(&tagged, "#标签"));
+        assert!(hit(&tagged, "标签"));
+        assert!(!hit(&tagged, "#旅行"));
+        let plain = memo("w-plain", "标签在句中无井号");
+        assert!(!hit(&plain, "#标签"));
+        assert!(hit(&plain, "标签"));
+        let latin = memo("w-latin", "trip notes #travel2024 end");
+        assert!(hit(&latin, "#travel2024"));
+        assert!(hit(&latin, "travel2024"));
+        assert!(!hit(&latin, "#标签"));
+    }
+
+    /// 卡面胶囊去 #（impl_card_tag_no_hash_20261204）：
+    /// 扫描值本体带 # 不变、呈现函数 tag_label 剥 #
+    /// ——胶囊文本与截断对象都是剥后文本（每枚多显
+    /// 一字）；负对照：正文里孤立的 #（后无标签字
+    /// 符）不产生标签、不上卡面；搜索映射与上测同
+    /// 篇复证不受呈现改动影响。
+    #[test]
+    fn card_tag_label_no_hash() {
+        // 值本体：scan_tags 产出仍带 #（编辑/搜索面
+        // 的依据不动）。
+        let mut tags: Vec<String> = Vec::new();
+        scan_tags("周末 #标签一 与 #travel2024 同行", &mut tags);
+        assert_eq!(tags, vec!["#标签一".to_string(), "#travel2024".to_string()]);
+        // 呈现：剥 # 后的文本即胶囊文本与截断对象。
+        let labels: Vec<&str> = tags.iter().map(|t| tag_label(t)).collect();
+        assert_eq!(labels, vec!["标签一", "travel2024"]);
+        assert!(labels.iter().all(|l| !l.starts_with('#')));
+        // 无前缀值直通（防御口径，不造第二格式）。
+        assert_eq!(tag_label("标签"), "标签");
+        assert_eq!(tag_label("#"), "");
+        // 负对照：孤立 #（后接空格/行尾）不产生标签。
+        let mut none: Vec<String> = Vec::new();
+        scan_tags("价格 # 5 元 #", &mut none);
+        assert!(none.is_empty());
+        // 搜索映射同篇复证：呈现改动不扰值映射。
+        let tagged = memo("w-tag2", "周末去爬山 #标签 好天气");
+        assert!(hit(&tagged, "#标签"));
+        assert!(hit(&tagged, "标签"));
+    }
+}
+
+#[cfg(test)]
+mod tag_derive_segmented_tests {
+    use super::summarize_uncached;
+
+    /// 以原始 children 形态造篇（分段形夹具须逐 run
+    /// 给 children，不能走单 text 简写）。
+    fn memo_doc(id: &str, doc: serde_json::Value) -> moment_core::Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "title": "t", "pinned": false,
+            "createdAt": "2026-11-24T00:00:00+08:00",
+            "updatedAt": "2026-11-24T00:00:00+08:00",
+            "doc": doc,
+        }))
+        .expect("memo json")
+    }
+
+    fn para(id: &str, children: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "id": id, "type": "paragraph", "children": children })
+    }
+
+    fn tags_of(m: &moment_core::Memo) -> Vec<String> {
+        summarize_uncached(m, 80).tags
+    }
+
+    /// 分段形三变体（原生 hashtag 全链线宿主实测同
+    /// 表，fix_hashtag_fullchain_20261204 §二）：斜杠
+    /// 插入令 # 独立成 run、落盘不合并——首子取材对
+    /// 此形漏检或呈截断错值，全段拼接取材须全命中。
+    #[test]
+    fn tag_derive_segmented_variants() {
+        // 变体 1：# 独立 run。
+        let m = memo_doc("seg-hash-run", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#" }, { "text": "旅行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+        // 变体 2：标签中途被 run 边界截断——不得呈错值。
+        let m = memo_doc("seg-mid-split", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#旅" }, { "text": "行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+        // 变体 3：首 run 空串、标签在后续 run。
+        let m = memo_doc("seg-empty-first", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "" }, { "text": "#旅行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+    }
+
+    /// 单 run 对照：既有命中形态不回归；预览取材
+    /// （首子）不随标签取材变——同篇 preview 逐字守恒。
+    #[test]
+    fn tag_derive_single_run_control() {
+        let m = memo_doc("ctl-single", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "周末去爬山 #旅行 好天气" }]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.tags, vec!["#旅行".to_string()]);
+        // 基点实值钉死（标签令牌剥除后两侧空格并存，
+        // 无二次折叠——行为等价的判据面）。
+        assert_eq!(s.preview, "周末去爬山  好天气");
+        // 分段形同值对照：标签命中同值，预览仍按首子
+        // 口径（首子为「#」→ 预览即「#」剥标签令牌后
+        // 的原样，与基点逐字一致）。
+        let m = memo_doc("ctl-seg-preview", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#" }, { "text": "旅行" }]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.preview, "#");
+    }
+
+    /// 跨 run 多标签 + 去重保序 + 上限 3（扫描本体
+    /// 口径不动，只换取材基面）。
+    #[test]
+    fn tag_derive_multi_run_dedup_cap() {
+        let m = memo_doc("multi", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "去 #甲 和 #" }, { "text": "乙 同行" }])),
+            para("p2", serde_json::json!([{ "text": "#甲 重现 #丙 #丁" }]))
+        ]));
+        assert_eq!(
+            tags_of(&m),
+            vec!["#甲".to_string(), "#乙".to_string(), "#丙".to_string()]
+        );
+    }
+
+    /// 负对照：非段落块不入扫描面；孤立 # 不成标签；
+    /// link 子节点不下钻（其内文本不在直接子节点
+    /// text 上，与原生 paraPlainTexts 同口径）。
+    #[test]
+    fn tag_derive_negative_controls() {
+        // 待办块含 #：不在段落扫描面。
+        let m = memo_doc("neg-todo", serde_json::json!([
+            { "id": "t1", "type": "todo",
+              "attrs": { "checked": false },
+              "children": [{ "text": "#待办标签" }] },
+            para("p1", serde_json::json!([{ "text": "普通正文" }]))
+        ]));
+        assert!(tags_of(&m).is_empty());
+        // 孤立 #（后接空格）不成标签。
+        let m = memo_doc("neg-lone-hash", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "价格 # 5 元" }]))
+        ]));
+        assert!(tags_of(&m).is_empty());
+        // link 子节点内 # 不下钻；同段后续 run 的 # 命中。
+        let m = memo_doc("neg-link", serde_json::json!([
+            para("p1", serde_json::json!([
+                { "text": "看 " },
+                { "type": "link", "url": "https://example.com",
+                  "children": [{ "text": "#链接内" }] },
+                { "text": " 与 #段面" }
+            ]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#段面".to_string()]);
+    }
 }

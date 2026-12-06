@@ -1,0 +1,50 @@
+/* 开屏页（Dioxus 页面，src/splash.rs）：首页前的正式页面状态。
+   根色结构（fix_web_splash_single_color 改判）：开屏根页面
+   色 = 单色，与其它页面同一种东西——html/body 的
+   background-color（开屏期值 = splash.rs SPLASH_COLOR_*
+   常量，背板根段先行持色、应用期 apply_root_splash 同值
+   直写）。SVG 只承载 fg（logo + 标语，splash.rs 常量注
+   入）：场底矩形/场渐变 defs 已整套删除、本分节无任何
+   场规则（§53 负锁守场形态零在位）。定尺寸
+   锚点 = 视口而非 body 盒：#mn-splash 以 position:fixed;
+   inset:0 锚最大视口（index 已声明 viewport-fit=cover），
+   art 在盒内 inset:0 满铺、preserveAspectRatio slice 盖
+   满——fg 几何不依赖 html/body 高度链。时序定案逐值保
+   留：呼吸 = 500ms 静止 + 1s progress（46% 回弹点、
+   cubic-bezier(0.4,0,0.2,1)），退出 = 动效结束 ∧ 数据就
+   绪、260ms ease-out 淡出，减动效即时退。z 5900：应用内
+   容之上、外壳更新条（6000）之下、救援横幅（7000）/面板
+   （7100）之下——救援层压顶关系不变。fg 模式判定在
+   splash.rs 内移植（applyFgMode 同义，几何源 = art 盒实
+   测）。静态背板（index #mn-splash-static）为同一 SVG 的
+   生成器同源片段、几何同值复刻（外壳样式段），应用挂载
+   同拍摘除。节奏（opt_web_splash_pacing）：背板同参同
+   播呼吸（外壳样式段同值复刻）、驻留自背板首帧锚点
+   （__mnSplashT0）起算、本页挂载按已过时长位移动画延
+   迟接续相位；淡出期 pointer-events:none（首页同拍已
+   挂载、淡出不挡交互）。承载改判（fix_web_splash_
+   anim_root）：呼吸自 SVG 内 <g> 迁到两件 <svg> 元素
+   本体（.mn-splash-art-logo / -tag）——WebKit 下 <g>
+   的 CSS transform 动画是主线程帧驱动、开屏加载长任
+   务吞帧即整段不可见（真机复发实报），HTML 层元素动
+   画走合成路径。参数逐值不变（1.035 峰值/500+1000ms/
+   同曲线）；logo origin 静态值 = 参考画幅竖屏精确点
+   （50%/43.56%），标语纵移 CSS 口径 −0.9%（=23.004/
+   2556）；非参考画幅由 fg 脚本按 slice/fg 实测精修
+   （动态关键帧 mnSplashBreathTagDyn）。 */
+  #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
+  #mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
+  .mn-splash-logo-d { display: none; }
+  .mn-splash-tagline { fill: #FFFFFF; }
+  @media (prefers-reduced-motion: no-preference) {
+    #mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }
+    #mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }
+    @keyframes mnSplashBreathLogo { 0% { transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: scale(1); } }
+    @keyframes mnSplashBreathTagCss { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-0.9%); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
+  }
+  @media (prefers-color-scheme: dark) {
+    .mn-splash-logo-l { display: none; }
+    .mn-splash-logo-d { display: block; }
+    .mn-splash-tagline { fill: #F5F5F7; }
+  }
+  #mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }

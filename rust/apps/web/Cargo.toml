@@ -25,6 +25,7 @@ serde_json = "1"
 # （WebSocket 为 devtools 专用，随之退出，不补）。
 dioxus = { version = "0.7", default-features = false, features = ["web", "launch", "lib"] }
 moment-core = { path = "../../crates/core" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
@@ -39,5 +40,8 @@ web-sys = { version = "0.3", features = [
     "EventTarget", "MutationObserver", "MutationObserverInit", "MutationRecord",
     "DomRect", "KeyboardEvent", "Location", "PointerEvent", "MouseEvent", "VisualViewport",
     "CompositionEvent", "ShareData", "FilePropertyBag",
-    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "Crypto",
+    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Crypto",
+    # 开屏页相位时刻（splash.rs perf_now / 派生 takeover 行）：
+    # performance.now() 与 SPLASH 相位同钟（文档加载起算）。
+    "Performance",
 ] }

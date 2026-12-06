@@ -70,10 +70,24 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', '/tmp/swap_probe.zip');
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.primary');
+await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.goto(base + '?open=swap-memo', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body [data-wrapbid="sw-itc"]', { timeout: 15000 });
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：后续首个
+// 命中交互（enterEdit 的 CDP touchStart 长按）在本门前只
+// 有图片解码 waitForFunction + 固定 600ms，解码快时仍可
+// 落在 #mn-splash 覆盖窗内被吞。先等覆盖退场 + 编辑根
+// 动画落定（条件轮询、上限 15s），解码等待与 600ms 不动。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 await page.waitForFunction(() => {
   const q = (b, s) => document.querySelector('[data-wrapbid="' + b + '"] ' + s);
   const a = q('sw-itc', 'img'), g = q('sw-gal', 'img'), i = q('sw-img', 'img');

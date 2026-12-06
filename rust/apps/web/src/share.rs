@@ -37,7 +37,13 @@ pub(crate) fn make_js_file(bytes: &[u8], name: &str, mime: &str) -> Option<web_s
     if !mime.is_empty() {
         opts.set_type(mime);
     }
-    web_sys::File::new_with_u8_array_sequence_and_options(&parts, name, &opts).ok()
+    let f = web_sys::File::new_with_u8_array_sequence_and_options(&parts, name, &opts).ok();
+    if f.is_none() {
+        // 构造失败记行（feat_web_diag_decision_coverage）：
+        // 此前 backup 路静默、blocks 路才有 file-error 行。
+        crate::diag::log("EXPORT", &format!("make file failed: {name}"));
+    }
+    f
 }
 
 /// 分享结局（发起成功后由 share_outcome 收口）：Failed
@@ -99,13 +105,20 @@ pub(crate) async fn share_outcome(promise: js_sys::Promise) -> ShareOutcome {
 /// 对象 URL → a[download] 程序化点击 → 即刻 revoke。
 /// 返回是否投递成功（点击已发起）。
 pub(crate) fn download_blob(blob: &web_sys::Blob, name: &str) -> bool {
+    // 投递失败记行（feat_web_diag_decision_coverage）：本
+    // 函数是下载兜底的单点，此前各失败支静默回 false 且
+    // 调用方多不查返回值——下载实际未投递时 Diag 还呈
+    // 成功象；失败因在此收口记一行。
     let Some(window) = web_sys::window() else {
+        crate::diag::log("EXPORT", &format!("download failed {name}: no window"));
         return false;
     };
     let Some(doc) = window.document() else {
+        crate::diag::log("EXPORT", &format!("download failed {name}: no document"));
         return false;
     };
     let Ok(url) = web_sys::Url::create_object_url_with_blob(blob) else {
+        crate::diag::log("EXPORT", &format!("download failed {name}: object url"));
         return false;
     };
     let mut delivered = false;
@@ -115,6 +128,8 @@ pub(crate) fn download_blob(blob: &web_sys::Blob, name: &str) -> bool {
         a.set_download(name);
         a.click();
         delivered = true;
+    } else {
+        crate::diag::log("EXPORT", &format!("download failed {name}: anchor create"));
     }
     let _ = web_sys::Url::revoke_object_url(&url);
     delivered
@@ -130,6 +145,9 @@ pub(crate) fn download_bytes(bytes: &[u8], name: &str, mime: &str) -> bool {
     opts.set_type(mime);
     match web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) {
         Ok(blob) => download_blob(&blob, name),
-        Err(_) => false,
+        Err(_) => {
+            crate::diag::log("EXPORT", &format!("download failed {name}: blob construct"));
+            false
+        }
     }
 }

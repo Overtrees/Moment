@@ -1,5 +1,5 @@
 //! 备份 provider 边界：备份包（格式冻结的 ZIP，见
-//! moment_core 的 write_backup_zip / read_backup_zip_from）的送出
+//! moment_core 的 BackupZipWriter / read_backup_zip_from）的送出
 //! 与取回通道。备份页（settings::BackupView）只经此边界与
 //! 通道打交道：导出把包字节交给 provider.store，导入从
 //! provider.fetch 取回包字节；包的生成/校验/落库、确认底
@@ -94,6 +94,14 @@ impl BackupProvider for FileProvider {
 
     async fn fetch(&self) -> Option<(String, Vec<u8>)> {
         let got = pick_file_bytes().await;
+        if got.is_none() {
+            // 无文件回落记行（feat_web_diag_decision_coverage）：
+            // 取消/无文件此前静默 None，与「没点导入」不可分。
+            diag::log(
+                "IMPORT",
+                &format!("provider={} fetch -> none (cancelled or no file)", self.id().as_str()),
+            );
+        }
         if let Some((name, bytes)) = &got {
             diag::log(
                 "IMPORT",
@@ -141,7 +149,15 @@ async fn try_share_zip(bytes: &[u8], filename: &str) -> ShareOutcome {
     match crate::share::share_outcome(promise).await {
         crate::share::ShareOutcome::Shared => ShareOutcome::Shared,
         crate::share::ShareOutcome::Cancelled => ShareOutcome::Cancelled,
-        crate::share::ShareOutcome::Failed(_) => ShareOutcome::Fallback,
+        crate::share::ShareOutcome::Failed(en) => {
+            // 回落原因记行（feat_web_diag_decision_coverage）：
+            // 此前异常名在此被丢弃、回落下载原因不可读。
+            diag::log(
+                "EXPORT",
+                &format!("share failed ({en}), falling back to download"),
+            );
+            ShareOutcome::Fallback
+        }
     }
 }
 

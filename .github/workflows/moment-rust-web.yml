@@ -71,6 +71,18 @@ jobs:
         run: cargo test
       - name: install wasm-bindgen CLI (版本与 Cargo.lock 对齐)
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      # binaryen 钉版 133（build.sh 的 wasm-opt 后优化段硬依赖，
+      # 定位序含 ~/tools/binaryen-133；与本机/tree 同版同 sha，
+      # 见 docs/reports/govern_wasm_size_20261204.md）。升级
+      # binaryen 须与按 §8 口径重定体积预算同笔变更（优化器
+      # 版本漂移同样会移动产物体积，口径同工具链钉版）。
+      - name: install binaryen 133 (wasm-opt)
+        run: |
+          mkdir -p ~/tools/binaryen-133
+          curl -sL -o /tmp/b133.tgz https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/b133.tgz" | sha256sum -c -
+          tar -xzf /tmp/b133.tgz -C ~/tools/binaryen-133 --strip-components=1 binaryen-version_133/bin/wasm-opt
+          ~/tools/binaryen-133/bin/wasm-opt --version
       - name: build web dist
         run: bash rust/apps/web/build.sh
       - name: verify rustweb（静态一致性 + 体积预算门）

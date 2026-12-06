@@ -70,13 +70,27 @@
 /* Every editable block may shrink within a narrow phone or an independent column. */
 .editor-body,
 .editor-body > *,
-.editor-body .editor-column > * {
+.editor-body .editor-column > *,
+.editor-body .run-host > * {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
 }
 .editor-body > *,
-.editor-body .editor-column > * { overflow-wrap: anywhere; }
+.editor-body .editor-column > *,
+.editor-body .run-host > * { overflow-wrap: anywhere; }
+
+/* 游程宿主（web-editor-text-run S2）：样式中性——margin/
+   padding/border 全 0、不设宽高，段落间距仍由段落自身
+   margin 承担（宿主无边框/内距，首末段 margin 折叠穿透
+   与逐块宿主时代的兄弟折叠同值）；72ch 居中改由下方媒
+   体查询把宿主本体纳入（段落盒 = 宿主盒宽，量测等价）。 */
+.run-host {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+}
 .editor-body [data-type="todo"] .todo-text { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: normal; }
 .editor-body .atomic,
 .editor-body .img-text-card,
@@ -175,6 +189,17 @@
     from { opacity: 1; transform: translate3d(0, 0, 0); }
     to   { opacity: 0.92; transform: translate3d(16px, 0, 0); }
 }
+/* 编辑页根节点进/出场三态（§39 F-2 内联样式迁全局表，
+   fix_web_bg_root_single 续）：editor.rs 以状态类切换承
+   载、不再走内联 style。三值与旧内联逐值相同（时长/曲
+   线字面量、不走 var()——与 base.css .page-slide-in 跟
+   随 --motion-page-transition 的口径有意分叉，根节点沿
+   原版字面量）；none 态类内显式 animation:none 覆写，
+   保旧内联覆写语义（摘除进场动画靠显式覆写落定、不靠
+   声明消失）。 */
+#editor-root.page-anim-in { animation: slideInFromRight 0.28s cubic-bezier(0.22,0.61,0.36,1) both; }
+#editor-root.page-anim-out { animation: slideOutToRight 0.28s cubic-bezier(0.22,0.61,0.36,1) forwards; }
+#editor-root.page-anim-none { animation: none; }
 .block {
     transition: transform 0.15s ease, opacity 0.15s ease;
     cursor: default;
@@ -213,6 +238,18 @@
     backdrop-filter: var(--glass-content-filter);
 }
 .editor-body .mn-shift { transition: transform var(--motion-reorder); }
+/* 长按武装呈现（tune_longpress_feel）：按下进入武
+   装即挂 .mn-pressing——充能动画时长由桥按武装规
+   格注入 --mn-press-dur（触摸 480ms / 桌面文本
+   280ms），filter 随 --press-p 自 0.97 加深至
+   0.92（比列表行浅一档：块面含玻璃/图片，深度过
+   大会浑浊）；拾起瞬间桥摘本类、.mn-lifted 接棒，
+   取消/松手同摘即复位。桌面原子块移动拾起无武装
+   期、不经本类。 */
+.editor-body .mn-pressing {
+    animation: mn-press-charge var(--mn-press-dur, 480ms) linear forwards;
+    filter: brightness(calc(1 - 0.03 - 0.05 * var(--press-p, 0)));
+}
 body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 /* 长按起拖的单元禁 iOS 长按呼出菜单，否则拖动被系统手势吞掉 */
 .editor-body .blk-wrap, .editor-body .md-hit { -webkit-touch-callout: none; }
@@ -387,6 +424,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body span.math-block { display: block; }
 
 .moment-highlight { display: inline; padding: 0 0.28em; border-radius: var(--radius-4); background: var(--fill-highlight); color: var(--text-main); font-weight: var(--font-weight-bold); }
+/* 正文 hashtag 胶囊（web-editor-text-run S1 派生涂装）：
+   与卡面 .glass-tag 同令牌同形态（accent 字色/玻璃底/
+   边框/全圆角），字号随正文不缩（正文内嵌呈现、非卡面
+   11px 列表语境）；含 # 本体（模型字面即呈现）。 */
+.mn-tag { display: inline; padding: 0 7px; border-radius: var(--radius-999); background: var(--glass-control-bg); border: 1px solid var(--glass-control-border); color: var(--glass-label-accent); white-space: nowrap; }
 .moment-strikethrough { background: var(--fill-hover); padding: 0 2px; }
 .wiki-backlinks { box-sizing: border-box; width: min(100%, 720px); margin: 24px auto 0; padding: 14px 0 0; border-top: 1px solid var(--border-color); }
 .wiki-backlinks-title { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--font-12); font-weight: var(--font-weight-bold); }
@@ -425,7 +467,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     /* ===== Single contentEditable editor styles ===== */
     [contenteditable]:focus { outline: none; }
     .editor-body { min-height: 200px; padding: 4px 0; position: relative; }
-    .editor-body.show-placeholder::before { content: '点击此处开始输入文字，或输入/使用快捷功能命令面板'; position: absolute; top: 6px; left: 0; color: var(--text-secondary); opacity: 0.45; pointer-events: none; font-size: var(--md-font-body); user-select: none; }
+    /* 占位色收敛（fix_web_placeholder_aa）：旧 --text-
+       secondary × opacity 0.45 稀释实效浅 1.85 / 深
+       2.16 跌 AA——改走 --color-placeholder 令牌单点、
+       稀释退役（与 §49 G5 同型根治）。 */
+    .editor-body.show-placeholder::before { content: '点击此处开始输入文字，或输入/使用快捷功能命令面板'; position: absolute; top: 6px; left: 0; color: var(--color-placeholder); pointer-events: none; font-size: var(--md-font-body); user-select: none; }
     .editor-body [data-type="todo"] { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 4px 8px; background: transparent; border: 0; border-radius: var(--radius-10); transition: background-color 0.15s ease; }
     .editor-body [data-type="todo"]:hover { background: var(--fill-hover); }
     .editor-body [data-type="todo"]:active { background: var(--fill-hover-strong); }
@@ -492,7 +538,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .lkc-source-icon { display: inline-flex; align-items: center; flex-shrink: 0; }
     .editor-body .lkc-source-dot { width: 3px; height: 3px; border-radius: var(--radius-circle); background: var(--text-secondary); opacity: 0.4; flex-shrink: 0; }
     .editor-body .lkc-source-text { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @keyframes toastSlideUp { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes toastSpin { to { transform: rotate(360deg); } }
     .editor-body .md-preview { margin: 0.2em 0; cursor: pointer; border-radius: var(--radius-999); padding: 2px 12px; transition: background 0.15s; user-select: none; -webkit-user-select: none; display: inline-block; background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); }
     .editor-body .md-preview-inline { cursor: pointer; }
@@ -541,7 +586,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .slash-row-title { min-width: 0; display: flex; align-items: center; gap: 6px; font-size: var(--font-14); line-height: 1.25; font-weight: var(--font-weight-bold); }
     .slash-row-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slash-row-subtitle { overflow: hidden; color: var(--text-secondary); font-size: var(--font-12); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-    .slash-section-heading { padding: 6px 8px 4px; color: var(--text-secondary); font-size: var(--font-11); font-weight: var(--font-weight-bold); letter-spacing: 0.035em; text-transform: uppercase; opacity: 0.8; border-top: 0.5px solid var(--border-color); }
+    /* opacity 稀释退役（fix_web_secondary_text_aa）：0.8
+       稀释下实效对比度浅 3.76 / 深 4.41 皆跌 AA 线，理由
+       同 panels.css .settings-footer 注。锁 §49 + S4。 */
+    .slash-section-heading { padding: 6px 8px 4px; color: var(--text-secondary); font-size: var(--font-11); font-weight: var(--font-weight-bold); letter-spacing: 0.035em; text-transform: uppercase; border-top: 0.5px solid var(--border-color); }
     .slash-section-heading:first-child { border-top: 0; }
     .slash-shortcut { flex: 0 0 auto; max-width: 96px; overflow: hidden; padding: 3px 6px; border-radius: var(--radius-6); background: var(--fill-hover); color: var(--text-secondary); font: var(--font-11)/1.2 var(--font-family-mono); text-overflow: ellipsis; white-space: nowrap; }
     .slash-recent-pill { flex: 0 0 auto; padding: 2px 6px; border: 0.5px solid var(--glass-control-border); border-radius: var(--radius-999); background: var(--glass-control-bg); color: var(--glass-label-color); font-size: var(--font-10); line-height: 1.25; }
@@ -606,7 +654,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
       .editor-body > .blk-h4,
       .editor-body > .blk-quote,
       .editor-body > .todo-row,
-      .editor-body > .md-hit {
+      .editor-body > .md-hit,
+      /* 游程宿主（S2）：段落不再是 body 直子，宿主本体纳
+         入同一 72ch 居中（段落填满宿主、盒宽与旧制逐块
+         居中一致） */
+      .editor-body > .run-host {
         box-sizing: border-box;
         width: min(100%, 72ch);
         max-width: 72ch;
@@ -1148,7 +1200,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit {
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit,
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, 72ch);
     max-width: 72ch;
@@ -1178,7 +1231,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit {
+  .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit,
+  .editor-spread > .editor-body.is-flow-columns .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, 72ch);
     max-width: 72ch;
@@ -1195,7 +1249,29 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 
 /* ===== 本应用适配层：把逐块 contenteditable 的 DOM 接到原版度量上 ===== */
 /* 编辑器根与正文容器 */
-.detail { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
+/* 整页高口径收敛（fix_web_editor_scroll_bg_seam，2026-12-04）：
+   此前 min-height:100dvh 系原版两层同值的沿袭——dvh 在 iOS
+   Safari 随动态工具栏伸缩于滚动手势中途变化，本层高度、
+   #editor-root（背景层）高度与文档高度随之同拍变化，合成器
+   须在手势中重绘整页背景层，重绘边界呈横向接缝（用户真机
+   实报：编辑页上滚时背景像被分割开、接缝见于页面下部横幅
+   附近；同一存储横幅在首页/设置页等诸页同式悬浮皆无恙、
+   唯编辑页——全站窗口滚动页中唯本层以动态视口单位定整页
+   高，即差集本体）。改判 100vh 与全站同构：body 与各页包
+   裹（.recycle-page/.advanced-page/.diag-page/子页根 div）
+   恒以 100vh（大视口高、滚动中不变）定尺，文档高度在滚动
+   中恒定、无手势中重绘。100dvh 路线已于 2026-11-20 安全
+   区定案否决，本层为其残存实例、就此清零（浮层 caps 的
+   dvh 用法——菜单面板/底表 max-height——不入文档高度链、
+   不在本病面，维持原值）。落焦背景区口径不变义：.detail
+   本体受理头部以下点按落焦的几何判定只读其盒，静止态本
+   层高度与诸页同式（视口高下限），受理面不缩。§74 静态
+   锁 + probe_editor_bg_seam 守。续（2026-12-05，
+   fix_web_bg_root_single）：#editor-root 自有整屏背景
+   已退役、整屏背景收敛根单源（过滚同值界面线 H-A2 根
+   治，见 editor.rs 根节点注）；本层现仅为内容盒，高度
+   口径不变。 */
+.detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
 .editor-pad { padding: calc(env(safe-area-inset-top) + 155px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }
 /* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换）。
@@ -1388,13 +1464,16 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    --fill-subtle-2 双底交替 → fix_card_skeleton_face_
    color 改判两瓦同引卡面变量 --glass-content-bg（.alt
    规则随之退役，--fill-subtle-2 令牌零消费同批删除）；
-   图标/文案的 opacity 差为字形层、保留。 */
+   图标的 opacity 差为字形层、保留；文案 opacity 稀
+   释（0.5/0.4）随 fix_web_placeholder_aa 改判退役
+   ——占位文字实效对比度被稀释乘至浅 1.28 / 深 3.54、
+   2.74 跌 AA，文案值回归 --color-placeholder 令牌
+   单点（.alt 文案规则随之删除、双瓦文案同值）。 */
 .gallery-empty { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap); padding: 6px 0 14px; }
 .gallery-empty-tile { height: 366px; background: var(--glass-content-bg); border-radius: var(--radius-22); display: flex; align-items: center; justify-content: center; flex-direction: column; color: var(--color-placeholder); }
 .gallery-empty-icon { font-size: var(--font-18); opacity: 0.4; }
 .gallery-empty-tile.alt .gallery-empty-icon { opacity: 0.3; }
-.gallery-empty-label { font-size: var(--font-11); margin-top: 4px; opacity: 0.5; }
-.gallery-empty-tile.alt .gallery-empty-label { opacity: 0.4; }
+.gallery-empty-label { font-size: var(--font-11); margin-top: 4px; }
 /* 有图态追加入口（2026-11-28 改判，与原生 addBar 同形）：
    格网下方整宽操作条，不入格网——旧格网内添加瓦在偶数张
    时独占格网新行、与空态骨架瓦同形，已退役。最小高 44px

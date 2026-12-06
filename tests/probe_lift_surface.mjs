@@ -95,7 +95,7 @@ async function importZip(page, zip) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', zip);
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.seg-row', { timeout: 8000 });
@@ -116,28 +116,55 @@ async function openMemo(page, title) {
   if (!pt) throw new Error('card not found: ' + title);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForSelector('.editor-body', { timeout: 10000 });
-  await page.waitForTimeout(1500);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1500ms 是首个长按（CDP touchStart 拾起量测）前的唯
+  // 一就绪等待，编辑根动画未落定时几何与命中皆可漂。整
+  // 替为等 #mn-splash 退场 + 编辑根动画落定（条件轮
+  // 询、上限 15s），与 card_menu pressCardStart 同口径。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 
 // 页内工具（字符串注入，各 evaluate 自带）
 const HELPERS = `
 window.__findUnit = (bid) => {
+  // 单元模型改判（批七修复线，断言血统）：S2 游程宿主化后
+  // 桥的单元口径 = allUnits——.run-host 本体不是单元、展开
+  // 为其段落直子（editor.js allUnits/unitOf）。旧探针只枚举
+  // body 直子且 bid 只认首个后代，宿主内 lm-head/todo/quote
+  // 永不可达、lm-para 几何量到整宿主（361×202）——量法与
+  // 宿主结构脱节的假红。现按桥同口径展开宿主，bid 解析序
+  // 与桥 unitBids 逐字同序（data-bids → 自带 data-bid/
+  // wrapbid → 首个内嵌 [data-bid]）。
   const body = document.querySelector('.editor-body');
   const units = [];
+  const bidsOf = (u) => {
+    const multi = u.getAttribute('data-bids');
+    if (multi) return multi.split(',').filter(Boolean);
+    const own = u.getAttribute('data-bid') || u.getAttribute('data-wrapbid');
+    if (own) return [own];
+    const inner = u.querySelector ? u.querySelector('[data-bid]') : null;
+    return inner ? [inner.getAttribute('data-bid')] : null;
+  };
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList && child.classList.contains('editor-column')) { walk(child); continue; }
-      units.push(child);
+      if (child.classList && child.classList.contains('run-host')) {
+        for (const p of child.children) { if (bidsOf(p)) units.push(p); }
+        continue;
+      }
+      if (bidsOf(child)) units.push(child);
     }
   };
   walk(body);
-  return units.find((u) => {
-    const multi = u.getAttribute('data-bids');
-    if (multi) return multi.split(',').includes(bid);
-    const own = u.getAttribute('data-bid') || u.getAttribute('data-wrapbid');
-    if (own) return own === bid;
-    return u.querySelector('[data-bid]')?.getAttribute('data-bid') === bid;
-  }) || null;
+  return units.find((u) => (bidsOf(u) || []).includes(bid)) || null;
 };
 window.__cornersPx = (el) => {
   const cs = getComputedStyle(el);
