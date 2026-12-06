@@ -87,7 +87,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（516 份）与 docs/archive/（131 份）
+## 三、历史归档：docs/reports/（517 份）与 docs/archive/（131 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -552,11 +552,12 @@
 - `feat_web_splash_replica.md` — Web 启动页复刻替换（feat_web_splash_replica）
 - `feat_web_splash_rust_page.md` — Web 开屏 Rust 页化 + index 全量 Rust 源化（feat_web_splash_rust_page）
 
-### plan_* — 方案线（11 份）
+### plan_* — 方案线（12 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
 - `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
+- `plan_diag_gap_bridge_web_dd211_20261206.md` — 诊断残 gap 立项：PDF/选区桥检测路与 Web DD211 同构收口（2026-12-06）
 - `plan_dispatch_allocation_20261203.md` — 机制：双机动态分配（本地机 ↔ 远程验证机）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
 - `plan_editor_native_text_run_20261205.md` — 编辑器文本层原生化重构线 — 通读账 + 分型普查 + 设计稿（第一段）
