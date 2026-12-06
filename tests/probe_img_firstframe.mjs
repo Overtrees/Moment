@@ -209,4 +209,5 @@ ok('⑤ 回列封面 img.img-cover 带 src 插入 ≥1（首帧即图面）', ff
 
 await browser.close();
 console.log(`\nprobe_img_firstframe: ${pass} passed, ${fail} failed`);
+if (fail === 0 && pass > 0) console.log('ALL PASS');
 process.exit(fail ? 1 : 0);
