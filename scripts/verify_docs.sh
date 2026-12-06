@@ -134,11 +134,14 @@ EXEMPT_FILE_TOKEN = {
     # 退役删除；splash_art.rs 为该报告自身的删除
     # 记录；开发规范.md 为 DEVELOPMENT.md 旧名；
     # diag 规格源报告未入仓（仅存于线内引用）。
-    ("docs/reports/feat_web_splash_replica.md",
+    # 2026-12-06 晚开屏链打包：feat_web_splash_replica /
+    # fix_web_splash_single_file 豁免键随文件迁入
+    # docs/archive/splash/（正文不回改）。
+    ("docs/archive/splash/feat_web_splash_replica.md",
      "scripts/gen_splash_svg.py"),
     ("docs/reports/fix_web_root_converge.md",
      "scripts/gen_splash_svg.py"),
-    ("docs/reports/fix_web_splash_single_file.md",
+    ("docs/archive/splash/fix_web_splash_single_file.md",
      "rust/apps/web/src/splash_art.rs"),
     ("docs/reports/fix_web_weather_inject.md",
      "开发规范.md"),

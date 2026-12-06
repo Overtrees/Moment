@@ -39,21 +39,22 @@
 - [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
 - [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
 - [`docs/retrospect-2026-12-02-03.md`](./retrospect-2026-12-02-03.md) — 2026-12-02→03 阶段回顾（consolidate 汇总入册）。
-- [`docs/retrospect-2026-12-03-06.md`](./retrospect-2026-12-03-06.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现、纪律新增与未收口项。
+- [`docs/retrospect-2026-12-03-06.md`](./retrospect-2026-12-03-06.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现（回顾截稿时双态尚未部署；其后部署与 0.9.126 以 `CONTEXT.md` / `CHANGELOG.md` 为准，回顾正文不回改）。
 
 ### 主题链（reports 内按链查，结论先行）
 
 证据层按主题成链；查一条链先读链尾结论报告与长期文档承接点，过程报告只在追溯时翻。已结链定期打包入 `docs/archive/`（见下「历史链归档」），在途链留在 reports：
 
-- **MD 双态与菜单**：原生 `fix_editor_md_dual_state_20261205.md`（双态整批）→ `audit_md_menu_census_20261205.md`（逐项普查）→ `fix_native_123_verdicts_20261205.md`（hashtag 蓝字形、拾起打磨）；Web `plan_web_md_bistate_core_20261205.md`（core 状态机）→ `impl_web_md_bistate_view_20261205.md`（呈现面）→ `impl_web_md_bistate_apply_20261205.md`（套用批，已合入 main 待部署）；现行口径 `DESIGN.md` 编辑器节。
-- **游程呈现**：`fix_run_decor_carrier_20261205.md`（片段工厂契约 + presentFromModel）→ `fix_run_present_residuals_20261205.md`（成员真值）；教训入 `DEVELOPMENT.md` 六章 35–37。
-- **导出保真**：`audit_export_fidelity_20261203.md` → `impl_export_snapshot_rewrite_20261203.md`（整链重写）→ `audit_export_md_fidelity_20261205.md`（MD 树派生）；PDF 阶段二计划 `plan_pdf_selfdraw_stage2_20261204.md`（未启动）。
-- **工具栏与键盘停靠**：`release_0.9.125.md`（悬浮胶囊恢复、停靠认键盘真高、附件条退役）；教训入 `DEVELOPMENT.md` 六章 41/43。
-- **Web 合流批**：`deploy_web_merge_batch_20261203.md` 起八份部署账至 `deploy_web_batch7_20261205.md`（现行生产戳）；双态批已合入 main、部署待分诊收口；版本账见 `CHANGELOG.md` Web 节。
-- **主干合并**：2026-12-06 release/0.9.125 + deploy 批七 + 双态批整树合入 main，main 为双端代码与文档真源，发布支自 main 分出合回；处置账见文末「主干合并批」条，现行状态见 `CONTEXT.md`。
-- **探针与门禁**：`probe_drift_rootfix_20261206.md`（就绪门根治）；纪律入 `TESTING.md` 三节与 `docs/WORKFLOW.md` 8.9。
-- **状态栏**（已打包归档）：`docs/archive/statusbar/`（12 份，链首 INDEX）；现行口径 `DESIGN.md`。
-- **标题胶囊**（已打包归档）：`docs/archive/title-capsule/`（15 份，链首 INDEX）；现行口径 `DESIGN.md` 编辑器节。
+- **MD 双态与菜单**：原生 `fix_editor_md_dual_state_20261205.md`（双态整批）→ `audit_md_menu_census_20261205.md`（逐项普查）→ `fix_native_123_verdicts_20261205.md`（hashtag 蓝字形、拾起打磨）；Web `plan_web_md_bistate_core_20261205.md` → `impl_web_md_bistate_view_20261205.md` → `impl_web_md_bistate_apply_20261205.md`（已部署）；待办翻勾 / 分割线 / 块级公式 / AL-7 见 `release_0.9.126.md` 与 `deploy_web_batch8_20261206.md`。现行口径 `DESIGN.md` 编辑器节。
+- **游程呈现**：`fix_run_decor_carrier_20261205.md` → `fix_run_present_residuals_20261205.md`；教训入 `DEVELOPMENT.md` 六章 35–37。Web S5 运行面仍未全结，见 `CONTEXT.md`。
+- **导出保真**：`audit_export_fidelity_20261203.md` → `impl_export_snapshot_rewrite_20261203.md` → `audit_export_md_fidelity_20261205.md`；圆勾选与 MIME 嗅探见 `release_0.9.126.md`；PDF 阶段二 `plan_pdf_selfdraw_stage2_20261204.md`（未启动）。
+- **工具栏与键盘停靠**：`release_0.9.125.md`；教训入 `DEVELOPMENT.md` 六章 41/43。
+- **Web 合流 / 部署批**：`deploy_web_merge_batch_20261203.md` 起至 `deploy_web_batch7_20261205.md`，现行生产戳见 `deploy_web_batch8_20261206.md`（`8af50a7820`）；版本账 `CHANGELOG.md`。
+- **主干合并**：2026-12-06 起 `main` 为双端真源；处置账见文末「主干合并批」；现行状态 `CONTEXT.md`。
+- **探针与门禁**：`probe_drift_rootfix_20261206.md`；日常分流与套马分诊见 `TESTING.md`；线上红分诊 / 锁面收口见 `docs/WORKFLOW.md` §8.13–8.14；教训 47–50 见 `DEVELOPMENT.md` 六章。
+- **开屏**（已打包归档）：`docs/archive/splash/`（15 份 + INDEX）；现行口径 `CONTEXT.md` / `DESIGN.md`。
+- **状态栏**（已打包归档）：`docs/archive/statusbar/`（链首 INDEX）；现行口径 `DESIGN.md`。
+- **标题胶囊**（已打包归档）：`docs/archive/title-capsule/`（链首 INDEX）；现行口径 `DESIGN.md` 编辑器节。
 
 ### 工程治理（清单与门禁）
 
@@ -87,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（521 份）与 docs/archive/（131 份）
+## 三、历史归档：docs/reports/（507 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（218 份）
+### fix_* — 修复线（207 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -272,7 +273,6 @@
 - `fix_single_delete_crash.md` — 单删笔记闪退根治（fix_single_delete_crash）
 - `fix_snapshot_restore_domains.md` — 快照线两缺陷根治：恢复读面一致性 + 库哈希规范域
 - `fix_snapshot_zip_domain.md` — 快照 zip 域批：规范域第四面（计数）收口与 zip 收录域实证
-- `fix_splash_flash_sequence.md` — 开屏闪现根治（fix_splash_flash_sequence）
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）
 - `fix_square_highlight_corners_20261204.md` — 直角高亮全面排查根治（fix_square_highlight_corners_20261204）
 - `fix_style_menu_pickup_retire_20261204.md` — 样式菜单骑拾起退役（fix/style-menu-pickup-retire，2026-12-04）
@@ -298,16 +298,6 @@
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）
 - `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
-- `fix_web_splash_anim_root.md` — 开屏动效根治（fix_web_splash_anim_root，2026-12-02）
-- `fix_web_splash_bands_r2.md` — Web 开屏上下带 R2 线：逐帧定因 + 铬面单一机制收敛（fix_web_splash_bands_r2，2026-12-02）
-- `fix_web_splash_body_model.md` — Web 开屏 body 根模型对齐（fix_web_splash_body_model）
-- `fix_web_splash_chrome_zones.md` — 开屏 chrome 区白栏定点 —— 传播普查 + 单页多变体诊断页（fix_web_splash_chrome_zones）
-- `fix_web_splash_dark.md` — Web 开屏深色模式真机呈黑底——排查结论：无缺陷，深色黑灰即原生规格（fix_web_splash_dark）
-- `fix_web_splash_fullbleed.md` — Web 开屏全面铺满根治（fix/web-splash-fullbleed）
-- `fix_web_splash_gradient_coverage.md` — Web 开屏带案 · 渐变覆盖根治报告（fix_web_splash_gradient_coverage）
-- `fix_web_splash_safearea.md` — Web 启动页安全区实心栏排查根治（fix_web_splash_safearea）
-- `fix_web_splash_single_color.md` — 开屏根页面色改判单色（fix_web_splash_single_color，2026-12-02）
-- `fix_web_splash_single_file.md` — fix_web_splash_single_file —— 开屏单源收拢（视觉复刻原生、贴合 Rust Web 惯例）
 - `fix_web_storage_mode.md` — Web 存储模式判定根治（fix_web_storage_mode，2026-12-01）
 - `fix_web_swupd_frame.md` — Web 更新条黄色描边框根治 — 底部槽位让位（fix/web-swupd-frame）
 - `fix_web_tag_derive_concat_20261204.md` — Web 标签派生取材修复线（fix_web_tag_derive_concat_20261204）
@@ -316,7 +306,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（66 份）
+### audit_* / audit2_* — 审计线（65 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -381,7 +371,6 @@
 - `audit_specs_report.md` — 开发规范文档盘点与 Rust 版合规对比报告
 - `audit_sqlite_integration.md` — Mynote Web 端接入 SQLite 可行性评估
 - `audit_tuning_report.md` — 调优评估报告：在 1:1 基线之上，Rust 重构可做的交互/功能/渲染调优
-- `audit_web_launch_readability.md` — Web 启动层可读性审计与根治（audit_web_launch_readability，2026-12-01）
 - `audit_wide_columns.md` — 双栏 / 宽屏形态审计：Web 口径 vs 原生现状与落地建议
 - `audit_wide_editor.md` — 大屏（PC/平板）编辑页两栏场景适配审计报告（原版 vs Rust Web）
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
@@ -526,7 +515,7 @@
 - `release_0.9.98.md` — 0.9.98 组版报告（八件合流 → tree 全量冒烟 → 出包 → 推 main）
 - `release_0.9.99.md` — 0.9.99 发布报告（build 126）
 
-### feat_* — 功能线（24 份）
+### feat_* — 功能线（22 份）
 
 新功能的方案与落地记录。
 
@@ -552,8 +541,6 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 - `feat_web_scrolltrace_diag_20261205.md` — Web 过滚接缝 Diag 埋点（feat_web_scrolltrace_diag，2026-12-05）
-- `feat_web_splash_replica.md` — Web 启动页复刻替换（feat_web_splash_replica）
-- `feat_web_splash_rust_page.md` — Web 开屏 Rust 页化 + index 全量 Rust 源化（feat_web_splash_rust_page）
 
 ### plan_* — 方案线（12 份）
 
@@ -624,7 +611,7 @@ Diag 日志体系、打点与诊断页相关专项。
 
 ### 其他单件 / 小组（42 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 9、merge 6、eval 3、verify 3、chore 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、opt 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 10、merge 6、eval 3、verify 3、chore 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
@@ -632,6 +619,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）
 - `deploy_web_20261201.md` — Web 五线合流发布 — release/web-20261201（2026-12-01）
 - `deploy_web_batch7_20261205.md` — Web 批七部署报告（S5 收口：合流 + tree 全量验证 + 部署）
+- `deploy_web_batch8_20261206.md` — Web 部署批八（2026-12-06）：MD 双态生产化 + 待办翻勾/导出圆勾选 + MIME 嗅探
 - `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
 - `deploy_web_merge_batch3_20261203.md` — Web 合流部署批三轮终局报告（2026-12-03）
 - `deploy_web_merge_batch4_20261204.md` — Web 合流部署批四轮终局报告（2026-12-04）
@@ -654,7 +642,6 @@ Diag 日志体系、打点与诊断页相关专项。
 - `merge_09119_20261205.md` — 0.9.119 合流账（2026-12-05）
 - `moment-visual-language.md` — Mynote 视觉规范：响应式布局、导出一致性与玻璃材质
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
-- `opt_web_splash_pacing.md` — 开屏节奏优化 + 动效相位根治（opt_web_splash_pacing，2026-12-02）
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
@@ -669,7 +656,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `verify_0.9.108_install_20261203.md` — 0.9.108 装机桥验证报告（2026-12-03 晚）
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
 
-### docs/archive/ — 归档打包（131 份）
+### docs/archive/ — 归档打包（147 份）
 
 已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，分组与挂接文档见第二节「历史链归档」）；全面审计原始分片（audit-full-parts，2026-12-02 自 `docs/reports/audit_parts/` 整组移入）亦在此层。原文不动，只作证据回溯。
 
@@ -683,6 +670,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `INDEX.md`（`docs/archive/seed/`）— 归档链索引：演示种子集（seed）
 - `INDEX.md`（`docs/archive/selftest/`）— 归档链索引：UI 自检驱动与覆盖矩阵（selftest）
 - `INDEX.md`（`docs/archive/slash/`）— 归档链索引：斜杠菜单（slash）
+- `INDEX.md`（`docs/archive/splash/`）— 归档链索引：开屏（splash）
 - `INDEX.md`（`docs/archive/statusbar/`）— 归档链索引：状态栏字色（statusbar）
 - `INDEX.md`（`docs/archive/title-capsule/`）— 归档链索引：标题胶囊（title-capsule）
 - `INDEX.md`（`docs/archive/undo/`）— 归档链索引：撤销/重做（undo）
@@ -698,6 +686,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `audit_title_caret_ghost.md`（`docs/archive/title-capsule/`）— 标题胶囊「双光标 + 输入跳变」根因报告
 - `audit_title_input.md`（`docs/archive/title-capsule/`）— 审计线 B：标题胶囊输入态专项排查（第二代控制器）
 - `audit_weather_settings_gap.md`（`docs/archive/weather/`）— 设置页天气栏差距排查（只排查，未落码）
+- `audit_web_launch_readability.md`（`docs/archive/splash/`）— Web 启动层可读性审计与根治（audit_web_launch_readability，2026-12-01）
 - `ci_diag_8c143c5.md`（`docs/archive/ci-gates/`）— CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
 - `diag_statusbar_dark.md`（`docs/archive/statusbar/`）— 状态栏字色深浅往返不回位——诊断（diag_statusbar_dark）
 - `diagnose_batch2_slash.md`（`docs/archive/slash/`）— 确诊：批 2 — 斜杠面板与命令落地（只读确诊，未改产品代码）
@@ -707,6 +696,8 @@ Diag 日志体系、打点与诊断页相关专项。
 - `feat_seed_demo_backfill.md`（`docs/archive/seed/`）— 种子 demo 5 条补齐（feat_seed_demo_backfill）
 - `feat_seed_placeholder_coverage.md`（`docs/archive/seed/`）— 种子占位文可执行覆盖全（feat_seed_placeholder_coverage）
 - `feat_weather_i18n.md`（`docs/archive/weather/`）— feat_weather_i18n — 天气状况文字进语言包（审计 G-5 落地）
+- `feat_web_splash_replica.md`（`docs/archive/splash/`）— Web 启动页复刻替换（feat_web_splash_replica）
+- `feat_web_splash_rust_page.md`（`docs/archive/splash/`）— Web 开屏 Rust 页化 + index 全量 Rust 源化（feat_web_splash_rust_page）
 - `fix_audit_batch3_media.md`（`docs/archive/audit-batches/`）— 全面审计批 3：媒体解码与呈现 — 落地报告
 - `fix_audit_batch4_editor.md`（`docs/archive/audit-batches/`）— 全面审计批 4（编辑器遗留）落地报告
 - `fix_audit_batch6_home.md`（`docs/archive/audit-batches/`）— 全面审计批 6 落地报告：首页细项 + 账本/断言回写
@@ -732,6 +723,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `fix_seed_scenario_ja_tw_rounds_20261202.md`（`docs/archive/seed/`）— 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
 - `fix_seed_set_first_memo_removed_20261202.md`（`docs/archive/seed/`）— 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
 - `fix_slash_menu_new_items.md`（`docs/archive/slash/`）— 斜杠菜单新加入项渲染全面排查与根治（fix_slash_menu_new_items）
+- `fix_splash_flash_sequence.md`（`docs/archive/splash/`）— 开屏闪现根治（fix_splash_flash_sequence）
 - `fix_statusbar_appearance_toggle.md`（`docs/archive/statusbar/`）— 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
 - `fix_statusbar_appearance_trigger.md`（`docs/archive/statusbar/`）— 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
 - `fix_statusbar_band_content.md`（`docs/archive/statusbar/`）— 状态栏「带下内容」根治（fix_statusbar_band_content）
@@ -763,6 +755,16 @@ Diag 日志体系、打点与诊断页相关专项。
 - `fix_web_firstframe_sync_seed.md`（`docs/archive/seed/`）— Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
 - `fix_web_gallery_add.md`（`docs/archive/gallery/`）— Web 画廊添加失效根治 + 同型普查 + 媒体几何统一
 - `fix_web_gallery_add_bar.md`（`docs/archive/gallery/`）— Web 画廊追加入口改操作条（fix_web_gallery_add_bar）
+- `fix_web_splash_anim_root.md`（`docs/archive/splash/`）— 开屏动效根治（fix_web_splash_anim_root，2026-12-02）
+- `fix_web_splash_bands_r2.md`（`docs/archive/splash/`）— Web 开屏上下带 R2 线：逐帧定因 + 铬面单一机制收敛（fix_web_splash_bands_r2，2026-12-02）
+- `fix_web_splash_body_model.md`（`docs/archive/splash/`）— Web 开屏 body 根模型对齐（fix_web_splash_body_model）
+- `fix_web_splash_chrome_zones.md`（`docs/archive/splash/`）— 开屏 chrome 区白栏定点 —— 传播普查 + 单页多变体诊断页（fix_web_splash_chrome_zones）
+- `fix_web_splash_dark.md`（`docs/archive/splash/`）— Web 开屏深色模式真机呈黑底——排查结论：无缺陷，深色黑灰即原生规格（fix_web_splash_dark）
+- `fix_web_splash_fullbleed.md`（`docs/archive/splash/`）— Web 开屏全面铺满根治（fix/web-splash-fullbleed）
+- `fix_web_splash_gradient_coverage.md`（`docs/archive/splash/`）— Web 开屏带案 · 渐变覆盖根治报告（fix_web_splash_gradient_coverage）
+- `fix_web_splash_safearea.md`（`docs/archive/splash/`）— Web 启动页安全区实心栏排查根治（fix_web_splash_safearea）
+- `fix_web_splash_single_color.md`（`docs/archive/splash/`）— 开屏根页面色改判单色（fix_web_splash_single_color，2026-12-02）
+- `fix_web_splash_single_file.md`（`docs/archive/splash/`）— fix_web_splash_single_file —— 开屏单源收拢（视觉复刻原生、贴合 Rust Web 惯例）
 - `impl_batch_j2.md`（`docs/archive/audit-batches/`）— 修复批 J2 落码对账（浮层 31 + MD 9 = 40 项）
 - `impl_batch_k.md`（`docs/archive/audit-batches/`）— 修复批 K · 音乐卡与图片线 F1–F11 落码报告
 - `impl_bridge_m1.md`（`docs/archive/bridge/`）— MCP 桥 M1 落码报告（连通 + 只读）
@@ -779,6 +781,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `impl_weather_settings.md`（`docs/archive/weather/`）— 设置页天气分组重构 · 落码报告
 - `impl_weather_tail.md`（`docs/archive/weather/`）— 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `landing_plan.md`（`docs/archive/landing/`）— Mynote 总落码清单（六线审计汇总）
+- `opt_web_splash_pacing.md`（`docs/archive/splash/`）— 开屏节奏优化 + 动效相位根治（opt_web_splash_pacing，2026-12-02）
 - `part_A.md`（`docs/archive/audit-full-parts/`）— 分片 A 审计：编辑页骨架与样式体系
 - `part_B.md`（`docs/archive/audit-full-parts/`）— 分片 B 审计：正文编辑行为（输入 / 选区与光标 / 键盘 / 粘贴 / 占位符 / 自动聚焦 / 撤销 / 滚动 / 点按与长按）
 - `part_C.md`（`docs/archive/audit-full-parts/`）— 分片 C 审计：块渲染与 Markdown
@@ -827,3 +830,5 @@ Diag 日志体系、打点与诊断页相关专项。
 - **主题链打包批（2026-12-06，同日续批）**：已结八链共 74 份自 reports 移入 `docs/archive/`（statusbar 12 / title-capsule 15 / undo 7 / seed 8 / docs-governance 13 / ci-gates 4 / gallery 5 / weather 10），链首 INDEX 沿既有形态（沿革 + 现行口径承接点 + 链内清单）；移动不改名，裸名引用不断链，路径形引用 18 文件同步改指。reports 535→461 份。在途链（hashtag Web 面、拾起打磨、导出/PDF 阶段二）结案后再打包。
 - **主干合并批（2026-12-06）**：release/0.9.125 与 deploy 批七整树合入 main，main 自此为双端代码 + 文档真源（iOS 0.9.125、Web 生产批七 c4a4675910）；代码冲突 47 处逐块处置（两边机制并存、矛盾以生产为准并点名），Web 线 37 份报告补状态标注、release_web_20261201 更名 deploy_web_20261201、五条历史引用入文档门豁免表、GM220 行数锁随头像条改判 6→7、7c 登记 zh-TW export.att_name。验证：文档门 5/5、iOS 静态段全绿、cargo check core/storage/web/ffi 全过。后续发布支自 main 分出、合回 main，不再长期三树分叉。
 - **文档增量复查批（2026-12-06 午后）**：删除零引用过程件 5 份（prep_web_merge_batch5、doc_consolidation、eval_text_family_menu_edit_gate、govern_assertion_registry_frontload、toolchain_sdk_single_272，结论均已承接）；study_e17_start/chore_web_wasm_slim/fix_probe_batch3_route 各有 1 处证据层引用保留。已结链打包候选登记：splash 链 13 份、hashtag 链 5 份、游程链 5 份、旧 release 报告 27 份（0.9.55–0.9.97），PDF 链阶段二启动前不打包。
+
+- **开屏链打包 + 近两日沉淀批（2026-12-06 晚）**：开屏已结链 15 份自 reports 移入 `docs/archive/splash/`（链首 INDEX；`splash-frames` / `splash-replica-shots` 证据帧仍留 reports，未提交对照图不入库）。现行层同步：README / guide 双态两端已启用；CONTEXT / CHANGELOG 现行戳 `8af50a7820`、iOS 0.9.126；DESIGN 补 AL-7 / 圆勾选 / 卡片非双态；TESTING 套马分诊；DEVELOPMENT 教训 47–50；WORKFLOW §8.13–8.14；新增 `deploy_web_batch8_20261206.md`，扩展 `release_0.9.126.md` 交叉引用。未动：PDF 阶段二、SQLite 翻旗、个人开发者项；回顾 `retrospect-2026-12-03-06.md` 正文不回改。

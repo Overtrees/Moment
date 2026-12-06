@@ -24,7 +24,7 @@
 
 ## 2. 动效排查专节（用户令②，四面分级）
 
-1. **keyframes 本体 — proven 在位且合规格**：`mnSplashBreathLogo`（scale 1→1.035@46%→1）/ `mnSplashBreathTag`（translateY 0→−23.004px@46%→0），同为 1000ms linear、delay 500ms、fill both、段内 cubic-bezier(0.4,0,0.2,1)。与原生复刻规格（docs/reports/feat_web_splash_replica.md、提交 1f8c8194）逐值一致，**未丢失、未被改弱**。量测探针在现行 dist 实测：动画 ct 走满 0→1500、logo 峰值宽比 **1.0351**、标语升 **7.67px**（= −23.004 × slice 比）——应用期内动效是活的（Chromium proven）。
+1. **keyframes 本体 — proven 在位且合规格**：`mnSplashBreathLogo`（scale 1→1.035@46%→1）/ `mnSplashBreathTag`（translateY 0→−23.004px@46%→0），同为 1000ms linear、delay 500ms、fill both、段内 cubic-bezier(0.4,0,0.2,1)。与原生复刻规格（docs/archive/splash/feat_web_splash_replica.md、提交 1f8c8194）逐值一致，**未丢失、未被改弱**。量测探针在现行 dist 实测：动画 ct 走满 0→1500、logo 峰值宽比 **1.0351**、标语升 **7.67px**（= −23.004 × slice 比）——应用期内动效是活的（Chromium proven）。
 2. **同步 — proven**：图标与标语两条动画同 delay/同 duration/同 fill、同挂于同一 @media 块，起止同拍——用户记忆属实，现行仍同步。
 3. **门控面 — 断点 proven**：(a) 两条 animation 只声明在应用 `styles/splash.css` 的 `@media (prefers-reduced-motion: no-preference)` 内——减动效开启时不挂（设计内，且 splash.rs 减动效路径即时退）；(b) 应用样式编译进 WASM、运行时才注入，**背板期没有应用 CSS**；(c) 背板静态 CSS（gen-index shell_css）**根本没有呼吸规则**（其自注「静态帧无呼吸动效（应用挂载后由应用件接管时序）」）。(d) `install_fg_mode` 只写父组 transform 属性、不触动画（proven 无关）。
 4. **相位面 — 主因 proven**：挂载同拍摘静态件、应用件动画**从 0 重启**；驻留自挂载起算。于是可见动效窗口只剩挂载后 1500ms，且前 500ms 仍是静止延迟段；背板期（本地 ~0.9s、真机冷启数秒）全程静止。再叠加幅度本就是「微胀」设计值（logo 宽 90.4→93.6px、峰值仅 +3.2px；标语升 7.67px）——**「看着没动效」= 相位切碎 × 微幅度**，主因是相位。
