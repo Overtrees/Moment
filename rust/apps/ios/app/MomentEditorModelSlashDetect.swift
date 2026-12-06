@@ -142,8 +142,26 @@ extension EditorModel {
         slashSel = 0
         slashBrowse = true
         slashBlockId = sel.block.id
+        // 与 refreshSlash 同口径写入窗口系光标锚，
+        // 避免浏览入口无锚时 slashLayer 回退到
+        // editorScroll.frameMinY（浮层 .position
+        // 不同系，面板不跟光标）。
+        if let tv = tvForBlock(sel.block.id),
+           let end = tv.position(
+               from: tv.beginningOfDocument,
+               offset: tv.selectedRange.location
+                   + tv.selectedRange.length) {
+            let rect = tv.convert(
+                tv.caretRect(for: end), to: nil)
+            slashAnchorX = rect.minX
+            slashAnchorTopY = rect.minY
+            slashAnchorBottomY = rect.maxY
+            slashAnchorBlockId = sel.block.id
+        }
         DiagLog.shared.log(.info,
-            "EDIT slash browse \(sel.block.id)")
+            "EDIT slash browse \(sel.block.id) "
+            + "anchorX=\(Int(slashAnchorX)) "
+            + "anchorY=\(Int(slashAnchorTopY))")
     }
 
     /// 活选区现取（套用执行时点）：聚焦文本视
