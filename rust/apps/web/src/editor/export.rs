@@ -1815,10 +1815,6 @@ pub(crate) fn export_filename(title: &str, ext: &str) -> String {
     format!("{base}.{ext}")
 }
 
-/// 浏览器下载一段文本（原版下载口径：a[download] 挂进 body
-/// 再 click、随后移除，object URL 延迟 1s 才撤销——游离锚点
-/// 的 click 在 Safari 上可能不触发下载，同步撤销也会掐断
-/// 刚启动的下载）。
 /// 批量导出条目名去重（多选 ZIP 清单，impl_list_
 /// multiselect）：输入为已过 export_filename 的成品
 /// 名（含扩展名）；首个同名原样，其后同名在扩展名
@@ -1848,6 +1844,10 @@ pub(crate) fn dedupe_filenames(names: Vec<String>) -> Vec<String> {
     out
 }
 
+/// 浏览器下载一段文本（原版下载口径：a[download] 挂进 body
+/// 再 click、随后移除，object URL 延迟 1s 才撤销——游离锚点
+/// 的 click 在 Safari 上可能不触发下载，同步撤销也会掐断
+/// 刚启动的下载）。
 pub(crate) fn download_text(filename: &str, text: &str, mime: &str) {
     let Some(window) = web_sys::window() else {
         return;

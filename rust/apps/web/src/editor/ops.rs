@@ -1919,28 +1919,6 @@ fn split_at_utf16(text: &str, off16: usize) -> usize {
     text.len()
 }
 
-/// 斜杠 MD 项的源码构造单点（纯函数、主机可测）：先经
-/// strip_md_prefixes 剥旧骨架（防骨架叠加，与现行剥离
-/// 单点同源），再按 act 包新骨架。text 为令牌剥离后
-/// 的块纯文本，tok_pos 为令牌起点（UTF-16、D-11 口
-/// 径）；剥骨架会改变文本，落点按剥后文本换算、越界
-/// 钳制（与现行转换的落点近似口径同类）。返回（源码,
-/// 源码内落点偏移）。形态口径见报告 §2.5：标题折行
-/// 为单行（Heading 分类限单行）；列表/待办逐行成项；
-/// 空正文占位种子文走语言包键（editor.list_seed /
-/// editor.callout_seed，fix_factory_seed_i18n_2 生产口径，
-/// 2026-12-06 主干合并批移植）；代码空
-/// 围栏落点在围栏内空行、空提交按 C-23 guard 不分类
-/// 退 Plain（现行围栏口径的登记边界）。
-/// 往返保真（双态套用批 §2.8）：strip 对 List 返回的
-/// 项文本保留勾选标记——todo 重套逐行保勾选态重包
-/// （同项幂等、已勾不丢），其余 act 先剥标记再包
-/// （标记属待办骨架、换项即脱，防漏进新骨架成双叠
-/// 或伪文本）；callout 同型重套保首行原文（类型标记
-/// 与自定义标题不被 [!NOTE] 占位覆写）。源分类须在
-/// strip 前判定（strip 后无从分辨「[ ] 起首的列表
-/// 项」与「[ ] 起首的普通文本」）。
-
 /// 块级公式围栏剥离（mathBlock 往返保真）：开行/闭行
 /// 均为 `$$`（可带首尾空白）时剥掉围栏返内文；单行
 /// `$$…$$` 亦剥；否则原样返回。不碰行内单 `$`。
@@ -1962,6 +1940,27 @@ fn strip_math_block_fence(text: &str) -> String {
     text.to_string()
 }
 
+/// 斜杠 MD 项的源码构造单点（纯函数、主机可测）：先经
+/// strip_md_prefixes 剥旧骨架（防骨架叠加，与现行剥离
+/// 单点同源），再按 act 包新骨架。text 为令牌剥离后
+/// 的块纯文本，tok_pos 为令牌起点（UTF-16、D-11 口
+/// 径）；剥骨架会改变文本，落点按剥后文本换算、越界
+/// 钳制（与现行转换的落点近似口径同类）。返回（源码,
+/// 源码内落点偏移）。形态口径见报告 §2.5：标题折行
+/// 为单行（Heading 分类限单行）；列表/待办逐行成项；
+/// 空正文占位种子文走语言包键（editor.list_seed /
+/// editor.callout_seed，fix_factory_seed_i18n_2 生产口径，
+/// 2026-12-06 主干合并批移植）；代码空
+/// 围栏落点在围栏内空行、空提交按 C-23 guard 不分类
+/// 退 Plain（现行围栏口径的登记边界）。
+/// 往返保真（双态套用批 §2.8）：strip 对 List 返回的
+/// 项文本保留勾选标记——todo 重套逐行保勾选态重包
+/// （同项幂等、已勾不丢），其余 act 先剥标记再包
+/// （标记属待办骨架、换项即脱，防漏进新骨架成双叠
+/// 或伪文本）；callout 同型重套保首行原文（类型标记
+/// 与自定义标题不被 [!NOTE] 占位覆写）。源分类须在
+/// strip 前判定（strip 后无从分辨「[ ] 起首的列表
+/// 项」与「[ ] 起首的普通文本」）。
 pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, usize) {
     let from_list = matches!(
         crate::blocks::md_classify(text),
@@ -2070,11 +2069,6 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
     }
 }
 
-/// 斜杠 MD 项应用（双态选入路）：块落 MD 源码形态
-/// （paragraph + 单文本节点承载源码）并置源码编辑态
-/// （md_edit），返回（源码, 落点）供调用方武装挂载
-/// 落焦。Loc::Item 沿现行 lift 结构把该项提出列表
-/// （头/尾列表保留、尾表 start 按现行口径传递）。
 /// 源码落形单点（op_md_apply 与选区套用共用）：把
 /// loc 处块落 MD 源码形态——Top 原地改 paragraph +
 /// 单文本节点承载源码；Item 沿 lift 提出列表（头/尾
@@ -2121,6 +2115,11 @@ fn apply_source_to_loc(d: &mut Vec<Node>, loc: Loc, src: &str) {
     }
 }
 
+/// 斜杠 MD 项应用（双态选入路）：块落 MD 源码形态
+/// （paragraph + 单文本节点承载源码）并置源码编辑态
+/// （md_edit），返回（源码, 落点）供调用方武装挂载
+/// 落焦。Loc::Item 沿现行 lift 结构把该项提出列表
+/// （头/尾列表保留、尾表 start 按现行口径传递）。
 pub(super) fn op_md_apply(
     doc: &mut Signal<Vec<Node>>,
     loc: Loc,

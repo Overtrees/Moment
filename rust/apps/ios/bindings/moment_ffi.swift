@@ -514,8 +514,6 @@ public protocol MomentLibraryProtocol : AnyObject {
     func applyMergeBackup() throws  -> String
     
     /**
-     * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
-     * 命中备忘 id 的 JSON 数组。
      * 单个附件原始字节（图片块渲染）；不存在返回空 vec。
      */
     func attachmentData(id: String) throws  -> Data
@@ -657,6 +655,10 @@ public protocol MomentLibraryProtocol : AnyObject {
      */
     func removeMeta(key: String) throws 
     
+    /**
+     * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
+     * 命中备忘 id 的 JSON 数组。
+     */
     func searchIdsJson(query: String) throws  -> String
     
     /**
@@ -784,8 +786,6 @@ open func applyMergeBackup()throws  -> String {
 }
     
     /**
-     * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
-     * 命中备忘 id 的 JSON 数组。
      * 单个附件原始字节（图片块渲染）；不存在返回空 vec。
      */
 open func attachmentData(id: String)throws  -> Data {
@@ -1030,6 +1030,10 @@ open func removeMeta(key: String)throws  {try rustCallWithError(FfiConverterType
 }
 }
     
+    /**
+     * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
+     * 命中备忘 id 的 JSON 数组。
+     */
 open func searchIdsJson(query: String)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_search_ids_json(self.uniffiClonePointer(),
@@ -1332,7 +1336,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data() != 31517) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data() != 25960) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json() != 4235) {
@@ -1389,7 +1393,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta() != 52231) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json() != 4028) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json() != 39728) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar() != 26285) {

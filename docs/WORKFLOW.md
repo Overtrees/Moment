@@ -81,10 +81,12 @@
 - `rust/apps/storage-worker` — Web 存储 Worker（SAHPool VFS）
 - `rust/apps/ios` — iOS 原生版：`app/`（Swift 源码 + 构建脚本）、
   `bindings/`（UniFFI 生成的 Swift 绑定，入库）、`src/stub.c`
-- `rust/apps/ios/app/` 内 Swift 文件：`MomentApp.swift`（主体，
-  约 1.7 万行）+ 按模块拆出的 `MomentLaunch.swift`（启动步进与
-  哨兵）、`MomentOps.swift`（运维指令通道）、`MomentRescue.swift`
-  （救援页）、`MomentDrag.swift`（拖拽按压引擎）
+- `rust/apps/ios/app/` 内 199 个 Swift 文件（按域拆分，单文件上限
+  约 1100 行）：`MomentApp.swift`（App 外壳与启动编排，302 行）、
+  `MomentLaunch.swift`（启动步进与哨兵）、`MomentOps.swift`（运维指令
+  通道）、`MomentRescue.swift`（救援页）、`MomentDrag.swift`（拖拽
+  按压引擎）、`MomentBridge*.swift`（MCP 桥）等；新增文件须同时登记
+  `build-app2.d/*.sh`（编译遍 + 链接行）与 `push_small.py`（传输名单）
 - 原版（React 版）只读归档：`~/workspace/.scratch/moment-original-archive-2026-11-25/`
   （仓外，只查行为规格，不再改动）
 

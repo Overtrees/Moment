@@ -179,8 +179,6 @@ impl MomentLibrary {
         ))
     }
 
-    /// 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
-    /// 命中备忘 id 的 JSON 数组。
     /// 单个附件原始字节（图片块渲染）；不存在返回空 vec。
     pub fn attachment_data(&self, id: String) -> Result<Vec<u8>, FfiError> {
         let store = self.lock_store();
@@ -263,6 +261,8 @@ impl MomentLibrary {
         Ok(serde_json::to_string(&store.memo_content_sizes()?)?)
     }
 
+    /// 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
+    /// 命中备忘 id 的 JSON 数组。
     pub fn search_ids_json(&self, query: String) -> Result<String, FfiError> {
         let store = self.lock_store();
         let ids = store.search(&query)?;
@@ -891,7 +891,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
             assert_eq!(uniffi_moment_ffi_checksum_func_render_mathml(), 63517);
             assert_eq!(uniffi_moment_ffi_checksum_func_run_phase0_checks(), 34273);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 31517);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
@@ -911,7 +911,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_reclaim_orphans(), 16230);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta(), 52231);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(), 26537);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 4028);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 39728);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(), 6558);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
