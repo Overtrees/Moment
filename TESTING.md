@@ -1,7 +1,7 @@
 # Moment Rust Web 回归测试矩阵
 
 > **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-06
-> 定位：Rust Web 回归测试矩阵与守门清单：日常场景分流、全套与静态门入口；原生桥景测试面见第三节。
+> 定位：Rust Web 回归测试矩阵与守门清单：日常按改动点与联动消费方分流、全套与静态门入口；原生桥景测试面见第三节。
 > 事实源：Web 回归覆盖面以本文为准；更新触发：冒烟/探针增删或判据变更时。
 
 **本文目录**：
@@ -13,10 +13,13 @@
 
 ## 〇、运行口径
 
-日常入口：`bash tests/run_scenarios.sh <场景…>`（只跑改动消费面的
-冒烟与探针；`--live` 打线上，`--build` 先生产构建，`--list` 列场景）。
-套件名单以该脚本为真源，对照见下方「场景分流」。推送或部署前，
-浏览器侧只复跑本批动过的场景，不默认跑全套。
+日常入口：`bash tests/run_scenarios.sh <名称…>`。默认粒度是「改动点
++ 联动消费方」：点切片名（如 `md-bistate`）、单套件名（如
+`probe_md_bistate`），或 `--from-diff` 按改动文件自动选（`--base`
+默认 `origin/main`；`--dry-run` 只打印不跑）。`--live` 打线上，
+`--build` 先生产构建，`--list` 列切片与场景。套件与路径映射以脚本为
+真源，对照见下方「场景分流」。不要因为改了某页一处就跑整个大场景。
+推送或部署前，浏览器侧只复跑本批这些定向套件，不默认跑全套。
 
 全套入口：`bash tests/run_all_tests.sh`（本地构建+起服务+全套冒烟+专用探针；
 `bash tests/run_all_tests.sh --live` 对线上地址跑全套冒烟与探针）。
@@ -31,8 +34,8 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 不回改、按此对照读。
 
 验证合并跑口径：全量验证不按线/批逐个跑，各线只做落码 +
-本线定向场景（`run_scenarios.sh`），全量门禁在合流后的统一树上
-按本批动过的场景复跑，三门（文档 / 静态 / `cargo test`）仍合并跑
+本线定向切片/套件（`run_scenarios.sh`），全量门禁在合流后的统一树上
+按本批动过的消费方复跑，三门（文档 / 静态 / `cargo test`）仍合并跑
 一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
 禁固定睡眠）与桥景测试面见第三节。
 
@@ -55,8 +58,36 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 
 ### 场景分流（日常入口，2026-12-06）
 
-按改动模块点名场景，不要默认跑全套。一次可传多个场景，脚本会去重。
-Wiki / 反向链接归入 `editor`。`smoke-rustweb-gaps` 只留在全套入口。
+原则：只跑这次改动的功能（或修复、调优）以及跟它联动的消费方，
+不要默认跑全套，也不要只改编辑页一处就跑整个 `editor`。一次可传
+多个名称，脚本会去重。新功能先补或扩对应探针再跑它。`--from-diff`
+是起点，知道更窄就显式点名；映射到宽内核或跨层文件时脚本会提示。
+`smoke-rustweb-gaps` 只留在全套入口。
+
+联动消费方（常见，路径细则以脚本 `PATH_RULES` 为准）：
+
+- 改 `md.rs` / 双态呈现：除编辑双态外，带上列表摘要、导出、Wiki
+  与标签派生（`--from-diff` 会自动带）。
+- 改存储 / IDB：带上置顶指南、种子与编辑页重开持久。
+- 改测试文件本身：只跑该套。
+- 只改文档 / 本入口脚本：不跑浏览器，改跑 `verify_docs.sh`。
+- 跨层（壳、SW、默认存储、编辑器架构）：不要只跑紧默认，考虑对应
+  整面场景或全套 `run_all`。
+
+切片（日常默认粒度，套件名单以 `bash tests/run_scenarios.sh --list` 为准）：
+
+- 编辑：`md-bistate`、`slash`、`wiki`、`highlight`、`blocks`、
+  `editor-input`、`twocol`
+- 标题 / 拖拽：`title`、`drag`
+- 列表：`list`、`card-menu`、`multiselect`、`swipe`
+- 存储：`idb`、`pin`、`seed`（含 `cargo test -p moment-web seed_`）、
+  `backup`
+- 壳：`splash`、`sw`、`chrome`
+- 媒体：`weather`、`music`、`image`、`attach`
+- 设置：`i18n`、`settings-page`、`a11y`、`visual`；桥接：`bridge`
+  （整面仅此两套，可直接当切片用）
+
+下面八个场景是整面上限分组，只在该面大面积改过时用。
 
 | 场景 | 消费面（改到这些就跑） | 套件（真源 `tests/run_scenarios.sh`） |
 |---|---|---|
@@ -144,15 +175,15 @@ Google Drive 云备份（用户定为待定，UI 如实显示未连接）。
 
 ## 二、脚本索引（批 13 P-D6，2026-11-23 建）
 
-根目录只留在册脚本：日常场景入口（run_scenarios.sh）、全套门禁面
+根目录只留在册脚本：日常定向入口（run_scenarios.sh）、全套门禁面
 （run_all_tests.sh 逐套运行）与被在册文档引用的专项/审计探针。一次性/已退役脚本原移入
 `archive/probes/` 归档（批 13 口径，共 295 个），该归档已于
 2026-11-25 瘦身轮整目录退役、仅存于 git 历史（瘦身前提交
 可寻）。新增长期脚本须在本索引补一行；
 临时量测脚本用完即删，不留根目录。
 
-日常场景入口：`bash tests/run_scenarios.sh <场景…>`（`--list` 列场景，
-套件名单以脚本为真源）。
+日常定向入口：`bash tests/run_scenarios.sh <切片或套件…>`（也可
+`--from-diff`；`--list` 列切片与场景，套件与路径映射以脚本为真源）。
 
 全套门禁面（用途见上方矩阵各行，入口 `bash tests/run_all_tests.sh`）：
 冒烟 15 套 smoke-rustweb、smoke-rustweb-w2、smoke-rustweb-w3、

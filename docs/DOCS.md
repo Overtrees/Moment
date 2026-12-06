@@ -20,7 +20,7 @@
 - [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。【双端 · 同规异法】
 - [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
 - [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。【双端】
-- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（日常场景分流 `tests/run_scenarios.sh`、全套与静态门入口）。【Web】
+- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（日常按改动点与联动消费方分流，入口 `tests/run_scenarios.sh`；全套与静态门）。【Web】
 - [`PUSH.md`](../PUSH.md) — 跳转页：推送流程已并入 WORKFLOW 3.7，钥匙串规矩见 WORKFLOW 2.4。【双端 · 同治】
 - [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。【双端】
 - [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。【双端】
