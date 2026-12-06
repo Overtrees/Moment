@@ -1,26 +1,39 @@
 # Moment Rust Web 回归测试矩阵
 
 > **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-06
-> 定位：Rust Web 回归测试矩阵与守门清单：一键全量、静态门与探针覆盖面；原生桥景测试面见第三节。
+> 定位：Rust Web 回归测试矩阵与守门清单：日常场景分流、全套与静态门入口；原生桥景测试面见第三节。
 > 事实源：Web 回归覆盖面以本文为准；更新触发：冒烟/探针增删或判据变更时。
 
+**本文目录**：
+
+- [〇、运行口径](#〇运行口径)
+- [一、回归矩阵](#一回归矩阵)
+- [二、脚本索引（批 13 P-D6，2026-11-23 建）](#二脚本索引批-13-p-d62026-11-23-建)
+- [三、探针与桥景纪律](#三探针与桥景纪律)
 
 ## 〇、运行口径
 
-一键运行：`bash tests/run_all_tests.sh`（本地构建+起服务+全套冒烟+专用探针；
-`bash tests/run_all_tests.sh --live` 只对线上地址跑冒烟与探针）。
+日常入口：`bash tests/run_scenarios.sh <场景…>`（只跑改动消费面的
+冒烟与探针；`--live` 打线上，`--build` 先生产构建，`--list` 列场景）。
+套件名单以该脚本为真源，对照见下方「场景分流」。推送或部署前，
+浏览器侧只复跑本批动过的场景，不默认跑全套。
+
+全套入口：`bash tests/run_all_tests.sh`（本地构建+起服务+全套冒烟+专用探针；
+`bash tests/run_all_tests.sh --live` 对线上地址跑全套冒烟与探针）。
+仅跨层大改（壳、SW、默认存储、编辑器架构）或明确要求时使用。
 iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四章。
 任一 ✗ 或脚本异常 → 总结为 SOME SUITES FAILED 并以非零码退出。
 
-执行机位：全量在验证机执行（口径以 `DEVELOPMENT.md` 三与
-`docs/WORKFLOW.md` 2.2 为准，本机只做编译级自检）。本文矩阵各行内
+执行机位：日常场景定向可在本机跑；全套默认仍在验证机执行（口径以
+`DEVELOPMENT.md` 三与 `docs/WORKFLOW.md` 2.2 为准）。本文矩阵各行内
 带日期的历史登记中出现的「box」指当时在用的旧云机——该机已
 退役（2026-12-02 裁定不再充值、统一由验证机接替），历史登记
 不回改、按此对照读。
 
 验证合并跑口径：全量验证不按线/批逐个跑，各线只做落码 +
-本线定向断言/探针，全量门禁在合流后的统一树上合并跑一次
-（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
+本线定向场景（`run_scenarios.sh`），全量门禁在合流后的统一树上
+按本批动过的场景复跑，三门（文档 / 静态 / `cargo test`）仍合并跑
+一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
 禁固定睡眠）与桥景测试面见第三节。
 
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
@@ -39,6 +52,23 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 落盘，出现计数恰 2 且形态全合；src 全域零残留锁——
 压暗栈/浮层在场派生输入/LBX 打点等已退役符号在任
 一 .rs（含注释）再现即判红）；任一失败以非零码退出。
+
+### 场景分流（日常入口，2026-12-06）
+
+按改动模块点名场景，不要默认跑全套。一次可传多个场景，脚本会去重。
+Wiki / 反向链接归入 `editor`。`smoke-rustweb-gaps` 只留在全套入口。
+
+| 场景 | 消费面（改到这些就跑） | 套件（真源 `tests/run_scenarios.sh`） |
+|---|---|---|
+| `editor` | 编辑器、`md.rs`、斜杠与 MD 双态套用、正文高亮/块渲染、Wiki | `smoke-rustweb-w2` / `w3` / `highlight` / `blocks` / `editor2` / `wiki`；`probe_md_bistate`、`run_host`、`slash_anchor`、`inline_paint`、`tag_derive`、`canvas_focus`、`undo_granularity`、`shortcuts`、`twocol_flow_span` |
+| `title-drag` | 标题坞、块拖拽与拾起 | `smoke-rustweb-tails`；`probe_title_geom`、`title_dock`、`drag_sort` / `pickup` / `handle`、`lift_surface` |
+| `list-cards` | 列表、卡片菜单、多选、滑动删除/置顶 | `smoke-rustweb-list` / `tails`；`probe_list_cards`、`card_menu`、`card_face_align`、`selected_highlight`、`multiselect`、`ms_check_left`、`longpress_feel`、`gestures`、`swipe_mouse`、`occupied_readonly`、`b_group`、`batch3`、`delete_undo` |
+| `persist` | `persist`、种子、IDB、置顶指南、导入导出/备份 | `smoke-rustweb`、`smoke-rustweb-export`；`probe_idb_split`、`pin_guide`、`storage_mode`、`demo_backfill_import`、`seed_placeholder`、`backup_fresh`、`recycle_bin`、`load_stock`、`state_resilience`；另跑 `cargo test -p moment-web seed_` |
+| `shell` | 开屏、SW、救援层、页面转场、根色、安全区 | `smoke-rustweb-misc`；`probe_launch_readability`、`splash_replica`、`sw_update`、`rescue`、`page_transitions`、`root_dim`、`empty_states`、`bottom_slot_stack`、`undo_toast_safearea`、`banner_radius`、`editor_bg_seam` |
+| `media` | 天气、音乐卡、图片页、附件 | `probe_weather`、`music_cover` / `music_capsule`、`img_reserve` / `img_firstframe`、`lightbox_page`、`attachment_open`、`menu_attach`、`itc_fill`、`svg_blob` |
+| `bridge` | 原生桥输入管线 | `probe_bridge_input`、`probe_bridge_kill` |
+| `settings` | 设置/备份页、语言包、诊断页、视觉壳与无障碍 | `smoke-rustweb-settings` / `i18n` / `visual`；`probe_diag_ui`、`a11y`、`tap_targets`、`click_dead`、`secondary_text_aa`、`avatar_button`、`icon_unify` |
+
 
 ## 一、回归矩阵
 
@@ -114,14 +144,17 @@ Google Drive 云备份（用户定为待定，UI 如实显示未连接）。
 
 ## 二、脚本索引（批 13 P-D6，2026-11-23 建）
 
-根目录只留在册脚本：门禁面（run_all_tests.sh 逐套运行）与被
-在册文档引用的专项/审计探针。一次性/已退役脚本原移入
+根目录只留在册脚本：日常场景入口（run_scenarios.sh）、全套门禁面
+（run_all_tests.sh 逐套运行）与被在册文档引用的专项/审计探针。一次性/已退役脚本原移入
 `archive/probes/` 归档（批 13 口径，共 295 个），该归档已于
 2026-11-25 瘦身轮整目录退役、仅存于 git 历史（瘦身前提交
 可寻）。新增长期脚本须在本索引补一行；
 临时量测脚本用完即删，不留根目录。
 
-门禁面（用途见上方矩阵各行，入口 `bash run_all_tests.sh`）：
+日常场景入口：`bash tests/run_scenarios.sh <场景…>`（`--list` 列场景，
+套件名单以脚本为真源）。
+
+全套门禁面（用途见上方矩阵各行，入口 `bash tests/run_all_tests.sh`）：
 冒烟 15 套 smoke-rustweb、smoke-rustweb-w2、smoke-rustweb-w3、
 smoke-rustweb-i18n、smoke-rustweb-settings、smoke-rustweb-list、
 smoke-rustweb-editor2、smoke-rustweb-misc、smoke-rustweb-visual、
