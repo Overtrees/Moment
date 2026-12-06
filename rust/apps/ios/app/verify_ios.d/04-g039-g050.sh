@@ -1120,7 +1120,11 @@ want = {
 want_sm = {
     "EditorView": 14, "EditorHeaderView": 8,
     "BgSheetView": 4,
-    "MdBlockView": 2, "BlockRow": 5,
+    # 123 改判（2026-12-06 复核）：渲染态待办勾选与真型
+    # todo 同口径（123 异形归并）给 MdBlockView 增 f22
+    # （title2 基准 22、封顶 30），判外面 2 → 3；want_tot
+    # 的 MDVIEWS 总量随 6 → 7。逐名守恒口径不变。
+    "MdBlockView": 3, "BlockRow": 5,
     "CardBlockView": 6, "GalleryBlockView": 5,
     "ListBlockView": 4, "MdCalloutView": 3,
     "ImgTextBlockView": 5, "AttachmentRow": 3,
@@ -1156,7 +1160,8 @@ want_sm = {
 # 两喂点随文件尾接计入，逐名守恒不变）。
 # 125 改判：idx15 EVIEWALL 33 → 31（附件条
 # 退役、两喂点随文件删除退出，逐名守恒不变）。
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 31, 0, 0, 1, 1]
+# idx10 = MDVIEWS 总量：123 待办勾选 f22 入 MdBlockView，6 → 7。
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 31, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:21]):
@@ -1835,10 +1840,15 @@ ENTOOL="$HOME/workspace/ios-tools/macho_entitle.py"
 [ -f "$ENTOOL" ] || ENTOOL="$HOME/ios-native/bin/macho-entitle"
 # SG49-1 工具面：validate 全量校验存在、embed 收尾
 # 自调 validate、__LINKEDIT 同步逻辑在位。
+# 沿革（2026-12-06，R52）：工具实现重构后函数名与签名
+# 已变——旧断言 find_linkedit / validate(path, info_path)
+# 恒不命中（恒红）。改按当前实现锁：签名为带类型注解的
+# def validate(path、embed 收尾调用 validate(bin_path,
+# info_path)、__LINKEDIT 解析走 _linkedit_fields。
 if [ -f "$ENTOOL" ] \
-   && grep -q "def validate" "$ENTOOL" \
-   && grep -q "validate(path, info_path)" "$ENTOOL" \
-   && grep -q "find_linkedit" "$ENTOOL" \
+   && grep -q "def validate(path" "$ENTOOL" \
+   && grep -q "validate(bin_path, info_path)" "$ENTOOL" \
+   && grep -q "_linkedit_fields" "$ENTOOL" \
    && grep -q "not inside __LINKEDIT" "$ENTOOL"; then
   ok "SG49-1 macho-entitle validate 在位且 embed 自调（AMFI 口径非自读）"
 else

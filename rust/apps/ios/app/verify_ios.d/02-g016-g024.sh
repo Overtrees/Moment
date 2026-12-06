@@ -831,8 +831,12 @@ fi
 # R51）：浮层偏移原三层（斜杠层/卡菜单层/文
 # 本族菜单层）——文本族菜单层随形态 U 退役，
 # 偏移计数 3 改判 2（斜杠层 + 统一菜单层）。
+# 加固（2026-12-06，R52 读代码找问题）：`? 155 : 0`
+# 在 MomentEditorMenus.swift 的说明注释里也出现一次，
+# 裸 grep 把它算进偏移计数（3 vs 锁值 2，恒红）；
+# 计数前先剥注释行，锁意图（代码层两处偏移）不变。
 if [ "$(grep -c 'padding(.top, 155)' "$EVIEWALL")" = 3 ] \
-   && [ "$(grep -c '? 155 : 0' "$EVIEWALL")" = 2 ] \
+   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? 155 : 0')" = 2 ] \
    && [ "$(( $(grep -c 'padding(.top, 168)' "$SRC") + $(grep -c 'padding(.top, 168)' "$EVIEWALL") ))" = 0 ] \
    && [ "$(( $(grep -c '? 168 : 0' "$SRC") + $(grep -c '? 168 : 0' "$EVIEWALL") ))" = 0 ] \
    && has 'ui.viewH - 195' "$EVIEWALL" \

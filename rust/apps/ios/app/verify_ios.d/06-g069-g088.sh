@@ -1103,8 +1103,15 @@ fi
 # feat_bg_image_option（2026-11-30）：背景
 # 图选图器为第 5 个选图 sheet 呈现（与头像
 # 面同封装同点位形态）——裸式登记 5 → 6。
+# 改判（2026-12-06，R52 复核）：0.9.125 附件条退役、
+# 悬浮条恢复后，键盘免疫在三处各一——内容层
+# （MomentEditorView，0.9.48 治 S3）、斜杠面板层
+# （MomentEditorMenus slashPanel，position 定位浮层）、
+# 悬浮条层（Menus mdBarLayer，底 padding 走 kbHeight）。
+# 锁值 1 → 3，锁意图（每个键盘下的浮层各自免疫、
+# 不允许整页根 ZStack 忽略）不变。
 if [ "$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") ))" = 6 ] \
-   && [ "$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL")" = 1 ] \
+   && [ "$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL")" = 3 ] \
    && [ "$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift)" = 1 ] \
    && [ "$(grep -c 'ignoresSafeArea(.container, edges: .all)' MomentSplashHost.swift)" = 1 ]; then
   ok "SA78-3 ignoresSafeArea 点位普查（App 裸 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"

@@ -1,0 +1,901 @@
+/workspace/Moment/rust/apps/ios/app/MomentApp.swift:202:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+200 |             }
+201 |             .environmentObject(langStore)
+202 |             .onChange(of: library.didLoad) { ready in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+203 |                 // 应用晚到就绪：浮条自撤（S8）。
+204 |                 if ready { library.dismissWatchdog() }
+
+/workspace/Moment/rust/apps/ios/app/MomentApp.swift:212:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+210 |             // 上成栈、不经此点。
+211 |             .onAppear { refreshStatusBarBase() }
+212 |             .onChange(of: splashState.exited) { _ in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+213 |                 refreshStatusBarBase()
+214 |             }
+
+/workspace/Moment/rust/apps/ios/app/MomentApp.swift:215:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+213 |                 refreshStatusBarBase()
+214 |             }
+215 |             .onChange(of: library.bootIsSafe) { _ in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+216 |                 refreshStatusBarBase()
+217 |             }
+
+/workspace/Moment/rust/apps/ios/app/MomentApp.swift:266:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+264 |             }
+265 |         }
+266 |             .onChange(of: scenePhase) { phase in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+267 |                 // G2 哨兵收尾：退后台=正常收尾清哨兵，
+268 |                 // 回前台续上——只有前台进程终止留痕。
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentDrag.swift:816:17: warning: use '#selector' instead of explicitly constructing a 'Selector'
+814 |             editor?.canUndo ?? false,
+815 |             fr?.canPerformAction(
+816 |                 Selector("cut:"),
+    |                 `- warning: use '#selector' instead of explicitly constructing a 'Selector'
+817 |                 withSender: nil) ?? false,
+818 |             fr?.canPerformAction(
+
+/workspace/Moment/rust/apps/ios/app/MomentDrag.swift:819:17: warning: use '#selector' instead of explicitly constructing a 'Selector'
+817 |                 withSender: nil) ?? false,
+818 |             fr?.canPerformAction(
+819 |                 Selector("copy:"),
+    |                 `- warning: use '#selector' instead of explicitly constructing a 'Selector'
+820 |                 withSender: nil) ?? false,
+821 |             fr?.canPerformAction(
+
+/workspace/Moment/rust/apps/ios/app/MomentDrag.swift:822:17: warning: use '#selector' instead of explicitly constructing a 'Selector'
+820 |                 withSender: nil) ?? false,
+821 |             fr?.canPerformAction(
+822 |                 Selector("paste:"),
+    |                 `- warning: use '#selector' instead of explicitly constructing a 'Selector'
+823 |                 withSender: nil) ?? false,
+824 |             editor?.canRedo ?? false,
+/workspace/Moment/rust/apps/ios/app/MomentBridge.swift:117:13: warning: variable 'query' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+115 | 
+116 |     private func kcGet(_ account: String) -> String? {
+117 |         var query: [String: Any] = [
+    |             `- warning: variable 'query' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+118 |             kSecClass as String: kSecClassGenericPassword,
+119 |             kSecAttrService as String: service,
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+/workspace/Moment/rust/apps/ios/app/MomentBridgeSettings.swift:575:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+573 |         // 选复位（配对 App 内确认批）：授权勾选只
+574 |         // 属于其所属会话，不跨轮残留。
+575 |         .onChange(of: bridge.pendingPairing?.id) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+576 |             ui.grantWrite = false
+577 |             ui.grantOps = false
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentBridgeUITestMdDualState.swift:652:27: warning: immutable value 'block' was never used; consider replacing with '_' or removing it [#NoUsage]
+ 650 |                         "paragraphIds"]
+ 651 |                         as? [String])?[safe: 3],
+ 652 |                       let block = ed.blocks.first(
+     |                           `- warning: immutable value 'block' was never used; consider replacing with '_' or removing it [#NoUsage]
+ 653 |                         where: { $0.id == pid }),
+ 654 |                       let tv = ed.tvForBlock(pid),
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/workspace/Moment/rust/apps/ios/app/MomentBridgeUITestBg.swift:762:21: warning: variable 'keep' was written to, but never read
+760 |                 MediaDecode.invalidate(fid: coldFid)
+761 |                 let loader = BgVisualLoader()
+762 |                 var keep: BgVisualLoader? = loader
+    |                     `- warning: variable 'keep' was written to, but never read
+763 |                 loader.loadAndSettle(
+764 |                     fileId: coldFid,
+/workspace/Moment/rust/apps/ios/app/MomentLiveOps.swift:303:25: warning: capture of 'self' with non-Sendable type 'MomentLiveOps?' in a '@Sendable' closure [#SendableClosureCaptures]
+ 52 | }
+ 53 | 
+ 54 | final class MomentLiveOps {
+    |             `- note: class 'MomentLiveOps' does not conform to the 'Sendable' protocol
+ 55 |     static let shared = MomentLiveOps()
+ 56 | 
+    :
+301 |                     || state == .ended {
+302 |                     DispatchQueue.main.async {
+303 |                         self?.reconcileSystemEnded(
+    |                         `- warning: capture of 'self' with non-Sendable type 'MomentLiveOps?' in a '@Sendable' closure [#SendableClosureCaptures]
+304 |                             id: id)
+305 |                     }
+
+/workspace/Moment/rust/apps/ios/app/MomentLiveOps.swift:94:9: warning: code after 'return' will never be executed
+ 92 |             .areActivitiesEnabled
+ 93 |         #endif
+ 94 |         return false
+    |         `- warning: code after 'return' will never be executed
+ 95 |     }
+ 96 | 
+
+/workspace/Moment/rust/apps/ios/app/MomentLiveOps.swift:101:9: warning: code after 'return' will never be executed
+ 99 |         return true
+100 |         #endif
+101 |         return false
+    |         `- warning: code after 'return' will never be executed
+102 |     }
+103 | 
+
+/workspace/Moment/rust/apps/ios/app/MomentLiveOps.swift:160:9: warning: will never be executed
+158 |         }
+159 |         #endif
+160 |         return nil
+    |         `- warning: will never be executed
+161 |     }
+162 | 
+
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+/workspace/Moment/rust/apps/ios/app/MomentBridgeScenariosRestore.swift:84:29: warning: expression implicitly coerced from 'String?' to 'Any'
+ 82 |                                 ?? NSNull(),
+ 83 |                         "manifestHash":
+ 84 |                             record?.preHash ?? "",
+    |                             |               |- note: provide a default value to avoid this warning
+    |                             |               |- note: force-unwrap the value to avoid this warning
+    |                             |               `- note: explicitly cast to 'Any' with 'as Any' to silence this warning
+    |                             `- warning: expression implicitly coerced from 'String?' to 'Any'
+ 85 |                     ]
+ 86 |                     out.assertions = [
+
+/workspace/Moment/rust/apps/ios/app/MomentBridgeScenariosRestore.swift:377:29: warning: expression implicitly coerced from 'String?' to 'Any'
+375 |                         "snapshotId": snap,
+376 |                         "manifestHash":
+377 |                             record?.preHash ?? "",
+    |                             |               |- note: provide a default value to avoid this warning
+    |                             |               |- note: force-unwrap the value to avoid this warning
+    |                             |               `- note: explicitly cast to 'Any' with 'as Any' to silence this warning
+    |                             `- warning: expression implicitly coerced from 'String?' to 'Any'
+378 |                         "manifestCount":
+379 |                             record?.memoCount
+
+/workspace/Moment/rust/apps/ios/app/MomentBridgeScenariosRestore.swift:747:29: warning: expression implicitly coerced from 'String?' to 'Any'
+745 |                         "snapshotId": snap,
+746 |                         "manifestHash":
+747 |                             record?.preHash ?? "",
+    |                             |               |- note: provide a default value to avoid this warning
+    |                             |               |- note: force-unwrap the value to avoid this warning
+    |                             |               `- note: explicitly cast to 'Any' with 'as Any' to silence this warning
+    |                             `- warning: expression implicitly coerced from 'String?' to 'Any'
+748 |                         "manifestCount":
+749 |                             record?.memoCount
+/workspace/Moment/rust/apps/ios/app/MomentBridgeScenariosPerf.swift:938:21: warning: variable 'out' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+936 |                 label: "close editor + final "
+937 |                     + "footprint") { ctx, done in
+938 |                 var out = BridgeScenarioStepOutcome()
+    |                     `- warning: variable 'out' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+939 |                 ctx.measurements[
+940 |                     "footprintEndMB"] =
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+/workspace/Moment/rust/apps/ios/app/MomentBridgeRestore.swift:100:24: warning: enum case 'restored' has 2 associated values; matching them as a tuple is deprecated [#deprecation]
+ 98 |                     + "\(rollbackId) retained for "
+ 99 |                     + "rollback"))
+100 |         case .restored(let post):
+    |                        `- warning: enum case 'restored' has 2 associated values; matching them as a tuple is deprecated [#deprecation]
+101 |             // 对账（§9.3）：恢复后计数与哈希须与
+102 |             // 快照清单一致（计数同 appendManifest
+
+/workspace/Moment/rust/apps/ios/app/MomentLibraryBackup.swift:549:14: note: 'restored(count:hash:)' declared here
+547 |     /// 在 Diag 行。
+548 |     enum BridgeRestoreOutcome {
+549 |         case restored(count: Int, hash: String)
+    |              `- note: 'restored(count:hash:)' declared here
+550 |         case failed(reason: String)
+551 |     }
+/workspace/Moment/rust/apps/ios/app/MomentPermissions.swift:742:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 740 |             center.refreshAll()
+ 741 |         }
+ 742 |         .onChange(of: scenePhase) { phase in
+     |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 743 |             if phase == .active {
+ 744 |                 center.refreshAll()
+
+/workspace/Moment/rust/apps/ios/app/MomentPermissions.swift:313:9: warning: code after 'return' will never be executed
+ 311 |             ? .enabled : .disabled
+ 312 |         #endif
+ 313 |         return .unavailable
+     |         `- warning: code after 'return' will never be executed
+ 314 |     }
+ 315 | 
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentFontFactory.swift:246:9: warning: 'init(traitsFrom:)' was deprecated in iOS 17.0: Use UITraitCollection.init(mutations:) and UITraitCollection.modifyingTraits(_:) to create and modify trait collections [#DeprecatedDeclaration]
+244 |     /// 算以此为准，调用点环境不参与。
+245 |     var traits: UITraitCollection {
+246 |         UITraitCollection(traitsFrom: [
+    |         `- warning: 'init(traitsFrom:)' was deprecated in iOS 17.0: Use UITraitCollection.init(mutations:) and UITraitCollection.modifyingTraits(_:) to create and modify trait collections [#DeprecatedDeclaration]
+247 |             UITraitCollection(
+248 |                 preferredContentSizeCategory: category),
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentRecycleBin.swift:393:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+391 |             refreshFootprint()
+392 |         }
+393 |         .onChange(of: entries.map { $0.item.id }) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+394 |             pruneSelection()
+395 |             refreshFootprint()
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:238:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+236 |         // 与图片面同病根治——块视图不重建时靠钩
+237 |         // 子再呈 prepare，键控在 prepare 内单点。
+238 |         .onChange(of: block.fileId) { _ in prepare() }
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+239 |         .onChange(of: block.imageURL) { _ in prepare() }
+240 |     }
+
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:239:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+237 |         // 子再呈 prepare，键控在 prepare 内单点。
+238 |         .onChange(of: block.fileId) { _ in prepare() }
+239 |         .onChange(of: block.imageURL) { _ in prepare() }
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+240 |     }
+241 | 
+
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:373:15: warning: 'loadValuesAsynchronously(forKeys:completionHandler:)' was deprecated in iOS 16.0: Use load(_:) instead.  For non-deprecated properties that do not have an AVAsyncProperty equivalent, continue to query these properties synchronously [#DeprecatedDeclaration]
+371 |                                key: String) {
+372 |         let target = holder
+373 |         asset.loadValuesAsynchronously(
+    |               `- warning: 'loadValuesAsynchronously(forKeys:completionHandler:)' was deprecated in iOS 16.0: Use load(_:) instead.  For non-deprecated properties that do not have an AVAsyncProperty equivalent, continue to query these properties synchronously [#DeprecatedDeclaration]
+374 |             forKeys: ["tracks"]) {
+375 |             var resolved: CGFloat?
+
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:376:34: warning: 'tracks(withMediaType:)' was deprecated in iOS 16.0: Use loadTracks(withMediaType:) instead [#DeprecatedDeclaration]
+374 |             forKeys: ["tracks"]) {
+375 |             var resolved: CGFloat?
+376 |             if let track = asset.tracks(
+    |                                  `- warning: 'tracks(withMediaType:)' was deprecated in iOS 16.0: Use loadTracks(withMediaType:) instead [#DeprecatedDeclaration]
+377 |                 withMediaType: .video).first {
+378 |                 let size = track.naturalSize.applying(
+
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:378:34: warning: 'naturalSize' was deprecated in iOS 16.0: Use load(.naturalSize) instead [#DeprecatedDeclaration]
+376 |             if let track = asset.tracks(
+377 |                 withMediaType: .video).first {
+378 |                 let size = track.naturalSize.applying(
+    |                                  `- warning: 'naturalSize' was deprecated in iOS 16.0: Use load(.naturalSize) instead [#DeprecatedDeclaration]
+379 |                     track.preferredTransform)
+380 |                 if size.height != 0 {
+
+/workspace/Moment/rust/apps/ios/app/MomentVideoViews.swift:379:27: warning: 'preferredTransform' was deprecated in iOS 16.0: Use load(.preferredTransform) instead [#DeprecatedDeclaration]
+377 |                 withMediaType: .video).first {
+378 |                 let size = track.naturalSize.applying(
+379 |                     track.preferredTransform)
+    |                           `- warning: 'preferredTransform' was deprecated in iOS 16.0: Use load(.preferredTransform) instead [#DeprecatedDeclaration]
+380 |                 if size.height != 0 {
+381 |                     resolved = abs(size.width)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentImagePage.swift:139:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+137 |                     flags.availH = availH
+138 |                 }
+139 |                 .onChange(of: geo.size) { s in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+140 |                     flags.viewportW = s.width
+141 |                     flags.availH = s.height - 126
+
+/workspace/Moment/rust/apps/ios/app/MomentImagePage.swift:150:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+148 |                         library: library)
+149 |         }
+150 |         .onChange(of: loader.image != nil) { ready in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+151 |             // IMGPAGE open 行（Web 口径）：图就绪后记，
+152 |             // 带文件名与自然像素尺寸（size 为点、乘
+
+/workspace/Moment/rust/apps/ios/app/MomentImagePage.swift:164:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+162 |                 + "\(Int(img.size.height * img.scale))")
+163 |         }
+164 |         .onChange(of: loader.failed) { failed in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+165 |             guard failed, !flags.loggedOpen else { return }
+166 |             flags.loggedOpen = true
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentMdViews.swift:485:36: warning: 'UITextItemInteraction' was deprecated in iOS 17.0: UITextItemInteraction has been replaced by text item methods on UITextViewDelegate [#DeprecatedDeclaration]
+483 |                       shouldInteractWith URL: URL,
+484 |                       in characterRange: NSRange,
+485 |                       interaction: UITextItemInteraction)
+    |                                    `- warning: 'UITextItemInteraction' was deprecated in iOS 17.0: UITextItemInteraction has been replaced by text item methods on UITextViewDelegate [#DeprecatedDeclaration]
+486 |             -> Bool {
+487 |             let r = parent.onOpenURL(URL)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentBlockViews.swift:478:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+476 |                         block, rawText: state.text)
+477 |                 }
+478 |                 .onChange(of: editor.focusMusicId) { id in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+479 |                     // 斜杠 musicCard 落点：焦点落胶囊本身。
+480 |                     if id == block.id {
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentAttachmentBlocks.swift:332:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+330 |         // 塞 fid——靠此钩 + 闸门键控当场出图，旧
+331 |         // 形态图区恒灰占位。
+332 |         .onChange(of: block.fileId) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+333 |             loader.load(fileId: block.fileId,
+334 |                         urlString: block.imageURL,
+
+/workspace/Moment/rust/apps/ios/app/MomentAttachmentBlocks.swift:338:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+336 |                         maxPixel: MediaDecode.blockMaxPixel)
+337 |         }
+338 |         .onChange(of: block.imageURL) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+339 |             loader.load(fileId: block.fileId,
+340 |                         urlString: block.imageURL,
+
+/workspace/Moment/rust/apps/ios/app/MomentAttachmentBlocks.swift:344:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+342 |                         maxPixel: MediaDecode.blockMaxPixel)
+343 |         }
+344 |         .onChange(of: block.imgTextEditSignal) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+345 |             ui.draft = block.text
+346 |             ui.editing = true
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunCoordinator.swift:311:19: warning: immutable value 'ed' was never used; consider replacing with '_' or removing it [#NoUsage]
+309 |         range: NSRange, localLoc: Int,
+310 |         text: String) -> Bool {
+311 |         guard let ed = editor,
+    |                   `- warning: immutable value 'ed' was never used; consider replacing with '_' or removing it [#NoUsage]
+312 |               let seg = runMap.segment(
+313 |                 forBlockId: block.id) else { return false }
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:69:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 67 |                    value: rowShift)
+ 68 |         .zIndex(isDraggingMember ? 1 : 0)
+ 69 |         .onChange(of: editor.draggingId) { id in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 70 |             captureSnapshot(for: id)
+ 71 |         }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:392:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+390 |                     feedHostMetrics(host, geo: geo)
+391 |                 }
+392 |                 .onChange(of: geo.size.height) { _ in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+393 |                     feedHostMetrics(host, geo: geo)
+394 |                 }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:395:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+393 |                     feedHostMetrics(host, geo: geo)
+394 |                 }
+395 |                 .onChange(of: geo.size.width) { _ in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+396 |                     feedHostMetrics(host, geo: geo)
+397 |                 }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:398:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+396 |                     feedHostMetrics(host, geo: geo)
+397 |                 }
+398 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+399 |                     in: .named("editorScroll")).minY) { _ in
+400 |                     feedHostMetrics(host, geo: geo)
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:402:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+400 |                     feedHostMetrics(host, geo: geo)
+401 |                 }
+402 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+403 |                     in: .named("editorScroll")).minX) { _ in
+404 |                     feedHostMetrics(host, geo: geo)
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:406:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+404 |                     feedHostMetrics(host, geo: geo)
+405 |                 }
+406 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+407 |                     in: .global).minY) { _ in
+408 |                     feedHostMetrics(host, geo: geo)
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorRunRow.swift:410:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+408 |                     feedHostMetrics(host, geo: geo)
+409 |                 }
+410 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+411 |                     in: .global).minX) { _ in
+412 |                     feedHostMetrics(host, geo: geo)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentSettingsWeather.swift:189:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+187 |             ui.commit("caiyun")
+188 |         }
+189 |         .onChange(of: focusedField) { field in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+190 |             if field != .qweather { ui.commit("qweather") }
+191 |             if field != .caiyun { ui.commit("caiyun") }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentLibrary.swift:757:13: warning: variable 's' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+755 |                 "LAUNCH bridgeOps=\(bcmd.commandId)")
+756 |         }
+757 |         var s = LaunchSentinelStore.load()
+    |             `- warning: variable 's' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+758 |         if s.busy {
+759 |             let prevStep = s.step.isEmpty ? "?" : s.step
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+/workspace/Moment/rust/apps/ios/app/MomentLibraryTypes.swift:242:20: warning: value 't' was defined but never used; consider replacing with boolean test [#NoUsage]
+240 |         var out: [[String: Any]] = []
+241 |         for c in children {
+242 |             if let t = c["text"] as? String {
+    |                    `- warning: value 't' was defined but never used; consider replacing with boolean test [#NoUsage]
+243 |                 out.append(c)
+244 |             } else if c["type"] as? String == "link" {
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/workspace/Moment/rust/apps/ios/app/MomentLibraryLinks.swift:383:46: warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+375 |         avatarLoadsInFlight.insert(id)
+376 |         let lib = self.lib
+377 |         DispatchQueue.global(qos: .userInitiated).async {
+    |                                                         |- note: 'self' implicitly strongly captured here
+    |                                                         `- note: add 'self' as a capture list item to silence
+378 |             let t0 = CFAbsoluteTimeGetCurrent()
+379 |             let data = (try? lib?.avatarData(memoId: id))
+    :
+381 |             let ms = Int((CFAbsoluteTimeGetCurrent()
+382 |                 - t0) * 1000)
+383 |             DispatchQueue.main.async { [weak self] in
+    |                                              |- warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+    |                                              `- note: explicitly assign the capture list item to silence
+384 |                 guard let self else { return }
+385 |                 self.avatarLoadsInFlight.remove(id)
+
+/workspace/Moment/rust/apps/ios/app/MomentLibraryLinks.swift:758:19: warning: value 'lib' was defined but never used; consider replacing with boolean test [#NoUsage]
+756 |             return
+757 |         }
+758 |         guard let lib else {
+    |                   `- warning: value 'lib' was defined but never used; consider replacing with boolean test [#NoUsage]
+759 |             searchHits = []
+760 |             searchQuery = query
+
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/workspace/Moment/rust/apps/ios/app/MomentHomeGrid.swift:328:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 326 |                         geo.frame(in: .global)
+ 327 |                 }
+ 328 |                 .onChange(of: geo.frame(
+     |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+ 329 |                     in: .global)) { f in
+ 330 |                     rowFrameStore.frames[memo.id] = f
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentHomeMultiSelect.swift:591:22: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+589 |                             geo.frame(in: .global)
+590 |                     }
+591 |                     .onChange(of: geo.frame(
+    |                      `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+592 |                         in: .global)) { f in
+593 |                         frameStore.frames[memo.id] = f
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:567:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+565 |                 ])
+566 |         })
+567 |         .onChange(of: ui.showMenu) { open in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+568 |             // 菜单惰性构建的抢先兜底：预建时点（转场
+569 |             // 落定）未到就打开，立即建整树。
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:572:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+570 |             if open && !ui.menuBuilt { ui.menuBuilt = true }
+571 |         }
+572 |         .onChange(of: editor.settleTick) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+573 |             // 菜单预建的落定触发面（A-7）：转场落定
+574 |             // 拍建整树，此后稳态打开带进出场动画；
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:578:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+576 |             if !ui.menuBuilt { ui.menuBuilt = true }
+577 |         }
+578 |         .onChange(of: ui.bgClosing) { closing in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+579 |             // 出场编排：220ms 后（gen 仍有效且仍在出场
+580 |             // 态）才应用待生效颜色并卸载底表。
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:602:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+600 |                         geo.safeAreaInsets.bottom
+601 |                 }
+602 |                 .onChange(of: geo.size) { newSize in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+603 |                     syncWide(newSize)
+604 |                 }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:605:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+603 |                     syncWide(newSize)
+604 |                 }
+605 |                 .onChange(of: geo.safeAreaInsets.bottom) {
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+606 |                     sb in
+607 |                     // CREATE kb 打点：首次由 0 变非零
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:667:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+665 |         // 制器（置位 push/清空 pop/关闭反向清空，语
+666 |         // 义逐项等价，见 MomentEditorTransition）。
+667 |         .onChange(of: editor.linkFormBlockId) { id in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+668 |             if id != nil {
+669 |                 ui.linkDraft = "https://"
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:786:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+784 |         // 态；token 文本不动（closeMenu 只关菜单
+785 |         // 同界），linkForm 会话独立、不在此列。
+786 |         .onChange(of: ui.showPhotoPicker) { v in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+787 |             if v { editor.slashBlockId = nil }
+788 |         }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:789:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+787 |             if v { editor.slashBlockId = nil }
+788 |         }
+789 |         .onChange(of: ui.showFilePicker) { v in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+790 |             if v { editor.slashBlockId = nil }
+791 |         }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorView.swift:792:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+790 |             if v { editor.slashBlockId = nil }
+791 |         }
+792 |         .onChange(of: editor.showReplacePicker) { v in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+793 |             if v { editor.slashBlockId = nil }
+794 |         }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorViewPanels.swift:336:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+334 |             reportBranch()
+335 |         }
+336 |         .onChange(of: mirror.bgImageFileId) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+337 |             logDerive()
+338 |             reportBranch()
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorViewPanels.swift:340:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+338 |             reportBranch()
+339 |         }
+340 |         .onChange(of: mirror.bgColor) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+341 |             logDerive()
+342 |             reportBranch()
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorViewPanels.swift:500:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+498 |                                         in: .global)
+499 |                             }
+500 |                             .onChange(
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+501 |                                 of: geo.frame(
+502 |                                     in: .global)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:321:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+319 |             // inline / textgroup attach 三面）。
+320 |             // na（非段落）不入账。
+321 |             .onChange(of: mdBranch) { b in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+322 |                 if b != "na" {
+323 |                     DiagLog.shared.log(.info,
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:400:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+398 |                                 block.faceRadius = -1
+399 |                             }
+400 |                             .onChange(of: geo.frame(
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+401 |                                 in: .named("editorScroll")).minX) { x in
+402 |                                 block.faceMinX = x
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:404:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+402 |                                 block.faceMinX = x
+403 |                             }
+404 |                             .onChange(of: geo.frame(
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+405 |                                 in: .named("editorScroll")).minY) { y in
+406 |                                 block.faceMinY = y
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:408:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+406 |                                 block.faceMinY = y
+407 |                             }
+408 |                             .onChange(of: geo.size.width) { w in
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+409 |                                 block.faceW = w
+410 |                             }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:411:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+409 |                                 block.faceW = w
+410 |                             }
+411 |                             .onChange(of: geo.size.height) { h in
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+412 |                                 block.faceH = h
+413 |                             }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:450:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+448 |                                 block.faceRadius = -1
+449 |                             }
+450 |                             .onChange(of: geo.frame(
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+451 |                                 in: .named("editorScroll")).minX) { x in
+452 |                                 block.faceMinX = x
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:454:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+452 |                                 block.faceMinX = x
+453 |                             }
+454 |                             .onChange(of: geo.frame(
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+455 |                                 in: .named("editorScroll")).minY) { y in
+456 |                                 block.faceMinY = y
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:458:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+456 |                                 block.faceMinY = y
+457 |                             }
+458 |                             .onChange(of: geo.size.width) { w in
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+459 |                                 block.faceW = w
+460 |                             }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:461:30: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+459 |                                 block.faceW = w
+460 |                             }
+461 |                             .onChange(of: geo.size.height) { h in
+    |                              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+462 |                                 block.faceH = h
+463 |                             }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:687:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+685 |                     }
+686 |                 }
+687 |                 .onChange(of: geo.size.height) { h in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+688 |                     block.height = h
+689 |                     if liftFaceRadius != nil {
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:693:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+691 |                     }
+692 |                 }
+693 |                 .onChange(of: geo.size.width) { w in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+694 |                     block.rowW = w
+695 |                     if liftFaceRadius != nil {
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:699:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+697 |                     }
+698 |                 }
+699 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+700 |                     in: .named("editorScroll")).minY) { y in
+701 |                     block.frameMinY = y
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:706:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+704 |                     }
+705 |                 }
+706 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+707 |                     in: .named("editorScroll")).minX) { x in
+708 |                     block.frameMinX = x
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:713:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+711 |                     }
+712 |                 }
+713 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+714 |                     in: .global).minX) { x in
+715 |                     block.winMinX = x
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorBlockRow.swift:717:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+715 |                     block.winMinX = x
+716 |                 }
+717 |                 .onChange(of: geo.frame(
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+718 |                     in: .global).minY) { y in
+719 |                     block.winMinY = y
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorHeader.swift:196:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+194 |         // F28-3 锁写者封闭）——
+195 |         .onAppear { dockSession.latchedCompact = liveDockCompact }
+196 |         .onChange(of: scroll.scrollY) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+197 |             // 非会话期锁存跟随实时；会话期不写（冻
+198 |             // 结即 S7 抑制的落点）。值未变不写，免
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorHeader.swift:205:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+203 |             }
+204 |         }
+205 |         .onChange(of: titleControl.focused) { f in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+206 |             // 失焦归位：锁存同步回当刻实时值，分支
+207 |             // 随当刻滚动位置重定（Web 失焦后由后续
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorHeader.swift:211:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+209 |             if !f { dockSession.latchedCompact = liveDockCompact }
+210 |         }
+211 |         .onChange(of: dockCompact) { c in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+212 |             dockSession.flipCount += 1
+213 |             DiagLog.shared.log(.info,
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorHeader.swift:264:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+262 |             Color.clear
+263 |                 .onAppear { measure.headerW = geo.size.width }
+264 |                 .onChange(of: geo.size.width) { w in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+265 |                     measure.headerW = w
+266 |                 }
+
+/workspace/Moment/rust/apps/ios/app/MomentEditorHeader.swift:386:6: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+384 |     .animation(.easeInOut(duration: 0.25),
+385 |                value: expanded)
+386 |     .onChange(of: expanded) { ex in
+    |      `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+387 |         DiagLog.shared.log(.info,
+388 |             "EDIT donecapsule \(ex ? "expand" : "collapse")")
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorMenus.swift:361:18: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+359 |                     .padding(8)
+360 |                 }
+361 |                 .onChange(of: editor.slashSel) { sel in
+    |                  `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+362 |                     // 选中行跟随（Web setSel 的 scroll-
+363 |                     // IntoView nearest 口径；scrollTo
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentEditorModelMd.swift:829:13: warning: initialization of variable 'i' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+827 |         }
+828 |         let cs = Array(line)
+829 |         var i = 0
+    |             `- warning: initialization of variable 'i' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+830 |         // 标题：#{1,6} + 空格
+831 |         if cs.first == "#" {
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/workspace/Moment/rust/apps/ios/app/MomentHome.swift:866:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+864 |             // 行视图生命周期。
+865 |             .onAppear { syncRowRegistry() }
+866 |             .onChange(of: rowSyncSignature) { _ in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+867 |                 syncRowRegistry()
+868 |             }
+
+/workspace/Moment/rust/apps/ios/app/MomentHome.swift:873:14: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+871 |             // 行、回缩带来源）：供桥 diag_tail 复核
+872 |             // 「键盘消失 ⇒ 胶囊回缩」的同源关系。
+873 |             .onChange(of: searchFocused) { open in
+    |              `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+874 |                 if open {
+875 |                     DiagLog.shared.log(.info,
+
+/workspace/Moment/rust/apps/ios/app/MomentHome.swift:895:26: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+893 |                     Color.clear
+894 |                         .onAppear { syncHomeSize(geo.size) }
+895 |                         .onChange(of: geo.size) { s in
+    |                          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+896 |                             syncHomeSize(s)
+897 |                         }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentHomeHeader.swift:140:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+138 |         // 根，fix_home_scroll_perf 随页眉迁入
+139 |         // （观察值只在本树内变化，触发面不变）。
+140 |         .onChange(of: compactP >= 1) { c in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+141 |             DiagLog.shared.log(.info,
+142 |                 "APP home compact \(c ? 1 : 0) "
+
+/workspace/Moment/rust/apps/ios/app/MomentHomeHeader.swift:157:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+155 |         // 呈现异常另有其因；无且 offset 大 =
+156 |         // 真滚动或探针目标漂移）。
+157 |         .onChange(of: compactP == 0) { atTop in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+158 |             DiagLog.shared.log(.info,
+159 |                 "APP home compactband "
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentImageViews.swift:445:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+443 |         // 注册面同钩重注册（实例键随源键走，
+444 |         // 注册表按属主移键、旧键不留残）。
+445 |         .onChange(of: fileId) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+446 |             loader.load(fileId: fileId,
+447 |                         urlString: urlString,
+
+/workspace/Moment/rust/apps/ios/app/MomentImageViews.swift:453:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+451 |             registerFace()
+452 |         }
+453 |         .onChange(of: urlString) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+454 |             loader.load(fileId: fileId,
+455 |                         urlString: urlString,
+
+/workspace/Moment/rust/apps/ios/app/MomentImageViews.swift:659:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+657 |         // fid、已有图块换图——块视图不重建，靠此
+658 |         // 钩 + 闸门键控当场重载，不再恒失败/恒旧图。
+659 |         .onChange(of: block.fileId) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+660 |             loader.load(block: block, library: library,
+661 |                         maxPixel: MediaDecode.blockMaxPixel)
+
+/workspace/Moment/rust/apps/ios/app/MomentImageViews.swift:663:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+661 |                         maxPixel: MediaDecode.blockMaxPixel)
+662 |         }
+663 |         .onChange(of: block.imageURL) { _ in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+664 |             loader.load(block: block, library: library,
+665 |                         maxPixel: MediaDecode.blockMaxPixel)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentMemoBackground.swift:559:15: warning: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
+557 |     override func traitCollectionDidChange(
+558 |         _ previous: UITraitCollection?) {
+559 |         super.traitCollectionDidChange(previous)
+    |               `- warning: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
+560 |         guard traitCollection.userInterfaceStyle
+561 |             != previous?.userInterfaceStyle
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentSplashHost.swift:196:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+194 |             await runTimeline()
+195 |         }
+196 |         .onChange(of: library.didLoad) { ready in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+197 |             if ready && state.dataMs < 0 {
+198 |                 state.dataMs = Clock.ms()
+
+/workspace/Moment/rust/apps/ios/app/MomentSplashHost.swift:204:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+202 |             beginExitIfReady()
+203 |         }
+204 |         .onChange(of: state.gone) { gone in
+    |          `- warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead. [#DeprecatedDeclaration]
+205 |             guard gone else { return }
+206 |             // 淡出走完才置 exited（启动层卸载、探
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+/workspace/Moment/rust/apps/ios/app/MomentStatusBarRoot.swift:198:19: warning: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
+196 |         override func traitCollectionDidChange(
+197 |             _ previous: UITraitCollection?) {
+198 |             super.traitCollectionDidChange(previous)
+    |                   `- warning: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
+199 |             if previous?.userInterfaceStyle
+200 |                 != traitCollection.userInterfaceStyle {
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+objects ok
+ld64.lld: warning: /workspace/Moment/rust/apps/ios/../../target/aarch64-apple-ios/ios/libmoment_ffi.a(8017ddc1302f104c-sqlite3.o) has version 27.2.0, which is newer than target minimum of 17.0.0
+产物: /workspace/Moment/rust/apps/ios/app/build/Moment (29986432 字节)
+  ✅ CPU 为 arm64 系列 — arm64
+  ✅ 文件类型可执行/库 — MH_EXECUTE
+  ✅ BUILD_VERSION 为 iOS — {'platform': 'iOS', 'minos': '17.0.0', 'sdk': '27.2.0'}
+  ✅ 含 LC_RPATH /usr/lib/swift — ['/usr/lib/swift']
+  ✅ 已带代码签名 — {'magic': '0xfade0cc0', 'bytes': 232608, 'blobs': 1, 'cd_magic': '0xfade0c02', 'cd_length': 232584, 'cd_version': '0x20400', 'flags': '0x20002', 'adhoc': True, 'linker_signed': True, 'n_code_slots': 7265, 'n_special_slots': 0, 'identifier': 'Moment'}
+  ✅ ___isPlatformVersionAtLeast 已定义 — defined
+  最低系统 17.0.0 · SDK 27.2.0
+  依赖 dylib 数: 40
+InfoPlist.strings injected (5 locales)
+OK
+OK
+entitlements embedded + validated (aps-environment)
+/* com.apple.actool.compilation-results */
+/workspace/Moment/rust/apps/ios/app/build/carbuild/out/AppIcon60x60@2x.png
+/workspace/Moment/rust/apps/ios/app/build/carbuild/out/AppIcon76x76@2x~ipad.png
+/workspace/Moment/rust/apps/ios/app/build/carbuild/out/Assets.car
+/workspace/Moment/rust/apps/ios/app/build/carbuild/out/partial.plist
+Assets.car injected (icon 3 appearances + LaunchBackground colorset)
+splash vector injected (light)
+splash vector injected (dark)
+weather keys NOT found, bundle without keys
+lang packs injected (5, from web source)
+mathjax asset injected (3.2.2)
+产物: /workspace/Moment/rust/apps/ios/app/build/MomentLiveOpsWidget (301040 字节)
+  ✅ CPU 为 arm64 系列 — arm64
+  ✅ 文件类型可执行/库 — MH_EXECUTE
+  ✅ BUILD_VERSION 为 iOS — {'platform': 'iOS', 'minos': '17.0.0', 'sdk': '27.2.0'}
+  ✅ 含 LC_RPATH /usr/lib/swift — ['/usr/lib/swift']
+  ✅ 已带代码签名 — {'magic': '0xfade0cc0', 'bytes': 2480, 'blobs': 1, 'cd_magic': '0xfade0c02', 'cd_length': 2456, 'cd_version': '0x20400', 'flags': '0x20002', 'adhoc': True, 'linker_signed': True, 'n_code_slots': 73, 'n_special_slots': 0, 'identifier': 'MomentLiveOpsWidget'}
+  ✅ ___isPlatformVersionAtLeast 已定义 — defined
+  最低系统 17.0.0 · SDK 27.2.0
+  依赖 dylib 数: 7
+widget extension compiled + checked only, NOT bundled (BUNDLE_WIDGET_EXT=0; install root-fix)
+-rw-r--r-- 1 root root 15329151 Dec  6 22:47 /workspace/Moment/rust/apps/ios/app/build/Moment-stage2.ipa
