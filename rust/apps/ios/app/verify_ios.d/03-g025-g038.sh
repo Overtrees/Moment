@@ -1113,10 +1113,12 @@ fi
 # 线（三点 = move + 两段 addLine）、描边圆头在
 # 使用点（线宽 2.8），且无 Text 形态的完成字样
 # 被渲染（accessibilityLabel 不在此列）。
+# 改指（0.9.125）：勾使用点随 ✓ 回页眉胶囊自
+# ACC29 迁回 HDR29，本腿改指（锁内容不变）。
 if echo "$GLY29" | grep -qF 'struct CheckmarkGlyph: Shape' \
    && echo "$GLY29" | grep -qF 'var p = Path()' \
    && [ "$(echo "$GLY29" | grep -cF 'addLine')" = 2 ] \
-   && echo "$ACC29" | grep -qF 'lineWidth: 2.8, lineCap: .round' \
+   && echo "$HDR29" | grep -qF 'lineWidth: 2.8, lineCap: .round' \
    && [ "$(grep -cF 'Text("完成")' "$SRC")" = 0 ]; then
   ok "F29-4 打勾矢量形在位（纯 Path、无文字形）"
 else
