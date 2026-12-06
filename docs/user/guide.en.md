@@ -6,11 +6,11 @@ Moment is a note-taking tool you can start writing in the moment you open it: no
 
 Moment comes in two forms: the **Web app** (opened in a browser at canopies-moment.pages.dev) and the **iOS app** (on iPhone / iPad). The two work the same way with only minor differences; each section below says whether it applies to both or differs, and spells out the differences platform by platform where there are any.
 
-## Start Writing (same on both platforms)
+## Start Writing (mostly the same on both platforms; Markdown dual state is current on iOS)
 
 - Open the app and the home screen shows your notes as a stream ordered by time; tap the New button (or the edit entry on any note) to start writing.
 - A note is made of "blocks": paragraphs, headings, to-dos, quotes, bulleted lists, numbered lists, dividers, code blocks, callouts, and various cards. Press Enter at the end of a paragraph and you get a fresh block — no manual formatting needed.
-- Typing `/` opens the command panel, where you can insert 22 kinds of layout blocks, with search and recently used items.
+- Typing `/` opens the command panel, where you can insert layout blocks, with search and recently used items. On iOS, Markdown syntax blocks use an edit/render dual state: the edit state keeps the syntax skeleton, pressing Enter after editing the text applies it, and tapping the rendered result returns to editing; this dual-state behavior is not yet enabled in the production Web app.
 - You can also just write in Markdown: `**bold**`, `*italic*`, `~~strikethrough~~`, and inline code render automatically; highlights (==like this==), math formulas, [[wiki links]], footnotes, and superscripts/subscripts are supported too.
 - The title sits in the capsule at the top of the note — tap it to edit; while you edit, a long title widens elastically from the center, so it never feels cramped no matter how long it gets.
 
@@ -29,18 +29,18 @@ Moment comes in two forms: the **Web app** (opened in a browser at canopies-mome
 - The layout follows screen width: narrow screens get a timeline list, landscape/tablet gets three columns of square cards, and wide screens get four — the Web app follows the browser window width, the iOS app follows the device and its orientation.
 - **Two-column editing**: on wide screens the editor splits into two columns — the left and right columns are independent areas where you can write different content and scroll separately, without affecting each other. The Web app shows this in a wide desktop browser window; the iOS app shows it on iPad; on phones, both are single-column.
 
-## Exporting a Single Note (one difference)
+## Exporting Notes (one difference)
 
-Any note can be exported on its own as Markdown, HTML, or PDF (from that note's export menu). Markdown suits further editing and moving elsewhere; HTML/PDF keep the cards' laid-out appearance, suiting sharing and printing.
+Any note can be exported on its own as Markdown, HTML, or PDF (from that note's export menu); long-press on the home screen to enter multi-select and export several notes either as a ZIP with one file per note or combined into a single file. Markdown suits further editing and moving elsewhere; HTML preserves the cards' laid-out appearance as far as possible, and PDF does the same while adapting pagination to the page, suiting sharing and printing.
 
-- **The only difference is how the PDF is produced**: the Web app generates it through the browser's print flow (the print dialog opens; choose "Save as PDF"); the iOS app generates the PDF file directly in the app. The exported content and layout are the same on both.
+- **The only difference is how the PDF is produced**: the Web app generates it through the browser's print flow (the print dialog opens; choose "Save as PDF"); the iOS app generates the PDF file directly in the app. Both preserve content and layout as far as possible, and PDF page breaks may differ from the on-screen layout.
 
 ## Deleting and the Recycle Bin (same on both platforms)
 
 - Deleting a note does not erase it outright: it first lands in the **recycle bin** (Settings → Data → Recycle Bin; the entry shows how many notes are inside).
 - In the recycle bin you can **restore** any note back to the home screen; and if you regret a deletion right after doing it, the banner on the home screen lets you undo it directly.
 - When you are sure you don't want a note, **delete it permanently** in the recycle bin (multi-select batch deletion is supported). Permanent deletion also removes attachment files that only that note referenced and nothing else uses — once done, this cannot be undone.
-- Notes in the recycle bin **never expire automatically** and are never permanently deleted on their own; they stay there until you restore or permanently delete them by hand.
+- Notes pending deletion for more than 30 days are **permanently deleted automatically** at launch (on by default, and can be turned off in the recycle bin); you can also restore or permanently delete them by hand before then.
 - Notes in the recycle bin are still part of your backups: a ZIP export includes them, and after an import they are still sitting in the recycle bin. For backup and data details, see [Data Safety](./data-safety.en.md).
 
 ## What You Can Adjust in Settings
@@ -49,18 +49,18 @@ The Settings page has the same structure on both platforms: Appearance → Data 
 
 - **Font size (differs)**: the iOS app follows the system font size by default (adjust it in the system's Display & Brightness or Accessibility settings), or you can pick an in-app size in Settings to override the system; the Web app switches directly among three sizes (Small / Medium / Large) in Settings and does not follow the system.
 - **Language (same)**: five languages — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system.
-- **Note background color (same)**: 8 colors to choose from; the gradient at the top adapts to the background color automatically.
-- **Avatar (same)**: a dinosaur avatar by default; you can replace it with your own image (long-press to enter the editing state, then change it).
-- **Weather (differs)**: both platforms show weather on the home screen, and both need location access (declining location does not affect note-taking; you just get no weather info). The difference is in Settings: the iOS app has a "Weather" item in the Data section of Settings, where you can check its status and enter your own weather service key; the Web app has no weather setting — the weather service is configured at deployment time and needs nothing from you.
+- **Note background (mostly the same)**: 8 background colors to choose from; the gradient at the top adapts to the background color automatically. On iOS, an individual note can also use a background image.
+- **Avatar (same)**: a dinosaur avatar by default; you can replace it with your own image (long-press to enter the editing state, then change it). Per-note avatars move with ZIP backups; the home-screen profile avatar stays on this device and does not move with backups.
+- **Weather (differs)**: both platforms show weather on the home screen; both first request device/browser location and fall back to coarse IP-based location if that is unavailable (declining location does not affect note-taking, but weather may still use IP-based location). The difference is in Settings: the iOS app has a "Weather" item in the Data section of Settings, where you can check its status and enter your own weather service key; the Web app has no weather setting — the weather service is configured at deployment time and needs nothing from you.
 - **Gesture overview (same)**: the "Tips" section of Settings has a gesture preview page where you can look through operations like long press and drag before using them.
 
 ## Backup and Migration (same entry point; how you handle the file differs)
 
-On both platforms you export/import ZIP backups under **Settings → Data → Backup**: one ZIP contains all your notes, images, attachments, and avatar. When switching devices, export on the old device and import on the new one.
+On both platforms you export/import ZIP backups under **Settings → Data → Backup**: one ZIP contains all your notes, images, attachments, and per-note avatars; the home-screen profile avatar stays on this device and does not move with backups. When switching devices, export on the old device and import on the new one.
 
 - **Saving the export**: on iOS, the export goes through the system share sheet — save it to Files, AirDrop it, or send it to yourself; on Web, the export is a browser download that lands in your browser's download folder.
 - **Picking the file to import**: on iOS you choose the ZIP with the system file picker; on Web you click Import and pick a local file. Both platforms validate the whole package before importing.
-- **Note**: importing replaces **all** data on the current device wholesale (it is not a merge). Before importing, export a copy of your current content as a fallback. Details in [Data Safety](./data-safety.en.md).
+- **Note**: after validation, you can choose to **merge** (preview additions first, skip identical content, and bring conflicts in as copies) or **replace all** data on the current device. Before choosing full replacement, export a copy of your current content as a fallback. Details in [Data Safety](./data-safety.en.md).
 
 ## Two Small Notes
 

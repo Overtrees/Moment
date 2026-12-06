@@ -1,7 +1,7 @@
 # Moment Rust Web 回归测试矩阵
 
-> **文档元信息**：状态【现行】· 适用端【Web】· 最近核对 2026-12-02
-> 定位：Rust Web 回归测试矩阵与守门清单：一键全量、静态门与探针覆盖面。
+> **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-06
+> 定位：Rust Web 回归测试矩阵与守门清单：一键全量、静态门与探针覆盖面；原生桥景测试面见第三节。
 > 事实源：Web 回归覆盖面以本文为准；更新触发：冒烟/探针增删或判据变更时。
 
 
@@ -12,11 +12,16 @@
 iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四章。
 任一 ✗ 或脚本异常 → 总结为 SOME SUITES FAILED 并以非零码退出。
 
-执行机位：全量在 **tree** 机器执行（口径以 `DEVELOPMENT.md` 三与
+执行机位：全量在验证机执行（口径以 `DEVELOPMENT.md` 三与
 `docs/WORKFLOW.md` 2.2 为准，本机只做编译级自检）。本文矩阵各行内
-带日期的历史登记中出现的「box」指当时在用的 Simular Box——该机已
-退役（2026-12-02，用户裁定不再充值、统一由 tree 接替），历史登记
+带日期的历史登记中出现的「box」指当时在用的旧云机——该机已
+退役（2026-12-02 裁定不再充值、统一由验证机接替），历史登记
 不回改、按此对照读。
+
+验证合并跑口径：全量验证不按线/批逐个跑，各线只做落码 +
+本线定向断言/探针，全量门禁在合流后的统一树上合并跑一次
+（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
+禁固定睡眠）与桥景测试面见第三节。
 
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
 ——核对五语言包键集一致、样式四模块齐全且拼接顺序
@@ -137,3 +142,46 @@ probe_undo_granularity。
 > probe_slash 系列、probe_title_fs、probe_title_ghost、
 > probe_title_tapmap、probe_twocol_matrix / probe_twocol_mix、
 > probe_wave1 等专项探针已删，仅存 git 历史（本登记即其索引）。
+
+## 三、探针与桥景纪律
+
+### 探针就绪门（Web 探针起手纪律）
+
+首交互**禁固定睡眠**：导航后开屏覆盖窗约 1.5 秒、退场
+时刻逐次漂移，固定 700/900ms 定时起手会落入覆盖窗内，
+交互被覆盖层吞掉、探针报假红。统一就绪门：等开屏退场
++ 编辑根/目标根落定（条件轮询，上限 15 秒）→ 交互 →
+落焦/效果验证 → 未达重点一次。新探针起手即带门；存量
+固定睡眠起手已逐支普查整替（补门/已设门/不需门逐支
+列账），整替时判据不动、原版负对照同签名复红才算定因。
+链形见 `docs/WORKFLOW.md` 8.9。
+
+### 桥景清单与调用法（原生测试面）
+
+调用口径与 `docs/WORKFLOW.md` 5.4 同源，此处只留测试面
+要点：桥只在 App 前台在线，后台时段的 app_offline 不作
+失败结论；核心编辑场景（`md_dual_state` /
+`md_dual_state_cycles` / `hashtag_pill_roundtrip` /
+`enter_split` / `slash_menu_flow`）为 UITest 驱动景——
+`uitest_run` dryRun 取 actionToken（60 秒有效）→ 带
+token 实跑 → `uitest_get_result` 取结果；scenarios 景
+（如 `editor_selection_crossline`）结果走
+`scenarios_get_result`，两类结果通道勿混。
+`snapshot_restore_drill` 须显式 `armRestore: true`
+武装。`export_probe` 现行 **127 项**。每版装机后固定包
+一趟跑完（export_probe 全项 + 核心桥景），交付前先桥上
+真打开编辑页验证——清单与门控见 `docs/WORKFLOW.md` 8.6；
+iOS 出包质量门见同文件第四章。
+
+### 量法定罪新例
+
+- **开屏退场窗**：三支探针首交互以固定睡眠落在开屏
+  覆盖窗内而假红，对照实验同机同窗可复现、产品码零
+  改动；根治为就绪门整替（上节）。结论：导航后首交互
+  的等待必须是条件门，固定时长在退场漂移面前恒不可靠。
+  报告：`docs/reports/probe_drift_rootfix_20261206.md`。
+- **判词伪影**：场景期望写于旧口径、产品已按新口径
+  改判时，红项是期望未同步的伪影而非产品缺陷——定罪
+  前先核期望与现行口径的血统；景侧问题只改景并注
+  血统，proven 为产品 bug 才动产品码。桥景与探针红
+  一律先过此判读（链形见 `docs/WORKFLOW.md` 8.4）。

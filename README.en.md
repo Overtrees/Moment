@@ -50,13 +50,13 @@ Moments like these:
 
 ### 📝 Write
 - Paragraphs, headings, todos, quotes, bulleted and numbered lists, dividers, code blocks, and callout blocks
-- Image-text cards, image cards, galleries, and file attachments (images render inline; PDFs, Word documents, etc. open via the system share sheet), plus music cards (paste a link or use the slash command; metadata is fetched through a Cloudflare Worker and may be unavailable in some regions)
+- Image-text cards, image cards, galleries, and file attachments (images render inline; PDFs, Word documents, etc. open via the system share sheet), plus music cards (paste a link or use the slash command; metadata is fetched through a proxy service and may be unavailable in some regions)
 - Title capsule: centered text, tap to edit, stretches elastically from the center while you type
-- Slash command palette: 22 layout commands, with search and recently used
+- Slash command palette: insert layout blocks with search and recently used items. On iOS, Markdown syntax blocks use an edit/render dual state: the edit state keeps the syntax skeleton, pressing Enter after editing the text applies it, and tapping the rendered result returns to editing; this dual-state behavior is not yet enabled in the production Web app
 - Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, footnotes, superscript and subscript; [[wiki-links]] are tappable and jump to the linked note, and notes linking to the current one are computed automatically as backlinks)
 - Adding or replacing images requires a long press to enter the card's edit state first — a deliberate guard against accidental changes; the same applies to changing your avatar
 - Long-press a block to drag and reorder it; long-pressing a block you are editing selects text instead, never drags
-- Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling
+- Export notes as Markdown, HTML, or PDF; long-press on the home screen to enter multi-select and export several notes either as a ZIP with one file per note or combined into a single file. Markdown keeps semantic content and representable media links; HTML preserves the editor's card structure and styling as far as possible, and PDF does the same while adapting pagination to the page
 
 ```md
 > [!TIP]- Custom title
@@ -71,27 +71,27 @@ $$
 [^source]: The footnote text goes here.
 ```
 
-`> [!TIP]+ Title` starts expanded, `-` starts collapsed. Legacy emoji shortcodes like `:smile:` and retired custom markers (such as `!!tip`, `#tag`, `$tag$`, `->center<-`) are shown verbatim and never converted or rewritten.
+`> [!TIP]+ Title` starts expanded, `-` starts collapsed. `#tag` is the current tag syntax: on iOS it appears as blue text in the note body and as a capsule on cards; on Web it appears in the body as a capsule that includes the `#`. Legacy emoji shortcodes like `:smile:` and retired custom markers (such as `!!tip`, `$tag$`, `->center<-`) are shown verbatim and never converted or rewritten.
 
 ### 👀 Read
 - Home is grouped by time, with pinning and expand/collapse for long groups, and full-text search at the top covers Chinese and English alike
-- Portrait phones keep the timeline list; on landscape, tablets, and wide desktops the home becomes a multi-column card grid (three columns, four from 1280px up) and the editor two-column: each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order. Narrow landscape phones stay single-column
+- Portrait phones keep the timeline list; on landscape, tablets, and wide desktops the home becomes a card grid (three columns, four from 1280px up). When there is enough width, the editor becomes two-column, while narrow landscape screens keep the editor single-column: in two-column mode each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order
 - Tap an image to open its image page at full size; double-tap or pinch to zoom, and GIFs play automatically
 - Image-text cards detect file types automatically: images show the original, other files open on tap
 - Returning from the editor, the home view slides in following from the right
 
 ### 💾 Store
 - Local by default: notes live only on your device (in the browser's local storage on Web, in the app's own data area on iOS), and the two platforms' data is independent — nothing syncs automatically
-- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package, then replace everything
-- Recycle bin: deleted notes land in the recycle bin (Settings → Data) first, where any of them can be restored; permanent deletion happens only there, by hand — nothing expires automatically
+- ZIP export/import (includes all notes, images, attachments, and per-note avatars; the home-screen profile avatar stays on this device and does not move with backups) from Settings → Data → Backup; after whole-package validation, an import can either merge (preview additions first, skip identical content, and bring conflicts in as copies) or replace everything
+- Recycle bin: deleted notes land in the recycle bin (Settings → Data → Recycle Bin) first, where any of them can be restored; notes pending deletion for more than 30 days are permanently deleted automatically at launch (on by default, and can be turned off in the recycle bin), or can be permanently deleted by hand
 - Works offline: after the first visit, the app is pre-cached by a Service Worker, so you can open, edit, and save notes with no connection (network features such as weather and link/music card fetching excluded)
 
 ### 🎨 Tune
 - Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.en.md))
 - Interface language: five choices — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system
-- Note background colors (8 choices, with the header gradient adapting automatically)
-- Weather appears on the home screen; it needs location and network, and denying location never affects note-taking
-- Avatar (a dinosaur by default; customizable, and included in ZIP backups)
+- Note backgrounds (8 colors, with the header gradient adapting automatically; on iOS, an individual note can also use a background image)
+- Weather appears on the home screen; it needs network access and uses device/browser location or coarse IP-based location (see Privacy for how location data is used)
+- Avatar (a dinosaur by default and customizable; per-note avatars are included in ZIP backups, while the home-screen profile avatar stays on this device and does not move with backups)
 - The interface follows your system's light/dark appearance; frosted-glass styling falls back gracefully based on transparency preference and browser capability while keeping readable edges
 
 ---
@@ -133,7 +133,7 @@ $$
 ## Privacy
 
 - By default, notes and attachments are stored locally on your device; nothing is uploaded to any account, and there is no cloud backup — notes only move between your device and ZIP files you export yourself. Exported ZIP backups are currently not client-side encrypted.
-- The weather feature automatically requests browser geolocation; if that is unavailable it falls back to IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback).
+- The weather feature first requests device/browser location; if that is unavailable it falls back to coarse IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback). Denying location does not affect note-taking, but weather may still use IP-based location.
 - Link metadata and image proxy requests send the target URL to `mynote.overtrees.workers.dev`; that Worker's implementation is not in this repository, so its logging, forwarding, and retention policies cannot be confirmed from here.
 
 ---
@@ -155,13 +155,13 @@ In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to W
 
 ### Three places the platforms implement differently (same effect, different approach)
 
-- **Local storage**: on Web, SQLite in the browser (OPFS SAHPool, with storage moved into a Worker) as the primary store plus an IndexedDB mirror in dual-write (dual-write observation until 2026-12-12, then decided by the reconciliation criteria); attachments are stored as files. On iOS, a single SQLite store inside the app. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
+- **Local storage**: on Web, SQLite in the browser (OPFS SAHPool, with storage moved into a Worker) is the primary store, with differential mirroring to IndexedDB in dual-write and reconciliation on cold start; attachments are stored as files. On iOS, there is a single SQLite store inside the app. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
 - **Math**: on Web, the Rust core renders formulas to MathML in pure Rust, with no KaTeX JavaScript runtime; on iOS, MathJax renders to SVG inside JavaScriptCore.
 - **Splash**: the Web splash lasts 1.5 seconds in total (including the readiness wait); iOS uses a native splash — the two duration figures intentionally differ.
 
-Pushing to GitHub follows the classic-PAT keyring flow in [`PUSH.md`](./PUSH.md) (in Chinese). The test matrix is in [`TESTING.md`](./TESTING.md) (in Chinese).
+Development rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese); the test matrix is in [`TESTING.md`](./TESTING.md) (in Chinese).
 
-The iOS app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129).
+The iOS app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`.
 
 Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected. The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files).
 

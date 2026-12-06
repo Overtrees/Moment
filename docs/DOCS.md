@@ -21,7 +21,7 @@
 - [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
 - [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。【双端】
 - [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。【Web】
-- [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。【双端 · 同治】
+- [`PUSH.md`](../PUSH.md) — 跳转页：推送流程已并入 WORKFLOW 3.7，钥匙串规矩见 WORKFLOW 2.4。【双端 · 同治】
 - [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。【双端】
 - [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。【双端】
 
@@ -38,6 +38,20 @@
 
 - [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
 - [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
+- [`docs/retrospect-2026-12-03-06.md`](./retrospect-2026-12-03-06.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现、纪律新增与未收口项。
+
+### 主题链（reports 内按链查，结论先行）
+
+证据层按主题成链；查一条链先读链尾结论报告与长期文档承接点，过程报告只在追溯时翻。已结链定期打包入 `docs/archive/`（见下「历史链归档」），在途链留在 reports：
+
+- **MD 双态与菜单**：`fix_editor_md_dual_state_20261205.md`（双态整批）→ `audit_md_menu_census_20261205.md`（逐项普查）→ `fix_native_123_verdicts_20261205.md`（hashtag 蓝字形、拾起打磨）；现行口径 `DESIGN.md` 编辑器节。
+- **游程呈现**：`fix_run_decor_carrier_20261205.md`（片段工厂契约 + presentFromModel）→ `fix_run_present_residuals_20261205.md`（成员真值）；教训入 `DEVELOPMENT.md` 六章 35–37。
+- **导出保真**：`audit_export_fidelity_20261203.md` → `impl_export_snapshot_rewrite_20261203.md`（整链重写）→ `audit_export_md_fidelity_20261205.md`（MD 树派生）；PDF 阶段二计划 `plan_pdf_selfdraw_stage2_20261204.md`（未启动）。
+- **工具栏与键盘停靠**：`release_0.9.125.md`（悬浮胶囊恢复、停靠认键盘真高、附件条退役）；教训入 `DEVELOPMENT.md` 六章 41/43。
+- **Web 合流批**：`deploy_web_merge_batch_20261203.md` 起八份部署账至 `deploy_web_batch7_20261205.md`（现行生产戳）；版本账见 `CHANGELOG.md` Web 节。
+- **探针与门禁**：`probe_drift_rootfix_20261206.md`（就绪门根治）；纪律入 `TESTING.md` 三节与 `docs/WORKFLOW.md` 8.9。
+- **状态栏**：`fix_statusbar_dynamic.md` 起采样/回滚多轮（`fix_statusbar_*` 共 12 份）；现行口径 `DESIGN.md`。
+- **标题胶囊**：`fix_title_*` 链（居中/截断/落点多轮）；现行口径 `DESIGN.md` 编辑器节。
 
 ### 工程治理（清单与门禁）
 
@@ -70,13 +84,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（534 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（535 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（240 份）
+### fix_* — 修复线（237 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -132,10 +146,8 @@
 - `fix_diag_pages_narrow.md` — AUD-C-02 落码：诊断页与日志视窗页纳入宽屏 720 收窄
 - `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
 - `fix_docs_index_generated_20261202.md` — 索引 B1 改造落地：DOCS §三脚本生成化与 D3 改判生成一致性（fix_docs_index_generated_20261202）
-- `fix_docs_meta_placement_20261202.md` — 文档元信息位置改判 + README 总览定位收拢（2026-12-02）
 - `fix_docs_naming_unify_20261202.md` — 根目录文档命名统一（D8 落地，2026-12-02）
 - `fix_docs_redlines_handover_20261202.md` — 红线/口径「AI 交接可读性」审计与补齐（2026-12-02）
-- `fix_docs_simular_retire_20261202.md` — Simular Box 退役口径落文：现行层机位表述清点与改判
 - `fix_docs_structure_20261202.md` — 全仓文档结构梳理：规范立版 + 分批套改（fix_docs_structure_20261202）
 - `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页 + 英文 README（2026-12-02）
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
@@ -249,7 +261,6 @@
 - `fix_run_decor_todo_hashtag_20261205.md` — 游程呈现层合并根治线报告（fix_run_decor_todo_hashtag_20261205）
 - `fix_run_present_residuals_20261205.md` — 122 根治线：121 装机四残件 + 桥验三红 代码层故障清单与根治
 - `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
-- `fix_scenario_adjudicate.md` — 场景量法定罪修正（fix_scenario_adjudicate）
 - `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
 - `fix_scenario_row_lookup_20261204.md` — fix_scenario_row_lookup — 桥场景行查找折叠口径补齐（多选两景折叠盲区根治）
 - `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
@@ -321,7 +332,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（73 份）
+### audit_* / audit2_* — 审计线（70 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -380,9 +391,6 @@
 - `audit_patch_debt.md` — 补丁债全仓普查总册（audit_patch_debt）
 - `audit_perf_data_20261130.md` — 全面排查：性能/响应性 + 数据四性专项审计（2026-11-30）
 - `audit_product_dimensions_20261203.md` — 产品维度审计（2026-12-03，双端，只审计未落码）
-- `audit_readme_optimization2_20261202.md` — README 再优化审计（第二轮）
-- `audit_readme_product_coverage_20261202.md` — README 产品覆盖审计（2026-12-02）
-- `audit_readme_redundancy_20261202.md` — README 全面冗余排查与合并 — 逐项账与待裁清单
 - `audit_responsive_report.md` — 多端/多场景 UIUX 自适应审计（Rust Web vs 原版）
 - `audit_safearea_report.md` — Mynote Rust Web 版 · 安全区动态适配专项审计报告
 - `audit_scroll_report.md` — Mynote Rust Web 版「滚动监听」全面审计报告
@@ -622,16 +630,23 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（38 份）
+### 其他单件 / 小组（45 份）
 
-未入上列命名线的单件与小组（本组前缀实况：merge 7、eval 5、verify 3、chore 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 8、merge 6、eval 5、verify 3、chore 2、align 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
-- `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
 - `ci_diag_8c143c5.md` — CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
 - `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）
+- `deploy_web_batch7_20261205.md` — Web 批七部署报告（S5 收口：合流 + tree 全量验证 + 部署）
+- `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
+- `deploy_web_merge_batch3_20261203.md` — Web 合流部署批三轮终局报告（2026-12-03）
+- `deploy_web_merge_batch4_20261204.md` — Web 合流部署批四轮终局报告（2026-12-04）
+- `deploy_web_merge_batch5_20261204.md` — Web 合流部署批五轮终局报告（2026-12-04）
+- `deploy_web_merge_batch6_20261205.md` — Web 合流部署批六轮终局报告（2026-12-05）
+- `deploy_web_merge_batch_20261203.md` — Web 合流部署批终局（deploy_web_merge_batch_20261203）
+- `deploy_web_scrolltrace_20261205.md` — Web SCROLLTRACE 埋点部署报告（2026-12-05，部署完成）
 - `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
@@ -647,9 +662,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `merge_09117_20261204.md` — 0.9.117 合流账（2026-12-04）
 - `merge_09118_20261205.md` — 0.9.118 合流账（2026-12-05）
 - `merge_09119_20261205.md` — 0.9.119 合流账（2026-12-05）
-- `merge_09120_20261205.md` — 0.9.120 合流账（2026-12-05）
 - `moment-visual-language.md` — Mynote 视觉规范：响应式布局、导出一致性与玻璃材质
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
+- `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
@@ -723,6 +738,18 @@ Diag 日志体系、打点与诊断页相关专项。
 
 - **reports 原文：保留（现 432 份），删除 0**——历史证据层，原文不改写（本轮仅 release_0998 改名一笔，见覆盖排查报告）。
 - **现行层瘦身（2026-12-02 数量梳理，追加处置）：** `moment-visual-language.md` 与 `engineering-notes.md` 两份原版文档已自 `docs/` 降级移入 `docs/reports/` 证据层（前者现行内容已并入 `DESIGN.md` §一/§五，后者仍有效语义已由现行规范承接），全仓指针（README / CONTEXT / 本页 / 设计规范出处）同步改指；`docs/reports/audit_parts/` 五份分片整组移入 `docs/archive/audit-full-parts/` 打包收纳。整理后现行层 = 根 8 份 + `docs/` 4 份 + 模块内 8 份。
-- **建议归档候选：已执行（2026-12-02，用户裁定）。** 上条候选整批按链打包入 `docs/archive/`（godfile-split / landing / selftest / bridge / slash / audit-batches 六链共 38 份，链首各留 `INDEX.md`），每条链已挂到对应现行文档（DEVELOPMENT 一.12 / CONTEXT / WORKFLOW 5.4 / 本页第二节），README 两版未加。归档账详见 `archive_docs_batch_20261202.md`；候选原始清单见 `audit_docs_coverage_20261202.md` 第九节。
+- **建议归档候选：已执行（2026-12-02，用户裁定）。** 上条候选整批按链打包入 `docs/archive/`（godfile-split / landing / selftest / bridge / slash / audit-batches 六链共 38 份，链首各留 `INDEX.md`），每条链已挂到对应现行文档（DEVELOPMENT 一.12 / CONTEXT / WORKFLOW 5.4 / 本页第二节），README 两版未加。归档账原文 archive_docs_batch_20261202.md 已于 2026-12-06 精简批删除（结论即本账）；候选原始清单见 `audit_docs_coverage_20261202.md` 第九节。
 - **《教训沉淀》合并：已落（2026-12-02，用户裁定）。** 原独立文件《教训沉淀》已并入 `DEVELOPMENT.md` 第六章「教训沉淀」（按主题分 6.1–6.5 小节、条号沿原编号、与红线重复者只留规范口径、本章补 1 条签名校验新条），独立文件已删除（git 历史可溯、不留空壳）；全仓引用已同步改指 DEVELOPMENT.md 对应章节（README、CONTEXT、CHANGELOG、架构设计、设计规范、WORKFLOW、上期回顾与本页）；docs/reports 历史报告原文内的旧称谓按证据层原样保留。
 - **新增：本页 `docs/DOCS.md`**，与 `docs/WORKFLOW.md` 新增「可复用链路」节同批落。
+
+## 处置账（2026-12-06 精简批）
+
+- **背景**：reports 四天内 432→534 份，提炼断档（结论只活在单篇报告）、现行层多处停在 12-02、三棵树文档分叉。本批以 release/0.9.125 树为文档真源统一处置。
+- **沉淀补齐**：阶段回顾第三期（12-03→06）；CHANGELOG 补 iOS 0.9.103–113 与 Web 批一至批七；CONTEXT 现行状态更新并去重两节（红线/索引单点维护）；DEVELOPMENT 红线编号撞车消解（R50 合流硬门 / R51 断言随变更 / R52 读代码定因）+ 教训 30–43；WORKFLOW/DESIGN/ARCHITECTURE/TESTING 现行口径补齐，WORKFLOW §八可复用链路扩至 8.6–8.11（发布 E2E / 合流硬门 / 计数锁改判 / 探针就绪门 / 清盘规矩 / 分片传输）。
+- **README 与用户文档**：中英 README 11 处过时修正（命令数、hashtag、导出多选、导入合并、回收站自动清理、头像范围、背景图、天气 IP 定位、双写日期、英文版版本号、开发者节口径）；`docs/user/` 指南与数据安全页同源修正。
+- **证据回收**：Web 八次部署报告与导出整链重写报告自 deploy 分支/历史提交回收入 `docs/reports/`（此前引用悬空、索引缺席），共 10 份。
+- **合并**：`PUSH.md` 并入 WORKFLOW 3.7，原文件保留跳转页；现行层指针全量改指。
+- **删除 8 份**（零引用、结论已承接的过程件）：archive_docs_batch_20261202.md、audit_readme_optimization2_20261202.md、audit_readme_product_coverage_20261202.md、audit_readme_redundancy_20261202.md、fix_docs_meta_placement_20261202.md、fix_docs_simular_retire_20261202.md、fix_scenario_adjudicate.md、merge_09120_20261205.md。其余低价值候选（adjudicate/merge/治理过程件）均有引用承接，不删原文，随主题链打包批移动归档（移动不改名、不断链）。
+- **导航**：本页 §二新增「主题链」节（链尾结论报告 + 长期文档承接点）；§三名录脚本重生成。
+- **纪律新增**（入 DEVELOPMENT 七章口径）：结案即提炼——一条线收官时结论按去向写入长期文档（操作链路→WORKFLOW、机制教训→DEVELOPMENT 六章、UI 定案→DESIGN、版本账→CHANGELOG），报告只留证据；retrospect 每期逐份过「已提炼/已归档/仍在途」；reports 已结主题链定期打包入 archive，恒定在途规模。
+- **下一批**：reports 已结主题链物理打包（statusbar / title-capsule / undo / seed / docs-governance / ci-gates 等，链首 INDEX 沿既有形态）；WORKFLOW 既有运维段机器名逐处核对中性化。

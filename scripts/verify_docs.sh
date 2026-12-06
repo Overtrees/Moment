@@ -409,6 +409,7 @@ CUR_LAYER = [
     "docs/user/troubleshooting.en.md",
     "docs/retrospect-2026-11-21-27.md",
     "docs/retrospect-2026-11-25-12-02.md",
+    "docs/retrospect-2026-12-03-06.md",
     "rust/apps/storage-worker/PHASE2_REPORT.md",
     "rust/apps/storage-worker/PHASE3_DESIGN.md",
     "rust/apps/storage-worker/PHASE3_REPORT.md",
