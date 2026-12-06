@@ -54,7 +54,16 @@ fn package(
         version: 1,
         attachments: meta,
     };
-    moment_core::write_backup_zip(&backup, &manifest, &files).unwrap()
+    // 流式写出单点（主干合并批：整包 API 已退役）
+    moment_core::write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
+        &backup,
+        &manifest,
+        None,
+        &mut files,
+    )
+    .unwrap()
+    .into_inner()
 }
 
 fn tmp_zip(tag: &str, bytes: &[u8]) -> PathBuf {

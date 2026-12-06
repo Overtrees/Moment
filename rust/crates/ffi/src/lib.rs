@@ -957,8 +957,16 @@ mod tests {
                 version: 1,
                 attachments: BTreeMap::new(),
             };
-            moment_core::write_backup_zip(&backup, &manifest, &BTreeMap::new())
-                .unwrap()
+            // 流式写出单点（主干合并批：整包 API 已退役）
+            moment_core::write_backup_zip_to(
+                std::io::Cursor::new(Vec::new()),
+                &backup,
+                &manifest,
+                None,
+                &mut BTreeMap::new(),
+            )
+            .unwrap()
+            .into_inner()
         }
         let dir = std::env::temp_dir().join(format!(
             "moment-ffi-merge-test-{}",
