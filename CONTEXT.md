@@ -65,24 +65,28 @@
 
 ## 当前状态（2026-12-06）
 
-- **iOS 原生现行 0.9.125**（build 152）：工具栏口径纠正——MD 条
-  恢复悬浮胶囊形态（无条形底衬、随键盘显隐）、停靠认键盘通知
-  真实帧高，系统附件条整套退役，完成钮回页眉竖向胶囊原位；
-  含 0.9.124 对 0.9.123 编辑页闪退的热修。近版脉络（0.9.103–
-  0.9.124：种子集改判与落盘态账本、拆分豁免清零、导出整链
-  重写、多选/合并导入/回收自动清理、PDF 生成面两轮整替、
-  MD 双态模型、文本层原生化）逐版见 CHANGELOG 与各 release
-  报告。出包机位验证机优先、本机兜底。
+- **iOS 原生现行 0.9.126**（build 153）：相对 0.9.125 无交互新改；
+  组版含导出 HTML 圆勾选与 MD 渲染勾选 22 圆 / 44 热区对齐，
+  以及与 Web 同批的导出 MIME 嗅探消费面。近版脉络（0.9.103–
+  0.9.125：种子集、导出整链、MD 双态、游程原生化、工具栏悬浮
+  胶囊恢复）见 CHANGELOG 与各 release 报告。出包机位验证机
+  优先、本机兜底；adhoc 包装机需重签。
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
-  整树合入 `main`，`main` 自此为双端代码与文档真源；后续
-  发布支自 `main` 分出、合回 `main`，不再长期三树分叉。
-  处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `0d541c9a88`**（部署树 HEAD
-  `1cd1a69ac4754e03a2fd1a7c878f024724088249`）：Web MD
-  双态套用、正文 hashtag 蓝字形、`pin_guide` / `idb_split`
-  盘上收敛已部署到 https://canopies-moment.pages.dev。
-  批七游程重构（行内派生收敛/游程宿主化/虚拟选区引擎退役）+
-  字数新口径及批一至批六与 SCROLLTRACE 部署账见 CHANGELOG。
+  整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
+  自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
+- **Web 生产现行戳 `8af50a7820`**（部署树 HEAD `a6ba3d1a`）：
+  MD 双态（含分割线 / 块级公式）、待办预览翻勾、AL-7 落点与
+  Home/End 收本块、导出 HTML 圆勾选、导出图 MIME 嗅探补
+  `text/plain`，以及消费方套马收口后的线上复验全绿，已部署到
+  https://canopies-moment.pages.dev。批七游程重构与更早合流批
+  见 CHANGELOG；部署账见 `deploy_web_batch8_20261206.md`。
+- **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
+  Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
+  勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`
+  24→25）与 wasm 预算按 8KiB 粒度续加；日常回归按
+  `--from-diff` / 场景切片分流。细节见 `CHANGELOG.md`、
+  `release_0.9.126.md`、`deploy_web_batch8_20261206.md`；
+  可复用分诊与锁面收口见 `docs/WORKFLOW.md` §8.13–8.14。
 - **SQLite 双写观察期（带旗标口径，2026-11-28 恢复）**：SQLite 主写
   + IDB 差量镜像，冷启对账收敛；恢复首启有库纪元新鲜度门判旧重迁。
   退出判据（2026-12-03 改判为纯计数器口径）：计数器部署日起
@@ -108,33 +112,20 @@
 > 已部署项改记现行基线；未结项只保留现状与门控，不得删。
 
 
-- Web MD 双态 / hashtag 蓝字形 / `pin_guide` / `idb_split`
-  已部署到生产 https://canopies-moment.pages.dev（HEAD
-  `1cd1a69ac4754e03a2fd1a7c878f024724088249`，戳
-  `0d541c9a88`）。历史分诊（全量 38 FAIL：真缺陷 2 处已修，
-  其余为探针漂移、开屏竞速就绪门、基线红与环境抖动，改判
-  与修复已入 `main`（`b6c93c5d`））仍作背景，不再作为
-  「未部署」门控。
-- 本机 2026-12-06 5:29–6:04（America/Argentina/La_Rioja）
-  `--live` 第一轮基线：`smoke-rustweb-w2` / `w3` /
-  `probe_pin_guide` / `probe_idb_split` PASS；
-  `probe_list_cards` 本轮也绿，不再记为未修缺陷。
-  `probe_md_bistate` 产品检查已过（MB-C/A/F/A3），本轮因
-  成功句为 `PROBE PASS` 而非 `ALL PASS` 记量法假红（入口
-  契约已补 `ALL PASS`）。`probe_editor_bg_seam` 本轮检查
-  项均过、成功句同为 `PROBE PASS`，亦属量法假红（入口
-  契约已补 `ALL PASS`）。`probe_img_reserve` 本轮是超时
-  FAIL，不再按旧 SKIP 记账。四个冒烟（`smoke-rustweb` /
-  `list` / `misc` / `visual`）与 `w3` §6 已改走仓内构造夹具
-  `tests/fixtures/web-smoke.zip`（`make_web_smoke_fixture.py`；
-  版式断言未放宽；内容选择器对准「封面样例」「检索样例」；
-  导出条数 4；仓库外 `real_backup.zip` 仍为可选外检 T-2，
-  未写入、未冒充）。`export` 红且本机 8097 原版对照 SKIP。
-  已登记红 4 支仍红（维持登记）：`probe_bridge_input` B-12、
-  `probe_batch3` 占位盒、`probe_slash_anchor` K5、
-  `probe_b_group` B-7。visual 待办段已改双态预览 + 智能前缀
-  量真型勾选圈；section-header 字重已按 700 锁定（不再把
-  `fw 700≠600` 当未决冲突）。
+- Web MD 双态 / hashtag 蓝字形 / 待办预览翻勾 / 分割线与块级
+  公式双态 / 导出圆勾选与 MIME 嗅探：已部署生产（HEAD
+  `a6ba3d1a`，戳 `8af50a7820`）。合流全量分诊背景（38 FAIL
+  中真缺陷 2 处已修，余为漂移/基线/环境）见 `b6c93c5d`，
+  不再作「未部署」门控。
+- 线上消费方复验（戳 `8af50a7820`）：导出、设置页、块编辑、
+  w3、备份相关套件全绿。此前假红已按产品口径收口——w3
+  列表/代码按双态断言；设置语言行对准 `.list-item`；诊断页
+  去掉旧「复制全部」改对应当前「导出」；blocks 方向键按选区
+  `bid` 断言、callout 失焦对齐 AL-5。夹具改走仓内
+  `tests/fixtures/web-smoke.zip`（仓库外 `real_backup.zip`
+  仍为可选外检 T-2，未写入、未冒充）。已登记红仍维持：
+  `probe_bridge_input` B-12、`probe_batch3` 占位盒、
+  `probe_slash_anchor` K5、`probe_b_group` B-7。
 - PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
   TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
   逐篇起新页），启动门为现行版装机判读后。

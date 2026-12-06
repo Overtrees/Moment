@@ -21,3 +21,9 @@
 - iOS 出包：adhoc arm64 `Moment-ios.ipa`，15,115,651 B，md5 `3168f24ee32bc0f207b2a1793d37c182`；包内 `CFBundleShortVersionString` 0.9.126、`CFBundleVersion` 153，与源码展示串一致。装机需重签。
 - 导出 MIME：相关导出静态探针已过。斜杠代码 / 语言行 / 块编辑套马按上节改断言后探针全绿；诊断页套马对齐当前 UI。
 - 文档门：本报告补入以满足现行版本须有对应发布报告；`docs/DOCS.md` §三随本文件由生成器入册。
+
+## 四、部署与交叉引用
+
+- Web 生产现行戳 `8af50a7820`（HEAD `a6ba3d1a`），部署账见 `deploy_web_batch8_20261206.md`。
+- 双态 / 待办翻勾 / 导出圆勾选等已在 `ea7639eb` 线上主干落地的能力，口径见 `DESIGN.md` 编辑器节；本报告不重复记为 126 新交互。
+- 可复用分诊与锁面收口：`docs/WORKFLOW.md` §8.13–8.14。

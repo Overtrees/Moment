@@ -6,11 +6,11 @@ Moment is a note-taking tool you can start writing in the moment you open it: no
 
 Moment comes in two forms: the **Web app** (opened in a browser at canopies-moment.pages.dev) and the **iOS app** (on iPhone / iPad). The two work the same way with only minor differences; each section below says whether it applies to both or differs, and spells out the differences platform by platform where there are any.
 
-## Start Writing (mostly the same on both platforms; Markdown dual state is current on iOS)
+## Start Writing (mostly the same on both platforms)
 
 - Open the app and the home screen shows your notes as a stream ordered by time; tap the New button (or the edit entry on any note) to start writing.
 - A note is made of "blocks": paragraphs, headings, to-dos, quotes, bulleted lists, numbered lists, dividers, code blocks, callouts, and various cards. Press Enter at the end of a paragraph and you get a fresh block — no manual formatting needed.
-- Typing `/` opens the command panel, where you can insert layout blocks, with search and recently used items. On iOS, Markdown syntax blocks use an edit/render dual state: the edit state keeps the syntax skeleton, pressing Enter after editing the text applies it, and tapping the rendered result returns to editing; this dual-state behavior is not yet enabled in the production Web app.
+- Typing `/` opens the command panel, where you can insert layout blocks, with search and recently used items. On both platforms, Markdown syntax blocks (headings, lists, todos, quotes, code, dividers, callouts, inline/block math; cards/media excluded) use an edit/render dual state: insert shows the edit skeleton first, Enter applies the render, and tapping the render returns to editing; dividers first show `---`, then render on Enter. On Web, tapping a todo checkbox in preview toggles it without leaving preview; tapping the text enters edit.
 - You can also just write in Markdown: `**bold**`, `*italic*`, `~~strikethrough~~`, and inline code render automatically; highlights (==like this==), math formulas, [[wiki links]], footnotes, and superscripts/subscripts are supported too.
 - The title sits in the capsule at the top of the note — tap it to edit; while you edit, a long title widens elastically from the center, so it never feels cramped no matter how long it gets.
 

@@ -15,7 +15,7 @@
 
 日常入口：`bash tests/run_scenarios.sh <名称…>`。默认粒度是「改动点
 + 联动消费方」：点切片名（如 `md-bistate`）、单套件名（如
-`probe_md_bistate / `probe_md_todo_toggle``），或 `--from-diff` 按改动文件自动选（`--base`
+`probe_md_bistate` / `probe_md_todo_toggle`），或 `--from-diff` 按改动文件自动选（`--base`
 默认 `origin/main`；`--dry-run` 只打印不跑）。`--live` 打线上，
 `--build` 先生产构建，`--list` 列切片与场景。套件与路径映射以脚本为
 真源，对照见下方「场景分流」。不要因为改了某页一处就跑整个大场景。
@@ -100,6 +100,28 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 | `bridge` | 原生桥输入管线 | `probe_bridge_input`、`probe_bridge_kill` |
 | `settings` | 设置/备份页、语言包、诊断页、视觉壳与无障碍 | `smoke-rustweb-settings` / `i18n` / `visual`；`probe_diag_ui`、`a11y`、`tap_targets`、`click_dead`、`secondary_text_aa`、`avatar_button`、`icon_unify` |
 
+
+### 套马与产品分诊（2026-12-06 沉淀，可复用）
+
+线上 / `--live` 红项先定性再改码：
+
+1. **同机本地复现**：用仓内夹具或同一构造步骤在本机复现；仅线上
+   偶发先查就绪门与环境。
+2. **对照产品口径**：打开 DESIGN / 既有 AL 规则（如 AL-5 失焦不
+   提交、双态回车分工）。产品行为符合定案 → 改断言（套马）；
+   不符合 → 改产品并补探针。
+3. **常见套马类**：
+   - UI 类名漂移（设置语言行 `.set-row` → `.list-item`；诊断页
+     旧「复制全部 / 刷新 / 清空」→ 现行日志卡 +「导出」）。
+   - 双态下 Enter 会拆段：构造多行代码/列表应用 `Shift+Enter`
+     软换行同进一段再提交，或按双态断言改期望。
+   - 游程宿主下 `activeElement` 无 `data-bid`：跨块方向键断言
+     改读选区 / 块 `bid`，勿读焦点节点属性。
+4. **导出 MIME**：无类型 Blob 经 fetch 后可能报 `text/plain`；
+   嗅探须覆盖空类型、`octet-stream` 与 `text/plain`，否则 HTML
+   内嵌图会写成 `data:text/plain;base64`。
+5. **改断言必注血统**：在探针旁注释写清「产品未变 / 何口径 /
+   何提交」，避免下一轮再当回归。
 
 ## 一、回归矩阵
 
@@ -201,7 +223,7 @@ probe_undo_granularity。
 
 | 专项/审计探针（根目录保留） | 用途 |
 |---|---|
-| probe_md_bistate | MD 双态呈现面 + 套用面（web-md-bistate-view 与双态套用批合流绑定，丙线 MB 集经文件头 CONTRACT 表绑定）：两态 data-mdstate 标记恰位、点击/键盘回编辑（公式同规、列表组合并）、代码编辑态多行源码、下方一行落段首；MB 套用面——骨架弱化 span、编辑态内再套用（换骨架/脱骨架）、选区浮条多段逐段套用、公式选区包裹、不毁选区负对照、顶栏钮开同一面板套当前段；静态面由 verify_rustweb §83/§84 守 |
+| probe_md_bistate | MD 双态呈现面 + 套用面（web-md-bistate-view 与双态套用批合流绑定，丙线 MB 集经文件头 CONTRACT 表绑定）：两态 data-mdstate 标记恰位、点击/键盘回编辑（公式同规、列表组合并）、代码编辑态多行源码、下方一行落段首（AL-7）；待办预览翻勾、分割线/`mathBlock` 双态；MB 套用面——骨架弱化 span、编辑态内再套用（换骨架/脱骨架）、选区浮条多段逐段套用、公式选区包裹、不毁选区负对照、顶栏钮开同一面板套当前段；静态面由 verify_rustweb §83/§84 守 |
 | probe_audit2 / 3 / 4 / 5 | 2026-11-22 审计抽查：生产站口径、多行粘贴存储保行、逐行打字成组形态、原版同口径对照 |
 | probe_pages_settings | 设置/备份/诊断双边只读审计 |
 | .scratch_slash_anchor / .scratch_slash_ancestor | 斜杠锚定量测（面板锚点与祖先链 containing block 判定） |
