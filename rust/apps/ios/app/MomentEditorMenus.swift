@@ -194,18 +194,25 @@ extension EditorView {
     /// （线 2 #52）。占位账：纵向锚优先触发行
     /// （B-03：slashAnchor*Y 窗口系，与横向锚同通
     /// 道同源）——belowTop = 行底 + 10、上翻与限
-    /// 高按行顶算；锚缺失/异块回退旧账：top = 触
-    /// 发块顶（frameMinY，independent +155 与卡
-    /// 菜单同口径）、belowTop = top + 块高 + 10。
-    /// 底安全距 12（Web 判翻 vh−8 的既有近似）。
+    /// 高按行顶算；锚缺失/异块回退：优先块
+    /// winMinY（.global，与浮层 .position 同系），
+    /// 窗口量未到再退 frameMinY +（independent
+    /// ? 155 : 0）。底安全距 12（Web 判翻 vh−8
+    /// 的既有近似）。本层忽略键盘安全区，使
+    /// geo.size.height / 上翻阈值按满屏计。
     var slashLayer: some View {
         GeometryReader { geo in
             let blk = editor.blocks.first {
                 $0.id == (editor.linkFormBlockId
                     ?? editor.slashBlockId)
             }
-            let top = (blk?.frameMinY ?? 160)
-                + (editor.twoPaneIndependent ? 155 : 0)
+            let top: CGFloat = {
+                guard let b = blk else { return 160 }
+                // 未回报判据与行宽同点：rowW==0。
+                if b.rowW > 0 { return b.winMinY }
+                return b.frameMinY
+                    + (editor.twoPaneIndependent ? 155 : 0)
+            }()
             let bh = blk?.height ?? 24
             let panelW = slashPanelWidth(
                 viewW: geo.size.width)
@@ -256,6 +263,7 @@ extension EditorView {
                     + panelW / 2,
                 y: panelTop + h / 2)
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .transition(.opacity)
     }
 
@@ -676,12 +684,15 @@ extension EditorView {
     /// 板未开（面板在位时条让位），挂载点在
     /// EditorView 本体 ZStack、显隐随键盘（宿
     /// 主层以 kbVisible 把关）。
-    /// 停靠根治（122 真机落点失准的根）：底距
-    /// 不再走 kbPad 安全区派生（settleKbPad 的
-    /// sb 是量测类口径），改认 EditorUI.kbHeight
-    /// ——键盘通知 end 帧真高（与 kbVisible 同
-    /// 一单点喂入），条底 = 键盘顶 + 6；层帧
-    /// 显式满幅（Spacer 顶底定位有据）。
+    /// 停靠：底距认 EditorUI.kbHeight（键盘通知
+    /// end 帧真高，与 kbVisible 同一单点喂入），
+    /// 条底 = 键盘顶 + 6；层帧显式满幅（Spacer
+    /// 顶底定位有据）。本层必须忽略键盘安全区
+    /// ——宿主 ZStack 默认把键盘计入 bottom
+    /// inset，若再叠 kbHeight 会双计、条顶到
+    /// 页眉带（见 diag_ios_editor_toolbar_dock_
+    /// 20261206）；contentArea 已单独免疫，条
+    /// 须自身免疫才能让 kbHeight 按满屏语义生效。
     var mdBarLayer: some View {
         Group {
             if editor.slashBlockId == nil,
@@ -776,6 +787,7 @@ extension EditorView {
                 .padding(.bottom, ui.kbHeight + 6)
             }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
 }

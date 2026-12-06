@@ -87,7 +87,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（519 份）与 docs/archive/（131 份）
+## 三、历史归档：docs/reports/（520 份）与 docs/archive/（131 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -599,7 +599,7 @@
 - `diagnose_settings_topbar.md` — 确诊：设置页返回后列表顶栏实心栏遮挡（页面过渡机制不一致）
 - `diagnose_transition_consistency.md` — 页面过渡一致性全面审计（2026-11-24 14:17 用户问询）
 
-### diag_* — 诊断线（6 份）
+### diag_* — 诊断线（7 份）
 
 Diag 日志体系、打点与诊断页相关专项。
 
@@ -608,6 +608,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `diag_gaps_fill.md` — 诊断覆盖两缺口补齐（feat_diag_gaps_fill）
 - `diag_home_system_follow.md` — 首页不跟随系统全面排查（diag_home_system_follow）
 - `diag_image_card_load.md` — 诊断：选了图片加载不出（图片卡片选图后不显示）
+- `diag_ios_editor_toolbar_dock_20261206.md` — 排查：iOS 原生编辑页工具栏 / 斜杠菜单位置异常（2026-12-06）
 - `diag_reachback_attribution.md` — Diag 回溯窗口异常定案（2026-11-28）
 
 ### repay_* — 还债线（5 份）
