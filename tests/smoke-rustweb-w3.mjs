@@ -158,10 +158,18 @@ let emptyBid = await page.evaluate(() => {
 });
 if (!emptyBid) throw new Error('empty para for code slash missing');
 await caretToBlockEnd(emptyBid);
+// Enter 会拆成两段，斜杠只包当前段——两行须同进一段再转围栏。
+// Shift+Enter 块内软换行（<br>），不走拆段；再取回该段 bid。
 await page.keyboard.type('let a = 1;');
-await page.keyboard.press('Enter');
+await page.keyboard.press('Shift+Enter');
 await page.keyboard.type('let b = 2;');
 await page.waitForTimeout(200);
+emptyBid = await page.evaluate(() => {
+  const els = [...document.querySelectorAll('.detail [data-bid]')];
+  const hit = els.find((el) => (el.innerText || '').includes('let a = 1;') && (el.innerText || '').includes('let b = 2;'));
+  return hit?.dataset?.bid || null;
+});
+if (!emptyBid) throw new Error('two-line code body para missing after soft break');
 // 段首打 / 再选代码块：剥令牌后包围栏，源码态可见 ``` 与两行正文
 await page.evaluate((bid) => {
   const block = document.querySelector(`[data-bid="${bid}"]`) || document.activeElement;
@@ -188,15 +196,31 @@ ok('slash code enters md source edit', codeSrc0.state === 'edit' && codeSrc0.tex
 ok('slash code source holds both lines', codeSrc0.text.includes('let a = 1;') && codeSrc0.text.includes('let b = 2;'));
 ok('slash code not true blk-code', !(await page.$('.detail .blk-code')));
 ok('enter stays inside one code source', (await page.$$('[data-btype="mdsrc"]')).length === 1);
-// 空行提交（裁定：code 空行 → commit）
-await page.keyboard.press('End');
-await page.keyboard.press('Enter');
+// 空行提交（裁定：code 空行 → commit）。围栏源码原生 Enter
+// 会在尾部插空 <div>，光标行判定仍停在闭合 ```——需再收尾
+// 一次才落在空行上触发 commit（与下方重提交同口径）。
+const caretToMdSrcEnd = async () => {
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-btype="mdsrc"]');
+    if (!el) return;
+    el.focus();
+    const sel = getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  });
+};
+await caretToMdSrcEnd();
+await page.keyboard.press('Enter'); // 闭合围栏后添空行
 await page.waitForTimeout(100);
-await page.keyboard.press('Enter');
+await caretToMdSrcEnd(); // 落到空行
+await page.keyboard.press('Enter'); // commit
 await page.waitForFunction(() => {
   const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('let b = 2;'));
   return !!(hit && hit.querySelector('pre, code'));
-}, { timeout: 8000 });
+}, null, { timeout: 8000 });
 const codeHit = await page.evaluate(() => {
   const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('let b = 2;'));
   return { text: hit?.innerText || '', hasPre: !!(hit && hit.querySelector('pre, code')) };
