@@ -42,10 +42,12 @@
 //  S4 多标签独占：同上下文第二页 → occupied 阻断层在
 //     场、绝不回退化（无只读/会话横幅）；关第一页后第
 //     二页自动接管、列表渲染。
-// WebKit 口径（box/本机 headless 同源）；真机终判格见
+// 引擎：Chromium（本机 Playwright WebKit 无 navigator.storage /
+// StorageManager，无法做 OPFS 目录注入面；Chromium+COOP/COEP
+// 可复现 SAHPool install 与 Occupied）。真机 WebKit 终判格仍见
 // 报告（正常模式冷启无横幅 + Diag 模式行可读）。
 // 用法：node probe_storage_mode.mjs [dist]
-import { webkit } from 'playwright-core';
+import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -142,7 +144,8 @@ await new Promise((r) => server.listen(PORT, r));
 
 async function launch(profile) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), profile));
-  const ctx = await webkit.launchPersistentContext(dir, {
+  const ctx = await chromium.launchPersistentContext(dir, {
+    args: ['--no-sandbox'],
     viewport: { width: 393, height: 852 },
     colorScheme: 'dark',
     hasTouch: true,

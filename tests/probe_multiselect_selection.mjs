@@ -82,7 +82,8 @@ async function editorSelectText(page, mode) {
   return page.evaluate(SEL);
 }
 async function exitMulti(page) {
-  await page.click('.multi-bar .multi-bar-btn').catch(() => {});
+  // 与 probe_multiselect 同口径：取消钮 = 栏内首颗 .multi-bar-btn
+  await page.locator('.multi-bar-btn').first().click({ timeout: 5000 }).catch(() => {});
   await sleep(400);
   return page.evaluate(() => !document.querySelector('.multi-check'));
 }
@@ -108,7 +109,16 @@ async function runWebKit() {
       titleWk: t ? t.webkitUserSelect : null,
     };
   });
-  ok('WK 卡面 user-select = none', styles.cardStd === 'none', JSON.stringify(styles));
+  // WebKit CSSOM 本机构建不暴露未前缀 userSelect（computed
+  // 无此键、stylesheet getPropertyValue('user-select') 亦空；
+  // Chromium 双键皆 none）。选区机理认的是 -webkit-user-select
+  // （下方两条锁）；标准属性由 verify §66 锁 CSS 源码三件套。
+  // 此处：CSSOM 若给出 userSelect 必须为 none；若引擎未暴露
+  // （undefined/null/''），以 prefixed 已为 none 为充分——对齐
+  // 引擎能力，不放宽产品期望。
+  const cardStdOk = styles.cardStd === 'none'
+    || ((styles.cardStd == null || styles.cardStd === '') && styles.cardWk === 'none');
+  ok('WK 卡面 user-select = none', cardStdOk, JSON.stringify(styles));
   ok('WK 卡面 -webkit-user-select = none', styles.cardWk === 'none');
   ok('WK 标题文本 -webkit-user-select = none', styles.titleWk === 'none');
   const pt = await titlePoint(page);

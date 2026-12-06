@@ -63,6 +63,8 @@ const MANIFEST = JSON.stringify({
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
+// PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
+localStorage.setItem('moment_backend_v1', 'idb');
 fetch('/__fixture.json').then((r) => r.text()).then((memos) => {
   const req = indexedDB.open('moment-web', 1);
   req.onupgradeneeded = () => { const db = req.result; db.createObjectStore('kv'); db.createObjectStore('attachments'); };

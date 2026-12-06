@@ -133,6 +133,9 @@ let currentSeed = { ls: {}, memosJson: '', manifestRaw: MANIFEST};
 const seedHtml = () => `<!doctype html><meta charset="utf-8"><script>
 const LS = ${JSON.stringify(currentSeed.ls)};
 for (const k of Object.keys(LS)) localStorage.setItem(k, LS[k]);
+// PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS
+// getDirectory TypeError 被记成 ERR 的环境通道噪声。
+localStorage.setItem('moment_backend_v1', 'idb');
 const memos = ${JSON.stringify(currentSeed.memosJson)};
 const manifest = ${JSON.stringify(currentSeed.manifestRaw)};
 const req = indexedDB.open('moment-web', 1);
@@ -261,6 +264,8 @@ return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40)};
 }, tapTitle);
 ok(`${tag} 「${tapTitle}」卡可定位`,!!pt);
 if (pt) {
+// 开屏就绪门（同 click_dead 2026-12-06 分诊）：tap 落在 splash 覆盖窗内会被吞。
+await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
 const off = (await b.readDiag()).length;
 if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
 const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);
@@ -437,6 +442,8 @@ for (const [name, mutate] of s7variants) {
   });
   ok(`${name} 好篇卡可定位`, !!pt);
   if (pt) {
+    // 开屏就绪门（同 click_dead 2026-12-06 分诊）
+    await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
     const off = (await b.readDiag()).length;
     if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
     const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);

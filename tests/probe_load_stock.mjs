@@ -66,6 +66,8 @@ const parseSummary = (line) => {
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
+// PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
+localStorage.setItem('moment_backend_v1', 'idb');
 localStorage.setItem('moment_stock_mig_v1', '1');
 const memos = ${JSON.stringify(FIXTURE)};
 const manifest = ${JSON.stringify(MANIFEST)};

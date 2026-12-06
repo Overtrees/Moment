@@ -104,6 +104,8 @@ const MANIFEST = '{"version":1,"attachments":{}}';
 // 另发同源种子页 /__seed.html） ───────────────────────
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
+// PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
+localStorage.setItem('moment_backend_v1', 'idb');
 const memos = ${JSON.stringify(JSON.stringify(FIXTURE))};
 const manifest = ${JSON.stringify(MANIFEST)};
 const req = indexedDB.open('moment-web', 1);
