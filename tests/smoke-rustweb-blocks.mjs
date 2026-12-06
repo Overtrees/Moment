@@ -39,41 +39,65 @@ await page.waitForTimeout(1200);
 
 // 方向键跨块（分块架构补齐原版单宿主的天然跨块）：b02 标
 // 题末 ArrowRight → b03 标题首；ArrowLeft → 回 b02 末；
-// ArrowDown/Up 在单行块间上下跨块（b01 是 md 预览不入列）
-const arrowRes = await page.evaluate(() => {
+// ArrowDown/Up 在单行块间上下跨块（b01 是 md 预览不入列）。
+// 游程宿主化后 activeElement 是 .run-host（无 data-bid），
+// 跨块以选区锚点所在 [data-bid] 为准（勿再读 ae.dataset.bid）。
+const focusBid = () => page.evaluate(() => {
+  const s = getSelection();
+  let n = s.focusNode;
+  while (n && n !== document) {
+    if (n.dataset?.bid) return n.dataset.bid;
+    n = n.parentElement;
+  }
+  return null;
+});
+await page.evaluate(() => {
   const el = document.querySelector('[data-bid="b02"]');
-  el.focus();
+  const host = el.closest('[contenteditable]') || el;
+  host.focus();
   const r = document.createRange();
   r.selectNodeContents(el);
   r.collapse(false);
   const s = getSelection();
   s.removeAllRanges();
   s.addRange(r);
-  return { bid: document.activeElement?.dataset?.bid };
 });
+const arrowResBid = await focusBid();
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(250);
-const arrowR = await page.evaluate(() => ({ bid: document.activeElement?.dataset?.bid, off: getSelection().focusOffset }));
-ok('arrow right at block end crosses to next block start', arrowRes.bid === 'b02' && arrowR.bid === 'b03' && arrowR.off === 0);
+const arrowR = await page.evaluate(() => {
+  const s = getSelection();
+  let n = s.focusNode;
+  while (n && n !== document) {
+    if (n.dataset?.bid) return { bid: n.dataset.bid, off: s.focusOffset };
+    n = n.parentElement;
+  }
+  return { bid: null, off: s.focusOffset };
+});
+ok('arrow right at block end crosses to next block start', arrowResBid === 'b02' && arrowR.bid === 'b03' && arrowR.off === 0);
 await page.keyboard.press('ArrowLeft');
 await page.waitForTimeout(250);
 const arrowL = await page.evaluate(() => {
   const el = document.querySelector('[data-bid="b02"]');
   const s = getSelection();
+  let n = s.focusNode;
+  let bid = null;
+  while (n && n !== document) {
+    if (n.dataset?.bid) { bid = n.dataset.bid; break; }
+    n = n.parentElement;
+  }
   const pre = document.createRange();
   pre.selectNodeContents(el);
-  pre.setEnd(s.focusNode, s.focusOffset);
-  return { bid: document.activeElement?.dataset?.bid, off: pre.toString().length, len: (el.textContent || '').length };
+  try { pre.setEnd(s.focusNode, s.focusOffset); } catch (_) {}
+  return { bid, off: pre.toString().length, len: (el.textContent || '').length };
 });
 ok('arrow left at block start crosses to prev block end', arrowL.bid === 'b02' && arrowL.off === arrowL.len);
 await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(250);
-const arrowD = await page.evaluate(() => document.activeElement?.dataset?.bid);
-ok('arrow down on last line crosses to next block', arrowD === 'b03');
+ok('arrow down on last line crosses to next block', (await focusBid()) === 'b03');
 await page.keyboard.press('ArrowUp');
 await page.waitForTimeout(250);
-const arrowU = await page.evaluate(() => document.activeElement?.dataset?.bid);
-ok('arrow up on first line crosses to prev block', arrowU === 'b02');
+ok('arrow up on first line crosses to prev block', (await focusBid()) === 'b02');
 
 // 标题三级字号（原版实测 h1 28 / h2 23 / h3 20）
 const hSizes = await page.evaluate(() => {
@@ -148,8 +172,14 @@ const undoTxt = await page.evaluate(() => {
 ok('undo coalesces 600ms typing burst into one step', undoTxt.includes('注释类标注块正文') && !undoTxt.includes('XYZ'));
 await page.click('.detail .ed-line >> nth=0');
 await page.waitForTimeout(600);
-const backPrev = await page.$$eval('.md-preview .callout', (els) => els.length);
-ok('blur returns to callout preview', backPrev >= 3);
+// AL-5：失焦不提交——点其它行后 callout 仍留 mdsrc 编辑态，
+// 预览数减少；旧断言「回预览 ≥3」已与产品裁决冲突。
+const afterBlur = await page.evaluate(() => ({
+  mdsrc: document.querySelectorAll('[data-btype="mdsrc"]').length,
+  prev: document.querySelectorAll('.md-preview .callout').length,
+  state: document.querySelector('[data-btype="mdsrc"]')?.dataset?.mdstate || '',
+}));
+ok('blur keeps callout in source edit (AL-5)', afterBlur.mdsrc >= 1 && afterBlur.state === 'edit' && afterBlur.prev < 3);
 
 // S7 标题编辑期 scrolled 翻转抑制：编辑标题时滚动不许切
 // 紧凑坞；失焦后滚动照常翻转（对照）
