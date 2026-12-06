@@ -2682,7 +2682,7 @@ def need(name, cond):
 # 册增一遍再改判 →200，同批）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 200)
+     build.count("MomentGestureHint.swift") == 199)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3335,8 +3335,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 200 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 200 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 199 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 199 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -5570,8 +5570,10 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 123 SZ216 拆分改判 201→202：MomentEditorRunSpan 新文件入册
 # 增一 primary 遍（逐文件基数 199→200、全仓文件计数锁同批
 # 改判），合流树实测 202 据实改判。
+# 125 改判 202→201：附件条文件退役删一 primary 遍（逐文件基数
+# 200→199、全仓文件计数锁同批改判），合流树实测 201 据实改判。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 202)
+     sh.count("swift-frontend -frontend -c") == 201)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
