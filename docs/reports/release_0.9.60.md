@@ -36,7 +36,7 @@ validate 硬门对旧工具产物必红，设计如此）：
 （16533 B，执行位在位、工具可运行）。
 - push_small.py 名单本版补四件：MomentUndo.swift、
 scripts/i18n_deep_check.py、scripts/verify_docs.sh、
-docs/reports/plan_selftest_coverage.md（后两件为 0.9.59 后续项
+docs/archive/selftest/plan_selftest_coverage.md（后两件为 0.9.59 后续项
 与本版新发现，见 §三）；全量同步逐文件 md5 对账全 OK。
 
 ## 三、tree 冒烟（两轮，日志 /data/home/smoke60-tree.log）
@@ -45,7 +45,7 @@ docs/reports/plan_selftest_coverage.md（后两件为 0.9.59 后续项
 当轮根治后重跑：
 
 1. **U4b-4 矩阵 EDT-14 行未回写**：verify 读克隆内
-docs/reports/plan_selftest_coverage.md，而矩阵不在 push_small
+docs/archive/selftest/plan_selftest_coverage.md，而矩阵不在 push_small
 名单内、克隆里是旧版。根治 = 矩阵补入同步名单（§二），非改
 断言。
 2. **SG49-1 工具路径在 tree 不存在**：断言把工具源码路径写死

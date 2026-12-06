@@ -503,7 +503,7 @@ if [ "$MC92COUT" = "MC92-5/6 OK" ]; then
 else
   bad "MC92-5/6 三景接线漂移：$MC92COUT"
 fi
-echo "[93] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[93] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # 编号沿革：本线自带号 [90] GS90，0.9.73 组版四组同号顺号为 [93] GS93（DV90 留 [90]、HB91、MC92）。
 # GS93-1 迁出单点 + 原文件零残留：类定义与段内
 # 锚符号在 $SRC 恒零、在 $WEATHER 恒恰一（回迁
@@ -867,7 +867,7 @@ else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
 
-echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker + ExportGen 整段迁 MomentExport.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker + ExportGen 整段迁 MomentExport.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS96-1 改判（2026-12-03 导出整链重写）：
 # 旧 ExportGen 整链退役——全仓零残留（定义与
 # 引用皆零）；PdfMaker 迁 MomentExportPdf
@@ -1114,7 +1114,7 @@ fi
 
 echo
 
-echo "[98] 上帝文件拆分 B3（refactor_godfile_split：视频族 VideoHolder + InlinePlayerView + VideoBlockView 整段迁 MomentVideoViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[98] 上帝文件拆分 B3（refactor_godfile_split：视频族 VideoHolder + InlinePlayerView + VideoBlockView 整段迁 MomentVideoViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS98-1 迁出单点 + 原文件零残留：三类型定义
 # 与段内锚符号在 $SRC 恒零、在 $VIDEO 恒恰
 # 一（回迁或复制第二份皆红）。
@@ -1144,7 +1144,7 @@ else
   bad "GS98-2 构建接线漂移（Video=$(grep -c 'MomentVideoViews.swift' "$SH") o=$(grep -c 'video.o' "$SH")）"
 fi
 
-echo "[99] 上帝文件拆分 B3（refactor_godfile_split：ImagePageView 整段迁 MomentImagePage.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[99] 上帝文件拆分 B3（refactor_godfile_split：ImagePageView 整段迁 MomentImagePage.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS99-1 迁出单点 + 原文件零残留：类型定义与
 # 段内锚符号在 $SRC 恒零、在 $IPAGE 恒恰
 # 一（回迁或复制第二份皆红）。
@@ -1172,7 +1172,7 @@ else
   bad "GS99-2 构建接线漂移（ImgPage=$(grep -c 'MomentImagePage.swift' "$SH") o=$(grep -c 'imgpage.o' "$SH")）"
 fi
 
-echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + Diag 数据/日志 + FlowLayout 整段迁 MomentDiag.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + Diag 数据/日志 + FlowLayout 整段迁 MomentDiag.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS100-1 迁出单点 + 原文件零残留：四类型定
 # 义与段内锚符号在 $SRC 恒零、在 $DIAG 恒恰
 # 一（回迁或复制第二份皆红）。
@@ -1204,7 +1204,7 @@ else
   bad "GS100-2 构建接线漂移（Diag=$(grep -c 'MomentDiag.swift' "$SH") o=$(grep -c 'diag\.o' "$SH")）"
 fi
 
-echo "[101] 上帝文件拆分 B4（refactor_godfile_split：诊断页 DiagView + DiagLogPage 整段迁 MomentDiagView.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[101] 上帝文件拆分 B4（refactor_godfile_split：诊断页 DiagView + DiagLogPage 整段迁 MomentDiagView.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS101-1 迁出单点 + 原文件零残留：两类型定
 # 义与段内锚符号在 $SRC 恒零、在 $DIAGVIEW
 # 恒恰一（回迁或复制第二份皆红）。
@@ -1232,7 +1232,7 @@ else
   bad "GS101-2 构建接线漂移（DiagView=$(grep -c 'MomentDiagView.swift' "$SH") o=$(grep -c 'diagview\.o' "$SH")）"
 fi
 
-echo "[102] 上帝文件拆分 B5（refactor_godfile_split：行内标记 Marks 整段迁 MomentMarks.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[102] 上帝文件拆分 B5（refactor_godfile_split：行内标记 Marks 整段迁 MomentMarks.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS102-1 迁出单点 + 原文件零残留：类型定义
 # 与段内锚符号在 $SRC 恒零、在 $MARKS 恒恰
 # 一（回迁或复制第二份皆红）。
@@ -1261,7 +1261,7 @@ else
   bad "GS102-2 构建接线漂移（Marks=$(grep -c 'MomentMarks.swift' "$SH") o=$(grep -c 'marks\.o' "$SH")）"
 fi
 
-echo "[103] 上帝文件拆分 B5（refactor_godfile_split：语言族 LangStore + Lang 整段迁 MomentLang.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[103] 上帝文件拆分 B5（refactor_godfile_split：语言族 LangStore + Lang 整段迁 MomentLang.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS103-1 迁出单点 + 原文件零残留：两类型定
 # 义与段内锚符号在 $SRC 恒零、在 $LANGF 恒
 # 恰一（回迁或复制第二份皆红）。
@@ -1290,7 +1290,7 @@ else
   bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c '"$OUT/lang.o"' "$SH")）"
 fi
 
-echo "[104] 上帝文件拆分 B6（refactor_godfile_split：媒体解码族 MediaDecode + AnimImageView + ImageLoader + imgToneHex 整段迁 MomentMediaDecode.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[104] 上帝文件拆分 B6（refactor_godfile_split：媒体解码族 MediaDecode + AnimImageView + ImageLoader + imgToneHex 整段迁 MomentMediaDecode.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS104-1 迁出单点 + 原文件零残留：三类型定
 # 义与段内锚符号在 $SRC 恒零、在 $MDEC 恒恰
 # 一（回迁或复制第二份皆红）。
@@ -1319,7 +1319,7 @@ else
   bad "GS104-2 构建接线漂移（MDEC=$(grep -c 'MomentMediaDecode.swift' "$SH") o=$(grep -c 'mediadecode\.o' "$SH")）"
 fi
 
-echo "[105] 上帝文件拆分 B7（refactor_godfile_split：段 29 令牌与玻璃族整段迁 MomentTokens.swift 立全局样式变量单源，纯搬移零数值变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[105] 上帝文件拆分 B7（refactor_godfile_split：段 29 令牌与玻璃族整段迁 MomentTokens.swift 立全局样式变量单源，纯搬移零数值变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS105-1 迁出单点 + 原文件零残留：段内十四
 # 锚符号在 $SRC 恒零、在 $TOKENS 恒恰一（回
 # 迁或复制第二份皆红）。
@@ -1368,7 +1368,7 @@ else
   bad "GS105-2 构建接线漂移（TOKENS=$(grep -c 'MomentTokens.swift' "$SH") o=$(grep -c 'tokens\.o' "$SH")）"
 fi
 
-echo "[106] 上帝文件拆分 B8（refactor_godfile_split：段 24 Md 族整段迁 MomentMdViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[106] 上帝文件拆分 B8（refactor_godfile_split：段 24 Md 族整段迁 MomentMdViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS106-1 迁出单点 + 原文件零残留：段内十锚
 # 符号在 $SRC 恒零、在 $MDVIEWS 恒恰一（回
 # 迁或复制第二份皆红）。改判沿革
@@ -1418,7 +1418,7 @@ else
   bad "GS106-2 构建接线漂移（MDVIEWS=$(grep -c 'MomentMdViews.swift' "$SH") o=$(grep -c 'mdviews\.o' "$SH")）"
 fi
 
-echo "[107] 上帝文件拆分 B9（refactor_godfile_split：段 14+22+23+25+27+28 块视图余族整段迁 MomentBlockViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[107] 上帝文件拆分 B9（refactor_godfile_split：段 14+22+23+25+27+28 块视图余族整段迁 MomentBlockViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS107-1 迁出单点 + 原文件零残留：段内九锚
 # 符号在 $SRC 恒零、在 $BVIEWS 恒恰一（回
 # 迁或复制第二份皆红）。
@@ -1457,7 +1457,7 @@ else
   bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c '"$OUT/blockviews.o"' "$SH")）"
 fi
 
-echo "[108] 上帝文件拆分 B10（refactor_godfile_split：段 6 编辑器文本族整段迁 MomentEditorText.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[108] 上帝文件拆分 B10（refactor_godfile_split：段 6 编辑器文本族整段迁 MomentEditorText.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS108-1 迁出单点 + 原文件零残留：段内两锚
 # 符号在 $SRC 恒零、在 $ETEXT 恒恰一（回
 # 迁或复制第二份皆红）。
@@ -1482,7 +1482,7 @@ else
   bad "GS108-2 构建接线漂移（ETEXT=$(grep -c 'MomentEditorText.swift' "$SH") o=$(grep -c 'editortext\.o' "$SH")）"
 fi
 
-echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置族整段迁 MomentSettings.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置族整段迁 MomentSettings.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS109-1 迁出单点 + 原文件零残留：段内六锚
 # 符号在 $SRC 恒零、在 $SETVIEWS 恒恰一（回
 # 迁或复制第二份皆红）。WeatherView 去向定
@@ -1520,7 +1520,7 @@ else
   bad "GS109-2 构建接线漂移（SETVIEWS=$(grep -c 'MomentSettings.swift' "$SH") o=$(grep -c '"$OUT/settings.o"' "$SH")）"
 fi
 
-echo "[110] 上帝文件拆分 B12（refactor_godfile_split：段 2+3+4 数据层整段迁 MomentLibrary.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[110] 上帝文件拆分 B12（refactor_godfile_split：段 2+3+4 数据层整段迁 MomentLibrary.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS110-1 迁出单点 + 原文件零残留：段内四锚
 # 符号（BlockState/MemoItem/BootMode/
 # Library）在 $SRC 恒零、在 $LIBRARY 恒恰一
@@ -1550,7 +1550,7 @@ else
   bad "GS110-2 构建接线漂移（LIBRARY=$(grep -c 'MomentLibrary.swift' "$SH") o=$(grep -c '"$OUT/library.o"' "$SH")）"
 fi
 
-echo "[111] 上帝文件拆分 B13（refactor_godfile_split：段 18+19+20+21 编辑器视图族整段迁 MomentEditorView.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[111] 上帝文件拆分 B13（refactor_godfile_split：段 18+19+20+21 编辑器视图族整段迁 MomentEditorView.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS111-1 迁出单点 + 原文件零残留：段内五锚
 # 符号（CardEditSheets/BlockRow/EditorView/
 # EditorHeaderView/scalarPrefix）在 $SRC 恒
@@ -1583,7 +1583,7 @@ else
   bad "GS111-2 构建接线漂移（EVIEW=$(grep -c 'MomentEditorView.swift' "$SH") o=$(grep -c '"$OUT/editorview.o"' "$SH")）"
 fi
 
-echo "[112] 上帝文件拆分 B14（refactor_godfile_split：段 15+16 编辑器模型层整段迁 MomentEditorModel.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+echo "[112] 上帝文件拆分 B14（refactor_godfile_split：段 15+16 编辑器模型层整段迁 MomentEditorModel.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS112-1 迁出单点 + 原文件零残留：段内五锚
 # 符号（SlashCmd/SlashCmds/ImageTarget/
 # EditorScrollState/EditorModel）在 $SRC 恒
@@ -1616,7 +1616,7 @@ else
   bad "GS112-2 构建接线漂移（EMODEL=$(grep -c 'MomentEditorModel.swift' "$SH") o=$(grep -c '"$OUT/editormodel.o"' "$SH")）"
 fi
 
-echo "[113] 图标集单源（refactor/icons-single-source：SF Symbol 名收编 MomentIcons.swift 全局单源，消费面全量引单源；总图见 docs/reports/refactor_icons_single_source.md）"
+echo "[113] 图标集单源（refactor/icons-single-source：SF Symbol 名收编 MomentIcons.swift 全局单源，消费面全量引单源；总图见 docs/archive/godfile-split/refactor_icons_single_source.md）"
 # GS113-1 单源定义点 + 消费面零残留：enum
 # Icons 定义恰一（$ICONS）；76 个符号名定义
 # 逐值在位（抽钉六值跨族：photo/chevron.left.
@@ -1696,7 +1696,7 @@ else
   bad "GS113-3 构建接线漂移（ICONS=$(grep -c 'MomentIcons.swift' "$SH") o=$(grep -c '"$OUT/icons.o"' "$SH")）"
 fi
 
-echo "[122] 上帝文件拆分 B15（段 30–36 首页冻结区整段迁 MomentHome.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md 四之十七；合流改判：原 [116] GS116 与 SF116 撞号，0.9.77 合流改判 [122] GS122，锁值/判据一字不动）"
+echo "[122] 上帝文件拆分 B15（段 30–36 首页冻结区整段迁 MomentHome.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md 四之十七；合流改判：原 [116] GS116 与 SF116 撞号，0.9.77 合流改判 [122] GS122，锁值/判据一字不动）"
 # GS122-1 迁出单点 + 原文件零残留：段内八锚
 # 在 $SRC 恒 0、在 $HOMEF 恰 1（定义单点）。
 if [ "$(grep -c 'extension MemoItem {' "$SRC")" = 0 ] \

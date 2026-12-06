@@ -1320,7 +1320,7 @@ if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left
 # verify_ios 已改指、本脚本此行漏改，8c143c5 的 CI
 # 复跑（账号 flagged 后首跑）即因此空提取假红——
 # 2026-11-29 改指 MomentDiag.swift，锁值不变
-# （定因见 docs/reports/ci_diag_8c143c5.md）。
+# （定因见 docs/archive/ci-gates/ci_diag_8c143c5.md）。
 WEBCAP=$(grep -oE 'const CAP: usize = [0-9]+' "$WEB/src/diag.rs" | grep -oE '[0-9]+$')
 NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag.swift" | grep -oE '[0-9]+$' | head -1)
 [ "$WEBCAP" = "2000" ] || bad "Web diag CAP 应为 2000（现 $WEBCAP）"
@@ -1436,9 +1436,9 @@ print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同�
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 # --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
-# 定案见 docs/reports/fix_web_gallery_add.md（添加 machinery 完
+# 定案见 docs/archive/gallery/fix_web_gallery_add.md（添加 machinery 完
 # 好、唯一触发点曾被空态门死；三 input 选后复位）与
-# docs/reports/fix_web_gallery_add_bar.md（追加入口改判：格网
+# docs/archive/gallery/fix_web_gallery_add_bar.md（追加入口改判：格网
 # 内添加瓦与空态骨架瓦同形、偶数张独占格网新行，已退役；改
 # 格网下方整宽操作条，与原生 addBar 同形）。本节锁五件事：
 # 瓦形零残留（gallery-add-tile 全域归零）、操作条形态/呈现门

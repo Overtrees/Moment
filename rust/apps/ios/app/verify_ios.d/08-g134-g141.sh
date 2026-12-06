@@ -312,7 +312,7 @@ else
   bad "CA133 搜索胶囊图标定盒对齐漂移：$CA133OUT"
 fi
 
-echo "[123] 上帝文件拆分 B16（refactor_godfile_split：段 8 图像视图族整段迁 MomentImageViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md；合流改判：原 [116] GS116 与 SF116/GS122(B15) 撞号，0.9.77 合流改判 [123] GS123，锁值/判据一字不动）"
+echo "[123] 上帝文件拆分 B16（refactor_godfile_split：段 8 图像视图族整段迁 MomentImageViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md；合流改判：原 [116] GS116 与 SF116/GS122(B15) 撞号，0.9.77 合流改判 [123] GS123，锁值/判据一字不动）"
 # GS123-1 迁出单点 + 原文件零残留：段内七锚
 # 符号（ZoomableImageView/FaceOwnerBox/
 # ItemImageView/ImageBlockView/pickerFileName/
@@ -352,7 +352,7 @@ else
   bad "GS123-2 构建接线漂移（IMGV=$(grep -c 'MomentImageViews.swift' "$SH") o=$(grep -c '"$OUT/imgviews.o"' "$SH")）"
 fi
 
-echo "[124] Color hex 解析单源（拆分附带收编 B17：MomentApp 段 45 private Color(hex:) 收编 MomentTokens 的 T.rgbOf 解析核，行为逐值等价；报告 docs/reports/refactor_colorhex_consolidate.md；合流改判：原 [116] CH116 与 SF116/GS122/GS123 撞号，0.9.77 合流改判 [124] CH124，锁值/判据一字不动）"
+echo "[124] Color hex 解析单源（拆分附带收编 B17：MomentApp 段 45 private Color(hex:) 收编 MomentTokens 的 T.rgbOf 解析核，行为逐值等价；报告 docs/archive/godfile-split/refactor_colorhex_consolidate.md；合流改判：原 [116] CH116 与 SF116/GS122/GS123 撞号，0.9.77 合流改判 [124] CH124，锁值/判据一字不动）"
 # CH124-1 定义单源 + 原文件零残留：init(hex:
 # 全仓（./*.swift）恒恰 1、在 $TOKENS 恒恰 1、
 # 在 $SRC 恒 0；private extension Color 全仓

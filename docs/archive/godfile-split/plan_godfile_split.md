@@ -1377,7 +1377,7 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
 ## 四之十六、图标批落地记录（分支 refactor/icons-single-source，基线 90d029e）
 
 - 批序补记 ⑤ 销账：图标集 MomentIcons.swift 独立成批办结，全文
-  见 docs/reports/refactor_icons_single_source.md。现行重普查
+  见 docs/archive/godfile-split/refactor_icons_single_source.md。现行重普查
   （54 文件）：直接消费 43 点 + 定义点 86 点 = 129 点 / 76 个
   不同符号值 / 13 个消费文件；`enum Icons` 静态常量 76 个为唯
   一定义点，消费面改引后 Icons.* 引用 138 处、两形态字面量零
@@ -1488,7 +1488,7 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   版尖落 main 后 rebase，段恒等以新基线（搜索字重线改后
   searchCapsule 文本）为准重跑；组版另有 +1 文件在飞，计数
   锁与 GS116-2 遍数以合流时新尖实数（或 57）再对齐。全文
-  见 docs/reports/refactor_home_split.md。
+  见 docs/archive/godfile-split/refactor_home_split.md。
 
 ## 四之十八、B16 落地记录（分支 refactor/godfile-split-b16，基线 418daec）
 
@@ -1499,7 +1499,7 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   FaceOwnerBox 271 / ItemImageView 275 / ImageBlockView 488 /
   pickerFileName 660 / PhotoPicker 675 / MultiPhotoPicker 743。
   ShareSheet（789 起，B9 定判留置）不在本批。全文见
-  docs/reports/refactor_imageviews_split.md。
+  docs/archive/godfile-split/refactor_imageviews_split.md。
 - 搬移恒等：新文件 MomentImageViews.swift 732 行 = 文件头 12 行
   （沿革注释 + Foundation/SwiftUI/UIKit/PhotosUI/UniformType-
   Identifiers）+ 段原文，尾段 sha256 与段哈希逐值恒等；
@@ -1545,7 +1545,7 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
 
 - 合流方式：三批依次 rebase --onto 96e1b47（序 B15 → B16 → B17，
   后者基前者合流尖），逐批 ff 合入 release/0.9.77 + 各一笔合流
-  对账笔。总账见 docs/reports/refactor_split_merge_0977.md。
+  对账笔。总账见 docs/archive/godfile-split/refactor_split_merge_0977.md。
 - 段恒等基准更新：B15 段 30–36 以新基线文本重跑 = 3,711 行、
   sha256 `0788cf08…`（旧 47521730 作废，差 = searchCapsule 搜
   索字重改后字面等 0.9.76 在段改动）；B16 段 8 = 720 行、

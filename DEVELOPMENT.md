@@ -31,7 +31,7 @@
 规则一句话 / 适用范围 / 判定标准（做到什么算守）/ 验证方式 /
 出处（仓内权威正文）。本表只作速查与索引，细则以出处正文为准；
 新红线立项先入本表再展开正文。盘点与冷启动实测证据见
-`docs/reports/fix_docs_redlines_handover_20261202.md`。
+`docs/archive/docs-governance/fix_docs_redlines_handover_20261202.md`。
 
 | 编号 | 规则 | 范围 | 判定标准 | 验证方式 | 出处 |
 |---|---|---|---|---|---|
@@ -637,7 +637,7 @@ ZIP 导出/导入。
   确定性环境契约下复跑生成再交叉比对（现行形态：副本树
   逆序落盘 + 子进程固定 `LANG=C` 等契约变量，verify D3），
   使本地门禁口径与 CI 一致。定因与负对照见
-  `docs/reports/fix_ci_docs_index_order_20261202.md`。
+  `docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md`。
 
 #### 30. 工具链面永不入清理面（proven，2026-12-03）
 

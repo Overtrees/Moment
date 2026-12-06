@@ -38,7 +38,7 @@
 #     「孤儿报告」警告——生成化后证据层全量自动入册、
 #     孤儿判定对 reports 恒空，故退役并改判本项；
 #     手改 §三一行即红、重跑生成即绿（负对照账见
-#     docs/reports/fix_docs_index_generated_20261202.md）。
+#     docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
 #     合 semver 形；现行版本（build-app2.sh 的
 #     CFBundleShortVersionString）的 release 报告须
@@ -48,7 +48,7 @@
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
 #     release 报告同笔落，否则中间笔 CI 必红（0.9.59/
 #     0.9.61/0.9.62 三版 bump 笔全红实证，根因与处置见
-#     docs/reports/fix_ci_rustweb.md）。
+#     docs/archive/ci-gates/fix_ci_rustweb.md）。
 #  D5 文档结构（硬，2026-12-02 文档结构规范批增，规范
 #     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
 #     治理/开发者向文档首个 H2 之前须有头置元信息块
@@ -106,7 +106,7 @@ EXEMPT_FILE_TOKEN = {
     # 评估报告正文以 `.md` 指扩展名本身（「只计
     # `.md` 链接」），非文件引用；该报告属证据层、
     # 正文不回改（2026-12-02 B1 改造批登记）。
-    ("docs/reports/eval_docs_index_duplication_20261202.md",
+    ("docs/archive/docs-governance/eval_docs_index_duplication_20261202.md",
      ".md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
@@ -269,7 +269,7 @@ else:
 # 生成与待验文件同机同环境，生成器若含环境依赖（文件
 # 系统遍历序 / locale / 哈希序），本机恒绿、CI 异环境
 # 才红——归档段同名 INDEX.md 排序在 CI 连红四轮即此型
-# （定因见 docs/reports/fix_ci_docs_index_order_20261202.md）。
+# （定因见 docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md）。
 # 故进程内比对之外另跑契约环境复生成交叉比：副本树按
 # 逆序落盘（目录遍历环境刻意异于原树）+ 子进程固定
 # LANG=C / LC_ALL=C / PYTHONHASHSEED=0 / PYTHONUTF8=1，

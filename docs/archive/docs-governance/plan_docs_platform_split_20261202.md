@@ -63,7 +63,7 @@ TeX→MathML）改判分治（iOS 改 MathJax JSC-SVG）为现行先例。
 | 安全区与视口 | 同规异法 | `DESIGN.md` 七（env 运行时取值）；`DEVELOPMENT.md` 一第 5 条；100dvh 否决见 `docs/reports/audit_safearea_report.md` |
 | 状态栏明暗 | 分治 | `docs/retrospect-2026-11-25-12-02.md` 二（带区采样器 + preferredStatusBarStyle 根治账）；Web theme-color 交接见开屏线报告 |
 | 公式渲染 | 分治 | `docs/reports/refactor_math_jsc_svg.md`（JSC 路线裁定、core MathML 退出 iOS 成像链）；Web core 渲染见 `CONTEXT.md` 架构地图 |
-| 天气 | 同规异法 | `DEVELOPMENT.md` 四（双 key、部署注入纪律——Web 面）；`docs/reports/feat_weather_i18n.md`（原生自填的只有 API key、状况文案五语） |
+| 天气 | 同规异法 | `DEVELOPMENT.md` 四（双 key、部署注入纪律——Web 面）；`docs/archive/weather/feat_weather_i18n.md`（原生自填的只有 API key、状况文案五语） |
 | 存储后端 | 分治 | `DEVELOPMENT.md` 二「存储后端」（IDB/SAHPool/双写皆 Web 面）；`rust/apps/storage-worker/PHASE3_DESIGN.md`；出口 2026-12-12 见 `CONTEXT.md` 当前状态 |
 | 多人/同步 | 分治 | `DEVELOPMENT.md` 五（定案原文） |
 | 诊断检测路（桥） | 分治 | `docs/WORKFLOW.md` 5.4（桥为 App 内、iOS 面）；Web 无 DD211 等价锁见 `CONTEXT.md` 待办与 `docs/retrospect-2026-11-25-12-02.md` 一百五十一行 |

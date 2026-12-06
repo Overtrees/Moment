@@ -37,7 +37,7 @@
    确认当前批次：已入库到哪一版、工作树里躺着哪一批未提交改动。
 3. 看 `CHANGELOG.md` 的「iOS 原生版里程碑」节确认最新交付版本，
    再看本文第七节的队列指针确认下一步。
-4. 涉及 iOS 出包：先确认 tree 云机在跑（见 2.2），不要在本机
+4. 涉及 iOS 出包：先确认构建机在跑（见 2.2），不要在本机
    硬跑全量构建（本机只落码 + 编译级自检，见 2.1）。
 5. **冷启动复测（交接固定动作，每次交接 / 新 AI 接管时必做，
    不可跳过）**：用一个全新会话 / 子代理，只给仓库路径、限定
@@ -55,7 +55,7 @@
    结论时证据怎么分级；⑩ 功能退役的收尾口径是什么；
    ⑪ 汇报进度与根因时有什么口径红线；⑫ 凭据怎么取用、
    哪些地方绝不能出现凭据值。（本动作立项与首次实测账见
-   docs/reports/fix_docs_redlines_handover_20261202.md 第二节。）
+   docs/archive/docs-governance/fix_docs_redlines_handover_20261202.md 第二节。）
 
 ---
 
@@ -104,15 +104,15 @@
 工作目录必须落在 家目录卷上（冒烟脚本已设 `TMPDIR=$HOME/.tmp`，
 手工跑构建时照此办理），否则链接期会被撑爆。
 
-### 2.2 tree 云机（冒烟 / 出包 / 回归机）
+### 2.2 构建机（冒烟 / 出包 / 回归云机）
 
-InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
-`HOME=/data/home`），与放 SupplyKit 的 canopies 机是**两个不同
-的 InstaBox 工作区**，互不可见。（沿革：浏览器全量旧机位
-Simular Box 已退役——用户 2026-12-02 裁定不再充值，统一由
-tree 接替，勿再以其为机位。）
+云机服务商上的一台机器（下称**构建机**；Debian 13，4 vCPU / 7 GiB，
+`HOME=/data/home`），与放 SupplyKit 的业务机是**两个不同
+的工作区**，互不可见。（沿革：浏览器全量旧机位
+旧云桌面已退役（2026-12-02 裁定不再充值），统一由
+构建机接替，勿再以其为机位。命令中的机器标识与
+helper 路径为现行实例参数，换机时只改参数、不改流程。）
 
-- 机器 ID：`m_agq6jbnlh5tdbred5hcdqlkn6a`
 - 访问方式（唯一通道，经连接器 helper）：
 
   ```bash
@@ -121,14 +121,14 @@ tree 接替，勿再以其为机位。）
   ```
 
 - 连接器文档：`~/workspace/custom-connectors/custom.instabox-tree/CONNECTOR.md`
-- tree 上的布局：工具链实体在 `/opt/tc`，`$HOME/ios-native`
+- 构建机上的布局：工具链实体在 `/opt/tc`，`$HOME/ios-native`
   下各条目是软链指过去；Moment 克隆在 `/opt/work/Moment`
   （克隆后已把 remote URL 里的令牌洗掉）；待构建文件先落在
   `/data/home/overlay/`，再拷进克隆对应位置（见第三节）。
-- 分工红线：**canopies 机只留给 SupplyKit / Ollama 本职，
-  Moment 的冒烟与回归一律不上 canopies。**
+- 分工红线：**业务机只留给 SupplyKit / Ollama 本职，
+  Moment 的冒烟与回归一律不上业务机。**
 
-### 2.3 iOS 工具链构成（本机与 tree 同构）
+### 2.3 iOS 工具链构成（本机与构建机同构）
 
 权威说明是技能文档 `~/workspace/custom-skills/ios-dev-linux/SKILL.md`
 （Linux 上 Swift 编译 → 链接 → 打包的全部坑都在里面），此处
@@ -150,7 +150,7 @@ tree 接替，勿再以其为机位。）
 ### 2.4 钥匙串与凭据规矩（只写位置与规矩）
 
 - 钥匙串文件：`~/workspace/user/files/1.txt`——带标签的常驻
-  钥匙串，含 Cloudflare token、canopies 与 tree 两把 InstaBox
+  钥匙串，含 Cloudflare token、业务机与构建机两把云机
   令牌、GitHub PAT（用户 2026-11-26 裁定：分别登记、文件
   留在文件区、shell 用；**不销毁、不用后粉碎**）。
 - 取用规矩（无例外）：**只在 shell / 脚本内按标签或模式提取
@@ -167,7 +167,7 @@ tree 接替，勿再以其为机位。）
 - 文件：`~/ios-native/weather-keys.json`（仓外，永不入 git）；
   内容是和风（主用）+ 彩云（兜底）两把 key。
 - iOS：`build-app2.sh` 构建时若该文件存在则拷入 .app；
-  tree 上的副本在 `/data/home/ios-native/weather-keys.json`，
+  构建机上的副本在 `/data/home/ios-native/weather-keys.json`，
   由 push_small.py 顺带传输（见 3.4）。
 - Web：部署时重新注入 staging（见 `DEVELOPMENT.md` 第四节），
   仓库里永远没有 key。
@@ -190,7 +190,7 @@ tree 接替，勿再以其为机位。）
   新建 Swift 文件后必须同步登记三处，缺一构建就缺文件：
   ① `build-app2.sh`（仿既有文件：加一轮以它为
   `-primary-file` 的 swift-frontend 调用，并把 .o 加入
-  链接行）；② `push_small.py` 的传输名单；③ 3.4 的 tree
+  链接行）；② `push_small.py` 的传输名单；③ 3.4 的构建机
   侧 cp 名单。
 
 ### 3.2 版本号 bump
@@ -203,7 +203,7 @@ tree 接替，勿再以其为机位。）
 - 设置页的版本文本（`MomentApp.swift` 内，与上两处一致）
 
 **提交顺序（CI 不变量）**：bump 先只在工作树内改（供构建
-与 tree 冒烟），**bump 的提交必须与该版 release 报告同笔
+与构建机冒烟），**bump 的提交必须与该版 release 报告同笔
 落**——文档门禁 D4 判同一棵树内现行版本的 release 报告
 须存在，bump 单独成笔先推会让该笔 CI 必红（0.9.59/0.9.61/
 0.9.62 三例实证，见 `fix_ci_rustweb.md`）。
@@ -217,22 +217,22 @@ bash rust/apps/ios/app/verify_ios.sh         # 文本/断言级检查
 ```
 
 本机 verify 出现 [5]（ipa 陈旧）与 [9]（产物语言包）两条红
-是**已知产物红**——产物要到 tree 构建后才更新，不算失败；
+是**已知产物红**——产物要到构建机构建后才更新，不算失败；
 其余组红必须当轮修掉再往下走。
 
-### 3.4 传 tree
+### 3.4 传构建机
 
 ```bash
 python3 ~/workspace/tree-sync/push_small.py
 ```
 
-该脚本：按名单逐个传 app 源码文件与五语包到 tree 的
-`/data/home/overlay/`，顺带传天气 key 文件、确保 tree 上
-克隆存在；base64 分片 **≤30K 字符**一片（InstaBox exec
+该脚本：按名单逐个传 app 源码文件与五语包到构建机的
+`/data/home/overlay/`，顺带传天气 key 文件、确保构建机上
+克隆存在；base64 分片 **≤30K 字符**一片（云机 exec
 通道更长会截断），逐片校验长度、整文件 md5 对账。
 名单是写死的——新增 / 改名文件先改脚本（见 3.1）。
 
-传完后在 tree 上把 overlay 拷入克隆（这条命令每批照抄，
+传完后在构建机上把 overlay 拷入克隆（这条命令每批照抄，
 名单与 push_small.py 保持一致）：
 
 ```bash
@@ -245,13 +245,13 @@ python3 ~/workspace/custom-connectors/custom.instabox-tree/bin/instabox-tree.py 
    && cp /data/home/overlay/lang/*.json /opt/work/Moment/rust/apps/web/lang/"
 ```
 
-### 3.5 tree 冒烟（出包门）
+### 3.5 构建机冒烟（出包门）
 
 单次 exec 调用约 60 秒就会在 API 层超时，**长命令必须
 detach**，靠轮询日志跟进：
 
 ```bash
-# 在 tree 上后台启动（经 helper exec 发出）：
+# 在构建机上后台启动（经 helper exec 发出）：
 cd /opt/work/Moment/rust/apps/ios/app && \
   setsid nohup bash smoke_ios.sh > /data/home/smoke<NN>-tree.log 2>&1 &
 
@@ -267,7 +267,7 @@ grep -E '^==|ALL PASS|FAIL' /data/home/smoke<NN>-tree.log | tail -8; \
 **排障要点（2026-11-27 实证）**：[3/4] 构建失败时，
 冒烟日志可能只剩几百字节——build-app2.sh 的输出经
 `tail` 过滤，编译器完整诊断会被吞掉，只剩尾注。此时
-不要对着空日志猜：直接在 tree 上带跟踪重跑构建本体，
+不要对着空日志猜：直接在构建机上带跟踪重跑构建本体，
 真错立刻现形：
 
 ```bash
@@ -284,7 +284,7 @@ cd /opt/work/Moment/rust/apps/ios/app && \
 python3 ~/workspace/tree-sync/pull_ipa.py
 ```
 
-脚本从 tree 分片下载 `build/Moment-stage2.ipa` 并与远端
+脚本从构建机分片下载 `build/Moment-stage2.ipa` 并与远端
 md5 对账；交付文件一律是带版本号的新文件名，放在
 `~/workspace/your_files/`。
 
@@ -332,7 +332,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
 → 部署器出归档并以 `verify_live` 核对 LIVE == ARCHIVE →
 天气双 key 每次部署重新注入 → 浏览器全量回归
-`bash tests/run_all_tests.sh`（在 tree 上跑，不在本机）。
+`bash tests/run_all_tests.sh`（在构建机上跑，不在本机）。
 
 ---
 

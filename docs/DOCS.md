@@ -50,8 +50,8 @@
 - **工具栏与键盘停靠**：`release_0.9.125.md`（悬浮胶囊恢复、停靠认键盘真高、附件条退役）；教训入 `DEVELOPMENT.md` 六章 41/43。
 - **Web 合流批**：`deploy_web_merge_batch_20261203.md` 起八份部署账至 `deploy_web_batch7_20261205.md`（现行生产戳）；版本账见 `CHANGELOG.md` Web 节。
 - **探针与门禁**：`probe_drift_rootfix_20261206.md`（就绪门根治）；纪律入 `TESTING.md` 三节与 `docs/WORKFLOW.md` 8.9。
-- **状态栏**：`fix_statusbar_dynamic.md` 起采样/回滚多轮（`fix_statusbar_*` 共 12 份）；现行口径 `DESIGN.md`。
-- **标题胶囊**：`fix_title_*` 链（居中/截断/落点多轮）；现行口径 `DESIGN.md` 编辑器节。
+- **状态栏**（已打包归档）：`docs/archive/statusbar/`（12 份，链首 INDEX）；现行口径 `DESIGN.md`。
+- **标题胶囊**（已打包归档）：`docs/archive/title-capsule/`（15 份，链首 INDEX）；现行口径 `DESIGN.md` 编辑器节。
 
 ### 工程治理（清单与门禁）
 
@@ -79,18 +79,19 @@
 - `docs/archive/slash/` — 斜杠菜单审计→确诊→根治链；现行口径见 `DESIGN.md` 编辑器节与 `TESTING.md` 斜杠探针行。
 - `docs/archive/audit-batches/` — 全面排查/修复批次链（排查批 C/D/F、审计批 3/4/6、修复批 J2/K）。
 - 另三链挂在其主题文档：上帝文件拆分链 `docs/archive/godfile-split/`（`DEVELOPMENT.md` 一.12）、总落码清单 `docs/archive/landing/`（`CONTEXT.md`）、MCP 桥 M1–M3 链 `docs/archive/bridge/`（`docs/WORKFLOW.md` 5.4）。
+- 2026-12-06 打包批新增八链：`docs/archive/statusbar/`（状态栏字色 12 份）、`docs/archive/title-capsule/`（标题胶囊 15 份）、`docs/archive/undo/`（撤销 7 份）、`docs/archive/seed/`（种子集 8 份）、`docs/archive/docs-governance/`（2026-12-02 文档治理 13 份）、`docs/archive/ci-gates/`（CI 门禁 4 份）、`docs/archive/gallery/`（画廊添加 5 份）、`docs/archive/weather/`（天气 10 份），链首各留 `INDEX.md`。
 
 ### 原版参照（已降级证据层，见文末处置账）
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（535 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（461 份）与 docs/archive/（131 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（237 份）
+### fix_* — 修复线（185 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -128,10 +129,6 @@
 - `fix_card_skeleton_face_color.md` — 卡骨架/占位面颜色统一（fix_card_skeleton_face_color）
 - `fix_card_zone_divider.md` — 复合卡图/文接缝分割线（fix_card_zone_divider）
 - `fix_carryover_adjudicate.md` — fix_carryover_adjudicate — 0.9.92 结转格两项首跑红裁定
-- `fix_ci_docs_index_order_20261202.md` — CI 文档索引生成序定因与根治（fix_ci_docs_index_order_20261202）
-- `fix_ci_red_0969.md` — CI 红定因与根治（0.9.69 推送后）
-- `fix_ci_rustweb.md` — CI moment-rust-web 持续红：诊断与根治（2026-11-27）
-- `fix_ci_zombie_keys.md` — CI 门禁盲区根治：僵尸键扫描动态引用误判（2026-11-27）
 - `fix_consecutive_delete_crash.md` — 连删闪退全面排查 + 根治（fix_consecutive_delete_crash）
 - `fix_cover_bucket.md` — 首页封面 P2 根治——封面同桶 2048 + 独立解码池（fix_cover_bucket）
 - `fix_cover_fid_follow.md` — 首页封面不跟随 fid 替换 + 内容变更收敛全类普查根治（fix_cover_fid_follow）
@@ -145,11 +142,6 @@
 - `fix_diag_page_perf.md` — 日志两页打开慢根治（fix_diag_page_perf）
 - `fix_diag_pages_narrow.md` — AUD-C-02 落码：诊断页与日志视窗页纳入宽屏 720 收窄
 - `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
-- `fix_docs_index_generated_20261202.md` — 索引 B1 改造落地：DOCS §三脚本生成化与 D3 改判生成一致性（fix_docs_index_generated_20261202）
-- `fix_docs_naming_unify_20261202.md` — 根目录文档命名统一（D8 落地，2026-12-02）
-- `fix_docs_redlines_handover_20261202.md` — 红线/口径「AI 交接可读性」审计与补齐（2026-12-02）
-- `fix_docs_structure_20261202.md` — 全仓文档结构梳理：规范立版 + 分批套改（fix_docs_structure_20261202）
-- `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页 + 英文 README（2026-12-02）
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
 - `fix_drag_pickup_quote_face.md` — fix_drag_pickup_quote_face — drag_pickup_statemachine 步 2 face_equals_row 定案与根治
 - `fix_drag_pickup_round2.md` — 拖拽拾起第二轮全链定因与根治（0.9.47）
@@ -170,13 +162,11 @@
 - `fix_export_html_style_20261203.md` — 修复报告：导出 HTML 样式与 meta 落位（三格式对账）
 - `fix_export_todo_check_20261205.md` — 导出三面根治：待办已办勾被蓝圆盖住 + 打印面图形量尺分家 + 探针量面缺口
 - `fix_export_todo_inset_20261204.md` — 导出待办行左间距根治（fix_export_todo_inset_20261204）
-- `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
 - `fix_font_weight_two_bold_spots.md` — 字重两档收尾两笔（fix_font_weight_two_bold_spots）
 - `fix_formula_src_range_20261205.md` — 公式源区间精度缺口补齐线报告（fix/formula-src-range-20261205）
 - `fix_forward_delete_merge.md` — AUD-B-05 落码：编辑器块末前向删除与下一块合并
 - `fix_frame_top_inset_81.md` — 设置族内容框顶距改判 126 → 81（用户 2026-11-28 裁定）
-- `fix_gallery_skeleton_spawn.md` — 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
 - `fix_gate122_dispositions_20261205.md` — 0.9.122 合流门四红处置账（fix_gate122_dispositions_20261205）
 - `fix_gate_static_coverage_20261204.md` — 门禁治理：静态段三笔欠账补齐（fix_gate_static_coverage，2026-12-04）
 - `fix_gc_scene_step4.md` — fix_gc_scene_step4 — attachment_gc_roundtrip 步 4 裁定与场景量法修法
@@ -222,9 +212,6 @@
 - `fix_menu_unify_formU_20261204.md` — 拾起菜单统一（形态 U）（fix/menu-unify-formU，2026-12-04）
 - `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
 - `fix_native_123_verdicts_20261205.md` — 123 线报告：0.9.122 装机判读四件未结项——代码层定因 + 根治落码
-- `fix_native_gallery_batch.md` — 原生画廊批（fix_native_gallery_batch）
-- `fix_native_weather_district.md` — 原生天气地址区级精度调优（fix_native_weather_district）
-- `fix_native_weather_lang_coverage.md` — 天气位置名按语言覆盖 — 普查、根治与覆盖（fix/native-weather-lang-coverage）
 - `fix_new_note_transition.md` — 新建笔记过渡卡顿：排查与根治（0.9.44 真机实报）
 - `fix_new_note_transition_round2.md` — 新建笔记过渡卡顿：第二轮根治落码（0.9.48）
 - `fix_ops_effective_scope.md` — OPS 生效口径双轨修订（S13）+ ops_refresh 补 effectiveScope — 设计（停门待放行）
@@ -250,9 +237,6 @@
 - `fix_pill_no_hash_20261205.md` — 胶囊去 #（原生面）：渲染态只显标签文字
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
-- `fix_readme_index_slim_20261202.md` — README 文档索引节瘦身 — 成段罗列改紧凑指针块
-- `fix_readme_overhaul_20261202.md` — README 整体调优（2026-12-02）
-- `fix_readme_screenshots_20261202.md` — README 截图收尾（U1）— 五面逐份完整性判定、三面换新、两面待补拍
 - `fix_recycle_footprint_20261203.md` — 回收页占用算入内容载荷（fix_recycle_footprint_content）
 - `fix_redo_caret_real_path.md` — 重做落点真实路径根治（fix_redo_caret_real_path）
 - `fix_rescue_safearea_census.md` — fix_rescue_safearea_census — 救援安全区全面排查 + 根治（Web 半）
@@ -269,10 +253,6 @@
 - `fix_search_hits_stale.md` — 搜索命中集陈旧根治（P3）——设计与落码清单（停门稿）
 - `fix_search_tap_dead.md` — 首页搜索胶囊点按无反应根治：字段常驻（2026-11-27）
 - `fix_search_text_font_factory.md` — 搜索文本字重跟随系统 + 全仓同症普查（fix_search_text_font_factory）
-- `fix_seed_placeholder_i18n.md` — 图文卡种子占位文双端同改走键（fix/seed-placeholder-i18n）
-- `fix_seed_replant_gate_20261203.md` — P-01 空库重播种子根治（fix_seed_replant_gate，2026-12-03）
-- `fix_seed_scenario_ja_tw_rounds_20261202.md` — 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
-- `fix_seed_set_first_memo_removed_20261202.md` — 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
 - `fix_selection_cross_empty_20261205.md` — 跨行选择跨空段根治（fix_selection_cross_empty_20261205）
 - `fix_setblocktype_retire_20261204.md` — setBlockType 整段去除（fix/setblocktype-retire，2026-12-04）
 - `fix_settings_bridge_return_step4.md` — 桥腿回根 step 4 再红定因与根治（fix_settings_bridge_return_step4）
@@ -286,45 +266,14 @@
 - `fix_splash_flash_sequence.md` — 开屏闪现根治（fix_splash_flash_sequence）
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）
 - `fix_square_highlight_corners_20261204.md` — 直角高亮全面排查根治（fix_square_highlight_corners_20261204）
-- `fix_statusbar_appearance_toggle.md` — 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
-- `fix_statusbar_appearance_trigger.md` — 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
-- `fix_statusbar_band_content.md` — 状态栏「带下内容」根治（fix_statusbar_band_content）
-- `fix_statusbar_dynamic.md` — 状态栏字色二轮根治：动态识别带区后方实际内容（fix_statusbar_dynamic）
-- `fix_statusbar_render_sample.md` — 状态栏字色三轮根治：全页面统一带区渲染采样（fix_statusbar_render_sample）
-- `fix_statusbar_rollback_all.md` — 状态栏全页回退（三轮渲染采样整层拆除，回到兜底版）
-- `fix_statusbar_root_fullbleed.md` — 开屏白边根治（fix_statusbar_root_fullbleed，2026-11-28）
-- `fix_statusbar_sampling.md` — 状态栏字色根治第二阶段：全局背景色采样落码
-- `fix_statusbar_sampling_integrity.md` — 状态栏采样完整性审计与根治（fix_statusbar_sampling_integrity）
 - `fix_style_menu_pickup_retire_20261204.md` — 样式菜单骑拾起退役（fix/style-menu-pickup-retire，2026-12-04）
 - `fix_svg_image_page.md` — SVG 附件图片页解码死路（P2-7）— 定性与根治设计（停门稿）
 - `fix_tails_cleanup_20261204.md` — 尾巴清零批：桥景 SI 步清理泄漏 + docs/user 三页英文版 + 索引评估截断补全（2026-12-04）
-- `fix_title_capsule_center.md` — 标题胶囊预览态居中根治
-- `fix_title_capsule_center2.md` — 标题胶囊预览态居中二次根治
-- `fix_title_capsule_reedit.md` — 标题胶囊不能二次编辑——根治报告
-- `fix_title_capsule_web_align.md` — AUD-B-02 落码：标题胶囊口径对齐 Web
-- `fix_title_caret_center.md` — 标题 caret 环根治：空编辑态插入点落占位行缘、偏离中心 23.2
-- `fix_title_caret_start.md` — 标题 caret 环改判：空占位光标回开头位（指标纠正，撤销强制居中）
-- `fix_title_center_short.md` — 标题胶囊短标题不居中（三修）——占位呈现者定案
-- `fix_title_center_short_text.md` — 标题胶囊真实短标题不居中（四修）——帧链端到端定案
-- `fix_title_commit_propagation.md` — 标题提交→库回读传播缺口根治（fix_title_commit_propagation）
-- `fix_title_compact_freeze.md` — 标题胶囊横排点按卡死——根治报告
-- `fix_title_glyph_center.md` — 标题字形环根治（五修）：展示态真实文本在已居中的字段内仍左排
-- `fix_title_vertical_render.md` — 编辑页标题胶囊竖排渲染异常根治（0.9.56 真机回归二）
-- `fix_trailing_atomic_weather_archive.md` — 文末原子集对账统一 + 历史归档天气 key 回溯清理
 - `fix_transition_refactor.md` — 新建→编辑页过渡卡顿：呈现机制重构（0.9.50 暂记，版本未 bump）
-- `fix_undo_redo_apply.md` — 撤销/重做三症根治（fix_undo_redo_apply）
-- `fix_undo_step5_selection.md` — fix_undo_step5_selection — EDT-14 步 5 选区恢复实测缺陷根治
-- `fix_undo_step7_adjudicate.md` — 撤销步 7 / 重做光标落开头 — 裁定与根治（fix_undo_step7_adjudicate）
-- `fix_undo_system_ui_feedback.md` — 三指撤销/重做系统提示面缺失（fix_undo_system_ui_feedback）
-- `fix_undo_view_sync_step7.md` — 撤销面三项收口（fix_undo_view_sync_step7）
-- `fix_weather_subtitle_i18n.md` — 设置页天气项副标题文案更换 + 五语同步（2026-11-27）
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
-- `fix_web_firstframe_sync_seed.md` — Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
-- `fix_web_gallery_add.md` — Web 画廊添加失效根治 + 同型普查 + 媒体几何统一
-- `fix_web_gallery_add_bar.md` — Web 画廊追加入口改操作条（fix_web_gallery_add_bar）
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
 - `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
@@ -332,7 +281,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（63 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -352,8 +301,6 @@
 - `audit_dev_dimensions_20261203.md` — 开发者维度审计（2026-12-03）
 - `audit_diag_decision_coverage.md` — 诊断决策层覆盖审计（audit_diag_decision_coverage）
 - `audit_diag_web_remnants_20261204.md` — 诊断残留普查与治理（audit_diag_web_remnants）
-- `audit_docs_coverage_20261202.md` — 文档覆盖排查报告（2026-12-02）
-- `audit_docs_optimization_20261202.md` — 文档双维度优化审计（2026-12-02）
 - `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）
 - `audit_editor_deep.md` — 编辑页全面深挖审计（原生 iOS vs Web 规格）
 - `audit_editor_full.md` — 编辑页与菜单全面 1:1 审计报告（原版 vs Rust Web）
@@ -380,7 +327,6 @@
 - `audit_md_menu_census_20261205.md` — MD 菜单逐项普查 + 根治报告（audit_md_menu_census_20261205）
 - `audit_md_preview.md` — E16 余项调研：Web 版 MD 源段落失焦预览机制（供原生实现）
 - `audit_native_diag_rescue.md` — 原生诊断 + 自救机制与 Web 对齐清点（2026-11-26）
-- `audit_native_gallery_add.md` — 原生画廊有图态添加路径同型排查（2026-11-28）
 - `audit_native_icloud_plan.md` — 原生版 iCloud 备份接入 — 设计与核验计划
 - `audit_native_launch_crashsurface.md` — 原生启动路径 + 崩溃面自查（0.9.43 点开即闪退）
 - `audit_native_motion.md` — 原生 ↔ Web 动效与微交互专项审计（2026-11-26）
@@ -394,20 +340,16 @@
 - `audit_responsive_report.md` — 多端/多场景 UIUX 自适应审计（Rust Web vs 原版）
 - `audit_safearea_report.md` — Mynote Rust Web 版 · 安全区动态适配专项审计报告
 - `audit_scroll_report.md` — Mynote Rust Web 版「滚动监听」全面审计报告
-- `audit_search_weather.md` — 原生补齐调研：搜索匹配域（H18）与天气链（H17）
 - `audit_slimming.md` — 仓库源码瘦身审计（2026-11-25，只读盘点）
 - `audit_specs_report.md` — 开发规范文档盘点与 Rust 版合规对比报告
 - `audit_sqlite_integration.md` — Mynote Web 端接入 SQLite 可行性评估
-- `audit_title_caret_ghost.md` — 标题胶囊「双光标 + 输入跳变」根因报告
-- `audit_title_input.md` — 审计线 B：标题胶囊输入态专项排查（第二代控制器）
 - `audit_tuning_report.md` — 调优评估报告：在 1:1 基线之上，Rust 重构可做的交互/功能/渲染调优
-- `audit_weather_settings_gap.md` — 设置页天气栏差距排查（只排查，未落码）
 - `audit_wide_columns.md` — 双栏 / 宽屏形态审计：Web 口径 vs 原生现状与落地建议
 - `audit_wide_editor.md` — 大屏（PC/平板）编辑页两栏场景适配审计报告（原版 vs Rust Web）
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（48 份）
+### impl_* — 实现线（44 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -427,7 +369,6 @@
 - `impl_editor_done_capsule.md` — 编辑页「完成」胶囊落码报告（••• 圆钮键盘态向下延展成竖向胶囊）
 - `impl_editor_loop_e1.md` — E1 编辑回路根治批报告
 - `impl_editor_robust_e4.md` — E4 编辑器健壮性批（F-18 / F-19① / F-17 / F-19② 量测）
-- `impl_editor_undo_e2.md` — E2 撤销体系落码报告（审计 F-10 / F-11 / F-12）
 - `impl_entitlements_b.md` — 权限 B 段落码：声明拉满 + Live Activity 实况 + tree 签名实证（2026-11-27）
 - `impl_export_snapshot_rewrite_20261203.md` — 落码报告：原生导出三格式整链重写（对齐 Web 快照复刻）
 - `impl_gate_port_i18n.md` — Web 门禁向原生复刻：i18n 深检移植 + MD 文档门禁（2026-11-27）
@@ -453,10 +394,7 @@
 - `impl_rescue_r2r3.md` — 自救 R2 + R3 落码记录（未提交、未 bump，版号由主线排）
 - `impl_search_index_incremental_20261203.md` — 落码报告：原生搜索补充索引增量化（impl_search_index_incremental_20261203）
 - `impl_settings_advanced_20261203.md` — P-07 落地报告：设置页运维面收纳（高级二级页）
-- `impl_statusbar_native_adaptation.md` — 状态栏字体颜色适应——纯原生方案根治（impl_statusbar_native_adaptation）
 - `impl_voiceover_labels_20261203.md` — P-06 原生 VoiceOver 标注补齐（2026-12-03）
-- `impl_weather_settings.md` — 设置页天气分组重构 · 落码报告
-- `impl_weather_tail.md` — 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
@@ -537,7 +475,7 @@
 - `release_0.9.98.md` — 0.9.98 组版报告（八件合流 → tree 全量冒烟 → 出包 → 推 main）
 - `release_0.9.99.md` — 0.9.99 发布报告（build 126）
 
-### feat_* — 功能线（21 份）
+### feat_* — 功能线（18 份）
 
 新功能的方案与落地记录。
 
@@ -556,30 +494,24 @@
 - `feat_orphan_reclamation.md` — 孤儿数据彻底回收治理（feat_orphan_reclamation，[206]，0.9.98 第六件）
 - `feat_recycle_bin.md` — feat_recycle_bin —— 回收页立项落地报告
 - `feat_recycle_multiselect.md` — feat_recycle_multiselect —— 回收页多选模式落地报告
-- `feat_seed_demo_backfill.md` — 种子 demo 5 条补齐（feat_seed_demo_backfill）
-- `feat_seed_placeholder_coverage.md` — 种子占位文可执行覆盖全（feat_seed_placeholder_coverage）
 - `feat_text_size_sheet.md` — 文字大小行内展开 + App 自定义档（feat/text-size-sheet）
-- `feat_weather_i18n.md` — feat_weather_i18n — 天气状况文字进语言包（审计 G-5 落地）
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（11 份）
+### plan_* — 方案线（8 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
 - `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
-- `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
 - `plan_editor_native_text_run_20261205.md` — 编辑器文本层原生化重构线 — 通读账 + 分型普查 + 设计稿（第一段）
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
 - `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
 - `plan_pdf_selfdraw_20261204.md` — 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
 - `plan_pdf_selfdraw_stage2_20261204.md` — 实现计划：PDF 自绘阶段二——全块覆盖矩阵 + 换核（plan_pdf_selfdraw_stage2）
-- `plan_title_tap_caret.md` — 截断标题点按落点映射（审计 B-4）——根治实施方案
-- `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（10 份）
+### refactor_* — 重构线（9 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -592,7 +524,6 @@
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
 - `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
-- `refactor_undo_history_core.md` — 撤销/重做第三轮根治：焦点不记账 + 载荷完整性锁（refactor_undo_history_core）
 
 ### diagnose_* — 定因线（9 份）
 
@@ -608,7 +539,7 @@
 - `diagnose_settings_topbar.md` — 确诊：设置页返回后列表顶栏实心栏遮挡（页面过渡机制不一致）
 - `diagnose_transition_consistency.md` — 页面过渡一致性全面审计（2026-11-24 14:17 用户问询）
 
-### diag_* — 诊断线（7 份）
+### diag_* — 诊断线（6 份）
 
 Diag 日志体系、打点与诊断页相关专项。
 
@@ -618,7 +549,6 @@ Diag 日志体系、打点与诊断页相关专项。
 - `diag_home_system_follow.md` — 首页不跟随系统全面排查（diag_home_system_follow）
 - `diag_image_card_load.md` — 诊断：选了图片加载不出（图片卡片选图后不显示）
 - `diag_reachback_attribution.md` — Diag 回溯窗口异常定案（2026-11-28）
-- `diag_statusbar_dark.md` — 状态栏字色深浅往返不回位——诊断（diag_statusbar_dark）
 
 ### repay_* — 还债线（5 份）
 
@@ -630,14 +560,13 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（45 份）
+### 其他单件 / 小组（42 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 8、merge 6、eval 5、verify 3、chore 2、align 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 8、merge 6、eval 4、verify 3、chore 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
-- `ci_diag_8c143c5.md` — CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
 - `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）
 - `deploy_web_batch7_20261205.md` — Web 批七部署报告（S5 收口：合流 + tree 全量验证 + 部署）
 - `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
@@ -651,7 +580,6 @@ Diag 日志体系、打点与诊断页相关专项。
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
 - `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
-- `eval_docs_index_duplication_20261202.md` — 评估：文档总索引（DOCS.md）与正文软链接是否重复（2026-12-02）
 - `eval_text_family_menu_edit_gate_20261204.md` — 评估：非普通文本块编辑进入改走长按菜单（防误触命题）
 - `eval_text_longpress_pickup_style_menu_20261204.md` — 评估：非编辑文本段长按 → 拾起 + 样式菜单（Web 有无与保留必要）
 - `govern_assertion_registry_frontload_20261204.md` — 治理报告：断言登记面前置——普查拆入本机静态段 + 合流硬门 + 登记清单单点化（govern_assertion_registry_frontload）
@@ -666,7 +594,6 @@ Diag 日志体系、打点与诊断页相关专项。
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
-- `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
 - `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
@@ -680,38 +607,115 @@ Diag 日志体系、打点与诊断页相关专项。
 - `verify_0.9.108_install_20261203.md` — 0.9.108 装机桥验证报告（2026-12-03 晚）
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
 
-### docs/archive/ — 归档打包（49 份）
+### docs/archive/ — 归档打包（131 份）
 
 已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，分组与挂接文档见第二节「历史链归档」）；全面审计原始分片（audit-full-parts，2026-12-02 自 `docs/reports/audit_parts/` 整组移入）亦在此层。原文不动，只作证据回溯。
 
 - `INDEX.md`（`docs/archive/audit-batches/`）— 归档链索引：全面排查/修复批次（audit-batches）
 - `INDEX.md`（`docs/archive/bridge/`）— 归档链索引：App 内 MCP 桥 M1–M3（bridge）
+- `INDEX.md`（`docs/archive/ci-gates/`）— 归档链索引：CI 门禁（ci-gates）
+- `INDEX.md`（`docs/archive/docs-governance/`）— 归档链索引：文档治理（2026-12-02 批）（docs-governance）
+- `INDEX.md`（`docs/archive/gallery/`）— 归档链索引：画廊添加（gallery）
 - `INDEX.md`（`docs/archive/godfile-split/`）— 归档链索引：上帝文件拆分（godfile-split）
 - `INDEX.md`（`docs/archive/landing/`）— 归档链索引：总落码清单（landing）
+- `INDEX.md`（`docs/archive/seed/`）— 归档链索引：演示种子集（seed）
 - `INDEX.md`（`docs/archive/selftest/`）— 归档链索引：UI 自检驱动与覆盖矩阵（selftest）
 - `INDEX.md`（`docs/archive/slash/`）— 归档链索引：斜杠菜单（slash）
+- `INDEX.md`（`docs/archive/statusbar/`）— 归档链索引：状态栏字色（statusbar）
+- `INDEX.md`（`docs/archive/title-capsule/`）— 归档链索引：标题胶囊（title-capsule）
+- `INDEX.md`（`docs/archive/undo/`）— 归档链索引：撤销/重做（undo）
+- `INDEX.md`（`docs/archive/weather/`）— 归档链索引：天气（weather）
+- `audit_docs_coverage_20261202.md`（`docs/archive/docs-governance/`）— 文档覆盖排查报告（2026-12-02）
+- `audit_docs_optimization_20261202.md`（`docs/archive/docs-governance/`）— 文档双维度优化审计（2026-12-02）
 - `audit_markdown_slash.md`（`docs/archive/slash/`）— 审计：斜杠菜单全项 + 纯文本路径 + Markdown 完整适配（2026-11-22）
+- `audit_native_gallery_add.md`（`docs/archive/gallery/`）— 原生画廊有图态添加路径同型排查（2026-11-28）
+- `audit_search_weather.md`（`docs/archive/weather/`）— 原生补齐调研：搜索匹配域（H18）与天气链（H17）
 - `audit_slash_anchor_progress.md`（`docs/archive/slash/`）— 斜杠面板定位根治 + 键盘删块收口 — 取证落盘（停线交接）
 - `audit_slash_md_report.md`（`docs/archive/slash/`）— 审计报告：斜杠菜单 + Markdown 渲染（Rust Web 版 vs 原版）
 - `audit_slash_text.md`（`docs/archive/slash/`）— 审计线 C：斜杠菜单逐项 + 普通文本适配核查
+- `audit_title_caret_ghost.md`（`docs/archive/title-capsule/`）— 标题胶囊「双光标 + 输入跳变」根因报告
+- `audit_title_input.md`（`docs/archive/title-capsule/`）— 审计线 B：标题胶囊输入态专项排查（第二代控制器）
+- `audit_weather_settings_gap.md`（`docs/archive/weather/`）— 设置页天气栏差距排查（只排查，未落码）
+- `ci_diag_8c143c5.md`（`docs/archive/ci-gates/`）— CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
+- `diag_statusbar_dark.md`（`docs/archive/statusbar/`）— 状态栏字色深浅往返不回位——诊断（diag_statusbar_dark）
 - `diagnose_batch2_slash.md`（`docs/archive/slash/`）— 确诊：批 2 — 斜杠面板与命令落地（只读确诊，未改产品代码）
 - `diagnose_batch4_undo.md`（`docs/archive/audit-batches/`）— 批 4（B-4）撤销粒度确诊报告
+- `eval_docs_index_duplication_20261202.md`（`docs/archive/docs-governance/`）— 评估：文档总索引（DOCS.md）与正文软链接是否重复（2026-12-02）
 - `feat_bridge_m3c.md`（`docs/archive/bridge/`）— 桥 M3c 落码报告（运维打通：运维命令 + 三景 + 救援两件）
+- `feat_seed_demo_backfill.md`（`docs/archive/seed/`）— 种子 demo 5 条补齐（feat_seed_demo_backfill）
+- `feat_seed_placeholder_coverage.md`（`docs/archive/seed/`）— 种子占位文可执行覆盖全（feat_seed_placeholder_coverage）
+- `feat_weather_i18n.md`（`docs/archive/weather/`）— feat_weather_i18n — 天气状况文字进语言包（审计 G-5 落地）
 - `fix_audit_batch3_media.md`（`docs/archive/audit-batches/`）— 全面审计批 3：媒体解码与呈现 — 落地报告
 - `fix_audit_batch4_editor.md`（`docs/archive/audit-batches/`）— 全面审计批 4（编辑器遗留）落地报告
 - `fix_audit_batch6_home.md`（`docs/archive/audit-batches/`）— 全面审计批 6 落地报告：首页细项 + 账本/断言回写
+- `fix_ci_docs_index_order_20261202.md`（`docs/archive/docs-governance/`）— CI 文档索引生成序定因与根治（fix_ci_docs_index_order_20261202）
+- `fix_ci_red_0969.md`（`docs/archive/ci-gates/`）— CI 红定因与根治（0.9.69 推送后）
+- `fix_ci_rustweb.md`（`docs/archive/ci-gates/`）— CI moment-rust-web 持续红：诊断与根治（2026-11-27）
+- `fix_ci_zombie_keys.md`（`docs/archive/ci-gates/`）— CI 门禁盲区根治：僵尸键扫描动态引用误判（2026-11-27）
+- `fix_docs_index_generated_20261202.md`（`docs/archive/docs-governance/`）— 索引 B1 改造落地：DOCS §三脚本生成化与 D3 改判生成一致性（fix_docs_index_generated_20261202）
+- `fix_docs_naming_unify_20261202.md`（`docs/archive/docs-governance/`）— 根目录文档命名统一（D8 落地，2026-12-02）
+- `fix_docs_redlines_handover_20261202.md`（`docs/archive/docs-governance/`）— 红线/口径「AI 交接可读性」审计与补齐（2026-12-02）
+- `fix_docs_structure_20261202.md`（`docs/archive/docs-governance/`）— 全仓文档结构梳理：规范立版 + 分批套改（fix_docs_structure_20261202）
+- `fix_docs_user_pages_en_20261202.md`（`docs/archive/docs-governance/`）— 文档审计 U3/U5 落地：用户向三小页 + 英文 README（2026-12-02）
+- `fix_factory_seed_i18n_2.md`（`docs/archive/seed/`）— 工厂种子文走键第二批（fix/factory-seed-i18n-2）
+- `fix_gallery_skeleton_spawn.md`（`docs/archive/gallery/`）— 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
+- `fix_native_gallery_batch.md`（`docs/archive/gallery/`）— 原生画廊批（fix_native_gallery_batch）
+- `fix_native_weather_district.md`（`docs/archive/weather/`）— 原生天气地址区级精度调优（fix_native_weather_district）
+- `fix_native_weather_lang_coverage.md`（`docs/archive/weather/`）— 天气位置名按语言覆盖 — 普查、根治与覆盖（fix/native-weather-lang-coverage）
+- `fix_readme_index_slim_20261202.md`（`docs/archive/docs-governance/`）— README 文档索引节瘦身 — 成段罗列改紧凑指针块
+- `fix_readme_overhaul_20261202.md`（`docs/archive/docs-governance/`）— README 整体调优（2026-12-02）
+- `fix_readme_screenshots_20261202.md`（`docs/archive/docs-governance/`）— README 截图收尾（U1）— 五面逐份完整性判定、三面换新、两面待补拍
+- `fix_seed_placeholder_i18n.md`（`docs/archive/seed/`）— 图文卡种子占位文双端同改走键（fix/seed-placeholder-i18n）
+- `fix_seed_replant_gate_20261203.md`（`docs/archive/seed/`）— P-01 空库重播种子根治（fix_seed_replant_gate，2026-12-03）
+- `fix_seed_scenario_ja_tw_rounds_20261202.md`（`docs/archive/seed/`）— 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
+- `fix_seed_set_first_memo_removed_20261202.md`（`docs/archive/seed/`）— 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
 - `fix_slash_menu_new_items.md`（`docs/archive/slash/`）— 斜杠菜单新加入项渲染全面排查与根治（fix_slash_menu_new_items）
+- `fix_statusbar_appearance_toggle.md`（`docs/archive/statusbar/`）— 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
+- `fix_statusbar_appearance_trigger.md`（`docs/archive/statusbar/`）— 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
+- `fix_statusbar_band_content.md`（`docs/archive/statusbar/`）— 状态栏「带下内容」根治（fix_statusbar_band_content）
+- `fix_statusbar_dynamic.md`（`docs/archive/statusbar/`）— 状态栏字色二轮根治：动态识别带区后方实际内容（fix_statusbar_dynamic）
+- `fix_statusbar_render_sample.md`（`docs/archive/statusbar/`）— 状态栏字色三轮根治：全页面统一带区渲染采样（fix_statusbar_render_sample）
+- `fix_statusbar_rollback_all.md`（`docs/archive/statusbar/`）— 状态栏全页回退（三轮渲染采样整层拆除，回到兜底版）
+- `fix_statusbar_root_fullbleed.md`（`docs/archive/statusbar/`）— 开屏白边根治（fix_statusbar_root_fullbleed，2026-11-28）
+- `fix_statusbar_sampling.md`（`docs/archive/statusbar/`）— 状态栏字色根治第二阶段：全局背景色采样落码
+- `fix_statusbar_sampling_integrity.md`（`docs/archive/statusbar/`）— 状态栏采样完整性审计与根治（fix_statusbar_sampling_integrity）
+- `fix_title_capsule_center.md`（`docs/archive/title-capsule/`）— 标题胶囊预览态居中根治
+- `fix_title_capsule_center2.md`（`docs/archive/title-capsule/`）— 标题胶囊预览态居中二次根治
+- `fix_title_capsule_reedit.md`（`docs/archive/title-capsule/`）— 标题胶囊不能二次编辑——根治报告
+- `fix_title_capsule_web_align.md`（`docs/archive/title-capsule/`）— AUD-B-02 落码：标题胶囊口径对齐 Web
+- `fix_title_caret_center.md`（`docs/archive/title-capsule/`）— 标题 caret 环根治：空编辑态插入点落占位行缘、偏离中心 23.2
+- `fix_title_caret_start.md`（`docs/archive/title-capsule/`）— 标题 caret 环改判：空占位光标回开头位（指标纠正，撤销强制居中）
+- `fix_title_center_short.md`（`docs/archive/title-capsule/`）— 标题胶囊短标题不居中（三修）——占位呈现者定案
+- `fix_title_center_short_text.md`（`docs/archive/title-capsule/`）— 标题胶囊真实短标题不居中（四修）——帧链端到端定案
+- `fix_title_commit_propagation.md`（`docs/archive/title-capsule/`）— 标题提交→库回读传播缺口根治（fix_title_commit_propagation）
+- `fix_title_compact_freeze.md`（`docs/archive/title-capsule/`）— 标题胶囊横排点按卡死——根治报告
+- `fix_title_glyph_center.md`（`docs/archive/title-capsule/`）— 标题字形环根治（五修）：展示态真实文本在已居中的字段内仍左排
+- `fix_title_vertical_render.md`（`docs/archive/title-capsule/`）— 编辑页标题胶囊竖排渲染异常根治（0.9.56 真机回归二）
+- `fix_trailing_atomic_weather_archive.md`（`docs/archive/weather/`）— 文末原子集对账统一 + 历史归档天气 key 回溯清理
+- `fix_undo_redo_apply.md`（`docs/archive/undo/`）— 撤销/重做三症根治（fix_undo_redo_apply）
+- `fix_undo_step5_selection.md`（`docs/archive/undo/`）— fix_undo_step5_selection — EDT-14 步 5 选区恢复实测缺陷根治
+- `fix_undo_step7_adjudicate.md`（`docs/archive/undo/`）— 撤销步 7 / 重做光标落开头 — 裁定与根治（fix_undo_step7_adjudicate）
+- `fix_undo_system_ui_feedback.md`（`docs/archive/undo/`）— 三指撤销/重做系统提示面缺失（fix_undo_system_ui_feedback）
+- `fix_undo_view_sync_step7.md`（`docs/archive/undo/`）— 撤销面三项收口（fix_undo_view_sync_step7）
+- `fix_weather_subtitle_i18n.md`（`docs/archive/weather/`）— 设置页天气项副标题文案更换 + 五语同步（2026-11-27）
+- `fix_web_firstframe_sync_seed.md`（`docs/archive/seed/`）— Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
+- `fix_web_gallery_add.md`（`docs/archive/gallery/`）— Web 画廊添加失效根治 + 同型普查 + 媒体几何统一
+- `fix_web_gallery_add_bar.md`（`docs/archive/gallery/`）— Web 画廊追加入口改操作条（fix_web_gallery_add_bar）
 - `impl_batch_j2.md`（`docs/archive/audit-batches/`）— 修复批 J2 落码对账（浮层 31 + MD 9 = 40 项）
 - `impl_batch_k.md`（`docs/archive/audit-batches/`）— 修复批 K · 音乐卡与图片线 F1–F11 落码报告
 - `impl_bridge_m1.md`（`docs/archive/bridge/`）— MCP 桥 M1 落码报告（连通 + 只读）
 - `impl_bridge_m2.md`（`docs/archive/bridge/`）— MCP 桥 M2 落码报告（语义读写 + 运维动作）
 - `impl_bridge_m3a.md`（`docs/archive/bridge/`）— 桥 M3a 落码报告：场景与指标四件工具（清单 31→35）
 - `impl_bridge_m3b_scenarios.md`（`docs/archive/bridge/`）— 桥 M3b 写景四景落码注册（impl）
+- `impl_editor_undo_e2.md`（`docs/archive/undo/`）— E2 撤销体系落码报告（审计 F-10 / F-11 / F-12）
 - `impl_selftest_u2u3u5.md`（`docs/archive/selftest/`）— impl_selftest_u2u3u5 — 自检覆盖矩阵 U2/U3/U5 探针落地
+- `impl_statusbar_native_adaptation.md`（`docs/archive/statusbar/`）— 状态栏字体颜色适应——纯原生方案根治（impl_statusbar_native_adaptation）
 - `impl_uitest_u0.md`（`docs/archive/selftest/`）— UI 自检驱动 U0 地基落码报告（桥导航通道 + 在席 EditorModel 注册表）
 - `impl_uitest_u1.md`（`docs/archive/selftest/`）— U1 落码报告：UI 自检驱动核 + S1 场景 + B-4 落点映射 + 在席四工具入册 + 在席守卫补齐
 - `impl_uitest_u4a.md`（`docs/archive/selftest/`）— U4a 落码报告：自检驱动第二波第一批（六景 + 驱动核泛化）
 - `impl_uitest_u4b.md`（`docs/archive/selftest/`）— U4b 撤销面场景批实装报告（EDT-14 undo_redo_roundtrip）
+- `impl_weather_settings.md`（`docs/archive/weather/`）— 设置页天气分组重构 · 落码报告
+- `impl_weather_tail.md`（`docs/archive/weather/`）— 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `landing_plan.md`（`docs/archive/landing/`）— Mynote 总落码清单（六线审计汇总）
 - `part_A.md`（`docs/archive/audit-full-parts/`）— 分片 A 审计：编辑页骨架与样式体系
 - `part_B.md`（`docs/archive/audit-full-parts/`）— 分片 B 审计：正文编辑行为（输入 / 选区与光标 / 键盘 / 粘贴 / 占位符 / 自动聚焦 / 撤销 / 滚动 / 点按与长按）
@@ -724,14 +728,19 @@ Diag 日志体系、打点与诊断页相关专项。
 - `plan_batch_f_diag.md`（`docs/archive/audit-batches/`）— 批 F（诊断覆盖）落码执行清单 —— 对 audit_detail_diag_ops.md 的逐条核证（2026-11-26，现行 0.9.35）
 - `plan_batch_j2_specs.md`（`docs/archive/audit-batches/`）— 修复批 J2（0.9.45）只读规格清单
 - `plan_bridge_m3.md`（`docs/archive/bridge/`）— 桥 M3（场景库）实施方案
+- `plan_docs_platform_split_20261202.md`（`docs/archive/docs-governance/`）— 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
 - `plan_godfile_split.md`（`docs/archive/godfile-split/`）— 上帝文件拆分总图（plan_godfile_split）
 - `plan_selftest_coverage.md`（`docs/archive/selftest/`）— 自检全场景覆盖矩阵（UI 驱动 × 桥层场景 总注册表）
+- `plan_title_tap_caret.md`（`docs/archive/title-capsule/`）— 截断标题点按落点映射（审计 B-4）——根治实施方案
 - `plan_ui_selftest_driver.md`（`docs/archive/selftest/`）— 桥内 UI 自检驱动方案（App 内脚本化回路 + 几何量测 + Diag 证据）
+- `plan_weather_settings.md`（`docs/archive/weather/`）— 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `refactor_colorhex_consolidate.md`（`docs/archive/godfile-split/`）— Color(hex:) 收编报告（refactor_colorhex_consolidate，拆分附带收编 B17）
 - `refactor_home_split.md`（`docs/archive/godfile-split/`）— 上帝文件拆分 B15 落地记录（refactor_home_split）
 - `refactor_icons_single_source.md`（`docs/archive/godfile-split/`）— 图标集单源批落地记录（refactor/icons-single-source）
 - `refactor_imageviews_split.md`（`docs/archive/godfile-split/`）— B16 段 8 图像视图族拆分落地报告（refactor_imageviews_split）
 - `refactor_split_merge_0977.md`（`docs/archive/godfile-split/`）— 拆分三批合流总账（0.9.77：B15 首页 / B16 图像视图 / B17 Color 收编）
+- `refactor_undo_history_core.md`（`docs/archive/undo/`）— 撤销/重做第三轮根治：焦点不记账 + 载荷完整性锁（refactor_undo_history_core）
+- `remove_statusbar_sampling.md`（`docs/archive/statusbar/`）— 背景色采样整套去除（状态栏回系统默认口径）
 - `scope_batch6_rest.md`（`docs/archive/audit-batches/`）— 批 6 余项范围核定（只读核定，未落码）
 
 ## 处置账（2026-12-02 本轮盘点）
@@ -753,3 +762,4 @@ Diag 日志体系、打点与诊断页相关专项。
 - **导航**：本页 §二新增「主题链」节（链尾结论报告 + 长期文档承接点）；§三名录脚本重生成。
 - **纪律新增**（入 DEVELOPMENT 七章口径）：结案即提炼——一条线收官时结论按去向写入长期文档（操作链路→WORKFLOW、机制教训→DEVELOPMENT 六章、UI 定案→DESIGN、版本账→CHANGELOG），报告只留证据；retrospect 每期逐份过「已提炼/已归档/仍在途」；reports 已结主题链定期打包入 archive，恒定在途规模。
 - **下一批**：reports 已结主题链物理打包（statusbar / title-capsule / undo / seed / docs-governance / ci-gates 等，链首 INDEX 沿既有形态）；WORKFLOW 既有运维段机器名逐处核对中性化。
+- **主题链打包批（2026-12-06，同日续批）**：已结八链共 74 份自 reports 移入 `docs/archive/`（statusbar 12 / title-capsule 15 / undo 7 / seed 8 / docs-governance 13 / ci-gates 4 / gallery 5 / weather 10），链首 INDEX 沿既有形态（沿革 + 现行口径承接点 + 链内清单）；移动不改名，裸名引用不断链，路径形引用 18 文件同步改指。reports 535→461 份。在途链（hashtag Web 面、拾起打磨、导出/PDF 阶段二）结案后再打包。
