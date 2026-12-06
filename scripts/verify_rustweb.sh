@@ -2223,8 +2223,11 @@ nl = len(re.findall(r'var\(--editor-top-inset-left\)', edc))
 nr = len(re.findall(r'var\(--editor-top-inset-right\)', edc))
 if nl != 2:
     errs.append(f'editor.css var(--editor-top-inset-left) 消费须恰两处（fab.left + dock left，现 {nl}）')
-if nr != 3:
-    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰三处（fab.right + 面板 + dock right，现 {nr}）')
+# 3->4 改判（2026-12-06 双态合流批）：MD 套用菜单钮
+# .editor-fab.md-menu 为第四消费面（入口③，与菜单 fab
+# 同列同源派生）。
+if nr != 4:
+    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰四处（fab.right + md-menu + 面板 + dock right，现 {nr}）')
 if errs:
     for e in errs:
         print('✗ ' + e)
@@ -2611,7 +2614,7 @@ for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
 ceil = {
     "src/blocks.rs": 11,
     "src/editor/layers.rs": 3,
-    "src/editor/render.rs": 2,
+    "src/editor/render.rs": 3,  # 2->3 双态合流批：MdApplyBar 动态 left/top（与 slash-panel 同类运行时几何）
     "src/errbadge.rs": 2,
     "src/icons.rs": 1,
     "src/list.rs": 13,
