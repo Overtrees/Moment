@@ -82,7 +82,20 @@ async function importFixture(page) {
 async function openMemo(page, id) {
   await page.goto(base + '?open=' + id, { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
-  await page.waitForTimeout(800);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 800ms 落在 #mn-splash 覆盖窗内时，openSlashAt 的裸
+  // mouse.click 被覆盖层吞、后续键入 '/' 落空（与 D-1
+  // 同根）。整替为等覆盖退场 + 编辑根动画落定（条件轮
+  // 询、上限 15s）。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 const readDoc = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

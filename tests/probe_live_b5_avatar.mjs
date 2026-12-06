@@ -43,7 +43,20 @@ ok('账号级：google_avatar 呈现', s1.imgSrc === RED);
 
 // ---------- 一级：长按进编辑态 → 选图 ----------
 async function longPress() {
-  await page.waitForTimeout(1800); // 等开屏层退场（驻留 1500ms），否则指针被开屏层截获
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1800ms 等开屏层退场是手写固定值，而覆盖接管时点实测
+  // 可漂到约 1.9s——贴身相撞即指针被开屏层截获。整替为
+  // 等 #mn-splash 退场（条件轮询、上限 15s；首页无
+  // #editor-root、该条为空安全）。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
   const box = await page.locator('.home-avatar-wrap').boundingBox();
   // 按住 650ms：480ms 触发进编辑态，释放 click 落在进入后 300ms 吞噬窗内（≈170ms），不误触选图/菜单
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

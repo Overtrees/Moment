@@ -133,7 +133,21 @@ async function runRegime(inset) {
   });
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(1000);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1000ms 后即以 CDP 触摸串左滑删除，落在 #mn-splash
+  // 覆盖窗内时触点被覆盖层吞（与 delete_undo 同型）。整
+  // 替为等覆盖退场（条件轮询、上限 15s；列表页无
+  // #editor-root、该条为空安全）。toast 几何量测在删除
+  // 流之后、与本门无涉。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
   // env 注入对账（注入未生效则本档量测无意义，先红）
   const envB = await page.evaluate(() => {
     const d = document.createElement('div');

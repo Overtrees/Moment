@@ -155,7 +155,20 @@ await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")')
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.goto(base + '?open=gab-memo', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body [data-wrapbid="gab-gal"]', { timeout: 15000 });
-await page.waitForTimeout(900);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 900ms 落在 #mn-splash 覆盖窗内时，其后长按画廊的 CDP
+// touchStart 被覆盖层吞、菜单不出（与 card_menu ② 同
+// 根）。整替为等覆盖退场 + 编辑根动画落定（条件轮询、
+// 上限 15s）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 
 const baseBlocks = await blockList(page);
 ok('⑥ 基线块清单 = 段/空画廊/段', JSON.stringify(baseBlocks) === JSON.stringify(['gab-p1:paragraph', 'gab-gal:gallery', 'gab-p2:paragraph']),

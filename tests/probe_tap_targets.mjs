@@ -79,7 +79,21 @@ const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
 });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
-await page.waitForTimeout(800);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 800ms 后即量测并以 CDP 触摸串左滑，落在 #mn-splash
+// 覆盖窗内时触点被覆盖层吞（与 card_menu ② 同根）。整
+// 替为等覆盖退场（条件轮询、上限 15s；列表页无
+// #editor-root、该条为空安全）。量测在门后执行、口径
+// 不变（开屏层为覆盖、不参与布局量测）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 await sweep(page, 'list');
 
 // 左滑开启态（动作钮）

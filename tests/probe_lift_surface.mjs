@@ -116,7 +116,20 @@ async function openMemo(page, title) {
   if (!pt) throw new Error('card not found: ' + title);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForSelector('.editor-body', { timeout: 10000 });
-  await page.waitForTimeout(1500);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1500ms 是首个长按（CDP touchStart 拾起量测）前的唯
+  // 一就绪等待，编辑根动画未落定时几何与命中皆可漂。整
+  // 替为等 #mn-splash 退场 + 编辑根动画落定（条件轮
+  // 询、上限 15s），与 card_menu pressCardStart 同口径。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 
 // 页内工具（字符串注入，各 evaluate 自带）

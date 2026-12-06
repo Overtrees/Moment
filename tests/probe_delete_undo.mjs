@@ -29,7 +29,20 @@ type, touchPoints: type === 'touchEnd' || type === 'touchCancel'? []: [{ x, y, i
 });
 await page.goto(base, { waitUntil: 'load'});
 await page.waitForSelector('.list-item', { timeout: 30000});
-await page.waitForTimeout(1000);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 1000ms 后即以 CDP 触摸串左滑删除，落在 #mn-splash 覆
+// 盖窗内时触点被覆盖层吞（与 card_menu ② 同根）。整替
+// 为等覆盖退场（条件轮询、上限 15s；列表页无
+// #editor-root、该条为空安全）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 
 const diagLines = () => page.evaluate(() => {
 try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');} catch (e) { return [];}

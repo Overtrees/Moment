@@ -236,6 +236,21 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(400);
 let docB10 = await readDoc(page, '桥探针B10');
 ok('B-10 前置：拆块后共 4 块', !!docB10 && docB10.length === 4, 'n=' + (docB10 || []).length);
+// 就绪门补全（2026-12-06 普查补全线，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：B-13/B-10
+// 的卡区裸 mouse.click 此前无门——openMemo 的固定 700ms
+// 落在 #mn-splash 覆盖窗内时点击被覆盖层吞（本轮实跑虽
+// 过、形态与 D-1 同根）。首个裸点击前先等覆盖退场 + 编
+// 辑根动画落定（条件轮询、上限 15s）；同页会话内开屏不
+// 再现，后续三击同门覆盖。判据一字未动。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 // B-13 卡片左侧区（x=10）：不应插段（旧口径会插），只选中
 let itcRect = await page.evaluate(() => { const w = document.querySelector('[data-wrapbid="pb10-itc"]'); const r = w.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
 await page.mouse.click(itcRect.left + 10, itcRect.top + itcRect.height / 2);

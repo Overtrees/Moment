@@ -128,7 +128,19 @@ await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerT
 async function openMemo(id) {
   await page.goto(base + '?open=' + id, { waitUntil: 'load' });
   await page.waitForSelector('.editor-body', { timeout: 15000 });
-  await page.waitForTimeout(800);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 800ms 落在 #mn-splash 覆盖窗内时，clickBlockPt 的裸
+  // mouse.click 被覆盖层吞（与 D-1 同根）。整替为等覆盖
+  // 退场 + 编辑根动画落定（条件轮询、上限 15s）。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 const inBlock = (bid, fn) => page.evaluate(([b, f]) => {
   const hit = document.querySelector('.md-hit[data-bids="' + b + '"]') || document.querySelector('[data-wrapbid="' + b + '"]') || document.querySelector('[data-bid="' + b + '"]');

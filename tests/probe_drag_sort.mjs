@@ -59,7 +59,21 @@ async function openMemo(page, title) {
   if (!pt) throw new Error('card not found: ' + title);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForSelector('.editor-body', { timeout: 10000 });
-  await page.waitForTimeout(1500);
+  // 就绪门（2026-12-06 普查补全，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：原固定
+  // 1500ms 是首个按压（mouse.down / CDP touchStart 拖拽
+  // 排序）前的唯一就绪等待，编辑根动画未落定时几何与命
+  // 中皆可漂。整替为等 #mn-splash 退场 + 编辑根动画落
+  // 定（条件轮询、上限 15s），与 card_menu
+  // pressCardStart 同口径。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
 }
 const readMemo = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => {

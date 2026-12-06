@@ -154,7 +154,19 @@ await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")')
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.goto(base + '?open=mc-memo', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body [data-btype="musicInput"]', { timeout: 15000 });
-await page.waitForTimeout(900);
+// 就绪门（2026-12-06 普查补全，定因见
+// docs/reports/probe_drift_rootfix_20261206.md）：原固定
+// 900ms 落在 #mn-splash 覆盖窗内时，其后 CDP 触摸/点按
+// 被覆盖层吞（与 card_menu ② 同根）。整替为等覆盖退场
+// + 编辑根动画落定（条件轮询、上限 15s）。
+await page.waitForFunction(
+  () => {
+    const r = document.querySelector('#editor-root');
+    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+  },
+  null,
+  { timeout: 15000, polling: 100 }
+).catch(() => {});
 
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
