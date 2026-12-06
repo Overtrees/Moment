@@ -111,6 +111,24 @@ async function openMemo(id) {
   await page.waitForTimeout(700);
 }
 async function clickBlockCenter(bid) {
+  // 就绪门（2026-12-06 漂移根治，定因见
+  // docs/reports/probe_drift_rootfix_20261206.md）：导航后
+  // #mn-splash 全屏覆盖层（fixed/inset:0/z-5900）须等接管
+  // （takeover，Diag SPLASH phase 口径约 1.5–1.9s）才退场，
+  // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
+  // 中 splash 的 SVG、焦点恒停 BODY、键入全数落空（D-1
+  // 对照红的实测形态）。先等覆盖退场 + 编辑根动画落定
+  // （条件轮询、非固定睡眠），点击后验证光标确落入目标
+  // 块，未落入则重点一次（与 B-8 就绪门口径统一）。模
+  // 型断言一字未动。
+  await page.waitForFunction(
+    () => {
+      const r = document.querySelector('#editor-root');
+      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
+    },
+    null,
+    { timeout: 15000, polling: 100 }
+  ).catch(() => {});
   const pt = await page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
     const r = el.getBoundingClientRect();
@@ -118,6 +136,15 @@ async function clickBlockCenter(bid) {
   }, bid);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForTimeout(250);
+  const landed = await page.evaluate((b) => {
+    const el = document.querySelector('[data-bid="' + b + '"]');
+    const s = window.getSelection();
+    return !!(el && s && s.rangeCount && el.contains(s.anchorNode));
+  }, bid);
+  if (!landed) {
+    await page.mouse.click(pt.x, pt.y);
+    await page.waitForTimeout(250);
+  }
 }
 async function setCaret(bid, off) {
   return page.evaluate(([b, off]) => {
