@@ -135,7 +135,7 @@ pub(super) fn MergedListPreview(
     let bids_key = bids.clone();
     let bids_click = bids.clone();
     let bids_attr_click = bids_attr.clone();
-    let bids_attr_wire = bids_attr.clone();
+    let bids_attr_key = bids_attr.clone();
     // 点击/键盘两个 move 闭包各持一份 persist 克隆（句柄
     // 本体被任一闭包移入即不可再用）。
     let persist_click = persist.clone();
@@ -146,12 +146,10 @@ pub(super) fn MergedListPreview(
             "data-bids": "{bids_attr}",
             // MD 双态（web-md-bistate-view）：渲染态标记，
             // 与单块预览同值；点击/回车/空格同入源码编辑
-            // （merged_list_enter 单点）。
+            // （merged_list_enter 单点）。勾选钮空格/回车
+            // 翻勾、不进编辑。
             "data-mdstate": "render",
             tabindex: "0",
-            onmounted: move |_| {
-                wire_md_preview_checkboxes(bids_attr_wire.clone());
-            },
             onclick: move |e: Event<MouseData>| {
                 let coords = e.data().client_coordinates();
                 if let Some(ord) =
@@ -165,6 +163,14 @@ pub(super) fn MergedListPreview(
                 merged_list_enter(md_ctx, doc, title, data, persist_click.clone(), &bids_click);
             },
             onkeydown: move |e: Event<KeyboardData>| {
+                if let Some(ord) = focused_checkbox_ordinal(&bids_attr_key) {
+                    if md_task_key(&e) {
+                        toggle_md_task_in_bids(
+                            doc, title, data, persist_key.clone(), &bids_key, ord,
+                        );
+                    }
+                    return;
+                }
                 if md_enter_key(&e) {
                     merged_list_enter(md_ctx, doc, title, data, persist_key.clone(), &bids_key);
                 }
@@ -649,19 +655,19 @@ pub(super) fn EditorBlock(
                     // 冒泡到本 onkeydown（web-md-bistate-view）。
                     let block_form = crate::blocks::md_is_block_preview(&plain);
                     let bid_key = bid.clone();
-                    let bid_wire = bid.clone();
-                                    rsx! {
+                    let bid_key_cb = bid.clone();
+                    let persist_click = persist.clone();
+                    let persist_key = persist.clone();
+                    rsx! {
                         div {
                             class: "md-hit",
                             "data-bids": "{bid}",
                             // MD 双态：渲染态标记（与列表组同值），
                             // 点击/回车/空格同入源码编辑
-                            // （enter_md_source 单点）。
+                            // （enter_md_source 单点）。勾选钮
+                            // 空格/回车翻勾、不进编辑。
                             "data-mdstate": "render",
                             tabindex: if block_form { Some("0") } else { None },
-                            onmounted: move |_| {
-                                wire_md_preview_checkboxes(bid_wire.clone());
-                            },
                             onclick: move |e: Event<MouseData>| {
                                 let coords = e.data().client_coordinates();
                                 let bids_attr = bid.clone();
@@ -672,7 +678,7 @@ pub(super) fn EditorBlock(
                                         doc,
                                         title,
                                         data,
-                                        persist.clone(),
+                                        persist_click.clone(),
                                         &[bids_attr],
                                         ord,
                                     );
@@ -681,6 +687,19 @@ pub(super) fn EditorBlock(
                                 enter_md_source(ctx, &bid, "single", plain_off);
                             },
                             onkeydown: move |e: Event<KeyboardData>| {
+                                if let Some(ord) = focused_checkbox_ordinal(&bid_key_cb) {
+                                    if md_task_key(&e) {
+                                        toggle_md_task_in_bids(
+                                            doc,
+                                            title,
+                                            data,
+                                            persist_key.clone(),
+                                            &[bid_key_cb.clone()],
+                                            ord,
+                                        );
+                                    }
+                                    return;
+                                }
                                 if md_enter_key(&e) {
                                     enter_md_source(ctx, &bid_key, "single", plain_off);
                                 }
@@ -1566,8 +1585,7 @@ pub(super) fn MdApplyBar(
 /// 提交后落点处置）归双态重构甲线，本函数只承接呈现面
 /// 的「进入」动作，进入机制与既有点击路逐字同。
 /// `.md-hit` 内 checkbox 热区命中：用点击客户坐标对照
-/// 各 `input[type=checkbox]` 的 bounding rect（disabled
-/// 时点击穿透到父层，仍可用坐标判定）。命中返回序号。
+/// 各 `input[type=checkbox]` 的 bounding rect。命中返回序号。
 fn checkbox_hit_ordinal(bids_attr: &str, x: f64, y: f64) -> Option<usize> {
     use wasm_bindgen::JsCast;
     let document = web_sys::window()?.document()?;
@@ -1624,33 +1642,40 @@ fn toggle_md_task_in_bids(
 }
 
 
-/// 预览态 checkbox：仅卸 `disabled`（blocks.rs 仍出
-/// disabled）。点击冒泡到 `.md-hit`，由坐标命中在
-/// Dioxus 同步上下文翻勾（eval 异步写 Signal 不重渲）。
-fn wire_md_preview_checkboxes(bids_attr: String) {
-    spawn(async move {
-        let script = format!(
-            concat!(
-                "(function(){{",
-                "const root=document.querySelector('.md-hit[data-bids=\"{0}\"]');",
-                "if(!root){{dioxus.send(0);return;}}",
-                "const wire=()=>{{",
-                "root.querySelectorAll('input[type=checkbox]').forEach((cb)=>{{",
-                "if(cb.dataset.mnToggleWired==='1')return;",
-                "cb.dataset.mnToggleWired='1';",
-                "cb.disabled=false;",
-                "}});",
-                "}};",
-                "wire();",
-                "new MutationObserver(wire).observe(root,{{childList:true,subtree:true}});",
-                "dioxus.send(1);",
-                "}})()"
-            ),
-            bids_attr
-        );
-        let mut eval = document::eval(&script);
-        let _ = eval.recv::<i32>().await;
-    });
+/// 当前焦点落在该 `.md-hit` 内的任务勾选时，返回组内序号。
+/// 去 disabled 后勾选可聚焦；空格/回车应翻勾而非进编辑。
+fn focused_checkbox_ordinal(bids_attr: &str) -> Option<usize> {
+    use wasm_bindgen::JsCast;
+    let document = web_sys::window()?.document()?;
+    let active = document.active_element()?;
+    let input = active.dyn_into::<web_sys::HtmlInputElement>().ok()?;
+    if input.type_() != "checkbox" {
+        return None;
+    }
+    let sel = format!(".md-hit[data-bids=\"{bids_attr}\"]");
+    let hit = document.query_selector(&sel).ok()??;
+    if !hit.contains(Some(input.as_ref())) {
+        return None;
+    }
+    let list = hit.query_selector_all("input[type=checkbox]").ok()?;
+    for i in 0..list.length() {
+        let Some(node) = list.get(i) else { continue };
+        if node.is_same_node(Some(input.as_ref())) {
+            return Some(i as usize);
+        }
+    }
+    None
+}
+
+/// 勾选钮上的翻勾键（空格/回车）；与 md_enter_key 同键，
+/// 但只在 focused_checkbox_ordinal 命中时使用。
+fn md_task_key(e: &Event<KeyboardData>) -> bool {
+    if e.key() == Key::Enter || e.key() == Key::Character(" ".to_string()) {
+        e.prevent_default();
+        true
+    } else {
+        false
+    }
 }
 
 pub(super) fn enter_md_source(

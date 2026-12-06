@@ -2098,9 +2098,10 @@ fn MdBlockView(block: MdBlock) -> Element {
                         for (i, item) in items.iter().enumerate() {
                             li { key: "{i}",
                                 if let Some(checked) = item.checked {
+                                    // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
+                                    // （2026-12-06 不再输出 disabled）。
                                     input {
                                         r#type: "checkbox",
-                                        disabled: true,
                                         checked,
                                     }
                                 }
@@ -2116,9 +2117,10 @@ fn MdBlockView(block: MdBlock) -> Element {
                         for (i, item) in items.iter().enumerate() {
                             li { key: "{i}",
                                 if let Some(checked) = item.checked {
+                                    // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
+                                    // （2026-12-06 不再输出 disabled）。
                                     input {
                                         r#type: "checkbox",
-                                        disabled: true,
                                         checked,
                                     }
                                 }
@@ -2135,9 +2137,10 @@ fn MdBlockView(block: MdBlock) -> Element {
                     for (i, item) in items.iter().enumerate() {
                         li { key: "{i}",
                             if let Some(checked) = item.checked {
+                                // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
+                                // （2026-12-06 不再输出 disabled）。
                                 input {
                                     r#type: "checkbox",
-                                    disabled: true,
                                     checked,
                                 }
                             }
