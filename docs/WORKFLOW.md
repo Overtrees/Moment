@@ -143,9 +143,13 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
 - `$HOME/ios-native/swift-resource`（自建 Darwin resource-dir）、
   `mods/`（由 .swiftinterface 编出的二进制 swiftmodule）、
   `bin/accord`（图标 Assets.car 编译器）、`bin/ld64.lld`
-  （链接器包装，FFI 构建经环境变量指过去）
-- clang / llvm-18 在 `/usr/lib/llvm-18`（系统区，VM 替换会丢，
-  丢了重装即可；家目录的工具链不丢）
+  （链接器包装，FFI 构建经环境变量指过去）、
+  **`bin/macho-entitle`（签名 entitlements 嵌入+AMFI validate，
+  出包硬依赖；仓内真源见 §2.6）**
+- clang / llvm-18 路径：构建脚本硬编码 `/usr/lib/llvm-18/bin`。
+  宿主若只有 llvm-19，在 `/usr/lib/llvm-18/bin/` 下为
+  clang/ld64.lld 等建指向 19 的符号链接即可（系统区，VM
+  替换会丢；家目录工具链不丢）。
 
 ### 2.4 钥匙串与凭据规矩（只写位置与规矩）
 
@@ -174,6 +178,30 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
 - App 内用户自填的 key（存 UserDefaults）优先于构建注入值。
 
 ---
+
+### 2.6 出包机预检与工具债（2026-12-06 升格）
+
+出包前在本机或构建机跑一次仓内预检（不构建 App）：
+
+```bash
+bash rust/apps/ios/tools/doctor_ios_native.sh
+```
+
+全绿再进 `smoke_ios.sh` / `build-app2.sh`。预检覆盖的硬依赖与安装口径：
+
+| 项 | 为何硬 | 安装 / 修复 |
+|---|---|---|
+| `zip` | `build-app2.d/10-tail.sh` Payload 封包 | 宿主包管理器安装 `zip` |
+| `~/ios-native/bin/macho-entitle` | 主二进制 entitlements 嵌入+validate（缺失即 FATAL） | `cp rust/apps/ios/tools/macho_entitle.py ~/ios-native/bin/macho-entitle && chmod +x …`（仓内真源；原 workspace/ios-tools 路径不入 git） |
+| UIKitCore.tbd traitOverrides 族符号 | 公开 SDK 镜像独立 UIKitCore.tbd 无 Swift 导出，链接 FontHub/`traitOverrides` 会 undefined（0.9.74/0.9.106 实证） | `python3 rust/apps/ios/tools/patch_uikitcore_tbd.py --sdk $HOME/ios-native/iPhoneOS27.2.sdk`（幂等；首跑旁路 `.bak-moment`） |
+| `stub.c` `major <= 17` | 与 `-target arm64-apple-ios17.0` 对齐；阈值过低会把 17 API 当不可用 | 仓内 `rust/apps/ios/src/stub.c` 已对齐；doctor 锁阈值 |
+| `xcrun` 垫片 + `ios-clang-link` | Linux 上 cc-rs / FFI 交叉编译找 SDK 与驱动 lld | 见技能 ios-dev-linux；`PATH` 含 `~/ios-native/bin` |
+| `accord` | Assets.car；缺则构建可不中断但 verify [8] 红 | 技能 / 本机 `~/ios-native/bin/accord` |
+| ios-dev-linux skill 脚本 | `check-macho.py` / `pack-ipa.py`；`build-app2.sh` 的 `SKILL=` 指向 | `~/workspace/custom-skills/ios-dev-linux` → 技能仓 |
+
+**不在本预检范围（仍开放、勿假装已结）**：`BUNDLE_WIDGET_EXT=0` 过渡下的 appex 装机根治（侧载 profile 与 liveops bundle id 不匹配，见 `docs/reports/diag_appex_install.md`）；正式推送/iCloud 等开发者计划能力。
+
+出包链衔接：§8.1 在 `smoke_ios.sh` 之前加一步——构建机/本机应急构建先 `doctor_ios_native.sh` 全绿；预检红项按上表修，不带病开编。
 
 ## 三、日常推进流（以 iOS 一批为例，Web 见 3.8）
 
@@ -589,7 +617,8 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 
 构建机优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 小批文件 `push_small.py` 传构建机并拷入克隆（3.4）、
-组版合流走 bundle 同步（8.7）→ 构建机上
+组版合流走 bundle 同步（8.7）→ 构建机上先
+`bash rust/apps/ios/tools/doctor_ios_native.sh`（§2.6）全绿 →
 `smoke_ios.sh` 全量四阶全绿才出包（3.5 / 4.1）→
 `verify_ios.sh` 分组断言随批补锁（4.2）→ `build-app2.sh`
 打包、取包并 md5 对账（3.6 / 8.11）→ 交付覆盖
