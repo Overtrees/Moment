@@ -119,19 +119,72 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.$eval('h1.page-title', e => e.click()); await page.waitForTimeout(400);
   await page.click('.set-row:has-text("高级")'); await page.waitForTimeout(400);
   await page.click('.set-row:has-text("诊断日志")'); await page.waitForSelector('.diag-body', { timeout: 8000 }); await page.waitForTimeout(400);
-  log('rust.diag', await page.evaluate(() => { const b = document.querySelector('.diag-body'); const cs = getComputedStyle(b); const lines = b.innerText.split('\n'); const tags = {}; lines.forEach(l => { const m = l.match(/^\[\d{2}:\d{2}:\d{2}\] (\S+)/); if (m) tags[m[1]] = (tags[m[1]] || 0) + 1; }); return { bg: cs.backgroundColor, color: cs.color, font: cs.fontFamily.slice(0, 40), nLines: lines.length, tags, first: lines.slice(0, 3), lsDiag: (localStorage.getItem('moment_diag_v1') || '').length, btns: [...document.querySelectorAll('.diag-actions button')].map(e => e.innerText) }; }));
-  // 复制
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(RUST).origin }).catch(e => console.log('grant err', e.message));
-  await page.click('.diag-actions button:has-text("复制全部")'); await page.waitForTimeout(600);
-  log('rust.diagCopy', await page.evaluate(async () => { try { const t = await navigator.clipboard.readText(); return 'clip len=' + t.length + ' head=' + t.slice(0, 60); } catch (e) { return 'clip read err: ' + e.message; } }));
-  // 清空
-  await page.click('.diag-actions button:has-text("清空")'); await page.waitForTimeout(400);
-  log('rust.diagAfterClear', await page.evaluate(() => ({ body: document.querySelector('.diag-body')?.innerText, ls: localStorage.getItem('moment_diag_v1') })));
-  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.list-item', { timeout: 20000 }); await page.waitForTimeout(500);
-  await page.$eval('h1.page-title', e => e.click()); await page.waitForTimeout(400);
-  await page.click('.set-row:has-text("高级")'); await page.waitForTimeout(400);
-  await page.click('.set-row:has-text("诊断日志")'); await page.waitForSelector('.diag-body'); await page.waitForTimeout(400);
-  log('rust.diagAfterClearReload', await page.evaluate(() => document.querySelector('.diag-body')?.innerText.slice(0, 400)));
+  log('rust.diag', await page.evaluate(() => {
+    const b = document.querySelector('.diag-body');
+    const cs = getComputedStyle(b);
+    const lines = b.innerText.split('\n');
+    const tags = {};
+    lines.forEach(l => { const m = l.match(/^\[\d{2}:\d{2}:\d{2}\] (\S+)/); if (m) tags[m[1]] = (tags[m[1]] || 0) + 1; });
+    const scope = document.querySelector('.diag-page') || document;
+    const btns = [...scope.querySelectorAll('button')].map(e => e.innerText.trim()).filter(Boolean);
+    return {
+      bg: cs.backgroundColor, color: cs.color, font: cs.fontFamily.slice(0, 40),
+      nLines: lines.length, tags, first: lines.slice(0, 3),
+      lsDiag: (localStorage.getItem('moment_diag_v1') || '').length,
+      hasActions: !!document.querySelector('.diag-actions'),
+      hasToday: !!document.querySelector('.diag-today'),
+      hasExportBtn: !!document.querySelector('.diag-export-btn'),
+      retiredCopy: btns.some(t => t.includes('复制全部')),
+      retiredClear: btns.some(t => t === '清空'),
+      btns,
+    };
+  }));
+  // 旧三钮（刷新/复制全部/清空）与 .diag-actions 已退役；导出改由日志视窗页「导出」承接
+  const diagRetired = await page.evaluate(() => {
+    const scope = document.querySelector('.diag-page');
+    if (!scope) return { missingPage: true };
+    const btns = [...scope.querySelectorAll('button')].map(e => e.innerText.trim());
+    return {
+      missingPage: false,
+      hasActions: !!scope.querySelector('.diag-actions'),
+      copyBtn: btns.some(t => t.includes('复制全部')),
+      refreshBtn: btns.some(t => t === '刷新'),
+      clearBtn: btns.some(t => t === '清空'),
+      hasToday: !!scope.querySelector('.diag-today'),
+    };
+  });
+  if (diagRetired.missingPage || diagRetired.hasActions || diagRetired.copyBtn || diagRetired.refreshBtn || diagRetired.clearBtn || !diagRetired.hasToday) {
+    throw new Error('diag page UI not current (retired copy/clear still present or today card missing): ' + JSON.stringify(diagRetired));
+  }
+  await page.click('.diag-today');
+  await page.waitForSelector('.diag-log-page', { timeout: 8000 });
+  await page.waitForTimeout(400);
+  log('rust.diagViewer', await page.evaluate(() => ({
+    title: document.querySelector('.diag-log-page .page-title')?.innerText,
+    exportText: document.querySelector('.diag-export-btn')?.innerText,
+    hasBack: !!document.querySelector('.diag-log-page .editor-fab.left'),
+  })));
+  const exportText = (await page.locator('.diag-export-btn').innerText()).trim();
+  if (exportText !== '导出') throw new Error('unexpected export button text: ' + exportText);
+  const diagDlEvent = page.waitForEvent('download', { timeout: 10000 }).catch(() => null);
+  await page.click('.diag-export-btn');
+  await page.waitForTimeout(800);
+  const diagDl = await diagDlEvent;
+  let exportDl = 'NO DOWNLOAD';
+  if (diagDl) {
+    const pth = await diagDl.path();
+    exportDl = { name: diagDl.suggestedFilename(), size: fs.statSync(pth).size };
+  }
+  const exportLines = await page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
+  });
+  const exportOk = exportLines.some(l => String(l).includes('DIAG export ok'));
+  log('rust.diagExport', { download: exportDl, exportOk, tail: exportLines.slice(-3) });
+  if (!exportOk && exportDl === 'NO DOWNLOAD') throw new Error('diag export produced neither download nor DIAG export ok');
+  await page.click('.diag-log-page .editor-fab.left');
+  await page.waitForSelector('.diag-page', { timeout: 8000 });
+  await page.waitForTimeout(400);
+
   // 返回链（P-07 后三级：诊断 → 高级 → 设置 → 列表）
   await page.click('.editor-fab.left'); await page.waitForTimeout(400);
   log('rust.backChain1', await page.evaluate(() => document.querySelector('.page-title')?.innerText));
@@ -183,3 +236,4 @@ if (DUAL) {
 }
 await browser.close();
 console.log('DONE');
+console.log('ALL PASS');
