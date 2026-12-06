@@ -60,6 +60,11 @@ enum BridgeProto {
     /// 门归属同为 read 级，manifestHash 随之
     /// 更新（5dc82322…，同式复算，待下版装机
     /// 桥自办实读复核，与历批改法一致）。
+    /// diag-gap S1（2026-12-06）：export_fail_
+    /// probe（PDF 失败支桥路，read 级）——清单
+    /// 合计 47 件，manifestHash 随之更新
+    /// （da581170…，同式复算，待下版装机实读
+    /// 复核，同上）。
     /// 快照恢复批入册（M3 §9.3）：backup_
     /// restore_snapshot（按快照 id 全库恢复；
     /// ops 层 + 两段提交 + 事前用户指令 + 恢复
@@ -113,6 +118,7 @@ enum BridgeProto {
         "diag_tail",
         "diag_search",
         "export_probe",
+        "export_fail_probe",
         "notes_list",
         "notes_search",
         "notes_get",

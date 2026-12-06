@@ -54,9 +54,9 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // caches / rescue_open_readonly，ops 层 + 两
 // 段提交；open_readonly 仅安全模式可调、入
 // App 安全模式受限集]；导出保真批入册：
-// export_probe [read 级]；量测口径统一批入
+// export_probe / export_fail_probe [read 级]；量测口径统一批入
 // 册：metrics_open_settle / metrics_input_
-// latency [read 级]，合计 46 件）。
+// latency [read 级]，合计 47 件）。
 // 场景门归属：scenarios_list / scenarios_get_
 // result / metrics_create_settle /
 // metrics_drag_trace / metrics_open_settle /
@@ -115,6 +115,15 @@ const TOOLS = [
   {
     name: "export_probe",
     description: "导出保真探针：合成全块型夹具经 App 内真链生成 MD/HTML/PDF，逐项断言回传（chrome/内嵌/卡面/公式/双栏/双模式），只读、不动用户数据。",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "export_fail_probe",
+    description: "PDF 失败支桥路探针（diag-gap S1）：受控注入并断言 PDF make create/nav failed 与 PDF draw failed 决策行，含负对照；只读、不动用户数据。",
     inputSchema: {
       type: "object",
       properties: {},

@@ -35,6 +35,51 @@ private final class PdfSinglePageRenderer:
     override var printableRect: CGRect { pageRectValue }
 }
 
+
+/// PDF 失败支受控注入（diag-gap S1）：仅桥探针
+/// `export_fail_probe` 置位；生产路径恒为 none。
+/// take* 取走即清，避免残留毒化后续导出。
+enum PdfFailInject {
+    enum Mode {
+        case none
+        case createZeroPages
+        case createRender
+        case nav
+        case draw
+    }
+    private static let lock = NSLock()
+    private static var mode: Mode = .none
+
+    static func arm(_ m: Mode) {
+        lock.lock(); mode = m; lock.unlock()
+    }
+    static func clear() { arm(.none) }
+
+    /// 取走 create 注入；回失败原因字面（与自然
+    /// 失败支同形：`zero pages` / `render`）。
+    static func takeCreateReason() -> String? {
+        lock.lock(); defer { lock.unlock() }
+        switch mode {
+        case .createZeroPages:
+            mode = .none; return "zero pages"
+        case .createRender:
+            mode = .none; return "render"
+        default:
+            return nil
+        }
+    }
+    static func takeNav() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if mode == .nav { mode = .none; return true }
+        return false
+    }
+    static func takeDraw() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if mode == .draw { mode = .none; return true }
+        return false
+    }
+}
+
 /// HTML → PDF（离屏 WKWebView + 打印面单次
 /// 生成，原生等价路）。
 final class PdfMaker: NSObject, WKNavigationDelegate {
@@ -74,6 +119,19 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
               completion: @escaping (URL?) -> Void) {
         self.fileName = fileName
         done = completion
+        // 失败支受控注入（diag-gap S1）：走与自然
+        // 失败同一记行出口，不改成功面判据。
+        if let reason = PdfFailInject.takeCreateReason() {
+            failCreate(reason: reason)
+            return
+        }
+        if PdfFailInject.takeNav() {
+            failNav(NSError(
+                domain: "PdfFailInject", code: 1,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "inject"]))
+            return
+        }
         hasBgLayer = html.contains(
             "class=\"export-bg\"")
         let wv = WKWebView(frame: CGRect(
@@ -241,10 +299,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         guard let data else {
             // 失败原因本体记行（AUD-E-05③）：只回
             // nil 则上层只知失败不知因。
-            DiagLog.shared.log(.error,
-                "PDF make create failed: "
-                    + (failReason ?? "render"))
-            finish(nil)
+            failCreate(reason: failReason ?? "render")
             return
         }
         // 生成路径决策记行（红线第 9 条）：路径与
@@ -289,6 +344,18 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                  withError error: Error) {
         // 失败原因本体记行（AUD-E-05③），同生成
         // 失败面口径。
+        failNav(error)
+    }
+
+    /// create 失败出口单点（自然失败与受控注入共用）。
+    private func failCreate(reason: String) {
+        DiagLog.shared.log(.error,
+            "PDF make create failed: " + reason)
+        finish(nil)
+    }
+
+    /// nav 失败出口单点（didFail 与受控注入共用）。
+    private func failNav(_ error: Error) {
         DiagLog.shared.log(.error,
             "PDF make nav failed: \(error)")
         finish(nil)

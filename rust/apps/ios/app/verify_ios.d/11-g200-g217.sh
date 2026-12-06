@@ -2476,6 +2476,14 @@ for tok in ["> [!", "📎 ", "- [", "mdFence", "==\\(s)=="]:
 need("EX217-13 toolname", '"export_probe"' in proto)
 need("EX217-13 dispatch", 'case "export_probe"' in tools)
 need("EX217-13 coverage", "tool:export_probe" in cover)
+need("EX217-13 failprobe-tool", '"export_fail_probe"' in proto)
+need("EX217-13 failprobe-dispatch",
+     'case "export_fail_probe"' in tools)
+need("EX217-13 failprobe-cover",
+     "tool:export_fail_probe" in cover)
+need("EX217-13 failprobe-inject",
+     "enum PdfFailInject" in rd("MomentExportPdf.swift")
+     and "BridgeExportFailProbe" in probe)
 need("EX217-13 probe-diag", "EXPORT probe" in probe
      and "PdfMaker" in probe)
 # EX217-13 探针否定面收口（0.9.106 根治，审计

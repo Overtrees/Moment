@@ -208,14 +208,17 @@ enum PdfDrawEngine {
 
     static func render(ctx: ExportContext,
                        fileName: String) -> URL? {
+        // 失败支受控注入（diag-gap S1）：与自然失败
+        // 共用记行出口。
+        if PdfFailInject.takeDraw() {
+            return failDraw(reason: "inject")
+        }
         let theme = PdfDrawTheme.make(dark: ctx.dark)
         let flow = PdfDrawFlow(ctx: ctx, theme: theme)
         let data = flow.renderAll()
         guard let data else {
-            let reason = flow.failReason ?? "render"
-            DiagLog.shared.log(.error,
-                "PDF draw failed: \(reason)")
-            return nil
+            return failDraw(
+                reason: flow.failReason ?? "render")
         }
         // 产物有效性守门（同定因）：字节非空且
         // CGPDF 可解析、解析页数与流式计数一
@@ -232,12 +235,11 @@ enum PdfDrawEngine {
         }
         guard data.count > 0, pdfPages > 0,
               pdfPages == flow.pageCount else {
-            DiagLog.shared.log(.error,
-                "PDF draw failed: invalid-output"
+            return failDraw(
+                reason: "invalid-output"
                     + " bytes=\(data.count)"
                     + " pages=\(pdfPages)"
                     + "/\(flow.pageCount)")
-            return nil
         }
         let colsTag = ctx.columns == nil
             ? "1" : "flat"
@@ -255,8 +257,13 @@ enum PdfDrawEngine {
                 options: .atomic)) != nil {
             return target
         }
+        return failDraw(reason: "write")
+    }
+
+    /// draw 失败出口单点（自然失败与受控注入共用）。
+    private static func failDraw(reason: String) -> URL? {
         DiagLog.shared.log(.error,
-            "PDF draw failed: write")
+            "PDF draw failed: \(reason)")
         return nil
     }
 

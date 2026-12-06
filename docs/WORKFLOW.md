@@ -554,7 +554,7 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
 
 状态：**已接通**（2026-11-27 真机活验起持续在用；
 中继 moment-bridge.overtrees.workers.dev）。
-现行工具面 **46 件**，能力位（scopes）**read + write +
+现行工具面 **47 件**，能力位（scopes）**read + write +
 ops**（配对时在 App 内勾选，read 恒开）。
 **设备指纹、配对密钥等凭据值不入任何文档**，只记
 「在哪、按什么规矩取用」（同本文首与 2.4 的口径）。

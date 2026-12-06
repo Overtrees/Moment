@@ -783,7 +783,7 @@ enum DiagCoverage {
                        "EXPORT pdf render", "EXPORT bg",
                        "EXPORT bg missing",
                        "PDF draw failed"],
-            mcp: "diag:PDF make; tool:export_probe"),
+            mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe"),
         DiagCoverageEntry(
             module: "video",
             files: ["MomentVideoViews.swift"],

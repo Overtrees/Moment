@@ -438,6 +438,12 @@ final class BridgeDispatcher {
             BridgeExportProbe.run { payload in
                 ok(payload)
             }
+        case "export_fail_probe":
+            // PDF 失败支桥路（diag-gap S1，read 级）：
+            // 受控注入并断言 create/nav/draw 失败决策行。
+            BridgeExportFailProbe.run { payload in
+                ok(payload)
+            }
         case "notes_list":
             guard let library else {
                 fail(.libraryUnavailable); return

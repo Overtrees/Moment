@@ -38,8 +38,9 @@ fi
 # B16-3 工具集边界（M3a 改写，U3 批增补，
 # 快照恢复批再增补，M3c 批再增补，导出重写
 # 批增补 export_probe，量测口径统一批增补
-# metrics_open_settle/metrics_input_latency）：
-# 协议清单 46 件逐名在 BPROTO（M2 的 22 +
+# metrics_open_settle/metrics_input_latency，
+# diag-gap S1 增补 export_fail_probe）：
+# 协议清单 47 件逐名在 BPROTO（M2 的 22 +
 # 在席 4 + uitest 4 + rescue_arm_safe_mode 1
 # + M3a 场景 3 + 量测 1 + metrics_drag_trace
 # 1 + backup_restore_snapshot 1 + M3c 运维
@@ -49,7 +50,7 @@ fi
 # 行口径一致）。
 toolsok=1
 for t in bridge_status app_state diag_tail \
-         diag_search export_probe notes_list notes_search notes_get \
+         diag_search export_probe export_fail_probe notes_list notes_search notes_get \
          ops_get_effective ops_get_sources ops_refresh \
          ops_validate ops_command_preview \
          ops_command_issue ops_command_revoke \
@@ -79,7 +80,7 @@ for t in notes_create editor_insert_block \
   echo "$bcode" | grep -q "\"$t\"" && forbidok=0
 done
 if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
-  ok "B16-3 工具清单 46 件齐全、正文级未评审工具零注册"
+  ok "B16-3 工具清单 47 件齐全、正文级未评审工具零注册"
 else
   bad "B16-3 工具清单漂移或未开放工具混入注册"
 fi
@@ -262,22 +263,23 @@ else
 fi
 # B16-15 清单三方一致（仓内两侧）：BPROTO
 # toolNames 与中继 TOOLS 名集合 diff 为空且同
-# 为 46 件（连接器 ALLOWED_TOOLS 已由快照恢
+# 为 47 件（连接器 ALLOWED_TOOLS 已由快照恢
 # 复批同步 backup_restore_snapshot、M3c 批
 # 同步运维命令四件与救援两件，导出重写批同
 # 步 export_probe，量测口径统一批同步
 # metrics_open_settle/metrics_input_latency，
+# diag-gap S1 同步 export_fail_probe，
 # 仓外不查）。
 # manifestHash 注记：5dc82322…（sha256(
-# "2025-06-18|" + 46 名排序连接)，运行时两
+# "2025-06-18|" + 47 名排序连接)，运行时两
 # 边计算对账）。
 protonames=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort)
 relaynames=$(awk '/^const TOOLS = \[/{f=1} f{print} f&&/^\];/{exit}' "$RELAY" \
   | grep -o 'name: "[a-z_]*"' | sed 's/name: "//; s/"$//' | sort)
 if [ "$protonames" = "$relaynames" ] \
-   && [ "$(echo "$protonames" | wc -l | tr -d ' ')" = 46 ]; then
-  ok "B16-15 App/中继工具清单一致（46 件，diff 空）"
+   && [ "$(echo "$protonames" | wc -l | tr -d ' ')" = 47 ]; then
+  ok "B16-15 App/中继工具清单一致（47 件，diff 空）"
 else
   bad "B16-15 App/中继工具清单不一致"
 fi
@@ -588,7 +590,9 @@ fi
 # 量测口径统一批增 metrics_open_settle/
 # metrics_input_latency 扩 46 件，锚再改
 # 5dc82322…（同式复算，待下版装机实读复
-# 核，同上）。
+# 核，同上）。diag-gap S1 增 export_fail_
+# probe 扩 47 件，锚再改 da581170…（同式
+# 复算，待下版装机实读复核，同上）。
 B1624OUT=$(python3 - "$BPROTO" "$BTOOLSALL" "$RELAY" <<'PYEOF'
 import hashlib, os, re, sys
 proto = open(sys.argv[1], encoding="utf-8").read()
@@ -660,8 +664,8 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-want_hash = ("5dc823228e73f42c74f0c6c07e4a2776341f719"
-             "a03d769ac6d7a3b3181049f9c")
+want_hash = ("da581170a7781025657558379aa5d66347976e0"
+             "69ea8ec5d1311b13c979f4b8b")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"
