@@ -140,7 +140,8 @@ ok('② 说明在自动删除行之下、等级行之上', !!autodelBox && !!not
   `autodel=${autodelBox && autodelBox.y} note=${noteBox && noteBox.y} level=${levelRowBox && levelRowBox.y}`);
 
 // ④ 胶囊（先于自动删除开启验证：两份都在）
-const capsules0 = await page.locator('.diag-capsule').allInnerTexts();
+// 胶囊->日期卡改判（2026-12-06 分诊，feat_diag_archive_date_cards）：日期文本在 .diag-archive-date
+const capsules0 = await page.locator('.diag-archive-date').allInnerTexts();
 ok('④ 归档胶囊 2 枚', capsules0.length === 2, JSON.stringify(capsules0));
 ok('④ 胶囊文本格式 YYYY-MM-DD HH:mm', capsules0.every((t) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t.trim())), JSON.stringify(capsules0));
 ok('④ 胶囊含 2 天前归档的冻结时刻', capsules0.map((t) => t.trim()).includes(stampStr(at2)), `want ${stampStr(at2)}`);
@@ -187,13 +188,13 @@ const autodelPref = await page.evaluate(() => localStorage.getItem('moment_diag_
 ok('② 自动删除偏好落盘（1）', autodelPref === '1', String(autodelPref));
 const archAfter = await archivesStored();
 ok('② 31 天前归档已清、2 天前保留', archAfter.length === 1 && archAfter[0].at === at2, JSON.stringify(archAfter.map((a) => a.at)));
-const capsules1 = await page.locator('.diag-capsule').allInnerTexts();
+const capsules1 = await page.locator('.diag-archive-date').allInnerTexts();
 ok('② 清后胶囊剩 1 枚（2 天前）', capsules1.length === 1 && capsules1[0].trim() === stampStr(at2), JSON.stringify(capsules1));
 const purgeLines = await waitDiag('DIAG autodel purged 1');
 ok('② Diag 落 autodel purged 1 结果行', purgeLines.some((l) => String(l).includes('DIAG autodel purged 1')));
 
 // ⑤ 点胶囊进视窗页（归档）
-await page.locator('.diag-capsule').first().click();
+await page.locator('.diag-archive-card').first().click();
 await page.waitForSelector('.diag-log-page', { timeout: 15000 });
 await page.waitForTimeout(700);
 const viewer = await page.evaluate(() => {

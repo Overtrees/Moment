@@ -223,6 +223,8 @@ async function bootAndProbe(tag, { navigate, expectMigrate, off }) {
   });
   ok(tag + ' 首卡可定位', !!pt);
   if (pt) {
+    // 开屏就绪门（2026-12-06 分诊 C）：boot2 重载后 tap 落在 splash 覆盖窗内被吞
+    await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
     const off2 = (await readDiag()).length;
     if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
     lines = await waitDiag((ls) => ls.slice(off2).some((l) => l.includes('EDIT page enter')), 9000);

@@ -84,6 +84,10 @@ ok('slash panel width 360 (原版公式 min(360, vw-24))', near(slashW, 360), sl
 const rowH = await page.$eval('.slash-panel .slash-row', (e) => e.getBoundingClientRect().height);
 ok('slash row height >= 48', rowH >= 47.5, rowH);
 await page.click('.slash-panel .slash-row[data-act="todo"]');
+// MD 双态（2026-12-06 合流批改判）：先入源码编辑态，空项
+// 回车提交转渲染态后才有 .todo-checkbox。
+await page.waitForTimeout(400);
+await page.keyboard.press('Enter');
 await page.waitForSelector('.todo-checkbox', { timeout: 8000 });
 const cb = await page.$eval('.todo-checkbox', (e) => { const cs = getComputedStyle(e, '::before'); return { w: cs.width, br: cs.borderRadius }; });
 ok('todo checkbox ::before 22px circle', cb.w === '22px' && cb.br === '50%', JSON.stringify(cb));

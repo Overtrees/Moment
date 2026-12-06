@@ -360,6 +360,8 @@ function makeMemo(id, title, text, i) {
 async function openImport(pg) {
   await pg.goto(BASE, { waitUntil: 'load' }).catch(() => {});
   await pg.waitForSelector('.list-item', { timeout: 20000 });
+  // 开屏就绪门（2026-12-06 分诊 C）：标题点击落在 splash 覆盖窗内被吞、设置页不开
+  await pg.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
   await pg.$eval('h1.page-title', (e) => e.click());
   await pg.waitForSelector('.page-content', { timeout: 8000 });
   await pg.click('.set-row:has-text("备份与恢复")');

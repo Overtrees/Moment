@@ -1314,11 +1314,21 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
     if !swapped {
         return false;
     }
+    // dg13（多选试行条）加入前的旧原形变体：种子演进
+    // 两次后，仅认紧邻旧形会使更早存量 guide 永久不被
+    // 刷新、连带 pin 互换前提不满足（2026-12-06 双态
+    // 合流分诊实证）。旧原形集 = {legacy_doc, legacy_doc
+    // 去 dg13}，命中任一即整 doc 换新种子原形。
+    let legacy_doc_pre_dg13: Vec<_> = legacy_doc
+        .iter()
+        .filter(|n| n.id.as_deref() != Some("dg13"))
+        .cloned()
+        .collect();
     for m in data.memos.iter_mut() {
         if m.id.to_string() == "demo_guide"
             && m.deleted_at.is_none()
             && m.title == guide_seed.title
-            && m.doc == legacy_doc
+            && (m.doc == legacy_doc || m.doc == legacy_doc_pre_dg13)
         {
             m.doc = guide_seed.doc.clone();
             return true;
@@ -1547,6 +1557,54 @@ mod seed_plant_tests {
         assert_eq!(serde_json::to_value(&stock).unwrap(), before);
     }
 
+    /// guide 刷新旧形变体（2026-12-06 分诊）：dg13
+    /// 加入前且 dg3 为旧文案的存量 guide 须被刷新到
+    /// 新种子原形，且随后 pin 互换前提成立；用户改过
+    /// 任一字则不刷新（负对照）。
+    #[test]
+    fn guide_refresh_recognizes_pre_dg13_legacy() {
+        let mut stock = sample_data_at(NOW);
+        for m in stock.memos.iter_mut() {
+            match m.id.to_string().as_str() {
+                "demo_guide" => {
+                    m.pinned = Some(false);
+                    m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
+                    for n in m.doc.iter_mut() {
+                        if n.id.as_deref() == Some("dg3") {
+                            n.children.as_mut().unwrap()[0].text =
+                                Some(LEGACY_DG3_TEXT.to_string());
+                        }
+                    }
+                }
+                "demo_home" => m.pinned = Some(true),
+                _ => {}
+            }
+        }
+        assert!(seed_guide_refresh(&mut stock));
+        assert!(seed_pin_swap(&mut stock));
+        let guide = stock
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_guide")
+            .unwrap();
+        assert_eq!(guide.pinned, Some(true));
+        assert!(guide.doc.iter().any(|n| n.id.as_deref() == Some("dg13")));
+        // 负对照：改过一字的旧形不刷新
+        let mut stock2 = sample_data_at(NOW);
+        for m in stock2.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
+                for n in m.doc.iter_mut() {
+                    if n.id.as_deref() == Some("dg3") {
+                        n.children.as_mut().unwrap()[0].text =
+                            Some(format!("{LEGACY_DG3_TEXT}改"));
+                    }
+                }
+            }
+        }
+        assert!(!seed_guide_refresh(&mut stock2));
+    }
+
     /// 标记回落（2026-12-03 改判）：收口字段缺失
     /// （旧备份反序列化默认 false）且记录为零 →
     /// 按真首启播种并落标记——标记损坏/缺失不堵
@@ -1707,7 +1765,13 @@ mod seed_pin_tests {
         let mut stock = legacy_guide_stock();
         for m in stock.memos.iter_mut() {
             if m.id.to_string() == "demo_guide" {
-                m.doc.pop();
+                // 改一字模拟用户编辑（原 pop 末段在 dg13
+                // 旧形变体入集后与合法旧形不可分，2026-12-06
+                // 分诊改判编辑模拟方式，判据不变）。
+                if let Some(n) = m.doc.iter_mut().find(|n| n.id.as_deref() == Some("dg3")) {
+                    n.children.as_mut().unwrap()[0].text =
+                        Some(format!("{LEGACY_DG3_TEXT}改"));
+                }
             }
         }
         let before = as_value(&stock);

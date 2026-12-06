@@ -267,7 +267,7 @@ await ctxC.close();
   // 应用未挂载口径（2026-12-01 开屏复刻后改判）：#main
   // 恒空、开屏为外壳覆盖层 #mn-splash（无 boot_ok 信号
   // 永不退出）——未挂载 = #main 无子节点且覆盖层在位。
-  ok('D 应用未挂载（开屏覆盖层残留）', await pageD.evaluate(() => document.querySelector('#main').childElementCount === 0 && !!document.querySelector('#mn-splash')));
+  ok('D 应用未挂载（开屏覆盖层残留）', await pageD.evaluate(() => document.querySelector('#main').childElementCount === 0 && !!document.querySelector('#mn-splash-static, #mn-splash')));
   await pageD.evaluate(() => {
     const bar = document.createElement('div');
     bar.id = 'mn-swupd';

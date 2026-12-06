@@ -74,7 +74,8 @@ async function importFixture(page) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'seed_placeholder.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  // P-05 双钮改判（2026-12-06 分诊）：primary=合并导入，夹具整库替换须点 secondary
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   // 落定等待：导入主写完成后双写镜像仍可能在飞，
   // 立即整页重载会赶上冷启对账把导入收敛回旧态

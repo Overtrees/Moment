@@ -134,7 +134,11 @@ function serveDist(storageDelayMs = 0) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, base: `http://127.0.0.1:${server.address().port}/` })));
 }
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+// --hide-scrollbars（2026-12-06 双态合流批改判）：headless
+// 经典滚动条占 15px 布局宽并入截图右缘白条、logo 中心左
+// 移 7.5px（S1/S9/S10b 同因实证）；目标面 iOS overlay 滚动
+// 条不占布局，隐藏后量法与真机同口径。
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--hide-scrollbars'] });
 async function openApp({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', storageDelayMs = 0, query = '', dsf = 1, safeArea = null, abortApp = false }) {
   const { server, base } = await serveDist(storageDelayMs);
   const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion, deviceScaleFactor: dsf });

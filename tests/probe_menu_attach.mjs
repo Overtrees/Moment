@@ -117,7 +117,7 @@ ok('打开夹具备忘「菜单附件探针」进入编辑页', (await page.$('.
   await page.waitForTimeout(400);
   ok('① 附件图片行 tap 进图片页', (await page.$('.img-page')) !== null);
   const title = await page.evaluate(() => document.querySelector('.img-page .page-title')?.textContent.trim() || '');
-  ok('① 标题 == att-photo.png', title === 'att-photo.png', title);
+  ok('① 标题 == att-photo.pn…（12 字截断定规，2026-12-06 改判）', title === 'att-photo.pn…', title);
   await page.click('.img-page .editor-fab.left');
   await page.waitForSelector('.detail', { timeout: 8000 });
   await page.waitForTimeout(600);

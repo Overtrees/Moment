@@ -19,7 +19,11 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
 const page = await ctx.newPage();
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
-await page.waitForTimeout(800);
+// 就绪门（2026-12-06 双态合流批补，口径同漂移根治）：
+// #mn-splash 覆盖约 1.5–1.9s，固定 800ms 首点击被拦截实证。
+await page.waitForFunction(
+  () => !document.getElementById('mn-splash'),
+  null, { timeout: 15000, polling: 100 }).catch(() => {});
 
 const DAY = 86400000;
 const setHistory = (daysAgo) => page.evaluate((d) => {

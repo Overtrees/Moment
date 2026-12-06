@@ -100,7 +100,7 @@ await page.click('.editor-fab.left');
 await page.waitForTimeout(900);
 
 // 语言/手势/诊断页
-await page.locator('.set-row', { hasText: '语言' }).first().click();
+await page.locator('.list-item', { hasText: '语言' }).first().click();
 await page.waitForTimeout(900);
 await sweepNames('language');
 await page.click('.editor-fab.left');

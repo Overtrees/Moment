@@ -5891,6 +5891,12 @@ else:
 for t in (".md-apply-bar {", ".md-apply-btn {"):
     if t not in css:
         bad(f"editor.css 套用浮条规则缺失：{t}")
+# 键盘进入不被劫（2026-12-06 双态合流批）：editor.js keydown
+# 入口须对 .md-hit 热区放行归 Dioxus onkeydown，防选区回落
+# 把回车劫给上一编辑段。
+editor_js = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+if "closest('.md-hit')) return" not in editor_js:
+    bad("editor.js 缺 .md-hit 键盘放行守卫（渲染态键盘进入会被选区回落劫持）")
 # 探针在位 + 登记
 if not (root / "tests/probe_md_bistate.mjs").exists():
     bad("probe_md_bistate 未建")

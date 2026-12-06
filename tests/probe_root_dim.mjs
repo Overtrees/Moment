@@ -19,13 +19,14 @@
 // 言保留（恒成立、守删除不回潮）。
 // 守的行为：
 //  ① 备份模态打开（裁定 C 后）→ 根色不被改写：变量保持
-//     未设、html 仍 rgb(242,242,247)（--primary-bg 原值）；
+//     未设、html 仍 rgb(218,227,240)（--primary-bg 现行值，
+//     2026-11-28 全页浅色改判 #DAE3F0，2026-12-06 双态合流批探针改判）；
 //     scrim 计算背景 rgba(0,0,0,0)（transparent）；Diag 全
 //     程无 dim push/pop backup-modal；取消关闭 → 根色仍
 //     未设、html 不变。
 //  ② 编辑页点图文卡图 → 进图片页：.img-page 在场、
 //     .lightbox 不在场；图片页根色 = 根页面色（未设 /
-//     rgb(242,242,247)），与编辑 base（#FAFAFA）脱钩；
+//     rgb(218,227,240)），与编辑 base（#DAE3F0）脱钩；
 //     Diag IMGPAGE open 带文件名 name=a.png；点页内返
 //     回钮回编辑页 → 根色恢复编辑 base；全程无 dim
 //     push/pop。
@@ -37,18 +38,18 @@
 //     transparent、备份页根计算背景 = --primary-bg 原
 //     值；图片页根色同为根页面色原值——页面区与底部带
 //     （根色原值）齐平的耦合由 ①② 的根色断言钉住；视
-//     口内采样像素（截图采样）= rgb(242,242,247)。
+//     口内采样像素（截图采样）= rgb(218,227,240)。
 //  ⑥ 图片页返回后再离页回列表：离页窗口内页面状态仍
 //     为编辑器（selected 保留至卸载帧），根色恒为编辑
-//     base #FAFAFA（10ms 页内采样锁）；提交帧后回落列
+//     base #DAE3F0（10ms 页内采样锁）；提交帧后回落列
 //     表默认；离页后 CENSUS 全 imgp=0（图片页无残留）。
 //     派生仍是页面状态纯函数、输入无离页特例（分界见
 //     main.rs 派生注）。
 //  ⑦ 图片页根色随 scheme 走根页面色：带 bgColor
 //     #ffffff 的备忘开图片页 → 根色为根页面色浅色值
-//     （未设/rgb(242,242,247)）、非 BG base；切深色 →
+//     （未设/rgb(218,227,240)）、非 BG base；切深色 →
 //     根色 = 根页面色深色值 rgb(0,0,0)（--primary-bg
-//     深色 #000000）；切回浅色 → 回 242；返回编辑页 →
+//     深色 #000000）；切回浅色 → 回 218,227,240；返回编辑页 →
 //     根色恢复 BG base #ffffff。前提：编辑器 scheme 分
 //     支在槽位隐藏时不写根色（可见性自守），本段兼守
 //     该自守不回归。
@@ -169,7 +170,7 @@ await importZip('/tmp/dim_probe.zip');
 // ① 备份模态不压暗（裁定 C：透明遮罩、根色不改写）
 {
   const base0 = await rootState();
-  ok('① 列表基线：变量未设、html = rgb(242, 242, 247)', base0.varBg === '' && base0.htmlBg === 'rgb(242, 242, 247)', JSON.stringify(base0));
+  ok('① 列表基线：变量未设、html = rgb(218, 227, 240)', base0.varBg === '' && base0.htmlBg === 'rgb(218, 227, 240)', JSON.stringify(base0));
   const diag0 = await diagText();
   const push0 = count(diag0, 'dim push backup-modal'), pop0 = count(diag0, 'dim pop backup-modal');
   await page.$eval('h1.page-title', (e) => e.click());
@@ -178,8 +179,8 @@ await importZip('/tmp/dim_probe.zip');
   await page.waitForSelector('.backup-row:has-text("导出备份")', { timeout: 8000 });
   await page.click('.backup-row:has-text("导出备份")');
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  ok('① 模态打开根色不改写：变量未设、html 仍 rgb(242, 242, 247)',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'modal-open'));
+  ok('① 模态打开根色不改写：变量未设、html 仍 rgb(218, 227, 240)',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'modal-open'));
   const diag1 = await diagText();
   ok('① Diag 无 dim push backup-modal（裁定 C 注销登记）', count(diag1, 'dim push backup-modal') === push0);
   ok('① DimStack 无备份层登记（push/pop 净差为 0）',
@@ -195,8 +196,8 @@ await importZip('/tmp/dim_probe.zip');
   });
   ok('① scrim 计算背景 transparent rgba(0, 0, 0, 0)（原版 fixedOverlay 口径）',
     layerInfo.scrimBg === 'rgba(0, 0, 0, 0)', layerInfo.scrimBg);
-  ok('① 备份页根底色 = --primary-bg rgb(242, 242, 247)（透明 scrim 视口内底，与派生 base 同值）',
-    layerInfo.rootBg === 'rgb(242, 242, 247)', layerInfo.rootBg);
+  ok('① 备份页根底色 = --primary-bg rgb(218, 227, 240)（透明 scrim 视口内底，与派生 base 同值）',
+    layerInfo.rootBg === 'rgb(218, 227, 240)', layerInfo.rootBg);
   // 采样像素：截图采样视口左缘（x=8 在 .page-content 20px
   // 内距之外、卡片不覆盖；y=300 为页面底色区）；scrim 已
   // 透明，采样到的即未压暗页色本身。
@@ -213,13 +214,13 @@ await importZip('/tmp/dim_probe.zip');
     const d = g.getImageData(8, 300, 1, 1).data;
     return [d[0], d[1], d[2]];
   }, shot.toString('base64'));
-  ok('① 采样像素 = rgb(242, 242, 247)±2（未压暗页色）',
-    Math.abs(px[0] - 242) <= 2 && Math.abs(px[1] - 242) <= 2 && Math.abs(px[2] - 247) <= 2,
+  ok('① 采样像素 = rgb(218, 227, 240)±2（未压暗页色）',
+    Math.abs(px[0] - 218) <= 2 && Math.abs(px[1] - 227) <= 2 && Math.abs(px[2] - 240) <= 2,
     JSON.stringify(px));
   await page.click('.backup-modal .backup-btn.secondary');
   await page.waitForFunction(() => !document.querySelector('.backup-modal'), null, { polling: 200, timeout: 8000 });
-  ok('① 模态关闭后根色仍未设、html 保持 rgb(242, 242, 247)',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'modal-close'));
+  ok('① 模态关闭后根色仍未设、html 保持 rgb(218, 227, 240)',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'modal-close'));
   const diag2 = await diagText();
   ok('① Diag 无 dim pop backup-modal', count(diag2, 'dim pop backup-modal') === pop0);
   // 回列表
@@ -282,8 +283,8 @@ await importZip('/tmp/dim_probe.zip');
   await page.waitForSelector('.detail', { timeout: 8000 });
   await page.waitForTimeout(800);
   const ed0 = await rootState();
-  ok('② 编辑基线：--mn-root-bg = #FAFAFA、html = rgb(250, 250, 250)',
-    ed0.varBg.toLowerCase() === '#fafafa' && ed0.htmlBg === 'rgb(250, 250, 250)', JSON.stringify(ed0));
+  ok('② 编辑基线：--mn-root-bg = #DAE3F0、html = rgb(218, 227, 240)',
+    ed0.varBg.toLowerCase() === '#dae3f0' && ed0.htmlBg === 'rgb(218, 227, 240)', JSON.stringify(ed0));
   const zone = await page.evaluate(() => {
     const w = document.querySelector('[data-wrapbid="dim-itc"]');
     const el = w ? w.querySelector('.itc-img-wrap img') : null;
@@ -299,15 +300,15 @@ await importZip('/tmp/dim_probe.zip');
   await page.waitForTimeout(300);
   ok('② 进图片页：.img-page 在场、.lightbox 不在场（浮层已退役）',
     (await page.$('.img-page')) !== null && (await page.$('.lightbox')) === null);
-  ok('② 图片页根色 = 根页面色（未设 / rgb(242, 242, 247)），与编辑 base 脱钩',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'imgpage-open'));
+  ok('② 图片页根色 = 根页面色（未设 / rgb(218, 227, 240)），与编辑 base 脱钩',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'imgpage-open'));
   const diagImg = await waitDiag((t) => t.includes('IMGPAGE open'));
   ok('② Diag IMGPAGE open 带文件名 name=a.png（图文卡附件名）',
     /IMGPAGE open name=a\.png/.test(diagImg), diagImg.slice(-200));
   await page.click('.img-page .editor-fab.left');
   await page.waitForSelector('.detail', { timeout: 8000 });
-  ok('② 返回编辑页根色恢复编辑 base #FAFAFA',
-    await waitRoot({ varBg: ed0.varBg, htmlBg: 'rgb(250, 250, 250)' }, 'imgpage-back'));
+  ok('② 返回编辑页根色恢复编辑 base #DAE3F0',
+    await waitRoot({ varBg: ed0.varBg, htmlBg: 'rgb(218, 227, 240)' }, 'imgpage-back'));
   await waitDiagSettle();
   const diagEnd = await diagText();
   ok('② 全程无 dim push/pop（压暗栈已整删、恒缺席）',
@@ -332,7 +333,7 @@ await importZip('/tmp/dim_probe.zip');
   await page.waitForSelector('.detail', { timeout: 8000 });
   const edBase6 = await rootState();
   ok('⑥ 图片页返回编辑页、根色恢复编辑 base',
-    await waitRoot({ varBg: edBase6.varBg, htmlBg: 'rgb(250, 250, 250)' }, 'img-back-editor'));
+    await waitRoot({ varBg: edBase6.varBg, htmlBg: 'rgb(218, 227, 240)' }, 'img-back-editor'));
   // 离页窗口采样（10ms 页内轮询，硬顶 600 样本防泄漏到
   // 后段）：记录 (离页层在场, 根色变量) 序列，锁瞬态口径。
   await page.evaluate(() => {
@@ -353,11 +354,11 @@ await importZip('/tmp/dim_probe.zip');
     return window.__lbSamples || [];
   });
   const lvSamples = lbSamples.filter((s) => s.lv);
-  ok('⑥ 离页窗口内根色恒为编辑 base #FAFAFA（提交点后移：状态仍为编辑器）',
-    lvSamples.length > 0 && lvSamples.every((s) => s.v.toLowerCase() === '#fafafa'),
+  ok('⑥ 离页窗口内根色恒为编辑 base #DAE3F0（提交点后移：状态仍为编辑器）',
+    lvSamples.length > 0 && lvSamples.every((s) => s.v.toLowerCase() === '#dae3f0'),
     `n=${lvSamples.length} vals=${[...new Set(lvSamples.map((s) => s.v))].join(',') || '无'}`);
-  ok('⑥ 编辑器卸载后根色回落列表默认（未设 / rgb(242, 242, 247)）',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'leave-after-imgpage'));
+  ok('⑥ 编辑器卸载后根色回落列表默认（未设 / rgb(218, 227, 240)）',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'leave-after-imgpage'));
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
   await waitDiagSettle();
   const rawDiag = await diagText();
@@ -392,14 +393,14 @@ await importZip('/tmp/dim_probe.zip');
   await page.touchscreen.tap(zone.x, zone.y);
   await page.waitForSelector('.img-page', { timeout: 8000 });
   await page.waitForTimeout(300);
-  ok('⑦ 图片页根色 = 根页面色浅色值（未设 / rgb(242, 242, 247)），非 BG base #ffffff',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'imgpage-root-light'));
+  ok('⑦ 图片页根色 = 根页面色浅色值（未设 / rgb(218, 227, 240)），非 BG base #ffffff',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'imgpage-root-light'));
   await page.emulateMedia({ colorScheme: 'dark' });
   ok('⑦ 深色下图片页根色 = 根页面色深色值 rgb(0, 0, 0)（--primary-bg 深色）',
     await waitRoot({ varBg: '', htmlBg: 'rgb(0, 0, 0)' }, 'imgpage-root-dark'));
   await page.emulateMedia({ colorScheme: 'light' });
-  ok('⑦ 切回浅色图片页根色回 rgb(242, 242, 247)',
-    await waitRoot({ varBg: '', htmlBg: 'rgb(242, 242, 247)' }, 'imgpage-root-light2'));
+  ok('⑦ 切回浅色图片页根色回 rgb(218, 227, 240)',
+    await waitRoot({ varBg: '', htmlBg: 'rgb(218, 227, 240)' }, 'imgpage-root-light2'));
   await page.click('.img-page .editor-fab.left');
   await page.waitForSelector('.detail', { timeout: 8000 });
   ok('⑦ 返回编辑页根色恢复 BG base #ffffff',

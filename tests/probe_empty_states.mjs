@@ -25,7 +25,8 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
 const page = await ctx.newPage();
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
-await page.waitForTimeout(800);
+// 开屏就绪门（2026-12-06 分诊 C）：固定 800ms 落在 splash 覆盖窗内、点击被吞且滚动致目标隐藏
+await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
 
 const diagHas = async (substr, tries = 20) => {
   for (let i = 0; i < tries; i++) {
@@ -74,7 +75,7 @@ ok('① 清除后空状态消失', (await page.locator('.empty-state').count()) 
 ok('① 清除后列表恢复', (await page.locator('.list-item').count()) > 1);
 
 // ② 空库
-await setMemosJson(JSON.stringify({ version: 2, memos: [] }));
+await setMemosJson(JSON.stringify({ version: 2, memos: [], seedDemoBackfilled: true }));
 await page.reload({ waitUntil: 'load' });
 await page.waitForTimeout(1500);
 st = page.locator('.empty-state');

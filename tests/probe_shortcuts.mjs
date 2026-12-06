@@ -83,7 +83,8 @@ await page.waitForSelector('.backup-card', { timeout: 10000 });
 await page.waitForTimeout(600);
 await page.locator('.set-row', { hasText: '手势速览' }).first().click();
 await page.waitForTimeout(900);
-ok('已进速览页', (await page.locator('.gesture-row').count()) === 6);
+// 行数 6->7 改判（2026-12-06 分诊）：手势页随头像条定案增至 7 行
+ok('已进速览页', (await page.locator('.gesture-row').count()) === 7);
 ok('速览页含快捷键说明行', (await page.locator('.settings-footer').innerText()).includes('桌面快捷键'));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(900);

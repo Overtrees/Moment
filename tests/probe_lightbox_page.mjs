@@ -17,8 +17,8 @@
 //  ④ gallery 入口：gallery File 项点按同样进页，标题
 //     == gal-photo.png、大图 2400x1800 走同一 fit 口径。
 //  ⑤ 根色口径：图片页根色与列表页根色同值（未设 /
-//     rgb(242,242,247)，根页面色）；返回编辑页后根色
-//     = 编辑 base（#FAFAFA）。
+//     rgb(218,227,240)，根页面色）；返回编辑页后根色
+//     = 编辑 base（#DAE3F0）。
 //  ⑥ URL 图入口（2026-11-24 扩围）：image 块 url 形
 //     点按进页，标题 == i18n 兜底「图片」、渲染 == 自然
 //     尺寸 30x20（小图不放大）。
@@ -218,8 +218,8 @@ await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout
 
 // ⑤ 基线：列表页根色（与图片页同值判据的对照值）
 const listRoot = await rootState();
-ok('⑤ 列表基线根色：未设 / rgb(242, 242, 247)',
-  listRoot.varBg === '' && listRoot.htmlBg === 'rgb(242, 242, 247)', JSON.stringify(listRoot));
+ok('⑤ 列表基线根色：未设 / rgb(218, 227, 240)',
+  listRoot.varBg === '' && listRoot.htmlBg === 'rgb(218, 227, 240)', JSON.stringify(listRoot));
 
 // 打开夹具备忘（身份打印留证，防测错篇）
 await page.evaluate(() => {
@@ -242,7 +242,7 @@ ok('打开夹具备忘「图片页探针」进入编辑页', edTitle === 'in-edi
   await page.waitForTimeout(400);
   ok('① 进图片页：.img-page 在场、.lightbox 不在场',
     (await page.$('.img-page')) !== null && (await page.$('.lightbox')) === null);
-  ok('① 标题 == 文件名 big-photo.jpg', (await pageTitle()) === 'big-photo.jpg', await pageTitle());
+  ok('① 标题 == 文件名截断形 big-photo.jp…（12 字定规 2026-11-26，2026-12-06 改判）', (await pageTitle()) === 'big-photo.jp…', await pageTitle());
   const diag = await waitDiag((t) => t.includes('IMGPAGE open'));
   ok('① Diag IMGPAGE open 带 name=big-photo.jpg nat=3000x4000',
     /IMGPAGE open name=big-photo\.jpg nat=3000x4000/.test(diag), diag.slice(-200));
@@ -256,8 +256,8 @@ ok('打开夹具备忘「图片页探针」进入编辑页', edTitle === 'in-edi
     pgRoot.varBg === listRoot.varBg && pgRoot.htmlBg === listRoot.htmlBg, JSON.stringify(pgRoot));
   await backFromImgPage();
   const edRoot = await rootState();
-  ok('⑤ 返回编辑页根色 = 编辑 base（#FAFAFA / rgb(250, 250, 250)）',
-    edRoot.varBg.toLowerCase() === '#fafafa' && edRoot.htmlBg === 'rgb(250, 250, 250)', JSON.stringify(edRoot));
+  ok('⑤ 返回编辑页根色 = 编辑 base（#DAE3F0 / rgb(218, 227, 240)）',
+    edRoot.varBg.toLowerCase() === '#dae3f0' && edRoot.htmlBg === 'rgb(218, 227, 240)', JSON.stringify(edRoot));
 }
 
 // ③ 小图不放大 + 返回保滚动位
@@ -298,7 +298,7 @@ ok('打开夹具备忘「图片页探针」进入编辑页', edTitle === 'in-edi
   await page.touchscreen.tap(zone.x, zone.y);
   await page.waitForSelector('.img-page', { timeout: 8000 });
   await page.waitForTimeout(400);
-  ok('④ 标题 == 文件名 gal-photo.png', (await pageTitle()) === 'gal-photo.png', await pageTitle());
+  ok('④ 标题 == 文件名截断形 gal-photo.pn…（12 字定规 2026-11-26，2026-12-06 改判）', (await pageTitle()) === 'gal-photo.pn…', await pageTitle());
   await checkFit('④ gallery 大图 2400x1800', 2400, 1800);
   await backFromImgPage();
   ok('④ 返回回编辑页', (await page.$('.detail')) !== null);
@@ -361,7 +361,7 @@ const scrollWrapIntoView = async (wrapSel, innerSel) => {
   await page.touchscreen.tap(zone.x, zone.y);
   await page.waitForSelector('.img-page', { timeout: 8000 });
   await page.waitForTimeout(400);
-  ok('⑧ 标题 == 文件名 att-photo.png', (await pageTitle()) === 'att-photo.png', await pageTitle());
+  ok('⑧ 标题 == 文件名截断形 att-photo.pn…（12 字定规 2026-11-26，2026-12-06 改判）', (await pageTitle()) === 'att-photo.pn…', await pageTitle());
   await checkFit('⑧ 附件大图 1600x1200', 1600, 1200);
   await backFromImgPage();
   ok('⑧ 返回回编辑页', (await page.$('.detail')) !== null);
@@ -375,7 +375,7 @@ const scrollWrapIntoView = async (wrapSel, innerSel) => {
   await page.touchscreen.tap(zone.x, zone.y);
   await page.waitForSelector('.img-page', { timeout: 8000 });
   await page.waitForTimeout(400);
-  ok('⑩ 标题 == 文件名 wide-photo.jpg', (await pageTitle()) === 'wide-photo.jpg', await pageTitle());
+  ok('⑩ 标题 == 文件名截断形 wide-photo.j…（12 字定规 2026-11-26，2026-12-06 改判）', (await pageTitle()) === 'wide-photo.j…', await pageTitle());
   await checkFit('⑩ 大横图 4000x1000', 4000, 1000);
   await backFromImgPage();
   ok('⑩ 返回回编辑页', (await page.$('.detail')) !== null);

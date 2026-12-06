@@ -137,8 +137,15 @@ async function runScheme(scheme) {
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => info('PAGE_ERROR（外壳预期内：模块缺失）', String(e).slice(0, 80)));
+  // 外壳长驻前提自持（2026-12-06 双态合流批改判）：原设计
+  // 靠伺服面只给 index.html 使应用永不挂载；run_all 统一传
+  // 全量 dist 时应用正常启动、看门狗永不出条（25s 超时实
+  // 证）。改探针内阻断应用 JS，同前提不依赖伺服形态。
+  await page.route('**/moment-web*.js', (route) => route.abort());
   await page.goto(base, { waitUntil: 'load' });
-  await page.waitForSelector('#mn-splash', { timeout: 10000 });
+  // 应用 JS 已阻断：开屏为外壳静态件 #mn-splash-static
+  // （#mn-splash 是应用挂载后的 Dioxus 开屏页，不会出现）。
+  await page.waitForSelector('#mn-splash-static', { timeout: 10000 });
   await page.waitForTimeout(500);
 
   // ── 更新条（生产同构挂载）──
@@ -171,6 +178,7 @@ async function runScheme(scheme) {
 
   // ── 救援面板（?rescue=1 直达）──
   const p2 = await ctx.newPage();
+  await p2.route('**/moment-web*.js', (route) => route.abort());
   await p2.goto(base + '?rescue=1', { waitUntil: 'load' });
   await p2.waitForSelector('#mn-rescue .mn-rescue-card', { timeout: 10000 });
   await p2.waitForTimeout(450); // 进场 250ms 淡入落定后量测

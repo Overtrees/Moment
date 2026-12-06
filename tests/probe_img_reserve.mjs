@@ -125,6 +125,8 @@ async function importAndOpen(base, title) {
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 160)));
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('h1.page-title', { timeout: 15000 });
+  // 开屏就绪门（2026-12-06 分诊 C）：同 idb_split
+  await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
   await page.$eval('h1.page-title', (e) => e.click());
   await page.waitForSelector('.page-content', { timeout: 8000 });
   await page.click('.set-row:has-text("备份与恢复")');
@@ -332,7 +334,13 @@ let newGeoms = null;
 }
 
 // ── ③ 基线构建：混合几何对照 + 长文档解码对照 ──
-{
+// 基线服务守卫（2026-12-06 分诊 C）：run_all 只传 newBase、
+// 基线 8117 无服务时 ③ 无从对照——显式 SKIP 记账不判红
+// （基线对照须主线在 run_all 接线第二服务后才恢复判据）。
+const baseReachable = await fetch(baseBase, { signal: AbortSignal.timeout(3000) }).then((r) => r.ok).catch(() => false);
+if (!baseReachable) {
+  console.log(`  SKIP ③ 基线对照（${baseBase} 不可达，run_all 未接线基线服务）`);
+} else {
   const { ctx, page } = await importAndOpen(baseBase, 'D22混合');
   await page.evaluate(async () => {
     const H = document.documentElement.scrollHeight;

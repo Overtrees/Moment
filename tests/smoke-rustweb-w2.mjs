@@ -42,6 +42,11 @@ ok('slash panel has 21 commands', rowCount >= 20);
 await page.click('.slash-panel .slash-row[data-act="todo"]');
 await page.waitForTimeout(400);
 await page.keyboard.type('待办事项一则');
+// MD 双态（2026-12-06 合流批改判）：选菜单项先入源码编辑态，
+// 列表非空项回车续项、空项回车提交才转渲染态 .todo-row。
+await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+await page.keyboard.press('Enter');
 await page.waitForSelector('.todo-row', { timeout: 8000 });
 ok('slash converts to todo', true);
 

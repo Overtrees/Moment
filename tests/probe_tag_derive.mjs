@@ -44,11 +44,11 @@ function zipStore(files) {
 const TS = '2026-01-01T00:00:00.000Z';
 // 逐篇异组：列表按相对日期桶分组（今天/昨天/过去7天/
 // 过去30天/N月）、同组文本卡 >2 即折叠只露首卡（原版
-// 既有形态），卡面实读须逐篇各落一桶。日期按 2026-12
-// 初的桶界选（桶为相对今天的派生，跨期重跑时按
-// section_label 口径平移即可）。
-const DATES = ['2026-12-04', '2026-12-03', '2026-11-30', '2026-11-15', '2026-08-05'];
-const day = (d) => `${DATES[d - 1]}T00:00:00.000Z`;
+// 既有形态），卡面实读须逐篇各落一桶。日期按相对今天
+// 的偏移派生（2026-12-06 改判：写死日期跨期后三篇同落
+// 过去7天桶被折叠、卡面读不到，系探针日期漂移非产品缺陷）。
+const OFFSETS = [0, 1, 3, 10, 60];
+const day = (d) => new Date(Date.now() - OFFSETS[d - 1] * 86400000).toISOString();
 const para = (id, children) => ({ id, type: 'paragraph', children });
 const memoOf = (id, title, doc, d) => ({ id, title, pinned: false, createdAt: day(d), updatedAt: day(d), doc });
 const FIXTURE = [

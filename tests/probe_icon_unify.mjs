@@ -97,6 +97,11 @@ async function run(scheme, tag) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, colorScheme: scheme });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+  // 错误卡稳定化（2026-12-06 分诊 C）：打开补拉会重解析
+  // 无标题卡，music.example.com 经 Worker 现可解析成功、
+  // error 态被翻 ready，错误图标无从量测。拦截该卡的
+  // meta 请求使解析失败、error 态稳定（量测口径不变）。
+  await page.route('**/meta?url=*music.example.com*', (r) => r.abort());
   const setMemosJson = (val) => page.evaluate(async (v) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     // IDB 分条合流适配：同 probe_empty_states 口径——注入旧形载荷时同事务清分条形态，断言不变。
@@ -188,7 +193,7 @@ async function run(scheme, tag) {
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.empty-state-icon', { timeout: 10000 }).catch(() => {});
   results[tag + ':emptyError'] = await measure(page, 'emptyError', '.empty-state-icon');
-  await setMemosJson(JSON.stringify({ version: 2, memos: [] }));
+  await setMemosJson(JSON.stringify({ version: 2, memos: [], seedDemoBackfilled: true }));
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.empty-state-icon', { timeout: 10000 }).catch(() => {});
   results[tag + ':emptyLib'] = await measure(page, 'emptyLib', '.empty-state-icon');

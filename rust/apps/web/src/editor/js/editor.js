@@ -843,6 +843,11 @@
   }
 
   root.addEventListener('keydown', (e) => {
+    // MD 双态渲染态热区（.md-hit）键盘进入归 Dioxus onkeydown
+    // 单点（enter_md_source）：热区已聚焦时击键不得经选区回落
+    // 劫给上一编辑段（2026-12-06 双态合流批探针实证：聚焦
+    // 代码预览按回车，列表编辑态被续项、代码态进不去）。
+    if (e.target && e.target.closest && e.target.closest('.md-hit')) return;
     const el = editableOf(e);
     if (!el) return;
     // 组合输入守卫必须最先（原版 editor.js:2026 同口径）：面板

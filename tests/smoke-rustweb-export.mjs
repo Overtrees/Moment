@@ -215,8 +215,12 @@ const MEASURE = () => {
     imgs: document.querySelectorAll('.editor-body img').length,
     todoBoxes: document.querySelectorAll('.editor-body .todo-checkbox').length,
     todoGeo: (() => {
-      const row = q('.editor-body .note-todo');
-      const doneRow = q('.editor-body .note-todo.is-checked');
+      // 快照路径待办行 = 编辑面 .todo-row[.done]，模型兜底
+      // 路径 = .note-todo[.is-checked]；两形态同规格（44 槽/
+      // 内距 8/gap 10），量测双认（2026-12-06 双态合流批改判：
+      // 原只认 .note-todo，快照路径恒 null 系量法漂移）。
+      const row = q('.editor-body .note-todo, .editor-body .todo-row');
+      const doneRow = q('.editor-body .note-todo.is-checked, .editor-body .todo-row.done');
       if (!row) return null;
       const rr = row.getBoundingClientRect();
       const slot = row.querySelector('.todo-checkbox').getBoundingClientRect();

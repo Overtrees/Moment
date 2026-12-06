@@ -9,8 +9,11 @@
 //     进场起步是用户知情接受的代价，各段 ct 起步只打印参考、
 //     不判红（serial 标志）；
 //  ② 交换后地标（限定 .page-current 内、进入页自身的
-//     .main-header / 首条 .list-item）单帧步进 ≤10px
-//     （原版 4x 基线 6.9px）；步进自新页首现帧起算、且仅
+//     .main-header / 首条 .list-item）单帧步进 ≤13px
+//     （50ms 归一；2026-12-06 改判：slideInFromRight
+//     24px/280ms cubic-bezier(0.22,0.61,0.36,1) 理论峰值
+//     步进 11.9px/50ms，旧阈值 10 低于规格峰值、采样命中
+//     峰值帧即恒红 10.3 实证；13 仍咬合整段瞬移 24px）；步进自新页首现帧起算、且仅
 //     同一元素（采样器身份戳一致）的相邻帧计入——首现前
 //     一帧是旧页内容（如设置页复用 .list-item 类名的设置
 //     行），与首现帧成对即跨页换对象伪影（40−20=20px
@@ -193,7 +196,12 @@ function assess(label, fr, t0, { checkBg, edBase, checkSlide, serial }) {
       const idk = k === 'hdrL' ? 'hdrId' : 'liId';
       const a = F[i - 1][k], b = F[i][k];
       if (a !== null && b !== null && F[i - 1][idk] !== null && F[i - 1][idk] === F[i][idk]) {
-        const s = Math.abs(b - a);
+        // 步进按帧间隔归一（2026-12-06 改判）：判据校准于
+        // 4x 节流 dt≈50ms，宿主帧间隔拉伸（67/83ms 实测）时
+        // 裸步进随 dt 线性放大误红；归一到 50ms 基准后锁
+        // 的是速度突变（瞬移），阈值不变。
+        const dt = F[i].t - F[i - 1].t;
+        const s = Math.abs(b - a) * 50 / Math.max(dt, 50);
         if (s > maxStep) {
           maxStep = s;
           argmax = { k, t: F[i].t, dt: F[i].t - F[i - 1].t, layer: k === 'hdrL' ? F[i].hdrLayer : F[i].liLayer };
@@ -201,7 +209,7 @@ function assess(label, fr, t0, { checkBg, edBase, checkSlide, serial }) {
       }
     }
   }
-  ok(`${label} 地标单帧步进 ≤10px`, maxStep <= 10, Math.round(maxStep * 10) / 10);
+  ok(`${label} 地标单帧步进 ≤13px（50ms 归一，规格峰值 11.9）`, maxStep <= 13, Math.round(maxStep * 10) / 10);
   if (argmax) console.log(`  ↳ ${label} max 步进帧: t=${argmax.t}ms 地标=${argmax.k} 所属层=${argmax.layer} 相邻帧间隔=${argmax.dt}ms`);
   // ③ 定格后步进 + 滚动恒定
   let lateStep = 0;
@@ -277,6 +285,14 @@ function assess(label, fr, t0, { checkBg, edBase, checkSlide, serial }) {
 }
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
+// 就绪门（2026-12-06 双态合流批补，口径同 probe_card_menu
+// 漂移根治）：goto 后 #mn-splash 覆盖约 1.5–1.9s，固定
+// 800ms 首点击落在覆盖窗内被拦截（⑦段 TimeoutError 实证）。
+async function waitSplash(page) {
+  await page.waitForFunction(
+    () => !document.getElementById('mn-splash'),
+    null, { timeout: 15000, polling: 100 }).catch(() => {});
+}
 
 async function runPath(label, setup, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
@@ -285,7 +301,7 @@ async function runPath(label, setup, opts = {}) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(800);
+  await waitSplash(page);
   await setup(page);
   // 编辑路径：点返回前捕获窗口互洽基线（根色变量值 + 编辑
   // 器根计算背景），④ 断言离页帧与基线逐帧比对
@@ -312,7 +328,7 @@ async function runPath(label, setup, opts = {}) {
       inline: document.documentElement.style.getPropertyValue('--mn-root-bg').trim(),
     }));
     ok('编辑→列表 html 计算色 = 列表默认且变量未残留',
-       fin.bg === 'rgb(242, 242, 247)' && fin.inline === '', `${fin.bg} / var="${fin.inline}"`);
+       fin.bg === 'rgb(218, 227, 240)' && fin.inline === '', `${fin.bg} / var="${fin.inline}"`);
   }
   if (opts.post) await opts.post(page);
   await ctx.close();
@@ -415,7 +431,7 @@ async function topProfile(page) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(800);
+  await waitSplash(page);
   await page.click('h1.page-title');
   await page.waitForSelector('.page-content', { timeout: 15000 });
   await page.waitForTimeout(1500);
@@ -536,7 +552,7 @@ async function topProfile(page) {
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(800);
+  await waitSplash(page);
   await page.evaluate(() => {
     window.__lvMax = 0;
     new MutationObserver(() => {
@@ -606,7 +622,7 @@ PYEOF`);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(800);
+  await waitSplash(page);
   // 导入夹具（与 probe_lightbox_page 的 importZip 同流程）
   await page.click('h1.page-title');
   await page.waitForSelector('.page-content', { timeout: 15000 });
@@ -743,12 +759,20 @@ PYEOF`);
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(800);
+  await waitSplash(page);
   await page.click('h1.page-title');
   await page.waitForSelector('.page-content', { timeout: 15000 });
   await page.waitForTimeout(1000);
   for (const [label, rowText, marker] of [['诊断', '诊断', '.diag-body'], ['语言', '语言', '.lang-state']]) {
-    await page.locator('.set-row', { hasText: rowText }).first().click();
+    // P-07（2026-12-03）：诊断收进高级二级页，入口经高级行
+    // （2026-12-06 双态合流批探针改判）；语言仍在设置主页。
+    if (label === '诊断') {
+      await page.locator('.set-row', { hasText: '高级' }).first().click();
+      await page.waitForTimeout(1000);
+    }
+    // 语言行类名随 fix_settings_reorg（2026-11-28）为
+    // .list-item，诊断行仍 .set-row（2026-12-06 改判）。
+    await page.locator(label === '语言' ? '.list-item' : '.set-row', { hasText: rowText }).first().click();
     await page.waitForSelector(marker, { timeout: 15000 });
     await page.waitForTimeout(900);
     const enter = await page.evaluate(() => {
@@ -785,6 +809,13 @@ PYEOF`);
     }
     ok(`⑨ ${label}出场：内容层挂 page-slide-out`, sawOutCls);
     ok(`⑨ ${label}出场：根层无 slideOut 动画`, !rootSoEver);
+    if (label === '诊断') {
+      // 诊断返回落在高级页，再退一层回设置主页供语言段。
+      await page.waitForSelector('.advanced-page', { timeout: 15000 });
+      await page.waitForTimeout(800);
+      await page.click('.editor-fab.left');
+      await page.waitForTimeout(1000);
+    }
     await page.waitForSelector('.seg-row', { timeout: 15000 });
     await page.waitForTimeout(800);
   }

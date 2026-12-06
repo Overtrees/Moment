@@ -85,7 +85,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 async function measure(colorScheme) {
   const ctx = await browser.newContext({
     viewport: { width: 393, height: 852 }, hasTouch: true, colorScheme,
-    proxy: { server: 'http://127.0.0.1:3128', bypass: 'localhost,127.0.0.1' },
+    // 代理改判（2026-12-06 分诊）：127.0.0.1:3128 已死、mzstatic 直连可达，删代理走直连
   });
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });

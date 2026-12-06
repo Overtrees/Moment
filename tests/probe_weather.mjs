@@ -3,7 +3,8 @@
 // 无 key 时与原版同行为：不渲染天气行）；呈现链路由缓存
 // 路径验证（缓存与网络回填共用同一渲染面）：
 //  ① 无缓存时新建卡无 .newcard-weather（不占位、不报错）；
-//  ② 种新鲜缓存（v6、30 分钟内）后重载：天气块出现，
+//  ② 种新鲜缓存（v7+lang 守卫、30 分钟内；2026-11-30 G-5
+//     缓存升 v7，2026-12-06 双态合流批探针改判）后重载：天气块出现，
 //     温度「23°」、城市经 toCn 英转中（Shanghai → 上海）
 //     且带状况文案；Diag 有 WEATHER cache hit 结果行；
 //  ③ 过期缓存（>30 分钟）+ 无 key：整条链优雅失败，
@@ -30,7 +31,7 @@ ok('① 无缓存时无天气行', await page.locator('.newcard-weather').count(
 await page.evaluate(() => {
   localStorage.setItem('weather_cache', JSON.stringify({
     temp: 23, city: 'Shanghai', condition: '晴', lat: 31.2, lng: 121.5,
-    ts: Date.now(), v: 6,
+    ts: Date.now(), v: 7, lang: 'zh-CN',
   }));
 });
 await page.reload({ waitUntil: 'load' });
@@ -55,7 +56,7 @@ ok('② Diag 有 WEATHER cache hit 行', diag.some((l) => String(l).includes('WE
 await page.evaluate(() => {
   localStorage.setItem('weather_cache', JSON.stringify({
     temp: 9, city: 'Beijing', condition: '阴', lat: 39.9, lng: 116.4,
-    ts: Date.now() - 31 * 60 * 1000, v: 6,
+    ts: Date.now() - 31 * 60 * 1000, v: 7, lang: 'zh-CN',
   }));
 });
 await page.reload({ waitUntil: 'load' });
