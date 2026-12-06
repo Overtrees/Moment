@@ -35,7 +35,7 @@ smoke_ios.sh 全套，也不要日常在真机跑 export_probe 全项。
   落码后（本机）：相关 cargo，不构建 ipa，不跑 smoke_ios.sh，
                   不跑全量 verify_ios.sh（无新产物时 [5] 等本就会红）。
   推送前：文档门 + 本批定向项。这不是出包门。
-  出包前 / 合流前：合流跑 verify_ios_merge_gate.sh；出包跑 smoke_ios.sh 四阶全绿。
+  出包前 / 合流前：合流跑 verify_ios_merge_gate.sh；出包跑 smoke_ios.sh（默认契约+本批相关）。
   真机（MCP 测试桥）：App 须前台。点相关 uitest / scenarios；
                   导出面改动才跑 export_probe（按 html/md/pdf 面，全项归装机后 8.6）。
 EOF
@@ -231,7 +231,8 @@ rust/apps/ios/app/verify_ios.sh||ios-tool|断言脚本本身：合流前跑 merg
 rust/apps/ios/app/verify_ios.d/||ios-tool|同上
 rust/apps/ios/app/verify_ios_static.sh||ios-tool|同上
 rust/apps/ios/app/verify_ios_merge_gate.sh||ios-tool|同上
-rust/apps/ios/app/smoke_ios.sh||ios-tool|出包门脚本，仅出包前全量跑
+rust/apps/ios/app/smoke_ios.sh||ios-tool|出包门脚本：改它本身算出包棵切，应用 --full
+rust/apps/ios/app/verify_ios_select.sh||ios-tool|出包按组薄封装，改它算出包棵切
 rust/apps/ios/app/MomentDiag.swift||ios-tool|诊断取证面，不是冒烟场景
 rust/apps/ios/app/MomentDiagCoverage.swift||ios-tool|诊断覆盖普查（DC181）随静态段/合流门，不是冒烟场景
 rust/apps/ios/app/MomentDiagView.swift||ios-tool|同上
@@ -385,7 +386,7 @@ print_plan() {
   echo
   echo "======== 出包前 / 合流前（本脚本默认不执行）========"
   echo "合流：bash rust/apps/ios/app/verify_ios_merge_gate.sh"
-  echo "出包：bash rust/apps/ios/app/smoke_ios.sh（四阶全绿才出包）"
+  echo "出包：bash rust/apps/ios/app/smoke_ios.sh（默认契约+本批相关；--full/棵切才全量）"
 
   echo
   echo "======== 真机（MCP 测试桥，App 须前台）========"

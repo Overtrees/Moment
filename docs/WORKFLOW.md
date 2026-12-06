@@ -260,8 +260,8 @@ bash tests/run_ios_scenarios.sh --from-diff
   （按 html/md/pdf 收窄）。全项 127 + 核心桥景只在装机后
   收口（8.6）。诊断日志是定位取证，不是要跑的一类冒烟。
 - **合流前 / 出包前**（重活，不在日常默认）：合流跑
-  `verify_ios_merge_gate.sh`；出包跑 `smoke_ios.sh` 四阶
-  全绿（4.1）。
+  `verify_ios_merge_gate.sh`（口径不变）；出包跑
+  `smoke_ios.sh`（默认契约 + 本批相关，见 4.1）。
 
 ### 3.4 传构建机
 
@@ -304,8 +304,9 @@ grep -E '^==|ALL PASS|FAIL' /data/home/smoke<NN>-tree.log | tail -8; \
 ```
 
 判读：日志出现 `SMOKE ALL GREEN` 才算过（构成见第四节）。
-红了先看是哪一阶：[1/4] cargo 测试、[2/4] FFI 重建、
-[3/4] 构建、[4/4] verify 断言。
+红了先看是哪一阶：[1/4] cargo（全仓或本批包）、[2/4] FFI
+重建（可跳过）、[3/4] 构建、[4/4] verify（全量或
+ARTIFACT + 本批 TREE）。默认不是四阶全仓；`--full` / 棵切才是。
 
 **排障要点（2026-11-27 实证）**：[3/4] 构建失败时，
 冒烟日志可能只剩几百字节——build-app2.sh 的输出经
@@ -386,14 +387,41 @@ docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_
 > （口径见 3.3）；Web 见 [`TESTING.md`](../TESTING.md) 与
 > `scripts/verify_rustweb.sh`（`DEVELOPMENT.md` 第三节）。
 
-### 4.1 出包门：smoke_ios.sh 四阶（用户 2026-11-26 立规）
+### 4.1 出包门：smoke_ios.sh（用户 2026-11-26 立规；2026-12-06 默认收窄）
 
-每次出包前全量跑，全绿才出包，红了先修不发：
+每次出包前跑 `smoke_ios.sh`，日志 `SMOKE ALL GREEN` 才出包，
+红了先修不发。四阶骨架仍在，**默认不是「四阶全仓全绿」**：
 
-1. `cargo test --workspace` — 含 core 回归与 ffi 契约测试
-2. 重建 iOS FFI 静态库（`cargo build -p moment-ffi --target aarch64-apple-ios`）
-3. `build-app2.sh` 构建 ipa
-4. `verify_ios.sh` 分组断言（分组编号顺延已逾 [213]，组数以脚本实跑为准）
+四阶对应关系（默认收窄后）：
+
+1. **cargo**：未改 `crates/core` / `storage` / `ffi` 则跳过；有改动只测
+   对应 `-p moment-core` / `moment-storage` / `moment-ffi`，
+   **不**默认 `cargo test --workspace`（勿让 web / gen-index 挡 iOS 出包）
+2. **FFI 重建**：仅核心三包有改动时重建；纯 Swift / 资源出包可跳过
+3. **编 ipa**（始终）：`build-app2.sh`
+4. **verify**：始终跑产物组 ARTIFACT `[5]` `[8]` `[49]` `[233]`（清单在
+   `verify_ios_static_extract.py`）；TREE 组（须宿主 swiftc 实跑）只跑与
+   本批切片相关的组。切片口径对齐 `tests/run_ios_scenarios.sh`，映射写在
+   `smoke_ios.sh` 的 `TREE_SLICE_MAP`
+
+**回退旧四阶全量**（`cargo test --workspace` + 重建 FFI + ipa +
+`verify_ios.sh` 全量）：显式 `--full`，或改到棵切面——壳
+（`MomentApp.swift`）、编辑器架构（`MomentEditorView.swift` /
+`MomentEditorModel.swift`）、`bindings/`、门禁脚本本身
+（`smoke_ios.sh` / `verify_ios.sh` / `verify_ios.d/` /
+`verify_ios_static_extract.py` / `verify_ios_select.sh` 等）。
+
+```bash
+bash rust/apps/ios/app/smoke_ios.sh                 # 默认 --from-diff
+bash rust/apps/ios/app/smoke_ios.sh --full
+bash rust/apps/ios/app/smoke_ios.sh --dry-run
+bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
+```
+
+按组跑走薄封装 `verify_ios_select.sh`（合读面逐字摘录），
+**不**改 `verify_ios.sh` 无参全量口径，也不碰静态抽取 /
+合流门。合流硬门仍全量静态段 + 文档门（约半分钟），出包时
+默认不重跑那整段静态普查。
 
 ### 4.2 verify_ios.sh 分组速览
 
@@ -643,7 +671,7 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 小批文件 `push_small.py` 传构建机并拷入克隆（3.4）、
 组版合流走 bundle 同步（8.7）→ 构建机上先
 `bash rust/apps/ios/tools/doctor_ios_native.sh`（§2.6）全绿 →
-`smoke_ios.sh` 全量四阶全绿才出包（3.5 / 4.1）→
+`smoke_ios.sh` 出包门绿（默认契约 + 本批相关；`--full` / 棵切才全量四阶，3.5 / 4.1）→
 `verify_ios.sh` 分组断言随批补锁（4.2）→ `build-app2.sh`
 打包、取包并 md5 对账（3.6 / 8.11）→ 交付覆盖
 安装、发布 E2E 桥验收口（3.8 / 8.6）。
@@ -715,7 +743,7 @@ CI 转绿（本地绿不替代，口径见 `DEVELOPMENT.md` 教训
 先跑合流硬门** `verify_ios_merge_gate.sh`（工作树
 干净 + 静态段 + 文档门全绿，登记册逐项核对走
 `docs/REGISTRY_CHECKLIST.md` 单点清单）→ bundle
-同步构建机（8.11）→ 构建机冒烟四阶全绿（4.1）→
+同步构建机（8.11）→ 构建机出包门绿（`smoke_ios.sh`，4.1）→
 分片拉回 ipa 并 md5 对账（8.11）→ 交付 → 8.6
 发布 E2E。中间提交不跑全量，全量只在合流树合并
 跑一次（`DEVELOPMENT.md` 第三章）；合流门未绿

@@ -58,7 +58,7 @@
 | R21 | 设备匹配验证：在哪个引擎/设备失败就在同口径验证，Chromium 绿只标「Chromium 口径」 | 两端 | 终判证据与故障环境同级；真机终判只认用户设备 | 报告标注口径 | 本文三；六.6.2 第 10 条 |
 | R22 | 测试分工：本机只编译级自检；全量回归/冒烟默认构建机，本机兜底 | 两端 | 本机不跑全量构建与无头浏览器常规回归 | 机位记录 | 本文三；`docs/WORKFLOW.md` 2.1/2.2 |
 | R23 | iOS 收官真类型检：改动 Swift 文件以构建同款参数逐个真编译零 error | iOS | 只做 swiftc -parse 不算收官；无工具链时签名对读并明示未检面 | 类型检账入报告 | 本文三 |
-| R24 | iOS 出包冒烟门：smoke_ios.sh 四阶全绿才出包，红了先修不发 | iOS | 日志 SMOKE ALL GREEN | `smoke_ios.sh` | 本文三；`docs/WORKFLOW.md` 4.1 |
+| R24 | iOS 出包冒烟门：smoke_ios.sh 全绿才出包（默认契约 + 本批相关；`--full` / 棵切时四阶全量），红了先修不发 | iOS | 日志 SMOKE ALL GREEN | `smoke_ios.sh` | 本文三；`docs/WORKFLOW.md` 4.1 |
 | R25 | 每批独立成笔、链尾全量：各自编译级自检，链尾构建后一次性全量、全绿才部署 | 两端 | 提交按批独立；部署前有全量绿账 | run_all_tests / smoke 账 | 本文三 |
 | R26 | 证据分级：结论按 proven/inferred/unknown 写，推翻即当面更正不留旧结论 | 两端 | 报告与汇报逐条标级，inferred 不冒充 proven | 人工判读 | `docs/WORKFLOW.md` 4.5；本文六章首 |
 | R27 | 采样非根因：根因须窗口内归因；性能夹具多档规模、乘积项有界化；原生性能结论带 Web 对照档 | 两端 | 长帧结论落到窗口内具体工作；13/百/千级夹具齐 | 性能报告对账 | 本文六.6.5 第 27 条 |
@@ -315,10 +315,12 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
   本机相关 cargo，以及真机 MCP 测试桥（`uitest` / `scenarios`，
   导出面才跑 `export_probe` 并按面收窄）。推送前加文档门，
   不等于出包门。诊断日志是定位取证，不列入日常冒烟。
-- 【iOS】**iOS 出包冒烟门。** 每次出包前跑 `rust/apps/ios/app/smoke_ios.sh`
-  全量冒烟（cargo test 全仓 → 重建 iOS FFI 库 → 构建 →
-  verify_ios.sh 全量断言），全绿才出包、红了先修不发；构建/冒烟/
-  打包默认在构建机执行，本机仅兜底。装机后收口仍走
+- 【iOS】**iOS 出包冒烟门。** 每次出包前跑 `rust/apps/ios/app/smoke_ios.sh`，
+  日志 `SMOKE ALL GREEN` 才出包、红了先修不发。默认「契约 + 本批相关」：
+  始终编 ipa 与 ARTIFACT 产物组；cargo / FFI / TREE 按改动点与切片收窄；
+  `--full` 或改到壳 / 绑定 / 编辑器架构 / 门禁脚本时才回退四阶全量
+  （详见 `docs/WORKFLOW.md` 4.1）。构建/冒烟/打包默认在构建机执行，
+  本机仅兜底。合流硬门（R50）与文档门口径不变。装机后收口仍走
   `docs/WORKFLOW.md` 8.6 固定包（export_probe 全项 + 核心桥景）。
 - 【iOS】**合流前本地硬门（R50）。** 组版合流树在 bundle 同步构建机
   前，先在本机跑 `rust/apps/ios/app/verify_ios_merge_gate.sh`：

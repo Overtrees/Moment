@@ -247,8 +247,8 @@ probe_undo_granularity。
   `scenarios_get_result`，两类结果通道勿混。
   `snapshot_restore_drill` 须显式 `armRestore: true`。
   导出面改动才跑 `export_probe`，并按 html/md/pdf 收窄。
-- **合流前 / 出包前**：`verify_ios_merge_gate.sh` /
-  `smoke_ios.sh` 四阶（见 `docs/WORKFLOW.md` 4.1）。
+- **合流前 / 出包前**：合流 `verify_ios_merge_gate.sh`（口径不变）；
+  出包 `smoke_ios.sh`（默认契约 + 本批相关，见 `docs/WORKFLOW.md` 4.1）。
 - **装机后收口**：`export_probe` 全项（现行 127）+ 核心桥景
   `md_dual_state` / `md_dual_state_cycles` /
   `hashtag_pill_roundtrip` / `enter_split` /
