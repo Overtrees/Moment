@@ -2,6 +2,9 @@
 // 屏是 Dioxus 页面、挂载后出现、就绪+动效后消失）→ 深
 // 色模式令牌 → 图片页开关
 import { chromium } from 'playwright-core';
+import { fileURLToPath } from 'node:url';
+
+const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -42,7 +45,7 @@ console.log('DARK CARD BG:', cardBg);
 ok('dark mode card token', cardBg === 'rgba(32, 32, 36, 0.84)' || cardBg === 'rgb(28, 28, 30)');
 await ctx2.close();
 
-// 3) 图片页：导入真实备份 → 冬日详情点图 → 图片页开/关
+// 3) 图片页：导入仓内构造夹具 → 封面样例详情点图 → 图片页开/关
 const ctx3 = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page3 = await ctx3.newPage();
 page3.on('pageerror', (e) => errors.push(String(e)));
@@ -52,7 +55,7 @@ await page3.$eval('h1.page-title', (e) => e.click());
 await page3.waitForSelector('.page-content', { timeout: 8000 });
 await page3.click('.set-row:has-text("备份与恢复")');
 await page3.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
-await page3.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
+await page3.setInputFiles('#file-import', fixture('web-smoke.zip'));
 await page3.waitForSelector('.backup-modal', { timeout: 8000 });
 await page3.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page3.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
@@ -60,7 +63,7 @@ await page3.click('.editor-fab.left');
 await page3.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page3.click('.editor-fab.left');
 await page3.waitForSelector('.img-card', { timeout: 8000 });
-await page3.click('.img-card:has-text("冬日")');
+await page3.click('.img-card:has-text("封面样例")');
 await page3.waitForSelector('.detail img.blk-media', { timeout: 8000 });
 await page3.waitForFunction(() => document.querySelector('.detail img.blk-media')?.naturalWidth > 0, { timeout: 10000 });
 await page3.click('.detail img.blk-media');

@@ -1,6 +1,9 @@
 // Rust Web W3 冒烟：加粗快捷键 → 富文本/多行粘贴 → 列表转换/退出/
 // 提出 → 代码块 → 高亮渲染 → 删块持久
 import { chromium } from 'playwright-core';
+import { fileURLToPath } from 'node:url';
+
+const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -134,24 +137,16 @@ const boldOk = await page.evaluate(() => {
 ok('bold persists after reload', boldOk);
 ok('list persists after reload', true);
 
-// 6) 删块：先导入真实备份（种子无图片备忘），再打开「冬日」删图片块
-// 真实备份夹具是宿主本地文件（12MB，未随仓走）：缺席时
-// 响亮跳过本步（与 verify_rustweb 的 ⊘ 口径一致），在位
-// 时仍严格全跑。
-import { existsSync as __existsSync } from 'node:fs';
-if (!__existsSync(process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip')) {
-  console.log('⊘ step 6 skipped: real_backup.zip fixture absent on this host');
-  console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
-  await browser.close();
-  process.exit(0);
-}
+// 6) 删块：先导入仓内构造夹具（种子无图片备忘），再打开「封面样例」删图片块
+// 默认门禁走 tests/fixtures/web-smoke.zip（T-1 构造样本）；
+// 仓库外 real_backup.zip 仍为可选外检 T-2，本步不再缺席跳过。
 await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 8000 });
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
 await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
-await page.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
+await page.setInputFiles('#file-import', fixture('web-smoke.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
@@ -159,7 +154,7 @@ await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page.click('.editor-fab.left');
 await page.waitForSelector('.img-card', { timeout: 8000 });
-await page.click('.img-card:has-text("冬日")');
+await page.click('.img-card:has-text("封面样例")');
 await page.waitForSelector('.detail', { timeout: 8000 });
 const wraps0 = await page.$$eval('.detail .blk-wrap', (els) => els.length);
 // 删块机制（卡片交互专项）：常驻悬浮删除钮已整体移除，
@@ -184,8 +179,8 @@ await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 8000 });
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
-// 唯一图片块已删，「冬日」不再是图片卡，退化为文本行
-await page.click('.list-item:has-text("冬日") .item-title-text');
+// 唯一图片块已删，「封面样例」不再是图片卡，退化为文本行
+await page.click('.list-item:has-text("封面样例") .item-title-text');
 await page.waitForSelector('.detail', { timeout: 8000 });
 await page.waitForTimeout(600);
 const wraps2 = await page.$$eval('.detail .blk-wrap', (els) => els.length);

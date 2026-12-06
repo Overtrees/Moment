@@ -1,7 +1,10 @@
 // Rust Web 视觉度量冒烟：把原版关键度量逐项量出来断言（头像 72 /
 // 搜索胶囊 66 / 行圆角 32 / fab 46 / 标题胶囊 66 / 菜单 246 /
-// 待办勾选圈 22 / 原子块边距 36 / 斜杠行 48 / 设置页顶距 安全区+81）
+// 待办勾选圈 22 / 图片块左右缩进已退役(ml 0) / 斜杠行 48 / 设置页顶距 安全区+81）
 import { chromium } from 'playwright-core';
+import { fileURLToPath } from 'node:url';
+
+const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -42,12 +45,12 @@ ok('settings content padding-top calc(safe 0 + 81)', padTop === '81px', padTop);
 await page.click('.editor-fab.left');
 await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 8000 }); // 等列表真到位（设置页关闭出场 280ms；.list-item 在设置页自身也有，不可作到位判据；触发钮在滚动态表头下 visibility:hidden，故只判在场）
 
-// —— 编辑器 ——（先导入真实备份拿到图片块）
+// —— 编辑器 ——（先导入仓内构造夹具拿到图片块）
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
 await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
-await page.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
+await page.setInputFiles('#file-import', fixture('web-smoke.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
@@ -55,7 +58,7 @@ await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page.click('.editor-fab.left');
 await page.waitForSelector('.img-card', { timeout: 8000 });
-await page.click('.img-card:has-text("冬日")');
+await page.click('.img-card:has-text("封面样例")');
 await page.waitForSelector('.detail', { timeout: 8000 });
 
 const fabBox = await page.$eval('.editor-fab.left', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
@@ -70,7 +73,7 @@ ok('editor body 16px/28px', bodyCs.fs === '16px' && bodyCs.lh === '28px', JSON.s
 // 待办勾选圈：把首个段落转待办后量 ::before
 await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 8000 });
-await page.click('.list-item:has-text("实用技巧") .item-title-text');
+await page.click('.list-item:has-text("检索样例") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 const titleFs = await page.$eval('.editor-title-input', (e) => getComputedStyle(e).fontSize);
 ok('title input 14px (short title)', titleFs === '14px', titleFs);
@@ -84,10 +87,14 @@ ok('slash panel width 360 (原版公式 min(360, vw-24))', near(slashW, 360), sl
 const rowH = await page.$eval('.slash-panel .slash-row', (e) => e.getBoundingClientRect().height);
 ok('slash row height >= 48', rowH >= 47.5, rowH);
 await page.click('.slash-panel .slash-row[data-act="todo"]');
-// MD 双态：斜杠待办先入源码态；空项回车提交 → .md-hit 任务预览
-// （input[type=checkbox]）。真型 .todo-checkbox 几何改走智能
-// 前缀路（仍产 data-type=todo），与双态预览面分工。
+// MD 双态（与 w2 同序）：斜杠待办先入源码态；键入非空项 →
+// 回车续项 → 空项回车 drop-commit → .md-hit 任务预览
+// （input[type=checkbox]）。真型 .todo-checkbox 几何改走夹具
+// 内原生 todo 块（仍 22px/50%，版式断言不放宽）。
 await page.waitForTimeout(400);
+await page.keyboard.type('样');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => {
   const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
@@ -96,23 +103,7 @@ await page.waitForFunction(() => {
   return !!hit;
 }, { timeout: 8000 });
 ok('slash todo commits to md preview checkbox', true);
-// 真型勾选圈几何：空段打智能前缀 "- [ ] " → todo 块
-await page.evaluate(() => {
-  const els = [...document.querySelectorAll('.detail [data-bid]')];
-  const empty = els.find((el) => (el.innerText || '').trim() === '');
-  if (empty) {
-    const host = empty.closest('[contenteditable="true"]') || empty;
-    host.focus();
-    const r = document.createRange();
-    r.selectNodeContents(empty);
-    r.collapse(false);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(r);
-  }
-});
-await page.keyboard.type('- [ ] 几何样例');
-await page.waitForTimeout(500);
+// 真型勾选圈几何：夹具「检索样例」自带原生 todo 块
 await page.waitForSelector('.todo-checkbox', { timeout: 8000 });
 const cb = await page.$eval('.todo-checkbox', (e) => { const cs = getComputedStyle(e, '::before'); return { w: cs.width, br: cs.borderRadius }; });
 ok('todo checkbox ::before 22px circle', cb.w === '22px' && cb.br === '50%', JSON.stringify(cb));
@@ -133,7 +124,8 @@ const chooser = await mediaDl;
 if (chooser) await chooser.setFiles('/tmp/px.png');
 await page.waitForSelector('.detail .atomic[data-type="image"]', { timeout: 10000 });
 const imgMl = await page.$eval('.detail .atomic[data-type="image"]', (e) => getComputedStyle(e).marginLeft);
-ok('image atomic margin-left 36', imgMl === '36px', imgMl);
+// 2026-11-28 改判：图片/图集 atomic 左右 36px 缩进退役，现 margin:8px 0（见 editor.css）。
+ok('image atomic margin-left 0 (36px inset retired)', imgMl === '0px', imgMl);
 
 // 背景底表：悬浮（底边距 14）
 await page.click('.editor-fab.right');

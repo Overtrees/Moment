@@ -2,6 +2,9 @@
 // 滑动置顶与删除（合成 PointerEvent，与真机同一通路）
 import { chromium } from 'playwright-core';
 import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -41,12 +44,12 @@ const headers = await page.$$eval('.section-header', (els) => els.map((e) => e.i
 console.log('SECTION HEADERS:', JSON.stringify(headers));
 ok('date groups render', headers.includes('置顶') && headers.includes('今天') && headers.includes('过去7天') && headers.includes('过去30天'));
 
-// 图片卡封面：先导入真实备份（种子是原版示例数据、无图片备忘）
+// 图片卡封面：先导入仓内构造夹具（种子是原版示例数据、无图片备忘）
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
 await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
-await page.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
+await page.setInputFiles('#file-import', fixture('web-smoke.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
