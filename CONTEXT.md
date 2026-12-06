@@ -25,7 +25,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `c4a4675910`（2026-12-05 批七部署：编辑器游程重构 + 字数新口径，verify_live LIVE == ARCHIVE；批一至批六与 SCROLLTRACE 账见 CHANGELOG）
+- 生产（Rust 版）：https://canopies-moment.pages.dev（现行戳与部署账见「当前状态」节与 CHANGELOG，本文只维护一处）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
@@ -45,7 +45,7 @@
   阶段回顾见 [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md)
 - `rust/apps/sqlite-spike` — 阶段一 spike 已退役（2026-11-25 瘦身：
   代码删除，仅留 `SPIKE_REPORT.md`）
-- `docs/` — 原版两份规范（提炼后的规格沉淀，原版栈其余部分已退役）
+- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、四期阶段回顾、用户向三份）与证据层 reports/、归档层 archive/
 - 过程性审计与确诊报告统一在 `docs/reports/`（索引见
   `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
   CHANGELOG / TESTING + 开发/设计/架构三规范）
@@ -73,10 +73,15 @@
   重写、多选/合并导入/回收自动清理、PDF 生成面两轮整替、
   MD 双态模型、文本层原生化）逐版见 CHANGELOG 与各 release
   报告。出包机位验证机优先、本机兜底。
+- **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
+  整树合入 `main`，`main` 自此为双端代码与文档真源；后续
+  发布支自 `main` 分出、合回 `main`，不再长期三树分叉。
+  处置账见 `docs/DOCS.md`。
 - **Web 生产现行戳 `c4a4675910`**（批七，2026-12-05）：编辑器
   游程重构（行内派生收敛/游程宿主化/虚拟选区引擎退役）+
   字数新口径；批一至批六与 SCROLLTRACE 共八次部署账见
-  CHANGELOG。Web MD 双态三线已收口、未部署（见待办）。
+  CHANGELOG。Web MD 双态套用批已合入 `main`（`7c5b1bd8`），
+  正文 hashtag 蓝字形 Web 面同批落地，**尚未部署**（见待办）。
 - **SQLite 双写观察期（带旗标口径，2026-11-28 恢复）**：SQLite 主写
   + IDB 差量镜像，冷启对账收敛；恢复首启有库纪元新鲜度门判旧重迁。
   退出判据（2026-12-03 改判为纯计数器口径）：计数器部署日起
@@ -91,9 +96,20 @@
 
 ## 待办大项
 
-- Web MD 双态合流部署批待组：双态三线（core/view/tests + 合流
-  套用）已收口未部署；正文 hashtag 蓝字形 Web 面随该批跟进
-  （原生正文面已改判回蓝字形，Web 胶囊去 # 既有笔按新口径处置）。
+- Web MD 双态部署待续：双态套用批与正文 hashtag 蓝字形已
+  合入 `main` 未部署；部署门为 CI 转绿（已绿）且构建机全量
+  分诊清零（进行中暂停）。全量 38 FAIL 分诊结论：真缺陷
+  2 处已修（双态热区回车被选区回落劫走、种子 guide 刷新
+  旧形变体），其余为探针漂移、开屏竞速就绪门漏网、基线红
+  与环境抖动，改判与修复已入 `main`（`b6c93c5d`）。
+- 双态部署前未清项：smoke w2/visual 待办提交后不渲染、
+  `probe_md_bistate` MB-C 编辑态斜杠菜单、`probe_pin_guide` /
+  `probe_idb_split` 复跑未绿；`probe_list_cards` 头部几何
+  为批七基线红（首页几何线）；已知旧红 4 支维持登记
+  （`probe_bridge_input` B-12、`probe_batch3` 占位盒、
+  `probe_slash_anchor` K5、`probe_b_group` B-7）；
+  `probe_img_reserve` 基线对照服务是否接线入全量待裁决
+  （现显式 SKIP 记账）。
 - PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
   TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
   逐篇起新页），启动门为现行版装机判读后。
