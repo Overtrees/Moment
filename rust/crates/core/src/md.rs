@@ -2603,8 +2603,13 @@ fn md_quote_block(
     }
 }
 
-/// 任务项拆分：[ ] / [x] / [X] 前缀（后接空格或整项仅此标记）。
+/// 任务项拆分：[ ] / [x] / [X] 前缀（后接空格、NBSP、或直接接正文）。
 fn task_split(text: &str) -> (Option<bool>, String) {
+    // contenteditable 常把骨架尾空格收成 NBSP；打字时也可能
+    // 把 `[ ] ` 与正文粘成 `[ ]正文`（无空格）。两种都须
+    // 识别为任务项，否则双态待办提交后预览只剩字面
+    // `[ ]…`、无 checkbox（W2/visual 待办「不渲染」根因之一）。
+    let text = text.replace('\u{00a0}', " ");
     for (pat, val) in [
         ("[ ] ", false),
         ("[x] ", true),
@@ -2615,8 +2620,8 @@ fn task_split(text: &str) -> (Option<bool>, String) {
         }
     }
     for (pat, val) in [("[ ]", false), ("[x]", true), ("[X]", true)] {
-        if text == pat {
-            return (Some(val), String::new());
+        if let Some(rest) = text.strip_prefix(pat) {
+            return (Some(val), rest.to_string());
         }
     }
     (None, text.to_string())

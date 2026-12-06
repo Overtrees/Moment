@@ -762,6 +762,12 @@
       if (n.nodeName === 'BR') { out += '\n'; return; }
       const isBlock = n.nodeType === 1 && /^(DIV|P|LI)$/.test(n.nodeName);
       const before = out.length;
+      // 与 innerText 同口径：块级前若上文未折行则先补 \n。
+      // 缺此步时，列表续项 insertText 生成的「首行 inline +
+      // 后续 <div> 行」会把第二行光标误判回首行，空项
+      // drop-commit 永远走不成、只会反复 next-item（W2
+      // 「待办提交后不渲染」本机根因，2026-12-06）。
+      if (isBlock && out.length > 0 && !out.endsWith('\n')) out += '\n';
       for (const ch of n.childNodes) { walk(ch); if (done) break; }
       if (isBlock && out.length > before && !out.endsWith('\n')) out += '\n';
     };
