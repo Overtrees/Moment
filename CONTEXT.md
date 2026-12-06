@@ -117,6 +117,8 @@
   `probe_list_cards` 本轮也绿，不再记为未修缺陷。
   `probe_md_bistate` 产品检查已过（MB-C/A/F/A3），本轮因
   成功句为 `PROBE PASS` 而非 `ALL PASS` 记量法假红（入口
+  契约已补 `ALL PASS`）。`probe_editor_bg_seam` 本轮检查
+  项均过、成功句同为 `PROBE PASS`，亦属量法假红（入口
   契约已补 `ALL PASS`）。`probe_img_reserve` 本轮是超时
   FAIL，不再按旧 SKIP 记账。四个冒烟（`smoke-rustweb` /
   `list` / `misc` / `visual`）缺 `real_backup.zip` 仍挂；

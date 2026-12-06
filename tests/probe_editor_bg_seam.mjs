@@ -406,5 +406,5 @@ await bannerCollect('列表对照');
 
 await ctx.close();
 server.close();
-L(fails === 0 ? 'PROBE PASS' : `PROBE FAIL n=${fails}`);
+L(fails === 0 ? 'ALL PASS' : `PROBE FAIL n=${fails}`);
 process.exit(fails === 0 ? 0 : 1);
