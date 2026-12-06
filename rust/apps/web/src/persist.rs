@@ -10,8 +10,9 @@
 //! - Idb：纯 IDB 分条（主线现行口径）。
 //! - Dual（观察期默认）：SQLite 主写 + IDB 差量镜像；冷
 //!   启逐篇哈希对账、SQLite 为准单向收敛镜像；Worker 硬
-//!   失败 → 自动降级 IDB 镜像只读 + 横幅告知（不走可写
-//!   直读回退，防静默分叉）。
+//!   失败 / 桥层 Failed（含 WebKit 无 OPFS getDirectory）
+//!   → 与 Unavailable 同口径会话 IDB 降级可写 + 横幅（旧
+//!   只读降级会挡加载期 pin/guide 归一写回，盘上分叉）。
 //! - Sqlite：纯 SQLite（正式切换后的形态，本轮仅作开关
 //!   位存在）；硬失败 → 阻断提示（镜像已停写、只读呈现
 //!   会误导），救援层可切回兼容模式。
@@ -1778,21 +1779,35 @@ mod sqlite {
         }
     }
 
-    /// 硬失败姿态落点：dual → 只读降级（数据面 = IDB 镜
-    /// 像）；sqlite → 阻断（数据面同为末次镜像、仅供阻断
-    /// 层后呈现，不可写）。返回 IDB 组装读结果作呈现数据。
+    /// 硬失败姿态落点：dual → 会话 IDB 降级可写（与
+    /// Unavailable 同口径；桥层 Failed 含 WebKit 无 OPFS
+    /// getDirectory 时旧只读路径会挡加载期 pin/guide 写回，
+    /// 内存已换盘上未换——probe_pin_guide B）；sqlite → 阻断
+    /// （数据面同为末次镜像、仅供阻断层后呈现，不可写）。
+    /// 返回 IDB 组装读结果作呈现数据。
     async fn hard_failure_state() -> Option<(String, String)> {
         match backend() {
             Backend::Dual => {
-                set_readonly(true);
-                crate::diag::log_warn("SQLITE", "backend unavailable, readonly fallback");
+                set_session_fallback(false);
+                crate::diag::log_warn(
+                    "SQLITE",
+                    "session idb fallback: sqlite hard-failure",
+                );
+                let ts = js_sys::Date::now() as i64;
+                if let Err(e) = crate::idb::save_fallback_marker(ts).await {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        &format!("session fallback marker save failed: {e:?}"),
+                    );
+                }
+                crate::idb::load_state().await
             }
             _ => {
                 set_unavailable(true);
                 crate::diag::log_warn("SQLITE", "backend unavailable, blocked");
+                crate::idb::load_state().await
             }
         }
-        crate::idb::load_state().await
     }
 
     /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定）：

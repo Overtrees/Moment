@@ -12,10 +12,12 @@
 // 沿革（feat_web_recycle_bin）：删除模型改回收页两态后，
 // 种子 guide 的 dg3 段文案换新，加载期 seed_guide_refresh
 // 在 pin 互换之前把未被用户动过的存量 guide 原地刷新
-// （原生 guide-refresh 的 Web 等值）。场景 B 的完整性期
-// 望因此同步改判：期望 = 夹具翻两处 pinned + guide 的
-// dg3 段换新文案，其余逐值不变；刷新 Diag 行与互换行
-// 都须在场，boot2 两行都不得再现（双幂等）。
+// （原生 guide-refresh 的 Web 等值）。2026-12-06 pre_dg13
+// 旧形变体：夹具无 dg13，刷新整 doc 换新种子原形（dg3 新
+// 文案 + 补 dg13），不再只改 dg3 一字。加载期另盖
+// seedDemoBackfilled 戳（存量无戳残面）。场景 B 期望 =
+// 夹具翻两处 pinned + guide 整 doc 换新原形 + 信封盖戳，
+// 其余逐值不变；刷新/互换 Diag 在场，boot2 双幂等。
 // 场景：A 新种子首启（无存量）——置顶组为使用指南、装修
 // 踩坑清单不在置顶组；B 旧存量启动——Diag 互换行在场、
 // 盘上 guide/home pinned 互换且其余字段与其余篇逐值不变
@@ -197,14 +199,12 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
   if (after) {
     ok('B 盘上 guide 已置顶 / home 已取消置顶', pinOf(after, 'demo_guide') === true && pinOf(after, 'demo_home') === false,
       `guide=${pinOf(after, 'demo_guide')} home=${pinOf(after, 'demo_home')}`);
-    // 完整性：期望 = 夹具只翻两处 pinned + guide 的 dg3
-    // 段换回收页新文案（guide refresh 改判，见文件头沿
-    // 革），其余逐值不变。memos 数组序不入对账：写回的
-    // 数组序走应用规范序（demo 种子构造序），基线与本
-    // 线构建实测逐字一致（2026-11-30 双构建对账），内
-    // 容完整性按 id 对齐判——顺序本身另由列表分组断言
-    // 覆盖（置顶组/普通组）。
+    // 完整性：期望 = 夹具翻两处 pinned + guide 整 doc 换
+    // 新种子原形（pre_dg13 夹具：dg3 新文案 + 补 dg13）+
+    // 信封 seedDemoBackfilled 盖戳，其余逐值不变。memos
+    // 数组序不入对账（按 id 对齐；顺序另由列表分组断言）。
     const expected = JSON.parse(FIXTURE);
+    expected.seedDemoBackfilled = true;
     for (const m of expected.memos) {
       if (m.id === 'demo_guide') {
         m.pinned = true;
@@ -213,6 +213,12 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
             n.children[0].text = '在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。';
           }
         }
+        if (!m.doc.some((n) => n.id === 'dg13')) {
+          m.doc.push({
+            id: 'dg13', type: 'todo', attrs: { checked: false },
+            children: [{ text: '试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除' }],
+          });
+        }
       }
       if (m.id === 'demo_home') m.pinned = false;
     }
@@ -220,7 +226,7 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
       ...b,
       memos: [...b.memos].sort((x, y) => (x.id < y.id ? -1 : 1)),
     });
-    ok('B 除两处 pinned 与 dg3 文案外全库逐值不变', deepEq(byIdOrder(after), byIdOrder(expected)));
+    ok('B 盘上相对夹具仅 pin 互换 + guide 整 doc 刷新 + 盖戳', deepEq(byIdOrder(after), byIdOrder(expected)));
   }
   // boot2：同 context 重载，互换不得再发生。
   await page.goto(BASE, { waitUntil: 'load' }).catch(() => {});
