@@ -949,8 +949,10 @@ for path in [src_path] + sys.argv[4:11]:
 # 件 1）：附件条 MdAccessoryBar 自 EVIEWALL
 # 尾接文件入普查面、其 FontHub 观察随迁位新
 # 设，名集增一（恰一不变）。
+# 125 改判：附件条退役、悬浮条归 EditorView
+# 宿主（其观察点本就在名集内），MdAccessory-
+# Bar 名集除名（恰一不变）。
 want_obs = {"EditorView": 1, "EditorHeaderView": 1,
-            "MdAccessoryBar": 1,
             "MdBlockView": 1, "ListView": 1,
             "HomeFloatingHeader": 1,
             "ErrBadgeOverlay": 1, "DiagView": 1,
@@ -1130,7 +1132,9 @@ want_sm = {
     # 20261205 件 1）：附件条 MdAccessoryBar
     # 迁位自带 f13/f15 两喂点（与旧宿主
     # EditorView 同式），逐名守恒增一员。
-    "MdAccessoryBar": 2,
+    # 125 改判：附件条退役、该员除名——悬浮
+    # 条 f13/f15 归 EditorView 既有声明（其
+    # 名下计数在判外面另行守恒）。
 }
 # want_tot/want_sm 沿革（audit_full_20261129
 # 批 δ）：ImgTextBlockView +2（D-6 空态图标
@@ -1150,7 +1154,9 @@ want_sm = {
 # 派生计数随之 −2；守恒口径不变。
 # 123 改判：idx15 EVIEWALL 31 → 33（附件条
 # 两喂点随文件尾接计入，逐名守恒不变）。
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 33, 0, 0, 1, 1]
+# 125 改判：idx15 EVIEWALL 33 → 31（附件条
+# 退役、两喂点随文件删除退出，逐名守恒不变）。
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 31, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:21]):

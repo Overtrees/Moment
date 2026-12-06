@@ -6677,8 +6677,6 @@ def rd(p):
         return ""
 import os
 view = rd("MomentEditorView.swift")
-bar = (menus.split("var mdBarLayer", 1)[1]
-       if "var mdBarLayer" in menus else "")
 menus = rd("MomentEditorMenus.swift")
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
@@ -6703,6 +6701,8 @@ cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 cmddefs = rd("MomentEditorModelSlashCmds.swift")
 emodel = slash + modelmd + detect + menus
+bar = (menus.split("var mdBarLayer", 1)[1]
+       if "var mdBarLayer" in menus else "")
 problems = []
 def need(name, cond):
     if not cond:
@@ -6923,11 +6923,12 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-acc = rd("MomentEditorAccessory.swift")
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
 menus = rd("MomentEditorMenus.swift")
+bar253 = (menus.split("var mdBarLayer", 1)[1]
+          if "var mdBarLayer" in menus else "")
 diagcov = rd("MomentDiagCoverage.swift")
 cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
@@ -6978,7 +6979,7 @@ need("RD253-3 span-single-source",
 # 迁附件条、F6 过滤补入迁位体——过滤字面改指
 # MomentEditorAccessory（锁内容不变）。
 need("RD253-4 bar-group0",
-     "$0.group == 0" in acc)
+     "$0.group == 0" in bar253)
 # RD253-5 link 决策记行：成功/否决双记行 +
 # 覆盖锚认领。
 need("RD253-5 link-diag",

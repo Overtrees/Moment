@@ -1103,15 +1103,17 @@ fi
 # 完成正路：锁安装单点（Accessory 文件内赋值
 # 恰一、Header/Menus 无第二安装面）+ 旧三字
 # 面（SwiftUI 键盘工具栏/文字完成钮）仍零。
-if [ "$(grep -cF 'tv.inputAccessoryView = AccessoryHostView' MomentEditorAccessory.swift)" = 1 ] \
-   && [ "$(grep -cF 'inputAccessoryView' MomentEditorHeader.swift)" = 0 ] \
-   && [ "$(grep -cF 'inputAccessoryView' MomentEditorMenus.swift)" = 0 ] \
+# F29-3 再改判（0.9.125）：附件条整套退役——
+# inputAccessoryView 全仓零残留为正锁（文件
+# 已删、grep 对全 *.swift 计数），旧三字面
+# 仍零。
+if [ "$(grep -cF 'inputAccessoryView' *.swift | awk -F: '{s+=$2} END {print s}')" = 0 ] \
    && [ "$(grep -cF 'ToolbarItemGroup' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'Button("完成")' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'title: "完成"' "$SRC")" = 0 ]; then
-  ok "F29-3 附件条安装单点 + 旧完成钮零残留"
+  ok "F29-3 附件条整套退役（inputAccessoryView 零残留）+ 旧完成钮零残留"
 else
-  bad "F29-3 附件安装面或旧钮残留不符"
+  bad "F29-3 附件残留或旧钮残留不符"
 fi
 # F29-4 勾形在位：CheckmarkGlyph 为纯 Path 折
 # 线（三点 = move + 两段 addLine）、描边圆头在
