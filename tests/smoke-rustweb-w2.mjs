@@ -85,8 +85,50 @@ await page.waitForFunction(() => {
 }, { timeout: 8000 });
 ok('slash converts to todo md preview', true);
 
-// 双态预览 checkbox 只读：点入源码改 [x]，落焦到块末再空项提交
-await page.click('.md-hit:has-text("待办事项一则")');
+// 双态预览：点勾选钮翻勾仍停在预览态（对齐 iOS toggleMdTaskItem）
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    (h.textContent || '').includes('待办事项一则')
+  );
+  return !!(hit && hit.querySelector('input[type="checkbox"]'));
+}, { timeout: 8000 });
+const toggleBox = await page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    (h.textContent || '').includes('待办事项一则')
+  );
+  const cb = hit && hit.querySelector('input[type="checkbox"]');
+  if (!cb) return null;
+  const r = cb.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, before: !!cb.checked };
+});
+if (toggleBox) await page.mouse.click(toggleBox.x, toggleBox.y);
+const toggled = toggleBox || { ok: false };
+await page.waitForTimeout(400);
+const afterToggle = await page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    (h.textContent || '').includes('待办事项一则')
+  );
+  const stillPreview = !!(hit && hit.dataset.mdstate === 'render');
+  const cb = hit && hit.querySelector('input[type="checkbox"]');
+  return { stillPreview, checked: !!(cb && cb.checked), editing: !!document.querySelector('[data-btype="mdsrc"]') };
+});
+ok('todo toggle via preview click stays preview', afterToggle.stillPreview && !afterToggle.editing && afterToggle.checked === true);
+console.log('TOGGLE META', JSON.stringify({ toggled, afterToggle }));
+
+// 点文字进编辑（避开勾选热区）：改源码路径仍保留（回归）
+await page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    (h.textContent || '').includes('待办事项一则')
+  );
+  if (!hit) return;
+  const textEl = hit.querySelector('li span, li p, .md-preview-inline, p') || hit;
+  const r = textEl.getBoundingClientRect();
+  // 偏右点击，躲开左侧 checkbox
+  const x = Math.min(r.left + Math.max(r.width - 8, 40), r.right - 2);
+  const y = r.top + r.height / 2;
+  const el = document.elementFromPoint(x, y) || textEl;
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y, view: window }));
+});
 await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
 await page.evaluate(() => {
   const el = document.querySelector('[data-btype="mdsrc"]');

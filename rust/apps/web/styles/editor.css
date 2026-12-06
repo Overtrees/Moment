@@ -17,6 +17,18 @@
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
 
 /* ===== Lists and task items ===== */
+/* MD 预览态任务勾选（2026-12-06）：可点热区；视觉贴近
+   iOS MD 面方框量级。真正 disabled 摘除待 blocks.rs 租约
+   （坐标命中翻勾已在 render 落地）。 */
+.md-hit input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0 8px 0 0;
+    vertical-align: middle;
+    cursor: pointer;
+    accent-color: var(--md-checkbox-checked, #007aff);
+}
+
 .markdown-render ul:not(.task-list), .editor-body ul:not(.task-list) { padding-left: 1.2em; margin: 0.4em 0; }
 .markdown-render ol, .editor-body ol { padding-left: 1.4em; margin: 0.4em 0; }
 .markdown-render li, .editor-body li { padding: 2px 0; }

@@ -43,6 +43,7 @@ pub(super) const SLASH_CMDS: &[SlashCmd] = &[
     SlashCmd { act: "code", icon: "code", title: "slash.code", sub: "slash.code_sub", shortcut: "` `", group: 0, oid: "code", ty: "inline_code", kw: "c code 代码 内联", py: "dm" },
     SlashCmd { act: "strikethrough", icon: "strikethrough", title: "slash.strikethrough", sub: "slash.strikethrough_sub", shortcut: "~~ ~~", group: 0, oid: "strikethrough", ty: "inline_strike", kw: "s strike strikethrough 删除线", py: "scx" },
     SlashCmd { act: "formula", icon: "formula", title: "slash.formula", sub: "slash.formula_sub", shortcut: "$ $", group: 0, oid: "formula", ty: "inline_formula", kw: "formula math tex 公式 数学", py: "gs" },
+    SlashCmd { act: "mathBlock", icon: "formula", title: "slash.math_block", sub: "slash.math_block_sub", shortcut: "$$", group: 0, oid: "mathBlock", ty: "math_block", kw: "math formula block 公式块 块级", py: "gsk" },
     SlashCmd { act: "imgTextCard", icon: "imgTextCard", title: "slash.img_text_card", sub: "slash.img_text_card_sub", shortcut: "", group: 1, oid: "imgTextCard", ty: "imgTextCard", kw: "image text card 图文 卡片", py: "twkp" },
     SlashCmd { act: "imageTextRow", icon: "imageTextRow", title: "slash.image_text_row", sub: "slash.image_text_row_sub", shortcut: "", group: 1, oid: "imageTextRow", ty: "imageTextRow", kw: "image text row 图文 混排 左右", py: "twhp" },
     SlashCmd { act: "musicCard", icon: "music", title: "slash.music_card", sub: "slash.music_card_sub", shortcut: "", group: 1, oid: "musicCard", ty: "musicCard", kw: "m music 音乐 卡片", py: "yykp" },
@@ -132,6 +133,9 @@ pub(super) fn MergedListPreview(
     let md_ctx = try_use_context::<crate::blocks::MdEdit>();
     let bids_attr = bids.join(",");
     let bids_key = bids.clone();
+    let bids_click = bids.clone();
+    let bids_attr_click = bids_attr.clone();
+    let bids_attr_wire = bids_attr.clone();
     // 点击/键盘两个 move 闭包各持一份 persist 克隆（句柄
     // 本体被任一闭包移入即不可再用）。
     let persist_click = persist.clone();
@@ -145,8 +149,20 @@ pub(super) fn MergedListPreview(
             // （merged_list_enter 单点）。
             "data-mdstate": "render",
             tabindex: "0",
-            onclick: move |_| {
-                merged_list_enter(md_ctx, doc, title, data, persist_click.clone(), &bids);
+            onmounted: move |_| {
+                wire_md_preview_checkboxes(bids_attr_wire.clone());
+            },
+            onclick: move |e: Event<MouseData>| {
+                let coords = e.data().client_coordinates();
+                if let Some(ord) =
+                    checkbox_hit_ordinal(&bids_attr_click, coords.x, coords.y)
+                {
+                    toggle_md_task_in_bids(
+                        doc, title, data, persist_click.clone(), &bids_click, ord,
+                    );
+                    return;
+                }
+                merged_list_enter(md_ctx, doc, title, data, persist_click.clone(), &bids_click);
             },
             onkeydown: move |e: Event<KeyboardData>| {
                 if md_enter_key(&e) {
@@ -633,7 +649,8 @@ pub(super) fn EditorBlock(
                     // 冒泡到本 onkeydown（web-md-bistate-view）。
                     let block_form = crate::blocks::md_is_block_preview(&plain);
                     let bid_key = bid.clone();
-                    rsx! {
+                    let bid_wire = bid.clone();
+                                    rsx! {
                         div {
                             class: "md-hit",
                             "data-bids": "{bid}",
@@ -642,7 +659,25 @@ pub(super) fn EditorBlock(
                             // （enter_md_source 单点）。
                             "data-mdstate": "render",
                             tabindex: if block_form { Some("0") } else { None },
-                            onclick: move |_| {
+                            onmounted: move |_| {
+                                wire_md_preview_checkboxes(bid_wire.clone());
+                            },
+                            onclick: move |e: Event<MouseData>| {
+                                let coords = e.data().client_coordinates();
+                                let bids_attr = bid.clone();
+                                if let Some(ord) =
+                                    checkbox_hit_ordinal(&bids_attr, coords.x, coords.y)
+                                {
+                                    toggle_md_task_in_bids(
+                                        doc,
+                                        title,
+                                        data,
+                                        persist.clone(),
+                                        &[bids_attr],
+                                        ord,
+                                    );
+                                    return;
+                                }
                                 enter_md_source(ctx, &bid, "single", plain_off);
                             },
                             onkeydown: move |e: Event<KeyboardData>| {
@@ -1530,6 +1565,94 @@ pub(super) fn MdApplyBar(
 /// 置不参与落点）。双态状态机本体（编辑态的回车生效、
 /// 提交后落点处置）归双态重构甲线，本函数只承接呈现面
 /// 的「进入」动作，进入机制与既有点击路逐字同。
+/// `.md-hit` 内 checkbox 热区命中：用点击客户坐标对照
+/// 各 `input[type=checkbox]` 的 bounding rect（disabled
+/// 时点击穿透到父层，仍可用坐标判定）。命中返回序号。
+fn checkbox_hit_ordinal(bids_attr: &str, x: f64, y: f64) -> Option<usize> {
+    use wasm_bindgen::JsCast;
+    let document = web_sys::window()?.document()?;
+    let sel = format!(".md-hit[data-bids=\"{bids_attr}\"]");
+    let hit = document.query_selector(&sel).ok()??;
+    let list = hit.query_selector_all("input[type=checkbox]").ok()?;
+    for i in 0..list.length() {
+        let Some(node) = list.get(i) else { continue };
+        let Ok(el) = node.dyn_into::<web_sys::Element>() else { continue };
+        let r = el.get_bounding_client_rect();
+        // 略扩热区，贴近触控友好
+        let pad = 4.0;
+        if x >= r.left() - pad
+            && x <= r.right() + pad
+            && y >= r.top() - pad
+            && y <= r.bottom() + pad
+        {
+            return Some(i as usize);
+        }
+    }
+    None
+}
+
+/// 单块或多块（合并列表预览）上翻转第 ordinal 个 MD 任务项。
+fn toggle_md_task_in_bids(
+    mut doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+    bids: &[String],
+    ordinal: usize,
+) -> bool {
+    // 跨块累计任务序号，落在某块内则只改该块源码。
+    let mut remaining = ordinal;
+    let d0 = doc.read().clone();
+    for bid in bids {
+        let Some(loc) = find_loc(&d0, bid) else { continue };
+        let plain = node_at(&d0, loc).plain_text();
+        // 数本块任务数：尝试从 0 递增直到 miss
+        let mut n = 0usize;
+        while super::ops::md_toggle_task_text(&plain, n).is_some() {
+            n += 1;
+        }
+        if remaining < n {
+            if super::ops::op_md_toggle_task(&mut doc, bid, remaining) {
+                persist.call(doc.read().clone(), title.read().clone(), data);
+                return true;
+            }
+            return false;
+        }
+        remaining -= n;
+    }
+    false
+}
+
+
+/// 预览态 checkbox：仅卸 `disabled`（blocks.rs 仍出
+/// disabled）。点击冒泡到 `.md-hit`，由坐标命中在
+/// Dioxus 同步上下文翻勾（eval 异步写 Signal 不重渲）。
+fn wire_md_preview_checkboxes(bids_attr: String) {
+    spawn(async move {
+        let script = format!(
+            concat!(
+                "(function(){{",
+                "const root=document.querySelector('.md-hit[data-bids=\"{0}\"]');",
+                "if(!root){{dioxus.send(0);return;}}",
+                "const wire=()=>{{",
+                "root.querySelectorAll('input[type=checkbox]').forEach((cb)=>{{",
+                "if(cb.dataset.mnToggleWired==='1')return;",
+                "cb.dataset.mnToggleWired='1';",
+                "cb.disabled=false;",
+                "}});",
+                "}};",
+                "wire();",
+                "new MutationObserver(wire).observe(root,{{childList:true,subtree:true}});",
+                "dioxus.send(1);",
+                "}})()"
+            ),
+            bids_attr
+        );
+        let mut eval = document::eval(&script);
+        let _ = eval.recv::<i32>().await;
+    });
+}
+
 pub(super) fn enter_md_source(
     ctx: Option<crate::blocks::MdEdit>,
     bid: &str,
@@ -1617,7 +1740,23 @@ pub(super) fn md_kind_name(plain: &str) -> &'static str {
         Some(crate::blocks::MdKind::Quote(_)) => "quote",
         Some(crate::blocks::MdKind::Divider) => "divider",
         Some(crate::blocks::MdKind::Table { .. }) => "table",
-        Some(crate::blocks::MdKind::Rich(_)) => "rich",
+        Some(crate::blocks::MdKind::Rich(_)) => {
+            // 块级公式 `$$…$$` 与代码围栏同走空行提交 /
+            // 非空续行（editor.js mdEnterRoute kind=code），
+            // 避免归 rich 后回车即整块提交、无法多行编辑。
+            if is_math_block_source(plain) {
+                "code"
+            } else {
+                "rich"
+            }
+        }
         None => "none",
     }
+}
+
+/// 源码是否为块级公式围栏（开行/闭行 `$$`）。
+fn is_math_block_source(plain: &str) -> bool {
+    let t = plain.trim_matches('\n');
+    let lines: Vec<&str> = t.split('\n').collect();
+    lines.len() >= 2 && lines[0].trim() == "$$" && lines[lines.len() - 1].trim() == "$$"
 }

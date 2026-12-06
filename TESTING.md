@@ -15,7 +15,7 @@
 
 日常入口：`bash tests/run_scenarios.sh <名称…>`。默认粒度是「改动点
 + 联动消费方」：点切片名（如 `md-bistate`）、单套件名（如
-`probe_md_bistate`），或 `--from-diff` 按改动文件自动选（`--base`
+`probe_md_bistate / `probe_md_todo_toggle``），或 `--from-diff` 按改动文件自动选（`--base`
 默认 `origin/main`；`--dry-run` 只打印不跑）。`--live` 打线上，
 `--build` 先生产构建，`--list` 列切片与场景。套件与路径映射以脚本为
 真源，对照见下方「场景分流」。不要因为改了某页一处就跑整个大场景。

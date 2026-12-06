@@ -557,6 +557,14 @@ pub(super) fn handle_bridge_msg(
                 diag::log("EDIT", &format!("md source done {bid}"));
             }
         }
+        "mdToggleTask" => {
+            // MD 预览态点钮翻勾（对齐 iOS toggleMdTaskItem）：
+            // 仍停在预览态，不进源码编辑。ordinal 缺省 0。
+            let ord = v.get("ord").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            if super::ops::op_md_toggle_task(&mut doc, bid, ord) {
+                persist.call(doc.read().clone(), title.read().clone(), data);
+            }
+        }
         "mdBar" => {
             // 选区套用浮条唤起（双态套用批入口②）：桥按
             // 原生选区在场判定后发来选区矩形锚点。
