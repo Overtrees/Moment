@@ -665,4 +665,117 @@ extension EditorView {
         }
     }
 
+    /// MD 悬浮条（恢复 122 mdBarLayer 形态、
+    /// 用户 2026-12-06 裁定）：胶囊控件本身悬
+    /// 浮于系统键盘上方、无条形底衬——有非零
+    /// 选区 = 套用项胶囊横滑条（项集 = 基础组，
+    /// 普查 F6；点项 applySlashFromSelection
+    /// 套用不丢选区）；仅光标 = 样式钮胶囊开
+    /// 浏览面板（openSlashBrowse、入口③）。呈
+    /// 现条件与 122 同：编辑会话在位 ∧ 斜杠面
+    /// 板未开（面板在位时条让位），挂载点在
+    /// EditorView 本体 ZStack、显隐随键盘（宿
+    /// 主层以 kbVisible 把关）。
+    /// 停靠根治（122 真机落点失准的根）：底距
+    /// 不再走 kbPad 安全区派生（settleKbPad 的
+    /// sb 是量测类口径），改认 EditorUI.kbHeight
+    /// ——键盘通知 end 帧真高（与 kbVisible 同
+    /// 一单点喂入），条底 = 键盘顶 + 6；层帧
+    /// 显式满幅（Spacer 顶底定位有据）。
+    var mdBarLayer: some View {
+        Group {
+            if editor.slashBlockId == nil,
+               editor.editingBlockId != nil
+                || editor.focusBlockId != nil {
+                VStack(spacing: 0) {
+                    Spacer()
+                    Group {
+                        if editor.liveSelHasRange {
+                            ScrollView(.horizontal,
+                                       showsIndicators:
+                                        false) {
+                                HStack(spacing: 6) {
+                                    ForEach(
+                                        SlashCmds.all
+                                            .filter {
+                                                $0.group == 0
+                                            },
+                                        id: \.act) {
+                                        cmd in
+                                        Button {
+                                            editor
+                                                .applySlashFromSelection(
+                                                    cmd.act)
+                                        } label: {
+                                            HStack(
+                                                spacing: 4) {
+                                                Image(
+                                                    systemName:
+                                                        cmd.icon)
+                                                Text(cmd
+                                                    .title)
+                                            }
+                                            .font(FontFactory
+                                                .font(
+                                                    size: f13,
+                                                    weight: .regular))
+                                            .foregroundStyle(
+                                                T.textMain)
+                                            .padding(
+                                                .horizontal,
+                                                10)
+                                            .padding(
+                                                .vertical,
+                                                6)
+                                            .glassControl(
+                                                radius:
+                                                    Radius.pill)
+                                        }
+                                        .buttonStyle(
+                                            .plain)
+                                    }
+                                }
+                                .padding(.horizontal,
+                                         10)
+                            }
+                        } else {
+                            HStack(spacing: 0) {
+                                Button {
+                                    editor
+                                        .openSlashBrowse()
+                                } label: {
+                                    Image(systemName:
+                                        Icons
+                                        .textformatSize)
+                                        .font(FontFactory
+                                            .font(
+                                                size: f15,
+                                                weight: .regular))
+                                        .foregroundStyle(
+                                            T.textMain)
+                                        .frame(width: 40,
+                                               height: 32)
+                                        .glassControl(
+                                            radius:
+                                                Radius.pill)
+                                }
+                                // P-06：纯图标钮补标签
+                                // （三入口③样式钮）。
+                                .accessibilityLabel(
+                                    Lang.t(
+                                        "a11y.md_styles"))
+                                .buttonStyle(.plain)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 10)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity)
+                .padding(.bottom, ui.kbHeight + 6)
+            }
+        }
+    }
+
 }

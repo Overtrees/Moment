@@ -6667,7 +6667,7 @@ else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
 fi
 
-echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）。0.9.125 改判（用户 2026-12-06）：完成 ✓ 回页眉竖向胶囊原位、附件条只承 MD 内容；宿主高度显式单点（0.9.124 装机条身被键盘面盖住根治）——KB256-2/3 据此改判并注血统"
+echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）。0.9.125 再改判（用户 2026-12-06 装机裁定）：附件条整套退役——MD 条恢复悬浮胶囊形态（Menus mdBarLayer、无条形底衬）、停靠改认 kbHeight 键盘真高、完成 ✓ 回页眉竖向胶囊原位——KB256-1..3 据此改判并注血统"
 KB256OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -6675,10 +6675,10 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-acc = rd("MomentEditorAccessory.swift")
-bar = (acc.split("struct MdAccessoryBar", 1)[1]
-       .split("/// 附件条宿主", 1)[0]
-       if "struct MdAccessoryBar" in acc else "")
+import os
+view = rd("MomentEditorView.swift")
+bar = (menus.split("var mdBarLayer", 1)[1]
+       if "var mdBarLayer" in menus else "")
 menus = rd("MomentEditorMenus.swift")
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
@@ -6707,48 +6707,49 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# KB256-1 附件条承载：新文件三件在位（条内容/
-# 宿主/安装单点）+ 两正文面同位安装各恰一 +
-# 旧浮条整段退役（负对照：定义与 kbPad 停靠
-# 在 Menus 零残留）。
-need("KB256-1 accessory-parts",
-     "struct MdAccessoryBar" in acc
-     and "final class AccessoryHostView" in acc
-     and "enum EditorAccessory" in acc
-     and "UIHostingController" in acc)
-need("KB256-1 install-sites",
-     text.count("EditorAccessory.install(") == 1
-     and runview.count("EditorAccessory.install(") == 1)
-need("KB256-1 bar-retired",
-     "mdBarLayer" not in menus
-     and "kbPad + 6" not in menus)
-# KB256-2 素条形态：条面 = 直角 material（外
-# 层长胶囊零残留为负对照）、控件自身小胶囊
-# 保留（glassControl 至少两处 = 套用项 + 样
-# 式钮）、内容两态。完成勾不在条（0.9.125
-# 改判负对照：条内 finish 调用与勾字形零残
-# 留）；宿主高度显式单点（barHeight + 安全
-# 区清零 + 布局高记行，0.9.124 遮盖根治）。
-need("KB256-2 plain-bar",
-     "GlassCompositeFace" in acc
-     and ".regularMaterial" not in acc
-     and "RoundedRectangle" not in acc
-     and acc.count(".glassControl(") >= 2
-     and "liveSelHasRange" in acc
-     and "openSlashBrowse()" in acc
-     and "applySlashFromSelection(" in acc
+# KB256-1 悬浮条承载（0.9.125 改判回 122 形
+# 态、用户 2026-12-06 裁定）：Menus mdBar-
+# Layer 定义在位 + EditorView 宿主以 kbVisible
+# 把关挂载 + 停靠认 kbHeight 键盘真高（View
+# 段通知单点写位）；附件条整套退役（负对
+# 照：文件不存在 + 安装调用两面零残留）。
+need("KB256-1 floating-bar",
+     "var mdBarLayer" in menus
+     and "if ui.kbVisible" in view
+     and "mdBarLayer" in view
+     and "ui.kbHeight + 6" in menus
+     and "@Published var kbHeight" in view
+     and "kbHeight = visible ? height : 0" in view)
+need("KB256-1 accessory-retired",
+     not os.path.exists("MomentEditorAccessory.swift")
+     and "EditorAccessory.install(" not in text
+     and "EditorAccessory.install(" not in runview
+     and "inputAccessoryView" not in text
+     and "inputAccessoryView" not in runview)
+# KB256-2 悬浮形态：无条形底衬（负对照：
+# regularMaterial/背景容器在条段零残留——
+# 0.9.124 白带根因）、控件自身小胶囊保留
+# （glassControl 至少两处 = 套用项 + 样式
+# 钮）、内容两态 + 基础组过滤（普查 F6）；
+# 完成勾不在条（负对照：finish 调用与勾字
+# 形在条段零残留）。
+need("KB256-2 floating-form",
+     ".regularMaterial" not in bar
+     and ".background(" not in bar
+     and bar.count(".glassControl(") >= 2
+     and "liveSelHasRange" in bar
+     and "openSlashBrowse()" in bar
+     and "applySlashFromSelection(" in bar
+     and "$0.group == 0" in bar
      and "finishEditingSession()" not in bar
-     and "CheckmarkGlyph" not in bar
-     and "static let barHeight" in acc
-     and "safeAreaRegions = []" in acc
-     and "EDIT accessory host h=" in acc)
-# KB256-3 完成单点：定义恰一（Accessory 段）、
-# 旧 Header 本地体退役（负对照）；✓ 呈现回
-# 页眉竖向胶囊（0.9.125 用户裁定恢复 2026-
-# 11-27 规格：moreCapsule 在位 + 勾字形 +
-# 展开高 92；moreMenuButton 纯圆钮形退役）。
+     and "CheckmarkGlyph" not in bar)
+# KB256-3 完成单点：定义恰一（Header 段、
+# 125 迁回）、旧本地体退役（负对照）；✓ 呈
+# 现回页眉竖向胶囊（0.9.125 用户裁定恢复
+# 2026-11-27 规格：moreCapsule 在位 + 勾字
+# 形 + 展开高 92；moreMenuButton 退役）。
 need("KB256-3 done-single-point",
-     acc.count("func finishEditingSession()") == 1
+     header.count("func finishEditingSession()") == 1
      and "private func finishEditing()" not in header
      and "private var moreCapsule" in header
      and "moreMenuButton" not in header
@@ -6796,7 +6797,7 @@ print("KB253 OK")
 PYEOF
 )
 if [ "$KB256OUT" = "KB253 OK" ]; then
-  ok "KB256-1..5 附件条承载/素条形态/完成单点/会话盖戳分诊/缩放单点+等比+补偿"
+  ok "KB256-1..5 悬浮条承载+附件条退役/悬浮形态/完成单点回页眉/会话盖戳分诊/缩放单点+等比+补偿"
 else
   bad "KB253 123 判读根治机制漂移：$KB256OUT"
 fi

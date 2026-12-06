@@ -175,7 +175,6 @@ enum DiagCoverage {
                     "MomentEditorBlockRowDrag.swift",
                     "MomentEditorHeader.swift",
                     "MomentEditorMenus.swift",
-                    "MomentEditorAccessory.swift",
                     "MomentEditorModelSlashCmds.swift",
                     "MomentEditorModel.swift",
                     "MomentEditorModelTrace.swift",

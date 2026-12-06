@@ -944,3 +944,40 @@ private var metaLine: String {
 }
 
 }
+
+extension EditorModel {
+    /// 「完成」单点：页眉胶囊勾、桥面 editor.
+    /// doneCapsule 的 done 动作两路同体——记行
+    /// → 撤销待投递聚焦请求 → 系统辞焦 → 退出
+    /// 卡编辑态。与旧页眉 finishEditing 逐项等
+    /// 价：本入口不另做提交与保存（标题字段 →
+    /// onEndEditing → commitTitle、块文本视图
+    /// → textViewDidEndEditing 的提交/保存，
+    /// 各失焦链自理）。完成记行名沿用旧行（桥
+    /// 景 doneStep 的三行序断言 done ≤ kb0 ≤
+    /// collapse 的首行、名随史）。沿革：0.9.123
+    /// 曾随附件条迁出、0.9.125 附件条退役后
+    /// 迁回本文件。
+    func finishEditingSession() {
+        DiagLog.shared.log(.info,
+            "EDIT donecapsule done")
+        // 聚焦请求收口（fix_focus_request_
+        // revoke）：「完成」= 编辑会话收口——先
+        // 经撤销单点清待投递聚焦请求，再发辞
+        // 焦；否则请求投递/清账窗口内的 done 会
+        // 被残留请求在辞焦后拉回编辑（键盘重
+        // 现、branch 恒 editing，0.9.92 判读
+        // §1.3）。无条件形：done 时刻任何待投
+        // 递请求皆与收口相悖。
+        revokePendingFocusRequest(via: "done")
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil, from: nil, for: nil)
+        // 「完成」语义收全（fix_card_edit_
+        // chrome_lifecycle）：卡编辑态与键盘编
+        // 辑同为本页编辑态，完成一并退出（经状
+        // 态机单点，非在席时 exitCardEdit 自守
+        // 卫 no-op、行为不变）。
+        exitCardEdit(via: "done")
+    }
+}

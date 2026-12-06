@@ -1023,23 +1023,27 @@ else
   bad "F28-5 竖排路径或宽度口径被波及"
 fi
 
-echo "[29] 编辑页完成面（改判 fix_native_123_verdicts_20261205 件 1：完成 ✓ 自页眉竖向胶囊（2026-11-27 规格）迁键盘附件条、胶囊展开退役、••• 回归纯圆钮；本组改锁完成单点/桥面/Diag 链，展开形态锁退役注血统。0.9.125 再改判（用户 2026-12-06 装机裁定）：✓ 改回页眉竖向胶囊原位、附件条只承 MD 内容——F29-1 展开形态锁恢复、附件条完成勾改负对照）"
+echo "[29] 编辑页完成面（改判 fix_native_123_verdicts_20261205 件 1：完成 ✓ 自页眉竖向胶囊（2026-11-27 规格）迁键盘附件条、胶囊展开退役、••• 回归纯圆钮；本组改锁完成单点/桥面/Diag 链，展开形态锁退役注血统。0.9.125 再改判（用户 2026-12-06 装机裁定）：✓ 改回页眉竖向胶囊原位、附件条整套退役、MD 内容回悬浮条——F29-1 展开形态锁恢复、悬浮条段完成勾负对照）"
 HDR29=$(sed -n '/^struct EditorHeaderView/,$p' "$EHEADER")
 # EXP29/FIN29 取段沿革：拆分 B13 后 done-
 # Expanded 与 finishEditing 随 EditorHeader-
 # View 迁 MomentEditorView.swift，两取段改
 # 指 $EVIEW（段内容不变）。
 # 123 改判：finishEditing 本体迁 EditorModel.
-# finishEditingSession（MomentEditorAccessory
-# .swift、EVIEWALL 尾接），FIN29 改指新段；
-# ACC29 = 附件条段（同文件 MdAccessoryBar 起）。
+# finishEditingSession（当时的附件条文件、
+# EVIEWALL 尾接），FIN29 改指新段；
+# 125 改判：附件条退役、单点迁回 Header 段
+# （EVIEWALL 内），FIN29 取段不变；ACC29 =
+# 悬浮条段（Menus mdBarLayer 起）。
 EXP29=$(awk '/private var doneExpanded/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
 FIN29=$(awk '/func finishEditingSession/{f=1} f{print} f&&/^    }$/{exit}' "$EVIEWALL")
-ACC29=$(awk '/struct MdAccessoryBar/{f=1} f{print}' "$EVIEWALL")
-# ACC29BAR = 条内容段（MdAccessoryBar 起至宿主
-# 段止）：0.9.125 负对照只查呈现段——完成单点
-# 定义同在 Accessory 文件尾段、不入本段。
-ACC29BAR=$(sed -n '/struct MdAccessoryBar/,/附件条宿主/p' "$EVIEWALL")
+ACC29=$(awk '/var mdBarLayer/{f=1} f{print}' "$EVIEWALL")
+# ACC29BAR = 悬浮条呈现段（Menus mdBarLayer）：
+# 0.9.125 负对照只查呈现段——完成单点定义在
+# Header 段（合读序在本段之前）、不入本段。
+# 沿革：123/124 期本段为 Accessory 文件的
+# MdAccessoryBar 段，125 附件条退役后改指。
+ACC29BAR=$ACC29
 # GLY29 取段沿革：拆分 B7 后 CheckmarkGlyph
 # 随令牌与玻璃族迁 MomentTokens.swift，改指
 # $TOKENS（段内容不变）。
@@ -1054,8 +1058,8 @@ GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$TOKENS")
 # 上形整替回 122 形态——尾随位挂 moreCapsule
 # （HDR 内 2 次 = 调用点 + 定义）、展开高
 # 46↔92 字面恢复、玻璃 pill 恰 2 处（返回钮
-# + 胶囊容器）；附件条完成勾退役（负对照：
-# ACC29 内 finish 调用零残留、内容两态在位）。
+# + 胶囊容器）；悬浮条段完成勾负对照（呈现
+# 段 finish 调用零残留、内容两态在位）。
 if echo "$HDR29" | grep -qF 'private var moreCapsule' \
    && [ "$(echo "$HDR29" | grep -cF 'moreCapsule')" = 2 ] \
    && ! echo "$HDR29" | grep -qF 'moreMenuButton' \
@@ -1065,7 +1069,7 @@ if echo "$HDR29" | grep -qF 'private var moreCapsule' \
    && ! echo "$ACC29BAR" | grep -qF 'finishEditingSession()' \
    && echo "$ACC29" | grep -qF 'liveSelHasRange' \
    && echo "$ACC29" | grep -qF 'openSlashBrowse()'; then
-  ok "F29-1 页眉竖向胶囊完成（展开形态恢复）+ 附件条只承 MD 内容"
+  ok "F29-1 页眉竖向胶囊完成（展开形态恢复）+ 悬浮条只承 MD 内容"
 else
   bad "F29-1 完成面结构不符（胶囊/附件条/残留）"
 fi

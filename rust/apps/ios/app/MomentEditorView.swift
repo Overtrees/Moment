@@ -138,6 +138,14 @@ struct EditorView: View {
         /// 测——只许由平台通知喂入，不许再从任何
         /// 几何量派生（防回潮，F29-2 锁）。
         @Published var kbVisible = false
+        /// 键盘真高（同一通知单点喂入：keyboard-
+        /// FrameEnd 的 height、隐藏归 0）——悬浮
+        /// MD 条的停靠单源（0.9.125 根治：122 的
+        /// kbPad 安全区派生在真机令浮条落点失
+        /// 准，本量只认平台给的键盘帧、不从任
+        /// 何几何量派生；kbPad 仍供内容底距的
+        /// 量测类消费、与本量分工不混）。
+        @Published var kbHeight: CGFloat = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -173,6 +181,10 @@ struct EditorView: View {
         /// 生 → 呈现」断在哪段。
         private func setKbVisible(_ visible: Bool,
                                   height: CGFloat) {
+            // 真高随写（可见期换输入法等帧高变化
+            // 同步更新、停靠随之移位）；可见位翻
+            // 转才记行（记账口径不变）。
+            kbHeight = visible ? height : 0
             guard kbVisible != visible else { return }
             kbVisible = visible
             DiagLog.shared.log(.info,
@@ -309,11 +321,14 @@ struct EditorView: View {
             if editor.slashBlockId != nil {
                 slashLayer
             }
-            // MD 菜单选区条已迁键盘附件条（fix_
-            // native_123_verdicts 件 1）：承载 =
-            // 正文文本视图的 inputAccessoryView
-            // （MomentEditorAccessory），本 ZStack
-            // 不再挂浮条。
+            // MD 悬浮条（恢复 122 挂载形态、用户
+            // 2026-12-06 裁定）：键盘在位时挂载，
+            // 条内按选区态分流（套用条/样式钮），
+            // 见 Menus mdBarLayer；停靠认 kbHeight
+            // 键盘真高（0.9.125 根治）。
+            if ui.kbVisible {
+                mdBarLayer
+            }
             // 拾起浮层菜单（形态 U 全块型单层，拾
             // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {

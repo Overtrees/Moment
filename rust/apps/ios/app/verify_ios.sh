@@ -155,12 +155,12 @@ cat MomentEditorBlockRow.swift \
   MomentEditorViewPanels.swift \
   MomentEditorViewContent.swift \
   MomentEditorHeader.swift \
-  MomentEditorMenus.swift \
-  MomentEditorAccessory.swift > "$EVIEWALL"
+  MomentEditorMenus.swift > "$EVIEWALL"
 
-# 123 增补（fix_native_123_verdicts_20261205）：
-# Accessory（键盘附件条 + finishEditingSession
-# 单点）尾接 Menus 后（新文件、旧序锚不受扰）。
+# 沿革：123 增补曾尾接 MomentEditorAccessory
+# （键盘附件条）；0.9.125 附件条退役、该文件删
+# 除（finishEditingSession 迁回 Header、悬浮
+# 条恢复 Menus mdBarLayer），合读面复归旧序。
 # 库族合读面（第二轮拆分：六件 extension 分片，拼接序 = 旧单文件声明序
 # 核心/Load/Deletion/Persist/Backup/Links；原以 "$LIBRARY" 直读核心的断言面统一改读本面）。
 # 分道E二次拆分：核心再拆 Types/Seed——拼接序按旧单文件序改判
