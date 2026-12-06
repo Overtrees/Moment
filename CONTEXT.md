@@ -137,14 +137,21 @@
     「原生文本层游程化」、`docs/reports/refactor_editor_native_text_run_20261205.md`）。
     装机手指终判归用户侧合流批，不在本文重挂「未做」。
   - **Web 仍未结**：S1–S4 已合入 `main`（S4：虚拟选区引擎
-    退役）；S5 收口未做完，以
-    `docs/reports/impl_web_editor_text_run_s4_20261205.md`
-    登记的运行面为准。本轮 `--live` 运行面：
-    `probe_canvas_focus` / `probe_drag_pickup` /
-    `probe_drag_sort` 绿；`probe_run_host` 产品检查已过，
-    本轮因成功句 `PROBE PASS` 记量法假红（入口契约已补
-    `ALL PASS`）；`probe_bridge_input` 仍红，S4 已说明
-    B-12 与本次退役无涉，不冒充消解。专项计划
+    退役）；S5 运行面已按本机 2026-12-06 `--live` 第一轮
+    记账（报告
+    `docs/reports/impl_web_editor_text_run_s5_20261206.md`），
+    并非全绿已结。已有证据：`probe_canvas_focus`（拖拽段
+    新口径）/ `probe_drag_pickup`（⑥a 新口径）/
+    `probe_drag_sort`（指针接管摘除后拾起/排序面）已绿；
+    `probe_run_host` 产品检查已过，成功句已在 `15ddcfe7`
+    补 `ALL PASS`（量法假红）；`probe_bridge_input` 中
+    B-8 两断言本轮实跑已过（S4 机制面更换的终判成立），
+    但 B-12 仍红（长-短-长连按 Up 目标列不变量），D-1
+    「查询超 30 字后面板关闭」本轮亦红——二者 S4 已说明
+    与虚拟选区退役无涉，维持登记，不冒充消解。触摸手柄
+    选区与真机 WebKit 原生扩展/全选抽验仍不赞（无头覆盖
+    不到，同 S4 登记）。tree 构建与 verify 全量本轮按纪律
+    未另跑，不记为已验。专项计划
     `docs/reports/plan_web_editor_text_run_20261205.md`
     （大改，另线推进）。
 - SQLite 双写观察期计数器出口达成后翻旗标、发默认 sqlite

@@ -87,7 +87,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（515 份）与 docs/archive/（131 份）
+## 三、历史归档：docs/reports/（516 份）与 docs/archive/（131 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -387,7 +387,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（53 份）
+### impl_* — 实现线（54 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -441,6 +441,7 @@
 - `impl_web_editor_text_run_s2_20261205.md` — Web 编辑器游程重构 S2 段报告：游程宿主化（2026-12-05）
 - `impl_web_editor_text_run_s3_20261205.md` — Web 编辑器文本游程化 S3 段报告：原生选点驱动 replaceRange（2026-12-05）
 - `impl_web_editor_text_run_s4_20261205.md` — Web 编辑器文本游程化 S4 段报告：虚拟选区引擎整段退役（2026-12-05）
+- `impl_web_editor_text_run_s5_20261206.md` — Web 编辑器文本游程化 S5 段报告：运行面收口（2026-12-06）
 - `impl_web_md_bistate_apply_20261205.md` — Web MD 双态合流 + 套用新增面落码报告（2026-12-05）
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
