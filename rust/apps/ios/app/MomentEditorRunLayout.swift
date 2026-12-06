@@ -133,10 +133,17 @@ extension RunCoordinator {
                 // 进字形中心）。字体取段首字字体、
                 // 缺失回落视图字体。
                 if centers[id] == nil {
-                    let font = (tv.textStorage
-                        .attribute(.font, at: s,
-                                   effectiveRange: nil)
-                        as? UIFont) ?? tv.font
+                    // s 可达存储末尾（尾随空行片段起
+                    // 点 == 长度，locate 钳制回末段）：
+                    // attribute(at: 长度) 必陷阱——
+                    // 0.9.123 装机点开编辑页闪退根因；
+                    // 越界走既有回落链（视图字体）。
+                    let font = (s < tv.textStorage.length
+                        ? tv.textStorage
+                            .attribute(.font, at: s,
+                                       effectiveRange: nil)
+                            as? UIFont
+                        : nil) ?? tv.font
                     if let font {
                         let baseline = frag
                             .layoutFragmentFrame.origin.y

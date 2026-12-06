@@ -6892,6 +6892,13 @@ if [ "$EX257OUT" = "EX257 OK" ]; then
 else
   bad "EX257 导出 MD 保真机制漂移：$EX257OUT"
 fi
+echo "[258] 0.9.123 编辑页闪退热修锁（release_0.9.124：computeSegmentFrames 段首字体读须以存储长度为界——尾随空行片段起点 == 长度、locate 钳制回末段，无守卫 attribute(at:) 必陷阱；负对照 = 无守卫直读形态零残留。本组归静态段，行为判读归装机点开任意备忘不崩 + 桥景）"
+if has 's < tv.textStorage.length' MomentEditorRunLayout.swift \
+   && [ "$(grep -c '\.attribute(' MomentEditorRunLayout.swift)" = 1 ]; then
+  ok "CR258-1 段首字体读长度守卫在位（越界走视图字体回落）"
+else
+  bad "CR258-1 段首字体读守卫漂移（0.9.123 闪退面）"
+fi
 echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
 RD253OUT=$(python3 - <<'PYEOF'
 import sys
