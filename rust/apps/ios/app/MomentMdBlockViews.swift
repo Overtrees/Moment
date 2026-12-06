@@ -102,6 +102,11 @@ struct MdBlockView: View {
     private var f13: CGFloat = 13
     @ScaledMetric(relativeTo: .subheadline)
     private var f15: CGFloat = 15
+    // 渲染态任务勾选与真型 todo 同口径（123 异形
+    // 归并）：title2 派生基准 22、封顶 30；命中域
+    // 44 见下钮面。
+    @ScaledMetric(relativeTo: .title2)
+    private var f22: CGFloat = 22
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -292,14 +297,28 @@ struct MdBlockView: View {
                             // Secondary——浅值近似不可
                             // 见、深值分叉，fix_dark_
                             // mode_full 归令）。
+                            // 与编辑面 BlockRow / 游程
+                            // 缘饰同形：circle /
+                            // checkmark.circle.fill、
+                            // min(f22,30)、44 命中槽
+                            // （原 f15 方框 = 123 异形）。
                             let box = Image(
                                 systemName: checked
-                                ? Icons.checkmarkSquareFill
-                                : Icons.square)
-                                .font(FontFactory.font(size: f15, weight: .regular))
+                                ? Icons.checkmarkCircleFill
+                                : Icons.circle)
+                                .font(FontFactory.font(
+                                    size: min(f22, 30),
+                                    weight: .regular))
                                 .foregroundStyle(checked
                                     ? T.checkChecked
                                     : T.checkBorder)
+                                // M27：勾选过渡 0.15s
+                                // （真型 todo 同值）。
+                                .animation(
+                                    .easeInOut(duration: 0.15),
+                                    value: checked)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                             if let editor {
                                 // 渲染态勾选钮保持可
                                 // 点（主线裁决③）：点
