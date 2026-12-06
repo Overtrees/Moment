@@ -182,8 +182,9 @@ Google Drive 云备份（用户定为待定，UI 如实显示未连接）。
 可寻）。新增长期脚本须在本索引补一行；
 临时量测脚本用完即删，不留根目录。
 
-日常定向入口：`bash tests/run_scenarios.sh <切片或套件…>`（也可
-`--from-diff`；`--list` 列切片与场景，套件与路径映射以脚本为真源）。
+日常定向入口：Web 用 `bash tests/run_scenarios.sh <切片或套件…>`，
+iOS 用 `bash tests/run_ios_scenarios.sh <切片…>`（均可 `--from-diff`；
+`--list` 列切片，套件/桥景与路径映射以脚本为真源）。
 
 全套门禁面（用途见上方矩阵各行，入口 `bash tests/run_all_tests.sh`）：
 冒烟 15 套 smoke-rustweb、smoke-rustweb-w2、smoke-rustweb-w3、
@@ -230,20 +231,35 @@ probe_undo_granularity。
 
 ### 桥景清单与调用法（原生测试面）
 
-调用口径与 `docs/WORKFLOW.md` 5.4 同源，此处只留测试面
-要点：桥只在 App 前台在线，后台时段的 app_offline 不作
-失败结论；核心编辑场景（`md_dual_state` /
-`md_dual_state_cycles` / `hashtag_pill_roundtrip` /
-`enter_split` / `slash_menu_flow`）为 UITest 驱动景——
-`uitest_run` dryRun 取 actionToken（60 秒有效）→ 带
-token 实跑 → `uitest_get_result` 取结果；scenarios 景
-（如 `editor_selection_crossline`）结果走
-`scenarios_get_result`，两类结果通道勿混。
-`snapshot_restore_drill` 须显式 `armRestore: true`
-武装。`export_probe` 现行 **127 项**。每版装机后固定包
-一趟跑完（export_probe 全项 + 核心桥景），交付前先桥上
-真打开编辑页验证——清单与门控见 `docs/WORKFLOW.md` 8.6；
-iOS 出包质量门见同文件第四章。
+日常入口：`bash tests/run_ios_scenarios.sh <切片…>`（`--from-diff`
+按改动文件选，`--list` 列切片，`--dry-run` 只打印）。与 Web
+一样只跑改动点与联动消费方，不要落码后跑 `smoke_ios.sh` 全套，
+也不要日常在真机跑 `export_probe` 全项。
+
+分层：
+
+- **落码后（本机）**：相关 `cargo test`；不构建 ipa、不跑全量
+  `verify_ios.sh`。
+- **推送前**：文档门 + 本批定向 cargo；不是出包门。
+- **真机（MCP 测试桥）**：App 须前台。UITest 景走 `uitest_run`
+  dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
+  `uitest_get_result`；scenarios 景走 `scenarios_run` /
+  `scenarios_get_result`，两类结果通道勿混。
+  `snapshot_restore_drill` 须显式 `armRestore: true`。
+  导出面改动才跑 `export_probe`，并按 html/md/pdf 收窄。
+- **合流前 / 出包前**：`verify_ios_merge_gate.sh` /
+  `smoke_ios.sh` 四阶（见 `docs/WORKFLOW.md` 4.1）。
+- **装机后收口**：`export_probe` 全项（现行 127）+ 核心桥景
+  `md_dual_state` / `md_dual_state_cycles` /
+  `hashtag_pill_roundtrip` / `enter_split` /
+  `editor_selection_crossline`，交付前先桥上打开编辑页
+  （`docs/WORKFLOW.md` 8.6）。
+
+`slash_menu_flow` 已由 `md_dual_state` /
+`md_dual_state_cycles` 代替，日常不再点该旧名。诊断日志覆盖
+（`diag_tail` / 普查锁）是定位取证与静态契约，不是冒烟入口；
+跑桥景时可用 Diag 判读对错。调用细节与 `docs/WORKFLOW.md`
+5.4 同源。
 
 ### 量法定罪新例
 

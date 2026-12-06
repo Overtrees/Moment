@@ -238,15 +238,30 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 
 ### 3.3 本机自检
 
+日常按「改动点 + 联动消费方」选测，不要落码后就跑
+`smoke_ios.sh` 或全量 `verify_ios.sh`（无新产物时 [5] 等
+产物组本就会红）。入口：
+
 ```bash
-cd ~/workspace/Moment
-cargo test --workspace                       # 改了 Rust 侧时
-bash rust/apps/ios/app/verify_ios.sh         # 文本/断言级检查
+bash tests/run_ios_scenarios.sh --from-diff
+# 或点切片，如：bash tests/run_ios_scenarios.sh md-bistate
+# --list 看切片；--dry-run 只打印；相关 cargo 加 --cargo
 ```
 
-本机 verify 出现 [5]（ipa 陈旧）与 [9]（产物语言包）两条红
-是**已知产物红**——产物要到构建机构建后才更新，不算失败；
-其余组红必须当轮修掉再往下走。
+三层口径（脚本会按层打印计划）：
+
+- **落码后（本机）**：只跑本批相关 `cargo test`；不构建
+  ipa、不跑出包四阶。线收官时仍做改动 Swift 的真类型检
+  （R23）。
+- **推送前**：文档若有改动则跑 `verify_docs.sh`，外加本批
+  定向 cargo。这不是出包门。
+- **真机（MCP 测试桥）**：App 须前台，只跑脚本列出的
+  `uitest` / `scenarios`；导出面改动才跑 `export_probe`
+  （按 html/md/pdf 收窄）。全项 127 + 核心桥景只在装机后
+  收口（8.6）。诊断日志是定位取证，不是要跑的一类冒烟。
+- **合流前 / 出包前**（重活，不在日常默认）：合流跑
+  `verify_ios_merge_gate.sh`；出包跑 `smoke_ios.sh` 四阶
+  全绿（4.1）。
 
 ### 3.4 传构建机
 
@@ -366,8 +381,10 @@ docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_
 
 ## 四、质量门【iOS】
 
-> 本章为 iOS 出包质量门；Web 质量门见 [`TESTING.md`](../TESTING.md)
-> 与 `scripts/verify_rustweb.sh`（口径见 `DEVELOPMENT.md` 第三节）。
+> 本章为 iOS **出包**质量门。日常落码后、推送前与真机 MCP
+> 测试桥的定向入口是 [`tests/run_ios_scenarios.sh`](../tests/run_ios_scenarios.sh)
+> （口径见 3.3）；Web 见 [`TESTING.md`](../TESTING.md) 与
+> `scripts/verify_rustweb.sh`（`DEVELOPMENT.md` 第三节）。
 
 ### 4.1 出包门：smoke_ios.sh 四阶（用户 2026-11-26 立规）
 
@@ -551,7 +568,14 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 - `snapshot_restore_drill` 须显式 `armRestore: true`
   武装才执行恢复，未武装只做演练判读。
 - `export_probe` 为导出保真探针，现行 **127 项**，
-  每版装机后全项跑（见 8.6 发布 E2E 清单）。
+  每版装机后全项跑（见 8.6 发布 E2E 清单）；日常只在
+  导出面改动时按 html/md/pdf 收窄，由
+  `tests/run_ios_scenarios.sh` 点名。
+- `slash_menu_flow` 已由 `md_dual_state` /
+  `md_dual_state_cycles` 代替，日常不再点该旧名。
+- 日常选哪些桥景见 `tests/run_ios_scenarios.sh --list` /
+  `--from-diff`。诊断日志（`diag_tail` 等）用于判读与
+  定位，不是冒烟入口。
 
 ---
 
@@ -681,7 +705,9 @@ CI 转绿（本地绿不替代，口径见 `DEVELOPMENT.md` 教训
   须趁 App 前台在线时跑。
 - 判读附 Diag 时序对账（关键记行按预期序出现），
   只有静态绿不算收口；红项先分清探针/桥量法问题
-  还是产品 bug，proven 才动产品码（8.4）。
+  还是产品 bug，proven 才动产品码（8.4）。Diag 在此
+  是证据，不是另跑一类覆盖测试。日常改动不要用本清
+  单全项代替，按 `tests/run_ios_scenarios.sh` 只跑相关桥景。
 
 ### 8.7 合流硬门链路（组版）
 

@@ -310,10 +310,16 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
   才算收官；只做 `swiftc -parse` 语法级自检不算（0.9.89–0.9.91 三现
   类型级错误漏检教训）。无工具链可用时至少对新增/改动调用点做
   签名对读断言，并在报告明示未检面。
+- 【iOS】**日常定向，不把出包四阶当落码后默认。** 落码后用
+  `bash tests/run_ios_scenarios.sh` 按改动点与联动消费方选
+  本机相关 cargo，以及真机 MCP 测试桥（`uitest` / `scenarios`，
+  导出面才跑 `export_probe` 并按面收窄）。推送前加文档门，
+  不等于出包门。诊断日志是定位取证，不列入日常冒烟。
 - 【iOS】**iOS 出包冒烟门。** 每次出包前跑 `rust/apps/ios/app/smoke_ios.sh`
   全量冒烟（cargo test 全仓 → 重建 iOS FFI 库 → 构建 →
   verify_ios.sh 全量断言），全绿才出包、红了先修不发；构建/冒烟/
-  打包默认在构建机执行，本机仅兜底。
+  打包默认在构建机执行，本机仅兜底。装机后收口仍走
+  `docs/WORKFLOW.md` 8.6 固定包（export_probe 全项 + 核心桥景）。
 - 【iOS】**合流前本地硬门（R50）。** 组版合流树在 bundle 同步构建机
   前，先在本机跑 `rust/apps/ios/app/verify_ios_merge_gate.sh`：
   工作树干净 + `verify_ios_static.sh` 全绿 + `scripts/verify_docs.sh`
