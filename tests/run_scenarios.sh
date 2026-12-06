@@ -24,6 +24,8 @@ usage() {
   --from-diff  按相对 --base 的改动文件自动选套件（默认 base=origin/main，否则 HEAD）
   --dry-run    只打印将跑的套件，不执行
   --live       打 https://canopies-moment.pages.dev/（不启本机服务）
+               注：probe_pages_settings 无 BASE 时双边本机 8100/8101；
+               --live/BASE 下改跑 Rust 单边并跳过原版侧（非产品红）
   --build      先跑 rust/apps/web/build.sh（生产口径，默认 MOMENT_SQLITE=1）
   --list       列出切片、场景与套件
 EOF

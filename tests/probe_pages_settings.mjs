@@ -1,11 +1,18 @@
-// 审计探针：设置/备份/诊断 —— Rust(8100) vs 原版(8101)，只读审计用
+// 审计探针：设置/备份/诊断 —— 默认 Rust(8100) vs 原版(8101) 双边本机审计。
+// 传入 argv[2]/BASE/--live）时只跑 Rust 单边（对应该 URL），跳过原版 8101，
+// 避免日更 --live --from-diff 改到本文件时被本机拒绝连接误判为产品红。
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
-const RUST = 'http://localhost:8100/', ORIG = 'http://localhost:8101/Moment.html';
+const ARG_BASE = process.argv[2] || '';
+const DUAL = !ARG_BASE; // 无 BASE = 双边本机审计；有 BASE = 单边
+const RUST = ARG_BASE || 'http://localhost:8100/';
+const ORIG = 'http://localhost:8101/Moment.html';
 const REAL = fixture('web-smoke.zip'); // 仓内构造夹具；真包仍为可选外检 T-2
+if (ARG_BASE) console.log('MODE: single-host rust audit BASE=' + RUST + ' (skip orig 8101 dual)');
+else console.log('MODE: dual-local rust@8100 vs orig@8101');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const R = {};
 const log = (k, v) => { R[k] = v; console.log(k + ':', typeof v === 'string' ? v : JSON.stringify(v)); };
@@ -114,7 +121,7 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.click('.set-row:has-text("诊断日志")'); await page.waitForSelector('.diag-body', { timeout: 8000 }); await page.waitForTimeout(400);
   log('rust.diag', await page.evaluate(() => { const b = document.querySelector('.diag-body'); const cs = getComputedStyle(b); const lines = b.innerText.split('\n'); const tags = {}; lines.forEach(l => { const m = l.match(/^\[\d{2}:\d{2}:\d{2}\] (\S+)/); if (m) tags[m[1]] = (tags[m[1]] || 0) + 1; }); return { bg: cs.backgroundColor, color: cs.color, font: cs.fontFamily.slice(0, 40), nLines: lines.length, tags, first: lines.slice(0, 3), lsDiag: (localStorage.getItem('moment_diag_v1') || '').length, btns: [...document.querySelectorAll('.diag-actions button')].map(e => e.innerText) }; }));
   // 复制
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8100' }).catch(e => console.log('grant err', e.message));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(RUST).origin }).catch(e => console.log('grant err', e.message));
   await page.click('.diag-actions button:has-text("复制全部")'); await page.waitForTimeout(600);
   log('rust.diagCopy', await page.evaluate(async () => { try { const t = await navigator.clipboard.readText(); return 'clip len=' + t.length + ' head=' + t.slice(0, 60); } catch (e) { return 'clip read err: ' + e.message; } }));
   // 清空
@@ -136,7 +143,8 @@ const txt = page => page.evaluate(() => document.body.innerText);
 }
 
 // ============ ORIGINAL ============
-{
+// 双边本机审计专用；--live/BASE 单边模式跳过，保留本机双开能力。
+if (DUAL) {
   const [ctx, page] = await newPage(ORIG);
   await page.waitForTimeout(3000);
   log('orig.listHead', (await txt(page)).slice(0, 200).replace(/\n/g, ' | '));
@@ -170,6 +178,8 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.waitForTimeout(800);
   log('orig.afterExport', await page.evaluate(() => ({ hist: localStorage.getItem('memos_backup_history'), body: document.body.innerText.replace(/\n/g, ' | ').slice(0, 700) })));
   await ctx.close();
+} else {
+  console.log('SKIP orig dual: BASE provided; single-host rust audit only');
 }
 await browser.close();
 console.log('DONE');

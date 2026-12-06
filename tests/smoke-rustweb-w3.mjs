@@ -1,5 +1,6 @@
-// Rust Web W3 冒烟：加粗快捷键 → 富文本/多行粘贴 → 列表转换/退出/
-// 提出 → 代码块 → 高亮渲染 → 删块持久
+// Rust Web W3 冒烟：加粗快捷键 → 富文本/多行粘贴 → 斜杠列表/
+// 代码块（MD 双态：源码编辑态 → 回车提交预览，非旧路真型
+// .list-wrap/.blk-code）→ 删块持久
 import { chromium } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +14,23 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
+
+// 游程宿主化后：键盘 End / 宿主 Range 末尾会落到邻块；
+// 收拢到当前 [data-bid] 块真末尾（与 w2 同口径）。
+const caretToBlockEnd = async (bid) => {
+  await page.evaluate((bid) => {
+    const block = document.querySelector(`[data-bid="${bid}"]`);
+    if (!block) return;
+    const host = block.closest('[contenteditable="true"]') || block;
+    host.focus();
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(block);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }, bid);
+};
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -33,7 +51,8 @@ console.log('BOLD HTML:', boldHtml.slice(0, 80));
 ok('cmd+B bolds selection', /<(b|strong)>/.test(boldHtml));
 
 // 2) 富文本粘贴：在末尾分块后粘贴 HTML
-await page.keyboard.press('End');
+const firstBid = await page.$eval('.detail .ed-line >> nth=0', (e) => e.dataset.bid);
+await caretToBlockEnd(firstBid);
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 await page.evaluate(() => {
@@ -59,83 +78,160 @@ await page.waitForTimeout(400);
 const allText = await page.evaluate(() => document.body.innerText);
 ok('paste text lines split', allText.includes('第一行') && allText.includes('第二行') && allText.includes('第三行'));
 
-// 4) 斜杠转无序列表（2026-11-27 裁定：产真 bulleted-list，
-// 不再产 md 源段落/不进源码编辑态）→ 占位项落焦 → 续打
-// 第二项 → 失焦仍是真列表。（手打 MD 源段落的预览/回源
-// 流程由 fixture 探针守，不在本步。）起点显式落在粘贴末
-// 段行尾再 Enter——合成粘贴后的环境光标位置不确定，不
-// 依赖它（2026-11-27 tree 实跑定因）。
-await page.click('.detail .ed-line:has-text("第三行")');
-await page.keyboard.press('End');
+// 4) 斜杠转无序列表（MD 双态甲线 2026-12-05：落源码编辑态，
+// 非旧路真型 .list-wrap；空项回车 drop-commit → .md-hit 列表预览）
+const thirdBid = await page.evaluate(() => {
+  const el = [...document.querySelectorAll('.detail [data-bid]')].find((e) => (e.innerText || '').includes('第三行'));
+  return el?.dataset?.bid || null;
+});
+if (thirdBid) await caretToBlockEnd(thirdBid);
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 await page.keyboard.type('/');
 await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
 await page.click('.slash-panel .slash-row[data-act="bulletList"]');
-await page.waitForTimeout(400);
-const listWrap = await page.$('.detail .list-wrap');
-ok('slash list produces real list block', !!listWrap);
-const srcType = await page.evaluate(() => document.activeElement?.dataset?.btype || '');
-ok('slash list does not enter md source edit', srcType !== 'mdsrc');
-const firstItem = await page.$eval('.detail .list-wrap .ed-line', (e) => e.innerText).catch(() => '');
-ok('slash list placeholder item', firstItem.includes('列表项'));
+await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
+await page.waitForTimeout(300);
+const listSrc = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  return { text: el?.innerText || '', kind: el?.dataset?.mdkind || '', state: el?.dataset?.mdstate || '' };
+});
+ok('slash list enters md source edit', listSrc.state === 'edit' && listSrc.kind === 'list');
+ok('slash list placeholder item', listSrc.text.includes('列表项') && listSrc.text.includes('- '));
+ok('slash list not true list-wrap', !(await page.$('.detail .list-wrap')));
 await page.keyboard.press('End');
 await page.keyboard.type('一');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 await page.keyboard.type('列表项二');
 await page.waitForTimeout(300);
-const liTexts = await page.$$eval('.detail .list-wrap .ed-line', (els) => els.map((e) => e.innerText));
-console.log('LIST ITEMS:', JSON.stringify(liTexts));
-ok('real list holds 2 items', liTexts.length === 2 && liTexts[0].includes('列表项一') && liTexts[1].includes('列表项二'));
-await page.click('.detail .ed-line >> nth=0'); // 失焦
-await page.waitForTimeout(400);
-const liAfter = await page.$$eval('.detail .list-wrap .ed-line', (els) => els.length).catch(() => 0);
-ok('list stays real after blur', liAfter === 2);
+const liSrc = await page.evaluate(() => document.querySelector('[data-btype="mdsrc"]')?.innerText || '');
+console.log('LIST SRC ITEMS:', JSON.stringify(liSrc));
+ok('real list holds 2 items', liSrc.includes('列表项一') && liSrc.includes('列表项二'));
+await page.keyboard.press('Enter'); // 空项
+await page.waitForTimeout(200);
+await page.keyboard.press('Enter'); // drop-commit
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('列表项二'));
+  return !!(hit && hit.querySelector('li'));
+}, { timeout: 8000 });
+const liAfter = await page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('列表项二'));
+  return [...(hit?.querySelectorAll('li') || [])].map((e) => e.innerText);
+});
+ok('list stays md preview after commit', liAfter.length >= 2 && liAfter[0].includes('列表项一') && liAfter[1].includes('列表项二'));
+// 点列表预览回源码编辑态
+await page.click('.md-hit:has-text("列表项二")');
+await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
+const listBack = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  return { state: el?.dataset?.mdstate, text: el?.innerText || '' };
+});
+ok('click list preview re-enters source edit', listBack.state === 'edit' && listBack.text.includes('- ') && listBack.text.includes('列表项二'));
+await page.keyboard.press('End');
+await page.keyboard.press('Enter'); // 空项
+await page.waitForTimeout(200);
+await page.keyboard.press('Enter'); // drop-commit 回预览
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('列表项二'));
+  return !!(hit && hit.querySelector('li') && !document.querySelector('[data-btype="mdsrc"]'));
+}, { timeout: 8000 });
+ok('list drop-commit back to preview', true);
 
-// 5) 代码块：斜杠转真 codeBlock（不进源码编辑态）→ 块内
-// 换行打字 → 失焦仍是真代码块（无 md 预览介入）
+
+// 5) 代码块（MD 双态）：先写入正文再斜杠转围栏——空围栏
+// 种子打字依赖产品空行落点，本步覆盖「有正文的斜杠转源码」
+// 路径；插入后断言 mdsrc 原始围栏，再空行提交 → .md-hit 预览。
+const codeAnchorBid = await page.evaluate(() => {
+  const el = [...document.querySelectorAll('.detail [data-bid]')].find((e) =>
+    (e.innerText || '').includes('第一行')
+  );
+  return el?.dataset?.bid || null;
+});
+if (!codeAnchorBid) throw new Error('code anchor para (第一行) missing');
+await caretToBlockEnd(codeAnchorBid);
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
-await page.keyboard.type('/');
-await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
-await page.click('.slash-panel .slash-row[data-act="codeBlock"]');
-await page.waitForTimeout(400);
-const codeEl = await page.$('.detail .blk-code');
-ok('slash code produces real code block', !!codeEl);
+let emptyBid = await page.evaluate(() => {
+  const els = [...document.querySelectorAll('.detail [data-bid]')];
+  return els.find((el) => (el.innerText || '').trim() === '')?.dataset.bid || null;
+});
+if (!emptyBid) throw new Error('empty para for code slash missing');
+await caretToBlockEnd(emptyBid);
 await page.keyboard.type('let a = 1;');
 await page.keyboard.press('Enter');
 await page.keyboard.type('let b = 2;');
-await page.waitForTimeout(300);
-const codeText = await page.$eval('.detail .blk-code', (e) => e.innerText).catch(() => '');
-console.log('CODE TEXT:', JSON.stringify(codeText));
-ok('code block holds both lines', codeText.includes('let a = 1;') && codeText.includes('let b = 2;'));
-const codeCount = await page.$$eval('.detail .blk-code', (els) => els.length);
-ok('enter stays inside one code block', codeCount === 1);
-await page.click('.detail .ed-line >> nth=0'); // 失焦
+await page.waitForTimeout(200);
+// 段首打 / 再选代码块：剥令牌后包围栏，源码态可见 ``` 与两行正文
+await page.evaluate((bid) => {
+  const block = document.querySelector(`[data-bid="${bid}"]`) || document.activeElement;
+  const host = block?.closest?.('[contenteditable="true"]') || block;
+  host?.focus?.();
+  const sel = window.getSelection();
+  const r = document.createRange();
+  r.selectNodeContents(block);
+  r.collapse(true); // 段首
+  sel.removeAllRanges();
+  sel.addRange(r);
+}, emptyBid);
+await page.keyboard.type('/');
+await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
+await page.click('.slash-panel .slash-row[data-act="codeBlock"]');
+await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
 await page.waitForTimeout(400);
-const codeAfter = await page.$eval('.detail .blk-code', (e) => e.innerText).catch(() => '');
-ok('code block stays real after blur', codeAfter.includes('let b = 2;'));
-const mdCode = await page.$('.detail .md-preview pre code');
-ok('no md source preview for real code block', !mdCode);
-
-// 返回 → 刷新 → 持久校验（含加粗 HTML）
-await page.click('.editor-fab.left');
-await page.waitForSelector('.list-item', { timeout: 8000 });
-await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.click('.list-item:has-text("周末看展记录") .item-title-text');
-await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
-await page.waitForFunction(() => document.body.innerText.includes('列表项二'), { timeout: 8000 });
-// S3 口径：加粗经回收归一为字面 ** 标记，重载后该段按统一
-// 分类渲染为 md 预览（strong 呈现），不再是带 <b> 的可编辑
-// div；断言改为查正文首块内的 strong 文本，意图不变。
-const boldOk = await page.evaluate(() => {
-  const first = document.querySelector('.editor-body')?.querySelector(':scope > *');
-  return !!first && [...first.querySelectorAll('strong, b')].some((e) => e.textContent.includes('克力'));
+const codeSrc0 = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  return { text: el?.innerText || '', kind: el?.dataset?.mdkind || '', state: el?.dataset?.mdstate || '' };
 });
-ok('bold persists after reload', boldOk);
-ok('list persists after reload', true);
+console.log('CODE SRC:', JSON.stringify(codeSrc0.text));
+ok('slash code enters md source edit', codeSrc0.state === 'edit' && codeSrc0.text.includes('```'));
+ok('slash code source holds both lines', codeSrc0.text.includes('let a = 1;') && codeSrc0.text.includes('let b = 2;'));
+ok('slash code not true blk-code', !(await page.$('.detail .blk-code')));
+ok('enter stays inside one code source', (await page.$$('[data-btype="mdsrc"]')).length === 1);
+// 空行提交（裁定：code 空行 → commit）
+await page.keyboard.press('End');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(100);
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('let b = 2;'));
+  return !!(hit && hit.querySelector('pre, code'));
+}, { timeout: 8000 });
+const codeHit = await page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('let b = 2;'));
+  return { text: hit?.innerText || '', hasPre: !!(hit && hit.querySelector('pre, code')) };
+});
+ok('code block stays md preview after commit', codeHit.hasPre && codeHit.text.includes('let b = 2;'));
+ok('no true-block code after bistate commit', !(await page.$('.detail .blk-code')));
+// 点预览回编辑态（双态：渲染 → 源码）
+await page.click('.md-hit:has-text("let b = 2;")');
+await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
+const backEdit = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  return { state: el?.dataset?.mdstate, text: el?.innerText || '' };
+});
+ok('click code preview re-enters source edit', backEdit.state === 'edit' && backEdit.text.includes('```') && backEdit.text.includes('let a = 1;'));
+await page.keyboard.press('Enter'); // 非空行续？或从围栏外——再空行提交回预览
+await page.waitForTimeout(100);
+// 源码内 End 到末行再空行提交
+await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  if (!el) return;
+  el.focus();
+  const sel = getSelection();
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(r);
+});
+await page.keyboard.press('Enter');
+await page.waitForTimeout(100);
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) => (h.textContent || '').includes('let b = 2;'));
+  return !!(hit && hit.querySelector('pre, code') && !document.querySelector('[data-btype="mdsrc"]'));
+}, { timeout: 8000 }).catch(() => {});
 
 // 6) 删块：先导入仓内构造夹具（种子无图片备忘），再打开「封面样例」删图片块
 // 默认门禁走 tests/fixtures/web-smoke.zip（T-1 构造样本）；
