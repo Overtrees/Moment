@@ -54,7 +54,7 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.click('.seg-btn:has-text("中")'); await page.waitForTimeout(300);
   log('rust.fontMedium', await page.evaluate(() => document.documentElement.style.fontSize + '/' + localStorage.getItem('sj_fontsize')));
   // 语言页
-  await page.click('.set-row:has-text("语言")'); await page.waitForTimeout(600);
+  await page.click('.list-item:has-text("语言")'); await page.waitForTimeout(600);
   log('rust.langInitial', await page.evaluate(() => [...document.querySelectorAll('.list-item')].map(e => e.innerText.replace(/\n/g, ' / '))));
   const dlP = page.waitForResponse(r => r.url().includes('lang/en-US.json'), { timeout: 10000 }).catch(() => null);
   await page.click('.list-item:has-text("English")'); 
@@ -67,7 +67,7 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.$eval('h1.page-title', e => e.click()); await page.waitForTimeout(500);
   log('rust.langPersistReload', await page.evaluate(() => document.querySelector('.page-title')?.innerText + ' / lang=' + localStorage.getItem('moment_lang')));
   // 切回 zh-CN
-  await page.evaluate(() => { const rows = [...document.querySelectorAll('.set-row')]; const r = rows.find(e => /Language|语言/.test(e.innerText)); r && r.click(); });
+  await page.evaluate(() => { const rows = [...document.querySelectorAll('.list-item,.set-row')]; const r = rows.find(e => /Language|语言/.test(e.innerText)); r && r.click(); });
   await page.waitForTimeout(600);
   await page.click('.list-item:has-text("简体中文")'); await page.waitForTimeout(800);
   log('rust.langBackZh', await page.evaluate(() => document.querySelector('.page-title')?.innerText + ' / ' + localStorage.getItem('moment_lang')));
