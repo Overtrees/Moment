@@ -181,6 +181,47 @@ if (trail) {
   ok('点下方一行 → 光标落该段段首', caret?.bid === trail.bid && caret?.off === 0, JSON.stringify(caret));
 }
 
+// ---------- AL-7：点 MD 块下半空白 → 下方一行行首（块保持渲染态） ----------
+{
+  await page.evaluate(() => {
+    const ae = document.activeElement;
+    if (ae && ae.blur) ae.blur();
+  });
+  await page.waitForTimeout(200);
+  const beforeHits = await hitInfo();
+  ok('AL-7 前置：代码块仍为渲染态',
+    beforeHits.some((h) => h.bids === 'mb-code' && h.state === 'render'),
+    JSON.stringify(beforeHits.map((h) => h.bids + ':' + h.state)));
+  const clicked = await page.evaluate(() => {
+    const hit = document.querySelector('.editor-body .md-hit[data-bids="mb-code"]');
+    if (!hit) return null;
+    const r = hit.getBoundingClientRect();
+    const x = r.left + Math.min(28, Math.max(8, r.width / 2));
+    const y = r.top + r.height * 0.78;
+    hit.dispatchEvent(new MouseEvent('click', {
+      bubbles: true, cancelable: true, clientX: x, clientY: y, view: window,
+    }));
+    return { y, mid: r.top + r.height / 2, h: r.height };
+  });
+  ok('AL-7 已对代码预览下半发 click', !!clicked && clicked.y > clicked.mid, JSON.stringify(clicked));
+  await page.waitForTimeout(600);
+  const caret = await page.evaluate(() => {
+    const s = window.getSelection();
+    if (!s || !s.anchorNode) return null;
+    const host = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
+    const block = host?.closest('[data-bid]');
+    let off = s.anchorOffset;
+    if (s.anchorNode && s.anchorNode.nodeType === 1) off = 0;
+    return { bid: block?.dataset.bid, off };
+  });
+  const afterHits = await hitInfo();
+  ok('AL-7 点代码下半 → 光标落下方行（尾随段）段首',
+    caret?.bid === 'mb-trail' && caret?.off === 0, JSON.stringify(caret));
+  ok('AL-7 点下半后代码块保持渲染态（未进编辑）',
+    afterHits.some((h) => h.bids === 'mb-code' && h.state === 'render'),
+    JSON.stringify(afterHits.map((h) => h.bids + ':' + h.state)));
+}
+
 // ---------- 点击回编辑：标题（骨架回归 + 编辑态标记/分界类） ----------
 await page.click('.md-hit[data-bids="mb-head"]');
 await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 }).catch(() => {});

@@ -951,6 +951,14 @@
       // 返回 false 放行原生行内移动
       if (crossBlockArrow(e, el)) return;
     }
+    // 游程宿主内原生 Home/End 会落到整宿主首/末（邻块），
+    // 收口为当前 [data-bid] 段首/段末（AL-7 旁路；w3 夹具
+    // caretToBlockEnd 仍可保留作稳定锚点）。
+    if ((e.key === 'End' || e.key === 'Home') && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      setCaretEdge(el, e.key === 'End');
+      return;
+    }
     if (el.dataset.btype === 'musicInput') {
       // 音乐输入胶囊（原版 resolvePendingMusicUrl 口径）：单行
       // URL 入口。回车 = 以当前文本尝试解析；段首退格 = 只把
@@ -1467,6 +1475,85 @@
       canvasTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
     }
   }, true);
+  // AL-7：MD 渲染态下半空白 / 块间空白 → 下方一行行首
+  // （对齐 iOS focusBelowMd 与 DESIGN「点该块下方一行或其
+  // 下半空白」）。不改 render.rs：对 .md-hit 做点击 Y 命中；
+  // 块间空白在 canvas 路由就近解析。落点复用 focusBlock +
+  // __mnFocus(AtMount) / insertPara after（无段则新建）。
+  function mdHitBids(hit) {
+    if (!hit || !hit.getAttribute) return [];
+    return (hit.getAttribute('data-bids') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  function mdHitFirstBid(hit) {
+    const b = mdHitBids(hit);
+    return b.length ? b[0] : null;
+  }
+  function mdHitLastBid(hit) {
+    const b = mdHitBids(hit);
+    return b.length ? b[b.length - 1] : null;
+  }
+  function mdHitNextUnit(hit) {
+    const body = root.querySelector('.editor-body');
+    if (!body || !hit) return null;
+    const nodes = Array.from(body.querySelectorAll('.md-hit, [data-bid]'));
+    for (const el of nodes) {
+      if (el === hit || hit.contains(el)) continue;
+      if (el.closest && el.closest('.md-hit') && !(el.classList && el.classList.contains('md-hit'))) continue;
+      if (hit.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) return el;
+    }
+    return null;
+  }
+  function focusBelowMdHit(hit) {
+    const fromBid = mdHitLastBid(hit);
+    if (!fromBid) return false;
+    const next = mdHitNextUnit(hit);
+    if (next && next.classList && next.classList.contains('md-hit')) {
+      const toBid = mdHitFirstBid(next);
+      if (!toBid) return false;
+      dioxus.send(JSON.stringify({ op: 'focusBlock', id: toBid }));
+      if (typeof window.__mnFocusAtMount === 'function') window.__mnFocusAtMount(toBid, 0);
+      else if (typeof window.__mnFocus === 'function') window.__mnFocus(toBid, 0);
+      mnNote('md below ' + fromBid + ' -> ' + toBid);
+      return true;
+    }
+    if (next && next.getAttribute && next.getAttribute('data-bid')) {
+      const atomic = !!(next.closest && (next.closest('.atomic') || (next.closest('.blk-wrap') && !hostOf(next).isContentEditable && !next.isContentEditable)));
+      if (!atomic) {
+        const toBid = next.getAttribute('data-bid');
+        if (typeof window.__mnFocus === 'function') window.__mnFocus(toBid, 0);
+        dioxus.send(JSON.stringify({ op: 'focusBlock', id: toBid }));
+        mnNote('md below ' + fromBid + ' -> ' + toBid);
+        return true;
+      }
+      // 下一段为原子块：卡后插段口径强制新建（对齐 iOS trailing）
+      dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after', kind: 'card' }));
+      mnNote('md below ' + fromBid + ' -> new (before atomic)');
+      return true;
+    }
+    dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after' }));
+    mnNote('md below ' + fromBid + ' -> insertPara');
+    return true;
+  }
+  function mdHitGapAt(scope, clientY) {
+    if (!scope) return null;
+    const hits = Array.from(scope.querySelectorAll('.md-hit'));
+    let best = null;
+    let bestBottom = -Infinity;
+    for (const h of hits) {
+      const r = h.getBoundingClientRect();
+      if (r.bottom <= clientY + 0.5 && r.bottom > bestBottom) {
+        best = h;
+        bestBottom = r.bottom;
+      }
+    }
+    if (!best) return null;
+    const next = mdHitNextUnit(best);
+    if (next) {
+      const nt = next.getBoundingClientRect().top;
+      if (clientY >= nt - 0.5) return null;
+    }
+    return best;
+  }
   function canvasFocusRoute(e) {
     if (!canvasPressOnCanvas && !canvasPressDetailBg) return false;
     const selNow = window.getSelection();
@@ -1499,6 +1586,13 @@
       scope = t;
     }
     if (!scope) return false;
+    // AL-7 块间空白：落在某 .md-hit 底缘与下一单元顶缘之间
+    // → 下方一行行首（不再误走文末末单元）。
+    const gapHit = mdHitGapAt(scope, e.clientY);
+    if (gapHit) {
+      focusBelowMdHit(gapHit);
+      return true;
+    }
     let units = Array.from(scope.querySelectorAll('[data-bid]'));
     let editables = units.filter((n) => n.isContentEditable);
     if (!editables.length && scope !== body) {
@@ -1515,6 +1609,25 @@
     dioxus.send(JSON.stringify({ op: 'canvasFocus', id: target.dataset.bid, via: viaDetailBg ? 'detailbg' : 'canvas' }));
     return true;
   }
+
+  // AL-7：.md-hit 下半 Y 命中 → focusBelow；上半放行 Dioxus
+  // enter_md_source。待办 checkbox 不归本路（进编辑/落下方
+  // 均不做；另一线负责可点与 stopPropagation）。
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const hit = t.closest('.md-hit');
+    if (!hit || !root.contains(hit)) return;
+    if (t.closest('input[type="checkbox"], .todo-checkbox, [role="checkbox"]')) return;
+    const rect = hit.getBoundingClientRect();
+    if (!(rect.height > 0)) return;
+    const mid = rect.top + rect.height / 2;
+    if (e.clientY <= mid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    focusBelowMdHit(hit);
+  }, true);
 
   // pointerup 主路（手势内同步落焦）：pointerdown 记下的
   // 画布点按在抬起时同指针、位移 ≤10px（与按压机触摸取
