@@ -3257,11 +3257,12 @@ fi
 rm -rf "$XC218D"
 # XC218-3 引擎双轴面：拾起携窗口点、拖动携
 # 双轴位移（旧单轴 startY 口径退役）。
-if has 'var onPickup: (CGPoint) -> Void' MomentDrag.swift \
+# 改判沿革（0.9.123）：拾起分诊盖戳（fix_native_123_verdicts 件 3a）令 onPickup 增携按压时刻 (CGPoint, CFAbsoluteTime)、调用点同增 pressStart 实参——双轴投递判据不变，字面据实改判。
+if has 'var onPickup: (CGPoint, CFAbsoluteTime) -> Void' MomentDrag.swift \
    && has 'var onDrag: (CGFloat, CGFloat) -> Void' MomentDrag.swift \
-   && has 'row.onPickup(startPoint)' MomentDrag.swift \
+   && has 'row.onPickup(startPoint, pressStart)' MomentDrag.swift \
    && has 'row.onDrag(p.x - startPoint.x,' MomentDrag.swift; then
-  ok "XC218-3 按压引擎双轴投递（拾起点 + dx/dy）"
+  ok "XC218-3 按压引擎双轴投递（拾起点+盖戳 + dx/dy）"
 else
   bad "XC218-3 引擎投递面漂移"
 fi

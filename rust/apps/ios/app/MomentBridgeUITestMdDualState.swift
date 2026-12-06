@@ -991,10 +991,8 @@ enum UITestScenarioMdDualState {
 }
 
 // 安全下标（夹具段序读取）：越界回 nil 走步
-// 内 missing 支，不硬崩。模块级共享（Cycles
-// 景同用）——private 会令其退化为文件级可见、
-// 跨文件即报 extraneous label（0.9.123 冒烟
-// 3/4 阶拦截实证），故不加 private。
+// 内 missing 支，不硬崩。模块级共享（Cycles 景同
+// 用，不加 private——文件级可见跨文件即报 label 错）。
 extension Array {
     subscript(safe i: Int) -> Element? {
         indices.contains(i) ? self[i] : nil
