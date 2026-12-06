@@ -456,7 +456,14 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4399104
+WASM_BUDGET=4407296
+# 2026-12-06 MD 双态/待办翻勾/块级公式批续更（90d3294c
+# + ac6a7cb9 等）：干净重建实测主 wasm 4,405,154 B，超
+# 旧预算 4,399,104 B 共 6,050 B；归因 = 待办预览翻勾、
+# divider 双态、slash mathBlock、预览勾选源码去 disabled
+# 等 Web 面增量，逐项可归因、非异常膨胀。按立门口径的
+# 8 KiB 粒度续加 8,192（1×8 KiB）→ 4,407,296（实测
+# +2,142 B 余量）；DIST 未触顶不动。
 # 2026-12-04 体积根治重定标（chore/wasm-size-govern，
 # govern_wasm_size_20261204.md）：构建链固化两项结构性
 # 杠杆——build.sh 加 binaryen 133 钉版 wasm-opt -Oz 后
@@ -4890,8 +4897,10 @@ else:
     # 计数基线 23 → 24（双态套用批 20261205 改判注血统：
     # formula 行内公式项同批落地——§2.8② 套用面补项，
     # 非 §68 恢复面扩围；丙线清册 A6 的条件改判在此兑现）
-    if body.count("SlashCmd {") != 24:
-        bad("SLASH_CMDS 项数 != 24（实数 %d）" % body.count("SlashCmd {"))
+    # → 25（90d3294c：块级公式 mathBlock 斜杠项落地，
+    # 双态 MD 批补项，非 §68 恢复面扩围）
+    if body.count("SlashCmd {") != 25:
+        bad("SLASH_CMDS 项数 != 25（实数 %d）" % body.count("SlashCmd {"))
     entry = 'act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_CMDS hashtag 条目缺失或字段漂移")
@@ -4922,7 +4931,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：SLASH_CMDS 24 项（23 + formula，双态套用批改判） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：SLASH_CMDS 25 项（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
