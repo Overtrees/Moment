@@ -166,9 +166,12 @@
   `docs/reports/impl_diag_gap_s1_pdf_fail_bridge_20261206.md`）。
   原选区端点 `EDIT xsel` 已随游程化退役，现行面由
   `editor_selection_crossline` 覆盖（收拢 `clear` 行断言为
-  可选）。Web 已有 verify §54 普查锁，但若干决策行仅登记
-  `diag:`、PDF 失败支尚有未入册记行，与 DD211 桥可达性维
-  未完全同构，按该报告 S2/S3 分阶补齐。
+  可选）。Web §54 S3 已收口（见
+  `docs/reports/impl_diag_gap_s3_web_s54_20261206.md`）：
+  PDF/导出失败记行入册并挂 `probe_export_fail_diag` /
+  `smoke-rustweb-export`；`share` 等无头难激发项保持
+  `diag:` 并注明原因；「有锚必 probe」加强未落地。S2
+  选区可选收口仍按该报告默认关闭。
 - 多人/同步、容量、iCloud：已定案归原生 app 阶段，Web 端不做
   （原生等开发者计划就绪后接入，当前仅留 backup provider 接口缝）。
 - GitHub 历史重写后的缓存清理走工单通道，等平台处理，无仓库侧动作。
