@@ -543,7 +543,7 @@ extension EditorModel {
     /// 廊等卡片项落占位块 + 尾随空段。入口差异
     /// 只在快照预置（token/选区/浏览），本体不
     /// 分叉。
-    private func executeSlash(_ act: String,
+    func executeSlash(_ act: String,
                               target: BlockState,
                               parentList: BlockState?,
                               via: String) {
@@ -682,7 +682,7 @@ extension EditorModel {
     /// 行继承勾选）；列表项已由执行体升格。骨
     /// 架只在此整串构造（§5.4 构造原子性），
     /// 落点恒在骨架前缀之后。
-    private func forgeMd(_ act: String,
+    func forgeMd(_ act: String,
                          on b: BlockState) {
         // 内容行集：(runs, 源任务勾选态) + 换项
         // 保真元数据（callout 头/围栏/起始号）。
