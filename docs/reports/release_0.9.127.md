@@ -34,7 +34,7 @@ Web 与原生只在渲染/接线侧各接单点。
   `CFBundleShortVersionString` 0.9.127、`CFBundleVersion` 155，与源码
   展示串三处一致。装机需重签。
 - 单测：`cargo test --workspace` 26 组全绿。
-- Web 门禁：`verify_rustweb.sh` ALL PASS。
+- Web 门禁：`verify_rustweb.sh` ALL PASS（0 红）；部署后生产域 `probe_p3` 5/5 全过。
 - iOS 门禁：`verify_ios.sh` 全绿（产物语言包一项随本包重建转绿）。
 - i18n 深检：606 键零僵尸、同值 117 对全登记（新增 D8 前缀族认领）。
 - Web 探针（本机 headless）：`probe_md_bistate` / `probe_md_todo_toggle`
@@ -43,7 +43,9 @@ Web 与原生只在渲染/接线侧各接单点。
 
 ## 四、部署与交叉引用
 
-- Web 生产戳与部署账以 `deploy_web_batch8_20261206.md` 为准；本版 Web
-  侧改动（渲染一行 + 解析层）随下次构建生效。
+- **Web 已同批上线**：部署树 HEAD `9e90614`、生产戳 `f900a221d2`、
+  deployment `b9863b4a`，verify_live LIVE == ARCHIVE，四项改动的线上
+  实证 5/5 全过。部署账见 `deploy_web_p1p3_20261207.md`（前批
+  `deploy_web_batch8_20261206.md`）。
 - MD 预览现行口径见 `DESIGN.md` 编辑器节；排查原始矩阵为工作区交付件、
   未入仓。

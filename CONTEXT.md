@@ -77,12 +77,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `8af50a7820`**（部署树 HEAD `a6ba3d1a`）：
-  MD 双态（含分割线 / 块级公式）、待办预览翻勾、AL-7 落点与
-  Home/End 收本块、导出 HTML 圆勾选、导出图 MIME 嗅探补
-  `text/plain`，以及消费方套马收口后的线上复验全绿，已部署到
-  https://canopies-moment.pages.dev。批七游程重构与更早合流批
-  见 CHANGELOG；部署账见 `deploy_web_batch8_20261206.md`。
+- **Web 生产现行戳 `f900a221d2`**（部署树 HEAD `9e90614`，
+  deployment `b9863b4a`）：MD 预览 P1/P2/P3 十项整改随 0.9.127
+  同批上线——双端 MD 对齐（脚注双向可点、代码块横滚、链接协议
+  白名单、斜杠表 act/项序统一）与边界根治（行末 `\` 硬换行、
+  价格式不误判公式、Callout 标题走语言包、`==` 比较不误高亮），
+  已部署到 https://canopies-moment.pages.dev 并实测四项在线生效。
+  上一戳 `8af50a7820` 为 MD 双态批。部署账见
+  `deploy_web_p1p3_20261207.md`（前批 `deploy_web_batch8_20261206.md`）。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`
