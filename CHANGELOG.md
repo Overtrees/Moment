@@ -22,7 +22,14 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-07 · eaa624a2f2 — 重构波次 1 合入上线（现行生产戳）
+### 2026-12-07 · f463ca52d2 — 真机三缺陷修复批上线（现行生产戳）
+
+- 回车链三断点根治+AL-5 焦点转移提交、无痕横幅实底
+  避让、回收页卡绿色 toggle，附 CI 锁面纠错；
+  deployment `74c9a544`，verify_live 全等。
+- 账见 `deploy_web_fix3_20261207.md`。
+
+### 2026-12-07 · eaa624a2f2 — 重构波次 1 合入上线
 
 - C1 规则单源、C3 数据面、卫生清零三线合入 main 部署：
   deployment `ad5811e4`，verify_live LIVE == ARCHIVE，
