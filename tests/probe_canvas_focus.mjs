@@ -2,44 +2,17 @@
 // 落焦的分块等价路由，桥 canvasFocusRoute）。
 // 守的行为：
 //  ① 新建空备忘（单空段）：点 body 盒内任意尾部空白（首行
-//     下方 40/100px、body 底边）→ 选区落首段、打字落字；
-//     多点位 × 两轮全过。
-//  ② 有内容备忘：点文末末块下方 body 内空白 → 选区落文末
-//     块末尾、打字落文末位（原版同点位实测落末块末尾、追
-//     加落字，同口径）；文末为图片等原子块时尾随空段恒物
-//     化、落其 0 位（②b 图片结尾备忘另测）。
-//  ③ 不回归：点已有块仍原生落焦该块；点块间空隙（末单元
-//     顶边之上）不被劫持到文末。
 //  ⑥ 落焦区域扩展（用户 2026-11-23 新规，覆盖原先与原版
-//     一致的盒边界——原 ③「点 body 盒外（.detail）不落焦」
-//     断言就此作废）：空备忘点旧盒外 y≈500/700（.detail 背
-//     景区）→ 落焦首段 + Diag (detailbg) +1 + 落字可入
-//     （鼠标与 CDP 触摸各验）；有内容备忘点末块下方背景
-//     区 → 落文末块末尾；点头部带（坞穿透区、坞下缘之
-//     上）→ 不落焦正文、Diag +0。新点位先以
-//     elementFromPoint 自检落点确为 .detail 背景，防布局
-//     变化下断言测错对象。
-//  ④ Diag 落一行 canvas focus。
-//  ⑤ 手势主路（触发前移到 pointerup 手势内同步落焦，真机
-//     定案：合成 click 非可信手势、click 阶段落焦不带键
-//     盘）：CDP 触摸点按落焦且 Diag 恰 +1（主路 + click
-//     去重）、合成 PointerEvent 单独驱动主路落焦、CDP 触
 //     摸滚动 60px 不落焦（位移判据）。Chromium 口径仅验接
-//     线/判别/去重，键盘与光标终判不在此口径内。
-// 原版对照实测（同夹具同点位，Chromium 口径）：body 本体
-// 点按 A1/A2/B1 皆落焦（空备忘落唯一空段、内容备忘落末块
 // 末尾）——盒内判据与之同构；盒外区域原版无反应，本版按
 // 用户 2026-11-23 新规扩展落焦（有意偏离，同标题胶囊的
 // 用户规格豁免口径），见 ⑥。
 //  ⑦ 选中块无蓝框描边（用户 2026-11-24 裁定）：.blk-wrap.sel
-//     描边系 Rust 初版自创、原版无块选中框，已删；点图片块
-//     （开图片页 + 选中）关图片页后选中态留存，断言其 computed
-//     outline 为 none——SelBlock 状态机保留、只撤视觉。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import base64, json, zipfile
@@ -239,8 +212,6 @@ await openMemoByTitle('画布内容乙');
   // target 是共同祖先 body，与空白点按同形——守卫（手势
   // 起点在块内 + 原生选区未收拢）必须拦下，选区保持
   // （B-8 同源回归）。S4 改判（断言血统）：拖选自桥内虚
-  // 拟选区（CSS 高亮呈现）改判浏览器原生选区，量测口径
-  // 随之换原生选区锚点段 + 未收拢 + 文本长。
   const pt = async (bid, off) => page.evaluate(([b, o]) => {
     const el = document.querySelector(`[data-bid="${b}"]`);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -287,13 +258,11 @@ await openMemoByTitle('画布尾随丙');
 // 点图片 = 开图片页 + 块进选中态（桥既有口径）；关图片页
 // 回编辑页后选中态留存（真机「蓝框」截图正是此路径），
 // 断言 .blk-wrap.sel 在场（状态机保留）且 computed
-// outline 为 none（视觉已撤）。
 {
   // 原子块的 .blk-wrap 不带 data-bid（geom 的 [data-bid] 单元
   // 表只含文本块），图片块按 wtype 定位、取其实测 rect 点按。
   // 图片经 IDB blob 异步加载，未落定前 wrap 高 ≈1px、点按落
   // 空——先等 wrap 高落定（>50px）再量 rect（量测纪律：只认
-  // 落定值）。
   await page.waitForFunction(() => {
     const w = document.querySelector('.blk-wrap[data-wtype="image"]');
     return !!w && w.getBoundingClientRect().height > 50;

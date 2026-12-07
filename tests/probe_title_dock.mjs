@@ -2,30 +2,12 @@
 // 重定宽 + blur 重播 ed_scroll）。
 // 取证裁定（生产构建本地同字节服务 + Chromium 活体）：
 // 翻转本身正常（坞 class 翻 scrolled、meta 隐藏、与标
-// 题长度解耦），但 TitleController.sync_width 的触发集
-// 不含坞类翻转，胶囊保留大态陈值宽（193.8px）超过行模
-// 式可用宽（189 = 坞 269 − 头像 72 − gap 8），被
-// flex-wrap 挤到第二行，视觉与大态无异；活体派发一次
-// resize 即钳入行（充分性）。修法：观察者兼听坞 class
-// 翻转即重定宽（Diag ph=dockflip）、行态剔除已隐藏
-// meta 的宽项、标题会话结束按当刻 scrollY 重播
-// ed_scroll（堵 S7 抑制期的 resync 缺口）。
-// 守的行为：
-//  ① 三档标题（短 6 字 / 14 字截断档 / 27 字）× 长正
-//     文上滚：坞翻 scrolled、胶囊与头像同行（cy 差
-//     ≤4px）、胶囊宽 ≤ 行态可用宽；回滚恢复大态（宽回
-//     滚前值 ±2、恢复堆叠）；Diag 有 ph=dockflip 行。
-//  ② 空正文长标题：不可滚、坞不翻、胶囊保持大态、
-//     meta 可见（原版同场景亦不收缩、无分叉）。
-//  ③ 会话期程序滚动被 S7 抑制（坞不翻）；标题失焦后
-//     无新滚动事件、坞靠 blur 重播自行翻入行态且胶囊
-//     同行，scrollY 不被重播改动。
 // 用法: node probe_title_dock.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, zipfile

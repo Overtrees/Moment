@@ -2,16 +2,11 @@
 // 第一部分 斜杠面板锚定——长文档上/中/下三处 + 下半部带 +
 // 双栏两栏唤出，断言面板贴调用光标（下置间距 10）、翻转带内
 // 不溢出视口、窗滚/栏滚跟随重锚；链接表单继承锚点。
-// 第二部分 键盘删块不变量——键盘永不直接删除非文本块：
-// 选中卡退格/Del 不删、块首退格邻卡至多选中、音乐胶囊段首
-// 退格不删、跨块选区删除原子块存活；K5c/d/e 守 Ctrl+A 首
-// 尾外侧原子（端点间无原子、走非 K5 路径时 from_start/
 // to_end 不得连带丢弃文档首/尾原子，含覆打替换路径）；
-// 文本路径（合并/MD 源段）行为如基线。Chromium 口径。
 // 用法：node probe_slash_anchor.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -86,8 +81,6 @@ async function openMemo(page, id) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 800ms 落在 #mn-splash 覆盖窗内时，openSlashAt 的裸
   // mouse.click 被覆盖层吞、后续键入 '/' 落空（与 D-1
-  // 同根）。整替为等覆盖退场 + 编辑根动画落定（条件轮
-  // 询、上限 15s）。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -488,7 +481,6 @@ await p3.waitForTimeout(800);
 // （TRAIL_END_ATOMIC）内，打开不补尾随段——末单元仍是
 // 文本段，视频落在 to_end 外侧，非 K5 路径不得丢弃。
 // （图片/画廊等文末原子由 materialize_trails 补段后成为
-// 选区内原子、走 K5 存活，不能替代本例的判别面。）
 await openMemo(p3, 'kb-k5f');
 await setCaret(p3, 'k5f-1', 1);
 await p3.keyboard.press('Control+a');

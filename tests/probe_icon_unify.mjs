@@ -3,6 +3,7 @@
 // base 模式只量测并打印 JSON；after 模式另断言：每个量测点恰含一个
 // svg、无 emoji 字面、盒宽高与 baseline 同点 ±1px。Chromium 口径。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,6 @@ const base = process.argv[2] || 'http://localhost:8096/';
 const baselinePath = process.argv[4] || path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'icon_unify_baseline.json');
 const mode = process.argv[3] || (fs.existsSync(baselinePath) ? 'after' : 'base');
 const baseline = mode === 'after' && fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, 'utf8')) : null;
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

@@ -2,20 +2,11 @@
 // 焦点转移即提交 + iOS 回车链根治。覆盖：斜杠选
 // heading/todo/codeBlock 打字后点下方段/他块 → 原块转
 // 渲染态（md-hit 在位、mdsrc 消失）；负对照同块移动
-// 光标/开斜杠面板/Shift+Enter 不提交；iOS 事件模拟
-// （keydown Unidentified/229 + beforeinput
-// insertParagraph，isComposing true/false 两组）断言
-// 提交；compositionstart 后不发 compositionend 直接
-// 套用 → 回车不卡死；套用后不点击直接派发回车断言
-// 焦点在 mdsrc 且提交；list/code 非空回车续项续行负
-// 对照保留。风格仿 probe_char_md_transitions：ZIP 夹
-// 具导入 → ?open= 打开 → 真实点击/键盘，iOS 事件以
-// 合成派发模拟（真机键盘不可达，报告明示未实证项）。
 // 用法：node probe_md_blur_commit.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

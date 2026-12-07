@@ -2,29 +2,10 @@
 //  ① 退役：旧三钮（刷新/复制全部/清空）与 .diag-actions
 //     操作区零在场。
 //  ② 自动删除行：标签 + 开关（默认关、aria-checked=false）
-//     单独一行、行下说明原文在场且位于等级行之上；开启
-//     后 31 天前归档被清、2 天前归档保留、偏好落盘、
-//     Diag 落 autodel purged 1 结果行。
-//  ③ 等级行：单独一行、现值「全部」；点开四档选项，选
-//     「错误」后当天卡只剩 ERR 行（info/warn 行隐藏），
-//     选「警告」后 warn+error 可见、info 隐藏，偏好落盘。
-//  ④ 历史归档胶囊：文本格式 YYYY-MM-DD HH:mm，与种入
-//     归档的冻结时刻一致。
-//  ⑤ 视窗页（归档）：点胶囊进入——页头返回钮 + 标题
-//     「<胶囊文本>.log」+ 导出钮三件套齐，正文终端卡
-//     （绿字黑底 computed 实测）含归档行。
-//  ⑥ 导出：share 替身下点导出 → share 调 1 次、文件名
-//     = 标题、Diag 落 export ok 结果行。
-//  ⑦ 当天卡：返回 Diag 页后点当天卡 → 视窗页标题为今
-//     日日期 + HH:mm.log，正文含当天行；再返回回 Diag 页。
-// 种入走 addInitScript（app 读取前落 localStorage）：
-//  当天行 3 条（info / W 标记 warn / ERR error）、归档
-//  2 份（31 天前、2 天前，冻结时刻 at 决定胶囊文本与
-//  自动删除判定）；sessionStorage 旗防重复种入。
 // 用法：node probe_diag_ui.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

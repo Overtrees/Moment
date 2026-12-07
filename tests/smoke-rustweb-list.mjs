@@ -1,13 +1,13 @@
 // Rust Web 列表页冒烟：日期分组 / 标签 chips / 图片卡 / 折叠展开 /
 // 滑动置顶与删除（合成 PointerEvent，与真机同一通路）
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 // 造一份同日 4 条文本备忘的备份 zip（测折叠）
 execSync(`python3 - <<'PYEOF'

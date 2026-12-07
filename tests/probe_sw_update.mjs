@@ -2,40 +2,10 @@
 // 守的行为（用户 2026-11-24 拍板）：现行 SW 静默更新下，
 // 已打开页面一直跑内存旧版而用户无从知晓——外壳脚本检
 // 测到更新装好（installed 且已有 controller）时出底部提
-// 示条，点「点击更新」才重载到新版；首装绝不出提示；关
-// 闭后同一版本不再重复弹；展示/点击事件经 localStorage
-// 暂存（moment_swupd_pending_v1），应用启动时读入 Diag
-// 成 SWUPD 行（应用死了也不丢、下次启动补记）。
-// 手法：自带静态服务（同 harness 的 COOP/COEP/CORP 口
-// 径、no-store 防 HTTP 缓存掩盖换代）服务一份可变目录：
-// 先放「旧代」= 当前 dist 仅改 sw.js 的 VERSION 戳（缓
-// 存代与应用戳随之而异，模拟已带本功能的上一版），持
-// 久 profile 建 SW 后原地换成新代 dist，以
-// visibilitychange 触发 registration.update() 查更新。
-// 场景 A 点更新全链；场景 B 关闭后同版不再弹；场景
-// A/C 另守呈现收敛（2026-11-24 与应用 toast 统一）：
-// 提示条与同页注入的 .backup-toast 探针元素 computed
-// 逐项同值（浅色在 A、深色在 C）；场景 D 守外壳单态
-// 按下态自带（2026-11-25 加严：应用永不挂载时 tap
-// 高亮透明 + 圆角 999px，不靠应用全局规则兜底）。
-// 场景 A 点击后的观察点在同 context 第二页（同 profile
-// 核验终态），不在被重载页上等——定性与映射见 A 段注释。
 // 场景 E（2026-11-25 用户指定我方自测补）：模拟用户
-// 真实的一跳——旧代 = 现行 dist 原戳（其 index.html
-// 已带 5e9b9db 按下态口径），新代 = 同源码仅 VERSION
-// 戳递增；在旧代页面弹出的真实条上核按钮 computed
-// 绝对值（tap 透明 / 圆角 999px）、真实按压保持时
-// :active 底、关闭钮 :active 规则在位，再松开走完
-// 点击更新全链（第二页核验递增戳接管 + SWUPD 行）。
-// 定级边界：Chromium 只证 computed 口径与规则在位；
-// iOS Safari 触摸高亮的实际绘制形状 Chromium 证不
-// 了，属 inferred（依据 = computed 口径 + CSS 绘制
-// 规则），box 绿不等于真机结论。
 // 用法：node probe_sw_update.mjs [distDir]
-//   默认 rust/apps/web/dist（相对仓库根）；run_all_tests
-//   传入的 baseURL 是 http 串、本探针需自控服务换代而
-//   忽略之。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +20,6 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 const PORT = 8137;
 const BASE = `http://localhost:${PORT}/`;
 const OLD_VER = 'probeold01';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
@@ -179,21 +148,6 @@ cmpOk('A', await barVsToast(pageA));
 // 2026-11-24 关单）：原法在被重载页上 waitForFunction
 // 等标记消失，两轮实测（57f59539a3 / 7cc10b87d8 两构
 // 建）均卡死于此——重载实际发生、产品终态在同 profile
-// 第二页完全可达，但被重载页在 box 无头 Chromium
-// （headless shell 1255）下渲染进程无响应（evaluate /
-// 截图 50s+ 无回、无 crash 事件），属 harness 面而非
-// 产品面；真机侧该重载路径已实活。故点击仍在原页走
-// 真实鼠标点（手势链不打折），其后一概不在原页观察。
-// 旧断言 → 新观察点映射：
-//   「点击后重载到新文档」+「重载后新代缓存接管」
-//     → A2 直读 registration：新 SW activated、无
-//       waiting、controller 在场；缓存含新代且不含旧
-//       代（旧断言仅 includes 新代，新法略强）；
-//   「Diag 补记 SWUPD shown / clicked」
-//     → A2 读同 profile localStorage：暂存 drain 在任
-//       一新启动发生、行落盘后与具体页面无关；
-//   「重载后提示不再出现」
-//     → A2 在新代下启动后不出现 #mn-swupd。
 const btnBox = await pageA.locator('#mn-swupd .mn-swupd-btn').boundingBox();
 await pageA.mouse.click(btnBox.x + btnBox.width / 2, btnBox.y + btnBox.height / 2);
 const pageA2 = await ctxA.newPage();
@@ -256,7 +210,6 @@ await ctxC.close();
 // 呈方形后加严）：拦截应用 JS/wasm、应用 CSS 永不注
 // 入时，外壳钮的 tap 高亮仍须透明、圆角仍须胶囊形——
 // 不得靠应用 base.css 全局 * 规则兜底（修复前本场景
-// 量得 UA 默认 rgba(0,0,0,0.18) + 圆角 0px）。
 {
   const brD = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
   const pageD = await brD.newPage();
@@ -289,9 +242,6 @@ await ctxC.close();
 // 旧代 = 现行 dist 原戳（= 生产 518f101dcf 同源、条的
 // HTML/CSS 即已修口径）；新代 = 同源码仅戳递增
 // （NEWER_VER = 本代戳 + 'e'，造版手法同 A/B/C、
-// 不动任何业务码）。按下态在真实条上量：动作钮走
-// 真实鼠标按压保持读 :active computed，关闭钮只查
-// :active 规则在位（实压松开会把条关掉、断链）。
 const NEWER_VER = newVer + 'e';
 stageGeneration(newVer);
 const dirE = fs.mkdtempSync(path.join(os.tmpdir(), 'swupd-profE-'));

@@ -2,14 +2,10 @@
 // 数据全取现成 moment_backup_history（不加新存储）：
 //  ① 无成功导出史 → 设置行副文案 =「尚未导出过备份」；
 //  ② 2 天前成功导出 → 副文案含上次备份时间 +「2 天前」，
-//     无警示段；
-//  ③ 10 天前成功导出 + 期间有编辑（种子备忘 updatedAt 为
-//     当前时刻）→ 副文案追加警示段；进备份页有超期横幅；
-//     Diag 有 freshness stale shown 结果行。
 // 用法：node probe_backup_fresh.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

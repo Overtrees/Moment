@@ -2,16 +2,8 @@
 // 复现用户设备状态——旧版外壳的 SW 已装机（VERSION 与
 //  wasm 戳同值、index-only 部署后 sw.js 字节不变），服务
 // 端 index 已换新。验导航实际拿到哪一版：
-//  A 相：旧 index（8f0da051，theme #2379DC、无
-//    MN-ROOT-GEN）首访，SW 装机并接管；
-//  B 相：服务端 index 换新（c5186325，theme #3594F5、
-//    MN-ROOT-GEN 在位），sw.js 字节一字不变（VERSION
-//    同为占位戳）——重载与新开页签各验运行文档签名；
-//  C 相：断网重载，验缓存回落的是最新已缓存版（新版）。
-// SW 源码口径（网络优先导航）若成立，B 相必即时新版、
-// 陈旧外壳证伪；若 B 相仍旧版，则真机「问题依旧」主因
-// 在此、须另行根治（如 index 部署联动 SW 版本）。
 import { chromium } from 'playwright-core';
+import { exe as CHROME_EXE } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +12,6 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME_EXE = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const NEW_HTML = fs.readFileSync(path.join(ROOT, 'rust/apps/web/index.html'), 'utf8');
 const OLD_HTML = execFileSync('git', ['-C', path.join(ROOT, '..', 'Moment'), 'show', '8f0da051:rust/apps/web/index.html'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
 const SW_JS = fs.readFileSync(path.join(ROOT, 'rust/apps/web/sw.js'), 'utf8').replace('__VERSION__', 'framesr2');

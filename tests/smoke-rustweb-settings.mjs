@@ -1,9 +1,9 @@
 // Rust Web 设置页冒烟：结构完整性（外观/数据/关于）+ 文字大小
 // 三档（root rem 缩放全应用）+ 备份页结构 + 诊断入口
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();

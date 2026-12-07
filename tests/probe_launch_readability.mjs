@@ -2,38 +2,10 @@
 // （audit_web_launch_readability，2026-12-01；对象面
 // 2026-12-01 开屏复刻后收窄）：原对象中的恐龙启动层
 // （.splash / .spinner / .countdown-text）已随开屏复
-// 刻退役（新开屏 = 原生矢量复刻、无外壳文字面，其呈
-// 现/时序/减动效由 probe_splash_replica 守），本探针
-// 只余同面外壳文案：救援条 #mn-rescue-bar、救援面板
-// #mn-rescue、更新条 #mn-swupd。量法双口径：
-//  ① computed 口径——getComputedStyle 取前景色/字号/
-//     字重/行高，背景按级联合成公式算 WCAG 相对亮度
-//     对比度（报告表用）；
-//  ② 像素口径——整页截图（DSF 3）经 canvas 解码，在
-//     元素 border-box 内采样本：前景核 = 与 computed
-//     前景色 RGB 距离 ≤48 的像素中值，背景 = 其余像
-//     素最大色簇中值；对比度自采样值算（本探针断言
-//     口径，玻璃/渐变/叠压的最坏点由真实合成像素兜底）。
-// 基准：WCAG 2.1 AA——正文 ≥4.5:1、大字（≥24px 或
-// ≥18.66px 粗体）≥3:1、状态指示图形 ≥3:1（§1.4.11）；
-// 项目口径同向（tokens.css U4：浅色次级文字按 AA 加
-// 深至 --text-secondary #68686d）。
-// 被测页只取外壳（index.html 单文件伺服，moment-web
-// .js 缺失 → 应用永不挂载、开屏覆盖层长驻 = 慢加载
-// 长驻态本体；救援条由 12s 看门狗自然出条、面板走
-// ?rescue=1 直达、更新条按生产脚本同构挂载）。
-// 断言锁（落定态）：
-//  L3 .mn-rescue-snap-title 像素对比度 ≥4.5（浅/深）；
-//  L4 主文案健全：救援条正文 / 面板标题 / 面板说明 /
-//     快照正文 / 更新条正文 ≥4.5（浅/深）。
-// （L1/L2/L5 随恐龙启动层退役消解，登记于
-// feat_web_splash_replica 报告；新开屏自有图形的对
-// 比度量测在 probe_splash_replica S3。）
-// Chromium 口径（box）；真机终判 = iPhone 冷启目检。
 // 用法：node probe_launch_readability.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8137/';
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

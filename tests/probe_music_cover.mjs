@@ -2,23 +2,10 @@
 // 背景（2026-11-25 用户真机截图确诊）：Worker /meta 给 Apple Music
 // 的 cover 是 mzstatic 1200x630wp-60.jpg——苹果把方形封面垫进
 // 1200×630 近白画布（实测底色 248,248,248、封面本体只占中间约
-// 36% 宽），成品卡 object-fit:cover 铺满也救不回：白是图片内容。
-// 修复：proxy_img 把 mzstatic 的 <w>x<h>wp[-q] 末段归一为
-// 600x600bb 方形变体。本探针锁：
-//   ① 渲染 src 解码后末段为 600x600bb（归一生效）
-//   ② img natural 为方形（600×600）
-//   ③ img rect 与 .lkc-cover rect 一致（铺满、无留白几何）
-//   ④ 封面区左缘像素为封面本体色（叶片绿）而非近白（截图取色）
-//   ⑤ 深/浅两色各测一遍；容器 computed background 仅记录（--border-color）
 // 夹具：与用户同款——知了/陳默之 Apple Music，meta.cover 即 Worker
-// /meta 实测返回的 wp URL（2026-11-25 直查 Worker 记录）。
 // 用法：node probe_music_cover.mjs [base]
-// 口径注记：本探针恒自带纯静态服务（无 COOP/COEP）服树内
-// dist——量测对象是 Worker /img 的真实外图，该响应无 CORP
-// 头，在 COEP require-corp 的服务（如 run_all 的统一服务）
-// 下会被浏览器拦死、img 永不 complete（假红，musicfix 轮
-// 已有同型注记）。argv 的 base 因此不采用。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -37,7 +24,6 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(8183, r));
 const base = 'http://localhost:8183/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 let fails = 0;
 const ok = (name, cond, extra = '') => { console.log((cond ? '✓ ' : '✗ FAIL ') + name, extra); if (!cond) fails++; };
 

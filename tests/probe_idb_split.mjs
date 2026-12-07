@@ -2,23 +2,8 @@
 // 验收锁。三段：
 //  ① 写放大实测：旧形态大库（40 篇 × 约 20KB）种子 → 新版
 //     首启拆条迁移（Diag IDB split-migrate ok memos=40、盘
-//     上 memos_json 删除、memos 店 40 条）→ 深链打开一篇真
-//     实键入一字 → persist 结果行 IDB save_memo ok up=1 del=0
-//     bytes=<单篇量级> full=false（与整库量级差一个数量级
-//     以上，断言 bytes ≤ 整库/8 且 ≥ 单篇下限）。
-//  ② 存量迁移无损：同 profile 先以旧版 dist 跑旧库（3 篇），
-//     注销 SW/清缓存后换新版 dist 打开 → split-migrate 落地、
-//     组装内容与旧版落盘逐篇深相等（顺序 id 列亦相等）、列
-//     表三篇标题在场；再启一次走分条路径、无 split-migrate
-//     行（幂等）。
-//  ③ 导入原子性：新版下以设置导入大 ZIP（25 篇 + 25 个
-//     300KB 附件，拉长 save_all 单事务窗口），确认导入后
 //     以不同延迟多次整页关闭（杀页），每次重开后状态必须
-//     是「导入前」或「完整导入后」二者之一，绝不允许混合
-//     态（篇数与附件数不匹配 / 部分篇在场）。
 // 用法：node probe_idb_split.mjs [newDist] [oldDist]
-//   oldDist 省略时②段以 newDist 充旧版（仅验拆条幂等，迁移
-//   对照降级为同版重跑，报告中注明）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -297,7 +282,6 @@ function makeMemo(id, title, text, i) {
   // zip 炸弹防护 MAX_ZIP_BYTES=50MB（core::backup_zip），
   // 刻意压在上限内把单事务窗口拉宽，150ms 杀页应落在事
   // 务中段——回滚到基线态是单事务的直接证据（旧三事务
-  // 形态此杀必留半成品）。
   const NH = 45;
   const hugeMemos = Array.from({ length: NH }, (_, i) => makeMemo('huge-' + i, '巨型篇' + i, '巨型正文' + i, 40 + i));
   const hugeAtts = {};

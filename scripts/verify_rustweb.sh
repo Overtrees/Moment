@@ -3,210 +3,56 @@
 # 不起浏览器，只核对源码与构建产物的结构性不变量——
 #   1) 五个语言包键集完全一致；
 #   2) 样式四模块齐全，且 main.rs 的 include_str! 拼接顺序
-#      为 tokens → base → editor → panels（顺序即级联顺序，
-#      错位会静默改变样式优先级）；
-#   3) dist 产物齐全（壳/wasm/胶水/sw/lang/manifest/图标）；
-#   4) dist/sw.js 的 VERSION 戳与当前 wasm md5 前 10 位一致
-#      （构建脚本按此口径打戳，不一致 = 产物不是同一次构建）；
-#   5) 已移除概念残留扫描：五包全部「值」与设置/备份 UI 源码
 #      字符串中不得再出现已移除概念的词表（见下方第 5 节
-#      RESIDUE 词表）；纯内部注释、Diag 字符串、键名本身不算
-#      残留，不在扫描面内。
-#   6) 标题面构造门禁：标题源码与标题 CSS 规则禁内距左右
-#      分写（对称由 padding-inline 单值构造保证）；旧标题
-#      桥符号（titleText/titleLatch/syncTitleLayout）全域
-#      零残留。
 #   7) i18n 深检：同一键的 {占位符} 集合五包必须齐平
-#      （硬门禁——占位符是 tf() 插值面，漏写/多写会让该
-#      语言渲染缺量）；键在 Web src 全域（键界正则）与
-#      原生 App 的 Lang.t/Lang.tf 字面引用面均零命中 =
-#      僵尸键（硬门禁——删键或补引用）；非中文包与
-#      zh-CN 同值且含汉字 = 疑似漏译，仅警告（繁简
-#      同字/专名同形多为正常，不判失败）。
-#   8) dist 体积预算门（批 13 P-D4）：dist 总字节与 wasm
 #      字节不得超过预算（见第 8 节常量与依据注释）。
-#  12) 页面过渡统一机制静态锁（2026-11-24 顶栏根治）：
 #      栈式快照交接已整套退役——styles 不得再有
 #      .page-leaving 规则、main.rs 不得再有
-#      stack_current_page/render_leaving_page 标识符与
 #      page-leaving 渲染串；全部 on_back 必须经
-#      Nav::go_back（返回提交点语义），且组件页提交打点
 #      （TRANS … -> committed）必须在场。行为侧由
 #      probe_page_transitions ⑤⑥⑦ 段守（见 TESTING.md）。
-#   9) 串行同帧防回归静态锁：编辑→列表离页舞台
 #      .editor-stage.leaving 不得含 position:fixed（须在
 #      流内）；main.rs 列表渲染分支必须以
-#      editor_slot.is_none() 为门。两条锁 #14 重叠交接
 #      不得回归（行为侧由 probe_page_transitions 的防
 #      回归判据组（串行同帧语义）守，见 TESTING.md）。
-#  10) 备份确认底表进场无位移静态锁：styles/panels.css
 #      的 @keyframes sheetIn 规则块内不得出现 transform
 #      声明（进场只许 opacity 淡入）；.backup-modal 的
 #      animation 声明必须仍指向 sheetIn（防整条动画被
-#      误删或换名绕过）。位移动画与底表底部全幅渲染
-#      冲突、为确认弹窗底部实心栏的真机定案根因。
-#  11) 根色写入收口静态锁（2026-11-24 图片页化后改）：
-#      editor 模块（editor.rs + editor/ 子模块）中
-#      apply_root_bg 只准以两处既有先行写入
-#      点的形态存在（先行值 = effective_bg 直算、与 App
-#      派生同值，以变量落盘），出现次数恰为 2 且形态全
-#      合——新增直调点、旧形态直调、注释提及一律判红；
-#      src 全域禁已退役符号残留（压暗栈/浮层在场派生输
 #      入/LBX 打点已整删，代码与注释均不得复现）。
-#  13) 救援层呈现收敛静态锁（2026-11-24 救援层与现行
 #      机制统一）：index.html 外壳救援面板不得再自成
 #      一套——(i) 遮罩 #mn-rescue 必须 transparent（与
-#      备份确认弹窗同口径、无压暗），退役压暗值与旧
-#      玻璃浅值全文件零残留、底表玻璃两值在外壳各只
-#      许出现三次（面板卡 + 两条提示条 @supports 复
 #      刻各一）；(ii) 面板卡底色必须与确认弹窗底
-#      表底色逐值相等——底表 .backup-modal 取
-#      var(--glass-overlay-bg)，卡按 tokens.css 该令
-#      牌四值级联（基础浅/深实色 + @supports 浅/深
 #      玻璃值）同序同值复刻（用户 2026-11-24 改判：
-#      取底表同款、不再取页根色），滤镜同口径逐段
-#      对齐 --glass-overlay-filter（玻璃段同值、基
-#      础/降级段 none，2026-11-25 卡补模糊）；(iii) 进场必
-#      须指向 mnRescueIn 且时长 0.25s（底表
 #      --motion-sheet 同口径），关键帧块内不得有
-#      transform（仅 opacity 淡入）；(v) 两条提示
-#      条（SW 更新条/救援条）样式与应用 toast
 #      （.backup-toast）逐值对齐（用户 2026-11-24
-#      指示）：底色八值全级联（令牌四值 + base.css
-#      提实四值）、滤镜/边框/圆角/字色/进场关键帧
-#      与 toast 同值，旧条值（0.85/0.88 玻璃、20px
-#      圆角、0.28s 旧曲线、旧阴影）零残留；按下态
-#      扩锁（2026-11-25）：两条四钮 + 救援面板钮须
-#      自带 tap-highlight 透明/圆角/:active（与令牌
-#      同值），应用 .undo-toast-btn 同步同口径——
 #      外壳不得靠应用全局 * 规则兜底 tap 透明。
-#  14) 桥 JS 语法门（批 14 P-D5 合流项）：src/editor/js/
-#      editor.js 经 include_str! 装载，Rust 侧只当字符
-#      串、语法错 cargo 不拦——以 node --check 为唯一语
-#      法门；node 不在 PATH 时打印跳过、不判红（无 node
-#      的 CI 环境同口径）。
-#  15) SQLite 阶段二静态锁：存储 Worker crate 与 persist
-#      门面在位、build.sh 的 MOMENT_SQLITE 构建段与 sw
 #      CORE 注入串在位、消费面调用点不得再直引 idb 存
-#      储函数（blob_url 纯函数除外，经 persist 门面）；
-#      dist 为 sqlite 构建时另核 Worker 资产齐全且三条
-#      资产都在 dist/sw.js 的 CORE 清单内。2026-11-25
-#      无痕定案续锁：install 失败结构化分类（Worker 按
-#      步位、occupied 只认 handle 步）、Unavailable 转
-#      轨与会话 IDB 降级标记、默认池探用解析在位，旧文
-#      案子串匹配 install_error_kind 零残留。
-#  16) 真块型转换产出静态锁：2026-12-06 双态合流批退役
 #      （MD 双态整替真型产出，判据面归 §83/§84）。
-#  17) 跨块选区外侧原子存活静态锁（fix_web_xsel_edge）：
-#      replaceRange 两条路径（K5/非 K5）重组时端点外侧
 #      块的存活只许经 model.rs 的 outside_survives 契约
-#      单点（定义恰一处、ops.rs 两路径 from/to 两侧共
-#      4 个调用点），路径自带条件（!from_start ||
-#      is_atomic_class 形态）零残留——防回潮再现「非 K5
-#      路径按 from/to 标记连带丢弃文档首/尾原子」的数据
-#      丢失（行为侧由 probe_slash_anchor K5c/K5f 守）。
 #  21) 浅色默认背景同源锁（2026-11-28 裁定；启动面
-#      2026-12-01 开屏复刻改判、2026-12-02 开屏页化再
-#      改判 feat_web_splash_rust_page）：根令牌
-#      --primary-bg 浅色值 = #DAE3F0（深色 #000000 不
-#      动）；编辑器默认底（tokens --color-editor-bg 与
 #      editor.rs effective_bg 字面量）必须与令牌值恒
-#      等；启动面与令牌脱钩——根背景 = 生成器自原生
-#      矢量源派生的 CSS 渐变（MN-ROOT-GEN 段、底色 =
-#      上边缘衔接值），静态 theme-color 摘除（开屏期
-#      缺席、claim 由应用 distribute_theme_color 创
-#      建），交接 = apply_root_bg 内联撤 image 同拍回
 #      根值（静息值与令牌恒等在本节对账）；旧值
 #      #f2f2f7 在 styles 全域零残留、index.html 只许
-#      救援深色前景恰 2 处、src 引号字面量零残留；
-#      旧编辑器默认底 #fafafa 在 styles 与 editor.rs
-#      零残留。
-#  22) 启动缓存面静态锁（fix_web_boot_latency）：胶水
 #      JS 与 wasm 必须内容寻址命名（指纹 AF = 两件内容
-#      对 md5 前 10 位，复算对账）、dist 三面（index
-#      引用/sw CORE/胶水内 wasm 引用）同指指纹名且裸名
 #      零残留；dist/_headers 必须给两件指纹资产与
 #      /snippets/* 恰三条 immutable 长缓存规则且不得
-#      给枢轴（index.html/sw.js）设 immutable；sw.js
 #      源码的指纹缓存优先分支必须在网络优先分支之前；
-#      构建口径锁：rust/Cargo.toml [profile.release]
 #      的 lto/codegen-units/strip 三键形态不得漂移。
-#  23) 画廊有图态添加瓦 + file input 复位 + 媒体几何
-#      令牌锁（fix_web_gallery_add，原编号 22、合并
-#      时改编）：添加瓦呈现门（卡编辑态、格网末格）
-#      与添加路由同源（空态瓦/添加瓦共用分支 + 格网
-#      非图区兜底、同发 galleryAdd）；常驻 file input
-#      选后复位 value 在位；媒体几何单一令牌
-#      --media-gap 恰一定义、两 gap 恰两消费，36px
-#      媒体边距与宽屏死覆盖零残留。
-#  24) 玻璃单点锁（fix_glass_blur_census）：tokens.css
 #      三档罩层级联 = 用户再改判透出值（三档统一
-#      16%）、滤镜级联、@supports 守卫、三样式文件
-#      backdrop-filter 标准/前缀成对。
-#  25) 设置页分区重组锁（fix_settings_reorg）：外观（文字
-#      大小/语言）→ 数据 → 使用技巧（独立栏）→ 关于的
-#      段内键序与拆键（组头 settings.tips / 行
-#      gestures.title）单点归属。
-#  26) 诊断归档日期卡片锁（feat_diag_archive_date_
-#      cards）：胶囊零残留、容器纵列、一行一卡（内距
-#      12px 16px、radius-20、计数右置次级色）；计数走
-#      diag::count_label 紧缩单点（式与边界测试表锁）。
-#  27) 补丁债批五·Web 收口单点锁（repay_patch_debt_5）：
-#      五个 proven 逐字重复的单点归属与零残留——B-1
 #      HTML 转义只许 core escape_text/escape_attr（本地
-#      转义 fn 与内联 replace 链全域零残留）；B-2 清单
 #      MIME 查询只许 blocks::att_type_in_manifest；
 #      B-3 分享/下载链只许 share 模块（js_error_name
 #      恰一、JS-eval 分享串零残留）；B-4 时间基础只许
-#      timeutil（now_iso / days_from_civil / 本地戳格
-#      式各恰一定义）；B-9 fnv1a_64 / library_hash 只
-#      许 moment_core::hash（storage 保名再出口、web
-#      本地复刻零残留）。行为面由各单点的单元测试与
-#      tree 浏览器回归守（见报告）。
-#  28) 图文卡满宽 + SVG 解码锁（fix_web_imgtext_fill）：
-#      .img-text-card 显式 width:100%、图区 468 钳双处
-#      同值、cover 四件；BlobMedia 的 SVG typed Blob
-#      URL 单点（imgsize::is_svg 分流）。
-#  29) 浮动面安全区两侧公式锁（fix_web_float_safearea_
 #      sides，2026-11-28）：救援普查 §3 登记的层外同病
-#      面（外壳 #mn-swupd、应用 .backup-toast、只读横幅
-#      .storage-readonly-banner、手势提示条 .gesture-hint、
-#      存储阻断面 .storage-blocked、错误徽章/面板
-#      .eb-badge/.eb-panel、诊断导出钮 .diag-export-btn）
 #      两侧不得再写死 px——贴边条/横幅两侧须
-#      max(16px, env(safe-area-inset-left/right))、单右
-#      锚面右须同式、阻断面 padding 两侧须
-#      calc(env + 24px)（与其顶/底同式），写死残留判
 #      红。编号说明：本线自带 §25，0.9.69 合并时
 #      §24–§28 先到、本节顺延改号 §29。行为侧由
-#      tests/probe_float_safearea.mjs 守（tree 刘海视口
-#      实测）。
-#  30) 编辑态选图换面锁（fix_card_edit_image_transitions）：
-#      BlobMedia 反应式重载 + 代际守卫、gallery 瓦随项
-#      键、选图预登记尺寸。
-#  31) 图片重进占位闪根治锁（fix_image_card_skeleton_
-#      flash）：BlobMedia (fid, gen) 媒体缓存 + 同步种
-#      子 + 探查先行 + 成功回填。
-#  32) 编辑器顶行簇安全区派生静态锁
-#      （fix_web_editor_toprow_safearea；编号说明：本线
+#      tests/probe_safearea.mjs seg_float_safearea 守（波次2 三支合一，tree 刘海视口
 #      自带 §26，0.9.70 合并时 §24–§31 先到、本节顺延
 #      改号 §32）：顶行横向 inset 变量对（--editor-top-
-#      inset-left/right）tokens.css 单点定义、值 =
-#      max(16px, env(safe-area-inset-*))；三类消费方
-#      （.editor-fab 左右、菜单/导出面板共享规则 right、
-#      .editor-title-dock 两侧 calc(+46px)）全走变量派
-#      生；簇内规则块（剥注释后作用域提取）left/right
-#      写死数值零残留。行为量测由 tests/probe_editor_
-#      toprow_safearea.mjs 守（tree Chromium 横竖屏）。
-#
-# 【文案规矩（后续批次有据可依）】
+#      seg_editor_toprow_safearea 守（波次2 合并）（tree Chromium 横竖屏）。
 # - 任何文案变更必须五个语言包同提交：键齐平只是底线，
-#   「值」也要逐包核——某包值里残留旧表述同样算遗漏。
-# - 某概念被拍板移除时，除了删 UI 与键，还要把该概念的
-#   特征词加进下方第 5 节的 RESIDUE 词表，让门禁长期守住；
-#   词表增删只在该节维护，别散落到其他检查里。
 # 用法：bash scripts/verify_rustweb.sh [dist 目录]
-# 退出码：全部通过 0，任一失败 1。
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WEB="$ROOT/rust/apps/web"
@@ -237,8 +83,6 @@ PYEOF
 # 改判（slim/wasm-equal-cut）：装载经 build.rs 的 OUT_DIR 剥注释
 # 副本，include 形态随之变更；本节锁的是模块齐全与拼接顺序
 # 本体，判据不变。再改判（feat_web_splash_rust_page）：开屏
-# 页化新增 splash.css（开屏页样式随应用样式同链装载），拼
-# 接序尾加 splash。
 for m in tokens base editor panels splash; do
   [ -f "$WEB/styles/$m.css" ] || bad "样式模块缺失：styles/$m.css"
 done
@@ -280,7 +124,6 @@ fi
 # 词表维护处：概念被移除时把特征词加进 RESIDUE_WORDS。
 # 注意：裸词 "Drive" 不入表——backup.icloud_note 里的
 # "iCloud Drive" 是现行有效文案（用户拍板保留的静态说明行），
-# 谷歌概念由 谷歌/Google/谷歌云/云端同步/云同步 特征词覆盖。
 python3 - "$WEB" <<'PYEOF'
 import json, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -337,9 +180,6 @@ PYEOF
 # 6a) 标题面禁内距左右分写：标题的左右对称由「padding-
 # inline 单值」构造保证，控制器源码（title.rs /
 # title_controller.rs）与标题 CSS 规则里不得出现
-# padding-left/right 或 paddingLeft/Right 分写。
-# 6b) 禁旧标题桥符号残留：titleText / titleLatch /
-# syncTitleLayout 是已删除的多写者桥协议，src 全域（剥
 # 行注释后）不得再出现——出现即说明旧写者被带回。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
@@ -390,255 +230,43 @@ PYEOF
 # 7d) 重复键（2026-12-07 卫生清零立）：JSON 后值覆盖使重复
 # 键解析后不可见，加载时查原始键序，任一重复判失败；口径
 # 全文见共源文件头 7d。
-# 7a) 占位符跨包一致：{name} 是 tf() 的插值面，某包漏写
-# 或多写会让该语言渲染缺量/多量，同一键的占位符集合
 # 五包必须齐平。
-# 7b) 僵尸键：键在消费面零命中 = 无代码引用，判失败，
-# 删键或补引用。消费面有二、取并集：（i）Web src 全域
-# （*.rs）以键界正则（前后非 [A-Za-z0-9_.]——下划线与
-# 点同属键内字符，防 list.expand 命中 list.expand_n 一
-# 类前缀误报）；（ii）原生 App（rust/apps/ios/app 的
-# *.swift）——语言包自原生 i18n I1 起同时供原生消费
-# （构建时原样拷入 .app/lang），Swift 侧只认
-# Lang.t(/Lang.tf( 调用实参内的纯字符串字面量。
-# 动态键口径（2026-11-27 CI 连红根治，旧「实参字面量扫描即完备」已证伪）：
-# Swift 侧存在三类动态引用，字面量扫描误判为僵尸：
-#  D1 计算属性/函数返回字面量键、调用方 Lang.t(变量)——
-#     bridge.linkStateKey（switch 返回 bridge.state_*）；
-#     循环变量取自同域字面量数组（slash.group_*）；
-#  D2 Lang.t("前缀" + 变量) 拼接——scopeName 的 "bridge.scope_" + scope，
-#     scope 值域来自配对协议（中继 bridge/relay/worker.js 枚举
-#     write/ops、默认 read），Swift 内无字面量；
-#  D3 键作函数参数传入、函数内 Lang.t(参数)——
-#     weatherCard(titleKey:/hintKey:) 的 settings.weather_* 四键。
-# 解析规则：声明体 return 字面量 / 同域 for-in 字面量数组 /
-# 调用点实参字面量 / 前缀+后缀（后缀取自 Swift + 中继 JS 语料，
-# 仅当前缀+后缀恰为包内键时认领）。D2 后缀语料法有误报可能
-# （无关字面量恰等于某后缀会掩盖真僵尸），故每条动态认领
-# 都逐条打 log 供复核；新增动态形态时须同步扩展本节解析。
-# 与键同名的巧合串（如文件名 "export.pdf"）不在 Lang.t 实参
-# 内、不算引用。
-# 7c) 疑似漏译仅警告：非中文包值与 zh-CN 完全相同且含
-# 汉字——繁简同字/专名同形多为正常，只列示不判失败。
-# 已逐键定性并登记于 scripts/i18n_7c_exemptions.txt 的
 # 同值对只计豁免数、不再列示；登记集与实算集的恒等由
 # verify_ios.sh [9] 组棘轮断言。
-# 实现共源（2026-11-27 移植批）：本节 python 已抽为
-# scripts/i18n_deep_check.py，verify_ios.sh [9] 组同读
-# 同一实现（bridge.pair_expired 从原生无此门滑过被 CI
 # 抓到后立）；本节只调用，禁止在此再嵌副本。动态形态
-# D4（声明体拼接）/ D5（Lang.t(函数调用)）/ D6（成员绑
-# 定溯源）为同日扩展，D7（数据表 *Key 字段认领）为
-# I4/I5 批（2026-11-28）扩展，口径全文见共源文件头。
-python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
-[ $? -ne 0 ] && FAIL=1
+# CI 单跑（波次2）：MOMENT_I18N_DEEP_DONE=1 表示本 CI 已由另一门跑过深检
+if [ "${MOMENT_I18N_DEEP_DONE:-}" = 1 ]; then
+  echo "✓ i18n 深检 CI 单跑：已由同 CI 前置门执行，跳过重复"
+else
+  python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
+  [ $? -ne 0 ] && FAIL=1
+fi
 
 # --- 8) dist 体积预算门（批 13 P-D4，只落门禁不切构建） ---
 # 预算依据：构建 cf1420c69b 实测 dist 总计 4,821,730 B、
 # wasm 3,402,741 B，预算取实测 +5% 取整。体积结构性下降的
 # 两项已登记待启用（本批不切换）：① build.sh 加 wasm-opt
-# -Oz——须链尾全量冒烟背书后另行固化；② 图标出 192/512
-# 压缩档（现单文件 Mynoteicon.png 约 1.25MB，占 dist 约
-# 26%）。启用任一项后按新实测下调预算并更新此注释。
-# 2026-11-24 重定基线：其后功能增长（第五/六轮链尾各批、
-# 批 11 性能、封面统一派生、批 12 W-3 天气）使 wasm 达
-# 3,589,923 B、dist 5,017,371 B（构建 8a987721e0 实测），
-# 增长逐项可归因、非异常膨胀；预算按同口径（实测 +5%）
-# 重定。批 12 后续项再增长时按实测续更此注释。
-# 2026-11-24 再重定：8a987721e0 之后落地的 B 组余项、
-# 去兼容第四/五步（模型单形化 + manifest 类型建模）、
-# SW 更新提示、救援层与 panic 取证钩使 wasm 达
-# 3,774,658 B、dist 5,241,206 B（与现行生产构建
-# 57f59539a3 同尺寸实测），逐项可归因；预算按同口径
-# （实测 +5%）续更。
-# 2026-11-25 再重定：现行生产 95e831830d（wasm
-# 3,868,039 B）之后落地批 14 二轮拆分（editor 模块树
-# 拆分、二分实测 3556cfc 构建 wasm 3,905,726 B）与
-# Diag 页改版（存储升级：等级维/按天归档/自动删除/
-# 视窗页导出 + DiagLogPage 新页）使 wasm 达 3,995,786 B、
-# dist 5,466,709 B（本机构建实测），增长逐项可归因；
-# 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
 WASM_BUDGET=4431872
 # 2026-12-07 修复批线 1 续更（fix_md_enter_blur_commit）：
 # 实测主 wasm 4,425,502 B，超旧预算 4,407,296 B 共
 # 18,206 B；归因 = 组字复位/beforeinput 主路/焦点转移
 # 提交判定/Diag L1 决策链/骨架 nbsp 等 Web 面增量，
-# 逐项可归因。按 8 KiB 粒度续加 24,576（3×8 KiB）→
-# 4,431,872（实测 +6,370 B 余量）；DIST 未触顶不动。
-# 2026-12-06 MD 双态/待办翻勾/块级公式批续更（90d3294c
-# + ac6a7cb9 等）：干净重建实测主 wasm 4,405,154 B，超
-# 旧预算 4,399,104 B 共 6,050 B；归因 = 待办预览翻勾、
-# divider 双态、slash mathBlock、预览勾选源码去 disabled
-# 等 Web 面增量，逐项可归因、非异常膨胀。按立门口径的
-# 8 KiB 粒度续加 8,192（1×8 KiB）→ 4,407,296（实测
-# +2,142 B 余量）；DIST 未触顶不动。
-# 2026-12-04 体积根治重定标（chore/wasm-size-govern，
 # govern_wasm_size_20261204.md）：构建链固化两项结构性
-# 杠杆——build.sh 加 binaryen 133 钉版 wasm-opt -Oz 后
-# 优化段（批 13 登记待启用多年、本批落定；主/Worker 两
-# 产物、特性开关限目标可发集）+ build.rs CSS 空白折叠
-# （chore 审计已验未落的第二顺位杠杆）。tree 同机构建
-# 实测主 wasm 4,185,903 B（治理前批四合并实测
-# 4,772,590、−586,687/−12.3%：wasm-opt ≈−571 KB +
-# CSS 折叠 −15,448，逐项可归因）；dist 7,067,908 B。
-# 主预算按立门口径（实测 +5%、8 KiB 取整）重定标
-# 4,399,104、余量 213,201 B——此后抬顶须先过治理报告
 # 候选清单（editor.js minifier 为第一候选）、不许以放
-# 宽预算吸收增长或工具漂移（rustc 与 binaryen 双钉版）。
-# DIST_BUDGET 未触顶不动。
-# 2026-12-04 合流批四续更（deploy/web-merge-batch4：
 # §65 展开计数格式化 + §66 多选禁选 + §67 卡面对齐 +
 # §68 标签恢复 + §69 直角高亮防回潮合入）：合并构建
-# 实测 wasm 4,772,590 B，超旧预算 2,517 B；定标链逐
-# 点实测归因（同环境同口径，基点 8ac1bc6a 重建与上
-# 批报告值逐值一致 4,769,289 B）：展开计数 countfmt
-# 单点 +1,091、多选禁选 CSS +128、卡面对齐 CSS
-# +128、标签恢复（斜杠表项/图标/applyInline 前缀分
 # 支）+1,954、§69 与 §54 补登零增量，合计 +3,301 B，
-# 逐项可归因、非异常膨胀；主预算按归因增长以 8 KiB
-# 粒度续加 8,192（1×8 KiB）→ 4,778,265；DIST 实测
-# 7,880,998 B 未触顶不动。
-# 2026-12-03 合流批二轮续更（deploy/web-merge-batch2：
-# 多选勾选框左置改位 + B-5 续项只读打开合入）：合并
-# 构建实测 wasm 4,765,424 B，较一轮批合并实测
-# 4,751,261 B 增 14,163 B，与只读打开线单线归因
-# +14,096 B 同量级互证（只读打开落点/接管看守/门面
-# 写门 + 五语四键；勾选框改位为 CSS/结构微调），逐项
-# 可归因；主预算按归因增长以 8 KiB 粒度续加 16,384
-# （2×8 KiB）→ 4,770,073；DIST 未触顶不动。
-# 2026-12-03 合并终定（合流批 × B-5/B-8 并入后）：
-# 合并构建实测 wasm 4,751,261 B，较合流批单线实测
-# 4,716,834 B 增 34,427 B，与 B-5/B-8 单线归因
-# +34,577 B 同量级互证（B-5 镜像导出面 + B-8 签名
-# 引用化），逐项可归因；主预算按归因增长以 8 KiB
-# 粒度续加 32,768（4×8 KiB）→ 4,753,689；DIST 未
-# 触顶不动。
-# 2026-12-03 Web 合流批续更（deploy/web-merge-batch：
-# 线B 搜索 LRU + 线D 双写计数 + B-2 附件覆盖校验 +
-# B-4 逐篇隔离 + B-7/B-1 保存链单篇化 + 线F 备份流
-# 式写 + P-05 合并导入 + P-07 高级页收纳合入生产分
-# 支）：合并构建实测 wasm 4,716,834 B，超旧预算
-# 208,905 B，归因 = 八线功能面增量（core 合并计划/
-# 流式组包器/搜索缓存/settings 预览与高级页等），逐
-# 项可归因、非异常膨胀；主预算按归因增长以 8 KiB
-# 粒度续加 212,992（26×8 KiB）→ 4,720,921；DIST
-# 未触顶不动。
-# 2026-12-03 B-5/B-8 批续更（fix_b5_b8_prod，随合流
-# 批并入）：同 rustc 1.99.0、同生产口径下，生产分支
-# 尖 b755e536 构建实测 wasm 4,504,521 B，本批达
-# 4,539,098 B（+34,577 B），逐项可归因于本批 Web
-# 代码增长——B-5 镜像只读组装 + 镜像导出单点 + 占
-# 用页阈值出口状态机与五语文案消费点；B-8 为签名按
-# 引用化、体积中性。非编译器漂移（同分支尖同机构建
-# 对照实测；与主线同批归因 +35,981 B 同量级互证）。
-# 并入合流批后主预算按合并构建实测终定（见本节末
-# 合并续更记账）。
-# 2026-12-03 列表多选合入续更（impl_list_multiselect
-# 合入生产分支）：合并构建实测 wasm 4,504,362 B，
-# 超旧预算 94,737 B，归因 = 多选功能面（list.rs 长按
-# 仲裁/多选管线 + main.rs 操作栏/打包面板/组撤销接线
-# + export.rs 分段/合并文档 + recycle.rs 批量软删 +
-# core zip_store）与本机构建环境差（同批 body 根模型
-# 条目实证同源环境差可达 ±31 KB 级）；主预算按归因
-# 增长以 8 KiB 粒度续加 96 KiB（12×8 KiB）→
-# 4,507,929；DIST 未触顶不动。
-# 2026-12-02 诊断覆盖合流续更（feat_web_diag_decision_
-# coverage 合入开屏线）：合并构建实测 wasm 4,408,593 B，
-# 归因 = 诊断线约 110 处决策记行 +39,187（其单线实测
-# 4,403,487、超旧预算 18,438，主线已裁按实增上调不砍
-# 记行）+ 开屏线后段（节奏锚点/单色/动效承载）+5,106；
-# 合并超旧预算 23,544，主预算按归因增长续加 24 KiB
-# （3×8 KiB、沿先例粒度）→ 4,409,625；DIST 未触顶不动。
-# 2026-12-02 body 根模型批续更（fix_web_splash_
-# body_model）：本机构建实测 4,364,300 B。同环境基
-# 线复测（84b8bd09 原样重建）4,362,223 B——较上批
-# 报告值 4,330,474 的 +31,749 为构建环境差（clang
-# 顶替链差异、非代码增量，同批双建对照实证）；本
-# 批代码增量仅 +2,077 B（fg 清理槽 JS 串 + use_
-# drop 同步清理 + 渐变改指 body 的串面）。主预算按
-# 实测增量（环境差 31,749 + 代码 2,077 = 33,826）
-# 续加 → 4,385,049；DIST 未触顶不动。
-# 2026-12-02 开屏页化批续更（feat_web_splash_rust_
-# page）：同 rustc 1.99.0 口径主 wasm 实测 4,330,474 B
-# （含开屏期整页不绘条件样式），较生产 26181247df
-# （4,244,854 B）增长 85,620 B，逐
-# 项归因（双 wasm 段级实测）：数据段 +35,008 B = 开
-# 屏脸 SVG 常量 28,208（自 index.html 迁入 splash_
-# art.rs——全站总字节守恒面：index 同步减 38 KB+；
-# splash_art.rs 后于 fix_web_splash_single_file 并入
 # splash.rs 常量单源，字节面不变）
-# + styles/splash.css 剥注释副本约 1.7 KB + splash
-# .rs 的 fg/时间线 eval JS 串与相位格式串约 4 KB +
-# 杂项串；代码段 +49,643 B = SplashPage 组件与三
-# effect（挂载/就绪/退出门）、apply_root_gradient、
-# distribute_theme_color（web-sys DOM 分发）与派生
-# effect 渐变分支的新代码（Dioxus 泛型单态化口径）。
-# 主预算按归因增长续加 88 KiB（11×8 KiB、沿先例粒
-# 度）→ 4,351,223；DIST 实测未触顶不动。
-# 2026-11-28 0.9.70 批续更：同 rustc 1.99.0 口径下
-# 主 wasm 自 e420a91 实测 4,214,431 B 增长至
-# 4,230,813 B（+16,382 B），逐项可归因于本批 Web
-# 代码增长——骨架闪根治的 MEDIA_URL_CACHE 同步直
-# 达（缓存定义/同步种子/探查/回填）与选图动效的
-# BlobMedia 反应式重载 + 代际守卫 + ops 选图尺寸
-# 预登记；本批其余线（玻璃/顶行簇为 CSS、状态栏/
-# 桥卡片为原生）不入主 wasm。非编译器漂移（同版
-# rustc 对照实测）。主预算按归因增长续加 16 KiB
-# （2×8 KiB、沿续加先例），DIST_BUDGET 未触顶不
-# 动。
-# 2026-11-28 CI 误红定因（预算值不变）：本预算按
-# rustc 1.99.0 构建实测标定；CI 工具链浮动 stable 升
-# 1.100.1（2026-11-25 发布）后，同源码主 wasm 实测
-# 4,247,489 B（+33,058 B / +0.78%，纯编译器代码生成
-# 漂移、无代码回归），超预算 27,338 B 致 CI 红。根治
-# = CI 工具链钉版 1.99.0（见 .github/workflows/
 # moment-rust-web.yml 注释与 docs/reports/
 # fix_ci_red_0969.md）；今后升级工具链须同笔按实测
 # 重定本预算，不许以放宽预算吸收编译器漂移。
-# 2026-11-28 口径恢复批续更：sqlite 构建自 0.9.63
-# （9b2efd68ee 实测 4,210,674 B）后未再出包，其间 Web
-# 各批（浅色背景/画廊添加瓦/启动指纹缓存等，均只在默
-# 认构建上量过）与本批 caliber gate 门代码使带旗标
-# 主 wasm 实测 4,215,642 B，较上代 sqlite 实测增长
-# 4,968 B，逐项可归因；主预算按归因增长续加 8 KiB。
-# 2026-11-29 0.9.74 批续更：主 wasm 实测 4,256,505 B
-# 超旧预算 4,236,535 共 19,970 B，逐项归因（同
-# rustc 1.99.0 口径、本机同路径定标链逐点实测）：
-# 对 0.9.72 生产 4,232,352 B 增 +24,153 B = 0.9.73
-# CoverImg 并入共享管线 +7,527（tree 实测、其中
-# 3,344 B 为 0.9.73 既有超额）+ 字重两档 Web 面
-# +1,664 + 备份流式重构（core 增量读/附件 sink/
-# 泛型化）+12,702 + 首帧同步种子（两消费点渲染体
-# 咨询）+1,364 + 本机/tree 口径残差 896；②③⑤线
-# 与两笔真编译修复笔 wasm 零增量（定标链 ad70796
-# 与 df4e9ec 同值 4,256,505 实证）。主预算按归因
-# 增长续加 24 KiB（3×8 KiB、沿先例粒度）→
-# 4,261,111；DIST 实测 7,158,805 B 未触顶不动。
-# 2026-11-25 无痕被挡根治批续更：install 结构化分类 +
-# 会话 IDB 降级 + 默认池探用 + 池指纹 Web Locks 串行化使
-# 主 wasm 较生产 3a0665fb96（4,183,634 B）增长 15,947 B
-# （实测 4,199,581 B），逐项可归因；主预算按归因增长续
-# 加 16 KiB。
-# 2026-11-25 SQLite 阶段二口径：dist 含 storage-worker
-# 资产时（MOMENT_SQLITE=1 演练构建）另加引擎增量预算——
-# spike 实测 Worker wasm（含 SQLite 本体）1,678,202 B、
-# 应用 wasm 因 persist 桥增长约 36 KB，增量合计约
-# 2.15 MB；增量预算取 2,300,000 B（含 bindgen 胶水与演练
-# 台页），默认构建口径不变。阶段三切生产时按当时实测把
-# 增量并入主预算重定基线。
-# 2026-11-25 存储阻断批续更：呈现回调推送 + 接管 Worker
-# 重建 + 池分区指纹使主 wasm 较生产 144273dc91（4,170,246
-# B）增长 7,336 B（实测 4,177,582 B）、dist 实测 8,040,331
-# B 超旧口径 287 B；增量预算按归因增长续加 16 KiB。
 SQLITE_DIST_ALLOWANCE=2365536
 # 2026-11-25 无痕被挡根治批续更：Worker 侧步位分类与
 # 默认池探用使 dist 总计较阻断批实测 8,040,331 B 增长
 # 56,696 B（实测 8,097,027 B；主 wasm 增量已计入主预算
 # 续更，余为 Worker wasm 与胶水增长），逐项可归因；增量
-# 预算续加 48 KiB。
 # 2026-11-25 瘦身批续记：图标单源化启用——manifest/index/
-# sw 改用 192/512 衍生图（29,754 / 203,632 B），dist 不再
 # 携带 1.25 MB 原图，总体积只降不升，预算上限不变。
 if [ -d "$DIST" ]; then
   if [ -d "$DIST/storage-worker" ]; then
@@ -662,13 +290,9 @@ fi
 # 行为侧判据在 probe_page_transitions 的「防回归判据组
 # （串行同帧语义）」；本节守两条源码级结构不变量，防
 # #14 重叠交接（离页层 fixed + 列表预挂载 + 挂载/翻转
-# 解耦——审计定罪的白带唯一结构差异）以改代码的形式
-# 回归：
 #   (i) .editor-stage.leaving 规则不得含 position:fixed
 #       ——离页编辑器必须在流内以当前页身份出场；
 #   (ii) main.rs 列表渲染分支必须以 editor_slot.is_none()
-#       为门——槽位在场即不挂列表，列表挂载只发生在
-#       提交帧与卸载、翻色同帧。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -701,11 +325,9 @@ PYEOF
 # 在进场动画结束后仍持续作用，与底表底部全幅渲染冲突，
 # 为确认弹窗底部实心栏的真机定案根因（2026-11-23 去除
 # 位移后用户真机确认底部渲染恢复正常）。本节守两条源码
-# 级结构不变量，改动须连同底表进场呈现一起评审：
 #   (i) @keyframes sheetIn 规则块内不得出现 transform
 #       声明——进场只许 opacity 淡入；
 #   (ii) .backup-modal 的 animation 声明必须仍指向
-#       sheetIn——防整条动画被误删或换名绕过 (i)。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -758,21 +380,6 @@ PYEOF
 # 根色写入只经 main.rs 的唯一写者；editor 侧两处先行写入
 # （换色 apply_bg_color、scheme 分支）是既定形态——先行值
 # = effective_bg 直算（派生已退化为页面状态纯函数、
-# target = base，先行与派生同值），以变量 t 落盘。本节
-# 守两条源码级不变量，改动须连同根色派生一起评审：
-#   (i) editor 模块（editor.rs + editor/ 子模块树，批 14
-#       二轮拆分后按模块树计、三轮 hooks 子目录以 rglob
-#       覆盖）中 apply_root_bg 出现次数
-#       恰为 2，且两处均为 crate::apply_root_bg(Some(t))
-#       形态——新增
-#       直调点（自算色值绕开派生同值口径）、旧形态直
-#       调、注释顺带提及都会使计数/形态不合而判红；
-#   (ii) src 全域零残留锁：压暗栈（DimStack/DimLayer/
-#       DimGuard）、浮层在场派生输入（LightboxPresence、
-#       derive_root_target）、LBX 打点（log_lbx）与浮层
-#       本体（lightbox/Lightbox/LBX/lbx 诸形态）已于图
-#       片页化时整删——任何 .rs 文件（含注释）再现任一
-#       已退役符号即判红，防死代码以注释/残桩形态回潮。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -808,29 +415,13 @@ PYEOF
 # 全应用页面过渡只有一套机制（diagnose_settings_topbar
 # .md）：前进 go 即刻挂载、返回 go_back 本页本体在流内
 # 出场 + 提交点翻转/恢复滚动/打提交普查。旧栈式快照交
-# 接（即刻提交 + fixed 离页层重挂快照、滚动不管理）已
-# 整套退役，本节守三条源码级不变量：
 #   (i) styles 四文件不得再有 .page-leaving 规则块；
 #       main.rs 不得再有 stack_current_page /
-#       render_leaving_page 标识符与 page-leaving 渲染
-#       串（diag.rs CENSUS 的同名计数是恒 0 哨兵，不在
-#       本节扫描面内）；
 #   (ii) main.rs 的 on_back 调用点必须全部经 go_back
 #       （不得有 on_back 直调 go 的即刻提交形态），且
-#       go_back 调用点不少于 5（诊断/语言/备份/设置/
-#       图片五页返回）；
-#   (iii) 组件页提交打点（TRANS {name} -> committed）
 #       与 fn go_back 必须在场（提交普查不得静默退化）；
-#   (iv) 进/出场动画落点统一（2026-11-24 过渡一致性审
 #       计 D-1，diagnose_transition_consistency.md）：
-#       五个组件页（设置/备份/图片/诊断/语言）的动画只
-#       挂内容层（page-content + page-slide-in/out，
-#       PageHead 静止，原版 SettingsView/BackupView 口
 #       径）；main.rs 不得再有根层落点形态（根 div 以
-#       closing 在 page-slide-out/page-enter 间切换——
-#       诊断/语言曾如此、整页连页头滑动，与同级页不一
-#       致）。列表根 .page-enter 是另一回事（整页根填
-#       充口径，base.css 注释在案），不在本条扫描面。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -885,40 +476,12 @@ PYEOF
 # 救援层在 index.html 外壳内联、与应用解耦（应用死了也
 # 要能出面板），故不能引用 tokens.css 令牌——收敛靠同
 # 值复刻 + 本节逐值对齐锁守：外壳数值与应用令牌任一侧
-# 改动而另一侧没跟，本节判红。守五条不变量：
 #   (i) 遮罩 #mn-rescue 的 background 必须 transparent
-#       （与 .backup-modal-scrim 同口径、无压暗）；退
-#       役值（0.45 压暗、0.92 旧玻璃浅值）全文件零残
-#       留；底表玻璃两值（浅/深均 0.84，2026-11-28
 #       透出再改判值：三档统一 16%）在外壳只许各出
-#       现三次（卡 + 两条提示条同款复刻处）；
-#   (ii) 面板卡 .mn-rescue-card 六条规则（基础浅/深 +
-#       @supports 浅/深 + @supports-not + reduced-
-#       transparency，级联序同 tokens.css）的
 #       background（仅四条带底色者）必须与确认弹窗底
-#       表底色 var(--glass-overlay-bg) 的四值逐值相
-#       等；滤镜须与底表同口径逐段对齐
-#       --glass-overlay-filter（玻璃段浅/深同值、基
 #       础与降级段 none，2026-11-25 用户指示卡补模
-#       糊）；底表 background 来源若不再是该变量，
-#       本节一并判红须连同评审；
 #   (iii) 卡的 animation 必须指向 mnRescueIn 且时长
-#       0.25s（--motion-sheet 250ms 同口径）；
 #   (iv) @keyframes mnRescueIn 块内不得有 transform
-#       ——进场仅 opacity 淡入（与第 10 节 sheetIn 同理）；
-#   (v) 两条提示条（#mn-swupd / #mn-rescue-bar）与
-#       应用 toast（.backup-toast）逐值对齐：底色八
-#       值全级联（tokens 四值 + base.css 提实四值）、
-#       滤镜/边框/圆角/字色/钮值/进场（mnSwupdIn 关
-#       键帧体与 toastSlideUpBar 同值、时长曲线走
-#       --motion-pop/--motion-spring），旧条值零残留；
-#       按下态（2026-11-25 扩）：两条四钮自带
-#       -webkit-tap-highlight-color: transparent +
-#       border-radius 999px（--radius-999 同值）+
-#       :active 底（动作钮 --fill-accent-10、关闭钮
-#       --fill-hover-strong 同值复刻），救援面板动作
-#       钮自带 tap 透明 + :active opacity 0.75，应
-#       用 .undo-toast-btn 以 var 形态同步同口径。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -955,7 +518,6 @@ else:
 # 序即级联序：基础浅 #ffffff、深 #1c1c1e、@supports
 # 浅/深 rgba 0.84/0.84（2026-11-28 透出再改判值：
 # 三档统一 16%；初改判 0.55/0.55、parity 代
-# 0.84/0.94）。
 toks = [norm(v) for v in re.findall(r"--glass-overlay-bg\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", tokens)]
 if len(toks) != 4:
     print(f"✗ 救援呈现静态锁：tokens.css 的 --glass-overlay-bg 出现 {len(toks)} 次（应 4：基础浅/深 + @supports 浅/深），无法对齐")
@@ -1014,7 +576,6 @@ else:
     # backdrop-filter（含 -webkit- 前缀、两形须同值）
     # = [基础浅 none, 基础深 none, 玻璃浅, 玻璃深,
     # @supports-not none, reduced-transparency none]，
-    # 玻璃两值取 tokens --glass-overlay-filter 浅/深。
     card_filters = [norm(v) for v in re.findall(r"--glass-overlay-filter\s*:\s*([^;]+);", tokens)]
     if len(card_filters) != 2:
         print(f"✗ 救援呈现静态锁 (ii)：tokens.css 的 --glass-overlay-filter 出现 {len(card_filters)} 次（应 2：浅/深），无法对齐面板卡滤镜")
@@ -1136,9 +697,6 @@ else:
     # 新」按下呈方形）：外壳钮必须自带 tap-highlight
     # 透明（不借应用 base.css 全局 * 规则——外壳须在
     # 应用未挂载时也成立）+ 胶囊圆角 + :active 底，
-    # 值与令牌同值；应用 .undo-toast-btn 以 var 形态
-    # 同步；救援面板动作钮同病同治（tap 透明 +
-    # :active 压暗，其圆角 14px 为既有值不另锁）。
     r999 = tok_raw("--radius-999", tokens)
     fa10 = tok_vals("--fill-accent-10", tokens)
     fhs = tok_vals("--fill-hover-strong", tokens)
@@ -1221,12 +779,6 @@ else:
 # 用户 2026-11-28 实报救援弹窗安全区适配问题）：
 # 面板与救援条的安全距必须逐边消费运行时
 # env(safe-area-inset-*)——面板四边 env+20、救援
-# 条底 env+16、两侧 max(16px, env)；写死边距
-# （面板 padding:20px 简写 / 条 left:16px 直写）
-# 判红。病灶：旧形态只在顶/底消费 env、两侧写
-# 死——竖屏左右 inset 恒 0 无感，横屏挖孔侧
-# inset 约 59 时卡/条钻入挖孔区。本锁守四边消
-# 费形态（机制面），不守任何设备数值。
 def rule_of(sel):
     mm = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html_nc)
     return norm(mm.group(1)) if mm else None
@@ -1266,7 +818,6 @@ PYEOF
 # editor.js 经 include_str! 编译期装载（bridge.rs），
 # Rust 侧只当字符串、语法错 cargo 不拦；本节以
 # node --check 作唯一语法门。node 不在 PATH 时打印
-# 跳过、不判红（无 node 的 CI 环境同口径）。
 JS_FILE="$WEB/src/editor/js/editor.js"
 if command -v node >/dev/null 2>&1; then
   if node --check "$JS_FILE" 2>/dev/null; then
@@ -1319,7 +870,6 @@ grep -q 'fn reset_bridge' "$WEB/src/persist.rs" || bad "persist 缺 Worker 重�
 # Worker 按 SAHPool 步位结构化完成（occupied 只认
 # handle 步）、主线程删文案子串匹配、Unavailable 在
 # wait_ready 立即转轨、dual 会话 IDB 降级标记在位、
-# 默认池在 Worker 显式特判 + 候选探用在位。
 grep -q 'fn classify_install_error' "$SWK/src/lib.rs" || bad "storage-worker 缺 install 结构化分类入口 classify_install_error"
 grep -q 'self.step == "handle"' "$SWK/src/lib.rs" || bad "storage-worker occupied 判定未收口到 handle 步"
 grep -q 'fn resolve_default_pool' "$SWK/src/lib.rs" || bad "storage-worker 缺默认池探用解析 resolve_default_pool"
@@ -1347,9 +897,6 @@ grep -q 'opfs-sahpool-' "$ROOT/rust/apps/storage-worker/src/lib.rs" || bad "stor
 # restore）：库纪元判旧 + 门面强制重迁——Worker 三个
 # 全量写入面（migrate/import_library/save_sync）盖纪
 # 元、migration_status 回报 epoch_stale、persist 据之
-# 触发 force_migrate 并分开记 caliber gate 两行；
-# build.sh 旗标默认 1（生产口径防呆，=0 仅本地调试、
-# 产物禁部署）。
 grep -q 'pub const LIBRARY_EPOCH' "$SWK/src/lib.rs" || bad "storage-worker 缺库纪元常数 LIBRARY_EPOCH（口径恢复门）"
 grep -q 'fn library_epoch_stale' "$SWK/src/lib.rs" || bad "storage-worker 缺纪元判旧纯函数 library_epoch_stale"
 grep -q '"epoch_stale"' "$SWK/src/lib.rs" || bad "storage-worker migration_status 未回报 epoch_stale"
@@ -1381,13 +928,7 @@ else
   echo "⊘ 阶段二 dist 级锁跳过（dist 无 storage-worker，非 sqlite 构建）"
 fi
 
-# --- 16) 真块型转换产出静态锁：2026-12-06 双态合流批退役 ---
-# MD 双态模型（2026-12-05 定案）整替真型产出：斜杠 MD 项
-# 产源码段落 + 编辑态/渲染态双态，apply_true_block_form 与
-# split_inlines_by_line 随之退役（§83/§84 双态锁 + 退役负
-# 对照承接本节判据面）。节号保留不重排。
-ok "真块型静态锁已随 MD 双态退役（判据面归 §83/§84）"
-
+# §16 真块型锁已退役删节（2026-12-07 波次2，判据归 §83/§84，节号空缺不重排）
 # --- 17) 跨块选区外侧原子存活静态锁（fix_web_xsel_edge） ---
 OPS="$WEB/src/editor/ops.rs"
 MODEL="$WEB/src/editor/model.rs"
@@ -1414,15 +955,9 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 # 内容框单点 = panels.css .page-content：顶
 # calc(env(safe-area-inset-top) + 81px)、横
 # var(--page-padding-x)（tokens.css 既有令牌）、底
-# 40+安全区；除编辑/首页外各整页外框收敛于此。锁机
-# 制不锁呈现：单点形态、令牌本体、顶距声明全 styles
 # 恰一处、图片页不得再自持左右归零（其 contain 公式
-# 不在本锁面，几何由 probe_lightbox_page 量测守）。
 # 顶距沿革（2026-11-28 二次裁定，docs/reports/
 # fix_web_frame_top_inset.md）：原裸值 126px 锁改判
-# ——Web 页头底边 = 安全区 + 53，按自身几何取与原生
-# 新标准同间隙（28）的 calc 式；旧裸值 126px 须全
-# styles 零残留、新式须恰一处（.page-content 单点）。
 grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 81px) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }' "$WEB/styles/panels.css" \
   || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 81px) / 横 var(--page-padding-x) / 底 40+安全区）"
 grep -q -- '--page-padding-x: 20px;' "$WEB/styles/tokens.css" || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
@@ -1437,12 +972,6 @@ if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left
 # 场景连跑日数分钟烧穿、早行被静默挤出（定案见
 # docs/reports/diag_reachback_attribution.md），用户
 # 裁定双端同步扩容 2000；任一端漂移即红（与
-# verify_ios [12] J12-2 同锁对侧）。
-# 取源沿革：DiagLog 原在 MomentApp.swift，上帝文件
-# 拆分 B4（fbcac00）整段迁 MomentDiag.swift 时
-# verify_ios 已改指、本脚本此行漏改，8c143c5 的 CI
-# 复跑（账号 flagged 后首跑）即因此空提取假红——
-# 2026-11-29 改指 MomentDiag.swift，锁值不变
 # （定因见 docs/archive/ci-gates/ci_diag_8c143c5.md）。
 WEBCAP=$(grep -oE 'const CAP: usize = [0-9]+' "$WEB/src/diag.rs" | grep -oE '[0-9]+$')
 NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag.swift" | grep -oE '[0-9]+$' | head -1)
@@ -1455,24 +984,9 @@ NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag
 # 全页面浅色默认底色统一 #DAE3F0（与原生同批裁定）：
 # 根令牌 --primary-bg 为单源；编辑器默认底（无自定义
 # 色备忘的 effective_bg）同值复刻、与令牌值恒等对
-# 账；外壳启动面经四轮改判（fullbleed → body 模型 →
-# SVG 单件+根清零 → fix_web_splash_single_color 终
-# 判）：开屏根页面色 = 单色——根段（MN-ROOT-GEN）
-# body background-color 持开屏单色（浅 #1462C4、深
-# 色 media 内 #131315，取值自 splash.rs 单色常量单
-# 源），html 不指定 background（传播门开、color 向
-# canvas 传播涂满含 chrome 区，与其它页面根色同机
-# 制）；SVG 只承载 fg（场 def/底矩形已删、index 静
-# 态片段 #mn-splash-static 与应用开屏页同件）；应
-# 用期 claim（feat_web_splash_rust_page）：apply_
-# root_bg 同拍内联 background-image:none、根色回令
 # 牌值（静息值恒等面不变）；静态 theme-color 摘除
-# （开屏期缺席、claim 由应用创建）——本节锁「根段
-# 单色在位 + html 无 background + SVG 无场形态 +
 # theme 静态面缺席 + 静息值与令牌恒等」；任一面漂
-# 移或旧值（平垫层/边缘条/CSS 渐变背板/SVG 场）残
 # 留即红。救援面底色不属本节（§13 锁其与底表令牌
-# 的同值关系）。
 TOK="$WEB/styles/tokens.css"
 PB_VALUES=$(grep -oE '\--primary-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 PB_LIGHT=$(echo "$PB_VALUES" | sed -n '1p')
@@ -1503,7 +1017,6 @@ NSPLASHBG=$(grep -c '#mn-splash { background' "$WEB/index.html")
 # meta 摘除——开屏期 meta 缺席（根单色经画布传播承载）；
 # claim（单值根色落地）由应用 distribute_theme_color 创
 # 建/写入 meta（main.rs 接通由 §51 锁）。index 内不得有
-# 任何 theme-color 静态面。
 NTHEME=$(grep -c 'name="theme-color"' "$WEB/index.html")
 [ "$NTHEME" -eq 0 ] || bad "index.html 不得含静态 theme-color meta（开屏期缺席为结构定案，现 $NTHEME 处）"
 # 开屏根字面量残量对账（改判）：外壳管理器整套退役后，
@@ -1528,9 +1041,6 @@ NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
 # js/wasm 网络优先——每次冷启都把 4MB wasm 押在网络上，
 # 慢/不稳链路下启动被下载时长绑架（量测见报告）。根治
-# 三件：内容寻址命名、_headers immutable 长缓存、sw 指
-# 纹资产缓存优先。本节锁住三件的结构形态与同源对账，
-# 防任一件回潮（裸名复活/规则缺失/分支顺序漂移）。
 python3 - "$DIST" "$WEB" "$ROOT" <<'PYEOF'
 import hashlib, pathlib, re, sys
 dist, web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
@@ -1605,15 +1115,6 @@ PYEOF
 # 定案见 docs/archive/gallery/fix_web_gallery_add.md（添加 machinery 完
 # 好、唯一触发点曾被空态门死；三 input 选后复位）与
 # docs/archive/gallery/fix_web_gallery_add_bar.md（追加入口改判：格网
-# 内添加瓦与空态骨架瓦同形、偶数张独占格网新行，已退役；改
-# 格网下方整宽操作条，与原生 addBar 同形）。本节锁五件事：
-# 瓦形零残留（gallery-add-tile 全域归零）、操作条形态/呈现门
-# （blocks.rs 恰一处、挂 if card_editing、CSS min-height 44px
-# + margin-top 走 --media-gap）、添加路由同源（空态瓦分支 +
-# 操作条分支 + 格网非图区兜底、三发 galleryAdd；操作条整条
-# 可点、右 15% 插段区对条让路）、三 input 复位在位、媒体几
-# 何单一令牌（--media-gap 恰一定义、三消费、36px 边距声明
-# 与宽屏死覆盖零残留）。
 BLK="$WEB/src/blocks.rs"
 EJS="$WEB/src/editor/js/editor.js"
 OPS="$WEB/src/editor/ops.rs"
@@ -1643,21 +1144,7 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 # 玻璃数值单源 = tokens.css 三档（overlay/content/
 # control）：基础段实色 + @supports 段半透罩层 + blur
 # 滤镜。罩层值已经用户两轮改判：初改判（2026-11-28
-# 晚）覆盖原版 parity，透出率 content 50% / control
-# 40% / overlay 45%（alpha 0.5 / 0.6 / 0.55）；再
-# 改判（同日晚）废止分档、三档统一透出 16%（两外
-# 观同值），@supports 段罩层 alpha = 1 − 0.16 =
-# 0.84 三档统一；base.css 的不支持模糊回退段与减
-# 透明度回退段不在改判面、仍为近实色。双引擎实
-# 测（tests/probe_glass_blur.mjs：Chromium 与
-# WebKit/WPE 同读）：饱和红背板上玻璃钮 G 通道
-# 预测 = 罩层 alpha × 255——照抄代 0.9 罩层实测
-# 230（预测 229.5）、初改判 control 0.6 罩层 ≈153、
-# 再改判 0.84 罩层 ≈214。本节锁住数值级联与标准/
-# 前缀成对声明，防未来漂移（任一档罩层被改实、滤
-# 镜半径被改、-webkit 孪生丢失都会让真机玻璃静默
-# 失效且无其他断言拦截）。overlay 级联锁为初改判
-# 批补齐（三档齐锁）。
+# 测（原 probe_glass_blur，波次2 退役，结论存报告：Chromium 与
 TOK="$WEB/styles/tokens.css"
 CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
 [ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.84)|rgba(32, 32, 36, 0.84)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
@@ -1681,15 +1168,7 @@ done
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
 # 诊断）→ 使用技巧（独立栏）→ 关于。锁 SettingsView 段内键序：
 # appearance 组头 < 语言行 < data 组头 < 手势组头 < 手势行
-# （settings_sub）< about 组头；语言键恰一（只在外观行）、
 # 手势栏组头键 = settings.tips 恰一（栏标签「使用技巧」，用户
-# 2026-11-28 改判拆键）、行键 settings.gesture_quick_view
-# 恰一（行题「手势速览」，同日续定再拆）、段内 gestures.title
-# 零残留且全文件恰一（只剩 GesturesView 页题，其值五语改判
-# 「手势预览」组，值锁附后）、on_language/on_gestures
-# 各恰二（签名 + 唯一调用点）。任一行回旧归属（语言/手势回
-# 数据卡）键序即不等、恰红。Web 无天气设置卡（key 为部署
-# 注入、无自填 UI），天气两项只在原生落，本节不锁天气。
 SET="$WEB/src/settings.rs"
 SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
@@ -1753,23 +1232,9 @@ fi
 # 定案见 docs/reports/feat_diag_archive_date_cards.md：
 # 用户 2026-11-29 改判历史归档为日期卡片纵列（一行
 # 一卡、右侧当日总计条数、≥10000 紧缩 x.xk 一位小
-# 数）。本节锁五件：
-#   (i) 胶囊退役零残留：panels.css 与 main.rs 全文
 #       不得再现 diag-capsule；
-#   (ii) .diag-archives 容器 = flex 纵列 + gap 8px，
 #       不得再现 flex-wrap；
-#   (iii) .diag-archive-card：padding 两值简写
-#       「12px 16px」、border-radius var(--radius-20)、
-#       justify-content: space-between、字 var(--font
-#       -14)、glass-content 面；.diag-archive-count
-#       须次级色 var(--text-secondary)；
-#   (iv) main.rs 渲染：class diag-archive-card 恰一、
-#       计数 diag::count_label(a.lines.len()) 恰一
 #       （与点入 req 同 a——计数与当日明细恒等）；
-#   (v) diag.rs 格式器单点：count_label 定义恰一、
-#       式含阈值 10_000 与整数式 (n * 10 + 500) /
-#       1000、边界值测试表关键行在位（逐值行为由
-#       该 Rust 测试守）。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -1859,7 +1324,6 @@ sys.exit(1 if fail else 0)
 # 五项逐字重复的归属单点 + 旧份零残留。期望全部来自
 # 总账登记的单点归属（docs/reports/audit_patch_debt.md
 # B-1/B-2/B-3/B-4/B-9），非被测代码自产；任一旧份回潮
-# 或单点被摘即点名红。
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -1939,7 +1403,6 @@ if n_iso_expr: bad(f"B-4 now_iso 本地表达式残留 {n_iso_expr} 处（to_iso
 # 一定义；三消费文件内 create_object_url 零残留（下载
 # 形态只许 share::download_blob）；JS-eval 分享串（旧
 # backup try_share_zip 的脚本形态）零残留；三处改调
-# begin_share_file 在位。
 shr = src / "share.rs"
 if not shr.exists():
     bad("B-3 分享单点缺失：src/share.rs")
@@ -1958,8 +1421,6 @@ if count("dioxus.send('fallback')", web_rs) or count("!navigator.share", web_rs)
 # 只许保名再出口（无本地定义）；persist 本地复刻零残
 # 留、改调单点；FNV 素数常量在对账面三文件（core /
 # storage / persist）中只许 hash.rs 一处（editor/model
-# 的 wiki 会话内指纹是同算法族的本地增量变体、无跨侧
-# 对账面，登记排除、不入本锁）。
 hsh = core / "hash.rs"
 if not hsh.exists():
     bad("B-9 对账哈希单点缺失：crates/core/src/hash.rs")
@@ -1993,19 +1454,9 @@ PYEOF
 # 与原生统一口径（fix_imgtextcard_fill_corners）：卡满宽须是
 # 显式声明而非块级排版默认的副产品——同族 .img-text-row 与
 # .itc-text 均已显式 width:100%，独 .img-text-card 缺失，卡一旦
-# 落入收缩拟合上下文即按内容缩宽（原生同病机理）。图高派生
-# = min(图区宽×自然高宽比, 468)：CSS 侧由 .itc-img-wrap 的
-# width:100%/max-height:468px 与其 img 的 width:100%/
-# height:auto/max-height:468px/object-fit:cover 承载（预留
-# aspect-ratio 定比，probe_itc_fill 四形态逐值实证），468 钳
 # 值两处同值锁。SVG 解码：BlobMedia 建 Blob URL 必须对 SVG
-# 字节走 blob_url_typed——无类型 Blob 在 <img> 中不被嗅探为
-# SVG、永不解码、图区高塌 0（probe_svg_blob 决定性实验 +
-# probe_itc_fill 四形态实证）；位图嗅探可靠不走 typed。
+# SVG、永不解码、图区高塌 0（原 probe_svg_blob 决定性实验，波次2 退役 +
 # 注意 width 判据必须以声明边界锚定（'; width: 100%;' /
-# '{ width: 100%;'）：裸串 'width: 100%;' 会命中同规则的
-# 'max-width: 100%;' 子串、摘除真 width 后仍假绿（NC1 首
-# 轮实证，2026-11-28）。
 BLKC="$WEB/src/blocks.rs"
 ISZ="$WEB/src/imgsize.rs"
 grep '^\.editor-body \.img-text-card {' "$EDC" | grep -q '; width: 100%;' || bad ".img-text-card 缺显式 width: 100%（满宽单点声明）"
@@ -2022,19 +1473,7 @@ grep -q 'pub fn is_svg' "$ISZ" || bad "imgsize.rs 缺 is_svg 嗅探单点"
 # 救援普查（fix_rescue_safearea_census §3）登记的层外同
 # 病面：浮动条/横幅类两侧写死 px，横屏条端钻挖孔区。
 # 本节逐面锁公式在位 + 写死零残留（按规则块作用域提取、
-# 先剥注释，防注释 prose 干扰）：
-#   贴边双侧条（#mn-swupd / .backup-toast /
-#   .storage-readonly-banner / .gesture-hint）：
-#     left/right = max(16px, env(safe-area-inset-*))；
-#   单右锚面（.eb-badge / .eb-panel / .diag-export-btn）：
-#     right = max(16px, env(safe-area-inset-right))；
-#   全屏阻断面 .storage-blocked（padding 守距形态）：
-#     padding 两侧 = calc(env(safe-area-inset-*) + 24px)
-#     （与其顶/底既有公式同式）。
-# 救援条/面板本体由 fix_rescue_safearea_census 线
 # §13 (vii) 守，不在本节面内。行为侧 probe_float_
-# safearea.mjs（tree 实测：横屏 16→59、blocked 24→83、
-# 竖屏改前改后逐值相同）。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -2105,21 +1544,9 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 # --- 30) 编辑态选图换面锁（fix_card_edit_image_transitions，2026-11-28） ---
-# Web 换图陈旧根治（probe_card_edit_swap 逐帧实证：旧形态
+# Web 换图陈旧根治（原 probe_card_edit_swap 逐帧实证，波次2 退役：旧形态
 # BlobMedia 的 use_effect 无反应依赖、只在挂载跑一次，
 # file_id 变化后永不重载——图文 set / 画廊格换 / 图块换
-# 落盘已更新而呈现恒旧图 2.6s 不变）。锁四件：
-#   (i) BlobMedia 以 use_reactive 把 file_id 纳入效应依赖
-#       恰一处（全站媒体呈现单点）；
-#   (ii) 加载代际守卫在位（load_serial 自增 + 落定前
-#       peek 对账恰一），晚到旧结果不覆新图；保留语义
-#       由 (i)(ii) 与探针轨迹共守（加载期不清空 media、
-#       新值一次落定）；
-#   (iii) gallery 瓦身份 = 项身份：item_keys 定义 + 两
-#       消费（File/Url 两臂），旧按位键 "g{ix}" 零残留；
-#   (iv) 选图预登记尺寸：ops.rs handle_media_files 在
-#       写入成功后 parse + record 恰一组（加图首帧 /
-#       换图重挂落预留盒、不落文字占位）。
 BLKC="$WEB/src/blocks.rs"
 OPSX="$WEB/src/editor/ops.rs"
 [ "$(grep -c 'use_reactive((&file_id,)' "$BLKC")" -eq 1 ] || bad "§30 BlobMedia 未以 use_reactive 订阅 file_id（换图重载单点）"
@@ -2133,12 +1560,6 @@ OPSX="$WEB/src/editor/ops.rs"
 # BlobMedia 此前每次挂载恒回 IDB 取字节、新铸 Blob
 # URL：进入/重进含图备忘首帧恒占位（.atomic-
 # placeholder 或无 src 的预留 img）、图随后才到，
-# 与原生 ImageLoader 异步首帧同病。本节锁管线单
-# 点：已解析媒体缓存 (fid, gen) 键 + 信号初值同
-# 步种子 + effect 探查先于取字节 + 成功回填；
-# 摘任一环（回退恒异步）须恰红。行为侧 probe_
-# img_firstframe.mjs（tree 实测：重进占位节点零
-# 插入、首批 img 入 DOM 即带 src）。
 python3 - "$BLKC" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2181,12 +1602,6 @@ PYEOF
 # （fab 左右 / 菜单+导出面板右 / 标题坞预留）原各写死 16/62、
 # 横屏不消费安全区（浮动面线报告 §5 表外登记的耦合簇）。本节
 # 锁：① 变量对在 tokens.css 恰一定义、值形态恒等、其余三样式
-# 文件零定义（单点）；② 三类消费方声明全走变量派生（dock 为
-# calc(变量 + 46px)，46 = .editor-fab 宽）；③ 簇内四规则块
-# （剥注释后按选择器作用域提取）left/right 写死数值零残留；
-# ④ 消费计数（left 变量恰两处、right 变量恰三处）。作用域外
-# 不锁：export.rs EXPORT_SHELL_CSS 为原版逐字导出文档样式
-# （独立文档、无令牌环境），其 16/62 是导出快照值、不在本锁面。
 python3 - "$WEB/styles" <<'PYEOF'
 import re, sys, pathlib
 sty = pathlib.Path(sys.argv[1])
@@ -2255,9 +1670,6 @@ PYEOF
 # 口径：卡类块一切未成图/未填内容呈现面恒引卡面同一变量
 # --glass-content-bg（与卡本体同源同值、深浅两态同跟随）。
 # 锁机制不锁文本：逐面断言 background 变量身份 + 旧供色
-# （--fill-subtle 族 / --border-color）在这批面零残留；
-# 骨架文字线（字形占位）保留 --border-color 脉冲、与封面
-# 分工入锁；--fill-subtle-2 随空瓦双底交替退役零消费、
 # 令牌定义两态同删。负对照：任一面改回旧变量须恰红本节。
 echo "§33 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color；fix_image_card_face_delta 补入第八面 .atomic-placeholder——初版七面普查同漏此面，Web 本已同引卡面变量、本次只补锁）"
 python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
@@ -2314,8 +1726,6 @@ PYEOF
 # 口径：复合卡（图文卡/图文行/链接·音乐骨架）无图态在既有
 # 接缝裁切点恒绘发丝线、供色走分隔线变量 --border-color
 # 单点；以 inset 阴影绘、不入布局占位；成图态无线（wrap/
-# 图半内有带 src 的成图 img 即不命中 :not(:has(...))、构
-# 造上同判）。锁机制：三条规则的 selector 形态 + 阴影值
 # 逐字在位；任一摘除/改色须恰红本节（负对照）。
 echo "§34 复合卡图/文接缝分割线锁（fix_card_zone_divider）"
 python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
@@ -2345,10 +1755,7 @@ PYEOF
 # 口径：文末原子集以原版 init 口径为规格源（原版 editor.js:428
 # 字面表 ∩ 渲染 data-type 有效集），Web TRAIL_END_ATOMIC 与原生
 # BlockKind.trailEnd 逐成员恒等（2026-11-29 用户拍板统一：原生
-# todo 入集、video/divider 出集）。锁机制不锁单侧文本：两端各自
-# 从源码单点（model.rs 常量 / MomentBlockKind.swift 分类表行）
 # 解析成员集，与本节独立登记集三方互比恒等；任一端增删一成员
-# 即恰红本节。原生侧行为锁为 verify_ios PD72-1（同登记集、宿主
 # swiftc 实跑派生集）。负对照：两端各改一成员须恰红。
 echo "§35 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive）"
 python3 - "$ROOT/rust/apps/web/src/editor/model.rs" "$ROOT/rust/apps/ios/app/MomentBlockKind.swift" <<'PYEOF'
@@ -2393,12 +1800,6 @@ PYEOF
 # CoverImg 此前自立管线：信号恒空起步、每次挂载自
 # 行取字节新铸 URL、不入 MEDIA_URL_CACHE——列表重
 # 呈封面必先出 .img-cover 空占位、图随后替换（与编
-# 辑器图面同形异步）。本节锁并入单点：同步种子 +
-# effect 探查先于取字节 + 成功回填 + fid 反应式；
-# D-21 取图语义（type 闸门 / typed 建 URL / 5×
-# 300ms 重试）逐项保留、摘任一环须恰红。行为侧
-# probe_img_firstframe.mjs ④⑤（tree 实测：回列封
-# 面空占位零插入、封面 img 带 src 直达）。
 python3 - "$WEB/src/list.rs" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2446,23 +1847,6 @@ PYEOF
 # §31/§36 的同步种子只在信号初值（钩子创建时的
 # 一次性快照）与 effect（渲染提交后经 queue_
 # effect 才跑）两处咨询 MEDIA_URL_CACHE：页面过
-# 渡的挂载序列里钩子首遍与提交帧一旦跨遍，初值
-# 快照与提交帧的缓存状态分叉，空面先行提交、
-# effect 隔一跳才填（probe_img_firstframe ②④ 于
-# 0.9.73 dist 实跑红：重进无 src img 先行、回列
-# div.img-cover 先行，数 ms 后被带 src 版替换；
-# 同帧内尺寸缓存因在渲染体直读而命中、URL 未命
-# 中，咨询点不对称即判别证据）。本节锁咨询点收
-# 敛：两消费点（BlobMedia / CoverImg）的渲染体在
-# 信号为空时以现行 (fid, gen) 同步直查缓存——
-# ① 段内 cached_media(&file_id, *gen.peek()) 恰
-# 两处（信号种子 + 渲染体咨询，摘任一即红）；
-# ② 渲染体咨询位于帧决定点（BlobMedia 的 let
-# media_state 绑定内、match 之前；CoverImg 的
-# let url_state 绑定内、rsx 之前且 rsx 消费
-# url_state 而非直读信号）。行为侧 probe_img_
-# firstframe.mjs 六腿（tree 对新 dist 实跑全绿
-# 才算过门，归组版续行）。
 python3 - "$BLKC" "$WEB/src/list.rs" <<'PYEOF'
 import sys
 blk = open(sys.argv[1], encoding="utf-8").read()
@@ -2523,10 +1907,6 @@ PYEOF
 # 组版 0.9.74 顺号沿革：本节落线时编号 §37（报告中称 FW37），
 # 与首帧线 §37（首帧种子渲染体咨询锁）撞号；组版对账裁定首
 # 帧节保留 §37、本节顺延 §38（FW37 → FW38），判定逻辑不变。
-# 改判注（fix_font_weight_two_bold_spots，2026-11-29）：唯一
-# 登记例外 editor .att-name 待裁 500 已终裁归粗体——改经
-# var(--font-weight-bold) 变量单点，裸数字期望全文件归 0、
-# 锚点改钉变量形态。
 echo "§38 字重两档普查锁（feat_font_weight_system_two_grade）"
 python3 - "$WEB" <<'PYEOF'
 import re, sys, os
@@ -2661,14 +2041,9 @@ echo "§40 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 �
 #   caiyun_condition_key 与原生 condKey 逐码对
 #   账且与规范表全等：22 码 → 20 键）。
 # §40-2：五语包 weather.cond.* 20 键齐备、无占
-#   位符；zh-CN/zh-TW 值锚。
 # §40-3：状况中文硬编码零残留（旧 caiyun_
-#   condition 退役 + 旧状况词字面量零残留）。
 # §40-4：取数/呈现接线（和风 now/geo 两请求
-#   lang 参数、compose_city 合成、display_city
-#   中文门、list.rs 渲染走呈现单点）。
 # §40-5：缓存 v7（CACHE_VERSION=7、写端
-#   condKey/lang、读端 lang 守卫）。
 python3 - "$WEB" <<'PYEOF'
 import sys, os, re, json
 WEB = sys.argv[1]
@@ -3154,7 +2529,6 @@ if main.count("mod recycle;") != 1:
 # 种子旧文案锚 LEGACY_DG3_TEXT 是对账常量、不在此列，
 # 其本体在下方单列锁定）。pending_del 以词边界匹配：
 # pending_deleted_at / is_pending_deleted 是两态模型
-# 的现行消费面判读、不算残留。
 import re
 for token in ("UNDO_WINDOW_MS", "arm_purge",
               "undo window expired", "pending delete expired",
@@ -3207,7 +2581,6 @@ if "let target = undo_toast.read().clone();" not in main_code:
 # select 生产合入）：soft_delete_memo 签名增 undo_group
 # 参（单篇路径恒清撤销组、组只属批量提交），两入口
 # 调用形同步——收敛判据本体（两入口同走单点）不变、
-# 普查串按新调用形改判。
 if main.count("recycle::soft_delete_memo(data, undo_toast, undo_group, mid)") != 2:
     bad("首页删除入口未双双收敛 recycle::soft_delete_memo")
 if "recycle::restore_pending_deletion(data, undo_toast, &id)" not in main:
@@ -3263,15 +2636,6 @@ PYEOF
 # 真机实报：只读/会话横幅与外壳更新条同槽叠加时，横幅
 # （两行高 65 > 更新条 58、警告色边框 #ff9500）从更新条
 # 背后露出顶边与上圆角成一圈黄框。根治形态：横幅为槽
-# 位最低优先级恒让位——panels.css 横幅 bottom 末项消费
-# --mn-bottom-slot-lift（缺省 0 = 原口径逐值不变），外
-# 壳槽位协调器（index.html 独立脚本）实测在场上层占用
-# 者（.backup-toast / #mn-swupd / #mn-rescue-bar）最大
-# 高度 + 8px 写入该变量。本节锁三件：(i) 横幅 bottom
-# 公式 = env + 16px + var(--mn-bottom-slot-lift, 0px)；
-# (ii) 协调器在位（变量写入/清零 + 三占用者选择器 +
-# MutationObserver）；(iii) 变量消费面恰一处（仅横幅
-# 规则，上层三者不消费、样式逐值不动——其底公式仍由
 # §13(v)/§29 守）。行为侧 probe_bottom_slot_stack.mjs。
 echo "§47 底部槽位让位锁（fix_web_swupd_frame，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
@@ -3311,17 +2675,7 @@ PYEOF
 # box 像素量测实证（probe_launch_readability）：外壳浅色
 # 次级灰旧字面量 #8E8E93 压启动底 #DAE3F0 仅 2.52:1
 # （.countdown-text 正文 <4.5、.spinner 状态指示图形
-# <3.0）、救援面板快照标题同字面量压玻璃卡 3.14:1
 # （<4.5）——与应用 U4「次级文字按 AA 加深」裁定同根，
-# 外壳字面量未跟进口径。根治：三处浅色统一 #626267
-# （--md-text-muted 同值、压启动底公式/像素双口径
-# 4.68:1；--text-secondary #68686D 压现行底仅 4.28，
-# U4 的 4.97 系底色加深前实算、故不取），快照标题深
-# 色补 #98989D override（--text-secondary 深色值，
-# 原无 override、改底色后深色会跌至 2.97）。本节原
-# 锁五值；2026-12-01 开屏复刻后 countdown/spinner
-# 随恐龙启动页退役消解，本节改锁快照标题两值（浅
-# #626267、深 override #98989D），退役面零残留由
 # §49 锁。行为侧 probe_launch_readability.mjs
 # （像素采样、含压回旧灰负对照）。
 echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
@@ -3361,25 +2715,7 @@ PYEOF
 # 启动层线旁证核实：U4 注释所记 --text-secondary
 # #68686d「实算 4.97:1」系 2026-11-28 根底加深
 # （#DAE3F0）前实算；加深后同公式复算 4.28:1、box
-# 像素采样同值（probe_secondary_text_aa 修复前 S1
-# 浅色四面恰 4.28 红）——根底/编辑底裸面次级文字已
-# 蚀至 AA 线下（白卡 5.54、玻璃合成底 5.34 本达标）。
-# 同批 proven 副缺陷：① 错误面板 .eb-panel 双模式恒
-# 深底却消费浅色令牌值（meta 2.45、stack 令牌
-# --color-stack-text 无深色变体 2.36/2.96 双模式
-# 跌线）；② .settings-footer / .slash-section-
-# heading 的 opacity 0.8 稀释令牌（实效 3.05/3.76，
-# 深色 slash 标题 4.41 同跌）。根治：令牌浅色单点
-# 再加深 #626267（压根底 4.69、白卡 6.07、玻璃
-# 5.85、code 底 5.52；与 --md-text-muted 及外壳
 # §48 定值三方同值）；.eb-panel 作用域内重定义
-# --text-secondary:#98989d（面板合成底 4.72/5.92）
-# 与 --color-stack-text:#aeaeb2（6.13/7.69）；两处
-# opacity 稀释退役（值归令牌单点）。深色全局值
-# #98989d 压根底 7.31 达标逐值不动；--color-
-# stack-text 全局值 #666 不动（其唯一消费面即
-# .eb-panel、由作用域值覆盖）。本节锁六项，行为
-# 侧 probe_secondary_text_aa.mjs（S1–S5、含
 # :root 压回旧值 + 面板作用域压回双负对照）。
 echo "§49 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
@@ -3433,25 +2769,6 @@ PYEOF
 # 次级文字线 §1 登记提请：--color-placeholder 系
 # iOS 系统占位符灰同值复刻（旧值见本线报告）、压浅
 # 底 1.30–1.68 从未达 AA。用户 2026-12-01 裁定改
-# ——脱离系统复刻、按可读性定值。量测三组 proven
-# （probe_secondary_text_aa P 组修复前实跑）：
-# ① 令牌本体浅色全底面跌线（ed-line 压根底 1.30、
-# 图文卡面 1.46–1.57），且无深色覆盖——深色压深
-# 底 9.6–12.5 反压次级文字（7.31）成层级倒置；
-# ② opacity 稀释同型（编辑器空态引导 ::before
-# 0.45 → 浅 1.85/深 2.16；画廊空态文案 0.5/0.4 →
-# 浅 1.28·1.21/深 3.54·2.74）；③ 真输入 ::place-
-# holder 零作者规则，UA 默认跨引擎不一（Chromium
-# #757575：浅 4.48/4.14、深 3.85/3.53 俱跌线）。
-# 根治：令牌浅 #626267（与 --text-secondary 有意
-# 同值——AA 地板由根底决定、其下仅零裕量薄片，
-# 层级对正文 --text-main 仍达数量级）/ strong
-# #55555a；深色覆盖 #8e8e93（弱于深色次级保层
-# 级、压深底 4.98–6.44）/ strong #aeaeb2；两处
-# 稀释退役（值归令牌）；base.css 全局 ::place-
-# holder 作者规则收敛令牌 + opacity 1。本节锁七
-# 项，行为侧 probe_secondary_text_aa.mjs P1–P4
-# （含 :root 压回旧值 + ::placeholder computed
 # 随令牌变双负对照）。
 echo "§50 占位符色 AA 锁（fix_web_placeholder_aa，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
@@ -3515,32 +2832,11 @@ PYEOF
 # 用户直令：开屏按 Web 首页结构以 Rust 重构、index 整个
 # 按 Rust 重构（含文件格式）。形态：开屏 = Dioxus 页面
 # （splash.rs，首页前的正式状态、结构与首页同类：内容
-# 层透明、背景由根机制持有）；index.html 降为构建产物
-# ——唯一维护源 = Rust 生成器 moment-gen-index
-# （rust/tools/gen-index），Python 生成器退役。
-# 本节锁六面：① 生成溯源（生成器 --check：index.html
 # 产物逐字节一致 + 单色形态/单源断言——单源 =
-# splash.rs 单色常量，生成器读取派生背板根段（矢量
-# 逐段派生已退役），fix_web_splash_single_file 改
-# 判：原 splash_art.rs 已并入 splash.rs、生成器不
-# 再写它；仓库无手写 index 源即此锁本体）；② 根
-# 段/静态片段规格常量（产物面：满高/根段单色由
 # §21 并锁）；③ 结构负锁（静态 theme-color 缺席——
-# 开屏期 meta 缺席、根单色经画布传播承载；外壳无
-# 开屏管理器残留，静态脸 = 生成器同源片段为唯一
-# 合法静态件）；④ 应用侧机制（SplashPage 源码：
 # 根色/脸常量单源、SVG 注入（只承载 fg）/时序语
-# 义/fg 多端规则/SPLASH 相位直接记行、开屏期根手
-# apply_root_splash（splash.rs 内：单色直写）；
-# splash.css 规格常量（全局样式表开屏分节）；main.rs
-# 只留派生调用点 splash::apply_root_splash + claim
-# 分发 distribute_theme_color + 内联撤 image +
 # takeover 相位；splash_art.rs 不得存在）；⑤ Diag 遗
-# 留通道（diag.rs drain 折旧外壳遗留相位、键名同串）；
-# ⑥ 退役零残留（恐龙页/垫层/旧补写者/DWELL_MS/
-# 100dvh 负锁，沿旧节）。
-# 行为侧 probe_splash_replica.mjs（真 dist：呈现/时序/
-# 交接）+ probe_splash_frames.mjs（帧级收敛）。
+# 交接+帧级收敛 seg_splash_frames，波次2 合并）。
 echo "§51 开屏页化锁（feat_web_splash_rust_page，2026-12-02）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, subprocess, sys
@@ -3597,7 +2893,6 @@ if 'name="theme-color"' in html:
 # 本负锁移除——呼吸关键帧名现为背板静态 CSS 的合法呈现
 # 规则（与应用件同参同播、由 ② 正锁逐值守），不再是管
 # 理器残留签名；JS 管理器面（__mnChrome/pending 暂存/
-# MN-SPLASH-GEN 生成标记）仍在本负锁。
 for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome',
               'data-mn-chrome', 'moment_splash_pending_v1'):
     if token in html:
@@ -3607,9 +2902,6 @@ for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome',
 # 存活信号供外壳看门狗/救援快照读（diag.rs 写、救援
 # 脚本读，行为面对账见报告救援对账表）。
 # ④ 应用侧机制：脸/根单色常量（splash.rs 单源）/开屏
-# 页/开屏样式/根机制。原 splash_art.rs 已并入
-# splash.rs：art 规格常量改自 splash.rs 读、旧文件不
-# 得存在。
 if (web / "src/splash_art.rs").exists():
     bad("splash_art.rs 应已并入 splash.rs 删除（fix_web_splash_single_file 单源收拢）")
 art = (web / "src/splash.rs").read_text(encoding="utf-8")
@@ -3683,7 +2975,6 @@ splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
 # SVG <g>——组上呼吸类（mn-splash-breath-*）与用户单位
 # 旧标语关键帧（mnSplashBreathTag）在产物/源码三面零
 # 在位；呼吸只许挂 svg 元素本体 .mn-splash-art-*（正锁
-# 在 ② 与下方 splash_css 规格常量）。
 for token in ('mn-splash-breath-logo', 'mn-splash-breath-tag'):
     if token in html or token in art or token in splash_css:
         bad(f"组上呼吸承载回潮: {token}（呼吸须挂 svg 元素本体 .mn-splash-art-*、组上动画在 WebKit 主线程吞帧）")
@@ -3758,7 +3049,6 @@ if "100dvh" in html or "100dvh" in splash_css:
 # 「art 过扫定尺（lvw/lvh + 安全区外扩）」负锁前提已
 # 消失——场进 SVG 后，盒 = #mn-splash 的 fixed inset:0
 # 视口锚盒、art 在盒内 inset:0 满铺；splash.css 再现
-# lvw/lvh 定尺即回潮红。
 if "100lvw" in splash_css or "100lvh" in splash_css:
     bad("开屏定尺禁以 lvw/lvh 外扩（定尺锚 = fixed inset:0 视口锚、art 盒内满铺）")
 if not fail:
@@ -3771,20 +3061,7 @@ PYEOF
 # 真机实报：正常模式冷启出「临时会话」横幅（session
 # 支）。定因：Unavailable（install 非 handle 步失败）在
 # wait_ready 首次失败即一票定案、零重探，一次瞬时失败
-# 即整会话降级（假阳）。根治形态：判定收敛 wait_ready
-# 单点——非隐私签名 Unavailable 以全新 Worker 有界重
-# 探（UNAVAILABLE_REPROBES=3、分类每次重估）连续失败
-# 才定案，桥层 Failed 再探 1 次；隐私签名仍一次定案
-# （纯函数以 !ephemeral 钉死、无痕支即时分流不变）；
-# 定案行带 attempts=N 记账；marker 生命周期两口（无
-# 存量可恢复 → 清除记行、恢复延期 → 结果行）。本节锁
 # 机制七件：(i) 再探决策纯函数与上限常量；(ii)
-# wait_ready 两臂消费决策函数且各以 reset_bridge 重建
-# Worker 再探（连同接管臂共 ≥3 处）；(iii) WaitOutcome
-# 携 attempts 且定案行 attempts= 恰两处（dual/阻断）；
-# (iv) marker 四行齐备（recovered / stale cleared /
-# no-state cleared / recovery deferred）；(v) 重探恢复
-# 行与 strike 行在位。行为侧 probe_storage_mode.mjs。
 echo "§52 存储模式判定锁（fix_web_storage_mode，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -3845,35 +3122,10 @@ PYEOF
 # 用户定案（2026-12-02 拍板）：开屏根页面色 = 单色
 # ——与其它页面同一种东西：html/body 持有的一个
 # background-color，开屏期取开屏的值。此前两代形态
-# 均已排除：① body 两层叠（平色 + CSS 渐变图像层、
-# 盒外露平色 =「两个底色」）；② SVG 单件承载场 +
-# 根清零（fixed 层够不到 Safari 上下 chrome 区、根
-# 无色可传播 → 实心白栏）；③ 渐变本身天生两端点色，
 # 用户点选单色 #1462C4（原渐变下端深蓝），深色同口
-# 径取深端 #131315。
-# 定性：SPLASH_COLOR_* 单色常量 = 开屏相位根页面色
-# 之值、唯一事实源；背板根段 body 先行持色（html 不
-# 指定 background、传播门开），应用期根手
-# apply_root_splash 以 apply_root_bg 同口径同值直
-# 写。SVG 只承载 fg。交接拍归 apply_root_bg 既有口
 # 径（§51 守），交接之后不在本节范围；其它页面/组
-# 件颜色一概不在本节普查面（不动、不锁）。
-# 锁面：① 根段（MN-ROOT-GEN）单色持有：body 背景
-# 色 = 常量逐值（浅/深 media 分工）、html 规则无
-# background、段内无 background-image（字面一层）；
-# ② SVG 无场：splash.rs 与 index 全文零 mn-splash-
 # field 形态（负对照：加回场矩形即红）+ 静态片段在
-# 位；③ 写者形态：apply_root_splash 直写单色
-# （html/body background-color = color 变量 + image
-# none + 镜像同值）、段内无 transparent 写、无字面
-# 色码、值只来自 SPLASH_COLOR_* 常量按 scheme 选；
-# ④ splash.css 组件层无 background + 无场规则 +
-# fixed inset:0 视口锚（fg 几何面）；⑤ 单色形态：
-# SPLASH_COLOR_LIGHT/DARK 恰一枚 #RRGGBB 且逐值 =
-# #1462C4/#131315 + SPLASH_GRADIENT_* 不存在（渐变
-# 常量退役）+ const SPLASH_JOIN 不存在（衔接色退
 # 役）+ 旧衔接值 #3594F5 不得出现在 splash.rs 代码
-# 区与根段（#272729 仅许存于 logo SVG 本体）。
 echo "§53 开屏根单色单持有锁（fix_web_splash_single_color，2026-12-02）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
@@ -3969,13 +3221,8 @@ PYEOF
 # 清单 rust/apps/web/diag_coverage.manifest（模块 × 源文件 ×
 # decision 锚 × 检测路径 × 定性注）与代码双向对账：
 # (i) 清单每锚须在所列源文件的 diag 文本中实存（锚内 {}
-# 占位按通配匹配）；(ii) 每条检测路径须真实：probe:<文件>
-# 须在 tests/ 实存且读 Diag（moment_diag_v1）或含本条锚
-# 的静态头，diag:<TAG> 须在所列文件实存该 TAG 的 diag
 # 调用；(iii) 反向全覆盖：src 下每个 .rs/.js 文件必须被
-# 清单某行认领（无决策点文件以空锚 + 定性注登记）；
 # (iv) 空锚行必须有定性注。负对照（改名锚/删记行/清单
-# 指向不存在探针各恰红）实测账见
 # docs/reports/feat_web_diag_decision_coverage.md。
 echo "§54 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02）"
 python3 - "$WEB" <<'PYEOF'
@@ -4030,6 +3277,15 @@ for ln, module, files_s, anchors_s, checks_s, note in entries:
     for c in checks:
         if c.startswith("probe:"):
             name = c[len("probe:"):]
+            # 波次2 探针退役/合并：合并名重定向目标文件，退役名检测路径
+            # 已随审计撤销（锚面仍查；清单 check 路径待 Diag 线同步改指）
+            import json as _json
+            _lm = _json.loads((root / "tests/l1_manifest.json").read_text(encoding="utf-8"))
+            _stem = name[:-4] if name.endswith(".mjs") else name
+            if _stem in _lm["merged_20261207"]:
+                name = _lm["merged_20261207"][_stem] + ".mjs"
+            elif _stem in _lm["retired_20261207"]:
+                continue
             pp = root / "tests" / name
             if not pp.exists():
                 bad(f"[{module}] 检测探针不存在: tests/{name}")
@@ -4060,14 +3316,7 @@ PYEOF
 # 四缺口根治的机制锁（判据见 docs/reports/
 # audit_export_web_sync_20261203.md）：① 根字号采集 rootFs
 # + doc_to_html 钉 font-size（当前文字大小档位跟随）；
-# ② 快照不再拍平双栏（拍平片段零残留）+ layout 实况采集
-# + 导出壳双栏网格 CSS + 兜底分栏走 column_boundary 单点；
-# ③ video/musicCard 文件收集 + video 兜底臂 + 快照媒体
-# （video/audio/source）blob 转 data:；④ lang 走
-# i18n::current()（zh-CN 字面零残留）+ 兜底文案键五语
-# 齐备 + i18n t()/current() 的 runtime 守卫在位。
 # 负对照：还原任一机制（如 JS 拍平片段复活、lang 字面
-# 复活）本节恰红（实测账见同报告）。
 echo "§55 导出跟随当前页面锁（audit_export_web_sync_20261203）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import json, pathlib, sys
@@ -4131,9 +3380,6 @@ PYEOF
 # 故障时才出现；现 Web 备份页导出/导入区下方常驻
 # （.backup-note.warn 警示色变体），原生备份页同位补
 # 本机口径一键（删 App 即失）。判据：① Web 渲染点在位
-# （BackupView 内 backup-note warn + 键引用）；② 样式
-# 变体走 --color-warning 令牌；③ 两键五语齐备非空；
-# ④ 原生消费面有 data_risk_note_app 字面引用（与深检
 # 僵尸键门同面）。负对照：删任一键/摘渲染点本节恰红。
 echo "§56 备份页常驻数据风险提示锁（P-04，2026-12-03）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -4175,15 +3421,8 @@ PYEOF
 # 2026-12-03 改判（supersede 2026-12-02「记录为零即
 # 播」）：播种门 = 记录为零 且 收口标记缺失（标记 =
 # 本库已完成初始化，居所 [208] 不变）。本节锁机制形
-# 态：① plant_seed_if_empty 门内读 seed_demo_
 # backfilled（摘门条件即红——负对照实测：还原为单条
 # 件 is_empty 时 §57 恰红而播种体赋值语句不顶数）；
-# ② 加载面存量盖戳记行 + seed_stamp_stock 并入写回
-# 收敛（盖戳不落盘即红）；③ SEED gate 决策记行在
-# 位；④ 探针六例锚（E 已收口空库零播种 / F 导入空备
-# 份零重播）在册。行为面由 cargo seed_plant_tests 六
-# 测 + probe_demo_backfill_import 六例实跑守（原生同
-# 门锁见 verify_ios [214]）。
 echo "§57 种子播种门锁（fix_seed_replant_gate_20261203）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
@@ -4278,12 +3517,7 @@ PYEOF
 # 观察期出口判读落码的机制锁：① dualwatch 模块与落盘
 # 键/出口常数（30 次全等 / 14 天）在位；② persist 对账
 # 三结局各接一笔计数（Equal/Drift/Fail 各恰一处调用，
-# 结果绑定由 dualwatch::record 纯函数 + 宿主单测守，
-# 本节守接线不丢）；③ Worker migration_status 回报
-# epoch 原值（计数落账的纪元来源）；④ 救援层快照直读
-# 同键且出口式常数（30/14）与 Rust 侧镜像一致。
 # 负对照：删任一结局的计数调用、改任一侧常数、worker
-# 去 epoch 字段，本节恰红（实测账见同报告）。
 echo "§59 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
@@ -4501,12 +3735,6 @@ if not (0 <= seg.find("READONLY_OPEN.store(true") < seg.find("set_readonly(true)
 # （门面六写面 memo_delta（B-7 继任旧 delta 门面）/full/
 # save_all/save_manifest/put/delete_attachments +
 # sqlite 臂四处纵深 save_with_mirror/save_memo_delta/
-# save_all/save_manifest），缺一即有写路径绕过门面。
-# 计数沿革：本线旧血统锁 9（门面六 + sqlite 三），
-# 合流时 B-7 的 sqlite::save_memo_delta 纵深闸并入
-# → 改判 10 入册（2026-12-03 合流批二轮），写面覆
-# 盖口径不变。
-# 路径绕过门面。
 if persist.count("if writes_blocked()") != 10:
     bad("persist writes_blocked 闸计数 != 10（实数 %d）" % persist.count("if writes_blocked()"))
 # 拒写记行改判名 write_blocked 且带来源（探针/审计面）。
@@ -4556,19 +3784,7 @@ PYEOF
 # 真机实报（2026-12-03 20:08 截图）：首页「无痕/临时会
 # 话」横幅圆角与上下备忘卡明显不同心。定因：横幅
 # .storage-readonly-banner（只读降级/只读打开/会话
-# ephemeral/session 四支共用一 class）border-radius 写
-# 裸值 28px，未走令牌；卡面 .list-item 走
-# var(--radius-32)。名义差 4px，几何差被条高放大：卡
-# 高 ≈61pt、32 ≈ 半高成胶囊；横幅两行高 ≈63pt、28 <
-# 半高留直边段，呈圆角矩形混在胶囊卡之间（截图像素拟
-# 合：横幅弧 R≈80px/26.7pt 纯圆拟合、卡弧 ≈32pt 胶
-# 囊）。槽内其余三者（toast/更新条/救援条）单行高
-# ≈48-50px、28 即胶囊等价值且外壳层自包含裸值是其设
-# 计，不在本节面。本节锁三件：(i) 横幅 border-radius
-# == var(--radius-32) 且规则内无裸 px 圆角；(ii) 卡面
-# .list-item 同令牌（同源锁，非各写一份数值）；(iii)
-# 令牌本体 --radius-32 == 32px 在位。行为侧
-# probe_banner_radius.mjs（computed + 像素弧拟合 + 旧
+# smoke-rustweb-visual seg_banner_radius（波次2 合并，computed + 像素弧拟合 + 旧
 # 值负对照）。
 echo "§63 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03）"
 python3 - "$WEB" <<'PYEOF'
@@ -4610,12 +3826,6 @@ PYEOF
 # fix_ephemeral_banner_radius 线在其血统占用，本线取 §64，合流时两节并存、
 # 判据不变） ---
 # 机制锁（判据见 docs/reports/tune_longpress_feel_20261203.md）：
-# ① --press-p 单点注册（@property）+ mn-press-charge 充能帧单点定义；
-# ② 列表行 .pressing 充能 450ms 与 arm_longpress 规格同值、深度式走 --press-p；
-# ③ 列表触发震动渐进增强（vibrate 有能力才震）+ haptic 能力记行 + 取消两记行；
-# ④ 编辑器 .mn-pressing 呈现 + 桥武装挂载/收口 + 决策回传四行（arm 两路/
-#    cancel move/cancel sys）经 drag op；
-# ⑤ 探针在位且登记 run_all。
 echo "§64 长按手感调优（tune_longpress_feel_20261203）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
@@ -4674,9 +3884,9 @@ else:
     for anchor in ("dispatchTouchEvent", "moment_diag_v1", "LONGPRESS-FEEL ALL PASS"):
         if anchor not in ptext:
             bad("探针锚缺失: %s" % anchor)
-    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    runall = open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read()
     if "probe_longpress_feel" not in runall:
-        bad("run_all_tests.sh 未登记 probe_longpress_feel")
+        bad("l1_manifest.json 未登记 probe_longpress_feel")
 if not fail:
     print("✓ §64 长按手感：--press-p 单点注册+充能帧 / 行 450ms 同值+震动渐进增强+取消记行两卡 / 编辑器武装呈现+决策回传四行 / 探针登记")
 sys.exit(1 if fail else 0)
@@ -4687,11 +3897,7 @@ PYEOF
 # §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） ---
 # 机制锁（判据见 docs/reports/fix_expand_count_format_20261203.md）：
 # ① countfmt.rs 单点（compact_for 纯函数 + compact 门面走 i18n::current）；
-# ② main.rs 注册 mod countfmt 且 list.expand_n 消费点改走 compact、旧
-#    total.to_string() 裸串零残留于该键；
 # ③ 边界集单测表在位（五语逐值锚 + 负对照扫掠函数）——实跑归 cargo test
-#    （本线定向已跑、合流批全量复跑）；原生同规在 ExpandCountCore /
-#    verify_ios [222] CF222。
 echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
 python3 - "$WEB" <<'PYEOF'
 import sys, os
@@ -4746,10 +3952,8 @@ PYEOF
 # 占用，本线取 §66，合流时两节并存、判据不变） ---
 # 机制锁（判据见 docs/reports/fix_multiselect_text_selection_
 # conflict_20261204.md）：WebKit 选区机理只认 -webkit-user-select
-# （与标准属性分开计算），iOS 长按选区另受 -webkit-touch-callout
 # 管辖——首页时间流卡面（非编辑表面）两卡规则必须三件齐备；编辑
 # 表面不在作用域（.editor-body 本体不得被禁选，全局通配禁选零在
-# 位）；探针在位且登记 run_all。
 echo "§66 列表卡面文本选择三件套（fix_multiselect_text_selection_conflict）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os, re
@@ -4798,7 +4002,7 @@ for css_name, css in (("base.css", base), ("editor.css", editor_css)):
     for (s, b) in blocks(css):
         if s.strip() == "*" and "user-select" in b:
             bad("%s 全局通配 * 带 user-select（作用域外溢）" % css_name)
-# ④ 探针在位且登记 run_all
+# ④ 探针在位且登记 l1_manifest
 probe = os.path.join(root, "tests", "probe_multiselect_selection.mjs")
 if not os.path.exists(probe):
     bad("tests/probe_multiselect_selection.mjs 缺失")
@@ -4807,9 +4011,9 @@ else:
     for anchor in ("webkitUserSelect", "dispatchTouchEvent", "MULTISELECT-SELECTION ALL PASS"):
         if anchor not in ptext:
             bad("探针锚缺失: %s" % anchor)
-    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    runall = open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read()
     if "probe_multiselect_selection" not in runall:
-        bad("run_all_tests.sh 未登记 probe_multiselect_selection")
+        bad("l1_manifest.json 未登记 probe_multiselect_selection")
 if not fail:
     print("✓ §66 卡面三件套：.list-item/.img-card 三件齐备（标准+prefixed+callout） / 编辑面不在作用域 / 探针登记")
 sys.exit(1 if fail else 0)
@@ -4819,13 +4023,8 @@ PYEOF
 # 沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在同批候选占用，
 # 本线取 §67，合流时三节并存、判据不变） ---
 # 判据（docs/reports/align_card_face_text_image_20261204.md）：
-# ① 文本卡标题 .item-title-text max-width == 100%（与图片卡同以标题区全宽
 #    为上限），60% 旧值零残留；
-# ② 图片卡标题 .img-card-title-text 走 flex: 1 1 0%（.t 行与文本卡同分布
-#    对半，标签区不被长标题压塌）；
 # ③ 胶囊单枚上限单点：窄屏 .item-tag 与宽屏 .container .item-tag 同式
-#    calc(50% - 2px)，图片卡宽屏规则不再自带 max-width（同值收敛、非两份）；
-# ④ 行为探针在位且登记 run_all。
 echo "§67 卡面截断口径对齐（align_card_face_text_image_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys, os
@@ -4876,9 +4075,9 @@ probe = os.path.join(root, "tests", "probe_card_face_align.mjs")
 if not os.path.exists(probe):
     bad("tests/probe_card_face_align.mjs 缺失")
 else:
-    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    runall = open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read()
     if "probe_card_face_align" not in runall:
-        bad("run_all_tests.sh 未登记 probe_card_face_align")
+        bad("l1_manifest.json 未登记 probe_card_face_align")
 if not fail:
     print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点 / 探针登记")
 sys.exit(1 if fail else 0)
@@ -4901,7 +4100,6 @@ render = read("src/editor/render.rs")
 # slash_spec.rs SLASH_SPECS，render.rs 只消费 + 图标
 # 映射；本锁改读 core 表（计数/条目/落位判据不变，
 # 血统：23 → 24 formula → 25 mathBlock，见 core 测
-# slash_spec_table_shape 同守）。
 if "pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;" not in render:
     bad("render.rs 未消费 core SLASH_SPECS 单源")
 if "pub(super) fn slash_icon" not in render or '"mathBlock" => "formula"' not in render:
@@ -4953,10 +4151,8 @@ PYEOF
 # 预占、§67/§68 已由卡面对齐/标签恢复两线在合流批四占用，本线原取 §67、
 # 合流批四重排为 §69，判据不变；原生同案 [223] SH223） ---
 # 机制锁（判据见 docs/reports/fix_square_highlight_corners_20261204.md）：
-# ① 选中标记只走卡本体 inset box-shadow 内描边（选择子覆盖
-#    .img-card/.list-item 两形态），描边随卡 border-radius 成形；
 # ② 凡 .multi-selected 呈现规则内不得有 background（垫层回潮口）；
-# ③ 几何探针 probe_selected_highlight 在位且登记 run_all（逐角像素采样
+# ③ 几何探针段 seg_selected_highlight 在位（波次2 并入 probe_multiselect，
 #    + 缺陷克隆负对照）。
 echo "§69 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -4987,12 +4183,12 @@ inset_sels = " ".join(s for s, b in sel_rules
                       and "var(--color-accent)" in norm(b))
 if ".img-card" not in inset_sels or ".list-item" not in inset_sels:
     bad("inset+accent 描边选择子应覆盖卡本体两形态（.img-card 与 .list-item）")
-probe = root / "tests/probe_selected_highlight.mjs"
-if not probe.exists():
-    bad("tests/probe_selected_highlight.mjs 缺失")
-run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
-if "probe_selected_highlight" not in run_all:
-    bad("run_all_tests.sh 未登记 probe_selected_highlight")
+probe = root / "tests/probe_multiselect.mjs"
+if not probe.exists() or "seg_selected_highlight" not in probe.read_text(encoding="utf-8"):
+    bad("probe_multiselect.mjs 缺 seg_selected_highlight 段（波次2 合并面）")
+run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
+if "probe_multiselect" not in run_all:
+    bad("l1_manifest.json 未登记 probe_multiselect")
 if not fail:
     print("✓ §69 选中高亮：卡本体 inset 描边两形态、无 background 垫层口、探针在位且登记")
 sys.exit(1 if fail else 0)
@@ -5002,9 +4198,6 @@ PYEOF
 # 2026-12-04 评估后裁定：卡面没必要显示 #；节号沿革：§65–§69 已由
 # 合流批四各线占用，本线取 §70；原生同规 [227] TH227） ---
 # 机制锁（判据见 docs/reports/impl_card_tag_no_hash_20261204.md）：
-# ① 呈现剥 # 收敛单点 tag_label（定义恰一、TagList 渲染恰一消费，
-#    旧裸 "{tag}" 渲染清零）；② 扫描值本体不变（scan_tags 仍产带 #
-#    值、口径注在位——编辑字面/搜索映射的依据面不动）；③ 单测在位
 #    （card_tag_label_no_hash：剥 #/截断对象/孤立 # 负对照/搜索复证；
 #    hashtag_value_search_mapping_web：搜索双形态，与 §68 同守）。
 echo "§70 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204）"
@@ -5043,12 +4236,6 @@ PYEOF
 # 账号级(google_avatar) > 恐龙三级派生单点 + 长按编辑门禁；
 # 节号沿革：本线原取 §70，批五合流与去 # 线同占 §70、本节
 # 重排 §71，判据不变） ---
-# 机制锁：① list::home_avatar_source 纯派生三级 + 空串缺席
-# 三测在位；② AvatarContent 只消费派生（src_gen 代际订阅
-# 重派生）；③ 写入/清除只经 set_local_storage_item 单点且
-# 键名 profile_avatar 唯一；④ 页眉长按 480ms 编辑态 +
-# file-profile-avatar 选图面 + Diag 三记行（enter/set/
-# reset）。
 echo "§71 首页个人头像（impl_home_avatar_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
@@ -5103,20 +4290,13 @@ PYEOF
 # 页面下部横幅附近；同横幅诸页无恙唯编辑页。节号沿革：
 # §72/§73 已由批六手势头像条/Web 打印内缩两线占用，本线
 # 取 §74；2026-12-05 fix_web_bg_root_single 续锁背景单源
-# 形态于本节 ④⑤⑥：#editor-root 无自带整屏背景 + 根派生
 # 单点承载 effective_bg，判据见 docs/reports/fix_web_bg_
 # root_single_20261205.md） ---
 # 机制锁（判据见 docs/reports/fix_web_editor_scroll_bg_
 # seam_20261204.md）：① .detail 整页高 = 100vh 稳定口径、
 #    动态视口单位（dvh/svh/lvh）不得出现在 .detail 规则
-#    （病灶本体：dvh 随 Safari 工具栏于手势中变化、整页
-#    高与文档高同拍变化、背景层手势中重绘成缝）；② Diag
 #    背景层量测记行含 det/doc 字段（红线 9：真机判读整页
 #    高是否随滚动变化的一手记行不得缺席）；③ 探针在位并
-#    已登记 run_all（几何/像素不变量 + 横幅 vv 相对锚对
-#    照 + Diag 字段实读；单位本体由本节静态锁守——box
-#    WebKit 的 CSSOM 不完整暴露应用样式表、运行时实读
-#    不成立，与开屏 100dvh 负锁同层同法）。
 echo "§74 编辑页整页高收敛 100vh（fix_web_editor_scroll_bg_seam）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
@@ -5145,10 +4325,6 @@ if "' det='" not in diag or "' doc='" not in diag:
 # 接缝终判 H-A2）：④ #editor-root 不得再自带整屏背景
 # （旧内联形态 "background:{}" 须缺席、作负对照；元素
 # 底边恰在文档底、过滚入视口与画布填充成同值界面线，
-# 色值同源不解、唯撤层根治）；⑤ 根承载单点在位（App
-# 派生以 effective_bg 算值、apply_root_bg 落地——整屏
-# 背景的唯一 paint 源）；⑥ #editor-root 节点本体在位
-# （撤的是背景声明、不是节点）。
 editor_rs = (web / "src/editor.rs").read_text(encoding="utf-8")
 if '"background:{}' in editor_rs:
     bad("editor.rs #editor-root 旧自有整屏背景形态回潮（背景单源已收敛根，禁止元素层再自带）")
@@ -5159,11 +4335,11 @@ if "apply_root_bg(target.as_deref())" not in main_rs or "editor::effective_bg(&b
     bad("main.rs 根背景派生单点缺失（apply_root_bg 落地 / effective_bg 算值）")
 if not (root / "tests/probe_editor_bg_seam.mjs").exists():
     bad("tests/probe_editor_bg_seam.mjs 探针缺失")
-runall = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+runall = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_editor_bg_seam" not in runall:
-    bad("run_all_tests.sh 未登记 probe_editor_bg_seam")
+    bad("l1_manifest.json 未登记 probe_editor_bg_seam")
 if not fail:
-    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 run_all / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
+    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 l1_manifest / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5173,12 +4349,6 @@ echo "---"
 # 恒缺且全仓零消费 avatar 两键；文案 gestures.avatar_* 的
 # 双处合并值已由文案合并线（feat_gesture_avatar_merge_web）
 # 先行落定，本节锁消费面、值不动） ---
-# 机制锁：① GesturesView 行表恰 7 行且 avatar 行消费
-# gestures.avatar_name/desc 两键、各恰一处；② 序位
-# longpress < avatar < slash（与原生 AV139-5 同序）；
-# ③ 图标集 avatar 名在位（人像居圆）；④ 五语两键齐且
-# desc 含双处指称（首页 + 编辑页）；⑤ 探针行数改判 7
-# 与头像行断言在位。
 echo "§72 手势页头像条（feat_gesture_avatar_web_row_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os, json
@@ -5236,11 +4406,6 @@ PYEOF
 # 用户 2026-12-04 裁：导出几何两笔登记欠账（自绘 margin 平行值 / Web 打印
 # 内缩异值）不留置、与原生收敛同批根治。原生收敛规格（fix_pdf_content_
 # inset）：内容横向总内缩 = 16mm 纸面边距量（45.35）+ 16 壳内距 = 61.35
-# （612 纸宽口径，shell padding calc(16mm + 16px) 单点）。Web 打印面原为
-# @page 16mm + 打印 shell padding 0 = 45.35、与规格异值。本节锁：① @page
-# 16mm 在位不动；② 打印 shell 横向 padding 16px（总量 61.35 同值、纵向
-# 仍 @page 单供不叠加）；③ 旧打印 padding:0 全量形态清零；④ 屏面 shell
-# padding 24px 16px 40px 与窄屏面 18px 14px 32px 逐字不动（不误伤屏面）。
 echo "§73 导出打印面内缩跨端收敛锁（fix_export_geo_converge2）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
@@ -5275,8 +4440,6 @@ PYEOF
 # 原生待办几何线留账派生：导出壳对 .note-todo 曾零布局规则（仅
 # accent-color 一条、且作用于 span 无效），导出待办行无规格呈现。
 # 判据：EXPORT_SHELL_CSS（双路必经）收敛编辑页 .todo-row 规格
-# （styles/editor.css 单点：行内距 8/44 槽/圆径 22/gap 10/居中/
-# 已办变灰+删除线），fallback 补 --md-checkbox-* 三变量，探针
 # 量测项 + 段落负对照在位；§72/§73 为批六同批线占用） ---
 echo "§76 Web 导出待办行对齐（fix_web_export_todo_align_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -5335,12 +4498,6 @@ PYEOF
 # §72/§73 已由手势头像条/打印内缩线、§74 已由背景线与
 # 导出待办线在同批候选占用，本线取 §75，合流撞号时主线
 # 按先例顺延、判据不变） ---
-# 机制锁：① 取材单点 para_inline_text 定义恰一（直接子
-#    节点 text 顺序拼接、link 不下钻）；② summarize_
-#    uncached 标签扫描只经拼接面（scan_tags(&full 在位、
-#    首子 scan_tags(text 清零）；③ 预览首子口径守恒
-#    （c.first() 在位——行为等价面不随标签取材变）；
-#    ④ 分段形单测四件在位；⑤ 探针在位且登记 run_all。
 echo "§75 标签派生取材全段拼接（fix_web_tag_derive_concat_20261204）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
@@ -5371,11 +4528,11 @@ for t in ("fn tag_derive_segmented_variants",
         bad(f"分段形单测缺失：{t}")
 if not (root / "tests/probe_tag_derive.mjs").exists():
     bad("探针 tests/probe_tag_derive.mjs 缺失")
-run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_tag_derive" not in run_all:
-    bad("探针未登记 run_all_tests.sh")
+    bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §75 标签派生：para_inline_text 单点拼接取材 / 扫描只经拼接面+首子扫描清零 / 预览首子守恒 / 分段形四测+探针登记 run_all")
+    print("✓ §75 标签派生：para_inline_text 单点拼接取材 / 扫描只经拼接面+首子扫描清零 / 预览首子守恒 / 分段形四测+探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5453,11 +4610,11 @@ if not gm or "background:" not in gm.group(1) or "border:" not in gm.group(1):
 # 探针在位并登记
 if not (root / "tests/probe_inline_paint.mjs").exists():
     bad("探针 tests/probe_inline_paint.mjs 缺失")
-run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
-    bad("探针未登记 run_all_tests.sh")
+    bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 run_all")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5523,9 +4680,9 @@ if ".run-host {" not in css or css.count(".run-host") < 4:
 # 探针在位并登记
 if not (root / "tests/probe_run_host.mjs").exists():
     bad("探针 tests/probe_run_host.mjs 缺失")
-run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_run_host" not in run_all:
-    bad("探针未登记 run_all_tests.sh")
+    bad("探针未登记 l1_manifest.json")
 # 探针债④（批七 S5 改判入锁）：Diag 落盘 1000ms 去抖——读面须条件轮询
 # （readDiagExpect + DIAG_WAIT_MS ≥2500），固定短等待后直读形态缺席
 import re
@@ -5540,7 +4697,7 @@ if "await readDiag(page)" in probe_rh:
 if probe_rh.count("readDiagExpect(page") < 5:
     bad(f"probe_run_host Diag 读点应 5 处全改判，实 {probe_rh.count('readDiagExpect(page')}")
 if not fail:
-    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
+    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 l1_manifest / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5687,18 +4844,7 @@ echo "---"
 # 2026-12-05；二次定因 Diag 缺口补行，判据 docs/reports/
 # diag_web_bg_seam_redux_20261205.md §六） ---
 # 机制锁：① APP SCROLLTRACE 采样行发射点在位（init 装配
-# install_scrolltrace + 采样记行 + capped 记账行）；
-# ② 采样字段集齐（t/pg/sy/vvh/vvot/ov/ih/det/doc——过滚
-# 判读须一次读全：过滚标志 ov、视口偏移 vvot 与文档侧
-# det/doc/ih 同行对照；pg 须为 'pg=' + pg 拼接形态——
-# 裸词形态曾漏过本锁、被探针 ②b 字段检查在 run_all 抓
 # 红，2026-12-05 补锁拼接形态堵盲区）；③ 节流与上限
-# 常量在位（100ms 节流 + 每页面段 60 行封顶，防滚动
-# 热路径刷屏与性能反噬）；
-# ④ PROBE_JS 增 thm（theme-color 当值）/erb（#editor-
-# root 下缘坐标）两字段（ROOTSET/POST 共用同一脚本）；
-# ⑤ probe_editor_bg_seam 含 SCROLLTRACE 采样断言（滚动
-# 后 Diag 有行且字段齐；ov 真值归真机、box 不锁）。
 # 节号沿革：§77 已由批七 Web 游程线占用，本线取 §78。
 echo "§78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -5820,11 +4966,11 @@ for t in ("fn commit_md_on_focus_transfer(", '"focusBlock" =>',
         bad(f"dispatch 焦点转移兜底件缺失：{t}")
 if disp.count("commit_md_on_focus_transfer(") < 5:
     bad("commit_md_on_focus_transfer 接线不全（定义 + focusBlock/insertPara/canvasFocus/selectBlock/slashClose）")
-# 新探针在位 + 登记 run_all
+# 新探针在位 + 登记 l1_manifest
 if not (root / "tests/probe_md_blur_commit.mjs").exists():
     bad("probe_md_blur_commit 未建")
-if "probe_md_blur_commit" not in (root / "tests/run_all_tests.sh").read_text(encoding="utf-8"):
-    bad("probe_md_blur_commit 未登记 run_all")
+if "probe_md_blur_commit" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
+    bad("probe_md_blur_commit 未登记 l1_manifest.json")
 # ── 套用批（§2.8 + 三入口矩阵）──
 # op 面：选区套用单点 + 往返保真件 + op_convert 三分流
 for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
@@ -5942,11 +5088,83 @@ if "closest('.md-hit')) return" not in editor_js:
 # 探针在位 + 登记
 if not (root / "tests/probe_md_bistate.mjs").exists():
     bad("probe_md_bistate 未建")
-run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_md_bistate" not in run_all:
-    bad("probe_md_bistate 未登记 run_all")
+    bad("probe_md_bistate 未登记 l1_manifest.json")
 if not fail:
     print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 骨架弱化令牌（.md-skel）/ 套用浮条呈现 / 探针登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 85) 探针登记普查（波次2 W3，2026-12-07） ---
+# l1_manifest.json 与 tests/*.mjs 集合恒等（防孤儿/未登记）、四档互斥且
+# 覆盖全集、deploy 档全 L1、run_all 读清单执行、退役/合并名零残留文件。
+echo "§85 探针登记普查（l1_manifest 集合恒等）"
+python3 - "$ROOT" <<'PYEOF'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §85 " + msg)
+m = json.loads((root / "tests/l1_manifest.json").read_text(encoding="utf-8"))
+files = {p.stem for p in (root / "tests").glob("*.mjs")}
+names = [p["name"] for p in m["probes"]]
+if set(names) != files:
+    bad(f"清单与探针文件集合不等：清单独有 {sorted(set(names)-files)} 文件独有 {sorted(files-set(names))}")
+if len(names) != len(set(names)):
+    bad("清单探针名重复")
+tiers = m["tiers"]
+flat = [n for t in tiers.values() for n in t]
+if sorted(flat) != sorted(names):
+    bad("四档未互斥覆盖全集")
+meta = {p["name"]: p for p in m["probes"]}
+for n in tiers["deploy"]:
+    if meta[n]["level"] != "L1":
+        bad(f"deploy 档非 L1：{n}")
+for p in m["probes"]:
+    if p["tier"] not in tiers or p["name"] not in tiers[p["tier"]]:
+        bad(f"探针档位登记不一致：{p['name']}")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "l1_manifest.json" not in run_all:
+    bad("run_all 未读 l1_manifest.json")
+for n in m["retired_20261207"] + list(m["merged_20261207"]):
+    if (root / f"tests/{n}.mjs").exists():
+        bad(f"退役/合并探针文件残留：{n}")
+if not fail:
+    from collections import Counter
+    print("✓ §85 登记普查：%d 支集合恒等 / %s / 档 %s" % (
+        len(names), dict(Counter(p["level"] for p in m["probes"])),
+        {t: len(v) for t, v in tiers.items()}))
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 86) manifest 启动色同源锁（波次2，2026-12-07） ---
+# manifest background/theme 须 == 开屏根色 SPLASH_COLOR_LIGHT（#1462C4），
+# 防启动闪色（审计 §1.3：旧 #4DA6E8 无锁对账）。
+echo "§86 manifest 启动色同源锁"
+python3 - "$WEB" <<'PYEOF'
+import json, pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §86 " + msg)
+man = json.loads((web / "manifest.json").read_text(encoding="utf-8"))
+splash = (web / "src/splash.rs").read_text(encoding="utf-8")
+m = re.search(r'SPLASH_COLOR_LIGHT: &str = "(#[0-9A-Fa-f]{6})"', splash)
+root_color = m.group(1) if m else None
+if not root_color:
+    bad("splash.rs SPLASH_COLOR_LIGHT 未找到")
+for key in ("background_color", "theme_color"):
+    if man.get(key, "").upper() != (root_color or "").upper():
+        bad(f"manifest {key}={man.get(key)} != 开屏根色 {root_color}")
+if not fail:
+    print(f"✓ §86 manifest 启动色 == 开屏根色 {root_color}（background/theme 双锁）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

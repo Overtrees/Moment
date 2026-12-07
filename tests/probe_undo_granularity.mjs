@@ -2,20 +2,10 @@
 // ① 爆发粒度：爆发 A/爆发 B/退格爆发 C 各成一个撤销步，
 //    Ctrl+Z 逐步回退、Ctrl+Y 逐步重做（旧行为：普通打字
 //    不落模型，一次 Ctrl+Z 回退整段数分钟输入）；
-// ② 块内退格爆发同口径（并入 ① 的 C 步验证）；
-// ③ 字数即时更新：打字后 ≤300ms 内标题坞字数刷新（旧
-//    行为：doc 信号冻结、纯打字会话内字数不变），且
-//    Diag 出现 inputSync 节流行（轮询等落盘，批 10 T-F
-//    1s 节流口径）；
-// ④ 光标稳定性（确诊报告 §3.3 头号风险坐实）：inputSync
-//    落模型后，打字中块的 DOM 节点身份不变、光标偏移不
-//    变（编辑态块非受控渲染的实证断言）；
-// ⑤ 换篇兜底：打字后立即离开（<80ms 防抖未发火口径），
-//    关闭路径全量 sync 兜底落盘，重开文本完整。
 // Chromium 口径。用法：node probe_undo_granularity.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -107,10 +97,6 @@ async function clickBlockCenter(bid) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
   // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
-  // 中 splash、焦点恒停 BODY、爆发键入全数落空（① 前置
-  // 「爆发文本落空 ""」的实测形态）。先等覆盖退场 + 编辑
-  // 根动画落定（条件轮询、非固定睡眠），点击后验证光标
-  // 确落入目标块，未落入则重点一次。模型断言一字未动。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');

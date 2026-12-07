@@ -2,59 +2,12 @@
 // （fix_web_secondary_text_aa，2026-12-01）。
 // 缘起：U4 裁定注释记 --text-secondary #68686d 压根底
 // 「实算 4.97:1」，系 2026-11-28 根底加深（#DAE3F0）
-// 前实算；加深后同公式复算仅 4.28:1，跌 AA 线。本探
-// 针盘点 --text-secondary 及同族次级令牌的真实消费面，
-// 逐面量测并锁下限。
-// 量法（与 probe_launch_readability 同双口径）：
-//  ① computed 口径——getComputedStyle 取前景色（含
-//     opacity 稀释的实效色由像素口径兜底），背景按级
-//     联合成公式算 WCAG 对比度（报告表）；
-//  ② 像素口径——整页截图（DSF 3）canvas 解码，元素
-//     border-box 内采样：前景核 = 与 computed 前景色
-//     RGB 距离 ≤72 的像素中值、背景 = 其余像素最大
-//     色簇中值（本探针断言口径）。
-// 被测面构造：harness 页注入生产四样式表原文（级联
-// 序 tokens→base→editor→panels，与 main.rs CSS 拼
-// 接同序），DOM 以真实类名 + 真实祖先链复刻各消费
-// 面（根底裸面 / 玻璃卡 / 白卡 / 深色错误面板 / 斜
-// 杠面板）。样式表为生产级联本体，故量值即生产量
-// 值；WASM 应用挂载与否不改变级联结果。
-// 断言锁（落定态）：
-//  S1 根底裸面次级文字（.diag-note / .footnotes /
-//     .empty-state-sub / .gesture-desc）≥4.5（浅/深）；
-//  S2 玻璃卡（.item-meta / .img-text .m）与白卡
-//     （.about-val）次级文字 ≥4.5（浅/深）；
-//  S3 深色错误面板（.eb-entry-meta / .eb-entry-
-//     stack）≥4.5（浅/深——面板双模式恒深底）；
-//  S4 opacity 稀释面（.settings-footer / .slash-
-//     section-heading）实效 ≥4.5（浅/深）；
 //  S5 负对照（浅色）：① :root 内联压回旧值
-//     --text-secondary:#68686d → .diag-note 采样须
-//     <4.5 且降幅 ≥0.3、清除后复绿；② .eb-panel
-//     内联压回 #68686d → .eb-entry-meta 须 <4.5、
-//     清除后复绿。
-//  P 组（fix_web_placeholder_aa，2026-12-01 续）：
 //  占位符色按用户裁定脱离 iOS 系统同值复刻、按 AA
-//  定值——P1 令牌正文形态占位面（.itc-placeholder /
-//  .itc-text:empty::before / .itr-text:empty::before /
-//  .ed-line:empty::before / .gallery-empty-label
-//  （含 .alt）/ .editor-body.show-placeholder::
-//  before）≥4.5（浅/深）；P2 真输入 ::placeholder
-//  （.glass-search-input / .image-text-sheet-
-//  editor）采样 ≥4.5 且 computed 色 == 令牌值（机
-//  制锁：作者规则收敛、非 UA 默认）；P3 strong
-//  字形（.export-chevron）≥3.0（图形口径，浅/深）；
 //  P4 负对照（浅色）：:root 压回旧值 --color-
-//  placeholder:#c7c7cc → .itc-placeholder 采样须
-//  <4.5 且降幅 ≥0.3、清除后复绿。
-// 只记不判（口径见报告）：.row-chevron（装饰性导
-// 航字形）、.lkc-source-dot（装饰点）、.itr-
-// placeholder / .gallery-empty-icon（占位图标字
-// 形、旁有文字引导）、.atomic-placeholder（消费
-// --text-secondary 的占位形态、已随 §49 达标）。
-// Chromium 口径（box）；真机终判 = iPhone 目检。
 // 用法：node probe_secondary_text_aa.mjs
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -98,7 +51,6 @@ const HARNESS = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <div class="harness-sec editor-body"><div class="atomic-placeholder" id="h-atomic-ph">点击添加图片</div></div>
 </body></html>`;
 
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -134,10 +86,6 @@ async function sample(page, c, subH = 0) {
   // 合成色，与 computed 色的 RGB 距离随 (1-opacity)
   // 增长——采样阈值按稀释量放宽，否则前景核采空。
   // 系数 170→400（fix_web_placeholder_aa）：0.45/0.5
-  // 稀释面（show-placeholder/gallery-label）的合成色
-  // 距 computed 色达 ~260，170 系数下前景核采空；400
-  // 时阈值 272–292 仍小于各面底色距前景的距离
-  // （≥386），不会吞底色像素。
   const op = parseFloat(c.opacity || '1');
   const thresh = op < 1 ? 72 + Math.round((1 - op) * 400) : 72;
   return page.evaluate(async ([b64, rect, fgCss, subH, thresh]) => {

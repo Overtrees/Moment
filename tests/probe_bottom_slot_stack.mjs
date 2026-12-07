@@ -2,41 +2,13 @@
 // 病史：底部同槽位（左右 max(16px, env)、底 env+16、圆角
 // 28）四占用者——只读/会话横幅 .storage-readonly-banner
 // （z 3900、常驻、0.5px 警告橙边框）、应用 toast
-// .backup-toast（z 5000）、外壳更新条 #mn-swupd（z 6000）、
-// 外壳救援条 #mn-rescue-bar（z 6001）——原本零叠放协调：
-// 横幅两行高（65）大于 toast（50）/两条外壳条（58），同槽
-// 叠加时其橙边框从上层条背后露出顶边与上圆角，呈一圈黄
-// 框（2026-12-01 真机实报：更新条被黄框包裹，截图量测横
-// 幅顶边高出更新条 7.3pt、底边/两侧重合；box 生产实测
-// 7px 逐项吻合）。
-// 修复：横幅恒让位——panels.css 横幅 bottom 末项消费
-// --mn-bottom-slot-lift（缺省 0 = 原口径），index.html 外
-// 壳槽位协调器实测在场上层占用者最大高度 + 8px 写入。
-// 本探针锁机制（inset=34 一档，几何与引擎无关）：
-//  ① 横幅独处：变量未设、落定间隙 == inset+16（原口径
-//     逐值不变）；
-//  ② 横幅 + 任一上层占用者（更新条/救援条/合成 toast/
-//     更新条+toast 同场）：变量 == 最大高度+8、横幅底边
-//     恰在最顶占用者顶边之上 8px（间隙 ∈ [7,9]）、横幅与
-//     占用者零重叠；且占用者自身落定间隙仍 == inset+16
-//     （上层三者行为逐值不动）；
-//  ③ 像素面：更新条同场时，以其 border-box 外扩 3px 的
-//     环带内扫描警告橙像素（#ff9500 族）须为零——黄框的
-//     本体就是这圈像素，几何断言之外再锁绘制面；
-//  ④ 占用者移除后变量清零、横幅回落 inset+16；
 //  ⑤ 负对照：人为把横幅 bottom 内联压回旧公式（模拟修
 //     复前），同一套重叠/像素检测必须转红（量法自检，
-//     证断言咬得住缺陷本体），清除内联后复绿。
-// 合成挂载口径：横幅/toast/两条外壳条均按生产代码同构
-// 造（同 class/id/文案、挂进与生产相同的父节点），样式
-// 取被测页真实级联——协调器的输入就是 DOM 在场与高度，
-// 与生产渲染出的 DOM 无别；toast 的真实删除流路径由
-// probe_undo_toast_safearea 守，不在此重复。
 // Chromium 口径（box）；真机终判随部署后用户目检一格。
 // 用法：node probe_bottom_slot_stack.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

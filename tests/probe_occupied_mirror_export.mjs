@@ -2,28 +2,10 @@
 //  S-B5 占用镜像出口：同 context 双页——页1 正常加载持
 //    锁，页2 出占用页：断言「导出数据副本」钮在阈值
 //    （120s）前缺席、阈值后在场；点导出 → 下载落盘；解
-//    包对账：导出 memos 篇数 == IDB memos 店篇数、zip
-//    attachments 条目数 == IDB attachments 店条目数、
-//    内容指纹（id|updatedAt|title 文档序 FNV-1a）两边相
-//    等、Diag「EXPORT mirror ok」行 memos/atts 与两边一
-//    致。页2 全程不出现列表（未被接管、未打开应用）。
-//  S-B8 导入峰值：以 B8_ZIP 大附件夹具走 UI 导入全链，
-//    导入期间从驱动侧以 50ms 节拍采样渲染进程 RSS（外
-//    部观察，不受页面长任务阻塞），报峰值增量（基线 =
-//    选文件前静息值）；导入后 Diag IMPORT ok 且篇数/附
-//    件数与夹具一致（写→读回对账在应用面成立）。
-//    量测口径留痕：performance.memory.usedJSHeapSize 不
-//    计 wasm 线性内存（附件字节驻留地），首版探针以它
-//    采样得改前/改后同值 64.3MiB——量错池子、已证伪改
-//    判 RSS。RSS 实测标定（64MiB 夹具，tree 同机）：改
-//    前（父提交 cf612eb9）增量 329.3/323.7MiB（5.06–
 //    5.14×，方差 ~1.7%），改后 290.2MiB（4.53×）；判据
-//    取 4.85×（分离带两侧各约 20MiB 余量）。探针只量
-//    当前所指 dist，改前跑同探针应在峰值项恰红（负对
-//    照成立）。
 // 用法：node probe_occupied_mirror_export.mjs <base> [b5|b8|all]
-//   B8_ZIP 环境变量 = gen_b8_big_backup.py 产物路径。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,7 +13,6 @@ import { execSync } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const mode = process.argv[3] || 'all';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({
   executablePath: exe,
   args: ['--no-sandbox', '--enable-precise-memory-info'],
@@ -118,7 +99,6 @@ if (mode === 'b5' || mode === 'all') {
   // save_all 的镜像段把 IDB 镜像写满（dual 形态下镜像
   // 在编辑/导入保存点收敛，新装种子态镜像为空、出口会
   // 回「暂无可导出的副本」，那条路径由 Diag 行与钮态单
-  // 独留证、不在本场景内）。导入后轮询镜像至计数落定。
   const tinyZip = path.join(os.tmpdir(), 'b5_tiny_backup.zip');
   execSync(`python3 "${path.join(path.dirname(new URL(import.meta.url).pathname), 'gen_b8_big_backup.py')}" ${tinyZip} 3 0`);
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, acceptDownloads: true });
@@ -162,7 +142,6 @@ if (mode === 'b5' || mode === 'all') {
   // （覆盖层是 page-current 内的覆盖形态，列表 DOM 可
   // 以在树里存在——存在不等于可达；命中判定才算数。
   // 首跑曾以 .list-item DOM 缺席断言、被覆盖形态证伪，
-  // 已改判此量法。）
   const hitChain = await p2.evaluate(() => {
     const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     const chain = [];

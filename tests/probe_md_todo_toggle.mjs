@@ -1,8 +1,8 @@
 // MD 预览态待办点钮翻勾探针：仍停在 preview，点文字进编辑。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true })).newPage();
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);

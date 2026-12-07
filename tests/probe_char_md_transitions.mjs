@@ -2,20 +2,11 @@
 // probe_md_bistate 只锁呈现面 + 套用面，文件头明示「状态机
 // 本体（回车生效/失焦口径）不在本探针断言面」；本探针补
 // 该缺口：通用回车提交、AL-5 焦点转移提交（2026-12-07
-// 改判，原失焦不提交）+ 点回续编、MdEdit
-// 单槽移交、Shift+Enter 软换行、骨架删尽提交回 Plain、
-// AL-3 代码回车分界（非空行续行/空行提交）、AL-4 列表回车
-// 分界（无序/待办/有序续项与空项删行提交）、P0-2 打字
-// `---` 成分割线（audit_md_interaction_chain_20261207 登记
-// 段被清空；现行生产构建复核）。
-// 口径仿 probe_md_bistate：ZIP 夹具导入 → ?open= 打开 →
-// 真实点击/键盘；光标定位个别处用程序化选区（mdsrc 内行
-// 定位无真实点按等价物时），动作键恒真实键盘。
 // 用法：node probe_char_md_transitions.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -50,8 +41,6 @@ const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
 // 原因（2026-12-07 实测，现行生产构建）：mdsrc 内打字后
 // 光标会跳到文档中下一个 MD 渲染块（普通段分隔不阻断，
 // 后续击键被吞/落他块），单篇多 MD 场景互相污染。该现象
-// 由末节 ct-jump 篇单独钉住（期望行为断言，现行红，登记
-// 真缺陷待修）；其余场景隔离后锁状态机本体行为。
 const memoOf = (id, title, doc) => ({ id, title, pinned: false, createdAt: TS, updatedAt: TS, doc });
 const FIXTURE = [
   memoOf('ct-commit', '提交篇', [para('ct-h', '# 标题甲'), para('ct-p1', '普通段落甲'), para('ct-tail', '')]),

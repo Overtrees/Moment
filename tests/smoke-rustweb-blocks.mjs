@@ -1,6 +1,7 @@
 // Rust Web 全块渲染冒烟：导入 fixtures/allblocks.zip（原版 canonical
 // 形状：attrs.level/checked/items + md 源段落），逐项断言渲染度量。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
 
 // 夹具路径相对本文件解析（仓内 fixtures，各宿主通用；
@@ -8,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();
@@ -41,7 +41,6 @@ await page.waitForTimeout(1200);
 // 题末 ArrowRight → b03 标题首；ArrowLeft → 回 b02 末；
 // ArrowDown/Up 在单行块间上下跨块（b01 是 md 预览不入列）。
 // 游程宿主化后 activeElement 是 .run-host（无 data-bid），
-// 跨块以选区锚点所在 [data-bid] 为准（勿再读 ae.dataset.bid）。
 const focusBid = () => page.evaluate(() => {
   const s = getSelection();
   let n = s.focusNode;

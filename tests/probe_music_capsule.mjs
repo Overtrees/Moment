@@ -2,29 +2,10 @@
 // 胶囊旧形态裸挂编辑区直子（不进 .blk-wrap），桥的拾起命
 // 中、卡片菜单（编辑/删除）、右键菜单三路全够不着——菜单
 // 删除无路（键盘删块收口 K4 明文「删胶囊走卡片菜单」成
-// 死路）、长按拾起被归类文本块又恒被自身光标挡下。本探
-// 针锁接入后行为：
-// ① 结构：胶囊在 .blk-wrap 内（data-wrapbid/data-wtype=
-//    musicCard），文案为新版「…回车解析...」
-// ② 冷长按（光标不在胶囊内）→ 拾起 + 卡片菜单（编辑+删
-//    除两项）、Diag 记 card menu open
-// ③ 长按拖动排序：胶囊块落位到目标段之后、落盘序变、
-//    Diag 记 drag pickup/drop
-// ④ 编辑守卫：点入胶囊（光标在内）后长按 → 不拾起、不弹
-//    菜单（文本选择/粘贴口径，与文本块一致）
-// ⑤ 菜单删除 → 落盘消失 + Ctrl+Z 撤销可回（status=input
-//    保形）
-// ⑥ 点击落焦粘贴链接 → musicInput 解析链：胶囊卸载、节
-//    点转 ready/error（非 input）、焦点落卡下段首、Diag
-//    记 music input resolve
-// ⑦ 对照组：ready 音乐卡长按菜单仍为编辑+删除（unitKind
-//    新分类不误伤普通 wrap）
-// ⑧ 换篇完整性：切到第二篇再回来，各块只出现一次、无串篇
-// 真实触摸走 CDP dispatchTouchEvent（同 probe_card_menu
 // 口径）。Chromium 口径。用法：node probe_music_capsule.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -158,7 +139,6 @@ await page.waitForSelector('.editor-body [data-btype="musicInput"]', { timeout: 
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 900ms 落在 #mn-splash 覆盖窗内时，其后 CDP 触摸/点按
 // 被覆盖层吞（与 card_menu ② 同根）。整替为等覆盖退场
-// + 编辑根动画落定（条件轮询、上限 15s）。
 await page.waitForFunction(
   () => {
     const r = document.querySelector('#editor-root');
@@ -330,7 +310,6 @@ const belowId = (() => {
 // activeElement.dataset.bid——游程宿主模型下焦点元素恒
 // 为 .run-host（无 data-bid），读数恒空、与焦点真值无
 // 关（实测同轮选区锚点确在新空段内、产品落焦无恙）。
-// 改读原生选区锚点所在的 [data-bid]（与落焦同面）。
 const focusBelow = await page.evaluate(() => {
   const s = window.getSelection();
   const n = s && s.anchorNode;

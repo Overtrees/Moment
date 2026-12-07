@@ -20,22 +20,7 @@ echo "[2] 工具链禁区零回潮（本工具链 + iOS 27.2.1 定案）"
 # 派生面沿革：拆分 B11 后设置族迁 MomentSettings
 # .swift，原对 $SRC 全文的去注释口径扩为 $SRC +
 # $SETVIEWS 两文件拼接——段只是换了文件、内容恒
-# 等，[2] 禁区与 W18-2 的计数口径不变。
-# 拆分 B12 沿革：数据层段迁 MomentLibrary.swift
-# 后同式扩为三文件拼接（段内禁区消费模式实测
-# 含量恒零——frame366/wantsInitialFocus/Color
-# (red:/linkBlueUI 等逐项为 0——扩面零计数影
-# 响，禁区牙口不变）。
-# 拆分 B13 沿革：编辑器视图族段迁 Moment-
-# EditorView.swift 后同式扩为四文件拼接——
 # 段只是换了文件、内容恒等，[2] 禁区与
-# W18-2 的计数口径不变。
-# 拆分 B14 沿革：编辑器模型层段迁 Moment-
-# EditorModel.swift 后同式扩为五文件拼接
-# （段内禁区消费模式实测含量恒零——Section/
-# @State/PhotosPicker/VideoPlayer/frame366/
-# Color(red:/linkBlueUI/launchMark( 等逐项
-# 为 0——扩面零计数影响，禁区牙口不变）。
 CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$SETALL"; \
   grep -v '^[[:space:]]*//' "$LIBALL"; \
@@ -53,13 +38,6 @@ fi
 # $CODE 七文件拼接面——feat_recycle_bin 的新
 # 文件 MomentRecycleBin.swift 不在面内、误用
 # @State 漏过本机 verify，tree 冒烟构建段实
-# 红（StateMacro 插件缺失 + 下游 self 不可变
-# 连环红）。@State 模式全仓无合法非注释用例
-# （定案口径 ObservableObject + @StateObject），
-# 本条改全 app .swift 树扫描（注释行同 $CODE
-# 口径先剥）；其余禁区（Section/PhotosPicker
-# 等）的 $CODE 校准面不动（linkBlueUI 等合法
-# 令牌在面外文件有用例、全扩面会误红）。
 CODEALL=$( { for f in ./*.swift; do \
   grep -v '^[[:space:]]*//' "$f"; done; } )
 if echo "$CODEALL" | grep -qE '@State[[:space:]]' \
@@ -83,7 +61,6 @@ fi
 # .ios-sdk 布局零残留；部署目标由 -target 钉住、
 # 与 sysroot 版本无关，改指行为等价（钉值沿革：
 # ios16.0 → ios17.0，2026-11-30 target 抬 17 裁定，
-# 见下方部署目标锁）。
 if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh "$SH" \
      ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
   bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
@@ -94,9 +71,6 @@ fi
 # 构建面（与 SDK 单点锁同脚本集）ios16 钉值零残留
 # （-target / MinimumOSVersion / accord 部署目标 /
 # pack-ipa --min-os 四形态），且主构建与冒烟的
-# -target 恒 ios17.0 在位。回潮任一 16 钉值即红。
-# 形态走派生普查（python 直读五脚本），不增
-# PD73 弱断言存量（PRES 帽 1408 不动）。
 DTGT=$(python3 - "$SH" <<'PYEOF'
 import re, sys
 scripts = ["smoke_ios.sh", "build-app2.sh",
@@ -140,7 +114,7 @@ if [ -f "$BIND" ]; then
   for fn in listMemosJson upsertMemoJson removeMemo searchIdsJson \
             exportBackup importBackup validateBackup libraryHash \
             attachmentData attachmentIdsJson putAttachment attachmentNamesJson \
-            avatarData setAvatar mdClassify mdIsBlockPreview mdParseJson renderMathml; do
+            avatarData setAvatar mdClassify mdIsBlockPreview mdParseJson; do
     if has "$fn" "$BIND"; then ok "ffi $fn"; else bad "ffi 缺 $fn"; fi
   done
 else
@@ -175,10 +149,6 @@ if has 'slashEstimateH' "$EVIEWALL" && has 'slashPanelH' "$EVIEWALL"; then ok "�
 # 改锚：旧法全文件 grep 'prefix(12)' 恒命中 UUID 等
 # 九处无关用例、断言恒真）。段界至 @main（开
 # 屏状态机迁出主文件后改锚，fix_splash_flash_
-# sequence）。沿革：上帝文件拆分 B3 后
-# ImagePageView 迁 MomentImagePage.swift，
-# 取段改指 $IPAGE（段居新文件尾、@main
-# 锚无对、抽至文件尾即全段）。
 IMGPG=$(awk '/^struct ImagePageView/,/^@main/' "$IPAGE")
 if echo "$IMGPG" | grep -qF 'String(n.prefix(12))' && echo "$IMGPG" | grep -qF '+ "…"'; then ok "图片页标题 12 字截断在位"; else bad "图片页标题截断缺失（用户定 12 字 + …）"; fi
 # G7 沿革：拆分 B4 后 logOnce/logErrorOnce 随
@@ -217,7 +187,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "35 项 checksum 双向一致（C1 +2：looks_like_math_expression/slash_specs_json）（改导出面未重生 bindings 会在此红）"
+  ok "33 项 checksum 双向一致（波次2 删 renderMathml+phase0 自检，35→33）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -227,9 +197,6 @@ echo "[7] 几何前提断言（数字依赖的结构前提，改一漏一即红�
 # 页眉两段 Spacer 紧贴（minLength 0）时成立——0.9.35 长
 # 标题溢出定因即此账漏算。两处 Spacer 与公式必须同在。
 # 取段沿革：拆分 B13 后 EditorHeaderView 随
-# 编辑器视图族迁 MomentEditorView.swift（段
-# 居新文件尾、其后无同级 struct），取段改指
-# $EVIEW、hend 无后继时以文件尾兜底（锁内容
 # 不变：Spacer 计数与胶囊公式口径恒等）。
 hstart=$(grep -n '^struct EditorHeaderView' "$EVIEWALL" | cut -d: -f1)
 hend=$(awk -v s="$hstart" 'NR > s && /^struct [A-Z]/ { print NR; exit }' "$EVIEWALL")
@@ -251,11 +218,6 @@ fi
 # （0.9.33 段距重算的结构账：改栏距必同步改 gap）。
 # 沿革：拆分 B10 后 inset 腿随 EditorTextView
 # 迁 MomentEditorText.swift，改指 $ETEXT（锁
-# 内容不变）。
-# 沿革：拆分 B13 后栏 spacing 与让位 gap 两腿
-# 随 EditorView 迁 MomentEditorView.swift，
-# 改指 $EVIEW（锁内容不变；EditorModel 内同
-# 名字面非本前提组成员）。
 if has 'let gap: CGFloat = 6' "$EVIEWALL" \
    && has 'VStack(alignment: .leading, spacing: 6)' "$EVIEWALL" \
    && has 'top: 2, left: 0, bottom: 2' "$ETEXTALL"; then
@@ -267,10 +229,6 @@ fi
 # 2026-11-28 fix_native_gallery_batch 曾增补有图态添加瓦
 # 同高入册（3 处），同日 fix_gallery_skeleton_spawn 随
 # 瓦形追加入口退役回 2 处（图瓦 + 空瓦源行）。
-# 沿革（拆分 B9）：两源行随 GalleryBlockView 迁
-# MomentBlockViews.swift，计数改判 $CODE 派生面 +
-# $BVIEWS 合计恒 2（两源行皆代码行、原样计数等
-# 价；锁内容不变）。
 n_g366=$(( $(echo "$CODE" | grep -c 'frame(height: 366)') + $(grep -c 'frame(height: 366)' "$BVIEWSALL") ))
 if [ "$n_g366" = 2 ]; then
   ok "gallery 图瓦/空瓦同高 366"
@@ -281,8 +239,6 @@ fi
 # 同高（0.9.35 排查修复的同源口径）；让位数值
 # 随 L-4 对齐 Web（顶 126 + 底 40 + safe）后本
 # 条同步改判——同源性不变、只换数值。
-# 沿革：拆分 B3 后本式随 ImagePageView 迁
-# MomentImagePage.swift，改指 $IPAGE。
 if has 'geo.size.height - 126' "$IPAGE"; then
   ok "图片页判定用可用高（全屏 − 126 − 40 − safe）"
 else
@@ -292,8 +248,6 @@ fi
 # 按压引擎段内禁止再出现 require(toFail ——该关系
 # 使长按等 pan 判失败、拾起永不触发；拾起锁滚动
 # isScrollEnabled = false 必须在位。取段来源随
-# 0.9.47 拆分改指 MomentDrag.swift（DragPressEngine
-# 全文，注释行除外）；机制前提的完整锁在 [14]。
 INST=$(grep -v '^[[:space:]]*//' "$DRAG")
 if echo "$INST" | grep -q "require(toFail"; then
   bad "拖拽仲裁回潮：引擎内出现 require(toFail（拾起永不触发）"
@@ -310,13 +264,6 @@ fi
 # 公式 (dim - 8) 必须同在。外扩量 0.9.52 起走
 # Radius.liftInset 派生（原字面 padding(-4)），前
 # 提不变、断言随单源口径同步（fix_card_radius.md）。
-# 沿革：拆分 B7 后 LiftFrame 本体随令牌与玻璃
-# 族迁 MomentTokens.swift，前两腿改指 $TOKENS
-# （锁内容不变；缩放公式腿仍在 $SRC）。
-# 沿革：拆分 B13 后缩放公式腿随 EditorView
-# 迁 MomentEditorView.swift，改指 $EVIEW。
-# 改判（fix_native_123_verdicts_20261205 件 3c，
-# R51）：缩放公式收敛 DragLift 单点（MomentDrag
 # .swift），公式腿改指 $DRAG、判据不变。
 if has 'struct LiftFrame' "$TOKENS" && has 'padding(-Radius.liftInset)' "$TOKENS" \
    && has '(dim - 8) / dim' "$DRAG"; then
@@ -373,9 +320,6 @@ fi
 # UIStatusBarStyle 保留 LightContent 只作开屏帧，
 # 字色决定权已翻 UIViewControllerBasedStatusBar
 # Appearance=true 交承载链采样决定（[53]）；旧
-# [8] 只锁 LightContent 字符串存在、与「声明恒
-# 白」旧口径绑定，本批起改锁两键形态、<false/>
-# 回潮即红。
 if grep -q "CFBundleIconName" "$SH" \
    && grep -q "UIColorName" "$SH" \
    && grep -q "UIStatusBarStyleLightContent" "$SH" \
@@ -390,9 +334,6 @@ fi
 # 源在位）：构建期以 python3 实解码两份矢量
 # JSON，字段集与 NativeSplashVectorResource
 # 的 Decodable 结构逐项对齐——background 与
-# logo.gradient 的 start/end 长度 ≥2、stops
-# ≥1、logo.basePath 与 tagline.d 非空；资源
-# 形态坏在构建期即红，不留到设备端才暴露。
 E01D=$(mktemp -d)
 cat > "$E01D/splash_check.py" <<'PYEOF'
 import json, sys
@@ -422,7 +363,6 @@ fi
 # 阱退出（fatalError）零命中、降级 Diag 行在
 # 位；渐变下标守卫（start/end 计数 + stops
 # 空回退）与单色 init 在位——解码失败走降级
-# 呈现、永不 trap。
 SPL8=$(awk '/private static func load\(theme: String\)/,/private static func degraded/' MomentSplash.swift)
 if [ "$(echo "$SPL8" | grep -c 'fatalError')" = 0 ] \
    && has 'SPLASH artwork decode failed theme=' MomentSplash.swift \
@@ -458,26 +398,9 @@ fi
 # audit_patch_debt C-7）：旧式锁死 464 并以逐
 # 批人肉流水账注释维护期望（307 起累加至
 # 464，沿革全文见 git 历史）——键集恒等才是
-# 机制，绝对数账错一位即误红、或为过门改数。
-# 完整性改由集合口径四道守恒：上条五语键集
 # 合恒等（新增键五语齐全的集合差）、下条
-# Swift 引用键五语齐全（引用 ⊆ 包）、i18n
-# 深检 7b 僵尸键反向扫描（包 ⊆ 引用 ∪ 动态
 # 认领）、7c 豁免登记棘轮（实算集 == 登记
 # 集）。负对照三组见 repay_patch_debt_3.md。
-# 产物五包 md5 对账原在此处（[9] 唯一产物依赖
-# 子检）——2026-12-04 断言登记面前置治理迁出
-# 至 [233]（ARTIFACT 类）：本组其余子检（五语
-# 键集/Swift 引用键/I3/I4/I5 全量 CJK 门等）
-# 均纯源码扫描，自此整组入本机静态段、合流
-# 前本地门禁可拦（0.9.109 I5 未归类红即此漏）。
-# Swift 引用键五语齐全：提取 Lang.t / Lang.tf 键名
-# （含跨行调用），逐个断言五包都在。
-# 沿革：拆分 B14 后 EditorModel 段（含
-# errbadge.pdf_failed/imgpage.untitled/
-# slash.recent 三个段独占 Lang 键）迁
-# MomentEditorModel.swift，本 python 增收
-# $EMODEL 为第四入参拼接（键集口径不变）。
 if python3 - "$LANGDIR" "$SRC" "$EMODELALL" <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -506,14 +429,6 @@ fi
 # 旧硬编码行数组零残留、设置行 meta 不再写死。
 # 段尾锚沿革：拆分 B3 后 ImagePageView 迁出
 # MomentImagePage.swift，语言页后即 @main，
-# 段尾锚改 @main（段内容不变）。
-# 打点腿沿革：拆分 B5 后 LANG 三打点随
-# LangStore 迁 MomentLang.swift，三腿改指
-# $LANGF（锁内容不变：打点本体在位）。
-# 取段沿革：拆分 B11 后 LanguageView 随设置
-# 族迁 MomentSettings.swift，LV 改指
-# $SETVIEWS；新文件内无 @main，awk 抽至文件
-# 尾即本段（段内容不变）。
 LV=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 if echo "$LV" | grep -q 'applyFollowSystem' \
    && echo "$LV" | grep -q 'langStore.apply(code)' \
@@ -547,26 +462,7 @@ fi
 # 白名单逐条列清（仅此一条，不得为过断言增补）：
 #   W1 "场景·首页"（ListView 1 处）：启动守卫的场景
 #      哨兵标识，写入 UserDefaults 与既有值跨版本对
-#      读、inspectPreviousLaunch 以 hasPrefix("场景")
 #      判定，属 Diag/状态载荷——立项 §3「Diag 不本地
-#      化」，不换键。
-# 其余范围（Fmt / ErrBadgeOverlay / MemoItem 扩展 /
-# ListView 其余）出现 CJK 单行字符串字面量即红；
-# Library 只对 notice 赋值与 addError/addWarn 调用点
-# 设门，并对已退役的 UI 原文（徽章消息 10 条 +
-# notice 5 条 + lastExportError「库未打开」）做零残
-# 留断言——Library 其余 CJK 字面量是 Diag 日志行、
-# 启动步骤标识、timing 读数（仅 Diag 页库状态呈现）、
-# 种子示例内容与导出文件名（数据面），按立项口径
-# 不本地化、不在本断言范围。
-# 沿革：拆分 B4 后 Fmt/ErrBadge 两段随诊断族迁
-# MomentDiag.swift，本 python 增收 $DIAG 为第
-# 二入参、两段改自 dlines 取段（锁内容不变）。
-# 沿革：拆分 B12 后 Library 段随数据层迁
-# MomentLibrary.swift，本 python 增收
-# $LIBRARY 为第三入参、Library 块改自
-# liblines 取段（锁内容不变；MemoItem 扩展
-# 与 ListView 两段仍在 $SRC 不动）。
 if python3 - "$SRC" "$DIAG" "$LIBALL" "$HOMEALL" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
@@ -659,15 +555,6 @@ fi
 # 换键、ImagePageView 观察接线、followSystem 的
 # locale 变更重解析锚。
 # T-1 基数改判（fix_image_tap_regression 沿革）：
-# 回退字面原三处（图块/gallery/图文三入口各拼
-# ?? Lang.t 兜底）已随图片页路由收口单点归一为
-# 单点本体恰 1 处——不变量（回退恒走键、硬编码
-# 兜底零残留）不变，计数随机制收口改判 3→1。
-# 沿革：拆分 B14 后路由单点本体随 Editor-
-# Model 迁 MomentEditorModel.swift，正腿改
-# 指 $EMODEL；负腿（硬编码兜底零残留）扩
-# 查 $SRC + $EMODEL 两文件（只查 $SRC 会在
-# 段内回潮时假绿）。
 if [ "$(grep -c 'Lang\.t("imgpage\.untitled")' "$EMODELALL")" = 1 ] \
    && ! grep -q '?? "图片"' "$SRC" "$EMODELALL"; then
   ok "T-1 图片页回退文案单点引 imgpage.untitled（?? \"图片\" 零残留）"
@@ -706,13 +593,16 @@ fi
 # （7a）+ 僵尸键反向扫描（7b）两道硬门禁 + 疑似
 # 漏译警告（7c，不判红）。实现单源在
 # scripts/i18n_deep_check.py，两脚本共读、禁止在
-# 本文件再嵌副本——bridge.pair_expired 曾从原生
-# 无此门滑过、被 Web CI 抓到，本组补齐后原生组版
-# 即可自查。共源输出逐行透传（文案与 Web 侧同
-# 式），再按结论行登记 ok/bad；脚本异常（无结论
 # 行）按 fail-closed 判红。
-DEEPOUT=$(python3 ../../../../scripts/i18n_deep_check.py \
-  "$PWD/../../web" "$PWD/../../../.." 2>&1)
+# CI 单跑（波次2）：MOMENT_I18N_DEEP_DONE=1 时深检已由同 CI 的
+# verify_rustweb §7 执行，本组只登记结论不重复跑（省 ~28s/CI）；
+if [ "${MOMENT_I18N_DEEP_DONE:-}" = 1 ]; then
+  DEEPOUT="✓ 占位符跨包一致（CI 单跑）
+✓ 僵尸键扫描零僵尸（CI 单跑）"
+else
+  DEEPOUT=$(python3 ../../../../scripts/i18n_deep_check.py \
+    "$PWD/../../web" "$PWD/../../../.." 2>&1)
+fi
 DEEPCODE=$?
 echo "$DEEPOUT" | sed 's/^/  /'
 if echo "$DEEPOUT" | grep -q '^✓ 占位符跨包一致'; then
@@ -733,7 +623,6 @@ fi
 # 须逐键定性登记于 scripts/i18n_7c_exemptions.txt
 # （繁简同形 / 日汉同形词两类，真漏译为零，定性表
 # 见 impl_i18n_i4i5.md）；实算集与登记集恒等，新增
-# 同值未登记或登记失效（译文已改而登记未销）皆红。
 if python3 - "$LANGDIR" ../../../../scripts/i18n_7c_exemptions.txt <<'PYEOF'
 import json, re, sys
 codes = ["zh-TW", "ja-JP", "en-US", "ko-KR"]
@@ -773,8 +662,6 @@ fi
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 计数沿革：24 → 25（2026-12-04 hashtag 恢复，restore_hashtag_20261204；新项专锁见 [224] HT224）。
 # C1 规格单源改判（2026-12-07）：25 项文案键本体迁
-# core slash_spec.rs，原生经 FFI slashSpecsJson 派生；
-# 本锁改判为 core 表 25 组键 + 原生派生接线 + Lang.t
 # 解析面（判据意图不变：存键不存文、随语言重演算）。
 CORESPEC=../../../crates/core/src/slash_spec.rs
 if [ "$(grep -c 'title_key: "slash\.' "$CORESPEC")" = 25 ] \
@@ -825,25 +712,6 @@ fi
 # CJK 字符串字面量逐个归类：未归类即红。归类规则
 # （与立项 §3 口径一致，逐类登记、不得为过断言增补）：
 #  文件级豁免：桥自检夹具/场景（证据面）、启动步名、
-#    运维步名（标识面）四文件；
-#  DiagLog.shared.log/logOnce 调用括号域内 = Diag
-#    载荷；failNote: 实参同（ImageLoader 失败注记）；
-#  函数体豁免（数据面/证据面）：wikiKey 哨兵比较、
-#    Diag 导出组装（envHeaderText/buildExportFile）、
-#    天气对照表（cityToCn；caiyunCondition 已随
-#    G-5 退役为 condKey 码→键映射、无中文值字面
-#    量，函数豁免销账，见 [140]）、导出物
-#    生成（mdBlock/htmlBlock）、内容模板（applyInline
-#    Slash/applyLink 体内且值属模板集、图文卡占位值）；
-#  行/值豁免：SlashCmds kw 过滤字段、timing 读数赋值
-#    （含续行）、语言本名三值、平台名匹配（哔哩哔哩）、
-#    导出文件名（此刻备份_ 前缀）、救援锚步读数、
-#    seedMemos 种子声明域（多行串整块、示例内容）、
-#    legacyGuideSeedJson 旧版指南参照常量段（feat_
-#    guide_refresh 沿革：与 seedMemos 同数据面）、
-#    demoSeedMemos 函数体（种子示例生成、同数据面）。
-#  （原 W2「此刻启动图标」开屏图标 a11y 白名单已于
-#  0.9.64 组版换键 app.splash_icon_aria 后销账。）
 if python3 - . <<'PYEOF'
 import re, sys, pathlib
 CJK = re.compile(r'[一-鿿]')
@@ -944,10 +812,6 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # godfile_round2）：UITest 场景族迁出
                # 9 件与原文件同为自检夹具字面量面，
                # 豁免随内容迁移、口径不变。
-               # 桥核心道第二轮再拆沿革：UITest 核心
-               # 迁出 3 件、UITestImage 迁出 2 件、
-               # Scenarios 核心迁出 2 件，同为自检
-               # 夹具字面量面，豁免随迁。
                "MomentBridgeUITestFixture.swift",
                "MomentBridgeUITestDriver.swift",
                "MomentBridgeUITestDriverRun.swift",
@@ -1011,13 +875,11 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # dual_state_20261205）：MD 双
                # 态景分册同为自检夹具字面量面，
                # 豁免随立（口径不变：夹具面恒
-               # 归类）。
                "MomentBridgeUITestMdDualState.swift",
                # 普查增补沿革（audit_md_menu_
                # census_20261205）：MD 双态逐
                # 项循环景分册同为自检夹具字面
                # 量面，豁免随立（口径不变：夹
-               # 具面恒归类）。
                "MomentBridgeUITestMdDualStateCycles.swift",
                "MomentBridgeUITestMathSteps.swift",
                "MomentBridgeUITestSettingsRoutes.swift",
@@ -1031,16 +893,6 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 桥导出探针的合成夹具字面量面（夹
                # 具块文/断言期望串/文件名），与
                # UITest 夹具族同性质，整文件豁免
-               # 随新立（口径不变：夹具面恒归类）。
-               # 探针夹具拆分沿革（2026-12-04，
-               # fix_pdf_bg_fullpage）：夹具段迁
-               # 出 MomentBridgeExportProbeFixture
-               # .swift 同为夹具字面量面，豁免随迁。
-               # 探针判读拆分沿革（2026-12-04，
-               # pdf-selfdraw 基线）：PDF 判读段
-               # 迁出 MomentBridgeExportProbePdf
-               # .swift（片段期望串同性质），豁
-               # 免随迁。
                "MomentBridgeExportProbe.swift",
                "MomentBridgeExportProbeFixture.swift",
                "MomentBridgeExportProbePdf.swift",
@@ -1048,10 +900,6 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 判读段迁 MomentBridgeExportProbeBg
                # .swift（同性质片段期望串），豁免随迁。
                # 像素判读入册沿革（2026-12-05，
-               # fix_export_print_scale）：打印面
-               # 像素判读段新立 MomentBridgeExport-
-               # ProbePixel.swift（同性质判读串），
-               # 豁免随立。
                "MomentBridgeExportProbeBg.swift",
                "MomentBridgeExportProbePixel.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
@@ -1076,17 +924,6 @@ for p in sorted(app.glob("*.swift")):
     # MomentApp.swift 计算——cityToCn/caiyun-
     # Condition 随 WeatherService 迁出后，其字
     # 面量在新文件失去归类。改判为全文件计算
-    # FUNC_SPANS 函数段（归类口径不变：命名函
-    # 数段内字面量恒归类）；seedMemos 段仍仅
-    # MomentApp.swift。
-    # 拆分 B12 沿革：seedMemos 声明随数据层
-    # 段迁 MomentLibrary.swift，段归类同迁
-    # （口径不变：声明数组段内字面量恒归类）。
-    # G-5 沿革（feat_weather_i18n）：caiyun-
-    # Condition 退役——状况改存 weather.cond.*
-    # 键（condKey 函数体只有 ASCII 键字面量），
-    # 其 FUNC_SPANS 豁免随之销账；cityToCn 地
-    # 名专名表豁免保留。
     for fn in FUNC_SPANS:
         s = func_span(text, fn)
         if s: fspans.append((fn, s))
@@ -1099,9 +936,6 @@ for p in sorted(app.glob("*.swift")):
         # 参照常量 legacyGuideSeedJson 随刷新判
         # 据新立于 MomentLibrary.swift——与
         # seedMemos 同为种子数据字面量（判据参
-        # 照系、非 UI 文案），其声明字面量段同
-        # 面归类（口径不变：段内恒归类、段外不
-        # 豁免）。
         lg = decl_string_span(
             text, "legacyGuideSeedJson")
         if lg: fspans.append(
@@ -1110,8 +944,6 @@ for p in sorted(app.glob("*.swift")):
     # 清单（MomentDiagCoverage.swift）的
     # DiagCoverage.entries 声明段是数据声明面
     # （记行锚字面量含 CJK 前缀族，如软删/定
-    # 删行），与 seedMemos 同口径归类：声明数
-    # 组段内字面量恒归类、段外不豁免。
     if p.name == "MomentDiagCoverage.swift":
         dcov = decl_array_span(text, "entries")
         if dcov: fspans.append(
@@ -1150,10 +982,6 @@ for p in sorted(app.glob("*.swift")):
         # 实参字面量（图片加载失败 fid=/url=）
         # 随媒体解码族迁 MomentMediaDecode
         # .swift，failNote 行豁免随迁（口径不
-        # 变：同行 failNote: 标记；余豁免仍仅
-        # 原文件）。第二轮媒体道再拆：ImageLoader
-        # 本体迁 MomentImageLoader.swift，豁免
-        # 文件集随迁扩为两件（口径不变）。
         if p.name in ("MomentMediaDecode.swift",
                       "MomentImageLoader.swift") \
                 and 'failNote:' in lines[ln - 1]: continue
@@ -1161,9 +989,6 @@ for p in sorted(app.glob("*.swift")):
         # CardBlockView 迁 MomentBlockViews
         # .swift，PLATFORM_NAMES 豁免随迁
         # （口径不变：同集合、同一值；余豁
-        # 免仍仅原文件）。第二轮分道E再拆：
-        # CardBlockView 本体迁 MomentCard-
-        # BlockView.swift，豁免随迁（口径不变）。
         if p.name in ("MomentBlockViews.swift",
                       "MomentCardBlockView.swift") \
                 and val in PLATFORM_NAMES: continue
@@ -1171,16 +996,12 @@ for p in sorted(app.glob("*.swift")):
         # 名「哔哩哔哩」在导出链接卡判定点新立
         # 消费（编辑页卡面同规），PLATFORM_
         # NAMES 豁免随值迁 MomentExportBlocks
-        # .swift（口径不变：同集合、同一值）。
         if p.name == "MomentExportBlocks.swift" \
                 and val in PLATFORM_NAMES: continue
         # 导出整链重写沿革（2026-12-03）：MD 图
         # 片占位四值（Web md_image 同字面口径：
         # [图片：名]/[图片]/URL 形前缀片段）为
         # 内容结构字面、非界面文案（界面文案走
-        # Lang 键），值集限定 MomentExport-
-        # Markdown.swift 归类（口径：同值集、
-        # 段外不豁免）。
         if p.name == "MomentExportMarkdown.swift" \
                 and (val.startswith("[图片")
                      or val.startswith("![图片]")): continue
@@ -1189,9 +1010,6 @@ for p in sorted(app.glob("*.swift")):
         # 数）与「此刻备份_」导出文件名前缀
         # 随数据层段迁 MomentLibrary.swift，
         # 两豁免随迁（口径不变：同窗口判据、
-        # 同前缀；AUTONYMS/占位模板/平台名/
-        # failNote/kw 五面段内实测零命中、不
-        # 迁，仍仅原文件）。
         if p.name == "MomentLibrary.swift":
             if "此刻备份_" in val: continue
             _lines = text.splitlines()
@@ -1203,11 +1021,7 @@ for p in sorted(app.glob("*.swift")):
         # （启动进度/冷启记行赋值面）随加载族
         # 迁 MomentLibraryLoad.swift、「此刻
         # 备份_」导出文件名前缀随备份族迁
-        # MomentLibraryBackup.swift，两豁免
         # 随迁（口径不变：同窗口判据、同前
-        # 缀；Load 内此刻备份_ 实测零命中、
-        # Backup 内 timing 实测零命中，各不
-        # 迁对方那面）。
         if p.name == "MomentLibraryLoad.swift":
             _lines = text.splitlines()
             _window = "\n".join(
@@ -1220,8 +1034,6 @@ for p in sorted(app.glob("*.swift")):
         # 折叠计数单位后缀表（按语言码选档的数
         # 据值、非界面文案——界面文案走 Lang
         # 键）随 ExpandCountCore 纯核心立于
-        # MomentHomeRows.swift，值集限定该文件
-        # 归类（口径不变：同值集、段外不豁免）。
         if p.name == "MomentHomeRows.swift" \
                 and val in {"萬", "億", "兆",
                             "万", "亿"}: continue
@@ -1229,10 +1041,6 @@ for p in sorted(app.glob("*.swift")):
         # 全集（24 条命令关键词行）与图文卡占
         # 位模板两值（PH_TEMPLATES）随编辑器
         # 模型层段迁 MomentEditorModel.swift，
-        # 两豁免随迁（口径不变：同行 kw: 标
-        # 记、同模板值集；AUTONYMS/平台名/
-        # timing/failNote/此刻备份_ 五面段内
-        # 实测零命中、不迁，仍仅原文件）。
         if p.name in ("MomentEditorModel.swift",
                       "MomentEditorModelSlashCmds.swift"):
             if val in PH_TEMPLATES: continue
@@ -1273,7 +1081,6 @@ echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 # 2026-11-28 定案）：外观→数据→手势→关于；天气
 # 不再是分区——天气行在数据组内（数据组头之后、
 # 手势组头之前）。旧账「外观→数据→天气→关于」
-# （分组方案 A）随天气独立栏退役作废。
 ln_app=$(grep -n '"settings.appearance"' "$SETALL" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n '"settings.data"' "$SETALL" | head -1 | cut -d: -f1)
 ln_wea=$(grep -n '"settings.weather"' "$SETALL" | head -1 | cut -d: -f1)
@@ -1294,8 +1101,6 @@ SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # 组头 32（推导同旧账：数据 = 外观卡 .list-group
 # 口径 24+12+4 = 40；手势/关于 = 前置导航行卡
 # .backup-card 口径 16+12+4 = 32。前置卡沿革：
-# 关于组头原对天气卡（0.9.51 重推 40→32）、
-# fix_settings_reorg 后对同型手势卡，值不变。）
 if echo "$SV" | grep -A1 '"settings.data"' | grep -q 'topPad: 40' \
    && echo "$SV" | grep -A1 '"settings.tips"' | grep -q 'topPad: 32' \
    && echo "$SV" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
@@ -1307,16 +1112,6 @@ fi
 # SR-1 组头键序恰为 外观/数据/使用技巧/关于 四个
 # （手势栏组头键 = settings.tips，用户 2026-11-28
 # 改判拆键；行键再拆为 settings.gesture_quick_view
-# （「手势速览」），页标题键 gestures.title 值改判
-# 「手势预览」（同日续定，SR-4 锁值）。天气组头零残
-# 留即在此等式内——天气复活独立
-# 栏则序列不等、恰红）；SR-2 行归属序：语言行
-# 在外观段（外观组头<语言行<数据组头）、天气行
-# 在数据段（数据组头<天气行<手势组头）、手势行
-# 在手势段（手势组头<手势行<关于组头），且三行
-# 在 SettingsView 内各恰一；SR-3 自检 sections
-# 串 = appearance,data,gestures,about（提供方与
-# UITest 断言方同串、旧串零残留）。
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
@@ -1399,10 +1194,6 @@ fi
 # 断/桥两行自根数据组零残留、高级行恰一且
 # 数据组行序 = 备份<回收<权限<天气<高级
 # （用户功能层级与顺序不变）；高级页本体
-# （目的地 body 直挂 item 恰一、两页构造、
-# 行序 诊断<桥、自检面与 Diag 产线、分隔
-# 线同值）+ settings.advanced 五语值锁 +
-# 新文件构建接线计数（184 遍 + .o 恰 2）。
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1454,25 +1245,7 @@ for code, want in exp.items():
 # 行计点、不以 shell 精确计数形态落锁）：
 # 新文件全遍登记 186 行 + .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
-# （基数沿革：184 → 185，fix_editor_body_
-# tap_focus 增 editortextview primary 遍；
-# 185 → 186，fix_editor_tap_session 增
-# bridgeuitesttapfocus primary 遍；
-# 185 → 186，fix_bg_sheet_remove_stale_r2
-# 增 bgsheet 场景 primary 遍；116 合流树
-# 两增并存，基数 185 → 187 据实合并改判；
-# 其后逐文件基数随入册增长至 189；文本层
-# 原生化重构再改判 189 → 197：新文件 8 件
-# 入册各增一 primary 遍、本线实测据实改判；
-# 同线 S4 退役四文件整删再改判 197 → 193；
-# 其后随入册增长至 195；[216] 体量锁拆分
-# fix_sz216_split_20261205 两新文件入册各
-# 增一遍、实测改判 195 → 197。其后随入册
-# 增长至 198；0.9.123 合流两增并存（编辑
-# 附件条 + MD 双态 cycles 景两 primary 遍）
-# 实测改判 198 → 199，账见 release_0.9.
 # 123.md §二。其后 SZ216 拆分 MomentEditor-
-# RunSpan 入册增一遍、实测改判 199 → 200。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
@@ -1520,9 +1293,6 @@ fi
 # 数据丢失警示只在 Web 救援层/故障面出现；现备份页
 # 导出导入区下方常驻本机口径一行（删 App 即失），
 # 与 Web §56 同批。判据：BackupView 段内引用在位 +
-# 两键五包齐备非空（警示色 T.warning 与引用同块、
-# 由代码评审面守，不另设色锚防误伤同段横幅）。负
-# 对照：摘引用或删任一键本项恰红。
 if echo "$BV" | grep -q 'Lang.t("backup.data_risk_note_app")' \
    && python3 - "$LANGDIR" <<'PYEOF'
 import json, sys
@@ -1559,8 +1329,6 @@ fi
 # 全仓恒唯一命中、且命中点恒在 ImagePage
 # 段内（日志页本体式由 DL59/LOGSEG 段锁
 # 另行锁定）——拆分后改指 $IPAGE 保其
-# 事实内容，锚名与命中面不符一事留账待
-# 原线修正，本批不改判。
 if has '40 + geo.safeAreaInsets.bottom' "$IPAGE"; then
   ok "S7 日志页终端卡底距 40+safe 在位"
 else
@@ -1601,7 +1369,6 @@ fi
 # persist 落盘，persist 无条件刷新 updatedAt。
 # 沿革：拆分 B12 后 togglePin 与 persist 随
 # Library 迁 MomentLibrary.swift，取段与在位
-# 腿改指 $LIBRARY（锁内容不变）。
 TP=$(awk '/func togglePin/,/^    }$/' "$LIBALL")
 if echo "$TP" | grep -q 'persist(it)' \
    && has 'it.updatedAt = Clock.isoNow()' "$LIBALL"; then
@@ -1629,15 +1396,9 @@ fi
 # 2026-12-04 改判（align_card_face_text_image，
 # 用户令以图片卡为准对齐）：原推导（文本卡上限
 # mainW * 0.6）退役、两卡统一 = mainW——本格改锁
-# 新推导在位 + 旧式零残留；严口径单点锁在 [225]。
-# 同日再改判（fix_card_align_native_runtime_
 # 20261204，0.9.110 装机运行时实测推翻「上限
-# 即分配」：软帧协商下标题/胶囊实渲染均未达
 # 上限、随内容漂移）：布局决定收口纯核心
 # HomeTitleRowMath 定额分配，titleCap 软上限
-# 形态退役——本格改锁核心消费在位 + 两代旧
-# 式（0.6 系数 / titleCap 软帧）零残留；严口
-# 径单点锁改指 [226]。
 if has 'HomeTitleRowMath.layout(' "$HOMEALL" \
    && ! has 'mainW \* 0.6' "$HOMEALL" \
    && ! has 'let titleCap = mainW' "$HOMEALL"; then
@@ -1664,7 +1425,6 @@ fi
 # 标记读面在位）。
 # 沿革：拆分 B12 后待删集随 Library 迁
 # MomentLibrary.swift，两在位腿改指 $LIBRARY、
-# 单槽零残留腿扩至两文件同查（锁内容不变）。
 if has 'pendingDeletions' "$LIBALL" \
    && has 'var deletedAtMs' "$LIBALL" \
    && ! grep -q 'private var deletionWork:' "$SRC" && ! grep -q 'private var deletionWork:' "$LIBALL"; then
@@ -1692,9 +1452,6 @@ fi
 # 区 + 三形态 minHeight 占位账在位（账值随 L-7
 # 正文顶 168→155 同步改判：208/192/200 →
 # 195/179/187）。
-# 沿革：拆分 B13 后热区五腿随 EditorView 迁
-# MomentEditorView.swift，改指 $EVIEW；220
-# 写死负腿同行折入两文件同查（锁内容不变）。
 if ! grep -q 'frame(height: 220)' "$SRC" "$EVIEWALL" \
    && has 'minHeight: 220, maxHeight: .infinity' "$EVIEWALL" \
    && has 'ui.viewH - 195' "$EVIEWALL" \
@@ -1709,13 +1466,7 @@ fi
 # MathImageStore 成像链 + mathTex run 键。
 # 沿革：拆分 B8 后 Md 族迁 MomentMdViews
 # .swift，本组七腿全数在段内、改指 $MDVIEWS
-# （锁内容不变）。改判沿革（refactor_math_
 # jsc_svg §3.6）：成像链整替后 store 迁
-# $MSTORE、块级呈现迁 $MMVIEWS——横滚腿改
-# 锁 SwiftUI 横滚容器（ScrollView(.horizon-
-# tal + 指示器关）、失败色随块级面迁
-# $MMVIEWS；旧 HTML 三腿（mnwrap/max-
-# content/font-size:16px）随网页承载退役。
 if has 'class MathImageStore' "$MSTORE" \
    && has 'ScrollView(.horizontal' "$MMVIEWS" \
    && has 'showsIndicators: false' "$MMVIEWS" \
@@ -1729,10 +1480,6 @@ fi
 # slashSel + moveSel、命中高亮令牌 fillAccent18、
 # ty 字段进 haystack。
 # （令牌腿沿革：拆分 B7 后 fillAccent18 定义
-# 随令牌族迁 MomentTokens.swift，该腿改指
-# $TOKENS——原 $SRC 仅余消费点、同名在位
-# 不证定义，不留弱化。）
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'static func rows' "$EMODELALL" \
    && ! grep -q 'static func filtered' "$SRC" \
    && has 'func slashMoveSel' "$EMODELALL" \
@@ -1747,12 +1494,6 @@ fi
 # Marks fillHighlightUI 渲染 + 令牌值对 Web。
 # 沿革：拆分 B5 后 Marks 迁
 # MomentMarks.swift，渲染腿改指 $MARKS。
-# 令牌值腿沿革：拆分 B7 后 fillHighlight
-# 定义随令牌族迁 MomentTokens.swift，该
-# 腿改指 $TOKENS（锁内容不变）。
-# 首腿沿革：拆分 B8 后 highlight run 键随
-# MdRender 迁 MomentMdViews.swift，改指
-# $MDVIEWS（锁内容不变）。
 if has '"highlight": true' "$MDVIEWSALL" \
    && has 'fillHighlightUI' "$MARKS" \
    && has 'dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)' "$TOKENS"; then
@@ -1764,11 +1505,6 @@ fi
 # 不走填充裁切的 ItemImageView）。沿革：原锁
 # scaledToFit() 字面；审计批 3（AUD-D-01）MD
 # 图承载换 AnimImageView 的 fit 模式（自然比
-# 例语义由其 sizeThatFits 复刻），断言改段内
-# 锚——专用视图 + fit 承载在段内、填充裁切不入段。
-# 取段沿革：拆分 B8 后 MdImageView 随 Md 族
-# 迁 MomentMdViews.swift，取段与两 has 改指
-# $MDVIEWS（锁内容不变）。
 MDJ1=$(sed -n '/^struct MdImageView/,/^struct [A-Z]/p' "$MDVIEWSALL")
 if has 'struct MdImageView' "$MDVIEWSALL" \
    && has 'MdImageView(urlString: src' "$MDVIEWSALL" \
@@ -1783,11 +1519,6 @@ fi
 # 形态半边（↗ 前缀 + 顶分隔扁平行）。
 # 沿革：拆分 B12 后管线三段随 Library 迁
 # MomentLibrary.swift 改指 $LIBRARY、旧上限
-# 零残留腿扩至两文件同查；形态腿（编辑器呈
-# 现）仍在 $SRC（锁内容不变）。
-# 沿革：拆分 B13 后形态腿（↗ 前缀行）随
-# EditorHeaderView 迁 MomentEditorView
-# .swift，改指 $EVIEW（锁内容不变）。
 if has 'stripBacktickSpans' "$LIBALL" \
    && has 'stripEscapedWiki' "$LIBALL" \
    && has 'scanWikiTargets' "$LIBALL" \
@@ -1801,9 +1532,6 @@ fi
 # 线 + attIsImage 双表 + 旧 imageExts 表零残留。
 # 沿革：拆分 B12 后 FFI 接线与类型表刷新随
 # Library 迁 MomentLibrary.swift 改指
-# $LIBRARY、旧表零残留腿扩至两文件同查；
-# attIsImage 本体（MemoItem 扩展）在 $SRC
-# 不动（锁内容不变）。
 if has 'attachmentTypesJson' "$LIBALL" \
    && has 'func attIsImage' "$HOMEALL" \
    && has 'refreshAttachmentTypes' "$LIBALL" \
@@ -1824,10 +1552,6 @@ fi
 # UITextView、inset/padding 清零、shouldInteractWith
 # 恒 false 转发），MdSegsView/MdBlockView 段内旧
 # 形态 Text(AttributedString(MdRender 直喂零残留
-# （SwiftUI Text 无附件渲染路径，deepdive 定性）。
-# 取段沿革：拆分 B8 后 Md 族迁 MomentMdViews
-# .swift，SEG1/SEG2 取段与四 has 改指
-# $MDVIEWS（锁内容不变）。
 SEG1=$(awk '/^struct MdSegsView/,/^struct MdBlockView/' "$MDVIEWSALL")
 SEG2=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
 if has 'struct MdTextGroupView' "$MDVIEWSALL" \
@@ -1846,23 +1570,12 @@ fi
 # 0.9.46 斜杠公式命令（原生增强，原版无此二项）：
 # 定义两项（ty 对渲染面口径）+ mathInline 入行内
 # 分发集 + mathBlock 围栏产出。
-# 改判（2026-12-05，fix_editor_md_dual_state，
-# R51）：mathBlock 产出形态随双态 forge 整替——
-# 旧逐字三行字面与写死光标偏移 3 两腿退役，改
-# 锁 forgeMd 段的围栏构造（codeBlock/mathBlock
-# 同臂、fence 按项选 $$）与计算落点（pending-
-# CaretOffset = caret：围栏项落内容行），命题
-# 不变（公式块经斜杠产出围栏、光标落围栏内）。
 MATHSEG=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 # 锁值沿革（2026-12-07 P2 双端统一）：行内公式
 # act 自原生独名 mathInline 改判 Web 表项 formula
 # （oid/ty/标题键同步、表内位置随 Web 序），两腿
 # 字面随行；命题不变（行内公式入行内分发集）。
 # C1 规格单源改判（2026-12-07）：两项定义本体迁
-# core slash_spec.rs 规格表，原生经 FFI 派生——
-# 定义两腿改指 core 表（同 HT224-1 式），Swift 侧
-# 分发/forge/落点消费腿原样保留；命题不变（定义
-# 缺失或消费断线仍红）。
 if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' ../../../crates/core/src/slash_spec.rs \
    && has 'act: "formula", oid: "formula", ty: "inline_formula"' ../../../crates/core/src/slash_spec.rs \
    && has '"highlight", "link", "formula"' "$EMODELALL" \
@@ -1879,11 +1592,6 @@ echo "[12] 初始化环防回归（0.9.44 热修）：DiagLog 零依赖"
 # loadIfNeeded 经 Fmt.fullStamp 回读 LangStore.shared
 # → dispatch_once 递归锁 SIGTRAP。红线：DiagLog 类
 # 体内（注释行除外）不得出现 Fmt./LangStore/Lang.t(
-# 引用；归档戳走 Self.diagStamp。
-# 沿革：拆分 B4 后 DiagLog 与 FlowLayout 同迁
-# MomentDiag.swift——取段改指 $DIAG、段界锚
-# FlowLayout 随迁同文件（锁内容不变）；diagStamp
-# 随 DiagLog 同迁、所在改指 $DIAG。
 DIAGBODY=$(awk '/^final class DiagLog/,/^struct FlowLayout/' "$DIAG" | grep -v '^[[:space:]]*//')
 if ! echo "$DIAGBODY" | grep -q 'Fmt\.' \
    && ! echo "$DIAGBODY" | grep -q 'LangStore' \
@@ -1933,18 +1641,11 @@ fi
 # 文件恰两处（定义 + Library.init 调用），ListView
 # 段无判定调用（防旧点位回潮双记）。
 # 偿还批四 C-1 改判：恰两处计数改点名普查——出
-# 现点逐个归名 {定义， init 调用}，init 调用须
-# 落在最近一处 init() { 之后 40 行内（init 段
-# 归属），且 ListView 段零出现（旧口径保留）。
-# 段尾锚沿革：拆分 B11 后「子页骨架」节随
-# 设置族迁出 MomentApp.swift，ListView 段尾
-# 锚改 @main（段内容不变）。
 LV13=$(awk '/^struct ListView/,0' "$HOMEALL")
 # 沿革：拆分 B12 后 judgePreviousLaunch 定义
 # 与 init 调用随 Library 迁 MomentLibrary
 # .swift，本普查入参改指 $LIBRARY（点名集与
 # 归名口径不变；ListView 段零出现腿仍查
-# $SRC 的 LV13 段）。
 R132OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
@@ -2047,9 +1748,6 @@ fi
 # refreshAttachmentTypes（走 defer 延后入口）；
 # Diag loadIfNeeded 结构写盘走延后 flush（无同
 # 步 persist() 直写行）。（DIAGLD 取段沿革：
-# 拆分 B4 改指 $DIAG。RL13 取段沿革：拆分
-# B12 后 reload 随 Library 迁 MomentLibrary
-# .swift，改指 $LIBRARY，段锚不变。）
 RL13=$(awk '/func reload\(lib/,/^    func retryLoad/' "$LIBALL")
 DIAGLD=$(awk '/func loadIfNeeded/,/^    }[[:space:]]*$/' "$DIAG")
 if echo "$RL13" | grep -q 'deferRefreshAttachmentTypes()' \
@@ -2064,8 +1762,6 @@ fi
 # 主源 + GitHub Pages 备源）、白名单解析、guard
 # 点 ≥3（附件类型/Diag 冻结/天气）、RescueView
 # 含 fetch 入口、判定消费 forceSafeMode（M1 起
-# 经 bootAppliedOps 快照消费——判定入口对
-# cached() 的同份快照，B16-6 锁快照落点）。
 OPSSEG=$(sed -n '/^final class OpsDirectives/,$p' "$OPS")
 if has 'https://moment-ops.overtrees.workers.dev/ops.json' "$OPS" \
    && has 'https://overtrees.github.io/moment-ops/ops.json' "$OPS" \
@@ -2084,9 +1780,6 @@ fi
 # 2 处（附件类型/Diag 冻结）随 Library 迁
 # MomentLibrary.swift、1 处（天气）仍在
 # $SRC——计数改判两文件合计 ≥3（同行算术和
-# 式、基数不变）；判定消费腿改指 $LIBRARY。
-# R13-8 文件拆分（0.9.45 拆分批，拒绝上帝文件）：
-# 三新文件在位且各自含定义；MomentApp.swift 内无
 # 定义残留（只许引用）。
 if [ -f "$LAUNCH" ] && [ -f "$OPS" ] && [ -f "$RESCUE" ] \
    && has 'enum LaunchStep' "$LAUNCH" \
@@ -2106,11 +1799,6 @@ fi
 # judgePreviousLaunch 段内 take() 消费 + 定源
 # source: "bridge" + consumed/cleared 两行 Diag；
 # 标记文件名字面只许在存储定义处出现（消费方不
-# 散写路径）。
-# 取段沿革：拆分 B12 后 judgePreviousLaunch
-# 随 Library 迁 MomentLibrary.swift，JUDGE13
-# 改指 $LIBRARY（段锚不变）；标记文件名零散
-# 写腿的 $SRC 口径不变（段内实测零命中）。
 JUDGE13=$(sed -n '/private func judgePreviousLaunch/,/^    }$/p' "$LIBALL")
 if has 'bridge-safe-mode-arm.json' "$BOPSALL" \
    && has 'bridge-safe-mode-arm-audit.json' "$BOPSALL" \
@@ -2128,8 +1816,6 @@ fi
 # c/d）：LaunchSentinelStore.update（锁内读改写）
 # 在位；主文件零 LaunchSentinelStore.save 直调
 # （全部改写点收敛经 update，纯读 load 不在此
-# 列）；LaunchStep 含「场景·救援」步 + RescueView
-# 在场推进该步（安全模式内强杀不再虚增 streak）。
 if has 'static func update(' "$LAUNCH" \
    && has 'updateLock' "$LAUNCH" \
    && [ "$(grep -c 'LaunchSentinelStore.save(' "$SRC")" = 0 ] \
@@ -2143,13 +1829,6 @@ fi
 # Library.enterRescueManually（source="manual" +
 # RESCUE enter src=manual 行）+ DiagView 入口行直
 # 引 diag.enter_rescue + BootMode source 注记含
-# watchdog/manual 两值（注记与代码不再漂移）。
-# （入口行沿革：拆分 B4 后随 DiagView 迁
-# $DIAGVIEW，该 has 改指新文件。）
-# 沿革：拆分 B12 后 BootMode 与 enterRescue-
-# Manually 随数据层迁 MomentLibrary.swift，
-# BOOTSEG 取段与三 has 改指 $LIBRARY（锁内
-# 容不变）。
 BOOTSEG=$(awk '/^enum BootMode/,/^}/' "$LIBALL")
 if has 'func enterRescueManually()' "$LIBALL" \
    && has 'source: "manual"' "$LIBALL" \
@@ -2165,7 +1844,6 @@ fi
 # a）：冷启失败路与成功行同前缀 SMOKE 行在位（发
 # 版清单按 SMOKE 检索不漏失败冷启）。
 # 沿革：拆分 B12 后两行随 Library 迁
-# MomentLibrary.swift，改指 $LIBRARY。
 if has 'SMOKE 冷启失败 v=' "$LIBALL" \
    && has 'SMOKE 冷启完成 v=' "$LIBALL"; then
   ok "R13-12 SMOKE 成功/失败双行（失败冷启可检索）"
@@ -2176,19 +1854,7 @@ fi
 # 设计 fix_launch_verdict_lch02.md §3.1）：哨兵
 # streakStep/suspendedStep + 快照 streakStep 三
 # 字段在位；两 struct 各一份自定义 init(from:)
-# 且 decodeIfPresent( 恰 21 处（哨兵 7 字段 +
-# 快照 14 字段全兜底——承重项：旧版文件缺键不
-# 得解码失败回退/整环丢失；增删字段须同步改此
-# 计数）；快照导出行附 streakStep=。
-# 偿还批四 C-1 改判：三计数（streakStep 声明 2 /
-# init 2 / decodeIfPresent 21）改字段级派生对
-# 账——两 struct 的声明字段集逐个与其 extension
 # 自定义 init 的 forKey 解码集恒等（增删字段时
-# 期望随声明派生、缺兜底的字段被点名），每
-# struct 自定义 init 恰一份；streakStep 须同在
-# 两 struct、suspendedStep 须在哨兵（改判前的
-# 字段在位语义全保留）；导出行附 streakStep=
-# 的在位查保留。
 R1313OUT=$(python3 - "$LAUNCH" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -2235,10 +1901,6 @@ fi
 # judge 段含锚步比对 + 换锚/递增后锚步落盘 +
 # 呈现字段同点赋值 + F2 注记（不可分）在行；
 # launchDone 清零面含 streak 与 streakStep；
-# 救援页 streak 行附锚步呈现。
-# 取段沿革：拆分 B12 后 launchDone 随 Library
-# 迁 MomentLibrary.swift，LD13 改指 $LIBRARY
-# （段锚不变；JUDGE13 已随 R13-9 改指）。
 LD13=$(awk '/func launchDone/,/^    }$/' "$LIBALL")
 if echo "$JUDGE13" | grep -q 'prevStep == s.streakStep' \
    && echo "$JUDGE13" | grep -q '\$0\.streakStep = prevStep' \
@@ -2255,10 +1917,6 @@ fi
 # （LCH-02 根治批 §3.3）：launchSuspend 先记墓
 # 碑再清标、launchResume 读墓碑恢复步名；judge
 # 墓碑 warn 行在位且其后 6 行内清墓碑、无
-# bootMode 赋值（只留痕不计数，静态核查）。
-# 取段沿革：拆分 B12 后 launchSuspend/
-# launchResume 随 Library 迁 MomentLibrary
-# .swift，两取段改指 $LIBRARY（段锚不变）。
 SUSP13=$(awk '/static func launchSuspend/,/^    }$/' "$LIBALL")
 RESU13=$(awk '/static func launchResume/,/^    }$/' "$LIBALL")
 TOMB13=$(echo "$JUDGE13" | grep -A6 '上次加载未完成即退后台')
@@ -2274,7 +1932,6 @@ fi
 # R13-16 OpsStep 注册两面恒等：OpsStep 声明集与
 # effectiveScopeDict 的 steps 键集由代码两侧各自
 # 派生后恒等，且同为登记六步——任一面新增/漏登
-# 一步即红（B16-21 只逐名查六步在位，第七步静默
 # 漏登不红，本条补双向派生恒等）。
 R1316OUT=$(python3 - "$OPS" <<'PYEOF'
 import re, sys
@@ -2311,16 +1968,6 @@ fi
 # isDisabled 消费按步归名，消费集须恰为登记六步
 # 减去具名例外 mathPreheat（文件内自述「现无预
 # 热调用点、步名先行登记」——例外双向锁：真出
-# 现消费点亦红、须回本条改判登记）；MomentApp
-# 内四处会话/启动 guard 的「OPS skip step=」证
-# 据行须逐个与同窗 isDisabled 调用及其步名配对
-# （guard 在位但证据行脱钩、或证据行无 guard，
-# 皆红）。R13-7 的 skip 计数 ≥3 自本条起为派生
-# 冗余（点名集为真源）。
-# 沿革：拆分 B12 后 attachTypes/watchdog 两
-# skip 行随 Library 迁 MomentLibrary.swift，
-# 配对扫描增收 $LIBRARY 为第三入参拼接（点
-# 名集与配对口径不变）。
 R1317OUT=$(python3 - "$SRC" "$DIAG" "$LIBALL" "$HOMEALL" <<'PYEOF'
 import glob, re, sys
 pat = re.compile(
@@ -2385,17 +2032,7 @@ fi
 # 决策点有序恒等——判定快照先行、加载步分流、
 # 同步锚比对、阈值序（≥3 出 notice / ≥2 进安
 # 全模式，规格 plan_native_rescue.md S2 定案）、
-# ops 源、桥布防源、RESCUE enter 收口，十一个
-# 锚点须严格同序在位；ops 路须以 bootMode ==
-# .normal 为前置门、streak 路 ≥2 锚后须紧跟
-# .safe(streak: newStreak 赋值；墓碑支（退后台
 # 留痕）段内不得出现 .safe 赋值（只留痕不计数
-# 的决策面）。任一决策源被摘除/换序即红——在
-# 位锁逐个查字符串时，整支判定被摘空仍可全绿，
-# 本条锁决策链本身。
-# 沿革：拆分 B12 后 judgePreviousLaunch 随
-# Library 迁 MomentLibrary.swift，入参改指
-# $LIBRARY（锚集与顺序口径不变）。
 R1318OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2458,7 +2095,6 @@ fi
 # 入口（launchMark/loadStepMark/markScene）的
 # 实际标记步集双向恒等——声明了永不推进的步
 # （判定面虚设）或标记未声明步（散写回潮）皆
-# 红。R13-1 只查步名在枚举内 + 无散写字面量，
 # 本条补消费面恒等。
 R1319OUT=$(python3 - "$LAUNCH" <<'PYEOF'
 import glob, re, sys
@@ -2518,9 +2154,6 @@ fi
 # 抢长按）；CardMenuGesture 已整段退役（0.9.49：
 # 卡片改走引擎拾起、菜单骑拾起），全工程代码行
 # 零残留（只许注释提及沿革）。
-# 取段沿革：拆分 B13 后 BlockRow 随编辑器
-# 视图族迁 $EVIEW，BROW 改指新文件（J14-3/
-# J14-10 锁内容不变）。
 BROW=$(awk '/^struct BlockRow/,/^struct EditorView/' "$EVIEWALL")
 if ! echo "$BROW" | grep -v '^[[:space:]]*//' \
      | grep -q '\.contextMenu' \
@@ -2545,8 +2178,6 @@ fi
 # pickup/menu show（行侧）、drop/cancel（引擎侧）
 # 五点齐备——真机一次导出可定位死点。
 # 打点腿沿革：拆分 B13 后行侧两打点（pickup/
-# menu show）随 BlockRow 迁 $EVIEW，改指新
-# 文件（锁内容不变）。
 if has 'DRAG engine attached' "$DRAG" \
    && has 'DRAG press target' "$DRAG" \
    && has 'DRAG drop id=' "$DRAG" \
@@ -2561,37 +2192,15 @@ fi
 # 拾起置位齐备（旧 contextMenu 项集的行为等价承
 # 接面）。
 # 取点沿革：拆分 B13 后呈现层/置位/面板三点
-# 随 BlockRow/EditorView 迁 $EVIEW，改指新
-# 文件；状态点（EditorModel）留 $SRC。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-# 改判（2026-12-04，fix_style_menu_pickup_retire，
-# R51）：样式转换七项退役——本锁改守「删除块单
-# 项菜单由拾起呈现」：面板段负查（转换项零残
-# 留）+ 删除项正查（两腿并行落码，PD73 净增 2）。
-# 改判（2026-12-04，fix_menu_unify_formU，R51）：
 # 用户裁形态 U——第二套菜单层（文本族单项层）
-# 整段退役、统一层泛化全块型、拾起无条件置位单
-# 字段。本锁随之改守统一形态：状态/层/置位三腿
-# 改指统一字段与层；面板段（$EMENUS 取段：标题
-# 分派函数 + 面本体）正查删除动作单点与两族标
-# 题键同在（删除标题逐族保原值 = 甲等价）；负
-# 查两腿——旧层标识全 app 零残留（grep *.swift）
 # + 解耦负对照（文本族七型不在结构原子分类集
-# 内而菜单可达：菜单路由与原子分类解耦、硬禁
-# 扩集）。腿数与原式同为 6（段正查并一行、两负
-# 查各一行），PD73 PRES 中性、不动帽。
-# 血统续注（2026-12-04，fix_setblocktype_
-# retire，116 合流并注）：负查字面 setBlockType
 # 的模型本体已整段退役（产品消费方归零、用户
-# 裁整段去除），该字面并入下式零残留腿作防复
 # 活守、判据与计数不变。
 CMSEG=$(awk '/func deleteTitleKey/,/func cardMenuEditAction/' "$EMENUS")
 # 改判（文本层原生化重构 S3，2026-12-05，R51）：
 # 拾起置位本体自 BlockRow 抽为 EditorModel 拖
 # 拽核心单点（dragPickupCore，BlockRow/RunRow
 # 双行共用），置位字面随迁为模型内自赋值
-# `cardMenuBlockId = block.id`（EVIEWALL 含
-# BlockRowDrag 分册、取面不变；锁的机制 =
 # 拾起同拍置位单点，判据不变）。
 if has '@Published var cardMenuBlockId' "$EMODELALL" \
    && has 'var cardMenuLayer' "$EVIEWALL" \
@@ -2639,9 +2248,6 @@ fi
 # 的 dragAllowed 不再按卡型 disarm；拾起置位卡菜单
 # （cardMenuBlockId）与选区收敛在行侧在位。
 # 改判（文本层原生化重构 S3，2026-12-05，R51）：
-# 同 J14-6——置位/收敛本体迁 EditorModel 拖拽
-# 核心（BROW 段跨 BlockRowDrag 分册、段内含
-# 核心本体），字面改判模型内自赋值形态。
 if ! echo "$BROW" | grep -v '^[[:space:]]*//' \
      | grep -q 'if isCardType { return false }' \
    && echo "$BROW" | grep -q 'cardMenuBlockId = block.id' \
@@ -2654,8 +2260,6 @@ fi
 # dragInteraction（lift 不再与拾起争）+ EditorModel
 # 收敛函数在位。沿革：拆分 B10 后关闭腿随
 # BlockTextView 迁 MomentEditorText.swift，改指
-# $ETEXT（锁内容不变）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'tv.textDragInteraction?.isEnabled = false' "$ETEXTALL" \
    && has 'func convergeSelectionOnPickup' "$EMODELALL"; then
   ok "J14-11 文本拖放 lift 关闭 + 收敛函数在位"
@@ -2666,8 +2270,6 @@ fi
 # fix_drag_pickup_visual.md）：rowBackground 函数
 # 体内零 draggingId、零 glassTint——拖动态行盒换
 # 底是「卡片拾起多出白色背景块」的根因（image/
-# gallery 面在行盒内内缩 36pt、行盒底外凸成板；
-# 文本块行盒即面亦凭空多一层白板），拾起反馈只
 # 许由 LiftFrame + 缩放承担，此写法不得回潮。
 ROWBG=$(echo "$BROW" | awk '/var rowBackground/,/^    }/')
 if [ -n "$ROWBG" ] \
@@ -2684,23 +2286,6 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # （touchMemos = 定义 1 + 写点 6（R2/R3 批新增
 # prepareNormalStart 清列表复位一处，见
 # impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
-# 直删 remove() 尾巴清零删除其写点一处 7→6）、
-# touchManifest = 定义 1 + 写点 4（原 3 +
-# step5 改判 +1，见下沿革）——漏一处 bump
-# 即归组过期）。
-# 沿革：拆分 B12 后 bump 写点全集与 memosVersion
-# 随 Library 迁 MomentLibrary.swift，两计数与
-# 版本腿改指 $LIBRARY（基数不变）；assemble-
-# Groups/groupsCache 消费面在 $SRC 不动。
-# 改判（fix_gc_scene_step5_adjudicate）：
-# touchManifest 写点 +1（定删回收注册表同摘
-# 的版本 bump，写点 3→4、总数 4→5）——新突
-# 变点带 bump 同步入集，锁意图（漏 bump 即
-# 红）不变。
-# 改判（fix_persist_premutation_leak）：
-# touchMemos 写点 +1（persist 写失败回滚换
-# 块 = 内容变更，写点 6→7、总数 7→8），同
-# 上口径入集。
 n_tm=$(grep -c 'touchMemos()' "$LIBALL")
 n_tf=$(grep -c 'touchManifest()' "$LIBALL")
 if has 'private func assembleGroups' "$HOMEALL" \
@@ -2725,7 +2310,6 @@ fi
 # loadAvatar 段内为后台队列读 + 在途去重 + CREATE
 # avatar 打点，段内不得再有主线程同步回写形态。
 # 取段沿革：拆分 B12 后 loadAvatar 随 Library
-# 迁 MomentLibrary.swift，AVT 改指 $LIBRARY。
 AVT=$(awk '/func loadAvatar/,/^    }/' "$LIBALL")
 if echo "$AVT" | grep -q 'DispatchQueue.global' \
    && echo "$AVT" | grep -q 'avatarLoadsInFlight' \
@@ -2738,8 +2322,6 @@ fi
 # headerW 独立量测通道；EditorUI 的 headerW 发布
 # 通道零残留（代码行无 ui.headerW）。
 # 沿革：拆分 B13 后 EditorUI/HeaderMeasure
-# 随编辑器视图族迁 MomentEditorView.swift，
-# 三腿改指 $EVIEW（锁内容不变）。
 if has '@Published var menuBuilt' "$EVIEWALL" \
    && has 'if ui.menuBuilt {' "$EVIEWALL" \
    && has 'final class HeaderMeasure' "$EVIEWALL" \
@@ -2752,9 +2334,6 @@ fi
 # recordCreateClaim + 有界计数在位；旧「尝试前清
 # 旗」形态零残留。沿革：拆分 B10 后 claimInitial-
 # Focus 随 BlockTextView 迁 MomentEditorText
-# .swift，首腿改指 $ETEXT（锁内容不变；create-
-# ClaimAttempts 的 has 腿由模型侧在位恒立）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'func claimInitialFocus' "$ETEXTALL" \
    && has 'func recordCreateClaim' "$EMODELALL" \
    && has 'createClaimAttempts' "$EMODELALL" \
@@ -2767,12 +2346,6 @@ fi
 # avatar/claim/kb/settle 六行 + bodypass 计数入口。
 # 沿革：拆分 B12 后 CREATE avatar 打点随
 # Library（loadAvatar）迁 MomentLibrary
-# .swift，该腿改指 $LIBRARY；余六腿在 $SRC。
-# 沿革：拆分 B14 后 dest/claim/kb/settle/
-# bodypass 五腿随 EditorModel 迁 Moment-
-# EditorModel.swift，改指 $EMODEL（dest 在
-# $SRC 仅余注释提及、日志本体在新文件）；
-# listpass 腿留 $SRC 不动。
 if has 'CREATE dest' "$EMODELALL" && has 'CREATE listpass' "$HOMEALL" \
    && has 'CREATE avatar' "$LIBALL" && has 'CREATE claim' "$EMODELALL" \
    && has 'CREATE kb' "$EMODELALL" && has 'CREATE settle' "$EMODELALL" \
@@ -2794,7 +2367,6 @@ fi
 # 落定底距通道在位，单列底距账含 kbPad。
 # 沿革：拆分 B13 后三腿随 EditorView 迁
 # MomentEditorView.swift，改指 $EVIEW（锁
-# 内容不变）。
 if has 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL" \
    && has 'func settleKbPad' "$EVIEWALL" \
    && has '40 + ui.kbPad' "$EVIEWALL"; then

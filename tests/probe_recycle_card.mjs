@@ -2,22 +2,11 @@
 // 夹具：存续篇 + 待删篇（删于 1 天前，独占附件 500B）。
 // 断言：
 //  ① 卡内三行（容量「1 篇 · 占用 500 B」/「自动清理」/
-//     说明行）文本 rect 恒在卡 rect 内、scrollWidth≤
 //     clientWidth、左内距 ≥12px（左缘裁切负对照），
-//     容量行与自动清理行间有分隔线；393 与 320 两宽；
-//  ② 卡内无勾选框；toggle（role=switch）存在，初始
-//     aria-checked 与自动清理设置一致（缺失偏好=开），
-//     开态底色绿（--color-success #34c759）；
-//  ③ 点击切换：状态翻转、偏好落盘、Diag 决策行
 //     persisted=1；关态底色灰（负对照）；退出重进回收
-//     页保持关态；再点回开态落盘；
-//  ④ 失败路径自检：注入 localStorage 写失败（仅自动
-//     清理键）后切换，Diag 记 persisted=0 + reason，
-//     断点可读；恢复后切换 persisted=1。
 // 用法：node probe_recycle_card.mjs [baseURL|distDir]
-//   baseURL（如 http://localhost:8098/）直打现行服务，
-//   种子页经路由拦截同源注入；无参自带静态服务打 dist。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +80,6 @@ req.onsuccess = () => {
 };
 </script>seeding`;
 
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({
   viewport: { width: 393, height: 852 },

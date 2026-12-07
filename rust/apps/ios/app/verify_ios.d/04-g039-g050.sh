@@ -7,12 +7,6 @@ echo "[39] iPad 大屏贴合新 8 项（定案 impl_ipad_fit8.md）"
 # bgSheet 在主文件各一处 maxWidth 600、WatchdogBar
 # 在救援文件一处——三者同为宽屏收窄居中口径，任一
 # 漂移即破 iPad 贴合账。
-# 沿革：拆分 B11 后备份确认底表随 BackupView
-# 迁 MomentSettings.swift，600 计数改判
-# $SRC+$SETVIEWS 合计恒 2（照 SA78-2 合计式）。
-# 再沿革：拆分 B13 后 bgSheet 一处随 Editor-
-# View 迁 MomentEditorView.swift，计数改判
-# 三文件合计恒 2（同式）。
 if [ "$(( $(grep -c 'frame(maxWidth: 600)' "$SRC") + $(grep -c 'frame(maxWidth: 600)' "$SETALL") + $(grep -c 'frame(maxWidth: 600)' "$EVIEWALL") ))" = 2 ] \
    && [ "$(grep -c 'frame(maxWidth: 600)' "$RESCUE")" = 1 ]; then
   ok "IPAD39-1 底表 600 同口径（确认底表/bgSheet/WatchdogBar）"
@@ -23,7 +17,6 @@ fi
 # [220, 360] 且参与 viewW−24 同式（Web render.rs
 # 移植式、定义单点）。
 # 沿革：拆分 B13 后斜杠公式随 EditorView 迁
-# MomentEditorView.swift，两腿改指 $EVIEW。
 if has 'min(360, max(220, maxContent + 12' "$EVIEWALL" \
    && [ "$(grep -c 'func slashPanelWidth' "$EVIEWALL")" = 1 ]; then
   ok "IPAD39-2 斜杠面板宽钳 [220,360] 公式单点守恒"
@@ -34,7 +27,6 @@ fi
 # flow 两形态各一处 maxWidth 1440（frame 默认横
 # 居中），缺一即某种形态在大屏全宽拉伸。
 # 沿革：拆分 B13 后两形态随 EditorView 迁
-# MomentEditorView.swift，计数改指 $EVIEW。
 if [ "$(grep -c 'maxWidth: 1440' "$EVIEWALL")" = 2 ]; then
   ok "IPAD39-3 编辑正文 maxWidth 1440 双形态在位"
 else
@@ -44,11 +36,6 @@ fi
 # 左缘钳制式单点（锚栏左缘、两侧 12）；上下翻转
 # 式（越底改上方、顶钳 12）在菜单层内一处。
 # 沿革：拆分 B13 后菜单层随 EditorView 迁
-# MomentEditorView.swift，两腿改指 $EVIEW。
-# 改判（2026-12-04，fix_menu_unify_formU，
-# R51）：翻转式原卡菜单/文本族菜单两层各一
-# 处——形态 U 统一单层后改判恰一处（锚定/钳
-# 制/翻转口径逐值不变、消费层归一）。
 if has 'min(max(x, 12), max(12, viewW - panelW - 12))' "$EVIEWALL" \
    && [ "$(grep -c '> geo.size.height - 12' "$EVIEWALL")" = 1 ]; then
   ok "IPAD39-4 菜单锚块定位 + 视口钳制/翻转单层守恒"
@@ -60,7 +47,6 @@ fi
 # 2 = 返回钮 + 导出图标钮，用户 2026-11-28 改
 # 判导出由文字胶囊改图标、与返回同形态）——宽
 # 屏批刻意排除的全宽形态，不许被收窄居中批误伤。
-# （取段沿革：拆分 B4 改指 $DIAGVIEW。）
 SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
 if [ "$(echo "$SEG39" | grep -c 'maxWidth: .infinity, maxHeight: .infinity')" -ge 1 ] \
    && [ "$(echo "$SEG39" | grep -c 'width: 46, height: 46')" = 2 ]; then
@@ -72,9 +58,6 @@ fi
 # .backup-toast 引用恰 2 处（首页撤销条 C-A1 +
 # 备份页 toast S4）——同组件两实例、全宽条形态
 # 的出处锚，任一改回居中胶囊即丢锚。
-# 沿革：拆分 B11 后备份页 toast 引用随
-# BackupView 迁 MomentSettings.swift，计数
-# 改判两文件合计恒 2（照 SA78-2 合计式）。
 if [ "$(( $(grep -c 'Web .backup-toast' "$HOMEALL") + $(grep -c 'Web .backup-toast' "$SETALL") ))" = 2 ]; then
   ok "IPAD39-6 全宽 toast 条 Web 口径双实例守恒"
 else
@@ -84,15 +67,6 @@ fi
 # representable、文件走 fileImporter、分享走
 # UIActivityViewController——iPad 上均为系统居
 # 中卡形态，App 侧不自绘弹窗几何（禁区 Photos-
-# Picker 由 [2] 另锁）。
-# （沿革：拆分 B11 后 fileImporter 一处随
-# BackupView 迁 MomentSettings.swift，该腿
-# 改判两文件合计 ≥2，照 SA78-2 合计式。）
-# （再沿革：拆分 B13 后 fileImporter 两处随
-# 编辑器视图族迁 MomentEditorView.swift，
-# 该腿改判三文件合计 ≥2，同式。）
-# B16 沿革：PHPicker 两 representable 随
-# 选图器族迁 $IMGV，该腿改指（恰 2 不变）。
 if [ "$(grep -c 'PHPickerViewController(configuration' "$IMGVALL")" = 2 ] \
    && [ "$(( $(grep -c 'fileImporter(isPresented' "$SRC") + $(grep -c 'fileImporter(isPresented' "$SETALL") + $(grep -c 'fileImporter(isPresented' "$EVIEWALL") ))" -ge 2 ] \
    && [ "$(grep -c 'UIActivityViewController(' "$SRC")" -ge 1 ]; then
@@ -104,19 +78,8 @@ fi
 # 46×46 命中方全文件恰 8 处——命中贴合手指不
 # 贴屏幕，iPad 同值；计数漂移须先改 impl_
 # ipad_fit8.md 第 8 项账再改本锁。沿革：原 7
-# 处（返回/关闭类），2026-11-28 DiagLogPage
-# 导出改图标钮（与返回同形态成对）新增 1 处，
-# 账已先行改至 8（fix_diaglog_header_
 # spacing.md）。沿革：拆分 B4 后其中 2 处
-# （视窗页返回/导出钮）随 DiagLogPage 迁
-# $DIAGVIEW，计数改判两文件合计恒 8（照
 # SA78-2 合计式，不增棘轮存量）。再沿革：
-# 拆分 B11 后其中 1 处（ChromeView 返回钮）
-# 随设置段迁 $SETVIEWS，计数改判三文件合
-# 计恒 8（同式）。再沿革：拆分 B13 后其中
-# 5 处（页头钮族）随编辑器视图族迁 Moment-
-# EditorView.swift，计数改判四文件合计恒
-# 8（同式）。
 if [ "$(( $(grep -c 'width: 46, height: 46' "$SRC") + $(grep -c 'width: 46, height: 46' "$DIAGVIEW") + $(grep -c 'width: 46, height: 46' "$SETALL") + $(grep -c 'width: 46, height: 46' "$EVIEWALL") ))" = 8 ]; then
   ok "IPAD39-8 命中 46 方八处守恒（不随屏放大）"
 else
@@ -128,15 +91,8 @@ echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 
 # 单定义；commitStagedImport 体内 ok:false 记录
 # 恰 2（AUD-C-01 lib 守卫 + importBackup 的
 # catch；0.9.62 沿革——原「只许 catch 一处」随
-# lib==nil 如实失败守卫新增第二记账点）、
-# .failure 出口恰 3（writeBlocked + lib 守卫 +
-# catch）、.success 出口恰 1；提交点（importOk
 # = true）恒先于 reload——计数与重载不许再进
-# 成败域（边沿 A/B 根治）。
-# 取段沿革：拆分 B12 后 commitStagedImport
-# 与 ImportOutcome 随 Library 迁
 # MomentLibrary.swift，CSI40 取段与契约计
-# 数改指 $LIBRARY（段锚与基数不变）。
 CSI40=$(awk '/^    func commitStagedImport\(\) -> ImportOutcome \{/,/^    \}$/' "$LIBALL")
 OKT40=$(echo "$CSI40" | grep -nF 'importOk = true' | head -1 | cut -d: -f1)
 RLD40=$(echo "$CSI40" | grep -nF 'try reload(lib: lib)' | head -1 | cut -d: -f1)
@@ -154,10 +110,6 @@ fi
 # 死字段零残留：stage 体内 validateBackup 在位、
 # parseStats 零命中（计数不再作判据）；字段名全
 # 文件零命中（BK-2 清理验收，退役即零残留）。
-# 取段/合计沿革：拆分 B12 后 stageImport 随
-# Library 迁 MomentLibrary.swift，STG40 改
-# 指 $LIBRARY；stagedStats 零残留和式增
-# $LIBRARY 项（恒 0、口径不变）。
 STG40=$(awk '/^    func stageImport\(from picked: URL\) -> Bool \{/,/^    \}$/' "$LIBALL")
 if [ "$(echo "$STG40" | grep -cF 'validateBackup')" = 1 ] \
    && [ "$(echo "$STG40" | grep -cF 'parseStats')" = 0 ] \
@@ -170,7 +122,6 @@ fi
 # ShareSheet 的 onComplete 恰 1 处；status.shared
 # 在段内恰 2 处（opMessage 记录口径 + onComplete
 # toast），确认底表段内零命中（生成成功不再即时
-# 报「文件已分享」，BK-3）。
 BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
 SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SETALL")
 if [ "$(echo "$BV40" | grep -cF 'ShareSheet(url: url, onComplete:')" = 1 ] \
@@ -184,9 +135,6 @@ fi
 # 确认底表段内 ImportOutcome 分支与无计数成功
 # 文案（复用 backup.hist_restored）在位；commit
 # 体内重载失败 Diag + notice 键在位。
-# 取段随迁（0.9.107 合流，P-05）：ImportOutcome
-# 收口随替换导入执行体迁入 runReplaceImport（底表
-# 只剩呈现），前两腿改自 RRI40 独立取段（BK40-3
 # 的底表段 SHT40 保持不动），判据不变。
 RRI40=$(awk '/private func runReplaceImport/,/^    private func runMergeImport/' "$SETALL")
 if [ "$(echo "$RRI40" | grep -cF 'case .success(let stats)')" = 1 ] \
@@ -201,7 +149,6 @@ fi
 # stageImport/commitStagedImport 两函数体内
 # 可选链（lib?.）零命中 + guard let lib 各
 # 恰 1——库未打开时禁假成功（校验假过 / 导
-# 入假成功弹 toast），与 exportZip 样板同口径。
 if [ "$(echo "$STG40" | grep -c 'lib?\.')" = 0 ] \
    && [ "$(echo "$CSI40" | grep -c 'lib?\.')" = 0 ] \
    && [ "$(echo "$STG40" | grep -cF 'guard let lib else')" = 1 ] \
@@ -216,7 +163,6 @@ echo "[41] 桥呈现三项（定案 fix_bridge_presentation_trio.md；断言名 
 # （disconnectAndRevoke 收口段 4：pending /
 # confirmed / unconfirmed ×2；清除点 2：
 # beginPairing / finishPairing 置 nil）；吊销
-# dataTask 的丢弃式空闭包零残留。
 if [ "$(grep -c 'revokeOutcome =' "$BRIDGEALL")" = 6 ] \
    && [ "$(grep -c '_, _, _ in' "$BRIDGEALL")" = 0 ]; then
   ok "BRP40-1 吊销回执写点单点（赋值 6）+ 空闭包零残留"
@@ -311,15 +257,6 @@ echo "[42] SVG 解码分流（P2-7 根治，定案 fix_svg_image_page.md）"
 # 文件恰 1 处；ImageLoader.publish 段内嗅探调
 # 用 / 光栅化调用 / 管线汇合调用各恰 1——
 # fileId/URL 两路只许经 publish 汇合分流，不
-# 许两路各备一份。沿革：原锁 decodeImage( 恒
-# 2 行（定义 + 汇合点调用）；审计批 3 解码管
-# 线收口后 decodeImage 整体退役、汇合点改
-# MediaDecode.image(（全文件恰 1、即 publish
-# 内），单汇合点不变量不变、符号随机制迁移。
-# 拆分 B6 沿革：publish 随媒体解码族迁
-# MomentMediaDecode.swift，PUB42 取段源与
-# MediaDecode.image( 全文件计数改指 $MDEC
-# （锁内容不变）；decodeImage 恒零仍查 $SRC。
 PUB42=$(awk '/private func publish\(data: Data\?/,/^    }/' "$MDECALL")
 if [ -f "$SVGR" ] \
    && [ "$(grep -c 'func isSvgData' "$SVGR")" = 1 ] \
@@ -346,22 +283,7 @@ fi
 # 对账面 attIsImage 未被分流改动）；入口计数
 # 改判（fix_image_tap_regression 沿革）：五入
 # 口原直赋 editor.imageTarget 已收口路由单点，
-# 计数改锁 editor.presentImagePage 调用恰 5
-# （图块/gallery/附件整幅/文件行分发/图文卡图
-# 区），防入口分流补丁混入的意图不变。
-# 沿革二（fix_image_area_tap_matrix）：五入口
-# 中四面（图块/gallery 瓦/附件整幅/图文两形
-# 态）收口 MomentImageFace.swift 的 Editor-
-# Model 扩展入口（扩展内无 editor. 前缀），
-# 主文件只剩文件行分发 1 处——计数改跨文件
 # 求和恒等（合计仍 5 = 主文件 1 + 新文件
-# 4；逐面归属由 [70] TP70-1 点名普查锁、
-# 强于本计数），任一面绕行/新增入口即红。
-# 沿革三（拆分 B9）：主文件仅剩的文件行分
-# 发 1 处随 AttachmentBlockView 迁 Moment-
-# BlockViews.swift，求和扩 $BVIEWS 项（合
-# 计仍 5 = 主文件 0 + $BVIEWS 1 + 面文件
-# 4；同行算术和式，锁内容不变）。
 if has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEALL" \
    && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWSALL") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
@@ -381,10 +303,7 @@ fi
 # 准 min(fitScale, 1)（小图不放大口径）字面未
 # 动——本批靠 scale 回填使 image.size = 自然
 # 尺寸、呈现公式零改动；缩放上限式与可用区公
-# 式已分别由 K22-2 与图片页可用高检查锁定，
 # 此处不重复立项（定案 §5 口径）。
-# 取段沿革：拆分 B16 后该式随 Zoomable-
-# ImageView 迁 $IMGV，本腿改指（锁内容不变）。
 if has 'let base = min(fitScale, 1)' "$IMGVALL"; then
   ok "SVG42-5 fit 基准守恒（min(fitScale, 1)，呈现零改动）"
 else
@@ -396,8 +315,6 @@ echo "[43] 编辑回路 E1（组字守卫/智能前缀/原子退格/斜杠守卫
 # marked 守卫必须在 runs 写模型之前（守卫在后 =
 # 中间态已入模型，等于没守）。沿革：拆分 B10
 # 后 textViewDidChange 随 BlockTextView 迁
-# MomentEditorText.swift，取段改指 $ETEXT（锁
-# 内容不变）。
 E43SEG_DIDCHANGE=$(awk '/func textViewDidChange/ {f=1} f {print} f && /^        }$/ {exit}' "$ETEXTALL")
 E43_ORDER=$(echo "$E43SEG_DIDCHANGE" | awk '/guard tv.markedTextRange == nil else \{ return \}/{g=NR} /parent.block.runs/{r=NR} END{print (g>0 && r>0 && g<r) ? 1 : 0}')
 if [ "$E43_ORDER" = 1 ]; then
@@ -409,8 +326,6 @@ fi
 # dual_state，设计 §5.8 裁决① + §6.1，R51）：
 # 智能前缀类型转换整面退役（打 # 不再转块
 # 型、文本留段内由 mdKind 分类入双态）——
-# smartPrefixMatch/SmartPrefixHit/apply-
-# SmartPrefixIfNeeded 于模型与文本全集零残
 # 留（负对照，原计数 11 腿随机制退役摘除）。
 if [ "$(grep -c 'smartPrefixMatch' "$EMODELALL")" = 0 ] \
   && [ "$(grep -c 'SmartPrefixHit' "$EMODELALL")" = 0 ] \
@@ -424,7 +339,6 @@ fi
 # 与列表首项两支各恰 1 处赋值、Diag 行恰 2。
 # 沿革：拆分 B14 后四腿随 EditorModel 迁
 # MomentEditorModel.swift，全腿改指 $EMODEL
-# （锁内容不变）。
 if [ "$(grep -c '@Published var selectedBlockId' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'selectedBlockId = prev.id' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'selectedBlockId = blocks\[li - 1\].id' "$EMODELALL")" = 1 ] \
@@ -454,7 +368,6 @@ fi
 # 声明 1 + 维护写点 2、handleEscape 标题支检查 1。
 # 取段沿革：拆分 B13 后 handleEscape 随
 # EditorHeaderView 迁 MomentEditorView
-# .swift，E43SEG_ESC 取段改指 $EVIEW。
 E43SEG_ESC=$(awk '/private func handleEscape/ {f=1} f {print} f && /^}$/ {exit}' "$EVIEWALL")
 if [ "$(grep -c 'var composing = false' "$TFIELD")" = 1 ] \
   && [ "$(grep -c 'control.composing = f.markedTextRange != nil' "$TFIELD")" = 2 ] \
@@ -480,8 +393,6 @@ fi
 # 各恰 1（通知走 getNotificationSettings 异步
 # 读面；麦克风 recordPermission 读面 1——沿革：
 # 原新旧两代读面合计 2，2026-11-30 target 抬
-# 17 退役 AVAudioSession 旧代读面后改判 1；
-# EventKit 日历/提醒两实体合计 2）。
 if [ "$(grep -c 'getNotificationSettings' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .readWrite' "$PERMF")" = 1 ] \
@@ -499,8 +410,6 @@ fi
 # 应、各恰 1（相册两路 requestAuthorization
 # (for:) 合计恰 2；麦克风请求 API 1——沿革：
 # 原新旧两代各 1 合计 2，2026-11-30 target
-# 抬 17 退役旧代后改判 1；日历/提醒同批退役
-# requestAccess(to:) 旧式、只留 fullAccess）。
 if [ "$(grep -c 'requestWhenInUseAuthorization' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestAccess(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'PHPhotoLibrary.requestAuthorization' "$PERMF")" = 2 ] \
@@ -528,19 +437,6 @@ fi
 # 用收口 / 定位委托回调 / 本地网络探针收口），
 # 进页行恰 1；字号无裸字面（DT 口径：fix_
 # dynamic_type_follow 改判——原「.system(size:
-# 零」以语义样式为跟随通道，该通道已被真机推
-# 翻；现全经 @ScaledMetric 喂点：.system(size:
-# f 恰 4、数字字面 0，意图不变——无固定字号。
-# 计数沿革：原 5 含文字胶囊 f13 一处，该胶囊
-# 经 fix_permissions_feedback63 退役改图标标
-# 示（字形走 frame 喂点、不经 .system(size:)），
-# 故改判 4）。
-# 改指（fix_search_text_font_factory）：权限页
-# 常规档 4 面改走工厂出口，计数改按全形态合计
-# ——原模式漏计 min( 形（基数 4 为少计），改指
-# 后三式合计恰 5（工厂直形 3 + 工厂 min 形 1 +
-# 裸 .system 粗体 1）；「无固定字号、字号全经
-# 喂点」的锁意不变，数字字面 0 不变。
 if [ "$(grep -c 'SET perm request kind=' "$PERMF")" = 3 ] \
    && [ "$(grep -c 'SET permissions enter' "$PERMF")" = 1 ] \
    && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 5 ] \
@@ -553,10 +449,6 @@ fi
 # 行三处接线齐备（设置族侧；case 字面 2 处
 # = Sub.id 映射 + 导航目标分派）。route 赋值
 # 基数 1→2（U5 批增补：settings.view 注册面
-# openPermissions 同体动作，与设置行同一赋值
-# 本体、非新入口）。
-# 沿革：拆分 B11 后三腿随设置段迁 Moment
-# Settings.swift，改指 $SETVIEWS（锁内容不变）。
 if [ "$(grep -c 'case .permissions:' "$SETALL")" = 2 ] \
    && [ "$(grep -c 'PermissionsView()' "$SETALL")" = 1 ] \
    && [ "$(grep -c 'nav.route = .permissions' "$SETALL")" = 2 ]; then
@@ -568,7 +460,6 @@ fi
 # 服务在 plist 构造段在位；build 内 NSCalen-
 # dars/NSReminders 字面各 4 行（plist 2 + 函
 # 数 printf 2…函数按 locale 共用、与调用参数无
-# 关），_moment._tcp 两处（plist + 探针）。
 if [ "$(grep -c 'NSCalendars' "$SH")" = 4 ] \
    && [ "$(grep -c 'NSReminders' "$SH")" = 4 ] \
    && has 'NSBonjourServices' "$SH" \
@@ -583,7 +474,6 @@ fi
 # 文件内 Lang.t 引用的每个键五包都在（[9] 的
 # 引用键检查只扫 MomentApp.swift，此处补扫新
 # 文件；动态拼键 perm.item_/note_/status_ 以
-# 前缀全集断言覆盖）。
 if python3 - "$LANGDIR" "$PERMF" <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -612,23 +502,8 @@ echo "[45] 深色模式颜色单源（fix_dark_mode_full.md：正文显式前景
 # (UIColor|Color)(red: 构造恒 6 行，逐个点名——
 # T 工厂 2（memoBg 浅支/rgbOf 的 Color 支 + colorOf）
 # 与 T 令牌定义 2（fillHighlightUI/fillAccent18UI）
-# 与开屏艺术 2（NativeMomentSplash 开屏底深浅）；
-# UIColor(red: 恒 3 行（memoBg 浅支 + 两令牌定义）；
-# 子锚 35/31 各恒 1（开屏底一对的红分量）。
-# 改判沿革（fix_splash_flash_sequence）：开屏画布
-# 迁出主文件，其 splashColor 字面对（旧白名单的另
 # 2 行）随迁并在开屏文件单源化为 UIColor 动态对
-# ——开屏文件侧另锁：Color(red: 恒 2（即 UIColor
-# 两行，子串同计）、UIColor(red: 恒 2、35 恒 1、
-# 31 恒 2（深支红绿两分量同值）。新增任何裸字面
-# 必破计数；改值必破点名子锚。
-# 改判沿革（拆分 B7）：白名单中 T 工厂 2 +
-# 令牌定义 2（Color(red: 面 4 行）与 UIColor
-# (red: 3 行全量随令牌族迁 MomentTokens
-# .swift——两计数改判 CODE($SRC)+去注释
-# $TOKENS 合计恒 6/3（照 DM45-2/DM45-3
 # 合计式，不增棘轮存量）；子锚 35/31 在
-# 开屏艺术段（留 $SRC）不变。
 SPLASHCODE=$(grep -v '^[[:space:]]*//' "$SPLASH")
 SPLASHARTCODE=$(grep -v '^[[:space:]]*//' MomentSplash.swift)
 if [ "$(( $(echo "$CODE" | grep -c 'Color(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'Color(red:') + $(echo "$SPLASHARTCODE" | grep -c 'Color(red:') ))" = 6 ] \
@@ -647,23 +522,7 @@ fi
 # 填充强调面（accent/danger/warning 胶囊）标签色
 # 恒走 T.onAccent（MomentApp 5 用点 + Rescue 1 用点）；
 # Color.white 全仓只许配对二维码白底板 1 处
-# （MomentBridgeSettings，功能要求非装饰）。
-# （用点分布沿革：拆分 B4 后 5 用点中 1 点
-# （错误徽章计数）随 ErrBadge 迁 $DIAG，计
-# 数改判 $SRC+$DIAG 合计恒 5，照 SA78-2
 # 合计式、不增棘轮存量。）
-# （再沿革：拆分 B11 后 5 用点中 1 点随设
-# 置段迁 $SETVIEWS，计数改判 $SRC+$DIAG+
-# $SETVIEWS 合计恒 5，同式。）
-# （三沿革：拆分 B13 后 5 用点中 1 点随编
-# 辑器视图族迁 MomentEditorView.swift，计
-# 数改判四文件合计恒 5，同式。）
-# 改判沿革（实况设计批 impl_liveops_design）：
-# 扩展目标（MomentLiveOpsWidget）跨进程无 T 令
-# 牌，其徽章白字形（着色圆角底上的字形）与二
-# 维码白底板同属功能性例外——归零普查排除扩
-# 展文件，改为正向锁扩展内恰 1 处（徽章单点），
-# 主 App 侧归零口径不变。
 if [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] \
    && [ "$(grep -c 'foregroundStyle(\.white)' MomentLiveOpsWidget.swift)" = 1 ] \
    && [ "$(( $(grep -c 'T\.onAccent' "$SRC") + $(grep -c 'T\.onAccent' "$DIAG") + $(grep -c 'T\.onAccent' "$SETALL") + $(grep -c 'T\.onAccent' "$EVIEWALL") + $(grep -c 'T\.onAccent' "$HOMEALL") ))" = 5 ] \
@@ -677,21 +536,7 @@ fi
 # 与 MdRender.attributed 各带 baseColor 形参（同签
 # 名恒 2 处）、普通 run 恒带 .foregroundColor:
 # baseColor；BlockTextView.baseColorUI 单点定义且
-# reloadContent 把 baseColor 喂进 attributed；
-# 表格头把 quoteTextUI 同喂构建器与视图。
-# 沿革：拆分 B5 后 Marks.attributed 随 Marks
-# 迁 MomentMarks.swift，签名计数改判
-# $SRC+$MARKS 合计恒 2（照 DM45-2 合计式，
 # 不增棘轮存量）。
-# 再沿革：拆分 B8 后 MdRender.attributed 随
-# Md 族迁 MomentMdViews.swift，签名计数改判
-# $SRC+$MARKS+$MDVIEWS 合计恒 2（同行算术
-# 和式）；quoteTextUI 喂点腿随表格头迁
-# $MDVIEWS（锁内容不变）。
-# 三沿革：拆分 B10 后 .foregroundColor 用点、
-# baseColorUI 定义与 reloadContent 喂点随
-# BlockTextView 迁 MomentEditorText.swift，
-# 三腿改指 $ETEXT（锁内容不变）。
 if [ "$(( $(grep -c 'baseColor: UIColor = T.textMainUI' "$SRC") + $(grep -c 'baseColor: UIColor = T.textMainUI' "$MARKS") + $(grep -c 'baseColor: UIColor = T.textMainUI' "$MDVIEWSALL") ))" = 2 ] \
    && has '.foregroundColor: baseColor' "$ETEXTALL" \
    && has 'static func baseColorUI' "$ETEXTALL" \
@@ -705,9 +550,6 @@ fi
 # 以 .label 作正文色（该通道不达 attributedText
 # 渲染）；textColor 与 typingAttributes 恒由
 # baseColor 同喂。沿革：拆分 B10 后喂点随
-# BlockTextView 迁 MomentEditorText.swift，正
-# 腿改指 $ETEXT（.label 零残留腿仍查 $SRC，
-# 锁内容不变）。
 if [ "$(grep -c 'tv\.textColor = \.label' "$SRC")" = 0 ] \
    && has 'tv.textColor = baseColor' "$ETEXTALL"; then
   ok "DM45-4 .label 死通道退役、textColor 由 baseColor 同喂"
@@ -718,24 +560,6 @@ fi
 # tokens.css:227（#B5B5BB）；新令牌五件定义在位；
 # 消费点归令（doneTextUI / linkBlueUI 双用点 /
 # termText+termBg 各 2 用点）。（term 两腿沿
-# 革：拆分 B4 后消费点随 DiagLogPage 迁
-# $DIAGVIEW，计数改指新文件。）（linkBlueUI
-# 腿沿革：拆分 B5 后一用点随 Marks.attributed
-# 迁 $MARKS，计数改判 CODE($SRC)+去注释
-# $MARKS 合计恒 2，照 DM45-2/DM45-3 合计式。）
-# （定义四腿沿革：拆分 B7 后 checkBorder/
-# doneTextUI/codeBgUI/onAccent 定义随令牌
-# 族迁 MomentTokens.swift，四腿改指 $TOKENS。）
-# （改判 2026-12-05，文本层原生化重构，R51：
-# doneTextUI 用点随 done 样式单点迁 Moment-
-# EditorInline.swift（InlineDerive），计数改判
-# ETEXTALL + Inline 文件合计恒 1，锁内容不变。）
-# （B10 沿革：doneTextUI 用点与 linkBlueUI 的
-# $CODE 用点随编辑器文本族迁 MomentEditorText
-# .swift——doneTextUI 计数改指 $ETEXT；
-# linkBlueUI 计数改判 CODE($SRC)+去注释
-# $MARKS+去注释 $ETEXT 合计恒 2，同行算术
-# 和式，锁内容不变。）
 if has 'dyn(0x73737A, 0xB5B5BB)' "$TOKENS" \
    && has 'static var doneTextUI' "$TOKENS" \
    && has 'static var codeBgUI' "$TOKENS" \
@@ -752,12 +576,6 @@ fi
 # 单点渲染（SlashCmds.all 定义在位、rows 引用在
 # 位）；slashRow 段内前景/底恒令牌（accent/
 # textMain/textSecondary/fillHover 四锚齐）且无
-# 裸 Color( 字面；面板底恒 overlayCard。
-# 取段沿革：拆分 B13 后 slashRow 随 Editor-
-# View 迁 MomentEditorView.swift，SLASHROW
-# 取段改指 $EVIEW（定义腿 SlashCmds 留 $SRC；
-# 面板 overlayCard 腿同随段改指 $EVIEW）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 SLASHROW=$(awk '/private func slashRow/,/private func linkFormPanel/' "$EVIEWALL")
 if has 'static let all' "$EMODELALL" \
    && echo "$SLASHROW" | grep -q 'T\.accent' \
@@ -774,11 +592,6 @@ fi
 # 面的未选标记恒同走 T.checkBorder（用点恒 2）。
 # 沿革：拆分 B8 后 MD 预览面用点随 MdBlockView
 # 迁 MomentMdViews.swift，计数改判
-# $SRC+$MDVIEWS 合计恒 2（同行算术和式）。
-# 再沿革：拆分 B13 后编辑面用点随 BlockRow
-# 迁 MomentEditorView.swift，计数改判三分
-# 件合计恒 2（同式；编辑面 1 在 $EVIEW、MD
-# 预览面 1 在 $MDVIEWS、$SRC 现为 0）。
 if [ "$(( $(grep -c 'T\.checkBorder' "$SRC") + $(grep -c 'T\.checkBorder' "$MDVIEWSALL") + $(grep -c 'T\.checkBorder' "$EVIEWALL") ))" = 2 ]; then
   ok "DM45-7 checkBorder 双面同源（编辑 + MD 预览）"
 else
@@ -791,12 +604,6 @@ FF46=MomentFontFactory.swift
 # monospacedSystemFont 构造点全集（去注释行）
 # = 5——工厂 3（baseFont 双路 + derivedMono）
 # + MomentApp 白名单 2（capsuleHeight 未缩放
-# 基准，DT36-1 在册：缩放基准本身不可缩放）；
-# UIFontMetrics 构造仅工厂 2 处。工厂外新增
-# 构造点须先归工厂再改此锁。
-# 白名单沿革：拆分 B13 后 capsuleHeight 基准
-# 字体随 EditorHeaderView 迁 MomentEditorView
-# .swift，SF46A 改自 $EVIEW 计数（恒 2）。
 SF46=0; UM46=0
 for f in *.swift; do
   SF46=$((SF46 + $(grep -v '^[[:space:]]*//' "$f" \
@@ -818,12 +625,6 @@ fi
 # 真：BlockTextView + MdTextGroupView（主
 # App 2）+ TitleTextField（1），逐个点名计数。
 # 沿革：拆分 B8 后 MdTextGroupView 随 Md 族
-# 迁 MomentMdViews.swift，主 App 计数改判
-# $SRC+$MDVIEWS 合计恒 2（同行算术和式）。
-# 再沿革：拆分 B10 后 BlockTextView 随编辑
-# 器文本族迁 MomentEditorText.swift，计数改
-# 判 $SRC+$MDVIEWS+$ETEXT 合计恒 2（同行
-# 算术和式，锁内容不变）。
 if [ "$(( $(grep -c 'adjustsFontForContentSizeCategory = true' "$SRC") + $(grep -c 'adjustsFontForContentSizeCategory = true' "$MDVIEWSALL") + $(grep -c 'adjustsFontForContentSizeCategory = true' "$ETEXTALL") ))" = 2 ] \
    && [ "$(grep -c 'adjustsFontForContentSizeCategory = true' "$TFIELD")" = 1 ]; then
   ok "DT46-2 三个 representable 文本面 adjustsFont 全置真"
@@ -834,9 +635,6 @@ fi
 # didChangeNotification 并递增 epoch；编辑器
 # 协调器以 fontEpoch 为失效键、持焦延迟经
 # pendingFontRefresh 在失焦时 reloadContent。
-# 沿革：拆分 B10 后协调器四腿随 BlockTextView
-# 迁 MomentEditorText.swift，改指 $ETEXT（锁
-# 内容不变）。
 if has 'UIContentSizeCategory.didChangeNotification' "$FF46" \
    && has 'epoch += 1' "$FF46" \
    && has 'var fontEpoch = -1' "$ETEXTALL" \
@@ -851,10 +649,6 @@ fi
 # 设置 / 救援 / 权限）代码行内 .font(.样式 与
 # .font(.system(.样式 两式恒 0——语义样式通道
 # 已被真机推翻，全量改走喂点。改判注（fix_
-# home_font_hub_follow）：喂点形态两分——编
-# 辑链仍 @ScaledMetric、根宿主链改 FontHub
-# 派生（DT46-7）；本条只锁语义样式零残留、
-# 判定逻辑不变，ok 串随改判更新。
 SEM46=0
 for f in "$SRC" "$BSET" "$RESCUE" "$PERMF"; do
   SEM46=$((SEM46 + $(grep -v '^[[:space:]]*//' "$f" \
@@ -869,9 +663,6 @@ fi
 # 锁）：min(f<度量>, <槽宽>) 形态全集恒 9，
 # 新封顶位点不得静默新增——须先在报告给数
 # （哪一档起封顶）并同步 DT36-2 分项。
-# 沿革：拆分 B11 后设置族 4 位点随段迁
-# MomentSettings.swift，总计数改判两文件
-# 出现次合计恒 9（与 DT36-2 分项同步）。
 if [ "$(( $(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$SETALL" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$EVIEWALL" | wc -l | tr -d ' ') ))" = 9 ]; then
   ok "DT46-5 字形封顶位点全集 9（与 DT36-2 分项守恒）"
 else
@@ -881,41 +672,10 @@ fi
 # 线（集合对账版，补丁债偿还批三改判，
 # audit_patch_debt C-6）：旧式以 build-
 # app2.sh 中 MomentFontFactory.swift 出现
-# 次数锁基数（沿革 22→23→25→27→28→30→
-# 29→30→28→29→30，九次改判，逐批注记见
-# git 历史与各批报告）——「漏接一遍」与
-# 「合法新增」在计数上不可区分，且漏接实
-# 证存在：MomentSvgRaster 遍自立项起输入
-# 名单独漏工厂文件、基数恰把「全遍减一」
-# 编码在内而无人察觉（本批已补接线，见
 # repay_patch_debt_3.md）。改集合对账：
-# 观察点按所属 struct 点名集各恰一（集合
-# 沿革：原 {EditorView, EditorHeaderView,
-# MdBlockView} 三点为编辑链；fix_home_font_
-# hub_follow 起根宿主链 15 面同式接入——
-# ListView / ErrBadgeOverlay / DiagView /
-# DiagLogPage / CompactTitle / ChromeView /
-# SectionHeader / BackupSectionTitle /
-# SetRow / BackupRow / SettingsView /
-# BackupView / GesturesView / WeatherView /
-# LanguageView，名集共 18；根宿主链的派生
-# 喂点与零 ScaledMetric 残留由 DT46-7 锁，
-# 桥设置 / 权限 / 救援三文件的观察点不在
-# 本扫描面（扫描面 = $SRC + 拆分 B4 两诊断
-# 文件 + 拆分 B8 的 $MDVIEWS + 拆分 B11
-# 的 $SETVIEWS）、同归 DT46-7）；
-# 构建接线逐遍解析——主目标每遍输入集与
 # primary 集恒等期望集 E（本目录 *.swift
-# − appex 专属 MomentLiveOpsWidget.swift
-# + bindings 产出 moment_ffi.swift，两项
 # 具名登记），小组件两遍恒等 {Widget,
-# Attributes}。期望来自目录与登记集、非
-# 手填基数；新文件未接线或任一遍漏列即
 # 红（负对照三组见偿还报告）。Marks.
-# dynFont 委托工厂 uiFont 仍以在位锁。
-# 沿革：拆分 B5 后 dynFont 随 Marks 迁
-# MomentMarks.swift（全文件 uiFont( 调用
-# 仅此一处），委托在位腿改指 $MARKS。
 DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -926,16 +686,6 @@ obs = {}
 # $DIAG、DiagView/DiagLogPage 迁 $DIAGVIEW，
 # 观察点普查扩读两新文件（名集/恰一不变）。
 # 其后拆分 B8 后 MdBlockView 随 Md 族迁
-# $MDVIEWS，普查扩读三新文件（名集/恰一不变）。
-# 其后拆分 B11 后设置族 11 面随段迁
-# $SETVIEWS，普查扩读四新文件（名集/恰一不变）。
-# 其后拆分 B13 后 EditorView/Editor-
-# HeaderView 随编辑器视图族迁 $EVIEW，普查
-# 扩读五新文件（名集/恰一不变）。
-# 其后 fix_home_scroll_perf 页眉抽
-# HomeFloatingHeader（自带 FontHub 观察）
-# 迁 $HHDR，普查扩读六新文件、名集增
-# HomeFloatingHeader（恰一不变）。
 for path in [src_path] + sys.argv[4:11]:
     for ln in open(path, encoding="utf-8").read().splitlines():
         m = re.match(r'(?:private\s+)?struct\s+(\w+)', ln)
@@ -949,9 +699,6 @@ for path in [src_path] + sys.argv[4:11]:
 # 件 1）：附件条 MdAccessoryBar 自 EVIEWALL
 # 尾接文件入普查面、其 FontHub 观察随迁位新
 # 设，名集增一（恰一不变）。
-# 125 改判：附件条退役、悬浮条归 EditorView
-# 宿主（其观察点本就在名集内），MdAccessory-
-# Bar 名集除名（恰一不变）。
 want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "MdBlockView": 1, "ListView": 1,
             "HomeFloatingHeader": 1,
@@ -1014,95 +761,10 @@ fi
 # font_hub_follow）：根 ZStack 宿主（StatusBar
 # HostingController）整树——ListView + 设置
 # 族导航目标全集（SettingsView/SetRow 等族
-# 构件 + Backup/Gestures/Language/Diag/
-# BridgeSettings/Weather/Permissions 各页）
-# + 根面（RescueView / WatchdogBar / Err
-# BadgeOverlay）——喂点全数经 FontFactory
-# .scaledSize 以 FontHub traits 派生、每面
-# FontHub 观察恰一、@ScaledMetric 零残留
 # （diag_home_system_follow §4 根治：绕开
-# 环境穿透嵌套承载与 List 细胞物化两嫌疑）。
-# 判外面守恒：编辑链（独立 EditorHosting
-# Controller 承载 + FontHub 双通道既有）与
-# 图片页（独立 Image 承载）的 @ScaledMetric
 # 计数逐名守恒、不得被顺手改动。计数口径
-# 与 DT46-6 同法：顶层类型段内计数（列首
-# 类型声明切换归属、enum/extension/func 复
 # 位、注释行不计）。负对照：摘任一面观察行
-# 或任一喂点改回 @ScaledMetric 即红。
-# 沿革：上帝文件拆分 B3 后判外面两段（视频
-# 族/图片页，各含 @ScaledMetric 恰 1）迁出
-# $SRC——普查扩读 $VIDEO/$IPAGE 两文件、
-# 总量随之 60 → 58+1+1（逐名守恒不变）。
-# 其后拆分 B4 诊断族两文件（@ScaledMetric
-# 各 0）迁出 $SRC——普查扩读 $DIAG/$DIAGVIEW
-# 两文件、总量随之 → 58+1+1+0+0（逐名守恒
-# 不变；ErrBadgeOverlay/DiagView/DiagLogPage
-# 的派生喂点与观察点改自两新文件计）。其后
-# 拆分 B6 媒体解码族（段内 ScaledMetric/
-# scaledSize/fontHub 皆 0）迁出 $SRC——普查
-# 扩读 $MDEC、总量随之 → 58+1+1+0+0+0（逐
-# 名守恒不变）。其后拆分 B7 令牌族（段内
-# ScaledMetric/scaledSize/fontHub 皆 0）迁
-# 出 $SRC——普查扩读 $TOKENS、总量随之
-# → 58+1+1+0+0+0+0（逐名守恒不变）。其后
-# 拆分 B8 Md 族（段内 @ScaledMetric 恰 7 =
-# MdBlockView 2 + MdCalloutView 3 + MdMath-
-# View 1 + MdPreviewView 1、fontHub 观察点
-# MdBlockView 1）迁出 $SRC——普查扩读
-# $MDVIEWS、总量随之 → 51+1+1+0+0+0+0+7
-# （逐名守恒不变）。其后拆分 B9 块视图余族
-# （段内 @ScaledMetric 恰 23 = ListBlock-
-# View 4 + GalleryBlockView 5 + MusicPill-
-# View 1 + CardBlockView 6 + AttachmentRow
-# 3 + AttachmentBlockView 1 + ImgTextBlock-
-# View 3、scaledSize/fontHub 观察点皆 0）
-# 迁出 $SRC——普查扩读 $BVIEWS、总量随之
-# → 28+1+1+0+0+0+0+7+23（逐名守恒不变）。
-# 其后拆分 B10 编辑器文本族（段内 Scaled-
-# Metric/scaledSize/fontHub 皆 0）迁出
-# $SRC——普查扩读 $ETEXT、总量随之
-# → 28+1+1+0+0+0+0+7+23+0（逐名守恒不变）。
-# 其后拆分 B11 设置族（段内 @ScaledMetric
-# 恰 0；scaledSize 派生 32 = 设置族 11 类
-# 型逐名守恒、fontHub 观察点 11 面各一）
-# 迁出 $SRC——普查扩读 $SETVIEWS、总量
-# 随之 → 28+1+1+0+0+0+0+7+23+0+0（逐名
-# 守恒不变）。其后拆分 B12 数据层段（段内
-# ScaledMetric/scaledSize/fontHub 皆 0、
-# 实测）迁出 $SRC——普查扩读 $LIBRARY、
-# 总量随之 → 28+1+1+0+0+0+0+7+23+0+0+0
-# （逐名守恒不变）。
-# 其后拆分 B13 编辑器视图族（段内 @Scaled-
-# Metric 恰 27 = EditorView 14 + Editor-
-# HeaderView 8 + BlockRow 5、fontHub 观察
-# 点 EditorView/EditorHeaderView 各 1）迁
-# 出 $SRC——普查扩读 $EVIEW、总量随之
-# → 1+0+0+0+1+1+0+0+0+0+7+23+0+0+0+27
-# （逐名守恒不变）。
-# 其后拆分 B14 编辑器模型层（段内 Scaled-
-# Metric/scaledSize/fontHub 皆 0、实测）迁
-# 出 $SRC——普查扩读 $EMODEL、总量随之
-# → 1+0+0+0+1+1+0+0+0+0+7+23+0+0+0+27+0
-# （逐名守恒不变）。DT46-6 不扩面（段内
-# 三项皆 0、其观察点名集不涉段内落点、新
-# 文件经 DT46-6 集合对账自动在册，同 B12
-# 数据层处置）。
 # 改判（refactor_math_jsc_svg §3.6）：块级
-# 公式呈现 MdMathView（@ScaledMetric 恰 1
-# = 失败文案 f14）自 $MDVIEWS 迁 $MMVIEWS
-# ——普查扩读 $MMVIEWS（尾加、want 1）、
-# $MDVIEWS 总量 7 → 6（逐名守恒不变：
-# want_sm 的 MdMathView 1 改自新文件计）。
-# 改判（fix_bg_sheet_remove_stale）：背景
-# 底表本体自 EditorView 计算属性抽为独立
-# 视图 BgSheetView（自持订阅根治、见
-# [239]），自带与 EditorView 同基的
-# @ScaledMetric 4（f20 title3 / f13 foot-
-# note / f15 subheadline / f11 caption2，
-# 逐值同源）——$EVIEWALL 总量 27 → 31、
-# want_sm 增 BgSheetView 4（判外面编辑链
-# 逐名守恒口径不变）。
 DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" <<'PYEOF'
 import re, sys
 want = {
@@ -1136,31 +798,12 @@ want_sm = {
     # 20261205 件 1）：附件条 MdAccessoryBar
     # 迁位自带 f13/f15 两喂点（与旧宿主
     # EditorView 同式），逐名守恒增一员。
-    # 125 改判：附件条退役、该员除名——悬浮
-    # 条 f13/f15 归 EditorView 既有声明（其
-    # 名下计数在判外面另行守恒）。
 }
 # want_tot/want_sm 沿革（audit_full_20261129
 # 批 δ）：ImgTextBlockView +2（D-6 空态图标
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
-# 0.9.78 合流对账：audit 侧数组为拆分前 17 元
-# 序（idx0 含已迁出段的 1），合流以 0.9.77 的
-# 19 元序为底叠加其实增（idx4 VIDEO 1→2、
-# idx11 BVIEWS 23→25），尾两元 HOMEF 0 /
-# IMGV 1 不变，终态实测复算为准。
-# 改判（fix_search_capsule_glyph_size，
-# 2026-11-30）：want ListView 14 → 12——
-# 搜索图标两喂点（searchIconIn/Out）改判
 # 为同面文本喂点的恒等别名（展开 f15 /
-# 触发 groupFontSize；别名本体仍解析至
-# 同类型内的 scaledSize 派生、无绕行），
-# 派生计数随之 −2；守恒口径不变。
-# 123 改判：idx15 EVIEWALL 31 → 33（附件条
-# 两喂点随文件尾接计入，逐名守恒不变）。
-# 125 改判：idx15 EVIEWALL 33 → 31（附件条
-# 退役、两喂点随文件删除退出，逐名守恒不变）。
-# idx10 = MDVIEWS 总量：123 待办勾选 f22 入 MdBlockView，6 → 7。
 want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 31, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
@@ -1218,14 +861,6 @@ fi
 # 本机冒烟实证补）：FontFactory.scaledSize 的
 # style 参数类型是 UIFont.TextStyle，其成员集
 # 只有 caption1/caption2、title1/title2/title3
-# 等，SwiftUI Font.TextStyle 的 .caption /
-# .title 在此不存在——6fa54fc 转换时按名直搬
-# 15 处（.caption×13 / .title×2），grep 级断言
-# 无感、首次真编译才红。规范映射：SwiftUI
-# .caption ↔ UIFont .caption1、.title ↔
-# .title1（UIFontMetrics 同表逐值等价）。本条
-# 锁 scaledSize 调用点禁用此二名（全 app 目录
-# 扫描），防同型再犯。
 DT468OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 pat = re.compile(r'scaledSize\([^)]*style: \.(?:caption|title)\)')
@@ -1255,13 +890,6 @@ fi
 # 补）：FontHub.legibility 的值类型是
 # UILegibilityWeight（.bold/.regular 所属、
 # iOS 8 起可用）；UITraitLegibilityWeight 是
-# iOS 17 的 trait 定义结构体（Value 才是
-# UILegibilityWeight），df42ced 曾把发布量与
-# 局部量标注成后者——类型无 .bold/.regular
-# 成员且带 17+ 可用性，真编译才红。本条锁
-# （普查形态）：工厂文件内 UITraitLegibility
-# Weight 零出现且 legibility 标注恒
-# UILegibilityWeight。
 DT469OUT=$(python3 - <<'PYEOF'
 import sys
 ff = open("MomentFontFactory.swift", encoding="utf-8").read()
@@ -1293,37 +921,8 @@ echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆�
 # 债偿还批三改判，audit_patch_debt C-11）：
 # undo()/redo() 定义各一（EditorModel 漏斗
 # 本体）；入口全集逐点点名——成员调用按最
-# 近前置锚归名 {三指手势， 标题字段闭包，
 # ••• 菜单行} × {undo, redo} 六点恒等；裸
-# 调用有序序列 [redo, undo, redo] 且全数
-# 落在 handleKey 段内（Cmd+Shift+Z /
-# Cmd+Z / Cmd+Y）。旧式以六个计数（定义
-# 1/1、成员 3/3、裸 1/2）锁全集——同数异点
-# 不可辨；改判后任一入口摘除/新增/换位皆
 # 点名红（负对照见 repay_patch_debt_3.md）。
-# 普查面沿革：拆分 B10 后手势两入口（undo-
-# SwipeFired/redoSwipeFired + 其成员调用）随
-# EditorTextView 迁 MomentEditorText.swift，
-# 普查行集改 $SRC+$ETEXT 拼接（点名集与归名
-# 口径不变；手势调用的最近前置锚仍为其本
-# 函数行）。
-# 再沿革：拆分 B13 后菜单两入口（Lang.t
-# menu.undo/menu.redo 锚 + 成员调用）随
-# EditorHeaderView 迁 MomentEditorView
-# .swift，普查行集扩 $SRC+$ETEXT+$EVIEW
-# 拼接（点名集与归名口径不变）。
-# 再沿革：拆分 B14 后撤销核心（undo/redo
-# 定义 + handleKey 段 + 成员调用面）随
-# EditorModel 迁 MomentEditorModel.swift，
-# 普查行集扩 +$EMODEL 拼接（点名集与归名
-# 口径不变）。
-# 改判沿革（fix_undo_redo_apply）：手势两入
-# 口的投递体由自加 UISwipeGestureRecognizer
-# （undoSwipeFired/redoSwipeFired，真机从未
-# 达漏斗）改判 EngineUndoManager 转发覆写
-# （override func undo()/redo() → engine?.
-# undo()/redo()）——点名集与归名（gesture）
-# 不变、锚改指转发覆写行，细节见 [117]。
 E47OUT=$(python3 - "$SRC" "$ETEXTALL" "$EVIEWALL" "$EMODELALL" <<'PYEOF'
 import re, sys
 from collections import Counter
@@ -1388,7 +987,6 @@ fi
 # 只持一台 UndoHistoryCore；旧两裸数组与上
 # 限 50 字面清零；合并窗 0.6 与上限 100 常量
 # 在核心文件单点声明。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ -f "$UNDO" ] \
    && [ "$(grep -c 'UndoHistoryCore<' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'private var undoStack' "$SRC")" = 0 ] \
@@ -1403,10 +1001,7 @@ fi
 # 内嵌断言体一起以宿主 swiftc 编译运行——爆
 # 发合并（一段键入一撤回整段）、幻影去重、
 # 101 步钳制（栈 100 + 最旧出栈）、选区往
-# 返、新编辑清重做尾、结构记录断链、选区替
-# 换断链（EDT-14 步 5 复刻），任一不符即红
 # （断言体与 impl_editor_undo_e2.md 规则表同
-# 源；替换断链口径见 fix_undo_step5_selection
 # .md）。
 E47D=$(mktemp -d)
 cat > "$E47D/main.swift" <<'UNDOEOF'
@@ -1643,9 +1238,6 @@ rm -rf "$E47D"
 # 单点 + 待投递选区长度字段与消费面在位 +
 # 文本单元查找（顶层块/列表项）与兜底落点。
 # 沿革：拆分 B10 后消费两支随 BlockTextView
-# 迁 MomentEditorText.swift，末腿改指 $ETEXT
-# （锁内容不变）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'func restoreSelection' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'var pendingSelectionLength' "$EMODELALL")" = 1 ] \
    && has 'private func textUnit' "$EMODELALL" \
@@ -1659,22 +1251,6 @@ fi
 # 两视图 undoManager 覆写各一；三指手势经转
 # 发面投递；Cmd+Z 拦截在正文 handleKey 与标
 # 题 TitleField 两处；标题回调 onUndoKey 定
-# 义与接线在位。沿革：拆分 B10 后正文侧两腿
-# 随 EditorTextView 迁 MomentEditorText.swift，
-# 改指 $ETEXT（锁内容不变）。
-# 再沿革：拆分 B13 后标题侧 onUndoKey 接线
-# 随 EditorHeaderView 迁 MomentEditorView
-# .swift 改指 $EVIEW（keyboardZ 腿在 $SRC
-# 不动）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-# 改判沿革（fix_undo_redo_apply）：正文侧
-# undoManager 由钉 nil 改判 EngineUndo-
-# Manager 转发（系统手势面只投 undoManager、
-# 钉 nil 即投虚空；自加三指滑动识别器真机
-# 从未达漏斗、整套退役）——第三腿由识别器
-# 计数改指转发类在位，标题侧钉 nil 不变、
-# 单轨语义不变（记账仍只在模型栈），转发面
-# 细锁见 [121] UR121-5。
 if [ "$(grep -c 'override var undoManager' "$ETEXTALL")" = 1 ] \
    && [ "$(grep -c 'override var undoManager' "$TFIELD")" = 1 ] \
    && [ "$(grep -c 'final class EngineUndoManager' "$ETEXTALL")" = 1 ] \
@@ -1690,11 +1266,6 @@ fi
 # Checkpoint 定义 1 + 调用 4（代码块换行/
 # Shift+Enter 软换行/末尾兜底/MD 续行——
 # 普通文本放行点全集）；模型与核心的 noteTextWillChange
-# 各一（馈入单点对接）。沿革：拆分 B10 后
-# feedUndoCheckpoint 定义与三调用随 Block-
-# TextView 迁 MomentEditorText.swift，首腿与
-# bad 回显改指 $ETEXT（锁内容不变）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 改判沿革（0.9.123 合流）：F10 回车分工（dbcf84b8）新增 MD 续行放行点——续行回 true 后放行原生插入前同式馈入检查点，放行点全集 3→4 调用、总数 4→5 据实改判（锁判据「放行点全集 + 馈入单点」不变）。
 if [ "$(grep -c 'feedUndoCheckpoint(' "$ETEXTALL")" = 5 ] \
    && [ "$(grep -c 'func noteTextWillChange' "$EMODELALL")" = 1 ] \
@@ -1707,14 +1278,6 @@ fi
 # redo 行携合并/去重累计计数（两行）。0.9.62
 # 沿革（AUD-E-05①）：dedup/clamp 事件行原由
 # EditorModel 代记（「EDIT undo dedup skip」/
-# 「EDIT undo clamp」两支）已删、收敛为引擎
-# 本体 eventSink 自记 + init 单点承接行
-# 「EDIT undo core 」恰 1（事件字面在核心侧
-# 由 [54] AU54-2/3 锁）；本断言随之改锁承
-# 接行 + 累计计数两行。
-# 沿革：拆分 B14 后承接行与累计计数两行随
-# EditorModel 迁 MomentEditorModel.swift，
-# 两腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'EDIT undo core ' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'merged=\\(history.mergedCount)' "$EMODELALL")" = 2 ]; then
   ok "E47-7 Diag 结果量在位（引擎事件承接行 + undo/redo 累计计数）"
@@ -1725,29 +1288,11 @@ fi
 # 在 build-app2.sh 全遍登记（24 处 = 各遍输
 # 入 + primary 遍）且 undo.o 恰 2 处（自有
 # primary 遍产出 + 主链接行）。F-09 一期新增
-# xsel/xsel_bridge 两 primary 遍后登记数 26；
-# 状态栏采样批再增 statusbar/statusbar_
-# bridge 两 primary 遍后 28；图片加载键控批
-# 再增 imageload primary 遍后 29；状态栏二轮
-# 批再增 statusbar_image/splash_host 两
-# primary 遍后 31——均期望合法变更
 # （impl_cross_block_selection_p1.md /
 # fix_statusbar_sampling.md /
 # fix_image_card_load.md /
 # fix_statusbar_dynamic.md 沿革，同 DT46-6
-# 口径）；状态栏回退批整遍拆除渲染采样器
-# primary 遍后 30（fix_statusbar_rollback_
 # all.md 沿革）；其后快照恢复批增 bridge_
-# restore primary 遍至 31；采样去除批整遍
-# 拆除采样两文件 primary 遍后 29（remove_
-# statusbar_sampling 沿革）；其后补丁债偿
-# 还批一增 treewait primary 遍至 30
-# （repay_patch_debt_1 沿革）；其后补丁
-# 债偿还批二增 blockkind primary 遍至
-# 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件 primary
-# 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
-# fix_image_area_tap_matrix 增 imageface primary
-# 遍至 35（本批沿革）。
 if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 199 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
@@ -1758,9 +1303,6 @@ fi
 # fix_undo_step5_selection.md）：核心 noteText-
 # WillChange 携 breaksBurst 形参（注释/声明/
 # 合并窗守卫共 3 处），模型馈入面按被替换范
-# 围非空传参恰 1——替换恒起新返回点的两端接
-# 线在位（行为本体由 E47-3 的 h7/h8 用例锁）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'breaksBurst' "$UNDO")" = 3 ] \
    && [ "$(grep -c 'breaksBurst: range.length > 0' "$EMODELALL")" = 1 ]; then
   ok "E47-9 替换断链接线：核心形参/守卫 + 模型按非空范围传参"
@@ -1801,14 +1343,7 @@ fi
 # focus 回读串/幻影行/钳制深/余栈步行/单消费
 # 计数）。
 # 改指沿革（fix_undo_redo_apply）：幻影面判
-# 据由去重行改指屏障行——幻影步改判屏障语义
 # 后场景不再数 dedup 行（判据 = barrier 跳
-# 步行 + 重做存活），字面改 'EDIT undo
-# barrier'，六面构成不变。三轮改判沿革
-# （refactor_undo_history_core）：屏障整组
-# 退役后该字面在场景内只作「退役行缺席」的
-# 过滤针（no_phantom_records 断言窗内恰 0
-# 行），字面与六面构成仍不变。
 u4bok=1
 for s in 'burst_merged_4' 'focus_restored_sel' \
          'EDIT undo barrier' 'depth=100' \
@@ -1824,7 +1359,6 @@ fi
 # roundtrip 已覆盖（矩阵维护纪律：场景增删先
 # 改矩阵）。
 # 沿革：矩阵 2026-12-02 随文档归档批移入 docs/archive/selftest/，
-# 本脚本四处功能引用同批回指（0.9.103 组版收口：U4b-4/IMG55-6/TP70-5/GA77-2 四红同根）。
 MATRIX=../../../../docs/archive/selftest/plan_selftest_coverage.md
 if grep 'EDT-14' "$MATRIX" | grep -q 'undo_redo_roundtrip' \
    && grep 'EDT-14' "$MATRIX" | grep -q '已覆盖'; then
@@ -1842,9 +1376,6 @@ ENTOOL="$HOME/workspace/ios-tools/macho_entitle.py"
 # 自调 validate、__LINKEDIT 同步逻辑在位。
 # 沿革（2026-12-06，R52）：工具实现重构后函数名与签名
 # 已变——旧断言 find_linkedit / validate(path, info_path)
-# 恒不命中（恒红）。改按当前实现锁：签名为带类型注解的
-# def validate(path、embed 收尾调用 validate(bin_path,
-# info_path)、__LINKEDIT 解析走 _linkedit_fields。
 if [ -f "$ENTOOL" ] \
    && grep -q "def validate(path" "$ENTOOL" \
    && grep -q "validate(bin_path, info_path)" "$ENTOOL" \
@@ -1858,8 +1389,6 @@ fi
 # 一道显式 validate 硬门（set -e 中断构建）。改判
 # 沿革（0.9.61 装机根治）：计数口径不变（脚本内
 # 调用点恰两处），但 appex 一道自本版起位于
-# BUNDLE_WIDGET_EXT 门控块内、仅开关置 1 时执行
-# （交付包不含 appex，见 [52]）；主程序一道恒执行。
 nvg=$(grep -c '"$ENTITLE" validate' "$SH")
 if [ "$nvg" = 2 ]; then
   ok "SG49-2 build-app2.sh validate 硬门恰两处（主程序恒行 + appex 门控内）"
@@ -1870,7 +1399,6 @@ fi
 # Info.plist 回写两键的步骤在位（静态 plist 版本
 # 冻结脱钩的根治）。改判沿革（0.9.61）：该步骤
 # 随 appex 拷入块一并受 BUNDLE_WIDGET_EXT 门控，
-# 仅开关置 1 时执行；本条锁步骤在位、口径不变。
 if grep -q "appex_plist" "$SH" \
    && grep -q "plistlib" "$SH"; then
   ok "SG49-3 appex 版本同步步骤在位（主程序 Info.plist 单源；随捆绑开关门控）"
@@ -1881,11 +1409,6 @@ fi
 # 批三，audit_patch_debt C-13）：SG49-1/2/3
 # 皆在位锁——校验逻辑被掏空成自读自写、文本
 # 仍可全绿（0.9.58 事故的断言面）。本条以本
-# 地构建产物二进制为好样本，副本造两类坏样
-# 本：代码页字节翻转（页哈希失效）、LC_CODE_
-# SIGNATURE datasize 放大（签名区溢出
-# __LINKEDIT）——恰为 0.9.58 的两处坏损；
-# 断言 validate 退出码好 = 0、坏皆非 0。产
 # 物缺失判红（fail-closed，与 [5] 产物面口
 # 径一致）。负对照（空心 validate 替身必
 # 红）见 repay_patch_debt_3.md。
@@ -1930,7 +1453,6 @@ fi
 # macho-entitle 缺失时 build-app2.sh 须在入口硬停
 # （FATAL + exit 1），旧「echo 后继续产出无
 # entitlements 包」的回退口径不得在位。锁的是机制
-# 形态：硬停守卫存在且旧回退文案退场。
 if grep -q 'FATAL: macho-entitle NOT found' "$SH" \
    && ! grep -q 'bundle without entitlements' "$SH" \
    && ! grep -q 'no entitle tool' "$SH"; then
@@ -1939,5 +1461,4 @@ else
   bad "SG49-5 macho-entitle 前置硬停缺失或旧回退口径残留"
 fi
 
-echo "[50] 跨块选区一期（F-09 桥接层）——整组退役存根（文本层原生化重构 S4，2026-12-05）：虚拟选区 xsel 体系（Moment-XSel.swift / MomentXSelBridge.swift）随游程原生选区整替全数删除、本组锁面（X50-1..7）随之退役；新面锁面见 [248]。本组保留组号与存根回声，中段 ALL PASS 清单不动。"
 # （退役存根：无断言。）

@@ -2,24 +2,11 @@
 // plan_diag_gap_bridge_web_dd211_20261206 §三 S3）。
 // 受控激发并断言 Diag（localStorage moment_diag_v1）：
 //  ① 负对照：成功开窗写入路径不得出现 blocked/gone/
-//     collect failed 三失败前缀；
-//  ② 编辑页 PDF：window.open→null →
-//     "export pdf blocked by popup blocker"；
-//  ③ 编辑页 PDF：开窗对象 closed=true →
-//     "export pdf window gone before write"；
-//  ④ 列表多选 PDF：同上两失败前缀（multi export …）；
-//  ⑤ 导出面板代际：开场未落定即关 →
-//     "export open discarded: stale gen"；正常开→关 →
-//     "export panel closed" 且无 discarded。
-// 「export pdf collect failed, window closed」需劫持快照
-// collect 通道返回空 css/snap/chrome，无头难稳定激发，
-// 本探针不强行变绿；清单已入册，定性注见 manifest。
 // 用法：node probe_export_fail_diag.mjs [baseURL]
-//   默认 http://localhost:8096/（本机已有 headers 静态服）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
 const ok = (name, cond, extra = '') => {

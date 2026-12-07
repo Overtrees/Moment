@@ -1,9 +1,9 @@
 // Rust Web i18n 冒烟：语言包按需下载（只拉一次）→ 全 UI 切换 →
 // 刷新保持 → 切回中文
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();

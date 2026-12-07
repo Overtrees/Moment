@@ -2,21 +2,13 @@
 // （fix/web-imgtext-fill，用户 2026-11-28 指示 Web 同查）。
 // 量法：夹具一篇含竖/横/方三张图文卡 + 图文行对照 +
 // 首尾参照段落，导入后在三种形态下逐卡量：
-//   A 窄屏 393x852（单栏）
-//   B 宽屏 1280x900 流式双栏（is-flow-columns）
-//   C 宽屏 1280x900 独立双栏（is-independent-scroll，
-//     localStorage sj_editor_independent_scroll=1）
-// 每卡账：栏宽参照（.blk-wrap 宽）/ 卡宽 / 图区宽 /
-// img 宽高 / 自然尺寸 / 期望高 min(图区宽*高宽比,468) /
-// 右侧空带（wrap 右缘 - 卡右缘、图区右缘 - img 右缘）。
 // 用法：node probe_itc_fill.mjs [baseURL]
-//   默认 http://localhost:8126/
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const base = process.argv[2] || 'http://localhost:8126/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, struct, zlib

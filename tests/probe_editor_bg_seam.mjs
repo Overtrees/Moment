@@ -3,70 +3,13 @@
 // 病史：Web 编辑页往上滚动时页面背景像被分割开、页面下部
 // （底部横幅附近）见横向接缝；同条存储横幅在首页/设置页
 // 等所有页面同式悬浮、唯独编辑页切割（用户 22:07 决定性
-// 对照）。通读差集定因：全站窗口滚动页中只有编辑页的
-// 内容包裹 .detail 以动态视口单位定整页高——
-// .detail { min-height: 100dvh }（editor.css）。iOS Safari
-// 的 dvh 随动态工具栏伸缩在滚动手势中途变化，.detail 高
-// 度、#editor-root（背景层）高度与文档高度随之同拍变化，
-// 合成器须在手势中重绘整页背景层，重绘边界即横向接缝
-// （出现在视口下部新暴露带、紧邻固定横幅的视觉锚点处）。
-// 诸页口径：body 与各页包裹恒 min-height:100vh（大视口
-// 高、滚动中不变）或纯内容驱动——文档高度在滚动中恒定、
-// 无此病。原版编辑器两层同为 100dvh 系旧形态沿袭；按
-// 2026-11-20 安全区定案（100dvh 路线否决）与行为等价
-// 优先，修复 = .detail 收敛 100vh、与诸页同构。
-// 本探针锁（WebKit + iPhone 视口/UA + 浅色）：
-//  ① 单位本体（.detail min-height 须 100vh、禁 dvh）由
-//     verify_rustweb §74 静态锁守（box WebKit 的 CSSOM
-//     不完整暴露应用样式表、运行时实读不成立——实测
-//     computed 已生效而规则不可枚举）；本探针记 CSSOM
-//     命中作信息行。修复前复现证据 = §74 红 + 量测
 //     detailH 恒等于 dvh 解析高（852）而与可见视口
-//     innerH（765）脱钩（见报告）；
-//  ② 短篇（内容不及一屏，与实报篇同形态）：.detail 高
-//     ≥ 视口高、#editor-root 盒完整覆盖 .detail 与文档
-//     全高（无下缘缺口），html/body 两面 computed 底色
-//     逐值相同且 #editor-root computed 背景为透明（整屏
 //     背景只由根 paint、元素层不自带——背景单源本体）；
-//  ③ Diag ROOTSET 行含 det=/doc= 字段（红线 9：背景层
-//     决策量测须有 Diag 记行，真机以此判读 det 与 vv 的
-//     关系）；
-//  ④ 长篇滚动序列（0→400→900→1400→900→400→0）每站截
-//     图像素面：背景行（≥98% 采样点落在底色 ±10 内）逐
-//     行均值全程无台阶（任一通道极差 ≤5、无孤立线行偏
 //     离中位 >8）——静态接缝不得存在；#editor-root 在每
-//     站完整覆盖视口；
-//  ⑤ 合成挂载生产同构存储横幅（.storage-readonly-banner
-//     + 无痕文案，挂 .page-current，与 probe_bottom_slot_
-//     stack 同口径；存储模式强制非本探针面、归
-//     probe_storage_mode）：静止态横幅底边与 visual-
-//     Viewport 下缘间隙 == env+16（box env=0）、
-//     --mn-bottom-slot-lift 未设；背景均匀性在横幅行外
-//     仍成立；
 //  ⑥ 对照（用户对照口径的机器版）：列表页同挂横幅，三
-//     面静止几何逐值等值（gap/bottom/lift 全同）——横幅
-//     行为与页面无关、编辑页无特例。滚动段的横幅锚定
-//     不在本探针判：box 的 vv 模拟漂移取决于各页 vv 历
-//     史（同序列下三面漂移时点互异、实测不可比），滚动
-//     中的横幅/槽位行为由既有 probe_bottom_slot_stack
-//     与 probe_banner_radius 覆盖。
-// 口径声明：box WebKit 无 Safari 动态工具栏，dvh↔vh 的
-// 行为差不可在 box 内演（两单位在 box 均等于当前视口
-// 高）；本探针锁几何/像素不变量 + 横幅跨面等值，单位
 // 本体归 §74；动态接缝的终判在真机：部署后用户 Safari
-// 同篇滚动目检 + Diag ROOTSET 行 det/doc 对照（det 应
-// 恒定、不随滚动/工具栏伸缩变化）。
-// 续（2026-12-05，fix_web_bg_root_single）：真机终判已
-// 回——过滚（底部 rubber-band）接缝与 §74 的 dvh 病灶
-// 异源：SCROLLTRACE 过滚采样 det/doc/ih/vvh 全恒定、
-// 五路同色、erb 恰抵文档底，坐实 H-A2 同值绘制界面
-// （#editor-root 元素层底边恰在文档底、过滚入视口与
-// 浏览器画布填充成线）。修法 = #editor-root 自有整屏
 // 背景退役、整屏背景收敛根单源。本探针判读同步：② 的
-// 「三面同色」改判为「html/body 同值 + #editor-root
 // computed 背景透明」（根单源本体）；box 无 rubber-
-// band、过滚界面线不可在 box 内演，终判仍在真机（过
-// 滚目检无带 + SCROLLTRACE ov=1 行 det/doc 恒定复核）。
 // 用法：node probe_editor_bg_seam.mjs [distDir]
 import { webkit } from 'playwright-core';
 import http from 'node:http';
@@ -310,7 +253,6 @@ const scrollThrough = async (tag, withShots) => {
 // 单位本体（100vh vs 100dvh）由 §74 静态锁守：box WebKit
 // 的 CSSOM 不完整暴露应用样式表（实测 computed min-height
 // 已生效、规则却不可枚举），运行时 CSSOM 实读在此引擎
-// 不成立；此处仅记 CSSOM 命中情况作信息行，不作断言。
 await openMemo('周末看展记录');
 const mh = await detailRule();
 L('info CSSOM .detail min-height =', mh, '（单位断言归 §74 静态锁）');
@@ -335,7 +277,6 @@ await scrollThrough('长篇无横幅', true);
 // 2026-12-05）：滚动后 Diag 应有 APP SCROLLTRACE 采样行
 // 且字段齐（t/pg/sy/vvh/vvot/ov/ih/det/doc）。口径：box
 // WebKit 无 rubber-band、过滚不成立、ov 恒 0 属预期——
-// 本探针只锁发射与字段集，ov 真值（过滚瞬间采样）归真
 // 机判读（用户过滚后导出 Diag，主线按行判读）。 ──
 await page.evaluate(() => window.scrollTo(0, 300));
 await page.waitForTimeout(350);

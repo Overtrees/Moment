@@ -2,14 +2,10 @@
 //  ① 全页扫无名交互元素：button/[role=button]/[role=
 //     checkbox]/[tabindex=0]/a/input 中可见且无可达名
 //     （aria-label/aria-labelledby/文本/value/placeholder
-//     全空）者判红；
-//  ② 玻璃控件统一焦点环：键盘模态下程序聚焦 .seg-btn /
-//     .editor-fab / .backup-btn，断言 :focus-visible 命中
-//     且 outline-width 为 3px。
 // 用法：node probe_a11y.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

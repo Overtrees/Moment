@@ -2,21 +2,10 @@
 // 用户口径 supersede 卡片交互专项的盒级等距内收）——拾起框
 // 由块的真实视觉面动态生成：框 = 视觉面渲染矩形四边外扩
 // LIFT_INSET(4px)、框半径 = 视觉面半径 + 4（同心嵌套）。
-// 逐块型断言：① 框↔视觉面四边间隙 ∈[3,5] 且两两差 ≤1px
-// ② 四角框半径 − 视觉面渲染半径 − 4 ≤1px ③ 偏心抓握点在
-// 视觉面内局部比例不漂移 ④ 浮块跟指（视觉面中心）误差
-// ≤2px ⑤ 占位文案状态感知：非编辑态为长按菜单引导文案、
-// 编辑态回「点击添加图片」（图文卡/图片块/画廊空态）。
-// 视觉面解析在探针侧独立复刻桥的通用规则（标记复合面
-// [data-liftsurface] 并集 → 最大有面元素（排除应用铬件）
-// → 单元自身），与桥实现互为校验。Chromium 口径。
-// 视频块：无头 Chromium 原生媒体控件吞按压（事件不达
-// DOM，A/B 实证为环境限制），量测前临时摘 controls 让
-// 按压到达按压机，几何同路校验（见几何循环处注）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 const url = process.argv[2] || 'http://localhost:8216/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const D = 4;
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
@@ -120,8 +109,6 @@ async function openMemo(page, title) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 1500ms 是首个长按（CDP touchStart 拾起量测）前的唯
   // 一就绪等待，编辑根动画未落定时几何与命中皆可漂。整
-  // 替为等 #mn-splash 退场 + 编辑根动画落定（条件轮
-  // 询、上限 15s），与 card_menu pressCardStart 同口径。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -139,10 +126,6 @@ window.__findUnit = (bid) => {
   // 桥的单元口径 = allUnits——.run-host 本体不是单元、展开
   // 为其段落直子（editor.js allUnits/unitOf）。旧探针只枚举
   // body 直子且 bid 只认首个后代，宿主内 lm-head/todo/quote
-  // 永不可达、lm-para 几何量到整宿主（361×202）——量法与
-  // 宿主结构脱节的假红。现按桥同口径展开宿主，bid 解析序
-  // 与桥 unitBids 逐字同序（data-bids → 自带 data-bid/
-  // wrapbid → 首个内嵌 [data-bid]）。
   const body = document.querySelector('.editor-body');
   const units = [];
   const bidsOf = (u) => {
@@ -317,9 +300,6 @@ ok('⑤ 画廊空态右格仍为「多张图片」（描述文案不分态）', 
 // 视频块特例：无头 Chromium 的原生媒体控件会吞掉落在
 // <video controls> 上的按压（触屏/鼠标同，事件不达
 // DOM——A/B 实证：同元素 controls=false 时按压直达、
-// 拾起与菜单皆正常，属测试环境限制非应用缺陷）。故量
-// 测前临时摘除其 controls 属性，只为让按压到达应用按
-// 压机；拾起几何机制与他块完全同路。
 for (const bid of BLOCKS) {
   if (bid === 'lm-vid') {
     await page.evaluate(() => {

@@ -2,19 +2,13 @@
 // 新建卡 role=group + tabIndex=0 + aria-label + Enter/Space 打开；
 // 展开按钮上的 Enter 不得穿透到卡片打开）与封面取图口径
 // （按 manifest attachments[id].type 判定 image/*、字节迟到时
-// 5×300ms 重试内补出；非图片类型恒空封面），及 W-4 超宽头部
-// 轴线（≥1280 头像左缘/搜索胶囊右缘与 .container 边框盒左右
-// 缘差 ≤1px，1440/1920/1280 三宽量测）。
-// 2026-11-24 扩「封面统一派生」组：封面 = 文档序第一张自有图
 // （纯 image 块出图——用户复现形、混合序首图、附件图片文件成
-// 卡、URL 形图、删首图顺位、拖拽换序跟随、无图纯文本卡），
-// 封面身份以图色像素判定、不只看在场。
 // 用法：node probe_list_cards.mjs <baseURL>；全过打印 ALL PASS。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, zipfile, datetime, struct

@@ -1,9 +1,9 @@
 // Rust Web W2 冒烟（复刻版编辑器）：输入 → 回车分块 → 斜杠转待办 →
 // 双态提交渲染 → 返回/重开/刷新三段持久
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();
@@ -24,7 +24,6 @@ console.log('BLOCKS BEFORE:', blocks0);
 // 游程宿主化后：① 键盘 End 只到视觉行末；② 整段
 // contenteditable（.run-host）Range 末尾会落到宿主最
 // 后一个子块，不是当前块。两者都会把后续斜杠套用吃
-// 进邻块原文。收拢到**当前 [data-bid] 块**真末尾。
 const caretToBlockEnd = async (bid) => {
   await page.evaluate((bid) => {
     const block = document.querySelector(`[data-bid="${bid}"]`);

@@ -2,12 +2,10 @@
 // 逐页（列表/左滑开启/搜索/编辑器/编辑菜单/斜杠面板/设置/
 // 备份/手势速览/语言/诊断）枚举全部可点元素命中盒，任一
 // 维度 <40px 即不达标——「视觉不变、命中区外扩」补齐后
-// 本探针全绿；例外须在 EXCEPTIONS 中逐项写明理由（命中
-// 区由父级行整体承接的元素不重复计）。
 // 用法：node probe_tap_targets.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -33,8 +31,6 @@ const MEASURE_JS = `(() => {
   // cursor:pointer 为兜底信号补入，但须排除「已在候选祖
   // 先内」的内部元素（行内文本 span 只是继承了行的
   // cursor、不是独立目标，实际命中由祖先行承接）；文本
-  // 编辑面（contenteditable 块）是落字面不是点击域，不
-  // 计（逐行高 ~28 属排版行高）。
   for (const el of document.querySelectorAll('div, span, li, label')) {
     if (el.isContentEditable) continue;
     if (getComputedStyle(el).cursor !== 'pointer') continue;
@@ -83,9 +79,6 @@ await page.waitForSelector('.list-item', { timeout: 30000 });
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 800ms 后即量测并以 CDP 触摸串左滑，落在 #mn-splash
 // 覆盖窗内时触点被覆盖层吞（与 card_menu ② 同根）。整
-// 替为等覆盖退场（条件轮询、上限 15s；列表页无
-// #editor-root、该条为空安全）。量测在门后执行、口径
-// 不变（开屏层为覆盖、不参与布局量测）。
 await page.waitForFunction(
   () => {
     const r = document.querySelector('#editor-root');

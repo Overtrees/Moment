@@ -2,50 +2,8 @@
 // 模式进会话降级、定案证据与粘滞性验收锁。
 //
 // 病史：2026-12-01 真机实报——正常模式（非无痕）冷启出
-// 「临时会话」横幅（session 支）。定因（源码普查）：
-// Unavailable（install 非 handle 步失败）在 wait_ready
-// 首次失败即一票定案、零重探，与 Occupied 的无限重探
-// 待遇不对称；一次瞬时失败（他标签关闭瞬间句柄释放未
-// 落定 / WebKit OPFS 瞬时抖动 / 默认池探池多路放大）
-// 即整会话降级。根治：非隐私签名 Unavailable 以全新
-// Worker 有界重探（3 次、分类每次重估）后才定案，桥层
-// Failed 再探 1 次；隐私签名（政策性拒绝）仍一次定案
-// （无痕支行为不变）；marker 生命周期补两口（无存量
-// 可恢复时清除记行、恢复延期记行）。
-//
-// 模拟手法：
-//  - 存量：暂存页向 IDB kv 写旧全量键（memos_json +
-//    manifest_raw，既有探针同款种库面），应用首启组装
-//    并迁移入 SQLite——种子演示篇未编辑不落盘，不能
-//    充当存量。
-//  - 失败面：默认池目录名 `.opfs-moment` 处预置同名
-//    **文件**——SAHPool install 取目录句柄必失败（实
-//    测 step=directory name=TypeMismatchError，非
-//    handle 步、非隐私签名），可重复的 Unavailable 注
-//    入面。池 id 经 LS 钉 default 使目录名确定。
-//
-// 场景：
-//  S0 健康正对照：种库首启迁移入 SQLite（migrate ok +
-//     load source=sqlite）、无横幅、三篇标题在场。
 //  S1 定案负对照：健康迁移后注入失败面 → 经重探
-//     （strike 行在场）后定案 session 横幅（文案为
-//     session 支、非无痕支）、定案行 attempts=4、
-//     marker 已落 IDB kv、数据面走 IDB（三篇标题照常
-//     在场）。
 //  S2 粘滞负对照：撤除失败面冷启 → 标记强制再迁移
-//     （recovered 行）、横幅消失、marker 已清、本启
-//     load source=sqlite。
-//  S3 瞬时吸收：注入失败面启动，见 strike 1 行即撤除
-//     失败面 → 后续重探成功（recovered after re-probes
-//     行）、同启完成迁移、无横幅、无定案行——一票定
-//     案的旧形态在此场景必红（首次失败即降级出横幅）。
-//  S4 多标签独占：同上下文第二页 → occupied 阻断层在
-//     场、绝不回退化（无只读/会话横幅）；关第一页后第
-//     二页自动接管、列表渲染。
-// 引擎：Chromium（本机 Playwright WebKit 无 navigator.storage /
-// StorageManager，无法做 OPFS 目录注入面；Chromium+COOP/COEP
-// 可复现 SAHPool install 与 Occupied）。真机 WebKit 终判格仍见
-// 报告（正常模式冷启无横幅 + Diag 模式行可读）。
 // 用法：node probe_storage_mode.mjs [dist]
 import { chromium } from 'playwright-core';
 import http from 'node:http';
@@ -87,7 +45,6 @@ const TITLES = ['模式甲篇', '模式乙篇', '模式丙篇'];
 // 暂存页载荷（进程内变量，导航前由探针设定）：
 // {stock: bool, plant: bool}——stock 写 IDB 存量并钉
 // 池 id=default；plant 在 OPFS 根置同名文件。暂存页
-// 完成预置后自跳应用根（location.replace('/')）。
 let stagePayload = { stock: false, plant: false };
 const stageHtml = () => `<!doctype html><meta charset="utf-8"><script>
 (async () => {

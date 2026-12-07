@@ -2,20 +2,11 @@
 // Web 有图态追加入口由格网内添加瓦改格网下方整宽操作条
 // （与原生 addBar 同形）后的行为验收——
 // ① 空态画廊（夹具导入、items 空）双占位瓦在位、无操作条
-// ② 卡编辑态点空瓦加 1 张（空态入口同链不动）→ 有图态
-//    操作条出现（格网下方、不在格网内）、格网恰 1 图
-// ③ 点操作条加第 2 张（首行满）→ 格网仍恰 2 图、格网子
-//    元素全为 img（无第三行瓦形物）、操作条仍在且位于格
-//    网下方、条高 ≥44、条宽 ≈ 格网宽
-// ④ 点操作条再加第 3 张 → 条仍在、items 尾附序恒定
-// ⑤ 点卡外退出编辑态 → 操作条消失、格网 3 图仍在
 // ⑥ 落盘回读：全程块清单（id:type 序）恒等、items 只尾
 //    附（前缀恒定）——原生线同款「块数恒等」断言的 Web
-//    实测面
-// Chromium 口径（tree）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -159,8 +150,6 @@ await page.waitForSelector('.editor-body [data-wrapbid="gab-gal"]', { timeout: 1
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 900ms 落在 #mn-splash 覆盖窗内时，其后长按画廊的 CDP
 // touchStart 被覆盖层吞、菜单不出（与 card_menu ② 同
-// 根）。整替为等覆盖退场 + 编辑根动画落定（条件轮询、
-// 上限 15s）。
 await page.waitForFunction(
   () => {
     const r = document.querySelector('#editor-root');

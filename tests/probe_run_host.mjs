@@ -2,27 +2,12 @@
 // 病史：逐块 contenteditable 宿主下原生选区被钳在块内、
 // 跨段选择只能靠桥内虚拟选区 + CSS 高亮 + 触摸交
 // 接模拟（与原生线同病）。S2 根治第一步：连续文本块
-// （paragraph/heading/quote/todo/callout）合一 .run-host
-// 宿主、列表 .list-wrap 自成宿主、codeBlock/mdsrc/md 预
-// 览恒断游程。本探针锁：宿主结构与段落序、宿主聚焦口径
-// （陷阱 2：__mnFocus 先聚焦宿主）、光标段跟踪发
-// focusBlock（陷阱 3）、组字段落全量同步延后（陷阱 1）、
-// S1 两件浏览器边界行为在宿主下复核（块尾元素尾零宽锚
-// 不吸字、元素后首空格模型侧恒普通空格无 NBSP）。
-// S3 改判（断言血统）：跨段编辑守卫的驱动源由桥内虚拟
-// 选区换为原生 Selection——§4 原「转虚拟选区后
-// replaceRange」改判为「选区保持原生、守卫在编辑动作点
 // 直读原生端点落 replaceRange」（K5 契约不变）；新增 §8
-// 跨源码块钳制臂与 §10 跨段粘贴臂；夹具加空段 rh-pe 供
-// §10 跨空段粘贴合并断言。
-// S4 改判（断言血统）：虚拟选区引擎整段退役——§4 的桥内
-// 选区探针面（window 全局读面）随之删除，选区本体归浏
-// 览器原生的断言由 §4 端点断言直接承载。
 // 用法：node probe_run_host.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -115,8 +100,6 @@ const readDiag = (page) => page.evaluate(() => {
 // （diag.rs schedule_persist），固定短等待（400/500ms）
 // 后直读 localStorage 必偶发假红——S2 验证两红即此。
 // 改判为条件轮询：等目标行落盘、上限 DIAG_WAIT_MS
-// （≥2500ms 口径），命中即返回；超时以现状读回、由
-// 断言按缺行判红。形态由 verify §79 锁。
 const DIAG_WAIT_MS = 5000;
 const readDiagExpect = async (page, substr) => {
   try {
@@ -209,8 +192,6 @@ ok('Diag 有 focus block rh-p2（跟踪器→focusBlock 落 Rust）', diag1.some
 // S2 口径是展开即转虚拟选区；S3 起选区保持原生形态，守
 // 卫在编辑动作点（keydown / beforeinput / paste / cut）
 // 直读原生端点。本节锁：不转换（原生选区未被收拢）、守
-// 卫决策记行在位、键入经 replaceRange 落模型与 S2 时代
-// 逐字同果。
 await page.evaluate(() => {
   const p1 = document.querySelector('[data-bid="rh-p1"]');
   const p2 = document.querySelector('[data-bid="rh-p2"]');
@@ -310,12 +291,6 @@ ok('列表项打字落模型：列表二 → 列表二改', !!list && !!list.ite
 // guardSpan 口径：焦点越过源码块（codeBlock）即钳到其前
 // 一段末尾。端点粒度改判（批七修复线，断言血统）：旧期望
 // 按单块列表模型写列表整块 rh-list@6；现行 DOM 中列表块
-// 无 [data-bid] 元素（仅 .list-wrap 宿主），guardSpan 在
-// [data-bid] 段落粒度上步进，钳点 = 列表末项 rh-li2、偏
-// 移 = 其当前文本长——本节排在 §7 之后、li2 已成「列表
-// 二改」（4 字），故期望 f=rh-li2@4（tree 实跑 Diag 逐字
-// 实证）。本节排后另因：钳制替换会消费列表块，列表打字
-// 断言须先行。
 await page.evaluate(() => {
   const co = document.querySelector('[data-bid="rh-callout"]');
   const p3 = document.querySelector('[data-bid="rh-p3"]');

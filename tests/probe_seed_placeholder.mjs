@@ -2,21 +2,10 @@
 // 可执行覆盖——六串走键（[199]/[200]）此前在 Web 只有静态
 // 锁；本探针五语逐语言真跑斜杠命令读回落盘对账：
 //   bold 无选区 → 字面 **editor.inline_seed**（Web 段落的
-//     规范落盘形态为 MD 字面：桥 applyInline 造 <b> 元素、
-//     回 Rust 序列化为 **…**，与 highlight 同构；原生侧
-//     则为带 bold 标记的 run，两端形态各自成形、种子值
-//     本身逐字对账）
-//   highlight 无选区 → 字面 ==editor.inline_seed==
-//   link 无选区 → 字面 [editor.link_seed](url)
-//   imgTextCard → 块 type=imgTextCard、text=media.imgtext_seed
-//   imageTextRow → 块 type=imageTextRow、text=media.imgtext_row_seed
-// 期望值自 rust/apps/web/lang 五包直读（不转抄）；语言经
-// moment_lang 偏好 + 包缓存落定后从列表点开夹具篇（真实
 // 用户路径，桥在编辑器挂载时按已应用语言注入种子）。
-// callout/list 两串 Web 写点由 ops.rs cargo 测覆盖
-// （true_form_callout/list），不在本探针面。
 // 用法：node probe_seed_placeholder.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -26,7 +15,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pack = (code) => JSON.parse(readFileSync(
   join(here, '..', 'rust', 'apps', 'web', 'lang', code + '.json'),
   'utf8'));
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -186,8 +174,6 @@ for (const code of codes) {
   // 首页卡形态会变（纯文本段时 .list-item 文本卡、含
   // 图文卡后转 .img-card 图文卡，标题类亦不同），故
   // 经行容器 .swipe-wrapper 定位、取标题叶节点坐标，
-  // 对两种卡形都成立。冷启首帧先出演示态、落盘库随
-  // 后换入，须轮询等夹具行进 DOM 再取坐标。
   const itemBox = await page.waitForFunction(() => {
     const rows = [...document.querySelectorAll('.swipe-wrapper')];
     const row = rows.find((x) => x.textContent.includes('种子占位探针'));

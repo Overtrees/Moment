@@ -2,19 +2,12 @@
 //
 // P0-1：/code 点选后光标须落在围栏之间空行，首字输入不
 //   破坏围栏；空行回车提交后渲染面含代码正文。
-// P0-2：空段输入 --- 后须出现可见分割线（hr 节点），
-//   段落内容不被静默清空；其后仍有可编辑段承接输入。
 // 负对照：-- 不触发分割线（保持文本）；/heading 落点在
-//   骨架前缀之后、输入不腐蚀骨架。
-//
-// 前置：build.sh 出 dist 并起静态服务
-//   python3 -m http.server 8096 -d rust/apps/web/dist
-// 跑：node tests/probe_char_p0_fence_hr.mjs http://localhost:8096/
 
 import { chromium } from 'playwright-core';
+import { exe as CHROME } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const CHROME = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 
 const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }

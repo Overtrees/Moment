@@ -3,39 +3,17 @@
 // CONTRACT 表绑定实跑形态——原骨架版 bound=false/
 // 退出码 2 形态已退役，本文件即绑定后形态）。
 // 病史：MD 源段的渲染态（.md-hit 预览）与源码编辑态
-// （mdsrc）此前无显式状态标记、编辑态与普通段落同形无
 // 分界，状态契约只能靠 data-btype 旁敲；渲染态的键盘激
-// 活（行内预览 aria-label 承诺「按回车或空格编辑」）无
-// 接线。本探针锁呈现面：两态 DOM 标记（data-mdstate）
-// 恰位、渲染态成品样式（不带骨架字面）、点击回编辑
-// （含点公式本体）、列表组合并进入、块级预览键盘进入、
-// 代码编辑态多行源码完整（丙线裁决：代码编辑态可多行
-// 续写）、块级预览后下方一行（尾随段）存在且点入落段
-// 首。状态机本体（回车生效/焦点转移提交，AL-5 2026-12-07 改判）归 probe_md_blur_commit，不
-// 在本探针断言面。
-// 套用面（MB 集）：三入口分流（打 / 新建为既有面、
-// 本探针锁入口②选区浮条与入口③顶栏钮开同一面
-// 板）、多段选区逐段套用、公式选区包裹、编辑态内
-// 再套用（换骨架/脱骨架）、骨架弱化 span 在位、
 // 「不毁选区」负对照（浮条开/关后原生选区端点逐
-// 字不变）。
-// CONTRACT（丙线骨架表 → 本文件绑定）：
-//   bound     = true（下列访问器即本文件实现）
 //   stateOf   = hitInfo/editState：render ⇔ .md-hit
-//               [data-mdstate="render"]；edit ⇔
-//               [data-btype="mdsrc"][data-mdstate="edit"]
-//   editText  = editState().text（mdsrc 口径）
 //   renderFace= hitInfo().text（.md-hit textContent）
 //   blockSel  = [data-bid="..."] ∪ .md-hit[data-bids]
 //   mathFace  = .md-hit 内 .math-inline/MathML 在位
-//   diagTokens= 入编辑 'md preview -> source edit'、
-//               套用 'md apply span'、提交 'md source
-//               done'（词面以 dispatch/ops 实际记行为准）
 // 用法：node probe_md_bistate.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

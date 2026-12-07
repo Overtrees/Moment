@@ -2,13 +2,10 @@
 // B-11 组字结束重放、B-5 beforeinput 三指撤销、B-10 全局
 // 撤销兜底、B-8 跨段选区粘贴（S4 改判：原生拖选 + 原生守
 // 卫 replaceRange，双侧量测口径：按行落块）、
-// B-9 音乐胶囊粘贴分流+错位回收、B-13 原子块点击插段区
-// 分档、B-12 方向键目标列会话、MD-C5 包裹空白外置、
-// D-1 斜杠触发抑制。Chromium 口径。
 // 用法：node probe_bridge_input.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -115,12 +112,6 @@ async function clickBlockCenter(bid) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层（fixed/inset:0/z-5900）须等接管
   // （takeover，Diag SPLASH phase 口径约 1.5–1.9s）才退场，
-  // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
-  // 中 splash 的 SVG、焦点恒停 BODY、键入全数落空（D-1
-  // 对照红的实测形态）。先等覆盖退场 + 编辑根动画落定
-  // （条件轮询、非固定睡眠），点击后验证光标确落入目标
-  // 块，未落入则重点一次（与 B-8 就绪门口径统一）。模
-  // 型断言一字未动。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -240,8 +231,6 @@ ok('B-10 前置：拆块后共 4 块', !!docB10 && docB10.length === 4, 'n=' + (
 // docs/reports/probe_drift_rootfix_20261206.md）：B-13/B-10
 // 的卡区裸 mouse.click 此前无门——openMemo 的固定 700ms
 // 落在 #mn-splash 覆盖窗内时点击被覆盖层吞（本轮实跑虽
-// 过、形态与 D-1 同根）。首个裸点击前先等覆盖退场 + 编
-// 辑根动画落定（条件轮询、上限 15s）；同页会话内开屏不
 // 再现，后续三击同门覆盖。判据一字未动。
 await page.waitForFunction(
   () => {
@@ -291,15 +280,7 @@ ok('B-10 标题 input 内 Ctrl+Z 不触发应用撤销', !!docB10 && docB10.leng
 // S4 改判（断言血统）：选区生成由桥内虚拟选区（指针接管）
 // 改判浏览器原生拖选——夹具三段同属一个游程宿主，真实鼠
 // 标拖选即原生跨段选区；粘贴经原生守卫臂（paste 监听
-// nativeSpan）落 replaceRange，模型侧按行落块口径不变。
-// 批七修复线量法修正（断言血统）：S5 复跑实证——页面初载、
-// 宿主未聚焦时直接拖拽，无头 Chromium 不在宿主内成形选区
-// （选区飘移至页眉文本、activeElement 停在 BODY），粘贴遂
-// 落普通 caret 路、模型形态被误读为粘贴臂缺陷；同流程先点
-// 入块内聚焦后，拖选成形且守卫臂逐字正确（Diag 实证
 // replace range pb8-1@2..pb8-3@2）。真实用户拖选前必先点
-// 入编辑器，故量法补聚焦前置 + 选区成形前置断言（成形失
-// 败即红在前置、不再误判粘贴面）；模型断言一字未动。
 async function spanPaste(memoId, text) {
   await openMemo(memoId);
   const pt = async (bi, off) => page.evaluate(([bi, off]) => {
@@ -319,7 +300,6 @@ async function spanPaste(memoId, text) {
   // 700ms，机器繁忙时点击落空、拖拽在编辑区外成形（实
   // 测 activeElement=BODY、选区不在任何块内）。等动画
   // 落定（highlight 冒烟同款判据）+ 点后断言光标确在首
-  // 块内，未在位则重点一次。
   await page.waitForFunction(
     () => { const r = document.querySelector('#editor-root'); return !r || r.getAnimations().length === 0; },
     null,
@@ -406,8 +386,6 @@ ok('B-9 回收后邻块还原为粘贴前文本', paraTextB9b === 'hello', JSON.
 // 度量无关口径（2026-11-26 定性后改）：视觉行结构随字体
 // 回退而变（无头 Linux 字体下长块每行字数与真机不同），
 // 禁止写死「offset X 在第几行」与绝对落点。先逐字量测
-// 视觉行，再按不变量断言：连按 Up 跨入首块后，落点列
-// == 起始列（起始列超出末行长度时钳到末行行尾）。
 async function visualLines(bid) {
   return page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
@@ -470,7 +448,6 @@ ok('B-12 短块首行 Up 跨入长块末行', !!cs && cs.bi === 0, JSON.stringif
 // 度量——每行字数一变即失效），量测首块末视觉行定位：
 // 起点取末行内列 7（按量测钳到末行内），期望落点与第
 // 一断言同法推导：短块单行长 5，落点列 == 起始列、
-// 超出则钳到行尾，即 min(起始列, 5)。
 const lines1 = await visualLines('pb12-1');
 const lastStart1 = lines1 ? lines1.starts[lines1.starts.length - 1] : -1;
 const lastLen1 = lines1 ? lines1.total - lastStart1 : 0;

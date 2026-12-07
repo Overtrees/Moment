@@ -2,17 +2,10 @@
 // 数据源 = 和风天气（部署注入 key，原版仓库 key 为空——
 // 无 key 时与原版同行为：不渲染天气行）；呈现链路由缓存
 // 路径验证（缓存与网络回填共用同一渲染面）：
-//  ① 无缓存时新建卡无 .newcard-weather（不占位、不报错）；
-//  ② 种新鲜缓存（v7+lang 守卫、30 分钟内；2026-11-30 G-5
-//     缓存升 v7，2026-12-06 双态合流批探针改判）后重载：天气块出现，
-//     温度「23°」、城市经 toCn 英转中（Shanghai → 上海）
-//     且带状况文案；Diag 有 WEATHER cache hit 结果行；
-//  ③ 过期缓存（>30 分钟）+ 无 key：整条链优雅失败，
-//     天气行不出现、列表正常渲染、Diag 记失败原因行。
 // 用法：node probe_weather.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

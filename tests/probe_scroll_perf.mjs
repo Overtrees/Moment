@@ -2,63 +2,12 @@
 // 原生 vs Web 验收门，用户 2026-11-30 19:54 立标：原生
 // 每一项不得低于 Web）。
 //
-// 与原生 home_scroll_perf 景同口径：
-//  - 夹具同分布：count 篇（~4% 置顶 i%25、~45% 图篇、
-//    createdAt 散 400 天、~10% 含搜索针词「松针泉」、
-//    ~20% 首段带 #性能 #样本、图片为真实图共享 fid
-//    K=12/24 张 960×720 PNG 本探针内合成）；
-//  - 量测五项：导入后首帧落定、定距（≤6000px）定速
-//    （900px/s）程序化滚动的 rAF 帧分布（frames/gt16/
-//    gt33/max/p95）、搜索两针（命中/未命中，键入到列
-//    表落定）、开篇（点按到编辑器块出现）、JS 堆
-//    （Chromium 口径，WebKit 无此面则 null）；
-//  - 程序化滚动与真手指的口径差与原生景同注：输入
-//    面不同、帧构成同路可判读。
-//
-// 量法口径（2026-12-03 按现行 DOM 修正，审计 §7.4
-// 登记的三处脱节已根治）：
-//  - 卡片计数：首页双形并计——文本行 .list-item 与
-//    图卡 .img-card，地标限定在语义容器
-//    .page-current .container 内，且剔除新建卡行
-//    （.list-item 内含 .new-card-title 者）。列表为
-//    窗口化呈现（首屏 20–30 卡），DOM 计数以窗口
-//    为准、非全量。
-//  - 首帧落定双记：导入路径落定（importSettle，回
-//    首页后行数 plateau 值与耗时；导入路径存在首
-//    组停滞缺陷时 plateau 停在首组、由
-//    importStalled 标记）与 reload 落定
-//    （reloadSettle，§七对照表 Web 格口径，
-//    firstFrameMs 取此值）。
-//  - 搜索：搜索胶囊为二态——收起时只有
-//    .glass-search-trigger，须先点 trigger 展开
-//    面板、.glass-search-input 出现后才可键入。
-//  - 开篇：点图卡卡面 .img-body；同日组卡首击为
-//    展开组（不打开），须循环重定位再击，openMs
-//    自末次点击起算至编辑器首块 [data-bid] 出现；
-//    返回走编辑器 .editor-fab.left（不用 goBack）。
-//  - 导入后回首页为两级返回（备份子页→设置主
-//    页→首页），逐级点返回钮直至首页容器出现；
-//    设置行同为 .list-item，无作用域计数会误读。
-//  - 滚动驱动：滚动体自 .container 语义容器向上
-//    溯源首个可滚祖先（终点 document 滚动体），
-//    不再全 DOM 扫描猜测。
 //  - 落定判据统一为动画落定口径：行数连续 3 次
-//    （200ms 间隔）不变视为落定，不取过渡中读数。
-// 入仓实跑（2026-12-03，tree 无头 Chromium、生产
-// 口径 dist）：三档全绿、与审计 §七同量级（帧
-// 463/513/797 零长帧、reload 落定 827/831/838ms、
-// 搜索命中 315/314/334ms、开篇 49/74/65ms），账见
 // docs/reports/audit_dev_dimensions_20261203.md §八。
-//
 // 用法：node probe_scroll_perf.mjs [base] [count]
-//   base  = 已服务的 Web 构建（dist），缺省
-//           http://localhost:8096/
-//   count = 13 / 100 / 1000（缺省 100，上限 1500）
-// 引擎：默认 Chromium headless shell（仓内探针惯
-// 例）；PERFWEB_ENGINE=webkit 时改走 Playwright
-// WebKit（须 box 上装有 webkit 构建，缺失即报错退
 // 出、不静默换引擎——引擎口径必须如实）。
 import { chromium, webkit } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import zlib from 'node:zlib';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -181,7 +130,6 @@ if (engineName === 'webkit') {
     process.exit(2);
   }
 } else {
-  const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
   browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 }
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
@@ -220,7 +168,6 @@ await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerT
 // 设置主页→首页），逐级点 .editor-fab.left 直至首页
 // 语义容器 .page-current .container 出现（单点一级
 // 只回到设置主页，其 .list-item 为设置行、与首页行
-// 同名——旧探针无作用域等待正中此误）。
 for (let i = 0; i < 3; i++) {
   if (await page.locator('.page-current .container').count()) break;
   await page.click('.editor-fab.left').catch(() => {});

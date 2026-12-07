@@ -2,27 +2,13 @@
 // docs/reports/plan_md_inline_parity_20261207.md §六）。
 //
 // 用途：把「同一行多 MD 语法」的真实盒模型量成与 core 契约同构的
-// JSON，供 scripts/verify_parity.py 与 core::md::metrics 对账。
-// 这是唯一能把「两端是否等价」变成可机械判定的入口之一（另一半
-// 是 iOS 侧 TextKit 断言，见方案 §七 L2）。
-//
-// 前置：`rust/apps/web/build.sh` 出 dist 并起静态服务，例如
-//   python3 -m http.server 8096 -d rust/apps/web/dist
-// 跑：
-//   node tests/probe_inline_geometry.mjs http://localhost:8096/
-//   node tests/probe_inline_geometry.mjs http://localhost:8096/ --json > /tmp/geo.json
-//
-// 输出字段（每 kind 一条）：
-//   kind / boxH / boxW / padX / padY / radius / fontSize / centerDelta
-//   centerDelta = 该行内盒垂直中心 − 同段普通文字垂直中心（px）
-//   合格线：|centerDelta| ≤ 1.0，padX 全员相等，radius 全员相等。
 
 import { chromium } from 'playwright-core';
+import { exe as CHROME } from './lib/launch.mjs';
 import { writeFileSync } from 'node:fs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const asJson = process.argv.includes('--json');
-const CHROME = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 
 // ---- 最小 zip 写入器（夹具导入用；与 probe_md_bistate 同法） ----
 const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();

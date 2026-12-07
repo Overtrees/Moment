@@ -3,14 +3,11 @@
 // smoke w2 只点 todo 一项；probe_md_bistate MB 面点过
 // quote/paragraph/todo/formula。本探针按 render.rs
 // SLASH_CMDS 全表逐项走真实用户路径（点段末 → 回车新段 →
-// 打 / → 点选面板项），断言产出形态：MD 双态项的源码骨架
-// 与落点、行内项的包裹形态、卡片/媒体项的 wrap 产出、
-// link 表单提交落点、codeBlock 围栏完整（P0-1 钉）。
 // 用法：node probe_char_slash_items.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

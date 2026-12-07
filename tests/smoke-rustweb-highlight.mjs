@@ -2,16 +2,11 @@
 // ① 手打 ==重点== 闭合同步后派生涂装成 <mark>（不等重
 //    开；web-editor-text-run S1 机制改判：旧「闭合瞬间
 //    JS 就地包元素」事件路已退役，成形 = 落模型后 core
-//    派生重涂，时序以同步拍为准、断言等值不变）
-// ② 斜杠高亮命令空选区插入 mark 占位、键入即带高亮
-// ③ __mnInline 有选区时直接包 mark
-// 以及往返持久：刷新后高亮仍在且 == 不露字面（存 == 字面；
 // 打开时按原版口径渲染为行内预览 .md-preview-inline 里的
-// span.moment-highlight——原版实测形态，非 <mark>）
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();
@@ -103,10 +98,6 @@ ok('selection wrapped in mark', typeof wrapped === 'string' && wrapped.includes(
 // 并写（批10 T-F），固定短等再读会落在节流窗内假红，改轮
 // 询等目标行落盘（200ms 步进、上限约 6s）后仍按原判据断言。
 // 判据改判（S1，R51）：旧行 'highlight mark synced' 是已
-// 退役的 realtimeHighlight→pasteSync 路记行；派生机制的
-// 等价证据 = Rust 侧 'inline paint queued' 记行（成形决
-// 策点），断言对象随机制换代、覆盖意图（成形必有 Diag
-// 账）不变。
 let diag = '';
 for (let i = 0; i < 30; i++) {
   diag = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');

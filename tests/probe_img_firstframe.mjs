@@ -2,26 +2,12 @@
 // 病象：Web BlobMedia 每次挂载恒回 IDB 取字节、新铸 Blob
 // URL，进入/重进含图备忘首帧恒占位（.atomic-placeholder
 // 或无 src 的预留 img），图随后才到——可见占位闪。
-// 根治：已解析媒体 (fid, gen) 进程内缓存 + 信号同步种子，
-// 重进首帧即图面。本探针：导入双图夹具（image 块 +
-// imgTextCard，走设置页备份导入 UI 流，与 probe_img_
-// reserve 同口径）→ 首进预热（两图上屏）→ 装
-// MutationObserver → 返回列表 → 重进 → 断言观察窗内：
-//   ① .atomic-placeholder 节点零插入；
-//   ② 无 src 的 img 节点零插入；
-//   ③ 带 src 的 img 插入 ≥2（两 fid 呈现点均直达）；
-//   ④ 列表封面空占位 div.img-cover 零插入；
-//   ⑤ 列表封面 img.img-cover 带 src 插入 ≥1。
-// ④⑤ 为封面管线并入格（feat_home_b_tuning_coverimg）：
-// CoverImg 此前自立管线（恒空信号起步、不入共享缓存），
-// 返回列表重呈封面必先插空占位 div、图随后替换——与
-// 编辑器图面同形异步。并入 MEDIA_URL_CACHE 后回列
 // 首帧即带 src 的 img。旧构建负对照：①②④ 必红。
 // 用法：node tests/probe_img_firstframe.mjs [baseUrl]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8901';
 let pass = 0, fail = 0;

@@ -2,20 +2,10 @@
 // 改判自旧 U3 8 秒撤销窗探针）。
 // 沿革：旧探针锁「8 秒窗到期真删 + 窗口内重载再水化 toast」；
 // 删除模型经用户 2026-11-30 定案改为回收页两态后，本探针改锁：
-// ① 左滑删除一篇 → 行消失、撤销 toast 出现（文案 + 撤销
-// 按钮）、Diag 记 (swipe, recycle bin)；
-// ② 点撤销 → 行恢复（走回收页恢复同核心）、Diag 记
-// recycle restore、toast 消失；
-// ③ 再删 → 等过 toast 呈现期（>8s）：toast 自行收起，但
-// 无任何定删发生——无 (purge Diag、重载后行
-// 仍隐藏且 Diag 记 recycle bin holds（持久保留在回
-// 收页、非真删）；
-// ④ 设置页回收行带计数 → 进回收页 → 行在场（标题 +
-// meta）→ 多选恢复该篇 → 回列表行恢复。
 // 用法：node probe_delete_undo.mjs [base]
 import { chromium} from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox']});
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -33,8 +23,6 @@ await page.waitForSelector('.list-item', { timeout: 30000});
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 1000ms 后即以 CDP 触摸串左滑删除，落在 #mn-splash 覆
 // 盖窗内时触点被覆盖层吞（与 card_menu ② 同根）。整替
-// 为等覆盖退场（条件轮询、上限 15s；列表页无
-// #editor-root、该条为空安全）。
 await page.waitForFunction(
   () => {
     const r = document.querySelector('#editor-root');

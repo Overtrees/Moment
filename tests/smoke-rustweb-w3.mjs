@@ -2,12 +2,12 @@
 // 代码块（MD 双态：源码编辑态 → 回车提交预览，非旧路真型
 // .list-wrap/.blk-code）→ 删块持久
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();

@@ -1,45 +1,22 @@
-// 开屏页化探针（feat_web_splash_rust_page，2026-12-02 改判）：
-// 伺服源 = 真实 dist（rust/apps/web/dist 或 REAL_DIST），
-// 开屏是应用内的 Dioxus 页面（splash.rs）——呈现/时序的
-// 量测对象与生产完全同构，不再有 stub 顶替应用。就绪
-// 时序的控制面 = 存储 Worker 资产的伺服延迟（boot_ready
-// 的真实输入链：persist 加载收尾），相位对账读应用
-// Diag（localStorage moment_diag_v1 的 SPLASH 行，与外
-// 壳时代的 pending 暂存同格、现由 splash.rs 直接记行）。
-// 断言面：
-//  S1 背景单色像素（截图采样 vs 开屏根单色常量
-//     #1462C4 逐值，±3/通道；fix_web_splash_single_
-//     color 改判：根页面色 = 单色、无渐变模型）；
-//  S2 logo 中心色；S3 标语填充色与对比度量测；
-//  S4 呼吸峰值（logo 宽比 ≈1.035、标语纵移 ≈-23.004·s）；
-//  S5 就绪门 + 动效结束点退出（早/晚就绪两场，Diag 相
-//     位序 show,data,timeline,exit,takeover,end 与 exit
-//     对账）；S6 减动效即时退出且无动画；
-//  S7 ?rescue=1 跳过开屏（phase skip + 救援面板在位压
-//     顶）；S8 WASM 引导失败时 12s 看门狗救援条压背板
-//     （elementFromPoint 实证 + 静态开屏件仍在位 + 背
-//     板 body 根单色在位）；
-//  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值）+
-//     深色抽查；S10 安全区覆盖（fixed 视口锚满覆 + 边
-//     行像素守恒）；S11 深色全网格单色平色；
-//  S12 根结构收敛：开屏期 theme-color meta 缺席 + 根
-//     单色持有（html/body 内联单色 + image none）+
-//     SVG 无场形态（mn-splash-field 零在位）+ 静态件
-//     已摘除 + fixed 锚盒高 = innerHeight（视口锚量
-//     测）；退出收敛后 meta 创建且 = 根值、image 皆
-//     none、四面 300ms 后复采样不散开；配色翻转重收
-//     敛；宽视口 resize 后 fg 变换在位、根仍持单色。
-// 负对照：现行生产 dist（外壳开屏形态）在本探针下 S5
-// 相位序/S12a theme 缺席必红（结构不同、无 Dioxus 开
-// 屏页与 Diag 直接记行）。
-// 用法：node tests/probe_splash_replica.mjs（自伺服真
-// dist；REAL_DIST 可指归档 dist 做负对照）。
+// 波次2 W3 探针合并（2026-12-07 退役审计 §1.3）：splash_frames 并入 splash_replica。
+// 各段原文整段包为 async 函数顺序执行，断言零删、判据不变；
+// 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+
+async function seg_splash_replica() {
+// 开屏页化探针（feat_web_splash_rust_page，2026-12-02 改判）：
+// 伺服源 = 真实 dist（rust/apps/web/dist 或 REAL_DIST），
+// 开屏是应用内的 Dioxus 页面（splash.rs）——呈现/时序的
+// 量测对象与生产完全同构，不再有 stub 顶替应用。就绪
+// 负对照：现行生产 dist（外壳开屏形态）在本探针下 S5
+// 用法：node tests/probe_splash_replica.mjs（自伺服真
+// dist；REAL_DIST 可指归档 dist 做负对照）。
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.REAL_DIST || path.join(ROOT, 'rust/apps/web/dist');
@@ -49,7 +26,6 @@ const VEC = {
 };
 const SHOTS = path.join(ROOT, 'docs/reports/splash-replica-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 let fails = 0;
 const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
@@ -108,7 +84,6 @@ function gradAt(grad, x, y) {
 // 判）：根页面色 = 单色（splash.rs SPLASH_COLOR_* 常
 // 量：浅 #1462C4 / 深 #131315），全屏任意点期望 =
 // 该单色、无位置依赖。旧 svgFieldAt（SVG 场 slice +
-// 矢量轴插值模型）随场退出 SVG 整套退役删除。
 const SPLASH_RGB = { light: [20, 98, 196], dark: [19, 19, 21] };
 const sliceTf = (vw, vh) => { const s = Math.max(vw / 1179, vh / 2556); return { s, ox: (vw - 1179 * s) / 2, oy: (vh - 2556 * s) / 2 }; };
 const toCanvas = (tf, px, py) => [(px - tf.ox) / tf.s, (py - tf.oy) / tf.s];
@@ -385,7 +360,6 @@ async function waitPhases(page, pred, timeout = 5000) {
 // 在视口内），art 在盒内满铺——旧「过扫定尺（lvh +
 // inset 外扩）」断言整组改判为满覆恒等：art 盒与视口
 // 盒逐边恒等（±0.5），inset 注入下仍成立（锚不读
-// env inset 定尺）。
 {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000, safeArea: { top: 47, bottom: 34, left: 0, right: 0 } });
   const { page } = app;
@@ -631,4 +605,172 @@ const rootFaces = (page) => page.evaluate(() => {
 
 await browser.close();
 console.log(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
-process.exit(fails === 0 ? 0 : 1);
+return (fails === 0 ? 0 : 1);
+  return 0;
+}
+
+async function seg_splash_frames() {
+// 开屏帧级收敛探针（feat_web_splash_rust_page，2026-12-02
+// 改判）：真实 dist 全程 rAF 逐帧审计——旧 stub 模型
+// （Part A/B/C）随外壳开屏退役整删，像素场判读已由
+// probe_splash_replica 的 S1/S10b/S11 在真应用上守，本
+//  判据（双 scheme 各一轮）：
+// performance.now 同钟）。负对照：现行生产 dist（外
+// 用法：node tests/probe_splash_frames.mjs（自伺服真
+// dist；REAL_DIST 可指归档 dist 做负对照）。
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = process.env.REAL_DIST || path.join(ROOT, 'rust/apps/web/dist');
+
+let fails = 0;
+const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
+function serveDist() {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0]);
+    const rel = url === '/' ? 'index.html' : url.replace(/^\//, '');
+    fs.readFile(path.join(DIST, rel), (err, data) => {
+      if (err) { res.writeHead(404); res.end('nf'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, base: `http://127.0.0.1:${server.address().port}/` })));
+}
+
+const RECORDER = () => {
+  window.__frames = [];
+  function rec() {
+    var el = document.getElementById('mn-splash');
+    var art = document.querySelector('#mn-splash .mn-splash-art');
+    var f = { at: Math.round(performance.now()), ih: window.innerHeight, iw: window.innerWidth, op: el ? parseFloat(getComputedStyle(el).opacity) : -1, present: !!el };
+    if (document.documentElement) {
+      f.html = getComputedStyle(document.documentElement).backgroundColor;
+      // 根色面（fix_web_splash_single_color）：根页面
+      // 色 = 单色归 html/body——grad 面读「根色合规」：
+      // body 计算底 = 本 scheme 开屏单色（浅
+      // rgb(20, 98, 196) / 深 rgb(19, 19, 21)）且
+      var cs = getComputedStyle(document.documentElement);
+      var bcs = document.body ? getComputedStyle(document.body) : null;
+      var dk0 = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      var splashRgb = dk0 ? 'rgb(19, 19, 21)' : 'rgb(20, 98, 196)';
+      f.grad = !!bcs && bcs.backgroundColor === splashRgb && bcs.backgroundImage === 'none' && cs.backgroundImage === 'none';
+    }
+    f.body = document.body ? getComputedStyle(document.body).backgroundColor : null;
+    var dk = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var meta = document.querySelector('meta[name="theme-color"][media*="' + (dk ? 'dark' : 'light') + '"]');
+    f.theme = meta ? meta.getAttribute('content') : null;
+    f.edges = document.querySelectorAll('.mn-splash-edge').length;
+    if (art) { var r = art.getBoundingClientRect(); f.art = [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; }
+    window.__frames.push(f);
+    requestAnimationFrame(rec);
+  }
+  requestAnimationFrame(rec);
+};
+
+function parseColor(s) {
+  if (!s) return null;
+  if (s[0] === '#') return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(s);
+  return m ? [+m[1], +m[2], +m[3]] : null;
+}
+const dev = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+
+function audit(frames, stages) {
+  const exitT = stages.exit, endT = stages.end;
+  // 收敛定义（fix_web_splash_single_color 口径）：
+  // 根三面（html/body/theme）恒等 + theme 在位。根色面
+  // 不入收敛定义——开屏单色随交接拍被根值接替（exit→
+  // end 窗内两值合法），其存续以 exit/end 为界单独审。
+  const conv = (f) => {
+    const h = parseColor(f.html), b = parseColor(f.body), th = parseColor(f.theme);
+    return !!(h && b && th && dev(h, b) <= 1 && dev(h, th) <= 1);
+  };
+  let convT = null, violAfter = 0, themeViol = 0, gradAbsentViol = 0, gradViol = 0, edgesSeen = 0;
+  for (const f of frames) {
+    if (f.edges) edgesSeen += f.edges;
+    // theme 缺席面只验 exit 拍之前（claim 在 exit 同拍
+    // 合法出现）；根色在位面：exit 前开屏在位帧恒持单
+    // 色、end（卸载）后恒归根值（不再是单色）。
+    if (exitT != null && f.at < exitT) {
+      if (f.theme !== null) themeViol++;
+      if (f.present && !f.grad) gradAbsentViol++;
+    }
+    if (endT != null && f.at > endT + 50 && f.grad) gradViol++;
+    if (convT === null) {
+      if (conv(f)) convT = f.at;
+    } else if (!conv(f)) {
+      violAfter++;
+    }
+  }
+  let geoBad = 0, geoN = 0;
+  for (const f of frames) {
+    if (!f.present || !f.art) continue;
+    geoN++;
+    const [ax, ay, aw, ah] = f.art;
+    if (ax > 0.5 || ay > 0.5 || ax + aw < f.iw - 0.5 || ay + ah < f.ih - 0.5) geoBad++;
+  }
+  return { convT, exitT, endT, violAfter, themeViol, gradAbsentViol, gradViol, edgesSeen, geoBad, geoN, nFrames: frames.length };
+}
+
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+for (const scheme of ['light', 'dark']) {
+  const { server, base } = await serveDist();
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, colorScheme: scheme });
+  const page = await ctx.newPage();
+  await page.addInitScript(RECORDER);
+  await page.goto(base, { waitUntil: 'commit' });
+  // 先等开屏挂载（挂载前 #mn-splash 不存在、不得误判
+  // 已卸载），再等卸载 + 半秒收敛尾。
+  const endMount = Date.now() + 15000;
+  let mounted = false;
+  while (Date.now() < endMount) {
+    mounted = await page.evaluate(() => !!document.getElementById('mn-splash'));
+    if (mounted) break;
+    await page.waitForTimeout(60);
+  }
+  const end = Date.now() + 15000;
+  let gone = false;
+  while (Date.now() < end) {
+    gone = await page.evaluate(() => !document.getElementById('mn-splash'));
+    if (gone) break;
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(500);
+  // Diag 落盘有批处理延迟：等 end 行出现再读全序（exit
+  // 行必在 end 之前同批落盘），免读到未刷盘的半截。
+  let diagLines = [];
+  const endWait = Date.now() + 4000;
+  while (Date.now() < endWait) {
+    diagLines = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; } });
+    if (diagLines.some((l) => l.includes('SPLASH phase end'))) break;
+    await page.waitForTimeout(150);
+  }
+  const data = await page.evaluate(() => ({ frames: window.__frames || [] }));
+  const stages = {};
+  for (const ln of diagLines) {
+    const m = ln.match(/SPLASH phase (\w+) t=(\d+)/);
+    if (m) stages[m[1]] = +m[2];
+  }
+  const a = audit(data.frames, stages);
+  const good = gone && a.convT !== null && a.exitT != null && Math.abs(a.convT - a.exitT) <= 50
+    && a.violAfter === 0 && a.themeViol === 0 && a.gradAbsentViol === 0 && a.gradViol === 0
+    && a.edgesSeen === 0 && a.geoBad === 0 && a.geoN > 0;
+  ok(`F-F ${scheme} 同拍收敛（convT≈exitT、exit 前 theme 缺席/根单色在位、end 后根色归根值、收敛后不散开、几何覆盖）`, good, JSON.stringify(a));
+  await ctx.close();
+  server.close();
+}
+await browser.close();
+console.log(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
+return (fails === 0 ? 0 : 1);
+  return 0;
+}
+
+let __fails = 0;
+console.log('===== SEG splash_replica =====');
+try { __fails += (await seg_splash_replica()) ? 1 : 0; } catch (e) { console.log('SEG splash_replica ERROR', String(e).slice(0, 300)); __fails++; }
+console.log('===== SEG splash_frames =====');
+try { __fails += (await seg_splash_frames()) ? 1 : 0; } catch (e) { console.log('SEG splash_frames ERROR', String(e).slice(0, 300)); __fails++; }
+console.log(__fails === 0 ? 'ALL PASS' : `MERGED FAILURES: ${__fails}`);
+process.exit(__fails === 0 ? 0 : 1);

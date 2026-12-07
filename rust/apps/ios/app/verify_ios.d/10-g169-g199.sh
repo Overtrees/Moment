@@ -7,15 +7,7 @@ echo "[169] 换图不立即生效根治（fix_bg_image_not_applied：0.9.84 真�
 # 模型现值（bgColor/bgFid/library 三参在位）+
 # 构造恰一。负对照：任一值改回视图内自读（删
 # 呈递）即红。改判沿革（fix_bg_bottom_edge
-# 承载重构）：呈递点已由 EVIEW body 遍迁至承
-# 载宿主 TRANS 的 makeBgRoot 单点（初值构造 +
 # 订阅重建同出此点），EVIEW 侧构造归零——判据
-# 本体（直读现值呈递 + 恰一构造）不变、量面随迁。
-# 再改判沿革（fix_bg_bottom_band_5）：呈递改
-# 命令式应用——三参直读现值在 TRANS 的
-# syncBackground 单点（color:/fid:/library:
-# 形），apply 调用全文件恰一（同步点之外不
-# 许第二处应用），EVIEW 侧层构造归零不变。
 if grep -q 'color: editor.bgColor' "$TRANS" \
    && grep -q 'fid: editor.bgImageFileId' "$TRANS" \
    && grep -q 'library: editor.library' "$TRANS" \
@@ -30,9 +22,6 @@ fi
 # @ObservedObject（负对照：合成面回自持订阅即
 # 红——缺陷形态本体）。再改判沿革（fix_bg_
 # bottom_band_5）：合成面改 UIKit 层——判据
-# 改读 apply 命令式签名在段内（func apply
-# (color:）+ 段内零 EditorModel 引用（层不识
-# 模型、只收两值 + 库引用）+ 零 @Observed-
 # Object，判据本体（合成面零自持订阅）不变。
 BGSEG2=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGVALL")
 if echo "$BGSEG2" | grep -q 'func apply(color:' \
@@ -46,17 +35,6 @@ fi
 # 背景图层族（MemoBgImageLayer 起至文末）内
 # 两层在位直派生 opacity 在位 + BgFadeState
 # 实例化/fade.shown/onChange(of: loader 三形
-# 零残留——中介任一回潮即红。再改判沿革
-# （fix_bg_bottom_band_5）：视觉层已下沉
-# UIKit——其在位直派生改读命令式设图（self.
-# imageView.image = v.image、落定直设无中介
-# 状态、量面 = BGSEG2 层段），预览层 opacity
-# 直派生不变；中介零残留分段判：实例化形
-# BgFadeState() 与 fade.shown 在背景合成族
-# 全段零（沿革注只有 BgFadeState 字面提及、
-# 不含此二形），onChange(of: loader 限预览
-# 段（与基线同口径——预览沿革注含该字面提
-# 及、以代码段为准不误伤注文）。
 BGLAYERS=$(sed -n '/struct MemoBgImageLayer/,$p' "$IMGVALL")
 BGFAMILY=$(sed -n '/编辑页背景合成族/,$p' "$IMGVALL")
 if echo "$BGLAYERS" | grep -qF '.opacity(loader.image == nil ? 0 : 1)' \
@@ -73,9 +51,7 @@ echo "[170] 背景模糊 + 自适应面纱（feat_bg_blur_adaptive_veil，用户
 # 言体宿主 swiftc 编译真跑——锚点精确命中（两
 # 外观）/段中点插值/单调（浅非增、深非减）/有
 # 界/域外钳制/半径锁 40/复合亮度带（浅账 L'
-# 落 [0.45,1]、深账落 [0,0.45]，对状态栏引
 # 擎 0.45 翻转阈值分账）。负对照：摘自适应派
-# 生回任一固定值，锚点/单调/复合带必红。
 BG170D=$(mktemp -d)
 cat > "$BG170D/main.swift" <<'BGEOF'
 import Foundation
@@ -164,8 +140,6 @@ rm -rf "$BG170D"
 # Blur 全树恰一文件）；采样面单点（imageLuminance
 # 定义全树恰一、在采样文件、消费在 MDEC）；派生
 # 缓存键含半径段（|bg|r）；同 id 失效接线
-# （removeBgVisual 定义 + prime 调用恰二）；落
-# 定 Diag 行 BGVEIL 恰一。
 if [ "$(grep -l 'CIGaussianBlur' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
    && grep -q 'CIGaussianBlur' "$MDECALL" \
    && [ "$(grep -l 'static func imageLuminance' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
@@ -182,13 +156,6 @@ fi
 # 化）：0.35 面纱字面全树零残留；合成段内底
 # 色层恒在首级 + 视觉层只在 if let fid 分支内
 # （无图时合成与旧逐值一致）；面纱消费恰一
-# （视觉层 T.bgImageVeil(alpha:) 恰一处）。
-# 改判沿革（fix_bg_bottom_band_5）：量面随
-# UIKit 层迁——底色恒在改读 apply 内底色赋
-# 值（backgroundColor = T.memoBgUI）在 fid
-# 分支（guard let fid）之前、视觉只在 fid
-# 在位时装载；面纱消费恰一改读 withAlpha-
-# Component 在 IMGV 恰一（色源/派生分账见
 # BG164-4 新形），判据本体不变。
 if [ "$(grep -l 'bg.opacity(0.35)' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
    && echo "$BGSEG" | grep -q 'backgroundColor = T.memoBgUI(color)' \
@@ -211,12 +178,8 @@ echo "[171] 背景承载重构（fix_bg_bottom_edge：0.9.85 装机实报底部�
 # + 两托管内嵌（背景在下/本体在上）+ 背景层禁
 # 命中。负对照：承载退回 UIHostingController
 # 单托管形态（摘任一内嵌行）即红。改判沿革
-# （fix_bg_bottom_band_5）：背景专层改 UIKit
 # 视图直挂——判据改读 view.addSubview
-# (bgView) 在位 + 本体托管内嵌两行不变 + 禁
-# 命中随迁背景层自身构造（IMGV 背景段内
 # isUserInteractionEnabled = false），判据本
-# 体（容器形态 + 层序 + 禁命中）不变。
 if grep -q 'final class EditorHostingController: UIViewController' "$TRANS" \
    && grep -q 'view.addSubview(bgView)' "$TRANS" \
    && grep -q 'addChild(editorHost)' "$TRANS" \
@@ -230,8 +193,6 @@ fi
 # 帧 = bounds（布局同步在位）、本体托管背景显
 # 式 clear（未画区域透出专层）、BGHOST 帧行在
 # 位。负对照：摘帧同步或 clear 行即红。改判
-# 沿革（fix_bg_bottom_band_5）：帧钉点字面随
-# 迁 bgView.frame = view.bounds，余判不变。
 if grep -q 'bgView.frame = view.bounds' "$TRANS" \
    && grep -q 'editorHost.view.backgroundColor = .clear' "$TRANS" \
    && grep -q '"BGHOST frame=' "$TRANS"; then
@@ -243,11 +204,6 @@ fi
 # MemoBackgroundView 零构造、.background 旧挂
 # 载形态全应用零残留、构造只在宿主单点。负对
 # 照：EVIEW 恢复旧挂载即红（与 BG171-1 的专层
-# 在位同红不同因，防双挂载双面并存）。改判
-# 沿革（fix_bg_bottom_band_5）：退役面扩至
-# Form B 托管根整组——MemoBackgroundView
-# 字面全树零残留（结构体 + makeBgRoot 构造
-# 同灭）、新层构造只在宿主 configure 恰一。
 if [ "$(grep -l 'MemoBackgroundView' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
    && [ "$(grep -l '.background(MemoBackgroundLayerView' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
    && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ]; then
@@ -261,16 +217,8 @@ echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥�
 # SH172-1 新铸单点：全文件 "att-uitest 字面恰
 # 一（铸造帮手 scenarioFidMint 定义内）、三景
 # 经帮手派生（let mint = scenarioFidMint() 恰
-# 三）、GC 三 fid 均由 mint 派生、旧固定 fid
-# 字面零残留（回加任一固定 fid 恰红）。改判
-# 沿革（fix_bg_apply_instant）：背景即时景同
-# 需新铸、三 fid 铸造抽共用帮手单点（原 GC
 # 步内字面迁入帮手），量面随迁、判据本体
-# （新铸单点 + 固定 fid 零残留）不变。0.9.89
-# 合流改判：性能景 perfSeed 原自铸 runId 派
-# 生字面（第二铸造点）并入单点，派生计数
 # 2→3，判据本体不变。0.9.103 组版改判：
-# persist_snapshot_isolation 景同经单点新铸，
 # 派生计数 3→4，判据本体不变。
 if [ "$(grep -c '"att-uitest' "$BSCENALL")" = 1 ] \
    && grep -q 'func scenarioFidMint()' "$BSCENALL" \
@@ -342,14 +290,6 @@ fi
 # bgView.apply( 恰一（只在 syncBackground
 # 体内）+ syncBackground(editor, source: 调用
 # 恰二（viewDidLoad 初值/变更合并跳）。改判
-# 沿革（fix_bg_apply_instant）：0.9.87 的三触
-# 发（初值/订阅 sink 内同步/viewWillAppear
-# 重同步）装机四度不达——sink 内直读撞
-# @Published willSet 发射得旧值、被 apply
-# 成对值幂等吞掉，只剩出现支读到真值（「重
-# 进才生效」本体）；根治 = 变更支改下一主轮
-# 转合并跳读现值 + 出现支整支退役（掩盖路不
-# 许在位，细锁在 [175] BA175），触发面随迁
 # 三→二、判据本体（值应用单点）不变。
 if [ "$(grep -c 'bgView.apply(' "$TRANS")" = 1 ] \
    && [ "$(grep -c 'syncBackground(editor, source:' "$TRANS")" = 2 ]; then
@@ -361,9 +301,6 @@ fi
 # （BGAPPLY 在 IMGV、BGFILL 在 IMGV、BGBAND
 # 在 TRANS、BGSEAM 在 TRANS——fix_bg_
 # extreme_blur_band 扩）+ 底部条带采样面单
-# 点（bottomStrip 定义在状态栏采样文件、
-# TRANS 消费在位）——装机桥读判读的静态
-# 前提，摘任一行即红。
 if grep -q '"BGAPPLY trig=' "$IMGVALL" \
    && grep -q '"BGFILL fid=' "$IMGVALL" \
    && grep -q '"BGBAND bottom=' "$TRANS" \
@@ -378,12 +315,7 @@ fi
 # 两行（imageView/veilView 帧 = bounds）+
 # 宿主帧钉点 + 填充判定消费（BgFillPolicy.
 # resolve 在 IMGV）+ 模式→内容模式映射
-# （三态 switch 三支 + 两内容模式赋值行 +
-# 延展几何消费 BgExtendGeometry.resolve；
-# 改判沿革 fix_bg_extreme_blur_band：旧三
 # 元整行串随三态化退役、判据本体——映射摘
-# 任一态即红——不变）——铺满回退布局协商
-# 任一钉点缺位即红。
 if echo "$BGSEG" | grep -q 'imageView.frame = bounds' \
    && echo "$BGSEG" | grep -q 'veilView.frame = bounds' \
    && grep -q 'bgView.frame = view.bounds' "$TRANS" \
@@ -402,10 +334,6 @@ fi
 # 言体宿主 swiftc 编译真跑——够高图 fill/1
 # （负对照：拉伸不误伤）/竖图 stretch 因子
 # 精确/横图改判 extend + 极端标记（fix_bg_
-# extreme_blur_band）/fy 恰 2.5 与两侧三
-# 案/延展几何（等比居中/平铺/羽化重叠）/
-# 剖面上界（羽化摊步 ≤ 阈值）/恰满边界
-# fill/退化尺寸 fill——判定漂移必红。
 BG173D=$(mktemp -d)
 cat > "$BG173D/main.swift" <<'BGEOF'
 import Foundation
@@ -509,11 +437,7 @@ rm -rf "$BG173D"
 # band）：策略单点（BgExtendPolicy 在 IMG-
 # CORE、四参数同点）+ 层内两延展视图与渐
 # 变掩码对齐在位（BGSEG）+ 条带派生单点
-# （extendStrips 在 MDEC）+ 纵向剖面采样面
-# （verticalProfile 定义在状态栏采样文件、
-# TRANS 消费在位）——派生/掩码/判读摘任
 # 一环即红（负对照：摘 alignExtendMasks
-# 调用行 → 本判红，本地实证）。
 if grep -q 'enum BgExtendPolicy' "$IMGCORE" \
    && echo "$BGSEG" | grep -q 'extendTopView' \
    && echo "$BGSEG" | grep -q 'CAGradientLayer()' \
@@ -532,9 +456,6 @@ echo "[174] 聚焦请求认领硬化（fix_inline_math_enter_vanish：0.9.86 装
 # 新消费支/递归重试/入窗钩经 attemptPending-
 # FocusClaim/定义行）、入窗补认领定义+钩调用。
 # （fix_editor_tap_session 中途形态曾改判 5
-# ——翻转推迟投递增一调用面；机制替换（门退
-# 役、认领回直投）后该调用面整段删除、复归
-# 4，血统见 fix_editor_tap_session 报告。）
 if [ "$(grep -c 'consumeFocusRequest(' "$ETEXTALL")" = 4 ] \
    && [ "$(grep -c 'attemptPendingFocusClaim(' "$ETEXTALL")" = 2 ] \
    && grep -q 'func consumeFocusRequest' "$ETEXTALL"; then
@@ -619,7 +540,6 @@ fi
 # 表在 BSCEN（落值入口 = 选图回调同点 setBg
 # Image + 选色提交 applyBgSheetColor + 判读
 # 面轮询 + trig=initial 零容忍断言）、判读面
-# 注册/注销在 TRANS（属主制）。
 if grep -q 'func bgApplyInstantSteps' "$BSCENALL" \
    && grep -q 'ed.setBgImage(fid)' "$BSCENALL" \
    && grep -q 'ed.applyBgSheetColor(' "$BSCENALL" \
@@ -645,7 +565,6 @@ echo "[176] 公式渲染链判读面 + 认领确定性 + 快照看门狗（fix_m
 # leave/branch）+ 解析面 + 成像两行 + 换串行。
 # 改判沿革（refactor_math_jsc_svg §3.6）：
 # queued/ready 记行随 store 迁出，目标文件
-# 由 $MDVIEWS 改指 $MSTORE，锁值不动。
 if grep -q 'EDIT md enter' "$EMODELALL" \
    && grep -q 'EDIT md leave' "$ETEXTALL" \
    && grep -q 'EDIT md branch' "$EVIEWALL" \
@@ -661,7 +580,6 @@ fi
 # 领单点内 window 守卫须在 becomeFirst-
 # Responder 之前（未入窗不投递构造锁）；守
 # 卫后移/摘除即红（负对照：删 guard 行 →
-# 序判失败，本地实证见报告）。
 SEGC175=$(awk '/private func consumeFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$ETEXTALL")
 SEGI175=$(awk '/private func claimInitialFocus/{f=1} f{print} f&&/^    }$/{exit}' "$ETEXTALL")
 G175=$(printf '%s' "$SEGC175" | grep -n 'guard tv.window != nil' | head -1 | cut -d: -f1)
@@ -677,10 +595,6 @@ fi
 # （refactor_math_jsc_svg §3.6/E4）：看门
 # 狗机制随 store 迁出保留（jobWatchdog +
 # timeout 记行 + 强制收口）；reason 集由旧
-# 快照链 {measure, nav, snapshot, capture}
-# 整替为新链 {mjx, raster, blank, timeout,
-# jscinit} 五值在 $MSTORE 全在位；摘看门狗
-# 或摘任一 reason 即红。
 if grep -q 'jobWatchdog' "$MSTORE" \
    && grep -q 'MATH inline timeout' "$MSTORE" \
    && grep -q 'reason: "timeout"' "$MSTORE" \
@@ -696,7 +610,6 @@ fi
 # （随 store 迁出改指 $MSTORE，refactor_
 # math_jsc_svg §3.6）、mdMathSurfaceState
 # （含 unrequested 态）、行面 branch/math
-# 状态与 beginMdEdit 动作。
 if grep -q 'func peek(' "$MSTORE" \
    && grep -q 'func mdMathSurfaceState' "$EMODELALL" \
    && grep -q 'unrequested' "$EMODELALL" \
@@ -733,11 +646,8 @@ echo "[177] 实况活动全链排查收口（fix_live_activity_chain_audit：用
 # LiveActivity.swift 与内嵌断言体以宿主 swiftc
 # 编译运行——externalEnded 在位清账（返 true、
 # 在飞保留、收尾照常、无幻影 end/不落窗）、
-# 被划掉后新工作重新 start 且静默窗收口照
 # 常、窗内被收走清窗；负对照：从未在位时
-# externalEnded 恒 false 且状态零变化（自家
 # end 的状态回声不重复记账）。变异负对照
-# （externalEnded 空转）实测恰红 6 条（本线
 # 报告 §五）。
 LA177D=$(mktemp -d)
 cat > "$LA177D/main.swift" <<'LAEOF'
@@ -826,7 +736,6 @@ rm -rf "$LA177D"
 # （activityStateUpdates）、收敛单点定义一 +
 # 调用二（观察回调 + 主线程兜底转发）、纯核
 # 心 externalEnded 定义一 + 壳层调用一、
-# reason=system 行在位。
 if [ "$(grep -c 'activityStateUpdates' "$LIVEOPS")" = 1 ] \
    && [ "$(grep -c 'reconcileSystemEnded' "$LIVEOPS")" = 3 ] \
    && [ "$(grep -c 'func externalEnded' "$LACT")" = 1 ] \
@@ -852,22 +761,6 @@ echo "[178] 会话驻留层（fix_img_skeleton_audit：0.9.87 真机复报图片
 # 报告 §五：摘 begin 调用/摘探针驻留查/摘
 # deinit 任一 → 本组恰红）：
 # 1 驻留层五件定义各恰一 + 成本令牌恰一；
-# 2 回填汇合点：notePinned( 全文恰 5（定义 1
-#   + 收编 1 + 解码/磁盘/光栅三汇合 3）；
-# 3 探针两层：probeImage 定义恰一、cached-
-#   Image 转调它、探针段内查 pinImages；
-# 4 失效同步：evictAll 段清驻留图、prime 段
-#   pinRemove、内存警告订阅字面恰一；
-# 5 会话接线：init 段 begin 恰一且序在
-#   prefetch 前、deinit 段 end 恰一；
-# 6 挂等接线：loader 段 pinPending/pinWait
-#   各恰一、prefetch 段 pinSettle 收口恰一；
-# 7 判读面：IMG present 源字面恰二（同步/
-#   异步各一）、resolvedVia/syncDirect 声
-#   明各恰一；注册面 via 键（图面 ≥2、图文
-#   ≥1）；
-# 8 场景与夹具：目录名恰一、.mediaBig 接线
-#   ≥3、场景 enum 引用形态由 B25-11 普查锁。
 SK178OUT=$(python3 - "$MDECALL" "$EMODELALL" "$IMGVALL" "$BVIEWSALL" "$UITESTALL" "$IMGCORE" <<'PYEOF'
 import sys
 md = open(sys.argv[1]).read()
@@ -909,8 +802,6 @@ chk("evict_clears_pin",
 # scheduling_4dim，判据不降留账）：prime 的
 # 同 id 驻留摘除收敛 MediaDecode.invalidate
 # 单点——判据改指 prime 经 invalidate +
-# invalidate 段内 pinRemove 在位（双桶键，
-# 与 [207] INV-2 同口径）。
 pr = md.find("static func prime(")
 iv207 = md.find("static func invalidate(fid:")
 chk("prime_pin_remove",
@@ -944,14 +835,7 @@ chk("loader_pin_wait",
 # [205]）：pinSettle 随驻留键泛化改源键
 # 形，两 prefetch（fid 形/源键形）各一
 # 收口——判据由「fid 形字面恰一」改「源
-# 键形收口恰二」，收口单点性不降。
-# 取段改判（上帝文件第二轮拆分 B 道）：
-# 两 prefetch 迁 MomentMediaPrefetch 分册、
-# evictAllDecoded 留核心，MDECALL 合读面序
 # 下旧 [pf, ev) 段反转为空——判据改两
-# prefetch 函数段各恰一收口（函数段 = 自
-# 身定义起至下一同级 static func 止），
-# 「两 prefetch 各一收口」单点性不变。
 def pf_seg(start):
     if start < 0:
         return ""
@@ -1006,7 +890,6 @@ fi
 # 定 sbEval / 带采样 sbSample / 图片送达
 # imgMain / 距顶发布 publish / 行派生 rows 恰
 # 二（listRows + rowSyncSignature 包装）/ 卡
-# 派生 card 在缓存未命中段）——摘任一桶即红。
 if grep -q '"sbEval"' MomentStatusBarEngine.swift \
    && grep -q '"sbSample"' MomentStatusBarPixel.swift \
    && grep -q '"imgMain"' "$MDECALL" \
@@ -1021,7 +904,6 @@ fi
 # @Published scrollOffset 零残留、独立对象在
 # 位、页眉子视图只观察该对象、两 compact 打
 # 点钩随迁（HHDR 恰二、HOMEF 零残留——回加
-# 或复制回即红）。
 if [ "$(grep -c '@Published var scrollOffset' "$HOMEALL")" = 0 ] \
    && grep -q 'let scroll = HomeScrollOffset()' "$HOMEALL" \
    && grep -q 'final class HomeScrollOffset: ObservableObject' "$HHDR" \
@@ -1047,18 +929,6 @@ fi
 # （manifestVersion 入键）+ 容量帽 600；调用
 # 面 ≥7 行；卡面直接 coverPair 调用零残留
 # （HOMEF 内 coverPair( 恰二 = 定义 + 自检锚
-# 状态闭包的快照读，非渲染路径）。
-# 恰三改判（0.9.98 组版）：[202] 封面驻留登记
-# 在 syncRowRegistry 对账点读呈现集封面源键
-# （数据面快照读、非渲染路径，与自检锚同类），
-# 段内恰 1、总量恰 3；渲染路径直调仍零容忍
-# （新增点不在登记段内即红）。
-# 恰五改判（0.9.103 组版）：persist 落盘态账本
-# 批——coverPair 提静态函数（定义 2 + 内部委托
-# 1）+ 落盘态数据读 persistedCoverPair 两处
-# （coverFileId 闭包/登记段，同属数据面快照读、
-# 非渲染路径），总量 3→5、登记段内仍恰 1；
-# 渲染路径直调仍零容忍（任一新增直调即超限判红）。
 SP179REG="$(awk '/func syncRowRegistry\(\)/,/^    }$/' "$HOMEALL")"
 if grep -q 'final class HomeCardDerivations' "$HPERF" \
    && grep -q 'library.manifestVersion' "$HPERF" \
@@ -1099,7 +969,6 @@ fi
 # 的静态前提——flip 记行本体在位、armSettle
 # 调用恰三（基线值）、采样节流常量在位；本
 # 线在引擎/采样两文件只许增量测行（sbEval/
-# sbSample 桶，SP179-2 守）。
 if grep -q '"STATUSBAR flip surface=' MomentStatusBarEngine.swift \
    && [ "$(grep -c 'armSettle()' MomentStatusBarEngine.swift)" = 3 ] \
    && grep -q '"sbSample"' MomentStatusBarPixel.swift; then
@@ -1112,7 +981,6 @@ echo "[180] 行内公式呈现末环根治（fix_math_display_link：0.9.88 真�
 # tor 直订 store $version + via=store 换串 +
 # swap 单点（attributedText 赋值点恰二 =
 # makeUIView 首设 + swap，updateUIView 无自
-# 有赋值）；摘订阅/旁路 swap 即红。
 if grep -q 'func attach(to tv' "$MDVIEWSALL" \
    && grep -q '\$version' "$MDVIEWSALL" \
    && grep -q 'via: "store"' "$MDVIEWSALL" \
@@ -1134,9 +1002,6 @@ fi
 # （refactor_math_jsc_svg §3.6/E3）：ink
 # 门随 store 迁出保留于 $MSTORE——inkPixels
 # + blank 记行/reason + ready 行 ink 入账；
-# 旧捕获腿 captureAttempt 随快照链退役删
-# 除；离屏放置代码形（x: -4000）于 $MDVIEWS
-# 零残留保留。摘 ink 门或离屏回潮即红。
 if grep -q 'static func inkPixels' "$MSTORE" \
    && grep -q 'if ink > 0' "$MSTORE" \
    && grep -q 'MATH inline blank' "$MSTORE" \
@@ -1199,10 +1064,7 @@ fi
 # 源码普查（文件/面/探针认领 + 记行锚 + 判读
 # 键 + 失败面规则）。变异负对照（本线实测，
 # 见报告 §五）：摘除任一条目 → 文件认领恰红
-# 一；改名任一判读键 → 判读恰红一；改名任一
 # 记行前缀 → 锚恰红一（行首词界判据防 enterX
-# 式子串蒙混）；加未认领面 → 面认领恰红一；
-# 摘失败注记 → 失败面恰红一。
 DC181OUT=$(python3 - "$DCOV" all <<'PYEOF'
 import glob, os, re, sys
 import string as _string
@@ -1484,7 +1346,6 @@ if [ "$DC181OUT" = "DC181 OK" ]; then
 else
   bad "DC181-2 诊断覆盖普查漂移：$DC181OUT"
 fi
-echo "[183] 公式捕获层真机定罪与整机制再修（fix_math_capture_device）——整组退役存根（refactor_math_jsc_svg §3.6）：旧快照捕获链（根层承载/捕获面级联/双口径墨门/捕获探针 MathCaptureProbe）随成像链整替全数删除、本组锁面（MC183-1..4）随之退役；与机制无关的两锁——斜杠按身份选中（原 MC183-5）与时间账拆步（原 MC183-6）——迁入 [189] 续锁为 MJ189-7/8；新链锁面见 [189]。本组保留组号与存根回声，中段 ALL PASS 清单不动。"
 # （退役存根：无断言。）
 echo "[218] 回收站自动清理 + 容量感知（impl_recycle_autopurge_20261203，产品项 P-11：待删超 30 天启动自动定删——计划经纯核、执行只走现行定删漏斗 commitPendingDeletion、不新开删除路径；开关默认开可关；回收页容量 = 篇数 + 待删独占附件字节，尺寸经 storage attachment_sizes / FFI attachment_sizes_json 单点；与桥快照保留策略不同面不冲突；Web 同规（recycle.rs autopurge 段 + 启动挂点 + persist attachment_size）；锁机制面 + 纯核表驱动行为面，负对照：阈值改值/漏斗旁路/挂点缺失/五语键缺失任一即红）"
 RP218OUT=$(python3 - <<'PYEOF'
@@ -1519,7 +1380,6 @@ for tok in ["autopurgePlan", "footprint", "refs(ofRaw", "collectRefs"]:
 # 在删除文件内只许两处——本体定义 + 漏斗
 # commitPendingDeletion 内唯一调用；2026-12-03
 # 合流批改判：原判据 ==1 与分支自身源码形态不符、
-# 该探针此前未对真实形态跑过）+ 决策记行 + 开关读数
 need("RP218-2 funnel-call", "commitPendingDeletion(id: id, armedAtMs: at)" in dele)
 need("RP218-2 no-bypass", dele.count("removeMemoWithReclaim") == 2)
 need("RP218-2 diag-check", '"RECYCLE autopurge check' in dele)
@@ -1581,7 +1441,6 @@ fi
 # MomentPendingDeletion.swift + 内嵌断言体真跑）：
 # 到期边界（恰 30 天整不算、+1ms 到期）/ 关开关空
 # 计划 / 计划登记序 / 引用普查 / 占用独占口径 /
-# 内容载荷面（待删计入·在库不计·空篇恰 0）。
 RP218D=$(mktemp -d)
 cat > "$RP218D/main.swift" <<'RPEOF'
 import Foundation
@@ -1641,8 +1500,6 @@ fi
 rm -rf "$RP218D"
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181])"; else echo "FAIL"; exit 1; fi
 echo "[182] 场景量法定罪修正（fix_scenario_adjudicate，0.9.89 装机桥跑两红：① image_bigset_pin_direct 重进取色逐值相等误判管线舍入（实测偏差 ≤2/通道、夹具无损 PNG 纯色）→ 取色身份改逐通道 ±8 容差带（色板最小通道距 ≥127、绝不串色）；② home_scroll_perf frames_flowed 的 >50 为档位盲常量（驱动 16ms 步进、13 档行程 275.7pt 双向 ≈40 步、满帧仅 39）→ 改帧率口径（帧数/驱动时长 ≥50fps + 帧数下限、短行程退化豁免）；③ footprintAfterSeed 紧贴快照+种子峰值窗、phys_footprint 峰后不即释 → 增落定复读 footprintAfterSettleMB 为驻留判读面。产品代码零改动；组号合流定号 [182]（本线自编 [180] 顺延）、锁值不动）"
 # SA182-1 取色容差助手在位：三通道 ±8 比较 +
 # hex 解析（解析失败恒不命中）。
@@ -1681,7 +1538,6 @@ else
   bad "SA182-4 footprint 复读缺位"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183])"; else echo "FAIL"; exit 1; fi
 echo "[184] 诊断覆盖两缺口补齐（feat_diag_gaps_fill：覆盖普查 §四-6/§四-7 登记项，用户 2026-11-30 21:37 批准「都做」——① 天气呈现：WEATHER 记行全链齐但首页天气块当前状态（loading/ok/failed 与数据新旧）无面键 → home.view 增 weather/weatherStale/weatherFail 三键（派生单点 WeatherService.presentState/presentStale/lastFailReason，只报状态不报内容）+ WEATHER present 迁移记行（终局落点签名去重、失败带 reason）；② 视频块呈现：VIDEO 记行齐但块呈现（封面/播放态）无判读位、blockRow branch 只代其半 → editor.blockRow 增 video 键（VideoPresentRegistry 只由活承载 VideoBlockView 登记/注销、读时从活 holder 派生 poster/ready/playing/buffering/failed/nosource，EditorModel.videoSurfaceState 单点）+ VIDEO present 呈现记行（URL/附件两备源点）；两面同步登记 DiagCoverage 清单（home/editor readout + weather/video anchors），与 [181] DC181 普查双向对账成对——摘实存键 DC181 红、摘清单声明本组红；组号合流定号 [184]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
 # DG184-1 天气面三键实存（home.view state 字面
 # + WeatherService 派生单点）。
@@ -1734,16 +1590,10 @@ else
   bad "DG184-5 判读键清单登记漂移（w=$(grep -c '"home.view#weather"' "$DCOV") ws=$(grep -c '"home.view#weatherStale"' "$DCOV") wf=$(grep -c '"home.view#weatherFail"' "$DCOV") v=$(grep -c '"editor.blockRow#video"' "$DCOV"))"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184])"; else echo "FAIL"; exit 1; fi
 # ── [185] 改判（2026-12-05，fix_editor_md_
 # dual_state，设计 §5.9① + §6.1，R51）：定
 # 界符自动闭合整面退役——含公式段回车统一
 # 走 MD commit、提交不补闭合（$ 对保护靠派
-# 生重切）；MomentDelimClose.swift 整删、
-# splitBlock 接入与场景七格、夹具专用块同
-# 批清零。本组改判为退役锁：文件缺席 + 标
-# 识与记行于 app 源码零残留 + 构建链接无
-# delim_close.o。原 DA185-1..5 在位锁随机
 # 制退役整组改判，血统见设计报告 §六。
 echo "[185] DA185 定界符自动闭合退役锁（双态改判）"
 if [ ! -f MomentDelimClose.swift ] \
@@ -1754,7 +1604,6 @@ if [ ! -f MomentDelimClose.swift ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 0 ] \
    ; then ok "DA185-R 自动闭合整面退役：文件缺席 + 源码/场景/构建零残留"; else bad "DA185-R 自动闭合退役残留"; fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185])"; else echo "FAIL"; exit 1; fi
 
 echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，用户 2026-11-30 21:37 批准：(b) 类约 88 处显式粗体散落形态全量收口——普查实测 A 类 SwiftUI .system(size:weight:.bold) 直造 94（app 内 93 + 扩展 1）+ B 类 .weight(.bold) 5（app 内 1 + 扩展 4）+ D 类 descriptor UIFont.Weight.bold 字面 1；收口 = app 内 A 类逐处改走 FontFactory.font(size:weight:)（参数逐字不变、effectiveWeight 对 .bold 恒等、呈现逐值等价）、B 类桥指纹行经工厂 mono 形参、D 类构造逐字迁入工厂新单点 boldVariant(of:)；白名单两处明示——MomentLiveOpsWidget.swift 扩展独立模块（与 Attributes 两文件单独成模块、链不到 app 进程工厂，其 5 处形态为扩展面自有）、MomentEditorView.capsuleHeight 未缩放基准常量（DT36-1 同族：缩放基准本身不可缩放、且只读 lineHeight）；E 类 Marks traitBold 为属性串变体/回读判定机制（基字体经工厂、非字重字面）不在字面收口面、登记在册；组号合流定号 [186]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
 # BS186-1 旁路粗体形态普查：.system( 跨度含
@@ -1762,17 +1611,7 @@ echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，�
 # 三形态在单点（MomentFontFactory.swift）外
 # 恒零，唯白名单扩展文件（计数钉 1/4）；
 # UIFont.systemFont 直造在单点外只许
-# capsuleHeight 基准段（段内计数钉 2）。
-# BS186-2 单点出口在位：工厂 boldVariant 定
-# 义恰一 + Marks 消费恰一；工厂 font mono 形
-# 参在位 + 桥指纹行 mono 出口在位；工厂粗体
-# 出口（FontFactory.font 跨度含 .bold、app
-# 面）基线钉 108（收口后实测：原在册 14 +
-# A 类收口 93 + B 类 1）。
-# 改判（0.9.107 合流）：新功能面经工厂正口新增
-# 粗体出口 8（多选 +5、回收自动清理 +1、备份
 # 合并导入 +2），基线 108→116，旁路零残留判据
-# 不变。
 BS186OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 problems = []
@@ -1861,33 +1700,16 @@ else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187])"; else echo "FAIL"; exit 1; fi
 echo "[188] 首页封面专用桶/池（fix_cover_bucket：封面 2048 桶 + 独立 96MB 池隔离编辑洪流 / 探针按池身份判读 cover 层 / 失效面同点收口 / EDT-68 场景；组号合流定号 [188]（本线自带 [180] 按合流序顺延）、锁值不动）"
 # CV188-1..7（python 普查）：① 封面桶值
 # 2048（IMGCORE 纯值面）+ 封面池 96MB 与共
 # 享池 96MB 双定容在位 + 池路由单点
 # laneCache；② 影子接入恰 4（image(for:)/
-# store/diskImage 写读三路 + probeImage 探
-# 针——摘任一处影子封面流量即落共享池、计
-# 数破）；③ 探针按池身份
-# 判读（命中层即所属池、层值随 lane 派生）；
-# ④ 失效面对齐
-# （prime 摘封面桶 + evictAllDecoded 清封
-# 面池）；⑤ loader via=cover 派生在位；
-# ⑥ 呈现接线（coverFace 声明 + faceMax
-# Pixel 双桶派生 + 首页 coverFace: true 恰
-# 2）；⑦ EDT-68 场景在册（目录名恰 1 +
-# 构造器 enum + cover 探针断言 ≥2）。
 # 路由判据改判（fix_adjudicate_0993_cells
-# 格二，0.9.93 装机定罪）：双桶同值 2048 后
 # 「桶值 == 封面桶值」判据恒真、两池实为一
-# 池、隔离从未生效——①③⑥ 随机制改判为显
-# 式 lane（laneCache(lane:) 按 Lane 分池、
 # 桶值分池判据全仓零残留、探针单池读 +
-# lane 派生层值、faceLane 与 loader
 # activeLane 贯穿），判据强度不降（回潮任
 # 一形：桶值判据复活/影子摘除/lane 缺省吞
-# 掉封面身份，皆点名红）。
 CV188OUT=$(python3 - "$MDECALL" "$IMGCORE" "$IMGVALL" "$HOMEALL" "$UITESTALL" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
@@ -1940,8 +1762,6 @@ qbody = mdec[qi:qend] if qi >= 0 else ""
 # 4dim，判据不降留账）：封面池失效自 prime
 # 体内收敛 MediaDecode.invalidate 单点——
 # 判据改指 prime 经 invalidate + invalidate
-# 段内封面池摘除在位（与 [207] INV-2 同口
-# 径）。
 ivq = mdec.find("static func invalidate(fid:")
 ivend = mdec.find("\n    static func", ivq + 10)
 ivbody = mdec[ivq:ivend] if ivq >= 0 else ""
@@ -1989,7 +1809,6 @@ else
   bad "CV188 封面桶/池漂移：$CV188OUT"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188])"; else echo "FAIL"; exit 1; fi
 echo "[189] 公式成像链整替锁（refactor_math_jsc_svg §3.6：WKWebView 快照链整类退役 → JavaScriptCore + MathJax-SVG + 原生栅格；生产配置硬约束 = mathjax-full 3.2.2 / TeX AllPackages / SVG fontCache=local / liteAdaptor，与门二验证配置逐项同值；本组锁新链机制面——JSC 接线与版本、确定性与度量、五文件退役零残留、裸 & 归一化表驱动、资产对账、store 收口单点、块级同换与判读改判，并续锁自 [183] 迁入的斜杠身份选中与时间账两锁（原 MC183-5/6））"
 # MJ189-1 JSC 接线与版本：引擎面 JSContext
 # + 资产全局名/函数名 + 版本常量；store 以
@@ -2036,8 +1855,6 @@ fi
 # awk 提取生产 MathTexNormalize（顶层
 # enum、列 0 收尾）+ 表驱动 main 以宿主
 # swiftc 编译真跑——7 类用例（环境外裸 &/
-# 已转义/\text 跨度/对齐环境/未知环境/无 &
-# 原样/嵌套）+ 逐例幂等；摘任一规则恰红
 # （负对照见报告）。
 MJ189D="$(mktemp -d)"
 awk '/^enum MathTexNormalize \{/{f=1} f{print} f&&/^\}/{exit}' "$MENGINE" > "$MJ189D/norm.swift"
@@ -2141,7 +1958,6 @@ fi
 # 块级呈现以 display 入 store、行面块级支
 # 以 peek(display) 读态、UITEST 旧 =display
 # 期望零残留；普查清单 md 锚含 MATH jsc
-# init 且旧探针/分歧锚零残留。
 if grep -q 'display: true' "$MMVIEWS" \
    && grep -q 'display: true' "$EMODELALL" \
    && [ "$(grep -c '=display"' "$UITESTALL")" = 0 ] \
@@ -2189,7 +2005,6 @@ else
   bad "BGF193-3 采样器/场景/普查锚漂移"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][193])"; else echo "FAIL"; exit 1; fi
 echo "[190] RA190 roundtrip 窗口锚法与格表裁定（fix_roundtrip_adjudicate_0992，0.9.92 装机判读步 2/4/7 三红裁定：步 2/4 = 计数窗口锚步起始 + settle 逐键墙钟保险丝的量法问题（真机事件全在、迟至步窗外约 20s 落定，步内采样点落在事件之前）；步 7 nt_code = 场景格 caret 与 wants 差一位的格表自相矛盾（产品按规格基线切分无误）。本组锁：动作锚原语与 runner 清锚、两路标锚点、doneOrder 读动作窗、斜杠路 branch 落定级 + 已转段三键合并落定、nt_code caret 对齐值（RA190-5 于 0.9.122 合流门改判：格随自动闭合退役清零、改锁 md_dual_state 未闭合负对照承接）。组号合流定号待组版（本线自编 [190]））"
 # RA190-1 动作锚原语：锚字段/标锚/动作窗
 # 三件在位 + runner 每步清锚恰一处。
@@ -2205,7 +2020,6 @@ fi
 # done 按下前各标一次 + 底表移除刷新景在
 # 移除前标一次（窗口内 derive 落序判读，
 # fix_bg_sheet_remove_stale_r2 增），多标
-# 少标皆漂移。
 if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 3 ]; then
   ok "RA190-2 标锚点恰三（slash/done 两路 done 前标锚 + 底表移除景标锚）"
 else
@@ -2235,13 +2049,9 @@ fi
 # 处置，R51）：nt_code 格所测的自动闭合机制
 # 已随双态整面退役（370ee693：DelimClose 整
 # 删、七格 + 夹具七段同批清零），原字面锁的
-# 对象不复存在——机制退役锁归 [185] DA185-R
-# （文件缺席 + 零残留）。本项改锁行为承接
-# 面：「未闭合 $ 不补闭合」由 md_dual_state
 # 景的未闭合公式负对照（no_delim_line）承
 # 接——负对照在位 + 场景注册在位，承接断链
 # 即红。血统：RA190 步 7 裁定（caret 5 格表
-# 对齐）→ 双态退役（格清零）→ 本改判。
 if has 'no_delim_line' "$UITESTALL" \
    && has '"md_dual_state"' "$UITESTALL"; then
   ok "RA190-5 改判：nt_code 格随自动闭合退役清零、未闭合负对照由 md_dual_state 承接"
@@ -2249,14 +2059,11 @@ else
   bad "RA190-5 承接断链（md_dual_state 未闭合负对照/注册缺失）"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190])"; else echo "FAIL"; exit 1; fi
 echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装机判读 fix_roundtrip_adjudicate_0992 §1.3 伴生定罪——斜杠 apply 置下的聚焦请求投递/清账皆异步，done 落在未清账窗口内时残留 focusBlockId 在辞焦后更新轮被重新投递、把已 leave 块拉回编辑（donecapsule expand 键盘重现、branch 恒 editing、须第二次 done）；根治 = 请求生命周期单点 EditorModel.revokePendingFocusRequest（收口即撤销：done 无条件形 + DidEndEditing/deleteBlock 目标限定形——目标限定防误杀拆/并/撤销迁移的新请求），消费面投递/清账形态逐字不动；组号 [191]（[190] 为同车裁定线 RA 组、合流时组版对账））"
 # FR191-1 撤销单点本体：EMODEL 内定义恰
 # 一处，函数体含三元组清账（focusBlockId/
 # pendingCaretOffset/pendingSelection-
 # Length）+ 撤销记行；清账点在 EMODEL 内
-# 恰二（restoreSelection 无目标收口 + 本
-# 单点），新增第三清账点即红。
 FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
 if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'focusBlockId = nil' "$EMODELALL")" = 2 ] \
@@ -2273,9 +2080,6 @@ fi
 # （revoke 行序在 sendAction 之前、无条件形
 # via=done）。改判（fix_native_123_verdicts_
 # 20261205 件 1，R51）：finishEditing 本体迁
-# EditorModel.finishEditingSession（Moment-
-# EditorAccessory.swift），取段改指新段、判
-# 据（行序）不变。
 FR191DONE="$(awk '/func finishEditingSession/{f=1} f{print} f&&/^    }$/{exit}' "$EVIEWALL")"
 FR191R="$(echo "$FR191DONE" | grep -n 'revokePendingFocusRequest(via: "done")' | cut -d: -f1)"
 FR191S="$(echo "$FR191DONE" | grep -n 'sendAction' | cut -d: -f1)"
@@ -2315,12 +2119,6 @@ fi
 # 潮）：ETEXT 内 focusBlockId 清账恰二处
 # （认领耗尽定账清 / didBeginEditing 意图退
 # 役）、EVIEW 内零清账；投递单点
-# consumeFocusRequest 与入窗补认领在位。
-# （fix_editor_tap_session 改判 3→2：旧三处
-# 中的两处成功路径清账——投递成功异步清与
-# 已聚焦落点异步清——即 0.9.115 意图早亡的
-# 清账点、已整组退役；成功路径退役收敛至
-# begin 单点，细粒度形态由 TF239-9 锁。）
 if [ "$(grep -c 'focusBlockId = nil' "$ETEXTALL")" = 2 ] \
    && [ "$(grep -c 'focusBlockId = nil' "$EVIEWALL")" = 0 ] \
    && grep -q 'private func consumeFocusRequest' "$ETEXTALL" \
@@ -2330,7 +2128,6 @@ else
   bad "FR191-6 消费面漂移（ETEXT nil=$(grep -c 'focusBlockId = nil' "$ETEXTALL") EVIEW nil=$(grep -c 'focusBlockId = nil' "$EVIEWALL")）"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191])"; else echo "FAIL"; exit 1; fi
 echo "[192] 结转格首跑红裁定锁（fix_carryover_adjudicate，0.9.92 装机首跑两红定级后修场景侧、产品码零改动：① home_scroll_perf 步 3 rows_sync_settled——对账行为「呈现行集变化时才发」的事件行、本步不产生变化，旧步窗等待靠步 2 同步播种阻塞主线程后的对账积压溢入（0.9.89 settle 103ms 即积压），SD 增量组装后积压排空不再可靠、且 count=0 空转必红（run 37ce7d94 实证步 1/2 ms=0、无快照行、步内零对账行）；改锚播种动作起点（步 2 记 seedWindowStart、步 3 自锚回读 DiagLog.today、firstFrameSettleMs 锚同步前移）+ count=0 明示豁免（不空等、量测不记）。② cover_bucket_direct 步 1——判读面为视图级实现面、旧形无任何步建立「夹具卡在视口内」前提（首跑实证：行集含夹具而面零注册、b0 零加载行、探针 miss）；prime/return 改经前提密封（编辑器/dest 先收）+ cover_row_present 行集分开判读 + revealCoverFace 揭示扫掠，判读强度不变。组号合流改判 [192]（本线自编 [191]；[190]=RA190、[191]=FR191 已定号），锁值/判据以本组为准）"
 BSCEN192="$(awk '/static func homeScrollPerfSteps/,/static func perfSeed/' "$BSCENALL")"
 # CA192-1 播种锚一写一读 + settle 量测锚
@@ -2369,7 +2166,6 @@ else
   bad "CA192-4 裸等残留（n=$(printf '%s' "$COVER192" | grep -c 'timeoutMs: 15000'))"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193])"; else echo "FAIL"; exit 1; fi
 echo "[194] 0.9.93 装机三格未决裁定锁（fix_adjudicate_0993_cells：格一 roundtrip 步 2 = 公式仓暖缓存前提未立（store 记行每键每进程恰一次、暖态下链事件永不发生，产品无罪）→ slashStep 步首清仓密封，前提由场景自建、断言逐字不变；格二 cover 步 3 = 产品路由错误（laneCache 按桶值分池、双桶同值 2048 判据恒真、两池实为一池 96MB、驻留收编直读错池落空，CV188 锁随机制改判为显式 lane，见 [188] 注）；格三 scroll 步 8 = 参考集口径错位（镜像派生集冒充 storage 真值）→ 真值改 storage 直读 + 差集逐 id 留账 + 镜像分叉降量测；附带格 G3 = undo 景末步补删目标块撤销判读（目标限定负对照同格）。组号 [194]（[193] 为并行线 fix_bg_transition_flash 预占，组版合流时其段落先行、本组随后））"
 # AJ194-1 格一清仓钩子 + 步首密封位（钩
 # 子摘条目 + 排队两面、调用在 beginMdEdit
@@ -2423,13 +2219,11 @@ else
   bad "AJ194-4 G3 格漂移（revokeDeleteStep refs=$(printf '%s' "$AJ194UNDO" | grep -c 'revokeDeleteStep()'))"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194])"; else echo "FAIL"; exit 1; fi
 echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格一 bg 闪白校准 = 采样器/应用帧率配置面（DisplayLink 未申请帧率范围 + Info.plist 未声明高刷支持，iPhone 钳 60Hz；用户确认低电量未开、环境压帧排除）→ 采样器显式申请 120Hz + plist 声明键 + 校准分检出/前提两面（premise_unmet 与 pale 检出分开）；格二 cover 步 3 读数 pin = pin ∧ cover 并存、探针 pin 先行遮蔽池态（量法）→ 封面探针改池直读 probePoolImage、pin 并存另报，via 语义不动；格三 scroll 步 7 = 场景前提（种子 i%25 置顶、夹具首篇开局 pinned，旧形假设未置顶 + 绝对计数归因）→ 基线锚归因 + 期望由掀后实测状态派生 + 复用不变量 built<=2，产品增量机制真机逐值证成、无罪。组号 [195]（[193]/[194] 已占））"
 # AJ195-1 格一帧率申请 + 高刷声明 + 校准
 # 两面分判（申请在采样器单点 start()、
 # 声明键在构建脚本 plist 恰一、校准断言
 # 名分立 + premise_unmet 标注在位、旧揉
-# 合名 sampler_calibration 退役零残留）。
 AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum UITestScenarioBgFlash/' "$UITESTALL")"
 if printf '%s' "$AJ195SAMPLER" | grep -q 'preferredFrameRateRange' \
    && printf '%s' "$AJ195SAMPLER" | grep -q 'CAFrameRateRange(minimum: 80' \
@@ -2474,7 +2268,6 @@ else
   bad "AJ195-3 格三步 7 漂移（base1=$(printf '%s' "$AJ195S7" | grep -c 'assembleCount() > base1'))"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195])"; else echo "FAIL"; exit 1; fi
 echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格一 cover 步 5 via=disk = 量法前提证伪（注册条目消失≠新一轮 load——加载器跨视图注销/重实现存活、步 5 所读 via 为步 1 首载陈值；run b9ddc88c Diag 时间线对读：注销 …478643/重注册 …478668 后至 run 终零 load 行、run 后新鲜面首载 via=cover sync=1）→ via 分支键改 Diag load 账（会话收口锚 = 末个 IMG pin end 配平、锚后首个 IMG present 定回程 load），coverFaceGone 记账退役零残留；格二 scroll 步 9 editor_settled 超时 = 判据构造不可达（CREATE settle 只为刚新建的那篇发：Library.createTrace 单槽、EditorModel.init 按 id 认领即清；种子 create() 连铸后槽内只剩末篇痕、本步开 count/2 篇在 count>=3 永等不到，非开篇慢）→ 落定判据改普通开篇证据对（TRANSITION kind=open 行 + 在席登记），openMs 以证据行 ts 量、口径不变。两格产品皆无罪、断言强度不降）"
 # AJ196-1 格一 via 改判（分支键 = Diag
 # load 账：pin end 收口锚 + 锚后 IMG
@@ -2507,7 +2300,6 @@ else
   bad "AJ196-2 格二步 9 判据漂移（trans=$(printf '%s' "$AJ196S9" | grep -c 'TRANSITION id=') create=$(printf '%s' "$AJ196S9" | grep -c 'CREATE settle'))"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196])"; else echo "FAIL"; exit 1; fi
 echo "[197] 语言即时刷新机制锁（fix_i18n_live_refresh：0.9.95 真机实报——语言切走切回后设置页文字大小展开块整块冻结旧语言；定因 = 该子树 body 内经 Lang.t 现读文案却未持 LangStore 观察，父级（SettingsView）重演算时其入参零变更、子树被 SwiftUI 跳过。根治 = 全 App 规矩收口：凡 body 内消费 Lang.t/Lang.tf 的 View/ViewModifier 必持 LangStore 观察（@EnvironmentObject/@ObservedObject），普查 14 处缺失全量补齐（TextSize 三件/块视图六件/EditorHeader/CardEditSheets/BridgeSettings/ChromeView/WatchdogBar/开屏图标）；非 View 消费（SlashCmd/Weather.Now 计算属性、TitleTextField representable 经 updateUIView 刷占位）为裁定豁免、不入本锁。字体跟随审计同批：UIFont 构造单点 FontFactory 不变，锁外白名单仅 capsuleHeight 量测基准 2 处；.system(size:) 无显式 weight 形态经环境 legibility 跟随、不算绕开，带 weight 形态锁外出零。组号 [197]（[196] 已由 0.9.96 线占））"
 # IL197-1 消费面观察全覆盖（结构扫描：
 # View/ViewModifier 结构体内含 Lang.t/tf
@@ -2576,7 +2368,6 @@ fi
 # 直造仅 capsuleHeight 量测基准白名单 2 处；
 # .system(size:weight:) 显式字重形态外出零）。
 # 白名单文件改判：capsuleHeight 随页眉拆分迁
-# MomentEditorHeader.swift，直造恰落该文件、
 # 计数 2 与 SYSW 0 判据不变。
 FONTOUT=$(for f in ./*.swift; do
   [ "$f" = "./MomentFontFactory.swift" ] \
@@ -2660,7 +2451,6 @@ else
   bad "IL198-1 键值覆盖有缺（见上清单）"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198])"; else echo "FAIL"; exit 1; fi
 echo "[199] 图文卡种子占位文走键锁（fix_seed_placeholder_i18n，用户 2026-12-01 裁定双端同改走键：图文卡/图文行斜杠建卡的种子占位文旧为双端硬编码字面量落数据——原生 MomentEditorModel 与 Web ops.rs 各一份、恒中文；改判写入时经语言包键 media.imgtext_seed / media.imgtext_row_seed 按当前语言解析（与标题回退 editor.untitled 落盘同式）、落盘仍为纯文本、双端文档形态不变，存量文档已落盘字面量是用户内容不在本锁面。组号 [199]（[197]/[198] 为先行合流的 fix_i18n_live_refresh 占用））"
 # SP199-1 字面量零残留（两端落码文件）+
 # SP199-2 双端写入点经键解析在位。

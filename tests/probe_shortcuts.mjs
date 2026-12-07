@@ -2,12 +2,10 @@
 //  / 聚焦搜索（输入框挂载且获焦，输入后 Esc 走输入自身
 //    收起路径）；n 新建（打开编辑器）；j/k 行焦点移行
 //    （activeElement 逐行走）；Esc 子页返回（设置→列表、
-//    速览→设置）；输入守卫（搜索框内打 n 只进查询词、不
-//    新建）。Diag 逐键留痕。
 // 用法：node probe_shortcuts.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

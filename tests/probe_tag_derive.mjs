@@ -2,17 +2,12 @@
 // （fix_web_tag_derive_concat_20261204）。
 // 病史：原生 hashtag 全链线宿主实测坐实——派生只扫
 // 段落首个子节点文本时，斜杠插入产生的分段形（# 与
-// 后续字分属不同 run、落盘不合并）在卡面漏检、更会
-// 呈截断错值；原生已换段落行内文本拼接取材根治。
-// Web summarize_uncached（list.rs）为首子取材同构实
-// 现、跨端文档（ZIP 导出导入）在 Web 卡面同病。本
-// 探针锁修复后形态：分段三变体卡面胶囊逐值命中、
 // 单 run 对照不回归、无标签面负对照恒空。
 // 用法：node probe_tag_derive.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -46,7 +41,6 @@ const TS = '2026-01-01T00:00:00.000Z';
 // 过去30天/N月）、同组文本卡 >2 即折叠只露首卡（原版
 // 既有形态），卡面实读须逐篇各落一桶。日期按相对今天
 // 的偏移派生（2026-12-06 改判：写死日期跨期后三篇同落
-// 过去7天桶被折叠、卡面读不到，系探针日期漂移非产品缺陷）。
 const OFFSETS = [0, 1, 3, 10, 60];
 const day = (d) => new Date(Date.now() - OFFSETS[d - 1] * 86400000).toISOString();
 const para = (id, children) => ({ id, type: 'paragraph', children });

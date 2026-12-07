@@ -2,15 +2,12 @@
 // 既有覆盖：probe_run_host 锁原生跨段选区 replaceRange 与
 // 跨段删除落模型、probe_bridge_input B-8 锁跨段粘贴、
 // probe_slash_anchor K5 锁跨卡删除原子存活、
-// probe_canvas_focus 锁跨段拖拽不被画布路由拽塌。缺口：
-// 复制/剪切的剪贴板产出（跨段文本拼接形态）、真实拖拽
-// 跨段选区的端点、跨 MD 渲染块选区复制、键盘退格跨段删
 // 除的用户路径。本探针补此四面，不重复 replaceRange 断言。
 // 用法：node probe_char_selection_span.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

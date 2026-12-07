@@ -2,33 +2,12 @@
 // B-3 根治验收）。2026-12-03 Web 合流批随迁：编辑保存
 // RPC 已由 B-7 改 save_memo（单篇增量），本探针判据的
 // cmd 名与成功行口径同步改判（机制不变：超时/拆除/
-// re-init 三行与旧 save_sync 口径同构）。旧形态下 Worker 被浏览器回收/终止后，
-// 在途 RPC 永久挂起、无错误事件、bridge() 只判存在不判
-// 存活——保存可静默卡死整会话。本探针在 dual（SQLite
-// 双写）形态下实证新机制四步：
-//   K1 正常路径：首启基线 save_memo 成功 + reload 二启
-//      走 SQLite 桥 load（Diag load source=sqlite；全新
-//      档首启两后端皆空走种子路径、不记 load 行，故 load
 //      判据置于二启）、行为零变化基线；
-//   K2 杀桥：经 Playwright workers() 找到 storage-
-//      worker 并在 Worker 内 self.close()（模拟浏览器
-//      回收——主线程收不到任何错误事件，正是旧形态的
-//      盲区）；
 //   K3 有界失败：再次键入触发的 save_memo 必须在写面
-//      超时（60s）内以 Diag「rpc timeout cmd=save_memo」
-//      +「bridge teardown: rpc timeout」两行落地，不许
-//      无限挂起；
-//   K4 新桥恢复：再键入 → rpc 经存活检查重建桥、
-//      re-init 门补跑 init（Diag「bridge re-init before
-//      save_memo」），随后 save_memo 成功行出现在拆除
-//      行之后——后续请求走新桥成功。
 // 全程不得有 wasm trap（pageerror 含 unreachable /
-// moment_panic_v1 非空即红）。
 // 用法：node probe_bridge_kill.mjs [baseURL|distDir]
-//   baseURL（http 开头）= run_all 门禁口径；distDir 或
-//   省略时自带 COOP/COEP 静态服务（默认仓内 dist）。
-// 注意：K3 含 60s 写面超时等待，本探针总时长约 2 分钟。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,7 +36,6 @@ if (!BASE) {
   await new Promise((r) => server.listen(8179, '127.0.0.1', r));
   BASE = 'http://127.0.0.1:8179/';
 }
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

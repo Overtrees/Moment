@@ -1,24 +1,18 @@
+// 波次2 W3 探针合并（2026-12-07 退役审计 §1.3）：drag_handle 并入 drag_pickup。
+// 各段原文整段包为 async 函数顺序执行，断言零删、判据不变；
+// 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
+import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+async function seg_drag_pickup() {
 // 探针（Rust）：块排序「iOS 桌面式长按拾起」验收——
 // ① 无拖柄元素（挂载/悬停）② 触屏长按拾起跟指误差
 // ③ 兄弟 FLIP 链位移与 --motion-reorder 曲线 ⑤ pointer-
 // cancel 取消复位 ⑥ 桌面分流（文本快拖选词/hold 拾起、
-// 原子块 6px 拾起；覆盖卡拾起弹菜单、原地松手留存、
-// Esc 关闭——卡片交互专项）⑦ 边缘静止自动滚动 ⑧ 拾起
 // 定形（视觉面驱动动态适配，用户 2026-11-23 裁定，
-// supersede b311293 盒级等距内收与 fab40b5 抓握点原点
-// 等比缩放）：拾起框 = 块视觉面四边外扩 4px、框半径
-// = 视觉面半径 + 4（同心嵌套），由单元 ::before 按桥
-// 写入的 CSS 变量几何绘制；缩放以视觉面中心为原点、
-// 双轴 scale=(面边长-8)/面边长（钳制 ≥0.9）；抓握点
-// 局部比例不漂移（平移补偿）；无视觉面的文本块拾起
-// 框半径归零。逐块型全矩阵断言见 probe_lift_surface
-// （本探针 ⑧ 只守 tc01/tc05/tc07 三个代表块的新口径
-// 不变量）。Chromium 口径。
-import { chromium } from 'playwright-core';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 const url = process.argv[2] || 'http://localhost:8214/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -60,8 +54,6 @@ async function openMemo(page, title) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 1500ms 是首个按压（mouse.down 拾起/拖拽）前的唯一就
   // 绪等待，编辑根动画未落定时几何与命中皆可漂。整替为
-  // 等 #mn-splash 退场 + 编辑根动画落定（条件轮询、上
-  // 限 15s），与 card_menu pressCardStart 同口径。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -176,11 +168,6 @@ await scrollUnitIntoView(page, 'tc02');
 // 素 rect 的几何中心作拖拽行——多行段行高（≈27px）远大
 // 于字形高（17px），中心 y 易落在行间空隙；无头
 // Chromium 对空隙起拖只放光标不建选区（anchor 随指针
-// 漂移、selLen 恒 0），与产品无关（同页对照：沿首行字
-// 形 rect 拖拽 selLen 立得、产品选区机能无恙；CSS
-// grid/column-count/user-select 逐项对照均无关）。改沿
-// 段首文本行的字形 rect 拖拽——真人拖选起手必落在文字
-// 上，此为该手势的真实模型。
 const t2 = await page.evaluate(() => {
   const el = document.querySelector('[data-bid="tc02"]');
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -408,7 +395,6 @@ ok('② 长按 480ms 后拾起', (await liftedBid(p2)) === 'tc01');
 // transform 的双轴缩放分量——scale 应为 (视觉面边长
 // -2×4px)/面边长（极小边按轴钳制 ≥0.9）；拾起框
 // （::before）↔ 视觉面渲染矩形的四边间隙应恒为 4px、
-// 两两差 ≤1px（偏心抓握的补偿不变量在 ⑤b 双轴判定）。
 await p2.waitForTimeout(450);
 const liftGeom = await p2.evaluate(() => {
   const el = document.querySelector('[data-wrapbid="tc01"]');
@@ -506,7 +492,6 @@ ok('⑤ Diag 有 drag cancel', diagAfter.includes('drag cancel'));
 // 35%）拾起落定后，抓握点在浮块内的局部比例与原位一
 // 致——以视觉面中心缩放产生的位移已由 translate 补
 // 偿承担（补偿对任意参考系同立：被抓点在仿射下不动），
-// 缩放归面心、跟随归平移的解耦在此双轴判定。
 await scrollUnitIntoView(p2, 'tc05');
 const a5b = await unitRect(p2, 'tc05');
 const g5x = a5b.x + a5b.w * 0.3;
@@ -577,4 +562,91 @@ await ctx2.close();
 
 await browser.close();
 L(fails === 0 ? 'DRAG PICKUP ALL PASS' : `DRAG PICKUP ${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+return (fails === 0 ? 0 : 1);
+  return 0;
+}
+
+async function seg_drag_handle() {
+// 探针：无拖柄回归——iOS 桌面式长按拾起重构后，DOM 中
+// 不得再生成 .blk-drag-handle（挂载后、点按聚焦后、桌面
+// 悬停后各查），Diag 不得再有 drag handle 行（op 已改名
+// drag）。前身为拖柄遮字量测探针，契约随重构更新。
+const url = process.argv[2] || 'http://localhost:8411/';
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const L = (...a) => console.log(...a);
+let fails = 0;
+const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const handleCount = (page) => page.evaluate(() => document.querySelectorAll('.blk-drag-handle').length);
+
+// ---------- 触屏：新建空备忘 ----------
+const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForSelector('.list-item', { timeout: 20000 });
+await page.evaluate(() => {
+  const card = [...document.querySelectorAll('.list-item')].find((e) => (e.querySelector('.item-title-text')?.textContent || '').includes('新建笔记'));
+  (card || document.querySelector('.list-item'))?.click();
+});
+await page.waitForSelector('.editor-body', { timeout: 10000 });
+await page.waitForTimeout(1800);
+ok('触屏新建备忘挂载后无拖柄元素', (await handleCount(page)) === 0);
+// 点按首段（聚焦）后仍不得有拖柄元素
+const pt = await page.evaluate(() => {
+  const u = document.querySelector('.editor-body [data-bid]');
+  const r = u.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+});
+const cdp = await ctx.newCDPSession(page);
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y, id: 1 }] });
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+await page.waitForTimeout(800);
+ok('触屏点按聚焦后无拖柄元素', (await handleCount(page)) === 0);
+const diag = await page.evaluate(() => (localStorage.getItem('moment_diag_v1') || ''));
+ok('Diag 无 drag handle 行', !diag.includes('drag handle'));
+await ctx.close();
+
+// ---------- 桌面：hover ----------
+const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+const p2 = await ctx2.newPage();
+p2.on('pageerror', (e) => L('PAGEERROR(d)', String(e).slice(0, 200)));
+await p2.goto(url, { waitUntil: 'load' });
+await p2.waitForSelector('.list-item', { timeout: 20000 });
+await p2.evaluate(() => {
+  const card = [...document.querySelectorAll('.list-item')].find((e) => (e.querySelector('.item-title-text')?.textContent || '').trim() === '周末看展记录');
+  card?.click();
+});
+await p2.waitForSelector('.editor-body', { timeout: 10000 });
+await p2.waitForFunction(() => document.querySelectorAll('.editor-body [data-bid]').length > 0, null, { timeout: 10000 });
+await p2.waitForTimeout(1200);
+ok('桌面挂载后无拖柄元素', (await handleCount(p2)) === 0);
+const um = await p2.evaluate(() => {
+  const body = document.querySelector('.editor-body');
+  const firstUnit = (parent) => {
+    for (const c of parent.children) {
+      if (c.classList.contains('editor-column')) { const r = firstUnit(c); if (r) return r; continue; }
+      return c;
+    }
+    return null;
+  };
+  const u = firstUnit(body);
+  const r = u.getBoundingClientRect();
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+});
+await p2.mouse.move(um.cx, um.cy);
+await p2.waitForTimeout(500);
+ok('桌面悬停后无拖柄元素', (await handleCount(p2)) === 0);
+await ctx2.close();
+await browser.close();
+L(fails === 0 ? 'NO-HANDLE ALL PASS' : `NO-HANDLE ${fails} FAILURES`);
+return (fails === 0 ? 0 : 1);
+  return 0;
+}
+
+let __fails = 0;
+console.log('===== SEG drag_pickup =====');
+try { __fails += (await seg_drag_pickup()) ? 1 : 0; } catch (e) { console.log('SEG drag_pickup ERROR', String(e).slice(0, 300)); __fails++; }
+console.log('===== SEG drag_handle =====');
+try { __fails += (await seg_drag_handle()) ? 1 : 0; } catch (e) { console.log('SEG drag_handle ERROR', String(e).slice(0, 300)); __fails++; }
+console.log(__fails === 0 ? 'ALL PASS' : `MERGED FAILURES: ${__fails}`);
+process.exit(__fails === 0 ? 0 : 1);

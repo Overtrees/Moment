@@ -2,40 +2,11 @@
 // 病史：.backup-toast（撤销/状态/导出三面共用）与外壳两条
 // （#mn-swupd / #mn-rescue-bar，进场关键帧经 verify §13(v)
 // 与 toast 逐值同体）的进场 translateY(24px) 超出其静止底
-// 距的恒定保证间隙（bottom = env + 16px 中只有 16px 是恒
-// 定值）：进场初帧条底边被推过安全带下界——env=0（标签
-// 页形态）时出屏 -6.4px、52% 不透明度时距屏底仅 5.4px；
-// env=34（standalone）时侵入安全带 6.4px——即「弹出时底
-// 部实心栏」，与 2026-11-23 确认底表进场位移定案同型。
-// 修复：行程 24px → 12px（时长/曲线/缩放/淡入不变），全程
-// 底边间隙 ≥ env + 约 5px。
-// 本探针锁机制（两档 inset × 三个面）：
-//  ① 真实路径：CDP 触摸左滑删除种子篇 → 撤销 toast 出现；
-//     外壳两条按外壳脚本同法合成挂载（样式取被测页的
-//     index.html 内联 <style>，即真实级联）。
-//  ② WAAPI 定格进场帧 t ∈ {0,10,20,30,45,60,90,130,180,
-//     219}ms，逐帧量底边间隙 bottomGap：
-//     (a) 全帧 bottomGap ≥ inset − 0.5（永不出屏/不跌破
-//         安全带下界）；
-//     (b) 不透明度 ≥ 0.3 的帧 bottomGap ≥ inset + 8（可见
-//         期始终退出安全带并留设计间隙）。
 //     修复前基线必红（负对照）：env=0 t=0 gap=−6.4 违 (a)、
-//     t=30 gap=5.4 违 (b)；env=34 t=0 gap=27.6 违 (a)。
-//  ③ env=34 档落定帧像素校验（差分量法）：显/隐 toast 两
-//     截图在安全带内作差，toast 本体像素须为零——静止底距
-//     若回归入带，此帧满不透明度下差分必抓。进场早期帧不
-//     做像素判：侵入帧不透明度 ≈0.13、且背后常为近白卡片，
-//     差分量级低于噪声阈（实测 worstΔ=0 误绿）——该面无阴
-//     影、绘制严格限于 border-box，进场期以 (a)/(b) 的盒
-//     几何为全真相，不用不可靠的像素量法充数。
-//  ④ 落定态：bottomGap == inset + 16（±0.6）、computed
-//     bottom == (inset+16)px、toast 文案/撤销钮在场。
-// Chromium 口径（box），WebKit 终判留真机格（本案机制为
-// 几何量、与引擎无关；box WebKit 无 inset 注入面）。
 // 用法：node probe_undo_toast_safearea.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -79,7 +50,6 @@ async function bandPixels(page, tag, inset) {
   // 一张，两图在安全带内逐像素作差——差值即 toast 本体在
   // 带内画的像素（页面内容两帧相同、不入差分）。带内须
   // 零差分像素。直接比根底色会被带内页面内容（卡片/标题
-  // 本就流过安全带）误红，故不用绝对值口径。
   const sel = '.backup-toast.has-action';
   const shotA = await page.screenshot({ type: 'png' });
   await page.evaluate((s) => { document.querySelector(s).style.visibility = 'hidden'; }, sel);
@@ -137,9 +107,6 @@ async function runRegime(inset) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 1000ms 后即以 CDP 触摸串左滑删除，落在 #mn-splash
   // 覆盖窗内时触点被覆盖层吞（与 delete_undo 同型）。整
-  // 替为等覆盖退场（条件轮询、上限 15s；列表页无
-  // #editor-root、该条为空安全）。toast 几何量测在删除
-  // 流之后、与本门无涉。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');

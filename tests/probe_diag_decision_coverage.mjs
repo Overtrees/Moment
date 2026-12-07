@@ -2,15 +2,9 @@
 // 红线第 8 条 Web 版的检测路径之一）。驱动三条本批新增的
 // 决策记行并在 Diag（localStorage moment_diag_v1）中断言：
 //  A 深链未命中：?open=<不存在 id> 冷启 → APP
-//    "deep link open=<id> -> miss (not found or recycled)"
-//  B 开屏时间线 reason：冷启后 SPLASH
-//    "phase timeline t=<n> reason=<anim|mirror|reduced|noel>"
-//  C 同语言跳过：设置 → 语言页 → 连点两次 English（首点
-//    可能真切换、次点必同语言）→ LANG
-//    "apply en-US skipped: already current"
-// 自带静态服务（COOP/COEP 同 probe_rescue 口径，SQLite
 // WASM 需跨源隔离）。用法：node probe_diag_decision_coverage.mjs [distDir]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +17,6 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 }
 const PORT = 8147;
 const BASE = `http://localhost:${PORT}/`;
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };

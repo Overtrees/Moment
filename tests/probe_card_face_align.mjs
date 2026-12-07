@@ -2,36 +2,10 @@
 // （align_card_face_text_image，2026-12-04 用户令）。
 // 病史：用户真机截图（原生首页）指认——文本卡标题恒比
 // 图片卡早截断、标签胶囊单枚文本口径两卡不一。定因
-// （双端同构）：标题侧 .item-title-text 写死
-// max-width:60%（以 .item-title-main 为基数，有标签时
-// ≈30% 行宽），图片卡 .img-card-title-text 无此上限
-// （标题区全宽）；胶囊侧宽屏 .container .item-tag 上限
-// 100% 而图片卡 calc(50% - 2px) 分叉、窄屏两卡均无单枚
-// 上限（长标签整枚占满标签区、无省略截断）；另探针实
-// 证图片卡 .t 行 flex 分布非对称（标题按内容基准、标
-// 签区 basis 0）——标题内容超行宽时标签区被压至 0 宽、
-// 胶囊成碎条（原生同面为两区对半定额、无此塌陷）。
-// 修复：标题 max-width 收敛 100%、.img-card-title-text
-// 改 flex:1 1 0% 与文本卡同分布对半、胶囊单枚上限收
-// 敛 calc(50% - 2px) 单点（窄屏 .item-tag 一条、宽屏
-// .container .item-tag 一条，图片卡同值声明删除）。
-// 本探针锁（样式级联取源树真实 styles 五件、按生产
-// concat 序挂载；DOM 按生产 list.rs 同构；同标题同
-// 标签同落两卡对照）：
-//  窄屏（393）：① 文本卡标题渲染宽 == 其标题区全宽
-//    （截断点由区宽决定、不再被 60% 提前）；且与图片卡
-//    标题渲染宽差 ≤2px（同内容同截断）；两卡标题均真
-//    截断（scrollWidth > clientWidth，证对照有意义）；
-//    ② 每枚胶囊两卡渲染宽逐枚相等（±1px）、且 ≤ 标签
-//    区宽 50%+1；长标签胶囊真截断（scrollWidth >
 //    clientWidth）；③ 负对照：旧口径克隆（标题内联
-//    max-width:60%、胶囊内联 max-width:none）须呈现
-//    标题更窄、首枚胶囊更宽——量法咬得住缺陷本体。
-//  宽屏（1280，.container 网格）：④ 两卡胶囊 computed
-//    max-width 逐 px 相等且 == 标签区宽 50%−2px（±1.5）；
-//    每枚渲染宽逐枚相等（±1px）。
 // 用法：node probe_card_face_align.mjs
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -94,7 +68,6 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

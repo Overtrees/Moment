@@ -2,20 +2,12 @@
 // 背景：原版头像为 <button aria-label="更换笔记头像">，
 // Rust 此前为 <label> 包 #file-avatar（靠 label 原生唤起）。
 // E-8(a) 已给 label 补 aria-label；E-8(b) 把形态复原为
-// button、点击经 eval 唤起 #file-avatar（与 #file-media
-// 唤起同路径）。关单条件 = 本探针实跑通过：
-//  ① 头像控件为 BUTTON 元素且 aria-label 正确；
-//  ② 点击后 filechooser 被唤起（eval click 链成立）；
-//  ③ 经 chooser 选图后头像 img 出现（pick_avatar 全链）。
-// 口径说明：本探针为 Chromium 口径，证「点击→选择器→
-// 落图」链完整；Safari 瞬时激活（eval click 是否被
 // WebKit 认作用户手势）Chromium 测不出，终判在真机
-// /WebKit——若真机不过，回退 label + aria-label 等价
 // 收口并在 TESTING.md 登记。
 // 用法：node probe_avatar_button.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

@@ -3,13 +3,13 @@
 // 夹具口径：tests/fixtures/web-smoke.zip（make_web_smoke_fixture.py）；
 // 仓库外 real_backup.zip 仍为可选外检 T-2，本冒烟不再硬依赖。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 const url = process.argv[2] || 'http://localhost:8096/';
 const zip = fixture('web-smoke.zip');
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 const page = await ctx.newPage();

@@ -2,12 +2,12 @@
 // 屏是 Dioxus 页面、挂载后出现、就绪+动效后消失）→ 深
 // 色模式令牌 → 图片页开关
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const errors = [];
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);

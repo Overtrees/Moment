@@ -2,17 +2,11 @@
 // 覆盖：列表行长按进多选（450ms）、编辑器块触摸长按拾起
 // （480ms）、桌面文本块 hold 拾起（280ms）。触摸经 CDP
 // Input.dispatchTouchEvent 真实派发（pointer→touch→兼容
-// mousedown/mouseup/click 整串由浏览器生成）；页内采样
-// 器以 25ms 间隔记录被按元素的呈现时间线，Node 侧判读：
-//  · 按下即时反馈：pointerdown 后 ≤120ms 按压呈现出现
-//  · 渐进指示：武装期 --press-p 计算值单调推进
-//  · 触发确认：触发时点合规格 + 震动调用/确认呈现 在场
 //  · 负对照：短按不触发、纵滑不误触、移动取消武装、
-//    触发后兼容 click 不误开
 // 用法：node tests/probe_longpress_feel.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -208,11 +202,6 @@ if (b1) {
   // 量法改判（批七修复线，量法复审账）：旧法 u.focus()
   // 对 RunLine（非 contenteditable 本体、宿主才可聚焦）
   // 调用是空转——光标从未进块，按压机 caretInUnit 否决
-  // 无从触发、长按照常拾起（产品否决机制本身无恙：
-  // B2 窗口的 press cancel 决策行即其在岗证据）。改走
-  // 真实编辑态建立：先点入该块（宿主获焦、光标落块内
-  // 并断言在位），再长按验不拾起；点位取首文本行字形
-  // rect（同 drag_pickup ⑥a 改判，避行间空隙落点）。
   const b3 = await page.evaluate(() => {
     const u = [...document.querySelectorAll('.editor-body [data-bid]')].find((e) => e.isContentEditable);
     if (!u) return null;

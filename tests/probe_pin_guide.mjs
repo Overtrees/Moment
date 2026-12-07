@@ -2,30 +2,10 @@
 // 种子层：demo_guide「使用指南」改为种子置顶篇，原种子
 // 置顶 demo_home「装修踩坑清单」改为不置顶。存量层：种子
 // 只在首启写入、用户存量早已落盘，加载期 seed_pin_swap
-// 在两篇均为种子原形（标题+正文逐值一致、非待删）且
-// demo_home 仍置顶 / demo_guide 仍未置顶时一次性互换
 // pinned 并写回收敛 + Diag 行；用户已自行改过置顶或任一
-// 篇被编辑/删除则不干预（数据主权口径）。
-// 夹具 = fixtures/stock_seed_oldpin_persisted.json——改版
-// 前种子构造器（sample_data_at）直出的落盘形态原文（6 篇，
-// guide 未置顶 / home 置顶），非手写镜像。
-// 沿革（feat_web_recycle_bin）：删除模型改回收页两态后，
-// 种子 guide 的 dg3 段文案换新，加载期 seed_guide_refresh
 // 在 pin 互换之前把未被用户动过的存量 guide 原地刷新
-// （原生 guide-refresh 的 Web 等值）。2026-12-06 pre_dg13
-// 旧形变体：夹具无 dg13，刷新整 doc 换新种子原形（dg3 新
-// 文案 + 补 dg13），不再只改 dg3 一字。加载期另盖
-// seedDemoBackfilled 戳（存量无戳残面）。场景 B 期望 =
-// 夹具翻两处 pinned + guide 整 doc 换新原形 + 信封盖戳，
-// 其余逐值不变；刷新/互换 Diag 在场，boot2 双幂等。
-// 场景：A 新种子首启（无存量）——置顶组为使用指南、装修
-// 踩坑清单不在置顶组；B 旧存量启动——Diag 互换行在场、
-// 盘上 guide/home pinned 互换且其余字段与其余篇逐值不变
 // （完整性断言）、boot2 幂等不再互换；C 用户已自行取消
-// home 置顶的存量——不干预（无互换行、盘上 pins 不变、
-// 无置顶组）。
 // 用法：node probe_pin_guide.mjs [distDir]
-//   默认 rust/apps/web/dist；自带静态服务（需同源种子页）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -149,10 +129,6 @@ const waitGroups = async (page, timeout = 15000) => {
 // 应同源，但比较口径不押在键序上。另把「值为 null 的键」
 // 与「键缺席」视为等价：Node.meta 是 Option<Value>，种子
 // 构造写的 Some(Null) 序列化为 "meta": null、解析回 None
-// 后写回即省键——这是模型往返的既有口径（任一写回触发
-// 皆然、与置顶互换无关，2026-11-25 本探针首跑实证：差
-// 异仅 demo_music 四个 musicCard 节点的 meta 键存废）。
-// 等价只限 null↔缺席，任何非 null 值的增删改照样判红。
 const canon = (v) => {
   if (Array.isArray(v)) return v.map(canon);
   if (v && typeof v === 'object') {

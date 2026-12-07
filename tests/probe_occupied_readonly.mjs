@@ -2,34 +2,16 @@
 // open）：占用态只读打开全链实证——
 //   R1 进入：同 context 双页，页1 导入微型包（3 篇 3 附
 //      件）持锁；页2 占用页长等待阈值（120s）前「只读打
-//      开」钮缺席、阈值后与导出钮同拍在场；点只读打开 →
-//      占用层卸载、只读横幅在场（专属文案「只读模式：…
-//      修改不会保存」）、列表呈现镜像 3 篇、Diag
-//      enter_readonly source=occupied memos=3。
 //   R2 零写负对照：只读态内两路写尝试——① 编辑器改字
-//      保存（save_backup_delta 面）须被门面拒（Diag
-//      write_blocked source=occupied-open）；② 备份页再
-//      导入（save_all 面）须无 IMPORT ok 落地。两路后
-//      IDB 镜像指纹（meta + 篇序内容指纹 + 附件数）与进
-//      入前逐值相等——库字节零变化以对账证、不以 UI 观
-//      感证。
-//   R3 接管恢复：关闭页1（持有方释放）→ 看守探得接管
-//      （Diag readonly takeover available）→ 横幅重开钮
-//      出现 → 点之整页重载 → 只读横幅与占用层皆缺席、
-//      编辑保存 save_memo 成功行落地（可写恢复实证）。
-//   全程页2 无 wasm trap（pageerror 含 unreachable 即
-//   红）。
 // 用法：node probe_occupied_readonly.mjs <base>
-//   阈值等待使总时长约 3.5–4.5 分钟（与 B-5 镜像探针同
-//   量级）；夹具 gen_b8_big_backup.py 同目录。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -164,9 +146,6 @@ await p2.waitForSelector('.list-item', { timeout: 30000 });
 // 3 篇夹具同日（6/1）只呈 1 张卡 + 「展开 3 条」，直数
 // .list-item 恒为 1、非呈现缺失；折叠切换钮的命中不在
 // 文本叶节点上、程序化展开不可靠。故量法 = 呈现文本
-// 对账：首篇标题在场 + 组计数「展开 3 条」（组内篇数
-// 由应用自身渲染），与 Diag enter_readonly memos=3、
-// R2 指纹直读 IDB 三方互证呈现完整。
 const listText0 = await p2.$eval('.page-current', (e) => e.innerText);
 ok('R1 列表呈现镜像篇目（标题+组计数对账）',
   listText0.includes('B8 量测篇 0') && /展开\s*3\s*条/.test(listText0),
@@ -178,8 +157,6 @@ ok('R1 Diag enter_readonly 行', await waitDiag(p2, /enter_readonly source=occup
 // 写尝试①：编辑器改字保存（delta 面）。判据双证：
 // write_blocked 是 log_once 去重行（加载期归一写回若先
 // 被拒会先行消费该行），故以「本笔必记的 EDIT save err
-// 新行（尝试偏移后）」证本笔被拒、以 write_blocked 全
-// 程存在证门面记账在位。
 const diagOff = (await diagLines(p2)).length;
 await p2.locator('.page-current .container .list-item, .page-current .container .img-card').first().click();
 await p2.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });

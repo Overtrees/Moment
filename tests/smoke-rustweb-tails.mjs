@@ -2,16 +2,8 @@
 // ① 音乐卡状态机（loading 骨架 / error / ready，不再是附件文件行）
 // ② 编辑器背景系统（html/body 背景延伸 + body::before 顶部静态渐隐渐变，白带根治定案：无 JS 按滚动改写）
 // ③ 列表预览剥 Markdown 源码（原版 stripMarkdownForPreview 口径）
-// ④ 标题编辑（聚焦输入 / 失焦截断 10 字+… / 清空变无标题）
-//
-// 关于 ③ 的断言口径（与原版算法逐字仿真核对过）：原版是先把各段
-// children[0] 文本以空格 join 再整体 strip，行首锚点 (^|\n) 对每段
-// 首行不生效（被 join 的空格挡住），故 allblocks 夹具卡面会保留
-// 「> [!NOTE]」段首残片——这与原版自身输出一致（1:1 口径），不断言
-// 其消失；断言的是围栏整体吞掉（无 ```、无代码原文、出现「代码块」
-// 占位）、段内第二行起的行首标记被剥（无「> 注释」等）。另造一份
-// md 段落位于文首的备份，断言完全剥净的形态（无「> [!NOTE]」等）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 // 造一份「md 源段落位于文首」的备份 zip（测预览剥净形态）
 execSync(`python3 - <<'PYEOF'

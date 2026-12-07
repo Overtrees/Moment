@@ -2,37 +2,7 @@
 // 根因（2026-11-24 晚定因 proven）：列表按 updatedAt 排序、
 // 分组标签按 createdAt 派生，build_groups 旧实现只做连续
 // 成组——任一备忘被编辑过（updatedAt 顶到近期）两序即分
-// 叉，同一标签在序列中复现（如 过去7天…过去30天…过去7
-// 天），产出两个同标签分组；列表以 g-{label} 为键控 key，
-// 兄弟键重复违反 Dioxus 键控 diff 的键唯一不变量，换批
-// diff 损坏 mount 表：真机 panic `invalid key @
-// dioxus-core diff/mod.rs:44` 后渲染楔死（row open 有 Diag、
-// EDIT page enter 永不出现），box WebKit 同输入呈 bindgen
-// 桩 trap。修复 = build_groups 按标签归并（每标签至多一
-// 组，键唯一由构造保证）。本探针把触发形态钉进门禁：
-//   WebKit + iPhone 视口/UA + 深色 + 持久 profile 预置旧形
-//   态 memos_json/manifest_raw（毫秒时间戳 + musicCard 旧
-//   字段），其中 book/music 的 updatedAt 顶到当前（模拟健
-//   康期编辑保存），使排序后标签序列非单调、同标签复现。
-// 断言：① loaded persisted + MIGRATE d3 + persisted state
-//   applied 三行齐（加载路径真走了）；MIGRATE 摘要另按
-//   现行键集断言存在性（2026-11-25 同步：callout 改名与
-//   §2.2 通道归一后键集含 callout_move/callout_clear、
-//   fields_norm/layout_norm、mform/mdrop/mfield——按键
-//   存在性/键值断言、不锁全串与键序，键集登记在
-//   MIGRATE_KEYS 一处，与 probe_load_stock 同口径）；② Diag 无
-//   wasm_bindgen_func_elem 行、无 PANIC 行、无 ERR 行、
-//   moment_panic_v1 键为空；③ DOM 中「过去7天」分组头恰
-//   一个且 5 卡齐全（归并真发生）；④ 真实 tap 首卡后
-//   EDIT page enter 真出现；⑤ 二次启动重复 ②④ 且不再产
-//   生 MIGRATE 行（迁移在换批场景下收敛）。
-// 口径声明：box WebKit 为桌面引擎，与真机 iOS Safari 的
-// JSC 存在版本差；本探针在 box 全绿证明触发输入在修复后
-// 无恙，故障终判仍以真机下次启动的 Diag（无 PANIC/ERR、
-// 点按可进编辑器）为准。
 // 用法：node probe_click_dead.mjs [distDir]
-//   默认 rust/apps/web/dist；run_all_tests 传入 baseURL 时
-//   忽略（自带静态服务，需同源种子页）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -56,11 +26,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // musicCard=4、todo=4、毫秒数值时间戳、musicCard 顶层
 // url/status/meta 字段）。时间戳按相对当前构造（分组标
 // 签是相对今天的量，绝对旧值会把五篇压进同一桶、测不到
-// 触发形态）：exhibit 今天、home -1d 置顶、tools 创建
-// -3d、book 创建 -7d、music 创建 -14d；book/music 的
-// updatedAt 顶到当前（健康期编辑保存的真机形态）——按
-// updatedAt 排序后标签序列为 今天/过去7天/过去30天/过
-// 去7天，同标签复现 = 本故障的触发输入。 ──────────────
 const NOW = Date.now();
 const DAY = 86400000;
 const txt = (t) => [{ text: t }];

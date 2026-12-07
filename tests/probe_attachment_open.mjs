@@ -2,32 +2,12 @@
 // 背景：原版附件卡点 .att-hint 在手势内同步以内存中的文件数据
 // 构造 File → canShare 判定 → navigator.share({files, title})，
 // 不过则 <a download> 降级下载。Rust 版此前从未移植该链：点击
-// 后 spawn 异步读 IDB → blob_url → window.open(_blank)，await
-// 之后手势激活已失效、Safari 静默拦截且返回值被丢弃，真机表
-// 现为「点击无效」；且 Diag 只有 intention 行、失败不留痕。
-// 本探针以桩记录 App 侧链路（headless Chromium 的 Web Share
-// 本身不可用，桩口径见下），关单条件：
-//  ① PDF 附件行渲染（文件名查 manifest、hint 为「点击打开」）；
-//  ② 点 hint → navigator.share 被以正确 File 调用（name/type/
-//     size 与 manifest 及附件字节一致、title=文件名），且
 //     canShare 先行判定；window.open 不得被用于附件打开；
-//  ③ Diag 出现结果侧 ATT 行记录分享结局（shared）；
-//  ④ 音乐文件行（musicCard+fileId）点 hint 同链分享音频 File；
-//  ⑤ 图片附件仍渲染为图、点击开图片页（既有行为不回归）；
-//  ⑥ canShare=false 时降级为下载（a[download] 以文件名触发、
-//     不调 share）——原版兜底口径；
-//  ⑦ 附件行点按后的菜单→BgSheet 链（diagnose_bgsheet_after_att
-//     确诊回归锁）：长备忘打字获焦 → 滚动到附件行 → 真 tap 点行
-//     （Diag ATT -> download）→ 开编辑菜单，菜单须留存（不被 S8
-//     失焦回顶的编排滚动误关）→ 点「更换背景色」→ .bg-sheet
-//     出现且 Diag 记 menu closed -> bg sheet。
-// 口径说明：桩记录证「App 在手势内同步发起 share 且参数正
-// 确」；Safari 的瞬时激活判定 Chromium 测不出，终判在真机
 // （Diag ATT 结果行 + 用户复测）。
 // 用法：node probe_attachment_open.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -197,7 +177,6 @@ async function diagAtt(page) {
 // 确诊（diagnose_bgsheet_after_att.md）：可编辑块获焦且页面已滚动时，
 // 点 fab 开菜单使块失焦、触发桥 S8 回顶 window.scrollTo(0,0)；该编排
 // 滚动曾被滚动订阅当作用户滚动、以 MenuAfter::None 关掉刚打开的菜单
-// 并作废待定的 Bg 去向——菜单「正常关闭」、底表永不出现。修复后滚动
 // 订阅区分 prog（编排）与用户滚动。本段以真实手势走完整链锁定。
 {
   const paras = [];

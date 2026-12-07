@@ -2,20 +2,14 @@
 //  ① 搜索零结果：输入无命中词 → 空状态（标题含查询词 +
 //     清除搜索按钮）；点清除 → 列表恢复；Diag 记
 //     「empty state shown: search-none」。
-//  ② 空库：IDB 写入空 memos（version:2, memos:[]）重载 →
-//     空库状态（标题 + 新建备忘按钮）；点新建 → 编辑器
-//     打开；Diag 记 empty-library。
-//  ③ 加载失败：IDB 写入损坏 memos_json 重载 → 失败状态
-//     （标题 + 重新加载按钮、列表与新建卡不渲染）；Diag
-//     记 parse err + shown: load-error。
 // 用法：node probe_empty_states.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 // 本探针以 IDB 注入造空库/损坏态；dual 后端下加载源为
 // SQLite、IDB 注入不生效，故全程钉 idb 后端（persist 既
 // 有 ?backend= 覆盖口径、重载保留参数），断言不变。
 const url = base + (base.includes('?') ? '&' : '?') + 'backend=idb';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

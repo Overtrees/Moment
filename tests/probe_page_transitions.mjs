@@ -4,91 +4,21 @@
 //     3 个 rAF 帧内必须 >0（帧数口径；毫秒值只打印作参考——采样
 //     器在 rAF 回调读 ct，结构性地板为插入后 1–2 帧，毫秒判据随
 //     宿主帧间隔拉伸误红，详见 TESTING.md 判据治理登记）；
-//     适用面（2026-11-24 过渡统一收敛后）：全部返回路径均为
-//     串行同帧交换（设置→列表已并入，见 ⑤），挂载长任务冻结
 //     进场起步是用户知情接受的代价，各段 ct 起步只打印参考、
-//     不判红（serial 标志）；
-//  ② 交换后地标（限定 .page-current 内、进入页自身的
-//     .main-header / 首条 .list-item）单帧步进 ≤13px
-//     （50ms 归一；2026-12-06 改判：slideInFromRight
-//     24px/280ms cubic-bezier(0.22,0.61,0.36,1) 理论峰值
-//     步进 11.9px/50ms，旧阈值 10 低于规格峰值、采样命中
-//     峰值帧即恒红 10.3 实证；13 仍咬合整段瞬移 24px）；步进自新页首现帧起算、且仅
-//     同一元素（采样器身份戳一致）的相邻帧计入——首现前
-//     一帧是旧页内容（如设置页复用 .list-item 类名的设置
-//     行），与首现帧成对即跨页换对象伪影（40−20=20px
 //     实证，2026-11-23 方案 1 治理，见 TESTING.md 登记）；
-//  ③ 定格后（首现 +900ms 起）步进 ≤1px、scrollTop 全程恒定；
-//  ④ 编辑路径窗口互洽（2026-11-23 晚审计恢复集 (a) 口径，
 //     audit_band_diff_45b5b46.md）：编辑→列表恢复基线
-//     45b5b46 串行同帧交换——出场窗口内文档只有编辑器一
-//     层：列表不预挂载（离页帧 .page-enter 不在场、
-//     .page-current 无子元素），编辑器不进 fixed 离页层
-//     （.editor-stage.leaving 计算 position 非 fixed）、以
-//     当前页身份在流内播 slideOut，#editor-root 自有底恒
-//     为开时基线（2026-12-05 fix_web_bg_root_single 后
-//     基线即透明：自有整屏背景已退役、整屏背景收敛根单
-//     源，本断言现锁「离页全程恒透明」、出场衬底色由根
-//     色恒编辑值断言承载）；根色派生（页面状态纯函数、输入无离页
-//     特例）窗口内恒为编辑值（提交点语义保留：selected
-//     留至卸载帧同任务才清除）；提交帧编辑器卸载、列表
-//     挂载、根色翻转同帧（列表首现与根色撤除 ±1 帧对
-//     齐）、其后根色不回现、终值变量已撤且 html 计算色
-//     = 列表默认。此前重叠交接口径（列表预挂载为上层进
-//     入层、离页编辑器 fixed 下层、窗口内根色恒编辑值）
-//     已随恢复集退役：其结构差（列表挂载与根色翻转解
 //     耦）为审计定罪的白带唯一结构差异。三条结构判据
-//     （无列表层/舞台非 fixed/挂载与翻转同帧）在 assess
 //     内归入「防回归判据组（串行同帧语义）」，改判据须
 //     连同 Nav 时序一起评审。判据边界：无头
-//     只锁事件序、计算色与结构不变量，iOS 视口外带区本
-//     身测不到，终判待真机。
-//     setup 双路径（2026-11-23 收尾补段）：原「编辑→列表」
-//     段点列表首行新建卡、走空备忘 close-empty 删除路径，
-//     断言全保留；另加「编辑→列表·现有」段排除新建卡打开
-//     真内容备忘，同 ④ 口径外加 slideOut 在播（离页帧
-//     slideOutToRight 的 currentTime 推进）与 Diag 无
-//     close-empty deleted 行两断言，两段互不替代。
-//  ⑤ 设置→列表·串行同帧组（2026-11-24 过渡统一收敛，
 //     diagnose_settings_topbar.md）：与 ④ 同口径锁组件页
-//     返回——出场窗口内列表不挂载、设置本页在流内播
-//     slideOut（ct 推进）、全程无 .page-leaving 节点（旧
-//     栈式快照层已退役）、提交帧列表出现紧随出场结束；
-//     Diag 须有 TRANS settings -> leaving / -> committed
-//     两行且提交后 CENSUS leaving=0（此前组件页提交静默
-//     无打点，缺陷在日志中不可见）。
-//  ⑥ 滚动保存/恢复（同上确诊的直接成因）：(a) 列表在 0
-//     进设置（设置内 scrollY=0）→ 返回落定 scrollY=0 且
-//     顶部像素剖面（中心/左侧两列 RLE）与进入前一致；
-//     (b) 列表滚至最大（实测值，深滚位）经紧凑胶囊进设置
-//     → 返回落定 scrollY=实测值±1 且剖面与进入前同滚动
-//     位一致。此前组
-//     件页路径不管理滚动，返回停在浏览器钳制残值（真机
-//     实测 ~110pt、顶栏被截断）。
-//  ⑦ 组件页链（设置→备份→设置→列表）：前进即刻交换、
-//     返回逐跳走 go_back 提交语义；全程 MutationObserver
-//     监测 .page-leaving 计数恒 0；Diag 中 backup 与
-//     settings 的 committed 行齐。
-//  ⑧ 图片页进入/返回组（2026-11-24 过渡一致性审计，
 //     diagnose_transition_consistency.md）：图片页是页化
-//     线落码、其方向从未专项核过——进入（编辑器点图）：
-//     内容层 slideIn 在播（ct 推进）、页头静止（返回钮
-//     rect.left 全程恒定）、编辑器槽位同提交隐藏
-//     （stage-hidden）、Diag 有 IMGPAGE open；返回：
-//     内容层 slideOut 在播、出场窗口内编辑器不显形
-//     （提交点语义）、TRANS image leaving/committed 两
-//     行齐、提交后编辑器恢复且滚动 == 进页前实测 ±2。
-//  ⑨ 子页动画落点组（同上审计 D-1 回归锁）：诊断/语言
-//     进场根层无 slideIn 动画、内容层挂 page-slide-in；
-//     出场采样窗口内内容层挂 page-slide-out、根层无
-//     slideOut 动画——与设置/备份/图片的内容层落点同形
 //     （根层整页连页头滑动为已根治偏差，不得复活）。
 // 用法：node probe_page_transitions.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe as EXE } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const EXE = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 let failures = 0;
 const ok = (name, cond, val) => {
   console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : ''));
@@ -244,14 +174,9 @@ function assess(label, fr, t0, { checkBg, edBase, checkSlide, serial }) {
       // 本组三条（无列表层 / 舞台非 fixed / 挂载与翻转
       // 同帧）锁编辑→列表的串行同帧交换结构，防 #14
       // 重叠交接回归——其结构差（列表预挂载 + 离页层
-      // fixed + 挂载/翻转解耦）为审计定罪的白带唯一
       // 结构差异（audit_band_diff_45b5b46.md）。改本
       // 组任一判据须连同 Nav 时序（main.rs arm_unload
       // 提交点与 editor_slot 槽位口径）一起评审，不得
-      // 单独放宽。本组第一、二条：窗口内列表不预挂载
-      // ——离页帧 .page-enter 恒不在场、.page-current
-      // 恒无子元素；编辑器不进 fixed 离页层——舞台计
-      // 算 position 恒非 fixed（在流内以当前页身份出场）
       ok(`${label} 离页期间无列表层（未预挂载）`,
          lvIdxs.every((i) => !F[i].pe && F[i].curKids === 0),
          `pe 帧=${lvIdxs.filter((i) => F[i].pe).length} curKids 首帧=${F[lvIdxs[0]].curKids}`);

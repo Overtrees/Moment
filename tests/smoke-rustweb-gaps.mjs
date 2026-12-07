@@ -2,13 +2,11 @@
 // 文案（搜索占位/斜杠分组）/ md 结构预览（表格/标题/引用/
 // 分隔线）/ 链接卡锚点 / 删空备忘范围（旧笔记保留、新笔记
 // 删除）/ 空占位提示 / ?open= 深链 / 粘贴 URL 成卡 / 粘贴
-// 图片入附件 / 斜杠拼音搜索 + 最近使用 / SW 注册 / 双栏
-// 独立滚动结构。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, zipfile, datetime

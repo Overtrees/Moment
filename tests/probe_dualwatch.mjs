@@ -2,19 +2,12 @@
 // 同 profile 多次冷启（整页 reload = 新 JS 上下文冷启），
 // 每启后等对账落账，断言 localStorage moment_dualwatch_v1
 // 计数递增且与 Diag 的 dualwatch 行逐值一致（落盘真值）：
-//   启1（首启，种子落盘置 SESSION_ALIGNED）→ 对账跳过、
-//     计数键应尚不存在或 total=0（不预设，记录基线）；
-//   启2..N（无迁移/导入的常规冷启）→ 每启 total 与
-//     equal 恰 +1（本夹具两库同态，必 equal），last=equal；
-//   救援快照（moment_rescue_log_v1 的 snapshot 条目）含
-//     dualwatch 段且数值与落盘一致（救援层直读面）。
 // 用法: node probe_dualwatch.mjs <baseUrl> [boots=5]
-// 需 baseUrl 为带 sqlite-backend 的构建（生产口径 dist）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const boots = parseInt(process.argv[3] || '5', 10);
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 let failures = 0;
 const ok = (name, cond, val) => {

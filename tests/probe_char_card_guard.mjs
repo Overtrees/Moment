@@ -2,17 +2,11 @@
 // 用户 2026-12-07 裁定双端卡块机制已达预期、整体冻结；
 // 本探针只锁现行呈现与编辑进出作回归护栏，不断言新行为、
 // 不为探针改产品代码。深水面已有 probe_card_menu（菜单/
-// 编辑门禁/换图/菜单项构成，入 run_all 门禁）与
-// probe_drag_pickup（拾起/菜单）覆盖；本探针补一支轻量
-// 普查：六类卡块同篇呈现标记（wrap wtype/可见高/关键文
-// 本）、非编辑态点图文文本区只选中不开表、菜单编辑入态
-// （card-editing 类）→ 点卡外退态、图库编辑入态、音乐卡
-// 菜单含编辑项。重构触碰编辑页状态时本支先红即停。
 // 用法：node probe_char_card_guard.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

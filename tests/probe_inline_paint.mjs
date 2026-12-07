@@ -2,20 +2,14 @@
 // 病史：Web 正文面 hashtag 恒字面无涂装（卡面有胶囊、
 // 正文无，两路从未同源）；高亮靠 JS input 事件就地包元
 // 素成形（realtimeHighlight），成形依赖事件时机、与渲
-// 染派生双路并存。S1 根治：core tag_spans 文法单点 +
-// inlines_to_editor_html_painted 涂装派生（段落初始
-// HTML 与 inputSync 后 __mnPaint 重涂共用），事件路
 // 退役。呈现改判（2026-12-05 用户裁定）：正文面为
-// `#` + 蓝色文本、无胶囊包裹（span.mn-tag-text），卡
-// 面 .glass-tag 胶囊保留。本探针锁：键入成蓝字/成高
 // 亮、蓝字无胶囊几何（computed 负对照）、分段存量初
 // 始涂装、负对照不成形、涂装不入模型（往返字面恒
-// 等）、重进再派生。
 // 用法：node probe_inline_paint.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

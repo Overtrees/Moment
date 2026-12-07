@@ -2,8 +2,8 @@
 // 原子块 / B-7 撤销带 layout 快照。各段判据独立，任一红整
 // 文件非零退出。Chromium 口径。用法：node probe_b_group.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -70,8 +70,6 @@ function openMemoOn(page) {
     // docs/reports/probe_drift_rootfix_20261206.md）：原固定
     // 700ms 落在 #mn-splash 覆盖窗内时，后续裸 mouse 拖拽
     // （mouseDragText 跨栏拖拽等）的按下被覆盖层吞（与
-    // D-1 同根）。整替为等覆盖退场 + 编辑根动画落定
-    // （条件轮询、上限 15s）。
     await page.waitForFunction(
       () => {
         const r = document.querySelector('#editor-root');

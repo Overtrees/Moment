@@ -21,6 +21,8 @@ on:
       # 审计 E-H4 留账，f3fa2708 单文件探针笔零 run 反证）。
       - 'tests/smoke-*.mjs'
       - 'tests/probe_*.mjs'
+      - 'tests/l1_manifest.json'
+      - 'tests/lib/**'
       # 文档与桥中继同为门禁面：纯文档改动须触发
       # verify_docs（2026-12-03 审计 E-H1 根治，此前
       # docs 不在 paths、文档门禁对文档本身失效）；
@@ -40,6 +42,8 @@ on:
       - 'tests/run_all_tests.sh'
       - 'tests/smoke-*.mjs'
       - 'tests/probe_*.mjs'
+      - 'tests/l1_manifest.json'
+      - 'tests/lib/**'
       - 'docs/**'
       - '*.md'
       - 'bridge/**'
@@ -86,7 +90,10 @@ jobs:
       - name: build web dist
         run: bash rust/apps/web/build.sh
       - name: verify rustweb（静态一致性 + 体积预算门）
-        run: bash scripts/verify_rustweb.sh
+        run: |
+          bash scripts/verify_rustweb.sh
+          # i18n 深检 CI 单跑（波次2）：§7 已跑，后续 ios_static [9] 跳过重复
+          echo "MOMENT_I18N_DEEP_DONE=1" >> "$GITHUB_ENV"
       - name: verify docs（文档门禁）
         run: bash scripts/verify_docs.sh
       # 桥工具清单对账（离线段）：App toolNames × 中继

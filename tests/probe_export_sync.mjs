@@ -2,13 +2,10 @@
 // 大字号档（19px）+ 英文 + 独立双栏 + video 文件块夹具下，
 // HTML 导出须：lang=en-US、<html> 钉 font-size:19px、双栏
 // 结构保留（两物理栏 + export-cols 类、左右栏内容不串）、
-// video src 为 data: 内嵌且全文无 blob: 残留；MD 导出图文
-// 说明前缀走英文（Caption:）；深色上下文导出
-// data-export-theme=dark。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 let failures = 0;
 const ok = (name, cond, val) => {

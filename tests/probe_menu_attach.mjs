@@ -2,27 +2,14 @@
 // 守的行为（确诊 diagnose_addatt_imgpage.md）：
 //  ① 附件图片文件行点按仍进图片页（扩围入口 209f567 不回归）：
 //     tap 附件行 → .img-page 在场、标题 == att-photo.png →
-//     页内返回回编辑页。
-//  ② 菜单「添加附件」真实 tap 调起系统文件选择：夹具首块为
-//     大图、几何上压在菜单面板下方——tap label 中心后
 //     filechooser 必须触发（label 原生唤起链完整交付），
 //     且不进图片页（点按不得被改道到下方图片块）；菜单
-//     退场照常（Diag EDIT menu closed 落盘）。
-//     病灶形态：关菜单在 pointerdown 预关（E-6 初版）时，
-//     .is-closing 的 pointer-events:none 在手势中途摘掉面板
-//     命中，兼容 click 改道离开 label、唤起链断裂——本段
-//     以真实 touchscreen tap 守，程序化 click 绕过命中测试
-//     测不出（probe_pages_editor_rust 的 ATTACH_CHOOSER 即
-//     因此漏过）。
-//  ③ 全链：filechooser 选入文本文件后，新附件文件行落块
-//     （行内含文件名 menu_att.txt）。
-// 夹具 PNG 以 zlib 手工构造（IHDR 指定宽高），不依赖 PIL。
 // 用法: node probe_menu_attach.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, struct, zlib, zipfile

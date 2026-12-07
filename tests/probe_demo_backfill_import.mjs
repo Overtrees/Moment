@@ -2,36 +2,12 @@
 // 种子改判后口径，fix_seed_replant_gate）：播种门 = 记
 // 录为零 且 收口标记缺失——非空绝不播种、已收口空库
 // 零重播、真首启整集播种，六例：
-//   A 导入非空零回填：全新 profile → UI 真导入不含演
-//     示篇的夹具备份（且夹具包本身无 seedDemoBackfilled
-//     键，即最旧形态的备份）→ 冷启 → 库内篇集恰为夹具
-//     集、演示篇零回填，信封带收口戳（导入即收口）。
 //   B 非空零播种（旧补入负对照）：旧存量库（信封无收
-//     口键、设备标记缺失）冷启 → 零补入、篇集恰为存量
-//     集 → 再冷启篇集不变（幂等）。旧形态在此恰红
-//     （会按缺失 id 补 demo 5 篇）。
-//   C 标记脱钩：旧存量库 + 旧设备标记（localStorage）
-//     在位 → 冷启仍零回填（设备标记不作判定、库内标
-//     记为准）、设备标记退役。
-//   D 空库播种（真首启等价面）：IDB 直写空存量（信封
-//     在位、记录为零、收口戳缺失 = 标记缺失）冷启 →
-//     种子 6 篇整集落入（guide + demo 5，集内无
-//     welcome/《第一篇备忘》）。
-//   E 已收口空库零播种（2026-12-03 新门核心例）：IDB
-//     直写空存量且信封带收口戳（删光定删后重启的库内
-//     形态）→ 冷启篇集仍为空、收口戳仍在位。旧「空库
-//     即播」形态在此恰红。
-//   F 导入空备份零重播：UI 真导入零篇夹具备份 → 冷启
-//     篇集仍为空（导入 apply 强制收口、门不重播）。
-// B/C/D/E 经 moment_backend_v1=idb 钉 IDB 面直写存
-// 量——判定逻辑在加载面、与后端无关；A/F 走默认双写
-// 面与真导入路径。落盘回读走 IDB 组装读（与 probe_
-// seed_placeholder 同通道）。
 // 用法：node probe_demo_backfill_import.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

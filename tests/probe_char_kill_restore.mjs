@@ -2,17 +2,12 @@
 // 既有覆盖：smoke w2 reload 保编辑 + 待办态、
 // probe_drag_sort 落盘重开序一致、probe_bridge_kill 杀
 // Worker 后保存有界失败。缺口：编辑页会话面——普通段改字
-// 落盘后刷新恢复、MD 提交后刷新呈渲染态、AL-5 未提交源码
-// 刷新后内容与状态（会话旗不落盘、源码逐键同步模型但落
-// 盘点为提交/离页/后续 op，plan_web_md_bistate_core
-// §2.2 登记暴露面）、标题改字刷新恢复。本探针以 Diag
 // save_memo 成功行作落盘判据（轮询等行落盘，非固定睡眠
-// 猜时序），刷新走 page.reload 真杀页。
 // 用法：node probe_char_kill_restore.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

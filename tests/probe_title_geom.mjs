@@ -2,33 +2,14 @@
 // 对称内距 + 镜像实测弹性定宽）：结构断言 + 对称矩阵 +
 // 逐字增长/transition 中间帧 + 钳制 + CDP 组字跟随 +
 // 提交完整性（Enter/Esc 还原/点按落点/scrollLeft 零写入/
-// foreign=0）。
 // 验收口径（2026-11-23 按新规格重写判据，变更清单见提
 // 交信息）：旧判据围绕 contenteditable + scroller + 原
-// 版闩锁（is_long/is_overflow/184 定宽/gutter 16/字号
-// 11↔14 翻转/聚焦不超 cap/失焦 inline 清零）——新机制
 // 下这些对象全部不存在，判据整体作废。新判据：① 结构
-// ——标题元素为 <input type="text">、无 scroller、胶囊
-// inline 无 padding（内距只来自类规则单值）、我方
-// scrollLeft 写入计数（原型 setter 仪表化）全程为 0；
-// ② 对称——多长度下输入态与回车后展示态左右留白差
-// ≤1px（探针以自身镜像独立量全文宽合成左右留白，不读
-// 控制器镜像）；③ 增长——逐字输入胶囊宽单调不回退、
-// 单步增量 ≤ 一个字宽+3、transition 中间帧存在（采样
-// 宽严格介于前后之间）；④ 钳制——40 字时胶囊宽 = 坞
-// 内可用宽（±2）、光标仍在文末；⑤ 组字——CDP 组字全
-// 程胶囊宽跟随含组字串的实时全文（探针按组字区间拼
-// 接独立计算期望宽，±2.5）、compend 落定值与宽正确；
-// ⑥ 提交——Enter 落定、Esc 还原（值回展示态且无新
-// commit 行）、长标题点按落点映射（前缀内同位/省略号
-// 落文末）、foreign=0、Diag focus 行 fs=14；⑦ 焦点框
-// ——聚焦态标题 input 的 computed outline-style=none
 // 且 box-shadow=none（共享 :focus-visible 蓝环不得命
-// 中标题 input，真机蓝色方形框的回归守卫）。
 // 用法: node probe_title_geom.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe as EXE } from './lib/launch.mjs';
 
-const EXE = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const BASE = process.argv[2] || 'http://localhost:8096/';
 
 let pass = 0, fail = 0;

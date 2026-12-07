@@ -2,12 +2,6 @@
 // 用法: node boot_probe.mjs <scenario>
 //   prod-fresh   全新 profile 冷启（无节流）
 //   prod-warm    同 profile 二次冷启（SW+缓存已热）
-//   prod-fresh-mid / prod-fresh-slow / prod-warm-mid / prod-warm-slow 节流档
-//   update-sim   本地静态服：旧归档首启 → 原地换新归档 → 更新后首启 → 再启
-//   swcheck      单版本本地服：首启装缓存 → 二启（指纹资产应零网络）→ 关服三启（应纯缓存启动）
-// 节流档（CDP Network.emulateNetworkConditions，如实标档）：
-//   mid : 下 1.6Mbps / 上 750kbps / RTT 150ms
-//   slow: 下 400kbps / 上 400kbps / RTT 400ms
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';

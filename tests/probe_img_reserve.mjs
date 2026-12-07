@@ -2,30 +2,9 @@
 // 守的行为（用户 2026-11-24 立项：给图片预留尺寸使
 // loading=lazy 真正生效 + 根治且 UIUX 统一）：
 //  ① 长文档解码数：20 张附件图（1200x2000 高图，单盒
-//     ≈602px、全文 ≈12,400px，使懒加载距离阈值在本
-//     harness 的 ECT 口径下也能把解码数压到近视口量级）
-//     长备忘开页
-//     T+300ms 已解码数显著 <20（只近视口）；滚动到底后
-//     全部解码（新构建）。基线构建（生产 91554d079d）
-//     同夹具开页应 20/20（对照，批 11 已 proven）。
-//  ② 布局位移：长文档尾地标段在「首屏渲染（预留已生
-//     效、屏外图未载）」与「全部载入后回到顶部」两个时
-//     点的文档内纵坐标差 ≤1px。
-//  ③ 载入后几何回归：混合备忘 8 个呈现点（独立图高图
-//     /URL 独立图/gallery File/gallery Url/附件图/图文
-//     卡/图文行/MD 行内图）的载入后渲染宽高与基线构建
-//     逐项一致（±1px）。
-//  ④ 占位呈现统一：8 个呈现点 img 的 computed 背景色
-//     逐项一致（--fill-subtle 令牌值）；URL 图在缓存命
-//     中时（第二次进入、响应被挂起）占位盒几何 == 载
-//     入后几何、背景/圆角与载入态同值。
-//  ⑤ URL 尺寸缓存：首次载入后 localStorage
-//     moment_imgsize_v1 含该 URL 的 [w,h]；首次进入无
-//     预留（响应挂起时盒高 ≈0）属预期、只记录。
 // 用法：node probe_img_reserve.mjs [newBaseURL] [baseBaseURL]
-//   默认 new=http://localhost:8116/ base=http://localhost:8117/
-//   夹具 http 图由本探针在 8120 端口自带服务提供。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -33,7 +12,6 @@ import fs from 'node:fs';
 const newBase = process.argv[2] || 'http://localhost:8116/';
 const baseBase = process.argv[3] || 'http://localhost:8117/';
 const FXPORT = 8120;
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, struct, zlib, os

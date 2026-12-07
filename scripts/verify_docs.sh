@@ -3,67 +3,29 @@
 # 判定项——做成与 verify_rustweb.sh / verify_ios.sh 同式
 # 的静态检查。Web CI 与原生组版流程均可直接跑：
 #   bash scripts/verify_docs.sh
-# 退出码：硬门禁任一失败 1，全过 0（警告不影响退出码）。
-#
-# 检查面与定级（逐项盘点 docs 实况后定，理由见
 # docs/reports/impl_gate_port_i18n.md 的 docs 门禁节）：
-#  D1 MD 链接完整性（硬）：语料内相对链接的目标文件
 #     必须存在；带 #锚点的链接，锚点须命中目标 MD 的
-#     标题（GitHub slug 口径）。存在性判定前剥离 ? 查询
-#     参数与 # 片段（查询参数非文件名，见 D1 实现注）。
-#     方案示例占位（无 / 且无 . 的裸词、含 … 的省略式）
 #     与 scheme 形态不查——scheme 形态按链接形态判据：
-#     目标以 URI scheme 起头，或任一路径段恰为纯 scheme
-#     记号（如格式示例 url/data: 的尾段 data:）；文件名
-#     段不可能是裸 scheme 形（仓内文件名无冒号），故此
-#     豁免不放宽真悬空判定（2026-12-03 根治，见 D1 实现
 #     注与负对照账）。
 #  D2 反引号引用（硬，僵尸键的文档版）：`裸名.md` 须
-#     在全仓文档语料（除 node_modules）有同名文件；
-#     以 docs/、scripts/、rust/ 开头的根相对路径（支
-#     持 {a,b} 展开）须在仓库根存在。其余相对基准不
-#     唯一的历史路径（src/…、apps/… 等原版归档工程
-#     口径）不可机械判定，不查、只在报告登记。
-#     豁免表逐条点名 + 理由（见下方 EXEMPT）：
-#     只收「已验真引用/历史记录」两类，不收真悬空。
 #  D3 §三生成一致性（硬，2026-12-02 索引 B1 改造改判）：
 #     docs/DOCS.md 第三节（证据层名录）须与
-#     scripts/gen_docs_index.py 的生成结果逐字一致，
 #     且生成结果须过契约环境交叉比（逆序副本树 +
 #     LANG=C 子进程复生成逐字一致）——禁止自比自生成，
-#     本机口径须与消费方 CI 一致（2026-12-02 增，
 #     定因见 fix_ci_docs_index_order_20261202.md）。
 #     （生成纪律见 DEVELOPMENT.md 第七章 7.7：§三禁止
-#     手写，描述 = 各报告标题行原文）。改判前 D3 为
-#     「孤儿报告」警告——生成化后证据层全量自动入册、
-#     孤儿判定对 reports 恒空，故退役并改判本项；
 #     手改 §三一行即红、重跑生成即绿（负对照账见
 #     docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
-#     合 semver 形；现行版本（build-app2.sh 的
-#     CFBundleShortVersionString）的 release 报告须
 #     存在；不得有高于现行版本的 release 报告。
-#     【提交顺序不变量】D4 判的是同一棵树内「现行版本
-#     与其 release 报告并存」——组版时版本号 bump 只在
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
-#     release 报告同笔落，否则中间笔 CI 必红（0.9.59/
-#     0.9.61/0.9.62 三版 bump 笔全红实证，根因与处置见
 #     docs/archive/ci-gates/fix_ci_rustweb.md）。
-#  D5 文档结构（硬，2026-12-02 文档结构规范批增，规范
 #     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
-#     治理/开发者向文档首个 H2 之前须有头置元信息块
 #     （状态【…】+ 适用端【…】）；用户向五份（README
 #     双版 + docs/user 三小页）不得有头置块、全文不得
-#     有状态行（形态二无状态行，规范 7.1 再改判
-#     2026-12-02：状态只活在 DOCS 索引与治理文档）；
-#     现行层（DEVELOPMENT 第六章条目 H4 锁内保留除外）
 #     不得有 H4 以下标题；现行层中状态为现行的长文
-#     （>200 行）须含「本文目录」（DOCS/CHANGELOG 按
-#     自身形态豁免，证据层按规范 7.5 只标状态不套骨架）；
 #     docs/reports 与 docs/archive 每份文档头 6 行内须
-#     有证据/归档状态标注行。
 # 不可机械判定面（如「文档不得逐字引用用户原话」属
-# 语义判定）不造假门禁，清单见报告。
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 - "$ROOT" <<'PYEOF'
@@ -133,10 +95,6 @@ EXEMPT_FILE_TOKEN = {
     # gen_splash_svg.py 随开屏 Rust 页化（84b8bd09）
     # 退役删除；splash_art.rs 为该报告自身的删除
     # 记录；开发规范.md 为 DEVELOPMENT.md 旧名；
-    # diag 规格源报告未入仓（仅存于线内引用）。
-    # 2026-12-06 晚开屏链打包：feat_web_splash_replica /
-    # fix_web_splash_single_file 豁免键随文件迁入
-    # docs/archive/splash/（正文不回改）。
     ("docs/archive/splash/feat_web_splash_replica.md",
      "scripts/gen_splash_svg.py"),
     ("docs/reports/fix_web_root_converge.md",
@@ -180,13 +138,6 @@ for p, t in texts.items():
         # 性）：目标以 URI scheme 起头（scheme = ALPHA
         # *( ALPHA / DIGIT / "+" / "-" / "." ) ":"，RFC
         # 3986），或任一路径段恰为纯 scheme 记号（如导
-        # 出格式示例 [视频](url/data:) 的尾段 data:），
-        # 均为 URI/格式记法示例、非相对文件引用。此前
-        # 只枚举 http/https/mailto/sandbox 前缀，data:
-        # 形示例被当相对路径判悬空（impl_export 报告
-        # data:/URL、url/data: 两处假红）。文件名段不可
-        # 能是裸 scheme 形（仓内文件名无冒号），真悬空
-        # 不放宽：冒号内嵌于段中的路径（如 data:gone
         # .md）不命中本条、仍照常查存在性（负对照见
         # audit_dev_dimensions_20261203.md 第一批补记）。
         if re.match(r"[A-Za-z][A-Za-z0-9+.\-]*:", tgt) \
@@ -283,16 +234,10 @@ else:
 # DOCS.md §三须与 gen_docs_index.py 的生成结果逐字
 # 一致（段内规范形态 = 生成文本 + 一个空行）。生成器
 # 以 import 方式复用同一份渲染/切段逻辑，杜绝两处口径
-# （dont_write_bytecode：不让门禁在 scripts/ 留 __pycache__）。
 # 交叉比（复刻消费方 CI 口径，禁止自比自生成）：进程内
-# 生成与待验文件同机同环境，生成器若含环境依赖（文件
-# 系统遍历序 / locale / 哈希序），本机恒绿、CI 异环境
 # 才红——归档段同名 INDEX.md 排序在 CI 连红四轮即此型
 # （定因见 docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md）。
 # 故进程内比对之外另跑契约环境复生成交叉比：副本树按
-# 逆序落盘（目录遍历环境刻意异于原树）+ 子进程固定
-# LANG=C / LC_ALL=C / PYTHONHASHSEED=0 / PYTHONUTF8=1，
-# 输出须与进程内生成逐字一致，分叉即红。
 import importlib.util
 import shutil, subprocess, tempfile
 sys.dont_write_bytecode = True

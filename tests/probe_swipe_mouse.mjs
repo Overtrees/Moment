@@ -2,22 +2,10 @@
 // 缺陷（批 12 分诊发现）：文本卡 onclick 原序先判开启态收起、
 // 后判手势 moved——桌面鼠标拖拽左滑时 pointerup 已把 off 落定
 // -168，尾随 click（鼠标路径无触摸的 click 抑制、必然派发）命中
-// 收起分支，动作层刚开即收、删除/置顶钮 pointer-events 回 none
-// 不可点。触摸路径无此问题（尾随 click 被抑制），故既有左滑
-// 探针（probe_delete_undo）全走 CDP 触摸串、测不出本病；本探
-// 针全程 page.mouse 真实鼠标序列守桌面口径：
-//  ① 鼠标左滑 → 动作层保持开启（transform -168、两钮
-//     pointer-events=auto）；
-//  ② 点置顶钮 → 置顶态翻转（.pin-dot 出现/消失、Diag row
-//     pin tap）、动作层随动作收起；再左滑点置顶 → 翻转回来；
-//  ③ 鼠标左滑 → 点删除钮 → 软删 toast 出现、行消失；撤销恢复；
-//  ④ 普通点按（无位移）点行 → 打开备忘进编辑器；返回列表；
-//  ⑤ 左滑开启态下普通点按行 → 只收起动作层、不打开备忘
-//     （开启态收起语义不回归）。
 // 用法：node probe_swipe_mouse.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -33,8 +21,6 @@ await page.waitForSelector('.list-item', { timeout: 30000 });
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 1200ms 后即以裸 mouse 左滑，落在 #mn-splash 覆盖窗内
 // 时按下被覆盖层吞（与 card_menu ② 同根、仅介质不同）。
-// 整替为等覆盖退场（条件轮询、上限 15s；列表页无
-// #editor-root、该条为空安全）。
 await page.waitForFunction(
   () => {
     const r = document.querySelector('#editor-root');

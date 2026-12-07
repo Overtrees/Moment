@@ -2,48 +2,13 @@
 // 守的行为：
 //  ① 点图进页：编辑页点 image 块大图 → .img-page 在场、
 //     .lightbox 不在场（浮层已退役）；页头标题 == 附件
-//     清单真实文件名（big-photo.jpg）；Diag IMGPAGE
-//     open 行带 name=big-photo.jpg 与 nat=3000x4000。
 //  ② 尺寸 fit 口径（用户 2026-11-24 14:05 真机改判，
-//     覆盖同日早先的「自然尺寸 1:1、可滚动」口径）：整
-//     图 contain 适配进页头以下可用区——大图按比例缩
-//     小到刚好放下、小图不放大，不变形不裁切，区内居
-//     中，首屏完整可见、页面不需滚动。②守大竖图
-//     3000x4000：渲染宽 == 可用区宽、高按比例且 ≤ 可
-//     用区高、整图在视口内、居中、无滚动。
-//  ③ 小图不放大：200x150 小图渲染 == 200x150；进页前
-//     编辑页滚动位 y0（>0），返回后 scrollY ≈ y0（±2）
-//     ——编辑状态/滚动按页面返回机制保留。
-//  ④ gallery 入口：gallery File 项点按同样进页，标题
-//     == gal-photo.png、大图 2400x1800 走同一 fit 口径。
-//  ⑤ 根色口径：图片页根色与列表页根色同值（未设 /
-//     rgb(218,227,240)，根页面色）；返回编辑页后根色
-//     = 编辑 base（#DAE3F0）。
-//  ⑥ URL 图入口（2026-11-24 扩围）：image 块 url 形
-//     点按进页，标题 == i18n 兜底「图片」、渲染 == 自然
-//     尺寸 30x20（小图不放大）。
-//  ⑦ gallery Url 项入口（扩围）：标题兜底、渲染 ==
-//     自然尺寸 40x24（小图不放大）。
-//  ⑧ 附件图片文件行入口（扩围）：attachment 节点
-//     image 标志 false 但 manifest type=image/png →
-//     点按进页，标题 == att-photo.png、大图 1600x1200
-//     走同一 fit 口径。
-//  ⑨ 非图片附件行不接入图片页（负断言）：PDF 行点按
-//     走系统分享链（2026-11-24 附件打开根治口径，与
-//     probe_attachment_open 同口径）——canShare 先行、
-//     navigator.share 被以该 PDF 的 File 调用、无新
-//     标签打开、不进图片页、Diag ATT 行记录 shared。
-//  ⑩ 大横图（image 块 fileId）：4000x1000 按宽适配、
-//     fit 口径同 ②。
-//  ⑪ 方形图（image 块 fileId）：2000x2000 按宽适配、
-//     fit 口径同 ②。
-// 夹具 PNG 以 zlib 手工构造（IHDR 指定宽高、IDAT 零行），
 // 不依赖 PIL。用法: node probe_lightbox_page.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, struct, zlib, zipfile

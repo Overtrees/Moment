@@ -2,15 +2,10 @@
 //  ① 种子「使用指南」备忘在列表可见，打开后正文含左滑/
 //     长按/斜杠/双栏各节标题；
 //  ② 编辑器首次提示：首次打开编辑器时 .gesture-hint 在场，
-//     点「知道了」消失 + localStorage 标记落盘 + Diag 记
-//     dismissed；再次打开编辑器不再出现；
-//  ③ 设置页手势速览入口：设置页有「手势速览」行，点入
-//     速览页含 7 行手势说明（含 2026-12-03 补的「长按多选」
-//     与 2026-12-04 补的「长按换头像」），返回回设置页。
 // 用法：node probe_gestures.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;

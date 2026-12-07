@@ -3,26 +3,8 @@
 // 背景：呼吸动画原挂在 SVG <g> 上——WebKit 下 <g> 的 CSS
 // transform 动画是主线程帧驱动，开屏窗口的 WASM 加载长任务
 // 一堵，上升段+峰值整段零帧（本线 P3 实测），真机用户只见
-// 静止→跳变。Chromium 探针此前量得峰值 1.0351 报「在播」
-// 属量法口径错误（引擎不匹配），本探针以 Playwright WebKit
 // 为判据引擎立锁：
-//
-//   W1 结构锁：开屏 DOM 中带 CSS 动画的元素只许是 <svg>
-//      元素本体（.mn-splash-art-logo/-tag）；任何 SVG 内
-//      元素（g/path/use…）零动画（getAnimations 为空）。
-//   W2 空闲全程：背板相位 logo 组宽平滑达峰（峰值比 ∈
-//      [1.028, 1.042]、峰前 ≥6 个不同中间值、ct 推进到
-//      ≥900)——动画在 WebKit 下真跑满整拍。
-//   W3 忙堵账（数据非门）：窗口内注入 800ms 主线程忙堵，
-//      记 ct 轨迹与帧账——呈现面（合成）在本地 WPE 无头
-//      环境判不了（rAF 与呈现同源），只记账供报告引用，
-//      忙堵下「ct 仍推进、峰值在堵后帧账可读」为参考行。
-//   W4 连续性：static→app 换件两侧 ct 差 ≤150ms（位移接
-//      续在 WebKit 下成立）。
-//
 // 用法：node tests/probe_splash_anim_webkit.mjs [dist目录]
-// dist 缺省 ~/workspace/Moment-web-splash-rust/rust/apps/web/dist
-// 依赖：playwright 的 webkit 构建（本机 ~/.cache/ms-playwright）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -141,7 +123,6 @@ const browser = await webkit.launch();
   // 连续性；ct 绝对值因 delay 位移不可直接比）。量法守
   // 卫：边界两帧墙钟间隔 >200ms 时不是相邻对（记录器
   // rAF 同被挂载长任务饿到），差值只反映采样间隔、不
-  // 判产品——只记账不设门。
   let jump = null, gap = null;
   for (let i = 1; i < frames.length; i++) {
     if (frames[i - 1].phase === 'static' && frames[i].phase === 'app' && frames[i - 1].p != null && frames[i].p != null) {

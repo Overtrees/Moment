@@ -2,38 +2,10 @@
 // 守的行为（用户 2026-11-24 拍板「先取证再修复」，设计
 // 见 diagnose_click_dead_round2.md）：应用冻屏/点不动时
 // 设置页进不去、Diag 读不出来——救援层先于 wasm 执行、
-// 不依赖应用存活：每次加载写状态快照（只记元数据）到
-// moment_rescue_log_v1；12s 未见 boot-ok 标记出救援小
-// 条；?rescue=1 直达面板；面板可导出诊断（Diag 全文+
-// 救援日志）、修复启动（只注销 SW + 清 Cache Storage，
-// 绝不动 IDB/localStorage）、关闭；应用下次成功启动把
-// 救援动作折入 Diag 成 RESCUE 行（diag.rs drain）。
-// 手法：自带静态服务（COOP/COEP/CORP + no-store 口径
-// 同 harness），带 wasm 击杀开关——服务端对 *.wasm 回
-// 404 模拟应用死亡（走服务端而非 page.route：SW 的网
 // 络优先 fetch 也必须被挡住，且新 profile 无缓存可回
-// 退，死亡形态确定）。
-// 场景 A：健康启动——boot-ok 落、快照落（只记元数据）、
-//   12s 看门狗不出条。
-// 场景 B：死亡启动——小条出 → 面板 → 导出含 Diag 标记
-//   与快照 → 修复启动 → 应用复活、Diag 有 RESCUE 行、
-//   预置的 IDB 库与 LS 键逐项还在。
-// 场景 C：?rescue=1 在健康应用上直达面板、可关；并守
-//   呈现收敛口径（2026-11-24 与现行机制统一）：遮罩透
-//   明无压暗、面板底色 = 确认弹窗底表同款（.backup-
-//   modal 的 --glass-overlay-bg，computed 与同页注入
-//   的底表元素逐值相等）、进场 mnRescueIn 0.25s 仅
-//   淡入、面板滤镜 = 底表 --glass-overlay-filter 同
-//   值（2026-11-25 卡补模糊；此前为无滤镜口径）。
-// 场景 D：深色下 ?rescue=1 面板底色/滤镜为底表深色同值。
-// 场景 C/D 另守提示条收敛（2026-11-24 与应用 toast
-//   统一）：救援条在健康页上以同 id 探针元素构造（外
-//   壳样式按 id 命中），与同页注入的 .backup-toast
-//   探针元素 computed 逐项同值（浅 C / 深 D）。
 // 用法：node probe_rescue.mjs [distDir]
-//   默认 rust/apps/web/dist（相对仓库根）；run_all_tests
-//   传入的 baseURL 是 http 串、本探针需自控服务而忽略之。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +19,6 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 }
 const PORT = 8141;
 const BASE = `http://localhost:${PORT}/`;
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };

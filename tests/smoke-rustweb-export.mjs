@@ -2,16 +2,11 @@
 // 三格式各一轮「导出 → 返回 → 体检」：块几何与导出前一致、
 // 无残留遮罩/类、正文可点击可打字且桥同步、下载文件名净化；
 // 导出内容口径：MD（标题层级/图片 data URL/画廊/附件纯文本/
-// 链接与音乐卡/图文说明）、HTML/PDF 文档（实时 DOM 快照正文、
-// chrome 快照页眉、主题钉死、媒体齐全、无原始 md 源码泄漏）；
-// PDF 打印流：开窗→写入→等图→打印的调用序；打印媒体下与
-// 原版导出文档（8097，MynoteEditorExport 同输入生成）逐项
-// 对照（原版不可达时整段跳过并注明）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const origBase = process.argv[3] || 'http://localhost:8097/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 let failures = 0;
 const ok = (name, cond, val) => {
@@ -124,17 +119,6 @@ async function importAndOpen(page) {
   // phase 0 已挂载于开屏之下（DOM 在、整页 opacity 抑
   // 制），上面固定等待合计 ~1.4s 短于开屏退出拍
   // ~1.52s——不开此门，调用方的 S0 基线会抓到开屏单色
-  // （浅 #1462C4）仍 claim 在 html/body 上的瞬态，而导
-  // 出往返后根色早已交接为编辑页有效背景，两相对照必
-  // 红（pdf/markdown/html/pdf-blocked 四例同型，tree
-  // MutationObserver 轨迹实证：翻转发生在菜单打开之
-  // 前、导出窗口内 body/#editor-root 零变更，导出快照
-  // 本就全程克隆操作不污染活页）。#mn-splash 卸载 =
-  // splash_phase 2，其前 phase 1 退出拍根色交接已完成，
-  // 是确定性落定信号；等不到即整例显性失败，不取瞬态
-  // 基线。pdf-raf-starved 段的本地复刻流程不加此门：
-  // 其断言面（遮罩残留/命中/菜单开关）不含根色基线对
-  // 账，且 rAF 饥饿下 waitForFunction 轮询不可用。
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 10000 });
 }
 
@@ -158,7 +142,6 @@ async function healthCheck(page, label, s0) {
   // S3 起打开时归一为字面形态、按统一分类渲染为 md 预览（无
   // data-bid、点击进源码编辑），不再是普通可编辑段落；改用
   // 恒可编辑的引用块 x-quote，断言意图（返回后可打字且桥
-  // 同步）不变。
   const pt = await page.evaluate(() => {
     const el = document.querySelector('.editor-body [data-bid="x-quote"]');
     if (!el) return null;
@@ -367,9 +350,6 @@ for (const format of ['pdf', 'markdown', 'html']) {
 // 开场动画靠双 rAF 清除 closing 态；页面被遮挡/隐藏、合成
 // 器停摆时 rAF 永不触发。旧实现以 closing 视觉态作关闭门
 // 闩，关闭被整体吞掉：透明 .menu-scrim 与 opacity-0 面板
-// 永久残留、整页点按被拒（云端 Chromium 实证）。本节以
-// rAF 替身制造同一饥饿条件，断言导出成功后无残留覆盖、
-// 正文命中、••• 仍可点开菜单且菜单可经遮罩关闭。
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -397,7 +377,6 @@ for (const format of ['pdf', 'markdown', 'html']) {
   // waitForFunction 的默认 rAF 轮询永不触发（实测导入 2s
   // 完成、等待却 60s 超时），完成判定改走 setTimeout 轮询
   // Diag 的 IMPORT ok 行；其余 waitForSelector 为突变驱动，
-  // 不受 rAF 影响。
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });
   await page.$eval('h1.page-title', (e) => e.click());

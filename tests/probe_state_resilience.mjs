@@ -2,86 +2,12 @@
 // IndexedDB 存量被写坏、旧形态残留、值类型错乱时，应用
 // 仍能启动恢复、不 trap、不丢可恢复数据。
 //
-// 立项背景：2026-11-24 两起生产故障（启动 trap 点击全
-// 死、存量旧形整库判死）都源于「盘上状态与新构建预期不
 // 一致」；当时判据未定案（只留下要点：深色 + 种子已迁
 // 移态 + 断言无 ERR 行）而搁置。本探针把判据定案如下
-// （每条都以现行代码的容错路径为据，见各场景注）：
-//
-// 已迁移态存量（现行构建自身落盘的原生形：
-// version=2、字符串 id、ISO 时间戳、原生节点形），3 篇
-// 跨三天分组（避同组折叠），manifest_raw 为原生空形。
-//
-//
-// R1 Diag 落 loaded persisted memos + persisted state
-// applied；页面无「备忘加载失败」、Diag 无 load-
-// error 行；
-// R2 三篇好备忘在列表可见（标题/正文标记逐篇核）；
-// R3 真实 tap 首篇好备忘 → EDIT page enter 且 EDIT
-// open 身份核验（非仅可解析、是可用）；
-// R4 无 error 级 Diag 行（判读与 diag::line_level 同
-// 口径：'] ERR ' / '] PANIC ' 标签行与 '[时刻 E] '
-// 等级标记行均算 error；污染降级应走 info/warn 或
-// 结果行）、moment_panic_v1 为空、无含 unreachable
-// 的 pageerror（无 wasm trap）；
-// R5 应用存活证据照常：moment_boot_ok 本轮刷新、外壳
-// 救援快照本轮写出（addInitScript 录 setItem，避
-// init drain 先清键的竞态——probe_rescue 同教训）；
-// R6 深色口径：全程 colorScheme=dark 且页面内
 // matchMedia dark 命中（判据要点之一）。
-//
-//
-// S0 基线无污染（种子自检，R 组全验）。
-// S1 Diag 缓冲非 JSON（moment_diag_v1 = 非法串）：
-//      diag::init 的 from_str 失败即整表丢弃、空缓冲重
-// 启——R 组全验 + 缓冲被重写为合法 JSON 数组。
-// S2 Diag 缓冲截断 JSON（写一半的数组串）：同 S1。
-// S3 Diag 周边键垃圾：archives 非数组 JSON、day 键
-// 垃圾串、level 垃圾值、autodel 垃圾值——读路径
-// 分别为 filter_map 逐条丢坏条目 / 任意串作归属日
-// （rotate 至多冻结一份）/ from_key 回落 All /
-// 非 "1" 即关，R 组全验。
-// S4 外壳暂存键垃圾：swupd_pending / rescue_log /
-// panic 三键坏值——drain 均先删键后解析、失败静
-// 默，R 组全验 + 三键终态（swupd/panic 已清、
-// rescue_log 被外壳快照重写）+ 无 PANIC 行折入。
-// S5 偏好键垃圾组：lang/pack 缓存/imgsize 缓存/
-// backup_history/pending_input/slash_recent/
-// sj_fontsize/sj_editor_independent_scroll/
-// weather_cache/hint——读路径逐个为回落默认或整
-// 键作废，R 组全验。
-// S6 备忘旧形字段混入（迁移通道兜底面）：一篇备忘
-// 数字 id + 毫秒戳 + title 数字 + pinned 字符串
-// + deletedAt 垃圾串——normalize_value 归一（id/
-// 戳转串、标量错类型剔除），R 组全验 + MIGRATE
-// d3 行在场（num_id/millis_ts/fields_norm 达阈）
-// + 写回后该篇 id 已收敛为字符串。
-// S7 单篇坏行组（逐子场景独立 boot）：好篇中混入
-// 一行坏备忘——a memos 含非对象条目 / b doc 为
-// 字符串 / c createdAt 为布尔 / d 缺 id / e 节
 // 点 children 为对象。判据（用户口径）：单篇坏
-// 行不应整库判死——好篇须照常加载、可见、可打开
-// （坏行被剔除或被消毒均可，不锁篇数），R2/R3
-// 只对好篇验，R1 改验「无 load-error + 页面无加
-// 载失败 + 好篇 loaded 迹象（标题可见）」。
-// S8 全损保全组（逐子场景）：memos_json 整体不可
-// 恢复——a 非 JSON 串 / b 根为数组。此类按设计
-// 走既有失败态（代码注「真损坏走既有失败态」），
-// 断言改为保全组：P1 失败态呈现（页面有「备忘加
-// 载失败」+ Diag 有 parse err 行）；P2 IDB 内
-// memos_json 与种子逐字一致（一行不动、不被种
-// 子覆盖）；P3 无 trap（R4 同口径）；P4 存活证
-// 据照常（R5 同口径，失败态是健康应用状态）。
-// S9 manifest_raw 垃圾串：消费面 from_str().ok()
-// 容错（封面派生取不到即无封面），R 组全验。
-//
-// S7 任一子场景红 = 整库判死类真缺陷，
 // 本探针如实判红、不放宽判据；S8 的失败态是设计口
-// 径、不算缺陷。Chromium/WebKit 无头口径，iOS 专有
-// 面（如 IDB 配额）不在本探针射程。
-//
 // 用法：node probe_state_resilience.mjs [distDir]
-// 默认 rust/apps/web/dist；自带静态服务（需同源种子页）。
 import { webkit} from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';

@@ -3,13 +3,11 @@
 // 起）、落位帧差、双栏 layout 锚分界块数保持、撤销/重做
 // 回退、落盘重开一致、触摸长按起拖与无拖柄元素（iOS 桌
 // 面式长按拾起契约，2026-11-22 重构）。Chromium 口径。
-// 基线 = 打开后 DOM 全序（尾随段物化产生的新块在内，属既有
-// 语义）；期望序由数组搬移计算，不写死夹具原序。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const url = process.argv[2] || 'http://localhost:8214/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -63,9 +61,6 @@ async function openMemo(page, title) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 1500ms 是首个按压（mouse.down / CDP touchStart 拖拽
   // 排序）前的唯一就绪等待，编辑根动画未落定时几何与命
-  // 中皆可漂。整替为等 #mn-splash 退场 + 编辑根动画落
-  // 定（条件轮询、上限 15s），与 card_menu
-  // pressCardStart 同口径。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -313,8 +308,6 @@ ok('锚 left 与 DOM 左栏一致', mT.layout && eq(mT.layout.left, domT.left), 
 // 菜单按设计保持打开、遮罩在场，此时拖拽无从命中块——探针须
 // 先点遮罩关菜单（真实用户同理）。早期拼合树上菜单恰已关闭
 // 故未暴露；最终树上为确定性失败，属探针步骤缺失、非应用缺陷
-// （关菜单后拖 C 全链实测正常：指示线落 tc01 下、move block
-// 6 -> 1、被拖块入左栏）。
 await page.mouse.click(640, 760);
 await page.waitForFunction(() => !document.querySelector('.editor-menu-panel'), null, { timeout: 5000 }).catch(() => {});
 await page.waitForTimeout(300);

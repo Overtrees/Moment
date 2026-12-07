@@ -2,21 +2,11 @@
 //
 // 背景：AL-7「点块下方空白 → 下一单元行首」旧实现只认
 // .md-hit；普通段落（run-host）下缘点击落空，
-// canvasFocusRoute 末尾 return false，浏览器把焦点清到
-// body（实测 act=BODY、无 data-bid 祖先、off=9）。
-// 本探针锁住四类单元 × 三个点位，防再退。
-//
-// 前置：build.sh 出 dist 并起静态服务
-//   python3 -m http.server 8096 -d rust/apps/web/dist
-// 跑：node tests/probe_gap_below.mjs http://localhost:8096/
-//
-// 判定：落点 bid == 下一单元首 bid 且 off == 0（末单元则
-// 允许新建段，bid 非空且 off == 0）。
 
 import { chromium } from 'playwright-core';
+import { exe as CHROME } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const CHROME = process.env.CHROME || (process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
 
 const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -94,9 +84,6 @@ const ok = (name, cond, extra = '') => {
 // 本 fixture 只有 4 段（不足一屏，实测 maxScroll=0）。旧版用
 // 「绝对坐标(b.top + scrollY) − 滚动量」换算点击点，在不可滚
 // 动时把整段偏移吃掉：第 5 条算出的 y 落在代码块区内，误判为
-// 「末块下缘不新建段」（实测手动点同一位置块数 4→5 正常）。
-// 现改为：先把目标单元 scrollIntoView 居中，再重测视口 rect，
-// 按 rect 直接点。
 const measure = (i) => page.evaluate((idx) => {
   const e = document.querySelectorAll('.editor-body > *')[idx];
   if (!e) return null;

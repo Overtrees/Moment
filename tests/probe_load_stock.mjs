@@ -2,35 +2,7 @@
 // 故障，57f59539a3）回归锁。
 // 故障形态（用户真机诊断 proven）：盘上 memos_json 仍含旧
 // 形值（数字 id / 毫秒数值时间戳）时，新构建启动落
-// `APP persisted memos_json parse err: invalid type:
-// integer ..., expected a string` 并展示 load-error 空态，
-// 整库判死。成因链：D3 一次性迁移的完成标记在归一函数内
-// 同步置位、归一写回是其后独立的异步 save——真机首启写回
-// 被同秒的 wasm trap 打断（Diag 有 MIGRATE 行、无
-// persisted state applied），标记已落、存量未归一；单形
-// 化后的构建见标记跳过归一、直接严格解析未归一存量即死。
-// 本探针把真机实态钉进门禁：
-//   夹具 = fixtures/stock_oldform_persisted.json——旧构建
-//   真实落盘的 memos_json 原文（6 篇：数字 id×1、毫秒时间
-//   戳×12，非手写镜像），种子页写入 IDB 的同时预置
-//   localStorage 标记 moment_stock_mig_v1=1（模拟「D3 已跑
-//   过、标记已置位、盘上仍有旧形值」）。
-// 断言：① boot1 加载成功（loaded persisted memos=6 +
-//   persisted state applied）、无 parse err、无 load-
-//   error、MIGRATE d3 行在场且 num_id≥1、millis_ts≥12；
-//   MIGRATE 摘要断言口径（2026-11-25 同步）：摘要键集随
-//   归一通道演进（callout 改名加 callout_move/callout_
-//   clear、§2.2 通道归一加 fields_norm/layout_norm 与
-//   manifest 三键 mform/mdrop/mfield）——只按键存在性与
-//   关键键值断言（parseSummary + MIGRATE_KEYS），不锁
-//   全串与键序；通道再加键时同步 MIGRATE_KEYS 一处；
-//   ② boot1 后盘上 memos_json 已收敛写回（全部 id/时间戳
-//   为字符串）；③ boot2（标记仍在）重复加载成功、无
-//   parse err、且不再产生 MIGRATE 行（已收敛、幂等）；
-//   ④ boot1 真实 tap 首卡后 EDIT page enter 出现（存量可
-//   用而非仅可解析）。
 // 用法：node probe_load_stock.mjs [distDir]
-//   默认 rust/apps/web/dist；自带静态服务（需同源种子页）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -121,7 +93,6 @@ const waitDiag = async (pred, timeout = 12000) => {
 // 信封 + memos_order 顺序 + memos 店逐篇条目，在探针侧组
 // 装回全量 JSON 再断言（应用侧 load_state 同口径）。旧全
 // 量键 memos_json 在拆条迁移后应已删除，组装读不到信封
-// 即返回空串令收敛断言判红。
 const readPersisted = () => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web');
   req.onsuccess = () => {
@@ -178,9 +149,6 @@ ok('boot1 后盘上存量已收敛（id/时间戳全字符串、篇数守恒）'
 // 定位按标题文本锁定 demo_exhibit 卡并核身份（列表首个
 // .list-item 是新建行，笼统选首卡会误 tap 新建——实测教
 // 训；开篇后以 Diag 的 EDIT open memo=demo_exhibit 复核）。
-// 夹具日期随日历老化滑入更早日期组后会被同类折叠隐藏，
-// 定位落空属夹具时效而非应用缺陷：定位前先展开全部折叠
-// 组（展开钮口径与 smoke-rustweb-list 一致），断言不变。
 await page.evaluate(() => {
   document.querySelectorAll('.card-expand-wrapper .expand-btn').forEach((b) => {
     if (b.innerText && b.innerText.includes('展开')) b.click();

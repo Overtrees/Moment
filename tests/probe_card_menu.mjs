@@ -2,21 +2,9 @@
 // ① 常驻悬浮钮（.blk-del）与悬停「•••」钮（.blk-more）
 // 整体移除 ② 触屏长按拾起弹浮
 // 层菜单（贴卡、原地松手留存）+ 拖动转入自动收起 + 菜单
-// 删除落盘 ③ 编辑态门禁：非编辑态点图文文本区不开表、
-// 点图片区仍开图片页；菜单「编辑」入态后点文本区开表、
-// 点图片区直调系统选图换图（filechooser 实换落盘）；点
-// 卡外退出编辑态 ④ 图库编辑态点格换单图（attrs.items
-// 原生规范形保形：去兼容第三步 D2/D3 归一已批准，导入
-// 时裸串先转 {fileId} 对象、写回对象替对象——期望由裸
-// 串迁规范形，理由见 ④ 断言处）⑤ 高卡（图库）拾起四
-// 边间隙相等（等距内
-// 收口径）⑥ 覆盖面菜单项构成（音乐有编辑、链接/附件/
-// 分隔线仅删除）⑦ 桌面右键全流程（开菜单/Esc 关/菜单
-// 编辑入态/点卡外退态/再开菜单删除落盘）。
-// Chromium 口径。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -162,8 +150,6 @@ async function importAndOpen(page) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
   // 旧固定 900ms 落在覆盖窗内时，首个长按触点命中 splash
-  // 的 SVG、按压机不武装（②「no panel」实测形态）。改等
-  // 覆盖退场 + 编辑根动画落定（条件轮询、非固定睡眠）。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -188,9 +174,6 @@ const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
 // importAndOpen 就绪门口径）：按下前先确认编辑器已接管
 // （splash 退场 + 动画落定），按下后以条件轮询等面板出
 // 现（上限 3s），取代固定 750ms 单点读——负载下按压机
-// 480ms 定时器与面板渲染的调度延迟不再误判为「no
-// panel」。480ms 时点精度断言归 probe_longpress_feel
-// （页内采样口径），本探针只判菜单有无与构成。
 const waitSettled = async (p) => {
   await p.waitForFunction(
     () => {
@@ -378,7 +361,6 @@ const items = gal && gal.attrs ? gal.attrs.items : null;
 // 导入落库，D2/D3 归一（去兼容第三步，用户已批准）在导
 // 入时已把 items 裸串转成原生规范形 {fileId}；换图写回
 // 路径保形（对象替对象）。旧期望「保裸串」停留在归一前
-// 口径，故迁为规范形：[0] 仍指 g1、[1] 为新 fileId 对象。
 ok('④ 换单图落盘且保原生规范形（items[0] 不动、[1] 为新 {fileId}）', Array.isArray(items)
   && items[0] && typeof items[0] === 'object' && items[0].fileId === 'g1'
   && items[1] && typeof items[1] === 'object' && typeof items[1].fileId === 'string' && items[1].fileId !== 'g2',

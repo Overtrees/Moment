@@ -2,12 +2,11 @@
 // 导入「目标笔记」+「来源笔记」（含别名链、不存在链、代码围栏内
 // 假链、行内代码内链）→ 来源篇里链接成锚点可点 → 点别名链跳
 // 目标篇 → 目标篇反向链接区块出现且可回跳 → 点不存在链新建
-// 同名备忘 → 围栏/行内代码里的 [[…]] 不成链。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import json, zipfile, datetime
@@ -107,7 +106,6 @@ ok('backlink click returns to source', (await editorTitle()).includes('来源笔
 // →返回来源，两篇正文标记文本各自完好。编辑器内换篇若实例
 // 状态串篇（旧实例顶新 id），离开保存会把来源正文以目标 id
 // 写进存量——重开目标篇即见来源标记、目标标记丢失，此段直
-// 接守该数据损坏模式。
 await page.click('a.moment-wiki-link[data-note-title="目标笔记"]');
 await page.waitForTimeout(800);
 const targetBody1 = await page.evaluate(() => document.querySelector('#editor-root')?.innerText || '');

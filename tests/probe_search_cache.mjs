@@ -2,21 +2,9 @@
 // fix_web_search_cache_lru_20261203）。
 //
 // 病灶（旧实现）：SEARCH_CACHE 以 HashMap + `len > 512 全清`
-// 淘汰——>512 篇时单次搜索遍历全库插入，途中整表被清、后续
-// 每次搜索都回退全库逐篇重建搜索文本。本探针在 count 篇
-// （缺省 1000）夹具下量三针：
-//   hit1 冷缓存命中针（首遍建文本）
-//   hit2 同针复搜（暖缓存——LRU 下应纯子串扫描、显著快于
-//        hit1；旧实现下因 hit1 途中全清，hit2 仍大面积重建、
-//        与 hit1 同量级，即病灶的可测形态）
-//   miss 暖缓存未命中针
-// 断言：命中数与夹具分布一致（每 10 篇 1 篇含针词）、未命中
-// 0、hit2 < hit1、hit2 与 miss 不劣于 §七基线（334/586ms，
-// 留共享机抖动余量取 1.2 倍上限）。
-//
 // 用法：node probe_search_cache.mjs [base] [count]
-// 引擎：Chromium headless shell（仓内探针惯例）。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 let count = Math.min(Math.max(parseInt(process.argv[3] || '1000', 10) || 1000, 1), 1500);
@@ -26,7 +14,6 @@ let count = Math.min(Math.max(parseInt(process.argv[3] || '1000', 10) || 1000, 1
 // （~28MB@1000）在共享 box 上超时。
 const heavy = process.argv[4] === 'heavy';
 if (heavy && count > 600) count = 600;
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
@@ -178,4 +165,5 @@ if (!heavy) {
 
 L('SEARCHCACHE summary', JSON.stringify({ count, needleMemos, hit1, hit2, miss }));
 await browser.close();
+L(fails === 0 ? 'ALL PASS' : `SEARCHCACHE FAIL ${fails}`);
 process.exit(fails ? 1 : 0);

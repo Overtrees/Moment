@@ -2,24 +2,11 @@
 // 缩进代码、C-21 Callout 未知类型标题、C-23 失焦 guards、
 // C-27 公式错误态包裹、D-17 图库几何（2 列/366/radius22/
 // 内层无叠加边距/空态双格）、C-11/C-12 link-card div 化与
-// 点击委托、C-14 图文卡占位盒与几何对齐（160px/卡高/
-// radius/选中轮廓跟随）、C-15 混排占位 div + SVG 图标、C-10 附件
-// 图 alt、C-03 标题缺省级 2 与 h5 不钳、C-04 quote
-// blockquote>div、C-05 todo aria、MD-C10 围栏跨块合并。
-// C-02（BlockView 空段 <br>）无实机渲染面（编辑器段落走
-// EditableDiv），按构造验证，不在本探针内断言。
-// 探针纪律（防竞速，2026-11-27 triage 定案）：凡断言涉及
 // 线上异步补拉（hydrate）的卡面状态，必须先拦截外部元数据
-// 源使状态确定化——link-card 打开时向线上元数据 Worker 补
-// 拉、约 0.4s 即可翻 ready，把 err 态断言建在活网返回值上
-// 必然与补拉竞速（网络越快越红）。本探针在建 context 后即
-// 全程拦截 mynote.overtrees.workers.dev（见下方 ctx.route），
-// err 态经「resolve -> error」确定落定；全探针无其他断言依
-// 赖该 Worker（夹具无 musicCard、其余段不触发卡片解析）。
 // Chromium 口径。用法：node probe_batch3.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -132,7 +119,6 @@ async function openMemo(id) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 800ms 落在 #mn-splash 覆盖窗内时，clickBlockPt 的裸
   // mouse.click 被覆盖层吞（与 D-1 同根）。整替为等覆盖
-  // 退场 + 编辑根动画落定（条件轮询、上限 15s）。
   await page.waitForFunction(
     () => {
       const r = document.querySelector('#editor-root');
@@ -216,7 +202,6 @@ await openMemo('b3-md');
 // 口径说明：守卫作用于「段落源码文本 → 预览」的分类路径
 // （存量段落打开/失焦时的渲染决策）。键入 "> " 本身走输
 // 入期规则直接转 quote 块（既有行为，非本批范围），故本
-// 组以存量段落文本断言分类结果。
 await openMemo('b3-guard');
 {
   const g1 = await page.evaluate(() => {

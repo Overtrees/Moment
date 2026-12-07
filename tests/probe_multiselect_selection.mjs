@@ -2,22 +2,11 @@
 // selection_conflict，§66）。用户真机实报：Web 首页多选态下长按
 // 卡片标题，iOS Safari 系统文本选区（蓝手柄+高亮）压在已选中卡
 // 上——根因 = 卡面只写标准 user-select，WebKit 选区机理只认
-// -webkit-user-select（分开计算、实测卡面 prefixed 仍为 text），
-// 且卡面无 -webkit-touch-callout 抑制。
-// 双引擎分工（口径如实）：
-//  · WebKit（本探针主场）：计算样式逐值（卡面/标题的 prefixed
 //    必须 none）+ 按压保持与多选内拖动下 DOM 选区恒空——iOS 长
-//    按选区是 WKWebView UI 层手势、无头 WebKit 无此面，真机终
-//    判归装机手验；此处锁选区机理的 CSS 前提与按压行为。
-//    注：卡面双击的第一击即打开备忘（点按语义），故选区行为
-//    不用双击测——改用按压保持（与真实长按同路径）。
-//  · Chromium（CDP 真实触摸整串）：长按标题→充能呈现→450ms 进
-//    多选全程选区恒空；多选内点按切换、短按打开、纵滑滚动不回
-//    归（§64 协同面）。
 //  · 负对照（双引擎共用）：编辑页正文双击选词必须仍能选出——
-//    禁选只许落在列表卡面这一非编辑表面。
 // 用法：node tests/probe_multiselect_selection.mjs [baseURL] [webkit|chromium|both]
 import { chromium, webkit } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const url = process.argv[2] || 'http://localhost:8096/';
 const engine = process.argv[3] || 'both';
 const L = (...a) => console.log(...a);
@@ -114,8 +103,6 @@ async function runWebKit() {
   // Chromium 双键皆 none）。选区机理认的是 -webkit-user-select
   // （下方两条锁）；标准属性由 verify §66 锁 CSS 源码三件套。
   // 此处：CSSOM 若给出 userSelect 必须为 none；若引擎未暴露
-  // （undefined/null/''），以 prefixed 已为 none 为充分——对齐
-  // 引擎能力，不放宽产品期望。
   const cardStdOk = styles.cardStd === 'none'
     || ((styles.cardStd == null || styles.cardStd === '') && styles.cardWk === 'none');
   ok('WK 卡面 user-select = none', cardStdOk, JSON.stringify(styles));
@@ -156,7 +143,6 @@ async function runWebKit() {
 
 async function runChromium() {
   L('--- Chromium (CDP real touch) ---');
-  const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
   const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();

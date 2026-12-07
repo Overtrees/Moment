@@ -2,70 +2,17 @@
 // 取证定案（真机量测）：备份确认底表打开时视口内压暗均匀，但
 // 布局视口下缘以下一条带呈未压暗实心浅栏——条带 = 根色原值、
 // 压暗面 = 根色 ×(1−0.28)、分界恰在布局视口下缘；根因 = 根色
-// 派生链的触发集不含模态开关，视口外只能由浏览器以根（html）
 // 背景绘制而根色没跟随压暗。其后裁定 C 撤备份压暗、恢复集
-// (b) 摘除灯箱预压暗登记，根色派生收口为页面状态纯函数。
 // 判据变更（2026-11-24，图片独立页面化——用户拍板）：灯箱
-// 浮层整套退役、改与列表/编辑/设置同级的独立图片页：
-// .lightbox 标记/CSS/滚动锁/E-15 链灯箱条目/LBX 打点/
-// LightboxPresence 镜像/DimStack 压暗栈/derive 派生输入
-// 全部删除（verify 第 11 节 (ii) 已改 src 全域零残留锁）。
-// 本探针随之改段：② 改图片页进出与根色脱钩、⑥ 改图片页
-// 返回后离页窗口、⑦ 改图片页内根色随 scheme 走根页面
-// 色；⑧（浮层安全区 padding 公式）、⑨（浮层滚动锁）、
 // ⑩（LBX 派生快照与普查）三段整段删除；图片页专项判据
-// （标题/自然尺寸/可滚/滚动恢复）由 probe_lightbox_page
-// 守。DimStack 删除后 dim push/pop 恒缺席，①② 的缺席断
-// 言保留（恒成立、守删除不回潮）。
-// 守的行为：
 //  ① 备份模态打开（裁定 C 后）→ 根色不被改写：变量保持
-//     未设、html 仍 rgb(218,227,240)（--primary-bg 现行值，
-//     2026-11-28 全页浅色改判 #DAE3F0，2026-12-06 双态合流批探针改判）；
-//     scrim 计算背景 rgba(0,0,0,0)（transparent）；Diag 全
-//     程无 dim push/pop backup-modal；取消关闭 → 根色仍
-//     未设、html 不变。
-//  ② 编辑页点图文卡图 → 进图片页：.img-page 在场、
-//     .lightbox 不在场；图片页根色 = 根页面色（未设 /
-//     rgb(218,227,240)），与编辑 base（#DAE3F0）脱钩；
-//     Diag IMGPAGE open 带文件名 name=a.png；点页内返
-//     回钮回编辑页 → 根色恢复编辑 base；全程无 dim
-//     push/pop。
-//  ③ rider：图片卡左滑开启态点按无操作（保持 -168、不打开
-//     编辑页、Diag 记 row open-state tap noop）；滑回收起后
-//     点按仍正常打开。
-//  ④ 分层对账（头部口径，断言落在 ①② 内）：压暗基础设
-//     施已整删、无任何层登记；备份确认层 scrim 计算背景
-//     transparent、备份页根计算背景 = --primary-bg 原
-//     值；图片页根色同为根页面色原值——页面区与底部带
-//     （根色原值）齐平的耦合由 ①② 的根色断言钉住；视
-//     口内采样像素（截图采样）= rgb(218,227,240)。
-//  ⑥ 图片页返回后再离页回列表：离页窗口内页面状态仍
-//     为编辑器（selected 保留至卸载帧），根色恒为编辑
-//     base #DAE3F0（10ms 页内采样锁）；提交帧后回落列
-//     表默认；离页后 CENSUS 全 imgp=0（图片页无残留）。
-//     派生仍是页面状态纯函数、输入无离页特例（分界见
-//     main.rs 派生注）。
-//  ⑦ 图片页根色随 scheme 走根页面色：带 bgColor
-//     #ffffff 的备忘开图片页 → 根色为根页面色浅色值
-//     （未设/rgb(218,227,240)）、非 BG base；切深色 →
-//     根色 = 根页面色深色值 rgb(0,0,0)（--primary-bg
-//     深色 #000000）；切回浅色 → 回 218,227,240；返回编辑页 →
-//     根色恢复 BG base #ffffff。前提：编辑器 scheme 分
-//     支在槽位隐藏时不写根色（可见性自守），本段兼守
-//     该自守不回归。
 // 判据边界：无头只断言网页层量（CSS 变量与 html 计算背景），
-// iOS 视口外 chrome 带区本身测不到，终判待真机。已知残差
-// （浮层时代真机定案，历史记录）：状态栏带因子律 M2 已
-// 于 2026-11-24 §10 取证被证伪（根色恒 250 时带仍 =0
-// 纯黑，带由浏览器按视口边缘全屏黑元素自身派生）；浮
-// 层退役后该残差失去对象，图片页真机终判点改为页头位
-// 置/标题与原尺寸大图滚动手感。
 // 用法: node probe_root_dim.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 execSync(`python3 - <<'PYEOF'
 import base64, json, zipfile
@@ -251,8 +198,6 @@ await importZip('/tmp/dim_probe.zip');
   // 平移 −168px，closed 态单次捕获的中心点对开启态卡只剩尾缘
   // ~12px 余量，且本段紧接页面交接进场动画、单次捕获易过期
   // ——点按会落进 actions 死区不达卡（Diag 红），右滑首步
-  // （+22px）即越出未动的卡面、元素级 pointer 处理收不到
-  // 后续 move（右滑红）。改从开启态实测中心点按/起滑。
   const openBox = await row.boundingBox();
   const ocx = openBox.x + openBox.width / 2, ocy = openBox.y + openBox.height / 2;
   const diag0 = await diagText();

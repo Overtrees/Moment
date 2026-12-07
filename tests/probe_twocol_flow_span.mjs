@@ -2,26 +2,10 @@
 // 「宽屏流式阅读视觉与双栏一致、不要跨栏」——A-2 的流式
 // 分段跨栏设计（cf7f888/c5ff1e6/cea6b3e）整体回退。现行
 // 设计：流式×宽屏 = 两物理 .editor-column 栏（与独立模式
-// 同几何同渲染），任何块不跨栏；分界 = canonical_boundary
-// 规范估高切分（不读不写 layout 锚、确定性纯函数）；与独
-// 立模式的差异只在分栏来源（计算 vs 锚）与滚动模型。
-//  F1 原跨栏六类块全部在栏内（宽=栏内容宽）
-//  F2 恰两栏、栏宽半分、两栏非空
-//  F3 DOM 序（左栏++右栏）== 文档序
-//  F4 切分 == 手算 canonical + 重开逐块全等
-//  F5 锚零改写（流式开/关逐字节 + 无落锚 Diag）
-//  F6 模式往返（独立成员==锚、回流式切分复原、layout 不变）
-//  F7 流式拖拽（栏内换位 + 跨栏两向落位、落盘一刀切）
-//  F8 画布落焦（右栏末块下方空白 → 右栏末可编辑块）
-//  F9 窄屏退化（无栏、单栏同序同宽）
-//  F10 独立模式六类块不跨栏
-//  G2 组：无 mode→独立 / mode=flow→流式 / 无 layout 沿
-//        localStorage 默认 / 无 mode 名单合法不被改写
-// Chromium 口径（box）；真机/WebKit 终判不在本探针。
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 let fails = 0;
 const ok = (name, cond, extra = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (extra ? ' — ' + extra : '')); if (!cond) fails++; };
@@ -75,8 +59,6 @@ const docA = [
 // →2 行=78；短段=53；image/gallery/imgTextCard/
 // imageTextRow=280；musicCard=120；带图附件=280。总高
 // 2022，累计差最小在 p6 后（903，差 216）→ 分界 index 8。
-// at1 估高若按 120 计总高 1862、最优仍在 p6 后（差 56），
-// 结论对该口径稳健。
 const CANON_LEFT = ['p1', 'p2', 'p3', 'im1', 'p4', 'p5', 'ga1', 'p6'];
 const CANON_RIGHT = ['it1', 'mu1', 'at1', 'p7', 'p8', 'itr1', 'p9'];
 const anchorA = { version: 1, mode: 'flow', left: ['p1', 'p2', 'p3', 'im1', 'p4'], right: ['p5', 'ga1', 'p6', 'it1', 'mu1', 'at1', 'p7', 'p8', 'itr1', 'p9'] };
@@ -160,7 +142,6 @@ const snapTwo = () => {
   // 11/15 块（F3/F4/F6a/F7e/F9 同源假红；栏内逐 bid 枚举
   // 与落盘模型序已证产品无恙）。现与桥 allUnits 同口径：
   // .run-host 展开为段落条目（w 取段落行宽）、.md-hit 取
-  // data-bids 首 id、其余直子照旧。
   const entriesOf = (child) => {
     if (child.classList && child.classList.contains('run-host')) {
       return Array.from(child.children).map((p) => ({ bid: bidOf(p), el: p }));
@@ -295,8 +276,6 @@ const focusRes = await page.evaluate(() => {
   // 末块底+40, 视口底−12) 在长页被视口钳到末块本体上（实
   // 测命中 p9 块内、canvas 路由按设计不接管块内点按）——
   // 改为自末块底向下逐 8px 扫描，取首个 elementFromPoint
-  // 命中空白面（body/栏/pad 且不在任何块内）的点；扫不到
-  // 则 hit 如实上报、断言红得其所。
   let pick = null;
   const trace = [];
   // 扫描下限只受视口约束：末块之下 body 底到 pad 底之间
@@ -425,7 +404,6 @@ async function blockCenter(bid) {
 // scrollIntoView 入视口，落点取目标底边 −3（after）或
 // 顶边 +3（before）。行程控制在一屏内：长行程会触发
 // 桥的边缘自动滚动、使预瞄终点漂移一格，故跨界用例选
-// 相邻跨界对（左栏末块 ↔ 右栏首块一带）。
 async function dragBlock(fromBid, toBid, where = 'after') {
   const scrollIn = async (bid) => {
     await page.evaluate((b) => {
@@ -453,7 +431,6 @@ async function dragBlock(fromBid, toBid, where = 'after') {
   // 元 + 中点判前后），末步指针刚到、目标未落定时松手会
   // 吃上一帧的竞争结果（F7c 对角相邻单元 it1/p6 实测偏
   // 一格）；停 250ms 让落点在最终位（目标单元内、距 0）
-  // 落定再松手——真人拖拽看预瞄落位同理。
   await page.waitForTimeout(250);
   await page.mouse.up();
   await page.waitForTimeout(1000);
@@ -473,7 +450,6 @@ ok('F7b 落盘序：p6 跨栏落到 it1 之后', !!mNow && eq(mNow.ids.filter((i
 // （高 gallery 拖向右栏栏顶短段）实测恒落 p6 之前一格：
 // FLIP 预瞄位移下该几何存在自洽落点（预瞄间隙停在 it1
 // 后），属探针几何陷阱——产品拖拽面由 drag_sort 跨栏用
-// 例全覆盖且全过，故换镜像配对验同一跨栏语义。
 ok('F7c 跨栏反向拖拽执行（mu1→it1 后）', await dragBlock('mu1', 'it1'));
 mNow = await page.evaluate(readMemo, 'fspan1');
 const expectC = expectB.slice();

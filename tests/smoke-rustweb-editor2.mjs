@@ -1,10 +1,10 @@
 // Rust Web 编辑器菜单冒烟：••• 面板结构 → 撤销/重做 → 背景色
 // 底表 → 导出面板 MD 下载 → 添加附件
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 import { writeFileSync } from 'node:fs';
 
 const url = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));

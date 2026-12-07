@@ -7,17 +7,7 @@ echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 hay
 #   零残留）——visibleMemos 成员判定回 O(1)。
 # PD142-2：haystack 缓存接入计算单点（段内经
 #   haystack(of:) 且直建调用零残留；静态构建器
-#   定义恰 1）。
-# PD142-3：缓存失效口径（改判 2026-12-03，
-#   D-A1 增量根治）：旧锁「代际键 = memos-
-#   Version + 整表作废」随机制退役——新形态
-#   按篇失效（段内只读缓存、无整表作废残留；
-#   变篇条目由写点登记 noteSearchStale/
-#   Removed 摘除、LIBALL 恰 2 处摘除点）。
 #   判据意图不变：内容变更必失效、无陈旧窗；
-#   登记全集另由 [218] 写点普查锁。
-# PD142-4：GroupsKey 命中分量随 Set 化（归组
-#   相等比较口径不变）。
 CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
 HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBALL")
 if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBALL")" = 1 ] \
@@ -76,9 +66,6 @@ echo "[144] 性能/数据四性审计 F3（audit_perf_data_20261130 D-4：SVG �
 # PD144-2：武装/撤销单点——pump 内武装、
 #   finish 内撤销（健康收口先行、看门狗只兜
 #   楔死）。
-# PD144-3：楔死处置三件——error 行留痕、
-#   webview 整只弃置（webView = nil）、
-#   finish(nil) 推进队列。
 PUMP144=$(awk '/private func pump\(\)/,/^    }/' "$SVGR")
 FIN144=$(awk '/private func finish\(_ img/,/^    }/' "$SVGR")
 WD144=$(awk '/private func armWatchdog/,/^    }/' "$SVGR")
@@ -109,9 +96,6 @@ echo "[145] 性能/数据四性审计 F4（audit_perf_data_20261130 D-8：图片
 #   （段内含 resetForRetry 调用与失败态先落）。
 # PD145-2：闸门复位行为表驱动（宿主 swiftc
 #   编译纯核心实跑：同键 skip → 复位 → 同键
-#   回 .start → 再 skip；复位不扰键变语义）。
-# PD145-3：图片页失败面消费（loader.retry
-#   调用 + media.retry 文案在位）。
 RT145=$(awk '/func retry\(fileId: String\?, urlString: String\?,/,/^    }/' "$MDECALL")
 if [ "$(grep -cF 'mutating func resetForRetry()' "$IMGCORE")" = 1 ] \
    && echo "$RT145" | grep -qF 'gate.resetForRetry()' \
@@ -188,13 +172,6 @@ echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份
 #   （本体在队列执行、完成回主线程）。
 # PD146-2：设置页三调用点改异步消费、同步直
 #   调零残留；同步本体保留（救援页导出仍在）。
-# PD146-3：ErrBadge.add 主线程收口（后台投递
-#   跳主线程再落 @Published）。
-# PD146-4：busy 门（状态位 + 入口行 disabled）。
-# 改判（0.9.107 合流，P-05 合并导入）：合并导入
-# 新增两异步入口（previewStagedMergeAsync /
-# commitStagedMergeAsync，同队列同式），入口
-# 3→5、backupQueue.async 计数 3→5。
 if [ "$(grep -cF 'label: "moment.backup"' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'func exportZipAsync(' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'func stageImportAsync(' "$LIBALL")" = 1 ] \
@@ -236,9 +213,6 @@ echo "[147] 性能/数据四性审计 F6（audit_perf_data_20261130：Diag 归�
 #   内全量同步解码已退役（只余后台解码启动）。
 # PD147-2：三变更/写出点（persist/freeze-
 #   Today/applyAutodelete）段内各有 ensure
-#   同步补完——未载入绝不写盘清档的构造锁。
-# PD147-3：落地合并形态（冻结在前 + 存量、
-#   60 天截断、自动删除补跑）。
 LD147=$(awk '/func loadIfNeeded\(\) \{/,/^    }/' "$DIAG")
 if [ "$(grep -cF 'private var archivesState' "$DIAG")" = 1 ] \
    && echo "$LD147" | grep -qF 'startArchivesLoad()' \
@@ -272,23 +246,8 @@ echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小
 #   UTF-16 码元。段源改判（impl_list_
 #   multiselect）：wordCount 派生单点化为
 #   static wordCount(of:)（实例面退化为转
-#   调、导出面共用同点），awk 段锚改指
-#   static 函数本体。
 #   口径改判（2026-12-05 用户裁定，
-#   fix_wordcount_all_text_20261205）：计
-#   数集由「仅 paragraph」扩为全部文本块
-#   ——isText 集（paragraph/heading/quote/
-#   todo/callout/codeBlock）+ 列表递归
-#   （isList 子项 + list-item 嵌套），原子
-#   /卡片块走 guard 落 0；本锁随之改判：
-#   锁三分支在位 + UTF-16 + 旧 paragraph
 #   单集过滤形态缺席（负对照防旧口径回潮）。
-# PD148-2：persist 段内 lastEditTs 写入点在
-#   upsertMemoJson 之后（行序锁：失败路不推
-#   进）；段内 lastEditTs 恰 1 处。
-# PD148-3：verifyStore 回 pending 拆分 + 两
-#   消费面（Diag 行 pending= / 桥 payload
-#   storePendingCount）同落。
 WC148=$(awk '/static func wordCount\(/,/^    }/' "$EMODELALL")
 if echo "$WC148" | grep -qF 'block.isList' \
    && echo "$WC148" | grep -qF 'type == "list-item"' \
@@ -325,9 +284,6 @@ echo "[149] 性能/数据四性审计 F10（audit_perf_data_20261130：桥回读
 #   isDiverged 判定（在席未落盘对读方可见）。
 # PD149-2：冲刷触发三源齐备（background 既
 #   有 + terminate + memwarn），同走 saveNow。
-# PD149-3：attachmentData 段抛错留痕
-#   （logErrorOnce + ATTACH 行），try? 吞错
-#   形态零残留。
 NG149=$(awk '/static func notesGet\(/,/^    }/' "$BTOOLSALL")
 if echo "$NG149" | grep -qF 'payload["editorDirty"] = true' \
    && echo "$NG149" | grep -qF 'BridgeEditorSeat.isDiverged'; then
@@ -356,53 +312,11 @@ echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11
 #   是全库唯一定删函数，回收在其同一事务内
 #   （删行 → reclaim_orphans_tx → commit），
 #   返回 ReclaimStats；逐 id 删字节行的 SQL
-#   只在回收子程内（全表替换的 swap_library
-#   整表 DELETE 不带 id 谓词、不在此列）。
-# OG150-2 FFI 回串形态：remove_memo 回
-#   `reclaimed/bytes/skipped/ids` 四键统计串
 #   （Swift 漏斗按键扫描的契约面）。
-# OG150-3 引用普查面（core 单点）：全树递归
-#   收 fileId 键 + items 裸字符串条目两路、
-#   空串不算——引用面清单（attrs.fileId /
-#   gallery·attachment items 条目 / 旧形顶层
-#   fileId / children 载体）由此二路全覆盖，
-#   摘任一路恰红（行为面由 core/storage 单
-#   测逐形态锁）。
-# OG150-4 Swift 漏斗单点：lib.removeMemo(
-#   全文件恰 1 处且在 removeMemoWithReclaim
-#   漏斗段内；定删路径全经漏斗（合流改判：
-#   本锁落线时三条路径——再水化过期 /
-#   commitPendingDeletion / remove 直删；
-#   0.9.81 合流随 feat_recycle_bin 两态模型
-#   退役其余两路，定删只出 commitPending-
-#   Deletion 漏斗，计数改判 def + 1 path，
 #   判据意图（定删无旁路）不变）；漏斗段含
-#   缩略图随源清（MediaThumbStore.remove）
-#   与回收/跳过两条 Diag 记账行。回收页的
-#   页面删除亦经此漏斗（同锁自动覆盖）。
-# OG150-5 失败不回收 + 待删保留语义标记：
-#   回收子程全表扫描 memo_json（无 deleted
-#   谓词——待删行在表内、其引用照常保留）；
-#   skipped 双路在位（坏行 JSON / 清单不可
-#   解析各一）；清单摘除经 manifest_dirty
 #   同事务回写（字节与名册不许只改一面）。
-# OG150-6 桥景在册：attachment_gc_roundtrip
-#   注册 + 分发 + 步表 + 关键断言名（共享回
-#   收 / 待删保留）在位（基数由 B27-2/B67-6
-#   改判同守）。2026-11-30 fix_gc_scene_
-#   step4 改判注：步 4/7 定删驱动由「轮询
-#   等窗到期自动提交」（旧步函数 WaitStep
-#   形态）改「回收漏斗显式定删」（gcExplicit
-#   CommitStep）——窗模型随 0.9.81 回收页
-#   两态模型退役，0.9.82 装机实跑步 4 红定
-#   界为场景量法缺陷（app 行为与现行口径一
 #   致、判据意图不变）；原两断言（truly_
-#   deleted_after_window / reclaim_diag_
-#   line）逐字保留（前者名为沿革遗留词，
-#   同 snapshot_pending_window_restore 景
 #   id 口径），新增负对照两断言（定删前仍
-#   在集内 / 附件未回收，防自动提交回潮）
-#   同入本锁；旧步函数名与旧步标签零残留。
 OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBALL" "$BSCENALL" <<'PYEOF'
 import sys
 
@@ -504,13 +418,7 @@ for retired in ["gcCommitWaitStep",
 #   step5_adjudicate 改判新增）：storage 事
 #   务摘的是字节行 + 磁盘清单条目，端侧名册/
 #   类型注册表缓存（attachmentNames /
-#   attachmentTypes）是清单的会话镜像——漏
-#   斗收口段须按实回收集（r.ids 循环内、与
-#   缩略图同摘、记账行之前）摘除两缓存，全
-#   文件各恰一处（单点）；0.9.83 装机步 5 红
-#   定界为此面残留（字节已真消、名册缓存报
 #   present），非场景量法缺陷，场景判据一
-#   字未动。
 mi = fun.find("MediaThumbStore.remove(fid:")
 ni = fun.find("attachmentNames.removeValue(forKey: fid)")
 ti2 = fun.find("attachmentTypes.removeValue(forKey: fid)")
@@ -540,49 +448,8 @@ echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不�
 #   定删调用（软删只登记）；全 Library 内
 #   try lib.removeMemo 恰一且在漏斗段
 #   removeMemoWithReclaim 内，commit 段经漏
-#   斗包装落盘（0.9.81 合流改判：孤儿回收线
-#   的漏斗包装在合流时替换 commit 段直调
-#   点，锁点随之改指包装形，与 AU127-2 改
-#   指同点；定删漏斗单点意图不变，孤儿直
-#   删 remove 已随尾巴清零删除）；回收页定
-#   删/恢复只走漏斗与恢复单点；桥 restore
-#   走核心恢复单点、旧「仅最近一篇」守卫零
-#   残留。
-# RB151-2 窗机制零残留：窗状态机标识（arm/
-#   窗常量/计时字典/再水化分流）与窗语义字
-#   面（不支持错误码/到期字段键）在全部 app
-#   源码计数为 0；新呈现常量 undoToastMs 与
-#   presentUndoToast 在位。
-# RB151-3 toast 纯呈现：Home 呈现绑
-#   undoToastId、撤销钮按呈现 id 走恢复单
-#   点；presentUndoToast 段内不触待删集与
-#   定删（过期零副作用的执行面）。
-# RB151-4 route/入口：Sub.recycle + 数据区
-#   行（标题键 + 计数同源 pendingDeletions）
-#   + openRecycle 动作（目的地构造由
-#   BR126-3 八页普查同守）。
-# RB151-5 回收页形态：行集由待删集单点派
-#   生（values.sorted）、fontHub 观察恰一、
-#   Diag 打点齐、ChromeView + 内容框在位；
 #   五语 recycle.* 键族齐备（集合恒等由
-#   [9] 同守，本条锁族在位）。改判沿革
-#   （feat_recycle_multiselect）：多选改判后
-#   页面 Diag 面由单篇四行（restore id= /
-#   purge id= / purge_all n=）改批量两行
-#   （restore_batch / purge_batch），本条针
-#   随之改指批量行（进页行不变）；键族由
-#   十键改十一键——清空三键（empty_all /
-#   empty_title / empty_msg）与单篇确认两
-#   键（purge_title / purge_msg）随面退役、
-#   多选六键（edit / confirm / select_all /
-#   deselect_all / purge_batch_title /
-#   purge_batch_msg）新立，锁族在位意图不
-#   变。多选机制全集由 [160] RM160 同守。
-# RB151-6 构建接线：新文件 69 遍 +
-#   recyclebin.o ×2 + primary 在位。
-# RB151-7 回收全环景：注册（B27-2 守基
 #   数）+ 分发 + 非最近篇恢复断言 + 负对照
-#   断言在景体内。
 RB151OUT=$(python3 - "$LIBALL" "$RBV" "$BTOOLSALL" \
     "$SETALL" "$HOMEALL" "$BSCENALL" "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
@@ -625,8 +492,6 @@ else:
     # 随登记核心抽单点迁入 stagePending-
     # Deletion（softRemove 与静默入口共用）；
     # 判据改指核心段登记恰在位 + softRemove
-    # 经核心落登记，单点意图（软删只登记、
-    # 登记形态逐字）不变。
     core = seg(lib,
                "private func stagePendingDeletion(")
     if "pendingDeletions[item.id] = (it, now)" \
@@ -663,9 +528,6 @@ if "library.undoDeletion()" in rst:
 # appdir 沿革（上帝文件第二轮库道收口改判）：
 # argv[1] 自 LIBRARY 改指 $LIBALL 后是 /tmp
 # 合读面临时文件，其 dirname 不再是 App 目录
-# ——普查根改以 argv[2]（$RBV，App 目录内实
-# 文件）派生，普查面（本目录全部 *.swift）
-# 与口径不变。
 appdir = os.path.dirname(os.path.abspath(
     sys.argv[2]))
 allsrc = ""
@@ -772,23 +634,9 @@ echo "[152] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.
 # 法 + 桥页本身（两代导航形态下签名不变）。
 # 本组锁裁定落码三件：BR152-1 桥面条目
 # dismiss 动作在位且绑本页 dismiss() 本人
-# （与 ChromeView 返回钮 onBack 同调用、
-# 全文件恰一）；BR152-2 桥步回根经桥面条
-# 目本体驱动（guard 取桥面 + dismiss 调
 # 用）；BR152-3 判据不放宽——回根断言仍
-# 以 rootReached 见证判定、actual 仍带三
-# 元组，且新增同窗 Diag (root) 行见证断
-# 言（return_diag_witness：windowEntries
-# 内 SET route ->(root) 恰以步窗为界）；
-# BR152-4 桥步内 closeRoute 驱动零残留
-# （与 BR126-6 改判同向、本组自带一份）。
 # 负对照口径：桥步回根改回 closeRoute →
-# BR152-2/4 + BR126-6 恰红；摘桥面
-# dismiss 动作 → BR152-1 恰红；摘 Diag
-# 见证断言 → BR152-3 恰红。定因全文见
-# 报告 fix_bridge_return_step4_adjudicate
 # .md（含对 fix_settings_bridge_return_
-# step4 proven 驱动等价项的更正账）。
 BR152OUT=$(python3 - "$UITESTALL" "$BSET" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
@@ -860,13 +708,6 @@ fi
 # EO153-1 构成单点：MediaEmptyState 全仓恰一、体内 VStack
 # （间距 = MediaGeom.gap）图标先于文案、无 ZStack 第二居中通道。
 # EO153-2 消费面计数：MomentBlockViews 内调用恰 3（gallery 空瓦 /
-# 图文卡图区 / 图文行图半）。
-# EO153-3 非同位机制：图文卡图区段内只有组件承载图标 + 文案（旧
-# 「图标 overlay 居中 + 文案 ZStack 直子级居中」签名零残留——
-# Image(systemName: Icons.camera) 全文件归零、图区段无 Text(editor
-# 直子级）；图文行图半段含组件与双态文案键。
-# EO153-4 文案口径守恒：edit_add_hint 全两文件恰 4、add_image 恰 3
-# （行形态本批补齐后计数，摘任一面文案即红）。
 EO153OUT=$(python3 - <<'PYEOF'
 import sys
 bv = "".join(open(f, encoding="utf-8").read() for f in (
@@ -942,7 +783,6 @@ echo "[156] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷�
 # Engine 的既有触发点与条本体单点；条恒单实例
 # 不叠层（在席刷新 + 世代计时 + 收起单点）；动
 # 作单源（撤销/重做只经模型漏斗、编辑动作只经
-# 响应链标准动作、条内无第二记账面）；Diag 三
 # 行（show/action/hide）与图标单源、五语新键在
 # 位。负对照见 fix_undo_system_ui_feedback.md。
 UB156OUT=$(python3 - "$DRAG" "$ICONS" <<'PYEOF'
@@ -1088,7 +928,6 @@ fi
 # （impl_home_avatar_20261204）：记行改
 # tag 插值分面（EDIT/HOME 共用识别器），
 # 判据随形改四行词干 + tag 默认 EDIT 锁
-# ——EDIT 面输出逐字不变、HOME 面同式可读，
 # 判据不降。
 if has 'avatar press target' "$APRESS" \
    && has 'avatar press state=' "$APRESS" \
@@ -1137,8 +976,6 @@ echo "[159] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段
 # DispatchQueue.main.async 的待呈现闭包内、
 # 且呈现轮次 token 守卫在位；同步直置归零
 # （段内 undoToastId = id 只许在闭包内一
-# 处——以「async(execute: work) 在位 + 段内
-# DispatchWorkItem 计数与 token 引用」锁形
 # 态，负对照回植同步形态恰红，见报告）。
 DC159SEG=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
@@ -1182,7 +1019,6 @@ fi
 # undoToastId) 全文恰一（toast 子树在位）+
 # 根 ZStack 尾旧挂点零残留（旧挂点紧跟
 # .onDisappear 之后——其后 3 行内无
-# .animation；其余 .animation 属其他子视
 # 图、不在本判据面）。
 if [ "$(grep -c 'value: library.undoToastId ?? ""' "$HOMEALL")" = 1 ] \
    && has 'toast 动画作用域（fix_delete_' "$HOMEALL" \
@@ -1195,7 +1031,6 @@ fi
 # 段行（Home listRows 签名变化点）+ P2 对
 # 账行升耐久（rows sync 同点 flushNow）+
 # P3 呈现执行点行（Library present 闭包
-# 内、DC120-2 第五落点同点）。
 if has 'APP home rows derived n=' "$HOMEALL" \
    && awk '/func syncRowRegistry/,/private func clearRowRegistry/' "$HOMEALL" | grep -q 'DiagLog.shared.flushNow()' \
    && has 'APP home toast present id=' "$LIBALL"; then
@@ -1223,8 +1058,6 @@ echo "[158] 重做落点真实路径根治（fix_redo_caret_real_path：0.9.81 �
 # 入两形态（碎片馈入 + 组字静默提交 / 零馈入
 # op 条目 + 无抓取）装派生器后 redo 落点恒为
 # 文末、往返不漂；场景形态与 [155] 等价诸形态
-# （单键/选区替换/删除爆发）落点逐值不变；派
-# 生不可得面回落旧次序（无记录无抓取恒 nil）；
 # 负对照（无派生器）旧签名 @1 同表在锁。
 RC158D=$(mktemp -d)
 cat > "$RC158D/main.swift" <<'RCEOF'
@@ -1468,29 +1301,6 @@ echo "[160] 回收页多选模式（feat_recycle_multiselect：行内钮/清空�
 #   生恰一（模式 + 全选态），左槽/右槽/
 #   动作钮呈现三消费面只读此派生。
 # RM160-2 卡片按钮零残留：行内钮的形态件
-#   （CardPressStyle/单篇确认态/单篇 Diag
-#   行）在回收页文件计数为 0；行改点按勾
-#   选形态（onTapGesture + 勾选圈图标）。
-# RM160-3 清空面零残留：清空三键 + 单篇
-#   确认两键 + purge_all Diag + 清空确认
-#   态在全部 app 源码计数为 0、五语包同
-#   步摘除（僵尸键反向扫描 [9] 同守）。
-# RM160-4 批量路径：批量恢复经呈现序选集
-#   + 恢复核心调用点恰一；批量定删在确认
-#   面内经定删漏斗 + 批量消息键 + 计数
-#   Diag 行。
-# RM160-5 ChromeView 槽位单点：双槽可选参
-#   数在 ChromeView 定义在位（默认 nil、
-#   既有页面行为不变）；回收页双槽接线 +
-#   编辑/确认图标 + 全选/取消全选键 + 空
-#   集右槽隐藏守在位。
-# RM160-6 Diag 多选全集：进/出多选、全选
-#   /取消全选四行齐（批量两行由 RB151-5
-#   同守）。
-# RM160-7 悬浮胶囊成形：actionCapsule 段
-#   内内距成形（横 18 / 纵 12）+ glassControl
-#   pill + disabled 置灰在位，段内无写死
-#   宽高 frame。
 RM160OUT=$(python3 - "$RBV" "$SETALL" \
     "$LANGDIR" <<'PYEOF'
 import glob, json, os, re, sys
@@ -1545,7 +1355,6 @@ else:
     # 子串 "Button" 零出现——无障碍特征
     # .isButton 非 Button 视图、不属本锁禁面；
     # 改锁 Button 视图构造形态（Button(/{
-    # /action/role），真钮回植仍恰红。
     if re.search(r"Button\s*(\(|{|action|role)", row):
         problems.append(
             "RM160-2 row still carries buttons")
@@ -1703,11 +1512,6 @@ echo "[162] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面
 # 内嵌断言体一起以宿主 swiftc 编译运行——
 # Worker 活探实形（300x300 + 专辑 ID 保全）、
 # 各尺寸段升 800、已 800 幂等、查询串保全、
-# 无扩展名、0x0 退化形（与 Web 逐位扫描同
-# 果）恰改写；T001R/无数字/缺 x/缺二段数字/
-# 异主机/网易云/Spotify/空串恰原样。任一不
-# 符即红（目标尺寸回植 300 时改写六例恰红、
-# 已实测）。
 QC162D=$(mktemp -d)
 cat > "$QC162D/main.swift" <<'QQEOF'
 import Foundation
@@ -1804,11 +1608,6 @@ echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh�
 # （legacyGuideSeedJson + seedDocValue +
 # canonicalJSONData + guideRefreshVerdict，
 # static 剥离后自包含）+ 现行种子 guide 本体
-# 喂入——三态（未改→refreshed / 改过→
-# skipped-edited / 缺篇→absent）+ current 防
-# 御态 + 键序鲁棒（无序重序列化仍判等价）+
-# 内容基线（旧 5 块 / 新 17 块（2026-12-03 补 g17 多选试行条，GM220 同批改判）、关键行为词、
-# 过期词不在新版）。
 GR163D=$(mktemp -d)
 python3 - "$LIBALL" "$GR163D/main.swift" <<'PYEOF'
 import re, sys
@@ -1916,15 +1715,7 @@ rm -rf "$GR163D"
 # 键定义恰一 / forKey 计数 3=门读一 + 落标二 /
 # 执行调用恰一 / load 段序 门→执行→落标 /
 # 首灌段双标同落 / 只读守卫在位）、执行面
-# 锁面迁移（fix_scroll_arch_debt D3）：load
-# 段尾锚随 load 改判分阶 reloadStaged 迁为
 # try self.reloadStaged(lib: lib（段序判据
-# 门→执行→落标与段内相对位置一字不变）。
-# （待删同判 absent / raw 为底只换 doc+
-# updatedAt / title·pinned·createdAt 零写 /
-# Diag 行恰一 / parseStrict 中止面）、纯段
-# 四态字面齐 + 内容锁（新版 guide 关键行为词
-# 与过期词负断言 / 旧参照真实性 / welcome 零残留——2026-12-02 改判：《第一篇备忘》退出种子集）。
 GR163OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2061,21 +1852,8 @@ fi
 # 位（图层 + 面纱 + 背景桶）+ 背景构造消费恰
 # 一 + 旧直引颜色面零残留（负面对照）。
 # 改判沿革（feat_bg_blur_adaptive_veil /
-# fix_bg_image_not_applied）：挂载字面随传播根
-# 治改值输入呈递（editor: → library:/bgColor:/
 # bgFid: 三参），判据由「旧字面恰一」改「挂载
-# 恰一 + 值输入面在 BG169-1 另锁」，三级合成
-# 在位与旧直引退役两判不变。再改判沿革
-# （fix_bg_bottom_edge 承载重构）：构造点已由
-# EVIEW 的 .background 挂载迁至承载宿主 TRANS
 # 的 makeBgRoot 单点——判据本体（构造恰一）
-# 不变、量面随迁。三改判沿革（fix_bg_bottom_
-# band_5 背景整面重构）：合成本体由 SwiftUI
-# 结构体改 UIKit 层类 MemoBackgroundLayer-
-# View（构造点随迁 TRANS 的 configure、恰一
-# 不变），底色消费改 T.memoBgUI(color) 在位、
-# 面纱令牌判随令牌退役移 BG164-4 新形、背景
-# 桶判（预览层消费）不变。
 if grep -q 'final class MemoBackgroundLayerView' "$IMGVALL" \
    && grep -q 'T.memoBgUI(color)' "$IMGVALL" \
    && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGVALL" \
@@ -2089,17 +1867,10 @@ fi
 # 派生根背景 bg）+ bgImageVeil 全树只出现在
 # 定义与背景层两文件（消费点不散写第二份）。
 # 改判沿革（feat_bg_blur_adaptive_veil）：固
-# 定 alpha 0.35 整组退役——令牌由 var 改 func
-# （只把 BgVeilPolicy 派生 alpha 套到色源上），
 # 判据由「bg.opacity(0.35) 在位」改「bg.
-# opacity(alpha) 在位 + 0.35 字面零残留（负
 # 对照在 BG170-3）」，单源/消费面两判不变。
-# 再改判沿革（fix_bg_bottom_band_5）：合成下
-# 沉 UIKit 后 SwiftUI 面纱令牌失去唯一消费
-# 者、整令牌退役（bgImageVeil 全树零残留）；
 # 色源单源纪律由 UIKit 侧同源承接——色走
 # TOKENS 的 bgUI（与 bg 同值单源）、alpha 走
-# BgVeilPolicy 派生、合成点（withAlpha-
 # Component）在 IMGV 恰一处，判据本体（色源
 # 单源 + 消费不散）不变、量面随迁。
 if [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
@@ -2114,16 +1885,8 @@ fi
 # 在位 + 选图器呈现位 + 回程走 setBgImage +
 # 移除行条件含图 + setBgImage 出现文件集恰为
 # {模型定义, 编辑页选图回调, 桥场景夹具}——
-# 豁免只限底表 UI 面（卡面加图门禁不经此
-# 面）；改判沿革（fix_bg_apply_instant）：桥
-# 场景 bg_apply_instant 经同一落值入口做真实
 # 路径防回归（测试夹具面、非用户面），计数锁
 # 升级为具名集锁、判据本体不变。再改判
-# （fix_bg_sheet_remove_stale_r2）：移除行条
-# 件改读底表镜像（派生输入收口）——含图项锁
-# 改判 mirror 形；文件集增桥自检底表场景
-# （bg_sheet_remove_refresh 经同一落值入口
-# 做同拍翻支防回归，同为测试夹具面）。
 BG164FILES=$(grep -l 'setBgImage' ./*.swift \
   | xargs -n1 basename | LC_ALL=C sort | tr '\n' ' ')
 if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
@@ -2161,9 +1924,6 @@ fi
 # MediaDecode CGFloat 面同源派生。改判沿革
 # （fix_bg_bottom_band_5）：纵向拉伸填充下
 # 纵向采样密度 = 解码高/渲染高，桶上限改判
-# 4096（覆盖最大渲染高 ÷ 3:4 源宽高比），判
-# 据本体（纯核心单点 + 解码面同源）不变、
-# 锁值随迁。
 if grep -q 'backgroundMaxPixel: Double = 4096' "$IMGCORE" \
    && grep -q 'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' "$MDECALL"; then
   ok "BG164-7 背景解码桶（4096 单点 + 解码面同源）"
@@ -2175,14 +1935,9 @@ echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长�
 # Activity.swift 与内嵌断言体一起以宿主 swiftc
 # 编译运行——首工作 start 恰一次/活跃期 refresh
 # 不重建/末次结束落窗、窗前 tick 不收口、窗到
-# end(idle-timeout) 恰一次/突发串间隙合并（窗
-# 内再工作只 refresh 且重起窗）/会话终局
-# end(session-end) 恰一次/未配对 workEnded 钳
 # 零；负对照三件：无工作时 tick 与 sessionEnded
-# 恒 .none（只连接不调用 → 永不产出 start）、
 # 清扫裁定在管豁免（自有活动不被误扫）、静默
 # 窗取值锁 5（用户区间 5–10 取下限）。任一不
-# 符即红。
 LA165D=$(mktemp -d)
 cat > "$LA165D/main.swift" <<'LAEOF'
 import Foundation
@@ -2309,10 +2064,6 @@ rm -rf "$LA165D"
 # 面零续命锁：分发器 began/ended 各 1、场景引
 # 擎 began 2（受理+续跑）/ended 1（release
 # Claim 收敛）、UITest began/ended 各 1；协调
-# 器 start 段含启动清扫恰 1；心跳段零
-# MomentLiveOps 引用（心跳不续命）；回前台段
-# MomentLiveOps 引用恰 1 且只是驻留量测的
-# bridgeLiveActive 只读（前台返回不刷新不续命）。
 SEG160A=$(awk '/func start/,/BRIDGE start enabled/' "$BRIDGEALL")
 SEG160B=$(awk '/private func startHeartbeat/,/func stopHeartbeat/' "$BRIDGEALL")
 SEG160C=$(awk '/willEnterForegroundNotification/,/didBecomeActiveNotification/' "$BRIDGEALL")
@@ -2333,7 +2084,6 @@ fi
 # （immediate: true 传参在位）、sweep 原因行、
 # 起止行 flushNow 出节流面（壳层内 ≥3：start/
 # end/sweep）、清扫与终局函数在位、静默窗常
-# 量 5 在纯核心单点。
 if has 'immediate: true' "$LIVEOPS" \
    && has 'BRIDGE live end reason=sweep' "$LIVEOPS" \
    && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIVEOPS")" -ge 3 ] \
@@ -2429,7 +2179,6 @@ else
   bad "SD187-6 新记行未登记覆盖清单（DC181 普查将红）"
 fi
 
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
@@ -2440,22 +2189,11 @@ echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内�
 # 占位 = $x$
 # （过 core 内容门控、插入即渲染），光标落其后
 # at + 3；旧占位 $文字$ 全文件零残留（负对照——
-# CJK 占位过不了 looks_like_math_expression 门
 # 控、段落永不入预览，即用户所报「插入如无操作」）。
-# 改判注（2026-11-30，feat_math_gate_loosen）：门
 # 控已按用户裁定放宽（纯字母词形也认定、[167]
-# MG167 守），$文字$ 现亦过门控；本锁的占位口径
-# 不变——占位选 $x$ 是插入即渲染的确定性口径，
 # 不依赖放宽面，锁值/判据不动。
-# SL166-2 图标梯度机制：Marks.headingPointSize 为
-# 梯度单点（28/23/20/17），baseFont 非双栏支委托
-# 之；SlashCmd.iconScale 三档 = 梯度值/28、默认 1；
-# 由源码抽梯度值实算三档比例，断言互不相等、单
-# 调递减、相邻差 ≥ 0.10（行标准字号 20 计 ≥ 2pt、
-# 肉眼可辨）；slashRow 字号乘 iconScale 且旧无缩
 # 放形态零残留（负对照）；三标题图标名仍同指
 # Icons.textformatSize 单字形源（负对照：不逐项
-# 分叉字形）。
 SL166OUT=$(python3 - "$EMODELALL" "$EVIEWALL" "$MARKS" <<'PYEOF'
 import re, sys
 model = open(sys.argv[1], encoding="utf-8").read()
@@ -2540,8 +2278,6 @@ echo "[167] 公式内容门控放宽（feat_math_gate_loosen：用户 2026-11-30
 # Web list.rs 直消费、原生 stripLooksLikeMath 经
 # FFI 消费；旧三移植面任一回潮即分叉，红。
 # MG167-2 改判锚点：core 契约测的旧规断言形态
-# （$jdjdjdj$ 判 None）零残留、在位的是 Rich
-# 改判形态——防改判被无声回滚回原版同规。
 MG167OUT=$(python3 - ../../../crates/core/src/mathml.rs ../../../crates/core/src/md.rs ../../web/src/list.rs "$HOMEALL" <<'PYEOF'
 import sys
 mathml = open(sys.argv[1], encoding="utf-8").read()
@@ -2596,23 +2332,10 @@ echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图�
 # 合成在位 + .ignoresSafeArea() 恰在该段（出血
 # 只归合成面本体、位置漂移即红）。
 # 改判沿革（feat_bg_blur_adaptive_veil /
-# fix_bg_image_not_applied）：底色改读值输入
-# bgColor（T.memoBg(editor.bgColor) → T.
-# memoBg(bgColor)）、图层改视觉层 MemoBg
 # VisualLayer（模糊 + 自适应面纱），出血判据
-# 本体（段内合成 + ignoresSafeArea）不变。
-# 再改判沿革（fix_bg_bottom_band_5）：段锚随
-# 本体改 MemoBackgroundLayerView 段；三级合
 # 成判据改读 UIKit 形——底色 T.memoBgUI
-# (color) 赋值 + 填充两态之 fill 形（.scale-
-# AspectFill）+ 面纱派生 BgVeilPolicy.veil-
-# Alpha 在段内；满幅不再靠 ignoresSafeArea
-# （帧构造判在 BG173-4/BG171-2 分账）。
-# 三改判沿革（fix_bg_extreme_blur_band）：
-# 填充扩三态、模式映射由三元式改 switch 三
 # 支——fill 形判据改读 case .fill: 支的
 # .scaleAspectFill 赋值行，判据本体（三级
-# 合成在段内）不变。
 BGSEG=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGVALL")
 if echo "$BGSEG" | grep -q 'T.memoBgUI(color)' \
    && echo "$BGSEG" | grep -q 'imageView.contentMode = .scaleAspectFill' \
@@ -2625,17 +2348,7 @@ fi
 # IMGV 内 ignoresSafeArea 恰一处（合成面独占、
 # 不许第二处出血）；合成构造单点在位且正文面
 # 的键盘安全区口径原句在位（前景布局未被整体
-# 忽略安全区）。改判沿革（fix_bg_bottom_
-# edge 承载重构）：构造点已由 EVIEW 的 .back-
-# ground 挂载迁至承载宿主 TRANS 的 makeBgRoot
 # 单点——判据本体（构造恰一 + 前景口径不动）
-# 不变、量面随迁。再改判沿革（fix_bg_bottom_
-# band_5）：出血整组退役——IMGV 内 ignores-
-# SafeArea 计数改判 0（背景族不再用它、回潮
-# 即红）；构造单点随迁 TRANS 的 configure
-# （MemoBackgroundLayerView 构造恰一）；宿
-# 主帧钉点 bgView.frame = view.bounds 另在
-# 此分账；键盘口径判不变。
 if [ "$(grep -c '.ignoresSafeArea()' "$IMGVALL")" = 0 ] \
    && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ] \
    && grep -q 'bgView.frame = view.bounds' "$TRANS" \
@@ -2648,9 +2361,6 @@ fi
 # 成两段（MemoBackgroundView + MemoBgImage
 # Layer）内无渐变/材质层——面纱恒 T.
 # bgImageVeil 均匀单层，渐变压暗混入即红。
-# 改判沿革（fix_bg_bottom_band_5）：段锚随本
-# 体改 MemoBackgroundLayerView 起至文末；
-# 面纱形态改 UIKit 均匀色层（veilView），均
 # 匀性判据本体（无渐变/材质混入）不变。
 BGBOTH=$(sed -n '/final class MemoBackgroundLayerView/,$p' "$IMGVALL")
 if ! echo "$BGBOTH" | grep -q 'LinearGradient\|RadialGradient\|\.ultraThinMaterial\|\.regularMaterial'; then

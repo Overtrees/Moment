@@ -3,18 +3,7 @@
 // 带附件 att-del、回收乙、回收丙，deletedAt 错开），断言：
 //  ① 启动零迁移：盘上 4 篇全在、3 篇标记在位（负对照：
 //     加载不得到期真删）；列表只见存续篇；
-//  ② 设置回收行计数 3 → 回收页行序 = 删除时刻降序
-//     （乙、甲、丙），Diag RECYCLE enter n=3；
-//  ③ 恢复非最近篇：多选勾选最旧的回收丙 → 恢复 → 回
-//     收页剩 2 行、列表回收丙回位（恢复任意一篇）；
-//  ④ 多选全套：全选/取消全选翻面、未选时动作钮置灰、
-//     全选后批量定删 → 确认底表文案带篇数（2 篇）→
-//     确认后行集清空 + 空态、Diag purge_batch n=2；
-//  ⑤ 附件回收全环：重载后盘上甲/乙整篇不存在、丙在且
-//     无标记、存续篇在；attachments 店 att-del 已摘、
-//     att-keep 保留；Diag ATTACH reclaim n=1 ids=att-del。
 // 用法：node probe_recycle_bin.mjs [distDir]
-//   默认 rust/apps/web/dist；自带静态服务（同源种子页）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';

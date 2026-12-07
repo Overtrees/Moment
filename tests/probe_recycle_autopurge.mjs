@@ -2,19 +2,8 @@
 // 夹具：存续篇（att-keep 2048B）+ 超期篇（删于 31 天前，
 // att-old 1500B 独占 + 共享 att-keep）+ 新近篇（删于 1 天
 // 前，att-fresh 500B）+ 近期篇（删于 29 天前，无附件）。
-// 断言：
-//  ① 默认开启动：Diag autopurge check enabled=1 due=1
-//     purged=1；盘上超期篇消失、其独占附件 att-old 被回
-//     收、共享 att-keep 与新近/近期篇及标记全保留；
-//  ② 回收页容量行与实占对账：2 篇 · 占用 500 B（仅新近
-//     篇独占 att-fresh；29 天篇无附件计 0）；
-//  ③ 页面 toggle 关（2026-12-07 勾选框改绿色 toggle）：
-//     偏好落盘 moment_recycle_autopurge_v1=0 + Diag
-//     autopurge_toggle -> off 决策行（persisted=1）；
-//  ④ 预置关的新上下文启动：Diag enabled=0 due=0 purged=0，
 //     超期篇仍在（负对照）。
 // 用法：node probe_recycle_autopurge.mjs [distDir]
-//   默认 rust/apps/web/dist；自带静态服务（同源种子页）。
 import { webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -215,5 +204,5 @@ const attKeys = (page) => page.evaluate(() => new Promise((resolve) => {
 }
 
 server.close();
-L(fails === 0 ? 'PROBE_RECYCLE_AUTOPURGE_PASS' : `PROBE_RECYCLE_AUTOPURGE_FAIL ${fails}`);
+L(fails === 0 ? 'PROBE_RECYCLE_AUTOPURGE_PASS ALL PASS' : `PROBE_RECYCLE_AUTOPURGE_FAIL ${fails}`);
 process.exit(fails === 0 ? 0 : 1);

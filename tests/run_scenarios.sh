@@ -24,8 +24,6 @@ usage() {
   --from-diff  按相对 --base 的改动文件自动选套件（默认 base=origin/main，否则 HEAD）
   --dry-run    只打印将跑的套件，不执行
   --live       打 https://canopies-moment.pages.dev/（不启本机服务）
-               注：probe_pages_settings 无 BASE 时双边本机 8100/8101；
-               --live/BASE 下改跑 Rust 单边并跳过原版侧（非产品红）
   --build      先跑 rust/apps/web/build.sh（生产口径，默认 MOMENT_SQLITE=1）
   --list       列出切片、场景与套件
 EOF
@@ -34,11 +32,11 @@ EOF
 # 每行：名称|cargo 测试参数（可空）|套件
 SCENES_DEF='
 editor||smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-editor2 smoke-rustweb-wiki probe_md_bistate probe_run_host probe_slash_anchor probe_inline_paint probe_tag_derive probe_canvas_focus probe_undo_granularity probe_shortcuts probe_twocol_flow_span
-title-drag||smoke-rustweb-tails probe_title_geom probe_title_dock probe_drag_sort probe_drag_pickup probe_drag_handle probe_lift_surface
-list-cards||smoke-rustweb-list smoke-rustweb-tails probe_list_cards probe_card_menu probe_card_face_align probe_selected_highlight probe_multiselect probe_ms_check_left probe_longpress_feel probe_gestures probe_swipe_mouse probe_occupied_readonly probe_b_group probe_batch3 probe_delete_undo
+title-drag||smoke-rustweb-tails probe_title_geom probe_title_dock probe_drag_sort probe_drag_pickup probe_lift_surface
+list-cards||smoke-rustweb-list smoke-rustweb-tails probe_list_cards probe_card_menu probe_card_face_align probe_multiselect probe_longpress_feel probe_gestures probe_swipe_mouse probe_occupied_readonly probe_b_group probe_batch3 probe_delete_undo
 persist|-p moment-web seed_|smoke-rustweb smoke-rustweb-export probe_idb_split probe_pin_guide probe_storage_mode probe_demo_backfill_import probe_seed_placeholder probe_backup_fresh probe_recycle_bin probe_load_stock probe_state_resilience
-shell||smoke-rustweb-misc probe_launch_readability probe_splash_replica probe_sw_update probe_rescue probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea probe_banner_radius probe_editor_bg_seam
-media||probe_weather probe_music_cover probe_music_capsule probe_img_reserve probe_img_firstframe probe_lightbox_page probe_attachment_open probe_menu_attach probe_itc_fill probe_svg_blob
+shell||smoke-rustweb-misc probe_launch_readability probe_splash_replica probe_sw_update probe_rescue probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea smoke-rustweb-visual probe_editor_bg_seam
+media||probe_weather probe_music_cover probe_music_capsule probe_img_reserve probe_img_firstframe probe_lightbox_page probe_attachment_open probe_menu_attach probe_itc_fill
 bridge||probe_bridge_input probe_bridge_kill
 settings||smoke-rustweb-settings smoke-rustweb-i18n smoke-rustweb-visual probe_diag_ui probe_a11y probe_tap_targets probe_click_dead probe_secondary_text_aa probe_avatar_button probe_icon_unify
 '
@@ -53,10 +51,10 @@ blocks||smoke-rustweb-blocks
 editor-input||smoke-rustweb-editor2 probe_run_host probe_undo_granularity probe_shortcuts probe_canvas_focus
 twocol||probe_twocol_flow_span
 title||probe_title_geom probe_title_dock
-drag||smoke-rustweb-tails probe_drag_sort probe_drag_pickup probe_drag_handle probe_lift_surface
-list||smoke-rustweb-list probe_list_cards probe_card_face_align probe_selected_highlight
+drag||smoke-rustweb-tails probe_drag_sort probe_drag_pickup probe_lift_surface
+list||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselect
 card-menu||probe_card_menu
-multiselect||probe_multiselect probe_ms_check_left probe_batch3 probe_b_group
+multiselect||probe_multiselect probe_batch3 probe_b_group
 swipe||probe_gestures probe_swipe_mouse probe_delete_undo probe_occupied_readonly probe_longpress_feel
 idb||probe_idb_split probe_storage_mode probe_state_resilience
 pin||probe_pin_guide
@@ -64,10 +62,10 @@ seed|-p moment-web seed_|probe_seed_placeholder probe_load_stock
 backup||smoke-rustweb smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin
 splash||probe_splash_replica probe_launch_readability
 sw||probe_sw_update probe_rescue
-chrome||smoke-rustweb-misc probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea probe_banner_radius probe_editor_bg_seam
+chrome||smoke-rustweb-misc probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea smoke-rustweb-visual probe_editor_bg_seam
 weather||probe_weather
 music||probe_music_cover probe_music_capsule
-image||probe_img_reserve probe_img_firstframe probe_lightbox_page probe_svg_blob
+image||probe_img_reserve probe_img_firstframe probe_lightbox_page
 attach||probe_attachment_open probe_menu_attach probe_itc_fill
 i18n||smoke-rustweb-i18n
 settings-page||smoke-rustweb-settings probe_diag_ui
@@ -98,7 +96,7 @@ rust/apps/web/src/editor/hooks/slash.rs||probe_slash_anchor smoke-rustweb-w2||�
 rust/apps/web/src/editor/hooks/focus.rs||probe_canvas_focus||
 rust/apps/web/src/editor/hooks/bridge_wire.rs||probe_bridge_input probe_bridge_kill||
 rust/apps/web/src/editor/bridge.rs||probe_bridge_input probe_bridge_kill||
-rust/apps/web/src/editor/hooks/cards_fx.rs||smoke-rustweb-list probe_list_cards probe_card_menu probe_card_face_align probe_selected_highlight||
+rust/apps/web/src/editor/hooks/cards_fx.rs||smoke-rustweb-list probe_list_cards probe_card_menu probe_card_face_align probe_multiselect||
 rust/apps/web/src/editor/cards.rs||smoke-rustweb-list probe_list_cards probe_card_menu||
 rust/apps/web/src/editor/hooks/columns.rs||probe_twocol_flow_span||
 rust/apps/web/src/editor/columns.rs||probe_twocol_flow_span||
@@ -115,7 +113,7 @@ rust/apps/web/src/editor/js/editor.js||probe_md_bistate smoke-rustweb-w2 probe_c
 rust/apps/web/src/editor/hooks/mod.rs||probe_md_bistate smoke-rustweb-w2|wide|
 rust/apps/web/src/editor.rs||smoke-rustweb-w2 smoke-rustweb-editor2 probe_md_bistate probe_run_host probe_canvas_focus|wide|编辑页壳，紧默认
 rust/apps/web/src/wiki.rs||smoke-rustweb-wiki probe_tag_derive||
-rust/apps/web/src/list.rs||smoke-rustweb-list probe_list_cards probe_card_face_align probe_selected_highlight probe_multiselect||
+rust/apps/web/src/list.rs||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselect||
 rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_state_resilience smoke-rustweb|wide|持久化内核，含重开/种子联动
 rust/apps/web/src/idb.rs|-p moment-web seed_|probe_idb_split probe_storage_mode probe_state_resilience||
 rust/apps/web/src/backup.rs||smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin||
@@ -204,7 +202,7 @@ list_scenes() {
 lookup_path_rule() {
   local f="$1"
   printf '%s\n' "$PATH_RULES" | awk -F'|' -v f="$f" '
-    /^[[:space:]]*#/ || $1=="" {next}
+ /^[[:space:]]*#/ || $1=="" {next}
     {
       p=$1
       ok=0
@@ -212,7 +210,7 @@ lookup_path_rule() {
       else if (index(f, p)==1) {
         last=substr(p, length(p), 1)
         nextc=substr(f, length(p)+1, 1)
-        if (last=="/" || nextc=="/") ok=1
+ if (last=="/" || nextc=="/") ok=1
       }
       if (ok && length(p)>=bestlen) { bestlen=length(p); best=$0 }
     }
@@ -382,7 +380,7 @@ if [ "$FROM_DIFF" -eq 1 ]; then
   fi
   echo "按改动选套件（相对 $BASE_REV）："
   mapfile -t CHANGED < <(collect_changed "$BASE_REV")
-  if [ ${#CHANGED[@]} -eq 0 ] || [ -z "${CHANGED[0]:-}" ]; then
+ if [ ${#CHANGED[@]} -eq 0 ] || [ -z "${CHANGED[0]:-}" ]; then
     echo "  （无改动文件）"
   else
     for f in "${CHANGED[@]}"; do
@@ -393,7 +391,7 @@ if [ "$FROM_DIFF" -eq 1 ]; then
 fi
 
 for s in "${NAMES[@]+"${NAMES[@]}"}"; do
-  resolve_name "$s" || exit 2
+ resolve_name "$s" || exit 2
 done
 
 if [ ${#NOTES[@]} -gt 0 ]; then
@@ -437,7 +435,7 @@ step() { echo; echo "######## $1"; }
 
 if [ "$BUILD" -eq 1 ]; then
   step "build web"
-  bash rust/apps/web/build.sh || { echo "BUILD FAILED"; exit 1; }
+ bash rust/apps/web/build.sh || { echo "BUILD FAILED"; exit 1; }
 fi
 
 SERVE_PID=""
@@ -446,7 +444,7 @@ if [ ${#SUITES[@]} -eq 0 ]; then
 elif [ "$LIVE" -eq 1 ]; then
   BASE="https://canopies-moment.pages.dev/"
 else
-  if [ ! -d rust/apps/web/dist ] || [ ! -f rust/apps/web/dist/index.html ]; then
+ if [ ! -d rust/apps/web/dist ] || [ ! -f rust/apps/web/dist/index.html ]; then
     echo "本机 dist 不存在。请先 bash rust/apps/web/build.sh，或加 --build。" >&2
     exit 1
   fi
@@ -497,7 +495,7 @@ for t in "${SUITES[@]+"${SUITES[@]}"}"; do
       fi
     else
       grep -E "^✗" "$out" && FAIL=1
-      grep -qE "ERRORS: none" "$out" || echo "（$t 未输出 ERRORS: none）"
+ grep -qE "ERRORS: none" "$out" || echo "（$t 未输出 ERRORS: none）"
       tail -2 "$out"
       echo "PASS $t"
     fi

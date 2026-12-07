@@ -1,35 +1,94 @@
 #!/usr/bin/env bash
-# Mynote Rust 全量回归：一键跑 单元测试 + 构建 + 全部页面冒烟 + 专用探针（标题/拖拽）。
-# 用法：bash tests/run_all_tests.sh [--live]   (--live 打线上地址，只跑冒烟)
+# Moment Rust 全量回归（波次2 W3 分级，2026-12-07）：探针名单单一真源
+# tests/l1_manifest.json（L1/L2/L3 打标 + 四档），本脚本只做编排。
+# 用法：
+#   bash tests/run_all_tests.sh              # nightly 全量（默认）：cargo+build+verify+deploy+nightly 档
+#   bash tests/run_all_tests.sh --deploy     # 部署必跑 L1 子集（约25支）：cargo+build+verify+deploy 档
+#   bash tests/run_all_tests.sh --baseline   # 特征基线档（char四支+occupied_mirror，条件入闸，只报红绿计数）
+#   bash tests/run_all_tests.sh --ondemand   # L3 按需档（视觉/开屏/流水，触及时点跑）
+#   bash tests/run_all_tests.sh --live [--deploy|--nightly]  # 打线上；live=false 自服务探针 SKIP-LIVE 明示
+#   bash tests/run_all_tests.sh --list <tier>                # 打印档内名单（verify_live 消费）
+# 环境：MOMENT_BASE=<url> 指定已有服务（跳过自启 serve）；MOMENT_SKIP_BUILD=1 复用现 dist。
 set -u
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 FAIL=0
 step() { echo; echo "######## $1"; }
 
-if [ "${1:-}" != "--live" ]; then
-  step "cargo test (core + storage)"
-  (cd rust && TMPDIR=$HOME/.tmp cargo test 2>&1 | tail -3) || FAIL=1
-  step "build web"
-  bash rust/apps/web/build.sh >/dev/null 2>&1 || { echo "BUILD FAILED"; exit 1; }
-  step "verify rustweb（静态一致性 + 五包键集/残留文案/占位符/僵尸键门禁）"
-  bash scripts/verify_rustweb.sh || FAIL=1
+TIER=nightly
+LIVE=0
+LIST_TIER=deploy
+for a in "$@"; do
+  case "$a" in
+    --deploy) TIER=deploy ;;
+    --nightly) TIER=nightly ;;
+    --baseline) TIER=baseline ;;
+    --ondemand) TIER=ondemand ;;
+    --live) LIVE=1 ;;
+    --list) TIER=list ;;
+    deploy|nightly|baseline|ondemand) LIST_TIER="$a" ;;
+    *) echo "unknown arg: $a" >&2; exit 2 ;;
+  esac
+done
+
+# 名单读清单（deploy 档序即执行序；nightly = deploy+nightly 全量入闸面）
+names_for() {
+  python3 - "$1" <<'PY'
+import json, sys
+m = json.load(open('tests/l1_manifest.json', encoding='utf-8'))
+tier = sys.argv[1]
+if tier == 'nightly':
+    names = m['tiers']['deploy'] + m['tiers']['nightly']
+else:
+    names = m['tiers'][tier]
+meta = {p['name']: p for p in m['probes']}
+for n in names:
+    print(n, meta[n]['contract'], 1 if meta[n]['live'] else 0)
+PY
+}
+
+if [ "$TIER" = list ]; then
+  names_for "$LIST_TIER" | cut -d' ' -f1
+  exit 0
+fi
+
+if [ "$LIVE" = 1 ]; then
+  BASE="${MOMENT_BASE:-https://canopies-moment.pages.dev/}"
+elif [ -n "${MOMENT_BASE:-}" ]; then
+  BASE="$MOMENT_BASE"
+else
+  if [ "$TIER" = nightly ] || [ "$TIER" = deploy ]; then
+    step "cargo test (core + storage)"
+    (cd rust && TMPDIR=$HOME/.tmp cargo test 2>&1 | tail -3) || FAIL=1
+    if [ "${MOMENT_SKIP_BUILD:-}" != 1 ]; then
+      step "build web"
+      MOMENT_SQLITE=1 bash rust/apps/web/build.sh >/dev/null 2>&1 || { echo "BUILD FAILED"; exit 1; }
+    fi
+    step "verify rustweb（静态一致性 + 五包键集/残留文案/占位符/僵尸键门禁）"
+    bash scripts/verify_rustweb.sh || FAIL=1
+  fi
   python3 tools/serve_headers.py rust/apps/web/dist 8096 >/tmp/moment-serve.log 2>&1 &
   SERVE_PID=$!
   trap 'kill $SERVE_PID 2>/dev/null' EXIT
   sleep 1
   BASE="http://localhost:8096/"
-else
-  BASE="https://canopies-moment.pages.dev/"
 fi
 
-for t in smoke-rustweb smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-i18n \
-         smoke-rustweb-settings smoke-rustweb-list smoke-rustweb-editor2 smoke-rustweb-misc \
-         smoke-rustweb-visual smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-tails smoke-rustweb-wiki smoke-rustweb-gaps smoke-rustweb-export; do
+SKIPPED_LIVE=""
+while read -r t contract live; do
+  if [ "$LIVE" = 1 ] && [ "$live" = 0 ]; then
+    echo "SKIP-LIVE $t（自服务探针，测本地 dist，不计线上绿）"
+    SKIPPED_LIVE="$SKIPPED_LIVE $t"
+    continue
+  fi
   step "$t"
   if node "tests/$t.mjs" "$BASE" > "/tmp/$t.out" 2>&1; then
-    grep -E "^✗" "/tmp/$t.out" && FAIL=1
-    grep -qE "ERRORS: none" "/tmp/$t.out" || { echo "($t 未输出 ERRORS: none)"; }
+    if [ "$contract" = smoke ]; then
+      grep -E "^✗" "/tmp/$t.out" && FAIL=1
+      grep -qE "ERRORS: none" "/tmp/$t.out" || { echo "($t 未输出 ERRORS: none)"; FAIL=1; }
+    else
+      grep -q "ALL PASS" "/tmp/$t.out" || { echo "($t 未输出 ALL PASS)"; FAIL=1; }
+    fi
     tail -2 "/tmp/$t.out"
     echo "PASS $t"
   else
@@ -37,22 +96,10 @@ for t in smoke-rustweb smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-i18n \
     echo "FAIL $t"
     FAIL=1
   fi
-done
-
-# 专用探针（批 0 纳入门禁）：与冒烟同构（argv[2] 接 baseURL），
-# 成功打印 ALL PASS、失败非零退出。守最脆弱的标题几何与
-# 拖拽排序两面——此前只靠手动跑，现与 15 套冒烟同列。
-for t in probe_title_geom probe_drag_sort probe_drag_pickup probe_drag_handle probe_bridge_input probe_batch3 probe_card_menu probe_list_cards probe_canvas_focus probe_lift_surface probe_title_dock probe_slash_anchor probe_root_dim probe_lightbox_page probe_attachment_open probe_menu_attach probe_page_transitions probe_undo_granularity probe_avatar_button probe_twocol_flow_span probe_weather probe_backup_fresh probe_delete_undo probe_undo_toast_safearea probe_bottom_slot_stack probe_ephemeral_banner probe_banner_radius probe_launch_readability probe_splash_replica probe_secondary_text_aa probe_storage_mode probe_recycle_bin probe_recycle_card probe_empty_states probe_gestures probe_shortcuts probe_tap_targets probe_a11y probe_img_reserve probe_img_firstframe probe_swipe_mouse probe_sw_update probe_rescue probe_b_group probe_click_dead probe_load_stock probe_diag_ui probe_state_resilience probe_music_cover probe_music_capsule probe_pin_guide probe_idb_split probe_icon_unify probe_itc_fill probe_svg_blob probe_seed_placeholder probe_demo_backfill_import probe_bridge_kill probe_multiselect probe_ms_check_left probe_occupied_readonly probe_longpress_feel probe_multiselect_selection probe_card_face_align probe_selected_highlight probe_editor_bg_seam probe_tag_derive probe_inline_paint probe_run_host probe_md_bistate probe_char_p0_fence_hr probe_md_blur_commit; do
-  step "$t"
-  if node "tests/$t.mjs" "$BASE" > "/tmp/$t.out" 2>&1 && grep -q "ALL PASS" "/tmp/$t.out"; then
-    tail -2 "/tmp/$t.out"
-    echo "PASS $t"
-  else
-    tail -5 "/tmp/$t.out"
-    echo "FAIL $t"
-    FAIL=1
-  fi
-done
+done <<EOF
+$(names_for "$TIER")
+EOF
 
 echo
-if [ $FAIL -eq 0 ]; then echo "ALL GREEN"; else echo "SOME SUITES FAILED"; exit 1; fi
+[ -n "$SKIPPED_LIVE" ] && echo "SKIP-LIVE 名单（未打线上）：$SKIPPED_LIVE"
+if [ $FAIL -eq 0 ]; then echo "ALL GREEN ($TIER)"; else echo "SOME SUITES FAILED ($TIER)"; exit 1; fi

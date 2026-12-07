@@ -2,13 +2,10 @@
 // 夹具 ZIP（与 core 契约测试 block_compat.rs 同一样本：真
 // codeBlock/callout 五变体/start=3 嵌套列表 + 存量 MD 源
 // 段落篇）导入 → 逐篇打开核三类块呈现（§1.2/1.3 三臂形态）
-// → 编辑器内斜杠转 callout（顶层）与列表项转 codeBlock
-// （G2 提出路径）产真型 → MD 导出核围栏/变体头/start
-// （G3）→ 存量源段落篇预览不回归（§3 验收 5/6）。
 // tree Chromium 口径。用法：node probe_block_compat.mjs [base]
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
-const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
