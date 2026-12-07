@@ -26,13 +26,6 @@ mod warmup;
 mod weather;
 mod wiki;
 
-/// 折叠计数缩写门面（Phase 4 消融批）：规则本体在
-/// core fmt::compact_for（iOS 经 FFI 同源），此处只
-/// 取 i18n 当前生效码一行转调；旧 countfmt.rs 整删。
-fn compact_count(n: u64) -> String {
-    moment_core::fmt::compact_for(n, &i18n::current())
-}
-
 use dioxus::prelude::*;
 use std::collections::HashSet;
 use moment_core::{BackupFile, Memo};
@@ -3497,7 +3490,7 @@ fn App() -> Element {
                                                         class: "card-expand-wrapper",
                                                         list::MemoRow {
                                                             memo: sub[0].clone(),
-                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &compact_count(total as u64))])),
+                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &moment_core::compact_for(total as u64, &i18n::current()))])),
                                                             on_open: {
                                                                 let fold_key = fold_key.clone();
                                                                 move |mid: String| {
@@ -4440,7 +4433,7 @@ fn DiagView(
                     // 取代胶囊流）：一行一卡，新→旧（存
                     // 储序倒置）——左 = 冻结时刻「YYYY-
                     // MM-DD HH:mm」、右 = 当日总计条数
-                    // （diag::count_label 紧缩单点，与计
+                    // （core count_label 紧缩单点，与计
                     // 数同源 a.lines.len()）；点入视窗页
                     // 语义不变（req 同 a）。
                     div { class: "diag-archives",
@@ -4456,7 +4449,7 @@ fn DiagView(
                                     move |_| on_open_log.call(req.clone())
                                 },
                                 span { class: "diag-archive-date", "{diag::stamp_of(a.at)}" }
-                                span { class: "diag-archive-count", "{diag::count_label(a.lines.len())}" }
+                                span { class: "diag-archive-count", "{moment_core::count_label(a.lines.len() as u64)}" }
                             }
                         }
                     }

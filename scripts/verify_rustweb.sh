@@ -200,7 +200,33 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4440064
+WASM_BUDGET=4450290
+# 2026-12-07 Phase 3 文本下沉续更：实测主 wasm
+# 4,447,290 B，超旧预算 4,440,064 B 共 7,226 B；
+# 归因 = core 四模块（preview/fmt/export_text/
+# text_rules）入 Web 链接面（此前 Web 本地等价码
+# 跨 crate 内联差 + md_heading_escape/att_is_image/
+# slash_hl_parts 单源面净增，较 C2 实测 +10,226 B）。
+# 预算取实测 +3,000 B，不以放宽吸收编译器漂移。
+# 2026-12-07 C2 保存世代续更：实测主 wasm 4,437,064 B，
+# 超旧预算 4,431,872 B 共 5,192 B；归因 = core 世代状态
+# 机 + 门面串行队列适配 + 保存失败用户面 + Diag 决策行
+# （波次 2 实测 4,422,176 B，C2 增量 14,888 B，旧预算
+# 余量 9,696 B 不足吸收）。预算取实测 +3,000 B 取整，
+# 不以放宽吸收编译器漂移。
+# 2026-12-07 修复批线 1 续更（fix_md_enter_blur_commit）：
+# 实测主 wasm 4,425,502 B，超旧预算 4,407,296 B 共
+# 18,206 B；归因 = 组字复位/beforeinput 主路/焦点转移
+# 提交判定/Diag L1 决策链/骨架 nbsp 等 Web 面增量，
+# govern_wasm_size_20261204.md）：构建链固化两项结构性
+# 候选清单（editor.js minifier 为第一候选）、不许以放
+# §65 展开计数格式化 + §66 多选禁选 + §67 卡面对齐 +
+# §68 标签恢复 + §69 直角高亮防回潮合入）：合并构建
+# 支）+1,954、§69 与 §54 补登零增量，合计 +3,301 B，
+# splash.rs 常量单源，字节面不变）
+# moment-rust-web.yml 注释与 docs/reports/
+# fix_ci_red_0969.md）；今后升级工具链须同笔按实测
+# 重定本预算，不许以放宽预算吸收编译器漂移。
 SQLITE_DIST_ALLOWANCE=2365536
 if [ -d "$DIST" ]; then
   if [ -d "$DIST/storage-worker" ]; then
@@ -1177,6 +1203,9 @@ fail = False
 css = (web / "styles/panels.css").read_text(encoding="utf-8")
 main = (web / "src/main.rs").read_text(encoding="utf-8")
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+# Phase 3 A3 改判：count_label 单源迁 core fmt.rs，
+# 本节 (v) 改读 core 面（阈值/整数式/边界表同锚）。
+corefmt = (web / "../../crates/core/src/fmt.rs").read_text(encoding="utf-8")
 
 def rule(sel):
     m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
@@ -1232,17 +1261,17 @@ else:
 if main.count('class: "diag-archive-card"') != 1:
     print("✗ §26 日期卡片锁 (iv) 违反：main.rs diag-archive-card 渲染点 != 1")
     fail = True
-if main.count("diag::count_label(a.lines.len())") != 1:
+if main.count("moment_core::count_label(a.lines.len() as u64)") != 1:
     print("✗ §26 日期卡片锁 (iv) 违反：main.rs count_label(a.lines.len()) 消费 != 1")
     fail = True
 if not fail:
     print("✓ §26 日期卡片锁 (iv)：渲染单点、计数与明细同源 a.lines")
 
-if diag.count("pub fn count_label(") != 1:
-    print("✗ §26 日期卡片锁 (v) 违反：diag.rs count_label 定义 != 1")
+if corefmt.count("pub fn count_label(") != 1 or "pub fn count_label(" in diag:
+    print("✗ §26 日期卡片锁 (v) 违反：core fmt count_label 定义 != 1 或 diag.rs 副本回潮")
     fail = True
-dflat = re.sub(r"\s+", "", diag)
-if "(n*10+500)/1000" not in dflat or "n<10_000" not in dflat:
+dflat = re.sub(r"\s+", "", corefmt)
+if "(n*10+500)/1000" not in dflat.replace("asu128", "") or "n<10_000" not in dflat:
     print("✗ §26 日期卡片锁 (v) 违反：count_label 阈值/整数式漂移")
     fail = True
 for row in ('(9999,"9999")', '(10000,"10.0k")',
@@ -1252,7 +1281,7 @@ for row in ('(9999,"9999")', '(10000,"10.0k")',
         print(f"✗ §26 日期卡片锁 (v) 违反：边界测试表缺行 {row}")
         fail = True
 if not fail:
-    print("✓ §26 日期卡片锁 (v)：count_label 单点同式、边界测试表在位")
+    print("✓ §26 日期卡片锁 (v)：count_label core 单点同式、边界测试表在位（Phase 3 A3 改判）")
 sys.exit(1 if fail else 0)
 PYEOF
 # 注：此处 PYEOF 曾缺失，§27 整节被 §26 的 sys.exit 吞掉从未执行（Phase2/W-d 修复激活）。
@@ -3750,14 +3779,10 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 65) 折叠计数缩写格式化锁（fix_expand_count_format_20261203；节号沿革：
-# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） --
-# 机制锁（判据见 docs/reports/fix_expand_count_format_20261203.md）：
-# Phase 4 消融批改判（2026-12-07）：规则本体下沉 core fmt::compact_for
-# 单源（iOS ExpandCountCore 经 FFI 同源），Web countfmt.rs 整删、只留
-# main compact_count 一行门面取 i18n 码；边界集单测表迁 core fmt。
-# 负对照：countfmt.rs 复活 / compact_for 在 Web src 复活定义 / 门面
-# 绕开 i18n::current 任一即红。
-echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
+# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变；
+# Phase 3 A3 改判：单点迁 core fmt::compact_for，Web countfmt.rs 退役、
+# iOS ExpandCountCore 退役，本节改锁 core 定义 + Web 消费接线 + 旧面零残留） ---
+echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203，Phase 3 core 单源）"
 gate python3 - "$WEB" <<'PYEOF'
 import sys, os
 web = sys.argv[1]
@@ -3767,27 +3792,25 @@ def bad(msg):
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
-if os.path.exists(os.path.join(web, "src/countfmt.rs")):
-    bad("src/countfmt.rs 残留（Phase 4 已整删）")
+cf_path = os.path.join(web, "../../crates/core/src/fmt.rs")
+cf = open(cf_path, encoding="utf-8").read() if os.path.exists(cf_path) else ""
+if not cf:
+    bad("core fmt.rs 缺失")
 main = read("src/main.rs")
-core_fmt = open(os.path.join(web, "..", "..", "crates", "core",
-                             "src", "fmt.rs"),
-                encoding="utf-8").read()
-if core_fmt.count("pub fn compact_for(") != 1:
-    bad("core fmt compact_for 定义 != 1")
-if "moment_core::fmt::compact_for(n, &i18n::current())" not in main:
-    bad("main.rs compact_count 门面未走 core+i18n::current()")
-if "mod countfmt;" in main:
-    bad("main.rs mod countfmt 残留")
-if 'compact_count(total as u64)' not in main:
-    bad("main.rs list.expand_n 消费点未改走 compact_count")
+
+if cf.count("pub fn compact_for") != 1:
+    bad("core fmt.rs compact_for 定义 != 1")
+if os.path.exists(os.path.join(web, "src/countfmt.rs")) or "mod countfmt;" in main:
+    bad("Web countfmt 旧面残留（Phase 3 已退役）")
+if "moment_core::compact_for(total as u64, &i18n::current())" not in main:
+    bad("main.rs list.expand_n 消费点未改走 core compact_for")
 if '("n", &total.to_string())' in main:
     bad("main.rs expand_n 旧裸串 total.to_string() 残留")
 for anchor in ('"12.3万"', '"123.5k"', '"1.0M"', "999950",
-               "negative_shape_sweep"):
-    if anchor not in core_fmt:
-        bad("core fmt 边界集单测锚缺失: %s" % anchor)
-# 单点守恒：compact_for 定义 Web src 全域零残留。
+               "compact_negative_shape_sweep"):
+    if anchor not in cf:
+        bad("core fmt.rs 边界集单测锚缺失: %s" % anchor)
+# 单点守恒：compact_for 定义在 Web src 全域零处（只在 core）。
 hits = []
 for root, _dirs, files in os.walk(os.path.join(web, "src")):
     for fn in files:
@@ -3796,9 +3819,9 @@ for root, _dirs, files in os.walk(os.path.join(web, "src")):
             if "fn compact_for" in open(p, encoding="utf-8").read():
                 hits.append(os.path.relpath(p, web))
 if hits:
-    bad("compact_for Web 定义残留: %s" % hits)
+    bad("compact_for Web 副本回潮: %s" % hits)
 if not fail:
-    print("✓ §65 折叠计数：core fmt 单源（compact_for 恰一+边界表）/ Web countfmt 整删零残留 / main 门面+消费改走+旧裸串零残留")
+    print("✓ §65 折叠计数：core fmt 单点 / main 消费改走 + countfmt 零残留 / 边界集单测表在位 / Web 定义零处")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 66) 列表卡面文本选择三件套锁（fix_multiselect_text_selection_
@@ -4384,9 +4407,14 @@ if "pub fn tag_spans(" not in core_md:
     bad("core 文法单点 tag_spans 缺失（md.rs）")
 if "fn tag_spans_grammar_matches_card_scan" not in core_md:
     bad("tag_spans 与卡面扫描同口径测缺失（md.rs）")
-# 卡面派生只经单点（scan_tags / strip_tag_tokens 双消费）
-if list_rs.count("moment_core::tag_spans(") < 2:
-    bad(f"list.rs 经 tag_spans 派生应 ≥2 处（scan_tags/strip_tag_tokens），实 {list_rs.count('moment_core::tag_spans(')}")
+# 卡面派生只经单点（Phase 3 A2 改判：scan_tags 直经
+# tag_spans、strip_tag_tokens 随摘要链迁 core preview
+# 内经同一文法，list.rs 改经 strip_markdown_preview）
+core_preview = (core / "preview.rs").read_text(encoding="utf-8")
+if list_rs.count("moment_core::tag_spans(") < 1 or "moment_core::strip_markdown_preview(" not in list_rs:
+    bad("list.rs 卡面派生未只经 core 单点（tag_spans + strip_markdown_preview）")
+if "crate::tag_spans(" not in core_preview:
+    bad("core preview strip_tag_tokens 未经 tag_spans 文法单点")
 # 编辑面涂装版产出点：#标签蓝字与 ==高亮== 同遍派生
 # （2026-12-05 改判：正文面不产胶囊类 mn-tag，产蓝字
 # 类 mn-tag-text；旧类精确形零残留为负对照）
@@ -4436,7 +4464,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"

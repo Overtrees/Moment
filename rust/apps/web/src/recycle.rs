@@ -693,7 +693,7 @@ pub(crate) fn RecycleBinView(
                         div { class: "recycle-capacity",
                             {
                                 let size = match *footprint.read() {
-                                    Some((_, fp_bytes)) => moment_core::fmt::format_bytes(fp_bytes as u64),
+                                    Some((_, fp_bytes)) => moment_core::format_bytes(fp_bytes as u64),
                                     None => "…".to_string(),
                                 };
                                 i18n::tf("recycle.capacity", &[("n", &entry_count.to_string()), ("size", &size)])

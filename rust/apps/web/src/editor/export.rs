@@ -1007,7 +1007,7 @@ fn export_file_card_html(
         .unwrap_or_else(|| crate::i18n::t("export.att_name"));
     let meta = f.map(|x| {
         if x.size > 0 {
-            format!("{} · {}", x.mime, moment_core::fmt::format_bytes(x.size as u64))
+            format!("{} · {}", x.mime, moment_core::format_bytes(x.size as u64))
         } else {
             x.mime.clone()
         }
@@ -1305,16 +1305,8 @@ pub(crate) fn memo_to_markdown(
             blocks.push(s);
         }
     }
-    let heading = title.trim();
-    if !heading.is_empty() {
-        let h = heading.replace(['\r', '\n'], " ");
-        let mut esc = String::new();
-        for c in h.chars() {
-            if "\\`*_{}[]()#+.!|>~-".contains(c) {
-                esc.push('\\');
-            }
-            esc.push(c);
-        }
+    let esc = moment_core::md_heading_escape(title);
+    if !esc.is_empty() {
         blocks.insert(0, format!("# {esc}"));
     }
     let mut out = blocks.join("\n\n");
@@ -1325,34 +1317,6 @@ pub(crate) fn memo_to_markdown(
     out
 }
 
-/// Markdown 图片 alt 转义（原版 markdownAlt）。
-fn md_alt(value: &str) -> String {
-    value
-        .replace(['\r', '\n'], " ")
-        .replace('\\', "\\\\")
-        .replace('[', "\\[")
-        .replace(']', "\\]")
-        .trim()
-        .to_string()
-}
-
-/// Markdown 链接 URL 处理（原版 markdownUrl：空白转 %20，
-/// ()<> 百分号编码）。
-fn md_url(value: &str) -> String {
-    let mut out = String::new();
-    for c in value.chars() {
-        match c {
-            c if c.is_whitespace() => out.push_str("%20"),
-            '(' => out.push_str("%28"),
-            ')' => out.push_str("%29"),
-            '<' => out.push_str("%3C"),
-            '>' => out.push_str("%3E"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 /// 单个附件的 Markdown 图片式（原版 imageMarkdown：有 URL 出
 /// 图片式，无 URL 出 [图片：名]/[图片] 占位）。
 fn md_image(
@@ -1360,7 +1324,7 @@ fn md_image(
     fallback_name: Option<String>,
 ) -> String {
     match file {
-        Some(f) => format!("![{}]({})", md_alt(&f.name), md_url(&f.data_url)),
+        Some(f) => format!("![{}]({})", moment_core::md_alt(&f.name), moment_core::md_url(&f.data_url)),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
                 crate::i18n::tf("export.md_image_named", &[("name", &n)])
@@ -1436,7 +1400,7 @@ fn block_md_str(
                         format!(
                             "![{}]({})",
                             crate::i18n::t("export.img_alt"),
-                            md_url(&safe)
+                            moment_core::md_url(&safe)
                         )
                     }
                 }
@@ -1489,7 +1453,7 @@ fn block_md_str(
                     .replace('\\', "\\\\")
                     .replace('[', "\\[")
                     .replace(']', "\\]");
-                format!("[{}]({})", label, md_url(&url))
+                format!("[{}]({})", label, moment_core::md_url(&url))
             } else {
                 let name = f
                     .map(|x| x.name.clone())
@@ -1527,14 +1491,14 @@ fn block_md_str(
                 .replace('\\', "\\\\")
                 .replace('[', "\\[")
                 .replace(']', "\\]");
-            format!("[{}]({})", label, md_url(&url))
+            format!("[{}]({})", label, moment_core::md_url(&url))
         }
         "codeBlock" => {
             // G3（plan_web_native_block_compat）：真代码
             // 块出围栏形——与 MD 源段落臂分开（源段落原
             // 文直出在默认臂），否则多行代码摊成普通文本
             // 段、MD 语义丢失。
-            let fence = md_fence(&text);
+            let fence = moment_core::md_fence(&text);
             format!("{fence}\n{text}\n{fence}")
         }
         "callout" => {
@@ -1553,18 +1517,6 @@ fn block_md_str(
         // 正文原样即 MD 源形
         _ => text,
     }
-}
-
-/// MD 围栏长度规则（G3 单点）：正文最长连续反引号串
-/// + 1、下限 3。与原 ops 转换 D-13 同式——G1 后转换产
-/// 出不再造源段落，该规则自产出路径退役、迁来导出独占。
-fn md_fence(body: &str) -> String {
-    let longest = body
-        .split(|c| c != '`')
-        .map(|s| s.chars().count())
-        .max()
-        .unwrap_or(0);
-    "`".repeat((longest + 1).max(3))
 }
 
 /// 列表项自身行内内容的 Markdown 源形（审计 E-17 ②③）。
@@ -1626,7 +1578,7 @@ fn md_inline_node(node: &Node, in_link: bool, out: &mut String) {
             return;
         }
         let body = if in_link {
-            md_link_text(text)
+            moment_core::md_link_text(text)
         } else {
             text.clone()
         };
@@ -1686,23 +1638,6 @@ fn md_wraps(node: &Node, text: &str) -> (String, String) {
     (open, close)
 }
 
-/// 链接文字的字面转义（原版 inline_link 口径）：`\`、`[`、
-/// `]` 反斜杠转义，换行折成空格。
-fn md_link_text(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '\\' | '[' | ']' => {
-                out.push('\\');
-                out.push(c);
-            }
-            '\n' | '\r' => out.push(' '),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 /// 真实列表节点的 Markdown（嵌套按深度缩进）。有序编号以
 /// 本节点 attrs.start 为初始计数（E-17 ①；嵌套子列表递归
 /// 时各用自身 start），无 start 按 1。
@@ -1732,78 +1667,6 @@ fn list_md(node: &Node, ordered: bool, depth: usize, out: &mut String) {
             }
         }
     }
-}
-
-/// 导出文件名（原版 toFilename 口径：非法字符转 _、去尾部
-/// 点/空格、截 80 字、空则「笔记」）。
-pub(crate) fn export_filename(title: &str, ext: &str) -> String {
-    let mut base: String = title
-        .trim()
-        .chars()
-        .map(|c| {
-            if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
-                || (c as u32) < 0x20
-            {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    while base.ends_with(['.', ' ']) {
-        base.pop();
-    }
-    // 审计 E-13：截断按 UTF-16 码元累计至 80（原版 JS
-    // slice(0, 80) 口径），非 Unicode 标量计数；跨界的
-    // 星平面字符整字丢弃（JS 会留下孤代理半字，Rust
-    // String 无法表示、文件名落盘时亦被系统替换，
-    // 无实际差）。
-    let mut units = 0usize;
-    let mut truncated = String::new();
-    for c in base.chars() {
-        let w = c.len_utf16();
-        if units + w > 80 {
-            break;
-        }
-        units += w;
-        truncated.push(c);
-    }
-    let base = truncated;
-    let base = if base.is_empty() {
-        "笔记".to_string()
-    } else {
-        base
-    };
-    format!("{base}.{ext}")
-}
-
-/// 批量导出条目名去重（多选 ZIP 清单，impl_list_
-/// multiselect）：输入为已过 export_filename 的成品
-/// 名（含扩展名）；首个同名原样，其后同名在扩展名
-/// 前插「 (2)」「 (3)」…，与已用名冲突继续递增——
-/// 输出与输入同序、同数、互异（与原生 MultiExport-
-/// Core.dedupeFileNames 同规则，清单对账双端同口径）。
-pub(crate) fn dedupe_filenames(names: Vec<String>) -> Vec<String> {
-    let mut used = std::collections::HashSet::new();
-    let mut out: Vec<String> = Vec::with_capacity(names.len());
-    for name in names {
-        if used.insert(name.clone()) {
-            out.push(name);
-            continue;
-        }
-        let (base, ext) = match name.rfind('.') {
-            Some(idx) if idx > 0 => (name[..idx].to_string(), name[idx..].to_string()),
-            _ => (name.clone(), String::new()),
-        };
-        let mut n = 2;
-        let mut candidate = format!("{base} ({n}){ext}");
-        while !used.insert(candidate.clone()) {
-            n += 1;
-            candidate = format!("{base} ({n}){ext}");
-        }
-        out.push(candidate);
-    }
-    out
 }
 
 /// 浏览器下载一段文本（原版下载口径：a[download] 挂进 body
@@ -1899,63 +1762,20 @@ pub(crate) fn time_label(ms: i64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::export_filename;
-
     /// 多选 ZIP 清单去重（impl_list_multiselect）：
     /// 同名后篇加「 (n)」、与既有同名继续递增、序
     /// 与数不变（与原生宿主表同向量）。
     #[test]
-    fn dedupe_filenames_suffixes_duplicates() {
-        use super::dedupe_filenames;
-        let input: Vec<String> = ["a.md", "a.md", "a.md", "b.md", "a (2).md"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        assert_eq!(
-            dedupe_filenames(input),
-            vec!["a.md", "a (2).md", "a (3).md", "b.md", "a (2) (2).md"]
-        );
-        let nodot: Vec<String> = ["x", "x"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(dedupe_filenames(nodot), vec!["x", "x (2)"]);
-    }
-
-    fn base_of(title: &str) -> String {
-        export_filename(title, "md")
-            .trim_end_matches(".md")
-            .to_string()
-    }
-
-    /// E-13：截断以 UTF-16 码元计——纯 BMP 长标题截到
+            /// E-13：截断以 UTF-16 码元计——纯 BMP 长标题截到
     /// 恰 80 码元（与 JS slice(0, 80) 一致）。
     #[test]
-    fn filename_truncates_at_80_utf16_units_bmp() {
-        let base = base_of(&"题".repeat(100));
-        assert_eq!(base.encode_utf16().count(), 80);
-    }
-
-    /// E-13：星平面字符每字 2 码元——79 码元后跟一个
+        /// E-13：星平面字符每字 2 码元——79 码元后跟一个
     /// emoji 时整字丢弃（79 码元收口），不留半字、
     /// 不越界；恰满 80 码元时收全。
     #[test]
-    fn filename_truncates_at_80_utf16_units_astral() {
-        let t = format!("{}{}", "a".repeat(79), "😀".repeat(10));
-        let base = base_of(&t);
-        assert_eq!(base.encode_utf16().count(), 79);
-        assert!(!base.contains('😀'));
-        let t2 = format!("{}{}", "a".repeat(78), "😀".repeat(10));
-        let base2 = base_of(&t2);
-        assert_eq!(base2.encode_utf16().count(), 80);
-        assert_eq!(base2.matches('😀').count(), 1);
-    }
-
-    /// 既有口径不回归：非法字符转 _、空名回退。
+        /// 既有口径不回归：非法字符转 _、空名回退。
     #[test]
-    fn filename_sanitize_and_fallback_unchanged() {
-        assert_eq!(base_of("a/b:c"), "a_b_c");
-        assert_eq!(base_of("   "), "笔记");
-    }
-
-    /// E-16：快照缺失时 block_html 兜底四臂 + callout
+        /// E-16：快照缺失时 block_html 兜底四臂 + callout
     /// 与原版 renderBlock 结构同构。
     #[test]
     fn fallback_block_html_matches_render_block() {

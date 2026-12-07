@@ -396,14 +396,44 @@ void uniffi_moment_ffi_fn_method_momentlibrary_upsert_memo_json(void*_Nonnull pt
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_validate_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ATT_IS_IMAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ATT_IS_IMAGE
+int8_t uniffi_moment_ffi_fn_func_att_is_image(RustBuffer name, RustBuffer mime_type, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 RustBuffer uniffi_moment_ffi_fn_func_compact_for(uint64_t n, RustBuffer lang, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COUNT_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COUNT_LABEL
+RustBuffer uniffi_moment_ffi_fn_func_count_label(uint64_t n, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_DEDUPE_FILENAMES_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_DEDUPE_FILENAMES_JSON
+RustBuffer uniffi_moment_ffi_fn_func_dedupe_filenames_json(RustBuffer names_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ESCAPE_ATTR
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ESCAPE_ATTR
+RustBuffer uniffi_moment_ffi_fn_func_escape_attr(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ESCAPE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_ESCAPE_TEXT
+RustBuffer uniffi_moment_ffi_fn_func_escape_text(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FILENAME
+RustBuffer uniffi_moment_ffi_fn_func_export_filename(RustBuffer title, RustBuffer ext, RustBuffer fallback, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
-RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t n, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
@@ -411,9 +441,24 @@ RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t n, RustCallStatus *_N
 int8_t uniffi_moment_ffi_fn_func_looks_like_math_expression(RustBuffer expr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_ALT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_ALT
+RustBuffer uniffi_moment_ffi_fn_func_md_alt(RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_CLASSIFY
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_CLASSIFY
 RustBuffer uniffi_moment_ffi_fn_func_md_classify(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_FENCE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_FENCE
+RustBuffer uniffi_moment_ffi_fn_func_md_fence(RustBuffer body, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_HEADING_ESCAPE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_HEADING_ESCAPE
+RustBuffer uniffi_moment_ffi_fn_func_md_heading_escape(RustBuffer title, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_IS_BLOCK_PREVIEW
@@ -421,9 +466,24 @@ RustBuffer uniffi_moment_ffi_fn_func_md_classify(RustBuffer text, RustCallStatus
 int8_t uniffi_moment_ffi_fn_func_md_is_block_preview(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_LINK_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_LINK_TEXT
+RustBuffer uniffi_moment_ffi_fn_func_md_link_text(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_PARSE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_PARSE_JSON
 RustBuffer uniffi_moment_ffi_fn_func_md_parse_json(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
+RustBuffer uniffi_moment_ffi_fn_func_md_url(RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MERGED_MARKDOWN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MERGED_MARKDOWN_JSON
+RustBuffer uniffi_moment_ffi_fn_func_merged_markdown_json(RustBuffer documents_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
@@ -451,10 +511,35 @@ RustBuffer uniffi_moment_ffi_fn_func_recycle_registration_order(RustBuffer ids, 
 RustBuffer uniffi_moment_ffi_fn_func_safe_http_url(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_IMAGE_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_IMAGE_URL
+RustBuffer uniffi_moment_ffi_fn_func_safe_image_url(RustBuffer url, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_HL_PARTS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_HL_PARTS_JSON
+RustBuffer uniffi_moment_ffi_fn_func_slash_hl_parts_json(RustBuffer text, RustBuffer raw_query, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_SPECS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_SPECS_JSON
 RustBuffer uniffi_moment_ffi_fn_func_slash_specs_json(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SPLIT_HIGHLIGHT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SPLIT_HIGHLIGHT_JSON
+RustBuffer uniffi_moment_ffi_fn_func_split_highlight_json(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_STRIP_MARKDOWN_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_STRIP_MARKDOWN_PREVIEW
+RustBuffer uniffi_moment_ffi_fn_func_strip_markdown_preview(RustBuffer text, RustBuffer fence_label, uint64_t max_len, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
+RustBuffer uniffi_moment_ffi_fn_func_tag_spans_utf16_json(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_MOMENT_FFI_RUSTBUFFER_ALLOC
@@ -737,9 +822,45 @@ void ffi_moment_ffi_rust_future_free_void(uint64_t handle
 void ffi_moment_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ATT_IS_IMAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ATT_IS_IMAGE
+uint16_t uniffi_moment_ffi_checksum_func_att_is_image(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 uint16_t uniffi_moment_ffi_checksum_func_compact_for(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COUNT_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COUNT_LABEL
+uint16_t uniffi_moment_ffi_checksum_func_count_label(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_DEDUPE_FILENAMES_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_DEDUPE_FILENAMES_JSON
+uint16_t uniffi_moment_ffi_checksum_func_dedupe_filenames_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ESCAPE_ATTR
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ESCAPE_ATTR
+uint16_t uniffi_moment_ffi_checksum_func_escape_attr(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ESCAPE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_ESCAPE_TEXT
+uint16_t uniffi_moment_ffi_checksum_func_escape_text(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FILENAME
+uint16_t uniffi_moment_ffi_checksum_func_export_filename(void
     
 );
 #endif
@@ -755,9 +876,27 @@ uint16_t uniffi_moment_ffi_checksum_func_looks_like_math_expression(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_ALT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_ALT
+uint16_t uniffi_moment_ffi_checksum_func_md_alt(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_CLASSIFY
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_CLASSIFY
 uint16_t uniffi_moment_ffi_checksum_func_md_classify(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_FENCE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_FENCE
+uint16_t uniffi_moment_ffi_checksum_func_md_fence(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_HEADING_ESCAPE
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_HEADING_ESCAPE
+uint16_t uniffi_moment_ffi_checksum_func_md_heading_escape(void
     
 );
 #endif
@@ -767,9 +906,27 @@ uint16_t uniffi_moment_ffi_checksum_func_md_is_block_preview(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_LINK_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_LINK_TEXT
+uint16_t uniffi_moment_ffi_checksum_func_md_link_text(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 uint16_t uniffi_moment_ffi_checksum_func_md_parse_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_URL
+uint16_t uniffi_moment_ffi_checksum_func_md_url(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MERGED_MARKDOWN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MERGED_MARKDOWN_JSON
+uint16_t uniffi_moment_ffi_checksum_func_merged_markdown_json(void
     
 );
 #endif
@@ -803,9 +960,39 @@ uint16_t uniffi_moment_ffi_checksum_func_safe_http_url(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_IMAGE_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_IMAGE_URL
+uint16_t uniffi_moment_ffi_checksum_func_safe_image_url(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_HL_PARTS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_HL_PARTS_JSON
+uint16_t uniffi_moment_ffi_checksum_func_slash_hl_parts_json(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_SPECS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_SPECS_JSON
 uint16_t uniffi_moment_ffi_checksum_func_slash_specs_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SPLIT_HIGHLIGHT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SPLIT_HIGHLIGHT_JSON
+uint16_t uniffi_moment_ffi_checksum_func_split_highlight_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_STRIP_MARKDOWN_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_STRIP_MARKDOWN_PREVIEW
+uint16_t uniffi_moment_ffi_checksum_func_strip_markdown_preview(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
+uint16_t uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(void
     
 );
 #endif

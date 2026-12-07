@@ -986,14 +986,14 @@ extension ListView {
     }
 }
 
-/// 折叠计数缩写门面：语言取 LangStore 当前生效
-/// 码，规则本体在 core fmt 单源（ExpandCountCore
-/// 经 FFI 消费）。门面随消费方置本
-/// 文件（HomeRows 整文件宿主编译须自含、不得
-/// 见 LangStore——SD141-4 契约）。
+/// 折叠计数缩写门面：规则单源在 core compact_for
+/// （Phase 3 A3），经 FFI compactFor 消费，语言取
+/// LangStore 当前生效码；负值防御（计数无负值）留
+/// 本适配层原样回串。
 enum ExpandCount {
     static func format(_ n: Int) -> String {
-        ExpandCountCore.format(
-            n, lang: LangStore.shared.code)
+        if n < 0 { return "\(n)" }
+        return compactFor(
+            n: UInt64(n), lang: LangStore.shared.code)
     }
 }

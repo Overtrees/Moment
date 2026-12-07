@@ -42,7 +42,7 @@ enum ExportBlocks {
             return "<div class=\"note-callout\" "
                 + "style=\"background:var(--callout-\(v)-bg)\">"
                 + "<div class=\"callout-title\">"
-                + ExportEsc.text(b.calloutTitle) + "</div>"
+                + escapeText(text: b.calloutTitle) + "</div>"
                 + "<div>\(ExportInlines.html(runs: b.runs))</div></div>"
         case "todo":
             // 行内标记保真（同 quote 臂改判）：待办
@@ -62,7 +62,7 @@ enum ExportBlocks {
                 + "</span></div>"
         case "codeBlock":
             return "<pre><code>"
-                + ExportEsc.text(b.text) + "</code></pre>"
+                + escapeText(text: b.text) + "</code></pre>"
         case "divider":
             // 渐变线类（audit_export_md_fidelity_
             // 20261205）：编辑页分隔线 = 横向渐变
@@ -83,7 +83,7 @@ enum ExportBlocks {
             }
             return "<div class=\"note-text "
                 + "note-decorative-divider\"><hr><span>"
-                + ExportEsc.text(t) + "</span></div>"
+                + escapeText(text: t) + "</span></div>"
         case "image":
             var s = "<figure class=\"note-media note-image\">"
             s += imgHTML(file: ctx.file(for: b),
@@ -106,7 +106,7 @@ enum ExportBlocks {
             return listHTML(b, ctx: ctx)
         case "embedCard":
             // 编辑页兜底段落（纯文本）同形。
-            let t = ExportEsc.text(b.text)
+            let t = escapeText(text: b.text)
                 .replacingOccurrences(of: "\n", with: "<br>")
             return t.isEmpty ? ""
                 : "<div class=\"note-text note-paragraph\">\(t)</div>"
@@ -153,17 +153,17 @@ enum ExportBlocks {
         if let f = file {
             return "<img class=\"\(cls)\" "
                 + "src=\"\(f.dataURL)\" "
-                + "alt=\"\(ExportEsc.attr(f.name))\">"
+                + "alt=\"\(escapeAttr(text: f.name))\">"
         }
         if let u = url {
-            let safe = ExportURLGuard.safeImage(u)
+            let safe = safeImageUrl(url: u)
             if !safe.isEmpty {
                 return "<img class=\"\(cls)\" "
-                    + "src=\"\(ExportEsc.attr(safe))\" alt=\"\">"
+                    + "src=\"\(escapeAttr(text: safe))\" alt=\"\">"
             }
         }
         return "<div class=\"media-placeholder\">"
-            + ExportEsc.text(Lang.t("export.img_failed"))
+            + escapeText(text: Lang.t("export.img_failed"))
             + "</div>"
     }
 
@@ -172,11 +172,11 @@ enum ExportBlocks {
         let items = ExportFiles.galleryItems(b)
         var s = "<div class=\"note-media gallery-grid\""
             + " aria-label=\""
-            + ExportEsc.attr(Lang.t("export.gallery_aria"))
+            + escapeAttr(text: Lang.t("export.gallery_aria"))
             + "\">"
         if items.isEmpty {
             s += "<div class=\"media-placeholder\">"
-                + ExportEsc.text(Lang.t("export.img_failed"))
+                + escapeText(text: Lang.t("export.img_failed"))
                 + "</div>"
         } else {
             for item in items {
@@ -210,7 +210,7 @@ enum ExportBlocks {
         var meta = ""
         if let f {
             meta = "<span class=\"attachment-meta\">"
-                + ExportEsc.text(f.mime.isEmpty
+                + escapeText(text: f.mime.isEmpty
                     ? ExportFormat.bytes(f.size)
                     : "\(f.mime) · "
                         + ExportFormat.bytes(f.size))
@@ -219,14 +219,14 @@ enum ExportBlocks {
         let card = "<span class=\"attachment-icon\">📎</span>"
             + "<span class=\"attachment-info\">"
             + "<span class=\"attachment-name\">"
-            + ExportEsc.text(name) + "</span>" + meta
+            + escapeText(text: name) + "</span>" + meta
             + "</span><span class=\"attachment-hint\">"
-            + ExportEsc.text(Lang.t("export.att_download"))
+            + escapeText(text: Lang.t("export.att_download"))
             + "</span>"
         var s = "<div class=\"note-media attachment-card\">"
         if let f {
             s += "<a href=\"\(f.dataURL)\" "
-                + "download=\"\(ExportEsc.attr(f.name))\">"
+                + "download=\"\(escapeAttr(text: f.name))\">"
                 + card + "</a>"
         } else {
             s += "<span class=\"attachment-card-inner\">"
@@ -241,9 +241,9 @@ enum ExportBlocks {
         let text = b.text
         let caption = text.isEmpty
             ? "<span class=\"muted\">"
-                + ExportEsc.text(Lang.t("export.itc_empty"))
+                + escapeText(text: Lang.t("export.itc_empty"))
                 + "</span>"
-            : ExportEsc.text(text)
+            : escapeText(text: text)
         if isRow {
             return "<figure class=\"note-media img-text-row\">"
                 + "<div class=\"itr-img\">"
@@ -267,7 +267,7 @@ enum ExportBlocks {
     static func linkCardHTML(_ b: BlockState,
                              isMusic: Bool) -> String {
         var url = b.node["url"] as? String ?? ""
-        url = ExportURLGuard.safeHttp(url)
+        url = safeHttpUrl(url: url)
         let low = url.lowercased()
         if !(low.hasPrefix("http://")
             || low.hasPrefix("https://")) {
@@ -292,20 +292,20 @@ enum ExportBlocks {
                 && (url.contains("bilibili")
                     || url.contains("b23.tv")))
         if isBili { subtitle = "" }
-        let cover = ExportURLGuard.safeImage(mget("cover"))
+        let cover = safeImageUrl(url: mget("cover"))
         var card = "<span class=\"lkc-card\">"
         if !cover.isEmpty {
             card += "<span class=\"lkc-cover\">"
                 + "<img class=\"lkc-cover-image\" "
-                + "src=\"\(ExportEsc.attr(cover))\" alt=\"\">"
+                + "src=\"\(escapeAttr(text: cover))\" alt=\"\">"
                 + "</span>"
         }
         card += "<span class=\"lkc-body\">"
             + "<span class=\"lkc-title\">"
-            + ExportEsc.text(title) + "</span>"
+            + escapeText(text: title) + "</span>"
         if !subtitle.isEmpty {
             card += "<span class=\"lkc-subtitle\">"
-                + ExportEsc.text(subtitle) + "</span>"
+                + escapeText(text: subtitle) + "</span>"
         }
         card += "<span class=\"lkc-source\">"
             + "<span class=\"lkc-source-icon\">"
@@ -313,12 +313,12 @@ enum ExportBlocks {
         if !source.isEmpty {
             card += "<span class=\"lkc-source-dot\"></span>"
                 + "<span class=\"lkc-source-text\">"
-                + ExportEsc.text(source) + "</span>"
+                + escapeText(text: source) + "</span>"
         }
         card += "</span></span>"
         let inner = url.isEmpty ? card
             : "<a class=\"lkc-link\" "
-                + "href=\"\(ExportEsc.attr(url))\" "
+                + "href=\"\(escapeAttr(text: url))\" "
                 + "target=\"_blank\" "
                 + "rel=\"noopener noreferrer\">"
                 + card + "</a>"
@@ -336,11 +336,11 @@ enum ExportBlocks {
         let raw = (b.node["url"] as? String)
             ?? b.imageURL
         if let raw {
-            let safe = ExportURLGuard.safeHttp(raw)
+            let safe = safeHttpUrl(url: raw)
             if !safe.isEmpty {
                 return "<div class=\"note-media note-video\">"
                     + "<video controls preload=\"metadata\" "
-                    + "src=\"\(ExportEsc.attr(safe))\"></video></div>"
+                    + "src=\"\(escapeAttr(text: safe))\"></video></div>"
             }
         }
         if let f = ctx.file(for: b) {
@@ -349,7 +349,7 @@ enum ExportBlocks {
                 + "src=\"\(f.dataURL)\"></video></div>"
         }
         return "<div class=\"media-placeholder\">"
-            + ExportEsc.text(Lang.t("media.video_no_src"))
+            + escapeText(text: Lang.t("media.video_no_src"))
             + "</div>"
     }
 
@@ -452,7 +452,7 @@ enum ExportMdTree {
                     + "note-paragraph\">\(inner)</div>"
         case "Code":
             return "<pre><code>"
-                + ExportEsc.text(
+                + escapeText(text: 
                     lv["code"] as? String ?? "")
                 + "</code></pre>"
         case "Math":
@@ -564,7 +564,7 @@ enum ExportMdTree {
         return "<div class=\"note-callout\" "
             + "style=\"background:var(--callout-\(v)-bg)\">"
             + "<div class=\"callout-title\">"
-            + ExportEsc.text(title) + "</div>"
+            + escapeText(text: title) + "</div>"
             + "<div>\(inner)</div></div>"
     }
 

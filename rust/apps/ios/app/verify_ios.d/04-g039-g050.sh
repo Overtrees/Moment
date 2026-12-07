@@ -209,10 +209,14 @@ if census @f "$SVGR" 'allowsContentJavaScript = false' P 'baseURL: nil' P; then
 else
   bad "SVG42-2 光栅化沙箱语义漂移"
 fi
-# SVG42-3 判图守恒锁：名扩展集仍含 svg（判图对账面 attIsImage 未被分流改动）；
-# 入口计数改判（fix_image_tap_regression 沿革）：五入口原直赋 editor.imageTarget 已收口路由单点，
+# SVG42-3 判图守恒锁：名扩展集仍含 svg（Phase 3
+# A7 改判：扩展集单源迁 core text_rules，原生经
+# FFI attIsImage 消费，合流并 census 机制）；入口计数
+# 改判（fix_image_tap_regression 沿革）：五入
+# 口原直赋 editor.imageTarget 已收口路由单点，
 # 求和恒等（合计仍 5 = 主文件 1 + 新文件
-if census @f "$HOMEALL" '"bmp", "svg", "avif", "heic", "heif"' P \
+if census @f ../../../crates/core/src/text_rules.rs '"bmp"' P '"svg" | "avif" | "heic" | "heif"' PF \
+   @f "$HOMEALL" 'attIsImage(' PF \
    && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWSALL") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else

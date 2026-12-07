@@ -42,515 +42,6 @@ fn tag_label(tag: &str) -> &str {
     tag.strip_prefix('#').unwrap_or(tag)
 }
 
-fn strip_tag_tokens(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let spans = moment_core::tag_spans(text);
-    let mut out = String::new();
-    let mut cur = 0usize;
-    for (s, e) in spans {
-        out.extend(&chars[cur..s]);
-        cur = e;
-    }
-    out.extend(&chars[cur..]);
-    out.trim().to_string()
-}
-
-/// 原版 editor.md.js stripMarkdownForPreview 的逐条移植（替换顺序
-/// 与原版严格一致）。旧实现只是近似（只剥少数行首标记），md 源
-/// 段落（Callout/代码/列表）会在卡面露出「> [!NOTE]…」「```」原文。
-/// 全部替换用手工扫描器实现（scan_replace + 各 try_* 匹配器），
-/// 与原版正则逐条等价——不引入 regex 引擎（体积账：+1.4MB wasm，
-/// 且其不支持预查，原版个别表达式照样要手写，如 ~x~ 下标）。
-fn strip_markdown(text: &str) -> String {
-    let s = scan_replace(text, try_footnote_def, |_| String::new());
-    let s = scan_replace(&s, try_wiki_pipe, emit_cap);
-    let s = scan_replace(&s, try_wiki, emit_cap);
-    let s = scan_replace(&s, try_footnote_ref, |_| String::new());
-    let s = scan_replace(&s, try_math_block, emit_cap);
-    let s = scan_replace(&s, try_sup_paren, emit_cap);
-    let s = scan_replace(&s, try_sup, emit_cap);
-    let s = scan_replace(&s, try_sub_paren, emit_cap);
-    let s = strip_single_tilde_sub(&s);
-    let s = scan_replace(&s, try_highlight, emit_cap);
-    let s = scan_replace(&s, try_fence, |_| " 代码块 ".to_string());
-    let s = scan_replace(&s, try_code_span, emit_cap);
-    let s = scan_replace(&s, try_image, emit_cap);
-    let s = scan_replace(&s, try_link, emit_cap);
-    let s = scan_replace(&s, try_heading, emit_cap);
-    let s = scan_replace(&s, try_quote, emit_cap);
-    let s = scan_replace(&s, try_bullet, emit_cap);
-    let s = scan_replace(&s, try_numbered, emit_cap);
-    let s = paired(&s, "**", '*');
-    let s = paired(&s, "__", '_');
-    let s = paired(&s, "*", '*');
-    let s = paired(&s, "_", '_');
-    let s = paired(&s, "~~", '~');
-    let s = strip_math_inline(&s);
-    let s = collapse_newlines(&s);
-    let s = collapse_spaces(&s);
-    s.trim().to_string()
-}
-
-/// 替换文本 = 捕获组内容（原版的 "$1"）。
-fn emit_cap(cap: Option<&[char]>) -> String {
-    cap.map(|c| c.iter().collect()).unwrap_or_default()
-}
-
-/// 左到右扫描替换骨架：try_match 在 char 下标 i 处尝试匹配，成功
-/// 返回 (匹配总长, Option<(捕获起, 捕获止)>)（下标均相对 i）；
-/// 失败则原样输出当前字符并前进 1。与正则 replace_all 的
-/// 最左、非重叠语义一致。
-fn scan_replace(
-    s: &str,
-    try_match: impl Fn(&[char], usize) -> Option<(usize, Option<(usize, usize)>)>,
-    emit: impl Fn(Option<&[char]>) -> String,
-) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0usize;
-    while i < n {
-        match try_match(&chars, i) {
-            Some((len, cap)) => {
-                let slice = cap.map(|(a, b)| &chars[i + a..i + b]);
-                out.push_str(&emit(slice));
-                i += len.max(1);
-            }
-            None => {
-                out.push(chars[i]);
-                i += 1;
-            }
-        }
-    }
-    out
-}
-
-/// 从 j 起消费满足 pred 的字符，返回结束下标。
-fn eat(chars: &[char], mut j: usize, pred: impl Fn(char) -> bool) -> usize {
-    while j < chars.len() && pred(chars[j]) {
-        j += 1;
-    }
-    j
-}
-
-/// 判定 chars[i..] 是否以 lit 开头。
-fn starts(chars: &[char], i: usize, lit: &str) -> bool {
-    lit.chars()
-        .enumerate()
-        .all(|(k, c)| chars.get(i + k) == Some(&c))
-}
-
-/// 脚注定义 ^\[\^[^\]]+\]:.*(?:\n[ \t]+.*)*$（仅行首）：整段删除。
-fn try_footnote_def(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if i > 0 && chars[i - 1] != '\n' {
-        return None;
-    }
-    if !starts(chars, i, "[^") {
-        return None;
-    }
-    let j = eat(chars, i + 2, |c| c != ']');
-    if j == i + 2 || !starts(chars, j, "]:") {
-        return None;
-    }
-    let mut end = eat(chars, j + 2, |c| c != '\n');
-    while end < chars.len()
-        && chars[end] == '\n'
-        && matches!(chars.get(end + 1), Some(' ' | '\t'))
-    {
-        let line = eat(chars, end + 1, |c| c == ' ' || c == '\t');
-        end = eat(chars, line, |c| c != '\n');
-    }
-    Some((end - i, None))
-}
-
-/// \[\[([^\]|]+)\|([^\]]+)\]\] → $2。
-fn try_wiki_pipe(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "[[") {
-        return None;
-    }
-    let g1_end = eat(chars, i + 2, |c| c != ']' && c != '|');
-    if g1_end == i + 2 || chars.get(g1_end) != Some(&'|') {
-        return None;
-    }
-    let g2_start = g1_end + 1;
-    let g2_end = eat(chars, g2_start, |c| c != ']');
-    if g2_end == g2_start || !starts(chars, g2_end, "]]" ) {
-        return None;
-    }
-    Some((g2_end + 2 - i, Some((g2_start - i, g2_end - i))))
-}
-
-/// \[\[([^\]]+)\]\] → $1。
-fn try_wiki(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "[[") {
-        return None;
-    }
-    let g_end = eat(chars, i + 2, |c| c != ']');
-    if g_end == i + 2 || !starts(chars, g_end, "]]") {
-        return None;
-    }
-    Some((g_end + 2 - i, Some((2, g_end - i))))
-}
-
-/// \[\^([^\]]+)\] → 删除。
-fn try_footnote_ref(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "[^") {
-        return None;
-    }
-    let g_end = eat(chars, i + 2, |c| c != ']');
-    if g_end == i + 2 || chars.get(g_end) != Some(&']') {
-        return None;
-    }
-    Some((g_end + 1 - i, None))
-}
-
-/// \$\$(.*?)\$\$（惰性）→ $1。
-fn try_math_block(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "$$") {
-        return None;
-    }
-    let mut k = i + 2;
-    while k + 1 < chars.len() + 1 {
-        if starts(chars, k, "$$") {
-            return Some((k + 2 - i, Some((2, k - i))));
-        }
-        k += 1;
-        if k >= chars.len() {
-            return None;
-        }
-    }
-    None
-}
-
-/// \^(([^()\n]+)\)\^ → $1。
-fn try_sup_paren(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    paren_form(chars, i, "^(", ")^")
-}
-
-/// ~\(([^()\n]+)\)~ → $1。
-fn try_sub_paren(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    paren_form(chars, i, "~(", ")~")
-}
-
-fn paren_form(
-    chars: &[char],
-    i: usize,
-    open: &str,
-    close: &str,
-) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, open) {
-        return None;
-    }
-    let body_start = i + 2;
-    let body_end = eat(chars, body_start, |c| !matches!(c, '(' | ')' | '\n'));
-    if body_end == body_start || !starts(chars, body_end, close) {
-        return None;
-    }
-    Some((body_end + 2 - i, Some((2, body_end - i))))
-}
-
-/// \^([A-Za-z0-9][A-Za-z0-9,+\-]*)\^ → $1。
-fn try_sup(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if chars.get(i) != Some(&'^') {
-        return None;
-    }
-    let first = *chars.get(i + 1)?;
-    if !first.is_ascii_alphanumeric() {
-        return None;
-    }
-    let body_end = eat(chars, i + 2, |c| {
-        c.is_ascii_alphanumeric() || matches!(c, ',' | '+' | '-')
-    });
-    if chars.get(body_end) != Some(&'^') {
-        return None;
-    }
-    Some((body_end + 1 - i, Some((1, body_end - i))))
-}
-
-/// ==([^=]+)== → $1。
-fn try_highlight(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "==") {
-        return None;
-    }
-    let body_end = eat(chars, i + 2, |c| c != '=');
-    if body_end == i + 2 || !starts(chars, body_end, "==") {
-        return None;
-    }
-    Some((body_end + 2 - i, Some((2, body_end - i))))
-}
-
-/// ```.*?```（惰性）→ 「 代码块 」。
-fn try_fence(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "```") {
-        return None;
-    }
-    let mut k = i + 3;
-    loop {
-        if starts(chars, k, "```") {
-            return Some((k + 3 - i, None));
-        }
-        if k >= chars.len() {
-            return None;
-        }
-        k += 1;
-    }
-}
-
-/// `([^`]+)` → $1。
-fn try_code_span(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if chars.get(i) != Some(&'`') {
-        return None;
-    }
-    let body_end = eat(chars, i + 1, |c| c != '`');
-    if body_end == i + 1 || chars.get(body_end) != Some(&'`') {
-        return None;
-    }
-    Some((body_end + 1 - i, Some((1, body_end - i))))
-}
-
-/// !\[([^\]]*)\]\(([^\)]+)\) → $1。
-fn try_image(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "![") {
-        return None;
-    }
-    let alt_end = eat(chars, i + 2, |c| c != ']');
-    if !starts(chars, alt_end, "](") {
-        return None;
-    }
-    let url_end = eat(chars, alt_end + 2, |c| c != ')');
-    if url_end == alt_end + 2 || chars.get(url_end) != Some(&')') {
-        return None;
-    }
-    Some((url_end + 1 - i, Some((2, alt_end - i))))
-}
-
-/// \[([^\]]+)\]\(([^\)]+)\) → $1。
-fn try_link(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if chars.get(i) != Some(&'[') {
-        return None;
-    }
-    let text_end = eat(chars, i + 1, |c| c != ']');
-    if text_end == i + 1 || !starts(chars, text_end, "](") {
-        return None;
-    }
-    let url_end = eat(chars, text_end + 2, |c| c != ')');
-    if url_end == text_end + 2 || chars.get(url_end) != Some(&')') {
-        return None;
-    }
-    Some((url_end + 1 - i, Some((1, text_end - i))))
-}
-
-/// 行首锚点：返回 (锚点长度, 正文起始)。锚点本身即原版的 $1
-///（起始处为空、行间为那个 \n，替换时原样保留）。
-fn line_anchor(chars: &[char], i: usize) -> Option<(usize, usize)> {
-    if i == 0 {
-        Some((0, 0))
-    } else if chars[i] == '\n' {
-        Some((1, i + 1))
-    } else {
-        None
-    }
-}
-
-/// (^|\n)#{1,6}\s+ → $1。
-fn try_heading(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    let (alen, body) = line_anchor(chars, i)?;
-    let hashes = eat(chars, body, |c| c == '#') - body;
-    if hashes == 0 || hashes > 6 {
-        return None;
-    }
-    let after = eat(chars, body + hashes, |c| c.is_whitespace());
-    if after == body + hashes {
-        return None;
-    }
-    Some((after - i, Some((0, alen))))
-}
-
-/// (^|\n)>\s? → $1。
-fn try_quote(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    let (alen, body) = line_anchor(chars, i)?;
-    if chars.get(body) != Some(&'>') {
-        return None;
-    }
-    let mut end = body + 1;
-    if chars.get(end).is_some_and(|c| c.is_whitespace()) {
-        end += 1;
-    }
-    Some((end - i, Some((0, alen))))
-}
-
-/// (^|\n)[-*+]\s+ → $1。
-fn try_bullet(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    let (alen, body) = line_anchor(chars, i)?;
-    if !matches!(chars.get(body), Some('-' | '*' | '+')) {
-        return None;
-    }
-    let after = eat(chars, body + 1, |c| c.is_whitespace());
-    if after == body + 1 {
-        return None;
-    }
-    Some((after - i, Some((0, alen))))
-}
-
-/// (^|\n)\d+\.\s+ → $1。
-fn try_numbered(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    let (alen, body) = line_anchor(chars, i)?;
-    let digits = eat(chars, body, |c| c.is_ascii_digit()) - body;
-    if digits == 0 || chars.get(body + digits) != Some(&'.') {
-        return None;
-    }
-    let after = eat(chars, body + digits + 1, |c| c.is_whitespace());
-    if after == body + digits + 1 {
-        return None;
-    }
-    Some((after - i, Some((0, alen))))
-}
-
-/// 成对定界符替换：delim + (非 excl 字符 ≥1) + delim → 内容。
-/// 覆盖 \*\*([^*]+)\*\*、__([^_]+)__、\*([^*]+)\*、_([^_]+)_、
-/// ~~([^~]+)~~ 五条原版规则。
-fn paired(s: &str, delim: &str, excl: char) -> String {
-    let dlen = delim.chars().count();
-    scan_replace(
-        s,
-        move |chars, i| {
-            if !starts(chars, i, delim) {
-                return None;
-            }
-            let body_end = eat(chars, i + dlen, |c| c != excl);
-            if body_end == i + dlen || !starts(chars, body_end, delim) {
-                return None;
-            }
-            Some((body_end + dlen - i, Some((dlen, body_end - i))))
-        },
-        emit_cap,
-    )
-}
-
-/// $…$ 行内公式：原版带回调（未转义且像公式才剥 $），逐匹配重建。
-fn strip_math_inline(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0usize;
-    while i < n {
-        if chars[i] == '$' {
-            let body_end = eat(&chars, i + 1, |c| c != '$' && c != '\n');
-            if body_end > i + 1 && chars.get(body_end) == Some(&'$') {
-                let inner: String = chars[i + 1..body_end].iter().collect();
-                let escaped = {
-                    let mut count = 0usize;
-                    let mut k = i;
-                    while k > 0 && chars[k - 1] == '\\' {
-                        count += 1;
-                        k -= 1;
-                    }
-                    count % 2 == 1
-                };
-                if !escaped && moment_core::looks_like_math_expression(&inner) {
-                    out.push_str(&inner);
-                } else {
-                    out.extend(&chars[i..=body_end]);
-                }
-                i = body_end + 1;
-                continue;
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
-
-/// \n+ → 单个空格。
-fn collapse_newlines(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut in_run = false;
-    for c in s.chars() {
-        if c == '\n' {
-            if !in_run {
-                out.push(' ');
-                in_run = true;
-            }
-        } else {
-            in_run = false;
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// \s+ → 单个空格。
-fn collapse_spaces(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut in_run = false;
-    for c in s.chars() {
-        if c.is_whitespace() {
-            if !in_run {
-                out.push(' ');
-                in_run = true;
-            }
-        } else {
-            in_run = false;
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// 原版 /(^|[^~])~([A-Za-z0-9][A-Za-z0-9,+-]*)~(?!~)/ 的手工等价
-/// （Rust regex 不支持负向先行断言）：~x~ 下标语法剥除波浪线，
-/// 但结尾 ~ 后紧跟另一个 ~ 时不匹配。
-fn strip_single_tilde_sub(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-    let body_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, ',' | '+' | '-');
-    let mut out: Vec<char> = Vec::with_capacity(n);
-    let mut pos = 0usize;
-    while pos < n {
-        let prefix_len = if pos == 0 {
-            Some(0)
-        } else if chars[pos] != '~' {
-            Some(1)
-        } else {
-            None
-        };
-        let matched = prefix_len.and_then(|pl| {
-            let mut j = pos + pl;
-            if j >= n || chars[j] != '~' {
-                return None;
-            }
-            j += 1;
-            if j >= n || !chars[j].is_ascii_alphanumeric() {
-                return None;
-            }
-            let start = j;
-            while j < n && body_char(chars[j]) {
-                j += 1;
-            }
-            if j >= n || chars[j] != '~' {
-                return None;
-            }
-            if j + 1 < n && chars[j + 1] == '~' {
-                return None;
-            }
-            Some((pl, start, j))
-        });
-        match matched {
-            Some((pl, start, end)) => {
-                out.extend_from_slice(&chars[pos..pos + pl]);
-                out.extend_from_slice(&chars[start..end]);
-                pos = end + 1;
-            }
-            None => {
-                out.push(chars[pos]);
-                pos += 1;
-            }
-        }
-    }
-    out.into_iter().collect()
-}
-
 thread_local! {
     static SUMMARY_CACHE: std::cell::RefCell<std::collections::HashMap<String, Summary>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
@@ -641,8 +132,15 @@ fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
         };
     }
     let joined = paras.join(" ");
-    let stripped = strip_tag_tokens(&strip_markdown(&joined));
-    let cut: String = stripped.chars().take(max_len).collect();
+    // 摘要剥除单源在 core preview（Phase 3 A2）：围栏
+    // 占位词传 slash.code_block 本地化词（旧 Web 硬
+    // 编码中文、归一后非中文随语言，中文逐字不变）；
+    // 截断标量口径与缓存/消费面不变。
+    let cut = moment_core::strip_markdown_preview(
+        &joined,
+        &i18n::t("slash.code_block"),
+        max_len,
+    );
     let preview = if !cut.is_empty() {
         cut
     } else if let Some(first) = tags.first() {
@@ -2240,36 +1738,6 @@ mod cover_tests {
     }
 }
 
-#[cfg(test)]
-mod math_gate_tests {
-    use super::strip_math_inline;
-
-    // 摘要剥除面门控与 core looks_like_math_expression 同规
-    // （2026-11-30 用户裁定放宽后全表）：纯字母词形剥 $、
-    // 含空格 / 纯标点不剥、旧规各条逐项回归。
-    #[test]
-    fn strip_inline_math_gate_table() {
-        // 裁定放宽正例：纯字母（拉丁 / 希腊 / CJK）剥 $。
-        assert_eq!(strip_math_inline("$abc$"), "abc");
-        assert_eq!(strip_math_inline("$jdjdjdj$"), "jdjdjdj");
-        assert_eq!(strip_math_inline("$αβγ$"), "αβγ");
-        assert_eq!(strip_math_inline("$文字$"), "文字");
-        // 旧规正例回归：单字母 / 数字 / 运算符照旧剥 $。
-        assert_eq!(strip_math_inline("$x$"), "x");
-        assert_eq!(strip_math_inline("$E=mc^2$"), "E=mc^2");
-        assert_eq!(strip_math_inline("$3$"), "3");
-        // 负对照：含空格、纯标点、未闭合、转义均原样保留。
-        assert_eq!(strip_math_inline("$hello world$"), "$hello world$");
-        assert_eq!(strip_math_inline("$!!!$"), "$!!!$");
-        assert_eq!(strip_math_inline("$abc"), "$abc");
-        assert_eq!(strip_math_inline("\\$abc$"), "\\$abc$");
-        // 谓词本体归 core 单源（C1）：边界断言在 core
-        // mathml 测与 ffi 契约测，此处只锁剥除面行为。
-    }
-}
-
-
-
 /// 退出多选单点（取消钮/动作完成同出此点）：
 /// 清勾选集与面板阶段，模式退场。
 pub(crate) fn multi_exit(
@@ -2412,21 +1880,21 @@ pub(crate) fn multi_export_go(
         let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
         match (package, format.as_str()) {
             ("single", "md") => {
-                let name = ex::export_filename(&first_eff, "md");
+                let name = moment_core::export_filename(&first_eff, "md", "笔记");
                 ex::download_text(&name, &items[0].md, "text/markdown;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done"));
                 diag::log("APP", &format!("multi export ok format=md package=single entries={name}"));
             }
             ("single", "html") => {
-                let name = ex::export_filename(&first_eff, "html");
+                let name = moment_core::export_filename(&first_eff, "html", "笔记");
                 ex::download_text(&name, &items[0].html, "text/html;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done_html"));
                 diag::log("APP", &format!("multi export ok format=html package=single entries={name}"));
             }
             ("zip", "md") | ("zip", "html") => {
                 let ext = format.as_str();
-                let names = ex::dedupe_filenames(
-                    items.iter().map(|i| ex::export_filename(&i.eff, ext)).collect(),
+                let names = moment_core::dedupe_filenames(
+                    items.iter().map(|i| moment_core::export_filename(&i.eff, ext, "笔记")).collect(),
                 );
                 let entries: Vec<(String, Vec<u8>)> = items
                     .iter()
@@ -2443,7 +1911,7 @@ pub(crate) fn multi_export_go(
                 match moment_core::zip_store::build_zip(&entries) {
                     Ok(bytes) => {
                         ex::download_bytes(
-                            &ex::export_filename(&first_eff, "zip"),
+                            &moment_core::export_filename(&first_eff, "zip", "笔记"),
                             &bytes,
                             "application/zip",
                         );
@@ -2469,18 +1937,11 @@ pub(crate) fn multi_export_go(
                 }
             }
             ("merge", "md") => {
-                let parts: Vec<String> = items
-                    .iter()
-                    .map(|i| i.md.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-                let merged = if parts.is_empty() {
-                    String::new()
-                } else {
-                    parts.join("\n\n---\n\n") + "\n"
-                };
+                let docs: Vec<String> =
+                    items.iter().map(|i| i.md.clone()).collect();
+                let merged = moment_core::merged_markdown(&docs);
                 ex::download_text(
-                    &ex::export_filename(&first_eff, "md"),
+                    &moment_core::export_filename(&first_eff, "md", "笔记"),
                     &merged,
                     "text/markdown;charset=utf-8",
                 );
@@ -2508,7 +1969,7 @@ pub(crate) fn multi_export_go(
                     &assets,
                 );
                 ex::download_text(
-                    &ex::export_filename(&first_eff, "html"),
+                    &moment_core::export_filename(&first_eff, "html", "笔记"),
                     &merged,
                     "text/html;charset=utf-8",
                 );

@@ -666,19 +666,11 @@ fn att_file_is_image(ctx: Option<&Manifest>, fid: &str, name: &str) -> bool {
 /// 同上判据的清单原文入口（列表封面派生复用，单一实现）：
 /// manifest 原文 + fid + 文件名 → 是否图片类文件。
 pub(crate) fn att_file_is_image_raw(raw: &str, fid: &str, name: &str) -> bool {
-    if let Some(t) = att_type_in_manifest(raw, fid) {
-        if !t.trim().is_empty() {
-            return t.trim().to_ascii_lowercase().starts_with("image/");
-        }
-    }
-    let ext = name
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    matches!(
-        ext.as_str(),
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" | "avif" | "heic" | "heif"
+    // 判定核单源在 core att_is_image（Phase 3 A7）；
+    // 清单查表留平台层。
+    moment_core::att_is_image(
+        name,
+        att_type_in_manifest(raw, fid).as_deref(),
     )
 }
 

@@ -208,25 +208,6 @@ enum HomeRows {
     }
 }
 
-// ── PURE-CORE-BEGIN ──
-/// 折叠计数缩写门面（fix_expand_count_format
-/// _20261203 定案；Phase 4 消融批改判）：规则本体
-/// 下沉 core fmt::compact_for 单源（Web 经 i18n 门
-/// 面直调同一实现），本枚举只留签名经 FFI 消费；
-/// 边界表迁 core fmt 单测 + FFI fmt_ffi_contract，
-/// verify [222] 改判锁门面委托与零实现残留。
-enum ExpandCountCore {
-    static func format(_ n: Int, lang: String) -> String {
-        // 计数无负值，防御性原样返回（与旧实现同判）。
-        if n < 0 { return "\(n)" }
-        return compactFor(n: UInt64(n), lang: lang)
-    }
-}
-// ── PURE-CORE-END ──
-// 注：门面 ExpandCount 不置本文件——本文件由
-// SD141-4 整文件宿主编译（自含契约），门面须
-// 取当前语言码、随消费方置 MomentHomeGrid.swift.
-
 // ── TITLEROW-CORE-BEGIN ──
 /// 首页行卡标题行布局纯核心（fix_card_align_
 /// native_runtime_20261204）：标题帧宽 / 标签

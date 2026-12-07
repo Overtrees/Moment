@@ -1326,10 +1326,24 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     }
 }
 /**
- * 折叠计数缩写单源直出（Phase 4 消融批）：core
- * `fmt::compact_for` 为唯一实现——Web 经 i18n 门面
- * 直调 core，原生 ExpandCountCore 改经本函数消费。
- * 未知语言码回 zh-CN（与旧双端同判）。
+ * 附件判图单源直出（Phase 3 A7）：core
+ * att_is_image 为唯一实现——mime_type 非空以其为
+ * 准（image/ 开头即图、非图否决），缺失/空回落
+ * 按名扩展名。清单查表留在原生层。
+ */
+public func attIsImage(name: String, mimeType: String?) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_att_is_image(
+        FfiConverterString.lower(name),
+        FfiConverterOptionString.lower(mimeType),$0
+    )
+})
+}
+/**
+ * 折叠计数缩写单源直出（Phase 3 A3）：core
+ * compact_for 为唯一实现，lang 为当前生效语言码；
+ * 原生 ExpandCountCore 副本退役。负值防御留在
+ * Swift 适配层（本面只过非负计数）。
  */
 public func compactFor(n: UInt64, lang: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -1340,14 +1354,77 @@ public func compactFor(n: UInt64, lang: String) -> String {
 })
 }
 /**
- * 字节数格式单源直出（Phase 4 消融批）：core
- * `fmt::format_bytes` 为唯一实现——Web 直调 core，
- * 原生 ExportFormat.bytes 改经本函数消费。
+ * 诊断条数紧缩单源直出（Phase 3 A3）：core
+ * count_label 为唯一实现，原生 Fmt.count 副本
+ * 退役改经本函数。
  */
-public func formatBytes(n: UInt64) -> String {
+public func countLabel(n: UInt64) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_count_label(
+        FfiConverterUInt64.lower(n),$0
+    )
+})
+}
+/**
+ * 条目名去重单源直出（Phase 3 A3）：入参为成品名
+ * JSON 数组字符串，返回去重后同序 JSON 数组串；
+ * core dedupe_filenames 为唯一实现。入参非法 JSON
+ * 回 "[]"（消费方据此回退原名序）。
+ */
+public func dedupeFilenamesJson(namesJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_dedupe_filenames_json(
+        FfiConverterString.lower(namesJson),$0
+    )
+})
+}
+/**
+ * HTML 属性转义单源直出（Phase 3 A1）：core
+ * escape_attr 为唯一实现，原生 ExportEsc.attr
+ * 副本退役改经本函数。
+ */
+public func escapeAttr(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_escape_attr(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * HTML 文本转义单源直出（Phase 3 A1）：core
+ * escape_text 为唯一实现——Web 直消费 core，原生
+ * ExportEsc.text 副本退役改经本函数。
+ */
+public func escapeText(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_escape_text(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * 导出文件名单源直出（Phase 3 A3）：core
+ * export_filename 为唯一实现，fallback 为空标题
+ * 回退词（原生传 editor.untitled 本地化词）。
+ */
+public func exportFilename(title: String, ext: String, fallback: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_filename(
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(ext),
+        FfiConverterString.lower(fallback),$0
+    )
+})
+}
+/**
+ * 字节数格式单源直出（Phase 3 A3）：core
+ * format_bytes 为唯一实现，原生
+ * ExportFormat.bytes 副本退役改经本函数。
+ */
+public func formatBytes(bytes: UInt64) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_format_bytes(
-        FfiConverterUInt64.lower(n),$0
+        FfiConverterUInt64.lower(bytes),$0
     )
 })
 }
@@ -1367,6 +1444,17 @@ public func looksLikeMathExpression(expr: String) -> Bool {
 })
 }
 /**
+ * Markdown 图片 alt 转义单源直出（Phase 3 A3）：
+ * core md_alt 为唯一实现。
+ */
+public func mdAlt(value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_alt(
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
  * md 源段落分类（core::md 单点口径，与 Web 预览门控同一
  * 判据）：返回分类标识字符串——none（不转预览）/ code /
  * rich / callout / list / table / heading / quote /
@@ -1380,12 +1468,45 @@ public func mdClassify(text: String) -> String {
 })
 }
 /**
+ * MD 围栏长度单源直出（Phase 3 A3）：core
+ * md_fence 为唯一实现（最长反引号串 + 1、下限 3）。
+ */
+public func mdFence(body: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_fence(
+        FfiConverterString.lower(body),$0
+    )
+})
+}
+/**
+ * 导出文档标题转义单源直出（Phase 3 A3）：core
+ * md_heading_escape 为唯一实现，空白标题回空串。
+ */
+public func mdHeadingEscape(title: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_heading_escape(
+        FfiConverterString.lower(title),$0
+    )
+})
+}
+/**
  * 该 md 源文本是否渲染成块级预览（而非行内预览）：
  * 解析后不止一个块，或唯一的块不是普通段落。
  */
 public func mdIsBlockPreview(text: String) -> Bool {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_md_is_block_preview(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * Markdown 链接文字转义单源直出（Phase 3 A3）：
+ * core md_link_text 为唯一实现。
+ */
+public func mdLinkText(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_link_text(
         FfiConverterString.lower(text),$0
     )
 })
@@ -1404,6 +1525,31 @@ public func mdParseJson(text: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_md_parse_json(
         FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * Markdown 链接 URL 处理单源直出（Phase 3 A3）：
+ * core md_url 为唯一实现（任意 Unicode 空白 →
+ * %20，取 Web 口径）。
+ */
+public func mdUrl(value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_url(
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * MD 合并导出单源直出（Phase 3 A3）：入参为逐篇
+ * 文档 JSON 数组字符串，返回 core merged_markdown
+ * 拼接结果（篇间 --- 分隔、文末一换行）。入参
+ * 非法 JSON 回空串。
+ */
+public func mergedMarkdownJson(documentsJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_merged_markdown_json(
+        FfiConverterString.lower(documentsJson),$0
     )
 })
 }
@@ -1483,6 +1629,35 @@ public func safeHttpUrl(url: String) -> String {
 })
 }
 /**
+ * 图片 src 白名单单源直出（Phase 3 A1）：core
+ * safe_image_url 为唯一实现，原生
+ * ExportURLGuard.safeImage / MemoItem.safeCoverURL
+ * 双副本退役改经本函数（空串 = 不放行）。口径取
+ * core ASCII base64 字符集，堵 Unicode 字母放行。
+ */
+public func safeImageUrl(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_safe_image_url(
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
+ * 斜杠命中高亮切分单源直出（Phase 3 A7）：core
+ * slash_hl_parts（raw_query 内含 trim + 小写规范
+ * 化）序列化为 JSON 对象 {"pre":string,"mid":
+ * string|null,"post":string}。小写取 core 标量
+ * 口径。序列化失败回整串归 pre 的同形 JSON。
+ */
+public func slashHlPartsJson(text: String, rawQuery: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_slash_hl_parts_json(
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(rawQuery),$0
+    )
+})
+}
+/**
  * 斜杠规格表单源直出（重构 C1）：core `SLASH_SPECS`
  * 逐项序列化为 JSON 数组（字段 act/oid/ty/titleKey/
  * subKey/shortcut/group/kw/py/kind/sourceShape/
@@ -1494,6 +1669,51 @@ public func safeHttpUrl(url: String) -> String {
 public func slashSpecsJson() -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_slash_specs_json($0
+    )
+})
+}
+/**
+ * ==高亮== 切分单源直出（Phase 3 A1）：core
+ * split_highlight 逐段序列化为 JSON 数组
+ * [{"highlight":bool,"text":string}]，未闭合 ==
+ * 原样保留在非高亮段。原生 splitHighlight 移植
+ * 退役改解码本 JSON。序列化失败回 "[]"。
+ */
+public func splitHighlightJson(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_split_highlight_json(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * 首页摘要预览剥除单源直出（Phase 3 A2）：core
+ * strip_markdown_preview（strip_markdown 全链 →
+ * strip_tag_tokens → Unicode 标量截断 max_len）。
+ * fence_label 为围栏占位词、由原生传
+ * slash.code_block 本地化词承接 i18n。空结果回退
+ * （首标签/空文案）留在原生适配层。
+ */
+public func stripMarkdownPreview(text: String, fenceLabel: String, maxLen: UInt64) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_strip_markdown_preview(
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(fenceLabel),
+        FfiConverterUInt64.lower(maxLen),$0
+    )
+})
+}
+/**
+ * #标签 跨度 UTF-16 区间单源直出（Phase 3 A2）：
+ * core tag_spans_utf16 序列化为 JSON 数组
+ * [[start,end],...]（半开、含 # 本体、出现序），
+ * 供原生 HashtagScan 以 NSRange 涂装。文法单点在
+ * core md::tag_spans。序列化失败回 "[]"。
+ */
+public func tagSpansUtf16Json(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_tag_spans_utf16_json(
+        FfiConverterString.lower(text),$0
     )
 })
 }
@@ -1513,22 +1733,58 @@ private var initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_compact_for() != 58717) {
+    if (uniffi_moment_ffi_checksum_func_att_is_image() != 36810) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_format_bytes() != 50412) {
+    if (uniffi_moment_ffi_checksum_func_compact_for() != 17486) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_count_label() != 34581) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_dedupe_filenames_json() != 19103) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_escape_attr() != 20495) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_escape_text() != 46407) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_filename() != 10377) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_format_bytes() != 1634) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_looks_like_math_expression() != 21206) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_md_alt() != 20066) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_md_classify() != 9200) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_fence() != 59776) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_heading_escape() != 1498) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_is_block_preview() != 52026) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_md_link_text() != 1462) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_url() != 13825) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_merged_markdown_json() != 6934) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {
@@ -1546,7 +1802,22 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_safe_image_url() != 3141) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_slash_hl_parts_json() != 54531) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_slash_specs_json() != 61043) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_split_highlight_json() != 39192) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_strip_markdown_preview() != 11050) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_tag_spans_utf16_json() != 59640) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {

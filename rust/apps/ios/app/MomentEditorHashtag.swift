@@ -49,51 +49,25 @@ extension NSAttributedString.Key {
         "momentHashtag")
 }
 
-/// 标签扫描单点：与 Web scan_tags / is_tag_char
-/// （list.rs）及原生卡面派生 MomentHomeDerive.tags
-/// 逐字同口径——`#` 起始、其后 1 个以上标签字
-/// （alphanumerics ∪ '_' ∪ '-'，CJK 已含于
-/// alphanumerics）即成段，任意位置、无前置边界
-/// 要求；段含 `#` 本体。返回 UTF-16 偏移段。
-/// 纯 Foundation、无 UIKit 依赖（宿主 harness
-/// 可直跑，见报告实跑账）。
+/// 标签扫描单点（Phase 3 A2）：文法单源在 core
+/// md::tag_spans，经 FFI tagSpansUtf16Json 取
+/// UTF-16 区间转 NSRange；手写扫描退役。段含 `#`
+/// 本体、任意位置、无前置边界要求（core 口径）。
+/// 解码失败回空集（涂装降级、正文零触）。
 enum HashtagScan {
-    static func isTagChar(_ ch: Character) -> Bool {
-        if ch == "_" || ch == "-" { return true }
-        return ch.unicodeScalars.allSatisfy {
-            CharacterSet.alphanumerics.contains($0)
-        }
-    }
-
     static func ranges(in text: String) -> [NSRange] {
-        let chars = Array(text)
-        guard !chars.isEmpty else { return [] }
-        var offsets = [Int](repeating: 0,
-                            count: chars.count + 1)
-        for i in chars.indices {
-            offsets[i + 1] = offsets[i]
-                + chars[i].utf16.count
+        if text.isEmpty { return [] }
+        guard let data = tagSpansUtf16Json(text: text)
+                .data(using: .utf8),
+              let spans = try? JSONDecoder().decode(
+                [[Int]].self, from: data)
+        else { return [] }
+        return spans.compactMap { span in
+            span.count == 2
+                ? NSRange(location: span[0],
+                          length: span[1] - span[0])
+                : nil
         }
-        var out: [NSRange] = []
-        var i = 0
-        while i < chars.count {
-            if chars[i] == "#" {
-                var j = i + 1
-                while j < chars.count,
-                      isTagChar(chars[j]) {
-                    j += 1
-                }
-                if j > i + 1 {
-                    out.append(NSRange(
-                        location: offsets[i],
-                        length: offsets[j] - offsets[i]))
-                    i = j
-                    continue
-                }
-            }
-            i += 1
-        }
-        return out
     }
 }
 

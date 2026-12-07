@@ -1,64 +1,46 @@
-// ── 多选导出的纯核心（impl_list_multiselect）：
-// ZIP 写出（STORED 条目、UTF-8 名旗、固定时间戳
-// ——同输入同字节，清单可逐项对账）、条目名去重
-// （同名后篇加「 (n)」后缀，Finder 同式）、MD 合
-// 并拼接（逐篇文档以 --- 分隔、顺序不移）。本文件
-// 只依赖 Foundation：verify [218] 以宿主表驱动直
-// 接编译本文件断言三面（清单/去重/合并），不经 UI。
+// ── 多选导出核心（impl_list_multiselect）：ZIP 写
+// 出（STORED 条目、UTF-8 名旗、固定时间戳——同输
+// 入同字节，清单可逐项对账）本体在本文件；条目名
+// 去重与 MD 合并规则单源在 core（Phase 3 A3），
+// 本文件只留 FFI JSON 适配。verify [218] 宿主表
+// 驱动只断言 ZIP 面（去重/合并由 core 单测守）。
 import Foundation
 
 enum MultiExportCore {
 
-    /// 条目名去重：输入为已过 ExportFormat.fileName
-    /// 的成品名（含扩展名）；首个同名原样，其后同
-    /// 名在扩展名前插「 (2)」「 (3)」…，与已用名冲
-    /// 突则继续递增——输出与输入同序、同数、互异。
+    /// 条目名去重适配（Phase 3 A3 单源）：规则在
+    /// core dedupe_filenames，经 FFI JSON 数组往返；
+    /// 解码失败/条数不符回退原名序（不丢条目）。
     static func dedupeFileNames(
         _ names: [String]) -> [String] {
-        var used = Set<String>()
-        var out: [String] = []
-        out.reserveCapacity(names.count)
-        for name in names {
-            if used.insert(name).inserted {
-                out.append(name)
-                continue
-            }
-            let (base, ext) = splitExt(name)
-            var n = 2
-            var candidate = "\(base) (\(n))\(ext)"
-            while !used.insert(candidate).inserted {
-                n += 1
-                candidate = "\(base) (\(n))\(ext)"
-            }
-            out.append(candidate)
-        }
+        guard let data = try? JSONEncoder().encode(names),
+              let json = String(data: data, encoding: .utf8),
+              let outData = dedupeFilenamesJson(
+                namesJson: json).data(using: .utf8),
+              let out = try? JSONDecoder().decode(
+                [String].self, from: outData),
+              out.count == names.count
+        else { return names }
         return out
     }
 
-    /// 扩展名切分（最后一个点后为扩展名；无点或点
-    /// 在首位时整体为 base）。
-    static func splitExt(
-        _ name: String) -> (base: String, ext: String) {
-        guard let idx = name.lastIndex(of: "."),
-              idx != name.startIndex else {
-            return (name, "")
-        }
-        return (String(name[..<idx]), String(name[idx...]))
-    }
-
-    /// MD 合并：逐篇完整文档（各自以标题分段）顺
-    /// 序拼接，篇间 --- 分隔行，文末恰一个换行。
+    /// MD 合并适配（Phase 3 A3 单源）：规则在 core
+    /// merged_markdown，经 FFI JSON 数组入参。
     static func mergedMarkdown(
         documents: [String]) -> String {
-        let parts = documents.map {
-            $0.trimmingCharacters(
-                in: .whitespacesAndNewlines)
-        }.filter { !$0.isEmpty }
-        guard !parts.isEmpty else { return "" }
-        return parts.joined(separator: "\n\n---\n\n")
-            + "\n"
+        guard let data = try? JSONEncoder()
+                .encode(documents),
+              let json = String(data: data, encoding: .utf8)
+        else { return "" }
+        return mergedMarkdownJson(documentsJson: json)
     }
+}
 
+// ── ZIP-CORE-BEGIN ──
+// ZIP 写出纯核心段（verify [218] MS218-11 抽段宿主
+// 实跑：本段只依赖 Foundation，抽段时门禁补 enum
+// 声明；去重/合并适配在上段、规则在 core）。
+extension MultiExportCore {
     /// ZIP 写出（STORED 无压缩）：本地头 + 中央目
     /// 录 + 结束记录；时间戳钉 1980-01-01（DOS 纪
     /// 元）令产物字节只由条目名与内容决定。条目名
@@ -129,21 +111,10 @@ enum MultiExportCore {
         var crc: UInt32 = 0xFFFF_FFFF
         for byte in data {
             let idx = Int((crc ^ UInt32(byte)) & 0xFF)
-            crc = crcTable[idx] ^ (crc >> 8)
+            crc = multiExportCrcTable[idx] ^ (crc >> 8)
         }
         return crc ^ 0xFFFF_FFFF
     }
-
-    private static let crcTable: [UInt32] = {
-        (0..<256).map { i -> UInt32 in
-            var c = UInt32(i)
-            for _ in 0..<8 {
-                c = (c & 1) != 0
-                    ? 0xEDB8_8320 ^ (c >> 1) : c >> 1
-            }
-            return c
-        }
-    }()
 
     private static func appendU16(
         _ data: inout Data, _ value: UInt16) {
@@ -159,3 +130,17 @@ enum MultiExportCore {
         data.append(UInt8((value >> 24) & 0xFF))
     }
 }
+
+/// CRC-32 查表（文件域常量：extension 不许存
+/// 储属性，表本体移此、首次访问构建）。
+private let multiExportCrcTable: [UInt32] = {
+    (0..<256).map { i -> UInt32 in
+        var c = UInt32(i)
+        for _ in 0..<8 {
+            c = (c & 1) != 0
+                ? 0xEDB8_8320 ^ (c >> 1) : c >> 1
+        }
+        return c
+    }
+}()
+// ── ZIP-CORE-END ──

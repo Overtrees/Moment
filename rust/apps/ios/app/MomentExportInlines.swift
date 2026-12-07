@@ -49,7 +49,7 @@ enum ExportMath {
         }
         let src = display ? "$$\(tex)$$" : "$\(tex)$"
         return "<span class=\"math-source\">"
-            + ExportEsc.text(src) + "</span>"
+            + escapeText(text: src) + "</span>"
     }
 }
 
@@ -154,9 +154,9 @@ enum ExportInlines {
                 + inner + "</span>"
         }
         if let link = r["_link"] as? String {
-            let safe = ExportURLGuard.safeHttp(link)
+            let safe = safeHttpUrl(url: link)
             if !safe.isEmpty {
-                return "<a href=\"\(ExportEsc.attr(safe))\">"
+                return "<a href=\"\(escapeAttr(text: safe))\">"
                     + inner + "</a>"
             }
         }
@@ -177,7 +177,7 @@ enum ExportInlines {
     static func taggedText(_ text: String) -> String {
         let ranges = HashtagScan.ranges(in: text)
         guard !ranges.isEmpty else {
-            return ExportEsc.text(text)
+            return escapeText(text: text)
                 .replacingOccurrences(of: "\n", with: "<br>")
         }
         var out = ""
@@ -186,18 +186,18 @@ enum ExportInlines {
             guard let r = Range(nsr, in: text)
             else { continue }
             if r.lowerBound > cursor {
-                out += ExportEsc.text(
+                out += escapeText(text: 
                     String(text[cursor..<r.lowerBound]))
                     .replacingOccurrences(
                         of: "\n", with: "<br>")
             }
             out += "<span class=\"mn-tag\">"
-                + ExportEsc.text(String(text[r]))
+                + escapeText(text: String(text[r]))
                 + "</span>"
             cursor = r.upperBound
         }
         if cursor < text.endIndex {
-            out += ExportEsc.text(String(text[cursor...]))
+            out += escapeText(text: String(text[cursor...]))
                 .replacingOccurrences(of: "\n", with: "<br>")
         }
         return out
@@ -240,11 +240,11 @@ enum ExportInlines {
             && r["wiki"] == nil
         func body(_ s: String) -> String {
             taggable ? taggedText(s)
-                : ExportEsc.text(s).replacingOccurrences(
+                : escapeText(text: s).replacingOccurrences(
                     of: "\n", with: "<br>")
         }
         // 高亮：runs 键为真时整段成 mark；否则按
-        // 字面 == 切分（core split_highlight 逐字
+        // 字面 == 切分（core split_highlight 单源
         // 口径：未闭合不算高亮、原样保留）。
         if r["highlight"] as? Bool == true {
             return "<mark class=\"moment-highlight\">"
@@ -252,7 +252,7 @@ enum ExportInlines {
                 + close + "</mark>"
         }
         var out = ""
-        for (hi, seg) in splitHighlight(text) {
+        for (hi, seg) in highlightSegments(text) {
             if hi { out += "<mark class=\"moment-highlight\">" }
             out += open
             out += body(seg)
@@ -262,28 +262,23 @@ enum ExportInlines {
         return out
     }
 
-    /// ==高亮== 切分（core split_highlight 逐字
-    /// 移植）。
-    static func splitHighlight(
+    /// ==高亮== 切分适配（Phase 3 A1）：切分规则单
+    /// 源在 core split_highlight，经 FFI
+    /// splitHighlightJson 解码；解码失败回整串非高亮
+    /// 段（文本不丢、仅高亮呈现降级）。空串回空段集
+    /// （core 同形）。
+    static func highlightSegments(
         _ text: String) -> [(Bool, String)] {
-        var out: [(Bool, String)] = []
-        var rest = Substring(text)
-        while let start = rest.range(of: "==") {
-            let after = start.upperBound
-            guard let end = rest.range(
-                of: "==", range: after..<rest.endIndex)
-            else { break }
-            if start.lowerBound > rest.startIndex {
-                out.append((false,
-                    String(rest[..<start.lowerBound])))
-            }
-            out.append((true,
-                String(rest[after..<end.lowerBound])))
-            rest = rest[end.upperBound...]
+        if text.isEmpty { return [] }
+        struct Seg: Decodable {
+            var highlight: Bool
+            var text: String
         }
-        if !rest.isEmpty {
-            out.append((false, String(rest)))
-        }
-        return out
+        guard let data = splitHighlightJson(text: text)
+                .data(using: .utf8),
+              let segs = try? JSONDecoder().decode(
+                [Seg].self, from: data)
+        else { return [(false, text)] }
+        return segs.map { ($0.highlight, $0.text) }
     }
 }

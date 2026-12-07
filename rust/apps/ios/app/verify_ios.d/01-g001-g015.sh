@@ -340,7 +340,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "39 项 checksum 双向一致（波次2 35→33；Phase 4 消融 +回收四/格式化二，33→39）（改导出面未重生 bindings 会在此红）"
+  ok "56 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 消融合流 +回收四，52→56）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -1127,7 +1127,7 @@ for p in sorted(app.glob("*.swift")):
         # fix_expand_count_format 沿革（2026-12-03）：
         # 折叠计数单位后缀表（按语言码选档的数
         # 据值、非界面文案——界面文案走 Lang
-        # 键）随 ExpandCountCore 纯核心立于
+        # 键）随旧 ExpandCountCore 立于（Phase 3 已迁 core，豁免留作历史面）
         if p.name == "MomentHomeRows.swift" \
                 and val in {"萬", "億", "兆",
                             "万", "亿"}: continue
@@ -1466,18 +1466,18 @@ if census @f "$HOMEALL" 'HomeTitleRowMath.layout(' P 'mainW \* 0.6' A 'let title
 else
   bad "微差11/12 标题行布局推导缺失"
 fi
-# 追加·小差 7：摘要 strip_markdown 全规则链在位。
-if census @f "$HOMEALL" 'static func stripFootnoteDef' P 'static func stripMarkdown' P \
-   'static func stripTagTokens' P; then
-  ok "小差7 摘要 strip 规则链在位"
+# 追加·小差 7/10（Phase 3 A2/A7 改判，合流并 census 机制）：摘要 strip 规则单源迁
+# core preview、判图核迁 core att_is_image，原生经 FFI 消费，移植/副本零残留。
+if census @f "$HOMEALL" 'stripMarkdownPreview(' PF 'static func stripMarkdown' A \
+   'static func stripTagTokens' A; then
+  ok "小差7 摘要 strip 规则链 core 单源在位"
 else
-  bad "小差7 摘要 strip 规则链缺失"
+  bad "小差7 摘要 strip 规则链缺失/移植回潮"
 fi
-# 追加·小差 10：附件清单判图在位。
-if census @f "$HOMEALL" 'static func attNameIsImage' P 'manifestNames' P; then
-  ok "小差10 附件清单判图在位"
+if census @f "$HOMEALL" 'attIsImage(' PF 'attNameIsImage' A 'manifestNames' P; then
+  ok "小差10 附件清单判图 core 单源在位"
 else
-  bad "小差10 附件清单判图缺失"
+  bad "小差10 附件清单判图缺失/副本回潮"
 fi
 # 追加·微差 16：多篇待删集（单槽旧字段零残留、标记读面在位）。沿革：拆分 B12 后待删集随 Library
 # 迁MomentLibrary.swift，两在位腿改指 $LIBRARY、
@@ -1549,10 +1549,11 @@ if census @f "$LIBALL" 'stripBacktickSpans' P 'stripEscapedWiki' P 'scanWikiTarg
 else
   bad "J1-7 反链管线/形态不对"
 fi
-# J1-8 判图 MIME 优先：FFI attachmentTypesJson 接线 + attIsImage 双表 + 旧 imageExts 表零残留。
+# J1-8 判图 MIME 优先：FFI attachmentTypesJson 接线 + attIsImage core 单源（Phase 3 A7
+# 改判，合流并 census 机制）+ 旧 imageExts 表零残留。
 # 沿革：拆分 B12 后 FFI 接线与类型表刷新随Library 迁 MomentLibrary.swift 改指
 if census @f "$LIBALL" 'attachmentTypesJson' P 'refreshAttachmentTypes' P 'imageExts' A @f "$HOMEALL" \
-   'func attIsImage' P @f "$SRC" 'imageExts' A; then
+   'attIsImage(' PF 'static func attIsImage' A @f "$SRC" 'imageExts' A; then
   ok "J1-8 判图 MIME 优先（双表 + FFI 接线）"
 else
   bad "J1-8 判图 MIME 实现不对"

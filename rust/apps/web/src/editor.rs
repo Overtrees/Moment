@@ -87,7 +87,7 @@ pub(crate) use ops::recover_pending_input;
 use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
-    doc_to_html, download_text, export_char_count, export_filename, memo_to_markdown,
+    doc_to_html, download_text, export_char_count, memo_to_markdown,
     settle_export_on_resume, time_label, EXPORT_ANIM_CLOSING, EXPORT_ANIM_IDLE,
 };
 use cards::{op_music_input, spawn_resolve_card};

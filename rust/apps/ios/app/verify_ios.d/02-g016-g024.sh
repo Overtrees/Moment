@@ -1228,11 +1228,13 @@ fi
 
 echo "[22] 修复批 K（音乐卡与图片线 F1–F11，定案 impl_batch_k.md）"
 CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
-# K22-1 F1 销账（J1 已修、本批复核）：附件判图单一口径 attIsImage（清单 MIME 优先 +
-# 扩展集含svg/avif），旧本地扩展名表 imageExts 零残留。
-if census @f "$HOMEALL" 'static func attIsImage(name: String,' P '"bmp", "svg", "avif", "heic", "heif"' P \
-   'MemoItem.attIsImage(' P @f "$SRC" 'imageExts' A; then
-  ok "K22-1 F1 附件判图 attIsImage 单一口径（MIME 优先/svg/avif）"
+# K22-1 F1 销账（J1 已修、本批复核）：附件判图单
+# 一口径 attIsImage（清单 MIME 优先 + 扩展集含
+# svg/avif），旧本地扩展名表 imageExts 零残留。
+# Phase 3 A7 改判 core 单源，合流并 census 机制。
+if census @f "$HOMEALL" 'attIsImage(' PF 'mimeType:' P 'static func attIsImage' A \
+   'attNameIsImage' A @f "$SRC" 'imageExts' A; then
+  ok "K22-1 F1 附件判图 attIsImage core 单源（MIME 优先/svg/avif，Phase 3 A7）"
 else
   bad "K22-1 F1 附件判图口径回潮"
 fi

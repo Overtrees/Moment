@@ -132,7 +132,7 @@ extension PdfDrawFlow {
                 // 口径）：定界切除、高亮段底色 +
                 // 粗体（mark.moment-highlight）。
                 for (hi, seg) in ExportInlines
-                    .splitHighlight(t)
+                    .highlightSegments(t)
                 where !seg.isEmpty {
                     var at: [NSAttributedString
                         .Key: Any] = [
@@ -767,7 +767,7 @@ extension PdfDrawFlow {
     func urlImage(_ raw: String?)
         -> UIImage? {
         guard let raw else { return nil }
-        let safe = ExportURLGuard.safeImage(raw)
+        let safe = safeImageUrl(url: raw)
         guard !safe.isEmpty else { return nil }
         if safe.lowercased().hasPrefix("data:") {
             return PdfDrawEngine.decodeImage(
@@ -806,7 +806,7 @@ extension PdfDrawFlow {
                     out.append(m)
                 case .text(let t):
                     for (hi, s) in ExportInlines
-                        .splitHighlight(t)
+                        .highlightSegments(t)
                     where !s.isEmpty {
                         var m = r; m["text"] = s
                         if hi {
