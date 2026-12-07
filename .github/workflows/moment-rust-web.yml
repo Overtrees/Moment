@@ -12,6 +12,7 @@ on:
       - 'rust/**'
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
+      - 'scripts/verify_gate_hygiene.py'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -36,6 +37,7 @@ on:
       - 'rust/**'
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
+      - 'scripts/verify_gate_hygiene.py'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -70,9 +72,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-      - name: cargo test (core + storage)
+      # 行为锁 W-a（2026-12-07）：--workspace 全量入门，
+      # ffi/web/storage-worker 共 190 测此前不在任何门内
+      # （web 测只随 wasm 构建编译、从不执行）。
+      - name: cargo test (workspace 全量)
         working-directory: rust
-        run: cargo test
+        run: cargo test --workspace
+      - name: gate hygiene（密钥扫描 + 退役残留段内扫）
+        run: python3 scripts/verify_gate_hygiene.py
       - name: install wasm-bindgen CLI (版本与 Cargo.lock 对齐)
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       # binaryen 钉版 133（build.sh 的 wasm-opt 后优化段硬依赖，
