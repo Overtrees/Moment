@@ -11,6 +11,12 @@
    只在登记作用域内按词边界扫，禁全域裸词 sweep
    （MG167 全域误伤教训）。新增退役符号登记一行；
    复审期满一个大版本且有行为覆盖后可删行。
+3. CI 去重不变量（Phase2/W-d）：i18n 深检开关
+   MOMENT_I18N_DEEP_DONE 必须在 verify_rustweb 步之后、
+   verify_ios_static 步之前置位（顺序反了即深检双跑或
+   两门都跳）；桥清单对账 CI 只跑 ios_static [16]
+   （B16-15/B16-24 超集），workflow 不得再调
+   check_manifest_sync.py 独立步（双跑回潮即红）。
 """
 import re
 import subprocess
@@ -88,10 +94,46 @@ def scan_residue():
     return bad
 
 
+def scan_workflow_dedup(text):
+    """CI 去重不变量：返回违规描述列表（空 = 合规）。
+
+    只看执行行（run: 及其续行），注释提及不计。判据：
+    - verify_rustweb.sh 执行行恰在 MOMENT_I18N_DEEP_DONE
+      置位行之前，置位行恰在 verify_ios_static.sh 之前；
+    - 无执行行调用 check_manifest_sync.py。
+    """
+    bad = []
+    lines = text.splitlines()
+
+    def first_exec(needle):
+        for i, ln in enumerate(lines):
+            if ln.lstrip().startswith("#"):
+                continue
+            if needle in ln:
+                return i
+        return None
+
+    rustweb = first_exec("bash scripts/verify_rustweb.sh")
+    switch = first_exec("MOMENT_I18N_DEEP_DONE=1")
+    ios_static = first_exec("verify_ios_static.sh")
+    if rustweb is None or switch is None or ios_static is None:
+        bad.append("i18n 单跑三锚缺失（rustweb/开关/ios_static）")
+    elif not (rustweb < switch < ios_static):
+        bad.append("i18n 单跑顺序错（须 rustweb < 开关 < ios_static）")
+    for i, ln in enumerate(lines):
+        if ln.lstrip().startswith("#"):
+            continue
+        if "check_manifest_sync.py" in ln and "--live" not in ln:
+            bad.append(f"桥清单独立步回潮（workflow:{i + 1}）")
+    return bad
+
+
 def main():
     files = tracked_files()
     secrets = scan_secrets(files)
     residue = scan_residue()
+    wf = ROOT / ".github/workflows/moment-rust-web.yml"
+    dedup = scan_workflow_dedup(wf.read_text(encoding="utf-8"))
     fail = 0
     if secrets:
         fail = 1
@@ -109,6 +151,14 @@ def main():
     else:
         print(f"✓ 退役残留段内扫：{len(RESIDUE_REGISTRY)} 符号"
               "登记作用域零残留")
+    if dedup:
+        fail = 1
+        print("✗ CI 去重不变量违规：")
+        for s in dedup:
+            print("  " + s)
+    else:
+        print("✓ CI 去重不变量：i18n 深检单跑顺序合规、"
+              "桥清单无独立步双跑")
     return fail
 
 

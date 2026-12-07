@@ -1,20 +1,14 @@
-# verify_ios 分段 11：组 [200] 至 [217]（编排入口
-# verify_ios.sh 按序 source；与原单文件同序同文，
-# 切分账见 docs/reports/
-# refactor_build_scripts_20261203.md）。
+# verify_ios 分段 11：组 [200] 至 [217]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
+# 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
 echo "[200] 工厂种子文走键第二批锁（fix_factory_seed_i18n_2，用户 2026-12-01 裁定同类两处也双端走键、双端工厂普查同类全集一并纳入：callout 空正文种子/列表空正文种子仅 Web ops.rs apply_true_block_form 有写点（原生斜杠转换保 runs、空即空，无同写点，普查定形）；行内命令无选区占位与链接无选区字面文本双端有写点——原生 MomentEditorModel、Web editor.js 桥内 applyInline/__mnApplyLink（桥本体静态 include_str 无从查包，装载时由 bridge_wire 在同一 eval 串头部以当前语言解析 editor.inline_seed/editor.link_seed 注入 window 全局，两条调用路径共用）。四键五语齐补 518→522，写入时解析落盘纯文本、存量不迁移，与第一批 [199] 同口径。组号 [200]）"
 WEBJS=$(mktemp)
 cat ../../web/src/editor/js/core.js ../../web/src/editor/js/selection.js ../../web/src/editor/js/md-session.js ../../web/src/editor/js/canvas.js ../../web/src/editor/js/apply.js ../../web/src/editor/js/drag.js > "$WEBJS"
 WEBWIRE=../../web/src/editor/hooks/bridge_wire.rs
-# FS200-1 Web ops.rs 生产面（首个 #[cfg(test)]
-# 之前）字面量零残留 + 写入点经键在位。测试段
-# 的期望值断言以 zh-CN 解析值为准、不在本锁面。
-# 波次 2 改判（2026-12-07）：callout/list 种子键
-# 迁 core 规格表 seed_key，ops.rs md_source_for
-# 改读 spec.seed_key（per_line/per_line_numbered/
-# callout 三臂恰 3 处 i18n::t(spec.seed_key)），
-# 键字面量在 ops.rs 生产面零残留。
-# 判据升级 python 精确计数普查（PD73 腾位）。
+# FS200-1 Web ops.rs 生产面（首个 #[cfg(test)]之前）字面量零残留 + 写入点经键在位。
+# 测试段的期望值断言以 zh-CN 解析值为准、不在本锁面。波次 2 改判（2026-12-07）：callout/list
+# 种子键迁 core 规格表 seed_key，ops.rs md_source_for改读 spec.seed_key（
+# per_line/per_line_numbered/callout 三臂恰 3 处 i18n::t(spec.seed_key)），键字面量在 ops.rs
+# 生产面零残留。判据升级 python 精确计数普查（PD73 腾位）。
 FS201OUT=$(python3 - "$WEBOPS" <<'PYEOF'
 import pathlib, sys
 ops = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -42,13 +36,9 @@ if [ "$FS201OUT" = "FS201 OK" ]; then
 else
   bad "FS200-1 ops.rs 种子文走键漂移（$FS201OUT）"
 fi
-# FS200-2 editor.js 字面量零残留 + 桥种子
-# 注入（bridge_wire 经键解析）在位。
-# 波次 2 改判（2026-12-07）：bridge_wire 改经
-# core 规格 seed_key 解析（seed_key("bold") 取
-# editor.inline_seed、seed_key("link") 取
-# editor.link_seed），键字面量在 bridge_wire
-# 零残留；editor.js 注入面不变。
+# FS200-2 editor.js 字面量零残留 + 桥种子注入（bridge_wire 经键解析）在位。波次 2 改判（2026-12-07）
+# ：bridge_wire 改经core 规格 seed_key 解析（seed_key("bold") 取editor.inline_seed、
+# seed_key("link") 取editor.link_seed），键字面量在 bridge_wire零残留；editor.js 注入面不变。
 # 判据升级 python 精确计数普查（PD73 腾位）。
 FS202OUT=$(python3 - "$WEBJS" "$WEBWIRE" <<'PYEOF'
 import pathlib, sys
@@ -77,15 +67,10 @@ if [ "$FS202OUT" = "FS202 OK" ]; then
 else
   bad "FS200-2 editor.js 种子文走键漂移（$FS202OUT）"
 fi
-# FS200-3 原生写入点经键在位 + 字面量写形
-# 零残留（写形口径：带引号的 run 字面量与链接
-# 字面文本；注释中概念性提及不在本锁面）。
-# 波次 2 改判（2026-12-07）：原生改读规格
-# seedKey（行内三处 Lang.t(spec?.seedKey)/
-# SlashCmds.spec(act)?.seedKey、链接
-# SlashCmds.spec("link")?.seedKey），键字面量
-# 在 EditorModel 族零残留，规格行见 FS200-2。
-# 判据升级 python 精确计数普查（PD73 腾位）。
+# FS200-3 原生写入点经键在位 + 字面量写形零残留（写形口径：带引号的 run 字面量与链接字面文本；
+# 注释中概念性提及不在本锁面）。波次 2 改判（2026-12-07）：原生改读规格seedKey（行内三处
+# Lang.t(spec?.seedKey)/SlashCmds.spec(act)?.seedKey、链接SlashCmds.spec("link")?.seedKey），
+# 键字面量在 EditorModel 族零残留，规格行见 FS200-2。判据升级 python 精确计数普查（PD73 腾位）。
 FS203OUT=$(python3 - "$EMODELALL" <<'PYEOF'
 import pathlib, sys
 em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -134,49 +119,38 @@ else
 fi
 
 echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
-# WD201-1 解析单点与序：resolveCity 段内
-# GeoAPI 反查在 geocoder 调用之前、合成走
-# composeCity、三级来源标记齐、末位回 IP。
+# WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、合成走composeCity、
+# 三级来源标记齐、末位回 IP。
 WD201RES="$(awk '/private func resolveCity/,/^    }$/' "$WEATHER")"
 WD201GEO=$(printf '%s' "$WD201RES" | grep -n 'geo/v2/city/lookup' | head -1 | cut -d: -f1)
 WD201GC=$(printf '%s' "$WD201RES" | grep -n 'await geocoderCity' | head -1 | cut -d: -f1)
-if [ -n "$WD201GEO" ] && [ -n "$WD201GC" ] && [ "$WD201GEO" -lt "$WD201GC" ] \
-   && printf '%s' "$WD201RES" | grep -q 'Self.composeCity(adm2:' \
-   && printf '%s' "$WD201RES" | grep -q 'return (city, "geoapi")' \
-   && printf '%s' "$WD201RES" | grep -q 'return (city, "geocoder")' \
-   && printf '%s' "$WD201RES" | grep -q 'return (ipCity, "ip")'; then
+if census @t WD201RES "$WD201RES" 'Self.composeCity(adm2:' P 'return (city, "geoapi")' P \
+   'return (city, "geocoder")' P 'return (ipCity, "ip")' P && [ -n "$WD201GEO" ] && [ -n "$WD201GC" ] \
+   && [ "$WD201GEO" -lt "$WD201GC" ]; then
   ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、composeCity 合成、三级来源标记）"
 else
   bad "WD201-1 resolveCity 解析序漂移（geo=${WD201GEO:-none} geocoder=${WD201GC:-none})"
 fi
-# WD201-2 消费单点与旧短路零残留：fetchQ-
-# Weather 只经 resolveCity 解析（段内无
-# geocoder 直调、无 geo URL 直拼）；geo
-# URL 全文件恰一处（解析单点内）。
+# WD201-2 消费单点与旧短路零残留：fetchQ-Weather 只经 resolveCity 解析（段内无geocoder 直调、无 geo
+# URL 直拼）；geo URL 全文件恰一处（解析单点内）。
 WD201FQ="$(awk '/private func fetchQWeather/,/^    }$/' "$WEATHER")"
-if printf '%s' "$WD201FQ" | grep -q 'await resolveCity(' \
-   && ! printf '%s' "$WD201FQ" | grep -q 'geocoderCity' \
-   && ! printf '%s' "$WD201FQ" | grep -q 'geo/v2/city/lookup' \
-   && [ "$(grep -c 'geo/v2/city/lookup' "$WEATHER")" = 1 ]; then
+if census @t WD201FQ "$WD201FQ" 'await resolveCity(' P 'geocoderCity' A 'geo/v2/city/lookup' A @f "$WEATHER" \
+   'geo/v2/city/lookup' =1; then
   ok "WD201-2 fetchQWeather 经 resolveCity 单点解析（geocoder 直调/geo URL 直拼零残留、geo URL 全文件恰一）"
 else
   bad "WD201-2 fetchQWeather 解析消费漂移（resolve=$(printf '%s' "$WD201FQ" | grep -c 'await resolveCity(') geoURL=$(grep -c 'geo/v2/city/lookup' "$WEATHER"))"
 fi
-# WD201-3 Diag 对账：fetched 记行带 citysrc
-# 来源标记（全文件恰一处）、DC181 清单
-# WEATHER fetched 锚仍在位。
-if [ "$(grep -c 'citysrc=\\(citySource)' "$WEATHER")" = 1 ] \
-   && [ "$(grep -c '"WEATHER fetched"' "$DCOV")" = 1 ]; then
+# WD201-3 Diag 对账：fetched 记行带 citysrc来源标记（全文件恰一处）、DC181 清单WEATHER fetched
+# 锚仍在位。
+if census @f "$WEATHER" 'citysrc=\\(citySource)' =1 @f "$DCOV" '"WEATHER fetched"' =1; then
   ok "WD201-3 WEATHER fetched 记行 citysrc 来源标记 + DC181 锚在位"
 else
   bad "WD201-3 citysrc 记行漂移（src=$(grep -c 'citysrc=\\(citySource)' "$WEATHER") cov=$(grep -c '"WEATHER fetched"' "$DCOV"))"
 fi
-# WD201-4 双端同源：Web fetch_qweather 同以
-# geo 反查 + compose_city(adm2, name) 合成
-# （原生首选级与 Web 逐环同源的对账锁）。
+# WD201-4 双端同源：Web fetch_qweather 同以geo 反查 + compose_city(adm2, name) 合成（原生首选级与
+# Web 逐环同源的对账锁）。
 WD201WEB="$(awk '/async fn fetch_qweather/,/^}/' ../../web/src/weather.rs)"
-if printf '%s' "$WD201WEB" | grep -q 'geo/v2/city/lookup' \
-   && printf '%s' "$WD201WEB" | grep -q 'compose_city(adm2, name)'; then
+if census @t WD201WEB "$WD201WEB" 'geo/v2/city/lookup' P 'compose_city(adm2, name)' P; then
   ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + compose_city(adm2, name)）"
 else
   bad "WD201-4 Web 天气解析同源漂移"
@@ -185,8 +159,7 @@ echo
 
 echo "[202] 新建过渡闪根治锁（fix_create_transition_flicker，用户 2026-12-01 16:58 在 0.9.97 真机实报「点新建进入编辑页过渡期间首页列表卡片闪」：门一当窗归因 proven——用户实点两笔的 Diag 原文示 dest 后 +6ms 首页归组/行派生落、+1/−1 折叠首卡被新建空卡顶替、+53ms 封面细胞换挂（出 att-90e77a64/入 att-uitest-b0）、新挂封面同步池未命中异步磁盘 68ms 才呈图，过渡窗 619ms 内占位面约 2–4 帧即所见之闪；纯打开窗零封面 churn 对照、段速（model 0–3ms/listpass 1）排除。根治双腿：呈现时机——转场宿主在飞发布（push 前置位、落定/取消/无协调器/会话收口四路清）+ NavState.editorFlight + groups/listRowsDerived 两派生点冻结回快照（0.9.50「新行不与转场共演」由禁动画扩为冻结派生，变更落定后一趟呈现、最终状态逐值不变）；呈现连续性——呈现封面驻留单点（syncRowRegistry 对账点呈呈现集 fid、MediaDecode.updateHomeCoverPins 集变才动登记、pinSessionBegin 收编扩双池 standard 优先序 + AJ194-2 字面恰一守恒），封面面任何重挂载恒 via=pin 同步直达、不再押 NSCache 尽力驻留。Diag 新行 IMG homepin set 已登记 DC181 media 锚；create_transition 场景扩同回合新建+打开窗扫步（窗内行派生/封面注册两零断言）。组号 [202]（[201] 为天气区级线 WD201、合流时置于本组之前，总判清单序随合流对账））"
 # CF202 机制锁（结构/接线判据；负对照见报告
-# §六：摘在飞接线/摘冻结消费/摘驻留驱动任一
-# → 对应锁恰红）：
+# §六：摘在飞接线/摘冻结消费/摘驻留驱动任一→ 对应锁恰红）：
 CF202OUT=$(python3 - "$TRANS" "$HOMEALL" "$MDECALL" "$BSCENALL" "$DCOV" <<'PYEOF'
 import sys
 tr = open(sys.argv[1]).read()
@@ -293,52 +266,37 @@ fi
 echo "[203] 种子占位文可执行覆盖全锁（feat_seed_placeholder_coverage，用户 2026-12-01 裁定六串覆盖全、消灭人工抽验格：[199]/[200] 只锁写入点经键解析（静态），「新建时实际写入值 == 当前语言包解析值」此前无可执行面、0.9.97 装机判读只能人工抽验。本组锁覆盖矩阵完整性——六串逐串必须有归属的可执行覆盖锚：图文/行内/链接四串双端（原生桥场景 seed_placeholder_roundtrip 五语真跑读回 + Web 探针 probe_seed_placeholder 五语真跑读回落盘），callout/list 两串 Web 写点由 ops.rs cargo 两测守 + 原生侧负覆盖（场景断言转换不写种子串、且原生写入面恒不经这两键解析）。缺任一格即红。组号 [203]（[201] 天气区级、[202] 新建过渡闪为同乘 0.9.98 的先行线占用）；2026-12-02 补轮改判（fix_seed_scenario_ja_tw_rounds，主线桥跑实证缺口）：原生场景原三轮（zh-CN/ko-KR/en-US）缺 ja-JP/zh-TW，补至五语惯序（LangStore.codes 序 zh-CN/zh-TW/en-US/ja-JP/ko-KR）+ seedBank 夹具 24→38 段（五轮 35 段 + 余 3 备荒，沿原余量设计）+ 新增 SP203-6 语言集锁/SP203-7 容量锁）"
 SP203PROBE=../../../../tests/probe_seed_placeholder.mjs
 SP203RUNALL=../../../../tests/l1_manifest.json
-# SP203-1 原生场景三件在位：目录注册 +
-# .seedBank 夹具 + 场景枚举本体。
-# 取材改判（第二轮拆分 D 道）：注册迁 Driver
-# 分册、seedBank 夹具迁 Fixture 分册——前两
-# 锚改读 UITESTALL 族合读面（判据不变）。
-if grep -q 'name: "seed_placeholder_roundtrip"' "$UITESTALL" \
-   && grep -q 'case seedBank' "$UITESTALL" \
-   && grep -q 'enum UITestScenarioSeedPlaceholder' "$UITESTMED"; then
+# SP203-1 原生场景三件在位：目录注册 +.seedBank 夹具 + 场景枚举本体。取材改判（第二轮拆分 D 道）：
+# 注册迁 Driver分册、seedBank 夹具迁 Fixture 分册——前两锚改读 UITESTALL 族合读面（判据不变）。
+if census @f "$UITESTALL" 'name: "seed_placeholder_roundtrip"' P 'case seedBank' P @f "$UITESTMED" \
+   'enum UITestScenarioSeedPlaceholder' P; then
   ok "SP203-1 原生场景 seed_placeholder_roundtrip 注册 + seedBank 夹具 + 场景枚举在位"
 else
   bad "SP203-1 原生种子场景缺件（reg=$(grep -c 'seed_placeholder_roundtrip' "$UITESTALL") fixture=$(grep -c 'case seedBank' "$UITESTALL"))"
 fi
-# SP203-2 Web 探针在位 + run_all 登记 +
-# 探针覆盖四串 Web 写点键名。
-if [ -f "$SP203PROBE" ] \
-   && grep -q 'probe_seed_placeholder' "$SP203RUNALL" \
-   && grep -q 'media.imgtext_seed' "$SP203PROBE" \
-   && grep -q 'media.imgtext_row_seed' "$SP203PROBE" \
-   && grep -q 'editor.inline_seed' "$SP203PROBE" \
-   && grep -q 'editor.link_seed' "$SP203PROBE"; then
+# SP203-2 Web 探针在位 + run_all 登记 +探针覆盖四串 Web 写点键名。
+if census @f "$SP203RUNALL" 'probe_seed_placeholder' P @f "$SP203PROBE" 'media.imgtext_seed' P \
+   'media.imgtext_row_seed' P 'editor.inline_seed' P 'editor.link_seed' P && [ -f "$SP203PROBE" ]; then
   ok "SP203-2 Web 探针 probe_seed_placeholder 在位 + run_all 登记 + 四串写点覆盖"
 else
   bad "SP203-2 Web 种子探针缺件/未登记"
 fi
-# SP203-3 callout/list 的 Web 可执行覆盖 =
-# ops.rs cargo 两测（断言写入值逐字 ==
-# zh-CN 解析值，与 FS200-4 包值锁链式闭合）。
-# 双态合流批改判（2026-12-06）：true_form 两测随真型产出
-if grep -q 'fn md_source_callout_seed' "$WEBOPS" \
-   && grep -q 'fn md_source_list_seed' "$WEBOPS"; then
+# SP203-3 callout/list 的 Web 可执行覆盖 =ops.rs cargo 两测（断言写入值逐字 ==zh-CN 解析值，与
+# FS200-4 包值锁链式闭合）。双态合流批改判（2026-12-06）：true_form 两测随真型产出
+if census @f "$WEBOPS" 'fn md_source_callout_seed' P 'fn md_source_list_seed' P; then
   ok "SP203-3 callout/list Web 覆盖 = ops.rs cargo 两测在位（md_source_callout/list_seed）"
 else
   bad "SP203-3 ops.rs cargo 种子两测缺失"
 fi
-# SP203-4 原生负覆盖前提：原生写入面恒不
-# 经 callout/list 两键解析（无同写点为构造
-# 事实；将来若新增写点本锁先红、矩阵重定）。
-if [ "$(grep -c 'Lang.t("editor.callout_seed")' "$EMODELALL")" = 0 ] \
-   && [ "$(grep -c 'Lang.t("editor.list_seed")' "$EMODELALL")" = 0 ]; then
+# SP203-4 原生负覆盖前提：原生写入面恒不经 callout/list 两键解析（无同写点为构造事实；
+# 将来若新增写点本锁先红、矩阵重定）。
+if census @f "$EMODELALL" 'Lang.t("editor.callout_seed")' =0 'Lang.t("editor.list_seed")' =0; then
   ok "SP203-4 原生侧 callout/list 无写点（负覆盖前提成立）"
 else
   bad "SP203-4 原生侧出现 callout/list 种子写点——覆盖矩阵须重定"
 fi
-# SP203-5 覆盖矩阵完整性：六串逐串归属
-# 对账（场景含六串键名 = 四正串断言 + 两串
-# 负覆盖名单；探针含四串；cargo 两测在位）。
+# SP203-5 覆盖矩阵完整性：六串逐串归属对账（场景含六串键名 = 四正串断言 + 两串负覆盖名单；
+# 探针含四串；cargo 两测在位）。
 if python3 - "$UITESTALL" "$SP203PROBE" "$WEBOPS" <<'PYEOF'
 import sys
 uitest = open(sys.argv[1], encoding="utf-8").read()
@@ -373,8 +331,7 @@ then
 else
   bad "SP203-5 种子覆盖矩阵有缺格"
 fi
-# SP203-6 语言集锁：原生场景 roundStep 轮次
-# 序列恰为五语惯序（LangStore.codes 序），
+# SP203-6 语言集锁：原生场景 roundStep 轮次序列恰为五语惯序（LangStore.codes 序），
 # 缺轮/多轮/乱序即红（2026-12-02 补轮批）。
 # SP203-7 夹具容量锁：seedBank 段数 ≥ 轮数
 if python3 - MomentBridgeUITestFixture.swift "$UITESTMED" <<'PYEOF'
@@ -414,8 +371,7 @@ else
   bad "SP203-6/7 原生种子场景语言集/夹具容量缺格"
 fi
 echo "[220] 手势预览页补「长按多选」条（audit_gesture_preview_multiselect_20261203，用户 2026-12-03 问询核查：P-02 列表多选手势此前双端手势页与双端种子指南均无条目，本组补齐并锁。锁机制面：原生/Web 手势页条目在位与序位（左滑之后、长按拖拽之前）、五语两键 parity、双端种子指南试行条（原生 g17 / Web dg13）；行为面由 Web probe_gestures 与装机手势页走查守。负对照：摘任一条目/任一语键/任一试行条 → 对应子项即红）"
-# GM220-1..4 单点 python 对账（子项失败逐名
-# 回报）。
+# GM220-1..4 单点 python 对账（子项失败逐名回报）。
 GM220OUT=$(python3 - <<'PYEOF'
 import json, os, sys
 def rd(p):
@@ -505,9 +461,9 @@ fi
 echo
 echo "[204] 天气位置名按语言覆盖（fix_native_weather_lang_coverage：双端语言传递 G-5 已接通且映射与和风官方取值域逐值吻合，缺口在覆盖与一处在飞污染面——① qweatherLang 映射表值此前无锁（WI140-4 只数喂参点位），错值可全绿过门；② 缓存读端 lang 守卫未锁；③ WEATHER fetched 记行无 lang 字段，判读/活验无从对账每趟取数实际所用提供方语言；④ 无活验场景（G-5 报告 §7 留账未跑真实取数）；⑤ fetch 在飞窗内语言切换时旧语言结果会按完成时语言写缓存/置值/打点（writeCache 戳与数据语言分家、被读端守卫误认）。根治 = 语言世代守卫（与 key 世代 W-T1 同型：LangStore.code 变更自增、fetch 入口捕获、两落盘块与两置值点同验、作废经 refreshPending 续跑重拉）+ fetched 双行加 lang= 字段 + 桥景 weather_lang_roundtrip 活验（切语言→刷新→lang 证据断言 + 脚本形态分档）+ 本组锁。组号 [204]：0.9.98 组版序第四（[201] 区级/[202] 过渡闪/[203] 种子覆盖），合流时 ALL PASS 清单并 [197]–[203] 一并对齐）"
 # WL204-1：原生 qweatherLang 映射表值（四显
-#   式臂 + default zh 兜 zh-CN）与规范表全等。
+#  式臂 + default zh 兜 zh-CN）与规范表全等。
 # WL204-2：Web qweather_lang 表值与原生恒等
-#   （双端同表对账，含 _ 臂 zh）。
+#  （双端同表对账，含 _ 臂 zh）。
 WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
@@ -610,8 +566,7 @@ echo
 
 echo "[205] 媒体调度根治锁（feat_media_scheduling，用户 2026-12-01 17:20 裁：什么情况读什么、读哪里、写哪里，调度从根处理好、避免再出现类似情况）：门一普查证调度缺位面四处——首页 URL 封面被驻留集排除（pin 集只收 fid、预热以附件字节为源）、loader 驻留挂等只挂 fid 支（URL 面即便入集也自起网络路）、头像在调度外私自全尺寸直解（无桶无池无记账）、bg/ext 两派生缓存逐出无声。根治 = MediaDecode 文件头立「媒体调度契约」六条（呈现同步可达/解码单点/落点唯一/逐出有账/预取有界/呈现帧禁同步解码）+ 驻留键集泛化源键（pinSessionBegin/pinSettle 改 sources+maxPixel 形、编辑器调用点随改、prefetch(fileIds:) 编辑器路逐字不动）+ 新增 prefetch(sources:) 源键预热（fid 三级/URL 网络支、并发 ≤4、收口单点 settle 空集也落定）+ updateHomeCoverPins 改呈源键集（syncRowRegistry 以 coverPair 双分量呈报）+ loader 挂等改 fid/URL 统一门（回落分发 startAsync 单点）+ 头像收口 avatarImage（SHA256 键、头像桶 600、头像池 16MB）+ bg/ext 逐出记账三行并登记 DC181 media 锚。旧锁改判两处（判据不降、留账报告）：SK178 prefetch_settle 字面随泛化改源键形恰二、CF202 homepin_def 集字面改源键形。组号 [205]（合流序 [201]→[202]→[203]→[204]→[205]，[203][204] 在并行线、合流时置于本组之前，总判清单随合流对账））"
 # MS205 机制锁（结构/接线判据；负对照见报告
-# §五：sync 只传 fid/挂等门退回 fid 支/摘
-# bg 记行/Home 副本加直解任一 → 对应锁恰红）：
+# §五：sync 只传 fid/挂等门退回 fid 支/摘bg 记行/Home 副本加直解任一 → 对应锁恰红）：
 MS205OUT=$(python3 - "$MDECALL" "$HOMEALL" "$EMODELALL" "$IMGCORE" "$DCOV" . <<'PYEOF'
 import sys, glob, os
 md = open(sys.argv[1]).read()
@@ -883,11 +838,8 @@ if [ "$OR206OUT" = "OR206 OK" ]; then
 else
   bad "OR206 孤儿回收治理漂移：$OR206OUT"
 fi
-# OR206-7 桥快照无清单 zip 清扫（用户
-# 2026-12-01 18:00 裁补入本线）：结构锁
-# （清扫核唯一、pruneSnapshots 同链尾接、
-# 清单集与 cutoff 同源、记行形态、DC181
-# 清单内 8 天留，非 zip 负对照、总量与
+# OR206-7 桥快照无清单 zip 清扫（用户2026-12-01 18:00 裁补入本线）：结构锁（清扫核唯一、
+# pruneSnapshots 同链尾接、清单集与 cutoff 同源、记行形态、DC181清单内 8 天留，非 zip 负对照、总量与
 OR2067OUT=$(python3 - "$BTOOLSALL" "$DCOV" <<'PYEOF'
 import sys
 
@@ -1120,10 +1072,8 @@ rm -rf "$T206D"
 
 echo
 echo "[207] 媒体调度四维保障锁（feat_media_scheduling_4dim，用户 2026-12-01 17:36/17:37 裁：调度根治同时保障实时性/准确性/完整性/可靠性；头号验收例 = 笔记内图片更新或删除后呈现面仍显旧图）：门一审计（变更×呈现面收敛矩阵，见报告）证四缺口——prime 只摘块桶一桶（全尺寸/背景原图两桶残留旧解码、同 fid 换字节后图片页与背景呈旧图）、已挂载面无收敛路径（键不变则闸门恒 skip、loader 永不重探）、落存点无世代守卫（失效前读入的在飞旧解码可回填覆新真值）、整库替换两漏斗对媒体层零失效（新库同 fid 异字节全域串图）+ 定删回收只摘派生盘与注册表（内存解码层未摘）。根治收敛调度单点 = MediaDecode 立单一失效通道（invalidate(fid:) 全层摘除 + 世代推进 + IMG invalidate 记行 + 通知广播；invalidateAllMedia 整库整层作废）+ 内容世代令牌（五落存点入场捕获/落存校验）+ ImageLoader 订阅广播以闸门 forceReload 同键重载收敛 + 三漏斗接线（prime 内部化/commitStagedImport 与 bridgeRestoreFromSnapshot 在 importBackup 成功后、removeMemoWithReclaim 回收 id 集）。实跑锚 = 场景 media_content_convergence（同 fid 换字节编辑不关红→蓝/换 fid 黄/删块封面跟随绿/定删后探针全 miss+派生盘全无）。组号 [207]（合流序接 [205] 后、为 0.9.98 组版第七件；[203][204][206] 在并行线、总判清单随合流对账）"
-# MD207 机制锁（一般不变量判据：变更经单一失效通道
-# 即时广播、各呈现面只消费带世代的真值；负对照见报告
-# §五：摘导入失效/摘 image 落存守卫/摘 loader 订阅/
-# 失效漏一桶任一 → 对应锁恰红）：
+# MD207 机制锁（一般不变量判据：变更经单一失效通道即时广播、各呈现面只消费带世代的真值；负对照见报告
+# §五：摘导入失效/摘 image 落存守卫/摘 loader 订阅/失效漏一桶任一 → 对应锁恰红）：
 MD207OUT=$(python3 - "$MDECALL" "$LIBALL" "$IMGCORE" "$DCOV" "$UITESTALL" . <<'PYEOF'
 import sys, glob, os
 md = open(sys.argv[1]).read()
@@ -1323,41 +1273,31 @@ WEBMAIN=../../web/src/main.rs
 WEBSET=../../web/src/settings.rs
 WEBIDB=../../web/src/idb.rs
 # DB208-1 core 字段在位（serde 名与字段名）。
-if grep -q '"seedDemoBackfilled"' "$COREBK" \
-   && grep -q 'pub seed_demo_backfilled: bool' "$COREBK"; then
+if census @f "$COREBK" '"seedDemoBackfilled"' P 'pub seed_demo_backfilled: bool' P; then
   ok "DB208-1 core BackupFile.seedDemoBackfilled 字段在位（旧备份缺省 false、false 不产出）"
 else
   bad "DB208-1 core 种子收口字段缺失"
 fi
-# DB208-2 storage：swap 段同事务收口三键 + sync/
-# replace 单调盖戳两处 + 导出读 meta 桥。
+# DB208-2 storage：swap 段同事务收口三键 + sync/replace 单调盖戳两处 + 导出读 meta 桥。
 SWAPSEG=$(awk '/fn swap_library\(/{f=1} f{print} f&&/^    }$/{exit}' "$STORRS")
-if echo "$SWAPSEG" | grep -q 'SEED_DEMO_BACKFILL_KEY' \
-   && echo "$SWAPSEG" | grep -q 'SEED_INCOMPLETE_KEY' \
-   && echo "$SWAPSEG" | grep -q 'GUIDE_REFRESH_KEY' \
-   && [ "$(grep -c 'if backup.seed_demo_backfilled' "$STORRS")" -ge 2 ] \
-   && grep -q 'meta(SEED_DEMO_BACKFILL_KEY)' "$STORRS"; then
+if census @e SWAPSEG "$SWAPSEG" 'SEED_DEMO_BACKFILL_KEY' P 'SEED_INCOMPLETE_KEY' P 'GUIDE_REFRESH_KEY' P @f \
+   "$STORRS" 'if backup.seed_demo_backfilled' '>=2' 'meta(SEED_DEMO_BACKFILL_KEY)' P; then
   ok "DB208-2 storage swap 同事务收口（盖戳+清欠账/指南旗）+ sync/replace 单调盖戳 + 导出桥"
 else
   bad "DB208-2 storage 种子收口形态漂移（swap 三键/单调盖戳/导出桥）"
 fi
 # DB208-3 worker load_all 桥（SQLite meta → 模型字段）。
-if grep -q 'SEED_DEMO_BACKFILL_KEY' "$WORKERRS"; then
+if census @f "$WORKERRS" 'SEED_DEMO_BACKFILL_KEY' P; then
   ok "DB208-3 storage-worker cmd_load_all 经 SEED_DEMO_BACKFILL_KEY 桥接模型字段"
 else
   bad "DB208-3 worker load_all 桥缺失（Web 双写面读不到库内戳）"
 fi
-# DB208-4 FFI meta 三方法：ffi 导出 + bindings +
-# 契约断言计数 31（0.9.98 组版改判：23 基线 +
-# [206] reclaim_orphans 1 + [208] meta 3 = 27；
-# 0.9.107 合流改判：[218] attachment_sizes_json
-# 协议白名单、core 单源直出），合计 33；
-# 同日 C1 规则单源 +2（looks_like_math_expression/
-# 波次 2 改判（2026-12-07）：线 A 退役两死导出
-# render_mathml/run_phase0_checks（FFI 面零消费，
-# core render_mathml 本体保留），契约断言 35→33
-# 并钉两退役导出在 ffi/bindings 零残留绑血统。
-# 判据升级 python 精确计数普查（PD73 腾位）。
+# DB208-4 FFI meta 三方法：ffi 导出 + bindings +契约断言计数 31（0.9.98 组版改判：23 基线 +[206]
+# reclaim_orphans 1 + [208] meta 3 = 27；0.9.107 合流改判：[218] attachment_sizes_json协议白名单、
+# core 单源直出），合计 33；同日 C1 规则单源 +2（looks_like_math_expression/波次 2
+# 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
+# render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
+# python 精确计数普查（PD73 腾位）。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1384,51 +1324,38 @@ if [ "$DB208OUT" = "DB208 OK" ]; then
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
-# DB208-4b 合并导入面（P-05）：FFI 三方法 + bindings
-# + core/storage 合并单点在位（语义断言在 cargo 测
-# 试：core merge 7 + storage merge_import 4 + ffi
-# 往返 1，本锁只锁接线面不漂移）。
+# DB208-4b 合并导入面（P-05）：FFI 三方法 + bindings+ core/storage 合并单点在位（语义断言在 cargo
+# 测试：core merge 7 + storage merge_import 4 + ffi往返 1，本锁只锁接线面不漂移）。
 STORAGEMERGE="$(dirname "$FFIRS208")/../../storage/src/merge.rs"
 COREMERGE="$(dirname "$FFIRS208")/../../core/src/merge.rs"
-if grep -q 'pub fn preview_merge_backup' "$FFIRS208" \
-   && grep -q 'pub fn apply_merge_backup' "$FFIRS208" \
-   && grep -q 'pub fn cancel_merge_backup' "$FFIRS208" \
-   && grep -q 'func previewMergeBackup(zipPath: String, copyTitleSuffix: String)' "$BIND" \
-   && grep -q 'func applyMergeBackup()' "$BIND" \
-   && grep -q 'func cancelMergeBackup()' "$BIND" \
-   && [ -f "$STORAGEMERGE" ] && [ -f "$COREMERGE" ]; then
+if census @f "$FFIRS208" 'pub fn preview_merge_backup' P 'pub fn apply_merge_backup' P \
+   'pub fn cancel_merge_backup' P @f "$BIND" \
+   'func previewMergeBackup(zipPath: String, copyTitleSuffix: String)' P 'func applyMergeBackup()' P \
+   'func cancelMergeBackup()' P && [ -f "$STORAGEMERGE" ] && [ -f "$COREMERGE" ]; then
   ok "DB208-4b 合并导入 FFI 三方法 + bindings + core/storage 合并单点齐备"
 else
   bad "DB208-4b 合并导入面漂移（FFI/bindings/合并单点缺一）"
 fi
-# DB208-5 Web 判定面：加载只认模型字段、旧键零写
-# 入（只读收编 + 退役删除）、导入 apply 强制置
-# 真、信封带字段。
-if grep -q 'parsed.seed_demo_backfilled' "$WEBMAIN" \
-   && [ "$(grep -c 'set_item("moment_seed_demo_backfill_v1"' "$WEBMAIN")" = 0 ] \
-   && grep -q 'remove_item("moment_seed_demo_backfill_v1")' "$WEBMAIN" \
-   && grep -q 'pkg.backup.seed_demo_backfilled = true' "$WEBSET" \
-   && grep -q '"seedDemoBackfilled"' "$WEBIDB"; then
+# DB208-5 Web 判定面：加载只认模型字段、旧键零写入（只读收编 + 退役删除）、导入 apply 强制置真、
+# 信封带字段。
+if census @f "$WEBMAIN" 'parsed.seed_demo_backfilled' P 'set_item("moment_seed_demo_backfill_v1"' =0 \
+   'remove_item("moment_seed_demo_backfill_v1")' P @f "$WEBSET" 'pkg.backup.seed_demo_backfilled = true' P \
+   @f "$WEBIDB" '"seedDemoBackfilled"' P; then
   ok "DB208-5 Web 判定收敛模型字段 + 旧 LS 键零写入（收编/退役在位）+ 导入置真 + 信封同行"
 else
   bad "DB208-5 Web 种子判定面漂移（字段判定/旧键写入/导入置真/信封）"
 fi
-# DB208-6 原生判定面：seedMarker 单点经 FFI 读库
-# 内 meta、收编在 load 调用、三键旧 UserDefaults
-# 直读直写形态（forKey: Self.<键>）零残留。
-if grep -q 'func seedMarker(' "$LIBALL" \
-   && grep -q 'lib.getMeta(key: key)' "$LIBALL" \
-   && grep -q 'adoptSeedMarkers(lib: lib)' "$LIBALL" \
-   && [ "$(grep -c 'forKey: Self.demoBackfillKey' "$LIBALL")" = 0 ] \
-   && [ "$(grep -c 'forKey: Self.seedIncompleteKey' "$LIBALL")" = 0 ] \
-   && [ "$(grep -c 'forKey: Self.guideRefreshKey' "$LIBALL")" = 0 ]; then
+# DB208-6 原生判定面：seedMarker 单点经 FFI 读库内 meta、收编在 load 调用、三键旧
+# UserDefaults直读直写形态（forKey: Self.<键>）零残留。
+if census @f "$LIBALL" 'func seedMarker(' P 'lib.getMeta(key: key)' P 'adoptSeedMarkers(lib: lib)' P \
+   'forKey: Self.demoBackfillKey' =0 'forKey: Self.seedIncompleteKey' =0 'forKey: Self.guideRefreshKey' =0; then
   ok "DB208-6 原生种子判定收敛 seedMarker（FFI 库内 meta）+ 收编在位 + 旧 UD 直访零残留"
 else
   bad "DB208-6 原生种子判定面漂移（seedMarker/收编/UD 直访残留）"
 fi
 # DB208-7 探针在册（文件 + run_all 登记）。
-if [ -f ../../../../tests/probe_demo_backfill_import.mjs ] \
-   && grep -q 'probe_demo_backfill_import' ../../../../tests/l1_manifest.json; then
+if census @f ../../../../tests/l1_manifest.json 'probe_demo_backfill_import' P \
+   && [ -f ../../../../tests/probe_demo_backfill_import.mjs ]; then
   ok "DB208-7 probe_demo_backfill_import 在册并登记 run_all_tests"
 else
   bad "DB208-7 探针缺失或未登记"
@@ -1436,10 +1363,8 @@ fi
 
 echo
 echo "[209] 派生盘失效同步锁（fix_media_convergence_surface，0.9.98 装机判读红项根治）：[207] 失效通道对派生盘的摘除旧形态为 queue.async 只排队待删——失效广播后已挂载面同键重演的 diskImage 同步直读抢先读到未删旧派生（其世代守卫只防读期间再失效、本案失效在读前已完成、盘面物理滞后于世代号无从察觉），旧派生被回填刚摘净的内存池/驻留层后，prime 新字节在解码汇合点命中缓存旧图永不入池——同 fid 换字节后已挂载面永久呈旧图（真机两轮逐字复现：IMG invalidate 已记行、gen 已递增、tone 等满 8s 仍旧）。根治收敛 MediaThumbStore 单点：remove(fid:)/removeAll 改写队列同步段执行（返回时盘面已净、与世代推进同点成真）+ 失效纪元（fid/全局两级、只在两摘除点推进）+ write 调用段捕获纪元快照、执行段比对不过即弃写（失效前入队的旧写不得写回）。消费面零改动；实跑锚仍为场景 media_content_convergence 第 3 步（主线装机桥跑补跑定级）"
-# MC209 机制锁（一般不变量判据：派生盘摘除与世
-# 代推进同点同步生效、失效后盘面只许新纪元写
-# 入；负对照见报告：remove 改回 async / write
-# 摘纪元比对任一 → 对应锁恰红）：
+# MC209 机制锁（一般不变量判据：派生盘摘除与世代推进同点同步生效、失效后盘面只许新纪元写入；
+# 负对照见报告：remove 改回 async / write摘纪元比对任一 → 对应锁恰红）：
 MC209OUT=$(python3 - "$MDECALL" <<'PYEOF'
 import sys
 md = open(sys.argv[1]).read()
@@ -1506,11 +1431,9 @@ fi
 echo
 
 echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机判读第 6 步红项扩围根治）：普查定因——派生层全以 updatedAt 为键恒新鲜、解码层失效/广播在位，独首页行呈现与行登记两处身份键不含内容戳：行内容（memoRow）为快照纯函数、行子树无节点观察 Library，List 细胞重配置由不含内容戳的行身份 diff 决定 → 首图换 fid/删首图/换序/标题变更在行集序不变时永不达行内容（ItemImageView 的 onChange 机制完好却永不被喂新值，真机两轮：gd 从未 register）；行对账签名又明文排除封面变化，其呈报的封面驻留集（updateHomeCoverPins 吃快照、无 live 读法）恒旧。根治收敛单点：R1 对账签名补封面源键分量（与呈报同一派生出处、封面源变即对账重跑收新集）；R2 列表卡行抽观察型 HomeCardRowView（自观察 Library + liveMemo 现查 + memoRow 本体经闭包注入逐字构造），行内容与细胞重配置解耦、行身份与 List diff 面零变化。并入同族缺陷：首启弹「笔记已删除」——内部清扫（sweepFixtures 等）借用户软删通道，presentUndoToast 延拍呈现（0981 死亡窗根治形态）下同拍 commitPendingDeletion 的收起判据只认已呈现态、漏待呈现态 → 定删后 toast 照弹且撤销已死；根治 (a) 待呈现目标落记 + 收起单点 dismissUndoToast(ifTargeting:) 覆盖双态、定删/恢复两判据同改；(b) 内部清扫改走静默入口 removeSilently（与 softRemove 共享 stagePendingDeletion 登记核心、零 toast arm、零用户意图行），用户通道（首页三手势/桥软删/burst 与 recycle 两景）逐字不动。实跑锚 = 场景 media_content_convergence 全 11 步装机桥跑一次判完（主线判读）"
-# CV210 机制锁（一般不变量判据：行内容有独立于
-# 细胞 diff 的模型观察通道、对账签名含呈现集全
-# 身份、行身份不掺内容戳；收起判据覆盖待呈现
-# 态、内部清扫零呈现 arm；负对照见报告：摘行视
-# 任一收起判据退回裸形态/静默入口掺 arm → 对应
+# CV210 机制锁（一般不变量判据：行内容有独立于细胞 diff 的模型观察通道、对账签名含呈现集全身份、
+# 行身份不掺内容戳；收起判据覆盖待呈现态、内部清扫零呈现 arm；负对照见报告：
+# 摘行视任一收起判据退回裸形态/静默入口掺 arm → 对应
 CV210OUT=$(python3 - "$HOMEALL" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" "$BTOOLSALL" "$HROWSF" "MomentHomeMultiSelect.swift" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
@@ -1618,10 +1541,8 @@ else
   bad "CV210 内容变更收敛全类锁漂移（见上 CV210 行）"
 fi
 echo "[211] 诊断决策层覆盖锁（audit_diag_decision_coverage，用户 2026-12-01 红线第 8 条：诊断全覆盖 + MCP 检测——DC181 只验「记行有无」的判绿口径作废：封面登记链记行齐全、普查判绿，而「为什么这次不登记」零记行，装机三轮靠猜。本组为 DC181 后继锁，验收标准改判双维：① 决策层可解释——每非豁免模块须在 DiagCoverage.decision 登记「跳过/弃置/不收敛」决策记行锚且实存于本模块 Diag 字面量（decision 为空则 decisionNote 必填、写明判读归属）；② 桥侧可达——每模块 mcp 声明逐 token 验真：diag:<前缀> 须有实存 Diag 字面量以其开首、scenario:<id> 须在桥场景/UITest 场景注册表实存、tool:<名> 须在桥工具分发表实存、surface:<id> 须在注册面实存。本线补齐的决策行：WEATHER discard（世代弃置 present/cache 四点）/WEATHER cache discard（版本/语言）/WEATHER citysrc geoapi miss/ATTACH sweep notrun/SEED gate/HOME derive frozen/STATUSBAR settle stop/BGAPPLY stale drop，逐行已登记 DC181 锚与本组 decision。负对照（本线实测，见报告）：decision 锚改名或删码侧记行 → DD211/DC181 恰红一；mcp 场景 token 改不存在 id → 恰红一；decision 清空且无 note → 恰红一）"
-# DD211 普查本体（python）：清单 decision/mcp
-# 解析 × 源码真值（模块 Diag 字面量 / 全域
-# Diag 字面量 / 场景注册表 / 工具分发表 /
-# 注册面表）双向对账。
+# DD211 普查本体（python）：清单 decision/mcp解析 × 源码真值（模块 Diag 字面量 / 全域Diag 字面量 /
+# 场景注册表 / 工具分发表 /注册面表）双向对账。
 DD211OUT=$(python3 - "$DCOV" <<'PYEOF'
 import glob, os, re, sys
 import string as _string
@@ -1846,9 +1767,8 @@ else
 fi
 
 echo "[212] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensics，用户 2026-12-01 22:28 升级直令：不行就重构 + 加诊断覆盖、不要猜不要打补丁；组号沿革：本组初版 [211] FR211，与 audit/diag-decision-coverage 线 DD211 撞号，组版合流时按既定口径顺延 [212] 改号 FR212）：第 6 步三版同红而 [210] 静态锁全绿——分叉根因之一是封面链中段（persist 封面源变更 → 对账呈报源集 → 行封面源派生）在 Diag 里无账，断点只能靠静态读码猜。本组锁三件：(1) 封面全链诊断覆盖——源变更（MEMO persist coverchg）→ 呈报（APP home rowsync）→ 行派生（APP home rowcover）→ 登记/注销（UITEST face image.item register/unregister）→ 解码/呈现（IMG disk hit / IMG present）逐点记行字面实存且全部登记 DC181 覆盖清单（home/library/media 三模块 anchors），今后此链任何一格不收敛 Diag 直接读出断点；(2) 场景运行时形态——media_content_convergence 改 collect-all（首步 setup 外全步 continueOnFailure、单步失败只记不断）+ coverStep 内运行时登记断言（register_present：注册表条目在位独立于 tone 判读），静态锁绿/真机红的分叉在场景内自证；(3) 定案修法机制锁（0.9.101 取证定案，报告 §五：断点在已挂载封面面原地源跟随）——两封面调用点派生提出 GeometryReader 且源键作面子树身份 .id()（face_derivation_hoisted/face_identity_keying，摘 .id 或派生回落 GeometryReader 内恰红）"
-# FR212 机制锁（负对照见报告：摘任一记行字面/
-# 摘任一覆盖登记/场景退回中断形态/摘运行时登记
-# 断言 → 对应锁恰红）：
+# FR212 机制锁（负对照见报告：摘任一记行字面/摘任一覆盖登记/场景退回中断形态/摘运行时登记断言 →
+# 对应锁恰红）：
 FR212OUT=$(python3 - "$HOMEALL" "$LIBALL" "$UITESTALL" "$DCOV" <<'PYEOF'
 import re, sys
 homef = open(sys.argv[1]).read()
@@ -2023,8 +1943,8 @@ echo
 echo
 echo "[214] 种子集改判与播种门锁（fix_seed_set_first_memo_removed + fix_seed_replant_gate，用户 2026-12-02 裁定种子集去《第一篇备忘》余 6 篇；2026-12-03 改判播种门，supersede 2026-12-02 的「空库即播」：播种门 = 库内记录为零 且 收口标记缺失（标记 = 本库已完成初始化，居所 [208] 不变）——真首启/全新数据才整集播种，删光定删后重启、导入空备份均为「空库 + 标记在位」零重播，非空绝不播种且非空标记缺失由加载盖戳堵残孔。双端同集同门；行为面由 Web cargo seed_plant_tests 六测 + 探针 probe_demo_backfill_import 六例（A 导入非空零回填/B 非空零播种/C 标记脱钩/D 空库播种/E 已收口空库零播种/F 导入空备份零重播）实跑守，本组锁机制形态。组号 [214]）"
 # SEED214-1 原生种子集恰 6：seedMemos 基础集
-#   恰 1（guide）+ demoSeedIds 恰 5；welcome 与
-#   《第一篇备忘》在 seedMemos 段零残留。
+#  恰 1（guide）+ demoSeedIds 恰 5；welcome 与
+#  《第一篇备忘》在 seedMemos 段零残留。
 # SEED214-2 原生触发形态：load 首灌支条件 =
 SEED214OUT=$(python3 - "$LIBALL" ../../web/src/main.rs ../../../../tests/probe_demo_backfill_import.mjs <<'PYEOF'
 import sys
@@ -2115,10 +2035,8 @@ else
 fi
 
 echo "[215] persist 前变异残余根治锁（fix_persist_premutation_leak，用户 2026-12-02 裁定按四维根治；核实 diagnose_persist_premutation_leak_20261202）：定因 = 自动保存的块变异即时写共享 BlockState 实例、persist 成功后才换 memos 结构体——落盘前窗内三类残余：S1 写失败分歧驻留（persist 三段失败不触 memos、块已变异，内存与 DB 分歧至下次成功 persist/重载）、S9/S10 直读面窗内呈报（rowsync 封面源/首页派生/桥 snippet/docHash 直读活块，未落盘变异对外可见）、S11 persist 内 oldPair 取自已变异实例、编辑器驱动的封面变更 coverchg 记行恒不触发。根治 = 落盘态账本单点收口（MomentPersistedLedger：publishMirror 全量对齐/persist 成功记账/定删摘除，值持有、只出副本）：直读面一律经 Library.persistedView/persistedCoverPair 读账本；persist 三段失败统一 rollbackToPersisted 确定性回滚（换回账本块 + bump + MEMO persist rollback 记行，告警仍走原 ErrBadge/notice 不重复）；oldPair 改读账本恢复 coverchg 取证。行为面由桥场景 persist_snapshot_isolation 装机跑守（隔离三断言 + 落盘收敛 + coverchg 行断言）。负对照（本线实测，见报告）：摘账本任一记账点/摘一处失败回滚/oldPair 回读活实例 → 对应锁恰红"
-# 连带改判（本批合法变更，同既往各批沿
-# 革口径）：build-app2.sh 新增 persisted-
-# ledger primary 遍 → 全文件构建接线计数
-# 锁期望 70→71（shell 41 处 + TS95 python
+# 连带改判（本批合法变更，同既往各批沿革口径）：build-app2.sh 新增 persisted-ledger primary 遍 →
+# 全文件构建接线计数锁期望 70→71（shell 41 处 + TS95 python
 PS215OUT=$(python3 - MomentPersistedLedger.swift "$LIBALL" "$HOMEALL" MomentHomePerf.swift "$BTOOLSALL" "$BSCENALL" MomentDiagCoverage.swift <<'PYEOF'
 import sys
 led, lib, home, perf, tools, scen, dcov = (
@@ -2207,16 +2125,12 @@ else
 fi
 
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。改判（用户 2026-12-02）：单文件上限收紧为 1000 行——存量超限 30 件全部重新入豁免清单（上限 = 改判时行数、只减不增、增长即红），拆至 ≤1000 必须销豁免；含第一轮与本轮已拆达 2500 旧限、仍超 1000 的核心/分册文件（桥 UITest/Scenarios、编辑器模型/视图、库核心等）重新入册续拆。拆分进度、续拆队列与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
-# SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
-# 补录沿革（2026-12-07）：清零后 MomentBridgeExportProbe.swift
-# 由导出探针四制增项长至 1107（git 面最后改动 bf032c5，非本线
-# 引入），入册续拆——上限 = 现测 1107、只减不增；拆至 ≤1000
-# 波次 2 合流销账（2026-12-07）：Bridge 测试面隔离
-# 头（+6 行/册）与 Diag trace 档使六册破限，处置
-# = ExportProbe HTML 几何判读迁 Pixel 册（899）、
-# diagFiltered 迁 DiagView 册（Diag 995）、其余四册
-# 压隔离头/文件头注释（995–998）；豁免清单清零，
-# 单文件 1000 上限无豁免。
+# SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。补录沿革（2026-12-07）：清零后
+# MomentBridgeExportProbe.swift由导出探针四制增项长至 1107（git 面最后改动 bf032c5，非本线引入），
+# 入册续拆——上限 = 现测 1107、只减不增；拆至 ≤1000波次 2 合流销账（2026-12-07）：Bridge
+# 测试面隔离头（+6 行/册）与 Diag trace 档使六册破限，处置= ExportProbe HTML 几何判读迁 Pixel
+# 册（899）、diagFiltered 迁 DiagView 册（Diag 995）、其余四册压隔离头/文件头注释（995–998）；
+# 豁免清单清零，单文件 1000 上限无豁免。
 SZ216_LIMIT=1000
 SZ216_EXEMPT=""
 sz216_bad=""
@@ -2245,10 +2159,9 @@ for sz216_e in $SZ216_EXEMPT; do
     sz216_bad="$sz216_bad ${sz216_e%%:*}:exempt-missing"
   fi
 done
-# SZ216-2 构建接线防回归：build-app2.sh 每遍
-# -primary-file 指向的文件在本遍入参段内恰出现
-# 一次（拆分接线曾把自家件再登记进遍内列表行，
-# swift-frontend duplicate input 判死——UITest/
+# SZ216-2 构建接线防回归：build-app2.sh 每遍-primary-file
+# 指向的文件在本遍入参段内恰出现一次（拆分接线曾把自家件再登记进遍内列表行，swift-frontend
+# duplicate input 判死——UITest/
 SZ216B=$(python3 - "$SH" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2272,10 +2185,8 @@ if [ -z "$SZ216B" ]; then
 else
   bad "SZ216-2 构建遍 primary 重复登记：$SZ216B"
 fi
-# SZ216-3 链接完整性防回归：build-app2.sh 全部
-# 编译遍产出的 .o 必须恰入一条链接行——主 App
-# 链接行或 LiveOps widget 链接行，不得只编不链
-# （第二轮拆分 B/D/E 三道接线漏补主链接行 25 件，
+# SZ216-3 链接完整性防回归：build-app2.sh 全部编译遍产出的 .o 必须恰入一条链接行——主 App链接行或
+# LiveOps widget 链接行，不得只编不链（第二轮拆分 B/D/E 三道接线漏补主链接行 25 件，
 SZ216C=$(python3 - "$SH" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
@@ -2310,19 +2221,15 @@ else
 fi
 if [ -z "$sz216_bad" ]; then
   ok "SZ216-1 单文件上限 1000 行 + 豁免清单清零（改判入册 30 件全部拆至 ≤1000 逐件销账、全件 ≤1000、零豁免形态）+ 豁免实存防逃锁（零豁免下豁免面恒空）"
-# 改判沿革：2026-12-02 用户裁定上限 2500→1000，
-# 存量超限 30 件重新入册（上限 = 改判时行数）；
-# 此前已销豁免的 UITest/Scenarios/EditorModel/
-# EditorView/Library 五件核心因仍 >1000 重新入册，
+# 改判沿革：2026-12-02 用户裁定上限 2500→1000，存量超限 30 件重新入册（上限 = 改判时行数）；
+# 此前已销豁免的 UITest/Scenarios/EditorModel/EditorView/Library 五件核心因仍 >1000 重新入册，
 else
   bad "SZ216 体量锁漂移：$sz216_bad"
 fi
 
 echo "[217] 导出快照复刻保真（impl_export_snapshot_rewrite_20261203，用户 2026-12-03 裁定整链重写：旧生成器整链退役、新链十文件按作用拆分、上下文一次收齐编辑页当下真值——头像/背景/明暗/双栏/字号/语言；锁机制面：chrome 存在性、data: 内嵌、背景落值、卡面字段、层级直出、字重两档、字号变量、斜杠 24 项落点、桥检测路；行为面由桥 export_probe 合成夹具实跑）"
-# EX217-1..17 单点 python 对账（子项失败逐名
-# 回报；负对照：任一新文件回退旧形态——如
-# attachment:// 复现、CSS 写死字号、中间字重、
-# 斜杠落点缺失——对应子项即红）。
+# EX217-1..17 单点 python 对账（子项失败逐名回报；负对照：任一新文件回退旧形态——如attachment://
+# 复现、CSS 写死字号、中间字重、斜杠落点缺失——对应子项即红）。
 EX217OUT=$(python3 - "$SH" <<'PYEOF'
 import json, re, sys
 def rd(p):
@@ -2544,22 +2451,17 @@ else
 fi
 
 # ── 原 [218] 量测段（ML218-1..3）已整段迁出
-# 为 [241]（fix_gate_static_coverage_20261204：
-# 该段纯源码扫描、原被同号 [218] 他段的宿主
-# 实跑拖入 TREE 类；迁出后入静态段，子检号
-# ML218-* 与判据逐字不变，见本文件尾 [241]）。
+# 为 [241]（fix_gate_static_coverage_20261204：该段纯源码扫描、原被同号 [218] 他段的宿主实跑拖入
+# TREE 类；迁出后入静态段，子检号ML218-* 与判据逐字不变，见本文件尾 [241]）。
 
 
 echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11 宿主实跑）"
 # ── MS218-1..10 静态对账已整段迁出为 [240]
-# （fix_gate_static_coverage_20261204：该块纯
-# 源码对账、原被同组 MS218-11 的宿主实跑拖入
-# TREE 类，0.9.115 冒烟首轮 MS218-8 总遍数红
-# 号 MS218-* 与判据逐字不变，见本文件尾
+# （fix_gate_static_coverage_20261204：该块纯源码对账、原被同组 MS218-11 的宿主实跑拖入TREE 类，
+# 0.9.115 冒烟首轮 MS218-8 总遍数红号 MS218-* 与判据逐字不变，见本文件尾
 
-# MS218-11 宿主表驱动：纯核心真跑（CRC 已知向
-# 量/去重全序/合并拼接）+ 产物 ZIP 经 python
-# zipfile 消费方口径回读（名序/内容/CRC）。
+# MS218-11 宿主表驱动：纯核心真跑（CRC 已知向量/去重全序/合并拼接）+ 产物 ZIP 经 python zipfile
+# 消费方口径回读（名序/内容/CRC）。
 MS218D=$(mktemp -d)
 cat > "$MS218D/main.swift" <<'SWIFTEOF'
 import Foundation
@@ -2629,8 +2531,7 @@ rm -rf "$MS218D"
 
 
 echo "[219] 一次性手势提示（impl_image_gesture_hint_20261203，审计 P-09：加图门禁——长按进卡编辑态才可加图/换头像——定案不变、只补发现路径。锁机制面：判定单点与呈现即落旗的只出一次机制、五触发点与启用条件、宿主浮层与桥注册面、五语文案、指南种子试行条、诊断覆盖登记、门禁本体零变更（空态常驻文案计数守恒）；行为面由桥场景（editor.gestureHint 面 reset→触发→三判读键）装机跑守。负对照：摘任一触发点/摘落旗写/摘注册面/摘任一语键 → 对应子项即红）"
-# GH219-1..8 单点 python 对账（子项失败逐名
-# 回报）。
+# GH219-1..8 单点 python 对账（子项失败逐名回报）。
 GH219OUT=$(python3 - "$SH" <<'PYEOF'
 import json, sys
 def rd(p):
@@ -2960,10 +2861,10 @@ fi
 
 echo "[260] 搜索补充索引增量化（impl_search_index_incremental_20261203，审计 D-A1 根治：索引以 memosVersion 为代整库重建改增量维护——写点登记脏/摘除、惰性同步只动受影响篇、世代隔离 + id 集审计回落；haystack 同步改按篇失效（PD142-3 改判同批）；等价口径 = 增量维护终态与整库重建逐项全等（帖表 + 逐篇克集），命中集/排序由 memos 序决定、不经索引排序）"
 # SI218-1 纯核心表驱动：SEARCH-CORE 段抽取
-#   编译实测——变更序列（建/改/删/重加/幂等）
-#   每步与整库重建逐项等价 + 帖 spot 查 +
-#   负对照两件（漏摘除/漏更新各一：跳过一步
-#   维护后 diff 必须非空——对账无牙即红）。
+#  编译实测——变更序列（建/改/删/重加/幂等）
+#  每步与整库重建逐项等价 + 帖 spot 查 +
+#  负对照两件（漏摘除/漏更新各一：跳过一步
+#  维护后 diff 必须非空——对账无牙即红）。
 SI218D=$(mktemp -d)
 awk '/SEARCH-CORE-BEGIN/,/SEARCH-CORE-END/' "$LIBALL" > "$SI218D/core.swift"
 cat > "$SI218D/main.swift" <<'SIEOF'
@@ -3043,9 +2944,9 @@ else
 fi
 rm -rf "$SI218D"
 # SI218-2 写点登记普查：memos 七写点逐点恰
-#   一登记（段内计数）+ 总计数锁（grep 含定
-#   义行：Stale 恰 5 = 定义 + persist/回滚/
-#   新建/恢复、Removed 恰 2 = 定义 + 软删摘
+#  一登记（段内计数）+ 总计数锁（grep 含定
+#  义行：Stale 恰 5 = 定义 + persist/回滚/
+#  新建/恢复、Removed 恰 2 = 定义 + 软删摘
 SEG218P=$(awk '/func persist\(_ item/,/^    }/' "$LIBALL")
 SEG218R=$(awk '/private func rollbackToPersisted/,/^    }/' "$LIBALL")
 SEG218C=$(awk '/func create\(\) -> MemoItem/,/^    }/' "$LIBALL")
@@ -3053,80 +2954,58 @@ SEG218D2=$(awk '/private func stagePendingDeletion/,/^    }/' "$LIBALL")
 SEG218U=$(awk '/func restorePendingDeletion/,/^    }/' "$LIBALL")
 SEG218M=$(awk '/func publishMirror/,/^    }/' "$LIBALL")
 SEG218N=$(awk '/func prepareNormalStart/,/^    }/' "$LIBALL")
-if [ "$(echo "$SEG218P" | grep -cF 'noteSearchStale(id: it.id)')" = 1 ] \
-   && [ "$(echo "$SEG218R" | grep -cF 'noteSearchStale(id: id)')" = 1 ] \
-   && [ "$(echo "$SEG218C" | grep -cF 'noteSearchStale(id: item.id)')" = 1 ] \
-   && [ "$(echo "$SEG218D2" | grep -cF 'noteSearchRemoved(id: item.id)')" = 1 ] \
-   && [ "$(echo "$SEG218U" | grep -cF 'noteSearchStale(id: id)')" = 1 ] \
-   && [ "$(echo "$SEG218M" | grep -cF 'noteSearchLibraryReplaced()')" = 1 ] \
-   && [ "$(echo "$SEG218N" | grep -cF 'noteSearchLibraryReplaced()')" = 1 ] \
-   && [ "$(grep -cF 'noteSearchStale(id:' "$LIBALL")" = 5 ] \
-   && [ "$(grep -cF 'noteSearchRemoved(id:' "$LIBALL")" = 2 ] \
-   && [ "$(grep -cF 'noteSearchLibraryReplaced()' "$LIBALL")" = 3 ]; then
+if census @e SEG218P "$SEG218P" 'noteSearchStale(id: it.id)' =1F @e SEG218R "$SEG218R" \
+   'noteSearchStale(id: id)' =1F @e SEG218C "$SEG218C" 'noteSearchStale(id: item.id)' =1F @e SEG218D2 \
+   "$SEG218D2" 'noteSearchRemoved(id: item.id)' =1F @e SEG218U "$SEG218U" 'noteSearchStale(id: id)' =1F @e \
+   SEG218M "$SEG218M" 'noteSearchLibraryReplaced()' =1F @e SEG218N "$SEG218N" 'noteSearchLibraryReplaced()' \
+   =1F @f "$LIBALL" 'noteSearchStale(id:' =5F 'noteSearchRemoved(id:' =2F 'noteSearchLibraryReplaced()' =3F; then
   ok "SI218-2 写点登记普查（七写点逐点恰一 + 总计数 5/2/3 含定义）"
 else
   bad "SI218-2 写点登记漂移（漏登记即索引陈旧，逐段计数对账）"
 fi
 # SI218-3 同步机制面：增量同步 + 审计回落 +
-#   同步账/Diag 行在位。
+#  同步账/Diag 行在位。
 SEG218S=$(awk '/private func ensureSearchIndex/,/^    }/' "$LIBALL")
-if echo "$SEG218S" | grep -qF 'searchGramIndex.rebuildAll' \
-   && echo "$SEG218S" | grep -qF 'searchGramIndex.upsert' \
-   && echo "$SEG218S" | grep -qF 'SEARCH index audit diverge' \
-   && echo "$SEG218S" | grep -qF 'searchIndexNeedsRebuild = true' \
-   && has 'SEARCH index sync mode=full' "$LIBALL" \
-   && has 'SEARCH index sync mode=incr' "$LIBALL" \
-   && has 'func searchIndexEquivalenceAudit' "$LIBALL"; then
+if census @e SEG218S "$SEG218S" 'searchGramIndex.rebuildAll' PF 'searchGramIndex.upsert' PF \
+   'SEARCH index audit diverge' PF 'searchIndexNeedsRebuild = true' PF @f "$LIBALL" \
+   'SEARCH index sync mode=full' P 'SEARCH index sync mode=incr' P 'func searchIndexEquivalenceAudit' P; then
   ok "SI218-3 增量同步 + id 集审计回落 + 同步账/记行在位"
 else
   bad "SI218-3 同步机制漂移（增量面或审计回落缺失）"
 fi
 # SI218-4 场景 SI 步 + Diag 锚登记：桥检测路
-#   （步名/三断言/量测键）与覆盖清单双在位。
-if has 'search index incremental (SI)' "$BSCENALL" \
-   && has 'search_incr_single_rebuild' "$BSCENALL" \
-   && has 'search_incr_equiv_all_classes' "$BSCENALL" \
-   && has 'searchFirstAfterEditMs' "$BSCENALL" \
-   && has '"SEARCH index sync"' MomentDiagCoverage.swift \
-   && has '"SEARCH index audit"' MomentDiagCoverage.swift; then
+#  （步名/三断言/量测键）与覆盖清单双在位。
+if census @f "$BSCENALL" 'search index incremental (SI)' P 'search_incr_single_rebuild' P \
+   'search_incr_equiv_all_classes' P 'searchFirstAfterEditMs' P @f MomentDiagCoverage.swift \
+   '"SEARCH index sync"' P '"SEARCH index audit"' P; then
   ok "SI218-4 场景 SI 步 + Diag 锚登记（桥检测路在位）"
 else
   bad "SI218-4 场景步或 Diag 锚缺失（机制无真机判读面）"
 fi
 # SI218-5 场景自建篇登记普查（清理泄漏防
-#   回归）：收尾夹具清理漏斗只扫登记集
-#   （ctx.fixtureIds + 夹具名册），场景内
-#   铸篇未登记即跑后留篇——SI 步类二自建
-#   verify_0.9.107_install §六）。锁 = SI
+#  回归）：收尾夹具清理漏斗只扫登记集
+#  （ctx.fixtureIds + 夹具名册），场景内
+#  铸篇未登记即跑后留篇——SI 步类二自建
+#  verify_0.9.107_install §六）。锁 = SI
 SEG218SI=$(awk '/static func perfSearchIndexIncremental/,/^    }$/' "$BSCENALL")
-if [ "$(echo "$SEG218SI" | grep -cF 'UITestFixture.register(tmp.id)')" = 1 ] \
-   && [ "$(echo "$SEG218SI" | grep -cF 'ctx.fixtureIds.append(tmp.id)')" = 1 ] \
-   && [ "$(grep -cE 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' "$BSCENALL")" = 4 ] \
-   && [ "$(grep -cF 'UITestFixture.register(' "$BSCENALL")" = 4 ] \
-   && [ "$(grep -cF 'fixtureIds.append(' "$BSCENALL")" = 4 ] \
-   && has 'BridgeScenarioFixtureCleanup.run' "$BSCENALL"; then
+if census @e SEG218SI "$SEG218SI" 'UITestFixture.register(tmp.id)' =1F 'ctx.fixtureIds.append(tmp.id)' =1F \
+   @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =4E 'UITestFixture.register(' =4F \
+   'fixtureIds.append(' =4F 'BridgeScenarioFixtureCleanup.run' P; then
   ok "SI218-5 场景自建篇登记普查（SI 类二登记恰一 + 铸篇/登记总计数 4/4/4 + 收尾漏斗在位）"
 else
   bad "SI218-5 场景自建篇登记漂移（未登记铸篇即收尾漏删留篇，逐点对账）"
 fi
 
 echo "[261] 跨栏拖拽（impl_cross_column_drag_20261203，产品审计 P-08 定案补齐：independent 双栏此前落点栏内钳制、跨栏一步未做——本组锁新机制全集：DragTargetCore 指针规则（Web computeTarget 等价：二维最近单元 + 中点判前后 + remove/insert 终位）纯核心编译实跑、引擎双轴位移、窗口帧同点回报、拾起几何快照 + ids 对账失效回退、落点单点 commitDrag/dragShift 同源消费、区间让位跨界、被拖行横移跟指 + 拖拽期裁剪放行、DRAG trace 四段记行、桥景 drag_cross_column 注册；flow 不跨栏定案不变（主路与钳制同以 twoPaneIndependent 为门、flow 恒走原路），落盘恒一刀切（F-16 锚同数维护，EB63-8 不动））"
-# XC218-1 纯核心在位 + 纯度（负对照：混入
-# UI 框架即失去宿主编译资格、行为表失效）。
-if has 'enum DragTargetCore' MomentDragTarget.swift \
-   && has 'static func targetIndex' MomentDragTarget.swift \
-   && has 'static func dividerX' MomentDragTarget.swift \
-   && has 'static func pointerColumn' MomentDragTarget.swift \
-   && ! grep -q 'import SwiftUI' MomentDragTarget.swift \
-   && ! grep -q 'import UIKit' MomentDragTarget.swift; then
+# XC218-1 纯核心在位 + 纯度（负对照：混入UI 框架即失去宿主编译资格、行为表失效）。
+if census @f MomentDragTarget.swift 'enum DragTargetCore' P 'static func targetIndex' P \
+   'static func dividerX' P 'static func pointerColumn' P 'import SwiftUI' A 'import UIKit' A; then
   ok "XC218-1 跨栏落点纯核心在位（DragTargetCore + 纯度无 UI 依赖）"
 else
   bad "XC218-1 纯核心缺件或纯度漂移"
 fi
-# XC218-2 核心行为表驱动：MomentDragTarget
-# .swift 与内嵌断言体以宿主 swiftc 编译运行
-# ——跨栏双向/栏内上下/命中自身不动/中点严
-# 界（py == midY 判后、py == midY−1 判前）/
+# XC218-2 核心行为表驱动：MomentDragTarget.swift 与内嵌断言体以宿主 swiftc 编译运行——
+# 跨栏双向/栏内上下/命中自身不动/中点严界（py == midY 判后、py == midY−1 判前）/
 XC218D=$(mktemp -d)
 cat > "$XC218D/main.swift" <<'XC218EOF'
 import Foundation
@@ -3212,566 +3091,363 @@ rm -rf "$XC218D"
 # XC218-3 引擎双轴面：拾起携窗口点、拖动携
 # 双轴位移（旧单轴 startY 口径退役）。
 # 改判沿革（0.9.123）：拾起分诊盖戳（fix_native_123_verdicts 件 3a）令 onPickup 增携按压时刻 (CGPoint, CFAbsoluteTime)、调用点同增 pressStart 实参——双轴投递判据不变，字面据实改判。
-if has 'var onPickup: (CGPoint, CFAbsoluteTime) -> Void' MomentDrag.swift \
-   && has 'var onDrag: (CGFloat, CGFloat) -> Void' MomentDrag.swift \
-   && has 'row.onPickup(startPoint, pressStart)' MomentDrag.swift \
-   && has 'row.onDrag(p.x - startPoint.x,' MomentDrag.swift; then
+if census @f MomentDrag.swift 'var onPickup: (CGPoint, CFAbsoluteTime) -> Void' P \
+   'var onDrag: (CGFloat, CGFloat) -> Void' P 'row.onPickup(startPoint, pressStart)' P \
+   'row.onDrag(p.x - startPoint.x,' P; then
   ok "XC218-3 按压引擎双轴投递（拾起点+盖戳 + dx/dy）"
 else
   bad "XC218-3 引擎投递面漂移"
 fi
-# XC218-4 窗口帧通道：BlockState 两字段 +
-# 行盒 GeometryReader 同点回报（.global）。
-if has 'var winMinX: CGFloat = 0' MomentLibraryTypes.swift \
-   && has 'var winMinY: CGFloat = 0' MomentLibraryTypes.swift \
-   && has 'block.winMinX = geo.frame(' "$EVIEWALL" \
-   && has 'block.winMinY = geo.frame(' "$EVIEWALL"; then
+# XC218-4 窗口帧通道：BlockState 两字段 +行盒 GeometryReader 同点回报（.global）。
+if census @f MomentLibraryTypes.swift 'var winMinX: CGFloat = 0' P 'var winMinY: CGFloat = 0' P @f \
+   "$EVIEWALL" 'block.winMinX = geo.frame(' P 'block.winMinY = geo.frame(' P; then
   ok "XC218-4 窗口帧字段 + 行盒同点回报"
 else
   bad "XC218-4 窗口帧通道缺件"
 fi
-# XC218-5 模型单点：快照捕获（缺帧记行回
-# 退）+ 落点单点（ids 对账守卫）+ 变化打点
-# + commit 记行四件。
-if has 'func captureDragGeom(pointer: CGPoint?)' "$EMODELALL" \
-   && has 'DRAG geom captured' "$EMODELALL" \
-   && has 'DRAG geom missing' "$EMODELALL" \
-   && has 'func dragTargetIndex() -> Int?' "$EMODELALL" \
-   && has 'dragGeomIds == blocks.map' "$EMODELALL" \
-   && has 'func logDragTargetIfChanged()' "$EMODELALL" \
-   && has 'DRAG target to=' "$EMODELALL" \
-   && has 'DRAG commit from=' "$EMODELALL"; then
+# XC218-5 模型单点：快照捕获（缺帧记行回退）+ 落点单点（ids 对账守卫）+ 变化打点+ commit 记行四件。
+if census @f "$EMODELALL" 'func captureDragGeom(pointer: CGPoint?)' P 'DRAG geom captured' P \
+   'DRAG geom missing' P 'func dragTargetIndex() -> Int?' P 'dragGeomIds == blocks.map' P \
+   'func logDragTargetIfChanged()' P 'DRAG target to=' P 'DRAG commit from=' P; then
   ok "XC218-5 几何快照 + 落点单点 + trace 记行四件"
 else
   bad "XC218-5 模型跨栏面缺件"
 fi
-# XC218-6 commitDrag 两路分流：主路指针规则
-# 在位 + 回退路钳制保留（负对照同锁）。
+# XC218-6 commitDrag 两路分流：主路指针规则在位 + 回退路钳制保留（负对照同锁）。
 XC218SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if echo "$XC218SEG_CD" | grep -q 'let target = dragTargetIndex()' \
-   && echo "$XC218SEG_CD" | grep -q 'to = min(to, b - 1)' \
-   && echo "$XC218SEG_CD" | grep -q 'crossFlag'; then
+if census @e XC218SEG_CD "$XC218SEG_CD" 'let target = dragTargetIndex()' P 'to = min(to, b - 1)' P \
+   'crossFlag' P; then
   ok "XC218-6 落位主路（指针规则）+ 回退钳制并存"
 else
   bad "XC218-6 落位两路分流漂移"
 fi
-# XC218-7 dragShift 两路：区间让位（跨界统
-# 一式）+ 回退栏界门保留。
+# XC218-7 dragShift 两路：区间让位（跨界统一式）+ 回退栏界门保留。
 XC218SEG_DS=$(awk '/var dragShift/ {f=1} f {print} f && /^    }$/ {exit}' "$EVIEWALL")
-if echo "$XC218SEG_DS" | grep -q 'me > from && me <= to' \
-   && echo "$XC218SEG_DS" | grep -q 'me < from && me >= to' \
-   && echo "$XC218SEG_DS" | grep -q 'if (from < b) != (me < b) { return 0 }'; then
+if census @e XC218SEG_DS "$XC218SEG_DS" 'me > from && me <= to' P 'me < from && me >= to' P \
+   'if (from < b) != (me < b) { return 0 }' P; then
   ok "XC218-7 让位区间式（跨界）+ 回退栏界门并存"
 else
   bad "XC218-7 让位两路漂移"
 fi
-# XC218-8 呈现接线：被拖行横移跟指 + 拖拽
-# 期裁剪放行 + 行面 dragX 驱动同体。
-if has 'var rowDragOffsetX: CGFloat' "$EVIEWALL" \
-   && has '.offset(x: rowDragOffsetX, y: rowDragOffset)' "$EVIEWALL" \
-   && has 'scrollClipDisabled(' "$EVIEWALL" \
-   && has '"dragX": { d in' "$EVIEWALL" \
-   && has 'dragMove(dx: dx, dy: dy)' "$EVIEWALL"; then
+# XC218-8 呈现接线：被拖行横移跟指 + 拖拽期裁剪放行 + 行面 dragX 驱动同体。
+if census @f "$EVIEWALL" 'var rowDragOffsetX: CGFloat' P '.offset(x: rowDragOffsetX, y: rowDragOffset)' P \
+   'scrollClipDisabled(' P '"dragX": { d in' P 'dragMove(dx: dx, dy: dy)' P; then
   ok "XC218-8 横移跟指 + 裁剪放行 + dragX 驱动接线"
 else
   bad "XC218-8 呈现接线缺件"
 fi
-# XC218-9 桥景注册 + 断言面（一刀切 + trace
-# commit 双向）；名集恒等由 B25-11 普查守。
-if has 'name: "drag_cross_column"' "$UITESTALL" \
-   && has 'UITestScenarioDragCrossColumn' "$UITESTALL" \
-   && has 'anchor_one_cut' "$UITESTALL" \
-   && has 'DRAG commit from=' "$UITESTALL" \
-   && has 'cross=false' "$UITESTALL"; then
+# XC218-9 桥景注册 + 断言面（一刀切 + trace commit 双向）；名集恒等由 B25-11 普查守。
+if census @f "$UITESTALL" 'name: "drag_cross_column"' P 'UITestScenarioDragCrossColumn' P 'anchor_one_cut' P \
+   'DRAG commit from=' P 'cross=false' P; then
   ok "XC218-9 跨栏桥景注册 + 一刀切/trace 断言面"
 else
   bad "XC218-9 桥景缺件"
 fi
-# XC218-10 构建接线：两新文件全遍登记 +
-# 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
-   && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
-  ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
-else
-  bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
-fi
+# XC218-10 构建接线：两新文件全遍登记 +两 .o 恰 2（primary 产出 + 主链接行）。
+# XC218-10 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
 
 echo "[234] PDF 单次生成整链重构（refactor_pdf_single_pass，2026-12-04 用户改判：补录架构本身是消费方打补丁——乙案补录[220]→增量叠加[222]→拒因记行与字体改名[228]四层叠加仍在真机回落（0.9.111 装机判读表第三支 append-verify 命中）；改判生成面重构：PdfMaker 弃 createPDF、经 viewPrintFormatter 打印面 + UIPrintPageRenderer 单长页纸面一次成文（真实文本算子 + CG 合规嵌入子集字体带 ToUnicode、文本层按构造可抽），补录装置整套删除（两文件 + 量测/自验/回落路 + 记行面、零残留）；打印面几何与屏面逐值对齐（@media print shell 内距/页眉宽与下距同屏面值）消解分页等价性缺口，合并文档分页指令在生成面单点中和、保单长页堆叠形态；PL220/PT221/PV222/PV228 四组随装置删除改判为本组——判据意图（pdf_text_body 文本真在层内、export_probe 57 项）由探针在新生成面继续守、一条不降；本组归静态段（纯源码扫描））"
-# PR234-1 新生成面落位（打印面单次生成 +
-# 单长页纸面 + 生成路径决策记行）
-if has 'viewPrintFormatter' MomentExportPdf.swift \
-   && has 'UIPrintPageRenderer' MomentExportPdf.swift \
-   && has 'override var paperRect' MomentExportPdf.swift \
-   && has 'override var printableRect' MomentExportPdf.swift \
-   && has 'EXPORT pdf render path=print' MomentExportPdf.swift \
-   && has 'UIGraphicsBeginPDFContextToData' MomentExportPdf.swift; then
+# PR234-1 新生成面落位（打印面单次生成 +单长页纸面 + 生成路径决策记行）
+if census @f MomentExportPdf.swift 'viewPrintFormatter' P 'UIPrintPageRenderer' P 'override var paperRect' P \
+   'override var printableRect' P 'EXPORT pdf render path=print' P 'UIGraphicsBeginPDFContextToData' P; then
   ok "PR234-1 打印面单次生成落位（formatter + 单长页纸面 + 决策记行）"
 else
   bad "PR234-1 打印面单次生成缺件"
 fi
-# PR234-2 createPDF 与补录装置源码面零残留
-# （两文件不存在 + 全仓 swift 补录 token 清
-# 零 + createPDF 调用面退场）
-if [ ! -f MomentExportPdfTextLayer.swift ] \
-   && [ ! -f MomentExportPdfAppend.swift ] \
-   && [ "$(grep -l 'PdfAppendCore\|PdfTextLayer\|EXPORT pdf supplement\|EXPORT pdf measure' *.swift 2>/dev/null | wc -l | tr -d ' ')" = 0 ] \
-   && [ "$(grep -c 'createPDF(configuration' MomentExportPdf.swift)" = 0 ] \
-   && [ "$(grep -c 'WKPDFConfiguration' MomentExportPdf.swift)" = 0 ]; then
+# PR234-2 createPDF 与补录装置源码面零残留（两文件不存在 + 全仓 swift 补录 token 清零 + createPDF
+# 调用面退场）
+if census @f MomentExportPdf.swift 'createPDF(configuration' =0 'WKPDFConfiguration' =0 \
+   && [ ! -f MomentExportPdfTextLayer.swift ] && [ ! -f MomentExportPdfAppend.swift ] \
+   && [ "$(grep -l 'PdfAppendCore\|PdfTextLayer\|EXPORT pdf supplement\|EXPORT pdf measure' *.swift 2>/dev/null | wc -l | tr -d ' ')" = 0 ]; then
   ok "PR234-2 补录装置零残留（两文件退场 + 补录 token 全仓清零 + createPDF 退场）"
 else
   bad "PR234-2 补录装置残留"
 fi
-# PR234-3 构建面零残留（两文件与两 .o 自构
-# 建清单退场）
-if [ "$(grep -c 'MomentExportPdfTextLayer.swift' "$SH")" = 0 ] \
-   && [ "$(grep -c 'MomentExportPdfAppend.swift' "$SH")" = 0 ] \
-   && [ "$(grep -c 'export_pdf_textlayer.o' "$SH")" = 0 ] \
-   && [ "$(grep -c 'export_pdf_append.o' "$SH")" = 0 ]; then
+# PR234-3 构建面零残留（两文件与两 .o 自构建清单退场）
+if census @f "$SH" 'MomentExportPdfTextLayer.swift' =0 'MomentExportPdfAppend.swift' =0 \
+   'export_pdf_textlayer.o' =0 'export_pdf_append.o' =0; then
   ok "PR234-3 构建面零残留（两文件/两 .o 退场）"
 else
   bad "PR234-3 构建面残留"
 fi
-# PR234-4 打印面几何（改判 2026-12-04 fix_
-# pdf_content_inset：原判据「shell 打印内距
-# 与屏面逐值同值」已被 0.9.115 装机证伪——
-# 它放行了 @page 边距归零后的内容总内缩塌
-# full：61.35 量尺经 0.9.117 装机被用户判
-# 退（编辑页同位对比仍不足），总判据换编
-if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}' MomentExportStyles.swift \
-   && [ "$(grep -c '24px 44px' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'calc(16mm' MomentExportStyles.swift)" = 0 ] \
-   && has 'width:100cqw;margin:0 0 0 calc(50% - 50cqw);break-inside:avoid' MomentExportStyles.swift; then
+# PR234-4 打印面几何（改判 2026-12-04 fix_pdf_content_inset：原判据「shell 打印内距与屏面逐值同值」
+# 已被 0.9.115 装机证伪——它放行了 @page 边距归零后的内容总内缩塌full：61.35 量尺经 0.9.117
+# 装机被用户判退（编辑页同位对比仍不足），总判据换编
+if census @f MomentExportStyles.swift \
+   '.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}' P '24px 44px' =0 \
+   'calc(16mm' =0 'width:100cqw;margin:0 0 0 calc(50% - 50cqw);break-inside:avoid' P; then
   ok "PR234-4 打印面几何对齐（页眉同屏面值 + 横向内距编辑页比例单点）"
 else
   bad "PR234-4 打印面几何漂移"
 fi
-# PR234-5 合并分页中和（生成面单点：page-
-# break 内联指令中和为 auto，保单长页堆叠）
-if has 'page-break-before:auto' MomentExportPdf.swift \
-   && has 'replacingOccurrences' MomentExportPdf.swift; then
+# PR234-5 合并分页中和（生成面单点：page-break 内联指令中和为 auto，保单长页堆叠）
+if census @f MomentExportPdf.swift 'page-break-before:auto' P 'replacingOccurrences' P; then
   ok "PR234-5 合并分页中和（生成面单点）"
 else
   bad "PR234-5 合并分页中和缺件"
 fi
-# PR234-6 诊断覆盖登记（export 条目认领新记
-# 行面、补录锚退场）
-if has '"EXPORT pdf render"' MomentDiagCoverage.swift \
-   && [ "$(grep -c 'EXPORT pdf supplement' MomentDiagCoverage.swift)" = 0 ] \
-   && [ "$(grep -c 'MomentExportPdfTextLayer' MomentDiagCoverage.swift)" = 0 ]; then
+# PR234-6 诊断覆盖登记（export 条目认领新记行面、补录锚退场）
+if census @f MomentDiagCoverage.swift '"EXPORT pdf render"' P 'EXPORT pdf supplement' =0 \
+   'MomentExportPdfTextLayer' =0; then
   ok "PR234-6 DiagCoverage 导出条目登记（render 锚 + 补录面退场）"
 else
   bad "PR234-6 诊断覆盖登记漂移"
 fi
 echo "[234b] PDF 长文档尺寸落定（fix_pdf_longdoc_settle，2026-12-04：0.9.112 装机实报长篇导出直接失败——Diag 原因行「PDF make create failed: empty content size」定层：didFinish 同步单读 contentSize、长文档首布局未落定恒读 0；改判落定等待（挂窗后轮询至连续两读不变、有界超时、末值续行），量测读落定值与 AGENTS 量测纪律同型；探针补长文档夹具一例（短夹具布局早落定、竞态不显形））"
-# PR234-7 尺寸落定等待机制（等待入口 + 轮
-# 询 + 稳定判据 + 拍数上限 + settle 读数入
-# 决策记行；contentSize 读取收敛轮询单点、
-# didFinish 直读形态清零）
-if has 'beginSettle' MomentExportPdf.swift \
-   && has 'settlePoll' MomentExportPdf.swift \
-   && has 'settleMaxTicks' MomentExportPdf.swift \
-   && has 'settleStable' MomentExportPdf.swift \
-   && has 'render(wv, content: settleLast)' MomentExportPdf.swift \
-   && has 'settle=' MomentExportPdf.swift \
-   && [ "$(grep -c 'wv.scrollView.contentSize' MomentExportPdf.swift)" = 1 ] \
-   && [ "$(grep -c 'didFinish' MomentExportPdf.swift)" -ge 1 ]; then
+# PR234-7 尺寸落定等待机制（等待入口 + 轮询 + 稳定判据 + 拍数上限 + settle 读数入决策记行；
+# contentSize 读取收敛轮询单点、didFinish 直读形态清零）
+if census @f MomentExportPdf.swift 'beginSettle' P 'settlePoll' P 'settleMaxTicks' P 'settleStable' P \
+   'render(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =1 'didFinish' '>=1'; then
   ok "PR234-7 尺寸落定等待（轮询单点 + 稳定判据 + 有界上限 + settle 读数）"
 else
   bad "PR234-7 尺寸落定等待缺件"
 fi
-# PR234-8 探针长文档夹具（长夹具构造 + 第
-# 二制文件名 + pdf_long_* 三项检查名在位）
-if has 'makeLongContext' MomentBridgeExportProbeFixture.swift \
-   && has 'export-probe-long.pdf' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_made' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_long_pages' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_long_tail' MomentBridgeExportProbePdf.swift; then
+# PR234-8 探针长文档夹具（长夹具构造 + 第二制文件名 + pdf_long_* 三项检查名在位）
+if census @f MomentBridgeExportProbeFixture.swift 'makeLongContext' P @f MomentBridgeExportProbe.swift \
+   'export-probe-long.pdf' P @f MomentBridgeExportProbePdf.swift 'pdf_long_made' P 'pdf_long_pages' P \
+   'pdf_long_tail' P; then
   ok "PR234-8 探针长文档夹具（长夹具 + 第二制 + pdf_long 三项）"
 else
   bad "PR234-8 探针长文档夹具缺件"
 fi
 echo "[234c] PDF 打印面页底色（fix_pdf_bgcanvas_20261204 改判，承 fix_pdf_longdoc_settle (a) 面：PR234-9 的 @media print 壳规则绘画盒止于内容高、0.9.113 装机再证伪——绘画者收敛为 .moment-export-page 包装层本体：底色由其 background 直画（--page-bg 保留为画源单点）、盒以画布全域定义（屏面 min-height:100vh、打印面 html/body 高度链 + min-height:100% 取页框高），色/图同构、与内容高解耦；壳规则删净零残留、合并文档不定义 --page-bg 不压平）"
-# PR234-9 背景绘画域单点（包装层本体任绘画
-# 者 + 双面画布域在位 + 壳规则清零 + 变量
-# 单点）
-if has '--page-bg' MomentExportHtml.swift \
-   && has '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
-   && has '.moment-export-page{min-height:100%}' MomentExportStyles.swift \
-   && has 'html,body{height:100%' MomentExportStyles.swift \
-   && [ "$(grep -c 'moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'page-bg:' MomentExportHtml.swift)" = 1 ]; then
+# PR234-9 背景绘画域单点（包装层本体任绘画者 + 双面画布域在位 + 壳规则清零 + 变量单点）
+if census @f MomentExportHtml.swift '--page-bg' P 'page-bg:' =1 @f MomentExportStyles.swift \
+   '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' \
+   P '.moment-export-page{min-height:100%}' P 'html,body{height:100%' P \
+   'moment-export-shell{background:var(--page-bg)}' =0; then
   ok "PR234-9 背景绘画域单点（包装层绘画者 + 画布全域 + 壳规则清零）"
 else
   bad "PR234-9 背景绘画域单点缺件"
 fi
 echo "[234d] PDF 文本层三缺二分对照（0.9.113 组版追加，承 fix_pdf_longdoc_settle §3.2：(b) 三缺八轴普查全轴证伪、定因未闭合——探针短夹具同文档同趟注入八对照控件（元素/规格/包裹/嵌套各变一轴），pdf_text_controls 首跑作量测跑回缺失集供二分判读，判读后锁期望集；本锁只守夹具构造面与检查在位，判读结论归装机桥验）"
-# PR234-10 二分对照夹具（控件矩阵构造 + 注
-# 入单点 + pdf_text_controls 检查名在位）
-if has 'pdfControlTexts' MomentBridgeExportProbePdf.swift \
-   && has 'controlsMarkup' MomentBridgeExportProbePdf.swift \
-   && has 'injectingControls' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_text_controls' MomentBridgeExportProbePdf.swift \
-   && has '对照甲' MomentBridgeExportProbePdf.swift \
-   && has '对照辛' MomentBridgeExportProbePdf.swift; then
+# PR234-10 二分对照夹具（控件矩阵构造 + 注入单点 + pdf_text_controls 检查名在位）
+if census @f MomentBridgeExportProbePdf.swift 'pdfControlTexts' P 'controlsMarkup' P 'injectingControls' P \
+   'pdf_text_controls' P '对照甲' P '对照辛' P; then
   ok "PR234-10 二分对照夹具（八控件矩阵 + 注入单点 + 量测检查）"
 else
   bad "PR234-10 二分对照夹具缺件"
 fi
 echo "[234f] PDF 探针可观测性（fix_pdf_probe_observability_20261204，0.9.113 装机 56/61 定因线：五红判别曾卡在读数不足——格式化器页数只入 Diag、底色只回众数、长文档尾部只有总数、OCR 整页单趟恒漏已办；改判探针单趟自带全判别读数：渲染回调回页数/拍数进 payload、页高入检查 detail、底色回前三桶、长文档补末块锚点分流截断 vs 单块丢失、OCR 整页+半页三趟并集；产品行为零改动）"
-# PR234-12 探针可观测性升级（渲染回调 + 页
-# 高读数 + 底色前三桶 + 末块锚点 + OCR 并集）
-if has 'onRenderInfo' MomentExportPdf.swift \
-   && has 'onRenderInfo' MomentBridgeExportProbe.swift \
-   && has 'renderInfoLong' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_end' MomentBridgeExportProbePdf.swift \
-   && has 'top3=' MomentBridgeExportProbePdf.swift \
-   && has 'ocrText' MomentBridgeExportProbePdf.swift; then
+# PR234-12 探针可观测性升级（渲染回调 + 页高读数 + 底色前三桶 + 末块锚点 + OCR 并集）
+if census @f MomentExportPdf.swift 'onRenderInfo' P @f MomentBridgeExportProbe.swift 'onRenderInfo' P \
+   'renderInfoLong' P @f MomentBridgeExportProbePdf.swift 'pdf_long_end' P 'top3=' P 'ocrText' P; then
   ok "PR234-12 探针可观测性（页数/页高/前三桶/末块锚点/OCR 并集）"
 else
   bad "PR234-12 探针可观测性缺件"
 fi
 echo "[234e] PDF 背景图全页覆盖（fix_pdf_bg_fullpage_20261204，0.9.113 真机实报：带自定义背景图的实篇导出、背景只盖上半页且右缘留平色窄边——定层：单篇 .export-bg 为 position:fixed，包含块是打印页框/布局视口（612×792 帧）而非文档内容盒，高度止于帧高、宽度被页框收窄；合并分段早已用 absolute+relative section 同病已免、单篇未跟上。改判：背景层构造双面统一——单篇加 .moment-export-page 定位包装层、.export-bg 基础规则改 absolute inset:0（包含块 = 内容盒、全幅全高由构造保证），section 侧重声明删净归基础单点；print 页底守卫选择器随结构改（:has(.export-bg)，PR234-9 同步改判）；探针补背景+高内容夹具第三制、页底/右缘像素采样断言覆盖 + 无图长夹具负对照；Diag 补 EXPORT bg 决策行与渲染行 bg/尺寸读数、探针 bgcover 判读行）"
-# PR234-11 背景层全页覆盖构造（包装层定位上
-# 下文 + 背景层 absolute 单点 + fixed 形态清
-# 零 + section 重声明删净 + shell 叠序单点）
-if has '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
-   && has '.export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' MomentExportStyles.swift \
-   && [ "$(grep -c 'export-bg{position:fixed' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'moment-export-section .export-bg' MomentExportHtml.swift)" = 0 ] \
-   && has 'moment-export-page' MomentExportHtml.swift \
-   && has '.moment-export-shell{position:relative;z-index:1' MomentExportStyles.swift; then
+# PR234-11 背景层全页覆盖构造（包装层定位上下文 + 背景层 absolute 单点 + fixed 形态清零 + section
+# 重声明删净 + shell 叠序单点）
+if census @f MomentExportStyles.swift \
+   '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' \
+   P '.export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' P 'export-bg{position:fixed' =0 \
+   '.moment-export-shell{position:relative;z-index:1' P @f MomentExportHtml.swift \
+   'moment-export-section .export-bg' =0 'moment-export-page' P; then
   ok "PR234-11 背景层全页覆盖构造（包装层 + absolute 单点 + fixed 清零）"
 else
   bad "PR234-11 背景层全页覆盖构造缺件"
 fi
-# PR234-13 背景覆盖探针与记行（背景高夹具 +
-# 第三制 + 页底/右缘覆盖检查 + 负对照 + 决
-# 策/判读记行 + DiagCoverage 锚登记；原 bg 线
-# 自编 PR234-12 与定因线可观测性锁撞号，
-if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
-   && has 'export-probe-bg.pdf' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_made' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_bgimg_absent_control' MomentBridgeExportProbePdf.swift \
-   && has 'EXPORT pdf bgcover' MomentBridgeExportProbeBg.swift \
-   && has 'EXPORT bg fid=' MomentExportContext.swift \
-   && has 'hasBgLayer' MomentExportPdf.swift \
-   && has '"EXPORT bg"' MomentDiagCoverage.swift; then
+# PR234-13 背景覆盖探针与记行（背景高夹具 +第三制 + 页底/右缘覆盖检查 + 负对照 + 决策/判读记行 +
+# DiagCoverage 锚登记；原 bg 线自编 PR234-12 与定因线可观测性锁撞号，
+if census @f MomentBridgeExportProbeFixture.swift 'makeBgTallContext' P @f MomentBridgeExportProbe.swift \
+   'export-probe-bg.pdf' P @f MomentBridgeExportProbeBg.swift 'pdf_bgimg_made' P 'pdf_bgimg_cover_bottom' P \
+   'pdf_bgimg_cover_right' P 'EXPORT pdf bgcover' P @f MomentBridgeExportProbePdf.swift \
+   'pdf_bgimg_absent_control' P @f MomentExportContext.swift 'EXPORT bg fid=' P @f MomentExportPdf.swift \
+   'hasBgLayer' P @f MomentDiagCoverage.swift '"EXPORT bg"' P; then
   ok "PR234-13 背景覆盖探针与记行（夹具 + 四检查 + 双记行 + 锚登记）"
 else
   bad "PR234-13 背景覆盖探针与记行缺件"
 fi
 echo "[234g] 背景画布全域根治（fix_pdf_bgcanvas_20261204，用户 2026-12-04 三报 + 问题矩阵：PDF 三形态短篇只盖内容高、HTML 只有背景图止于内容尾——代码层定因 C1–C4：背景绘画盒恒等于内容盒、画布（页框/视口）无人任绘画者；根治收敛快照构造单点：包装层本体任绘画者 + 画布域双面定义（PR234-9 改判）、PdfMaker 纸面按格式化器页数收敛至单页、合并包装层仅打印面任尾部绘画者；探针补短篇四形态矩阵 + 合并尾部 + HTML 几何三面检测路，判读以真机实篇为准、静态绿不冒充）"
-# PR234-14 背景矩阵检测路（短夹具四形态 +
-# 落位改判（2026-12-07 SZ216）：htmlBgFillChecks
-# 迁 Pixel 册，相关腿改指该册。
-# 页底判读 + 合并判读 + HTML 几何量测 +
-# 记行锚登记）
-if has 'bgShortVariants' MomentBridgeExportProbeFixture.swift \
-   && has 'func makeBgShortContext(' MomentBridgeExportProbeFixture.swift \
-   && has 'func makeBgTinyContext(' MomentBridgeExportProbeFixture.swift \
-   && has 'func pdfBgShortChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_bgs_' MomentBridgeExportProbeBg.swift \
-   && has 'func pdfMergedBgChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'func htmlBgFillChecks(' MomentBridgeExportProbePixel.swift \
-   && has 'html_bgfill_image' MomentBridgeExportProbePixel.swift \
-   && has 'export-probe-bgs-' MomentBridgeExportProbe.swift \
-   && has 'export-probe-merged.pdf' MomentBridgeExportProbe.swift \
-   && has 'EXPORT pdf bgshort' MomentBridgeExportProbeBg.swift \
-   && has 'EXPORT html bgfill' MomentBridgeExportProbePixel.swift \
-   && has '"EXPORT pdf bgshort"' MomentDiagCoverage.swift \
-   && has '"EXPORT html bgfill"' MomentDiagCoverage.swift; then
+# PR234-14 背景矩阵检测路（短夹具四形态 +落位改判（2026-12-07 SZ216）：htmlBgFillChecks迁 Pixel 册，
+# 相关腿改指该册。页底判读 + 合并判读 + HTML 几何量测 +记行锚登记）
+if census @f MomentBridgeExportProbeFixture.swift 'bgShortVariants' P 'func makeBgShortContext(' P \
+   'func makeBgTinyContext(' P @f MomentBridgeExportProbeBg.swift 'func pdfBgShortChecks(' P 'pdf_bgs_' P \
+   'func pdfMergedBgChecks(' P 'EXPORT pdf bgshort' P @f MomentBridgeExportProbePixel.swift \
+   'func htmlBgFillChecks(' P 'html_bgfill_image' P 'EXPORT html bgfill' P @f MomentBridgeExportProbe.swift \
+   'export-probe-bgs-' P 'export-probe-merged.pdf' P @f MomentDiagCoverage.swift '"EXPORT pdf bgshort"' P \
+   '"EXPORT html bgfill"' P; then
   ok "PR234-14 背景矩阵检测路（短篇四形态 + 合并尾部 + HTML 几何）"
 else
   bad "PR234-14 背景矩阵检测路缺件"
 fi
-# PR234-15 纸面收敛与合并尾部绘画者（页数
-# 收敛有界迭代 + rawpages 记行 + 合并包装
-# 层打印面规则 + --merged-tail 单点）
-if has 'pageH \*= CGFloat(n)' MomentExportPdf.swift \
-   && has 'rawpages=' MomentExportPdf.swift \
-   && has 'moment-export-merged' MomentExportHtml.swift \
-   && has '--merged-tail' MomentExportHtml.swift \
-   && has '.moment-export-merged{' MomentExportHtml.swift; then
+# PR234-15 纸面收敛与合并尾部绘画者（页数收敛有界迭代 + rawpages 记行 + 合并包装层打印面规则 +
+# --merged-tail 单点）
+if census @f MomentExportPdf.swift 'pageH \*= CGFloat(n)' P 'rawpages=' P @f MomentExportHtml.swift \
+   'moment-export-merged' P '--merged-tail' P '.moment-export-merged{' P; then
   ok "PR234-15 纸面收敛与合并尾部绘画者（收敛迭代 + merged-tail）"
 else
   bad "PR234-15 纸面收敛与合并尾部绘画者缺件"
 fi
 echo "[234h] 导出背景覆盖补齐（fix_pdf_bgcanvas_20261204 覆盖普查，用户 2026-12-04 16:44 令：盲区当线补齐、不作降级判读借口——背景图未解析静默降级补记行、纯色形态上下文侧记行新立、DiagCoverage 导出条目锚集补 EXPORT ctx/bg missing/bgshort/html bgfill/mergedbg 五锚；文件清单 MomentExportContext.swift 原已在册、WIP 误加重复条目已于收官复核清零）"
-# PR234-16 覆盖补齐记行（ctx 形态行 + bg
-# missing 降级行 + 登记三件）
-if has 'EXPORT ctx form=' MomentExportContext.swift \
-   && has 'EXPORT bg missing' MomentExportContext.swift \
-   && has '"MomentExportContext.swift"' MomentDiagCoverage.swift \
-   && has '"EXPORT ctx"' MomentDiagCoverage.swift \
-   && has '"EXPORT bg missing"' MomentDiagCoverage.swift; then
+# PR234-16 覆盖补齐记行（ctx 形态行 + bg missing 降级行 + 登记三件）
+if census @f MomentExportContext.swift 'EXPORT ctx form=' P 'EXPORT bg missing' P @f \
+   MomentDiagCoverage.swift '"MomentExportContext.swift"' P '"EXPORT ctx"' P '"EXPORT bg missing"' P; then
   ok "PR234-16 覆盖补齐记行（ctx 形态行 + missing 记行 + 清单登记）"
 else
   bad "PR234-16 覆盖补齐记行缺件"
 fi
-# PR234-17 背景覆盖采样框改判与刺激自检
-# （fix_pdf_bgimg_probe_caliber：页框分数取
-# 点改文档框取点——底缘/右缘由渲染像素自扫
-# 定界；夹具图完好形态特征段 + 刺激自解码
-if has 'pdf_bgimg_stimulus' MomentBridgeExportProbeBg.swift \
-   && has 'docFrame' MomentBridgeExportProbeBg.swift \
-   && has 'bottomPoints' MomentBridgeExportProbeBg.swift \
-   && has 'frameMatch' MomentBridgeExportProbeBg.swift \
-   && has 'renderInfoBg' MomentBridgeExportProbe.swift \
-   && has 'EQVR42u3SQQ0AAAgDsSnB' MomentBridgeExportProbeFixture.swift; then
+# PR234-17 背景覆盖采样框改判与刺激自检（fix_pdf_bgimg_probe_caliber：页框分数取点改文档框取点——
+# 底缘/右缘由渲染像素自扫定界；夹具图完好形态特征段 + 刺激自解码
+if census @f MomentBridgeExportProbeBg.swift 'pdf_bgimg_stimulus' P 'docFrame' P 'bottomPoints' P \
+   'frameMatch' P @f MomentBridgeExportProbe.swift 'renderInfoBg' P @f MomentBridgeExportProbeFixture.swift \
+   'EQVR42u3SQQ0AAAgDsSnB' P; then
   ok "PR234-17 背景覆盖采样框改判（文档框取点 + 刺激自检 + 背景制读数）"
 else
   bad "PR234-17 背景覆盖采样框改判缺件"
 fi
-# PR234-18 纸面框量测与 @page 边距清零
-# （fix_pdf_side_white：@page margin:0 在位
-# 且 16mm 退役——绘画域 = 纸面全框的定义
-# 点；paperFrame 背景色四边扫描 + 纸面检查
-# 接入 tall/短篇四形态 + 窄化负对照 stage
-if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
-   && ! grep -q 'margin:16mm' MomentExportStyles.swift \
-   && has 'func paperFrame(' MomentBridgeExportProbeBg.swift \
-   && has 'func pdfPaperFrameCheck(' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_bgimg_paper_frame' MomentBridgeExportProbeBg.swift \
-   && has 'func pdfPaperNarrowControlChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_paper_narrow_control' MomentBridgeExportProbeBg.swift \
-   && has 'runPaperNarrowStage' MomentBridgeExportProbe.swift \
-   && has 'EXPORT pdf paperframe' MomentBridgeExportProbeBg.swift \
-   && has '"EXPORT pdf paperframe"' MomentDiagCoverage.swift; then
+# PR234-18 纸面框量测与 @page 边距清零（fix_pdf_side_white：@page margin:0 在位且 16mm 退役——绘画域
+# = 纸面全框的定义点；paperFrame 背景色四边扫描 + 纸面检查接入 tall/短篇四形态 + 窄化负对照 stage
+if census @f MomentExportStyles.swift '@page{size:auto;margin:0}' P 'margin:16mm' A @f \
+   MomentBridgeExportProbeBg.swift 'func paperFrame(' P 'func pdfPaperFrameCheck(' P 'pdf_bgimg_paper_frame' \
+   P 'func pdfPaperNarrowControlChecks(' P 'pdf_paper_narrow_control' P 'EXPORT pdf paperframe' P @f \
+   MomentBridgeExportProbe.swift 'runPaperNarrowStage' P @f MomentDiagCoverage.swift \
+   '"EXPORT pdf paperframe"' P; then
   ok "PR234-18 纸面框量测与 @page 边距清零（四边扫描 + 窄化负对照）"
 else
   bad "PR234-18 纸面框量测与 @page 边距清零缺件"
 fi
 
 echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 2026-12-04 升格全面统一收敛：@page margin 在 114 前一职二用——既是背景绘画盒的边距输入、又是内容总内缩的提供者之一；side_white 线只按背景环一职归零，0.9.115 装机实报内容列贴左缘（总内缩 61.35→16、列宽仍旧盒宽、右侧空带），且纸面框只守背景、内容几何无守而全绿出厂。收敛：每个几何量只留一个提供者——背景出血 = .moment-export-page 绘画域 + @page margin:0（PR234-18 守）；内容横向总内缩（打印面）= shell padding 单点 calc(16mm + 16px)，总量守恒 61.35；屏面内缩 = 同一 shell padding 的屏面值 16px；纵向 = 高度链 + 两面同值 24/40。双面守 = 纸面框（背景）+ 内容带量测（内容列），HTML/PDF 两出口、单栏/双栏同守）【2026-12-05 fix_export_fidelity_full 再改判：61.35 量尺经 117 装机被用户判退，总判据换编辑页宽比例（内缩 16/393、列宽 361/393）——提供者唯一性不变（shell padding-inline 4.0712% 两面同值、自绘 margin 同式），改判锁见 PR234-4/19/21/26/27】"
-# PR234-19 内缩提供者收敛单点（打印面 calc
-# 在位 + @page margin:0 与之成对 + shell 规
-# 则全仓恰三处（屏面基规/窄屏面/打印面）
-# 且组装层零 shell 规则——平行提供者无共
-if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
-   && has 'padding:0 4.0712% 40px' MomentExportStyles.swift \
-   && [ "$(grep -c 'moment-export-shell{' MomentExportStyles.swift)" = 2 ] \
-   && [ "$(grep -c 'moment-export-shell{' MomentExportHtml.swift)" = 0 ]; then
+# PR234-19 内缩提供者收敛单点（打印面 calc在位 + @page margin:0 与之成对 + shell
+# 规则全仓恰三处（屏面基规/窄屏面/打印面）且组装层零 shell 规则——平行提供者无共
+if census @f MomentExportStyles.swift '@page{size:auto;margin:0}' P 'padding:0 4.0712% 40px' P \
+   'moment-export-shell{' =2 @f MomentExportHtml.swift 'moment-export-shell{' =0; then
   ok "PR234-19 内容内缩收敛单点（比例 padding + @page 0 成对 + shell 规则恰两处）"
 else
   bad "PR234-19 内容内缩收敛单点缺件"
 fi
-# PR234-20 内容列几何双面守覆盖（PDF 代码
-# 落位改判（2026-12-07 SZ216）：htmlGeoChecks 迁
-# Pixel 册，相关腿改指该册。
-# 带量测 + 单/双栏判读 + 加宽负对照 + HTML
-# JS rect 量测三读 + geo stage 接线 + 夹具
-# + geoband 记行锚双登记）
-if has 'func codeBandFrame(' MomentBridgeExportProbeBg.swift \
-   && has 'func pdfGeoBandChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_geo_band_columns' MomentBridgeExportProbeBg.swift \
-   && has 'func pdfGeoNarrowControlChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'EXPORT pdf geoband' MomentBridgeExportProbeBg.swift \
-   && has 'func htmlGeoChecks(' MomentBridgeExportProbePixel.swift \
-   && has 'html_geo_band' MomentBridgeExportProbePixel.swift \
-   && has 'html_geo_columns' MomentBridgeExportProbePixel.swift \
-   && has 'html_geo_narrow_control' MomentBridgeExportProbePixel.swift \
-   && has 'runGeoStage' MomentBridgeExportProbe.swift \
-   && has 'ProbeGeoMeasurer' MomentBridgeExportProbePixel.swift \
-   && has 'makeGeoContext' MomentBridgeExportProbeFixture.swift \
-   && has '"EXPORT pdf geoband"' MomentDiagCoverage.swift \
-   && has '"EXPORT html geoband"' MomentDiagCoverage.swift; then
+# PR234-20 内容列几何双面守覆盖（PDF 代码落位改判（2026-12-07 SZ216）：htmlGeoChecks 迁Pixel 册，
+# 相关腿改指该册。带量测 + 单/双栏判读 + 加宽负对照 + HTML JS rect 量测三读 + geo stage 接线 +
+# 夹具+ geoband 记行锚双登记）
+if census @f MomentBridgeExportProbeBg.swift 'func codeBandFrame(' P 'func pdfGeoBandChecks(' P \
+   'pdf_geo_band_columns' P 'func pdfGeoNarrowControlChecks(' P 'EXPORT pdf geoband' P @f \
+   MomentBridgeExportProbePixel.swift 'func htmlGeoChecks(' P 'html_geo_band' P 'html_geo_columns' P \
+   'html_geo_narrow_control' P 'ProbeGeoMeasurer' P @f MomentBridgeExportProbe.swift 'runGeoStage' P @f \
+   MomentBridgeExportProbeFixture.swift 'makeGeoContext' P @f MomentDiagCoverage.swift \
+   '"EXPORT pdf geoband"' P '"EXPORT html geoband"' P; then
   ok "PR234-20 内容几何双面守覆盖（带量测 + 双栏 + 负对照 + HTML 三读 + 锚登记）"
 else
   bad "PR234-20 内容几何双面守覆盖缺件"
 fi
-# PR234-21 自绘边距规格绑定（fix_export_geo_
-# converge2，用户 2026-12-04 裁两笔登记欠账
-# 不留置）：自绘 margin 由平行值 45 改判收敛
-# 规格同账表达式 45.35 + 16——与打印面 calc
-if has 'static let margin: CGFloat = pageW \* 16 / 393' MomentExportPdfDraw.swift \
-   && [ "$(grep -c '45.35' MomentExportPdfDraw.swift)" = 0 ] \
-   && [ "$(grep -c 'static let margin: CGFloat = 45$' MomentExportPdfDraw.swift)" = 0 ] \
-   && has 'padding:0 4.0712% 40px' MomentExportStyles.swift; then
+# PR234-21 自绘边距规格绑定（fix_export_geo_converge2，用户 2026-12-04 裁两笔登记欠账不留置）：自绘
+# margin 由平行值 45 改判收敛规格同账表达式 45.35 + 16——与打印面 calc
+if census @f MomentExportPdfDraw.swift 'static let margin: CGFloat = pageW \* 16 / 393' P '45.35' =0 \
+   'static let margin: CGFloat = 45$' =0 @f MomentExportStyles.swift 'padding:0 4.0712% 40px' P; then
   ok "PR234-21 自绘边距规格绑定（编辑页比例同式 + CSS 单点成对 + 旧字面清零）"
 else
   bad "PR234-21 自绘边距规格绑定缺件"
 fi
-# PR234-22 自绘内容几何守覆盖（fix_export_
-# geo_converge2：双面守扩展到自绘出口——几
-# 何带判读 + 无带负对照 + 对照夹具 + stage
-# 接线 + draw geoband 记行锚登记）
-if has 'func pdfDrawGeoBandChecks(' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_draw_geo_band' MomentBridgeExportProbePdf.swift \
-   && has 'func pdfDrawGeoControlChecks(' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_draw_geo_noband_control' MomentBridgeExportProbePdf.swift \
-   && has 'EXPORT pdf draw geoband' MomentBridgeExportProbePdf.swift \
-   && has 'makeDrawGeoControlContext' MomentBridgeExportProbeFixture.swift \
-   && has 'final class DrawGeoStageRunner' MomentBridgeExportProbePdf.swift \
-   && has 'drawGeoRunner.run(' MomentBridgeExportProbe.swift \
-   && has '"EXPORT pdf draw geoband"' MomentDiagCoverage.swift; then
+# PR234-22 自绘内容几何守覆盖（fix_export_geo_converge2：双面守扩展到自绘出口——几何带判读 +
+# 无带负对照 + 对照夹具 + stage接线 + draw geoband 记行锚登记）
+if census @f MomentBridgeExportProbePdf.swift 'func pdfDrawGeoBandChecks(' P 'pdf_draw_geo_band' P \
+   'func pdfDrawGeoControlChecks(' P 'pdf_draw_geo_noband_control' P 'EXPORT pdf draw geoband' P \
+   'final class DrawGeoStageRunner' P @f MomentBridgeExportProbeFixture.swift 'makeDrawGeoControlContext' P \
+   @f MomentBridgeExportProbe.swift 'drawGeoRunner.run(' P @f MomentDiagCoverage.swift \
+   '"EXPORT pdf draw geoband"' P; then
   ok "PR234-22 自绘内容几何守覆盖（带判读 + 无带对照 + 锚登记）"
 else
   bad "PR234-22 自绘内容几何守覆盖缺件"
 fi
-# PR234-23 纸面框负对照夹具形态（fix_export_
-# geo_converge2：对照有效性的构造点——body
-# 底色压白注入与包装层 80% 窄化成对在位 +
-# 定量带判据；原单窄包装层形态自始不成立
-if has 'body{background-color:' MomentBridgeExportProbe.swift \
-   && has '#ffffff !important}' MomentBridgeExportProbe.swift \
-   && has 'width:80%;margin-left:auto;' MomentBridgeExportProbe.swift \
-   && has 'f.left >= 0.07' MomentBridgeExportProbeBg.swift \
-   && has 'f.right <= 0.93' MomentBridgeExportProbeBg.swift; then
+# PR234-23 纸面框负对照夹具形态（fix_export_geo_converge2：对照有效性的构造点——
+# body底色压白注入与包装层 80% 窄化成对在位 +定量带判据；原单窄包装层形态自始不成立
+if census @f MomentBridgeExportProbe.swift 'body{background-color:' P '#ffffff !important}' P \
+   'width:80%;margin-left:auto;' P @f MomentBridgeExportProbeBg.swift 'f.left >= 0.07' P 'f.right <= 0.93' P; then
   ok "PR234-23 纸面框负对照夹具形态（压白 + 窄化成对 + 定量带）"
 else
   bad "PR234-23 纸面框负对照夹具形态缺件"
 fi
-# PR234-24 待办行几何守覆盖（fix_export_todo_
-# inset_20261204：用户 116 装机实报面补检测
-# 路——待办行量测器 + 期望推导 + 双面判读 +
-# 双面负对照 + 无待办夹具 + HTML 直读判读 +
-if has 'func todoRowFrame(' MomentBridgeExportProbePdf.swift \
-   && has 'func todoGeoExpect(' MomentBridgeExportProbePdf.swift \
-   && has 'func pdfTodoGeoChecks(' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_draw_todo_geo' MomentBridgeExportProbePdf.swift \
-   && has 'func pdfTodoGeoControlChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'pdf_todo_geo_control' MomentBridgeExportProbeBg.swift \
-   && has 'func htmlTodoGeoChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'html_todo_geo' MomentBridgeExportProbe.swift \
-   && has 'makeGeoNoTodoContext' MomentBridgeExportProbeFixture.swift \
-   && has 'DrawGeoStageRunner' MomentBridgeExportProbePdf.swift \
-   && has '"EXPORT pdf todogeo"' MomentDiagCoverage.swift \
-   && has '"EXPORT html todogeo"' MomentDiagCoverage.swift \
-   && has '"EXPORT pdf draw todogeo"' MomentDiagCoverage.swift; then
+# PR234-24 待办行几何守覆盖（fix_export_todo_inset_20261204：用户 116 装机实报面补检测路——
+# 待办行量测器 + 期望推导 + 双面判读 +双面负对照 + 无待办夹具 + HTML 直读判读 +
+if census @f MomentBridgeExportProbePdf.swift 'func todoRowFrame(' P 'func todoGeoExpect(' P \
+   'func pdfTodoGeoChecks(' P 'pdf_draw_todo_geo' P 'DrawGeoStageRunner' P @f \
+   MomentBridgeExportProbeBg.swift 'func pdfTodoGeoControlChecks(' P 'pdf_todo_geo_control' P \
+   'func htmlTodoGeoChecks(' P @f MomentBridgeExportProbe.swift 'html_todo_geo' P @f \
+   MomentBridgeExportProbeFixture.swift 'makeGeoNoTodoContext' P @f MomentDiagCoverage.swift \
+   '"EXPORT pdf todogeo"' P '"EXPORT html todogeo"' P '"EXPORT pdf draw todogeo"' P; then
   ok "PR234-24 待办行几何守覆盖（量测 + 双面判读 + 双面负对照 + HTML 直读 + 锚登记）"
 else
   bad "PR234-24 待办行几何守覆盖缺件"
 fi
-# PR234-25 窄对照期望改判锁（fix_export_todo_
-# inset_20261204，R51 血统见 Bg 判读头注）：
-# 打印面窄对照判据 = 双侧定量带 [0.170,
-# 0.225]、旧单侧 ≥0.20 字面在 Bg 册清零
-if has 'f.left >= 0.170' MomentBridgeExportProbeBg.swift \
-   && has 'f.left <= 0.225' MomentBridgeExportProbeBg.swift \
-   && [ "$(grep -c 'seen = f.left >= 0.20' MomentBridgeExportProbeBg.swift)" = 0 ]; then
+# PR234-25 窄对照期望改判锁（fix_export_todo_inset_20261204，R51 血统见 Bg 判读头注）：
+# 打印面窄对照判据 = 双侧定量带 [0.170,0.225]、旧单侧 ≥0.20 字面在 Bg 册清零
+if census @f MomentBridgeExportProbeBg.swift 'f.left >= 0.170' P 'f.left <= 0.225' P 'seen = f.left >= 0.20' \
+   =0; then
   ok "PR234-25 窄对照期望改判（双侧定量带 + 旧字面清零）"
 else
   bad "PR234-25 窄对照期望改判缺件"
 fi
-# PR234-26 待办规格收敛锁（fix_export_todo_
-# inset_20261204：两导出面待办度量收敛编辑
-# 页单点的构造点——CSS 槽 44/圆 ::before/
-# --todo-d 派生/居中/删除线 + 自绘文 +62/
-if has '--todo-d' MomentExportStyles.swift \
-   && has '.note-todo{display:flex;gap:2.7701%;align-items:center' MomentExportStyles.swift \
-   && has 'todo-checkbox::before' MomentExportStyles.swift \
-   && has 'width:12.1884%;aspect-ratio:1/1' MomentExportStyles.swift \
-   && has 'text-decoration:line-through' MomentExportStyles.swift \
-   && has 'todoD' MomentExportPdfDrawMedia.swift \
-   && has 'parseVW' MomentExportPdfDrawMedia.swift \
-   && has 'colX + 62 \* k' MomentExportPdfDrawBlocks.swift \
-   && has 'colW - 70 \* k' MomentExportPdfDrawBlocks.swift \
-   && [ "$(grep -c 'width:44px;height:44px' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'width:20px;height:20px' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'colX + 30' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
+# PR234-26 待办规格收敛锁（fix_export_todo_inset_20261204：两导出面待办度量收敛编辑页单点的构造点——
+# CSS 槽 44/圆 ::before/--todo-d 派生/居中/删除线 + 自绘文 +62/
+if census @f MomentExportStyles.swift '--todo-d' P '.note-todo{display:flex;gap:2.7701%;align-items:center' \
+   P 'todo-checkbox::before' P 'width:12.1884%;aspect-ratio:1/1' P 'text-decoration:line-through' P \
+   'width:44px;height:44px' =0 'width:20px;height:20px' =0 @f MomentExportPdfDrawMedia.swift 'todoD' P \
+   'parseVW' P @f MomentExportPdfDrawBlocks.swift 'colX + 62 \* k' P 'colW - 70 \* k' P 'colX + 30' =0; then
   ok "PR234-26 待办规格收敛（双面比例同式 + --todo-d cqw 单点 + 旧字面清零）"
 else
   bad "PR234-26 待办规格收敛缺件"
 fi
-# PR234-27 编辑页比例制总锁（fix_export_
-# fidelity_full_20261205 新增，R51）：本批
-# 机制 = 导出横向几何单点比例化——判据构
-# 造点成套在位（页眉 calc 栈 + chrome 比
-if has 'calc(21.6285cqw' MomentExportStyles.swift \
-   && has 'width:11.7048%;aspect-ratio:1/1' MomentExportStyles.swift \
-   && has 'width:26.7658%;aspect-ratio:1/1' MomentExportStyles.swift \
-   && has 'var scaleK: CGFloat' MomentExportPdfDraw.swift \
-   && has '85 \* (PdfDrawEngine.pageW' MomentExportPdfDrawMedia.swift \
-   && has '78 / 393' MomentBridgeExportProbePdf.swift \
-   && [ "$(grep -c 'let base = draw' MomentBridgeExportProbePdf.swift)" = 0 ] \
-   && [ "$(grep -c 'bandLeft \* (base' MomentBridgeExportProbePdf.swift)" = 0 ] \
-   && [ "$(grep -c 'padding:24px 16px 40px' MomentExportStyles.swift)" = 0 ]; then
+# PR234-27 编辑页比例制总锁（fix_export_fidelity_full_20261205 新增，R51）：本批机制 =
+# 导出横向几何单点比例化——判据构造点成套在位（页眉 calc 栈 + chrome 比
+if census @f MomentExportStyles.swift 'calc(21.6285cqw' P 'width:11.7048%;aspect-ratio:1/1' P \
+   'width:26.7658%;aspect-ratio:1/1' P 'padding:24px 16px 40px' =0 @f MomentExportPdfDraw.swift \
+   'var scaleK: CGFloat' P @f MomentExportPdfDrawMedia.swift '85 \* (PdfDrawEngine.pageW' P @f \
+   MomentBridgeExportProbePdf.swift '78 / 393' P 'let base = draw' =0 'bandLeft \* (base' =0; then
   ok "PR234-27 编辑页比例制总锁（双面比例构造 + 期望编辑页推导 + 旧量尺清零）"
 else
   bad "PR234-27 编辑页比例制总锁缺件"
 fi
-# PR234-28 打印面量尺与待办绘画序锁
-# （fix_export_print_scale_20261205 +
-# fix_export_todo_check_20261205，R51 新
-# 立）：机制两件——① 横向量尺 vw→cqw：
-if has 'container-type:inline-size' MomentExportStyles.swift \
-   && has 'container-type:inline-size' MomentExportHtml.swift \
-   && has '%.4fcqw' MomentExportStyles.swift \
-   && has 'grid-area:1/1' MomentExportStyles.swift \
-   && has '.todo-check{grid-area:1/1;position:relative}' MomentExportStyles.swift \
-   && has 'todo-check' MomentExportBlocks.swift \
-   && has 'pdf_todo_checked_glyph' MomentBridgeExportProbePixel.swift \
-   && has 'pdf_todo_unchecked_hollow' MomentBridgeExportProbePixel.swift \
-   && has 'pdf_header_back_left' MomentBridgeExportProbePixel.swift \
-   && has 'todoRowDiameter' MomentBridgeExportProbePdf.swift \
-   && has 'pdfTodoPixelChecks' MomentBridgeExportProbe.swift \
-   && [ "$(grep -c '[0-9]vw' MomentExportStyles.swift)" = 0 ] \
-   && [ "$(grep -c 'position:absolute;left:50%;top:50%' MomentExportStyles.swift)" = 0 ]; then
+# PR234-28 打印面量尺与待办绘画序锁（fix_export_print_scale_20261205
+# +fix_export_todo_check_20261205，R51 新立）：机制两件——① 横向量尺 vw→cqw：
+if census @f MomentExportStyles.swift 'container-type:inline-size' P '%.4fcqw' P 'grid-area:1/1' P \
+   '.todo-check{grid-area:1/1;position:relative}' P '[0-9]vw' =0 'position:absolute;left:50%;top:50%' =0 @f \
+   MomentExportHtml.swift 'container-type:inline-size' P @f MomentExportBlocks.swift 'todo-check' P @f \
+   MomentBridgeExportProbePixel.swift 'pdf_todo_checked_glyph' P 'pdf_todo_unchecked_hollow' P \
+   'pdf_header_back_left' P @f MomentBridgeExportProbePdf.swift 'todoRowDiameter' P @f \
+   MomentBridgeExportProbe.swift 'pdfTodoPixelChecks' P; then
   ok "PR234-28 打印面 cqw 量尺 + 待办绘画序 + 像素/页眉/圆径判读落位"
 else
   bad "PR234-28 打印面量尺/绘画序锁缺件"
 fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
-# SD237-1 渲染器落位与零 WebKit 耦合（自绘
-# 与打印面分立：禁 import WebKit、帧绘制经
-# CTFramesetter 单点、纸面常量在位）。
-if has 'final class PdfDrawMaker' MomentExportPdfDraw.swift \
-   && has 'final class PdfDrawFlow' MomentExportPdfDraw.swift \
-   && has 'CTFramesetterCreateFrame' MomentExportPdfDrawFlow.swift \
-   && has 'UIGraphicsBeginPDFContextToData' MomentExportPdfDraw.swift \
-   && [ "$(grep -c 'import WebKit' MomentExportPdfDraw.swift)" = 0 ] \
-   && [ "$(grep -c 'import WebKit' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
+# SD237-1 渲染器落位与零 WebKit 耦合（自绘与打印面分立：禁 import WebKit、帧绘制经CTFramesetter
+# 单点、纸面常量在位）。
+if census @f MomentExportPdfDraw.swift 'final class PdfDrawMaker' P 'final class PdfDrawFlow' P \
+   'UIGraphicsBeginPDFContextToData' P 'import WebKit' =0 @f MomentExportPdfDrawFlow.swift \
+   'CTFramesetterCreateFrame' P @f MomentExportPdfDrawBlocks.swift 'import WebKit' =0; then
   ok "SD237-1 自绘渲染器落位（Maker/Flow + CoreText 帧绘制 + 零 WebKit）"
 else
   bad "SD237-1 自绘渲染器落位缺件"
 fi
-# SD237-2 主题单源与归因复用（色/半径经令牌、
-# 计算标量经 ExportTheme.vars、runs 归因经
-# 编辑面 Marks 单点——禁自绘侧另抄规格）。
-if has 'ExportTheme.vars' MomentExportPdfDrawMedia.swift \
-   && has 'Marks.attributed' MomentExportPdfDrawBlocks.swift \
-   && has 'Marks.withRhythm' MomentExportPdfDrawBlocks.swift \
-   && has 'Marks.baseFont' MomentExportPdfDrawBlocks.swift; then
+# SD237-2 主题单源与归因复用（色/半径经令牌、计算标量经 ExportTheme.vars、runs 归因经编辑面 Marks
+# 单点——禁自绘侧另抄规格）。
+if census @f MomentExportPdfDrawMedia.swift 'ExportTheme.vars' P @f MomentExportPdfDrawBlocks.swift \
+   'Marks.attributed' P 'Marks.withRhythm' P 'Marks.baseFont' P; then
   ok "SD237-2 自绘主题单源（vars 解析 + Marks 归因复用）"
 else
   bad "SD237-2 自绘主题单源缺件"
 fi
-# SD237-3 Diag 记行与覆盖登记（成功/失败两
-# 行 + DiagCoverage 锚与决策键双登记）。
-if has 'EXPORT pdf draw' MomentExportPdfDraw.swift \
-   && has 'PDF draw failed' MomentExportPdfDraw.swift \
-   && has '"EXPORT pdf draw"' MomentDiagCoverage.swift \
-   && has '"PDF draw failed"' MomentDiagCoverage.swift \
-   && has 'MomentExportPdfDraw.swift' MomentDiagCoverage.swift \
-   && has 'MomentExportPdfDrawBlocks.swift' MomentDiagCoverage.swift; then
+# SD237-3 Diag 记行与覆盖登记（成功/失败两行 + DiagCoverage 锚与决策键双登记）。
+if census @f MomentExportPdfDraw.swift 'EXPORT pdf draw' P 'PDF draw failed' P @f MomentDiagCoverage.swift \
+   '"EXPORT pdf draw"' P '"PDF draw failed"' P 'MomentExportPdfDraw.swift' P \
+   'MomentExportPdfDrawBlocks.swift' P; then
   ok "SD237-3 自绘 Diag 记行与覆盖登记"
 else
   bad "SD237-3 自绘 Diag 记行与覆盖登记缺件"
 fi
-# SD237-4 探针小样接线（切片夹具 + 普查期
-# 望集单点 + 六检查 + 第四制串行接线）。
-if has 'makeDrawSliceContext' MomentBridgeExportProbeFixture.swift \
-   && has 'drawCensusFragments' MomentBridgeExportProbeFixture.swift \
-   && has 'drawCensusFragments' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_draw_census' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_draw_bg_lastpage' MomentBridgeExportProbePdf.swift \
-   && has 'PdfDrawMaker' MomentBridgeExportProbe.swift \
-   && has 'export-probe-draw.pdf' MomentBridgeExportProbe.swift; then
+# SD237-4 探针小样接线（切片夹具 + 普查期望集单点 + 六检查 + 第四制串行接线）。
+if census @f MomentBridgeExportProbeFixture.swift 'makeDrawSliceContext' P 'drawCensusFragments' P @f \
+   MomentBridgeExportProbePdf.swift 'drawCensusFragments' P 'pdf_draw_census' P 'pdf_draw_bg_lastpage' P @f \
+   MomentBridgeExportProbe.swift 'PdfDrawMaker' P 'export-probe-draw.pdf' P; then
   ok "SD237-4 自绘探针小样接线（夹具 + 普查 + 六检查 + 第四制）"
 else
   bad "SD237-4 自绘探针小样接线缺件"
 fi
-# SD237-5 渲染线程与产物守门（fix_pdf_draw_
-# probe_chain：Maker 恒主线程 + 引擎 CGPDF
-# 页数对账守门、invalid-output 失败行落点；
-# 负对照 = 文件内 DispatchQueue.global 零命
-# 判据沿革（2026-12-07）：失败行自固定串改为
-# DispatchQueue.global 负对照。
+# SD237-5 渲染线程与产物守门（fix_pdf_draw_probe_chain：Maker 恒主线程 + 引擎 CGPDF页数对账守门、
+# invalid-output 失败行落点；负对照 = 文件内 DispatchQueue.global 零命判据沿革（2026-12-07）：
+# 失败行自固定串改为DispatchQueue.global 负对照。
 if python3 - <<'PYEOF'
 import sys
 src = open("MomentExportPdfDraw.swift", encoding="utf-8").read()
@@ -3790,86 +3466,65 @@ then
 else
   bad "SD237-5 自绘主线程渲染与产物守门缺件"
 fi
-# SD237-6 检查层失败分段与普查记行（六项
-# no-pdf 旧形三态塌一 + 普查行 guard 后失
-# 落——detail 分段带字节、失败分支普查行同
-# 落，断点 Diag 单面可读）。
-if has 'no-pdf:' MomentBridgeExportProbePdf.swift \
-   && has 'censusMissing=na' MomentBridgeExportProbePdf.swift \
-   && has 'stage=' MomentBridgeExportProbePdf.swift; then
+# SD237-6 检查层失败分段与普查记行（六项no-pdf 旧形三态塌一 + 普查行 guard 后失落——detail
+# 分段带字节、失败分支普查行同落，断点 Diag 单面可读）。
+if census @f MomentBridgeExportProbePdf.swift 'no-pdf:' P 'censusMissing=na' P 'stage=' P; then
   ok "SD237-6 自绘检查失败分段与普查记行"
 else
   bad "SD237-6 自绘检查失败分段与普查记行缺件"
 fi
-# SD237-7 字节成形序（fix_pdf_draw_invalid_
-# bytes 装机定因：renderAll 旧形 defer End +
-# return buf as Data——返回值先于 defer 物
-# 化，NSMutableData→Data 快照取到 End 前未
-# 先于取数；负对照 = defer End 形态零命中）。
+# SD237-7 字节成形序（fix_pdf_draw_invalid_bytes 装机定因：renderAll 旧形 defer End +return buf as
+# Data——返回值先于 defer 物化，NSMutableData→Data 快照取到 End 前未先于取数；负对照 = defer End
+# 形态零命中）。
 sd7body=$(awk '/func renderAll\(\)/{f=1} f{print} f&&/^    }$/{exit}' MomentExportPdfDraw.swift)
 sd7end=$(printf '%s\n' "$sd7body" | grep -n 'UIGraphicsEndPDFContext()' | head -1 | cut -d: -f1)
 sd7ret=$(printf '%s\n' "$sd7body" | grep -n 'return buf as Data' | head -1 | cut -d: -f1)
-if [ -n "$sd7end" ] && [ -n "$sd7ret" ] \
-   && [ "$sd7end" -lt "$sd7ret" ] \
-   && [ "$(grep -c 'defer { UIGraphicsEndPDFContext() }' MomentExportPdfDraw.swift)" = 0 ]; then
+if census @f MomentExportPdfDraw.swift 'defer { UIGraphicsEndPDFContext() }' =0 && [ -n "$sd7end" ] \
+   && [ -n "$sd7ret" ] && [ "$sd7end" -lt "$sd7ret" ]; then
   ok "SD237-7 自绘字节成形序（End 先于取数 + defer 形态零命中）"
 else
   bad "SD237-7 自绘字节成形序缺件"
 fi
 
 echo "[235] 诊断存储残留治理（audit_diag_web_remnants_20261204，用户 2026-12-04 实问「为什么原来旧版 Web 的诊断还残留」；普查定性：DiagLog 存量自 0.8.0 落地起无格式版本标、loadIfNeeded 无条件解码全部存量，历代已退役记行只能以存储形态留在 60 份归档里被现行诊断页原样展示——残留正体是原生旧版本条目（全仓历史关键词普查证明原生发射面从未有 Web 存储时代记行：双写/IDB/dualwatch/serviceWorker 零命中）；治理四件：① DiagLog 存储格式版本门（v2 标记，无标/异标一次性清存量 + 审计行入新账首行、Diag 账面可审计）；② 启动哨兵旧 UserDefaults 三键一次性收口（0.9.45 迁文件后写方退役，load 两路读毕必删、迁移自灭）；③ ErrBadge loc 死字段删除（Web 形态、原生恒空、K22-9 同笔改判）；④ 备份旧键 backupOps 孤儿清理（0.6.x 字符串数组键、V2 取代后读方退役，唯一读口在位即删）。ErrBadge 本体为内存态、重启即清（用户 2026-11-26 裁定设计，非残留）；本组归静态段（纯源码扫描））"
-# DG235-1 格式门落位（版本常量 + 标记文件 +
-# 清理函数 + 调用点在 loadIfNeeded 内且先于
-# 存量首读 + 清理删两文件）
+# DG235-1 格式门落位（版本常量 + 标记文件 +清理函数 + 调用点在 loadIfNeeded 内且先于存量首读 +
+# 清理删两文件）
 DG235_CALL=$(grep -n '^        purgeLegacyStoreIfNeeded()$' MomentDiag.swift | head -1 | cut -d: -f1)
 DG235_STORED=$(grep -n 'let stored: \[DiagEntry\] = read(todayPath)' MomentDiag.swift | head -1 | cut -d: -f1)
-if has 'static let storeFormatVersion = 2' MomentDiag.swift \
-   && has 'store-format.txt' MomentDiag.swift \
-   && has 'private func purgeLegacyStoreIfNeeded()' MomentDiag.swift \
-   && [ -n "$DG235_CALL" ] && [ -n "$DG235_STORED" ] \
-   && [ "$DG235_CALL" -lt "$DG235_STORED" ] \
-   && has 'removeItem(atPath: todayPath)' MomentDiag.swift \
-   && has 'removeItem(atPath: archivePath)' MomentDiag.swift; then
+if census @f MomentDiag.swift 'static let storeFormatVersion = 2' P 'store-format.txt' P \
+   'private func purgeLegacyStoreIfNeeded()' P 'removeItem(atPath: todayPath)' P \
+   'removeItem(atPath: archivePath)' P && [ -n "$DG235_CALL" ] && [ -n "$DG235_STORED" ] \
+   && [ "$DG235_CALL" -lt "$DG235_STORED" ]; then
   ok "DG235-1 Diag 存储格式门（v2 标记 + 解码前验标 + 清两文件）"
 else
   bad "DG235-1 Diag 存储格式门缺件或调用序漂移（call=$DG235_CALL stored=$DG235_STORED）"
 fi
-# DG235-2 审计落账 + 覆盖登记（审计行模板在
-# DiagLog 本体、计数暂存面在位、新锚入
-# DiagCoverage diag 条目）
-if has 'DIAG store legacy purge today=' MomentDiag.swift \
-   && has 'legacyPurgeAudit' MomentDiag.swift \
-   && has '"DIAG store legacy purge"' MomentDiagCoverage.swift; then
+# DG235-2 审计落账 + 覆盖登记（审计行模板在DiagLog 本体、计数暂存面在位、新锚入DiagCoverage diag
+# 条目）
+if census @f MomentDiag.swift 'DIAG store legacy purge today=' P 'legacyPurgeAudit' P @f \
+   MomentDiagCoverage.swift '"DIAG store legacy purge"' P; then
   ok "DG235-2 清理审计行 + DiagCoverage 新锚登记"
 else
   bad "DG235-2 清理审计行或覆盖登记缺失"
 fi
-# DG235-3 哨兵旧键收口（删除点在位 + 旧键字
-# 面量只许存于 Launch 本体与 Lang 存量判据名
-# 列表两文件 + 全仓无写方）
-if has 'removeLegacyDefaults' MomentLaunch.swift \
-   && has 'removeObject(forKey: k)' MomentLaunch.swift \
+# DG235-3 哨兵旧键收口（删除点在位 + 旧键字面量只许存于 Launch 本体与 Lang 存量判据名列表两文件 +
+# 全仓无写方）
+if census @f MomentLaunch.swift 'removeLegacyDefaults' P 'removeObject(forKey: k)' P \
    && [ "$(grep -l '"launchInProgress"' *.swift | sort | tr '\n' ' ')" = "MomentLang.swift MomentLaunch.swift " ] \
    && [ "$(grep -cE 'set\([^)]*forKey: "(launchInProgress|launchStep|launchCrashStreak)"' *.swift | grep -v ':0' | wc -l | tr -d ' ')" = 0 ]; then
   ok "DG235-3 哨兵旧 UserDefaults 三键收口（删点在位 + 无写方 + 字面量两文件）"
 else
   bad "DG235-3 哨兵旧键收口漂移"
 fi
-# DG235-4 负对照：ErrBadge loc 死字段零残留
-# （字段/构造实参/面板读点三形态全清；回潮
-# 任一即红）
-if [ "$(grep -c 'var loc: String' MomentDiag.swift)" = 0 ] \
-   && [ "$(grep -c 'loc: \"\"' MomentDiag.swift)" = 0 ] \
-   && [ "$(grep -c 'e\.loc' MomentDiag.swift)" = 0 ]; then
+# DG235-4 负对照：ErrBadge loc 死字段零残留（字段/构造实参/面板读点三形态全清；回潮任一即红）
+if census @f MomentDiag.swift 'var loc: String' =0 'loc: \"\"' =0 'e\.loc' =0; then
   ok "DG235-4 ErrBadge loc 死字段零残留（负对照）"
 else
   bad "DG235-4 ErrBadge loc 死字段回潮"
 fi
-# DG235-5 备份旧键孤儿清理（0.6.x 的
-# "backupOps" 字符串数组键，V2 取代后读方
-# 退役）：删点在唯一读口 loadOps、旧键字面
-# 量只许存于 MomentLibraryBackup.swift 一
-if has 'removeObject(forKey: "backupOps")' MomentLibraryBackup.swift \
+# DG235-5 备份旧键孤儿清理（0.6.x 的"backupOps" 字符串数组键，V2 取代后读方退役）：删点在唯一读口
+# loadOps、旧键字面量只许存于 MomentLibraryBackup.swift 一
+if census @f MomentLibraryBackup.swift 'removeObject(forKey: "backupOps")' P \
    && [ "$(grep -l '"backupOps"' *.swift | tr '\n' ' ')" = "MomentLibraryBackup.swift " ] \
    && [ "$(grep -c 'stringArray(forKey: "backupOps")' *.swift | grep -v ':0' | wc -l | tr -d ' ')" = 0 ]; then
   ok "DG235-5 备份旧键 backupOps 孤儿清理（删点单点 + 旧读形态零残留）"
@@ -3978,10 +3633,8 @@ if [ "$CF222OUT" = "CF222 OK" ]; then
 else
   bad "CF222-1 折叠计数接线漂移：$CF222OUT"
 fi
-# CF222-2 纯核心表驱动：抽段编译 + 边界集实跑
-# （五语逐值 + 负对照扫掠：绝不两位小数/四位
-# 整数/未跳档 1000k 式串；本组归 TREE 类——
-# 静态段抽取器登记 222 于 TREE 集）。
+# CF222-2 纯核心表驱动：抽段编译 + 边界集实跑（五语逐值 + 负对照扫掠：绝不两位小数/四位整数/未跳档
+# 1000k 式串；本组归 TREE 类——静态段抽取器登记 222 于 TREE 集）。
 E222D=$(mktemp -d)
 sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
   MomentHomeRows.swift > "$E222D/core.swift"
@@ -4090,10 +3743,8 @@ else
 fi
 rm -rf "$E222D"
 echo "[225] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
-# AF225-1 改判注（fix_card_align_native_runtime_
-# 20261204，同日运行时复核）：0.9.110 装机实测证
-# 明 AF225 的上限口径虽已统一、分配机制（maxWidth
-# 软帧 + Spacer 协商）使实渲染恒未达上限且随内容
+# AF225-1 改判注（fix_card_align_native_runtime_20261204，同日运行时复核）：0.9.110 装机实测证明
+# AF225 的上限口径虽已统一、分配机制（maxWidth软帧 + Spacer 协商）使实渲染恒未达上限且随内容
 AF225OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 def rd(p):
@@ -4309,40 +3960,32 @@ fi
 
 
 echo "[224] 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版定义 inline_hashtag ['#','']——选区加 # 前缀、无选区 #+种子文，产出纯文本 #标签，与首页标签扫描派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 I4 改判 24 → 25 同批；搜索值映射经 storage/FFI 实测现行已覆盖（带 # 只命中带标签篇、不带 # 按值命中、编辑收敛），断言在 storage hashtag_search_tests、本组只锁菜单/分发/执行/图标/五语键面）"
-# HT224-1 定义面：命令表条目全字段（act/oid/
-# ty/icon/文案键）在位。
-# C1 规格单源改判：条目本体在 core slash_spec.rs，
-# 原生只留图标映射 + FFI 派生（判据不变）。
-if has 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub"' ../../../crates/core/src/slash_spec.rs \
-   && has 'case "hashtag": return Icons.number' "$EMODELALL" \
-   && has 'let json = slashSpecsJson()' "$EMODELALL"; then
+# HT224-1 定义面：命令表条目全字段（act/oid/ty/icon/文案键）在位。C1 规格单源改判：条目本体在 core
+# slash_spec.rs，原生只留图标映射 + FFI 派生（判据不变）。
+if census @f ../../../crates/core/src/slash_spec.rs \
+   'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub"' \
+   P @f "$EMODELALL" 'case "hashtag": return Icons.number' P 'let json = slashSpecsJson()' P; then
   ok "HT224-1 斜杠表 hashtag 条目在位（core 规格 + number 图标映射 + FFI 派生）"
 else
   bad "HT224-1 斜杠表 hashtag 条目缺失或字段漂移"
 fi
-# HT224-2 分发 + 执行：inlineActs 收编 hashtag；
-# 选区臂字面前缀 run、无选区臂 '#'+种子文纯文本
-# run（负面对照：hashtag 不得落入通例标记 run——
-# 标记键 act:true 形即第二格式）。
-# 波次2 改判（2026-12-07）：执行层消费 core 规格——前缀/种子键经
-# SlashCmds.spec(act) 派生（sourcePrefix/seedKey），旧字面量腿退役。
-if has '"strikethrough", "hashtag",' "$EMODELALL" \
-   && [ "$(grep -c 'if act == "hashtag" {' "$EMODELALL")" = 2 ] \
-   && has 'let mark = SlashCmds.spec(act)?' "$EMODELALL" \
-   && has 'Lang.t(spec?.seedKey ?? "")' "$EMODELALL"; then
+# HT224-2 分发 + 执行：inlineActs 收编 hashtag；选区臂字面前缀 run、无选区臂
+# '#'+种子文纯文本run（负面对照：hashtag 不得落入通例标记 run——标记键 act:true 形即第二格式）。
+# 波次2 改判（2026-12-07）：执行层消费 core 规格——前缀/种子键经SlashCmds.spec(act)
+# 派生（sourcePrefix/seedKey），旧字面量腿退役。
+if census @f "$EMODELALL" '"strikethrough", "hashtag",' P 'if act == "hashtag" {' =2 \
+   'let mark = SlashCmds.spec(act)?' P 'Lang.t(spec?.seedKey ?? "")' P; then
   ok "HT224-2 hashtag 分发与双臂执行在位（选区前缀/无选区占位，纯文本族）"
 else
   bad "HT224-2 hashtag 分发或执行臂缺失"
 fi
-# HT224-3 图标单源：number 符号名只在
-# MomentIcons.swift 定义（GS113 单源口径）。
-if has 'static let number = "number"' MomentIcons.swift; then
+# HT224-3 图标单源：number 符号名只在MomentIcons.swift 定义（GS113 单源口径）。
+if census @f MomentIcons.swift 'static let number = "number"' P; then
   ok "HT224-3 Icons.number 单源在位"
 else
   bad "HT224-3 Icons.number 缺失"
 fi
-# HT224-4 五语键：slash.hashtag/_sub 五包齐且
-# 非空（消费方 = 本表与 Web SLASH_CMDS 同键，
+# HT224-4 五语键：slash.hashtag/_sub 五包齐且非空（消费方 = 本表与 Web SLASH_CMDS 同键，
 # 僵尸键门禁由 verify_rustweb §1 + 深检守）。
 HT224KEYS=$(python3 - <<'PYEOF'
 import json, sys
@@ -4361,10 +4004,8 @@ else
   bad "HT224-4 五语包 hashtag 键缺失"
 fi
 echo "[230] 个人头像（impl_home_avatar_20261204，用户 2026-12-04 定案：首页头像补与编辑页标题坞头像同款编辑——长按门禁 + 同一换图链；显示三级优先派生 编辑头像 > iCloud 账号头像 > 默认恐龙，编辑恒最高、账号更新只在未编辑时跟随且走事件驱动（NSUbiquityIdentityDidChange + 回前台重读、无轮询无 TTL）；派生单点 ProfileAvatarCore.resolve（纯核心夹具直测）、存储单点 ProfileAvatarStore（设备级 UserDefaults 单键、非库内容不进 avatars 逐篇通道）；iCloud 账号级现行 = 能力位占位（无公开 API 返回 Apple ID 头像图 + entitlements 无 iCloud 容器 + TEST SIGNING 零容器授权，实证见报告），provider 面可替换、派生与呈现不随实现变；组号 [230]（基点自编 [226]、0.9.111 合流与 AF226 撞号重排定号）；本组归 TREE 类（静态段抽取器登记））"
-# PA230-1 单点与接线 python 对账（定义唯一/派生
-# 只在存储内/存储键全仓唯一字面/页眉消费新钮/编
-# 辑页逐篇头像面未动/长按 tag 分面/事件驱动两信
-# 号面在位 + 无轮询负对照/Diag 决策行六面在位）。
+# PA230-1 单点与接线 python 对账（定义唯一/派生只在存储内/存储键全仓唯一字面/页眉消费新钮/编辑页逐篇
+# 头像面未动/长按 tag 分面/事件驱动两信号面在位 + 无轮询负对照/Diag 决策行六面在位）。
 PA230=$(python3 - <<'PYEOF'
 import glob, re
 def read(p):
@@ -4420,9 +4061,8 @@ if [ -z "$PA230" ]; then
 else
   bad "PA230-1 个人头像对账漂移：$PA230"
 fi
-# PA230-2 纯核心夹具实跑：PROFILE-CORE 抽段 +
-# 优先级四态表驱动 + 负对照扫掠（编辑在位时账号
-# 永不覆盖）+ 清除回落链 + Diag 同名字面锁。
+# PA230-2 纯核心夹具实跑：PROFILE-CORE 抽段 +优先级四态表驱动 + 负对照扫掠（编辑在位时账号永不覆盖）
+# + 清除回落链 + Diag 同名字面锁。
 E230D=$(mktemp -d)
 sed -n '/PROFILE-CORE-BEGIN/,/PROFILE-CORE-END/p' \
   MomentHomeAvatar.swift > "$E230D/core.swift"
@@ -4478,8 +4118,8 @@ rm -rf "$E230D"
 echo "[226] 标题行布局定额单点（fix_card_align_native_runtime_20261204，用户 2026-12-04 装 0.9.110 后实报「为什么还是不一样」；定因 = AF225 只收敛上限常数、分配仍走 maxWidth 软帧 + Spacer 协商（装机实测标题/胶囊实渲染均未达上限且随内容漂移）+ 两调用点字号 16/15 分叉直决标题字数；根治 = 布局决定收口纯核心 HomeTitleRowMath 定额分配（标题/标签区定宽帧、胶囊等额水位配宽 + 呈现串按实测宽预截断、核心无卡种入参）+ 字号统一 15 + Diag「HOME titlerow」布局记行；判据 docs/reports/fix_card_align_native_runtime_20261204.md；本组归 TREE 类——静态段抽取器登记 226 于 TREE 集）"
 # AF226-1 源码形态对账（纯文本断言、无工具链依赖）：
 # ① 核心纯度：TITLEROW 段在 MomentHomeRows.swift
-#    恰一对标记、含 HomeTitleRowMath、段内无卡种
-#    入参（isImage 零）、文件恒纯 Foundation；
+#   恰一对标记、含 HomeTitleRowMath、段内无卡种
+#   入参（isImage 零）、文件恒纯 Foundation；
 AF226OUT=$(python3 - <<'PYEOF'
 import re, sys
 def rd(p):
@@ -4540,10 +4180,8 @@ if [ "$AF226OUT" = "AF226 OK" ]; then
 else
   bad "AF226-1 标题行布局接线漂移：$AF226OUT"
 fi
-# AF226-2 纯核心表驱动：抽段编译 + 实跑（真机两
-# 篇内容复刻逐值 + 水位冻结序 + chipCap 生效点 +
-# 负对照扫掠：多行宽下 Σ配宽/单枚上限/呈现串可
-# 入帧恒成立——协商旧形态下皆可破）。
+# AF226-2 纯核心表驱动：抽段编译 + 实跑（真机两篇内容复刻逐值 + 水位冻结序 + chipCap 生效点
+# +负对照扫掠：多行宽下 Σ配宽/单枚上限/呈现串可入帧恒成立——协商旧形态下皆可破）。
 E226D=$(mktemp -d)
 { echo 'import Foundation'
   sed -n '/TITLEROW-CORE-BEGIN/,/TITLEROW-CORE-END/p' \
@@ -5171,51 +4809,38 @@ echo "[263] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0
 PANELS=MomentEditorViewPanels.swift
 BGSRANGE=$(awk '/^struct BgSheetView: View \{/,/^}/' "$PANELS")
 BGSMRANGE=$(awk '/^final class BgSheetMirror/,/^}/' "$PANELS")
-# BGS239-1 改判（r2，R51）：订阅归属由「本体自
-# 持 @ObservedObject editor」改判为「本体自持
-# @StateObject 镜像 + editor 退纯引用」——115
-# 形态装机实证迟一拍未根治，旧期望随根治同批
-if has 'struct BgSheetView: View' "$PANELS" \
-   && has 'BgSheetView(editor: editor, ui: ui)' "$PANELS" \
-   && printf '%s' "$BGSRANGE" | grep -q '@StateObject private var mirror: BgSheetMirror' \
-   && printf '%s' "$BGSRANGE" | grep -q 'let editor: EditorModel' \
-   && printf '%s' "$BGSRANGE" | grep -q '@ObservedObject var ui: EditorView.EditorUI' \
-   && printf '%s' "$BGSRANGE" | grep -q '@EnvironmentObject private var langStore: LangStore'; then
+# BGS239-1 改判（r2，R51）：订阅归属由「本体自持 @ObservedObject editor」
+# 改判为「本体自持@StateObject 镜像 + editor 退纯引用」——115形态装机实证迟一拍未根治，
+# 旧期望随根治同批
+if census @f "$PANELS" 'struct BgSheetView: View' P 'BgSheetView(editor: editor, ui: ui)' P @t BGSRANGE \
+   "$BGSRANGE" '@StateObject private var mirror: BgSheetMirror' P 'let editor: EditorModel' P \
+   '@ObservedObject var ui: EditorView.EditorUI' P '@EnvironmentObject private var langStore: LangStore' P; then
   ok "BGS239-1 底表派生输入收口自持镜像（editor 退纯引用 + ui/LangStore 观察不变）"
 else
   bad "BGS239-1 底表镜像订阅归属漂移"
 fi
-# BGS239-2 改判（r2）：派生读点作用域由「全数
-# 在本体内」改判为「本体段 editor 两值直读清
-# 零 + 模型读点全数收口镜像类」（负面对照：
-# 本体任一派生回直读 editor 两值即红——那正
+# BGS239-2 改判（r2）：派生读点作用域由「全数在本体内」改判为「本体段 editor 两值直读清零 +
+# 模型读点全数收口镜像类」（负面对照：本体任一派生回直读 editor 两值即红——那正
 BGS_IN_FID=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgImageFileId')
 BGS_IN_COL=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgColor')
 BGS_MIR_FID=$(printf '%s' "$BGSMRANGE" | grep -c 'editor\.bgImageFileId')
 BGS_MIR_COL=$(printf '%s' "$BGSMRANGE" | grep -c 'editor\.bgColor')
-if [ "$BGS_IN_FID" = 0 ] && [ "$BGS_IN_COL" = 0 ] \
-   && [ "$BGS_MIR_FID" -ge 3 ] && [ "$BGS_MIR_COL" -ge 3 ] \
-   && printf '%s' "$BGSRANGE" | grep -q 'if let bgFid = mirror.bgImageFileId' \
-   && printf '%s' "$BGSRANGE" | grep -q 'mirror.bgColor == hex'; then
+if census @t BGSRANGE "$BGSRANGE" 'if let bgFid = mirror.bgImageFileId' P 'mirror.bgColor == hex' P \
+   && [ "$BGS_IN_FID" = 0 ] && [ "$BGS_IN_COL" = 0 ] && [ "$BGS_MIR_FID" -ge 3 ] && [ "$BGS_MIR_COL" -ge 3 ]; then
   ok "BGS239-2 底表派生只读镜像（本体直读清零、模型读面收口镜像类）"
 else
   bad "BGS239-2 底表派生读面漂移（body fid=$BGS_IN_FID col=$BGS_IN_COL mir fid=$BGS_MIR_FID col=$BGS_MIR_COL）"
 fi
-# BGS239-3 改判（r2）：derive 记行双钩改挂镜
-# 像两值；DiagCoverage 双登记不变。
-if has 'EDIT bgsheet derive fid=' "$PANELS" \
-   && has 'onChange(of: mirror.bgImageFileId)' "$PANELS" \
-   && has 'onChange(of: mirror.bgColor)' "$PANELS" \
-   && [ "$(grep -c '"EDIT bgsheet derive"' MomentDiagCoverage.swift)" = 2 ]; then
+# BGS239-3 改判（r2）：derive 记行双钩改挂镜像两值；DiagCoverage 双登记不变。
+if census @f "$PANELS" 'EDIT bgsheet derive fid=' P 'onChange(of: mirror.bgImageFileId)' P \
+   'onChange(of: mirror.bgColor)' P @f MomentDiagCoverage.swift '"EDIT bgsheet derive"' =2; then
   ok "BGS239-3 底表派生 Diag 决策行（derive 记行改读镜像 + 镜像双钩 + 覆盖表双登记）"
 else
   bad "BGS239-3 底表派生 Diag 覆盖漂移"
 fi
 echo "[240] 多选静态对账（fix_gate_static_coverage_20261204 迁出：MS218-1..10 自 [218] 列表多选组整段迁入——原组含 MS218-11 宿主实跑、整号归静态段抽取器 TREE 类，静态对账只在组版冒烟第 4 步才跑，0.9.115 冒烟首轮 MS218-8 总遍数过期（186≠187 实测）即此漏、合流门拦不住；迁出后本组入静态段、合流前本地门禁可拦，判据逐字不变（仅 ok 行显示文案 9 键→8 键、184 遍→187 遍随实值更正、116 合流树再实测 189 遍）、全量 verify 仍按组序跑本组；MS218-11 宿主实跑保留于 [218]（冒烟第 4 步全量 verify），口径不变）"
-# MS218-1..10 单点 python 对账（负对照：首页
-# 导出若构造 EditorModel、批量删除若绕开登记
-# 核心、合并若共用一套底、网格菜单若与长按同
-# 挂无条件——对应子项即红）。
+# MS218-1..10 单点 python 对账（负对照：首页导出若构造 EditorModel、批量删除若绕开登记核心、
+# 合并若共用一套底、网格菜单若与长按同挂无条件——对应子项即红）。
 MS218OUT=$(python3 - "$SH" <<'PYEOF'
 import json, re, sys
 def rd(p):
@@ -5398,55 +5023,39 @@ else
 fi
 
 echo "[241] 量测口径静态锁（fix_gate_static_coverage_20261204 迁出：ML218-1..3 自 [218] 原生量测口径统一组整段迁入——该段纯源码扫描（埋点存在性与记行形态），原被同号 [218] 他段（多选/搜索/跨栏/回收）的宿主实跑拖入 TREE 类；迁出后入静态段，子检号 ML218-* 与判据逐字不变、全量 verify 仍按组序跑本组；数值面仍由桥实跑判读，不在本组）"
-# ML218-1 首块可见埋点链：模型戳字段 + 记点
-# 函数 + 转场宿主 TRANSITION 行 firstblock 段
-# （改指沿革：[216] 体量锁拆分 fix_sz216_
-# split_20261205 后记点函数随 CREATE 计时面
-# （全仓恰一发点，负对照）+ 编辑器两处块行渲
-if has 'var traceFirstBlock: CFAbsoluteTime = 0' MomentEditorModel.swift \
-   && has 'func noteFirstBlockVisible()' MomentEditorModelTrace.swift \
-   && has 'firstblock=\\(rel(ed.traceFirstBlock))' MomentEditorTransitionHost.swift \
-   && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ] \
-   && [ "$(grep -c 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" = 2 ] \
-   && has 'openFirstBlockMs' MomentBridgeScenariosPerf.swift; then
+# ML218-1 首块可见埋点链：模型戳字段 + 记点函数 + 转场宿主 TRANSITION 行 firstblock 段（改指沿革：
+# [216] 体量锁拆分 fix_sz216_split_20261205 后记点函数随 CREATE 计时面（全仓恰一发点，负对照）+
+# 编辑器两处块行渲
+if census @f MomentEditorModel.swift 'var traceFirstBlock: CFAbsoluteTime = 0' P @f \
+   MomentEditorModelTrace.swift 'func noteFirstBlockVisible()' P @f MomentEditorTransitionHost.swift \
+   'firstblock=\\(rel(ed.traceFirstBlock))' P @f MomentEditorViewContent.swift \
+   'editor.noteFirstBlockVisible()' =2 @f MomentBridgeScenariosPerf.swift 'openFirstBlockMs' P \
+   && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ]; then
   ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点 + perf 景 openFirstBlockMs）"
 else
   bad "ML218-1 首块可见埋点链漂移"
 fi
-# ML218-2 输入延迟量测面：INPUTLAT 行形态
-# （id/n/avg/p95/max，恰一发点文件，负对照）
-# + DisplayLink 呈现帧口径 + Coordinator 三
-# 接点（变更记点/失焦 flush/析构收口）。
-if has '"INPUTLAT id=\\(memoId) n=\\(n) "' MomentInputLatency.swift \
-   && has 'avg=\\(f1(avg))ms p95=\\(f1(p95))ms' MomentInputLatency.swift \
-   && has 'max=\\(f1(mx))ms' MomentInputLatency.swift \
-   && has 'link.targetTimestamp' MomentInputLatency.swift \
-   && [ "$(grep -lF '"INPUTLAT id=\(memoId)' *.swift | wc -l | tr -d ' ')" = 1 ] \
-   && has 'inputMeter.noteChange(' MomentEditorTextCoordinator.swift \
-   && has 'inputMeter.flush()' MomentEditorTextCoordinator.swift \
-   && has 'inputMeter.invalidate()' MomentEditorTextCoordinator.swift; then
+# ML218-2 输入延迟量测面：INPUTLAT 行形态（id/n/avg/p95/max，恰一发点文件，负对照）+ DisplayLink
+# 呈现帧口径 + Coordinator 三接点（变更记点/失焦 flush/析构收口）。
+if census @f MomentInputLatency.swift '"INPUTLAT id=\\(memoId) n=\\(n) "' P \
+   'avg=\\(f1(avg))ms p95=\\(f1(p95))ms' P 'max=\\(f1(mx))ms' P 'link.targetTimestamp' P \
+   && [ "$(grep -lF '"INPUTLAT id=\(memoId)' *.swift | wc -l | tr -d ' ')" = 1 ]  && has 'inputMeter.noteChange(' MomentEditorTextCoordinator.swift  && has 'inputMeter.flush()' MomentEditorTextCoordinator.swift  && has 'inputMeter.invalidate()' MomentEditorTextCoordinator.swift; then
   ok "ML218-2 输入延迟量测面（INPUTLAT 行形态 + 呈现帧口径 + Coordinator 三接点）"
 else
   bad "ML218-2 输入延迟量测面漂移"
 fi
-# ML218-3 桥侧可读：两共享解析器 + 两工具本
-# 体 + 两分发 case（清单名/哈希由 B16-3/15/
-# 24 锁，本条锁解析与分发实体在位）。
-if has 'enum BridgeTransitionParser' MomentBridgeScenariosTools.swift \
-   && has 'enum BridgeInputLatParser' MomentBridgeScenariosTools.swift \
-   && has 'static func openSettle(' MomentBridgeScenariosTools.swift \
-   && has 'static func inputLatency(' MomentBridgeScenariosTools.swift \
-   && has 'case "metrics_open_settle":' MomentBridgeTools.swift \
-   && has 'case "metrics_input_latency":' MomentBridgeTools.swift; then
+# ML218-3 桥侧可读：两共享解析器 + 两工具本体 + 两分发 case（清单名/哈希由 B16-3/15/24 锁，
+# 本条锁解析与分发实体在位）。
+if census @f MomentBridgeScenariosTools.swift 'enum BridgeTransitionParser' P 'enum BridgeInputLatParser' P \
+   'static func openSettle(' P 'static func inputLatency(' P @f MomentBridgeTools.swift \
+   'case "metrics_open_settle":' P 'case "metrics_input_latency":' P; then
   ok "ML218-3 桥量测读面（TRANSITION/INPUTLAT 双解析器 + metrics_open_settle/metrics_input_latency 分发）"
 else
   bad "ML218-3 桥量测读面漂移"
 fi
 
 echo "[242] 构建脚本拼接语法（fix_gate_static_coverage_20261204，0.9.114 组版留账①：10-tail 链接清单误字致引号奇偶错位、尾段语法断裂，静态门不覆盖构建脚本语法、唯真实构建可判；本组对构建合读面 $SH——build-app2.sh 编排入口 + build-app2.d 全分段按源序拼接、与构建本体同面——跑 bash -n，拼接产物语法断裂在合流门即红）"
-# BS242-1 拼接产物 bash -n（负对照：任一分段
-# 引号奇偶错位/关键字未闭合 → 拼接面语法错
-# 即红）。
+# BS242-1 拼接产物 bash -n（负对照：任一分段引号奇偶错位/关键字未闭合 → 拼接面语法错即红）。
 BS242ERR=$(mktemp /tmp/bs242_err.XXXXXX)
 if bash -n "$SH" 2>"$BS242ERR"; then
   ok "BS242-1 构建拼接语法（build-app2 合读面 bash -n 通过）"
@@ -5456,8 +5065,7 @@ fi
 rm -f "$BS242ERR"
 
 echo "[243] 跨文件 private 作用域（fix_gate_static_coverage_20261204，0.9.114 组版留账②：文件拆分后 private 声明被他文件引用——DocFrame 拆分后 private 未随口径改 internal、ProbeBg/Pdf 跨文件共用面随迁改 internal 两例，静态门不覆盖跨文件作用域、唯真实构建可判；本组三规则静态普查：PV243-1 顶层 private 类型（全仓同名声明恰一）被他文件引用；PV243-2 顶层 private 自由函数/变量同上（点号成员引用不计）；PV243-3 同型跨文件 private 成员——类型声明恰居一文件、函数按参数标签集区分重载——被同型他文件块内裸引用或 T.name 限定引用命中；任一命中即红，覆盖面与盲区见报告 fix_gate_static_coverage_20261204）"
-# PV243-1..3 单点 python 普查（负对照：任一
-# private 声明被他文件引用——对应规则即红）。
+# PV243-1..3 单点 python 普查（负对照：任一private 声明被他文件引用——对应规则即红）。
 PV243OUT=$(python3 - <<'PYEOF'
 #!/usr/bin/env python3
 # PV243 prototype v4: rules 1+2 (depth-0) + rule 3 (unique-type members,
@@ -5668,36 +5276,27 @@ else
   bad "PV243 跨文件 private 作用域漂移：$PV243OUT"
 fi
 echo "[244] 背景底表镜像喂入纪律 + 呈报通道 + 桥场景登记（fix_bg_sheet_remove_stale_r2，116 合流改判：组号原 [240] 与门禁治理线迁出组撞号、本组合流树改判为 [244]、子检号 BGS244-* 判据不变：锁「状态变更后同拍派生即呈现」的机制——镜像喂入与宿主背景链 armBgChangeSync 同规：Publishers.Merge 订阅两发布者、sink 只置合并门不直读发射值、跳下一主轮转回读模型现值、相等守卫防无谓发布；呈报通道 bgSheetPresentedBranch 为非 @Published 量测通道（menuPanelFrame 同纪律）、只由 BgSheetView 更新落定点回写，驱动据此分判派生未达/呈现未随；驱动面 editor.bgSheet（open 与菜单同两写、removeImage 与移除钮同模型单点）+ 场景 bg_sheet_remove_refresh 双登记为桥侧收口路径）"
-# BGS244-1 镜像喂入纪律四件在位（负面对照：
-# sink 内直读发射值/同步回填即回 0.9.87 旧病，
-# 本条锁 Merge + 下轮转 + 现值回读 + 守卫）。
-if has 'Publishers.Merge(' "$PANELS" \
-   && has 'editor.$bgColor.map { _ in () }' "$PANELS" \
-   && has 'editor.$bgImageFileId.map { _ in () }' "$PANELS" \
-   && printf '%s' "$BGSMRANGE" | grep -q 'DispatchQueue.main.async' \
-   && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgColor != editor.bgColor' \
-   && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgImageFileId'; then
+# BGS244-1 镜像喂入纪律四件在位（负面对照：sink 内直读发射值/同步回填即回 0.9.87 旧病，本条锁 Merge
+# + 下轮转 + 现值回读 + 守卫）。
+if census @f "$PANELS" 'Publishers.Merge(' P 'editor.$bgColor.map { _ in () }' P \
+   'editor.$bgImageFileId.map { _ in () }' P @t BGSMRANGE "$BGSMRANGE" 'DispatchQueue.main.async' P \
+   'if self.bgColor != editor.bgColor' P 'if self.bgImageFileId' P; then
   ok "BGS244-1 镜像喂入纪律（Merge 订阅 + 下轮转现值回读 + 相等守卫）"
 else
   bad "BGS244-1 镜像喂入纪律漂移"
 fi
-# BGS244-2 呈报通道：非发布形声明 + 本体回写
-# 在位（负面对照：通道改 @Published 即引入
-# 回写重演算环、本条先红）。
-if has 'var bgSheetPresentedBranch: String = ""' MomentEditorView.swift \
-   && ! grep -q '@Published var bgSheetPresentedBranch' MomentEditorView.swift \
-   && printf '%s' "$BGSRANGE" | grep -q 'ui.bgSheetPresentedBranch ='; then
+# BGS244-2 呈报通道：非发布形声明 + 本体回写在位（负面对照：通道改 @Published 即引入回写重演算环、
+# 本条先红）。
+if census @f MomentEditorView.swift 'var bgSheetPresentedBranch: String = ""' P \
+   '@Published var bgSheetPresentedBranch' A @t BGSRANGE "$BGSRANGE" 'ui.bgSheetPresentedBranch =' P; then
   ok "BGS244-2 呈报通道非发布形 + 底表本体回写在位"
 else
   bad "BGS244-2 呈报通道形态漂移"
 fi
-# BGS244-3 驱动面 + 场景双登记（收口证据的
-# 桥侧路径存在性；场景本体步序见报告）。
-if has 'id: "editor.bgSheet"' MomentEditorView.swift \
-   && has '"removeImage": { _ in' MomentEditorView.swift \
-   && has 'name: "bg_sheet_remove_refresh"' MomentBridgeUITestDriver.swift \
-   && has 'enum UITestScenarioBgSheetRemove' MomentBridgeUITestBgSheet.swift \
-   && has 'bgs_flip_first' MomentBridgeUITestBgSheet.swift; then
+# BGS244-3 驱动面 + 场景双登记（收口证据的桥侧路径存在性；场景本体步序见报告）。
+if census @f MomentEditorView.swift 'id: "editor.bgSheet"' P '"removeImage": { _ in' P @f \
+   MomentBridgeUITestDriver.swift 'name: "bg_sheet_remove_refresh"' P @f MomentBridgeUITestBgSheet.swift \
+   'enum UITestScenarioBgSheetRemove' P 'bgs_flip_first' P; then
   ok "BGS244-3 驱动面 editor.bgSheet + 移除刷新场景双登记在位"
 else
   bad "BGS244-3 驱动面/场景登记漂移"
@@ -5707,125 +5306,97 @@ fi
 echo
 
 echo "[245] 列表面标签检测路补齐（fix_hashtag_list_surface_20261204，0.9.116 装机用户实报「#标签不在首页列表面出现」：通读定性——派生（MemoItem.tags 段落首子扫描）与两呈现点（squareTags/titleRow）代码全链在位、与 Web 同口径，断点不在代码缺失而在检测路缺失：桥读面 memoSummary 无 tags 字段、home.row 注册面无 tags 状态键、派生零标签的非事件无 Diag 记行——装机无从判读派生真值、故障只能靠肉眼。本组锁检测路三件 + 桥景登记 + 派生单点负对照；呈现本体与扫描口径逐字不动，行为判读归桥景 home_card_tags 与装机 Diag）"
-# HT245-1 桥读面 tags 字段（源 = 落盘态视图的
-# MemoItem.tags 同点，非第二扫描）。
-if has '"tags": item.tags' MomentBridgeReadTools.swift; then
+# HT245-1 桥读面 tags 字段（源 = 落盘态视图的MemoItem.tags 同点，非第二扫描）。
+if census @f MomentBridgeReadTools.swift '"tags": item.tags' P; then
   ok "HT245-1 memoSummary tags 字段在位（派生单点同源）"
 else
   bad "HT245-1 memoSummary tags 字段缺失"
 fi
-# HT245-2 行面 tags 状态键（与卡 body 同一派生
-# 缓存 HomeCardDerivations.tags）。
-if has '"tags": {' MomentHomeListRows.swift \
-   && has '.tagsJoined(' MomentHomeListRows.swift \
-   && has 'func tagsJoined' MomentHomePerf.swift; then
+# HT245-2 行面 tags 状态键（与卡 body 同一派生缓存 HomeCardDerivations.tags）。
+if census @f MomentHomeListRows.swift '"tags": {' P '.tagsJoined(' P @f MomentHomePerf.swift \
+   'func tagsJoined' P; then
   ok "HT245-2 home.row tags 状态键在位（派生缓存同源）"
 else
   bad "HT245-2 home.row tags 状态键缺失"
 fi
-# HT245-3 派生非事件 Diag 行 + 覆盖登记三件
-# （anchors/decision/readout）。
-if has 'HOME tagscan memo=' MomentHomePerf.swift \
-   && has '"HOME tagscan"' MomentDiagCoverage.swift \
-   && has '"home.row#tags"' MomentDiagCoverage.swift; then
+# HT245-3 派生非事件 Diag 行 + 覆盖登记三件（anchors/decision/readout）。
+if census @f MomentHomePerf.swift 'HOME tagscan memo=' P @f MomentDiagCoverage.swift '"HOME tagscan"' P \
+   '"home.row#tags"' P; then
   ok "HT245-3 HOME tagscan 非事件记行 + 覆盖登记在位"
 else
   bad "HT245-3 tagscan 记行/登记缺失"
 fi
-# HT245-4 桥景 + 夹具登记（场景普查 want 集同
-# 批已在 [25] B25-U4a-1 增 home_card_tags）。
-if has 'name: "home_card_tags"' MomentBridgeUITestDriver.swift \
-   && has 'enum UITestScenarioHomeCardTags' MomentBridgeUITestHome.swift \
-   && has 'case tags' MomentBridgeUITestFixture.swift \
-   && has 'case .tags:' MomentBridgeUITestFixture.swift; then
+# HT245-4 桥景 + 夹具登记（场景普查 want 集同批已在 [25] B25-U4a-1 增 home_card_tags）。
+if census @f MomentBridgeUITestDriver.swift 'name: "home_card_tags"' P @f MomentBridgeUITestHome.swift \
+   'enum UITestScenarioHomeCardTags' P @f MomentBridgeUITestFixture.swift 'case tags' P 'case .tags:' P; then
   ok "HT245-4 home_card_tags 景 + .tags 夹具双登记在位"
 else
   bad "HT245-4 景/夹具登记缺失"
 fi
-# HT245-5 派生单点负对照：首页族内标签派生定
-# 义恰一（MemoItem.tags），检测路三件只消费不
-# 另起扫描（第二扫描出现即红）。
-if [ "$(grep -c 'var tags: \[String\]' "$HOMEALL")" = 1 ]; then
+# HT245-5 派生单点负对照：首页族内标签派生定义恰一（MemoItem.tags），
+# 检测路三件只消费不另起扫描（第二扫描出现即红）。
+if census @f "$HOMEALL" 'var tags: \[String\]' =1; then
   ok "HT245-5 标签派生单点（首页族定义恰一）"
 else
   bad "HT245-5 标签派生定义数漂移"
 fi
 
 echo "[245b] 标签全链根治（fix_hashtag_fullchain_20261204，用户 22:21 升级口径：映射异常全面排查、四维逐维落码——派生取材对 run 分段不敏感 + IME 组字提交成形触发 + 整段单标签桥景 + 覆盖登记）"
-# HT245-6 派生取材修复：tags 扫描基面 = 段落
-# 行内纯文本（paraPlainTexts），tagscan 非事件
-# 记行同基面；摘要取材（paraFirstTexts）保持
-# 不动（负对照：summary 仍走 firstParaText 面）。
-if has 'var paraPlainTexts' MomentHomeDerive.swift \
-   && has 'paraPlainTexts.joined' MomentHomeDerive.swift \
-   && has 'view.paraPlainTexts' MomentHomePerf.swift \
-   && has 'func summary(isImage: Bool)' MomentHomeDerive.swift; then
+# HT245-6 派生取材修复：tags 扫描基面 = 段落行内纯文本（paraPlainTexts），tagscan 非事件记行同基面；
+# 摘要取材（paraFirstTexts）保持不动（负对照：summary 仍走 firstParaText 面）。
+if census @f MomentHomeDerive.swift 'var paraPlainTexts' P 'paraPlainTexts.joined' P \
+   'func summary(isImage: Bool)' P @f MomentHomePerf.swift 'view.paraPlainTexts' P; then
   ok "HT245-6 派生取材=段落行内纯文本（分段不敏感）+ tagscan 同基面"
 else
   bad "HT245-6 派生取材/tagscan 基面漂移"
 fi
-# HT245-7 IME 组字提交成形触发：组字在途旗 +
-# 提交拍涂装刷新 + commit-form 记行三件同在
-# 协调器（触发单点、非呈现层补丁）。
-if has 'var wasComposing' MomentEditorTextCoordinator.swift \
-   && has 'EDIT hashtag commit-form' MomentEditorTextCoordinator.swift \
-   && has 'HashtagTagPaint.refresh' MomentEditorTextCoordinator.swift; then
+# HT245-7 IME 组字提交成形触发：组字在途旗 +提交拍涂装刷新 + commit-form
+# 记行三件同在协调器（触发单点、非呈现层补丁）。
+if census @f MomentEditorTextCoordinator.swift 'var wasComposing' P 'EDIT hashtag commit-form' P \
+   'HashtagTagPaint.refresh' P; then
   ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
 else
   bad "HT245-7 组字提交成形触发缺失/漂移"
 fi
-# HT245-8 整段单标签桥景 + 夹具登记（[25] 普
-# 查 want 集同批已增 home_card_tagonly）。
-if has 'name: "home_card_tagonly"' MomentBridgeUITestDriver.swift \
-   && has 'enum UITestScenarioHomeCardTagOnly' MomentBridgeUITestHashtag.swift \
-   && has 'case tagOnly' MomentBridgeUITestFixture.swift \
-   && has 'case .tagOnly:' MomentBridgeUITestFixture.swift; then
+# HT245-8 整段单标签桥景 + 夹具登记（[25] 普查 want 集同批已增 home_card_tagonly）。
+if census @f MomentBridgeUITestDriver.swift 'name: "home_card_tagonly"' P @f MomentBridgeUITestHashtag.swift \
+   'enum UITestScenarioHomeCardTagOnly' P @f MomentBridgeUITestFixture.swift 'case tagOnly' P \
+   'case .tagOnly:' P; then
   ok "HT245-8 home_card_tagonly 景 + .tagOnly 夹具双登记在位"
 else
   bad "HT245-8 tagonly 景/夹具登记缺失"
 fi
-# HT245-9 覆盖登记：commit-form 决策行 + tag-
-# only 场景入 DiagCoverage（红线 9 可审计面）。
-if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
-   && has 'scenario:home_card_tagonly' MomentDiagCoverage.swift \
-   && has 'ime commit forms tag' MomentBridgeUITestHashtag.swift \
-   && has 'ime commit plain no tag' MomentBridgeUITestHashtag.swift; then
+# HT245-9 覆盖登记：commit-form 决策行 + tag-only 场景入 DiagCoverage（红线 9 可审计面）。
+if census @f MomentDiagCoverage.swift '"EDIT hashtag commit-form"' P 'scenario:home_card_tagonly' P @f \
+   MomentBridgeUITestHashtag.swift 'ime commit forms tag' P 'ime commit plain no tag' P; then
   ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
 else
   bad "HT245-9 覆盖登记/IME 场景步缺失"
 fi
 
 echo "[245c] 回车成形触发收敛（fix_hashtag_enter_form_20261205，0.9.117 装机桥验 hashtag_pill_roundtrip 步 3 红复盘：双断点——量法断点 = 场景以 UITextInput insertText 键入回车，而 insertText 直写文本存储绕过 shouldChangeTextIn（0.9.76 真机计数器实证、UndoRedo 驱动件头注在案），回车永不达拆块支、换行原生落字进模型（步 3 actual 正文 = 带换行的整串为决定性证据）；产品断点 = BlockTextView.updateUIView 重载门的 versionChanged 只放宽第一响应者条件、未入触发析取，块末拆块（源块文本不变）时源块整串重建永不触发、成形被推迟到焦点迁走后的 blur 刷新副作用而非同拍。根治 = 重载门触发析取并入 versionChanged（其定义注的既定意图）+ 场景结构键/普通键入改走真委托链 typeViaDelegateChain（步 3 断言逐字不动）；成形触发集收敛为三面同调 HashtagTagPaint 单点（原名 HashtagPillPaint、2026-12-05 改判更名）：重建面 reloadContent / 非编辑刷新面 / IME 提交拍 commit-form。本组锁触发单点与量法，行为判读归桥景全步 + 118 装机）"
-# HT245-10 重载门触发单点：versionChanged 在触
-# 发析取内（与放宽第一响应者条件的第二处同在，
+# HT245-10 重载门触发单点：versionChanged 在触发析取内（与放宽第一响应者条件的第二处同在，
 # 缺一即退回「版本变而文本不变则不重载」旧病）。
-if has '|| epochChanged || versionChanged)' MomentEditorText.swift \
-   && has '(!tv.isFirstResponder || versionChanged)' MomentEditorText.swift; then
+if census @f MomentEditorText.swift '|| epochChanged || versionChanged)' P \
+   '(!tv.isFirstResponder || versionChanged)' P; then
   ok "HT245-10 重载门触发析取含 versionChanged（拆块同拍重载）"
 else
   bad "HT245-10 重载门触发析取漂移（versionChanged 脱落）"
 fi
-# HT245-11 场景量法：回车经真委托链投递；负对
-# 照——场景内 insertText 结构键与 deleteBackward
-# 零残留（IME 提交的两处 insertText 为组字投递
-# 本体、不在此列，其字面为中文提交串非结构键）。
-if grep -qF 'typeViaDelegateChain(tv, "\n")' MomentBridgeUITestHashtag.swift \
-   && ! grep -qF 'insertText("\n")' MomentBridgeUITestHashtag.swift \
-   && ! grep -qF 'deleteBackward()' MomentBridgeUITestHashtag.swift; then
+# HT245-11 场景量法：回车经真委托链投递；负对照——场景内 insertText 结构键与
+# deleteBackward零残留（IME 提交的两处 insertText 为组字投递本体、不在此列，
+# 其字面为中文提交串非结构键）。
+if census @f MomentBridgeUITestHashtag.swift 'typeViaDelegateChain(tv, "\n")' PF 'insertText("\n")' AF \
+   'deleteBackward()' AF; then
   ok "HT245-11 桥景回车走真委托链 + insertText 结构键/deleteBackward 零残留"
 else
   bad "HT245-11 桥景量法漂移（结构键回落 insertText 或委托链缺失）"
 fi
-# HT245-12 两臂负对照 + 断言完整性：斜杠臂仍为
-# 模型级纯文本插入（不打 act 标记、成形归 T1
-# 重建面）；场景步 3 断言键逐字在位（量法更正
-# 不得弱化断言）。
-# 波次 2 改判（2026-12-07）：hashtag 前缀字面 "#"
-# 迁 core 规格 source_prefix，斜杠臂改读
-# SlashCmds.spec(act)?.sourcePrefix 后以
-# ["text": mark] 纯文本插入（仍不打 act 标记），
-# 本锁改指规格行 + 消费面。
-# 判据升级 python 精确计数普查（PD73 腾位）。
+# HT245-12 两臂负对照 + 断言完整性：斜杠臂仍为模型级纯文本插入（不打 act 标记、成形归 T1重建面）；
+# 场景步 3 断言键逐字在位（量法更正不得弱化断言）。波次 2 改判（2026-12-07）：hashtag 前缀字面
+# "#"迁 core 规格 source_prefix，斜杠臂改读SlashCmds.spec(act)?.sourcePrefix 后以["text": mark]
+# 纯文本插入（仍不打 act 标记），本锁改指规格行 + 消费面。判据升级 python 精确计数普查（PD73 腾位）
+# 。
 HT245OUT=$(python3 - <<'PYEOF'
 import pathlib
 spec = pathlib.Path(
@@ -6704,8 +6275,7 @@ else
   bad "EX257 导出 MD 保真机制漂移：$EX257OUT"
 fi
 echo "[258] 0.9.123 编辑页闪退热修锁（release_0.9.124：computeSegmentFrames 段首字体读须以存储长度为界——尾随空行片段起点 == 长度、locate 钳制回末段，无守卫 attribute(at:) 必陷阱；负对照 = 无守卫直读形态零残留。本组归静态段，行为判读归装机点开任意备忘不崩 + 桥景）"
-if has 's < tv.textStorage.length' MomentEditorRunLayout.swift \
-   && [ "$(grep -c '\.attribute(' MomentEditorRunLayout.swift)" = 1 ]; then
+if census @f MomentEditorRunLayout.swift 's < tv.textStorage.length' P '\.attribute(' =1; then
   ok "CR258-1 段首字体读长度守卫在位（越界走视图字体回落）"
 else
   bad "CR258-1 段首字体读守卫漂移（0.9.123 闪退面）"
