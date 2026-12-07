@@ -1741,7 +1741,7 @@ echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装�
 # FR191-1 撤销单点本体：EMODEL 内定义恰一处，函数体含三元组清账（
 # focusBlockId/pendingCaretOffset/pendingSelection-Length）+ 撤销记行；清账点在 EMODEL 内
 FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
-if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 'focusBlockId = nil' =2 @e FR191BODY \
+if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 'focusBlockId = nil' =3 @e FR191BODY \
    "$FR191BODY" 'focusBlockId = nil' P 'pendingCaretOffset = nil' P 'pendingSelectionLength = 0' P \
    'if let target, focusBlockId != target' P 'EDIT focus revoke' P; then
   ok "FR191-1 撤销单点（定义恰一 + 三元组清账 + 目标限定守卫 + 记行 + 清账点恰二）"
@@ -1779,11 +1779,10 @@ if census @f MomentDiagCoverage.swift '"EDIT focus revoke"' P @f "$EMODELALL" '"
 else
   bad "FR191-5 记行/登记缺失"
 fi
-# FR191-6 消费面形态守恒（防消费方补丁回潮）：ETEXT 内 focusBlockId 清账恰二处（认领耗尽定账清 /
-# didBeginEditing 意图退役）、EVIEW 内零清账；投递单点
-if census @f "$ETEXTALL" 'focusBlockId = nil' =2 'private func consumeFocusRequest' P \
+# FR191-6 消费面形态守恒（防消费方补丁回潮）：ETEXT 内 focusBlockId 清账恰一处（didBeginEditing 意图退役），认领耗尽经模型 focusClaimExhausted 单点（I1 改判）、EVIEW 内零清账；投递单点
+if census @f "$ETEXTALL" 'focusBlockId = nil' =1 'ed.focusClaimExhausted(' P 'private func consumeFocusRequest' P \
    'private func attemptPendingFocusClaim' P @f "$EVIEWALL" 'focusBlockId = nil' =0; then
-  ok "FR191-6 消费面形态守恒（清账恰二：耗尽+begin 退役 + 投递单点在位）"
+  ok "FR191-6 消费面形态守恒（ETEXT 清账恰一 + 耗尽经 focusClaimExhausted 单点 + 投递单点在位）"
 else
   bad "FR191-6 消费面漂移（ETEXT nil=$(grep -c 'focusBlockId = nil' "$ETEXTALL") EVIEW nil=$(grep -c 'focusBlockId = nil' "$EVIEWALL")）"
 fi

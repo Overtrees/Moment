@@ -597,10 +597,8 @@ struct BlockTextView: UIViewRepresentable {
                 // 持焦点，失败已记账可判读。
                 coordinator.focusClaimFor = nil
                 coordinator.focusClaimAttempts = 0
-                if ed.focusBlockId == block.id {
-                    ed.focusBlockId = nil
-                }
-                ed.pendingCaretOffset = nil
+                ed.focusClaimExhausted(
+                    blockId: block.id, via: "block")
                 return
             }
             DispatchQueue.main.async { [weak tv] in

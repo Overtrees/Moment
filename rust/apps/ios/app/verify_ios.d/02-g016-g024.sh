@@ -981,10 +981,10 @@ if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' '>=2'; then
 else
   bad "J20-3 标题字距缺失（呈现或量测）"
 fi
-# J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、SLASH 打点在位。沿革：拆分 B13 后斜杠公式函数随
+# J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、SLASH 打点在位。I1 改判：锚收 slashSession 会话值，锁发布单点。沿革：拆分 B13 后斜杠公式函数随
 # EditorView迁 MomentEditorView.swift 改指 $EVIEW；
 if census @f "$EVIEWALL" 'func slashPanelWidth' P 'func slashPanelLeft' P @f "$EMODELALL" \
-   '@Published var slashAnchorX' P 'SLASH open id=' P; then
+   '@Published var slashSession' P 'SLASH open id=' P; then
   ok "J20-4 斜杠宽公式 + 光标锚 + 打点在位"
 else
   bad "J20-4 斜杠宽/锚设施缺失"

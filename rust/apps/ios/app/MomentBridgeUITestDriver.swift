@@ -114,6 +114,17 @@ final class UITestDriver {
                     + "触摸投递与键盘呈现不在证据面。"),
                 steps: UITestScenarioMdDualState.steps),
             UITestScenarioDef(
+                name: "editor_session",
+                fixture: .blocks,
+                grades: grades(
+                    "I1 编辑会话显式化：斜杠会话"
+                    + "开/失效单点、MD 双态派生、"
+                    + "编辑中宿主稳定、认领耗尽收"
+                    + "口的状态转移；键盘呈现不在"
+                    + "证据面。"),
+                steps: UITestScenarioEditorSession
+                    .steps),
+            UITestScenarioDef(
                 name: "md_dual_state_cycles",
                 fixture: .blocks,
                 grades: grades(

@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（542 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（543 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -575,7 +575,7 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（18 份）
+### refactor_* — 重构线（19 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -588,6 +588,7 @@
 - `refactor_c2_save_generation_20261207.md` — C2 保存世代（2026-12-07）
 - `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
+- `refactor_i1_ios_session_20261207.md` — I1 iOS 编辑会话显式化（2026-12-07）
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_phase2_slim_20261207.md` — Phase 2 瘦身 + 行为锁 W-d 存量转化（2026-12-07）

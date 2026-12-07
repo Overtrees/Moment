@@ -209,8 +209,8 @@ if census @e ucode "$ucode" '"SLASH "' P '"SCROLL "' P; then
 else
   bad "B25-U4a-3 步证据前缀缺失"
 fi
-# B25-U4a-4 复原链清三位：restore 内斜杠/链接表单/音乐输入三位置 nil（夹具编辑器限定）。
-if census @e ucode "$ucode" 'ed.slashBlockId = nil' P 'ed.linkFormBlockId = nil' P 'ed.focusMusicId = nil' P; then
+# B25-U4a-4 复原链清三位：restore 内斜杠经 invalidateSlashSession 单点清、链接表单/音乐输入两位置 nil（夹具编辑器限定）。
+if census @e ucode "$ucode" 'ed.invalidateSlashSession(' P 'ed.linkFormBlockId = nil' P 'ed.focusMusicId = nil' P; then
   ok "B25-U4a-4 复原链清斜杠/链接/音乐三位"
 else
   bad "B25-U4a-4 复原链三位清理缺失"
@@ -317,6 +317,7 @@ want = {
     "title_caret_assert", "title_commit_escape",
     "title_center_geometry", "done_capsule_cycle",
     "md_dual_state", "md_dual_state_cycles",
+    "editor_session",
     "enter_split",
     "block_type_matrix",
     "undo_redo_roundtrip", "image_block_seated_load",

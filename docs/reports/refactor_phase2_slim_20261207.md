@@ -68,3 +68,25 @@
   非静态组转化同式、靠判据等价与负对照。
 - 探针 harness 共享、余注释压缩、接线锁迁实跑
   （TREE swiftc 范式）为 W-d 后续批。
+
+## 5. 合流账（merge main fd5b2f0，I1 iOS 编辑会话）
+
+冲突 5 文件：DOCS.md（索引重生成，543+147）与
+verify_ios.d 四分片 5 处。解法统一：保留 census
+集合恒等形式，换入 I1 锁面改判语义——J20-4
+slashAnchorX→slashSession 发布单点、B25-U4a-4
+slashBlockId=nil→invalidateSlashSession(、EB63-5
+sheet 清法→reason:"sheet") 计数 3、FR191-1
+EMODEL focusBlockId=nil 计数 2→3、FR191-6 ETEXT
+计数 2→1 + ed.focusClaimExhausted( 在位。自动合入
+面：03 段 editor_session 新景登记、11 段 TF239-9
+改判、l1_manifest editor_session 条目，均保留。
+旧符号 slashAnchorX/slashBlockId=nil 在门禁面零残留。
+PD73 帽未抬：CNT 19/19、PRES 85/85、FLOOR 1。
+
+验证：verify_ios_static STATIC ALL PASS（1045 ✓，
+约 7m51s）；verify_rustweb ALL PASS（217 ✓，借主仓
+dist b2f873ae86，本树未构建，借后已删）；verify_docs
+全绿。负对照抽验恰红后还原：J20-4 登记回退旧符号
+→ census FAIL got 0；FR191-1 计数改回 =2 → census
+FAIL got 3。还原后 select 20/25/63/191 全绿。

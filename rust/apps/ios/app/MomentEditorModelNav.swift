@@ -469,3 +469,109 @@ extension EditorModel {
     }
 
 }
+
+// ── I1 编辑会话显式化（refactor_i1_ios_session）──
+/// 斜杠会话值类型：面板存亡（blockId）、查询与
+/// 选中、浏览位、token/选区快照、面板锚收为一
+/// 值——旧形态为 EditorModel 上 12 个散字段，失效
+/// 写点散在 7 文件各自置 nil、浏览位漏清即残留。
+/// 现失效只经 invalidateSlashSession 单点；字段
+/// 语义与旧散字段逐项等价（关闭后末值保留）。
+struct SlashSession {
+    var blockId: String?
+    var query = ""
+    var sel = 0
+    var browse = false
+    var tokenStart = 0
+    var tokenLen = 0
+    var selStart = 0
+    var selLen = 0
+    var anchorX: CGFloat = 0
+    var anchorTopY: CGFloat = 0
+    var anchorBottomY: CGFloat = 0
+    var anchorBlockId: String?
+    /// 面板在场判据（消费面原读 slashBlockId != nil
+    /// 同义，新代码优先本名）。
+    var isOpen: Bool { blockId != nil }
+}
+
+/// MD 双态会话派生（I1 宿主稳定化）：段落的
+/// editing/preview/source/na 四态单点派生——旧
+/// 形态 BlockRow.mdBranch 与 RunRow.branchOf 各
+/// 写一份同式、isMdEditing/isMdPreview 另两式，
+/// 四面靠注释对齐。现四面共读本派生，判据分叉
+/// 构造上不可能；mdKind 求值仍在末位（短路序与
+/// 缓存副作用同旧）。
+enum MdSessionState: String {
+    case na, editing, preview, source
+}
+
+extension EditorModel {
+    /// 斜杠会话失效单点：关面板 + 浏览位同清 +
+    /// 决策记行（事件→去向）。ifBlock 在位时仅当
+    /// 会话属该块才失效（updateSlash 守卫口径）；
+    /// 已关闭时为无操作不记行（防流水噪音）。
+    func invalidateSlashSession(
+        reason: String, ifBlock: String? = nil
+    ) {
+        guard let bid = slashSession.blockId,
+              ifBlock == nil || ifBlock == bid
+        else { return }
+        slashSession.blockId = nil
+        slashSession.browse = false
+        DiagLog.shared.log(.trace,
+            "SLASH close id=\(bid) via=\(reason)")
+    }
+
+    /// MD 双态单点派生（见 MdSessionState 注）。
+    func mdSessionState(
+        for block: BlockState) -> MdSessionState {
+        guard block.type == "paragraph" else {
+            return .na
+        }
+        if editingBlockId == block.id
+            || focusBlockId == block.id {
+            return .editing
+        }
+        return mdKind(for: block) != "none"
+            ? .preview : .source
+    }
+
+    /// 行面 branch 读数（旧 mdBranch/branchOf 同式
+    /// 的字符串面，驱动状态与迁移记行消费）。
+    func mdBranch(for block: BlockState) -> String {
+        mdSessionState(for: block).rawValue
+    }
+
+    /// 聚焦认领耗尽收口单点（I1，beginMdEdit 认领
+    /// 失败收口）：两消费面（块面/游程面
+    /// consumeFocusRequest）有界重试耗尽时同调本
+    /// 点。旧形态只清 focusBlockId——beginMdEdit
+    /// 已先置 editingBlockId 盖会话戳，认领永不到
+    /// 达时 editing 悬空、段落滞留源码态且键盘不
+    /// 起（会话无见证者）。现：清聚焦请求与落点
+    /// 副产物；editing 属本块且无活视图持焦时同
+    /// 清并物化尾随段（与 commitMdEdit 收口同
+    /// 形），决策全程记行可读断点。活视图持焦
+    /// （他面已建立会话）时不动 editing。
+    func focusClaimExhausted(
+        blockId: String, via: String) {
+        let held = tvForBlock(blockId)?
+            .isFirstResponder == true
+        if focusBlockId == blockId {
+            focusBlockId = nil
+        }
+        pendingCaretOffset = nil
+        pendingSelectionLength = 0
+        var clearedEditing = false
+        if editingBlockId == blockId, !held {
+            editingBlockId = nil
+            clearedEditing = true
+            materializeMdTrails()
+        }
+        DiagLog.shared.log(.warn,
+            "EDIT focus claim exhausted \(blockId) "
+            + "via=\(via) held=\(held ? 1 : 0) "
+            + "editingCleared=\(clearedEditing ? 1 : 0)")
+    }
+}

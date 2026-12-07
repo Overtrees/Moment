@@ -981,8 +981,8 @@ else
   bad "EB63-4 链接延迟剥离链漂移"
 fi
 # EB63-5 sheet 前清斜杠态（B-06/m-05）：三sheet 呈现真值各有一枚 onChange 清面板态（计数 3）；
-# 清法只置 slashBlockId（token文本与 linkForm 会话不动）。
-if census @f "$EVIEWALL" 'if v { editor.slashBlockId = nil }' =3 '.onChange(of: ui.showPhotoPicker)' P \
+# I1 改判：清法经 invalidateSlashSession 单点（token文本与 linkForm 会话不动）。
+if census @f "$EVIEWALL" 'reason: "sheet")' =3 '.onChange(of: ui.showPhotoPicker)' P \
    '.onChange(of: ui.showFilePicker)' P '.onChange(of: editor.showReplacePicker)' P; then
   ok "EB63-5 三 sheet 唤起前清斜杠面板态（幽灵面板根治）"
 else

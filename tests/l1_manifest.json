@@ -127,6 +127,7 @@
   {"name": "done_capsule_cycle", "kind": "uitest", "level": "L2", "ios_tier": "nightly", "lock_contract": "behavior"},
   {"name": "md_dual_state", "kind": "uitest", "level": "L1", "ios_tier": "release-e2e", "lock_contract": "behavior"},
   {"name": "md_dual_state_cycles", "kind": "uitest", "level": "L1", "ios_tier": "release-e2e", "lock_contract": "behavior"},
+  {"name": "editor_session", "kind": "uitest", "level": "L1", "ios_tier": "release-e2e", "lock_contract": "behavior"},
   {"name": "enter_split", "kind": "uitest", "level": "L1", "ios_tier": "release-e2e", "lock_contract": "behavior"},
   {"name": "math_render_roundtrip", "kind": "uitest", "level": "L2", "ios_tier": "nightly", "lock_contract": "behavior"},
   {"name": "math_capture_probe", "kind": "uitest", "level": "L3", "ios_tier": "ondemand", "lock_contract": "behavior"},
