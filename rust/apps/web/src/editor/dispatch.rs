@@ -426,6 +426,23 @@ pub(super) fn handle_bridge_msg(
                     if let Some(j) = next_ed {
                         let nid = d[j].id.clone().unwrap_or_default();
                         focus_req.set(Some((nid, 0)));
+                    } else if matches!(
+                        d[i].block_type().unwrap_or(""),
+                        "paragraph" | "heading" | "quote" | "todo"
+                    ) && d[i].plain_text().is_empty()
+                    {
+                        // 锚块已是空文本块且其后无可编辑块（空备
+                        // 忘单空段 / 原子块尾随空段）：只聚焦锚块，
+                        // 不再新建空段——连点文末空白不堆积空段
+                        // （iOS focusHotZone 防堆积同口径，
+                        // fix_md_below_mid_parity；Web 此前缺此守
+                        // 卫，probe_canvas_focus 存量红定因之一）。
+                        // kind=card 分支在上方单独处理、不受影响。
+                        focus_req.set(Some((bid.to_string(), 0)));
+                        diag::log(
+                            "EDIT",
+                            &format!("insert para after {bid} -> focus empty anchor"),
+                        );
                     } else {
                         let para = new_block("paragraph");
                         let pid = para.id.clone().unwrap_or_default();

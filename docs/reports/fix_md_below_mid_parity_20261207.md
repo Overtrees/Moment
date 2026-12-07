@@ -26,7 +26,7 @@
 
 ## 二、本批改动
 
-### Web（`rust/apps/web/src/editor/js/editor.js`）
+### Web（`rust/apps/web/src/editor/js/（W1 六拆，时为 editor.js）`）
 
 按「顶层单元」统一解析落点，md-hit（`data-bids`）与承载 `data-bid` 的 run-host 同权：
 

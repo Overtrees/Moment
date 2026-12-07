@@ -56,7 +56,7 @@
 
 ### P0-1：桥偏移坐标系统一为源码文本
 
-`rust/apps/web/src/editor/js/editor.js` 四处同机制替换，删除
+`rust/apps/web/src/editor/js/（W1 六拆，时为 editor.js）` 四处同机制替换，删除
 第二套文本游走：
 
 1. `__mnFocus` 落点换算改走 `rangePoint` 单点（空行落元素

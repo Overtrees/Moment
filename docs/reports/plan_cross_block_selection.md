@@ -5,7 +5,7 @@
 
 - 评估时点：2026-11-27，基线 HEAD 6ce6cd8（0.9.57 组版落定）。只评估、未落码，仓库仅新增本文件。
 - 依据：audit_editor_deep.md F-09 与域一选区各行（跨块选区 xsel / 复制面 / 跨块方向键）。
-- 证据口径：Web 行为面逐项回源 `rust/apps/web/src/editor/js/editor.js`（下称 JS）与 `rust/apps/web/src/editor/ops.rs`（下称 ops）行级核对，proven；原生现状回源 `rust/apps/ios/app/MomentApp.swift`（下称 MA）行级核对，proven；凡涉触摸选区手感/句柄行为者代码级封顶 inferred、终判归真机。需求侧使用频率无实测数据，标 unknown，不作论证支柱。
+- 证据口径：Web 行为面逐项回源 `rust/apps/web/src/editor/js/（W1 六拆，时为 editor.js）`（下称 JS）与 `rust/apps/web/src/editor/ops.rs`（下称 ops）行级核对，proven；原生现状回源 `rust/apps/ios/app/MomentApp.swift`（下称 MA）行级核对，proven；凡涉触摸选区手感/句柄行为者代码级封顶 inferred、终判归真机。需求侧使用频率无实测数据，标 unknown，不作论证支柱。
 
 ---
 

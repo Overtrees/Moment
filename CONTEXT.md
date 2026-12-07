@@ -84,7 +84,7 @@
   deployment `e3982abc`）：重构波次 2——退役清零、Bridge
   测试面隔离、探针门禁分级、verify_live 入仓、Diag
   trace 分级，附无痕横幅层叠上下文根治；verify_live
-  字节全等、CI 真绿；L1 deploy 档 14 红已逐红修复（真回归 0、trace/量法修绿 10 支、存量 4 支登记 tests/l1_known_red.txt，报告 fix_wave2_l1_reds_20261207.md），附横幅去黄边去阴影黑块形态修，待合入部署。
+  字节全等、CI 真绿；L1 deploy 档 14 红已逐红修复（真回归 0、trace/量法修绿 10 支、存量 4 支登记 tests/l1_known_red.txt，报告 fix_wave2_l1_reds_20261207.md），附横幅去黄边去阴影黑块形态修，待合入部署；存量 4 红已根治删行、基线零登记红（fix_known_red_20261207.md）。
   上一戳 `f463ca52d2` 为三缺陷批。部署账见
   `deploy_web_wave2_20261207.md`（前批
   `deploy_web_fix3_20261207.md`）。
@@ -134,9 +134,9 @@
   仍为可选外检 T-2，未写入、未冒充）。已登记红仍维持：
   `probe_bridge_input` B-12、`probe_batch3` 占位盒、
   `probe_slash_anchor` K5、`probe_b_group` B-7。
-- PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
-  TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
-  逐篇起新页），启动门为现行版装机判读后。
+- PDF 自绘阶段二已落码（2026-12-07）：换核自绘优先回落
+  打印链、全块真绘、公式栅格+衬底、预取/注释/双栏/合并
+  齐，遗留见 `pdf_chain_completion_20261207.md`。
 - 选择架构（拆端口径，2026-12-06 文档收口）：
   - **iOS 已结**：文本层游程化已落码；逐块文本视图 + xsel
     虚拟选区旧路废止，原子块仍独立视图（见 `ARCHITECTURE.md`

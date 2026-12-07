@@ -1,11 +1,16 @@
 // ── 导出 PDF 自绘·逐块绘制（PdfDrawFlow 扩
-// 展，plan_pdf_selfdraw_20261204 阶段一）：
-// 块分发与各块型绘制。阶段一覆盖切片 + 文本
-// 族块（标题/段落/引用/待办/提示/代码/分隔/
-// 图文卡/混排行/图片）；未覆盖块走文本降级
-// 保内容（fallback 计数入 Diag），全覆盖归
-// 阶段二矩阵。几何口径 = 导出快照 CSS 逐项
-// 映射（设计报告 §四）。
+// 展，plan_pdf_selfdraw_stage2_20261204 阶
+// 段二线 A）：块分发与各块型绘制。矩阵全块
+// 真绘制（文本族 + #12 gallery / #15 link-
+// card / #16 musicCard / #17·18 attachment
+// / #19 video / #20·21 list / #22 embed-
+// Card）；fallback 仅余未知块（文本降级保内
+// 容、计数入 Diag）。几何经 PdfDrawTheme /
+// Marks / varsMap 取数（快照 CSS 单源），禁
+// 第二份数字；横向 editor pt 量乘 scaleK
+// （与 CSS %/cqw 折算同值，既有口径）。链接
+// /音乐卡整卡注释经 registerLink 登记、URL
+// 图经 prefetchedImage 取（线 B 接口）。
 import Foundation
 import UIKit
 import CoreText
@@ -27,49 +32,62 @@ extension PdfDrawFlow {
         case "image": drawImageBlock(b)
         case "imgTextCard": drawImgTextCard(b)
         case "imageTextRow": drawImageTextRow(b)
+        case "gallery": drawGallery(b)
+        case "link-card":
+            drawLinkCard(b, isMusic: false)
+        case "musicCard":
+            drawLinkCard(b, isMusic: true)
+        case "attachment": drawAttachment(b)
+        case "video": drawVideo(b)
+        case "bulleted-list", "numbered-list":
+            drawList(b, depth: 0, originX: colX)
+        case "embedCard": drawEmbed(b)
         default:
-            // 阶段一未覆盖块（gallery/link/music/
-            // attachment/video/embed/list…）：文
-            // 本降级保内容不丢、Diag fallback 记
-            // 账；全覆盖归阶段二矩阵。
+            // 未知块（矩阵 #24）：降级保正文行内
+            // 渲染（与快照 default 臂同向）、
+            // Diag fallback 记账——阶段二后
+            // fallback 仅余此面。
             fallbackCount += 1
-            let plain = b.text.isEmpty
-                ? ExportInlines.plain(runs: b.runs)
-                : b.text
-            if !plain.isEmpty {
-                let base = Marks.baseFont(for: b)
-                let attr = Marks.withRhythm(
-                    NSAttributedString(
-                        string: plain,
-                        attributes: [
-                            .font: base,
-                            .foregroundColor:
-                                theme.textMain]),
-                    block: b)
+            let base = Marks.baseFont(for: b)
+            let raw = b.runs.isEmpty
+                ? NSAttributedString(
+                    string: b.text,
+                    attributes: [
+                        .font: base,
+                        .foregroundColor:
+                            theme.textMain])
+                : Marks.attributed(
+                    runs: cutHighlight(b.runs),
+                    base: base)
+            let attr = Marks.withRhythm(raw, block: b)
+            if attr.length > 0 {
                 flowText(attr, x: colX, width: colW)
                 advance(base.pointSize * 0.65)
             }
         }
     }
 
-    private func drawHeading(_ b: BlockState) {
+    func drawHeading(_ b: BlockState) {
         let base = Marks.baseFont(for: b)
         if !firstBlock {
             advance(base.pointSize * 1.25)
         }
         let attr = Marks.withRhythm(
-            Marks.attributed(runs: b.runs, base: base),
+            Marks.attributed(
+                runs: cutHighlight(b.runs),
+                base: base),
             block: b)
         flowText(attr, x: colX, width: colW)
         advance(base.pointSize * 0.4)
     }
 
-    private func drawParagraph(_ b: BlockState) {
-        // 独占块级公式：快照走 SVG 面——自绘阶
-        // 段一以 mono 原码面保内容（公式策略归
-        // 阶段二未决项，设计报告 §五）。
+    func drawParagraph(_ b: BlockState) {
+        // 独占块级公式：SVG 栅格居中真绘 + TeX
+        // 透明衬底（裁定 (a)）；失败回 mono 原码
+        // 面（theme.mathFail，快照 .math-source）。
         if let tex = ExportMathSplit.displayTex(
             of: b.text) {
+            if drawMathBlock(tex: tex) { return }
             let base = Marks.baseFont(for: b)
             let attr = NSAttributedString(
                 string: tex,
@@ -77,7 +95,7 @@ extension PdfDrawFlow {
                     .font: FontFactory.derivedMono(
                         pointSize: base.pointSize,
                         weight: .regular),
-                    .foregroundColor: theme.textMain])
+                    .foregroundColor: theme.mathFail])
             flowText(attr, x: colX, width: colW)
             advance(base.pointSize * 0.65)
             return
@@ -92,47 +110,70 @@ extension PdfDrawFlow {
     }
 
     /// 段落 runs 的 $…$ 切分（快照 ExportMath-
-    /// Split 同语义的自绘形态）：公式段阶段一
-    /// 以 mono 原码绘制（不渲 SVG）、余段走
-    /// Marks.attributed；== 高亮由 withRhythm
-    /// 的 applyHighlightTint 统一处理（字面保
-    /// 留与编辑面同口径——注：快照侧 == 被切
-    /// 除成 mark，自绘侧字面保留，文本普查须
-    /// 双侧同口径处理，设计报告 §五登记）。
-    private func attributedWithMathSplit(
+    /// Split 同语义的自绘形态）：公式段以 mono
+    /// 原码绘制（真形态归公式线）、余段走
+    /// Marks.attributed；== 高亮经 cutHigh-
+    /// light 切 mark 与快照同口径（缺口 5，
+    /// 旧字面保留口径退役）。
+    func attributedWithMathSplit(
         _ b: BlockState, base: UIFont
     ) -> NSAttributedString {
         let plain = ExportInlines.plain(runs: b.runs)
         guard plain.contains("$") else {
-            return Marks.attributed(runs: b.runs,
-                                    base: base)
+            return Marks.attributed(
+                runs: cutHighlight(b.runs),
+                base: base)
         }
         let out = NSMutableAttributedString()
         for seg in ExportMathSplit.split(plain) {
             switch seg {
             case .text(let t):
-                out.append(NSAttributedString(
-                    string: t,
-                    attributes: [
-                        .font: base,
+                // == 切 mark（快照 markedText 同
+                // 口径）：定界切除、高亮段底色 +
+                // 粗体（mark.moment-highlight）。
+                for (hi, seg) in ExportInlines
+                    .splitHighlight(t)
+                where !seg.isEmpty {
+                    var at: [NSAttributedString
+                        .Key: Any] = [
+                        .font: hi
+                            ? FontFactory
+                                .boldVariant(of: base)
+                            : base,
                         .foregroundColor:
-                            theme.textMain]))
+                            theme.textMain]
+                    if hi {
+                        at[.backgroundColor] =
+                            highlightBg
+                    }
+                    out.append(NSAttributedString(
+                        string: seg, attributes: at))
+                }
             case .math(let tex, _):
-                out.append(NSAttributedString(
-                    string: tex,
-                    attributes: [
-                        .font: FontFactory.derivedMono(
-                            pointSize: base.pointSize
-                                * 0.85,
-                            weight: .regular),
-                        .foregroundColor:
-                            theme.textMain]))
+                // 行内公式真形态：栅格占位 run +
+                // TeX 衬底；失败回 mono 原码面。
+                if let m = mathInlineString(
+                    tex: tex, base: base) {
+                    out.append(m)
+                } else {
+                    out.append(NSAttributedString(
+                        string: tex,
+                        attributes: [
+                            .font: FontFactory
+                                .derivedMono(
+                                    pointSize: base
+                                        .pointSize
+                                        * 0.85,
+                                    weight: .regular),
+                            .foregroundColor:
+                                theme.mathFail]))
+                }
             }
         }
         return out
     }
 
-    private func drawQuote(_ b: BlockState) {
+    func drawQuote(_ b: BlockState) {
         if !firstBlock { advance(12) }
         let base = Marks.baseFont(for: b)
         let raw = b.runs.isEmpty
@@ -142,7 +183,8 @@ extension PdfDrawFlow {
                     .font: base,
                     .foregroundColor: theme.textMuted])
             : Marks.attributed(
-                runs: b.runs, base: base,
+                runs: cutHighlight(b.runs),
+                base: base,
                 baseColor: theme.textMuted)
         let attr = Marks.withRhythm(raw, block: b)
         let k = scaleK
@@ -170,12 +212,13 @@ extension PdfDrawFlow {
         advance(10 + 12)
     }
 
-    private func drawTodo(_ b: BlockState) {
+    func drawTodo(_ b: BlockState) {
         let base = Marks.baseFont(for: b)
         let raw: NSAttributedString
         if !b.runs.isEmpty {
-            raw = Marks.attributed(runs: b.runs,
-                                   base: base)
+            raw = Marks.attributed(
+                runs: cutHighlight(b.runs),
+                base: base)
         } else {
             raw = NSAttributedString(
                 string: b.text,
@@ -255,7 +298,7 @@ extension PdfDrawFlow {
         advance(base.pointSize * 0.65)
     }
 
-    private func drawCallout(_ b: BlockState) {
+    func drawCallout(_ b: BlockState) {
         if !firstBlock { advance(12) }
         let base = Marks.baseFont(for: b)
         let v = b.calloutVariant
@@ -273,7 +316,9 @@ extension PdfDrawFlow {
                 .foregroundColor: PdfDrawTheme
                     .parseColor(iconCSS)])
         let bodyAttr = Marks.withRhythm(
-            Marks.attributed(runs: b.runs, base: base),
+            Marks.attributed(
+                runs: cutHighlight(b.runs),
+                base: base),
             block: b)
         let titleH = b.calloutTitle.isEmpty ? 0
             : measureText(titleAttr, width: innerW)
@@ -306,7 +351,7 @@ extension PdfDrawFlow {
         advance(12 + 12)
     }
 
-    private func drawCode(_ b: BlockState) {
+    func drawCode(_ b: BlockState) {
         if !firstBlock { advance(12) }
         let base = Marks.baseFont(for: b)
         let attr = Marks.withRhythm(
@@ -365,7 +410,7 @@ extension PdfDrawFlow {
         advance(12 + 12)
     }
 
-    private func drawDivider(_ b: BlockState) {
+    func drawDivider(_ b: BlockState) {
         advance(8)
         guard let c = pageCtx else { return }
         theme.border.setFill()
@@ -374,7 +419,7 @@ extension PdfDrawFlow {
         advance(1 + 8 + 10.4)
     }
 
-    private func drawDecorativeDivider(
+    func drawDecorativeDivider(
         _ b: BlockState) {
         let font = Marks.dynFont(size: 16)
         let text = b.text
@@ -410,7 +455,7 @@ extension PdfDrawFlow {
         advance(h + 10.4)
     }
 
-    private func drawImageBlock(_ b: BlockState) {
+    func drawImageBlock(_ b: BlockState) {
         advance(8)
         let img = blockImage(b)
         guard let img else {
@@ -434,7 +479,7 @@ extension PdfDrawFlow {
         advance(size.height + 8)
     }
 
-    private func drawImgTextCard(_ b: BlockState) {
+    func drawImgTextCard(_ b: BlockState) {
         advance(8)
         let img = blockImage(b)
         let caption = b.text
@@ -491,7 +536,7 @@ extension PdfDrawFlow {
         advance(12 + 1 + 8)
     }
 
-    private func drawImageTextRow(_ b: BlockState) {
+    func drawImageTextRow(_ b: BlockState) {
         advance(8)
         let img = blockImage(b)
         let capFont = Marks.dynFont(
@@ -543,14 +588,14 @@ extension PdfDrawFlow {
         advance(8)
     }
 
-    private func cursorYReset(to y: CGFloat) {
+    func cursorYReset(to y: CGFloat) {
         // flowText 可能已翻页（卡高 ≤ 页高时不
         // 会——keepTogether 已保证整卡落一页）。
         if y > cursor { advance(y - cursor) }
     }
 
     /// 卡内 cover 绘图（调用方已 clip 卡形）。
-    private func drawCoverInCard(_ img: UIImage,
+    func drawCoverInCard(_ img: UIImage,
                                  in rect: CGRect) {
         let iw = img.size.width, ih = img.size.height
         guard iw > 0, ih > 0 else { return }
@@ -562,48 +607,29 @@ extension PdfDrawFlow {
                             width: w, height: h))
     }
 
-    private func drawImagePlaceholder() {
+    func drawImagePlaceholder() {
         let h: CGFloat = 120
         keepTogether(height: h)
-        guard let c = pageCtx else { return }
-        let rect = CGRect(x: colX, y: cursor,
-                          width: colW, height: h)
-        let path = UIBezierPath(
-            roundedRect: rect,
-            cornerRadius: theme.radiusCard).cgPath
-        theme.border.setStroke()
-        c.addPath(path)
-        c.setLineDash(phase: 0, lengths: [6, 4])
-        c.setLineWidth(1)
-        c.strokePath()
-        c.setLineDash(phase: 0, lengths: [])
-        drawCenteredLine(
+        drawPlaceholder(
+            in: CGRect(x: colX, y: cursor,
+                       width: colW, height: h),
             text: Lang.t("export.img_failed"),
-            font: Marks.dynFont(size: 14,
-                                style: .subheadline),
-            color: theme.textSecondary,
-            cx: rect.midX, topY: rect.midY - 10,
-            width: colW - 32 * scaleK,
-            lineHeight: 20)
+            radius: theme.radiusCard)
         advance(h)
     }
 
-    /// 块图解析（文件条目优先、URL data: 次之；
-    /// http(s) 远图阶段一不取——占位面）。
-    private func blockImage(_ b: BlockState)
+    /// 块图解析（文件条目优先、URL 次之：
+    /// data: 直解、http(s) 经预取池，未命中
+    /// 回 nil 走占位——矩阵 #11 同路）。
+    func blockImage(_ b: BlockState)
         -> UIImage? {
         if let e = ctx.file(for: b) {
             return PdfDrawEngine.image(for: e)
         }
-        if let u = b.imageURL,
-           u.hasPrefix("data:") {
-            return PdfDrawEngine.decodeImage(
-                dataURL: u)
-        }
-        return nil
+        return urlImage(b.imageURL)
     }
 
-    private func fitSize(_ natural: CGSize,
+    func fitSize(_ natural: CGSize,
                          maxW: CGFloat) -> CGSize {
         guard natural.width > 0, natural.height > 0
         else { return CGSize(width: maxW, height: 160) }
@@ -613,4 +639,185 @@ extension PdfDrawFlow {
             height: natural.height * maxW
                 / natural.width)
     }
+
+    // ── 阶段二共用取数（theme/vars/Marks 单源）──
+    /// 卡半径 32（--radius-32 vars 单点，
+    /// theme 未设字段、经 varsMap 解析）。
+    var radiusCardL: CGFloat {
+        theme.varsMap["--radius-32"]
+            .flatMap(PdfDrawTheme.parsePt)
+            ?? Radius.cardL
+    }
+    /// 画廊间隙（--media-gap cqw 折 pt）。
+    var mediaGap: CGFloat {
+        theme.varsMap["--media-gap"]
+            .flatMap(PdfDrawTheme.parseVW)
+            ?? MediaGeom.gap * scaleK
+    }
+    /// 高亮底（--fill-highlight vars 单点）。
+    var highlightBg: UIColor {
+        theme.varsMap["--fill-highlight"]
+            .map(PdfDrawTheme.parseColor)
+            ?? T.fillHighlightUI
+    }
+    /// --font-small（12 caption1，vars 同源）。
+    var smallFont: UIFont {
+        Marks.dynFont(size: 12, style: .caption1)
+    }
+    /// --font-quote（14 subheadline，vars 同源）。
+    var quoteFont: UIFont {
+        Marks.dynFont(size: 14, style: .subheadline)
+    }
+
+    func attr(_ s: String, _ font: UIFont,
+                      _ color: UIColor,
+                      lineMultiple: CGFloat? = nil)
+        -> NSAttributedString {
+        var at: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: color]
+        if let m = lineMultiple {
+            let ps = NSMutableParagraphStyle()
+            ps.lineHeightMultiple = m
+            at[.paragraphStyle] = ps
+        }
+        return NSAttributedString(
+            string: s, attributes: at)
+    }
+
+    /// 玻璃卡面（底 + 1px 边，快照卡类同面）。
+    func fillCard(_ rect: CGRect,
+                          radius: CGFloat) {
+        guard let c = pageCtx else { return }
+        let p = UIBezierPath(
+            roundedRect: rect,
+            cornerRadius: radius).cgPath
+        theme.glassContentBg.setFill()
+        c.addPath(p); c.fillPath()
+        theme.glassContentBorder.setStroke()
+        c.addPath(p); c.setLineWidth(1)
+        c.strokePath()
+    }
+
+    /// 虚线占位面（.media-placeholder 同面：
+    /// 虚线边 + 半径 + 居中文案）。
+    func drawPlaceholder(
+        in rect: CGRect, text: String,
+        radius: CGFloat) {
+        guard let c = pageCtx else { return }
+        let p = UIBezierPath(
+            roundedRect: rect,
+            cornerRadius: radius).cgPath
+        theme.border.setStroke()
+        c.addPath(p)
+        c.setLineDash(phase: 0, lengths: [6, 4])
+        c.setLineWidth(1); c.strokePath()
+        c.setLineDash(phase: 0, lengths: [])
+        drawCenteredLine(
+            text: text, font: quoteFont,
+            color: theme.textSecondary,
+            cx: rect.midX, topY: rect.midY - 10,
+            width: max(10, rect.width - 32 * scaleK),
+            lineHeight: 20)
+    }
+
+    /// 单行左绘（超宽 CTLine 截尾省略，与快照
+    /// ellipsis 单行同向）；返回实际绘宽。
+    @discardableResult
+    func drawLine(
+        _ text: String, font: UIFont,
+        color: UIColor, x: CGFloat, topY: CGFloat,
+        width: CGFloat,
+        lineHeight: CGFloat) -> CGFloat {
+        guard let c = pageCtx, !text.isEmpty,
+              width > 0 else { return 0 }
+        var line = CTLineCreateWithAttributedString(
+            attr(text, font, color)
+                as CFAttributedString)
+        let fullW = CGFloat(
+            CTLineGetTypographicBounds(
+                line, nil, nil, nil))
+        if fullW > width {
+            let ell = CTLineCreateWithAttributedString(
+                attr("…", font, color)
+                    as CFAttributedString)
+            if let t = CTLineCreateTruncatedLine(
+                line, Double(width), .end, ell) {
+                line = t
+            }
+        }
+        var asc: CGFloat = 0, desc: CGFloat = 0
+        let w = CGFloat(CTLineGetTypographicBounds(
+            line, &asc, &desc, nil))
+        let baseline = topY + (lineHeight
+            - (asc + desc)) / 2 + asc
+        c.saveGState()
+        c.clip(to: CGRect(x: x, y: topY,
+                          width: width,
+                          height: lineHeight))
+        c.translateBy(x: x, y: baseline)
+        c.scaleBy(x: 1, y: -1)
+        CTLineDraw(line, c)
+        c.restoreGState()
+        return min(w, width)
+    }
+
+    /// URL 图解析：白名单与快照 safeImage 同
+    /// 点；data: 直解、http(s) 经线 B 预取池
+    /// prefetchedImage（未命中回 nil 走占位）。
+    func urlImage(_ raw: String?)
+        -> UIImage? {
+        guard let raw else { return nil }
+        let safe = ExportURLGuard.safeImage(raw)
+        guard !safe.isEmpty else { return nil }
+        if safe.lowercased().hasPrefix("data:") {
+            return PdfDrawEngine.decodeImage(
+                dataURL: safe)
+        }
+        return prefetchedImage(url: safe)
+    }
+
+    /// == 高亮切 mark（缺口 5）：与快照
+    /// ExportInlines.markedText 同口径——逐
+    /// run、先公式切分、文本段经 splitHigh-
+    /// light 切除 == 定界、高亮段打 highlight
+    /// 键由 Marks.attributed 出底色 + 粗体
+    /// （mark.moment-highlight 同面）；
+    /// highlight 键 / mathTex run 不切（快照
+    /// 同）；未闭合 == 原样保留。切后串无配
+    /// 对 ==，withRhythm 的编辑面字面底色
+    /// （applyHighlightTint）不再触发。
+    func cutHighlight(
+        _ runs: [[String: Any]]
+    ) -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        for r in runs {
+            let text = r["text"] as? String ?? ""
+            if text.isEmpty
+                || r["highlight"] as? Bool == true
+                || r["mathTex"] != nil {
+                out.append(r); continue
+            }
+            for seg in ExportMathSplit.split(text) {
+                switch seg {
+                case .math(let tex, let display):
+                    var m = r
+                    m["text"] = display
+                        ? "$$\(tex)$$" : "$\(tex)$"
+                    out.append(m)
+                case .text(let t):
+                    for (hi, s) in ExportInlines
+                        .splitHighlight(t)
+                    where !s.isEmpty {
+                        var m = r; m["text"] = s
+                        if hi {
+                            m["highlight"] = true
+                        }
+                        out.append(m)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
 }

@@ -84,6 +84,9 @@ enum PdfFailInject {
 /// 生成，原生等价路）。
 final class PdfMaker: NSObject, WKNavigationDelegate {
     private var web: WKWebView?
+    /// 自绘生成器持有（换核入口异步回调前强引，
+    /// 与消费方持有本件同式）。
+    private var drawMaker: PdfDrawMaker?
     private var fileName = "export.pdf"
     private var done: ((URL?) -> Void)?
     /// 文档含背景图层（make 入口按标记判定、决
@@ -115,6 +118,90 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     /// 生成余量，用户面导出亦不至久等。
     private static let settleMaxTicks = 56
 
+    /// 生产入口（阶段二换核）：自绘优先、失败
+    /// 回落 html 打印链。路由决策单点记行——
+    /// route=draw reason=ok / route=fallback
+    /// reason=draw-failed（失败本体见自绘侧
+    /// PDF draw failed 原因行，两行对账读断点）。
+    func make(ctx: ExportContext, fileName: String,
+              completion: @escaping (URL?) -> Void) {
+        let maker = PdfDrawMaker()
+        drawMaker = maker
+        maker.make(ctx: ctx, fileName: fileName) {
+            [weak self] url in
+            guard let self else {
+                completion(url)
+                return
+            }
+            self.drawMaker = nil
+            if let url {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=draw reason=ok")
+                completion(url)
+            } else {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=fallback"
+                        + " reason=draw-failed")
+                self.make(
+                    html: ExportHtml.document(ctx: ctx),
+                    fileName: fileName,
+                    completion: completion)
+            }
+        }
+    }
+
+    /// 合并生产入口（多选「合并为一份」PDF）：
+    /// PdfDrawMaker.makeMerged 自绘优先（逐篇起
+    /// 新页、各带本篇页眉/底色/背景），失败整
+    /// 单回落 mergedDocument 打印链，不产半成
+    /// 品。单篇退化走 make(ctx:)。
+    func makeMerged(ctxs: [ExportContext],
+                    fileName: String,
+                    completion: @escaping (URL?) -> Void) {
+        guard let first = ctxs.first else {
+            DiagLog.shared.log(.info,
+                "EXPORT pdf route=fallback"
+                    + " reason=empty-ctxs")
+            completion(nil)
+            return
+        }
+        if ctxs.count == 1 {
+            make(ctx: first, fileName: fileName,
+                 completion: completion)
+            return
+        }
+        let maker = PdfDrawMaker()
+        drawMaker = maker
+        maker.makeMerged(ctxs: ctxs,
+                         fileName: fileName) {
+            [weak self] url in
+            guard let self else {
+                completion(url)
+                return
+            }
+            self.drawMaker = nil
+            if let url {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=draw reason=ok"
+                        + " docs=\(ctxs.count)")
+                completion(url)
+            } else {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=fallback"
+                        + " reason=draw-failed"
+                        + " docs=\(ctxs.count)")
+                self.make(
+                    html: ExportHtml.mergedDocument(
+                        ctxs: ctxs, pageBreaks: true),
+                    fileName: fileName,
+                    completion: completion)
+            }
+        }
+    }
+
+    /// html 打印链（回落面）：自绘失败时由
+    /// make(ctx:)/makeMerged(ctxs:) 转入；桥探
+    /// 针打印面判读亦经此（验收线处置）。
     func make(html: String, fileName: String,
               completion: @escaping (URL?) -> Void) {
         self.fileName = fileName
