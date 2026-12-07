@@ -534,18 +534,6 @@ pub fn recycle_footprint(
     (exclusive.len(), bytes)
 }
 
-/// [218] 字节格式化（与原生 ExportFormat.bytes 同规：
-/// <1KB 原数 B、<1MB 一位小数 KB、其余一位小数 MB）。
-pub fn format_bytes(n: usize) -> String {
-    if n < 1024 {
-        format!("{n} B")
-    } else if n < 1024 * 1024 {
-        format!("{:.1} KB", n as f64 / 1024.0)
-    } else {
-        format!("{:.1} MB", n as f64 / (1024.0 * 1024.0))
-    }
-}
-
 /// [218] 启动自动清理（与原生 Library.runRecycleAutopurge
 /// 同规）：计划经纯核 autopurge_plan，执行逐篇走现行
 /// 定删漏斗 commit_pending_deletion（值键控三态守卫），
@@ -933,7 +921,7 @@ pub(crate) fn RecycleBinView(
                         div { class: "recycle-capacity",
                             {
                                 let size = match *footprint.read() {
-                                    Some((_, fp_bytes)) => format_bytes(fp_bytes),
+                                    Some((_, fp_bytes)) => moment_core::format_bytes(fp_bytes as u64),
                                     None => "…".to_string(),
                                 };
                                 i18n::tf("recycle.capacity", &[("n", &entry_count.to_string()), ("size", &size)])
@@ -1162,15 +1150,7 @@ mod tests {
 
     // [218] 字节格式化与原生 ExportFormat.bytes 同规。
     #[test]
-    fn format_bytes_thresholds() {
-        assert_eq!(format_bytes(0), "0 B");
-        assert_eq!(format_bytes(1023), "1023 B");
-        assert_eq!(format_bytes(1024), "1.0 KB");
-        assert_eq!(format_bytes(1536), "1.5 KB");
-        assert_eq!(format_bytes(1024 * 1024), "1.0 MB");
-    }
-
-    #[test]
+        #[test]
     fn entries_sorted_desc_with_id_tiebreak() {
         let memos = vec![
             memo("b", Some(100)),

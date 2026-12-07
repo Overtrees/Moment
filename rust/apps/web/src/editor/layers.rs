@@ -383,7 +383,7 @@ pub(super) fn MenuLayer(
                 let files = collect_export_files(&d, &manifest_raw).await;
                 let md = memo_to_markdown(&eff_title, &d, &files, &manifest_raw);
                 download_text(
-                    &export_filename(&eff_title, "md"),
+                    &moment_core::export_filename(&eff_title, "md", "笔记"),
                     &md,
                     "text/markdown;charset=utf-8",
                 );
@@ -498,7 +498,7 @@ pub(super) fn MenuLayer(
                     t.trim()
                 };
                 download_text(
-                    &export_filename(eff_title, "html"),
+                    &moment_core::export_filename(eff_title, "html", "笔记"),
                     &html,
                     "text/html;charset=utf-8",
                 );
