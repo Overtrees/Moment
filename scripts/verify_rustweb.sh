@@ -824,7 +824,9 @@ PYEOF
 # editor.js 经 include_str! 编译期装载（bridge.rs），
 # Rust 侧只当字符串、语法错 cargo 不拦；本节以
 # node --check 作唯一语法门。node 不在 PATH 时打印
-JS_FILE="$WEB/src/editor/js/editor.js"
+JS_DIR="$WEB/src/editor/js"
+JS_FILE="$(mktemp --suffix=.js)"
+cat "$JS_DIR/core.js" "$JS_DIR/selection.js" "$JS_DIR/md-session.js" "$JS_DIR/canvas.js" "$JS_DIR/apply.js" "$JS_DIR/drag.js" > "$JS_FILE"
 if command -v node >/dev/null 2>&1; then
   if node --check "$JS_FILE" 2>/dev/null; then
     ok "桥 JS 语法门：editor.js node --check 通过"
@@ -1122,7 +1124,7 @@ PYEOF
 # 好、唯一触发点曾被空态门死；三 input 选后复位）与
 # docs/archive/gallery/fix_web_gallery_add_bar.md（追加入口改判：格网
 BLK="$WEB/src/blocks.rs"
-EJS="$WEB/src/editor/js/editor.js"
+EJS="$JS_FILE"
 OPS="$WEB/src/editor/ops.rs"
 LAY="$WEB/src/editor/layers.rs"
 EDC="$WEB/styles/editor.css"
@@ -3848,7 +3850,7 @@ tokens = read("styles/tokens.css")
 base = read("styles/base.css")
 editor_css = read("styles/editor.css")
 list_rs = read("src/list.rs")
-editor_js = read("src/editor/js/editor.js")
+editor_js = "".join(read(f"src/editor/js/{n}") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 
 if "@property --press-p" not in tokens or "syntax: '<number>'" not in tokens:
     bad("tokens.css --press-p 注册缺失")
@@ -4126,19 +4128,23 @@ else:
 icons = read("src/icons.rs")
 if '"hashtag" => "M4 9h16|M4 15h16|M10 3l-2 18|M16 3l-2 18"' not in icons:
     bad("icons.rs hashtag 路径缺失")
-slash_rs = read("src/editor/hooks/slash.rs")
-if '"strikethrough", "hashtag"]' not in slash_rs:
-    bad("INLINE_ACTS 未收编 hashtag")
-editor_js = read("src/editor/js/editor.js")
+session_rs = read("src/editor/session.rs")
+if '"strikethrough", "hashtag"]' not in session_rs:
+    bad("INLINE_ACTS 未收编 hashtag（session 单源）")
+editor_js = "".join(read(f"src/editor/js/{n}") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 if "act === 'hashtag'" not in editor_js or "createTextNode('#')" not in editor_js:
     bad("editor.js applyInline hashtag 字面前缀分支缺失")
 # Enter 键分发口（editor.js keydown 面板分支）读的是 JS 侧
 # INLINE_ACTS 常量表——与 hooks/slash.rs 的 Rust 侧表是两个
 # 分发面，hashtag 必须双面收编（合流批四线上复验实证：
 # 漏 JS 表时 Enter 落 slashApply 块路径、令牌剥后无 #）。
-mjs = re.search(r"const INLINE_ACTS = \[([^\]]*)\]", editor_js)
-if not mjs or "'hashtag'" not in mjs.group(1):
-    bad("editor.js JS 侧 INLINE_ACTS 未收编 hashtag（Enter 分发面）")
+# W1 单源：JS 侧经 bridge_wire 注入 __mnInlineActs 消费
+# session.rs INLINE_ACTS，不再手写字面量表。
+if "window.__mnInlineActs" not in editor_js:
+    bad("editor JS 未消费注入的 __mnInlineActs（Enter 分发面）")
+wire_rs = read("src/editor/hooks/bridge_wire.rs")
+if "__mnInlineActs" not in wire_rs or "session::INLINE_ACTS" not in wire_rs:
+    bad("bridge_wire 未注入 session INLINE_ACTS")
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     d = json.load(open(os.path.join(web, "lang", code + ".json"), encoding="utf-8"))
     for k in ("slash.hashtag", "slash.hashtag_sub"):
@@ -4559,7 +4565,7 @@ inline_ed = (core / "inline_editor.rs").read_text(encoding="utf-8")
 core_tests = (root / "rust/crates/core/tests/inline_editor.rs").read_text(encoding="utf-8")
 list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
 dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 base_css = (web / "styles/base.css").read_text(encoding="utf-8")
 import re
@@ -4639,7 +4645,7 @@ def bad(msg):
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 model = (web / "src/editor/model.rs").read_text(encoding="utf-8")
 editor = (web / "src/editor.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 # 游程划分单点与四段种
 if "pub(super) fn text_runs(" not in render:
@@ -4765,7 +4771,7 @@ def bad(msg):
     global fail
     fail = True
     print("✗ §81 " + msg)
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
 dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
 probe = (root / "tests/probe_run_host.mjs").read_text(encoding="utf-8")
@@ -4815,7 +4821,7 @@ def bad(msg):
     global fail
     fail = True
     print("✗ §82 " + msg)
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 # 硬门：编辑器桥全文（代码与注释）无退役引擎标识（不分大小写）
 if "xsel" in ejs.lower():
     bad("editor.js 残留退役引擎标识（全文不分大小写应零命中）")
@@ -4909,7 +4915,7 @@ disp = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
 slash = (web / "src/editor/hooks/slash.rs").read_text(encoding="utf-8")
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 wire = (web / "src/editor/hooks/bridge_wire.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 # 态真值单点：MdEdit 提供点全仓唯一（禁第二编辑态真值）
 if wire.count("use_context_provider(|| crate::blocks::MdEdit(md_edit))") != 1:
     bad("MdEdit 上下文提供点应恰为一处（bridge_wire use_contexts）")
@@ -5088,7 +5094,7 @@ for t in (".md-apply-bar {", ".md-apply-btn {"):
 # 键盘进入不被劫（2026-12-06 双态合流批）：editor.js keydown
 # 入口须对 .md-hit 热区放行归 Dioxus onkeydown，防选区回落
 # 把回车劫给上一编辑段。
-editor_js = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+editor_js = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 if "closest('.md-hit')) return" not in editor_js:
     bad("editor.js 缺 .md-hit 键盘放行守卫（渲染态键盘进入会被选区回落劫持）")
 # 探针在位 + 登记

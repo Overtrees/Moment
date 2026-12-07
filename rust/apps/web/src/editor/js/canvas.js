@@ -1,0 +1,821 @@
+  // 画布空白点按落焦（原版 .editor-body 单一 contentEditable
+  // 宿主的原生落焦在分块架构下的等价路由）：原版点在 body
+  // 本体（未命中任何块）时，浏览器把光标放到最近文本位——
+  // 正文下方空白即最后一个块的末尾（空备忘即唯一空段、亦
+  // 即首行；双栏独立模式下每栏各自成宿主、同理按栏落焦）。
+  // 分块架构下 body/栏本体不是可编辑元素，这类点击原本无
+  // 人接管成死区（实测：空备忘只有首行约 28px 可点、body
+  // 盒内其余空白与有内容备忘文末下方空白点按皆无落焦）。
+  // 路由口径：命中 body/栏本体，且点位在该栏最后一个单元
+  // 的顶边之下（尾部空白区；块间空隙在末单元顶边之上、不
+  // 干预）→ 聚焦该栏最后一个可编辑文本单元、光标落其末
+  // 尾（文末尾随空段恒物化，落点即其 0 位）。栏内无可编
+  // 辑单元时回退全 doc 最后一个可编辑单元（空备忘点在空
+  // 右栏区域也落首段）。命中任何块（wrap/[data-bid]）一
+  // 律不走本路由，由调用点守卫。
+  // 触发时机（真机定案后重构）：v1 仅在 click 阶段触发，
+  // 真机失效——iOS 的 click 是 touchend 后合成的兼容事
+  // 件、非可信用户激活，click 阶段的编程式 focus/选区不
+  // 带键盘（路由触发与目标经 Diag 证实无误，失效在执行
+  // 时机）。现行主路前移到 pointerup 手势内同步执行（真
+  // 实手势事件，与选区点按手势内同步聚焦同款约束）：
+  // pointerdown 捕获记画布点按，pointerup 同指针位移
+  // ≤10px 即路由；pointerdown 本身不落焦（按下时点按/滚
+  // 动/长按意图未定，免污染按压状态机判据）。click 降为
+  // 兜底（无 Pointer Events 的环境与键盘/程序化 click），
+  // 主路已落焦的点按在 1s/≤2px 内去重跳过。滚动手势位
+  // 移超阈或经 pointercancel 清记录，均不触发；长按拾起
+  // 走 pointerdown 链，其按下点在块内、本就不记画布点按。
+  // 关键区分：跨段拖拽选区（及一切起于块内的拖拽）在异元
+  // 素上释放时，click 的 target 是共同祖先 body 本体——与
+  // 真空白点按同形。故路由另以两道守卫定性：手势起点必须
+  // 同在画布本体（按下点不在任何块内），且 click 时刻原
+  // 生选区已收拢（真点按落下时浏览器先收拢选区；拖拽选
+  // 区未收拢则不是点按）。缺一即不是空白点按，不路由
+  // （B-8 回归实证：无此守卫时拖拽收尾的 click 会把选区
+  // 拽塌到文末）。
+  // 落焦区域扩展（用户 2026-11-23 新规，覆盖原先与原版一
+  // 致的盒边界）：受理区域从 .editor-body 盒扩为头部以下
+  // 全屏——.detail 背景区（body 盒外的 .editor-pad/.detail
+  // 本体、反链区背景）点按同走本路由：同一 canvasTap 记
+  // 录、同一位移与选区守卫、同一目标解析（背景落点以点
+  // 位 X 在 body 各栏间解析 scope，与点在 body 本体同分
+  // 支；空/短文档落首段、内容下方落末段末尾）。头部区域
+  // （标题胶囊坞所在的上部）排除：坞是 .detail 的兄弟、
+  // fixed 且 pointer-events:none，点头部带穿透落到
+  // .editor-pad、落点元素判不出头部，故以坞下缘为几何边
+  // 界在 pointerdown 守（地标 = .editor-title-dock 下
+  // 缘）。背景区落焦的 Diag 带 (detailbg) 后缀与画布口径
+  // 区分（canvas focus -> {bid} (detailbg)）。
+  let canvasPressOnCanvas = false;
+  let canvasPressDetailBg = false;
+  // 背景区落点判定：target 在 .detail 内且不在
+  // .editor-body 内（body/栏本体走画布口径）、不命中任何
+  // 块（[data-bid]/.blk-wrap）与交互元素（button/a/
+  // input/textarea/select/label/contenteditable——反链条
+  // 目是真 button 归此排除；斜杠面板单独排除），即点在
+  // 背景层本身。头部排除不在此判定内，由 pointerdown 的
+  // 几何边界单独守。
+  function isDetailBgTarget(t) {
+    return !!t && !!t.closest
+      && !!t.closest('.detail')
+      && !t.closest('.editor-body')
+      && !t.closest('[data-bid]') && !t.closest('.blk-wrap')
+      && !t.closest('button, a, input, textarea, select, label, [contenteditable="true"]')
+      && !t.closest('#slash-panel');
+  }
+  // 手势内落焦的点按记录：canvasTap 记画布本体按下的主指
+  // 针与按下坐标，pointerup 主路据此在手势内同步落焦；
+  // canvasTapDone 记主路已落焦的点位与时刻，供紧随其后
+  // 的合成 click 兜底去重。
+  // canvasEcho 是触摸手势的兼容回声抑制记录：触摸点按在
+  // pointerup 之后还有 touchend，浏览器据未取消的
+  // touchend 生成兼容 mousedown/mouseup/click——其中
+  // mousedown 的默认动作（焦点移向按下点）会把主路刚落
+  // 进可编辑单元的焦点 blur 掉、选区随之塌陷（box 微探
+  // 针 trace 实证：focusin 于 pointerup 内发生、选区在
+  // 兼容 mousedown 后 focusout 丢失；鼠标手势的真
+  // mousedown 在 pointerup 之前、合成 PointerEvent 无
+  // 回声，均不受此病）。故主路对触摸落焦成功时武装本记
+  // 录，由紧随其后同手势的 touchend 取消（见下方监听），
+  // 从源头掐断整串回声：该手势已被指针路径完整处理，
+  // click 兜底对触摸点按不再到达（去重逻辑保留给鼠标与
+  // 程序化 click）。记录一次性：命中/取消/新按下即清。
+  let canvasTap = null;
+  let canvasTapDone = null;
+  let canvasEcho = null;
+  root.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    canvasPressOnCanvas = !!t && !!t.closest
+      && !t.closest('[data-bid]') && !t.closest('.blk-wrap')
+      && (t.classList && (t.classList.contains('editor-body')
+          || t.classList.contains('editor-column')
+          || t.classList.contains('editor-pad')));
+    canvasPressDetailBg = false;
+    if (!canvasPressOnCanvas && isDetailBgTarget(t)) {
+      // 头部排除（几何口径）：头部坞 .editor-title-dock 是
+      // .detail 的兄弟节点、position:fixed 且 pointer-
+      // events:none，点头部带会穿透落到 .editor-pad 上、
+      // 落点元素判不出头部——以坞的下缘为界（坞缺失时以
+      // body 顶边为界、再缺失则不受理），按下点在界线之
+      // 上不记背景点按。
+      const dock = root.querySelector('.editor-title-dock');
+      const bodyEl = root.querySelector('.editor-body');
+      const boundary = dock ? dock.getBoundingClientRect().bottom
+        : (bodyEl ? bodyEl.getBoundingClientRect().top : Infinity);
+      canvasPressDetailBg = e.clientY >= boundary;
+    }
+    canvasTap = null;
+    canvasEcho = null;
+    if ((canvasPressOnCanvas || canvasPressDetailBg)
+      && (e.isPrimary === undefined || e.isPrimary)
+      && (e.pointerType !== 'mouse' || e.button === 0)) {
+      canvasTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    }
+  }, true);
+  // AL-7：单元下方空白 → 下一单元行首。渲染态 MD 块与
+  // 普通块统一（2026-12-07 实测修正）。
+  //
+  // 旧口径只认 .md-hit：普通段落（run-host）下缘点击落
+  // 空，canvasFocusRoute 末尾 return false，浏览器默认
+  // 把焦点清到 body（实测 act=BODY、anchor 无 data-bid
+  // 祖先、off=9）。用户侧表现为「点正文空白，光标没了」。
+  // 现按「顶层单元」统一解析：md-hit（data-bids）与承载
+  // data-bid 的 run-host 同权，落点复用 focusBlock +
+  // __mnFocus(AtMount) / insertPara after。
+  function unitEls(scope) {
+    const host = scope || root.querySelector('.editor-body');
+    if (!host) return [];
+    const out = [];
+    for (const el of Array.from(host.children)) {
+      if (el.nodeType !== 1) continue;
+      if (el.classList.contains('md-hit')
+          || el.hasAttribute('data-bid')
+          || el.querySelector('[data-bid]')) out.push(el);
+    }
+    return out;
+  }
+  function unitBids(unit) {
+    if (!unit || !unit.getAttribute) return [];
+    const raw = unit.getAttribute('data-bids')
+      || unit.getAttribute('data-bid') || '';
+    if (raw) {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    // 一个 run-host 可承载多段（同一宿主的连续行），须取
+    // 全部——fromBid 用末个，否则 insertPara 会锚到宿主首
+    // 段、把焦点打到已存在的段而非新建。
+    return Array.from(unit.querySelectorAll('[data-bid]'))
+      .map((e) => e.getAttribute('data-bid'))
+      .filter(Boolean);
+  }
+  function unitNext(unit) {
+    if (!unit || !unit.parentElement) return null;
+    const list = unitEls(unit.parentElement);
+    const i = list.indexOf(unit);
+    return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
+  }
+  function focusBidHead(bid) {
+    dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
+    if (typeof window.__mnFocusAtMount === 'function') window.__mnFocusAtMount(bid, 0);
+    else if (typeof window.__mnFocus === 'function') window.__mnFocus(bid, 0);
+  }
+  function focusBelowUnit(unit) {
+    const bids = unitBids(unit);
+    const fromBid = bids.length ? bids[bids.length - 1] : null;
+    if (!fromBid) return false;
+    const next = unitNext(unit);
+    if (next) {
+      const nb = unitBids(next);
+      const atomic = !!(next.closest('.atomic')
+          || (next.classList.contains('blk-wrap')
+              && !next.isContentEditable));
+      if (!atomic && nb.length) {
+        focusBidHead(nb[0]);
+        mnNote('md below ' + fromBid + ' -> ' + nb[0]);
+        return true;
+      }
+      // 下一单元无文本面（卡片等原子块）：卡后插段（对齐 iOS trailing）
+      dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after', kind: 'card' }));
+      mnNote('md below ' + fromBid + ' -> new (before atomic)');
+      return true;
+    }
+    dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after' }));
+    mnNote('md below ' + fromBid + ' -> insertPara');
+    return true;
+  }
+  function unitGapAt(scope, clientY) {
+    if (!scope) return null;
+    const units = unitEls(scope);
+    let best = null;
+    let bestBottom = -Infinity;
+    for (const u of units) {
+      const r = u.getBoundingClientRect();
+      if (r.height <= 0) continue;
+      if (r.bottom <= clientY + 0.5 && r.bottom > bestBottom) {
+        best = u;
+        bestBottom = r.bottom;
+      }
+    }
+    if (!best) return null;
+    const next = unitNext(best);
+    if (next) {
+      const nt = next.getBoundingClientRect().top;
+      if (clientY >= nt - 0.5) return null;
+    }
+    return best;
+  }
+  function canvasFocusRoute(e) {
+    if (!canvasPressOnCanvas && !canvasPressDetailBg) return false;
+    const selNow = window.getSelection();
+    if (selNow && selNow.rangeCount && !selNow.isCollapsed) return false;
+    const body = root.querySelector('.editor-body');
+    if (!body) return false;
+    const t = e.target;
+    const viaDetailBg = isDetailBgTarget(t);
+    // 末块下方空白落在 .editor-pad（body 的外层 padding 带），
+    // 不含 .editor-body/.editor-column——2026-12-07 实测：
+    // 该点位早退导致「末块下缘点击不新建段、焦点落回末块首」。
+    const onPad = !!(t.classList && t.classList.contains('editor-pad'));
+    let scope = null;
+    if (t === body || viaDetailBg || onPad) {
+      const cols = Array.from(body.querySelectorAll(':scope > .editor-column'));
+      if (!cols.length) {
+        scope = body;
+      } else {
+        scope = cols.find((c) => {
+          const r = c.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right;
+        }) || null;
+        if (!scope) {
+          // 横向落在栏间/栏外：取水平距离最近的栏
+          let bestD = Infinity;
+          for (const c of cols) {
+            const r = c.getBoundingClientRect();
+            const d = e.clientX < r.left ? r.left - e.clientX : e.clientX - r.right;
+            if (d < bestD) { bestD = d; scope = c; }
+          }
+        }
+      }
+    } else if (t.classList && t.classList.contains('editor-column')) {
+      scope = t;
+    }
+    if (!scope) return false;
+    // AL-7 块间空白：落在某 .md-hit 底缘与下一单元顶缘之间
+    // → 下方一行行首（不再误走文末末单元）。
+    const gapHit = unitGapAt(scope, e.clientY);
+    if (gapHit) {
+      focusBelowUnit(gapHit);
+      return true;
+    }
+    let units = Array.from(scope.querySelectorAll('[data-bid]'));
+    let editables = units.filter((n) => n.isContentEditable);
+    if (!editables.length && scope !== body) {
+      // 本栏无可编辑单元（如空备忘的空右栏）：回退全 doc
+      units = Array.from(body.querySelectorAll('[data-bid]'));
+      editables = units.filter((n) => n.isContentEditable);
+    }
+    if (!editables.length) return false;
+    const lastUnit = units[units.length - 1];
+    if (!lastUnit) return false;
+    if (e.clientY < lastUnit.getBoundingClientRect().top) return false;
+    const target = editables[editables.length - 1];
+    setCaretEdge(target, true);
+    dioxus.send(JSON.stringify({ op: 'canvasFocus', id: target.dataset.bid, via: viaDetailBg ? 'detailbg' : 'canvas' }));
+    return true;
+  }
+
+  // AL-7：.md-hit 下半 Y 命中 → focusBelow；上半放行 Dioxus
+  // enter_md_source。待办 checkbox 不归本路（进编辑/落下方
+  // 均不做；另一线负责可点与 stopPropagation）。
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const hit = t.closest('.md-hit');
+    if (!hit || !root.contains(hit)) return;
+    if (t.closest('input[type="checkbox"], .todo-checkbox, [role="checkbox"]')) return;
+    const rect = hit.getBoundingClientRect();
+    if (!(rect.height > 0)) return;
+    const mid = rect.top + rect.height / 2;
+    if (e.clientY <= mid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    focusBelowUnit(hit);
+  }, true);
+
+  // pointerup 主路（手势内同步落焦）：pointerdown 记下的
+  // 画布点按在抬起时同指针、位移 ≤10px（与按压机触摸取
+  // 消武装的 d2>100 同阈值）即判为点按，在 pointerup 事
+  // 件内同步走落焦路由——落焦全程在真实手势内完成。触摸
+  // 隐式指针捕获使抬起 target 恒为按下元素（body/栏本
+  // 体），与路由入参形态恰合；桌面鼠标无捕获、target 为
+  // 释放点元素，命中块时路由的 scope 解析自行早退。本监
+  // 听注册序在按压状态机的 pointerup 清理之前，路由读取
+  // 的 canvasPressOnCanvas 仍为本次手势的按下判据。
+  root.addEventListener('pointerup', (e) => {
+    if (!canvasTap || e.pointerId !== canvasTap.id) return;
+    const tap = canvasTap;
+    canvasTap = null;
+    const dx = e.clientX - tap.x, dy = e.clientY - tap.y;
+    if (dx * dx + dy * dy > 100) return;
+    if (canvasFocusRoute(e)) {
+      canvasTapDone = { x: e.clientX, y: e.clientY, t: Date.now() };
+      // 触摸手势另武装回声抑制（见 canvasEcho 注释）：
+      // pen 的鼠标事件与真鼠标同序（mousedown 先于
+      // pointerup）、无 pointerup 后回声，不武装。
+      if (e.pointerType === 'touch') {
+        canvasEcho = { x: e.clientX, y: e.clientY, t: Date.now() };
+      }
+    }
+  });
+
+  // 兼容回声掐断（捕获相、显式非被动）：武装在场且本次
+  // touchend 是同手势的收尾（活动触点归零、抬起坐标与
+  // 落焦位 ≤2px、1s 内，与 click 去重同口径）时取消它——
+  // 兼容 mousedown/mouseup/click 随之不生成，主路落下的
+  // 焦点与选区不再被回声默认动作冲掉。未命中（滚动等其
+  // 他手势的 touchend）不干预；记录在命中、过期或手势取
+  // 消时清除，不跨手势残留。
+  root.addEventListener('touchend', (e) => {
+    if (!canvasEcho) return;
+    if (Date.now() - canvasEcho.t > 1000) { canvasEcho = null; return; }
+    if (e.touches && e.touches.length > 0) return;
+    for (const t of e.changedTouches) {
+      const ddx = t.clientX - canvasEcho.x, ddy = t.clientY - canvasEcho.y;
+      if (ddx * ddx + ddy * ddy <= 4) {
+        canvasEcho = null;
+        e.preventDefault();
+        return;
+      }
+    }
+  }, { capture: true, passive: false });
+  root.addEventListener('touchcancel', () => { canvasEcho = null; }, true);
+
+  // 原子块点击（原版 use-editor-dom.js 的边缘区语义）：插段
+  // 边带按块型分档（卡片类右 15%、附件/链接卡左右 28px，
+  // 见处理内 B-13 注）；点中央 = 选中该块（块操作钮只在
+  // 选中后出现）。按钮/链接/图片（开图片页）/图文文本区
+  // （开面板）各自的行为优先，不发消息。
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    // 点面板外关闭斜杠面板（斜杠审计 S9，原版口径；点别的块
+    // 同样关闭，不再把面板钉在旧块上）。
+    const sp = document.getElementById('slash-panel');
+    if (sp && !t.closest('#slash-panel')) {
+      dioxus.send(JSON.stringify({ op: 'slashClose' }));
+    }
+    if (t.closest('button, input, label')) return;
+    const wrap = t.closest('.blk-wrap');
+    if (!wrap) {
+      if (t.closest('[contenteditable="true"]')) {
+        dioxus.send(JSON.stringify({ op: 'clearSelect' }));
+      } else if (!t.closest('[data-bid]')) {
+        // 画布空白点按（body/栏本体）：落焦路由（见
+        // canvasFocusRoute）；命中任何块状元素（含 md 预
+        // 览等无 wrap 的 [data-bid]）不走此路。此处仅为兜
+        // 底：主路已在 pointerup 手势内落焦的点按，其合
+        // 成 click 在 1s 内且坐标差 ≤2px 时去重跳过（免
+        // Diag 双记与二次落点扰动）；未命中去重才调用
+        // （无 Pointer Events 的环境、键盘/程序化 click）。
+        let dup = false;
+        if (canvasTapDone && Date.now() - canvasTapDone.t <= 1000) {
+          const ddx = e.clientX - canvasTapDone.x, ddy = e.clientY - canvasTapDone.y;
+          dup = ddx * ddx + ddy * ddy <= 4;
+        }
+        if (!dup) canvasFocusRoute(e);
+      }
+      return;
+    }
+    const bid = wrap.getAttribute('data-wrapbid');
+    if (!bid) return;
+    const r = wrap.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    // 插段区按块型分档（批 1 B-13，原版 use-editor-dom 口径）：
+    // 卡片类（imgTextCard/imageTextRow/image/gallery/
+    // musicCard/divider）只有右侧 15% 插段区、无左侧区——
+    // 旧实现统一 28px 时宽卡左侧误触插段、右侧 15% 区内
+    // （28px 之外）又点不中；附件/链接卡类维持左右 28px；
+    // 其余类型维持既有 28px 双侧口径。块型由渲染侧写在
+    // blk-wrap 的 data-wtype 上。卡片右区判定先于图文文本
+    // 区/可编辑区早退（原版同序：先几何区、后图区/文本
+    // 区）——否则右区落在 .itc-text 上被开面板吞掉、整区
+    // 失效。
+    const wtype = wrap.getAttribute('data-wtype') || '';
+    const CARD_TYPES = ['imgTextCard', 'imageTextRow', 'image', 'gallery', 'musicCard', 'divider'];
+    const isCard = CARD_TYPES.indexOf(wtype) >= 0;
+    // 画廊操作条整条即追加入口（原生 addBar 整条可点同
+    // 口径）：条上点按不走右 15% 插段区，下方 gallery 分
+    // 支的 .gallery-add-bar 路由接住。
+    if (isCard && x > r.width * 0.85 && !t.closest('.gallery-add-bar')) {
+      // kind=card 标记供 Rust 侧区分落段语义：卡片右区恒
+      // 新插一段（原版「新增一行」），附件右区才是聚焦既有
+      // 下一段（见 editor.rs insertPara 臂）。
+      dioxus.send(JSON.stringify({ op: 'insertPara', id: bid, where: 'after', kind: 'card' }));
+      return;
+    }
+    // 卡片编辑门禁（卡片交互专项）：带内部可编辑子区域的
+    // 卡（图文卡/左图右字/图片/画廊）按编辑态分流子区域
+    // 点按——非编辑态：文本区拦下开表（stopPropagation 阻
+    // 断 Dioxus 委托，本处理在 #editor-root 冒泡先于委托
+    // 触发）、只选中卡片（图文文本区原 clearSelect 口径就
+    // 此统一为选中，与左图右字卡既有落点一致）；图片区不
+    // 干预（开图片页/选中照旧）。编辑态：文本区放行开表；
+    // 图片区拦下图片页、直调系统选图（cardPick）。右 15% 插
+    // 段区判定在前，本段不改变其落点。
+    const cardEditing = wrap.classList.contains('card-editing');
+    // 加图门禁拦截回传（feat_web_diag_decision_coverage）：
+    // 常态点图面按定案不开选图器（防误触），此前该路无
+    // 任何行、Diag 读不出门禁拦下过；只记行、不改落点。
+    if (!cardEditing && t.closest('.itc-img-wrap, .itr-img, .gallery-grid img, .atomic-placeholder')) {
+      mnNote('card gate: image tap in normal state, picker blocked bid=' + bid);
+    }
+    if (wtype === 'imgTextCard' || wtype === 'imageTextRow') {
+      if (t.closest('.itc-text, .itr-text')) {
+        if (cardEditing) return;
+        e.stopPropagation();
+        dioxus.send(JSON.stringify({ op: 'selectBlock', id: bid }));
+        return;
+      }
+      if (cardEditing && t.closest('.itc-img-wrap, .itr-img')) {
+        e.stopPropagation();
+        dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'set' }));
+        return;
+      }
+    } else if (wtype === 'image') {
+      if (cardEditing && t.closest('img, .atomic-placeholder')) {
+        e.stopPropagation();
+        dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'set' }));
+        return;
+      }
+    } else if (wtype === 'gallery') {
+      if (cardEditing) {
+        // 有图态追加入口 = 格网下方整宽操作条（2026-11-28
+        // 改判，与原生 addBar 同形）：整条直达 galleryAdd
+        // 追加链（index=None），与空态瓦同链同 op。
+        if (t.closest('.gallery-add-bar')) {
+          e.stopPropagation();
+          dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));
+          return;
+        }
+        if (t.closest('.gallery-empty-tile')) {
+          e.stopPropagation();
+          dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));
+          return;
+        }
+        const gimg = t.closest('.gallery-grid img');
+        if (gimg) {
+          const gimgs = wrap.querySelectorAll('.gallery-grid img');
+          const gix = Array.prototype.indexOf.call(gimgs, gimg);
+          e.stopPropagation();
+          dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryItem', index: gix }));
+          return;
+        }
+        // 格网内非图区（含末行空格）同归添加链：原版画廊点按
+        // 语义即「非图区点按打开选图器追加」（use-editor-dom
+        // pendingImageBlock 路）；有图态追加入口已改格网下
+        // 方操作条（.gallery-add-bar、上方分支接住），此处
+        // 兜住格网内图外空白，消除编辑态格网死区。
+        if (t.closest('.gallery-grid')) {
+          e.stopPropagation();
+          dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));
+          return;
+        }
+      }
+    }
+    if (t.closest('[contenteditable="true"], .itc-text')) {
+      dioxus.send(JSON.stringify({ op: 'clearSelect' }));
+      return;
+    }
+    if (!isCard) {
+      if (x < 28) {
+        dioxus.send(JSON.stringify({ op: 'insertPara', id: bid, where: 'before' }));
+        return;
+      }
+      if (x > r.width - 28) {
+        dioxus.send(JSON.stringify({ op: 'insertPara', id: bid, where: 'after' }));
+        return;
+      }
+    }
+    // C-11：link-card 容器为 div + data-url（原版委托口
+    // 径，容器不再是整卡 <a>）——命中卡且 data-url 非空
+    // 时新窗打开并收口；data-url 为空（URL 被 C-30 白名
+    // 单拦下）时落到下方 selectBlock，只选中不打开。左
+    // 右插段区判定在前，本段不改变其落点。
+    const lc = t.closest('.link-card-block[data-url], .link-card-err[data-url]');
+    if (lc) {
+      const u = lc.getAttribute('data-url') || '';
+      if (u) { window.open(u, '_blank'); return; }
+    }
+    // 链接（音乐成品卡）保持跳转；图片保持开图片页（图片块
+    // 的既有行为，BlobMedia 自有 onclick），同时选中该
+    // 块——回编辑页后块操作钮就在原地。
+    if (t.closest('a')) return;
+    dioxus.send(JSON.stringify({ op: 'selectBlock', id: bid }));
+  });
+
+  // 桌面右键菜单（卡片交互专项）：覆盖卡右键 → 同一浮层
+  // 菜单（点锚定位），preventDefault 压掉系统菜单；可编
+  // 辑区与非覆盖块不干预（保留系统菜单与文本行为）。
+  root.addEventListener('contextmenu', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[contenteditable="true"], input, textarea')) return;
+    const wrap = t.closest('.blk-wrap');
+    if (!wrap) return;
+    const wtype = wrap.getAttribute('data-wtype') || '';
+    if (CARD_MENU_TYPES.indexOf(wtype) < 0) return;
+    const bid = wrap.getAttribute('data-wrapbid');
+    if (!bid) return;
+    e.preventDefault();
+    const r = wrap.getBoundingClientRect();
+    dioxus.send(JSON.stringify({ op: 'cardMenu', id: bid, wtype, anchor: 'point', x: e.clientX, y: e.clientY, rect: [r.left, r.top, r.width, r.height] }));
+  });
+
+  // 选中态的键盘收口（键盘删块不变量 K1）：焦点不在可编辑
+  // 区时，Backspace/Delete 对选中块一律无操作——键盘输入永
+  // 不直接删除非文本块，删卡只走长按/右键菜单一条明路；
+  // Escape 取消选中保留。监听挂 document 级：块被点选后焦
+  // 点落 body（不在 root 子树内），root 级监听收不到。
+  onGlobal(document, 'keydown', (e) => {
+    if (e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'Escape') return;
+    const t = e.target;
+    if (t && t.closest && t.closest('[contenteditable="true"], input, textarea')) return;
+    if (e.key === 'Escape') {
+      dioxus.send(JSON.stringify({ op: 'clearSelect' }));
+    } else {
+      e.preventDefault();
+    }
+  });
+
+  // 撤销快捷键作用域兜底（批 1 B-10，原版 use-history 的
+  // window 级 keydown）：焦点不在任何可编辑块内（点过原子
+  // 块后焦点落 body 是典型场景）时 Ctrl/Cmd+Z、Ctrl+Shift+Z、
+  // Ctrl+Y 仍由应用接管；目标是 input/textarea（含标题原生
+  // input 与链接表单）时绝不劫持其原生撤销。根级块内路径
+  // 已处理同一事件时带 __mnUndoHandled 标记、此处跳过防
+  // 双发（目标判定本身亦互斥）。op 带 collectSync 与空 id，
+  // Rust 侧空 bid 走 focus_hint 恢复焦点。
+  onGlobal(document, 'keydown', (e) => {
+    if (e.__mnUndoHandled) return;
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = (e.key || '').toLowerCase();
+    if (k !== 'z' && k !== 'y') return;
+    const t = e.target;
+    if (t && t.closest && t.closest('[contenteditable="true"], input, textarea')) return;
+    e.preventDefault();
+    dioxus.send(JSON.stringify({
+      op: (k === 'y' || e.shiftKey) ? 'redo' : 'undo',
+      id: '', off: 0, sync: collectSync(),
+    }));
+  });
+
+  // 音乐胶囊 engaged 判定（批 1 B-9，原版 activeMusicInputId
+  // 的桥内等价）：胶囊存在，且焦点或选区在胶囊内，或最近
+  // 一次聚焦/点按落在胶囊上（点别的块、聚焦别的块都会把
+  // lastFocusBid 换走、自然解除）。
+  function engagedMusicInput() {
+    const mi = root.querySelector('[data-btype="musicInput"]');
+    if (!mi) return null;
+    const ae = document.activeElement;
+    if (ae && (ae === mi || mi.contains(ae))) return mi;
+    const sel = window.getSelection();
+    if (sel && sel.focusNode && mi.contains(sel.focusNode)) return mi;
+    if (lastFocusBid === mi.dataset.bid) return mi;
+    return null;
+  }
+
+  // beforeinput 总线（批 1）：
+  // B-5 iOS 三指撤销/重做（原版 use-history 在 beforeinput
+  // 拦 historyUndo/historyRedo）：preventDefault 并发与键盘
+  // 路径同形的 undo/redo op（collectSync + 当前块 id/off；
+  // 焦点不在块内时 id 为空、走 focus_hint）。
+  // B-9 音乐胶囊粘贴事务快照：insertFromPaste 且胶囊
+  // engaged 时，按原版 captureMusicPasteTransaction 口径
+  // 快照——落点块可编辑且非胶囊本尊则只快照该块；落点不
+  // 明时快照全部可编辑块（排除胶囊本尊与不可编辑块），供
+  // input 阶段 diff 回收错位粘贴的 URL 段。非粘贴的
+  // beforeinput 一律作废旧事务，防陈旧快照误回收。
+  root.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+      e.preventDefault();
+      const el = editableOf(e);
+      const c = el ? caretInfo(el) : { offset: 0 };
+      dioxus.send(JSON.stringify({
+        op: e.inputType === 'historyUndo' ? 'undo' : 'redo',
+        id: el ? el.dataset.bid : '', off: c.offset, sync: collectSync(),
+      }));
+      return;
+    }
+    // MD 双态回车主路（fix_md_enter_blur_commit_20261207）：
+    // iOS 虚拟键盘 keydown key=Unidentified，只剩
+    // beforeinput insertParagraph 一路可达——作回车主
+    // 路、keydown 为辅。mdsrc 内不再 isComposing 一票
+    // 否决：桥组字会话在本块 = marked text 在场，让
+    // IME 先确认、不提交；桥无会话（标志陈旧已复位/
+    // 事件独报组字）按提交处理。
+    // insertLineBreak（Shift+Enter 软换行）不拦截、放
+    // 行原生留在编辑态。newline 路由（code/list 续行
+    // 续项）由 mdEnterKey 内部分界、不冲突。
+    if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+      const biEl = editableOf(e);
+      if (biEl && biEl.dataset.btype === 'mdsrc') {
+        if (e.inputType === 'insertParagraph') {
+          // marked text 在场判据 = 桥组字会话在本块
+          // （composing + composingBid 命中）：事件
+          // isComposing 在 IME 确认回车的 beforeinput
+          // 上可为 false（CDP 真组字实证：keydown
+          // isComposing=true 被吞、紧随 insertParagraph
+          // isComposing=false），单看事件会把确认回车
+          // 误判提交。反之事件独报组字而桥无会话 =
+          // 无 marked text，按提交（iOS 陈旧标志形态）。
+          const markedText = composing
+            && composingBid === biEl.dataset.bid;
+          if (markedText) {
+            // 让 IME 先确认候选：取消本次 insertParagraph
+            // 的原生落字（确认回车不该在源码里插段落断）。
+            e.preventDefault();
+            mdNote('md链 beforeinput 回车 → marked text 在场 → 让 IME 先确认、不提交 bid=' + biEl.dataset.bid);
+          } else {
+            if (composing) resetComposing('beforeinput-enter', biEl.dataset.bid);
+            if (mdEnterKey(biEl, false, 'beforeinput', e)) {
+              musicPasteTx = null;
+              return;
+            }
+          }
+        }
+      }
+    }
+    // 原生跨段选区守卫（S3）：虚拟键盘 / 系统编辑菜单直送
+    // 的编辑动作在此拦截（keydown 口径见 nativeEditSpan）；
+    // 组字中的 beforeinput 是输入法自有，不接管。命中守卫
+    // 同属非粘贴 beforeinput，旧粘贴事务一并作废。
+    if (!e.isComposing && nativeSpanBeforeInput(e)) { musicPasteTx = null; return; }
+    if (e.inputType !== 'insertFromPaste') { musicPasteTx = null; return; }
+    const mi = engagedMusicInput();
+    if (!mi) { musicPasteTx = null; return; }
+    const sel = window.getSelection();
+    const focusEl = sel && sel.focusNode ? (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement) : null;
+    const targetBlock = (e.target && e.target.closest && e.target.closest('[data-bid]'))
+      || (focusEl && focusEl.closest ? focusEl.closest('[data-bid]') : null);
+    const snaps = [];
+    if (targetBlock && targetBlock !== mi && targetBlock.isContentEditable) {
+      snaps.push({ el: targetBlock, html: targetBlock.innerHTML, text: targetBlock.textContent || '' });
+    } else if (!targetBlock) {
+      root.querySelectorAll('[data-bid]').forEach((b) => {
+        if (b === mi || !b.isContentEditable) return;
+        snaps.push({ el: b, html: b.innerHTML, text: b.textContent || '' });
+      });
+    }
+    musicPasteTx = { miBid: mi.dataset.bid, snaps, at: Date.now() };
+  });
+
+  // B-9 错位回收（processInput 首行调用）：按快照对本次
+  // input 的块做前后缀 diff，插入段含 URL 时还原该块到粘
+  // 贴前 HTML、把插入段转交胶囊解析（消息带 via 供 Rust
+  // 侧 Diag 区分来源），返回 true 表示已回收、跳过常规
+  // 管线。事务只对粘贴后 1s 内的首次对应 input 有效，其
+  // 他情形顺延作废（防陈旧快照误伤后续正常编辑）。
+  function musicPasteRecover(el) {
+    const tx = musicPasteTx;
+    if (!tx) return false;
+    if (Date.now() - tx.at > 1000) { musicPasteTx = null; return false; }
+    if (el.dataset.bid === tx.miBid) { musicPasteTx = null; return false; }
+    const snap = tx.snaps.find((s) => s.el === el) || null;
+    if (!snap) return false;
+    musicPasteTx = null;
+    const before = snap.text;
+    const after = el.textContent || '';
+    if (after === before) return false;
+    let prefix = 0;
+    while (prefix < before.length && prefix < after.length && before.charAt(prefix) === after.charAt(prefix)) prefix++;
+    let bEnd = before.length, aEnd = after.length;
+    while (bEnd > prefix && aEnd > prefix && before.charAt(bEnd - 1) === after.charAt(aEnd - 1)) { bEnd--; aEnd--; }
+    const inserted = after.slice(prefix, aEnd);
+    if (!/https?:\/\/\S+/i.test(inserted)) return false;
+    el.innerHTML = snap.html;
+    dioxus.send(JSON.stringify({ op: 'musicInput', id: tx.miBid, text: inserted, via: 'paste-recover' }));
+    return true;
+  }
+
+  // 系统编辑菜单的 cut/copy 事件（S3 守卫臂）：原生跨段
+  // 选区在场时，剪切 = spanText 直供剪贴板 + replaceRange
+  // 清空、复制 = spanText 直供剪贴板数据；均 preventDefault
+  // 防浏览器原生改 DOM 与模型分叉。keydown 的 Ctrl+C/X
+  // 已先行拦截时不会再产生本事件，两路不双发。
+  root.addEventListener('cut', (e) => {
+    const span = nativeSpan();
+    if (!span) return;
+    e.preventDefault();
+    const t = spanText(span.ord);
+    if (t && e.clipboardData) e.clipboardData.setData('text/plain', t);
+    sendReplaceSpan(span, '', 'cut-ev');
+  });
+  root.addEventListener('copy', (e) => {
+    const span = nativeSpan();
+    if (!span) return;
+    const t = spanText(span.ord);
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', t);
+    mnNote('sel native-span edit copy-ev a=' + span.ord[0].bid + '@' + span.ord[0].off
+      + ' f=' + span.ord[1].bid + '@' + span.ord[1].off + ' len=' + t.length);
+  });
+
+  root.addEventListener('paste', (e) => {
+    const el = editableOf(e);
+    if (!el) return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    // 原生跨段选区在场时粘贴 = 整段替换（S3 守卫臂）：纯
+    // 文本走 replaceRange（多行在模型侧成块）；无纯文本
+    // （图片粘贴等）时先把原生选区收拢到选区起点再放行
+    // 下行既有分流（防带跨段选区进 caret 口径的粘贴路径）。
+    const nspan = nativeSpan();
+    if (nspan) {
+      const pt = cd.getData('text/plain');
+      if (pt) { e.preventDefault(); sendReplaceSpan(nspan, pt, 'paste'); return; }
+      placeNativeAt(nspan.ord[0]);
+    }
+    const text = cd.getData('text/plain');
+    const trimmed = (text || '').trim();
+    const URL_RE = /^https?:\/\/(www\.)?[-\u4e00-\u9fa5a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-\u4e00-\u9fa5a-zA-Z0-9()@:%_+.~#?&\/=]*)$/i;
+    const URL_INLINE_RE = /https?:\/\/[-\u4e00-\u9fa5a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b[-a-zA-Z0-9()@:%_+.~#?&\/=]*/i;
+    const MEDIA_RE = /music\.163\.com|163cn\.tv|y\.qq\.com|i\.y\.qq\.com|open\.spotify\.com|music\.apple\.com|b23\.tv|xiaohongshu\.com|xhslink\.com/i;
+    const looksMd = (t) => /(^|\n)#{1,6}\s|(^|\n)[-*+]\s|(^|\n)\d+\.\s|(^|\n)>\s|`{1,3}|\*\*[^*]+\*\*|(^|[^*])\*[^*\n]+\*($|[^*])|__[^_]+__|~~[^~]+~~|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(^|\n)---+($|\n)|==[^=]+==|\[\[[^\]]+\]\]|\$\$[\s\S]+?\$\$|\$[^$\n]+\$/m.test(t);
+    const inlineM = trimmed.match(URL_INLINE_RE);
+    const embeddedUrl = inlineM ? inlineM[0] : null;
+    const sendCard = (url, remain) => {
+      const c = caretInfo(el);
+      dioxus.send(JSON.stringify({ op: 'pasteCard', id: el.dataset.bid, url: url, remain: remain, before: c.beforeHtml, after: c.afterHtml }));
+    };
+    // B-9 分流（原版 handleEditorPaste 先于纯 URL 分支检查
+    // 胶囊 engaged）：胶囊 engaged 而粘贴目标不是胶囊本尊、
+    // 剪贴板含 URL 时，错位粘贴直接转交胶囊解析、不落邻块
+    // 成文本；未被分流拦截而原生落地的粘贴由 beforeinput
+    // 快照 + input 阶段回收兜底（见 musicPasteRecover）。
+    if (el.dataset.btype !== 'musicInput') {
+      const miEl = engagedMusicInput();
+      if (miEl && trimmed && URL_INLINE_RE.test(trimmed)) {
+        e.preventDefault();
+        musicPasteTx = null;
+        dioxus.send(JSON.stringify({ op: 'musicInput', id: miEl.dataset.bid, text: trimmed, via: 'paste-divert' }));
+        return;
+      }
+    }
+    if (el.dataset.btype === 'musicInput') {
+      // 粘贴进音乐输入胶囊（原版 handleEditorPaste 口径）：含
+      // URL 即拦截并走解析（胶囊随即被骨架替换）；不含 URL
+      // 不拦截，原生粘贴落字后由 input 事件复检全文。
+      const m = trimmed.match(URL_INLINE_RE);
+      if (m) {
+        e.preventDefault();
+        dioxus.send(JSON.stringify({ op: 'musicInput', id: el.dataset.bid, text: trimmed, via: 'direct' }));
+      }
+      return;
+    }
+    if (trimmed && URL_RE.test(trimmed)) {
+      e.preventDefault();
+      sendCard(trimmed, '');
+      return;
+    }
+    if (trimmed && embeddedUrl && MEDIA_RE.test(embeddedUrl)) {
+      e.preventDefault();
+      sendCard(embeddedUrl, '');
+      return;
+    }
+    if (trimmed && embeddedUrl && !looksMd(trimmed)) {
+      e.preventDefault();
+      sendCard(embeddedUrl, trimmed.replace(embeddedUrl, '').trim());
+      return;
+    }
+    const imgItems = cd.items ? Array.from(cd.items).filter((it) => it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) : [];
+    if (imgItems.length) {
+      e.preventDefault();
+      imgItems.forEach((it) => {
+        const f = it.getAsFile();
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const b64 = String(reader.result || '').split(',')[1] || '';
+          dioxus.send(JSON.stringify({ op: 'pasteImage', id: el.dataset.bid, name: f.name || 'image.png', mime: f.type || 'image/png', b64: b64 }));
+        };
+        reader.readAsDataURL(f);
+      });
+      return;
+    }
+    if (text) {
+      e.preventDefault();
+      // 粘贴只取纯文本、格式一律不带（有 text/html 也只用其
+      // text/plain）——此点与原版同口径（editor.js:2147、
+      // 2262-2270）。多行口径此前注释自述「进当前块成块内
+      // 换行、不拆块」，与原版实测不符（audit_markdown_
+      // slash §3.1 双侧实证）：原版按行拆块、换行零丢失；
+      // 且旧路径 insertText 在 Chromium 把换行生成 <div>
+      // 行元素、pasteSync 的 HTML 回读只映射 <br>→\n，
+      // <div> 边界丢换行（首个 \n 黏连、预览坏死）。
+      // 现口径：普通块多行走模型侧 pasteText 按行拆块
+      // （首行并入当前块保其类型、余行成新段、末行接
+      // 光标后内容；智能前缀随后只作用于首行所在块，
+      // 「# 标题行\n正文」首块成标题、次块仍段落）；
+      // 单行维持 insertText + pasteSync。md 源码态的
+      // 换行是源码数据本身、不拆块，维持原通道。
+      const btype = el.dataset.btype;
+      if (btype !== 'mdsrc' && btype !== 'codeBlock') {
+        const lines = text.replace(/\r\n?/g, '\n').split('\n');
+        if (lines.length >= 2) {
+          const c = caretInfo(el);
+          dioxus.send(JSON.stringify({ op: 'pasteText', id: el.dataset.bid, before: c.beforeHtml, after: c.afterHtml, lines: lines }));
+          return;
+        }
+      }
+      document.execCommand('insertText', false, text);
+      if (btype === 'mdsrc') {
+        dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
+      } else if (btype !== 'codeBlock') {
+        dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html: el.innerHTML }));
+      }
+    }
+  });
+
