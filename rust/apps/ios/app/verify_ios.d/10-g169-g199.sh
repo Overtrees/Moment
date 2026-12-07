@@ -2075,7 +2075,7 @@ echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装�
 # Length）+ 撤销记行；清账点在 EMODEL 内
 FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
 if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'focusBlockId = nil' "$EMODELALL")" = 2 ] \
+   && [ "$(grep -c 'focusBlockId = nil' "$EMODELALL")" = 3 ] \
    && echo "$FR191BODY" | grep -q 'focusBlockId = nil' \
    && echo "$FR191BODY" | grep -q 'pendingCaretOffset = nil' \
    && echo "$FR191BODY" | grep -q 'pendingSelectionLength = 0' \
@@ -2125,10 +2125,11 @@ else
   bad "FR191-5 记行/登记缺失"
 fi
 # FR191-6 消费面形态守恒（防消费方补丁回
+# I1 改判：耗尽清账迁模型 focusClaimExhausted 单点。
 # 潮）：ETEXT 内 focusBlockId 清账恰二处
 # （认领耗尽定账清 / didBeginEditing 意图退
 # 役）、EVIEW 内零清账；投递单点
-if [ "$(grep -c 'focusBlockId = nil' "$ETEXTALL")" = 2 ] \
+if [ "$(grep -c 'focusBlockId = nil' "$ETEXTALL")" = 1 ] && grep -q 'ed.focusClaimExhausted(' "$ETEXTALL" \
    && [ "$(grep -c 'focusBlockId = nil' "$EVIEWALL")" = 0 ] \
    && grep -q 'private func consumeFocusRequest' "$ETEXTALL" \
    && grep -q 'private func attemptPendingFocusClaim' "$ETEXTALL"; then

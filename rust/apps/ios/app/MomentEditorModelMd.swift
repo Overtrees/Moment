@@ -207,20 +207,15 @@ extension EditorModel {
     /// = 编辑态。回车臂（两协调器）、骨架弱化
     /// 呈现、场景断言只调本点，不另写第二份。
     func isMdEditing(_ block: BlockState) -> Bool {
-        block.type == "paragraph"
+        mdSessionState(for: block) == .editing
             && mdKind(for: block) != "none"
-            && (editingBlockId == block.id
-                || focusBlockId == block.id)
     }
 
     /// 渲染态判据（与 BlockRow.mdBranch 的
     /// preview 支同式）：段落 ∧ 分类非 none ∧
     /// 不在编辑会话。
     func isMdPreview(_ block: BlockState) -> Bool {
-        block.type == "paragraph"
-            && mdKind(for: block) != "none"
-            && editingBlockId != block.id
-            && focusBlockId != block.id
+        mdSessionState(for: block) == .preview
     }
 
     /// 编辑态回车 = 提交生效（§5.5 + 主线裁决

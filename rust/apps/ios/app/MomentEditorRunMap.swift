@@ -321,10 +321,13 @@ enum RunFormation {
     }
 
     /// 分型本体：mdKind 判定经 EditorModel 单点
-    /// （缓存面在模型侧、与 BlockRow.mdBranch
-    /// 同源）。相邻入游程块合并为一游程；MD 段
-    /// 落（paragraph ∧ mdKind≠none）断游程走单
-    /// 块行（R-1）。
+    /// （缓存面在模型侧、与 mdBranch 同源）。相邻
+    /// 入游程块合并为一游程；MD 段落（paragraph
+    /// ∧ mdKind≠none）断游程走单块行（R-1）——
+    /// 例外（I1 宿主稳定化）：正编辑/聚焦中的段
+    /// 落编辑中跨界成 MD 时不换宿主（游程→单块
+    /// 行重建会塌键盘），会话收口后下一轮分型自
+    /// 然断游程回预览宿主。
     static func units(
         for blocks: [BlockState], editor: EditorModel
     ) -> [Unit] {
@@ -343,7 +346,9 @@ enum RunFormation {
             } else if isRunType(b),
                       !(b.type == "paragraph"
                         && editor.mdKind(for: b)
-                            != "none") {
+                            != "none"
+                        && editor.editingBlockId != b.id
+                        && editor.focusBlockId != b.id) {
                 cur.append(b)
             } else {
                 flush()

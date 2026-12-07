@@ -129,15 +129,7 @@ struct BlockRow: View {
     /// 非段落 → na 不入本口径）。mdKind 求值在
     /// 末位（与旧短路序一致、缓存副作用同位）。
     private var mdBranch: String {
-        guard block.type == "paragraph" else {
-            return "na"
-        }
-        if editor.editingBlockId == block.id
-            || editor.focusBlockId == block.id {
-            return "editing"
-        }
-        return editor.mdKind(for: block) != "none"
-            ? "preview" : "source"
+        editor.mdBranch(for: block)
     }
 
     // 行面口径（Web editor.css）：常态无底无框；引用 =
