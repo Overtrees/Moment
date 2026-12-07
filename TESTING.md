@@ -65,6 +65,27 @@ FFI 33→52 项；行为锁 = core 单测（每函数边界 +
 （scope 负测全集，CI 跑）；Swift 面 scope 负测待
 iOS 场景补。账见
 `docs/reports/refactor_behavior_wc_20261207.md`。
+CI 门禁合并去重（Phase2/W-d，2026-12-07）：同一判据
+在 CI 只跑一处，本地单跑任一门仍全跑。① i18n 深检
+（`scripts/i18n_deep_check.py`）：CI 由 verify_rustweb
+§7 实跑，成功后 workflow 置 `MOMENT_I18N_DEEP_DONE=1`，
+ios_static [9] 只登记结论跳过重复（[9] 其余子检含
+7c 豁免棘轮照跑）；不带开关本地跑任一门深检全跑。
+② 桥清单对账：CI 只跑 ios_static [16]（B16-15 集合
+相等 + 47 件钉、B16-24 分发/scope/哈希/连接器超集），
+`check_manifest_sync.py` 独立步已删（其离线判据为
+[16] 真子集），脚本保留供 `--live` 人工跑；[16] 若
+移出静态段须恢复独立步。两不变量由
+`verify_gate_hygiene.py` 守（顺序/双跑回潮即红）。
+③ Diag 普查三处不合并、登记如下：verify_rustweb §54
+（Web `diag_coverage.manifest` × Web src 锚/检测路径/
+全文件认领）、ios [181] DC181（iOS DiagCoverage 模块
+× 文件/面/探针/锚/判读键双向对账）、ios [211] DD211
+（iOS 决策锚 + MCP 路径逐 token 验真）。§54 与 iOS
+两组语料不交（Web vs Swift）；[181]/[211] 共读
+DiagCoverage 清单但判据维度不同（覆盖有无 vs 决策
+可解释 + 桥侧可达），合并须改 verify_ios.d 且省时
+可忽略，不合。
 
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
 ——核对五语言包键集一致、样式四模块齐全且拼接顺序

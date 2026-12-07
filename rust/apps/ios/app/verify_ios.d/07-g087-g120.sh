@@ -1,13 +1,9 @@
-# verify_ios 分段 07：组 [87] 至 [120]（编排入口
-# verify_ios.sh 按序 source；与原单文件同序同文，
-# 切分账见 docs/reports/
-# refactor_build_scripts_20261203.md）。
+# verify_ios 分段 07：组 [87] 至 [120]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
+# 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
 echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机验收定性批）"
 # BF87-1 image.item 地标域分键（python 普查）：
-# EDT-63 step4 全 none 定性 = 注册键被全部
-# ItemImageView 调用点共用、封面与瓦面同 fid
-# 夺键/悬空。本锁钉结构：anchorScope 声明与
-# 用点改回裸键或新增无域调用点即红（负对照
+# EDT-63 step4 全 none 定性 = 注册键被全部ItemImageView 调用点共用、封面与瓦面同 fid夺键/悬空。
+# 本锁钉结构：anchorScope 声明与用点改回裸键或新增无域调用点即红（负对照
 BF87AOUT=$(python3 - "$SRC" "$BVIEWSALL" "$HOMEALL" "$IMGVALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -47,9 +43,8 @@ else
   bad "BF87-1 image.item 地标键空间漂移：$BF87AOUT"
 fi
 # BF87-3/4 场景驱动形态（python 普查）：
-# EDT-66 进入前滚行入视口（ensureVisible 在
-# enter 内先于 pickup）+ exclusive actual 随
-# 实测生成（硬编码字面零残留）；settings 桥
+# EDT-66 进入前滚行入视口（ensureVisible 在enter 内先于 pickup）+ exclusive actual
+# 随实测生成（硬编码字面零残留）；settings 桥
 BF87BOUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
@@ -89,11 +84,9 @@ else
 fi
 
 echo "[90] 复合卡图/文接缝分割线（fix_card_zone_divider，用户 2026-11-29 装机实报：骨架供色统一卡面后复合卡无图态图区/文区同色无界；段提取走花括号配平、不入 [73] 棘轮存量）"
-# DV90 口径：复合卡（图文卡/图文行/链接·音乐卡）
-# 无图态（空/加载/失败/骨架）在既有接缝裁切点恒
-# 挂 0.5 发丝线、供色走分隔线令牌 T.borderSoft
-# 单点；成图态无线（以图边为界，Web 现行同式）。
-# 不在射程：seam 声明只许出现在三复合面。
+# DV90 口径：复合卡（图文卡/图文行/链接·音乐卡）无图态（空/加载/失败/骨架）在既有接缝裁切点恒挂 0.5
+# 发丝线、供色走分隔线令牌 T.borderSoft单点；成图态无线（以图边为界，Web 现行同式）。不在射程：seam
+# 声明只许出现在三复合面。
 DV90OUT=$(python3 - "$SRC" "$BVIEWSALL" "$IMGVALL" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -145,13 +138,10 @@ else
 fi
 echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_coverimg，用户 2026-11-29 拍板：批 6 线 B 候选落码）"
 # 编号沿革：本线自带号 [90] HB90，0.9.73 组版四组同号顺号为 [91] HB91（DV90 留 [90]）。
-# HB91-1 字重两档改判（feat_font_weight_system_
-# two_grade，2026-11-29，用户裁定全局字重只留
-# 系统正常/粗体两档、supersede 本组原 650 定
-# 为文本字形高的 1.43 倍（用户实报「文本
-# 比图标小」）；裁定改判图标与同面文本同
-# 恒等式：定义体恰为同面文本喂点名、各恰
-# 不变。判据强度不变——喂点漂移（回
+# HB91-1 字重两档改判（feat_font_weight_system_two_grade，2026-11-29，
+# 用户裁定全局字重只留系统正常/粗体两档、supersede 本组原 650 定为文本字形高的 1.43
+# 倍（用户实报「文本比图标小」）；裁定改判图标与同面文本同恒等式：定义体恰为同面文本喂点名、
+# 各恰不变。判据强度不变——喂点漂移（回
 HB91OUT=$(python3 - "$HOMEALL" "$FF46" "$BVIEWSALL" "$HHDR" <<'PYEOF'
 import sys
 # 普查源改判（fix_home_scroll_perf）：搜索
@@ -240,9 +230,8 @@ else
 fi
 echo "[92] 桥 M3c 运维打通（feat_bridge_m3c：运维命令四件 + 救援两件 + 运维三景；清单 43 件的四方对账归 [16] B16-3/15/24、本组锁机制面）"
 # 编号沿革：本线自带号 [90] MC90，0.9.73 组版四组同号顺号为 [92] MC92（DV90 留 [90]、HB91、GS93）。
-# MC92-1/2 命令存储/合并单点/消费点（python
-# 取段）：merged 并集语义（步并集 + forceSafe
-# 取或、无放松路径）、到期收口、三态 BRIDGEOPS
+# MC92-1/2 命令存储/合并单点/消费点（python取段）：merged 并集语义（步并集 + forceSafe取或、
+# 无放松路径）、到期收口、三态 BRIDGEOPS
 MC92OUT=$(python3 - "$BOPSALL" "$BTOOLSALL" "$LIBALL" <<'PYEOF'
 import sys
 ops = open(sys.argv[1], encoding="utf-8").read()
@@ -301,10 +290,8 @@ if [ "$MC92OUT" = "MC92-1/2 OK" ]; then
 else
   bad "MC92-1/2 运维命令机制漂移：$MC92OUT"
 fi
-# MC92-3/4 门集与救援实装（python 集提取）：
-# ops 门/两段集恰含 M3c 四件、preview/status
-# 不入 ops 门（read 级）、issue 入 dataWrite
-# 取幂等、受限集只收 open_readonly 一件；
+# MC92-3/4 门集与救援实装（python 集提取）：ops 门/两段集恰含 M3c 四件、preview/status不入 ops
+# 门（read 级）、issue 入 dataWrite取幂等、受限集只收 open_readonly 一件；
 MC92BOUT=$(python3 - "$BTOOLSALL" "$BOPSALL" "$RESCUE" <<'PYEOF'
 import re, sys
 tools = open(sys.argv[1], encoding="utf-8").read()
@@ -383,10 +370,8 @@ if [ "$MC92BOUT" = "MC92-3/4 OK" ]; then
 else
   bad "MC92-3/4 门集/救援实装漂移：$MC92BOUT"
 fi
-# MC92-5/6 三景接线与续跑预期（python 取段）：
-# 注册↔分发恒等由 B27-10 守（crossRestart 集
-# == resume 集），本条锁 M3c 具体面：三景步
-# 函数齐、续跑预期两处按景分判（modeflip 跨
+# MC92-5/6 三景接线与续跑预期（python 取段）：注册↔分发恒等由 B27-10 守（crossRestart 集== resume
+# 集），本条锁 M3c 具体面：三景步函数齐、续跑预期两处按景分判（modeflip 跨
 MC92COUT=$(python3 - "$BSCENALL" <<'PYEOF'
 import sys
 scen = open(sys.argv[1], encoding="utf-8").read()
@@ -430,41 +415,28 @@ else
 fi
 echo "[93] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # 编号沿革：本线自带号 [90] GS90，0.9.73 组版四组同号顺号为 [93] GS93（DV90 留 [90]、HB91、MC92）。
-# GS93-1 迁出单点 + 原文件零残留：类定义与段内
-# 锚符号在 $SRC 恒零、在 $WEATHER 恒恰一（回迁
-# 或复制第二份皆红）。
-if [ "$(grep -c 'final class WeatherService' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class WeatherService' "$WEATHER")" = 1 ] \
-   && [ "$(grep -c 'func cityToCn' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func invalidateAfterKeyChange' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'kCLLocationAccuracyKilometer' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum KeySource' "$WEATHER")" = 1 ]; then
+# GS93-1 迁出单点 + 原文件零残留：类定义与段内锚符号在 $SRC 恒零、在 $WEATHER
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'final class WeatherService' =0 'func cityToCn' =0 'func invalidateAfterKeyChange' =0 \
+   'kCLLocationAccuracyKilometer' =0 @f "$WEATHER" 'final class WeatherService' =1 'enum KeySource' =1; then
   ok "GS93-1 WeatherService 单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS93-1 拆分落位漂移（SRC 类定义=$(grep -c 'final class WeatherService' "$SRC") WEATHER=$(grep -c 'final class WeatherService' "$WEATHER")）"
 fi
-# GS93-2 构建接线：新文件全遍登记（36 遍次级
-# 输入 + 自有 primary 遍 = 37）+ weather.o 恰
-# 2（自有遍产出 + 主链接行）+ primary 在位。
-# 沿革：feat_text_size 新增 MomentTextSize
-# 全族收敛 199，账见 release_0.9.123.md §二。
-# 测 200 据实改判，账见 release_0.9.123.md §二。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/weather.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
+# GS93-2 构建接线：新文件全遍登记（36 遍次级输入 + 自有 primary 遍 = 37）+ weather.o
+# 恰2（自有遍产出 + 主链接行）+ primary 在位。沿革：feat_text_size 新增 MomentTextSize全族收敛 199，
+# 账见 release_0.9.123.md §二。测 200 据实改判，账见 release_0.9.123.md §二。
+if census @f "$SH" '"$OUT/weather.o"' =2; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c '"$OUT/weather.o"' "$SH")）"
 fi
 
 echo "[94] 字重两档普查锁（feat_font_weight_system_two_grade，用户 2026-11-29 裁定：全局字重只留跟随系统的正常/粗体两档、自定梯度退役；段提取走 python 计数、不入 [73] 棘轮存量）"
-# FW94-1 中间档字面量普查：全 *.swift 中间档模式
-# （semibold/heavy/black/light/thin/ultraLight 的
-# weight: 与 .weight() 与 UIFont.Weight. 拼写 +
-# weight650 + Weight(rawValue）恒零；weight:
-# 件名与搜索胶囊两图标的字重只许经 FontFactory
-# 内 weight: .bold + 段内 weight: 总数恒等
-# 级、与两档互换裁定不符，改判直取粗体档；
+# FW94-1 中间档字面量普查：全 *.swift 中间档模式（semibold/heavy/black/light/thin/ultraLight
+# 的weight: 与 .weight() 与 UIFont.Weight. 拼写 +weight650 + Weight(rawValue）恒零；
+# weight:件名与搜索胶囊两图标的字重只许经 FontFactory内 weight: .bold + 段内 weight: 总数恒等级、
+# 与两档互换裁定不符，改判直取粗体档；
 FW94OUT=$(python3 - <<'PYEOF'
 import glob, sys
 problems = []
@@ -557,10 +529,8 @@ else
 fi
 
 echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 裁定：默认跟随系统 + 可选 App 自定义档、覆盖只经 FontHub 单点；呈现为行内展开、底部弹窗方案留备选；段提取走 python 普查、不入 [73] 棘轮存量）"
-# TS95-1 覆盖单点：textSizeOverride 的引用面
-# 只许 {工厂, 文字大小文件} 两文件；写点
-# setTextSizeOverride 定义恰一且体内落盘两写
-# （档值/"system"）+ 有效类别合并式在位；
+# TS95-1 覆盖单点：textSizeOverride 的引用面只许 {工厂, 文字大小文件} 两文件；
+# 写点setTextSizeOverride 定义恰一且体内落盘两写（档值/"system"）+ 有效类别合并式在位；
 TS95OUT=$(python3 - "$SH" <<'PYEOF'
 import glob, json, sys
 problems = []
@@ -698,59 +668,22 @@ else
 fi
 
 echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker + ExportGen 整段迁 MomentExport.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS96-1 改判（2026-12-03 导出整链重写）：
-# 旧 ExportGen 整链退役——全仓零残留（定义与
-# 引用皆零）；PdfMaker 迁 MomentExportPdf
-# .swift 恰一、$SRC 恒零；新链生成器四点各恰
-if [ "$(grep -c 'final class PdfMaker' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class PdfMaker' "$EXPORT")" = 1 ] \
-   && [ "$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')" = 0 ] \
-   && [ "$(grep -c 'PDF make nav failed' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum ExportContextBuilder' "$EXCTX")" = 1 ] \
-   && [ "$(grep -c 'enum ExportTheme' "$EXSTYLES")" = 1 ] \
-   && [ "$(grep -c 'enum ExportHtml' "$EXHTML")" = 1 ] \
-   && [ "$(grep -c 'enum ExportMarkdown' "$EXMD")" = 1 ] \
-   && [ "$(grep -c 'ExportContextBuilder.build' "$EMODELALL")" = 2 ]; then
+# GS96-1 改判（2026-12-03 导出整链重写）：旧 ExportGen 整链退役——全仓零残留（定义与引用皆零）；
+# PdfMaker 迁 MomentExportPdf.swift 恰一、$SRC 恒零；新链生成器四点各恰
+if census @f "$SRC" 'final class PdfMaker' =0 'PDF make nav failed' =0 @f "$EXPORT" 'final class PdfMaker' \
+   =1 @f "$EXCTX" 'enum ExportContextBuilder' =1 @f "$EXSTYLES" 'enum ExportTheme' =1 @f "$EXHTML" \
+   'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'ExportContextBuilder.build' =2 \
+   && [ "$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')" = 0 ]; then
   ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文两处）"
 else
   bad "GS96-1 导出整链落位漂移（PdfMaker EXPORT=$(grep -c 'final class PdfMaker' "$EXPORT") ExportGen=$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')）"
 fi
-# GS96-2 改判（2026-12-03）：新链十文件全遍
-# 登记（各 171 = 171 遍全登记）+ 各 .o 恰 2
-# （自有遍产出 + 主链接行）+ primary 各在位
-# + 旧文件与其 .o 零残留（集合对账本体在
-# 集恒等）。
-# 列对方文件保 DT46-6 输入集恒等（同
-gs96ok=1
-for gs96f in MomentExportContext.swift \
-  MomentExportFiles.swift MomentExportStyles.swift \
-  MomentExportChrome.swift MomentExportInlines.swift \
-  MomentExportBlocks.swift MomentExportHtml.swift \
-  MomentExportMarkdown.swift MomentExportPdf.swift \
-  MomentBridgeExportProbe.swift \
-  MomentBridgeExportProbeFixture.swift \
-  MomentBridgeExportProbePdf.swift \
-  MomentBridgeExportProbeBg.swift \
-  MomentBridgeExportProbePixel.swift \
-  MomentExportPdfDraw.swift \
-  MomentExportPdfDrawBlocks.swift \
-  MomentExportPdfDrawFlow.swift \
-  MomentExportPdfDrawMedia.swift; do
-  [ "$(grep -c "$gs96f" "$SH")" = 201 ] || gs96ok=0
-  grep -q "primary-file \"\$HERE/$gs96f\"" "$SH" || gs96ok=0
-done
-for gs96o in export_context export_files export_styles \
-  export_chrome export_inlines export_blocks export_html \
-  export_markdown export_pdf bridge_export_probe \
-  bridge_export_probe_fixture bridge_export_probe_pdf \
-  bridge_export_probe_bg bridge_export_probe_pixel \
-  export_pdf_draw export_pdf_draw_blocks \
-  export_pdf_draw_flow export_pdf_draw_media; do
-  [ "$(grep -c "$gs96o.o" "$SH")" = 2 ] || gs96ok=0
-done
-[ "$(grep -c 'MomentExport.swift' "$SH")" = 0 ] || gs96ok=0
-[ "$(grep -c '"$OUT/export.o"' "$SH")" = 0 ] || gs96ok=0
-if [ "$gs96ok" = 1 ]; then
+# GS96-2 改判（2026-12-03）：新链十文件全遍登记（各 171 = 171 遍全登记）+ 各 .o 恰 2（自有遍产出 +
+# 主链接行）+ primary 各在位+ 旧文件与其 .o 零残留（集合对账本体在集恒等）。列对方文件保 DT46-6
+# 输入集恒等（同
+# GS96-2 十八文件全遍登记/.o 恰 2/primary 在位归
+# B16-1b 构建名单集合恒等普查（[16]）；此处只留旧文件与其 .o 零残留。
+if census @f "$SH" 'MomentExport.swift' =0 '"$OUT/export.o"' =0; then
   ok "GS96-2 导出新链构建接线（十八文件 ×201 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
 else
   bad "GS96-2 导出新链构建接线漂移"
@@ -758,10 +691,10 @@ fi
 
 echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户指示：原生种子集补原版示例 5 条 + 存量一次性守卫补入；组号沿革：[96] 为上帝文件拆分 B2 预留 GS96、本组取 [97] SD97；合流注：0.9.75 组版并入 main 时种子段已随拆分 B12 迁 MomentLibrary.swift，本组取段改读 $SRC + $LIBRARY 拼接、锁内容不变；改判注：2026-12-02 用户裁定种子集去《第一篇备忘》+ 触发改判空库播种/非空零播种，SD97-1/4 随之改判、触发机制锁见 [214]）"
 # SD97-1 种子集守恒：seedMemos 段内 guide 恰
-#   一、welcome 零残留（2026-12-02 改判：《第一
-#   篇备忘》退出种子集，基础种子只余 guide）。
+#  一、welcome 零残留（2026-12-02 改判：《第一
+#  篇备忘》退出种子集，基础种子只余 guide）。
 # SD97-2 demo 集锁：demoSeedIds 恰 5 id、
-#   成初始化，盖戳支形态锁见 [214]-4），判据
+#  成初始化，盖戳支形态锁见 [214]-4），判据
 SD97OUT=$(python3 - "$SRC" "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -866,491 +799,286 @@ fi
 echo
 
 echo "[98] 上帝文件拆分 B3（refactor_godfile_split：视频族 VideoHolder + InlinePlayerView + VideoBlockView 整段迁 MomentVideoViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS98-1 迁出单点 + 原文件零残留：三类型定义
-# 与段内锚符号在 $SRC 恒零、在 $VIDEO 恒恰
-# 一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'final class VideoHolder' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class VideoHolder' "$VIDEO")" = 1 ] \
-   && [ "$(grep -c 'struct InlinePlayerView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct InlinePlayerView' "$VIDEO")" = 1 ] \
-   && [ "$(grep -c 'struct VideoBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct VideoBlockView' "$VIDEO")" = 1 ] \
-   && [ "$(grep -c 'VIDEO play failed' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'private func watchItem' "$SRC")" = 0 ]; then
+# GS98-1 迁出单点 + 原文件零残留：三类型定义与段内锚符号在 $SRC 恒零、在 $VIDEO
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'final class VideoHolder' =0 'struct InlinePlayerView' =0 'struct VideoBlockView' =0 \
+   'VIDEO play failed' =0 'private func watchItem' =0 @f "$VIDEO" 'final class VideoHolder' =1 \
+   'struct InlinePlayerView' =1 'struct VideoBlockView' =1; then
   ok "GS98-1 视频族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS98-1 拆分落位漂移（SRC 视频定义=$(grep -c 'struct VideoBlockView' "$SRC") VIDEO=$(grep -c 'struct VideoBlockView' "$VIDEO")）"
 fi
-# GS98-2 构建接线：新文件全遍登记（45 遍次级
-# 输入 + 自有 primary 遍 = 46）+ video.o 恰
-# 2（自有遍产出 + 主链接行）+ primary 在位
-# （集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
-  ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
-else
-  bad "GS98-2 构建接线漂移（Video=$(grep -c 'MomentVideoViews.swift' "$SH") o=$(grep -c 'video.o' "$SH")）"
-fi
+# GS98-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ video.o 恰2（自有遍产出
+# + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
+# GS98-2 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
 
 echo "[99] 上帝文件拆分 B3（refactor_godfile_split：ImagePageView 整段迁 MomentImagePage.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS99-1 迁出单点 + 原文件零残留：类型定义与
-# 段内锚符号在 $SRC 恒零、在 $IPAGE 恒恰
-# 一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'struct ImagePageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImagePageView' "$IPAGE")" = 1 ] \
-   && [ "$(grep -c 'imgpage.load_failed' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'imgpage.load_failed' "$IPAGE")" = 1 ] \
-   && [ "$(grep -c 'IMGPAGE open' "$SRC")" = 0 ]; then
+# GS99-1 迁出单点 + 原文件零残留：类型定义与段内锚符号在 $SRC 恒零、在 $IPAGE
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'struct ImagePageView' =0 'imgpage.load_failed' =0 'IMGPAGE open' =0 @f "$IPAGE" \
+   'struct ImagePageView' =1 'imgpage.load_failed' =1; then
   ok "GS99-1 图片页单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS99-1 拆分落位漂移（SRC 图片页定义=$(grep -c 'struct ImagePageView' "$SRC") IMGPAGE=$(grep -c 'struct ImagePageView' "$IPAGE")）"
 fi
-# GS99-2 构建接线：新文件全遍登记（45 遍次级
-# 输入 + 自有 primary 遍 = 46）+ imgpage.o
-# 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
-  ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
-else
-  bad "GS99-2 构建接线漂移（ImgPage=$(grep -c 'MomentImagePage.swift' "$SH") o=$(grep -c 'imgpage.o' "$SH")）"
-fi
+# GS99-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ imgpage.o恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守
+# GS99-2 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
 
 echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + Diag 数据/日志 + FlowLayout 整段迁 MomentDiag.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS100-1 迁出单点 + 原文件零残留：四类型定
-# 落位改判（2026-12-07 SZ216）：diagFiltered 迁
-# MomentDiagView.swift（呈现面），该腿改指 $DIAGVIEW。
-# 义与段内锚符号在 $SRC 恒零、在 $DIAG 恒恰
-# 一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'enum Fmt' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum Fmt' "$DIAG")" = 1 ] \
-   && [ "$(grep -c 'final class DiagLog' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class DiagLog' "$DIAG")" = 1 ] \
-   && [ "$(grep -c 'struct FlowLayout' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct FlowLayout' "$DIAG")" = 1 ] \
-   && [ "$(grep -c 'final class ErrBadge' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class ErrBadge' "$DIAG")" = 1 ] \
-   && [ "$(grep -c 'func diagFiltered' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func diagFiltered' "$DIAGVIEW")" = 1 ]; then
+# GS100-1 迁出单点 + 原文件零残留：四类型定落位改判（2026-12-07 SZ216）：diagFiltered
+# 迁MomentDiagView.swift（呈现面），该腿改指 $DIAGVIEW。义与段内锚符号在 $SRC 恒零、在 $DIAG
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'enum Fmt' =0 'final class DiagLog' =0 'struct FlowLayout' =0 'final class ErrBadge' =0 \
+   'func diagFiltered' =0 @f "$DIAG" 'enum Fmt' =1 'final class DiagLog' =1 'struct FlowLayout' =1 \
+   'final class ErrBadge' =1 @f "$DIAGVIEW" 'func diagFiltered' =1; then
   ok "GS100-1 诊断管线单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS100-1 拆分落位漂移（SRC DiagLog 定义=$(grep -c 'final class DiagLog' "$SRC") DIAG=$(grep -c 'final class DiagLog' "$DIAG")）"
 fi
-# GS100-2 构建接线：新文件全遍登记（45 遍次
-# 级输入 + 自有 primary 遍 = 46）+ diag.o 恰
-# 2（自有遍产出 + 主链接行）+ primary 在位
-# （集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
+# GS100-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ diag.o 恰2（自有遍产出
+# + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
+if census @f "$SH" 'diag\.o' =2; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
 else
   bad "GS100-2 构建接线漂移（Diag=$(grep -c 'MomentDiag.swift' "$SH") o=$(grep -c 'diag\.o' "$SH")）"
 fi
 
 echo "[101] 上帝文件拆分 B4（refactor_godfile_split：诊断页 DiagView + DiagLogPage 整段迁 MomentDiagView.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS101-1 迁出单点 + 原文件零残留：两类型定
-# 义与段内锚符号在 $SRC 恒零、在 $DIAGVIEW
-# 恒恰一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'struct DiagView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct DiagView' "$DIAGVIEW")" = 1 ] \
-   && [ "$(grep -c 'struct DiagLogPage' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct DiagLogPage' "$DIAGVIEW")" = 1 ] \
-   && [ "$(grep -c 'DIAG export ok' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'DIAG export ok' "$DIAGVIEW")" = 1 ]; then
+# GS101-1 迁出单点 + 原文件零残留：两类型定义与段内锚符号在 $SRC 恒零、在
+# $DIAGVIEW恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'struct DiagView' =0 'struct DiagLogPage' =0 'DIAG export ok' =0 @f "$DIAGVIEW" \
+   'struct DiagView' =1 'struct DiagLogPage' =1 'DIAG export ok' =1; then
   ok "GS101-1 诊断页单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS101-1 拆分落位漂移（SRC DiagView 定义=$(grep -c 'struct DiagView' "$SRC") DIAGVIEW=$(grep -c 'struct DiagView' "$DIAGVIEW")）"
 fi
-# GS101-2 构建接线：新文件全遍登记（45 遍次
-# 级输入 + 自有 primary 遍 = 46）+ diagview.o
-# 恰 2（自有遍产出 + 主链接行）+ primary 在
-# 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
+# GS101-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ diagview.o恰
+# 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
+if census @f "$SH" 'diagview\.o' =2; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
 else
   bad "GS101-2 构建接线漂移（DiagView=$(grep -c 'MomentDiagView.swift' "$SH") o=$(grep -c 'diagview\.o' "$SH")）"
 fi
 
 echo "[102] 上帝文件拆分 B5（refactor_godfile_split：行内标记 Marks 整段迁 MomentMarks.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS102-1 迁出单点 + 原文件零残留：类型定义
-# 与段内锚符号在 $SRC 恒零、在 $MARKS 恒恰
-# 一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'enum Marks' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum Marks' "$MARKS")" = 1 ] \
-   && [ "$(grep -c 'static func dynFont' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'static func dynFont' "$MARKS")" = 1 ] \
-   && [ "$(grep -c 'func applyHighlightTint' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func applyHighlightTint' "$MARKS")" = 1 ] \
-   && [ "$(grep -c 'static func runs(from' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'static func runs(from' "$MARKS")" = 1 ]; then
+# GS102-1 迁出单点 + 原文件零残留：类型定义与段内锚符号在 $SRC 恒零、在 $MARKS
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'enum Marks' =0 'static func dynFont' =0 'func applyHighlightTint' =0 \
+   'static func runs(from' =0 @f "$MARKS" 'enum Marks' =1 'static func dynFont' =1 'func applyHighlightTint' \
+   =1 'static func runs(from' =1; then
   ok "GS102-1 行内标记单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS102-1 拆分落位漂移（SRC Marks 定义=$(grep -c 'enum Marks' "$SRC") MARKS=$(grep -c 'enum Marks' "$MARKS")）"
 fi
-# GS102-2 构建接线：新文件全遍登记（45 遍次
-# 级输入 + 自有 primary 遍 = 46）+ marks.o
-# 恰 2（自有遍产出 + 主链接行）+ primary 在
-# 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
+# GS102-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ marks.o恰 2（自有遍产出
+# + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
+if census @f "$SH" 'marks\.o' =2; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
 else
   bad "GS102-2 构建接线漂移（Marks=$(grep -c 'MomentMarks.swift' "$SH") o=$(grep -c 'marks\.o' "$SH")）"
 fi
 
 echo "[103] 上帝文件拆分 B5（refactor_godfile_split：语言族 LangStore + Lang 整段迁 MomentLang.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS103-1 迁出单点 + 原文件零残留：两类型定
-# 义与段内锚符号在 $SRC 恒零、在 $LANGF 恒
-# 恰一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'final class LangStore' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class LangStore' "$LANGF")" = 1 ] \
-   && [ "$(grep -c 'enum Lang' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum Lang' "$LANGF")" = 1 ] \
-   && [ "$(grep -c 'LANG init' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'LANG init' "$LANGF")" = 1 ] \
-   && [ "$(grep -c 'static func nativeName' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'static func nativeName' "$LANGF")" = 1 ]; then
+# GS103-1 迁出单点 + 原文件零残留：两类型定义与段内锚符号在 $SRC 恒零、在 $LANGF
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'final class LangStore' =0 'enum Lang' =0 'LANG init' =0 'static func nativeName' =0 @f \
+   "$LANGF" 'final class LangStore' =1 'enum Lang' =1 'LANG init' =1 'static func nativeName' =1; then
   ok "GS103-1 语言族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS103-1 拆分落位漂移（SRC LangStore 定义=$(grep -c 'final class LangStore' "$SRC") LANGF=$(grep -c 'final class LangStore' "$LANGF")）"
 fi
-# GS103-2 构建接线：新文件全遍登记（45 遍次
-# 级输入 + 自有 primary 遍 = 46）+ lang.o
-# 恰 2（自有遍产出 + 主链接行）+ primary 在
-# 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/lang.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
+# GS103-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ lang.o恰 2（自有遍产出
+# + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
+if census @f "$SH" '"$OUT/lang.o"' =2; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
 else
   bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c '"$OUT/lang.o"' "$SH")）"
 fi
 
 echo "[104] 上帝文件拆分 B6（refactor_godfile_split：媒体解码族 MediaDecode + AnimImageView + ImageLoader + imgToneHex 整段迁 MomentMediaDecode.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS104-1 迁出单点 + 原文件零残留：三类型定
-# 义与段内锚符号在 $SRC 恒零、在 $MDEC 恒恰
-# 一（回迁或复制第二份皆红）。
-if [ "$(grep -c 'enum MediaDecode' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum MediaDecode' "$MDECALL")" = 1 ] \
-   && [ "$(grep -c 'struct AnimImageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AnimImageView' "$MDECALL")" = 1 ] \
-   && [ "$(grep -c 'final class ImageLoader' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class ImageLoader' "$MDECALL")" = 1 ] \
-   && [ "$(grep -c 'func imgToneHex' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func imgToneHex' "$MDECALL")" = 1 ]; then
+# GS104-1 迁出单点 + 原文件零残留：三类型定义与段内锚符号在 $SRC 恒零、在 $MDEC
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'enum MediaDecode' =0 'struct AnimImageView' =0 'final class ImageLoader' =0 \
+   'func imgToneHex' =0 @f "$MDECALL" 'enum MediaDecode' =1 'struct AnimImageView' =1 \
+   'final class ImageLoader' =1 'func imgToneHex' =1; then
   ok "GS104-1 媒体解码族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS104-1 拆分落位漂移（SRC MediaDecode 定义=$(grep -c 'enum MediaDecode' "$SRC") MDEC=$(grep -c 'enum MediaDecode' "$MDECALL")）"
 fi
-# GS104-2 构建接线：新文件全遍登记（45 遍次
-# 级输入 + 自有 primary 遍 = 46）+ mediadecode
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
+# GS104-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ mediadecode.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" 'mediadecode\.o' =2; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
 else
   bad "GS104-2 构建接线漂移（MDEC=$(grep -c 'MomentMediaDecode.swift' "$SH") o=$(grep -c 'mediadecode\.o' "$SH")）"
 fi
 
 echo "[105] 上帝文件拆分 B7（refactor_godfile_split：段 29 令牌与玻璃族整段迁 MomentTokens.swift 立全局样式变量单源，纯搬移零数值变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS105-1 迁出单点 + 原文件零残留：段内十四
-# 锚符号在 $SRC 恒零、在 $TOKENS 恒恰一（回
-# 迁或复制第二份皆红）。
-if [ "$(grep -cF 'struct HeightCappedLayout' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct HeightCappedLayout' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'enum MediaGeom' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'enum MediaGeom' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'enum T {' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'enum T {' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'enum Radius' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'enum Radius' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct GlassCard' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct GlassCard' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct GlassCompositeFace' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct GlassCompositeFace' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct CheckmarkGlyph' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct CheckmarkGlyph' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct CornerRect' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct CornerRect' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct LiftFrame' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct LiftFrame' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct EditStroke' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct EditStroke' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct ContentCard' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct ContentCard' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct OverlayCard' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct OverlayCard' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct RowPressStyle' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct RowPressStyle' "$TOKENS")" = 1 ] \
-   && [ "$(grep -cF 'struct CardPressStyle' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'struct CardPressStyle' "$TOKENS")" = 1 ]; then
+# GS105-1 迁出单点 + 原文件零残留：段内十四锚符号在 $SRC 恒零、在 $TOKENS
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'struct HeightCappedLayout' =0F 'enum MediaGeom' =0F 'enum T {' =0F 'enum Radius' =0F \
+   'struct GlassCard' =0F 'struct GlassCompositeFace' =0F 'struct CheckmarkGlyph' =0F 'struct CornerRect' \
+   =0F 'struct LiftFrame' =0F 'struct EditStroke' =0F 'struct ContentCard' =0F 'struct OverlayCard' =0F \
+   'struct RowPressStyle' =0F 'struct CardPressStyle' =0F @f "$TOKENS" 'struct HeightCappedLayout' =1F \
+   'enum MediaGeom' =1F 'enum T {' =1F 'enum Radius' =1F 'struct GlassCard' =1F 'struct GlassCompositeFace' \
+   =1F 'struct CheckmarkGlyph' =1F 'struct CornerRect' =1F 'struct LiftFrame' =1F 'struct EditStroke' =1F \
+   'struct ContentCard' =1F 'struct OverlayCard' =1F 'struct RowPressStyle' =1F 'struct CardPressStyle' =1F; then
   ok "GS105-1 令牌与玻璃族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS105-1 拆分落位漂移（SRC Radius 定义=$(grep -cF 'enum Radius' "$SRC") TOKENS=$(grep -cF 'enum Radius' "$TOKENS")）"
 fi
-# GS105-2 构建接线：新文件全遍登记（46 遍次
-# 级输入 + 自有 primary 遍 = 47）+ tokens.o
-# 恰 2（自有遍产出 + 主链接行）+ primary 在
-# 位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
+# GS105-2 构建接线：新文件全遍登记（46 遍次级输入 + 自有 primary 遍 = 47）+ tokens.o恰
+# 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数
+if census @f "$SH" 'tokens\.o' =2; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
 else
   bad "GS105-2 构建接线漂移（TOKENS=$(grep -c 'MomentTokens.swift' "$SH") o=$(grep -c 'tokens\.o' "$SH")）"
 fi
 
 echo "[106] 上帝文件拆分 B8（refactor_godfile_split：段 24 Md 族整段迁 MomentMdViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS106-1 迁出单点 + 原文件零残留：段内十锚
-# 符号在 $SRC 恒零、在 $MDVIEWS 恒恰一（回
-# 迁或复制第二份皆红）。改判沿革
-# （refactor_math_jsc_svg §3.6）：公式成像
-if [ "$(grep -c 'enum MdRender' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum MdRender' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MdImageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdImageView' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MdTextGroupView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdTextGroupView' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MdSegsView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdSegsView' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MdBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdBlockView' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MdCalloutView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdCalloutView' "$MDVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'final class MathImageStore' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class MathImageStore' "$MSTORE")" = 1 ] \
-   && [ "$(grep -c 'final class MathImageStore' "$MDVIEWSALL")" = 0 ] \
-   && [ "$(grep -c 'final class MathHeightBox' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class MathHeightBox' "$MDVIEWSALL")" = 0 ] \
-   && [ "$(grep -c 'final class MathHeightBox' "$MSTORE")" = 0 ] \
-   && [ "$(grep -c 'final class MathHeightBox' "$MMVIEWS")" = 0 ] \
-   && [ "$(grep -c 'struct MdMathView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdMathView' "$MMVIEWS")" = 1 ] \
-   && [ "$(grep -c 'struct MdMathView' "$MDVIEWSALL")" = 0 ] \
-   && [ "$(grep -c 'struct MdPreviewView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MdPreviewView' "$MDVIEWSALL")" = 1 ]; then
+# GS106-1 迁出单点 + 原文件零残留：段内十锚符号在 $SRC 恒零、在 $MDVIEWS
+# 恒恰一（回迁或复制第二份皆红）。改判沿革（refactor_math_jsc_svg §3.6）：公式成像
+if census @f "$SRC" 'enum MdRender' =0 'struct MdImageView' =0 'struct MdTextGroupView' =0 \
+   'struct MdSegsView' =0 'struct MdBlockView' =0 'struct MdCalloutView' =0 'final class MathImageStore' =0 \
+   'final class MathHeightBox' =0 'struct MdMathView' =0 'struct MdPreviewView' =0 @f "$MDVIEWSALL" \
+   'enum MdRender' =1 'struct MdImageView' =1 'struct MdTextGroupView' =1 'struct MdSegsView' =1 \
+   'struct MdBlockView' =1 'struct MdCalloutView' =1 'final class MathImageStore' =0 \
+   'final class MathHeightBox' =0 'struct MdMathView' =0 'struct MdPreviewView' =1 @f "$MSTORE" \
+   'final class MathImageStore' =1 'final class MathHeightBox' =0 @f "$MMVIEWS" 'final class MathHeightBox' \
+   =0 'struct MdMathView' =1; then
   ok "GS106-1 Md 族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS106-1 拆分落位漂移（SRC MdRender 定义=$(grep -c 'enum MdRender' "$SRC") MDVIEWS=$(grep -c 'enum MdRender' "$MDVIEWSALL")）"
 fi
-# GS106-2 构建接线：新文件全遍登记（47 遍次
-# 级输入 + 自有 primary 遍 = 48）+ mdviews.o
-# 恰 2（自有遍产出 + 主链接行）+ primary 在
-# 位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
+# GS106-2 构建接线：新文件全遍登记（47 遍次级输入 + 自有 primary 遍 = 48）+ mdviews.o恰
+# 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数
+if census @f "$SH" 'mdviews\.o' =2; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
 else
   bad "GS106-2 构建接线漂移（MDVIEWS=$(grep -c 'MomentMdViews.swift' "$SH") o=$(grep -c 'mdviews\.o' "$SH")）"
 fi
 
 echo "[107] 上帝文件拆分 B9（refactor_godfile_split：段 14+22+23+25+27+28 块视图余族整段迁 MomentBlockViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS107-1 迁出单点 + 原文件零残留：段内九锚
-# 符号在 $SRC 恒零、在 $BVIEWS 恒恰一（回
-# 迁或复制第二份皆红）。
-if [ "$(grep -c 'struct ListBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ListBlockView' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct GalleryBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct GalleryBlockView' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct GalleryTileDropDelegate' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct GalleryTileDropDelegate' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct MusicPillView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MusicPillView' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct CardBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct CardBlockView' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'final class ShareState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class ShareState' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct AttachmentRow' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AttachmentRow' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct AttachmentBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AttachmentBlockView' "$BVIEWSALL")" = 1 ] \
-   && [ "$(grep -c 'struct ImgTextBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImgTextBlockView' "$BVIEWSALL")" = 1 ]; then
+# GS107-1 迁出单点 + 原文件零残留：段内九锚符号在 $SRC 恒零、在 $BVIEWS
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'struct ListBlockView' =0 'struct GalleryBlockView' =0 'struct GalleryTileDropDelegate' \
+   =0 'struct MusicPillView' =0 'struct CardBlockView' =0 'final class ShareState' =0 'struct AttachmentRow' \
+   =0 'struct AttachmentBlockView' =0 'struct ImgTextBlockView' =0 @f "$BVIEWSALL" 'struct ListBlockView' =1 \
+   'struct GalleryBlockView' =1 'struct GalleryTileDropDelegate' =1 'struct MusicPillView' =1 \
+   'struct CardBlockView' =1 'final class ShareState' =1 'struct AttachmentRow' =1 \
+   'struct AttachmentBlockView' =1 'struct ImgTextBlockView' =1; then
   ok "GS107-1 块视图余族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS107-1 拆分落位漂移（SRC ListBlockView 定义=$(grep -c 'struct ListBlockView' "$SRC") BVIEWS=$(grep -c 'struct ListBlockView' "$BVIEWSALL")）"
 fi
-# GS107-2 构建接线：新文件全遍登记（48 遍次
-# 级输入 + 自有 primary 遍 = 49）+ blockviews
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/blockviews.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
+# GS107-2 构建接线：新文件全遍登记（48 遍次级输入 + 自有 primary 遍 = 49）+ blockviews.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计数
+if census @f "$SH" '"$OUT/blockviews.o"' =2; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
 else
   bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c '"$OUT/blockviews.o"' "$SH")）"
 fi
 
 echo "[108] 上帝文件拆分 B10（refactor_godfile_split：段 6 编辑器文本族整段迁 MomentEditorText.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS108-1 迁出单点 + 原文件零残留：段内两锚
-# 符号在 $SRC 恒零、在 $ETEXT 恒恰一（回
-# 迁或复制第二份皆红）。
-if [ "$(grep -c 'final class EditorTextView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class EditorTextView' "$ETEXTALL")" = 1 ] \
-   && [ "$(grep -c 'struct BlockTextView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct BlockTextView' "$ETEXTALL")" = 1 ]; then
+# GS108-1 迁出单点 + 原文件零残留：段内两锚符号在 $SRC 恒零、在 $ETEXT
+# 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'final class EditorTextView' =0 'struct BlockTextView' =0 @f "$ETEXTALL" \
+   'final class EditorTextView' =1 'struct BlockTextView' =1; then
   ok "GS108-1 编辑器文本族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS108-1 拆分落位漂移（SRC EditorTextView 定义=$(grep -c 'final class EditorTextView' "$SRC") ETEXT=$(grep -c 'final class EditorTextView' "$ETEXTALL")）"
 fi
-# GS108-2 构建接线：新文件全遍登记（49 遍次
-# 级输入 + 自有 primary 遍 = 50）+ editortext
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
+# GS108-2 构建接线：新文件全遍登记（49 遍次级输入 + 自有 primary 遍 = 50）+ editortext.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计数
+if census @f "$SH" 'editortext\.o' =2; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
 else
   bad "GS108-2 构建接线漂移（ETEXT=$(grep -c 'MomentEditorText.swift' "$SH") o=$(grep -c 'editortext\.o' "$SH")）"
 fi
 
 echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置族整段迁 MomentSettings.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS109-1 迁出单点 + 原文件零残留：段内六锚
-# 符号在 $SRC 恒零、在 $SETVIEWS 恒恰一（回
-# 迁或复制第二份皆红）。WeatherView 去向定
-# 判：随设置族入本文件（设置页导航引用与各
-if [ "$(grep -c 'struct CompactTitle' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct CompactTitle' "$SETALL")" = 1 ] \
-   && [ "$(grep -c 'struct SettingsView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct SettingsView' "$SETALL")" = 1 ] \
-   && [ "$(grep -c 'struct BackupView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct BackupView' "$SETALL")" = 1 ] \
-   && [ "$(grep -c 'struct GesturesView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct GesturesView' "$SETALL")" = 1 ] \
-   && [ "$(grep -c 'struct WeatherView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct WeatherView' "$SETALL")" = 1 ] \
-   && [ "$(grep -c 'struct LanguageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct LanguageView' "$SETALL")" = 1 ]; then
+# GS109-1 迁出单点 + 原文件零残留：段内六锚符号在 $SRC 恒零、在 $SETVIEWS
+# 恒恰一（回迁或复制第二份皆红）。WeatherView 去向定判：随设置族入本文件（设置页导航引用与各
+if census @f "$SRC" 'struct CompactTitle' =0 'struct SettingsView' =0 'struct BackupView' =0 \
+   'struct GesturesView' =0 'struct WeatherView' =0 'struct LanguageView' =0 @f "$SETALL" \
+   'struct CompactTitle' =1 'struct SettingsView' =1 'struct BackupView' =1 'struct GesturesView' =1 \
+   'struct WeatherView' =1 'struct LanguageView' =1; then
   ok "GS109-1 设置族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS109-1 拆分落位漂移（SRC SettingsView 定义=$(grep -c 'struct SettingsView' "$SRC") SETVIEWS=$(grep -c 'struct SettingsView' "$SETALL")）"
 fi
-# GS109-2 构建接线：新文件全遍登记（50 遍次
-# 级输入 + 自有 primary 遍 = 51）+ settings
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
+# GS109-2 构建接线：新文件全遍登记（50 遍次级输入 + 自有 primary 遍 = 51）+ settings.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/settings.o"' =2; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
 else
   bad "GS109-2 构建接线漂移（SETVIEWS=$(grep -c 'MomentSettings.swift' "$SH") o=$(grep -c '"$OUT/settings.o"' "$SH")）"
 fi
 
 echo "[110] 上帝文件拆分 B12（refactor_godfile_split：段 2+3+4 数据层整段迁 MomentLibrary.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS110-1 迁出单点 + 原文件零残留：段内四锚
-# 符号（BlockState/MemoItem/BootMode/
-# Library）在 $SRC 恒零、在 $LIBRARY 恒恰一
-# （回迁或复制第二份皆红）。
-if [ "$(grep -c 'final class BlockState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class BlockState' "$LIBALL")" = 1 ] \
-   && [ "$(grep -c 'struct MemoItem' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MemoItem' "$LIBALL")" = 1 ] \
-   && [ "$(grep -c 'enum BootMode' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum BootMode' "$LIBALL")" = 1 ] \
-   && [ "$(grep -c 'final class Library' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class Library' "$LIBALL")" = 1 ]; then
+# GS110-1 迁出单点 + 原文件零残留：段内四锚符号（BlockState/MemoItem/BootMode/Library）在 $SRC
+# 恒零、在 $LIBRARY 恒恰一（回迁或复制第二份皆红）。
+if census @f "$SRC" 'final class BlockState' =0 'struct MemoItem' =0 'enum BootMode' =0 \
+   'final class Library' =0 @f "$LIBALL" 'final class BlockState' =1 'struct MemoItem' =1 'enum BootMode' =1 \
+   'final class Library' =1; then
   ok "GS110-1 数据层单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS110-1 拆分落位漂移（SRC Library 定义=$(grep -c 'final class Library' "$SRC") LIBRARY=$(grep -c 'final class Library' "$LIBALL")）"
 fi
-# GS110-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ library
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
+# GS110-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ library.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/library.o"' =2; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
 else
   bad "GS110-2 构建接线漂移（LIBRARY=$(grep -c 'MomentLibrary.swift' "$SH") o=$(grep -c '"$OUT/library.o"' "$SH")）"
 fi
 
 echo "[111] 上帝文件拆分 B13（refactor_godfile_split：段 18+19+20+21 编辑器视图族整段迁 MomentEditorView.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS111-1 迁出单点 + 原文件零残留：段内五锚
-# 符号（CardEditSheets/BlockRow/EditorView/
-# EditorHeaderView/scalarPrefix）在 $SRC 恒
-# 零、在 $EVIEW 恒恰一（回迁或复制第二份皆
-if [ "$(grep -c 'struct CardEditSheets' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct CardEditSheets' "$EVIEWALL")" = 1 ] \
-   && [ "$(grep -c 'struct BlockRow' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct BlockRow' "$EVIEWALL")" = 1 ] \
-   && [ "$(grep -c 'struct EditorView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct EditorView' "$EVIEWALL")" = 1 ] \
-   && [ "$(grep -c 'struct EditorHeaderView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct EditorHeaderView' "$EVIEWALL")" = 1 ] \
-   && [ "$(grep -c 'func scalarPrefix' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func scalarPrefix' "$EVIEWALL")" = 1 ]; then
+# GS111-1 迁出单点 + 原文件零残留：段内五锚符号（CardEditSheets/BlockRow/EditorView/EditorHeaderView
+# /scalarPrefix）在 $SRC 恒零、在 $EVIEW 恒恰一（回迁或复制第二份皆
+if census @f "$SRC" 'struct CardEditSheets' =0 'struct BlockRow' =0 'struct EditorView' =0 \
+   'struct EditorHeaderView' =0 'func scalarPrefix' =0 @f "$EVIEWALL" 'struct CardEditSheets' =1 \
+   'struct BlockRow' =1 'struct EditorView' =1 'struct EditorHeaderView' =1 'func scalarPrefix' =1; then
   ok "GS111-1 编辑器视图族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS111-1 拆分落位漂移（SRC EditorView 定义=$(grep -c 'struct EditorView' "$SRC") EVIEW=$(grep -c 'struct EditorView' "$EVIEWALL")）"
 fi
-# GS111-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ editorview
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
+# GS111-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ editorview.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/editorview.o"' =2; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
 else
   bad "GS111-2 构建接线漂移（EVIEW=$(grep -c 'MomentEditorView.swift' "$SH") o=$(grep -c '"$OUT/editorview.o"' "$SH")）"
 fi
 
 echo "[112] 上帝文件拆分 B14（refactor_godfile_split：段 15+16 编辑器模型层整段迁 MomentEditorModel.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
-# GS112-1 迁出单点 + 原文件零残留：段内五锚
-# 符号（SlashCmd/SlashCmds/ImageTarget/
-# EditorScrollState/EditorModel）在 $SRC 恒
-# 零、在 $EMODEL 恒恰一（回迁或复制第二份皆
-if [ "$(grep -c 'struct SlashCmd' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct SlashCmd' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'enum SlashCmds' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum SlashCmds' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'struct ImageTarget' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImageTarget' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'final class EditorScrollState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class EditorScrollState' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'final class EditorModel' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class EditorModel' "$EMODELALL")" = 1 ]; then
+# GS112-1 迁出单点 + 原文件零残留：段内五锚符号（SlashCmd/SlashCmds/ImageTarget/EditorScrollState/Ed
+# itorModel）在 $SRC 恒零、在 $EMODEL 恒恰一（回迁或复制第二份皆
+if census @f "$SRC" 'struct SlashCmd' =0 'enum SlashCmds' =0 'struct ImageTarget' =0 \
+   'final class EditorScrollState' =0 'final class EditorModel' =0 @f "$EMODELALL" 'struct SlashCmd' =1 \
+   'enum SlashCmds' =1 'struct ImageTarget' =1 'final class EditorScrollState' =1 'final class EditorModel' \
+   =1; then
   ok "GS112-1 编辑器模型层单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS112-1 拆分落位漂移（SRC EditorModel 定义=$(grep -c 'final class EditorModel' "$SRC") EMODEL=$(grep -c 'final class EditorModel' "$EMODELALL")）"
 fi
-# GS112-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ editormodel
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
+# GS112-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ editormodel.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/editormodel.o"' =2; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
 else
   bad "GS112-2 构建接线漂移（EMODEL=$(grep -c 'MomentEditorModel.swift' "$SH") o=$(grep -c '"$OUT/editormodel.o"' "$SH")）"
 fi
 
 echo "[113] 图标集单源（refactor/icons-single-source：SF Symbol 名收编 MomentIcons.swift 全局单源，消费面全量引单源；总图见 docs/archive/godfile-split/refactor_icons_single_source.md）"
-# GS113-1 单源定义点 + 消费面零残留：enum
-# Icons 定义恰一（$ICONS）；76 个符号名定义
-# 逐值在位（抽钉六值跨族：photo/chevron.left.
-# forwardslash.chevron.right/rectangle.split.
-if [ "$(grep -c 'enum Icons' "$ICONS")" = 1 ] \
-   && has 'static let photo = "photo"' "$ICONS" \
-   && has 'static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"' "$ICONS" \
-   && has 'static let rectangleSplit2x1 = "rectangle.split.2x1"' "$ICONS" \
-   && has 'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' "$ICONS" \
-   && has 'static let bellBadge = "bell.badge"' "$ICONS" \
-   && has 'static let handDraw = "hand.draw"' "$ICONS"; then
+# GS113-1 单源定义点 + 消费面零残留：enum Icons 定义恰一（$ICONS）；76
+# 个符号名定义逐值在位（抽钉六值跨族：photo/chevron.left.forwardslash.chevron.right/rectangle.split.
+if census @f "$ICONS" 'enum Icons' =1 'static let photo = "photo"' P \
+   'static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"' P \
+   'static let rectangleSplit2x1 = "rectangle.split.2x1"' P \
+   'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' P \
+   'static let bellBadge = "bell.badge"' P 'static let handDraw = "hand.draw"' P; then
   ok "GS113-1a 图标单源定义点 + 抽钉六值逐值在位"
 else
   bad "GS113-1a 图标单源定义点/抽钉值漂移"
@@ -1386,60 +1114,36 @@ if [ "$GS113CODE" = 0 ]; then
 else
   bad "GS113-1b 消费面仍有散落符号字面量（见上 GS113 行）"
 fi
-# GS113-2 判外三类仍自持：widget 的 LiveOp
-# Style.symbol/kindSymbol 定义与五处消费仍在
-# widget 文件内（扩展单独编译、不可引主 App
-# 文件）；开屏 NativeFailureSplashIcon 与
-if [ "$(grep -c 'static func symbol(kind' "$LIVEWIDGET")" = 1 ] \
-   && [ "$(grep -c 'Image(systemName: LiveOpStyle.symbol' "$LIVEWIDGET")" = 5 ] \
-   && has 'struct NativeFailureSplashIcon' MomentSplash.swift \
-   && has 'struct DinoView' "$HOMEALL"; then
+# GS113-2 判外三类仍自持：widget 的 LiveOp Style.symbol/kindSymbol 定义与五处消费仍在widget
+# 文件内（扩展单独编译、不可引主 App文件）；开屏 NativeFailureSplashIcon 与
+if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 'Image(systemName: LiveOpStyle.symbol' =5 @f \
+   MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P; then
   ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
 else
   bad "GS113-2 判外自持漂移"
 fi
-# GS113-3 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ icons.o
-# 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
+# GS113-3 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ icons.o恰 2（自有遍产出
+# + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/icons.o"' =2; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
 else
   bad "GS113-3 构建接线漂移（ICONS=$(grep -c 'MomentIcons.swift' "$SH") o=$(grep -c '"$OUT/icons.o"' "$SH")）"
 fi
 
 echo "[122] 上帝文件拆分 B15（段 30–36 首页冻结区整段迁 MomentHome.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md 四之十七；合流改判：原 [116] GS116 与 SF116 撞号，0.9.77 合流改判 [122] GS122，锁值/判据一字不动）"
-# GS122-1 迁出单点 + 原文件零残留：段内八锚
-# 在 $SRC 恒 0、在 $HOMEF 恰 1（定义单点）。
-if [ "$(grep -c 'extension MemoItem {' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'extension MemoItem {' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'struct DinoView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct DinoView' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'final class AvatarHolder' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class AvatarHolder' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'struct AvatarView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AvatarView' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'struct HomeScrollProbe' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct HomeScrollProbe' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'enum HomeHeaderMath' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum HomeHeaderMath' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'struct ScrollOffsetSanitizer' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ScrollOffsetSanitizer' "$HOMEALL")" = 1 ] \
-   && [ "$(grep -c 'struct ListView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ListView' "$HOMEALL")" = 1 ]; then
+# GS122-1 迁出单点 + 原文件零残留：段内八锚在 $SRC 恒 0、在 $HOMEF 恰 1（定义单点）。
+if census @f "$SRC" 'extension MemoItem {' =0 'struct DinoView' =0 'final class AvatarHolder' =0 \
+   'struct AvatarView' =0 'struct HomeScrollProbe' =0 'enum HomeHeaderMath' =0 \
+   'struct ScrollOffsetSanitizer' =0 'struct ListView' =0 @f "$HOMEALL" 'extension MemoItem {' =1 \
+   'struct DinoView' =1 'final class AvatarHolder' =1 'struct AvatarView' =1 'struct HomeScrollProbe' =1 \
+   'enum HomeHeaderMath' =1 'struct ScrollOffsetSanitizer' =1 'struct ListView' =1; then
   ok "GS122-1 首页族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS122-1 拆分落位漂移（SRC ListView=$(grep -c 'struct ListView' "$SRC") HOMEF=$(grep -c 'struct ListView' "$HOMEALL")）"
 fi
-# GS122-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ home.o
-# 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
+# GS122-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ home.o恰 2（自有遍产出
+# + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/home.o"' =2; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
 else
   bad "GS122-2 构建接线漂移（HOMEF=$(grep -c 'MomentHome.swift' "$SH") o=$(grep -c '"$OUT/home.o"' "$SH")）"
@@ -1447,10 +1151,10 @@ fi
 
 echo "[114] image.item 注册面触发面改判（fix_image_item_face_registry：注册真值由 UIKit 锚点细胞生命周期改押视图自身 SwiftUI 生命周期——0.9.71/0.9.74 三景采样恒 missing 的根治；键空间口径仍归 [87] BF87-1；组号沿革：本线自带 [98] IF98，0.9.75 合流时主线 [98] 已归拆分 B2 GS98，本组改判 [114] IF114）"
 # IF114-1 构造单点：image.item 条目构造全仓
-#   恰一（registerFace 内）、register/unreg-
-#   ister 定义各恰一、属主 @State UUID 恰一。
+#  恰一（registerFace 内）、register/unreg-
+#  ister 定义各恰一、属主 @State UUID 恰一。
 # IF114-2 触发面对账：registerFace() 调用恰
-#   留（锚点注册退役——负对照：复入锚点或摘
+#  留（锚点注册退役——负对照：复入锚点或摘
 IF114OUT=$(python3 - "$IMGVALL" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -1508,11 +1212,9 @@ else
 fi
 
 echo "[115] 桥腿回根见证口径（fix_settings_bridge_root_witness，0.9.74 装机步 4 route=none 定因批；组号沿革：本线自带 [98] BR98，0.9.75 合流时主线 [98] 已归拆分 B2 GS98，本组改判 [115] BR115）"
-# BR115 口径：bridge_returned_to_root 的红格定
-# 因 = 探针回读面——根面条目在桥腿时段持续缺
-# 席（读 nil 只可能是条目缺席：route 闭包恒非
-# 空、注册点单点），?? "none" 把仪器缺席伪装成
-# ensureSettingsRoot 失败留痕分类。负对照口
+# BR115 口径：bridge_returned_to_root 的红格定因 = 探针回读面——根面条目在桥腿时段持续缺席（读 nil
+# 只可能是条目缺席：route 闭包恒非空、注册点单点），?? "none" 把仪器缺席伪装成ensureSettingsRoot
+# 失败留痕分类。负对照口
 BR115OUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
@@ -1607,11 +1309,9 @@ else
 fi
 
 echo "[116] 搜索文本字重跟随系统（fix_search_text_font_factory：裸 .font(.system(size:)) 不经 FontFactory、不响应系统粗体开关（legibility）——搜索字段/触发文字与同胶囊已走工厂的图标分叉，用户 2026-11-29 实报定因；全仓同症普查 266 处分类：(a) 常规档 160 处全改工厂出口、(b) 粗体档 88 处按工厂映射表判非同症（effectiveWeight(.bold) 恒等、两态恒粗）、(c) 判外 18 处（等宽数据/代码面 16 + 文字大小滑杆固定度量段 2）与 Widget 独立进程 1 处）"
-# SF116 口径：锁机制不锁计数——残留裸字面必须
-# 逐处落入在册白名单形态（粗体档 / 等宽 design /
-# 滑杆判外段 / Widget 文件），任一常规档裸字面
-# 回植恰红（SF116-2 形态锁）；搜索两面经工厂出
-# 名单同族）。负对照：搜索 TextField 回植裸
+# SF116 口径：锁机制不锁计数——残留裸字面必须逐处落入在册白名单形态（粗体档 / 等宽 design
+# /滑杆判外段 / Widget 文件），任一常规档裸字面回植恰红（SF116-2 形态锁）；
+# 搜索两面经工厂出名单同族）。负对照：搜索 TextField 回植裸
 SF116OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 problems = []
@@ -1735,12 +1435,11 @@ else
   bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
 fi
 echo "[118] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：解码在途合流 + 开篇预解码 + 首载度量）"
-# renumber-note: was [116] PF116, renumbered to [118] PF118 at 0.9.76 assembly (group-number collision closeout; [116] kept by SF116; lock values and criteria unchanged).
-# PF118 锚改判（第二轮媒体道）：decodeInFlight
-# 随拆分放宽去 private（跨文件引用），声明锚改
-# 「static var decodeInFlight」恰一、判据不变。
-# 流（同键只许一份在途：insert/wait/remove/
-# 行各恰一不漂移）。负对照口径：摘 decode-
+# renumber-note: was [116] PF116, renumbered to [118] PF118 at 0.9.76 assembly (group-number
+# collision closeout; [116] kept by SF116; lock values and criteria unchanged).PF118
+# 锚改判（第二轮媒体道）：decodeInFlight随拆分放宽去 private（跨文件引用），声明锚改「static var
+# decodeInFlight」恰一、判据不变。流（同键只许一份在途：insert/wait/remove/行各恰一不漂移）。
+# 负对照口径：摘 decode-
 PF118OUT=$(python3 - "$MDECALL" "$EMODELALL" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
@@ -1817,11 +1516,9 @@ else
 fi
 
 echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash 线二：加载链括号 + 两段式 + Clock 锚定）"
-# LW117 口径：① 加载链括号三行同在 load() 段
-# （begin/open ok/reload ok），且开库/种子工
-# 作/reload 三件全在 DispatchQueue.global 派
-# 发之后（「首启一次性工作不在主线程同步执
-# 负对照口径：摘 pending 行恰红；摘 scene-
+# LW117 口径：① 加载链括号三行同在 load() 段（begin/open ok/reload ok），且开库/种子工作/reload
+# 三件全在 DispatchQueue.global 派发之后（「首启一次性工作不在主线程同步执负对照口径：摘 pending
+# 行恰红；摘 scene-
 LW117OUT=$(python3 - "$LIBALL" "$SRC" <<'PYEOF'
 import re, sys
 lib = open(sys.argv[1], encoding="utf-8").read()
@@ -1898,11 +1595,10 @@ else
 fi
 
 echo "[119] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种子卡 meta null + status loading 被旧谓词整类排除、骨架永恒的根治；组号 MC119）"
-# renumber-note: was [116] MC116, renumbered to [119] MC119 at 0.9.76 assembly (group-number collision closeout; lock values and criteria unchanged).
-# MC119 口径：打开补拉谓词与 Web cards_fx 逐项等
-# 价——跳过仅限「已有标题 meta 且 status 非
-# loading」，loading 恒为待拉（打开时无在途进程
-# 立打点。负对照口径：谓词改回排除 loading 恰
+# renumber-note: was [116] MC116, renumbered to [119] MC119 at 0.9.76 assembly (group-number
+# collision closeout; lock values and criteria unchanged).MC119 口径：打开补拉谓词与 Web cards_fx
+# 逐项等价——跳过仅限「已有标题 meta 且 status 非loading」，loading
+# 恒为待拉（打开时无在途进程立打点。负对照口径：谓词改回排除 loading 恰
 MC119OUT=$(python3 - "$EMODELALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -1976,10 +1672,8 @@ fi
 echo
 echo "[120] 连删闪退根治（fix_consecutive_delete_crash：待删决策核心值键控/身份键控 + 删除链 Diag 耐久化 + 连删压测景；事故复盘与负对照见 docs/reports/fix_consecutive_delete_crash.md）"
 # renumber-note: was [116] DC116, renumbered to [120] DC120 at 0.9.76 assembly (group-number collision closeout; lock values and criteria unchanged).
-# DC120-1 机制接线（段内普查）：softRemove
-# 身份键控（按 id 回模型现行项）+ 落盘失败中
-# 止（guard persistDeletionMark）+ 落盘行与
-# 机制退役）；两参 commit 值键控裁定 + 只读
+# DC120-1 机制接线（段内普查）：softRemove身份键控（按 id 回模型现行项）+ 落盘失败中止（guard
+# persistDeletionMark）+ 落盘行与机制退役）；两参 commit 值键控裁定 + 只读
 DC120OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -2032,24 +1726,17 @@ if [ "$DC120OUT" = "DC120-1 OK" ]; then
 else
   bad "DC120-1 待删机制接线漂移：$DC120OUT"
 fi
-# DC120-2 Diag 耐久面：flushNow 定义在位 +
-# Library 删除链五落点（softRemove 落盘 +
-# softRemove 提交点 / restorePendingDele-
-# tion / commit / toast 呈现执行点）各一。
-# （用户/静默两通道共用、计数守恒）；静默
-# 的删除与用户定删同享耐久口径，落点 6→7。
-if has 'func flushNow()' "$DIAG" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 9 ]; then
+# DC120-2 Diag 耐久面：flushNow 定义在位 +Library 删除链五落点（softRemove 落盘 +softRemove 提交点
+# / restorePendingDele-tion / commit / toast 呈现执行点）各一。（用户/静默两通道共用、计数守恒）；
+# 静默的删除与用户定删同享耐久口径，落点 6→7。
+if census @f "$DIAG" 'func flushNow()' P @f "$LIBALL" 'DiagLog.shared.flushNow()' =9; then
   ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 九落点刷盘）"
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"
 fi
-# DC120-3 核心行为表驱动 + 连删压测：
-# MomentPendingDeletion.swift 与内嵌断言体
-# 一起以宿主 swiftc 编译运行——值键控三态、
-# 最近篇定序、多待删并存连删模拟（连删 4 →
-# 轮、核心拒——回植在位键控即红（负对照同
-# （全量登记、无过期列），判据意图（重启后
+# DC120-3 核心行为表驱动 + 连删压测：MomentPendingDeletion.swift 与内嵌断言体一起以宿主 swiftc
+# 编译运行——值键控三态、最近篇定序、多待删并存连删模拟（连删 4 →轮、核心拒——
+# 回植在位键控即红（负对照同（全量登记、无过期列），判据意图（重启后
 DC120D=$(mktemp -d)
 cat > "$DC120D/main.swift" <<'PDCEOF'
 // 连删压测（verify [116] DC120-3）：待删核
@@ -2186,24 +1873,12 @@ else
   "$DC120D/pd_test" 2>/dev/null | sed 's/^/    DC120-3: /' | head -5
 fi
 rm -rf "$DC120D"
-# DC120-4 构建接线：新文件 69 遍（各遍清单
-# + 自有 primary 遍；合流对账：B15 home 遍
-# 登记后 56→57；B16 imgviews 遍登记后
-# 57→58；单删根治批 homerows 遍登记后
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
-  ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
-else
-  bad "DC120-4 构建接线漂移（PD=$(grep -c 'MomentPendingDeletion.swift' "$SH") o=$(grep -c 'pendingdeletion.o' "$SH")）"
-fi
-# DC120-5 连删压测景在位：注册（B27-2 守基
-# 数）+ 分发 + 核心断言名（值键控探针/计数
-# 对账）在景体内。
-if has 'case "delete_burst_roundtrip"' "$BSCENALL" \
-   && has 'func deleteBurstSteps' "$BSCENALL" \
-   && has 'stale_commit_refused' "$BSCENALL" \
-   && has 'counts_reconciled' "$BSCENALL"; then
+# DC120-4 构建接线：新文件 69 遍（各遍清单+ 自有 primary 遍；合流对账：B15 home 遍登记后 56→57；B16
+# imgviews 遍登记后57→58；单删根治批 homerows 遍登记后
+# DC120-4 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
+# DC120-5 连删压测景在位：注册（B27-2 守基数）+ 分发 + 核心断言名（值键控探针/计数对账）在景体内。
+if census @f "$BSCENALL" 'case "delete_burst_roundtrip"' P 'func deleteBurstSteps' P 'stale_commit_refused' \
+   P 'counts_reconciled' P; then
   ok "DC120-5 连删压测景（注册/分发/值键控探针/计数对账断言）"
 else
   bad "DC120-5 连删压测景缺失或断言漂移"

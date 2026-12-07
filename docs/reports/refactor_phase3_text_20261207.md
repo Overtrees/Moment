@@ -221,3 +221,17 @@ J1-8、K22-1、HM65-1（封面段 `safeImageUrl(url:`
 优先，每键重涂/行渲染成本待真机观察。
 - 合入/部署/推送：不在本批范围，待协调者串行收口
 （含 Web 部署与 iOS 出包验证）。
+
+## 八、合流账（2026-12-08，merge main 0731cf6）
+
+- 冲突 7 文件：DOCS.md（重生成）、verify_rustweb
+  （wasm 预算取 Phase 3 实测续更 4,450,290；§65
+  取 core 单源改判并并入 Phase 2 `gate` 统一出口）、
+  iOS 静态门 01/02/04/05/11 五段。
+- 解法：Phase 3 语义改判（core 单源/FFI 消费/旧面
+  零残留）保留，Phase 2 census 集合恒等机制并入
+  同锁（小差 7/10、J1-8、K22-1、SVG42-3、HM65-1
+  改 census 形，判据不变）；微差 16 取 census 形。
+- CF222-2 抽段真跑随 ExpandCountCore 退役删除，
+  五语边界集由 core fmt cargo 单测守，段内注销账。
+- 门禁复跑账见合流笔提交信息与协调者回报。

@@ -1,13 +1,9 @@
-# verify_ios 分段 08：组 [134] 至 [141]（编排入口
-# verify_ios.sh 按序 source；与原单文件同序同文，
-# 切分账见 docs/reports/
-# refactor_build_scripts_20261203.md）。
+# verify_ios 分段 08：组 [134] 至 [141]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
+# 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
 echo "[134] IT134 派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor；组号沿革：原 [124] IT124 与 0.9.77 的 [124] CH124 撞号，0.9.78 合流改判 [134] IT134，锁值/判据一字不动）"
-# IT134 机制锁：内存解码缓存成本上限装不下整
-# 篇真实图集（0.9.76 真机定因：16 图 × 约
-# 12.6MB > 96MB 上限），跨开篇留存押磁盘派生
-# 层——锁其机制面：落盘层形制（Caches/
-# 行 / 摘信号量恰红（负对照实跑留报告）。
+# IT134 机制锁：内存解码缓存成本上限装不下整篇真实图集（0.9.76 真机定因：16 图 × 约12.6MB > 96MB
+# 上限），跨开篇留存押磁盘派生层——锁其机制面：落盘层形制（Caches/行 /
+# 摘信号量恰红（负对照实跑留报告）。
 IT134OUT=$(python3 - <<'PYEOF'
 import sys
 # 取材改判（上帝文件第二轮·媒体道）：MediaThumbStore/
@@ -102,12 +98,10 @@ else
 fi
 
 echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编；UR121-4/7 于 refactor_undo_history_core 改判：屏障退役零残留 + 焦点不记账，见各注）"
-# renumber-note: was [117] UR117, renumbered to [121] UR121 at 0.9.76 assembly (group-number collision closeout; [117] kept by LW117; lock values and criteria unchanged).
-# UR121 机制普查（点名/段位式，非计数）：三症
-# 根治的七个机制面逐项在位且段位关系正确——
-# 任一回植旧形态（协调器不保鲜/重载后置/无版
-# 账）皆点名红。负对照见 fix_undo_redo_
-# apply.md。
+# renumber-note: was [117] UR117, renumbered to [121] UR121 at 0.9.76 assembly (group-number
+# collision closeout; [117] kept by LW117; lock values and criteria unchanged).UR121
+# 机制普查（点名/段位式，非计数）：三症根治的七个机制面逐项在位且段位关系正确——
+# 任一回植旧形态（协调器不保鲜/重载后置/无版账）皆点名红。负对照见 fix_undo_redo_apply.md。
 UR121OUT=$(python3 - "$ETEXTALL" "$EMODELALL" "$UNDO" "$UITESTALL" <<'PYEOF'
 import sys
 etext = open(sys.argv[1], encoding="utf-8").read()
@@ -227,11 +221,9 @@ else
   bad "UR121 撤销应用链机制漂移：$UR121OUT"
 fi
 echo "[133] 搜索胶囊图标定高正方盒对齐（fix_search_capsule_align：SF 符号裸排的盒是字体排版盒、不等名义边长且字形在盒内按基线偏置，与文本行盒按 HStack 盒中心对齐后字形错位、呈现高度不一，用户 2026-11-29 真机实报；组号沿革：原 [123] CA123 与 0.9.77 的 [123] GS123 撞号，0.9.78 合流改判 [133] CA133，锁值/判据一字不动；取段随 searchCapsule 迁 MomentHome.swift 改读同文件，与 SF116-1 同形）"
-# CA133 口径：锁机制不锁像素——两面搜索图标
-# 必须带定高正方盒、且盒边与该面图标字号同喂
-# 点（展开 searchIconIn / 触发 searchIconOut，
-# 与 Web SVG 盒边 = 其 size 参数同源同值），与
-# 负对照：摘任一面 .frame 定盒 → 对应支恰红。
+# CA133 口径：锁机制不锁像素——两面搜索图标必须带定高正方盒、且盒边与该面图标字号同喂点（展开
+# searchIconIn / 触发 searchIconOut，与 Web SVG 盒边 = 其 size 参数同源同值），与负对照：摘任一面
+# .frame 定盒 → 对应支恰红。
 CA133OUT=$(python3 - <<'PYEOF'
 import re, sys
 problems = []
@@ -287,76 +279,48 @@ else
 fi
 
 echo "[123] 上帝文件拆分 B16（refactor_godfile_split：段 8 图像视图族整段迁 MomentImageViews.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md；合流改判：原 [116] GS116 与 SF116/GS122(B15) 撞号，0.9.77 合流改判 [123] GS123，锁值/判据一字不动）"
-# GS123-1 迁出单点 + 原文件零残留：段内七锚
-# 符号（ZoomableImageView/FaceOwnerBox/
-# ItemImageView/ImageBlockView/pickerFileName/
-# PhotoPicker/MultiPhotoPicker）在 $SRC 恒
-if [ "$(grep -c 'struct ZoomableImageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ZoomableImageView' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'final class FaceOwnerBox' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class FaceOwnerBox' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'struct ItemImageView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ItemImageView' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'struct ImageBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImageBlockView' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'func pickerFileName' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func pickerFileName' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'struct PhotoPicker' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct PhotoPicker' "$IMGVALL")" = 1 ] \
-   && [ "$(grep -c 'struct MultiPhotoPicker' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MultiPhotoPicker' "$IMGVALL")" = 1 ]; then
+# GS123-1 迁出单点 + 原文件零残留：段内七锚符号（ZoomableImageView/FaceOwnerBox/ItemImageView/ImageB
+# lockView/pickerFileName/PhotoPicker/MultiPhotoPicker）在 $SRC 恒
+if census @f "$SRC" 'struct ZoomableImageView' =0 'final class FaceOwnerBox' =0 'struct ItemImageView' =0 \
+   'struct ImageBlockView' =0 'func pickerFileName' =0 'struct PhotoPicker' =0 'struct MultiPhotoPicker' =0 \
+   @f "$IMGVALL" 'struct ZoomableImageView' =1 'final class FaceOwnerBox' =1 'struct ItemImageView' =1 \
+   'struct ImageBlockView' =1 'func pickerFileName' =1 'struct PhotoPicker' =1 'struct MultiPhotoPicker' =1; then
   ok "GS123-1 图像视图族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS123-1 拆分落位漂移（SRC ItemImageView 定义=$(grep -c 'struct ItemImageView' "$SRC") IMGV=$(grep -c 'struct ItemImageView' "$IMGVALL")）"
 fi
-# GS123-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 59）+ imgviews
-# .o 恰 2（自有遍产出 + 主链接行）+ primary
-# 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
+# GS123-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ imgviews.o 恰
+# 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
+if census @f "$SH" '"$OUT/imgviews.o"' =2; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
 else
   bad "GS123-2 构建接线漂移（IMGV=$(grep -c 'MomentImageViews.swift' "$SH") o=$(grep -c '"$OUT/imgviews.o"' "$SH")）"
 fi
 
 echo "[124] Color hex 解析单源（拆分附带收编 B17：MomentApp 段 45 private Color(hex:) 收编 MomentTokens 的 T.rgbOf 解析核，行为逐值等价；报告 docs/archive/godfile-split/refactor_colorhex_consolidate.md；合流改判：原 [116] CH116 与 SF116/GS122/GS123 撞号，0.9.77 合流改判 [124] CH124，锁值/判据一字不动）"
-# CH124-1 定义单源 + 原文件零残留：init(hex:
-# 全仓（./*.swift）恒恰 1、在 $TOKENS 恒恰 1、
-# 在 $SRC 恒 0；private extension Color 全仓
-# 恒 0（回植旧 private 扩展恰红：定义面与私
-if [ "$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
-   && [ "$(grep -c 'init(hex:' "$TOKENS")" = 1 ] \
-   && [ "$(grep -c 'init(hex:' "$SRC")" = 0 ] \
-   && [ "$(grep -h 'private extension Color' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
-   && [ "$(grep -c 'Color(hex:' MomentSplash.swift)" = 9 ]; then
+# CH124-1 定义单源 + 原文件零残留：init(hex:全仓（./*.swift）恒恰 1、在 $TOKENS 恒恰 1、在 $SRC 恒
+# 0；private extension Color 全仓恒 0（回植旧 private 扩展恰红：定义面与私
+if census @f "$TOKENS" 'init(hex:' =1 @f "$SRC" 'init(hex:' =0 @f MomentSplash.swift 'Color(hex:' =9 \
+   && [ "$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
+   && [ "$(grep -h 'private extension Color' ./*.swift | wc -l | tr -d ' ')" = 0 ]; then
   ok "CH124-1 Color(hex:) 定义单源（全仓恰 1 @ MomentTokens、MomentApp 定义零残留、private 扩展零残留、消费 9 点在位）"
 else
   bad "CH124-1 Color(hex:) 单源漂移（全仓定义=$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ') TOKENS=$(grep -c 'init(hex:' "$TOKENS") SRC定义=$(grep -c 'init(hex:' "$SRC") 消费=$(grep -c 'Color(hex:' MomentSplash.swift)）"
 fi
-# CH124-2 等价语义锁（机制而非文本巧合）：单
-# 源体内规范形支走 T.rgbOf 解析核、旧支保留
-# UInt64 低 24 位掩码 + 失败回退 0xFFFFFF
-# 白（改坏回退值恰红）；回白与 T.colorOf 的
+# CH124-2 等价语义锁（机制而非文本巧合）：单源体内规范形支走 T.rgbOf 解析核、旧支保留UInt64 低 24
+# 位掩码 + 失败回退 0xFFFFFF白（改坏回退值恰红）；回白与 T.colorOf 的
 CH124SEG=$(awk '/^extension Color \{/,/^extension UIColor/' "$TOKENS")
-if echo "$CH124SEG" | grep -q 'T\.rgbOf(hex)' \
-   && echo "$CH124SEG" | grep -q 'UInt64(raw, radix: 16) ?? 0xFFFFFF' \
-   && echo "$CH124SEG" | grep -q 'opacity: 1' \
-   && grep -q 'guard let rgb = rgbOf(hex) else { return .clear }' "$TOKENS"; then
+if census @e CH124SEG "$CH124SEG" 'T\.rgbOf(hex)' P 'UInt64(raw, radix: 16) ?? 0xFFFFFF' P 'opacity: 1' P @f \
+   "$TOKENS" 'guard let rgb = rgbOf(hex) else { return .clear }' P; then
   ok "CH124-2 单源双支等价（规范形走 T.rgbOf 核 + 旧支 UInt64 掩码回白 0xFFFFFF、colorOf 回清分工不变）"
 else
   bad "CH124-2 Color(hex:) 等价语义漂移（rgbOf 支/回白支/回清分工任一缺失）"
 fi
 
 echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量法（fix_undo_view_sync_step7：核心消费侧跳幻影 / UndoSwipeEngine 滚动视图级投递 + 系统编辑手势面退场 / viewSyncStep 弃 insertText；组号沿革：[122]–[124] 已由在飞批次预留，本组自 [125] 起编）"
-# UR125 机制普查 + 核心表驱动：一次撤销/
-# 重做调用必须恰落一个可见步（同态条目在核
-# 心步进单点整段跳过、不在消费方打补丁）；
-# 三指手势的识别与投递在滚动视图级单主（文
-# 路不许回潮）；场景视图同步步的量法必须走
-# 键盘等价物，零残留）。负对照见
-# fix_undo_view_sync_step7.md。
+# UR125 机制普查 + 核心表驱动：一次撤销/重做调用必须恰落一个可见步（同态条目在核心步进单点整段跳过、
+# 不在消费方打补丁）；三指手势的识别与投递在滚动视图级单主（文路不许回潮）；
+# 场景视图同步步的量法必须走键盘等价物，零残留）。负对照见fix_undo_view_sync_step7.md。
 UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXTALL" "$EVIEWALL" "$EMODELALL" "$UITESTALL" <<'PYEOF'
 import sys
 undo = open(sys.argv[1], encoding="utf-8").read()
@@ -456,10 +420,8 @@ if [ "$UR125OUT" = "UR125 OK" ]; then
 else
   bad "UR125 撤销步进/手势机制漂移：$UR125OUT"
 fi
-# UR125-3 核心同态跳步表驱动：MomentUndo
-# .swift 与内嵌断言体一起以宿主 swiftc 编
-# 译运行——单幻影跳过落真实步（当前态只压
-# redo 一次）、全幻影抽干返 nil 且 redo 不
+# UR125-3 核心同态跳步表驱动：MomentUndo.swift 与内嵌断言体一起以宿主 swiftc 编译运行——
+# 单幻影跳过落真实步（当前态只压redo 一次）、全幻影抽干返 nil 且 redo 不
 U125D=$(mktemp -d)
 cat > "$U125D/main.swift" <<'U125EOF'
 // 同态跳步表驱动（verify [125] UR125-3）。
@@ -611,24 +573,14 @@ fi
 rm -rf "$U125D"
 
 echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，0.9.76 装机步 4 再红定因批；组号沿革：[122]–[125] 已预留他线，本组自 [126] 起编）"
-# BR126 口径：0.9.76 复跑步 4 三元组
-# route=surface_absent bridgeSurface=
-# present dest=surface_absent——按 [115]
-# 已校准口径 + Diag 旁证（桥页双次
-# 下）、目的地八页普查恒等、路由打点
-# 两点，桥面动作调用零）。负对照口径：
-# fix_settings_bridge_return_step4.md。
-# 内），判据强度不变（双形共用构造点
-# fix_settings_tap_dead.md）；用户已裁
-# 数 2 → 1（直挂单点）；判据强度不变
-# 裁定再改判（fix_bridge_return_step4_
-# (root) 行——恰触发原报告 §五决策树
-# 调用只许在桥步（恰一）。判据强度不
-# 前、witness 判据一字未动。判据强
-# fix_settings_step4_witness.md。
-# View（普查==根枚举 case 集的判据不
-# 计数 1 → 2 且仍全数在桥步内；判据强
-# 20261203.md。
+# BR126 口径：0.9.76 复跑步 4 三元组route=surface_absent bridgeSurface=present dest=surface_absent——
+# 按 [115]已校准口径 + Diag 旁证（桥页双次下）、目的地八页普查恒等、路由打点两点，桥面动作调用零）。
+# 负对照口径：fix_settings_bridge_return_step4.md。内），
+# 判据强度不变（双形共用构造点fix_settings_tap_dead.md）；用户已裁数 2 → 1（直挂单点）；
+# 判据强度不变裁定再改判（fix_bridge_return_step4_(root) 行——恰触发原报告
+# §五决策树调用只许在桥步（恰一）。判据强度不前、witness 判据一字未动。
+# 判据强fix_settings_step4_witness.md。View（普查==根枚举 case 集的判据不计数 1 → 2
+# 且仍全数在桥步内；判据强20261203.md。
 BR126OUT=$(python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
@@ -770,11 +722,9 @@ else
 fi
 
 echo "[135] 权限页两项根治（fix_permissions_page：动作标示去圆形包裹 + 本地网络结论留存/进页活检复检；组号沿革：原 [127] PP127 与审计线 [127] AU127 撞号，0.9.78 合流改判 [135] PP135，锁值/判据一字不动）"
-# PP135-1 去包裹形态：actionMark 段内玻璃零
-# 残留、36 占位盒与字形/描边/无障碍标签恒定
-# （只摘底形）；全文件 pill 玻璃零残留与
-# PU60-3 改判同向、此处锁段内机制。
-# 定论立标记、自动复检未能定论的保留判据
+# PP135-1 去包裹形态：actionMark 段内玻璃零残留、36 占位盒与字形/描边/无障碍标签恒定（只摘底形）；
+# 全文件 pill 玻璃零残留与
+# PU60-3 改判同向、此处锁段内机制。定论立标记、自动复检未能定论的保留判据
 PP135OUT=$(python3 - "$PERMF" <<'PYEOF'
 import sys
 perm = open(sys.argv[1], encoding="utf-8").read()
@@ -861,11 +811,11 @@ fi
 echo
 echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1/E-2 + 种子自愈 E-6/E-7 + 列表序与身份 B-9/B-10；组号沿革：[122]–[126] 为在飞五线预留，本线自 [127] 起编）"
 # AU127-1 E-1：恢复摘标落盘以 guard 前置于摘
-#   登记（落盘失败整支中止），裸调用零。
-#   feat_recycle_bin 改判：原 undoDeletion 段
-#   随其降为薄包装迁至核心恢复单点
-#   restorePendingDeletion，判据（guard 前置/
-#   判据（派生走 derivedId、随机 UUID 零残
+#  登记（落盘失败整支中止），裸调用零。
+#  feat_recycle_bin 改判：原 undoDeletion 段
+#  随其降为薄包装迁至核心恢复单点
+#  restorePendingDeletion，判据（guard 前置/
+#  判据（派生走 derivedId、随机 UUID 零残
 AU127OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -969,8 +919,8 @@ fi
 echo
 echo "[128] 全面排查批 β（audit_full_20261129：斜杠会话陈旧与软件回车分叉 A-2 + 列表项粘图穿透 A-3）"
 # AU128-1 A-2a：refreshSlash 定义恰一，didChange
-#   与 didChangeSelection 两段均调用；选区段带
-#   slashBlockId 在位守卫。
+#  与 didChangeSelection 两段均调用；选区段带
+#  slashBlockId 在位守卫。
 # AU128-2 A-2b：shouldChange 段内斜杠回车守卫
 AU128OUT=$(python3 - "$ETEXTALL" <<'PYEOF'
 import sys
@@ -1034,9 +984,9 @@ fi
 echo
 echo "[129] 全面排查批 γ（audit_full_20261129：光标偏移单位 A-1 + 跨块兜底落点旗 A-4 + 起始号单点 A-5 + 物化打点 A-6 + 行内代码字重 G-7）"
 # AU129-1 A-1：EditorModel.utf16Offset 定义恰
-#   一；ETEXT 消费调用恰 5（三落点面：聚焦消费
-#   2 + 持焦落点 2 + 初始认领 1）；旧直用形
-#   min(off, tv.text.count) 零残留。
+#  一；ETEXT 消费调用恰 5（三落点面：聚焦消费
+#  2 + 持焦落点 2 + 初始认领 1）；旧直用形
+#  min(off, tv.text.count) 零残留。
 AU129OUT=$(python3 - "$EMODELALL" "$ETEXTALL" "$BVIEWSALL" "$MARKS" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
@@ -1114,9 +1064,9 @@ fi
 echo
 echo "[130] 全面排查批 δ（audit_full_20261129：卡面字重收口 D-1 + 视频无源/失败面 D-2/D-3 + 图文空态图标 D-6 + 附件图命中形 D-9；原 D-5 经 SK89 判外口径核证为登记保留点、撤销，见报告）"
 # AU130-1 D-1：MomentBlockViews 内 .system(size:
-#   直填零残留（卡标题/err 标题/重试钮已走工厂）。
+#  直填零残留（卡标题/err 标题/重试钮已走工厂）。
 # AU130-2 D-2：VideoHolder.noSource 在位、
-#   prepare 无源支置真、body 有 noSource 支且
+#  prepare 无源支置真、body 有 noSource 支且
 AU130OUT=$(python3 - "$BVIEWSALL" "$VIDEO" <<'PYEOF'
 import sys, re
 bviews = open(sys.argv[1], encoding="utf-8").read()
@@ -1177,8 +1127,8 @@ fi
 echo
 echo "[131] 全面排查批 ε（audit_full_20261129：选包失败收口 C-1 + 暂存清理 C-2 + 导出命名/回收 C-3 + 诊断导出取现值 C-5 + ops 有效包判据 E-12 + 状态栏收敛续期 B-2 + Diag 落盘后台化/救援页去观察 G-13 + 无障碍标签 G-9）"
 # AU131-1 C-1：fileImporter 段含 .failure 收口
-#   （CancellationError 分流 + IMPORT pick
-#   failed 行）。
+#  （CancellationError 分流 + IMPORT pick
+#  failed 行）。
 # AU131-2 C-2：discardStagedImport 在位、commit
 # AU131-5 E-12：sanitize 段含已知键判据。
 AU131OUT=$(python3 - "$SETALL" "$LIBALL" "$DIAGVIEW" "$OPS" MomentStatusBarEngine.swift "$DIAG" "$RESCUE" "$EVIEWALL" <<'PYEOF'
@@ -1273,9 +1223,9 @@ fi
 echo
 echo "[132] 全面排查批 ε2（audit_full_20261129 C-4：天气自填 key 状态诚实——服务端拒绝记账 + 设置页文案降级）"
 # AU132-1：customKeyRejected 账本 + noteKeyOutcome
-#   记账点在位。
+#  记账点在位。
 # AU132-2：和风 401/403 判读、彩云 status 非 ok
-#   判读（空白归一后比对）。
+#  判读（空白归一后比对）。
 AU132OUT=$(python3 - "$WEATHER" "$SETALL" <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
@@ -1335,14 +1285,9 @@ else
 fi
 
 echo "[136] 设置目的地注册直挂锁（fix_settings_tap_dead：0.9.78 装机实报设置页几乎所有行点按无呈现急修；组号沿革：[133]–[135] 为 0.9.78 合流改判占用，本组自 [136] 起编）"
-# ST136 口径：0.9.78 的设置目的地注册
-# 经 SettingsDestinationModifier 间接层
-# （ViewModifier 体内 + 可用性条件分支
-# 二选一）后装机全灭——route 写入全落
-# 示与七页恒等、本组锁注册位置与间接层
-# Modifier 顺从结构体内不得出现 naviga-
-# 负对照口径：回植 modifier 包裹恰红
-# 文见报告 fix_settings_tap_dead.md。
+# ST136 口径：0.9.78 的设置目的地注册经 SettingsDestinationModifier 间接层（ViewModifier 体内 +
+# 可用性条件分支二选一）后装机全灭——route 写入全落示与七页恒等、本组锁注册位置与间接层Modifier
+# 顺从结构体内不得出现 naviga-负对照口径：回植 modifier 包裹恰红文见报告 fix_settings_tap_dead.md。
 ST136OUT=$(python3 - "$SETALL" <<'PYEOF'
 import glob, os, re, sys
 sv_path = sys.argv[1]
@@ -1409,11 +1354,8 @@ else
   bad "ST136 设置目的地注册机制漂移：$ST136OUT"
 fi
 echo "[137] 撤销载荷完整性 + 焦点不记账（refactor_undo_history_core：三轮实证病灶在生产侧——焦点事件经会话锚/屏障污染历史栈；核心状态机经 E47-3/UR125 证明无病、本轮不动；本组锁三轮来缺失的载荷完整性 + 模型快照/规范键契约 + 场景改判账）"
-# UR137-1 载荷完整性表驱动：以模型同规约
-# （[String: Any] 文档字典载荷 + JSON
-# sortedKeys 规范键，与 EditorModel 的
-# snapshot/snapshotKey 同式，契约本体由
-# 步。负对照：键函数回植常数（空键缺陷）→
+# UR137-1 载荷完整性表驱动：以模型同规约（[String: Any] 文档字典载荷 + JSON sortedKeys 规范键，与
+# EditorModel 的snapshot/snapshotKey 同式，契约本体由步。负对照：键函数回植常数（空键缺陷）→
 U137D=$(mktemp -d)
 cat > "$U137D/main.swift" <<'U137EOF'
 // 撤销载荷完整性表驱动（verify [137] UR137-1）。
@@ -1520,10 +1462,8 @@ else
   "$U137D/undo_payload_test" 2>/dev/null | sed 's/^/    UR137-1: /' | head -5
 fi
 rm -rf "$U137D"
-# UR137-2/3 契约普查：模型快照/规范键与表驱
-# 动同式（snapshot 经 flushedNode 派生 doc、
-# snapshotKey = JSONSerialization sortedKeys、
-# 馈入惰性工厂同式）；馈入落栈打点两面在位
+# UR137-2/3 契约普查：模型快照/规范键与表驱动同式（snapshot 经 flushedNode 派生 doc、snapshotKey =
+# JSONSerialization sortedKeys、馈入惰性工厂同式）；馈入落栈打点两面在位
 UR137OUT=$(python3 - "$EMODELALL" "$UITESTALL" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
@@ -1571,12 +1511,9 @@ else
   bad "UR137 契约漂移：$UR137OUT"
 fi
 echo "[138] 搜索胶囊图标与同面文本同喂一值（fix_search_capsule_glyph_size：0.9.78 装机后用户实报触发面文本仍比图标小；定因 = feat_home_b_tuning 把 Web SVG 的盒边 18/20 当字号喂 SF——SVG 字形主体（圆直径 = 盒 × 16/24）触发 13.3 / 展开 12.0、与汉字字形高同量级（CJK 字形高/字号实测 ≈ 0.92：触发 14 → 12.9 / 展开 15 → 13.8），SF 同字号字形高 ≈ 汉字字形高（SetRow 图标与标题同 f16 同喂为既有同值先例），旧值使触发面字形实高约为文本的 1.43 倍；改判两面图标喂点恒等同面文本喂点，推导全文见 MomentHome 喂点注与 docs/reports/fix_search_capsule_glyph_size.md；组号沿革：[136][137] 已预留他线，本组自 [138] 起编）"
-# CP138 口径：锁关系不锁数值——逐面从胶
-# 囊本体提取该面文本的工厂出口喂点名，
-# 断言图标喂点定义体恰为该名（文本喂点
-# 改指时图标必须同行、否则红）；旧 18/20
-# 与 HB91-3 改锚恒等式互补：HB91 钉定义
-# 负对照：图标改回 scaledSize(20) / 改喂
+# CP138 口径：锁关系不锁数值——逐面从胶囊本体提取该面文本的工厂出口喂点名，
+# 断言图标喂点定义体恰为该名（文本喂点改指时图标必须同行、否则红）；旧 18/20与 HB91-3
+# 改锚恒等式互补：HB91 钉定义负对照：图标改回 scaledSize(20) / 改喂
 CP138OUT=$(python3 - <<'PYEOF'
 import re, sys
 problems = []
@@ -1648,12 +1585,12 @@ fi
 echo
 echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_gate，用户 2026-11-30 裁定审计登记项 D-7：标题坞头像换图纳入加图门禁——常态点按不开选图器、长按进编辑态才可换；头像面零引导文案；手势页补头像长按条）"
 # AV139-1 门禁分流单点：avatarButton 段内
-#   isCardEditing(avatarEditId) 守卫前置于两
-#   换图面赋值、gated Diag 在位；换图面赋值
-#   全文件计数恒定（选择面 1 = 头像钮、选图
-#   行）非可见文案、不属引导文案——判据剔除
-#   仍恰红（负对照不变）。
-#   头像条在位（图标走 Icons 单源）、序位在
+#  isCardEditing(avatarEditId) 守卫前置于两
+#  换图面赋值、gated Diag 在位；换图面赋值
+#  全文件计数恒定（选择面 1 = 头像钮、选图
+#  行）非可见文案、不属引导文案——判据剔除
+#  仍恰红（负对照不变）。
+#  头像条在位（图标走 Icons 单源）、序位在
 AV139OUT=$(python3 - "$EVIEWALL" "$EMODELALL" "$SETALL" "$ICONS" "$DRAG" <<'PYEOF'
 import sys, os, json
 eview = open(sys.argv[1], encoding="utf-8").read()
@@ -1762,8 +1699,8 @@ else
 fi
 echo "[140] 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；组号沿革：[136]–[139] 为在飞线预留，本组自 [140] 起编）"
 # WI140-1：双端 skycon→状况键映射表恒等（原生
-#   condKey 与 Web caiyun_condition_key 逐码对
-#   账且与规范表全等：22 码 → 20 键）。
+#  condKey 与 Web caiyun_condition_key 逐码对
+#  账且与规范表全等：22 码 → 20 键）。
 # WI140-2：五语包 weather.cond.* 20 键齐备、无
 WI140OUT=$(python3 - "$WEATHER" "$HOMEALL" ../../web/src/weather.rs "$LANGDIR" <<'PYEOF'
 import sys, re, json
@@ -1938,44 +1875,30 @@ else
   bad "WI140 天气本地化机制漂移：$WI140OUT"
 fi
 echo "[141] 单删闪退根治（fix_single_delete_crash：行集派生单源 + List 单点平铺渲染 + 提交点耐久行 + 行删除呈现同步景）"
-# SD141-1 派生核心在位与纯度：纯 Foundation
-# （无 UI 框架导入），三函数 + 行阵类型齐。
-if [ -f "$HROWSF" ] \
-   && has 'enum HomeRows' "$HROWSF" \
-   && has 'static func fold(' "$HROWSF" \
-   && has 'static func cardRows(' "$HROWSF" \
-   && has 'static func listRows(' "$HROWSF" \
-   && has 'enum HomeListRow' "$HROWSF" \
-   && ! grep -q 'import SwiftUI\|import UIKit' "$HROWSF"; then
+# SD141-1 派生核心在位与纯度：纯 Foundation（无 UI 框架导入），三函数 + 行阵类型齐。
+if census @f "$HROWSF" 'enum HomeRows' P 'static func fold(' P 'static func cardRows(' P \
+   'static func listRows(' P 'enum HomeListRow' P 'import SwiftUI\|import UIKit' A && [ -f "$HROWSF" ]; then
   ok "SD141-1 行集派生核心在位（纯 Foundation、fold/cardRows/listRows 三函数 + HomeListRow）"
 else
   bad "SD141-1 派生核心缺件或纯度漂移"
 fi
-# SD141-2 List 单点平铺渲染：单一 ForEach
-# (listRows)；旧 sublist 构造退役零残留；
-# ForEach(shown) 只余网格子列一处。
-if has 'ForEach(listRows)' "$HOMEALL" \
-   && has 'func listRowView(' "$HOMEALL" \
-   && ! has 'private func sublist(' "$HOMEALL" \
-   && [ "$(grep -c 'ForEach(shown)' "$HOMEALL")" -eq 1 ]; then
+# SD141-2 List 单点平铺渲染：单一 ForEach(listRows)；旧 sublist 构造退役零残留；ForEach(shown)
+# 只余网格子列一处。
+if census @f "$HOMEALL" 'ForEach(listRows)' P 'func listRowView(' P 'private func sublist(' A \
+   'ForEach(shown)' =1; then
   ok "SD141-2 List 单一 ForEach(listRows) 平铺渲染（sublist 退役、ForEach(shown) 仅网格）"
 else
   bad "SD141-2 List 渲染形态漂移（sublist=$(grep -c 'private func sublist(' "$HOMEALL") foreachShown=$(grep -c 'ForEach(shown)' "$HOMEALL"))"
 fi
-# SD141-3 同源消费：shownRows 经 cardRows、
-# listRows 经 listRows、shownInSublist 委托
-# fold——行集/注册/网格三方同源一份派生。
-if has 'HomeRows.cardRows(' "$HOMEALL" \
-   && has 'HomeRows.listRows(' "$HOMEALL" \
-   && has 'HomeRows.fold(' "$HOMEALL"; then
+# SD141-3 同源消费：shownRows 经 cardRows、listRows 经 listRows、shownInSublist 委托fold——
+# 行集/注册/网格三方同源一份派生。
+if census @f "$HOMEALL" 'HomeRows.cardRows(' P 'HomeRows.listRows(' P 'HomeRows.fold(' P; then
   ok "SD141-3 行集同源消费（cardRows/listRows/fold 三委托在位）"
 else
   bad "SD141-3 行集派生同源漂移"
 fi
-# SD141-4 派生形态学表驱动（宿主 swiftc 实
-# 跑）：折叠规则/折叠首卡删除升位/组消失/
-# 间隔行规则/结构行序/展开提示/行阵与卡集
-# 同段/身份唯一——删除形态学在派生层钉死。
+# SD141-4 派生形态学表驱动（宿主 swiftc 实跑）：折叠规则/折叠首卡删除升位/组消失/间隔行规则/结构行序
+# /展开提示/行阵与卡集同段/身份唯一——删除形态学在派生层钉死。
 SD141D=$(mktemp -d)
 cat > "$SD141D/main.swift" <<'SDEOF'
 import Foundation
@@ -2068,58 +1991,39 @@ else
   "$SD141D/hr_test" 2>/dev/null | sed 's/^/    SD141-4: /' | head -5
 fi
 rm -rf "$SD141D"
-# SD141-5 构建接线：新文件 69 遍 + homerows
-# .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
-  ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
-else
-  bad "SD141-5 构建接线漂移（HR=$(grep -c 'MomentHomeRows.swift' "$SH") o=$(grep -c 'homerows.o' "$SH"))"
-fi
-# SD141-6 提交点耐久行：softRemove 段内
-# 「软删提交」行在全部模型变更落定之后、
-# 同段 flushNow 恰 2（变更前意图/落盘 +
-# 提交点）。改判（0.9.81 合流）：原锚点
-# presentUndoToast（toast 呈现），判据意
-# 函数：用户路径两落点（核心落盘 + 提交
-# presentUndoToast 的先后判据不变。
-# flushNow 3→5；提交行先后判据不变。
+# SD141-5 构建接线：新文件 69 遍 + homerows.o 两处 + primary 在位。
+# SD141-5 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
+# SD141-6 提交点耐久行：softRemove 段内「软删提交」行在全部模型变更落定之后、同段 flushNow 恰
+# 2（变更前意图/落盘 +提交点）。改判（0.9.81 合流）：原锚点presentUndoToast（toast 呈现），
+# 判据意函数：用户路径两落点（核心落盘 + 提交presentUndoToast 的先后判据不变。flushNow 3→5；
+# 提交行先后判据不变。
 SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibraryDeletion.swift)
-if echo "$SD141SEG" | grep -q '软删提交 id=' \
-   && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 5 ] \
+if census @e SD141SEG "$SD141SEG" '软删提交 id=' P 'flushNow()' =5 \
    && [ "$(echo "$SD141SEG" | grep -n 'presentUndoToast(id: item.id)' | cut -d: -f1)" -lt "$(echo "$SD141SEG" | grep -n '软删提交 id=' | cut -d: -f1)" ]; then
   ok "SD141-6 软删提交点耐久行（变更落定后记行 + 段内 flushNow ×5（用户两落点 + 批量提交点 + 整组恢复落点 + 静默通道落点）、死亡窗二分）"
 else
   bad "SD141-6 提交点耐久行漂移"
 fi
-# SD141-7 行删除呈现同步景在位：目录 def +
-# 景体 + 核心断言名（注册对账/计数对账）。
-if has 'name: "home_row_delete_sync"' "$UITESTALL" \
-   && has 'enum UITestScenarioHomeRowDelete' "$UITESTALL" \
-   && has '"registry_reconciled"' "$UITESTALL" \
-   && has '"counts_reconciled"' "$UITESTALL"; then
+# SD141-7 行删除呈现同步景在位：目录 def +景体 + 核心断言名（注册对账/计数对账）。
+if census @f "$UITESTALL" 'name: "home_row_delete_sync"' P 'enum UITestScenarioHomeRowDelete' P \
+   '"registry_reconciled"' P '"counts_reconciled"' P; then
   ok "SD141-7 单删呈现同步景在位（home_row_delete_sync + 注册/计数对账断言）"
 else
   bad "SD141-7 呈现同步景缺件"
 fi
 
 # ── [154] undo 步 7 前提裁定（fix_undo_step7_
-# adjudicate）：0.9.80 装机步 7 两红定界为场景
-# 前提缺陷——「文末键入」的落点不在 requestFocus
-# 完成判据内（其契约只覆盖 editingBlockId）、场
-# [154] US154，锁值/判据一字不动。
+# adjudicate）：0.9.80 装机步 7 两红定界为场景前提缺陷——「文末键入」的落点不在
+# requestFocus完成判据内（其契约只覆盖 editingBlockId）、场[154] US154，锁值/判据一字不动。
 US154SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITESTALL")
 US154RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITESTALL")
-# US154-1 前提断言在位：步 7 段内含键入前选区
-# 回读断言名。
-if echo "$US154SEG" | grep -q '"caret_at_end_before_type"'; then
+# US154-1 前提断言在位：步 7 段内含键入前选区回读断言名。
+if census @e US154SEG "$US154SEG" '"caret_at_end_before_type"' P; then
   ok "US154-1 步 7 前提断言在位（caret_at_end_before_type）"
 else
   bad "US154-1 步 7 前提断言缺失"
 fi
-# US154-2 落点次序：显式落文末（selectedRange
-# 直置）→ 前提断言 → 委托链键入，段内行序恒定。
+# US154-2 落点次序：显式落文末（selectedRange直置）→ 前提断言 → 委托链键入，段内行序恒定。
 US154P=$(echo "$US154SEG" | grep -n 'tv.selectedRange = NSRange(' | head -1 | cut -d: -f1)
 US154A=$(echo "$US154SEG" | grep -n '"caret_at_end_before_type"' | head -1 | cut -d: -f1)
 US154T=$(echo "$US154SEG" | grep -n 'typeViaDelegateChain(tv, "庚")' | head -1 | cut -d: -f1)
@@ -2129,32 +2033,25 @@ if [ -n "$US154P" ] && [ -n "$US154A" ] && [ -n "$US154T" ] \
 else
   bad "US154-2 步 7 落点次序漂移（place=$US154P assert=$US154A type=$US154T）"
 fi
-# US154-3 原判据一字不放宽：期望式两条与 wantCaret
-# 单点声明恒在（real_path 期望 = baseText+庚、
+# US154-3 原判据一字不放宽：期望式两条与 wantCaret单点声明恒在（real_path 期望 = baseText+庚、
 # caret_restored 期望 = wantCaret+0）。
-if echo "$US154SEG" | grep -q 'let typedText = baseText + "庚"' \
-   && echo "$US154SEG" | grep -q 'liveAfterType?.text == typedText' \
-   && echo "$US154SEG" | grep -q 'now?.selectedRange.location' \
-   && echo "$US154SEG" | grep -q '== wantCaret' \
-   && [ "$(echo "$US154SEG" | grep -c 'let wantCaret')" = 1 ]; then
+if census @e US154SEG "$US154SEG" 'let typedText = baseText + "庚"' P 'liveAfterType?.text == typedText' P \
+   'now?.selectedRange.location' P '== wantCaret' P 'let wantCaret' =1; then
   ok "US154-3 步 7 原判据不放宽（期望式两条 + wantCaret 单点）"
 else
   bad "US154-3 步 7 原判据漂移"
 fi
-# US154-4 共享 helper 契约不动：requestFocus 完
-# 成判据仍只认 editingBlockId、段内无 selectedRange
-# （前提不塞共享面、不扰选区/幻影两步）。
-if echo "$US154RF" | grep -q 'ed.editingBlockId == blockId' \
-   && ! echo "$US154RF" | grep -q 'selectedRange'; then
+# US154-4 共享 helper 契约不动：requestFocus 完成判据仍只认 editingBlockId、段内无
+# selectedRange（前提不塞共享面、不扰选区/幻影两步）。
+if census @e US154RF "$US154RF" 'ed.editingBlockId == blockId' P 'selectedRange' A; then
   ok "US154-4 requestFocus 契约不动（判据只认 editingBlockId、无落点面）"
 else
   bad "US154-4 requestFocus 契约漂移"
 fi
 
 # ── [155] 重做选区记录传递（fix_undo_step7_
-# adjudicate 应用侧根治）：旧形态重做条目 sel
-# 只靠撤销时刻实时抓取、无抓取即 nil 走兜底
-# @0（真机：重做后光标落开头）。根治 = 条目
+# adjudicate 应用侧根治）：旧形态重做条目 sel只靠撤销时刻实时抓取、无抓取即 nil 走兜底@0（真机：
+# 重做后光标落开头）。根治 = 条目
 UR155D=$(mktemp -d)
 cat > "$UR155D/main.swift" <<'UREOF'
 import Foundation
@@ -2272,37 +2169,27 @@ else
   "$UR155D/rs_test" 2>/dev/null | sed 's/^/    UR155-1: /' | head -5
 fi
 rm -rf "$UR155D"
-# UR155-2 模型接线：文本馈入恒传 selAfter（替
-# 换起点 + 插入字符数，字符口径）。
+# UR155-2 模型接线：文本馈入恒传 selAfter（替换起点 + 插入字符数，字符口径）。
 UR155SEG=$(awk '/func noteTextWillChange\(blockId/,/func syncHistoryFlags/' "$EMODELALL")
-if echo "$UR155SEG" | grep -q 'selAfter: UndoSel(' \
-   && echo "$UR155SEG" | grep -q 'location: loc + replacement.count'; then
+if census @e UR155SEG "$UR155SEG" 'selAfter: UndoSel(' P 'location: loc + replacement.count' P; then
   ok "UR155-2 文本馈入 selAfter 接线（loc + replacement.count）"
 else
   bad "UR155-2 文本馈入 selAfter 接线漂移"
 fi
-# UR155-3 核心传递点：performUndo 取 selAfter/
-# 转存 selBefore、performRedo 镜像。
-# 沿革改判（fix_redo_caret_real_path，2026-
-# 11-30）：performUndo 的 sel 取值次序重构为
-# 判据不变。
+# UR155-3 核心传递点：performUndo 取 selAfter/转存 selBefore、performRedo 镜像。
+# 沿革改判（fix_redo_caret_real_path，2026-11-30）：performUndo 的 sel 取值次序重构为判据不变。
 UR155PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
 UR155PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
-if echo "$UR155PU" | grep -q 'sel: derivedAfter' \
-   && echo "$UR155PU" | grep -q '?? target.selAfter' \
-   && echo "$UR155PU" | grep -q 'selBefore: target.sel' \
-   && echo "$UR155PR" | grep -q 'sel: target.selBefore' \
-   && echo "$UR155PR" | grep -q 'selAfter: target.sel'; then
+if census @e UR155PU "$UR155PU" 'sel: derivedAfter' P '?? target.selAfter' P 'selBefore: target.sel' P @e \
+   UR155PR "$UR155PR" 'sel: target.selBefore' P 'selAfter: target.sel' P; then
   ok "UR155-3 步进选区记录传递点（undo 派生→selAfter+转存 selBefore、redo 镜像）"
 else
   bad "UR155-3 步进选区记录传递点漂移"
 fi
-# UR155-4 恢复面兜底形态不变：restoreSelection
-# 仍以「sel 在位且单元可映射」为映射门、余者
-# 才走 @0(fallback)（降级面不扩不缩）。
+# UR155-4 恢复面兜底形态不变：restoreSelection仍以「sel 在位且单元可映射」为映射门、余者才走
+# @0(fallback)（降级面不扩不缩）。
 UR155RS=$(awk '/private func restoreSelection/,/func undo\(\)/' "$EMODELALL")
-if echo "$UR155RS" | grep -q 'if let sel, let unit = textUnit(id: sel.blockId)' \
-   && echo "$UR155RS" | grep -q '@0(fallback)'; then
+if census @e UR155RS "$UR155RS" 'if let sel, let unit = textUnit(id: sel.blockId)' P '@0(fallback)' P; then
   ok "UR155-4 选区恢复映射门不变（可映射才落点、余者兜底）"
 else
   bad "UR155-4 选区恢复映射门漂移"
