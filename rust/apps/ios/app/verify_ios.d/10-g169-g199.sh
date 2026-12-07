@@ -1612,6 +1612,11 @@ echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，�
 # 恒零，唯白名单扩展文件（计数钉 1/4）；
 # UIFont.systemFont 直造在单点外只许
 # 合并导入 +2），基线 108→116，旁路零残留判据
+# 波次 2 改判（2026-12-07）：Diag trace 档开关行
+# 新增一合法工厂粗体出口（DiagView f16 bold 行
+# 题，与同卡 autodel 行同式），116→117 并钉
+# DiagView 粗体出口恰 11 绑血统（spans 口径
+# 含 .semibold 子串，trace 行前为 10）。
 BS186OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 problems = []
@@ -1686,8 +1691,12 @@ for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):
         continue
     outlets += spans_with(t, "FontFactory.font(", ".bold")
-if outlets != 116:
-    problems.append("factory bold outlets != 116 (%d)" % outlets)
+if outlets != 117:
+    problems.append("factory bold outlets != 117 (%d)" % outlets)
+dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
+                        "FontFactory.font(", ".bold")
+if dv_outlets != 11:
+    problems.append("DiagView bold outlets != 11 (%d)" % dv_outlets)
 if problems:
     print("BS186 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1695,7 +1704,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 116 钉）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 117 钉含 DiagView 11）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi
@@ -2454,19 +2463,44 @@ echo
 echo "[199] 图文卡种子占位文走键锁（fix_seed_placeholder_i18n，用户 2026-12-01 裁定双端同改走键：图文卡/图文行斜杠建卡的种子占位文旧为双端硬编码字面量落数据——原生 MomentEditorModel 与 Web ops.rs 各一份、恒中文；改判写入时经语言包键 media.imgtext_seed / media.imgtext_row_seed 按当前语言解析（与标题回退 editor.untitled 落盘同式）、落盘仍为纯文本、双端文档形态不变，存量文档已落盘字面量是用户内容不在本锁面。组号 [199]（[197]/[198] 为先行合流的 fix_i18n_live_refresh 占用））"
 # SP199-1 字面量零残留（两端落码文件）+
 # SP199-2 双端写入点经键解析在位。
+# 波次 2 改判（2026-12-07）：种子键本体迁 core
+# 源码规格表 seed_key（imgTextCard/imageTextRow
+# 两行），双端写入点改读规格消费面（原生
+# SlashCmds.spec(act)?.seedKey、Web
+# slash_source_spec(act).seed_key），键字面量
+# 在双端落码面零残留；字面量零残留语义不变。
 WEBOPS=../../web/src/editor/ops.rs
-if [ "$(grep -c '点击输入文字' "$EMODELALL")" = 0 ] \
-   && [ "$(grep -c '点击输入说明文字' "$EMODELALL")" = 0 ] \
-   && [ "$(grep -c '点击输入文字' "$WEBOPS")" = 0 ] \
-   && [ "$(grep -c '点击输入说明文字' "$WEBOPS")" = 0 ] \
-   && grep -q 'Lang.t("media.imgtext_seed")' "$EMODELALL" \
-   && grep -q 'Lang.t("media.imgtext_row_seed")' "$EMODELALL" \
-   && grep -q 'i18n::t("media.imgtext_seed")' "$WEBOPS" \
-   && grep -q 'i18n::t(' "$WEBOPS" \
-   && grep -q 'media.imgtext_row_seed' "$WEBOPS"; then
-  ok "SP199-1/2 种子占位文字面量双端零残留 + 写入点经 media.imgtext_seed/media.imgtext_row_seed 解析"
+# 判据升级 python 精确计数普查（PD73 腾位）。
+SP199OUT=$(python3 - "$EMODELALL" "$WEBOPS" <<'PYEOF'
+import pathlib, sys
+em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+ops = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+spec = pathlib.Path(
+    "../../../crates/core/src/slash_spec.rs"
+).read_text(encoding="utf-8")
+ios = em[em.index('case "imgTextCard", "imageTextRow":'):]
+ios = ios[:ios.index('case "musicCard":')]
+web = ops[ops.index('"imgTextCard" =>'):]
+web = web[:web.index('"musicCard" =>')]
+want = [
+    (em, "点击输入文字", 0), (em, "点击输入说明文字", 0),
+    (ops, "点击输入文字", 0), (ops, "点击输入说明文字", 0),
+    (em, "media.imgtext", 0), (ops, "media.imgtext", 0),
+    (spec, 'act: "imgTextCard", kind: "card", source_shape: "card_node", source_prefix: "", source_suffix: "", seed_key: "media.imgtext_seed"', 1),
+    (spec, 'act: "imageTextRow", kind: "card", source_shape: "card_node", source_prefix: "", source_suffix: "", seed_key: "media.imgtext_row_seed"', 1),
+    (ios, "Lang.t(", 1),
+    (ios, "SlashCmds.spec(act)?.seedKey", 1),
+    (web, "slash_source_spec(act)", 2),
+    (web, "s.seed_key", 2),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("SP199 FAIL " + ";".join(bad) if bad else "SP199 OK")
+PYEOF
+)
+if [ "$SP199OUT" = "SP199 OK" ]; then
+  ok "SP199-1/2 种子占位文字面量双端零残留 + 写入点经 core 规格 seed_key（media.imgtext_seed/media.imgtext_row_seed）解析"
 else
-  bad "SP199-1/2 种子占位文走键漂移（swift=$(grep -c '点击输入文字' "$EMODELALL")/$(grep -c 'media.imgtext_seed' "$EMODELALL") web=$(grep -c '点击输入文字' "$WEBOPS")/$(grep -c 'media.imgtext_seed' "$WEBOPS"))"
+  bad "SP199-1/2 种子占位文走键漂移（$SP199OUT）"
 fi
 # SP199-3 两新键五包齐备（键集等集的整体
 # 口径由 [9]/深检/[198] 守，本锁只钉本批

@@ -5168,6 +5168,40 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 87) 常驻横幅根层挂点锁（fix_banner_editor_stack，2026-12-07） ---
+# 横幅两支 rsx 必须在编辑器槽位之后（App 根层）：.page-current 与
+# .editor-stage 同为 relative+z1 层叠上下文、编辑器 DOM 在后，横幅
+# 若回 .page-current 内，其 z3900 被困父上下文、编辑页正文整层盖
+# 横幅（唯独编辑页透明叠字，用户真机实报）。绘制序行为断言在
+# probe_ephemeral_banner ⑥，本节锁生产挂点结构防回潮。
+echo "§87 常驻横幅根层挂点锁（编辑器槽位之后、非 .page-current 内）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §87 " + msg)
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+slot = main.find("if let Some(slot_id) = editor_slot.clone()")
+banners = [i for i in range(len(main)) if main.startswith('div { class: "storage-readonly-banner"', i)]
+if slot < 0:
+    bad("编辑器槽位锚点未找到")
+if len(banners) != 2:
+    bad(f"横幅 rsx 应恰两支，实测 {len(banners)}")
+elif slot >= 0 and any(b < slot for b in banners):
+    bad("横幅 rsx 在编辑器槽位之前（疑回 .page-current 内，z3900 将被困父层叠上下文）")
+base = (web / "styles/base.css").read_text(encoding="utf-8")
+for sel in (".page-current", ".editor-stage"):
+    if f"{sel} {{ position: relative; z-index: 1; }}" not in base:
+        bad(f"{sel} 层叠口径已变（relative+z1），本锁前提须复审")
+if not fail:
+    print("✓ §87 横幅两支均在编辑器槽位后根层、层叠前提在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

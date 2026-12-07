@@ -917,6 +917,8 @@ fi
 
 echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + Diag 数据/日志 + FlowLayout 整段迁 MomentDiag.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS100-1 迁出单点 + 原文件零残留：四类型定
+# 落位改判（2026-12-07 SZ216）：diagFiltered 迁
+# MomentDiagView.swift（呈现面），该腿改指 $DIAGVIEW。
 # 义与段内锚符号在 $SRC 恒零、在 $DIAG 恒恰
 # 一（回迁或复制第二份皆红）。
 if [ "$(grep -c 'enum Fmt' "$SRC")" = 0 ] \
@@ -928,7 +930,7 @@ if [ "$(grep -c 'enum Fmt' "$SRC")" = 0 ] \
    && [ "$(grep -c 'final class ErrBadge' "$SRC")" = 0 ] \
    && [ "$(grep -c 'final class ErrBadge' "$DIAG")" = 1 ] \
    && [ "$(grep -c 'func diagFiltered' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'func diagFiltered' "$DIAG")" = 1 ]; then
+   && [ "$(grep -c 'func diagFiltered' "$DIAGVIEW")" = 1 ]; then
   ok "GS100-1 诊断管线单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS100-1 拆分落位漂移（SRC DiagLog 定义=$(grep -c 'final class DiagLog' "$SRC") DIAG=$(grep -c 'final class DiagLog' "$DIAG")）"

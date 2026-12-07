@@ -1,23 +1,15 @@
-// Bridge 测试面隔离（波次 2）：本文件仅在
-// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
-// 桥验证包经 build-app2.sh 环境变量开启）；生产
-// 包默认不定义该旗，本文件整面不进产物。
+// Bridge 测试面隔离（波次 2）：仅 MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/桥验证包经 build-app2.sh 环境变量开启）；生产包默认不定义该旗，本文件整面不进产物。
 #if MOMENT_BRIDGE_TESTS
-// ── 桥内 UI 自检驱动 · 首页场景族与拖拽拾起 ──
-// 自 MomentBridgeUITest.swift 按作用拆分迁入（只移不改）；
+// ── 桥内 UI 自检驱动 · 首页场景族与拖拽拾起 ──自 MomentBridgeUITest.swift 按作用拆分迁入（只移不改）；
 // 驱动核心与注册表见 MomentBridgeUITest.swift。
 
 import Foundation
 import SwiftUI
 import UIKit
 
-// ── U3 场景：drag_pickup_statemachine ──
-// 经 editor.blockRow 面调 DragPress 四入口本
-// 体（与识别器回调同一组方法，S3 定案）；断言
-// 面 = 模型状态 + 注册面回读 + Diag 行 + 落盘
-// 块序。让位量期望以 dragShift 同源公式在景内
-// 由实测高推导（期望侧），注册面 rowDragOffset
-// 为渲染实值（实测侧），两边对读即机制锁。
+// ── U3 场景：drag_pickup_statemachine ──经 editor.blockRow 面调 DragPress 四入口本
+// 体（与识别器回调同一组方法，S3 定案）；断言面 = 模型状态 + 注册面回读 + Diag 行 + 落盘
+// 块序。让位量期望以 dragShift 同源公式在景内由实测高推导（期望侧），注册面 rowDragOffset为渲染实值（实测侧），两边对读即机制锁。
 
 enum UITestScenarioDragPickup {
 

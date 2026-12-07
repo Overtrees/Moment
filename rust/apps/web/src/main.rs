@@ -3194,54 +3194,6 @@ fn App() -> Element {
                     }
                 }
             }
-            // 只读横幅（常驻底部）：来源两支文案分流——
-            // occupied = 占用页只读打开（B-5 续项：成因
-            // 是另一标签在用、数据为最近保存副本，接管
-            // 可用后追加重开钮）；fallback = dual 硬失败
-            // 降级（既有兼容模式文案）。两支同为数据可看
-            // 可导出、写路径已在门面拒绝。
-            if *storage_readonly.read() {
-                div { class: "storage-readonly-banner", role: "alert",
-                    span {
-                        {
-                            if storage_readonly_source.read().as_deref() == Some("occupied") {
-                                i18n::t("storage.readonly_open_banner")
-                            } else {
-                                i18n::t("storage.readonly_banner")
-                            }
-                        }
-                    }
-                    if *takeover_ready.read() {
-                        button {
-                            class: "storage-readonly-reload-btn",
-                            onclick: move |_| {
-                                if let Some(w) = web_sys::window() {
-                                    let _ = w.location().reload();
-                                }
-                            },
-                            {i18n::t("storage.readonly_reload")}
-                        }
-                    }
-                }
-            }
-            // 会话 IDB 降级横幅（SQLite 本上下文不可用、
-            // 已切 IDB 会话存储）：与只读横幅同槽位同玻
-            // 璃口径；支别由 persist 按失败签名推定——
-            // ephemeral = 无痕/临时会话（数据不保存），
-            // session = 一般不可用（下次启动自动恢复）。
-            if let Some(kind) = storage_session_banner.read().as_deref() {
-                div { class: "storage-readonly-banner", role: "alert",
-                    span {
-                        {
-                            if kind == "ephemeral" {
-                                i18n::t("storage.ephemeral_banner")
-                            } else {
-                                i18n::t("storage.session_banner")
-                            }
-                        }
-                    }
-                }
-            }
             if *page.read() == "diag" {
                 DiagView {
                     closing: closing_name == Some("diag"),
@@ -3799,6 +3751,63 @@ fn App() -> Element {
                                 open_memo(now.to_string());
                             }
                             },
+                        }
+                    }
+                }
+            }
+        }
+        // 常驻横幅挂 App 根层、编辑器槽位之后（fix_banner_
+        // editor_stack，2026-12-07）：横幅原在 .page-current
+        // 内——该层与 .editor-stage 同为 position:relative +
+        // z-index:1 的层叠上下文、编辑器 DOM 在后，整层压住
+        // 横幅，其 z-index:3900 被困在父上下文内，编辑页正文
+        // 遂盖在横幅之上呈透明叠字（其他页内容与横幅同在
+        // .page-current 内、3900 正常居上，故唯独编辑页
+        // 异常）。横幅是应用级常驻浮层，与 toast/错误徽章
+        // 同挂根层；开屏层 z 5900 仍盖其上，开屏期不显形。
+        // 只读横幅（常驻底部）：来源两支文案分流——
+        // occupied = 占用页只读打开（B-5 续项：成因
+        // 是另一标签在用、数据为最近保存副本，接管
+        // 可用后追加重开钮）；fallback = dual 硬失败
+        // 降级（既有兼容模式文案）。两支同为数据可看
+        // 可导出、写路径已在门面拒绝。
+        if *storage_readonly.read() {
+            div { class: "storage-readonly-banner", role: "alert",
+                span {
+                    {
+                        if storage_readonly_source.read().as_deref() == Some("occupied") {
+                            i18n::t("storage.readonly_open_banner")
+                        } else {
+                            i18n::t("storage.readonly_banner")
+                        }
+                    }
+                }
+                if *takeover_ready.read() {
+                    button {
+                        class: "storage-readonly-reload-btn",
+                        onclick: move |_| {
+                            if let Some(w) = web_sys::window() {
+                                let _ = w.location().reload();
+                            }
+                        },
+                        {i18n::t("storage.readonly_reload")}
+                    }
+                }
+            }
+        }
+        // 会话 IDB 降级横幅（SQLite 本上下文不可用、
+        // 已切 IDB 会话存储）：与只读横幅同槽位同玻
+        // 璃口径；支别由 persist 按失败签名推定——
+        // ephemeral = 无痕/临时会话（数据不保存），
+        // session = 一般不可用（下次启动自动恢复）。
+        if let Some(kind) = storage_session_banner.read().as_deref() {
+            div { class: "storage-readonly-banner", role: "alert",
+                span {
+                    {
+                        if kind == "ephemeral" {
+                            i18n::t("storage.ephemeral_banner")
+                        } else {
+                            i18n::t("storage.session_banner")
                         }
                     }
                 }

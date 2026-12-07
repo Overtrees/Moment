@@ -1,22 +1,12 @@
-// Bridge 测试面隔离（波次 2）：本文件仅在
-// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
-// 桥验证包经 build-app2.sh 环境变量开启）；生产
-// 包默认不定义该旗，本文件整面不进产物。
+// Bridge 测试面隔离（波次 2）：仅 MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/桥验证包经 build-app2.sh 环境变量开启）；生产包默认不定义该旗，本文件整面不进产物。
 #if MOMENT_BRIDGE_TESTS
-// ── 桥内 UI 自检驱动 · MD 双态模型场景 ──
-// md_dual_state（fix_editor_md_dual_state_
-// 20261205 新立）：代 slash_menu_flow（触
-// 发/过滤/导航段平移入本景前段、执行段按
-// 设计 §6.2 改判为状态机断言——旧「斜杠
-// = 类型转换」type 断言整面退役，grep 硬
-// 门 block_became_todo / block_became_h1 /
-// slash applies 于 app 源码零残留）。覆盖
-// §6.3 五核心交互 + 三入口分流 + 渲染态
-// 待办勾选（裁决③）+ 公式段回车提交
-// （§5.9①）。驱动经具名入口与手势同体
-// （applySelected / beginMdEdit / tapBelow
-// / toggleMdTaskItem / 委托链真发回车），
-// 触摸投递与键盘呈现不在证据面。
+// ── 桥内 UI 自检驱动 · MD 双态模型场景 ──md_dual_state（fix_editor_md_dual_state_
+// 20261205 新立）：代 slash_menu_flow（触发/过滤/导航段平移入本景前段、执行段按
+// 设计 §6.2 改判为状态机断言——旧「斜杠= 类型转换」type 断言整面退役，grep 硬
+// 门 block_became_todo / block_became_h1 /slash applies 于 app 源码零残留）。覆盖
+// §6.3 五核心交互 + 三入口分流 + 渲染态待办勾选（裁决③）+ 公式段回车提交
+// （§5.9①）。驱动经具名入口与手势同体（applySelected / beginMdEdit / tapBelow
+// / toggleMdTaskItem / 委托链真发回车），触摸投递与键盘呈现不在证据面。
 
 import Foundation
 import SwiftUI

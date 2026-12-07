@@ -2,7 +2,7 @@
 // 纯搬移零行为变更；拆分总图见 docs/reports/
 // plan_godfile_split.md）。Fmt（时间格式化）+
 // 诊断数据与日志（DiagLevel/DiagEntry/DiagArchive/
-// ErrBadge/ErrBadgeOverlay/DiagLog/diagFiltered）
+// ErrBadge/ErrBadgeOverlay/DiagLog）
 // + FlowLayout（横向流式布局原语）整段迁出。
 import Foundation
 import SwiftUI
@@ -941,30 +941,6 @@ final class DiagLog: ObservableObject {
     func logErrorOnce(_ text: String) {
         logOnce("err:" + text, .error, text)
     }
-}
-
-/// 日志呈现过滤（只影响本页与视窗页，导出全量）。
-/// G1 门槛制（Web 口径）：All/Info 全显、Warn 显
-/// warn+error、Error 只显 error——原先精确匹配在
-/// 选「警告」时藏掉全部 error 行，与排障直觉相反。
-func diagFiltered(_ entries: [DiagEntry],
-                  level: String) -> [DiagEntry] {
-    func rank(_ l: String) -> Int {
-        switch l {
-        case "error": return 2
-        case "warn": return 1
-        case "trace": return -1
-        default: return 0
-        }
-    }
-    let minRank: Int
-    switch level {
-    case "warn": minRank = 1
-    case "error": minRank = 2
-    case "info": minRank = 0
-    default: minRank = -1
-    }
-    return entries.filter { rank($0.level) >= minRank }
 }
 
 /// 横向流式 wrap 布局：子视图左起逐个排、超宽换

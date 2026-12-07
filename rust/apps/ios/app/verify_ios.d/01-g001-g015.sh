@@ -1570,19 +1570,41 @@ fi
 # 0.9.46 斜杠公式命令（原生增强，原版无此二项）：
 # 定义两项（ty 对渲染面口径）+ mathInline 入行内
 # 分发集 + mathBlock 围栏产出。
-MATHSEG=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 # 锁值沿革（2026-12-07 P2 双端统一）：行内公式
 # act 自原生独名 mathInline 改判 Web 表项 formula
 # （oid/ty/标题键同步、表内位置随 Web 序），两腿
 # 字面随行；命题不变（行内公式入行内分发集）。
 # C1 规格单源改判（2026-12-07）：两项定义本体迁
-if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' ../../../crates/core/src/slash_spec.rs \
-   && has 'act: "formula", oid: "formula", ty: "inline_formula"' ../../../crates/core/src/slash_spec.rs \
-   && has '"highlight", "link", "formula"' "$EMODELALL" \
-   && echo "$MATHSEG" | grep -q 'case "codeBlock", "mathBlock":' \
-   && echo "$MATHSEG" | grep -q '"$$"' \
-   && has 'pendingCaretOffset = caret' "$EMODELALL"; then
-  ok "0.9.46 斜杠公式块/行内公式（定义 + 分发 + forge 围栏产出）"
+# core 规格表；波次 2 斜杠双轨收口再改判：forge
+# 围栏字面 "$$" 退役、改读规格行 source_prefix/
+# source_suffix（SlashCmds.spec），本锁围栏腿改指
+# 规格行 fence 形 + forge 消费面，命题不变；判据
+# 升级 python 精确计数普查（PD73 腾位）。
+MATH046OUT=$(python3 - "$EMODELALL" <<'PYEOF'
+import pathlib, sys
+spec = pathlib.Path(
+    "../../../crates/core/src/slash_spec.rs"
+).read_text(encoding="utf-8")
+em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+seg = em[em.index("func forgeMd"):]
+seg = seg[:seg.index("\n    }\n")]
+want = [
+    (spec, 'act: "mathBlock", oid: "mathBlock", ty: "math_block"', 1),
+    (spec, 'act: "formula", oid: "formula", ty: "inline_formula"', 1),
+    (spec, 'act: "mathBlock", kind: "md", source_shape: "fence", source_prefix: "$$", source_suffix: "$$"', 1),
+    (em, '"highlight", "link", "formula"', 1),
+    (seg, 'case "codeBlock", "mathBlock":', 1),
+    (seg, "let spec = SlashCmds.spec(act)", 1),
+    (seg, "spec?.sourceSuffix ?? specPrefix", 1),
+    (seg, '"$$"', 0),
+    (em, "pendingCaretOffset = caret", 1),
+]
+bad = [p for t, p, n in want if t.count(p) != n]
+print("MATH046 FAIL " + ";".join(bad) if bad else "MATH046 OK")
+PYEOF
+)
+if [ "$MATH046OUT" = "MATH046 OK" ]; then
+  ok "0.9.46 斜杠公式块/行内公式（定义 + 分发 + forge 围栏产出经 core 规格）"
 else
   bad "0.9.46 斜杠公式命令缺件"
 fi

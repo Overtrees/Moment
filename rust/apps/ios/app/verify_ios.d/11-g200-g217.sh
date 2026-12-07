@@ -8,37 +8,103 @@ WEBWIRE=../../web/src/editor/hooks/bridge_wire.rs
 # FS200-1 Web ops.rs 生产面（首个 #[cfg(test)]
 # 之前）字面量零残留 + 写入点经键在位。测试段
 # 的期望值断言以 zh-CN 解析值为准、不在本锁面。
-if [ "$(awk '/#\[cfg\(test\)\]/{exit} {print}' "$WEBOPS" | grep -c '"提示内容"')" = 0 ] \
-   && [ "$(awk '/#\[cfg\(test\)\]/{exit} {print}' "$WEBOPS" | grep -c '"列表项"')" = 0 ] \
-   && grep -q 'i18n::t("editor.callout_seed")' "$WEBOPS" \
-   && grep -q 'i18n::t("editor.list_seed")' "$WEBOPS"; then
-  ok "FS200-1 ops.rs 生产面种子字面量零残留 + 写入点经 editor.callout_seed/editor.list_seed 解析"
+# 波次 2 改判（2026-12-07）：callout/list 种子键
+# 迁 core 规格表 seed_key，ops.rs md_source_for
+# 改读 spec.seed_key（per_line/per_line_numbered/
+# callout 三臂恰 3 处 i18n::t(spec.seed_key)），
+# 键字面量在 ops.rs 生产面零残留。
+# 判据升级 python 精确计数普查（PD73 腾位）。
+FS201OUT=$(python3 - "$WEBOPS" <<'PYEOF'
+import pathlib, sys
+ops = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+prod = ops[:ops.index("#[cfg(test)]")]
+seg = ops[ops.index("pub(super) fn md_source_for"):]
+seg = seg[:seg.index("/// 源码落形")]
+spec = pathlib.Path(
+    "../../../crates/core/src/slash_spec.rs"
+).read_text(encoding="utf-8")
+want = [
+    (prod, '"提示内容"', 0), (prod, '"列表项"', 0),
+    (prod, "editor.callout_seed", 0),
+    (prod, "editor.list_seed", 0),
+    (spec, 'act: "callout", kind: "md", source_shape: "callout", source_prefix: "> [!NOTE] ", source_suffix: "", seed_key: "editor.callout_seed"', 1),
+    (spec, 'act: "bulletList", kind: "md", source_shape: "per_line", source_prefix: "- ", source_suffix: "", seed_key: "editor.list_seed"', 1),
+    (spec, 'act: "numberList", kind: "md", source_shape: "per_line_numbered", source_prefix: "{n}. ", source_suffix: "", seed_key: "editor.list_seed"', 1),
+    (seg, "i18n::t(spec.seed_key)", 3),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("FS201 FAIL " + ";".join(bad) if bad else "FS201 OK")
+PYEOF
+)
+if [ "$FS201OUT" = "FS201 OK" ]; then
+  ok "FS200-1 ops.rs 生产面种子字面量零残留 + 写入点经 core 规格 seed_key（editor.callout_seed/editor.list_seed）解析"
 else
-  bad "FS200-1 ops.rs 种子文走键漂移（callout=$(grep -c 'editor.callout_seed' "$WEBOPS") list=$(grep -c 'editor.list_seed' "$WEBOPS"))"
+  bad "FS200-1 ops.rs 种子文走键漂移（$FS201OUT）"
 fi
 # FS200-2 editor.js 字面量零残留 + 桥种子
 # 注入（bridge_wire 经键解析）在位。
-if [ "$(grep -c "'文字'" "$WEBJS")" = 0 ] \
-   && [ "$(grep -c '链接文字' "$WEBJS")" = 0 ] \
-   && grep -q '__mnSeedInline' "$WEBJS" \
-   && grep -q '__mnSeedLink' "$WEBJS" \
-   && grep -q 'i18n::t("editor.inline_seed")' "$WEBWIRE" \
-   && grep -q 'i18n::t("editor.link_seed")' "$WEBWIRE"; then
-  ok "FS200-2 editor.js 种子字面量零残留 + bridge_wire 经 editor.inline_seed/editor.link_seed 注入"
+# 波次 2 改判（2026-12-07）：bridge_wire 改经
+# core 规格 seed_key 解析（seed_key("bold") 取
+# editor.inline_seed、seed_key("link") 取
+# editor.link_seed），键字面量在 bridge_wire
+# 零残留；editor.js 注入面不变。
+# 判据升级 python 精确计数普查（PD73 腾位）。
+FS202OUT=$(python3 - "$WEBJS" "$WEBWIRE" <<'PYEOF'
+import pathlib, sys
+js = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+wire = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+spec = pathlib.Path(
+    "../../../crates/core/src/slash_spec.rs"
+).read_text(encoding="utf-8")
+want = [
+    (js, "'文字'", 0), (js, "链接文字", 0),
+    (js, "__mnSeedInline", 8), (js, "__mnSeedLink", 3),
+    (wire, "editor.inline_seed", 0),
+    (wire, "editor.link_seed", 0),
+    (spec, 'act: "bold", kind: "inline", source_shape: "inline_mark", source_prefix: "**", source_suffix: "**", seed_key: "editor.inline_seed"', 1),
+    (spec, 'act: "link", kind: "link", source_shape: "link_form", source_prefix: "", source_suffix: "", seed_key: "editor.link_seed"', 1),
+    (wire, 'crate::i18n::t(seed_key("bold"))', 1),
+    (wire, 'crate::i18n::t(seed_key("link"))', 1),
+    (wire, "slash_source_spec(act)", 1),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("FS202 FAIL " + ";".join(bad) if bad else "FS202 OK")
+PYEOF
+)
+if [ "$FS202OUT" = "FS202 OK" ]; then
+  ok "FS200-2 editor.js 种子字面量零残留 + bridge_wire 经 core 规格 seed_key（editor.inline_seed/editor.link_seed）注入"
 else
-  bad "FS200-2 editor.js 种子文走键漂移（inline=$(grep -c '__mnSeedInline' "$WEBJS") link=$(grep -c '__mnSeedLink' "$WEBJS"))"
+  bad "FS200-2 editor.js 种子文走键漂移（$FS202OUT）"
 fi
 # FS200-3 原生写入点经键在位 + 字面量写形
 # 零残留（写形口径：带引号的 run 字面量与链接
 # 字面文本；注释中概念性提及不在本锁面）。
-if [ "$(grep -c '"==文字=="' "$EMODELALL")" = 0 ] \
-   && [ "$(grep -c '"text": "文字"' "$EMODELALL")" = 0 ] \
-   && [ "$(grep -c '链接文字' "$EMODELALL")" = 0 ] \
-   && grep -q 'Lang.t("editor.inline_seed")' "$EMODELALL" \
-   && grep -q 'Lang.t("editor.link_seed")' "$EMODELALL"; then
-  ok "FS200-3 原生行内/链接种子写形零残留 + 写入点经 editor.inline_seed/editor.link_seed 解析"
+# 波次 2 改判（2026-12-07）：原生改读规格
+# seedKey（行内三处 Lang.t(spec?.seedKey)/
+# SlashCmds.spec(act)?.seedKey、链接
+# SlashCmds.spec("link")?.seedKey），键字面量
+# 在 EditorModel 族零残留，规格行见 FS200-2。
+# 判据升级 python 精确计数普查（PD73 腾位）。
+FS203OUT=$(python3 - "$EMODELALL" <<'PYEOF'
+import pathlib, sys
+em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+want = [
+    (em, '"==文字=="', 0), (em, '"text": "文字"', 0),
+    (em, "链接文字", 0),
+    (em, "editor.inline_seed", 0),
+    (em, "editor.link_seed", 0),
+    (em, "Lang.t(spec?.seedKey", 2),
+    (em, "SlashCmds.spec(act)?.seedKey", 2),
+    (em, 'SlashCmds.spec("link")?.seedKey', 1),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("FS203 FAIL " + ";".join(bad) if bad else "FS203 OK")
+PYEOF
+)
+if [ "$FS203OUT" = "FS203 OK" ]; then
+  ok "FS200-3 原生行内/链接种子写形零残留 + 写入点经 core 规格 seedKey（editor.inline_seed/editor.link_seed）解析"
 else
-  bad "FS200-3 原生种子文走键漂移（inline=$(grep -c 'editor.inline_seed' "$EMODELALL") link=$(grep -c 'editor.link_seed' "$EMODELALL"))"
+  bad "FS200-3 原生种子文走键漂移（$FS203OUT）"
 fi
 # FS200-4 四新键五包齐备（口径同 SP199-3）。
 if python3 - "$LANGDIR" <<'PYEOF'
@@ -1286,16 +1352,36 @@ fi
 # 0.9.107 合流改判：[218] attachment_sizes_json
 # 协议白名单、core 单源直出），合计 33；
 # 同日 C1 规则单源 +2（looks_like_math_expression/
-if grep -q 'pub fn get_meta' "$FFIRS208" \
-   && grep -q 'pub fn set_meta' "$FFIRS208" \
-   && grep -q 'pub fn remove_meta' "$FFIRS208" \
-   && grep -q 'func getMeta(key: String)' "$BIND" \
-   && grep -q 'func setMeta(key: String' "$BIND" \
-   && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 35 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 35）"
+# 波次 2 改判（2026-12-07）：线 A 退役两死导出
+# render_mathml/run_phase0_checks（FFI 面零消费，
+# core render_mathml 本体保留），契约断言 35→33
+# 并钉两退役导出在 ffi/bindings 零残留绑血统。
+# 判据升级 python 精确计数普查（PD73 腾位）。
+DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
+import pathlib, sys
+ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+bind = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+want = [
+    (ffi, "pub fn get_meta", 1),
+    (ffi, "pub fn set_meta", 1),
+    (ffi, "pub fn remove_meta", 1),
+    (bind, "func getMeta(key: String)", 2),
+    (bind, "func setMeta(key: String", 2),
+    (bind, "func removeMeta(key: String", 2),
+    (ffi, "pub fn render_mathml", 0),
+    (ffi, "pub fn run_phase0_checks", 0),
+    (bind, "func renderMathml", 0),
+    (bind, "func runPhase0Checks", 0),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 33),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
+PYEOF
+)
+if [ "$DB208OUT" = "DB208 OK" ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 33，退役两死导出零残留）"
 else
-  bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
+  bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
 # DB208-4b 合并导入面（P-05）：FFI 三方法 + bindings
 # + core/storage 合并单点在位（语义断言在 cargo 测
@@ -2124,8 +2210,14 @@ echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用
 # 补录沿革（2026-12-07）：清零后 MomentBridgeExportProbe.swift
 # 由导出探针四制增项长至 1107（git 面最后改动 bf032c5，非本线
 # 引入），入册续拆——上限 = 现测 1107、只减不增；拆至 ≤1000
+# 波次 2 合流销账（2026-12-07）：Bridge 测试面隔离
+# 头（+6 行/册）与 Diag trace 档使六册破限，处置
+# = ExportProbe HTML 几何判读迁 Pixel 册（899）、
+# diagFiltered 迁 DiagView 册（Diag 995）、其余四册
+# 压隔离头/文件头注释（995–998）；豁免清单清零，
+# 单文件 1000 上限无豁免。
 SZ216_LIMIT=1000
-SZ216_EXEMPT="MomentBridgeExportProbe.swift:1107"
+SZ216_EXEMPT=""
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -3373,6 +3465,8 @@ else
 fi
 echo "[234g] 背景画布全域根治（fix_pdf_bgcanvas_20261204，用户 2026-12-04 三报 + 问题矩阵：PDF 三形态短篇只盖内容高、HTML 只有背景图止于内容尾——代码层定因 C1–C4：背景绘画盒恒等于内容盒、画布（页框/视口）无人任绘画者；根治收敛快照构造单点：包装层本体任绘画者 + 画布域双面定义（PR234-9 改判）、PdfMaker 纸面按格式化器页数收敛至单页、合并包装层仅打印面任尾部绘画者；探针补短篇四形态矩阵 + 合并尾部 + HTML 几何三面检测路，判读以真机实篇为准、静态绿不冒充）"
 # PR234-14 背景矩阵检测路（短夹具四形态 +
+# 落位改判（2026-12-07 SZ216）：htmlBgFillChecks
+# 迁 Pixel 册，相关腿改指该册。
 # 页底判读 + 合并判读 + HTML 几何量测 +
 # 记行锚登记）
 if has 'bgShortVariants' MomentBridgeExportProbeFixture.swift \
@@ -3381,12 +3475,12 @@ if has 'bgShortVariants' MomentBridgeExportProbeFixture.swift \
    && has 'func pdfBgShortChecks(' MomentBridgeExportProbeBg.swift \
    && has 'pdf_bgs_' MomentBridgeExportProbeBg.swift \
    && has 'func pdfMergedBgChecks(' MomentBridgeExportProbeBg.swift \
-   && has 'func htmlBgFillChecks(' MomentBridgeExportProbe.swift \
-   && has 'html_bgfill_image' MomentBridgeExportProbe.swift \
+   && has 'func htmlBgFillChecks(' MomentBridgeExportProbePixel.swift \
+   && has 'html_bgfill_image' MomentBridgeExportProbePixel.swift \
    && has 'export-probe-bgs-' MomentBridgeExportProbe.swift \
    && has 'export-probe-merged.pdf' MomentBridgeExportProbe.swift \
    && has 'EXPORT pdf bgshort' MomentBridgeExportProbeBg.swift \
-   && has 'EXPORT html bgfill' MomentBridgeExportProbe.swift \
+   && has 'EXPORT html bgfill' MomentBridgeExportProbePixel.swift \
    && has '"EXPORT pdf bgshort"' MomentDiagCoverage.swift \
    && has '"EXPORT html bgfill"' MomentDiagCoverage.swift; then
   ok "PR234-14 背景矩阵检测路（短篇四形态 + 合并尾部 + HTML 几何）"
@@ -3465,6 +3559,8 @@ else
   bad "PR234-19 内容内缩收敛单点缺件"
 fi
 # PR234-20 内容列几何双面守覆盖（PDF 代码
+# 落位改判（2026-12-07 SZ216）：htmlGeoChecks 迁
+# Pixel 册，相关腿改指该册。
 # 带量测 + 单/双栏判读 + 加宽负对照 + HTML
 # JS rect 量测三读 + geo stage 接线 + 夹具
 # + geoband 记行锚双登记）
@@ -3473,12 +3569,12 @@ if has 'func codeBandFrame(' MomentBridgeExportProbeBg.swift \
    && has 'pdf_geo_band_columns' MomentBridgeExportProbeBg.swift \
    && has 'func pdfGeoNarrowControlChecks(' MomentBridgeExportProbeBg.swift \
    && has 'EXPORT pdf geoband' MomentBridgeExportProbeBg.swift \
-   && has 'func htmlGeoChecks(' MomentBridgeExportProbe.swift \
-   && has 'html_geo_band' MomentBridgeExportProbe.swift \
-   && has 'html_geo_columns' MomentBridgeExportProbe.swift \
-   && has 'html_geo_narrow_control' MomentBridgeExportProbe.swift \
+   && has 'func htmlGeoChecks(' MomentBridgeExportProbePixel.swift \
+   && has 'html_geo_band' MomentBridgeExportProbePixel.swift \
+   && has 'html_geo_columns' MomentBridgeExportProbePixel.swift \
+   && has 'html_geo_narrow_control' MomentBridgeExportProbePixel.swift \
    && has 'runGeoStage' MomentBridgeExportProbe.swift \
-   && has 'ProbeGeoMeasurer' MomentBridgeExportProbe.swift \
+   && has 'ProbeGeoMeasurer' MomentBridgeExportProbePixel.swift \
    && has 'makeGeoContext' MomentBridgeExportProbeFixture.swift \
    && has '"EXPORT pdf geoband"' MomentDiagCoverage.swift \
    && has '"EXPORT html geoband"' MomentDiagCoverage.swift; then
@@ -5723,13 +5819,39 @@ fi
 # 模型级纯文本插入（不打 act 标记、成形归 T1
 # 重建面）；场景步 3 断言键逐字在位（量法更正
 # 不得弱化断言）。
-if grep -qF 'insertRun(b, at: s, run: ["text": "#"])' MomentEditorModelSlash.swift \
-   && has 'tag_formed_on_enter' MomentBridgeUITestHashtag.swift \
-   && has 'source_text_intact' MomentBridgeUITestHashtag.swift \
-   && has 'diag_form_logged' MomentBridgeUITestHashtag.swift; then
-  ok "HT245-12 斜杠臂纯文本插入在位 + 步 3 断言键逐字未弱化"
+# 波次 2 改判（2026-12-07）：hashtag 前缀字面 "#"
+# 迁 core 规格 source_prefix，斜杠臂改读
+# SlashCmds.spec(act)?.sourcePrefix 后以
+# ["text": mark] 纯文本插入（仍不打 act 标记），
+# 本锁改指规格行 + 消费面。
+# 判据升级 python 精确计数普查（PD73 腾位）。
+HT245OUT=$(python3 - <<'PYEOF'
+import pathlib
+spec = pathlib.Path(
+    "../../../crates/core/src/slash_spec.rs"
+).read_text(encoding="utf-8")
+slash = pathlib.Path(
+    "MomentEditorModelSlash.swift").read_text(encoding="utf-8")
+tag = pathlib.Path(
+    "MomentBridgeUITestHashtag.swift").read_text(encoding="utf-8")
+want = [
+    (spec, 'act: "hashtag", kind: "inline", source_shape: "inline_prefix", source_prefix: "#", source_suffix: "", seed_key: "editor.inline_seed"', 1),
+    (slash, "let mark = SlashCmds.spec(act)?", 1),
+    (slash, '.sourcePrefix ?? "#"', 2),
+    (slash, 'insertRun(b, at: s, run: ["text": mark])', 1),
+    (slash, 'run: ["text": mark, act: true]', 0),
+    (tag, "tag_formed_on_enter", 1),
+    (tag, "source_text_intact", 1),
+    (tag, "diag_form_logged", 1),
+]
+bad = [p for tx, p, n in want if tx.count(p) != n]
+print("HT245 FAIL " + ";".join(bad) if bad else "HT245 OK")
+PYEOF
+)
+if [ "$HT245OUT" = "HT245 OK" ]; then
+  ok "HT245-12 斜杠臂经 core 规格前缀纯文本插入在位 + 步 3 断言键逐字未弱化"
 else
-  bad "HT245-12 斜杠臂形态/步 3 断言键漂移"
+  bad "HT245-12 斜杠臂形态/步 3 断言键漂移（$HT245OUT）"
 fi
 # （退役存根：无断言。）
 echo "[248] 文本层原生化重构新面（refactor_editor_native_text_run_20261205：游程文本层——RunMap 映射单点 / runReloadGate 签名守卫（118 versionChanged 不变量的游程等价形态）/ InlineDerive 单一派生渲染单点 / 段级否决 / 退役面 grep 零残留 / Diag 新行登记 / 桥景新面。本组归静态段，行为判读归桥景 editor_selection_crossline + hashtag_pill_roundtrip 与装机 Diag 对位）"

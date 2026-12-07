@@ -23,6 +23,13 @@
 //     避让量随 lift 同步增大、末块仍滚得出；
 //  ④ 负对照：横幅撤场后类/变量同撤、pad 内距回落基线
 //     逐值；
+//  ⑥ 绘制序（fix_banner_editor_stack，2026-12-07）：
+//     横幅挂 App 根层编辑器槽位之后，编辑页 elementFromPoint
+//     中心命中横幅本体、祖先链无 .page-current——旧挂点在
+//     .page-current（z1 层叠上下文）内被同 z1 且 DOM 在后的
+//     .editor-stage 整层压住，z3900 被困父上下文，唯独编辑
+//     页正文盖横幅呈透明叠字；合成挂载按生产挂点（根层、
+//     槽位后），生产挂点本体由 verify §87 结构锁守。
 //  ⑤ 失败路径自检：人为摘除在场标记（模拟观察器失效）
 //     → pad 回落基线（断点可检出），观察器自愈重写并记
 //     event=marker-repair Diag 行；Diag 分级口径：只记
@@ -121,6 +128,11 @@ const state = () => page.evaluate(() => {
     bannerZ: bcs ? bcs.zIndex : null,
     swupd: rect(swupd),
     last: rect(last),
+    hitBanner: (() => { if (!banner) return null; const r = banner.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === banner || banner.contains(hit)); })(),
+    bannerInPageCurrent: banner ? !!banner.closest('.page-current') : null,
+    bannerBackdrop: bcs ? bcs.backdropFilter : null,
     scrollY: window.scrollY,
     maxScroll: document.documentElement.scrollHeight - innerHeight,
   };
@@ -158,7 +170,10 @@ await page.evaluate(() => {
   const s = document.createElement('span');
   s.textContent = '无痕/临时会话：本地数据库在此模式下不可用，本次内容只保存在此窗口，关闭后即清除。';
   d.appendChild(s);
-  document.body.appendChild(d);
+  // 生产挂点同构：App 根层、编辑器槽位之后（非 .page-current 内）
+  const stage = document.querySelector('.editor-stage');
+  if (stage && stage.parentNode) stage.parentNode.insertBefore(d, stage.nextSibling);
+  else document.body.appendChild(d);
 });
 await page.waitForFunction(() => document.body.classList.contains('mn-banner-present'), null, { timeout: 5000 });
 await page.waitForTimeout(300);
@@ -167,6 +182,8 @@ L('横幅在场', JSON.stringify(st.banner), 'bg', st.bannerBg, 'shadow', st.ban
 ok('① 浅色背景 alpha ≥0.95（近实底）', alphaOf(st.bannerBg) >= 0.95, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
 ok('① box-shadow 非 none', !!st.bannerShadow && st.bannerShadow !== 'none', st.bannerShadow);
 ok('① z-index 3900 不变', st.bannerZ === '3900', `z=${st.bannerZ}`);
+ok('⑥ 编辑页绘制序：中心命中横幅本体（不被编辑器层压）', st.hitBanner === true, `hitBanner=${st.hitBanner}`);
+ok('⑥ 横幅不在 .page-current 层叠上下文内', st.bannerInPageCurrent === false, `inPageCurrent=${st.bannerInPageCurrent}`);
 ok('② --mn-banner-h == 横幅实测高', st.bannerHVar === `${st.banner.h}px`, `var=${st.bannerHVar} h=${st.banner.h}`);
 ok('② pad 底部 == 基线+横幅高+16（lift=0）',
   Math.abs(st.padBottom - (basePad + st.banner.h + 16)) <= 0.6,

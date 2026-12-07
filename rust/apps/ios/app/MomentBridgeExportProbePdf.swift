@@ -1,18 +1,10 @@
-// Bridge 测试面隔离（波次 2）：本文件仅在
-// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
-// 桥验证包经 build-app2.sh 环境变量开启）；生产
-// 包默认不定义该旗，本文件整面不进产物。
+// Bridge 测试面隔离（波次 2）：仅 MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/桥验证包经 build-app2.sh 环境变量开启）；生产包默认不定义该旗，本文件整面不进产物。
 #if MOMENT_BRIDGE_TESTS
-// ── 桥导出探针·PDF 内容级断言（自 Moment-
-// BridgeExportProbe.swift 按作用拆分迁出）：
-// 打印面三制（短/长/背景高夹具）的文本层
-// （PDFKit 抽取）、视觉通道（Vision OCR）、
-// 像素采样（底色）与 CGPDF 图片对象计数全
-// 套判读——与本体同纪律（夹具正文不出桥、
-// 不写库）。迁出动因：双线合流后本体破
-// SZ216 体量锁，PDF 判读段自成一面。背景
-// 覆盖面（高夹具/短篇/合并三面采样判读）
-// 2026-12-04 0.9.114 合流再拆至 Moment-
+// ── 桥导出探针·PDF 内容级断言（自 Moment-BridgeExportProbe.swift 按作用拆分迁出）：
+// 打印面三制（短/长/背景高夹具）的文本层（PDFKit 抽取）、视觉通道（Vision OCR）、
+// 像素采样（底色）与 CGPDF 图片对象计数全套判读——与本体同纪律（夹具正文不出桥、
+// 不写库）。迁出动因：双线合流后本体破SZ216 体量锁，PDF 判读段自成一面。背景
+// 覆盖面（高夹具/短篇/合并三面采样判读）2026-12-04 0.9.114 合流再拆至 Moment-
 // BridgeExportProbeBg.swift（同因）。
 import Foundation
 import PDFKit

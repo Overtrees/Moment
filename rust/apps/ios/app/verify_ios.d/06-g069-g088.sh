@@ -580,11 +580,15 @@ echo "[73] 断言棘轮（补丁债偿还批三，audit_patch_debt §九.3：弱
 # release_0.9.67.md）：CNT 394→406——状态栏
 PD73OUT=$(python3 - "$VERIFYALL" <<'PYEOF'
 import re, sys
-CNT_CAP, PRES_CAP = 905, 2392
+CNT_CAP, PRES_CAP = 895, 2359
 cnt = floor_ = pres = 0
 # 波次2 罩满（2026-12-07）：旧口径只数 [73] 之前 41% 行数、后段从未入账；
 # 新口径数全门，仅排除 [73] 本段（分类器自身字符串）。帽按全门实测重设，
 # 纪律不变：只许随存量实降下调。
+# 波次2 合流锁改判腾位（2026-12-07）：0.9.46/SB-12/
+# SP199/FS200/DB208/HT245-12 判据升级 python 精确
+# 计数普查，存量 CNT 905→895、PRES 2392→2359，
+# 帽随实降下调同值。
 in73 = False
 for ln in open(sys.argv[1], encoding="utf-8").read().splitlines():
     if 'echo "[73]' in ln:
@@ -829,14 +833,20 @@ fi
 # DiagLog（@ObservedObject 零残留）；快照存
 # DiagUI 两 @Published 各恰 1；刷新单点
 # refreshSnap 定义恰 1、调用面共 4（定义 +
+# 波次 2 改判（2026-12-07）：Diag trace 档开关
+# 行新增一合法页内刷新点（setTraceEnabled 记
+# 决策行后 refreshSnap 使快照即时反映），调用
+# 面 4→5 并钉 setTraceEnabled 消费恰 1 绑新点
+# 血统，非无因放宽。
 if ! echo "$DV73" | grep -q '@ObservedObject private var diag' \
    && [ "$(echo "$DV73" | grep -c '@Published var todaySnap')" = 1 ] \
    && [ "$(echo "$DV73" | grep -c '@Published var archSnap')" = 1 ] \
    && [ "$(echo "$DV73" | grep -c 'func refreshSnap()')" = 1 ] \
-   && [ "$(echo "$DV73" | grep -c 'refreshSnap()')" = 4 ] \
+   && [ "$(echo "$DV73" | grep -c 'refreshSnap()')" = 5 ] \
+   && [ "$(echo "$DV73" | grep -c '.setTraceEnabled($0)')" = 1 ] \
    && [ "$(echo "$DV73" | grep -c 'ui.todaySnap')" = 3 ] \
    && [ "$(echo "$DV73" | grep -c 'entries: DiagLog.shared.today')" = 1 ]; then
-  ok "DP76-3 诊断页快照模型（脱观察 + DiagUI 持快照 + 刷新单点 + 入参直读）"
+  ok "DP76-3 诊断页快照模型（脱观察 + DiagUI 持快照 + 刷新单点含 trace 开关点 + 入参直读）"
 else
   bad "DP76-3 快照模型漂移（refresh 面=$(echo "$DV73" | grep -c 'refreshSnap()') todaySnap 消费=$(echo "$DV73" | grep -c 'ui.todaySnap')）"
 fi

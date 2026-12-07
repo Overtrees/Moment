@@ -174,13 +174,28 @@ fi
 # 条）：状态栏三文件代码内整屏截图 API 零
 # 命中（drawHierarchy / snapshotView /
 # UIGraphicsImageRenderer / UIGraphics
+# 波次 2 改判（2026-12-07）：视频帧采样器
+# videoCenter 为零消费死件、线 A 退役删净
+# （含 AVFoundation import），原两 AV 在位腿
+# 改判零残留腿，禁区与现行采样器形态不变；
+# 形态腿升级 python 精确计数（PD73 腾位）。
+SB12OUT=$(python3 - <<'PYEOF'
+import pathlib
+pix = pathlib.Path("MomentStatusBarPixel.swift").read_text(encoding="utf-8")
+code = "\n".join(
+    ln for ln in pix.splitlines()
+    if not ln.lstrip().startswith("//"))
+want = [("cropping(", 1), ("render(in:", 4),
+        ("videoCenter", 0), ("AVPlayerItemVideoOutput", 0),
+        ("copyPixelBuffer", 0), ("import AVFoundation", 0)]
+bad = [p for p, n in want if code.count(p) != n]
+print("SB12 FAIL " + ";".join(bad) if bad else "SB12 OK")
+PYEOF
+)
 if [ "$(for f in MomentStatusBarEngine.swift MomentStatusBarRoot.swift MomentStatusBarPixel.swift; do grep -v '^[[:space:]]*//' "$f"; done | grep -cE 'drawHierarchy|snapshotView|UIGraphicsImageRenderer|UIGraphicsBeginImageContext')" = 0 ] \
    && [ "$(grep -v '^[[:space:]]*//' MomentStatusBarPixel.swift | grep -c 'UIWindow')" = 0 ] \
-   && has 'cropping(' MomentStatusBarPixel.swift \
-   && has 'render(in:' MomentStatusBarPixel.swift \
-   && has 'AVPlayerItemVideoOutput' MomentStatusBarPixel.swift \
-   && has 'copyPixelBuffer' MomentStatusBarPixel.swift; then
-  ok "SB-12 采样禁区（三文件代码截图 API 零命中 + 像素文件无 UIWindow）+ 三采样器形态在位"
+   && [ "$SB12OUT" = "SB12 OK" ]; then
+  ok "SB-12 采样禁区（三文件代码截图 API 零命中 + 像素文件无 UIWindow）+ 采样器形态在位 + 视频采样死件零残留"
 else
   bad "SB-12 采样禁区/形态漂移（shot=$(for f in MomentStatusBarEngine.swift MomentStatusBarRoot.swift MomentStatusBarPixel.swift; do grep -v '^[[:space:]]*//' "$f"; done | grep -cE 'drawHierarchy|snapshotView|UIGraphicsImageRenderer|UIGraphicsBeginImageContext') win=$(grep -v '^[[:space:]]*//' MomentStatusBarPixel.swift | grep -c 'UIWindow')）"
 fi

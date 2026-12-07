@@ -869,3 +869,30 @@ struct DiagLogPage: View {
         }
     }
 }
+
+// 日志呈现过滤 diagFiltered 自 MomentDiag.swift 迁入
+// （SZ216 体量锁零豁免：Diag 册 trace 档增行后破
+// 1000，呈现过滤消费方全在本册两页，归呈现面）。
+/// 日志呈现过滤（只影响本页与视窗页，导出全量）。
+/// G1 门槛制（Web 口径）：All/Info 全显、Warn 显
+/// warn+error、Error 只显 error——原先精确匹配在
+/// 选「警告」时藏掉全部 error 行，与排障直觉相反。
+func diagFiltered(_ entries: [DiagEntry],
+                  level: String) -> [DiagEntry] {
+    func rank(_ l: String) -> Int {
+        switch l {
+        case "error": return 2
+        case "warn": return 1
+        case "trace": return -1
+        default: return 0
+        }
+    }
+    let minRank: Int
+    switch level {
+    case "warn": minRank = 1
+    case "error": minRank = 2
+    case "info": minRank = 0
+    default: minRank = -1
+    }
+    return entries.filter { rank($0.level) >= minRank }
+}

@@ -1,22 +1,12 @@
-// Bridge 测试面隔离（波次 2）：本文件仅在
-// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
-// 桥验证包经 build-app2.sh 环境变量开启）；生产
-// 包默认不定义该旗，本文件整面不进产物。
+// Bridge 测试面隔离（波次 2）：仅 MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/桥验证包经 build-app2.sh 环境变量开启）；生产包默认不定义该旗，本文件整面不进产物。
 #if MOMENT_BRIDGE_TESTS
-// ── 桥导出探针·PDF 背景覆盖面断言（自 Moment-
-// BridgeExportProbePdf.swift 按作用拆分迁出）：
-// 背景图高夹具第三制、短篇四形态、合并尾部三
-// 面的页底/右缘像素采样判读 + 文档框自扫定界
-// （DocFrame）+ 刺激自检——与 PDF 判读段同纪
-// 律（夹具正文不出桥、不写库）。迁出动因：
-// 0.9.114 合流后 ProbePdf 破 SZ216 体量锁，
-// 背景覆盖面自成一册；跨文件共用面（docFrame/
-// frameMatch/compositeExpect/matchRatio 与
-// ProbePdf 侧 rgbaPixels/parseCSSColor）随迁
-// 改 internal（extension 同体、private 文件
-// 作用域不跨文件）。fix_pdf_content_inset
-// 续入：内容列标记带量测（codeBandFrame /
-// pdfGeoBandChecks / 加宽负对照）与 HTML
+// ── 桥导出探针·PDF 背景覆盖面断言（自 Moment-BridgeExportProbePdf.swift 按作用拆分迁出）：
+// 背景图高夹具第三制、短篇四形态、合并尾部三面的页底/右缘像素采样判读 + 文档框自扫定界
+// （DocFrame）+ 刺激自检——与 PDF 判读段同纪律（夹具正文不出桥、不写库）。迁出动因：
+// 0.9.114 合流后 ProbePdf 破 SZ216 体量锁，背景覆盖面自成一册；跨文件共用面（docFrame/
+// frameMatch/compositeExpect/matchRatio 与ProbePdf 侧 rgbaPixels/parseCSSColor）随迁
+// 改 internal（extension 同体、private 文件作用域不跨文件）。fix_pdf_content_inset
+// 续入：内容列标记带量测（codeBandFrame /pdfGeoBandChecks / 加宽负对照）与 HTML
 // 内容几何量测器 ProbeGeoMeasurer（自
 // Probe 本体迁入、本册为探针量测共用面）。
 import Foundation
