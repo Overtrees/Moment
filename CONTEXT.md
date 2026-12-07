@@ -126,7 +126,7 @@
   w3、备份相关套件全绿。此前假红已按产品口径收口——w3
   列表/代码按双态断言；设置语言行对准 `.list-item`；诊断页
   去掉旧「复制全部」改对应当前「导出」；blocks 方向键按选区
-  `bid` 断言、callout 失焦对齐 AL-5。夹具改走仓内
+  `bid` 断言、callout 失焦当时对齐 AL-5（2026-12-07 已改判焦点转移即提交）。夹具改走仓内
   `tests/fixtures/web-smoke.zip`（仓库外 `real_backup.zip`
   仍为可选外检 T-2，未写入、未冒充）。已登记红仍维持：
   `probe_bridge_input` B-12、`probe_batch3` 占位盒、

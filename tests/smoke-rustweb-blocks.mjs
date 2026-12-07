@@ -172,14 +172,14 @@ const undoTxt = await page.evaluate(() => {
 ok('undo coalesces 600ms typing burst into one step', undoTxt.includes('注释类标注块正文') && !undoTxt.includes('XYZ'));
 await page.click('.detail .ed-line >> nth=0');
 await page.waitForTimeout(600);
-// AL-5：失焦不提交——点其它行后 callout 仍留 mdsrc 编辑态，
-// 预览数减少；旧断言「回预览 ≥3」已与产品裁决冲突。
+// AL-5 改判（2026-12-07）：焦点转移即提交——点其它行后
+// callout 提交回预览（原失焦不提交断言反转）。
 const afterBlur = await page.evaluate(() => ({
   mdsrc: document.querySelectorAll('[data-btype="mdsrc"]').length,
   prev: document.querySelectorAll('.md-preview .callout').length,
   state: document.querySelector('[data-btype="mdsrc"]')?.dataset?.mdstate || '',
 }));
-ok('blur keeps callout in source edit (AL-5)', afterBlur.mdsrc >= 1 && afterBlur.state === 'edit' && afterBlur.prev < 3);
+ok('focus transfer commits callout to preview (AL-5改判)', afterBlur.mdsrc === 0 && afterBlur.prev >= 3);
 
 // S7 标题编辑期 scrolled 翻转抑制：编辑标题时滚动不许切
 // 紧凑坞；失焦后滚动照常翻转（对照）
@@ -327,7 +327,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(700);
 const m6edit = await page.evaluate(() => {
   const el = document.querySelector('[data-btype="mdsrc"]');
-  return el ? (el.innerText || '') : '';
+  return el ? (el.innerText || '').replace(/\u00a0/g, ' ') : ''; // 骨架 nbsp 量法归一
 });
 ok('M6 merged preview click restores one merged source block', m6edit.includes('- [ ] 未完任务') && m6edit.includes('2. 第二项'));
 await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });

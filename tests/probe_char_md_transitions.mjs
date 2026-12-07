@@ -1,7 +1,8 @@
 // 特征探针（Phase 0 线 B）：MD 双态进出全路径——状态机本体面。
 // probe_md_bistate 只锁呈现面 + 套用面，文件头明示「状态机
-// 本体（回车生效/失焦不提交）不在本探针断言面」；本探针补
-// 该缺口：通用回车提交、AL-5 失焦不提交 + 点回续编、MdEdit
+// 本体（回车生效/失焦口径）不在本探针断言面」；本探针补
+// 该缺口：通用回车提交、AL-5 焦点转移提交（2026-12-07
+// 改判，原失焦不提交）+ 点回续编、MdEdit
 // 单槽移交、Shift+Enter 软换行、骨架删尽提交回 Plain、
 // AL-3 代码回车分界（非空行续行/空行提交）、AL-4 列表回车
 // 分界（无序/待办/有序续项与空项删行提交）、P0-2 打字
@@ -175,7 +176,7 @@ let hit = await hitOf('ct-h');
 ok('通用回车提交：标题回渲染态且新字在位、无骨架字面',
   !!hit && hit.state === 'render' && hit.text === '标题甲改', JSON.stringify(hit));
 
-// ---------- AL-5：失焦不提交 + 点回续编 ----------
+// ---------- AL-5 改判（2026-12-07）：焦点转移提交 + 点回续编 ----------
 await openMemo('ct-al5');
 await enterEdit('ct-h2');
 await page.keyboard.type('X');
@@ -184,18 +185,17 @@ await page.click('[data-bid="ct-p2"]');
 await page.waitForTimeout(700);
 es = await editState();
 hit = await hitOf('ct-h2');
-ok('AL-5 失焦不提交：点他段后仍为源码编辑态（未转渲染）',
-  es?.bid === 'ct-h2' && es.text.includes('标题乙X') && hit === null,
+ok('AL-5 焦点转移提交：点他段后原块转渲染态且改字在位',
+  es === null && !!hit && hit.text === '标题乙X',
   JSON.stringify({ es, hit }));
-await page.click('[data-bid="ct-h2"]');
-await page.waitForTimeout(600);
-ok('AL-5 点回编辑态续编（光标回该块）', (await caretBid()) === 'ct-h2');
+await enterEdit('ct-h2');
+ok('AL-5 点回渲染态续编（光标回该块）', (await caretBid()) === 'ct-h2');
 await page.keyboard.press('End');
 await page.waitForTimeout(300);
 await page.keyboard.press('Enter');
 await waitHit('ct-h2');
 hit = await hitOf('ct-h2');
-ok('AL-5 续编后回车提交：渲染态含失焦前改字', !!hit && hit.text === '标题乙X', JSON.stringify(hit));
+ok('AL-5 续编后回车提交：渲染态含焦点转移前改字', !!hit && hit.text === '标题乙X', JSON.stringify(hit));
 
 // ---------- MdEdit 单槽移交 + Shift+Enter 软换行 ----------
 await openMemo('ct-slot');

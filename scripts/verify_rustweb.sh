@@ -459,7 +459,13 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4407296
+WASM_BUDGET=4431872
+# 2026-12-07 修复批线 1 续更（fix_md_enter_blur_commit）：
+# 实测主 wasm 4,425,502 B，超旧预算 4,407,296 B 共
+# 18,206 B；归因 = 组字复位/beforeinput 主路/焦点转移
+# 提交判定/Diag L1 决策链/骨架 nbsp 等 Web 面增量，
+# 逐项可归因。按 8 KiB 粒度续加 24,576（3×8 KiB）→
+# 4,431,872（实测 +6,370 B 余量）；DIST 未触顶不动。
 # 2026-12-06 MD 双态/待办翻勾/块级公式批续更（90d3294c
 # + ac6a7cb9 等）：干净重建实测主 wasm 4,405,154 B，超
 # 旧预算 4,399,104 B 共 6,050 B；归因 = 待办预览翻勾、
@@ -5499,7 +5505,7 @@ if "function hostOf(el)" not in ejs:
     bad("桥 hostOf 宿主映射单点缺失")
 if ejs.count("hostOf(el).focus()") < 6:
     bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
-if "focus caret-track bid=" not in ejs or "op: 'focusBlock'" not in ejs:
+if "collapsed: sel.isCollapsed" not in ejs or "op: 'focusBlock'" not in ejs:
     bad("光标段跟踪器缺失（selectionchange → focusBlock）")
 # focus_req 落点消费须走挂载守卫（批七修复线）：一次性 __mnFocus
 # 在落点引发的宿主重挂载（para_md 失活退游程）下必丢焦点
@@ -5736,7 +5742,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
-echo "§83 MD 双态状态机与核心操作（web-md-bistate 甲线；态真值=派生分类+MdEdit 单槽、斜杠 MD 项落源码形态、回车分界 AL-3/AL-4、失焦不提交 AL-5）"
+echo "§83 MD 双态状态机与核心操作（web-md-bistate 甲线；态真值=派生分类+MdEdit 单槽、斜杠 MD 项落源码形态、回车分界 AL-3/AL-4、焦点转移提交 AL-5（2026-12-07 改判））"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
@@ -5783,22 +5789,42 @@ if '"data-mdkind": mdkind' not in render or "pub(super) fn md_kind_name(" not in
 if 'mdkind: md_kind_name(&plain).to_string()' not in render:
     bad("EditorBlock 编辑态臂未按 md_kind_name 下传 kind")
 # 智能前缀围栏：签名带 skip + dispatch 传当前 md_edit
-if "skip_bid: Option<&str>" not in ops or "apply_smart_prefix(&mut doc, md_skip.as_deref())" not in disp:
+if "skip_bid: Option<&str>" not in ops or "apply_smart_prefix(&mut doc, md_skip.as_deref(), &changed_bids)" not in disp:
     bad("智能前缀围栏缺失（apply_smart_prefix skip 形参/dispatch 传 md_edit）")
 # 桥回车分界单点：四件 + 两路接线 + kind 读取
 for t in ("function mdEnterRoute(", "function mdEnterKey(", "function mdCommit(",
           "function mdDropItemAndCommit(", "el.dataset.mdkind",
           "el.dataset.btype === 'mdsrc' && e.key === 'Enter'",
-          "biEl.dataset.btype === 'mdsrc' && mdEnterKey(biEl, false, 'beforeinput', e)"):
+          "mdEnterKey(biEl, false, 'beforeinput', e)",
+          "resetComposing('focusout'", "closest('.slash-row')",
+          "md链 focusout", "md链 beforeinput 回车", "md链 keydown", "md链 回车到达", "md链 组字标志复位"):
     if t not in ejs:
         bad(f"editor.js MD 回车件缺失：{t}")
-# 失焦不提交（AL-5 负对照）：focusout 监听段内无 mdDone 发送
+# 焦点转移提交（AL-5 2026-12-07 改判，原失焦不提交负
+# 对照反转）：focusout 段须有 verdict 判定 + mdCommit
+# 提交路 + 组字复位；dispatch 须有 focusBlock/insertPara
+# 兜底单点 commit_md_on_focus_transfer。
 i = ejs.find("addEventListener('focusout'")
 j = ejs.find("addEventListener('", i + 10) if i >= 0 else -1
 if i < 0 or j < 0:
     bad("editor.js focusout 监听定位失败")
-elif "op: 'mdDone'" in ejs[i:j]:
-    bad("focusout 段仍发 mdDone（失焦提交应已摘除、AL-5）")
+else:
+    seg = ejs[i:j]
+    for t in ("mdCommit(el, 'focus-transfer')", "keep-panel-toolbar",
+              "keep-same-block", "resetComposing('focusout'"):
+        if t not in seg:
+            bad(f"focusout 焦点转移提交件缺失：{t}")
+for t in ("fn commit_md_on_focus_transfer(", '"focusBlock" =>',
+          "md source done {old} via focus-transfer"):
+    if t not in disp:
+        bad(f"dispatch 焦点转移兜底件缺失：{t}")
+if disp.count("commit_md_on_focus_transfer(") < 5:
+    bad("commit_md_on_focus_transfer 接线不全（定义 + focusBlock/insertPara/canvasFocus/selectBlock/slashClose）")
+# 新探针在位 + 登记 run_all
+if not (root / "tests/probe_md_blur_commit.mjs").exists():
+    bad("probe_md_blur_commit 未建")
+if "probe_md_blur_commit" not in (root / "tests/run_all_tests.sh").read_text(encoding="utf-8"):
+    bad("probe_md_blur_commit 未登记 run_all")
 # ── 套用批（§2.8 + 三入口矩阵）──
 # op 面：选区套用单点 + 往返保真件 + op_convert 三分流
 for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
@@ -5837,7 +5863,7 @@ for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
         if not d.get(k):
             bad(f"lang/{code} 缺键 {k}")
 if not fail:
-    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 失焦不提交负对照 / 套用批（mdApply 选区单点 + 往返保真件 + op_convert 三分流 + 三入口触发件 + 公式项/图标/五语键）")
+    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 焦点转移提交（AL-5 改判）+ 组字复位/斜杠保焦/回车决策 Diag / 套用批（mdApply 选区单点 + 往返保真件 + op_convert 三分流 + 三入口触发件 + 公式项/图标/五语键）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

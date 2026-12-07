@@ -1608,6 +1608,7 @@ pub(super) fn smart_prefix_match(raw: &str) -> Option<PrefixHit> {
 pub(super) fn apply_smart_prefix(
     doc: &mut Signal<Vec<Node>>,
     skip_bid: Option<&str>,
+    only_bids: &[String],
 ) -> Option<(String, String, usize, Option<String>)> {
     let mut d = doc.read().clone();
     for i in 0..d.len() {
@@ -1619,6 +1620,16 @@ pub(super) fn apply_smart_prefix(
         // 常态，转换会把编辑中的块劫持成真型并令编辑
         // 态失效。skip_bid = 当前 MdEdit 值（调用方传）。
         if skip_bid.is_some() && d[i].id.as_deref() == skip_bid {
+            continue;
+        }
+        // 扫描面收口到本消息改动的块（fix_md_enter_blur_
+        // commit_20261207）：旧全 doc 扫描会在任一文本
+        // 同步时把无关的 MD 渲染块（`# 标题` 段）劫持
+        // 成真型 heading 并夺焦——单槽移交后提交引用块
+        // 即触发。智能前缀只对刚打字/粘贴的块成立。
+        if !only_bids.is_empty()
+            && !d[i].id.as_deref().is_some_and(|id| only_bids.iter().any(|b| b == id))
+        {
             continue;
         }
         let raw = d[i].plain_text();

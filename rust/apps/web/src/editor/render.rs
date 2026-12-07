@@ -982,7 +982,18 @@ fn push_skel_span(out: &mut String, s: &str) {
         return;
     }
     out.push_str("<span class=\"md-skel\">");
-    out.push_str(&moment_core::escape_text(s));
+    // 骨架尾随空格以 &nbsp; 承载（fix_md_enter_blur_
+    // commit_20261207）：contenteditable 尾随普通空格
+    // 在首字上屏时被浏览器吞掉（`# `+题 → `#题`、不
+    // 分类不成型，slash_items 红 5 实证；CDP 组字微实
+    // 证同形），nbsp 不被吞。模型侧 mdText 臂把 nbsp
+    // 归一回普通空格，源码真值不变。
+    if let Some(head) = s.strip_suffix(' ') {
+        out.push_str(&moment_core::escape_text(head));
+        out.push_str("&nbsp;");
+    } else {
+        out.push_str(&moment_core::escape_text(s));
+    }
     out.push_str("</span>");
 }
 

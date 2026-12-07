@@ -78,6 +78,22 @@
   };
 
   let composing = false;
+  // 回车/焦点决策行序号：mnNote 同串去重会吞重复决策，
+  // 决策行带 bid + 单调 seq 保证每行可达 Diag（2026-12-07
+  // 真机日志 md enter 决策行 0 次的可见性根治之一）。
+  let mdSeq = 0;
+  const mdNote = (note) => mnNote(note + ' seq=' + (++mdSeq));
+  // 组字标志强制复位单点（fix_md_enter_blur_commit_20261207）：
+  // iOS 斜杠点选失焦后可能不补发 compositionend，标志卡
+  // true 会吞 keydown/input 全链。focusout 与斜杠套用时
+  // 无条件复位——组字会话随失焦/套用必然终结，残留标志
+  // 只可能是陈旧态。复位决策记行（带 bid 防去重）。
+  const resetComposing = (why, bid) => {
+    if (!composing && !composingBid) return;
+    mdNote('md链 组字标志复位（因 ' + why + '）→ 后续键入不再被组字守卫吞 bid=' + (bid || composingBid || '-'));
+    composing = false;
+    composingBid = null;
+  };
   // 组字段落（S2）：compositionstart 时的选区锚点段——全量
   // 同步的组字延后判定以它为准（宿主口径，见 collectSync）。
   let composingBid = null;
@@ -714,10 +730,23 @@
       caretBid = bid;
       lastFocusBid = bid;
       focusUnit = unitOf(aEl);
-      dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
-      mnNote('focus caret-track bid=' + bid);
+      dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid, collapsed: sel.isCollapsed }));
     }
   });
+
+  // 斜杠面板行保焦（fix_md_enter_blur_commit_20261207）：
+  // pointerdown preventDefault 压掉焦点转移，套用全程
+  // 焦点留在原编辑块（mdsrc）、iOS 键盘不收——旧口径
+  // 点选先 blur、套用后异步 __mnFocus 不在手势链内，
+  // iOS 不拉键盘且组字标志卡死。click 照常派发（套用
+  // 入口不变）；同拍强制复位组字标志。链接表单 input
+  // 不在 .slash-row 内、不受影响。
+  root.addEventListener('pointerdown', (e) => {
+    const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
+    if (!row || !document.getElementById('slash-panel')) return;
+    e.preventDefault();
+    resetComposing('slash-row-pointerdown', slashFollowBid);
+  }, true);
 
   // 斜杠行悬停同步选中（D-7，原版 onPointerEnter/onMouseEnter
   // 即 setSlashSelectedIndex）：悬停行即 sel，Enter 分支读
@@ -744,11 +773,14 @@
   // 分界（主线裁决 AL-3/AL-4）：code 非空行续行、空行
   // 提交；list 非空项续项、空项删行提交；余 kind 一律
   // 提交（与光标位置无关）。Shift+Enter 恒 newline
-  // （源码内软换行、留在编辑态）。失焦不提交（AL-5）：
-  // 提交只经本节两路（keydown / beforeinput 共用
-  // mdEnterKey），mdDone 在 Rust 侧幂等（MdEdit==id
-  // 为门），两路不双发（keydown 已拦截的回车不再产
-  // 生 beforeinput）。
+  // （源码内软换行、留在编辑态）。AL-5 2026-12-07
+  // 用户改判：焦点转移即提交（焦点落不同 bid/新建段/
+  // 离页提交原块；同块内移动、斜杠面板/工具栏交互、
+  // Shift+Enter 不提交）——提交路 = 本节回车两路
+  // （keydown 辅 / beforeinput 主，共用 mdEnterKey）+
+  // focusout 判定 + Rust dispatch focusBlock/insertPara
+  // 臂兜底，mdDone 在 Rust 侧幂等（MdEdit==id 为门），
+  // 多路不双发。
   // 光标前源码文本（mdCaretLine / caretInfo / posFromNode
   // 共用单点）：按文档序累积文本节点、<br> 与块边界折
   // \n，与 mdText 用的 innerText 同口径。偏移坐标系全桥
@@ -829,28 +861,39 @@
     }
     return 'commit';
   }
+  // 正在提交的块：mdCommit 自行 blur 触发的 focusout 不
+  // 得再走焦点转移提交（防同块重复 mdText/mdDone）。
+  const mdCommitting = new Set();
   function mdCommit(el, via) {
     // 提交前以当前 DOM 文本终同步一次（mdText 逐事件
     // 已同步、此为恒等保险），再发 mdDone；退出焦点
-    // 令块按态谓词重渲（失焦本身不提交、见 focusout）。
+    // 令块按态谓词重渲。
+    mdCommitting.add(el.dataset.bid);
     dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
     dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
-    mnNote('md enter commit via ' + via + ' bid=' + el.dataset.bid);
+    mdNote('md链 提交（via ' + via + '）→ mdDone 发出、原块转渲染 bid=' + el.dataset.bid);
     if (el.blur) el.blur();
+    setTimeout(() => mdCommitting.delete(el.dataset.bid), 0);
   }
   function mdDropItemAndCommit(el, via) {
     const cl = mdCaretLine(el);
     const kept = cl.lines.filter((_, i) => i !== cl.li);
     dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: kept.join('\n') }));
+    mdCommitting.add(el.dataset.bid);
     dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
-    mnNote('md enter drop-empty-item commit via ' + via + ' bid=' + el.dataset.bid);
+    mdNote('md链 空项回车（via ' + via + '）→ 删空项行后提交、转渲染 bid=' + el.dataset.bid);
     if (el.blur) el.blur();
+    setTimeout(() => mdCommitting.delete(el.dataset.bid), 0);
   }
   // 回车执行单点：keydown 与 beforeinput 两路共用。
   // 返回 true = 已处理（已 preventDefault）；newline
   // 路由返回 false、放行原生续行。
   function mdEnterKey(el, shiftKey, via, ev) {
     const route = mdEnterRoute(el, shiftKey);
+    const routeWhy = { commit: '整块提交', 'drop-commit': '删空项提交',
+      'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
+    mdNote('md链 回车到达（via ' + via + '）→ 路由判定 ' + route + '（' + routeWhy + '）'
+      + ' kind=' + (el.dataset.mdkind || 'none') + ' shift=' + !!shiftKey + ' bid=' + el.dataset.bid);
     if (route === 'newline') {
       // 代码/公式围栏内续行由桥 insertLineBreak 插 <br>（与列表
       // next-item 同机制），不放行原生 insertParagraph：
@@ -860,7 +903,6 @@
       if ((el.dataset.mdkind || '') === 'code') {
         ev.preventDefault();
         document.execCommand('insertLineBreak');
-        mnNote('md enter code newline via ' + via + ' bid=' + el.dataset.bid);
         return true;
       }
       return false;
@@ -874,7 +916,6 @@
     const item = mdItemOf(mdCaretLine(el).line);
     if (!item) return false;
     document.execCommand('insertText', false, '\n' + item.nextPrefix);
-    mnNote('md enter next-item via ' + via + ' bid=' + el.dataset.bid);
     return true;
   }
 
@@ -891,7 +932,22 @@
     // 绝不能被面板分支抢走应用命令（编辑态审计 D3）。keyCode
     // 229 是 IME 处理中击键的兜底信号（批 1 B-11：部分 WebKit
     // isComposing 缺失时靠它识别组字击键）。
-    if (composing || e.isComposing || e.keyCode === 229) return;
+    // 陈旧标志自愈：桥标志 true 而事件 isComposing=false
+    // 且 key 可识别（Enter）= compositionend 已丢、标志
+    // 与事件不一致——复位后放行本键（回车辅路），不再
+    // 一票吞键。Unidentified/229 仍吞（iOS 回车主路在
+    // beforeinput insertParagraph）。
+    if (composing && !e.isComposing && e.key === 'Enter' && e.keyCode !== 229) {
+      resetComposing('keydown-stale', el.dataset.bid);
+    }
+    if (composing || e.isComposing || e.keyCode === 229) {
+      if (el.dataset.btype === 'mdsrc') {
+        mdNote('md链 keydown key=' + e.key + ' → 组字守卫吞键、不提交'
+          + '（原因：组字中 keyCode=' + e.keyCode + ' isComposing=' + !!e.isComposing
+          + ' composing=' + composing + '）bid=' + el.dataset.bid);
+      }
+      return;
+    }
     // 纵向目标列会话（B-12）：非 Up/Down 的击键即散会话。
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') resetArrowGoal();
     const panel = document.getElementById('slash-panel');
@@ -923,6 +979,7 @@
             }
             dioxus.send(JSON.stringify({ op: 'slashClose' }));
           } else {
+            resetComposing('slash-apply-keydown', el.dataset.bid);
             stripSlash(el);
             // D-11：令牌起点随消息带回，转换后落点 = 起点
             //（原版 commandCaretOffset = tokenStart），不再
@@ -1202,7 +1259,12 @@
   root.addEventListener('input', (e) => {
     resetArrowGoal();
     const el = editableOf(e);
-    if (!el || composing) return;
+    if (!el) return;
+    // 陈旧组字标志自愈：input 事件 isComposing=false 而
+    // 桥标志 true = compositionend 已丢，复位后照常同步
+    // （旧口径在此吞掉全部后续输入同步）。
+    if (composing && e.isComposing === false) resetComposing('input-stale', el.dataset.bid);
+    if (composing) return;
     processInput(el);
   });
 
@@ -1346,14 +1408,78 @@
       // （__mnFocusAtMount）与随后的 focusBlock 记账，不靠
       // 这次伪失焦。判据 = 事件目标已不在文档内（真失焦时
       // 目标恒在文档内、blur 先于任何结构变更发生）。
-      // MD 双态失焦不提交（AL-5，甲线 §2.4）：mdsrc 真失
-      // 焦也只发 blurBlock、不再发 mdDone——编辑态保持、
-      // 回车为唯一提交路，编辑态由 Rust 侧 MdEdit 信号
-      // 承载（失焦后块仍以 mdsrc 形态呈现、点回续编）。
+      // 组字标志随失焦强制复位（iOS 失焦可能不补发
+      // compositionend，卡 true 会吞后续全链）。
+      resetComposing('focusout', el.dataset.bid);
+      // AL-5 改判（用户 2026-12-07）：焦点转移即提交。
+      // 桥侧判定面：relatedTarget 明确落不同 bid / 他块
+      // md-hit / 离开编辑面（null、标题 input 等）→ 提
+      // 交原 mdsrc 块；同块内移动、斜杠面板/工具栏
+      // （.md-apply-bar）交互不提交；落游程宿主
+      // （relatedTarget 无 bid 的 contenteditable）时桥
+      // 判不出目标段， defer 给 Rust focusBlock 臂按新
+      // 焦点 bid 兜底（面板开着时该臂有守卫，见
+      // dispatch.rs）。结构性卸载（目标已脱离文档）不
+      // 算用户失焦、不提交。mdCommit 自行 blur 以
+      // mdCommitting 标记防重复提交。
       if (!document.contains(e.target)) {
         mnNote('focus focusout structural-skip bid=' + el.dataset.bid);
       } else {
         dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
+        if (el.dataset.btype === 'mdsrc' && !mdCommitting.has(el.dataset.bid)) {
+          const rt = e.relatedTarget;
+          const inPanel = rt && rt.closest && rt.closest('#slash-panel, .md-apply-bar, [role="toolbar"]');
+          const rtBidEl = rt && rt.closest ? rt.closest('[data-bid]') : null;
+          const rtHit = rt && rt.closest ? rt.closest('.md-hit') : null;
+          const rtHitBids = rtHit ? (rtHit.dataset.bids || '').split(',') : [];
+          const panelOpenForEl = !!document.getElementById('slash-panel')
+            && slashFollowBid === el.dataset.bid;
+          let verdict = null;
+          if (inPanel) verdict = 'keep-panel-toolbar';
+          else if (rtBidEl && rtBidEl.dataset.bid === el.dataset.bid) verdict = 'keep-same-block';
+          else if (rtHitBids.includes(el.dataset.bid)) verdict = 'keep-same-block';
+          // 落他块 md-hit：不先行提交——点击进入单点
+          // （enter_md_source）以 MdEdit 单槽移交完成原
+          // 块转渲染；先行 mdDone 会重渲摘掉 click 目
+          // 标节点、进入动作丢失（单槽移交探针实证）。
+          else if (rtHit) verdict = 'keep-slot-transfer';
+          else if (rtBidEl) verdict = 'commit-other-block';
+          else if (!rt && panelOpenForEl) verdict = 'keep-panel-transient';
+          else if (!rt) verdict = 'commit-leave';
+          else if (rt.closest && rt.closest('[contenteditable]')) verdict = 'defer-host';
+          else verdict = 'commit-leave';
+          const verdictWhy = {
+            'keep-panel-toolbar': '焦点进斜杠面板/工具栏、不提交',
+            'keep-same-block': '同块内移动、不提交',
+            'keep-panel-transient': '面板开着的瞬时失焦、不提交',
+            'keep-slot-transfer': '焦点落他块渲染热区、单槽移交由点击进入完成、不先行提交',
+            'commit-other-block': '焦点落他块、提交原块',
+            'commit-leave': '焦点离开编辑面、提交原块',
+            'defer-host': '落游程宿主、桥判不出目标段、交 Rust focusBlock 兜底判定',
+          }[verdict] || verdict;
+          mdNote('md链 focusout → 判定 ' + verdict + '（' + verdictWhy + '）'
+            + ' bid=' + el.dataset.bid + ' rtBid=' + (rtBidEl ? rtBidEl.dataset.bid : '-'));
+          if (verdict === 'commit-leave') {
+            // relatedTarget 为空含瞬时重挂载失焦（单槽
+            // 移交后新 mdsrc 挂载即 blur 的实证）：延后
+            // 复核，焦点回到本块则取消提交，真离开才提
+            // 交。明确落他块（commit-other-block）不延后。
+            const leaveBid = el.dataset.bid;
+            setTimeout(() => {
+              const cur = root.querySelector('[data-bid="' + leaveBid + '"]');
+              if (!cur || cur.dataset.btype !== 'mdsrc' || mdCommitting.has(leaveBid)) return;
+              const ae = document.activeElement;
+              const sel = window.getSelection();
+              const anchorIn = sel && sel.anchorNode && cur.contains(sel.anchorNode);
+              if (ae === cur || anchorIn) {
+                mdNote('md链 focusout 延后复核 → 焦点已回本块、取消提交 bid=' + leaveBid);
+                return;
+              }
+              mdNote('md链 focusout 延后复核 → 焦点确已离开、提交原块 bid=' + leaveBid);
+              mdCommit(cur, 'focus-transfer-leave');
+            }, 150);
+          } else if (verdict.startsWith('commit')) mdCommit(el, 'focus-transfer');
+        }
       }
       // 失焦回顶（滚动审计 S8，原版 use-editor-dom.js:425-450）：
       // 焦点真正离开编辑区（不在正文、不在标题坞、也不是刚
@@ -1982,16 +2108,43 @@
       }));
       return;
     }
-    // MD 双态回车（虚拟键盘/系统菜单路，甲线 §2.3）：
-    // mdsrc 内 insertParagraph 与 keydown 同表判定（共
-    // 用 mdEnterKey）；insertLineBreak（软换行）不拦
-    // 截、放行原生留在编辑态。newline 路由不拦截时下
-    // 行守卫对源码块锚点恒返 null、不会误接管。
-    if (!e.isComposing && e.inputType === 'insertParagraph') {
+    // MD 双态回车主路（fix_md_enter_blur_commit_20261207）：
+    // iOS 虚拟键盘 keydown key=Unidentified，只剩
+    // beforeinput insertParagraph 一路可达——作回车主
+    // 路、keydown 为辅。mdsrc 内不再 isComposing 一票
+    // 否决：桥组字会话在本块 = marked text 在场，让
+    // IME 先确认、不提交；桥无会话（标志陈旧已复位/
+    // 事件独报组字）按提交处理。
+    // insertLineBreak（Shift+Enter 软换行）不拦截、放
+    // 行原生留在编辑态。newline 路由（code/list 续行
+    // 续项）由 mdEnterKey 内部分界、不冲突。
+    if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
       const biEl = editableOf(e);
-      if (biEl && biEl.dataset.btype === 'mdsrc' && mdEnterKey(biEl, false, 'beforeinput', e)) {
-        musicPasteTx = null;
-        return;
+      if (biEl && biEl.dataset.btype === 'mdsrc') {
+        if (e.inputType === 'insertParagraph') {
+          // marked text 在场判据 = 桥组字会话在本块
+          // （composing + composingBid 命中）：事件
+          // isComposing 在 IME 确认回车的 beforeinput
+          // 上可为 false（CDP 真组字实证：keydown
+          // isComposing=true 被吞、紧随 insertParagraph
+          // isComposing=false），单看事件会把确认回车
+          // 误判提交。反之事件独报组字而桥无会话 =
+          // 无 marked text，按提交（iOS 陈旧标志形态）。
+          const markedText = composing
+            && composingBid === biEl.dataset.bid;
+          if (markedText) {
+            // 让 IME 先确认候选：取消本次 insertParagraph
+            // 的原生落字（确认回车不该在源码里插段落断）。
+            e.preventDefault();
+            mdNote('md链 beforeinput 回车 → marked text 在场 → 让 IME 先确认、不提交 bid=' + biEl.dataset.bid);
+          } else {
+            if (composing) resetComposing('beforeinput-enter', biEl.dataset.bid);
+            if (mdEnterKey(biEl, false, 'beforeinput', e)) {
+              musicPasteTx = null;
+              return;
+            }
+          }
+        }
       }
     }
     // 原生跨段选区守卫（S3）：虚拟键盘 / 系统编辑菜单直送
@@ -2502,11 +2655,13 @@
     }
   }
   window.__mnInlineSrc = (act, bid) => {
+    resetComposing('slash-apply-inline-src', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
     if (act === 'hashtag') applyInline(act, el);
     else applyInlineSource(act, el);
-    return el.innerText || '';
+    // 骨架 nbsp 归一回普通空格（与 dispatch mdText 同口径）
+    return (el.innerText || '').replace(/\u00a0/g, ' ');
   };
   window.__mnApplyLink = (url, bid) => {
     // D-10（原版 use-slash.js applyLink 同点位）：URL 里的
@@ -2575,6 +2730,7 @@
     attempt();
   };
   window.__mnSetHtml = (bid, html, offset) => {
+    resetComposing('slash-apply-set-html', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return;
     el.innerHTML = html;
@@ -3560,6 +3716,7 @@
 
   window.__mnSyncAll = () => collectSync();
   window.__mnStripSlash = (bid) => {
+    resetComposing('slash-apply-strip', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
     stripSlash(el);

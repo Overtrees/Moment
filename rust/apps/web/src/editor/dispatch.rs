@@ -142,6 +142,52 @@ fn queue_inline_paints(doc: &[Node], bids: &[String]) {
     });
 }
 
+/// AL-5 改判（用户 2026-12-07）：焦点转移即提交的
+/// Rust 侧兜底单点——焦点落不同 bid（focusBlock /
+/// insertPara 新建段 / canvasFocus / selectBlock）时，
+/// 原 MdEdit 块先清编辑态并落盘（源码逐键已 mdText
+/// 同步模型，清态即转渲染/普通态）。桥 focusout 判定
+/// 为主路（relatedTarget 明确时），本兜底覆盖桥判不
+/// 出目标段的游程宿主落焦。mdDone 同口径幂等：无
+/// MdEdit 或同 bid 恒 no-op。斜杠面板为原块开着时不
+/// 提交（面板交互不提交；面板瞬时失焦的 focusBlock
+/// 误报由此挡下，关面板时 slashClose 臂对账补提）。
+#[allow(clippy::too_many_arguments)]
+fn commit_md_on_focus_transfer(
+    md_edit: &mut Signal<Option<String>>,
+    panel: Signal<Option<(String, String, f64, f64, f64)>>,
+    to_bid: &str,
+    via: &str,
+    doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: &PersistHandle,
+) {
+    let Some(old) = md_edit.read().clone() else {
+        return;
+    };
+    if old == to_bid {
+        return;
+    }
+    if panel
+        .read()
+        .as_ref()
+        .is_some_and(|(pbid, ..)| pbid == &old)
+    {
+        diag::log(
+            "EDIT",
+            &format!("md focus-transfer keep panel-open {old} -> {to_bid} via {via}"),
+        );
+        return;
+    }
+    md_edit.set(None);
+    persist.call(doc.read().clone(), title.read().clone(), data);
+    diag::log(
+        "EDIT",
+        &format!("md source done {old} via focus-transfer to {to_bid} ({via})"),
+    );
+}
+
 pub(super) fn handle_bridge_msg(
     msg: &str,
     memo_id: &str,
@@ -241,6 +287,9 @@ pub(super) fn handle_bridge_msg(
             // 户 2026-11-23 落焦区域扩展），行尾加 (detailbg)
             // 后缀与画布口径区分。
             let via = v.get("via").and_then(|x| x.as_str()).unwrap_or("");
+            commit_md_on_focus_transfer(
+                &mut md_edit, panel, bid, "canvasFocus", doc, title, data, persist,
+            );
             if via == "detailbg" {
                 diag::log("EDIT", &format!("canvas focus -> {bid} (detailbg)"));
             } else {
@@ -251,6 +300,9 @@ pub(super) fn handle_bridge_msg(
             // 状态变更记行（feat_web_diag_decision_coverage）：
             // 此前六个状态 op 静默改状态，Diag 读不出选区/
             // 焦点/面板的变更来源；变更才记、重复置同值不记。
+            commit_md_on_focus_transfer(
+                &mut md_edit, panel, bid, "selectBlock", doc, title, data, persist,
+            );
             if sel_block.read().as_deref() != Some(bid) {
                 sel_block.set(Some(bid.to_string()));
                 diag::log("EDIT", &format!("select block {bid}"));
@@ -346,6 +398,12 @@ pub(super) fn handle_bridge_msg(
             let card_zone = v.get("kind").and_then(|x| x.as_str()) == Some("card");
             let mut d = doc.read().clone();
             if let Some(Loc::Top(i)) = find_loc(&d, bid) {
+                // 焦点将落新建/下一段：原 MdEdit 块先提交
+                // （AL-5 改判；锚 bid 本身是 MdEdit 时同理，
+                // 焦点离开它即提交，故 to 用空串强制异 bid）。
+                commit_md_on_focus_transfer(
+                    &mut md_edit, panel, "", "insertPara", doc, title, data, persist,
+                );
                 sel_block.set(None);
                 if where_ == "after" && card_zone {
                     let para = new_block("paragraph");
@@ -512,6 +570,14 @@ pub(super) fn handle_bridge_msg(
             if panel.read().is_some() {
                 panel.set(None);
                 diag::log("EDIT", &format!("slash close {bid}"));
+                // 面板开着时 focusBlock 兜底被守卫挡下的
+                // 焦点转移，关面板时对账：活动段已是他块
+                // 则原 MdEdit 块补提交（AL-5 改判）。
+                if let Some(active) = active_edit.read().clone() {
+                    commit_md_on_focus_transfer(
+                        &mut md_edit, panel, &active, "slashClose", doc, title, data, persist,
+                    );
+                }
             }
         }
         "slashApply" => {
@@ -543,7 +609,10 @@ pub(super) fn handle_bridge_msg(
             // 逐键消息 = 连续输入，压栈走 600ms 合并。
             coalesce = true;
             let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("");
-            let text = text.trim_end_matches('\n').to_string();
+            // 骨架尾随空格在 DOM 以 nbsp 承载（防首字吞
+            // 空格，见 render push_skel_span），落模型归
+            // 一回普通空格——源码真值单点在此。
+            let text = text.trim_end_matches('\n').replace('\u{a0}', " ");
             let mut d = doc.read().clone();
             if let Some(loc) = find_loc(&d, bid) {
                 let n = node_at_mut(&mut d, loc);
@@ -613,6 +682,24 @@ pub(super) fn handle_bridge_msg(
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
         "focusBlock" => {
+            // 非折叠选区锚点移入他块（选区套用浮条路）不
+            // 是焦点转移编辑：提交原 MdEdit 会重渲收拢选
+            // 区、浮条永不浮出（probe_md_bistate MB-F 实
+            // 证）。折叠光标落他块才提交（AL-5 改判）。
+            let collapsed = v
+                .get("collapsed")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(true);
+            if collapsed {
+                commit_md_on_focus_transfer(
+                    &mut md_edit, panel, bid, "focusBlock", doc, title, data, persist,
+                );
+            } else if md_edit.read().as_deref().is_some_and(|old| old != bid) {
+                diag::log(
+                    "EDIT",
+                    &format!("md focus-transfer keep selection-anchor -> {bid}"),
+                );
+            }
             if active_edit.read().as_deref() != Some(bid) {
                 active_edit.set(Some(bid.to_string()));
                 // log_once 按块去重：焦点迁移高频，逐次记会
@@ -892,8 +979,16 @@ pub(super) fn handle_bridge_msg(
         && link_for.read().is_none()
     {
         let md_skip = md_edit.read().clone();
+        let changed_bids: Vec<String> = if op == "inputSync" {
+            v.get("map")
+                .and_then(|m| m.as_object())
+                .map(|o| o.keys().cloned().collect())
+                .unwrap_or_default()
+        } else {
+            vec![bid.to_string()]
+        };
         if let Some((cid, fid, coff, dom_html)) =
-            apply_smart_prefix(&mut doc, md_skip.as_deref())
+            apply_smart_prefix(&mut doc, md_skip.as_deref(), &changed_bids)
         {
             if let Some(html) = dom_html {
                 dom_set.set(Some((cid, html, coff)));

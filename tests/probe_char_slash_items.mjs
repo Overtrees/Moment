@@ -91,7 +91,7 @@ const caret = () => page.evaluate(() => {
   }
   return {
     bid: blk?.dataset.bid, btype: blk?.dataset.btype, off,
-    text: blk?.innerText?.replace(/\u00a0/g, ' '), raw: blk?.textContent, html: blk?.innerHTML,
+    text: blk?.innerText?.replace(/\u00a0/g, ' '), raw: blk?.textContent?.replace(/\u00a0/g, ' '), html: blk?.innerHTML, // 骨架 nbsp 承载尾随空格（防首字吞），量法归一
   };
 });
 const wrapCount = (wtype) => page.evaluate((w) =>

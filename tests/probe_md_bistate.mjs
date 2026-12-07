@@ -11,7 +11,7 @@
 // （含点公式本体）、列表组合并进入、块级预览键盘进入、
 // 代码编辑态多行源码完整（丙线裁决：代码编辑态可多行
 // 续写）、块级预览后下方一行（尾随段）存在且点入落段
-// 首。状态机本体（回车生效/失焦不提交）归双态甲线，不
+// 首。状态机本体（回车生效/焦点转移提交，AL-5 2026-12-07 改判）归 probe_md_blur_commit，不
 // 在本探针断言面。
 // 套用面（MB 集）：三入口分流（打 / 新建为既有面、
 // 本探针锁入口②选区浮条与入口③顶栏钮开同一面
@@ -113,7 +113,7 @@ const hitInfo = () => page.evaluate(() => [...document.querySelectorAll('.editor
 const editState = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
   if (!el) return null;
-  return { bid: el.dataset.bid, state: el.dataset.mdstate, cls: el.className, text: el.textContent, lines: el.innerText.split('\n').length };
+  return { bid: el.dataset.bid, state: el.dataset.mdstate, cls: el.className, text: el.textContent.replace(/\u00a0/g, ' '), lines: el.innerText.split('\n').length };
 });
 // 套用面访问器（CONTRACT 绑定）：浮条项集与原生选区端点。
 const barInfo = () => page.evaluate(() => {
@@ -263,7 +263,7 @@ await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?
 const skel = await page.evaluate(() => {
   const el = document.querySelector('[data-btype="mdsrc"]');
   if (!el) return null;
-  return { spans: [...el.querySelectorAll('.md-skel')].map((s) => s.textContent), text: el.textContent };
+  return { spans: [...el.querySelectorAll('.md-skel')].map((s) => s.textContent.replace(/\u00a0/g, ' ')), text: el.textContent.replace(/\u00a0/g, ' ') };
 });
 ok('MB-D 骨架弱化：标题骨架 # 包 .md-skel、正文逐字不变',
   !!skel && skel.spans.includes('# ') && skel.text === '# 双态标题行', JSON.stringify(skel));
