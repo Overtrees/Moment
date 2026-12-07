@@ -447,7 +447,7 @@ fn strip_math_inline(s: &str) -> String {
                     }
                     count % 2 == 1
                 };
-                if !escaped && looks_like_math(&inner) {
+                if !escaped && moment_core::looks_like_math_expression(&inner) {
                     out.push_str(&inner);
                 } else {
                     out.extend(&chars[i..=body_end]);
@@ -496,62 +496,6 @@ fn collapse_spaces(s: &str) -> String {
         }
     }
     out
-}
-
-/// 原版 looksLikeMathExpression 的移植；与 core
-/// `looks_like_math_expression` 同规（本函数是该谓词在摘要
-/// 剥除面的移植，两处必须同步改、勿留分叉）。2026-11-30
-/// 用户裁定放宽：整串全由 Unicode 字母构成即认定（纯字母
-/// 词形也算公式），与原版有意分叉——与 core 同步落此条。
-fn looks_like_math(expr: &str) -> bool {
-    let v = expr.trim();
-    if v.is_empty() {
-        return false;
-    }
-    let mut chs = v.chars();
-    if let (Some(c), None) = (chs.next(), chs.clone().next()) {
-        if c.is_ascii_alphabetic() {
-            return true;
-        }
-    }
-    // 裁定放宽条（与 core 同步）：整串全字母即认定。
-    if v.chars().all(|c| c.is_alphabetic()) {
-        return true;
-    }
-    let bytes: Vec<char> = v.chars().collect();
-    // 数字条（与 core P3-2 同步）：含 ASCII 数字时须无空白、
-    // 无 CJK 文字——只认 `$3.14$` / `$2x$` 这类紧凑形态，
-    // 价格句 `$5 和 $6` 的候选 `5 和 ` 出局。
-    if bytes.iter().any(|c| c.is_ascii_digit())
-        && !bytes.iter().any(|c| c.is_whitespace())
-        && !bytes.iter().any(|c| is_cjk_char(*c))
-    {
-        return true;
-    }
-    for (i, &c) in bytes.iter().enumerate() {
-        if c == '\\' && bytes.get(i + 1).is_some_and(|n| n.is_ascii_alphabetic()) {
-            return true;
-        }
-        if matches!(c, '=' | '+' | '-' | '*' | '/' | '^' | '_' | '{' | '}' | '<' | '>')
-            || ('\u{03b1}'..='\u{03c9}').contains(&c)
-            || ('\u{0391}'..='\u{03a9}').contains(&c)
-        {
-            return true;
-        }
-    }
-    false
-}
-
-/// CJK 文字 / 全角标点（与 core `mathml::has_cjk` 同规）。
-fn is_cjk_char(c: char) -> bool {
-    matches!(c as u32,
-        0x3000..=0x303F
-        | 0x3040..=0x30FF
-        | 0x3400..=0x4DBF
-        | 0x4E00..=0x9FFF
-        | 0xF900..=0xFAFF
-        | 0xFF00..=0xFFEF
-        | 0x20000..=0x2FA1F)
 }
 
 /// 原版 /(^|[^~])~([A-Za-z0-9][A-Za-z0-9,+-]*)~(?!~)/ 的手工等价
@@ -2298,7 +2242,7 @@ mod cover_tests {
 
 #[cfg(test)]
 mod math_gate_tests {
-    use super::{looks_like_math, strip_math_inline};
+    use super::strip_math_inline;
 
     // 摘要剥除面门控与 core looks_like_math_expression 同规
     // （2026-11-30 用户裁定放宽后全表）：纯字母词形剥 $、
@@ -2319,10 +2263,8 @@ mod math_gate_tests {
         assert_eq!(strip_math_inline("$!!!$"), "$!!!$");
         assert_eq!(strip_math_inline("$abc"), "$abc");
         assert_eq!(strip_math_inline("\\$abc$"), "\\$abc$");
-        // 谓词本体边界：空 / 纯空格不认定。
-        assert!(!looks_like_math(""));
-        assert!(!looks_like_math("  "));
-        assert!(looks_like_math("the"));
+        // 谓词本体归 core 单源（C1）：边界断言在 core
+        // mathml 测与 ffi 契约测，此处只锁剥除面行为。
     }
 }
 

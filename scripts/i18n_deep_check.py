@@ -93,6 +93,12 @@ else:
 corpus = ""
 for p in sorted((web / "src").rglob("*.rs")):
     corpus += p.read_text(encoding="utf-8") + "\n"
+# C1 规格单源（2026-12-07）：斜杠文案键本体迁 core
+# slash_spec.rs（双端经规格表消费键），引用面须含
+# 该文件，否则 slash.* 50 键误判僵尸。
+_spec = web / "../../crates/core/src/slash_spec.rs"
+if _spec.exists():
+    corpus += _spec.read_text(encoding="utf-8") + "\n"
 
 # 原生引用面：Lang.t(/Lang.tf( 实参内的纯字面量键。
 # read_swift_string 消费一个字符串字面量：含插值/转义
@@ -262,6 +268,13 @@ def _declaration_body(name):
                 continue
             between = text[m.end():brace]
             if "=" in between or ";" in between:
+                continue
+            # 存储属性（var titleKey: String 后跟同结构体
+            # 其他成员）无声明体，brace 属后续声明——跳过
+            # 继续找同名计算属性，勿遮蔽（如 C1 SpecRow
+            # titleKey 存储字段 vs PermKind.titleKey 计算
+            # 属性，2026-12-07 波次 1 实证）。
+            if re.search(r"\b(?:var|let|func|struct|enum|class)\b", between):
                 continue
             body, _ = _paired_body(text, brace, "{", "}")
             return path, ("body", body)

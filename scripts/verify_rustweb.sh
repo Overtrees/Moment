@@ -4888,21 +4888,26 @@ def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
 render = read("src/editor/render.rs")
-m = re.search(r"pub\(super\) const SLASH_CMDS: &\[SlashCmd\] = &\[(.*?)\n\];", render, re.S)
+# C1 规格单源改判（2026-12-07）：规格表本体迁 core
+# slash_spec.rs SLASH_SPECS，render.rs 只消费 + 图标
+# 映射；本锁改读 core 表（计数/条目/落位判据不变，
+# 血统：23 → 24 formula → 25 mathBlock，见 core 测
+# slash_spec_table_shape 同守）。
+if "pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;" not in render:
+    bad("render.rs 未消费 core SLASH_SPECS 单源")
+if "pub(super) fn slash_icon" not in render or '"mathBlock" => "formula"' not in render:
+    bad("render.rs slash_icon 图标映射缺失（hashtag 同名直通、例外项须在位）")
+spec = open(os.path.join(root, "rust/crates/core/src/slash_spec.rs"), encoding="utf-8").read()
+m = re.search(r"pub const SLASH_SPECS: &\[SlashSpec\] = &\[(.*?)\n\];", spec, re.S)
 if not m:
-    bad("render.rs SLASH_CMDS 表未找到")
+    bad("core SLASH_SPECS 表未找到")
 else:
     body = m.group(1)
-    # 计数基线 23 → 24（双态套用批 20261205 改判注血统：
-    # formula 行内公式项同批落地——§2.8② 套用面补项，
-    # 非 §68 恢复面扩围；丙线清册 A6 的条件改判在此兑现）
-    # → 25（90d3294c：块级公式 mathBlock 斜杠项落地，
-    # 双态 MD 批补项，非 §68 恢复面扩围）
-    if body.count("SlashCmd {") != 25:
-        bad("SLASH_CMDS 项数 != 25（实数 %d）" % body.count("SlashCmd {"))
-    entry = 'act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq"'
+    if body.count("SlashSpec {") != 25:
+        bad("SLASH_SPECS 项数 != 25（实数 %d）" % body.count("SlashSpec {"))
+    entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
-        bad("SLASH_CMDS hashtag 条目缺失或字段漂移")
+        bad("SLASH_SPECS hashtag 条目缺失或字段漂移")
     elif not (body.index('act: "highlight"') < body.index('act: "hashtag"') < body.index('act: "codeBlock"')):
         bad("hashtag 落位不在 highlight 与 codeBlock 之间")
 icons = read("src/icons.rs")
@@ -4930,7 +4935,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：SLASH_CMDS 25 项（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：core SLASH_SPECS 25 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5813,7 +5818,7 @@ for t in ("window.__mnMdApply", "function slashDetect(",
 if ejs.count("slashDetect(el);") != 2:
     bad("slashDetect 应恰两处调用（普通段 + mdsrc 再套用）")
 # 呈现/触发面：浮条组件 + 公式菜单项 + 骨架涂装构造点
-for t in ("pub(super) fn MdApplyBar(", 'act: "formula"',
+for t in ("pub(super) fn MdApplyBar(", 'c.act == "formula"',  # C1 单源改判：formula 项本体在 core 规格表，render 套用条按 act 过滤
           "md_source_painted_html(&plain)", "pub(super) fn md_source_painted_html("):
     if t not in render:
         bad(f"render 套用件缺失：{t}")

@@ -70,9 +70,11 @@ fn has_cjk(value: &str) -> bool {
 ///   出局后整对定界符回落字面。此前「见数字即认」把
 ///   该句切出一个 `$5 和 $` 行内公式（P3-2）。
 ///
-/// 本谓词有三处同规移植（首页摘要剥除面：Web `list.rs`
-/// `looks_like_math`、原生 `MomentHome.swift`
-/// `stripLooksLikeMath`），改本函数必须三处同步、勿留分叉。
+/// 本谓词为双端单源（重构 C1，2026-12-07）：渲染门控
+/// 本体与首页摘要剥除面同读此实现——Web `list.rs` 直
+/// 接消费、原生 `MomentHomeDerive.stripLooksLikeMath`
+/// 经 FFI `looks_like_math_expression` 消费。旧三处同
+/// 规移植已退役，勿再在消费面复制规则。
 pub fn looks_like_math_expression(expression: &str) -> bool {
     let value = expression.trim();
     if value.is_empty() {

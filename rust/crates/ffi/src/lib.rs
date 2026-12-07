@@ -531,6 +531,51 @@ pub fn safe_http_url(url: String) -> String {
     moment_core::safe_http_url(&url)
 }
 
+/// 公式内容启发式单源直出（重构 C1）：core
+/// `looks_like_math_expression` 为唯一实现——Web 渲染
+/// 门控与摘要剥除直接消费 core，原生首页摘要剥除
+/// （MomentHomeDerive.stripLooksLikeMath）此前是第三
+/// 份同规移植（Unicode 字母类与字素切分口径与 Rust
+/// 有细差），现改经本函数消费，规则只此一份。
+#[uniffi::export]
+pub fn looks_like_math_expression(expr: String) -> bool {
+    moment_core::looks_like_math_expression(&expr)
+}
+
+/// 斜杠规格表单源直出（重构 C1）：core `SLASH_SPECS`
+/// 逐项序列化为 JSON 数组（字段 act/oid/ty/titleKey/
+/// subKey/shortcut/group/kw/py/kind/sourceShape/
+/// sourcePrefix/sourceSuffix/seedKey，项序即面板默认
+/// 序）。Web 直接消费 core 表，原生 SlashCmds.all 解
+/// 码本 JSON 派生（图标名平台映射留在原生侧）。序列
+/// 化失败回 "[]"（消费方据此走空表兜底并记 Diag）。
+#[uniffi::export]
+pub fn slash_specs_json() -> String {
+    let rows: Vec<serde_json::Value> = moment_core::SLASH_SPECS
+        .iter()
+        .zip(moment_core::SLASH_SOURCE_SPECS)
+        .map(|(s, src)| {
+            serde_json::json!({
+                "act": s.act,
+                "oid": s.oid,
+                "ty": s.ty,
+                "titleKey": s.title_key,
+                "subKey": s.sub_key,
+                "shortcut": s.shortcut,
+                "group": s.group,
+                "kw": s.kw,
+                "py": s.py,
+                "kind": src.kind,
+                "sourceShape": src.source_shape,
+                "sourcePrefix": src.source_prefix,
+                "sourceSuffix": src.source_suffix,
+                "seedKey": src.seed_key,
+            })
+        })
+        .collect();
+    serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_string())
+}
+
 /// 原生阶段 0 自检链：在 dir 内建两库走完写入/读回/检索/
 /// 导出/导入/对账/删除，逐项记 ✓/✗ 并以末行汇总。任何一
 /// 步失败不中断后续独立步（报告完整优先），全过末行
@@ -883,6 +928,112 @@ mod tests {
     }
 
     #[test]
+    fn safe_http_url_ffi_contract() {
+        // 链接白名单双端消费锁（重构 C1）：规则单源在
+        // core safe_http_url，Web 渲染层直消费 core、
+        // 原生经本 FFI 消费——本测锁 FFI 面与 core 面
+        // 逐值相等（防 FFI 层日后加第二份规则/预处理
+        // 分叉），并以正/负对照表锁白名单语义本身。
+        for (input, expect) in [
+            ("https://example.com/a?b=c", "https://example.com/a?b=c"),
+            ("HTTP://EXAMPLE.COM", "HTTP://EXAMPLE.COM"),
+            ("  https://example.com  ", "https://example.com"),
+            ("mailto:a@b.c", "mailto:a@b.c"),
+            ("/docs/page.html", "/docs/page.html"),
+            ("#section", "#section"),
+            ("//example.com/x", "//example.com/x"),
+            ("", ""),
+            // 负对照：危险协议一律置空（双端同判）。
+            ("javascript:alert(1)", ""),
+            ("JaVaScRiPt:alert(1)", ""),
+            ("java\tscript:alert(1)", ""),
+            ("data:text/html;base64,PHNjcmlwdD4=", ""),
+            ("vbscript:msgbox(1)", ""),
+            ("file:///etc/passwd", ""),
+            ("tel:12345", ""),
+        ] {
+            assert_eq!(super::safe_http_url(input.to_string()), expect, "{input}");
+            assert_eq!(
+                super::safe_http_url(input.to_string()),
+                moment_core::safe_http_url(input),
+                "FFI 与 core 分叉: {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn looks_like_math_ffi_contract() {
+        // 公式启发式单源锁（重构 C1）：FFI 面与 core
+        // 面逐值相等，正/负对照覆盖放宽条与旧规各条
+        // （原生摘要剥除改消费本面后与 Web 同判）。
+        for (input, expect) in [
+            ("x", true),
+            ("the", true),
+            ("文字", true),
+            ("αβγ", true),
+            ("E=mc^2", true),
+            ("\\alpha", true),
+            ("3.14", true),
+            ("2x", true),
+            ("", false),
+            ("  ", false),
+            ("a b", false),
+            ("!!!", false),
+            ("5 和 ", false),
+            ("5 USD", false),
+        ] {
+            assert_eq!(
+                super::looks_like_math_expression(input.to_string()),
+                expect,
+                "{input}"
+            );
+            assert_eq!(
+                super::looks_like_math_expression(input.to_string()),
+                moment_core::looks_like_math_expression(input),
+                "FFI 与 core 分叉: {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn slash_specs_json_ffi_contract() {
+        // 斜杠规格单源锁（重构 C1）：FFI JSON 与 core
+        // 表逐项逐字段相等（原生 SlashCmds.all 由此派
+        // 生、Web 直消费 core 表，双端同源同序）。
+        let v: serde_json::Value =
+            serde_json::from_str(&super::slash_specs_json()).unwrap();
+        let rows = v.as_array().unwrap();
+        assert_eq!(rows.len(), moment_core::SLASH_SPECS.len());
+        assert_eq!(rows.len(), 25);
+        for (row, (spec, src)) in rows
+            .iter()
+            .zip(moment_core::SLASH_SPECS.iter().zip(moment_core::SLASH_SOURCE_SPECS))
+        {
+            assert_eq!(row["act"], spec.act);
+            assert_eq!(row["oid"], spec.oid);
+            assert_eq!(row["ty"], spec.ty);
+            assert_eq!(row["titleKey"], spec.title_key);
+            assert_eq!(row["subKey"], spec.sub_key);
+            assert_eq!(row["shortcut"], spec.shortcut);
+            assert_eq!(row["group"], spec.group);
+            assert_eq!(row["kw"], spec.kw);
+            assert_eq!(row["py"], spec.py);
+            assert_eq!(row["kind"], src.kind);
+            assert_eq!(row["sourceShape"], src.source_shape);
+            assert_eq!(row["sourcePrefix"], src.source_prefix);
+            assert_eq!(row["sourceSuffix"], src.source_suffix);
+            assert_eq!(row["seedKey"], src.seed_key);
+        }
+        // 负对照：表内无旧漂移 act 名、hashtag 落位在
+        // highlight 与 codeBlock 之间（项序即面板序）。
+        let acts: Vec<&str> =
+            rows.iter().map(|r| r["act"].as_str().unwrap()).collect();
+        assert!(!acts.contains(&"mathInline"));
+        let pos = |a: &str| acts.iter().position(|x| *x == a).unwrap();
+        assert!(pos("highlight") < pos("hashtag") && pos("hashtag") < pos("codeBlock"));
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -898,6 +1049,9 @@ mod tests {
         // 2026-12-07 P2 链接协议白名单线：新增
         // safe_http_url（60498）一条，其余 32 项逐值
         // 不变（同一导出面重生成、零漂移实证）。
+        // 2026-12-07 重构 C1 规则单源线：新增
+        // looks_like_math_expression / slash_specs_json
+        // 两条（合计 35 项），其余 33 项逐值不变。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -906,6 +1060,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_render_mathml(), 63517);
             assert_eq!(uniffi_moment_ffi_checksum_func_run_phase0_checks(), 34273);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
+            assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);
+            assert_eq!(uniffi_moment_ffi_checksum_func_slash_specs_json(), 61043);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
@@ -1083,6 +1239,55 @@ mod tests {
             .is_err());
         let missing = dir.join("nope.db").to_string_lossy().into_owned();
         assert!(super::MomentLibrary::open_readonly(missing).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn open_renormalizes_stale_stamp_and_reports() {
+        // C3-4 负对照：原生开库须做整库重归一——戳落后
+        // 的库经 MomentLibrary::open 后戳升至现行、报告
+        // 落 meta 供 Swift 记 Diag。旧形态 ffi open 不归
+        // 一，戳永停旧值。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-ffi-renorm-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("lib.sqlite3");
+        {
+            let mut store = moment_storage::Store::open(&db).unwrap();
+            let memo: moment_core::Memo = serde_json::from_str(
+                r#"{"id":"m1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+            )
+            .unwrap();
+            store.upsert_memo(&memo).unwrap();
+            store.set_meta("normalize_version", "0").unwrap();
+        }
+        let lib = super::MomentLibrary::open(
+            db.to_string_lossy().into_owned(),
+        )
+        .unwrap();
+        assert_eq!(
+            lib.get_meta("normalize_version".to_string())
+                .unwrap()
+                .as_deref(),
+            Some(
+                moment_storage::NORMALIZE_VERSION
+                    .to_string()
+                    .as_str()
+            ),
+            "开库归一须升戳"
+        );
+        let report = lib
+            .get_meta("renormalize_last_report".to_string())
+            .unwrap()
+            .expect("renormalize report in meta");
+        assert!(report.contains("changes="), "{report}");
+        assert!(report.contains("quarantined="), "{report}");
+        assert!(!report.contains("error="), "{report}");
+        assert_eq!(lib.memo_count().unwrap(), 1);
+        drop(lib);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -13,6 +13,7 @@ pub mod md;
 pub mod merge;
 pub mod migrate;
 pub mod model;
+pub mod slash_spec;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
@@ -42,6 +43,9 @@ pub use md::{
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
+};
+pub use slash_spec::{
+    slash_source_spec, slash_spec, SlashSourceSpec, SlashSpec, SLASH_SOURCE_SPECS, SLASH_SPECS,
 };
 pub use model::{
     attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,

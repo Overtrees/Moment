@@ -2516,11 +2516,12 @@ if "min(f20, 24) * cmd.iconScale" not in row_seg:
     problems.append("slashRow not scaled")
 if "size: min(f20, 24), weight: .regular" in row_seg:
     problems.append("unscaled slashRow font residue")
-for act in ("heading1", "heading2", "heading3"):
-    row = [ln for ln in model.splitlines()
-           if ('act: "%s"' % act) in ln]
-    if len(row) != 1 or "Icons.textformatSize" not in row[0]:
-        problems.append("%s glyph source forked" % act)
+# C1 规格单源改判：标题三项图标映射收 iconName 单
+# 点（case 三 act 同返 textformatSize），旧逐行表锚
+# 退役；判据不变：单字形源不分叉。
+if model.count("Icons.textformatSize") != 1 \
+        or 'case "heading1", "heading2", "heading3":' not in model:
+    problems.append("heading glyph source forked")
 if problems:
     print("SL166 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -2534,12 +2535,10 @@ else
   bad "SL166 静态锁漂移：$SL166OUT"
 fi
 echo "[167] 公式内容门控放宽（feat_math_gate_loosen：用户 2026-11-30 裁定，纯字母词形也渲染、与原版门控有意分叉；core 谓词行为由 core 测 gate_plain_letters_math_by_ruling / gate_expression_heuristic / split_plain_letters_math_by_ruling / slash_math_placeholder_contract 改判锁守，本组锁三移植面同规不分叉）"
-# MG167-1 三移植面同规：core looks_like_math_
-# expression（渲染门控本体）、Web list.rs
-# looks_like_math（摘要剥除）、原生 MomentHome
-# stripLooksLikeMath（首页摘要剥除）三处须同含
-# 「整串全字母即认定」放宽条；任一面缺失即三面
-# 分叉（渲染认、摘要不剥或反之），红。
+# MG167-1 单源（C1 改判）：core looks_like_math_
+# expression 为唯一实现（含全字母认定放宽条），
+# Web list.rs 直消费、原生 stripLooksLikeMath 经
+# FFI 消费；旧三移植面任一回潮即分叉，红。
 # MG167-2 改判锚点：core 契约测的旧规断言形态
 # （$jdjdjdj$ 判 None）零残留、在位的是 Rich
 # 改判形态——防改判被无声回滚回原版同规。
@@ -2556,13 +2555,20 @@ if "fn gate_plain_letters_math_by_ruling" not in mathml:
     problems.append("core ruling test missing")
 if "fn split_plain_letters_math_by_ruling" not in mathml:
     problems.append("core split ruling test missing")
-if "v.chars().all(|c| c.is_alphabetic())" not in weblist:
-    problems.append("web list gate port not synced")
+# C1 单源改判（2026-12-07）：Web 摘要剥除直消费
+# core 谓词、原生经 FFI 消费，旧两移植面退役——锁
+# 消费接线在位 + 移植规则零残留（负对照）。
+if "moment_core::looks_like_math_expression(&inner)" not in weblist:
+    problems.append("web list not consuming core gate")
+if "fn looks_like_math(" in weblist:
+    problems.append("web list gate port residue")
 seg = home[home.index("static func stripLooksLikeMath"):]
 seg = seg[:seg.index("\n    }\n") + 6] \
     if "\n    }\n" in seg else seg
-if "allSatisfy({ $0.isLetter })" not in seg:
-    problems.append("swift home gate port not synced")
+if "looksLikeMathExpression(expr: expr)" not in seg:
+    problems.append("swift home not consuming ffi gate")
+if "allSatisfy({ $0.isLetter })" in home:
+    problems.append("swift home gate port residue")
 if 'gate("$jdjdjdj$"), "None"' in md \
         or 'gate("$abc$"), "None"' in md:
     problems.append("stale pre-ruling gate assertions in md contract")
@@ -2575,7 +2581,7 @@ print("MG167 OK")
 PYEOF
 )
 if [ "$MG167OUT" = "MG167 OK" ]; then
-  ok "MG167-1 门控三移植面同规（core 谓词 + Web 摘要剥除 + 原生首页摘要剥除同含全字母认定条）"
+  ok "MG167-1 门控单源（core 谓词唯一实现 + Web 直消费 + 原生 FFI 消费，移植面零残留）"
   ok "MG167-2 改判锚点（core 契约测旧规 None 形态零残留、Rich 改判形态在位）"
 else
   bad "MG167 静态锁漂移：$MG167OUT"

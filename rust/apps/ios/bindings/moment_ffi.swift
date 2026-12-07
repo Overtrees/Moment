@@ -1236,6 +1236,21 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     }
 }
 /**
+ * 公式内容启发式单源直出（重构 C1）：core
+ * `looks_like_math_expression` 为唯一实现——Web 渲染
+ * 门控与摘要剥除直接消费 core，原生首页摘要剥除
+ * （MomentHomeDerive.stripLooksLikeMath）此前是第三
+ * 份同规移植（Unicode 字母类与字素切分口径与 Rust
+ * 有细差），现改经本函数消费，规则只此一份。
+ */
+public func looksLikeMathExpression(expr: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_looks_like_math_expression(
+        FfiConverterString.lower(expr),$0
+    )
+})
+}
+/**
  * md 源段落分类（core::md 单点口径，与 Web 预览门控同一
  * 判据）：返回分类标识字符串——none（不转预览）/ code /
  * rich / callout / list / table / heading / quote /
@@ -1317,6 +1332,21 @@ public func safeHttpUrl(url: String) -> String {
     )
 })
 }
+/**
+ * 斜杠规格表单源直出（重构 C1）：core `SLASH_SPECS`
+ * 逐项序列化为 JSON 数组（字段 act/oid/ty/titleKey/
+ * subKey/shortcut/group/kw/py/kind/sourceShape/
+ * sourcePrefix/sourceSuffix/seedKey，项序即面板默认
+ * 序）。Web 直接消费 core 表，原生 SlashCmds.all 解
+ * 码本 JSON 派生（图标名平台映射留在原生侧）。序列
+ * 化失败回 "[]"（消费方据此走空表兜底并记 Diag）。
+ */
+public func slashSpecsJson() -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_slash_specs_json($0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1332,6 +1362,9 @@ private var initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_moment_ffi_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_looks_like_math_expression() != 21206) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_classify() != 9200) {
         return InitializationResult.apiChecksumMismatch
@@ -1349,6 +1382,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_slash_specs_json() != 61043) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {

@@ -4,52 +4,29 @@
 
 use super::*;
 
-/// 动作 / 图标名 / 标题键 / 副标题键 / 快捷键标记 / 分组
-/// （0 基础、1 媒体）。行内命令（bold 等）由 JS 桥就地执行。
-pub(super) struct SlashCmd {
-    pub(super) act: &'static str,
-    /// 原版 commands.js 的 id（最近使用按它存 localStorage）
-    pub(super) oid: &'static str,
-    /// 原版 commands.js 的 type（过滤 haystack 的一员，
-    /// 原版 slash-model.js 口径：title+sub+kw+type+拼音）
-    pub(super) ty: &'static str,
-    pub(super) icon: &'static str,
-    pub(super) title: &'static str,
-    pub(super) sub: &'static str,
-    pub(super) shortcut: &'static str,
-    pub(super) group: u8,
-    /// 原版 keywords（搜索全集的一部分，含中文词）
-    pub(super) kw: &'static str,
-    /// 原版 pinyin 首字母
-    pub(super) py: &'static str,
+/// 斜杠命令规格单源（重构 C1）：act/oid/ty/文案键/
+/// 快捷键/分组/过滤词/命令族/源码构造数据全在 core
+/// `SLASH_SPECS` 一份表，Web 直接消费、iOS 经 FFI
+/// `slash_specs_json` 派生——旧双端逐项移植表退役。
+/// 图标名为平台呈现（Web 自绘 path 名），按 act 在
+/// 本文件映射，不入规格表。
+pub(super) type SlashCmd = moment_core::SlashSpec;
+pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;
+
+/// Web 图标名映射（act → icons.rs 图形名）。
+pub(super) fn slash_icon(act: &'static str) -> &'static str {
+    // 多数项图标名与 act 同名，只列例外（未知 act
+    // 回落同名，icons.rs 无此名时呈现空图形——规格
+    // 新增项漏登记由 §68/core 表形测先红）。
+    match act {
+        "heading1" => "heading",
+        "bulletList" => "list",
+        "numberList" => "olist",
+        "mathBlock" => "formula",
+        "musicCard" => "music",
+        other => other,
+    }
 }
-pub(super) const SLASH_CMDS: &[SlashCmd] = &[
-    SlashCmd { act: "heading1", icon: "heading", title: "slash.heading1", sub: "slash.heading1_sub", shortcut: "# ", group: 0, oid: "heading", ty: "heading", kw: "h1 heading 标题 一级", py: "bt1" },
-    SlashCmd { act: "heading2", icon: "heading2", title: "slash.heading2", sub: "slash.heading2_sub", shortcut: "## ", group: 0, oid: "heading2", ty: "heading", kw: "h2 heading2 标题 二级", py: "bt2" },
-    SlashCmd { act: "heading3", icon: "heading3", title: "slash.heading3", sub: "slash.heading3_sub", shortcut: "### ", group: 0, oid: "heading3", ty: "heading", kw: "h3 heading3 标题 三级", py: "bt3" },
-    SlashCmd { act: "paragraph", icon: "paragraph", title: "slash.paragraph", sub: "slash.paragraph_sub", shortcut: "", group: 0, oid: "paragraph", ty: "paragraph", kw: "p paragraph 文本", py: "wb" },
-    SlashCmd { act: "quote", icon: "quote", title: "slash.quote", sub: "slash.quote_sub", shortcut: "> ", group: 0, oid: "quote", ty: "quote", kw: "q quote 引用", py: "yy" },
-    SlashCmd { act: "todo", icon: "todo", title: "slash.todo", sub: "slash.todo_sub", shortcut: "[ ] ", group: 0, oid: "todo", ty: "todo", kw: "t todo 待办", py: "db" },
-    SlashCmd { act: "divider", icon: "divider", title: "slash.divider", sub: "slash.divider_sub", shortcut: "---", group: 0, oid: "divider", ty: "divider", kw: "d divider 分割线", py: "fgx" },
-    SlashCmd { act: "bold", icon: "bold", title: "slash.bold", sub: "slash.bold_sub", shortcut: "** **", group: 0, oid: "bold", ty: "inline_bold", kw: "b bold 加粗 粗体", py: "jc" },
-    SlashCmd { act: "italic", icon: "italic", title: "slash.italic", sub: "slash.italic_sub", shortcut: "* *", group: 0, oid: "italic", ty: "inline_italic", kw: "i italic 斜体 倾斜", py: "xt" },
-    SlashCmd { act: "highlight", icon: "highlight", title: "slash.highlight", sub: "slash.highlight_sub", shortcut: "== ==", group: 0, oid: "highlight", ty: "inline_highlight", kw: "h highlight 高亮", py: "gl" },
-    SlashCmd { act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq" },
-    SlashCmd { act: "codeBlock", icon: "codeBlock", title: "slash.code_block", sub: "slash.code_block_sub", shortcut: "```", group: 0, oid: "codeBlock", ty: "code_block", kw: "code codeblock 代码块", py: "dmk" },
-    SlashCmd { act: "bulletList", icon: "list", title: "slash.bullet_list", sub: "slash.bullet_list_sub", shortcut: "- ", group: 0, oid: "unorderedList", ty: "unordered_list", kw: "list ul 无序列表 列表", py: "wxl" },
-    SlashCmd { act: "numberList", icon: "olist", title: "slash.number_list", sub: "slash.number_list_sub", shortcut: "1. ", group: 0, oid: "orderedList", ty: "ordered_list", kw: "ol list 有序列表 列表", py: "yxl" },
-    SlashCmd { act: "callout", icon: "callout", title: "slash.callout", sub: "slash.callout_sub", shortcut: "> [!]", group: 0, oid: "callout", ty: "callout", kw: "callout note tip warning 提示 警告", py: "callout" },
-    SlashCmd { act: "link", icon: "link", title: "slash.link", sub: "slash.link_sub", shortcut: "[](url)", group: 0, oid: "link", ty: "inline_link", kw: "l link 链接 超链接", py: "lj" },
-    SlashCmd { act: "code", icon: "code", title: "slash.code", sub: "slash.code_sub", shortcut: "` `", group: 0, oid: "code", ty: "inline_code", kw: "c code 代码 内联", py: "dm" },
-    SlashCmd { act: "strikethrough", icon: "strikethrough", title: "slash.strikethrough", sub: "slash.strikethrough_sub", shortcut: "~~ ~~", group: 0, oid: "strikethrough", ty: "inline_strike", kw: "s strike strikethrough 删除线", py: "scx" },
-    SlashCmd { act: "formula", icon: "formula", title: "slash.formula", sub: "slash.formula_sub", shortcut: "$ $", group: 0, oid: "formula", ty: "inline_formula", kw: "formula math tex 公式 数学", py: "gs" },
-    SlashCmd { act: "mathBlock", icon: "formula", title: "slash.math_block", sub: "slash.math_block_sub", shortcut: "$$", group: 0, oid: "mathBlock", ty: "math_block", kw: "math formula block 公式块 块级", py: "gsk" },
-    SlashCmd { act: "imgTextCard", icon: "imgTextCard", title: "slash.img_text_card", sub: "slash.img_text_card_sub", shortcut: "", group: 1, oid: "imgTextCard", ty: "imgTextCard", kw: "image text card 图文 卡片", py: "twkp" },
-    SlashCmd { act: "imageTextRow", icon: "imageTextRow", title: "slash.image_text_row", sub: "slash.image_text_row_sub", shortcut: "", group: 1, oid: "imageTextRow", ty: "imageTextRow", kw: "image text row 图文 混排 左右", py: "twhp" },
-    SlashCmd { act: "musicCard", icon: "music", title: "slash.music_card", sub: "slash.music_card_sub", shortcut: "", group: 1, oid: "musicCard", ty: "musicCard", kw: "m music 音乐 卡片", py: "yykp" },
-    SlashCmd { act: "image", icon: "image", title: "slash.image", sub: "slash.image_sub", shortcut: "", group: 1, oid: "image", ty: "image", kw: "i image 图片", py: "tp" },
-    SlashCmd { act: "gallery", icon: "gallery", title: "slash.gallery", sub: "slash.gallery_sub", shortcut: "", group: 1, oid: "gallery", ty: "gallery", kw: "g gallery 画廊", py: "hl" },
-];
 
 /// 标题排序（D-3，原版 slash-model.js:20 的
 /// `a.title.localeCompare(b.title, 'zh-Hans-CN')`）：直调
@@ -1184,7 +1161,7 @@ pub(super) fn SlashPanel(
         .unwrap_or((0.0, 0.0, 0.0, 0.0));
     let mut max_content_w: f64 = 240.0;
     for c in SLASH_CMDS.iter() {
-        let title_w = crate::i18n::t(c.title).chars().count() as f64 * 16.0;
+        let title_w = crate::i18n::t(c.title_key).chars().count() as f64 * 16.0;
         let short_w = c.shortcut.chars().count() as f64 * 8.0;
         let mut row_w = 24.0 + 10.0 + title_w + (if short_w > 0.0 { 8.0 + short_w } else { 0.0 }) + 22.0;
         if c.group > 0 {
@@ -1307,7 +1284,7 @@ pub(super) fn SlashPanel(
         aria: String,
     }
     fn slash_row_aria(c: &SlashCmd) -> String {
-        let mut parts = vec![crate::i18n::t(c.title), crate::i18n::t(c.sub)];
+        let mut parts = vec![crate::i18n::t(c.title_key), crate::i18n::t(c.sub_key)];
         if !c.shortcut.is_empty() {
             parts.push(format!(
                 "{} {}",
@@ -1325,8 +1302,8 @@ pub(super) fn SlashPanel(
             .filter(|c| {
                 let hay = format!(
                     "{} {} {} {} {}",
-                    crate::i18n::t(c.title),
-                    crate::i18n::t(c.sub),
+                    crate::i18n::t(c.title_key),
+                    crate::i18n::t(c.sub_key),
                     c.kw,
                     c.ty,
                     c.py
@@ -1337,12 +1314,12 @@ pub(super) fn SlashPanel(
             .collect();
         hits.sort_by(|a, b| {
             let starts = |c: &SlashCmd| {
-                let tk = format!("{} {}", crate::i18n::t(c.title), c.kw).to_lowercase();
+                let tk = format!("{} {}", crate::i18n::t(c.title_key), c.kw).to_lowercase();
                 (tk.starts_with(&q) || c.py.starts_with(&q)) as u8
             };
             starts(b)
                 .cmp(&starts(a))
-                .then_with(|| slash_title_cmp(&crate::i18n::t(a.title), &crate::i18n::t(b.title)))
+                .then_with(|| slash_title_cmp(&crate::i18n::t(a.title_key), &crate::i18n::t(b.title_key)))
         });
         for (i, c) in hits.into_iter().enumerate() {
             rows.push(SRow { head: None, cmd: Some(c), sel: i == 0, recent: false, cidx: next_cidx, aria: slash_row_aria(c) });
@@ -1434,19 +1411,19 @@ pub(super) fn SlashPanel(
                             }
                         },
                         span { class: "slash-row-icon",
-                            crate::icons::Icon { name: c.icon.to_string(), size: 20, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
+                            crate::icons::Icon { name: slash_icon(c.act).to_string(), size: 20, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
                         }
                         span { class: "slash-row-copy",
                             span { class: "slash-row-title",
                                 span { class: "slash-row-title-text",
-                                    SlashHl { text: crate::i18n::t(c.title), q: q.clone() }
+                                    SlashHl { text: crate::i18n::t(c.title_key), q: q.clone() }
                                 }
                                 if row.recent {
                                     span { class: "slash-recent-pill", "aria-label": "{crate::i18n::t(\"slash.recent\")}", "{crate::i18n::t(\"slash.recent_pill\")}" }
                                 }
                             }
                             span { class: "slash-row-subtitle",
-                                SlashHl { text: crate::i18n::t(c.sub), q: q.clone() }
+                                SlashHl { text: crate::i18n::t(c.sub_key), q: q.clone() }
                             }
                         }
                         if !c.shortcut.is_empty() {
@@ -1549,8 +1526,8 @@ pub(super) fn MdApplyBar(
                 button {
                     class: "md-apply-btn",
                     "data-act": "{c.act}",
-                    title: "{crate::i18n::t(c.title)}",
-                    "aria-label": "{crate::i18n::t(c.title)}",
+                    title: "{crate::i18n::t(c.title_key)}",
+                    "aria-label": "{crate::i18n::t(c.title_key)}",
                     onpointerdown: {
                         let act = c.act;
                         move |e: Event<PointerData>| {
@@ -1568,7 +1545,7 @@ pub(super) fn MdApplyBar(
                             });
                         }
                     },
-                    crate::icons::Icon { name: c.icon.to_string(), size: 18, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
+                    crate::icons::Icon { name: slash_icon(c.act).to_string(), size: 18, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
                 }
             }
         }

@@ -217,7 +217,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "33 项 checksum 双向一致（改导出面未重生 bindings 会在此红）"
+  ok "35 项 checksum 双向一致（C1 +2：looks_like_math_expression/slash_specs_json）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -772,14 +772,20 @@ fi
 # 存键 + 计算属性解析面在位（与 Web 存键同构）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 计数沿革：24 → 25（2026-12-04 hashtag 恢复，restore_hashtag_20261204；新项专锁见 [224] HT224）。
-SLSEG=$(awk '/^enum SlashCmds/,/^    \]$/' "$EMODELALL")
-if [ "$(echo "$SLSEG" | grep -c 'titleLangKey: "slash\.')" = 25 ] \
-   && [ "$(echo "$SLSEG" | grep -c 'subLangKey: "slash\.')" = 25 ] \
+# C1 规格单源改判（2026-12-07）：25 项文案键本体迁
+# core slash_spec.rs，原生经 FFI slashSpecsJson 派生；
+# 本锁改判为 core 表 25 组键 + 原生派生接线 + Lang.t
+# 解析面（判据意图不变：存键不存文、随语言重演算）。
+CORESPEC=../../../crates/core/src/slash_spec.rs
+if [ "$(grep -c 'title_key: "slash\.' "$CORESPEC")" = 25 ] \
+   && [ "$(grep -c 'sub_key: "slash\.' "$CORESPEC")" = 25 ] \
+   && has 'let json = slashSpecsJson()' "$EMODELALL" \
+   && has 'titleLangKey: r.titleKey' "$EMODELALL" \
    && has 'var title: String { Lang.t(titleLangKey) }' "$EMODELALL" \
    && has 'var sub: String { Lang.t(subLangKey) }' "$EMODELALL"; then
-  ok "I4 斜杠表 25 项已存键（titleLangKey/subLangKey + Lang.t 解析面）"
+  ok "I4 斜杠表 25 项规格单源派生（core 存键 + FFI 派生 + Lang.t 解析面）"
 else
-  bad "I4 斜杠表换键不全（25 组键字段与解析面须齐备）"
+  bad "I4 斜杠表规格派生不全（core 25 组键 + FFI 派生接线 + 解析面须齐备）"
 fi
 # AUD-C-04：EditorView 头部须有 LangStore 观察声明
 # （编辑器整树含斜杠面板随语言重演算）。

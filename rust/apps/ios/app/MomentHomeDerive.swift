@@ -375,24 +375,6 @@ extension MemoItem {
         return (48...57).contains(v)
     }
 
-    /// CJK 文字 / 全角标点（与 core `mathml::has_cjk` 同规，
-    /// 供公式启发式的数字条排除价格句一类候选）。
-    static func stripIsCJK(_ ch: Character) -> Bool {
-        guard ch.unicodeScalars.count == 1,
-              let sv = ch.unicodeScalars.first?.value else {
-            return false
-        }
-        switch sv {
-        case 0x3000...0x303F, 0x3040...0x30FF,
-             0x3400...0x4DBF, 0x4E00...0x9FFF,
-             0xF900...0xFAFF, 0xFF00...0xFFEF,
-             0x20000...0x2FA1F:
-            return true
-        default:
-            return false
-        }
-    }
-
     /// 脚注定义（仅行首）→ 整段删除。
     static func stripFootnoteDef(_ c: [Character], _ i: Int)
         -> StripMatch? {
@@ -701,51 +683,14 @@ extension MemoItem {
         return String(out)
     }
 
-    /// Web looksLikeMathExpression。与 core
-    /// `looks_like_math_expression` 同规（本函数是该谓词在
-    /// 首页摘要剥除面的移植，三处必须同步改、勿留分叉）。
-    /// 2026-11-30 用户裁定放宽：整串全由 Unicode 字母构成
-    /// 即认定（纯字母词形也算公式），与原版有意分叉——与
-    /// core 同步落此条。
+    /// 公式内容启发式（重构 C1 单源）：规则唯一实现
+    /// 在 core `looks_like_math_expression`，经 FFI 直
+    /// 出消费——旧 Swift 同规移植退役（其 Unicode 字
+    /// 母类 isLetter 与 Rust is_alphabetic、字素切分
+    /// 与标量切分在生僻字符上有细差，归一后与 Web
+    /// 渲染门控/摘要剥除逐字同判）。
     static func stripLooksLikeMath(_ expr: String) -> Bool {
-        let v = expr.trimmingCharacters(
-            in: .whitespacesAndNewlines)
-        if v.isEmpty { return false }
-        let chars = Array(v)
-        func isASCIILetter(_ ch: Character) -> Bool {
-            guard let x = ch.asciiValue else { return false }
-            return (65...90).contains(x)
-                || (97...122).contains(x)
-        }
-        if chars.count == 1 && isASCIILetter(chars[0]) {
-            return true
-        }
-        // 裁定放宽条（与 core 同步）：整串全字母即认定。
-        if chars.allSatisfy({ $0.isLetter }) {
-            return true
-        }
-        // 数字条（与 core P3-2 同步）：含 ASCII 数字时须无
-        // 空白、无 CJK 文字——只认 `$3.14$` / `$2x$` 这类
-        // 紧凑形态，价格句 `$5 和 $6` 的候选 `5 和 ` 出局。
-        if chars.contains(where: stripIsASCIIDigit),
-           !chars.contains(where: { $0.isWhitespace }),
-           !chars.contains(where: stripIsCJK) {
-            return true
-        }
-        for (idx, ch) in chars.enumerated() {
-            if ch == "\\", idx + 1 < chars.count,
-               isASCIILetter(chars[idx + 1]) {
-                return true
-            }
-            if "=+-*/^_{}<>".contains(ch) { return true }
-            if ch.unicodeScalars.count == 1,
-               let sv = ch.unicodeScalars.first?.value,
-               (0x03B1...0x03C9).contains(sv)
-                || (0x0391...0x03A9).contains(sv) {
-                return true
-            }
-        }
-        return false
+        looksLikeMathExpression(expr: expr)
     }
 
     /// $…$ 行内公式（Web strip_math_inline）：未

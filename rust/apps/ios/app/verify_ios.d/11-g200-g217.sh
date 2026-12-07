@@ -1327,15 +1327,17 @@ fi
 # （fix_recycle_footprint_content 内容载荷
 # 面），合计 32。
 # 2026-12-07 改判：safe_http_url +1（P2 链接
-# 协议白名单、core 单源直出），合计 33。
+# 协议白名单、core 单源直出），合计 33；
+# 同日 C1 规则单源 +2（looks_like_math_expression/
+# slash_specs_json），合计 35。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 33 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 33）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 35 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 35）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
 fi
@@ -4468,9 +4470,12 @@ fi
 echo "[224] 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版定义 inline_hashtag ['#','']——选区加 # 前缀、无选区 #+种子文，产出纯文本 #标签，与首页标签扫描派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 I4 改判 24 → 25 同批；搜索值映射经 storage/FFI 实测现行已覆盖（带 # 只命中带标签篇、不带 # 按值命中、编辑收敛），断言在 storage hashtag_search_tests、本组只锁菜单/分发/执行/图标/五语键面）"
 # HT224-1 定义面：命令表条目全字段（act/oid/
 # ty/icon/文案键）在位。
-if has 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag"' "$EMODELALL" \
-   && has 'icon: Icons.number, titleLangKey: "slash.hashtag", subLangKey: "slash.hashtag_sub"' "$EMODELALL"; then
-  ok "HT224-1 斜杠表 hashtag 条目在位（inline_hashtag + number 图标 + 五语文案键）"
+# C1 规格单源改判：条目本体在 core slash_spec.rs，
+# 原生只留图标映射 + FFI 派生（判据不变）。
+if has 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub"' ../../../crates/core/src/slash_spec.rs \
+   && has 'case "hashtag": return Icons.number' "$EMODELALL" \
+   && has 'let json = slashSpecsJson()' "$EMODELALL"; then
+  ok "HT224-1 斜杠表 hashtag 条目在位（core 规格 + number 图标映射 + FFI 派生）"
 else
   bad "HT224-1 斜杠表 hashtag 条目缺失或字段漂移"
 fi
@@ -7046,35 +7051,29 @@ for act in ['"heading1"', '"heading2"', '"heading3"',
             '"hashtag"', '"link"', '"code"',
             '"formula"', '"strikethrough"']:
     need("RD253-7 act:" + act, act in cmddefs)
-# RD253-8 双端斜杠表契约（2026-12-07 P2 统一）：
-# iOS 表是 Web SLASH_CMDS 的逐项移植面，此前
-# act 名（mathInline↔formula）与表内位置两处漂
-# 移、无端到端判据。此处直读两端源、逐项比对
-# act/oid/ty 三元组与标题键序列（顺序即面板顺
-# 序，漂移即红；2026-12-07 实测两端各 25 项，
-# 不写死条数以避再漂）；icon 为平台映射差异（SF
-# Symbol vs 自绘 path），不入判据。
-def _body(src, head, stop):
-    i = src.find(head)
-    if i < 0:
-        return ""
-    j = src.find(stop, i)
-    return src[i:j if j > 0 else len(src)]
-web_body = _body(rd("../../web/src/editor/render.rs"),
-                 "const SLASH_CMDS", "];")
-cmd_body = _body(cmddefs, "static let all", "\n    ]")
-need("RD253-8 web-source", bool(web_body))
+# RD253-8 斜杠规格单源契约（C1 改判，2026-12-07）：
+# 规格本体只在 core slash_spec.rs 一份表；Web
+# render.rs 直消费 SLASH_SPECS、原生 SlashCmds 经
+# FFI slashSpecsJson 派生（旧双表逐项比对退役）。
+# 锁：core 表 25 项 act/oid/ty 三元组与标题键序
+# （顺序即面板序）、双端消费接线在位、双端旧表
+# 字面零残留（负对照）；icon 平台映射不入判据。
+core_spec = rd("../../../crates/core/src/slash_spec.rs")
+need("RD253-8 core-source", bool(core_spec))
 tri = r'act:\s*"([^"]+)".*?oid:\s*"([^"]+)".*?ty:\s*"([^"]+)"'
-web_tri = re.findall(tri, web_body)
-ios_tri = re.findall(tri, cmd_body)
-need("RD253-8 triples",
-     len(web_tri) >= 20 and web_tri == ios_tri)
-web_ti = re.findall(r'title:\s*"(slash\.[^"]+)"', web_body)
-ios_ti = re.findall(r'titleLangKey:\s*"(slash\.[^"]+)"', cmd_body)
-need("RD253-8 title-keys", web_ti == ios_ti)
-if web_tri != ios_tri:
-    print("RD253 acts web=%s ios=%s" % ([t[0] for t in web_tri],
-                                        [t[0] for t in ios_tri]))
+core_tri = re.findall(tri, core_spec)
+need("RD253-8 triples", len(core_tri) == 25)
+core_ti = re.findall(r'title_key:\s*"(slash\.[^"]+)"', core_spec)
+need("RD253-8 title-keys", len(core_ti) == 25)
+web_render = rd("../../web/src/editor/render.rs")
+need("RD253-8 web-consume",
+     "const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;"
+     in web_render)
+need("RD253-8 ios-consume",
+     "let json = slashSpecsJson()" in cmddefs)
+need("RD253-8 old-tables-gone",
+     'act: "heading1", icon:' not in web_render
+     and '.init(act: "heading1"' not in cmddefs)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
