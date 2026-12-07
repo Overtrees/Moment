@@ -1452,7 +1452,9 @@
     const t = e.target;
     canvasPressOnCanvas = !!t && !!t.closest
       && !t.closest('[data-bid]') && !t.closest('.blk-wrap')
-      && (t.classList && (t.classList.contains('editor-body') || t.classList.contains('editor-column')));
+      && (t.classList && (t.classList.contains('editor-body')
+          || t.classList.contains('editor-column')
+          || t.classList.contains('editor-pad')));
     canvasPressDetailBg = false;
     if (!canvasPressOnCanvas && isDetailBgTarget(t)) {
       // 头部排除（几何口径）：头部坞 .editor-title-dock 是
@@ -1475,57 +1477,69 @@
       canvasTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
     }
   }, true);
-  // AL-7：MD 渲染态下半空白 / 块间空白 → 下方一行行首
-  // （对齐 iOS focusBelowMd 与 DESIGN「点该块下方一行或其
-  // 下半空白」）。不改 render.rs：对 .md-hit 做点击 Y 命中；
-  // 块间空白在 canvas 路由就近解析。落点复用 focusBlock +
-  // __mnFocus(AtMount) / insertPara after（无段则新建）。
-  function mdHitBids(hit) {
-    if (!hit || !hit.getAttribute) return [];
-    return (hit.getAttribute('data-bids') || '').split(',').map((s) => s.trim()).filter(Boolean);
-  }
-  function mdHitFirstBid(hit) {
-    const b = mdHitBids(hit);
-    return b.length ? b[0] : null;
-  }
-  function mdHitLastBid(hit) {
-    const b = mdHitBids(hit);
-    return b.length ? b[b.length - 1] : null;
-  }
-  function mdHitNextUnit(hit) {
-    const body = root.querySelector('.editor-body');
-    if (!body || !hit) return null;
-    const nodes = Array.from(body.querySelectorAll('.md-hit, [data-bid]'));
-    for (const el of nodes) {
-      if (el === hit || hit.contains(el)) continue;
-      if (el.closest && el.closest('.md-hit') && !(el.classList && el.classList.contains('md-hit'))) continue;
-      if (hit.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) return el;
+  // AL-7：单元下方空白 → 下一单元行首。渲染态 MD 块与
+  // 普通块统一（2026-12-07 实测修正）。
+  //
+  // 旧口径只认 .md-hit：普通段落（run-host）下缘点击落
+  // 空，canvasFocusRoute 末尾 return false，浏览器默认
+  // 把焦点清到 body（实测 act=BODY、anchor 无 data-bid
+  // 祖先、off=9）。用户侧表现为「点正文空白，光标没了」。
+  // 现按「顶层单元」统一解析：md-hit（data-bids）与承载
+  // data-bid 的 run-host 同权，落点复用 focusBlock +
+  // __mnFocus(AtMount) / insertPara after。
+  function unitEls(scope) {
+    const host = scope || root.querySelector('.editor-body');
+    if (!host) return [];
+    const out = [];
+    for (const el of Array.from(host.children)) {
+      if (el.nodeType !== 1) continue;
+      if (el.classList.contains('md-hit')
+          || el.hasAttribute('data-bid')
+          || el.querySelector('[data-bid]')) out.push(el);
     }
-    return null;
+    return out;
   }
-  function focusBelowMdHit(hit) {
-    const fromBid = mdHitLastBid(hit);
+  function unitBids(unit) {
+    if (!unit || !unit.getAttribute) return [];
+    const raw = unit.getAttribute('data-bids')
+      || unit.getAttribute('data-bid') || '';
+    if (raw) {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    // 一个 run-host 可承载多段（同一宿主的连续行），须取
+    // 全部——fromBid 用末个，否则 insertPara 会锚到宿主首
+    // 段、把焦点打到已存在的段而非新建。
+    return Array.from(unit.querySelectorAll('[data-bid]'))
+      .map((e) => e.getAttribute('data-bid'))
+      .filter(Boolean);
+  }
+  function unitNext(unit) {
+    if (!unit || !unit.parentElement) return null;
+    const list = unitEls(unit.parentElement);
+    const i = list.indexOf(unit);
+    return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
+  }
+  function focusBidHead(bid) {
+    dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
+    if (typeof window.__mnFocusAtMount === 'function') window.__mnFocusAtMount(bid, 0);
+    else if (typeof window.__mnFocus === 'function') window.__mnFocus(bid, 0);
+  }
+  function focusBelowUnit(unit) {
+    const bids = unitBids(unit);
+    const fromBid = bids.length ? bids[bids.length - 1] : null;
     if (!fromBid) return false;
-    const next = mdHitNextUnit(hit);
-    if (next && next.classList && next.classList.contains('md-hit')) {
-      const toBid = mdHitFirstBid(next);
-      if (!toBid) return false;
-      dioxus.send(JSON.stringify({ op: 'focusBlock', id: toBid }));
-      if (typeof window.__mnFocusAtMount === 'function') window.__mnFocusAtMount(toBid, 0);
-      else if (typeof window.__mnFocus === 'function') window.__mnFocus(toBid, 0);
-      mnNote('md below ' + fromBid + ' -> ' + toBid);
-      return true;
-    }
-    if (next && next.getAttribute && next.getAttribute('data-bid')) {
-      const atomic = !!(next.closest && (next.closest('.atomic') || (next.closest('.blk-wrap') && !hostOf(next).isContentEditable && !next.isContentEditable)));
-      if (!atomic) {
-        const toBid = next.getAttribute('data-bid');
-        if (typeof window.__mnFocus === 'function') window.__mnFocus(toBid, 0);
-        dioxus.send(JSON.stringify({ op: 'focusBlock', id: toBid }));
-        mnNote('md below ' + fromBid + ' -> ' + toBid);
+    const next = unitNext(unit);
+    if (next) {
+      const nb = unitBids(next);
+      const atomic = !!(next.closest('.atomic')
+          || (next.classList.contains('blk-wrap')
+              && !next.isContentEditable));
+      if (!atomic && nb.length) {
+        focusBidHead(nb[0]);
+        mnNote('md below ' + fromBid + ' -> ' + nb[0]);
         return true;
       }
-      // 下一段为原子块：卡后插段口径强制新建（对齐 iOS trailing）
+      // 下一单元无文本面（卡片等原子块）：卡后插段（对齐 iOS trailing）
       dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after', kind: 'card' }));
       mnNote('md below ' + fromBid + ' -> new (before atomic)');
       return true;
@@ -1534,20 +1548,21 @@
     mnNote('md below ' + fromBid + ' -> insertPara');
     return true;
   }
-  function mdHitGapAt(scope, clientY) {
+  function unitGapAt(scope, clientY) {
     if (!scope) return null;
-    const hits = Array.from(scope.querySelectorAll('.md-hit'));
+    const units = unitEls(scope);
     let best = null;
     let bestBottom = -Infinity;
-    for (const h of hits) {
-      const r = h.getBoundingClientRect();
+    for (const u of units) {
+      const r = u.getBoundingClientRect();
+      if (r.height <= 0) continue;
       if (r.bottom <= clientY + 0.5 && r.bottom > bestBottom) {
-        best = h;
+        best = u;
         bestBottom = r.bottom;
       }
     }
     if (!best) return null;
-    const next = mdHitNextUnit(best);
+    const next = unitNext(best);
     if (next) {
       const nt = next.getBoundingClientRect().top;
       if (clientY >= nt - 0.5) return null;
@@ -1562,8 +1577,12 @@
     if (!body) return false;
     const t = e.target;
     const viaDetailBg = isDetailBgTarget(t);
+    // 末块下方空白落在 .editor-pad（body 的外层 padding 带），
+    // 不含 .editor-body/.editor-column——2026-12-07 实测：
+    // 该点位早退导致「末块下缘点击不新建段、焦点落回末块首」。
+    const onPad = !!(t.classList && t.classList.contains('editor-pad'));
     let scope = null;
-    if (t === body || viaDetailBg) {
+    if (t === body || viaDetailBg || onPad) {
       const cols = Array.from(body.querySelectorAll(':scope > .editor-column'));
       if (!cols.length) {
         scope = body;
@@ -1588,9 +1607,9 @@
     if (!scope) return false;
     // AL-7 块间空白：落在某 .md-hit 底缘与下一单元顶缘之间
     // → 下方一行行首（不再误走文末末单元）。
-    const gapHit = mdHitGapAt(scope, e.clientY);
+    const gapHit = unitGapAt(scope, e.clientY);
     if (gapHit) {
-      focusBelowMdHit(gapHit);
+      focusBelowUnit(gapHit);
       return true;
     }
     let units = Array.from(scope.querySelectorAll('[data-bid]'));
@@ -1626,7 +1645,7 @@
     e.preventDefault();
     e.stopPropagation();
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-    focusBelowMdHit(hit);
+    focusBelowUnit(hit);
   }, true);
 
   // pointerup 主路（手势内同步落焦）：pointerdown 记下的
