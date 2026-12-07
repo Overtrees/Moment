@@ -77,14 +77,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `eed8f4d225`**（部署树 HEAD `7f76f7b`，
-  deployment `88c105d7`）：重构 Phase 0 合入批——基线量测
-  （复用率 11.2%）、编辑页特征探针（104 断言，15 红定性出
-  新真缺陷 7 类）、MD 交互 P0 两件根治（/code 围栏坐标系
-  统一、--- divider 承接段）随批上线，verify_live 全等 +
-  消费方五探针全绿。上一戳 `a878793d7b` 为 below-mid
-  落点批补部署。部署账见 `deploy_web_phase0_20261207.md`
-  （前批 `deploy_web_below_mid_20261207.md`）。
+- **Web 生产现行戳 `eaa624a2f2`**（部署树 HEAD `237749e`，
+  deployment `ad5811e4`）：重构波次 1 合入批——C1 规则单源
+  （looks_like_math 归一、斜杠规格下沉 core、FFI 契约
+  33→35）、C3 数据面四根治三销账、卫生清零（垃圾出仓、
+  lang 重复键硬门、D-1 销账），verify_live 全等 + 消费方
+  四探针全绿、斜杠红绿与基线一致。上一戳 `eed8f4d225`
+  为 Phase 0 批。部署账见 `deploy_web_wave1_20261207.md`
+  （前批 `deploy_web_phase0_20261207.md`）。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`
