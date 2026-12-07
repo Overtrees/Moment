@@ -1,4 +1,4 @@
-// 专用探针：常驻横幅近实底 + 阴影 + 编辑页底部避让
+// 专用探针：常驻横幅近实底 + 无黄边无黑影 + 编辑页底部避让
 // （fix_ephemeral_banner，2026-12-07）。
 // 病史：无痕/临时会话横幅（.storage-readonly-banner 四支
 // 共用一 class）底色 --glass-overlay-bg 玻璃段 0.84 太透
@@ -7,8 +7,8 @@
 // 压住末段滚不出（用户真机实报）。
 // 修复：① panels.css 横幅作用域覆写底色近实（浅 0.97 /
 // 深 0.98，reduced-transparency 0.98/0.99 与 base.css
-// 逐值同）+ box-shadow var(--glass-overlay-shadow, 回退
-// 值)；② main.rs 横幅在场量测观察器写 body.mn-banner-
+// 逐值同），边框 --glass-overlay-border、box-shadow
+// none（2026-12-07 真机改判去黄边与阴影黑块）；② main.rs 横幅在场量测观察器写 body.mn-banner-
 // present + --mn-banner-h（实测高），editor.css 在场时
 // .editor-pad 底部内距 += 横幅高 + lift + 16（lift 消费
 // 槽位协调器 --mn-bottom-slot-lift 同源，协调器不动、
@@ -16,7 +16,7 @@
 // 行（event→present/bannerH/lift/avoid→verdict+why）。
 // 本探针锁：
 //  ① 横幅在场：computed 背景 alpha ≥0.95（浅/深两档）、
-//     box-shadow 非 none、z-index 3900；
+//     box-shadow none、边框非警告黄、z-index 3900；
 //  ② 避让量：pad 底部内距 == 基线 + 横幅高 + lift + 16；
 //     编辑页滚到底末块 rect 底边在横幅顶之上；
 //  ③ 更新条同场：lift 生效、横幅与更新条 rect 零重叠、
@@ -125,6 +125,7 @@ const state = () => page.evaluate(() => {
     banner: rect(banner),
     bannerBg: bcs ? bcs.backgroundColor : null,
     bannerShadow: bcs ? bcs.boxShadow : null,
+    bannerBorder: bcs ? bcs.borderTopColor : null,
     bannerZ: bcs ? bcs.zIndex : null,
     swupd: rect(swupd),
     last: rect(last),
@@ -180,7 +181,8 @@ await page.waitForTimeout(300);
 st = await state();
 L('横幅在场', JSON.stringify(st.banner), 'bg', st.bannerBg, 'shadow', st.bannerShadow, 'pad', st.padBottom);
 ok('① 浅色背景 alpha ≥0.95（近实底）', alphaOf(st.bannerBg) >= 0.95, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
-ok('① box-shadow 非 none', !!st.bannerShadow && st.bannerShadow !== 'none', st.bannerShadow);
+ok('① box-shadow none（无黑块）', st.bannerShadow === 'none', st.bannerShadow);
+ok('① 边框非警告黄', st.bannerBorder !== 'rgb(255, 149, 0)', st.bannerBorder);
 ok('① z-index 3900 不变', st.bannerZ === '3900', `z=${st.bannerZ}`);
 ok('⑥ 编辑页绘制序：中心命中横幅本体（不被编辑器层压）', st.hitBanner === true, `hitBanner=${st.hitBanner}`);
 ok('⑥ 横幅不在 .page-current 层叠上下文内', st.bannerInPageCurrent === false, `inPageCurrent=${st.bannerInPageCurrent}`);
@@ -198,7 +200,8 @@ await page.emulateMedia({ colorScheme: 'dark' });
 await page.waitForTimeout(300);
 st = await state();
 ok('① 深色背景 alpha ≥0.95', alphaOf(st.bannerBg) >= 0.95, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
-ok('① 深色 box-shadow 非 none', !!st.bannerShadow && st.bannerShadow !== 'none', st.bannerShadow);
+ok('① 深色 box-shadow none（无黑块）', st.bannerShadow === 'none', st.bannerShadow);
+ok('① 深色边框非警告黄', st.bannerBorder !== 'rgb(255, 149, 0)', st.bannerBorder);
 await page.emulateMedia({ colorScheme: 'light' });
 await page.waitForTimeout(300);
 

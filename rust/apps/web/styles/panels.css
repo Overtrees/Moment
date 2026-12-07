@@ -452,10 +452,12 @@
    无 backdrop-filter 提实值逐值同），reduced-
    transparency 下再提至 0.98 / 0.99（与 base.css 该段
    逐值同，用户偏好不被本覆写压低）；其余玻璃浮层令牌
-   不动。阴影走 --glass-overlay-shadow——该令牌全仓从
-   未定义（卡菜单同引、computed 恒 none），故带回退值
-   0 12px 32px rgba(0, 0, 0, 0.18)（与 .home-avatar-
-   menu 同值），令牌日后定义即自动接管。编辑页底部避
+   不动。边框走 --glass-overlay-border、box-shadow
+   none（2026-12-07 真机改判）：旧警告黄边 + 阴影回退
+   值 0 12px 32px rgba(0,0,0,0.18) 在编辑页呈黄框与
+   pill 后黑色圆角块，用户要求去除；与卡菜单等既有
+   浮层同规（--glass-overlay-shadow 未定义、computed
+   none），不自带大面积黑影。编辑页底部避
    让见 editor.css .editor-pad 的 mn-banner-present 段
    （横幅高由 main.rs 量测写入 --mn-banner-h）。
    圆角与卡面同令牌 var(--radius-32)（2026-12-03
@@ -468,14 +470,14 @@
    底部槽位让位（2026-12-01 fix_web_swupd_frame）：本横幅
    与 toast（z 5000）/外壳更新条（z 6000）/救援条（z 6001）
    同槽（左右 16、底 env+16），横幅两行高大于
-   三者、同槽叠加时其警告色边框从上层条背后露出顶边与
-   上圆角成一圈外框（真机实报更新条被黄框包裹）。横幅
+   三者、同槽叠加时其边框从上层条背后露出顶边与
+   上圆角成一圈外框（真机实报更新条被外框包裹）。横幅
    为槽位最低优先级、恒让位：bottom 末项消费外壳槽位
    协调器（index.html）实测写入的 --mn-bottom-slot-lift
    （在场上层占用者最大高度 + 8px 间隙），整条上移至其
    顶之上；无上层占用时变量缺省 0、底距与原口径逐值
    相同。会话横幅（ephemeral/session）同 class 同口径。 */
-.storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.97); position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: var(--radius-32); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); box-shadow: var(--glass-overlay-shadow, 0 12px 32px rgba(0, 0, 0, 0.18)); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
+.storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.97); position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: var(--radius-32); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: none; color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
 @media (prefers-color-scheme: dark) { .storage-readonly-banner { --glass-overlay-bg: rgba(28, 28, 30, 0.98); } }
 @media (prefers-reduced-transparency: reduce) { .storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.98); } }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) { .storage-readonly-banner { --glass-overlay-bg: rgba(28, 28, 30, 0.99); } }
