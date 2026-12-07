@@ -39,6 +39,17 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
 禁固定睡眠）与桥景测试面见第三节。
 
+行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
+cargo 门为 `cargo test --workspace` 全量（ffi/web/
+storage-worker 190 测入门，此前只跑 core+storage）；
+`scripts/verify_gate_hygiene.py` 守密钥通用扫描与
+退役残留段内扫（登记作用域、词边界，禁全域裸词）；
+`tests/l1_manifest.json` 每探针带 `lock_contract`
+（behavior/structure/diag，结构/日志探针不计入行为
+覆盖账），`ios_scenes` 登记 iOS 64 行为景打标
+（release-e2e 16/nightly 38/ondemand 10，真机桥跑）。
+账见 `docs/reports/refactor_behavior_wa_20261207.md`。
+
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
 ——核对五语言包键集一致、样式四模块齐全且拼接顺序
 （tokens→base→editor→panels）、dist 产物齐全、sw.js 版本戳

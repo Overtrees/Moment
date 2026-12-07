@@ -58,8 +58,10 @@ elif [ -n "${MOMENT_BASE:-}" ]; then
   BASE="$MOMENT_BASE"
 else
   if [ "$TIER" = nightly ] || [ "$TIER" = deploy ]; then
-    step "cargo test (core + storage)"
-    (cd rust && TMPDIR=$HOME/.tmp cargo test 2>&1 | tail -3) || FAIL=1
+    step "cargo test (workspace 全量，W-a 起含 ffi/web/worker)"
+    (cd rust && TMPDIR=$HOME/.tmp cargo test --workspace 2>&1 | tail -3) || FAIL=1
+    step "gate hygiene（密钥扫描 + 退役残留段内扫）"
+    python3 scripts/verify_gate_hygiene.py || FAIL=1
     if [ "${MOMENT_SKIP_BUILD:-}" != 1 ]; then
       step "build web"
       MOMENT_SQLITE=1 bash rust/apps/web/build.sh >/dev/null 2>&1 || { echo "BUILD FAILED"; exit 1; }
