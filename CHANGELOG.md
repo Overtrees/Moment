@@ -22,12 +22,26 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-07 · a383121819 — 重构波次 2 + 横幅层叠修复上线（现行生产戳）
+### 2026-12-07 · b2f873ae86 — L1 红修复 + C2 保存世代 + PDF 全链路上线（现行生产戳）
+
+- L1 deploy 档 14 红逐红修复（真回归 0）、无痕横幅
+  去黄边去阴影黑块、C2 保存世代单源 + 保存失败
+  用户面、PDF 自绘阶段二全链路通；部署树 HEAD
+  `a3df839`，上一戳 `33916704dd`。
+- 账见 `fix_wave2_l1_reds_20261207.md`、
+  `refactor_c2_save_generation_20261207.md`、
+  `pdf_chain_completion_20261207.md`。
+- 已合入 `main` 待随下一戳部署：行为锁 W-a/W-b/W-c/W-d
+  （deploy 档 30 支、known-red 清零）、W1/I1 编辑会话、
+  Phase 2 瘦身、Phase 3 文本下沉（FFI 52 项、
+  复用率 12.88%）。
+
+### 2026-12-07 · a383121819 — 重构波次 2 + 横幅层叠修复上线
 
 - 退役清零、Bridge 隔离、探针门禁分级、verify_live
   入仓、Diag trace 分级、横幅迁 App 根层；
-  deployment `e3982abc`，字节全等、CI 真绿，
-  L1 14 红修复中。
+  deployment `e3982abc`，字节全等、CI 真绿；L1 14 红
+  已随后批修复上线（见上戳）。
 - 账见 `deploy_web_wave2_20261207.md`。
 
 ### 2026-12-07 · f463ca52d2 — 真机三缺陷修复批上线
