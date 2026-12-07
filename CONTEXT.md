@@ -90,16 +90,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `b2f873ae86`**（部署树 HEAD `a3df839`）：
-  波次 2 后续批——L1 deploy 档 14 红逐红修复（真回归 0）、
-  无痕横幅去黄边去阴影黑块、C2 保存世代（core 状态机 +
-  Web 串行队列 + 保存失败用户面）、PDF 自绘阶段二全链路。
-  上一戳 `33916704dd` 为 L1 红修复 + 横幅形态批，再前
-  `a383121819` 为波次 2 批。部署账见
-  `deploy_web_wave2_20261207.md` 及各批报告
-  （`fix_wave2_l1_reds_20261207.md`、
-  `refactor_c2_save_generation_20261207.md`、
-  `pdf_chain_completion_20261207.md`）。
+- **Web 生产现行戳 `2a2c930a62`**（部署树 HEAD `135b2fa`，
+  deployment `99b8d45d`）：重构全波次合流——行为锁
+  W-a/W-b/W-c/W-d、存量 4 红根治、W1/I1 编辑会话、
+  Phase 2 瘦身、Phase 3 文本下沉、Phase 4 消融、
+  deploy 6 红修复；verify_live 整档 LIVE == ARCHIVE、
+  deploy 30/30 全绿零登记红。上一戳 `524bf362d9`
+  合流首部署，再前 `b2f873ae86` 为 C2+PDF 批。
+  部署账见 `deploy_web_refactor_final_20261208.md`。
 - **重构波次状态（2026-12-07）**：Phase 0、波次 1、三缺陷批、
   波次 2、C2、PDF 全链路已合入并随生产戳上线；行为锁
   W-a/W-b/W-c/W-d、存量 4 红根治（known-red 基线清零，
