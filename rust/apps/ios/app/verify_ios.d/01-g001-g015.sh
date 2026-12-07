@@ -1858,8 +1858,13 @@ MATHSEG=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL
 # act 自原生独名 mathInline 改判 Web 表项 formula
 # （oid/ty/标题键同步、表内位置随 Web 序），两腿
 # 字面随行；命题不变（行内公式入行内分发集）。
-if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' "$EMODELALL" \
-   && has 'act: "formula", oid: "formula", ty: "inline_formula"' "$EMODELALL" \
+# C1 规格单源改判（2026-12-07）：两项定义本体迁
+# core slash_spec.rs 规格表，原生经 FFI 派生——
+# 定义两腿改指 core 表（同 HT224-1 式），Swift 侧
+# 分发/forge/落点消费腿原样保留；命题不变（定义
+# 缺失或消费断线仍红）。
+if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' ../../../crates/core/src/slash_spec.rs \
+   && has 'act: "formula", oid: "formula", ty: "inline_formula"' ../../../crates/core/src/slash_spec.rs \
    && has '"highlight", "link", "formula"' "$EMODELALL" \
    && echo "$MATHSEG" | grep -q 'case "codeBlock", "mathBlock":' \
    && echo "$MATHSEG" | grep -q '"$$"' \

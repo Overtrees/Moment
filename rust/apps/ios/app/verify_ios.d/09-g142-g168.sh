@@ -2567,7 +2567,12 @@ seg = seg[:seg.index("\n    }\n") + 6] \
     if "\n    }\n" in seg else seg
 if "looksLikeMathExpression(expr: expr)" not in seg:
     problems.append("swift home not consuming ffi gate")
-if "allSatisfy({ $0.isLetter })" in home:
+# 残留腿收窄（2026-12-07 CI 锁面纠错）：旧移植
+# 谓词只可能回潮在 stripLooksLikeMath 段内，扫
+# HOMEALL 全面会误伤同形异义的合法用法（如
+# MomentHomeAvatar 路径解析的 isLetter 判）——
+# 改扫 seg 段内，判据不变（段内回潮仍红）。
+if "allSatisfy({ $0.isLetter })" in seg:
     problems.append("swift home gate port residue")
 if 'gate("$jdjdjdj$"), "None"' in md \
         or 'gate("$abc$"), "None"' in md:
