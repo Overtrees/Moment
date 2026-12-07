@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（513 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（514 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -310,7 +310,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（65 份）
+### audit_* / audit2_* — 审计线（66 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -355,6 +355,7 @@
 - `audit_katex_eval.md` — KaTeX 数学公式渲染立项评估（只读评估，未改任何代码）
 - `audit_landscape_wide.md` — 横屏 / 宽屏全页面 UIUX 审计（2026-11-27，只审未落码）
 - `audit_markdown_full.md` — 审计线 D：Markdown 完整适配核查 + 可优化点
+- `audit_md_interaction_chain_20261207.md` — MD 编辑/渲染全链路审计（Web + iOS）
 - `audit_md_menu_census_20261205.md` — MD 菜单逐项普查 + 根治报告（audit_md_menu_census_20261205）
 - `audit_md_preview.md` — E16 余项调研：Web 版 MD 源段落失焦预览机制（供原生实现）
 - `audit_native_diag_rescue.md` — 原生诊断 + 自救机制与 Web 对齐清点（2026-11-26）
