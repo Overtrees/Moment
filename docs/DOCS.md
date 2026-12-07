@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（514 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（515 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -548,7 +548,7 @@
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 - `feat_web_scrolltrace_diag_20261205.md` — Web 过滚接缝 Diag 埋点（feat_web_scrolltrace_diag，2026-12-05）
 
-### plan_* — 方案线（12 份）
+### plan_* — 方案线（13 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
@@ -557,6 +557,7 @@
 - `plan_dispatch_allocation_20261203.md` — 机制：双机动态分配（本地机 ↔ 远程验证机）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
 - `plan_editor_native_text_run_20261205.md` — 编辑器文本层原生化重构线 — 通读账 + 分型普查 + 设计稿（第一段）
+- `plan_md_inline_parity_20261207.md` — MD 行内混排与跨端等价 · 可执行方案
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
 - `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
 - `plan_pdf_selfdraw_20261204.md` — 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
