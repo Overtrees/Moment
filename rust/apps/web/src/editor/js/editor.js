@@ -1560,13 +1560,16 @@
   // 本体、反链区背景）点按同走本路由：同一 canvasTap 记
   // 录、同一位移与选区守卫、同一目标解析（背景落点以点
   // 位 X 在 body 各栏间解析 scope，与点在 body 本体同分
-  // 支；空/短文档落首段、内容下方落末段末尾）。头部区域
+  // 支；落点按 below-mid 改判（2026-12-07）：块下方空白
+  // → 下一单元行首、无下一单元 → 文末新建段，末块已是
+  // 空文本块则只聚焦它防堆积）。头部区域
   // （标题胶囊坞所在的上部）排除：坞是 .detail 的兄弟、
   // fixed 且 pointer-events:none，点头部带穿透落到
   // .editor-pad、落点元素判不出头部，故以坞下缘为几何边
   // 界在 pointerdown 守（地标 = .editor-title-dock 下
-  // 缘）。背景区落焦的 Diag 带 (detailbg) 后缀与画布口径
-  // 区分（canvas focus -> {bid} (detailbg)）。
+  // 缘）。背景区来源记入 below 决策行 via=detailbg 与画
+  // 布口径区分（兜底 canvasFocus 路径仍记 canvas focus
+  // -> {bid} (detailbg)）。
   let canvasPressOnCanvas = false;
   let canvasPressDetailBg = false;
   // 背景区落点判定：target 在 .detail 内且不在
@@ -1655,7 +1658,12 @@
     }
     return out;
   }
-  function unitBids(unit) {
+  // 命名须与拖拽引擎的 unitBids 区分：同名 function 声明
+  // 同作用域后者覆盖前者（hoisting），below 落点曾因此
+  // 实际跑的是拖拽版（run-host 只取首 bid），点文末空白
+  // 锚到宿主首段、焦点落已存在的第二段而非新建段
+  // （probe_canvas_focus 存量红 36 定因之一，2026-12-07）。
+  function gapUnitBids(unit) {
     if (!unit || !unit.getAttribute) return [];
     const raw = unit.getAttribute('data-bids')
       || unit.getAttribute('data-bid') || '';
@@ -1680,28 +1688,46 @@
     if (typeof window.__mnFocusAtMount === 'function') window.__mnFocusAtMount(bid, 0);
     else if (typeof window.__mnFocus === 'function') window.__mnFocus(bid, 0);
   }
-  function focusBelowUnit(unit) {
-    const bids = unitBids(unit);
+  // via 记落点来源（canvas/detailbg/mdhit）：below 路由
+  // 不再走 canvasFocus op，来源只剩本决策行可读；mdNote
+  // 带 seq 防同串去重吞重复决策（恰 +1 的去重判据靠它）。
+  function focusBelowUnit(unit, via) {
+    const bids = gapUnitBids(unit);
     const fromBid = bids.length ? bids[bids.length - 1] : null;
     if (!fromBid) return false;
     const next = unitNext(unit);
     if (next) {
-      const nb = unitBids(next);
+      const nb = gapUnitBids(next);
       const atomic = !!(next.closest('.atomic')
           || (next.classList.contains('blk-wrap')
               && !next.isContentEditable));
       if (!atomic && nb.length) {
         focusBidHead(nb[0]);
-        mnNote('md below ' + fromBid + ' -> ' + nb[0]);
+        mdNote('md below ' + fromBid + ' -> ' + nb[0] + ' via=' + (via || 'canvas'));
         return true;
       }
       // 下一单元无文本面（卡片等原子块）：卡后插段（对齐 iOS trailing）
       dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after', kind: 'card' }));
-      mnNote('md below ' + fromBid + ' -> new (before atomic)');
+      mdNote('md below ' + fromBid + ' -> new (before atomic) via=' + (via || 'canvas'));
+      return true;
+    }
+    // 无下一单元：锚块已是空文本块时只聚焦锚块防空段堆
+    // 积（iOS focusHotZone 同口径）。判据先认 DOM 所见：
+    // 打字后退格删空的同步回模型有滞后，只认模型会在
+    // 「删空后立刻点下方」误判非空而新建（探针实测）；
+    // DOM 无锚元素（md-hit 渲染态）时交 Rust insertPara
+    // 臂以模型判据兜底（dispatch 同守卫）。
+    const anchorEl = root.querySelector('[data-bid="' + fromBid + '"]');
+    const anchorType = anchorEl && anchorEl.getAttribute('data-btype');
+    if (anchorEl
+      && ['paragraph', 'heading', 'quote', 'todo'].indexOf(anchorType) >= 0
+      && (anchorEl.innerText || '').replace(/\u00a0/g, ' ').trim() === '') {
+      focusBidHead(fromBid);
+      mdNote('md below ' + fromBid + ' -> ' + fromBid + ' (empty) via=' + (via || 'canvas'));
       return true;
     }
     dioxus.send(JSON.stringify({ op: 'insertPara', id: fromBid, where: 'after' }));
-    mnNote('md below ' + fromBid + ' -> insertPara');
+    mdNote('md below ' + fromBid + ' -> insertPara via=' + (via || 'canvas'));
     return true;
   }
   function unitGapAt(scope, clientY) {
@@ -1765,7 +1791,7 @@
     // → 下方一行行首（不再误走文末末单元）。
     const gapHit = unitGapAt(scope, e.clientY);
     if (gapHit) {
-      focusBelowUnit(gapHit);
+      focusBelowUnit(gapHit, viaDetailBg ? 'detailbg' : 'canvas');
       return true;
     }
     let units = Array.from(scope.querySelectorAll('[data-bid]'));
@@ -1801,7 +1827,7 @@
     e.preventDefault();
     e.stopPropagation();
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-    focusBelowUnit(hit);
+    focusBelowUnit(hit, 'mdhit');
   }, true);
 
   // pointerup 主路（手势内同步落焦）：pointerdown 记下的

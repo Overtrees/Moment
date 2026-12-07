@@ -386,6 +386,18 @@ ok('B-9 回收后邻块还原为粘贴前文本', paraTextB9b === 'hello', JSON.
 // 度量无关口径（2026-11-26 定性后改）：视觉行结构随字体
 // 回退而变（无头 Linux 字体下长块每行字数与真机不同），
 // 禁止写死「offset X 在第几行」与绝对落点。先逐字量测
+// 目标列口径（2026-12-07 改判，血统注）：目标列是像素
+// desired-x（原版单宿主/浏览器原生口径，桥 arrowGoalX
+// 会话），不是字符列。旧断言以字符列推期望（末行起点+
+// 起始列）在比例字体下假红：起始列 7 个 a 宽 62.3px，
+// 首块末行（i/j 窄字）同 x 落 col17，旧期望 col7。改锁
+// 像素不变量：连按 Up 跨短块后落点 x ≈ 起始 x（容差半
+// 字宽级，hit-test 取最近字界的固有误差），且不被短块
+// 钳制落点 x 重置（旧桥病灶：落短块尾 x 对应中段）。
+// 另：setCaret 编程式落点不散目标列会话（真实用户重定
+// 位必经 pointerdown/输入），场景间先点按目标块复位，
+// 否则旧会话 goal 泄漏进下一场景（旧第三断言即靠泄漏
+// 的大 goal 钳到短块尾假绿）。
 async function visualLines(bid) {
   return page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
@@ -418,14 +430,44 @@ async function visualLines(bid) {
     return { total, starts };
   }, bid);
 }
+// 光标 x（相对所在块左缘，块间同内边距可比）与字号
+async function caretX() {
+  return page.evaluate(() => {
+    const s = window.getSelection();
+    if (!s.rangeCount) return null;
+    const r = s.getRangeAt(0);
+    const node = r.startContainer;
+    const el = node.nodeType === 1 ? node.closest('[data-bid]') : node.parentElement.closest('[data-bid]');
+    if (!el) return null;
+    const rect = r.getBoundingClientRect();
+    return { x: rect.left - el.getBoundingClientRect().left, fs: parseFloat(getComputedStyle(el).fontSize) || 16 };
+  });
+}
+// 块尾 x（末字右缘，相对块左缘）：短块钳制落点的量测锚
+async function blockEndX(bid) {
+  return page.evaluate((b) => {
+    const el = document.querySelector('[data-bid="' + b + '"]');
+    if (!el) return null;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n = null; let cur;
+    while ((cur = walker.nextNode())) if (cur.textContent.length) n = cur;
+    if (!n) return null;
+    const r = document.createRange();
+    r.setStart(n, n.textContent.length - 1); r.setEnd(n, n.textContent.length);
+    return r.getBoundingClientRect().right - el.getBoundingClientRect().left;
+  }, bid);
+}
 await openMemo('pb-b12');
 const lines3 = await visualLines('pb12-3');
 const firstLineLimit = lines3 ? (lines3.starts.length > 1 ? lines3.starts[1] : lines3.total) : 0;
-// 起始列取 7（大于短块 5 字，可验目标列跨短块保持），
-// 但起点必须落在第一视觉行内——按量测钳制。
+// 起始列取 7（其像素宽须越过短块全宽，可验目标列跨短
+// 块保持），但起点必须落在第一视觉行内——按量测钳制。
 const startOff = Math.max(1, Math.min(7, firstLineLimit - 1));
-const startCol = startOff; // 第一视觉行起于 offset 0，列即偏移
+await clickBlockCenter('pb12-3'); // 点按散旧会话（见血统注）
 await setCaret('pb12-3', startOff);
+const startX = await caretX();
+const shortEndX = await blockEndX('pb12-2');
+const tol = startX ? startX.fs * 0.6 : 0; // 最近字界误差 ≤ 半字宽
 const traj = [await caretState()];
 for (let k = 0; k < 6; k++) {
   if (traj[traj.length - 1] && traj[traj.length - 1].bi === 0) break;
@@ -434,32 +476,48 @@ for (let k = 0; k < 6; k++) {
   traj.push(await caretState());
 }
 let cs = traj[traj.length - 1];
+const landX = await caretX();
 const lines0 = await visualLines('pb12-1');
 const lastStart = lines0 ? lines0.starts[lines0.starts.length - 1] : -1;
-const expectedOff = lines0 ? lastStart + Math.min(startCol, lines0.total - lastStart) : -1;
-ok('B-12 长-短-长连按 Up 落首块末行（目标列不变量）', !!cs && cs.bi === 0 && cs.off === expectedOff,
-   JSON.stringify({ traj, startCol, expectedOff, starts0: lines0 && lines0.starts }));
+ok('B-12 长-短-长连按 Up 落首块末行（目标列像素不变量）',
+   !!cs && cs.bi === 0 && cs.off >= lastStart && traj.some((t) => t && t.bi === 1)
+     && !!startX && !!landX && Math.abs(landX.x - startX.x) <= tol,
+   JSON.stringify({ traj, startX, landX, tol, starts0: lines0 && lines0.starts }));
+ok('B-12 目标列跨短块不被钳制落点重置',
+   !!startX && !!landX && shortEndX !== null && startX.x > shortEndX + tol && landX.x > shortEndX + tol,
+   JSON.stringify({ startX, landX, shortEndX, tol }));
+await clickBlockCenter('pb12-2');
 await setCaret('pb12-2', 2);
+const upStartX = await caretX();
 await page.keyboard.press('ArrowUp');
 await page.waitForTimeout(200);
 cs = await caretState();
-ok('B-12 短块首行 Up 跨入长块末行', !!cs && cs.bi === 0, JSON.stringify(cs));
+const upLandX = await caretX();
+ok('B-12 短块首行 Up 跨入长块末行（目标列像素不变量）',
+   !!cs && cs.bi === 0 && cs.off >= lastStart
+     && !!upStartX && !!upLandX && Math.abs(upLandX.x - upStartX.x) <= tol,
+   JSON.stringify({ cs, upStartX, upLandX, tol }));
 // 第三断言同口径：起点不写死 offset（98 落末行依赖字体
 // 度量——每行字数一变即失效），量测首块末视觉行定位：
-// 起点取末行内列 7（按量测钳到末行内），期望落点与第
-// 一断言同法推导：短块单行长 5，落点列 == 起始列、
+// 起点取末行内列 7（按量测钳到末行内），期望落点 x ==
+// 起始 x（越过短块全宽则钳到短块尾 x），像素不变量。
 const lines1 = await visualLines('pb12-1');
 const lastStart1 = lines1 ? lines1.starts[lines1.starts.length - 1] : -1;
 const lastLen1 = lines1 ? lines1.total - lastStart1 : 0;
 const downCol = lines1 ? Math.max(0, Math.min(7, lastLen1 - 1)) : -1;
 const downStart = lines1 ? lastStart1 + downCol : -1;
+await clickBlockCenter('pb12-1'); // 点按散旧会话（见血统注）
 await setCaret('pb12-1', downStart);
+const downStartX = await caretX();
 await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(200);
 cs = await caretState();
-const expectedDown = lines1 ? Math.min(downCol, 5) : -1;
-ok('B-12 长块末行 Down 跨入短块（量测定位末行）', !!cs && cs.bi === 1 && cs.off === expectedDown,
-   JSON.stringify({ cs, downStart, downCol, expectedDown, starts1: lines1 && lines1.starts }));
+const downLandX = await caretX();
+const expectedDownX = (downStartX && shortEndX !== null) ? Math.min(downStartX.x, shortEndX) : null;
+ok('B-12 长块末行 Down 跨入短块（目标列像素不变量）',
+   !!cs && cs.bi === 1 && !!downLandX && expectedDownX !== null
+     && Math.abs(downLandX.x - expectedDownX) <= tol,
+   JSON.stringify({ cs, downStart, downStartX, downLandX, expectedDownX, shortEndX, tol, starts1: lines1 && lines1.starts }));
 
 // ---------- MD-C5：包裹选区首尾空白外置 ----------
 await openMemo('pb-md');

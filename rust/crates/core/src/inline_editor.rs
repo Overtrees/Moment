@@ -49,7 +49,10 @@
 //!
 //! 已知口径差（有意，记录在案）：
 //! - 软换行 \n ⇄ <br>：原版 textContent 回读会吞 <br> 的换行，
-//!   本对按 Rust 编辑器既有口径保留（与渲染对一致）。
+//!   本对按 Rust 编辑器既有口径保留（与渲染对一致）；唯一
+//!   例外是块内唯一内容的占位 <br>（浏览器删空块的序列化
+//!   伪影）读回为空文本，不以 "\n" 入模型——字面输入 "\n"
+//!   经本对写→读得空形，恒等性对此一输入让位。
 //! - 链接子节点带下划线时折字面会丢下划线（原版链接字面无此
 //!   概念）；链接节点的 url 之外 extra、文本节点未知 extra 键
 //!   折叠时丢弃——编辑口径的保留字母表就是标记 bool + url。
@@ -342,6 +345,12 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
 /// 编辑态 HTML → 行内节点序列（从 contenteditable 回收时用）。
 /// 输出原版形状：字面文本节点序列，下划线段为 underline 节点；
 /// 全空时恰一个空文本节点（与原版兜底及渲染对口径一致）。
+/// 唯一内容是单个 <br> 时同归空：浏览器把删空的块序列化为
+/// 占位 <br>（逐字删空与选区删空同形），它不是用户敲的软
+/// 换行——原版 textContent 回读本就吞掉它，模型侧空块恒为
+/// 空文本（new_block / replaceRange 结果 / iOS 同口径），不
+/// 让占位伪影以 "\n" 入模型落盘。带其它文本的 <br>（含首
+/// 尾软换行与双 <br> 空行）照常保留为 \n。
 pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
     let parsed = html_to_inlines(html);
     let mut out: Vec<Node> = Vec::new();
@@ -350,6 +359,9 @@ pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
         fold_parsed(n, &mut out, &mut buf);
     }
     flush_buf(&mut out, &mut buf);
+    if out.len() == 1 && out[0].text.as_deref() == Some("\n") && !is_underline(&out[0]) {
+        out = vec![empty_text()];
+    }
     if out.is_empty() {
         out.push(empty_text());
     }

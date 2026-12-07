@@ -1,13 +1,28 @@
-// 专用探针：画布空白点按落焦（原版 .editor-body 单宿主原生
-// 落焦的分块等价路由，桥 canvasFocusRoute）。
-// 守的行为：
-//  ① 新建空备忘（单空段）：点 body 盒内任意尾部空白（首行
-//  ⑥ 落焦区域扩展（用户 2026-11-23 新规，覆盖原先与原版
-//     摸滚动 60px 不落焦（位移判据）。Chromium 口径仅验接
-// 末尾）——盒内判据与之同构；盒外区域原版无反应，本版按
-// 用户 2026-11-23 新规扩展落焦（有意偏离，同标题胶囊的
-// 用户规格豁免口径），见 ⑥。
-//  ⑦ 选中块无蓝框描边（用户 2026-11-24 裁定）：.blk-wrap.sel
+// 专用探针：画布空白点按落焦（桥 canvasFocusRoute +
+// focusBelowUnit）。守的行为：
+//  ① 空备忘（单空段）：点 body 盒内任意尾部空白落首段、
+//     打字落字、连点不堆积空段（below-mid 改判 2026-12-07
+//     + iOS focusHotZone 防堆积同口径：末块已是空文本块
+//     只聚焦它，见 fix_md_below_mid_parity_20261207）。
+//  ② 内容备忘：文末空白 → 文末新建段行首（below-mid 改
+//     判：块下方空白 → 下一单元行首、无下一单元 → 新建
+//     段；旧期望「落文末块末尾」已废），打字落新段、原文
+//     末块不变；块间空隙不劫持到文末、点已有块落该块、
+//     跨段拖拽选区不被路由拽塌。
+//  ②b 原子块结尾：文末已物化尾随空段，点其下方空白落
+//     该空段且不堆积（同 ① 防堆积口径）。
+//  ⑤ 手势主路：pointerup 同步落焦、合成 click 去重（below
+//     决策行恰 +1）、触摸滚动 60px 不落焦（位移判据）。
+//  ⑥ 落焦区域扩展（用户 2026-11-23 新规）：头部以下全屏
+//     背景区同走 below 路由（决策行 via=detailbg）；头部
+//     带不落焦；内容备忘末块下方背景区 → 新建段行首。
+//  ③b 宽屏双栏：左栏空白落首段、空右栏回退落首段。
+//  ⑦ 选中块无蓝框描边（用户 2026-11-24 裁定）。
+// 血统：本探针曾因 below-mid 改判后期望未同步登记
+// known-red（36 红，fix_wave2_l1_reds_20261207）；逐条
+// 对齐时另定因两处真缺陷并已修产品码——below 的
+// unitBids 与拖拽引擎同名覆盖致 fromBid 锚宿主首段、
+// Web 缺空锚防堆积守卫。
 import { chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
@@ -42,7 +57,7 @@ PYEOF`);
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-// Diag trace 档（波次2分级）：canvas focus/detailbg 为流水行，探针显式开 trace 断言
+// Diag trace 档（波次2分级）：below 决策行为 js note，探针显式开 trace 断言
 await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 const page = await ctx.newPage();
 const errors = [];
@@ -136,6 +151,23 @@ const blurAll = () => page.evaluate(() => {
   getSelection().removeAllRanges();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 });
+// [data-bid] 单元数：below 新建段/防堆积的行为账（段数增减
+// 即落点裁定的直接证据，不锁 bid 形态）。
+const unitCount = () => page.evaluate(() =>
+  document.querySelectorAll('.editor-body [data-bid]').length);
+// 等选区落到既有 bid 集合之外的新建段（insertPara 经 Rust
+// focus_req 异步落焦，固定短等会假红）；超时返回当前 sel
+// 交断言判红，不吞失败。
+const waitNewSel = async (knownBids) => {
+  await page.waitForFunction((known) => {
+    const s = getSelection();
+    const el = s.anchorNode?.nodeType === 1 ? s.anchorNode : s.anchorNode?.parentElement;
+    const bid = el?.closest?.('[data-bid]')?.dataset?.bid || '';
+    return bid !== '' && !known.includes(bid);
+  }, knownBids, { timeout: 4000 }).catch(() => {});
+  return selBid();
+};
+const selOffset = () => page.evaluate(() => getSelection().anchorOffset);
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -166,6 +198,9 @@ for (let round = 1; round <= 2; round++) {
     await page.waitForTimeout(200);
   }
 }
+// 防堆积账：两轮六次尾部空白点按后仍只有首段一段
+// （below-mid + 空锚守卫；无守卫时每次点按新建一空段）。
+ok('空备忘 连点尾部空白不堆积空段（段数=1）', (await unitCount()) === 1, String(await unitCount()));
 // 块上点按基线：点首行本身仍落焦（盒外区域断言移入 ⑥：
 // 原「body 盒外不落焦」已被用户 2026-11-23 新规覆盖）
 {
@@ -178,26 +213,43 @@ for (let round = 1; round <= 2; round++) {
 }
 await goBack();
 
-// ── ② 内容备忘：文末空白落文末块末尾（原版同口径） ──
+// ── ② 内容备忘：文末空白 → 文末新建段行首 ──
+// below-mid 改判（2026-12-07，fix_md_below_mid_parity）：
+// 块下方空白落下一单元行首、无下一单元新建段；旧期望
+// 「落文末块末尾」废止。锚点须为文末块（fromBid 取宿主
+// 末 bid），锚首段会把焦点打回已存在的第二段（同名
+// unitBids 覆盖缺陷，本批已修 gapUnitBids）。
 await openMemoByTitle('画布内容乙');
 {
   const g = await geom();
   const cx = g.body.left + g.body.width / 2;
   const last = g.units[g.units.length - 1];
+  const knownBids = g.units.map((u) => u.bid);
   await blurAll();
   await page.waitForTimeout(200);
   await page.mouse.click(cx, Math.min(last.bottom + 40, g.body.bottom - 6));
-  await page.waitForTimeout(300);
-  ok('内容备忘 文末空白落文末块', (await selBid()) === last.bid, await selBid());
+  const newBid = await waitNewSel(knownBids);
+  ok('内容备忘 文末空白新建段落焦（非既有段）', newBid !== '' && !knownBids.includes(newBid), newBid);
+  ok('内容备忘 新建段光标在行首', (await selOffset()) === 0, String(await selOffset()));
+  ok('内容备忘 新建后段数 +1', (await unitCount()) === knownBids.length + 1, String(await unitCount()));
   await page.keyboard.insertText('Z');
   await page.waitForTimeout(250);
-  const txt = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
-  ok('内容备忘 文末打字追末尾', txt === (last.text + 'Z'), txt);
+  const txtNew = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', newBid);
+  ok('内容备忘 打字落新建段', txtNew.includes('Z'), txtNew);
+  const txtLast = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
+  ok('内容备忘 原文末块不变', txtLast.replace(/\n/g, '') === last.text, txtLast);
+  // 清理新建段恢复夹具：退格删 Z，再退格在空段行首合并
+  // 回文末块（段数复原，后续小节几何/拖拽口径不变）。
   await page.keyboard.press('Backspace');
   await page.waitForTimeout(200);
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  ok('内容备忘 清理新建段后段数复原', (await unitCount()) === knownBids.length, String(await unitCount()));
   const txtBack = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
-  ok('内容备忘 退格后文末块复原', txtBack === last.text, txtBack);
-  // ③ 块间空隙不劫持：点第一/二段之间空隙，选区不得落尾随段
+  ok('内容备忘 退格后文末块复原', txtBack.replace(/\n/g, '') === last.text, txtBack);
+  // ③ 块间空隙：点第一/二段之间空隙落第二段行首
+  // （below-mid 同向；同宿主内空隙由宿主原生落点承担，
+  // 不得劫持到文末/新建段）
   const g2 = await geom();
   const u1 = g2.units[0], u2 = g2.units[1];
   await blurAll();
@@ -205,7 +257,8 @@ await openMemoByTitle('画布内容乙');
   await page.mouse.click(cx, Math.round((u1.bottom + u2.top) / 2));
   await page.waitForTimeout(300);
   const gapSel = await selBid();
-  ok('内容备忘 块间空隙不劫持到文末', gapSel !== last.bid, gapSel);
+  ok('内容备忘 块间空隙落下一段（不劫持文末）', gapSel === u2.bid, gapSel);
+  ok('内容备忘 块间空隙不新建段', (await unitCount()) === knownBids.length, String(await unitCount()));
   // ③ 点已有块仍落该块
   await page.mouse.click(cx, u2.top + Math.max(2, u2.h / 2));
   await page.waitForTimeout(300);
@@ -213,7 +266,7 @@ await openMemoByTitle('画布内容乙');
   // ③ 跨段拖拽选区不被画布路由拽塌：拖拽收尾的 click
   // target 是共同祖先 body，与空白点按同形——守卫（手势
   // 起点在块内 + 原生选区未收拢）必须拦下，选区保持
-  // （B-8 同源回归）。S4 改判（断言血统）：拖选自桥内虚
+  // （B-8 同源回归）。
   const pt = async (bid, off) => page.evaluate(([b, o]) => {
     const el = document.querySelector(`[data-bid="${b}"]`);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -238,17 +291,21 @@ await openMemoByTitle('画布内容乙');
 await goBack();
 
 // ── ②b 原子块结尾备忘：文末空白落物化的尾随空段 ──
+// below-mid + 空锚防堆积：尾随空段已是可写落点，点其
+// 下方只聚焦它、不再新建空段（旧行为每次点按多一段）。
 await openMemoByTitle('画布尾随丙');
 {
   const g = await geom();
   const cx = g.body.left + g.body.width / 2;
   const last = g.units[g.units.length - 1];
+  const countBefore = await unitCount();
   ok('尾随丙 文末已物化尾随空段', last.bid !== 'cc1' && last.bid !== 'cc2' && last.text === '', last.bid);
   await blurAll();
   await page.waitForTimeout(200);
   await page.mouse.click(cx, Math.min(last.bottom + 40, g.body.bottom - 6));
   await page.waitForTimeout(300);
   ok('尾随丙 文末空白落尾随空段', (await selBid()) === last.bid, await selBid());
+  ok('尾随丙 点文末空白不堆积空段（段数不变）', (await unitCount()) === countBefore, String(await unitCount()));
   await page.keyboard.insertText('Z');
   await page.waitForTimeout(250);
   const txt = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
@@ -304,7 +361,7 @@ await openMemoByTitle('画布空白甲');
   const diagCount = () => page.evaluate(() => {
     try {
       const raw = localStorage.getItem('moment_diag_v1') || '';
-      return (raw.match(/canvas focus ->/g) || []).length;
+      return (raw.match(/md below /g) || []).length;
     } catch (e) { return -1; }
   });
   const g = await geom();
@@ -321,7 +378,7 @@ await openMemoByTitle('画布空白甲');
   await page.waitForTimeout(400);
   ok('⑤a 触摸点按尾部空白落首段（pointerup 主路）', (await selBid()) === first.bid, await selBid());
   const dA = (await waitDiagVal(diagCount, d0 + 1)) - d0;
-  ok('⑤a Diag canvas focus 恰 +1（合成 click 已去重）', dA === 1, String(dA));
+  ok('⑤a Diag below 决策恰 +1（合成 click 已去重）', dA === 1, String(dA));
   await page.keyboard.insertText('Z');
   await page.waitForTimeout(250);
   const txtA = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', first.bid);
@@ -341,7 +398,7 @@ await openMemoByTitle('画布空白甲');
   await page.waitForTimeout(300);
   ok('⑤b 合成 PointerEvent 单独驱动主路落焦', (await selBid()) === first.bid, await selBid());
   const dB = (await waitDiagVal(diagCount, d1 + 1)) - d1;
-  ok('⑤b Diag canvas focus +1', dB === 1, String(dB));
+  ok('⑤b Diag below 决策 +1', dB === 1, String(dB));
   // ⑤c CDP 触摸纵向滚动 60px：位移判据拦下、不落焦
   await blurAll();
   await page.waitForTimeout(200);
@@ -356,7 +413,7 @@ await openMemoByTitle('画布空白甲');
   ok('⑤c 触摸滚动 60px 不落焦', (await selBid()) === '', await selBid());
   await waitDiagSettled();
   const dC = (await diagCount()) - d2;
-  ok('⑤c Diag canvas focus +0', dC === 0, String(dC));
+  ok('⑤c Diag below 决策 +0', dC === 0, String(dC));
   await cdp.detach();
 }
 
@@ -371,8 +428,8 @@ await openMemoByTitle('画布空白甲');
       // 子串计数无此病、保持原文计数）。
       const lines = JSON.parse(raw || '[]');
       return {
-        all: (raw.match(/canvas focus ->/g) || []).length,
-        bg: lines.filter((l) => /canvas focus -> .*\(detailbg\)/.test(l)).length,
+        all: (raw.match(/md below /g) || []).length,
+        bg: lines.filter((l) => /md below .*via=detailbg/.test(l)).length,
       };
     } catch (e) { return { all: -1, bg: -1 }; }
   });
@@ -437,11 +494,12 @@ await openMemoByTitle('画布空白甲');
   ok('⑥c 头部带点按不落焦正文', (await selBid()) === '', await selBid());
   await waitDiagSettled();
   const h1 = await diagBg();
-  ok('⑥c Diag canvas focus +0', h1.all - h0.all === 0, `${h0.all}->${h1.all}`);
+  ok('⑥c Diag below 决策 +0', h1.all - h0.all === 0, `${h0.all}->${h1.all}`);
 }
 await goBack();
 
-// ⑥b 有内容备忘：末块下方背景区落文末块末尾
+// ⑥b 有内容备忘：末块下方背景区 → 新建段行首
+// （below-mid 改判同 ②；背景区来源记 via=detailbg）
 await openMemoByTitle('画布内容乙');
 {
   const diagBg = () => page.evaluate(() => {
@@ -452,8 +510,8 @@ await openMemoByTitle('画布内容乙');
       // 子串计数无此病、保持原文计数）。
       const lines = JSON.parse(raw || '[]');
       return {
-        all: (raw.match(/canvas focus ->/g) || []).length,
-        bg: lines.filter((l) => /canvas focus -> .*\(detailbg\)/.test(l)).length,
+        all: (raw.match(/md below /g) || []).length,
+        bg: lines.filter((l) => /md below .*via=detailbg/.test(l)).length,
       };
     } catch (e) { return { all: -1, bg: -1 }; }
   });
@@ -468,26 +526,26 @@ await openMemoByTitle('画布内容乙');
   ok('⑥b 前提 落点为 detail 背景（末块下方）', hitBg, `y=${y}`);
   await blurAll();
   await page.waitForTimeout(200);
+  const knownBids = g.units.map((u) => u.bid);
   const d0 = await diagBg();
   await page.mouse.click(cx, y);
-  await page.waitForTimeout(300);
-  ok('⑥b 内容备忘 末块下方背景区落文末块', (await selBid()) === last.bid, await selBid());
-  const atEnd = await page.evaluate((bid) => {
-    const s = getSelection();
-    const el = document.querySelector(`[data-bid="${bid}"]`);
-    if (!s.anchorNode || !el || !el.contains(s.anchorNode)) return false;
-    if (s.anchorNode === el) return s.anchorOffset === el.childNodes.length;
-    return s.anchorOffset === (s.anchorNode.textContent || '').length;
-  }, last.bid);
-  ok('⑥b 光标落文末块末尾', atEnd);
+  const newBid = await waitNewSel(knownBids);
+  ok('⑥b 内容备忘 末块下方背景区新建段落焦', newBid !== '' && !knownBids.includes(newBid), newBid);
+  ok('⑥b 新建段光标在行首', (await selOffset()) === 0, String(await selOffset()));
   const d1 = await waitDiagBg(diagBg, d0.bg + 1);
   ok('⑥b Diag detailbg +1', d1.bg - d0.bg === 1 && d1.all - d0.all === 1, `${d0.bg}->${d1.bg}`);
   await page.keyboard.insertText('Z');
   await page.waitForTimeout(250);
-  const txt = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
-  ok('⑥b 打字追文末尾', txt === last.text + 'Z', txt);
+  const txtNew = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', newBid);
+  ok('⑥b 打字落新建段', txtNew.includes('Z'), txtNew);
+  const txtLast = await page.evaluate((bid) => document.querySelector(`[data-bid="${bid}"]`)?.innerText || '', last.bid);
+  ok('⑥b 原文末块不变', txtLast.replace(/\n/g, '') === last.text, txtLast);
+  // 清理新建段恢复夹具（同 ②：删 Z 后行首退格合并）
   await page.keyboard.press('Backspace');
   await page.waitForTimeout(200);
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  ok('⑥b 清理新建段后段数复原', (await unitCount()) === knownBids.length, String(await unitCount()));
 }
 await goBack();
 
@@ -558,10 +616,10 @@ await goBack();
 const diagHas = await page.evaluate(() => {
   try {
     const raw = localStorage.getItem('moment_diag_v1') || '';
-    return raw.includes('canvas focus ->');
+    return raw.includes('md below ');
   } catch (e) { return false; }
 });
-ok('Diag 落 canvas focus 行', diagHas);
+ok('Diag 落 below 决策行', diagHas);
 ok('无 pageerror', errors.length === 0, errors[0] || '');
 
 await browser.close();
