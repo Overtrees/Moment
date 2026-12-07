@@ -217,7 +217,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "32 项 checksum 双向一致（改导出面未重生 bindings 会在此红）"
+  ok "33 项 checksum 双向一致（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -1848,9 +1848,13 @@ fi
 # CaretOffset = caret：围栏项落内容行），命题
 # 不变（公式块经斜杠产出围栏、光标落围栏内）。
 MATHSEG=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+# 锁值沿革（2026-12-07 P2 双端统一）：行内公式
+# act 自原生独名 mathInline 改判 Web 表项 formula
+# （oid/ty/标题键同步、表内位置随 Web 序），两腿
+# 字面随行；命题不变（行内公式入行内分发集）。
 if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' "$EMODELALL" \
-   && has 'act: "mathInline", oid: "mathInline", ty: "inline_math"' "$EMODELALL" \
-   && has '"highlight", "link", "mathInline"' "$EMODELALL" \
+   && has 'act: "formula", oid: "formula", ty: "inline_formula"' "$EMODELALL" \
+   && has '"highlight", "link", "formula"' "$EMODELALL" \
    && echo "$MATHSEG" | grep -q 'case "codeBlock", "mathBlock":' \
    && echo "$MATHSEG" | grep -q '"$$"' \
    && has 'pendingCaretOffset = caret' "$EMODELALL"; then

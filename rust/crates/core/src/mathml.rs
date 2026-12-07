@@ -36,6 +36,21 @@ fn is_escaped_at(chars: &[char], idx: usize) -> bool {
     count % 2 == 1
 }
 
+/// 内容是否含 CJK 文字（含全角标点）。数字条排除用：价格一类
+/// 「数字 + 空格 + 自然语言词」的候选内容必带汉字。
+fn has_cjk(value: &str) -> bool {
+    value.chars().any(|c| {
+        matches!(c as u32,
+            0x3000..=0x303F      // CJK 标点
+            | 0x3040..=0x30FF    // 假名
+            | 0x3400..=0x4DBF    // 扩展 A
+            | 0x4E00..=0x9FFF    // 基本区
+            | 0xF900..=0xFAFF    // 兼容
+            | 0xFF00..=0xFFEF    // 全角
+            | 0x20000..=0x2FA1F) // 扩展 B+
+    })
+}
+
 /// 内容启发式：一段 `$…$` 候选内容是否像数学表达式。
 ///
 /// 规格：trim 后非空，满足任一条即认定——
@@ -46,8 +61,14 @@ fn is_escaped_at(chars: &[char], idx: usize) -> bool {
 ///   原版**有意分叉**；边界：整串须全字母，含空格、数字、
 ///   标点即出局（数字 / 运算符另有下条认定）；
 /// - 单个 ASCII 字母（上条子集，保留与旧规逐项对账）；
-/// - 否则内容须含 `\` + 字母（命令）、数字、
-///   `^ _ { } = + - * / < >` 之一，或希腊字母（α-ω / Α-Ω）。
+/// - 内容含 `\` + 字母（命令）、`^ _ { } = + - * / < >` 之一，
+///   或希腊字母（α-ω / Α-Ω）；
+/// - 内容含 ASCII 数字，且**既无空白也无 CJK 文字**：
+///   数字条只认「数字串 / 变量紧邻数字」这类紧凑形态
+///   （`$3.14$`、`$1,000$`、`$2x$`）。价格一类
+///   `$5 和 $6` 的候选内容为 `5 和 `——含空格与汉字，
+///   出局后整对定界符回落字面。此前「见数字即认」把
+///   该句切出一个 `$5 和 $` 行内公式（P3-2）。
 ///
 /// 本谓词有三处同规移植（首页摘要剥除面：Web `list.rs`
 /// `looks_like_math`、原生 `MomentHome.swift`
@@ -65,11 +86,16 @@ pub fn looks_like_math_expression(expression: &str) -> bool {
     if chars.iter().all(|c| c.is_alphabetic()) {
         return true;
     }
+    // 数字条（P3-2）：须为紧凑数字形态，排除价格句一类
+    // 「数字 + 空格 + 自然语言」的伪候选。
+    if chars.iter().any(|c| c.is_ascii_digit())
+        && !value.chars().any(|c| c.is_whitespace())
+        && !has_cjk(value)
+    {
+        return true;
+    }
     for (i, &c) in chars.iter().enumerate() {
         if c == '\\' && i + 1 < chars.len() && chars[i + 1].is_ascii_alphabetic() {
-            return true;
-        }
-        if c.is_ascii_digit() {
             return true;
         }
         if matches!(c, '=' | '+' | '-' | '*' | '/' | '^' | '_' | '{' | '}' | '<' | '>') {
@@ -3019,6 +3045,14 @@ mod tests {
         assert!(looks_like_math_expression("文字"));
         assert!(!looks_like_math_expression("a b"));
         assert!(!looks_like_math_expression("!!!"));
+        // 数字条（P3-2）：数字须为紧凑形态——含空白或 CJK
+        // 文字即出局（价格句候选），含运算符/命令照认。
+        assert!(!looks_like_math_expression("5 和 "));
+        assert!(!looks_like_math_expression("5 USD"));
+        assert!(looks_like_math_expression("3.14"));
+        assert!(looks_like_math_expression("2x"));
+        assert!(looks_like_math_expression("x^2"));
+        assert!(looks_like_math_expression("\\frac{1}{2}"));
     }
 
     #[test]
@@ -3031,11 +3065,18 @@ mod tests {
     // ---------- 切分 ----------
 
     #[test]
-    fn split_price_with_two_dollars_is_math_by_spec() {
-        // 规格口径：$5 和 $10 之间内容含数字 → 判为公式
-        // （启发式与原版行为一致的已知口径，非误判豁免范围）。
-        let segs = split_math("价格 $5 和 $10 元");
-        assert!(segs.contains(&math("5 和 ", false)));
+    fn split_price_with_two_dollars_plain() {
+        // P3-2 改判（退役 split_price_with_two_dollars_is_
+        // math_by_spec 的旧口径）：候选内容 `5 和 ` 含空格与
+        // 汉字，数字条不再单独认定 → 整句回落字面，不再切出
+        // 半个价格做成行内公式。
+        assert_eq!(split_math("价格 $5 和 $10 元"), vec![text("价格 $5 和 $10 元")]);
+        // 数字条仍认紧凑数字形态（正对照）。
+        assert_eq!(split_math("圆周率 $3.14$ 左右"), vec![
+            text("圆周率 "),
+            math("3.14", false),
+            text(" 左右")
+        ]);
     }
 
     #[test]

@@ -83,9 +83,23 @@ enum MdRender {
                 push(lv["label"] as? String ?? "",
                      ["_link": "wiki:" + enc, "wiki": true])
             case "FootRef":
+                // 正文 [^n]（P1 双端对齐）：Web 是
+                // <sup class="footnote-ref"><a href="#fn-x">
+                // 的可点锚点，iOS 旧形态只有上标数字。
+                // 现走恒有的链接通道（mnfn: + ref_id，
+                // 与 wiki: 同构），点按由承载交
+                // MdAnchorRegistry 滚到定义块；def id
+                // 随 run 带出供查锚点。
                 let lv = v as? [String: Any] ?? [:]
+                let refId = lv["ref_id"] as? String ?? ""
                 push("\(lv["number"] as? Int ?? 0)",
-                     ["sup": true])
+                     ["sup": true,
+                      "_link": "mnfn:"
+                          + (refId.isEmpty
+                             ? (lv["id"] as? String ?? "")
+                             : refId),
+                      "footRef": refId,
+                      "footDef": lv["id"] as? String ?? ""])
             case "Math":
                 // 行内公式（display 段由 MdSegsView 分
                 // 段走块级）：tex 入 mathTex run，呈现
@@ -134,6 +148,25 @@ enum MdRender {
         segs.contains { s in
             (s as? [String: Any])?["Math"] != nil
         }
+    }
+
+    /// 链接打开单点（P2 协议白名单，2026-12-07）：
+    /// Web 对每个 href 过 core::safe_http_url（blocks.rs
+    /// 六处消费），原生此前把 URL 直交 openURL——两端
+    /// 协议面不等价（javascript:/data:/file: 在 Web 被
+    /// 置空、在 iOS 仍进 open）。现经 FFI 同源判定
+    /// （safeHttpUrl 单源直出、不另写第二份规则），空
+    /// 串即拦下并留一行诊断。
+    static func openLink(_ url: URL,
+                         via open: OpenURLAction) {
+        let s = safeHttpUrl(url: url.absoluteString)
+        guard !s.isEmpty, let u = URL(string: s) else {
+            DiagLog.shared.log(.info,
+                "MD link blocked scheme="
+                + (url.scheme ?? "-"))
+            return
+        }
+        open(u)
     }
 }
 
@@ -221,6 +254,187 @@ final class MdDisplayRegistry {
     }
 }
 
+/// 宿主滚动面定位（P1 双端对齐 2026-12-07）：沿
+/// superview 链找外层 UIScrollView。UITextView 自身
+/// 是 UIScrollView 子类（承载恒 isScrollEnabled =
+/// false），必须按类型排除，否则会拿到文本视图自身、
+/// 滚动无效果。本工具同时服务自检驱动的程序化滚动
+/// （UITestScrollAnchor 复用同一条链，此前各写一份）。
+enum HostScroll {
+    static func view(from v: UIView?) -> UIScrollView? {
+        var cur = v?.superview
+        while let c = cur {
+            if let sv = c as? UIScrollView,
+               !(c is UITextView) {
+                return sv
+            }
+            cur = c.superview
+        }
+        return nil
+    }
+
+    /// 把 window 坐标矩形滚入视口顶部（Web 锚点跳转
+    /// 语义：目标落顶部、留 12pt 呼吸距）；越界钳在
+    /// 内容区间内。
+    static func reveal(windowRect: CGRect, from host: UIView,
+                       inset: CGFloat = 12) {
+        guard let sv = view(from: host) else { return }
+        let local = sv.convert(windowRect, from: nil)
+        let want = local.minY + sv.contentOffset.y - inset
+        let lo = -sv.adjustedContentInset.top
+        let hi = max(lo, sv.contentSize.height
+            - sv.bounds.height
+            + sv.adjustedContentInset.bottom)
+        sv.setContentOffset(
+            CGPoint(x: sv.contentOffset.x,
+                    y: min(max(want, lo), hi)),
+            animated: true)
+    }
+}
+
+/// MD 脚注锚点表（P1 双端对齐）：Web 的 `<a href="#fn-x">`
+/// 与 `<a href="#fn-x-ref-1">` 是浏览器原生锚点，iOS
+/// 无此机制——正文点按与回链点按各需一条落点：
+///  · 定义侧：脚注 li 的 window frame（SwiftUI 登记，
+///    与公式 store 无关，随渲染树存在）；
+///  · 引用侧：ref_id → 活承载（弱引用），承载在串内
+///    按 footRefKey 反查字符区间、经 TextKit 折算
+///    行矩形，做到字符级落点（与 Web 锚点同精度，
+///    不退化为块级近似）。
+/// 生命周期由 MdTextGroupView 的 make/update/dismantle
+/// 驱动，与 MdDisplayRegistry 同模式、不新挂钩子。
+final class MdAnchorRegistry {
+    static let shared = MdAnchorRegistry()
+    private struct Host {
+        weak var tv: UITextView?
+        var blockId: String?
+    }
+    /// 定义 id（fn-x）→ window 坐标矩形。
+    private var defFrames: [String: CGRect] = [:]
+    /// ref id（fn-x-ref-1）→ 活承载。
+    private var hosts: [String: Host] = [:]
+    /// ref id → 定义 id（同串属性反查缓存）。
+    private var refDef: [String: String] = [:]
+    /// 承载 → 其串内 ref id 集（解绑用）。
+    private var owned: [ObjectIdentifier: [String]] = [:]
+
+    /// 脚注定义 li 几何登记（MdBlockView 的 Footnotes
+    /// 支每次几何变化调用；window 坐标跨栏唯一）。
+    func setDefFrame(_ id: String, _ frame: CGRect) {
+        defFrames[id] = frame
+    }
+
+    func clearDefFrame(_ id: String) {
+        defFrames.removeValue(forKey: id)
+    }
+
+    func isBound(_ tv: UITextView) -> Bool {
+        owned[ObjectIdentifier(tv)] != nil
+    }
+
+    /// 换串后重挂（先解绑旧 ref 集、再扫新串）。
+    func rebind(_ tv: UITextView, blockId: String?) {
+        unbind(tv)
+        bind(tv, blockId: blockId)
+    }
+
+    func bind(_ tv: UITextView, blockId: String?) {
+        guard let s = tv.attributedText, s.length > 0
+        else { return }
+        var ids: [String] = []
+        s.enumerateAttribute(
+            Marks.footRefKey,
+            in: NSRange(location: 0, length: s.length),
+            options: []) { v, range, _ in
+            guard let rid = v as? String, !rid.isEmpty
+            else { return }
+            ids.append(rid)
+            hosts[rid] = Host(tv: tv, blockId: blockId)
+            if let def = s.attribute(
+                Marks.footDefKey, at: range.location,
+                effectiveRange: nil) as? String,
+               !def.isEmpty {
+                refDef[rid] = def
+            }
+        }
+        if !ids.isEmpty {
+            owned[ObjectIdentifier(tv)] = ids
+        }
+    }
+
+    /// 承载拆除注销：只摘 hosts/owned（承载活体）。
+    /// refDef 不摘——ref_id 由 core 按「定义 id + 引用
+    /// 计数」生成、全文档唯一且不随承载重建而变，保留
+    /// 即稳定映射；若未来出现同 rid 跨块复用，bind 时
+    /// 会以新串属性覆盖。
+    func unbind(_ tv: UITextView) {
+        guard let ids = owned.removeValue(
+            forKey: ObjectIdentifier(tv)) else { return }
+        for rid in ids {
+            if hosts[rid]?.tv === tv {
+                hosts.removeValue(forKey: rid)
+            }
+        }
+    }
+
+    /// 正文 [^n] 点按：滚到脚注定义。定义块未上屏
+    /// （解析为空/被折叠）时退化为承载所在组顶；
+    /// 两种缺件都留一行诊断（带归属块便于定位）。
+    func scrollToDef(refId: String) {
+        guard let host = hosts[refId],
+              let tv = host.tv else { return }
+        if let def = refDef[refId],
+           let f = defFrames[def] {
+            HostScroll.reveal(windowRect: f, from: tv)
+            return
+        }
+        HostScroll.reveal(
+            windowRect: tv.convert(tv.bounds, to: nil),
+            from: tv)
+        DiagLog.shared.log(.info,
+            "MD footref \(refId) def anchor missing block="
+            + (host.blockId ?? "-"))
+    }
+
+    /// 脚注 ↩ 回链：在承载串内按字符区间定位引用点
+    /// 本身（字符级，与 Web href="#ref" 同精度）。
+    func scrollToRef(refId: String) {
+        guard let tv = hosts[refId]?.tv,
+              let s = tv.attributedText else {
+            DiagLog.shared.log(.info,
+                "MD footback \(refId) no carrier")
+            return
+        }
+        var hit: NSRange?
+        s.enumerateAttribute(
+            Marks.footRefKey,
+            in: NSRange(location: 0, length: s.length),
+            options: []) { v, r, stop in
+            if (v as? String) == refId {
+                hit = r
+                stop.pointee = true
+            }
+        }
+        guard let range = hit else {
+            HostScroll.reveal(
+                windowRect: tv.convert(tv.bounds, to: nil),
+                from: tv)
+            DiagLog.shared.log(.info,
+                "MD footback \(refId) range missing")
+            return
+        }
+        let glyphs = tv.layoutManager.glyphRange(
+            forCharacterRange: range,
+            actualCharacterRange: nil)
+        var rect = tv.layoutManager.boundingRect(
+            forGlyphRange: glyphs, in: tv.textContainer)
+        rect.origin.x += tv.textContainerInset.left
+        rect.origin.y += tv.textContainerInset.top
+        HostScroll.reveal(
+            windowRect: tv.convert(rect, to: nil), from: tv)
+    }
+}
+
 /// MD 文本组承载（deepdive_inline_math 定性）：
 /// SwiftUI Text 无 NSTextAttachment 渲染路径，
 /// 行内公式附件穿 Text 必空白——只换承载不动
@@ -293,6 +507,10 @@ struct MdTextGroupView: UIViewRepresentable {
             blockId: displayBlockId,
             token: ObjectIdentifier(tv),
             attach: Self.attachmentCount(attr))
+        // 脚注引用锚点（P1 双端对齐）：串内 footRefKey
+        // → 本承载，回链点按据此反查字符区间。
+        MdAnchorRegistry.shared.bind(
+            tv, blockId: displayBlockId)
         DiagLog.shared.logOnce(
             "md-textgroup-carrier", .info,
             "MD textgroup carrier uitextview")
@@ -306,7 +524,13 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.textColor = textColor
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
-        Self.swap(tv, to: attr, via: "ui")
+        // 换串即重挂脚注锚点（新串可能带新 ref；
+        // 未换串且已挂则不重复扫）。
+        let changed = Self.swap(tv, to: attr, via: "ui")
+        if changed || !MdAnchorRegistry.shared.isBound(tv) {
+            MdAnchorRegistry.shared.rebind(
+                tv, blockId: displayBlockId)
+        }
         MdDisplayRegistry.shared.sync(
             blockId: displayBlockId,
             token: ObjectIdentifier(tv),
@@ -317,6 +541,7 @@ struct MdTextGroupView: UIViewRepresentable {
     static func dismantleUIView(_ tv: UITextView,
                                 coordinator: Coordinator) {
         coordinator.detach()
+        MdAnchorRegistry.shared.unbind(tv)
         MdDisplayRegistry.shared.remove(
             token: ObjectIdentifier(tv))
     }
@@ -556,7 +781,21 @@ struct MdSegsView: View {
                                 wikiTap?(t)
                                 return .handled
                             }
-                            openURL(url)
+                            // 脚注引用（P1 双端对齐）：
+                            // Web 的 href="#fn-x" 锚点，
+                            // iOS 以 mnfn: 走同一链接
+                            // 通道，滚动由锚点表兑现。
+                            if url.scheme == "mnfn" {
+                                let rid = String(
+                                    url.absoluteString
+                                        .dropFirst(5))
+                                    .removingPercentEncoding
+                                    ?? ""
+                                MdAnchorRegistry.shared
+                                    .scrollToDef(refId: rid)
+                                return .handled
+                            }
+                            MdRender.openLink(url, via: openURL)
                             return .handled
                         },
                         onMathTap: editor != nil

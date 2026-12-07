@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（509 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（512 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（209 份）
+### fix_* — 修复线（211 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -217,6 +217,8 @@
 - `fix_math_display_link.md` — 行内公式呈现末环根治（fix/math-display-link）
 - `fix_math_render_chain.md` — fix_math_render_chain —— 行内公式渲染链：全链判读面 + 认领确定性 + 真实路径场景
 - `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
+- `fix_md_parity_p1p2_20261207.md` — MD 预览双端对齐 P1/P2 四项根治（2026-12-07）
+- `fix_md_parity_p3_20261207.md` — MD 预览 P3 四项边界根治（2026-12-07）
 - `fix_media_convergence_surface.md` — [207] 装机判读红项根治：同 fid 换字节后已挂载面原地不收敛（fix_media_convergence_surface）
 - `fix_menu_unify_formU_20261204.md` — 拾起菜单统一（形态 U）（fix/menu-unify-formU，2026-12-04）
 - `fix_multiselect_text_selection_conflict_20261204.md` — Web 多选与系统文本选择冲突（fix_multiselect_text_selection_conflict_20261204）
@@ -439,7 +441,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（73 份）
+### release_* — 发布线（74 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -470,6 +472,7 @@
 - `release_0.9.124.md` — 0.9.124 发布报告（0.9.123 编辑页闪退热修）
 - `release_0.9.125.md` — 0.9.125 发布报告（工具栏口径纠正：悬浮胶囊条恢复 + 完成钮回原位）
 - `release_0.9.126.md` — 0.9.126 发布报告（iOS build 153 + 导出 MIME 嗅探 + 消费方套马收口）
+- `release_0.9.127.md` — 0.9.127 发布报告（iOS build 155 + MD 预览 P1/P2/P3 十项）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）

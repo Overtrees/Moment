@@ -553,6 +553,10 @@ enum ExportMdTree {
         var title = lv["title"] as? String ?? ""
         if title.isEmpty {
             title = Lang.t("callout.\(v)")
+        } else if title.hasPrefix("md.callout.") {
+            // core P3-3：默认标题以键给出，导出前查包
+            // （自定义标题 / 未知类型原文不带前缀、直出）。
+            title = Lang.t(title)
         }
         let inner = (lv["blocks"] as? [Any] ?? [])
             .map { node($0, ctx: ctx, nested: true) }

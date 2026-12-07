@@ -99,28 +99,35 @@ pub enum MdKind {
     Divider,
 }
 
+/// Callout 细分类型的样式归一 + **标题 i18n 键**（P3-3）。
+///
+/// 键形 `md.callout.<type>`，15 个细分类型各一键，由渲染端
+/// 查语言包（Web `i18n::t` / 原生 `Lang.t`，两者未命中均回
+/// 落入参原文）。此前与 editor.md.js `CALLOUT_TITLE` 逐字移
+/// 植成硬编码中文——五语界面下 Callout 标题穿帮（中文题头
+/// 压在日/韩/英正文上），故改为键。调用方只在 `title` 带
+/// `md.callout.` 前缀时查表：未知类型（[!FOO]）回退的是类型
+/// 原文（C-21），不带前缀、直出，不会误查。
 fn callout_style_title(raw: &str) -> (&'static str, Option<&'static str>) {
-    // editor.md.js CALLOUT_STYLE / CALLOUT_TITLE 逐字移植（标题为
-    // 原版硬编码中文，不走语言包——与原版行为一致）。C-21：
-    // 未知类型标题回退类型原文（rawType），故标题以 Option
-    // 返回——None 时调用方用原文（保留大小写）兜底；此前恒
-    // 返回「笔记」，[!FOO] 的标题被吞。
+    // C-21：未知类型标题回退类型原文（rawType），故标题以
+    // Option 返回——None 时调用方用原文（保留大小写）兜底；
+    // 此前恒返回「笔记」，[!FOO] 的标题被吞。
     match raw {
-        "note" => ("note", Some("笔记")),
-        "info" => ("note", Some("信息")),
-        "todo" => ("note", Some("待办")),
-        "abstract" => ("note", Some("摘要")),
-        "quote" => ("note", Some("引用")),
-        "tip" => ("tip", Some("提示")),
-        "success" => ("tip", Some("成功")),
-        "example" => ("tip", Some("示例")),
-        "question" => ("warning", Some("问题")),
-        "warning" => ("warning", Some("注意")),
-        "important" => ("important", Some("重要")),
-        "failure" => ("important", Some("失败")),
-        "bug" => ("important", Some("问题")),
-        "caution" => ("caution", Some("小心")),
-        "danger" => ("caution", Some("危险")),
+        "note" => ("note", Some("md.callout.note")),
+        "info" => ("note", Some("md.callout.info")),
+        "todo" => ("note", Some("md.callout.todo")),
+        "abstract" => ("note", Some("md.callout.abstract")),
+        "quote" => ("note", Some("md.callout.quote")),
+        "tip" => ("tip", Some("md.callout.tip")),
+        "success" => ("tip", Some("md.callout.success")),
+        "example" => ("tip", Some("md.callout.example")),
+        "question" => ("warning", Some("md.callout.question")),
+        "warning" => ("warning", Some("md.callout.warning")),
+        "important" => ("important", Some("md.callout.important")),
+        "failure" => ("important", Some("md.callout.failure")),
+        "bug" => ("important", Some("md.callout.bug")),
+        "caution" => ("caution", Some("md.callout.caution")),
+        "danger" => ("caution", Some("md.callout.danger")),
         _ => ("note", None),
     }
 }
@@ -657,7 +664,17 @@ fn parse_md_link_at(
 ) -> Option<(Vec<char>, String, usize)> {
     let n = chars.len();
     let mut close = start + 1;
-    while close < n && chars[close] != ']' {
+    while close < n {
+        if chars[close] == '\\' && close + 1 < n {
+            // 转义对整体跳过：`\]` 是字面右方括号，不作收口
+            //（CommonMark 口径；此前 alt 含 `\]` 的图片整条
+            // 解析失败、退化成裸文本）。
+            close += 2;
+            continue;
+        }
+        if chars[close] == ']' {
+            break;
+        }
         close += 1;
     }
     if close >= n {
@@ -666,8 +683,27 @@ fn parse_md_link_at(
     if close + 1 >= n || chars[close + 1] != '(' {
         return None;
     }
+    // 目的地括号配平（CommonMark/marked 口径）：`(` 加深、
+    // `)` 减深，深度 0 的 `)` 才是收口。此前取首个 `)`，
+    // `[x](https://a.com/p_(1))` 在 `(1)` 的 `)` 处提前
+    // 关闭、尾部多出一个 `)` 字面。
     let mut end = close + 2;
-    while end < n && chars[end] != ')' {
+    let mut depth = 0usize;
+    while end < n {
+        if chars[end] == '\\' && end + 1 < n {
+            end += 2;
+            continue;
+        }
+        match chars[end] {
+            '(' => depth += 1,
+            ')' => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
         end += 1;
     }
     if end >= n {
@@ -803,6 +839,40 @@ fn scan_autolink(chars: &[char], i: usize) -> Option<(String, String, usize)> {
     }
     let label: String = chars[i..end].iter().collect();
     Some((label.clone(), format!("mailto:{label}"), end))
+}
+
+/// `==` 开定界符是否可作高亮（P3-4）。
+///
+/// 两条约束：
+/// 1. **内容紧贴**：开定界符后紧跟空白或行尾，不成高亮
+///    （通行 mark 扩展 / Obsidian 口径）。`a == b == c` 因此
+///    整句回落字面——此前把 ` b ` 高亮、`==` 两对凭空消失。
+/// 2. **比较运算保护**：`==` 两侧都是 ASCII 操作数（标识
+///    符 / 数字 / 右括号）时判二元比较符（`1==2==3`、
+///    `x==y`），即使两侧紧贴也不作高亮定界符。
+///
+/// 闭合侧同样要求紧贴（无尾随空白），见调用点。
+/// `~~` 无双义（无语言以 `~~` 作二元比较），故只对 `==`
+/// 加此约束。
+fn eq_open_ok(chars: &[char], i: usize) -> bool {
+    match chars.get(i + 2).copied() {
+        None => return false,
+        Some(c) if c.is_whitespace() => return false,
+        _ => {}
+    }
+    let operand = |c: char| {
+        c.is_ascii_alphanumeric() || matches!(c, ')' | ']' | '}' | '"' | '\'')
+    };
+    let left = i.checked_sub(1).and_then(|k| chars.get(k)).copied();
+    let right = chars.get(i + 2).copied();
+    !(left.is_some_and(operand) && right.is_some_and(operand))
+}
+
+/// 高亮跨度闭合侧校验：内容末尾不可为空白（与开侧紧贴同规）。
+/// `end` 是跨度末尾（闭定界符之后一字符），闭定界符占
+/// `end - 2..end`，其前一字符即内容末字。
+fn eq_close_tight(chars: &[char], end: usize) -> bool {
+    end >= 3 && !chars[end - 3].is_whitespace()
 }
 
 /// scan_span 的锚定版：open 必须恰在 from 处（行内解析用，
@@ -1762,6 +1832,24 @@ fn parse_inline_chars_raw(
             i += 1;
             continue;
         }
+        // 行末反斜杠 = 硬换行（CommonMark：`\` 紧跟行尾是
+        // line break，不产出字面 `\`）。此前落到普通字符
+        // 分支、行末 `\` 原样留在正文（P3-1：CommonMark 与
+        // marked 皆不保留该字符）。
+        if c == '\\'
+            && (i + 1 == n || matches!(chars[i + 1], '\n' | '\r'))
+        {
+            flush(&mut buf, &mut out);
+            out.push(InlineSeg::Break);
+            i += 1;
+            if i < n && chars[i] == '\r' {
+                i += 1;
+            }
+            if i < n && chars[i] == '\n' {
+                i += 1;
+            }
+            continue;
+        }
         // 反斜杠转义 ASCII 标点
         if c == '\\' && i + 1 < n && chars[i + 1].is_ascii_punctuation() {
             buf.push(chars[i + 1]);
@@ -1921,14 +2009,21 @@ fn parse_inline_chars_raw(
             }
         }
         // ==高亮==（内容不二次解析）
-        if c == '=' && i + 1 < n && chars[i + 1] == '=' {
+        if c == '='
+            && i + 1 < n
+            && chars[i + 1] == '='
+            && eq_open_ok(chars, i)
+        {
             if let Some((content, end)) =
                 scan_span_at(chars, i, &['=', '='], &['=', '='], &['=', '\n'])
             {
-                flush(&mut buf, &mut out);
-                out.push(InlineSeg::Highlight(content));
-                i = end;
-                continue;
+                // 闭侧紧贴校验（P3-4）：`==高亮 ==` 不收口。
+                if eq_close_tight(chars, end) {
+                    flush(&mut buf, &mut out);
+                    out.push(InlineSeg::Highlight(content));
+                    i = end;
+                    continue;
+                }
             }
         }
         // ^(上标)^ / ~(下标)~
@@ -3775,8 +3870,8 @@ mod md_render_tests {
         // parse 同口径（parse 侧 m5 的带空格形对照）。
         match md_classify("> [!note]标题紧贴\n> 正文") {
             Some(MdKind::Callout { title, .. }) => {
-                // 默认标题走 callout_style_title（note=笔记）
-                assert_eq!(title, "笔记")
+                // 默认标题走 callout_style_title（note 的键）
+                assert_eq!(title, "md.callout.note")
             }
             _ => panic!("expected Callout"),
         }
@@ -3792,11 +3887,11 @@ mod md_render_tests {
     fn m5_callout_folding() {
         assert_eq!(
             dump("> [!TIP]-\n> 折叠内容"),
-            "Callout(tip,\"提示\",Some(-)){P[T(\"折叠内容\")]}"
+            "Callout(tip,\"md.callout.tip\",Some(-)){P[T(\"折叠内容\")]}"
         );
         assert_eq!(
             dump("> [!TIP]+\n> 展开内容"),
-            "Callout(tip,\"提示\",Some(+)){P[T(\"展开内容\")]}"
+            "Callout(tip,\"md.callout.tip\",Some(+)){P[T(\"展开内容\")]}"
         );
         assert_eq!(
             dump("> [!note] 我的标题\n> 正文 **粗**"),
@@ -4013,7 +4108,7 @@ mod md_render_tests {
         );
         assert_eq!(
             dump("> [!NOTE]\n> 正文"),
-            "Callout(note,\"笔记\",None){P[T(\"正文\")]}"
+            "Callout(note,\"md.callout.note\",None){P[T(\"正文\")]}"
         );
         // C-23 失焦 guards（分类层）：极短引用 / 未闭合
         // Callout / 空围栏均不转预览
@@ -4022,6 +4117,42 @@ mod md_render_tests {
         assert_eq!(gate("```\n```"), "None");
         // C-03 标题缺省级 = 2（渲染层经 heading_level 读
         // 取，此处以分类层无关——见探针 DOM 断言）
+    }
+
+    #[test]
+    fn link_href_parens_balanced_and_alt_escape() {
+        // 目的地括号配平（CommonMark/marked）：`(1)` 内的 `)`
+        // 不作收口，行尾不再残留一个 `)` 字面。
+        assert_eq!(
+            block_dump(&parse_md_document("[x](https://a.com/p_(1))")),
+            "P[A(https://a.com/p_(1))[T(\"x\")]]"
+        );
+        // alt 内转义右方括号：`\]` 不提前收口，整条仍解析为
+        // 图片（此前退化成裸文本 + autolink）。
+        let d = block_dump(&parse_md_document(
+            "![a\\]b](https://a.com/i.png)",
+        ));
+        assert!(d.starts_with("P[Img(https://a.com/i.png,"), "{d}");
+        assert!(d.contains('a') && d.contains('b'), "{d}");
+    }
+
+    #[test]
+    fn p3_trailing_backslash_and_eq_comparison() {
+        // P3-1：行末 `\` 是硬换行（CommonMark / marked 口径），
+        // 不留在正文里当字面——此前 `甲\` 的 `\` 原样上屏。
+        assert_eq!(dump("甲\\\n乙"), "P[T(\"甲\") BR T(\"乙\")]");
+        // 行中 `\` 后接标点仍是转义（回归对照）。
+        assert_eq!(dump("a\\*b*"), "P[T(\"a*b*\")]");
+        // P3-4：`==` 两侧是 ASCII 操作数时判比较运算、不当
+        // 高亮定界符（`a == b == c` 此前把 ` b ` 高亮）。
+        assert_eq!(dump("a == b == c"), "P[T(\"a == b == c\")]");
+        assert_eq!(dump("x==1"), "P[T(\"x==1\")]");
+        // 高亮形态不受影响：左邻非操作数 / 右邻非 ASCII。
+        assert_eq!(dump("==重点=="), "P[H(\"重点\")]");
+        assert_eq!(
+            dump("注意 ==重点== 这里"),
+            "P[T(\"注意 \") H(\"重点\") T(\" 这里\")]"
+        );
     }
 
 }

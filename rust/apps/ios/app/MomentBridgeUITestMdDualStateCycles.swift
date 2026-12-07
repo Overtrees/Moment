@@ -550,7 +550,7 @@ enum UITestScenarioMdDualStateCycles {
                     for (act, want) in [
                         ("highlight", "==种子==文"),
                         ("hashtag", "#种子文"),
-                        ("mathInline", "$种子$文"),
+                        ("formula", "$种子$文"),
                     ] {
                         UITestShared.feedBlockText(
                             ed, block, "种子文")

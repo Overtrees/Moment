@@ -26,7 +26,7 @@ extension UITestScenarioMathRender {
         var walked = 0
         func step() {
             let act = panel.state["selAct"]?()
-            if act == "mathInline" {
+            if act == "formula" {
                 done(true, act)
                 return
             }
@@ -45,7 +45,7 @@ extension UITestScenarioMathRender {
 
     /// 斜杠路（第一优先，用户实报路径）：纯
     /// 文本段（自按文本定位）入编辑 → 喂
-    /// "/inline" 按身份选中 mathInline（见
+    /// "/inline" 按身份选中 formula（见
     /// selectSlashIdentity）→ apply-
     /// Selected 插入 $x$ 占位 → Done → 迁移
     /// 三行序 + 公式 ready + 呈现末环
@@ -56,7 +56,7 @@ extension UITestScenarioMathRender {
     static func slashStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
-            label: "slash path: mathInline "
+            label: "slash path: formula "
                 + "renders after done") { ctx, done in
             var out = UITestStepOutcome()
             guard let ed = UITestShared
@@ -109,8 +109,8 @@ extension UITestScenarioMathRender {
                     selectSlashIdentity(ctx) {
                         ok2, act2 in
                         out.assertions.append(a(
-                            "slash_sel_mathinline",
-                            ok2, "mathInline",
+                            "slash_sel_formula",
+                            ok2, "formula",
                             act2 ?? "none"))
                         ed.slashApplySelected()
                         out.assertions.append(a(

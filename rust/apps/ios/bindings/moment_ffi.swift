@@ -1302,6 +1302,21 @@ public func runPhase0Checks(dir: String) -> String {
     )
 })
 }
+/**
+ * 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
+ * href 过 moment_core::safe_http_url（blocks.rs 六处消费），
+ * 原生长按/点按链接此前直接交 UIApplication.open——协议
+ * 面两端不等价（javascript:/data:/file: 在 Web 被置空、
+ * 在 iOS 仍进 open）。本函数把同一判定原样过界，原生
+ * 点按前先过此门、空串即不打开：规则单源，不另写第二份。
+ */
+public func safeHttpUrl(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_safe_http_url(
+        FfiConverterString.lower(url),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1331,6 +1346,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_run_phase0_checks() != 34273) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {

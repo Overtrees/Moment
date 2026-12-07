@@ -34,11 +34,12 @@ import UIKit
 // 改按身份（selectSlashIdentity 走面板
 // moveSel 步进直读 selAct）——查询 "inline"
 // 命中七令、行序按标题拼音排定（代码 d <
-// 高亮 g < … < 行内公式 x），mathInline 恒
-// 非首行，旧步等 selAct 自落 mathInline 而
-// 选择从不移动、0.9.90 真机三跑恒落 code
-// （位置假设定罪，源码+语言包+真机 actual
-// 三方一致）；② 对照步拆两步（行内组 / 其
+// 高亮 g < 公式 gōng < 加粗 j < 链接 l <
+// 删除线 s < 斜体 x），公式恒非首行；本步
+// 按身份步进、不依赖位置（旧步等 selAct 自
+// 落项而选择从不移动、0.9.90 真机三跑恒落
+// code——位置假设定罪；act 名 2026-12-07
+// 与 Web 统一为 formula，判据不变）；② 对照步拆两步（行内组 / 其
 // 余组），单步失败面收窄；③ 时间账随成像链
 // 改判（见 mathSettleMs 注）。
 // fix_roundtrip_adjudicate_0992 两修
@@ -622,10 +623,10 @@ enum UITestScenarioMathRender {
     /// device）：查询 "inline" 命中七令
     /// （inline_ 家族），行序按标题 locale-
     /// Compare zh-Hans-CN 排定——代码（dài）
-    /// < 高亮（gāo）< 加粗（jiā）< 链接
-    /// （liàn）< 删除线（shān）< 斜体（xié）
-    /// < 行内公式（xíng），mathInline 恒末
-    /// 行、slashSel 恒起 0——旧步等 selAct 自
-    /// 落 mathInline、选择从不移动，三跑真机
+    /// < 高亮（gāo）< 公式（gōng）< 加粗
+    /// （jiā）< 链接（liàn）< 删除线（shān）
+    /// < 斜体（xié），公式恒第 3 行；本步按身
+    /// 份步进、不依赖位置——旧步等 selAct 自
+    /// 落项、选择从不移动，三跑真机
 }
 

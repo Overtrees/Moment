@@ -421,6 +421,11 @@ RustBuffer uniffi_moment_ffi_fn_func_render_mathml(RustBuffer tex, int8_t displa
 RustBuffer uniffi_moment_ffi_fn_func_run_phase0_checks(RustBuffer dir, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_URL
+RustBuffer uniffi_moment_ffi_fn_func_safe_http_url(RustBuffer url, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_MOMENT_FFI_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_MOMENT_FFI_RUSTBUFFER_ALLOC
 RustBuffer ffi_moment_ffi_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -728,6 +733,12 @@ uint16_t uniffi_moment_ffi_checksum_func_render_mathml(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RUN_PHASE0_CHECKS
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RUN_PHASE0_CHECKS
 uint16_t uniffi_moment_ffi_checksum_func_run_phase0_checks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_HTTP_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_HTTP_URL
+uint16_t uniffi_moment_ffi_checksum_func_safe_http_url(void
     
 );
 #endif

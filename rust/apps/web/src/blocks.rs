@@ -2064,6 +2064,15 @@ fn MdBlockView(block: MdBlock) -> Element {
             blocks,
         } => {
             let icon = crate::icons::callout_icon_markup(style);
+            // 标题键化（core P3-3）：默认标题是 `md.callout.<type>`
+            // 键，此处查包；用户自定义标题与未知类型原文不带该
+            // 前缀，直出（前缀判定与 core `callout_style_title`
+            // 的键命名空间单点对齐）。
+            let title = if title.starts_with("md.callout.") {
+                crate::i18n::t(&title)
+            } else {
+                title.clone()
+            };
             rsx! {
                 if let Some(f) = folding {
                     details {

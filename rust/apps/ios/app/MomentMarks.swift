@@ -187,6 +187,20 @@ enum Marks {
     static let mathTapIndexKey =
         NSAttributedString.Key("moment.mathTapIndex")
 
+    /// 脚注引用键（P1 双端对齐 2026-12-07）：值 = 引用
+    /// 序号 ref_id（"fn-x-ref-1"）。承载（MdTextGroupView）
+    /// 据它在串内反查字符区间，回链点按由
+    /// MdAnchorRegistry 定位——与 Web 的 `<a id="{ref_id}">`
+    /// 同语义（href="#ref_id" 可落点）。
+    static let footRefKey =
+        NSAttributedString.Key("moment.footRef")
+
+    /// 脚注定义键：值 = 定义锚点 id（"fn-x"，对应 Web
+    /// `<li id="{item.id}">`）。正文 [^n] 点按时据它查
+    /// 脚注定义块落点。
+    static let footDefKey =
+        NSAttributedString.Key("moment.footDef")
+
     static func attributed(runs: [[String: Any]],
                            base: UIFont,
                            baseColor: UIColor = T.textMainUI)
@@ -266,6 +280,16 @@ enum Marks {
                     size: f.pointSize * 0.75)
                 attrs[.baselineOffset] =
                     (sup ? 1 : -1) * base.pointSize * 0.35
+            }
+            // 脚注双锚点（P1 双端对齐）：ref_id 供回链在
+            // 串内反查字符区间、def id 供正文点按查定义
+            // 块落点。两键只由 MdRender 产生（编辑面
+            // runs 无此键），runs(from:) 回读不消费。
+            if let refId = r["footRef"] as? String {
+                attrs[footRefKey] = refId
+            }
+            if let defId = r["footDef"] as? String {
+                attrs[footDefKey] = defId
             }
             // 行内公式（J1/E5，Web .math-inline）：快照
             // 就绪 → NSTextAttachment 随文排（bounds 以

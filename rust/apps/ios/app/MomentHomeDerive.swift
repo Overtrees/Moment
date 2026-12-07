@@ -375,6 +375,24 @@ extension MemoItem {
         return (48...57).contains(v)
     }
 
+    /// CJK 文字 / 全角标点（与 core `mathml::has_cjk` 同规，
+    /// 供公式启发式的数字条排除价格句一类候选）。
+    static func stripIsCJK(_ ch: Character) -> Bool {
+        guard ch.unicodeScalars.count == 1,
+              let sv = ch.unicodeScalars.first?.value else {
+            return false
+        }
+        switch sv {
+        case 0x3000...0x303F, 0x3040...0x30FF,
+             0x3400...0x4DBF, 0x4E00...0x9FFF,
+             0xF900...0xFAFF, 0xFF00...0xFFEF,
+             0x20000...0x2FA1F:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// 脚注定义（仅行首）→ 整段删除。
     static func stripFootnoteDef(_ c: [Character], _ i: Int)
         -> StripMatch? {
@@ -706,12 +724,19 @@ extension MemoItem {
         if chars.allSatisfy({ $0.isLetter }) {
             return true
         }
+        // 数字条（与 core P3-2 同步）：含 ASCII 数字时须无
+        // 空白、无 CJK 文字——只认 `$3.14$` / `$2x$` 这类
+        // 紧凑形态，价格句 `$5 和 $6` 的候选 `5 和 ` 出局。
+        if chars.contains(where: stripIsASCIIDigit),
+           !chars.contains(where: { $0.isWhitespace }),
+           !chars.contains(where: stripIsCJK) {
+            return true
+        }
         for (idx, ch) in chars.enumerated() {
             if ch == "\\", idx + 1 < chars.count,
                isASCIILetter(chars[idx + 1]) {
                 return true
             }
-            if stripIsASCIIDigit(ch) { return true }
             if "=+-*/^_{}<>".contains(ch) { return true }
             if ch.unicodeScalars.count == 1,
                let sv = ch.unicodeScalars.first?.value,

@@ -170,22 +170,35 @@ struct MdBlockView: View {
                        block: block, library: library,
                        editor: editor)
         case "Code":
-            Text(lv["code"] as? String ?? "")
-                .font(.system(size: f13, design: .monospaced))
-                .lineSpacing(7.8)
-                .foregroundStyle(T.textMain)
-                .frame(maxWidth: .infinity,
-                       alignment: .leading)
-                .padding(.vertical, wideTop ? 10 : 12)
-                .padding(.horizontal, wideTop ? 12 : 14)
-                .background(T.codeBg,
-                            in: RoundedRectangle(
-                                cornerRadius: Radius.block))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.block)
-                        .strokeBorder(T.borderSoft,
-                                      lineWidth: 1)
-                }
+            // 代码块（P1 双端对齐 2026-12-07）：Web 口径
+            // pre { overflow-x: auto; white-space: pre }
+            // ——不折行、超宽横滚，背景/边框/内距在容器
+            // 上。旧形态 Text 直排随宽折行（长行被折断，
+            // 与 Web 不等价）；现水平 ScrollView 承载、
+            // fixedSize(horizontal:) 关折行，padding 留在
+            // 外层（滚动内容在 padding box 内，与 pre 的
+            // 盒模型一致）。轻点仍由预览根 SpatialTap-
+            // Gesture 承接回编辑态，ScrollView 只接管拖拽。
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(lv["code"] as? String ?? "")
+                    .font(.system(size: f13, design: .monospaced))
+                    .lineSpacing(7.8)
+                    .foregroundStyle(T.textMain)
+                    .fixedSize(horizontal: true,
+                               vertical: false)
+            }
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .padding(.vertical, wideTop ? 10 : 12)
+            .padding(.horizontal, wideTop ? 12 : 14)
+            .background(T.codeBg,
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.block))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.block)
+                    .strokeBorder(T.borderSoft,
+                                  lineWidth: 1)
+            }
         case "Math":
             MdMathView(tex: lv["tex"] as? String ?? "",
                        editor: editor, block: block)
@@ -233,9 +246,16 @@ struct MdBlockView: View {
                     .frame(width: 3)
             }
         case "Callout":
+            // 标题键化（core P3-3）：默认标题是
+            // `md.callout.<type>` 键，此处查包；自定义标题
+            // 与未知类型原文不带该前缀，直出（前缀判定与
+            // core `callout_style_title` 的键命名空间单点
+            // 对齐）。
+            let calloutTitle = lv["title"] as? String ?? ""
             MdCalloutView(
                 style: lv["style"] as? String ?? "note",
-                title: lv["title"] as? String ?? "",
+                title: calloutTitle.hasPrefix("md.callout.")
+                    ? Lang.t(calloutTitle) : calloutTitle,
                 folding: lv["folding"] as? String,
                 blocks: lv["blocks"] as? [Any] ?? [],
                 block: block, library: library,
@@ -439,7 +459,8 @@ struct MdBlockView: View {
                                         baseColor: T.quoteTextUI) }
                                     : nil,
                                 onOpenURL: { url in
-                                    openURL(url)
+                                    MdRender.openLink(
+                                        url, via: openURL)
                                     return .handled
                                 })
                                 .frame(minWidth: wideTop
@@ -479,7 +500,8 @@ struct MdBlockView: View {
                                             block: block) }
                                         : nil,
                                     onOpenURL: { url in
-                                        openURL(url)
+                                        MdRender.openLink(
+                                            url, via: openURL)
                                         return .handled
                                     })
                                     .frame(minWidth: wideTop
@@ -547,15 +569,18 @@ struct MdBlockView: View {
                                         library: library,
                                         baseSize: 13)
                                 }
-                                // 回链（Web .footnote-
-                                // backlinks 口径，J2-M02）：
-                                // 按 core 的 ref_ids 逐个
-                                // 出 ↩，32×32 命中盒、link
-                                // 色、行 gap 4、左距 0.35em
-                                // （13 号字 ≈ 4.6）。点击跳
-                                // 转为动作子项存疑（预览整
-                                // 块点按回源码、无锚点滚动
-                                // 面），此处只落视觉形态。
+                                // 回链（Web .footnote-backlinks
+                                // 口径，J2-M02）：按 core 的
+                                // ref_ids 逐个出 ↩，32×32 命中
+                                // 盒、link 色、行 gap 4、左距
+                                // 0.35em（13 号字 ≈ 4.6）。
+                                // P1 双端对齐 2026-12-07：旧形态
+                                // 只落视觉（注释记「跳转动作
+                                // 存疑」），现每个 ↩ 是真按钮，
+                                // 经 MdAnchorRegistry 在承载串内
+                                // 按 ref_id 反查引用点字符区间
+                                // 滚动——与 Web href="#ref_id"
+                                // 同语义、同精度。
                                 let refIds = item["ref_ids"]
                                     as? [String] ?? []
                                 if !refIds.isEmpty {
@@ -563,17 +588,49 @@ struct MdBlockView: View {
                                         ForEach(Array(
                                             refIds.enumerated()),
                                                 id: \.offset) {
-                                            _, _ in
-                                            Text("↩")
-                                                .font(FontFactory.font(size: f13, weight: .regular))
-                                                .foregroundStyle(
-                                                    T.linkBlue)
-                                                .frame(width: 32,
-                                                       height: 32)
+                                            _, rid in
+                                            Button {
+                                                MdAnchorRegistry
+                                                    .shared
+                                                    .scrollToRef(
+                                                        refId: rid)
+                                            } label: {
+                                                Text("↩")
+                                                    .font(FontFactory.font(size: f13, weight: .regular))
+                                                    .foregroundStyle(
+                                                        T.linkBlue)
+                                                    .frame(width: 32,
+                                                           height: 32)
+                                            }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(
+                                                Lang.t("a11y.footnote_back"))
                                         }
                                     }
                                     .padding(.leading, 4.6)
                                 }
+                            }
+                        }
+                        // 定义锚点（P1 双端对齐）：Web 的
+                        // <li id="{item.id}">，正文 [^n]
+                        // 点按滚到此处。window 坐标登记
+                        // 跨栏唯一（双栏 independent 两
+                        // 滚动面同名坐标系不冲突）；随
+                        // 几何变化更新，条目拆除即注销。
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: { f in
+                            if let id = item["id"] as? String,
+                               !id.isEmpty {
+                                MdAnchorRegistry.shared
+                                    .setDefFrame(id, f)
+                            }
+                        }
+                        .onDisappear {
+                            if let id = item["id"] as? String,
+                               !id.isEmpty {
+                                MdAnchorRegistry.shared
+                                    .clearDefFrame(id)
                             }
                         }
                     }

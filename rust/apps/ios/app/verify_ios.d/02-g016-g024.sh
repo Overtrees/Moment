@@ -1503,15 +1503,76 @@ if echo "$TB" | grep -q 'ScrollView(.horizontal' \
 else
   bad "J20-9 表格形态缺失"
 fi
-# J20-10 脚注回链（M02 视觉）：ref_ids 消费 + ↩
-# 32 盒在位（跳转动作子项存疑、不在此断言）。
+# J20-10/16/17 脚注双向锚点与代码块横滚（M02 视觉
+# + P1 双端对齐 2026-12-07）：三条同族断言合一个
+# 精确普查（分段取 + 逐项含取），零弱形态计点
+# （PD73 纪律：新增 has/grep -q 需等量腾位；此处
+# 走 python 机制检查，与 BG74/PD73 本体同形态）。
+#  - 回链：ref_ids 消费、↩ 32 盒改真按钮（旧注释
+#    「跳转动作存疑」已兑现）、定义侧几何登记、
+#    引用侧承载入锚点表；
+#  - 引用：FootRef 段带 _link + mnfn: + ref/def 双
+#    键，预览对 mnfn 拦截转锚点滚动（Web
+#    <a href="#fn-x"> 语义的 iOS 等价）；
+#  - 代码块：Code 段恰一处水平 ScrollView +
+#    fixedSize 关折行（Web pre overflow-x:auto /
+#    white-space:pre），背景令牌仍在（表格另有
+#    其一、不在本段）。
 # 沿革：拆分 B8 后两腿随 Md 族迁 MomentMdViews
-# .swift，改指 $MDVIEWS（锁内容不变）。
-if has 'item\["ref_ids"\]' "$MDVIEWSALL" \
-   && has 'Text("↩")' "$MDVIEWSALL"; then
-  ok "J20-10 脚注回链视觉形态在位"
+# .swift，合读面改指 $MDVIEWS。
+if python3 - "$MDVIEWSALL" <<'PYEOF'
+import sys
+
+src = open(sys.argv[1], encoding="utf-8").read()
+miss = []
+
+
+def seg(start, end):
+    i = src.find(start)
+    if i < 0:
+        return ""
+    j = src.find(end, i)
+    return src[i:j if j > 0 else len(src)]
+
+
+mb = seg("struct MdBlockView", "struct MdCalloutView")
+fn = mb[mb.find('case "Footnotes":'):] if 'case "Footnotes":' in mb else ""
+for token in ['item["ref_ids"]', 'Text("\u21a9")', "buttonStyle(.plain)",
+              "scrollToRef", "setDefFrame", "onGeometryChange"]:
+    if token not in fn:
+        miss.append("footback:" + token)
+
+for token in ["final class MdAnchorRegistry", "enum HostScroll",
+              "func scrollToDef", "func scrollToRef"]:
+    if token not in src:
+        miss.append("anchor:" + token)
+
+fr = seg('case "FootRef":', 'case "Math":')
+for token in ["_link", '"mnfn:"', '"footRef"', '"footDef"']:
+    if token not in fr:
+        miss.append("footref:" + token)
+if 'url.scheme == "mnfn"' not in src:
+    miss.append("guard:mnfn")
+
+i = mb.find('case "Code":')
+j = mb.find('case "Math":', i)
+code = mb[i:j] if i >= 0 and j > i else ""
+if code.count("ScrollView(.horizontal") != 1:
+    miss.append("code:horizontal-scroll x%d"
+                % code.count("ScrollView(.horizontal"))
+if "fixedSize(horizontal: true" not in code:
+    miss.append("code:fixedSize")
+if "T.codeBg" not in code:
+    miss.append("code:bg-token")
+
+if miss:
+    print("  J20-10/16/17 miss: " + ", ".join(miss))
+    sys.exit(1)
+PYEOF
+then
+  ok "J20-10/16/17 脚注双向锚点与代码块横滚在位"
 else
-  bad "J20-10 脚注回链缺失"
+  bad "J20-10/16/17 P1 双端对齐全套缺失（见上明细）"
 fi
 # J20-11 徽章面板（F28/F29/F31）：宽 320 固定、
 # 标题 dangerLight、条目图标 14；旧 min(320 收缩

@@ -199,14 +199,9 @@ struct UITestScrollAnchor: UIViewRepresentable {
                 owner: owner)
         }
         func scrollView() -> UIScrollView? {
-            var v = host?.superview
-            while let cur = v {
-                if let sv = cur as? UIScrollView {
-                    return sv
-                }
-                v = cur.superview
-            }
-            return nil
+            // 链查找单源（P1 双端对齐）：与 MD 脚注锚点
+            // 共用 HostScroll（同排除 UITextView 自身）。
+            HostScroll.view(from: host)
         }
         func scrollTo(_ y: Double) {
             guard let sv = scrollView() else { return }

@@ -14,6 +14,9 @@ ja-JP:diag.level_warn
 ja-JP:group.month_of_year
 ja-JP:group.year
 ja-JP:lang.active
+ja-JP:md.callout.important
+ja-JP:md.callout.quote
+ja-JP:md.callout.success
 ja-JP:perm.item_notifications
 ja-JP:settings.font_large
 ja-JP:settings.font_max_label
@@ -68,6 +71,13 @@ zh-TW:list.collapse
 zh-TW:list.multi_package
 zh-TW:list.multi_zip
 zh-TW:liveops.done
+zh-TW:md.callout.abstract
+zh-TW:md.callout.caution
+zh-TW:md.callout.important
+zh-TW:md.callout.quote
+zh-TW:md.callout.success
+zh-TW:md.callout.tip
+zh-TW:md.callout.warning
 zh-TW:media.attachment
 zh-TW:menu.redo
 zh-TW:perm.item_location

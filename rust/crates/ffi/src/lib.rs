@@ -520,6 +520,17 @@ pub fn render_mathml(tex: String, display: bool) -> String {
         .unwrap_or_default()
 }
 
+/// 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
+/// href 过 moment_core::safe_http_url（blocks.rs 六处消费），
+/// 原生长按/点按链接此前直接交 UIApplication.open——协议
+/// 面两端不等价（javascript:/data:/file: 在 Web 被置空、
+/// 在 iOS 仍进 open）。本函数把同一判定原样过界，原生
+/// 点按前先过此门、空串即不打开：规则单源，不另写第二份。
+#[uniffi::export]
+pub fn safe_http_url(url: String) -> String {
+    moment_core::safe_http_url(&url)
+}
+
 /// 原生阶段 0 自检链：在 dir 内建两库走完写入/读回/检索/
 /// 导出/导入/对账/删除，逐项记 ✓/✗ 并以末行汇总。任何一
 /// 步失败不中断后续独立步（报告完整优先），全过末行
@@ -884,6 +895,9 @@ mod tests {
         // 血统：md_parse_json 31673 → 49460（2026-12-05
         // 公式源区间线：仅其文档注释补 start/end 字段说
         // 明，签名不变；bindgen 实测新值回填）。
+        // 2026-12-07 P2 链接协议白名单线：新增
+        // safe_http_url（60498）一条，其余 32 项逐值
+        // 不变（同一导出面重生成、零漂移实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -891,6 +905,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
             assert_eq!(uniffi_moment_ffi_checksum_func_render_mathml(), 63517);
             assert_eq!(uniffi_moment_ffi_checksum_func_run_phase0_checks(), 34273);
+            assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);

@@ -2435,7 +2435,9 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 
 echo
 echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内公式占位过门控 + 标题图标梯度；core \$\$ 围栏原子消费由 core 测 math_fence_blank_lines / slash_math_placeholder_contract 守；组号沿革：本组在本线自编 [164] SL164，0.9.84 已发（BG164/LA165 占 [164]/[165]），改判 [166] SL166，锁值/判据不动）"
-# SL166-1 占位契约：mathInline 无选区占位 = $x$
+# SL166-1 占位契约：行内公式（act formula，
+# 2026-12-07 自 mathInline 统一为 Web 名）无选区
+# 占位 = $x$
 # （过 core 内容门控、插入即渲染），光标落其后
 # at + 3；旧占位 $文字$ 全文件零残留（负对照——
 # CJK 占位过不了 looks_like_math_expression 门
@@ -2464,7 +2466,7 @@ segs = []
 pos = 0
 while True:
     try:
-        k = model.index('act == "mathInline"', pos)
+        k = model.index('act == "formula"', pos)
     except ValueError:
         break
     s = model[k:]
@@ -2472,7 +2474,7 @@ while True:
     pos = k + 1
 seg = next((s for s in segs if "insertRun(b, at: at" in s), "")
 if not seg:
-    problems.append("no-selection mathInline branch missing")
+    problems.append("no-selection formula branch missing")
 if '["text": "$x$"]' not in seg:
     problems.append("placeholder not $x$")
 if "pendingCaretOffset = at + 3" not in seg:

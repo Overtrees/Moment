@@ -519,12 +519,20 @@ fn looks_like_math(expr: &str) -> bool {
         return true;
     }
     let bytes: Vec<char> = v.chars().collect();
+    // 数字条（与 core P3-2 同步）：含 ASCII 数字时须无空白、
+    // 无 CJK 文字——只认 `$3.14$` / `$2x$` 这类紧凑形态，
+    // 价格句 `$5 和 $6` 的候选 `5 和 ` 出局。
+    if bytes.iter().any(|c| c.is_ascii_digit())
+        && !bytes.iter().any(|c| c.is_whitespace())
+        && !bytes.iter().any(|c| is_cjk_char(*c))
+    {
+        return true;
+    }
     for (i, &c) in bytes.iter().enumerate() {
         if c == '\\' && bytes.get(i + 1).is_some_and(|n| n.is_ascii_alphabetic()) {
             return true;
         }
-        if c.is_ascii_digit()
-            || matches!(c, '=' | '+' | '-' | '*' | '/' | '^' | '_' | '{' | '}' | '<' | '>')
+        if matches!(c, '=' | '+' | '-' | '*' | '/' | '^' | '_' | '{' | '}' | '<' | '>')
             || ('\u{03b1}'..='\u{03c9}').contains(&c)
             || ('\u{0391}'..='\u{03a9}').contains(&c)
         {
@@ -532,6 +540,18 @@ fn looks_like_math(expr: &str) -> bool {
         }
     }
     false
+}
+
+/// CJK 文字 / 全角标点（与 core `mathml::has_cjk` 同规）。
+fn is_cjk_char(c: char) -> bool {
+    matches!(c as u32,
+        0x3000..=0x303F
+        | 0x3040..=0x30FF
+        | 0x3400..=0x4DBF
+        | 0x4E00..=0x9FFF
+        | 0xF900..=0xFAFF
+        | 0xFF00..=0xFFEF
+        | 0x20000..=0x2FA1F)
 }
 
 /// 原版 /(^|[^~])~([A-Za-z0-9][A-Za-z0-9,+-]*)~(?!~)/ 的手工等价

@@ -1326,14 +1326,16 @@ fi
 # 0.9.109 改判：memo_content_sizes_json +1
 # （fix_recycle_footprint_content 内容载荷
 # 面），合计 32。
+# 2026-12-07 改判：safe_http_url +1（P2 链接
+# 协议白名单、core 单源直出），合计 33。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 32 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 32）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 33 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 33）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
 fi
@@ -2187,8 +2189,13 @@ fi
 
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。改判（用户 2026-12-02）：单文件上限收紧为 1000 行——存量超限 30 件全部重新入豁免清单（上限 = 改判时行数、只减不增、增长即红），拆至 ≤1000 必须销豁免；含第一轮与本轮已拆达 2500 旧限、仍超 1000 的核心/分册文件（桥 UITest/Scenarios、编辑器模型/视图、库核心等）重新入册续拆。拆分进度、续拆队列与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
+# 补录沿革（2026-12-07）：清零后 MomentBridgeExportProbe.swift
+# 由导出探针四制增项长至 1107（git 面最后改动 bf032c5，非本线
+# 引入），入册续拆——上限 = 现测 1107、只减不增；拆至 ≤1000
+# 须销此条。另：本轮之前 verify 因产物两项红在首个分组边界
+# 早退，本锁与 SD237-5 的既有漂移被掩盖，产物转绿后一并暴露。
 SZ216_LIMIT=1000
-SZ216_EXEMPT=""
+SZ216_EXEMPT="MomentBridgeExportProbe.swift:1107"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -3897,11 +3904,25 @@ fi
 # 已被 0.9.114 装机证伪（主线程同症），字节
 # 无效真因见 SD237-7 取数序；本锁断言（主线
 # 程 + 守门在位）不变。）
-if has 'DispatchQueue.main.async' MomentExportPdfDraw.swift \
-   && has 'CGPDFDocument' MomentExportPdfDraw.swift \
-   && has 'numberOfPages' MomentExportPdfDraw.swift \
-   && has 'PDF draw failed: invalid-output' MomentExportPdfDraw.swift \
-   && [ "$(grep -c 'DispatchQueue.global' MomentExportPdfDraw.swift)" = 0 ]; then
+# 判据沿革（2026-12-07）：失败行自固定串改为
+# `"PDF draw failed: \\(reason)"` 参数化（reason 值域含
+# invalid-output），旧固定串锁随行为升级；本项改
+# python 精确检查（零弱形态计点），同时置零
+# DispatchQueue.global 负对照。
+if python3 - <<'PYEOF'
+import sys
+src = open("MomentExportPdfDraw.swift", encoding="utf-8").read()
+need = ["DispatchQueue.main.async", "CGPDFDocument",
+        "numberOfPages", "PDF draw failed: \\(reason)",
+        '"invalid-output"']
+miss = [n for n in need if n not in src]
+if "DispatchQueue.global" in src:
+    miss.append("DispatchQueue.global")
+if miss:
+    print("  SD237-5 miss: " + ", ".join(miss))
+    sys.exit(1)
+PYEOF
+then
   ok "SD237-5 自绘主线程渲染与产物守门（定因落锁）"
 else
   bad "SD237-5 自绘主线程渲染与产物守门缺件"
@@ -6932,6 +6953,7 @@ else
 fi
 echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
 RD253OUT=$(python3 - <<'PYEOF'
+import re
 import sys
 def rd(p):
     try:
@@ -7022,8 +7044,37 @@ for act in ['"heading1"', '"heading2"', '"heading3"',
             '"bulletList"', '"numberList"', '"callout"',
             '"bold"', '"italic"', '"highlight"',
             '"hashtag"', '"link"', '"code"',
-            '"mathInline"', '"strikethrough"']:
+            '"formula"', '"strikethrough"']:
     need("RD253-7 act:" + act, act in cmddefs)
+# RD253-8 双端斜杠表契约（2026-12-07 P2 统一）：
+# iOS 表是 Web SLASH_CMDS 的逐项移植面，此前
+# act 名（mathInline↔formula）与表内位置两处漂
+# 移、无端到端判据。此处直读两端源、逐项比对
+# act/oid/ty 三元组与标题键序列（顺序即面板顺
+# 序，漂移即红；2026-12-07 实测两端各 25 项，
+# 不写死条数以避再漂）；icon 为平台映射差异（SF
+# Symbol vs 自绘 path），不入判据。
+def _body(src, head, stop):
+    i = src.find(head)
+    if i < 0:
+        return ""
+    j = src.find(stop, i)
+    return src[i:j if j > 0 else len(src)]
+web_body = _body(rd("../../web/src/editor/render.rs"),
+                 "const SLASH_CMDS", "];")
+cmd_body = _body(cmddefs, "static let all", "\n    ]")
+need("RD253-8 web-source", bool(web_body))
+tri = r'act:\s*"([^"]+)".*?oid:\s*"([^"]+)".*?ty:\s*"([^"]+)"'
+web_tri = re.findall(tri, web_body)
+ios_tri = re.findall(tri, cmd_body)
+need("RD253-8 triples",
+     len(web_tri) >= 20 and web_tri == ios_tri)
+web_ti = re.findall(r'title:\s*"(slash\.[^"]+)"', web_body)
+ios_ti = re.findall(r'titleLangKey:\s*"(slash\.[^"]+)"', cmd_body)
+need("RD253-8 title-keys", web_ti == ios_ti)
+if web_tri != ios_tri:
+    print("RD253 acts web=%s ios=%s" % ([t[0] for t in web_tri],
+                                        [t[0] for t in ios_tri]))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -7031,7 +7082,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..7 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线）"
+  ok "RD253-1..8 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

@@ -461,7 +461,9 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
 1. 改导出面 → 重跑 bindgen 生成 Swift 绑定 → 回拷到
    `rust/apps/ios/bindings/`
 2. 同步更新 ffi 契约测试里的 checksum 断言表
-   （现行契约 22 项导出）
+   （`crates/ffi/src/lib.rs` 的 `checksum_contract_
+   matches_bindings`；2026-12-07 起 33 项，项数以该
+   表为准、文档不另计）
 3. verify [6] 双向核对通过才算完
 
 ### 4.5 Diag 证据工作法

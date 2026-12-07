@@ -288,7 +288,7 @@ extension EditorModel {
         // 式 $、标签 # 各自的前缀长；标记型零位
         // 移）。link 开表单不入此面。
         let wrapPre: [String: Int] = [
-            "highlight": 2, "mathInline": 1,
+            "highlight": 2, "formula": 1,
             "hashtag": 1, "bold": 0, "italic": 0,
             "code": 0, "strikethrough": 0,
         ]

@@ -447,7 +447,7 @@ extension EditorModel {
                 insertRun(b, at: s + l, run: ["text": "=="])
                 insertRun(b, at: s, run: ["text": "=="])
                 pendingCaretOffset = s + l + 2
-            } else if act == "mathInline" {
+            } else if act == "formula" {
                 // 行内公式（原生增强，原版无）：与高亮
                 // 同族——$ 是字面文本（编辑态保留字面、
                 // 预览经 core has_math_syntax/split_math
@@ -478,7 +478,7 @@ extension EditorModel {
                 let ph = "==\(Lang.t("editor.inline_seed"))=="
                 insertRun(b, at: at, run: ["text": ph])
                 pendingCaretOffset = at + ph.count
-            } else if act == "mathInline" {
+            } else if act == "formula" {
                 // 无选区占位不用「文字」：core 内容启
                 // 发式（mathml looks_like_math_expr-
                 // ession）只认数学形态内容，CJK 占位
@@ -563,7 +563,7 @@ extension EditorModel {
             "EDIT md apply \(act) via=\(via)")
         let inlineActs: Set<String> = [
             "bold", "italic", "code", "strikethrough", "hashtag",
-            "highlight", "link", "mathInline",
+            "highlight", "link", "formula",
         ]
         if inlineActs.contains(act) {
             applyInlineSlash(act, on: target)

@@ -516,6 +516,24 @@ for _path, _text in swift_sources:
         if _lit:
             _note(_lit, f"D7 {_m.group(1)}: 字段字面量"
                         f"（{_path.name}）")
+# D8：前缀族认领（P3-3 Callout 标题键化）——默认标题由
+# core 以 `md.callout.<type>` 键下发、两端按前缀查表，键
+# 字面量不进源码，字面量扫描必然判僵尸。族锚点取键前缀
+# 字符串本身（`"md.callout."`）：Web `blocks.rs` 的
+# `starts_with` 与原生 `MomentMdBlockViews.swift` /
+# `MomentExportBlocks.swift` 的 `hasPrefix` 各持一处，锚点
+# 在位即证明该族被消费；整族一次性认领、打一条 log 供复
+# 核（与 D2/D7 同守卫：仅认领包内实有键）。
+for _prefix, _anchor in [("md.callout.", '"md.callout."')]:
+    if _anchor in corpus:
+        _fam = [k for k in base if k.startswith(_prefix)]
+        _new = [k for k in _fam if k not in dynamic_keys]
+        for _k in _new:
+            dynamic_keys.add(_k)
+        if _new:
+            dynamic_evidence.append(
+                f"✓ 动态键：{_prefix}*（D8 前缀族 {len(_new)} 键；"
+                f"锚点 {_anchor} 在位）")
 for _ev in dynamic_evidence:
     print(_ev)
 
