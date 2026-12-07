@@ -77,15 +77,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `a878793d7b`**（部署树 HEAD `3002ead`，
-  deployment `39eb8d78`）：below-mid 块下方空白落点批补部署
-  （此前 dist 就绪但部署被出网层阻断）——Web 落点按顶层单元
-  统一解析（md-hit 与 run-host 同权、块间 gap 热区、末块下方
-  新建段），已部署到 https://canopies-moment.pages.dev 并以
-  verify_live 全等 + 线上 wasm 标记命中实证。上一戳
-  `f900a221d2` 为 MD 预览 P1/P2/P3 整改批（随 0.9.127 同批）。
-  部署账见 `deploy_web_below_mid_20261207.md`（前批
-  `deploy_web_p1p3_20261207.md`）。
+- **Web 生产现行戳 `eed8f4d225`**（部署树 HEAD `7f76f7b`，
+  deployment `88c105d7`）：重构 Phase 0 合入批——基线量测
+  （复用率 11.2%）、编辑页特征探针（104 断言，15 红定性出
+  新真缺陷 7 类）、MD 交互 P0 两件根治（/code 围栏坐标系
+  统一、--- divider 承接段）随批上线，verify_live 全等 +
+  消费方五探针全绿。上一戳 `a878793d7b` 为 below-mid
+  落点批补部署。部署账见 `deploy_web_phase0_20261207.md`
+  （前批 `deploy_web_below_mid_20261207.md`）。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`

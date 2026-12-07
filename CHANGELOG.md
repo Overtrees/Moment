@@ -22,7 +22,21 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-07 · a878793d7b — below-mid 块下方空白落点批补部署（现行生产戳）
+### 2026-12-07 · eed8f4d225 — 重构 Phase 0 合入 + MD P0 两件上线（现行生产戳）
+
+- 重构 Phase 0 三线合入 main 并部署：基线量测（复用率
+  11.2%、门禁/探针/登记红全账）、编辑页特征探针五支
+  （104 断言，15 红定性出新真缺陷 7 类 + AL-5 暴露面）、
+  MD 交互 P0 两件根治（/code 围栏桥偏移坐标系统一单点、
+  --- divider 补承接段聚焦）。deployment `88c105d7`，
+  verify_live LIVE == ARCHIVE，消费方五探针全绿，关联面
+  已知红与特征清单逐条一致无新增回归。
+- 账见 `deploy_web_phase0_20261207.md`、
+  `overhaul_phase0_baseline_20261207.md`、
+  `overhaul_phase0_characterization_20261207.md`、
+  `fix_md_p0_fence_hr_20261207.md`。
+
+### 2026-12-07 · a878793d7b — below-mid 块下方空白落点批补部署
 
 - 块下方空白落点跨端判据统一的 Web 半边补部署上线：落点按
   顶层单元统一解析（md-hit 与 run-host 同权、块间 gap 热区、
