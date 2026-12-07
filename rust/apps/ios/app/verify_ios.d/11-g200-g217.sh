@@ -4670,7 +4670,11 @@ need("TH227-2 titlerow-site", "Text(chip.text)" in tr)
 need("TH227-3 editor-seed",
      'Lang.t(spec?.seedKey ?? "")' in slash
      and '.sourcePrefix ?? "#"' in slash)
-need("TH227-3 scan-marker", 'if ch == "#"' in derive)
+# Phase 3 A2 改判：扫描文法迁 core tag_spans，
+# derive 经 FFI tagSpansUtf16Json 消费（# 标记
+# 本体在 core，值映射不变）。
+need("TH227-3 scan-marker",
+     "tagSpansUtf16Json(text:" in derive)
 if problems:
     print("TH227 FAIL: " + "; ".join(problems)
           + ("; residue=" + ",".join(residue) if residue else ""))

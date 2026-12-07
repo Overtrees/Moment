@@ -1738,36 +1738,6 @@ mod cover_tests {
     }
 }
 
-#[cfg(test)]
-mod math_gate_tests {
-    use super::strip_math_inline;
-
-    // 摘要剥除面门控与 core looks_like_math_expression 同规
-    // （2026-11-30 用户裁定放宽后全表）：纯字母词形剥 $、
-    // 含空格 / 纯标点不剥、旧规各条逐项回归。
-    #[test]
-    fn strip_inline_math_gate_table() {
-        // 裁定放宽正例：纯字母（拉丁 / 希腊 / CJK）剥 $。
-        assert_eq!(strip_math_inline("$abc$"), "abc");
-        assert_eq!(strip_math_inline("$jdjdjdj$"), "jdjdjdj");
-        assert_eq!(strip_math_inline("$αβγ$"), "αβγ");
-        assert_eq!(strip_math_inline("$文字$"), "文字");
-        // 旧规正例回归：单字母 / 数字 / 运算符照旧剥 $。
-        assert_eq!(strip_math_inline("$x$"), "x");
-        assert_eq!(strip_math_inline("$E=mc^2$"), "E=mc^2");
-        assert_eq!(strip_math_inline("$3$"), "3");
-        // 负对照：含空格、纯标点、未闭合、转义均原样保留。
-        assert_eq!(strip_math_inline("$hello world$"), "$hello world$");
-        assert_eq!(strip_math_inline("$!!!$"), "$!!!$");
-        assert_eq!(strip_math_inline("$abc"), "$abc");
-        assert_eq!(strip_math_inline("\\$abc$"), "\\$abc$");
-        // 谓词本体归 core 单源（C1）：边界断言在 core
-        // mathml 测与 ffi 契约测，此处只锁剥除面行为。
-    }
-}
-
-
-
 /// 退出多选单点（取消钮/动作完成同出此点）：
 /// 清勾选集与面板阶段，模式退场。
 pub(crate) fn multi_exit(
@@ -1910,13 +1880,13 @@ pub(crate) fn multi_export_go(
         let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
         match (package, format.as_str()) {
             ("single", "md") => {
-                let name = moment_core::export_filename(&first_eff, "md", \"笔记\");
+                let name = moment_core::export_filename(&first_eff, "md", "笔记");
                 ex::download_text(&name, &items[0].md, "text/markdown;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done"));
                 diag::log("APP", &format!("multi export ok format=md package=single entries={name}"));
             }
             ("single", "html") => {
-                let name = moment_core::export_filename(&first_eff, "html", \"笔记\");
+                let name = moment_core::export_filename(&first_eff, "html", "笔记");
                 ex::download_text(&name, &items[0].html, "text/html;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done_html"));
                 diag::log("APP", &format!("multi export ok format=html package=single entries={name}"));
@@ -1941,7 +1911,7 @@ pub(crate) fn multi_export_go(
                 match moment_core::zip_store::build_zip(&entries) {
                     Ok(bytes) => {
                         ex::download_bytes(
-                            &moment_core::export_filename(&first_eff, "zip", \"笔记\"),
+                            &moment_core::export_filename(&first_eff, "zip", "笔记"),
                             &bytes,
                             "application/zip",
                         );
@@ -1971,7 +1941,7 @@ pub(crate) fn multi_export_go(
                     items.iter().map(|i| i.md.clone()).collect();
                 let merged = moment_core::merged_markdown(&docs);
                 ex::download_text(
-                    &moment_core::export_filename(&first_eff, "md", \"笔记\"),
+                    &moment_core::export_filename(&first_eff, "md", "笔记"),
                     &merged,
                     "text/markdown;charset=utf-8",
                 );
@@ -1999,7 +1969,7 @@ pub(crate) fn multi_export_go(
                     &assets,
                 );
                 ex::download_text(
-                    &moment_core::export_filename(&first_eff, "html", \"笔记\"),
+                    &moment_core::export_filename(&first_eff, "html", "笔记"),
                     &merged,
                     "text/html;charset=utf-8",
                 );

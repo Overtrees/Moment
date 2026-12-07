@@ -1411,26 +1411,27 @@ if has 'HomeTitleRowMath.layout(' "$HOMEALL" \
 else
   bad "微差11/12 标题行布局推导缺失"
 fi
-# 追加·小差 7：摘要 strip 全规则链在位（Phase 3
-# A2 改判：规则单源迁 core preview，原生改经 FFI
-# stripMarkdownPreview 消费，strip* 移植零残留）。
-if has 'stripMarkdownPreview(' "$HOMEALL" \
-   && ! has 'static func stripMarkdown' "$HOMEALL" \
-   && ! has 'static func stripTagTokens' "$HOMEALL"; then
-  ok "小差7 摘要 strip 规则链 core 单源在位"
-else
-  bad "小差7 摘要 strip 规则链缺失/移植回潮"
-fi
-# 追加·小差 10：附件清单判图在位（Phase 3 A7 改
-# 判：判定核迁 core att_is_image，原生改经 FFI
-# attIsImage 消费，attNameIsImage 副本零残留）。
-if has 'attIsImage(' "$HOMEALL" \
-   && ! has 'attNameIsImage' "$HOMEALL" \
-   && has 'manifestNames' "$HOMEALL"; then
-  ok "小差10 附件清单判图 core 单源在位"
-else
-  bad "小差10 附件清单判图缺失/副本回潮"
-fi
+# 追加·小差 7/10（Phase 3 A2/A7 改判 + PD73 腾位
+# 升级 python 精确普查）：摘要 strip 规则单源迁
+# core preview、判图核迁 core att_is_image，原生
+# 经 FFI 消费，移植/副本零残留。
+XDOUT=$(python3 - "$HOMEALL" <<'PYEOF'
+import sys
+home = open(sys.argv[1], encoding="utf-8").read()
+p7 = ("stripMarkdownPreview(" in home
+      and "static func stripMarkdown" not in home
+      and "static func stripTagTokens" not in home)
+p10 = ("attIsImage(" in home
+       and "attNameIsImage" not in home
+       and "manifestNames" in home)
+print("XD7 %s XD10 %s" % ("OK" if p7 else "FAIL",
+                          "OK" if p10 else "FAIL"))
+PYEOF
+)
+case "$XDOUT" in *"XD7 OK"*) ok "小差7 摘要 strip 规则链 core 单源在位" ;;
+  *) bad "小差7 摘要 strip 规则链缺失/移植回潮" ;; esac
+case "$XDOUT" in *"XD10 OK"*) ok "小差10 附件清单判图 core 单源在位" ;;
+  *) bad "小差10 附件清单判图缺失/副本回潮" ;; esac
 # 追加·微差 16：多篇待删集（单槽旧字段零残留、
 # 标记读面在位）。
 # 沿革：拆分 B12 后待删集随 Library 迁

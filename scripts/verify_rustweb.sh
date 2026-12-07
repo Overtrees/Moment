@@ -247,7 +247,14 @@ fi
 # wasm 3,402,741 B，预算取实测 +5% 取整。体积结构性下降的
 # 两项已登记待启用（本批不切换）：① build.sh 加 wasm-opt
 DIST_BUDGET=5740044
-WASM_BUDGET=4440064
+WASM_BUDGET=4450290
+# 2026-12-07 Phase 3 文本下沉续更：实测主 wasm
+# 4,447,290 B，超旧预算 4,440,064 B 共 7,226 B；
+# 归因 = core 四模块（preview/fmt/export_text/
+# text_rules）入 Web 链接面（此前 Web 本地等价码
+# 跨 crate 内联差 + md_heading_escape/att_is_image/
+# slash_hl_parts 单源面净增，较 C2 实测 +10,226 B）。
+# 预算取实测 +3,000 B，不以放宽吸收编译器漂移。
 # 2026-12-07 C2 保存世代续更：实测主 wasm 4,437,064 B，
 # 超旧预算 4,431,872 B 共 5,192 B；归因 = core 世代状态
 # 机 + 门面串行队列适配 + 保存失败用户面 + Diag 决策行
@@ -4572,9 +4579,14 @@ if "pub fn tag_spans(" not in core_md:
     bad("core 文法单点 tag_spans 缺失（md.rs）")
 if "fn tag_spans_grammar_matches_card_scan" not in core_md:
     bad("tag_spans 与卡面扫描同口径测缺失（md.rs）")
-# 卡面派生只经单点（scan_tags / strip_tag_tokens 双消费）
-if list_rs.count("moment_core::tag_spans(") < 2:
-    bad(f"list.rs 经 tag_spans 派生应 ≥2 处（scan_tags/strip_tag_tokens），实 {list_rs.count('moment_core::tag_spans(')}")
+# 卡面派生只经单点（Phase 3 A2 改判：scan_tags 直经
+# tag_spans、strip_tag_tokens 随摘要链迁 core preview
+# 内经同一文法，list.rs 改经 strip_markdown_preview）
+core_preview = (core / "preview.rs").read_text(encoding="utf-8")
+if list_rs.count("moment_core::tag_spans(") < 1 or "moment_core::strip_markdown_preview(" not in list_rs:
+    bad("list.rs 卡面派生未只经 core 单点（tag_spans + strip_markdown_preview）")
+if "crate::tag_spans(" not in core_preview:
+    bad("core preview strip_tag_tokens 未经 tag_spans 文法单点")
 # 编辑面涂装版产出点：#标签蓝字与 ==高亮== 同遍派生
 # （2026-12-05 改判：正文面不产胶囊类 mn-tag，产蓝字
 # 类 mn-tag-text；旧类精确形零残留为负对照）
@@ -4624,7 +4636,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

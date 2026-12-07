@@ -2278,7 +2278,7 @@ echo "[167] 公式内容门控放宽（feat_math_gate_loosen：用户 2026-11-30
 # Web list.rs 直消费、原生 stripLooksLikeMath 经
 # FFI 消费；旧三移植面任一回潮即分叉，红。
 # MG167-2 改判锚点：core 契约测的旧规断言形态
-MG167OUT=$(python3 - ../../../crates/core/src/mathml.rs ../../../crates/core/src/md.rs ../../web/src/list.rs "$HOMEALL" <<'PYEOF'
+MG167OUT=$(python3 - ../../../crates/core/src/mathml.rs ../../../crates/core/src/md.rs ../../../crates/core/src/preview.rs "$HOMEALL" <<'PYEOF'
 import sys
 mathml = open(sys.argv[1], encoding="utf-8").read()
 md = open(sys.argv[2], encoding="utf-8").read()
@@ -2291,24 +2291,17 @@ if "fn gate_plain_letters_math_by_ruling" not in mathml:
     problems.append("core ruling test missing")
 if "fn split_plain_letters_math_by_ruling" not in mathml:
     problems.append("core split ruling test missing")
-# C1 单源改判（2026-12-07）：Web 摘要剥除直消费
-# core 谓词、原生经 FFI 消费，旧两移植面退役——锁
-# 消费接线在位 + 移植规则零残留（负对照）。
-if "moment_core::looks_like_math_expression(&inner)" not in weblist:
-    problems.append("web list not consuming core gate")
+# C1 单源改判（2026-12-07）+ Phase 3 A2 改判：摘要
+# 剥除链迁 core preview 直消费 core 谓词（Web/iOS
+# 双端同经此链），原生 stripLooksLikeMath 移植整删
+# ——锁消费接线在位 + 移植规则零残留（负对照）。
+if "crate::looks_like_math_expression(&inner)" not in weblist:
+    problems.append("core preview not consuming core gate")
 if "fn looks_like_math(" in weblist:
-    problems.append("web list gate port residue")
-seg = home[home.index("static func stripLooksLikeMath"):]
-seg = seg[:seg.index("\n    }\n") + 6] \
-    if "\n    }\n" in seg else seg
-if "looksLikeMathExpression(expr: expr)" not in seg:
-    problems.append("swift home not consuming ffi gate")
-# 残留腿收窄（2026-12-07 CI 锁面纠错）：旧移植
-# 谓词只可能回潮在 stripLooksLikeMath 段内，扫
-# HOMEALL 全面会误伤同形异义的合法用法（如
-# MomentHomeAvatar 路径解析的 isLetter 判）——
-# 改扫 seg 段内，判据不变（段内回潮仍红）。
-if "allSatisfy({ $0.isLetter })" in seg:
+    problems.append("core preview gate port residue")
+if "stripMarkdownPreview(" not in home:
+    problems.append("swift home not consuming ffi preview")
+if "stripLooksLikeMath" in home:
     problems.append("swift home gate port residue")
 if 'gate("$jdjdjdj$"), "None"' in md \
         or 'gate("$abc$"), "None"' in md:

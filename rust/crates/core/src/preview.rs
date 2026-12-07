@@ -689,4 +689,24 @@ mod tests {
         // 字素扫描整簇判非、漏检）。
         assert_eq!(tag_spans_utf16("#e\u{301}"), vec![(0, 2)]);
     }
+
+    #[test]
+    fn strip_inline_math_gate_table() {
+        // 摘要剥除面门控与 looks_like_math_expression 同规
+        // （2026-11-30 用户裁定放宽后全表；Phase 3 随剥除
+        // 链自 Web list.rs 迁入）：纯字母词形剥 $、含空格/
+        // 纯标点不剥、旧规各条逐项回归。
+        assert_eq!(strip_math_inline("$abc$"), "abc");
+        assert_eq!(strip_math_inline("$jdjdjdj$"), "jdjdjdj");
+        assert_eq!(strip_math_inline("$αβγ$"), "αβγ");
+        assert_eq!(strip_math_inline("$文字$"), "文字");
+        assert_eq!(strip_math_inline("$x$"), "x");
+        assert_eq!(strip_math_inline("$E=mc^2$"), "E=mc^2");
+        assert_eq!(strip_math_inline("$3$"), "3");
+        // 负对照：含空格、纯标点、未闭合、转义原样保留。
+        assert_eq!(strip_math_inline("$hello world$"), "$hello world$");
+        assert_eq!(strip_math_inline("$!!!$"), "$!!!$");
+        assert_eq!(strip_math_inline("$abc"), "$abc");
+        assert_eq!(strip_math_inline("\\$abc$"), "\\$abc$");
+    }
 }

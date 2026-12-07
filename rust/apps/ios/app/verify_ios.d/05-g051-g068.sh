@@ -1500,7 +1500,7 @@ echo "[65] 审计批 6 首页细项（AUD-A-01/04/05/06/07）"
 # cover 段 image/gallery 两支过 FFI safeImageUrl、
 # imgTextCard 支无 URL 路）。段界：coverPair 定义
 # 至 attachment 支。
-CV65=$(awk '/static func coverPair(/,/case "attachment":/' "$HOMEALL")
+CV65=$(awk '/static func coverPair\(/,/case "attachment":/' "$HOMEALL")
 ITC65=$(echo "$CV65" | awk '/case "imgTextCard", "imageTextRow":/,/case "gallery":/')
 if [ "$(echo "$CV65" | grep -cF 'safeImageUrl(url:')" = 2 ] \
    && ! echo "$CV65" | grep -q 'safeCoverURL' \

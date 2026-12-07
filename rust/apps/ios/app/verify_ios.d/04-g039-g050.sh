@@ -279,12 +279,13 @@ if has 'allowsContentJavaScript = false' "$SVGR" \
 else
   bad "SVG42-2 光栅化沙箱语义漂移"
 fi
-# SVG42-3 判图守恒锁：名扩展集仍含 svg（判图
-# 对账面 attIsImage 未被分流改动）；入口计数
+# SVG42-3 判图守恒锁：名扩展集仍含 svg（Phase 3
+# A7 改判：扩展集单源迁 core text_rules，原生经
+# FFI attIsImage 消费）；入口计数
 # 改判（fix_image_tap_regression 沿革）：五入
 # 口原直赋 editor.imageTarget 已收口路由单点，
 # 求和恒等（合计仍 5 = 主文件 1 + 新文件
-if has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEALL" \
+if grep -q '"bmp"' ../../../crates/core/src/text_rules.rs && grep -q '"svg" | "avif" | "heic" | "heif"' ../../../crates/core/src/text_rules.rs && has 'attIsImage(' "$HOMEALL" \
    && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWSALL") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else
