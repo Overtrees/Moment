@@ -263,11 +263,12 @@ extension EditorModel {
     }
 
     func exportPDF(completion: @escaping (URL?) -> Void) {
+        // 阶段二换核：ctx 入口自绘优先、失败回落
+        // html 打印链（路由记账在 PdfMaker 内）。
         let ctx = ExportContextBuilder.build(editor: self)
-        let html = ExportHtml.document(ctx: ctx)
         let maker = PdfMaker()
         pdfMaker = maker
-        maker.make(html: html,
+        maker.make(ctx: ctx,
                    fileName: ExportFormat.fileName(
                        title: title, ext: "pdf")) {
             [weak self] url in

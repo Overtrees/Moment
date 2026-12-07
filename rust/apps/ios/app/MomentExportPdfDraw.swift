@@ -14,9 +14,17 @@
 // 输入 = ExportContext（与 HTML/MD 生成器同
 // 一真值），不经 HTML 中转；文本归因复用编
 // 辑面单点 Marks.attributed/withRhythm/
-// baseFont（标记语义与编辑页同源）。阶段一
-// 为平行路径：生产 PdfMaker（打印面）不动，
-// 本件只供桥探针小样调用；阶段二换核生产面。
+// baseFont（标记语义与编辑页同源）。
+// 阶段二引擎面（plan_pdf_selfdraw_stage2
+// §三，线 B）：双栏真流（lane 子渲染 + 逐
+// 页并排合成，cols=2）、合并文档逐篇起新
+// 页各带背景/页眉、URL 图有界异步预取、
+// 链接注释（CGPDFContextSetURLForRect）、
+// 公式 SVG 栅格 + TeX 不可见衬底（块级真
+// 绘 + CTRunDelegate 行内混排）、渲染线程
+// 评估登记（见 PdfDrawMaker 注）。逐块绘制
+// 在 MomentExportPdfDrawBlocks.swift，本件
+// 只持引擎/流式/预取/注释/公式机制。
 // 本文件禁 WebKit 导入（自绘与 WebView 零
 // 耦合，SD237 锁守）。
 import Foundation
@@ -28,154 +36,58 @@ import CoreGraphics
 /// 与 ExportTheme.vars 同调用面）；计算标量
 /// （胶囊高/页眉高/正文字重）经 vars 字面值解
 /// 析（vars 为其单点真值，不另抄公式）。
-struct PdfDrawTheme {
-    let dark: Bool
-    let textMain: UIColor
-    let textSecondary: UIColor
-    let textMuted: UIColor
-    let border: UIColor
-    let glassControlBg: UIColor
-    let glassControlBorder: UIColor
-    let glassContentBg: UIColor
-    let glassContentBorder: UIColor
-    let codeBg: UIColor
-    let accent: UIColor
-    let iconMuted: UIColor
-    let quoteBar: UIColor
-    let radiusQuote: CGFloat
-    let radiusBlock: CGFloat
-    let radiusCard: CGFloat
-    let radiusPill: CGFloat
-    let pillH: CGFloat
-    /// 页眉坞栈高（fix_export_fidelity_full_
-    /// 20261205）：--header-h 已改 calc(cqw 栈
-    /// + px 胶囊）不可直解——自绘面以同式自
-    /// 组：坞栈 85（top 7 + 头像 72 + gap 6）
-    /// × k（页宽/编辑页基准宽 393）+ pillH
-    /// （字体派生、px 解析不变）。
-    let headerH: CGFloat
-    /// 待办圆径（fix_export_todo_inset 立、
-    /// 20261205 单位改判）：--todo-d 已改 cqw
-    /// 发出（编辑页宽比例量），经 parseVW 按
-    /// 纸面宽折 pt（= 编辑页值 × k）；派生单
-    /// 点仍在 ExportTheme。
-    let todoD: CGFloat
-    /// vars 全表（callout 变体色等长尾取数面）。
-    let varsMap: [String: String]
-
-    static func make(dark: Bool) -> PdfDrawTheme {
-        let traits = UITraitCollection(
-            userInterfaceStyle: dark ? .dark : .light)
-        func rz(_ c: UIColor) -> UIColor {
-            c.resolvedColor(with: traits)
-        }
-        var pillH: CGFloat = 66
-        var todoD: CGFloat = 22
-        var map: [String: String] = [:]
-        for (k, v) in ExportTheme.vars(dark: dark) {
-            map[k] = v
-            if k == "--pill-h", let n = parsePt(v) {
-                pillH = n
-            }
-            if k == "--todo-d", let n = parseVW(v) {
-                todoD = n
-            }
-        }
-        // 页眉高自组（85k + pillH，见 headerH
-        // 字段注）：k 与 PdfDrawFlow.scaleK 同
-        // 一派生（页宽/393），两处同式。
-        let headerH = 85 * (PdfDrawEngine.pageW
-            / 393) + pillH
-        return PdfDrawTheme(
-            dark: dark,
-            textMain: rz(T.textMainUI),
-            textSecondary: rz(T.textSecondaryUI),
-            textMuted: rz(T.quoteTextUI),
-            border: rz(T.borderSoftUI),
-            glassControlBg: rz(T.glassControlTintUI),
-            glassControlBorder: rz(T.glassBorderUI),
-            glassContentBg: rz(T.contentBgUI),
-            glassContentBorder: rz(T.borderSoftUI),
-            codeBg: rz(T.codeBgUI),
-            accent: rz(T.linkBlueUI),
-            iconMuted: rz(T.iconMutedUI),
-            quoteBar: rz(T.quoteBarUI),
-            radiusQuote: Radius.quote,
-            radiusBlock: Radius.block,
-            radiusCard: Radius.cardS,
-            radiusPill: Radius.titleCapsule,
-            pillH: pillH, headerH: headerH,
-            todoD: todoD,
-            varsMap: map)
-    }
-
-    /// vars 字面值取 pt 数（"28px" / "16.5px"）。
-    static func parsePt(_ s: String) -> CGFloat? {
-        let t = s.hasSuffix("px") ? String(s.dropLast(2)) : s
-        return Double(t).map { CGFloat($0) }
-    }
-
-    /// vars cqw 字面值折 pt（"5.5980cqw" → 值
-    /// × 纸面宽/100；fix_export_fidelity_full_
-    /// 20261205 立 vw 形、fix_export_print_
-    /// scale_20261205 改判 cqw：自绘面无布局
-    /// 视口分家、折算式不变——值 × 页宽/100
-    /// （页宽即自绘面的页面包装层实宽），393
-    /// 基准下 = 编辑页值 × 页宽/393。函数名
-    /// 沿用 parseVW（PR234-26 锁名不动）。
-    static func parseVW(_ s: String) -> CGFloat? {
-        let t = s.hasSuffix("cqw")
-            ? String(s.dropLast(3))
-            : (s.hasSuffix("vw")
-                ? String(s.dropLast(2)) : s)
-        return Double(t)
-            .map { CGFloat($0) * PdfDrawEngine.pageW / 100 }
-    }
-
-    /// CSS 色字面 → UIColor（ExportContextBuilder
-    /// .cssColor 出口两形：#rrggbb / rgba(r,g,b,a)）。
-    static func parseColor(_ s: String) -> UIColor {
-        let t = s.trimmingCharacters(in: .whitespaces)
-        if t.hasPrefix("#"), t.count == 7,
-           let v = Int(t.dropFirst(), radix: 16) {
-            return UIColor(
-                red: CGFloat((v >> 16) & 0xff) / 255,
-                green: CGFloat((v >> 8) & 0xff) / 255,
-                blue: CGFloat(v & 0xff) / 255, alpha: 1)
-        }
-        let nums = t.filter { "0123456789,.".contains($0) }
-            .split(separator: ",").compactMap {
-                Double($0)
-            }
-        guard nums.count >= 3 else { return .black }
-        return UIColor(red: CGFloat(nums[0]) / 255,
-                       green: CGFloat(nums[1]) / 255,
-                       blue: CGFloat(nums[2]) / 255,
-                       alpha: nums.count >= 4
-                           ? CGFloat(nums[3]) : 1)
-    }
-}
-
-/// HTML → PDF 的自绘等价物：ExportContext →
-/// PDF（阶段一小样入口，接口与 PdfMaker 同形
-/// ——异步回调、失败回 nil 不产坏文件）。
 final class PdfDrawMaker {
     func make(ctx: ExportContext, fileName: String,
               completion: @escaping (URL?) -> Void) {
-        // 渲染恒主线程（fix_pdf_draw_probe_
-        // chain 决策保留：与 PdfMaker 同口径；
-        // 阶段二若需后台渲染须改走 CGPDFContext
-        // 直建、不经 UIGraphics 上下文栈）。注：
-        // 该线「后台队列致字节未成形」的因果判
-        // 读已被 0.9.114 装机证伪——主线程构建
-        // 同症（invalid-output bytes=32105
-        // pages=0/5）；字节无效真因在 renderAll
-        // 取数序（End 前快照未成形字节），见
-        // renderAll 内注与 SD237-7。
-        DispatchQueue.main.async {
-            let url = PdfDrawEngine.render(
-                ctx: ctx, fileName: fileName)
-            completion(url)
+        makeDocuments([ctx], merged: false,
+                      fileName: fileName,
+                      completion: completion)
+    }
+
+    /// 合并文档：ctxs 逐篇起新页（首篇即文档
+    /// 首页、无前导空页），每篇自带底色/背景
+    /// 图/面纱/页眉，双栏篇走 lane 真流；页数
+    /// = 各篇页数和。空集回 nil + 失败行。
+    func makeMerged(ctxs: [ExportContext],
+                    fileName: String,
+                    completion: @escaping (URL?) -> Void) {
+        makeDocuments(ctxs, merged: true,
+                      fileName: fileName,
+                      completion: completion)
+    }
+
+    func makeDocuments(
+        _ ctxs: [ExportContext], merged: Bool,
+        fileName: String,
+        completion: @escaping (URL?) -> Void
+    ) {
+        // 渲染线程评估（阶段二 §三外加项，登记
+        // 结论）：CGPDFContext 直建后台化本批不
+        // 做、渲染恒主线程。依据：①现行门禁
+        // SD237-1/5/7 明锁 UIGraphics 上下文 +
+        // 主线程 + End 先于取数三形态，后台化须
+        // 先改判三锁（不在本线文件面）；②逐块
+        // 绘制遍布 UIColor.setFill / UIImage
+        // .draw 当前上下文耦合（Blocks/Media
+        // 两文件），直建须全程 PushContext 维
+        // 持「当前上下文 == flow.gtx」不变量，
+        // 且 FontFactory/Marks 字体缓存的线程
+        // 安全未经实证；③耗时大头已移出主线
+        // 程——URL 图预取在后台队列、公式 SVG
+        // 转换在 ExportMath 串行队列，主线程只
+        // 剩栅格与直绘。后台化前置条件（改判
+        // 时逐项实证）：三锁改判、字体缓存线程
+        // 审计、真机字节/页数/文本层三对账。
+        // Diag draw/merged 行 thread=main 记账
+        // 本决策（覆盖表登记清单见交付报告）。
+        PdfDrawPrefetch.run(ctxs: ctxs) { images in
+            DispatchQueue.main.async {
+                let url = PdfDrawEngine.render(
+                    ctxs: ctxs, merged: merged,
+                    prefetched: images,
+                    fileName: fileName)
+                completion(url)
+            }
         }
     }
 }
@@ -206,19 +118,63 @@ enum PdfDrawEngine {
         pageH - margin
     }
 
-    static func render(ctx: ExportContext,
+    /// 渲染总入口（单篇 merged=false / 合并
+    /// merged=true 同路）：逐篇建 flow（各篇主
+    /// 题/背景/页眉独立）→ prepare（双栏篇
+    /// lane 子渲染先行，见 PdfDrawFlow）→ 单
+    /// 上下文逐篇 emit（篇界即新页）→ 产物守
+    /// 门 → Diag 记行 → 落盘。恒主线程调用
+    /// （Maker 保证，评估登记见 Maker 注）。
+    static func render(ctxs: [ExportContext],
+                       merged: Bool,
+                       prefetched: [String: UIImage],
                        fileName: String) -> URL? {
         // 失败支受控注入（diag-gap S1）：与自然失败
         // 共用记行出口。
         if PdfFailInject.takeDraw() {
             return failDraw(reason: "inject")
         }
-        let theme = PdfDrawTheme.make(dark: ctx.dark)
-        let flow = PdfDrawFlow(ctx: ctx, theme: theme)
-        let data = flow.renderAll()
+        guard !ctxs.isEmpty else {
+            return failDraw(reason: "merged-empty")
+        }
+        let flows = ctxs.map { ctx in
+            PdfDrawFlow(
+                ctx: ctx,
+                theme: PdfDrawTheme.make(
+                    dark: ctx.dark),
+                prefetched: prefetched)
+        }
+        for flow in flows { flow.prepare() }
+        if let bad = flows.first(where: {
+            $0.failReason != nil
+        }) {
+            return failDraw(
+                reason: bad.failReason ?? "render")
+        }
+        let data: Data?
+        if merged {
+            data = renderMergedData(flows: flows)
+        } else {
+            data = flows[0].renderAll()
+        }
         guard let data else {
             return failDraw(
-                reason: flow.failReason ?? "render")
+                reason: flows.first(where: {
+                    $0.failReason != nil
+                })?.failReason ?? "render")
+        }
+        // emit 期失败（lane 合成等）优先于产物
+        // 守门报因：字节可能已成形但内容缺页，
+        // 不得以 invalid-output 掩盖真因。
+        if let bad = flows.first(where: {
+            $0.failReason != nil
+        }) {
+            return failDraw(
+                reason: bad.failReason ?? "render")
+        }
+        let flow = flows[0]
+        let totalPages = flows.reduce(0) {
+            $0 + $1.pageCount
         }
         // 产物有效性守门（同定因）：字节非空且
         // CGPDF 可解析、解析页数与流式计数一
@@ -234,22 +190,61 @@ enum PdfDrawEngine {
             pdfPages = doc.numberOfPages
         }
         guard data.count > 0, pdfPages > 0,
-              pdfPages == flow.pageCount else {
+              pdfPages == totalPages else {
             return failDraw(
                 reason: "invalid-output"
                     + " bytes=\(data.count)"
                     + " pages=\(pdfPages)"
-                    + "/\(flow.pageCount)")
+                    + "/\(totalPages)")
         }
-        let colsTag = ctx.columns == nil
-            ? "1" : "flat"
-        DiagLog.shared.log(.trace,
-            "EXPORT pdf draw pages=\(flow.pageCount)"
-                + " blocks=\(ctx.blocks.count)"
-                + " fallback=\(flow.fallbackCount)"
-                + " cols=\(colsTag)"
-                + " bytes=\(data.count)"
-                + " size=\(Int(pageW))x\(Int(pageH))")
+        // Diag 成功行（覆盖表锚 "EXPORT pdf
+        // draw"）：单篇行字段沿阶段一序、尾增
+        // mathfail（§三.1）/ links（注释登记
+        // 数）/ thread（线程决策记账）；cols
+        // 双栏真流改判 2（阶段一 flat 退役，
+        // §三.4）。合并行 §三.5 形、计数为各
+        // 篇和。prefetch 行由预取段另记。
+        let blocks = ctxs.reduce(0) {
+            $0 + $1.blocks.count
+        }
+        let fallback = flows.reduce(0) {
+            $0 + $1.fallbackCount
+        }
+        let mathfail = flows.reduce(0) {
+            $0 + $1.mathFailCount
+        }
+        let links = flows.reduce(0) {
+            $0 + $1.linkCount
+        }
+        if merged {
+            DiagLog.shared.log(.trace,
+                "EXPORT pdf draw merged"
+                    + " docs=\(ctxs.count)"
+                    + " pages=\(totalPages)"
+                    + " blocks=\(blocks)"
+                    + " fallback=\(fallback)"
+                    + " mathfail=\(mathfail)"
+                    + " links=\(links)"
+                    + " bytes=\(data.count)"
+                    + " thread=main"
+                    + " size=\(Int(pageW))"
+                    + "x\(Int(pageH))")
+        } else {
+            let colsTag = ctxs[0].columns == nil
+                ? "1" : "2"
+            DiagLog.shared.log(.trace,
+                "EXPORT pdf draw"
+                    + " pages=\(flow.pageCount)"
+                    + " blocks=\(blocks)"
+                    + " fallback=\(fallback)"
+                    + " cols=\(colsTag)"
+                    + " mathfail=\(mathfail)"
+                    + " links=\(links)"
+                    + " bytes=\(data.count)"
+                    + " thread=main"
+                    + " size=\(Int(pageW))"
+                    + "x\(Int(pageH))")
+        }
         let target = FileManager.default
             .temporaryDirectory
             .appendingPathComponent(fileName)
@@ -260,8 +255,41 @@ enum PdfDrawEngine {
         return failDraw(reason: "write")
     }
 
+    /// 合并上下文生命周期：单 PDF 上下文内逐
+    /// flow emit（每 flow 首动作即 beginPage，
+    /// 篇界新页由构造保证、首篇无前导空页）。
+    /// 与单篇 PdfDrawFlow.renderAll 同 End→
+    /// 取数序（SD237-7 锁单篇形、本处同纪）；
+    /// 两处生命周期并存因 SD237-7 锁 render-
+    /// All 体内形态、合并形不入该锁面。
+    static func renderMergedData(
+        flows: [PdfDrawFlow]) -> Data? {
+        let buf = NSMutableData()
+        let rect = CGRect(x: 0, y: 0,
+                          width: pageW,
+                          height: pageH)
+        UIGraphicsBeginPDFContextToData(buf, rect, nil)
+        guard let c = UIGraphicsGetCurrentContext()
+        else {
+            UIGraphicsEndPDFContext()
+            flows.first?.failReason = "no-context"
+            return nil
+        }
+        for flow in flows {
+            flow.emit(into: c)
+            if flow.failReason != nil { break }
+        }
+        UIGraphicsEndPDFContext()
+        if flows.contains(where: {
+            $0.failReason != nil
+        }) {
+            return nil
+        }
+        return buf as Data
+    }
+
     /// draw 失败出口单点（自然失败与受控注入共用）。
-    private static func failDraw(reason: String) -> URL? {
+    static func failDraw(reason: String) -> URL? {
         DiagLog.shared.log(.error,
             "PDF draw failed: \(reason)")
         return nil
@@ -302,20 +330,73 @@ enum PdfDrawEngine {
 final class PdfDrawFlow {
     let ctx: ExportContext
     let theme: PdfDrawTheme
+    /// URL 图预取结果（safe URL 与原文双键，
+    /// PdfDrawPrefetch 注入；lane 子 flow 共
+    /// 享同一表）。
+    let prefetched: [String: UIImage]
     private(set) var pageCount = 0
     // fallbackCount / firstBlock 由逐块绘制扩
     // 展（MomentExportPdfDrawBlocks.swift）读
     // 写，跨文件扩展不可见 private——internal
     // 收口（本类 final、模块内自洽）。
     var fallbackCount = 0
+    /// 链接注释登记数（registerLink 受理计，
+    /// Diag links 字段；双栏为两 lane 和）。
+    private(set) var linkCount = 0
     var failReason: String?
-    private var gtx: CGContext?
-    private var cursorY: CGFloat = PdfDrawEngine.margin
+    var gtx: CGContext?
+    var cursorY: CGFloat = PdfDrawEngine.margin
     var firstBlock = true
 
-    init(ctx: ExportContext, theme: PdfDrawTheme) {
+    // ── lane（双栏真流，plan §三.4）──
+    // 机制：CGPDF 页序不可回访，两 lane 不可
+    // 在同一上下文交错直绘——每 lane 先以子
+    // flow 独立渲染为整页 PDF（内容落在最终
+    // 页坐标、背景/页眉抑制、链接注释只登记
+    // 不落），prepare 阶段完成；emit 时逐物
+    // 理页并排合成（背景→左 lane 页→右 lane
+    // 页→页眉，lane 页以 form XObject 绘入
+    // 并裁 lane 列、注释在合成页重登记）。
+    // 页数 = 两 lane 页数大者、短 lane 余页
+    // 留白（背景仍逐页满幅）。单栏 = 无 lane
+    // 退化形：colX/colW/cursor 初值与阶段一
+    // 逐值等价、直绘路径不变。
+    /// 本 flow 的列几何（单栏 = 内容列；lane
+    /// 子 flow = 本 lane 列）。colX/colW 读此。
+    var laneX: CGFloat = PdfDrawEngine.margin
+    var laneW: CGFloat = PdfDrawEngine.contentW
+    /// lane 子渲染标记：抑制背景/页眉、链接
+    /// 只登记、块集 = 本 lane 块、首 页顶 =
+    /// 页眉底（与单栏首块顶同值）。
+    var isLaneRender = false
+    var laneBlocks: [BlockState]?
+    var firstPageTop: CGFloat =
+        PdfDrawEngine.margin
+    /// 双栏 prepare 产物（两 lane PDF 字节 +
+    /// 子 flow，注释登记在其内）。
+    var laneData: [Data] = []
+    var laneFlows: [PdfDrawFlow] = []
+    /// lane 注释登记表（页序 0 基 + 页坐标矩
+    /// 形，合成时重登记；单栏直绘不入表）。
+    var recordedLinks:
+        [(page: Int, url: URL, rect: CGRect)] = []
+    /// 公式渲染缓存（同篇 lane 间共享：同式
+    /// 只栅格一次、失败只计一次 mathfail）。
+    let mathCache: PdfMathCache
+
+    var isDualLane: Bool {
+        !isLaneRender && ctx.columns?.count == 2
+    }
+    /// 公式失败计数（唯一式计，Diag mathfail）。
+    var mathFailCount: Int { mathCache.failCount }
+
+    init(ctx: ExportContext, theme: PdfDrawTheme,
+         prefetched: [String: UIImage] = [:],
+         mathCache: PdfMathCache = PdfMathCache()) {
         self.ctx = ctx
         self.theme = theme
+        self.prefetched = prefetched
+        self.mathCache = mathCache
     }
 
     /// 编辑页比例缩放因子（fix_export_
@@ -329,18 +410,172 @@ final class PdfDrawFlow {
         PdfDrawEngine.pageW / 393
     }
 
-    private var contentX: CGFloat { PdfDrawEngine.margin }
-    private var contentW: CGFloat {
+    var contentX: CGFloat { PdfDrawEngine.margin }
+    var contentW: CGFloat {
         PdfDrawEngine.contentW
     }
-    private var contentTop: CGFloat {
+    var contentTop: CGFloat {
         PdfDrawEngine.margin
     }
-    private var remaining: CGFloat {
+    var remaining: CGFloat {
         PdfDrawEngine.contentBottom - cursorY
     }
 
+    /// 双栏 prepare：两 lane 子渲染（须在外层
+    /// PDF 上下文开启前完成——UIGraphics 上下
+    /// 文栈不嵌套，lane 上下文逐个开/关后外层
+    /// 才开）。单栏/lane 子 flow 为空操作。失
+    /// 败置 failReason、引擎据此回 nil。
+    /// 列几何：gap = 内容宽 × 7.7562%（快照
+    /// .export-columns gap 单源，% 对容器宽；
+    /// plan §三.4 的 24pt 系旧边距口径、几何
+    /// 收敛后以 CSS 现值为准，不立第二个数），
+    /// 列宽 = (内容宽 − gap)/2，左列 x=边距、
+    /// 右列 x=边距+列宽+gap。lane 首页顶 =
+    /// 边距+headerH+4k（drawHeader 落 cursor
+    /// 同式：页眉全宽在 lane 之外，§三.4）。
+    func prepare() {
+        guard isDualLane, laneData.isEmpty,
+              let cols = ctx.columns else { return }
+        let gap = PdfDrawEngine.contentW
+            * 7.7562 / 100
+        let w = (PdfDrawEngine.contentW - gap) / 2
+        for (i, blocks) in cols.enumerated() {
+            let lane = PdfDrawFlow(
+                ctx: ctx, theme: theme,
+                prefetched: prefetched,
+                mathCache: mathCache)
+            lane.isLaneRender = true
+            lane.laneBlocks = blocks
+            lane.laneX = PdfDrawEngine.margin
+                + CGFloat(i) * (w + gap)
+            lane.laneW = w
+            lane.firstPageTop = PdfDrawEngine.margin
+                + theme.headerH + 4 * scaleK
+            guard let data = lane.renderAll() else {
+                failReason = lane.failReason
+                    ?? "lane-render"
+                return
+            }
+            laneData.append(data)
+            laneFlows.append(lane)
+        }
+        // 计数聚合：fallback/links 为两 lane 和
+        // （mathfail 经共享 mathCache 天然单计）。
+        fallbackCount = laneFlows.reduce(0) {
+            $0 + $1.fallbackCount
+        }
+        linkCount = laneFlows.reduce(0) {
+            $0 + $1.linkCount
+        }
+    }
+
+    /// 本篇 emit 入已开启的 PDF 上下文（当前
+    /// 上下文须为 c——UIColor/UIImage 当前上
+    /// 下文耦合的不变量，单篇 renderAll 与合
+    /// 并 renderMergedData 两调用方保证）。
+    /// 首动作 beginPage：合并篇界新页、首篇无
+    /// 前导空页皆由构造保证。
+    func emit(into c: CGContext) {
+        gtx = c
+        if isDualLane {
+            emitDualLane()
+        } else {
+            beginPage()
+            if isLaneRender {
+                // lane 首页顶落页眉底（页眉由合
+                // 成面全宽绘制）；续页 beginPage
+                // 复位边距顶，与单栏续页同值。
+                cursorY = firstPageTop
+            } else {
+                drawHeader()
+            }
+            for b in laneBlocks ?? ctx.blocks {
+                drawBlock(b)
+                firstBlock = false
+            }
+        }
+        gtx = nil
+    }
+
+    /// 双栏合成：逐物理页 背景→两 lane 页→
+    /// （首页）页眉。lane 页内容已在最终页坐
+    /// 标，合成变换仅抵消 UIGraphics 上下文
+    /// 的 y 翻转（drawPDFPage 在翻转 CTM 下会
+    /// 倒置，须反翻后绘入），并裁至本 lane
+    /// 列（左右各放 2pt 容 run 底色外扩、列
+    /// 间 gap 远大于此不串列）。注释在合成页
+    /// 按登记表重登记（坐标不变）。
+    func emitDualLane() {
+        var docs: [CGPDFDocument] = []
+        for data in laneData {
+            guard let provider = CGDataProvider(
+                      data: data as CFData),
+                  let doc = CGPDFDocument(provider)
+            else {
+                failReason = "lane-compose"
+                return
+            }
+            docs.append(doc)
+        }
+        guard docs.count == 2, let c = gtx else {
+            failReason = "lane-compose"
+            return
+        }
+        let pages = max(docs[0].numberOfPages,
+                        docs[1].numberOfPages)
+        for i in 0..<pages {
+            beginPage()
+            for li in 0..<2
+            where i < docs[li].numberOfPages {
+                if let page = docs[li].page(
+                    at: i + 1) {
+                    let lane = laneFlows[li]
+                    c.saveGState()
+                    c.translateBy(
+                        x: 0,
+                        y: PdfDrawEngine.pageH)
+                    c.scaleBy(x: 1, y: -1)
+                    c.clip(to: CGRect(
+                        x: lane.laneX - 2, y: 0,
+                        width: lane.laneW + 4,
+                        height: PdfDrawEngine.pageH))
+                    c.drawPDFPage(page)
+                    c.restoreGState()
+                }
+                for link in laneFlows[li]
+                    .recordedLinks
+                where link.page == i {
+                    CGPDFContextSetURLForRect(
+                        c, link.url as CFURL,
+                        Self.pdfRect(link.rect))
+                }
+            }
+            if i == 0 {
+                // 页眉全宽压 lane 之上（lane 内
+                // 容自页眉底起、本无重叠，压序
+                // 为防御性单点）。
+                cursorY = PdfDrawEngine.margin
+                drawHeader()
+            }
+        }
+    }
+
+    /// 页坐标（左上原点、y 向下，绘制口径）
+    /// → PDF 注释矩形（左下原点）：注释不受
+    /// CTM 翻转影响、恒页空间，须手工翻 y。
+    static func pdfRect(_ r: CGRect) -> CGRect {
+        CGRect(x: r.minX,
+               y: PdfDrawEngine.pageH - r.maxY,
+               width: r.width, height: r.height)
+    }
+
     func renderAll() -> Data? {
+        // 双栏 lane 子渲染先于本上下文开启
+        // （prepare 空操作于单栏/lane 子 flow；
+        // 引擎合并路已 prepare 时此处幂等跳过）。
+        prepare()
+        if failReason != nil { return nil }
         let buf = NSMutableData()
         let rect = CGRect(x: 0, y: 0,
                           width: PdfDrawEngine.pageW,
@@ -354,15 +589,7 @@ final class PdfDrawFlow {
             failReason = "no-context"
             return nil
         }
-        gtx = c
-        beginPage()
-        drawHeader()
-        // 双栏阶段一单栏流（数据序 = ctx.blocks
-        // 拼接序；真双栏归阶段二，Diag cols 记账）。
-        for b in ctx.blocks {
-            drawBlock(b)
-            firstBlock = false
-        }
+        emit(into: c)
         // 字节成形序（2026-12-04 二次装机定因，
         // fix_pdf_draw_invalid_bytes）：PDF 文档
         // 的页树/目录/交叉引用只在 EndPDFContext
@@ -381,14 +608,19 @@ final class PdfDrawFlow {
     }
 
     // ── 页与背景（T2：逐页满幅）──
-    private func beginPage() {
+    func beginPage() {
         UIGraphicsBeginPDFPageWithInfo(
             CGRect(x: 0, y: 0,
                    width: PdfDrawEngine.pageW,
                    height: PdfDrawEngine.pageH), nil)
         pageCount += 1
         cursorY = contentTop
-        guard let c = gtx else { return }
+        // lane 子渲染背景抑制：背景由合成面逐
+        // 物理页统一绘制（两 lane 各绘一遍会双
+        // 倍面纱/图层叠加）；lane 页保持透明底。
+        guard let c = gtx, !isLaneRender else {
+            return
+        }
         let pageRect = CGRect(
             x: 0, y: 0, width: PdfDrawEngine.pageW,
             height: PdfDrawEngine.pageH)
@@ -410,13 +642,13 @@ final class PdfDrawFlow {
         }
     }
 
-    private func newPage() {
+    func newPage() {
         beginPage()
     }
 
     /// cover 绘图（图按目标矩形 cover 缩放居中、
     /// 超出裁切）：调用方负责 clip（如需圆角）。
-    private func drawCover(_ img: UIImage,
+    func drawCover(_ img: UIImage,
                            in rect: CGRect) {
         guard let c = gtx else { return }
         let iw = img.size.width, ih = img.size.height
@@ -435,7 +667,7 @@ final class PdfDrawFlow {
     // ── 页眉 chrome（第一页流首；几何经
     // scaleK 比例派生，fix_export_fidelity_
     // full_20261205）──
-    private func drawHeader() {
+    func drawHeader() {
         guard let c = gtx else { return }
         let top = cursorY
         let pageW = PdfDrawEngine.pageW
@@ -529,9 +761,9 @@ final class PdfDrawFlow {
         cursorY = top + theme.headerH + 4 * k
     }
 
-    private enum Glyph { case back, dots }
+    enum Glyph { case back, dots }
 
-    private func drawControlCircle(center: CGPoint,
+    func drawControlCircle(center: CGPoint,
                                    glyph: Glyph) {
         guard let c = gtx else { return }
         let k = scaleK
@@ -586,7 +818,7 @@ final class PdfDrawFlow {
     /// 像边 ×60/72、下移 = 头像边 ×10/72、描
     /// 边 iconMuted（快照兜底同形；比例派生
     /// fix_export_fidelity_full_20261205）。
-    private func drawDino(in avRect: CGRect) {
+    func drawDino(in avRect: CGRect) {
         guard let c = gtx else { return }
         let box: CGFloat = avRect.width * 60 / 72
         let scale = box / 512
@@ -686,241 +918,3 @@ final class PdfDrawFlow {
 }
 
 
-// ── 文本流与逐块绘制（PdfDrawFlow 扩展）──
-extension PdfDrawFlow {
-
-    /// 居中单行（胶囊内文）：CTLine 单行绘制、
-    /// 超宽时以帧裁切（快照胶囊 overflow hidden
-    /// 同向；单行帧高 = 给定行高、内容截断于帧）。
-    func drawCenteredLine(text: String, font: UIFont,
-                          color: UIColor, cx: CGFloat,
-                          topY: CGFloat, width: CGFloat,
-                          lineHeight: CGFloat) {
-        guard let c = gtx, !text.isEmpty else { return }
-        let attr = NSAttributedString(
-            string: text,
-            attributes: [.font: font,
-                         .foregroundColor: color])
-        let line = CTLineCreateWithAttributedString(
-            attr as CFAttributedString)
-        var ascent: CGFloat = 0
-        var descent: CGFloat = 0
-        let w = CGFloat(CTLineGetTypographicBounds(
-            line, &ascent, &descent, nil))
-        let drawW = min(w, width)
-        let x = cx - drawW / 2
-        let baseline = topY + (lineHeight
-            - (ascent + descent)) / 2 + ascent
-        c.saveGState()
-        c.clip(to: CGRect(x: cx - width / 2, y: topY,
-                          width: width,
-                          height: lineHeight))
-        c.translateBy(x: x, y: baseline)
-        c.scaleBy(x: 1, y: -1)
-        CTLineDraw(line, c)
-        c.restoreGState()
-    }
-
-    /// 测高（整串在给定宽下所需高，帧建议单读）。
-    func measureText(_ attr: NSAttributedString,
-                     width: CGFloat) -> CGFloat {
-        let setter = CTFramesetterCreateWithAttributedString(
-            attr as CFAttributedString)
-        let size = CTFramesetterSuggestFrameSizeWithConstraints(
-            setter, CFRangeMake(0, 0), nil,
-            CGSize(width: width,
-                   height: CGFloat.greatestFiniteMagnitude),
-            nil)
-        return ceil(size.height)
-    }
-
-    /// 流式文本：自 cursorY 起逐帧分页绘制；每
-    /// 段（页内一帧）绘制前先经 decorate 回调画
-    /// 段底（背景条/卡底等，rect 为段内容矩形、
-    /// 附首/尾标），再画 run 底色矩形、后画文。
-    /// 返回是否至少画出一段。
-    @discardableResult
-    func flowText(
-        _ attr: NSAttributedString, x: CGFloat,
-        width: CGFloat,
-        decorate: ((_ rect: CGRect, _ isFirst: Bool,
-                      _ isLast: Bool) -> Void)? = nil
-    ) -> Bool {
-        guard attr.length > 0 else { return false }
-        let setter = CTFramesetterCreateWithAttributedString(
-            attr as CFAttributedString)
-        var start = 0
-        var isFirst = true
-        var drew = false
-        while start < attr.length {
-            var avail = PdfDrawEngine.contentBottom
-                - cursorY
-            if avail <= 0 {
-                newPage()
-                avail = PdfDrawEngine.contentBottom
-                    - cursorY
-            }
-            var fit = CFRangeMake(0, 0)
-            let size = CTFramesetterSuggestFrameSizeWithConstraints(
-                setter, CFRangeMake(start, 0), nil,
-                CGSize(width: width, height: avail),
-                &fit)
-            if fit.length == 0 {
-                // 首行高于整页余量：页首强制落帧
-                // （防死循环）；非页首先翻页。
-                if cursorY > contentTopY {
-                    newPage()
-                    continue
-                }
-                let full = CTFramesetterSuggestFrameSizeWithConstraints(
-                    setter, CFRangeMake(start, 0), nil,
-                    CGSize(width: width,
-                           height: CGFloat
-                               .greatestFiniteMagnitude),
-                    &fit)
-                guard fit.length > 0 else { break }
-                let rect = CGRect(x: x, y: cursorY,
-                                  width: width,
-                                  height: full.height)
-                drawSegment(setter: setter,
-                            range: CFRangeMake(
-                                start, fit.length),
-                            rect: rect)
-                cursorY += full.height
-                start += fit.length
-                drew = true
-                isFirst = false
-                continue
-            }
-            let isLast = start + fit.length
-                >= attr.length
-            let rect = CGRect(x: x, y: cursorY,
-                              width: width,
-                              height: size.height)
-            decorate?(rect, isFirst, isLast)
-            drawSegment(setter: setter,
-                        range: CFRangeMake(
-                            start, fit.length),
-                        rect: rect)
-            cursorY += size.height
-            start += fit.length
-            drew = true
-            isFirst = false
-        }
-        return drew
-    }
-
-    private var contentTopY: CGFloat {
-        PdfDrawEngine.margin
-    }
-
-    /// 一帧绘制（翻转配方单点：帧 path 置原点、
-    /// CTM 平移至帧左下 + y 翻转；run 底色/删
-    /// 除线先行、字形后行）。
-    private func drawSegment(setter: CTFramesetter,
-                             range: CFRange,
-                             rect: CGRect) {
-        guard let c = gtx else { return }
-        let path = CGPath(
-            rect: CGRect(x: 0, y: 0,
-                         width: rect.width,
-                         height: rect.height),
-            transform: nil)
-        let frame = CTFramesetterCreateFrame(
-            setter, range, path, nil)
-        c.saveGState()
-        c.translateBy(x: rect.minX,
-                      y: rect.minY + rect.height)
-        c.scaleBy(x: 1, y: -1)
-        drawRunDecorations(frame: frame, in: c)
-        CTFrameDraw(frame, c)
-        c.restoreGState()
-    }
-
-    /// run 级装饰（帧坐标系）：底色矩形（高亮/
-    /// 行内代码/删除线底，Marks 已以 .back-
-    /// groundColor 归因）圆角 3 先行；删除线
-    /// CoreText 不渲、手工补线（编辑面 TextKit
-    /// 口径的近似，登记于设计报告）。
-    private func drawRunDecorations(frame: CTFrame,
-                                    in c: CGContext) {
-        let lines = CTFrameGetLines(frame) as! [CTLine]
-        var origins = [CGPoint](
-            repeating: .zero, count: lines.count)
-        CTFrameGetLineOrigins(
-            frame, CFRangeMake(0, 0), &origins)
-        for (li, line) in lines.enumerated() {
-            var la: CGFloat = 0, ld: CGFloat = 0
-            _ = CTLineGetTypographicBounds(
-                line, &la, &ld, nil)
-            let o = origins[li]
-            let runs = CTLineGetGlyphRuns(line)
-                as! [CTRun]
-            for run in runs {
-                var ra: CGFloat = 0, rd: CGFloat = 0
-                let w = CTRunGetTypographicBounds(
-                    run, CFRangeMake(0, 0),
-                    &ra, &rd, nil)
-                guard let ptr = CTRunGetPositionsPtr(
-                    run) else { continue }
-                let rx = o.x + ptr.pointee.x
-                let attrs = CTRunGetAttributes(run)
-                    as NSDictionary
-                if let bg = attrs[
-                    NSAttributedString.Key
-                        .backgroundColor.rawValue]
-                    as? UIColor {
-                    let r = CGRect(
-                        x: rx - 1, y: o.y - ld - 1,
-                        width: w + 2,
-                        height: ra + rd + 2)
-                    bg.setFill()
-                    c.addPath(UIBezierPath(
-                        roundedRect: r,
-                        cornerRadius: 3).cgPath)
-                    c.fillPath()
-                }
-                let strike = attrs[
-                    NSAttributedString.Key
-                        .strikethroughStyle.rawValue]
-                    as? Int ?? 0
-                if strike != 0 {
-                    let fg = attrs[
-                        NSAttributedString.Key
-                            .foregroundColor.rawValue]
-                        as? UIColor ?? theme.textMain
-                    fg.setStroke()
-                    c.setLineWidth(max(0.8, ra / 16))
-                    let ly = o.y + ra * 0.32
-                    c.beginPath()
-                    c.move(to: CGPoint(x: rx, y: ly))
-                    c.addLine(to: CGPoint(
-                        x: rx + w, y: ly))
-                    c.strokePath()
-                }
-            }
-        }
-    }
-
-    /// 保持整体：块高 ≤ 整页内容高且当前页余量
-    /// 不足时先翻页（快照 break-inside:avoid
-    /// 同集口径）。
-    func keepTogether(height: CGFloat) {
-        if height <= PdfDrawEngine.contentBottom
-            - contentTopY, height > remaining {
-            newPage()
-        }
-    }
-
-    var remainingH: CGFloat {
-        PdfDrawEngine.contentBottom - cursorY
-    }
-
-    func advance(_ dy: CGFloat) { cursorY += dy }
-    var cursor: CGFloat { cursorY }
-    var pageCtx: CGContext? { gtx }
-    var colX: CGFloat { PdfDrawEngine.margin }
-    var colW: CGFloat { PdfDrawEngine.contentW }
-    func forceNewPage() { newPage() }
-
-}

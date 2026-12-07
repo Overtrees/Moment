@@ -179,7 +179,7 @@ extension ListView {
                     title: ctx.title, ext: format)])
         case (.single, "pdf"):
             makeMultiPDF(
-                html: ExportHtml.document(ctx: ctxs[0]),
+                ctxs: [ctxs[0]],
                 name: ExportFormat.fileName(
                     title: ctxs[0].title, ext: "pdf"),
                 package: package)
@@ -234,8 +234,7 @@ extension ListView {
                 entries: ctxs.map { $0.displayTitle })
         case (.merge, "pdf"):
             makeMultiPDF(
-                html: ExportHtml.mergedDocument(
-                    ctxs: ctxs, pageBreaks: true),
+                ctxs: ctxs,
                 name: ExportFormat.fileName(
                     title: ctxs[0].title, ext: "pdf"),
                 package: package)
@@ -247,12 +246,15 @@ extension ListView {
     }
 
     /// 单 PDF 生成（单篇与合并 PDF 同出此点，出口
-    /// = PdfMaker 现行链）。
-    private func makeMultiPDF(html: String, name: String,
+    /// = PdfMaker ctx 入口：阶段二换核自绘优先、
+    /// 失败回落 html 打印链，合并传 ctxs 逐篇起
+    /// 新页）。
+    private func makeMultiPDF(ctxs: [ExportContext],
+                              name: String,
                               package: MultiPackage) {
         let maker = PdfMaker()
         multiSelect.pdfMaker = maker
-        maker.make(html: html, fileName: name) {
+        let done: (URL?) -> Void = {
             [self] url in
             multiSelect.pdfMaker = nil
             guard let url,
@@ -267,6 +269,16 @@ extension ListView {
             finishMultiExport(
                 data: data, name: name, format: "pdf",
                 package: package, entries: [name])
+        }
+        if ctxs.count > 1 {
+            maker.makeMerged(ctxs: ctxs,
+                             fileName: name,
+                             completion: done)
+        } else if let ctx = ctxs.first {
+            maker.make(ctx: ctx, fileName: name,
+                       completion: done)
+        } else {
+            done(nil)
         }
     }
 
@@ -289,7 +301,7 @@ extension ListView {
             let maker = PdfMaker()
             multiSelect.pdfMaker = maker
             maker.make(
-                html: ExportHtml.document(ctx: ctxs[index]),
+                ctx: ctxs[index],
                 fileName: names[index]) { [self] url in
                 multiSelect.pdfMaker = nil
                 guard let url,
