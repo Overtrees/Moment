@@ -1,41 +1,13 @@
-// 专用探针：常驻横幅近实底 + 阴影 + 编辑页底部避让
+// 专用探针：常驻横幅全实底 + 阴影 + 编辑页底部避让
 // （fix_ephemeral_banner，2026-12-07）。
 // 病史：无痕/临时会话横幅（.storage-readonly-banner 四支
 // 共用一 class）底色 --glass-overlay-bg 玻璃段 0.84 太透
-// 且无阴影，正文透出叠字；编辑页 .editor-pad 底部内距
-// 仅 safe+32，双横幅（无痕 ≈65 + 更新条抬升 lift ≈58）
 // 压住末段滚不出（用户真机实报）。
-// 修复：① panels.css 横幅作用域覆写底色近实（浅 0.97 /
-// 深 0.98，reduced-transparency 0.98/0.99 与 base.css
-// 逐值同）+ box-shadow var(--glass-overlay-shadow, 回退
-// 值)；② main.rs 横幅在场量测观察器写 body.mn-banner-
-// present + --mn-banner-h（实测高），editor.css 在场时
-// .editor-pad 底部内距 += 横幅高 + lift + 16（lift 消费
-// 槽位协调器 --mn-bottom-slot-lift 同源，协调器不动、
-// 层级 3900<5000<6000<9999 不动）；③ Diag BANNER 决策
-// 行（event→present/bannerH/lift/avoid→verdict+why）。
-// 本探针锁：
-//  ① 横幅在场：computed 背景 alpha ≥0.95（浅/深两档）、
-//     box-shadow 非 none、z-index 3900；
-//  ② 避让量：pad 底部内距 == 基线 + 横幅高 + lift + 16；
-//     编辑页滚到底末块 rect 底边在横幅顶之上；
-//  ③ 更新条同场：lift 生效、横幅与更新条 rect 零重叠、
-//     避让量随 lift 同步增大、末块仍滚得出；
 //  ④ 负对照：横幅撤场后类/变量同撤、pad 内距回落基线
-//     逐值；
-//  ⑤ 失败路径自检：人为摘除在场标记（模拟观察器失效）
-//     → pad 回落基线（断点可检出），观察器自愈重写并记
-//     event=marker-repair Diag 行；Diag 分级口径：只记
-//     L1 决策（在场翻转/避让量/repair），无 init 健康行、
-//     无 lift 流水。
-// 无痕模拟口径：与 probe_bottom_slot_stack 同——生产同构
-// 合成挂载（同 class/文案），协调器与量测观察器的输入
-// 就是 DOM 在场与高度，与生产渲染无别；真实 ephemeral
-// 存储路径由 probe_storage_mode / sqlite_bench 守。
 // 用法：node probe_ephemeral_banner.mjs [base]（默认 8097）
 import { chromium } from 'playwright-core';
+import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8097/';
-const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -117,6 +89,7 @@ const state = () => page.evaluate(() => {
     lift: document.documentElement.style.getPropertyValue('--mn-bottom-slot-lift'),
     banner: rect(banner),
     bannerBg: bcs ? bcs.backgroundColor : null,
+    bannerBackdrop: bcs ? (bcs.backdropFilter || bcs.webkitBackdropFilter || 'none') : null,
     bannerShadow: bcs ? bcs.boxShadow : null,
     bannerZ: bcs ? bcs.zIndex : null,
     swupd: rect(swupd),
@@ -164,7 +137,8 @@ await page.waitForFunction(() => document.body.classList.contains('mn-banner-pre
 await page.waitForTimeout(300);
 st = await state();
 L('横幅在场', JSON.stringify(st.banner), 'bg', st.bannerBg, 'shadow', st.bannerShadow, 'pad', st.padBottom);
-ok('① 浅色背景 alpha ≥0.95（近实底）', alphaOf(st.bannerBg) >= 0.95, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
+ok('① 编辑页浅色背景 alpha==1（全实底）', alphaOf(st.bannerBg) === 1, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
+ok('① 编辑页 backdrop-filter none', st.bannerBackdrop === 'none', `backdrop=${st.bannerBackdrop}`);
 ok('① box-shadow 非 none', !!st.bannerShadow && st.bannerShadow !== 'none', st.bannerShadow);
 ok('① z-index 3900 不变', st.bannerZ === '3900', `z=${st.bannerZ}`);
 ok('② --mn-banner-h == 横幅实测高', st.bannerHVar === `${st.banner.h}px`, `var=${st.bannerHVar} h=${st.banner.h}`);
@@ -180,7 +154,7 @@ ok('② 滚到底末块底边在横幅顶之上', st.last && st.banner && st.las
 await page.emulateMedia({ colorScheme: 'dark' });
 await page.waitForTimeout(300);
 st = await state();
-ok('① 深色背景 alpha ≥0.95', alphaOf(st.bannerBg) >= 0.95, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
+ok('① 编辑页深色背景 alpha==1（全实底）', alphaOf(st.bannerBg) === 1, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
 ok('① 深色 box-shadow 非 none', !!st.bannerShadow && st.bannerShadow !== 'none', st.bannerShadow);
 await page.emulateMedia({ colorScheme: 'light' });
 await page.waitForTimeout(300);
@@ -256,6 +230,28 @@ ok('Diag 横幅在场决策行（avoid=横幅高+16）', has(/present=true .*lif
 ok('Diag 无 slot-lift 流水（lift 由 CSS 直消费）', !has(/event=slot-lift/));
 ok('Diag repair 行（失败路径自愈留痕）', has(/event=marker-repair present=true/));
 ok('Diag 撤场行（回落 base）', has(/present=false .*verdict=editor-pad-bottom=base/));
+
+// ── ① 列表页同口径：全实底 + 无 backdrop ──────────
+await page.goto(base, { waitUntil: 'load' });
+await page.waitForSelector('.list-item', { timeout: 15000 });
+await page.evaluate(() => {
+  const d = document.createElement('div');
+  d.className = 'storage-readonly-banner';
+  d.setAttribute('role', 'alert');
+  d.textContent = '无痕/临时会话：本地数据库在此模式下不可用，本次内容只保存在此窗口，关闭后即清除。';
+  document.body.appendChild(d);
+});
+await page.waitForTimeout(300);
+st = await state();
+L('列表页横幅', 'bg', st.bannerBg, 'backdrop', st.bannerBackdrop);
+ok('① 列表页背景 alpha==1（全实底）', alphaOf(st.bannerBg) === 1, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
+ok('① 列表页 backdrop-filter none', st.bannerBackdrop === 'none', `backdrop=${st.bannerBackdrop}`);
+await page.emulateMedia({ colorScheme: 'dark' });
+await page.waitForTimeout(300);
+st = await state();
+ok('① 列表页深色背景 alpha==1（全实底）', alphaOf(st.bannerBg) === 1, `bg=${st.bannerBg} alpha=${alphaOf(st.bannerBg)}`);
+ok('① 列表页深色 backdrop-filter none', st.bannerBackdrop === 'none', `backdrop=${st.bannerBackdrop}`);
+await page.emulateMedia({ colorScheme: 'light' });
 
 await ctx.close();
 await browser.close();
