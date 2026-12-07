@@ -522,6 +522,222 @@ pub fn slash_specs_json() -> String {
     serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_string())
 }
 
+/// HTML 文本转义单源直出（Phase 3 A1）：core
+/// escape_text 为唯一实现——Web 直消费 core，原生
+/// ExportEsc.text 副本退役改经本函数。
+#[uniffi::export]
+pub fn escape_text(text: String) -> String {
+    moment_core::escape_text(&text)
+}
+
+/// HTML 属性转义单源直出（Phase 3 A1）：core
+/// escape_attr 为唯一实现，原生 ExportEsc.attr
+/// 副本退役改经本函数。
+#[uniffi::export]
+pub fn escape_attr(text: String) -> String {
+    moment_core::escape_attr(&text)
+}
+
+/// 图片 src 白名单单源直出（Phase 3 A1）：core
+/// safe_image_url 为唯一实现，原生
+/// ExportURLGuard.safeImage / MemoItem.safeCoverURL
+/// 双副本退役改经本函数（空串 = 不放行）。口径取
+/// core ASCII base64 字符集，堵 Unicode 字母放行。
+#[uniffi::export]
+pub fn safe_image_url(url: String) -> String {
+    moment_core::safe_image_url(&url)
+}
+
+/// ==高亮== 切分单源直出（Phase 3 A1）：core
+/// split_highlight 逐段序列化为 JSON 数组
+/// [{"highlight":bool,"text":string}]，未闭合 ==
+/// 原样保留在非高亮段。原生 splitHighlight 移植
+/// 退役改解码本 JSON。序列化失败回 "[]"。
+#[uniffi::export]
+pub fn split_highlight_json(text: String) -> String {
+    let rows: Vec<serde_json::Value> =
+        moment_core::split_highlight(&text)
+            .into_iter()
+            .map(|(hi, seg)| {
+                serde_json::json!({
+                    "highlight": hi,
+                    "text": seg,
+                })
+            })
+            .collect();
+    serde_json::to_string(&rows)
+        .unwrap_or_else(|_| "[]".to_string())
+}
+
+/// 首页摘要预览剥除单源直出（Phase 3 A2）：core
+/// strip_markdown_preview（strip_markdown 全链 →
+/// strip_tag_tokens → Unicode 标量截断 max_len）。
+/// fence_label 为围栏占位词、由原生传
+/// slash.code_block 本地化词承接 i18n。空结果回退
+/// （首标签/空文案）留在原生适配层。
+#[uniffi::export]
+pub fn strip_markdown_preview(
+    text: String,
+    fence_label: String,
+    max_len: u64,
+) -> String {
+    moment_core::strip_markdown_preview(
+        &text,
+        &fence_label,
+        max_len as usize,
+    )
+}
+
+/// #标签 跨度 UTF-16 区间单源直出（Phase 3 A2）：
+/// core tag_spans_utf16 序列化为 JSON 数组
+/// [[start,end],...]（半开、含 # 本体、出现序），
+/// 供原生 HashtagScan 以 NSRange 涂装。文法单点在
+/// core md::tag_spans。序列化失败回 "[]"。
+#[uniffi::export]
+pub fn tag_spans_utf16_json(text: String) -> String {
+    let rows: Vec<(usize, usize)> =
+        moment_core::tag_spans_utf16(&text);
+    serde_json::to_string(&rows)
+        .unwrap_or_else(|_| "[]".to_string())
+}
+
+/// 折叠计数缩写单源直出（Phase 3 A3）：core
+/// compact_for 为唯一实现，lang 为当前生效语言码；
+/// 原生 ExpandCountCore 副本退役。负值防御留在
+/// Swift 适配层（本面只过非负计数）。
+#[uniffi::export]
+pub fn compact_for(n: u64, lang: String) -> String {
+    moment_core::compact_for(n, &lang)
+}
+
+/// 诊断条数紧缩单源直出（Phase 3 A3）：core
+/// count_label 为唯一实现，原生 Fmt.count 副本
+/// 退役改经本函数。
+#[uniffi::export]
+pub fn count_label(n: u64) -> String {
+    moment_core::count_label(n)
+}
+
+/// 字节数格式单源直出（Phase 3 A3）：core
+/// format_bytes 为唯一实现，原生
+/// ExportFormat.bytes 副本退役改经本函数。
+#[uniffi::export]
+pub fn format_bytes(bytes: u64) -> String {
+    moment_core::format_bytes(bytes)
+}
+
+/// 导出文件名单源直出（Phase 3 A3）：core
+/// export_filename 为唯一实现，fallback 为空标题
+/// 回退词（原生传 editor.untitled 本地化词）。
+#[uniffi::export]
+pub fn export_filename(
+    title: String,
+    ext: String,
+    fallback: String,
+) -> String {
+    moment_core::export_filename(&title, &ext, &fallback)
+}
+
+/// 条目名去重单源直出（Phase 3 A3）：入参为成品名
+/// JSON 数组字符串，返回去重后同序 JSON 数组串；
+/// core dedupe_filenames 为唯一实现。入参非法 JSON
+/// 回 "[]"（消费方据此回退原名序）。
+#[uniffi::export]
+pub fn dedupe_filenames_json(names_json: String) -> String {
+    let names: Vec<String> =
+        serde_json::from_str(&names_json).unwrap_or_default();
+    let out = moment_core::dedupe_filenames(names);
+    serde_json::to_string(&out)
+        .unwrap_or_else(|_| "[]".to_string())
+}
+
+/// MD 合并导出单源直出（Phase 3 A3）：入参为逐篇
+/// 文档 JSON 数组字符串，返回 core merged_markdown
+/// 拼接结果（篇间 --- 分隔、文末一换行）。入参
+/// 非法 JSON 回空串。
+#[uniffi::export]
+pub fn merged_markdown_json(documents_json: String) -> String {
+    let docs: Vec<String> =
+        serde_json::from_str(&documents_json)
+            .unwrap_or_default();
+    moment_core::merged_markdown(&docs)
+}
+
+/// Markdown 图片 alt 转义单源直出（Phase 3 A3）：
+/// core md_alt 为唯一实现。
+#[uniffi::export]
+pub fn md_alt(value: String) -> String {
+    moment_core::md_alt(&value)
+}
+
+/// Markdown 链接 URL 处理单源直出（Phase 3 A3）：
+/// core md_url 为唯一实现（任意 Unicode 空白 →
+/// %20，取 Web 口径）。
+#[uniffi::export]
+pub fn md_url(value: String) -> String {
+    moment_core::md_url(&value)
+}
+
+/// MD 围栏长度单源直出（Phase 3 A3）：core
+/// md_fence 为唯一实现（最长反引号串 + 1、下限 3）。
+#[uniffi::export]
+pub fn md_fence(body: String) -> String {
+    moment_core::md_fence(&body)
+}
+
+/// Markdown 链接文字转义单源直出（Phase 3 A3）：
+/// core md_link_text 为唯一实现。
+#[uniffi::export]
+pub fn md_link_text(text: String) -> String {
+    moment_core::md_link_text(&text)
+}
+
+/// 导出文档标题转义单源直出（Phase 3 A3）：core
+/// md_heading_escape 为唯一实现，空白标题回空串。
+#[uniffi::export]
+pub fn md_heading_escape(title: String) -> String {
+    moment_core::md_heading_escape(&title)
+}
+
+/// 附件判图单源直出（Phase 3 A7）：core
+/// att_is_image 为唯一实现——mime_type 非空以其为
+/// 准（image/ 开头即图、非图否决），缺失/空回落
+/// 按名扩展名。清单查表留在原生层。
+#[uniffi::export]
+pub fn att_is_image(
+    name: String,
+    mime_type: Option<String>,
+) -> bool {
+    moment_core::att_is_image(&name, mime_type.as_deref())
+}
+
+/// 斜杠命中高亮切分单源直出（Phase 3 A7）：core
+/// slash_hl_parts（raw_query 内含 trim + 小写规范
+/// 化）序列化为 JSON 对象 {"pre":string,"mid":
+/// string|null,"post":string}。小写取 core 标量
+/// 口径。序列化失败回整串归 pre 的同形 JSON。
+#[uniffi::export]
+pub fn slash_hl_parts_json(
+    text: String,
+    raw_query: String,
+) -> String {
+    let (pre, mid, post) =
+        moment_core::slash_hl_parts(&text, &raw_query);
+    serde_json::to_string(&serde_json::json!({
+        "pre": pre,
+        "mid": mid,
+        "post": post,
+    }))
+    .unwrap_or_else(|_| {
+        serde_json::json!({
+            "pre": text,
+            "mid": null,
+            "post": "",
+        })
+        .to_string()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -798,6 +1014,153 @@ mod tests {
     }
 
     #[test]
+    fn text_sink_ffi_contract() {
+        // Phase 3 文本下沉契约锁：19 个新导出逐值 ==
+        // core 面（防 FFI 层加第二份规则/预处理分叉），
+        // 并以正/负对照锁分叉裁定例（safe_image ASCII
+        // 收紧、md_url Unicode 空白、摘要标量截断、
+        // 斜杠小写标量口径）。
+        for s in ["a&b<c>d\"e'f", "", "纯文本", "&lt;"] {
+            assert_eq!(
+                super::escape_text(s.into()),
+                moment_core::escape_text(s)
+            );
+            assert_eq!(
+                super::escape_attr(s.into()),
+                moment_core::escape_attr(s)
+            );
+        }
+        for (input, expect) in [
+            ("https://x.y/a.png", "https://x.y/a.png"),
+            ("data:image/png;base64,iVBORw0=", "data:image/png;base64,iVBORw0="),
+            ("file:///etc/passwd", ""),
+            ("data:image/svg+xml;base64,PHN2Zz4=", ""),
+            // 分叉裁定：Unicode 字母 base64 载荷收紧
+            // 置空（iOS 旧 ExportURLGuard isLetter 放行）。
+            ("data:image/png;base64,éé", ""),
+            ("javascript:alert(1)", ""),
+        ] {
+            assert_eq!(super::safe_image_url(input.into()), expect, "{input}");
+            assert_eq!(
+                super::safe_image_url(input.into()),
+                moment_core::safe_image_url(input)
+            );
+        }
+        let v: serde_json::Value = serde_json::from_str(
+            &super::split_highlight_json("甲==重点==乙==未闭".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!([
+                {"highlight": false, "text": "甲"},
+                {"highlight": true, "text": "重点"},
+                {"highlight": false, "text": "乙==未闭"},
+            ])
+        );
+        assert_eq!(
+            super::strip_markdown_preview(
+                "# 标题 #标签 ```x``` 尾".into(),
+                "代码块".into(),
+                80
+            ),
+            moment_core::strip_markdown_preview(
+                "# 标题 #标签 ```x``` 尾",
+                "代码块",
+                80
+            )
+        );
+        assert_eq!(
+            super::strip_markdown_preview(
+                "e\u{301}xy".into(),
+                "代码块".into(),
+                1
+            ),
+            "e",
+            "标量截断裁定例"
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::tag_spans_utf16_json("😀 #签 x".into()),
+        )
+        .unwrap();
+        assert_eq!(v, serde_json::json!([[3, 5]]));
+        for (n, lang) in [(0u64, "zh-CN"), (10000, "zh-CN"), (999950, "en-US")] {
+            assert_eq!(
+                super::compact_for(n, lang.into()),
+                moment_core::compact_for(n, lang)
+            );
+        }
+        assert_eq!(super::count_label(999950), "1000.0k");
+        assert_eq!(super::format_bytes(1536), "1.5 KB");
+        assert_eq!(
+            super::export_filename("".into(), "md".into(), "笔记".into()),
+            "笔记.md"
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::dedupe_filenames_json(
+                "[\"a.md\",\"a.md\"]".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(v, serde_json::json!(["a.md", "a (2).md"]));
+        assert_eq!(
+            super::dedupe_filenames_json("not json".into()),
+            "[]"
+        );
+        assert_eq!(
+            super::merged_markdown_json(
+                "[\"# 甲\\n\",\"# 乙\\n\"]".into()
+            ),
+            "# 甲\n\n---\n\n# 乙\n"
+        );
+        assert_eq!(super::merged_markdown_json("x".into()), "");
+        assert_eq!(super::md_alt("a[b]".into()), "a\\[b\\]");
+        assert_eq!(
+            super::md_url("a\u{a0}b".into()),
+            "a%20b",
+            "md_url Unicode 空白裁定例"
+        );
+        assert_eq!(super::md_fence("a ``` b".into()), "````");
+        assert_eq!(super::md_link_text("a[b".into()), "a\\[b");
+        assert_eq!(
+            super::md_heading_escape("题 #1".into()),
+            "题 \\#1"
+        );
+        assert!(super::att_is_image(
+            "a.bin".into(),
+            Some("image/png".into())
+        ));
+        assert!(!super::att_is_image(
+            "a.png".into(),
+            Some("application/pdf".into())
+        ));
+        assert!(super::att_is_image("a.heic".into(), None));
+        let v: serde_json::Value = serde_json::from_str(
+            &super::slash_hl_parts_json(
+                "Code Block".into(),
+                " BLOCK ".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "pre": "Code ",
+                "mid": "Block",
+                "post": "",
+            })
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::slash_hl_parts_json(
+                "İstanbul".into(),
+                "i".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(v["mid"], serde_json::Value::Null);
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -816,6 +1179,11 @@ mod tests {
         // 2026-12-07 重构 C1 规则单源线：新增
         // looks_like_math_expression / slash_specs_json
         // 两条（合计 35 项），其余 33 项逐值不变。
+        // 2026-12-07 Phase 3 文本下沉：新增 19 条
+        // （A1 转义/图片白名单/高亮切分 4、A2 摘要/
+        // 标签区间 2、A3 格式化/导出小件 11、A7 判图/
+        // 斜杠高亮 2），合计 52 项，其余 33 项逐值不
+        // 变（bindgen 重生 diff 零删除实证）。
         // 2026-12-07 波次 2 退役清零：删公式 MathML
         // 过桥函数（iOS 已走 MathJax、零调用，core
         // 本体 Web 仍消费）与阶段 0 自检链（生产与
@@ -829,6 +1197,25 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_specs_json(), 61043);
+            assert_eq!(uniffi_moment_ffi_checksum_func_att_is_image(), 36810);
+            assert_eq!(uniffi_moment_ffi_checksum_func_compact_for(), 17486);
+            assert_eq!(uniffi_moment_ffi_checksum_func_count_label(), 34581);
+            assert_eq!(uniffi_moment_ffi_checksum_func_dedupe_filenames_json(), 19103);
+            assert_eq!(uniffi_moment_ffi_checksum_func_escape_attr(), 20495);
+            assert_eq!(uniffi_moment_ffi_checksum_func_escape_text(), 46407);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_filename(), 10377);
+            assert_eq!(uniffi_moment_ffi_checksum_func_format_bytes(), 1634);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_alt(), 20066);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_fence(), 59776);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_heading_escape(), 1498);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_link_text(), 1462);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_url(), 13825);
+            assert_eq!(uniffi_moment_ffi_checksum_func_merged_markdown_json(), 6934);
+            assert_eq!(uniffi_moment_ffi_checksum_func_safe_image_url(), 3141);
+            assert_eq!(uniffi_moment_ffi_checksum_func_slash_hl_parts_json(), 54531);
+            assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
+            assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
+            assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);

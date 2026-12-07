@@ -241,7 +241,7 @@ extension PdfDrawFlow {
     // linkCardHTML 逐项同序。──
     func drawLinkCard(_ b: BlockState,
                               isMusic: Bool) {
-        var url = ExportURLGuard.safeHttp(
+        var url = safeHttpUrl(url: 
             b.node["url"] as? String ?? "")
         let low = url.lowercased()
         if !low.hasPrefix("http://")
@@ -269,8 +269,7 @@ extension PdfDrawFlow {
                     || url.contains("b23.tv"))) {
             subtitle = ""
         }
-        let cover = ExportURLGuard
-            .safeImage(mget("cover"))
+        let cover = safeImageUrl(url: mget("cover"))
         let coverImg = cover.isEmpty
             ? nil : urlImage(cover)
         advance(8)
@@ -501,7 +500,7 @@ extension PdfDrawFlow {
         let raw = (b.node["url"] as? String)
             ?? b.imageURL
         let hasSrc = (raw.map {
-            !ExportURLGuard.safeHttp($0).isEmpty
+            !safeHttpUrl(url: $0).isEmpty
         } ?? false) || ctx.file(for: b) != nil
         advance(8)
         let h = colW * 9 / 16

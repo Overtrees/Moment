@@ -912,39 +912,10 @@ pub(super) fn EditableDiv(
     }
 }
 
-/// 斜杠行命中高亮切分（D-4，原版 slash-panel.js hl 口径）：
-/// 在 text 中找 q（已 trim+小写）的首个大小写不敏感命中，
-/// 切成（命中前，命中段，命中后）；无命中时命中段为 None。
-pub(super) fn slash_hl_parts(text: &str, q: &str) -> (String, Option<String>, String) {
-    let miss = || (text.to_string(), None, String::new());
-    if q.is_empty() || text.is_empty() {
-        return miss();
-    }
-    let t: Vec<char> = text.chars().collect();
-    let p: Vec<char> = q.chars().collect();
-    if p.is_empty() || p.len() > t.len() {
-        return miss();
-    }
-    'outer: for i in 0..=(t.len() - p.len()) {
-        for (j, qc) in p.iter().enumerate() {
-            let mut low = t[i + j].to_lowercase();
-            if low.next() != Some(*qc) || low.next().is_some() {
-                continue 'outer;
-            }
-        }
-        return (
-            t[..i].iter().collect(),
-            Some(t[i..i + p.len()].iter().collect()),
-            t[i + p.len()..].iter().collect(),
-        );
-    }
-    miss()
-}
-
 /// 斜杠行文字（D-4）：命中段包 <mark class="slash-match">。
 #[component]
 pub(super) fn SlashHl(text: String, q: String) -> Element {
-    let (pre, mid, post) = slash_hl_parts(&text, &q);
+    let (pre, mid, post) = moment_core::slash_hl_parts(&text, &q);
     rsx! {
         "{pre}"
         if let Some(m) = mid {

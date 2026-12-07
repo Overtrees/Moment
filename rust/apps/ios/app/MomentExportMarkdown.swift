@@ -14,19 +14,8 @@ import Foundation
 enum ExportMarkdown {
     static func document(ctx: ExportContext) -> String {
         var parts: [String] = []
-        let heading = ctx.title.trimmingCharacters(
-            in: .whitespacesAndNewlines)
-        if !heading.isEmpty {
-            let flat = heading.replacingOccurrences(
-                of: "\r", with: " ")
-                .replacingOccurrences(of: "\n", with: " ")
-            var esc = ""
-            for c in flat {
-                if "\\`*_{}[]()#+.!|>~-".contains(c) {
-                    esc.append("\\")
-                }
-                esc.append(c)
-            }
+        let esc = mdHeadingEscape(title: ctx.title)
+        if !esc.isEmpty {
             parts.append("# \(esc)")
         }
         for b in ctx.blocks {
@@ -83,10 +72,10 @@ enum ExportMarkdown {
                         fallbackName: ctx.fileNames[fid])
                 }
                 if let u = item["url"] as? String {
-                    let safe = ExportURLGuard.safeImage(u)
+                    let safe = safeImageUrl(url: u)
                     return safe.isEmpty
                         ? "[图片：图片]"
-                        : "![图片](\(mdURL(safe)))"
+                        : "![图片](\(mdUrl(value: safe)))"
                 }
                 return ""
             }.joined(separator: "\n")
@@ -131,19 +120,19 @@ enum ExportMarkdown {
                 .replacingOccurrences(of: "\\", with: "\\\\")
                 .replacingOccurrences(of: "[", with: "\\[")
                 .replacingOccurrences(of: "]", with: "\\]")
-            return "[\(label)](\(mdURL(url)))"
+            return "[\(label)](\(mdUrl(value: url)))"
         case "video":
             if let f = ctx.file(for: b) {
-                return "[\(mdAlt(f.name))](\(mdURL(f.dataURL)))"
+                return "[\(mdAlt(value: f.name))](\(mdUrl(value: f.dataURL)))"
             }
             let raw = (b.node["url"] as? String)
                 ?? b.imageURL
             if let raw, !raw.isEmpty {
-                return "[\(Lang.t("export.video"))](\(mdURL(raw)))"
+                return "[\(Lang.t("export.video"))](\(mdUrl(value: raw)))"
             }
             return "[\(Lang.t("export.video"))]"
         case "codeBlock":
-            let fence = mdFence(b.text)
+            let fence = mdFence(body: b.text)
             return "\(fence)\n\(b.text)\n\(fence)"
         case "callout":
             let v = b.calloutVariant.uppercased()
@@ -184,57 +173,12 @@ enum ExportMarkdown {
     static func mdImage(file: ExportFileEntry?,
                         fallbackName: String?) -> String {
         if let f = file {
-            return "![\(mdAlt(f.name))](\(mdURL(f.dataURL)))"
+            return "![\(mdAlt(value: f.name))](\(mdUrl(value: f.dataURL)))"
         }
         if let n = fallbackName, !n.isEmpty {
             return "[图片：\(n)]"
         }
         return "[图片]"
-    }
-
-    /// alt 转义（Web md_alt 同构）。
-    static func mdAlt(_ v: String) -> String {
-        v.replacingOccurrences(of: "\r", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "[", with: "\\[")
-            .replacingOccurrences(of: "]", with: "\\]")
-            .trimmingCharacters(in: .whitespaces)
-    }
-
-    /// URL 处理（Web md_url 同构：空白与 ()<>
-    /// 百分号编码）。
-    static func mdURL(_ v: String) -> String {
-        var out = ""
-        for c in v {
-            switch c {
-            case " ", "\t", "\n", "\r":
-                out += "%20"
-            case "(": out += "%28"
-            case ")": out += "%29"
-            case "<": out += "%3C"
-            case ">": out += "%3E"
-            default: out.append(c)
-            }
-        }
-        return out
-    }
-
-    /// 围栏长度（Web md_fence 同构：正文最长连
-    /// 续反引号串 + 1、下限 3）。
-    static func mdFence(_ body: String) -> String {
-        var longest = 0
-        var cur = 0
-        for c in body {
-            if c == "`" {
-                cur += 1
-                longest = max(longest, cur)
-            } else {
-                cur = 0
-            }
-        }
-        return String(repeating: "`",
-                      count: max(longest + 1, 3))
     }
 
     // ── runs → MD 源形折回 ──
@@ -265,7 +209,7 @@ enum ExportMarkdown {
             }
         }
         if let link = r["_link"] as? String {
-            let label = mdLinkText(body)
+            let label = mdLinkText(text: body)
             if link.contains(")") || link.contains(" ")
                 || link.contains("\t") || link.contains("\n") {
                 return "[\(label)](<\(link)>)"
@@ -283,7 +227,7 @@ enum ExportMarkdown {
         if r["highlight"] as? Bool == true {
             segs = [(true, text)]
         } else {
-            segs = ExportInlines.splitHighlight(text)
+            segs = ExportInlines.highlightSegments(text)
         }
         return segs.map { hi, seg in
             var s = wrapMarks(seg, run: r)
@@ -328,22 +272,5 @@ enum ExportMarkdown {
             }
         }
         return open + text + close
-    }
-
-    /// 链接文字转义（Web md_link_text 同构）。
-    private static func mdLinkText(_ text: String) -> String {
-        var out = ""
-        for c in text {
-            switch c {
-            case "\\", "[", "]":
-                out.append("\\")
-                out.append(c)
-            case "\n", "\r":
-                out.append(" ")
-            default:
-                out.append(c)
-            }
-        }
-        return out
     }
 }

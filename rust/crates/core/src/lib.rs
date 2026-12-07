@@ -5,6 +5,8 @@
 pub mod backup;
 pub mod backup_zip;
 pub mod escape;
+pub mod export_text;
+pub mod fmt;
 pub mod hash;
 pub mod inline_editor;
 pub mod inline_html;
@@ -13,8 +15,10 @@ pub mod md;
 pub mod merge;
 pub mod migrate;
 pub mod model;
+pub mod preview;
 pub mod save_gen;
 pub mod slash_spec;
+pub mod text_rules;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
@@ -53,3 +57,13 @@ pub use model::{
     attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,
     MemoLayout, Node, Timestamp,
 };
+pub use export_text::{
+    dedupe_filenames, export_filename, md_alt, md_fence,
+    md_heading_escape, md_link_text, md_url, merged_markdown,
+};
+pub use fmt::{compact_for, count_label, format_bytes};
+pub use preview::{
+    strip_markdown, strip_markdown_preview, strip_tag_tokens,
+    tag_spans_utf16,
+};
+pub use text_rules::{att_is_image, slash_hl_parts};

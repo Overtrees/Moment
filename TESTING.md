@@ -1,6 +1,6 @@
 # Moment Rust Web 回归测试矩阵
 
-> **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-06
+> **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-07
 > 定位：Rust Web 回归测试矩阵与守门清单：日常按改动点与联动消费方分流、全套与静态门入口；原生桥景测试面见第三节。
 > 事实源：Web 回归覆盖面以本文为准；更新触发：冒烟/探针增删或判据变更时。
 
@@ -39,6 +39,15 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
 禁固定睡眠）与桥景测试面见第三节。
 
+分级现行账（2026-12-07）：deploy 档 30 支（W-b 数据面
+五支升档：`probe_import_merge_gate`、
+`probe_dualwrite_drift`、`probe_dualwatch`、
+`probe_char_kill_restore`、`probe_kill_inflight`），
+known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
+存量 4 红已根治，账见
+`docs/reports/fix_known_red_20261207.md`）；FFI 契约
+52 项，双端复用率 12.88%（Phase 3 后，口径见
+`docs/reports/refactor_phase3_text_20261207.md`）。
 行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
 cargo 门为 `cargo test --workspace` 全量（ffi/web/
 storage-worker 190 测入门，此前只跑 core+storage）；
@@ -50,6 +59,14 @@ storage-worker 190 测入门，此前只跑 core+storage）；
 （release-e2e 17/nightly 38/ondemand 10，真机桥跑；
 I1 新增 editor_session 会话转移景）。
 账见 `docs/reports/refactor_behavior_wa_20261207.md`。
+Phase 3 文本下沉（2026-12-07）：文本规则单源迁
+core 四模块（preview/fmt/export_text/text_rules），
+FFI 33→52 项；行为锁 = core 单测（每函数边界 +
+分叉裁定例）+ ffi `text_sink_ffi_contract`（FFI
+== core）+ checksum 契约表 52 项；双端副本零残留
+由 verify_rustweb §26/§54/§65/§77 与 verify_ios
+[6]/[81]/[222]/[240]/[259] 改判锁守。账见
+`docs/reports/refactor_phase3_text_20261207.md`。
 行为锁 W-c（2026-12-07）：集成面三支入册——搜索
 命中口径 `probe_search_hits`、附件失败面
 `probe_attachment_failures`（均 L2/nightly/behavior），

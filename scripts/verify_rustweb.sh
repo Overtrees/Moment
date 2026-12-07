@@ -200,7 +200,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4465932
+WASM_BUDGET=4471046
+# 2026-12-08 W-b 合流 main ea94001（Phase 3）续更：
+# 合流构建实测主 wasm 4,468,046 B，超 0731cf6 合流
+# 预算 4,465,932 B 共 2,114 B；增量归因 Phase 3 文本
+# 下沉 core 四模块入链与 W-b 附件回收叠加。预算取
+# 实测 +3,000 B。
 # 2026-12-08 W-b 合流 main 0731cf6 续更：合流构建实测
 # 主 wasm 4,462,932 B，超 W-b 预算 4,460,544 B 共
 # 2,388 B；增量归因 main 侧 W1 编辑会话/存量红修复
@@ -211,6 +216,13 @@ WASM_BUDGET=4465932
 # 归因 = 对账判据整替（真源引用集/双读回收）+ 会话
 # 登记注册表（在途/作废释放/落地收口）+ Diag 顺延
 # 分因。预算取实测 +3,000 B 取整。
+# 2026-12-07 Phase 3 文本下沉续更：实测主 wasm
+# 4,447,290 B，超旧预算 4,440,064 B 共 7,226 B；
+# 归因 = core 四模块（preview/fmt/export_text/
+# text_rules）入 Web 链接面（此前 Web 本地等价码
+# 跨 crate 内联差 + md_heading_escape/att_is_image/
+# slash_hl_parts 单源面净增，较 C2 实测 +10,226 B）。
+# 预算取实测 +3,000 B，不以放宽吸收编译器漂移。
 # 2026-12-07 C2 保存世代续更：实测主 wasm 4,437,064 B，
 # 超旧预算 4,431,872 B 共 5,192 B；归因 = core 世代状态
 # 机 + 门面串行队列适配 + 保存失败用户面 + Diag 决策行
@@ -1206,6 +1218,9 @@ fail = False
 css = (web / "styles/panels.css").read_text(encoding="utf-8")
 main = (web / "src/main.rs").read_text(encoding="utf-8")
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+# Phase 3 A3 改判：count_label 单源迁 core fmt.rs，
+# 本节 (v) 改读 core 面（阈值/整数式/边界表同锚）。
+corefmt = (web / "../../crates/core/src/fmt.rs").read_text(encoding="utf-8")
 
 def rule(sel):
     m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
@@ -1261,17 +1276,17 @@ else:
 if main.count('class: "diag-archive-card"') != 1:
     print("✗ §26 日期卡片锁 (iv) 违反：main.rs diag-archive-card 渲染点 != 1")
     fail = True
-if main.count("diag::count_label(a.lines.len())") != 1:
+if main.count("moment_core::count_label(a.lines.len() as u64)") != 1:
     print("✗ §26 日期卡片锁 (iv) 违反：main.rs count_label(a.lines.len()) 消费 != 1")
     fail = True
 if not fail:
     print("✓ §26 日期卡片锁 (iv)：渲染单点、计数与明细同源 a.lines")
 
-if diag.count("pub fn count_label(") != 1:
-    print("✗ §26 日期卡片锁 (v) 违反：diag.rs count_label 定义 != 1")
+if corefmt.count("pub fn count_label(") != 1 or "pub fn count_label(" in diag:
+    print("✗ §26 日期卡片锁 (v) 违反：core fmt count_label 定义 != 1 或 diag.rs 副本回潮")
     fail = True
-dflat = re.sub(r"\s+", "", diag)
-if "(n*10+500)/1000" not in dflat or "n<10_000" not in dflat:
+dflat = re.sub(r"\s+", "", corefmt)
+if "(n*10+500)/1000" not in dflat.replace("asu128", "") or "n<10_000" not in dflat:
     print("✗ §26 日期卡片锁 (v) 违反：count_label 阈值/整数式漂移")
     fail = True
 for row in ('(9999,"9999")', '(10000,"10.0k")',
@@ -1281,7 +1296,7 @@ for row in ('(9999,"9999")', '(10000,"10.0k")',
         print(f"✗ §26 日期卡片锁 (v) 违反：边界测试表缺行 {row}")
         fail = True
 if not fail:
-    print("✓ §26 日期卡片锁 (v)：count_label 单点同式、边界测试表在位")
+    print("✓ §26 日期卡片锁 (v)：count_label core 单点同式、边界测试表在位（Phase 3 A3 改判）")
 sys.exit(1 if fail else 0)
 PYEOF
 # 注：此处 PYEOF 曾缺失，§27 整节被 §26 的 sys.exit 吞掉从未执行（Phase2/W-d 修复激活）。
@@ -3763,11 +3778,10 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 65) 折叠计数缩写格式化锁（fix_expand_count_format_20261203；节号沿革：
-# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） ---
-# 机制锁（判据见 docs/reports/fix_expand_count_format_20261203.md）：
-# ① countfmt.rs 单点（compact_for 纯函数 + compact 门面走 i18n::current）；
-# ③ 边界集单测表在位（五语逐值锚 + 负对照扫掠函数）——实跑归 cargo test
-echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
+# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变；
+# Phase 3 A3 改判：单点迁 core fmt::compact_for，Web countfmt.rs 退役、
+# iOS ExpandCountCore 退役，本节改锁 core 定义 + Web 消费接线 + 旧面零残留） ---
+echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203，Phase 3 core 单源）"
 gate python3 - "$WEB" <<'PYEOF'
 import sys, os
 web = sys.argv[1]
@@ -3777,29 +3791,25 @@ def bad(msg):
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
-cf_path = os.path.join(web, "src/countfmt.rs")
-if not os.path.exists(cf_path):
-    bad("src/countfmt.rs 缺失")
-    cf = ""
-else:
-    cf = read("src/countfmt.rs")
+cf_path = os.path.join(web, "../../crates/core/src/fmt.rs")
+cf = open(cf_path, encoding="utf-8").read() if os.path.exists(cf_path) else ""
+if not cf:
+    bad("core fmt.rs 缺失")
 main = read("src/main.rs")
 
-if "pub fn compact_for" not in cf or "pub fn compact(" not in cf:
-    bad("countfmt.rs 单点函数缺失（compact_for/compact）")
-if "i18n::current()" not in cf:
-    bad("countfmt.rs 门面未走 i18n::current()")
-if "mod countfmt;" not in main:
-    bad("main.rs 未注册 mod countfmt")
-if 'countfmt::compact(total as u64)' not in main:
-    bad("main.rs list.expand_n 消费点未改走 countfmt::compact")
+if cf.count("pub fn compact_for") != 1:
+    bad("core fmt.rs compact_for 定义 != 1")
+if os.path.exists(os.path.join(web, "src/countfmt.rs")) or "mod countfmt;" in main:
+    bad("Web countfmt 旧面残留（Phase 3 已退役）")
+if "moment_core::compact_for(total as u64, &i18n::current())" not in main:
+    bad("main.rs list.expand_n 消费点未改走 core compact_for")
 if '("n", &total.to_string())' in main:
     bad("main.rs expand_n 旧裸串 total.to_string() 残留")
 for anchor in ('"12.3万"', '"123.5k"', '"1.0M"', "999950",
-               "negative_shape_sweep"):
+               "compact_negative_shape_sweep"):
     if anchor not in cf:
-        bad("countfmt.rs 边界集单测锚缺失: %s" % anchor)
-# 单点守恒：compact_for 定义全仓恰一（src 全域）。
+        bad("core fmt.rs 边界集单测锚缺失: %s" % anchor)
+# 单点守恒：compact_for 定义在 Web src 全域零处（只在 core）。
 hits = []
 for root, _dirs, files in os.walk(os.path.join(web, "src")):
     for fn in files:
@@ -3807,10 +3817,10 @@ for root, _dirs, files in os.walk(os.path.join(web, "src")):
             p = os.path.join(root, fn)
             if "fn compact_for" in open(p, encoding="utf-8").read():
                 hits.append(os.path.relpath(p, web))
-if hits != ["src/countfmt.rs"]:
-    bad("compact_for 定义点漂移: %s" % hits)
+if hits:
+    bad("compact_for Web 副本回潮: %s" % hits)
 if not fail:
-    print("✓ §65 折叠计数：countfmt.rs 单点（compact_for+门面）/ main.rs 注册+消费改走+旧裸串零残留 / 边界集单测表在位 / 定义全仓恰一")
+    print("✓ §65 折叠计数：core fmt 单点 / main 消费改走 + countfmt 零残留 / 边界集单测表在位 / Web 定义零处")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 66) 列表卡面文本选择三件套锁（fix_multiselect_text_selection_
@@ -4396,9 +4406,14 @@ if "pub fn tag_spans(" not in core_md:
     bad("core 文法单点 tag_spans 缺失（md.rs）")
 if "fn tag_spans_grammar_matches_card_scan" not in core_md:
     bad("tag_spans 与卡面扫描同口径测缺失（md.rs）")
-# 卡面派生只经单点（scan_tags / strip_tag_tokens 双消费）
-if list_rs.count("moment_core::tag_spans(") < 2:
-    bad(f"list.rs 经 tag_spans 派生应 ≥2 处（scan_tags/strip_tag_tokens），实 {list_rs.count('moment_core::tag_spans(')}")
+# 卡面派生只经单点（Phase 3 A2 改判：scan_tags 直经
+# tag_spans、strip_tag_tokens 随摘要链迁 core preview
+# 内经同一文法，list.rs 改经 strip_markdown_preview）
+core_preview = (core / "preview.rs").read_text(encoding="utf-8")
+if list_rs.count("moment_core::tag_spans(") < 1 or "moment_core::strip_markdown_preview(" not in list_rs:
+    bad("list.rs 卡面派生未只经 core 单点（tag_spans + strip_markdown_preview）")
+if "crate::tag_spans(" not in core_preview:
+    bad("core preview strip_tag_tokens 未经 tag_spans 文法单点")
 # 编辑面涂装版产出点：#标签蓝字与 ==高亮== 同遍派生
 # （2026-12-05 改判：正文面不产胶囊类 mn-tag，产蓝字
 # 类 mn-tag-text；旧类精确形零残留为负对照）
@@ -4448,7 +4463,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"

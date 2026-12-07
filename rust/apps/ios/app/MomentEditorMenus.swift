@@ -446,6 +446,26 @@ extension EditorView {
     /// 2026-11-29 两档改判归粗体）+ 主色；padding 0 2px/radius 3 在
     /// AttributedString 无对应面（同 == 高亮先例，
     /// 登记近似：仅底色+字重+字色）。
+    /// 命中切分适配（Phase 3 A7 单源）：规则在 core
+    /// slash_hl_parts（raw 查询规范化在 core 内），
+    /// 经 FFI JSON 解码三段；解码失败回整串无命中。
+    private func slashHlParts(
+        _ text: String, _ rawQuery: String
+    ) -> (pre: String, mid: String?, post: String) {
+        struct Parts: Decodable {
+            var pre: String
+            var mid: String?
+            var post: String
+        }
+        guard let data = slashHlPartsJson(
+                text: text, rawQuery: rawQuery)
+                .data(using: .utf8),
+              let parts = try? JSONDecoder().decode(
+                Parts.self, from: data)
+        else { return (text, nil, "") }
+        return (parts.pre, parts.mid, parts.post)
+    }
+
     private func slashHlText(_ text: String,
                              query: String,
                              size: CGFloat,
@@ -476,8 +496,8 @@ extension EditorView {
             a.foregroundColor = color
             return a
         }
-        let (pre, mid, post) = SlashCmds.hlParts(
-            text, SlashCmds.normQuery(query))
+        let (pre, mid, post) = slashHlParts(
+            text, query)
         guard let mid else { return Text(seg(text)) }
         var m = AttributedString(mid)
         m.font = FontFactory.font(size: size, weight: .bold)

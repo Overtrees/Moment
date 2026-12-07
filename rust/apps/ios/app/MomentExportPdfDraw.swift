@@ -696,7 +696,7 @@ final class PdfDrawFlow {
         c.addPath(avPath)
         c.clip()
         if let u = ctx.avatarDataURL,
-           !ExportURLGuard.safeImage(u).isEmpty,
+           !safeImageUrl(url: u).isEmpty,
            let img = PdfDrawEngine.decodeImage(
                dataURL: u) {
             drawCover(img, in: avRect)

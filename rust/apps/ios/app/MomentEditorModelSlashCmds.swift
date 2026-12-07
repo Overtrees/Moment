@@ -237,32 +237,6 @@ enum SlashCmds {
         }
     }
 
-    /// 命中切分（Web slash_hl_parts 逐字移植）：首
-    /// 个大小写不敏感命中切 pre/mid/post；q 须已规
-    /// 范化（小写）；文本字符的小写形须恰为单字符
-    /// 且与 q 对应字符全等。无命中 mid = nil。
-    static func hlParts(_ text: String, _ q: String)
-        -> (pre: String, mid: String?, post: String) {
-        let miss = (text, nil as String?, "")
-        if q.isEmpty || text.isEmpty { return miss }
-        let t = Array(text)
-        let p = Array(q)
-        if p.isEmpty || p.count > t.count { return miss }
-        outer: for i in 0...(t.count - p.count) {
-            for (j, qc) in p.enumerated() {
-                let low = String(t[i + j]).lowercased()
-                if low.count != 1
-                    || low.first != qc {
-                    continue outer
-                }
-            }
-            return (String(t[..<i]),
-                    String(t[i..<(i + p.count)]),
-                    String(t[(i + p.count)...]))
-        }
-        return miss
-    }
-
     static func recents() -> [SlashCmd] {
         let ids = UserDefaults.standard
             .stringArray(forKey: "slashRecentOids") ?? []

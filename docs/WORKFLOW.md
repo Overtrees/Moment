@@ -1,6 +1,6 @@
 # Moment 全链路工作流（交接手册）
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-06
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-07
 > 定位：全链路工作流交接手册：接管清单、双机分工、落码到交付的命令链与质量门。
 > 事实源：做事流程以本文为准；更新触发：流程、机位或质量门变更时。
 
@@ -474,7 +474,7 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
    `rust/apps/ios/bindings/`
 2. 同步更新 ffi 契约测试里的 checksum 断言表
    （`crates/ffi/src/lib.rs` 的 `checksum_contract_
-   matches_bindings`；2026-12-07 波次 2 起 33 项（C1 新增 looksLikeMathExpression/slashSpecsJson，退役删 renderMathml/phase0 自检），项数以该
+   matches_bindings`；2026-12-07 Phase 3 文本下沉起 52 项（波次 2 时 33 项，Phase 3 新增 escape/摘要/格式化/导出文本/判图/斜杠高亮 19 项），项数以该
    表为准、文档不另计）
 3. verify [6] 双向核对通过才算完
 
@@ -636,7 +636,7 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 
 ---
 
-## 七、当前状态与队列指针（截至 2026-12-06）
+## 七、当前状态与队列指针（截至 2026-12-07）
 
 **状态单点维护**：项目现行状态（版本、生产戳、在途
 批次）以 [`CONTEXT.md`](../CONTEXT.md)「当前状态」节为
@@ -656,9 +656,10 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
   编译）且本机部署必跑档分诊清零（已知红基线登记
   除外），过门后走 8.2 部署链，部署判据仍为
   LIVE == ARCHIVE。
-- **PDF 阶段二启动门**：原生现行版装机判读全过后
-  另行通知再启，不提前开工、不与判读批次并行抢
-  构建机串行令牌。
+- **PDF 阶段二**：已于 2026-12-07 落码全链路通并随
+  生产戳 `b2f873ae86` 上线（账见
+  `docs/reports/pdf_chain_completion_20261207.md`）；
+  iOS 面待 tree 出包 + 真机终判，不再设启动门。
 - 长线定案：多人 / 同步 / 真 iCloud 等自有 Apple
   Developer Program 就绪后在原生端接入，当前只留
   provider 接口缝；签名证书为测试签名（零 iCloud

@@ -48,3 +48,29 @@
 verify_rustweb ALL PASS；cargo persist 单测 7/7。
 基线 merge main a3df839（C2+PDF），冲突两处
 （persist 登记+C2 屏障并存、manifest 并集）已解。
+
+## 合流账（2026-12-08，main 0731cf6 → ea94001）
+
+- merge main `0731cf6`（存量 4 红/W-c/W1/I1/Phase 2）：
+  冲突三处——`tests/l1_manifest.json` 并集（deploy
+  30 支含 W-b 三支+dualwatch/kill_restore 升档，nightly
+  68 支含 W-c 的 probe_search_hits/
+  probe_attachment_failures，baseline 4/ondemand 8，
+  probes 110 支 lock_contract 全保留，tier 字段与
+  tiers 表逐支一致、无重复无孤儿）；`verify_rustweb.sh`
+  两侧锁并存，wasm 预算按合流实测续更；
+  `docs/DOCS.md` 重生成（reports 544 份）。
+- merge main `ea94001`（Phase 3 文本下沉）：冲突两处
+  ——wasm 预算注释并集、DOCS 重生成（reports 546
+  份）；manifest 无冲突自动并入。
+- 合流实测主 wasm 4,468,046 B，预算续更 4,471,046 B
+  （实测 +3,000，归因 Phase 3 core 四模块入链与
+  W-b 附件回收叠加）。
+- 验证：verify_rustweb ALL PASS、verify_docs 全绿；
+  新三支探针合流 dist 复跑全绿（import_merge_gate
+  32/32、dualwrite_drift 32/32、kill_inflight 21 ✓，
+  ④ 孤儿键集已回收为 0）。kill_inflight 缺省起服
+  旧归档 33916704dd（W-b 未部署）时 ④ 红，属归档
+  口径非合流回归；探针补冷启对账有界轮询与失败
+  Diag 定位行，persist 对账 ok 行补 refs/manifest
+  计数（决策可读）。

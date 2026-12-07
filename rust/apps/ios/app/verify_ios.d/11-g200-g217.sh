@@ -1313,14 +1313,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 33),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 52),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 33，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 52，Phase 3 +19，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2309,7 +2309,7 @@ for tok in ["gallery-grid", "lkc-title", "lkc-subtitle",
     need("EX217-5 card:" + tok, tok in blocks)
 # EX217-6 行内保真 + 层级直出
 for tok in ["moment-highlight", "<sup>", "<sub>",
-            "ExportMath", "splitHighlight"]:
+            "ExportMath", "highlightSegments"]:
     need("EX217-6 inline:" + tok, tok in inlines)
 need("EX217-6 level", "min(max(b.level, 1), 6)" in blocks
      and "min(max(b.level, 1), 6)" in md)
@@ -2460,9 +2460,14 @@ echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 �
 # （fix_gate_static_coverage_20261204：该块纯源码对账、原被同组 MS218-11 的宿主实跑拖入TREE 类，
 # 0.9.115 冒烟首轮 MS218-8 总遍数红号 MS218-* 与判据逐字不变，见本文件尾
 
-# MS218-11 宿主表驱动：纯核心真跑（CRC 已知向量/去重全序/合并拼接）+ 产物 ZIP 经 python zipfile
-# 消费方口径回读（名序/内容/CRC）。
+# MS218-11 宿主表驱动：ZIP 纯核心抽段真跑（CRC
+# 已知向量 + 产物 ZIP 经 python zipfile 消费方口
+# 径回读名序/内容/CRC）。Phase 3 A3 改判：去重/
+# 合并规则迁 core（cargo 单测守），本段只抽
+# ZIP-CORE 段（补 enum 声明）实跑 ZIP 面。
 MS218D=$(mktemp -d)
+{ echo "import Foundation"; echo "enum MultiExportCore {}";
+  sed -n '/ZIP-CORE-BEGIN/,/ZIP-CORE-END/p' MomentMultiExportCore.swift; } > "$MS218D/zipcore.swift"
 cat > "$MS218D/main.swift" <<'SWIFTEOF'
 import Foundation
 var failures = 0
@@ -2471,17 +2476,6 @@ func check(_ name: String, _ cond: Bool) {
 }
 check("crc-vector", MultiExportCore.crc32(
     Data("123456789".utf8)) == 0xCBF4_3926)
-check("dedupe", MultiExportCore.dedupeFileNames(
-    ["a.md", "a.md", "a.md", "b.md", "a (2).md"])
-    == ["a.md", "a (2).md", "a (3).md", "b.md",
-        "a (2) (2).md"])
-check("dedupe-nodot", MultiExportCore.dedupeFileNames(
-    ["x", "x"]) == ["x", "x (2)"])
-check("merge", MultiExportCore.mergedMarkdown(
-    documents: ["# A\n\nbody\n", "# B\n"])
-    == "# A\n\nbody\n\n---\n\n# B\n")
-check("merge-empty", MultiExportCore.mergedMarkdown(
-    documents: []) == "")
 let zip = MultiExportCore.zipData(entries: [
     (name: "甲.md", data: Data("# 甲\n".utf8)),
     (name: "b.html", data: Data("<p>x</p>".utf8)),
@@ -2506,7 +2500,7 @@ done
 MS218ZIPOK=0
 if [ -n "$SWIFTC218" ] \
    && "$SWIFTC218" -O -o "$MS218D/core_test" \
-        MomentMultiExportCore.swift \
+        "$MS218D/zipcore.swift" \
         "$MS218D/main.swift" 2>"$MS218D/err.log" \
    && [ "$("$MS218D/core_test" "$MS218D/out.zip" 2>/dev/null)" = "MS218HOST_PASS" ]; then
   if python3 -c "
@@ -2521,7 +2515,7 @@ assert z.testzip() is None
   fi
 fi
 if [ "$MS218ZIPOK" = 1 ]; then
-  ok "MS218-11 纯核心宿主真跑（CRC/去重/合并）+ ZIP zipfile 回读（名序/内容/CRC）"
+  ok "MS218-11 ZIP 纯核心抽段宿主真跑（CRC）+ ZIP zipfile 回读（名序/内容/CRC；去重/合并归 core 单测）"
 else
   bad "MS218-11 纯核心宿主测试失败（swiftc=$SWIFTC218）"
   sed 's/^/    MS218-11: /' "$MS218D/err.log" | head -5
@@ -3590,8 +3584,9 @@ else
   bad "LP220 长按触感漂移：$LP220OUT"
 fi
 
-echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动——中文 万/亿、日 万/億、韩 만/억 系 ×10⁴ 档、英文 k/M 系 ×10³ 档；单点 = MomentHomeRows.swift ExpandCountCore 纯核心 + ExpandCount 门面，Grid 两消费点全走它、无第二实现；Web 同规在 countfmt.rs / verify_rustweb §65）"
-# CF222-1 单点与消费接线 python 对账。
+echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动；Phase 3 A3 改判：规则单源迁 core fmt::compact_for，iOS ExpandCountCore 纯核心与 Web countfmt.rs 双退役，原生经 FFI compactFor + ExpandCount 门面消费，Grid 两消费点全走它；边界集表驱动随迁 core 单测 compact_*（cargo test 守），本组改静态接线锁入静态段；Web 同规 verify_rustweb §65）"
+# CF222-1 单点与消费接线 python 对账（core 定义 +
+# 门面 FFI 接线 + 旧纯核心零残留负对照）。
 CF222OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -3601,16 +3596,22 @@ def rd(p):
         return ""
 rows = rd("MomentHomeRows.swift")
 grid = rd("MomentHomeGrid.swift")
+corefmt = rd("../../../crates/core/src/fmt.rs")
 problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
 need("CF222-1 core-defined",
-     rows.count("enum ExpandCountCore") == 1
-     and "static func format(_ n: Int, lang: String)" in rows
-     and rows.count("PURE-CORE-BEGIN") == 1)
+     corefmt.count("pub fn compact_for") == 1
+     and "compact_negative_shape_sweep" in corefmt
+     and '"12.3万"' in corefmt and '"123.5k"' in corefmt)
+need("CF222-1 no-local-core",
+     "ExpandCountCore" not in rows
+     and "PURE-CORE" not in rows
+     and "ExpandCountCore" not in grid)
 need("CF222-1 facade",
      "enum ExpandCount" in grid
+     and "compactFor(" in grid
      and "LangStore.shared.code" in grid)
 need("CF222-1 rows-pure",
      "LangStore" not in rows)
@@ -3629,119 +3630,13 @@ print("CF222 OK")
 PYEOF
 )
 if [ "$CF222OUT" = "CF222 OK" ]; then
-  ok "CF222-1 折叠计数单点（ExpandCountCore 定义恰一 + 门面取 LangStore 码 + Grid 两消费点全走格式化、无裸插值残留）"
+  ok "CF222-1 折叠计数 core 单源（定义恰一 + 边界表锚 + 门面 FFI 接线 + Grid 两消费点全走格式化 + 旧纯核心零残留）"
 else
   bad "CF222-1 折叠计数接线漂移：$CF222OUT"
 fi
-# CF222-2 纯核心表驱动：抽段编译 + 边界集实跑（五语逐值 + 负对照扫掠：绝不两位小数/四位整数/未跳档
-# 1000k 式串；本组归 TREE 类——静态段抽取器登记 222 于 TREE 集）。
-E222D=$(mktemp -d)
-sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
-  MomentHomeRows.swift > "$E222D/core.swift"
-cat > "$E222D/main.swift" <<'CORE222EOF'
-var failures = 0
-func check(_ cond: Bool, _ name: String) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-func eq(_ lang: String, _ n: Int, _ want: String) {
-    let got = ExpandCountCore.format(n, lang: lang)
-    check(got == want,
-          "eq \(lang) \(n) got=\(got) want=\(want)")
-}
-eq("zh-CN", 0, "0")
-eq("zh-CN", 7, "7")
-eq("zh-CN", 999, "999")
-eq("zh-CN", 1000, "1000")
-eq("zh-CN", 9999, "9999")
-eq("zh-CN", 10000, "1.0万")
-eq("zh-CN", 123456, "12.3万")
-eq("zh-CN", 999949, "100.0万")
-eq("zh-CN", 999950, "100.0万")
-eq("zh-CN", 9999999, "0.1亿")
-eq("zh-CN", 99999999, "1.0亿")
-eq("zh-CN", 100000000, "1.0亿")
-eq("zh-CN", 123456789, "1.2亿")
-eq("zh-CN", 999999999, "10.0亿")
-eq("zh-TW", 9999, "9999")
-eq("zh-TW", 10000, "1.0萬")
-eq("zh-TW", 123456, "12.3萬")
-eq("zh-TW", 100000000, "1.0億")
-eq("ja-JP", 10000, "1.0万")
-eq("ja-JP", 123456, "12.3万")
-eq("ja-JP", 100000000, "1.0億")
-eq("ko-KR", 10000, "1.0만")
-eq("ko-KR", 123456, "12.3만")
-eq("ko-KR", 100000000, "1.0억")
-eq("en-US", 0, "0")
-eq("en-US", 7, "7")
-eq("en-US", 999, "999")
-eq("en-US", 1000, "1.0k")
-eq("en-US", 9999, "10.0k")
-eq("en-US", 10000, "10.0k")
-eq("en-US", 123456, "123.5k")
-eq("en-US", 999949, "999.9k")
-eq("en-US", 999950, "1.0M")
-eq("en-US", 1500000, "1.5M")
-eq("en-US", 999999999, "1.0B")
-let langs = ["zh-CN", "zh-TW", "ja-JP", "ko-KR",
-             "en-US"]
-let sweep = [0, 1, 9, 10, 99, 100, 999, 1000,
-             1024, 9999, 10000, 99999, 100000,
-             999949, 999950, 999999, 1000000,
-             9999999, 99999999, 999999999,
-             123456789, 9999999999, 999999999999]
-let forbidden = ["1000k", "1000M", "1000万",
-                 "1000萬", "1000亿", "1000億",
-                 "1000만", "1000억"]
-let asciiDigits = Set("0123456789")
-for lang in langs {
-    for n in sweep {
-        let s = ExpandCountCore.format(n, lang: lang)
-        for f in forbidden {
-            check(!s.contains(f),
-                  "neg-unpromoted \(lang) \(n) -> \(s)")
-        }
-        if s.contains(".") {
-            let parts = s.split(separator: ".")
-            check(parts.count == 2,
-                  "neg-dotparts \(lang) \(n) -> \(s)")
-            if parts.count == 2 {
-                check(parts[0].count >= 1
-                      && parts[0].count <= 3,
-                      "neg-intdigits \(lang) \(n) -> \(s)")
-                let fracDigits = parts[1].prefix(
-                    while: { asciiDigits.contains($0) }
-                ).count
-                check(fracDigits == 1,
-                      "neg-fracdigits \(lang) \(n) -> \(s)")
-            }
-        }
-    }
-}
-if failures == 0 {
-    print("COUNTFMT_CORE_PASS")
-} else {
-    print("COUNTFMT_CORE_FAIL \(failures)")
-}
-CORE222EOF
-SWIFTC222=""
-for c222 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-            "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c222" ] && [ -x "$c222" ]; then
-    SWIFTC222="$c222"; break
-  fi
-done
-if [ -n "$SWIFTC222" ] \
-   && "$SWIFTC222" -O -o "$E222D/core_test" \
-        "$E222D/core.swift" "$E222D/main.swift" \
-        2>"$E222D/err.log" \
-   && [ "$("$E222D/core_test" 2>/dev/null)" = "COUNTFMT_CORE_PASS" ]; then
-  ok "CF222-2 折叠计数纯核心表驱动全过（五语边界逐值 + 负对照扫掠：恒 1 位小数/整数 ≤3 位/跳档正确）"
-else
-  bad "CF222-2 折叠计数纯核心表驱动失败（swiftc=$SWIFTC222，详见编译/运行输出）"
-fi
-rm -rf "$E222D"
+# CF222-2 合流销账（Phase 3 A3）：ExpandCountCore 已退役、折叠计数单源迁
+# core fmt::compact_for，五语边界集由 core cargo 单测守（fmt.rs 6 测），
+# 本段抽段真跑随退役删除，不留孤儿锁。
 echo "[225] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
 # AF225-1 改判注（fix_card_align_native_runtime_20261204，同日运行时复核）：0.9.110 装机实测证明
 # AF225 的上限口径虽已统一、分配机制（maxWidth软帧 + Spacer 协商）使实渲染恒未达上限且随内容
@@ -4419,7 +4314,11 @@ need("TH227-2 titlerow-site", "Text(chip.text)" in tr)
 need("TH227-3 editor-seed",
      'Lang.t(spec?.seedKey ?? "")' in slash
      and '.sourcePrefix ?? "#"' in slash)
-need("TH227-3 scan-marker", 'if ch == "#"' in derive)
+# Phase 3 A2 改判：扫描文法迁 core tag_spans，
+# derive 经 FFI tagSpansUtf16Json 消费（# 标记
+# 本体在 core，值映射不变）。
+need("TH227-3 scan-marker",
+     "tagSpansUtf16Json(text:" in derive)
 if problems:
     print("TH227 FAIL: " + "; ".join(problems)
           + ("; residue=" + ",".join(residue) if residue else ""))
@@ -4454,14 +4353,15 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# HT236-1 扫描单点与口径：HashtagScan 定义恰一处、
-# 字符类与 Web scan_tags 同面（alphanumerics +
-# '_'/'-' 字面守卫 + '#' 起始 + 非空判定）。
+# HT236-1 扫描单点与口径（Phase 3 A2 改判：文法
+# 单源迁 core tag_spans，HashtagScan 只留 FFI
+# UTF-16 区间适配，手写字符类扫描零残留）。
 need("HT236-1 scan-def", core.count("enum HashtagScan") == 1)
-need("HT236-1 scan-charset",
-     "CharacterSet.alphanumerics" in core
-     and 'ch == "_" || ch == "-"' in core)
-need("HT236-1 scan-nonempty", "if j > i + 1" in core)
+need("HT236-1 scan-ffi",
+     "tagSpansUtf16Json(text: text)" in core)
+need("HT236-1 scan-no-local",
+     "CharacterSet.alphanumerics" not in core
+     and "isTagChar" not in core)
 # HT236-2 涂装单点：定义在核心文件、消费面随
 # 文本层原生化重构改判（2026-12-05，R51）——
 # 建串 apply 随单一派生单点 InlineDerive 收敛
@@ -5007,10 +4907,14 @@ need("MS218-9 coverage",
      and "MomentMultiExportCore.swift" in cover
      and "APP multi enter" in cover
      and "批量软删提交" in cover)
-# MS218-10 纯核心三面在位（宿主真跑见 [218] MS218-11）
+# MS218-10 纯核心三面在位（ZIP 宿主真跑见 [259]
+# MS218-11；Phase 3 A3：去重/合并为 core FFI 适
+# 配，锁接线 + 旧 splitExt 本地实现零残留）
 for tok in ["func zipData", "func dedupeFileNames",
-            "func mergedMarkdown", "func crc32"]:
+            "func mergedMarkdown", "func crc32",
+            "dedupeFilenamesJson", "mergedMarkdownJson"]:
     need("MS218-10 core:" + tok, tok in core)
+need("MS218-10 no-local-split", "func splitExt" not in core)
 if problems:
     print("MS218 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6211,11 +6115,11 @@ for kind in ['"Heading"', '"Para"', '"Code"',
 qseg = seg(blocks, 'case "quote":', 'case "callout":')
 need("EX257-3 quote-runs",
      "ExportInlines.html(runs: b.runs)" in qseg
-     and "ExportEsc.text" not in qseg)
+     and "escapeText(text:" not in qseg)
 tseg = seg(blocks, 'case "todo":', 'case "codeBlock":')
 need("EX257-3 todo-runs",
      "ExportInlines.html(runs: b.runs)" in tseg
-     and "ExportEsc.text(b.text)" not in tseg)
+     and "escapeText(text: b.text)" not in tseg)
 # EX257-4 标注标题面：行内 accent 字色退役、
 # CSS 单点承担（15 bold textMain 变量面）。
 cseg = seg(blocks, 'case "callout":', 'case "todo":')

@@ -59,15 +59,12 @@ enum Fmt {
         return f.string(from: Date(timeIntervalSince1970: ts))
     }
 
-    /// 条数紧缩格式（feat_diag_archive_date_cards，
-    /// 全端单点）：<10000 原数；≥10000 紧缩为 x.xk
-    /// （一位小数恒显、含 .0；整数算术四舍五入、无
-    /// 浮点）。Web 同式 diag::count_label，两端同值，
-    /// verify [81]/§26 双锁 + Rust 边界值测试守。
+    /// 条数紧缩格式（Phase 3 A3 单源）：规则在 core
+    /// count_label，经 FFI countLabel 消费；负值防
+    /// 御留本适配层原样回串。
     static func count(_ n: Int) -> String {
-        if n < 10_000 { return "\(n)" }
-        let t = (n * 10 + 500) / 1000
-        return "\(t / 10).\(t % 10)k"
+        if n < 0 { return "\(n)" }
+        return countLabel(n: UInt64(n))
     }
 }
 
