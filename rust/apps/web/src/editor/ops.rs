@@ -1598,9 +1598,10 @@ pub(super) fn smart_prefix_match(raw: &str) -> Option<PrefixHit> {
 /// (被转换块 id, 聚焦块 id, 光标偏移)。转换形态与斜杠转换
 /// 同构（apply_type 口径：同 id、单文本子节点、类型字段先
 /// 清后设）；焦点落新块文末（原版 focusEditableWithCaret
-/// (caretAt = 转换后文本长度)）。divider 无正文：原版只
-/// 原地替换、不补尾随段，焦点落 divider 本身（caretAt
-/// =0，聚焦 id 与被转换 id 同为该块）。第四元是被转换块的
+/// (caretAt = 转换后文本长度)）。divider 无正文且为原
+/// 子块不可落焦：原地替换后焦点落其后空段行首（现成空
+/// 段优先、否则补段，fix_md_p0_fence_hr_20261207）。第
+/// 四元是被转换块的
 /// 编辑态 HTML（dom_set 回写用：非受控块不会自己重渲染，
 /// 转换改了文本必须同步改写活 DOM，与 slashApply 同口径）；
 /// divider 的旧元素随类型变更卸载，无需回写，为 None。
@@ -1627,17 +1628,34 @@ pub(super) fn apply_smart_prefix(
         let bid = d[i].id.clone().unwrap_or_default();
         match hit {
             PrefixHit::Divider => {
-                // 原版 editor.js 智能前缀 `---`：只原地替换为
-                // divider、不补尾随段；焦点落 divider 本身
-                // （focusEditableWithCaret(命中元素, 0)——
-                // divider 无 children 故 caretAt=0）。
+                // 原版 editor.js 智能前缀 `---`：原地替换为
+                // divider、焦点落 divider 本身——原版单宿主
+                // contenteditable 内 divider 是宿主子元素、
+                // 光标可停其侧；现行架构 divider 是 blk-wrap
+                // 原子块（无 data-bid、不可编辑），焦点请求
+                // 落空后选区回落前段末尾，续打串入前段、独
+                // 段时落 BODY 丢字（fix_md_p0_fence_hr_
+                // 20261207 实测）。承接形态与斜杠原子块同规
+                // （S7 尾随空段）：下一块是现成空段则聚焦
+                // 之，否则补一个空段并聚焦行首。
                 let mut div = new_block("divider");
                 div.id = Some(bid.clone());
                 div.children = None;
                 d[i] = div;
+                let focus_id = if next_is_empty_para(&d, i) {
+                    d[i + 1].id.clone().unwrap_or_default()
+                } else {
+                    let para = new_block("paragraph");
+                    let pid = para.id.clone().unwrap_or_default();
+                    d.insert(i + 1, para);
+                    pid
+                };
                 doc.set(d);
-                diag::log("EDIT", &format!("smart prefix -> divider {bid}"));
-                return Some((bid.clone(), bid, 0, None));
+                diag::log(
+                    "EDIT",
+                    &format!("smart prefix -> divider {bid} focus {focus_id}"),
+                );
+                return Some((bid, focus_id, 0, None));
             }
             PrefixHit::Heading(level, text) => {
                 let len = text.chars().count();

@@ -106,9 +106,10 @@ pub(super) fn is_text_block(ty: &str) -> bool {
 }
 
 /// 块纯文本长度，口径 = JS String.length（UTF-16 码元）。
-/// 全部调用点都是 DOM 光标偏移（__mnFocus/__mnSetHtml 按
-/// textContent.length 走 TreeWalker、caretInfo 按 range 字
-/// 符串长度计），原版单宿主里浏览器原生合并的光标落点同
+/// 全部调用点都是 DOM 光标偏移（源码坐标：__mnFocus 经
+/// rangePoint、caretInfo 经 mdTextUpto，<br> 计 1 与纯文
+/// 本 \n 同长，fix_md_p0_fence_hr_20261207 统一），原版
+/// 单宿主里浏览器原生合并的光标落点同
 /// 口径。此前按 chars()（标量）计，前块含星光平面字符
 /// （emoji/𐮷 等）时合并接合点、撤销恢复钳制、粘贴落点
 /// 一律少算、光标落进代理对中间（跨块语义组实测 MERGE1

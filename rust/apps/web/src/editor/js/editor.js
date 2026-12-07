@@ -149,7 +149,14 @@
     const post = range.cloneRange();
     post.selectNodeContents(el);
     post.setStart(range.endContainer, range.endOffset);
-    return { offset: pre.toString().length, collapsed: range.collapsed, beforeHtml: fragHtml(pre), afterHtml: fragHtml(post) };
+    // offset 坐标系 = 源码文本（<br> 计 1，与 innerText /
+    // Rust plain_text / rangePoint 同口径）：旧口径走
+    // Range.toString() 不计 <br>，多行块越往后偏越多，
+    // /code 落点（源码坐标 4）经 __mnFocus 文本游走落进
+    // 闭合围栏内即此分叉（fix_md_p0_fence_hr_20261207）。
+    // mdTextUpto 为具名函数声明、前向引用靠提升。
+    const offset = mdTextUpto(el, range.startContainer, range.startOffset).length;
+    return { offset, collapsed: range.collapsed, beforeHtml: fragHtml(pre), afterHtml: fragHtml(post) };
   }
   // 可编辑块序列（DOM 序 = 阅读序：单栏自上而下、双栏左栏
   // 后右栏，与原版 getBlocks 同序）。原子块不是
@@ -372,21 +379,21 @@
       start = at;
       len = c.offset - at;
     }
-    let remain = len;
-    let skipped = 0;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let n = walker.nextNode();
-    while (n && remain > 0) {
-      const L = n.textContent.length;
-      if (skipped + L <= start) { skipped += L; n = walker.nextNode(); continue; }
-      const from = Math.max(0, start - skipped);
-      const cut = Math.min(remain, L - from);
-      n.textContent = n.textContent.slice(0, from) + n.textContent.slice(from + cut);
-      remain -= cut;
-      skipped += L;
-      n = walker.nextNode();
+    // start/len 为源码坐标（slashDetect 以 innerText 计）：
+    // 经 rangePoint 单点换算端点再删区间——旧文本游走不
+    // 计 <br>，多行源码态内令牌在换行之后时删错位
+    // （fix_md_p0_fence_hr_20261207 同机制）。
+    const total = (el.innerText || '').replace(/\n$/, '').length;
+    const deleted = Math.max(0, Math.min(len, total - start));
+    if (deleted > 0) {
+      const [sn, so] = rangePoint(el, start);
+      const [en, eo] = rangePoint(el, start + deleted);
+      const range = document.createRange();
+      range.setStart(sn, so);
+      range.setEnd(en, eo);
+      range.deleteContents();
     }
-    el.__mnStrip = { pos: start, len: len - remain };
+    el.__mnStrip = { pos: start, len: deleted };
     delete el.dataset.slashPos;
     delete el.dataset.slashLen;
   }
@@ -480,10 +487,10 @@
     return lastText ? [lastText, lastText.textContent.length] : [el, 0];
   }
   function posFromNode(el, node, off) {
-    const r = document.createRange();
-    r.selectNodeContents(el);
-    try { r.setEnd(node, off); } catch (_) { return 0; }
-    return r.toString().length;
+    // 与 rangePoint 互逆的源码坐标（<br> 计 1）：旧口径
+    // Range.toString() 不计 <br>，跨段选区端点回 Rust
+    // 后与 plain_text 坐标分叉（fix_md_p0_fence_hr）。
+    try { return mdTextUpto(el, node, off).length; } catch (_) { return 0; }
   }
   function nodeBlockEl(node) {
     if (!node) return null;
@@ -742,11 +749,10 @@
   // mdEnterKey），mdDone 在 Rust 侧幂等（MdEdit==id
   // 为门），两路不双发（keydown 已拦截的回车不再产
   // 生 beforeinput）。
-  // 光标前源码文本（mdCaretLine 专用）：不用 caretInfo
-  // ——其 offset 走 Range.toString()、<br> 不计数，与
-  // innerText 的行口径系统性偏差（多行源码越往后偏
-  // 越多）。本行走按文档序累积文本节点、<br> 与块边
-  // 界折 \n，与 mdText 用的 innerText 同口径。
+  // 光标前源码文本（mdCaretLine / caretInfo / posFromNode
+  // 共用单点）：按文档序累积文本节点、<br> 与块边界折
+  // \n，与 mdText 用的 innerText 同口径。偏移坐标系全桥
+  // 统一为源码文本（<br> 计 1，fix_md_p0_fence_hr）。
   function mdTextUpto(el, node, offset) {
     let out = '';
     let done = false;
@@ -769,8 +775,19 @@
       // 「待办提交后不渲染」本机根因，2026-12-06）。
       if (isBlock && out.length > 0 && !out.endsWith('\n')) out += '\n';
       for (const ch of n.childNodes) { walk(ch); if (done) break; }
-      if (isBlock && out.length > before && !out.endsWith('\n')) out += '\n';
+      // 光标在本块内（done）时不补块尾 \n：补了会把行首
+      // 光标误读成上一行行尾，空行回车提交永不成立
+      // （fix_md_p0_fence_hr_20261207）。
+      if (!done && isBlock && out.length > before && !out.endsWith('\n')) out += '\n';
     };
+    // 光标在 el 本身的元素边界（空行落点 rangePoint 产
+    // [el, idx] 形）：只累积 offset 之前的子节点——旧走
+    // 法只遍历子节点、永不命中 el 本身，整块文本被误计
+    // 为光标前文本（fix_md_p0_fence_hr_20261207）。
+    if (node === el) {
+      for (let i = 0; i < offset && i < el.childNodes.length; i++) walk(el.childNodes[i]);
+      return out;
+    }
     for (const ch of el.childNodes) { walk(ch); if (done) break; }
     return out;
   }
@@ -781,7 +798,7 @@
     let offInLine = (lines[li] || '').length;
     const sel = window.getSelection();
     if (sel && sel.rangeCount && el.contains(sel.anchorNode)) {
-      const upto = mdTextUpto(el, sel.anchorNode, sel.anchorOffset).replace(/\n$/, '');
+      const upto = mdTextUpto(el, sel.anchorNode, sel.anchorOffset);
       li = Math.min(upto.split('\n').length - 1, lines.length - 1);
       offInLine = upto.length - (upto.lastIndexOf('\n') + 1);
     }
@@ -834,7 +851,20 @@
   // 路由返回 false、放行原生续行。
   function mdEnterKey(el, shiftKey, via, ev) {
     const route = mdEnterRoute(el, shiftKey);
-    if (route === 'newline') return false;
+    if (route === 'newline') {
+      // 代码/公式围栏内续行由桥 insertLineBreak 插 <br>（与列表
+      // next-item 同机制），不放行原生 insertParagraph：
+      // 原生在围栏末行回车生成 <div><br>闭合围栏</div> 且
+      // 光标停在原行尾，空行位置不可达、空行提交永不
+      // 成立（fix_md_p0_fence_hr_20261207 实测）。
+      if ((el.dataset.mdkind || '') === 'code') {
+        ev.preventDefault();
+        document.execCommand('insertLineBreak');
+        mnNote('md enter code newline via ' + via + ' bid=' + el.dataset.bid);
+        return true;
+      }
+      return false;
+    }
     ev.preventDefault();
     if (route === 'commit') { mdCommit(el, via); return true; }
     if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
@@ -2524,28 +2554,18 @@
       // Range——段落自身非 contenteditable 时 el.focus()
       // 是空转（焦点不入、键盘不达）。
       hostOf(el).focus();
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      let remaining = offset;
-      let n = walker.nextNode();
-      let last = null;
-      while (n) {
-        last = n;
-        if (remaining <= n.textContent.length) {
-          const range = document.createRange();
-          range.setStart(n, remaining);
-          range.collapse(true);
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(range);
-          ensureVisible(el, range);
-          return;
-        }
-        remaining -= n.textContent.length;
-        n = walker.nextNode();
+      // 落点换算走 rangePoint 单点（源码坐标、<br> 计 1、
+      // 空行落元素边界）：旧文本游走不计 <br> 且无法表达
+      // 空行位置，/code 落点 4 被映射进闭合围栏第 1 字后，
+      // 首字即切碎围栏（fix_md_p0_fence_hr_20261207）。
+      // offset=usize::MAX（源码末尾口径）由 rangePoint
+      // 越界钳到末文本节点尾，同旧行为。
+      const [pn, po] = rangePoint(el, offset);
+      if (pn.nodeType === 1) {
+        mnNote('focus boundary bid=' + bid + ' off=' + offset);
       }
       const range = document.createRange();
-      if (last) range.setStart(last, last.textContent.length);
-      else range.selectNodeContents(el);
+      range.setStart(pn, po);
       range.collapse(true);
       const sel = window.getSelection();
       sel.removeAllRanges();
