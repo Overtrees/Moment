@@ -80,14 +80,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `f463ca52d2`**（部署树 HEAD `f206fac`，
-  deployment `74c9a544`）：真机三缺陷修复批——回车链三
-  断点根治+AL-5 改判焦点转移提交、无痕横幅近实底避让、
-  回收页卡裁定形态，附 CI 锁面纠错；verify_live 全等，
-  探针 blur_commit 33/33、banner 24/24、recycle 22/22。
-  上一戳 `eaa624a2f2` 为波次 1 批。部署账见
-  `deploy_web_fix3_20261207.md`（前批
-  `deploy_web_wave1_20261207.md`）。
+- **Web 生产现行戳 `a383121819`**（部署树 HEAD `011c69b`，
+  deployment `e3982abc`）：重构波次 2——退役清零、Bridge
+  测试面隔离、探针门禁分级、verify_live 入仓、Diag
+  trace 分级，附无痕横幅层叠上下文根治；verify_live
+  字节全等、CI 真绿，L1 deploy 档 14 红逐红修复中。
+  上一戳 `f463ca52d2` 为三缺陷批。部署账见
+  `deploy_web_wave2_20261207.md`（前批
+  `deploy_web_fix3_20261207.md`）。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`
