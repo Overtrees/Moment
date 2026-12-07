@@ -111,6 +111,13 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   `backup_zip`（备份包模型与 ZIP 读写）、`inline_editor` /
   `inline_html`（DOM 行内 HTML ⇄ 模型节点的转换桥）、
   `mathml`（纯 Rust TeX→MathML 公式渲染，无 KaTeX JS）。
+  2026-12-07 Phase 3 文本下沉再入四模块：`preview`
+  （列表摘要 Markdown 剥除 + 标签区间）、`fmt`（计数/
+  字节紧缩格式）、`export_text`（导出文件名/去重/
+  合并与 MD 转义）、`text_rules`（附件判图、斜杠
+  高亮分段）——双端文本规则单源，Web 直调 core、
+  iOS 经 `crates/ffi` UniFFI 导出面消费（现 52 项，
+  checksum 契约见 `docs/WORKFLOW.md` 4.4）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带

@@ -50,6 +50,14 @@ storage-worker 190 测入门，此前只跑 core+storage）；
 （release-e2e 17/nightly 38/ondemand 10，真机桥跑；
 I1 新增 editor_session 会话转移景）。
 账见 `docs/reports/refactor_behavior_wa_20261207.md`。
+Phase 3 文本下沉（2026-12-07）：文本规则单源迁
+core 四模块（preview/fmt/export_text/text_rules），
+FFI 33→52 项；行为锁 = core 单测（每函数边界 +
+分叉裁定例）+ ffi `text_sink_ffi_contract`（FFI
+== core）+ checksum 契约表 52 项；双端副本零残留
+由 verify_rustweb §26/§54/§65/§77 与 verify_ios
+[6]/[81]/[222]/[240]/[259] 改判锁守。账见
+`docs/reports/refactor_phase3_text_20261207.md`。
 行为锁 W-c（2026-12-07）：集成面三支入册——搜索
 命中口径 `probe_search_hits`、附件失败面
 `probe_attachment_failures`（均 L2/nightly/behavior），

@@ -474,7 +474,7 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
    `rust/apps/ios/bindings/`
 2. 同步更新 ffi 契约测试里的 checksum 断言表
    （`crates/ffi/src/lib.rs` 的 `checksum_contract_
-   matches_bindings`；2026-12-07 波次 2 起 33 项（C1 新增 looksLikeMathExpression/slashSpecsJson，退役删 renderMathml/phase0 自检），项数以该
+   matches_bindings`；2026-12-07 Phase 3 文本下沉起 52 项（波次 2 时 33 项，Phase 3 新增 escape/摘要/格式化/导出文本/判图/斜杠高亮 19 项），项数以该
    表为准、文档不另计）
 3. verify [6] 双向核对通过才算完
 
