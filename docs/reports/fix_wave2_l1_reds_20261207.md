@@ -1,6 +1,6 @@
 # 波次 2 部署后 L1 deploy 档 14 红逐红修复（2026-12-07）
 
-> 状态：已修复待合入（分支 feat/editor-state-overhaul，基线 main 5609763）。生产戳 a383121819 verify_live deploy 档 25 支 11 过 14 红（/tmp/vlive_w2b.log，字节全等、CI 真绿）逐红定因：真回归 0；Diag trace 断言未同步 6 支；探针量法/时序漂移 4 支；存量红登记 known-red 4 支。附横幅形态修单笔（真机 20:40 反馈）。
+> 状态：证据层历史记录（波次账）· 适用端 Web 门禁 · 最近核对 2026-12-07。已修复待合入（分支 feat/editor-state-overhaul，基线 main 5609763，已 merge 134f95a）。生产戳 a383121819 verify_live deploy 档 25 支 11 过 14 红（/tmp/vlive_w2b.log，字节全等、CI 真绿）逐红定因：真回归 0；Diag trace 断言未同步 6 支；探针量法/时序漂移 4 支；存量红登记 known-red 4 支。附横幅形态修单笔（真机 20:40 反馈）。
 
 ## 逐红分类表
 
