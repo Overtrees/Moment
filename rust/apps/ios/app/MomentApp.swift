@@ -1,17 +1,17 @@
-// Moment 原生阶段 2 首版：SwiftUI + moment-ffi（Rust Core）。
-// 列表（日期分组/搜索/置顶/删除/新建）+ 块编辑器（段落/
-// 标题/todo 可编辑、长按拖拽重排、块增删、自动存回）。
-// 现状（0.5.0）：列表/搜索/编辑/行内标记（含 link 段 url
-// 保真）/图片/gallery/卡片/视频/附件/imgText 块、块类型
-// 切换、ZIP 互通、Diag lite 均已入。余：双栏宽屏形态、
-// 斜杠菜单。
+// Moment 原生入口：SwiftUI + moment-ffi（Rust Core）。
+// 本文件只留根分流与共享小件：Clock（ISO8601 共享
+// formatter）、ShareSheet、@main MomentApp（安全模式
+// RescueView / 正常 ListView 分流、开屏层、ErrBadge、
+// 看门狗浮条、scenePhase 生命周期收口）。列表/编辑器/
+// 斜杠/双栏等功能面均已拆至 MomentHome*/MomentEditor*
+// 等独立文件（上帝文件拆分 B1–B17 后形态）。
 // 工具链口径：@State 的 $ 投影不可用，状态一律走
 // ObservableObject + 显式 Binding（见 spike/SPIKE.md）。
 import SwiftUI
 import UIKit
+import Foundation
 import ImageIO
 import UniformTypeIdentifiers
-import WebKit
 import WebKit
 import AVKit
 import PhotosUI
@@ -296,7 +296,4 @@ struct MomentApp: App {
             }
     }
 }
-import SwiftUI
-import UIKit
-import Foundation
 

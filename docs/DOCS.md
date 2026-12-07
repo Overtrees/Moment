@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（523 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（524 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -620,11 +620,12 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（47 份）
+### 其他单件 / 小组（48 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 13、merge 6、eval 3、verify 3、chore 2、overhaul 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 13、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
+- `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
 - `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）

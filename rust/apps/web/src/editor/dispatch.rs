@@ -6,7 +6,8 @@
 
 use super::*;
 
-/// 历史快照压栈：与栈顶不同才压（截断重做尾，上限 50）。
+/// 桥侧单调毫秒钟（历史合并窗/Diag 节流共用；历史
+/// 快照压栈本体与上限 100 在 ops.rs hist_push）。
 pub(super) fn perf_now_ms() -> f64 {
     js_sys::Date::now()
 }

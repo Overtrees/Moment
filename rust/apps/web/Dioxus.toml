@@ -2,4 +2,4 @@
 name = "moment-web"
 
 [web.app]
-title = "此刻 · Rust Web 尖峰"
+title = "此刻 · Rust Web"

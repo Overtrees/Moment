@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # i18n 深检（共源实现）：占位符跨包齐平（硬门禁）/ 僵尸键
-# 反向扫描（硬门禁）/ 疑似漏译（仅警告）。
+# 反向扫描（硬门禁）/ 疑似漏译（仅警告）/ 重复键（硬门禁）。
 #
 # 本文件是这道门禁的唯一实现，两处共读、禁止另抄副本：
 #   - scripts/verify_rustweb.sh 第 7 节（Web CI 门禁）；
@@ -64,13 +64,30 @@
 # 同值对只计豁免数、不再列示；未登记者照常列示。登记
 # 集与实算集的恒等由 verify_ios.sh [9] 组棘轮断言（本
 # 脚本保持警告级、不判失败）。
+# 7d) 重复键（硬门禁，2026-12-07 卫生清零立）：JSON 解析
+# 后值覆盖前值，重复键在解析后不可见——五包曾各有 4 个
+# 同值重复键（export.att_download/img_failed/music_link/
+# web_link）长期潜伏。加载时以 object_pairs_hook 保留
+# 原始键序逐包查重复，任一重复即判失败。
 import json, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 packs = {}
-for f in sorted((web / "lang").glob("*.json")):
-    packs[f.stem] = json.loads(f.read_text(encoding="utf-8"))
-base = packs.get("zh-CN", {})
 fail = False
+for f in sorted((web / "lang").glob("*.json")):
+    pairs = json.loads(f.read_text(encoding="utf-8"),
+                       object_pairs_hook=lambda p: p)
+    seen, dups = set(), []
+    for k, _v in pairs:
+        if k in seen and k not in dups:
+            dups.append(k)
+        seen.add(k)
+    if dups:
+        print(f"✗ 重复键：{f.name} 含重复键 {dups}（JSON 后值覆盖，须清零）")
+        fail = True
+    packs[f.stem] = dict(pairs)
+if not fail:
+    print(f"✓ 无重复键：{len(packs)} 包原始键序逐包无重复")
+base = packs.get("zh-CN", {})
 
 PH = re.compile(r"\{[^{}]*\}")
 mismatch = 0

@@ -14,7 +14,9 @@
 <h3>SQLite 阶段二演练台</h3>
 <p>探针驱动面：window.__drill = { seedIdb, readIdb, resetOpfs,
 spawnWorker, benchZip, killMigrate }。与应用同源同库，勿与
-应用页同时持有 Worker（SAHPool 独占）。</p>
+应用页同时持有 Worker（SAHPool 独占）。benchZip 整库替换，
+Worker 侧带活库闸：库已建立或非空即拒，演练须先
+resetOpfs 清池再跑（2026-12-07 卫生清零立闸）。</p>
 <pre id="out">drill ready</pre>
 <script type="module">
   const out = document.getElementById('out');

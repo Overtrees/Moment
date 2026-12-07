@@ -1,15 +1,20 @@
-//! Mynote 存储 Worker（SQLite 接入阶段二）：Dedicated
+//! Moment 存储 Worker（SQLite 接入阶段二）：Dedicated
 //! Worker 内以 SAHPool VFS（OPFS 同步句柄池）承载
 //! moment-storage 的 Store 本体，主线程经 postMessage
 //! RPC 桥调用（worker.js 分发 → 本文件 `rpc`）。
 //!
 //! RPC 协议：请求 {id, cmd, payload}，响应由 worker.js
 //! 包裹 {id, ok, result|error}；本文件只管 cmd 语义。
-//! 命令面与现行 idb.rs 消费面对齐（见 apps/web/src/
-//! persist.rs 的桥口径表）：
+//! 命令面共 12 个，与现行 idb.rs 消费面对齐（见
+//! apps/web/src/persist.rs 的桥口径表）：
 //!   init / migration_status / migrate / load_all /
-//!   save_sync / import_library / save_manifest /
-//!   search / bench_import_zip / stats
+//!   save_sync / save_memo / import_library /
+//!   save_manifest / search / memo_hashes /
+//!   bench_import_zip / stats
+//! 其中 bench_import_zip 无生产调用方，仅供演练台
+//! （tools/sqlite_bench/harness.html）实测整包导入；
+//! 它整库替换活库，故带活库闸：库已建立或非空即拒
+//! （见 bench_import_allowed），演练须先重置 OPFS。
 //!
 //! 数据纪律：
 //! - 归一只在写入路径（方案 (b)）：migrate 逐篇过
@@ -55,6 +60,17 @@ pub const LIBRARY_EPOCH_KEY: &str = "library_epoch";
 /// 不判旧（无库可旧，走常规首迁/种子路径）。
 pub fn library_epoch_stale(established: bool, epoch: Option<&str>) -> bool {
     established && epoch != Some(LIBRARY_EPOCH)
+}
+
+/// bench_import_zip 活库闸（纯函数，单测覆盖）：该命令
+/// 名为 bench、实为整库替换，且随生产 Worker 发布、无
+/// 生产调用方（唯一消费方为演练台 harness 的 benchZip，
+/// 与应用同源同库）。只许在未建立的空库上跑（演练先
+/// resetOpfs 再 bench）；库已建立（迁移戳在位或
+/// has_library=1）或已有篇目，一律拒绝，活库逐字节
+/// 不动。2026-12-07 卫生清零立闸。
+pub fn bench_import_allowed(established: bool, memo_count: usize) -> bool {
+    !established && memo_count == 0
 }
 
 const DB_NAME: &str = "moment.db";
@@ -863,6 +879,26 @@ mod imp {
             .map_err(|_| "payload.bytes is not a Uint8Array".to_string())?;
         let bytes = arr.to_vec();
         with_store(|store| {
+            // 活库闸：整库替换只许落在未建立的空库上
+            // （判读口径与 migration_status 的
+            // established 同式），防演练/误调用把生产
+            // 活库整库换掉。拒绝时不读包、不动库。
+            let stamp = store
+                .get_meta("migration_stamp")
+                .map_err(|e| format!("stamp: {e}"))?;
+            let has_library = store
+                .get_meta("has_library")
+                .map_err(|e| format!("has_library: {e}"))?;
+            let established =
+                stamp.is_some() || has_library.as_deref() == Some("1");
+            let memo_count = store.memo_count().map_err(|e| format!("count: {e}"))?;
+            if !bench_import_allowed(established, memo_count) {
+                return Err(format!(
+                    "bench_import_zip refused: live library established \
+                     (established={established}, memos={memo_count}); \
+                     reset the drill OPFS pool first"
+                ));
+            }
             let (stats, mig) = store
                 .import_backup_bytes(&bytes, false)
                 .map_err(|e| format!("import: {e}"))?;
@@ -982,6 +1018,17 @@ mod caliber_epoch_tests {
         assert!(!library_epoch_stale(true, Some(LIBRARY_EPOCH)));
         assert!(!library_epoch_stale(false, None));
         assert!(!library_epoch_stale(false, Some("0")));
+    }
+
+    /// bench 活库闸：未建立空库放行（演练正路）；已
+    /// 建立（哪怕 0 篇）与未建立但有篇目（bench 已灌
+    /// 入/残留）皆拒——负对照锁整库替换不落活库。
+    #[test]
+    fn bench_gate_predicate() {
+        assert!(bench_import_allowed(false, 0));
+        assert!(!bench_import_allowed(true, 0));
+        assert!(!bench_import_allowed(true, 300));
+        assert!(!bench_import_allowed(false, 1));
     }
 
     /// 夹具：旧戳 SQLite 库（窗口期迁移落盘形态：只有

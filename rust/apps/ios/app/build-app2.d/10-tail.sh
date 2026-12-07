@@ -218,7 +218,7 @@ echo "InfoPlist.strings injected (5 locales)"
 # Entitlements 嵌入（权限批）：ld64.lld 的 adhoc 签名
 # 不带 entitlements，装机重签会原样保留二进制内嵌集，
 # 故构建期以 macho-entitle（tree ~/ios-native/bin，
-# 自补工具、源码 workspace/ios-tools/macho_entitle.py）
+# 自补工具、仓内真源 rust/apps/ios/tools/macho_entitle.py）
 # 把 Moment.entitlements 嵌进主二进制——embed 收尾自
 # 带 AMFI 口径全量校验（validate：签名区落 __LINKEDIT
 # 内 + 全部页哈希自洽），不过即非零退出、set -e 中断
