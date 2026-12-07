@@ -1686,12 +1686,9 @@
     const t = e.target;
     if (!t || !t.closest) return;
     // 点面板外关闭斜杠面板（斜杠审计 S9，原版口径；点别的块
-    // 同样关闭，不再把面板钉在旧块上）。入口③顶栏钮同在
-    // #editor-root 内：pointerdown 已开面板后，同一次手势
-    // 的 click 会冒泡到此把面板立刻关掉（MB-A3）——开面板
-    // 钮本身不算「面板外」。
+    // 同样关闭，不再把面板钉在旧块上）。
     const sp = document.getElementById('slash-panel');
-    if (sp && !t.closest('#slash-panel') && !t.closest('.editor-fab.md-menu')) {
+    if (sp && !t.closest('#slash-panel')) {
       dioxus.send(JSON.stringify({ op: 'slashClose' }));
     }
     if (t.closest('button, input, label')) return;
@@ -2234,32 +2231,6 @@
       sync: collectSync(),
     }));
   };
-  // 套用菜单入口③（仅光标）：以当前光标块 + 光标锚
-  // 点开同一斜杠面板（op/锚点量法与打 / 路全同，
-  // 段级项套当前段、行内/公式项走各自分发）。光标
-  // 不在可编辑块内记行放弃。
-  window.__mnOpenMdMenu = () => {
-    // 顶栏钮 pointerdown 若未拦住抢焦，选区会先收拢；
-    // 与 mdApply 同口径回退 savedRange（MB-A3）。
-    let sel = window.getSelection();
-    if ((!sel.rangeCount || !nodeBlockEl(sel.anchorNode)) && savedRange && root.contains(savedRange.startContainer)) {
-      sel.removeAllRanges();
-      sel.addRange(savedRange.cloneRange());
-      sel = window.getSelection();
-    }
-    const el = sel.rangeCount ? nodeBlockEl(sel.anchorNode) : null;
-    const host = el ? hostOf(el) : null;
-    if (!el || !host || !host.isContentEditable) {
-      mnNote('md menu open dropped: no caret block');
-      return;
-    }
-    // 无令牌标记（stripSlash 据此不剥；面板已因打 /
-    // 打开时不置——彼时令牌真实在场、剥离口径不变）。
-    if (!document.getElementById('slash-panel')) el.dataset.slashNone = '1';
-    const a = slashCaretAnchor(el);
-    dioxus.send(JSON.stringify({ op: 'slash', id: el.dataset.bid, filter: '', x: a.x, y: a.y, b: a.b }));
-  };
-
   function restoreSel(el) {
     if (savedRange && el.contains(savedRange.startContainer)) {
       const sel = window.getSelection();

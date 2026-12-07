@@ -295,15 +295,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     right: var(--editor-top-inset-right);
     top: calc(env(safe-area-inset-top) + 7px);
 }
-/* MD 套用菜单钮（双态套用批入口③）：与菜单 fab 同
-   列、居其左（Web 无键盘工具栏宿主，落编辑页顶栏；
-   键盘弹起时顶栏恒可见）。 */
-.editor-fab.md-menu {
-    right: calc(var(--editor-top-inset-right) + 56px);
-    top: calc(env(safe-area-inset-top) + 7px);
-}
-
-
 /* 编辑态块级 Markdown（包括 .md-preview.block 内部）复用阅读态语义层级。 */
 .editor-body .callout {
     box-sizing: border-box;

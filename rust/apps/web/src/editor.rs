@@ -719,29 +719,6 @@ pub fn Editor(
                 dangerous_inner_html: "{crate::icons::back_markup()}",
             }
             button {
-                class: "editor-fab md-menu",
-                aria_label: "{crate::i18n::t(\"editor.md_menu_aria\")}",
-                // MD 套用菜单入口③（双态套用批三入口矩
-                // 阵）：仅光标时经桥 __mnOpenMdMenu 以当
-                // 前光标块 + 光标锚点开同一斜杠面板（项
-                // 集与分发全复用、段级套当前段）。与两
-                // fab 同口径 pointerdown 先行触发（不等
-                // 抬手、防焦点转移先行收拢光标）。
-                onpointerdown: move |e: Event<PointerData>| {
-                    // preventDefault 保编辑区光标：否则按钮抢焦后
-                    // __mnOpenMdMenu 读不到 caret 块（MB-A3）。
-                    e.prevent_default();
-                    e.stop_propagation();
-                    spawn(async move {
-                        let mut eval = document::eval(
-                            "window.__mnOpenMdMenu && window.__mnOpenMdMenu(); dioxus.send(null);",
-                        );
-                        let _ = eval.recv::<Value>().await;
-                    });
-                },
-                crate::icons::Icon { name: "keyboard".to_string(), size: 22, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
-            }
-            button {
                 class: "editor-fab right",
                 aria_label: "{crate::i18n::t(\"editor.menu_aria\")}",
                 // 审计 E-9：同返回 fab，pointerdown 触发。

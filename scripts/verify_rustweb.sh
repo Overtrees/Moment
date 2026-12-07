@@ -2230,11 +2230,10 @@ nl = len(re.findall(r'var\(--editor-top-inset-left\)', edc))
 nr = len(re.findall(r'var\(--editor-top-inset-right\)', edc))
 if nl != 2:
     errs.append(f'editor.css var(--editor-top-inset-left) 消费须恰两处（fab.left + dock left，现 {nl}）')
-# 3->4 改判（2026-12-06 双态合流批）：MD 套用菜单钮
-# .editor-fab.md-menu 为第四消费面（入口③，与菜单 fab
-# 同列同源派生）。
-if nr != 4:
-    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰四处（fab.right + md-menu + 面板 + dock right，现 {nr}）')
+# 2026-12-07 入口③撤销（MD 套用顶栏钮移除）：md-menu 消费面
+# 随之消失，回到三处（fab.right + 面板 + dock right）。
+if nr != 3:
+    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰三处（fab.right + 面板 + dock right，现 {nr}）')
 if errs:
     for e in errs:
         print('✗ ' + e)
@@ -5806,7 +5805,7 @@ for t in ('"mdApply" =>', '"mdBar" =>', '"mdBarClose" =>'):
 if disp.count("sync_arm_md_focus_at(&fbid, off)") != 1:
     bad("dispatch mdApply 臂未走 sync_arm_md_focus_at 落焦")
 # 桥面：三入口触发件 + mdsrc 侦测共用单点 + 源码行内包裹
-for t in ("window.__mnMdApply", "window.__mnOpenMdMenu", "function slashDetect(",
+for t in ("window.__mnMdApply", "function slashDetect(",
           "function applyInlineSource(", "window.__mnInlineSrc",
           "op: 'mdBar'", "op: 'mdApply'", "closeMdBar()", "el.dataset.slashNone"):
     if t not in ejs:

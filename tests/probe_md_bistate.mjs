@@ -330,17 +330,11 @@ ok('MB-NC 浮条 Esc 关闭后原生选区端点逐字不变（不毁选区）',
     && selBefore.aBid === selAfter.aBid && selBefore.fBid === selAfter.fBid,
   JSON.stringify({ selBefore, selAfter }));
 
-// ---------- MB-A3 入口③：顶栏钮开同一面板、段级套当前段 ----------
-await page.click('[data-bid="mb-p5"]');
-await page.waitForTimeout(300);
-await page.click('.editor-fab.md-menu');
-await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
-ok('MB-A3 仅光标点样式钮 → 同一斜杠面板打开', !!(await page.$('#slash-panel')));
-await page.click('#slash-panel [data-act="heading2"]');
-await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p5', null, { timeout: 8000 }).catch(() => {});
-es = await editState();
-ok('MB-A3 段级项套当前段：普通段 → 二级标题源码编辑态',
-  es?.bid === 'mb-p5' && es.text === '## 负对照乙段落', JSON.stringify(es?.text));
+// ---------- 入口③已撤（2026-12-07 用户裁定：顶栏 MD 钮移除） ----------
+// 该钮曾以 .editor-fab.md-menu 开同一斜杠面板；钮与桥
+// window.__mnOpenMdMenu 已整删，此处改负对照，防回归重加。
+ok('MB-A3 顶栏 MD 钮已撤（.editor-fab.md-menu 零命中）',
+  !(await page.$('.editor-fab.md-menu')));
 
 await browser.close();
 L(fails === 0 ? 'ALL PASS' : `PROBE FAILURES: ${fails}`);
