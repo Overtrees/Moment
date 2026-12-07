@@ -111,6 +111,14 @@ jobs:
       # CI，仍由 check_manifest_sync.py --live 人工跑。
       - name: bridge manifest sync（桥清单对账门禁）
         run: python3 bridge/relay/check_manifest_sync.py
+      # G9 relay 行为单测（W-c）：scope 负测/配对/转发拒绝，
+      # 锁行为不锁 grep；worker.js 为 ESM 语法 .js，须
+      # Node ≥22 语法检测 import。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: bridge relay behavior tests（G9）
+        run: node --test bridge/relay/worker.test.mjs
       # iOS 断言静态段（二三批·线A，审计 E-H3）：verify_
       # ios.sh 的 217 组中，源码形态/普查/清单类组由抽
       # 取器逐字切片在本 runner 独立跑（普通 Linux 无

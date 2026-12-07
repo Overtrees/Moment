@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（539 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（540 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -575,11 +575,12 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（15 份）
+### refactor_* — 重构线（16 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_behavior_wa_20261207.md` — 行为锁 W-a：现成行为资产入门（2026-12-07）
+- `refactor_behavior_wc_20261207.md` — 行为锁 W-c 集成面（2026-12-07）
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
 - `refactor_build_scripts_20261203.md` — 构建/校验脚本拆分报告（二三批·线E，2026-12-03）

@@ -49,6 +49,13 @@ storage-worker 190 测入门，此前只跑 core+storage）；
 覆盖账），`ios_scenes` 登记 iOS 64 行为景打标
 （release-e2e 16/nightly 38/ondemand 10，真机桥跑）。
 账见 `docs/reports/refactor_behavior_wa_20261207.md`。
+行为锁 W-c（2026-12-07）：集成面三支入册——搜索
+命中口径 `probe_search_hits`、附件失败面
+`probe_attachment_failures`（均 L2/nightly/behavior），
+桥 relay 行为单测 `bridge/relay/worker.test.mjs`
+（scope 负测全集，CI 跑）；Swift 面 scope 负测待
+iOS 场景补。账见
+`docs/reports/refactor_behavior_wc_20261207.md`。
 
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
 ——核对五语言包键集一致、样式四模块齐全且拼接顺序

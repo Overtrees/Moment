@@ -1,0 +1,405 @@
+// Moment MCP 桥中继行为单测（W-c G9）：锁行为不锁文本。
+// 运行：node --test bridge/relay/worker.test.mjs
+// 覆盖：配对全路、scope 负测全集（read-only 调
+// write/ops/uitest 逐件 scope_denied 且零转发）、
+// 层间不互含、转发/错误透传、设备挑战签名、
+// resume 轮换、revoke、限速、Worker 入口。
+// 不覆盖：device 不应答超时（READ 15s，登记）、
+// ops_get_sources 真外网（fetch 打桩测 sanitize）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker, { BridgeRoom } from "./worker.js";
+
+// ---- 夹具 ----
+function makeRoom() {
+  const store = new Map();
+  const sockets = [];
+  const state = {
+    storage: {
+      get: async (k) => store.get(k),
+      put: async (k, v) => store.set(k, v),
+      setAlarm: async () => {},
+    },
+    getWebSockets: () => sockets,
+    acceptWebSocket: (ws) => sockets.push(ws),
+  };
+  return { room: new BridgeRoom(state, {}), store, sockets };
+}
+function fakeWs(room, sockets, att = {}) {
+  const ws = {
+    att: { authed: false, lastSeenAt: Date.now(), ...att },
+    sent: [], closed: null, responder: null,
+    serializeAttachment(a) { this.att = a; },
+    deserializeAttachment() { return this.att; },
+    send(text) {
+      this.sent.push(JSON.parse(text));
+      const msg = JSON.parse(text);
+      if (msg.method === "tools/call" && this.responder) {
+        const reply = this.responder(msg);
+        if (reply) queueMicrotask(() =>
+          room.webSocketMessage(this, JSON.stringify(reply)));
+      }
+    },
+    close(code, reason) { this.closed = { code, reason }; },
+  };
+  sockets.push(ws);
+  return ws;
+}
+const b64 = (bytes) => Buffer.from(bytes).toString("base64");
+async function makeDeviceKey() {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const raw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", pair.publicKey));
+  const digest = await crypto.subtle.digest("SHA-256", raw);
+  const hex = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  const fingerprint = hex.slice(0, 16).toUpperCase()
+    .replace(/(.{4})(?=.)/g, "$1 ");
+  return { pair, pubKeyB64: b64(raw), fingerprint };
+}
+async function post(room, path, body, headers = {}) {
+  const resp = await room.fetch(new Request("https://room" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  }));
+  return { status: resp.status, data: await resp.json().catch(() => null) };
+}
+let pidSeq = 0;
+async function pair(room, scopes) {
+  const key = await makeDeviceKey();
+  const pairingId = "pid-" + (++pidSeq) + "-abcdefgh";
+  const start = await post(room, "/pair-start", {
+    pairingId, pubKeyB64: key.pubKeyB64,
+    fingerprint: key.fingerprint, label: "test", scopes,
+  });
+  assert.equal(start.status, 200, JSON.stringify(start.data));
+  const confirm = await post(room, "/pair-confirm",
+    { fingerprint: key.fingerprint, scopes });
+  assert.equal(confirm.status, 200, JSON.stringify(confirm.data));
+  const secret = confirm.data.clientKey.split(".").slice(2).join(".");
+  return { key, pairingId, secret, granted: confirm.data.scopes };
+}
+async function mcp(room, secret, rpc) {
+  const { status, data } = await post(room, "/mcp",
+    { secret, rpcText: JSON.stringify(rpc) });
+  return { status, data };
+}
+const call = (name, args = {}) => ({
+  jsonrpc: "2.0", id: 1, method: "tools/call",
+  params: { name, arguments: args },
+});
+const toolCode = (data) =>
+  JSON.parse(data.result.content[0].text).code;
+function attachAuthed(room, sockets, responder) {
+  const ws = fakeWs(room, sockets, { authed: true, epoch: 1 });
+  ws.responder = responder || ((msg) => ({
+    jsonrpc: "2.0", id: msg.id,
+    result: { content: [{ type: "text", text: '{"ok":true}' }],
+              isError: false },
+  }));
+  return ws;
+}
+
+// ---- 配对 ----
+test("配对：缺字段/指纹不匹配拒绝，正常 pending→paired", async () => {
+  const { room } = makeRoom();
+  assert.equal((await post(room, "/pair-start", {})).status, 400);
+  const key = await makeDeviceKey();
+  const bad = await post(room, "/pair-start", {
+    pairingId: "p1", pubKeyB64: key.pubKeyB64, fingerprint: "0000 0000",
+  });
+  assert.deepEqual([bad.status, bad.data.error],
+    [400, "fingerprint_mismatch"]);
+  const { granted } = await pair(room, ["read"]);
+  assert.deepEqual(granted, ["read"]);
+  // 已 paired 再 start / 再 confirm 均 409
+  const again = await post(room, "/pair-start", {
+    pairingId: "p2", pubKeyB64: key.pubKeyB64,
+    fingerprint: key.fingerprint,
+  });
+  assert.deepEqual([again.status, again.data.error],
+    [409, "already_paired"]);
+  const reconfirm = await post(room, "/pair-confirm",
+    { fingerprint: key.fingerprint, scopes: ["read", "write", "ops"] });
+  assert.equal(reconfirm.status, 409);
+});
+
+test("配对：confirm 指纹错拒绝；过期 410；未知 status 404", async () => {
+  const { room, store } = makeRoom();
+  const key = await makeDeviceKey();
+  await post(room, "/pair-start", {
+    pairingId: "p1", pubKeyB64: key.pubKeyB64,
+    fingerprint: key.fingerprint,
+  });
+  const wrong = await post(room, "/pair-confirm",
+    { fingerprint: "FFFF FFFF", scopes: ["read", "ops"] });
+  assert.deepEqual([wrong.status, wrong.data.error],
+    [400, "fingerprint_mismatch"]);
+  store.get("pairing").expiresAt = Date.now() - 1;
+  const expired = await post(room, "/pair-confirm",
+    { fingerprint: key.fingerprint, scopes: ["read"] });
+  assert.deepEqual([expired.status, expired.data.error], [410, "expired"]);
+  const { room: empty } = makeRoom();
+  const resp = await empty.fetch(
+    new Request("https://room/pair-status?pid=x"));
+  assert.equal(resp.status, 404);
+});
+
+test("配对：授予集只认 write/ops 字面，read 恒授、杂项不授", async () => {
+  const { room } = makeRoom();
+  const { granted } = await pair(room, ["admin", "write", "WRITE", 42]);
+  assert.deepEqual(granted, ["read", "write"]);
+});
+
+// ---- scope 负测（G9 核心）----
+const WRITE_TOOLS = ["settings_set_language", "settings_set_toggle",
+  "settings_clear_weather_key", "notes_soft_delete",
+  "notes_restore_deleted", "editor_delete_block", "editor_move_block",
+  "editor_open", "editor_focus_block", "editor_save_now"];
+const OPS_TOOLS = ["ops_refresh", "notes_delete_permanent",
+  "rescue_try_normal_start", "rescue_arm_safe_mode",
+  "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke",
+  "rescue_clear_caches", "rescue_open_readonly"];
+const UITEST_TOOLS = ["uitest_list_surfaces", "uitest_run",
+  "uitest_get_result", "uitest_measure"];
+
+test("scope 负测：read-only 调 write/ops/uitest 全集逐件拒绝且零转发", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  for (const name of [...WRITE_TOOLS, ...OPS_TOOLS, ...UITEST_TOOLS]) {
+    const { data } = await mcp(room, secret, call(name));
+    assert.equal(data.result.isError, true, name);
+    assert.equal(toolCode(data), "scope_denied", name);
+  }
+  assert.equal(ws.sent.length, 0, "被拒调用不得转发到设备");
+});
+
+test("scope 负测：层间不互含（write-only 无 ops、ops-only 无 write）", async () => {
+  for (const [scopes, denied] of [
+    [["read", "write"], [...OPS_TOOLS, ...UITEST_TOOLS]],
+    [["read", "ops"], WRITE_TOOLS],
+  ]) {
+    const { room, sockets } = makeRoom();
+    const { secret } = await pair(room, scopes);
+    const ws = attachAuthed(room, sockets);
+    for (const name of denied) {
+      const { data } = await mcp(room, secret, call(name));
+      assert.equal(toolCode(data), "scope_denied",
+        scopes.join("+") + " -> " + name);
+    }
+    assert.equal(ws.sent.length, 0);
+  }
+});
+
+test("scope 正路：read 工具与 scenarios_run（声明制）在 read-only 下转发", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  for (const name of ["app_state", "notes_list", "scenarios_run"]) {
+    const { data } = await mcp(room, secret, call(name));
+    assert.equal(data.result.isError, false, name);
+  }
+  assert.equal(ws.sent.length, 3);
+  // write 授后 write 工具转发
+  const { room: r2, sockets: s2 } = makeRoom();
+  const p2 = await pair(r2, ["read", "write", "ops"]);
+  attachAuthed(r2, s2);
+  for (const name of [...WRITE_TOOLS, ...OPS_TOOLS, ...UITEST_TOOLS]) {
+    const { data } = await mcp(r2, p2.secret, call(name));
+    assert.equal(data.result.isError, false, name);
+  }
+});
+
+// ---- 转发与拒绝路径 ----
+test("转发：设备 error 码透传；unknown_tool；错 secret 401", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  attachAuthed(room, sockets, (msg) => ({
+    jsonrpc: "2.0", id: msg.id,
+    error: { code: -32000, message: "nope",
+             data: { code: "memo_not_found" } },
+  }));
+  const { data } = await mcp(room, secret, call("notes_get", { id: "x" }));
+  assert.equal(toolCode(data), "memo_not_found");
+  const unknown = await mcp(room, secret, call("notes_create"));
+  assert.equal(toolCode(unknown.data), "unknown_tool");
+  const unauth = await mcp(room, "wrong-secret", call("app_state"));
+  assert.equal(unauth.status, 401);
+  assert.equal(unauth.data.error.data.code, "unauthorized");
+});
+
+test("转发：无设备 app_offline（等窗后）；僵尸 socket 不被选中", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const stale = fakeWs(room, sockets,
+    { authed: true, epoch: 9, lastSeenAt: Date.now() - 121000 });
+  const { data } = await mcp(room, secret, call("app_state"));
+  assert.equal(toolCode(data), "app_offline");
+  assert.equal(stale.sent.length, 0);
+});
+
+test("转发：多连接取 epoch 最大者", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const old = attachAuthed(room, sockets);
+  old.att.epoch = 1;
+  const fresh = attachAuthed(room, sockets);
+  fresh.att.epoch = 2;
+  await mcp(room, secret, call("app_state"));
+  assert.equal(old.sent.length, 0);
+  assert.equal(fresh.sent.length, 1);
+});
+
+test("限速：第 121 次 tools/call 回 rate_limited", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  attachAuthed(room, sockets);
+  let last;
+  for (let i = 0; i < 121; i++) {
+    last = await mcp(room, secret, call("app_state"));
+  }
+  assert.equal(toolCode(last.data), "rate_limited");
+});
+
+test("MCP 面：initialize 协商、tools/list、ping、通知 202、未知方法", async () => {
+  const { room } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const init = await mcp(room, secret, {
+    jsonrpc: "2.0", id: 1, method: "initialize",
+    params: { protocolVersion: "1999-01-01" },
+  });
+  assert.equal(init.data.result.protocolVersion, "2025-06-18");
+  const list = await mcp(room, secret,
+    { jsonrpc: "2.0", id: 2, method: "tools/list" });
+  const names = list.data.result.tools.map((t) => t.name);
+  assert.ok(names.includes("app_state") && names.length >= 40);
+  const ping = await mcp(room, secret,
+    { jsonrpc: "2.0", id: 3, method: "ping" });
+  assert.deepEqual(ping.data.result, {});
+  const notif = await post(room, "/mcp", {
+    secret, rpcText: JSON.stringify({ jsonrpc: "2.0", method: "x" }),
+  });
+  assert.equal(notif.status, 202);
+  const bad = await mcp(room, secret,
+    { jsonrpc: "2.0", id: 4, method: "resources/list" });
+  assert.equal(bad.data.error.code, -32601);
+});
+
+// ---- 设备认证 / resume / revoke ----
+async function challengeAuth(room, sockets, key, pairingId) {
+  const nonce = b64(crypto.getRandomValues(new Uint8Array(32)));
+  const ws = fakeWs(room, sockets, { nonce, pairingId });
+  const sig = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, key.pair.privateKey,
+    Buffer.from(nonce, "base64"));
+  await room.webSocketMessage(ws, JSON.stringify({
+    "moment.control": "challenge_response", signature: b64(new Uint8Array(sig)),
+  }));
+  return ws;
+}
+
+test("设备认证：签名对→welcome 带 resumeToken；错签名→close 4003", async () => {
+  const { room, sockets } = makeRoom();
+  const { key, pairingId } = await pair(room, ["read", "write"]);
+  const ws = await challengeAuth(room, sockets, key, pairingId);
+  const welcome = ws.sent.find((m) => m["moment.control"] === "welcome");
+  assert.ok(welcome && welcome.resumeToken);
+  assert.deepEqual(welcome.scopes, ["read", "write"]);
+  const bad = fakeWs(room, sockets,
+    { nonce: b64(new Uint8Array(32)), pairingId });
+  await room.webSocketMessage(bad, JSON.stringify({
+    "moment.control": "challenge_response",
+    signature: b64(new Uint8Array(64)),
+  }));
+  assert.equal(bad.closed.code, 4003);
+});
+
+test("resume：命中轮换、旧令牌失效、错令牌拒绝不断连", async () => {
+  const { room, sockets } = makeRoom();
+  const { key, pairingId } = await pair(room, ["read"]);
+  const ws1 = await challengeAuth(room, sockets, key, pairingId);
+  const token1 = ws1.sent.find(
+    (m) => m["moment.control"] === "welcome").resumeToken;
+  const ws2 = fakeWs(room, sockets, { pairingId });
+  await room.webSocketMessage(ws2, JSON.stringify(
+    { "moment.control": "resume", token: "bogus" }));
+  assert.equal(ws2.sent.at(-1)["moment.control"], "resume_rejected");
+  assert.equal(ws2.closed, null);
+  await room.webSocketMessage(ws2, JSON.stringify(
+    { "moment.control": "resume", token: token1 }));
+  const welcome2 = ws2.sent.find((m) => m["moment.control"] === "welcome");
+  assert.ok(welcome2 && welcome2.resumeToken !== token1);
+  const ws3 = fakeWs(room, sockets, { pairingId });
+  await room.webSocketMessage(ws3, JSON.stringify(
+    { "moment.control": "resume", token: token1 }));
+  assert.equal(ws3.sent.at(-1)["moment.control"], "resume_rejected");
+});
+
+test("revoke：错 Bearer 401；对 Bearer 吊销后 mcp/resume 全拒", async () => {
+  const { room, sockets } = makeRoom();
+  const { key, pairingId, secret } = await pair(room, ["read"]);
+  const ws = await challengeAuth(room, sockets, key, pairingId);
+  const token = ws.sent.find(
+    (m) => m["moment.control"] === "welcome").resumeToken;
+  const wrong = await post(room, "/revoke", { pairingId },
+    { Authorization: "Bearer mb1." + pairingId + ".nope" });
+  assert.equal(wrong.status, 401);
+  const ok = await post(room, "/revoke", { pairingId },
+    { Authorization: "Bearer mb1." + pairingId + "." + secret });
+  assert.equal(ok.status, 200);
+  const after = await mcp(room, secret, call("app_state"));
+  assert.equal(after.status, 401);
+  assert.equal(after.data.error.data.code, "revoked");
+  const ws2 = fakeWs(room, sockets, { pairingId });
+  await room.webSocketMessage(ws2, JSON.stringify(
+    { "moment.control": "resume", token }));
+  assert.equal(ws2.sent.at(-1)["moment.control"], "resume_rejected");
+});
+
+// ---- relay 自执行工具 + Worker 入口 ----
+test("ops_get_sources：中继执行、双源 sanitize 后 peersAgree", async () => {
+  const { room } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    version: 3, disableSteps: ["a", 42], forceSafeMode: true,
+    evil: "drop",
+  }), { status: 200 });
+  try {
+    const { data } = await mcp(room, secret, call("ops_get_sources"));
+    const payload = JSON.parse(data.result.content[0].text);
+    assert.equal(payload.origin, "relay");
+    assert.equal(payload.peersAgree, true);
+    assert.deepEqual(payload.worker.set,
+      { version: 3, disableSteps: ["a"], forceSafeMode: true });
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("Worker 入口：health/404/mcp 无凭据 401/GET 405/全链 initialize", async () => {
+  const { room } = makeRoom();
+  const env = { BRIDGE_ROOM: {
+    idFromName: (n) => n, get: () => ({ fetch: (u, o) =>
+      room.fetch(new Request(u, o)) }),
+  } };
+  const health = await worker.fetch(
+    new Request("https://x/health"), env);
+  assert.equal((await health.json()).ok, true);
+  assert.equal((await worker.fetch(
+    new Request("https://x/nope"), env)).status, 404);
+  assert.equal((await worker.fetch(new Request("https://x/mcp", {
+    method: "POST", body: "{}",
+  }), env)).status, 401);
+  assert.equal((await worker.fetch(
+    new Request("https://x/mcp"), env)).status, 405);
+  const { pairingId, secret } = await pair(room, ["read"]);
+  const init = await worker.fetch(new Request("https://x/mcp", {
+    method: "POST",
+    headers: { Authorization: `Bearer mb1.${pairingId}.${secret}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize",
+      params: { protocolVersion: "2025-03-26" } }),
+  }), env);
+  assert.equal((await init.json()).result.protocolVersion, "2025-03-26");
+});

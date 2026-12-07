@@ -99,6 +99,17 @@ const readMemo = (page, title) => page.evaluate(async (t) => {
   const m = (memos || []).find((x) => x.title === t);
   return m ? { ids: m.doc.map((b) => b.id), layout: m.layout || null } : null;
 }, title);
+// 落定轮询（与 probe_b_group 同口径，W-c 同步）：只认落定值，
+// 固定 sleep 在负载下量到保存队列未落盘中间态。超时返回末值照常判红。
+async function settle(read, pred, timeoutMs = 6000) {
+  const t0 = Date.now();
+  let v = await read();
+  while (!pred(v) && Date.now() - t0 < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 150));
+    v = await read();
+  }
+  return v;
+}
 const domUnits = (page) => page.evaluate(() => {
   const body = document.querySelector('.editor-body');
   const out = { left: [], right: [], all: [] };
@@ -278,13 +289,11 @@ const uPt = await unitRect(page, 'tc03');
 await page.mouse.click(uPt.cx, uPt.cy);
 await page.waitForTimeout(300);
 await page.keyboard.press('Control+z');
-await page.waitForTimeout(900);
-const mU = await readMemo(page, '双栏混排');
+const mU = await settle(() => readMemo(page, '双栏混排'), (v) => eq(v?.ids, expA));
 ok('撤销后顺序回到拖A后', eq(mU.ids, expA), mU.ids.join(','));
 // 重做恢复拖 B（后续布局断言以拖B后状态为基线）
 await page.keyboard.press('Control+y');
-await page.waitForTimeout(900);
-const mR = await readMemo(page, '双栏混排');
+const mR = await settle(() => readMemo(page, '双栏混排'), (v) => eq(v?.ids, expB));
 ok('重做后顺序回到拖B后', eq(mR.ids, expB), mR.ids.join(','));
 
 // 开启独立双栏（菜单开关，既有探针的 $eval 点法）→ 落锚；拖 C 跨栏后左栏块数保持
