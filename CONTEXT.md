@@ -88,6 +88,12 @@
   上一戳 `f463ca52d2` 为三缺陷批。部署账见
   `deploy_web_wave2_20261207.md`（前批
   `deploy_web_fix3_20261207.md`）。
+- **Phase 4 消融批（2026-12-07，分支 feat/phase4-ablation，未合
+  main、未部署）**：回收纯逻辑 / fmt（format_bytes+compact_for）/
+  base64 / fnv 四项端侧重复下沉 core 单源，Web 直调、iOS 经 FFI
+  签名门面消费（FFI 契约 33→39 项）；复用率（Phase 0 口径）
+  11.47%→12.28%。卡块与 Phase 3 文本面零触碰。账见
+  `docs/reports/refactor_phase4_ablation_20261207.md`。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`

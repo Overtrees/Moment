@@ -522,6 +522,82 @@ pub fn slash_specs_json() -> String {
     serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_string())
 }
 
+/// 回收定删裁定单源直出（Phase 4 消融批）：core
+/// `recycle::commit_verdict` 为唯一实现——Web 直调
+/// core，原生 PendingDeletionCore.commitVerdict 改经
+/// 本函数消费。返回 "commit" / "absent" / "stale"。
+#[uniffi::export]
+pub fn recycle_commit_verdict(registered_at: Option<i64>, armed_at: i64) -> String {
+    match moment_core::recycle::commit_verdict(registered_at, armed_at) {
+        moment_core::recycle::CommitVerdict::Commit => "commit",
+        moment_core::recycle::CommitVerdict::Absent => "absent",
+        moment_core::recycle::CommitVerdict::Stale => "stale",
+    }
+    .to_string()
+}
+
+/// 回收最近一篇单源直出（Phase 4 消融批）：core
+/// `recycle::latest_id_marks` 为唯一实现。ids/ats 为
+/// 标记集的平行数组（同长、同序对应），返回最近一
+/// 篇 id（空集 None）；同值取 id 升序首。
+#[uniffi::export]
+pub fn recycle_latest_id(ids: Vec<String>, ats: Vec<i64>) -> Option<String> {
+    let marks: Vec<(String, i64)> = ids.into_iter().zip(ats).collect();
+    moment_core::recycle::latest_id_marks(&marks)
+}
+
+/// 回收登记序单源直出（Phase 4 消融批）：core
+/// `recycle::registration_order_marks` 为唯一实现。
+/// ids/ats 为标记集平行数组，返回登记序（atMs 升
+/// 序、同值 id 升序）的 JSON 数组 `[[id, atMs], …]`
+/// （保重复 id 的逐条时刻，不经 id 回查丢形）；序列
+/// 化失败回 "[]"。
+#[uniffi::export]
+pub fn recycle_registration_order(ids: Vec<String>, ats: Vec<i64>) -> String {
+    let marks: Vec<(String, i64)> = ids.into_iter().zip(ats).collect();
+    let rows: Vec<serde_json::Value> =
+        moment_core::recycle::registration_order_marks(&marks)
+            .into_iter()
+            .map(|(id, at)| serde_json::json!([id, at]))
+            .collect();
+    serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// 回收自动清理计划单源直出（Phase 4 消融批）：core
+/// `recycle::autopurge_plan` 为唯一实现（阈值 30 天
+/// 严格大于、开关关为空、计划序 = 登记序）。ids/ats
+/// 为标记集平行数组，返回到期 id 数组（登记序）。
+#[uniffi::export]
+pub fn recycle_autopurge_plan(
+    enabled: bool,
+    ids: Vec<String>,
+    ats: Vec<i64>,
+    now_ms: i64,
+) -> Vec<String> {
+    let marks: Vec<(String, i64)> = ids.into_iter().zip(ats).collect();
+    moment_core::recycle::autopurge_plan(&marks, enabled, now_ms)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// 字节数格式单源直出（Phase 4 消融批）：core
+/// `fmt::format_bytes` 为唯一实现——Web 直调 core，
+/// 原生 ExportFormat.bytes 改经本函数消费。
+#[uniffi::export]
+pub fn format_bytes(n: u64) -> String {
+    moment_core::fmt::format_bytes(n)
+}
+
+/// 折叠计数缩写单源直出（Phase 4 消融批）：core
+/// `fmt::compact_for` 为唯一实现——Web 经 i18n 门面
+/// 直调 core，原生 ExpandCountCore 改经本函数消费。
+/// 未知语言码回 zh-CN（与旧双端同判）。
+#[uniffi::export]
+pub fn compact_for(n: u64, lang: String) -> String {
+    moment_core::fmt::compact_for(n, &lang)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -798,6 +874,102 @@ mod tests {
     }
 
     #[test]
+    fn recycle_ffi_contract() {
+        // 回收纯逻辑单源锁（Phase 4 消融批）：FFI 面与
+        // core recycle 面逐值相等，正/负对照覆盖三态
+        // 裁定、最近一篇同值定序、登记序、自动清理边
+        // 界（恰 30 天不 due、+1ms due、关开关空）。
+        assert_eq!(super::recycle_commit_verdict(None, 5), "absent");
+        assert_eq!(super::recycle_commit_verdict(Some(5), 5), "commit");
+        assert_eq!(super::recycle_commit_verdict(Some(9), 5), "stale");
+        let ids = || vec!["b".to_string(), "a".to_string(), "c".to_string()];
+        let ats = || vec![100i64, 100, 50];
+        assert_eq!(super::recycle_latest_id(ids(), ats()).as_deref(), Some("a"));
+        assert_eq!(super::recycle_latest_id(vec![], vec![]), None);
+        assert_eq!(
+            super::recycle_registration_order(ids(), ats()),
+            r#"[["c",50],["a",100],["b",100]]"#
+        );
+        let day: i64 = 86_400_000;
+        let now: i64 = 100 * day;
+        assert!(super::recycle_autopurge_plan(
+            true,
+            vec!["edge".to_string()],
+            vec![now - 30 * day],
+            now
+        )
+        .is_empty());
+        assert_eq!(
+            super::recycle_autopurge_plan(
+                true,
+                vec!["due".to_string()],
+                vec![now - 30 * day - 1],
+                now
+            ),
+            vec!["due".to_string()]
+        );
+        assert!(super::recycle_autopurge_plan(
+            false,
+            vec!["due".to_string()],
+            vec![0],
+            now
+        )
+        .is_empty());
+        // 与 core 面逐值相等（防 FFI 层第二份规则）。
+        let marks: Vec<(String, i64)> =
+            ids().into_iter().zip(ats()).collect();
+        assert_eq!(
+            super::recycle_latest_id(ids(), ats()),
+            moment_core::recycle::latest_id_marks(&marks)
+        );
+        let rows: Vec<serde_json::Value> = serde_json::from_str(
+            &super::recycle_registration_order(ids(), ats()),
+        )
+        .unwrap();
+        let core_rows: Vec<serde_json::Value> =
+            moment_core::recycle::registration_order_marks(&marks)
+                .into_iter()
+                .map(|(id, at)| serde_json::json!([id, at]))
+                .collect();
+        assert_eq!(rows, core_rows);
+    }
+
+    #[test]
+    fn fmt_ffi_contract() {
+        // 格式化单源锁（Phase 4 消融批）：FFI 面与 core
+        // fmt 面逐值相等，边界金值覆盖字节阈值/舍入与
+        // 五语计数跳档；负对照：999950 必跳档 1.0M、
+        // 未知码回 zh-CN。
+        for (n, want) in [
+            (0u64, "0 B"),
+            (1023, "1023 B"),
+            (1024, "1.0 KB"),
+            (1280, "1.2 KB"),
+            (1536, "1.5 KB"),
+            (1024 * 1024, "1.0 MB"),
+        ] {
+            assert_eq!(super::format_bytes(n), want, "{n}");
+            assert_eq!(super::format_bytes(n), moment_core::fmt::format_bytes(n));
+        }
+        for (n, lang, want) in [
+            (9999u64, "zh-CN", "9999"),
+            (10000, "zh-CN", "1.0万"),
+            (123456, "zh-TW", "12.3萬"),
+            (100000000, "ja-JP", "1.0億"),
+            (123456, "ko-KR", "12.3만"),
+            (999949, "en-US", "999.9k"),
+            (999950, "en-US", "1.0M"),
+            (123456, "fr-FR", "12.3万"),
+        ] {
+            assert_eq!(super::compact_for(n, lang.to_string()), want, "{lang} {n}");
+            assert_eq!(
+                super::compact_for(n, lang.to_string()),
+                moment_core::fmt::compact_for(n, lang)
+            );
+        }
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -821,6 +993,12 @@ mod tests {
         // 本体 Web 仍消费）与阶段 0 自检链（生产与
         // Bridge 零调用）两条，合计 33 项，其余逐值
         // 不变（bindgen 重生实证）。
+        // 2026-12-07 Phase 4 消融批：新增回收四函数
+        // （recycle_commit_verdict/latest_id/
+        // registration_order/autopurge_plan）+ 格式
+        // 化两函数（format_bytes/compact_for），合计
+        // 39 项，其余 33 项逐值不变（bindgen 重生实
+        // 证，bindings 纯增量 diff）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -829,6 +1007,12 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_specs_json(), 61043);
+            assert_eq!(uniffi_moment_ffi_checksum_func_recycle_commit_verdict(), 33558);
+            assert_eq!(uniffi_moment_ffi_checksum_func_recycle_latest_id(), 45635);
+            assert_eq!(uniffi_moment_ffi_checksum_func_recycle_registration_order(), 33217);
+            assert_eq!(uniffi_moment_ffi_checksum_func_recycle_autopurge_plan(), 1516);
+            assert_eq!(uniffi_moment_ffi_checksum_func_format_bytes(), 50412);
+            assert_eq!(uniffi_moment_ffi_checksum_func_compact_for(), 58717);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);

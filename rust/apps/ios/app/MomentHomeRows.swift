@@ -209,72 +209,17 @@ enum HomeRows {
 }
 
 // ── PURE-CORE-BEGIN ──
-/// 折叠计数缩写纯核心（fix_expand_count_format
-/// _20261203，用户 2026-12-03 定案）：首页时间流
-/// 分组折叠态「展开 N 条」的 N 单点格式化，Web
-/// countfmt.rs 逐项同义、全仓只此一份。规则：
-/// 缩写恒保留 1 位小数（绝不两位）、整数部分最
-/// 多 3 位、再大跳下一单位；四舍五入（半进、整
-/// 数算术无浮点误差）；单位按语言自动——中文
-/// 万/亿、日 万/億、韩 만/억 系（×10⁴ 档、
-/// <10000 原样整数），英文 k/M 系（×10³ 档、
-/// <1000 原样整数）。跳档一径：某档四舍五入后
-/// 整数部分 ≥1000（4 位）即升档重算（999.95k
-/// →1.0M、999.9万+→亿）。纯函数无副作用，边
-/// 界集由 verify [222] CF222 抽段表驱动实跑锁。
+/// 折叠计数缩写门面（fix_expand_count_format
+/// _20261203 定案；Phase 4 消融批改判）：规则本体
+/// 下沉 core fmt::compact_for 单源（Web 经 i18n 门
+/// 面直调同一实现），本枚举只留签名经 FFI 消费；
+/// 边界表迁 core fmt 单测 + FFI fmt_ffi_contract，
+/// verify [222] 改判锁门面委托与零实现残留。
 enum ExpandCountCore {
-    /// 语言 →（档位表（除数, 后缀）自小到大,
-    /// 原样整数上限）。未知码回 zh-CN（底包同源）。
-    private static func table(
-        _ lang: String
-    ) -> (steps: [(Int, String)], plainBelow: Int) {
-        switch lang {
-        case "zh-TW":
-            return ([(1, ""), (10_000, "萬"),
-                     (100_000_000, "億"),
-                     (1_000_000_000_000, "兆")], 10_000)
-        case "ja-JP":
-            return ([(1, ""), (10_000, "万"),
-                     (100_000_000, "億"),
-                     (1_000_000_000_000, "兆")], 10_000)
-        case "ko-KR":
-            return ([(1, ""), (10_000, "만"),
-                     (100_000_000, "억"),
-                     (1_000_000_000_000, "조")], 10_000)
-        case "en-US":
-            return ([(1, ""), (1_000, "k"),
-                     (1_000_000, "M"),
-                     (1_000_000_000, "B"),
-                     (1_000_000_000_000, "T")], 1_000)
-        default:
-            return ([(1, ""), (10_000, "万"),
-                     (100_000_000, "亿"),
-                     (1_000_000_000_000, "兆")], 10_000)
-        }
-    }
-
     static func format(_ n: Int, lang: String) -> String {
-        // 计数无负值，防御性原样返回。
+        // 计数无负值，防御性原样返回（与旧实现同判）。
         if n < 0 { return "\(n)" }
-        let (steps, plainBelow) = table(lang)
-        if n < plainBelow { return "\(n)" }
-        // 起始档 = 除数 ≤ n 的最大档（n ≥ 首缩写
-        // 档除数恒成立，下限锁在首缩写档）。
-        var i = steps.count - 1
-        while i > 1 && steps[i].0 > n { i -= 1 }
-        // tenths = (n*10 + 除数/2) / 除数（整数
-        // 除法 = 四舍五入到 1 位小数）；整数部分
-        // ≥1000 即升档重算，最高档无处可升时原
-        // 样出（计数域不可达）。
-        while true {
-            let d = steps[i].0
-            let tenths = (n * 10 + d / 2) / d
-            if tenths / 10 >= 1000 && i + 1 < steps.count {
-                i += 1
-                continue
-            }
-            return "\(tenths / 10).\(tenths % 10)\(steps[i].1)"
-        }
+        return compactFor(n: UInt64(n), lang: lang)
     }
 }
 // ── PURE-CORE-END ──

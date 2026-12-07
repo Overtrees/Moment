@@ -5,10 +5,11 @@
 //! 真值源 = 原生 feat_recycle_bin（两态模型）与
 //! feat_recycle_multiselect（多选规格）两报告及原生
 //! MomentPendingDeletion.swift / MomentLibrary.swift /
-//! MomentRecycleBin.swift 实现。本模块是 Web 侧等值实
-//! 现：纯判定核心（定删值键控裁定 / 回收集派生 / 登记
-//! 序 / 最近一篇 / 孤儿附件判定）逐项对齐原生
-//! PendingDeletionCore；执行面（软删 / 恢复 / 定删漏
+//! MomentRecycleBin.swift 实现。纯判定核心（定删值键
+//! 控裁定 / 回收集派生 / 登记序 / 最近一篇 / 孤儿附件
+//! 判定 / 自动清理计划 / 占用口径）Phase 4 消融批下沉
+//! core 单源（moment_core::recycle，iOS 经 FFI 同源
+//! 消费）；本模块留 Web 执行面（软删 / 恢复 / 定删漏
 //! 斗）收敛在本模块三个函数，首页 toast 撤销、回收页
 //! 单篇与批量动作共用同一核心，不另起第二路。
 //!
@@ -44,7 +45,7 @@
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
-use moment_core::{BackupFile, Memo};
+use moment_core::BackupFile;
 
 use crate::diag;
 use crate::i18n;
@@ -55,196 +56,15 @@ use crate::persist;
 /// 8 秒手感），到点只收起 toast、不触任何删除状态。
 pub(crate) const UNDO_TOAST_MS: u32 = 8_000;
 
-// ── 纯判定核心（对齐原生 PendingDeletionCore）──────
-
-/// 定删提交裁定（值键控）：提交方捕获的标记时刻与现
-/// 行登记时刻比对——恢复摘标即自动作废（Absent）、
-/// 新一轮删除改写标记后旧提交不得动新轮（Stale）。
-/// 与原生 commitVerdict 逐项同义。
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum CommitVerdict {
-    Commit,
-    Absent,
-    Stale,
-}
-
-pub(crate) fn commit_verdict(registered_at: Option<i64>, armed_at: i64) -> CommitVerdict {
-    match registered_at {
-        None => CommitVerdict::Absent,
-        Some(at) if at == armed_at => CommitVerdict::Commit,
-        Some(_) => CommitVerdict::Stale,
-    }
-}
-
-/// 回收集条目（呈现派生）：id / 删除时刻 / 标题 / 块数。
-#[derive(Clone, PartialEq)]
-pub(crate) struct RecycleEntry {
-    pub(crate) id: String,
-    pub(crate) at_ms: i64,
-    pub(crate) title: String,
-    pub(crate) blocks: usize,
-}
-
-fn entry_of(m: &Memo) -> Option<RecycleEntry> {
-    m.deleted_at.map(|at| RecycleEntry {
-        id: m.id.to_string(),
-        at_ms: at,
-        title: m.title.clone().unwrap_or_default(),
-        blocks: m.doc.len(),
-    })
-}
-
-/// 回收集派生（页面呈现序）：全库带 deletedAt 标记的
-/// 备忘，按删除时刻降序（最近删的在前）、同值 id 升
-/// 序定序——与原生回收页 entries 同口径，呈现不随迭
-/// 代序漂移。回收集的唯一定义点：回收页行集、设置行
-/// 计数、加载再水化计数都从备忘的 deletedAt 标记集派
-/// 生，不另立第二状态源。
-pub(crate) fn recycle_entries(memos: &[Memo]) -> Vec<RecycleEntry> {
-    // 插入序构建（partition_point 二分落位）：不用
-    // sort_by——新元素类型的排序泛型实例化在 wasm 口
-    // 径下约 11 KB（§8 实测归因，见 feat_web_recycle_
-    // bin 报告）；回收集规模下插入构建足够，序口径与
-    // 排序版逐项一致（降序、同值 id 升序）。
-    let mut out: Vec<RecycleEntry> = Vec::new();
-    for e in memos.iter().filter_map(entry_of) {
-        let pos = out.partition_point(|x| {
-            x.at_ms > e.at_ms || (x.at_ms == e.at_ms && x.id < e.id)
-        });
-        out.insert(pos, e);
-    }
-    out
-}
-
-/// 登记序（对齐原生 registrationOrder）：标记集全量
-/// 登记的确定顺序——atMs 升序、同值 id 升序。加载再
-/// 水化的 Diag 记序与批量执行的稳定序取此派生。
-pub(crate) fn registration_order(memos: &[Memo]) -> Vec<(String, i64)> {
-    let mut marks: Vec<(String, i64)> = memos
-        .iter()
-        .filter_map(|m| m.deleted_at.map(|at| (m.id.to_string(), at)))
-        .collect();
-    marks.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-    marks
-}
-
-/// 最近一篇（对齐原生 latestId）：deletedAt 最大者，
-/// 同值按 id 升序取首——只由标记集决定。
-pub(crate) fn latest_pending_id(memos: &[Memo]) -> Option<String> {
-    let mut best: Option<(i64, String)> = None;
-    for m in memos {
-        if let Some(at) = m.deleted_at {
-            let id = m.id.to_string();
-            let better = match &best {
-                None => true,
-                Some((bat, bid)) => at > *bat || (at == *bat && id < *bid),
-            };
-            if better {
-                best = Some((at, id));
-            }
-        }
-    }
-    best.map(|(_, id)| id)
-}
-
-/// 回收集计数（设置行徽标与回收页同源）。
-pub(crate) fn recycle_count(memos: &[Memo]) -> usize {
-    memos.iter().filter(|m| m.deleted_at.is_some()).count()
-}
-
-/// 类型化引用普查（Web 普查面）：递归一篇备忘的类
-/// 型化节点树收附件引用——attrs.fileId、items 条目
-/// fileId、备忘级 bgImage、子节点递归；卡片 meta 是
-/// 原始 Value 载荷，其子树走 core 普查单点
-/// attachment_refs_in_memo_json 扫（fileId 键同权）。
-/// 空串不算引用（归一口径，与 core walker 一致）。
-fn collect_node_refs(n: &moment_core::Node, out: &mut HashSet<String>) {
-    if let Some(fid) = &n.attrs.file_id {
-        if !fid.is_empty() {
-            out.insert(fid.clone());
-        }
-    }
-    if let Some(items) = &n.attrs.items {
-        for it in items {
-            if let Some(fid) = &it.file_id {
-                if !fid.is_empty() {
-                    out.insert(fid.clone());
-                }
-            }
-        }
-    }
-    if let Some(meta) = &n.meta {
-        for id in moment_core::attachment_refs_in_memo_json(meta) {
-            out.insert(id);
-        }
-    }
-    if let Some(children) = &n.children {
-        for c in children {
-            collect_node_refs(c, out);
-        }
-    }
-}
-
-fn collect_memo_refs(m: &Memo, out: &mut HashSet<String>) {
-    if let Some(fid) = m.bg_image.as_ref().and_then(|b| b.file_id.as_ref()) {
-        if !fid.is_empty() {
-            out.insert(fid.clone());
-        }
-    }
-    for n in &m.doc {
-        collect_node_refs(n, out);
-    }
-}
-
-/// 孤儿附件判定（纯函数）：给定删除后仍在库的备忘全
-/// 集（含回收集内的篇——其引用仍算引用）与附件店在
-/// 册 id 全集，返回零引用可回收的 id（升序）。
-///
-/// 普查面分账：原生普查走 core 的原始 JSON 全树递
-/// 归（attachment_refs_in_memo_json），因为其存储层
-/// 持有原文、未归一形状也须扫到；Web 的备忘在加载
-/// 期已经过类型化解析 + 归一通道——未知键在解析时
-/// 不透传、旧形已归一，内存模型即 Web 的数据真值，
-/// 原文面在 Web 内存中不存在。故 Web 普查走类型化
-/// 遍历（collect_memo_refs），与 core walker 在类型
-/// 化可表示形状上逐项等价（单测对账锁：同组备忘序
-/// 列化后走 core walker 的引用集 == 类型化普查集，
-/// 含 meta 内嵌 fileId 与多层 children）。整库
-/// to_string/to_value 往返普查曾试过：整库序列化实
-/// 例化约 15 KB（§8 实测），且每次定删整库双序列化
-/// 本身就是浪费——类型化遍历一并免除。
-pub(crate) fn orphan_attachment_ids(
-    remaining: &BackupFile,
-    stored_ids: &[String],
-) -> Vec<String> {
-    let mut referenced: HashSet<String> = HashSet::new();
-    for m in &remaining.memos {
-        collect_memo_refs(m, &mut referenced);
-    }
-    let mut out: Vec<String> = stored_ids
-        .iter()
-        .filter(|id| !referenced.contains(*id))
-        .cloned()
-        .collect();
-    out.sort();
-    out
-}
-
-/// manifest 登记摘除（纯函数）：把回收附件的条目从
-/// manifest JSON 的 attachments 表摘除；无变化返回
-/// None（调用方不写回）。
-pub(crate) fn prune_manifest(raw: &str, ids: &[String]) -> Option<String> {
-    let mut v: serde_json::Value = serde_json::from_str(raw).ok()?;
-    let atts = v.get_mut("attachments")?.as_object_mut()?;
-    let before = atts.len();
-    for id in ids {
-        atts.remove(id);
-    }
-    if atts.len() == before {
-        return None;
-    }
-    serde_json::to_string(&v).ok()
-}
+// ── 纯判定核心：core 单源再出口 ─────────────
+// Phase 4 消融批：纯簇本体移入 moment_core::recycle
+// （唯一实现，单测随迁 core），此处只保名再出口供本
+// 模块执行面/UI 与 main/settings 消费，零第二实现。
+pub(crate) use moment_core::recycle::{
+    autopurge_plan, collect_memo_refs, commit_verdict, orphan_attachment_ids,
+    prune_manifest, recycle_count, recycle_entries, recycle_footprint,
+    registration_order, CommitVerdict, RecycleEntry,
+};
 
 // ── 执行面（软删 / 恢复 / 定删漏斗）────────────────
 
@@ -453,10 +273,6 @@ pub(crate) fn restore_pending_deletion(
     true
 }
 
-/// [218] 自动清理阈值：待删登记满 30 天（与原生
-/// PendingDeletionCore.autopurgeThresholdMs 同值同规）。
-pub const AUTOPURGE_THRESHOLD_MS: i64 = 30 * 86_400_000;
-
 /// [218] 自动清理开关偏好键（localStorage；缺失 = 开，
 /// 与原生 UserDefaults recycleAutopurge 同规）。
 pub const AUTOPURGE_PREF_KEY: &str = "moment_recycle_autopurge_v1";
@@ -487,62 +303,6 @@ pub fn set_autopurge_enabled(on: bool) -> bool {
                 && s.get_item(AUTOPURGE_PREF_KEY).ok().flatten().as_deref() == Some(want)
         }
         None => false,
-    }
-}
-
-/// [218] 自动清理计划（纯函数）：开关关 → 空；到期 =
-/// now − 登记时刻 严格大于阈值（恰 30 天整不算超期）。
-/// 计划序 = 登记序（at 升序、同值 id 升序）。与原生
-/// PendingDeletionCore.autopurgePlan 逐项同规。
-pub fn autopurge_plan(entries: &[(String, i64)], enabled: bool, now_ms: i64) -> Vec<(String, i64)> {
-    if !enabled {
-        return Vec::new();
-    }
-    let mut due: Vec<(String, i64)> = entries
-        .iter()
-        .filter(|(_, at)| now_ms - at > AUTOPURGE_THRESHOLD_MS)
-        .cloned()
-        .collect();
-    due.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-    due
-}
-
-/// [218] 回收占用口径（纯函数）：待删篇引用 − 在库篇
-/// 引用 = 独占集（与原生 PendingDeletionCore.footprint
-/// 同规）；返回（独占附件数，字节合计），缺 sizes 的
-/// fid 计 0。
-pub fn recycle_footprint(
-    memos: &[Memo],
-    sizes: &std::collections::HashMap<String, usize>,
-) -> (usize, usize) {
-    let mut pending_refs: HashSet<String> = HashSet::new();
-    let mut live_refs: HashSet<String> = HashSet::new();
-    for m in memos {
-        let mut refs = HashSet::new();
-        collect_memo_refs(m, &mut refs);
-        if m.deleted_at.is_some() {
-            pending_refs.extend(refs);
-        } else {
-            live_refs.extend(refs);
-        }
-    }
-    let exclusive: Vec<&String> = pending_refs.difference(&live_refs).collect();
-    let bytes = exclusive
-        .iter()
-        .map(|f| sizes.get(f.as_str()).copied().unwrap_or(0))
-        .sum();
-    (exclusive.len(), bytes)
-}
-
-/// [218] 字节格式化（与原生 ExportFormat.bytes 同规：
-/// <1KB 原数 B、<1MB 一位小数 KB、其余一位小数 MB）。
-pub fn format_bytes(n: usize) -> String {
-    if n < 1024 {
-        format!("{n} B")
-    } else if n < 1024 * 1024 {
-        format!("{:.1} KB", n as f64 / 1024.0)
-    } else {
-        format!("{:.1} MB", n as f64 / (1024.0 * 1024.0))
     }
 }
 
@@ -933,7 +693,7 @@ pub(crate) fn RecycleBinView(
                         div { class: "recycle-capacity",
                             {
                                 let size = match *footprint.read() {
-                                    Some((_, fp_bytes)) => format_bytes(fp_bytes),
+                                    Some((_, fp_bytes)) => moment_core::fmt::format_bytes(fp_bytes as u64),
                                     None => "…".to_string(),
                                 };
                                 i18n::tf("recycle.capacity", &[("n", &entry_count.to_string()), ("size", &size)])
@@ -1079,243 +839,5 @@ pub(crate) fn RecycleBinView(
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use moment_core::model::{Id, Timestamp};
-
-    fn memo(id: &str, deleted_at: Option<i64>) -> Memo {
-        Memo {
-            id: Id(id.to_string()),
-            title: Some(format!("t-{id}")),
-            created_at: Timestamp::from_millis(1_700_000_000_000).unwrap(),
-            updated_at: Timestamp::from_millis(1_700_000_000_000).unwrap(),
-            deleted_at,
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn verdict_matches_native_table() {
-        assert_eq!(commit_verdict(None, 5), CommitVerdict::Absent);
-        assert_eq!(commit_verdict(Some(5), 5), CommitVerdict::Commit);
-        assert_eq!(commit_verdict(Some(9), 5), CommitVerdict::Stale);
-    }
-
-    // [218] 自动清理计划：恰 30 天整不算超期、+1ms 到期、
-    // 未超期不动、关开关空计划、计划序 = 登记序。
-    #[test]
-    fn autopurge_plan_boundary_switch_order() {
-        let day: i64 = 86_400_000;
-        let now: i64 = 100 * day;
-        let e = |id: &str, at: i64| (id.to_string(), at);
-        assert!(autopurge_plan(&[e("edge", now - 30 * day)], true, now).is_empty());
-        assert_eq!(
-            autopurge_plan(&[e("due", now - 30 * day - 1)], true, now),
-            vec![e("due", now - 30 * day - 1)]
-        );
-        assert!(autopurge_plan(&[e("fresh", now - day)], true, now).is_empty());
-        assert!(autopurge_plan(&[e("due", 0)], false, now).is_empty());
-        assert_eq!(
-            autopurge_plan(
-                &[e("b", 10), e("a", 10), e("c", 5)],
-                true,
-                now
-            ),
-            vec![e("c", 5), e("a", 10), e("b", 10)]
-        );
-    }
-
-    // [218] 占用口径：独占计入、共享扣除、缺 sizes 计 0。
-    #[test]
-    fn footprint_exclusive_only() {
-        let with_ref = |id: &str, deleted: Option<i64>, fid: &str| {
-            let mut m = memo(id, deleted);
-            m.doc = vec![moment_core::Node {
-                node_type: Some("image".to_string()),
-                attrs: {
-                    let mut a = moment_core::model::Attrs::default();
-                    a.file_id = Some(fid.to_string());
-                    a
-                },
-                ..Default::default()
-            }];
-            m
-        };
-        let memos = vec![
-            with_ref("live", None, "shared"),
-            with_ref("pend1", Some(10), "shared"),
-            with_ref("pend2", Some(20), "solo"),
-            with_ref("pend3", Some(30), "nosize"),
-        ];
-        let sizes: std::collections::HashMap<String, usize> = [
-            ("shared".to_string(), 50usize),
-            ("solo".to_string(), 100usize),
-        ]
-        .into_iter()
-        .collect();
-        assert_eq!(recycle_footprint(&memos, &sizes), (2, 100));
-    }
-
-    // [218] 字节格式化与原生 ExportFormat.bytes 同规。
-    #[test]
-    fn format_bytes_thresholds() {
-        assert_eq!(format_bytes(0), "0 B");
-        assert_eq!(format_bytes(1023), "1023 B");
-        assert_eq!(format_bytes(1024), "1.0 KB");
-        assert_eq!(format_bytes(1536), "1.5 KB");
-        assert_eq!(format_bytes(1024 * 1024), "1.0 MB");
-    }
-
-    #[test]
-    fn entries_sorted_desc_with_id_tiebreak() {
-        let memos = vec![
-            memo("b", Some(100)),
-            memo("a", Some(100)),
-            memo("c", Some(300)),
-            memo("d", None),
-        ];
-        let ids: Vec<String> = recycle_entries(&memos)
-            .iter()
-            .map(|e| e.id.clone())
-            .collect();
-        assert_eq!(ids, vec!["c", "a", "b"]);
-        assert_eq!(recycle_count(&memos), 3);
-        assert_eq!(latest_pending_id(&memos).as_deref(), Some("c"));
-    }
-
-    #[test]
-    fn registration_order_asc_with_id_tiebreak() {
-        let memos = vec![memo("b", Some(100)), memo("a", Some(100)), memo("c", Some(50))];
-        assert_eq!(
-            registration_order(&memos),
-            vec![
-                ("c".to_string(), 50),
-                ("a".to_string(), 100),
-                ("b".to_string(), 100)
-            ]
-        );
-        // 最近一篇：atMs 最大；同值取 id 升序首。
-        let tie = vec![memo("b", Some(100)), memo("a", Some(100))];
-        assert_eq!(latest_pending_id(&tie).as_deref(), Some("a"));
-    }
-
-    #[test]
-    fn orphans_only_zero_reference() {
-        // 存活篇引用 att-live；待删篇引用 att-pending
-        // （仍算引用、保留）；att-orphan 零引用可回收。
-        let mut live = memo("live", None);
-        live.doc = vec![moment_core::Node {
-            node_type: Some("image".to_string()),
-            attrs: {
-                let mut a = moment_core::model::Attrs::default();
-                a.file_id = Some("att-live".to_string());
-                a
-            },
-            ..Default::default()
-        }];
-        let mut pending = memo("pend", Some(10));
-        pending.doc = vec![moment_core::Node {
-            node_type: Some("image".to_string()),
-            attrs: {
-                let mut a = moment_core::model::Attrs::default();
-                a.file_id = Some("att-pending".to_string());
-                a
-            },
-            ..Default::default()
-        }];
-        let stored = vec![
-            "att-live".to_string(),
-            "att-orphan".to_string(),
-            "att-pending".to_string(),
-        ];
-        let remaining = BackupFile {
-            version: 2,
-            exported_at: None,
-            memos: vec![live, pending],
-            avatars: None,
-            seed_demo_backfilled: false,
-        };
-        assert_eq!(
-            orphan_attachment_ids(&remaining, &stored),
-            vec!["att-orphan".to_string()]
-        );
-    }
-
-    #[test]
-    fn typed_census_matches_core_json_walker() {
-        // 对账锁：同组备忘序列化后走 core JSON walker
-        // 的引用集 == 类型化普查的引用集（普查面分账
-        // 的等价前提）。引用位覆盖：attrs.fileId /
-        // gallery items / 多层 children / bgImage /
-        // meta 内嵌 fileId / 空串不计。
-        let mut gallery = memo("g", None);
-        gallery.doc = vec![moment_core::Node {
-            node_type: Some("gallery".to_string()),
-            attrs: {
-                let mut a = moment_core::model::Attrs::default();
-                a.items = Some(vec![
-                    moment_core::model::GalleryEntry {
-                        file_id: Some("att-gal".to_string()),
-                        url: None,
-                    },
-                    moment_core::model::GalleryEntry {
-                        file_id: None,
-                        url: Some("https://x/y.jpg".to_string()),
-                    },
-                ]);
-                a
-            },
-            ..Default::default()
-        }];
-        let mut nested = memo("n", None);
-        nested.bg_image = Some(moment_core::model::BgImageRef {
-            file_id: Some("att-bg".to_string()),
-        });
-        nested.doc = vec![moment_core::Node {
-            node_type: Some("callout".to_string()),
-            children: Some(vec![moment_core::Node {
-                node_type: Some("image".to_string()),
-                attrs: {
-                    let mut a = moment_core::model::Attrs::default();
-                    a.file_id = Some("att-child".to_string());
-                    a
-                },
-                meta: Some(serde_json::json!({"cover": {"fileId": "att-meta"}})),
-                ..Default::default()
-            }]),
-            ..Default::default()
-        }];
-        let memos = vec![gallery, nested];
-        // core walker 侧（序列化整篇走单点）。
-        let mut via_json: HashSet<String> = HashSet::new();
-        for m in &memos {
-            let v = serde_json::to_value(m).unwrap();
-            for id in moment_core::attachment_refs_in_memo_json(&v) {
-                via_json.insert(id);
-            }
-        }
-        // 类型化普查侧。
-        let mut via_typed: HashSet<String> = HashSet::new();
-        for m in &memos {
-            collect_memo_refs(m, &mut via_typed);
-        }
-        assert_eq!(via_json, via_typed);
-        assert!(via_typed.contains("att-gal"));
-        assert!(via_typed.contains("att-bg"));
-        assert!(via_typed.contains("att-child"));
-        assert!(via_typed.contains("att-meta"));
-    }
-
-    #[test]
-    fn prune_manifest_removes_only_reclaimed() {
-        let raw = r#"{"version":1,"attachments":{"a":{"name":"x"},"b":{"name":"y"}}}"#;
-        let next = prune_manifest(raw, &["a".to_string()]).unwrap();
-        assert!(next.contains("\"b\""));
-        assert!(!next.contains("\"a\""));
-        assert!(prune_manifest(raw, &["zzz".to_string()]).is_none());
     }
 }

@@ -1297,7 +1297,8 @@ fi
 # core 单源直出），合计 33；同日 C1 规则单源 +2（looks_like_math_expression/波次 2
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
-# python 精确计数普查（PD73 腾位）。
+# python 精确计数普查（PD73 腾位）。Phase 4 消融批改判（2026-12-07）：新增回收四 +
+# 格式化二 FFI 自由函数，契约断言 33→39。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1313,14 +1314,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 33),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 39),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 33，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 39，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -3590,7 +3591,7 @@ else
   bad "LP220 长按触感漂移：$LP220OUT"
 fi
 
-echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动——中文 万/亿、日 万/億、韩 만/억 系 ×10⁴ 档、英文 k/M 系 ×10³ 档；单点 = MomentHomeRows.swift ExpandCountCore 纯核心 + ExpandCount 门面，Grid 两消费点全走它、无第二实现；Web 同规在 countfmt.rs / verify_rustweb §65）"
+echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203 定案；Phase 4 消融批改判：规则本体下沉 core fmt::compact_for 单源，ExpandCountCore/ExpandCount 只留 FFI/语言门面，Grid 两消费点全走它、无第二实现；Web 同规经 main compact_count 门面直调 core / verify_rustweb §65）"
 # CF222-1 单点与消费接线 python 对账。
 CF222OUT=$(python3 - <<'PYEOF'
 import sys
@@ -3622,6 +3623,12 @@ need("CF222-1 consume-routed",
 need("CF222-1 no-raw-interp",
      '"\\(total)"' not in grid
      and '"\\(hint.0)"' not in grid)
+# Phase 4 改判：门面委托 + 实现残留负对照（档位表/
+# tenths 算式在 Swift 侧复活即红）。
+need("CF222-1 ffi-facade",
+     "compactFor(n: UInt64(n), lang: lang)" in rows
+     and "tenths" not in rows
+     and "plainBelow" not in rows)
 if problems:
     print("CF222 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -3633,115 +3640,31 @@ if [ "$CF222OUT" = "CF222 OK" ]; then
 else
   bad "CF222-1 折叠计数接线漂移：$CF222OUT"
 fi
-# CF222-2 纯核心表驱动：抽段编译 + 边界集实跑（五语逐值 + 负对照扫掠：绝不两位小数/四位整数/未跳档
-# 1000k 式串；本组归 TREE 类——静态段抽取器登记 222 于 TREE 集）。
-E222D=$(mktemp -d)
-sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
-  MomentHomeRows.swift > "$E222D/core.swift"
-cat > "$E222D/main.swift" <<'CORE222EOF'
-var failures = 0
-func check(_ cond: Bool, _ name: String) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-func eq(_ lang: String, _ n: Int, _ want: String) {
-    let got = ExpandCountCore.format(n, lang: lang)
-    check(got == want,
-          "eq \(lang) \(n) got=\(got) want=\(want)")
-}
-eq("zh-CN", 0, "0")
-eq("zh-CN", 7, "7")
-eq("zh-CN", 999, "999")
-eq("zh-CN", 1000, "1000")
-eq("zh-CN", 9999, "9999")
-eq("zh-CN", 10000, "1.0万")
-eq("zh-CN", 123456, "12.3万")
-eq("zh-CN", 999949, "100.0万")
-eq("zh-CN", 999950, "100.0万")
-eq("zh-CN", 9999999, "0.1亿")
-eq("zh-CN", 99999999, "1.0亿")
-eq("zh-CN", 100000000, "1.0亿")
-eq("zh-CN", 123456789, "1.2亿")
-eq("zh-CN", 999999999, "10.0亿")
-eq("zh-TW", 9999, "9999")
-eq("zh-TW", 10000, "1.0萬")
-eq("zh-TW", 123456, "12.3萬")
-eq("zh-TW", 100000000, "1.0億")
-eq("ja-JP", 10000, "1.0万")
-eq("ja-JP", 123456, "12.3万")
-eq("ja-JP", 100000000, "1.0億")
-eq("ko-KR", 10000, "1.0만")
-eq("ko-KR", 123456, "12.3만")
-eq("ko-KR", 100000000, "1.0억")
-eq("en-US", 0, "0")
-eq("en-US", 7, "7")
-eq("en-US", 999, "999")
-eq("en-US", 1000, "1.0k")
-eq("en-US", 9999, "10.0k")
-eq("en-US", 10000, "10.0k")
-eq("en-US", 123456, "123.5k")
-eq("en-US", 999949, "999.9k")
-eq("en-US", 999950, "1.0M")
-eq("en-US", 1500000, "1.5M")
-eq("en-US", 999999999, "1.0B")
-let langs = ["zh-CN", "zh-TW", "ja-JP", "ko-KR",
-             "en-US"]
-let sweep = [0, 1, 9, 10, 99, 100, 999, 1000,
-             1024, 9999, 10000, 99999, 100000,
-             999949, 999950, 999999, 1000000,
-             9999999, 99999999, 999999999,
-             123456789, 9999999999, 999999999999]
-let forbidden = ["1000k", "1000M", "1000万",
-                 "1000萬", "1000亿", "1000億",
-                 "1000만", "1000억"]
-let asciiDigits = Set("0123456789")
-for lang in langs {
-    for n in sweep {
-        let s = ExpandCountCore.format(n, lang: lang)
-        for f in forbidden {
-            check(!s.contains(f),
-                  "neg-unpromoted \(lang) \(n) -> \(s)")
-        }
-        if s.contains(".") {
-            let parts = s.split(separator: ".")
-            check(parts.count == 2,
-                  "neg-dotparts \(lang) \(n) -> \(s)")
-            if parts.count == 2 {
-                check(parts[0].count >= 1
-                      && parts[0].count <= 3,
-                      "neg-intdigits \(lang) \(n) -> \(s)")
-                let fracDigits = parts[1].prefix(
-                    while: { asciiDigits.contains($0) }
-                ).count
-                check(fracDigits == 1,
-                      "neg-fracdigits \(lang) \(n) -> \(s)")
-            }
-        }
-    }
-}
-if failures == 0 {
-    print("COUNTFMT_CORE_PASS")
-} else {
-    print("COUNTFMT_CORE_FAIL \(failures)")
-}
-CORE222EOF
-SWIFTC222=""
-for c222 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-            "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c222" ] && [ -x "$c222" ]; then
-    SWIFTC222="$c222"; break
-  fi
-done
-if [ -n "$SWIFTC222" ] \
-   && "$SWIFTC222" -O -o "$E222D/core_test" \
-        "$E222D/core.swift" "$E222D/main.swift" \
-        2>"$E222D/err.log" \
-   && [ "$("$E222D/core_test" 2>/dev/null)" = "COUNTFMT_CORE_PASS" ]; then
-  ok "CF222-2 折叠计数纯核心表驱动全过（五语边界逐值 + 负对照扫掠：恒 1 位小数/整数 ≤3 位/跳档正确）"
+# CF222-2：Phase 4 消融批改判——抽段表驱动退役，边界集（五语逐值 + 负对照
+# 扫掠）迁 core fmt 单测 + FFI fmt_ffi_contract 双跑；本锁改判为 core 定义
+# 单点 census（compact_for 定义恰一、Web countfmt.rs 已删零残留）。
+CF222BOUT=$(python3 - <<'PYEOF'
+import os, sys
+core = open("../../../crates/core/src/fmt.rs", encoding="utf-8").read()
+problems = []
+if core.count("pub fn compact_for(") != 1:
+    problems.append("core compact_for != 1")
+if os.path.exists("../../web/src/countfmt.rs"):
+    problems.append("web countfmt.rs residue")
+main = open("../../web/src/main.rs", encoding="utf-8").read()
+if "moment_core::fmt::compact_for(n, &i18n::current())" not in main:
+    problems.append("web compact_count facade missing")
+if problems:
+    print("CF222-2 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CF222-2 OK")
+PYEOF
+)
+if [ "$CF222BOUT" = "CF222-2 OK" ]; then
+  ok "CF222-2 折叠计数 core 单源（compact_for 恰一 + Web countfmt 零残留 + 门面在位；边界表迁 cargo）"
 else
-  bad "CF222-2 折叠计数纯核心表驱动失败（swiftc=$SWIFTC222，详见编译/运行输出）"
+  bad "CF222-2 折叠计数单源漂移：$CF222BOUT"
 fi
-rm -rf "$E222D"
 echo "[225] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
 # AF225-1 改判注（fix_card_align_native_runtime_20261204，同日运行时复核）：0.9.110 装机实测证明
 # AF225 的上限口径虽已统一、分配机制（maxWidth软帧 + Spacer 协商）使实渲染恒未达上限且随内容

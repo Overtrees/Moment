@@ -876,7 +876,7 @@ pub(super) fn handle_bridge_msg(
             let bid_owned = bid.to_string();
             let persist2 = persist.clone();
             spawn(async move {
-                let bytes = b64_decode(&b64);
+                let bytes = moment_core::base64::decode(&b64);
                 if bytes.is_empty() {
                     diag::log("EDIT", "pasteImage: empty bytes");
                     return;

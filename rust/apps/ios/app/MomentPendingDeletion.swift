@@ -51,8 +51,12 @@ enum PendingDeletionCore {
 
     static func commitVerdict(registeredAt: Int64?,
                               armedAt: Int64) -> CommitVerdict {
-        guard let registeredAt else { return .absent }
-        return registeredAt == armedAt ? .commit : .stale
+        switch recycleCommitVerdict(
+            registeredAt: registeredAt, armedAt: armedAt) {
+        case "commit": return .commit
+        case "stale": return .stale
+        default: return .absent
+        }
     }
 
     /// 撤销条绑定面：最近一篇 = deletedAt 最大
@@ -61,11 +65,9 @@ enum PendingDeletionCore {
     /// values.max 的同值结果随迭代序漂移）。
     static func latestId(in marks: [String: Int64])
         -> String? {
-        marks.max { a, b in
-            a.value != b.value
-                ? a.value < b.value
-                : a.key > b.key
-        }?.key
+        let ids = Array(marks.keys)
+        return recycleLatestId(
+            ids: ids, ats: ids.map { marks[$0]! })
     }
 
     /// 再水化登记序：标记集全量登记进回收集的
@@ -77,10 +79,19 @@ enum PendingDeletionCore {
     static func registrationOrder(
         marks: [(id: String, atMs: Int64)])
         -> [(id: String, atMs: Int64)] {
-        marks.sorted {
-            $0.atMs != $1.atMs
-                ? $0.atMs < $1.atMs
-                : $0.id < $1.id
+        let json = recycleRegistrationOrder(
+            ids: marks.map { $0.id },
+            ats: marks.map { $0.atMs })
+        guard let data = json.data(using: .utf8),
+              let rows = try? JSONSerialization
+                .jsonObject(with: data) as? [[Any]]
+        else { return [] }
+        return rows.compactMap { row in
+            guard row.count == 2,
+                  let id = row[0] as? String,
+                  let at = row[1] as? NSNumber
+            else { return nil }
+            return (id: id, atMs: at.int64Value)
         }
     }
 
@@ -92,7 +103,10 @@ enum PendingDeletionCore {
     // 「占用口径」，执行（漏斗提交/Diag/开关读
     // 写）在 Library 执行面与回收页。
 
-    /// 自动清理阈值：待删满 30 天（毫秒）。
+    /// 自动清理阈值登记值：待删满 30 天（毫秒）。
+    /// 裁定阈值唯一定义在 core
+    /// recycle::AUTOPURGE_THRESHOLD_MS（经 FFI 计
+    /// 划消费），本常量只作登记/对账面、不参与裁定。
     static let autopurgeThresholdMs: Int64 =
         30 * 86_400_000
 
@@ -111,12 +125,11 @@ enum PendingDeletionCore {
         enabled: Bool,
         marks: [(id: String, atMs: Int64)],
         nowMs: Int64) -> [String] {
-        guard enabled else { return [] }
-        return registrationOrder(marks: marks)
-            .filter {
-                nowMs - $0.atMs > autopurgeThresholdMs
-            }
-            .map { $0.id }
+        recycleAutopurgePlan(
+            enabled: enabled,
+            ids: marks.map { $0.id },
+            ats: marks.map { $0.atMs },
+            nowMs: nowMs)
     }
 
     /// 任意 JSON 值递归引用普查（core

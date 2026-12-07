@@ -1734,145 +1734,38 @@ if census @f "$DIAG" 'func flushNow()' P @f "$LIBALL" 'DiagLog.shared.flushNow()
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"
 fi
-# DC120-3 核心行为表驱动 + 连删压测：MomentPendingDeletion.swift 与内嵌断言体一起以宿主 swiftc
-# 编译运行——值键控三态、最近篇定序、多待删并存连删模拟（连删 4 →轮、核心拒——
-# 回植在位键控即红（负对照同（全量登记、无过期列），判据意图（重启后
-DC120D=$(mktemp -d)
-cat > "$DC120D/main.swift" <<'PDCEOF'
-// 连删压测（verify [116] DC120-3）：待删核
-// 心在合成标记集上的全程模拟。Library 的
-// 副作用（落盘/真删/计时）不在此面——本面
-// 只锁裁定与派生的机制真值。
-import Foundation
-
-var failures = 0
-func check(_ cond: Bool, _ name: String) {
-    if !cond {
-        failures += 1
-        print("FAIL \(name)")
-    }
-}
-
-// 值键控三态表
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: nil, armedAt: 100) == .absent,
-    "verdict absent")
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: 100, armedAt: 100) == .commit,
-    "verdict commit")
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: 200, armedAt: 100) == .stale,
-    "verdict stale")
-
-// 最近篇派生：空集 / 最大值 / 同值定序
-check(PendingDeletionCore.latestId(
-    in: [String: Int64]()) == nil, "latest empty")
-check(PendingDeletionCore.latestId(
-    in: ["a": 5, "b": 9, "c": 9]) == "b",
-    "latest tie smallest id")
-check(PendingDeletionCore.latestId(
-    in: ["x": 1, "y": 2]) == "y", "latest max")
-
-// 连删模拟：marks = 模型待删集的纯投影，
-// 登记/摘除由本表按 Library 语义手工推进，
-// 每步裁定只经核心。
-var marks: [String: Int64] = [:]
-for (i, id) in ["A", "B", "C", "D"].enumerated() {
-    marks[id] = Int64(10_000 + i)
-}
-check(marks.count == 4, "burst 4 pending")
-check(PendingDeletionCore.latestId(in: marks)
-    == "D", "burst latest D")
-// B 直提（捕获时刻 = 登记时刻）→ 提交、摘除
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: marks["B"], armedAt: 10_001)
-    == .commit, "burst commit B")
-marks["B"] = nil
-check(marks.count == 3, "burst 3 after commit")
-// 撤销最近（D）→ 再删（新一轮 @10050）
-marks["D"] = nil
-check(PendingDeletionCore.latestId(in: marks)
-    == "C", "after undo latest C")
-marks["D"] = 10_050
-check(PendingDeletionCore.latestId(in: marks)
-    == "D", "round2 latest D")
-// 旧轮提交（捕获 @10003）此刻提交 → stale，
-// 登记不动（核心断言；旧形态对照见下）
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: marks["D"], armedAt: 10_003)
-    == .stale, "round1 timer stale")
-check(marks["D"] == 10_050, "stale keeps round2")
-// 新轮提交 → commit
-check(PendingDeletionCore.commitVerdict(
-    registeredAt: marks["D"], armedAt: 10_050)
-    == .commit, "round2 commit")
-marks["D"] = nil
-check(marks.count == 2, "burst 2 after round2")
-
-// 旧形态对照（负面对照锚）：在位键控对同场
-// 输入（登记在位）恒放行——与核心 stale 裁
-// 定分叉，证明本表能分辨缺陷形态；核心若回
-// 植在位键控，上方 round1 timer stale 即红。
-func legacyPresenceVerdict(registered: Bool)
-    -> Bool { registered }
-check(legacyPresenceVerdict(
-    registered: marks["A"] != nil)
-    && PendingDeletionCore.commitVerdict(
-        registeredAt: 10_050, armedAt: 10_003)
-        == .stale,
-    "legacy shape diverges on stale input")
-
-// 再水化登记序（feat_recycle_bin 改判）：
-// 两态模型无过期分流——全量登记、计数与标
-// 记集对账全等；序确定（atMs 升序、同值 id
-// 升序），与输入序无关（乱序输入同结果）。
-let order = PendingDeletionCore
-    .registrationOrder(
-        marks: [(id: "E", atMs: 17_999),
-                (id: "A", atMs: 10_000),
-                (id: "C", atMs: 10_002),
-                (id: "B", atMs: 10_002)])
-check(order.map { $0.id }
-    == ["A", "B", "C", "E"],
-    "registration order sorted")
-check(order.count == 4,
-    "registration keeps all")
-let order2 = PendingDeletionCore
-    .registrationOrder(
-        marks: [(id: "B", atMs: 10_002),
-                (id: "E", atMs: 17_999),
-                (id: "C", atMs: 10_002),
-                (id: "A", atMs: 10_000)])
-check(order2.map { $0.id }
-    == ["A", "B", "C", "E"],
-    "registration order input-independent")
-
-if failures == 0 {
-    print("PENDING_DEL_PASS")
-} else {
-    print("PENDING_DEL_FAIL \(failures)")
-    exit(1)
-}
-PDCEOF
-SWIFTC116=""
-for c116 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c116" ] && [ -x "$c116" ]; then
-    SWIFTC116="$c116"; break
-  fi
-done
-if [ -n "$SWIFTC116" ] \
-   && "$SWIFTC116" -O -o "$DC120D/pd_test" \
-        "$PDCORE" "$DC120D/main.swift" 2>"$DC120D/err.log" \
-   && [ "$("$DC120D/pd_test" 2>/dev/null)" = "PENDING_DEL_PASS" ]; then
-  ok "DC120-3 待删核心表驱动 + 连删压测全过（值键控三态/定序/连删模拟/再水化登记序对账）"
+# DC120-3 核心行为表驱动 + 连删压测：Phase 4 消融批改判（2026-12-07）——
+# commitVerdict/latestId/registrationOrder 本体下沉 core recycle 单源、Swift 只留
+# FFI 签名门面，宿主抽段表驱动退役；行为表（值键控三态/最近篇定序/登记序/
+# 连删 stale 负对照）迁 core recycle 单测 + FFI recycle_ffi_contract 双跑。
+# 本锁改判为门面委托 census + 实现残留负对照：四 FFI 调用在位、旧实现形
+# （marks.max / marks.sorted / registeredAt == armedAt）在 PendingDeletion
+# 文件零残留，任一复活即红。
+DC120COUT=$(python3 - "$PDCORE" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+for needle in ["recycleCommitVerdict(", "recycleLatestId(",
+               "recycleRegistrationOrder(", "recycleAutopurgePlan(",
+               "static func commitVerdict(", "static func latestId(",
+               "static func registrationOrder("]:
+    if needle not in src:
+        problems.append("facade missing: " + needle)
+for dead in ["marks.max", "marks.sorted",
+             "registeredAt == armedAt"]:
+    if dead in src:
+        problems.append("implementation residue: " + dead)
+if problems:
+    print("DC120-3 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("DC120-3 OK")
+PYEOF
+)
+if [ "$DC120COUT" = "DC120-3 OK" ]; then
+  ok "DC120-3 待删核心 FFI 门面委托 + 实现零残留（行为表迁 core/FFI cargo 双跑）"
 else
-  bad "DC120-3 待删核心表驱动失败（swiftc=$SWIFTC116，详见编译/运行输出）"
-  sed 's/^/    DC120-3: /' "$DC120D/err.log" | head -5
-  "$DC120D/pd_test" 2>/dev/null | sed 's/^/    DC120-3: /' | head -5
+  bad "DC120-3 待删核心门面漂移：$DC120COUT"
 fi
-rm -rf "$DC120D"
 # DC120-4 构建接线：新文件 69 遍（各遍清单+ 自有 primary 遍；合流对账：B15 home 遍登记后 56→57；B16
 # imgviews 遍登记后57→58；单删根治批 homerows 遍登记后
 # DC120-4 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。

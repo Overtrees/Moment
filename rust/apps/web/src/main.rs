@@ -6,7 +6,6 @@
 
 mod backup;
 mod blocks;
-mod countfmt;
 mod diag;
 mod dualwatch;
 mod editor;
@@ -26,6 +25,13 @@ mod timeutil;
 mod warmup;
 mod weather;
 mod wiki;
+
+/// 折叠计数缩写门面（Phase 4 消融批）：规则本体在
+/// core fmt::compact_for（iOS 经 FFI 同源），此处只
+/// 取 i18n 当前生效码一行转调；旧 countfmt.rs 整删。
+fn compact_count(n: u64) -> String {
+    moment_core::fmt::compact_for(n, &i18n::current())
+}
 
 use dioxus::prelude::*;
 use std::collections::HashSet;
@@ -3491,7 +3497,7 @@ fn App() -> Element {
                                                         class: "card-expand-wrapper",
                                                         list::MemoRow {
                                                             memo: sub[0].clone(),
-                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &countfmt::compact(total as u64))])),
+                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &compact_count(total as u64))])),
                                                             on_open: {
                                                                 let fold_key = fold_key.clone();
                                                                 move |mid: String| {

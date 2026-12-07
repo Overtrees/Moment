@@ -415,6 +415,22 @@ fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
+    typealias FfiType = Int64
+    typealias SwiftType = Int64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int64, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -1215,6 +1231,30 @@ extension FfiError: Foundation.LocalizedError {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionInt64: FfiConverterRustBuffer {
+    typealias SwiftType = Int64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -1234,6 +1274,82 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceInt64: FfiConverterRustBuffer {
+    typealias SwiftType = [Int64]
+
+    public static func write(_ value: [Int64], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterInt64.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Int64] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Int64]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterInt64.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+/**
+ * 折叠计数缩写单源直出（Phase 4 消融批）：core
+ * `fmt::compact_for` 为唯一实现——Web 经 i18n 门面
+ * 直调 core，原生 ExpandCountCore 改经本函数消费。
+ * 未知语言码回 zh-CN（与旧双端同判）。
+ */
+public func compactFor(n: UInt64, lang: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_compact_for(
+        FfiConverterUInt64.lower(n),
+        FfiConverterString.lower(lang),$0
+    )
+})
+}
+/**
+ * 字节数格式单源直出（Phase 4 消融批）：core
+ * `fmt::format_bytes` 为唯一实现——Web 直调 core，
+ * 原生 ExportFormat.bytes 改经本函数消费。
+ */
+public func formatBytes(n: UInt64) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_format_bytes(
+        FfiConverterUInt64.lower(n),$0
+    )
+})
 }
 /**
  * 公式内容启发式单源直出（重构 C1）：core
@@ -1292,6 +1408,66 @@ public func mdParseJson(text: String) -> String {
 })
 }
 /**
+ * 回收自动清理计划单源直出（Phase 4 消融批）：core
+ * `recycle::autopurge_plan` 为唯一实现（阈值 30 天
+ * 严格大于、开关关为空、计划序 = 登记序）。ids/ats
+ * 为标记集平行数组，返回到期 id 数组（登记序）。
+ */
+public func recycleAutopurgePlan(enabled: Bool, ids: [String], ats: [Int64], nowMs: Int64) -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_recycle_autopurge_plan(
+        FfiConverterBool.lower(enabled),
+        FfiConverterSequenceString.lower(ids),
+        FfiConverterSequenceInt64.lower(ats),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+/**
+ * 回收定删裁定单源直出（Phase 4 消融批）：core
+ * `recycle::commit_verdict` 为唯一实现——Web 直调
+ * core，原生 PendingDeletionCore.commitVerdict 改经
+ * 本函数消费。返回 "commit" / "absent" / "stale"。
+ */
+public func recycleCommitVerdict(registeredAt: Int64?, armedAt: Int64) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_recycle_commit_verdict(
+        FfiConverterOptionInt64.lower(registeredAt),
+        FfiConverterInt64.lower(armedAt),$0
+    )
+})
+}
+/**
+ * 回收最近一篇单源直出（Phase 4 消融批）：core
+ * `recycle::latest_id_marks` 为唯一实现。ids/ats 为
+ * 标记集的平行数组（同长、同序对应），返回最近一
+ * 篇 id（空集 None）；同值取 id 升序首。
+ */
+public func recycleLatestId(ids: [String], ats: [Int64]) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_recycle_latest_id(
+        FfiConverterSequenceString.lower(ids),
+        FfiConverterSequenceInt64.lower(ats),$0
+    )
+})
+}
+/**
+ * 回收登记序单源直出（Phase 4 消融批）：core
+ * `recycle::registration_order_marks` 为唯一实现。
+ * ids/ats 为标记集平行数组，返回登记序（atMs 升
+ * 序、同值 id 升序）的 JSON 数组 `[[id, atMs], …]`
+ * （保重复 id 的逐条时刻，不经 id 回查丢形）；序列
+ * 化失败回 "[]"。
+ */
+public func recycleRegistrationOrder(ids: [String], ats: [Int64]) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_recycle_registration_order(
+        FfiConverterSequenceString.lower(ids),
+        FfiConverterSequenceInt64.lower(ats),$0
+    )
+})
+}
+/**
  * 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
  * href 过 moment_core::safe_http_url（blocks.rs 六处消费），
  * 原生长按/点按链接此前直接交 UIApplication.open——协议
@@ -1337,6 +1513,12 @@ private var initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_compact_for() != 58717) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_format_bytes() != 50412) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_looks_like_math_expression() != 21206) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1347,6 +1529,18 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_recycle_commit_verdict() != 33558) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_recycle_latest_id() != 45635) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_recycle_registration_order() != 33217) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {

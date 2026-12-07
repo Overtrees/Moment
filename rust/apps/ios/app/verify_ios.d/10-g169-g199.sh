@@ -1127,6 +1127,7 @@ ffi = rd("../../../crates/ffi/src/lib.rs")
 storage = rd("../../../crates/storage/src/lib.rs")
 bindings = rd("../bindings/moment_ffi.swift")
 web_recycle = rd("../../web/src/recycle.rs")
+core_recycle = rd("../../../crates/core/src/recycle.rs")
 web_main = rd("../../web/src/main.rs")
 web_persist = rd("../../web/src/persist.rs")
 problems = []
@@ -1180,11 +1181,26 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
                           encoding="utf-8"))
     miss = [k for k in keys if k not in pack]
     need("RP218-6 lang:" + code, not miss)
-# RP218-7 Web 同规：阈值/纯核/执行/挂点/尺寸面
-need("RP218-7 web-threshold",
-     "AUTOPURGE_THRESHOLD_MS: i64 = 30 * 86_400_000" in web_recycle)
-need("RP218-7 web-plan", "pub fn autopurge_plan" in web_recycle
-     and "pub fn recycle_footprint" in web_recycle)
+# RP218-7 Web 同规：Phase 4 消融批改判（2026-12-07）——
+# 阈值/计划/占用纯核下沉 core recycle 单源，Web 只再
+# 出口、Swift 只 FFI 门面；负对照：Web/Swift 任一侧
+# 复活实现体（fn autopurge_plan 定义 / marks.sorted /
+# marks.max）即红。执行/挂点/尺寸面判据不变。
+need("RP218-7 core-threshold",
+     "AUTOPURGE_THRESHOLD_MS: i64 = 30 * 86_400_000" in core_recycle)
+need("RP218-7 core-plan", "pub fn autopurge_plan" in core_recycle
+     and "pub fn recycle_footprint" in core_recycle)
+need("RP218-7 web-reexport",
+     "pub(crate) use moment_core::recycle::{" in web_recycle
+     and "fn autopurge_plan(" not in web_recycle
+     and "fn recycle_footprint(" not in web_recycle)
+need("RP218-7 swift-ffi-facade",
+     "recycleAutopurgePlan(" in core
+     and "recycleCommitVerdict(" in core
+     and "recycleLatestId(" in core
+     and "recycleRegistrationOrder(" in core
+     and "marks.sorted" not in core
+     and "marks.max" not in core)
 need("RP218-7 web-exec", "pub fn autopurge_at_launch" in web_recycle
      and "autopurge check enabled=" in web_recycle)
 need("RP218-7 web-hook", "recycle::autopurge_at_launch" in web_main)
@@ -1200,26 +1216,26 @@ if [ "$RP218OUT" = "RP218 OK" ]; then
 else
   bad "RP218 结构漂移：$RP218OUT"
 fi
-# RP218-8 纯核表驱动（宿主 swiftc 编译MomentPendingDeletion.swift + 内嵌断言体真跑）：到期边界（恰
-# 30 天整不算、+1ms 到期）/ 关开关空计划 / 计划登记序 / 引用普查 / 占用独占口径 /
+# RP218-8 纯核表驱动（宿主 swiftc 编译MomentPendingDeletion.swift + 内嵌断言体真跑）：引用普查 / 占用独占口径 /
 RP218D=$(mktemp -d)
 cat > "$RP218D/main.swift" <<'RPEOF'
 import Foundation
 var failures = 0
 func check(_ c: Bool, _ n: String) { if !c { failures += 1; print("FAIL \(n)") } }
-let day: Int64 = 86_400_000
-let now: Int64 = 100 * day
-check(PendingDeletionCore.autopurgePlan(enabled: true,
-    marks: [(id: "edge", atMs: now - 30 * day)], nowMs: now).isEmpty, "edge 30d not due")
-check(PendingDeletionCore.autopurgePlan(enabled: true,
-    marks: [(id: "due", atMs: now - 30 * day - 1)], nowMs: now) == ["due"], "30d+1ms due")
-check(PendingDeletionCore.autopurgePlan(enabled: true,
-    marks: [(id: "fresh", atMs: now - day)], nowMs: now).isEmpty, "fresh not due")
-check(PendingDeletionCore.autopurgePlan(enabled: false,
-    marks: [(id: "due", atMs: 0)], nowMs: now).isEmpty, "disabled empty plan")
-check(PendingDeletionCore.autopurgePlan(enabled: true,
-    marks: [(id: "b", atMs: 10), (id: "a", atMs: 10), (id: "c", atMs: 5)],
-    nowMs: now) == ["c", "a", "b"], "plan registration order")
+// Phase 4 消融批改判：autopurgePlan 本体入 core、
+// Swift 为 FFI 门面，宿主抽段编译面只余保留登记的
+// collectRefs/footprint；到期边界/开关/计划序行为表
+// 迁 core recycle 单测 + FFI recycle_ffi_contract。
+// 下四桩仅为宿主链接缝（门面符号在位即可编译），
+// 本表不调用、不冒充行为证据。
+func recycleCommitVerdict(registeredAt: Int64?,
+    armedAt: Int64) -> String { "absent" }
+func recycleLatestId(ids: [String],
+    ats: [Int64]) -> String? { nil }
+func recycleRegistrationOrder(ids: [String],
+    ats: [Int64]) -> String { "[]" }
+func recycleAutopurgePlan(enabled: Bool, ids: [String],
+    ats: [Int64], nowMs: Int64) -> [String] { [] }
 let raw: [String: Any] = ["doc": [["attrs": ["fileId": "f1"]],
     ["attrs": ["items": [["fileId": "f2"], "f3"]]],
     ["bg": ["fileId": ""]]]]
@@ -1252,7 +1268,7 @@ if [ -n "$SWIFTC218" ] \
    && "$SWIFTC218" -O -o "$RP218D/core_test" \
         "MomentPendingDeletion.swift" "$RP218D/main.swift" 2>"$RP218D/err.log" \
    && [ "$("$RP218D/core_test" 2>/dev/null)" = "RP_CORE_PASS" ]; then
-  ok "RP218-8 纯核表驱动全过（到期边界/开关/登记序/普查/占用口径/内容载荷面）"
+  ok "RP218-8 纯核表驱动全过（普查/占用口径/内容载荷面；autopurge 边界表迁 core/FFI cargo）"
 else
   bad "RP218-8 纯核表驱动失败（swiftc=$SWIFTC218）"
   sed 's/^/    RP218-8: /' "$RP218D/err.log" | head -5

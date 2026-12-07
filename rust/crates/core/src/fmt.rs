@@ -1,17 +1,35 @@
-//! 折叠计数缩写（fix_expand_count_format_20261203，用户
-//! 2026-12-03 定案）：首页时间流分组折叠态「展开 N 条」的
-//! N 单点格式化，与原生 ExpandCountCore
-//! （MomentHomeRows.swift）逐项同义、全仓只此一份。
-//! 规则：缩写恒保留 1 位小数（绝不两位）、整数部分最多
-//! 3 位、再大跳下一单位；四舍五入（半进、整数算术无浮
-//! 点误差）；单位按语言自动——中文 万/亿、日 万/億、
-//! 韩 만/억 系（×10⁴ 档、<10000 原样整数），英文 k/M
-//! 系（×10³ 档、<1000 原样整数）。跳档一径：某档四舍
-//! 五入后整数部分 ≥1000（4 位）即升档重算（999.95k
-//! →1.0M、999.9万+→亿）。边界集由本文件单测与
-//! verify_rustweb §65 锁。
+//! 数字格式化单源（Phase 4 消融批，2026-12-07）：
+//! format_bytes 此前 Web recycle/export 两份 + iOS
+//! ExportFormat.bytes 一份；compact_for 此前 Web
+//! countfmt.rs 与 iOS ExpandCountCore 各一份。现唯一
+//! 实现在此，Web 直调、iOS 经 FFI 消费。行为等价证
+//! 据：countfmt 边界表与 format_bytes 阈值表随迁本
+//! 文件金值保全，另补舍入边界与负对照扫掠。
 
-use crate::i18n;
+/// 字节数格式：<1KB 原数 B、<1MB 一位小数 KB、其
+/// 余一位小数 MB（与旧 Web/iOS 三份同规；舍入为
+/// Rust `{:.1}` 与 Swift `%.1f` 同为最近偶数舍入，
+/// 边界金值见单测）。
+pub fn format_bytes(n: u64) -> String {
+    if n < 1024 {
+        format!("{n} B")
+    } else if n < 1024 * 1024 {
+        format!("{:.1} KB", n as f64 / 1024.0)
+    } else {
+        format!("{:.1} MB", n as f64 / (1024.0 * 1024.0))
+    }
+}
+
+// ── 折叠计数缩写（fix_expand_count_format_20261203，
+// 用户 2026-12-03 定案）：首页时间流分组折叠态「展
+// 开 N 条」的 N 单点格式化。规则：缩写恒保留 1 位小
+// 数（绝不两位）、整数部分最多 3 位、再大跳下一单
+// 位；四舍五入（半进、整数算术无浮点误差）；单位
+// 按语言自动——中文 万/亿、日 万/億、韩 만/억 系
+// （×10⁴ 档、<10000 原样整数），英文 k/M 系（×10³
+// 档、<1000 原样整数）。跳档一径：某档四舍五入后
+// 整数部分 ≥1000（4 位）即升档重算（999.95k
+// →1.0M、999.9万+→亿）。
 
 const ZH_CN: &[(u64, &str)] = &[
     (1, ""),
@@ -57,7 +75,7 @@ fn table(lang: &str) -> (&'static [(u64, &'static str)], u64) {
     }
 }
 
-/// 纯函数本体（语言码入参，单测表驱动面）。
+/// 折叠计数缩写纯函数（语言码入参，单测表驱动面）。
 pub fn compact_for(n: u64, lang: &str) -> String {
     let (steps, plain_below) = table(lang);
     if n < plain_below {
@@ -83,14 +101,26 @@ pub fn compact_for(n: u64, lang: &str) -> String {
     }
 }
 
-/// 消费面门面：语言取 i18n 当前生效码。
-pub fn compact(n: u64) -> String {
-    compact_for(n, &i18n::current())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::compact_for;
+    use super::{compact_for, format_bytes};
+
+    #[test]
+    fn format_bytes_thresholds() {
+        assert_eq!(format_bytes(0), "0 B");
+        assert_eq!(format_bytes(1), "1 B");
+        assert_eq!(format_bytes(1023), "1023 B");
+        assert_eq!(format_bytes(1024), "1.0 KB");
+        assert_eq!(format_bytes(1536), "1.5 KB");
+        assert_eq!(format_bytes(1024 * 1024 - 1), "1024.0 KB");
+        assert_eq!(format_bytes(1024 * 1024), "1.0 MB");
+        assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 MB");
+        // 舍入边界（最近偶数）：1.25KB→1.2、1.75KB→1.8，
+        // 与 Swift %.1f 同判（旧 iOS 实现金值对照）。
+        assert_eq!(format_bytes(1280), "1.2 KB");
+        assert_eq!(format_bytes(1792), "1.8 KB");
+        assert_eq!(format_bytes(2560), "2.5 KB");
+    }
 
     fn eq(lang: &str, n: u64, want: &str) {
         assert_eq!(compact_for(n, lang), want, "{lang} {n}");
@@ -112,6 +142,9 @@ mod tests {
         eq("zh-CN", 100000000, "1.0亿");
         eq("zh-CN", 123456789, "1.2亿");
         eq("zh-CN", 999999999, "10.0亿");
+        // 未知码回 zh-CN（与原生同判）。
+        eq("fr-FR", 123456, "12.3万");
+        eq("", 9999, "9999");
     }
 
     #[test]

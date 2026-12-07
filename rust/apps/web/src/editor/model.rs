@@ -759,13 +759,9 @@ pub(super) fn restore_focus(
 /// 才重算——结果与逐次现算逐字一致（顺序、标题、命中集
 /// 均不变），Diag 的 backlinks log_once 同口径保留。
 fn wiki_source_fingerprint(memo: &moment_core::model::Memo) -> u64 {
-    fn hash_bytes(mut h: u64, bytes: &[u8]) -> u64 {
-        for &b in bytes {
-            h ^= b as u64;
-            h = h.wrapping_mul(0x100000001b3);
-        }
-        h
-    }
+    // 流式 FNV 本体在 core hash 单源（Phase 4 消融
+    // 批），此处只按 wiki 源口径逐段续喂。
+    use moment_core::hash::fnv1a_64_update as hash_bytes;
     fn walk(node: &Node, h: &mut u64, first: &mut bool) {
         // 与 wiki::collect_wiki_source 同口径：code 类节点
         // 整棵子树跳过（其文本不进源文本、不入指纹）。判定
@@ -789,7 +785,7 @@ fn wiki_source_fingerprint(memo: &moment_core::model::Memo) -> u64 {
             }
         }
     }
-    let mut h: u64 = 0xcbf29ce484222325;
+    let mut h: u64 = moment_core::hash::FNV1A_64_OFFSET;
     let mut first = true;
     for block in &memo.doc {
         walk(block, &mut h, &mut first);

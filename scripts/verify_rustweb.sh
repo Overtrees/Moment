@@ -2422,23 +2422,39 @@ for token in ("UNDO_WINDOW_MS", "arm_purge",
 if re.search(r"\bpending_del\b", all_src):
     bad("旧撤销窗残留: pending_del 信号")
 
-# 纯核心与漏斗单点：各恰一定义（recycle.rs 内），
-# 定删出口全局唯一（commit 内的 retain 删行恰一处）。
-for fn in ("pub(crate) fn commit_verdict(", "pub(crate) fn recycle_entries(",
-           "pub(crate) fn registration_order(", "pub(crate) fn latest_pending_id(",
-           "pub(crate) fn recycle_count(", "pub(crate) fn orphan_attachment_ids(",
-           "pub(crate) fn soft_delete_memo(", "pub(crate) fn restore_pending_deletion(",
+# 纯核心与漏斗单点：Phase 4 消融批改判（2026-12-07）——
+# 纯簇本体下沉 core recycle.rs 单源（各恰一定义、Web
+# 侧零实现残留、只保名再出口），漏斗/执行面仍在 Web
+# recycle.rs 各恰一定义；定删出口全局唯一（commit 内
+# 的 retain 删行恰一处）。负对照：任一纯函数在 Web
+# recycle.rs 复活定义、或 core 定义缺失/重复，即红。
+core_rec = open(os.path.join(web, "..", "..", "crates", "core",
+                             "src", "recycle.rs"),
+                encoding="utf-8").read()
+for fn in ("pub fn commit_verdict(", "pub fn recycle_entries(",
+           "pub fn registration_order(", "pub fn latest_pending_id(",
+           "pub fn recycle_count(", "pub fn orphan_attachment_ids(",
+           "pub fn prune_manifest(", "pub fn autopurge_plan(",
+           "pub fn recycle_footprint(", "pub fn collect_memo_refs("):
+    if core_rec.count(fn) != 1:
+        bad("core recycle.rs 纯核心 %s != 1" % fn)
+    if ("fn " + fn.split("fn ", 1)[1]) in rec:
+        bad("Web recycle.rs 纯核心实现残留: %s" % fn)
+if "pub(crate) use moment_core::recycle::{" not in rec:
+    bad("Web recycle.rs 未保名再出口 moment_core::recycle")
+for fn in ("pub(crate) fn soft_delete_memo(", "pub(crate) fn restore_pending_deletion(",
            "pub(crate) fn commit_pending_deletion("):
     if rec.count(fn) != 1:
-        bad("recycle.rs 核心/漏斗入口 %s != 1" % fn)
+        bad("recycle.rs 漏斗入口 %s != 1" % fn)
 if rec.count("backup.memos.retain(") != 1:
     bad("定删删行点 != 1（漏斗外不得有第二真删点）")
 if "UNDO_TOAST_MS" not in rec:
     bad("toast 呈现常量 UNDO_TOAST_MS 缺失（呈现节奏单点）")
-# 普查面：类型化遍历单点（整库序列化往返普查禁入
-# ——§8 实测约 15 KB 且每次定删整库双序列化）。
-if "fn collect_memo_refs(" not in rec or "fn collect_node_refs(" not in rec:
-    bad("类型化普查 collect_memo_refs/collect_node_refs 缺失")
+# 普查面：类型化遍历单点随纯簇入 core（整库序列化
+# 往返普查禁入——§8 实测约 15 KB 且每次定删整库双
+# 序列化）。
+if "fn collect_memo_refs(" not in core_rec or "fn collect_node_refs(" not in core_rec:
+    bad("类型化普查 collect_memo_refs/collect_node_refs 缺失（core）")
 for pat in ("to_string(remaining)", "to_value(remaining)", "to_string(&backup)", "to_value(&backup)"):
     if pat in rec:
         bad("普查整库序列化往返残留: %s" % pat)
@@ -2510,7 +2526,7 @@ for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-row {", ".re
         bad("panels.css 回收页类缺失: %s" % cls)
 
 if not fail:
-    print("✓ §46 回收页两态模型：旧窗零残留 + 核心/漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
+    print("✓ §46 回收页两态模型：旧窗零残留 + 纯核心 core 单源/Web 零残留再出口 + 漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -3734,10 +3750,13 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 65) 折叠计数缩写格式化锁（fix_expand_count_format_20261203；节号沿革：
-# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） ---
+# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） --
 # 机制锁（判据见 docs/reports/fix_expand_count_format_20261203.md）：
-# ① countfmt.rs 单点（compact_for 纯函数 + compact 门面走 i18n::current）；
-# ③ 边界集单测表在位（五语逐值锚 + 负对照扫掠函数）——实跑归 cargo test
+# Phase 4 消融批改判（2026-12-07）：规则本体下沉 core fmt::compact_for
+# 单源（iOS ExpandCountCore 经 FFI 同源），Web countfmt.rs 整删、只留
+# main compact_count 一行门面取 i18n 码；边界集单测表迁 core fmt。
+# 负对照：countfmt.rs 复活 / compact_for 在 Web src 复活定义 / 门面
+# 绕开 i18n::current 任一即红。
 echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
 gate python3 - "$WEB" <<'PYEOF'
 import sys, os
@@ -3748,29 +3767,27 @@ def bad(msg):
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
-cf_path = os.path.join(web, "src/countfmt.rs")
-if not os.path.exists(cf_path):
-    bad("src/countfmt.rs 缺失")
-    cf = ""
-else:
-    cf = read("src/countfmt.rs")
+if os.path.exists(os.path.join(web, "src/countfmt.rs")):
+    bad("src/countfmt.rs 残留（Phase 4 已整删）")
 main = read("src/main.rs")
-
-if "pub fn compact_for" not in cf or "pub fn compact(" not in cf:
-    bad("countfmt.rs 单点函数缺失（compact_for/compact）")
-if "i18n::current()" not in cf:
-    bad("countfmt.rs 门面未走 i18n::current()")
-if "mod countfmt;" not in main:
-    bad("main.rs 未注册 mod countfmt")
-if 'countfmt::compact(total as u64)' not in main:
-    bad("main.rs list.expand_n 消费点未改走 countfmt::compact")
+core_fmt = open(os.path.join(web, "..", "..", "crates", "core",
+                             "src", "fmt.rs"),
+                encoding="utf-8").read()
+if core_fmt.count("pub fn compact_for(") != 1:
+    bad("core fmt compact_for 定义 != 1")
+if "moment_core::fmt::compact_for(n, &i18n::current())" not in main:
+    bad("main.rs compact_count 门面未走 core+i18n::current()")
+if "mod countfmt;" in main:
+    bad("main.rs mod countfmt 残留")
+if 'compact_count(total as u64)' not in main:
+    bad("main.rs list.expand_n 消费点未改走 compact_count")
 if '("n", &total.to_string())' in main:
     bad("main.rs expand_n 旧裸串 total.to_string() 残留")
 for anchor in ('"12.3万"', '"123.5k"', '"1.0M"', "999950",
                "negative_shape_sweep"):
-    if anchor not in cf:
-        bad("countfmt.rs 边界集单测锚缺失: %s" % anchor)
-# 单点守恒：compact_for 定义全仓恰一（src 全域）。
+    if anchor not in core_fmt:
+        bad("core fmt 边界集单测锚缺失: %s" % anchor)
+# 单点守恒：compact_for 定义 Web src 全域零残留。
 hits = []
 for root, _dirs, files in os.walk(os.path.join(web, "src")):
     for fn in files:
@@ -3778,10 +3795,10 @@ for root, _dirs, files in os.walk(os.path.join(web, "src")):
             p = os.path.join(root, fn)
             if "fn compact_for" in open(p, encoding="utf-8").read():
                 hits.append(os.path.relpath(p, web))
-if hits != ["src/countfmt.rs"]:
-    bad("compact_for 定义点漂移: %s" % hits)
+if hits:
+    bad("compact_for Web 定义残留: %s" % hits)
 if not fail:
-    print("✓ §65 折叠计数：countfmt.rs 单点（compact_for+门面）/ main.rs 注册+消费改走+旧裸串零残留 / 边界集单测表在位 / 定义全仓恰一")
+    print("✓ §65 折叠计数：core fmt 单源（compact_for 恰一+边界表）/ Web countfmt 整删零残留 / main 门面+消费改走+旧裸串零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 66) 列表卡面文本选择三件套锁（fix_multiselect_text_selection_

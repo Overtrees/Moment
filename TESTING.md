@@ -57,6 +57,16 @@ I1 新增 editor_session 会话转移景）。
 （scope 负测全集，CI 跑）；Swift 面 scope 负测待
 iOS 场景补。账见
 `docs/reports/refactor_behavior_wc_20261207.md`。
+Phase 4 消融批（2026-12-07）：回收/fmt/base64/fnv
+纯逻辑单源入 core，行为表随迁 core 单测 + FFI 契约
+测双跑（recycle_ffi_contract / fmt_ffi_contract）；
+verify_rustweb §46/§65、ios [120] DC120-3/[218]
+RP218/[222] CF222 改判锁 core 定义恰一 + 端侧门面
+委托 + 实现零残留（负对照：旧实现形复活即红），宿
+主抽段表驱动只余保留登记的 collectRefs/footprint
+与 HomeRows 派生面（FFI 链接桩仅链接缝、不作行为
+证据）。账见
+`docs/reports/refactor_phase4_ablation_20261207.md`。
 CI 门禁合并去重（Phase2/W-d，2026-12-07）：同一判据
 在 CI 只跑一处，本地单跑任一门仍全跑。① i18n 深检
 （`scripts/i18n_deep_check.py`）：CI 由 verify_rustweb

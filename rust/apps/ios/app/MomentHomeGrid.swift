@@ -987,8 +987,8 @@ extension ListView {
 }
 
 /// 折叠计数缩写门面：语言取 LangStore 当前生效
-/// 码，规则本体在 MomentHomeRows.swift 的
-/// ExpandCountCore 纯核心。门面随消费方置本
+/// 码，规则本体在 core fmt 单源（ExpandCountCore
+/// 经 FFI 消费）。门面随消费方置本
 /// 文件（HomeRows 整文件宿主编译须自含、不得
 /// 见 LangStore——SD141-4 契约）。
 enum ExpandCount {

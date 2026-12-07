@@ -3,8 +3,10 @@
 //! 格式逐字节沿用现网块 JSON + ZIP 备份，不新造格式。
 
 pub mod backup;
+pub mod base64;
 pub mod backup_zip;
 pub mod escape;
+pub mod fmt;
 pub mod hash;
 pub mod inline_editor;
 pub mod inline_html;
@@ -13,13 +15,14 @@ pub mod md;
 pub mod merge;
 pub mod migrate;
 pub mod model;
+pub mod recycle;
 pub mod save_gen;
 pub mod slash_spec;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
 pub use escape::{escape_attr, escape_text};
-pub use hash::{fnv1a_64, library_hash};
+pub use hash::{fnv1a_64, fnv1a_64_update, library_hash, FNV1A_64_OFFSET};
 pub use backup_zip::{
     read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
     AttachmentSource, BackupPackage, BackupStats, BackupZipError, BackupZipWriter,

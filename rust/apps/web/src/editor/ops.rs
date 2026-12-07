@@ -1415,36 +1415,6 @@ pub(super) fn op_paste_card(
     Some(card_id)
 }
 
-/// 极小 base64 解码（粘贴图片字节通路；无第三方依赖）。
-pub(super) fn b64_decode(s: &str) -> Vec<u8> {
-    let mut table = [255u8; 256];
-    for (i, c) in b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-        .iter()
-        .enumerate()
-    {
-        table[*c as usize] = i as u8;
-    }
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let mut acc: u32 = 0;
-    let mut nbits = 0u32;
-    for &b in s.as_bytes() {
-        if b == b'=' {
-            break;
-        }
-        let v = table[b as usize];
-        if v == 255 {
-            continue;
-        }
-        acc = (acc << 6) | v as u32;
-        nbits += 6;
-        if nbits >= 8 {
-            nbits -= 8;
-            out.push((acc >> nbits) as u8);
-        }
-    }
-    out
-}
-
 /// 单块光标处的多行纯文本粘贴（桥 pasteText）：首行并入
 /// 当前块保其类型，中间行各成新段，末行带上光标后的原内
 /// 容，当前块 DOM 由 dom_set 回写对齐。与跨块选区替换的

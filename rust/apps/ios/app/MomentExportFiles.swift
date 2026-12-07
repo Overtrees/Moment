@@ -148,17 +148,15 @@ enum ExportFiles {
     }
 }
 
-/// 导出格式工具（Web formatBytes / export_filename
-/// 口径）。
+/// 导出格式工具（export_filename 口径；bytes 规则
+/// Phase 4 消融批下沉 core fmt 单源、经 FFI 消费，
+/// Web 直调同一 core 实现）。
 enum ExportFormat {
     static func bytes(_ n: Int) -> String {
-        if n < 1024 { return "\(n) B" }
-        if n < 1024 * 1024 {
-            return String(format: "%.1f KB",
-                          Double(n) / 1024.0)
-        }
-        return String(format: "%.1f MB",
-                      Double(n) / (1024.0 * 1024.0))
+        // 负值防御与旧实现同判（<1024 原数 B）；非负
+        // 全走 core 单源。
+        if n < 0 { return "\(n) B" }
+        return formatBytes(n: UInt64(n))
     }
 
     /// 导出文件名（Web export_filename 口径：非法

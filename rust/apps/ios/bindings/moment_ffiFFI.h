@@ -396,6 +396,16 @@ void uniffi_moment_ffi_fn_method_momentlibrary_upsert_memo_json(void*_Nonnull pt
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_validate_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
+RustBuffer uniffi_moment_ffi_fn_func_compact_for(uint64_t n, RustBuffer lang, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
+RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t n, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 int8_t uniffi_moment_ffi_fn_func_looks_like_math_expression(RustBuffer expr, RustCallStatus *_Nonnull out_status
@@ -414,6 +424,26 @@ int8_t uniffi_moment_ffi_fn_func_md_is_block_preview(RustBuffer text, RustCallSt
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_PARSE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_PARSE_JSON
 RustBuffer uniffi_moment_ffi_fn_func_md_parse_json(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
+RustBuffer uniffi_moment_ffi_fn_func_recycle_autopurge_plan(int8_t enabled, RustBuffer ids, RustBuffer ats, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_COMMIT_VERDICT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_COMMIT_VERDICT
+RustBuffer uniffi_moment_ffi_fn_func_recycle_commit_verdict(RustBuffer registered_at, int64_t armed_at, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_LATEST_ID
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_LATEST_ID
+RustBuffer uniffi_moment_ffi_fn_func_recycle_latest_id(RustBuffer ids, RustBuffer ats, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_REGISTRATION_ORDER
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_REGISTRATION_ORDER
+RustBuffer uniffi_moment_ffi_fn_func_recycle_registration_order(RustBuffer ids, RustBuffer ats, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_URL
@@ -707,6 +737,18 @@ void ffi_moment_ffi_rust_future_free_void(uint64_t handle
 void ffi_moment_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
+uint16_t uniffi_moment_ffi_checksum_func_compact_for(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_FORMAT_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_FORMAT_BYTES
+uint16_t uniffi_moment_ffi_checksum_func_format_bytes(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 uint16_t uniffi_moment_ffi_checksum_func_looks_like_math_expression(void
@@ -728,6 +770,30 @@ uint16_t uniffi_moment_ffi_checksum_func_md_is_block_preview(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 uint16_t uniffi_moment_ffi_checksum_func_md_parse_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_AUTOPURGE_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_AUTOPURGE_PLAN
+uint16_t uniffi_moment_ffi_checksum_func_recycle_autopurge_plan(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_COMMIT_VERDICT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_COMMIT_VERDICT
+uint16_t uniffi_moment_ffi_checksum_func_recycle_commit_verdict(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_LATEST_ID
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_LATEST_ID
+uint16_t uniffi_moment_ffi_checksum_func_recycle_latest_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_REGISTRATION_ORDER
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_REGISTRATION_ORDER
+uint16_t uniffi_moment_ffi_checksum_func_recycle_registration_order(void
     
 );
 #endif

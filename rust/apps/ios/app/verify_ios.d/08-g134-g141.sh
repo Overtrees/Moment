@@ -1902,6 +1902,10 @@ fi
 SD141D=$(mktemp -d)
 cat > "$SD141D/main.swift" <<'SDEOF'
 import Foundation
+// Phase 4 消融批：ExpandCountCore 改 FFI 门面，整文件
+// 宿主编译需链接桩（仅链接缝，本表不调用、不冒充
+// 行为证据；计数表迁 core fmt/FFI cargo）。
+func compactFor(n: UInt64, lang: String) -> String { "" }
 var failures = 0
 func check(_ cond: Bool, _ name: String) {
     if !cond { failures += 1; print("FAIL \(name)") }

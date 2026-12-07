@@ -214,33 +214,8 @@ pub fn parse_data_uri_size(uri: &str) -> Option<(u32, u32)> {
     let rest = uri.strip_prefix("data:image/")?;
     let (_, b64) = rest.split_once(";base64,")?;
     let take = b64.len().min(1024) / 4 * 4;
-    let bytes = base64_decode_prefix(b64.get(..take)?)?;
+    let bytes = moment_core::base64::decode_prefix(b64.get(..take)?)?;
     parse_image_size(&bytes)
-}
-
-fn base64_decode_prefix(s: &str) -> Option<Vec<u8>> {
-    fn val(c: u8) -> Option<u32> {
-        match c {
-            b'A'..=b'Z' => Some((c - b'A') as u32),
-            b'a'..=b'z' => Some((c - b'a') as u32 + 26),
-            b'0'..=b'9' => Some((c - b'0') as u32 + 52),
-            b'+' => Some(62),
-            b'/' => Some(63),
-            // 填充只出现在完整串末尾（短串整体即夹具时
-            // 前缀里也会遇到）：按 0 解，多出的尾字节由
-            // 后续签名校验兜底，不影响头部解析。
-            b'=' => Some(0),
-            _ => None,
-        }
-    }
-    let mut out = Vec::with_capacity(s.len() / 4 * 3);
-    for quad in s.as_bytes().chunks_exact(4) {
-        let n = (val(quad[0])? << 18) | (val(quad[1])? << 12) | (val(quad[2])? << 6) | val(quad[3])?;
-        out.push((n >> 16) as u8);
-        out.push((n >> 8) as u8);
-        out.push(n as u8);
-    }
-    Some(out)
 }
 
 // ── 尺寸缓存（URL / fileId 双键，localStorage 持久）──
@@ -569,25 +544,11 @@ mod tests {
         // 字节即可定 IHDR）——直接由 png_bytes 现场编码
         // 等价断言走解析器：这里用手工拼的最小样本。
         let raw = png_bytes(48, 32);
-        let b64 = base64_encode(&raw);
+        let b64 = moment_core::base64::encode(&raw);
         let uri = format!("data:image/png;base64,{b64}");
         assert_eq!(parse_data_uri_size(&uri), Some((48, 32)));
         assert_eq!(parse_data_uri_size("data:image/png;base64,@@@"), None);
         assert_eq!(parse_data_uri_size("https://x/y.png"), None);
-    }
-
-    fn base64_encode(data: &[u8]) -> String {
-        const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut out = String::new();
-        for chunk in data.chunks(3) {
-            let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
-            let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
-            out.push(T[(n >> 18) as usize & 63] as char);
-            out.push(T[(n >> 12) as usize & 63] as char);
-            out.push(if chunk.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
-            out.push(if chunk.len() > 2 { T[n as usize & 63] as char } else { '=' });
-        }
-        out
     }
 
     #[test]

@@ -1394,18 +1394,6 @@ async fn handle_export(
     }
 }
 
-/// FNV-1a 64（镜像对账哈希：与 storage 侧 memo_hashes 同
-/// 族算法，对组装后的 memos_json 字节计算，Diag 与探针
-/// 两侧同口径复算即对账）。
-fn fnv1a64(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf29ce484222325;
-    for b in bytes {
-        h ^= *b as u64;
-        h = h.wrapping_mul(0x100000001b3);
-    }
-    h
-}
-
 /// 占用出口：导出当前 IDB 镜像（B-5，fix_b5_b8 报告）。
 /// 场景 = 本标签被另一标签独占、应用未加载：IDB 镜像是
 /// 同源共享的现行数据，本函数全程只读（组装走
@@ -1425,7 +1413,7 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
         diag::log("EXPORT", "mirror empty: no library in idb mirror yet");
         return Ok(None);
     };
-    let hash = fnv1a64(memos_json.as_bytes());
+    let hash = moment_core::fnv1a_64(memos_json.as_bytes());
     // 归一只在内存候选上做（与加载路径 normalize_stock_
     // value 同口径），坏篇隔离后严格解析；校验不过即失
     // 败，镜像原文一行不动。

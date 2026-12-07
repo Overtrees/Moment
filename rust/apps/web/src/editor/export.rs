@@ -509,32 +509,6 @@ fn export_gallery_ids(node: &Node) -> Vec<String> {
         .collect()
 }
 
-fn base64_encode(bytes: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let b = [
-            chunk[0] as u32,
-            *chunk.get(1).unwrap_or(&0) as u32,
-            *chunk.get(2).unwrap_or(&0) as u32,
-        ];
-        let n = (b[0] << 16) | (b[1] << 8) | b[2];
-        out.push(T[(n >> 18) as usize & 63] as char);
-        out.push(T[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 {
-            T[(n >> 6) as usize & 63] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            T[n as usize & 63] as char
-        } else {
-            '='
-        });
-    }
-    out
-}
-
 /// 收集文档引用的全部附件并解析为 data: URL（IDB 字节 +
 /// manifest 的 name/type）。缺失字节的附件不入表，渲染侧走
 /// 原版的占位/纯文本口径。
@@ -586,7 +560,7 @@ pub(crate) async fn collect_export_files(
             .unwrap_or("application/octet-stream")
             .to_string();
         if let Some(bytes) = crate::persist::get_attachment(&id).await {
-            let data_url = format!("data:{mime};base64,{}", base64_encode(&bytes));
+            let data_url = format!("data:{mime};base64,{}", moment_core::base64::encode(&bytes));
             out.insert(
                 id,
                 ExportFile {
@@ -909,18 +883,6 @@ pub(crate) fn merged_doc_to_html(
     )
 }
 
-/// 字节数格式（原版 formatBytes 口径）。
-fn format_bytes(bytes: usize) -> String {
-    let b = bytes as f64;
-    if bytes < 1024 {
-        format!("{bytes} B")
-    } else if bytes < 1024 * 1024 {
-        format!("{:.1} KB", b / 1024.0)
-    } else {
-        format!("{:.1} MB", b / (1024.0 * 1024.0))
-    }
-}
-
 /// 导出图片元素（原版 imageElement 口径）：无可用文件时是
 /// 「图片未能导出」占位。
 fn export_img_html(
@@ -1045,7 +1007,7 @@ fn export_file_card_html(
         .unwrap_or_else(|| crate::i18n::t("export.att_name"));
     let meta = f.map(|x| {
         if x.size > 0 {
-            format!("{} · {}", x.mime, format_bytes(x.size))
+            format!("{} · {}", x.mime, moment_core::fmt::format_bytes(x.size as u64))
         } else {
             x.mime.clone()
         }
