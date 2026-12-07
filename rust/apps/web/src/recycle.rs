@@ -476,9 +476,17 @@ pub fn autopurge_enabled() -> bool {
 }
 
 /// [218] 自动清理开关写数（"1"/"0" 形态，与 diag autodel 同）。
-pub fn set_autopurge_enabled(on: bool) {
-    if let Some(s) = pref_storage() {
-        let _ = s.set_item(AUTOPURGE_PREF_KEY, if on { "1" } else { "0" });
+/// 返回落盘回读是否与目标值一致：存储不可用、写失败或
+/// 回读不符均 false，调用方据此记 Diag 决策行（断点可
+/// 读，不静默吞写失败）。
+pub fn set_autopurge_enabled(on: bool) -> bool {
+    let want = if on { "1" } else { "0" };
+    match pref_storage() {
+        Some(s) => {
+            s.set_item(AUTOPURGE_PREF_KEY, want).is_ok()
+                && s.get_item(AUTOPURGE_PREF_KEY).ok().flatten().as_deref() == Some(want)
+        }
+        None => false,
     }
 }
 
@@ -915,28 +923,52 @@ pub(crate) fn RecycleBinView(
             div { class: "{content_class}",
                 div {
                     class: if is_selecting { "recycle-body selecting" } else { "recycle-body" },
-                    // [218] 概要卡：容量行 + 自动清理开关
-                    // （原生 summaryCard 同位同规，恒设）。
-                    div { class: "backup-card",
-                        if let Some((_, fp_bytes)) = *footprint.read() {
-                            div { class: "item-meta",
-                                "{i18n::tf(\"recycle.capacity\", &[(\"n\", &entry_count.to_string()), (\"size\", &format_bytes(fp_bytes))])}"
+                    // [218] 概要卡（用户 2026-12-07 裁定形态）：
+                    // 容量行、分隔线、自动清理行（右侧绿色
+                    // toggle，复用编辑器开关轨道/钮、开态走
+                    // --color-success 既有变量，作用域规则在
+                    // panels.css 回收节）、说明行。容量异步
+                    // 落定前占位「…」，行恒在不跳版。
+                    div { class: "backup-card recycle-summary-card",
+                        div { class: "recycle-capacity",
+                            {
+                                let size = match *footprint.read() {
+                                    Some((_, fp_bytes)) => format_bytes(fp_bytes),
+                                    None => "…".to_string(),
+                                };
+                                i18n::tf("recycle.capacity", &[("n", &entry_count.to_string()), ("size", &size)])
                             }
                         }
-                        label { class: "recycle-autopurge-row",
-                            span { "{i18n::t(\"recycle.autopurge\")}" }
-                            input {
-                                r#type: "checkbox",
-                                checked: *autopurge_on.read(),
-                                onchange: move |e| {
-                                    let on = e.checked();
+                        div { class: "about-div" }
+                        div { class: "set-row recycle-autopurge-row",
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{i18n::t(\"recycle.autopurge\")}" }
+                                }
+                            }
+                            button {
+                                class: "editor-column-toggle-track recycle-autopurge-toggle",
+                                role: "switch",
+                                aria_checked: "{*autopurge_on.read()}",
+                                aria_label: "{i18n::t(\"recycle.autopurge\")}",
+                                onclick: move |_| {
+                                    let from = *autopurge_on.read();
+                                    let on = !from;
                                     autopurge_on.set(on);
-                                    set_autopurge_enabled(on);
-                                    diag::log("RECYCLE", &format!("autopurge_toggle -> {}", if on { "on" } else { "off" }));
+                                    let persisted = set_autopurge_enabled(on);
+                                    diag::log("RECYCLE", &format!(
+                                        "autopurge_toggle -> {} event=tap from={} verdict=apply dest=localStorage:{} persisted={} reason={}",
+                                        if on { "on" } else { "off" },
+                                        if from { "on" } else { "off" },
+                                        AUTOPURGE_PREF_KEY,
+                                        if persisted { 1 } else { 0 },
+                                        if persisted { "user_toggle" } else { "storage_write_failed_ui_only_reenter_reverts" },
+                                    ));
                                 },
+                                span { class: "editor-column-toggle-knob" }
                             }
                         }
-                        div { class: "item-meta", "{i18n::t(\"recycle.autopurge_note\")}" }
+                        div { class: "recycle-autopurge-note", "{i18n::t(\"recycle.autopurge_note\")}" }
                     }
                     if entries.is_empty() {
                         div { class: "backup-card",

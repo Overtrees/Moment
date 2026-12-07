@@ -291,8 +291,24 @@
 .recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: 46px; padding: 0 16px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
-.recycle-autopurge-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 2px; cursor: pointer; }
-.recycle-autopurge-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--color-accent); }
+/* 概要卡（2026-12-07 用户裁定形态）：容量行/分隔线/
+   自动清理行/说明行。此前容量与说明为裸 .item-meta
+   （无内边距、无行高）直贴 .backup-card 左缘，被
+   28px 圆角 + overflow:hidden 裁切且行距不足——现
+   三行统一 16px 横内距（与 .set-row/.about-div 同
+   口径）+ 1.45 行高，文本 rect 恒在卡内。自动清理
+   开关复用编辑器开关轨道/钮（42x26），开态绿色走
+   既有 --color-success 变量（作用域覆盖轨道默认的
+   --editor-column-switch-on-bg 蓝），关态为轨道既有
+   灰 --editor-column-switch-off-bg；命中区同 Diag 页
+   ::after 上下外扩至 40px。无内联样式。 */
+.recycle-capacity { padding: 14px 16px 12px; font-size: var(--font-13); line-height: 1.45; color: var(--glass-label-color); }
+.recycle-autopurge-row { cursor: default; }
+.recycle-autopurge-row:active { background: transparent; }
+.recycle-autopurge-note { padding: 0 16px 14px; font-size: var(--font-12); line-height: 1.45; color: var(--text-secondary); }
+.recycle-summary-card .editor-column-toggle-track { position: relative; }
+.recycle-summary-card .editor-column-toggle-track::after { content: ""; position: absolute; inset: -7px 0; }
+.recycle-summary-card .editor-column-toggle-track[aria-checked="true"] { background: var(--color-success); }
 .recycle-row .item-title-text { max-width: 100%; }
 .recycle-check { display: flex; align-items: center; justify-content: center; flex: none; color: var(--text-secondary); }
 .recycle-check.on { color: var(--color-accent); }

@@ -8,8 +8,9 @@
 //     收、共享 att-keep 与新近/近期篇及标记全保留；
 //  ② 回收页容量行与实占对账：2 篇 · 占用 500 B（仅新近
 //     篇独占 att-fresh；29 天篇无附件计 0）；
-//  ③ 页面开关关：偏好落盘 moment_recycle_autopurge_v1=0
-//     + Diag autopurge_toggle -> off；
+//  ③ 页面 toggle 关（2026-12-07 勾选框改绿色 toggle）：
+//     偏好落盘 moment_recycle_autopurge_v1=0 + Diag
+//     autopurge_toggle -> off 决策行（persisted=1）；
 //  ④ 预置关的新上下文启动：Diag enabled=0 due=0 purged=0，
 //     超期篇仍在（负对照）。
 // 用法：node probe_recycle_autopurge.mjs [distDir]
@@ -181,18 +182,18 @@ const attKeys = (page) => page.evaluate(() => new Promise((resolve) => {
   await page.waitForSelector('.recycle-row, .recycle-empty', { timeout: 10000 });
   let capText = '';
   for (let i = 0; i < 25 && !capText.includes('500 B'); i++) {
-    const metas = await page.locator('.recycle-body .item-meta').allInnerTexts();
+    const metas = await page.locator('.recycle-capacity').allInnerTexts();
     capText = metas.find((t) => t.includes('B')) || '';
     if (!capText) await sleep(400);
   }
   ok('② 容量行 = 2 篇 · 500 B（与实占对账）', /^\s*2/.test(capText) && capText.includes('500 B'), capText);
 
   // ③ 页面开关关 → 偏好落盘 + Diag 记行
-  await page.locator('.recycle-autopurge-row input[type="checkbox"]').click();
+  await page.locator('.recycle-autopurge-toggle').click();
   await sleep(400);
   const pref = await page.evaluate(() => localStorage.getItem('moment_recycle_autopurge_v1'));
   ok('③ 关开关偏好落盘 = 0', pref === '0', String(pref));
-  ok('③ Diag 记 autopurge_toggle -> off', await diagHas(page, 'autopurge_toggle -> off', 5));
+  ok('③ Diag 记 autopurge_toggle -> off persisted=1', await diagHas(page, 'autopurge_toggle -> off', 5) && await diagHas(page, 'persisted=1 reason=user_toggle', 5));
   await ctx.close();
 }
 
