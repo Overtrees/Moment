@@ -947,6 +947,105 @@ fn spawn_varmut_observer() {
     });
 }
 
+/// 常驻横幅在场量测与编辑页避让标记（2026-12-07
+/// fix_ephemeral_banner）：只读/会话横幅
+/// （.storage-readonly-banner）常驻底部时编辑页末段被
+/// 压住（.editor-pad 原底部内距仅 safe+32，横幅两行
+/// ≈65px、更新条同场抬升后更高）。本观察器是横幅在场
+/// 的单一量测点：实测横幅 offsetHeight（与外壳底部槽
+/// 位协调器同口径、动画无关的落定高）写入 :root
+/// --mn-banner-h 并给 body 加 mn-banner-present 类，
+/// editor.css 据此给 .editor-pad 追加 横幅高 + lift +
+/// 16 的底部内距（lift 由 CSS 直接消费协调器的
+/// --mn-bottom-slot-lift，协调器逻辑不动）；横幅撤场时
+/// 类与变量同撤、内距回落原值。触发面：DOM 在场/身份
+/// 变化（MutationObserver，横幅内部变更——如接管重开
+/// 钮追加——强制重量）、横幅高度变化（ResizeObserver）、
+/// 窗口 resize；lift 变化不经本观察器（CSS 直消费协调
+/// 器变量、无 JS 决策）。在场高未变不写不记，防应用
+/// 重演期反复强制回流（与协调器同守卫）。
+/// Diag 分级（用户裁定）：只记 L1 决策点——在场判定
+/// 翻转 / 横幅高真变（避让量决策）各一行：event（触发
+/// 路）→ present/bannerH/lift/avoid（判定量，lift 为
+/// 决策时点值）→ verdict（editor-pad 去向）+ why（原
+/// 因）。无横幅的 init、lift 涨落等健康流水不记。横幅
+/// 在场却无对应行 = 观察器未装/已死，行在而 avoid 与
+/// 几何不符 = 量测或 CSS 消费面断，断点可从日志直接
+/// 读出。标记（body 类 / --mn-banner-h）被外部摘除而
+/// 量测未变时，签名守卫不吞、强制重写并记
+/// event=*-repair 行——失败路径自愈且留痕。
+fn spawn_banner_avoid_observer() {
+    use dioxus::prelude::*;
+    spawn(async move {
+        let mut eval = document::eval(
+            "if (!window.__mnBannerAvoid) { \
+               const de = document.documentElement; \
+               let lastH = 0; \
+               let lastEls = []; \
+               let watched = []; \
+               const ro = ('ResizeObserver' in window) \
+                 ? new ResizeObserver(() => sync('banner-resize', true)) : null; \
+               function sync(reason, force) { \
+                 const els = Array.from(document.querySelectorAll('.storage-readonly-banner')); \
+                 const same = els.length === lastEls.length && els.every((e, i) => e === lastEls[i]); \
+                 if (ro) { \
+                   for (const e of els) if (watched.indexOf(e) < 0) { watched.push(e); ro.observe(e); } \
+                   for (let i = watched.length - 1; i >= 0; i--) \
+                     if (els.indexOf(watched[i]) < 0) { ro.unobserve(watched[i]); watched.splice(i, 1); } \
+                 } \
+                 if (same && !force) return; \
+                 lastEls = els; \
+                 let h = 0; \
+                 for (const e of els) h = Math.max(h, e.offsetHeight); \
+                 const varNow = de.style.getPropertyValue('--mn-banner-h'); \
+                 const markOk = h > 0 \
+                   ? (document.body.classList.contains('mn-banner-present') && varNow === h + 'px') \
+                   : (!document.body.classList.contains('mn-banner-present') && varNow === ''); \
+                 if (h === lastH && markOk) return; \
+                 const repaired = h === lastH; \
+                 lastH = h; \
+                 if (h > 0) { \
+                   de.style.setProperty('--mn-banner-h', h + 'px'); \
+                   document.body.classList.add('mn-banner-present'); \
+                 } else { \
+                   de.style.removeProperty('--mn-banner-h'); \
+                   document.body.classList.remove('mn-banner-present'); \
+                 } \
+                 const lift = parseFloat(getComputedStyle(de).getPropertyValue('--mn-bottom-slot-lift')) || 0; \
+                 dioxus.send('event=' + reason + (repaired ? '-repair' : '') + ' present=' + (h > 0) \
+                   + ' bannerH=' + h + ' lift=' + lift \
+                   + ' avoid=' + (h > 0 ? h + lift + 16 : 0) \
+                   + ' verdict=' + (h > 0 ? 'editor-pad-bottom+=bannerH+lift+16' : 'editor-pad-bottom=base') \
+                   + ' why=' + (h > 0 ? 'resident-banner-occludes-editor-tail' : 'no-resident-banner')); \
+               } \
+               new MutationObserver((muts) => { \
+                 let inner = false; \
+                 for (const m of muts) { \
+                   const t = m.target; \
+                   if (t && t.closest && t.closest('.storage-readonly-banner')) { inner = true; break; } \
+                 } \
+                 sync('dom', inner); \
+               }).observe(document.body, { childList: true, subtree: true }); \
+               new MutationObserver(() => { \
+                 const varNow = de.style.getPropertyValue('--mn-banner-h'); \
+                 const varOk = lastH > 0 ? varNow === lastH + 'px' : varNow === ''; \
+                 if (!varOk) sync('marker', true); \
+               }).observe(de, { attributes: true, attributeFilter: ['style'] }); \
+               new MutationObserver(() => { \
+                 const present = document.body.classList.contains('mn-banner-present'); \
+                 if (present !== (lastH > 0)) sync('marker', true); \
+               }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); \
+               window.addEventListener('resize', () => sync('window-resize', true)); \
+               window.__mnBannerAvoid = true; \
+               sync('init', true); \
+             }",
+        );
+        while let Ok(msg) = eval.recv::<String>().await {
+            diag::log("BANNER", &msg);
+        }
+    });
+}
+
 /// 首次播种 = 原版内置示例数据（demo-memos.js 的数据口径移植：
 /// 同标题、同正文、同结构；时间按原版相对今天生成——今天 /
 /// 昨天 / 3 天前 / 7 天前 / 14 天前；heading 的 level 与 todo
@@ -2008,6 +2107,11 @@ fn App() -> Element {
     // 根色变量变更监视（VARMUT）：App 生命周期内只装一次、
     // 常驻——抓任何绕过派生的晚到根色写入（见函数注）。
     use_hook(spawn_varmut_observer);
+    // 常驻横幅在场量测（fix_ephemeral_banner）：App 生命周期
+    // 内只装一次、常驻——横幅出现/撤场/高度与槽位 lift 变
+    // 化即更新 body 类 + --mn-banner-h 并记 BANNER 决策行
+    // （见 spawn_banner_avoid_observer）。
+    use_hook(spawn_banner_avoid_observer);
     // 列表滚动监听：App 生命周期内只注册一次、常驻（原版
     // memo-list.js:190-211 的监听随 MemoList 组件常驻——该组件
     // 渲染 Editor 时自身不卸载，监听跨编辑器往返存活；JS 侧

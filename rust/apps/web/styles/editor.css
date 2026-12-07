@@ -1309,6 +1309,24 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
 .editor-pad { padding: calc(env(safe-area-inset-top) + 155px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }
+/* 常驻横幅底部避让（2026-12-07 fix_ephemeral_banner）：
+   只读/会话横幅（.storage-readonly-banner，z 3900）常驻
+   底部时，编辑页原底部内距仅 safe+32，末段滚到底仍被
+   横幅（两行 ≈65px）压住；更新条同场时横幅被槽位协调
+   器抬升（lift ≈58px），压住面更高（用户真机实报）。
+   横幅在场标记由 main.rs 量测维护：body.mn-banner-
+   present + :root --mn-banner-h（横幅实测高，与协调器
+   同口径 offsetHeight）。在场时底部内距追加 横幅高 +
+   lift + 16——lift 直接消费协调器写入的
+   --mn-bottom-slot-lift（同源、更新条出现/消失即时跟
+   随，协调器逻辑不动），16 为横幅底距（env+16+lift
+   中的 16）；追加后末块滚到底时其底边距视口底
+   safe+32+横幅高+lift+16，恰在横幅顶（距视口底
+   safe+16+lift+横幅高）之上 32px，完整滚出横幅区。
+   横幅不在场时类与变量同撤、内距回落原值逐值不变。
+   层级关系不动（横幅 3900 < toast 5000 < 更新条 6000
+   < 斜杠 9999）。 */
+body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bottom) + 32px + var(--mn-banner-h, 0px) + var(--mn-bottom-slot-lift, 0px) + 16px); }
 /* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换）。
    两侧预留 = 顶行 inset 变量 + fab 宽 46（原写死 62 = 16 + 46 的
    派生化，fix_web_editor_toprow_safearea）：横屏 inset 增大时预留
