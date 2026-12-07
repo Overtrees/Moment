@@ -44,6 +44,19 @@ extension Library {
                      - loadT0) * 1000)
                 DiagLog.shared.log(.info,
                     "LAUNCH open ok ms=\(openMs)")
+                // 开库归一账（C3-4）：ffi open 内已做整库
+                // 重归一（戳过期时），报告落库内 meta；
+                // 此处读回记行——归一变更/隔离/失败降级
+                // 均可由 Diag 读出，不静默。读不到只记
+                // 缺行因，不阻断加载。
+                if let report = (try? lib.getMeta(
+                    key: "renormalize_last_report")) ?? nil {
+                    DiagLog.shared.log(.info,
+                        "LAUNCH renormalize \(report)")
+                } else {
+                    DiagLog.shared.log(.warn,
+                        "LAUNCH renormalize report missing")
+                }
                 DispatchQueue.main.async {
                     self.timing = "启动中 · 已开库，读数据…"
                 }

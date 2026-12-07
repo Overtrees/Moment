@@ -513,15 +513,18 @@ mod imp {
         };
         let mut store = Store::open(Path::new(DB_NAME)).map_err(|e| format!("open: {e}"))?;
         // 开库重归一失败不阻断启动（B-4 根治）：坏篇已由
-        // renormalize_library 逐篇隔离、不再是失败源；此
-        // 处残余失败（IO/写回）只随 ready 回复带回主线程
-        // 记 Diag、本轮不升戳，下个冷启重试——「整页打
-        // 不开」从 init 路径上消失，不留兜底分支。
-        let (renormalized, renormalize_quarantined, renormalize_error) =
-            match store.renormalize_library() {
-                Ok(outcome) => (outcome.changes, outcome.quarantined, None),
-                Err(e) => (0, 0, Some(e.to_string())),
-            };
+        // renormalize_library 逐篇隔离、不再是失败源；残
+        // 余失败（IO/写回）只随 ready 回复带回主线程记
+        // Diag、本轮不升戳，下个冷启重试——「整页打不
+        // 开」从 init 路径上消失。降级形收口 storage 单
+        // 点 renormalize_on_open（C3-4，与原生 ffi open
+        // 共用同一机制）。
+        let report = store.renormalize_on_open();
+        let (renormalized, renormalize_quarantined, renormalize_error) = (
+            report.outcome.changes,
+            report.outcome.quarantined,
+            report.error,
+        );
         let memos = store.memo_count().map_err(|e| format!("count: {e}"))?;
         let migrated = store
             .get_meta("migration_stamp")

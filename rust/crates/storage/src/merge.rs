@@ -88,6 +88,14 @@ impl Store {
             std::io::BufReader::new(file),
             &mut sink,
         )?;
+        // 覆盖门（C3-6）：合并导入与替换导入/validate 同
+        // 一 require_complete 判据、落计划前整包拒绝——
+        // manifest 声明附件缺条目的包合并落库会留悬空引
+        // 用（merged_manifest 只登记实落字节，引用篇照插）。
+        // 旧形态只靠双端 UI 在 stage 校验段先行拦截，API
+        // 本体无门（调用方约定非机制）；现收口 preview 单
+        // 点，拒绝时无待决计划、活库零触碰（暂存随退出清）。
+        pkg.require_complete()?;
         let plan = self.plan_against_current(&pkg, copy_title_suffix)?;
         let preview = plan.preview.clone();
         let mig_out = mig.clone();

@@ -716,11 +716,53 @@ pub async fn attachment_size(id: &str) -> Option<usize> {
     crate::idb::attachment_size(id).await
 }
 
+/// 冷启对账范围（纯决策，可单测）：Dual = 备忘哈希 +
+/// 附件集全对账；Sqlite = 仅附件集（C3-2 残留根治：
+/// 附件字节两形态恒在 IDB 店，导入第二段失败置的
+/// ATTACH_DIRTY 在 Sqlite 形态此前永无复查路径——
+/// reconcile 守卫 not-dual 整面跳过，分叉与标记跨冷
+/// 启静默存续）；Idb 无 SQLite 真源不适用。只读/不可
+/// 用/会话已对齐/会话 IDB 降级四因任一命中即跳过，
+/// reason 为 Diag 记行口径（首个命中因）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ReconcileScope {
+    Full,
+    AttachmentsOnly,
+    Skip(&'static str),
+}
+
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn reconcile_scope(
+    backend: Backend,
+    readonly: bool,
+    unavailable: bool,
+    session_aligned: bool,
+    session_idb_only: bool,
+) -> ReconcileScope {
+    if readonly {
+        return ReconcileScope::Skip("readonly");
+    }
+    if unavailable {
+        return ReconcileScope::Skip("unavailable");
+    }
+    if session_aligned {
+        return ReconcileScope::Skip("session-aligned");
+    }
+    if session_idb_only {
+        return ReconcileScope::Skip("session-idb-only");
+    }
+    match backend {
+        Backend::Dual => ReconcileScope::Full,
+        Backend::Sqlite => ReconcileScope::AttachmentsOnly,
+        Backend::Idb => ReconcileScope::Skip("idb-backend"),
+    }
+}
+
 /// 冷启对账（设计稿 §2）：列表首绘后由 App 异步调用。
-/// 仅 dual 且本会话未迁移/未导入/未降级时执行；其余形
-/// 态空转。收敛方向只有 SQLite → IDB，对主库只读。
-/// 对账面含两面：备忘逐篇哈希 + 附件集（B-2 扩面，
-/// 见 sqlite::reconcile_attachments）。
+/// Dual 全对账、Sqlite 仅附件集（见 reconcile_scope）；
+/// 本会话未迁移/未导入/未降级时执行。收敛方向只有
+/// SQLite → IDB，对主库只读。
 pub async fn reconcile_if_needed() {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -860,6 +902,41 @@ mod tests {
         assert_eq!(parse_backend_value("sqlite"), Some(Backend::Sqlite));
         assert_eq!(parse_backend_value("auto"), None);
         assert_eq!(parse_backend_value(""), None);
+    }
+
+    #[test]
+    fn reconcile_scope_decision() {
+        // C3-2 负对照：Sqlite 形态附件面对账不得再被
+        // not-dual 整面跳过（ATTACH_DIRTY 无复查路径）；
+        // Dual 全对账、Idb 不适用、四跳过因优先于形态。
+        assert_eq!(
+            reconcile_scope(Backend::Dual, false, false, false, false),
+            ReconcileScope::Full
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Sqlite, false, false, false, false),
+            ReconcileScope::AttachmentsOnly
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Idb, false, false, false, false),
+            ReconcileScope::Skip("idb-backend")
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Sqlite, true, false, false, false),
+            ReconcileScope::Skip("readonly")
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Sqlite, false, false, true, false),
+            ReconcileScope::Skip("session-aligned")
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Dual, false, true, false, false),
+            ReconcileScope::Skip("unavailable")
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Dual, false, false, false, true),
+            ReconcileScope::Skip("session-idb-only")
+        );
     }
 
     #[test]
@@ -2468,28 +2545,45 @@ mod sqlite {
     /// load_all 全量镜像写回收敛（漂移应为少数事件，全
     /// 量写回只在有漂移时发生）。
     pub async fn reconcile() {
-        if backend() != Backend::Dual
-            || READONLY.load(Ordering::Relaxed)
-            || UNAVAILABLE.load(Ordering::Relaxed)
-            || SESSION_ALIGNED.load(Ordering::Relaxed)
-            || SESSION_IDB_ONLY.load(Ordering::Relaxed)
-        {
-            // 对账跳过记行（feat_web_diag_decision_coverage）：
-            // 「该对账而没对账」此前五因同为静默 return，
-            // Diag 读不出断点；记首个命中因（守卫判定序）。
-            let reason = if backend() != Backend::Dual {
-                "not-dual"
-            } else if READONLY.load(Ordering::Relaxed) {
-                "readonly"
-            } else if UNAVAILABLE.load(Ordering::Relaxed) {
-                "unavailable"
-            } else if SESSION_ALIGNED.load(Ordering::Relaxed) {
-                "session-aligned"
-            } else {
-                "session-idb-only"
-            };
-            crate::diag::log("SQLITE", &format!("reconcile skipped: {reason}"));
-            return;
+        let scope = reconcile_scope(
+            backend(),
+            READONLY.load(Ordering::Relaxed),
+            UNAVAILABLE.load(Ordering::Relaxed),
+            SESSION_ALIGNED.load(Ordering::Relaxed),
+            SESSION_IDB_ONLY.load(Ordering::Relaxed),
+        );
+        match scope {
+            ReconcileScope::Skip(reason) => {
+                // 对账跳过记行（feat_web_diag_decision_
+                // coverage）：跳过因可由 Diag 直接读出。
+                crate::diag::log(
+                    "SQLITE",
+                    &format!("reconcile skipped: {reason}"),
+                );
+                return;
+            }
+            ReconcileScope::AttachmentsOnly => {
+                // Sqlite 形态：备忘无镜像可对，只对附件集
+                // （真源 = SQLite manifest ∪ 引用集，实有
+                // = IDB ATT 店）；不计 dualwatch 观察计数
+                // （观察期口径只属 Dual）。
+                let t0 = js_sys::Date::now();
+                match reconcile_attachments(None).await {
+                    Ok(()) => crate::diag::log(
+                        "SQLITE",
+                        &format!(
+                            "reconcile attachments-only ok ms={:.0}",
+                            js_sys::Date::now() - t0
+                        ),
+                    ),
+                    Err(e) => crate::diag::log_warn(
+                        "SQLITE",
+                        &format!("reconcile attachments-only fail {e}"),
+                    ),
+                }
+                return;
+            }
+            ReconcileScope::Full => {}
         }
         let t0 = js_sys::Date::now();
         // 观察期计数面（dualwatch）：三结局各记一笔，

@@ -311,6 +311,35 @@ pub struct RenormalizeOutcome {
     pub quarantined: usize,
 }
 
+/// 开库归一报告（C3-4）：renormalize_on_open 的降级
+/// 结果账——error 在位表示本轮归一失败、启动照常、
+/// 戳未升下个冷启重试（与 Worker cmd_init 的 B-4 降
+/// 级口径同源，现收口 storage 单点供双端开库共用：
+/// Web Worker 与原生 ffi open。此前 ffi open 不做
+/// renormalize，原生开库戳过期无整库重归一入口）。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RenormalizeReport {
+    pub outcome: RenormalizeOutcome,
+    pub error: Option<String>,
+}
+
+impl RenormalizeReport {
+    /// 单行账（Diag/meta 共用形）：changes/quarantined
+    /// 恒在，error 仅失败时尾随。
+    pub fn to_line(&self) -> String {
+        match &self.error {
+            Some(e) => format!(
+                "changes={} quarantined={} error={e}",
+                self.outcome.changes, self.outcome.quarantined
+            ),
+            None => format!(
+                "changes={} quarantined={}",
+                self.outcome.changes, self.outcome.quarantined
+            ),
+        }
+    }
+}
+
 /// 定删回收统计（fix_orphan_attachment_gc）：
 /// remove_memo 在删除同一事务内回收的孤儿附件账。
 /// ids 为回收的附件 id（已排序）——含 attachments
@@ -993,18 +1022,34 @@ impl Store {
 
     /// 子串检索（标题 + 正文）：≥3 字符走 FTS5 trigram 短语
     /// 查询；更短的查询 FTS 索引不了，回退 LIKE 扫描。返回
-    /// 命中的备忘 id（文本形），顺序同列表。
+    /// 命中的备忘 id（文本形），顺序同列表（pinned DESC,
+    /// updated_ms DESC，与 list_memos 同序），且不含待删项
+    /// （deletedAt 在位）与解析不过的坏行——与导出/规范域
+    /// 同一活库口径（C3-7：旧 FTS 分支无 ORDER BY、两分支
+    /// 均不排除待删，只靠 iOS 上层按 memos 序过滤兜底，
+    /// 本函数契约本身违例；现于存储单点收口，上层兜底
+    /// 保留为纵深）。
     pub fn search(&self, query: &str) -> Result<Vec<String>> {
         let q = query.trim();
         if q.is_empty() {
             return Ok(Vec::new());
         }
-        let ids: Vec<String> = if q.chars().count() >= 3 {
+        // 两分支同形产出 (id_text, memo_json)：FTS 分支经
+        // JOIN 回 memos 取列表序与原文判待删，LIKE 分支
+        // 本就在 memos 上。待删判定走模型解析（无 deleted
+        // 列、不用 json_extract 的方言面），解析量只随命
+        // 中数走。
+        let hits: Vec<(String, String)> = if q.chars().count() >= 3 {
             let phrase = format!("\"{}\"", q.replace('"', "\"\""));
             let mut stmt = self.conn.prepare(
-                "SELECT id FROM memos_fts WHERE memos_fts MATCH ?1",
+                "SELECT m.id_text, m.memo_json FROM memos_fts \
+                 JOIN memos m ON m.id_text = memos_fts.id \
+                 WHERE memos_fts MATCH ?1 \
+                 ORDER BY m.pinned DESC, m.updated_ms DESC",
             )?;
-            let rows = stmt.query_map(params![phrase], |r| r.get::<_, String>(0))?;
+            let rows = stmt.query_map(params![phrase], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
             rows.collect::<std::result::Result<_, _>>()?
         } else {
             // LIKE 通配符转义（AUD-A-02）：q 含 %/_ 时
@@ -1019,15 +1064,26 @@ impl Store {
                 .replace('_', "\\_");
             let like = format!("%{escaped}%");
             let mut stmt = self.conn.prepare(
-                "SELECT id_text FROM memos
+                "SELECT id_text, memo_json FROM memos
                  WHERE title LIKE ?1 ESCAPE '\\'
                     OR plain_text LIKE ?1 ESCAPE '\\'
                  ORDER BY pinned DESC, updated_ms DESC",
             )?;
-            let rows = stmt.query_map(params![like], |r| r.get::<_, String>(0))?;
+            let rows = stmt.query_map(params![like], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
             rows.collect::<std::result::Result<_, _>>()?
         };
-        Ok(ids)
+        Ok(hits
+            .into_iter()
+            .filter(|(_, json)| {
+                matches!(
+                    serde_json::from_str::<Memo>(json),
+                    Ok(m) if m.deleted_at.is_none()
+                )
+            })
+            .map(|(id, _)| id)
+            .collect())
     }
 
     /// 导出备份 ZIP：memos.json（version 2，exportedAt 为导出
@@ -1489,8 +1545,9 @@ impl Store {
     /// 差集删除的调用方登记（B-7 根治）：本函数是差集
     /// 删除的唯一保留点，调用方只有三处——worker
     /// cmd_save_sync（save_full 加载收敛，全库真值由加
-    /// 载链构造）、renormalize_library（篇数守恒校验在
-    /// 前、差集恒空）、测试。编辑保存链不经本函数：单
+    /// 载链构造）、renormalize_library（经记账形
+    /// sync_library_accounted，差集 = 隔离记账删除）、
+    /// 测试。编辑保存链不经本函数：单
     /// 篇变更走 apply_memo_delta，删除由调用方显式透
     /// 传，不靠差集反推。差集删除带收缩安全闸（见函数
     /// 体），异常收缩整笔拒绝。
@@ -1504,6 +1561,23 @@ impl Store {
         &mut self,
         backup: &BackupFile,
         extra_meta: &[(&str, &str)],
+    ) -> Result<SyncStats> {
+        self.sync_library_accounted(backup, extra_meta, 0)
+    }
+
+    /// sync_library 的记账删除形（C3-4/5 交叉根治）：
+    /// accounted_deletes = 差集删除中已被调用方逐篇记账
+    /// 的篇数（renormalize 隔离坏篇：原文已落 quarantine，
+    /// 删除有账可查）。收缩闸只对未记账删除下判——旧形
+    /// 态下坏篇过半的库 renormalize 写回被闸整笔拒绝、
+    /// 戳永不升、每冷启复现（B-4 自锁的闸侧变体）。
+    /// accounted 只许由库内机制（renormalize）传入，外部
+    /// 快照提交恒走 sync_library 的 0 记账。
+    fn sync_library_accounted(
+        &mut self,
+        backup: &BackupFile,
+        extra_meta: &[(&str, &str)],
+        accounted_deletes: usize,
     ) -> Result<SyncStats> {
         let existing: std::collections::HashMap<String, u64> =
             self.memo_hashes()?.into_iter().collect();
@@ -1520,9 +1594,16 @@ impl Store {
         // 在下限内放行）。删除的正道是调用方经
         // apply_memo_delta 显式透传 delete，不靠差集反推。
         let would_delete = existing.keys().filter(|id| !seen.contains(*id)).count();
-        let refuse = (!existing.is_empty() && backup.memos.is_empty())
-            || (would_delete > Self::SHRINK_GATE_ABS
-                && would_delete * 2 > existing.len());
+        // 记账删除不入闸判（见 sync_library_accounted）：
+        // 全篇记账隔离时空提交亦放行（库收敛为空、原文
+        // 全在 quarantine，非快照事故）。
+        let unaccounted = would_delete.saturating_sub(accounted_deletes);
+        let refuse = (!existing.is_empty()
+            && backup.memos.is_empty()
+            && accounted_deletes < existing.len())
+            || (unaccounted > Self::SHRINK_GATE_ABS
+                && unaccounted * 2
+                    > existing.len().saturating_sub(accounted_deletes));
         if refuse {
             return Err(StoreError::SyncShrinkRefused {
                 existing: existing.len(),
@@ -1727,11 +1808,33 @@ impl Store {
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
             .filter(|v| !v.is_null());
         let n_quarantined = quarantined.len();
-        self.sync_library(&backup, &[])?;
+        // 写回差集 = 隔离收敛（原文已落 quarantine 记账），
+        // 按记账删除过收缩闸——坏篇过半亦收敛升戳，不自锁。
+        let accounted = raw_rows.len().saturating_sub(backup.memos.len());
+        self.sync_library_accounted(&backup, &[], accounted)?;
         Ok(RenormalizeOutcome {
             changes,
             quarantined: n_quarantined,
         })
+    }
+
+    /// 开库归一（双端开库单点，C3-4）：renormalize_library
+    /// 的降级形——失败不阻断开库（坏篇已逐篇隔离，残余
+    /// 失败只随报告带回记 Diag、戳未升下个冷启重试）。
+    /// Web Worker cmd_init 与原生 ffi open 共用本单点，
+    /// 开库归一口径不再双端分叉（旧形态 ffi open 不归一）。
+    /// 只读句柄不调用本函数（归一是写面）。
+    pub fn renormalize_on_open(&mut self) -> RenormalizeReport {
+        match self.renormalize_library() {
+            Ok(outcome) => RenormalizeReport {
+                outcome,
+                error: None,
+            },
+            Err(e) => RenormalizeReport {
+                outcome: RenormalizeOutcome::default(),
+                error: Some(e.to_string()),
+            },
+        }
     }
 }
 
@@ -2225,6 +2328,52 @@ mod renormalize_isolation_tests {
         assert_eq!(store.get_meta("quarantine_json").unwrap().unwrap(), q);
     }
 
+    /// C3-4/5 交叉负对照：坏篇过半（20 行 15 坏）时
+    /// renormalize 写回差集删 15——旧形态被收缩安全闸
+    /// 整笔拒绝、戳永不升、每冷启复现（自锁变体）。记
+    /// 账删除（隔离原文已落 quarantine）须放行收敛升
+    /// 戳；对照面：同一收缩经 sync_library 外部快照提
+    /// 交仍被闸拒绝（save_chain_gate 锁）。
+    #[test]
+    fn renormalize_majority_bad_rows_converges_and_stamps() {
+        let mut store = Store::open_in_memory().unwrap();
+        for i in 0..5 {
+            insert_raw(
+                &store,
+                &format!("g-{i}"),
+                i,
+                &format!(
+                    r#"{{"id":"g-{i}","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}}"#
+                ),
+            );
+        }
+        for i in 0..15 {
+            insert_raw(
+                &store,
+                &format!("bad-{i}"),
+                10 + i,
+                r#"{"id":123,"createdAt":5}"#,
+            );
+        }
+        store.set_meta("normalize_version", "0").unwrap();
+
+        let report = store.renormalize_on_open();
+        assert_eq!(report.error, None, "{}", report.to_line());
+        assert_eq!(report.outcome.quarantined, 15);
+        assert_eq!(store.memo_count().unwrap(), 5);
+        assert_eq!(
+            store.get_meta("normalize_version").unwrap().as_deref(),
+            Some(NORMALIZE_VERSION.to_string().as_str())
+        );
+        let q = store.get_meta("quarantine_json").unwrap().unwrap();
+        let entries: serde_json::Value = serde_json::from_str(&q).unwrap();
+        assert_eq!(entries.as_array().unwrap().len(), 1, "同形坏篇去重保全");
+        // 再跑无-op：不复现、不膨胀。
+        let again = store.renormalize_on_open();
+        assert_eq!(again.outcome, RenormalizeOutcome::default());
+        assert_eq!(again.error, None);
+    }
+
     /// 写回不得清掉头像（sync_library 以 backup.avatars
     /// 覆写 avatars_json，renormalize 构造的 backup 须把
     /// 现行头像带回）。
@@ -2250,6 +2399,81 @@ mod renormalize_isolation_tests {
             store.get_avatar("g-1").unwrap().as_deref(),
             Some(b"data:image/png;base64,AAA".as_slice())
         );
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    fn memo_json(
+        id: &str,
+        updated: &str,
+        pinned: bool,
+        deleted: bool,
+    ) -> Memo {
+        let pin = if pinned { ",\"pinned\":true" } else { "" };
+        let del = if deleted {
+            ",\"deletedAt\":1767225600000"
+        } else {
+            ""
+        };
+        serde_json::from_str(&format!(
+            r#"{{"id":"{id}","title":"松针泉边","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"{updated}"{pin}{del},"doc":[{{"type":"paragraph","id":"{id}-p1","children":[{{"text":"松针泉水"}}]}}]}}"#
+        ))
+        .unwrap()
+    }
+
+    /// C3-7 负对照：FTS（≥3 字）与 LIKE（<3 字）两分支
+    /// 同序（pinned DESC, updated_ms DESC，同列表）且
+    /// 均排除待删项。旧形态 FTS 无 ORDER BY（序随索引
+    /// 内部）、两分支待删篇可被搜出，只靠上层过滤。
+    #[test]
+    fn search_orders_like_list_and_excludes_pending_deleted() {
+        let mut store = Store::open_in_memory().unwrap();
+        // 插入序与列表序故意错开：旧更新先插、置顶后插。
+        store
+            .upsert_memo(&memo_json(
+                "m-old",
+                "2026-01-01T00:00:00.000Z",
+                false,
+                false,
+            ))
+            .unwrap();
+        store
+            .upsert_memo(&memo_json(
+                "m-new",
+                "2026-01-03T00:00:00.000Z",
+                false,
+                false,
+            ))
+            .unwrap();
+        store
+            .upsert_memo(&memo_json(
+                "m-pin",
+                "2026-01-02T00:00:00.000Z",
+                true,
+                false,
+            ))
+            .unwrap();
+        store
+            .upsert_memo(&memo_json(
+                "m-del",
+                "2026-01-04T00:00:00.000Z",
+                true,
+                true,
+            ))
+            .unwrap();
+
+        let expected = vec![
+            "m-pin".to_string(),
+            "m-new".to_string(),
+            "m-old".to_string(),
+        ];
+        assert_eq!(store.search("松针泉").unwrap(), expected, "FTS 分支");
+        assert_eq!(store.search("松针").unwrap(), expected, "LIKE 分支");
+        // 待删篇仍在库（撤销语义不破），只是不入搜索域。
+        assert_eq!(store.memo_count().unwrap(), 4);
     }
 }
 

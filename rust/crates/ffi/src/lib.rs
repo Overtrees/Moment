@@ -86,7 +86,20 @@ impl MomentLibrary {
     /// 在 path（.sqlite3 文件路径）打开或新建库。
     #[uniffi::constructor]
     pub fn open(path: String) -> Result<Arc<Self>, FfiError> {
-        let store = Store::open(Path::new(&path))?;
+        let mut store = Store::open(Path::new(&path))?;
+        // 开库整库重归一（C3-4）：与 Web Worker cmd_init
+        // 共用 storage 单点降级形——戳过期时逐篇归一/
+        // 隔离并升戳，失败不阻断开库。报告落库内 meta
+        // （既有 get_meta 面，Swift 开库后读回记 Diag；
+        // 不新增导出面、checksum 不动）。报告写失败只
+        // eprintln，不反转开库成败。
+        let report = store.renormalize_on_open();
+        if let Some(err) = &report.error {
+            eprintln!("moment-ffi: renormalize on open failed, startup continues: {err}");
+        }
+        if let Err(e) = store.set_meta("renormalize_last_report", &report.to_line()) {
+            eprintln!("moment-ffi: renormalize report meta write failed: {e}");
+        }
         Ok(Arc::new(Self {
             store: Mutex::new(store),
         }))

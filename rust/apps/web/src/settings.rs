@@ -1174,6 +1174,29 @@ async fn apply_merge_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
+    // 覆盖门（C3-6）：合并落库前同 require_complete 判
+    // 据复核——校验段（validate incomplete）已拦一道，
+    // 本门使 apply 本体不依赖调用方先行校验的约定，
+    // 与 storage preview_merge_backup 单点同口径。缺口
+    // 整笔拒绝、现库零改动。
+    if !pkg.missing_attachments.is_empty() {
+        diag::log(
+            "IMPORT",
+            &format!(
+                "merge incomplete attachments missing={} ids={}",
+                pkg.missing_attachments.len(),
+                pkg.missing_attachments.join(",")
+            ),
+        );
+        push_history(
+            "merge",
+            false,
+            &i18n::t("backup.hist_import_failed"),
+            &file_name,
+        );
+        toast.show("error", i18n::t("status.import_incomplete"));
+        return;
+    }
     let cur = data.read().clone();
     let mut merged = cur.clone();
     // 插入篇 id 与现库不重（计划口径）——seen 守卫

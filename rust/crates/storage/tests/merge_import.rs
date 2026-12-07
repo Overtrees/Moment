@@ -265,3 +265,54 @@ fn merge_into_empty_library_stamps_seed_backfill() {
         Some("1")
     );
 }
+
+/// C3-6 负对照：manifest 声明附件缺条目的包，合并
+/// preview 须经覆盖门整包拒绝（与替换导入同判据）——
+/// 无待决计划、活库哈希零变更、apply 无从落悬空引用。
+/// 对照面：声明齐全的包照常 preview/apply（上列用例）。
+#[test]
+fn merge_preview_rejects_incomplete_attachment_package() {
+    let mut store = current_store();
+    let hash_before = store.library_hash().unwrap();
+    // 手工组包：manifest 声明 att-missing，files 不给条目。
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: vec![memo("m-new", "新增篇", "new body")],
+        avatars: None,
+        seed_demo_backfilled: false,
+    };
+    let mut meta = BTreeMap::new();
+    meta.insert(
+        "att-missing".to_string(),
+        AttachmentMeta {
+            name: "missing.bin".to_string(),
+            mime: "application/octet-stream".to_string(),
+        },
+    );
+    let manifest = Manifest {
+        version: 1,
+        attachments: meta,
+    };
+    let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let bytes = moment_core::write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
+        &backup,
+        &manifest,
+        None,
+        &mut files,
+    )
+    .unwrap()
+    .into_inner();
+    let zip = tmp_zip("incomplete", &bytes);
+
+    let err = store.preview_merge_backup(&zip, SUFFIX).unwrap_err();
+    assert!(
+        err.to_string().contains("att-missing"),
+        "覆盖门须点名缺失 id: {err}"
+    );
+    assert!(!store.has_pending_merge(), "拒绝后无待决计划");
+    assert!(store.apply_merge_backup().is_err());
+    assert_eq!(store.library_hash().unwrap(), hash_before, "活库零变更");
+    assert_eq!(store.memo_count().unwrap(), 2);
+}
