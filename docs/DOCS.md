@@ -592,6 +592,7 @@
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
 - `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
+- `refactor_w1_editor_session_20261207.md` — W1 Web 编辑会话状态机（2026-12-07）
 - `refactor_wave2_gate_tiering_20261207.md` — 波次 2 线 B：探针/门禁分级 W3/I3 双端同规（2026-12-07）
 - `refactor_wave2_live_verify_diag_20261207.md` — 波次 2 线 C：线上验证工具化 + Diag 分级（2026-12-07）
 - `refactor_wave2_retirement_20261207.md` — 波次 2 线 A：退役清零·产品面（2026-12-07）

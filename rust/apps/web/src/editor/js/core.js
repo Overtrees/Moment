@@ -1,0 +1,463 @@
+
+  const root = document.getElementById('editor-root');
+  if (!root || root.__mnBound) return null;
+  root.__mnBound = true;
+
+  // 桥错误统一回传口（批 10 P-D8）：桥内被捕获但不应静默
+  // 的异常一律经此口发 mn-bridge-err 事件，Rust 侧 diag
+  // 全局监听记 ERR 行——此前桥内 catch 全部静默吞掉，剪贴
+  // 板失败、清理器异常这类问题在 Diag 里毫无踪迹。未捕获
+  // 异常由 window.onerror 全局钩兜底，不走本口。本口自身
+  // 绝不抛（回传失败静默）；同 where+msg 本代桥内只报一
+  // 次，防热路径刷屏。控制流兜底型 catch（量测/选区数学
+  // 的 try 探针）不是错误，不经本口。
+  const mnErrSeen = new Set();
+  const mnErr = (where, e) => {
+    try {
+      const msg = (e && e.message) ? String(e.message) : String(e);
+      const key = where + '|' + msg;
+      if (mnErrSeen.has(key)) return;
+      mnErrSeen.add(key);
+      window.dispatchEvent(new CustomEvent('mn-bridge-err', { detail: { where, msg } }));
+    } catch (_) {}
+  };
+  window.__mnErr = mnErr;
+
+  // 桥内决策回传口（feat_web_diag_decision_coverage）：桥
+  // 内仲裁/守卫否决（聚焦重试耗尽、MD 落点守卫撤防、拖
+  // 拽拾起否决、卡片加图门禁拦截）此前在 JS 内静默、Rust
+  // 侧收不到 op 即无痕；经 diagNote op 回传，Rust 侧记
+  // EDIT js note 行。同 note 本代桥内只报一次（与 mnErr
+  // 同口径防刷屏）；本口绝不抛。
+  const mnNoteSeen = new Set();
+  const mnNote = (note) => {
+    try {
+      if (mnNoteSeen.has(note)) return;
+      mnNoteSeen.add(note);
+      dioxus.send(JSON.stringify({ op: 'diagNote', note }));
+    } catch (_) {}
+  };
+  window.__mnNote = mnNote;
+
+  // 桥的全局登记册（页面副作用审计·泄漏 2 根治）：本桥除
+  // root 元素级监听外，还挂 document/window/visualViewport
+  // 级监听与 20s 同步定时器。root.__mnBound 是元素级守卫，
+  // 跨挂载（新 root）不防重复装——旧实现全部匿名登记、无任
+  // 何恢复路径，进出编辑页 N 次净计数线性累积（实测
+  // visibilitychange 1→2→3、selectionchange 2→4→6、
+  // setInterval 1→2→3），残留处理器还会对已摘除 root 周期
+  // 性跑 collectSync 向死通道发送。故全部全局登记改走
+  // onGlobal 记入 bridgeDisposers，并安装幂等清理
+  // window.__mnBridgeCleanup：挂载入口先调上一代清理（任意
+  // 时刻至多一套全局监听存活），编辑器卸载时 Rust 侧
+  // sync_editor_cleanup 同步直调本清理——监听/定时器摘除、
+  // 桥的 window 入口（__mnInline 等）一并置 null。
+  if (typeof window.__mnBridgeCleanup === 'function') window.__mnBridgeCleanup();
+  const bridgeDisposers = [];
+  const onGlobal = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts);
+    bridgeDisposers.push(() => target.removeEventListener(type, fn, opts));
+  };
+  window.__mnBridgeCleanup = () => {
+    window.__mnBridgeCleanup = null;
+    window.__mnErr = null;
+    window.__mnNote = null;
+    for (const d of bridgeDisposers) { try { d(); } catch (e) { mnErr('cleanup', e); } }
+    bridgeDisposers.length = 0;
+    window.__mnInline = null;
+    window.__mnApplyLink = null;
+    window.__mnSeedInline = null;
+    window.__mnSeedLink = null;
+    window.__mnFocus = null;
+    window.__mnFocusAtMount = null;
+    window.__mnSetHtml = null;
+    window.__mnPaint = null;
+    window.__mnSyncAll = null;
+    window.__mnStripSlash = null;
+    window.__mnSlashAnchor = null;
+  };
+
+  let composing = false;
+  // 回车/焦点决策行序号：mnNote 同串去重会吞重复决策，
+  // 决策行带 bid + 单调 seq 保证每行可达 Diag（2026-12-07
+  // 真机日志 md enter 决策行 0 次的可见性根治之一）。
+  let mdSeq = 0;
+  const mdNote = (note) => mnNote(note + ' seq=' + (++mdSeq));
+  // 组字标志强制复位单点（fix_md_enter_blur_commit_20261207）：
+  // iOS 斜杠点选失焦后可能不补发 compositionend，标志卡
+  // true 会吞 keydown/input 全链。focusout 与斜杠套用时
+  // 无条件复位——组字会话随失焦/套用必然终结，残留标志
+  // 只可能是陈旧态。复位决策记行（带 bid 防去重）。
+  const resetComposing = (why, bid) => {
+    if (!composing && !composingBid) return;
+    mdNote('md链 组字标志复位（因 ' + why + '）→ 后续键入不再被组字守卫吞 bid=' + (bid || composingBid || '-'));
+    composing = false;
+    composingBid = null;
+  };
+  // 组字段落（S2）：compositionstart 时的选区锚点段——全量
+  // 同步的组字延后判定以它为准（宿主口径，见 collectSync）。
+  let composingBid = null;
+  root.addEventListener('compositionstart', () => {
+    composing = true;
+    const sel = window.getSelection();
+    const aEl = sel && sel.anchorNode && root.contains(sel.anchorNode)
+      ? nodeBlockEl(sel.anchorNode) : null;
+    composingBid = aEl ? aEl.dataset.bid : null;
+  });
+  root.addEventListener('compositionend', (e) => {
+    composing = false;
+    composingBid = null;
+    // 组字结束显式重放输入管线（批 1 B-11，原版双跑口径）：
+    // 组字期间的 input 被 composing 守卫挡下，部分 WebKit 在
+    // compositionend 后不补发 input——斜杠检测/智能前缀/音乐
+    // 复检会漏掉已提交文本。这里以组字目标块直调 processInput
+    // （具名函数声明、前向引用靠提升）；浏览器随后补发的
+    // input 再跑一遍同管线，各项均为幂等复检（原版同为双跑）。
+    // 目标块经 editableOf 解析（游程下事件 target 是宿主、
+    // 靠选区锚点段回落）。
+    const el = editableOf(e);
+    if (el) processInput(el);
+  });
+
+  // 音乐胶囊粘贴事务（批 1 B-9）与最近聚焦块：beforeinput
+  // 快照、paste 分流、input 回收三处共用，声明在此聚合。
+  let lastFocusBid = null;
+  let musicPasteTx = null;
+
+  const editableOf = (e) => {
+    const t = e.target;
+    if (t && t.closest) {
+      const el = t.closest('[data-bid]');
+      if (el) return el;
+    }
+    // 游程宿主下事件 target 是宿主（自身无 data-bid）：活动
+    // 段 = 原生选区锚点所在段落（与光标段跟踪器同源）。
+    const sel = window.getSelection();
+    if (sel && sel.anchorNode && root.contains(sel.anchorNode)) return nodeBlockEl(sel.anchorNode);
+    return null;
+  };
+
+  // 宿主口径（S2，设计 §2.4 的 DOM 侧映射单点）：段落的
+  // 可编辑宿主 = 最近的 [contenteditable] 祖先——游程段
+  // 落 → .run-host / .list-wrap；自带宿主块（codeBlock /
+  // mdsrc / 音乐胶囊）→ 自身。聚焦一律先聚焦宿主、再在
+  // 段落内以 Range 置光标（陷阱 2）。
+  function hostOf(el) {
+    if (!el || !el.closest) return el;
+    return el.closest('[contenteditable]') || el;
+  }
+
+  function fragHtml(range) {
+    const d = document.createElement('div');
+    d.appendChild(range.cloneContents());
+    return d.innerHTML;
+  }
+  function caretInfo(el) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return { offset: 0, collapsed: true, beforeHtml: '', afterHtml: el.innerHTML };
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.startContainer)) {
+      return { offset: 0, collapsed: range.collapsed, beforeHtml: '', afterHtml: el.innerHTML };
+    }
+    const pre = range.cloneRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(range.startContainer, range.startOffset);
+    const post = range.cloneRange();
+    post.selectNodeContents(el);
+    post.setStart(range.endContainer, range.endOffset);
+    // offset 坐标系 = 源码文本（<br> 计 1，与 innerText /
+    // Rust plain_text / rangePoint 同口径）：旧口径走
+    // Range.toString() 不计 <br>，多行块越往后偏越多，
+    // /code 落点（源码坐标 4）经 __mnFocus 文本游走落进
+    // 闭合围栏内即此分叉（fix_md_p0_fence_hr_20261207）。
+    // mdTextUpto 为具名函数声明、前向引用靠提升。
+    const offset = mdTextUpto(el, range.startContainer, range.startOffset).length;
+    return { offset, collapsed: range.collapsed, beforeHtml: fragHtml(pre), afterHtml: fragHtml(post) };
+  }
+  // 可编辑块序列（DOM 序 = 阅读序：单栏自上而下、双栏左栏
+  // 后右栏，与原版 getBlocks 同序）。原子块不是
+  // contenteditable，天然不在列内——原版单宿主里方向键同样
+  // 跳过不可编辑岛。
+  function editableBlocks() {
+    return Array.from(root.querySelectorAll('[data-bid]')).filter((n) => n.isContentEditable);
+  }
+  function setCaretEdge(el, toEnd) {
+    hostOf(el).focus();
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(!toEnd);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  function setCaretByPoint(el, x, y) {
+    hostOf(el).focus();
+    if (!document.caretRangeFromPoint) return false;
+    const range = document.caretRangeFromPoint(x, y);
+    if (!range || !el.contains(range.startContainer)) return false;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    return true;
+  }
+  // 光标所在行的矩形：折叠 range 在块尾（元素偏移形）时
+  // getBoundingClientRect 可能全零，借相邻字符/子节点的矩
+  // 形兜底（字符矩形高 ≈ 行高，x 差至多一个字宽）。
+  function caretLineRect(el) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    let rect = range.getBoundingClientRect();
+    if (rect && (rect.height || rect.top)) return rect;
+    try {
+      const probe = range.cloneRange();
+      const node = range.endContainer;
+      if (node.nodeType === 3) {
+        if (range.endOffset > 0) probe.setStart(node, range.endOffset - 1);
+        else if (node.textContent.length) probe.setEnd(node, 1);
+        else return null;
+      } else {
+        const kids = el.childNodes;
+        if (!kids.length) return null;
+        probe.selectNode(kids[range.endOffset > 0 ? range.endOffset - 1 : 0]);
+      }
+      rect = probe.getBoundingClientRect();
+      if (rect && (rect.height || rect.top)) return rect;
+    } catch (_) {}
+    return null;
+  }
+  // 斜杠锚点统一量测（原版 computeSlashAnchor 口径）：以选区
+  // 焦点处新建的折叠 Range 取第一个 client rect；rect 全零/
+  // 缺失时插入零宽 marker 量测、量完移除并恢复原选区；再兜
+  // 底块 rect。开面板（processInput）与跟随重锚
+  // （__mnSlashAnchor / slashPos）共用同一把尺，不再三处各量
+  // 各的（旧实现取最后一个 rect、选区离开时兜底块 rect，是
+  // 面板脱锚与链接表单飞出视口的源头）。
+  function slashCaretAnchor(el) {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && sel.focusNode && el.contains(sel.focusNode)) {
+      const range = sel.getRangeAt(0);
+      try {
+        const cr = document.createRange();
+        cr.setStart(sel.focusNode, sel.focusOffset);
+        cr.collapse(true);
+        const rects = cr.getClientRects();
+        let r = rects && rects.length ? rects[0] : cr.getBoundingClientRect();
+        if (!r || (!r.left && !r.top && !r.right && !r.bottom)) {
+          const marker = document.createElement('span');
+          marker.textContent = '\u200b';
+          marker.style.cssText = 'display:inline-block;width:1px;height:1em;line-height:1;overflow:hidden;pointer-events:none;';
+          cr.insertNode(marker);
+          r = marker.getBoundingClientRect();
+          if (marker.parentNode) marker.parentNode.removeChild(marker);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        if (r && (r.left || r.top || r.right || r.bottom)) {
+          return { x: r.left, y: r.top, b: r.bottom };
+        }
+      } catch (_) {}
+    }
+    const br = el.getBoundingClientRect();
+    return { x: br.left, y: br.top, b: br.bottom };
+  }
+  function textAfterCaret(el) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return '';
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.endContainer)) return '';
+    const post = range.cloneRange();
+    post.selectNodeContents(el);
+    post.setStart(range.endContainer, range.endOffset);
+    return post.toString();
+  }
+  // 方向键跨块（原版单宿主天然跨块 + editor.js:55 的跨栏
+  // Left/Right；分块架构在此补齐，调优评估候选 1 口径）：
+  // Left/Right 只在块首/块尾触发，落到相邻可编辑块的尾/首；
+  // Up/Down 只在首行/末行触发，按光标 x 在目标块末/首行
+  // hit-test 落点。修饰键/选区/斜杠面板时一律放行原生。
+  // 块内视觉行盒（批 1 B-12）：全内容 Range 的逐行矩形，
+  // 同 top 的片段合并为一行；空块/无矩形时以块自身 rect
+  // 兜底一行。首/末行判定与 hit-test 纵坐标都以此为准，
+  // 不再用行高比例阈值猜测、也不借源块行高量目标块。
+  function lineBoxes(el) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const rects = r.getClientRects();
+    const boxes = [];
+    for (let i = 0; i < rects.length; i++) {
+      const rc = rects[i];
+      if (!rc.height && !rc.width) continue;
+      const last = boxes[boxes.length - 1];
+      if (last && Math.abs(rc.top - last.top) < 2) {
+        last.bottom = Math.max(last.bottom, rc.bottom);
+      } else {
+        boxes.push({ top: rc.top, bottom: rc.bottom });
+      }
+    }
+    if (!boxes.length) {
+      const er = el.getBoundingClientRect();
+      boxes.push({ top: er.top, bottom: er.bottom });
+    }
+    return boxes;
+  }
+  // 纵向移动的目标列会话（B-12）：原版单宿主里浏览器在连续
+  // Up/Down 间保持起始列（desired-x），分块架构下每次跨块
+  // 跳跃的编程式落点都会把浏览器目标列重置为落点 x——实测
+  // 「长-短-长」连按两次 Up：原版第二跳落首块末行行尾（目
+  // 标列超出行宽取行尾），旧桥落短块落点 x 对应的中段。故
+  // 桥内记会话目标列：序列首按以当前光标 x 立列，跨块跳跃
+  // 后续按全程手动按此列 hit-test；非方向键/点按/输入即散。
+  let arrowGoalX = null;
+  let arrowManual = false;
+  function resetArrowGoal() { arrowGoalX = null; arrowManual = false; }
+
+  function crossBlockArrow(e, el) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+    if (document.getElementById('slash-panel')) return false;
+    const sel = window.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed) return false;
+    const blocks = editableBlocks();
+    const idx = blocks.indexOf(el);
+    if (idx < 0) return false;
+    const key = e.key;
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (key === 'ArrowLeft') {
+        if (caretInfo(el).offset !== 0 || idx === 0) return false;
+        e.preventDefault();
+        setCaretEdge(blocks[idx - 1], true);
+      } else {
+        if (textAfterCaret(el) !== '' || idx === blocks.length - 1) return false;
+        e.preventDefault();
+        setCaretEdge(blocks[idx + 1], false);
+      }
+      dioxus.send(JSON.stringify({ op: 'caretMove', dir: key === 'ArrowLeft' ? 'left' : 'right', id: el.dataset.bid }));
+      return true;
+    }
+    const rect = caretLineRect(el);
+    if (!rect) return false;
+    const up = key === 'ArrowUp';
+    const boxes = lineBoxes(el);
+    let li = boxes.findIndex((b) => rect.top >= b.top - 1 && rect.top < b.bottom + 1);
+    if (li < 0) li = rect.top < boxes[0].top ? 0 : boxes.length - 1;
+    if (arrowGoalX === null) arrowGoalX = rect.left;
+    const gx = arrowGoalX;
+    const inBlock = up ? li > 0 : li < boxes.length - 1;
+    if (inBlock) {
+      // 块内行间移动：未跳跃过时放行原生（浏览器目标列与
+      // gx 同值、结果等价）；已跳跃过则按会话目标列手动
+      // 落点，防止以跳跃落点 x 为新目标列逐跳漂移。
+      if (!arrowManual) return false;
+      e.preventDefault();
+      const b = boxes[up ? li - 1 : li + 1];
+      if (!setCaretByPoint(el, gx, (b.top + b.bottom) / 2)) setCaretEdge(el, !up);
+      return true;
+    }
+    const ti = up ? idx - 1 : idx + 1;
+    if (ti < 0 || ti >= blocks.length) return false;
+    e.preventDefault();
+    const target = blocks[ti];
+    const tb = lineBoxes(target);
+    const line = up ? tb[tb.length - 1] : tb[0];
+    if (!setCaretByPoint(target, gx, (line.top + line.bottom) / 2)) setCaretEdge(target, !up);
+    arrowManual = true;
+    dioxus.send(JSON.stringify({ op: 'caretMove', dir: up ? 'up' : 'down', id: el.dataset.bid }));
+    return true;
+  }
+  function stripSlash(el) {
+    // 剥离整个斜杠令牌：从 '/' 所在位置起、令牌长度内的全部
+    // 文字（斜杠审计 S1/S2：原版 token 模型整体剥离；只删 '/'
+    // 会把过滤词残留在正文里落库）。位置与长度由输入监听在开
+    // 面板时记在 dataset（块内任意位置可触发）；缺失时兜底用
+    // 「块首到光标」。剥离结果记在 el.__mnStrip 供行内命令按
+    // 偏移修正选区（选区是在剥离前捕获的）。
+    // 入口③（顶栏钮开菜单，双态套用批）无令牌：唤起方
+    // 预置 slashNone，此处直接不剥——否则下方回溯兜底
+    // 会把正文里手打的 '/'（如日期 12/05）误作令牌吃掉。
+    if (el.dataset.slashNone) {
+      delete el.dataset.slashNone;
+      el.__mnStrip = { pos: 0, len: 0 };
+      return;
+    }
+    let start = parseInt(el.dataset.slashPos || 'NaN', 10);
+    let len = parseInt(el.dataset.slashLen || 'NaN', 10);
+    if (isNaN(start) || isNaN(len) || start < 0 || len <= 0) {
+      // 无令牌记录时按输入监听同口径在光标前找令牌；找不到就
+      // 不剥离——旧兜底「块首到光标」会在无斜杠场景误删正文
+      // （__mnInline 直调时实测吃掉首字、包裹整体偏移一字）。
+      const c = caretInfo(el);
+      const before = (el.innerText || '').replace(/\n$/, '').slice(0, c.offset);
+      const at = before.lastIndexOf('/');
+      if (at < 0 || /\s/.test(before.slice(at + 1))) {
+        el.__mnStrip = { pos: 0, len: 0 };
+        return;
+      }
+      start = at;
+      len = c.offset - at;
+    }
+    // start/len 为源码坐标（slashDetect 以 innerText 计）：
+    // 经 rangePoint 单点换算端点再删区间——旧文本游走不
+    // 计 <br>，多行源码态内令牌在换行之后时删错位
+    // （fix_md_p0_fence_hr_20261207 同机制）。
+    const total = (el.innerText || '').replace(/\n$/, '').length;
+    const deleted = Math.max(0, Math.min(len, total - start));
+    if (deleted > 0) {
+      const [sn, so] = rangePoint(el, start);
+      const [en, eo] = rangePoint(el, start + deleted);
+      const range = document.createRange();
+      range.setStart(sn, so);
+      range.setEnd(en, eo);
+      range.deleteContents();
+    }
+    el.__mnStrip = { pos: start, len: deleted };
+    delete el.dataset.slashPos;
+    delete el.dataset.slashLen;
+  }
+  function setSel(panel, i) {
+    const items = Array.from(panel.querySelectorAll('.slash-row'));
+    if (!items.length) return;
+    const n = ((i % items.length) + items.length) % items.length;
+    items.forEach((x, k) => {
+      x.classList.toggle('sel', k === n);
+      // D-6/D-7：aria-selected 与面板 aria-activedescendant
+      // 随导航同步（原版以 slashSelectedIndex 单源渲染，
+      // Rust 侧 sel 是 DOM 态、由桥在此单点维护）
+      x.setAttribute('aria-selected', k === n ? 'true' : 'false');
+    });
+    panel.setAttribute('aria-activedescendant', items[n].id);
+    items[n].scrollIntoView({ block: 'nearest' });
+  }
+  function moveSel(panel, dir) {
+    const items = Array.from(panel.querySelectorAll('.slash-row'));
+    if (!items.length) return;
+    let i = items.findIndex((x) => x.classList.contains('sel'));
+    setSel(panel, i + dir);
+  }
+  function selEdge(panel, last) {
+    const items = Array.from(panel.querySelectorAll('.slash-row'));
+    if (!items.length) return;
+    setSel(panel, last ? items.length - 1 : 0);
+  }
+  function collectSync() {
+    const map = {};
+    root.querySelectorAll('[data-bid]').forEach((el) => {
+      // md 源编辑态由 mdText 消息单独同步（innerText），不走 HTML 同步
+      if (el.dataset.btype === 'mdsrc') return;
+      // 音乐输入胶囊的文本是占位/待解析 URL，不落模型（节点无 children）
+      if (el.dataset.btype === 'musicInput') return;
+      // 组字段落延后（S2 陷阱 1）：组字中 innerHTML 是未
+      // 提交的组字中间态、绝不入模型；延后 ≠ 丢弃——
+      // compositionend 重放 processInput、随后的 inputSync
+      // 与下一拍全量自然收。设计 §1.4 记述的 data-ime-defer
+      // 延后在代码中从未存在（全仓 grep 零命中），本段按
+      // 其意图以宿主口径补齐：焦点恒在宿主、段落身份只能
+      // 由组字起点段（compositionstart 锚点段）给出。
+      if (composing && composingBid && el.dataset.bid === composingBid) {
+        mnNote('sync defer composing bid=' + composingBid);
+        return;
+      }
+      map[el.dataset.bid] = el.innerHTML;
+    });
+    return map;
+  }
+

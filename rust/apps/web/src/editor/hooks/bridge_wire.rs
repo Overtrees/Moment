@@ -209,12 +209,14 @@ pub(in crate::editor) fn use_bridge_loop(
                     .unwrap_or("")
             };
             let js = format!(
-                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {};\n{}",
+                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {}; window.__mnInlineActs = {};\n{}",
                 serde_json::to_string(&crate::i18n::t(seed_key("bold")))
                     .unwrap_or_default(),
                 serde_json::to_string(&crate::i18n::t(seed_key("link")))
                     .unwrap_or_default(),
                 serde_json::to_string(&src_marks).unwrap_or_default(),
+                serde_json::to_string(super::super::session::INLINE_ACTS)
+                    .unwrap_or_default(),
                 EDITOR_JS,
             );
             let mut eval = document::eval(&js);

@@ -3,7 +3,8 @@
 # 切分账见 docs/reports/
 # refactor_build_scripts_20261203.md）。
 echo "[200] 工厂种子文走键第二批锁（fix_factory_seed_i18n_2，用户 2026-12-01 裁定同类两处也双端走键、双端工厂普查同类全集一并纳入：callout 空正文种子/列表空正文种子仅 Web ops.rs apply_true_block_form 有写点（原生斜杠转换保 runs、空即空，无同写点，普查定形）；行内命令无选区占位与链接无选区字面文本双端有写点——原生 MomentEditorModel、Web editor.js 桥内 applyInline/__mnApplyLink（桥本体静态 include_str 无从查包，装载时由 bridge_wire 在同一 eval 串头部以当前语言解析 editor.inline_seed/editor.link_seed 注入 window 全局，两条调用路径共用）。四键五语齐补 518→522，写入时解析落盘纯文本、存量不迁移，与第一批 [199] 同口径。组号 [200]）"
-WEBJS=../../web/src/editor/js/editor.js
+WEBJS=$(mktemp)
+cat ../../web/src/editor/js/core.js ../../web/src/editor/js/selection.js ../../web/src/editor/js/md-session.js ../../web/src/editor/js/canvas.js ../../web/src/editor/js/apply.js ../../web/src/editor/js/drag.js > "$WEBJS"
 WEBWIRE=../../web/src/editor/hooks/bridge_wire.rs
 # FS200-1 Web ops.rs 生产面（首个 #[cfg(test)]
 # 之前）字面量零残留 + 写入点经键在位。测试段

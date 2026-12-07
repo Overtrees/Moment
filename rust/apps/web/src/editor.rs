@@ -9,7 +9,7 @@
 //! HTML，模型永远以 DOM 为准对齐。
 //!
 //! 子模块分工：bridge（JS 桥与卸载清理，桥 JS 本体在
-//! bridge/js/editor.js）、cards（链接/音乐卡解析与音乐输入
+//! editor/js/ 六文件按作用拆分）、cards（链接/音乐卡解析与音乐输入
 //! 胶囊）、columns（双栏分界）、dispatch（桥消息分发与持
 //! 久化落盘）、export（导出全链）、hooks（按域自定义
 //! hooks：信号组/effect/接线，见 hooks/mod.rs）、layers
@@ -51,6 +51,7 @@ mod layers;
 mod model;
 mod ops;
 mod render;
+mod session;
 mod sheets;
 mod title;
 mod title_controller;

@@ -109,7 +109,7 @@ rust/apps/web/src/editor/ops.rs||probe_md_bistate smoke-rustweb-w2 smoke-rustweb
 rust/apps/web/src/editor/dispatch.rs||probe_md_bistate smoke-rustweb-w2 probe_shortcuts probe_undo_granularity|wide|分发内核，紧默认
 rust/apps/web/src/editor/render.rs||probe_md_bistate smoke-rustweb-highlight smoke-rustweb-blocks probe_inline_paint|wide|渲染内核，紧默认
 rust/apps/web/src/editor/model.rs||probe_md_bistate smoke-rustweb-w2 probe_undo_granularity|wide|
-rust/apps/web/src/editor/js/editor.js||probe_md_bistate smoke-rustweb-w2 probe_canvas_focus probe_undo_granularity|wide|编辑器 JS 内核，紧默认
+rust/apps/web/src/editor/js/||probe_md_bistate smoke-rustweb-w2 probe_canvas_focus probe_undo_granularity|wide|编辑器 JS 内核，紧默认
 rust/apps/web/src/editor/hooks/mod.rs||probe_md_bistate smoke-rustweb-w2|wide|
 rust/apps/web/src/editor.rs||smoke-rustweb-w2 smoke-rustweb-editor2 probe_md_bistate probe_run_host probe_canvas_focus|wide|编辑页壳，紧默认
 rust/apps/web/src/wiki.rs||smoke-rustweb-wiki probe_tag_derive||

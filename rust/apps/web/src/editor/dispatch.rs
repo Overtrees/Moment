@@ -163,22 +163,25 @@ fn commit_md_on_focus_transfer(
     data: Signal<BackupFile>,
     persist: &PersistHandle,
 ) {
-    let Some(old) = md_edit.read().clone() else {
-        return;
-    };
-    if old == to_bid {
-        return;
-    }
-    if panel
-        .read()
-        .as_ref()
-        .is_some_and(|(pbid, ..)| pbid == &old)
-    {
-        diag::log(
-            "EDIT",
-            &format!("md focus-transfer keep panel-open {old} -> {to_bid} via {via}"),
-        );
-        return;
+    // 判定单源 editor/session.rs（W1 转移表），此处只执行。
+    let old = md_edit.read().clone();
+    let panel_bid = panel.read().as_ref().map(|(pbid, ..)| pbid.clone());
+    let exit = super::session::md_exit_on_focus_transfer(
+        old.as_deref(),
+        to_bid,
+        panel_bid.as_deref(),
+    );
+    let Some(old) = old else { return };
+    match exit {
+        super::session::MdExit::KeepSame => return,
+        super::session::MdExit::KeepPanel => {
+            diag::log(
+                "EDIT",
+                &format!("md focus-transfer keep panel-open {old} -> {to_bid} via {via}"),
+            );
+            return;
+        }
+        super::session::MdExit::Commit => {}
     }
     md_edit.set(None);
     persist.call(doc.read().clone(), title.read().clone(), data);

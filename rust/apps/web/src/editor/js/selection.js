@@ -1,0 +1,315 @@
+  // ═══ 跨段选区（原生 Selection 单轨）═══
+  // 原版 .editor-body 是单个 contentEditable 宿主，浏览器原生
+  // 选区可跨任意块（拖拽 / Shift+方向 / Ctrl+A / 编程 Range 均
+  // 已活体实测）。S2 游程宿主化后宿主内原生选区同样可跨段：
+  // 跨段编辑守卫（S3）直读原生端点（nativeSpan）驱动
+  // replaceRange；选区的生成（鼠标拖拽 / Shift+方向 / Ctrl+A /
+  // 触摸手柄）与呈现自 S4 起全归浏览器原生——逐块 CE 宿主时
+  // 代的桥内虚拟选区（端点表 + CSS Custom Highlight 涂装 +
+  // 拖拽接管 / Shift 跨块步进 / Ctrl+A 接管）整段退役。原生
+  // 口径的作用域以宿主为界（= 本游程，W 登记口径；与原生线
+  // D-2/D-3 同构）。源码态块（mdsrc/codeBlock/musicInput）
+  // 不作端点、不可被跨越（guardSpan 钳制）：其内容是瞬时编
+  // 辑态、模型 op 不感知未同步文本。
+  const isSrcBlock = (el) => !!el && (el.dataset.btype === 'mdsrc' || el.dataset.btype === 'codeBlock' || el.dataset.btype === 'musicInput');
+  function blockText(el) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return r.toString();
+  }
+  // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
+  // → Range 端点 [node, off]
+  function rangePoint(el, off) {
+    let rem = Math.max(0, off);
+    let lastText = null;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeType === 3) {
+        lastText = n;
+        if (rem <= n.textContent.length) return [n, rem];
+        rem -= n.textContent.length;
+      } else if (n.tagName === 'BR') {
+        const parent = n.parentNode;
+        const idx = Array.prototype.indexOf.call(parent.childNodes, n);
+        if (rem === 0) return [parent, idx];
+        rem -= 1;
+        if (rem === 0) return [parent, idx + 1];
+      }
+    }
+    return lastText ? [lastText, lastText.textContent.length] : [el, 0];
+  }
+  function posFromNode(el, node, off) {
+    // 与 rangePoint 互逆的源码坐标（<br> 计 1）：旧口径
+    // Range.toString() 不计 <br>，跨段选区端点回 Rust
+    // 后与 plain_text 坐标分叉（fix_md_p0_fence_hr）。
+    try { return mdTextUpto(el, node, off).length; } catch (_) { return 0; }
+  }
+  function nodeBlockEl(node) {
+    if (!node) return null;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return el && el.closest ? el.closest('[data-bid]') : null;
+  }
+  // 原生选区的锚/焦两端（bid + UTF-16 偏移）
+  function nativeEnds() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    const aEl = nodeBlockEl(sel.anchorNode);
+    const fEl = nodeBlockEl(sel.focusNode);
+    if (!aEl || !fEl) return null;
+    return {
+      a: { bid: aEl.dataset.bid, off: posFromNode(aEl, sel.anchorNode, sel.anchorOffset) },
+      f: { bid: fEl.dataset.bid, off: posFromNode(fEl, sel.focusNode, sel.focusOffset) },
+      collapsed: sel.isCollapsed,
+    };
+  }
+  function placeNativeAt(pos) {
+    const el = root.querySelector('[data-bid="' + pos.bid + '"]');
+    if (!el) return;
+    hostOf(el).focus();
+    const p = rangePoint(el, pos.off);
+    const r = document.createRange();
+    r.setStart(p[0], p[1]);
+    r.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  // 端点排序（文档序 = editableBlocks 阅读序）：原生跨段
+  // 选区（nativeSpan）的唯一排序点，不另立第二套。
+  function orderPair(a, f) {
+    const blocks = editableBlocks();
+    const ai = blocks.findIndex((b) => b.dataset.bid === a.bid);
+    const fi = blocks.findIndex((b) => b.dataset.bid === f.bid);
+    if (ai < 0 || fi < 0) return null;
+    if (ai < fi || (ai === fi && a.off <= f.off)) return [a, f];
+    return [f, a];
+  }
+  // 选区不得跨越源码态块：焦点端钳到源码块近侧边界
+  function guardSpan(anchor, focus) {
+    const blocks = editableBlocks();
+    const ai = blocks.findIndex((b) => b.dataset.bid === anchor.bid);
+    const fi = blocks.findIndex((b) => b.dataset.bid === focus.bid);
+    if (ai < 0 || fi < 0 || ai === fi) return focus;
+    const step = ai < fi ? 1 : -1;
+    for (let i = ai + step; step > 0 ? i <= fi : i >= fi; i += step) {
+      if (isSrcBlock(blocks[i])) {
+        const nb = blocks[i - step];
+        return step > 0
+          ? { bid: nb.dataset.bid, off: blockText(nb).length }
+          : { bid: nb.dataset.bid, off: 0 };
+      }
+    }
+    return focus;
+  }
+  // 原生跨段选区（S3 守卫的驱动源，选区读面单点）：原生
+  // Selection 两端落在不同段落时给出 {a, f, ord}——a/f 为
+  // 选区原锚/焦（焦点经 guardSpan 钳制），ord 为文档序
+  // 端点（orderPair）。端点映射走
+  // nativeEnds（nodeBlockEl → data-bid + posFromNode 的
+  // UTF-16 偏移），与 S2 的 hostOf/段落口径同源、不新造
+  // 映射。返回 null 的情形（放行原生块内/宿主自有行为）：
+  // 无选区、折叠、同段、端点不在正文或不在可编辑块列、
+  // 锚点落源码态块（源码块自有原生编辑、守卫不接管）、
+  // 钳制后与锚点重合（选区实跨源码块被钳为空）。
+  function nativeSpan() {
+    const ends = nativeEnds();
+    if (!ends || ends.collapsed || ends.a.bid === ends.f.bid) return null;
+    const aEl = root.querySelector('[data-bid="' + ends.a.bid + '"]');
+    const fEl = root.querySelector('[data-bid="' + ends.f.bid + '"]');
+    if (!aEl || !fEl || isSrcBlock(aEl)) return null;
+    const f = guardSpan(ends.a, ends.f);
+    if (f.bid === ends.a.bid && f.off === ends.a.off) return null;
+    const ord = orderPair(ends.a, f);
+    if (!ord) return null;
+    return { a: ends.a, f, ord };
+  }
+  // 已排序端点间的逐段文本（spanText 用）。
+  function spanParts(ord) {
+    const s = ord[0];
+    const en = ord[1];
+    const blocks = editableBlocks();
+    const si = blocks.findIndex((b) => b.dataset.bid === s.bid);
+    const ei = blocks.findIndex((b) => b.dataset.bid === en.bid);
+    if (si < 0 || ei < 0) return [];
+    const parts = [];
+    for (let i = si; i <= ei; i++) {
+      const t = blockText(blocks[i]);
+      const from = i === si ? s.off : 0;
+      const to = i === ei ? en.off : t.length;
+      parts.push(t.slice(from, to));
+      // W1 跨态选区：双态预览块（.md-hit，非 contenteditable）
+      // 不在 editableBlocks 列，旧实现跨预览块复制静默丢其
+      // 渲染文。端点间 DOM 序的预览块按序并入（渲染文口径，
+      // 与选文呈现一致）；删除面模型层同含预览块，复制与
+      // 删除自此对称、不再静默丢数据。
+      if (i < ei) {
+        const cur = blocks[i];
+        const nxt = blocks[i + 1];
+        root.querySelectorAll('.md-hit').forEach((hit) => {
+          const afterCur = cur.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING;
+          const beforeNxt = hit.compareDocumentPosition(nxt) & Node.DOCUMENT_POSITION_FOLLOWING;
+          if (afterCur && beforeNxt) parts.push((hit.innerText || '').trim());
+        });
+      }
+    }
+    return parts;
+  }
+  // 原生跨段选区的文本：段间单 '\n'——原生线 D-1 裁定的段
+  // 间真值（与浏览器对原生跨段选区的纯文本序列化同口
+  // 径）。虚拟选区时代的 '\n\n' 拼接已随 S4 退役消失，全
+  // 仓复制口径单点于此。
+  function spanText(ord) {
+    return spanParts(ord).join('\n');
+  }
+  function copySpan(span) {
+    const t = spanText(span.ord);
+    if (t && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).catch((e) => mnErr('clipboard', e));
+    }
+  }
+  // replaceRange 发送单点（K5 契约不变）：端点 + 插入文本
+  // + 回车标记 + 全文标记 + 先行全量同步。原生跨段选区驱
+  // 动源的唯一发送点，op 字段逐字同形。
+  function sendReplaceOrd(ord, text, enter, fromStart, toEnd) {
+    dioxus.send(JSON.stringify({
+      op: 'replaceRange', aBid: ord[0].bid, aOff: ord[0].off, fBid: ord[1].bid, fOff: ord[1].off,
+      text: text || '', enter: !!enter, fromStart: !!fromStart, toEnd: !!toEnd, sync: collectSync(),
+    }));
+  }
+  // 原生跨段选区的 replaceRange 发送：端点已由 nativeSpan
+  // 给全，fromStart/toEnd 恒假——端点外侧块存活判定
+  // （outside_survives）未顶到该侧恒保留，与端点全指定时
+  // 的可达状态逐字同果（model.rs 契约注）。决策记行走
+  // mnNote（红线 9）：动作 + ord 端点 + 插入长度。
+  function sendReplaceSpan(span, text, why, enter) {
+    const ord = span.ord;
+    mnNote('sel native-span edit ' + why + ' a=' + ord[0].bid + '@' + ord[0].off
+      + ' f=' + ord[1].bid + '@' + ord[1].off + ' len=' + (text ? text.length : 0));
+    sendReplaceOrd(ord, text, enter, false, false);
+  }
+  // ═══ 跨段编辑守卫（S3：原生选点驱动）═══
+  // 原生跨段选区在场时的编辑动作拦截：删除 / 回车 / 单字
+  // 键覆打 / 剪切 / 复制 / 粘贴（paste 监听内）/ 虚拟键盘
+  // 与系统编辑菜单的 beforeinput 与 cut/copy 事件——全部
+  // 直读 nativeSpan 端点经 sendReplaceSpan 落 replaceRange。
+  // 拦截面与退役前的虚拟选区分支逐项对齐（见 S3 报
+  // 告等价账）；未拦截的键（纯方向键收拢、Shift+方向扩
+  // 展、Esc 等）放行原生/既有分支——选区本体是浏览器自
+  // 有选区，收拢与扩展由浏览器原生完成，与原版单宿主行
+  // 为同形。
+  // keydown 入口：仅编辑性按键才读选区（方向/修饰/功能键
+  // 零读、零副作用）。返回 true = 已处理。
+  function nativeEditSpan(e) {
+    const k = e.key;
+    const mod = e.ctrlKey || e.metaKey;
+    const actionable = k === 'Backspace' || k === 'Delete' || k === 'Enter'
+      || (mod && (k === 'c' || k === 'C' || k === 'x' || k === 'X'))
+      || (k.length === 1 && !mod && !e.altKey);
+    if (!actionable) return false;
+    const span = nativeSpan();
+    if (!span) return false;
+    if (mod) {
+      e.preventDefault();
+      copySpan(span);
+      if (k === 'x' || k === 'X') sendReplaceSpan(span, '', 'cut');
+      return true;
+    }
+    if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); sendReplaceSpan(span, '', 'del'); return true; }
+    if (k === 'Enter') { e.preventDefault(); sendReplaceSpan(span, '', 'enter', true); return true; }
+    e.preventDefault();
+    sendReplaceSpan(span, k, 'type');
+    return true;
+  }
+  // beforeinput 入口（虚拟键盘 / 系统编辑菜单 / IME 直送
+  // 的编辑动作不经可识别 keydown——iOS 虚拟键盘字母键的
+  // keydown 恒为 Unidentified、触摸选区后的覆打走本路）：
+  // 与 keydown 同拦截面。keydown 已取消的按键不会再产生
+  // beforeinput，两路不双发。insertFromPaste 不在此处理
+  // （paste 事件先行、由 paste 监听的守卫臂拦截）。
+  function nativeSpanBeforeInput(e) {
+    const t = e.inputType;
+    const isDel = t === 'deleteContentBackward' || t === 'deleteContentForward' || t === 'deleteByCut';
+    const isEnter = t === 'insertParagraph' || t === 'insertLineBreak';
+    const isText = (t === 'insertText' || t === 'insertReplacementText') && typeof e.data === 'string' && e.data.length > 0;
+    if (!isDel && !isEnter && !isText) return false;
+    const span = nativeSpan();
+    if (!span) return false;
+    e.preventDefault();
+    if (isDel) sendReplaceSpan(span, '', 'del-bi');
+    else if (isEnter) sendReplaceSpan(span, '', 'enter-bi', true);
+    else sendReplaceSpan(span, e.data, 'type-bi');
+    return true;
+  }
+  // 鼠标拖拽 / Shift+点按扩展自 S4 起归浏览器原生（宿主内
+  // 跨段原生拖选；旧桥内指针接管整段退役）——本节不再注册
+  // 任何 pointer 选区监听，点按落焦与长按拾起各有专属监听
+  // 在下文（画布落焦节 / 按压状态机节），互不相干。
+  // 组合输入开始前先收拢选区（删除会与 IME 抢占同一块 DOM）
+  root.addEventListener('compositionstart', () => {
+    // 原生跨段选区（S3）：组字前收拢到焦端（焦点段 = 组
+    // 字落点），防 IME 在跨段选区上直改 DOM 与模型分叉。
+    const cspan = nativeSpan();
+    if (cspan) {
+      mnNote('sel native-span compose-collapse f=' + cspan.f.bid + '@' + cspan.f.off);
+      placeNativeAt(cspan.f);
+    }
+  });
+
+  // 光标段跟踪器（S2 陷阱 3）：游程宿主下 focusin 只到宿
+  // 主、不再逐段触发——活动段改由此跟踪：原生选区锚点段
+  // 变化即发 focusBlock（与旧 focusin 同语义：活动段 =
+  // 光标所在段），lastFocusBid / focusUnit（拾起的「光标
+  // 在本块」守卫）同拍更新。焦点不在正文宿主内（标题坞 /
+  // 点原子块后焦点落 body 等）不跟踪。
+  // 本监听不兼跨段转换：跨段选区的守卫在编辑动作点直读
+  // 原生端点（nativeEditSpan / nativeSpanBeforeInput /
+  // paste 守卫臂），选区保持原生形态存续——本监听对跨段
+  // 选区只做锚点段跟踪（活动段 = 选区锚点段，编辑落点
+  // 所在段），不改选区本体。
+  let caretBid = null;
+  onGlobal(document, 'selectionchange', () => {
+    if (composing) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.anchorNode || !root.contains(sel.anchorNode)) return;
+    const aEl = nodeBlockEl(sel.anchorNode);
+    if (!aEl) return;
+    const host = hostOf(aEl);
+    if (!host || document.activeElement !== host) return;
+    const bid = aEl.dataset.bid;
+    if (bid !== caretBid) {
+      caretBid = bid;
+      lastFocusBid = bid;
+      focusUnit = unitOf(aEl);
+      dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid, collapsed: sel.isCollapsed }));
+    }
+  });
+
+  // 斜杠面板行保焦（fix_md_enter_blur_commit_20261207）：
+  // pointerdown preventDefault 压掉焦点转移，套用全程
+  // 焦点留在原编辑块（mdsrc）、iOS 键盘不收——旧口径
+  // 点选先 blur、套用后异步 __mnFocus 不在手势链内，
+  // iOS 不拉键盘且组字标志卡死。click 照常派发（套用
+  // 入口不变）；同拍强制复位组字标志。链接表单 input
+  // 不在 .slash-row 内、不受影响。
+  root.addEventListener('pointerdown', (e) => {
+    const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
+    if (!row || !document.getElementById('slash-panel')) return;
+    e.preventDefault();
+    resetComposing('slash-row-pointerdown', slashFollowBid);
+  }, true);
+
+  // 斜杠行悬停同步选中（D-7，原版 onPointerEnter/onMouseEnter
+  // 即 setSlashSelectedIndex）：悬停行即 sel，Enter 分支读
+  // .slash-row.sel 应用的随之是悬停项；已是 sel 的行不重复
+  // 置位（避免在行内子节点间穿行时反复 scrollIntoView）。
+  root.addEventListener('pointerover', (e) => {
+    const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
+    if (!row || row.classList.contains('sel')) return;
+    const panel = document.getElementById('slash-panel');
+    if (!panel || !panel.contains(row)) return;
+    const items = Array.from(panel.querySelectorAll('.slash-row'));
+    const i = items.indexOf(row);
+    if (i >= 0) setSel(panel, i);
+  });
+

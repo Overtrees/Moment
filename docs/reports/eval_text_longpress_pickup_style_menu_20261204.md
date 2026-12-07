@@ -23,7 +23,7 @@
 
 ## 二、Web 对文本段长按的实际行为（源码逐项）
 
-载体：`rust/apps/web/src/editor/js/editor.js`（下称 editor.js）。
+载体：`rust/apps/web/src/editor/js/（W1 六拆，时为 editor.js）`（下称 editor.js）。
 
 ### 2.1 触屏（touch/pen）
 

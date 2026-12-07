@@ -1,0 +1,817 @@
+  // ---------- 震动反馈（拾起/落位各一次，取消不调） ----------
+  // Android 等有 navigator.vibrate 直接用；iOS Safari 无
+  // vibrate，17.4 ≤ 版本 < 26.5 可借 switch 元素切换触
+  // 发 Taptic（元素桥内惰性建一个常驻、视觉隐藏）；
+  // iOS 27（用户设备）预期无震动，属平台限制。UA 解析
+  // 失败静默。
+  let hapticSwitch = null;
+  function hapticTap() {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(10); return; }
+      const m = /CPU (?:iPhone )?OS (\d+)_(\d+)/.exec(navigator.userAgent || '');
+      if (!m) return;
+      const ver = parseFloat(m[1] + '.' + m[2]);
+      if (!(ver >= 17.4 && ver < 26.5)) return;
+      if (!hapticSwitch) {
+        hapticSwitch = document.createElement('input');
+        hapticSwitch.type = 'checkbox';
+        hapticSwitch.setAttribute('switch', '');
+        hapticSwitch.setAttribute('aria-hidden', 'true');
+        hapticSwitch.tabIndex = -1;
+        hapticSwitch.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;';
+        document.body.appendChild(hapticSwitch);
+        bridgeDisposers.push(() => { if (hapticSwitch) { hapticSwitch.remove(); hapticSwitch = null; } });
+      }
+      hapticSwitch.click();
+    } catch (_) { /* 平台不支持时静默 */ }
+  }
+
+  let focusUnit = null;
+  let drag = null;
+  // focusUnit 只作「光标在本块内」判定（触屏文本块长按
+  // 不武装的依据）；旧拖柄的 hover/click/scroll 刷新监听
+  // 已随拖柄删除。
+  root.addEventListener('focusin', (e) => {
+    // .run-host 的 focusUnit 由光标段跟踪器按锚点段给出
+    //（宿主本体不是段落单元）；其余沿旧口径。
+    if (e.target && e.target.classList && e.target.classList.contains('run-host')) return;
+    focusUnit = unitOf(e.target);
+  });
+  // 单元分类：data-bids 多块组与 todo/标注/列表等含内嵌
+  // 可编辑区的为组合块；blk-wrap（data-wrapbid）为原子
+  // 块；单元本体即 contenteditable 文本的为文本块；其
+  // 余无可编辑内容的按原子块。例外：wrap 的内层可编辑
+  // 区与 wrap 同 id 时（音乐输入胶囊——输入面即块本体）
+  // 按文本块分类，使「光标在本块内长按 = 文本选择」的
+  // 既有守卫覆盖它；拾起/菜单的 wrap 命中不依赖本分类
+  // （pickup 按 blk-wrap + data-wtype 开卡片菜单），故
+  // 光标不在胶囊内时拾起、拖动、菜单与原子块完全一致。
+  function unitKind(u) {
+    if (u.getAttribute('data-bids')) return 'composite';
+    if (u.getAttribute('data-wrapbid')) {
+      const inner = u.querySelector('[data-bid][contenteditable]');
+      if (inner && inner.isContentEditable
+        && inner.getAttribute('data-bid') === u.getAttribute('data-wrapbid')) return 'text';
+      return 'atomic';
+    }
+    if (u.isContentEditable && u.getAttribute('data-bid')) return 'text';
+    if (!u.querySelector('[data-bid]')) return 'atomic';
+    return 'composite';
+  }
+  function caretInUnit(u) {
+    if (focusUnit !== u) return false;
+    const sel = window.getSelection();
+    return !!(sel && sel.rangeCount && u.contains(sel.anchorNode));
+  }
+
+  function unitMetas() {
+    let acc = 0;
+    return allUnits().map((u) => {
+      const bids = unitBids(u);
+      const m = { u, bids, start: acc, count: bids.length, r: u.getBoundingClientRect() };
+      acc += bids.length;
+      return m;
+    });
+  }
+  // 有效边距：单元自身边距与首/尾在流子元素的边距折叠
+  // 穿透（祖先链无 padding/border 阻断时子边距 protrude
+  // 到单元外，如音乐卡内层链接的 8px 上下边距穿透无
+  // padding 的 wrap）取最大值——走查必须用有效边距，
+  // 否则带卡片的单元落位会差一个穿透量。
+  function inFlowEl(el) {
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.position !== 'absolute' && cs.position !== 'fixed' && cs.float === 'none';
+  }
+  function effMargin(el, top) {
+    const prop = top ? 'marginTop' : 'marginBottom';
+    let m = parseFloat(getComputedStyle(el)[prop]) || 0;
+    let cur = el;
+    while (cur) {
+      const cs = getComputedStyle(cur);
+      const pad = parseFloat(top ? cs.paddingTop : cs.paddingBottom) || 0;
+      const bor = parseFloat(top ? cs.borderTopWidth : cs.borderBottomWidth) || 0;
+      if (pad > 0 || bor > 0) break;
+      const kids = cur.children;
+      let child = null;
+      if (top) { for (let i = 0; i < kids.length; i++) { if (inFlowEl(kids[i])) { child = kids[i]; break; } } }
+      else { for (let i = kids.length - 1; i >= 0; i--) { if (inFlowEl(kids[i])) { child = kids[i]; break; } } }
+      if (!child) break;
+      const cm = parseFloat(getComputedStyle(child)[prop]) || 0;
+      if (cm > m) m = cm;
+      cur = child;
+    }
+    return m;
+  }
+  // 拾起时一次性缓存：全部单元 rect（视口坐标）、栏归
+  // 属、上下有效边距、栏内容顶。拖动全程不逐帧量测单
+  // 元，位置由缓存 + 累计滚动量（winDy/colDy）平移。栏
+  // 内相邻间隙的成因（边距折叠 max / 边距相加 sum）逐
+  // 栏以原始相邻对实测判定，落位走查据此精确复现提交
+  // 后布局。
+  function unitMetasExt() {
+    const metas = unitMetas();
+    const body = root.querySelector('.editor-body');
+    const lists = new Map();
+    let prev = null;
+    for (const m of metas) {
+      m.colEl = m.u.closest('.editor-column');
+      const key = m.colEl || body;
+      let list = lists.get(key);
+      if (!list) {
+        const kr = key.getBoundingClientRect();
+        const padTop = parseFloat(getComputedStyle(key).paddingTop) || 0;
+        list = { id: lists.size, el: m.colEl, colRect: kr, stackTop: kr.top + padTop, items: [] };
+        lists.set(key, list);
+      }
+      m.list = list;
+      m.mt = effMargin(m.u, true);
+      m.mb = effMargin(m.u, false);
+      m.leadGap = (prev && prev.list === list) ? (m.r.top - prev.r.bottom) : (m.r.top - list.stackTop);
+      list.items.push(m);
+      prev = m;
+    }
+    for (const list of lists.values()) {
+      let maxScore = 0, sumScore = 0;
+      for (let i = 1; i < list.items.length; i++) {
+        const a = list.items[i - 1], b = list.items[i];
+        const actual = b.r.top - (a.r.top + a.r.height);
+        if (Math.abs(actual - Math.max(a.mb, b.mt)) <= 0.75) maxScore++;
+        if (Math.abs(actual - (a.mb + b.mt)) <= 0.75) sumScore++;
+      }
+      list.gapMode = sumScore > maxScore ? 'sum' : 'max';
+      const f = list.items[0];
+      list.firstMode = !f ? 'mt' : (Math.abs(f.leadGap - f.mt) <= 0.75 ? 'mt' : (Math.abs(f.leadGap) <= 0.75 ? 'zero' : 'lead'));
+    }
+    return metas;
+  }
+  // FLIP 走查：算某栏在给定插入位下的新顶层位置（拾起
+  // 时视口坐标）。items 内部排除拖块；insertPos<0 表示
+  // 拖块不进本栏。相邻间隙按栏的实测边距模型计算（首
+  // 元间隙按 firstMode：边距计入 / 折叠穿透为零 / 兜底
+  // 用其实测 leadGap），使走查终点与提交后真实布局一致。
+  function columnWalk(list, dragMeta, insertPos) {
+    const items = list.items.filter((m) => m !== dragMeta);
+    const order = [];
+    for (let i = 0; i <= items.length; i++) {
+      if (i === insertPos) order.push(dragMeta);
+      if (i < items.length) order.push(items[i]);
+    }
+    const tops = new Map();
+    let cursor = list.stackTop;
+    let prev = null;
+    for (const m of order) {
+      let gap;
+      if (!prev) gap = list.firstMode === 'zero' ? 0 : (list.firstMode === 'mt' ? m.mt : m.leadGap);
+      else gap = list.gapMode === 'sum' ? (prev.mb + m.mt) : Math.max(prev.mb, m.mt);
+      const top = cursor + gap;
+      tops.set(m, top);
+      cursor = top + m.r.height;
+      prev = m;
+    }
+    return tops;
+  }
+  function metaRectNow(m) {
+    const dy = drag.winDy + (m.colEl ? (drag.colDy.get(m.colEl) || 0) : 0);
+    return { left: m.r.left, right: m.r.right, top: m.r.top - dy, bottom: m.r.bottom - dy, width: m.r.width, height: m.r.height };
+  }
+  // 落点：最近单元中点规则（与旧 dragTargetAt 同判定），
+  // rect 吃缓存 + 累计滚动量。返回文档序插入下标与栏内
+  // 插入位（不含拖块的该栏序）。
+  function computeTarget(x, y) {
+    if (!drag || !drag.metas.length) return null;
+    let best = null;
+    let bestDist = Infinity;
+    let bestRect = null;
+    for (const m of drag.metas) {
+      const r = metaRectNow(m);
+      const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      const d = dx * dx + dy * dy;
+      if (d < bestDist) { bestDist = d; best = m; bestRect = r; }
+    }
+    if (best === drag.meta) {
+      const pos = best.list.items.indexOf(best);
+      return { index: best.start, list: best.list, insertPos: pos, key: best.list.id + '|' + pos };
+    }
+    const before = y < bestRect.top + bestRect.height / 2;
+    const items = best.list.items.filter((mm) => mm !== drag.meta);
+    const refIdx = items.indexOf(best);
+    const insertPos = before ? refIdx : refIdx + 1;
+    return {
+      index: before ? best.start : best.start + best.count,
+      list: best.list,
+      insertPos,
+      key: best.list.id + '|' + insertPos,
+    };
+  }
+  // 兄弟 FLIP 链：目标插入位变化时，对原栏与目标栏（同
+  // 栏则一栏）走查，位移兄弟的 transform 更新为新旧顶
+  // 差；过渡由 .mn-shift 类的 --motion-reorder 承担。
+  function applyFlip(t) {
+    const origin = drag.meta.list;
+    const cols = t.list === origin ? [origin] : [origin, t.list];
+    for (const col of cols) {
+      const tops = columnWalk(col, drag.meta, col === t.list ? t.insertPos : -1);
+      if (col === t.list) {
+        drag.settleTopPickup = tops.get(drag.meta);
+        drag.settleList = col;
+        drag.settleLeft = col.items.length ? col.items[0].r.left : drag.meta.r.left;
+      }
+      for (const m of col.items) {
+        if (m === drag.meta) continue;
+        const dy = Math.round((tops.get(m) - m.r.top) * 10) / 10;
+        if (drag.shifted.get(m) === dy) continue;
+        drag.shifted.set(m, dy);
+        m.u.classList.add('mn-shift');
+        m.u.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+      }
+    }
+  }
+  // 边缘自动滚动（rAF 循环每帧调用）：栏判定与步进沿
+  // 旧口径（独立滚动栏优先、64px 边缘带、每帧 12px），
+  // 实际滚动量累积进 winDy/colDy 供缓存 rect 平移。
+  function autoScrollStep(y, t) {
+    const body = root.querySelector('.editor-body');
+    const step = 12, edge = 64;
+    if (t && t.list.el && body && body.classList.contains('is-independent-scroll')) {
+      const col = t.list.el;
+      if (col.scrollHeight > col.clientHeight) {
+        const cr = { top: t.list.colRect.top - drag.winDy, bottom: t.list.colRect.bottom - drag.winDy };
+        const before = col.scrollTop;
+        if (y < cr.top + edge) col.scrollTop -= step;
+        else if (y > cr.bottom - edge) col.scrollTop += step;
+        const d = col.scrollTop - before;
+        if (d) drag.colDy.set(col, (drag.colDy.get(col) || 0) + d);
+        return !!d;
+      }
+    }
+    const beforeY = window.scrollY;
+    if (y < edge) window.scrollBy(0, -step);
+    else if (y > window.innerHeight - edge) window.scrollBy(0, step);
+    const dy = window.scrollY - beforeY;
+    if (dy) drag.winDy += dy;
+    return !!dy;
+  }
+  let suppressClickUntil = 0;
+  // 拖动结束后的合成 click 抑制（捕获相先于既有块点击处理）：
+  // 触摸长按拖完松手会再派 click，不拦会误触原子块的选中/
+  // 边缘插段。
+  root.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+  // ---------- 拾起 ----------
+  // 拾起定形：视觉面驱动的动态适配（用户 2026-11-23 裁
+  // 定，supersede b311293 的盒级等距内收）——用户看到
+  // 的「本体」是包裹单元盒内的视觉面（图片本体、画廊
+  // 格网、卡面……）：盒级四边相等 ≠ 视觉面四边相等
+  // （空图片块胶囊在盒内有 36px 侧边距、画廊格网在单
+  // 元内有自身内距，盒级等距时视觉面四边悬殊且左右不
+  // 对称，真机复核实证）。故拾起瞬间按
+  // resolveLiftSurface 解析该块视觉面：拾起框 = 视觉
+  // 面四边外扩同一 LIFT_INSET、框半径 = 视觉面半径 +
+  // LIFT_INSET（同心嵌套）；缩放原点/双轴 scale/抓握
+  // 补偿全部以视觉面为基准（抓握点不漂移靠平移补偿解
+  // 耦：补偿量 = 抓握点因面心缩放产生的位移，见
+  // pickup）。拾起框由单元 ::before 按 CSS 变量几何绘
+  // 制（applyLiftFrame + editor.css .mn-lifted）：::before
+  // 在单元局部坐标系内、随单元 transform 同步变换，框
+  // 几何以局部量逆映射表达，渲染后恰为「视觉面 ⊕ d」
+  // ——与缩放钳制无关、四边恒等。单点常量，手感调整
+  // 只改这里。
+  const LIFT_INSET = 4;
+  const liftScaleFor = (dim) => dim > 0
+    ? Math.max((dim - 2 * LIFT_INSET) / dim, 0.9) : 1;
+  // 卡片浮层菜单覆盖面（卡片交互专项）：含可点子区域或
+  // 后果动作的卡片类块。长按拾起/右键/悬停钮三路同开一
+  // 个菜单（编辑 + 删除）；纯文本类块不入列。
+  const CARD_MENU_TYPES = ['imgTextCard', 'imageTextRow', 'image', 'gallery', 'musicCard', 'link-card', 'attachment', 'video', 'divider'];
+  // 视觉面解析（一条通用规则，不逐块型写死特例）：拾
+  // 起瞬间定该块承载可见背景与圆角的面——
+  // ① 显式标记优先：单元内 [data-liftsurface] 元素
+  // （画廊格网/空态格等「整体才是面、单格不是」的复合
+  // 面由渲染层标记整体；启发式按单元素取最大面积必然
+  // 选错单格），多个取并集矩形、半径取首个；
+  // ② 否则启发式：单元后代中带可见面（背景/背景滤镜/
+  // 图片视频本体）且带圆角的块级元素，面积最大且 ≥
+  // 单元 15% 者（卡片本体、图片、文件行等由此命中）；
+  // 应用铬件（菜单面板）不是块的视觉面，显式排除
+  // （分割线单元仅 1px 高，历史上 28px 悬停钮——已整
+  // 体移除——曾被旧启发式误选为面）；
+  // ③ 再否则单元自身（纯文本/待办/列表/分割线等：面
+  // 即单元盒，半径取单元自身圆角，多为 0）。
+  // 返回相对单元边框盒的局部几何 {x, y, w, h, hs, vs}
+  // （四角半径的水平/垂直分量，% 已按面自身宽高解析
+  // 为 px）。
+  function resolveLiftSurface(unit) {
+    const ur = unit.getBoundingClientRect();
+    const parseCorners = (el, w, h) => {
+      const cs = getComputedStyle(el);
+      const res = (tok, base) => tok.endsWith('%')
+        ? parseFloat(tok) / 100 * base : parseFloat(tok) || 0;
+      const hs = [], vs = [];
+      for (const c of [cs.borderTopLeftRadius, cs.borderTopRightRadius,
+        cs.borderBottomRightRadius, cs.borderBottomLeftRadius]) {
+        const toks = (c || '0px').trim().split(/\s+/);
+        hs.push(res(toks[0], w));
+        vs.push(res(toks.length > 1 ? toks[1] : toks[0], h));
+      }
+      return { hs, vs };
+    };
+    const marked = unit.querySelectorAll('[data-liftsurface]');
+    if (marked.length) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      let first = null;
+      marked.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!first) first = { el, r };
+        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
+        x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+      });
+      const cn = parseCorners(first.el, first.r.width, first.r.height);
+      return { x: x0 - ur.left, y: y0 - ur.top, w: x1 - x0, h: y1 - y0, hs: cn.hs, vs: cn.vs };
+    }
+    let best = null, bestArea = 0;
+    const uArea = ur.width * ur.height;
+    const consider = (el) => {
+      if (el.closest('.card-menu-panel')) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'inline') return;
+      const bg = cs.backgroundColor;
+      const bf = (cs.backdropFilter || cs.getPropertyValue('-webkit-backdrop-filter') || '').trim();
+      const hasFace = (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent')
+        || (bf !== '' && bf !== 'none')
+        || el.tagName === 'IMG' || el.tagName === 'VIDEO';
+      if (!hasFace) return;
+      const r = el.getBoundingClientRect();
+      const area = r.width * r.height;
+      if (area < uArea * 0.15 || area <= bestArea) return;
+      const cn = parseCorners(el, r.width, r.height);
+      if (!cn.hs.some((v, i) => v > 0 || cn.vs[i] > 0)) return;
+      bestArea = area;
+      best = { x: r.left - ur.left, y: r.top - ur.top, w: r.width, h: r.height, hs: cn.hs, vs: cn.vs };
+    };
+    unit.querySelectorAll('*').forEach(consider);
+    if (best) return best;
+    const cn = parseCorners(unit, ur.width, ur.height);
+    return { x: 0, y: 0, w: ur.width, h: ur.height, hs: cn.hs, vs: cn.vs };
+  }
+  // 拾起框落形：把「视觉面 ⊕ LIFT_INSET」换算到单元局
+  // 部坐标写入 CSS 变量，.mn-lifted::before 据此绘制玻
+  // 璃框。::before 随单元以 transform-origin（视觉面中
+  // 心）双轴缩放 (sx, sy)：局部点 p 渲染为 O + s·(p−O)，
+  // 要渲染框恰为视觉面 ⊕ d，局部框须按 (d/sx, d/sy)
+  // 逆映射外扩；角半径同理局部取 (r + d/s)，渲染后恰
+  // 为 r + d（同心嵌套）。局部原点须减单元边框宽
+  // （clientLeft/Top：::before 定位相对内边距盒、局部
+  // 几何相对边框盒；blk-wrap 边框恒 0、仍按通式做对）。
+  // 不用 clip-path 裁剪（会裁掉框外子内容，如分割线悬
+  // 停钮）、不用 overflow（边距折叠变包含、拾起瞬间单
+  // 元增高的前科，见 b311293）、不另建覆盖元素（须与
+  // 单元同一 transform/过渡帧且跟随落位弹簧）。
+  function applyLiftFrame(unit, surf, sx, sy) {
+    const d = LIFT_INSET;
+    const cl = unit.clientLeft || 0, ct = unit.clientTop || 0;
+    const hs = surf.hs.map((v) => v + d / sx);
+    const vs = surf.vs.map((v) => v + d / sy);
+    const rad = hs.map((v) => v.toFixed(2) + 'px').join(' ')
+      + ' / ' + vs.map((v) => v.toFixed(2) + 'px').join(' ');
+    unit.style.setProperty('--mn-lift-x', (surf.x - d / sx - cl).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-y', (surf.y - d / sy - ct).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-w', (surf.w + 2 * d / sx).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-h', (surf.h + 2 * d / sy).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-r', rad);
+  }
+  function pickup(unit, pointerId, x, y) {
+    const bids = unitBids(unit);
+    if (!bids || !bids.length) return false;
+    const metas = unitMetasExt();
+    const meta = metas.find((m) => m.u === unit);
+    if (!meta) return false;
+    teardownDrag();
+    drag = {
+      unit, bids, pointerId, sx: x, sy: y, x, y,
+      start: meta.start, count: meta.count,
+      metas, meta,
+      phase: 'drag', targetIndex: meta.start, target: null,
+      insertKey: meta.list.id + '|' + meta.list.items.indexOf(meta),
+      settleTopPickup: meta.r.top, settleList: meta.list, settleLeft: meta.r.left,
+      winDy: 0, colDy: new Map(), shifted: new Map(), raf: 0,
+      settleTimer: 0, returnTimer: 0,
+      liftComp: { x: 0, y: 0 }, menuShown: false,
+    };
+    hapticTap();
+    // 视觉面定形（见 LIFT_INSET 注）：解析视觉面 →
+    // ::before 拾起框（视觉面 ⊕ LIFT_INSET、半径同心）
+    // + 以视觉面中心为原点的双轴 scale（面宽高分别取
+    // 值，极小面按轴钳制 ≥ 0.9 防压扁）；抓握点（钳制
+    // 在单元盒内）因面心缩放产生的位移由 liftComp 平移
+    // 补偿——translate 与 transform 同弹簧同帧推进，补
+    // 偿量随缩放进度成比例，抓握点全程不漂移（位移公
+    // 式 (g−c)·(1−s)，c 为视觉面中心）。
+    const surf = resolveLiftSurface(unit);
+    const gw = meta.r.width, gh = meta.r.height;
+    const lsx = liftScaleFor(surf.w), lsy = liftScaleFor(surf.h);
+    const scx = surf.x + surf.w / 2, scy = surf.y + surf.h / 2;
+    const gx = Math.min(Math.max(x - meta.r.left, 0), gw);
+    const gy = Math.min(Math.max(y - meta.r.top, 0), gh);
+    const compX = (gx - scx) * (1 - lsx);
+    const compY = (gy - scy) * (1 - lsy);
+    drag.liftComp = { x: compX, y: compY };
+    applyLiftFrame(unit, surf, lsx, lsy);
+    unit.style.transformOrigin = scx + 'px ' + scy + 'px';
+    unit.classList.add('mn-lifted');
+    unit.style.transition = 'translate var(--motion-pop) var(--motion-spring), transform var(--motion-pop) var(--motion-spring)';
+    unit.style.translate = compX + 'px ' + compY + 'px';
+    unit.style.transform = 'scale(' + lsx + ', ' + lsy + ')';
+    // 卡片浮层菜单（卡片交互专项）：覆盖面内的原子单元
+    // 拾起即贴卡弹出菜单；手指转入拖动（位移 >10px）由
+    // dragMove 收起，原地松手留存待点选。非覆盖单元拾起
+    // 时关掉可能残留的菜单。
+    const wtype0 = unit.getAttribute('data-wtype') || '';
+    if (unit.classList.contains('blk-wrap') && CARD_MENU_TYPES.indexOf(wtype0) >= 0) {
+      drag.menuShown = true;
+      dioxus.send(JSON.stringify({ op: 'cardMenu', id: bids[0], wtype: wtype0, anchor: 'card', rect: [meta.r.left, meta.r.top, meta.r.width, meta.r.height] }));
+    } else {
+      dioxus.send(JSON.stringify({ op: 'cardMenuHide' }));
+    }
+    document.body.classList.add('mn-drag-active');
+    dioxus.send(JSON.stringify({ op: 'drag', note: 'pickup' }));
+    window.addEventListener('pointermove', dragMove, true);
+    window.addEventListener('pointerup', dragUp, true);
+    window.addEventListener('pointercancel', dragCancelEv, true);
+    window.addEventListener('keydown', dragEsc, true);
+    window.addEventListener('blur', dragBlur);
+    drag.raf = requestAnimationFrame(dragFrame);
+    return true;
+  }
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId || drag.phase !== 'drag') return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    // 手指转入拖动：拾起时弹出的卡片菜单自动收起，排序
+    // 照常（卡片交互专项；阈值与触屏按压取消同量级）。
+    if (drag.menuShown
+      && (Math.abs(drag.x - drag.sx) > 10 || Math.abs(drag.y - drag.sy) > 10)) {
+      drag.menuShown = false;
+      dioxus.send(JSON.stringify({ op: 'cardMenuHide' }));
+    }
+    e.preventDefault();
+  }
+  // 单一 rAF 循环：落点（先按当前滚动算、滚动后同帧重
+  // 算）→ FLIP 链 → 浮块跟指（translate 属性，无过渡、
+  // 逐帧精确；transform 的 scale 弹簧只在拾起/落位动）。
+  function stepDrag() {
+    let t = computeTarget(drag.x, drag.y);
+    if (autoScrollStep(drag.y, t)) {
+      const t2 = computeTarget(drag.x, drag.y);
+      if (t2) t = t2;
+    }
+    if (!t) return;
+    drag.targetIndex = t.index;
+    drag.target = t;
+    if (t.key !== drag.insertKey) {
+      drag.insertKey = t.key;
+      applyFlip(t);
+    }
+    // 跟随 = 拾起补偿（恒定）+ 指针位移：缩放归中心、跟
+    // 随归平移，两者解耦（卡片交互专项，见 pickup）。
+    drag.unit.style.translate = (drag.liftComp.x + drag.x - drag.sx) + 'px ' + (drag.liftComp.y + drag.y - drag.sy) + 'px';
+  }
+  function dragFrame() {
+    if (!drag || drag.phase !== 'drag') return;
+    stepDrag();
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  // ---------- 落位（提交） ----------
+  function dragUp(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (drag.phase === 'drag') settleDrag();
+  }
+  function settleDrag() {
+    const d = drag;
+    d.phase = 'settle';
+    // 尾随 click 在 pointerup 后立即派发，抑制窗口须此刻
+    // 武装；等落位完成（220ms 后）再武装会漏掉它，图片
+    // 块会被误开图。
+    suppressClickUntil = Date.now() + 400;
+    cancelAnimationFrame(d.raf);
+    window.removeEventListener('pointermove', dragMove, true);
+    const originDy = d.meta.colEl ? (d.colDy.get(d.meta.colEl) || 0) : 0;
+    const settleDy = d.settleList.el ? (d.colDy.get(d.settleList.el) || 0) : 0;
+    const layoutTop = d.meta.r.top - d.winDy - originDy;
+    const desiredTop = d.settleTopPickup - d.winDy - settleDy;
+    d.settleDesiredTop = desiredTop;
+    const fx = d.settleLeft - d.meta.r.left;
+    const fy = desiredTop - layoutTop;
+    d.unit.style.transition = 'translate 220ms var(--motion-spring), transform 220ms var(--motion-spring)';
+    d.unit.style.translate = fx + 'px ' + fy + 'px';
+    d.unit.style.transform = 'scale(1)';
+    d.unit.addEventListener('transitionend', onSettleEnd);
+    d.settleTimer = setTimeout(() => settleFallback(0), 300);
+  }
+  function onSettleEnd(e) {
+    if (e.propertyName !== 'translate' && e.propertyName !== 'transform') return;
+    finishCommit();
+  }
+  // 兜底：transitionend 未达时不硬提交——先量浮块是否已
+  // 收敛到目标位（帧钟慢于墙钟的环境里过渡会晚于定时
+  // 器），未收敛则续等，收敛或续等超限才提交。
+  function settleFallback(n) {
+    const d = drag;
+    if (!d || d.phase !== 'settle') return;
+    const r = d.unit.getBoundingClientRect();
+    if (Math.abs(r.top - d.settleDesiredTop) <= 1 || n >= 5) { finishCommit(); return; }
+    d.settleTimer = setTimeout(() => settleFallback(n + 1), 120);
+  }
+  function finishCommit() {
+    const d = drag;
+    if (!d || d.phase !== 'settle') return;
+    d.phase = 'done';
+    clearTimeout(d.settleTimer);
+    d.unit.removeEventListener('transitionend', onSettleEnd);
+    removeDragListeners();
+    // 下标未变不发（目标仍在自身跨度内即原地落位）。
+    if (d.targetIndex < d.start || d.targetIndex > d.start + d.count) {
+      dioxus.send(JSON.stringify({ op: 'moveBlock', ids: d.bids, to: d.targetIndex, sync: collectSync() }));
+    }
+    dioxus.send(JSON.stringify({ op: 'drag', note: 'drop' }));
+    hapticTap();
+    teardownDragVisual();
+    drag = null;
+  }
+  // ---------- 取消（复位，不发 moveBlock） ----------
+  function dragCancelEv() { cancelDrag(); }
+  function dragBlur() { cancelDrag(); }
+  function dragEsc(e) { if (e.key === 'Escape') cancelDrag(); }
+  function cancelDrag() {
+    const d = drag;
+    if (!d || (d.phase !== 'drag' && d.phase !== 'settle')) return;
+    d.phase = 'return';
+    if (d.menuShown) {
+      d.menuShown = false;
+      dioxus.send(JSON.stringify({ op: 'cardMenuHide' }));
+    }
+    cancelAnimationFrame(d.raf);
+    clearTimeout(d.settleTimer);
+    d.unit.removeEventListener('transitionend', onSettleEnd);
+    window.removeEventListener('pointermove', dragMove, true);
+    d.unit.style.transition = 'translate 260ms var(--motion-reorder), transform 260ms var(--motion-reorder)';
+    d.unit.style.translate = '0px 0px';
+    d.unit.style.transform = 'scale(1)';
+    for (const [m] of d.shifted) { m.u.style.transform = ''; }
+    dioxus.send(JSON.stringify({ op: 'drag', note: 'cancel' }));
+    suppressClickUntil = Date.now() + 400;
+    d.unit.addEventListener('transitionend', onReturnEnd);
+    d.returnTimer = setTimeout(finishCancel, 340);
+  }
+  function onReturnEnd(e) {
+    if (e.propertyName !== 'translate' && e.propertyName !== 'transform') return;
+    finishCancel();
+  }
+  function finishCancel() {
+    const d = drag;
+    if (!d || d.phase !== 'return') return;
+    d.phase = 'done';
+    clearTimeout(d.returnTimer);
+    d.unit.removeEventListener('transitionend', onReturnEnd);
+    removeDragListeners();
+    teardownDragVisual();
+    drag = null;
+  }
+  function removeDragListeners() {
+    window.removeEventListener('pointermove', dragMove, true);
+    window.removeEventListener('pointerup', dragUp, true);
+    window.removeEventListener('pointercancel', dragCancelEv, true);
+    window.removeEventListener('keydown', dragEsc, true);
+    window.removeEventListener('blur', dragBlur);
+  }
+  function teardownDragVisual() {
+    const d = drag;
+    if (!d) return;
+    d.unit.style.transition = 'none';
+    d.unit.style.transform = '';
+    d.unit.style.translate = '';
+    d.unit.style.transformOrigin = '';
+    d.unit.style.removeProperty('--mn-lift-x');
+    d.unit.style.removeProperty('--mn-lift-y');
+    d.unit.style.removeProperty('--mn-lift-w');
+    d.unit.style.removeProperty('--mn-lift-h');
+    d.unit.style.removeProperty('--mn-lift-r');
+    d.unit.style.transition = '';
+    d.unit.classList.remove('mn-lifted');
+    for (const [m] of d.shifted) {
+      m.u.style.transform = '';
+      m.u.classList.remove('mn-shift');
+    }
+    document.body.classList.remove('mn-drag-active');
+  }
+  function teardownDrag() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.raf);
+    clearTimeout(drag.settleTimer);
+    clearTimeout(drag.returnTimer);
+    drag.unit.removeEventListener('transitionend', onSettleEnd);
+    drag.unit.removeEventListener('transitionend', onReturnEnd);
+    removeDragListeners();
+    teardownDragVisual();
+    drag = null;
+  }
+  bridgeDisposers.push(() => { teardownDrag(); clearPress(); });
+  // ---------- 按压状态机（起拖手势） ----------
+  let press = null;
+  function clearPress() {
+    if (!press) return;
+    if (press.timer) clearTimeout(press.timer);
+    if (press.noSelectEl) press.noSelectEl.style.userSelect = '';
+    // 武装呈现收口（tune_longpress_feel）：拾起/取
+    // 消/松手诸路同经本点摘 .mn-pressing；拾起路由
+    // 在 clearPress 之后另挂 .mn-lifted 接棒呈现。
+    press.unit.classList.remove('mn-pressing');
+    press.unit.style.removeProperty('--mn-press-dur');
+    press = null;
+  }
+  // 武装呈现挂载：充能时长 = 本次武装规格（触摸
+  // 480 / 桌面文本 280），editor.css .mn-pressing
+  // 消费 --mn-press-dur 与 --press-p。
+  function armPressVisual(unit, ms) {
+    unit.style.setProperty('--mn-press-dur', ms + 'ms');
+    unit.classList.add('mn-pressing');
+  }
+  // 按压机决策回传（红线第 9 条）：武装/移动取消/
+  // 系统取消经 drag op 逐事件记行（dispatch.rs 收
+  // 口记 drag 行），与 pickup/drop/cancel 同通道；
+  // 不走 mnNote——其同代去重口径会吞重复决策。
+  function pressNote(note) {
+    dioxus.send(JSON.stringify({ op: 'drag', note }));
+  }
+  root.addEventListener('pointerdown', (e) => {
+    // 卡片编辑态退出（卡片交互专项）：点编辑卡之外的区
+    // 域即退出编辑态（点菜单面板本身不退——点「编辑」进
+    // 入另一卡由菜单处理覆盖同一信号；点编辑卡自身不
+    // 退）。卡自身的会话层（图文底表——从该卡打开、关
+    // 后应回到该卡的编辑会话）不算卡外。与按压状态机
+    // 相互独立，先于其判定。
+    const edEl = root.querySelector('.blk-wrap.card-editing');
+    if (edEl && e.target && !edEl.contains(e.target)
+      && !(e.target.closest && e.target.closest('.card-menu-panel, .image-text-sheet, .image-text-sheet-backdrop'))) {
+      dioxus.send(JSON.stringify({ op: 'cardEditExit' }));
+    }
+    clearPress();
+    if (drag || composing || e.isPrimary === false) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('button, input, textarea, select, label, .todo-checkbox')) return;
+    const u = unitOf(t);
+    if (!u) return;
+    const kind = unitKind(u);
+    if (e.pointerType === 'mouse') {
+      press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'mouse', kind, timer: 0 };
+      if (kind === 'text') {
+        armPressVisual(u, 280);
+        pressNote('press arm mouse');
+        // 文本块静止 hold 280ms 拾起；拾起瞬间选区锚在
+        // 本块则清选区（浮块不带选区走）。
+        press.timer = setTimeout(() => {
+          const p = press;
+          clearPress();
+          if (!p || composing) return;
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount && p.unit.contains(sel.anchorNode)) sel.removeAllRanges();
+          pickup(p.unit, p.pointerId, p.x, p.y);
+        }, 280);
+      }
+    } else {
+      // touch / pen 长按 480ms：文本块光标在本块内不武
+      // 装（选词接管）；光标不在本块时按下即给该单元临
+      // 时 user-select:none，防系统选区抢跑（仅本次按压，
+      // 双击选词不受影响）。
+      if (kind === 'text' && caretInUnit(u)) {
+        mnNote('drag veto: caret in text unit (touch)');
+        return;
+      }
+      press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'touch', kind, timer: 0 };
+      if (kind === 'text') { u.style.userSelect = 'none'; press.noSelectEl = u; }
+      armPressVisual(u, 480);
+      pressNote('press arm touch');
+      press.timer = setTimeout(() => {
+        const p = press;
+        clearPress();
+        if (!p || composing) return;
+        pickup(p.unit, p.pointerId, p.x, p.y);
+      }, 480);
+    }
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (!press || e.pointerId !== press.pointerId) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    const d2 = dx * dx + dy * dy;
+    if (press.type === 'touch') {
+      if (d2 > 100) { pressNote('press cancel move'); clearPress(); }
+      return;
+    }
+    // 桌面：原子/组合块移动 ≥6px 即拾起；文本块 hold 中
+    // 移动 >6px = 选词，本次按下永久放弃（不再武装，待
+    // 下次 pointerdown）。
+    if (press.kind === 'text') {
+      if (d2 > 36) {
+        mnNote('drag veto: text press moved >6px (selection)');
+        pressNote('press cancel move');
+        clearPress();
+      }
+    } else if (d2 >= 36) {
+      const p = press;
+      clearPress();
+      if (pickup(p.unit, p.pointerId, p.x, p.y) && drag) {
+        drag.x = e.clientX; drag.y = e.clientY;
+      }
+    }
+  });
+  root.addEventListener('pointerup', clearPress);
+  // 手势被滚动接管/系统打断时同步清画布点按记录，不留陈
+  // 旧 canvasTap 给后续 pointerup 误用（位移判据为第二道）。
+  root.addEventListener('pointercancel', (e) => { canvasTap = null; canvasEcho = null; if (press) pressNote('press cancel sys'); clearPress(); });
+  // 触摸拖动期间禁滚（非被动 touchmove 的 preventDefault 是
+  // 指针事件下唯一可靠的止滚手段）。
+  root.addEventListener('touchmove', (e) => {
+    if (drag) e.preventDefault();
+  }, { passive: false });
+  // 原生拖拽拦截：press 武装或拖动中时，图片/链接的浏
+  // 览器原生拖拽会以 pointercancel 抢走手势，编辑区内一
+  // 律拦下；无 press 的场合（如已成形的选区被直接拖动）
+  // 不拦，保留原生文本拖放。外部文件拖入走 dragover/
+  // drop，不受 dragstart 拦截影响。
+  root.addEventListener('dragstart', (e) => {
+    if ((drag || press) && e.target && e.target.closest && e.target.closest('.editor-body')) e.preventDefault();
+  });
+
+  // 斜杠面板跟随重锚（原版面板在场期间的全局监听同构）：面
+  // 板（含链接表单，同 id）在场时，滚动（capture 阶段——独
+  // 立双栏的栏内容器滚动不冒泡到 window，旧 S3 只认 window
+  // 滚动、栏内滚动实测脱节 gap 210）、窗口与 visualViewport
+  // 的 scroll/resize、document selectionchange 都经 rAF 节流
+  // 重算锚点，发 slashPos 只更新坐标。守卫（S6 根治点）：当
+  // 前选区必须仍在调用块内才重锚——选区已离开（焦点落链接
+  // 表单 input）时锚点保持不动，失焦回顶的滚动不得再改写
+  // 表单锚点。坐标未变不发（Diag 只记真实更新）。
+  let slashFollowBid = null;
+  let slashFollowRaf = 0;
+  let slashFollowLast = null;
+  function requestSlashFollow() {
+    if (slashFollowRaf) return;
+    slashFollowRaf = requestAnimationFrame(() => {
+      slashFollowRaf = 0;
+      if (!slashFollowBid || !document.getElementById('slash-panel')) return;
+      const el = root.querySelector('[data-bid="' + slashFollowBid + '"]');
+      if (!el) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !sel.focusNode || !el.contains(sel.focusNode)) return;
+      const a = slashCaretAnchor(el);
+      if (slashFollowLast
+        && Math.abs(a.x - slashFollowLast.x) < 0.5
+        && Math.abs(a.y - slashFollowLast.y) < 0.5
+        && Math.abs(a.b - slashFollowLast.b) < 0.5) return;
+      slashFollowLast = a;
+      dioxus.send(JSON.stringify({ op: 'slashPos', id: slashFollowBid, x: a.x, y: a.y, b: a.b }));
+    });
+  }
+  onGlobal(document, 'scroll', requestSlashFollow, true);
+  onGlobal(window, 'resize', requestSlashFollow);
+  onGlobal(document, 'selectionchange', requestSlashFollow);
+  if (window.visualViewport) {
+    onGlobal(window.visualViewport, 'scroll', requestSlashFollow);
+    onGlobal(window.visualViewport, 'resize', requestSlashFollow);
+  }
+  bridgeDisposers.push(() => {
+    if (slashFollowRaf) cancelAnimationFrame(slashFollowRaf);
+    slashFollowRaf = 0;
+  });
+
+  window.__mnSyncAll = () => collectSync();
+  window.__mnStripSlash = (bid) => {
+    resetComposing('slash-apply-strip', bid);
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return '';
+    stripSlash(el);
+    // D-11：除剥离后 HTML 外带回令牌起点 pos（点击路径的
+    // 转换落点用）；只用副作用的调用方（链接提交）忽略
+    // 返回值，形状变更无碍。
+    return JSON.stringify({ html: el.innerHTML, pos: el.__mnStrip ? el.__mnStrip.pos : 0 });
+  };
+  // 斜杠面板滚动跟随（滚动审计 S3）：返回光标当前视口 rect。
+  // 与 slashPos 跟随同守卫：选区不在调用块内返回 null（消费
+  // 端跳过），绝不用块 rect 兜底改写锚点（S6 根治点）；量测
+  // 走统一 helper slashCaretAnchor。
+  window.__mnSlashAnchor = (bid) => {
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return null;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.focusNode || !el.contains(sel.focusNode)) return null;
+    slashFollowBid = bid;
+    const a = slashCaretAnchor(el);
+    slashFollowLast = a;
+    return a;
+  };
+  return null;
