@@ -280,7 +280,7 @@ else
 fi
 # B25-U4a-4 复原链清三位：restore 内斜杠/链
 # 接表单/音乐输入三位置 nil（夹具编辑器限定）。
-if echo "$ucode" | grep -q 'ed.slashBlockId = nil' \
+if echo "$ucode" | grep -q 'ed.invalidateSlashSession(' \
    && echo "$ucode" | grep -q 'ed.linkFormBlockId = nil' \
    && echo "$ucode" | grep -q 'ed.focusMusicId = nil'; then
   ok "B25-U4a-4 复原链清斜杠/链接/音乐三位"
@@ -425,6 +425,7 @@ want = {
     "title_caret_assert", "title_commit_escape",
     "title_center_geometry", "done_capsule_cycle",
     "md_dual_state", "md_dual_state_cycles",
+    "editor_session",
     "enter_split",
     "block_type_matrix",
     "undo_redo_roundtrip", "image_block_seated_load",

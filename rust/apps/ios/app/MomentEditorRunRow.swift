@@ -570,14 +570,6 @@ struct RunRow: View {
     /// 源保读数可比。
     private func branchOf(_ block: BlockState)
         -> String {
-        guard block.type == "paragraph" else {
-            return "na"
-        }
-        if editor.editingBlockId == block.id
-            || editor.focusBlockId == block.id {
-            return "editing"
-        }
-        return editor.mdKind(for: block) != "none"
-            ? "preview" : "source"
+        editor.mdBranch(for: block)
     }
 }

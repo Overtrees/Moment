@@ -168,4 +168,107 @@ enum UITestScenarioMathProbe {
         }
     }
 }
+
+// ── I1 编辑会话转移景：editor_session ──
+// 锁行为不锁文本：斜杠会话开→失效单点清浏览位、
+// MD 双态派生四态、认领耗尽清悬空 editing、编辑
+// 中 MD 段不换游程宿主。驱动经模型具名入口与
+// 手势同体，键盘呈现不在证据面。
+enum UITestScenarioEditorSession {
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            UITestStep(
+                kind: "assert",
+                label: "session transitions") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                func a(_ n: String, _ pass: Bool,
+                       _ e: String, _ got: String) {
+                    out.assertions.append(
+                        UITestShared.a(n, pass, e, got))
+                }
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = (ctx.store[
+                        "paragraphIds"]
+                        as? [String])?.first,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture missing"
+                    done(out)
+                    return
+                }
+                // 斜杠会话：开→失效单点同清浏览位。
+                UITestShared.feedBlockText(
+                    ed, block, "/")
+                a("slash_session_open",
+                  ed.slashSession.isOpen
+                      && ed.slashBlockId == pid,
+                  "open@pid",
+                  "\(ed.slashBlockId ?? "nil")")
+                ed.slashBrowse = true
+                ed.invalidateSlashSession(
+                    reason: "scene")
+                a("slash_invalidate_clears_browse",
+                  !ed.slashSession.isOpen
+                      && !ed.slashBrowse,
+                  "closed+browse=false",
+                  "open=\(ed.slashSession.isOpen) "
+                      + "browse=\(ed.slashBrowse)")
+                // MD 双态派生：源码→编辑→预览。
+                UITestShared.feedBlockText(
+                    ed, block, "# 标题")
+                ed.editingBlockId = nil
+                ed.focusBlockId = nil
+                a("md_preview_state",
+                  ed.mdSessionState(for: block)
+                      == .preview
+                      && ed.isMdPreview(block),
+                  "preview",
+                  ed.mdBranch(for: block))
+                ed.beginMdEdit(block)
+                a("md_editing_state",
+                  ed.mdSessionState(for: block)
+                      == .editing
+                      && ed.isMdEditing(block),
+                  "editing",
+                  ed.mdBranch(for: block))
+                // 宿主稳定：编辑中 MD 段留在游程。
+                let units = RunFormation.units(
+                    for: ed.blocks, editor: ed)
+                let inRun = units.contains {
+                    if case .run(let bs) = $0 {
+                        return bs.contains {
+                            $0.id == pid
+                        }
+                    }
+                    return false
+                }
+                a("md_editing_host_stable", inRun,
+                  "run member while editing",
+                  "units=\(units.count)")
+                // 认领耗尽：悬空 editing 被收口清。
+                ed.focusClaimExhausted(
+                    blockId: pid, via: "scene")
+                a("claim_exhausted_clears_editing",
+                  ed.editingBlockId == nil
+                      && ed.focusBlockId == nil
+                      && ed.mdSessionState(
+                          for: block) == .preview,
+                  "editing/focus nil, preview",
+                  "editing="
+                      + "\(ed.editingBlockId ?? "nil")"
+                      + " branch="
+                      + ed.mdBranch(for: block))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            UITestShared.closeStep(),
+        ]
+    }
+}
 #endif

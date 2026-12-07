@@ -1301,10 +1301,11 @@ else
   bad "EB63-4 链接延迟剥离链漂移"
 fi
 # EB63-5 sheet 前清斜杠态（B-06/m-05）：三
+# I1 改判：清法经 invalidateSlashSession 单点。
 # sheet 呈现真值各有一枚 onChange 清面板态
 # （计数 3）；清法只置 slashBlockId（token
 # 文本与 linkForm 会话不动）。
-if [ "$(grep -c 'if v { editor.slashBlockId = nil }' "$EVIEWALL")" = 3 ] \
+if [ "$(grep -c 'reason: "sheet")' "$EVIEWALL")" = 3 ] \
   && grep -q '.onChange(of: ui.showPhotoPicker)' "$EVIEWALL" \
   && grep -q '.onChange(of: ui.showFilePicker)' "$EVIEWALL" \
   && grep -q '.onChange(of: editor.showReplacePicker)' "$EVIEWALL"; then

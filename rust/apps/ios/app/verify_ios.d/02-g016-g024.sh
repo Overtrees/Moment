@@ -1234,12 +1234,13 @@ else
   bad "J20-3 标题字距缺失（呈现或量测）"
 fi
 # J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、
+# I1 改判：锚收 slashSession 会话值，锁发布单点。
 # SLASH 打点在位。
 # 沿革：拆分 B13 后斜杠公式函数随 EditorView
 # 迁 MomentEditorView.swift 改指 $EVIEW；
 if has 'func slashPanelWidth' "$EVIEWALL" \
    && has 'func slashPanelLeft' "$EVIEWALL" \
-   && has '@Published var slashAnchorX' "$EMODELALL" \
+   && has '@Published var slashSession' "$EMODELALL" \
    && has 'SLASH open id=' "$EMODELALL"; then
   ok "J20-4 斜杠宽公式 + 光标锚 + 打点在位"
 else

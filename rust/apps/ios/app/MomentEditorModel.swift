@@ -816,30 +816,49 @@ final class EditorModel: ObservableObject {
     // 对投递（updateUIView 两支消费后随落点一并
     // 异步清零），其余路径恒 0。
     var pendingSelectionLength = 0
-    // ── 斜杠菜单（E14） ────────────────────────────
-    @Published var slashBlockId: String?
-    @Published var slashQuery: String = ""
-    /// 键盘选中行（命令行序索引，Web .slash-row.sel
-    /// 的单源态）：查询变更/新开面板归零（首行选中，
-    /// Web render sel 首行口径）。
-    @Published var slashSel: Int = 0
-    /// 斜杠面板横向锚（J2-F18，Web render.rs 的
-    /// anchor_x 口径）：触发块 UITextView 光标矩形
-    /// 换算到窗口的 X，由 textViewDidChange 在调
-    /// updateSlash 时同步写入；面板 left 按 Web 公
-    /// 式以此为锚（编辑器整屏呈现，窗口 X 与面板层
-    /// 坐标同源）。
-    @Published var slashAnchorX: CGFloat = 0
-    /// 斜杠面板纵向锚（B-03）：触发行（光标行）窗
-    /// 口上下缘 + 绑定块 id，与横向锚同通道写入
-    /// （窗口 Y 与面板层同源，沿 slashAnchorX 既
-    /// 有口径）。面板纵向定顶改吃光标行（Web 以
-    /// 触发点 getBoundingClientRect 定锚）；旧按
-    /// 整块底定顶，长块中段触发时面板脱锚至块尾。
-    /// 锚缺失/异块时 slashLayer 逐字回退块底公式。
-    @Published var slashAnchorTopY: CGFloat = 0
-    @Published var slashAnchorBottomY: CGFloat = 0
-    var slashAnchorBlockId: String?
+    // ── 斜杠菜单（E14/I1 会话显式化） ─────────────
+    /// 斜杠会话单源（I1）：触发块/查询/选中/浏览/
+    /// token 与选区快照/面板锚全收 SlashSession
+    /// 一值（定义与失效单点在 MomentEditorModel-
+    /// Nav.swift）；下方 slash* 为同名计算面，消费
+    /// 方读写逐字不变，发布由本 @Published 承接。
+    /// blockId=nil 即面板关闭，其余字段保留末值
+    /// （与旧散字段关闭后残留口径等价）。
+    @Published var slashSession = SlashSession()
+    var slashBlockId: String? {
+        get { slashSession.blockId }
+        set { slashSession.blockId = newValue }
+    }
+    var slashQuery: String {
+        get { slashSession.query }
+        set { slashSession.query = newValue }
+    }
+    /// 键盘选中行（Web .slash-row.sel 单源态）：
+    /// 查询变更/新开面板归零（首行选中）。
+    var slashSel: Int {
+        get { slashSession.sel }
+        set { slashSession.sel = newValue }
+    }
+    /// 面板横向锚（J2-F18）：触发块光标矩形窗口 X，
+    /// textViewDidChange 调 updateSlash 时同步写入。
+    var slashAnchorX: CGFloat {
+        get { slashSession.anchorX }
+        set { slashSession.anchorX = newValue }
+    }
+    /// 面板纵向锚（B-03）：触发行窗口上下缘 + 绑定
+    /// 块 id；锚缺失/异块时 slashLayer 回退块底公式。
+    var slashAnchorTopY: CGFloat {
+        get { slashSession.anchorTopY }
+        set { slashSession.anchorTopY = newValue }
+    }
+    var slashAnchorBottomY: CGFloat {
+        get { slashSession.anchorBottomY }
+        set { slashSession.anchorBottomY = newValue }
+    }
+    var slashAnchorBlockId: String? {
+        get { slashSession.anchorBlockId }
+        set { slashSession.anchorBlockId = newValue }
+    }
     @Published var linkFormBlockId: String?
     /// 文本视图弱注册表（block.id → EditorTextView）：
     /// 方向键落焦须直接对目标视图 becomeFirstRes-
@@ -852,18 +871,32 @@ final class EditorModel: ObservableObject {
     /// 同）。散场：非 ↑↓ 键、文本变更、点按。
     var arrowGoalX: CGFloat?
     var arrowManual = false
-    // token 区间与触发选区（字符偏移，与 runs 同口径）。
-    var slashTokenStart = 0
-    var slashTokenLen = 0
-    var slashSelStart = 0
-    var slashSelLen = 0
-    /// 斜杠面板浏览模式（MD 菜单入口③，17:12
-    /// 增补）：工具栏钮开面板时无 token——快照
-    /// 以零长 token + 当前选区预置，执行仍走
-    /// applySlash 单点；updateSlash 在浏览态对
-    /// 触发块跳过 token 重判（打字不关面板），
-    /// 焦点离块即失效（守卫内自清）。
-    var slashBrowse = false
+    // token 区间与触发选区（字符偏移，与 runs 同
+    // 口径；I1 起为 slashSession 计算面）。
+    var slashTokenStart: Int {
+        get { slashSession.tokenStart }
+        set { slashSession.tokenStart = newValue }
+    }
+    var slashTokenLen: Int {
+        get { slashSession.tokenLen }
+        set { slashSession.tokenLen = newValue }
+    }
+    var slashSelStart: Int {
+        get { slashSession.selStart }
+        set { slashSession.selStart = newValue }
+    }
+    var slashSelLen: Int {
+        get { slashSession.selLen }
+        set { slashSession.selLen = newValue }
+    }
+    /// 浏览模式（入口③）：工具栏钮开面板无 token，
+    /// 快照零长 token + 当前选区预置，执行走
+    /// applySlash 单点；updateSlash 浏览态对触发块
+    /// 跳过重判，焦点离块即失效。
+    var slashBrowse: Bool {
+        get { slashSession.browse }
+        set { slashSession.browse = newValue }
+    }
     /// 选区条状态（MD 菜单入口②③分流源）：当
     /// 前聚焦文本视图的选区所在块与「有非零选
     /// 区」位，由两协调器 didChangeSelection 单

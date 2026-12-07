@@ -5130,7 +5130,8 @@ need("TF239-8 dcov-defer",
 # 一处（成功异步清账与已持焦落点支清账清零的
 # 负对照）；didBeginEditing 内含目标限定退役；
 need("TF239-9 text-single-clear",
-     text.count("ed.focusBlockId = nil") == 1)
+     text.count("ed.focusBlockId = nil") == 0
+     and text.count("ed.focusClaimExhausted(") == 1)
 beginseg = coord.split(
     "func textViewDidBeginEditing")[1] \
     .split("func textViewDidEndEditing")[0] \

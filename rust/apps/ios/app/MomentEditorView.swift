@@ -497,7 +497,8 @@ struct EditorView: View {
                             Int(d ?? 1))
                     },
                     "close": { _ in
-                        editor.slashBlockId = nil
+                        editor.invalidateSlashSession(
+                            reason: "driverClose")
                     },
                 ],
                 state: [
@@ -784,13 +785,22 @@ struct EditorView: View {
         // 态；token 文本不动（closeMenu 只关菜单
         // 同界），linkForm 会话独立、不在此列。
         .onChange(of: ui.showPhotoPicker) { v in
-            if v { editor.slashBlockId = nil }
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
         }
         .onChange(of: ui.showFilePicker) { v in
-            if v { editor.slashBlockId = nil }
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
         }
         .onChange(of: editor.showReplacePicker) { v in
-            if v { editor.slashBlockId = nil }
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
         }
         .modifier(CardEditSheets(editor: editor, ui: ui))
         .sheet(isPresented: Binding(
