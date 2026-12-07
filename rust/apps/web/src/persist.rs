@@ -551,6 +551,134 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
     backup.memos.iter().find(|m| m.id.to_string() == id).cloned()
 }
 
+// ---- C2 保存世代适配层（core::save_gen 单源语义）----
+// 门面四写面全经本串行队列落地：同键排队合并（连打只
+// 落终态）、异键 FIFO、屏障（全量/导入）作废排队旧笔
+// （旧会话不复活）。旧形态每笔独立 spawn 交错落地，
+// 旧笔镜像段可在新笔后覆盖新内容——本层根治该竞速。
+// 等待方以 Promise 挂起，推进/作废由状态机裁决唤醒；
+// 作废笔按 Ok 收口（已被更新笔/屏障覆盖，非失败）。
+#[cfg(not(feature = "sqlite-backend"))]
+use std::cell::RefCell;
+#[cfg(not(feature = "sqlite-backend"))]
+use std::collections::HashMap;
+
+struct SeqState {
+    machine: moment_core::SaveGenMachine,
+    waiters: HashMap<u64, js_sys::Function>,
+}
+
+thread_local! {
+    static SEQ: RefCell<SeqState> = RefCell::new(SeqState {
+        machine: moment_core::SaveGenMachine::new(),
+        waiters: HashMap::new(),
+    });
+}
+
+enum Turn {
+    Run(moment_core::SaveTicket),
+    Superseded,
+}
+
+fn seq_wake(state: &mut SeqState, id: u64, run: bool) {
+    if let Some(f) = state.waiters.remove(&id) {
+        let _ = f.call1(&JsValue::UNDEFINED, &JsValue::from_bool(run));
+    }
+}
+
+async fn seq_acquire(key: &str, barrier: bool) -> Turn {
+    let (ticket, run_now) = SEQ.with(|s| {
+        let mut state = s.borrow_mut();
+        let outcome = if barrier {
+            state.machine.submit_barrier(key)
+        } else {
+            state.machine.submit(key)
+        };
+        // 决策记行：合并/作废是世代裁决点，常开记行；
+        // 直跑/排队走 trace（热路径流水）。
+        match &outcome.decision {
+            moment_core::SubmitDecision::Coalesced { replaced } => {
+                crate::diag::log(
+                    "SAVE",
+                    &format!(
+                        "savegen coalesce key={key} gen={} replaced_gen={}",
+                        outcome.ticket.gen, replaced.gen
+                    ),
+                );
+                seq_wake(&mut state, replaced.id, false);
+            }
+            moment_core::SubmitDecision::Run => {
+                crate::diag::trace(
+                    "SAVE",
+                    &format!(
+                        "savegen run key={key} gen={} epoch={} barrier={barrier}",
+                        outcome.ticket.gen, outcome.ticket.epoch
+                    ),
+                );
+            }
+            moment_core::SubmitDecision::Queued => {
+                crate::diag::trace(
+                    "SAVE",
+                    &format!(
+                        "savegen queue key={key} gen={} epoch={} barrier={barrier}",
+                        outcome.ticket.gen, outcome.ticket.epoch
+                    ),
+                );
+            }
+        }
+        for inv in &outcome.invalidated {
+            crate::diag::log(
+                "SAVE",
+                &format!(
+                    "savegen invalidate key={} gen={} epoch={} by_barrier_gen={}",
+                    inv.key, inv.gen, inv.epoch, outcome.ticket.gen
+                ),
+            );
+            seq_wake(&mut state, inv.id, false);
+        }
+        let run_now = matches!(outcome.decision, moment_core::SubmitDecision::Run);
+        (outcome.ticket, run_now)
+    });
+    if run_now {
+        return Turn::Run(ticket);
+    }
+    let id = ticket.id;
+    let promise = js_sys::Promise::new(&mut |resolve, _reject| {
+        SEQ.with(|s| {
+            s.borrow_mut().waiters.insert(id, resolve);
+        });
+    });
+    match wasm_bindgen_futures::JsFuture::from(promise).await {
+        Ok(v) if v.as_bool() == Some(true) => Turn::Run(ticket),
+        _ => Turn::Superseded,
+    }
+}
+
+fn seq_finish(ticket: &moment_core::SaveTicket) {
+    SEQ.with(|s| {
+        let mut state = s.borrow_mut();
+        if let Some(next) = state.machine.complete(ticket.id) {
+            seq_wake(&mut state, next.id, true);
+        }
+    });
+}
+
+/// 保存失败用户面（G3）：实际落盘失败投 errbadge（既有
+/// 徽章通道+样式变量、无内联，文案复用双端同键
+/// errbadge.save_write）+ Diag 决策行。只读/阻断姿态
+/// 的拒写不经此（常驻横幅已是用户面，防徽章刷屏）；
+/// save_all 失败调用方已有 toast，亦不经此。
+fn report_save_failure(what: &str, err: &JsValue) {
+    crate::diag::log(
+        "SAVE",
+        &format!("save failed user-notified what={what} err={err:?}"),
+    );
+    crate::errbadge::add_warn(
+        &crate::i18n::t("errbadge.save_write"),
+        Some(&format!("{err:?}")),
+    );
+}
+
 /// 编辑保存（单篇差量口径）。dual：SQLite 主写成功即
 /// 成功，镜像失败只记行 + 置待对账标记，不让保存报错
 /// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
@@ -568,29 +696,41 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
-        Backend::Idb => {
-            crate::idb::save_memo_delta(
-                delta.upsert.as_ref(),
-                delta.delete.as_deref(),
-                &delta.envelope.meta_json(),
-            )
-            .await?;
-            Ok(())
-        }
+    // C2 世代排队：同篇排队笔合并、异篇 FIFO；被合并
+    // 作废按 Ok 收口（终态由更新笔落地）。
+    let key = delta
+        .upsert
+        .as_ref()
+        .map(|m| m.id.to_string())
+        .or_else(|| delta.delete.clone())
+        .unwrap_or_else(|| "envelope".to_string());
+    let Turn::Run(ticket) = seq_acquire(&key, false).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
+        Backend::Idb => crate::idb::save_memo_delta(
+            delta.upsert.as_ref(),
+            delta.delete.as_deref(),
+            &delta.envelope.meta_json(),
+        )
+        .await
+        .map(|_| ()),
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_memo_delta(delta).await,
         #[cfg(not(feature = "sqlite-backend"))]
-        _ => {
-            crate::idb::save_memo_delta(
-                delta.upsert.as_ref(),
-                delta.delete.as_deref(),
-                &delta.envelope.meta_json(),
-            )
-            .await?;
-            Ok(())
-        }
+        _ => crate::idb::save_memo_delta(
+            delta.upsert.as_ref(),
+            delta.delete.as_deref(),
+            &delta.envelope.meta_json(),
+        )
+        .await
+        .map(|_| ()),
+    };
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("memo_delta", e);
     }
+    result
 }
 
 /// 全量写回（加载期归一收敛）。dual 同 delta 的主写 +
@@ -603,19 +743,23 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
-        Backend::Idb => {
-            crate::idb::save_backup_full(backup).await?;
-            Ok(())
-        }
+    // C2 屏障：全量写回作废排队旧笔（其内容已被全量
+    // 快照覆盖），运行笔后落地。
+    let Turn::Run(ticket) = seq_acquire("full", true).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
+        Backend::Idb => crate::idb::save_backup_full(backup).await.map(|_| ()),
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_full(backup).await,
         #[cfg(not(feature = "sqlite-backend"))]
-        _ => {
-            crate::idb::save_backup_full(backup).await?;
-            Ok(())
-        }
+        _ => crate::idb::save_backup_full(backup).await.map(|_| ()),
+    };
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("backup_full", e);
     }
+    result
 }
 
 /// 导入（两段提交，设计稿 §5.6）：SQLite import_library
@@ -636,7 +780,12 @@ pub async fn save_all(
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
+    // C2 屏障：导入替换作废排队旧会话笔（旧篇不复
+    // 活），运行笔后落地。失败用户面归调用方 toast。
+    let Turn::Run(ticket) = seq_acquire("import", true).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
         Backend::Idb => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => {
@@ -644,7 +793,9 @@ pub async fn save_all(
         }
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
-    }
+    };
+    seq_finish(&ticket);
+    result
 }
 
 pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
@@ -655,13 +806,21 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
+    let Turn::Run(ticket) = seq_acquire("manifest", false).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
         Backend::Idb => crate::idb::save_manifest(manifest_raw).await,
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_manifest(manifest_raw).await,
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_manifest(manifest_raw).await,
+    };
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("manifest", e);
     }
+    result
 }
 
 pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {

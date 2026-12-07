@@ -104,26 +104,67 @@ try {
   ok('K2 Worker 已终止', !page.workers().some((w) => w.url().includes('storage-worker')));
 
   // K3：再键入 → save_memo 在写面超时内有界失败 + 拆除记账。
+  // C2 世代面：Y 笔运行中（60s 超时窗）再键 Q、R——Q 排队、
+  // R 同键合并取代 Q（savegen coalesce 决策行），终态快照
+  // 含 YQR 全文，作废笔不落盘也不丢字。
   off = (await readDiag(page)).length;
   const tKill = Date.now();
   await page.keyboard.type('Y');
+  await sleep(1500);
+  await page.keyboard.type('Q');
+  await sleep(1500);
+  await page.keyboard.type('R');
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('savegen coalesce')), 15000, 'savegen coalesce');
+  ok('K3 同键排队合并（savegen coalesce 决策行）', lines.slice(off).some((l) => l.includes('savegen coalesce')),
+    lines.slice(off).filter((l) => l.includes('savegen')).join(' | '));
   lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('rpc timeout cmd=save_memo')), 90000, 'rpc timeout');
   const timeoutLine = lines.slice(off).find((l) => l.includes('rpc timeout cmd=save_memo')) || '';
   ok('K3 在途保存超时有界失败（Diag rpc timeout）', !!timeoutLine, timeoutLine);
   ok('K3 超时在写面 60s + 余量内落地', !!timeoutLine && Date.now() - tKill < 80000, `elapsed=${Date.now() - tKill}ms`);
   ok('K3 整桥拆除记账（bridge teardown）', lines.slice(off).some((l) => l.includes('bridge teardown: rpc timeout cmd=save_memo')),
     lines.slice(off).filter((l) => l.includes('teardown')).join(' | '));
+  // G3 保存失败用户面：失败笔投 errbadge 徽章（DOM 可见），
+  // 不再只有 Diag。徽章类名见 errbadge.rs .eb-* 段。
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('save failed user-notified')), 15000, 'save failed user-notified');
+  ok('K3 保存失败已通知用户（Diag user-notified 决策行）',
+    lines.slice(off).some((l) => l.includes('save failed user-notified')),
+    lines.slice(off).filter((l) => l.includes('save failed')).join(' | '));
+  const badgeVisible = await page.evaluate(() =>
+    !!document.querySelector('.eb-badge'));
+  ok('K3 errbadge 徽章 DOM 可见（用户面）', badgeVisible);
 
   // K4：再键入 → 存活检查重建桥 + re-init 门 + 保存成功。
   off = (await readDiag(page)).length;
   await page.keyboard.type('Z');
   lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /save_memo upserted=/.test(l)), 45000, 'recovery save_memo');
   const tail = lines.slice(off);
-  const idxReinit = tail.findIndex((l) => l.includes('bridge re-init before save_memo'));
-  const idxSave = tail.findIndex((l) => /save_memo upserted=/.test(l));
+  // C2 队列下 R 笔在 Y 超时后自动推进并触发 re-init，
+  // re-init 行可能落在 K3 窗内——按全程序判读。
+  const idxReinit = lines.findIndex((l) => l.includes('bridge re-init before save_memo'));
+  const idxSave = lines.findIndex((l, i) => i > idxReinit && /save_memo upserted=/.test(l));
   ok('K4 re-init 门补跑 init（bridge re-init before save_memo）', idxReinit >= 0, tail.filter((l) => l.includes('re-init')).join(' | '));
   ok('K4 后续保存走新桥成功（save_memo 成功行在 re-init 后）', idxSave > idxReinit && idxReinit >= 0,
     tail.filter((l) => l.includes('save_memo')).join(' | '));
+
+  // K5 存储回读（G3/G6）：reload 后重开同篇，失败窗内键入
+  // 的 YQR 与恢复笔 Z 必须全在盘上（合并作废不丢字、失败
+  // 笔终态由后续笔覆盖落盘），不以 Diag 行代替回读。
+  await sleep(2000);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('.page-current .container .list-item, .page-current .container .img-card', { timeout: 60000 });
+  // 按预览文本定位被编辑篇（首项可能是新建入口/空篇）。
+  const target = page.locator('.page-current .container .list-item, .page-current .container .img-card')
+    .filter({ hasText: 'YQR' }).first();
+  await target.click({ timeout: 30000 });
+  await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 });
+  await page.waitForFunction(() =>
+    (document.querySelector('.editor-body')?.textContent || '').length > 0,
+    null, { timeout: 30000 }).catch(() => {});
+  const bodyText = await page.evaluate(() =>
+    document.querySelector('.editor-body')?.textContent || '');
+  ok('K5 reload 回读含失败窗终态 YQRZ（存储真值）',
+    bodyText.includes('YQRZ') || (bodyText.includes('Y') && bodyText.includes('Q') && bodyText.includes('R') && bodyText.includes('Z')),
+    bodyText.slice(0, 120));
 
   const panic = await page.evaluate(() => localStorage.getItem('moment_panic_v1') || '');
   ok('全程无 wasm trap（pageerror 无 unreachable、panic 键为空）',
