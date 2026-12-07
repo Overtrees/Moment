@@ -9,6 +9,8 @@ import { exe } from './lib/launch.mjs';
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
+// Diag trace 档（波次2分级）：inline paint queued 为流水行，探针显式开 trace 断言
+await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

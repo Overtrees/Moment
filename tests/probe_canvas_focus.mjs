@@ -42,6 +42,8 @@ PYEOF`);
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
+// Diag trace 档（波次2分级）：canvas focus/detailbg 为流水行，探针显式开 trace 断言
+await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -492,6 +494,7 @@ await goBack();
 // ── ③b 宽屏双栏：栏解析与空栏回退 ──
 {
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx2.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
   const page2 = await ctx2.newPage();
   page2.on('pageerror', (e) => errors.push(String(e)));
   await page2.goto(url, { waitUntil: 'load' });

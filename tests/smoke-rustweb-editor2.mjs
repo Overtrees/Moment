@@ -74,16 +74,17 @@ await page.locator('.editor-menu-panel .menu-item:has-text("更换背景色")').
 await page.waitForSelector('.bg-sheet', { timeout: 8000 });
 await page.click('.bg-dot >> nth=2');
 await page.waitForTimeout(400);
-const bgStyle = await page.$eval('#editor-root', (e) => e.style.background);
+// 背景单源已迁根变量 --mn-root-bg（#editor-root 自有底退役），断言根变量+body 计算色
+const bgStyle = await page.evaluate(() => document.documentElement.style.getPropertyValue('--mn-root-bg') + '|' + getComputedStyle(document.body).backgroundColor);
 console.log('BG STYLE:', bgStyle);
-ok('bg color applies', bgStyle.includes('rgb(212, 232, 208)'));
+ok('bg color applies', bgStyle.includes('#d4e8d0') || bgStyle.includes('rgb(212, 232, 208)'));
 await openMenu();
 await page.locator('.editor-menu-panel .menu-item:has-text("更换背景色")').click();
 await page.waitForSelector('.bg-sheet', { timeout: 8000 });
 await page.click('.bg-remove');
 await page.waitForTimeout(400);
-const bgStyle2 = await page.$eval('#editor-root', (e) => e.style.background);
-ok('bg color removed', !bgStyle2.includes('rgb(212, 232, 208)'));
+const bgStyle2 = await page.evaluate(() => document.documentElement.style.getPropertyValue('--mn-root-bg') + '|' + getComputedStyle(document.body).backgroundColor);
+ok('bg color removed', !bgStyle2.includes('#d4e8d0') && !bgStyle2.includes('rgb(212, 232, 208)'));
 
 // 导出面板：MD 下载
 await openMenu();

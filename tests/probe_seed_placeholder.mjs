@@ -184,6 +184,8 @@ for (const code of codes) {
     return { x: r.x + Math.min(60, r.width / 2), y: r.y + r.height / 2 };
   }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
   if (!itemBox) { ok(code + ' 列表中定位夹具篇', false); break; }
+  // 开屏就绪门：splash 覆层在场时真点被吞、编辑页不开（存量超时根因）
+  await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
   await page.mouse.click(itemBox.x, itemBox.y);
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
   // 桥在编辑器挂载时 eval 注入（异步），轮询等注入落位。

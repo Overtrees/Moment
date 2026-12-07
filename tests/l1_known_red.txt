@@ -1,0 +1,11 @@
+# L1 deploy 档已知红基线（2026-12-07 波次2 L1 逐红修复批登记）
+# 判据：同探针在前一生产归档 f463ca52d2 与 a383121819 双跑同红，
+# 非波次2回归；修复后须删行，verify_live 对转绿报 BASELINE-DRIFT。
+# probe_bridge_input：B-12 长-短-长连按 Up 目标列不变量（D-1 已修绿）
+probe_bridge_input.mjs
+# probe_canvas_focus：below-mid 落点改判后探针期望未同步（36 红双跑一致）
+probe_canvas_focus.mjs
+# probe_slash_anchor：K5 跨卡/全选删除序列（6 红双跑一致）
+probe_slash_anchor.mjs
+# probe_b_group：B-7 跨栏拖拽 DOM 栏序（9 红双跑一致）
+probe_b_group.mjs

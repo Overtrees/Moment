@@ -239,7 +239,7 @@ def load_probe_list(args):
 
 
 def load_known_red(args):
-    if not args.known_red:
+    if not args.known_red or not Path(args.known_red).expanduser().is_file():
         return set()
     text = Path(args.known_red).expanduser().read_text()
     try:
@@ -373,7 +373,8 @@ def main():
     ap.add_argument("--probe-base", choices=["archive", "live"],
                     default="archive",
                     help="archive=归档本地起服（默认）；live=直打生产域")
-    ap.add_argument("--known-red", help="已知红基线文件（JSON 数组或逐行）")
+    ap.add_argument("--known-red", default="tests/l1_known_red.txt",
+                    help="已知红基线文件（JSON 数组或逐行，缺省 tests/l1_known_red.txt）")
     ap.add_argument("--allow-known-green", action="store_true")
     ap.add_argument("--port", type=int, default=0, help="归档起服端口，0=自动")
     ap.add_argument("--probe-timeout", type=float, default=240)

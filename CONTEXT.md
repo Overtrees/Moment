@@ -84,7 +84,7 @@
   deployment `e3982abc`）：重构波次 2——退役清零、Bridge
   测试面隔离、探针门禁分级、verify_live 入仓、Diag
   trace 分级，附无痕横幅层叠上下文根治；verify_live
-  字节全等、CI 真绿，L1 deploy 档 14 红逐红修复中。
+  字节全等、CI 真绿；L1 deploy 档 14 红已逐红修复（真回归 0、trace/量法修绿 10 支、存量 4 支登记 tests/l1_known_red.txt，报告 fix_wave2_l1_reds_20261207.md），附横幅去黄边去阴影黑块形态修，待合入部署。
   上一戳 `f463ca52d2` 为三缺陷批。部署账见
   `deploy_web_wave2_20261207.md`（前批
   `deploy_web_fix3_20261207.md`）。

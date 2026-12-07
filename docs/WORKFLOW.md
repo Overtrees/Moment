@@ -856,7 +856,8 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 推送并部署后先跑部署必跑档：`python3 scripts/verify_live.py
 --stamp <戳>`（字节全等 + `tiers.deploy` 探针 + 已知红
-对账）；定向套件按本批改动面补跑。生产域直打用
+对账，已知红基线缺省读 `tests/l1_known_red.txt`，转绿报
+BASELINE-DRIFT 须删行）；定向套件按本批改动面补跑。生产域直打用
 `--probe-base live`（本机 Chromium 出网受限时走云浏览器
 等价路径，见 8.2）；自服务探针 live 模式 SKIP-LIVE 明示，
 其 PASS 不算线上证据。红项按下列顺序处置，避免把套马

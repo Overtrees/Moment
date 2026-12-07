@@ -90,6 +90,7 @@ async function launch(profile) {
     hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
   });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：page enter 流水行
   const page = ctx.pages()[0] || (await ctx.newPage());
   return { ctx, page };
 }
@@ -305,7 +306,12 @@ function makeMemo(id, title, text, i) {
     { delay: 150, zip: hugeZip, full: isHuge, tag: 'huge' },
   ];
   for (const { delay, zip, full, tag } of attempts) {
-    if (pg === keeper) pg = await ctx.newPage();
+    if (pg === keeper) {
+      // keeper 上轮已变应用页持占用锁：先退回空白释放锁，
+      // 否则新页恒 storage-blocked（存量红根因）
+      await keeper.goto('about:blank').catch(() => {});
+      pg = await ctx.newPage();
+    }
     // 每次尝试前确认处于基线态（若已完整导入则先正常导入基线 ZIP 复位）
     let pre = await summarize(pg);
     if (!isBase(pre)) {
@@ -344,10 +350,14 @@ function makeMemo(id, title, text, i) {
 async function openImport(pg) {
   await pg.goto(BASE, { waitUntil: 'load' }).catch(() => {});
   await pg.waitForSelector('.list-item', { timeout: 20000 });
+  // 杀页后占用锁释放有延迟：等 storage-blocked 覆层退场再操作
+  await pg.waitForFunction(() => !document.querySelector('.storage-blocked'), null, { timeout: 20000, polling: 200 }).catch(() => {});
   // 开屏就绪门（2026-12-06 分诊 C）：标题点击落在 splash 覆盖窗内被吞、设置页不开
   await pg.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
   await pg.$eval('h1.page-title', (e) => e.click());
   await pg.waitForSelector('.page-content', { timeout: 8000 });
+  // 量法：等页面过渡动画落定再点行（动画中元素不 stable，click 超时）
+  await pg.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 8000, polling: 100 }).catch(() => {});
   await pg.click('.set-row:has-text("备份与恢复")');
   await pg.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 }

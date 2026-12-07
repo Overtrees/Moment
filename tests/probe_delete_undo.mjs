@@ -12,6 +12,8 @@ let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond? '✓': '✗ FAIL', name, extra); if (!cond) fails++;};
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852}, hasTouch: true, isMobile: true});
+// Diag trace 档（波次2分级）：RECYCLE enter 为流水行，探针显式开 trace 断言
+await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {

@@ -95,6 +95,8 @@ const ctx = await webkit.launchPersistentContext(dir, {
   hasTouch: true,
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
 });
+// Diag trace 档（波次2分级）：RECYCLE enter 为流水行，探针显式开 trace 断言
+await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 const page = ctx.pages()[0] || (await ctx.newPage());
 const readDiag = async () => page.evaluate(() => {
   try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch { return []; }

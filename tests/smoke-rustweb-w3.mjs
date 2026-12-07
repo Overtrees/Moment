@@ -97,7 +97,7 @@ const listSrc = await page.evaluate(() => {
   return { text: el?.innerText || '', kind: el?.dataset?.mdkind || '', state: el?.dataset?.mdstate || '' };
 });
 ok('slash list enters md source edit', listSrc.state === 'edit' && listSrc.kind === 'list');
-ok('slash list placeholder item', listSrc.text.includes('列表项') && listSrc.text.includes('- '));
+ok('slash list placeholder item', listSrc.text.includes('列表项') && listSrc.text.replace(/\u00a0/g, ' ').includes('- '));
 ok('slash list not true list-wrap', !(await page.$('.detail .list-wrap')));
 await page.keyboard.press('End');
 await page.keyboard.type('一');
@@ -127,7 +127,7 @@ const listBack = await page.evaluate(() => {
   const el = document.querySelector('[data-btype="mdsrc"]');
   return { state: el?.dataset?.mdstate, text: el?.innerText || '' };
 });
-ok('click list preview re-enters source edit', listBack.state === 'edit' && listBack.text.includes('- ') && listBack.text.includes('列表项二'));
+ok('click list preview re-enters source edit', listBack.state === 'edit' && listBack.text.replace(/\u00a0/g, ' ').includes('- ') && listBack.text.includes('列表项二'));
 await page.keyboard.press('End');
 await page.keyboard.press('Enter'); // 空项
 await page.waitForTimeout(200);

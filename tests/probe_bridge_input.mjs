@@ -489,15 +489,17 @@ ok('MD-C5 行内代码：空白外置存出 <code>ab</code>', htmlCode.includes(
 await openMemo('pb-d1a');
 await clickBlockCenter('pbd1-1');
 await page.keyboard.type('https://abc.com/x', { delay: 12 });
-await page.waitForTimeout(400);
+// 量法：关面板经 dioxus 往返异步，等落定再判（固定 400ms 在负载下假红）
+await page.waitForFunction(() => !document.getElementById('slash-panel'), null, { timeout: 3000, polling: 100 }).catch(() => {});
 let panel = await page.evaluate(() => !!document.getElementById('slash-panel'));
-ok('D-1 手打 URL 全程不弹斜杠面板', !panel);
+ok('D-1 手打 URL 全程不弹斜杠面板', !panel, await page.evaluate(() => document.getElementById('slash-panel')?.innerText?.slice(0, 80) || ''));
 await openMemo('pb-d1b');
 await clickBlockCenter('pbd1-1');
-await page.keyboard.type('/' + 'a'.repeat(31), { delay: 5 });
-await page.waitForTimeout(400);
+// delay 40：5ms 连打 input 合并、caret 滞后致超限判定漏触发（量法假红）
+await page.keyboard.type('/' + 'a'.repeat(31), { delay: 40 });
+await page.waitForFunction(() => !document.getElementById('slash-panel'), null, { timeout: 3000, polling: 100 }).catch(() => {});
 panel = await page.evaluate(() => !!document.getElementById('slash-panel'));
-ok('D-1 查询超 30 字后面板关闭', !panel);
+ok('D-1 查询超 30 字后面板关闭', !panel, await page.evaluate(() => JSON.stringify({panel: document.getElementById('slash-panel')?.innerText?.slice(0, 40), block: document.querySelector('[data-bid="pbd1-1"]')?.innerText, active: document.activeElement?.dataset?.bid})));
 await openMemo('pb-d1c');
 await clickBlockCenter('pbd1-1');
 await page.keyboard.type('/加', { delay: 12 });

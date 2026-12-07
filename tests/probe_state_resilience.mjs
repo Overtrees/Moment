@@ -110,6 +110,7 @@ page.on('pageerror', (e) => pageErrors.push(String(e)));
 // moment_rescue_log_v1；应用 init 的 drain 会删键，
 // 事后读键必竞态——录制写入流本身）。
 await ctx.addInitScript(() => {
+localStorage.setItem('moment_diag_trace_v1', '1'); // Diag trace 档：page enter 为流水行
 window.__rescueWrites = [];
 const orig = Storage.prototype.setItem;
 Storage.prototype.setItem = function (k, v) {
