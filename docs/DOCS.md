@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（529 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（532 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -572,7 +572,7 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（10 份）
+### refactor_* — 重构线（13 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -586,6 +586,9 @@
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
 - `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
+- `refactor_wave2_gate_tiering_20261207.md` — 波次 2 线 B：探针/门禁分级 W3/I3 双端同规（2026-12-07）
+- `refactor_wave2_live_verify_diag_20261207.md` — 波次 2 线 C：线上验证工具化 + Diag 分级（2026-12-07）
+- `refactor_wave2_retirement_20261207.md` — 波次 2 线 A：退役清零·产品面（2026-12-07）
 
 ### diagnose_* — 定因线（9 份）
 

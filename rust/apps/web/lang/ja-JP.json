@@ -139,6 +139,8 @@
   "diag.level_error": "エラー",
   "diag.level_info": "情報",
   "diag.level_warn": "警告",
+  "diag.trace": "トレースログ",
+  "diag.trace_note": "オンにするとフェーズ・表示・ジオメトリ等のトレース行を記録します（既定オフ）",
   "diag.title": "診断ログ",
   "diag.today": "今日のログ",
   "diag.export_all": "すべてのログを書き出す",

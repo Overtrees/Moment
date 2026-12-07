@@ -238,7 +238,7 @@ static IN_FLIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 /// IP 城市原文）。任一环失败回 None 且 Diag 记原因。
 pub async fn fetch_weather() -> Option<WeatherData> {
     if let Some(w) = cached() {
-        diag::log(
+        diag::trace(
             "WEATHER",
             &format!(
                 "cache hit {}° {} {}",
@@ -382,7 +382,7 @@ async fn fetch_qweather(
         cond_key: None,
     };
     cache_set(&w, lat, lng);
-    diag::log(
+    diag::trace(
         "WEATHER",
         &format!(
             "fetched provider=qweather {}° {} {}",
@@ -513,7 +513,7 @@ async fn fetch_caiyun(lat: f64, lng: f64, ip_city: &str) -> Option<WeatherData> 
         cond_key,
     };
     cache_set(&w, lat, lng);
-    diag::log(
+    diag::trace(
         "WEATHER",
         &format!(
             "fetched provider=caiyun-fallback {}° {} {}",

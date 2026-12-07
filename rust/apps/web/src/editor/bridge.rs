@@ -122,9 +122,9 @@ pub(super) fn sync_editor_cleanup() {
         .document()
         .and_then(|d| d.get_element_by_id("body-before-bg"))
         .is_some();
-    diag::log(
+    diag::trace(
         "EDIT",
         &format!("CLEAN pre[{pre}] post[{post}] bbbg={bbbg}"),
     );
-    diag::log("EDIT", "editor cleanup sync done");
+    diag::trace("EDIT", "editor cleanup sync done");
 }

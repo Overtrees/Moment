@@ -139,6 +139,8 @@
   "diag.level_error": "錯誤",
   "diag.level_info": "資訊",
   "diag.level_warn": "警告",
+  "diag.trace": "流水日誌",
+  "diag.trace_note": "開啟後記錄相位、呈現與幾何等流水行（預設關）",
   "diag.title": "診斷日誌",
   "diag.today": "當天日誌",
   "diag.export_all": "匯出全部日誌",

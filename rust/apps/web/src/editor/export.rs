@@ -93,7 +93,7 @@ pub(super) fn animate_export_close(
         show_export.set(false);
         export_closing.set(false);
         export_anim.set(EXPORT_ANIM_IDLE);
-        diag::log("EDIT", "export panel closed");
+        diag::trace("EDIT", "export panel closed");
         // 去向按完成时的信号现值结算而非发起时的参数：关闭
         // 在飞期间点按 ••• 可改道回菜单（editor.rs ••• 处理），
         // 本计时是当前代际的唯一完成者，读现值即采纳改道；
@@ -204,7 +204,7 @@ pub(super) fn begin_export_open(
         }
         export_closing.set(false);
         export_anim.set(EXPORT_ANIM_IDLE);
-        diag::log("EDIT", "export panel opened");
+        diag::trace("EDIT", "export panel opened");
         let mut eval2 = document::eval(EXPORT_FOCUS_TRAP_JS);
         let _ = eval2.recv::<Value>().await;
     });

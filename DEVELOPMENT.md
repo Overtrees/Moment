@@ -56,15 +56,15 @@
 | R19 | 写盘归属守卫：换篇/换对象路径不得串写他篇存量 | 两端 | persist 前有归属校验；换身份路径带完整性断言 | 探针完整性断言 | 本文二；六.6.2 第 8 条 |
 | R20 | 同步边界定案：Web 不做同步后端，跨设备只靠 ZIP 迁移 | Web | Web 无同步后端代码与入口 | 架构评审 | 本文五 |
 | R21 | 设备匹配验证：在哪个引擎/设备失败就在同口径验证，Chromium 绿只标「Chromium 口径」 | 两端 | 终判证据与故障环境同级；真机终判只认用户设备 | 报告标注口径 | 本文三；六.6.2 第 10 条 |
-| R22 | 测试分工：本机只编译级自检；全量回归/冒烟默认构建机，本机兜底 | 两端 | 本机不跑全量构建与无头浏览器常规回归 | 机位记录 | 本文三；`docs/WORKFLOW.md` 2.1/2.2 |
+| R22 | 测试分工：Web 落码/测试/部署/线上验证全链本机；tree 只 iOS 编译出包与出包冒烟 | 两端 | Web 回归/部署不上 tree；iOS 出包不上本机硬跑 | 机位记录 | 本文三；`docs/WORKFLOW.md` 2.1/2.2 |
 | R23 | iOS 收官真类型检：改动 Swift 文件以构建同款参数逐个真编译零 error | iOS | 只做 swiftc -parse 不算收官；无工具链时签名对读并明示未检面 | 类型检账入报告 | 本文三 |
 | R24 | iOS 出包冒烟门：smoke_ios.sh 全绿才出包（默认契约 + 本批相关；`--full` / 棵切时四阶全量），红了先修不发 | iOS | 日志 SMOKE ALL GREEN | `smoke_ios.sh` | 本文三；`docs/WORKFLOW.md` 4.1 |
-| R25 | 每批独立成笔、链尾全量：各自编译级自检，链尾构建后一次性全量、全绿才部署 | 两端 | 提交按批独立；部署前有全量绿账 | run_all_tests / smoke 账 | 本文三 |
+| R25 | 每批独立成笔、分级全绿：部署必跑档每次部署跑、夜间全量合流后跑一次、L3 按需；报全绿以 CI 为准（含测试编译） | 两端 | 部署前有部署必跑档绿账 + CI 转绿 | verify_live / run_all_tests / smoke 账 | 本文三 |
 | R26 | 证据分级：结论按 proven/inferred/unknown 写，推翻即当面更正不留旧结论 | 两端 | 报告与汇报逐条标级，inferred 不冒充 proven | 人工判读 | `docs/WORKFLOW.md` 4.5；本文六章首 |
 | R27 | 采样非根因：根因须窗口内归因；性能夹具多档规模、乘积项有界化；原生性能结论带 Web 对照档 | 两端 | 长帧结论落到窗口内具体工作；13/百/千级夹具齐 | 性能报告对账 | 本文六.6.5 第 27 条 |
 | R28 | 量测读落定值：几何量测避开动画进行中，动画断言优先帧数口径 | 两端 | 量测段摘 transition 读指定值 | 探针量法复审 | 本文六.6.1 第 3 条 |
 | R29 | 探针纪律：setup 断言对象身份、地标随结构复审、跑前核服务身份、命中类真实 tap、存储验证断言物理落点 | 两端 | 任一探针红先做量法定罪分级再定罪产品 | 量法定罪链 | 本文六.6.2；`docs/WORKFLOW.md` 8.4 |
-| R30 | 部署判据：LIVE == ARCHIVE 才算部署完成，退出码不被管道掩盖、部署后核线上实读 | Web | verify_live 全等 | 部署器 verify_live | 本文四；六.6.4 第 16 条 |
+| R30 | 部署判据：LIVE == ARCHIVE 才算部署完成，退出码不被管道掩盖、部署后核线上实读 | Web | scripts/verify_live.py 全等（字节 + 部署必跑档 + 已知红对账） | scripts/verify_live.py | 本文四；六.6.4 第 16 条 |
 | R31 | 天气 key 部署注入：只注入 staging 副本、仓与归档保持无 key、每次部署重新注入 | 两端 | 仓库/归档 grep 无 key；staging 用后销毁 | 归档核对 | 本文四；`docs/WORKFLOW.md` 2.5 |
 | R32 | 救援与热更新基线不可破坏：Web 救援层随每次部署基线；iOS ops 指令只收白名单两字段、核心数据步不设 guard | 两端 | 部署基线含救援层；ops.json 字段 ⊆ {disableSteps, forceSafeMode} | 部署对账；ops 字段核查 | 本文四；`docs/WORKFLOW.md` 5.1/5.2 |
 | R33 | 逐批推送不攒批：ls-remote 与本地 HEAD 逐字一致才算推完 | 两端 | 每批部署核对后即推 | `git ls-remote` 对账 | 本文四；`docs/WORKFLOW.md` 3.7 |
@@ -285,16 +285,19 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
 
 ## 三、测试纪律
 
-- 【Web】**本机编译级自检 + 场景定向**：`cargo check` / 相关
-  `cargo test` / `bash scripts/verify_rustweb.sh`（静态门，节数以
-  脚本实跑为准）。日常浏览器回归按 [`TESTING.md`](./TESTING.md)
+- 【Web】**本机全链 + 场景定向**（机位裁定 2026-12-07）：
+  Web 落码/测试/部署/线上验证全在本机，tree 只 iOS 编译
+  出包。`cargo check` / 相关 `cargo test` /
+  `bash scripts/verify_rustweb.sh`（静态门，节数以脚本实跑
+  为准）。日常浏览器回归按 [`TESTING.md`](./TESTING.md)
   场景分流，用 `bash tests/run_scenarios.sh` 按改动点与联动
-  消费方点切片或套件（或 `--from-diff` 按文件自动选），本机可跑，
-  不作为全套常规手段。八个场景只在整面都动过时用。
-- 【Web】**全套回归不默认跑**：冒烟与探针全套仍走
-  `bash tests/run_all_tests.sh`，仅跨层大改（壳、SW、默认存储、
-  编辑器架构）或明确要求时使用；默认机位以
-  `docs/WORKFLOW.md` 2.2 为准。
+  消费方点切片或套件（或 `--from-diff` 按文件自动选）。
+  八个场景只在整面都动过时用。
+- 【Web】**分级执行**：部署必跑档（`tests/l1_manifest.json`
+  `tiers.deploy`）随 `scripts/verify_live.py` 每次部署跑；
+  夜间全量档（`bash tests/run_all_tests.sh` 全套）合流后
+  跑一次、跨层大改或明确要求时加跑；L3 按需点跑。报全绿
+  以 CI 为准（含测试编译），本地绿不替代。
 - 【双端】**设备匹配验证**：在哪个引擎/设备上失败，就在同口径上验证；
   Chromium 通过只能标注「Chromium 口径」，不作真机结论。
   探针测量纪律（身份、计数、地标、服务身份、落定值）见
@@ -339,8 +342,14 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
 - 【Web】构建：`bash rust/apps/web/build.sh`；部署走仓内 Cloudflare Pages API
   部署器 `scripts/deploy_api.py`（单源；2026-12-03 自仓外检出迁入，审计
   E-B2 根治——仓外副本已标注退役，勿再用），
-  每次部署生成归档并以 `verify_live` 核对 **LIVE == ARCHIVE** 为完成判据，
-  不靠业务接口猜测部署状态。
+  部署两步：归档显式步（dist 原样落 `~/workspace/moment-releases/<戳>`）
+  + 部署器部署，再以仓内 `python3 scripts/verify_live.py --stamp <戳>`
+  核对 **LIVE == ARCHIVE**（index 剥 config 逐字节、其余文件 md5、
+  sw VERSION、天气 key 仓外核值、部署必跑档探针、已知红基线对账）
+  为完成判据，不靠业务接口猜测部署状态。生产域浏览器探针经
+  `scripts/launch.mjs`（`MOMENT_PROXY`/`MOMENT_CDP_URL`）或云浏览器
+  等价路径；本机 Chromium 出网受限，自服务探针 live 模式 SKIP-LIVE
+  明示、不假报线上 PASS。
 - 【Web】**天气 key 部署注入纪律**：天气服务 key（和风主用、彩云兜底）
   只在部署时注入部署 staging 副本，仓库与归档一律保持无 key 的干净版，
   staging 用后销毁；**每次重新部署都必须重新注入**，否则天气功能熄灭。
@@ -865,6 +874,8 @@ ZIP 导出/导入。
   旧 DOM / 旧交互构造；与真缺陷混在同一 `--live` 报告里。
 - 规矩：红项先按 TESTING「套马与产品分诊」五步定性；套马只改
   探针并注血统，产品洞才改码。勿用「整面场景全绿」替代分诊。
+  线上验证入口为仓内 `scripts/verify_live.py`（部署必跑档 +
+  已知红基线对账，自服务探针 live 模式 SKIP-LIVE 明示）。
 
 #### 48. 斜杠项数锁与菜单同批（proven，2026-12-06）
 

@@ -228,7 +228,7 @@ pub fn SplashPage(
         );
         if rescue_requested() {
             skipped.set(true);
-            diag::log(
+            diag::trace(
                 "SPLASH",
                 &format!("phase skip t={} r=rescue", perf_now() as i64),
             );
@@ -236,7 +236,7 @@ pub fn SplashPage(
             timeline_at.set(Some(perf_now()));
             return;
         }
-        diag::log(
+        diag::trace(
             "SPLASH",
             &format!("phase show t={} theme=absent", perf_now() as i64),
         );
@@ -246,7 +246,7 @@ pub fn SplashPage(
             timeline_at.set(Some(t));
             // timeline 收敛路记 reason（feat_web_diag_decision_coverage）：
             // 此前 reduced/animationend/镜像兜底三路同锚不可分辨。
-            diag::log(
+            diag::trace(
                 "SPLASH",
                 &format!("phase timeline t={} reason=reduced", t as i64),
             );
@@ -273,7 +273,7 @@ pub fn SplashPage(
             // 测 elapsed 与写入 delay——真机 Diag 凭此行判
             // 读「背板起跑 → 应用接续」的相位账（承载 =
             // svg 元素本体 art-logo/art-tag）。
-            diag::log(
+            diag::trace(
                 "SPLASH",
                 &format!(
                     "phase anim t={} elapsed={} delay={}",
@@ -290,7 +290,7 @@ pub fn SplashPage(
                 // diag_decision_coverage 合流口径）。
                 let t = perf_now();
                 timeline_at.set(Some(t));
-                diag::log(
+                diag::trace(
                     "SPLASH",
                     &format!("phase timeline t={} reason=anim", t as i64),
                 );
@@ -328,7 +328,7 @@ pub fn SplashPage(
                     None => ("unknown".to_string(), s.parse::<f64>().unwrap_or(0.0)),
                 };
                 timeline_at.set(Some(t));
-                diag::log(
+                diag::trace(
                     "SPLASH",
                     &format!("phase timeline t={} reason={via}", t as i64),
                 );
@@ -341,7 +341,7 @@ pub fn SplashPage(
         if *ready.read() && data_at.read().is_none() && !*skipped.read() {
             let t = perf_now();
             data_at.set(Some(t));
-            diag::log("SPLASH", &format!("phase data t={}", t as i64));
+            diag::trace("SPLASH", &format!("phase data t={}", t as i64));
         }
     });
 
@@ -354,7 +354,7 @@ pub fn SplashPage(
         if let (Some(dv), Some(tv)) = (d, tl) {
             if !*exited.read() {
                 exited.set(true);
-                diag::log(
+                diag::trace(
                     "SPLASH",
                     &format!(
                         "phase exit t={} data={} timeline={} theme=absent",
@@ -371,7 +371,7 @@ pub fn SplashPage(
                 // 锚缺失（救援/减动效/旧缓存）不记本行。
                 if let Some(a) = *anchor_at.read() {
                     let now = perf_now();
-                    diag::log(
+                    diag::trace(
                         "SPLASH",
                         &format!(
                             "phase pace t={} anchor={} dwell={} purewait={} lag={}",
@@ -392,7 +392,7 @@ pub fn SplashPage(
                 };
                 spawn(async move {
                     sleep_ms(fade).await;
-                    diag::log(
+                    diag::trace(
                         "SPLASH",
                         &format!(
                             "phase end t={} theme={}",

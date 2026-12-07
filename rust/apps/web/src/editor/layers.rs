@@ -219,7 +219,7 @@ pub(super) fn CardMenuLayer(
                                             });
                                         } else {
                                             card_edit.set(Some(b.clone()));
-                                            diag::log("EDIT", &format!("card edit enter {b} ({wt})"));
+                                            diag::trace("EDIT", &format!("card edit enter {b} ({wt})"));
                                         }
                                     }
                                 },
@@ -436,7 +436,7 @@ pub(super) fn MenuLayer(
             if let Some(m) = &memo {
                 apply_memo_to_data(data, m);
             }
-            diag::log("EDIT", &format!("twopane -> {next}"));
+            diag::trace("EDIT", &format!("twopane -> {next}"));
             let envelope = persist::Envelope::of(&data.read());
             spawn(async move {
                 if let Some(m) = memo {
@@ -990,7 +990,7 @@ pub(super) fn TextSheetLayer(
                                      dioxus.send(d && document.activeElement === d ? 1 : 0);",
                                 );
                                 let focused = eval.recv::<i64>().await.unwrap_or(0);
-                                diag::log("EDIT", &format!("text sheet dialog focus={focused}"));
+                                diag::trace("EDIT", &format!("text sheet dialog focus={focused}"));
                             });
                         },
                         div { class: "image-text-sheet-header",
@@ -1035,7 +1035,7 @@ pub(super) fn TextSheetLayer(
                                 onclick: move |_| {
                                     if *sheet_edit.read() {
                                         sheet_edit.set(false);
-                                        diag::log("EDIT", &format!("text sheet edit off len={}", sheet_draft.read().chars().count()));
+                                        diag::trace("EDIT", &format!("text sheet edit off len={}", sheet_draft.read().chars().count()));
                                         spawn(async move {
                                             let mut eval = document::eval(
                                                 "requestAnimationFrame(() => { const b = document.querySelector('.image-text-sheet-action'); if (b) { try { b.focus({ preventScroll: true }); } catch (_) { b.focus(); } } dioxus.send(null); });",
@@ -1044,7 +1044,7 @@ pub(super) fn TextSheetLayer(
                                         });
                                     } else {
                                         sheet_edit.set(true);
-                                        diag::log("EDIT", "text sheet edit on");
+                                        diag::trace("EDIT", "text sheet edit on");
                                         spawn(async move {
                                             let mut eval = document::eval(
                                                 "requestAnimationFrame(() => { const t = document.querySelector('.image-text-sheet-editor'); if (t) { try { t.focus({ preventScroll: true }); } catch (_) { t.focus(); } } dioxus.send(null); });",

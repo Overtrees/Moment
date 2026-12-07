@@ -8,7 +8,8 @@
 供新会话快速接入：一页读完能上手。细节按文末指针查对应文档。
 
 > **接管开发先读 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md)**：
-> 全链路工作流一册齐全——双机分工与验证机访问、iOS
+> 全链路工作流一册齐全——双机分工（Web 全链本机、
+> tree 只 iOS 出包）与构建机访问、iOS
 > 工具链构成、落码→传包→冒烟→取包→推送的完整命令链、
 > 出包质量门与 UniFFI 坑、热更新指令通道改法、当前队列
 > 指针。读完即可独立推进；本文只管项目是什么与现状，
@@ -58,8 +59,10 @@
 - 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
 - 静态门：`bash scripts/verify_rustweb.sh`（节数以脚本实跑为准）
 - 单元：`cargo test`（workspace）
-- 浏览器全量：`bash tests/run_all_tests.sh`（默认在验证机跑，见测试分工）
-- 部署：Pages API 部署器出归档，`verify_live` 核对 LIVE == ARCHIVE 为准；
+- 浏览器回归：本机分档跑（部署必跑档随 verify_live、夜间全量
+  `bash tests/run_all_tests.sh` 合流后跑一次、L3 按需）
+- 部署：归档显式步 + Pages API 部署器部署，
+  `python3 scripts/verify_live.py --stamp <戳>` 核对 LIVE == ARCHIVE 为准；
   天气双 key 每次部署都要重新注入 staging（见开发规范第四节）
 - 推送：见 `docs/WORKFLOW.md` 3.7（令牌只在 shell 内取用、逐批推、不攒批）
 
@@ -72,7 +75,7 @@
   主体在 `crates/core`，Web/原生只在渲染侧接单点。上一版 0.9.126
   （build 153）为导出圆勾选与 MIME 嗅探。近版脉络（0.9.103–0.9.126：
   种子集、导出整链、MD 双态、游程原生化、工具栏悬浮胶囊恢复）见
-  CHANGELOG 与各 release 报告。出包机位验证机优先、本机兜底；adhoc
+  CHANGELOG 与各 release 报告。出包机位 tree、本机兜底；adhoc
   包装机需重签。
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支

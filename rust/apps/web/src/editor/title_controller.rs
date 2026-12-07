@@ -578,7 +578,7 @@ impl Inner {
         // 记号（短标题点按）不干预原生落点 ——
         let tap_units = match self.tap_mark.take() {
             Some((m, ts)) if js_sys::Date::now() - ts <= 2000.0 => {
-                diag::log("EDIT", &format!("title caret tap -> {m}"));
+                diag::trace("EDIT", &format!("title caret tap -> {m}"));
                 Some(utf16_of_char(&full, m) as u32)
             }
             _ => None,
@@ -1073,7 +1073,7 @@ fn guard_record(g: &mut Inner, rec: &web_sys::MutationRecord) {
             .unwrap_or_default();
         g.foreign += 1;
         set_foreign_counter(g.foreign);
-        diag::log(
+        diag::trace(
             "EDIT",
             &format!(
                 "titleGeom ph=foreign attr={name} val={}",
@@ -1085,7 +1085,7 @@ fn guard_record(g: &mut Inner, rec: &web_sys::MutationRecord) {
     // childList / characterData
     g.foreign += 1;
     set_foreign_counter(g.foreign);
-    diag::log(
+    diag::trace(
         "EDIT",
         &format!("titleGeom ph=foreign attr={ty} val=node:{}", target.node_name()),
     );

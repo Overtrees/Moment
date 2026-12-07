@@ -118,7 +118,7 @@ fn queue_inline_paints(doc: &[Node], bids: &[String]) {
     if paints.is_empty() {
         return;
     }
-    diag::log(
+    diag::trace(
         "EDIT",
         &format!(
             "inline paint queued bids={}",
@@ -271,13 +271,13 @@ pub(super) fn handle_bridge_msg(
         }
         "caretMove" => {
             let dir = v.get("dir").and_then(|x| x.as_str()).unwrap_or("");
-            diag::log("EDIT", &format!("caret cross-block {dir} from {bid}"));
+            diag::trace("EDIT", &format!("caret cross-block {dir} from {bid}"));
         }
         "drag" => {
             // 桥块排序拾起/落位/取消记行：只记日志，状态机
             // 与几何由桥的长按拾起引擎决定。
             let note = v.get("note").and_then(|x| x.as_str()).unwrap_or("");
-            diag::log("EDIT", &format!("drag {note}"));
+            diag::trace("EDIT", &format!("drag {note}"));
         }
         "canvasFocus" => {
             // 画布空白点按落焦（桥 canvasFocusRoute）：焦点
@@ -291,9 +291,9 @@ pub(super) fn handle_bridge_msg(
                 &mut md_edit, panel, bid, "canvasFocus", doc, title, data, persist,
             );
             if via == "detailbg" {
-                diag::log("EDIT", &format!("canvas focus -> {bid} (detailbg)"));
+                diag::trace("EDIT", &format!("canvas focus -> {bid} (detailbg)"));
             } else {
-                diag::log("EDIT", &format!("canvas focus -> {bid}"));
+                diag::trace("EDIT", &format!("canvas focus -> {bid}"));
             }
         }
         "selectBlock" => {
@@ -305,13 +305,13 @@ pub(super) fn handle_bridge_msg(
             );
             if sel_block.read().as_deref() != Some(bid) {
                 sel_block.set(Some(bid.to_string()));
-                diag::log("EDIT", &format!("select block {bid}"));
+                diag::trace("EDIT", &format!("select block {bid}"));
             }
         }
         "clearSelect" => {
             if sel_block.read().is_some() {
                 sel_block.set(None);
-                diag::log("EDIT", "clear select");
+                diag::trace("EDIT", "clear select");
             }
         }
         "cardMenu" => {
@@ -340,12 +340,12 @@ pub(super) fn handle_bridge_msg(
                 anchor_point,
                 rect: (rf(0), rf(1), rf(2), rf(3)),
             }));
-            diag::log("EDIT", &format!("card menu open {bid} anchor={anchor}"));
+            diag::trace("EDIT", &format!("card menu open {bid} anchor={anchor}"));
         }
         "cardMenuHide" => {
             if card_menu.read().is_some() {
                 card_menu.set(None);
-                diag::log("EDIT", &format!("card menu hide {bid}"));
+                diag::trace("EDIT", &format!("card menu hide {bid}"));
             }
         }
         "cardEditExit" => {
@@ -529,7 +529,7 @@ pub(super) fn handle_bridge_msg(
             let top = v.get("y").and_then(|x| x.as_f64()).unwrap_or(160.0);
             let bottom = v.get("b").and_then(|x| x.as_f64()).unwrap_or(200.0);
             panel.set(Some((bid.to_string(), filter.to_string(), x, top, bottom)));
-            diag::log("EDIT", &format!("slash open {bid}"));
+            diag::trace("EDIT", &format!("slash open {bid}"));
         }
         "slashPos" => {
             // 跟随重锚（桥 slashPos，rAF 节流 + 选区守卫后发）：
@@ -546,13 +546,13 @@ pub(super) fn handle_bridge_msg(
             if let Some((pbid, pfilter, ox, ot, ob)) = cur {
                 if pbid == bid && moved(ox, ot, ob) {
                     panel.set(Some((pbid, pfilter, x, top, bottom)));
-                    diag::log("EDIT", &format!("slash reposition {bid}"));
+                    diag::trace("EDIT", &format!("slash reposition {bid}"));
                 }
             } else if link_for.read().as_deref() == Some(bid) {
                 let (ox, ot, ob) = *link_pos.read();
                 if moved(ox, ot, ob) {
                     link_pos.set((x, top, bottom));
-                    diag::log("EDIT", &format!("slash reposition link {bid}"));
+                    diag::trace("EDIT", &format!("slash reposition link {bid}"));
                 }
             }
         }
@@ -569,7 +569,7 @@ pub(super) fn handle_bridge_msg(
         "slashClose" => {
             if panel.read().is_some() {
                 panel.set(None);
-                diag::log("EDIT", &format!("slash close {bid}"));
+                diag::trace("EDIT", &format!("slash close {bid}"));
                 // 面板开着时 focusBlock 兜底被守卫挡下的
                 // 焦点转移，关面板时对账：活动段已是他块
                 // 则原 MdEdit 块补提交（AL-5 改判）。
@@ -809,7 +809,7 @@ pub(super) fn handle_bridge_msg(
                     let pid = n.id.clone().unwrap_or_default();
                     if !pid.is_empty() {
                         focus_req.set(Some((pid.clone(), plain_len(n))));
-                        diag::log(
+                        diag::trace(
                             "EDIT",
                             &format!("music input backspace -> focus prev {pid}"),
                         );
@@ -833,7 +833,7 @@ pub(super) fn handle_bridge_msg(
                     let pid = n.id.clone().unwrap_or_default();
                     if !pid.is_empty() {
                         focus_req.set(Some((pid.clone(), 0)));
-                        diag::log(
+                        diag::trace(
                             "EDIT",
                             &format!("music input delete -> focus next {pid}"),
                         );

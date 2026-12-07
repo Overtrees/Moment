@@ -139,6 +139,8 @@
   "diag.level_error": "Errors",
   "diag.level_info": "Info",
   "diag.level_warn": "Warnings",
+  "diag.trace": "Trace logs",
+  "diag.trace_note": "When on, phase, presentation and geometry trace lines are recorded (off by default)",
   "diag.title": "Diagnostics",
   "diag.today": "Today's log",
   "diag.export_all": "Export All Logs",

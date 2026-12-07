@@ -101,7 +101,7 @@ impl Toast {
         kind_sig.set(kind);
         let mut msg = self.msg;
         msg.set(text);
-        diag::log(self.tag, &format!("toast {kind} #{n}"));
+        diag::trace(self.tag, &format!("toast {kind} #{n}"));
         let ms: u32 = if kind == "success" { 3000 } else { 6000 };
         spawn(async move {
             let mut eval = document::eval(&format!(
@@ -114,7 +114,7 @@ impl Toast {
                 // 计时弃置记行（feat_web_diag_decision_coverage）：
                 // 旧 toast 计时到时发现 seq 已被新 toast 顶替、
                 // 不误关，此前静默。
-                diag::log(self.tag, &format!("toast dismiss discarded #{n} (superseded)"));
+                diag::trace(self.tag, &format!("toast dismiss discarded #{n} (superseded)"));
             }
         });
     }
@@ -271,7 +271,7 @@ pub(crate) fn SettingsView(
     // 自管 closing 信号与延时卸载。
     use_hook(move || {
         if !closing {
-            diag::log("SET", "settings enter slideIn");
+            diag::trace("SET", "settings enter slideIn");
         }
     });
     let content_class = if closing {
@@ -312,7 +312,7 @@ pub(crate) fn SettingsView(
                                         onclick: move |_| {
                                             local_set("sj_fontsize", key);
                                             font_size.set(key.to_string());
-                                            diag::log("SET", &format!("font size {key}"));
+                                            diag::trace("SET", &format!("font size {key}"));
                                         },
                                         "{i18n::t(label)}"
                                     }
@@ -446,7 +446,7 @@ pub(crate) fn GesturesView(
 ) -> Element {
     use_hook(move || {
         if !closing {
-            diag::log("SET", "gestures enter slideIn");
+            diag::trace("SET", "gestures enter slideIn");
         }
     });
     let content_class = if closing {
@@ -514,7 +514,7 @@ pub(crate) fn AdvancedView(
 ) -> Element {
     use_hook(move || {
         if !closing {
-            diag::log("SET", "advanced enter slideIn");
+            diag::trace("SET", "advanced enter slideIn");
         }
     });
     let content_class = if closing {
@@ -660,7 +660,7 @@ pub(crate) fn BackupView(
     // 滑动。出场由 Nav::go_back 以 closing prop 驱动。
     use_hook(move || {
         if !closing {
-            diag::log("BACKUP", "backup enter slideIn");
+            diag::trace("BACKUP", "backup enter slideIn");
         }
     });
     let content_class = if closing {

@@ -136,7 +136,7 @@ let mut col_anchor_done = use_signal(|| false);
             apply_memo_to_data(data, m);
         }
         layout_sig.set(Some(new_layout));
-        diag::log("EDIT", &format!("column anchor captured boundary={b}"));
+        diag::trace("EDIT", &format!("column anchor captured boundary={b}"));
         let envelope = persist::Envelope::of(&data.read());
         spawn(async move {
             if let Some(m) = memo {

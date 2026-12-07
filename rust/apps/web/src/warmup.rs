@@ -141,7 +141,7 @@ pub fn spawn_idle_warmup(page: Signal<&'static str>, selected: Signal<Option<Str
             }
             let t0 = js_sys::Date::now();
             let work = run_stage(stage);
-            diag::log(
+            diag::trace(
                 "PERF",
                 &format!(
                     "warmup stage {stage} in {:.1}ms (work {work})",

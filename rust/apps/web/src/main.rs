@@ -641,7 +641,7 @@ impl Nav {
                     // 注释）；双 rAF 闭包不依附任何组件作用
                     // 域，提交后列表已挂载、恢复必落地。
                     if restore > 0.0 {
-                        diag::log(
+                        diag::trace(
                             "APP",
                             &format!("close editor, restore list scroll {restore:.0}"),
                         );
@@ -727,7 +727,7 @@ impl Nav {
                         0.0
                     };
                     if restore > 0.0 {
-                        diag::log(
+                        diag::trace(
                             "APP",
                             &format!("commit, restore scroll {restore:.0}"),
                         );
@@ -801,7 +801,7 @@ impl Nav {
             if let Some(w) = web_sys::window() {
                 w.scroll_to_with_x_and_y(0.0, 0.0);
             }
-            diag::log(
+            diag::trace(
                 "APP",
                 &format!("go page {target} (list scroll {y:.0} saved)"),
             );
@@ -1347,7 +1347,7 @@ fn run_stock_migration(raw: &mut serde_json::Value) -> StockLoadOutcome {
     if changed {
         *raw = candidate;
         diag::log("APP", &format!("MIGRATE d3 {}", stats.summary()));
-        diag::log("APP", &format!("MIGRATE census {}", stats.census_summary()));
+        diag::trace("APP", &format!("MIGRATE census {}", stats.census_summary()));
     }
     if !outcome.quarantined.is_empty() {
         diag::log(
@@ -2257,7 +2257,7 @@ fn App() -> Element {
         }
         if *root_was_splash.peek() {
             root_was_splash.set(false);
-            diag::log(
+            diag::trace(
                 "SPLASH",
                 &format!(
                     "phase takeover t={} claimed=1",
@@ -2407,7 +2407,7 @@ fn App() -> Element {
                             // 变、只是不再有到期真删）。
                             let held = recycle::recycle_count(&parsed.memos);
                             if held > 0 {
-                                diag::log(
+                                diag::trace(
                                     "APP",
                                     &format!("recycle bin holds {held} memos on load"),
                                 );
@@ -2704,7 +2704,7 @@ fn App() -> Element {
             .filter(|m| list::matches_search(m, &q))
             .collect();
         let groups = list::build_groups(&filtered, &manifest.read());
-        diag::log(
+        diag::trace(
             "PERF",
             &format!(
                 "list groups recompute memos={} in {:.1}ms",
@@ -2739,7 +2739,7 @@ fn App() -> Element {
         if kind != *last_empty_kind.read() {
             last_empty_kind.set(kind);
             if !kind.is_empty() {
-                diag::log("APP", &format!("empty state shown: {kind}"));
+                diag::trace("APP", &format!("empty state shown: {kind}"));
             }
         }
     });
@@ -3008,7 +3008,7 @@ fn App() -> Element {
                 match key.as_str() {
                     "/" if on_list => {
                         search_open.set(true);
-                        diag::log("APP", "shortcut / -> focus search");
+                        diag::trace("APP", "shortcut / -> focus search");
                     }
                     "n" if on_list => {
                         diag::log("APP", "shortcut n -> new memo");
@@ -3026,7 +3026,7 @@ fn App() -> Element {
                                 rows[n].scrollIntoView({{ block: 'nearest' }});
                             }})()"#
                         ));
-                        diag::log("APP", &format!("shortcut {key} -> row focus"));
+                        diag::trace("APP", &format!("shortcut {key} -> row focus"));
                     }
                     "Escape" => {
                         if on_list && *search_open.read() {
@@ -3363,11 +3363,11 @@ fn App() -> Element {
                                                 // 编辑态内再长按 = 退出（Web 页眉常驻、无选图面关闭/离树面，以再长按收口）。
                                                 profile_edit.set(false);
                                                 profile_menu.set(false);
-                                                diag::log("HOME", "avatar edit exit (web longpress)");
+                                                diag::trace("HOME", "avatar edit exit (web longpress)");
                                             } else {
                                                 profile_edit.set(true);
                                                 profile_edit_at.set(js_sys::Date::now());
-                                                diag::log("HOME", "avatar edit enter (web)");
+                                                diag::trace("HOME", "avatar edit enter (web)");
                                             }
                                         }
                                     });
@@ -3392,7 +3392,7 @@ fn App() -> Element {
                                     if *profile_menu.read() {
                                         profile_menu.set(false);
                                         profile_edit.set(false);
-                                        diag::log("HOME", "avatar edit exit (web dismiss)");
+                                        diag::trace("HOME", "avatar edit exit (web dismiss)");
                                     } else if list::local_storage_item("profile_avatar")
                                         .filter(|v| !v.is_empty())
                                         .is_some()
@@ -3981,7 +3981,7 @@ fn App() -> Element {
                         {
                             let _ = s.set_item("moment_hint_editor_v1", "1");
                         }
-                        diag::log("APP", "editor gesture hint dismissed");
+                        diag::trace("APP", "editor gesture hint dismissed");
                         gesture_hint_seen.set(true);
                     },
                     "{i18n::t(\"hint.dismiss\")}"
@@ -4122,7 +4122,7 @@ fn ImagePage(
                             zoom.write().set_geometry(g.vw, g.vh, nat.0, nat.1);
                             if !logged {
                                 logged = true;
-                                diag::log(
+                                diag::trace(
                                     "IMGPAGE",
                                     &format!(
                                         "open name={title} nat={}x{}",
@@ -4130,7 +4130,7 @@ fn ImagePage(
                                     ),
                                 );
                                 if crate::imgzoom::is_gif(&title, &gif_src) {
-                                    diag::log(
+                                    diag::trace(
                                         "IMGPAGE",
                                         &format!("gif name={title}"),
                                     );
@@ -4150,7 +4150,7 @@ fn ImagePage(
                                 } else {
                                     "none"
                                 };
-                                diag::log(
+                                diag::trace(
                                     "IMGPAGE",
                                     &format!("open name={title} nat={kind}"),
                                 );
@@ -4177,11 +4177,11 @@ fn ImagePage(
     let mut apply_fx = move |fx: crate::imgzoom::Fx| match fx {
         crate::imgzoom::Fx::ZoomIn => {
             zoom_anim.set(true);
-            diag::log("IMGPAGE", &format!("zoom in z={:.2}", zoom.read().z()));
+            diag::trace("IMGPAGE", &format!("zoom in z={:.2}", zoom.read().z()));
         }
         crate::imgzoom::Fx::Reset => {
             zoom_anim.set(true);
-            diag::log("IMGPAGE", "zoom reset");
+            diag::trace("IMGPAGE", "zoom reset");
         }
         crate::imgzoom::Fx::None => {}
     };
@@ -4191,7 +4191,7 @@ fn ImagePage(
                 title,
                 on_back: move |_| {
                     if !closing {
-                        diag::log("IMGPAGE", "close");
+                        diag::trace("IMGPAGE", "close");
                     }
                     on_back.call(());
                 },
@@ -4282,6 +4282,10 @@ fn DiagView(
     on_open_log: EventHandler<diag::LogViewReq>,
 ) -> Element {
     let mut autodel = use_signal(diag::autodel_enabled);
+    // trace 流水档开关（波次 2 Diag 分级，默认关）：
+    // 与自动删除行同形态，切换经 set_trace_enabled
+    // 落偏好 + 记决策行（原生 Diag 页同行）。
+    let mut trace_on = use_signal(diag::trace_enabled);
     let mut level = use_signal(diag::level_filter);
     let mut level_open = use_signal(|| false);
     // 归档表/当天正文的刷新计次：开关切换（可能清归
@@ -4289,6 +4293,7 @@ fn DiagView(
     let mut tick = use_signal(|| 0u32);
     let _ = tick.read();
     let autodel_on = *autodel.read();
+    let trace_is_on = *trace_on.read();
     let cur_level = *level.read();
     let level_name = diag_level_label(cur_level);
     let archives = diag::archives();
@@ -4368,6 +4373,29 @@ fn DiagView(
                             }
                         }
                     }
+                    div { class: "about-div" }
+                    div { class: "set-row",
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"diag.trace\")}" }
+                            }
+                        }
+                        button {
+                            class: "editor-column-toggle-track",
+                            role: "switch",
+                            aria_checked: "{trace_is_on}",
+                            aria_label: "{i18n::t(\"diag.trace\")}",
+                            onclick: move |_| {
+                                let on = !*trace_on.read();
+                                diag::set_trace_enabled(on);
+                                trace_on.set(on);
+                                let t = *tick.read();
+                                tick.set(t.wrapping_add(1));
+                            },
+                            span { class: "editor-column-toggle-knob" }
+                        }
+                    }
+                    div { class: "diag-note", "{i18n::t(\"diag.trace_note\")}" }
                 }
                 div { class: "page-gap" }
                 div { class: "section-header diag-today-head", "{i18n::t(\"diag.today\")}" }

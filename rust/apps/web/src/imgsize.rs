@@ -267,7 +267,7 @@ fn with_cache<R>(f: impl FnOnce(&mut HashMap<String, (u32, u32)>) -> R) -> R {
         if slot.is_none() {
             let map = load_cache();
             if !map.is_empty() {
-                crate::diag::log(
+                crate::diag::trace(
                     "IMGSIZE",
                     &format!("size cache restored: {} entries", map.len()),
                 );
@@ -379,7 +379,7 @@ static PARSED_COUNT: AtomicU32 = AtomicU32::new(0);
 pub fn note_parsed(fid: &str, w: u32, h: u32) {
     let n = PARSED_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
     if n % 20 == 1 {
-        crate::diag::log("IMGSIZE", &format!("parsed {fid} {w}x{h} (#{n})"));
+        crate::diag::trace("IMGSIZE", &format!("parsed {fid} {w}x{h} (#{n})"));
     }
 }
 

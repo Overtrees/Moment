@@ -847,7 +847,7 @@ pub(super) fn backlinks_cached(
         }
     }
     if misses > 0 {
-        diag::log(
+        diag::trace(
             "PERF",
             &format!(
                 "backlinks compute {misses} memo(s) in {:.1}ms (extract {:.1}ms)",

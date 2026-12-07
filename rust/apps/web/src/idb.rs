@@ -958,7 +958,7 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
     let s = store(&db, ATT, IdbTransactionMode::Readwrite)?;
     let arr = js_sys::Uint8Array::from(bytes);
     await_req(&s.put_with_key(&arr, &JsValue::from_str(id))?).await?;
-    crate::diag::log("IDB", &format!("put_attachment {id} {}B", bytes.len()));
+    crate::diag::trace("IDB", &format!("put_attachment {id} {}B", bytes.len()));
     Ok(())
 }
 
@@ -979,7 +979,7 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
         await_req(r).await?;
     }
     await_tx(&tx).await?;
-    crate::diag::log("IDB", &format!("delete_attachments n={}", ids.len()));
+    crate::diag::trace("IDB", &format!("delete_attachments n={}", ids.len()));
     Ok(())
 }
 

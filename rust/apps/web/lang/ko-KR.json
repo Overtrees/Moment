@@ -139,6 +139,8 @@
   "diag.level_error": "오류",
   "diag.level_info": "정보",
   "diag.level_warn": "경고",
+  "diag.trace": "트레이스 로그",
+  "diag.trace_note": "켜면 단계·표시·기하 등 트레이스 행을 기록합니다(기본 꺼짐)",
   "diag.title": "진단 로그",
   "diag.today": "오늘의 로그",
   "diag.export_all": "모든 로그 내보내기",

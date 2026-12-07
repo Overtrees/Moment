@@ -705,7 +705,7 @@ fn open_js_file(f: &web_sys::File, name: &str, fid: &str) {
         spawn(async move {
             match crate::share::share_outcome(promise).await {
                 crate::share::ShareOutcome::Shared => {
-                    crate::diag::log("ATT", &format!("open {fid} {meta} -> shared"))
+                    crate::diag::trace("ATT", &format!("open {fid} {meta} -> shared"))
                 }
                 crate::share::ShareOutcome::Cancelled => {
                     crate::diag::log("ATT", &format!("open {fid} {meta} -> cancelled"))
@@ -718,7 +718,7 @@ fn open_js_file(f: &web_sys::File, name: &str, fid: &str) {
         return;
     }
     crate::share::download_blob(f.unchecked_ref(), name);
-    crate::diag::log("ATT", &format!("open {fid} {meta} -> download"));
+    crate::diag::trace("ATT", &format!("open {fid} {meta} -> download"));
 }
 
 /// 附件文件行（非图片附件块与音乐文件行共用）：文件名 +
@@ -776,7 +776,7 @@ pub fn AttachmentFileRow(
                             crate::diag::log("ATT", &format!("prefetch {fid} -> file-error"));
                         }
                     },
-                    None => crate::diag::log("ATT", &format!("prefetch {fid} -> miss")),
+                    None => crate::diag::trace("ATT", &format!("prefetch {fid} -> miss")),
                 }
                 settled.set(true);
             });
@@ -809,7 +809,7 @@ pub fn AttachmentFileRow(
                                     s.set(Some(ImgView { src: u, file_id: Some(fid.clone()) }));
                                 }
                             }
-                            crate::diag::log("ATT", &format!("open attachment image {fid}"));
+                            crate::diag::trace("ATT", &format!("open attachment image {fid}"));
                         });
                     }
                     return;
@@ -833,7 +833,7 @@ pub fn AttachmentFileRow(
                                             f.size() as u64
                                         );
                                         crate::share::download_blob(f.unchecked_ref(), &share_name);
-                                        crate::diag::log(
+                                        crate::diag::trace(
                                             "ATT",
                                             &format!("open {fid} {meta} -> download (prefetch pending)"),
                                         );
@@ -1916,7 +1916,7 @@ pub fn flush_md_perf_diag() {
     if p.classify_calls + p.parse_calls + p.cache_hits == 0 {
         return;
     }
-    crate::diag::log(
+    crate::diag::trace(
         "PERF",
         &format!(
             "md classify x{} {:.1}ms; parse x{} {:.1}ms {}B; cache hit {} miss {}",

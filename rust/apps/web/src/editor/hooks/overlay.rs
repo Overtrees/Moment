@@ -125,7 +125,7 @@ pub(in crate::editor) fn use_page_enter(closing: bool, mut page_anim_done: Signa
 // 原版 useEffect([closing]) 的首挂载一致；use_hook +
 // spawn 也是 warmup 已验证的挂载延时落法。
 use_hook(move || {
-    diag::log("EDIT", "page enter slideIn");
+    diag::trace("EDIT", "page enter slideIn");
     spawn(async move {
         let mut eval = document::eval("setTimeout(() => dioxus.send(null), 320);");
         let _ = eval.recv::<serde_json::Value>().await;

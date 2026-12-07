@@ -94,7 +94,7 @@ pub(super) fn spawn_resolve_card(
                     .and_then(|v| v.as_str())
                 {
                     if !cover.is_empty() {
-                        diag::log(
+                        diag::trace(
                             "CARD",
                             &format!("cover {bid} -> {}", crate::blocks::proxy_img(cover)),
                         );
@@ -197,7 +197,7 @@ pub(super) fn op_music_input(
     doc.set(d.clone());
     persist.call(d, title.read().clone(), data);
     diag::log("CARD", &format!("music input resolve {bid} <- {url}"));
-    diag::log("CARD", &format!("skeleton {bid}"));
+    diag::trace("CARD", &format!("skeleton {bid}"));
     card_caret.set(Some(bid.to_string()));
     spawn_resolve_card(
         *doc,

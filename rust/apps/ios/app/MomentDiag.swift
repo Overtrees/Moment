@@ -74,7 +74,12 @@ enum Fmt {
 // ── 诊断日志管线（Web 口径：2000 行环 + 落盘持久 +
 // 按天冻结归档上限 60 + 等级只过滤呈现不滤导出） ────
 enum DiagLevel: String {
-    case info, warn, error
+    // trace = 流水档（波次 2 Diag 分级，审计 §4.2）：
+    // 相位/呈现/开合/焦点/几何/量测类记行迁此档，
+    // 开关默认关、关时零记行；决策点与 warn/error/
+    // once 常开。双端同规：Web diag::trace 开关偏好
+    // moment_diag_trace_v1、行格式同为 [HH:MM:SS T]。
+    case trace, info, warn, error
 }
 
 struct DiagEntry: Codable {
@@ -119,6 +124,7 @@ struct DiagEntry: Codable {
         let t = Self.timeFmt.string(
             from: Date(timeIntervalSince1970: ts))
         switch level {
+        case "trace": return "[\(t) T] \(text)"
         case "warn": return "[\(t) W] \(text)"
         case "error": return "[\(t) E] \(text)"
         default: return "[\(t)] \(text)"
@@ -274,7 +280,7 @@ struct ErrBadgeOverlay: View {
                         Button {
                             badge.panelOpen.toggle()
                             if badge.panelOpen {
-                                DiagLog.shared.log(.info,
+                                DiagLog.shared.log(.trace,
                                     "ERRBADGE panel open "
                                     + "total=\(badge.entries.count)")
                             }
@@ -415,6 +421,20 @@ struct ErrBadgeOverlay: View {
 
 final class DiagLog: ObservableObject {
     static let shared = DiagLog()
+
+    /// trace 档开关（默认关，偏好 diagTrace 持久）：
+    /// 内存缓存 + 偏好播种，记行热路径只读缓存。
+    /// Diag 页开关与桥远程开都经 setTraceEnabled。
+    private(set) var traceEnabled: Bool =
+        UserDefaults.standard.bool(forKey: "diagTrace")
+
+    func setTraceEnabled(_ on: Bool) {
+        traceEnabled = on
+        UserDefaults.standard.set(on, forKey: "diagTrace")
+        // 开关变更本身常开留痕：关档后仍能读出流水
+        // 为何缺席（决策行不迁 trace）。
+        log(.info, "DIAG trace \(on ? "on" : "off")")
+    }
 
     /// 归档戳格式化（DiagLog 专用，固定 POSIX 口径）。
     /// 红线：DiagLog 必须零依赖（叶子）——不得引用
@@ -838,6 +858,7 @@ final class DiagLog: ObservableObject {
     }
 
     func log(_ level: DiagLevel, _ text: String) {
+        if level == .trace && !traceEnabled { return }
         let entry = DiagEntry(
             ts: Date().timeIntervalSince1970,
             level: level.rawValue, text: text)
@@ -900,6 +921,7 @@ final class DiagLog: ObservableObject {
 
     func logOnce(_ key: String, _ level: DiagLevel,
                  _ text: String) {
+        if level == .trace && !traceEnabled { return }
         let entry = DiagEntry(
             ts: Date().timeIntervalSince1970,
             level: level.rawValue, text: text)
@@ -931,6 +953,7 @@ func diagFiltered(_ entries: [DiagEntry],
         switch l {
         case "error": return 2
         case "warn": return 1
+        case "trace": return -1
         default: return 0
         }
     }
@@ -938,7 +961,8 @@ func diagFiltered(_ entries: [DiagEntry],
     switch level {
     case "warn": minRank = 1
     case "error": minRank = 2
-    default: minRank = 0
+    case "info": minRank = 0
+    default: minRank = -1
     }
     return entries.filter { rank($0.level) >= minRank }
 }

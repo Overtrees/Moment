@@ -90,7 +90,7 @@ let auto_focus_first = use_hook(|| -> Option<String> {
                 let mut eval = document::eval(&js);
                 match eval.recv::<Value>().await {
                     Ok(v) if v.as_i64() == Some(1) => {
-                        diag::log("EDIT", &format!("auto focus first paragraph {fid}"));
+                        diag::trace("EDIT", &format!("auto focus first paragraph {fid}"));
                     }
                     _ => {
                         diag::log("EDIT", "auto focus skipped: bridge not ready");

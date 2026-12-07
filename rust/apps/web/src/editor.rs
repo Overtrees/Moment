@@ -438,7 +438,7 @@ pub fn Editor(
                     // slideOut 并计时卸载（旧串行口径在此等待
                     // 320ms 播满才关页，已退役）。on_close 先于
                     // data.set 的次序与理由不动，见下注。
-                    diag::log("EDIT", "page exit slideOut");
+                    diag::trace("EDIT", "page exit slideOut");
                     // 先 on_close 再删数据：若先 data.set，App 会因
                     // sel_memo 查无此备忘而提前渲染列表并卸载编辑器，
                     // 本 spawn 随即在 save_backup 的 await 点被取消，
@@ -517,7 +517,7 @@ pub fn Editor(
                 // 本实例留在槽位翻 closing 播 slideOut 并计时
                 // 卸载（旧口径在此等待 320ms 播满才卸载，已
                 // 退役——等待期正是新页进场被串行门控的来源）。
-                diag::log("EDIT", "page exit slideOut");
+                diag::trace("EDIT", "page exit slideOut");
                 on_close.call(());
             });
         }

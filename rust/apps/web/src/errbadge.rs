@@ -177,7 +177,7 @@ pub(crate) fn ErrorBadge() -> Element {
                 let next = !*open.read();
                 open.set(next);
                 if next {
-                    crate::diag::log("ERRBADGE", &format!("panel open total={count}"));
+                    crate::diag::trace("ERRBADGE", &format!("panel open total={count}"));
                 }
             },
             span { class: "eb-dot",

@@ -94,19 +94,25 @@
 
 ## 二、环境搭建
 
-### 2.1 本机（落码机）
+### 2.1 本机（Web 全链 + 落码机）
 
-当前这台 Linux 云机（VM）：**只做落码与编译级自检**——
-`cargo check` / `cargo test`、跑 `verify_ios.sh` 的文本断言、
-写文档。不在本机跑全量 iOS 构建、不把无头 Chromium 当常规
-回归手段（内存长期受压）。本机保留着完整 iOS 工具链
-（`~/ios-native/`，布局同 2.3），仅作应急本地构建。
+当前这台 Linux 云机（VM）：**Web 落码/测试/部署/线上验证
+全链在本机**（2026-12-07 机位裁定）——构建、静态门、无头
+Chromium 探针回归（`tests/run_all_tests.sh` 分档）、部署与
+`scripts/verify_live.py` 线上核对都在本机执行；iOS 只做
+落码与编译级自检（`cargo check` / `cargo test`、
+`verify_ios.sh` 文本断言），编译出包归构建机（2.2）。
+本机保留着完整 iOS 工具链（`~/ios-native/`，布局同 2.3），
+仅作应急本地构建。本机 Chromium 出网受限（代理隧道对
+浏览器拒绝、直连重置，2026-12-07 实测）：生产域浏览器
+探针走云浏览器等价路径或 `MOMENT_CDP_URL` 外接 Chromium
+（见 8.2），字节核对走纯 HTTP 不受此限。
 
 注意：本机 `/tmp` 是 512M tmpfs——cargo 构建目录、accord
 工作目录必须落在 家目录卷上（冒烟脚本已设 `TMPDIR=$HOME/.tmp`，
 手工跑构建时照此办理），否则链接期会被撑爆。
 
-### 2.2 构建机（冒烟 / 出包 / 回归云机）
+### 2.2 构建机 tree（只 iOS 编译出包）
 
 云机服务商上的一台机器（下称**构建机**；Debian 13，4 vCPU / 7 GiB，
 `HOME=/data/home`），与放 SupplyKit 的业务机是**两个不同
@@ -128,7 +134,9 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
   （克隆后已把 remote URL 里的令牌洗掉）；待构建文件先落在
   `/data/home/overlay/`，再拷进克隆对应位置（见第三节）。
 - 分工红线：**业务机只留给 SupplyKit / Ollama 本职，
-  Moment 的冒烟与回归一律不上业务机。**
+  Moment 的冒烟与回归一律不上业务机；tree 只处理 iOS
+  编译出包与出包冒烟，Web 测试/部署/线上验证不上 tree
+  （2.1 机位裁定）。**
 
 ### 2.3 iOS 工具链构成（本机与构建机同构）
 
@@ -376,9 +384,13 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 `MOMENT_SQLITE=1`，build.sh 默认即 1；`=0` 仅本地调试、
 产物禁部署——2026-11-28 口径对账定案，见
 docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
-→ 部署器出归档并以 `verify_live` 核对 LIVE == ARCHIVE →
-天气双 key 每次部署重新注入 → 浏览器全量回归
-`bash tests/run_all_tests.sh`（在构建机上跑，不在本机）。
+→ 部署两步：归档显式步（dist 原样落
+`~/workspace/moment-releases/<戳>`）+ 部署器部署 →
+`python3 scripts/verify_live.py --stamp <戳>` 核对
+LIVE == ARCHIVE（字节全等 + 部署必跑档探针 + 已知红
+对账）→ 天气双 key 每次部署重新注入 staging →
+浏览器回归分档在本机跑（部署必跑档随 verify_live；
+夜间全量档 `bash tests/run_all_tests.sh` 合流后跑一次）。
 
 ---
 
@@ -462,7 +474,7 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
    `rust/apps/ios/bindings/`
 2. 同步更新 ffi 契约测试里的 checksum 断言表
    （`crates/ffi/src/lib.rs` 的 `checksum_contract_
-   matches_bindings`；2026-12-07 起 35 项（C1 新增 looksLikeMathExpression/slashSpecsJson），项数以该
+   matches_bindings`；2026-12-07 波次 2 起 33 项（C1 新增 looksLikeMathExpression/slashSpecsJson，退役删 renderMathml/phase0 自检），项数以该
    表为准、文档不另计）
 3. verify [6] 双向核对通过才算完
 
@@ -549,9 +561,10 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
 
 ### 5.3 Web 生产部署
 
-见 3.9 与 `DEVELOPMENT.md` 第四节：部署器出归档、
-`verify_live` 核对 LIVE == ARCHIVE、天气 key 部署时
-注入、救援层在基线内。生产戳记在 CONTEXT.md「地址」节
+见 3.9 与 `DEVELOPMENT.md` 第四节：归档显式步 +
+部署器部署、`scripts/verify_live.py` 核对
+LIVE == ARCHIVE、天气 key 部署时注入、救援层在
+基线内。生产戳记在 CONTEXT.md「地址」节
 与 CHANGELOG「Rust 版生产里程碑」节。
 
 ### 5.4 App 内 MCP 桥
@@ -639,9 +652,10 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 - **主干口径（2026-12-06）**：`main` 为双端代码与
   文档真源，发布支自 `main` 分出、合回 `main`，
   不再长期三树分叉；合流冲突逐块处置并点名。
-- Web 部署门：CI 转绿且构建机全量分诊清零（已知
-  旧红登记除外），过门后走 8.2 部署链，部署判据
-  仍为 LIVE == ARCHIVE。
+- Web 部署门：CI 转绿（报全绿以 CI 为准，含测试
+  编译）且本机部署必跑档分诊清零（已知红基线登记
+  除外），过门后走 8.2 部署链，部署判据仍为
+  LIVE == ARCHIVE。
 - **PDF 阶段二启动门**：原生现行版装机判读全过后
   另行通知再启，不提前开工、不与判读批次并行抢
   构建机串行令牌。
@@ -656,9 +670,9 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
   上车；合流后全量验证合并跑一次（口径见
   `DEVELOPMENT.md` 第三章），各线只做落码 + 本线
   定向断言/探针，不逐线抢跑全量。
-- **串行令牌**：构建机上的全量构建 / 冒烟同时只许
-  一条，取令牌前查无同类进程在跑并核磁盘水位
-  （见 8.10）；Web 全量与 iOS 冒烟同机时互避时段。
+- **串行令牌**：构建机 tree 上的 iOS 全量构建 / 冒烟
+  同时只许一条，取令牌前查无同类进程在跑并核磁盘
+  水位（见 8.10）；Web 全量在本机跑、不占 tree 令牌。
 - **逐批推送、不攒批**（3.7）；队列内工作连续
   推进、不逐项等确认，装机动作与真机终判留用户侧。
 
@@ -671,7 +685,8 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 
 ### 8.1 出包链（iOS）
 
-构建机优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
+tree 出包（本机 Web 全链、iOS 只落码 + 编译级自检，
+见 2.1 / 2.2）→
 小批文件 `push_small.py` 传构建机并拷入克隆（3.4）、
 组版合流走 bundle 同步（8.7）→ 构建机上先
 `bash rust/apps/ios/tools/doctor_ios_native.sh`（§2.6）全绿 →
@@ -686,13 +701,24 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 `MOMENT_SQLITE=1`，见 3.9）→ `bash scripts/verify_rustweb.sh`
 静态门 → 天气双 key 只注入部署 staging 副本并核对
 仓库与归档保持无 key 干净版（`DEVELOPMENT.md` 第四节）→
-部署器（`scripts/deploy_api.py`，仓内单源）出归档并部署 → 以 `verify_live`
-核对 LIVE == ARCHIVE 为完成判据 → 线上实读（生产戳与
-页面实读对账，不靠业务接口猜部署状态）。部署前置门：
-CI 转绿（本地绿不替代，口径见 `DEVELOPMENT.md` 教训
-45）且构建机全量分诊清零；全量红先按真缺陷/探针
-漂移/基线红/环境抖动分诊，改判注血统，复跑红支
-清零（登记旧红除外）才部署。
+归档显式步（dist 原样落 `~/workspace/moment-releases/<戳>`，
+归档保持无 key 干净版）→ 部署器（`scripts/deploy_api.py`，
+仓内单源）部署 staging → 以 `python3 scripts/verify_live.py
+--stamp <戳>` 核对 LIVE == ARCHIVE 为完成判据（index 剥
+config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
+核值 + 部署必跑档探针对归档起服 + 已知红基线对账，末行
+`LIVE == ARCHIVE <戳>`）→ 线上实读（生产戳与页面实读
+对账，不靠业务接口猜部署状态）。分级执行：部署必跑档
+（manifest `tiers.deploy`，随 verify_live）每次部署跑；
+夜间全量档合流后跑一次；L3 按需点跑。生产域浏览器探针
+（`--probe-base live`）：本机 Chromium 出网受限（2.1），
+经共享启动器 `scripts/launch.mjs` 的 `MOMENT_PROXY` /
+`MOMENT_CDP_URL` 外接，或走云浏览器等价路径打生产域；
+自服务探针（忽略 BASE）在 live 模式显式 SKIP-LIVE，
+不假报线上 PASS。部署前置门：CI 转绿（本地绿不替代，
+报全绿以 CI 为准）且本机部署必跑档分诊清零；红先按
+真缺陷/探针漂移/基线红/环境抖动分诊，改判注血统，
+复跑红支清零（登记已知红除外）才部署。
 
 ### 8.3 定因 → 根治 → 断言 → 真机终判链
 
@@ -819,7 +845,7 @@ CI 转绿（本地绿不替代，口径见 `DEVELOPMENT.md` 教训
 处置（两边机制并存、直接矛盾以生产现行为准并
 点名丢弃项）→ 文档门与静态门全绿 → CI 转绿
 （测试编译在内，本地 `cargo check` 不替代）→
-构建机全量 → 红项分诊（真缺陷修复 + 断言随行；
+本机 Web 全量分档 + tree iOS 冒烟 → 红项分诊（真缺陷修复 + 断言随行；
 探针漂移改判注血统；基线红登记不擅修；环境
 抖动单跑复现定性）→ 复跑红支清零 → 部署
 （8.2）。分叉期间的产品变更在合流批集中暴露
@@ -828,10 +854,15 @@ CI 转绿（本地绿不替代，口径见 `DEVELOPMENT.md` 教训
 
 ### 8.13 线上消费方红项分诊（可复用）
 
-推送并部署后跑 `bash tests/run_scenarios.sh --live --from-diff`
-（或本批定向套件）。红项按下列顺序处置，避免把套马当回归：
+推送并部署后先跑部署必跑档：`python3 scripts/verify_live.py
+--stamp <戳>`（字节全等 + `tiers.deploy` 探针 + 已知红
+对账）；定向套件按本批改动面补跑。生产域直打用
+`--probe-base live`（本机 Chromium 出网受限时走云浏览器
+等价路径，见 8.2）；自服务探针 live 模式 SKIP-LIVE 明示，
+其 PASS 不算线上证据。红项按下列顺序处置，避免把套马
+当回归：
 
-1. 记下线上戳记与归档是否一致（`verify_live`）。
+1. 记下线上戳记与归档是否一致（verify_live 末行）。
 2. 同构造在本机复现；能复现则对照 `DESIGN.md` / AL 规则定性。
 3. 产品符合定案 → 只改探针（类名、双态构造、焦点读法、已退役
    UI），注血统后重跑该套。

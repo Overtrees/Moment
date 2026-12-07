@@ -1356,7 +1356,7 @@ pub(crate) fn multi_enter(
     let mut s = std::collections::HashSet::new();
     s.insert(mid.to_string());
     sel.set(s);
-    diag::log("APP", &format!("multi enter {mid}"));
+    diag::trace("APP", &format!("multi enter {mid}"));
 }
 
 /// 勾选切换单点（多选态行点按）。
@@ -1368,7 +1368,7 @@ pub(crate) fn multi_toggle(
     if !s.remove(mid) {
         s.insert(mid.to_string());
     }
-    diag::log("APP", &format!("multi toggle {mid} n={}", s.len()));
+    diag::trace("APP", &format!("multi toggle {mid} n={}", s.len()));
     sel.set(s);
 }
 
@@ -1408,8 +1408,8 @@ fn arm_longpress(
             "dioxus.send(typeof navigator.vibrate === 'function' ? (navigator.vibrate(10), 1) : 0);",
         );
         let vib = vib_eval.recv::<i64>().await.unwrap_or(0);
-        diag::log("APP", &format!("row longpress multi {mid}"));
-        diag::log(
+        diag::trace("APP", &format!("row longpress multi {mid}"));
+        diag::trace(
             "APP",
             &format!(
                 "row longpress haptic {}",
@@ -1589,7 +1589,7 @@ pub(crate) fn MemoRow(
                                 // 纵向接管 = 滚动意图：长按
                                 // 武装在此取消（决策记行，
                                 // tune_longpress_feel）。
-                                diag::log("APP", "row longpress cancel scroll");
+                                diag::trace("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1600,7 +1600,7 @@ pub(crate) fn MemoRow(
                                 // 横向接管 = 左滑意图：长按
                                 // 武装在此取消（决策记行，
                                 // tune_longpress_feel）。
-                                diag::log("APP", "row longpress cancel swipe");
+                                diag::trace("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
@@ -1645,7 +1645,7 @@ pub(crate) fn MemoRow(
                                 return;
                             }
                             if *moved.read() { moved.set(false); return; }
-                            diag::log("APP", &format!("row open {mid}"));
+                            diag::trace("APP", &format!("row open {mid}"));
                             on_open.call(mid.clone());
                         }
                     },
@@ -1673,7 +1673,7 @@ pub(crate) fn MemoRow(
                                             let mid = mid.clone();
                                             move |e| {
                                                 e.stop_propagation();
-                                                diag::log("APP", &format!("row expand tap {mid}"));
+                                                diag::trace("APP", &format!("row expand tap {mid}"));
                                                 on_expand.call(());
                                             }
                                         },
@@ -1703,7 +1703,7 @@ pub(crate) fn MemoRow(
                             // 否则打开（与 onclick 同路）。
                             if *off.read() != 0 {
                                 off.set(0);
-                                diag::log("APP", &format!("row close key {mid}"));
+                                diag::trace("APP", &format!("row close key {mid}"));
                             } else if !*moved.read() {
                                 diag::log("APP", &format!("row open key {mid}"));
                                 on_open.call(mid.clone());
@@ -1732,7 +1732,7 @@ pub(crate) fn MemoRow(
                                 // 纵向接管 = 滚动意图：长按
                                 // 武装在此取消（决策记行，
                                 // tune_longpress_feel）。
-                                diag::log("APP", "row longpress cancel scroll");
+                                diag::trace("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1743,7 +1743,7 @@ pub(crate) fn MemoRow(
                                 // 横向接管 = 左滑意图：长按
                                 // 武装在此取消（决策记行，
                                 // tune_longpress_feel）。
-                                diag::log("APP", "row longpress cancel swipe");
+                                diag::trace("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
@@ -1786,7 +1786,7 @@ pub(crate) fn MemoRow(
                             if *suppress.read() { suppress.set(false); return; }
                             if *moved.read() { moved.set(false); return; }
                             if *off.read() != 0 { off.set(0); return; }
-                            diag::log("APP", &format!("row open {mid}"));
+                            diag::trace("APP", &format!("row open {mid}"));
                             on_open.call(mid.clone());
                         }
                     },
@@ -1812,7 +1812,7 @@ pub(crate) fn MemoRow(
                                         let mid = mid.clone();
                                         move |e| {
                                             e.stop_propagation();
-                                            diag::log("APP", &format!("row expand tap {mid}"));
+                                            diag::trace("APP", &format!("row expand tap {mid}"));
                                             on_expand.call(());
                                         }
                                     },
@@ -2278,7 +2278,7 @@ pub(crate) fn multi_exit(
     mut stage: Signal<u8>,
 ) {
     if *active.read() {
-        diag::log("APP", "multi exit");
+        diag::trace("APP", "multi exit");
     }
     active.set(false);
     sel.set(std::collections::HashSet::new());

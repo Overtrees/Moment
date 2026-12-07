@@ -61,7 +61,7 @@ pub(super) fn animate_menu_close(
         match after {
             MenuAfter::None => {
                 menu_open.set(false);
-                diag::log("EDIT", "menu closed");
+                diag::trace("EDIT", "menu closed");
             }
             MenuAfter::Export => {
                 // menu_open 是整个浮层块（含导出面板）的渲染
@@ -72,7 +72,7 @@ pub(super) fn animate_menu_close(
             MenuAfter::Bg => {
                 menu_open.set(false);
                 bg_open.set(true);
-                diag::log("EDIT", "menu closed -> bg sheet");
+                diag::trace("EDIT", "menu closed -> bg sheet");
             }
         }
     });
@@ -173,7 +173,7 @@ pub(super) fn animate_bg_close(
         }
         bg_open.set(false);
         bg_closing.set(false);
-        diag::log("EDIT", "bg sheet closed");
+        diag::trace("EDIT", "bg sheet closed");
         if let BgAfter::Apply(color) = after {
             apply_bg_color(data, bg, &memo_id, color);
         }
@@ -234,7 +234,7 @@ pub(super) fn animate_text_sheet_close(
             ));
             let focused = feval.recv::<i64>().await.unwrap_or(0);
             text_sheet.set(None);
-            diag::log(
+            diag::trace(
                 "EDIT",
                 &format!("text sheet closed focus_return={focused}"),
             );

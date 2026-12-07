@@ -35,6 +35,12 @@ const AUTODEL_DAYS: i64 = 30;
 /// 等级门槛偏好键（all/info/warn/error，缺失 = all）：
 /// 只控 Diag 页与日志视窗页的显示过滤，原文不删。
 const LEVEL_KEY: &str = "moment_diag_level_v1";
+/// trace 档开关偏好键（"1" 开，缺失/其余 = 关，默认关；
+/// 波次 2 Diag 分级，审计 §4.2）：流水类记行（相位/呈现/
+/// 开合/焦点/几何/量测）迁 trace 档，关时零记行、决策点
+/// 与 warn/error/once 常开。双端同规：原生 DiagLog.trace
+/// 开关偏好键 diagTrace、行格式同为 [HH:MM:SS T]。
+const TRACE_KEY: &str = "moment_diag_trace_v1";
 
 /// 外壳 SW 更新提示的事件暂存键（index.html 内联脚本写）：
 /// 提示在应用之外展示/点击，事件先落此键，启动时由
@@ -288,6 +294,35 @@ mod count_label_tests {
         for (n, want) in cases {
             assert_eq!(count_label(n), want, "count_label({n})");
         }
+    }
+}
+
+#[cfg(test)]
+mod trace_level_tests {
+    use super::{filter_lines, line_level, Level, LevelFilter};
+
+    /// trace 档负对照（波次 2 Diag 分级）：T 标记行解析
+    /// 为 Trace；All 档可见、Info 档隐藏流水而决策行
+    /// （info/warn/error）两档都在——关档/过滤不吞决策链。
+    #[test]
+    fn trace_parse_and_filter() {
+        assert_eq!(line_level("[01:02:03 T] SPLASH phase show"), Level::Trace);
+        assert_eq!(line_level("[01:02:03] EDIT md apply"), Level::Info);
+        assert_eq!(line_level("[01:02:03 W] DIAG cap"), Level::Warn);
+        assert_eq!(line_level("[01:02:03 E] ERR boom"), Level::Error);
+        let lines: Vec<String> = [
+            "[01:02:03 T] SPLASH phase show",
+            "[01:02:03] EDIT md apply",
+            "[01:02:03 W] DIAG cap",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(filter_lines(&lines, LevelFilter::All).len(), 3);
+        let info = filter_lines(&lines, LevelFilter::Info);
+        assert_eq!(info.len(), 2);
+        assert!(info.iter().all(|l| !l.contains(" T]")));
+        assert_eq!(filter_lines(&lines, LevelFilter::Warn).len(), 1);
     }
 }
 
@@ -559,32 +594,32 @@ fn drain_splash_events() {
     for ev in &events {
         let at = ev.get("t").and_then(|v| v.as_i64()).unwrap_or(-1);
         match ev.get("e").and_then(|v| v.as_str()) {
-            Some("show") => log("SPLASH", &format!("phase show t={at}")),
-            Some("data") => log("SPLASH", &format!("phase data t={at}")),
-            Some("timeline") => log("SPLASH", &format!("phase timeline t={at}")),
+            Some("show") => trace("SPLASH", &format!("phase show t={at}")),
+            Some("data") => trace("SPLASH", &format!("phase data t={at}")),
+            Some("timeline") => trace("SPLASH", &format!("phase timeline t={at}")),
             Some("exit") => {
                 let d = ev.get("d").and_then(|v| v.as_i64()).unwrap_or(-1);
                 let tl = ev.get("tl").and_then(|v| v.as_i64()).unwrap_or(-1);
-                log(
+                trace(
                     "SPLASH",
                     &format!("phase exit t={at} data={d} timeline={tl}"),
                 );
             }
             Some("takeover") => {
                 let claimed = ev.get("claimed").and_then(|v| v.as_i64()).unwrap_or(-1);
-                log(
+                trace(
                     "SPLASH",
                     &format!("phase takeover t={at} claimed={claimed}"),
                 );
             }
-            Some("end") => log("SPLASH", &format!("phase end t={at}")),
+            Some("end") => trace("SPLASH", &format!("phase end t={at}")),
             Some("skip") => {
                 let r = ev.get("r").and_then(|v| v.as_str()).unwrap_or("");
-                log("SPLASH", &format!("phase skip t={at} reason={r}"));
+                trace("SPLASH", &format!("phase skip t={at} reason={r}"));
             }
             Some("degraded") => {
                 let r = ev.get("r").and_then(|v| v.as_str()).unwrap_or("");
-                log("SPLASH", &format!("phase degraded t={at} reason={r}"));
+                trace("SPLASH", &format!("phase degraded t={at} reason={r}"));
             }
             _ => continue,
         }
@@ -803,8 +838,9 @@ pub fn init() {
 // 括号内 W/E 标记优先；无标记时 ERR/PANIC 两标签本身
 // 即错误通道、归 error；其余（含全部旧存量行）归
 // info（用户口径：无等级标记按 info 读）。
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
+    Trace,
     Info,
     Warn,
     Error,
@@ -812,6 +848,7 @@ pub enum Level {
 
 fn format_line(level: Level, tag: &str, msg: &str) -> String {
     match level {
+        Level::Trace => format!("[{} T] {} {}", clock(), tag, msg),
         Level::Info => format!("[{}] {} {}", clock(), tag, msg),
         Level::Warn => format!("[{} W] {} {}", clock(), tag, msg),
         Level::Error => format!("[{} E] {} {}", clock(), tag, msg),
@@ -824,6 +861,9 @@ pub fn line_level(line: &str) -> Level {
         return Level::Info;
     };
     let head = &line[..end];
+    if head.ends_with(" T") {
+        return Level::Trace;
+    }
     if head.ends_with(" W") {
         return Level::Warn;
     }
@@ -870,7 +910,8 @@ impl LevelFilter {
 
     fn min_level(self) -> Level {
         match self {
-            LevelFilter::All | LevelFilter::Info => Level::Info,
+            LevelFilter::All => Level::Trace,
+            LevelFilter::Info => Level::Info,
             LevelFilter::Warn => Level::Warn,
             LevelFilter::Error => Level::Error,
         }
@@ -1014,6 +1055,44 @@ pub fn log_warn(tag: &str, msg: &str) {
     push_line(format_line(Level::Warn, tag, msg));
 }
 
+/// trace 档开关现值（默认关）：原子缓存 + 偏好播种，热
+/// 路径只读原子、不碰 localStorage。Diag 页开关与桥远程
+/// 开都经 set_trace_enabled 单点。
+static TRACE_ON: AtomicBool = AtomicBool::new(false);
+static TRACE_SEEDED: AtomicBool = AtomicBool::new(false);
+
+pub fn trace_enabled() -> bool {
+    if !TRACE_SEEDED.swap(true, Ordering::SeqCst) {
+        let on = storage()
+            .and_then(|s| s.get_item(TRACE_KEY).ok().flatten())
+            .map(|v| v == "1")
+            .unwrap_or(false);
+        TRACE_ON.store(on, Ordering::SeqCst);
+    }
+    TRACE_ON.load(Ordering::SeqCst)
+}
+
+/// 设 trace 开关：落偏好 + 记决策行（开关变更本身常开
+/// 留痕，关档后仍能读出流水为何缺席）。
+pub fn set_trace_enabled(on: bool) {
+    TRACE_SEEDED.store(true, Ordering::SeqCst);
+    TRACE_ON.store(on, Ordering::SeqCst);
+    if let Some(s) = storage() {
+        let _ = s.set_item(TRACE_KEY, if on { "1" } else { "0" });
+    }
+    log("DIAG", &format!("trace {}", if on { "on" } else { "off" }));
+}
+
+/// trace 行：流水类记行专用（相位/呈现/开合/焦点/几何/
+/// 量测）。开关关时零记行（不入环、不落盘）；决策点、
+/// 否决/回落/失败一律走 log/log_warn/log_once 常开，
+/// 不得迁入本档（Diag 决策链可读性不降，审计 §4.2.3）。
+pub fn trace(tag: &str, msg: &str) {
+    if trace_enabled() {
+        push_line(format_line(Level::Trace, tag, msg));
+    }
+}
+
 /// 同一 key 只记一次（渲染降级、附件缺失这类会反复触发的点）。
 pub fn log_once(key: &str, tag: &str, msg: &str) {
     let fresh = seen().lock().unwrap().insert(key.to_string());
@@ -1113,22 +1192,31 @@ const LATE_JS: &str = r#"(() => {
 
 /// 根色 computed 实测一行（kind = POST 提交点 / ROOTSET 写后回读）。
 pub fn log_probe(tag: &str, kind: &str) {
+    if !trace_enabled() {
+        return;
+    }
     if let Some(s) = batch(PROBE_JS) {
-        log(tag, &format!("{kind} {s}"));
+        trace(tag, &format!("{kind} {s}"));
     }
 }
 
 /// 残留普查一行（tag 随打点处：APP 提交点 / EDIT 清理后）。
 pub fn log_census(tag: &str) {
+    if !trace_enabled() {
+        return;
+    }
     if let Some(s) = batch(CENSUS_JS) {
-        log(tag, &format!("CENSUS {s}"));
+        trace(tag, &format!("CENSUS {s}"));
     }
 }
 
 /// 延迟重采样一行（提交闭包挂 300/1000/3000ms 三发）。
 pub fn log_late(delay_ms: u32) {
+    if !trace_enabled() {
+        return;
+    }
     if let Some(s) = batch(LATE_JS) {
-        log("APP", &format!("LATE {delay_ms} {s}"));
+        trace("APP", &format!("LATE {delay_ms} {s}"));
     }
 }
 
@@ -1164,8 +1252,11 @@ const MODAL_JS: &str = r#"(() => {
 
 /// 弹窗延迟重采样一行（LATE 同形态、标弹窗 tag）。
 fn log_modal_late(tag: &str, delay_ms: u32) {
+    if !trace_enabled() {
+        return;
+    }
     if let Some(s) = batch(LATE_JS) {
-        log("MODAL", &format!("{tag} LATE {delay_ms} {s}"));
+        trace("MODAL", &format!("{tag} LATE {delay_ms} {s}"));
     }
 }
 
@@ -1175,10 +1266,13 @@ fn log_modal_late(tag: &str, delay_ms: u32) {
 /// 两发延迟重采样抓开后晚到变化；close 由调用方在元素摘除
 /// 前调用，快照含尚在场的弹窗节点。
 pub fn log_modal(tag: &str, phase: &str) {
+    if !trace_enabled() {
+        return;
+    }
     let probe = batch(PROBE_JS);
     let layers = batch(MODAL_JS);
     if probe.is_some() || layers.is_some() {
-        log(
+        trace(
             "MODAL",
             &format!(
                 "{tag} {phase} {} {}",
@@ -1280,6 +1374,9 @@ fn perf_now_ms() -> f64 {
 /// 采一发：值无变化不记行；页面段变化重置封顶计数；段
 /// 内超 60 行停记并补 capped 记账行（每段一行）。
 fn scrolltrace_sample() {
+    if !trace_enabled() {
+        return;
+    }
     let Some(s) = batch(SCROLLTRACE_JS) else {
         return;
     };
@@ -1308,11 +1405,11 @@ fn scrolltrace_sample() {
         }
     }
     if emit_capped {
-        log("APP", "SCROLLTRACE capped");
+        trace("APP", "SCROLLTRACE capped");
     }
     if let Some(s) = emit {
         let t = perf_now_ms() as i64;
-        log("APP", &format!("SCROLLTRACE t={t} {s}"));
+        trace("APP", &format!("SCROLLTRACE t={t} {s}"));
     }
 }
 
@@ -1320,6 +1417,9 @@ fn scrolltrace_sample() {
 /// 挂一发尾缘补采（到点重采最终态），保证过滚峰值与回
 /// 弹终态不丢、又不在滚动中高频 eval。
 fn scrolltrace_on_event() {
+    if !trace_enabled() {
+        return;
+    }
     let now = perf_now_ms();
     let arm_delay: Option<i32> = {
         let mut st = scrolltrace_state().lock().unwrap();

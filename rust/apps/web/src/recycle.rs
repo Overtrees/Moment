@@ -565,7 +565,7 @@ pub fn autopurge_at_launch(
             purged += 1;
         }
     }
-    diag::log(
+    diag::trace(
         "RECYCLE",
         &format!(
             "autopurge check enabled={} due={} purged={}",
@@ -708,7 +708,7 @@ fn exit_selecting(
 ) {
     selection.write().clear();
     selecting.set(false);
-    diag::log("RECYCLE", "select_end");
+    diag::trace("RECYCLE", "select_end");
 }
 
 /// 勾选集按呈现序的快照（批量动作的目标集派生）。
@@ -777,7 +777,7 @@ pub(crate) fn RecycleBinView(
     let entry_count = entries.len();
     use_hook(move || {
         if !closing {
-            diag::log("RECYCLE", &format!("enter n={entry_count}"));
+            diag::trace("RECYCLE", &format!("enter n={entry_count}"));
         }
     });
 
@@ -869,11 +869,11 @@ pub(crate) fn RecycleBinView(
                     onclick: move |_| {
                         if all_selected {
                             selection.write().clear();
-                            diag::log("RECYCLE", "select_none");
+                            diag::trace("RECYCLE", "select_none");
                         } else {
                             let n = all_ids.len();
                             selection.set(all_ids.iter().cloned().collect());
-                            diag::log("RECYCLE", &format!("select_all n={n}"));
+                            diag::trace("RECYCLE", &format!("select_all n={n}"));
                         }
                     },
                     if all_selected {
@@ -905,7 +905,7 @@ pub(crate) fn RecycleBinView(
                     aria_label: "{i18n::t(\"recycle.edit\")}",
                     onclick: move |_| {
                         selecting.set(true);
-                        diag::log(
+                        diag::trace(
                             "RECYCLE",
                             &format!("select_begin n={entry_count}"),
                         );

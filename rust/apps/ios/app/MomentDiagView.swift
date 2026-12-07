@@ -55,6 +55,11 @@ struct DiagView: View {
 
     final class DiagUI: ObservableObject {
         @Published var levelOpen = false
+        // trace 流水档开关现值（波次 2 Diag 分级）：
+        // 初值取单例缓存，切换经 setTraceEnabled
+        // 落偏好 + 记决策行（Web Diag 页同行）。
+        @Published var traceOn =
+            DiagLog.shared.traceEnabled
         @Published var route: Route?
         @Published var shareURL: URL?
         // 呈现快照（fix_diag_page_perf）：初值 =
@@ -184,6 +189,35 @@ struct DiagView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 14)
                         }
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                            .padding(.horizontal, 16)
+                        HStack {
+                            Text(Lang.t("diag.trace"))
+                                .font(FontFactory.font(size: f16, weight: .bold))
+                                .foregroundStyle(T.textMain)
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { ui.traceOn },
+                                set: { ui.traceOn = $0
+                                       DiagLog.shared
+                                           .setTraceEnabled($0)
+                                       refreshSnap() }))
+                                .labelsHidden()
+                                .accessibilityLabel(
+                                    Lang.t("diag.trace"))
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        Text(Lang.t("diag.trace_note"))
+                            .font(FontFactory.font(size: f11, weight: .regular))
+                            .lineSpacing(f11 * 0.45)
+                            .foregroundStyle(T.textSecondary)
+                            .frame(maxWidth: .infinity,
+                                   alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 12)
                     }
                     .glassCard(radius: Radius.panel)
 
@@ -442,7 +476,7 @@ struct DiagView: View {
             // 打开基线行（fix_diag_page_perf）：
             // 快照捕获后记（不入本页快照）；桥侧
             // 以本行时戳 + fmt 计数对账开页拼装量。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "DIAGPERF open view=diag today="
                 + "\(ui.todaySnap.count) archives="
                 + "\(ui.archSnap.count) fmt="
@@ -562,10 +596,6 @@ struct DiagView: View {
         device \(machine) · \(os)
         store Application Support/library · memos \(library.memos.count) · attachments \(library.attachmentCount()) · hash \(hash)
         """
-    }
-
-    private var envHeader: String {
-        Self.envHeaderText(library: library)
     }
 
     /// 全量导出组装（实例面与 RescueView 共用同一
@@ -782,7 +812,7 @@ struct DiagLogPage: View {
             // 打开基线行（fix_diag_page_perf）：
             // 桥侧以本行时戳 + fmt 计数对账开页
             // 拼装量（本行入当天环、不入本页快照）。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "DIAGPERF open view=logpage entries="
                 + "\(entries.count) fmt="
                 + "\(DiagEntry.lineFormatCount)")

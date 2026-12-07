@@ -53,7 +53,7 @@ pub(in crate::editor) fn use_card_hydrate(
             }
         }
         if cards > 0 {
-            diag::log(
+            diag::trace(
                 "CARD",
                 &format!(
                     "hydrate scan: {cards} cards, {spawned} spawned, {skip_meta} skipped (have meta), {skip_url} skipped (no url)"
