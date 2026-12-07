@@ -17,6 +17,11 @@ final class Library: ObservableObject {
     /// .swift）。记账点：publishMirror 全量对齐 /
     /// persist 成功记新账 / 定删成功摘账。
     let persistedLedger = PersistedLedger()
+    /// C2 保存世代号（core::save_gen 单源语义的 iOS
+    /// 对照面）：persist 同步串行直写、天然单飞 FIFO，
+    /// 每笔递增世代并记 Diag 决策行，与 Web 队列同
+    /// 口径可对账（旧 gen 永不在新 gen 后落地）。
+    var saveGeneration: Int = 0
     @Published var timing = "启动中…"
     /// 命中集以 Set 持有（audit_perf_data_20261130
     /// F1）：消费面只有成员判定（visibleMemos 过

@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（536 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（539 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -574,15 +574,17 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（14 份）
+### refactor_* — 重构线（16 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_behavior_wa_20261207.md` — 行为锁 W-a：现成行为资产入门（2026-12-07）
+- `refactor_behavior_wb_20261207.md` — 行为锁 W-b 数据面探针（2026-12-07）
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
 - `refactor_build_scripts_20261203.md` — 构建/校验脚本拆分报告（二三批·线E，2026-12-03）
 - `refactor_c1_rule_single_source_20261207.md` — 重构 C1：规则单源第一批（公式判定 / 斜杠规格表 / 链接白名单契约）
+- `refactor_c2_save_generation_20261207.md` — C2 保存世代（2026-12-07）
 - `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
@@ -629,9 +631,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（51 份）
+### 其他单件 / 小组（52 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 16、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 16、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
@@ -671,6 +673,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `overhaul_phase0_baseline_20261207.md` — 重构 Phase 0 基线量测（线 A，2026-12-07）
 - `overhaul_phase0_characterization_20261207.md` — Phase 0 编辑页特征测试：覆盖矩阵与实跑账（线 B）
+- `pdf_chain_completion_20261207.md` — PDF 自绘全链路通（2026-12-07，阶段二落码）
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单

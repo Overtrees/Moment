@@ -2657,7 +2657,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 199)
+     build.count("MomentGestureHint.swift") == 201)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3288,8 +3288,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 199 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 201 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -3665,8 +3665,8 @@ if has '--todo-d' MomentExportStyles.swift \
    && has 'todo-checkbox::before' MomentExportStyles.swift \
    && has 'width:12.1884%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'text-decoration:line-through' MomentExportStyles.swift \
-   && has 'todoD' MomentExportPdfDraw.swift \
-   && has 'parseVW' MomentExportPdfDraw.swift \
+   && has 'todoD' MomentExportPdfDrawMedia.swift \
+   && has 'parseVW' MomentExportPdfDrawMedia.swift \
    && has 'colX + 62 \* k' MomentExportPdfDrawBlocks.swift \
    && has 'colW - 70 \* k' MomentExportPdfDrawBlocks.swift \
    && [ "$(grep -c 'width:44px;height:44px' MomentExportStyles.swift)" = 0 ] \
@@ -3684,7 +3684,7 @@ if has 'calc(21.6285cqw' MomentExportStyles.swift \
    && has 'width:11.7048%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'width:26.7658%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'var scaleK: CGFloat' MomentExportPdfDraw.swift \
-   && has '85 \* (PdfDrawEngine.pageW' MomentExportPdfDraw.swift \
+   && has '85 \* (PdfDrawEngine.pageW' MomentExportPdfDrawMedia.swift \
    && has '78 / 393' MomentBridgeExportProbePdf.swift \
    && [ "$(grep -c 'let base = draw' MomentBridgeExportProbePdf.swift)" = 0 ] \
    && [ "$(grep -c 'bandLeft \* (base' MomentBridgeExportProbePdf.swift)" = 0 ] \
@@ -3721,7 +3721,7 @@ echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026
 # CTFramesetter 单点、纸面常量在位）。
 if has 'final class PdfDrawMaker' MomentExportPdfDraw.swift \
    && has 'final class PdfDrawFlow' MomentExportPdfDraw.swift \
-   && has 'CTFramesetterCreateFrame' MomentExportPdfDraw.swift \
+   && has 'CTFramesetterCreateFrame' MomentExportPdfDrawFlow.swift \
    && has 'UIGraphicsBeginPDFContextToData' MomentExportPdfDraw.swift \
    && [ "$(grep -c 'import WebKit' MomentExportPdfDraw.swift)" = 0 ] \
    && [ "$(grep -c 'import WebKit' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
@@ -3732,7 +3732,7 @@ fi
 # SD237-2 主题单源与归因复用（色/半径经令牌、
 # 计算标量经 ExportTheme.vars、runs 归因经
 # 编辑面 Marks 单点——禁自绘侧另抄规格）。
-if has 'ExportTheme.vars' MomentExportPdfDraw.swift \
+if has 'ExportTheme.vars' MomentExportPdfDrawMedia.swift \
    && has 'Marks.attributed' MomentExportPdfDrawBlocks.swift \
    && has 'Marks.withRhythm' MomentExportPdfDrawBlocks.swift \
    && has 'Marks.baseFont' MomentExportPdfDrawBlocks.swift; then
@@ -5358,7 +5358,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
 # +2 + 量测 +1 = 178，构建产物实测一致；
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 201)
+     sh.count("swift-frontend -frontend -c") == 203)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",

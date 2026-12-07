@@ -54,7 +54,7 @@
 
 use wasm_bindgen::prelude::*;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 #[cfg(feature = "sqlite-backend")]
 use std::collections::HashMap;
 #[cfg(feature = "sqlite-backend")]
@@ -550,6 +550,132 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
     backup.memos.iter().find(|m| m.id.to_string() == id).cloned()
 }
 
+// ---- C2 保存世代适配层（core::save_gen 单源语义）----
+// 门面四写面全经本串行队列落地：同键排队合并（连打只
+// 落终态）、异键 FIFO、屏障（全量/导入）作废排队旧笔
+// （旧会话不复活）。旧形态每笔独立 spawn 交错落地，
+// 旧笔镜像段可在新笔后覆盖新内容——本层根治该竞速。
+// 等待方以 Promise 挂起，推进/作废由状态机裁决唤醒；
+// 作废笔按 Ok 收口（已被更新笔/屏障覆盖，非失败）。
+#[cfg(not(feature = "sqlite-backend"))]
+use std::collections::HashMap;
+
+struct SeqState {
+    machine: moment_core::SaveGenMachine,
+    waiters: HashMap<u64, js_sys::Function>,
+}
+
+thread_local! {
+    static SEQ: RefCell<SeqState> = RefCell::new(SeqState {
+        machine: moment_core::SaveGenMachine::new(),
+        waiters: HashMap::new(),
+    });
+}
+
+enum Turn {
+    Run(moment_core::SaveTicket),
+    Superseded,
+}
+
+fn seq_wake(state: &mut SeqState, id: u64, run: bool) {
+    if let Some(f) = state.waiters.remove(&id) {
+        let _ = f.call1(&JsValue::UNDEFINED, &JsValue::from_bool(run));
+    }
+}
+
+async fn seq_acquire(key: &str, barrier: bool) -> Turn {
+    let (ticket, run_now) = SEQ.with(|s| {
+        let mut state = s.borrow_mut();
+        let outcome = if barrier {
+            state.machine.submit_barrier(key)
+        } else {
+            state.machine.submit(key)
+        };
+        // 决策记行：合并/作废是世代裁决点，常开记行；
+        // 直跑/排队走 trace（热路径流水）。
+        match &outcome.decision {
+            moment_core::SubmitDecision::Coalesced { replaced } => {
+                crate::diag::log(
+                    "SAVE",
+                    &format!(
+                        "savegen coalesce key={key} gen={} replaced_gen={}",
+                        outcome.ticket.gen, replaced.gen
+                    ),
+                );
+                seq_wake(&mut state, replaced.id, false);
+            }
+            moment_core::SubmitDecision::Run => {
+                crate::diag::trace(
+                    "SAVE",
+                    &format!(
+                        "savegen run key={key} gen={} epoch={} barrier={barrier}",
+                        outcome.ticket.gen, outcome.ticket.epoch
+                    ),
+                );
+            }
+            moment_core::SubmitDecision::Queued => {
+                crate::diag::trace(
+                    "SAVE",
+                    &format!(
+                        "savegen queue key={key} gen={} epoch={} barrier={barrier}",
+                        outcome.ticket.gen, outcome.ticket.epoch
+                    ),
+                );
+            }
+        }
+        for inv in &outcome.invalidated {
+            crate::diag::log(
+                "SAVE",
+                &format!(
+                    "savegen invalidate key={} gen={} epoch={} by_barrier_gen={}",
+                    inv.key, inv.gen, inv.epoch, outcome.ticket.gen
+                ),
+            );
+            seq_wake(&mut state, inv.id, false);
+        }
+        let run_now = matches!(outcome.decision, moment_core::SubmitDecision::Run);
+        (outcome.ticket, run_now)
+    });
+    if run_now {
+        return Turn::Run(ticket);
+    }
+    let id = ticket.id;
+    let promise = js_sys::Promise::new(&mut |resolve, _reject| {
+        SEQ.with(|s| {
+            s.borrow_mut().waiters.insert(id, resolve);
+        });
+    });
+    match wasm_bindgen_futures::JsFuture::from(promise).await {
+        Ok(v) if v.as_bool() == Some(true) => Turn::Run(ticket),
+        _ => Turn::Superseded,
+    }
+}
+
+fn seq_finish(ticket: &moment_core::SaveTicket) {
+    SEQ.with(|s| {
+        let mut state = s.borrow_mut();
+        if let Some(next) = state.machine.complete(ticket.id) {
+            seq_wake(&mut state, next.id, true);
+        }
+    });
+}
+
+/// 保存失败用户面（G3）：实际落盘失败投 errbadge（既有
+/// 徽章通道+样式变量、无内联，文案复用双端同键
+/// errbadge.save_write）+ Diag 决策行。只读/阻断姿态
+/// 的拒写不经此（常驻横幅已是用户面，防徽章刷屏）；
+/// save_all 失败调用方已有 toast，亦不经此。
+fn report_save_failure(what: &str, err: &JsValue) {
+    crate::diag::log(
+        "SAVE",
+        &format!("save failed user-notified what={what} err={err:?}"),
+    );
+    crate::errbadge::add_warn(
+        &crate::i18n::t("errbadge.save_write"),
+        Some(&format!("{err:?}")),
+    );
+}
+
 /// 编辑保存（单篇差量口径）。dual：SQLite 主写成功即
 /// 成功，镜像失败只记行 + 置待对账标记，不让保存报错
 /// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
@@ -567,29 +693,41 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
-        Backend::Idb => {
-            crate::idb::save_memo_delta(
-                delta.upsert.as_ref(),
-                delta.delete.as_deref(),
-                &delta.envelope.meta_json(),
-            )
-            .await?;
-            Ok(())
-        }
+    // C2 世代排队：同篇排队笔合并、异篇 FIFO；被合并
+    // 作废按 Ok 收口（终态由更新笔落地）。
+    let key = delta
+        .upsert
+        .as_ref()
+        .map(|m| m.id.to_string())
+        .or_else(|| delta.delete.clone())
+        .unwrap_or_else(|| "envelope".to_string());
+    let Turn::Run(ticket) = seq_acquire(&key, false).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
+        Backend::Idb => crate::idb::save_memo_delta(
+            delta.upsert.as_ref(),
+            delta.delete.as_deref(),
+            &delta.envelope.meta_json(),
+        )
+        .await
+        .map(|_| ()),
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_memo_delta(delta).await,
         #[cfg(not(feature = "sqlite-backend"))]
-        _ => {
-            crate::idb::save_memo_delta(
-                delta.upsert.as_ref(),
-                delta.delete.as_deref(),
-                &delta.envelope.meta_json(),
-            )
-            .await?;
-            Ok(())
-        }
+        _ => crate::idb::save_memo_delta(
+            delta.upsert.as_ref(),
+            delta.delete.as_deref(),
+            &delta.envelope.meta_json(),
+        )
+        .await
+        .map(|_| ()),
+    };
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("memo_delta", e);
     }
+    result
 }
 
 /// 全量写回（加载期归一收敛）。dual 同 delta 的主写 +
@@ -602,91 +740,215 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    match route_backend() {
-        Backend::Idb => {
-            crate::idb::save_backup_full(backup).await?;
-            Ok(())
-        }
+    // C2 屏障：全量写回作废排队旧笔（其内容已被全量
+    // 快照覆盖），运行笔后落地。
+    let Turn::Run(ticket) = seq_acquire("full", true).await else {
+        return Ok(());
+    };
+    let result = match route_backend() {
+        Backend::Idb => crate::idb::save_backup_full(backup).await.map(|_| ()),
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_full(backup).await,
         #[cfg(not(feature = "sqlite-backend"))]
-        _ => {
-            crate::idb::save_backup_full(backup).await?;
-            Ok(())
+        _ => crate::idb::save_backup_full(backup).await.map(|_| ()),
+    };
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("backup_full", e);
+    }
+    result
+}
+
+/// 本会话附件在途登记注册表（纯逻辑，可单测）：三面
+/// 同源持有——在途附件集（引用计数）、已回收集、清单
+/// 已触计数。登记时机 = 门面写提交时（排队笔亦登记：
+/// 冷启对账并发时其落地内容不得被回收/覆盖，判据见
+/// reconcile_attachments 三重守卫）；C2 世代队列作废
+/// 的笔（同键合并 / 屏障作废）永不落地，其登记必须
+/// 随作废释放——否则作废笔的在途 id 与清单已触残留
+/// 整会话，对账回收被误顺延到下次冷启（合并后
+/// probe_kill_inflight ④ 孤儿红的登记面根因）。落地
+/// 笔的在途 id 登记会话内不摘除（引用保存可能尚未
+/// 落入对账快照，顺延下次冷启再判）；清单已触计数
+/// 只计在途笔（提交未落地/未作废），落地即释放——
+/// 已落地清单写会被对账双读复核看见，整会话保留只
+/// 会让冷启期任一清单写（autopurge 定删 / 插入登记）
+/// 把孤儿回收误顺延整会话（凭据生命周期缺口）。
+#[derive(Default)]
+struct SessionRegistry {
+    /// 在途附件 id → 登记引用计数（put_attachment 插入
+    /// / save_all 导入登记；多笔同 id 叠加，作废释放只
+    /// 减自己那一份）。
+    inflight: Vec<(String, u32)>,
+    /// 本会话冷启对账已回收的附件 id：呈现层 manifest
+    /// 信号可能仍持有旧清单，后续插入以旧信号整表
+    /// save_manifest 会把已摘条目复活——门面 save_manifest
+    /// 落盘前按本集过滤。id 若被重新写入（put/save_all）
+    /// 即摘除本集、恢复正常登记；登记笔被作废时恢复
+    /// 其摘除的条目（该笔未落地、旧清单仍须过滤）。
+    pruned: Vec<String>,
+    /// 清单在途写计数（插入登记 / 导入 / 定删回收摘除
+    /// 的 save_manifest / save_all 已提交未落地）：冷启
+    /// 对账的清单摘除若与在途清单写交错，整表回写会
+    /// 覆盖新登记——对账见计数非零即把本轮回收（字节
+    /// + 清单条目同笔）顺延下次冷启，绝不只删字节留
+    /// 清单条目（导出包会声明缺失附件）。作废与落地
+    /// 都释放其计数（落地内容由双读复核看见）。
+    manifest_touches: u32,
+}
+
+/// 一笔门面写的登记凭据：作废时凭此精确释放本笔登记
+/// （在途 id 集、本笔自已回收集摘除的 id、是否触清单）。
+struct SessionRegistration {
+    inflight_ids: Vec<String>,
+    pruned_removed: Vec<String>,
+    manifest_touch: bool,
+}
+
+impl SessionRegistry {
+    fn register(
+        &mut self,
+        ids: &[String],
+        manifest_touch: bool,
+    ) -> SessionRegistration {
+        let mut pruned_removed = Vec::new();
+        for id in ids {
+            match self.inflight.iter_mut().find(|(x, _)| x == id) {
+                Some((_, n)) => *n += 1,
+                None => self.inflight.push((id.clone(), 1)),
+            }
+            if let Some(pos) = self.pruned.iter().position(|x| x == id) {
+                self.pruned.remove(pos);
+                pruned_removed.push(id.clone());
+            }
+        }
+        if manifest_touch {
+            self.manifest_touches += 1;
+        }
+        SessionRegistration {
+            inflight_ids: ids.to_vec(),
+            pruned_removed,
+            manifest_touch,
+        }
+    }
+
+    /// 作废笔登记释放：只减本笔份额；同 id 仍有其他笔
+    /// 登记时在途身份保留。已回收集只恢复本笔摘除的
+    /// 条目（未摘除过的 id 不入集，防误摘存续声明）。
+    fn release(&mut self, reg: SessionRegistration) {
+        for id in &reg.inflight_ids {
+            if let Some(pos) = self.inflight.iter().position(|(x, _)| x == id) {
+                self.inflight[pos].1 = self.inflight[pos].1.saturating_sub(1);
+                if self.inflight[pos].1 == 0 {
+                    self.inflight.remove(pos);
+                }
+            }
+        }
+        for id in reg.pruned_removed {
+            if !self.pruned.contains(&id) {
+                self.pruned.push(id);
+            }
+        }
+        if reg.manifest_touch {
+            self.manifest_touches = self.manifest_touches.saturating_sub(1);
+        }
+    }
+
+    /// 落地笔登记收口：只释放清单在途计数（其内容已
+    /// 落盘、对账双读复核可见，不再构成顺延因）；在途
+    /// id 与已回收集摘除保留（引用保存可能未落入快照、
+    /// 重新声明的 id 不再过滤，皆会话内口径不变）。
+    fn release_landed(&mut self, reg: SessionRegistration) {
+        if reg.manifest_touch {
+            self.manifest_touches = self.manifest_touches.saturating_sub(1);
+        }
+    }
+
+    fn inflight_ids(&self) -> Vec<String> {
+        self.inflight.iter().map(|(id, _)| id.clone()).collect()
+    }
+
+    fn manifest_touched(&self) -> bool {
+        self.manifest_touches > 0
+    }
+
+    fn note_pruned(&mut self, ids: &[String]) {
+        for id in ids {
+            if !self.pruned.contains(id) {
+                self.pruned.push(id.clone());
+            }
         }
     }
 }
 
 thread_local! {
-    /// 本会话经门面写入的附件 id（put_attachment 插入 /
-    /// save_all 导入登记，写前登记、会话内不摘除）：其引
-    /// 用篇目保存或导入第二段可能尚未落入冷启对账的真源
-    /// 快照，属在途附件——对账回收判据将其排除、顺延下
-    /// 次冷启（届时引用已落盘则保留、仍无引用才回收）。
-    /// 登记量 = 本会话插入/导入附件数，有界。
-    static SESSION_INFLIGHT_ATTS: RefCell<Vec<String>> =
-        const { RefCell::new(Vec::new()) };
-    /// 本会话冷启对账已回收的附件 id：呈现层 manifest
-    /// 信号可能仍持有旧清单，后续插入以旧信号整表
-    /// save_manifest 会把已摘条目复活——门面 save_manifest
-    /// 落盘前按本集过滤。id 若被重新写入（put/save_all）
-    /// 即摘除本集、恢复正常登记。
-    static SESSION_PRUNED_ATTS: RefCell<Vec<String>> =
-        const { RefCell::new(Vec::new()) };
-    /// 本会话 manifest 已被门面写入（插入登记 / 导入 /
-    /// 定删回收摘除）：冷启对账的清单摘除若与在途清单写
-    /// 交错，整表回写会覆盖新登记——对账见此标记即把本
-    /// 轮回收（字节 + 清单条目同笔）顺延下次冷启，绝不
-    /// 只删字节留清单条目（导出包会声明缺失附件）。
-    static SESSION_MANIFEST_TOUCHED: Cell<bool> = const { Cell::new(false) };
+    static SESSION_REGISTRY: RefCell<SessionRegistry> =
+        const { RefCell::new(SessionRegistry {
+            inflight: Vec::new(),
+            pruned: Vec::new(),
+            manifest_touches: 0,
+        }) };
 }
 
-/// 在途登记单点（put_attachment / save_all 写前调用）。
-fn note_session_atts_inflight(ids: &[String]) {
-    SESSION_INFLIGHT_ATTS.with(|s| {
-        let mut set = s.borrow_mut();
-        for id in ids {
-            if !set.contains(id) {
-                set.push(id.clone());
-            }
-        }
-    });
-    SESSION_PRUNED_ATTS.with(|s| {
-        s.borrow_mut().retain(|x| !ids.contains(x));
-    });
+/// 在途登记单点（put_attachment / save_all / save_manifest
+/// 提交时调用）：返回凭据，C2 作废时凭据全释放（见
+/// release_session_registration），落地时凭据收口（见
+/// settle_session_registration）；put 无队列面、凭据丢弃。
+fn note_session_registration(
+    ids: &[String],
+    manifest_touch: bool,
+) -> SessionRegistration {
+    SESSION_REGISTRY.with(|s| s.borrow_mut().register(ids, manifest_touch))
+}
+
+/// 作废笔登记释放 + Diag 决策行（登记面断点可读：作废
+/// 笔不再误顺延对账回收）。
+fn release_session_registration(reg: SessionRegistration, what: &str) {
+    let atts = reg.inflight_ids.len();
+    let touch = reg.manifest_touch;
+    SESSION_REGISTRY.with(|s| s.borrow_mut().release(reg));
+    crate::diag::log(
+        "SAVE",
+        &format!(
+            "session registration released (superseded) what={what} atts={atts} manifest_touch={touch}"
+        ),
+    );
+}
+
+/// 落地笔登记收口 + Diag trace 行（清单在途计数释放，
+/// 在途 id 保留；失败笔同收口——未落地内容由双读复核
+/// 按真源判，失败残留不得误顺延回收整会话）。
+fn settle_session_registration(reg: SessionRegistration, what: &str) {
+    let touch = reg.manifest_touch;
+    SESSION_REGISTRY.with(|s| s.borrow_mut().release_landed(reg));
+    crate::diag::trace(
+        "SAVE",
+        &format!(
+            "session registration released (landed) what={what} manifest_touch={touch}"
+        ),
+    );
 }
 
 #[cfg(feature = "sqlite-backend")]
 fn session_inflight_atts() -> Vec<String> {
-    SESSION_INFLIGHT_ATTS.with(|s| s.borrow().clone())
-}
-
-fn note_session_manifest_touched() {
-    SESSION_MANIFEST_TOUCHED.with(|c| c.set(true));
+    SESSION_REGISTRY.with(|s| s.borrow().inflight_ids())
 }
 
 #[cfg(feature = "sqlite-backend")]
 fn session_manifest_touched() -> bool {
-    SESSION_MANIFEST_TOUCHED.with(|c| c.get())
+    SESSION_REGISTRY.with(|s| s.borrow().manifest_touched())
 }
 
 #[cfg(feature = "sqlite-backend")]
 fn note_session_atts_pruned(ids: &[String]) {
-    SESSION_PRUNED_ATTS.with(|s| {
-        let mut set = s.borrow_mut();
-        for id in ids {
-            if !set.contains(id) {
-                set.push(id.clone());
-            }
-        }
-    });
+    SESSION_REGISTRY.with(|s| s.borrow_mut().note_pruned(ids));
 }
 
 /// save_manifest 落盘前过滤本会话已回收条目（防旧信号
 /// 整表回写复活）；无已回收集或无命中时原文直通。
 fn strip_session_pruned(raw: &str) -> String {
-    SESSION_PRUNED_ATTS.with(|s| {
-        crate::recycle::prune_manifest(raw, &s.borrow())
+    SESSION_REGISTRY.with(|s| {
+        crate::recycle::prune_manifest(raw, &s.borrow().pruned)
             .unwrap_or_else(|| raw.to_string())
     })
 }
@@ -709,11 +971,21 @@ pub async fn save_all(
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    // 导入在途登记：附件集与清单整表写入属在途面，冷启
-    // 对账并发时不得回收/覆盖（判据见 SESSION_INFLIGHT_ATTS）。
-    note_session_atts_inflight(&attachments.keys().cloned().collect::<Vec<_>>());
-    note_session_manifest_touched();
-    match route_backend() {
+    // 导入在途登记（提交时）：附件集与清单整表写入属在
+    // 途面，冷启对账并发时不得回收/覆盖（判据见
+    // SessionRegistry）；本笔若被后续屏障作废永不落地，
+    // 登记随作废释放、不误顺延回收。
+    let registration = note_session_registration(
+        &attachments.keys().cloned().collect::<Vec<_>>(),
+        true,
+    );
+    // C2 屏障：导入替换作废排队旧会话笔（旧篇不复
+    // 活），运行笔后落地。失败用户面归调用方 toast。
+    let Turn::Run(ticket) = seq_acquire("import", true).await else {
+        release_session_registration(registration, "import");
+        return Ok(());
+    };
+    let result = match route_backend() {
         Backend::Idb => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => {
@@ -721,7 +993,10 @@ pub async fn save_all(
         }
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
-    }
+    };
+    seq_finish(&ticket);
+    settle_session_registration(registration, "import");
+    result
 }
 
 pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
@@ -732,17 +1007,28 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    // 清单在途标记 + 已回收条目过滤（判据见
-    // SESSION_MANIFEST_TOUCHED / SESSION_PRUNED_ATTS）。
-    note_session_manifest_touched();
+    // 清单在途登记（提交时）+ 已回收条目过滤（判据见
+    // SessionRegistry）；本笔若被同键合并/屏障作废永不
+    // 落地，登记随作废释放、不误顺延回收。
+    let registration = note_session_registration(&[], true);
     let manifest_raw = strip_session_pruned(manifest_raw);
-    match route_backend() {
+    let Turn::Run(ticket) = seq_acquire("manifest", false).await else {
+        release_session_registration(registration, "manifest");
+        return Ok(());
+    };
+    let result = match route_backend() {
         Backend::Idb => crate::idb::save_manifest(&manifest_raw).await,
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::save_manifest(&manifest_raw).await,
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_manifest(&manifest_raw).await,
+    };
+    seq_finish(&ticket);
+    settle_session_registration(registration, "manifest");
+    if let Err(e) = &result {
+        report_save_failure("manifest", e);
     }
+    result
 }
 
 pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
@@ -755,8 +1041,9 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
     // 插入在途登记（写前）：引用篇目保存未落盘前杀页，
     // 字节 + 清单登记成孤儿由下次冷启对账回收；本会话
     // 对账并发时本 id 不得被当孤儿删（判据见
-    // SESSION_INFLIGHT_ATTS）。
-    note_session_atts_inflight(&[id.to_string()]);
+    // SessionRegistry）。put 不经 C2 队列、无作废面，
+    // 登记凭据丢弃、会话内保留。
+    let _ = note_session_registration(&[id.to_string()], false);
     crate::idb::put_attachment(id, bytes).await
 }
 
@@ -788,19 +1075,30 @@ pub async fn attachment_size(id: &str) -> Option<usize> {
     crate::idb::attachment_size(id).await
 }
 
-/// 冷启对账范围（纯决策，可单测）：Dual = 备忘哈希 +
-/// 附件集全对账；Sqlite = 仅附件集（C3-2 残留根治：
-/// 附件字节两形态恒在 IDB 店，导入第二段失败置的
-/// ATTACH_DIRTY 在 Sqlite 形态此前永无复查路径——
-/// reconcile 守卫 not-dual 整面跳过，分叉与标记跨冷
-/// 启静默存续）；Idb 无 SQLite 真源不适用。只读/不可
-/// 用/会话已对齐/会话 IDB 降级四因任一命中即跳过，
-/// reason 为 Diag 记行口径（首个命中因）。
+/// 冷启对账范围（纯决策，可单测）：备忘面与附件面
+/// 分开裁决——备忘哈希对账只属 Dual 且本会话未对齐时
+/// 执行；附件孤儿回收在一切可写姿态都必须有路径，
+/// 真源随会话实际读写面走（SQLite 可达认 SQLite 存续
+/// 引用集，IDB 降级 / Idb 形态认 IDB 组装引用集）。
+/// 旧口径把会话已对齐 / 会话 IDB 降级 / Idb 形态整面
+/// 跳过：迁移/导入对齐的会话、Worker 硬失败降级的会
+/// 话（库 malformed 时每启皆降级）与 Idb 形态下，杀
+/// 页孤儿字节 + 清单声明永无回收路径、跨冷启静默泄
+/// 漏（合并后 probe_kill_inflight ④ 红的对账面根因：
+/// Diag 实证 reconcile skipped: session-idb-only 而孤
+/// 儿键存续）。只读/不可用仍整面跳过（无写权限不动
+/// 刀），reason 为 Diag 记行口径（首个命中因）。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ReconcileScope {
+    /// Dual 未对齐：备忘哈希收敛 + 附件集（SQLite 真源）。
     Full,
+    /// 仅附件集，SQLite 真源（Sqlite 形态 / Dual 已对齐：
+    /// 备忘面已对齐不冒充附件面已对齐，同 C3-2 口径）。
     AttachmentsOnly,
+    /// 仅附件集，IDB 真源（会话 IDB 降级 / Idb 形态：
+    /// 本会话读写面即 IDB，引用集以 IDB 组装为准）。
+    AttachmentsOnlyIdb,
     Skip(&'static str),
 }
 
@@ -818,22 +1116,20 @@ pub fn reconcile_scope(
     if unavailable {
         return ReconcileScope::Skip("unavailable");
     }
-    if session_aligned {
-        return ReconcileScope::Skip("session-aligned");
+    // 会话实际读写面优先于配置形态：降级会话的真源是
+    // IDB（SQLite 不可达，认其引用集无从执行）。
+    if session_idb_only || backend == Backend::Idb {
+        return ReconcileScope::AttachmentsOnlyIdb;
     }
-    if session_idb_only {
-        return ReconcileScope::Skip("session-idb-only");
+    if session_aligned || backend == Backend::Sqlite {
+        return ReconcileScope::AttachmentsOnly;
     }
-    match backend {
-        Backend::Dual => ReconcileScope::Full,
-        Backend::Sqlite => ReconcileScope::AttachmentsOnly,
-        Backend::Idb => ReconcileScope::Skip("idb-backend"),
-    }
+    ReconcileScope::Full
 }
 
 /// 冷启对账（设计稿 §2）：列表首绘后由 App 异步调用。
-/// Dual 全对账、Sqlite 仅附件集（见 reconcile_scope）；
-/// 本会话未迁移/未导入/未降级时执行。备忘收敛方向只有
+/// 范围裁决见 reconcile_scope（备忘面与附件面分开，
+/// 附件回收在一切可写姿态都有路径）。备忘收敛方向只有
 /// SQLite → IDB；附件孤儿回收另摘 manifest 登记（见
 /// sqlite::reconcile_attachments 判据）。返回本轮已摘除
 /// 的 manifest 条目 id，调用方据此同步呈现层清单信号
@@ -1017,9 +1313,12 @@ mod tests {
 
     #[test]
     fn reconcile_scope_decision() {
-        // C3-2 负对照：Sqlite 形态附件面对账不得再被
-        // not-dual 整面跳过（ATTACH_DIRTY 无复查路径）；
-        // Dual 全对账、Idb 不适用、四跳过因优先于形态。
+        // 备忘面与附件面分开裁决：Dual 未对齐全对账；
+        // Sqlite / 已对齐只对附件集（SQLite 真源，C3-2
+        // 口径：备忘已对齐不冒充附件已对齐）；IDB 降级 /
+        // Idb 形态只对附件集（IDB 真源，孤儿回收不得整
+        // 面跳过——库 malformed 每启降级时旧口径永不回
+        // 收）；只读/不可用负对照仍整面跳过且优先于形态。
         assert_eq!(
             reconcile_scope(Backend::Dual, false, false, false, false),
             ReconcileScope::Full
@@ -1029,25 +1328,65 @@ mod tests {
             ReconcileScope::AttachmentsOnly
         );
         assert_eq!(
+            reconcile_scope(Backend::Dual, false, false, true, false),
+            ReconcileScope::AttachmentsOnly
+        );
+        assert_eq!(
             reconcile_scope(Backend::Idb, false, false, false, false),
-            ReconcileScope::Skip("idb-backend")
+            ReconcileScope::AttachmentsOnlyIdb
+        );
+        assert_eq!(
+            reconcile_scope(Backend::Dual, false, false, false, true),
+            ReconcileScope::AttachmentsOnlyIdb
+        );
+        // 降级优先于已对齐（会话读写面即 IDB）。
+        assert_eq!(
+            reconcile_scope(Backend::Dual, false, false, true, true),
+            ReconcileScope::AttachmentsOnlyIdb
         );
         assert_eq!(
             reconcile_scope(Backend::Sqlite, true, false, false, false),
             ReconcileScope::Skip("readonly")
         );
         assert_eq!(
-            reconcile_scope(Backend::Sqlite, false, false, true, false),
-            ReconcileScope::Skip("session-aligned")
-        );
-        assert_eq!(
-            reconcile_scope(Backend::Dual, false, true, false, false),
+            reconcile_scope(Backend::Dual, false, true, false, true),
             ReconcileScope::Skip("unavailable")
         );
-        assert_eq!(
-            reconcile_scope(Backend::Dual, false, false, false, true),
-            ReconcileScope::Skip("session-idb-only")
-        );
+    }
+
+    #[test]
+    fn session_registration_release_on_supersede() {
+        // C2 作废笔登记释放（合并回归锁）：作废的导入/
+        // 清单笔永不落地，其在途 id 与清单已触不得残留
+        // 误顺延对账回收；同 id 其他笔登记仍在时在途身
+        // 份保留（负对照）；已回收集只恢复作废笔摘除的
+        // 条目，未摘除过的存续 id 不被误入集。
+        let mut reg = SessionRegistry::default();
+        reg.note_pruned(&["gone".to_string()]);
+        let import = reg.register(&["gone".to_string(), "new".to_string()], true);
+        assert!(reg.manifest_touched());
+        assert_eq!(reg.inflight_ids().len(), 2);
+        assert!(reg.pruned.is_empty());
+        reg.release(import);
+        assert!(!reg.manifest_touched());
+        assert!(reg.inflight_ids().is_empty());
+        assert_eq!(reg.pruned, vec!["gone".to_string()]);
+
+        // 负对照：put 登记同 id 后导入笔作废，put 的在
+        // 途身份与清单在途计数（另一未落地笔）不被误释。
+        let _put = reg.register(&["kept".to_string()], false);
+        let landed = reg.register(&[], true);
+        let import2 = reg.register(&["kept".to_string()], true);
+        reg.release(import2);
+        assert_eq!(reg.inflight_ids(), vec!["kept".to_string()]);
+        assert!(reg.manifest_touched());
+
+        // 落地收口：清单在途计数释放（已落地写由双读
+        // 复核看见、不得误顺延回收整会话），在途 id 身
+        // 份保留（引用保存可能未落入快照，负对照）。
+        reg.release_landed(landed);
+        assert!(!reg.manifest_touched());
+        assert_eq!(reg.inflight_ids(), vec!["kept".to_string()]);
     }
 
     #[test]
@@ -2754,18 +3093,26 @@ mod sqlite {
                 );
                 return Vec::new();
             }
-            ReconcileScope::AttachmentsOnly => {
-                // Sqlite 形态：备忘无镜像可对，只对附件集
-                // （真源 = 存续备忘引用集，判据见
+            ReconcileScope::AttachmentsOnly
+            | ReconcileScope::AttachmentsOnlyIdb => {
+                // 备忘面无可对（Sqlite 形态无镜像 / 本会话
+                // 已对齐 / IDB 降级或 Idb 形态），只对附件
+                // 集（真源随会话读写面，判据见
                 // reconcile_attachments）；不计 dualwatch
-                // 观察计数（观察期口径只属 Dual）。
+                // 观察计数（观察期口径只属 Dual 全对账）。
+                let truth = if scope == ReconcileScope::AttachmentsOnlyIdb {
+                    AttachTruth::Idb
+                } else {
+                    AttachTruth::Sqlite
+                };
                 let t0 = js_sys::Date::now();
-                match reconcile_attachments(None).await {
+                match reconcile_attachments(None, truth).await {
                     Ok(pruned) => {
                         crate::diag::log(
                             "SQLITE",
                             &format!(
-                                "reconcile attachments-only ok ms={:.0}",
+                                "reconcile attachments-only ok truth={} ms={:.0}",
+                                truth.label(),
                                 js_sys::Date::now() - t0
                             ),
                         );
@@ -2773,7 +3120,10 @@ mod sqlite {
                     }
                     Err(e) => crate::diag::log_warn(
                         "SQLITE",
-                        &format!("reconcile attachments-only fail {e}"),
+                        &format!(
+                            "reconcile attachments-only fail truth={} {e}",
+                            truth.label()
+                        ),
                     ),
                 }
                 return Vec::new();
@@ -2890,7 +3240,7 @@ mod sqlite {
         }
         // 附件面对账（B-2）：备忘全等不再冒充整库全等，
         // 附件集独立比对收敛（见 reconcile_attachments）。
-        let pruned = reconcile_attachments(source).await?;
+        let pruned = reconcile_attachments(source, AttachTruth::Sqlite).await?;
         Ok((sqlite_hashes.len(), put, del, pruned))
     }
 
@@ -2956,9 +3306,43 @@ mod sqlite {
         })
     }
 
+    /// 附件对账真源面：随会话实际读写面走（范围裁决见
+    /// reconcile_scope）。Sqlite = Worker load_all 回读
+    /// （备忘 + manifest 原文），摘清单走 sqlite 臂主写
+    /// + Dual 镜像；Idb = IDB 组装读（会话降级 / Idb 形
+    /// 态的读写面即 IDB），摘清单直写 IDB kv。
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum AttachTruth {
+        Sqlite,
+        Idb,
+    }
+
+    impl AttachTruth {
+        fn label(self) -> &'static str {
+            match self {
+                AttachTruth::Sqlite => "sqlite",
+                AttachTruth::Idb => "idb",
+            }
+        }
+    }
+
+    /// 真源对回读单点（首读与双读复核共用，防两处口径
+    /// 漂移）：(备忘全量 JSON, manifest 原文)。
+    async fn load_truth_pair(
+        truth: AttachTruth,
+    ) -> Result<(String, String), String> {
+        match truth {
+            AttachTruth::Sqlite => load_all_pair().await,
+            AttachTruth::Idb => crate::idb::load_state()
+                .await
+                .ok_or_else(|| "idb load_state none".to_string()),
+        }
+    }
+
     /// 冷启附件面对账 + 孤儿回收（B-2，判据与原生
-    /// storage::reclaim_orphans_tx 同源）：真源 = SQLite
-    /// 存续备忘引用集；manifest 声明不是真源——插入链
+    /// storage::reclaim_orphans_tx 同源）：真源 = 会话读
+    /// 写面存续备忘引用集（SQLite 或 IDB，见 AttachTruth）；
+    /// manifest 声明不是真源——插入链
     /// 先写字节 + 清单登记、后存引用篇目，保存未落盘
     /// 杀页即成「清单已声明、无引用」孤儿，旧判据（真
     /// 源 = 清单 ∪ 引用）永不回收、字节永久泄漏。孤儿
@@ -2966,23 +3350,25 @@ mod sqlite {
     /// 动刀前三重在途守卫，任一命中顺延下次冷启：
     /// ①候选属本会话在途集（put_attachment / save_all
     /// 登记，引用保存或导入第二段可能未落入快照）；
-    /// ②本会话清单已被写入（插入 / 导入 / 定删摘除在
-    /// 途，整表摘除回写会覆盖新登记）——整笔顺延，绝
+    /// ②本会话清单写在途（插入 / 导入 / 定删摘除已提
+    /// 交未落地，整表摘除回写会覆盖新登记）——整笔顺延，绝
     /// 不只删字节留清单条目（导出包会声明缺失附件）；
     /// ③双读复核：回收前重读真源 + 字节店，候选在复
     /// 读中仍无引用且非在途才回收（原生双读对账的
     /// Web 形态，复读间落盘的引用 / 登记在此被看见）。
-    /// 回收同笔：删字节 + 摘 manifest 条目（SQLite 主
-    /// 写 + Dual 镜像），返回已摘条目 id 供呈现层同步
+    /// 回收同笔：删字节 + 摘 manifest 条目（真源面落
+    /// 盘：SQLite 主写 + Dual 镜像 / IDB kv 直写），
+    /// 返回已摘条目 id 供呈现层同步
     /// 清单信号。missing（被引用而字节缺）无从恢复：
     /// 置 ATTACH_DIRTY + WARN 逐 id 记账，待补导入后
     /// 由本面对账清除，绝不静默当作全等。
     async fn reconcile_attachments(
         source: Option<(String, String)>,
+        truth: AttachTruth,
     ) -> Result<Vec<String>, String> {
         let (memos_json, manifest_raw) = match source {
             Some(pair) => pair,
-            None => load_all_pair().await?,
+            None => load_truth_pair(truth).await?,
         };
         let Some(snap) = parse_attach_snapshot(&memos_json, &manifest_raw) else {
             return Ok(Vec::new());
@@ -3009,18 +3395,27 @@ mod sqlite {
         );
         let mut missing = plan.missing;
         let mut deferred = plan.deferred;
+        // 顺延分因记账（Diag 决策行可读断点：守卫①在途
+        // 集 / 守卫②清单在途写 / 守卫③双读复核变化）。
+        let defer_inflight = deferred.len();
+        let mut defer_manifest = 0usize;
+        let mut defer_recheck = 0usize;
         let mut reclaimed: Vec<String> = Vec::new();
         let mut bytes_removed = 0usize;
         let mut pruned: Vec<String> = Vec::new();
         if !plan.reclaim.is_empty() {
             if session_manifest_touched() {
                 // 守卫②：清单在途写，整笔顺延。
+                defer_manifest += plan.reclaim.len();
                 deferred.extend(plan.reclaim);
             } else {
                 // 守卫③：双读复核（真源 + 字节店重读）。
-                let (memos2, manifest2) = load_all_pair().await?;
+                let (memos2, manifest2) = load_truth_pair(truth).await?;
                 match parse_attach_snapshot(&memos2, &manifest2) {
-                    None => deferred.extend(plan.reclaim),
+                    None => {
+                        defer_recheck += plan.reclaim.len();
+                        deferred.extend(plan.reclaim);
+                    }
                     Some(snap2) => {
                         let mut actual2 = crate::idb::attachment_ids().await;
                         actual2.sort();
@@ -3043,11 +3438,13 @@ mod sqlite {
                             {
                                 still.push(id);
                             } else {
+                                defer_recheck += 1;
                                 deferred.push(id);
                             }
                         }
                         if !still.is_empty() && session_manifest_touched() {
-                            // 复读期间清单被写入：整笔顺延。
+                            // 复读期间清单写在途：整笔顺延。
+                            defer_manifest += still.len();
                             deferred.extend(still);
                         } else if !still.is_empty() {
                             let byte_ids: Vec<String> = still
@@ -3055,6 +3452,11 @@ mod sqlite {
                                 .filter(|id| sorted_contains(&actual2, id))
                                 .cloned()
                                 .collect();
+                            // 先登记已回收集再删字节/摘清单：
+                            // 删字节 await 期间并发插入以旧信
+                            // 号整表回写时门面过滤防复活
+                            // （SessionRegistry.pruned）。
+                            note_session_atts_pruned(&still);
                             if !byte_ids.is_empty() {
                                 crate::idb::delete_attachments(&byte_ids)
                                     .await
@@ -3063,25 +3465,42 @@ mod sqlite {
                                     })?;
                                 bytes_removed = byte_ids.len();
                             }
-                            // 先登记已回收集再摘清单：并发插
-                            // 入以旧信号整表回写时门面过滤防
-                            // 复活（SESSION_PRUNED_ATTS）。
-                            note_session_atts_pruned(&still);
                             pruned = still
                                 .iter()
                                 .filter(|id| sorted_contains(&snap2.manifest_keys, id))
                                 .cloned()
                                 .collect();
                             if !pruned.is_empty() {
-                                // 直走 sqlite 臂（非门面）：本
-                                // 轮摘除本身不属在途清单写，
-                                // 条目已摘、无需再过滤。
-                                match crate::recycle::prune_manifest(&manifest2, &pruned)
+                                // 删字节期间有清单写提交：摘除
+                                // 基底重读真源（已落地登记不被
+                                // 整表回写覆盖；未落地笔提交时
+                                // 已按已回收集过滤、落地不复活）。
+                                let base = if session_manifest_touched() {
+                                    load_truth_pair(truth)
+                                        .await
+                                        .map(|(_, m)| m)
+                                        .unwrap_or_else(|_| manifest2.clone())
+                                } else {
+                                    manifest2.clone()
+                                };
+                                match crate::recycle::prune_manifest(&base, &pruned)
                                 {
                                     Some(next) => {
-                                        if let Err(e) =
-                                            save_manifest(&next).await
-                                        {
+                                        // 摘清单落真源面（非门面：
+                                        // 本轮摘除本身不属在途清
+                                        // 单写，条目已摘、无需再
+                                        // 过滤；IDB 真源直写 kv，
+                                        // 不触不可达的 Worker）。
+                                        let written = match truth {
+                                            AttachTruth::Sqlite => {
+                                                save_manifest(&next).await
+                                            }
+                                            AttachTruth::Idb => {
+                                                crate::idb::save_manifest(&next)
+                                                    .await
+                                            }
+                                        };
+                                        if let Err(e) = written {
                                             crate::diag::log_warn(
                                                 "SQLITE",
                                                 &format!(
@@ -3090,6 +3509,13 @@ mod sqlite {
                                             );
                                         }
                                     }
+                                    // 基底重读后无命中 = 并发清单
+                                    // 写已按已回收集过滤摘除，非
+                                    // 失败；原基底无命中才是坏形。
+                                    None if base != manifest2 => crate::diag::log(
+                                        "SQLITE",
+                                        "attach reconcile manifest prune already applied by concurrent write",
+                                    ),
                                     None => crate::diag::log_warn(
                                         "SQLITE",
                                         "attach reconcile manifest prune skipped: raw form (retry next launch)",
@@ -3107,7 +3533,22 @@ mod sqlite {
         let deferred_note = if deferred.is_empty() {
             String::new()
         } else {
-            format!(" defer={} [{}]", deferred.len(), deferred.join(","))
+            let mut reasons: Vec<String> = Vec::new();
+            if defer_inflight > 0 {
+                reasons.push(format!("inflight:{defer_inflight}"));
+            }
+            if defer_manifest > 0 {
+                reasons.push(format!("manifest:{defer_manifest}"));
+            }
+            if defer_recheck > 0 {
+                reasons.push(format!("recheck:{defer_recheck}"));
+            }
+            format!(
+                " defer={} [{}] defer_reason={}",
+                deferred.len(),
+                deferred.join(","),
+                reasons.join(",")
+            )
         };
         if missing.is_empty() && reclaimed.is_empty() {
             crate::diag::log(

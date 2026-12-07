@@ -247,7 +247,18 @@ fi
 # wasm 3,402,741 B，预算取实测 +5% 取整。体积结构性下降的
 # 两项已登记待启用（本批不切换）：① build.sh 加 wasm-opt
 DIST_BUDGET=5740044
-WASM_BUDGET=4431872
+WASM_BUDGET=4460544
+# 2026-12-07 W-b 附件孤儿回收续更：实测主 wasm
+# 4,457,653 B，超旧预算 4,440,064 B 共 17,589 B；
+# 归因 = 对账判据整替（真源引用集/双读回收）+ 会话
+# 登记注册表（在途/作废释放/落地收口）+ Diag 顺延
+# 分因。预算取实测 +3,000 B 取整。
+# 2026-12-07 C2 保存世代续更：实测主 wasm 4,437,064 B，
+# 超旧预算 4,431,872 B 共 5,192 B；归因 = core 世代状态
+# 机 + 门面串行队列适配 + 保存失败用户面 + Diag 决策行
+# （波次 2 实测 4,422,176 B，C2 增量 14,888 B，旧预算
+# 余量 9,696 B 不足吸收）。预算取实测 +3,000 B 取整，
+# 不以放宽吸收编译器漂移。
 # 2026-12-07 修复批线 1 续更（fix_md_enter_blur_commit）：
 # 实测主 wasm 4,425,502 B，超旧预算 4,407,296 B 共
 # 18,206 B；归因 = 组字复位/beforeinput 主路/焦点转移
@@ -5199,6 +5210,44 @@ for sel in (".page-current", ".editor-stage"):
         bad(f"{sel} 层叠口径已变（relative+z1），本锁前提须复审")
 if not fail:
     print("✓ §87 横幅两支均在编辑器槽位后根层、层叠前提在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+# --- 88) C2 保存世代接线锁（refactor_c2，2026-12-07） ---
+# 世代语义单源 core::save_gen（转移测试锁行为），Web 门面四
+# 写面必须全经 seq_acquire 排队（memo/manifest 普通键、
+# full/import 屏障），保存失败必须投 errbadge 用户面。
+# 任一写面绕队列直写即旧竞速回潮（旧笔覆盖新笔/导入后旧
+# 会话复活）。行为证据：cargo save_gen 8 测 + probe_bridge_kill
+# K3 合并/K5 回读。
+echo "§88 C2 保存世代接线锁（四写面经队列+失败用户面）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §88 " + msg)
+persist = (web / "src/persist.rs").read_text(encoding="utf-8")
+for needle in ('seq_acquire(&key, false)', 'seq_acquire("full", true)',
+               'seq_acquire("import", true)', 'seq_acquire("manifest", false)',
+               'report_save_failure("memo_delta"', 'errbadge.save_write',
+               'savegen coalesce', 'savegen invalidate'):
+    if needle not in persist:
+        bad(f"persist 缺 {needle}")
+core = (web / "../../crates/core/src/save_gen.rs")
+if not core.exists():
+    bad("core save_gen.rs 缺失")
+else:
+    text = core.read_text(encoding="utf-8")
+    for needle in ("same_key_queued_coalesces_latest_wins",
+                   "barrier_invalidates_queued_old_epoch",
+                   "different_keys_fifo_no_overtake"):
+        if needle not in text:
+            bad(f"save_gen 转移测试缺 {needle}")
+if not fail:
+    print("✓ §88 四写面经世代队列、失败投 errbadge、core 转移测试在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

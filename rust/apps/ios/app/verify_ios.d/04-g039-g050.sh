@@ -1293,7 +1293,7 @@ fi
 # fix_image_card_load.md /
 # fix_statusbar_dynamic.md 沿革，同 DT46-6
 # all.md 沿革）；其后快照恢复批增 bridge_
-if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else

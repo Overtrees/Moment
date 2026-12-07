@@ -124,6 +124,13 @@ extension Library {
 
     func persist(_ item: MemoItem) {
         if writeBlocked("persist") { return }
+        // C2 世代推进（同步串行=单飞 FIFO，见
+        // core::save_gen 语义）：失败笔世代同样推进，
+        // 后续笔以更高 gen 覆盖终态。
+        saveGeneration += 1
+        let gen = saveGeneration
+        DiagLog.shared.log(.trace,
+            "SAVE savegen run key=\(item.id) gen=\(gen)")
         var it = item
         it.updatedAt = Clock.isoNow()
         // 以原始 JSON 为底覆写：未建模字段（bgColor/layout 等）
