@@ -77,14 +77,15 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `f900a221d2`**（部署树 HEAD `9e90614`，
-  deployment `b9863b4a`）：MD 预览 P1/P2/P3 十项整改随 0.9.127
-  同批上线——双端 MD 对齐（脚注双向可点、代码块横滚、链接协议
-  白名单、斜杠表 act/项序统一）与边界根治（行末 `\` 硬换行、
-  价格式不误判公式、Callout 标题走语言包、`==` 比较不误高亮），
-  已部署到 https://canopies-moment.pages.dev 并实测四项在线生效。
-  上一戳 `8af50a7820` 为 MD 双态批。部署账见
-  `deploy_web_p1p3_20261207.md`（前批 `deploy_web_batch8_20261206.md`）。
+- **Web 生产现行戳 `a878793d7b`**（部署树 HEAD `3002ead`，
+  deployment `39eb8d78`）：below-mid 块下方空白落点批补部署
+  （此前 dist 就绪但部署被出网层阻断）——Web 落点按顶层单元
+  统一解析（md-hit 与 run-host 同权、块间 gap 热区、末块下方
+  新建段），已部署到 https://canopies-moment.pages.dev 并以
+  verify_live 全等 + 线上 wasm 标记命中实证。上一戳
+  `f900a221d2` 为 MD 预览 P1/P2/P3 整改批（随 0.9.127 同批）。
+  部署账见 `deploy_web_below_mid_20261207.md`（前批
+  `deploy_web_p1p3_20261207.md`）。
 - **近两日已落地（摘要，2026-12-05→06）**：双端 MD 双态生产化；
   Web 待办预览翻勾、AL-7 落点、Home/End 收本块；导出 HTML 圆
   勾选（双端）与图 MIME 嗅探；斜杠补块级公式（`SLASH_CMDS`

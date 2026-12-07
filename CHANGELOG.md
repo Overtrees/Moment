@@ -22,7 +22,19 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-06 · 8af50a7820 — MD 双态生产化 + 待办翻勾/导出圆勾选 + MIME 嗅探（现行生产戳）
+### 2026-12-07 · a878793d7b — below-mid 块下方空白落点批补部署（现行生产戳）
+
+- 块下方空白落点跨端判据统一的 Web 半边补部署上线：落点按
+  顶层单元统一解析（md-hit 与 run-host 同权、块间 gap 热区、
+  末块下方新建段）。该批此前 dist 就绪但部署被出网层阻断、
+  生产停在 p1p3 戳，本次以 main HEAD `3002ead` 重建补部署；
+  deployment `39eb8d78`，verify_live LIVE == ARCHIVE，线上
+  wasm 标记实证命中，天气双 key 已重新注入。
+- 账见 `deploy_web_below_mid_20261207.md`、
+  `fix_md_below_mid_parity_20261207.md`（前戳 `f900a221d2`
+  账见 `deploy_web_p1p3_20261207.md`）。
+
+### 2026-12-06 · 8af50a7820 — MD 双态生产化 + 待办翻勾/导出圆勾选 + MIME 嗅探
 
 - 主干合并后两轮上线：先 `e121fb3976`（双态/待办翻勾/分割线与
   块级公式/导出圆勾选/AL-7 落点），再 `8af50a7820`（导出图
