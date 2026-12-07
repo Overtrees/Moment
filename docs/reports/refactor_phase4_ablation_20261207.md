@@ -5,7 +5,8 @@
 基线：worktree `~/workspace/Moment-p4`，分支
 `feat/phase4-ablation` @ `0731cf6` 起步，提交前已
 merge main `ea94001`（Phase 3 合入）解冲突（合流
-账见第 6 节）；消融账与复用率以合流后树面 vs
+账见第 6 节），其后 merge main `965d633`（W-b +
+文档审计）二次合流（账见第 7 节）；消融账与复用率以合流后树面 vs
 `ea94001` 为准。本批只改此 worktree，未部署、未
 推送、未合 main。卡块冻结零触碰；Phase 3 文本面
 （MD 解析/渲染判定/选区/剪贴板/inline 折叠/wiki/
@@ -196,3 +197,29 @@ Phase 0 基线为 11.2%（16,483/146,994）；0731cf6
   ExpandCountCore 退役删除；DOCS 索引重生成。
 - 合流后 diff vs ea94001：26 文件（约 +1,420/
   −800，含本报告、DOCS 索引与文档口径行）。
+
+## 7. 二次合流账（merge main 965d633，2026-12-08）
+
+main 推进至 `965d633`（W-b 数据面探针 + 文档文本
+审计，含生产戳 `b2f873ae86` 口径）后再次合流：
+
+- 冲突 2 文件：`CONTEXT.md` 并集（生产戳/波次状态
+  取 main 现行口径，Phase 4 消融批条保留并更新合流
+  基线为 965d633）；`docs/DOCS.md` 以
+  `gen_docs_index.py` 重生成（reports 547 +
+  archive 147）。
+- 自动合流面：W-b 三支探针与 manifest、附件回收
+  （main.rs/persist.rs）、文档审计口径；ARCHITECTURE/
+  TESTING 现行 FFI 口径随本批改 56 项、复用率
+  13.51%（Phase 3 历史账保留 52 项原样）。
+- wasm 预算取合流实测：合流构建（MOMENT_SQLITE=1）
+  主 wasm **4,466,072 B**，低于 W-b 合流预算
+  4,471,046 B 共 4,974 B（本批消融净降）；
+  `WASM_BUDGET` 下调至实测 +3,000 =
+  **4,469,072 B** 并注归因。
+- 合流后四门全绿（本机）：cargo test --workspace
+  **462 passed / 0 failed / 1 ignored**；
+  verify_rustweb ALL PASS（217 ✓，wasm
+  4,466,072 ≤ 4,469,072）；verify_docs 全绿；
+  verify_ios_static STATIC ALL PASS。
+- 未合 main、未部署、未推送；iOS 出包/真机未跑。

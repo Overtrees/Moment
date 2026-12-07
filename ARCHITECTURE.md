@@ -1,6 +1,6 @@
 # Moment（此刻）架构设计 — Rust 版结构与流向
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-06
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-07
 > 定位：Rust 版结构与流向：运行单元、数据怎么流、模块边界在哪；不写工程规矩与 UI 口径。
 > 事实源：系统结构与模块接缝以本文为准；更新触发：运行单元、数据流或模块边界变更时。
 
@@ -116,7 +116,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
   高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（现 52 项，
+  iOS 经 `crates/ffi` UniFFI 导出面消费（现 56 项，Phase 4 回收四函数 +4，
   checksum 契约见 `docs/WORKFLOW.md` 4.4）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换

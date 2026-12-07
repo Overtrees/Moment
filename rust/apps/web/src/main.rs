@@ -2595,9 +2595,23 @@ fn App() -> Element {
                             // 冷启对账（阶段三双写观察期）：
                             // 列表数据已应用、首绘在即，异步
                             // 对账不阻塞呈现；门面内按形态/
-                            // 会话标记决定是否真跑。
+                            // 会话标记决定是否真跑。对账回收
+                            // 孤儿附件摘除的清单条目同步回呈
+                            // 现信号（防旧信号导出声明缺失附
+                            // 件 / 整表回写复活已摘条目；只摘
+                            // 指定 id，并发插入的新登记保留）。
                             spawn(async move {
-                                persist::reconcile_if_needed().await;
+                                let pruned =
+                                    persist::reconcile_if_needed().await;
+                                if !pruned.is_empty() {
+                                    let raw = manifest.read().clone();
+                                    if let Some(next) =
+                                        recycle::prune_manifest(&raw, &pruned)
+                                    {
+                                        let mut manifest = manifest;
+                                        manifest.set(next);
+                                    }
+                                }
                             });
                         }
                                 Err(e) => {

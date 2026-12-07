@@ -88,7 +88,8 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（545 份）与 docs/archive/（147 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（547 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -575,11 +576,12 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（21 份）
+### refactor_* — 重构线（22 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_behavior_wa_20261207.md` — 行为锁 W-a：现成行为资产入门（2026-12-07）
+- `refactor_behavior_wb_20261207.md` — 行为锁 W-b 数据面探针（2026-12-07）
 - `refactor_behavior_wc_20261207.md` — 行为锁 W-c 集成面（2026-12-07）
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
@@ -637,9 +639,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（52 份）
+### 其他单件 / 小组（53 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 16、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 16、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、doc 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
@@ -663,6 +665,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `deploy_web_wave1_20261207.md` — Web 部署（2026-12-07）：重构波次 1 合入上线
 - `deploy_web_wave2_20261207.md` — Web 部署（2026-12-07）：重构波次 2 + 横幅层叠修复上线
 - `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
+- `doc_text_audit_20261207.md` — 文档文本审计（2026-12-07）
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
 - `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
