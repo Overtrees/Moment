@@ -224,7 +224,7 @@ final class MomentLiveOps {
             }
         }
         #endif
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "OPS live update id=\(String(id.prefix(8))) "
             + "step=\(frame.step) "
             + "done=\(frame.done)/"
@@ -561,7 +561,7 @@ final class MomentLiveOps {
             self?.expireGrace()
         }
         if graceTask != .invalid {
-            DiagLog.shared.log(.info, "OPS live grace begin")
+            DiagLog.shared.log(.trace, "OPS live grace begin")
         }
     }
 
@@ -583,7 +583,7 @@ final class MomentLiveOps {
         guard graceTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(graceTask)
         graceTask = .invalid
-        DiagLog.shared.log(.info, "OPS live grace end")
+        DiagLog.shared.log(.trace, "OPS live grace end")
     }
 
     // ── BGTask 注册与调度（矩阵 #21/#22/#23）────────
@@ -606,7 +606,7 @@ final class MomentLiveOps {
             task.expirationHandler = { work.cancel() }
             DispatchQueue.global(qos: .background)
                 .async(execute: work)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "OPS bg processing run")
         }
         BGTaskScheduler.shared.register(
@@ -615,7 +615,7 @@ final class MomentLiveOps {
             scheduleBackgroundTasks()
             OpsDirectives.refreshInBackground()
             task.setTaskCompleted(success: true)
-            DiagLog.shared.log(.info, "OPS bg refresh run")
+            DiagLog.shared.log(.trace, "OPS bg refresh run")
         }
         #endif
     }

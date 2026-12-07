@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 import UIKit
 
 // 回车拆段场景 enter_split（fix_run_decor_
@@ -346,3 +351,4 @@ enum UITestScenarioEnterSplit {
         ]
     }
 }
+#endif

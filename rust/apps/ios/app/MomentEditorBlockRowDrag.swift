@@ -353,7 +353,7 @@ extension EditorModel {
             // 等价更优）。
             UIImpactFeedbackGenerator(style: .medium)
                 .impactOccurred()
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "DRAG pickup id=\(block.id) "
                 + "type=\(block.type)")
             // 拾起收敛选区（0.9.49）：文本块拾
@@ -365,7 +365,7 @@ extension EditorModel {
             if convergeSelectionOnPickup(
                 blockId: block.id,
                 pressStart: pressStart) {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "DRAG converge id=\(block.id)")
             }
             // 菜单骑拾起（形态 U）：置位无条件
@@ -373,7 +373,7 @@ extension EditorModel {
             // 义逐字不变——卡族出编辑+删除、文
             // 本/列表族只出删除块一项）。
             cardMenuBlockId = block.id
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "DRAG menu show id=\(block.id)")
         }
     }

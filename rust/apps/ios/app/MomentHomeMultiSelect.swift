@@ -88,7 +88,7 @@ extension ListView {
         multiSelect.selection = []
         multiSelect.pressingId = nil
         multiSelect.sheetStage = .none
-        DiagLog.shared.log(.info, "APP multi exit")
+        DiagLog.shared.log(.trace, "APP multi exit")
     }
 
     /// 当前勾选的实存篇（呈现序 = 库序，列表呈现
@@ -743,7 +743,7 @@ extension MultiSelectStore {
         active = true
         selection = [id]
         pressingId = nil
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP multi enter id=\(id)")
         // 触发确认触感（tune_longpress_feel 具名
         // 项）：离散触发事件独立于拖拽语境——编辑
@@ -754,7 +754,7 @@ extension MultiSelectStore {
         // 不假装已感知）。
         UIImpactFeedbackGenerator(style: .medium)
             .impactOccurred()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP multi haptic impact medium")
     }
 
@@ -766,7 +766,7 @@ extension MultiSelectStore {
         } else {
             selection.insert(id)
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP multi toggle id=\(id) "
             + "n=\(selection.count)")
     }

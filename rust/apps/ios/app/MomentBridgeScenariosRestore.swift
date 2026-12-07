@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库·快照恢复景族（自 MomentBridgeScenariosSnapshot.swift 拆分）──
 // snapshot_restore_drill / snapshot_pending_window_restore / snapshot_deleted_rows_restore 三景的 BridgeScenarios 扩展。
 // 行为等价、只移不改；跨册引用成员的访问级放宽逐处登记于拆分报告。
@@ -932,3 +937,4 @@ extension BridgeScenarios {
         ]
     }
 }
+#endif

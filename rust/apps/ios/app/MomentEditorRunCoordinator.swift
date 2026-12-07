@@ -125,7 +125,7 @@ final class RunCoordinator: NSObject,
         guard let ed = editor else { return }
         let caret = runMap.locate(tv.selectedRange.location)
         let bid = caret?.block.id ?? members.first?.id ?? ""
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT focus begin \(bid)")
         ed.noteFocusSessionBegan(bid)
         // 聚焦意图退役单点（块面同口径）：意图指

@@ -1407,7 +1407,7 @@ pub(super) fn op_paste_card(
             focus = Some((pid, 0));
         }
     }
-    diag::log("CARD", &format!("skeleton {card_id}"));
+    diag::trace("CARD", &format!("skeleton {card_id}"));
     doc.set(d);
     if let Some(f) = focus {
         focus_req.set(Some(f));
@@ -1736,13 +1736,17 @@ pub(super) fn apply_type(n: &mut Node, act: &str) {
             // 盘字面量是用户内容、不迁移不改写。
             n.node_type = Some("imgTextCard".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_seed"))]);
+            n.children = Some(vec![text_node(&crate::i18n::t(
+                moment_core::slash_source_spec(act).map(|s| s.seed_key).unwrap_or(""),
+            ))]);
             set_attr(n, "fileId", json!(""));
         }
         "imageTextRow" => {
             n.node_type = Some("imageTextRow".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_row_seed"))]);
+            n.children = Some(vec![text_node(&crate::i18n::t(
+                moment_core::slash_source_spec(act).map(|s| s.seed_key).unwrap_or(""),
+            ))]);
             set_attr(n, "fileId", json!(""));
         }
         "musicCard" => {
@@ -1977,8 +1981,8 @@ fn strip_math_block_fence(text: &str) -> String {
 /// 钳制（与现行转换的落点近似口径同类）。返回（源码,
 /// 源码内落点偏移）。形态口径见报告 §2.5：标题折行
 /// 为单行（Heading 分类限单行）；列表/待办逐行成项；
-/// 空正文占位种子文走语言包键（editor.list_seed /
-/// editor.callout_seed，fix_factory_seed_i18n_2 生产口径，
+/// 空正文占位种子文走规格 seed_key 语言包键
+/// （fix_factory_seed_i18n_2 生产口径，
 /// 2026-12-06 主干合并批移植）；代码空
 /// 围栏落点在围栏内空行、空提交按 C-23 guard 不分类
 /// 退 Plain（现行围栏口径的登记边界）。
@@ -2008,29 +2012,36 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
     let body_len = body.encode_utf16().count();
     let caret = locate_utf16(&body, tok_pos.min(body_len));
     let lines: Vec<&str> = body.split('\n').collect();
-    match act {
-        "heading1" | "heading2" | "heading3" => {
-            let lv = act[7..].parse::<usize>().unwrap_or(2);
-            let prefix = format!("{} ", "#".repeat(lv));
+    // 骨架模板单源（波次 2 斜杠双轨收口）：前缀/围栏/
+    // 恒定形/种子键全读 core 源码规格表，本层只留形态
+    // 语义（逐行/折行/保勾选/保 callout 头/剥旧围栏）
+    // 与落点换算，不再手写第二份字面量。未知 act 无
+    // 规格即脱骨架回正文（旧默认臂同口径）。
+    let Some(spec) = moment_core::slash_source_spec(act) else {
+        return (body, tok_pos.min(body_len));
+    };
+    let prefix = spec.source_prefix;
+    match spec.source_shape {
+        "heading" => {
             // 折行保长：\n 与空格同为 1 个 UTF-16 单位，
             // 落点偏移直接沿用。
             let flat = body.replace('\n', " ");
             let off = prefix.encode_utf16().count() + tok_pos.min(body_len);
             (format!("{prefix}{flat}"), off)
         }
-        "quote" => wrap_source_lines(&lines, &vec!["> ".to_string(); lines.len()], caret),
-        "todo" => {
+        "per_line" if act == "todo" => {
             // 逐行保勾选态重包：strip 后项文本以标记
-            // 起首的行沿原态（已勾 - [x]、未勾 - [ ]），
-            // 其余行新置未勾选。落点行内偏移按被剥标
-            // 记宽（4）前移、钳 0。
+            // 起首的行沿原态（已勾形由规格未勾前缀换
+            // 标记派生），其余行新置未勾选。落点行内
+            // 偏移按被剥标记宽（4）前移、钳 0。
+            let checked_prefix = prefix.replace("[ ]", "[x]");
             let mut prefixes = Vec::with_capacity(lines.len());
             let mut bodies = Vec::with_capacity(lines.len());
             for l in &lines {
                 let (mark, rest) = strip_todo_marker(l);
                 prefixes.push(match mark {
-                    Some(true) => "- [x] ".to_string(),
-                    _ => "- [ ] ".to_string(),
+                    Some(true) => checked_prefix.clone(),
+                    _ => prefix.to_string(),
                 });
                 bodies.push(rest);
             }
@@ -2042,27 +2053,48 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
             };
             wrap_source_lines(&bodies, &prefixes, (cl, co))
         }
-        "bulletList" => {
-            if body.trim().is_empty() {
-                (format!("- {}", crate::i18n::t("editor.list_seed")), "- ".len())
+        "per_line" => {
+            if body.trim().is_empty() && !spec.seed_key.is_empty() {
+                (
+                    format!("{prefix}{}", crate::i18n::t(spec.seed_key)),
+                    prefix.len(),
+                )
             } else {
-                wrap_source_lines(&lines, &vec!["- ".to_string(); lines.len()], caret)
+                wrap_source_lines(&lines, &vec![prefix.to_string(); lines.len()], caret)
             }
         }
-        "numberList" => {
-            if body.trim().is_empty() {
-                (format!("1. {}", crate::i18n::t("editor.list_seed")), "1. ".len())
+        "per_line_numbered" => {
+            if body.trim().is_empty() && !spec.seed_key.is_empty() {
+                let first = prefix.replace("{n}", "1");
+                (
+                    format!("{first}{}", crate::i18n::t(spec.seed_key)),
+                    first.len(),
+                )
             } else {
-                let prefixes: Vec<String> =
-                    (1..=lines.len()).map(|k| format!("{k}. ")).collect();
+                let prefixes: Vec<String> = (1..=lines.len())
+                    .map(|k| prefix.replace("{n}", &k.to_string()))
+                    .collect();
                 wrap_source_lines(&lines, &prefixes, caret)
             }
         }
-        "codeBlock" => {
-            let off = 4 + tok_pos.min(body_len);
-            (format!("```\n{body}\n```"), off)
+        "fence" if act == "mathBlock" => {
+            // 内文先剥旧围栏防叠加；空正文落空行围栏，
+            // 落点在开围栏后空行（与 codeBlock 同形）。
+            let inner = strip_math_block_fence(&body);
+            let inner_len = inner.encode_utf16().count();
+            let off = prefix.encode_utf16().count() + 1 + tok_pos.min(inner_len);
+            (format!("{prefix}\n{inner}\n{}", spec.source_suffix), off)
+        }
+        "fence" => {
+            let off = prefix.encode_utf16().count() + 1 + tok_pos.min(body_len);
+            (format!("{prefix}\n{body}\n{}", spec.source_suffix), off)
         }
         "callout" => {
+            // 续行前缀 = quote 规格逐行前缀（同源派生，
+            // 不另写字面量）。
+            let cont = moment_core::slash_source_spec("quote")
+                .map(|s| s.source_prefix)
+                .unwrap_or("> ");
             if let Some(first) = callout_first_line(text) {
                 // 同型重套：首行逐字保留、只重包正文行。
                 if body.trim().is_empty() {
@@ -2071,33 +2103,26 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
                     let mut all: Vec<&str> = vec![first];
                     all.extend(lines.iter().copied());
                     let mut prefixes = vec![String::new()];
-                    prefixes.extend(vec!["> ".to_string(); lines.len()]);
+                    prefixes.extend(vec![cont.to_string(); lines.len()]);
                     wrap_source_lines(&all, &prefixes, (caret.0 + 1, caret.1))
                 }
-            } else if body.trim().is_empty() {
-                (format!("> [!NOTE] {}", crate::i18n::t("editor.callout_seed")), "> [!NOTE] ".len())
+            } else if body.trim().is_empty() && !spec.seed_key.is_empty() {
+                (
+                    format!("{prefix}{}", crate::i18n::t(spec.seed_key)),
+                    prefix.len(),
+                )
             } else {
-                let mut prefixes = vec!["> ".to_string(); lines.len()];
-                prefixes[0] = "> [!NOTE] ".to_string();
+                let mut prefixes = vec![cont.to_string(); lines.len()];
+                prefixes[0] = prefix.to_string();
                 wrap_source_lines(&lines, &prefixes, caret)
             }
         }
-        // 分割线双态：骨架恒为 `---`（对齐 iOS forgeMd），
-        // 正文不保留——选分割线即整段换成骨架。
-        "divider" => ("---".to_string(), 3),
-        // 块级公式：`$$` 围栏（对齐 iOS mathBlock）；内文
-        // 先剥旧围栏防叠加；空正文落 `$$\n\n$$`，落点在
-        // 开围栏后空行（与 codeBlock 同形）。
-        "mathBlock" => {
-            let inner = strip_math_block_fence(&body);
-            let inner_len = inner.encode_utf16().count();
-            let off = 3 + tok_pos.min(inner_len);
-            (format!("$$\n{inner}\n$$"), off)
-        }
+        // 分割线双态：骨架恒为规格恒定形，正文不保留
+        // ——选分割线即整段换成骨架。
+        "constant" => (prefix.to_string(), prefix.encode_utf16().count()),
         _ => (body, tok_pos.min(body_len)),
     }
 }
-
 /// 源码落形单点（op_md_apply 与选区套用共用）：把
 /// loc 处块落 MD 源码形态——Top 原地改 paragraph +
 /// 单文本节点承载源码；Item 沿 lift 提出列表（头/尾

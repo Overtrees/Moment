@@ -142,7 +142,7 @@ struct RecycleBinView: View {
     private func exitSelecting() {
         ui.selection.removeAll()
         ui.selecting = false
-        DiagLog.shared.log(.info, "RECYCLE select_end")
+        DiagLog.shared.log(.trace, "RECYCLE select_end")
     }
 
     /// 勾选集按行集呈现序定序：批量动作的执行
@@ -165,12 +165,12 @@ struct RecycleBinView: View {
             Button {
                 if all {
                     ui.selection.removeAll()
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "RECYCLE select_none")
                 } else {
                     ui.selection = Set(
                         entries.map { $0.item.id })
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "RECYCLE select_all n="
                         + "\(entries.count)")
                 }
@@ -198,7 +198,7 @@ struct RecycleBinView: View {
             return AnyView(
                 Button {
                     ui.selecting = true
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "RECYCLE select_begin n="
                         + "\(entries.count)")
                 } label: {
@@ -385,7 +385,7 @@ struct RecycleBinView: View {
                 ])
         })
         .onAppear {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "RECYCLE enter n="
                 + "\(library.pendingDeletions.count)")
             refreshFootprint()

@@ -129,7 +129,7 @@ enum SlashCmds {
                 "EDIT slash specs decode failed")
             return []
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT slash specs loaded \(rows.count)")
         return rows.map { r in
             SlashCmd(
@@ -145,6 +145,15 @@ enum SlashCmds {
                 seedKey: r.seedKey)
         }
     }()
+
+    /// 按 act 查规格行（执行层骨架/标记/种子键单
+    /// 源读面，波次 2 斜杠双轨收口）：forgeMd 与
+    /// 行内套用读 sourcePrefix/sourceSuffix/seedKey，
+    /// 不再手写第二份字面量。未知 act 回 nil，消费
+    /// 方走既有兜底。
+    static func spec(_ act: String) -> SlashCmd? {
+        all.first { $0.act == act }
+    }
 
     /// 面板行单源（Web render.rs SlashPanel 的 rows
     /// 构成）：面板渲染、首帧估高、键盘导航三方共用

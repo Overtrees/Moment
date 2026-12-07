@@ -563,7 +563,7 @@ struct MdTextGroupView: UIViewRepresentable {
         let oldN = attachmentCount(tv.attributedText)
         let newN = attachmentCount(attr)
         if oldN != newN {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "MD textgroup attach "
                 + "\(oldN)->\(newN) via=\(via)")
         }

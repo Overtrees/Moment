@@ -87,9 +87,6 @@
         transition: none;
         text-align: left;
     }
-    .page-title.scrolling {
-
-    }
     /* 个人头像（impl_home_avatar_20261204）：包裹层承
        长按编辑；编辑态蓝环与原生 EditStroke 同几何
        （2px accent + offset 3px）；选择面走玻璃令牌。 */
@@ -437,8 +434,6 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .glass-label,
 .item-meta,
 .img-text .m,
-.backup-hero-desc,
-.backup-stat-label,
 .backup-section-title,
 .backup-row-desc {
     color: var(--glass-label-color);

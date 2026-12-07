@@ -143,7 +143,7 @@ final class ScrollFrameMeter: NSObject {
         link = nil
         lastSnapshot = makeSnapshot()
         let s = lastSnapshot
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "SCROLLPERF session src=\(source) "
             + "frames=\(s.frames) gt16=\(s.gt16) "
             + "gt33=\(s.gt33) "
@@ -174,7 +174,7 @@ final class ScrollFrameMeter: NSObject {
             }
             let resid = max(0, dtMs - sum)
             parts.append("unattributed=\(fmtMs(resid))")
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SCROLLPERF frame ms=\(fmtMs(dtMs)) "
                 + parts.joined(separator: " "))
         }
@@ -393,7 +393,7 @@ enum TitleRowDiagGate {
             String(format: "%.1f/%d",
                    $0.width, $0.text.count)
         }.joined(separator: ",")
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HOME titlerow memo=\(memoId)"
             + " w=" + String(format: "%.1f", w)
             + " titleW="

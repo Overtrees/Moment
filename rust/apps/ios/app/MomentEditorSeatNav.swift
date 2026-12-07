@@ -115,10 +115,6 @@ final class EditorSeatRegistry {
         editor != nil ? memoId : nil
     }
 
-    func isSeated(_ id: String) -> Bool {
-        currentMemoId == id
-    }
-
     /// 在席快照（editor_get_state 的地基读数）。
     func snapshot() -> EditorSeatSnapshot? {
         guard let editor, let memoId else { return nil }

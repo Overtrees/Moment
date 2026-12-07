@@ -24,7 +24,7 @@ extension EditorModel {
         guard traceCreateStart > 0, traceDest == 0
         else { return }
         traceDest = CFAbsoluteTimeGetCurrent()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE dest id=\(item.id) "
             + "model2dest=\(traceMs(traceInitEnd, traceDest))ms")
     }
@@ -39,7 +39,7 @@ extension EditorModel {
         traceClaim = CFAbsoluteTimeGetCurrent()
         traceClaimOk = ok
         traceClaimInWindow = inWindow
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE claim id=\(item.id) "
             + "ok=\(ok ? 1 : 0) "
             + "inwindow=\(inWindow ? 1 : 0)")
@@ -60,7 +60,7 @@ extension EditorModel {
         guard traceCreateStart > 0, traceKb == 0
         else { return }
         traceKb = CFAbsoluteTimeGetCurrent()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE kb id=\(item.id) "
             + "dest2kb=\(traceMs(traceDest, traceKb))ms")
     }
@@ -84,7 +84,7 @@ extension EditorModel {
             - traceCreateStart) * 1000)
         let preMs = Int((traceAppear
             - traceCreateEnd) * 1000)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE appear id=\(item.id) "
             + "create=\(createMs)ms pre=\(preMs)ms")
         DispatchQueue.main.asyncAfter(
@@ -103,7 +103,7 @@ extension EditorModel {
         guard traceCreateStart > 0, !traceFocusLogged
         else { return }
         traceFocusLogged = true
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE timing id=\(item.id) "
             + "create=\(traceMs(traceCreateStart, traceCreateEnd))ms "
             + "model=\(traceMs(traceCreateEnd, traceInitEnd))ms "
@@ -130,7 +130,7 @@ extension EditorModel {
             ? "ok\(traceClaimOk ? 1 : 0)"
               + "/inwindow\(traceClaimInWindow ? 1 : 0)"
             : "na"
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "CREATE settle id=\(item.id) "
             + "create=\(traceMs(traceCreateStart, traceCreateEnd))ms "
             + "model=\(traceMs(traceCreateEnd, traceInitEnd))ms "

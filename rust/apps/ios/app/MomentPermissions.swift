@@ -504,7 +504,7 @@ final class PermCenter: NSObject, ObservableObject,
         if userInitiated {
             apply(.localNetwork, .probing, log: false)
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "SET perm lan probe source="
             + (userInitiated ? "tap" : "auto"))
         let browser = NWBrowser(
@@ -516,12 +516,12 @@ final class PermCenter: NSObject, ObservableObject,
             guard let self else { return }
             switch st {
             case .ready:
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SET perm lan browser state=ready")
                 self.finishLan(.lanOK)
             case .waiting(let err):
                 let denied = Self.isPolicyDenied(err)
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SET perm lan browser"
                     + " state=waiting policy_denied="
                     + (denied ? "1" : "0"))
@@ -530,7 +530,7 @@ final class PermCenter: NSObject, ObservableObject,
                 }
             case .failed(let err):
                 let denied = Self.isPolicyDenied(err)
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SET perm lan browser"
                     + " state=failed policy_denied="
                     + (denied ? "1" : "0"))
@@ -735,7 +735,7 @@ struct PermissionsView: View {
                 ])
         })
         .onAppear {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SET permissions enter")
             center.refreshAll()
         }

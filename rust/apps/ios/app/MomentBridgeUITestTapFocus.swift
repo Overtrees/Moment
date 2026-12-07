@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检 · 正文点按落焦景（TF239 续）──
 // editor_body_tap_focus：非编辑普通段落进入完
 // 整编辑会话的全链判读。机制替换后（fix_
@@ -240,3 +245,4 @@ enum UITestScenarioBodyTapFocus {
         ]
     }
 }
+#endif

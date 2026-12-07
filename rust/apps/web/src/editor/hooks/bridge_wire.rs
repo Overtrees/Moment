@@ -128,7 +128,7 @@ let title_session = use_hook(|| {
             if let Some(w) = web_sys::window() {
                 let y = w.scroll_y().unwrap_or(0.0);
                 if *ed_scroll.peek() != y {
-                    diag::log(
+                    diag::trace(
                         "EDIT",
                         &format!(
                             "title session end: replay ed_scroll <- scrollY {y:.0} (S7 resync)"
@@ -185,17 +185,36 @@ pub(in crate::editor) fn use_bridge_loop(
             // 行内命令/链接无选区占位文由 JS 桥就地写入
             // 文档，桥本体是静态 include_str，无从查语言
             // 包——装载时在同一 eval 串头部先以当前语言
-            // 解析 editor.inline_seed / editor.link_seed
+            // 按规格 seed_key 解析行内/链接种子文
             // 置 window 全局，桥内两条调用路径（Rust 驱
             // 动 __mnInline/__mnApplyLink 与桥内回车直调
             // applyInline）共用；语言在设置页切换、编辑
             // 器重挂载时按新语言重注。
+            // 源码态行内标记表同批注入（波次 2 斜杠双
+            // 轨收口）：由 core 源码规格 inline_mark /
+            // inline_wrap 形派生（act → 前缀标记），JS
+            // 桥不再手写第二份 SRC_MARKS 字面量。
+            let src_marks: std::collections::BTreeMap<&str, &str> =
+                moment_core::SLASH_SOURCE_SPECS
+                    .iter()
+                    .filter(|s| {
+                        s.source_shape == "inline_mark"
+                            || s.source_shape == "inline_wrap"
+                    })
+                    .map(|s| (s.act, s.source_prefix))
+                    .collect();
+            let seed_key = |act: &str| {
+                moment_core::slash_source_spec(act)
+                    .map(|s| s.seed_key)
+                    .unwrap_or("")
+            };
             let js = format!(
-                "window.__mnSeedInline = {}; window.__mnSeedLink = {};\n{}",
-                serde_json::to_string(&crate::i18n::t("editor.inline_seed"))
+                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {};\n{}",
+                serde_json::to_string(&crate::i18n::t(seed_key("bold")))
                     .unwrap_or_default(),
-                serde_json::to_string(&crate::i18n::t("editor.link_seed"))
+                serde_json::to_string(&crate::i18n::t(seed_key("link")))
                     .unwrap_or_default(),
+                serde_json::to_string(&src_marks).unwrap_or_default(),
                 EDITOR_JS,
             );
             let mut eval = document::eval(&js);

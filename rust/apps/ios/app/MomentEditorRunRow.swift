@@ -349,7 +349,7 @@ struct RunRow: View {
         // 捕获账（盒/图双尺寸 + 墨量，fix_run_
         // decor_carrier 改判）：装机判读以两值
         // 相等 + px 达量定捕获面收敛。
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT drag snap \(id) ok=1 "
             + "box=\(Int(snap.box.width))x"
             + "\(Int(snap.box.height)) img="

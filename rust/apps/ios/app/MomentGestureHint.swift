@@ -97,7 +97,7 @@ final class GestureHintCenter: ObservableObject {
         }
         UserDefaults.standard.set(true,
                                   forKey: kind.defaultsKey)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HINT show kind=\(kind.rawValue)")
         generation += 1
         let gen = generation
@@ -121,7 +121,7 @@ final class GestureHintCenter: ObservableObject {
         guard let kind = active else { return }
         generation += 1
         active = nil
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HINT hide kind=\(kind.rawValue) via=\(via)")
     }
 

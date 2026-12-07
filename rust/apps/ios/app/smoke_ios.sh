@@ -318,8 +318,8 @@ else
   echo "== [smoke 2/4] 重建 iOS FFI：跳过 =="
 fi
 
-echo "== [smoke 3/4] 构建 ipa =="
-bash "$HERE/build-app2.sh" 2>&1 | tee "$HERE/last-build.log" | tail -3
+echo "== [smoke 3/4] 构建 ipa（桥测试面开，生产包走 build-app2 默认）=="
+MOMENT_BRIDGE_TESTS=1 bash "$HERE/build-app2.sh" 2>&1 | tee "$HERE/last-build.log" | tail -3
 
 if [ "$FULL" -eq 1 ]; then
   echo "== [smoke 4/4] verify_ios.sh（全量）=="

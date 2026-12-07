@@ -140,7 +140,7 @@ final class DragPressEngine: NSObject,
         lp.delegate = self
         recognizer = lp
         sv.addGestureRecognizer(lp)
-        DiagLog.shared.log(.info, "DRAG engine attached")
+        DiagLog.shared.log(.trace, "DRAG engine attached")
     }
 
     func register(id: String, row: Row) {
@@ -166,8 +166,8 @@ final class DragPressEngine: NSObject,
     /// 0.9.49 起与文本块同武装）。按钮类子视图不接
     /// 管（Web 按压引擎同口径：勾选钮等点按控件优
     /// 先）。拒绝路径 0.9.49 起全留痕（按钮命中 /
-    /// 无行命中各 logOnce——DiagLevel 无 verbose 档，
-    /// 以 logOnce 信息级代之，防高频触摸刷屏）。
+    /// 无行命中各 logOnce——拒绝属决策行常开，
+    /// 以 logOnce 信息级防高频触摸刷屏，不迁 trace）。
     func gestureRecognizer(
         _ gr: UIGestureRecognizer,
         shouldReceive touch: UITouch
@@ -201,7 +201,7 @@ final class DragPressEngine: NSObject,
                 pressOrigin = pt
                 changedLoggedFirst = false
                 changedLoggedOver = false
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "DRAG press target id=\(id) "
                     + "x=\(Int(pt.x)) y=\(Int(pt.y))")
                 return true
@@ -260,7 +260,7 @@ final class DragPressEngine: NSObject,
         case .failed: name = "failed"
         @unknown default: name = "other"
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "DRAG press state=\(name) id=\(id) "
             + "ms=\(ms) disp=\(disp)")
     }
@@ -412,7 +412,7 @@ final class UndoSwipeEngine: NSObject,
         // 动让行面。
         sv.panGestureRecognizer
             .maximumNumberOfTouches = 1
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT gesture swipe armed")
     }
 
@@ -745,7 +745,7 @@ final class UndoGestureBar: NSObject,
             bar.transform = .identity
         }
         scheduleDismiss()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT gesture bar show src="
             + source.rawValue)
     }
@@ -927,7 +927,7 @@ final class UndoGestureBar: NSObject,
             completion: { _ in
                 bar.removeFromSuperview()
             })
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT gesture bar hide reason=" + reason)
     }
 

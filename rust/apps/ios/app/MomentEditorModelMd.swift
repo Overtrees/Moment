@@ -47,7 +47,7 @@ extension EditorModel {
         var maths: [String] = []
         Self.mdParseSummary(arr, kinds: &kinds,
                             maths: &maths)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "MD parse \(block.id) n=\(arr.count) "
             + "kinds=\(kinds.joined(separator: ",")) "
             + "math=[\(maths.joined(separator: ","))]")
@@ -959,7 +959,7 @@ extension EditorModel {
                   "left": Array(ids[..<bb]),
                   "right": Array(ids[bb...])]
         scheduleSave()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT twoPane toggled -> "
             + (twoPaneIndependent ? "independent" : "flow"))
     }

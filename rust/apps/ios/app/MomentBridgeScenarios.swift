@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库（M3a，方案 plan_bridge_m3.md）──
 // 场景库内置于 App：编译期场景注册表 + 引擎 +
 // run 日志（journal）。分发器（MomentBridge
@@ -757,3 +762,4 @@ enum BridgeScenarioRegistry {
 }
 
 // ── run 日志（journal）──
+#endif

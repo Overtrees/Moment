@@ -285,7 +285,7 @@ struct VideoBlockView: View {
             // 放器就绪入面一行，与 prepare 行成
             // 对（备源 → 呈现），行面 video 键
             // 证活承载实态。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "VIDEO present key=\(key)")
             watchItem(item, key: key)
             resolveAspect(asset: AVURLAsset(url: u),
@@ -352,7 +352,7 @@ struct VideoBlockView: View {
                         playerItem: item)
                     // 呈现环记行（diag_gaps_
                     // fill）：同 URL 源口径。
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "VIDEO present key=\(key)")
                     watchItem(item, key: key)
                     resolveAspect(

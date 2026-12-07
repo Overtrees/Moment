@@ -305,7 +305,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         // 生成路径决策记行（红线第 9 条）：路径与
         // 页数即断点读数——pages>1 即内容高低估的
         // 信号，装机判读直接分流。
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EXPORT pdf render path=print pages=\(pages)"
                 + " rawpages=\(rawPages)"
                 + " settle=\(settleTicks)"

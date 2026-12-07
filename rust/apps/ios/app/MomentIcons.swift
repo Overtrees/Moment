@@ -61,7 +61,6 @@ enum Icons {
     static let checkmark = "checkmark"
     static let checkmarkCircle = "checkmark.circle"
     static let checkmarkCircleFill = "checkmark.circle.fill"
-    static let checkmarkSquareFill = "checkmark.square.fill"
     static let rectangleSplit2x1 = "rectangle.split.2x1"
     static let xmark = "xmark"
     static let circle = "circle"

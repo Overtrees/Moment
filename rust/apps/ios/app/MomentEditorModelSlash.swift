@@ -441,20 +441,28 @@ extension EditorModel {
                 // 无后缀；产出由首页标签扫描（Home
                 // tags）派生卡面胶囊，不入 runs 标记
                 // 模型、不造第二格式。
-                insertRun(b, at: s, run: ["text": "#"])
-                pendingCaretOffset = s + l + 1
+                let mark = SlashCmds.spec(act)?
+                    .sourcePrefix ?? "#"
+                insertRun(b, at: s, run: ["text": mark])
+                pendingCaretOffset = s + l + mark.count
             } else if act == "highlight" {
-                insertRun(b, at: s + l, run: ["text": "=="])
-                insertRun(b, at: s, run: ["text": "=="])
-                pendingCaretOffset = s + l + 2
+                let spec = SlashCmds.spec(act)
+                let pre = spec?.sourcePrefix ?? "=="
+                let suf = spec?.sourceSuffix ?? "=="
+                insertRun(b, at: s + l, run: ["text": suf])
+                insertRun(b, at: s, run: ["text": pre])
+                pendingCaretOffset = s + l + pre.count
             } else if act == "formula" {
                 // 行内公式（原生增强，原版无）：与高亮
                 // 同族——$ 是字面文本（编辑态保留字面、
                 // 预览经 core has_math_syntax/split_math
                 // 切分），不入 runs 标记模型。
-                insertRun(b, at: s + l, run: ["text": "$"])
-                insertRun(b, at: s, run: ["text": "$"])
-                pendingCaretOffset = s + l + 1
+                let spec = SlashCmds.spec(act)
+                let pre = spec?.sourcePrefix ?? "$"
+                let suf = spec?.sourceSuffix ?? "$"
+                insertRun(b, at: s + l, run: ["text": suf])
+                insertRun(b, at: s, run: ["text": pre])
+                pendingCaretOffset = s + l + pre.count
             } else {
                 markRunRange(b, start: s, len: l, key: act)
                 pendingCaretOffset = s + l
@@ -467,7 +475,9 @@ extension EditorModel {
                 // 纯文本）；不走下方通例——通例会给种
                 // 子文打 act 标记键，hashtag 非标记型、
                 // 打标即造第二格式。
-                let ph = "#\(Lang.t("editor.inline_seed"))"
+                let spec = SlashCmds.spec(act)
+                let ph = (spec?.sourcePrefix ?? "#")
+                    + Lang.t(spec?.seedKey ?? "")
                 insertRun(b, at: at, run: ["text": ph])
                 pendingCaretOffset = at + ph.count
             } else if act == "highlight" {
@@ -475,7 +485,10 @@ extension EditorModel {
                 // i18n_2，同种子文口径）：写入时按当前
                 // 语言解析、落盘仍为纯文本，存量已落盘
                 // 字面量是用户内容、不迁移不改写。
-                let ph = "==\(Lang.t("editor.inline_seed"))=="
+                let spec = SlashCmds.spec(act)
+                let ph = (spec?.sourcePrefix ?? "==")
+                    + Lang.t(spec?.seedKey ?? "")
+                    + (spec?.sourceSuffix ?? "==")
                 insertRun(b, at: at, run: ["text": ph])
                 pendingCaretOffset = at + ph.count
             } else if act == "formula" {
@@ -495,7 +508,8 @@ extension EditorModel {
                 insertRun(b, at: at, run: ["text": "$x$"])
                 pendingCaretOffset = at + 3
             } else {
-                let ph = Lang.t("editor.inline_seed")
+                let ph = Lang.t(
+                    SlashCmds.spec(act)?.seedKey ?? "")
                 insertRun(b, at: at,
                           run: ["text": ph, act: true])
                 pendingCaretOffset = at + ph.count
@@ -648,9 +662,8 @@ extension EditorModel {
             // 仍为纯文本（与标题回退 editor.untitled
             // 落盘同式），存量文档已落盘字面量是用户
             // 内容、不迁移不改写。
-            let ph = act == "imgTextCard"
-                ? Lang.t("media.imgtext_seed")
-                : Lang.t("media.imgtext_row_seed")
+            let ph = Lang.t(
+                SlashCmds.spec(act)?.seedKey ?? "")
             b.node = ["id": b.id, "type": act, "text": ph]
             b.text = ph
             b.nodeVersion += 1
@@ -728,60 +741,74 @@ extension EditorModel {
                     : [["text": prefix]] + lr,
                 prefix.count))
         }
+        // 骨架模板单源（波次 2 斜杠双轨收口）：
+        // 前缀/围栏/恒定形读 core 规格行，本层只留
+        // 形态语义（保勾选/保头/保围栏原文/起始号）。
+        let spec = SlashCmds.spec(act)
+        let specPrefix = spec?.sourcePrefix ?? ""
         switch act {
         case "heading1", "heading2", "heading3":
-            let p = act == "heading1" ? "# "
-                : act == "heading2" ? "## " : "### "
             for (i, l) in lines.enumerated() {
-                wrap(i == 0 ? p : "", l.runs)
+                wrap(i == 0 ? specPrefix : "", l.runs)
             }
         case "quote":
-            for l in lines { wrap("> ", l.runs) }
+            for l in lines { wrap(specPrefix, l.runs) }
         case "callout":
+            let cont = SlashCmds.spec("quote")?
+                .sourcePrefix ?? "> "
             if let header = strip?.calloutHeader {
                 // 源即 callout：头行原文整行保留
                 // （样式/标题/折叠符逐字幂等），
-                // 正文行自次行起逐行 > 前缀。
+                // 正文行自次行起逐行续行前缀。
                 forged.append(([["text": header]],
                                header.count))
-                for l in lines { wrap("> ", l.runs) }
+                for l in lines { wrap(cont, l.runs) }
             } else {
                 for (i, l) in lines.enumerated() {
-                    wrap(i == 0 ? "> [!NOTE] " : "> ",
+                    wrap(i == 0 ? specPrefix : cont,
                          l.runs)
                 }
             }
         case "todo":
+            let checkedPrefix = specPrefix
+                .replacingOccurrences(
+                    of: "[ ]", with: "[x]")
             for l in lines {
                 wrap(l.checked == true
-                    ? "- [x] " : "- [ ] ", l.runs)
+                    ? checkedPrefix : specPrefix, l.runs)
             }
         case "bulletList":
-            for l in lines { wrap("- ", l.runs) }
+            for l in lines { wrap(specPrefix, l.runs) }
         case "numberList":
             // 源为有序列表时起始号保真（同项重
-            // 选不 renumber），余从 1 起。
+            // 选不 renumber），余从 1 起。编号形
+            // 由规格 {n} 模板派生。
             let start = strip?.listStart ?? 1
             for (i, l) in lines.enumerated() {
-                wrap("\(start + i). ", l.runs)
+                wrap(specPrefix.replacingOccurrences(
+                    of: "{n}", with: "\(start + i)"),
+                    l.runs)
             }
         case "codeBlock", "mathBlock":
             // 源为代码块时围栏开行原文保留（语
             // 言标记不丢），闭行取开行围栏符列
-            // （```lang → ```、~~~ → ~~~）。
+            // （```lang → ```、~~~ → ~~~）；规格
+            // 围栏为无原文保留时的规范形。
             let open = act == "codeBlock"
-                ? (strip?.codeFence ?? "```") : "$$"
+                ? (strip?.codeFence ?? specPrefix)
+                : specPrefix
             let close = act == "codeBlock"
                 ? String(open.prefix(while: {
                     $0 == "`" || $0 == "~"
-                })) : "$$"
+                })) : (spec?.sourceSuffix ?? specPrefix)
             forged.append(([["text": open]],
                            open.count))
             for l in lines { wrap("", l.runs) }
             forged.append(([["text": close]],
                            close.count))
         case "divider":
-            forged = [([["text": "---"]], 3)]
+            forged = [([["text": specPrefix]],
+                       specPrefix.count)]
         default:
             // paragraph：脱骨架回普通段（内容行
             // 原样、无前缀）。
@@ -832,7 +859,7 @@ extension EditorModel {
 
     /// 链接表单提交（Web applyLink 口径）：有选区按区
     /// 间挂链；无选区在 token 处插入字面 MD 链接（文本
-    /// 取语言包键 editor.link_seed，URL 括号先转义）。
+    /// 取规格 seed_key 语言包键，URL 括号先转义）。
     @discardableResult
     func applyLink(url: String) -> Bool {
         guard let bid = linkFormBlockId else { return false }
@@ -905,7 +932,7 @@ extension EditorModel {
             // 链接文本走语言包键（fix_factory_seed_
             // i18n_2，同种子文口径）：写入时按当前语言
             // 解析、落盘仍为纯文本，存量不迁移。
-            let literal = "[\(Lang.t("editor.link_seed"))](\(esc))"
+            let literal = "[\(Lang.t(SlashCmds.spec("link")?.seedKey ?? ""))](\(esc))"
             insertRun(b, at: linkTokenStart,
                       run: ["text": literal])
             pendingCaretOffset = linkTokenStart

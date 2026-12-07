@@ -92,7 +92,7 @@ final class AvatarPressRecognizer: NSObject,
         pressStart = CFAbsoluteTimeGetCurrent()
         pressOrigin = pt
         changedLogged = false
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "\(tag) avatar press target "
             + "x=\(Int(pt.x)) y=\(Int(pt.y))")
         return true
@@ -129,7 +129,7 @@ final class AvatarPressRecognizer: NSObject,
         case .failed: name = "failed"
         @unknown default: name = "other"
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "\(tag) avatar press state=\(name) "
             + "ms=\(ms) disp=\(disp)")
     }
@@ -280,7 +280,7 @@ struct AvatarPressAnchor: UIViewRepresentable {
                 if let rec = press?.recognizer {
                     host.addGestureRecognizer(rec)
                 }
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "\(anchor.tag) avatar press attached")
             }
         }

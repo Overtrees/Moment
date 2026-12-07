@@ -396,7 +396,6 @@ struct MemoItem: Identifiable {
             ?? ""
     }
     var updatedDate: Date { Clock.parseISO(updatedAt) ?? Date() }
-    var createdDate: Date { Clock.parseISO(createdAt) ?? Date() }
 }
 
 /// 启动模式（S2）：判定在 Library.init 同步完成，

@@ -37,8 +37,6 @@ struct RunMap {
 
     var isEmpty: Bool { segments.isEmpty }
 
-    var firstBlockId: String? { segments.first?.block.id }
-
     func segment(forBlockId id: String) -> RunSegment? {
         segments.first { $0.block.id == id }
     }

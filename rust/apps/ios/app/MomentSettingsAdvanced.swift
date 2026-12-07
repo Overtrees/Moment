@@ -44,7 +44,7 @@ struct AdvancedView: View {
                 let oldId = oldValue?.id ?? ""
                 let newId = route?.id ?? ""
                 guard oldId != newId else { return }
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SET adv route ->"
                     + (newId.isEmpty
                         ? "(root)" : newId))
@@ -104,7 +104,7 @@ struct AdvancedView: View {
             // 页进入行（与根 SET settings enter
             // 同式；诊断覆盖登记见 MomentDiag-
             // Coverage settings 模块）。
-            DiagLog.shared.log(.info, "SET advanced enter")
+            DiagLog.shared.log(.trace, "SET advanced enter")
         }
         // 自检驱动注册：高级页——两行路由动作
         // （与各 SetRow 点按同体：直写 nav.

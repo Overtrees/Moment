@@ -47,7 +47,7 @@ struct LanguageView: View {
             // 页进入行（G5）；切换打点随 i18n 落地
             // 于 LangStore（LANG applied /
             // follow-system ->，不在本页重复记）。
-            DiagLog.shared.log(.info, "SET language enter")
+            DiagLog.shared.log(.trace, "SET language enter")
         }
     }
 

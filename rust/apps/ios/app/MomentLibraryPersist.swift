@@ -324,7 +324,7 @@ extension Library {
         searchHits = newSet
         searchHitsVersion = memosVersion
         if newSet != oldHits {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP search refresh "
                 + "hits=\(newSet.count) src=libchange"
                 + searchPathSuffix)

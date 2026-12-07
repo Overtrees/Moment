@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检驱动 · MD 双态逐项循环景 ──
 // md_dual_state_cycles（audit_md_menu_census_
 // 20261205 新立）：md_dual_state 主景只对
@@ -666,3 +671,4 @@ enum UITestScenarioMdDualStateCycles {
         ]
     }
 }
+#endif

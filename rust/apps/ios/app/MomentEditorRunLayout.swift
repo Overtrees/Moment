@@ -74,7 +74,7 @@ extension RunCoordinator {
         // 恢复晚于首显）。
         if !layoutFirstLogged {
             layoutFirstLogged = true
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT run layout first frames="
                 + "\(segmentFrames.count) todos="
                 + "\(edgeButtons.count)")
@@ -88,7 +88,7 @@ extension RunCoordinator {
             }
         } else if layoutEmptyLogged {
             layoutEmptyLogged = false
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT run layout recover frames="
                 + "\(segmentFrames.count)")
         }
@@ -365,7 +365,7 @@ extension RunCoordinator {
                           deliverCaret: Bool = true) {
         guard let tv = tvRef else { return }
         guard tv.markedTextRange == nil else {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT run present \(reason) "
                 + "deferred=composing")
             return
@@ -384,7 +384,7 @@ extension RunCoordinator {
         }
         laidOutSig = ""
         handleLayout()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT run present \(reason) "
             + "members=\(runMap.segments.count)")
     }

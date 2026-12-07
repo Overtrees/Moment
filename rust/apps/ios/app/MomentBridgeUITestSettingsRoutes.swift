@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检驱动 · 设置场景步段族（桥/语言/备份手势）──
 // 自 MomentBridgeUITestSettings.swift 按作用拆分迁入（只移不改）；
 // UITestScenarioSettings 的 extension：桥区/语言/备份手势与 DT/退出步段。
@@ -739,3 +744,4 @@ extension UITestScenarioSettings {
         }
     }
 }
+#endif

@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检 · 正文行内标签景（HT236，呈
 // 现改判 2026-12-05 21:35）──
 // hashtag_pill_roundtrip（景 id 沿用、期望改
@@ -897,3 +902,4 @@ enum UITestScenarioHomeCardTagOnly {
         ]
     }
 }
+#endif

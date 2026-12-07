@@ -93,7 +93,7 @@ final class MathImageStore: ObservableObject {
             // 请求记行：每键每进程恰一行（入
             // 队分支唯一），与 ready/failed 行
             // 成链判读。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "MATH inline queued '\(norm)'")
             pump()
         }
@@ -252,7 +252,7 @@ final class MathImageStore: ObservableObject {
         entries[key] = entry ?? .failed
         switch entry {
         case .ready(let img, let descent):
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "MATH inline ready '\(tex)' "
                 + "\(Int(img.size.width))x"
                 + "\(Int(img.size.height)) "

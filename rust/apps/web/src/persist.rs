@@ -371,20 +371,6 @@ pub fn request_readonly_open() {
     }
 }
 
-/// 本会话只读是否经占用页只读打开进入（呈现/审计读
-/// 面；写门不分来源，见 writes_blocked）。
-#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
-pub fn is_readonly_open() -> bool {
-    #[cfg(feature = "sqlite-backend")]
-    {
-        READONLY_OPEN.load(Ordering::Relaxed)
-    }
-    #[cfg(not(feature = "sqlite-backend"))]
-    {
-        false
-    }
-}
-
 /// 进入会话 IDB 降级（置位点收口）：置 SESSION_IDB_ONLY
 /// 与隐私签名支别后 notify——呈现出常驻横幅，门面自此
 /// 全量走 IDB 臂。仅进入时调用一次（会话内不退出）。
@@ -1504,7 +1490,7 @@ mod sqlite {
             }
         };
         if id != "default" {
-            crate::diag::log(
+            crate::diag::trace(
                 "SQLITE",
                 &format!("pool resolved: fp hash={}", pool_fp_hash4(&id)),
             );
@@ -1597,7 +1583,7 @@ mod sqlite {
             return;
         }
         let dir = v.get("pool_dir").and_then(|s| s.as_str()).unwrap_or("?");
-        crate::diag::log("SQLITE", &format!("pool resolved: default dir={dir}"));
+        crate::diag::trace("SQLITE", &format!("pool resolved: default dir={dir}"));
     }
 
     /// 改名搬运留痕：Worker 本次 init 发生了整池搬运时
@@ -2061,7 +2047,7 @@ mod sqlite {
         }
         if stats.total_changes() > 0 {
             crate::diag::log("APP", &format!("MIGRATE d3 {}", stats.summary()));
-            crate::diag::log("APP", &format!("MIGRATE census {}", stats.census_summary()));
+            crate::diag::trace("APP", &format!("MIGRATE census {}", stats.census_summary()));
         }
         let payload = obj_payload(&[
             ("memos_json", JsValue::from_str(&clean_json)),

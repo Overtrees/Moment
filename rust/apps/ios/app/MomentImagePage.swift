@@ -63,7 +63,7 @@ struct ImagePageView: View {
     private func logCloseOnce() {
         guard !flags.loggedClose else { return }
         flags.loggedClose = true
-        DiagLog.shared.log(.info, "IMGPAGE close")
+        DiagLog.shared.log(.trace, "IMGPAGE close")
     }
 
     var body: some View {
@@ -156,7 +156,7 @@ struct ImagePageView: View {
             guard ready, !flags.loggedOpen,
                   let img = loader.image else { return }
             flags.loggedOpen = true
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "IMGPAGE open name=\(displayName) "
                 + "nat=\(Int(img.size.width * img.scale))x"
                 + "\(Int(img.size.height * img.scale))")

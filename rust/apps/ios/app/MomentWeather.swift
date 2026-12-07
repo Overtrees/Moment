@@ -78,11 +78,11 @@ final class WeatherService: NSObject, ObservableObject,
         }
         lastPresentLogged = sig
         if presentState == "failed" {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "WEATHER present state=failed "
                 + "reason=\(lastFailReason ?? "")")
         } else {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "WEATHER present state="
                 + "\(presentState)")
         }
@@ -504,7 +504,7 @@ final class WeatherService: NSObject, ObservableObject,
                 return
             }
             self.writeCache(w)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=qweather "
                 + "\(temp)° \(city) \(text)"
                 + " citysrc=\(citySource)"
@@ -670,7 +670,7 @@ final class WeatherService: NSObject, ObservableObject,
                 return
             }
             self.writeCache(w)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=caiyun-fallback "
                 + "\(temp)° \(ipCity) \(w.displayText)"
                 + " lang=\(Self.qweatherLang())")

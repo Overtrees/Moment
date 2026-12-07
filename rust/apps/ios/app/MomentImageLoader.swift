@@ -268,7 +268,7 @@ final class ImageLoader: ObservableObject {
             // 期呈现回加载态而非旧失败面。
             failed = false
             if key.hasSource {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG reload \(key.diagTag)")
             }
         }
@@ -318,11 +318,11 @@ final class ImageLoader: ObservableObject {
             // 占位零帧，ms 恒 0、sync 恒 1；与
             // deliver 侧异步行同式，逐面成对判
             // 读（哪层供图、等了多久）。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "IMG present \(key.diagTag) "
                 + "via=\(resolvedVia) ms=0 sync=1")
             if decision == .reload {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG reload cache \(key.diagTag)")
             }
             return
@@ -551,7 +551,7 @@ final class ImageLoader: ObservableObject {
             // 果不污染现行轮的判读面。
             self.resolvedVia = via
             if img != nil, isReload {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG reload ok \(key.diagTag)")
             }
             // 首载完成行（fix_image_first_entry_
@@ -563,7 +563,7 @@ final class ImageLoader: ObservableObject {
                 let ms = Int(
                     (CFAbsoluteTimeGetCurrent()
                      - self.loadStartAt) * 1000)
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG load ok \(key.diagTag) "
                     + "ms=\(ms) dec=\(self.decodeMs) "
                     + "bytes=\(self.loadBytes)")
@@ -572,7 +572,7 @@ final class ImageLoader: ObservableObject {
                 // ——占位可见窗 ≈ ms（挂载同拍起
                 // 算），与同步路的 ms=0 sync=1 行
                 // 成对，逐面判「闪没闪、等哪层」。
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG present \(key.diagTag) "
                     + "via=\(via) ms=\(ms) sync=0")
             }
@@ -674,7 +674,7 @@ final class BgVisualLoader: ObservableObject {
             let deriveMs = plainAt > 0
                 ? Int((now - plainAt) * 1000)
                 : -1
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGTIME \(key.diagTag) "
                 + "plain=\(plainMs) "
                 + "derive=\(deriveMs) "
@@ -710,7 +710,7 @@ final class BgVisualLoader: ObservableObject {
         if let hit = MediaDecode.cachedBgVisual(
             for: key) {
             visual = hit
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGTIME \(key.diagTag) total=0 "
                 + "via=cache")
             return

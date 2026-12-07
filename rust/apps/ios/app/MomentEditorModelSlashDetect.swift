@@ -110,7 +110,7 @@ extension EditorModel {
         if slashBlockId != block.id {
             // 面板新开打点（结果侧量测）：锚点 X 在位
             // 与否据此判读 F18 链路。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SLASH open id=\(block.id) "
                 + "anchorX=\(Int(slashAnchorX))")
         }
@@ -158,7 +158,7 @@ extension EditorModel {
             slashAnchorBottomY = rect.maxY
             slashAnchorBlockId = sel.block.id
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT slash browse \(sel.block.id) "
             + "anchorX=\(Int(slashAnchorX)) "
             + "anchorY=\(Int(slashAnchorTopY))")

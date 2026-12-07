@@ -587,7 +587,7 @@ struct BlockTextView: UIViewRepresentable {
         // （ok=1 而 gate=0 = 会话不启动）；现作
         // 恒开不变量的在位见证保留，若再现 0 即
         // 有新赋值面回潮、与 begin 有无对位直读。
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT focus claim \(block.id) "
             + "ok=\(ok ? 1 : 0) try=\(attempt) "
             + "gate=\(tv.isSelectable ? 1 : 0)")

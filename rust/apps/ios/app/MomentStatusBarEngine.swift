@@ -214,7 +214,7 @@ final class StatusBarEngine {
     func answer() -> UIStatusBarStyle {
         if !answererLiveLogged {
             answererLiveLogged = true
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "STATUSBAR answerer live style="
                 + "\(Self.name(currentStyle))")
         }
@@ -395,7 +395,7 @@ final class StatusBarEngine {
         // 静默停链，「带色为何没跟上」无从分
         // 辨——停因落账（未武装的空转不记）。
         if let reason, settleArmed {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "STATUSBAR settle stop"
                 + " reason=\(reason)")
         }
@@ -493,7 +493,7 @@ final class StatusBarEngine {
                 let lumText = String(format: "%.3f", lum)
                 let pxText = out.px.map { " px=\($0)" }
                     ?? ""
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "STATUSBAR appearance surface="
                     + "\(entry.surface.rawValue) "
                     + "src=\(srcName)\(pxText) "
@@ -582,7 +582,7 @@ final class StatusBarEngine {
         let srcName = meta.pixel ? "pixel" : "data"
         let lumText = String(format: "%.3f", meta.lum)
         let pxText = meta.px.map { " px=\($0)" } ?? ""
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "STATUSBAR flip surface=\(meta.surface.rawValue) "
             + "src=\(srcName)\(pxText) "
             + "lum=\(lumText) "

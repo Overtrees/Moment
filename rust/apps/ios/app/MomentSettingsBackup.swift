@@ -368,7 +368,7 @@ struct BackupView: View {
         }
         .onAppear {
             // 页进入行（G5，Web BACKUP backup enter）。
-            DiagLog.shared.log(.info, "BACKUP backup enter")
+            DiagLog.shared.log(.trace, "BACKUP backup enter")
         }
         // 自检驱动注册（U5）：备份页状态腿——导
         // 出行在位与最近导出时刻读；导出触发本

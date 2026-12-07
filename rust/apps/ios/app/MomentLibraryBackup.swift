@@ -346,10 +346,7 @@ extension Library {
         var newMemos: [MergeMemoRefInfo]
         var identicalCount: Int
         var conflicts: [MergeConflictInfo]
-        var alreadyMergedCount: Int
         var newAttachmentIds: [String]
-        var duplicateAttachmentCount: Int
-        var conflictingAttachmentIds: [String]
     }
 
     /// 合并提交结果：成败只由 apply 本体决定（与

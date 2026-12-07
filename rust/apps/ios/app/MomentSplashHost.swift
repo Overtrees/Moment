@@ -196,7 +196,7 @@ struct SplashOverlayView: View {
         .onChange(of: library.didLoad) { ready in
             if ready && state.dataMs < 0 {
                 state.dataMs = Clock.ms()
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SPLASH phase data t=\(state.dataMs)")
             }
             beginExitIfReady()
@@ -210,7 +210,7 @@ struct SplashOverlayView: View {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + dur) {
                 state.exited = true
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SPLASH phase end t=\(Clock.ms())")
             }
         }
@@ -218,7 +218,7 @@ struct SplashOverlayView: View {
 
     private func runTimeline() async {
         state.showMs = Clock.ms()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "SPLASH phase show t=\(state.showMs)")
         if reduceMotion {
             state.timelineMs = Clock.ms()
@@ -240,7 +240,7 @@ struct SplashOverlayView: View {
         } catch { return }
         guard !Task.isCancelled else { return }
         state.timelineMs = Clock.ms()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "SPLASH phase timeline t=\(state.timelineMs)")
         state.timelineComplete = true
         beginExitIfReady()
@@ -256,7 +256,7 @@ struct SplashOverlayView: View {
             ? 0 : 0.26)) {
             state.gone = true
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "SPLASH phase exit t=\(Clock.ms()) "
             + "data=\(state.dataMs) "
             + "timeline=\(state.timelineMs)")

@@ -234,7 +234,7 @@ final class OpsDirectives: ObservableObject {
                     self?.current = set
                     self?.lastSource = src
                 }
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "OPS directives fetched src=\(src) "
                     + "steps=\(set.disableSteps.count) "
                     + "forceSafe="

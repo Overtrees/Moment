@@ -180,7 +180,7 @@ struct WeatherView: View {
             }
         }
         .onAppear {
-            DiagLog.shared.log(.info, "SET weather enter")
+            DiagLog.shared.log(.trace, "SET weather enter")
         }
         .onDisappear {
             ui.commit("qweather")

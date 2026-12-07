@@ -31,7 +31,18 @@ if [ ! -x "$ENTITLE" ]; then
 fi
 
 XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.modulemap -Xcc -fmodule-map-file=$IOSDIR/bindings/moment_ffiFFI.modulemap"
-COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
+# Bridge 测试面隔离（波次 2）：默认生产包不定义
+# MOMENT_BRIDGE_TESTS，52 个测试面文件（UITest/
+# Scenarios/ExportProbe）整面不编入；smoke/桥验
+# 证包显式 MOMENT_BRIDGE_TESTS=1 开启。
+BRIDGE_TEST_FLAG=""
+if [ "${MOMENT_BRIDGE_TESTS:-0}" = "1" ]; then
+  BRIDGE_TEST_FLAG="-D MOMENT_BRIDGE_TESTS"
+  echo "== build-app2: MOMENT_BRIDGE_TESTS=1（桥测试面包）=="
+else
+  echo "== build-app2: 生产包（Bridge 测试面不编入）=="
+fi
+COMMON="$BRIDGE_TEST_FLAG -target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
 
 # ── 编译遍与尾段分段（build-app2.d/，按族拆分、
 # 按序 source；与原单文件同序同文，切分账见

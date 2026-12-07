@@ -1292,32 +1292,6 @@ public func mdParseJson(text: String) -> String {
 })
 }
 /**
- * TeX 公式渲染为 MathML（原生 MD 预览公式段用，与 Web
- * 同一 core 实现）；渲染失败回空串，调用方据此走源码
- * 降级呈现。
- */
-public func renderMathml(tex: String, display: Bool) -> String {
-    return try!  FfiConverterString.lift(try! rustCall() {
-    uniffi_moment_ffi_fn_func_render_mathml(
-        FfiConverterString.lower(tex),
-        FfiConverterBool.lower(display),$0
-    )
-})
-}
-/**
- * 原生阶段 0 自检链：在 dir 内建两库走完写入/读回/检索/
- * 导出/导入/对账/删除，逐项记 ✓/✗ 并以末行汇总。任何一
- * 步失败不中断后续独立步（报告完整优先），全过末行
- * `PHASE0 ALL PASS`，否则 `PHASE0 FAILED n`。
- */
-public func runPhase0Checks(dir: String) -> String {
-    return try!  FfiConverterString.lift(try! rustCall() {
-    uniffi_moment_ffi_fn_func_run_phase0_checks(
-        FfiConverterString.lower(dir),$0
-    )
-})
-}
-/**
  * 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
  * href 过 moment_core::safe_http_url（blocks.rs 六处消费），
  * 原生长按/点按链接此前直接交 UIApplication.open——协议
@@ -1373,12 +1347,6 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_moment_ffi_checksum_func_render_mathml() != 63517) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_moment_ffi_checksum_func_run_phase0_checks() != 34273) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {

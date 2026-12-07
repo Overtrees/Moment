@@ -2616,7 +2616,7 @@
   // innerText 承接。hashtag 的 # 前缀在源码与普通
   // 段同为纯文本插入、__mnInlineSrc 内仍走
   // applyInline 原路。
-  const SRC_MARKS = { bold: '**', italic: '*', strikethrough: '~~', code: '`', highlight: '==' };
+  const SRC_MARKS = window.__mnSrcMarks || {};
   function applyInlineSource(act, el) {
     const mark = SRC_MARKS[act];
     if (!mark) return;

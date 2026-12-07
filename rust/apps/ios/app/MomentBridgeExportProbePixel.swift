@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥导出探针·打印面像素判读（fix_export_
 // todo_check_20261205 + fix_export_print_
 // scale_20261205 新册，自 MomentBridge-
@@ -406,3 +411,4 @@ extension BridgeExportProbe {
                     backL, moreR, btnD, avD))
     }
 }
+#endif

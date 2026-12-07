@@ -50,9 +50,9 @@ ARTIFACT = {5, 8, 49, 233}
 # [241] 入静态段，[218] 本号自此只余宿主实
 # 跑段；[242] 构建拼接语法、[243] 跨文件
 # private 作用域为纯源码新组、同入静态段。
-TREE = {24, 47, 50, 51, 54, 55, 57, 64, 72, 120, 125,
+TREE = {24, 47, 54, 55, 57, 64, 72, 120, 125,
         137, 141, 145, 158, 162, 163, 165, 170, 173,
-        177, 189, 206, 218, 222, 226, 230}
+        177, 189, 206, 218, 222, 226, 230, 259, 260, 261}
 # 沿革：221/228（PDF 补录纯核心/拒因记行）随补
 # 录装置整套删除退组（2026-12-04 refactor_pdf_
 # single_pass，新生成面锁 [234] 归静态段），自
@@ -95,8 +95,14 @@ for j, (num, s) in enumerate(starts):
     e = starts[j + 1][1] if j + 1 < len(starts) else len(lines)
     segs.append((num, s, e))
 seg_nums = {n for n, _, _ in segs}
+# 组号唯一性元门（波次2，2026-12-07）：[218]x4/[220]x2/[239]x2 撞号已重编
+# 259-263，退役存根组 [50][51][183][246][247] 已删；撞号复发即抽取失败。
+from collections import Counter
+dup = [n for n, c in Counter(n for n, _, _ in segs).items() if c > 1]
 
 errs = []
+if dup:
+    errs.append("duplicate group numbers: %s" % sorted(dup))
 for n in sorted(ARTIFACT | TREE):
     if n not in seg_nums:
         errs.append("manifest group [%d] not a segment in %s" % (n, SRC))

@@ -210,7 +210,7 @@ struct EditorHeaderView: View {
         }
         .onChange(of: dockCompact) { c in
             dockSession.flipCount += 1
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT dockflip compact=\(c ? 1 : 0) "
                 + "src=\(titleFocused ? "session" : "scroll") "
                 + "n=\(dockSession.flipCount)")
@@ -384,7 +384,7 @@ private var moreCapsule: some View {
     .animation(.easeInOut(duration: 0.25),
                value: expanded)
     .onChange(of: expanded) { ex in
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT donecapsule \(ex ? "expand" : "collapse")")
     }
 }
@@ -496,7 +496,7 @@ private func closeEditor() {
 /// 点（与 Web 无记号口径一致）。
 private func activateTitleFromCapsule(
     atX: CGFloat?) {
-    DiagLog.shared.log(.info,
+    DiagLog.shared.log(.trace,
         "EDIT title focus via=capsule")
     if let atX, !titleFocused,
        ui.titleDraft.unicodeScalars.count > 10 {
@@ -663,7 +663,7 @@ private func avatarTapAction() {
         return
     }
     if editor.avatarTapIsEnterTail() {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT avatar tap enter-tail "
             + "\(editor.item.id)")
         return
@@ -712,12 +712,12 @@ private func titleCapsule(compact: Bool) -> some View {
                     // 聚焦快照：Esc 还原以会话起
                     // 点为准（审计 B-3）。
                     ui.titleBase = editor.title
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "EDIT title session begin "
                         + "len=\(ui.titleDraft.unicodeScalars.count)")
                 },
                 onEndEditing: {
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "EDIT title session end")
                     commitTitle()
                 },
@@ -959,7 +959,7 @@ extension EditorModel {
     /// 曾随附件条迁出、0.9.125 附件条退役后
     /// 迁回本文件。
     func finishEditingSession() {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT donecapsule done")
         // 聚焦请求收口（fix_focus_request_
         // revoke）：「完成」= 编辑会话收口——先

@@ -106,7 +106,7 @@ struct GesturesView: View {
         }
         .onAppear {
             // 页进入行（G5，Web SET gestures enter）。
-            DiagLog.shared.log(.info, "SET gestures enter")
+            DiagLog.shared.log(.trace, "SET gestures enter")
         }
         // 自检驱动注册（U5）：手势页结构读抽样。
         .background(UITestAnchor(

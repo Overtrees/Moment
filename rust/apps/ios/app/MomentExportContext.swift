@@ -173,7 +173,7 @@ enum ExportContextBuilder {
                 "\(Int($0.size.width * $0.scale))x"
                     + "\(Int($0.size.height * $0.scale))"
             } ?? "none"
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EXPORT bg fid=\(fid) px=\(px)"
                 + " lum=" + String(format: "%.3f", lum)
                 + " veil=" + String(format: "%.3f",
@@ -213,7 +213,7 @@ enum ExportContextBuilder {
         let form = bgImageDataURL != nil ? "image"
             : (input.bgColor != nil ? "color"
                : "default")
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EXPORT ctx form=\(form) bg=\(pageBgCSS)"
             + " dark=\(dark ? 1 : 0)"
             + " cols=\(columns != nil ? 1 : 0)"

@@ -112,7 +112,7 @@ final class EditorTransitionHost {
                                  urlString: nil)
         if MediaDecode.cachedBgVisual(for: key)
             != nil {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGPREP fid=\(fid) ms=0 via=cache")
             proceed()
             return
@@ -131,7 +131,7 @@ final class EditorTransitionHost {
             let waitedMs = Int(
                 (CFAbsoluteTimeGetCurrent() - t0)
                 * 1000)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGPREP fid=\(fid) ms=\(waitedMs)"
                 + " via=" + via)
             proceed()
@@ -497,7 +497,7 @@ final class EditorTransitionHost {
             && session.tEnd > session.tBuild)
             ? "\(Int((session.tEnd - session.tBuild) * 1000))"
             : "na"
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "TRANSITION id=\(ed.item.id) "
             + "kind=\(session.kind) "
             + "build=\(rel(session.tBuild))ms "

@@ -527,7 +527,7 @@ struct TitleTextField: UIViewRepresentable {
                         from: pos, to: pos)
                 else { return }
                 f.selectedTextRange = range
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "EDIT title caret -> "
                     + "\(pending.scalar)")
                 let readback = f.offset(

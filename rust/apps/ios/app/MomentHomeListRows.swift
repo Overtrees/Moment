@@ -66,7 +66,7 @@ extension ListView {
     /// 字段恒在层级（searchCapsule 常驻层），请
     /// 求不因目标缺席被吞（fix_search_tap_dead）。
     func activateSearch() {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP search capsule tap")
         searchFocused = true
     }
@@ -303,7 +303,7 @@ extension ListView {
            !presentMarkStore.lastRows.isEmpty {
             if !presentMarkStore.frozeLogged {
                 presentMarkStore.frozeLogged = true
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "HOME derive frozen src=flight")
             }
             return presentMarkStore.lastRows
@@ -335,7 +335,7 @@ extension ListView {
             .joined(separator: ",")
         if presentMarkStore.lastDerivedSig != sig {
             presentMarkStore.lastDerivedSig = sig
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home rows derived n=\(rows.count)")
             DiagLog.shared.flushNow()
         }
@@ -412,14 +412,14 @@ extension ListView {
     /// 一份、Diag 记行同点。
     func expandSublist(key: String) {
         nav.expandedKeys.insert(key)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP row expand tap \(key)")
     }
 
     /// 子列收起单点（与展开单点成对）。
     func collapseSublist(key: String) {
         nav.expandedKeys.remove(key)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP row collapse tap \(key)")
     }
 
@@ -800,7 +800,7 @@ extension ListView {
         // 呈报调用之后：呈报的正是此集、语义
         // 不变，且不挤占 CF202 homepin_drive
         // 的段窗口（span=900）。
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "APP home rowsync covers="
             + coverSources.map {
                 $0.fileId ?? $0.urlString ?? "-"
@@ -827,7 +827,7 @@ extension ListView {
                     .owners[row.memo.id]!)
         }
         if added > 0 || removed > 0 {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home rows sync "
                 + "+\(added) -\(removed) "
                 + "n=\(shown.count)")
@@ -988,7 +988,7 @@ struct HomeCardRowView: View {
             .cover(for: memo, library: library)
         let key = pair.0 ?? pair.1 ?? "-"
         if let old = coverTrack.lastKey, old != key {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home rowcover "
                 + "memo=\(memoId) \(old)->\(key)")
         }

@@ -309,15 +309,15 @@ final class MemoBackgroundLayerView: UIView {
     private func logFill(fid: String) {
         switch fillDecision.mode {
         case .fill:
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGFILL fid=\(fid) mode=fill")
         case .stretch:
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGFILL fid=\(fid) mode=stretch"
                 + " fy=" + String(format: "%.2f",
                     fillDecision.verticalFactor))
         case .extend:
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGFILL fid=\(fid) mode=extend"
                 + " fy=" + String(format: "%.2f",
                     fillDecision.verticalFactor)
@@ -357,7 +357,7 @@ final class MemoBackgroundLayerView: UIView {
                 veilView.isHidden = true
                 layoutContent()
             }
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGAPPLY trig=\(source) fid=-"
                 + " color=" + hex + " via="
                 + (color == nil ? "default" : "color"))
@@ -365,7 +365,7 @@ final class MemoBackgroundLayerView: UIView {
             return
         }
         if fid == boundFid {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGAPPLY trig=\(source)"
                 + " fid=\(fid) color=" + hex
                 + " via="
@@ -387,7 +387,7 @@ final class MemoBackgroundLayerView: UIView {
             visual = hit
             imageView.image = hit.image
             presentSettled(fid: fid, fade: false)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGAPPLY trig=\(source)"
                 + " fid=\(fid) color=" + hex
                 + " via=cache")
@@ -423,7 +423,7 @@ final class MemoBackgroundLayerView: UIView {
             self.visual = v
             self.imageView.image = v.image
             self.presentSettled(fid: fid, fade: true)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGAPPLY trig="
                 + "\(self.pendingTrig)"
                 + " fid=\(fid) color="
@@ -433,7 +433,7 @@ final class MemoBackgroundLayerView: UIView {
                 let settleMs = Int(
                     (CFAbsoluteTimeGetCurrent()
                         - self.applyStartAt) * 1000)
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "BGTIME settle fid=\(fid) "
                     + "ms=\(settleMs)")
                 self.applyStartAt = 0

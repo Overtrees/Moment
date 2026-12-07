@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥导出探针·PDF 背景覆盖面断言（自 Moment-
 // BridgeExportProbePdf.swift 按作用拆分迁出）：
 // 背景图高夹具第三制、短篇四形态、合并尾部三
@@ -997,3 +1002,4 @@ final class ProbeGeoMeasurer:
         fire([:])
     }
 }
+#endif

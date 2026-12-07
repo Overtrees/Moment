@@ -442,7 +442,7 @@ enum OrphanSweep {
                             library.touchManifest()
                         }
                     }
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "ATTACH sweep n=\(stats.count)"
                         + " bytes=\(stats.bytes)"
                         + " avatars=\(avatars)"

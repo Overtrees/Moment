@@ -187,7 +187,7 @@ struct EditorView: View {
             kbHeight = visible ? height : 0
             guard kbVisible != visible else { return }
             kbVisible = visible
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT kb visible=\(visible ? 1 : 0) "
                 + "src=notify h=\(Int(height))")
         }
@@ -632,7 +632,7 @@ struct EditorView: View {
             // 现，一处记行即全覆盖（Web row open 口径）。
             DiagLog.shared.log(.info,
                 "APP row open \(editor.item.id)")
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SCROLL open blocks=\(editor.blocks.count) "
                 + "types=\(editor.blocks.map { $0.type }.joined(separator: ","))")
             // 标题草稿/反链初值已在 init 种子化
@@ -675,7 +675,7 @@ struct EditorView: View {
                 $0 + $1.height
             } + CGFloat(max(0, editor.blocks.count - 1)) * 6
                 + 155 + 220 + 40
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SCROLL close maxY=\(Int(editor.scrollState.maxScrollY)) "
                 + "estContentH=\(Int(estH)) "
                 + "viewH=\(Int(ui.viewH)) "

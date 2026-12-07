@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检驱动 · 公式成像探针场景 ──
 // 自 MomentBridgeUITestMath.swift 按作用拆分迁入（只移不改）；
 // 驱动核心与注册表见 MomentBridgeUITest.swift。
@@ -163,3 +168,4 @@ enum UITestScenarioMathProbe {
         }
     }
 }
+#endif

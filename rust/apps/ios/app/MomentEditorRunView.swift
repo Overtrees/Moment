@@ -457,7 +457,7 @@ struct RunTextView: UIViewRepresentable {
         let ok = tv.becomeFirstResponder()
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT focus claim \(targetId) "
             + "ok=\(ok ? 1 : 0) try=\(attempt) "
             + "gate=\(tv.isSelectable ? 1 : 0)")

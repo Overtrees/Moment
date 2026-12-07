@@ -4,11 +4,6 @@
 //!   moment-core 模型，绑定层不另立模型、不做字段映射）；
 //! - 其余只过标量（计数、哈希、路径、查询词）；
 //! - 错误统一收敛为 FfiError 的 message 文本。
-//!
-//! `run_phase0_checks` 是原生阶段 0 的自检链：在给定目录内
-//! 走完「建库 → 写入 → 读回 → 中文检索 → 导出 ZIP → 换库
-//! 导入 → 哈希对账 → 删除」并返回逐项报告。宿主 cargo test
-//! 与真机 app 调同一函数，逻辑只写一份。
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -430,59 +425,6 @@ impl MomentLibrary {
     }
 }
 
-/// 阶段 0 自检样本：三篇规范形备忘（构造经 core 模型解析，
-/// 与真实数据同形）。样本二正文含检索关键词「彩云天气」。
-fn sample_memos() -> Result<Vec<Memo>, serde_json::Error> {
-    let raw = serde_json::json!([
-        {
-            "id": "ffi-check-1",
-            "title": "原生自检 · 置顶篇",
-            "pinned": true,
-            "createdAt": "2026-11-26T01:00:00.000Z",
-            "updatedAt": "2026-11-26T01:00:00.000Z",
-            "doc": [
-                { "id": "b1", "type": "heading", "attrs": { "level": 2 },
-                  "children": [{ "text": "阶段零自检" }] },
-                { "id": "b2", "type": "paragraph",
-                  "children": [{ "text": "这篇由 Rust Core 在原生端写入。" }] }
-            ]
-        },
-        {
-            "id": "ffi-check-2",
-            "title": "原生自检 · 检索篇",
-            "createdAt": "2026-11-26T02:00:00.000Z",
-            "updatedAt": "2026-11-26T02:00:00.000Z",
-            "doc": [
-                { "id": "b3", "type": "paragraph",
-                  "children": [{ "text": "今天彩云天气有小雨，和风主源、彩云兜底。" }] }
-            ]
-        },
-        {
-            "id": "ffi-check-3",
-            "title": "原生自检 · 普通篇",
-            "createdAt": "2026-11-26T03:00:00.000Z",
-            "updatedAt": "2026-11-26T03:00:00.000Z",
-            "doc": [
-                { "id": "b4", "type": "paragraph",
-                  "children": [{ "text": "第三篇样本，供计数与哈希对账。" }] }
-            ]
-        }
-    ]);
-    serde_json::from_value(raw)
-}
-
-/// 自检记步：Ok 记 ✓ 行（detail 为补充读数），Err 记 ✗ 行
-/// 并累加失败数。
-fn step(lines: &mut Vec<String>, fails: &mut usize, name: &str, res: Result<String, String>) {
-    match res {
-        Ok(detail) => lines.push(format!("✓ {name} {detail}")),
-        Err(e) => {
-            *fails += 1;
-            lines.push(format!("✗ {name}: {e}"));
-        }
-    }
-}
-
 /// md 源段落分类（core::md 单点口径，与 Web 预览门控同一
 /// 判据）：返回分类标识字符串——none（不转预览）/ code /
 /// rich / callout / list / table / heading / quote /
@@ -522,15 +464,6 @@ pub fn md_is_block_preview(text: String) -> bool {
 pub fn md_parse_json(text: String) -> String {
     let blocks = moment_core::md::parse_md_document(&text);
     serde_json::to_string(&blocks).unwrap_or_else(|_| "[]".to_string())
-}
-
-/// TeX 公式渲染为 MathML（原生 MD 预览公式段用，与 Web
-/// 同一 core 实现）；渲染失败回空串，调用方据此走源码
-/// 降级呈现。
-#[uniffi::export]
-pub fn render_mathml(tex: String, display: bool) -> String {
-    moment_core::render_mathml(&tex, display)
-        .unwrap_or_default()
 }
 
 /// 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
@@ -587,188 +520,6 @@ pub fn slash_specs_json() -> String {
         })
         .collect();
     serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_string())
-}
-
-/// 原生阶段 0 自检链：在 dir 内建两库走完写入/读回/检索/
-/// 导出/导入/对账/删除，逐项记 ✓/✗ 并以末行汇总。任何一
-/// 步失败不中断后续独立步（报告完整优先），全过末行
-/// `PHASE0 ALL PASS`，否则 `PHASE0 FAILED n`。
-#[uniffi::export]
-pub fn run_phase0_checks(dir: String) -> String {
-    let dir = Path::new(&dir);
-    let mut lines: Vec<String> = Vec::new();
-    let mut fails: usize = 0;
-    // 自检目录由本函数负责建（SQLite 不建中间目录；此前
-    // 依赖调用方预建，Diag 页传 tmp 子目录即 open 失败）。
-    if let Err(e) = std::fs::create_dir_all(dir) {
-        lines.push(format!("× create checks dir: {e}"));
-        lines.push("PHASE0 FAILED open".to_string());
-        return lines.join("\n");
-    }
-    // 记步走 step() 显式传 &mut（闭包会独占 lines/fails 的
-    // 可变借用、与下面的直写点冲突 E0499；宏的 expr 片段
-    // 跟随集又不许 `)` 收尾，故都不用）。
-    let attempt = |r: Result<_, moment_storage::StoreError>| {
-        r.map(|_| String::new())
-            .map_err(|e: moment_storage::StoreError| e.to_string())
-    };
-
-    let db1 = dir.join("phase0-a.sqlite3");
-    let db2 = dir.join("phase0-b.sqlite3");
-    let zip = dir.join("phase0-backup.zip");
-    for f in [&db1, &db2, &zip] {
-        let _ = std::fs::remove_file(f);
-    }
-
-    // 1) 建库 + 写入三篇
-    let mut store = match Store::open(&db1) {
-        Ok(s) => {
-            lines.push("✓ open store A".to_string());
-            s
-        }
-        Err(e) => {
-            lines.push(format!("✗ open store A: {e}"));
-            lines.push("PHASE0 FAILED open".to_string());
-            return lines.join("\n");
-        }
-    };
-    let samples = match sample_memos() {
-        Ok(m) => m,
-        Err(e) => {
-            lines.push(format!("✗ sample memos parse: {e}"));
-            lines.push("PHASE0 FAILED sample".to_string());
-            return lines.join("\n");
-        }
-    };
-    let mut write = Ok(String::new());
-    for m in &samples {
-        if let Err(e) = store.upsert_memo(m) {
-            write = Err(e.to_string());
-            break;
-        }
-    }
-    step(&mut lines, &mut fails, "upsert 3 memos", write);
-
-    // 2) 计数与读回
-    step(&mut lines, &mut fails,
-        "memo_count == 3",
-        match store.memo_count() {
-            Ok(3) => Ok(String::new()),
-            Ok(n) => Err(format!("got {n}")),
-            Err(e) => Err(e.to_string()),
-        },
-    );
-    step(&mut lines, &mut fails,
-        "list read-back titles",
-        match store.list_memos() {
-            Ok(list) => {
-                let titles: Vec<String> = list
-                    .iter()
-                    .filter_map(|m| m.title.clone())
-                    .collect();
-                if titles.iter().any(|t| t.contains("检索篇"))
-                    && titles.iter().any(|t| t.contains("置顶篇"))
-                {
-                    Ok(format!("({} titles)", titles.len()))
-                } else {
-                    Err(format!("titles: {titles:?}"))
-                }
-            }
-            Err(e) => Err(e.to_string()),
-        },
-    );
-
-    // 3) 中文检索（FTS trigram）
-    step(&mut lines, &mut fails,
-        "search 彩云天气 hits ffi-check-2",
-        match store.search("彩云天气") {
-            Ok(ids) if ids.iter().any(|i| i == "ffi-check-2") => {
-                Ok(format!("({} hits)", ids.len()))
-            }
-            Ok(ids) => Err(format!("ids: {ids:?}")),
-            Err(e) => Err(e.to_string()),
-        },
-    );
-
-    // 4) 导出 ZIP
-    step(&mut lines, &mut fails,
-        "export backup zip",
-        match store.export_backup(&zip) {
-            Ok(()) => match std::fs::metadata(&zip) {
-                Ok(md) if md.len() > 0 => Ok(format!("({} bytes)", md.len())),
-                Ok(_) => Err("zip empty".to_string()),
-                Err(e) => Err(e.to_string()),
-            },
-            Err(e) => Err(e.to_string()),
-        },
-    );
-    let hash_a = store.memo_hashes().map(|p| moment_storage::library_hash(&p));
-
-    // 5) 换库导入 + 哈希对账
-    let mut store_b = match Store::open(&db2) {
-        Ok(s) => s,
-        Err(e) => {
-            lines.push(format!("✗ open store B: {e}"));
-            lines.push(format!("PHASE0 FAILED {}", fails + 1));
-            return lines.join("\n");
-        }
-    };
-    step(&mut lines, &mut fails,
-        "import backup into store B",
-        match store_b.import_backup(&zip) {
-            Ok((stats, _mig)) if stats.memos == 3 => {
-                Ok(format!("(memos={} attachments={})", stats.memos, stats.attachments))
-            }
-            Ok((stats, _mig)) => Err(format!("memos={}", stats.memos)),
-            Err(e) => Err(e.to_string()),
-        },
-    );
-    // 5b) 导入即收口（fix_demo_backfill_after_import）：
-    // swap 同事务盖种子收口戳——换入的库冷启永不回
-    // 填演示篇；且 B 再导出时标记随包同行。
-    step(&mut lines, &mut fails,
-        "import stamps seed-settled meta in store B",
-        match store_b.get_meta(moment_storage::SEED_DEMO_BACKFILL_KEY) {
-            Ok(Some(v)) if v == "1" => Ok(String::new()),
-            Ok(other) => Err(format!("meta: {other:?}")),
-            Err(e) => Err(e.to_string()),
-        },
-    );
-    step(&mut lines, &mut fails,
-        "library hash A == B",
-        match (hash_a, store_b.memo_hashes()) {
-            (Ok(ha), Ok(pb)) => {
-                let hb = moment_storage::library_hash(&pb);
-                if ha == hb {
-                    Ok(format!("({ha})"))
-                } else {
-                    Err(format!("A={ha} B={hb}"))
-                }
-            }
-            (Err(e), _) => Err(e.to_string()),
-            (_, Err(e)) => Err(e.to_string()),
-        },
-    );
-
-    // 6) 删除一篇（导入库上的写路径）
-    step(&mut lines, &mut fails,
-        "remove on store B -> count 2",
-        match attempt(store_b.remove_memo("ffi-check-3").map(|_| ())) {
-            Ok(_) => match store_b.memo_count() {
-                Ok(2) => Ok(String::new()),
-                Ok(n) => Err(format!("count {n}")),
-                Err(e) => Err(e.to_string()),
-            },
-            Err(e) => Err(e),
-        },
-    );
-
-    if fails == 0 {
-        lines.push("PHASE0 ALL PASS".to_string());
-    } else {
-        lines.push(format!("PHASE0 FAILED {fails}"));
-    }
-    lines.join("\n")
 }
 
 #[cfg(test)]
@@ -1065,13 +816,16 @@ mod tests {
         // 2026-12-07 重构 C1 规则单源线：新增
         // looks_like_math_expression / slash_specs_json
         // 两条（合计 35 项），其余 33 项逐值不变。
+        // 2026-12-07 波次 2 退役清零：删公式 MathML
+        // 过桥函数（iOS 已走 MathJax、零调用，core
+        // 本体 Web 仍消费）与阶段 0 自检链（生产与
+        // Bridge 零调用）两条，合计 33 项，其余逐值
+        // 不变（bindgen 重生实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_is_block_preview(), 52026);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
-            assert_eq!(uniffi_moment_ffi_checksum_func_render_mathml(), 63517);
-            assert_eq!(uniffi_moment_ffi_checksum_func_run_phase0_checks(), 34273);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_specs_json(), 61043);
@@ -1304,14 +1058,5 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    #[test]
-    fn phase0_checks_pass_on_host() {
-        let dir = std::env::temp_dir().join(format!("moment-ffi-phase0-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let report = super::run_phase0_checks(dir.to_string_lossy().into_owned());
-        let _ = std::fs::remove_dir_all(&dir);
-        assert!(report.contains("PHASE0 ALL PASS"), "{report}");
-    }
 }
 

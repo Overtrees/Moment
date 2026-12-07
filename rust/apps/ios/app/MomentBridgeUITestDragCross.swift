@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检驱动 · 跨栏拖拽场景（P-08）──
 // drag_cross_column：independent 双栏跨栏落点
 // 的模型级证据面。真机（iPhone）尺寸进不了宽
@@ -430,3 +435,4 @@ enum UITestScenarioDragCrossColumn {
         }
     }
 }
+#endif

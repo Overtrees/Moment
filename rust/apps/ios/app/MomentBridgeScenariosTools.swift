@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库·解析与工具面（自 MomentBridgeScenarios.swift 拆分）──
 // BridgeDragTraceParser / BridgeCreateSettleParser / BridgeScenarioTools / BridgeMetricsTools（顶层类型原样移置）。
 // 行为等价、只移不改。
@@ -739,3 +744,4 @@ enum BridgeMetricsTools {
         ])
     }
 }
+#endif

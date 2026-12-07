@@ -113,7 +113,7 @@ extension EditorModel {
     private func logFaceTap(_ kind: String,
                             _ route: ImageFaceRoute,
                             _ block: BlockState) {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "IMG face tap \(kind) route=\(route) "
             + "edit="
             + (isCardEditing(block.id)
@@ -246,7 +246,7 @@ extension EditorModel {
     /// 态、无选图语境，既有口径）。
     func tapAttachmentFace(fileId: String,
                            name: String?) {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "IMG face tap attachment route=page "
             + "fid=\(fileId)")
         presentImagePage(fileId: fileId,

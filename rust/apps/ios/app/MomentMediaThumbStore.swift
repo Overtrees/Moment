@@ -255,7 +255,7 @@ enum MediaThumbStore {
                 }
             }
             if n > 0 {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "IMG thumb reconcile n=\(n)"
                     + " freed=\(freed)")
             }
@@ -330,7 +330,7 @@ enum MediaThumbStore {
             }
         }
         if n > 0 {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "IMG thumb trim n=\(n) "
                 + "freed=\(freed)")
         }

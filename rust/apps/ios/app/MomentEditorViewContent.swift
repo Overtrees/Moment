@@ -130,7 +130,7 @@ extension EditorView {
         if s.baseY == nil {
             if mode != 2 && y == 0 { return }
             s.baseY = y
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SCROLL base mode=\(mode) y=\(Int(y))")
         }
         let v = max(0, (s.baseY ?? y) - y)
@@ -142,7 +142,7 @@ extension EditorView {
                 && Date().timeIntervalSince(s.traceAt) >= 0.3) {
             s.traceY = y
             s.traceAt = Date()
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SCROLL y=\(Int(y)) base=\(Int(s.baseY ?? -1)) "
                 + "v=\(Int(v))")
         }

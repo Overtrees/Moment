@@ -56,7 +56,7 @@ extension BlockTextView {
             // 而无本行 = 落焦被吞（0.9.114 病灶断
             // 点形态——此前 begin 无记行、失败不可
             // 直读，红线第 9 条缺口）。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT focus begin "
                 + "\(parent.block.id)")
             parent.editor?.noteFocusSessionBegan(

@@ -243,7 +243,7 @@ enum PdfDrawEngine {
         }
         let colsTag = ctx.columns == nil
             ? "1" : "flat"
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EXPORT pdf draw pages=\(flow.pageCount)"
                 + " blocks=\(ctx.blocks.count)"
                 + " fallback=\(flow.fallbackCount)"

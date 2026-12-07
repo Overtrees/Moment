@@ -376,7 +376,7 @@ struct ListView: View {
         if nav.editorFlight, groupsCache.key != nil {
             if !presentMarkStore.frozeLogged {
                 presentMarkStore.frozeLogged = true
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "HOME derive frozen src=flight")
             }
             return groupsCache.value
@@ -397,7 +397,7 @@ struct ListView: View {
                 - t0) * 1000)
             library.createTraceListPasses += 1
             library.createTraceListMs += ms
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "CREATE listpass "
                 + "n=\(library.createTraceListPasses) "
                 + "ms=\(ms)")
@@ -562,7 +562,7 @@ struct ListView: View {
         // facts/groups 计数判读增量性。
         let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
         if factsMiss > 0 || groupsBuilt > 0 || ms >= 2 {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "HOME groups assemble ms=\(Int(ms)) "
                 + "facts=\(factsHit)/\(factsMiss) "
                 + "groups=\(groupsReused)/\(out.count)")
@@ -872,10 +872,10 @@ struct ListView: View {
             // 「键盘消失 ⇒ 胶囊回缩」的同源关系。
             .onChange(of: searchFocused) { open in
                 if open {
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "APP search capsule open")
                 } else {
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "APP search capsule close src="
                         + nav.searchCloseSrc)
                     nav.searchCloseSrc = "system"

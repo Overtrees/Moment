@@ -138,7 +138,7 @@ struct HomeFloatingHeader: View {
         // 根，fix_home_scroll_perf 随页眉迁入
         // （观察值只在本树内变化，触发面不变）。
         .onChange(of: compactP >= 1) { c in
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home compact \(c ? 1 : 0) "
                 + "offset=\(Int(scroll.offset))")
         }
@@ -155,7 +155,7 @@ struct HomeFloatingHeader: View {
         // 呈现异常另有其因；无且 offset 大 =
         // 真滚动或探针目标漂移）。
         .onChange(of: compactP == 0) { atTop in
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home compactband "
                 + (atTop ? "->0" : "0->p")
                 + " offset=\(Int(scroll.offset))")

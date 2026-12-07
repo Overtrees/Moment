@@ -171,7 +171,7 @@ extension RunCoordinator {
             else {
                 ed.focusBlockId = unit.block.id
                 ed.focusCaretEnd = false
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "EDIT caret cross-block \(dir) "
                     + "from \(anchor.id)")
                 return true

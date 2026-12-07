@@ -85,7 +85,7 @@ extension Library {
             // 段上界（普通行 1s 节流、进程死即
             // 丢，故本行走 flushNow 耐久口径，
             // DC120-2 落点改判 4→5 注沿革）。
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home toast present id=\(id)")
             DiagLog.shared.flushNow()
             let dismiss = DispatchWorkItem {
@@ -576,7 +576,7 @@ extension Library {
                 purged += 1
             }
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "RECYCLE autopurge check"
             + " enabled=\(enabled ? 1 : 0)"
             + " due=\(plan.count) purged=\(purged)")
@@ -641,7 +641,7 @@ extension Library {
             liveRefs: liveRefs, sizes: sizes,
             pendingIds: Set(pendingDeletions.keys),
             contentSizes: contentSizes)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "RECYCLE footprint n=\(count)"
             + " attach=\(fp.bytes - fp.textBytes)"
             + " text=\(fp.textBytes)"

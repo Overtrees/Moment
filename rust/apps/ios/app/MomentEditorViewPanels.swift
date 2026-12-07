@@ -351,7 +351,7 @@ struct BgSheetView: View {
     /// 派生输入没到（断点在喂入段）、有本行而呈现
     /// 不符 = 渲染段，两段自此可分判。
     private func logDerive() {
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT bgsheet derive fid="
             + (mirror.bgImageFileId ?? "-")
             + " color=" + (mirror.bgColor ?? "-")

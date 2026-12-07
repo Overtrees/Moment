@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥内 UI 自检驱动（U 批，方案
 // plan_ui_selftest_driver.md）──
 // 桥住在 App 进程内：驱动在主线程走与手指相同
@@ -519,3 +524,87 @@ final class UITestJob {
     }
 }
 
+#else
+import Foundation
+import SwiftUI
+import UIKit
+
+// 生产桩（Bridge 测试面隔离）：产品视图挂的注册
+// 锚点在生产包为同形空锚（0 尺寸、不参与命中、
+// 不注册），夹具残留扫描保留真实现（内部包残留
+// 夹具在生产包启动链仍可清，见 Launch sweep）。
+struct UITestSurfaceEntry {
+    let id: String
+    let kind: String
+    let instance: String
+    var frameInWindow: () -> CGRect? = { nil }
+    var actions: [String: (Double?) -> Void] = [:]
+    var state: [String: () -> String] = [:]
+    var setText: ((String) -> Void)?
+}
+
+final class UITestRegistry {
+    static let shared = UITestRegistry()
+    func register(_ entry: UITestSurfaceEntry,
+                  owner: UUID) {}
+    func unregister(owner: UUID) {}
+    func entry(id: String,
+               instance: String) -> UITestSurfaceEntry? {
+        nil
+    }
+    func all() -> [UITestSurfaceEntry] { [] }
+}
+
+struct UITestAnchor: UIViewRepresentable {
+    var providesFrame = false
+    var makeEntry: () -> UITestSurfaceEntry
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.backgroundColor = .clear
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ v: UIView,
+                      context: Context) {}
+}
+
+struct UITestScrollAnchor: UIViewRepresentable {
+    var makeEntry: () -> UITestSurfaceEntry
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.backgroundColor = .clear
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ v: UIView,
+                      context: Context) {}
+}
+
+enum UITestFixture {
+    static let titleMark = "「自检」"
+    static func register(_ id: String) {}
+    static func unregister(_ id: String) {}
+    static func isFixture(_ id: String) -> Bool {
+        false
+    }
+}
+
+enum UITestFixtureSweep {
+    static func orphans(
+        in library: Library) -> [MemoItem] {
+        library.memos.filter {
+            $0.deletedAtMs == nil
+                && $0.title.hasPrefix(
+                    UITestFixture.titleMark)
+        }
+    }
+
+    static func noteOrphans(in library: Library) {
+        for m in orphans(in: library) {
+            DiagLog.shared.logOnce(
+                "uitest-orphan-\(m.id)", .warn,
+                "UITEST fixture orphan id=\(m.id)")
+        }
+    }
+}
+#endif

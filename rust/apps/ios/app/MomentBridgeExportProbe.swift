@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── 桥导出探针（整链重写补红线第 9 条检测路，
 // 审计 S5 收口）：export_probe 工具（read 级）
 // ——合成全块型夹具经真实 BlockState 构造 → 真
@@ -1105,3 +1110,4 @@ enum BridgeExportFailProbe {
         }
     }
 }
+#endif

@@ -181,13 +181,6 @@ extension MediaDecode {
         return "\(src)|ext" as NSString
     }
 
-    /// 条带只读探针（与 cachedBgVisual 同分
-    /// 工：命中同步直达、未命中走派生）。
-    static func cachedExtendStrips(
-        for key: ImageSourceKey) -> BgExtendStrips? {
-        extCache.object(forKey: extKey(key))?.strips
-    }
-
     /// 条带派生单点：源恒为已落定的视觉派生
     /// 物（已按 BgVeilPolicy 锚定模糊）——上/
     /// 下缘各裁 stripFraction 高的条带，再经

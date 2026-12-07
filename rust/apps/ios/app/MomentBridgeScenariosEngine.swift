@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库 · run 日志与执行引擎 ──
 // 自 MomentBridgeScenarios.swift 按作用拆分迁入（只移不改）；
 // 描述符与注册表见 MomentBridgeScenarios.swift。
@@ -762,3 +767,27 @@ final class BridgeScenarioEngine {
     }
 }
 
+#else
+import Foundation
+
+// 生产桩（Bridge 测试面隔离）：场景引擎不进生产
+// 包，续跑钩子为空操作；journal 读面回空集——
+// 生产包无引擎可续跑，夹具扫不设保护集，内部包
+// 残留夹具一律按孤儿清（Launch sweep 口径）。
+struct BridgeScenarioRun {
+    var status: String = ""
+    var fixtureIds: [String] = []
+}
+
+enum BridgeScenarioJournal {
+    static func load() -> [BridgeScenarioRun] { [] }
+}
+
+final class BridgeScenarioEngine {
+    static let shared = BridgeScenarioEngine()
+    func resumePendingRuns(library: Library,
+                           via: String) {}
+    func noteModeFlippedToNormal(
+        library: Library) {}
+}
+#endif

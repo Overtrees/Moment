@@ -71,7 +71,7 @@ extension EditorModel {
                 + rects[from].w / 2),
             y: CGFloat(rects[from].y
                 + rects[from].h / 2))
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "DRAG geom captured n=\(rects.count) "
             + "b=\(columnBoundaryIndex)")
     }
@@ -109,7 +109,7 @@ extension EditorModel {
             rects: dragGeomRects,
             boundary: columnBoundaryIndex,
             px: Double(p0.x + dragDx))
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "DRAG target to=\(t) col=\(col)")
     }
 
@@ -211,7 +211,7 @@ extension EditorModel {
                           "mode": anchorMode,
                           "left": Array(ids[..<ab]),
                           "right": Array(ids[ab...])]
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "EDIT drag anchor maintained "
                     + "boundary=\(ab)")
             }

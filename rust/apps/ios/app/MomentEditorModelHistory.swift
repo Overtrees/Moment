@@ -213,7 +213,7 @@ extension EditorModel {
             payload: s, key: snapshotKey(s),
             sel: currentSel())
         if r == .pushed {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT undo feed push depth="
                 + "\(history.undoDepth) src=op")
         }
@@ -273,14 +273,14 @@ extension EditorModel {
         // （core derive 行）接续证据链。
         let feedWord = r == .pushed ? "push"
             : r == .deduped ? "dedup" : "burst"
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT undo feed text block=\(blockId) "
             + "r=\(feedWord) "
             + "sel=@\(loc)+\(end - loc) "
             + "after=@\(loc + replacement.count)+0 "
             + "depth=\(history.undoDepth)")
         if r == .pushed {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "EDIT undo feed push depth="
                 + "\(history.undoDepth) src=text")
         }
@@ -453,7 +453,7 @@ extension EditorModel {
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT undo 余栈 undo=\(history.undoDepth) "
             + "redo=\(history.redoDepth) "
             + "merged=\(history.mergedCount) "
@@ -470,7 +470,7 @@ extension EditorModel {
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT redo 余栈 undo=\(history.undoDepth) "
             + "redo=\(history.redoDepth) "
             + "merged=\(history.mergedCount) "

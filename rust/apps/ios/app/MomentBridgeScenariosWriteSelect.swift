@@ -1,3 +1,8 @@
+// Bridge 测试面隔离（波次 2）：本文件仅在
+// MOMENT_BRIDGE_TESTS 编译旗开启时编入（smoke/
+// 桥验证包经 build-app2.sh 环境变量开启）；生产
+// 包默认不定义该旗，本文件整面不进产物。
+#if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库·写景族·跨行选择（文本层原生化重构 S5 重写）──
 // editor_selection_crossline 的 BridgeScenarios 扩展。
 // 旧景（逐块面）判读对象随文本层原生化整替：选区门
@@ -562,3 +567,4 @@ extension BridgeScenarios {
         ]
     }
 }
+#endif

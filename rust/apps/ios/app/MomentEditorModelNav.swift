@@ -114,7 +114,7 @@ extension EditorModel {
                    focusSessionBeganAt >= ps {
                     tv.resignFirstResponder()
                     acted = true
-                    DiagLog.shared.log(.info,
+                    DiagLog.shared.log(.trace,
                         "DRAG converge kb-suppress "
                         + "id=\(blockId)")
                 }

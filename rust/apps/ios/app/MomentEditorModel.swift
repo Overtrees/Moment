@@ -223,7 +223,7 @@ final class EditorModel: ObservableObject {
     /// 同前缀。
     func enterCardEdit(_ block: BlockState) {
         cardEditBlockId = block.id
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT card edit enter \(block.id) "
             + "(\(block.type))")
     }
@@ -235,7 +235,7 @@ final class EditorModel: ObservableObject {
     func enterAvatarEdit() {
         cardEditBlockId = Self.avatarEditId
         avatarEditEnteredAt = Date()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT card edit enter \(Self.avatarEditId) "
             + "(avatar)")
     }
@@ -280,7 +280,7 @@ final class EditorModel: ObservableObject {
         // 图库排序会话随卡编辑态收口（F-14）：防拖拽
         // 中途退出后 armed 旗残留、下一拖漏压历史。
         endGalleryReorder()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT card edit exit \(id) (\(via))")
     }
 
@@ -567,7 +567,7 @@ final class EditorModel: ObservableObject {
             let musicPending = pending.filter {
                 $0.type == "musicCard" }
             if !musicPending.isEmpty {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "MUSIC hydrate memo=\(item.id) "
                     + "pending=\(musicPending.count) ids="
                     + musicPending.map { $0.id }
@@ -685,7 +685,7 @@ final class EditorModel: ObservableObject {
             $0 + Self.plainText(of: $1).count }
         let censusInitMs = Int(
             (CFAbsoluteTimeGetCurrent() - initT0) * 1000)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT open census memo=\(item.id) "
             + "blocks=\(blocks.count) "
             + "text=\(censusText) "
@@ -805,7 +805,7 @@ final class EditorModel: ObservableObject {
                   "left": Array(ids[..<b]),
                   "right": Array(ids[b...])]
         scheduleSave()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "EDIT column anchor captured boundary=\(b)")
     }
 

@@ -65,7 +65,7 @@ extension MediaDecode {
                         maxPixel: blockMaxPixel) == nil
         }
         guard !pending.isEmpty else { return }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "IMG prefetch n=\(pending.count)")
         // 有界并发解析（同上批）：旧形态单块
         // 串行全篇——16 图 × 单图 66–309ms
@@ -129,7 +129,7 @@ extension MediaDecode {
                 ImageSourceKey(fileId: $0,
                                urlString: nil)
             }, maxPixel: blockMaxPixel)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "IMG prefetch done "
                 + "n=\(counter.value)/"
                 + "\(pending.count)")
@@ -169,7 +169,7 @@ extension MediaDecode {
             settle()
             return
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "IMG prefetch n=\(pending.count)")
         let gate = DispatchSemaphore(value: 4)
         let group = DispatchGroup()
@@ -234,7 +234,7 @@ extension MediaDecode {
             queue: DispatchQueue.global(
                 qos: .utility)) {
             settle()
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "IMG prefetch done "
                 + "n=\(counter.value)/"
                 + "\(pending.count)")
@@ -333,7 +333,7 @@ extension MediaDecode {
             cost: cost)
         notePinned(cacheKey: ck, image: got.image,
                    cost: cost)
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "IMG disk hit \(key.diagTag) "
             + "ms=\(ms)")
         return (got.image, got.bytes, ms)

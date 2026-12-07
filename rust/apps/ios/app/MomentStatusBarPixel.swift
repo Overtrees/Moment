@@ -1,5 +1,4 @@
 import UIKit
-import AVFoundation
 
 // ── 状态栏像素采样器（impl_statusbar_native_
 // adaptation；带区条带 fix_statusbar_band_
@@ -17,9 +16,7 @@ import AVFoundation
 //   · 图层/渐变：CALayer.render(in:) 离屏渲染读
 //     目标点所在像素；
 //   · 带区条带：CALayer.render(in:) 离屏渲染内
-//     容图层的带区条带（48×8 平均）；
-//   · 视频：AVPlayerItemVideoOutput 取当前帧中
-//     心像素。
+//     容图层的带区条带（48×8 平均）。
 // 红线：严禁整屏截图——本文件不出现 drawHierarchy
 // / snapshotView / UIWindow 引用（verify [53]
 // SB-12 锁）；采样对象恒为应用内容图层自身——
@@ -407,37 +404,6 @@ enum StatusBarPixel {
                         y: -floor(point.y))
         layer.render(in: ctx)
         return readPremultiplied(px)
-    }
-
-    /// 视频帧采样：自 AVPlayerItemVideoOutput 取
-    /// time 时刻的当前帧，读帧中心像素。像素缓冲
-    /// 口径为 32BGRA（输出属性由消费方按此请求，
-    /// 本采样器只读不建）。无新帧/格式不符回 nil。
-    static func videoCenter(
-        output: AVPlayerItemVideoOutput,
-        time: CMTime) -> UIColor? {
-        guard let pb = output.copyPixelBuffer(
-            forItemTime: time, itemTimeForDisplay: nil)
-        else { return nil }
-        guard CVPixelBufferGetPixelFormatType(pb)
-                == kCVPixelFormatType_32BGRA
-        else { return nil }
-        CVPixelBufferLockBaseAddress(pb, .readOnly)
-        defer {
-            CVPixelBufferUnlockBaseAddress(pb, .readOnly)
-        }
-        guard let base = CVPixelBufferGetBaseAddress(pb)
-        else { return nil }
-        let w = CVPixelBufferGetWidth(pb)
-        let h = CVPixelBufferGetHeight(pb)
-        let bpr = CVPixelBufferGetBytesPerRow(pb)
-        guard w > 0, h > 0 else { return nil }
-        let p = base.advanced(by: (h / 2) * bpr + (w / 2) * 4)
-            .assumingMemoryBound(to: UInt8.self)
-        return UIColor(red: CGFloat(p[2]) / 255,
-                       green: CGFloat(p[1]) / 255,
-                       blue: CGFloat(p[0]) / 255,
-                       alpha: 1)
     }
 
     /// 1×1 CGImage 读像素（经 1×1 上下文回读，

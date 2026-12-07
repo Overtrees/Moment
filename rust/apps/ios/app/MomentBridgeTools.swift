@@ -61,6 +61,18 @@ final class BridgeDispatcher {
         "uitest_get_result",
         "uitest_measure",
     ]
+    /// Bridge 测试面工具全集（隔离门判据）：uitest
+    /// 四件 + scenarios 三件 + metrics 四件 +
+    /// export_probe 两件，实现住测试面文件。
+    static let bridgeTestTools: Set<String> = [
+        "uitest_list_surfaces", "uitest_run",
+        "uitest_get_result", "uitest_measure",
+        "scenarios_list", "scenarios_run",
+        "scenarios_get_result",
+        "metrics_create_settle", "metrics_drag_trace",
+        "metrics_open_settle", "metrics_input_latency",
+        "export_probe", "export_fail_probe",
+    ]
     /// 数据写全集（快照/幂等/只读门/OPS 禁桥深查
     /// 的辖面）。布防安全模式不写库、不走快照，
     /// 入集只取幂等回放 + 只读门 + 禁桥门三项辖
@@ -190,6 +202,20 @@ final class BridgeDispatcher {
                 message: "ops_get_sources is relay-executed"))
             return
         }
+        // Bridge 测试面隔离（波次 2）：uitest/scenarios/
+        // metrics/export_probe 工具实现仅在
+        // MOMENT_BRIDGE_TESTS 包内编入；生产包工具名
+        // 仍在清单（清单哈希双 flavor 同值），调用诚
+        // 实回 bridge_tests_disabled，不假成功。
+        #if !MOMENT_BRIDGE_TESTS
+        if Self.bridgeTestTools.contains(name) {
+            fail(BridgeToolError(
+                code: "bridge_tests_disabled",
+                message: "bridge test tools are not "
+                    + "compiled into this build"))
+            return
+        }
+        #endif
         // 受限形态：安全模式，或合并指令（源头缓
         // 存 ∪ 未到期桥命令，M3c 合并单点）已置
         // forceSafeMode（写面先于读面收紧，方案
@@ -235,6 +261,7 @@ final class BridgeDispatcher {
         // 明的标量键；数据写前置门与 uitest_run
         // 同序同码在此补齐（本工具不入 dataWrite
         // Tools——其写步在场景内经快照纪律自管）。
+        #if MOMENT_BRIDGE_TESTS
         var scenarioDesc: BridgeScenarioDescriptor?
         if name == "scenarios_run" {
             guard let sid = args["scenario"]
@@ -288,6 +315,7 @@ final class BridgeDispatcher {
                 return
             }
         }
+        #endif
         let ctx: [String: Any] = [
             "appSessionId": coordinator.appSessionId,
             "bootSessionId": coordinator.bootSessionId,
@@ -326,8 +354,12 @@ final class BridgeDispatcher {
         // 均在哈希内，即绑景绑参）；M3a 四景均未
         // 标高危，机制先行在位，M3b 高危景入册即
         // 生效。
+        #if MOMENT_BRIDGE_TESTS
         let scenarioHighRisk =
             scenarioDesc?.containsHighRisk ?? false
+        #else
+        let scenarioHighRisk = false
+        #endif
         if Self.twoStageTools.contains(name)
             || (name == "scenarios_run"
                 && scenarioHighRisk) {
@@ -432,6 +464,7 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        #if MOMENT_BRIDGE_TESTS
         case "export_probe":
             // 导出保真探针（read 级）：合成夹具经
             // 真链生成三格式并逐项断言回传。
@@ -444,6 +477,7 @@ final class BridgeDispatcher {
             BridgeExportFailProbe.run { payload in
                 ok(payload)
             }
+        #endif
         case "notes_list":
             guard let library else {
                 fail(.libraryUnavailable); return
@@ -645,6 +679,7 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        #if MOMENT_BRIDGE_TESTS
         case "uitest_list_surfaces":
             ok(BridgeUITestTools.listSurfaces(
                 library: library))
@@ -709,6 +744,7 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        #endif
         case "backup_restore_snapshot":
             guard let library else {
                 fail(.libraryUnavailable); return

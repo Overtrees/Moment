@@ -358,7 +358,7 @@ struct SettingsView: View {
                 let oldId = oldValue?.id ?? ""
                 let newId = route?.id ?? ""
                 guard oldId != newId else { return }
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "SET route ->"
                     + (newId.isEmpty
                         ? "(root)" : newId))
@@ -671,7 +671,7 @@ struct SettingsView: View {
         .onAppear {
             // 页进入行（G5，Web SET settings enter 口
             // 径；转场后缀原生系统转场改判不带）。
-            DiagLog.shared.log(.info, "SET settings enter")
+            DiagLog.shared.log(.trace, "SET settings enter")
         }
         // 自检驱动注册（U5）：设置根面——分组结
         // 构读 + 二级页路由动作（与各 SetRow 点按

@@ -108,7 +108,7 @@ struct HomeScrollProbe: UIViewRepresentable {
                       self.scrollView === found else { return }
                 self.feed(found)
             }
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "APP home scrollprobe attach inset="
                 + "\(Int(found.adjustedContentInset.top))")
         }
@@ -126,7 +126,7 @@ struct HomeScrollProbe: UIViewRepresentable {
             let out = sanitizer.feed(raw: raw,
                                      laidOut: laidOut)
             if let peak = out.discardedPeak {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "APP home scrollprobe spike discarded"
                     + " raw=\(Int(peak)) pub="
                     + "\(Int(sanitizer.published))")

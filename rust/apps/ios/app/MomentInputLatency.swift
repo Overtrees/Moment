@@ -82,7 +82,7 @@ final class InputLatencyMeter: NSObject {
         func f1(_ v: Double) -> String {
             String(format: "%.1f", v)
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "INPUTLAT id=\(memoId) n=\(n) "
             + "avg=\(f1(avg))ms p95=\(f1(p95))ms "
             + "max=\(f1(mx))ms")

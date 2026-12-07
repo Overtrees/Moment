@@ -307,7 +307,7 @@ final class EditorHostingController: UIViewController {
         if bgView != nil, s != bgFrameSize,
            s.width > 0, s.height > 0 {
             bgFrameSize = s
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGHOST frame=\(Int(s.width))x"
                 + "\(Int(s.height))")
         }
@@ -366,7 +366,7 @@ final class EditorHostingController: UIViewController {
         guard let read = StatusBarPixel.bottomStrip(
             layer: bgView.layer, stripH: 30)
         else {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "BGBAND bottom=unread spread=-1 "
                 + "covered=no")
             return
@@ -402,7 +402,7 @@ final class EditorHostingController: UIViewController {
                 }
             }
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "BGBAND bottom=" + String(
                 format: "#%02X%02X%02X",
                 Int((r * 255).rounded()),
@@ -473,7 +473,7 @@ final class EditorHostingController: UIViewController {
         }
         guard readAny else { return }
         let ok = maxStep <= BgExtendPolicy.maxRowStep
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "BGSEAM maxstep="
             + String(format: "%.3f", maxStep)
             + " ok=\(ok ? 1 : 0)")

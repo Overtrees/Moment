@@ -299,7 +299,7 @@ final class ProfileAvatarStore: ObservableObject {
         }
         if next != source {
             if logTransition {
-                DiagLog.shared.log(.info,
+                DiagLog.shared.log(.trace,
                     "HOME avatar source \(source.rawValue)"
                     + "->\(next.rawValue)"
                     + " edited=\(hasEdited ? 1 : 0)"
@@ -326,7 +326,7 @@ final class ProfileAvatarStore: ObservableObject {
         } else {
             result = "same"
         }
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HOME avatar account refresh via=\(via)"
             + " result=\(result)")
         if fresh != accountDataURL {
@@ -518,7 +518,7 @@ struct HomeAvatarButton: View {
         guard !ui.editing else { return }
         ui.editing = true
         ui.enteredAt = Date()
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HOME avatar edit enter")
     }
 
@@ -533,7 +533,7 @@ struct HomeAvatarButton: View {
         }
         if let t = ui.enteredAt,
            Date().timeIntervalSince(t) < 0.3 {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "HOME avatar tap enter-tail")
             return
         }
@@ -548,7 +548,7 @@ struct HomeAvatarButton: View {
         guard ui.editing else { return }
         ui.editing = false
         ui.enteredAt = nil
-        DiagLog.shared.log(.info,
+        DiagLog.shared.log(.trace,
             "HOME avatar edit exit (\(via))")
     }
 }

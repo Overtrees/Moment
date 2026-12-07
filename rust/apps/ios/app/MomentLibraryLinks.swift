@@ -528,7 +528,7 @@ extension Library {
                 - t0) * 1000
             searchIndexSyncStats = (
                 "full", memos.count, 0, ms)
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SEARCH index sync mode=full "
                 + "n=\(memos.count) ms="
                 + String(format: "%.1f", ms))
@@ -582,7 +582,7 @@ extension Library {
         searchIndexSyncStats = (
             "incr", rebuilt, removed, ms)
         if rebuilt + removed > 0 {
-            DiagLog.shared.log(.info,
+            DiagLog.shared.log(.trace,
                 "SEARCH index sync mode=incr "
                 + "rebuilt=\(rebuilt) "
                 + "removed=\(removed) ms="
