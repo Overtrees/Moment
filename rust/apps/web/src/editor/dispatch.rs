@@ -631,13 +631,31 @@ pub(super) fn handle_bridge_msg(
             let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("");
             // 骨架尾随空格在 DOM 以 nbsp 承载（防首字吞
             // 空格，见 render push_skel_span），落模型归
-            // 一回普通空格——源码真值单点在此。
+            // 一回普通空格——源码真值单点在此（保险丝
+            // 恢复路 apply_sync_map 源码条目同口径）。
             let text = text.trim_end_matches('\n').replace('\u{a0}', " ");
             let mut d = doc.read().clone();
             if let Some(loc) = find_loc(&d, bid) {
-                let n = node_at_mut(&mut d, loc);
-                n.children = Some(vec![text_node(&text)]);
-                doc.set(d);
+                // 落模型即落盘（AL-5 杀页根治）：源码态
+                // 打字与普通段 inputSync / pasteSync 同
+                // 口径——模型变更当笔 persist，不等提交
+                // （mdDone）/焦点转移/离页。旧口径只落
+                // 模型，源码态内停留期间无任何自动落盘
+                // 点，杀页即丢未提交改字（probe_char_
+                // kill_restore AL-5 红）。文本未变（提交
+                // 前终同步、组字结束重放）恒等跳过，不
+                // 与 mdDone 双写、不空 bump updated_at。
+                // 连打多笔由保存世代队列同篇合并
+                // （persist.rs C2），只落终态。
+                if node_at(&d, loc).plain_text() != text {
+                    node_at_mut(&mut d, loc).children = Some(vec![text_node(&text)]);
+                    doc.set(d);
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                    diag::trace(
+                        "EDIT",
+                        &format!("md text autosave {bid} (changed -> persist)"),
+                    );
+                }
             }
         }
         "mdDone" => {

@@ -312,7 +312,18 @@ pub(super) fn op_move_block(
     );
 }
 
-/// 把 {bid: innerHTML} 同步进文档的文本块（行内重解析）。
+/// 同步图源码条目前缀（与桥侧 collectInputSyncMap
+/// 同名同格式）：MD 源码态打字入打字增量同步/待发
+/// 保险丝时，值 = 本前缀 + 源码纯文本（innerText），
+/// 与普通块的 innerHTML 值分形——源码经 HTML 重解析
+/// 会把字面标记/尖括号腐蚀成行内节点，必须按单文本
+/// 节点直落（与 dispatch mdText 臂同形）。前缀含 NUL，
+/// innerHTML 序列化不可能产出，不会与普通条目相撞。
+pub(super) const MD_SRC_SYNC_PREFIX: &str = "\u{0}mdsrc\u{0}";
+
+/// 把 {bid: innerHTML} 同步进文档的文本块（行内重解析）；
+/// 带 MD_SRC_SYNC_PREFIX 的条目为 MD 源码纯文本，单文本
+/// 节点直落（nbsp/尾随换行归一与 mdText 臂同口径）。
 pub(super) fn apply_sync_map(doc: &mut Vec<Node>, map_json: &str) {
     let Ok(map) = serde_json::from_str::<Map<String, Value>>(map_json) else {
         return;
@@ -323,7 +334,12 @@ pub(super) fn apply_sync_map(doc: &mut Vec<Node>, map_json: &str) {
             if is_text_block(&ty) {
                 if let Some(bid) = &n.id {
                     if let Some(html) = map.get(bid).and_then(|v| v.as_str()) {
-                        n.children = Some(editor_html_to_inlines(html));
+                        if let Some(src) = html.strip_prefix(MD_SRC_SYNC_PREFIX) {
+                            let text = src.trim_end_matches('\n').replace('\u{a0}', " ");
+                            n.children = Some(vec![text_node(&text)]);
+                        } else {
+                            n.children = Some(editor_html_to_inlines(html));
+                        }
                     }
                 }
             }
@@ -2687,13 +2703,14 @@ pub(super) async fn handle_media_files(
 }
 
 /// 待发输入保险丝的 localStorage 键（与桥侧
-/// stashPendingInput 同名同格式：{bid: innerHTML}）。
+/// stashPendingInput 同名同格式：{bid: innerHTML}，
+/// MD 源码块条目为 MD_SRC_SYNC_PREFIX + 源码纯文本）。
 const PENDING_INPUT_KEY: &str = "moment_pending_input_v1";
 
 /// 待发输入尾巴恢复（批 4 链尾产品红根治）：打字后
 /// <80ms 内整页卸载 / 桥拆除 / 切后台时，80ms 防抖
 /// inputSync 未及发火、消息通道与异步落盘又赶不上卸
-/// 载，桥侧把脏块当前 innerHTML 同步存入 localStorage
+/// 载，桥侧把脏块当前内容同步存入 localStorage
 /// 保险丝。本函数把属于 doc 的条目经 apply_sync_map
 /// 落回模型并摘除已消费条目，未命中的（他篇尾巴）原
 /// 样写回等其本篇恢复；返回实际应用的条数。调用点：
@@ -3224,6 +3241,31 @@ mod md_bistate_tests {
         assert_eq!(split_at_utf16("ab", 9), 2);
         assert_eq!(split_at_utf16("ab公式", 3), "ab公".len());
         assert_eq!(split_at_utf16("ab公式", 4), "ab公式".len());
+    }
+
+    /// AL-5 杀页保险丝源码条目：同步图带前缀条目按
+    /// 源码纯文本直落（字面尖括号/标记不经 HTML 重
+    /// 解析腐蚀、nbsp 与尾随换行归一同 mdText 臂）；
+    /// 负对照：无前缀条目仍走 innerHTML 行内重解析。
+    #[test]
+    fn apply_sync_map_md_source_entry() {
+        let mut doc = vec![Node {
+            node_type: Some("paragraph".to_string()),
+            id: Some("b1".to_string()),
+            children: Some(vec![text_node("# 旧标题")]),
+            ..Default::default()
+        }];
+        let map = serde_json::json!({
+            "b1": format!("{MD_SRC_SYNC_PREFIX}#\u{a0}新<b>标题</b>未提交\n")
+        });
+        apply_sync_map(&mut doc, &map.to_string());
+        assert_eq!(doc[0].plain_text(), "# 新<b>标题</b>未提交");
+        // 负对照：普通 innerHTML 条目照旧重解析成行内
+        // （<b> 成加粗行内、plain_text 呈 ** 标记），与
+        // 源码条目的字面直落分形可辨。
+        let map = serde_json::json!({ "b1": "甲<b>乙</b>" });
+        apply_sync_map(&mut doc, &map.to_string());
+        assert_eq!(doc[0].plain_text(), "甲**乙**");
     }
 
     #[test]

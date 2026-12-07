@@ -387,12 +387,16 @@
   // 打字增量同步（批 4 B-4，与原版 handleEditorInput 的
   // 80ms 防抖落模型同构）：processInput 每次调用把该块标
   // 脏并重置全编辑器单例防抖，停顿 80ms 后只把脏块的当前
-  // innerHTML 以 inputSync 增量 map 发出（Rust 侧落真 doc
+  // 内容以 inputSync 增量 map 发出（Rust 侧落真 doc
   // 信号 + coalesce 合并压栈，doc 派生随之即时刷新）。增
   // 量而非全量：未动块不经 apply_sync_map 重解析（其对 md
   // 相关块的归一非幂等前科，少碰即少风险）。不预置基线：
-  // 只发真打过字的块；发火时块已不存在或已转源码态则跳
-  // 过（排除口径同 collectSync）；结构 op / 撤销自带全量
+  // 只发真打过字的块；发火时块已不存在则跳过。MD 源码
+  // 块同入脏集（AL-5 杀页根治）：值 = 源码前缀 + innerText
+  // 纯文本（Rust apply_sync_map 按前缀分形直落单文本节
+  // 点，不经 HTML 重解析）；其模型已由逐键 mdText 同步
+  // 并当笔落盘，本路主要给下方卸载保险丝供尾巴，迟发
+  // inputSync 对模型恒等 no-op。结构 op / 撤销自带全量
   // sync 对齐模型，脏块迟发只会恒等 no-op。
   const inputDirty = new Set();
   let inputSyncTimer = null;
@@ -401,18 +405,22 @@
   // 载，最后 <80ms 的键入只能同步落 localStorage，等下
   // 次启动 / 打开备忘时由 Rust 侧 recover_pending_input
   // 按块 id 落回模型并落盘（editor.rs，键名/格式两端同
-  // 约定：{bid: innerHTML} 的 JSON 对象）。
+  // 约定：{bid: innerHTML} 的 JSON 对象，MD 源码块条目
+  // 为 MD_SRC_SYNC_PREFIX + 源码纯文本）。
   const PENDING_INPUT_KEY = 'moment_pending_input_v1';
+  // 与 Rust ops.rs MD_SRC_SYNC_PREFIX 同名同格式。
+  const MD_SRC_SYNC_PREFIX = '\u0000mdsrc\u0000';
   function collectInputSyncMap() {
     const map = {};
     inputDirty.forEach((dbid) => {
       const cur = root.querySelector('[data-bid="' + dbid + '"]');
       if (!cur) return;
-      if (cur.dataset.btype === 'mdsrc') return;
       if (cur.dataset.btype === 'musicInput') return;
       // 组字段落延后与 collectSync 同口径（S2 陷阱 1）。
       if (composing && composingBid && dbid === composingBid) return;
-      map[dbid] = cur.innerHTML;
+      map[dbid] = cur.dataset.btype === 'mdsrc'
+        ? MD_SRC_SYNC_PREFIX + (cur.innerText || '')
+        : cur.innerHTML;
     });
     return map;
   }
@@ -571,6 +579,12 @@
       // 行内命令走字面标记包裹（keydown 面板分支与
       // __mnInlineSrc 分流）。
       slashDetect(el);
+      // 标脏入打字增量同步/卸载保险丝（AL-5 杀页根
+      // 治）：mdText 已逐键落模型并当笔落盘，脏集给
+      // 的是 pagehide/hidden 同步保险丝尾巴——杀页
+      // 时异步落盘赶不上的最后键入靠它恢复，与普通
+      // 段同口径。
+      scheduleInputSync(el);
       return;
     }
     if (el.dataset.btype === 'musicInput') {
@@ -581,8 +595,9 @@
     }
     // 批 4 B-4：自此以下分支（代码块早退 / 常规打字）全
     // 部纳入打字增量同步调度——标脏 + 80ms 防抖，停顿后
-    // 落模型。mdsrc（逐键 mdText）与 musicInput（不落模
-    // 型）已在上方各自通道返回，不经此点。高亮/胶囊成形
+    // 落模型。mdsrc 已在上方标脏后返回（逐键 mdText 落
+    // 模型+落盘、脏集供保险丝），musicInput（不落模
+    // 型）不经此点。高亮/胶囊成形
     // 自 S1 起由落模型后的派生重涂承担（__mnPaint），本
     // 处不再有事件成形分支。
     scheduleInputSync(el);

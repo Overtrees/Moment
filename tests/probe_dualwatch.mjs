@@ -56,16 +56,76 @@ async function bootAndSettle(page, url) {
     await sleep(250);
   }
   await sleep(500);
+  // Diag 1s 节流合并写：等本启 dualwatch 行落盘（与计数
+  // 落盘值同 total）再读，防读到上一启行（量法时序）。
+  const d4 = Date.now() + 15000;
+  while (Date.now() < d4) {
+    const synced = await page.evaluate(() => {
+      try {
+        const raw = localStorage.getItem('moment_dualwatch_v1');
+        if (!raw) return false;
+        const total = JSON.parse(raw).total;
+        const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+        return arr.some((l) => typeof l === 'string' && l.includes(`dualwatch total=${total} `));
+      } catch { return false; }
+    }).catch(() => false);
+    if (synced) break;
+    await sleep(300);
+  }
 }
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext();
+// 血统改判（2026-12-08）：救援快照启动时被 diag::init
+// 折入 Diag 并清除，事后直读恒空；改在写入面捕获快照
+// 条目（锁「快照写出且含 dualwatch 段」行为）。
+await ctx.addInitScript(() => {
+  const orig = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    if (k === 'moment_rescue_log_v1') {
+      try {
+        const arr = JSON.parse(v);
+        const snaps = arr.filter((e) => e && e.kind === 'snapshot');
+        if (snaps.length) {
+          const prev = JSON.parse(sessionStorage.getItem('__dw_snaps') || '[]');
+          prev.push(snaps[snaps.length - 1]);
+          sessionStorage.setItem('__dw_snaps', JSON.stringify(prev));
+        }
+      } catch {}
+    }
+    return orig.call(this, k, v);
+  };
+});
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('  [pageerror] ' + String(e).slice(0, 200)));
 
 let prev = null;
 for (let i = 1; i <= boots; i++) {
   await bootAndSettle(page, base);
+  if (i === 1) {
+    // 血统改判（2026-12-08）：全新 profile 种子态未落盘，
+    // 双库皆空走 seed path 不对账、不计数（产品口径）；
+    // 探针须先真实编辑落盘造持久态，后续冷启才计 dualwatch。
+    await page.waitForSelector('.list-item, .img-card', { timeout: 30000 });
+    await page.click('.list-item, .img-card');
+    await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 });
+    await page.click('.editor-body [data-bid]');
+    await page.keyboard.type('双写观察探针落盘');
+    const d3 = Date.now() + 30000;
+    while (Date.now() < d3) {
+      const saved = await page.evaluate(() => {
+        try {
+          return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]')
+            .some((l) => l.includes('save_memo ok') || l.includes('save_memo upserted'));
+        } catch { return false; }
+      }).catch(() => false);
+      if (saved) break;
+      await sleep(300);
+    }
+    await page.goto(base, { waitUntil: 'commit', timeout: 120000 });
+    await sleep(1000);
+    continue;
+  }
   const { raw, state, diagLines } = await readWatch(page);
   console.log(`-- boot ${i}: state=${raw} diagDualwatch=${diagLines.length ? diagLines[diagLines.length - 1] : '(none)'}`);
   if (i === 1) {
@@ -90,15 +150,27 @@ for (let i = 1; i <= boots; i++) {
 await bootAndSettle(page, base);
 const afterExtra = await readWatch(page);
 ok('额外启 total 再 +1', !!afterExtra.state && !!prev && afterExtra.state.total === prev.total + 1, afterExtra.state && afterExtra.state.total);
+// 救援快照异步采集（SW/IDB jobs 后落盘）：轮询等含
+// dualwatch 段的快照出现（量法时序，非固定睡眠）。
+for (let w = 0; w < 50; w++) {
+  const ready = await page.evaluate((want) => {
+    try {
+      const snaps = JSON.parse(sessionStorage.getItem('__dw_snaps') || '[]');
+      const last = snaps[snaps.length - 1];
+      return !!(last && last.dualwatch && last.dualwatch.total === want);
+    } catch { return false; }
+  }, prev ? prev.total : -1).catch(() => false);
+  if (ready) break;
+  await sleep(300);
+}
 const snapCheck = await page.evaluate(() => {
   try {
-    const log = JSON.parse(localStorage.getItem('moment_rescue_log_v1') || '[]');
-    const snaps = log.filter((e) => e && e.kind === 'snapshot');
+    const snaps = JSON.parse(sessionStorage.getItem('__dw_snaps') || '[]');
     const last = snaps[snaps.length - 1];
     return { found: !!last, dw: last ? last.dualwatch : undefined };
   } catch { return { found: false }; }
 });
-ok('救援快照含 dualwatch 段', snapCheck.found && !!snapCheck.dw, JSON.stringify(snapCheck.dw));
+ok('救援快照含 dualwatch 段', snapCheck.found && !!snapCheck.dw, JSON.stringify(snapCheck));
 if (snapCheck.dw && prev) {
   ok('救援快照数值与上一启落盘一致', snapCheck.dw.total === prev.total && snapCheck.dw.equal === prev.equal && snapCheck.dw.remaining === Math.max(0, 30 - prev.equal));
 }
