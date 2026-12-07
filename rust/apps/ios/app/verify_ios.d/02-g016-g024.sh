@@ -1568,11 +1568,12 @@ CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 # K22-1 F1 销账（J1 已修、本批复核）：附件判图单
 # 一口径 attIsImage（清单 MIME 优先 + 扩展集含
 # svg/avif），旧本地扩展名表 imageExts 零残留。
-if has 'static func attIsImage(name: String,' "$HOMEALL" \
-   && has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEALL" \
-   && has 'MemoItem.attIsImage(' "$HOMEALL" \
+if has 'attIsImage(' "$HOMEALL" \
+   && has 'mimeType:' "$HOMEALL" \
+   && ! has 'static func attIsImage' "$HOMEALL" \
+   && ! has 'attNameIsImage' "$HOMEALL" \
    && ! grep -q 'imageExts' "$SRC"; then
-  ok "K22-1 F1 附件判图 attIsImage 单一口径（MIME 优先/svg/avif）"
+  ok "K22-1 F1 附件判图 attIsImage core 单源（MIME 优先/svg/avif，Phase 3 A7）"
 else
   bad "K22-1 F1 附件判图口径回潮"
 fi

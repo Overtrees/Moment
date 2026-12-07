@@ -1495,13 +1495,15 @@ fi
 
 # [65] 审计批 6 首页细项（fix_audit_batch6_home）
 echo "[65] 审计批 6 首页细项（AUD-A-01/04/05/06/07）"
-# HM65-1 封面 URL 白名单单点（AUD-A-01）：cover
-# 段内 image/gallery 两支过 safeCoverURL、img-
-# TextCard 支无 URL 路（与 Web cover_in_node 同
-# 序）。段界：safeCoverURL 定义至 attachment 支。
-CV65=$(awk '/static func safeCoverURL/,/case "attachment":/' "$HOMEALL")
+# HM65-1 封面 URL 白名单单点（AUD-A-01；Phase 3
+# A1 改判：白名单单源迁 core safe_image_url，原生
+# cover 段 image/gallery 两支过 FFI safeImageUrl、
+# imgTextCard 支无 URL 路）。段界：coverPair 定义
+# 至 attachment 支。
+CV65=$(awk '/static func coverPair(/,/case "attachment":/' "$HOMEALL")
 ITC65=$(echo "$CV65" | awk '/case "imgTextCard", "imageTextRow":/,/case "gallery":/')
-if [ "$(echo "$CV65" | grep -cF 'MemoItem.safeCoverURL(')" = 2 ] \
+if [ "$(echo "$CV65" | grep -cF 'safeImageUrl(url:')" = 2 ] \
+   && ! echo "$CV65" | grep -q 'safeCoverURL' \
    && ! echo "$ITC65" | grep -q 'url'; then
   ok "HM65-1 封面白名单单点（image/gallery 过检、图文卡无 URL 路）"
 else

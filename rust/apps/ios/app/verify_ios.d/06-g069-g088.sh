@@ -1306,13 +1306,16 @@ if not fseg:
 else:
     if fseg.count("static func count(") != 1:
         problems.append("Fmt.count definition count != 1")
+    # Phase 3 A3 改判：紧缩规则单源迁 core
+    # count_label，Fmt.count 只留 FFI 适配 + 负值
+    # 防御（阈值/整数式/模板锚随迁 core 单测与
+    # verify_rustweb §26，本节锁适配接线 + 旧式
+    # 零残留）。
+    if "countLabel(n: UInt64(n))" not in fseg:
+        problems.append("Fmt.count FFI adapter missing")
     fflat = re.sub(r"\s+", "", fseg)
-    if "n<10_000" not in fflat:
-        problems.append("Fmt.count threshold 10_000 missing")
-    if "(n*10+500)/1000" not in fflat:
-        problems.append("Fmt.count integer formula missing")
-    if '"\\(t/10).\\(t%10)k"' not in fflat:
-        problems.append("Fmt.count template missing")
+    if "(n*10+500)/1000" in fflat or "10_000" in fflat:
+        problems.append("Fmt.count local formula residue")
 if diag.count("Fmt.count(") + src.count("Fmt.count(") != 1:
     problems.append("Fmt.count( consumers != 1")
 if problems:
@@ -1322,7 +1325,7 @@ print("DC81 OK")
 PYEOF
 )
 if [ "$DC81OUT" = "DC81 OK" ]; then
-  ok "DC81 归档日期卡片纵列（一行一卡/右计数与明细同源）+ Fmt.count 紧缩单点（阈值/整数式/模板）"
+  ok "DC81 归档日期卡片纵列（一行一卡/右计数与明细同源）+ Fmt.count core 单源适配（Phase 3 A3）"
 else
   bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi

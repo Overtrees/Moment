@@ -1800,7 +1800,7 @@ if not init:
 else:
     if init.count("MediaDecode.prefetch(fileIds: pfIds") != 1:
         problems.append("init prefetch call != 1")
-    if "MemoItem.attIsImage(" not in init:
+    if "attIsImage(" not in init:
         problems.append("init attIsImage filter missing")
     if 'b.type == "gallery"' not in init:
         problems.append("init gallery collection missing")

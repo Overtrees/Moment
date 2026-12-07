@@ -187,7 +187,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "33 项 checksum 双向一致（波次2 删 renderMathml+phase0 自检，35→33）（改导出面未重生 bindings 会在此红）"
+  ok "52 项 checksum 双向一致（Phase 3 文本下沉 +19，33→52）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -1038,7 +1038,7 @@ for p in sorted(app.glob("*.swift")):
         # fix_expand_count_format 沿革（2026-12-03）：
         # 折叠计数单位后缀表（按语言码选档的数
         # 据值、非界面文案——界面文案走 Lang
-        # 键）随 ExpandCountCore 纯核心立于
+        # 键）随旧 ExpandCountCore 立于（Phase 3 已迁 core，豁免留作历史面）
         if p.name == "MomentHomeRows.swift" \
                 and val in {"萬", "億", "兆",
                             "万", "亿"}: continue
@@ -1411,20 +1411,25 @@ if has 'HomeTitleRowMath.layout(' "$HOMEALL" \
 else
   bad "微差11/12 标题行布局推导缺失"
 fi
-# 追加·小差 7：摘要 strip_markdown 全规则链在位。
-if has 'static func stripFootnoteDef' "$HOMEALL" \
-   && has 'static func stripMarkdown' "$HOMEALL" \
-   && has 'static func stripTagTokens' "$HOMEALL"; then
-  ok "小差7 摘要 strip 规则链在位"
+# 追加·小差 7：摘要 strip 全规则链在位（Phase 3
+# A2 改判：规则单源迁 core preview，原生改经 FFI
+# stripMarkdownPreview 消费，strip* 移植零残留）。
+if has 'stripMarkdownPreview(' "$HOMEALL" \
+   && ! has 'static func stripMarkdown' "$HOMEALL" \
+   && ! has 'static func stripTagTokens' "$HOMEALL"; then
+  ok "小差7 摘要 strip 规则链 core 单源在位"
 else
-  bad "小差7 摘要 strip 规则链缺失"
+  bad "小差7 摘要 strip 规则链缺失/移植回潮"
 fi
-# 追加·小差 10：附件清单判图在位。
-if has 'static func attNameIsImage' "$HOMEALL" \
+# 追加·小差 10：附件清单判图在位（Phase 3 A7 改
+# 判：判定核迁 core att_is_image，原生改经 FFI
+# attIsImage 消费，attNameIsImage 副本零残留）。
+if has 'attIsImage(' "$HOMEALL" \
+   && ! has 'attNameIsImage' "$HOMEALL" \
    && has 'manifestNames' "$HOMEALL"; then
-  ok "小差10 附件清单判图在位"
+  ok "小差10 附件清单判图 core 单源在位"
 else
-  bad "小差10 附件清单判图缺失"
+  bad "小差10 附件清单判图缺失/副本回潮"
 fi
 # 追加·微差 16：多篇待删集（单槽旧字段零残留、
 # 标记读面在位）。
@@ -1538,7 +1543,8 @@ fi
 # 沿革：拆分 B12 后 FFI 接线与类型表刷新随
 # Library 迁 MomentLibrary.swift 改指
 if has 'attachmentTypesJson' "$LIBALL" \
-   && has 'func attIsImage' "$HOMEALL" \
+   && has 'attIsImage(' "$HOMEALL" \
+   && ! has 'static func attIsImage' "$HOMEALL" \
    && has 'refreshAttachmentTypes' "$LIBALL" \
    && ! grep -q 'imageExts' "$SRC" && ! grep -q 'imageExts' "$LIBALL"; then
   ok "J1-8 判图 MIME 优先（双表 + FFI 接线）"
