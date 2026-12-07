@@ -63,11 +63,11 @@ fi
 # 文件口径——采样去除后 29、偿还批一
 # treewait 遍后 30、本批状态栏三文件各增
 # 自有 primary 遍后 33；0.9.67 合并再入 blockkind 遍实测至 34
-if [ "$(grep -c 'MomentSplashHost.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'splash_host.o' "$SH")" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' "$SH")" = 199 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' "$SH")" = 199 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' "$SH")" = 199 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' "$SH")" = 201 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' "$SH")" = 201 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'statusbar_engine.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' "$SH")" = 2 ] \

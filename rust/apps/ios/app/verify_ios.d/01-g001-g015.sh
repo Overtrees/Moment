@@ -998,6 +998,11 @@ for p in sorted(app.glob("*.swift")):
         # NAMES 豁免随值迁 MomentExportBlocks
         if p.name == "MomentExportBlocks.swift" \
                 and val in PLATFORM_NAMES: continue
+        # PDF 阶段二沿革（2026-12-07）：平台名
+        # 随链接卡自绘判定迁 DrawMedia 分册，
+        # PLATFORM_NAMES 豁免随迁（同值同集）。
+        if p.name == "MomentExportPdfDrawMedia.swift" \
+                and val in PLATFORM_NAMES: continue
         # 导出整链重写沿革（2026-12-03）：MD 图
         # 片占位四值（Web md_image 同字面口径：
         # [图片：名]/[图片]/URL 形前缀片段）为
@@ -1249,7 +1254,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 199:
+       if "MomentSettingsAdvanced.swift" in ln) != 201:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

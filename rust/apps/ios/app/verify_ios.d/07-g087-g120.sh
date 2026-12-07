@@ -449,7 +449,7 @@ fi
 # 沿革：feat_text_size 新增 MomentTextSize
 # 全族收敛 199，账见 release_0.9.123.md §二。
 # 测 200 据实改判，账见 release_0.9.123.md §二。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/weather.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -679,7 +679,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # [216] 体量锁拆分 fix_sz216_split_20261205
 # 两新文件入册各增一遍、实测改判 195→197；
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
-if sh.count("MomentTextSize.swift") != 199:
+if sh.count("MomentTextSize.swift") != 201:
     problems.append("build passes != 189")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
@@ -733,8 +733,10 @@ for gs96f in MomentExportContext.swift \
   MomentBridgeExportProbeBg.swift \
   MomentBridgeExportProbePixel.swift \
   MomentExportPdfDraw.swift \
-  MomentExportPdfDrawBlocks.swift; do
-  [ "$(grep -c "$gs96f" "$SH")" = 199 ] || gs96ok=0
+  MomentExportPdfDrawBlocks.swift \
+  MomentExportPdfDrawFlow.swift \
+  MomentExportPdfDrawMedia.swift; do
+  [ "$(grep -c "$gs96f" "$SH")" = 201 ] || gs96ok=0
   grep -q "primary-file \"\$HERE/$gs96f\"" "$SH" || gs96ok=0
 done
 for gs96o in export_context export_files export_styles \
@@ -742,13 +744,14 @@ for gs96o in export_context export_files export_styles \
   export_markdown export_pdf bridge_export_probe \
   bridge_export_probe_fixture bridge_export_probe_pdf \
   bridge_export_probe_bg bridge_export_probe_pixel \
-  export_pdf_draw export_pdf_draw_blocks; do
+  export_pdf_draw export_pdf_draw_blocks \
+  export_pdf_draw_flow export_pdf_draw_media; do
   [ "$(grep -c "$gs96o.o" "$SH")" = 2 ] || gs96ok=0
 done
 [ "$(grep -c 'MomentExport.swift' "$SH")" = 0 ] || gs96ok=0
 [ "$(grep -c '"$OUT/export.o"' "$SH")" = 0 ] || gs96ok=0
 if [ "$gs96ok" = 1 ]; then
-  ok "GS96-2 导出新链构建接线（十六文件 ×190 遍 + 十六 .o ×2 + primary 全在位 + 旧件零残留）"
+  ok "GS96-2 导出新链构建接线（十八文件 ×201 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
 else
   bad "GS96-2 导出新链构建接线漂移"
 fi
@@ -882,7 +885,7 @@ fi
 # 输入 + 自有 primary 遍 = 46）+ video.o 恰
 # 2（自有遍产出 + 主链接行）+ primary 在位
 # （集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -907,7 +910,7 @@ fi
 # 输入 + 自有 primary 遍 = 46）+ imgpage.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -939,7 +942,7 @@ fi
 # 级输入 + 自有 primary 遍 = 46）+ diag.o 恰
 # 2（自有遍产出 + 主链接行）+ primary 在位
 # （集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -965,7 +968,7 @@ fi
 # 级输入 + 自有 primary 遍 = 46）+ diagview.o
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -993,7 +996,7 @@ fi
 # 级输入 + 自有 primary 遍 = 46）+ marks.o
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -1021,7 +1024,7 @@ fi
 # 级输入 + 自有 primary 遍 = 46）+ lang.o
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/lang.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -1049,7 +1052,7 @@ fi
 # 级输入 + 自有 primary 遍 = 46）+ mediadecode
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -1097,7 +1100,7 @@ fi
 # 级输入 + 自有 primary 遍 = 47）+ tokens.o
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -1142,7 +1145,7 @@ fi
 # 级输入 + 自有 primary 遍 = 48）+ mdviews.o
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -1180,7 +1183,7 @@ fi
 # 级输入 + 自有 primary 遍 = 49）+ blockviews
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/blockviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -1204,7 +1207,7 @@ fi
 # 级输入 + 自有 primary 遍 = 50）+ editortext
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -1237,7 +1240,7 @@ fi
 # 级输入 + 自有 primary 遍 = 51）+ settings
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -1266,7 +1269,7 @@ fi
 # 级输入 + 自有 primary 遍 = 59）+ library
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -1297,7 +1300,7 @@ fi
 # 级输入 + 自有 primary 遍 = 59）+ editorview
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -1328,7 +1331,7 @@ fi
 # 级输入 + 自有 primary 遍 = 59）+ editormodel
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -1399,7 +1402,7 @@ fi
 # 级输入 + 自有 primary 遍 = 59）+ icons.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -1434,7 +1437,7 @@ fi
 # 级输入 + 自有 primary 遍 = 59）+ home.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 201 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -2187,7 +2190,7 @@ rm -rf "$DC120D"
 # + 自有 primary 遍；合流对账：B15 home 遍
 # 登记后 56→57；B16 imgviews 遍登记后
 # 57→58；单删根治批 homerows 遍登记后
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 199 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 201 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
