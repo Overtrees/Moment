@@ -17,10 +17,19 @@ extension EditorView {
             wideColumns
         } else {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
+            // 行间空白由 gapHotZone 显式承载（spacing 0 +
+            // 行尾 6pt 热区）：视觉总高与原 spacing 6 逐点
+            // 相等，但 6pt 带成为可点面——点它落下一行行首
+            // （2026-12-07 跨端统一，fix_md_below_mid_parity）。
+            // 旧形 VStack(spacing: 6) 的间隙属容器、无命中面，
+            // 点块间空白无任何响应（原生端「这块基本无效」
+            // 的根因之一）。
+            VStack(alignment: .leading, spacing: 0) {
                 scrollProbe
-                ForEach(rowUnits(for: editor.blocks),
-                        id: \.key) { unit in
+                    .padding(.bottom, 6)
+                ForEach(Array(rowUnits(for: editor.blocks)
+                        .enumerated()), id: \.element.key) {
+                    _, unit in
                     rowView(unit)
                         // 首块可见量测记点（量测口径
                         // 统一批）：首达行 onAppear 记
@@ -28,9 +37,12 @@ extension EditorView {
                         .onAppear {
                             editor.noteFirstBlockVisible()
                         }
+                    gapHotZone(after: unit)
+                        .padding(.bottom, 6)
                 }
                 focusHotZone(slice: editor.blocks)
                 backlinksSection
+                    .padding(.top, 6)
             }
             // 自检驱动注册（U4a）：滚动面锚点挂单
             // 列内容——宿主视图沿 superview 链即达
@@ -178,33 +190,62 @@ extension EditorView {
             }
     }
 
+    /// 行间 6pt 可点带：点块间空白 → 下一行行首（无下行
+    /// 则在本行末块后新建空段），与行下缘点按同体。
+    /// 复用 focusBelowMd（其分支已覆盖：下一块文本 →
+    /// 落其行首；下一块原子/无下一块 → trailingParagraph
+    /// 新建），不另立第二套落点逻辑。
+    ///
+    /// 无障碍：纯几何命中面、无独立语义（6pt 带不适合做
+    /// VoiceOver 焦点），故 accessibilityHidden 收口；等价
+    /// 功能由块本体既有面承担（BlockRow/MdPreviewView 的
+    /// below 落点 + 「编辑」自定义动作），见 AX218-4。
+    @ViewBuilder
+    func gapHotZone(after unit: RunFormation.Unit)
+        -> some View {
+        Color.clear
+            .frame(height: 6)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard let b = unit.lastBlock else { return }
+                editor.focusBelowMd(b)
+            }
+            .accessibilityHidden(true)
+    }
+
     /// 正文下方空白点按落焦（Web canvasFocusRoute +
-    /// 用户 2026-11-23 定规：页眉/标题胶囊区以下整
-    /// 页落焦、落点 = 点位所在栏的末可编辑文本块末
-    /// 尾）。整页化口径：各形态内容 VStack 挂 frame
+    /// 2026-12-07 跨端统一：点末块下方空白 → 末块后新建
+    /// 空段、光标落其行首）。旧口径为「落本栏末文本块末
+    /// 尾」——用户点空白想「新起一行」却把光标塞回已有段
+    /// 落尾，与 Web 的 insertPara 不一致，原生端表现为
+    /// 「下缘点不出新行」。
+    /// 整页化口径：各形态内容 VStack 挂 frame
     /// (minHeight: 视口高 − 上下 padding 账) 撑满视
     /// 口，热区 minHeight 220 + 弹性吸收余高至页
     /// 底；点按即时落焦（原生手势无 Web 的位移门/
     /// 触摸回声问题，手势内同步兑现、等价更优）。
-    /// slice = 本栏块切片；栏内无文本块回退全文末
-    /// 文本块。
+    /// slice = 本栏块切片；栏内无块回退全文末块。
     func focusHotZone(slice: [BlockState])
         -> some View {
         Color.clear
             .frame(minHeight: 220, maxHeight: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
-                let target = slice.last(where: { $0.isText })
-                    ?? editor.blocks.last(where: {
-                        $0.isText
-                    })
-                if let target {
-                    editor.focusBlockId = target.id
-                    editor.focusCaretEnd = true
+                let anchor = slice.last ?? editor.blocks.last
+                guard let anchor else { return }
+                // 末块已是空段（连点空白/回车留下的）：
+                // 直接聚焦它，避免空段堆积。
+                if anchor.isText, anchor.text.isEmpty {
+                    editor.focusBlockId = anchor.id
+                    editor.focusCaretEnd = false
+                    editor.pendingCaretOffset = 0
                     DiagLog.shared.log(
                         .info,
-                        "EDIT canvas focus -> \(target.id)")
+                        "EDIT canvas focus -> \(anchor.id) (empty)")
+                    return
                 }
+                editor.focusBelowMd(anchor)
             }
     }
 
@@ -268,10 +309,11 @@ extension EditorView {
                              minH: CGFloat = 0,
                              showBacklinks: Bool = false)
         -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(rowUnits(
-                for: Array(editor.blocks[range])),
-                    id: \.key) { unit in
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rowUnits(
+                for: Array(editor.blocks[range]))
+                    .enumerated()), id: \.element.key) {
+                _, unit in
                 // 宽屏行宽（Web 口径）：文本类块（段落/
                 // 标题/引用/待办，含 MD 预览的段落底块）
                 // 72ch ≈ 640 居中，媒体/卡满栏。钳宽
@@ -288,10 +330,15 @@ extension EditorView {
                            ? 640 : .infinity)
                     .frame(maxWidth: .infinity,
                            alignment: .center)
+                // 行间 6pt 可点带（与单列同体，见
+                // contentArea 注）。
+                gapHotZone(after: unit)
+                    .padding(.bottom, 6)
             }
             focusHotZone(slice: Array(editor.blocks[range]))
             if showBacklinks {
                 backlinksSection
+                    .padding(.top, 6)
             }
         }
         .frame(minHeight: minH, alignment: .top)

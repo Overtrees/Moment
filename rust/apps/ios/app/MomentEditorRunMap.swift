@@ -283,6 +283,19 @@ enum RunFormation {
             }
         }
 
+        /// 行末块：块间空白落点的锚（点行下缘 → 以本块
+        /// 调 focusBelowMd，与该块自身下缘点按同体）。
+        var lastBlock: BlockState? {
+            switch self {
+            case .run(let blocks):
+                return blocks.last
+            case .listRun(let host):
+                return host
+            case .single(let block):
+                return block
+            }
+        }
+
         /// 宽屏钳宽口径（blockColumn 现行判据）：
         /// 文本类（游程恒全员文本）/单块 isText 或
         /// quote 才钳 640；列表不钳。

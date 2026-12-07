@@ -786,18 +786,21 @@ struct MdPreviewView: View {
     }
 
     /// 顶层子块帧账（预览坐标系）：点按分工的
-    /// 几何单点——内容底缘 = 各子帧 maxY 最大
-    /// 值，落点在其下（盒内尾部空白带）归
-    /// below 路、在其上归 enter 路（设计
-    /// §5.6）。存量走 ObservableObject（本工
-    /// 具链无 @State 宏插件，CalloutState 同
-    /// 式）。
+    /// 几何单点——整盒高 boxH 与各子帧 maxY
+    /// （内容底缘）。判据自 2026-12-07 起与 Web 统一为
+    /// 「过半即下」（fix_md_below_mid_parity）：落点超过
+    /// 盒高一半 → below 路（下方一行行首）、否则回编辑态。
+    /// 旧口径为「超过内容底缘」（盒内尾部空白带才跳），
+    /// 与 Web 的 .md-hit 过半判相反，同一手势两端口径
+    /// 不一致（点块下半：Web 跳下一行、iOS 进编辑态）。
     @StateObject private var frameStore =
         FrameStore()
 
     private final class FrameStore:
         ObservableObject {
         @Published var frames: [Int: CGRect] = [:]
+        /// 整盒高（含内边距），点按过半判据的分母。
+        @Published var boxH: CGFloat = 0
     }
 
     var body: some View {
@@ -841,6 +844,15 @@ struct MdPreviewView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // 整盒高（含内边距）：过半判据的分母，与下方
+        // gesture 同一坐标系（.local 于本 contentShape）。
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { h in
+            if frameStore.boxH != h {
+                frameStore.boxH = h
+            }
+        }
         .coordinateSpace(name: "mdPreview")
         // P-06：预览内容保留子元素朗读、补「编辑」
         // 自定义动作（点按进编辑的无障碍等价路）。
@@ -850,17 +862,20 @@ struct MdPreviewView: View {
             editor.beginMdEdit(block)
         }
         .contentShape(Rectangle())
-        // 点按分工（设计 §5.6）：落点在渲染内
-        // 容上 → 回编辑态；落在内容底缘之下
-        // （盒内尾部空白带）→ focusBelowMd 下
-        // 方行首落点、MD 块保持渲染态。勾选钮
-        // 等子级 Button 自行消费、不达本手势。
+        // 点按分工（设计 §5.6，2026-12-07 与 Web 统一为
+        // 「过半」）：落点在盒高上半 → 回编辑态；下半 →
+        // focusBelowMd 下方行首落点、MD 块保持渲染态。
+        // 旧口径「超过内容底缘」只在盒内尾部留白时跳，
+        // 点块下半仍进编辑态，跨端不一致。勾选钮等子级
+        // Button 自行消费、不达本手势。
         .gesture(SpatialTapGesture().onEnded {
             value in
-            let contentBottom = frameStore.frames
-                .values.map(\.maxY).max()
-                ?? .infinity
-            if value.location.y > contentBottom {
+            let h = frameStore.boxH
+            let mid = h > 0
+                ? h / 2
+                : (frameStore.frames.values.map(\.maxY).max()
+                    ?? .infinity)
+            if value.location.y > mid {
                 editor.focusBelowMd(block)
             } else {
                 editor.beginMdEdit(block)
