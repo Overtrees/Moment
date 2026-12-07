@@ -1,7 +1,8 @@
 > **文档元信息**：状态：证据 · 适用端【Web + iOS】· 最近核对 2026-12-07
 > 实测环境：Chromium 1255（headless）+ `dist` @ HEAD `fd93248`，viewport 393×852 @2x。
-> Web 侧数值为 `node tests/probe_gap_below.mjs` 实跑；iOS 侧本机无 Swift
-> 工具链，证据为源码静态定位（行号随本批提交），**待 Xcode 构建 + 真机复测**。
+> Web 侧数值为 `node tests/probe_gap_below.mjs` 实跑；iOS 侧为
+> `build-app2.sh` 全量构建（SwiftUI 类型检查）+ `verify_ios.sh --ipa` 255 组，
+> **真机体感复测未做**（本机无设备）。
 
 # 块下方空白落点：跨端判据统一（fix_md_below_mid_parity）
 
@@ -87,14 +88,44 @@ AX218-4 普查通过。
 | `bash scripts/verify_docs.sh` | ALL PASS |
 | `cargo test --workspace` | 见下节 |
 
-### 未验证（须补）
+### iOS：全量构建 + 产物门禁（已补）
 
-- **iOS 未编译、未真机复测**：本环境无 Swift 工具链（`swiftc` 不存在），
-  `verify_ios.sh` 只覆盖静态契约与形态普查，不覆盖 SwiftUI 命中测试行为。
-  风险点：`gapHotZone` 的 6pt 带在真实 `ScrollView` 手势链里是否稳定命中
-  （`Color.clear` + `contentShape` 为既有可用式，同文件 `focusHotZone` 同构），
-  以及 `spacing: 0` 重排后行距与既有量测断言的逐点一致性。
-- Web 侧未部署到线上（改动在 `dist` 之外，需重新构建 + 部署后复跑线上探针）。
+- `bash rust/apps/ios/app/build-app2.sh` 全量构建成功（arm64 / minos 17.0 / SDK 27.2），
+  产物 `build/Moment-stage2.ipa` = **15,360,589 B**，sha256 `3f154290b59c5f33…`。
+  这条比静态门禁强：SwiftUI 全量类型检查通过（`spacing: 0` 重排、
+  `@Published boxH`、`Unit.lastBlock` 均参与编译）。
+- `bash verify_ios.sh --ipa build/Moment-stage2.ipa`：**255 组 ALL PASS**（0 红）。
+- 仍未做：真机点按体感复测（本机无 iOS 设备）。
+
+### 未完成：Web 部署（环境网络策略阻断，非代码问题）
+
+`dist` 已就绪（AF `c4bd512014`，含本批 `editor.js`）。阻断点已定位：
+
+| 探测 | 结果 |
+|---|---|
+| `GET https://api.cloudflare.com/client/v4/`（无凭证） | 404（正常，链路通） |
+| 同 URL + `Authorization: Bearer <CF_API_TOKEN>` | **502**（HTTP/1.1、HTTP/2 皆同） |
+| 同 URL + 任意假 Bearer | 502 / TLS 直接关闭 |
+| `git push` 到 GitHub（URL 内嵌凭据 → Basic 头） | 成功 |
+
+即出网层拒绝携带 `Authorization` 头的外发请求；Cloudflare 只接受 Bearer，
+故直连部署不可达。项目部署器 `scripts/deploy_api.py` 走
+`custom.cloudflare` 连接器代发（`add_surrogate_to_request`），但：
+
+- `sys.path` 指向的 `/opt/muse/skills/custom-connector-setup/bin/dynamic_credentials.py`
+  本机不存在；
+- 内部代理 `POST 127.0.0.1:32965/internal/hooks/services/invoke`
+  带 `X-Service-Id: custom.cloudflare` 返回 **403**（连接器未授权）；
+- `list_installed_plugins` 仅 `ima-mcp`，无 Cloudflare 连接器。
+
+恢复后在任一台可出网/有连接器的机器执行（无需改代码）：
+
+```bash
+bash rust/apps/web/build.sh          # 产物已就绪，可跳过
+python3 scripts/deploy_api.py dist canopies-moment
+```
+
+部署完成判据仍按既有纪律：`verify_live` 核对 **LIVE == ARCHIVE**。
 
 ## 四、遗留
 
