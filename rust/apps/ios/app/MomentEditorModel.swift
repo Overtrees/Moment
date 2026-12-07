@@ -621,9 +621,9 @@ final class EditorModel: ObservableObject {
                     let nm = library
                         .attachmentNames[fid]
                         ?? nodeName ?? fid
-                    if MemoItem.attIsImage(
+                    if attIsImage(
                         name: nm,
-                        type: library
+                        mimeType: library
                             .attachmentTypes[fid]) {
                         pfIds.append(fid)
                     }

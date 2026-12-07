@@ -134,7 +134,7 @@ struct AttachmentBlockView: View {
     /// 文件行名单（fid, 显示名）：名 = 清单名优先、
     /// 节点名兜底、再 fid（Web 文件行口径——清单是
     /// 文件名真值源，节点名是导入时的快照）。判图
-    /// 统一走 MemoItem.attIsImage（清单 MIME 优先、
+    /// 统一走 core attIsImage（清单 MIME 优先、
     /// 名扩展兜底，含 svg/avif）——旧本地扩展名表
     /// （缺 svg/avif、无 MIME 面）已退役。
     var files: [(String, String)] {
@@ -202,9 +202,9 @@ struct AttachmentBlockView: View {
                             // 判图走 attIsImage 单一口径
                             // （清单 MIME 优先、svg/avif
                             // 在名扩展集内）。
-                            if MemoItem.attIsImage(
+                            if attIsImage(
                                 name: name,
-                                type: library
+                                mimeType: library
                                     .attachmentTypes[fid]) {
                                 editor.presentImagePage(
                                     fileId: fid,

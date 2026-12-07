@@ -345,7 +345,7 @@ extension PdfDrawFlow {
     /// 链接注释登记（§三.3）：rect 为页坐标
     /// （左上原点、y 向下，与绘制同口径），
     /// 登记于当前页。仅 http(s) 白名单受理
-    /// （ExportURLGuard.safeHttp 单点 + scheme
+    /// （core safeHttpUrl 单点 + scheme
     /// 收紧，与快照 linkCardHTML 同判；mailto
     /// /相对链不登记——快照打印面同不成行，
     /// 对账登记于 plan）。单栏/合并直绘即时
@@ -355,7 +355,7 @@ extension PdfDrawFlow {
     /// 卡矩形调用本点；行内 .link run 由
     /// drawRunDecorations 同遍调用。
     func registerLink(url: String, rect: CGRect) {
-        let safe = ExportURLGuard.safeHttp(url)
+        let safe = safeHttpUrl(url: url)
         let low = safe.lowercased()
         guard low.hasPrefix("http://")
                 || low.hasPrefix("https://"),
@@ -391,7 +391,7 @@ extension PdfDrawFlow {
     /// （调用方走占位面，劣化形态 = 阶段一）。
     func prefetchedImage(url: String) -> UIImage? {
         if let img = prefetched[url] { return img }
-        let safe = ExportURLGuard.safeImage(url)
+        let safe = safeImageUrl(url: url)
         return safe.isEmpty ? nil : prefetched[safe]
     }
 
@@ -603,7 +603,7 @@ final class PdfMathCache {
 
 /// URL 图有界异步预取（plan §三.2）：生成前
 /// 后台取图、渲染回主线程，接口形态不变。
-/// 纪律：仅 ExportURLGuard 白名单 http(s)
+/// 纪律：仅 core safeHttpUrl 白名单 http(s)
 /// 图（图片块/gallery 项/卡封面同一池、按
 /// safe URL 去重；已有本地文件条目者不取
 /// ——快照 imgHTML 文件优先同判）；单项超
@@ -630,7 +630,7 @@ enum PdfDrawPrefetch {
             guard let raw, !raw.isEmpty else {
                 return
             }
-            let safe = ExportURLGuard.safeImage(raw)
+            let safe = safeImageUrl(url: raw)
             let low = safe.lowercased()
             guard low.hasPrefix("http://")
                     || low.hasPrefix("https://")

@@ -654,7 +654,7 @@ enum UITestScenarioMediaConvergence {
     /// 删除例·封面顺位（定案改判，fix_cover_
     /// register_forensics 报告 §五）：删首图
     /// 块后，封面按定案派生顺位——文档序 DFS、
-    /// image 的 URL 过 safeCoverURL 白名单
+    /// image 的 URL 过 core safeImageUrl 白名单
     /// （与 Web cover_in_node 单一口径，
     /// AUD-A-01），URL 图块在文档序先于
     /// imgTextCard，故封面顺位至 URL 而非

@@ -57,9 +57,9 @@ enum ExportChrome {
     static func avatarMarkup(
         _ ctx: ExportContext) -> String {
         if let u = ctx.avatarDataURL {
-            let safe = ExportURLGuard.safeImage(u)
+            let safe = safeImageUrl(url: u)
             if !safe.isEmpty {
-                return "<img src=\"\(ExportEsc.attr(safe))\""
+                return "<img src=\"\(escapeAttr(text: safe))\""
                     + " alt=\"avatar\">"
             }
         }
@@ -85,7 +85,7 @@ enum ExportChrome {
         let shown = full.unicodeScalars.count > 10
             ? scalarPrefix(full, 10) + "…" : full
         return """
-        <header class="moment-export-header" aria-label="\(ExportEsc.attr(Lang.t("export.header_aria")))" style="height:var(--header-h)"><span class="moment-export-control moment-export-back" aria-hidden="true">\(backMarkup)</span><div class="moment-export-dock"><div class="moment-export-avatar">\(avatarMarkup(ctx))</div><div class="moment-export-title-pill"><h1 class="note-title" title="\(ExportEsc.attr(full))">\(ExportEsc.text(shown))</h1><div class="moment-export-meta">\(ExportEsc.text(ctx.subtitle))</div></div></div><span class="moment-export-control moment-export-more" aria-hidden="true">\(dotsMarkup)</span></header>
+        <header class="moment-export-header" aria-label="\(escapeAttr(text: Lang.t("export.header_aria")))" style="height:var(--header-h)"><span class="moment-export-control moment-export-back" aria-hidden="true">\(backMarkup)</span><div class="moment-export-dock"><div class="moment-export-avatar">\(avatarMarkup(ctx))</div><div class="moment-export-title-pill"><h1 class="note-title" title="\(escapeAttr(text: full))">\(escapeText(text: shown))</h1><div class="moment-export-meta">\(escapeText(text: ctx.subtitle))</div></div></div><span class="moment-export-control moment-export-more" aria-hidden="true">\(dotsMarkup)</span></header>
         """
     }
 

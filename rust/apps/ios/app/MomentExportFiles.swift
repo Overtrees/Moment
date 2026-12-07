@@ -148,47 +148,20 @@ enum ExportFiles {
     }
 }
 
-/// 导出格式工具（Web formatBytes / export_filename
-/// 口径）。
+/// 导出格式工具（Phase 3 A3 单源适配）：规则在
+/// core format_bytes / export_filename，经 FFI
+/// 消费；负字节防御与未命名回退词（当下语言
+/// editor.untitled，与呈现标题同源）留本适配层。
 enum ExportFormat {
     static func bytes(_ n: Int) -> String {
-        if n < 1024 { return "\(n) B" }
-        if n < 1024 * 1024 {
-            return String(format: "%.1f KB",
-                          Double(n) / 1024.0)
-        }
-        return String(format: "%.1f MB",
-                      Double(n) / (1024.0 * 1024.0))
+        if n < 0 { return "\(n) B" }
+        return formatBytes(bytes: UInt64(n))
     }
 
-    /// 导出文件名（Web export_filename 口径：非法
-    /// 字符转 _、去尾部点/空格、按 UTF-16 码元截
-    /// 80、空回退未命名文案——回退走当下语言未命
-    /// 名键，与呈现标题同源）。
     static func fileName(title: String,
                          ext: String) -> String {
-        var base = title.trimmingCharacters(
-            in: .whitespacesAndNewlines).map { c -> Character in
-            if "\\/:*?\"<>|".contains(c)
-                || c.unicodeScalars.contains(
-                    where: { $0.value < 0x20 }) {
-                return "_"
-            }
-            return c
-        }
-        while base.last == "." || base.last == " " {
-            base.removeLast()
-        }
-        var units = 0
-        var out = ""
-        for c in base {
-            let w = String(c).utf16.count
-            if units + w > 80 { break }
-            units += w
-            out.append(c)
-        }
-        let name = out.isEmpty
-            ? Lang.t("editor.untitled") : out
-        return "\(name).\(ext)"
+        exportFilename(
+            title: title, ext: ext,
+            fallback: Lang.t("editor.untitled"))
     }
 }

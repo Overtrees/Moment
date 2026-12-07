@@ -34,7 +34,7 @@ enum ExportHtml {
             + ";--page-bg:\(ctx.pageBgCSS)"
         return """
         <!doctype html>
-        <html lang="\(ExportEsc.attr(ctx.langCode))" data-export-theme="\(mode)" style="\(ExportEsc.attr(root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(ExportEsc.text(ctx.displayTitle))</title><style>:root{\(root)}
+        <html lang="\(escapeAttr(text: ctx.langCode))" data-export-theme="\(mode)" style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: ctx.displayTitle))</title><style>:root{\(root)}
         \(ExportTheme.css)</style></head><body style="background-color:\(ctx.pageBgCSS);color:var(--text-main)"><div class="moment-export-page">\(ExportChrome.backgroundLayer(ctx))<main class="moment-export-shell">\(ExportChrome.header(ctx))<div class="editor-body">\(bodyContent(ctx: ctx))</div></main></div></body></html>
         """
     }
@@ -101,7 +101,7 @@ enum ExportHtml {
         }.joined(separator: "\n")
         return """
         <!doctype html>
-        <html lang="\(ExportEsc.attr(first.langCode))" data-export-theme="\(mode)" style="\(ExportEsc.attr(root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(ExportEsc.text(first.displayTitle))</title><style>:root{\(root)}
+        <html lang="\(escapeAttr(text: first.langCode))" data-export-theme="\(mode)" style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: first.displayTitle))</title><style>:root{\(root)}
         \(ExportTheme.css)
         \(sectionCSS)</style></head><body style="background-color:\(first.pageBgCSS);color:var(--text-main)"><div class="moment-export-merged">\(sections)</div></body></html>
         """
