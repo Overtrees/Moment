@@ -1,58 +1,11 @@
 #!/usr/bin/env bash
-# Mynote Rust Web 静态一致性检查（轻量「原版 verify 等价」）：
-# 不起浏览器，只核对源码与构建产物的结构性不变量——
-#   1) 五个语言包键集完全一致；
-#   2) 样式四模块齐全，且 main.rs 的 include_str! 拼接顺序
-#      字符串中不得再出现已移除概念的词表（见下方第 5 节
-#   7) i18n 深检：同一键的 {占位符} 集合五包必须齐平
-#      字节不得超过预算（见第 8 节常量与依据注释）。
-#      栈式快照交接已整套退役——styles 不得再有
-#      .page-leaving 规则、main.rs 不得再有
-#      page-leaving 渲染串；全部 on_back 必须经
-#      （TRANS … -> committed）必须在场。行为侧由
-#      probe_page_transitions ⑤⑥⑦ 段守（见 TESTING.md）。
-#      .editor-stage.leaving 不得含 position:fixed（须在
-#      流内）；main.rs 列表渲染分支必须以
-#      不得回归（行为侧由 probe_page_transitions 的防
-#      回归判据组（串行同帧语义）守，见 TESTING.md）。
-#      的 @keyframes sheetIn 规则块内不得出现 transform
-#      声明（进场只许 opacity 淡入）；.backup-modal 的
-#      animation 声明必须仍指向 sheetIn（防整条动画被
-#      入/LBX 打点已整删，代码与注释均不得复现）。
-#      机制统一）：index.html 外壳救援面板不得再自成
-#      一套——(i) 遮罩 #mn-rescue 必须 transparent（与
-#      刻各一）；(ii) 面板卡底色必须与确认弹窗底
-#      玻璃值）同序同值复刻（用户 2026-11-24 改判：
-#      --motion-sheet 同口径），关键帧块内不得有
-#      （.backup-toast）逐值对齐（用户 2026-11-24
-#      外壳不得靠应用全局 * 规则兜底 tap 透明。
-#      CORE 注入串在位、消费面调用点不得再直引 idb 存
-#      （MD 双态整替真型产出，判据面归 §83/§84）。
-#      块的存活只许经 model.rs 的 outside_survives 契约
-#  21) 浅色默认背景同源锁（2026-11-28 裁定；启动面
-#      editor.rs effective_bg 字面量）必须与令牌值恒
-#      根值（静息值与令牌恒等在本节对账）；旧值
-#      #f2f2f7 在 styles 全域零残留、index.html 只许
-#      JS 与 wasm 必须内容寻址命名（指纹 AF = 两件内容
-#      零残留；dist/_headers 必须给两件指纹资产与
-#      /snippets/* 恰三条 immutable 长缓存规则且不得
-#      源码的指纹缓存优先分支必须在网络优先分支之前；
-#      的 lto/codegen-units/strip 三键形态不得漂移。
-#      三档罩层级联 = 用户再改判透出值（三档统一
-#      HTML 转义只许 core escape_text/escape_attr（本地
-#      MIME 查询只许 blocks::att_type_in_manifest；
-#      B-3 分享/下载链只许 share 模块（js_error_name
-#      恰一、JS-eval 分享串零残留）；B-4 时间基础只许
-#      sides，2026-11-28）：救援普查 §3 登记的层外同病
-#      两侧不得再写死 px——贴边条/横幅两侧须
-#      红。编号说明：本线自带 §25，0.9.69 合并时
-#      §24–§28 先到、本节顺延改号 §29。行为侧由
-#      tests/probe_safearea.mjs seg_float_safearea 守（波次2 三支合一，tree 刘海视口
-#      自带 §26，0.9.70 合并时 §24–§31 先到、本节顺延
-#      改号 §32）：顶行横向 inset 变量对（--editor-top-
-#      seg_editor_toprow_safearea 守（波次2 合并）（tree Chromium 横竖屏）。
-# - 任何文案变更必须五个语言包同提交：键齐平只是底线，
-# 用法：bash scripts/verify_rustweb.sh [dist 目录]
+# Mynote Rust Web 静态一致性门（不起浏览器）：核对源码与 dist 产物的结构不变量，
+# §1–§88 逐节判据见各节标题与 ✓/✗ 行；行为侧判据归 tests/probe_* 与 l1_manifest。
+# 口径（Phase2/W-d C 档）：文本锁优先转集合恒等/令牌普查——命中集须与登记集
+# 全等，登记集变更须与产品变更同批改判并注血统；精确计数只留单点定义类。
+# 不削弱面：退役零残留、密钥、卡块、体积帽（§8）、i18n 恒等（§1/§7）；
+# §83/§84/§87/§88 编辑会话与横幅/C2 锁只读不改判据。沿革细节归 docs/reports/。
+# 文案变更须五语言包同提交。用法：bash scripts/verify_rustweb.sh [dist 目录]
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WEB="$ROOT/rust/apps/web"
@@ -60,9 +13,10 @@ DIST="${1:-$WEB/dist}"
 FAIL=0
 ok()   { echo "✓ $1"; }
 bad()  { echo "✗ $1"; FAIL=1; }
+gate() { "$@" || FAIL=1; }  # python 节统一出口：非零即整门红
 
 # --- 1) 语言包键集一致 ---
-python3 - "$WEB/lang" <<'PYEOF'
+gate python3 - "$WEB/lang" <<'PYEOF'
 import json, sys, pathlib
 lang = pathlib.Path(sys.argv[1])
 packs = {}
@@ -77,7 +31,6 @@ if bad:
     sys.exit(1)
 print(f"✓ 语言包键集一致：{len(names)} 包 × {len(base)} 键")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 2) 样式五模块齐全 + 拼接顺序 ---
 # 改判（slim/wasm-equal-cut）：装载经 build.rs 的 OUT_DIR 剥注释
@@ -124,7 +77,7 @@ fi
 # 词表维护处：概念被移除时把特征词加进 RESIDUE_WORDS。
 # 注意：裸词 "Drive" 不入表——backup.icloud_note 里的
 # "iCloud Drive" 是现行有效文案（用户拍板保留的静态说明行），
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import json, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 RESIDUE_WORDS = ["谷歌", "Google", "谷歌云", "云端同步", "云同步"]
@@ -174,14 +127,13 @@ if hits:
     sys.exit(1)
 print("✓ 残留扫描：五包值 + 设置/备份源码字符串无已移除概念残留")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 6) 标题面构造门禁（标题胶囊全面重构后立） ---
 # 6a) 标题面禁内距左右分写：标题的左右对称由「padding-
 # inline 单值」构造保证，控制器源码（title.rs /
 # title_controller.rs）与标题 CSS 规则里不得出现
 # 行注释后）不得再出现——出现即说明旧写者被带回。
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
 hits = []
@@ -224,7 +176,6 @@ if hits:
     sys.exit(1)
 print("✓ 标题门禁：标题面无内距分写、旧标题桥符号零残留")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 7) i18n 深检：占位符一致 / 僵尸键 / 重复键（硬门禁）+ 疑似漏译（警告） ---
 # 7d) 重复键（2026-12-07 卫生清零立）：JSON 后值覆盖使重复
@@ -242,12 +193,19 @@ else
   [ $? -ne 0 ] && FAIL=1
 fi
 
-# --- 8) dist 体积预算门（批 13 P-D4，只落门禁不切构建） ---
-# 预算依据：构建 cf1420c69b 实测 dist 总计 4,821,730 B、
-# wasm 3,402,741 B，预算取实测 +5% 取整。体积结构性下降的
-# 两项已登记待启用（本批不切换）：① build.sh 加 wasm-opt
+# --- 8) dist 体积预算门（体积帽，只落门禁不切构建） ---
+# 预算 = 最近实测 + 小余量取整（2026-12-07 C2：主 wasm 实测 4,437,064 B，
+# 预算 4,440,064 B；增量归因 core 世代机+队列适配+失败用户面+Diag 行）。
+# 规则：升级工具链/功能增量须同笔按实测重定预算并注归因，不许以放宽
+# 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
+# 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4460544
+WASM_BUDGET=4465932
+# 2026-12-08 W-b 合流 main 0731cf6 续更：合流构建实测
+# 主 wasm 4,462,932 B，超 W-b 预算 4,460,544 B 共
+# 2,388 B；增量归因 main 侧 W1 编辑会话/存量红修复
+# 与 W-b 附件回收叠加（W-b 单侧实测 4,457,653 B，
+# 合流增量 5,279 B）。预算取实测 +3,000 B。
 # 2026-12-07 W-b 附件孤儿回收续更：实测主 wasm
 # 4,457,653 B，超旧预算 4,440,064 B 共 17,589 B；
 # 归因 = 对账判据整替（真源引用集/双读回收）+ 会话
@@ -273,12 +231,6 @@ WASM_BUDGET=4460544
 # fix_ci_red_0969.md）；今后升级工具链须同笔按实测
 # 重定本预算，不许以放宽预算吸收编译器漂移。
 SQLITE_DIST_ALLOWANCE=2365536
-# 2026-11-25 无痕被挡根治批续更：Worker 侧步位分类与
-# 默认池探用使 dist 总计较阻断批实测 8,040,331 B 增长
-# 56,696 B（实测 8,097,027 B；主 wasm 增量已计入主预算
-# 续更，余为 Worker wasm 与胶水增长），逐项可归因；增量
-# 2026-11-25 瘦身批续记：图标单源化启用——manifest/index/
-# 携带 1.25 MB 原图，总体积只降不升，预算上限不变。
 if [ -d "$DIST" ]; then
   if [ -d "$DIST/storage-worker" ]; then
     DIST_BUDGET=$((DIST_BUDGET + SQLITE_DIST_ALLOWANCE))
@@ -304,7 +256,7 @@ fi
 #   (i) .editor-stage.leaving 规则不得含 position:fixed
 #       ——离页编辑器必须在流内以当前页身份出场；
 #   (ii) main.rs 列表渲染分支必须以 editor_slot.is_none()
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -329,7 +281,6 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 10) 备份确认底表进场无位移静态锁（sheetIn 去位移后立） ---
 # sheetIn 原 from 带 translateY(20px) 位移：该 transform
@@ -339,7 +290,7 @@ PYEOF
 #   (i) @keyframes sheetIn 规则块内不得出现 transform
 #       声明——进场只许 opacity 淡入；
 #   (ii) .backup-modal 的 animation 声明必须仍指向
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -385,13 +336,12 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 11) 根色写入收口静态锁（2026-11-24 图片页化后改） ---
 # 根色写入只经 main.rs 的唯一写者；editor 侧两处先行写入
 # （换色 apply_bg_color、scheme 分支）是既定形态——先行值
 # = effective_bg 直算（派生已退化为页面状态纯函数、
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -420,7 +370,6 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 12) 页面过渡统一机制静态锁（2026-11-24 顶栏根治） ---
 # 全应用页面过渡只有一套机制（diagnose_settings_topbar
@@ -433,7 +382,7 @@ PYEOF
 #       与 fn go_back 必须在场（提交普查不得静默退化）；
 #       计 D-1，diagnose_transition_consistency.md）：
 #       径）；main.rs 不得再有根层落点形态（根 div 以
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -481,7 +430,6 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 13) 救援层呈现收敛静态锁（2026-11-24 救援层与现行机制统一） ---
 # 救援层在 index.html 外壳内联、与应用解耦（应用死了也
@@ -493,7 +441,7 @@ PYEOF
 #       础与降级段 none，2026-11-25 用户指示卡补模
 #   (iii) 卡的 animation 必须指向 mnRescueIn 且时长
 #   (iv) @keyframes mnRescueIn 块内不得有 transform
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -823,13 +771,14 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 14) 桥 JS 语法门（批 14 P-D5 合流项） ---
 # editor.js 经 include_str! 编译期装载（bridge.rs），
 # Rust 侧只当字符串、语法错 cargo 不拦；本节以
 # node --check 作唯一语法门。node 不在 PATH 时打印
-JS_FILE="$WEB/src/editor/js/editor.js"
+JS_DIR="$WEB/src/editor/js"
+JS_FILE="$(mktemp --suffix=.js)"
+cat "$JS_DIR/core.js" "$JS_DIR/selection.js" "$JS_DIR/md-session.js" "$JS_DIR/canvas.js" "$JS_DIR/apply.js" "$JS_DIR/drag.js" > "$JS_FILE"
 if command -v node >/dev/null 2>&1; then
   if node --check "$JS_FILE" 2>/dev/null; then
     ok "桥 JS 语法门：editor.js node --check 通过"
@@ -1006,11 +955,16 @@ PB_DARK=$(echo "$PB_VALUES" | sed -n '2p')
 [ "${PB_DARK^^}" = "#000000" ] || bad "根令牌 --primary-bg 深色值应保持 #000000（现 $PB_DARK）"
 EDTOK=$(grep -oE '\--color-editor-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 [ "${EDTOK^^}" = "${PB_LIGHT^^}" ] || bad "编辑器令牌 --color-editor-bg 应与 --primary-bg 同值（现 $EDTOK vs $PB_LIGHT）"
-grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色默认字面量应为 #DAE3F0"
+EDBG=$(sed -n '/fn effective_bg/,/^}/p' "$WEB/src/editor.rs" | grep -oE '"#[0-9A-Fa-f]{6}"' | tr -d '"' | tr 'a-f' 'A-F' | sort | tr '\n' ' ')
+[ "$EDBG" = "${PB_DARK^^} ${PB_LIGHT^^} " ] || bad "editor.rs effective_bg 默认色集（$EDBG）应与令牌 --primary-bg 深/浅恒等（$PB_DARK $PB_LIGHT）"
 # 开屏面（fix_web_splash_single_color 改判）：根页面色 = 单色归根段 body——index 根段 body background-color 浅 #1462C4 / 深色 media 内 #131315（splash.rs 单色常量单源、gen-index --check 逐值对账）；html 不带任何 background 声明（传播门开）；SVG 只承载 fg（场形态零在位）；cover 声明在位（fixed inset:0 视口锚前提）；边缘条整套退役零残留。
 grep -q 'id="mn-splash-static"' "$WEB/index.html" || bad "index 应含静态开屏片段 #mn-splash-static（背板首帧 = 开屏 fg SVG）"
-grep -q 'body { background-color: #1462C4; }' "$WEB/index.html" || bad "index 根段 body 背景色应为开屏单色 #1462C4（浅，splash.rs 常量单源）"
-grep -q 'body { background-color: #131315; }' "$WEB/index.html" || bad "index 根段深色 body 背景色应为开屏单色 #131315（深，splash.rs 常量单源）"
+for pair in "SPLASH_COLOR_LIGHT 浅" "SPLASH_COLOR_DARK 深"; do
+  set -- $pair
+  C=$(grep -oE "$1: &str = \"#[0-9A-Fa-f]+\"" "$WEB/src/splash.rs" | grep -oE '#[0-9A-Fa-f]+')
+  [ -n "$C" ] && grep -q "body { background-color: $C; }" "$WEB/index.html" \
+    || bad "index 根段 body 背景色应与 splash.rs $1 单源恒等（$2，现 $C）"
+done
 NFIELD=$(grep -c 'mn-splash-field' "$WEB/index.html")
 [ "$NFIELD" -eq 0 ] || bad "index 不得含场形态 mn-splash-field（场已退出 SVG、根色归 body 单色；现 $NFIELD 处）"
 grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则应已退役（交接改 apply_root_bg 内联 background-image:none 同拍，feat_web_splash_rust_page）"
@@ -1052,7 +1006,7 @@ NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
 # js/wasm 网络优先——每次冷启都把 4MB wasm 押在网络上，
 # 慢/不稳链路下启动被下载时长绑架（量测见报告）。根治
-python3 - "$DIST" "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$DIST" "$WEB" "$ROOT" <<'PYEOF'
 import hashlib, pathlib, re, sys
 dist, web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
 fail = []
@@ -1121,13 +1075,12 @@ for m in fail: print("✗ " + m)
 if fail: sys.exit(1)
 print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 指纹分支在先、构建口径三键在位")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
 # 定案见 docs/archive/gallery/fix_web_gallery_add.md（添加 machinery 完
 # 好、唯一触发点曾被空态门死；三 input 选后复位）与
 # docs/archive/gallery/fix_web_gallery_add_bar.md（追加入口改判：格网
 BLK="$WEB/src/blocks.rs"
-EJS="$WEB/src/editor/js/editor.js"
+EJS="$JS_FILE"
 OPS="$WEB/src/editor/ops.rs"
 LAY="$WEB/src/editor/layers.rs"
 EDC="$WEB/styles/editor.css"
@@ -1246,7 +1199,7 @@ fi
 #       不得再现 diag-capsule；
 #       不得再现 flex-wrap；
 #       （与点入 req 同 a——计数与当日明细恒等）；
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -1330,12 +1283,14 @@ for row in ('(9999,"9999")', '(10000,"10.0k")',
 if not fail:
     print("✓ §26 日期卡片锁 (v)：count_label 单点同式、边界测试表在位")
 sys.exit(1 if fail else 0)
+PYEOF
+# 注：此处 PYEOF 曾缺失，§27 整节被 §26 的 sys.exit 吞掉从未执行（Phase2/W-d 修复激活）。
 
 # --- 27) 补丁债批五·Web 收口单点锁（2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊先到、本节改号 §27） ---
 # 五项逐字重复的归属单点 + 旧份零残留。期望全部来自
 # 总账登记的单点归属（docs/reports/audit_patch_debt.md
 # B-1/B-2/B-3/B-4/B-9），非被测代码自产；任一旧份回潮
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 src = web / "src"
@@ -1459,7 +1414,6 @@ for m in fail: print(f"✗ {m}")
 if fail: sys.exit(1)
 print("✓ Web 收口单点锁（批五）：B-1 转义、B-2 清单 MIME、B-3 分享/下载、B-4 时间基础、B-9 对账哈希单点在位、旧份零残留")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 28) 图文卡满宽 + SVG 解码锁（fix_web_imgtext_fill，2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊/§27 批五先到、本节改号 §28） ---
 # 与原生统一口径（fix_imgtextcard_fill_corners）：卡满宽须是
@@ -1485,7 +1439,7 @@ grep -q 'pub fn is_svg' "$ISZ" || bad "imgsize.rs 缺 is_svg 嗅探单点"
 # 病面：浮动条/横幅类两侧写死 px，横屏条端钻挖孔区。
 # 本节逐面锁公式在位 + 写死零残留（按规则块作用域提取、
 # §13 (vii) 守，不在本节面内。行为侧 probe_float_
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
@@ -1552,7 +1506,6 @@ else:
 
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 30) 编辑态选图换面锁（fix_card_edit_image_transitions，2026-11-28） ---
 # Web 换图陈旧根治（原 probe_card_edit_swap 逐帧实证，波次2 退役：旧形态
@@ -1571,15 +1524,13 @@ OPSX="$WEB/src/editor/ops.rs"
 # BlobMedia 此前每次挂载恒回 IDB 取字节、新铸 Blob
 # URL：进入/重进含图备忘首帧恒占位（.atomic-
 # placeholder 或无 src 的预留 img）、图随后才到，
-python3 - "$BLKC" <<'PYEOF'
+gate python3 - "$BLKC" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 fail = False
 
 def bad(msg):
-    global fail
-    print("✗ 图片直达缓存锁：" + msg)
-    fail = True
+    global fail; fail = True; print("✗ 图片直达缓存锁：" + msg)
 
 if "static MEDIA_URL_CACHE" not in src:
     bad("MEDIA_URL_CACHE 未定义")
@@ -1606,14 +1557,13 @@ if not fail:
     print("✓ 图片直达缓存锁：(fid, gen) 缓存 + 同步种子 + 探查先行 + 成功回填")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 32) 编辑器顶行簇安全区派生静态锁（fix_web_editor_toprow_safearea；节号沿革：本线自带 §26，0.9.70 合并时 §24–§31 先到、本节改号 §32） ---
 # 定案见 docs/reports/fix_web_editor_toprow_safearea.md：顶行三面
 # （fab 左右 / 菜单+导出面板右 / 标题坞预留）原各写死 16/62、
 # 横屏不消费安全区（浮动面线报告 §5 表外登记的耦合簇）。本节
 # 锁：① 变量对在 tokens.css 恰一定义、值形态恒等、其余三样式
-python3 - "$WEB/styles" <<'PYEOF'
+gate python3 - "$WEB/styles" <<'PYEOF'
 import re, sys, pathlib
 sty = pathlib.Path(sys.argv[1])
 def load(n):
@@ -1675,7 +1625,6 @@ if errs:
     sys.exit(1)
 print('✓ 编辑器顶行簇派生锁：inset 变量对单点定义、三面消费全走派生、簇内写死零残留')
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 33) 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color，2026-11-29） ---
 # 口径：卡类块一切未成图/未填内容呈现面恒引卡面同一变量
@@ -1683,7 +1632,7 @@ PYEOF
 # 锁机制不锁文本：逐面断言 background 变量身份 + 旧供色
 # 令牌定义两态同删。负对照：任一面改回旧变量须恰红本节。
 echo "§33 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color；fix_image_card_face_delta 补入第八面 .atomic-placeholder——初版七面普查同漏此面，Web 本已同引卡面变量、本次只补锁）"
-python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
+gate python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
 import re, sys, os
 d = sys.argv[1]
 ed = open(os.path.join(d, "editor.css"), encoding="utf-8").read()
@@ -1731,7 +1680,6 @@ if errs:
     sys.exit(1)
 print("✓ §33 占位面供色单点：八面同引 --glass-content-bg、旧供色零残留、骨架线条分工在位、--fill-subtle-2 退役清零")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 34) 复合卡图/文接缝分割线锁（fix_card_zone_divider，2026-11-29） ---
 # 口径：复合卡（图文卡/图文行/链接·音乐骨架）无图态在既有
@@ -1739,7 +1687,7 @@ PYEOF
 # 单点；以 inset 阴影绘、不入布局占位；成图态无线（wrap/
 # 逐字在位；任一摘除/改色须恰红本节（负对照）。
 echo "§34 复合卡图/文接缝分割线锁（fix_card_zone_divider）"
-python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
+gate python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
 import sys, os
 d = sys.argv[1]
 ed = open(os.path.join(d, "editor.css"), encoding="utf-8").read()
@@ -1760,7 +1708,6 @@ if errs:
     sys.exit(1)
 print("✓ §34 接缝分割线三面在位：图文卡横线/图文行竖线/骨架封面线、--border-color 单点、inset 不入布局、成图态构造无线")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 35) 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive，2026-11-29；节号沿革：本线自带 §34，0.9.73 组版三节同号顺号为 §35——分割线留 §34、封面 §36） ---
 # 口径：文末原子集以原版 init 口径为规格源（原版 editor.js:428
@@ -1769,7 +1716,7 @@ PYEOF
 # 解析成员集，与本节独立登记集三方互比恒等；任一端增删一成员
 # swiftc 实跑派生集）。负对照：两端各改一成员须恰红。
 echo "§35 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive）"
-python3 - "$ROOT/rust/apps/web/src/editor/model.rs" "$ROOT/rust/apps/ios/app/MomentBlockKind.swift" <<'PYEOF'
+gate python3 - "$ROOT/rust/apps/web/src/editor/model.rs" "$ROOT/rust/apps/ios/app/MomentBlockKind.swift" <<'PYEOF'
 import re, sys
 web_src = open(sys.argv[1], encoding="utf-8").read()
 swift_src = open(sys.argv[2], encoding="utf-8").read()
@@ -1804,22 +1751,19 @@ if errs:
 print("✓ §35 文末原子集两端恒等：Web TRAIL_END_ATOMIC == 原生 "
       "BlockKind.trailEnd == 登记集（8 成员）")
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 
 # --- 36) 列表封面并入共享媒体管线锁（feat_home_b_tuning_coverimg，承 §31 与 fix_image_card_skeleton_flash 留账 3；节号沿革：本线自带 §34，0.9.73 组版三节同号顺号为 §36——分割线留 §34、原子集 §35） ---
 # CoverImg 此前自立管线：信号恒空起步、每次挂载自
 # 行取字节新铸 URL、不入 MEDIA_URL_CACHE——列表重
 # 呈封面必先出 .img-cover 空占位、图随后替换（与编
-python3 - "$WEB/src/list.rs" <<'PYEOF'
+gate python3 - "$WEB/src/list.rs" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 fail = False
 
 def bad(msg):
-    global fail
-    print("✗ 封面并入管线锁：" + msg)
-    fail = True
+    global fail; fail = True; print("✗ 封面并入管线锁：" + msg)
 
 a = src.find("pub(crate) fn CoverImg(")
 b = src.find("/// 标签 chips", a)
@@ -1852,22 +1796,19 @@ if not fail:
     print("✓ 封面并入管线锁：同步种子 + 探查先行 + 成功回填 + fid 反应式；D-21 语义（闸门/typed/重试）保留")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 37) 首帧种子渲染体咨询锁（fix_web_firstframe_sync_seed，2026-11-29） ---
 # §31/§36 的同步种子只在信号初值（钩子创建时的
 # 一次性快照）与 effect（渲染提交后经 queue_
 # effect 才跑）两处咨询 MEDIA_URL_CACHE：页面过
-python3 - "$BLKC" "$WEB/src/list.rs" <<'PYEOF'
+gate python3 - "$BLKC" "$WEB/src/list.rs" <<'PYEOF'
 import sys
 blk = open(sys.argv[1], encoding="utf-8").read()
 lst = open(sys.argv[2], encoding="utf-8").read()
 fail = False
 
 def bad(msg):
-    global fail
-    print("✗ 首帧种子渲染体咨询锁：" + msg)
-    fail = True
+    global fail; fail = True; print("✗ 首帧种子渲染体咨询锁：" + msg)
 
 KEY = "cached_media(&file_id, *gen.peek())"
 
@@ -1911,78 +1852,59 @@ if not fail:
     print("✓ 首帧种子渲染体咨询锁：两消费点种子+渲染体双咨询、咨询点在帧决定点")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 
-# --- 38) 字重两档普查锁（feat_font_weight_system_two_grade，2026-11-29；用户裁定全局字重只留系统正常/粗体两档、与原生 [94] FW94 两端同义） ---
-# 组版 0.9.74 顺号沿革：本节落线时编号 §37（报告中称 FW37），
-# 与首帧线 §37（首帧种子渲染体咨询锁）撞号；组版对账裁定首
-# 帧节保留 §37、本节顺延 §38（FW37 → FW38），判定逻辑不变。
-echo "§38 字重两档普查锁（feat_font_weight_system_two_grade）"
-python3 - "$WEB" <<'PYEOF'
-import re, sys, os
-web = sys.argv[1]
-fail = False
-def bad(msg):
-    global fail
-    print("✗ §38 " + msg)
-    fail = True
-tok = open(os.path.join(web, "styles/tokens.css"), encoding="utf-8").read()
-if tok.count("--font-weight-normal: 400;") != 1:
-    bad("tokens --font-weight-normal 定义 != 1")
-if tok.count("--font-weight-bold: 700;") != 1:
-    bad("tokens --font-weight-bold 定义 != 1")
-styles = {}
-for name in ("base.css", "editor.css", "panels.css"):
-    styles[name] = open(os.path.join(web, "styles", name), encoding="utf-8").read()
-for name, css in styles.items():
-    nums = re.findall(r"font-weight:\s*[0-9]", css)
-    want = 0
-    if len(nums) != want:
-        bad("%s 裸数字 font-weight %d 处（应 %d，中间档零残留、.att-name 例外已退役）" % (name, len(nums), want))
-ed = styles["editor.css"]
-i = ed.find(".att-name")
-seg = ed[i:i + 400] if i >= 0 else ""
-if "font-weight: var(--font-weight-bold)" not in seg:
-    bad(".att-name 未经 bold 变量单点（终裁归粗体）")
-if "font-weight: 500" in ed:
-    bad(".att-name 500 残留")
-bold_refs = sum(css.count("font-weight: var(--font-weight-bold)") for css in styles.values())
-normal_refs = sum(css.count("font-weight: var(--font-weight-normal)") for css in styles.values())
-if bold_refs < 50:
-    bad("bold 变量消费 %d 处（<50，收口回潮）" % bold_refs)
-if normal_refs < 3:
-    bad("normal 变量消费 %d 处（<3，收口回潮）" % normal_refs)
-html = open(os.path.join(web, "index.html"), encoding="utf-8").read()
-vals = re.findall(r"font-weight:\s*([0-9]+)", html)
-if any(v not in ("400", "700") for v in vals) or len(vals) != 7:
-    bad("index.html 救援壳字重非两档或总数漂移：%s" % vals)
-for root, _dirs, fnames in os.walk(os.path.join(web, "src")):
-    for fn in fnames:
-        if not fn.endswith(".rs"):
-            continue
-        t = open(os.path.join(root, fn), encoding="utf-8").read()
-        for pat in ("font-weight:500", "font-weight: 500", "font-weight:600",
-                    "font-weight: 600", "font-weight:650", "font-weight: 650",
-                    "font-weight:750", "font-weight: 750", "font-weight:800",
-                    "font-weight: 800", "font:600"):
-            if pat in t:
-                bad("src/%s 残留中间值 %s" % (fn, pat))
-if not fail:
-    print("✓ §38 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 终裁归粗体经 bold 变量单点）、救援壳两档字面、src 中间值清零")
+# --- 38) 字重两档普查锁（用户裁定全局只留正常/粗体两档，与原生 [94] 同义） ---
+# 判据：令牌表 {normal:400, bold:700} 为单源，tokens 与导出兜底 CSS 双面
+# 定义集恒等；styles/index/src 全部 font-weight 命中集（按文件普查计数）
+# 与登记集全等——裸中间值、新增消费点、消费点消失任一漂移即红。
+echo "§38 字重两档普查锁（令牌表 + 命中集恒等）"
+gate python3 - "$WEB" <<'PYEOF'
+import collections, pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); fail = False
+def bad(m):
+    global fail; fail = True; print("✗ §38 " + m)
+TOKENS = {"--font-weight-normal": "400", "--font-weight-bold": "700"}
+def defs(t): return re.findall(r"(--font-weight-\w+)\s*:\s*(\d+)", t)
+for name, t in (("tokens.css", (web/"styles/tokens.css").read_text(encoding="utf-8")),
+                ("export.rs 兜底", (web/"src/editor/export.rs").read_text(encoding="utf-8"))):
+    d = defs(t)
+    if dict(d) != TOKENS or len(d) != len(TOKENS):
+        bad(f"{name} 字重令牌定义集 {d} != 登记集 {sorted(TOKENS.items())}")
+def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([^;}\s"]+(?:\([^)]*\))?)', t)))
+B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
+REG = {"styles/base.css": {B: 18, N: 2}, "styles/editor.css": {B: 31},
+       "styles/panels.css": {B: 14, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "index.html": {"400": 2, "700": 5},
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 1}}
+for rel, want in REG.items():
+    got = census((web/rel).read_text(encoding="utf-8"))
+    if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
+for p in sorted((web/"src").rglob("*.rs")):
+    rel = str(p.relative_to(web))
+    if rel not in REG and census(p.read_text(encoding="utf-8")):
+        bad(f"{rel} 未登记 font-weight 消费 {census(p.read_text(encoding='utf-8'))}")
+ed = (web/"styles/editor.css").read_text(encoding="utf-8")
+seg = ed[ed.find(".att-name"):][:400]
+if f"font-weight: {B}" not in seg: bad(".att-name 未经 bold 变量单点（终裁归粗体）")
+# font 简写字重普查：登记集外零容忍。editor.css 600×3 既存债务已于
+# Phase2/W-d 归粗体变量清零（旧锁只扫 src 漏 styles，普查发现）。
+SHORT = {"src/editor/export.rs": {"700": 1}}
+for p in list((web/"styles").glob("*.css")) + [web/"index.html"] + list((web/"src").rglob("*.rs")):
+    got = dict(collections.Counter(re.findall(r"(?<![-\w])font\s*:\s*([1-9]00)\b", p.read_text(encoding="utf-8"))))
+    if got != SHORT.get(str(p.relative_to(web)), {}):
+        bad(f"{p.relative_to(web)} font 简写字重普查 {got} != 登记集 {SHORT.get(str(p.relative_to(web)), {})}")
+if not fail: print("✓ §38 字重两档：令牌表双面恒等、styles/index/src 普查命中集 == 登记集、.att-name 归粗体、简写裸值零残留")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§39 全面排查批 θ（audit_full_20261129：图片页标题截断 F-1 / 导出兜底 CSS 对齐 F-3 / 死令牌清零 F-4 / 内联样式迁移 + 普查棘轮 F-2）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §39 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §39 " + msg)
 
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
@@ -2045,7 +1967,6 @@ if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§40 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；原生侧同锁为 verify_ios [140]）"
 # §40-1：双端 skycon→状况键映射表恒等（Web
@@ -2055,15 +1976,13 @@ echo "§40 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 �
 # §40-3：状况中文硬编码零残留（旧 caiyun_
 # §40-4：取数/呈现接线（和风 now/geo 两请求
 # §40-5：缓存 v7（CACHE_VERSION=7、写端
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, re, json
 WEB = sys.argv[1]
 fail = False
 
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §40 " + msg)
+    global fail; fail = True; print("✗ §40 " + msg)
 
 def read(p):
     with open(os.path.join(WEB, p), encoding="utf-8") as f:
@@ -2229,17 +2148,14 @@ if not fail:
     print("✓ §40 双端 skycon→状况键同表 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/compose 接线 + 呈现单点 + 缓存 v7 语言守卫")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§41 性能/数据四性审计 F8（audit_perf_data_20261130：纪元/has_library 戳记随 sync/replace 同事务落盘，提交后补盖两笔退役；节号沿革：本节在审计线自编 §40，0.9.81 合流时 §40 已由天气 i18n 占用，顺延 §41，F9/F10 随之 §42/§43，锁值/判据一字不动）"
-python3 - "$ROOT" <<'PYEOF'
+gate python3 - "$ROOT" <<'PYEOF'
 import sys, os
 root = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §41 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §41 " + msg)
 
 def read(p):
     return open(os.path.join(root, p), encoding="utf-8").read()
@@ -2268,17 +2184,14 @@ if not fail:
     print("✓ §41 纪元戳同事务落盘（cmd_save_sync/cmd_import_library 补盖两笔零残留 + storage extra_meta 入口）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§42 性能/数据四性审计 F9（audit_perf_data_20261130：export_backup 原子落盘 .tmp + rename，最终路径直写退役）"
-python3 - "$ROOT" <<'PYEOF'
+gate python3 - "$ROOT" <<'PYEOF'
 import sys, os
 root = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §42 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §42 " + msg)
 
 st = open(os.path.join(
     root, "rust/crates/storage/src/lib.rs"),
@@ -2303,17 +2216,14 @@ if not fail:
     print("✓ §42 导出原子落盘（.tmp + rename，最终路径直写零残留）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§43 性能/数据四性审计 F10-Rust（audit_perf_data_20261130：FFI 存储锁毒化恢复单点 K-3 / 导入迁移回执入回传 C-5）"
-python3 - "$ROOT" <<'PYEOF'
+gate python3 - "$ROOT" <<'PYEOF'
 import sys, os
 root = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §43 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §43 " + msg)
 
 ffi = open(os.path.join(
     root, "rust/crates/ffi/src/lib.rs"), encoding="utf-8").read()
@@ -2336,17 +2246,14 @@ if not fail:
     print("✓ §43 FFI 锁毒化恢复单点（直锁零残留）+ 导入迁移回执双路同形")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§44 图片页缩放查看 + GIF 判读锁（feat_web_image_page_zoom，2026-11-30；用户 2026-11-26 裁定含 Web：状态机单点/默认呈现不变量/GIF 原图直呈；节号沿革：本节在减重线自编 §40，0.9.81 合流时 §40–§43 已占用，顺延 §44，锁值/判据一字不动）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §44 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §44 " + msg)
 
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
@@ -2446,17 +2353,14 @@ if not fail:
     print("✓ §44 图片页缩放：状态机单点（imgzoom.rs，倍率口径对齐原生）+ 默认呈现不变量 + pointer 整串接线 + GIF 原图直呈/判读打点 + CSS 掐手势落点")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§45 斜杠菜单标题图标梯度锁（fix_slash_menu_new_items，2026-11-30 用户裁定：标题 1/2/3 图标按编辑器标题字号梯度 28/23/20 绕 viewBox 中心成比例缩放、单调递减肉眼可辨；原生同口径见 verify_ios [166] SL166）"
-python3 - <<'PYEOF'
+gate python3 - <<'PYEOF'
 import re, sys
 src = open("rust/apps/web/src/icons.rs", encoding="utf-8").read()
 fail = 0
 def bad(msg):
-    global fail
-    fail = 1
-    print("✗ §45 " + msg)
+    global fail; fail = 1; print("✗ §45 " + msg)
 def glyph(name):
     m = re.search(r'"%s" => "([^"]+)"' % name, src)
     return m.group(1) if m else None
@@ -2505,17 +2409,14 @@ if not fail:
     print("✓ §45 标题图标梯度（H1 原形锚定 + 包围盒单调递减 + 宽高比合 23/28、20/28）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§46 回收页两态模型（feat_web_recycle_bin，2026-11-30；用户定 Web 同步原生回收页：两态模型/定删漏斗单点/多选形态；旧 8 秒撤销窗整组退役零残留；注：斜杠菜单线在自身 worktree 亦自编 §45（Web 图标缩放），2026-11-30 合流时 §45 已由斜杠菜单线占用、本节顺延 §46，锁值/判据不动）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §46 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §46 " + msg)
 
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
@@ -2641,7 +2542,6 @@ if not fail:
     print("✓ §46 回收页两态模型：旧窗零残留 + 核心/漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 47) 底部槽位让位锁（fix_web_swupd_frame，2026-12-01） ---
 # 真机实报：只读/会话横幅与外壳更新条同槽叠加时，横幅
@@ -2649,14 +2549,12 @@ PYEOF
 # 背后露出顶边与上圆角成一圈黄框。根治形态：横幅为槽
 # §13(v)/§29 守）。行为侧 probe_bottom_slot_stack.mjs。
 echo "§47 底部槽位让位锁（fix_web_swupd_frame，2026-12-01）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §47 " + msg)
+    global fail; fail = True; print("✗ §47 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -2680,7 +2578,6 @@ if not fail:
     print("✓ §47 底部槽位让位：横幅 bottom 消费 --mn-bottom-slot-lift（缺省 0 原口径）+ 外壳协调器在位（三占用者实测）+ 消费面恰一处")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 48) 启动层可读性锁（audit_web_launch_readability，2026-12-01） ---
 # box 像素量测实证（probe_launch_readability）：外壳浅色
@@ -2690,14 +2587,12 @@ PYEOF
 # §49 锁。行为侧 probe_launch_readability.mjs
 # （像素采样、含压回旧灰负对照）。
 echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §48 " + msg)
+    global fail; fail = True; print("✗ §48 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -2720,7 +2615,6 @@ if not fail:
     print("✓ §48 启动层可读性：救援面板快照标题浅色 #626267 + 深色 override #98989D 在位（countdown/spinner 随恐龙页退役、§49 锁零残留）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 49) 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01） ---
 # 启动层线旁证核实：U4 注释所记 --text-secondary
@@ -2729,14 +2623,12 @@ PYEOF
 # §48 定值三方同值）；.eb-panel 作用域内重定义
 # :root 压回旧值 + 面板作用域压回双负对照）。
 echo "§49 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §49 " + msg)
+    global fail; fail = True; print("✗ §49 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -2747,14 +2639,14 @@ light_tok, dark_tok = tok[:dark_at], tok[dark_at:]
 def tokval(seg, name):
     m = re.search(re.escape(name) + r"\s*:\s*([^;]+);", seg)
     return norm(m.group(1)) if m else None
-if tokval(light_tok, "--text-secondary") != "#626267":
-    bad("浅色 --text-secondary 应为 #626267（压根底 #DAE3F0 4.69:1 ≥ AA；旧 #68686d 仅 4.28 已蚀线）")
-if tokval(dark_tok, "--text-secondary") != "#98989d":
-    bad("深色 --text-secondary 应维持 #98989d（压根底 7.31 达标、逐值不动）")
-if tokval(light_tok, "--md-text-muted") != "#626267":
-    bad("浅色 --md-text-muted 应与 --text-secondary 同值 #626267（浅色次级灰全局单值）")
-if tokval(light_tok, "--color-stack-text") != "#666":
-    bad("浅色 --color-stack-text 全局值应维持 #666（其唯一消费面 .eb-panel 由作用域值覆盖、勿全局改）")
+# 令牌登记表（AA 依据：#626267 压根底 #DAE3F0 为 4.69:1 ≥ AA，旧 #68686d 仅 4.28；
+# 深 #98989d 压根底 7.31；--color-stack-text 全局 #666 勿改，消费面由 .eb-panel 覆盖）
+REG49 = {("light", "--text-secondary"): "#626267", ("dark", "--text-secondary"): "#98989d",
+         ("light", "--md-text-muted"): "#626267", ("light", "--color-stack-text"): "#666"}
+got49 = {(s, n): tokval(light_tok if s == "light" else dark_tok, n) for s, n in REG49}
+if got49 != REG49: bad(f"次级文字令牌集 {got49} != 登记集 {REG49}")
+if tokval(light_tok, "--md-text-muted") != tokval(light_tok, "--text-secondary"):
+    bad("浅色 --md-text-muted 应与 --text-secondary 同值（浅色次级灰全局单值）")
 base = strip_css((web / "styles" / "base.css").read_text(encoding="utf-8"))
 m = re.search(r"\.eb-panel\s*\{([^}]*)\}", base)
 eb = norm(m.group(1)) if m else ""
@@ -2774,7 +2666,6 @@ if not fail:
     print("✓ §49 次级文字 AA：--text-secondary 浅 #626267（与 md-muted/§48 三方同值）+ 深 #98989d 不动 + .eb-panel 作用域双值 + 两处 opacity 稀释退役")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 50) 占位符色 AA 锁（fix_web_placeholder_aa，2026-12-01） ---
 # 次级文字线 §1 登记提请：--color-placeholder 系
@@ -2782,14 +2673,12 @@ PYEOF
 # 底 1.30–1.68 从未达 AA。用户 2026-12-01 裁定改
 # 随令牌变双负对照）。
 echo "§50 占位符色 AA 锁（fix_web_placeholder_aa，2026-12-01）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §50 " + msg)
+    global fail; fail = True; print("✗ §50 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -2801,14 +2690,12 @@ light_tok, dark_tok = tok[:dark_at], tok[dark_at:]
 def tokval(seg, name):
     m = re.search(re.escape(name) + r"\s*:\s*([^;]+);", seg)
     return norm(m.group(1)) if m else None
-if tokval(light_tok, "--color-placeholder") != "#626267":
-    bad("浅色 --color-placeholder 应为 #626267（压根底 4.69 ≥ AA；旧系统复刻值压根底仅 1.30）")
-if tokval(light_tok, "--color-placeholder-strong") != "#55555a":
-    bad("浅色 --color-placeholder-strong 应为 #55555a（占位加深一档；旧值压玻璃面仅 1.75、图形口径亦跌）")
-if tokval(dark_tok, "--color-placeholder") != "#8e8e93":
-    bad("深色 --color-placeholder 应覆盖为 #8e8e93（弱于深色次级 #98989d 保层级、压深底 ≥4.98；无覆盖时旧浅色值 9.6–12.5 层级倒置）")
-if tokval(dark_tok, "--color-placeholder-strong") != "#aeaeb2":
-    bad("深色 --color-placeholder-strong 应覆盖为 #aeaeb2（深色 strong 为提亮一档）")
+# 令牌登记表（AA 依据：浅 #626267 压根底 4.69、strong #55555a 加深一档；
+# 深 #8e8e93 弱于次级 #98989d 保层级且压深底 ≥4.98、strong #aeaeb2 提亮一档）
+REG50 = {("light", "--color-placeholder"): "#626267", ("light", "--color-placeholder-strong"): "#55555a",
+         ("dark", "--color-placeholder"): "#8e8e93", ("dark", "--color-placeholder-strong"): "#aeaeb2"}
+got50 = {(s, n): tokval(light_tok if s == "light" else dark_tok, n) for s, n in REG50}
+if got50 != REG50: bad(f"占位符令牌集 {got50} != 登记集 {REG50}")
 if tokval(light_tok, "--color-placeholder") != tokval(light_tok, "--text-secondary"):
     bad("浅色 --color-placeholder 应与 --text-secondary 有意同值（AA 地板由根底 #DAE3F0 决定；分叉须先改判此口径）")
 base = strip_css((web / "styles" / "base.css").read_text(encoding="utf-8"))
@@ -2837,7 +2724,6 @@ if not fail:
     print("✓ §50 占位符色 AA：浅 #626267（与次级有意同值）/ strong #55555a + 深 #8e8e93 / #aeaeb2 + ::placeholder 作者规则收敛 + 两处稀释退役 + 旧值零残留")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 51) 开屏页化锁（feat_web_splash_rust_page，2026-12-02；节号沿革：feat_web_splash_replica 自带 §49 → 五线合流顺延 §51，本线整节改判、判据等强） ---
 # 用户直令：开屏按 Web 首页结构以 Rust 重构、index 整个
@@ -2849,15 +2735,13 @@ PYEOF
 # takeover 相位；splash_art.rs 不得存在）；⑤ Diag 遗
 # 交接+帧级收敛 seg_splash_frames，波次2 合并）。
 echo "§51 开屏页化锁（feat_web_splash_rust_page，2026-12-02）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, subprocess, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §51 " + msg)
+    global fail; fail = True; print("✗ §51 " + msg)
 html = (web / "index.html").read_text(encoding="utf-8")
 # ① 生成溯源：构建 Rust 生成器并 --check（index 产
 # 物逐字节 + 色码形态 + 渐变单源对账，生成器内断言）。
@@ -3066,7 +2950,6 @@ if not fail:
     print("✓ §51 开屏页化：生成溯源（moment-gen-index --check index 逐字节 + 根段单色对账 + SVG 全等）+ 开屏 = Dioxus 页（splash.rs 单源：根单色常量/脸 SVG（只承载 fg）/时序/fg/相位/根手单色直写 + splash.css 样式分节规格；splash_art.rs 已并入删除）+ main.rs 只留调用点/claim 分发/内联撤 image + 静态片段在位/无静态 theme-color 负锁 + 退役零残留")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 52) 存储模式判定锁（fix_web_storage_mode，2026-12-01；节号沿革：本线自带 §48，2026-12-01 五线合流时 §48 启动层可读性先到、本节顺延改号 §52） ---
 # 真机实报：正常模式冷启出「临时会话」横幅（session
@@ -3074,14 +2957,12 @@ PYEOF
 # wait_ready 首次失败即一票定案、零重探，一次瞬时失败
 # 机制七件：(i) 再探决策纯函数与上限常量；(ii)
 echo "§52 存储模式判定锁（fix_web_storage_mode，2026-12-01）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §52 " + msg)
+    global fail; fail = True; print("✗ §52 " + msg)
 persist = (web / "src/persist.rs").read_text(encoding="utf-8")
 flat = re.sub(r"\s+", " ", persist)
 # (i) 决策纯函数与上限
@@ -3127,7 +3008,6 @@ if not fail:
     print("✓ §52 存储模式判定：再探决策纯函数+上限 / wait_ready 两臂重建再探 / attempts 记账 / marker 生命周期四行")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 53) 开屏根单色单持有锁（fix_web_splash_single_color 改判，2026-12-02；范围 = 开屏相位 only） ---
 # 用户定案（2026-12-02 拍板）：开屏根页面色 = 单色
@@ -3138,15 +3018,13 @@ PYEOF
 # field 形态（负对照：加回场矩形即红）+ 静态片段在
 # 役）+ 旧衔接值 #3594F5 不得出现在 splash.rs 代码
 echo "§53 开屏根单色单持有锁（fix_web_splash_single_color，2026-12-02）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §53 " + msg)
+    global fail; fail = True; print("✗ §53 " + msg)
 html = (web / "index.html").read_text(encoding="utf-8")
 splash = (web / "src/splash.rs").read_text(encoding="utf-8")
 splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
@@ -3226,7 +3104,6 @@ if not fail:
     print("✓ §53 开屏根单色单持有：根段 body 单色逐值（浅 #1462C4/深 #131315、html 无 background、无 image 层）/ SVG 无场形态 / 写者单色直写（无清零、无字面色）/ 组件层无 background+视口锚 / 单色形态+渐变与衔接色退役零回潮")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 54) 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02；红线第 8 条 Web 版，对原生 DD211 的等价形态；节号沿革：本线自带 §53 与开屏线单色锁 §53 撞号，2026-12-02 合流顺延 §54，判据不变） ---
 # 清单 rust/apps/web/diag_coverage.manifest（模块 × 源文件 ×
@@ -3236,15 +3113,13 @@ PYEOF
 # (iv) 空锚行必须有定性注。负对照（改名锚/删记行/清单
 # docs/reports/feat_web_diag_decision_coverage.md。
 echo "§54 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 root = web.parents[2]
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §54 " + msg)
+    global fail; fail = True; print("✗ §54 " + msg)
 mpath = web / "diag_coverage.manifest"
 if not mpath.exists():
     bad("清单缺失: rust/apps/web/diag_coverage.manifest")
@@ -3321,7 +3196,6 @@ if not fail:
     print(f"✓ §54 诊断决策覆盖：清单 {len(entries)} 条 × 锚实存/检测路径真实 双向对账 + src 全文件认领 + 空锚必注")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 55) 导出跟随当前页面锁（audit_export_web_sync_20261203） ---
 # 四缺口根治的机制锁（判据见 docs/reports/
@@ -3329,15 +3203,13 @@ PYEOF
 # + doc_to_html 钉 font-size（当前文字大小档位跟随）；
 # 负对照：还原任一机制（如 JS 拍平片段复活、lang 字面
 echo "§55 导出跟随当前页面锁（audit_export_web_sync_20261203）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import json, pathlib, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §55 " + msg)
+    global fail; fail = True; print("✗ §55 " + msg)
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 i18n = (web / "src/i18n.rs").read_text(encoding="utf-8")
 # ① 字号跟随
@@ -3383,7 +3255,6 @@ if not fail:
     print("✓ §55 导出跟随：根字号钉死 / 双栏保留（快照+兜底同分界） / video·music 文件形全链 / lang 与兜底文案五语跟随 + i18n 守卫")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 
 # --- 56) 备份页常驻数据风险提示锁（P-04，2026-12-03） ---
@@ -3393,15 +3264,13 @@ PYEOF
 # 本机口径一键（删 App 即失）。判据：① Web 渲染点在位
 # 僵尸键门同面）。负对照：删任一键/摘渲染点本节恰红。
 echo "§56 备份页常驻数据风险提示锁（P-04，2026-12-03）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import json, pathlib, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §56 " + msg)
+    global fail; fail = True; print("✗ §56 " + msg)
 settings = (web / "src/settings.rs").read_text(encoding="utf-8")
 panels = (web / "styles/panels.css").read_text(encoding="utf-8")
 if 'class: "backup-note warn"' not in settings or 'backup.data_risk_note' not in settings:
@@ -3426,7 +3295,6 @@ if not fail:
     print("✓ §56 风险提示常驻：Web 备份页渲染点 + 警示色变体令牌 + 两键五语齐备 + 原生同位引用")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 57) 种子播种门锁（fix_seed_replant_gate_20261203） ---
 # 2026-12-03 改判（supersede 2026-12-02「记录为零即
@@ -3435,15 +3303,13 @@ PYEOF
 # backfilled（摘门条件即红——负对照实测：还原为单条
 # 件 is_empty 时 §57 恰红而播种体赋值语句不顶数）；
 echo "§57 种子播种门锁（fix_seed_replant_gate_20261203）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §57 " + msg)
+    global fail; fail = True; print("✗ §57 " + msg)
 main = (web / "src/main.rs").read_text(encoding="utf-8")
 k = main.find("fn plant_seed_if_empty")
 fnseg = main[k:k + 300] if k >= 0 else ""
@@ -3465,16 +3331,13 @@ if not fail:
     print("✓ §57 种子播种门：记录为零且标记缺失才播 + 存量盖戳落盘 + 决策记行 + 探针六例锚")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "§58 存储桥 RPC 可靠性锁（fix_b3_rpc_reliability，2026-12-03；节号沿革：生产分支 §47–§57 已占用（§57 为种子播种门）、本节顺延 §58，判据不变；行为侧杀 Worker 夹具见 tests/probe_bridge_kill.mjs）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §58 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §58 " + msg)
 
 srcs = {}
 for p in glob.glob(os.path.join(web, "src", "*.rs")):
@@ -3523,22 +3386,19 @@ if not fail:
     print("✓ §58 存储桥 RPC 可靠性：分级超时 + onerror/onmessageerror 双接线 + teardown 单点全量 reject + bridge() 存活检查 + re-init 门 + reset 机制守恒")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 59) 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203；节号沿革：本线自带 §56 与生产 §56（P-04 风险提示）/§57（种子门）撞号，2026-12-03 Web 合流批顺延 §59，判据不变） ---
 # 观察期出口判读落码的机制锁：① dualwatch 模块与落盘
 # 键/出口常数（30 次全等 / 14 天）在位；② persist 对账
 # 三结局各接一笔计数（Equal/Drift/Fail 各恰一处调用，
 # 负对照：删任一结局的计数调用、改任一侧常数、worker
 echo "§59 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §59 " + msg)
+    global fail; fail = True; print("✗ §59 " + msg)
 dw_path = web / "src/dualwatch.rs"
 if not dw_path.exists():
     bad("dualwatch.rs 缺失（观察期计数面未落码）")
@@ -3569,14 +3429,12 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 echo "== §60 B-7/B-1 保存链单篇化（单篇 RPC + 收缩安全闸 + 旧全量保存名零残留；节号沿革：本线自带 §47 与生产 §47（底部槽位让位锁）撞号，2026-12-03 Web 合流批顺延 §60，判据不变） =="
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §60 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §60 " + msg)
 
 def read_rel(base, p):
     return open(os.path.join(base, p), encoding="utf-8").read()
@@ -3622,17 +3480,14 @@ if not fail:
     print("✓ §60 保存链单篇化：save_memo RPC + apply_memo_delta + 收缩安全闸在位，旧全量保存名（save_backup_delta/build_backup/write_delta/save_delta）零残留")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§61 B-5/B-8 根治（fix_b5_b8，2026-12-03；节号沿革：本线在生产血统自带 §59 与合流批 §59（双写计数）撞号，2026-12-03 合流批并入时顺延 §61，判据不变；B-8 导入附件去克隆：save_all 全链按引用取 BTreeMap、克隆收集整段零残留；B-5 占用长等待出口：阈值后只读导出 IDB 镜像，只读打开在本批不接线——其后用户 2026-12-03 16:30 已裁可接，由只读打开线另行落码并改判本节 open_readonly 锚）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §61 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §61 " + msg)
 
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
@@ -3699,16 +3554,13 @@ if not fail:
     print("✓ §61 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 镜像只读读面/导出单点 + 占用阈值出口接线 + open_readonly 零接线")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "§62 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线；§61 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走 IDB 镜像数据面 + 门面零写，两面不相干、锚不互斥；节号沿革：本线在旧血统自带 §60，与生产 §60（B-7/B-1 保存链单篇化）撞号，2026-12-03 Web 合流批二轮改判 §62，判据不变；闸计数合流改判 9→10（B-7 sqlite::save_memo_delta 纵深闸并入），见节内计数注）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob, json
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §62 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §62 " + msg)
 
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
@@ -3746,8 +3598,15 @@ if not (0 <= seg.find("READONLY_OPEN.store(true") < seg.find("set_readonly(true)
 # （门面六写面 memo_delta（B-7 继任旧 delta 门面）/full/
 # save_all/save_manifest/put/delete_attachments +
 # sqlite 臂四处纵深 save_with_mirror/save_memo_delta/
-if persist.count("if writes_blocked()") != 10:
-    bad("persist writes_blocked 闸计数 != 10（实数 %d）" % persist.count("if writes_blocked()"))
+import collections as _c, re as _re2
+_fns = [(m.start(), m.group(1)) for m in _re2.finditer(r"\bfn\s+([a-z_0-9]+)\s*\(", persist)]
+_hits = _c.Counter([n for p, n in _fns if p < m.start()][-1]
+                   for m in _re2.finditer(r"if writes_blocked\(\)", persist))
+_REG_WB = _c.Counter({"save_memo_delta": 2, "save_all": 2, "save_manifest": 2,
+                      "save_backup_full": 1, "put_attachment": 1,
+                      "delete_attachments": 1, "save_with_mirror": 1})
+if _hits != _REG_WB:
+    bad("persist writes_blocked 闸命中集 %s != 登记集 %s" % (dict(_hits), dict(_REG_WB)))
 # 拒写记行改判名 write_blocked 且带来源（探针/审计面）。
 if "write_blocked: readonly=" not in persist or "source={source}" not in persist:
     bad("persist write_blocked 记行缺失或无来源")
@@ -3789,7 +3648,6 @@ if not fail:
     print("✓ §62 B-5 只读打开：请求→等待消费→镜像进入 + 门面 10 闸单点写门 + write_blocked 记行 + 接管看守 + 空镜像诚实空库 + 呈现/五语齐平")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 63) 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03） ---
 # 真机实报（2026-12-03 20:08 截图）：首页「无痕/临时会
@@ -3798,14 +3656,12 @@ PYEOF
 # smoke-rustweb-visual seg_banner_radius（波次2 合并，computed + 像素弧拟合 + 旧
 # 值负对照）。
 echo "§63 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §63 " + msg)
+    global fail; fail = True; print("✗ §63 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -3831,21 +3687,18 @@ if not fail:
     print("✓ §63 横幅圆角：.storage-readonly-banner 与 .list-item 同走 var(--radius-32) 令牌、横幅无裸值、令牌本体 32px 在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 64) 长按手感调优锁（tune_longpress_feel_20261203；节号沿革：§63 已由
 # fix_ephemeral_banner_radius 线在其血统占用，本线取 §64，合流时两节并存、
 # 判据不变） ---
 # 机制锁（判据见 docs/reports/tune_longpress_feel_20261203.md）：
 echo "§64 长按手感调优（tune_longpress_feel_20261203）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §64 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §64 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -3853,18 +3706,24 @@ tokens = read("styles/tokens.css")
 base = read("styles/base.css")
 editor_css = read("styles/editor.css")
 list_rs = read("src/list.rs")
-editor_js = read("src/editor/js/editor.js")
+editor_js = "".join(read(f"src/editor/js/{n}") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 
 if "@property --press-p" not in tokens or "syntax: '<number>'" not in tokens:
     bad("tokens.css --press-p 注册缺失")
 if base.count("@keyframes mn-press-charge") != 1:
     bad("base.css mn-press-charge 定义数 != 1（实数 %d）" % base.count("@keyframes mn-press-charge"))
-if "animation: mn-press-charge 450ms linear forwards" not in base:
-    bad("base.css 行 .pressing 充能时长 != 450ms")
+import re as _re
+_css_ms = _re.search(r"animation: mn-press-charge (\d+)ms linear forwards", base)
+_css_ms = _css_ms.group(1) if _css_ms else None
+if _css_ms != "450":
+    bad("base.css 行 .pressing 充能时长 != 450ms（现 %s）" % _css_ms)
 if "var(--press-p, 0)" not in base or "brightness(calc(1 - 0.07 - 0.05" not in base:
     bad("base.css 行 .pressing 深度式未走 --press-p")
-if "sleep_ms(450)" not in list_rs:
-    bad("list.rs arm_longpress 规格 != 450ms（与 CSS 充能时长脱节）")
+_arm = list_rs.split("fn arm_longpress(", 1)[-1][:600]
+_rs_ms = _re.search(r"sleep_ms\((\d+)\)", _arm)
+if not _rs_ms or _rs_ms.group(1) != _css_ms:
+    bad("list.rs arm_longpress 时长与 CSS 充能时长脱节（rs=%s css=%s）"
+        % (_rs_ms.group(1) if _rs_ms else None, _css_ms))
 for anchor in ("navigator.vibrate(10)",
                "row longpress haptic {}",
                "row longpress cancel scroll",
@@ -3902,7 +3761,6 @@ if not fail:
     print("✓ §64 长按手感：--press-p 单点注册+充能帧 / 行 450ms 同值+震动渐进增强+取消记行两卡 / 编辑器武装呈现+决策回传四行 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 65) 折叠计数缩写格式化锁（fix_expand_count_format_20261203；节号沿革：
 # §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） ---
@@ -3910,14 +3768,12 @@ PYEOF
 # ① countfmt.rs 单点（compact_for 纯函数 + compact 门面走 i18n::current）；
 # ③ 边界集单测表在位（五语逐值锚 + 负对照扫掠函数）——实跑归 cargo test
 echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import sys, os
 web = sys.argv[1]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §65 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §65 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -3957,23 +3813,19 @@ if not fail:
     print("✓ §65 折叠计数：countfmt.rs 单点（compact_for+门面）/ main.rs 注册+消费改走+旧裸串零残留 / 边界集单测表在位 / 定义全仓恰一")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 66) 列表卡面文本选择三件套锁（fix_multiselect_text_selection_
-# conflict，2026-12-04；节号沿革：§65 已由展开计数 Web 面线在其血统
 # 占用，本线取 §66，合流时两节并存、判据不变） ---
 # 机制锁（判据见 docs/reports/fix_multiselect_text_selection_
 # conflict_20261204.md）：WebKit 选区机理只认 -webkit-user-select
 # 管辖——首页时间流卡面（非编辑表面）两卡规则必须三件齐备；编辑
 # 表面不在作用域（.editor-body 本体不得被禁选，全局通配禁选零在
 echo "§66 列表卡面文本选择三件套（fix_multiselect_text_selection_conflict）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os, re
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §66 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §66 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -4029,7 +3881,6 @@ if not fail:
     print("✓ §66 卡面三件套：.list-item/.img-card 三件齐备（标准+prefixed+callout） / 编辑面不在作用域 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 67) 卡面截断口径对齐锁（align_card_face_text_image，2026-12-04；节号
 # 沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在同批候选占用，
 # 本线取 §67，合流时三节并存、判据不变） ---
@@ -4037,14 +3888,12 @@ PYEOF
 #    为上限），60% 旧值零残留；
 # ③ 胶囊单枚上限单点：窄屏 .item-tag 与宽屏 .container .item-tag 同式
 echo "§67 卡面截断口径对齐（align_card_face_text_image_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys, os
 web = pathlib.Path(sys.argv[1]); root = sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §67 " + msg)
+    global fail; fail = True; print("✗ §67 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -4093,16 +3942,13 @@ if not fail:
     print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "§68 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版 inline_hashtag ['#','']——产出纯文本 #标签，与列表标签扫描 scan_tags 派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 22 → 23；§65/§66/§67 为并行线占用（本线原顺延 §67）、合流批四重排为 §68）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os, json, re
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §68 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §68 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -4121,8 +3967,13 @@ if not m:
     bad("core SLASH_SPECS 表未找到")
 else:
     body = m.group(1)
-    if body.count("SlashSpec {") != 25:
-        bad("SLASH_SPECS 项数 != 25（实数 %d）" % body.count("SlashSpec {"))
+    acts = re.findall(r'act: "([^"]+)"', body)
+    REG_ACTS = ("heading1 heading2 heading3 paragraph quote todo divider bold italic "
+                "highlight hashtag codeBlock bulletList numberList callout link code "
+                "strikethrough formula mathBlock imgTextCard imageTextRow musicCard "
+                "image gallery").split()
+    if acts != REG_ACTS or body.count("SlashSpec {") != len(REG_ACTS):
+        bad("SLASH_SPECS act 序集 %s != 登记集（25 项）" % acts)
     entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_SPECS hashtag 条目缺失或字段漂移")
@@ -4131,19 +3982,23 @@ else:
 icons = read("src/icons.rs")
 if '"hashtag" => "M4 9h16|M4 15h16|M10 3l-2 18|M16 3l-2 18"' not in icons:
     bad("icons.rs hashtag 路径缺失")
-slash_rs = read("src/editor/hooks/slash.rs")
-if '"strikethrough", "hashtag"]' not in slash_rs:
-    bad("INLINE_ACTS 未收编 hashtag")
-editor_js = read("src/editor/js/editor.js")
+session_rs = read("src/editor/session.rs")
+if '"strikethrough", "hashtag"]' not in session_rs:
+    bad("INLINE_ACTS 未收编 hashtag（session 单源）")
+editor_js = "".join(read(f"src/editor/js/{n}") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 if "act === 'hashtag'" not in editor_js or "createTextNode('#')" not in editor_js:
     bad("editor.js applyInline hashtag 字面前缀分支缺失")
 # Enter 键分发口（editor.js keydown 面板分支）读的是 JS 侧
 # INLINE_ACTS 常量表——与 hooks/slash.rs 的 Rust 侧表是两个
 # 分发面，hashtag 必须双面收编（合流批四线上复验实证：
 # 漏 JS 表时 Enter 落 slashApply 块路径、令牌剥后无 #）。
-mjs = re.search(r"const INLINE_ACTS = \[([^\]]*)\]", editor_js)
-if not mjs or "'hashtag'" not in mjs.group(1):
-    bad("editor.js JS 侧 INLINE_ACTS 未收编 hashtag（Enter 分发面）")
+# W1 单源：JS 侧经 bridge_wire 注入 __mnInlineActs 消费
+# session.rs INLINE_ACTS，不再手写字面量表。
+if "window.__mnInlineActs" not in editor_js:
+    bad("editor JS 未消费注入的 __mnInlineActs（Enter 分发面）")
+wire_rs = read("src/editor/hooks/bridge_wire.rs")
+if "__mnInlineActs" not in wire_rs or "session::INLINE_ACTS" not in wire_rs:
+    bad("bridge_wire 未注入 session INLINE_ACTS")
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     d = json.load(open(os.path.join(web, "lang", code + ".json"), encoding="utf-8"))
     for k in ("slash.hashtag", "slash.hashtag_sub"):
@@ -4156,9 +4011,7 @@ if not fail:
     print("✓ §68 斜杠标签恢复：core SLASH_SPECS 25 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 69) 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204；
-# 节号沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在其血统
 # 预占、§67/§68 已由卡面对齐/标签恢复两线在合流批四占用，本线原取 §67、
 # 合流批四重排为 §69，判据不变；原生同案 [223] SH223） ---
 # 机制锁（判据见 docs/reports/fix_square_highlight_corners_20261204.md）：
@@ -4166,14 +4019,12 @@ PYEOF
 # ③ 几何探针段 seg_selected_highlight 在位（波次2 并入 probe_multiselect，
 #    + 缺陷克隆负对照）。
 echo "§69 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §69 " + msg)
+    global fail; fail = True; print("✗ §69 " + msg)
 def strip_css(t):
     return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
 def norm(v):
@@ -4204,22 +4055,18 @@ if not fail:
     print("✓ §69 选中高亮：卡本体 inset 描边两形态、无 background 垫层口、探针在位且登记")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- 70) 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204，用户
-# 2026-12-04 评估后裁定：卡面没必要显示 #；节号沿革：§65–§69 已由
 # 合流批四各线占用，本线取 §70；原生同规 [227] TH227） ---
 # 机制锁（判据见 docs/reports/impl_card_tag_no_hash_20261204.md）：
 #    （card_tag_label_no_hash：剥 #/截断对象/孤立 # 负对照/搜索复证；
 #    hashtag_value_search_mapping_web：搜索双形态，与 §68 同守）。
 echo "§70 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204）"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §70 " + msg)
+    global fail; fail = True; print("✗ §70 " + msg)
 src = (web / "src/list.rs").read_text(encoding="utf-8")
 if src.count("fn tag_label(") != 1:
     bad("tag_label 呈现单点定义应恰一")
@@ -4241,21 +4088,17 @@ if not fail:
     print("✓ §70 胶囊去 #：tag_label 单点定义/消费 / TagList 剥 # 呈现 / 扫描值本体带 # 不变 / 单测在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- §71 首页个人头像（impl_home_avatar_20261204：编辑级 >
 # 账号级(google_avatar) > 恐龙三级派生单点 + 长按编辑门禁；
-# 节号沿革：本线原取 §70，批五合流与去 # 线同占 §70、本节
 # 重排 §71，判据不变） ---
 echo "§71 首页个人头像（impl_home_avatar_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §71 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §71 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -4294,11 +4137,9 @@ if not fail:
     print("✓ §71 首页个人头像：三级派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- §74 编辑页整页高收敛（fix_web_editor_scroll_bg_seam，
 # 2026-12-04 用户真机实报：编辑页上滚背景被分割、接缝在
-# 页面下部横幅附近；同横幅诸页无恙唯编辑页。节号沿革：
 # §72/§73 已由批六手势头像条/Web 打印内缩两线占用，本线
 # 取 §74；2026-12-05 fix_web_bg_root_single 续锁背景单源
 # 单点承载 effective_bg，判据见 docs/reports/fix_web_bg_
@@ -4309,15 +4150,13 @@ PYEOF
 #    背景层量测记行含 det/doc 字段（红线 9：真机判读整页
 #    高是否随滚动变化的一手记行不得缺席）；③ 探针在位并
 echo "§74 编辑页整页高收敛 100vh（fix_web_editor_scroll_bg_seam）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §74 " + msg)
+    global fail; fail = True; print("✗ §74 " + msg)
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 m = re.search(r"\.detail\s*\{([^}]*)\}", css)
 if not m:
@@ -4353,7 +4192,6 @@ if not fail:
     print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 l1_manifest / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web
@@ -4361,14 +4199,12 @@ echo "---"
 # 双处合并值已由文案合并线（feat_gesture_avatar_merge_web）
 # 先行落定，本节锁消费面、值不动） ---
 echo "§72 手势页头像条（feat_gesture_avatar_web_row_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os, json
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §72 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §72 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -4411,21 +4247,18 @@ if not fail:
     print("✓ §72 手势页头像条：行表 7 行+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针改判 7")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 73) 导出打印面内缩跨端收敛锁（fix_export_geo_converge2，2026-12-04） ---
 # 用户 2026-12-04 裁：导出几何两笔登记欠账（自绘 margin 平行值 / Web 打印
 # 内缩异值）不留置、与原生收敛同批根治。原生收敛规格（fix_pdf_content_
 # inset）：内容横向总内缩 = 16mm 纸面边距量（45.35）+ 16 壳内距 = 61.35
 echo "§73 导出打印面内缩跨端收敛锁（fix_export_geo_converge2）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
-    global fail
-    print("✗ §73 " + msg)
-    fail = True
+    global fail; fail = True; print("✗ §73 " + msg)
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
@@ -4453,14 +4286,12 @@ PYEOF
 # 判据：EXPORT_SHELL_CSS（双路必经）收敛编辑页 .todo-row 规格
 # 量测项 + 段落负对照在位；§72/§73 为批六同批线占用） ---
 echo "§76 Web 导出待办行对齐（fix_web_export_todo_align_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §76 " + msg)
+    global fail; fail = True; print("✗ §76 " + msg)
 def norm(v):
     return re.sub(r"\s+", "", v).lower()
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
@@ -4502,22 +4333,17 @@ if not fail:
     print("✓ §76 导出待办：壳规则收敛编辑面规格（8/44/22/+62/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 # --- §75 标签派生取材换全段拼接（fix_web_tag_derive_concat
 # _20261204：原生 hashtag 全链线登记的跨端同病——首子
-# 取材对 run 分段敏感、分段形漏检/截断错值；节号沿革：
 # §72/§73 已由手势头像条/打印内缩线、§74 已由背景线与
-# 导出待办线在同批候选占用，本线取 §75，合流撞号时主线
 # 按先例顺延、判据不变） ---
 echo "§75 标签派生取材全段拼接（fix_web_tag_derive_concat_20261204）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §75 " + msg)
+    global fail; fail = True; print("✗ §75 " + msg)
 src = (web / "src/list.rs").read_text(encoding="utf-8")
 if src.count("fn para_inline_text(") != 1:
     bad("para_inline_text 取材单点定义应恰一")
@@ -4546,25 +4372,22 @@ if not fail:
     print("✓ §75 标签派生：para_inline_text 单点拼接取材 / 扫描只经拼接面+首子扫描清零 / 预览首子守恒 / 分段形四测+探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 echo "§77 行内派生收敛（web-editor-text-run S1；批七 S5 实设。呈现改判 2026-12-05 用户裁定：正文面 hashtag 改回 # + 蓝色文本无胶囊、卡面胶囊保留，本节锁随改判更新）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
 web = Path(sys.argv[1]); root = Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §77 " + msg)
+    global fail; fail = True; print("✗ §77 " + msg)
 core = root / "rust/crates/core/src"
 core_md = (core / "md.rs").read_text(encoding="utf-8")
 inline_ed = (core / "inline_editor.rs").read_text(encoding="utf-8")
 core_tests = (root / "rust/crates/core/tests/inline_editor.rs").read_text(encoding="utf-8")
 list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
 dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 base_css = (web / "styles/base.css").read_text(encoding="utf-8")
 import re
@@ -4628,23 +4451,20 @@ if not fail:
     print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 
 echo "§79 游程宿主化（web-editor-text-run S2；节号沿革：§77 行内派生收敛已由批七 S5 实设、§78 为 SCROLLTRACE 线，本段 §79；探针债④ Diag 等待口径改判同批入锁）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
 web = Path(sys.argv[1]); root = Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §79 " + msg)
+    global fail; fail = True; print("✗ §79 " + msg)
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 model = (web / "src/editor/model.rs").read_text(encoding="utf-8")
 editor = (web / "src/editor.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 # 游程划分单点与四段种
 if "pub(super) fn text_runs(" not in render:
@@ -4711,19 +4531,16 @@ if not fail:
     print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 l1_manifest / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 
 echo "§80 字数口径改判（fix_wordcount_all_text_20261205；用户 2026-12-05 裁定：计入待办等全部文本块、双端同规）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
 web = Path(sys.argv[1]); root = Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §80 " + msg)
+    global fail; fail = True; print("✗ §80 " + msg)
 model = (web / "src/editor/model.rs").read_text(encoding="utf-8")
 editor = (web / "src/editor.rs").read_text(encoding="utf-8")
 export = (web / "src/editor/export.rs").read_text(encoding="utf-8")
@@ -4757,20 +4574,17 @@ if not fail:
     print("✓ §80 字数改判口径：char_count 单点计数集全集（文本块+列表递归）/ UTF-16+去\\n 算法 / 旧 orig 与 link-card 计数退役零残留 / 编辑页与导出面同点 / 单元测试三组在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 
 echo "§81 原生选点驱动 replaceRange（web-editor-text-run S3；跨段编辑守卫驱动源由 xsel 换原生 Selection、replaceRange/K5 契约不变）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
 web = Path(sys.argv[1]); root = Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §81 " + msg)
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+    global fail; fail = True; print("✗ §81 " + msg)
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
 dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
 probe = (root / "tests/probe_run_host.mjs").read_text(encoding="utf-8")
@@ -4807,20 +4621,17 @@ if not fail:
     print("✓ §81 原生选点驱动：nativeSpan 读面单点（nativeEnds/guardSpan/orderPair 复用）/ keydown+beforeinput+paste+cut/copy 守卫臂全集 / sendReplaceOrd 发送单点（原生单轨）/ S2 转换接线负对照零残留 / K5 契约不变 / 探针 §4 改判+§4b 删除+§8 钳制+§10 粘贴在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 
 echo "§82 虚拟选区引擎退役（web-editor-text-run S4；选区生成/呈现全归浏览器原生、作用域限本游程）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
 web = Path(sys.argv[1]); root = Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §82 " + msg)
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+    global fail; fail = True; print("✗ §82 " + msg)
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 # 硬门：编辑器桥全文（代码与注释）无退役引擎标识（不分大小写）
 if "xsel" in ejs.lower():
     bad("editor.js 残留退役引擎标识（全文不分大小写应零命中）")
@@ -4849,24 +4660,20 @@ if not fail:
     print("✓ §82 虚拟选区退役：editor.js 全文标识零命中（硬门）/ 引擎件逐项负对照（端点表/涂装/拖拽接管/Shift 步进/Ctrl+A 接管/双换行拼接）/ 原生归宿正锚三点 / 四探针口径连带清零 + B-8 改判在位")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 # --- §78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag，
 # 2026-12-05；二次定因 Diag 缺口补行，判据 docs/reports/
 # diag_web_bg_seam_redux_20261205.md §六） ---
 # 机制锁：① APP SCROLLTRACE 采样行发射点在位（init 装配
 # 红，2026-12-05 补锁拼接形态堵盲区）；③ 节流与上限
-# 节号沿革：§77 已由批七 Web 游程线占用，本线取 §78。
 echo "§78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
+gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §78 " + msg)
+    global fail; fail = True; print("✗ §78 " + msg)
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 if "fn install_scrolltrace" not in diag or "install_scrolltrace();" not in diag:
     bad("diag.rs SCROLLTRACE 装配缺失（install_scrolltrace 定义/init 调用）")
@@ -4897,7 +4704,6 @@ if not fail:
     print("✓ §78 过滚采样：SCROLLTRACE 发射/字段/节流封顶 + PROBE thm·erb + 探针采样断言")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 echo "---"
 echo "§83 MD 双态状态机与核心操作（web-md-bistate 甲线；态真值=派生分类+MdEdit 单槽、斜杠 MD 项落源码形态、回车分界 AL-3/AL-4、焦点转移提交 AL-5（2026-12-07 改判））"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -4914,7 +4720,7 @@ disp = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
 slash = (web / "src/editor/hooks/slash.rs").read_text(encoding="utf-8")
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 wire = (web / "src/editor/hooks/bridge_wire.rs").read_text(encoding="utf-8")
-ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ejs = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 # 态真值单点：MdEdit 提供点全仓唯一（禁第二编辑态真值）
 if wire.count("use_context_provider(|| crate::blocks::MdEdit(md_edit))") != 1:
     bad("MdEdit 上下文提供点应恰为一处（bridge_wire use_contexts）")
@@ -5093,7 +4899,7 @@ for t in (".md-apply-bar {", ".md-apply-btn {"):
 # 键盘进入不被劫（2026-12-06 双态合流批）：editor.js keydown
 # 入口须对 .md-hit 热区放行归 Dioxus onkeydown，防选区回落
 # 把回车劫给上一编辑段。
-editor_js = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+editor_js = "".join((web / "src/editor/js" / n).read_text(encoding="utf-8") for n in ("core.js","selection.js","md-session.js","canvas.js","apply.js","drag.js"))
 if "closest('.md-hit')) return" not in editor_js:
     bad("editor.js 缺 .md-hit 键盘放行守卫（渲染态键盘进入会被选区回落劫持）")
 # 探针在位 + 登记
@@ -5112,14 +4918,12 @@ PYEOF
 # l1_manifest.json 与 tests/*.mjs 集合恒等（防孤儿/未登记）、四档互斥且
 # 覆盖全集、deploy 档全 L1、run_all 读清单执行、退役/合并名零残留文件。
 echo "§85 探针登记普查（l1_manifest 集合恒等）"
-python3 - "$ROOT" <<'PYEOF'
+gate python3 - "$ROOT" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §85 " + msg)
+    global fail; fail = True; print("✗ §85 " + msg)
 m = json.loads((root / "tests/l1_manifest.json").read_text(encoding="utf-8"))
 files = {p.stem for p in (root / "tests").glob("*.mjs")}
 names = [p["name"] for p in m["probes"]]
@@ -5151,20 +4955,17 @@ if not fail:
         {t: len(v) for t, v in tiers.items()}))
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 86) manifest 启动色同源锁（波次2，2026-12-07） ---
 # manifest background/theme 须 == 开屏根色 SPLASH_COLOR_LIGHT（#1462C4），
 # 防启动闪色（审计 §1.3：旧 #4DA6E8 无锁对账）。
 echo "§86 manifest 启动色同源锁"
-python3 - "$WEB" <<'PYEOF'
+gate python3 - "$WEB" <<'PYEOF'
 import json, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
-    global fail
-    fail = True
-    print("✗ §86 " + msg)
+    global fail; fail = True; print("✗ §86 " + msg)
 man = json.loads((web / "manifest.json").read_text(encoding="utf-8"))
 splash = (web / "src/splash.rs").read_text(encoding="utf-8")
 m = re.search(r'SPLASH_COLOR_LIGHT: &str = "(#[0-9A-Fa-f]{6})"', splash)
@@ -5178,7 +4979,6 @@ if not fail:
     print(f"✓ §86 manifest 启动色 == 开屏根色 {root_color}（background/theme 双锁）")
 sys.exit(1 if fail else 0)
 PYEOF
-[ $? -ne 0 ] && FAIL=1
 
 # --- 87) 常驻横幅根层挂点锁（fix_banner_editor_stack，2026-12-07） ---
 # 横幅两支 rsx 必须在编辑器槽位之后（App 根层）：.page-current 与

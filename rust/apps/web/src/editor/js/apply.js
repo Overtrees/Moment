@@ -1,0 +1,601 @@
+  // 兜底全量同步（批 4 B-4 后口径）：打字已由 inputSync
+  // 80ms 防抖实时落模型，本定时器只兜底漏网路径（桥外改
+  // 动 DOM 等），Rust 侧影子比对无变化即无操作；hidden
+  // 补发同理。
+  const syncTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      dioxus.send(JSON.stringify({ op: 'sync', map: collectSync() }));
+    }
+  }, 20000);
+  bridgeDisposers.push(() => clearInterval(syncTimer));
+  onGlobal(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      dioxus.send(JSON.stringify({ op: 'sync', map: collectSync() }));
+    }
+  });
+
+  const INLINE_ACTS = window.__mnInlineActs || [];
+  let savedRange = null;
+  onGlobal(document, 'selectionchange', () => {
+    const sel = window.getSelection();
+    if (sel.rangeCount) {
+      const r = sel.getRangeAt(0);
+      if (root.contains(r.startContainer)) savedRange = r.cloneRange();
+    }
+  });
+
+  // ── 选区套用浮条（双态套用批三入口矩阵入口②）──
+  // 非折叠选区两端落在普通文本块（非源码/代码/胶囊）
+  // 时唤起浮条：在场判定经 selectionchange 去抖
+  // 120ms（避开拖选中间态），在场期间每拍重报锚点
+  // 让浮条跟随选区（与斜杠面板跟随同口径）；选区收
+  // 拢/离开编辑区/斜杠面板打开即关。项集与套用分
+  // 发全在 Rust 侧（MdApplyBar / mdApply op），本节
+  // 只承接选区在场判定与锚点量测。
+  let mdBarShown = false;
+  let mdBarTimer = 0;
+  function closeMdBar() {
+    if (!mdBarShown) return;
+    mdBarShown = false;
+    dioxus.send(JSON.stringify({ op: 'mdBarClose' }));
+  }
+  function mdBarSync() {
+    if (document.getElementById('slash-panel')) { closeMdBar(); return; }
+    const sel = window.getSelection();
+    let rect = null;
+    if (sel.rangeCount && !sel.isCollapsed) {
+      const r = sel.getRangeAt(0);
+      if (root.contains(r.startContainer) && root.contains(r.endContainer)) {
+        const aEl = nodeBlockEl(sel.anchorNode);
+        const fEl = nodeBlockEl(sel.focusNode);
+        if (aEl && fEl && !isSrcBlock(aEl) && !isSrcBlock(fEl)) {
+          rect = r.getBoundingClientRect();
+        }
+      }
+    }
+    if (rect && (rect.width > 0 || rect.height > 0)) {
+      mdBarShown = true;
+      dioxus.send(JSON.stringify({ op: 'mdBar', x: rect.left + rect.width / 2, y: rect.top, b: rect.bottom }));
+    } else {
+      closeMdBar();
+    }
+  }
+  onGlobal(document, 'selectionchange', () => {
+    clearTimeout(mdBarTimer);
+    mdBarTimer = setTimeout(mdBarSync, 120);
+  });
+  // 选区套用分发（浮条点项的桥出口）：以当时的原生
+  // 选区端点（nativeEnds，与 S3 编辑守卫同读法；焦
+  // 点经 guardSpan 钳制不跨源码块）+ 全量同步图发
+  // mdApply，Rust 侧 op_md_apply_span 逐段套用。端
+  // 点取不到（选区已撤/落在源码块）记行放弃——浮
+  // 条点按已 preventDefault 保选区，正常路径恒可取。
+  window.__mnMdApply = (act) => {
+    // 浮条点项：pointerdown 后宿主重渲/按钮抢焦可能收拢
+    // 选区，nativeEnds 读空（MB-A 逐段套用失败）。先回退
+    // selectionchange 缓存的 savedRange 再读端点。
+    let ends = nativeEnds();
+    if ((!ends || ends.collapsed) && savedRange && root.contains(savedRange.startContainer)) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange.cloneRange());
+      ends = nativeEnds();
+    }
+    if (!ends || ends.collapsed) { mnNote('md apply dropped: no span act=' + act); return; }
+    const ord = orderPair(ends.a, ends.f);
+    if (!ord) { mnNote('md apply dropped: unordered act=' + act); return; }
+    const f2 = guardSpan(ord[0], ord[1]);
+    dioxus.send(JSON.stringify({
+      op: 'mdApply', act,
+      aBid: ord[0].bid, aOff: ord[0].off,
+      fBid: f2.bid, fOff: f2.off,
+      sync: collectSync(),
+    }));
+  };
+  function restoreSel(el) {
+    if (savedRange && el.contains(savedRange.startContainer)) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+      return true;
+    }
+    return false;
+  }
+  function caretBack(n) {
+    const sel = window.getSelection();
+    try { for (let i = 0; i < n; i++) sel.modify('move', 'backward', 'character'); } catch (_) {}
+  }
+  function rangeOffsets(el, range) {
+    const pre = document.createRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(range.startContainer, range.startOffset);
+    return { start: pre.toString().length, len: range.toString().length };
+  }
+  function selectRange(el, start, len) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n = walker.nextNode();
+    let acc = 0, sNode = null, sOff = 0, eNode = null, eOff = 0;
+    while (n) {
+      const L = n.textContent.length;
+      if (sNode === null && acc + L >= start) { sNode = n; sOff = start - acc; }
+      if (acc + L >= start + len) { eNode = n; eOff = start + len - acc; break; }
+      acc += L;
+      n = walker.nextNode();
+    }
+    if (!sNode) return false;
+    if (!eNode) { eNode = sNode; eOff = sOff; }
+    const r = document.createRange();
+    r.setStart(sNode, Math.min(sOff, sNode.textContent.length));
+    r.setEnd(eNode, Math.min(eOff, eNode.textContent.length));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    return true;
+  }
+  function applyInline(act, el) {
+    // 行内命令（斜杠审计 S3）：旧实现先 strip 再靠 execCommand
+    // + savedRange 包裹——strip 改了文本节点后选区失效，包裹
+    // 经常落空；无选区时加粗/斜体更是空转。新实现：剥离前先
+    // 按偏移捕获选区，剥离后按偏移差重建选区，再手工包裹元素；
+    // 无选区则插入带原版占位文（种子文，语言包键
+    // editor.inline_seed，桥装载时由 Rust 按当前语言解析
+    // 注入 window.__mnSeedInline，fix_factory_seed_
+    // i18n_2）的包裹，光标落其后。
+    hostOf(el).focus();
+    const sel = window.getSelection();
+    let range = null;
+    if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+      range = sel.getRangeAt(0);
+    } else if (savedRange && el.contains(savedRange.startContainer)) {
+      range = savedRange;
+    }
+    let start = -1, len = 0;
+    if (range) {
+      const o = rangeOffsets(el, range);
+      start = o.start;
+      len = o.len;
+    }
+    stripSlash(el);
+    const strip = el.__mnStrip || { pos: 0, len: 0 };
+    if (start >= 0) {
+      if (start >= strip.pos + strip.len) start -= strip.len;
+      else if (start > strip.pos) { len = Math.max(0, len - (strip.pos + strip.len - start)); start = strip.pos; }
+      if (!selectRange(el, start, len) && len > 0) return el.innerHTML;
+      // 选区首尾空白外置（批 1 MD-C5，斜杠审计 §2-④）：选区
+      // 文本形如 " ab " 时直接包裹会存出 ** ab **——标记内
+      // 侧带空白、预览不渲染粗体（斜/删/高亮/代码同病）。
+      // 包裹前把选区收缩到实义核心，空白留在包裹元素之外；
+      // 核心为空（全空白选区）时不收缩、回退原包裹。
+      if (len > 0) {
+        const selNow = window.getSelection();
+        if (selNow.rangeCount && !selNow.getRangeAt(0).collapsed) {
+          const selText = selNow.getRangeAt(0).toString();
+          const lead = selText.length - selText.replace(/^\s+/, '').length;
+          const trail = selText.length - selText.replace(/\s+$/, '').length;
+          if ((lead > 0 || trail > 0) && lead + trail < selText.length) {
+            selectRange(el, start + lead, len - lead - trail);
+          }
+        }
+      }
+    }
+    if (act === 'hashtag') {
+      // 标签（2026-12-04 用户裁定恢复，原版 inline_hashtag
+      // ['#','']）：字面前缀族——不造元素，只在选区首插
+      // 入 '#' 纯文本（无选区插入 '#'+种子文），产出与
+      // 列表标签扫描（list.rs scan_tags）渲染口径一致的
+      // 纯文本 #标签，不引入元素/标记第二格式。落点全
+      // 走既有偏移口径（selectRange/rangeOffsets），不
+      // 依赖 insertNode 对非折叠选区的范围调整语义。
+      const hsel = window.getSelection();
+      let hRange = null;
+      if (hsel.rangeCount
+        && el.contains(hsel.getRangeAt(0).startContainer)) {
+        hRange = hsel.getRangeAt(0);
+      }
+      if (hRange) {
+        const o = rangeOffsets(el, hRange);
+        if (o.len > 0) {
+          if (selectRange(el, o.start, 0)) {
+            window.getSelection().getRangeAt(0)
+              .insertNode(document.createTextNode('#'));
+            selectRange(el, o.start + 1 + o.len, 0);
+          }
+        } else if (selectRange(el, o.start, 0)) {
+          const seed = '#' + (window.__mnSeedInline || '');
+          window.getSelection().getRangeAt(0)
+            .insertNode(document.createTextNode(seed));
+          selectRange(el, o.start + seed.length, 0);
+        }
+      } else {
+        const seedNode = document
+          .createTextNode('#' + (window.__mnSeedInline || ''));
+        el.appendChild(seedNode);
+        const after = document.createRange();
+        after.setStartAfter(seedNode);
+        after.collapse(true);
+        hsel.removeAllRanges();
+        hsel.addRange(after);
+      }
+      return el.innerHTML;
+    }
+    const tag = act === 'bold' ? 'b'
+      : act === 'italic' ? 'i'
+      : act === 'strikethrough' ? 's'
+      : act === 'code' ? 'code'
+      : act === 'highlight' ? 'mark' : null;
+    if (!tag) return el.innerHTML;
+    const node = document.createElement(tag);
+    if (tag === 'mark') node.className = 'moment-highlight';
+    const sel2 = window.getSelection();
+    if (sel2.rangeCount && !sel2.getRangeAt(0).collapsed) {
+      const r0 = sel2.getRangeAt(0);
+      try { r0.surroundContents(node); }
+      catch (_) { node.appendChild(r0.extractContents()); r0.insertNode(node); }
+    } else if (sel2.rangeCount) {
+      node.textContent = window.__mnSeedInline || '';
+      sel2.getRangeAt(0).insertNode(node);
+    } else {
+      node.textContent = window.__mnSeedInline || '';
+      el.appendChild(node);
+    }
+    const r = document.createRange();
+    r.setStartAfter(node);
+    r.collapse(true);
+    sel2.removeAllRanges();
+    sel2.addRange(r);
+    return el.innerHTML;
+  }
+  window.__mnInline = (act, bid) => {
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return '';
+    const html = applyInline(act, el);
+    // 落点回传（批七修复线）：applyInline 收尾已把光标置
+    // 于包裹/插入点之后，此处按块内文本偏移量出并暂存，
+    // 供 Rust 写回后以 (bid, off) 复位——写回重渲染会替
+    // 换该块 DOM，不复位则光标随旧节点一起丢失、块翻预
+    // 览后键入落空（斜杠高亮实证）。直调契约不变（仍返
+    // HTML 串），落点走旁路全局。
+    try {
+      const sel = window.getSelection();
+      if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+        window.__mnInlineCaret = { bid, off: rangeOffsets(el, sel.getRangeAt(0)).start };
+      } else {
+        window.__mnInlineCaret = { bid, off: 0 };
+      }
+    } catch (_) { window.__mnInlineCaret = { bid, off: 0 }; }
+    return html;
+  };
+  // 源码态行内包裹（双态套用批 §2.8③）：mdsrc 里行
+  // 内命令的载体是字面标记（**粗** 等）而非元素——
+  // 以与 applyInline 同一偏移口径（剥令牌前捕获选
+  // 区、剥后按令牌差重建）在选区两端插标记文本；
+  // 无选区插标记 + 占位文「文字」并选中占位（与
+  // applyInline 无选区口径同形）。只做 DOM 操作，
+  // 落模型由调用方经 mdText/__mnInlineSrc 回读
+  // innerText 承接。hashtag 的 # 前缀在源码与普通
+  // 段同为纯文本插入、__mnInlineSrc 内仍走
+  // applyInline 原路。
+  const SRC_MARKS = window.__mnSrcMarks || {};
+  function applyInlineSource(act, el) {
+    const mark = SRC_MARKS[act];
+    if (!mark) return;
+    hostOf(el).focus();
+    const sel = window.getSelection();
+    let range = null;
+    if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+      range = sel.getRangeAt(0);
+    } else if (savedRange && el.contains(savedRange.startContainer)) {
+      range = savedRange;
+    }
+    let start = -1, len = 0;
+    if (range) {
+      const o = rangeOffsets(el, range);
+      start = o.start;
+      len = o.len;
+    }
+    stripSlash(el);
+    const strip = el.__mnStrip || { pos: 0, len: 0 };
+    if (start < 0) return;
+    if (start >= strip.pos + strip.len) start -= strip.len;
+    else if (start > strip.pos) { len = Math.max(0, len - (strip.pos + strip.len - start)); start = strip.pos; }
+    if (len > 0) {
+      // 先插尾标记再插首标记（首偏移不受尾插影响）
+      if (!selectRange(el, start + len, 0)) return;
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark));
+      if (!selectRange(el, start, 0)) return;
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark));
+      selectRange(el, start + mark.length, len);
+    } else {
+      if (!selectRange(el, start, 0)) return;
+      // 种子文走语言包注入（__mnSeedInline，FS200 口径）
+      const seed = window.__mnSeedInline || '';
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark + seed + mark));
+      selectRange(el, start + mark.length, seed.length);
+    }
+  }
+  window.__mnInlineSrc = (act, bid) => {
+    resetComposing('slash-apply-inline-src', bid);
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return '';
+    if (act === 'hashtag') applyInline(act, el);
+    else applyInlineSource(act, el);
+    // 骨架 nbsp 归一回普通空格（与 dispatch mdText 同口径）
+    return (el.innerText || '').replace(/\u00a0/g, ' ');
+  };
+  window.__mnApplyLink = (url, bid) => {
+    // D-10（原版 use-slash.js applyLink 同点位）：URL 里的
+    // 括号先转义，避免拼进 Markdown 链接语法时截断目标。
+    url = String(url).replace(/\(/g, '%28').replace(/\)/g, '%29');
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return '';
+    hostOf(el).focus();
+    let had = restoreSel(el);
+    if (!had) {
+      // W1 link 落点根治：表单获焦+strip 令牌后 savedRange
+      // 失效时旧实现无兜底，选区停宿主起点、链接落前段。
+      // 按 strip 令牌起点坐标显式落点（与 applyInlineSource
+      // 同口径），无令牌记录则落段末。
+      const pos = el.__mnStrip ? el.__mnStrip.pos : (el.innerText || '').length;
+      had = selectRange(el, pos, 0);
+      if (!had) {
+        // 空宿段无文本节点：range 直落元素内
+        const r = document.createRange();
+        r.setStart(el, 0); r.collapse(true);
+        const s2 = window.getSelection();
+        s2.removeAllRanges(); s2.addRange(r);
+        had = true;
+      }
+      mnNote('link apply fallback caret bid=' + bid + ' pos=' + pos);
+    }
+    const sel = window.getSelection();
+    if (had && sel.rangeCount && !sel.getRangeAt(0).collapsed) {
+      document.execCommand('createLink', false, url);
+    } else {
+      // 无选区（斜杠审计 S8，原版口径）：插入字面 Markdown
+      // 链接（文本取种子文，语言包键 editor.link_seed，
+      // 桥装载时注入 window.__mnSeedLink，同 applyInline
+      // 注记），不造以 URL 为文本的 <a>
+      document.execCommand('insertText', false, '[' + (window.__mnSeedLink || '') + '](' + url + ')');
+    }
+    return el.innerHTML;
+  };
+  window.__mnFocus = (bid, offset) => {
+    let tries = 0;
+    // 聚焦平滑（调优评估衔接项）：落点后一帧检查光标 rect，
+    // 出视口才做 block:'nearest' 最小滚动——原生 focus 滚动在
+    // 本应用的 Safari 标签页几何下有帧级闪烁/不到位风险；不给
+    // 块插入加高度动画（会与 contenteditable 光标打架）。
+    const ensureVisible = (el, range) => {
+      requestAnimationFrame(() => {
+        const rects = range.getClientRects();
+        const r = rects && rects.length ? rects[rects.length - 1] : el.getBoundingClientRect();
+        if (r && (r.bottom > window.innerHeight - 8 || r.top < 8)) {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      });
+    };
+    const attempt = () => {
+      const el = root.querySelector('[data-bid="' + bid + '"]');
+      if (!el) {
+        if (tries++ < 10) { setTimeout(attempt, 50); }
+        else { mnNote('focus retry exhausted bid=' + bid); }
+        return;
+      }
+      // 陷阱 2（S2）：先聚焦宿主、再在段落内以文本游走置
+      // Range——段落自身非 contenteditable 时 el.focus()
+      // 是空转（焦点不入、键盘不达）。
+      hostOf(el).focus();
+      // 落点换算走 rangePoint 单点（源码坐标、<br> 计 1、
+      // 空行落元素边界）：旧文本游走不计 <br> 且无法表达
+      // 空行位置，/code 落点 4 被映射进闭合围栏第 1 字后，
+      // 首字即切碎围栏（fix_md_p0_fence_hr_20261207）。
+      // offset=usize::MAX（源码末尾口径）由 rangePoint
+      // 越界钳到末文本节点尾，同旧行为。
+      const [pn, po] = rangePoint(el, offset);
+      if (pn.nodeType === 1) {
+        mnNote('focus boundary bid=' + bid + ' off=' + offset);
+      }
+      const range = document.createRange();
+      range.setStart(pn, po);
+      range.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ensureVisible(el, range);
+    };
+    attempt();
+  };
+  window.__mnSetHtml = (bid, html, offset) => {
+    resetComposing('slash-apply-set-html', bid);
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return;
+    el.innerHTML = html;
+    window.__mnFocus(bid, offset);
+  };
+  // 行内派生重涂（web-editor-text-run S1）：Rust 在同步
+  // 落模型后把 core 派生涂装版 HTML 回推至此。涂装纯显
+  // 示层（span.mn-tag-text 蓝字标签 / mark.moment-highlight），本函数
+  // 只决定「是否值得换 DOM」：组字中不换（marked 文本
+  // 不可重构）、候选文本与现 DOM 文本（剥零宽锚后）不
+  // 恒等不换（同步后又有新键入、本候选已过时，等下一
+  // 拍）、涂装签名（元素种类+文本序）已一致不换（成形
+  // 态未变、免扰光标）、块内有非折叠选区不换。真换时
+  // 按字符偏移保光标（与 __mnSetHtml 同口径）。跳过原
+  // 因与已涂各经 mnNote 回传 Diag（决策记行）。
+  window.__mnPaint = (bid, html) => {
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return;
+    if (composing) { mnNote('inline paint skip composing bid=' + bid); return; }
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
+    // 模型等价文本：涂装 mark 的字面定界符 == 不在元素
+    // 文本内，须回裹再比；两侧同式（DOM 已涂装时同样
+    // 回裹），<br> 记 \n。裸 textContent 对比会让任何
+    // 含高亮的候选恒 stale（S1 探针实证）。
+    const modelText = (node) => {
+      let out = '';
+      const walk = (n) => {
+        n.childNodes.forEach((c) => {
+          if (c.nodeType === 3) out += c.textContent;
+          else if (c.nodeType === 1) {
+            if (c.tagName === 'BR') out += '\n';
+            else if (c.tagName === 'MARK' && c.classList.contains('moment-highlight')) {
+              out += '==' + c.textContent + '==';
+            } else walk(c);
+          }
+        });
+      };
+      walk(node);
+      return out;
+    };
+    const candText = norm(modelText(tpl.content));
+    const domText = norm(modelText(el));
+    if (candText !== domText) {
+      mnNote('inline paint skip stale bid=' + bid +
+        ' cand=' + JSON.stringify(candText.slice(-16)) +
+        ' dom=' + JSON.stringify(domText.slice(-16)));
+      return;
+    }
+    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight')]
+      .map((e) => e.tagName + ':' + e.textContent).join('|');
+    if (sig(tpl.content) === sig(el)) {
+      mnNote('inline paint skip same bid=' + bid);
+      return;
+    }
+    const sel = window.getSelection();
+    let caret = -1;
+    if (sel.rangeCount) {
+      const r = sel.getRangeAt(0);
+      if (el.contains(r.startContainer)) {
+        if (!r.collapsed) { mnNote('inline paint skip selection bid=' + bid); return; }
+        caret = caretInfo(el).offset;
+      }
+    }
+    el.innerHTML = html;
+    if (caret >= 0) window.__mnFocus(bid, caret);
+    mnNote('inline paint applied bid=' + bid);
+  };
+  // md 预览→源码的落点守卫（M9 复核）：目标源码块由 Dioxus
+  // 在点击后异步挂载，且合并路径的 persist/物化 effect 会再
+  // 触发重渲染换掉节点，固定延时（如旧实现 setTimeout 60ms）
+  // 与之竞速、整段丢失聚焦（list-group 实测选区为空、active
+  // 为 BODY）。改走确定性挂载信号：MutationObserver 守到可
+  // 编辑目标出现即经 __mnFocus 落点，目标被重挂载替换则对
+  // 新节点重落；守卫不按时间/帧数撤防（落点后一帧看似落稳、
+  // 其后仍有重挂载的实测教训），只在用户接管时撤防——按键/
+  // 点按/开始组字（capture 阶段先于本次输入的 DOM 变更，绝
+  // 不与输入抢光标）、焦点转到其他块、或桥清理。全程无定时器。
+  let mnMdFocusGuard = null;
+  const disarmMdFocusGuard = (reason) => {
+    if (!mnMdFocusGuard) return;
+    // 撤防原因回传（feat_web_diag_decision_coverage）：
+    // 此前四路撤防（按键/点按/组字/焦点转他块）不可分。
+    mnNote('focus guard disarmed reason=' + (reason || 'cleanup') + ' bid=' + mnMdFocusGuard.bid);
+    mnMdFocusGuard.observer.disconnect();
+    mnMdFocusGuard = null;
+  };
+  bridgeDisposers.push(() => disarmMdFocusGuard('cleanup'));
+  root.addEventListener('keydown', () => disarmMdFocusGuard('keydown'), true);
+  root.addEventListener('pointerdown', () => disarmMdFocusGuard('pointerdown'), true);
+  root.addEventListener('compositionstart', () => disarmMdFocusGuard('composition'), true);
+  root.addEventListener('focusin', (e) => {
+    if (!mnMdFocusGuard) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-bid]') : null;
+    if (el && el.dataset.bid !== mnMdFocusGuard.bid) disarmMdFocusGuard('focus-other');
+  }, true);
+  window.__mnFocusAtMount = (bid, offset) => {
+    disarmMdFocusGuard('replace');
+    const findTarget = () => {
+      const el = root.querySelector('[data-bid="' + bid + '"]');
+      return el && el.isContentEditable ? el : null;
+    };
+    const guard = { bid, observer: null, appliedEl: null };
+    const apply = (el) => {
+      guard.appliedEl = el;
+      window.__mnFocus(bid, offset);
+    };
+    guard.observer = new MutationObserver(() => {
+      if (mnMdFocusGuard !== guard) return;
+      const el = findTarget();
+      if (el && el !== guard.appliedEl) apply(el);
+    });
+    mnMdFocusGuard = guard;
+    const now = findTarget();
+    if (now) apply(now);
+    guard.observer.observe(root, { childList: true, subtree: true });
+  };
+  // ---------- 块排序（iOS 桌面式长按拾起，新增能力） ----------
+  // 原版 editor.js 有一套从未接线的拖拽实现（无元素被设
+  // draggable、三个处理函数无引用、活体不可用）；这里以指
+  // 针事件自建引擎，无拖柄：拾起的单元本体即浮块。触屏
+  // 长按 480ms 拾起（文本块光标在本块内时不武装、选词
+  // 接管）；桌面原子/组合块按下移动 ≥6px 拾起、文本块
+  // 静止 hold 280ms 拾起（移动 >6px 视为选词、本次按下
+  // 放弃）。拾起同帧震动反馈 + 玻璃抬升（.mn-lifted，
+  // 拾起框按块自身视觉面动态定形、视觉面等距外扩轻微
+  // 缩小，见 resolveLiftSurface/LIFT_INSET）；
+  // 拖动由单一 rAF 循环驱动：浮块以 translate 属性跟指
+  // （transform 只管拾起/落位的 scale 弹簧；拾起缩放以
+  // 视觉面中心为原点、抓握点位移由 translate 补偿，见
+  // LIFT_INSET），落点按缓
+  // 存 rect + 累计滚动量以最近中点规则判定，兄弟以
+  // FLIP 链让位（--motion-reorder），边缘自动滚动同由
+  // rAF 循环每帧步进（旧引擎只在 pointermove 时滚、手
+  // 指停在边缘不滚）。松手浮块弹簧落位，落定同帧发
+  // moveBlock{ids,to,sync} 给 Rust 重排落盘并清全部
+  // transform（撤销栈由消息循环按结构性变化压栈）；取
+  // 消（pointercancel/blur/Esc）走 --motion-reorder 曲
+  // 线复位、不发 moveBlock。单元 = 栏/
+  // 正文容器的直子元素；ids 解析序：data-bids（预览/列表
+  // 组）> data-bid/data-wrapbid（直子自带）> 内嵌 [data-bid]
+  // （todo 行/列表/标注的内层可编辑区，其 id 由 Rust
+  // find_loc 解析到顶层块）。
+  function unitBids(unit) {
+    if (!unit || !unit.getAttribute) return null;
+    const multi = unit.getAttribute('data-bids');
+    if (multi) return multi.split(',').filter(Boolean);
+    const own = unit.getAttribute('data-bid') || unit.getAttribute('data-wrapbid');
+    if (own) return [own];
+    const inner = unit.querySelector ? unit.querySelector('[data-bid]') : null;
+    if (inner) return [inner.getAttribute('data-bid')];
+    return null;
+  }
+  function unitOf(node) {
+    const body = root.querySelector('.editor-body');
+    if (!body || !node) return null;
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && el !== body && el !== root) {
+      const p = el.parentElement;
+      if (!p) return null;
+      // 游程段落即单元（S2）：上行到 .run-host 直子即停，
+      // 不把整宿主当一个单元（段落自身形状/拖拽口径与逐
+      // 块时代的块单元一致）。
+      if (p.classList && p.classList.contains('run-host')) {
+        return unitBids(el) ? el : null;
+      }
+      if (p === body || (p.classList && p.classList.contains('editor-column'))) {
+        return unitBids(el) ? el : null;
+      }
+      el = p;
+    }
+    return null;
+  }
+  function allUnits() {
+    const body = root.querySelector('.editor-body');
+    if (!body) return [];
+    const out = [];
+    const collect = (parent) => {
+      for (const child of parent.children) {
+        if (child.classList && child.classList.contains('editor-column')) { collect(child); continue; }
+        // 游程宿主展开为段落单元（S2）：宿主本体不是单元。
+        if (child.classList && child.classList.contains('run-host')) {
+          for (const p of child.children) { if (unitBids(p)) out.push(p); }
+          continue;
+        }
+        if (unitBids(child)) out.push(child);
+      }
+    };
+    collect(body);
+    return out;
+  }

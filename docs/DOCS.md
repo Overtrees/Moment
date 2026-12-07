@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（539 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（544 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（219 份）
+### fix_* — 修复线（220 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -211,6 +211,7 @@
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
+- `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
 - `fix_launch_verdict_lch02.md` — LAUNCH 判读误报根治（LCH-02）— 设计（停门待放行，2026-11-27）
 - `fix_lift_spacing.md` — 卡片留白根治 + 复合卡内角规矩 + 浮层内容定高（0.9.54 暂记）
 - `fix_light_bg_dae3f0.md` — 全应用浅色默认背景色改判 #DAE3F0（fix_light_bg_dae3f0）
@@ -574,12 +575,13 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（16 份）
+### refactor_* — 重构线（20 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_behavior_wa_20261207.md` — 行为锁 W-a：现成行为资产入门（2026-12-07）
 - `refactor_behavior_wb_20261207.md` — 行为锁 W-b 数据面探针（2026-12-07）
+- `refactor_behavior_wc_20261207.md` — 行为锁 W-c 集成面（2026-12-07）
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
 - `refactor_build_scripts_20261203.md` — 构建/校验脚本拆分报告（二三批·线E，2026-12-03）
@@ -587,10 +589,13 @@
 - `refactor_c2_save_generation_20261207.md` — C2 保存世代（2026-12-07）
 - `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
+- `refactor_i1_ios_session_20261207.md` — I1 iOS 编辑会话显式化（2026-12-07）
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
+- `refactor_phase2_slim_20261207.md` — Phase 2 瘦身 + 行为锁 W-d 存量转化（2026-12-07）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
 - `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
+- `refactor_w1_editor_session_20261207.md` — W1 Web 编辑会话状态机（2026-12-07）
 - `refactor_wave2_gate_tiering_20261207.md` — 波次 2 线 B：探针/门禁分级 W3/I3 双端同规（2026-12-07）
 - `refactor_wave2_live_verify_diag_20261207.md` — 波次 2 线 C：线上验证工具化 + Diag 分级（2026-12-07）
 - `refactor_wave2_retirement_20261207.md` — 波次 2 线 A：退役清零·产品面（2026-12-07）

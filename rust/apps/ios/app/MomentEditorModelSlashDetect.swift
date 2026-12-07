@@ -38,7 +38,8 @@ extension EditorModel {
             && block.type != "heading"
             && block.type != "quote"
         guard eligible else {
-            if slashBlockId == block.id { slashBlockId = nil }
+            invalidateSlashSession(
+                reason: "ineligible", ifBlock: block.id)
             return
         }
         let ns = block.text as NSString
@@ -60,9 +61,8 @@ extension EditorModel {
             i -= 1
         }
         func close() {
-            if slashBlockId == block.id {
-                slashBlockId = nil
-            }
+            invalidateSlashSession(
+                reason: "tokenGone", ifBlock: block.id)
         }
         guard let ts = tokenStart else { close(); return }
         // URL 抑制（B-04/m-03 根治，Web editor.js
@@ -324,8 +324,7 @@ extension EditorModel {
             $0.type == "paragraph"
         }
         guard targets.count >= 2 else { return false }
-        slashBlockId = nil
-        slashBrowse = false
+        invalidateSlashSession(reason: "span")
         SlashCmds.recordRecent(act)
         pushHistory()
         DiagLog.shared.log(.info,

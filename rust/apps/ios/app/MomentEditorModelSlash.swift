@@ -544,7 +544,8 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT slash target missing "
                 + "\(slashBlockId ?? "?")")
-            slashBlockId = nil
+            invalidateSlashSession(
+                reason: "targetMissing")
             return
         }
         executeSlash(act, target: target,
@@ -568,8 +569,8 @@ extension EditorModel {
         // 取消路径零副作用（原文不丢字、无幽灵撤销
         // 步）。
         if act != "link" {
-            slashBlockId = nil
-            slashBrowse = false
+            invalidateSlashSession(
+                reason: "execute")
             SlashCmds.recordRecent(act)
             pushHistory()
         }
@@ -899,7 +900,7 @@ extension EditorModel {
             return false
         }
         linkFormBlockId = nil
-        slashBlockId = nil
+        invalidateSlashSession(reason: "linkSubmit")
         SlashCmds.recordRecent("link")
         pushHistory()
         // F-13 提交时剥 token：打开时只记账未剥，

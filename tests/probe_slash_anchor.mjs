@@ -2,7 +2,12 @@
 // 第一部分 斜杠面板锚定——长文档上/中/下三处 + 下半部带 +
 // 双栏两栏唤出，断言面板贴调用光标（下置间距 10）、翻转带内
 // 不溢出视口、窗滚/栏滚跟随重锚；链接表单继承锚点。
-// to_end 不得连带丢弃文档首/尾原子，含覆打替换路径）；
+// 第二部分 键盘删块不变量 K1-K7；K5 选区作用域按游程口径
+// （主线裁定 D-3 / Web S4 W 登记：Ctrl+A 与拖选归浏览器原
+// 生、作用域 = 焦点所在文本游程，原子块隔开的段落互不跨
+// 越；旧「Ctrl+A 全文选区 + 原子存活」期望为虚拟选区引擎
+// 时代口径，2026-12-07 known-red 定因后改判，血统见 K5 各
+// 段注与 docs/reports/impl_web_editor_text_run_s4_20261205.md）。
 // 用法：node probe_slash_anchor.mjs [base]
 import { chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
@@ -144,6 +149,29 @@ const selBid = (page) => page.evaluate(() => {
   const w = document.querySelector('.blk-wrap.sel');
   return w ? (w.getAttribute('data-wrapbid') || '') : null;
 });
+// 落盘轮询（2026-12-07 known-red 批）：固定等待在并行构建
+// 高负载下与保存节拍竞态（K6 合并/K5 删除曾假红），改轮询
+// 到期望形态或超时——超时返回最后实读，断言照常判红并留
+// 证据，不放宽判据、只等落定。
+async function waitDoc(page, title, pred, timeoutMs = 12000) {
+  const t0 = Date.now();
+  let d = await readDoc(page, title);
+  while (!pred(d) && Date.now() - t0 < timeoutMs) {
+    await page.waitForTimeout(250);
+    d = await readDoc(page, title);
+  }
+  return d;
+}
+const docEq = (want) => (d) => !!d && JSON.stringify(d) === JSON.stringify(want);
+const selText = (page) => page.evaluate(() => window.getSelection()?.toString() ?? null);
+async function waitSelText(page, want, timeoutMs = 8000) {
+  await page.waitForFunction(
+    (w) => window.getSelection()?.toString() === w,
+    want,
+    { timeout: timeoutMs, polling: 100 }
+  ).catch(() => {});
+  return selText(page);
+}
 
 // ---------- 第一部分：斜杠锚定（393×852） ----------
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
@@ -336,8 +364,7 @@ await importFixture(p3);
 await openMemo(p3, 'kb-merge');
 await setCaret(p3, 'km-2', 0);
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(700);
-{ const d = await readDoc(p3, '键盘合并基线');
+{ const d = await waitDoc(p3, '键盘合并基线', docEq([{ type: 'paragraph', text: 'foobar' }]));
   ok('K6 文本块首退格与前块合并（基线）', !!d && d.length === 1 && d[0].text === 'foobar', JSON.stringify(d));
   const bi = await caretBlockIdx(p3);
   ok('K6 合并后光标在存活块', bi === 0, 'bi=' + bi); }
@@ -376,13 +403,21 @@ await p3.waitForTimeout(700);
 // K3 空段退格邻卡 → 删空段、画廊保留、光标一步越原子块
 // 落更早文本块末尾（B-3 原版口径，600d699 定案；旧断言
 // 「选中画廊」是 B-3 前的 Rust 落点、已被 probe_b_group
-// B-3 段六项取代，此处同步改判，判据强度不变）
+// B-3 段六项取代，此处同步改判，判据强度不变）。
+// 落盘序列容忍尾随空段在/不在：删空段后画廊成文末原子，
+// materialize_trails 在模型层补尾随段（正确终态），但其
+// 落盘时机随保存节拍浮动（2026-12-07 实测两跑一有一无、
+// 静置 10s 亦可不落盘，返回列表全量落盘才定）——锁不变量
+// 「aaaa 段 + 画廊 + 至多一个空尾随段」，不锁竞态结果。
 await openMemo(p3, 'kb-k3');
 await setCaret(p3, 'k3-2', 0);
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(700);
-{ const d = await readDoc(p3, '键盘K3空段邻卡');
-  ok('K3 空段退格：空段删除、画廊保留', !!d && d.map((b) => b.type).join(',') === 'paragraph,gallery', JSON.stringify(d));
+{ const k3ok = (d) => !!d && d.length >= 2 && d.length <= 3
+    && d[0].type === 'paragraph' && d[0].text === 'aaaa'
+    && d[1].type === 'gallery'
+    && (d.length === 2 || (d[2].type === 'paragraph' && d[2].text === ''));
+  const d = await waitDoc(p3, '键盘K3空段邻卡', k3ok);
+  ok('K3 空段退格：空段删除、画廊保留（至多空尾随段）', k3ok(d), JSON.stringify(d));
   const bi = await caretBlockIdx(p3);
   ok('K3 退格后光标落更早文本块（越过画廊）', bi === 0, 'bi=' + bi);
   const sb = await selBid(p3);
@@ -406,7 +441,11 @@ await openMemo(p3, 'kb-k4');
   const bi = await caretBlockIdx(p3);
   ok('K4 退格后焦点回上一文本块', bi === 0, 'bi=' + bi); }
 
-// K5a 跨块选区（跨卡）删除 → 卡存活、头尾分段保留
+// K5a 跨卡拖选删除：拖选归浏览器原生、钳于起点游程
+// （D-3/W 口径，S4 对照表 #1）——自 k5-1@2 拖向 k5-2@2，
+// 选区只扩到 k5-1 段末（'aa'），图片与 k5-2 不入选区、
+// 原样保留。旧期望（跨卡选区删成 aa/image/bb）是虚拟选
+// 区引擎时代口径，2026-12-07 known-red 定因改判。
 await openMemo(p3, 'kb-k5a');
 { const pt = async (bid, off) => p3.evaluate(([b, off]) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
@@ -421,75 +460,112 @@ await openMemo(p3, 'kb-k5a');
   const p0 = await pt('k5-1', 2); const p1 = await pt('k5-2', 2);
   await p3.mouse.move(p0.x, p0.y); await p3.mouse.down();
   await p3.mouse.move(p1.x, p1.y, { steps: 12 }); await p3.waitForTimeout(150); await p3.mouse.up();
-  await p3.waitForTimeout(300);
+  const st = await waitSelText(p3, 'aa');
+  ok('K5a 跨卡拖选钳于本游程（选区仅 k5-1 后半）', st === 'aa', 'sel=' + JSON.stringify(st));
   await p3.keyboard.press('Backspace');
-  await p3.waitForTimeout(800);
-  const d = await readDoc(p3, '键盘K5跨块选区');
-  ok('K5a 跨卡选区删除：图片存活、头尾文本分段保留', !!d && d.map((b) => b.type).join(',') === 'paragraph,image,paragraph' && d[0].text === 'aa' && d[2].text === 'bb', JSON.stringify(d)); }
+  const want = [
+    { type: 'paragraph', text: 'aa' },
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: 'bbbb' },
+  ];
+  const d = await waitDoc(p3, '键盘K5跨块选区', docEq(want));
+  ok('K5a 拖选删除：仅选区文本删除、图片与后段原样保留', docEq(want)(d), JSON.stringify(d)); }
 
-// K5b Ctrl+A 全选删除 → 原子块全存活
+// K5b Ctrl+A 删除：全选作用域 = 焦点游程（D-3/W 口径，
+// S4 对照表 #5）——三段被图片/画廊隔成三个游程，Ctrl+A
+// 只选 k5b-1 本段，删除只清本段（删空段落盘为空文本，
+// 占位 <br> 不以 "\n" 入模型，core sole_placeholder_br
+// 锁），图片/画廊与其余段原样保留。旧期望（全文清空、
+// 原子按序存活、仅留一空段）是虚拟选区引擎时代口径，
+// 2026-12-07 known-red 定因改判。
 await openMemo(p3, 'kb-k5b');
 await setCaret(p3, 'k5b-1', 1);
 await p3.keyboard.press('Control+a');
-await p3.waitForTimeout(300);
+{ const st = await waitSelText(p3, 'aaaa');
+  ok('K5b Ctrl+A 作用域为本游程（仅 k5b-1）', st === 'aaaa', 'sel=' + JSON.stringify(st)); }
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(800);
-{ const d = await readDoc(p3, '键盘K5全选');
-  const types = d ? d.map((b) => b.type) : [];
-  const atoms = types.filter((t) => t === 'image' || t === 'gallery');
-  const paras = d ? d.filter((b) => b.type === 'paragraph') : [];
-  ok('K5b 全选删除：图片与画廊按序存活', !!d && atoms.join(',') === 'image,gallery', JSON.stringify(d));
-  ok('K5b 全选删除：文本清空、仅留一个空段承载光标', !!d && paras.length === 1 && paras[0].text === '' && d.every((b) => b.text === ''), JSON.stringify(d)); }
+{ const want = [
+    { type: 'paragraph', text: '' },
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: 'bbbb' },
+    { type: 'gallery', text: '' },
+    { type: 'paragraph', text: 'cccc' },
+  ];
+  const d = await waitDoc(p3, '键盘K5全选', docEq(want));
+  ok('K5b Ctrl+A 删除：仅本游程清空、原子与其余段原样保留', docEq(want)(d), JSON.stringify(d)); }
 
-// K5c 头原子：原子块在首个可编辑单元外侧（from_start）——
-// 非 K5 路径（端点间无原子）不得连带丢弃（ops.rs 契约：
-// Ctrl+A 首尾外侧原子全程存活）。修复前此段判红 = 复现。
+// K5c 头原子：两段相邻同属一个游程，Ctrl+A 选满本游程
+// （'aaaa\nbbbb'），删除经 replaceRange 并成一空段；文档
+// 首图片在游程外、不入选区，原位保留（游程口径下旧
+// outside_survives 契约的等价终态）。
 await openMemo(p3, 'kb-k5c');
 await setCaret(p3, 'k5c-1', 1);
 await p3.keyboard.press('Control+a');
-await p3.waitForTimeout(300);
+{ const st = await waitSelText(p3, 'aaaa\nbbbb');
+  ok('K5c Ctrl+A 选满相邻两段游程', st === 'aaaa\nbbbb', 'sel=' + JSON.stringify(st)); }
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(800);
-{ const d = await readDoc(p3, '键盘K5头原子');
-  ok('K5c 全选删除：文档首图片存活且原位（序列 image,paragraph）', !!d && d.map((b) => b.type).join(',') === 'image,paragraph', JSON.stringify(d));
-  ok('K5c 全选删除：文本清空、仅留一个空段承载光标', !!d && d.length === 2 && d[1].text === '' && d.every((b) => b.text === ''), JSON.stringify(d)); }
+{ const want = [
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: '' },
+  ];
+  const d = await waitDoc(p3, '键盘K5头原子', docEq(want));
+  ok('K5c 全选删除：游程并成一空段、首图片原位保留', docEq(want)(d), JSON.stringify(d)); }
 
-// K5d 尾原子：原子块在末个可编辑单元外侧（to_end），同契约。
+// K5d 尾原子：两段同游程全选删除并成一空段；尾图片在
+// 游程外原位保留，其后打开时物化的尾随空段
+// （materialize_trails，文末原子恒有可落焦段）同为游程外
+// 块、不入选区，序列 paragraph,image,paragraph。旧期望
+// paragraph,image 漏了尾随段且按全文选区口径，2026-12-07
+// known-red 定因改判。
 await openMemo(p3, 'kb-k5d');
 await setCaret(p3, 'k5d-1', 1);
 await p3.keyboard.press('Control+a');
-await p3.waitForTimeout(300);
+{ const st = await waitSelText(p3, 'aaaa\nbbbb');
+  ok('K5d Ctrl+A 选满相邻两段游程（尾随段不入选区）', st === 'aaaa\nbbbb', 'sel=' + JSON.stringify(st)); }
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(800);
-{ const d = await readDoc(p3, '键盘K5尾原子');
-  ok('K5d 全选删除：文档尾图片存活且原位（序列 paragraph,image）', !!d && d.map((b) => b.type).join(',') === 'paragraph,image', JSON.stringify(d));
-  ok('K5d 全选删除：文本清空、仅留一个空段承载光标', !!d && d.length === 2 && d[0].text === '' && d.every((b) => b.text === ''), JSON.stringify(d)); }
+{ const want = [
+    { type: 'paragraph', text: '' },
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: '' },
+  ];
+  const d = await waitDoc(p3, '键盘K5尾原子', docEq(want));
+  ok('K5d 全选删除：游程并成一空段、尾图片与尾随段原位保留', docEq(want)(d), JSON.stringify(d)); }
 
-// K5e 首尾原子 + 覆打替换：删除之外的替换路径同走
-// replaceRange，两端原子存活、插入文本落中间段。
+// K5e 首尾原子 + 覆打替换：Ctrl+A 选满中间游程，覆打经
+// replaceRange 落 X 于并成的中间段；首尾图片与尾随空段
+// 在游程外原位保留，序列 image,paragraph,image,paragraph
+// （旧期望漏尾随段，改判血统同 K5d）。
 await openMemo(p3, 'kb-k5e');
 await setCaret(p3, 'k5e-1', 1);
 await p3.keyboard.press('Control+a');
-await p3.waitForTimeout(300);
+{ const st = await waitSelText(p3, 'aaaa\nbbbb');
+  ok('K5e Ctrl+A 选满中间游程', st === 'aaaa\nbbbb', 'sel=' + JSON.stringify(st)); }
 await p3.keyboard.type('X');
-await p3.waitForTimeout(800);
-{ const d = await readDoc(p3, '键盘K5首尾原子');
-  ok('K5e 全选覆打：首尾图片存活且原位（序列 image,paragraph,image）', !!d && d.map((b) => b.type).join(',') === 'image,paragraph,image', JSON.stringify(d));
-  ok('K5e 全选覆打：插入文本落存活段、原文清空', !!d && d.length === 3 && d[1].text === 'X' && d[0].text === '' && d[2].text === '', JSON.stringify(d)); }
+{ const want = [
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: 'X' },
+    { type: 'image', text: '' },
+    { type: 'paragraph', text: '' },
+  ];
+  const d = await waitDoc(p3, '键盘K5首尾原子', docEq(want));
+  ok('K5e 全选覆打：X 落中间段、首尾图片与尾随段原位保留', docEq(want)(d), JSON.stringify(d)); }
 
-// K5f 尾视频：video 是原子型但不在文末尾随段清单
-// （TRAIL_END_ATOMIC）内，打开不补尾随段——末单元仍是
-// 文本段，视频落在 to_end 外侧，非 K5 路径不得丢弃。
-// （图片/画廊等文末原子由 materialize_trails 补段后成为
+// K5f 尾视频：video 不在文末尾随段清单（TRAIL_END_ATOMIC）
+// 内，打开不补尾随段；两段同游程全选删除并成一空段，
+// 尾视频在游程外原位保留（与 K5d 对照：清单内原子多一
+// 尾随段、清单外不多）。
 await openMemo(p3, 'kb-k5f');
 await setCaret(p3, 'k5f-1', 1);
 await p3.keyboard.press('Control+a');
-await p3.waitForTimeout(300);
+{ const st = await waitSelText(p3, 'aaaa\nbbbb');
+  ok('K5f Ctrl+A 选满相邻两段游程', st === 'aaaa\nbbbb', 'sel=' + JSON.stringify(st)); }
 await p3.keyboard.press('Backspace');
-await p3.waitForTimeout(800);
-{ const d = await readDoc(p3, '键盘K5尾视频');
-  ok('K5f 全选删除：文档尾视频存活且原位（序列 paragraph,video）', !!d && d.map((b) => b.type).join(',') === 'paragraph,video', JSON.stringify(d));
-  ok('K5f 全选删除：文本清空、仅留一个空段承载光标', !!d && d.length === 2 && d[0].text === '' && d.every((b) => b.text === ''), JSON.stringify(d)); }
+{ const want = [
+    { type: 'paragraph', text: '' },
+    { type: 'video', text: '' },
+  ];
+  const d = await waitDoc(p3, '键盘K5尾视频', docEq(want));
+  ok('K5f 全选删除：游程并成一空段、尾视频原位保留', docEq(want)(d), JSON.stringify(d)); }
 
 // K7 MD 源段段首退格同文本合并：MD 块非编辑态是 .md-hit
 // 预览，点击进入 mdsrc 源码态后段首退格走文本合并。

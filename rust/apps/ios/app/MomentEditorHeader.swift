@@ -404,7 +404,8 @@ private func handleEscape() {
         return
     }
     if editor.slashBlockId != nil {
-        editor.slashBlockId = nil
+        editor.invalidateSlashSession(
+            reason: "escape")
         return
     }
     // 卡菜单/卡编辑态（fix_card_edit_chrome_

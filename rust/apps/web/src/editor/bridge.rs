@@ -1,12 +1,21 @@
 //! JS 桥：EDITOR_JS（contenteditable 事件采集、光标数学、
 //! 全局监听登记册 __mnBridgeCleanup）与编辑器卸载的同步
-//! 清理接线（sync_editor_cleanup）。桥 JS 本体在
-//! js/editor.js（批 14 自 bridge.rs 内嵌 raw string 抽出，
-//! 内容逐字不变），经 include_str! 编译期装载。
+//! 清理接线（sync_editor_cleanup）。桥 JS 本体按作用拆于
+//! js/ 六文件（W1：core/selection/md-session/canvas/apply/
+//! drag，单文件 ≤1,000 行；drag 为卡块拾起面，冻结原样），
+//! 经 concat!+include_str! 编译期按序拼接为单一脚本求值，
+//! 拼接结果与拆分前 editor.js 逐字节一致（拆分时 cmp 实证）。
 
 use super::*;
 
-pub(super) const EDITOR_JS: &str = include_str!("js/editor.js");
+pub(super) const EDITOR_JS: &str = concat!(
+    include_str!("js/core.js"),
+    include_str!("js/selection.js"),
+    include_str!("js/md-session.js"),
+    include_str!("js/canvas.js"),
+    include_str!("js/apply.js"),
+    include_str!("js/drag.js"),
+);
 
 /// 编辑器卸载的同步清理（use_drop 闭包内直调，绝不 spawn）：
 /// ① 调 JS 侧 __mnSchemeCleanup（摘 scheme matchMedia 监听，

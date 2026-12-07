@@ -99,18 +99,37 @@ jobs:
       - name: verify rustweb（静态一致性 + 体积预算门）
         run: |
           bash scripts/verify_rustweb.sh
-          # i18n 深检 CI 单跑（波次2）：§7 已跑，后续 ios_static [9] 跳过重复
+          # i18n 深检 CI 单跑（波次2 立、Phase2/W-d 核实）：
+          # 本步 §7 已实跑 scripts/i18n_deep_check.py，成功后
+          # 才置开关，后续 ios_static [9] 只登记结论跳过重复
+          # （[9] 其余子检含 7c 豁免棘轮照跑）。顺序不可换：
+          # 开关必须在本步成功之后、ios_static 之前置位，
+          # verify_gate_hygiene.py 守此不变量。本地单跑任一
+          # 门不带开关、深检全跑，判据不丢。省一次深检
+          # （本机实测约 20s、CI 约 28s，见 verify_ios.d [9] 注）。
           echo "MOMENT_I18N_DEEP_DONE=1" >> "$GITHUB_ENV"
       - name: verify docs（文档门禁）
         run: bash scripts/verify_docs.sh
-      # 桥工具清单对账（离线段）：App toolNames × 中继
-      # worker.js TOOLS 描述符表集合须逐字相等，缺件即
-      # 红——防 export_probe 型「名字/哈希对齐、描述符
-      # 缺失」无声复发（2026-12-03 审计 D-L3/E-H4 根
-      # 治）。--live 段需连接器凭据与配对设备、不入
-      # CI，仍由 check_manifest_sync.py --live 人工跑。
-      - name: bridge manifest sync（桥清单对账门禁）
-        run: python3 bridge/relay/check_manifest_sync.py
+      # 桥工具清单对账 CI 单跑（Phase2/W-d 合并去重）：
+      # 原独立步 check_manifest_sync.py（App toolNames ×
+      # 中继 TOOLS 集合相等）是 ios_static [16] 的真子集
+      # ——B16-15 同判据加件数钉（47），B16-24 再加分发
+      # ∪中继自执行、scope 两侧恒等、门集子集、清单哈希
+      # 外部锚、连接器腿（在场时）。[16] 在静态段内
+      # （非 ARTIFACT/TREE），故 CI 只跑 [16] 一处、独立
+      # 步删除，判据不丢。若 [16] 日后移出静态段，须恢
+      # 复独立步（verify_gate_hygiene.py 守「workflow 不
+      # 得再调 check_manifest_sync」防双跑回潮）。
+      # --live 段需连接器凭据与配对设备、不入 CI，仍由
+      # check_manifest_sync.py --live 人工跑，脚本保留。
+      # G9 relay 行为单测（W-c）：scope 负测/配对/转发拒绝，
+      # 锁行为不锁 grep；worker.js 为 ESM 语法 .js，须
+      # Node ≥22 语法检测 import。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: bridge relay behavior tests（G9）
+        run: node --test bridge/relay/worker.test.mjs
       # iOS 断言静态段（二三批·线A，审计 E-H3）：verify_
       # ios.sh 的 217 组中，源码形态/普查/清单类组由抽
       # 取器逐字切片在本 runner 独立跑（普通 Linux 无

@@ -465,10 +465,8 @@ struct RunTextView: UIViewRepresentable {
             if attempt >= 3 {
                 coordinator.focusClaimFor = nil
                 coordinator.focusClaimAttempts = 0
-                if ed.focusBlockId == targetId {
-                    ed.focusBlockId = nil
-                }
-                ed.pendingCaretOffset = nil
+                ed.focusClaimExhausted(
+                    blockId: targetId, via: "run")
                 return
             }
             DispatchQueue.main.async { [weak tv] in

@@ -1,45 +1,68 @@
-# verify_ios 分段 02：组 [16] 至 [24]（编排入口
-# verify_ios.sh 按序 source；与原单文件同序同文，
-# 切分账见 docs/reports/
-# refactor_build_scripts_20261203.md）。
+# verify_ios 分段 02：组 [16] 至 [24]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
+# 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
 echo "[16] MCP 桥 M1+M2（连通 + 语义读写/运维动作，方案 plan_app_mcp_bridge.md，M2 定案 impl_bridge_m2.md）"
-# B16-1 桥六文件 + 中继在位，构建名单/链接行齐全
-# （build-app2.sh 桥六遍 .o 全在链接行）。
+# B16-1 桥六文件 + 中继在位，构建名单/链接行齐全（build-app2.sh 桥六遍 .o 全在链接行）。
 bridgefiles=1
 for f in "$BPROTO" "$BTRANS" "$BRIDGEALL" "$BTOOLSALL" \
          "$BOPSALL" "$BSET" "$RELAY"; do
   [ -f "$f" ] || bridgefiles=0
 done
-if [ "$bridgefiles" = 1 ] \
-   && has 'class BridgeRoom' "$RELAY" \
-   && has 'bridge_protocol.o' "$SH" \
-   && has 'bridge_transport.o' "$SH" \
-   && has 'bridge_tools.o' "$SH" \
-   && has 'bridge_ops.o' "$SH" \
-   && has 'bridge_settings.o' "$SH" \
-   && has '"$OUT/bridge.o"' "$SH"; then
+if census @f "$RELAY" 'class BridgeRoom' P @f "$SH" 'bridge_protocol.o' P 'bridge_transport.o' P \
+   'bridge_tools.o' P 'bridge_ops.o' P 'bridge_settings.o' P '"$OUT/bridge.o"' P && [ "$bridgefiles" = 1 ]; then
   ok "B16-1 桥六文件 + 中继在位、构建六遍与链接行齐全"
 else
   bad "B16-1 桥文件/中继缺失或构建名单不全"
 fi
-# B16-2 默认关 + 凭据落点：开关读 UserDefaults
-# bridgeEnabled（缺省 false）；配对凭据类键只许
-# 出现在 Keychain 段，UserDefaults 调用零混入。
-if has 'forKey: "bridgeEnabled"' "$BRIDGEALL" \
-   && has 'setEnabled' "$BRIDGEALL" \
-   && has 'bridge.setEnabled' "$BSET" \
-   && ! grep -E 'UserDefaults[^)]*(pairingId|scopes|clientKey)' \
-        "$BRIDGEALL" "$BPROTO" "$BTRANS" "$BTOOLSALL" \
-        "$BOPSALL" "$BSET" >/dev/null 2>&1; then
+# B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
+# 原散布各组的构建接线计数钉（文件提及 =201 / .o =2 / primary 在位，共 95 处）合并为本普查——
+# 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
+# 201（例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 203）、每.o 提及恰 2（产出 +
+# 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
+if python3 - "$SH" <<'PYEOF'
+import collections, glob, pathlib, re, sys
+sh = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+disk = {pathlib.Path(p).name for p in glob.glob("*.swift")}
+refs = collections.Counter(re.findall(
+    r'"\$HERE/([A-Za-z0-9_]+\.swift)"', sh))
+prim = set(re.findall(
+    r'primary-file "\$HERE/([A-Za-z0-9_]+\.swift)"', sh))
+objs = collections.Counter(re.findall(
+    r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
+exc = {"MomentLiveOpsWidget.swift": 2,
+       "MomentLiveOpsAttributes.swift": 203}
+bad = []
+if set(refs) != disk:
+    bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
+if prim != disk:
+    bad.append(f"primary-disk={sorted(prim ^ disk)}")
+for name in sorted(disk):
+    want = exc.get(name, 201)
+    if refs[name] != want:
+        bad.append(f"{name} refs={refs[name]} want {want}")
+for name, n in sorted(objs.items()):
+    want = 3 if name == "stub.o" else 2
+    if n != want:
+        bad.append(f"{name} refs={n} want {want}")
+for b in bad:
+    print("  B16-1b FAIL", b)
+sys.exit(1 if bad else 0)
+PYEOF
+then
+  ok "B16-1b 构建名单集合恒等（提及集/primary 集 == 盘上 Swift 集、提及数恒等、.o 恰 2）"
+else
+  bad "B16-1b 构建名单集合漂移（见上 B16-1b 行）"
+fi
+# B16-2 默认关 + 凭据落点：开关读 UserDefaults bridgeEnabled（缺省 false）；配对凭据类键只许出现在
+# Keychain 段，UserDefaults 调用零混入。
+if census @f "$BRIDGEALL" 'forKey: "bridgeEnabled"' P 'setEnabled' P @f "$BSET" 'bridge.setEnabled' P \
+   && ! grep -E 'UserDefaults[^)]*(pairingId|scopes|clientKey)'  "$BRIDGEALL" "$BPROTO" "$BTRANS" "$BTOOLSALL"  "$BOPSALL" "$BSET" >/dev/null 2>&1; then
   ok "B16-2 默认关在位、凭据零 UserDefaults"
 else
   bad "B16-2 默认关/凭据落点不对"
 fi
-# B16-3 工具集边界（M3a 改写，U3 批增补，
-# 快照恢复批再增补，M3c 批再增补，导出重写
-# 批增补 export_probe，量测口径统一批增补
-# metrics_open_settle/metrics_input_latency，
-# 审，方案 §12.1/附录 B.3）在桥文件与中继的
+# B16-3 工具集边界（M3a 改写，U3 批增补，快照恢复批再增补，M3c 批再增补，导出重写批增补
+# export_probe，量测口径统一批增补metrics_open_settle/metrics_input_latency，审，方案 §12.1/附录
+# B.3）在桥文件与中继的
 toolsok=1
 for t in bridge_status app_state diag_tail \
          diag_search export_probe export_fail_probe notes_list notes_search notes_get \
@@ -76,51 +99,33 @@ if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
 else
   bad "B16-3 工具清单漂移或未开放工具混入注册"
 fi
-# B16-4 BRIDGE 打点清单（方案 §9.5）：start/state/
-# pairing_started/paired/tool/tools_rejected/
-# ops_refresh/revoked/error 齐全。
-if has 'BRIDGE start enabled=' "$BRIDGEALL" \
-   && has 'BRIDGE state ' "$BRIDGEALL" \
-   && has 'BRIDGE pairing_started fp=' "$BRIDGEALL" \
-   && has 'BRIDGE paired scopes=' "$BRIDGEALL" \
-   && has 'BRIDGE tool ' "$BRIDGEALL" \
-   && has 'BRIDGE tools_rejected reason=ops_disabled' "$BRIDGEALL" \
-   && has 'BRIDGE error code=' "$BRIDGEALL" \
-   && has 'BRIDGE revoked via=' "$BRIDGEALL" \
-   && has 'BRIDGE ops_refresh source=' "$BOPSALL"; then
+# B16-4 BRIDGE 打点清单（方案 §9.5）：start/state/pairing_started/paired/tool/tools_rejected/ops_ref
+# resh/revoked/error 齐全。
+if census @f "$BRIDGEALL" 'BRIDGE start enabled=' P 'BRIDGE state ' P 'BRIDGE pairing_started fp=' P \
+   'BRIDGE paired scopes=' P 'BRIDGE tool ' P 'BRIDGE tools_rejected reason=ops_disabled' P \
+   'BRIDGE error code=' P 'BRIDGE revoked via=' P @f "$BOPSALL" 'BRIDGE ops_refresh source=' P; then
   ok "B16-4 BRIDGE 打点清单齐全"
 else
   bad "B16-4 BRIDGE 打点缺项"
 fi
-# B16-5 OPS guard：桥步名登记 + 协调器启动消费
-# isDisabled(OpsStep.bridge)；安全模式受限分发在位。
-if has 'static let bridge = "MCP桥"' "$OPS" \
-   && has 'isDisabled(OpsStep.bridge)' "$BRIDGEALL" \
-   && has 'safe_mode_limited' "$BTOOLSALL"; then
+# B16-5 OPS guard：桥步名登记 + 协调器启动消费isDisabled(OpsStep.bridge)；安全模式受限分发在位。
+if census @f "$OPS" 'static let bridge = "MCP桥"' P @f "$BRIDGEALL" 'isDisabled(OpsStep.bridge)' P @f \
+   "$BTOOLSALL" 'safe_mode_limited' P; then
   ok "B16-5 桥步 OPS guard + 安全模式受限分发在位"
 else
   bad "B16-5 桥步 guard/受限分发缺失"
 fi
-# B16-6 OPS 三层回读源：bootApplied 快照（判定入
-# 口落点）+ 三层键 + effectiveFrom=next_launch。
-# 沿革：拆分 B12 后 bootAppliedOps 快照随
-# Library 迁 MomentLibrary.swift，两腿改指
-if has 'bootAppliedOps' "$LIBALL" \
-   && has 'bootAppliedOps = OpsDirectives.cached()' "$LIBALL" \
-   && has '"bootApplied"' "$BOPSALL" \
-   && has '"currentCache"' "$BOPSALL" \
-   && has '"lastFetch"' "$BOPSALL" \
-   && has '"next_launch"' "$BOPSALL" \
-   && has 'fetchWithOutcome' "$OPS"; then
+# B16-6 OPS 三层回读源：bootApplied 快照（判定入口落点）+ 三层键 + effectiveFrom=next_launch。沿革：
+# 拆分 B12 后 bootAppliedOps 快照随Library 迁 MomentLibrary.swift，两腿改指
+if census @f "$LIBALL" 'bootAppliedOps' P 'bootAppliedOps = OpsDirectives.cached()' P @f "$BOPSALL" \
+   '"bootApplied"' P '"currentCache"' P '"lastFetch"' P '"next_launch"' P @f "$OPS" 'fetchWithOutcome' P; then
   ok "B16-6 OPS 三层回读 + bootApplied 快照 + refresh 逐源结果在位"
 else
   bad "B16-6 三层回读/bootApplied/逐源结果缺失"
 fi
 # B16-7 设置接线：桥行 + 桥页构造在位。
-# P-07 改判（2026-12-03）：桥行自根数据
-# 组收进高级页——根侧接线改 Sub.advanced
-# + 高级行 + AdvancedView 构造点，桥行
-# 零增量、判据逐项不变）。
+# P-07 改判（2026-12-03）：桥行自根数据组收进高级页——根侧接线改 Sub.advanced+ 高级行 + AdvancedView
+# 构造点，桥行零增量、判据逐项不变）。
 B167OUT=$(python3 - "$SETALL" "$BSET" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
@@ -148,107 +153,73 @@ if [ "$B167OUT" = "B16-7 OK" ]; then
 else
   bad "B16-7 设置接线缺失：$B167OUT"
 fi
-# B16-8 配对身份稳定 + 待配对会话落盘（根治，
-# 定案 fix_bridge_pairing_state.md）：pending
-# 会话存 Keychain（pendingPairingId 落点）；开始
-# 配对先查已 paired 守卫与 pending 复用，未过期
-# 不得新铸 pid。
-if has 'var pendingPairingId' "$BRIDGEALL" \
-   && has 'kcSet("pendingPairingId"' "$BRIDGEALL" \
-   && has 'persistPending(session)' "$BRIDGEALL" \
-   && has 'connectNow(reason: "begin_guard")' "$BRIDGEALL" \
-   && has 'begin_resume' "$BRIDGEALL" \
-   && has 'func dropPending' "$BRIDGEALL" \
-   && has 'clearPendingPairing' "$BRIDGEALL"; then
+# B16-8 配对身份稳定 + 待配对会话落盘（根治，定案 fix_bridge_pairing_state.md）：pending会话存
+# Keychain（pendingPairingId 落点）；开始配对先查已 paired 守卫与 pending 复用，未过期不得新铸 pid。
+if census @f "$BRIDGEALL" 'var pendingPairingId' P 'kcSet("pendingPairingId"' P 'persistPending(session)' P \
+   'connectNow(reason: "begin_guard")' P 'begin_resume' P 'func dropPending' P 'clearPendingPairing' P; then
   ok "B16-8 待配对会话落盘 + 身份不轮换守卫在位"
 else
   bad "B16-8 会话落盘/身份守卫缺失"
 fi
-# B16-9 状态校准时点 + 先问中继再谈过期（根治
-# 同案）：revalidatePairing 单点在位且调用点
-# ≥4（启动/开关/回前台/开始配对/设置页）；设置
-# 页 onAppear 接线；queryPairingStatus 内
-# pair/status 查询行必须在本地过期日志行之前
-# （本地时钟不得抢先判死）。
+# B16-9 状态校准时点 + 先问中继再谈过期（根治同案）：revalidatePairing
+# 单点在位且调用点≥4（启动/开关/回前台/开始配对/设置页）；设置页 onAppear 接线；queryPairingStatus
+# 内pair/status 查询行必须在本地过期日志行之前（本地时钟不得抢先判死）。
 seg=$(sed -n '/private func queryPairingStatus/,/private func finishPairing/p' "$BRIDGEALL")
 qpos=$(echo "$seg" | grep -n 'pair/status' | head -1 | cut -d: -f1)
 epos=$(echo "$seg" | grep -n 'BRIDGE pairing_expired' | head -1 | cut -d: -f1)
-if has 'func revalidatePairing' "$BRIDGEALL" \
-   && has 'bridge.revalidatePairing()' "$BSET" \
-   && [ "$(grep -c 'revalidatePairing()' "$BRIDGEALL")" -ge 4 ] \
-   && [ -n "$qpos" ] && [ -n "$epos" ] \
-   && [ "$qpos" -lt "$epos" ] \
-   && has 'identity.pairingId = p.id' "$BRIDGEALL" \
-   && has 'connectNow(reason: "paired")' "$BRIDGEALL"; then
+if census @f "$BRIDGEALL" 'func revalidatePairing' P 'revalidatePairing()' '>=4' 'identity.pairingId = p.id' \
+   P 'connectNow(reason: "paired")' P @f "$BSET" 'bridge.revalidatePairing()' P && [ -n "$qpos" ] \
+   && [ -n "$epos" ] && [ "$qpos" -lt "$epos" ]; then
   ok "B16-9 校准时点齐全 + 先问中继 + 落盘连接同点"
 else
   bad "B16-9 校准时点/查询次序/同点落盘缺失"
 fi
-# B16-10 能力门（M2）：分发器 write/ops 两集合 +
-# scope_denied 前置拦截双分支；中继同表门 +
-# 写面超时 30s。
-if has 'static let writeScopeTools' "$BTOOLSALL" \
-   && has 'static let opsScopeTools' "$BTOOLSALL" \
-   && [ "$(grep -c 'code: "scope_denied"' "$BTOOLSALL")" -ge 2 ] \
-   && has 'WRITE_SCOPE_TOOLS' "$RELAY" \
-   && has 'WRITE_TIMEOUT_MS = 30000' "$RELAY"; then
+# B16-10 能力门（M2）：分发器 write/ops 两集合 +scope_denied 前置拦截双分支；中继同表门 +写面超时
+# 30s。
+if census @f "$BTOOLSALL" 'static let writeScopeTools' P 'static let opsScopeTools' P 'code: "scope_denied"' \
+   '>=2' @f "$RELAY" 'WRITE_SCOPE_TOOLS' P 'WRITE_TIMEOUT_MS = 30000' P; then
   ok "B16-10 能力门双层（write/ops 集合 + scope_denied + 中继同表/写超时）"
 else
   bad "B16-10 能力门缺失或中继门不同步"
 fi
-# B16-11 两段提交（M2，方案 §7.3）：twoStageTools
-# + actionToken 签发 + confirmation_required；
-# 永删段 confirmMemoId 逐字校验。
-if has 'static let twoStageTools' "$BTOOLSALL" \
-   && has '"actionToken": token' "$BTOOLSALL" \
-   && has 'code: "confirmation_required"' "$BTOOLSALL" \
-   && grep -qF 'args["confirmMemoId"] as? String == id' "$BTOOLSALL"; then
+# B16-11 两段提交（M2，方案 §7.3）：twoStageTools+ actionToken 签发 + confirmation_required；永删段
+# confirmMemoId 逐字校验。
+if census @f "$BTOOLSALL" 'static let twoStageTools' P '"actionToken": token' P \
+   'code: "confirmation_required"' P 'args["confirmMemoId"] as? String == id' PF; then
   ok "B16-11 两段提交（令牌绑定 + confirmation_required + 永删 id 逐字校验）"
 else
   bad "B16-11 两段提交机制缺失"
 fi
-# B16-12 快照先行（M2，方案 §9.3）：只读 FFI 句
-# 柄直调 exportBackup 落 bridge-snapshots；桥六
-# 文件 exportZip( 零出现（不污染备份新鲜度）。
-if has 'openReadonly' "$BTOOLSALL" \
-   && has 'exportBackup' "$BTOOLSALL" \
-   && has 'bridge-snapshots' "$BTOOLSALL" \
-   && ! grep -q 'exportZip(' "$BPROTO" "$BTRANS" \
-        "$BRIDGEALL" "$BTOOLSALL" "$BOPSALL" "$BSET"; then
+# B16-12 快照先行（M2，方案 §9.3）：只读 FFI 句柄直调 exportBackup 落 bridge-snapshots；桥六文件
+# exportZip( 零出现（不污染备份新鲜度）。
+if census @f "$BTOOLSALL" 'openReadonly' P 'exportBackup' P 'bridge-snapshots' P 'exportZip(' A @f "$BPROTO" \
+   'exportZip(' A @f "$BTRANS" 'exportZip(' A @f "$BRIDGEALL" 'exportZip(' A @f "$BOPSALL" 'exportZip(' A @f \
+   "$BSET" 'exportZip(' A; then
   ok "B16-12 写前快照只读直调 + 桥内零 exportZip"
 else
   bad "B16-12 快照链缺失或桥内混入 exportZip"
 fi
-# B16-13 幂等与守卫（M2）：paramsHash 同口径、
-# 幂等冲突/修订冲突错误码、guardedMemo docHash
-# 守卫在位。
-if has 'static func paramsHash' "$BTOOLSALL" \
-   && has 'code: "idempotency_conflict"' "$BTOOLSALL" \
-   && has 'code: "revision_conflict"' "$BTOOLSALL" \
-   && has 'func guardedMemo' "$BTOOLSALL"; then
+# B16-13 幂等与守卫（M2）：paramsHash 同口径、幂等冲突/修订冲突错误码、guardedMemo docHash守卫在位。
+if census @f "$BTOOLSALL" 'static func paramsHash' P 'code: "idempotency_conflict"' P \
+   'code: "revision_conflict"' P 'func guardedMemo' P; then
   ok "B16-13 幂等回放/冲突 + docHash 守卫在位"
 else
   bad "B16-13 幂等/守卫机制缺失"
 fi
-# B16-14 安全模式受限集（M2，方案 §9.6 八件逐
-# 名；M3c 改判九件：rescue_open_readonly 入
-# 集——出安全模式方向的救援动作、与 try_
-# normal 同族，其语境只在安全模式、不入集
-# 集外，见 feat_bridge_m3c.md）；try_normal
+# B16-14 安全模式受限集（M2，方案 §9.6 八件逐名；M3c 改判九件：rescue_open_readonly 入集——
+# 出安全模式方向的救援动作、与 try_normal 同族，其语境只在安全模式、不入集集外，见
+# feat_bridge_m3c.md）；try_normal
 safeset=$(sed -n '/static let safeLimitedTools/,/\]/p' "$BTOOLSALL" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort | tr '\n' ' ')
-if [ "$safeset" = "app_state bridge_status diag_search diag_tail ops_get_effective ops_refresh rescue_open_readonly rescue_status rescue_try_normal_start " ] \
-   && has 'code: "not_in_safe_mode"' "$BOPSALL" \
-   && has 'RESCUE action normal-retry via=bridge' "$BOPSALL" \
-   && has 'recordRescueAction("normal-retry")' "$BOPSALL"; then
+if census @f "$BOPSALL" 'code: "not_in_safe_mode"' P 'RESCUE action normal-retry via=bridge' P \
+   'recordRescueAction("normal-retry")' P \
+   && [ "$safeset" = "app_state bridge_status diag_search diag_tail ops_get_effective ops_refresh rescue_open_readonly rescue_status rescue_try_normal_start " ]; then
   ok "B16-14 受限集九件（§9.6 八件 + M3c 只读打开）+ try_normal 桥路径留痕"
 else
   bad "B16-14 受限集漂移或 try_normal 路径缺失"
 fi
-# B16-15 清单三方一致（仓内两侧）：BPROTO
-# toolNames 与中继 TOOLS 名集合 diff 为空且同
-# 为 47 件（连接器 ALLOWED_TOOLS 已由快照恢
-# 复批同步 backup_restore_snapshot、M3c 批
+# B16-15 清单三方一致（仓内两侧）：BPROTO toolNames 与中继 TOOLS 名集合 diff 为空且同为 47
+# 件（连接器 ALLOWED_TOOLS 已由快照恢复批同步 backup_restore_snapshot、M3c 批
 protonames=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort)
 relaynames=$(awk '/^const TOOLS = \[/{f=1} f{print} f&&/^\];/{exit}' "$RELAY" \
@@ -259,181 +230,110 @@ if [ "$protonames" = "$relaynames" ] \
 else
   bad "B16-15 App/中继工具清单不一致"
 fi
-# B16-16 设置写白名单（M2）：toggleRegistry 只
-# 含 diagAutodel；天气 key 只有清（removeObject
-# 自填覆盖）无写——桥六文件 weatherKey_ 仅此一
-# 处落点。
+# B16-16 设置写白名单（M2）：toggleRegistry 只含 diagAutodel；天气 key
+# 只有清（removeObject自填覆盖）无写——桥六文件 weatherKey_ 仅此一处落点。
 tgset=$(sed -n '/static let toggleRegistry/,/\]/p' "$BTOOLSALL" \
   | grep -o '"[a-zA-Z_]*"' | tr -d '"')
 wkline=$(grep -h 'weatherKey_' "$BPROTO" "$BTRANS" \
   "$BRIDGEALL" "$BTOOLSALL" "$BOPSALL" "$BSET")
-if [ "$tgset" = "diagAutodel" ] \
-   && [ "$(echo "$wkline" | wc -l | tr -d ' ')" = 1 ] \
-   && echo "$wkline" | grep -q 'forKey: "weatherKey_"'; then
+if census @e wkline "$wkline" 'forKey: "weatherKey_"' P && [ "$tgset" = "diagAutodel" ] \
+   && [ "$(echo "$wkline" | wc -l | tr -d ' ')" = 1 ]; then
   ok "B16-16 开关白名单仅 diagAutodel + 天气 key 只清不写"
 else
   bad "B16-16 设置写白名单漂移或出现经桥写天气 key 路径"
 fi
-# B16-17 布防入册机制（M2 §7.3 接线批）：
-# rescue_arm_safe_mode 同在 ops 能力集、两段
-# 集、数据写管线集（幂等辖面）；处理器在
-# BOPS（标记写 + Diag 登记行 + next_launch 口
+# B16-17 布防入册机制（M2 §7.3 接线批）：rescue_arm_safe_mode 同在 ops 能力集、两段集、
+# 数据写管线集（幂等辖面）；处理器在BOPS（标记写 + Diag 登记行 + next_launch 口
 OPSEG=$(sed -n '/static let opsScopeTools/,/\]/p' "$BTOOLSALL")
 TSSEG=$(sed -n '/static let twoStageTools/,/\]/p' "$BTOOLSALL")
 DWSEG=$(sed -n '/static let dataWriteTools/,/\])/p' "$BTOOLSALL")
 SLSEG=$(sed -n '/static let safeLimitedTools/,/\]/p' "$BTOOLSALL")
-if echo "$OPSEG" | grep -q '"rescue_arm_safe_mode"' \
-   && echo "$TSSEG" | grep -q '"rescue_arm_safe_mode"' \
-   && echo "$DWSEG" | grep -q '"rescue_arm_safe_mode"' \
-   && ! echo "$SLSEG" | grep -q '"rescue_arm_safe_mode"' \
-   && has 'func rescueArmSafeMode' "$BOPSALL" \
-   && has 'RESCUE arm set id=' "$BOPSALL" \
-   && has '"next_launch"' "$BOPSALL" \
-   && has 'code: "arm_write_failed"' "$BOPSALL" \
-   && has '"rescue_arm_safe_mode"' "$RELAY" \
-   && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*rescue_arm_safe_mode' "$RELAY"; then
+if census @e OPSEG "$OPSEG" '"rescue_arm_safe_mode"' P @e TSSEG "$TSSEG" '"rescue_arm_safe_mode"' P @e DWSEG \
+   "$DWSEG" '"rescue_arm_safe_mode"' P @e SLSEG "$SLSEG" '"rescue_arm_safe_mode"' A @f "$BOPSALL" \
+   'func rescueArmSafeMode' P 'RESCUE arm set id=' P '"next_launch"' P 'code: "arm_write_failed"' P @f \
+   "$RELAY" '"rescue_arm_safe_mode"' P 'OPS_SCOPE_TOOLS = new Set(\[.*rescue_arm_safe_mode' P; then
   ok "B16-17 布防入册（ops/两段/幂等三集 + 处理器 + 中继同表 + 受限集不收）"
 else
   bad "B16-17 布防入册机制缺失或集合漂移"
 fi
-# B16-18 桥稳定性·App 侧（fix_bridge_stability）：
-# 传输层代次作用域（迟到回调验代次、旧代不碰新
-# 连接状态）+ 前台 5s 探活 + 路径看门狗 + 用户可
-# 见触发重置退避 + 连接生命周期打点（connect /
-if has 'private var generation' "$BTRANS" \
-   && has 'guard gen == self.generation' "$BTRANS" \
-   && has 'reason: "send_error"' "$BTRANS" \
-   && ! has 'func sendPing' "$BTRANS" \
-   && has 'func probeLiveness' "$BRIDGEALL" \
-   && has 'probe_timeout' "$BRIDGEALL" \
-   && has 'NWPathMonitor' "$BRIDGEALL" \
-   && has 'connectNow(reason: "path")' "$BRIDGEALL" \
-   && has 'if reason != "backoff" { backoffAttempt = 0 }' "$BRIDGEALL" \
-   && has 'BRIDGE connect reason=' "$BRIDGEALL" \
-   && has 'BRIDGE session down reason=' "$BRIDGEALL"; then
+# B16-18 桥稳定性·App 侧（fix_bridge_stability）：传输层代次作用域（迟到回调验代次、
+# 旧代不碰新连接状态）+ 前台 5s 探活 + 路径看门狗 + 用户可见触发重置退避 +
+# 连接生命周期打点（connect /
+if census @f "$BTRANS" 'private var generation' P 'guard gen == self.generation' P 'reason: "send_error"' P \
+   'func sendPing' A @f "$BRIDGEALL" 'func probeLiveness' P 'probe_timeout' P 'NWPathMonitor' P \
+   'connectNow(reason: "path")' P 'if reason != "backoff" { backoffAttempt = 0 }' P 'BRIDGE connect reason=' \
+   P 'BRIDGE session down reason=' P; then
   ok "B16-18 桥稳定性 App 侧（代次传输 + 前台探活 + 路径看门狗 + 退避重置 + 生命周期打点）"
 else
   bad "B16-18 桥稳定性 App 侧机制缺失"
 fi
-# B16-19 桥稳定性·中继侧（fix_bridge_stability）：
-# 选连按 epoch/新鲜度 + 逐 socket lastSeenAt 僵
-# 尸判定 + pending 按连接打标隔离 + webSocketError
-# 处理器 + 等设备短窗 + alarm 僵尸回收；no-device
-if has 'STALE_SOCKET_MS' "$RELAY" \
-   && has 'WAIT_DEVICE_MS' "$RELAY" \
-   && has 'att.lastSeenAt' "$RELAY" \
-   && has 'entry.ws === ws' "$RELAY" \
-   && has 'failPendingFor' "$RELAY" \
-   && has 'webSocketError' "$RELAY" \
-   && has 'setAlarm' "$RELAY" \
-   && has '"no live device connection", true' "$RELAY"; then
+# B16-19 桥稳定性·中继侧（fix_bridge_stability）：选连按 epoch/新鲜度 + 逐 socket lastSeenAt
+# 僵尸判定 + pending 按连接打标隔离 + webSocketError处理器 + 等设备短窗 + alarm 僵尸回收；no-device
+if census @f "$RELAY" 'STALE_SOCKET_MS' P 'WAIT_DEVICE_MS' P 'att.lastSeenAt' P 'entry.ws === ws' P \
+   'failPendingFor' P 'webSocketError' P 'setAlarm' P '"no live device connection", true' P; then
   ok "B16-19 桥稳定性中继侧（选连/僵尸判定/pending 隔离/等设备窗/alarm 回收）"
 else
   bad "B16-19 桥稳定性中继侧机制缺失"
 fi
-# B16-20 桥续连根治（fix_bridge_reconnect_flow）：
-# R1 会话恢复令牌（App：Keychain 同级落盘 +
-# resume 首帧 + challenge 持留/补答 + resume
-# ok/fallback 打点 + 吊销清令牌；中继：只存
+# B16-20 桥续连根治（fix_bridge_reconnect_flow）：R1 会话恢复令牌（App：Keychain 同级落盘 +resume
+# 首帧 + challenge 持留/补答 + resume ok/fallback 打点 + 吊销清令牌；中继：只存
 PROBESEG=$(sed -n '/private func probeLiveness/,/^    }$/p' "$BRIDGEALL")
 PINGSEG=$(sed -n '/control === "ping"/,/^      }$/p' "$RELAY")
 PRESSEG=$(sed -n '/presence \/ incident_hint/,/return;/p' "$RELAY")
-if has 'kcGet("resumeToken")' "$BRIDGEALL" \
-   && has 'func clearResumeToken' "$BRIDGEALL" \
-   && has '"moment.control": "resume"' "$BRIDGEALL" \
-   && has 'resumeInFlight' "$BRIDGEALL" \
-   && has 'heldChallengeNonce' "$BRIDGEALL" \
-   && has 'func answerChallenge' "$BRIDGEALL" \
-   && has 'BRIDGE resume ok' "$BRIDGEALL" \
-   && has 'BRIDGE resume fallback' "$BRIDGEALL" \
-   && has 'if granted != identity.scopes' "$BRIDGEALL" \
-   && has 'func finishProbeIfSatisfied' "$BRIDGEALL" \
-   && echo "$PROBESEG" | grep -q 'linkState == "connected"' \
-   && echo "$PROBESEG" | grep -qF '.now() + 2' \
-   && has 'RESUME_TTL_MS' "$RELAY" \
-   && has 'resumeTokenHash' "$RELAY" \
-   && has 'hashEqualHex' "$RELAY" \
-   && has 'async completeAuth' "$RELAY" \
-   && has 'control === "resume"' "$RELAY" \
-   && has 'resume_rejected' "$RELAY" \
-   && ! echo "$PINGSEG" | grep -q 'this.record()\|saveRecord' \
-   && ! echo "$PRESSEG" | grep -q 'this.record()\|saveRecord'; then
+if census @f "$BRIDGEALL" 'kcGet("resumeToken")' P 'func clearResumeToken' P '"moment.control": "resume"' P \
+   'resumeInFlight' P 'heldChallengeNonce' P 'func answerChallenge' P 'BRIDGE resume ok' P \
+   'BRIDGE resume fallback' P 'if granted != identity.scopes' P 'func finishProbeIfSatisfied' P @e PROBESEG \
+   "$PROBESEG" 'linkState == "connected"' P '.now() + 2' PF @f "$RELAY" 'RESUME_TTL_MS' P 'resumeTokenHash' \
+   P 'hashEqualHex' P 'async completeAuth' P 'control === "resume"' P 'resume_rejected' P @e PINGSEG \
+   "$PINGSEG" 'this.record()\|saveRecord' A @e PRESSEG "$PRESSEG" 'this.record()\|saveRecord' A; then
   ok "B16-20 桥续连根治（R1 令牌轮换/回退/吊销 + R2 ping/presence 零存储 + A2 探活三修正 + A3 scopes 条件写）"
 else
   bad "B16-20 桥续连根治机制缺失"
 fi
-# B16-23 快照恢复入册机制（M3 backup_restore_
-# snapshot，定案 impl_bridge_backup_restore.md）：
-# 锁机制面不锁文案——ops/两段/数据写管线三集
-# 在位 + 受限集不收（§9.6）；处理器在 BRESTORE
-if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
-   && echo "$TSSEG" | grep -q '"backup_restore_snapshot"' \
-   && echo "$DWSEG" | grep -q '"backup_restore_snapshot"' \
-   && ! echo "$SLSEG" | grep -q '"backup_restore_snapshot"' \
-   && has 'func restoreSnapshot' "$BRESTORE" \
-   && has 'takeSnapshot(' "$BRESTORE" \
-   && has 'backup_restore_snapshot:pre' "$BRESTORE" \
-   && has 'code: "snapshot_not_found"' "$BRESTORE" \
-   && has 'code: "snapshot_failed"' "$BRESTORE" \
-   && has 'EditorSeatRegistry.shared' "$BRESTORE" \
-   && has 'func snapshotRecord' "$BTOOLSALL" \
-   && has 'func bridgeRestoreFromSnapshot' "$LIBALL" \
-   && has '"backup_restore_snapshot"' "$RELAY" \
-   && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
+# B16-23 快照恢复入册机制（M3 backup_restore_snapshot，定案 impl_bridge_backup_restore.md）：
+# 锁机制面不锁文案——ops/两段/数据写管线三集在位 + 受限集不收（§9.6）；处理器在 BRESTORE
+if census @e OPSEG "$OPSEG" '"backup_restore_snapshot"' P @e TSSEG "$TSSEG" '"backup_restore_snapshot"' P @e \
+   DWSEG "$DWSEG" '"backup_restore_snapshot"' P @e SLSEG "$SLSEG" '"backup_restore_snapshot"' A @f \
+   "$BRESTORE" 'func restoreSnapshot' P 'takeSnapshot(' P 'backup_restore_snapshot:pre' P \
+   'code: "snapshot_not_found"' P 'code: "snapshot_failed"' P 'EditorSeatRegistry.shared' P @f "$BTOOLSALL" \
+   'func snapshotRecord' P @f "$LIBALL" 'func bridgeRestoreFromSnapshot' P @f "$RELAY" \
+   '"backup_restore_snapshot"' P 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' P; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
   bad "B16-23 快照恢复入册机制缺失或集合漂移"
 fi
-# B16-23 两沿革：计数锁随构建登记增 library
-# 遍改判 51→52（拆分 B12）、增 editorview
-# 遍改判 52→53（拆分 B13）、增 editormodel
-# 遍改判 53→54（拆分 B14）、增 icons
-# release_0.9.123.md §二）。
+# B16-23 两沿革：计数锁随构建登记增 library遍改判 51→52（拆分 B12）、增 editorview遍改判
+# 52→53（拆分 B13）、增 editormodel遍改判 53→54（拆分 B14）、增 icons release_0.9.123.md §二）。
 BQR=MomentBridgeQR.swift
 PAIRSEG=$(sed -n '/func pairingURL/,/^    }$/p' "$BRIDGEALL")
 PENSEG=$(sed -n '/if let pending = bridge.pendingPairing/,/} else if bridge.isPaired {/p' "$BSET")
-if [ -f "$BQR" ] \
-   && [ "$(grep -c 'pairingURL()' "$BSET")" = 1 ] \
-   && has 'makePairingQRImage(url.absoluteString)' "$BSET" \
-   && has 'bridge_qr.o' "$SH" \
-   && echo "$PAIRSEG" | grep -q 'URLQueryItem(name: "pid"' \
-   && echo "$PAIRSEG" | grep -q 'URLQueryItem(name: "fp"' \
-   && [ "$(echo "$PAIRSEG" | grep -c 'URLQueryItem')" = 2 ]; then
+if census @f "$BSET" 'pairingURL()' =1 'makePairingQRImage(url.absoluteString)' P @f "$SH" 'bridge_qr.o' P \
+   @e PAIRSEG "$PAIRSEG" 'URLQueryItem(name: "pid"' P 'URLQueryItem(name: "fp"' P 'URLQueryItem' =2 \
+   && [ -f "$BQR" ]; then
   ok "B16-QR-1 二维码载荷单源（pairingURL 恰 pid+fp、设置页引用恰一处、构建名单齐）"
 else
   bad "B16-QR-1 二维码载荷单源锁缺失"
 fi
-if [ -f "$BQR" ] \
-   && ! grep -q 'clientKey\|resumeToken\|privateKey\|keyTag' "$BQR" \
-   && ! echo "$PAIRSEG" | grep -q 'clientKey\|resumeToken'; then
+if census @f "$BQR" 'clientKey\|resumeToken\|privateKey\|keyTag' A @e PAIRSEG "$PAIRSEG" \
+   'clientKey\|resumeToken' A && [ -f "$BQR" ]; then
   ok "B16-QR-2 凭据零入码（生成文件 + 构造点函数体）"
 else
   bad "B16-QR-2 二维码链出现凭据词"
 fi
-if [ "$(grep -c 'makePairingQRImage' "$BSET")" = 1 ] \
-   && echo "$PENSEG" | grep -q 'makePairingQRImage'; then
+if census @f "$BSET" 'makePairingQRImage' =1 @e PENSEG "$PENSEG" 'makePairingQRImage' P; then
   ok "B16-QR-3 二维码视图恰一处且在待配对分支内"
 else
   bad "B16-QR-3 二维码视图位置/计数不对"
 fi
-if echo "$PENSEG" | grep -q 'bridge.pair_expires' \
-   && echo "$PENSEG" | grep -q 'pending.expiresAtMs'; then
+if census @e PENSEG "$PENSEG" 'bridge.pair_expires' P 'pending.expiresAtMs' P; then
   ok "B16-QR-4 待配对有效期行在位（pair_expires + expiresAtMs）"
 else
   bad "B16-QR-4 待配对有效期行缺失"
 fi
-# B16-PAIRAPP-1..4 配对 App 内确认
-# （fix_bridge_pairing_inapp）：外跳清零（设
-# 置页 openURL 与 pair_open 引用零残留）、协
-# 调器 confirm 单点在位（confirmPairing 直
-if ! grep -q 'openURL' "$BSET" \
-   && ! grep -q 'bridge.pair_open' "$BSET" \
-   && has 'func confirmPairing' "$BRIDGEALL" \
-   && has '"/pair/confirm"' "$BRIDGEALL" \
-   && has 'BRIDGE pairing_confirmed' "$BRIDGEALL" \
-   && has 'bridge.pair_confirm' "$BSET"; then
+# B16-PAIRAPP-1..4 配对 App 内确认（fix_bridge_pairing_inapp）：外跳清零（设置页 openURL 与
+# pair_open 引用零残留）、协调器 confirm 单点在位（confirmPairing 直
+if census @f "$BSET" 'openURL' A 'bridge.pair_open' A 'bridge.pair_confirm' P @f "$BRIDGEALL" \
+   'func confirmPairing' P '"/pair/confirm"' P 'BRIDGE pairing_confirmed' P; then
   ok "B16-PAIRAPP-1 App 内确认单点在位 + 外跳清零"
 else
   bad "B16-PAIRAPP-1 App 内确认/外跳清零缺失"
@@ -445,8 +345,7 @@ if [ "$(grep 'DiagLog' "$BRIDGEALL" | grep -c 'clientKey\|oneTimeClientKey')" = 
 else
   bad "B16-PAIRAPP-2 密钥卫生锁缺失"
 fi
-if [ "$(grep -c 'room/pair-confirm' "$RELAY")" = 2 ] \
-   && has 'RELAY_VERSION = "1.1.0"' "$RELAY"; then
+if census @f "$RELAY" 'room/pair-confirm' =2 'RELAY_VERSION = "1.1.0"' P; then
   ok "B16-PAIRAPP-3 中继 JSON confirm 通道在位（双通道同入 DO 单点）"
 else
   bad "B16-PAIRAPP-3 中继 JSON 通道缺失"
@@ -460,41 +359,28 @@ if has 'bridge.pair_scope_read_note' "$BSET" \
 else
   bad "B16-PAIRAPP-4 呈现面缺失"
 fi
-# B16-21 OPS 生效口径双轨收敛（S13，
-# fix_ops_effective_scope）：effectiveScope 构造
-# 单点（MomentOps 定义恰 1 处）+ 两回报面各引用
-# 1 次、同名键各 1 处 + 四轴键与六步值齐全。
-if [ "$(grep -c 'static func effectiveScopeDict' "$OPS")" = "1" ] \
-   && [ "$(grep -c 'OpsDirectives.effectiveScopeDict()' "$BOPSALL")" = "2" ] \
-   && [ "$(grep -c '"effectiveScope"' "$BOPSALL")" = "2" ] \
-   && has '"launchDecision": "next_launch"' "$OPS" \
-   && has '"stepGuards": "immediate"' "$OPS" \
-   && has '"dispatcherTightening": "immediate"' "$OPS" \
-   && has '"bridgeStartGate": "next_bridge_start"' "$OPS" \
-   && has 'OpsStep.attachTypes: "immediate"' "$OPS" \
-   && has 'OpsStep.diagFreezePersist: "immediate"' "$OPS" \
-   && has 'OpsStep.weatherRefresh: "immediate"' "$OPS" \
-   && has 'OpsStep.mathPreheat: "immediate"' "$OPS" \
-   && has 'OpsStep.bridge: "mixed"' "$OPS" \
-   && has 'OpsStep.watchdog: "next_launch"' "$OPS"; then
+# B16-21 OPS 生效口径双轨收敛（S13，fix_ops_effective_scope）：effectiveScope 构造单点（MomentOps
+# 定义恰 1 处）+ 两回报面各引用1 次、同名键各 1 处 + 四轴键与六步值齐全。
+if census @f "$OPS" 'static func effectiveScopeDict' =1 '"launchDecision": "next_launch"' P \
+   '"stepGuards": "immediate"' P '"dispatcherTightening": "immediate"' P \
+   '"bridgeStartGate": "next_bridge_start"' P 'OpsStep.attachTypes: "immediate"' P \
+   'OpsStep.diagFreezePersist: "immediate"' P 'OpsStep.weatherRefresh: "immediate"' P \
+   'OpsStep.mathPreheat: "immediate"' P 'OpsStep.bridge: "mixed"' P 'OpsStep.watchdog: "next_launch"' P @f \
+   "$BOPSALL" 'OpsDirectives.effectiveScopeDict()' =2 '"effectiveScope"' =2; then
   ok "B16-21 OPS effectiveScope 构造单点 + 两回报同名同形 + 轴键/六步齐全"
 else
   bad "B16-21 effectiveScope 构造/引用/字段缺失"
 fi
-# B16-22 单轨漂移文本零残留（退役即删除口径）：
-# 旧单轨表述两串在 app 源码归零（布防回报的
-# effectiveFrom=next_launch 属实、豁免不动）。
-if ! grep -q '本次不生效' ./*.swift \
-   && ! grep -q '生效点恒为下次启动' ./*.swift; then
+# B16-22 单轨漂移文本零残留（退役即删除口径）：旧单轨表述两串在 app
+# 源码归零（布防回报的effectiveFrom=next_launch 属实、豁免不动）。
+if census @f './*.swift' '本次不生效' A '生效点恒为下次启动' A; then
   ok "B16-22 OPS 单轨漂移文本零残留"
 else
   bad "B16-22 漂移文本残留（本次不生效/生效点恒为下次启动）"
 fi
-# B16-24 清单四方对账（偿还批四 C-3，audit_
-# patch_debt §九.4）：B16-3 只验清单名在 BPROTO
-# 在位、B16-15 只对 App↔中继两方——本条立全链
-# 集合恒等（任一方单向多出/漏失即红并点名）：
-# 据面见 repay_patch_debt_4.md）；② 分发真达：
+# B16-24 清单四方对账（偿还批四 C-3，audit_patch_debt §九.4）：B16-3 只验清单名在 BPROTO在位、
+# B16-15 只对 App↔中继两方——本条立全链集合恒等（任一方单向多出/漏失即红并点名）：据面见
+# repay_patch_debt_4.md）；② 分发真达：
 # ③ 门集两侧恒等：write/ops/uitest 三 scope 集
 B1624OUT=$(python3 - "$BPROTO" "$BTOOLSALL" "$RELAY" <<'PYEOF'
 import hashlib, os, re, sys
@@ -607,119 +493,89 @@ echo "[17] 编辑器呈现重构（0.9.50，定案 fix_transition_refactor.md）
 # TRANS 取材改判（尾批 F 道）：转场族拆三件后 $TRANS 改指族合
 # 读面 $TRANSALL（核心/SeatNav/TransitionHost），全组共用。
 TRANS=$TRANSALL
-# T17-1 宿主文件 + 构建集成：文件在位、build 脚本
-# 含其编译遍（transition.o）与链接项。
-if [ -f "$TRANS" ] && has 'MomentEditorTransition.swift' "$SH" \
-   && has 'transition.o' "$SH"; then
+# T17-1 宿主文件 + 构建集成：文件在位、build 脚本含其编译遍（transition.o）与链接项。
+if census @f "$SH" 'MomentEditorTransition.swift' P 'transition.o' P && [ -f "$TRANS" ]; then
   ok "T17-1 转场宿主文件 + 构建集成（编译遍/链接）在位"
 else
   bad "T17-1 宿主文件或 build 集成缺失"
 fi
-# T17-2 UIKit 单一转场：宿主以 pushViewController
-# 呈现，转场落点经 transitionCoordinator completion。
-if has 'pushViewController' "$TRANS" \
-   && has 'transitionCoordinator' "$TRANS"; then
+# T17-2 UIKit 单一转场：宿主以 pushViewController呈现，转场落点经 transitionCoordinator completion。
+if census @f "$TRANS" 'pushViewController' P 'transitionCoordinator' P; then
   ok "T17-2 UIKit push + 转场协调器 completion 在位"
 else
   bad "T17-2 宿主未以 UIKit push/协调器落点呈现"
 fi
-# T17-3 首帧前置：push 前 loadViewIfNeeded + 强制
-# 布局一趟（首帧构建落在转场窗外）。
-if has 'loadViewIfNeeded' "$TRANS" \
-   && has 'layoutIfNeeded' "$TRANS"; then
+# T17-3 首帧前置：push 前 loadViewIfNeeded + 强制布局一趟（首帧构建落在转场窗外）。
+if census @f "$TRANS" 'loadViewIfNeeded' P 'layoutIfNeeded' P; then
   ok "T17-3 首帧前置构建（loadView+layout）在位"
 else
   bad "T17-3 首帧前置缺失（构建回落转场窗内）"
 fi
-# T17-4 认领门三点齐：EditorModel 开门点、块视图
-# 认领条件含门、宿主在 completion 后开门。
-# 改判（补丁债偿还批一 A-1）：认领条件由
-# updateUIView 内联闭包收口至 attemptInitial-
+# T17-4 认领门三点齐：EditorModel 开门点、块视图认领条件含门、宿主在 completion 后开门。
+# 改判（补丁债偿还批一 A-1）：认领条件由updateUIView 内联闭包收口至 attemptInitial-
 CLAIMSEG=$(awk '/private func attemptInitialClaim/,/^    }/' "$ETEXTALL")
-if has 'func openFocusGate' "$EMODELALL" \
-   && printf '%s' "$CLAIMSEG" | grep -q 'ed.wantsInitialFocus, ed.focusGateOpen' \
-   && has 'openFocusGate()' "$TRANS"; then
+if census @f "$EMODELALL" 'func openFocusGate' P @t CLAIMSEG "$CLAIMSEG" \
+   'ed.wantsInitialFocus, ed.focusGateOpen' P @f "$TRANS" 'openFocusGate()' P; then
   ok "T17-4 认领门三点齐（开门/门控认领/宿主调用）"
 else
   bad "T17-4 认领门缺环（认领可能重回转场窗内）"
 fi
-# T17-5 旧呈现路径零残留：代码行无 nav.dest 的
-# .editor 写入、无 Dest 的 .editor 目的地。
-if ! echo "$CODE" | grep -q 'nav\.dest = \.editor' \
-   && ! echo "$CODE" | grep -q 'case \.editor'; then
+# T17-5 旧呈现路径零残留：代码行无 nav.dest 的.editor 写入、无 Dest 的 .editor 目的地。
+if census @e CODE "$CODE" 'nav\.dest = \.editor' A 'case \.editor' A; then
   ok "T17-5 旧 destination 编辑器路径零残留"
 else
   bad "T17-5 旧路径残留（nav.dest=.editor / case .editor）"
 fi
-# T17-6 新建入口收敛：落焦意图置位全文件恰一处
-# （createAndOpen），旧四处散写已收敛。
+# T17-6 新建入口收敛：落焦意图置位全文件恰一处（createAndOpen），旧四处散写已收敛。
 n_flag=$( { grep -v '^[[:space:]]*//' "$SRC"; grep -v '^[[:space:]]*//' "$HOMEALL"; } | grep -c 'wantsInitialFocus = true')
-if [ "$n_flag" = 1 ] && has 'func createAndOpen' "$HOMEALL"; then
+if census @f "$HOMEALL" 'func createAndOpen' P && [ "$n_flag" = 1 ]; then
   ok "T17-6 新建四入口收敛 createAndOpen（置位恰 1）"
 else
   bad "T17-6 置位计数=$n_flag（应 1）或收敛函数缺失"
 fi
 # T17-7 TRANSITION 打点：宿主一行四时点在位。
-if has 'TRANSITION id=' "$TRANS" \
-   && has 'kind=' "$TRANS" && has 'claim=' "$TRANS"; then
+if census @f "$TRANS" 'TRANSITION id=' P 'kind=' P 'claim=' P; then
   ok "T17-7 TRANSITION 打点（build/anim/claim/kb）在位"
 else
   bad "T17-7 TRANSITION 打点缺失（下轮无从验单段动画）"
 fi
-# T17-8 settle claim 段规范化：ok/inwindow 形态
-# （claimSeg）在位、旧 ms 形态零残留。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'let claimSeg' "$EMODELALL" \
-   && ! echo "$CODE" | grep -qF 'claim=\(traceMs(traceDest, traceClaim))ms'; then
+# T17-8 settle claim 段规范化：ok/inwindow 形态（claimSeg）在位、旧 ms 形态零残留。改指沿革：拆分
+# B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+if census @f "$EMODELALL" 'let claimSeg' P @e CODE "$CODE" 'claim=\(traceMs(traceDest, traceClaim))ms' AF; then
   ok "T17-8 settle claim 段 ok/inwindow 形态（旧 ms 零残留）"
 else
   bad "T17-8 settle claim 段未规范化或旧形态残留"
 fi
-# T17-9 图片页呈现移交宿主：ImagePageView 只在宿
-# 主文件构造（MomentApp 内旧构造点零残留），返回
-# 出口 onClose/onBack 接线在位。
-# 沿革：拆分 B13 后 onClose/onBack 接线随
-if has 'ImagePageView(' "$TRANS" \
-   && ! echo "$CODE" | grep -q 'ImagePageView(' \
-   && has 'var onClose' "$EVIEWALL" && has 'onBack: onClose' "$EVIEWALL"; then
+# T17-9 图片页呈现移交宿主：ImagePageView 只在宿主文件构造（MomentApp 内旧构造点零残留），返回出口
+# onClose/onBack 接线在位。沿革：拆分 B13 后 onClose/onBack 接线随
+if census @f "$TRANS" 'ImagePageView(' P @e CODE "$CODE" 'ImagePageView(' A @f "$EVIEWALL" 'var onClose' P \
+   'onBack: onClose' P; then
   ok "T17-9 图片页经宿主呈现 + 返回出口接线在位"
 else
   bad "T17-9 图片页呈现未移交或返回出口缺失"
 fi
-# T17-10 列表侧共演抑制：新建回合包在
-# disablesAnimations 事务里（行插入不与转场共演）。
-if has 'tx.disablesAnimations = true' "$HOMEALL" \
-   && has 'withTransaction(tx)' "$HOMEALL"; then
+# T17-10 列表侧共演抑制：新建回合包在disablesAnimations 事务里（行插入不与转场共演）。
+if census @f "$HOMEALL" 'tx.disablesAnimations = true' P 'withTransaction(tx)' P; then
   ok "T17-10 新建回合禁动画事务（行插入不共演）在位"
 else
   bad "T17-10 列表共演抑制缺失"
 fi
-# T17-11 双栏 independent 栏内距（审计 L-2）：左
-# 栏 trailing 16 + 线贴左栏右缘 + 右栏 leading
-# gap+15（净距 gap+32 = Web）；panelLeftX 右栏
-# 原点账同步（栏宽扣线 1、其后 1 + gap + 15）。
-# private 形态（判据不变）。
+# T17-11 双栏 independent 栏内距（审计 L-2）：左栏 trailing 16 + 线贴左栏右缘 + 右栏 leading
+# gap+15（净距 gap+32 = Web）；panelLeftX 右栏原点账同步（栏宽扣线 1、其后 1 + gap + 15）。private
+# 形态（判据不变）。
 WC=$(awk '/var wideColumns: some View/,/var twoPaneRow: some View/' "$EVIEWALL")
-if echo "$WC" | grep -qF '.padding(.trailing, 16)' \
-   && echo "$WC" | grep -qF '.padding(.leading, gap + 15)' \
-   && ! echo "$WC" | grep -qF '.padding(.leading, half)' \
-   && has 'contentW - 32 - 1' "$EVIEWALL" \
-   && has 'colW + 1 + gap + 15' "$EVIEWALL"; then
+if census @e WC "$WC" '.padding(.trailing, 16)' PF '.padding(.leading, gap + 15)' PF \
+   '.padding(.leading, half)' AF @f "$EVIEWALL" 'contentW - 32 - 1' P 'colW + 1 + gap + 15' P; then
   ok "T17-11 independent 栏内距 16/gap+15 + 菜单原点账同步"
 else
   bad "T17-11 independent 栏内距或 panelLeftX 原点账漂移"
 fi
-# T17-12 正文顶 padding 对齐 Web 155（审计
-# L-7）：三形态 padding 各一、浮层 indepen-
-# dent 偏移各一、占位账 195/187/179 各一，旧
-# 168 在编辑几何面零残留。
-if [ "$(grep -c 'padding(.top, 155)' "$EVIEWALL")" = 3 ] \
-   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? 155 : 0')" = 2 ] \
-   && [ "$(( $(grep -c 'padding(.top, 168)' "$SRC") + $(grep -c 'padding(.top, 168)' "$EVIEWALL") ))" = 0 ] \
-   && [ "$(( $(grep -c '? 168 : 0' "$SRC") + $(grep -c '? 168 : 0' "$EVIEWALL") ))" = 0 ] \
-   && has 'ui.viewH - 195' "$EVIEWALL" \
-   && has 'ui.viewH - 187' "$EVIEWALL" \
-   && has 'ui.viewH - 179' "$EVIEWALL"; then
+# T17-12 正文顶 padding 对齐 Web 155（审计L-7）：三形态 padding 各一、浮层 indepen-dent 偏移各一、
+# 占位账 195/187/179 各一，旧168 在编辑几何面零残留。
+if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
+   @. \
+   && census @f "$EVIEWALL" 'padding(.top, 155)' =3 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
+   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? 155 : 0')" = 2 ]; then
   ok "T17-12 正文顶 155 三形态 + 浮层偏移 + 占位账全同步"
 else
   bad "T17-12 正文顶 155 落点不齐或 168 残留"
@@ -728,35 +584,25 @@ fi
 echo "[19] 自救机制 R2+R3（规格 plan_native_rescue.md S4/S5/S7/S8 + Diag guard 真隔离）"
 STORAGE_RS=../../../crates/storage/src/lib.rs
 BIND_SWIFT=../bindings/moment_ffi.swift
-# R19-1 FFI 只读链全套：storage 只读打开（READ_ONLY
-# flag）+ ffi 构造子 + bindings 工厂方法 + 契约表
-# 新行（计数由 [6] 双向比对兜底）。
-if has 'pub fn open_readonly' "$STORAGE_RS" \
-   && has 'SQLITE_OPEN_READ_ONLY' "$STORAGE_RS" \
-   && has 'pub fn open_readonly' "$FFI_RS" \
-   && has 'openReadonly' "$BIND_SWIFT" \
-   && has 'checksum_constructor_momentlibrary_open_readonly' "$FFI_RS"; then
+# R19-1 FFI 只读链全套：storage 只读打开（READ_ONLY flag）+ ffi 构造子 + bindings 工厂方法 +
+# 契约表新行（计数由 [6] 双向比对兜底）。
+if census @f "$STORAGE_RS" 'pub fn open_readonly' P 'SQLITE_OPEN_READ_ONLY' P @f "$FFI_RS" \
+   'pub fn open_readonly' P 'checksum_constructor_momentlibrary_open_readonly' P @f "$BIND_SWIFT" \
+   'openReadonly' P; then
   ok "R19-1 只读打开 FFI 全链（storage/ffi/bindings/契约表）"
 else
   bad "R19-1 只读打开 FFI 链缺件（bindgen 全套是否走完）"
 fi
-# R19-2 openMode 四态 + 只读进入路径在位。
-# 沿革：拆分 B12 后 OpenMode 与只读进入路径
-# 随 Library 迁 MomentLibrary.swift，五腿
-# 改指 $LIBRARY（锁内容不变）。
-if has 'enum OpenMode' "$LIBALL" \
-   && has 'case none, readWrite, readOnly, readOnlyCopy' "$LIBALL" \
-   && has 'var isReadOnly' "$LIBALL" \
-   && has 'func enterReadOnly()' "$LIBALL" \
-   && has 'MomentLibrary.openReadonly(' "$LIBALL"; then
+# R19-2 openMode 四态 + 只读进入路径在位。沿革：拆分 B12 后 OpenMode 与只读进入路径随 Library 迁
+# MomentLibrary.swift，五腿改指 $LIBRARY（锁内容不变）。
+if census @f "$LIBALL" 'enum OpenMode' P 'case none, readWrite, readOnly, readOnlyCopy' P 'var isReadOnly' P \
+   'func enterReadOnly()' P 'MomentLibrary.openReadonly(' P; then
   ok "R19-2 openMode 四态 + enterReadOnly 直开路径在位"
 else
   bad "R19-2 openMode/只读进入路径缺失"
 fi
-# R19-3 门面拒写五 kind 齐备 + READONLY 行模板。
-# 偿还批四 C-1 改判：五条在位改调用点 kind 集
-# 恒等——全文件 writeBlocked("…") 调用实参集
-# 恰为五 kind（某写入口漏 guard 时其 kind 集
+# R19-3 门面拒写五 kind 齐备 + READONLY 行模板。偿还批四 C-1 改判：五条在位改调用点 kind 集恒等——
+# 全文件 writeBlocked("…") 调用实参集恰为五 kind（某写入口漏 guard 时其 kind 集
 R193OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -776,17 +622,14 @@ PYEOF
 )
 R193CODE=$?
 echo "$R193OUT" | sed 's/^/  /'
-if [ "$R193CODE" = 0 ] \
-   && has 'READONLY write-blocked kind=' "$LIBALL"; then
+if census @f "$LIBALL" 'READONLY write-blocked kind=' P && [ "$R193CODE" = 0 ]; then
   ok "R19-3 只读门面拒写五 kind（调用点 kind 集恒等 + READONLY 行模板）"
 else
   bad "R19-3 拒写 kind 不全（写入口漏 guard）"
 fi
-# R19-4 只读 reload 不真删（feat_recycle_bin
-# 改判）：旧锁锁「只读态待删过期仅隐藏」记行
-# 在位——两态模型下 reload 全程无真删分支
-# （过期真删整段退役、只读与正常态同路），
-# 判据改判为更强的机制面：reload 段内
+# R19-4 只读 reload 不真删（feat_recycle_bin改判）：旧锁锁「只读态待删过期仅隐藏」记行在位——
+# 两态模型下 reload 全程无真删分支（过期真删整段退役、只读与正常态同路），判据改判为更强的机制面：
+# reload 段内
 R194OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -814,88 +657,63 @@ if [ "$R194OUT" = "R19-4 OK" ]; then
 else
   bad "R19-4 只读 reload 仍可能真删：$R194OUT"
 fi
-# R19-5 副本回退：tmp 救援目录 + mode=copy 落点。
-# 沿革：拆分 B12 后四腿随 Library 迁
-# MomentLibrary.swift，改指 $LIBRARY。
-if has 'moment-rescue-ro' "$LIBALL" \
-   && has 'finishEnterReadOnly(mode: "copy")' "$LIBALL" \
-   && has 'RESCUE readonly open ok mode=' "$LIBALL" \
-   && has 'RESCUE readonly open fail err=' "$LIBALL"; then
+# R19-5 副本回退：tmp 救援目录 + mode=copy 落点。沿革：拆分 B12 后四腿随 Library
+# 迁MomentLibrary.swift，改指 $LIBRARY。
+if census @f "$LIBALL" 'moment-rescue-ro' P 'finishEnterReadOnly(mode: "copy")' P \
+   'RESCUE readonly open ok mode=' P 'RESCUE readonly open fail err=' P; then
   ok "R19-5 只读副本回退（tmp 目录 + mode 记行）在位"
 else
   bad "R19-5 副本回退缺失或记行不全"
 fi
-# R19-6 看门狗：阈值单一定义 + fired 行 + OPS 步名
-# 登记与消费 + 浮条定义/根挂载。
-# 沿革：拆分 B12 后阈值/fired 行/步名消费/
-# enterRescueFromWatchdog 随 Library 迁
-if [ "$(grep -c 'static let watchdogSeconds' "$LIBALL")" = 1 ] \
-   && has 'RESCUE watchdog fired step=' "$LIBALL" \
-   && has 'OpsStep.watchdog' "$LIBALL" \
-   && has 'static let watchdog = ' "$OPS" \
-   && has 'struct WatchdogBar' "$RESCUE" \
-   && has 'WatchdogBar(library' "$SRC" \
-   && has 'func enterRescueFromWatchdog()' "$LIBALL"; then
+# R19-6 看门狗：阈值单一定义 + fired 行 + OPS 步名登记与消费 + 浮条定义/根挂载。沿革：拆分 B12
+# 后阈值/fired 行/步名消费/enterRescueFromWatchdog 随 Library 迁
+if census @f "$LIBALL" 'static let watchdogSeconds' =1 'RESCUE watchdog fired step=' P 'OpsStep.watchdog' P \
+   'func enterRescueFromWatchdog()' P @f "$OPS" 'static let watchdog = ' P @f "$RESCUE" 'struct WatchdogBar' \
+   P @f "$SRC" 'WatchdogBar(library' P; then
   ok "R19-6 看门狗 12s（单一阈值/OPS 可禁/浮条挂根）在位"
 else
   bad "R19-6 看门狗缺件（阈值/fired 行/步名/浮条）"
 fi
-# R19-7 快照环：环文件/环长/折行/BOOT snap/导出附段。
-# （导出附段沿革：拆分 B4 后调用点随 DiagView
-# 迁 $DIAGVIEW，该 has 改指新文件。）
-if has 'rescue-log.json' "$LAUNCH" \
-   && has 'ringLimit = 20' "$LAUNCH" \
-   && has 'struct RescueSnapshot' "$LAUNCH" \
-   && has 'RESCUE log actions=' "$LIBALL" \
-   && has 'BOOT snap db=' "$LIBALL" \
-   && has 'RescueLogStore.exportText()' "$DIAGVIEW"; then
+# R19-7 快照环：环文件/环长/折行/BOOT snap/导出附段。（导出附段沿革：拆分 B4 后调用点随 DiagView迁
+# $DIAGVIEW，该 has 改指新文件。）
+if census @f "$LAUNCH" 'rescue-log.json' P 'ringLimit = 20' P 'struct RescueSnapshot' P @f "$LIBALL" \
+   'RESCUE log actions=' P 'BOOT snap db=' P @f "$DIAGVIEW" 'RescueLogStore.exportText()' P; then
   ok "R19-7 状态快照环（环 20/折行/补写/导出附入）在位"
 else
   bad "R19-7 快照环缺件"
 fi
-# R19-7 两腿沿革：拆分 B12 后 RESCUE log /
-# BOOT snap 两行随 Library 迁 MomentLibrary
-# .swift，改指 $LIBRARY（锁内容不变）。
-# R19-8 快照字段黑名单：快照结构内绝无备忘内容
-# 字段（只记元数据是 S5 总红线）。
+# R19-7 两腿沿革：拆分 B12 后 RESCUE log /BOOT snap 两行随 Library 迁 MomentLibrary.swift，改指
+# $LIBRARY（锁内容不变）。
+# R19-8 快照字段黑名单：快照结构内绝无备忘内容字段（只记元数据是 S5 总红线）。
 SNAPSEG=$(awk '/^struct RescueSnapshot/,/^enum RescueLogStore/' "$LAUNCH")
-if ! echo "$SNAPSEG" | grep -qE 'var (title|content|fileName)\b'; then
+if census @e SNAPSEG "$SNAPSEG" 'var (title|content|fileName)\b' AE; then
   ok "R19-8 快照字段黑名单干净（无 title/content/fileName）"
 else
   bad "R19-8 快照结构混入备忘内容字段（违反 S5 红线）"
 fi
-# R19-9 Diag guard 真隔离：记行只写 today 的出口
-# 在位；结构 flush 内 guard 判定行序在清脏行之前
-# （被跳过时脏标保留、记行不得顺带写出结构）。
-# （取段沿革：拆分 B4 改指 $DIAG，见 [12] 注。）
+# R19-9 Diag guard 真隔离：记行只写 today 的出口在位；结构 flush 内 guard
+# 判定行序在清脏行之前（被跳过时脏标保留、记行不得顺带写出结构）。（取段沿革：拆分 B4 改指 $DIAG，
+# 见 [12] 注。）
 DIAGSEG=$(awk '/^final class DiagLog/,/^struct FlowLayout/' "$DIAG")
 FLUSHSEG=$(echo "$DIAGSEG" | awk '/func flushStructuralPersist/{f=1} f{print} f&&/^    \}$/{exit}')
 p_guard=$(echo "$FLUSHSEG" | grep -n 'isDisabled' | head -1 | cut -d: -f1)
 p_clear=$(echo "$FLUSHSEG" | grep -n 'structuralDirty = false' | head -1 | cut -d: -f1)
-if echo "$DIAGSEG" | grep -q 'func persistToday()' \
-   && echo "$DIAGSEG" | grep -q 'self?.persistToday()' \
-   && [ -n "$p_guard" ] && [ -n "$p_clear" ] \
-   && [ "$p_guard" -lt "$p_clear" ]; then
+if census @e DIAGSEG "$DIAGSEG" 'func persistToday()' P 'self?.persistToday()' P && [ -n "$p_guard" ] \
+   && [ -n "$p_clear" ] && [ "$p_guard" -lt "$p_clear" ]; then
   ok "R19-9 Diag 分文件落盘 + guard 先判后清脏（真隔离）"
 else
   bad "R19-9 Diag guard 隔离形态不对（persistToday/行序）"
 fi
-# R19-10 缓存清理边界：动作行带字节数；清理器段
-# 只许 caches/tmp/URLCache，零 Application Support。
+# R19-10 缓存清理边界：动作行带字节数；清理器段只许 caches/tmp/URLCache，零 Application Support。
 CLEANSEG=$(awk '/^enum RescueCacheCleaner/,/^struct WatchdogBar/' "$RESCUE")
-if has 'RESCUE action cache-clear bytes=' "$RESCUE" \
-   && echo "$CLEANSEG" | grep -q 'cachesDirectory' \
-   && echo "$CLEANSEG" | grep -q 'temporaryDirectory' \
-   && echo "$CLEANSEG" | grep -q 'removeAllCachedResponses' \
-   && ! echo "$CLEANSEG" | grep -q 'applicationSupportDirectory'; then
+if census @f "$RESCUE" 'RESCUE action cache-clear bytes=' P @e CLEANSEG "$CLEANSEG" 'cachesDirectory' P \
+   'temporaryDirectory' P 'removeAllCachedResponses' P 'applicationSupportDirectory' A; then
   ok "R19-10 缓存清理清单封闭（缓存三处，零 Support 域）"
 else
   bad "R19-10 缓存清理越界或缺件"
 fi
-# R19-11 只读呈现与退出：横幅（两形态共用内容）+
-# 新建卡只读隐藏 + 回页/复位两件套。
-# 沿革：拆分 B12 后 exitReadOnlyToRescue/
-# prepareNormalStart 随 Library 迁
+# R19-11 只读呈现与退出：横幅（两形态共用内容）+新建卡只读隐藏 + 回页/复位两件套。沿革：拆分 B12 后
+# exitReadOnlyToRescue/prepareNormalStart 随 Library 迁
 if { has 'rescue.readonly_banner' "$HOMEALL" || has 'rescue.readonly_banner' "$LIBALL"; } \
    && has 'func exitReadOnlyToRescue()' "$LIBALL" \
    && has 'func prepareNormalStart()' "$LIBALL" \
@@ -905,30 +723,22 @@ if { has 'rescue.readonly_banner' "$HOMEALL" || has 'rescue.readonly_banner' "$L
 else
   bad "R19-11 只读呈现/退出路径缺件"
 fi
-# R19-12 救援页动作 3/5 接线：只读打开与清缓存
-# 均经本页动作函数落到 Library/清理器。
-if has 'func openReadonly()' "$RESCUE" \
-   && has 'library.enterReadOnly()' "$RESCUE" \
-   && has 'func clearCaches()' "$RESCUE" \
-   && has 'RescueCacheCleaner.clear()' "$RESCUE"; then
+# R19-12 救援页动作 3/5 接线：只读打开与清缓存均经本页动作函数落到 Library/清理器。
+if census @f "$RESCUE" 'func openReadonly()' P 'library.enterReadOnly()' P 'func clearCaches()' P \
+   'RescueCacheCleaner.clear()' P; then
   ok "R19-12 救援页只读/清缓存动作接线在位"
 else
   bad "R19-12 救援页动作 3/5 接线缺失"
 fi
-# R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户
-# 裁定；编号顺延避与救援批 R19-13 同号）：救援
-# 页内容框 720 居中、浮条 600，各恰一处（与设
-# 置族 SettingsContainer 同口径）。
-if [ "$(grep -cF '.frame(maxWidth: 720)' "$RESCUE")" = 1 ] \
-   && [ "$(grep -cF '.frame(maxWidth: 600)' "$RESCUE")" = 1 ]; then
+# R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户裁定；编号顺延避与救援批 R19-13 同号）：救援页内容框
+# 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。
+if census @f "$RESCUE" '.frame(maxWidth: 720)' =1F '.frame(maxWidth: 600)' =1F; then
   ok "R19-14 救援页 720 + 看门狗浮条 600 收窄在位"
 else
   bad "R19-14 救援页宽屏收窄缺失或重复"
 fi
-# R19-13 看门狗 arm 前移（救援完整性批，P2-2）：
-# Library.init 段内有 armWatchdog() 调用（独立于
-# 任何视图出现）；全文件 armWatchdog() 恰三处
-# （定义 + init 恒 arm + load 续期）。
+# R19-13 看门狗 arm 前移（救援完整性批，P2-2）：Library.init 段内有 armWatchdog()
+# 调用（独立于任何视图出现）；全文件 armWatchdog() 恰三处（定义 + init 恒 arm + load 续期）。
 R1913OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
@@ -979,33 +789,24 @@ if [ "$R1913CODE" = 0 ]; then
 else
   bad "R19-13 看门狗 arm 点位异常（见上 R19-13 行）"
 fi
-# R19-14 清缓存跳过只读副本（救援完整性批，
-# P2-4）：副本目录名单点常量（Library 静态定义、
-# readOnlyCopyDir 引用）+ 清理器 measure/clear 经
-# excluding 跳过该目录（防删正打开的副本三件套）。
-if has 'static let readOnlyCopyDirName' "$LIBALL" \
-   && has 'Self.readOnlyCopyDirName' "$LIBALL" \
-   && echo "$CLEANSEG" | grep -q 'readOnlyCopyDirName' \
-   && echo "$CLEANSEG" | grep -q 'excluding: roCopyName'; then
+# R19-14 清缓存跳过只读副本（救援完整性批，P2-4）：副本目录名单点常量（Library 静态定义、
+# readOnlyCopyDir 引用）+ 清理器 measure/clear 经excluding 跳过该目录（防删正打开的副本三件套）。
+if census @f "$LIBALL" 'static let readOnlyCopyDirName' P 'Self.readOnlyCopyDirName' P @e CLEANSEG \
+   "$CLEANSEG" 'readOnlyCopyDirName' P 'excluding: roCopyName' P; then
   ok "R19-14 清缓存跳过只读副本目录（P2-4 相撞消除）"
 else
   bad "R19-14 清缓存仍可能删只读副本"
 fi
-# R19-15 只读编辑入口守卫（救援完整性批，P2-5
-# 用户裁定）：Library.readonlyEntryBlocked（记行
-# 模板 + 横幅同源文案）+ 两条 UI 漏斗各一处守卫
-# （openMemo="open" / createAndOpen="create"），
-if has 'func readonlyEntryBlocked(_ kind: String)' "$LIBALL" \
-   && has 'READONLY entry-blocked kind=' "$LIBALL"; then
+# R19-15 只读编辑入口守卫（救援完整性批，P2-5用户裁定）：Library.readonlyEntryBlocked（记行模板 +
+# 横幅同源文案）+ 两条 UI 漏斗各一处守卫（openMemo="open" / createAndOpen="create"），
+if census @f "$LIBALL" 'func readonlyEntryBlocked(_ kind: String)' P 'READONLY entry-blocked kind=' P; then
   ok "R19-15a 只读入口守卫定义 + READONLY 记行模板在位"
 else
   bad "R19-15a 只读入口守卫定义/记行缺失"
 fi
-# R19-15a 沿革：拆分 B12 后守卫定义随
-# Library 迁 MomentLibrary.swift，两腿改指
-# $LIBRARY；R19-15b 消费普查的调用点在
-# $SRC（ListView/EditorView 漏斗、段内实测
-# ——旧式两条在位 + 总数恰 2 改集恒等：漏斗新
+# R19-15a 沿革：拆分 B12 后守卫定义随Library 迁 MomentLibrary.swift，两腿改指$LIBRARY；R19-15b
+# 消费普查的调用点在$SRC（ListView/EditorView 漏斗、段内实测——旧式两条在位 + 总数恰 2 改集恒等：
+# 漏斗新
 R1915OUT=$(python3 - "$HOMEALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -1031,71 +832,49 @@ fi
 
 echo "[18] 设置页天气分组重构（方案 plan_weather_settings.md + 差距账 S1–S7/I1–I7）"
 WV=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
-# W18-1 二级页与路由接线：WeatherView 在位、Sub
-# .weather case、destination 构造、主页行副标题
-# 直引固定说明键 settings.weather_sub。
-if has 'struct WeatherView' "$SETALL" \
-   && has 'case .weather' "$SETALL" \
-   && has 'WeatherView()' "$SETALL" \
-   && has '"settings.weather_sub"' "$SETALL"; then
+# W18-1 二级页与路由接线：WeatherView 在位、Sub.weather case、destination 构造、
+# 主页行副标题直引固定说明键 settings.weather_sub。
+if census @f "$SETALL" 'struct WeatherView' P 'case .weather' P 'WeatherView()' P '"settings.weather_sub"' P; then
   ok "W18-1 WeatherView 二级页 + Sub 路由 + 主页副标题键在位"
 else
   bad "W18-1 天气二级页/路由/主页行缺失"
 fi
-# W18-2 旧形态零残留（只查代码行）：内嵌表单类、
-# 自绘行、整组保存钮与 placeholder 混合信号全退役；
-# 主页状态合成机器（weatherMeta/weatherSourceWord
-# 与 weather_status 模板键引用）随副标题定案同退役。
-if ! echo "$CODE" | grep -q 'WeatherKeyUI' \
-   && ! echo "$CODE" | grep -q 'weatherKeyRow' \
-   && ! echo "$CODE" | grep -q 'weatherUI' \
-   && ! echo "$CODE" | grep -q 'weatherMeta' \
-   && ! echo "$CODE" | grep -q 'weatherSourceWord' \
-   && ! echo "$CODE" | grep -q '"settings.weather_save"' \
-   && ! echo "$CODE" | grep -q '"settings.weather_active"' \
-   && ! echo "$CODE" | grep -q '"settings.weather_status"'; then
+# W18-2 旧形态零残留（只查代码行）：内嵌表单类、自绘行、整组保存钮与 placeholder 混合信号全退役；
+# 主页状态合成机器（weatherMeta/weatherSourceWord与 weather_status 模板键引用）随副标题定案同退役。
+if census @e CODE "$CODE" 'WeatherKeyUI' A 'weatherKeyRow' A 'weatherUI' A 'weatherMeta' A \
+   'weatherSourceWord' A '"settings.weather_save"' A '"settings.weather_active"' A \
+   '"settings.weather_status"' A; then
   ok "W18-2 旧表单形态零残留（WeatherKeyUI/保存钮/旧键与状态合成机器）"
 else
   bad "W18-2 旧天气表单残留（WeatherKeyUI/weatherKeyRow/旧键/状态合成）"
 fi
-# W18-3 来源派生单一真源 + bundle 进程级缓存：
-# keySource/customKey/bundleKeys 三件齐，key() 走派生。
-# （拆分第一步改指：WeatherService 已迁 MomentWeather
-# .swift，本组取段来源随迁为 $WEATHER，锁内容不变。）
-if has 'enum KeySource' "$WEATHER" \
-   && has 'static func keySource' "$WEATHER" \
-   && has 'static func customKey' "$WEATHER" \
-   && has 'private static let bundleKeys' "$WEATHER"; then
+# W18-3 来源派生单一真源 + bundle 进程级缓存：keySource/customKey/bundleKeys 三件齐，key() 走派生。
+# （拆分第一步改指：WeatherService 已迁 MomentWeather.swift，本组取段来源随迁为 $WEATHER，
+# 锁内容不变。）
+if census @f "$WEATHER" 'enum KeySource' P 'static func keySource' P 'static func customKey' P \
+   'private static let bundleKeys' P; then
   ok "W18-3 keySource 派生 + bundleKeys 单次缓存 在位"
 else
   bad "W18-3 keySource/缓存缺失（状态判据可能分叉或重复读盘）"
 fi
-# W18-4 逐字段即时提交面（WeatherView 段内）：进入
-# 打点、来源口径 saved 打点、粘贴/清除/显隐/聚焦提交。
-# （显隐腿沿革：图标批后显隐符号改引单源 Icons
-# .eyeSlash，值腿改钉 $ICONS 定义行，锁值不变。）
-if echo "$WV" | grep -q 'SET weather enter' \
-   && echo "$WV" | grep -q 'SET weather key saved' \
-   && echo "$WV" | grep -q 'UIPasteboard.general' \
-   && echo "$WV" | grep -q 'func clear' \
-   && echo "$WV" | grep -q 'Icons.eyeSlash' && has 'static let eyeSlash = "eye.slash"' "$ICONS" \
-   && echo "$WV" | grep -q 'FocusState'; then
+# W18-4 逐字段即时提交面（WeatherView 段内）：进入打点、来源口径 saved 打点、
+# 粘贴/清除/显隐/聚焦提交。（显隐腿沿革：图标批后显隐符号改引单源 Icons.eyeSlash，值腿改钉 $ICONS
+# 定义行，锁值不变。）
+if census @e WV "$WV" 'SET weather enter' P 'SET weather key saved' P 'UIPasteboard.general' P 'func clear' \
+   P 'Icons.eyeSlash' P 'FocusState' P @f "$ICONS" 'static let eyeSlash = "eye.slash"' P; then
   ok "W18-4 即时提交/粘贴/清除/显隐/进入打点 在位"
 else
   bad "W18-4 WeatherView 交互面缺件（提交/粘贴/清除/显隐）"
 fi
-# W18-5 关于组头组距重推：前置卡为导航行卡时
-# 关于组头 topPad 应为 32（.backup-card 口径；
-# 前置卡沿革：天气卡 → fix_settings_reorg 后
-# 手势卡，同型同值）。
+# W18-5 关于组头组距重推：前置卡为导航行卡时关于组头 topPad 应为 32（.backup-card 口径；前置卡沿革：
+# 天气卡 → fix_settings_reorg 后手势卡，同型同值）。
 SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 if echo "$SV2" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
   ok "W18-5 关于组头 topPad 32（天气导航卡口径）"
 else
   bad "W18-5 关于组头 topPad 未按导航卡重推"
 fi
-# W18-6 退役键五包零键 + 新键在位（键集合一致由
-# [9] 守恒，这里只查天气批的增删落点）。
+# W18-6 退役键五包零键 + 新键在位（键集合一致由[9] 守恒，这里只查天气批的增删落点）。
 if python3 - "$LANGDIR" <<'PYEOF'
 import json, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -1121,9 +900,8 @@ then
 else
   bad "W18-6 天气键增删未落齐（退役键残留或新键缺失）"
 fi
-# W18-7 副标题文案锚：五包 weather_sub 值在位、
-# zh-CN 即定案文案、全包无模板占位符（固定说明
-# 而非状态模板，防旧模板回潮）。
+# W18-7 副标题文案锚：五包 weather_sub 值在位、zh-CN 即定案文案、
+# 全包无模板占位符（固定说明而非状态模板，防旧模板回潮）。
 if python3 - "$LANGDIR" <<'PYEOF'
 import json, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -1142,172 +920,117 @@ then
 else
   bad "W18-7 副标题文案漂移（值非定案或残留模板占位）"
 fi
-# W18-8 设置族宽屏收窄容器单源（E-1，用户裁
-# 定）：settingsContentFrame 定义恰一处；主文
-# 件内计数 8 = 定义 1 + 七面调用，桥设置文件
-# 调用 1；全仓 .padding(.top, 126) 共 2 = 容
-# 0.9.63 AUD-C-02（用户 2026-11-28 裁定）诊
-# 面」旧口径作废）。同日续批（用户实报，定案
-# fix_diaglog_header_spacing.md）日志视窗页
-# 改判（用户 2026-11-28 裁定，定案 fix_
-# frame_top_inset_81.md）：单点定义顶 126→
-# 81——以用户设置页上滑 ≈45pt 截图位置为标
+# W18-8 设置族宽屏收窄容器单源（E-1，用户裁定）：settingsContentFrame 定义恰一处；主文件内计数 8 =
+# 定义 1 + 七面调用，桥设置文件调用 1；全仓 .padding(.top, 126) 共 2 = 容0.9.63 AUD-C-02（用户
+# 2026-11-28 裁定）诊面」旧口径作废）。同日续批（用户实报，定案fix_diaglog_header_spacing.md）
+# 日志视窗页改判（用户 2026-11-28 裁定，定案 fix_frame_top_inset_81.md）：单点定义顶 126→81——
+# 以用户设置页上滑 ≈45pt 截图位置为标
 # SA78-2 合计式，不增棘轮存量）。
-if [ "$(grep -c 'func settingsContentFrame' "$TOKENS")" = 1 ] \
-   && [ "$(( $(grep -c 'settingsContentFrame()' "$SETALL") + $(grep -c 'settingsContentFrame()' "$DIAGVIEW") + $(grep -c 'settingsContentFrame()' "$TOKENS") ))" = 8 ] \
-   && [ "$(grep -c 'settingsContentFrame()' "$BSET")" = 1 ] \
-   && [ "$(grep -c 'padding(.top, 126)' "$IPAGE")" = 1 ] \
-   && [ "$(grep -c 'padding(.top, 81)' "$TOKENS")" = 1 ] \
-   && [ "$(grep -c 'padding(.top, 126)' "$BSET")" = 0 ]; then
+if census @+ =8 'settingsContentFrame()' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
+   && census @f "$TOKENS" 'func settingsContentFrame' =1 'padding(.top, 81)' =1 @f "$BSET"  'settingsContentFrame()' =1 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
   ok "W18-8 设置族收敛 SettingsContainer（720 居中单源，诊断/视窗页已入面）"
 else
   bad "W18-8 设置页容器收敛不齐（手抄 padding 回潮或页缺）"
 fi
-# W18-9 天气 key 变更失效收敛（W-T1，设计
-# impl_weather_tail §3.5 编号 W18-8..10，因
-# W18-8 已被宽屏批占用整体顺延一位）：编辑器
-# commit/clear 两处均调 invalidateAfterKey-
-if [ "$(echo "$WV" | grep -c 'invalidateAfterKeyChange()')" = 2 ] \
-   && [ "$(echo "$WV" | grep -c 'weatherCacheV1')" = 0 ]; then
+# W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
+# W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
+if census @e WV "$WV" 'invalidateAfterKeyChange()' =2 'weatherCacheV1' =0; then
   ok "W18-9 key 变更经服务失效单点（编辑器两处调用 + 段内缓存键零残留）"
 else
   bad "W18-9 编辑器仍直删缓存或失效调用缺失"
 fi
-# W18-10 失效单点本体四件（设计 W18-9 顺延）：
-# 世代自增 / 清呈现 now=nil / 删缓存 / 主动
-# 重拉 refreshIfNeeded + Diag 失效行在位。
-# （拆分第一步改指：取段来源随 WeatherService
+# W18-10 失效单点本体四件（设计 W18-9 顺延）：世代自增 / 清呈现 now=nil / 删缓存 / 主动重拉
+# refreshIfNeeded + Diag 失效行在位。（拆分第一步改指：取段来源随 WeatherService
 INV=$(awk '/func invalidateAfterKeyChange/,/^    }/' "$WEATHER")
-if echo "$INV" | grep -q 'keyGeneration += 1' \
-   && echo "$INV" | grep -q 'now = nil' \
-   && echo "$INV" | grep -q 'weatherCacheV1' \
-   && echo "$INV" | grep -q 'refreshIfNeeded()' \
-   && echo "$INV" | grep -q 'WEATHER invalidate src=keychange'; then
+if census @e INV "$INV" 'keyGeneration += 1' P 'now = nil' P 'weatherCacheV1' P 'refreshIfNeeded()' P \
+   'WEATHER invalidate src=keychange' P; then
   ok "W18-10 invalidateAfterKeyChange 四件 + Diag 行在位"
 else
   bad "W18-10 失效单点缺件（世代/清呈现/删缓存/重拉/打点）"
 fi
-# W18-11 世代守卫落点（设计 W18-10 顺延）：
-# fetch 入口捕获世代恰一处；gen 校验恰 4 =
-# fetch 置 now 两点 + 双源落盘 writeCache 两
-# 点（均主线程串行校验）；在飞期间刷新请求
-if [ "$(grep -c 'let gen = keyGeneration' "$WEATHER")" = 1 ] \
-   && [ "$(grep -c 'gen == self.keyGeneration' "$WEATHER")" = 4 ] \
-   && has 'refreshPending = true' "$WEATHER" \
-   && has 'self.refreshPending = false' "$WEATHER"; then
+# W18-11 世代守卫落点（设计 W18-10 顺延）：fetch 入口捕获世代恰一处；gen 校验恰 4 =fetch 置 now
+# 两点 + 双源落盘 writeCache 两点（均主线程串行校验）；在飞期间刷新请求
+if census @f "$WEATHER" 'let gen = keyGeneration' =1 'gen == self.keyGeneration' =4 'refreshPending = true' \
+   P 'self.refreshPending = false' P; then
   ok "W18-11 世代守卫四落点 + 在飞刷新接续 在位"
 else
   bad "W18-11 世代守卫落点漂移（旧 key 结果可回写/接续缺失）"
 fi
 
 echo "[20] 修复批 J2（浮层 31 + MD 9，定案 plan_batch_j2_specs.md / impl_batch_j2.md）"
-# J20-1 共享 menuItem 度量（F03/F04/F05/F16）：高亮
-# 圆角 17、图标 20、标题 tracking -0.1、图标色参数。
-# 沿革：拆分 B13 后 menuItem 随 EditorHeader-
-# View 迁 MomentEditorView.swift，三腿改指
-if has 'RowPressStyle(radius: 17)' "$EVIEWALL" \
-   && has 'iconColor: Color? = nil' "$EVIEWALL" \
-   && has 'iconColor: T.purple' "$EVIEWALL"; then
+# J20-1 共享 menuItem 度量（F03/F04/F05/F16）：高亮圆角 17、图标 20、标题 tracking -0.1、
+# 图标色参数。沿革：拆分 B13 后 menuItem 随 EditorHeader-View 迁 MomentEditorView.swift，三腿改指
+if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.purple' P; then
   ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫）"
 else
   bad "J20-1 menuItem 共享度量缺失"
 fi
-# J20-2 新令牌四件（F08/F13/F29/M04）。
-# （沿革：拆分 B7 后四令牌定义随段 29 迁
-# MomentTokens.swift，全腿改指 $TOKENS。）
-if has 'static var purple: Color { dyn(0xAF52DE, 0xAF52DE) }' "$TOKENS" \
-   && has 'static var dangerLight: Color { dyn(0xFF6B6B, 0xFF6B6B) }' "$TOKENS" \
-   && has 'static var cardBg: Color { dyn(0xFFFFFF, 0x1C1C1E) }' "$TOKENS" \
-   && hasE 'placeholderStrong: Color' "$TOKENS"; then
+# J20-2 新令牌四件（F08/F13/F29/M04）。（沿革：拆分 B7 后四令牌定义随段 29 迁MomentTokens.swift，
+# 全腿改指 $TOKENS。）
+if census @f "$TOKENS" 'static var purple: Color { dyn(0xAF52DE, 0xAF52DE) }' P \
+   'static var dangerLight: Color { dyn(0xFF6B6B, 0xFF6B6B) }' P \
+   'static var cardBg: Color { dyn(0xFFFFFF, 0x1C1C1E) }' P 'placeholderStrong: Color' PE; then
   ok "J20-2 新令牌 purple/placeholderStrong/dangerLight/cardBg 在位"
 else
   bad "J20-2 新令牌缺失"
 fi
-# J20-3 标题胶囊字距（F01）：呈现 tracking + 量测
-# kern 同步。
-# 沿革：拆分 B13 后两腿随 EditorHeaderView
-# 迁 MomentEditorView.swift，改指 $EVIEW。
-if has '.kern: -0.2' "$EVIEWALL" \
-   && [ "$(grep -c 'tracking(-0.2)' "$EVIEWALL")" -ge 2 ]; then
+# J20-3 标题胶囊字距（F01）：呈现 tracking + 量测kern 同步。沿革：拆分 B13 后两腿随
+# EditorHeaderView迁 MomentEditorView.swift，改指 $EVIEW。
+if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' '>=2'; then
   ok "J20-3 标题胶囊 tracking/kern -0.2 双落点"
 else
   bad "J20-3 标题字距缺失（呈现或量测）"
 fi
-# J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、
-# SLASH 打点在位。
-# 沿革：拆分 B13 后斜杠公式函数随 EditorView
-# 迁 MomentEditorView.swift 改指 $EVIEW；
-if has 'func slashPanelWidth' "$EVIEWALL" \
-   && has 'func slashPanelLeft' "$EVIEWALL" \
-   && has '@Published var slashAnchorX' "$EMODELALL" \
-   && has 'SLASH open id=' "$EMODELALL"; then
+# J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、SLASH 打点在位。I1 改判：锚收 slashSession 会话值，锁发布单点。沿革：拆分 B13 后斜杠公式函数随
+# EditorView迁 MomentEditorView.swift 改指 $EVIEW；
+if census @f "$EVIEWALL" 'func slashPanelWidth' P 'func slashPanelLeft' P @f "$EMODELALL" \
+   '@Published var slashSession' P 'SLASH open id=' P; then
   ok "J20-4 斜杠宽公式 + 光标锚 + 打点在位"
 else
   bad "J20-4 斜杠宽/锚设施缺失"
 fi
-# J20-5 斜杠行形态（F22/F23/F24）：组头 tracking+
-# uppercase、shortcut opacity、最近丸 glassLabel。
-# 沿革：拆分 B13 后斜杠行随 EditorView 迁
-# MomentEditorView.swift，四腿改指 $EVIEW。
-if has 'tracking(0.385)' "$EVIEWALL" \
-   && has '.textCase(.uppercase)' "$EVIEWALL" \
-   && has '.opacity(0.78)' "$EVIEWALL" \
-   && has 'T.glassLabel' "$EVIEWALL"; then
+# J20-5 斜杠行形态（F22/F23/F24）：组头 tracking+uppercase、shortcut opacity、最近丸 glassLabel。
+# 沿革：拆分 B13 后斜杠行随 EditorView 迁MomentEditorView.swift，四腿改指 $EVIEW。
+if census @f "$EVIEWALL" 'tracking(0.385)' P '.textCase(.uppercase)' P '.opacity(0.78)' P 'T.glassLabel' P; then
   ok "J20-5 斜杠组头/快捷键丸/最近丸形态在位"
 else
   bad "J20-5 斜杠行形态缺失"
 fi
-# J20-6 MD 行内标记（M01/M03）：wiki 标记、虚线、
-# 链接色、删除线底。沿革：拆分 B5 后虚线
-# （patternDash）与删除线底（T.fillHoverUI）
-# 随 Marks.attributed 迁 MomentMarks.swift，
-if has '"wiki": true' "$MDVIEWSALL" \
-   && has 'patternDash' "$MARKS" \
-   && has 'T.linkBlueUI' "$ETEXTALL" \
-   && has 'T.fillHoverUI' "$MARKS"; then
+# J20-6 MD 行内标记（M01/M03）：wiki 标记、虚线、链接色、删除线底。沿革：拆分 B5
+# 后虚线（patternDash）与删除线底（T.fillHoverUI）随 Marks.attributed 迁 MomentMarks.swift，
+if census @f "$MDVIEWSALL" '"wiki": true' P @f "$MARKS" 'patternDash' P 'T.fillHoverUI' P @f "$ETEXTALL" \
+   'T.linkBlueUI' P; then
   ok "J20-6 MD 链接色/虚线 + 删除线底在位"
 else
   bad "J20-6 MD 行内标记缺失"
 fi
-# J20-7 Callout 图标令牌（M06）：新值在位、旧系统
-# 色值在 calloutAccent 段内零残留。
-# （取段沿革：拆分 B7 后 calloutAccent 随令牌
-# 族迁 MomentTokens.swift，改指 $TOKENS。）
+# J20-7 Callout 图标令牌（M06）：新值在位、旧系统色值在 calloutAccent 段内零残留。（取段沿革：拆分
+# B7 后 calloutAccent 随令牌族迁 MomentTokens.swift，改指 $TOKENS。）
 CA=$(awk '/static func calloutAccent/,/^    }/' "$TOKENS")
-if echo "$CA" | grep -q '0x8436AA' \
-   && echo "$CA" | grep -q '0x75E29A' \
-   && ! echo "$CA" | grep -q '0x8250DF'; then
+if census @e CA "$CA" '0x8436AA' P '0x75E29A' P '0x8250DF' A; then
   ok "J20-7 calloutAccent 五变体 Web 令牌值"
 else
   bad "J20-7 calloutAccent 仍非令牌值"
 fi
-# J20-8 标题前距补满（M07）：25/18.75/15/11.25。
-# 沿革：拆分 B8 后 headingExtraTop 随 Md 族
-# 迁 MomentMdViews.swift，两腿改指 $MDVIEWS
-# （锁内容不变）。
-if has 'level <= 1 ? 25 : level == 2 ? 18.75' "$MDVIEWSALL" \
-   && has ': level == 3 ? 15 : level == 4 ? 11.25 : 7' "$MDVIEWSALL"; then
+# J20-8 标题前距补满（M07）：25/18.75/15/11.25。沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
+# MomentMdViews.swift，两腿改指 $MDVIEWS（锁内容不变）。
+if census @f "$MDVIEWSALL" 'level <= 1 ? 25 : level == 2 ? 18.75' P \
+   ': level == 3 ? 15 : level == 4 ? 11.25 : 7' P; then
   ok "J20-8 headingExtraTop 补满值在位"
 else
   bad "J20-8 标题前距未补满"
 fi
-# J20-9 表格（M04 + td 字号更正）：横滚容器、
-# cardBg 底、td 14、cell maxW 288。
-# 取段沿革：拆分 B8 后 Table 分支随 MdBlockView
-# 迁 MomentMdViews.swift，取段改指 $MDVIEWS
+# J20-9 表格（M04 + td 字号更正）：横滚容器、cardBg 底、td 14、cell maxW 288。取段沿革：拆分 B8 后
+# Table 分支随 MdBlockView迁 MomentMdViews.swift，取段改指 $MDVIEWS
 TB=$(awk '/case "Table":/,/case "Footnotes":/' "$MDVIEWSALL")
-if echo "$TB" | grep -q 'ScrollView(.horizontal' \
-   && echo "$TB" | grep -q 'T.cardBg' \
-   && echo "$TB" | grep -q 'size: 14)' \
-   && echo "$TB" | grep -q 'maxWidth: 288'; then
+if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.cardBg' P 'size: 14)' P 'maxWidth: 288' P; then
   ok "J20-9 表格横滚/外框/td 14/288 上限在位"
 else
   bad "J20-9 表格形态缺失"
 fi
-# J20-10/16/17 脚注双向锚点与代码块横滚（M02 视觉
-# + P1 双端对齐 2026-12-07）：三条同族断言合一个
-# 精确普查（分段取 + 逐项含取），零弱形态计点
-# （PD73 纪律：新增 has/grep -q 需等量腾位；此处
+# J20-10/16/17 脚注双向锚点与代码块横滚（M02 视觉+ P1 双端对齐 2026-12-07）：
+# 三条同族断言合一个精确普查（分段取 + 逐项含取），零弱形态计点（PD73 纪律：新增 has/grep -q
+# 需等量腾位；此处
 if python3 - "$MDVIEWSALL" <<'PYEOF'
 import sys
 
@@ -1362,201 +1085,142 @@ then
 else
   bad "J20-10/16/17 P1 双端对齐全套缺失（见上明细）"
 fi
-# J20-11 徽章面板（F28/F29/F31）：宽 320 固定、
-# 标题 dangerLight、条目图标 14；旧 min(320 收缩
-# 与 maxHeight 280 写死零残留。
-# （取段沿革：拆分 B4 改指 $DIAG。）
+# J20-11 徽章面板（F28/F29/F31）：宽 320 固定、标题 dangerLight、条目图标 14；旧 min(320 收缩与
+# maxHeight 280 写死零残留。（取段沿革：拆分 B4 改指 $DIAG。）
 EB=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if echo "$EB" | grep -q 'frame(width: 320)' \
-   && echo "$EB" | grep -q 'T.dangerLight' \
-   && echo "$EB" | grep -q 'frame(maxHeight: 360)' \
-   && ! echo "$EB" | grep -q 'maxHeight: 280'; then
+if census @e EB "$EB" 'frame(width: 320)' P 'T.dangerLight' P 'frame(maxHeight: 360)' P 'maxHeight: 280' A; then
   ok "J20-11 徽章面板宽/限高/标题色在位"
 else
   bad "J20-11 徽章面板形态缺失"
 fi
-# J20-12 列表文起点（M09）：em 公式在位、旧统一
-# spacing 8 的非任务支已改判。
-# 改判（impl_dt_layout_resilience）：标记框宽由定
-# 值 18 改同源量 markerW = 1.125em（baseSize 16
-# (baseSize, .body)——DT 报告 §2 定案：旧基字未
-# 缩放表）脱档；DT36-4 已同源改锚（报告 §5），
-# Metrics 恒等回基值、scaledBase ≡ baseSize，
-if has '(ordered ? 1.4 : 1.2)' "$MDVIEWSALL" \
-   && has '* scaledBase - markerW' "$MDVIEWSALL" \
-   && has 'let scaledBase = FontFactory.scaledSize(' "$MDVIEWSALL"; then
+# J20-12 列表文起点（M09）：em 公式在位、旧统一spacing 8 的非任务支已改判。
+# 改判（impl_dt_layout_resilience）：标记框宽由定值 18 改同源量 markerW = 1.125em（baseSize
+# 16(baseSize, .body)——DT 报告 §2 定案：旧基字未缩放表）脱档；DT36-4 已同源改锚（报告 §5），Metrics
+# 恒等回基值、scaledBase ≡ baseSize，
+if census @f "$MDVIEWSALL" '(ordered ? 1.4 : 1.2)' P '* scaledBase - markerW' P \
+   'let scaledBase = FontFactory.scaledSize(' P; then
   ok "J20-12 列表文起点 em 公式在位"
 else
   bad "J20-12 列表文起点未改"
 fi
-# J20-13 斜杠面板上翻 maxH 下限 120（审计 L-3，
-# 横屏矮高保底）：slashLayer 段下限字面在位、旧
-# 48 下限零残留。B-03 改判（fix_audit_batch4_
-# editor.md）：定顶锚由整块顶 top 改光标行顶
+# J20-13 斜杠面板上翻 maxH 下限 120（审计 L-3，横屏矮高保底）：slashLayer 段下限字面在位、旧48
+# 下限零残留。B-03 改判（fix_audit_batch4_editor.md）：定顶锚由整块顶 top 改光标行顶
 SL=$(awk '/var slashLayer/,/private func slashPanelWidth/' "$EMENUS")
-if echo "$SL" | grep -qF 'max(anchorTop - 10 - 12, 120)' \
-   && echo "$SL" | grep -qF '? editor.slashAnchorTopY : top' \
-   && ! echo "$SL" | grep -qF 'max(top - 10 - 12, 48)'; then
+if census @e SL "$SL" 'max(anchorTop - 10 - 12, 120)' PF '? editor.slashAnchorTopY : top' PF \
+   'max(top - 10 - 12, 48)' AF; then
   ok "J20-13 斜杠上翻 maxH 下限 120 在位"
 else
   bad "J20-13 斜杠 maxH 下限漂移（横屏靠顶锚点会被压至约 78）"
 fi
-# J20-14 背景色底表矮高列数（审计 L-6）：viewH
-# < 500 时 8 列 1 行，常态 4 列。
-# 沿革：拆分 B13 后背景色底表随 EditorView
-# 迁 MomentEditorView.swift，改指 $EVIEW。
-if has 'ui.viewH < 500 ? 8 : 4' "$EVIEWALL"; then
+# J20-14 背景色底表矮高列数（审计 L-6）：viewH< 500 时 8 列 1 行，常态 4 列。沿革：拆分 B13
+# 后背景色底表随 EditorView迁 MomentEditorView.swift，改指 $EVIEW。
+if census @f "$EVIEWALL" 'ui.viewH < 500 ? 8 : 4' P; then
   ok "J20-14 背景色底表矮高 8 列变体在位"
 else
   bad "J20-14 背景色底表矮高变体缺失"
 fi
-# J20-15 MD 宽屏顶层分支（审计 L-8）：topLevel
-# 标记定义 + 预览直子单点接线、wideTop 派生在
-# 位、表格 minWidth 条件两处（表头/表行）。
-# 取段沿革：拆分 B8 后 MdBlockView/MdPreviewView
+# J20-15 MD 宽屏顶层分支（审计 L-8）：topLevel标记定义 + 预览直子单点接线、wideTop 派生在位、表格
+# minWidth 条件两处（表头/表行）。取段沿革：拆分 B8 后 MdBlockView/MdPreviewView
 MB=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
-if echo "$MB" | grep -qF 'var topLevel = false' \
-   && echo "$MB" | grep -qF 'topLevel && Marks.spreadWidth > 0' \
-   && [ "$(echo "$MB" | grep -c 'minWidth: wideTop')" = 2 ] \
-   && [ "$(grep -c 'topLevel: true' "$MDVIEWSALL")" = 1 ]; then
+if census @e MB "$MB" 'var topLevel = false' PF 'topLevel && Marks.spreadWidth > 0' PF 'minWidth: wideTop' \
+   =2 @f "$MDVIEWSALL" 'topLevel: true' =1; then
   ok "J20-15 MD 宽屏顶层分支（标记/派生/表格 minWidth×2）"
 else
   bad "J20-15 MD 宽屏分支缺件（pre/引用/表格宽屏口径未落）"
 fi
 
 echo "[21] 卡片圆角派生机制（0.9.52 根治，定案 fix_card_radius.md）"
-# R21-1 派生机制本体：Radius 令牌表（与 Web
-# tokens.css --radius-* 同源）+ concentric/lift
-# 派生函数在位。
-# 沿革：拆分 B7 后令牌表本体随段 29 迁
-if has 'enum Radius' "$TOKENS" \
-   && has 'static let cardS: CGFloat = 22' "$TOKENS" \
-   && has 'static let cardL: CGFloat = 32' "$TOKENS" \
-   && has 'static let grid: CGFloat = 26' "$TOKENS" \
-   && has 'static let pill: CGFloat = 999' "$TOKENS" \
-   && has 'static func concentric(outer: CGFloat,' "$TOKENS" \
-   && has 'max(outer - inset, 0)' "$TOKENS" \
-   && has 'static func lift(face: CGFloat)' "$TOKENS"; then
+# R21-1 派生机制本体：Radius 令牌表（与 Web tokens.css --radius-* 同源）+
+# concentric/lift派生函数在位。沿革：拆分 B7 后令牌表本体随段 29 迁
+if census @f "$TOKENS" 'enum Radius' P 'static let cardS: CGFloat = 22' P 'static let cardL: CGFloat = 32' P \
+   'static let grid: CGFloat = 26' P 'static let pill: CGFloat = 999' P \
+   'static func concentric(outer: CGFloat,' P 'max(outer - inset, 0)' P 'static func lift(face: CGFloat)' P; then
   ok "R21-1 Radius 令牌表 + concentric/lift 派生在位"
 else
   bad "R21-1 Radius 派生机制缺失"
 fi
-# R21-2 拾起框走派生：LiftFrame 半径 = Radius.lift
-# （面 + liftInset 同心外扩），旧写死 +4/-4 零残留。
-# 沿革：拆分 B7 后 LiftFrame 本体随令牌族迁
-# MomentTokens.swift，正腿改指 $TOKENS、
-# 不增 [73] 棘轮存量）。
-if has 'Radius.lift(face: faceRadius)' "$TOKENS" \
-   && has '.padding(-Radius.liftInset)' "$TOKENS" \
-   && ! grep -q -- 'faceRadius + 4' "$SRC" "$TOKENS"; then
+# R21-2 拾起框走派生：LiftFrame 半径 = Radius.lift（面 + liftInset 同心外扩），旧写死 +4/-4 零残留。
+# 沿革：拆分 B7 后 LiftFrame 本体随令牌族迁MomentTokens.swift，正腿改指 $TOKENS、不增 [73]
+# 棘轮存量）。
+if census @f "$TOKENS" 'Radius.lift(face: faceRadius)' P '.padding(-Radius.liftInset)' P 'faceRadius + 4' A \
+   @f "$SRC" 'faceRadius + 4' A; then
   ok "R21-2 LiftFrame 半径/外扩走 Radius 派生"
 else
   bad "R21-2 LiftFrame 仍写死外扩量"
 fi
-# R21-3 拾起面与真实面同源：liftFaceRadius 段内无
-# 写死 return 数值（旧漂移 32/22 零残留）、图文/
-# 混排走 cardS、音乐/链接/附件走面型派生（改判：
-# 偿还批二 A-2 起状态派生收口 CardFace 单点，
+# R21-3 拾起面与真实面同源：liftFaceRadius 段内无写死 return 数值（旧漂移 32/22 零残留）、
+# 图文/混排走 cardS、音乐/链接/附件走面型派生（改判：偿还批二 A-2 起状态派生收口 CardFace 单点，
 LF=$(awk '/var liftFaceRadius/,/var rowDragOffset/' "$EVIEWALL")
-if echo "$LF" | grep -q 'Radius.cardS' \
-   && echo "$LF" | grep -q 'cardLiftRadius' \
-   && echo "$LF" | grep -q 'cardFace.radiusToken' \
-   && ! echo "$LF" | grep -qE 'return (10|12|22|32|999)\b'; then
+if census @e LF "$LF" 'Radius.cardS' P 'cardLiftRadius' P 'cardFace.radiusToken' P \
+   'return (10|12|22|32|999)\b' AE; then
   ok "R21-3 liftFaceRadius 全走 Radius/面型派生、无写死值"
 else
   bad "R21-3 liftFaceRadius 仍有写死半径或派生缺失"
 fi
-# R21-4 状态派生单点（改判，偿还批二 A-2）：旧
-# 两拾起面复制判别 helper 整删零残留；判别本
-# 体收口 MomentBlockKind 的 CardFace.derive，
-# 呈现与拾起共消费 block.cardFace（行为逐格
-if [ "$(( $(grep -c 'musicLiftFace' "$SRC") + $(grep -c 'musicLiftFace' "$EVIEWALL") ))" = 0 ] \
-   && [ "$(( $(grep -c 'attachmentLiftFace' "$SRC") + $(grep -c 'attachmentLiftFace' "$EVIEWALL") ))" = 0 ] \
-   && has 'static func derive' "$KIND" \
-   && has 'block.cardFace' "$EVIEWALL"; then
+# R21-4 状态派生单点（改判，偿还批二 A-2）：旧两拾起面复制判别 helper 整删零残留；判别本体收口
+# MomentBlockKind 的 CardFace.derive，呈现与拾起共消费 block.cardFace（行为逐格
+if census @+ =0 'musicLiftFace' @f "$SRC" @f "$EVIEWALL" @. @+ =0 'attachmentLiftFace' @f "$SRC" @f \
+   "$EVIEWALL" @. && census @f "$KIND" 'static func derive' P @f "$EVIEWALL" 'block.cardFace' P; then
   ok "R21-4 面型派生单点（旧复制判别零残留 + derive 在位 + 共消费）"
 else
   bad "R21-4 面型派生单点缺失或旧判别残留"
 fi
-# R21-5 卡面单源：图文/混排两面走 cardS、链接/音
-# 乐四面走 cardL、链接丸走 pill；全文件 contentCard
-# 写死半径（22/32/999）零残留。
-# IT 段尾锚沿革（拆分 B7）：令牌与玻璃族迁出后
+# R21-5 卡面单源：图文/混排两面走 cardS、链接/音乐四面走 cardL、链接丸走 pill；全文件
+# contentCard写死半径（22/32/999）零残留。IT 段尾锚沿革（拆分 B7）：令牌与玻璃族迁出后
 IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
-# 段尾锚沿革（拆分 B3）：视频族迁出后
-# CardBlockView 后即 ShareState，本组与
-# K22/S23-4/PD72-5/GA77-4 的 CardBlockView
-# 取段尾锚同步改 ShareState（段内容不变）。
+# 段尾锚沿革（拆分 B3）：视频族迁出后CardBlockView 后即 ShareState，本组与K22/S23-4/PD72-5/GA77-4
+# 的 CardBlockView取段尾锚同步改 ShareState（段内容不变）。
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
-if [ "$(echo "$IT" | grep -c 'contentCard(radius: Radius.cardS)')" -ge 2 ] \
-   && [ "$(echo "$CB" | grep -c 'contentCard(radius: Radius.cardL)')" -ge 4 ] \
-   && echo "$CB" | grep -q 'contentCard(radius: Radius.pill)' \
-   && ! grep -qE 'contentCard\(radius: (22|32|999)\)' "$SRC" "$BVIEWSALL"; then
+if census @e IT "$IT" 'contentCard(radius: Radius.cardS)' '>=2' @e CB "$CB" \
+   'contentCard(radius: Radius.cardL)' '>=4' 'contentCard(radius: Radius.pill)' P @f "$SRC" \
+   'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE; then
   ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌"
 else
   bad "R21-5 卡面仍有写死半径"
 fi
-# R21-6 图片裁切与所在面同源：gallery/图片/视频/
-# 附件图/MD 图裁切半径全走令牌，各段写死 22/32/10
-# 零残留。
+# R21-6 图片裁切与所在面同源：gallery/图片/视频/附件图/MD 图裁切半径全走令牌，各段写死
+# 22/32/10零残留。
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
-# IB 尾锚沿革：拆分 B13 后 EditorHeaderView
-# 随编辑器视图族迁 $EVIEW，IB（ImageBlock-
-# View 段，留 $SRC）尾锚改判其后继声明
-# extension MemoItem；IB 内三腿命中皆在
+# IB 尾锚沿革：拆分 B13 后 EditorHeaderView随编辑器视图族迁 $EVIEW，IB（ImageBlock-View 段，留
+# $SRC）尾锚改判其后继声明extension MemoItem；IB 内三腿命中皆在
 IB=$(awk '/^struct ImageBlockView/,/^func pickerFileName/' "$IMGVALL")
-# VB 取段沿革：拆分 B3 后 VideoBlockView
-# 迁 MomentVideoViews.swift，改指 $VIDEO
-# （段居新文件尾、尾锚无对、抽至文件尾）。
+# VB 取段沿革：拆分 B3 后 VideoBlockView迁 MomentVideoViews.swift，改指 $VIDEO（段居新文件尾、
+# 尾锚无对、抽至文件尾）。
 VB=$(awk '/^struct VideoBlockView/,/^struct AttachmentRow/' "$VIDEO")
-if echo "$GB" | grep -q 'LiftFrame(faceRadius: Radius.cardS)' \
-   && ! echo "$GB" | grep -q 'cornerRadius: 22' \
-   && echo "$IB" | grep -q 'LiftFrame(faceRadius: Radius.cardS)' \
-   && ! echo "$VB" | grep -q 'cornerRadius: 22' \
-   && has 'cornerRadius: Radius.cardL))' "$BVIEWSALL" \
-   && has 'cornerRadius: Radius.mdImage' "$MDVIEWSALL"; then
+if census @e GB "$GB" 'LiftFrame(faceRadius: Radius.cardS)' P 'cornerRadius: 22' A @e IB "$IB" \
+   'LiftFrame(faceRadius: Radius.cardS)' P @e VB "$VB" 'cornerRadius: 22' A @f "$BVIEWSALL" \
+   'cornerRadius: Radius.cardL))' P @f "$MDVIEWSALL" 'cornerRadius: Radius.mdImage' P; then
   ok "R21-6 图裁切半径与面同源（gallery/图片/视频/附件/MD）"
 else
   bad "R21-6 图裁切仍有独立写死半径"
 fi
-# R21-6 取段沿革：拆分 B8 后 MdImageView 随
-# Md 族迁 MomentMdViews.swift，mdImage 半径
-# 腿改指 $MDVIEWS（锁内容不变）。
-# 沿革（拆分 B9）：GB 随 GalleryBlockView 迁
+# R21-6 取段沿革：拆分 B8 后 MdImageView 随Md 族迁 MomentMdViews.swift，mdImage 半径腿改指
+# $MDVIEWS（锁内容不变）。沿革（拆分 B9）：GB 随 GalleryBlockView 迁
 # R21-7 修饰器默认值单源：三修饰器 struct 默认与
-if [ "$(grep -c 'radius: CGFloat = Radius.cardL' "$TOKENS")" -ge 3 ] \
-   && has 'func overlayCard(radius: CGFloat = Radius.cardS)' "$TOKENS" \
-   && ! grep -qE 'radius: CGFloat = (22|32)\)' "$SRC" "$TOKENS" \
-   && ! grep -qE 'radius: CGFloat = (22|32)$' "$SRC" "$TOKENS"; then
+if census @f "$TOKENS" 'radius: CGFloat = Radius.cardL' '>=3' \
+   'func overlayCard(radius: CGFloat = Radius.cardS)' P 'radius: CGFloat = (22|32)\)' AE \
+   'radius: CGFloat = (22|32)$' AE @f "$SRC" 'radius: CGFloat = (22|32)\)' AE 'radius: CGFloat = (22|32)$' \
+   AE; then
   ok "R21-7 修饰器默认值全走 Radius 单源"
 else
   bad "R21-7 修饰器默认值仍有写死"
 fi
-# R21-8 首页方卡单源：26 写死零残留、Radius.grid
-# 覆盖主卡/幽灵层/图卡裁切。
-if ! grep -qE '(corner)?[Rr]adius: 26\)' "$SRC" "$HOMEALL" \
-   && [ "$(grep -c 'Radius.grid' "$HOMEALL")" -ge 6 ]; then
+# R21-8 首页方卡单源：26 写死零残留、Radius.grid覆盖主卡/幽灵层/图卡裁切。
+if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]adius: 26\)' AE 'Radius.grid' \
+   '>=6'; then
   ok "R21-8 首页方卡半径全走 Radius.grid"
 else
   bad "R21-8 首页方卡仍有写死 26"
 fi
-# R21-9 行面与编辑描边单源：BlockRow 背景/描边
-# quote/block 三元走令牌、卡编辑描边走 cardS/cardL；
-# 附件文件行半径走 Radius.attachmentFile 条件派生
-# （宽屏 cardS=22 / 常态 cardL=32，Web editor.css
-# fix_attachment_radius_wide.md）：派生本体唯一
-# （改判注，偿还批二 A-2：拾起面单图判据已收口
+# R21-9 行面与编辑描边单源：BlockRow 背景/描边quote/block 三元走令牌、卡编辑描边走 cardS/cardL；
+# 附件文件行半径走 Radius.attachmentFile 条件派生（宽屏 cardS=22 / 常态 cardL=32，Web editor.css
+# fix_attachment_radius_wide.md）：派生本体唯一（改判注，偿还批二 A-2：拾起面单图判据已收口
 AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$BVIEWSALL")
-if has '? Radius.quote : Radius.block' "$EVIEWALL" \
-   && has '? Radius.cardS : Radius.cardL' "$EVIEWALL" \
-   && has 'static func attachmentFile(wide: Bool)' "$TOKENS" \
-   && [ "$(grep -c 'wide ? cardS : cardL' "$TOKENS")" -eq 1 ] \
-   && echo "$AR" | grep -q 'contentCard(radius: Radius.attachmentFile(wide: wide))' \
-   && ! echo "$AR" | grep -q 'contentCard(radius: Radius.cardL)' \
-   && echo "$LF" | grep -q 'Radius.attachmentFile(' \
-   && echo "$LF" | grep -q 'wide: editor.columnsActive' \
-   && echo "$LF" | grep -q 'cardFace.radiusToken' \
-   && ! grep -q 'contentCard(radius: wide' "$SRC" "$EVIEWALL"; then
+if census @f "$EVIEWALL" '? Radius.quote : Radius.block' P '? Radius.cardS : Radius.cardL' P \
+   'contentCard(radius: wide' A @f "$TOKENS" 'static func attachmentFile(wide: Bool)' P \
+   'wide ? cardS : cardL' =1 @e AR "$AR" 'contentCard(radius: Radius.attachmentFile(wide: wide))' P \
+   'contentCard(radius: Radius.cardL)' A @e LF "$LF" 'Radius.attachmentFile(' P 'wide: editor.columnsActive' \
+   P 'cardFace.radiusToken' P @f "$SRC" 'contentCard(radius: wide' A; then
   ok "R21-9 行面/描边/附件行半径走 Radius 条件派生（宽屏 22/常态 32、两面同源）"
 else
   bad "R21-9 行面半径仍有写死或附件派生缺失"
@@ -1564,156 +1228,106 @@ fi
 
 echo "[22] 修复批 K（音乐卡与图片线 F1–F11，定案 impl_batch_k.md）"
 CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
-# K22-1 F1 销账（J1 已修、本批复核）：附件判图单
-# 一口径 attIsImage（清单 MIME 优先 + 扩展集含
-# svg/avif），旧本地扩展名表 imageExts 零残留。
-if has 'static func attIsImage(name: String,' "$HOMEALL" \
-   && has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEALL" \
-   && has 'MemoItem.attIsImage(' "$HOMEALL" \
-   && ! grep -q 'imageExts' "$SRC"; then
+# K22-1 F1 销账（J1 已修、本批复核）：附件判图单一口径 attIsImage（清单 MIME 优先 +
+# 扩展集含svg/avif），旧本地扩展名表 imageExts 零残留。
+if census @f "$HOMEALL" 'static func attIsImage(name: String,' P '"bmp", "svg", "avif", "heic", "heif"' P \
+   'MemoItem.attIsImage(' P @f "$SRC" 'imageExts' A; then
   ok "K22-1 F1 附件判图 attIsImage 单一口径（MIME 优先/svg/avif）"
 else
   bad "K22-1 F1 附件判图口径回潮"
 fi
-# K22-2 F3 裁定保留：缩放上限 ×4 + 保底 1.0 原式
-# 在位（保底使超大图 1:1 像素级查看恒可达）。
-# 取段沿革：拆分 B16 后该式随 Zoomable-
-# ImageView 迁 $IMGV，本腿改指（锁内容不变）。
-if grep -qF 'sv.maximumZoomScale = max(base * 4, 1)' "$IMGVALL"; then
+# K22-2 F3 裁定保留：缩放上限 ×4 + 保底 1.0 原式在位（保底使超大图 1:1 像素级查看恒可达）。
+# 取段沿革：拆分 B16 后该式随 Zoomable-ImageView 迁 $IMGV，本腿改指（锁内容不变）。
+if census @f "$IMGVALL" 'sv.maximumZoomScale = max(base * 4, 1)' PF; then
   ok "K22-2 F3 缩放上限 max(base*4, 1) 裁定式在位"
 else
   bad "K22-2 F3 缩放上限式漂移"
 fi
-# K22-3 F2：IMGPAGE nat= 记自然像素（size×scale），
-# 旧点数式零残留。沿革：拆分 B3 后本段迁
-# MomentImagePage.swift——像素式改指
-# $IPAGE，旧式零残留扩至两文件同查。
-if grep -qF 'nat=\(Int(img.size.width * img.scale))' "$IPAGE" \
-   && ! grep -qF 'nat=\(Int(img.size.width))x' "$SRC" "$IPAGE"; then
+# K22-3 F2：IMGPAGE nat= 记自然像素（size×scale），旧点数式零残留。沿革：拆分 B3
+# 后本段迁MomentImagePage.swift——像素式改指$IPAGE，旧式零残留扩至两文件同查。
+if census @f "$IPAGE" 'nat=\(Int(img.size.width * img.scale))' PF 'nat=\(Int(img.size.width))x' AF @f "$SRC" \
+   'nat=\(Int(img.size.width))x' AF; then
   ok "K22-3 F2 IMGPAGE nat= 像素口径（size×scale）"
 else
   bad "K22-3 F2 IMGPAGE nat= 仍记点数"
 fi
-# K22-4 F4：附件分享单一实现——缺失记 ATT
-# missing 不弹面、结局经 completionWithItems-
-# Handler 记 ATT 行；旧两处 try? 吞错实现零残留。
-# （取段沿革：拆分 B9 后 shareAttachmentFile
-if has 'func shareAttachmentFile(library: Library,' "$BVIEWSALL" \
-   && grep -qF 'ATT open \(fid) -> missing' "$BVIEWSALL" \
-   && has 'completionWithItemsHandler' "$SRC" \
-   && has 'var shareCompletion' "$BVIEWSALL" \
-   && ! grep -q 'private func share(fid:' "$SRC" "$BVIEWSALL" \
-   && ! grep -q 'private func shareAttachment(fid:' "$SRC" "$BVIEWSALL"; then
+# K22-4 F4：附件分享单一实现——缺失记 ATT missing 不弹面、结局经 completionWithItems-Handler 记 ATT
+# 行；旧两处 try? 吞错实现零残留。（取段沿革：拆分 B9 后 shareAttachmentFile
+if census @f "$BVIEWSALL" 'func shareAttachmentFile(library: Library,' P 'ATT open \(fid) -> missing' PF \
+   'var shareCompletion' P 'private func share(fid:' A 'private func shareAttachment(fid:' A @f "$SRC" \
+   'completionWithItemsHandler' P 'private func share(fid:' A 'private func shareAttachment(fid:' A; then
   ok "K22-4 F4 附件分享单一实现 + ATT 结局打点"
 else
   bad "K22-4 F4 附件分享仍有旧实现或打点缺失"
 fi
-# K22-5 F7：musicCard input 分支 + 空态胶囊在位，
-# CardBlockView 内 EmptyView 兜底零残留；两胶囊
-# 半径走 Radius.pill。（改判，偿还批二 A-2：
-# 分支判别收口 CardFace.derive，本组改锁面型
-# derive 内 input 判据；段内 EmptyView 现为附
-if echo "$CBK" | grep -q 'case .inputPill' \
-   && echo "$CBK" | grep -q 'case .emptyPill' \
-   && echo "$CBK" | grep -q 'inputPill' \
-   && echo "$CBK" | grep -q 'emptyPill' \
-   && has 'i.status == "input"' "$KIND" \
-   && has 'media.music_paste_hint' "$BVIEWSALL" \
-   && has 'media.music_click_hint' "$BVIEWSALL"; then
+# K22-5 F7：musicCard input 分支 + 空态胶囊在位，CardBlockView 内 EmptyView 兜底零残留；
+# 两胶囊半径走 Radius.pill。（改判，偿还批二 A-2：分支判别收口 CardFace.derive，本组改锁面型derive
+# 内 input 判据；段内 EmptyView 现为附
+if census @e CBK "$CBK" 'case .inputPill' P 'case .emptyPill' P 'inputPill' P 'emptyPill' P @f "$KIND" \
+   'i.status == "input"' P @f "$BVIEWSALL" 'media.music_paste_hint' P 'media.music_click_hint' P; then
   ok "K22-5 F7 音乐 input/空态胶囊呈现（面型派生驱动、不再整块隐形）"
 else
   bad "K22-5 F7 音乐 input/空态仍无呈现"
 fi
-# K22-6 F8：error 卡 URL 可点开（openCard 闸）+
-# 重试钮接语言键，硬编码「重试」零残留。
-# （沿革：拆分 B9 后 K22-5 的 click_hint 腿、
-# 本组 retry 腿、K22-7 的 preview_unavailable
-if [ "$(echo "$CBK" | grep -c 'onTapGesture { openCard() }')" -ge 4 ] \
-   && has 'media.retry' "$BVIEWSALL" \
-   && ! echo "$CBK" | grep -q 'Text("重试")'; then
+# K22-6 F8：error 卡 URL 可点开（openCard 闸）+重试钮接语言键，硬编码「重试」零残留。（沿革：拆分
+# B9 后 K22-5 的 click_hint 腿、本组 retry 腿、K22-7 的 preview_unavailable
+if census @e CBK "$CBK" 'onTapGesture { openCard() }' '>=4' 'Text("重试")' A @f "$BVIEWSALL" 'media.retry' P; then
   ok "K22-6 F8 error 卡 URL 可点 + 重试钮语言键"
 else
   bad "K22-6 F8 error 卡 URL 仍不可点或重试硬编码"
 fi
-# K22-7 F9：兜底胶囊 URL 常显 + error 注记走语
-# 言键，旧「预览不可用」替换式字面量零残留。
-if has 'media.preview_unavailable' "$BVIEWSALL" \
-   && ! grep -q '"预览不可用"' "$SRC" "$BVIEWSALL"; then
+# K22-7 F9：兜底胶囊 URL 常显 + error 注记走语言键，旧「预览不可用」替换式字面量零残留。
+if census @f "$BVIEWSALL" 'media.preview_unavailable' P '"预览不可用"' A @f "$SRC" '"预览不可用"' A; then
   ok "K22-7 F9 兜底胶囊 URL 常显 + 注记语言键"
 else
   bad "K22-7 F9 兜底胶囊仍以注记替换 URL"
 fi
-# K22-8 F10：哔哩哔哩副标题抑制全式（来源 ||
-# video 且 URL 含 bilibili/b23.tv）。
-if echo "$CBK" | grep -q 'private var isBilibili' \
-   && echo "$CBK" | grep -q 'if !isMusic, isBilibili' \
-   && echo "$CBK" | grep -q 'cardURL.contains("bilibili")' \
-   && echo "$CBK" | grep -q 'cardURL.contains("b23.tv")'; then
+# K22-8 F10：哔哩哔哩副标题抑制全式（来源 ||video 且 URL 含 bilibili/b23.tv）。
+if census @e CBK "$CBK" 'private var isBilibili' P 'if !isMusic, isBilibili' P \
+   'cardURL.contains("bilibili")' P 'cardURL.contains("b23.tv")' P; then
   ok "K22-8 F10 B 站副标题抑制 URL 分支在位"
 else
   bad "K22-8 F10 B 站副标题抑制仍缺 URL 分支"
 fi
-# K22-9 F5：ErrBadge 条目带 detail、时间改
-# 完整 locale 串（类段内旧 HH:mm:ss 格式串零残
-# 留）、detail 行数上限与面板堆栈块在位。
-# （取段沿革：拆分 B4 两段改指 $DIAG。）
-# 原 loc 判据退场——Web loc 字段在原生恒空、
-# loc 零残留改由 [235] DG235-4 负对照守。）
+# K22-9 F5：ErrBadge 条目带 detail、时间改完整 locale 串（类段内旧 HH:mm:ss 格式串零残留）、detail
+# 行数上限与面板堆栈块在位。（取段沿革：拆分 B4 两段改指 $DIAG。）原 loc 判据退场——Web loc
+# 字段在原生恒空、loc 零残留改由 [235] DG235-4 负对照守。）
 EBK=$(awk '/^final class ErrBadge/,/^struct ErrBadgeOverlay/' "$DIAG")
 EBO=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if echo "$EBK" | grep -q 'var detail: String' \
-   && echo "$EBK" | grep -q 'f.dateStyle = .medium' \
-   && ! echo "$EBK" | grep -q 'dateFormat = "HH:mm:ss"' \
-   && echo "$EBK" | grep -q 'kind == "WARN" ? 4 : 8' \
-   && echo "$EBO" | grep -q 'e.detail.isEmpty' \
-   && echo "$EBO" | grep -q 'e.message.prefix(120)'; then
+if census @e EBK "$EBK" 'var detail: String' P 'f.dateStyle = .medium' P 'dateFormat = "HH:mm:ss"' A \
+   'kind == "WARN" ? 4 : 8' P @e EBO "$EBO" 'e.detail.isEmpty' P 'e.message.prefix(120)' P; then
   ok "K22-9 F5 徽章条目 detail + 完整时间 + 堆栈块"
 else
   bad "K22-9 F5 徽章条目信息量未补齐"
 fi
-# K22-10 F6 销账（I3 已修、本批复核）：面板标题
-# 与清除钮走 errbadge 语言键。
-if echo "$EBO" | grep -q 'errbadge.title_error' \
-   && echo "$EBO" | grep -q 'errbadge.clear'; then
+# K22-10 F6 销账（I3 已修、本批复核）：面板标题与清除钮走 errbadge 语言键。
+if census @e EBO "$EBO" 'errbadge.title_error' P 'errbadge.clear' P; then
   ok "K22-10 F6 徽章面板文案语言键（销账复核）"
 else
   bad "K22-10 F6 徽章面板文案回潮硬编码"
 fi
-# K22-11 F11：IP 兜底城名过英转中表——cityToCn
-# 在位、fetch 生产点单点应用、表 60 条（抽核首
-# 尾与港台条目）。
-# （拆分第一步改指：取段来源随 WeatherService
-if has 'static func cityToCn(_ name: String)' "$WEATHER" \
-   && has '? Self.cityToCn(raw) : raw' "$WEATHER" \
-   && has 'case "Beijing": return "北京"' "$WEATHER" \
-   && has 'case "Hong Kong": return "香港"' "$WEATHER" \
-   && has 'case "Tainan": return "台南"' "$WEATHER" \
-   && [ "$(grep -c 'case ".*": return "' "$WEATHER")" -ge 60 ]; then
+# K22-11 F11：IP 兜底城名过英转中表——cityToCn在位、fetch 生产点单点应用、表 60
+# 条（抽核首尾与港台条目）。（拆分第一步改指：取段来源随 WeatherService
+if census @f "$WEATHER" 'static func cityToCn(_ name: String)' P '? Self.cityToCn(raw) : raw' P \
+   'case "Beijing": return "北京"' P 'case "Hong Kong": return "香港"' P 'case "Tainan": return "台南"' P \
+   'case ".*": return "' '>=60'; then
   ok "K22-11 F11 IP 城名英转中表 + 生产点单点应用"
 else
   bad "K22-11 F11 IP 城名未转中文"
 fi
-# K22-12 图片页可用区公式对齐 Web（审计 L-4）：
-# availH = 全高 − 126 − 40 − safeBottom，呈现
-# 顶/底让位同值（判定与呈现同源）；旧 −66 与顶
-# 让 66 零残留于本页段。沿革：拆分 B3 后
+# K22-12 图片页可用区公式对齐 Web（审计 L-4）：availH = 全高 − 126 − 40 − safeBottom，
+# 呈现顶/底让位同值（判定与呈现同源）；旧 −66 与顶让 66 零残留于本页段。沿革：拆分 B3 后
 IPG=$(awk '/struct ImagePageView/,/^struct ItemImageView/' "$IPAGE")
-if echo "$IPG" | grep -qF 'geo.size.height - 126' \
-   && echo "$IPG" | grep -qF '.padding(.top, 126)' \
-   && echo "$IPG" | grep -qF '40 + geo.safeAreaInsets.bottom' \
-   && ! echo "$IPG" | grep -qF 'height - 66' \
-   && ! echo "$IPG" | grep -qF '.padding(.top, 66)'; then
+if census @e IPG "$IPG" 'geo.size.height - 126' PF '.padding(.top, 126)' PF '40 + geo.safeAreaInsets.bottom' \
+   PF 'height - 66' AF '.padding(.top, 66)' AF; then
   ok "K22-12 图片页可用区公式（顶 126 / 底 40+safe）对齐 Web"
 else
   bad "K22-12 图片页可用区公式漂移"
 fi
-# K22-13 图片页旋转复位（审计 L-5）：视口尺寸
-# 变化时倍率钳回 base + 偏移归零（lastViewport
-# 记账、resized 分支、contentOffset 复位三件）。
-# 取段沿革：拆分 B16 后三件随 Zoomable-
-if has 'var lastViewport: CGSize' "$IMGVALL" \
-   && has 'let resized = lastViewport != viewport' "$IMGVALL" \
-   && has 'sv.contentOffset = CGPoint(' "$IMGVALL"; then
+# K22-13 图片页旋转复位（审计 L-5）：视口尺寸变化时倍率钳回 base + 偏移归零（lastViewport记账、
+# resized 分支、contentOffset 复位三件）。取段沿革：拆分 B16 后三件随 Zoomable-
+if census @f "$IMGVALL" 'var lastViewport: CGSize' P 'let resized = lastViewport != viewport' P \
+   'sv.contentOffset = CGPoint(' P; then
   ok "K22-13 图片页视口变化复位（倍率/偏移）在位"
 else
   bad "K22-13 图片页旋转复位缺件"
@@ -1721,97 +1335,71 @@ fi
 
 echo "[23] 留白根治 + 复合卡内角规矩 + 浮层内容定高（0.9.54，定案 fix_lift_spacing.md）"
 BR=$(awk '/private var rowMain/,/var liftFaceRadius/' "$EVIEWALL")
-# S23-1 行盒间距机制：HStack spacing 恒 0（尾随
-# 幻影间距退役）、旧三元 spacing 零残留；语义间
-# 隙就地（todo 文侧 leading 10）。
-# 取段沿革：拆分 B13 后 BlockRow 随编辑器
-if echo "$BR" | grep -q 'spacing: 0) {' \
-   && ! grep -q 'spacing: block.type == "todo" ? 10 : 8' "$SRC" \
-   && echo "$BR" | grep -q 'block.type == "todo" ? 10 : 0'; then
+# S23-1 行盒间距机制：HStack spacing 恒 0（尾随幻影间距退役）、旧三元 spacing 零残留；
+# 语义间隙就地（todo 文侧 leading 10）。取段沿革：拆分 B13 后 BlockRow 随编辑器
+if census @e BR "$BR" 'spacing: 0) {' P 'block.type == "todo" ? 10 : 0' P @f "$SRC" \
+   'spacing: block.type == "todo" ? 10 : 8' A; then
   ok "S23-1 BlockRow 间距恒 0、间隙就地（内容槽 = 行盒全宽）"
 else
   bad "S23-1 行盒幻影间距回潮或间隙未就地"
 fi
-# S23-2 面与行盒同源：行内横向 padding 恒零
-# （图/gallery 的 36 对称内缩已于 2026-11-28
-# 卡内几何改判退役——面 = 行盒全宽、与余卡同
-# 源；改判前本锁为「只剩内缩两处」）；行级
+# S23-2 面与行盒同源：行内横向 padding 恒零（图/gallery 的 36 对称内缩已于
+# 2026-11-28卡内几何改判退役——面 = 行盒全宽、与余卡同源；改判前本锁为「只剩内缩两处」）；行级
 LF=$(awk '/var liftFaceRadius/,/var rowDragOffset/' "$EVIEWALL")
-if [ "$(echo "$BR" | grep -c 'padding(.horizontal,')" = 0 ] \
-   && [ "$(echo "$LF" | grep -c 'return nil')" -ge 2 ]; then
+if census @e BR "$BR" 'padding(.horizontal,' =0 @e LF "$LF" 'return nil' '>=2'; then
   ok "S23-2 卡面 = 行盒同源（行内横向内缩零残留）、图片面框子视图内派生"
 else
   bad "S23-2 行内横向内缩回潮或图片行级出框回潮"
 fi
-# S23-3 引用文内缩单源：行 leading 17（条 3 +
-# padding 14）、条挂面缘 overlay（段内 quoteBar
-# 只剩 overlay 一处、行内占位条零残留）。
-if echo "$BR" | grep -q 'block.type == "quote" ? 17' \
-   && echo "$BR" | grep -q '.overlay(alignment: .leading)' \
-   && [ "$(echo "$BR" | grep -c 'T.quoteBar')" = 1 ]; then
+# S23-3 引用文内缩单源：行 leading 17（条 3 +padding 14）、条挂面缘 overlay（段内 quoteBar只剩
+# overlay 一处、行内占位条零残留）。
+if census @e BR "$BR" 'block.type == "quote" ? 17' P '.overlay(alignment: .leading)' P 'T.quoteBar' =1; then
   ok "S23-3 引用条面缘化、文内缩 17/14 与 MD 同口径"
 else
   bad "S23-3 引用行内条回潮或文内缩漂移"
 fi
-# S23-4 内角规矩机制：CornerRect 按位取角形状
-# 在位；图文卡子面、链接/音乐封面 + 骨架、
-# gallery 瓦按位、首页图卡图区全走按位取角。
-# 沿革：2026-11-28 fix_native_gallery_batch——
+# S23-4 内角规矩机制：CornerRect 按位取角形状在位；图文卡子面、链接/音乐封面 + 骨架、gallery
+# 瓦按位、首页图卡图区全走按位取角。沿革：2026-11-28 fix_native_gallery_batch——
 IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
-if has 'struct CornerRect: Shape' "$TOKENS" \
-   && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 3 ] \
-   && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
-   && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
-   && echo "$GB" | grep -q 'tileCorners(ix, 2)' \
-   && has 'clipShape(CornerRect(tl: Radius.grid,' "$HOMEALL"; then
+if census @f "$TOKENS" 'struct CornerRect: Shape' P @e IT "$IT" 'CornerRect(' '>=3' @e CB "$CB" \
+   'CornerRect(' '>=2' @e GB "$GB" '.clipShape(tileCorners(ix, items.count))' P 'tileCorners(ix, 2)' P @f \
+   "$HOMEALL" 'clipShape(CornerRect(tl: Radius.grid,' P; then
   ok "S23-4 复合卡子面按位取角全点位（外圆内直）"
 else
   bad "S23-4 子面按位取角缺失或回退全角裁切"
 fi
-# S23-5 gallery 间距单一令牌：gridGap 恒派生
-# MediaGeom.gap（2026-11-28 卡内几何改判：两
-# 态同缝 4、两端同规，旧内容 4 / 空态 6 两态
-# 派生退役），写死字面零残留。
-if echo "$GB" | grep -q 'gridGap: CGFloat { MediaGeom.gap }' \
-   && echo "$GB" | grep -q 'spacing: gridGap' \
-   && ! echo "$GB" | grep -q 'isEmpty ? 6 : 4' \
-   && ! echo "$GB" | grep -q 'GridItem(.flexible(), spacing: 4)'; then
+# S23-5 gallery 间距单一令牌：gridGap 恒派生MediaGeom.gap（2026-11-28 卡内几何改判：两态同缝 4、
+# 两端同规，旧内容 4 / 空态 6 两态派生退役），写死字面零残留。
+if census @e GB "$GB" 'gridGap: CGFloat { MediaGeom.gap }' P 'spacing: gridGap' P 'isEmpty ? 6 : 4' A \
+   'GridItem(.flexible(), spacing: 4)' A; then
   ok "S23-5 gallery 间距单一令牌派生（MediaGeom.gap、两态同缝）"
 else
   bad "S23-5 gallery 间距令牌派生漂移或写死回潮"
 fi
-# S23-6 混排文贴顶：文半 frame 整高 + topLeading
-# （与 textLabel 自身 topLeading 合计 ≥2 处）。
-if echo "$IT" | grep -q 'maxHeight: .infinity,' \
-   && [ "$(echo "$IT" | grep -c 'alignment: .topLeading')" -ge 2 ]; then
+# S23-6 混排文贴顶：文半 frame 整高 + topLeading（与 textLabel 自身 topLeading 合计 ≥2 处）。
+if census @e IT "$IT" 'maxHeight: .infinity,' P 'alignment: .topLeading' '>=2'; then
   ok "S23-6 混排文本盒整高贴顶（Web .itr-text 口径）"
 else
   bad "S23-6 混排文垂直居中回潮"
 fi
-# S23-7 图片空占位面：实色卡面 cardL
-# （contentCard）+ padding 24 + 面内
-# LiftFrame（Web .atomic-placeholder）。
-# 改判沿革：初版锁 glassCard 玻璃面——Web
-# 与同篇诸卡色差（用户 2026-11-29 实报），
+# S23-7 图片空占位面：实色卡面 cardL（contentCard）+ padding 24 + 面内LiftFrame（Web
+# .atomic-placeholder）。改判沿革：初版锁 glassCard 玻璃面——Web与同篇诸卡色差（用户 2026-11-29
+# 实报），
 IB=$(awk '/^struct ImageBlockView/,/^func pickerFileName/' "$IMGVALL")
-if echo "$IB" | grep -q '.contentCard(radius: Radius.cardL)' \
-   && echo "$IB" | grep -q 'LiftFrame(faceRadius: Radius.cardL)' \
-   && echo "$IB" | grep -q '.padding(24)'; then
+if census @e IB "$IB" '.contentCard(radius: Radius.cardL)' P 'LiftFrame(faceRadius: Radius.cardL)' P \
+   '.padding(24)' P; then
   ok "S23-7 图片空占位成面（实色卡面）、框随面派生"
 else
   bad "S23-7 图片空占位无面、玻璃面回潮或行级借位回潮"
 fi
-# S23-8 ••• 菜单内容定高：menuPanelH 实测回写
-# 在位、面板帧高 = min(内容, cap)、旧撑满式
-# maxHeight 帧零残留。
-# 沿革：拆分 B13 后 menuPanel/shareExported
+# S23-8 ••• 菜单内容定高：menuPanelH 实测回写在位、面板帧高 = min(内容, cap)、旧撑满式maxHeight
+# 帧零残留。沿革：拆分 B13 后 menuPanel/shareExported
 MP=$(awk '/var menuPanel: some View/,/func shareExported/' "$EVIEWALL")
-if has '@Published var menuPanelH: CGFloat = 0' "$EVIEWALL" \
-   && echo "$MP" | grep -q 'ui.menuPanelH > 0' \
-   && echo "$MP" | grep -q '.frame(height: min(' \
-   && ! grep -q 'frame(maxHeight: max(200, ui.viewH - 67))' "$SRC" "$EVIEWALL"; then
+if census @f "$EVIEWALL" '@Published var menuPanelH: CGFloat = 0' P \
+   'frame(maxHeight: max(200, ui.viewH - 67))' A @e MP "$MP" 'ui.menuPanelH > 0' P '.frame(height: min(' P \
+   @f "$SRC" 'frame(maxHeight: max(200, ui.viewH - 67))' A; then
   ok "S23-8 ••• 菜单面板内容定高（实测回写）"
 else
   bad "S23-8 菜单面板撑满回潮或回写缺失"
@@ -1820,102 +1408,70 @@ fi
 echo "[24] 标题胶囊二次编辑根治（字段常驻 + 坞态冻结，定案 fix_title_capsule_reedit.md）"
 HDR=$(awk '/^struct EditorHeaderView/,/^    \/\/\/ 背景色底表/' "$EVIEWALL")
 CAP=$(awk '/^private func titleCapsule/,/^private var capsuleWidth/' "$EVIEWALL")
-# T24-1 字段常驻（B-4 路径 B 改写）：字段 =
-# TitleTextField representable（UIView 实例承
-# 载身份，常驻比 SwiftUI 字段更硬）；截断态仍
-# 以 opacity 0 在层级、覆盖层呈现；SwiftUI 原
-if echo "$CAP" | grep -q 'ZStack {' \
-   && echo "$CAP" | grep -q 'TitleTextField(' \
-   && echo "$CAP" | grep -qF '.opacity(truncated ? 0 : 1)' \
-   && ! echo "$CAP" | grep -qE '(^|[^a-zA-Z])TextField\(' \
-   && ! echo "$CAP" | grep -q 'if titleFocused ||'; then
+# T24-1 字段常驻（B-4 路径 B 改写）：字段 =TitleTextField representable（UIView 实例承载身份，
+# 常驻比 SwiftUI 字段更硬）；截断态仍以 opacity 0 在层级、覆盖层呈现；SwiftUI 原
+if census @e CAP "$CAP" 'ZStack {' P 'TitleTextField(' P '.opacity(truncated ? 0 : 1)' PF \
+   '(^|[^a-zA-Z])TextField\(' AE 'if titleFocused ||' A; then
   ok "T24-1 标题字段常驻层级（representable 单一身份、旧字段零残留）"
 else
   bad "T24-1 标题字段仍被条件替换出层级或 representable 缺失"
 fi
-# T24-2 覆盖层置焦路径（B-4 改写）：截断覆盖层
-# 在位、整行命中面、点按经 SpatialTapGesture
-# 取位调具名入口 activateTitleFromCapsule
-# （入口定义在 HDR 段内、记行 + 置焦一份）。
-if echo "$CAP" | grep -q 'if truncated {' \
-   && echo "$CAP" | grep -q 'contentShape(Rectangle())' \
-   && echo "$CAP" | grep -q 'SpatialTapGesture()' \
-   && echo "$CAP" | grep -q 'activateTitleFromCapsule(' \
-   && echo "$HDR" | grep -q 'EDIT title focus via=capsule'; then
+# T24-2 覆盖层置焦路径（B-4 改写）：截断覆盖层在位、整行命中面、点按经
+# SpatialTapGesture取位调具名入口 activateTitleFromCapsule（入口定义在 HDR 段内、记行 + 置焦一份）。
+if census @e CAP "$CAP" 'if truncated {' P 'contentShape(Rectangle())' P 'SpatialTapGesture()' P \
+   'activateTitleFromCapsule(' P @e HDR "$HDR" 'EDIT title focus via=capsule' P; then
   ok "T24-2 截断覆盖层点按置焦（具名入口 + 取位手势 + Diag 入口行）"
 else
   bad "T24-2 截断覆盖层置焦路径缺失"
 fi
-# T24-3 坞态单点派生：dockCompact 定义一处、
-# headerOverlay/capsuleWidth/动画值共用；段内
-# scrollY > 30 字面仅剩定义处一处（防口径漂移
-# 与会话期坞翻转重建字段）。
-if [ "$(echo "$HDR" | grep -c 'scroll.scrollY > 30')" = 1 ] \
-   && [ "$(echo "$HDR" | grep -c 'dockCompact')" -ge 4 ] \
-   && echo "$HDR" | grep -q 'let compact = dockCompact'; then
+# T24-3 坞态单点派生：dockCompact 定义一处、headerOverlay/capsuleWidth/动画值共用；段内scrollY > 30
+# 字面仅剩定义处一处（防口径漂移与会话期坞翻转重建字段）。
+if census @e HDR "$HDR" 'scroll.scrollY > 30' =1 'dockCompact' '>=4' 'let compact = dockCompact' P; then
   ok "T24-3 坞态 dockCompact 单点派生（编辑期冻结、双处共用）"
 else
   bad "T24-3 坞态派生漂移或会话期仍可翻转"
 fi
-# T24-4 会话打点：聚焦落定记 session begin 行
-# （主线经桥读 Diag 判读二次进入是否真落焦）。
-if echo "$CAP" | grep -q 'EDIT title session begin'; then
+# T24-4 会话打点：聚焦落定记 session begin 行（主线经桥读 Diag 判读二次进入是否真落焦）。
+if census @e CAP "$CAP" 'EDIT title session begin' P; then
   ok "T24-4 标题会话 Diag 打点在位"
 else
   bad "T24-4 标题会话无 Diag 打点"
 fi
-# T24-5 既有行为锚（防回退，B-4 联动）：提交
-# trim + 空回退（I4 换键后走 editor.untitled
-# 键、字面锁同步改判）、Esc 快照源 titleBase
-# 两点不移；Enter 收口锚移到字段 Coordinator
-if echo "$HDR" | grep -q 'trimmed.isEmpty ? Lang.t("editor.untitled") : trimmed' \
-   && echo "$CAP" | grep -q 'ui.titleBase = editor.title' \
-   && grep -q 'func textFieldShouldReturn' "$TFIELD" \
-   && grep -q 'control.focused = false' "$TFIELD"; then
+# T24-5 既有行为锚（防回退，B-4 联动）：提交trim + 空回退（I4 换键后走 editor.untitled键、
+# 字面锁同步改判）、Esc 快照源 titleBase两点不移；Enter 收口锚移到字段 Coordinator
+if census @e HDR "$HDR" 'trimmed.isEmpty ? Lang.t("editor.untitled") : trimmed' P @e CAP "$CAP" \
+   'ui.titleBase = editor.title' P @f "$TFIELD" 'func textFieldShouldReturn' P 'control.focused = false' P; then
   ok "T24-5 标题提交/快照既有口径 + Enter 收口在 Coordinator 在位"
 else
   bad "T24-5 标题既有行为回退"
 fi
-# T24-6 两分支同构锚：titleCapsule 全段只一处
-# 定义、两分支各调一次（compact true/false）；
-# 字段宿主与宽公式只有一份，禁分支内另起胶
-# 囊构造——竖排渲染异常的根治落在 represent-
-# able 尺寸契约（T26-8）、两分支同构是其前提
-# （fix_title_vertical_render.md）。
-if [ "$(echo "$HDR" | grep -c 'private func titleCapsule')" = 1 ] \
-   && [ "$(echo "$HDR" | grep -c 'titleCapsule(compact: true)')" = 1 ] \
-   && [ "$(echo "$HDR" | grep -c 'titleCapsule(compact: false)')" = 1 ]; then
+# T24-6 两分支同构锚：titleCapsule 全段只一处定义、两分支各调一次（compact true/false）；
+# 字段宿主与宽公式只有一份，禁分支内另起胶囊构造——竖排渲染异常的根治落在 represent-able
+# 尺寸契约（T26-8）、两分支同构是其前提（fix_title_vertical_render.md）。
+if census @e HDR "$HDR" 'private func titleCapsule' =1 'titleCapsule(compact: true)' =1 \
+   'titleCapsule(compact: false)' =1; then
   ok "T24-6 两分支共用同一胶囊构造点（定义一处、调用两处）"
 else
   bad "T24-6 胶囊构造点分裂（分支内另起构造）"
 fi
-# T24-7 口径对齐锁（AUD-B-02，用户 2026-11-28
-# 裁定）：标题胶囊以 Web title.rs / title_
-# controller.rs 现行码为准绳——非编辑态超 10
-# 标量截断（前 10 +「…」）为正口径，旧 MEMORY
-if echo "$HDR" | grep -q 'unicodeScalars.count > 10 && !titleFocused' \
-   && [ "$(echo "$HDR" | grep -c 'scalarPrefix(')" -ge 3 ] \
-   && grep -q 'max(titleW, metaW) + 41' "$TCARET" \
-   && echo "$HDR" | grep -q 'TitleCapsuleLayout.capsuleWidth(' \
-   && ! echo "$HDR" | grep -q 'max(titleW, metaW) + 4'; then
+# T24-7 口径对齐锁（AUD-B-02，用户 2026-11-28裁定）：标题胶囊以 Web title.rs / title_controller.rs
+# 现行码为准绳——非编辑态超 10标量截断（前 10 +「…」）为正口径，旧 MEMORY
+if census @e HDR "$HDR" 'unicodeScalars.count > 10 && !titleFocused' P 'scalarPrefix(' '>=3' \
+   'TitleCapsuleLayout.capsuleWidth(' P 'max(titleW, metaW) + 4' A @f "$TCARET" 'max(titleW, metaW) + 41' P; then
   ok "T24-7 标题口径对齐 Web（非编辑态 10 标量截断 + 定宽 +41 含边框）"
 else
   bad "T24-7 标题口径漂移（截断分流/呈现构造/定宽边框项任一缺失）"
 fi
-# T24-8 预览态居中机制锁（fix_title_capsule_
-# center）：预览（shown）态两呈现者的字形居
-# 中指令必须显式在位——字段 textAlignment =
-# .center（TFIELD 定义侧）、截断覆盖层 multi-
-if grep -q 'f.textAlignment = .center' "$TFIELD" \
-   && echo "$CAP" | grep -q 'multilineTextAlignment(.center)'; then
+# T24-8 预览态居中机制锁（fix_title_capsule_center）：预览（shown）
+# 态两呈现者的字形居中指令必须显式在位——字段 textAlignment =.center（TFIELD 定义侧）、截断覆盖层
+# multi-
+if census @f "$TFIELD" 'f.textAlignment = .center' P @e CAP "$CAP" 'multilineTextAlignment(.center)' P; then
   ok "T24-8 预览态居中指令双形态在位（字段 .center + 覆盖层 multiline .center）"
 else
   bad "T24-8 预览态居中指令缺失（覆盖层字形居中回潮）"
 fi
-# T24-9 定宽公式 + 帧链模型表驱动：TitleTap-
-# Caret.swift（含 TitleCapsuleLayout）与内
-# 嵌断言体一起以宿主 swiftc 编译运行。两部
-# 分都不自证（fix_title_center_short_text
+# T24-9 定宽公式 + 帧链模型表驱动：TitleTap-Caret.swift（含 TitleCapsuleLayout）
+# 与内嵌断言体一起以宿主 swiftc 编译运行。两部分都不自证（fix_title_center_short_text
 T24D=$(mktemp -d)
 cat > "$T24D/main.swift" <<'TITLEEOF'
 // 标题胶囊量测（verify [24] T24-9）：定宽
@@ -2069,74 +1625,48 @@ else
   "$T24D/center_test" 2>/dev/null | sed 's/^/    T24-9: /' | head -5
 fi
 rm -rf "$T24D"
-# T24-10 字段定宽帧机制锁（fix_title_
-# center_short_text 改判；前身为 fix_title_
-# capsule_center2 的弹性帧锁）：字段行内
-# 居中两度栽在「按意图断言」——初版
-# sizeThatFits 契约（0.9.63 真机证伪：字
-# 止）内必须有 .frame(width:
-# 恒以定值向子视图提议），且同段不得再
+# T24-10 字段定宽帧机制锁（fix_title_center_short_text 改判；前身为 fix_title_capsule_center2
+# 的弹性帧锁）：字段行内居中两度栽在「按意图断言」——初版sizeThatFits 契约（0.9.63 真机证伪：字止）
+# 内必须有 .frame(width:恒以定值向子视图提议），且同段不得再
 FIELDSEG=$(echo "$CAP" | awk '/TitleTextField\(/,/if truncated \{/')
-if echo "$FIELDSEG" | grep -q 'TitleTextField(' \
-   && echo "$FIELDSEG" | grep -qF '.frame(width: capsuleWidth - 40)' \
-   && ! echo "$FIELDSEG" | grep -qF '.frame(maxWidth: .infinity)'; then
+if census @e FIELDSEG "$FIELDSEG" 'TitleTextField(' P '.frame(width: capsuleWidth - 40)' PF \
+   '.frame(maxWidth: .infinity)' AF; then
   ok "T24-10 字段定宽帧在位（帧宽由胶囊定宽值派生、与协商脱钩）"
 else
   bad "T24-10 字段定宽帧缺失或弹性帧回潮（短标题居中回潮）"
 fi
-# T24-11 占位居中机制锁（fix_title_center_
-# short）：空标题时呈现者是字段占位串
-# （attributedPlaceholder），其绘制对齐
-# 只认属性串自带的段落样式——字段 text-
-# 必须有段落样式 .center 且经 .para-
+# T24-11 占位居中机制锁（fix_title_center_short）：空标题时呈现者是字段占位串（attributedPlaceholder
+# ），其绘制对齐只认属性串自带的段落样式——字段 text-必须有段落样式 .center 且经 .para-
 APPLYSEG=$(awk '/static func applyFont/,/^    }/' "$TFIELD")
-if echo "$APPLYSEG" | grep -q 'attributedPlaceholder' \
-   && echo "$APPLYSEG" | grep -q 'alignment = .center' \
-   && echo "$APPLYSEG" | grep -q '.paragraphStyle'; then
+if census @e APPLYSEG "$APPLYSEG" 'attributedPlaceholder' P 'alignment = .center' P '.paragraphStyle' P; then
   ok "T24-11 占位串居中段落样式在位（空标题占位呈现者自带居中指令）"
 else
   bad "T24-11 占位串缺居中段落样式（空标题占位左偏回潮）"
 fi
-# T24-12 行宽同源 + 设备探针链锁（fix_
-# title_center_short_text）：① 行宽同源
-# ——字段定宽帧与落点映射的 rowW 必须同
-# 出「胶囊宽 − 40」一式：MomentApp.swift
+# T24-12 行宽同源 + 设备探针链锁（fix_title_center_short_text）：① 行宽同源——字段定宽帧与落点映射的
+# rowW 必须同出「胶囊宽 − 40」一式：MomentApp.swift
 ACTSEG=$(awk '/private func activateTitleFromCapsule/,/^}/' "$EVIEWALL")
-if [ "$(grep -c 'capsuleWidth - 40' "$EVIEWALL")" = 2 ] \
-   && echo "$ACTSEG" | grep -q 'capsuleWidth - 40' \
-   && has 'weak var fieldView' "$TFIELD" \
-   && has 'func titleGeometryString' "$TFIELD" \
-   && has '"titleGeometry"' "$EVIEWALL" \
-   && has '"title_geometry"' "$UITESTALL" \
-   && has 'title_center_geometry' "$UITESTALL"; then
+if census @f "$EVIEWALL" 'capsuleWidth - 40' =2 '"titleGeometry"' P @e ACTSEG "$ACTSEG" 'capsuleWidth - 40' \
+   P @f "$TFIELD" 'weak var fieldView' P 'func titleGeometryString' P @f "$UITESTALL" '"title_geometry"' P \
+   'title_center_geometry' P; then
   ok "T24-12 行宽同源（定宽帧与落点 rowW 同式）+ 标题几何探针链在位"
 else
   bad "T24-12 行宽同源破裂或标题几何探针链缺环"
 fi
-# T24-13 文本体居中机制锁（fix_title_glyph_
-# center，五修）：帧环已正后字形环未合——
-# 0.9.66 桥自办设备实证：展示态短标题帧
-# 偏差 0.05、textRect 偏差 0.05 皆正，字
-# 不许各备一份漂移）；② 普查——全仓
-# （构造单点外不得另起属性构造）、
-# 零出现（不得新增属性串赋值路径绕开
-if echo "$APPLYSEG" | grep -q 'defaultTextAttributes' \
-   && [ "$(echo "$APPLYSEG" | grep -c '.paragraphStyle: centerPara')" = 2 ] \
-   && [ "$(echo "$APPLYSEG" | grep -c 'alignment = .center')" = 1 ] \
-   && [ "$(grep -h 'defaultTextAttributes =' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
-   && ! grep -q 'attributedText' "$TFIELD"; then
+# T24-13 文本体居中机制锁（fix_title_glyph_center，五修）：帧环已正后字形环未合——0.9.66
+# 桥自办设备实证：展示态短标题帧偏差 0.05、textRect 偏差 0.05 皆正，字不许各备一份漂移）；② 普查——
+# 全仓（构造单点外不得另起属性构造）、零出现（不得新增属性串赋值路径绕开
+if census @e APPLYSEG "$APPLYSEG" 'defaultTextAttributes' P '.paragraphStyle: centerPara' =2 \
+   'alignment = .center' =1 @f "$TFIELD" 'attributedText' A \
+   && [ "$(grep -h 'defaultTextAttributes =' ./*.swift | wc -l | tr -d ' ')" = 1 ]; then
   ok "T24-13 文本体居中段落样式在位（与占位同点同式、属性构造单点普查合）"
 else
   bad "T24-13 文本体缺居中段落样式或属性构造单点破裂（真实短标题左偏回潮）"
 fi
-# T24-14 空文本插入点口径锁（fix_title_
-# caret_start 改判，原 fix_title_caret_
-# center 的居中锁）：沿革——0.9.67 桥自办
-# 占位格以胶囊中心量光标得偏差 23.2 判
-# 覆盖强制居中；用户 2026-11-28 18:28 实
-# 拍裁定：光标插在占位字中间属怪异，系统
-# 零、不入 [73] 棘轮存量，同 [74] 组纪
-# 归）；判据（块起始缘参照、≤1.0）不变，
+# T24-14 空文本插入点口径锁（fix_title_caret_start 改判，原 fix_title_caret_center 的居中锁）：沿革—
+# —0.9.67 桥自办占位格以胶囊中心量光标得偏差 23.2 判覆盖强制居中；用户 2026-11-28 18:28 实拍裁定：
+# 光标插在占位字中间属怪异，系统零、不入 [73] 棘轮存量，同 [74] 组纪归）；判据（块起始缘参照、≤1.0）
+# 不变，
 T24COUT=$(python3 - <<'PYEOF'
 import glob, sys
 total = 0

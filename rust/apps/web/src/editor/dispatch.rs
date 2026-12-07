@@ -163,22 +163,25 @@ fn commit_md_on_focus_transfer(
     data: Signal<BackupFile>,
     persist: &PersistHandle,
 ) {
-    let Some(old) = md_edit.read().clone() else {
-        return;
-    };
-    if old == to_bid {
-        return;
-    }
-    if panel
-        .read()
-        .as_ref()
-        .is_some_and(|(pbid, ..)| pbid == &old)
-    {
-        diag::log(
-            "EDIT",
-            &format!("md focus-transfer keep panel-open {old} -> {to_bid} via {via}"),
-        );
-        return;
+    // 判定单源 editor/session.rs（W1 转移表），此处只执行。
+    let old = md_edit.read().clone();
+    let panel_bid = panel.read().as_ref().map(|(pbid, ..)| pbid.clone());
+    let exit = super::session::md_exit_on_focus_transfer(
+        old.as_deref(),
+        to_bid,
+        panel_bid.as_deref(),
+    );
+    let Some(old) = old else { return };
+    match exit {
+        super::session::MdExit::KeepSame => return,
+        super::session::MdExit::KeepPanel => {
+            diag::log(
+                "EDIT",
+                &format!("md focus-transfer keep panel-open {old} -> {to_bid} via {via}"),
+            );
+            return;
+        }
+        super::session::MdExit::Commit => {}
     }
     md_edit.set(None);
     persist.call(doc.read().clone(), title.read().clone(), data);
@@ -423,6 +426,23 @@ pub(super) fn handle_bridge_msg(
                     if let Some(j) = next_ed {
                         let nid = d[j].id.clone().unwrap_or_default();
                         focus_req.set(Some((nid, 0)));
+                    } else if matches!(
+                        d[i].block_type().unwrap_or(""),
+                        "paragraph" | "heading" | "quote" | "todo"
+                    ) && d[i].plain_text().is_empty()
+                    {
+                        // 锚块已是空文本块且其后无可编辑块（空备
+                        // 忘单空段 / 原子块尾随空段）：只聚焦锚块，
+                        // 不再新建空段——连点文末空白不堆积空段
+                        // （iOS focusHotZone 防堆积同口径，
+                        // fix_md_below_mid_parity；Web 此前缺此守
+                        // 卫，probe_canvas_focus 存量红定因之一）。
+                        // kind=card 分支在上方单独处理、不受影响。
+                        focus_req.set(Some((bid.to_string(), 0)));
+                        diag::log(
+                            "EDIT",
+                            &format!("insert para after {bid} -> focus empty anchor"),
+                        );
                     } else {
                         let para = new_block("paragraph");
                         let pid = para.id.clone().unwrap_or_default();

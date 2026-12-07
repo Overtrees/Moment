@@ -5,8 +5,8 @@
 use super::super::*;
 use dioxus_core::spawn_forever;
 
-/// 行内斜杠命令：不改块类型，由 JS 桥对选区就地执行。
-pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough", "hashtag"];
+/// 行内斜杠命令单源在 editor/session.rs（W1），此处转引。
+pub(in crate::editor) use super::super::session::INLINE_ACTS;
 
 pub(in crate::editor) fn use_slash_click(
     mut doc: Signal<Vec<Node>>,

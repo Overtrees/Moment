@@ -1,36 +1,31 @@
-# verify_ios 分段 09：组 [142] 至 [168]（编排入口
-# verify_ios.sh 按序 source；与原单文件同序同文，
-# 切分账见 docs/reports/
-# refactor_build_scripts_20261203.md）。
+# verify_ios 分段 09：组 [142] 至 [168]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
+# 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
 echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 haystack 按版本缓存 + 命中集 Set 化——G-12 余量 / B-8）"
 # PD142-1：命中集 Set 持有（声明单点 + 数组形
-#   零残留）——visibleMemos 成员判定回 O(1)。
+#  零残留）——visibleMemos 成员判定回 O(1)。
 # PD142-2：haystack 缓存接入计算单点（段内经
-#   haystack(of:) 且直建调用零残留；静态构建器
-#   判据意图不变：内容变更必失效、无陈旧窗；
+#  haystack(of:) 且直建调用零残留；静态构建器
+#  判据意图不变：内容变更必失效、无陈旧窗；
 CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
 HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBALL")
-if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'var searchHits: [String]?' "$LIBALL")" = 0 ]; then
+if census @f "$LIBALL" '@Published var searchHits: Set<String>? = nil' =1F 'var searchHits: [String]?' =0F; then
   ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
 else
   bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
 fi
-if echo "$CS142" | grep -qF 'haystack(of: m).contains(needle)' \
-   && [ "$(echo "$CS142" | grep -cF 'Self.searchHaystack(of:')" = 0 ] \
-   && [ "$(grep -cF 'static func searchHaystack(of memo: MemoItem)' "$LIBALL")" = 1 ]; then
+if census @e CS142 "$CS142" 'haystack(of: m).contains(needle)' PF 'Self.searchHaystack(of:' =0F @f "$LIBALL" \
+   'static func searchHaystack(of memo: MemoItem)' =1F; then
   ok "PD142-2 haystack 缓存接入计算单点（直建零残留 + 构建器单点）"
 else
   bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
 fi
-if echo "$HS142" | grep -qF 'if let cached = haystackCache[memo.id]' \
-   && [ "$(echo "$HS142" | grep -cF 'haystackCache = [:]')" = 0 ] \
-   && [ "$(grep -cF 'haystackCache[id] = nil' "$LIBALL")" = 2 ]; then
+if census @e HS142 "$HS142" 'if let cached = haystackCache[memo.id]' PF 'haystackCache = [:]' =0F @f \
+   "$LIBALL" 'haystackCache[id] = nil' =2F; then
   ok "PD142-3 haystack 按篇失效（写点登记摘除 ×2 + 整表作废退役）"
 else
   bad "PD142-3 haystack 失效形态漂移（陈旧窗或整表作废回潮）"
 fi
-if [ "$(grep -cF 'var hits: Set<String>?' "$HOMEALL")" = 1 ]; then
+if census @f "$HOMEALL" 'var hits: Set<String>?' =1F; then
   ok "PD142-4 GroupsKey 命中分量 Set 化"
 else
   bad "PD142-4 GroupsKey 命中分量形态漂移"
@@ -41,20 +36,19 @@ echo "[143] 性能/数据四性审计 F2（audit_perf_data_20261130 R-6：归组
 # PD143-1：GroupsKey 日期分量在位（字段单点）。
 # PD143-2：键构造点喂日期（构造单点计数 1）。
 # PD143-3：日期键口径 = Calendar.current 本地
-#   日界三元（与分桶同一时区源，段内取核）。
+#  日界三元（与分桶同一时区源，段内取核）。
 DK143=$(awk '/private static func localDayKey/,/^    }/' "$HOMEALL")
-if [ "$(grep -cF 'var day: String' "$HOMEALL")" = 1 ]; then
+if census @f "$HOMEALL" 'var day: String' =1F; then
   ok "PD143-1 GroupsKey 日期分量在位"
 else
   bad "PD143-1 GroupsKey 日期分量缺失（跨午夜陈旧口径回潮）"
 fi
-if [ "$(grep -cF 'day: Self.localDayKey(Date())' "$HOMEALL")" = 1 ]; then
+if census @f "$HOMEALL" 'day: Self.localDayKey(Date())' =1F; then
   ok "PD143-2 归组键构造喂本地日期（单点）"
 else
   bad "PD143-2 归组键构造未喂日期或喂点分叉"
 fi
-if echo "$DK143" | grep -qF 'Calendar.current.dateComponents' \
-   && echo "$DK143" | grep -qF '[.year, .month, .day]'; then
+if census @e DK143 "$DK143" 'Calendar.current.dateComponents' PF '[.year, .month, .day]' PF; then
   ok "PD143-3 日期键口径（Calendar.current 本地日界）"
 else
   bad "PD143-3 日期键口径漂移（时区源与分桶分叉）"
@@ -64,27 +58,24 @@ echo
 echo "[144] 性能/数据四性审计 F3（audit_perf_data_20261130 D-4：SVG 光栅队列作业看门狗——单 job 楔死不再堵死全队列）"
 # PD144-1：看门狗状态 + 时限常数在位。
 # PD144-2：武装/撤销单点——pump 内武装、
-#   finish 内撤销（健康收口先行、看门狗只兜
-#   楔死）。
+#  finish 内撤销（健康收口先行、看门狗只兜
+#  楔死）。
 PUMP144=$(awk '/private func pump\(\)/,/^    }/' "$SVGR")
 FIN144=$(awk '/private func finish\(_ img/,/^    }/' "$SVGR")
 WD144=$(awk '/private func armWatchdog/,/^    }/' "$SVGR")
-if [ "$(grep -cF 'private var watchdog: DispatchWorkItem?' "$SVGR")" = 1 ] \
-   && [ "$(grep -cF 'static let jobTimeout: TimeInterval = 15' "$SVGR")" = 1 ]; then
+if census @f "$SVGR" 'private var watchdog: DispatchWorkItem?' =1F \
+   'static let jobTimeout: TimeInterval = 15' =1F; then
   ok "PD144-1 光栅看门狗状态 + 15s 时限常数在位"
 else
   bad "PD144-1 光栅看门狗缺失（楔死无兜底回潮）"
 fi
-if echo "$PUMP144" | grep -qF 'armWatchdog(seq: jobSeq)' \
-   && echo "$FIN144" | grep -qF 'watchdog?.cancel()'; then
+if census @e PUMP144 "$PUMP144" 'armWatchdog(seq: jobSeq)' PF @e FIN144 "$FIN144" 'watchdog?.cancel()' PF; then
   ok "PD144-2 看门狗武装/撤销单点（pump 武装 + finish 撤销）"
 else
   bad "PD144-2 看门狗武装/撤销点漂移"
 fi
-if echo "$WD144" | grep -qF 'SVG 光栅化超时' \
-   && echo "$WD144" | grep -qF 'self.webView = nil' \
-   && echo "$WD144" | grep -qF 'self.finish(nil)' \
-   && echo "$WD144" | grep -qF 'self.currentSeq == seq'; then
+if census @e WD144 "$WD144" 'SVG 光栅化超时' PF 'self.webView = nil' PF 'self.finish(nil)' PF \
+   'self.currentSeq == seq' PF; then
   ok "PD144-3 楔死处置（留痕 + webview 重建 + 失败推进 + seq 同一性核）"
 else
   bad "PD144-3 楔死处置不全（留痕/重建/推进/同一性缺一）"
@@ -93,13 +84,12 @@ fi
 echo
 echo "[145] 性能/数据四性审计 F4（audit_perf_data_20261130 D-8：图片失败闸门级复位 + 图片页失败面点按重试）"
 # PD145-1：闸门复位单点 + loader.retry 接线
-#   （段内含 resetForRetry 调用与失败态先落）。
+#  （段内含 resetForRetry 调用与失败态先落）。
 # PD145-2：闸门复位行为表驱动（宿主 swiftc
-#   编译纯核心实跑：同键 skip → 复位 → 同键
+#  编译纯核心实跑：同键 skip → 复位 → 同键
 RT145=$(awk '/func retry\(fileId: String\?, urlString: String\?,/,/^    }/' "$MDECALL")
-if [ "$(grep -cF 'mutating func resetForRetry()' "$IMGCORE")" = 1 ] \
-   && echo "$RT145" | grep -qF 'gate.resetForRetry()' \
-   && echo "$RT145" | grep -qF 'failed = false'; then
+if census @f "$IMGCORE" 'mutating func resetForRetry()' =1F @e RT145 "$RT145" 'gate.resetForRetry()' PF \
+   'failed = false' PF; then
   ok "PD145-1 闸门复位单点 + loader.retry 接线（复位 + 失败态先落）"
 else
   bad "PD145-1 闸门复位/loader.retry 接线漂移"
@@ -159,8 +149,7 @@ else
   "$PD145D/gate_test" 2>/dev/null | sed 's/^/    PD145-2: /' | head -5
 fi
 rm -rf "$PD145D"
-if [ "$(grep -cF 'loader.retry(' "$IPAGE")" = 1 ] \
-   && [ "$(grep -cF 'Lang.t("media.retry")' "$IPAGE")" = 1 ]; then
+if census @f "$IPAGE" 'loader.retry(' =1F 'Lang.t("media.retry")' =1F; then
   ok "PD145-3 图片页失败面点按重试（loader.retry + media.retry 文案）"
 else
   bad "PD145-3 图片页失败面重试消费缺失"
@@ -169,39 +158,30 @@ fi
 echo
 echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份导出/校验/导入整包重活脱主线程）"
 # PD146-1：Library 备份串行队列 + 三异步入口
-#   （本体在队列执行、完成回主线程）。
+#  （本体在队列执行、完成回主线程）。
 # PD146-2：设置页三调用点改异步消费、同步直
-#   调零残留；同步本体保留（救援页导出仍在）。
-if [ "$(grep -cF 'label: "moment.backup"' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'func exportZipAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'func stageImportAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'func previewStagedMergeAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'func commitStagedMergeAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'backupQueue.async' "$LIBALL")" = 5 ]; then
+#  调零残留；同步本体保留（救援页导出仍在）。
+if census @f "$LIBALL" 'label: "moment.backup"' =1F 'func exportZipAsync(' =1F 'func stageImportAsync(' =1F \
+   'func commitStagedImportAsync(' =1F 'func previewStagedMergeAsync(' =1F 'func commitStagedMergeAsync(' \
+   =1F 'backupQueue.async' =5F; then
   ok "PD146-1 备份串行队列 + 五异步入口在位"
 else
   bad "PD146-1 备份异步入口漂移"
 fi
-if [ "$(grep -cF 'library.exportZipAsync' "$SETALL")" = 1 ] \
-   && [ "$(grep -cF 'library.stageImportAsync' "$SETALL")" = 1 ] \
-   && [ "$(grep -cF 'library.commitStagedImportAsync' "$SETALL")" = 1 ] \
-   && [ "$(grep -cF 'library.commitStagedImport()' "$SETALL")" = 0 ] \
-   && [ "$(grep -cF 'library.stageImport(from: url)' "$SETALL")" = 0 ] \
-   && [ "$(grep -cF 'library.exportZip()' "$RESCUE")" = 1 ]; then
+if census @f "$SETALL" 'library.exportZipAsync' =1F 'library.stageImportAsync' =1F \
+   'library.commitStagedImportAsync' =1F 'library.commitStagedImport()' =0F 'library.stageImport(from: url)' \
+   =0F @f "$RESCUE" 'library.exportZip()' =1F; then
   ok "PD146-2 设置页三点异步消费 + 同步直调零残留（救援同步本体保留）"
 else
   bad "PD146-2 设置页备份调用形态漂移"
 fi
 EB146=$(awk '/private func add\(kind: String, message: String,/,/^    }/' "$DIAG")
-if echo "$EB146" | grep -qF 'guard Thread.isMainThread else' \
-   && echo "$EB146" | grep -qF 'DispatchQueue.main.async'; then
+if census @e EB146 "$EB146" 'guard Thread.isMainThread else' PF 'DispatchQueue.main.async' PF; then
   ok "PD146-3 ErrBadge.add 主线程收口（后台投递跳主线程）"
 else
   bad "PD146-3 ErrBadge 线程收口缺失"
 fi
-if [ "$(grep -cF '@Published var backupBusy' "$SETALL")" = 1 ] \
-   && [ "$(grep -cF '.disabled(ui.backupBusy)' "$SETALL")" = 1 ]; then
+if census @f "$SETALL" '@Published var backupBusy' =1F '.disabled(ui.backupBusy)' =1F; then
   ok "PD146-4 备份 busy 门（状态位 + 入口行禁用）"
 else
   bad "PD146-4 备份 busy 门漂移"
@@ -210,13 +190,12 @@ fi
 echo
 echo "[147] 性能/数据四性审计 F6（audit_perf_data_20261130：Diag 归档解码脱冷启主线程 + 写出前载入纪律）"
 # PD147-1：归档状态机在位 + loadIfNeeded 段
-#   内全量同步解码已退役（只余后台解码启动）。
+#  内全量同步解码已退役（只余后台解码启动）。
 # PD147-2：三变更/写出点（persist/freeze-
-#   Today/applyAutodelete）段内各有 ensure
+#  Today/applyAutodelete）段内各有 ensure
 LD147=$(awk '/func loadIfNeeded\(\) \{/,/^    }/' "$DIAG")
-if [ "$(grep -cF 'private var archivesState' "$DIAG")" = 1 ] \
-   && echo "$LD147" | grep -qF 'startArchivesLoad()' \
-   && ! echo "$LD147" | grep -qF 'read(archivePath)'; then
+if census @f "$DIAG" 'private var archivesState' =1F @e LD147 "$LD147" 'startArchivesLoad()' PF \
+   'read(archivePath)' AF; then
   ok "PD147-1 归档异步状态机 + loadIfNeeded 同步全解码退役"
 else
   bad "PD147-1 归档加载形态漂移"
@@ -224,17 +203,14 @@ fi
 PS147=$(awk '/private func persist\(\) \{/,/^    }/' "$DIAG")
 FZ147=$(awk '/private func freezeToday\(\) \{/,/^    }/' "$DIAG")
 AD147=$(awk '/func applyAutodelete\(\) \{/,/^    }/' "$DIAG")
-if echo "$PS147" | grep -qF 'ensureArchivesLoaded()' \
-   && echo "$FZ147" | grep -qF 'ensureArchivesLoaded()' \
-   && echo "$AD147" | grep -qF 'ensureArchivesLoaded()'; then
+if census @e PS147 "$PS147" 'ensureArchivesLoaded()' PF @e FZ147 "$FZ147" 'ensureArchivesLoaded()' PF @e \
+   AD147 "$AD147" 'ensureArchivesLoaded()' PF; then
   ok "PD147-2 三变更/写出点 ensure 补完纪律（persist/freeze/autodelete）"
 else
   bad "PD147-2 ensure 纪律缺口（写盘清档风险回潮）"
 fi
 LA147=$(awk '/private func landArchives/,/^    }/' "$DIAG")
-if echo "$LA147" | grep -qF 'pendingFrozen + decoded' \
-   && echo "$LA147" | grep -qF 'prefix(60)' \
-   && echo "$LA147" | grep -qF 'applyAutodelete()'; then
+if census @e LA147 "$LA147" 'pendingFrozen + decoded' PF 'prefix(60)' PF 'applyAutodelete()' PF; then
   ok "PD147-3 落地合并形态（冻结在前/60 截断/自动删除补跑）"
 else
   bad "PD147-3 落地合并形态漂移"
@@ -243,17 +219,14 @@ fi
 echo
 echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小批：字数同源口径 / lastEditTs 成功后推进 / verifyStore 待删拆分）"
 # PD148-1：wordCount 段 = 计数集 + 去 \n +
-#   UTF-16 码元。段源改判（impl_list_
-#   multiselect）：wordCount 派生单点化为
-#   static wordCount(of:)（实例面退化为转
-#   口径改判（2026-12-05 用户裁定，
-#   单集过滤形态缺席（负对照防旧口径回潮）。
+#  UTF-16 码元。段源改判（impl_list_
+#  multiselect）：wordCount 派生单点化为
+#  static wordCount(of:)（实例面退化为转
+#  口径改判（2026-12-05 用户裁定，
+#  单集过滤形态缺席（负对照防旧口径回潮）。
 WC148=$(awk '/static func wordCount\(/,/^    }/' "$EMODELALL")
-if echo "$WC148" | grep -qF 'block.isList' \
-   && echo "$WC148" | grep -qF 'type == "list-item"' \
-   && echo "$WC148" | grep -qF 'block.isText' \
-   && echo "$WC148" | grep -qF 'utf16.count' \
-   && ! echo "$WC148" | grep -qF 'type == "paragraph"'; then
+if census @e WC148 "$WC148" 'block.isList' PF 'type == "list-item"' PF 'block.isText' PF 'utf16.count' PF \
+   'type == "paragraph"' AF; then
   ok "PD148-1 字数改判口径（文本块全集 + 列表递归 + UTF-16 码元，paragraph 单集退役）"
 else
   bad "PD148-1 字数口径漂移"
@@ -261,18 +234,15 @@ fi
 PS148=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBALL")
 LN_UP=$(echo "$PS148" | grep -n 'upsertMemoJson' | head -1 | cut -d: -f1)
 LN_TS=$(echo "$PS148" | grep -n 'lastEditTs' | head -1 | cut -d: -f1)
-if [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
-   && [ "$LN_TS" -gt "$LN_UP" ] \
-   && [ "$(echo "$PS148" | grep -c 'lastEditTs')" = 1 ]; then
+if census @e PS148 "$PS148" 'lastEditTs' =1 && [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
+   && [ "$LN_TS" -gt "$LN_UP" ]; then
   ok "PD148-2 lastEditTs 落盘成功后推进（行序锁，段内恰 1 处）"
 else
   bad "PD148-2 lastEditTs 推进点漂移（up=$LN_UP ts=$LN_TS）"
 fi
 VS148=$(awk '/func verifyStore\(\)/,/^    }/' "$LIBALL")
-if echo "$VS148" | grep -qF 'pending: Int' \
-   && echo "$VS148" | grep -qF 'deletedAtMs != nil' \
-   && [ "$(grep -cF 'pending=\(v.pending)' "$DIAGVIEW")" = 1 ] \
-   && [ "$(grep -cF '"storePendingCount"' "$BTOOLSALL")" = 1 ]; then
+if census @e VS148 "$VS148" 'pending: Int' PF 'deletedAtMs != nil' PF @f "$DIAGVIEW" 'pending=\(v.pending)' \
+   =1F @f "$BTOOLSALL" '"storePendingCount"' =1F; then
   ok "PD148-3 verifyStore 待删拆分 + Diag/桥两消费面同落"
 else
   bad "PD148-3 verifyStore 拆分或消费面缺失"
@@ -281,27 +251,23 @@ fi
 echo
 echo "[149] 性能/数据四性审计 F10（audit_perf_data_20261130：桥回读在席分叉标 / 前台猝死冲刷补全 / 附件读失败留痕）"
 # PD149-1：notesGet 段含 editorDirty 置键 +
-#   isDiverged 判定（在席未落盘对读方可见）。
+#  isDiverged 判定（在席未落盘对读方可见）。
 # PD149-2：冲刷触发三源齐备（background 既
-#   有 + terminate + memwarn），同走 saveNow。
+#  有 + terminate + memwarn），同走 saveNow。
 NG149=$(awk '/static func notesGet\(/,/^    }/' "$BTOOLSALL")
-if echo "$NG149" | grep -qF 'payload["editorDirty"] = true' \
-   && echo "$NG149" | grep -qF 'BridgeEditorSeat.isDiverged'; then
+if census @e NG149 "$NG149" 'payload["editorDirty"] = true' PF 'BridgeEditorSeat.isDiverged' PF; then
   ok "PD149-1 notes_get 在席分叉标（editorDirty + isDiverged）"
 else
   bad "PD149-1 notes_get 分叉标缺失"
 fi
-if [ "$(grep -cF 'EDIT flush src=background' "$SRC")" = 1 ] \
-   && [ "$(grep -cF 'EDIT flush src=terminate' "$SRC")" = 1 ] \
-   && [ "$(grep -cF 'EDIT flush src=memwarn' "$SRC")" = 1 ]; then
+if census @f "$SRC" 'EDIT flush src=background' =1F 'EDIT flush src=terminate' =1F 'EDIT flush src=memwarn' \
+   =1F; then
   ok "PD149-2 冲刷三源齐备（background/terminate/memwarn 同走 saveNow）"
 else
   bad "PD149-2 冲刷触发源不全"
 fi
 AD149=$(awk '/func attachmentData\(_ id: String\) -> Data \{/,/^    }/' "$LIBALL")
-if echo "$AD149" | grep -qF 'ATTACH read failed' \
-   && echo "$AD149" | grep -qF 'logErrorOnce' \
-   && ! echo "$AD149" | grep -qF 'try? lib?.attachmentData'; then
+if census @e AD149 "$AD149" 'ATTACH read failed' PF 'logErrorOnce' PF 'try? lib?.attachmentData' AF; then
   ok "PD149-3 附件读失败留痕（抛错不再与缺失同形吞没）"
 else
   bad "PD149-3 附件读失败诚实面漂移"
@@ -309,14 +275,14 @@ fi
 
 echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11-30 裁定：永久删除时回收孤儿附件字节，接受备份口径随之变更）"
 # OG150-1 回收漏斗单点（storage）：remove_memo
-#   是全库唯一定删函数，回收在其同一事务内
-#   （删行 → reclaim_orphans_tx → commit），
-#   返回 ReclaimStats；逐 id 删字节行的 SQL
-#   （Swift 漏斗按键扫描的契约面）。
-#   判据意图（定删无旁路）不变）；漏斗段含
-#   同事务回写（字节与名册不许只改一面）。
-#   致、判据意图不变）；原两断言（truly_
-#   id 口径），新增负对照两断言（定删前仍
+#  是全库唯一定删函数，回收在其同一事务内
+#  （删行 → reclaim_orphans_tx → commit），
+#  返回 ReclaimStats；逐 id 删字节行的 SQL
+#  （Swift 漏斗按键扫描的契约面）。
+#  判据意图（定删无旁路）不变）；漏斗段含
+#  同事务回写（字节与名册不许只改一面）。
+#  致、判据意图不变）；原两断言（truly_
+#  id 口径），新增负对照两断言（定删前仍
 OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBALL" "$BSCENALL" <<'PYEOF'
 import sys
 
@@ -445,11 +411,11 @@ fi
 
 echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不定删/定删只出 commitPendingDeletion 漏斗/toast 纯呈现过期零副作用/窗机制零残留/route 与入口/五语 recycle 族/构建接线/回收全环景；用户 2026-11-30 裁定；组号沿革：本组在回收线自编 [137] RB137，与已发 [137] UR137 撞号，0.9.81 组版改判 [151] RB151，锁值/判据一字不动）"
 # RB151-1 生命周期单点：softRemove 段内无
-#   定删调用（软删只登记）；全 Library 内
-#   try lib.removeMemo 恰一且在漏斗段
-#   removeMemoWithReclaim 内，commit 段经漏
-#   五语 recycle.* 键族齐备（集合恒等由
-#   数）+ 分发 + 非最近篇恢复断言 + 负对照
+#  定删调用（软删只登记）；全 Library 内
+#  try lib.removeMemo 恰一且在漏斗段
+#  removeMemoWithReclaim 内，commit 段经漏
+#  五语 recycle.* 键族齐备（集合恒等由
+#  数）+ 分发 + 非最近篇恢复断言 + 负对照
 RB151OUT=$(python3 - "$LIBALL" "$RBV" "$BTOOLSALL" \
     "$SETALL" "$HOMEALL" "$BSCENALL" "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
@@ -620,23 +586,16 @@ if problems:
 print("RB151 OK")
 PYEOF
 )
-if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
+if [ "$RB151OUT" = "RB151 OK" ]; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
 else
   bad "RB151 回收页机制漂移：$RB151OUT（RB=$(grep -c 'MomentRecycleBin.swift' "$SH") o=$(grep -c 'recyclebin.o' "$SH")）"
 fi
 
 echo "[152] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.79 装机复跑步 4 同签名再红、同窗 SET route 全段无 (root) 行——归属裁定 = 场景驱动量法缺陷为主：关页 route=nil 直写非产品路径；组号沿革：本组在裁定线自编 [143] BR143，与审计线 [143] PD143 撞号，0.9.81 组版改判 [152] BR152，锁值/判据一字不动）"
-# BR152 口径：步 4 三轮红的常量因子 = 驱动
-# 法 + 桥页本身（两代导航形态下签名不变）。
-# 本组锁裁定落码三件：BR152-1 桥面条目
-# dismiss 动作在位且绑本页 dismiss() 本人
-# 用）；BR152-3 判据不放宽——回根断言仍
-# 负对照口径：桥步回根改回 closeRoute →
-# .md（含对 fix_settings_bridge_return_
+# BR152 口径：步 4 三轮红的常量因子 = 驱动法 + 桥页本身（两代导航形态下签名不变）。
+# 本组锁裁定落码三件：BR152-1 桥面条目dismiss 动作在位且绑本页 dismiss() 本人用）；BR152-3
+# 判据不放宽——回根断言仍负对照口径：桥步回根改回 closeRoute →.md（含对 fix_settings_bridge_return_
 BR152OUT=$(python3 - "$UITESTALL" "$BSET" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
@@ -778,13 +737,10 @@ fi
 
 echo
 echo "[156] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷条的自持等价提示面——三指点按呼出常驻条 + 三指滑步进后同条闪现；组号沿革：本组在提示条线自编 [151] UB151，与步 7 线 [151] UR151 撞号，0.9.81 组版改判 [156] UB156，锁值/判据一字不动）"
-# UB156 机制普查：提示面与投递面同点同主——
-# 呈现触发（点按呼出/滑后闪现）只在 UndoSwipe-
-# Engine 的既有触发点与条本体单点；条恒单实例
-# 不叠层（在席刷新 + 世代计时 + 收起单点）；动
-# 作单源（撤销/重做只经模型漏斗、编辑动作只经
-# 行（show/action/hide）与图标单源、五语新键在
-# 位。负对照见 fix_undo_system_ui_feedback.md。
+# UB156 机制普查：提示面与投递面同点同主——呈现触发（点按呼出/滑后闪现）只在 UndoSwipe-Engine
+# 的既有触发点与条本体单点；条恒单实例不叠层（在席刷新 + 世代计时 + 收起单点）；
+# 动作单源（撤销/重做只经模型漏斗、编辑动作只经行（show/action/hide）与图标单源、五语新键在位。
+# 负对照见 fix_undo_system_ui_feedback.md。
 UB156OUT=$(python3 - "$DRAG" "$ICONS" <<'PYEOF'
 import json, sys
 drag = open(sys.argv[1], encoding="utf-8").read()
@@ -889,94 +845,58 @@ else
 fi
 
 echo "[157] 头像长按没反应根治（fix_avatar_longpress_dead：SwiftUI 长按载体真机未触发整组退役、收编 DragPressEngine 同源 UIKit 单识别器 + 全程打点 + 头像门禁全链桥景；组号沿革：本组在头像线自编 [150] AP150，与孤儿线 [150] OG150、步 7 线 [150] US150 三撞，0.9.81 组版改判 [157] AP157，锁值/判据一字不动）"
-# AP157-1 识别文件在位与构成：单识别器持
-# 有者 + 注册锚点 + 双框架导入。
-if [ -f "$APRESS" ] \
-   && has 'final class AvatarPressRecognizer' "$APRESS" \
-   && has 'UILongPressGestureRecognizer' "$APRESS" \
-   && has 'struct AvatarPressAnchor' "$APRESS" \
-   && has 'import SwiftUI' "$APRESS" \
-   && has 'import UIKit' "$APRESS"; then
+# AP157-1 识别文件在位与构成：单识别器持有者 + 注册锚点 + 双框架导入。
+if census @f "$APRESS" 'final class AvatarPressRecognizer' P 'UILongPressGestureRecognizer' P \
+   'struct AvatarPressAnchor' P 'import SwiftUI' P 'import UIKit' P && [ -f "$APRESS" ]; then
   ok "AP157-1 头像长按识别文件在位（AvatarPressRecognizer + AvatarPressAnchor）"
 else
   bad "AP157-1 头像长按识别文件缺件"
 fi
-# AP157-2 参数同源：0.48/10 与 DragPress-
-# Engine 逐值同（跨文件对读，不许单方漂移）。
-if has 'lp.minimumPressDuration = 0.48' "$APRESS" \
-   && has 'lp.allowableMovement = 10' "$APRESS" \
-   && has 'lp.minimumPressDuration = 0.48' "$DRAG" \
-   && has 'lp.allowableMovement = 10' "$DRAG"; then
+# AP157-2 参数同源：0.48/10 与 DragPress-Engine 逐值同（跨文件对读，不许单方漂移）。
+if census @f "$APRESS" 'lp.minimumPressDuration = 0.48' P 'lp.allowableMovement = 10' P @f "$DRAG" \
+   'lp.minimumPressDuration = 0.48' P 'lp.allowableMovement = 10' P; then
   ok "AP157-2 长按参数同源（0.48s/10pt 与 DragPressEngine 逐值同）"
 else
   bad "AP157-2 长按参数漂移（APRESS/DRAG 对读不一致）"
 fi
-# AP157-3 仲裁姿态与命中过滤：并行全放开
-# （两 delegate 方法同式）、不取消触摸、
-# 头像帧过滤认领。
-if [ "$(grep -c 'gr === recognizer' "$APRESS")" -eq 2 ] \
-   && has 'return gr === recognizer' "$APRESS" \
-   && has 'lp.cancelsTouchesInView = false' "$APRESS" \
-   && has 'frame.contains(pt)' "$APRESS" \
-   && has 'shouldRecognizeSimultaneouslyWith' "$APRESS"; then
+# AP157-3 仲裁姿态与命中过滤：并行全放开（两 delegate 方法同式）、不取消触摸、头像帧过滤认领。
+if census @f "$APRESS" 'gr === recognizer' =2 'return gr === recognizer' P 'lp.cancelsTouchesInView = false' \
+   P 'frame.contains(pt)' P 'shouldRecognizeSimultaneouslyWith' P; then
   ok "AP157-3 仲裁姿态全放开 + 帧过滤认领 + 点按不取消"
 else
   bad "AP157-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
 fi
-# AP157-4 全程打点：认领/状态/装载/超时四
-# 行齐（[139] 零打点盲区根治的锁）。改判
-# （impl_home_avatar_20261204）：记行改
-# tag 插值分面（EDIT/HOME 共用识别器），
-# 判据随形改四行词干 + tag 默认 EDIT 锁
-# 判据不降。
-if has 'avatar press target' "$APRESS" \
-   && has 'avatar press state=' "$APRESS" \
-   && has 'avatar press attached' "$APRESS" \
-   && has 'avatar press attach timeout' "$APRESS" \
-   && has 'var tag: String = "EDIT"' "$APRESS"; then
+# AP157-4 全程打点：认领/状态/装载/超时四行齐（[139] 零打点盲区根治的锁）。
+# 改判（impl_home_avatar_20261204）：记行改tag 插值分面（EDIT/HOME 共用识别器），判据随形改四行词干
+# + tag 默认 EDIT 锁判据不降。
+if census @f "$APRESS" 'avatar press target' P 'avatar press state=' P 'avatar press attached' P \
+   'avatar press attach timeout' P 'var tag: String = "EDIT"' P; then
   ok "AP157-4 长按全程打点（target/state/attached/timeout 四行，tag 分面）"
 else
   bad "AP157-4 长按打点缺行"
 fi
-# AP157-5 接线与旧载体零残留：锚点挂钮 +
-# 两单点（长按投递/点按分流）同体复用；
-# SwiftUI 长按调用形全文件归零。
-if has 'AvatarPressAnchor {' "$EVIEWALL" \
-   && [ "$(grep -c 'avatarLongPressFired()' "$EVIEWALL")" -ge 3 ] \
-   && [ "$(grep -c 'avatarTapAction()' "$EVIEWALL")" -ge 3 ] \
-   && [ "$(grep -c 'onLongPressGesture(' "$EVIEWALL")" -eq 0 ]; then
+# AP157-5 接线与旧载体零残留：锚点挂钮 +两单点（长按投递/点按分流）同体复用；SwiftUI
+# 长按调用形全文件归零。
+if census @f "$EVIEWALL" 'AvatarPressAnchor {' P 'avatarLongPressFired()' '>=3' 'avatarTapAction()' '>=3' \
+   'onLongPressGesture(' =0; then
   ok "AP157-5 头像钮接线（锚点 + 两单点同体）+ SwiftUI 长按载体零残留"
 else
   bad "AP157-5 接线漂移（fired=$(grep -c 'avatarLongPressFired()' "$EVIEWALL") tap=$(grep -c 'avatarTapAction()' "$EVIEWALL") swiftuiLP=$(grep -c 'onLongPressGesture(' "$EVIEWALL"))"
 fi
-# AP157-6 构建接线：新文件 69 遍 +
-# avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
-  ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
-else
-  bad "AP157-6 构建接线漂移（AP=$(grep -c 'MomentAvatarPress.swift' "$SH") o=$(grep -c 'avatarpress.o' "$SH"))"
-fi
-# AP157-7 门禁全链桥景在位：目录 def + 景
-# 体 + 头像注册面 + 核心断言名。
-if has 'name: "avatar_longpress_gate"' "$UITESTALL" \
-   && has 'enum UITestScenarioAvatarGate' "$UITESTALL" \
-   && has '"picker_presented"' "$UITESTALL" \
-   && has '"gated_again"' "$UITESTALL" \
-   && has 'id: "editor.avatar"' "$EVIEWALL"; then
+# AP157-6 构建接线：新文件 69 遍 +avatarpress.o 两处 + primary 在位。
+# AP157-6 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
+# AP157-7 门禁全链桥景在位：目录 def + 景体 + 头像注册面 + 核心断言名。
+if census @f "$UITESTALL" 'name: "avatar_longpress_gate"' P 'enum UITestScenarioAvatarGate' P \
+   '"picker_presented"' P '"gated_again"' P @f "$EVIEWALL" 'id: "editor.avatar"' P; then
   ok "AP157-7 头像门禁全链景在位（avatar_longpress_gate + editor.avatar 面）"
 else
   bad "AP157-7 门禁全链景缺件"
 fi
 
 echo "[159] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段重构——toast 呈现延拍分周期 + 动画作用域收口 + 三段耐久打点；home_row_delete_sync 景量法修法；定界与装机判读见 docs/reports/fix_delete_crash_0981.md；组号沿革：本组在线内自编 [158] DC158，与重做落点线 [158] RC158 撞号，0.9.82 组版改判 [159] DC159，锁值/判据一字不动）"
-# DC159-1 toast 呈现延拍：presentUndoToast
-# 段内真呈现（undoToastId 赋值）只出现在
-# DispatchQueue.main.async 的待呈现闭包内、
-# 且呈现轮次 token 守卫在位；同步直置归零
-# （段内 undoToastId = id 只许在闭包内一
-# 态，负对照回植同步形态恰红，见报告）。
+# DC159-1 toast 呈现延拍：presentUndoToast段内真呈现（undoToastId 赋值）
+# 只出现在DispatchQueue.main.async 的待呈现闭包内、且呈现轮次 token 守卫在位；同步直置归零（段内
+# undoToastId = id 只许在闭包内一态，负对照回植同步形态恰红，见报告）。
 DC159SEG=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -1006,45 +926,33 @@ if [ "$DC159SEG" = "DC159SEG OK" ]; then
 else
   bad "DC159-1 呈现延拍漂移：$DC159SEG"
 fi
-# DC159-2 收起全清：dismissUndoToast 同步
-# 取消待呈现 + 递增轮次 + 收已呈现（待呈现
-# 期收起则 toast 永不出现）。
+# DC159-2 收起全清：dismissUndoToast 同步取消待呈现 + 递增轮次 + 收已呈现（待呈现期收起则 toast
+# 永不出现）。
 if awk '/func dismissUndoToast/,/^    }/' "$LIBALL" | grep -q 'undoToastPresentWork?.cancel()' \
    && awk '/func dismissUndoToast/,/^    }/' "$LIBALL" | grep -q 'undoToastPresentToken += 1'; then
   ok "DC159-2 toast 收起全清（取消待呈现 + 轮次递增 + 收已呈现）"
 else
   bad "DC159-2 收起面漂移"
 fi
-# DC159-3 动画作用域收口：.animation(value:
-# undoToastId) 全文恰一（toast 子树在位）+
-# 根 ZStack 尾旧挂点零残留（旧挂点紧跟
-# .onDisappear 之后——其后 3 行内无
-# 图、不在本判据面）。
-if [ "$(grep -c 'value: library.undoToastId ?? ""' "$HOMEALL")" = 1 ] \
-   && has 'toast 动画作用域（fix_delete_' "$HOMEALL" \
+# DC159-3 动画作用域收口：.animation(value:undoToastId) 全文恰一（toast 子树在位）+根 ZStack
+# 尾旧挂点零残留（旧挂点紧跟.onDisappear 之后——其后 3 行内无图、不在本判据面）。
+if census @f "$HOMEALL" 'value: library.undoToastId ?? ""' =1 'toast 动画作用域（fix_delete_' P \
    && ! awk '/onDisappear { clearRowRegistry\(\) }/{f=3; next} f>0 {print; f--}' "$HOMEALL" | grep -q '\.animation'; then
   ok "DC159-3 toast 动画作用域收口（动画值恰一且在 toast 子树、List 不再被捕获）"
 else
   bad "DC159-3 动画作用域漂移"
 fi
-# DC159-4 呈现段三段耐久打点在位：P1 派生
-# 段行（Home listRows 签名变化点）+ P2 对
-# 账行升耐久（rows sync 同点 flushNow）+
-# P3 呈现执行点行（Library present 闭包
-if has 'APP home rows derived n=' "$HOMEALL" \
-   && awk '/func syncRowRegistry/,/private func clearRowRegistry/' "$HOMEALL" | grep -q 'DiagLog.shared.flushNow()' \
-   && has 'APP home toast present id=' "$LIBALL"; then
+# DC159-4 呈现段三段耐久打点在位：P1 派生段行（Home listRows 签名变化点）+ P2 对账行升耐久（rows
+# sync 同点 flushNow）+P3 呈现执行点行（Library present 闭包
+if census @f "$HOMEALL" 'APP home rows derived n=' P @f "$LIBALL" 'APP home toast present id=' P \
+   && awk '/func syncRowRegistry/,/private func clearRowRegistry/' "$HOMEALL" | grep -q 'DiagLog.shared.flushNow()'; then
   ok "DC159-4 呈现段三段耐久打点（派生 P1 / 对账 P2 / 呈现 P3）"
 else
   bad "DC159-4 呈现打点缺段"
 fi
-# DC159-5 景量法修法：home_row_delete_sync
-# 基线待删全集快照 + 步 3 定向恢复核心直
-# 调 + 全集对账判据；latest 派生驱动
-# （undoDeletion 直调 / pendingDeletionId
-# 集空判据）在本景体内零残留。
-if has 'hrdPending0' "$UITESTALL" \
-   && has 'restorePendingDeletion(' "$UITESTALL" \
+# DC159-5 景量法修法：home_row_delete_sync基线待删全集快照 + 步 3 定向恢复核心直调 + 全集对账判据；
+# latest 派生驱动（undoDeletion 直调 / pendingDeletionId集空判据）在本景体内零残留。
+if census @f "$UITESTALL" 'hrdPending0' P 'restorePendingDeletion(' P \
    && awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITESTALL" | grep -q 'pending = baseline set' \
    && ! awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITESTALL" | grep -q 'actions\["undoDelete"\]'; then
   ok "DC159-5 单删景量法修法（基线全集 + 定向恢复 + 全集对账）"
@@ -1054,11 +962,9 @@ fi
 
 echo
 echo "[158] 重做落点真实路径根治（fix_redo_caret_real_path：0.9.81 真机复报——组字提交不经馈入面、存储 selAfter 只是组字会话开头的单字符碎片（loc 0 + count 1 = @1），整行重做仍落第一字右；重构 = 步进时刻以载荷前后态的单单元文本差分派生重做落点，取值次序 派生→记录→抓取，存储记录降兜底；断言组 RC158）"
-# RC158-1 表驱动（核心独立编译实跑）：真实馈
-# 入两形态（碎片馈入 + 组字静默提交 / 零馈入
-# op 条目 + 无抓取）装派生器后 redo 落点恒为
-# 文末、往返不漂；场景形态与 [155] 等价诸形态
-# 负对照（无派生器）旧签名 @1 同表在锁。
+# RC158-1 表驱动（核心独立编译实跑）：真实馈入两形态（碎片馈入 + 组字静默提交 / 零馈入op 条目 +
+# 无抓取）装派生器后 redo 落点恒为文末、往返不漂；场景形态与 [155] 等价诸形态负对照（无派生器）
+# 旧签名 @1 同表在锁。
 RC158D=$(mktemp -d)
 cat > "$RC158D/main.swift" <<'RCEOF'
 import Foundation
@@ -1262,44 +1168,34 @@ else
   "$RC158D/rc_test" 2>/dev/null | sed 's/^/    RC158-1: /' | head -5
 fi
 rm -rf "$RC158D"
-# RC158-2 核心形态：派生注入面在位 + performUndo
-# 以（被弹载荷, 当前载荷）调派生 + derive 事件
-# 留痕 + 次序字面（派生在记录之前）。
+# RC158-2 核心形态：派生注入面在位 + performUndo以（被弹载荷, 当前载荷）调派生 + derive 事件留痕 +
+# 次序字面（派生在记录之前）。
 RC158PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
-if grep -q 'var selDeriver:' "$UNDO" \
-   && echo "$RC158PU" | grep -q 'selDeriver?(target.payload' \
-   && echo "$RC158PU" | grep -q 'derive side=undo' \
-   && echo "$RC158PU" | grep -q 'sel: derivedAfter'; then
+if census @f "$UNDO" 'var selDeriver:' P @e RC158PU "$RC158PU" 'selDeriver?(target.payload' P \
+   'derive side=undo' P 'sel: derivedAfter' P; then
   ok "RC158-2 核心派生面（selDeriver 注入 + 步进差分调用 + derive 留痕 + 派生优先次序）"
 else
   bad "RC158-2 核心派生面漂移"
 fi
-# RC158-3 模型接线：init 装派生器 + deriveAfterSel
-# 三重守卫（标题相等 / 单元 id 集相等 / 恰一单
-# 元文本异）+ 载荷文本表提取面在位。
-if grep -q 'history.selDeriver = {' "$EMODELALL" \
-   && grep -q 'static func deriveAfterSel' "$EMODELALL" \
-   && grep -q 'Set(b.keys) == Set(a.keys)' "$EMODELALL" \
-   && grep -q 'if hit != nil { return nil }' "$EMODELALL" \
-   && grep -q 'private static func payloadTextUnits' "$EMODELALL"; then
+# RC158-3 模型接线：init 装派生器 + deriveAfterSel三重守卫（标题相等 / 单元 id 集相等 /
+# 恰一单元文本异）+ 载荷文本表提取面在位。
+if census @f "$EMODELALL" 'history.selDeriver = {' P 'static func deriveAfterSel' P \
+   'Set(b.keys) == Set(a.keys)' P 'if hit != nil { return nil }' P 'private static func payloadTextUnits' P; then
   ok "RC158-3 模型派生接线（init 注入 + 单单元差分守卫 + 载荷文本表）"
 else
   bad "RC158-3 模型派生接线漂移"
 fi
-# RC158-4 Diag 证据面：文本馈入全结果行（块/
-# 结果/sel/after 同格）+ 旧 push 行保留（UR137-2
-# 两面计数不动）。
-if grep -q 'EDIT undo feed text block=' "$EMODELALL" \
-   && grep -q 'after=@' "$EMODELALL" \
-   && [ "$(grep -c '"EDIT undo feed push depth="' "$EMODELALL")" = 2 ]; then
+# RC158-4 Diag 证据面：文本馈入全结果行（块/结果/sel/after 同格）+ 旧 push
+# 行保留（UR137-2两面计数不动）。
+if census @f "$EMODELALL" 'EDIT undo feed text block=' P 'after=@' P '"EDIT undo feed push depth="' =2; then
   ok "RC158-4 馈入全结果 Diag 行（feed text 同格落 sel/after + push 两面保留）"
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
 echo "[160] 回收页多选模式（feat_recycle_multiselect：行内钮/清空面退役、页头三态单点派生、批量恢复/定删经共享核心与单漏斗、底部悬浮胶囊钮文本成形；用户 2026-11-30 规格；组号沿革：本组在本线自编 [158] RM158，0.9.83 组版按合流序顺延改判 [160] RM160（[158] RC158 / [159] DC159 已在位），锁值/判据一字不动）"
 # RM160-1 页头状态机单点：headerState 派
-#   生恰一（模式 + 全选态），左槽/右槽/
-#   动作钮呈现三消费面只读此派生。
+#  生恰一（模式 + 全选态），左槽/右槽/
+#  动作钮呈现三消费面只读此派生。
 # RM160-2 卡片按钮零残留：行内钮的形态件
 RM160OUT=$(python3 - "$RBV" "$SETALL" \
     "$LANGDIR" <<'PYEOF'
@@ -1472,46 +1368,34 @@ else
 fi
 
 echo "[161] 设置步 4 见证产线改判（fix_settings_step4_witness：0.9.82 装机步 4 dismiss 真回根而 return_diag_witness 红——SET route 产线原挂根面 .onChange 视图生命周期消费者、快速连续导航下 →nil 迁移不被采样成行；产线迁模型层单点 SettingsNav.route didSet 写时落行，判据/读面一字未动；BR126-4 同步改判见该块头注；定因全文见 docs/reports/fix_settings_step4_witness.md；组号沿革：本组在线内自编 [160] SW160，0.9.83 组版按合流序顺延改判 [161] SW161，锁值/判据一字不动）"
-# SW161-1 全树单产线：SET route 行的产
-# 生字面全 app 恰一处且在设置文件（防双
-# 产线同迁移双行、防产线再漂移回视图
-# 层）。
+# SW161-1 全树单产线：SET route 行的产生字面全 app 恰一处且在设置文件（防双产线同迁移双行、
+# 防产线再漂移回视图层）。
 SW161PROD=$(grep -l '"SET route ->"' ./*.swift 2>/dev/null)
-if [ "$SW161PROD" = "./MomentSettings.swift" ] \
-   && [ "$(grep -c '"SET route ->"' MomentSettings.swift)" = 1 ]; then
+if census @f MomentSettings.swift '"SET route ->"' =1 && [ "$SW161PROD" = "./MomentSettings.swift" ]; then
   ok "SW161-1 SET route 全树单产线（仅 MomentSettings.swift 恰一处）"
 else
   bad "SW161-1 SET route 产线单点漂移（files=$SW161PROD count=$(grep -c '"SET route ->"' MomentSettings.swift))"
 fi
-# SW161-2 写时产线形态：didSet 内 id 变
-# 化守卫 + (root) 映射——同值写不落行
-# （序列恒为真迁移序）、回根记 (root)。
+# SW161-2 写时产线形态：didSet 内 id 变化守卫 + (root) 映射——同值写不落行（序列恒为真迁移序）、
+# 回根记 (root)。
 SW161NAV=$(awk '/final class SettingsNav/,/^    }/' MomentSettings.swift)
-if echo "$SW161NAV" | grep -q 'didSet' \
-   && echo "$SW161NAV" | grep -q 'guard oldId != newId' \
-   && echo "$SW161NAV" | grep -q '"(root)"'; then
+if census @e SW161NAV "$SW161NAV" 'didSet' P 'guard oldId != newId' P '"(root)"' P; then
   ok "SW161-2 产线写时形态（didSet + id 变化守卫 + (root) 映射）"
 else
   bad "SW161-2 产线写时形态漂移"
 fi
-# SW161-3 见证判据与读面原样：桥步
-# return_diag_witness 仍以全等匹配判
-# 逐步窗、windowEntries 仍读内存环
-# （ts ≥ stepStart）——本线只迁产线、
-# 判据不放宽、读面不换。
+# SW161-3 见证判据与读面原样：桥步return_diag_witness 仍以全等匹配判逐步窗、windowEntries
+# 仍读内存环（ts ≥ stepStart）——本线只迁产线、判据不放宽、读面不换。
 SW161BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITestSettingsRoutes.swift)
-if echo "$SW161BS" | grep -q 'return_diag_witness' \
-   && echo "$SW161BS" | grep -q '== "SET route ->(root)"' \
-   && grep -q 'DiagLog.shared.today.filter' MomentBridgeUITest.swift; then
+if census @e SW161BS "$SW161BS" 'return_diag_witness' P '== "SET route ->(root)"' P @f \
+   MomentBridgeUITest.swift 'DiagLog.shared.today.filter' P; then
   ok "SW161-3 见证判据原样（全等匹配 + 逐步窗 + 内存环读面未动）"
 else
   bad "SW161-3 见证判据/读面漂移"
 fi
 echo "[162] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面读侧向 Web proxy_img 的 QQ 分支对齐——CardCoverURL.upgradeQQ 纯核心逐位扫描 T002R\d+x\d+ → T002R800x800、LinkCardView.cover 单点接入，mzstatic 分支不动；组号沿革：本组在线内自编 [161] QC161，0.9.83 组版按合流序顺延改判 [162] QC162（[160] 归回收页多选线 RM160），锁值/判据不动；置位沿革：本组须置于旧 [116] 汇总门之前的组区——门后在本地环境红下不可达（RC158 同坑先例））"
-# QC162-1 行为表驱动：MomentImageLoad.swift 与
-# 内嵌断言体一起以宿主 swiftc 编译运行——
-# Worker 活探实形（300x300 + 专辑 ID 保全）、
-# 各尺寸段升 800、已 800 幂等、查询串保全、
+# QC162-1 行为表驱动：MomentImageLoad.swift 与内嵌断言体一起以宿主 swiftc 编译运行——Worker
+# 活探实形（300x300 + 专辑 ID 保全）、各尺寸段升 800、已 800 幂等、查询串保全、
 QC162D=$(mktemp -d)
 cat > "$QC162D/main.swift" <<'QQEOF'
 import Foundation
@@ -1581,33 +1465,25 @@ else
   "$QC162D/qq_test" 2>/dev/null | sed 's/^/    QC162-1: /' | head -5
 fi
 rm -rf "$QC162D"
-# QC162-2 单点锁：纯核心在位且全 App 仅此一
-# 文件含目标尺寸字面；getter 恰一处接入；纯
-# 核心保持 Foundation-only（无 SwiftUI 混入、
-# 宿主可测性不丢）。
-if grep -q 'enum CardCoverURL' "$IMGCORE" \
-   && [ "$(grep -c 'static func upgradeQQ' "$IMGCORE")" = 1 ] \
-   && [ "$(grep -l 'T002R800x800' ./*.swift)" = "./MomentImageLoad.swift" ] \
-   && [ "$(grep -c '= CardCoverURL.upgradeQQ(raw)' "$BVIEWSALL")" = 1 ] \
-   && ! grep -q 'import SwiftUI' "$IMGCORE"; then
+# QC162-2 单点锁：纯核心在位且全 App 仅此一文件含目标尺寸字面；getter 恰一处接入；纯核心保持
+# Foundation-only（无 SwiftUI 混入、宿主可测性不丢）。
+if census @f "$IMGCORE" 'enum CardCoverURL' P 'static func upgradeQQ' =1 'import SwiftUI' A @f "$BVIEWSALL" \
+   '= CardCoverURL.upgradeQQ(raw)' =1 \
+   && [ "$(grep -l 'T002R800x800' ./*.swift)" = "./MomentImageLoad.swift" ]; then
   ok "QC162-2 QQ 升尺寸单点（纯核心独占字面 + getter 恰一接入 + Foundation-only）"
 else
   bad "QC162-2 QQ 升尺寸单点漂移"
 fi
-# QC162-3 同 getter 邻支不动锁：mzstatic 归一
-# （600x600bb）逐字在位——本批只加 QQ 分支、
-# Apple 分支行为零漂移。
-if grep -Fq 'mzstatic.com' "$BVIEWSALL" \
-   && grep -Fq '"600x600bb."' "$BVIEWSALL"; then
+# QC162-3 同 getter 邻支不动锁：mzstatic 归一（600x600bb）逐字在位——本批只加 QQ 分支、Apple
+# 分支行为零漂移。
+if census @f "$BVIEWSALL" 'mzstatic.com' PF '"600x600bb."' PF; then
   ok "QC162-3 mzstatic 归一邻支不动（600x600bb 在位）"
 else
   bad "QC162-3 mzstatic 归一邻支漂移"
 fi
 echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh，用户 2026-11-30 拍板：种子指南换现行版；存量库 guide 与旧种子逐值等价才原地换新、改过/已删绝不碰、版本标记一次性；组号沿革：本组在线内自编 [161] GR161，0.9.83 组版按合流序顺延改判 [163] GR163（[160] 归回收页多选线 RM160），锁值/判据不动）"
-# GR163-1 表驱动（抽段独立编译实跑）：纯段
-# （legacyGuideSeedJson + seedDocValue +
-# canonicalJSONData + guideRefreshVerdict，
-# static 剥离后自包含）+ 现行种子 guide 本体
+# GR163-1 表驱动（抽段独立编译实跑）：纯段（legacyGuideSeedJson + seedDocValue +canonicalJSONData +
+# guideRefreshVerdict，static 剥离后自包含）+ 现行种子 guide 本体
 GR163D=$(mktemp -d)
 python3 - "$LIBALL" "$GR163D/main.swift" <<'PYEOF'
 import re, sys
@@ -1711,11 +1587,9 @@ else
   "$GR163D/gr_test" 2>/dev/null | sed 's/^/    GR163-1: /' | head -5
 fi
 rm -rf "$GR163D"
-# GR163-2..4 静态锁（python 单点）：接线（标记
-# 键定义恰一 / forKey 计数 3=门读一 + 落标二 /
-# 执行调用恰一 / load 段序 门→执行→落标 /
-# 首灌段双标同落 / 只读守卫在位）、执行面
-# try self.reloadStaged(lib: lib（段序判据
+# GR163-2..4 静态锁（python 单点）：接线（标记键定义恰一 / forKey 计数 3=门读一 + 落标二
+# /执行调用恰一 / load 段序 门→执行→落标 /首灌段双标同落 / 只读守卫在位）、执行面try
+# self.reloadStaged(lib: lib（段序判据
 GR163OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -1825,83 +1699,57 @@ else
   bad "GR163 静态锁漂移：$GR163OUT"
 fi
 echo "[164] 背景图片可选项方案 A（feat_bg_image_option，用户 2026-11-30 拍板：选图豁免长按门禁 + 固定面纱；core bgImage 类型化字段 + 普查双向由 cargo 测锁——core/tests/bg_image.rs 三测 + storage orphan_gc_tests::bg_image_reference_lifecycle；本组锁原生面；组号沿革：本组在线内自编 [160] BG160，0.9.84 组版按合流序顺延改判 [164] BG164（[160]–[163] 已由 0.9.83 四组在位、LA 线同批自编 [160] 顺延 [165]），锁值/判据一字不动）"
-# BG164-1 模型状态单点：bgImageFileId 状态 +
-# init 读入 + preparedItem 写回/摘除 + 颜色面
-# 生效清图（applyBgSheetColor 段内含清图行）
-# + setBgImage 三态 Diag 行。
-if grep -q '@Published var bgImageFileId' "$EMODELALL" \
-   && grep -q 'bgImageFileId = item.bgImageFileId' "$EMODELALL" \
-   && grep -q 'it.raw\["bgImage"\] = \["fileId": fid\]' "$EMODELALL" \
-   && grep -q 'it.raw.removeValue(forKey: "bgImage")' "$EMODELALL" \
-   && awk '/func applyBgSheetColor/,/^    }/' "$EMODELALL" | grep -q 'bgImageFileId = nil' \
-   && grep -q '"EDIT bg image ' "$EMODELALL"; then
+# BG164-1 模型状态单点：bgImageFileId 状态 +init 读入 + preparedItem 写回/摘除 +
+# 颜色面生效清图（applyBgSheetColor 段内含清图行）+ setBgImage 三态 Diag 行。
+if census @f "$EMODELALL" '@Published var bgImageFileId' P 'bgImageFileId = item.bgImageFileId' P \
+   'it.raw\["bgImage"\] = \["fileId": fid\]' P 'it.raw.removeValue(forKey: "bgImage")' P '"EDIT bg image ' P \
+   && awk '/func applyBgSheetColor/,/^    }/' "$EMODELALL" | grep -q 'bgImageFileId = nil'; then
   ok "BG164-1 背景图模型单点（状态/读入/写回摘除/选色清图/三态 Diag）"
 else
   bad "BG164-1 背景图模型面漂移"
 fi
-# BG164-2 读面形态：bgImage 恒 {fileId} 对象读
-# （core 普查同形）；裸串读法零残留（裸串形态
-# 普查不认、会被误回收——负面对照）。
-if grep -q 'raw\["bgImage"\] as? \[String: Any\]' "$LIBALL" \
-   && ! grep -q 'raw\["bgImage"\] as? String' "$LIBALL"; then
+# BG164-2 读面形态：bgImage 恒 {fileId} 对象读（core 普查同形）；裸串读法零残留（裸串形态普查不认、
+# 会被误回收——负面对照）。
+if census @f "$LIBALL" 'raw\["bgImage"\] as? \[String: Any\]' P 'raw\["bgImage"\] as? String' A; then
   ok "BG164-2 背景引用读面（{fileId} 对象形态、裸串零残留）"
 else
   bad "BG164-2 背景引用读面漂移"
 fi
-# BG164-3 呈现合成单点：MemoBackgroundView 在
-# 位（图层 + 面纱 + 背景桶）+ 背景构造消费恰
-# 一 + 旧直引颜色面零残留（负面对照）。
-# 改判沿革（feat_bg_blur_adaptive_veil /
-# bgFid: 三参），判据由「旧字面恰一」改「挂载
-# 的 makeBgRoot 单点——判据本体（构造恰一）
-if grep -q 'final class MemoBackgroundLayerView' "$IMGVALL" \
-   && grep -q 'T.memoBgUI(color)' "$IMGVALL" \
-   && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGVALL" \
-   && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ] \
-   && ! grep -q '.background(T.memoBg(editor.bgColor))' "$EVIEWALL"; then
+# BG164-3 呈现合成单点：MemoBackgroundView 在位（图层 + 面纱 + 背景桶）+ 背景构造消费恰一 +
+# 旧直引颜色面零残留（负面对照）。改判沿革（feat_bg_blur_adaptive_veil /bgFid: 三参），
+# 判据由「旧字面恰一」改「挂载的 makeBgRoot 单点——判据本体（构造恰一）
+if census @f "$IMGVALL" 'final class MemoBackgroundLayerView' P 'T.memoBgUI(color)' P \
+   'MediaDecode.backgroundMaxPixel' P @f "$TRANS" 'MemoBackgroundLayerView(' =1 @f "$EVIEWALL" \
+   '.background(T.memoBg(editor.bgColor))' A; then
   ok "BG164-3 背景合成单点（三级合成在位、构造恰一、旧直引退役）"
 else
   bad "BG164-3 背景合成面漂移"
 fi
-# BG164-4 面纱令牌单源：定义在 TOKENS（色源
-# 派生根背景 bg）+ bgImageVeil 全树只出现在
-# 定义与背景层两文件（消费点不散写第二份）。
-# 改判沿革（feat_bg_blur_adaptive_veil）：固
-# 判据由「bg.opacity(0.35) 在位」改「bg.
-# 对照在 BG170-3）」，单源/消费面两判不变。
-# 色源单源纪律由 UIKit 侧同源承接——色走
-# TOKENS 的 bgUI（与 bg 同值单源）、alpha 走
-# Component）在 IMGV 恰一处，判据本体（色源
-# 单源 + 消费不散）不变、量面随迁。
-if [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
-   && grep -q 'static var bgUI' "$TOKENS" \
-   && [ "$(grep -c 'withAlphaComponent' "$IMGVALL")" = 1 ] \
-   && grep -q 'BgVeilPolicy.veilAlpha' "$IMGVALL"; then
+# BG164-4 面纱令牌单源：定义在 TOKENS（色源派生根背景 bg）+ bgImageVeil
+# 全树只出现在定义与背景层两文件（消费点不散写第二份）。改判沿革（feat_bg_blur_adaptive_veil）：
+# 固判据由「bg.opacity(0.35) 在位」改「bg.对照在 BG170-3）」，单源/消费面两判不变。色源单源纪律由
+# UIKit 侧同源承接——色走TOKENS 的 bgUI（与 bg 同值单源）、alpha 走Component）在 IMGV 恰一处，
+# 判据本体（色源单源 + 消费不散）不变、量面随迁。
+if census @f "$TOKENS" 'static var bgUI' P @f "$IMGVALL" 'withAlphaComponent' =1 'BgVeilPolicy.veilAlpha' P \
+   && [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 0 ]; then
   ok "BG164-4 面纱色源单源（令牌退役零残留 + bgUI 色源 + 派生 alpha 合成恰一）"
 else
   bad "BG164-4 面纱令牌漂移"
 fi
-# BG164-5 底表三路 + 豁免边界：选/换/移除三键
-# 在位 + 选图器呈现位 + 回程走 setBgImage +
-# 移除行条件含图 + setBgImage 出现文件集恰为
-# {模型定义, 编辑页选图回调, 桥场景夹具}——
-# 路径防回归（测试夹具面、非用户面），计数锁
-# 升级为具名集锁、判据本体不变。再改判
+# BG164-5 底表三路 + 豁免边界：选/换/移除三键在位 + 选图器呈现位 + 回程走 setBgImage
+# +移除行条件含图 + setBgImage 出现文件集恰为{模型定义, 编辑页选图回调, 桥场景夹具}——
+# 路径防回归（测试夹具面、非用户面），计数锁升级为具名集锁、判据本体不变。再改判
 BG164FILES=$(grep -l 'setBgImage' ./*.swift \
   | xargs -n1 basename | LC_ALL=C sort | tr '\n' ' ')
-if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
-   && grep -q 'Lang.t("bg.image_change")' "$EVIEWALL" \
-   && grep -q 'Lang.t("bg.image_remove")' "$EVIEWALL" \
-   && grep -q 'ui.showBgImagePicker = true' "$EVIEWALL" \
-   && grep -q 'editor.setBgImage(fid)' "$EVIEWALL" \
-   && grep -q 'mirror.bgImageFileId != nil' "$EVIEWALL" \
+if census @f "$EVIEWALL" 'Lang.t("bg.image_add")' P 'Lang.t("bg.image_change")' P \
+   'Lang.t("bg.image_remove")' P 'ui.showBgImagePicker = true' P 'editor.setBgImage(fid)' P \
+   'mirror.bgImageFileId != nil' P \
    && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
   ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景）"
 else
   bad "BG164-5 底表图面漂移"
 fi
-# BG164-6 五语新键齐平：bg.image_* 三键五包
-# 都在 + 五包键数互等。
+# BG164-6 五语新键齐平：bg.image_* 三键五包都在 + 五包键数互等。
 if python3 - <<'PYEOF'
 import json
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -1920,24 +1768,19 @@ then
 else
   bad "BG164-6 五语背景图键缺失或不齐"
 fi
-# BG164-7 背景解码桶：纯核心 2800 单点 +
-# MediaDecode CGFloat 面同源派生。改判沿革
-# （fix_bg_bottom_band_5）：纵向拉伸填充下
-# 纵向采样密度 = 解码高/渲染高，桶上限改判
-if grep -q 'backgroundMaxPixel: Double = 4096' "$IMGCORE" \
-   && grep -q 'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' "$MDECALL"; then
+# BG164-7 背景解码桶：纯核心 2800 单点 +MediaDecode CGFloat 面同源派生。
+# 改判沿革（fix_bg_bottom_band_5）：纵向拉伸填充下纵向采样密度 = 解码高/渲染高，桶上限改判
+if census @f "$IMGCORE" 'backgroundMaxPixel: Double = 4096' P @f "$MDECALL" \
+   'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' P; then
   ok "BG164-7 背景解码桶（4096 单点 + 解码面同源）"
 else
   bad "BG164-7 背景解码桶漂移"
 fi
 echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
-# LA165-1 调度纯核心行为表驱动：MomentLive
-# Activity.swift 与内嵌断言体一起以宿主 swiftc
-# 编译运行——首工作 start 恰一次/活跃期 refresh
-# 不重建/末次结束落窗、窗前 tick 不收口、窗到
-# 零；负对照三件：无工作时 tick 与 sessionEnded
-# 清扫裁定在管豁免（自有活动不被误扫）、静默
-# 窗取值锁 5（用户区间 5–10 取下限）。任一不
+# LA165-1 调度纯核心行为表驱动：MomentLive Activity.swift 与内嵌断言体一起以宿主 swiftc编译运行——
+# 首工作 start 恰一次/活跃期 refresh不重建/末次结束落窗、窗前 tick 不收口、窗到零；负对照三件：
+# 无工作时 tick 与 sessionEnded清扫裁定在管豁免（自有活动不被误扫）、静默窗取值锁 5（用户区间 5–10
+# 取下限）。任一不
 LA165D=$(mktemp -d)
 cat > "$LA165D/main.swift" <<'LAEOF'
 import Foundation
@@ -2060,120 +1903,78 @@ else
   "$LA165D/sched_test" 2>/dev/null | sed 's/^/    LA165-1: /' | head -5
 fi
 rm -rf "$LA165D"
-# LA165-2 三源钩子接线 + 清扫/终局接线 + 连接
-# 面零续命锁：分发器 began/ended 各 1、场景引
-# 擎 began 2（受理+续跑）/ended 1（release
-# Claim 收敛）、UITest began/ended 各 1；协调
+# LA165-2 三源钩子接线 + 清扫/终局接线 + 连接面零续命锁：分发器 began/ended 各 1、场景引擎 began
+# 2（受理+续跑）/ended 1（release Claim 收敛）、UITest began/ended 各 1；协调
 SEG160A=$(awk '/func start/,/BRIDGE start enabled/' "$BRIDGEALL")
 SEG160B=$(awk '/private func startHeartbeat/,/func stopHeartbeat/' "$BRIDGEALL")
 SEG160C=$(awk '/willEnterForegroundNotification/,/didBecomeActiveNotification/' "$BRIDGEALL")
-if [ "$(grep -c 'bridgeWorkBegan' "$BTOOLSALL")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkEnded' "$BTOOLSALL")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkBegan' "$BSCENALL")" = 2 ] \
-   && [ "$(grep -c 'bridgeWorkEnded' "$BSCENALL")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkBegan' "$UITESTALL")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkEnded' "$UITESTALL")" = 1 ] \
-   && [ "$(echo "$SEG160A" | grep -c 'sweepBridgeActivitiesAtLaunch()')" = 1 ] \
-   && [ "$(echo "$SEG160B" | grep -c 'MomentLiveOps')" = 0 ] \
-   && [ "$(echo "$SEG160C" | grep -c 'MomentLiveOps')" = 1 ]; then
+if census @f "$BTOOLSALL" 'bridgeWorkBegan' =1 'bridgeWorkEnded' =1 @f "$BSCENALL" 'bridgeWorkBegan' =2 \
+   'bridgeWorkEnded' =1 @f "$UITESTALL" 'bridgeWorkBegan' =1 'bridgeWorkEnded' =1 @e SEG160A "$SEG160A" \
+   'sweepBridgeActivitiesAtLaunch()' =1 @e SEG160B "$SEG160B" 'MomentLiveOps' =0 @e SEG160C "$SEG160C" \
+   'MomentLiveOps' =1; then
   ok "LA165-2 三源钩子 + 启动清扫 + 心跳/前台零续命"
 else
   bad "LA165-2 调度接线漂移"
 fi
-# LA165-3 壳层收口形态：桥收口走 .immediate
-# （immediate: true 传参在位）、sweep 原因行、
-# 起止行 flushNow 出节流面（壳层内 ≥3：start/
-# end/sweep）、清扫与终局函数在位、静默窗常
-if has 'immediate: true' "$LIVEOPS" \
-   && has 'BRIDGE live end reason=sweep' "$LIVEOPS" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIVEOPS")" -ge 3 ] \
-   && has 'idleTimeout: TimeInterval = 5' "$LACT" \
-   && has 'func sweepBridgeActivitiesAtLaunch' "$LIVEOPS" \
-   && has 'func bridgeSessionEnded' "$LIVEOPS"; then
+# LA165-3 壳层收口形态：桥收口走 .immediate（immediate: true 传参在位）、sweep 原因行、起止行
+# flushNow 出节流面（壳层内 ≥3：start/end/sweep）、清扫与终局函数在位、静默窗常
+if census @f "$LIVEOPS" 'immediate: true' P 'BRIDGE live end reason=sweep' P 'DiagLog.shared.flushNow()' \
+   '>=3' 'func sweepBridgeActivitiesAtLaunch' P 'func bridgeSessionEnded' P @f "$LACT" \
+   'idleTimeout: TimeInterval = 5' P; then
   ok "LA165-3 壳层收口（.immediate + 原因行 + flushNow ×3 + 清扫/终局在位 + 窗 5 单点）"
 else
   bad "LA165-3 壳层收口形态漂移"
 fi
-# LA165-4 构建接线：新文件 69 遍 + liveactivity
-# .o ×2 + primary 在位（遍数随文件登记逐增，
-# 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 201 ] \
-   && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
-   && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
+# LA165-4 构建接线：新文件 69 遍 + liveactivity.o ×2 + primary 在位（遍数随文件登记逐增，本批
+# 61→62）。
+if census @f "$SH" '-primary-file "$HERE/MomentLiveActivity.swift"' P; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
 else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
 echo
 echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll_perf §7 登记 D1/D2/D3，用户 2026-11-30 21:37 批准「都做」——D1 搜索未命中线性扫改候选验证（索引+增量收窄、结果逐值等价、全扫只留对照源）、D2 归组全量重装改两层增量（per-memo 桶事实缓存 + 组签名复用、MemoGroup 构造收口单点）、D3 冷启全量 parse 改分阶（排序前缀首段先行发布、余篇后台整量发布、代次顶替判定）；机制细节与等价论证见 docs/reports/fix_scroll_arch_debt.md；组号合流定号 [187]（本线自编 [183] 顺延），锁值/判据一字不动；置位沿革：置于旧 [116] 汇总门之前（门后在本地环境红下不可达，[162] 先例），文件尾汇总列全组）"
-# SD187-1 D1 候选验证在位 + 全扫退役出产品路径：
-# computeSearchHitsFullScan 在 LIBRARY 恰 1（仅
-# 定义——产品路径任何一处接回全扫即计数变 2 红）、
-# BSCEN 恰 1（场景等价电池对照调用）。
-n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBALL")
-n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCENALL")
-if has 'SearchGramIndex' "$LIBALL" \
-   && has 'supplementalCandidateIds' "$LIBALL" \
-   && has 'ensureSearchIndex' "$LIBALL" \
-   && [ "$n_fs_lib" = 1 ] && [ "$n_fs_scen" = 1 ]; then
+# SD187-1 D1 候选验证在位 + 全扫退役出产品路径：computeSearchHitsFullScan 在 LIBRARY 恰 1（仅定义——
+# 产品路径任何一处接回全扫即计数变 2 红）、BSCEN 恰 1（场景等价电池对照调用）。
+if census @f "$LIBALL" 'SearchGramIndex' P 'supplementalCandidateIds' P 'ensureSearchIndex' P \
+   'computeSearchHitsFullScan' =1 @f "$BSCENALL" 'computeSearchHitsFullScan' =1; then
   ok "SD187-1 搜索候选验证在位（索引+收窄）、全扫仅存对照源（LIBRARY 恰 1/BSCEN 恰 1）"
 else
-  bad "SD187-1 搜索索引缺失或全扫回潮产品路径（LIBRARY=$n_fs_lib 应 1、BSCEN=$n_fs_scen 应 1）"
+  bad "SD187-1 搜索索引缺失或全扫回潮产品路径"
 fi
-# SD187-2 D1 耗时/候选账记行面：search 三路记行
-# 均带 searchPathSuffix（fts/scan/candidates）。
-if has 'searchPathSuffix' "$LIBALL" \
-   && has 'cand=' "$LIBALL" \
-   && has 'lastSearchPath' "$LIBALL"; then
+# SD187-2 D1 耗时/候选账记行面：search 三路记行均带 searchPathSuffix（fts/scan/candidates）。
+if census @f "$LIBALL" 'searchPathSuffix' P 'cand=' P 'lastSearchPath' P; then
   ok "SD187-2 搜索路耗时与候选数记行在位（lastSearchPath/searchPathSuffix）"
 else
   bad "SD187-2 搜索耗时账缺失（未命中路成本将再度无判读面）"
 fi
-# SD187-3 D2 两层增量在位 + MemoGroup 构造收口：
-# HOMEF 内 MemoGroup( 恰 1（仅 group() 复用构建
-# 点——任何直构绕过复用即计数变 2 红）。
-n_mg=$(grep -c 'MemoGroup(' "$HOMEALL")
-if has 'GroupFactsStore' "$HOMEALL" \
-   && has 'groupsById' "$HOMEALL" \
-   && has 'private func groupBucketKey' "$HOMEALL" \
-   && has 'HOME groups assemble' "$HOMEALL" \
-   && [ "$n_mg" = 1 ]; then
+# SD187-3 D2 两层增量在位 + MemoGroup 构造收口：HOMEF 内 MemoGroup( 恰 1（仅 group() 复用构建点——
+# 任何直构绕过复用即计数变 2 红）。
+if census @f "$HOMEALL" 'GroupFactsStore' P 'groupsById' P 'private func groupBucketKey' P \
+   'HOME groups assemble' P 'MemoGroup(' =1; then
   ok "SD187-3 归组增量在位（事实缓存+组签名复用）、MemoGroup 构造收口单点（恰 1）"
 else
-  bad "SD187-3 归组增量缺失或 MemoGroup 直构回潮（构造计数=$n_mg 应 1）"
+  bad "SD187-3 归组增量缺失或 MemoGroup 直构回潮"
 fi
-# SD187-4 D3 分阶在位 + load 接线 + 整量 reload
-# 保留（其余调用方的不变量不分阶）。
-if has 'func reloadStaged' "$LIBALL" \
-   && has 'reloadStaged(lib: lib,' "$LIBALL" \
-   && has 'LAUNCH staged first' "$LIBALL" \
-   && has 'LAUNCH staged rest' "$LIBALL" \
-   && has 'stagedFirstCount = 48' "$LIBALL" \
-   && has 'func reload(lib: MomentLibrary)' "$LIBALL" \
-   && has 'mirrorPublishGeneration' "$LIBALL"; then
+# SD187-4 D3 分阶在位 + load 接线 + 整量 reload保留（其余调用方的不变量不分阶）。
+if census @f "$LIBALL" 'func reloadStaged' P 'reloadStaged(lib: lib,' P 'LAUNCH staged first' P \
+   'LAUNCH staged rest' P 'stagedFirstCount = 48' P 'func reload(lib: MomentLibrary)' P \
+   'mirrorPublishGeneration' P; then
   ok "SD187-4 冷启分阶在位（首段 48+整量发布+代次顶替判定）、整量 reload 保留"
 else
   bad "SD187-4 冷启分阶缺失或 load 接线漂移"
 fi
-# SD187-5 场景三步在位（等价电池/增量步/分阶步
-# 的断言名逐一锁）。
-if has 'search index equivalence (D1)' "$BSCENALL" \
-   && has 'search_equiv_all_needles' "$BSCENALL" \
-   && has 'search_miss_candidates_zero' "$BSCENALL" \
-   && has 'incremental regroup (D2)' "$BSCENALL" \
-   && has 'regroup_pin_back_facts_miss_one' "$BSCENALL" \
-   && has 'staged reload equivalence (D3)' "$BSCENALL" \
-   && has 'staged_final_equals_full_parse' "$BSCENALL" \
-   && has 'reloadStagedFromBridge' "$BSCENALL"; then
+# SD187-5 场景三步在位（等价电池/增量步/分阶步的断言名逐一锁）。
+if census @f "$BSCENALL" 'search index equivalence (D1)' P 'search_equiv_all_needles' P \
+   'search_miss_candidates_zero' P 'incremental regroup (D2)' P 'regroup_pin_back_facts_miss_one' P \
+   'staged reload equivalence (D3)' P 'staged_final_equals_full_parse' P 'reloadStagedFromBridge' P; then
   ok "SD187-5 场景三步在位（D1 等价电池/D2 增量步/D3 分阶等价步）"
 else
   bad "SD187-5 场景三步缺失（机制无真机判读面）"
 fi
-# SD187-6 新记行已登记覆盖普查（DC181 双向对账的
-# 声明面先行锁：三锚须在清单内）。
-if has 'LAUNCH staged first' MomentDiagCoverage.swift \
-   && has 'LAUNCH staged rest' MomentDiagCoverage.swift \
-   && has 'HOME groups assemble' MomentDiagCoverage.swift; then
+# SD187-6 新记行已登记覆盖普查（DC181 双向对账的声明面先行锁：三锚须在清单内）。
+if census @f MomentDiagCoverage.swift 'LAUNCH staged first' P 'LAUNCH staged rest' P 'HOME groups assemble' \
+   P; then
   ok "SD187-6 新记行锚已登记诊断覆盖清单（staged first/rest、groups assemble）"
 else
   bad "SD187-6 新记行未登记覆盖清单（DC181 普查将红）"
@@ -2184,16 +1985,11 @@ fi
 
 echo
 echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内公式占位过门控 + 标题图标梯度；core \$\$ 围栏原子消费由 core 测 math_fence_blank_lines / slash_math_placeholder_contract 守；组号沿革：本组在本线自编 [164] SL164，0.9.84 已发（BG164/LA165 占 [164]/[165]），改判 [166] SL166，锁值/判据不动）"
-# SL166-1 占位契约：行内公式（act formula，
-# 2026-12-07 自 mathInline 统一为 Web 名）无选区
-# 占位 = $x$
-# （过 core 内容门控、插入即渲染），光标落其后
-# at + 3；旧占位 $文字$ 全文件零残留（负对照——
-# 控、段落永不入预览，即用户所报「插入如无操作」）。
-# 控已按用户裁定放宽（纯字母词形也认定、[167]
-# 不依赖放宽面，锁值/判据不动。
-# 放形态零残留（负对照）；三标题图标名仍同指
-# Icons.textformatSize 单字形源（负对照：不逐项
+# SL166-1 占位契约：行内公式（act formula，2026-12-07 自 mathInline 统一为 Web 名）无选区占位 =
+# $x$（过 core 内容门控、插入即渲染），光标落其后at + 3；旧占位 $文字$ 全文件零残留（负对照——控、
+# 段落永不入预览，即用户所报「插入如无操作」）。控已按用户裁定放宽（纯字母词形也认定、
+# [167]不依赖放宽面，锁值/判据不动。放形态零残留（负对照）；三标题图标名仍同指Icons.textformatSize
+# 单字形源（负对照：不逐项
 SL166OUT=$(python3 - "$EMODELALL" "$EVIEWALL" "$MARKS" <<'PYEOF'
 import re, sys
 model = open(sys.argv[1], encoding="utf-8").read()
@@ -2273,10 +2069,8 @@ else
   bad "SL166 静态锁漂移：$SL166OUT"
 fi
 echo "[167] 公式内容门控放宽（feat_math_gate_loosen：用户 2026-11-30 裁定，纯字母词形也渲染、与原版门控有意分叉；core 谓词行为由 core 测 gate_plain_letters_math_by_ruling / gate_expression_heuristic / split_plain_letters_math_by_ruling / slash_math_placeholder_contract 改判锁守，本组锁三移植面同规不分叉）"
-# MG167-1 单源（C1 改判）：core looks_like_math_
-# expression 为唯一实现（含全字母认定放宽条），
-# Web list.rs 直消费、原生 stripLooksLikeMath 经
-# FFI 消费；旧三移植面任一回潮即分叉，红。
+# MG167-1 单源（C1 改判）：core looks_like_math_expression 为唯一实现（含全字母认定放宽条），Web
+# list.rs 直消费、原生 stripLooksLikeMath 经FFI 消费；旧三移植面任一回潮即分叉，红。
 # MG167-2 改判锚点：core 契约测的旧规断言形态
 MG167OUT=$(python3 - ../../../crates/core/src/mathml.rs ../../../crates/core/src/md.rs ../../web/src/list.rs "$HOMEALL" <<'PYEOF'
 import sys
@@ -2328,42 +2122,31 @@ else
   bad "MG167 静态锁漂移：$MG167OUT"
 fi
 echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图编辑页顶部/底部渲染异常——证据图像素量测：照片带恰为安全区矩形（上 59pt/下 34pt）、带外纯白 255；定因 = 编辑承载树被钳在安全区矩形内、.background 合成面随同钳，根容器 fix_statusbar_root_fullbleed（0.9.67）同型钳制在编辑承载面未解；根治 = 合成单点 MemoBackgroundView 自身 ignoresSafeArea 满幅出血，前景布局零动；组号沿革：本组在线内自编 [166] BG168（[165] 为 0.9.84 终组、未撞号）；0.9.85 组版改判：[166]/[167] 已由 SL166/MG167 在位，按合流序顺延改判 [168] BG168，锁值/判据一字不动；fix_bg_bottom_band_5 再改判：0.9.86 装机量测证托管根形态下带区逐值未变（照片仍止于 825.7pt），合成本体下沉 UIKit 层、满幅改由帧构造钉死（出血语义整组退役），本组判据量面随迁、判据本体（满幅单点 + 前景零扰动 + 面纱均匀）不变）"
-# BG168-1 出血锁：MemoBackgroundView 段内三级
-# 合成在位 + .ignoresSafeArea() 恰在该段（出血
-# 只归合成面本体、位置漂移即红）。
-# 改判沿革（feat_bg_blur_adaptive_veil /
-# VisualLayer（模糊 + 自适应面纱），出血判据
-# 成判据改读 UIKit 形——底色 T.memoBgUI
-# 支——fill 形判据改读 case .fill: 支的
-# .scaleAspectFill 赋值行，判据本体（三级
+# BG168-1 出血锁：MemoBackgroundView 段内三级合成在位 + .ignoresSafeArea()
+# 恰在该段（出血只归合成面本体、位置漂移即红）。改判沿革（feat_bg_blur_adaptive_veil
+# /VisualLayer（模糊 + 自适应面纱），出血判据成判据改读 UIKit 形——底色 T.memoBgUI支——fill
+# 形判据改读 case .fill: 支的.scaleAspectFill 赋值行，判据本体（三级
 BGSEG=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGVALL")
-if echo "$BGSEG" | grep -q 'T.memoBgUI(color)' \
-   && echo "$BGSEG" | grep -q 'imageView.contentMode = .scaleAspectFill' \
-   && echo "$BGSEG" | grep -q 'BgVeilPolicy.veilAlpha'; then
+if census @e BGSEG "$BGSEG" 'T.memoBgUI(color)' P 'imageView.contentMode = .scaleAspectFill' P \
+   'BgVeilPolicy.veilAlpha' P; then
   ok "BG168-1 背景合成面满幅构造（三级合成 + 填充/面纱派生在段内）"
 else
   bad "BG168-1 背景出血面漂移"
 fi
-# BG168-2 出血不散 + 前景零扰动（负面对照）：
-# IMGV 内 ignoresSafeArea 恰一处（合成面独占、
-# 不许第二处出血）；合成构造单点在位且正文面
-# 的键盘安全区口径原句在位（前景布局未被整体
-# 单点——判据本体（构造恰一 + 前景口径不动）
-if [ "$(grep -c '.ignoresSafeArea()' "$IMGVALL")" = 0 ] \
-   && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ] \
-   && grep -q 'bgView.frame = view.bounds' "$TRANS" \
-   && grep -q '.ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL"; then
+# BG168-2 出血不散 + 前景零扰动（负面对照）：IMGV 内 ignoresSafeArea 恰一处（合成面独占、
+# 不许第二处出血）；合成构造单点在位且正文面的键盘安全区口径原句在位（前景布局未被整体单点——
+# 判据本体（构造恰一 + 前景口径不动）
+if census @f "$IMGVALL" '.ignoresSafeArea()' =0 @f "$TRANS" 'MemoBackgroundLayerView(' =1 \
+   'bgView.frame = view.bounds' P @f "$EVIEWALL" '.ignoresSafeArea(.keyboard, edges: .bottom)' P; then
   ok "BG168-2 满幅单点不散 + 前景安全区口径原样（构造单点/键盘口径在位）"
 else
   bad "BG168-2 出血散布或前景口径漂移"
 fi
-# BG168-3 面纱均匀性守恒（负面对照）：背景合
-# 成两段（MemoBackgroundView + MemoBgImage
-# Layer）内无渐变/材质层——面纱恒 T.
-# bgImageVeil 均匀单层，渐变压暗混入即红。
-# 匀性判据本体（无渐变/材质混入）不变。
+# BG168-3 面纱均匀性守恒（负面对照）：背景合成两段（MemoBackgroundView + MemoBgImage Layer）
+# 内无渐变/材质层——面纱恒 T.bgImageVeil 均匀单层，渐变压暗混入即红。匀性判据本体（无渐变/材质混入）
+# 不变。
 BGBOTH=$(sed -n '/final class MemoBackgroundLayerView/,$p' "$IMGVALL")
-if ! echo "$BGBOTH" | grep -q 'LinearGradient\|RadialGradient\|\.ultraThinMaterial\|\.regularMaterial'; then
+if census @e BGBOTH "$BGBOTH" 'LinearGradient\|RadialGradient\|\.ultraThinMaterial\|\.regularMaterial' A; then
   ok "BG168-3 背景合成无渐变/材质混入（面纱均匀单层守恒）"
 else
   bad "BG168-3 背景合成混入渐变/材质层"

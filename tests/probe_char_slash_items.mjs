@@ -244,11 +244,16 @@ for (const [act, re] of inlineCases) {
   await page.click('.slash-link-submit');
   await page.waitForTimeout(1100);
   const landed = await page.evaluate(([h, l]) => ({
-    host: document.querySelector(`[data-bid="${h}"]`)?.textContent,
+    // 链接 markdown 落宿段后该段转双态预览（.md-hit[data-bids]），
+    // 宿段 data-bid 元素随之消失——两形态都算落宿段
+    host: document.querySelector(`[data-bid="${h}"]`)?.textContent
+      ?? document.querySelector(`.md-hit[data-bids*="${h}"]`)?.textContent,
     label: document.querySelector(`[data-bid="${l}"]`)?.textContent,
+    href: document.querySelector(`.md-hit[data-bids*="${h}"] a`)?.getAttribute('href'),
   }), [host, lb]);
   ok('斜杠 link 提交把链接 markdown 落宿段（不落邻段）',
-    !!landed.host && landed.host.includes('[链接文字](https://example.com/y)')
+    !!landed.host && (landed.host.includes('[链接文字](https://example.com/y)')
+      || (landed.host.includes('链接文字') && landed.href === 'https://example.com/y'))
       && !landed.label.includes('链接文字'),
     JSON.stringify({ host, lb, landed }));
 }

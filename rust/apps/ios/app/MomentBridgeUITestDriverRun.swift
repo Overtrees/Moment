@@ -346,7 +346,8 @@ extension UITestDriver {
         if let ed = EditorSeatRegistry.shared
             .currentEditor,
            ed.item.id == ctx.fixtureId {
-            ed.slashBlockId = nil
+            ed.invalidateSlashSession(
+                reason: "driverReset")
             ed.linkFormBlockId = nil
             ed.focusMusicId = nil
         }

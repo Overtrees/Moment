@@ -105,6 +105,20 @@ fn soft_break_identity() {
 }
 
 #[test]
+fn sole_placeholder_br_reads_as_empty() {
+    // 浏览器把删空的块序列化为占位 <br>（逐字删空/选区删空
+    // 同形）：读回须为空文本节点，不以 "\n" 入模型落盘
+    // （probe_slash_anchor K5b 全选删空本段实证）。
+    assert_eq!(editor_html_to_inlines("<br>"), vec![plain("")]);
+    assert_eq!(editor_html_to_inlines("<br/>"), vec![plain("")]);
+    // 负对照：带文本的软换行（含首尾）与双 <br> 空行是真
+    // 内容，照常保留 \n，不被占位归一误吞。
+    assert_eq!(editor_html_to_inlines("首行<br>"), vec![plain("首行\n")]);
+    assert_eq!(editor_html_to_inlines("<br>次行"), vec![plain("\n次行")]);
+    assert_eq!(editor_html_to_inlines("<br><br>"), vec![plain("\n\n")]);
+}
+
+#[test]
 fn bool_marks_fold_to_literal() {
     let nodes = vec![
         text("粗", &["bold"]),

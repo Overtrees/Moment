@@ -300,7 +300,24 @@ try {
       !!document.querySelector('.editor-body .atomic[data-type], .editor-body .attachment-file'),
       null, { timeout: 15000 }).catch(() => {});
     await killAndReopen('ki-attach');
-    const { dom, store, memo } = await settled('ki-attach');
+    let { dom, store, memo } = await settled('ki-attach');
+    // 冷启对账异步回收孤儿（约 1s，负载下更久）：有界轮询
+    // 等附件键集与引用集收敛再断言，不以固定睡眠冒充收敛；
+    // 超时仍有孤儿由下方断言判红（真泄漏不掩盖）。
+    {
+      const t0 = Date.now();
+      while (Date.now() - t0 < 20000) {
+        const refs = new Set();
+        for (const m of store?.memos || []) {
+          for (const b of m.doc || []) if (b.attrs?.fileId) refs.add(String(b.attrs.fileId));
+        }
+        if ((store?.attKeys || []).every((k) => refs.has(String(k)))) break;
+        await page.waitForTimeout(500);
+        store = await readStore();
+        memo = store?.memos?.find((m) => m.id === 'ki-attach') ?? memo;
+        dom = await domState();
+      }
+    }
     const referenced = new Set();
     for (const m of store?.memos || []) {
       for (const b of m.doc || []) if (b.attrs?.fileId) referenced.add(String(b.attrs.fileId));
@@ -310,6 +327,34 @@ try {
     const danglingRefs = [...referenced].filter((k) => !attKeys.has(k));
     const attBlocks = (memo?.doc || []).filter((b) => b.attrs?.fileId).length;
     L(`  ④ 分支：附件块=${attBlocks} 附件库键=${attKeys.size} domAtt=${dom.attDom}`);
+    if (orphanFiles.length) {
+      const diag = await page.evaluate(() => {
+        try {
+          return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]')
+            .filter((l) => /ATTACH|reconcile|SQLITE/.test(l)).slice(-12);
+        } catch { return []; }
+      }).catch(() => []);
+      for (const l of diag) L('  ④ Diag', l);
+      const dump = await page.evaluate((orphan) => new Promise((resolve) => {
+        const req = indexedDB.open('moment-web');
+        req.onsuccess = () => {
+          const db = req.result; const names = [...db.objectStoreNames];
+          const tx = db.transaction(names, 'readonly');
+          const out = {};
+          let pending = names.length;
+          for (const n of names) {
+            const g = tx.objectStore(n).getAll();
+            g.onsuccess = () => {
+              out[n] = JSON.stringify(g.result).includes(orphan);
+              if (--pending === 0) resolve(out);
+            };
+            g.onerror = () => { out[n] = 'err'; if (--pending === 0) resolve(out); };
+          }
+        };
+        req.onerror = () => resolve(null);
+      }), orphanFiles[0]).catch(() => null);
+      L('  ④ orphan in IDB stores', JSON.stringify(dump));
+    }
     ok('④ 无孤儿文件（附件库键 ⊆ 篇目引用）', orphanFiles.length === 0, orphanFiles.join(','));
     ok('④ 无悬空引用（篇目引用 ⊆ 附件库键）', danglingRefs.length === 0, danglingRefs.join(','));
     ok('④ DOM 附件呈现与存储附件块一致', dom.attDom >= attBlocks && (attBlocks === 0 ? dom.attDom === 0 : dom.attDom >= 1),

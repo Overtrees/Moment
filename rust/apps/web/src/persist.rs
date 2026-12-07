@@ -3554,8 +3554,10 @@ mod sqlite {
             crate::diag::log(
                 "SQLITE",
                 &format!(
-                    "attach reconcile ok atts={} setfp={fp:016x}{deferred_note}",
-                    actual.len()
+                    "attach reconcile ok atts={} refs={} manifest={} setfp={fp:016x}{deferred_note}",
+                    actual.len(),
+                    snap.referenced.len(),
+                    snap.manifest_keys.len()
                 ),
             );
             clear_attach_dirty("attach reconcile converged").await;

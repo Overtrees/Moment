@@ -61,4 +61,4 @@
 
 - **proven**：瓦退役零残留（grep + §23 锁 + 负对照）、操作条呈现门/形态/路由（源码锁 + tree 真 tap 全程）、块清单恒等与尾附序（IDB 落盘回读实测）、空态入口与消费链未动（同链同 op + §23 复位锁全绿）。
 - **口径注记**：回归为 tree Chromium 口径，真机 WebKit 终判归下批部署后主线复测面（与既往 Web 批同规）。
-- **部署待主线合并**：本分支与补丁债批五同为 Web 待合并面，合并时注意文件交叠——本线动 `rust/apps/web/src/blocks.rs`、`rust/apps/web/src/editor/js/editor.js`、`rust/apps/web/styles/editor.css`、`scripts/verify_rustweb.sh`、新增 `tests/probe_gallery_add_bar.mjs`；批五若同动 editor.css/verify § 面，按合并对账口径逐项核（§23 已改判、--media-gap 消费基数已变 3）。
+- **部署待主线合并**：本分支与补丁债批五同为 Web 待合并面，合并时注意文件交叠——本线动 `rust/apps/web/src/blocks.rs`、`rust/apps/web/src/editor/js/（W1 六拆，时为 editor.js）`、`rust/apps/web/styles/editor.css`、`scripts/verify_rustweb.sh`、新增 `tests/probe_gallery_add_bar.mjs`；批五若同动 editor.css/verify § 面，按合并对账口径逐项核（§23 已改判、--media-gap 消费基数已变 3）。
