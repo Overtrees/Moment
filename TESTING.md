@@ -320,6 +320,16 @@ probe_undo_granularity。
 
 ## 三、探针与桥景纪律
 
+### harness 共享（2026-12-08）
+
+新探针断言计数与 zip 夹具走 `tests/lib/harness.mjs`
+单源（`makeChecker` 的 ok/L/fails + `zipStore/crc32`），
+启动走 `tests/lib/launch.mjs`；不再逐支复制 ok/fails/
+zipStore。存量同形 69 支已迁移、断言语义不变，异构
+形态存量保留原样分批迁移。iOS census 普查引擎单源
+`rust/apps/ios/app/verify_ios_census.py`（常驻进程 +
+文件/正则缓存，判据与原内嵌版逐字等价）。
+
 ### 探针就绪门（Web 探针起手纪律）
 
 首交互**禁固定睡眠**：导航后开屏覆盖窗约 1.5 秒、退场
