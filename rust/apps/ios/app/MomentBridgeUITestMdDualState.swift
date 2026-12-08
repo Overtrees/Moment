@@ -765,13 +765,14 @@ enum UITestScenarioMdDualState {
                     done(out)
                 }
             },
-            // ── §5.9①：含公式段回车走 commit、
-            // 未闭合 $ 不被补闭合（DelimClose 退
-            // 役负对照：文本逐字不变、无拆段、
-            // 无 delim 记行）。
+            // ── 公式回车改判（2026-12-08 用户裁
+            // 定）：含公式段非空行回车续行留编
+            // 辑态、空行回车才提交转渲染；未闭
+            // 合 $ 不被补闭合（无拆段、无 delim
+            // 记行）。
             UITestStep(
                 kind: "invoke",
-                label: "math para enter commits literally") {
+                label: "math para enter newline then empty commits") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let ed = UITestShared
@@ -812,19 +813,33 @@ enum UITestScenarioMdDualState {
                             done(out)
                             return
                         }
+                        // 首回车：非空行续行，仍
+                        // 编辑态、文本尾加换行。
                         ctx.poll(timeoutMs: 5000) {
-                            ed.isMdPreview(block)
-                        } done: { back in
+                            block.text.hasSuffix("\n")
+                                && ed.isMdEditing(block)
+                        } done: { continued in
                             out.assertions.append(a(
-                                "committed",
+                                "enter_continues_line",
+                                continued,
+                                "editing+newline",
+                                block.text))
+                            // 空行再回车：提交转渲染。
+                            UITestShared.sendEnter(
+                                ctx, ed, block) { _ in
+                            ctx.poll(timeoutMs: 5000) {
+                                ed.isMdPreview(block)
+                            } done: { back in
+                            out.assertions.append(a(
+                                "empty_line_commits",
                                 back, "preview",
                                 "editing="
                                     + "\(ed.editingBlockId ?? "nil")"))
                             out.assertions.append(a(
                                 "text_literal_unchanged",
                                 block.text
-                                    == "$x$ 与 $y",
-                                "$x$ 与 $y", block.text))
+                                    == "$x$ 与 $y\n",
+                                "$x$ 与 $y\\n", block.text))
                             out.assertions.append(a(
                                 "no_split",
                                 ed.blocks.count
@@ -841,6 +856,8 @@ enum UITestScenarioMdDualState {
                             out.ok = out.assertions
                                 .allSatisfy { $0.pass }
                             done(out)
+                            }
+                            }
                         }
                     }
                 }

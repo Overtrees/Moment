@@ -1711,11 +1711,14 @@ pub(super) fn md_kind_name(plain: &str) -> &'static str {
         Some(crate::blocks::MdKind::Divider) => "divider",
         Some(crate::blocks::MdKind::Table { .. }) => "table",
         Some(crate::blocks::MdKind::Rich(_)) => {
-            // 块级公式 `$$…$$` 与代码围栏同走空行提交 /
-            // 非空续行（editor.js mdEnterRoute kind=code），
-            // 避免归 rich 后回车即整块提交、无法多行编辑。
-            if is_math_block_source(plain) {
-                "code"
+            // 公式（块级 `$$…$$` 与含行内公式段）回车
+            // 续行、空行才提交（用户 2026-12-08 改判，
+            // 与代码同规）：kind=formula，桥
+            // mdEnterRoute 据此走 newline/commit 分界。
+            if is_math_block_source(plain)
+                || moment_core::has_math_syntax(plain)
+            {
+                "formula"
             } else {
                 "rich"
             }

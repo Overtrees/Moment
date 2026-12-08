@@ -334,9 +334,10 @@ extension EditorModel {
         let route: MdEnterRoute
         let name: String
         switch kind {
-        case "code":
-            // 代码：空行（去空白后为空）回车 =
-            // 提交；非空行回车 = 原生续行。
+        case "code", "formula":
+            // 代码/公式（2026-12-08 公式改判双端
+            // 同规）：空行回车 = 提交转渲染；
+            // 非空行回车 = 原生续行。
             if caretLine.trimmingCharacters(
                 in: .whitespaces).isEmpty {
                 route = .commit
