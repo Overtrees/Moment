@@ -2875,166 +2875,11 @@ async fn attach_one(
     diag::log("EDIT", &format!("attach {fid} {name} {mime} {}B", bytes.len()));
 }
 
-/// MD 预览态任务勾选翻转（对齐 iOS `toggleMdTaskItem`）：
-/// 在源文本中按解析树先序找到第 `ordinal` 个任务标记
-/// （`[ ]` ↔ `[x]`/`[X]`），只改标记字符一位；围栏
-/// （``` / ~~~）与块级 `$$` 区内的伪任务行不计。返回
-/// 新文本；序号越界或非任务源返回 None。
-pub(super) fn md_toggle_task_text(text: &str, ordinal: usize) -> Option<String> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut seen: isize = -1;
-    let mut flip_at: Option<usize> = None;
-    let mut pos = 0usize;
-    let mut fence: Option<(char, usize)> = None;
-    let mut in_math = false;
-    let mut block_boundary = true;
-    for line in text.split('\n') {
-        let (inner, _used) = quote_stripped(line);
-        let t = inner.trim();
-        if let Some((ch, n)) = fence {
-            let only = !t.is_empty() && t.chars().all(|c| c == ch);
-            if only && t.chars().count() >= n {
-                fence = None;
-            }
-            block_boundary = true;
-            pos += line.chars().count() + 1;
-            continue;
-        }
-        if in_math {
-            if t == "$$" {
-                in_math = false;
-            }
-            block_boundary = true;
-            pos += line.chars().count() + 1;
-            continue;
-        }
-        if t.starts_with("```") || t.starts_with("~~~") {
-            let ch = t.chars().next().unwrap_or('`');
-            let n = t.chars().take_while(|c| *c == ch).count();
-            let rest: String = t.chars().skip(n).collect();
-            let close = ch.to_string().repeat(n);
-            if !rest.contains(&close) {
-                fence = Some((ch, n));
-            }
-            block_boundary = true;
-            pos += line.chars().count() + 1;
-            continue;
-        }
-        if t.starts_with("$$") {
-            if !(t.ends_with("$$") && t.chars().count() > 2) {
-                in_math = true;
-            }
-            block_boundary = true;
-            pos += line.chars().count() + 1;
-            continue;
-        }
-        if let Some(off) = task_marker_offset(line, block_boundary) {
-            seen += 1;
-            if seen as usize == ordinal {
-                flip_at = Some(pos + off);
-                break;
-            }
-        }
-        block_boundary = is_block_boundary_line(line);
-        pos += line.chars().count() + 1;
-    }
-    let at = flip_at?;
-    if at >= chars.len() {
-        return None;
-    }
-    let mut cs = chars;
-    cs[at] = if cs[at] == ' ' { 'x' } else { ' ' };
-    Some(cs.into_iter().collect())
-}
-
-/// 引用前缀剥离：逐层剥「空格* + > + 可选一空格」。
-fn quote_stripped(line: &str) -> (String, usize) {
-    let cs: Vec<char> = line.chars().collect();
-    let mut i = 0usize;
-    let mut stripped = false;
-    loop {
-        let mut j = i;
-        while j < cs.len() && cs[j] == ' ' {
-            j += 1;
-        }
-        if j >= cs.len() || cs[j] != '>' {
-            break;
-        }
-        j += 1;
-        if j < cs.len() && cs[j] == ' ' {
-            j += 1;
-        }
-        i = j;
-        stripped = true;
-    }
-    if !stripped {
-        return (line.to_string(), 0);
-    }
-    (cs[i..].iter().collect(), i)
-}
-
-/// 任务行勾选字符在行内的字符偏移；非任务行 None。
-fn task_marker_offset(line: &str, ordered_at_boundary: bool) -> Option<usize> {
-    let (inner, used) = quote_stripped(line);
-    let cs: Vec<char> = inner.chars().collect();
-    let mut i = 0usize;
-    while i < cs.len() && cs[i] == ' ' {
-        i += 1;
-    }
-    if i > 3 {
-        return None;
-    }
-    let mut content: isize = -1;
-    if i < cs.len() && matches!(cs[i], '-' | '*' | '+') {
-        if i + 1 < cs.len() && (cs[i + 1] == ' ' || cs[i + 1] == '\t') {
-            content = (i + 2) as isize;
-        }
-    } else {
-        let mut d = i;
-        while d < cs.len() && cs[d].is_ascii_digit() {
-            d += 1;
-        }
-        if d > i
-            && d - i <= 9
-            && d + 1 < cs.len()
-            && (cs[d] == '.' || cs[d] == ')')
-            && (cs[d + 1] == ' ' || cs[d + 1] == '\t')
-        {
-            let num: usize = cs[i..d].iter().collect::<String>().parse().unwrap_or(0);
-            if num == 1 || ordered_at_boundary {
-                content = (d + 2) as isize;
-            }
-        }
-    }
-    if content < 0 {
-        return None;
-    }
-    let content = content as usize;
-    let rest: Vec<char> = cs[content..].to_vec();
-    // 标准 `[ ] ` / `[x] `；亦认 `]` 后无空格的存量
-    // （编辑态涂装/同步偶发 `- [ ]正文`）。
-    for pat in ["[ ] ", "[x] ", "[X] ", "[ ]", "[x]", "[X]"] {
-        let p: Vec<char> = pat.chars().collect();
-        if rest.len() >= p.len() && rest[..p.len()] == p[..] {
-            return Some(used + content + 1);
-        }
-    }
-    None
-}
-
-fn is_block_boundary_line(line: &str) -> bool {
-    let t = line.trim();
-    t.is_empty()
-        || t.starts_with('#')
-        || t.starts_with('>')
-        || t.starts_with("```")
-        || t.starts_with("~~~")
-        || t.starts_with("$$")
-        || (t.len() >= 3 && t.chars().all(|c| c == '-'))
-}
-
 /// 在文档中翻转 MD 段落块的第 ordinal 个任务勾选；
 /// 成功返回 true（已写回 doc）。保持预览态（不置 md_edit）。
+/// 纯文本翻转走 core 单源 `md_toggle_task`（A5 下沉，
+/// 本地扫描副本已删）；Diag done 取翻转项本身勾选态
+/// （旧口径为全文任一 `[x]` 在场，多任务时误报）。
 pub(super) fn op_md_toggle_task(
     doc: &mut Signal<Vec<Node>>,
     bid: &str,
@@ -3046,16 +2891,16 @@ pub(super) fn op_md_toggle_task(
         return false;
     };
     let plain = node_at(&d, loc).plain_text();
-    let Some(new_text) = md_toggle_task_text(&plain, ordinal) else {
+    let Some(out) = moment_core::md_toggle_task(&plain, ordinal) else {
         diag::log(
             "EDIT",
             &format!("md task toggle {bid} ord={ordinal} miss"),
         );
         return false;
     };
-    let done = new_text.contains("[x]") || new_text.contains("[X]");
+    let done = out.done;
     let n = node_at_mut(&mut d, loc);
-    n.children = Some(vec![text_node(&new_text)]);
+    n.children = Some(vec![text_node(&out.text)]);
     doc.set(d);
     diag::log(
         "EDIT",
@@ -3266,20 +3111,6 @@ mod md_bistate_tests {
         let map = serde_json::json!({ "b1": "甲<b>乙</b>" });
         apply_sync_map(&mut doc, &map.to_string());
         assert_eq!(doc[0].plain_text(), "甲**乙**");
-    }
-
-    #[test]
-    fn md_toggle_task_basic_and_fence_skip() {
-        let out = md_toggle_task_text("- [ ] 买菜", 0).unwrap();
-        assert_eq!(out, "- [x] 买菜");
-        let out = md_toggle_task_text(&out, 0).unwrap();
-        assert_eq!(out, "- [ ] 买菜");
-        let src = "- [ ] 甲\n```\n- [ ] 伪\n```\n- [ ] 乙";
-        let out = md_toggle_task_text(src, 1).unwrap();
-        assert_eq!(out, "- [ ] 甲\n```\n- [ ] 伪\n```\n- [x] 乙");
-        assert!(md_toggle_task_text("- 普通", 0).is_none());
-        let out = md_toggle_task_text("- [ ]探针", 0).unwrap();
-        assert_eq!(out, "- [x]探针");
     }
 
     #[test]

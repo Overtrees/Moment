@@ -476,6 +476,11 @@ RustBuffer uniffi_moment_ffi_fn_func_md_link_text(RustBuffer text, RustCallStatu
 RustBuffer uniffi_moment_ffi_fn_func_md_parse_json(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_TOGGLE_TASK_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_TOGGLE_TASK_JSON
+RustBuffer uniffi_moment_ffi_fn_func_md_toggle_task_json(RustBuffer text, uint32_t ordinal, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
 RustBuffer uniffi_moment_ffi_fn_func_md_url(RustBuffer value, RustCallStatus *_Nonnull out_status
@@ -925,6 +930,12 @@ uint16_t uniffi_moment_ffi_checksum_func_md_link_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_PARSE_JSON
 uint16_t uniffi_moment_ffi_checksum_func_md_parse_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_TOGGLE_TASK_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_TOGGLE_TASK_JSON
+uint16_t uniffi_moment_ffi_checksum_func_md_toggle_task_json(void
     
 );
 #endif

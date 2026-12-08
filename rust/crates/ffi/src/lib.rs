@@ -759,6 +759,28 @@ pub fn md_heading_escape(title: String) -> String {
     moment_core::md_heading_escape(&title)
 }
 
+/// MD 任务勾选翻转单源直出（Phase 3b A5）：core
+/// md_toggle_task 为唯一实现，结果序列化为 JSON
+/// 对象 {"text":string,"flipAt":number,"done":
+/// bool}（flipAt 为翻转字符的标量偏移）；序号越
+/// 界或非任务源回 None。围栏跳过、序号与勾选字
+/// 符口径以 core 解析原语为准，原生层只做 runs
+/// 同位改写与 Diag 适配。
+#[uniffi::export]
+pub fn md_toggle_task_json(
+    text: String,
+    ordinal: u32,
+) -> Option<String> {
+    let out =
+        moment_core::md_toggle_task(&text, ordinal as usize)?;
+    serde_json::to_string(&serde_json::json!({
+        "text": out.text,
+        "flipAt": out.flip_at,
+        "done": out.done,
+    }))
+    .ok()
+}
+
 /// 附件判图单源直出（Phase 3 A7）：core
 /// att_is_image 为唯一实现——mime_type 非空以其为
 /// 准（image/ 开头即图、非图否决），缺失/空回落
@@ -1471,6 +1493,64 @@ mod tests {
             ),
             None
         );
+    #[test]
+    fn md_toggle_task_ffi_contract() {
+        // Phase 3b A5 契约锁：FFI 面逐值 == core 面
+        // （防 FFI 层加第二份扫描/预处理分叉），正/负
+        // 对照锁分叉裁定例（无空格任务计入、有序续
+        // 项逐项计、围栏内伪任务不计、miss 回 None）。
+        for (text, ordinal) in [
+            ("- [ ] 买菜", 0u32),
+            ("- [ ]探针", 0),
+            ("1. [ ] 甲\n2. [ ] 乙", 1),
+            ("```\n- [ ] 伪\n```\n- [ ] 真", 0),
+            ("> - [X] 甲", 0),
+            ("- 普通", 0),
+            ("- [ ] 甲", 5),
+        ] {
+            let ffi = super::md_toggle_task_json(
+                text.into(),
+                ordinal,
+            );
+            let core = moment_core::md_toggle_task(
+                text,
+                ordinal as usize,
+            );
+            match (ffi, core) {
+                (None, None) => {}
+                (Some(json), Some(out)) => {
+                    let v: serde_json::Value =
+                        serde_json::from_str(&json).unwrap();
+                    assert_eq!(v["text"], out.text, "{text}");
+                    assert_eq!(
+                        v["flipAt"].as_u64().unwrap(),
+                        out.flip_at as u64,
+                        "{text}"
+                    );
+                    assert_eq!(v["done"], out.done, "{text}");
+                }
+                (ffi, core) => panic!(
+                    "FFI/core 分叉 {text} ord={ordinal}: \
+                     ffi={ffi:?} core={core:?}"
+                ),
+            }
+        }
+        // 裁定例逐字锚（不只与 core 自比）。
+        let v: serde_json::Value = serde_json::from_str(
+            &super::md_toggle_task_json(
+                "1. [ ] 甲\n2. [ ] 乙".into(),
+                1,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(v["text"], "1. [ ] 甲\n2. [x] 乙");
+        assert_eq!(v["done"], true);
+        assert!(super::md_toggle_task_json(
+            "- [] 甲".into(),
+            0
+        )
+        .is_none());
     }
 
     #[test]
@@ -1502,6 +1582,9 @@ mod tests {
         // 本体 Web 仍消费）与阶段 0 自检链（生产与
         // Bridge 零调用）两条，合计 33 项，其余逐值
         // 不变（bindgen 重生实证）。
+        // 2026-12-08 Phase 3b A5 任务翻转下沉：新增
+        // md_toggle_task_json 一条，合计 57 项，其余
+        // 56 项逐值不变（bindgen 重生实证）。
         // 2026-12-07 Phase 4 消融合流：新增回收四函
         // 数（recycle_commit_verdict/latest_id/
         // registration_order/autopurge_plan；格式化
@@ -1517,6 +1600,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_is_block_preview(), 52026);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_toggle_task_json(), 8607);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_specs_json(), 61043);
