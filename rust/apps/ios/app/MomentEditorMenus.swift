@@ -228,12 +228,18 @@ extension EditorView {
             let belowTop = anchored
                 ? editor.slashAnchorBottomY + 10
                 : top + bh + 10
-            let flipped = belowTop + hRaw > viewH - 12
+            // 可见底界认键盘顶（kbHeight 单源）：
+            // 旧口径按满屏 viewH 判翻，面板下半截
+            // 沉到键盘后被截断且下部锚点不翻转
+            // （模拟器量测：面板底延至键盘下）。
+            let visBottom = ui.kbVisible
+                ? viewH - ui.kbHeight : viewH
+            let flipped = belowTop + hRaw > visBottom - 12
             let panelTop = flipped
                 ? max(12, anchorTop - 10 - hRaw) : belowTop
             let maxH = flipped
                 ? min(320, max(anchorTop - 10 - 12, 120))
-                : min(320, viewH - panelTop - 16)
+                : min(320, visBottom - panelTop - 16)
             let h = max(min(hRaw, maxH), 0)
             Group {
                 if editor.linkFormBlockId != nil {
@@ -263,7 +269,12 @@ extension EditorView {
                     + panelW / 2,
                 y: panelTop + h / 2)
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        // 锚 Y 为窗口系：本层须满屏忽略上下安全
+        // 区，geo 原点才与窗口系重合；只忽略键盘
+        // 时 geo 原点下移顶安全区（约 56），面板
+        // 整体下偏同量（模拟器量测触发行下 66
+        // 而非设计 10）。
+        .ignoresSafeArea(.all, edges: [.top, .bottom])
         .transition(.opacity)
     }
 
@@ -706,13 +717,15 @@ extension EditorView {
     /// 主层以 kbVisible 把关）。
     /// 停靠：底距认 EditorUI.kbHeight（键盘通知
     /// end 帧真高，与 kbVisible 同一单点喂入），
-    /// 条底 = 键盘顶 + 6；层帧显式满幅（Spacer
-    /// 顶底定位有据）。本层必须忽略键盘安全区
-    /// ——宿主 ZStack 默认把键盘计入 bottom
-    /// inset，若再叠 kbHeight 会双计、条顶到
-    /// 页眉带（见 diag_ios_editor_toolbar_dock_
-    /// 20261206）；contentArea 已单独免疫，条
-    /// 须自身免疫才能让 kbHeight 按满屏语义生效。
+    /// 胶囊外框底边紧贴键盘顶（间距 ≤1，用户
+    /// 2026-12-08 裁定；选中态套用条同层同口
+    /// 径）；层帧显式满幅（Spacer 顶底定位有
+    /// 据）。本层必须忽略键盘与容器底安全区
+    /// ——kbHeight 帧高已含主屏指示条区，宿主
+    /// ZStack 若再计容器 bottom inset（34）会
+    /// 双计、胶囊距键盘约 40（模拟器量测实
+    /// 证）；contentArea 已单独免疫，条须自身
+    /// 双免疫才能让 kbHeight 按满屏语义生效。
     var mdBarLayer: some View {
         Group {
             if editor.slashBlockId == nil,
@@ -804,10 +817,10 @@ extension EditorView {
                 }
                 .frame(maxWidth: .infinity,
                        maxHeight: .infinity)
-                .padding(.bottom, ui.kbHeight + 6)
+                .padding(.bottom, ui.kbHeight + 1)
             }
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .ignoresSafeArea(.all, edges: .bottom)
     }
 
 }

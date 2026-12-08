@@ -18,6 +18,9 @@ extension EditorModel {
                      caretX: CGFloat? = nil,
                      caretLineTop: CGFloat? = nil,
                      caretLineBottom: CGFloat? = nil) {
+        if let caretLineBottom {
+            caretWinBottom = caretLineBottom
+        }
         // 浏览模式（入口③）：面板无 token 开启时
         // 触发块跳过 token 重判（打字不关面板、
         // 查询恒空）；焦点/打字已移他块则旧会话

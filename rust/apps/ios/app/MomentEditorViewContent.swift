@@ -16,6 +16,7 @@ extension EditorView {
         if ui.wide {
             wideColumns
         } else {
+        ScrollViewReader { proxy in
         ScrollView {
             // 行间空白由 gapHotZone 显式承载（spacing 0 +
             // 行尾 6pt 热区）：视觉总高与原 spacing 6 逐点
@@ -31,6 +32,7 @@ extension EditorView {
                         .enumerated()), id: \.element.key) {
                     _, unit in
                     rowView(unit)
+                        .id(unit.key)
                         // 首块可见量测记点（量测口径
                         // 统一批）：首达行 onAppear 记
                         // 戳、模型内首达为准。
@@ -41,6 +43,7 @@ extension EditorView {
                         .padding(.bottom, 6)
                 }
                 focusHotZone(slice: editor.blocks)
+                    .id("caret-scroll-bottom")
                 backlinksSection
                     .padding(.top, 6)
             }
@@ -72,6 +75,45 @@ extension EditorView {
         }
         .coordinateSpace(name: "editorScroll")
         .scrollDismissesKeyboard(.interactively)
+        // 滚动跟随光标（模拟器对比实证缺失：连续
+        // 回车新行沉到胶囊/键盘后、视图不滚）：
+        // 焦点块/编辑块/总字数变化即最小滚动使
+        // 光标所在行可见（anchor nil = 仅不可见
+        // 时滚，kbPad 底距保证可见区在键盘上）。
+        .onChange(of: caretScrollSig) { _ in
+            guard ui.kbVisible,
+                  let key = caretRowKey,
+                  let bid = editor.editingBlockId
+                    ?? editor.focusBlockId,
+                  let blk = editor.blocks.first(where: {
+                      $0.id == bid
+                  }) else { return }
+            // 视口对键盘免疫、满高：anchor nil 按满
+            // 高判可见会误判被键盘遮挡行为可见
+            // （模拟器复验仍不滚）。仅当光标行底越
+            // 过胶囊顶（键盘顶 − 胶囊高 32 − 余量
+            // 8）才滚，锚点取胶囊顶在视口的相对位
+            // 置，使行底停在胶囊上方。
+            let kbTop = ui.viewH - ui.kbHeight
+            guard editor.caretWinBottom > kbTop - 40
+            else { return }
+            let anchorY = ui.viewH > 0
+                ? max(0.1, (kbTop - 40) / ui.viewH)
+                : 0.6
+            DiagLog.shared.log(.trace,
+                "EDIT caret scroll key=\(key) "
+                + "rowBottom=\(Int(editor.caretWinBottom)) "
+                + "kbTop=\(Int(kbTop))")
+            withAnimation(.easeOut(duration: 0.2)) {
+                // 锚内容底标记而非整游程行：游程含
+                // 全部行时按行锚只跟上约 1/3（模拟
+                // 器量测），底标记为 1pt 级落点。
+                proxy.scrollTo(
+                    "caret-scroll-bottom",
+                    anchor: UnitPoint(x: 0.5, y: anchorY))
+            }
+        }
+        }
         }
         }
         // 背景不在本树（fix_bg_bottom_edge 承载重
@@ -97,6 +139,41 @@ extension EditorView {
     func rowUnits(for slice: [BlockState])
         -> [RunFormation.Unit] {
         RunFormation.units(for: slice, editor: editor)
+    }
+
+    /// 滚动跟随签名：焦点/编辑块 + 块数 + 总
+    /// 字数（同块内回车拆行字数不变、块数变；
+    /// 同块续打字数变）。
+    var caretScrollSig: String {
+        let chars = editor.blocks.reduce(0) {
+            $0 + $1.text.count
+        }
+        return "\(editor.focusBlockId ?? "")|"
+            + "\(editor.editingBlockId ?? "")|"
+            + "\(editor.blocks.count)|\(chars)|"
+            + "\(Int(editor.caretWinBottom))"
+    }
+
+    /// 光标所在行单元键（scrollTo 锚）。
+    var caretRowKey: String? {
+        guard let bid = editor.editingBlockId
+            ?? editor.focusBlockId else { return nil }
+        for unit in rowUnits(for: editor.blocks) {
+            switch unit {
+            case .run(let blocks)
+                where blocks.contains(where: {
+                    $0.id == bid
+                }):
+                return unit.key
+            case .listRun(let host) where host.id == bid:
+                return unit.key
+            case .single(let block) where block.id == bid:
+                return unit.key
+            default:
+                continue
+            }
+        }
+        return nil
     }
 
     @ViewBuilder
