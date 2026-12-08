@@ -288,6 +288,7 @@ enum DiagCoverage {
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
                        "EDIT hashtag commit-form",
+                       "EDIT hashtag preview-kind",
                        "EDIT inline mark",
                        "EDIT focus begin",
                        "EDIT sel run veto",
@@ -297,7 +298,7 @@ enum DiagCoverage {
                        "EDIT run reload-skip",
                        "EDIT run layout",
                        "EDIT bgsheet derive"],
-            decisionNote: "游程呈现链（fix_run_decor_carrier 改判）：模型 op（split/merge/insert/exit/toggle/span）与收敛门共用呈现单点 presentFromModel——op 记行（EDIT split / EDIT slash / EDIT todo toggle）后必有 EDIT run present <reason> 同拍落账，present 缺失 = 呈现断（miss 行 = 锚无协调器、deferred=composing = 组字挡回待收敛网）；成员集自模型真值解析（fix_run_present_residuals_20261205 F-1）：present 重建前 EDIT run members resolve a->b 定缓存 struct 陈旧成员已被回填（split 拍必有 1->2、present split members=2 为收敛真值）；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory（契约三参签名修通后）→ EDIT run decor draw 定工厂与绘制达位；标签涂装（HT236 改判为纯属性蓝字、胶囊绘制面退役）：EDIT hashtag form / EDIT hashtag tags / EDIT hashtag derive 定成形与刷新段数达位（pilldraw 行随绘制面退役、改判血统 fix_native_123_verdicts_20261205 件 2）；拾起捕获 EDIT drag snap 的 box/img 双尺寸 + px 墨量定捕获面（ok=0 why=blank = 片段直绘未出墨）；MD 悬浮条（0.9.125 恢复悬浮形态、附件条退役）：EDIT kb visible 行（携键盘真高 h）定条的显隐与停靠同源达位（缺行 = 通知喂入断、条无从挂载/停靠）、完成收口仍 EDIT donecapsule done 单点（EditorModel.finishEditingSession）。桥检测 = scenario:hashtag_pill_roundtrip + scenario:enter_split + diag:EDIT run present / EDIT run frag / EDIT hashtag tags",
+            decisionNote: "游程呈现链（fix_run_decor_carrier 改判）：模型 op（split/merge/insert/exit/toggle/span）与收敛门共用呈现单点 presentFromModel——op 记行（EDIT split / EDIT slash / EDIT todo toggle）后必有 EDIT run present <reason> 同拍落账，present 缺失 = 呈现断（miss 行 = 锚无协调器、deferred=composing = 组字挡回待收敛网）；成员集自模型真值解析（fix_run_present_residuals_20261205 F-1）：present 重建前 EDIT run members resolve a->b 定缓存 struct 陈旧成员已被回填（split 拍必有 1->2、present split members=2 为收敛真值）；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory（契约三参签名修通后）→ EDIT run decor draw 定工厂与绘制达位；标签涂装（HT236 改判为纯属性蓝字、胶囊绘制面退役）：EDIT hashtag form / EDIT hashtag tags / EDIT hashtag derive 定成形与刷新段数达位（pilldraw 行随绘制面退役、改判血统 fix_native_123_verdicts_20261205 件 2）；含标签段失焦转预览（fix3 改判）：EDIT hashtag preview-kind（有效分类改判 rich）→ EDIT md leave → EDIT hashtag preview-paint（预览涂装达位）三行成链，缺环即断点；拾起捕获 EDIT drag snap 的 box/img 双尺寸 + px 墨量定捕获面（ok=0 why=blank = 片段直绘未出墨）；MD 悬浮条（0.9.125 恢复悬浮形态、附件条退役）：EDIT kb visible 行（携键盘真高 h）定条的显隐与停靠同源达位（缺行 = 通知喂入断、条无从挂载/停靠）、完成收口仍 EDIT donecapsule done 单点（EditorModel.finishEditingSession）。桥检测 = scenario:hashtag_pill_roundtrip + scenario:enter_split + diag:EDIT run present / EDIT run frag / EDIT hashtag tags",
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
@@ -342,11 +343,13 @@ enum DiagCoverage {
                       "MATH inline failed",
                       "MATH jsc init",
                       "MD textgroup attach",
-                      "EDIT typing inherit"],
+                      "EDIT typing inherit",
+                      "EDIT hashtag preview-paint"],
             readout: [],
             failNote: "", exempt: "", cover: "",
             decision: ["MATH inline failed",
-                       "EDIT typing inherit"],
+                       "EDIT typing inherit",
+                       "EDIT hashtag preview-paint"],
             mcp: "diag:MATH; surface:editor.blockRow"),
         DiagCoverageEntry(
             module: "media",

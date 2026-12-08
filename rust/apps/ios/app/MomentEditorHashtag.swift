@@ -31,6 +31,12 @@
 // 点成形」退役：斜杠 #种子 打字替换 #ZZ 后
 // 渲染恒黑（Revyl 复测两轮），提交点（失焦/
 // 转移/组字提交）对账保留作兜底、常态已蓝。
+// 失焦形态（fix3 复测根治）：含标签段落经有
+// 效分类单点（EditorModel.effectiveMdKind）
+// 改判 rich、失焦转双态预览静态呈现，预览涂
+// 装同读本文件 HashtagTagPaint 单点（MdRen-
+// der.attributed）——编辑面恒蓝与预览面蓝字
+// 同源，段不再滞留可编辑面渲染黑字。
 //
 // 数据面零侵入：涂装是显示层属性（自定义键
 // .momentHashtag + 前景覆写），Marks.runs(from:)
@@ -235,5 +241,46 @@ enum HashtagTagPaint {
         }
         storage.endEditing()
         return want.count
+    }
+}
+
+extension EditorModel {
+    /// 有效 MD 分类单点（hashtag 失焦转预览根
+    /// 治，Revyl fix3 复测）：FFI 分类为 none 的
+    /// 段落若含 hashtag 段（HashtagScan 文法单
+    /// 点），改判 rich——标签是行内语法族成员
+    /// （与 **/==/` 同列），失焦须同入双态预
+    /// 览、预览面经 MdRender.attributed 读
+    /// HashtagTagPaint 单点涂蓝。旧形态分类恒
+    /// none：段滞留游程可编辑面（层级 TextArea
+    /// '#ZZ\n'）、渲染后黑字，与其余行内项失焦
+    /// 变静态文字分叉。FFI 非 none（标题/列表/
+    /// 代码围栏内 #标签等）恒保留原分类、不改
+    /// 判；导出面直读 FFI 分类（MomentExport-
+    /// Blocks）不经本点、口径不变。消费面：
+    /// mdKind（缓存回填有效分类、blockId 在位
+    /// 时改判记 preview-kind，同块一次防分类热
+    /// 路径刷账；行在而 branch 不转 preview =
+    /// 行重评断）与 InlineDerive.mdKindString
+    /// （只读面、blockId=nil 不记行）共读本点，
+    /// 分类真值不分叉。返回 (有效分类, 标签段
+    /// 数)。
+    static func effectiveMdKind(
+        ffiKind: String, text: String,
+        blockId: String? = nil
+    ) -> (kind: String, tags: Int) {
+        guard ffiKind == "none" else {
+            return (ffiKind, 0)
+        }
+        let tags = HashtagScan.ranges(in: text).count
+        guard tags > 0 else { return ("none", 0) }
+        if let blockId {
+            DiagLog.shared.logOnce(
+                "hashtag-preview-kind-\(blockId)",
+                .info,
+                "EDIT hashtag preview-kind "
+                + "\(blockId) n=\(tags)")
+        }
+        return ("rich", tags)
     }
 }

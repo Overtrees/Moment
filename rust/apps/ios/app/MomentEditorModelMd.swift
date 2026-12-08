@@ -6,14 +6,15 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     // ── MD 预览（E16 接线；解析走 core 同一解析器） ──
-    /// 段落的 MD 分类（FFI md_classify；仅 paragraph
-    /// 入判据，结果按文本缓存）。
+    /// 段落 MD 分类：FFI 经有效分类单点 effectiveMdKind
+    /// （Hashtag 文件，含标签段改判 rich 失焦转预览）；
+    /// 仅 paragraph 入判据，缓存即有效分类。
     func mdKind(for block: BlockState) -> String {
         guard block.type == "paragraph" else { return "none" }
-        if block.mdCacheText == block.text {
-            return block.mdCacheKind
-        }
-        let kind = mdClassify(text: block.text)
+        if block.mdCacheText == block.text { return block.mdCacheKind }
+        let kind = Self.effectiveMdKind(
+            ffiKind: mdClassify(text: block.text),
+            text: block.text, blockId: block.id).kind
         // 文本已变：先经失效单点作废旧解析树（清树与
         // 复位 done 同点，fix_md_cache_stale），再回
         // 填新文本与分类。漏复位 done 时，其后 mdBlocks

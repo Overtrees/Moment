@@ -139,8 +139,20 @@ enum MdRender {
         // 代码/链接段，Web .mn-tag-text 同口径）；
         // 显示层属性、数据零侵入。
         if block.type != "codeBlock" {
-            HashtagTagPaint.apply(to: m,
-                                  baseColor: baseColor)
+            let n = HashtagTagPaint.apply(
+                to: m, baseColor: baseColor)
+            if n > 0 {
+                // 预览涂装达位记行（与 EDIT hash-
+                // tag preview-kind 成链：改判行在
+                // 而本行缺失 = 预览呈现未达涂装
+                // 面）。同块只记一次（body 重演
+                // 热路径防刷账）。
+                DiagLog.shared.logOnce(
+                    "hashtag-preview-paint-"
+                    + block.id, .info,
+                    "EDIT hashtag preview-paint "
+                    + "\(block.id) n=\(n)")
+            }
         }
         return m
     }

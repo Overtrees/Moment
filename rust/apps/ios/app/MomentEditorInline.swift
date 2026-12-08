@@ -122,11 +122,10 @@ enum InlineDerive {
         return (m, tags)
     }
 
-    /// MD 分类判据（isMdEditing 的分类半边）：
-    /// 缓存命中直读 block.mdCacheKind，未命中
-    /// 经 FFI mdClassify 现算（不回写缓存——缓
-    /// 存失效/回填单点在 EditorModel.mdKind，
-    /// 本面只读不写、防与解析树账分叉）。
+    /// MD 分类判据：缓存命中直读 mdCacheKind（有
+    /// 效分类），未命中 FFI 现算同过 effectiveMd-
+    /// Kind 单点（只读不回写缓存，分类与 mdKind
+    /// 同源不分叉）。
     private static func mdKindIsMd(
         _ block: BlockState) -> Bool {
         mdKindString(block) != "none"
@@ -137,7 +136,8 @@ enum InlineDerive {
         if block.mdCacheText == block.text {
             return block.mdCacheKind
         }
-        return mdClassify(text: block.text)
+        return EditorModel.effectiveMdKind(
+            ffiKind: mdClassify(text: block.text), text: block.text).kind
     }
 
     /// 建串遍骨架涂装：段落 ∧ MD 分类非 none
