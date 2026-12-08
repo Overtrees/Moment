@@ -116,8 +116,12 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
   高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（现 56 项，Phase 4 回收四函数 +4，
-  checksum 契约见 `docs/WORKFLOW.md` 4.4）。
+  iOS 经 `crates/ffi` UniFFI 导出面消费（现 69 项，Phase 4 回收四函数 +4、
+  A6 天气八函数 + 导出五函数 +13，checksum 契约见 `docs/WORKFLOW.md` 4.4）。
+  2026-12-08 A6 天气下沉再入 `weather` 模块（skycon 键表/英转中表/和风
+  lang/城市合成/彩云·和风·ipapi 载荷解析单源，网络/定位/key 注入留
+  平台）；导出整链评估可达件（ZIP 写出/行内包裹/引用前缀/MD 拼装尾规/
+  卡链收紧）同批下沉，块臂整链因输入模型与分叉未裁定仍双端各持。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带

@@ -797,6 +797,226 @@ pub fn slash_hl_parts_json(
     })
 }
 
+/// 彩云 skycon 状况键单源直出（A6 天气下沉）：core
+/// weather::caiyun_condition_key 为唯一实现，原生
+/// condKey 副本退役。未命中回 None（调用方透传
+/// skycon 原文）。
+#[uniffi::export]
+pub fn weather_cond_key(skycon: String) -> Option<String> {
+    moment_core::weather::caiyun_condition_key(&skycon)
+        .map(|k| k.to_string())
+}
+
+/// 城市英转中单源直出（A6 天气下沉）：core
+/// weather::city_to_cn 为唯一实现（60 条），原生
+/// cityToCn 副本退役。未命中回原文；中文语言门在
+/// 调用方。
+#[uniffi::export]
+pub fn weather_city_to_cn(name: String) -> String {
+    moment_core::weather::city_to_cn(&name).to_string()
+}
+
+/// 和风 lang 参数单源直出（A6 天气下沉）：core
+/// weather::qweather_lang 为唯一实现，原生
+/// qweatherLang 副本退役。入参为当前应用语言码。
+#[uniffi::export]
+pub fn weather_qweather_lang(app_lang: String) -> String {
+    moment_core::weather::qweather_lang(&app_lang).to_string()
+}
+
+/// 城市名合成单源直出（A6 天气下沉）：core
+/// weather::compose_city 为唯一实现（同名去重、
+/// en-US 空格连接、CJK 直连），原生 composeCity
+/// 副本退役。
+#[uniffi::export]
+pub fn weather_compose_city(
+    adm2: String,
+    name: String,
+    app_lang: String,
+) -> String {
+    moment_core::weather::compose_city(&adm2, &name, &app_lang)
+}
+
+/// 彩云 JSONP 载荷解析单源直出（A6 天气下沉）：
+/// core weather::parse_caiyun 为唯一实现，返回
+/// JSON——成功 {"kind":"ok","temp":n,"condKey":
+/// string|null,"condition":string}；服务端拒
+/// {"kind":"rejected"}（status 非 ok，自填 key 拒
+/// 绝账据此）；不可解析 {"kind":"invalid"}。网络
+/// 与 key 注入留原生。
+#[uniffi::export]
+pub fn weather_parse_caiyun(raw: String) -> String {
+    use moment_core::weather::CaiyunParse;
+    let v = match moment_core::weather::parse_caiyun(&raw) {
+        CaiyunParse::Ok { temp, cond_key, condition } => {
+            serde_json::json!({
+                "kind": "ok", "temp": temp,
+                "condKey": cond_key, "condition": condition,
+            })
+        }
+        CaiyunParse::Rejected => {
+            serde_json::json!({ "kind": "rejected" })
+        }
+        CaiyunParse::Invalid => {
+            serde_json::json!({ "kind": "invalid" })
+        }
+    };
+    v.to_string()
+}
+
+/// 和风 now 载荷解析单源直出（A6 天气下沉）：入参
+/// 为响应 JSON 串，core weather::parse_qweather_
+/// now 为唯一实现，返回 JSON——成功 {"kind":"ok",
+/// "temp":n,"condition":string}；失败 kind 为
+/// rejected（code 401/403，拒绝账据此）/ badCode /
+/// missingNow / badText / badTemp。入参非法 JSON
+/// 回 badCode。
+#[uniffi::export]
+pub fn weather_parse_qweather_now(json: String) -> String {
+    use moment_core::weather::QweatherNowParse;
+    let parsed: serde_json::Value =
+        serde_json::from_str(&json).unwrap_or(serde_json::Value::Null);
+    let v = match moment_core::weather::parse_qweather_now(&parsed) {
+        QweatherNowParse::Ok { temp, condition } => {
+            serde_json::json!({
+                "kind": "ok", "temp": temp,
+                "condition": condition,
+            })
+        }
+        QweatherNowParse::Rejected => {
+            serde_json::json!({ "kind": "rejected" })
+        }
+        QweatherNowParse::BadCode => {
+            serde_json::json!({ "kind": "badCode" })
+        }
+        QweatherNowParse::MissingNow => {
+            serde_json::json!({ "kind": "missingNow" })
+        }
+        QweatherNowParse::BadText => {
+            serde_json::json!({ "kind": "badText" })
+        }
+        QweatherNowParse::BadTemp => {
+            serde_json::json!({ "kind": "badTemp" })
+        }
+    };
+    v.to_string()
+}
+
+/// 和风 geo 反查载荷解析单源直出（A6 天气下沉）：
+/// 入参为响应 JSON 串与当前应用语言码，core
+/// weather::parse_qweather_geo 为唯一实现，返回
+/// JSON {"city":string|null,"code":string}
+/// （code 为响应原文、缺失回 "-"，供 citysrc 落
+/// 败记行）。入参非法 JSON 回 city null、code "-"。
+#[uniffi::export]
+pub fn weather_parse_qweather_geo(
+    json: String,
+    app_lang: String,
+) -> String {
+    let parsed: serde_json::Value =
+        serde_json::from_str(&json).unwrap_or(serde_json::Value::Null);
+    let (city, code) =
+        moment_core::weather::parse_qweather_geo(&parsed, &app_lang);
+    serde_json::json!({ "city": city, "code": code }).to_string()
+}
+
+/// ipapi 定位载荷解析单源直出（A6 天气下沉）：入
+/// 参为响应 JSON 串，core weather::parse_ipapi 为
+/// 唯一实现，返回 JSON {"city":string,"lat":
+/// number|null,"lng":number|null}（city 为原文合
+/// 成，英转中应用点留原生）。入参非法 JSON 回空
+/// 城市与空坐标。
+#[uniffi::export]
+pub fn weather_parse_ipapi(json: String) -> String {
+    let parsed: serde_json::Value =
+        serde_json::from_str(&json).unwrap_or(serde_json::Value::Null);
+    let out = moment_core::weather::parse_ipapi(&parsed);
+    let (lat, lng) = match out.coords {
+        Some((a, o)) => (Some(a), Some(o)),
+        None => (None, None),
+    };
+    serde_json::json!({
+        "city": out.city, "lat": lat, "lng": lng,
+    })
+    .to_string()
+}
+
+/// 多选导出 ZIP 容器单源直出（A6 导出整链评估）：
+/// core zip_store::build_zip 为唯一实现（deflate、
+/// 条目序 = 入参序），原生 MultiExportCore 自持
+/// STORED 写出与 CRC 表退役。names/datas 为平行
+/// 数组（同长同序对应），不等长或写失败抛错（不
+/// 产半包）。
+#[uniffi::export]
+pub fn build_zip(
+    names: Vec<String>,
+    datas: Vec<Vec<u8>>,
+) -> Result<Vec<u8>, FfiError> {
+    if names.len() != datas.len() {
+        return Err(FfiError::Json {
+            message: format!(
+                "build_zip names/datas length mismatch: {} vs {}",
+                names.len(),
+                datas.len()
+            ),
+        });
+    }
+    let entries: Vec<(String, Vec<u8>)> =
+        names.into_iter().zip(datas).collect();
+    moment_core::zip_store::build_zip(&entries)
+        .map_err(|message| FfiError::Store { message })
+}
+
+/// 行内标记折字面包裹单源直出（A6 导出整链评
+/// 估）：core md_wrap_marks 为唯一实现（包裹序
+/// 粗→斜→删→码、行内码反引号升级、空回空），原
+/// 生 wrapMarks 副本退役。
+#[uniffi::export]
+pub fn md_wrap_marks(
+    text: String,
+    bold: bool,
+    italic: bool,
+    strikethrough: bool,
+    code: bool,
+) -> String {
+    moment_core::md_wrap_marks(
+        &text,
+        bold,
+        italic,
+        strikethrough,
+        code,
+    )
+}
+
+/// 引用逐行前缀单源直出（A6 导出整链评估）：core
+/// md_quote_lines 为唯一实现，原生 quote/callout
+/// 两处逐行拼接副本退役。
+#[uniffi::export]
+pub fn md_quote_lines(text: String) -> String {
+    moment_core::md_quote_lines(&text)
+}
+
+/// MD 文档拼装尾规单源直出（A6 导出整链评估）：
+/// 入参为逐块 JSON 数组字符串，core
+/// join_md_document 为唯一实现（\n\n 连接、去尾
+/// 空白、文末恰一换行）。入参非法 JSON 回单个换
+/// 行（空集同形）。
+#[uniffi::export]
+pub fn join_md_document_json(parts_json: String) -> String {
+    let parts: Vec<String> =
+        serde_json::from_str(&parts_json).unwrap_or_default();
+    moment_core::join_md_document(&parts)
+}
+
+/// 卡链收紧白名单单源直出（A6 导出整链评估）：
+/// core safe_http_only_url 为唯一实现（safe_http_
+/// url 全集再收紧仅 http(s)），原生 linkCardHTML
+/// 本地收紧判定退役。空串 = 不成卡链。
+#[uniffi::export]
+pub fn safe_http_only_url(url: String) -> String {
+    moment_core::safe_http_only_url(&url)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1280,6 +1500,169 @@ mod tests {
     }
 
     #[test]
+    fn weather_export_ffi_contract() {
+        // A6 天气下沉 + 导出可达件契约锁：13 个新导出
+        // 逐值 == core 面（防 FFI 层第二份规则），正/
+        // 负对照锁分叉裁定例（彩云 trim、和风 text 缺
+        // 失/浮点 temp、卡链收紧、ZIP 往返）。
+        assert_eq!(
+            super::weather_cond_key("CLEAR_DAY".into()).as_deref(),
+            Some("weather.cond.clear")
+        );
+        assert_eq!(super::weather_cond_key("NOPE".into()), None);
+        assert_eq!(super::weather_city_to_cn("Beijing".into()), "北京");
+        assert_eq!(super::weather_city_to_cn("Paris".into()), "Paris");
+        assert_eq!(super::weather_qweather_lang("zh-TW".into()), "zh-hant");
+        assert_eq!(super::weather_qweather_lang("zh-CN".into()), "zh");
+        assert_eq!(
+            super::weather_compose_city(
+                "广州".into(),
+                "天河".into(),
+                "zh-CN".into()
+            ),
+            moment_core::weather::compose_city("广州", "天河", "zh-CN")
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_caiyun(
+                " MYCALLBACK({\"status\":\"ok\",\"result\":{\"realtime\":{\"temperature\":-12.5,\"skycon\":\"LIGHT_SNOW\"}}}) "
+                    .into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "kind": "ok", "temp": -12,
+                "condKey": "weather.cond.light_snow",
+                "condition": "",
+            }),
+            "彩云 trim + Math.round 裁定例"
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_caiyun(
+                "MYCALLBACK({\"status\":\"failed\"})".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(v, serde_json::json!({ "kind": "rejected" }));
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_caiyun("garbage".into()),
+        )
+        .unwrap();
+        assert_eq!(v, serde_json::json!({ "kind": "invalid" }));
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_qweather_now(
+                "{\"code\":\"200\",\"now\":{\"temp\":\"12\",\"text\":\"晴\"}}"
+                    .into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({
+                "kind": "ok", "temp": 12, "condition": "晴",
+            })
+        );
+        for (json, kind) in [
+            ("{\"code\":\"403\"}", "rejected"),
+            ("{\"code\":\"500\"}", "badCode"),
+            ("{\"code\":\"200\"}", "missingNow"),
+            // 分叉裁定：text 缺失判 badText。
+            ("{\"code\":\"200\",\"now\":{\"temp\":\"12\"}}", "badText"),
+            // 分叉裁定：浮点 temp 判 badTemp。
+            (
+                "{\"code\":\"200\",\"now\":{\"temp\":12.7,\"text\":\"晴\"}}",
+                "badTemp",
+            ),
+            ("not json", "badCode"),
+        ] {
+            let v: serde_json::Value = serde_json::from_str(
+                &super::weather_parse_qweather_now(json.into()),
+            )
+            .unwrap();
+            assert_eq!(v["kind"], kind, "{json}");
+        }
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_qweather_geo(
+                "{\"code\":\"200\",\"location\":[{\"name\":\"天河\",\"adm2\":\"广州\"}]}"
+                    .into(),
+                "zh-CN".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({ "city": "广州天河", "code": "200" })
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_qweather_geo(
+                "{\"code\":\"404\"}".into(),
+                "zh-CN".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({ "city": null, "code": "404" })
+        );
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_ipapi(
+                "{\"city\":\"Guangzhou\",\"region\":\"Guangdong\",\"latitude\":23.1,\"longitude\":113.2}"
+                    .into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(v["city"], "Guangzhou Guangdong");
+        assert_eq!(v["lat"], 23.1);
+        assert_eq!(v["lng"], 113.2);
+        let v: serde_json::Value = serde_json::from_str(
+            &super::weather_parse_ipapi("{}".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({ "city": "", "lat": null, "lng": null })
+        );
+        // ZIP：FFI 产物与 core 直调逐字节相等（同入参
+        // 同字节），不等长抛错（负对照）。
+        let names = vec!["甲.md".to_string(), "b.html".to_string()];
+        let datas = vec![b"# \xe7\x94\xb2\n".to_vec(), b"<p>x</p>".to_vec()];
+        let via_ffi =
+            super::build_zip(names.clone(), datas.clone()).unwrap();
+        let entries: Vec<(String, Vec<u8>)> =
+            names.into_iter().zip(datas).collect();
+        assert_eq!(
+            via_ffi,
+            moment_core::zip_store::build_zip(&entries).unwrap()
+        );
+        assert!(super::build_zip(
+            vec!["a.md".into()],
+            vec![]
+        )
+        .is_err());
+        assert_eq!(
+            super::md_wrap_marks("文".into(), true, false, false, true),
+            moment_core::md_wrap_marks("文", true, false, false, true)
+        );
+        assert_eq!(super::md_wrap_marks("".into(), true, true, true, true), "");
+        assert_eq!(super::md_quote_lines("甲\n乙".into()), "> 甲\n> 乙");
+        assert_eq!(
+            super::join_md_document_json("[\"# 题\",\"正文\"]".into()),
+            "# 题\n\n正文\n"
+        );
+        assert_eq!(super::join_md_document_json("x".into()), "\n");
+        assert_eq!(
+            super::safe_http_only_url("https://example.com".into()),
+            "https://example.com"
+        );
+        assert_eq!(super::safe_http_only_url("mailto:a@b.c".into()), "");
+        assert_eq!(
+            super::safe_http_only_url("/rel".into()),
+            moment_core::safe_http_only_url("/rel")
+        );
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -1314,6 +1697,15 @@ mod tests {
         // 两函数已由 Phase 3 先行、本批重复实现合流
         // 销账），合计 56 项，其余 52 项逐值不变
         // （bindgen 重生实证）。
+        // 2026-12-08 A6 天气下沉 + 导出可达件：新
+        // 增天气八函数（weather_cond_key/city_to_
+        // cn/qweather_lang/compose_city/parse_
+        // caiyun/parse_qweather_now/parse_qweather_
+        // geo/parse_ipapi）与导出五函数（build_zip/
+        // md_wrap_marks/md_quote_lines/join_md_
+        // document_json/safe_http_only_url），合计
+        // 69 项，其余 56 项逐值不变（bindgen 重生
+        // diff 零删除实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -1345,6 +1737,19 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
             assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
             assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_cond_key(), 4545);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_city_to_cn(), 63193);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_qweather_lang(), 36812);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_compose_city(), 28761);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_caiyun(), 59350);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_now(), 2258);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo(), 28931);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
+            assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 36880);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_wrap_marks(), 11226);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_quote_lines(), 22300);
+            assert_eq!(uniffi_moment_ffi_checksum_func_join_md_document_json(), 59500);
+            assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_only_url(), 40097);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
