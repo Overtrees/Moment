@@ -376,11 +376,28 @@ extension RunCoordinator {
         lastSignature = parent.signature()
         fontEpoch = FontHub.shared.epoch
         pendingFontRefresh = false
-        if let anchor {
+        // 单次落点（fix_ios_caret_enter_20261208）：
+        // focus 意图将迁他块（拆块落新段）时跳过锚
+        // 还原、只投递一次——旧形态同拍两次
+        // selectedRange 赋值（先回旧文末小条、再落
+        // 新空行大条），两帧 caret 同屏并见成双蓝
+        // 条。无迁移意图时锚还原照旧（toggle 等零
+        // 扰口径不变）。
+        let willMigrate = deliverCaret
+            && tv.isFirstResponder
+            && editor?.focusBlockId != nil
+            && editor?.focusBlockId != anchor?.startId
+        if let anchor, !willMigrate {
             restoreAnchorRun(tv, anchor: anchor)
         }
         if deliverCaret {
             deliverFocusCaret(tv)
+        }
+        if willMigrate {
+            DiagLog.shared.log(.trace,
+                "EDIT caret present \(reason) "
+                + "single=1 to="
+                + "\(editor?.focusBlockId ?? "")")
         }
         laidOutSig = ""
         handleLayout()

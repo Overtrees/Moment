@@ -198,10 +198,11 @@ struct RunTextView: UIViewRepresentable {
             tv.font = Marks.baseFont(for: first)
             tv.textColor = baseColor
             if !tv.isFirstResponder {
-                tv.typingAttributes = [
-                    .font: Marks.baseFont(for: first),
-                    .foregroundColor: baseColor,
-                ]
+                tv.typingAttributes = Marks
+                    .typingAttributes(for: first,
+                        paragraphStyle: RunStyle
+                            .paragraphStyle(for: first,
+                                isFirst: true, gap: gap))
             }
         }
         coord?.runMap = RunMap.build(blocks: members)
@@ -287,11 +288,15 @@ struct RunTextView: UIViewRepresentable {
                 let base = Marks.baseFont(
                     for: caret.block)
                 tv.font = base
-                tv.typingAttributes = [
-                    .font: base,
-                    .foregroundColor: BlockTextView
-                        .baseColorUI(for: caret.block),
-                ]
+                tv.typingAttributes = Marks
+                    .typingAttributes(for: caret.block,
+                        paragraphStyle: RunStyle
+                            .paragraphStyle(
+                                for: caret.block,
+                                isFirst: memberBlocks
+                                    .first?.id
+                                    == caret.block.id,
+                                gap: coord.runGap))
             }
             coord.pendingFontRefresh = true
         } else if contentMismatch || sigChanged

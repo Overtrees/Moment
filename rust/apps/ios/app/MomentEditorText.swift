@@ -197,10 +197,10 @@ struct BlockTextView: UIViewRepresentable {
         let base = Marks.baseFont(for: block)
         let baseColor = Self.baseColorUI(for: block)
         tv.font = base
-        tv.typingAttributes = [
-            .font: base,
-            .foregroundColor: baseColor,
-        ]
+        tv.typingAttributes = Marks
+            .typingAttributes(for: block,
+                paragraphStyle:
+                    Marks.rhythmStyle(for: block))
         tv.textColor = baseColor
         // 行内标签成形记行（HT236）：成形段数
         // 与建串前视图段数比对、变化才记（与刷新
@@ -337,11 +337,10 @@ struct BlockTextView: UIViewRepresentable {
             // 构成（字体 + 基准色，fix_dark_mode_
             // full）：持焦块类别变更时不整串重建，
             // 键入新字的前景靠此面跟上。
-            tv.typingAttributes = [
-                .font: base,
-                .foregroundColor: Self.baseColorUI(
-                    for: block),
-            ]
+            tv.typingAttributes = Marks
+                .typingAttributes(for: block,
+                    paragraphStyle:
+                        Marks.rhythmStyle(for: block))
             context.coordinator.pendingFontRefresh = true
         }
         if !initialClaim, let ed = editor,

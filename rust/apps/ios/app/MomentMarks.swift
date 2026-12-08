@@ -91,6 +91,23 @@ enum Marks {
         return ps
     }
 
+    /// 输入属性单点（fix_ios_caret_enter_20261208）：
+    /// 字体+基准色+段落样式三件恒同投——旧形态只投
+    /// 字体/色，空段键入的文字无节奏段落样式（行高
+    /// 倍数缺席=1.0），回车拆块整游程重建补上 1.75
+    /// 后原文整体下移（真机/模拟器量测 +14pt）；空
+    /// 行光标亦因样式后补忽小忽大。段落样式由调用
+    /// 面按面给（游程 RunStyle/单块 rhythmStyle）。
+    static func typingAttributes(
+        for block: BlockState,
+        paragraphStyle: NSParagraphStyle
+    ) -> [NSAttributedString.Key: Any] {
+        [.font: baseFont(for: block),
+         .foregroundColor:
+            BlockTextView.baseColorUI(for: block),
+         .paragraphStyle: paragraphStyle]
+    }
+
     /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
     /// 引用/提示 1.6、标题 1.28——以段落样式覆到整串。
     static func withRhythm(_ attr: NSAttributedString,

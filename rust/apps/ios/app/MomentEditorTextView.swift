@@ -31,6 +31,29 @@ final class EditorTextView: UITextView {
         super.layoutSubviews()
         onLayoutSubviews?()
     }
+
+    /// 光标高钳制（fix_ios_caret_enter_20261208）：
+    /// 节奏段落样式 lineHeightMultiple 1.75 下，空
+    /// 行（extra line fragment）系统 caretRect 高
+    /// = 整行高（量测 36pt），有字行 caret 高 =
+    /// 字形升降部（21pt）——回车落空行即大蓝条、
+    /// 与文末小条同帧并见成双条。钳至当前输入字
+    /// 体升降部高并在原矩形内居中：空/有字行光标
+    /// 同高，行盒/行距/落点几何零变（导航读面取
+    /// caretRect 中心带、仍落本行区间）。
+    override func caretRect(
+        for position: UITextPosition) -> CGRect {
+        var rect = super.caretRect(for: position)
+        let f = (typingAttributes[.font] as? UIFont)
+            ?? font
+        guard let f else { return rect }
+        let h = f.ascender - f.descender
+        if rect.height > h {
+            rect.origin.y += (rect.height - h) / 2
+            rect.size.height = h
+        }
+        return rect
+    }
     /// 入窗回调（补丁债偿还批一 A-1）：由
     /// BlockTextView 注入——新建篇初始落焦认领
     /// 的入窗单点。视图真入窗是认领的因果时刻

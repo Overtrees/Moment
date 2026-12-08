@@ -6310,6 +6310,25 @@ need("RD253-15 selection-paste",
      and "pasteStaysLiteral" in modelmd
      and "EDIT md paste literal" in blocks253
      and "EDIT exit list-item" in blocks253)
+# RD253-16 光标回车根治（2026-12-08）：typing
+# Attributes 单点带段落样式（七赋值面全走
+# Marks.typingAttributes、无裸字典残留）/ caret
+# 高钳制 / present 单次落点记行。
+marks253 = rd("MomentMarks.swift")
+runview253 = rd("MomentEditorRunView.swift")
+runlayout253 = rd("MomentEditorRunLayout.swift")
+text253 = rd("MomentEditorText.swift")
+textcoord253 = rd("MomentEditorTextCoordinator.swift")
+need("RD253-16 caret-enter",
+     "static func typingAttributes(" in marks253
+     and ".paragraphStyle: paragraphStyle" in marks253
+     and "typingAttributes = [" not in runview253
+     and "typingAttributes = [" not in runcoord253
+     and "typingAttributes = [" not in text253
+     and "typingAttributes = [" not in textcoord253
+     and "override func caretRect(" in textview253
+     and "willMigrate" in runlayout253
+     and "EDIT caret present" in runlayout253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6317,7 +6336,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..15 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
+  ok "RD253-1..16 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
