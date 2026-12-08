@@ -613,7 +613,7 @@ pub(super) fn EditorBlock(
                     rsx! {
                         EditableDiv {
                             node,
-                            cls: "blk-p ed-line".to_string(),
+                            cls: format!("blk-p ed-line {}", md_edit_cls(&plain)),
                             force_btype: "mdsrc".to_string(),
                             initial_html: esc,
                             mdkind: md_kind_name(&plain).to_string(),
@@ -1687,6 +1687,20 @@ fn sync_arm_md_focus(bid: &str) {
 /// 车分界判定（mdEnterRoute）据此选表（code/list 特殊
 /// 规、余者 generic 提交）。编辑中模型文本逐键更新、
 /// 本值随重渲染刷新。
+/// 混合渲染呈现类（斜杠混合批）：编辑态按分类挂
+/// md-edit-{kind}（标题再分级 md-edit-h1..h4），CSS 据此
+/// 把源码态呈现对齐渲染态几何（字号/行高/边距/内距），
+/// 状态机判定不动、只换呈现层。
+pub(super) fn md_edit_cls(plain: &str) -> String {
+    let kind = md_kind_name(plain);
+    if kind == "heading" {
+        let lvl = plain.trim_start().chars().take_while(|c| *c == '#').count();
+        format!("md-edit-heading md-edit-h{}", lvl.clamp(1, 4))
+    } else {
+        format!("md-edit-{kind}")
+    }
+}
+
 pub(super) fn md_kind_name(plain: &str) -> &'static str {
     match crate::blocks::md_classify(plain) {
         Some(crate::blocks::MdKind::Code(_)) => "code",

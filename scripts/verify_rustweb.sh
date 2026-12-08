@@ -1906,7 +1906,7 @@ for name, t in (("tokens.css", (web/"styles/tokens.css").read_text(encoding="utf
         bad(f"{name} 字重令牌定义集 {d} != 登记集 {sorted(TOKENS.items())}")
 def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([^;}\s"]+(?:\([^)]*\))?)', t)))
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
-REG = {"styles/base.css": {B: 18, N: 2}, "styles/editor.css": {B: 31},
+REG = {"styles/base.css": {B: 18, N: 2}, "styles/editor.css": {B: 32},
        "styles/panels.css": {B: 14, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 1}}

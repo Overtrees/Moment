@@ -2366,6 +2366,33 @@ pub(super) fn op_convert(
     };
     let inlines = editor_html_to_inlines(html);
 
+    // 分隔线无内容项（斜杠混合批）：选即渲染——落源码
+    // 形态但不进编辑态（渲染态 hr），尾随空段承接光标；
+    // 双态数据形态不变（仍 paragraph 承载 ---）。
+    if act == "divider" {
+        let (src, _) = md_source_for(act, "", 0);
+        apply_source_to_loc(&mut d, loc, &src);
+        let idx = d.iter().position(|n| n.id.as_deref() == Some(bid));
+        if let Some(i) = idx {
+            let focus_id = if next_is_empty_para(&d, i) {
+                d[i + 1].id.clone().unwrap_or_default()
+            } else {
+                let para = new_block("paragraph");
+                let pid = para.id.clone().unwrap_or_default();
+                d.insert(i + 1, para);
+                pid
+            };
+            if md_edit.read().as_deref() == Some(bid) {
+                md_edit.set(None);
+            }
+            doc.set(d);
+            focus_req.set(Some((focus_id, 0)));
+            diag::log("EDIT", &format!("divider immediate render {bid}"));
+            return None;
+        }
+        return None;
+    }
+
     // MD 双态分流（甲线 §2.5）：MD 语法项改落源码形态
     // + 编辑态，不再走下方真型转换。返回值 Some 即本
     // 次为 MD 应用（调用方据此武装挂载落焦）。
