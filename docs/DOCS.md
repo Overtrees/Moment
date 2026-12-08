@@ -285,6 +285,7 @@
 - `fix_settings_step4_witness.md` — 设置步 4 见证红四轮裁定：产线迁模型层（fix_settings_step4_witness）
 - `fix_settings_tap_dead.md` — 设置页点按无呈现急修 — fix_settings_tap_dead
 - `fix_single_delete_crash.md` — 单删笔记闪退根治（fix_single_delete_crash）
+- `fix_slash_enter_webkit_20261208.md` — 斜杠真机异常：列表回车爆栈根治 + 标题骨架口径核账（2026-12-08）
 - `fix_snapshot_restore_domains.md` — 快照线两缺陷根治：恢复读面一致性 + 库哈希规范域
 - `fix_snapshot_zip_domain.md` — 快照 zip 域批：规范域第四面（计数）收口与 zip 收录域实证
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）

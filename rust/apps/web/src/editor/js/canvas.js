@@ -836,7 +836,15 @@
           return;
         }
       }
-      document.execCommand('insertText', false, text);
+      // 源码/代码块粘贴改 Range 直插（mdInsertTextRange）：
+      // execCommand insertText 含 \n 在 WebKit 同步派发
+      // insertParagraph 重入 mdEnterKey 递归爆栈
+      // （2026-12-08 真机同因面）。普通段单行维持原通道。
+      if (btype === 'mdsrc' || btype === 'codeBlock') {
+        mdInsertTextRange(el, text.replace(/\r\n?/g, '\n'));
+      } else {
+        document.execCommand('insertText', false, text);
+      }
       if (btype === 'mdsrc') {
         dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
       } else if (btype !== 'codeBlock') {
