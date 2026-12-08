@@ -784,6 +784,11 @@ pub(super) fn backlinks_cached(
     let mut cache = cache.borrow_mut();
     let mut out: Vec<(String, String)> = Vec::new();
     for m in memos {
+        // 候选口径双端统一（2026-12-08）：待删篇不作
+        // 反链源，与导航排除同规（旧反链源含待删）。
+        if crate::list::is_pending_deleted(m) {
+            continue;
+        }
         let mid = m.id.to_string();
         if mid == current_id {
             continue;

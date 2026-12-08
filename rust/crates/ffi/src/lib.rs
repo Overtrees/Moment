@@ -669,7 +669,7 @@ pub fn split_highlight_json(text: String) -> String {
 /// strip_tag_tokens → Unicode 标量截断 max_len）。
 /// fence_label 为围栏占位词、由原生传
 /// slash.code_block 本地化词承接 i18n。空结果回退
-/// （首标签/空文案）留在原生适配层。
+/// 序单源在 summary_fallback。
 #[uniffi::export]
 pub fn strip_markdown_preview(
     text: String,
@@ -680,6 +680,23 @@ pub fn strip_markdown_preview(
         &text,
         &fence_label,
         max_len as usize,
+    )
+}
+
+/// 摘要回退序单源直出（Phase 3 §二.10 分叉收敛）：
+/// core summary_fallback——剥后非空直出、为空回首
+/// 标签（剥 #）、无标签回注入空文案；段落全空以空
+/// cut 传入同路（旧 iOS 直回空文案分叉消除）。
+#[uniffi::export]
+pub fn summary_fallback(
+    cut: String,
+    first_tag: Option<String>,
+    empty_label: String,
+) -> String {
+    moment_core::summary_fallback(
+        &cut,
+        first_tag.as_deref(),
+        &empty_label,
     )
 }
 
@@ -1944,6 +1961,33 @@ mod tests {
             "e",
             "标量截断裁定例"
         );
+        // 摘要回退序契约（§二.10 收敛）：FFI == core，
+        // 段落全空（空 cut）回首标签、非空直出负对照。
+        for (cut, tag) in [
+            ("正文", Some("#签")),
+            ("", Some("#露营")),
+            ("", Some("露营")),
+            ("", None),
+        ] {
+            assert_eq!(
+                super::summary_fallback(
+                    cut.into(),
+                    tag.map(String::from),
+                    "无更多".into()
+                ),
+                moment_core::summary_fallback(
+                    cut, tag, "无更多"
+                )
+            );
+        }
+        assert_eq!(
+            super::summary_fallback(
+                "".into(),
+                Some("露营".into()),
+                "无更多".into()
+            ),
+            "露营"
+        );
         let v: serde_json::Value = serde_json::from_str(
             &super::tag_spans_utf16_json("😀 #签 x".into()),
         )
@@ -2505,14 +2549,15 @@ mod tests {
         // （bindgen 重生实证）。
         // 2026-12-08 Phase 3b A4 wiki +2、A5 任务
         // 翻转 +1、A6 天气八+导出五 +13，56→72；
-        // ios_sync store_attachment +1 至 73。
+        // ios_sync store_attachment +1、摘要回退
+        // summary_fallback +1 至 74。
         // 2026-12-08 导出整链合流：MD 整链
         // export_markdown_json +1、斜杠行/登记
         // slash_rows_json/slash_recent_record_json
         // +2 至 76（低风险线 ZIP 重复面
         // multi_export_zip 销账删除、统一 main
         // build_zip 形，core 取 STORED 确定性口
-        // 径）；HTML 导出块模板十三 +13 至 89。
+        // 径）；HTML 导出块模板十三 +13 至 90。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -2558,7 +2603,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_rows_json(), 55388);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_recent_record_json(), 10708);
             assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
-            assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
+            assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 58999);
+            assert_eq!(uniffi_moment_ffi_checksum_func_summary_fallback(), 2933);
             assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json(), 7006);
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json(), 65033);

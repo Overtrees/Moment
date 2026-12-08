@@ -207,22 +207,20 @@ extension MemoItem {
     /// Web summarize：全部段落首子文本空格拼接 →
     /// core strip_markdown_preview 单源剥除（Phase 3
     /// A2：strip 全链 + 标签剥除 + 标量截断，围栏占
-    /// 位词传 slash.code_block 本地化词）；段落全空
-    /// 直接回退文案，剥后为空回退首个标签名再回退文
-    /// 案（回退分工与旧实现逐字一致）。
+    /// 位词传 slash.code_block 本地化词）；回退序单
+    /// 源在 core summaryFallback（剥后/段落全空同
+    /// 路：首标签→空文案，旧段落全空直回空文案的
+    /// 双端分叉已收敛）。
     func summary(isImage: Bool) -> String {
-        if paraFirstTexts.isEmpty {
-            return Lang.t("list.no_more_text")
-        }
         let joined = paraFirstTexts.joined(separator: " ")
         let stripped = stripMarkdownPreview(
             text: joined,
             fenceLabel: Lang.t("slash.code_block"),
             maxLen: UInt64(isImage ? 60 : 80))
-        if stripped.isEmpty {
-            return tags.first ?? Lang.t("list.no_more_text")
-        }
-        return stripped
+        return summaryFallback(
+            cut: stripped,
+            firstTag: tags.first,
+            emptyLabel: Lang.t("list.no_more_text"))
     }
 
     /// Web time_ago 四分支：今天→时刻（经 Fmt.timeOfDay，
