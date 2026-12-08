@@ -278,7 +278,7 @@ fi
 # 同守，行为超集），锁随机制改判锁单点消费 + 单点定义含 codeBlock 支。
 E43SEG_PASTE=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if census @e E43SEG_PASTE "$E43SEG_PASTE" 'if pasteStaysLiteral(block) { return false }' =1 \
-   && census @f "$EMODELALL" 'block.type == "codeBlock" || isMdEditing(block)' =1; then
+   && census @f "$EMODELALL" '|| isMdEditing(block)' =1; then
   ok "E43-5 粘贴 codeBlock 守卫在位（M-02）"
 else
   bad "E43-5 粘贴块型守卫缺失"

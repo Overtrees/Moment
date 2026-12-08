@@ -732,7 +732,7 @@ fi
 # SA78-3 ignoresSafeArea 点位普查（守恒）：MomentApp 内裸式恰 6（选图 sheet ×5 独立呈现语境 +
 # 根段满幅 SB-17）、键盘式恰 1（编辑内容层键盘免疫）；开屏宿主裸式恰
 if census @+ =6 '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' @f "$SRC" @f "$EVIEWALL" @. \
-   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =3 @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1; then
+   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1 @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1; then
   ok "SA78-3 ignoresSafeArea 点位普查（App 裸 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"

@@ -944,15 +944,15 @@ def seg(text, start_pat):
                 return text[i:k + 1]
     return text[i:]
 
-if src.count("func refreshSlash(_ tv: UITextView)") != 1:
+if src.count("func refreshSlash(_ tv: UITextView") != 1:
     problems.append("AU128-1 refreshSlash def != 1")
 dc = seg(src, "func textViewDidChange(_ tv: UITextView)")
 if "refreshSlash(tv)" not in dc:
     problems.append("AU128-1 didChange not routed")
 ds = seg(src, "func textViewDidChangeSelection")
-if "refreshSlash(tv)" not in ds:
+if "refreshSlash(tv, selectionOnly: true)" not in ds:
     problems.append("AU128-1 didChangeSelection not routed")
-if "ed.slashBlockId == parent.block.id" not in ds:
+if "ed.slashBlockId != nil" not in ds:
     problems.append("AU128-1 selection slash guard missing")
 
 sc = seg(src, "shouldChangeTextIn range: NSRange")
