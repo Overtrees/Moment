@@ -73,7 +73,7 @@ pub use export_text::{
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{
     strip_markdown, strip_markdown_preview, strip_tag_tokens,
-    tag_spans_utf16,
+    summary_fallback, tag_spans_utf16,
 };
 pub use text_rules::{att_is_image, slash_hl_parts};
 pub use wiki::{

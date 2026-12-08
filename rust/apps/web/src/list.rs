@@ -118,36 +118,24 @@ fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
         }
     }
     let tags: Vec<String> = tags.into_iter().take(3).collect();
-    if paras.is_empty() {
-        // 预览无文本面时的回退与下方同序：有标签以首
-        // 标签（剥 #）为预览、无标签回 i18n 空文案；
-        // 标签集不再随预览为空被弃（分段形/首子空形
-        // 的标签只在此路可达）。
-        return Summary {
-            preview: tags
-                .first()
-                .map(|t| t.trim_start_matches('#').to_string())
-                .unwrap_or_else(|| i18n::t("list.no_more_text")),
-            tags,
-        };
-    }
-    let joined = paras.join(" ");
     // 摘要剥除单源在 core preview（Phase 3 A2）：围栏
     // 占位词传 slash.code_block 本地化词（旧 Web 硬
     // 编码中文、归一后非中文随语言，中文逐字不变）；
-    // 截断标量口径与缓存/消费面不变。
+    // 截断标量口径与缓存/消费面不变。段落全空时
+    // joined 为空、cut 为空，与剥后为空同走 core
+    // summary_fallback 回退序（首标签→空文案，双端
+    // 单源；标签集不随预览为空被弃）。
+    let joined = paras.join(" ");
     let cut = moment_core::strip_markdown_preview(
         &joined,
         &i18n::t("slash.code_block"),
         max_len,
     );
-    let preview = if !cut.is_empty() {
-        cut
-    } else if let Some(first) = tags.first() {
-        first.trim_start_matches('#').to_string()
-    } else {
-        i18n::t("list.no_more_text")
-    };
+    let preview = moment_core::summary_fallback(
+        &cut,
+        tags.first().map(String::as_str),
+        &i18n::t("list.no_more_text"),
+    );
     Summary { preview, tags }
 }
 

@@ -567,6 +567,11 @@ RustBuffer uniffi_moment_ffi_fn_func_split_highlight_json(RustBuffer text, RustC
 RustBuffer uniffi_moment_ffi_fn_func_strip_markdown_preview(RustBuffer text, RustBuffer fence_label, uint64_t max_len, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SUMMARY_FALLBACK
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SUMMARY_FALLBACK
+RustBuffer uniffi_moment_ffi_fn_func_summary_fallback(RustBuffer cut, RustBuffer first_tag, RustBuffer empty_label, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
 RustBuffer uniffi_moment_ffi_fn_func_tag_spans_utf16_json(RustBuffer text, RustCallStatus *_Nonnull out_status
@@ -1103,6 +1108,12 @@ uint16_t uniffi_moment_ffi_checksum_func_split_highlight_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_STRIP_MARKDOWN_PREVIEW
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_STRIP_MARKDOWN_PREVIEW
 uint16_t uniffi_moment_ffi_checksum_func_strip_markdown_preview(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SUMMARY_FALLBACK
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SUMMARY_FALLBACK
+uint16_t uniffi_moment_ffi_checksum_func_summary_fallback(void
     
 );
 #endif

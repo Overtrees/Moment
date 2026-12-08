@@ -530,8 +530,8 @@ fn strip_single_tilde_sub(s: &str) -> String {
 
 /// 摘要预览单点：strip_markdown 全链 → strip_tag_tokens
 /// → 按 Unicode 标量截断 max_len（文本卡 80 / 图文卡
-/// 60，调用方定）。空结果的回退文案（首标签 / 空文案）
-/// 属呈现层 i18n 与标签集，留在双端适配层，不入本函数。
+/// 60，调用方定）。空结果回退序单源在
+/// [`summary_fallback`]，i18n 空文案由调用方注入。
 pub fn strip_markdown_preview(
     text: &str,
     fence_label: &str,
@@ -540,6 +540,26 @@ pub fn strip_markdown_preview(
     let stripped =
         strip_tag_tokens(&strip_markdown(text, fence_label));
     stripped.chars().take(max_len).collect()
+}
+
+/// 摘要回退序单源（Phase 3 §二.10 分叉收敛）：剥后
+/// 文本非空直出；为空（含段落取材全空、调用方以空
+/// 串传入）回首标签（剥 `#` 前缀，Web 标签集带 `#`、
+/// iOS 已剥，两形同判）；无标签回注入的空文案。
+/// 旧分叉：Web 段落全空可回首标签，iOS 段落全空
+/// 直回空文案——统一取 Web 序，双端同调本函数。
+pub fn summary_fallback(
+    cut: &str,
+    first_tag: Option<&str>,
+    empty_label: &str,
+) -> String {
+    if !cut.is_empty() {
+        return cut.to_string();
+    }
+    match first_tag {
+        Some(tag) => tag.trim_start_matches('#').to_string(),
+        None => empty_label.to_string(),
+    }
 }
 
 /// #标签 跨度的 UTF-16 区间形（供原生 HashtagScan 以
@@ -664,6 +684,31 @@ mod tests {
                 .chars()
                 .count(),
             80
+        );
+    }
+
+    #[test]
+    fn summary_fallback_order() {
+        // 非空直出，不被标签/空文案覆盖（负对照）。
+        assert_eq!(
+            summary_fallback("正文", Some("#签"), "无更多"),
+            "正文"
+        );
+        // 剥后为空回首标签：带 #（Web 形）与已剥
+        // （iOS 形）同判；段落全空同路（旧 iOS 分叉
+        // 直回空文案，现统一回首标签）。
+        assert_eq!(
+            summary_fallback("", Some("#露营"), "无更多"),
+            "露营"
+        );
+        assert_eq!(
+            summary_fallback("", Some("露营"), "无更多"),
+            "露营"
+        );
+        // 无标签回注入空文案。
+        assert_eq!(
+            summary_fallback("", None, "无更多"),
+            "无更多"
         );
     }
 

@@ -634,7 +634,7 @@ pub fn split_highlight_json(text: String) -> String {
 /// strip_tag_tokens → Unicode 标量截断 max_len）。
 /// fence_label 为围栏占位词、由原生传
 /// slash.code_block 本地化词承接 i18n。空结果回退
-/// （首标签/空文案）留在原生适配层。
+/// 序单源在 summary_fallback。
 #[uniffi::export]
 pub fn strip_markdown_preview(
     text: String,
@@ -645,6 +645,23 @@ pub fn strip_markdown_preview(
         &text,
         &fence_label,
         max_len as usize,
+    )
+}
+
+/// 摘要回退序单源直出（Phase 3 §二.10 分叉收敛）：
+/// core summary_fallback——剥后非空直出、为空回首
+/// 标签（剥 #）、无标签回注入空文案；段落全空以空
+/// cut 传入同路（旧 iOS 直回空文案分叉消除）。
+#[uniffi::export]
+pub fn summary_fallback(
+    cut: String,
+    first_tag: Option<String>,
+    empty_label: String,
+) -> String {
+    moment_core::summary_fallback(
+        &cut,
+        first_tag.as_deref(),
+        &empty_label,
     )
 }
 
@@ -1534,6 +1551,33 @@ mod tests {
             "e",
             "标量截断裁定例"
         );
+        // 摘要回退序契约（§二.10 收敛）：FFI == core，
+        // 段落全空（空 cut）回首标签、非空直出负对照。
+        for (cut, tag) in [
+            ("正文", Some("#签")),
+            ("", Some("#露营")),
+            ("", Some("露营")),
+            ("", None),
+        ] {
+            assert_eq!(
+                super::summary_fallback(
+                    cut.into(),
+                    tag.map(String::from),
+                    "无更多".into()
+                ),
+                moment_core::summary_fallback(
+                    cut, tag, "无更多"
+                )
+            );
+        }
+        assert_eq!(
+            super::summary_fallback(
+                "".into(),
+                Some("露营".into()),
+                "无更多".into()
+            ),
+            "露营"
+        );
         let v: serde_json::Value = serde_json::from_str(
             &super::tag_spans_utf16_json("😀 #签 x".into()),
         )
@@ -2019,7 +2063,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_image_url(), 3141);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_hl_parts_json(), 54531);
             assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
-            assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
+            assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 58999);
+            assert_eq!(uniffi_moment_ffi_checksum_func_summary_fallback(), 2933);
             assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json(), 7006);
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json(), 65033);

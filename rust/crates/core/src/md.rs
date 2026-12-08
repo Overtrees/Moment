@@ -2805,6 +2805,33 @@ fn is_block_boundary_line(
     }
 }
 
+/// 脚注定义行判定（与 extract_footnotes def_line 同
+/// 规：≤3 空格 + `[^label]:`，label 非空无空白/]）。
+/// 翻转扫描跳过定义区：脚注体呈现归文末脚注区、序
+/// 号与源行序不一致，区内任务形计入会错位误翻——
+/// 收窄为 miss 不误翻（近似面收窄，2026-12-08）。
+fn is_footnote_def_line(inner: &str) -> bool {
+    let sp = leading_spaces(inner);
+    if sp > 3 {
+        return false;
+    }
+    let Some(rest) = inner[sp..].strip_prefix("[^") else {
+        return false;
+    };
+    let Some(close) = rest.find("]:") else {
+        return false;
+    };
+    let label = &rest[..close];
+    !label.is_empty()
+        && !label.chars().any(|c| c.is_whitespace() || c == ']')
+}
+
+/// 脚注定义续行（extract_footnotes continuation 同
+/// 规：制表符起首或 ≥2 空格缩进）。
+fn is_footnote_continuation(inner: &str) -> bool {
+    inner.starts_with('\t') || leading_spaces(inner) >= 2
+}
+
 /// MD 预览态任务勾选翻转单源（Phase 3b A5：Web
 /// `md_toggle_task_text` 与 iOS `toggleMdTaskItem`
 /// 行扫描副本下沉至此，双端删副本）：在源文本中
@@ -2822,7 +2849,14 @@ fn is_block_boundary_line(
 /// 似）；`$$x` 起行不入数学区（仅 `$$` 独占行，
 /// 与块级公式接管形同界）；有序数字只认 ASCII
 /// （iOS 旧 isNumber 认全角等）；引用剥层每层
-/// ≤3 空格（旧双端无上限）。
+/// ≤3 空格（旧双端无上限）。近似面收窄
+/// （2026-12-08）：脚注定义区（定义行+缩进续行）
+/// 整区跳过不计（呈现归文末、序号错位面 miss 不
+/// 误翻）；setext `===` 下划线置块边界（其后有序
+/// N>1 成项，与解析面标题后成列表同界）；列表语境
+/// 内 ≥4 缩进子任务计入（parse_md_list 缩进子列表
+/// 同界，旧扫描漏计致后续序号错位），段落语境
+/// ≥4 缩进仍是代码行不计。
 pub fn md_toggle_task(
     text: &str,
     ordinal: usize,
@@ -2831,6 +2865,9 @@ pub fn md_toggle_task(
     let mut pos = 0usize;
     let mut fence: Option<(char, usize)> = None;
     let mut in_math = false;
+    let mut in_footnote = false;
+    let mut in_list = false;
+    let mut prev_para = false;
     let mut block_boundary = true;
     for line in text.split('\n') {
         let (inner, used) = quote_stripped_all(line);
@@ -2839,23 +2876,51 @@ pub fn md_toggle_task(
                 fence = None;
             }
             block_boundary = true;
+            prev_para = false;
         } else if in_math {
             if inner.trim() == "$$" {
                 in_math = false;
             }
             block_boundary = true;
+            prev_para = false;
+        } else if in_footnote
+            && is_footnote_continuation(&inner)
+        {
+            // 脚注续行整行跳过（区内任务形不计）。
+            block_boundary = true;
+            prev_para = false;
         } else if let Some((fc, flen, _)) = fence_start(&inner) {
+            in_footnote = false;
             fence = Some((fc, flen));
             block_boundary = true;
+            prev_para = false;
         } else if inner.trim() == "$$" {
+            in_footnote = false;
             in_math = true;
             block_boundary = true;
+            prev_para = false;
+        } else if is_footnote_def_line(&inner) {
+            in_footnote = true;
+            block_boundary = true;
+            prev_para = false;
+            in_list = false;
         } else {
+            in_footnote = false;
+            // 深缩进子任务：列表语境内 ≥4 缩进剥至
+            // 标记面判定（偏移按剥离量折算）；语境外
+            // 不剥（代码行负对照保留）。
+            let deep = in_list && leading_spaces(&inner) >= 4;
+            let (cand, cand_off) = if deep {
+                let sp = leading_spaces(&inner);
+                (inner[sp..].to_string(), sp)
+            } else {
+                (inner.clone(), 0)
+            };
             if let Some(off) =
-                task_marker_offset(&inner, block_boundary)
+                task_marker_offset(&cand, block_boundary || deep)
             {
                 if seen == ordinal {
-                    let at = pos + used + off;
+                    let at = pos + used + cand_off + off;
                     let mut cs: Vec<char> =
                         text.chars().collect();
                     let done = cs[at] == ' ';
@@ -2868,11 +2933,26 @@ pub fn md_toggle_task(
                 }
                 seen += 1;
             }
-            block_boundary = is_block_boundary_line(
-                &inner,
-                used,
-                block_boundary,
-            );
+            // setext 下划线（=== 形，--- 已由 thematic
+            // 覆盖）：前行段落时本行成标题、置边界。
+            let setext = prev_para
+                && !inner.trim().is_empty()
+                && inner.trim().chars().all(|c| c == '=');
+            in_list = list_marker(&cand).is_some()
+                || (in_list
+                    && (leading_spaces(&inner) >= 2
+                        || inner.starts_with('\t')));
+            prev_para = !inner.trim().is_empty()
+                && !setext
+                && list_marker(&inner).is_none()
+                && atx_heading(&inner).is_none()
+                && !is_thematic_break(&inner);
+            block_boundary = setext
+                || is_block_boundary_line(
+                    &inner,
+                    used,
+                    block_boundary,
+                );
         }
         pos += line.chars().count() + 1;
     }
@@ -3671,6 +3751,60 @@ mod md_render_tests {
         assert_eq!(
             md_toggle_task(src, 0).unwrap().text,
             "    > - [ ] 伪\n- [x] 真"
+        );
+    }
+
+    /// 近似面收窄（2026-12-08）：脚注定义区跳过、
+    /// setext 边界、深缩进子任务计入——错向恒落
+    /// miss 不误翻、漏计面补齐不吞序号。
+    #[test]
+    fn md_toggle_task_approx_narrowing() {
+        // 脚注定义行与缩进续行内任务形不计、不吞序
+        // 号；定义区后真任务为序 0。
+        let src = "[^1]: 注\n  - [ ] 伪\n\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "[^1]: 注\n  - [ ] 伪\n\n- [x] 真"
+        );
+        assert!(md_toggle_task(src, 1).is_none());
+        // 引用内脚注定义同跳过。
+        let src = "> [^1]: 注\n>   - [ ] 伪\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "> [^1]: 注\n>   - [ ] 伪\n- [x] 真"
+        );
+        // 负对照：脚注引用形 [^1] 非定义、其后任务
+        // 照常计入。
+        let src = "正文[^1]\n- [ ] 甲";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "正文[^1]\n- [x] 甲"
+        );
+        // setext === 标题后有序 N>1 成项计入；无前段
+        // 落的 === 行不置边界（负对照，2. 仍段落续行
+        // 口径不计）。
+        assert_eq!(
+            md_toggle_task("标题\n===\n2. [ ] 甲", 0)
+                .unwrap()
+                .text,
+            "标题\n===\n2. [x] 甲"
+        );
+        assert!(md_toggle_task("===\n2. [ ] 甲", 0).is_none());
+        // 深缩进子任务（列表语境 ≥4）计入且序号顺延；
+        // 段落语境 ≥4 缩进仍代码行不计（负对照）。
+        let src = "- [ ] 甲\n    - [ ] 子\n- [ ] 乙";
+        assert_eq!(
+            md_toggle_task(src, 1).unwrap().text,
+            "- [ ] 甲\n    - [x] 子\n- [ ] 乙"
+        );
+        assert_eq!(
+            md_toggle_task(src, 2).unwrap().text,
+            "- [ ] 甲\n    - [ ] 子\n- [x] 乙"
+        );
+        let src = "段落\n    - [ ] 伪\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "段落\n    - [ ] 伪\n- [x] 真"
         );
     }
 

@@ -1822,7 +1822,7 @@ public func splitHighlightJson(text: String) -> String {
  * strip_tag_tokens → Unicode 标量截断 max_len）。
  * fence_label 为围栏占位词、由原生传
  * slash.code_block 本地化词承接 i18n。空结果回退
- * （首标签/空文案）留在原生适配层。
+ * 序单源在 summary_fallback。
  */
 public func stripMarkdownPreview(text: String, fenceLabel: String, maxLen: UInt64) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -1830,6 +1830,21 @@ public func stripMarkdownPreview(text: String, fenceLabel: String, maxLen: UInt6
         FfiConverterString.lower(text),
         FfiConverterString.lower(fenceLabel),
         FfiConverterUInt64.lower(maxLen),$0
+    )
+})
+}
+/**
+ * 摘要回退序单源直出（Phase 3 §二.10 分叉收敛）：
+ * core summary_fallback——剥后非空直出、为空回首
+ * 标签（剥 #）、无标签回注入空文案；段落全空以空
+ * cut 传入同路（旧 iOS 直回空文案分叉消除）。
+ */
+public func summaryFallback(cut: String, firstTag: String?, emptyLabel: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_summary_fallback(
+        FfiConverterString.lower(cut),
+        FfiConverterOptionString.lower(firstTag),
+        FfiConverterString.lower(emptyLabel),$0
     )
 })
 }
@@ -2112,7 +2127,10 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_split_highlight_json() != 39192) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_strip_markdown_preview() != 11050) {
+    if (uniffi_moment_ffi_checksum_func_strip_markdown_preview() != 58999) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_summary_fallback() != 2933) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_tag_spans_utf16_json() != 59640) {

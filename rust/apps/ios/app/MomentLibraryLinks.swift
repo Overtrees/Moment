@@ -125,15 +125,15 @@ struct SearchGramIndex {
 extension Library {
     // ── 反向链接与 wiki 导航（Phase 3b A4 下沉后平台
     // 面）：键归一/剥除/扫描/派生纯逻辑单源在 core
-    // wiki，本段只做 FFI 批量派生适配——候选集 =
-    // memos 全集（现行口径保留；Web 导航排除待删篇、
-    // 双端反链源含待删源的候选分叉登记遗留待裁定），
-    // 呈现与未命中留痕在消费方。旧本地管线已删零残
-    // 留，边界与分叉裁定由 core 单测 + FFI 契约测锁。
+    // wiki，本段只做 FFI 批量派生适配——候选集双端
+    // 统一排除待删篇（deletedAtMs 在册不作导航落点/
+    // 反链源，与 Web 同规），呈现与未命中留痕在消费
+    // 方。旧本地管线已删零残留，边界与分叉裁定由
+    // core 单测 + FFI 契约测锁。
     func memo(forWikiTarget target: String) -> MemoItem? {
-        let candidates = memos.map {
-            ["id": $0.id, "title": $0.title]
-        }
+        let candidates = memos
+            .filter { $0.deletedAtMs == nil }
+            .map { ["id": $0.id, "title": $0.title] }
         guard let data = try? JSONSerialization.data(
                 withJSONObject: candidates),
               let json = String(data: data,
@@ -153,10 +153,11 @@ extension Library {
     func backlinks(forTitle title: String,
                    excludeId: String) -> [MemoItem] {
         // 只送 id/doc 两键（FFI 只读此二键）；doc 缺失
-        // 按空 doc 计，与 FFI 单篇容错同口径。
-        let candidates: [[String: Any]] = memos.map {
-            ["id": $0.id, "doc": $0.raw["doc"] ?? []]
-        }
+        // 按空 doc 计，与 FFI 单篇容错同口径。候选排
+        // 除待删篇（与导航/Web 反链同规）。
+        let candidates: [[String: Any]] = memos
+            .filter { $0.deletedAtMs == nil }
+            .map { ["id": $0.id, "doc": $0.raw["doc"] ?? []] }
         guard let data = try? JSONSerialization.data(
                 withJSONObject: candidates),
               let json = String(data: data,
