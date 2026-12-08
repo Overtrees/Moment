@@ -758,6 +758,72 @@ pub fn md_heading_escape(title: String) -> String {
     moment_core::md_heading_escape(&title)
 }
 
+/// MD 导出整链单源直出（导出整链下沉批）：core
+/// `export_md::memo_to_markdown` 为唯一实现——
+/// Web 直消费 core，原生 ExportMarkdown 门面改
+/// 经本函数。doc_json 为块 JSON 数组串；files_json
+/// 为 fid → {name,mime,dataUrl} 对象串；
+/// att_names_json 为 fid → 名对象串；labels_json
+/// 为 {imageNamed,imagePlain,imgAlt,attName} 本地
+/// 化文案对象串；card_blocks_json 为卡块下标（字
+/// 符串键）→ 平台预渲染串对象串（卡臂冻结、原
+/// 生侧预渲染注入，见 core export_md 模块头）。
+/// 任一入参非法 JSON 回空串（合法文档恒非空、
+/// 至少一个换行，空串可判失败，门面记 Diag）。
+#[uniffi::export]
+pub fn export_markdown_json(
+    title: String,
+    doc_json: String,
+    files_json: String,
+    att_names_json: String,
+    labels_json: String,
+    card_blocks_json: String,
+) -> String {
+    let Ok(doc) =
+        serde_json::from_str::<serde_json::Value>(&doc_json)
+    else {
+        return String::new();
+    };
+    let Ok(files) = serde_json::from_str::<
+        std::collections::HashMap<
+            String,
+            moment_core::ExportMdFile,
+        >,
+    >(&files_json) else {
+        return String::new();
+    };
+    let Ok(att_names) = serde_json::from_str::<
+        std::collections::HashMap<String, String>,
+    >(&att_names_json) else {
+        return String::new();
+    };
+    let Ok(labels) = serde_json::from_str::<
+        moment_core::ExportMdLabels,
+    >(&labels_json) else {
+        return String::new();
+    };
+    let Ok(card_raw) = serde_json::from_str::<
+        std::collections::HashMap<String, String>,
+    >(&card_blocks_json) else {
+        return String::new();
+    };
+    let card_blocks: std::collections::HashMap<usize, String> =
+        card_raw
+            .into_iter()
+            .filter_map(|(k, v)| {
+                k.parse::<usize>().ok().map(|i| (i, v))
+            })
+            .collect();
+    moment_core::memo_to_markdown(
+        &title,
+        &doc,
+        &files,
+        &att_names,
+        &labels,
+        &card_blocks,
+    )
+}
+
 /// 附件判图单源直出（Phase 3 A7）：core
 /// att_is_image 为唯一实现——mime_type 非空以其为
 /// 准（image/ 开头即图、非图否决），缺失/空回落
@@ -1131,6 +1197,94 @@ mod tests {
                 .map(|(id, at)| serde_json::json!([id, at]))
                 .collect();
         assert_eq!(rows, core_rows);
+    }
+
+    #[test]
+    fn export_markdown_ffi_contract() {
+        // MD 导出整链单源锁（导出整链下沉批）：FFI
+        // 面与 core export_md 面逐字相等（含卡块预
+        // 渲染注入、文件表/文案注入）；非法 JSON
+        // 任一面回空串负对照（合法文档恒非空）。
+        let doc = serde_json::json!([
+            {"type":"heading","attrs":{"level":2},
+             "children":[{"text":"题","bold":true}]},
+            {"type":"image","attrs":{"fileId":"img1"}},
+            {"type":"link-card","url":"https://example.com",
+             "meta":{"title":"示例站"}}
+        ]);
+        let mut files = std::collections::HashMap::new();
+        files.insert(
+            "img1".to_string(),
+            moment_core::ExportMdFile {
+                name: "图.png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,AAA=".into(),
+            },
+        );
+        let labels = moment_core::ExportMdLabels {
+            image_named: "[图片：{name}]".into(),
+            image_plain: "[图片]".into(),
+            img_alt: "图片".into(),
+            att_name: "附件".into(),
+        };
+        let mut cards = std::collections::HashMap::new();
+        cards.insert(
+            2usize,
+            "[示例站](https://example.com)".to_string(),
+        );
+        let expect = moment_core::memo_to_markdown(
+            "篇题",
+            &doc,
+            &files,
+            &std::collections::HashMap::new(),
+            &labels,
+            &cards,
+        );
+        let got = super::export_markdown_json(
+            "篇题".into(),
+            doc.to_string(),
+            r#"{"img1":{"name":"图.png","mime":"image/png","dataUrl":"data:image/png;base64,AAA="}}"#
+                .into(),
+            "{}".into(),
+            r#"{"imageNamed":"[图片：{name}]","imagePlain":"[图片]","imgAlt":"图片","attName":"附件"}"#
+                .into(),
+            r#"{"2":"[示例站](https://example.com)"}"#.into(),
+        );
+        assert_eq!(got, expect);
+        assert!(got.contains("## **题**"), "{got}");
+        assert!(got.contains("![图.png](data:image/png"), "{got}");
+        assert!(got.contains("[示例站](https://example.com)"), "{got}");
+        for bad in [
+            ("x", "{}", "{}", "{}", "{}"),
+            ("[]", "x", "{}", "{}", "{}"),
+            ("[]", "{}", "x", "{}", "{}"),
+            ("[]", "{}", "{}", "x", "{}"),
+            ("[]", "{}", "{}", "{}", "x"),
+        ] {
+            assert_eq!(
+                super::export_markdown_json(
+                    "".into(),
+                    bad.0.into(),
+                    bad.1.into(),
+                    bad.2.into(),
+                    bad.3.into(),
+                    bad.4.into(),
+                ),
+                ""
+            );
+        }
+        // 空文档合法面恒一换行，与失败空串可区分。
+        assert_eq!(
+            super::export_markdown_json(
+                "".into(),
+                "[]".into(),
+                "{}".into(),
+                "{}".into(),
+                "{}".into(),
+                "{}".into(),
+            ),
+            "\n"
+        );
     }
 
     fn text_sink_ffi_contract() {

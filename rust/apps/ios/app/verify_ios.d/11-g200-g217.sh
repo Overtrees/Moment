@@ -2312,8 +2312,13 @@ for tok in ["gallery-grid", "lkc-title", "lkc-subtitle",
 for tok in ["moment-highlight", "<sup>", "<sub>",
             "ExportMath", "highlightSegments"]:
     need("EX217-6 inline:" + tok, tok in inlines)
+# EX217-6 改判（导出整链下沉批）：MD 层级直出
+# 下沉 core export_md（heading_level 钳 1..6），
+# Swift MD 面只留门面+卡臂；HTML 层级锁不变。
+core_md = rd("../../../crates/core/src/export_md.rs")
 need("EX217-6 level", "min(max(b.level, 1), 6)" in blocks
-     and "min(max(b.level, 1), 6)" in md)
+     and "heading_level(node).clamp(1, 6)" in core_md
+     and "exportMarkdownJson(" in md)
 # EX217-7 字重两档（CSS 普查）
 weights = set(re.findall(r"font-weight:\s*(\d+)", styles))
 need("EX217-7 weights", weights <= {"400", "700"})
@@ -2347,8 +2352,23 @@ for t in ["heading", "quote", "callout", "todo", "codeBlock",
           "bulleted-list", "numbered-list", "embedCard"]:
     need("EX217-12 html-block:" + t, ('case "%s"' % t) in blocks
          or ('"%s", ' % t) in blocks or ('"%s":' % t) in blocks)
-for tok in ["> [!", "📎 ", "- [", "mdFence", "==\\(s)=="]:
-    need("EX217-12 md:" + tok, tok in md)
+# EX217-12 改判（导出整链下沉批）：MD 非卡臂
+# （callout 变体头/📎/待办/围栏）下沉 core
+# export_md 锁 core 面；Swift 面锁门面委托 +
+# 卡臂冻结登记（cardBlock/mdRuns 保留）+ 非卡
+# 臂旧实现零残留（list/mdImage 非卡面复活即红，
+# mdImage 随图文卡臂保留不在此列）。
+for tok in ["> [!{variant}]", "📎 {}", "- [{}] {}",
+            "md_fence(&text)", "pub fn memo_to_markdown(",
+            "roundtrip_export_reparses"]:
+    need("EX217-12 md-core:" + tok, tok in core_md)
+for tok in ["exportMarkdownJson(", "func cardBlock(",
+            "func mdRuns(", "isCardBlock"]:
+    need("EX217-12 md-facade:" + tok, tok in md)
+for tok in ["static func list(", "case \"callout\":",
+            "case \"codeBlock\":", "case \"gallery\":",
+            "case \"attachment\":", "case \"video\":"]:
+    need("EX217-12 md-noresidue:" + tok, tok not in md)
 # EX217-13 桥检测路四点
 need("EX217-13 toolname", '"export_probe"' in proto)
 need("EX217-13 dispatch", 'case "export_probe"' in tools)

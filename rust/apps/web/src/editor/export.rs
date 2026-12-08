@@ -1280,187 +1280,138 @@ fn block_html(
     }
 }
 
-/// 语义 Markdown 导出（原版 export.js toSemanticMarkdown 口径：
-/// 标题行转义、块间 \n\n 连接、尾部单个 \n；图片/附件用解析
-/// 后的 data: URL，缺失时走原版占位口径）。
+/// 语义 Markdown 导出门面（导出整链下沉批）：文档
+/// 拼装单源在 core `export_md::memo_to_markdown`
+/// （原版 export.js toSemanticMarkdown 口径与分叉
+/// 裁定见 core 模块头），本面只做平台注入——文件
+/// 表/附件名表（manifest）/本地化文案/卡块预渲染。
+/// 卡臂冻结登记：imgTextCard/imageTextRow/link-card/
+/// musicCard/embedCard 五型臂仍在本文件
+/// `card_block_md` 原样持有、按块下标预渲染注入
+/// core，卡块机制与臂行为本批不动。
 pub(crate) fn memo_to_markdown(
     title: &str,
     doc: &[Node],
     files: &std::collections::HashMap<String, ExportFile>,
     manifest_raw: &str,
 ) -> String {
-    let manifest: Value = serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
-    let att_name = |fid: &str| -> Option<String> {
+    let manifest: Value =
+        serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
+    let att_names: std::collections::HashMap<String, String> =
         manifest
             .get("attachments")
-            .and_then(|a| a.get(fid))
-            .and_then(|e| e.get("name"))
-            .and_then(|n| n.as_str())
-            .map(|s| s.to_string())
+            .and_then(Value::as_object)
+            .map(|atts| {
+                atts.iter()
+                    .filter_map(|(fid, e)| {
+                        e.get("name")
+                            .and_then(Value::as_str)
+                            .map(|n| (fid.clone(), n.to_string()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+    let core_files: std::collections::HashMap<
+        String,
+        moment_core::ExportMdFile,
+    > = files
+        .iter()
+        .map(|(fid, f)| {
+            (
+                fid.clone(),
+                moment_core::ExportMdFile {
+                    name: f.name.clone(),
+                    mime: f.mime.clone(),
+                    data_url: f.data_url.clone(),
+                },
+            )
+        })
+        .collect();
+    let labels = moment_core::ExportMdLabels {
+        image_named: crate::i18n::t("export.md_image_named"),
+        image_plain: crate::i18n::t("export.md_image_plain"),
+        img_alt: crate::i18n::t("export.img_alt"),
+        att_name: crate::i18n::t("export.att_name"),
     };
-    let mut blocks: Vec<String> = Vec::new();
-    for node in doc {
-        let s = block_md_str(node, files, &att_name);
-        if !s.is_empty() {
-            blocks.push(s);
+    let card_blocks: std::collections::HashMap<usize, String> =
+        doc.iter()
+            .enumerate()
+            .filter(|(_, node)| {
+                moment_core::is_export_md_card_block(
+                    node.node_type.as_deref().unwrap_or(""),
+                )
+            })
+            .map(|(i, node)| {
+                (
+                    i,
+                    card_block_md(
+                        node,
+                        files,
+                        &core_files,
+                        &att_names,
+                        &labels,
+                    ),
+                )
+            })
+            .collect();
+    let doc_value = match serde_json::to_value(doc) {
+        Ok(v) => v,
+        Err(e) => {
+            // 序列化失败即整篇无从导出：决策记行、
+            // 以空文档面回落（标题行仍出），不静默。
+            diag::log(
+                "EDIT",
+                &format!("export md doc serialize failed: {e}"),
+            );
+            Value::Array(Vec::new())
         }
-    }
-    let esc = moment_core::md_heading_escape(title);
-    if !esc.is_empty() {
-        blocks.insert(0, format!("# {esc}"));
-    }
-    let mut out = blocks.join("\n\n");
-    while out.ends_with([' ', '\n', '\t', '\r']) {
-        out.pop();
-    }
-    out.push('\n');
-    out
+    };
+    moment_core::memo_to_markdown(
+        title,
+        &doc_value,
+        &core_files,
+        &att_names,
+        &labels,
+        &card_blocks,
+    )
 }
 
-/// 单个附件的 Markdown 图片式（原版 imageMarkdown：有 URL 出
-/// 图片式，无 URL 出 [图片：名]/[图片] 占位）。
-fn md_image(
-    file: Option<&ExportFile>,
-    fallback_name: Option<String>,
-) -> String {
-    match file {
-        Some(f) => format!("![{}]({})", moment_core::md_alt(&f.name), moment_core::md_url(&f.data_url)),
-        None => match fallback_name {
-            Some(n) if !n.is_empty() => {
-                crate::i18n::tf("export.md_image_named", &[("name", &n)])
-            }
-            _ => crate::i18n::t("export.md_image_plain"),
-        },
-    }
-}
-
-fn block_md_str(
+/// MD 导出卡臂（冻结登记，见 `memo_to_markdown`
+/// 门面注）：五卡型臂行为与下沉前逐字一致，仅
+/// 图片式改消费 core `export_md_image` 单点。
+fn card_block_md(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
-    att_name: &dyn Fn(&str) -> Option<String>,
+    core_files: &std::collections::HashMap<
+        String,
+        moment_core::ExportMdFile,
+    >,
+    att_names: &std::collections::HashMap<String, String>,
+    labels: &moment_core::ExportMdLabels,
 ) -> String {
     let ty = node.node_type.as_deref().unwrap_or("paragraph");
     let text = node.plain_text();
     match ty {
-        "heading" => {
-            let lv = crate::blocks::heading_level(node).clamp(1, 6);
-            format!("{} {}", "#".repeat(lv as usize), text)
-        }
-        "todo" => {
-            let checked = crate::blocks::todo_checked(node);
-            format!("- [{}] {}", if checked { "x" } else { " " }, text)
-        }
-        "quote" => text
-            .split('\n')
-            .map(|l| format!("> {l}"))
-            .collect::<Vec<_>>()
-            .join("\n"),
-        "divider" => "---".to_string(),
-        "decorative_divider" => {
-            let t = node.attrs.text.clone();
-            match t {
-                Some(t) if !t.is_empty() => format!("---{t}---"),
-                _ => {
-                    if text.is_empty() {
-                        "---".to_string()
-                    } else {
-                        text
-                    }
-                }
-            }
-        }
-        "bulleted-list" | "numbered-list" => {
-            let mut out = String::new();
-            list_md(node, ty == "numbered-list", 0, &mut out);
-            while out.ends_with('\n') {
-                out.pop();
-            }
-            out
-        }
-        "image" => {
-            let fid = crate::blocks::file_id(node);
-            let f = fid.as_ref().and_then(|id| files.get(id));
-            md_image(f, fid.as_ref().and_then(|id| att_name(id)))
-        }
-        "gallery" => crate::blocks::gallery_items(node)
-            .iter()
-            .map(|item| match item {
-                crate::blocks::GalleryItem::File(id) => md_image(files.get(id), att_name(id)),
-                // C-08/C-30：{url} 条目按原版 imageMarkdown
-                // 口径——过图片白名单，非空出 ![图片](url)，
-                // 被拦出 [图片：图片]（无名条目的字面输出）
-                crate::blocks::GalleryItem::Url(u) => {
-                    let safe = moment_core::safe_image_url(u);
-                    if safe.is_empty() {
-                        crate::i18n::tf(
-                            "export.md_image_named",
-                            &[("name", &crate::i18n::t("export.img_alt"))],
-                        )
-                    } else {
-                        format!(
-                            "![{}]({})",
-                            crate::i18n::t("export.img_alt"),
-                            moment_core::md_url(&safe)
-                        )
-                    }
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n"),
-        "attachment" => {
-            let fid = crate::blocks::file_id(node);
-            let f = fid.as_ref().and_then(|id| files.get(id));
-            match f {
-                Some(file) if file.mime.starts_with("image/") => {
-                    md_image(Some(file), None)
-                }
-                _ => {
-                    let name = f
-                        .map(|x| x.name.clone())
-                        .or_else(|| fid.as_ref().and_then(|id| att_name(id)))
-                        .or_else(|| node.name.clone())
-                        .unwrap_or_else(|| crate::i18n::t("export.att_name"));
-                    format!("📎 {name}")
-                }
-            }
-        }
         "imgTextCard" | "imageTextRow" => {
             let fid = crate::blocks::file_id(node);
-            let f = fid.as_ref().and_then(|id| files.get(id));
-            let img = md_image(f, fid.as_ref().and_then(|id| att_name(id)));
+            let img = moment_core::export_md_image(
+                fid.as_ref().and_then(|id| core_files.get(id)),
+                fid.as_ref()
+                    .and_then(|id| att_names.get(id))
+                    .map(String::as_str),
+                labels,
+            );
             let caption = text.trim();
             if caption.is_empty() {
                 img
             } else {
                 format!(
                     "{img}\n\n{}",
-                    crate::i18n::tf("export.md_caption", &[("caption", caption)])
+                    crate::i18n::tf(
+                        "export.md_caption",
+                        &[("caption", caption)]
+                    )
                 )
-            }
-        }
-        "video" => {
-            // 文件形与附件非图片形同口径（📎 名，字节不入
-            // MD）；URL 形出链接（标签优先文件名/节点名）。
-            let fid = crate::blocks::file_id(node);
-            let f = fid.as_ref().and_then(|id| files.get(id));
-            let url = node.url.as_deref().unwrap_or("").trim().to_string();
-            if f.is_none() && (url.starts_with("http://") || url.starts_with("https://")) {
-                let label = node
-                    .name
-                    .clone()
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| url.clone())
-                    .replace('\\', "\\\\")
-                    .replace('[', "\\[")
-                    .replace(']', "\\]");
-                format!("[{}]({})", label, moment_core::md_url(&url))
-            } else {
-                let name = f
-                    .map(|x| x.name.clone())
-                    .or_else(|| fid.as_ref().and_then(|id| att_name(id)))
-                    .or_else(|| node.name.clone())
-                    .unwrap_or_else(|| crate::i18n::t("export.att_name"));
-                format!("📎 {name}")
             }
         }
         // 带 fileId 的 musicCard 是音频附件文件行：与
@@ -1478,7 +1429,9 @@ fn block_md_str(
         }
         "link-card" | "musicCard" => {
             let url = node.url.as_deref().unwrap_or("").trim().to_string();
-            if !(url.starts_with("http://") || url.starts_with("https://")) {
+            if !(url.starts_with("http://")
+                || url.starts_with("https://"))
+            {
                 return text;
             }
             let label = node
@@ -1493,179 +1446,8 @@ fn block_md_str(
                 .replace(']', "\\]");
             format!("[{}]({})", label, moment_core::md_url(&url))
         }
-        "codeBlock" => {
-            // G3（plan_web_native_block_compat）：真代码
-            // 块出围栏形——与 MD 源段落臂分开（源段落原
-            // 文直出在默认臂），否则多行代码摊成普通文本
-            // 段、MD 语义丢失。
-            let fence = moment_core::md_fence(&text);
-            format!("{fence}\n{text}\n{fence}")
-        }
-        "callout" => {
-            // G3：真提示块出变体头 + 正文逐行引用前缀；
-            // 变体归一与呈现侧 callout_variant 同源（未
-            // 知/缺失落 note）。
-            let variant = crate::blocks::callout_variant(node).to_uppercase();
-            let body = text
-                .split('\n')
-                .map(|l| format!("> {l}"))
-                .collect::<Vec<_>>()
-                .join("\n");
-            format!("> [!{variant}]\n{body}")
-        }
-        // paragraph（含存 md 源码的代码/列表/标注段）：
-        // 正文原样即 MD 源形
+        // embedCard：下沉前走默认臂正文原样，冻结保留。
         _ => text,
-    }
-}
-
-/// 列表项自身行内内容的 Markdown 源形（审计 E-17 ②③）。
-/// 原版列表块存全量源文本、导出直出（export.js
-/// blockToMarkdown 对 ordered/unordered_list 返回原文），故
-/// 本项文本须是源形：行内标记按字面包裹对折回（口径同 core
-/// inline_editor 的字面折叠规范，其规格源出原版 use-slash
-/// 行内命令包裹对）——粗 **、斜 *、删 ~~、码 `（文本含
-/// 反引号时升级双反引号定界、首尾贴反引号/空格时内衬空格）、
-/// 链接 [文字](url)（url 含 ) 或空白时尖角形、链接文字转义
-/// \ [ ] 且换行折空格）；高亮 == 本就以字面存于文本、原样
-/// 透传；下划线在原版无字面包裹对，折纯文本（同该规范的
-/// 已知口径差）。子列表不在本行内——由 list_md 递归单独
-/// 成行（③：plain_text 全递归会把子项文本拼进父项行尾，
-/// 造成重复）。
-fn list_item_md(item: &Node) -> String {
-    let mut out = String::new();
-    if item.text.is_some() {
-        md_inline_node(item, false, &mut out);
-    }
-    if let Some(kids) = &item.children {
-        for k in kids {
-            if matches!(
-                k.node_type.as_deref(),
-                Some("bulleted-list") | Some("numbered-list")
-            ) {
-                continue;
-            }
-            md_inline_node(k, false, &mut out);
-        }
-    }
-    out
-}
-
-/// 行内节点 → Markdown 源形（单节点递归，`in_link` 时文本
-/// 按链接文字口径转义）。
-fn md_inline_node(node: &Node, in_link: bool, out: &mut String) {
-    if node.block_type() == Some("link") {
-        let url = node.url.as_deref().unwrap_or("");
-        out.push('[');
-        if let Some(kids) = &node.children {
-            for k in kids {
-                md_inline_node(k, true, out);
-            }
-        }
-        out.push_str("](");
-        if url.contains([')', ' ', '\t', '\n']) {
-            out.push('<');
-            out.push_str(url);
-            out.push('>');
-        } else {
-            out.push_str(url);
-        }
-        out.push(')');
-        return;
-    }
-    if let Some(text) = &node.text {
-        if text.is_empty() {
-            return;
-        }
-        let body = if in_link {
-            moment_core::md_link_text(text)
-        } else {
-            text.clone()
-        };
-        let (open, close) = md_wraps(node, &body);
-        out.push_str(&open);
-        out.push_str(&body);
-        out.push_str(&close);
-        return;
-    }
-    if let Some(kids) = &node.children {
-        for k in kids {
-            md_inline_node(k, in_link, out);
-        }
-    }
-}
-
-/// 标记折字面的规范包裹对（顺序 粗→斜→删→码，闭序镜像；
-/// 下划线除外——原版无字面包裹对）。
-fn md_wraps(node: &Node, text: &str) -> (String, String) {
-    let mark = |k: &str| match k {
-        "bold" => node.bold.unwrap_or(false),
-        "italic" => node.italic.unwrap_or(false),
-        "underline" => node.underline.unwrap_or(false),
-        "strikethrough" => node.strikethrough.unwrap_or(false),
-        "code" => node.code.unwrap_or(false),
-        _ => false,
-    };
-    let mut open = String::new();
-    let mut close = String::new();
-    if mark("bold") {
-        open.push_str("**");
-        close.insert_str(0, "**");
-    }
-    if mark("italic") {
-        open.push('*');
-        close.insert(0, '*');
-    }
-    if mark("strikethrough") {
-        open.push_str("~~");
-        close.insert_str(0, "~~");
-    }
-    if mark("code") {
-        if text.contains('`') {
-            let pad = text.starts_with(['`', ' ']) || text.ends_with(['`', ' ']);
-            if pad {
-                open.push_str("`` ");
-                close.insert_str(0, " ``");
-            } else {
-                open.push_str("``");
-                close.insert_str(0, "``");
-            }
-        } else {
-            open.push('`');
-            close.insert(0, '`');
-        }
-    }
-    (open, close)
-}
-
-/// 真实列表节点的 Markdown（嵌套按深度缩进）。有序编号以
-/// 本节点 attrs.start 为初始计数（E-17 ①；嵌套子列表递归
-/// 时各用自身 start），无 start 按 1。
-fn list_md(node: &Node, ordered: bool, depth: usize, out: &mut String) {
-    if let Some(items) = &node.children {
-        let start = list_start(node);
-        for (i, item) in items.iter().enumerate() {
-            let mark = if ordered {
-                format!("{}.", start + i as u64)
-            } else {
-                "-".to_string()
-            };
-            out.push_str(&format!(
-                "{}{} {}\n",
-                "  ".repeat(depth),
-                mark,
-                list_item_md(item)
-            ));
-            if let Some(subs) = &item.children {
-                for s in subs {
-                    match s.node_type.as_deref() {
-                        Some("bulleted-list") => list_md(s, false, depth + 1, out),
-                        Some("numbered-list") => list_md(s, true, depth + 1, out),
-                        _ => {}
-                    }
-                }
-            }
-        }
     }
 }
 
