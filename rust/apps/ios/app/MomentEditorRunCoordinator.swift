@@ -119,6 +119,76 @@ final class RunCoordinator: NSObject,
     var members: [BlockState] { parent.memberBlocks }
     var listHost: BlockState? { parent.listHost }
 
+    /// 输入属性刷新单点（fix_ios_rhythm_scroll
+    /// 20261208）：按光标段基准投字体/色/段落样
+    /// 式（spacingBefore 含段间基距、首段为 0）。
+    /// 程序化 selectedRange 落点不触发
+    /// textViewDidChangeSelection——旧形态只在选
+    /// 区回调刷新，回车拆块落新段后 typing-
+    /// Attributes 残留上一段样式：首段回车新行
+    /// 缺段间 6（步长 33 vs 正 39）、下次回车整
+    /// 游程重建补齐时该行下移 6；反向残留则步
+    /// 长 45。全部落点面（deliverFocusCaret/
+    /// deliverCaret/选区回调/重涂/字体代次/重建）
+    /// 共用本单点，落点即刷新、不靠回调。
+    func refreshTypingAttributes(
+        _ tv: UITextView, for block: BlockState,
+        reason: String = "selection"
+    ) {
+        let isFirst = members.first?.id == block.id
+        let style = RunStyle.paragraphStyle(
+            for: block, isFirst: isFirst, gap: runGap)
+        // 并集：持焦且光标归属本段时按标记继承
+        // 派生（清单批轮3，种子替换续打保标记）；
+        // 其余回段基准。段落样式恒 rhythm 单点
+        // （caret 步长根治），两机制同投不互斥。
+        if tv.isFirstResponder,
+           runMap.locate(tv.selectedRange.location)?
+               .block.id == block.id,
+           let seg = runMap.segment(
+               forBlockId: block.id) {
+            tv.typingAttributes = Marks
+                .typingAttributes(
+                    in: tv.textStorage,
+                    selection: tv.selectedRange,
+                    segment: seg.range, block: block,
+                    baseColor: BlockTextView
+                        .baseColorUI(for: block),
+                    paragraphStyle: style)
+        } else {
+            tv.typingAttributes = Marks
+                .typingAttributes(for: block,
+                    paragraphStyle: style)
+        }
+        if reason != "selection" {
+            DiagLog.shared.log(.trace,
+                "EDIT caret typing \(block.id) "
+                + "first=\(isFirst ? 1 : 0) "
+                + "via=\(reason)")
+        }
+    }
+
+    /// 光标行底窗位刷新单点：滚动跟随的判据量。
+    /// 回车拦截不走 didChange、程序化落点不触
+    /// 发选区回调，旧形态只在 didChange 的
+    /// refreshSlash 更新——连续回车时 caretWin-
+    /// Bottom 陈旧、跟随迟滞数行才滚（模拟器量
+    /// 测光标沉胶囊后 6 回车才动）。落点面与
+    /// present 尾同拍调用本单点。
+    func noteCaretWinBottom(_ tv: UITextView) {
+        guard let ed = editor, tv.window != nil,
+              let end = tv.position(
+                from: tv.beginningOfDocument,
+                offset: tv.selectedRange.location
+                    + tv.selectedRange.length)
+        else { return }
+        let rect = tv.convert(
+            tv.caretRect(for: end), to: nil)
+        if rect.maxY > 0 {
+            ed.caretWinBottom = rect.maxY
+        }
+    }
+
     // ── 会话面 ─────────────────────────────────
 
     func textViewDidBeginEditing(_ tv: UITextView) {
@@ -522,6 +592,17 @@ final class RunCoordinator: NSObject,
                     .substring(with: newRange)
                 runMap.shift(afterBlockId: block.id,
                              delta: delta)
+                // 段样式同步（RunStyle 单点注）：活
+                // 串段样式与重建串等价，空段首打字
+                // 即带段间基距、步长恒 39 不跳。
+                storage.beginEditing()
+                RunStyle.applySegmentStyle(
+                    to: storage, range: newRange,
+                    for: block,
+                    isFirst: members.first?.id
+                        == block.id,
+                    gap: runGap)
+                storage.endEditing()
                 parent.onChange()
                 refreshSlash(tv)
                 // 派生重涂：字面派生恒涂不分编辑态
@@ -540,24 +621,7 @@ final class RunCoordinator: NSObject,
                         + "\(block.id) n=\(n)")
                 }
                 if rp.changed {
-                    // 键入属性按标记继承派生（Marks.
-                    // typingAttributes 单点）：重涂后
-                    // 不复位基准——种子替换续打恒保
-                    // Bold/Strike/Code 等标记（轮3）。
-                    tv.typingAttributes = Marks
-                        .typingAttributes(
-                            in: storage,
-                            selection: tv.selectedRange,
-                            segment: newRange,
-                            block: block,
-                            baseColor: BlockTextView
-                                .baseColorUI(for: block),
-                            paragraphStyle: RunStyle
-                                .paragraphStyle(for: block,
-                                    isFirst: members
-                                        .first?.id
-                                        == block.id,
-                                    gap: runGap))
+\1
                 }
             } else {
                 // 长度对账失衡（理论不可达）：整游
@@ -599,32 +663,12 @@ final class RunCoordinator: NSObject,
             // 点与按键钩的块读面）。
             (tv as? EditorTextView)?.navBlockId
                 = caret.block.id
-            // 输入属性按标记继承派生（Marks.typing-
-            // Attributes 单点，轮3）：选区首字/光标
-            // 前字标记决定键入属性——种子选中后打
-            // 字替换继承种子标记（Web 元素包裹等
-            // 价），采样钳光标段内、段基准扣除与
-            // Marks.runs 回读同源。旧形态恒复位段
-            // 基准、替换即丢标记。
-            if tv.markedTextRange == nil,
-               let seg = runMap.segment(
-                   forBlockId: caret.block.id) {
-                tv.typingAttributes = Marks
-                    .typingAttributes(
-                        in: tv.textStorage,
-                        selection: tv.selectedRange,
-                        segment: seg.range,
-                        block: caret.block,
-                        baseColor: BlockTextView
-                            .baseColorUI(
-                                for: caret.block),
-                             paragraphStyle: RunStyle
-                                 .paragraphStyle(
-                                     for: caret.block,
-                                     isFirst: members
-                                         .first?.id
-                                         == caret.block.id,
-                                     gap: runGap))
+            // 输入属性按光标段基准维护（新键入文
+            // 字的字体/前景归属本段，Marks.runs
+            // 回读的基准扣除同源）。
+            if tv.markedTextRange == nil {
+                refreshTypingAttributes(
+                    tv, for: caret.block)
             }
             if tv.isFirstResponder {
                 // 游程内焦点转移即提交（焦点转移

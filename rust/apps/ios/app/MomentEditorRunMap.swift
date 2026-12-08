@@ -240,6 +240,42 @@ enum RunStyle {
         }
     }
 
+    /// 段样式落存储单点（建串与活存储同步共
+    /// 用）：基样式覆段首子段、首个软换行之后
+    /// 子段覆 styleWithoutBefore。空段无字符承
+    /// 载样式，首批键入字符若只靠 typing-
+    /// Attributes，spacingBefore（段间 6）不落
+    /// 地、新行步长 33，下次回车整游程重建补齐
+    /// 时下移 6（模拟器量测）——didChange 同步
+    /// 点以本单点把段样式写回活存储，使活串与
+    /// 重建串逐属性等价。
+    static func applySegmentStyle(
+        to storage: NSMutableAttributedString,
+        range: NSRange, for b: BlockState,
+        isFirst: Bool, gap: CGFloat = 6
+    ) {
+        guard range.length > 0,
+              range.location + range.length
+                <= storage.length else { return }
+        storage.addAttribute(
+            .paragraphStyle,
+            value: paragraphStyle(for: b,
+                                  isFirst: isFirst,
+                                  gap: gap),
+            range: range)
+        let text = (storage.string as NSString)
+            .substring(with: range) as NSString
+        let nl = text.range(of: "\n").location
+        if nl != NSNotFound, nl + 1 < range.length {
+            storage.addAttribute(
+                .paragraphStyle,
+                value: styleWithoutBefore(for: b),
+                range: NSRange(
+                    location: range.location + nl + 1,
+                    length: range.length - nl - 1))
+        }
+    }
+
     /// spacingBefore 的首子段限定覆写：块内软
     /// 换行（\n）产生的后续子段不得重复 spacing-
     /// Before——基样式覆全段后，对首子段之后的

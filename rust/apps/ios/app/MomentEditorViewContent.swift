@@ -42,8 +42,22 @@ extension EditorView {
                     gapHotZone(after: unit)
                         .padding(.bottom, 6)
                 }
-                focusHotZone(slice: editor.blocks)
+                // 滚动跟随 1pt 底标记：锚对象恒为
+                // 本标记（旧形态锚 focusHotZone 弹
+                // 性热区，scrollTo 分数锚点落在热
+                // 区内部、最新行被顶至距胶囊约
+                // 279pt 空白，模拟器量测）。标记窗
+                // 位回写供位移锚换算。
+                Color.clear
+                    .frame(height: 1)
                     .id("caret-scroll-bottom")
+                    .onGeometryChange(
+                        for: CGFloat.self) { geo in
+                        geo.frame(in: .global).minY
+                    } action: { y in
+                        ui.caretMarkerWinY = y
+                    }
+                focusHotZone(slice: editor.blocks)
                 backlinksSection
                     .padding(.top, 6)
             }
@@ -74,6 +88,12 @@ extension EditorView {
             .padding(.bottom, 40 + ui.kbPad)
         }
         .coordinateSpace(name: "editorScroll")
+        .onGeometryChange(for: CGRect.self) { geo in
+            geo.frame(in: .global)
+        } action: { frame in
+            ui.scrollWinMinY = frame.minY
+            ui.scrollWinH = frame.height
+        }
         .scrollDismissesKeyboard(.interactively)
         // 滚动跟随光标（模拟器对比实证缺失：连续
         // 回车新行沉到胶囊/键盘后、视图不滚）：
@@ -91,23 +111,35 @@ extension EditorView {
             // 视口对键盘免疫、满高：anchor nil 按满
             // 高判可见会误判被键盘遮挡行为可见
             // （模拟器复验仍不滚）。仅当光标行底越
-            // 过胶囊顶（键盘顶 − 胶囊高 32 − 余量
-            // 8）才滚，锚点取胶囊顶在视口的相对位
-            // 置，使行底停在胶囊上方。
-            let kbTop = ui.viewH - ui.kbHeight
-            guard editor.caretWinBottom > kbTop - 40
+            // 过胶囊顶上方余量（键盘顶 − 胶囊高
+            // 32 − 间距 1 − 余量 8）才滚；滚动量
+            // = 行底超出量，锚位以 1pt 底标记现窗
+            // 位减超出量换算——行底恰停胶囊上方
+            // 8pt（备忘录式贴近），不整页跳锚。旧
+            // 形态锚弹性热区分数点，最新行固定高
+            // 悬、距胶囊约 279pt 空白。
+            let kbTop = ui.kbTopWinY
+            let targetBottom = kbTop - 41
+            guard kbTop > 0,
+                  editor.caretWinBottom > targetBottom,
+                  ui.scrollWinH > 0,
+                  ui.caretMarkerWinY > 0
             else { return }
-            let anchorY = ui.viewH > 0
-                ? max(0.1, (kbTop - 40) / ui.viewH)
-                : 0.6
+            let delta = editor.caretWinBottom
+                - targetBottom
+            let anchorY = min(0.95, max(0.05,
+                (ui.caretMarkerWinY - delta
+                    - ui.scrollWinMinY)
+                    / ui.scrollWinH))
             DiagLog.shared.log(.trace,
                 "EDIT caret scroll key=\(key) "
                 + "rowBottom=\(Int(editor.caretWinBottom)) "
-                + "kbTop=\(Int(kbTop))")
+                + "kbTop=\(Int(kbTop)) "
+                + "delta=\(Int(delta)) "
+                + "markerY=\(Int(ui.caretMarkerWinY)) "
+                + "viewH=\(Int(ui.viewH)) "
+                + "scrollH=\(Int(ui.scrollWinH))")
             withAnimation(.easeOut(duration: 0.2)) {
-                // 锚内容底标记而非整游程行：游程含
-                // 全部行时按行锚只跟上约 1/3（模拟
-                // 器量测），底标记为 1pt 级落点。
                 proxy.scrollTo(
                     "caret-scroll-bottom",
                     anchor: UnitPoint(x: 0.5, y: anchorY))

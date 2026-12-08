@@ -6424,10 +6424,10 @@ need("RD253-27 typing-inherit-single-point",
      "static func typingAttributes" in marks253
      and "selection.length > 0" in marks253
      and "EDIT typing inherit" in marks253
-     and "Marks\n                    .typingAttributes" in runcoord253
+     and "in: tv.textStorage" in runcoord253
      and ".typingAttributes" in textcoord253)
 need("RD253-28 typing-inherit-surfaces",
-     ".typingAttributes" in runview253
+     "refreshTypingAttributes" in runview253
      and "Marks.typingAttributes" in text253
      and "for: caret.block),\n                    .foregroundColor" not in runcoord253)
 need("RD253-29 hashtag-commit-form-run",
@@ -6512,6 +6512,25 @@ need("RD253-37 caret-enter",
      and "override func caretRect(" in textview253
      and "willMigrate" in runlayout253
      and "EDIT caret present" in runlayout253)
+# RD253-38 行距/滚动锚根治（合并并集：清单批占用 16..37，本锁顺延）（2026-12-08）：
+# typingAttributes 刷新单点 + 程序化落点两面
+# 同拍刷新（防 spacingBefore 残留步长 33/45）/
+# 滚动锚 1pt 标记不锚弹性热区 + 位移锚记行。
+content253 = rd("MomentEditorViewContent.swift")
+need("RD253-38 rhythm-scroll-anchor",
+     "func refreshTypingAttributes(" in runcoord253
+     and "in: tv.textStorage" in runcoord253
+     and 'reason: "deliver"' in runlayout253
+     and 'reason: "deliver"' in runview253
+     and "typingAttributes = Marks" not in runview253
+     and "applySegmentStyle" in runcoord253
+     and "applySegmentStyle" in runview253
+     and '.id("caret-scroll-bottom")' in content253
+     and "caretMarkerWinY" in content253
+     and "kbTopWinY" in content253
+     and "noteCaretWinBottom" in runlayout253
+     and "EDIT caret scroll" in content253
+     and "delta=" in content253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6519,7 +6538,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..37 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点）"
+  ok "RD253-1..38 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
