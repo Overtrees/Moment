@@ -1,7 +1,13 @@
-// 专用探针：底部槽位让位协调（fix_web_swupd_frame）。
-// 病史：底部同槽位（左右 max(16px, env)、底 env+16、圆角
-// 28）四占用者——只读/会话横幅 .storage-readonly-banner
-// （z 3900、常驻、0.5px 警告橙边框）、应用 toast
+// 专用探针：底部槽位让位协调（fix_web_swupd_frame；
+// 2026-12-08 补手势提示条）。病史：底部同槽位（左右
+// max(16px, env)、底 env+16）五占用者——手势提示条
+// .gesture-hint（z 450、深底，曾漏入协调、底距 env+20，
+// 无痕横幅同场被盖住露黑块）、只读/会话横幅
+// .storage-readonly-banner（z 3900、常驻）、应用 toast
+// （z 5000）、外壳更新条（z 6000）、救援条（z 6001）。
+// ⑥ 提示条堆叠：横幅+提示条零重叠间隙 8、提示条+更新条
+// 时提示条让更新条、横幅让全栈，三条两两零重叠；
+// 提示条移除后变量回落。
 //  ⑤ 负对照：人为把横幅 bottom 内联压回旧公式（模拟修
 //     复前），同一套重叠/像素检测必须转红（量法自检，
 // Chromium 口径（box）；真机终判随部署后用户目检一格。
@@ -64,8 +70,10 @@ const state = () => page.evaluate(() => {
   };
   return {
     lift: document.documentElement.style.getPropertyValue('--mn-bottom-slot-lift'),
+    hintLift: document.documentElement.style.getPropertyValue('--mn-hint-slot-lift'),
     liftCs: getComputedStyle(document.documentElement).getPropertyValue('--mn-bottom-slot-lift').trim(),
     banner: info('.storage-readonly-banner'),
+    hint: info('.gesture-hint'),
     swupd: info('#mn-swupd'),
     rescue: info('#mn-rescue-bar'),
     toast: info('.backup-toast'),
@@ -92,9 +100,12 @@ const mountShellBar = (id) => page.evaluate((id) => {
 }, id);
 const unmount = (sel) => page.evaluate((s) => { const el = document.querySelector(s); if (el) el.remove(); }, sel);
 
-// 环带橙像素扫描：目标元素 border-box 外扩 3px、挖去本
-// 体（含 1px 容差）的环带内，#ff9500 族像素计数。
-async function ringOrange(sel) {
+// 环带横幅顶边像素扫描：目标元素 border-box 外扩 3px、
+// 挖去本体（含 1px 容差）的环带内，近白像素计数——横幅
+// 近实白底（警告橙边框 2026-12-07 已退役，旧橙像素判据
+// 随之失效）；让位生效时环带只有页底色，压回旧公式时
+// 横幅顶边白条落入环带。
+async function ringBannerEdge(sel) {
   const shot = await page.screenshot({ type: 'png' });
   return page.evaluate(async (args) => {
     const [b64, sel] = args;
@@ -121,7 +132,7 @@ async function ringOrange(sel) {
         if (x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1) continue;
         const i = (y * img.width + x) * 4;
         const R = data[i], G = data[i + 1], B = data[i + 2];
-        if (R > 200 && G > 95 && G < 195 && B < 115 && R - B > 110) n++;
+        if (R > 245 && G > 245 && B > 245) n++;
       }
     }
     return n;
@@ -146,8 +157,8 @@ ok('②a 让位变量 == 更新条高+8', st.lift === `${st.swupd.h + 8}px`, `li
   const clearance = st.swupd.top - st.banner.bottom;
   ok('②a 横幅底边在更新条顶之上 8px（零重叠）', clearance >= 7 && clearance <= 9.5, `clearance=${clearance.toFixed(1)}`);
 }
-const ringA = await ringOrange('#mn-swupd');
-ok('③ 更新条外环带警告橙像素为零（无黄框）', ringA === 0, `orangePx=${ringA}`);
+const ringA = await ringBannerEdge('#mn-swupd');
+ok('③ 更新条外环带无横幅顶边像素（无外框露出）', ringA < 50, `edgePx=${ringA}`);
 await page.screenshot({ path: '/tmp/slot_banner_swupd.png' });
 
 // ⑤ 负对照：横幅 bottom 内联压回旧公式 → 检测必须转红
@@ -160,8 +171,8 @@ st = await state();
   const clearance = st.swupd.top - st.banner.bottom;
   ok('⑤ 负对照：压回旧公式后横幅与更新条重叠（检测咬住）', clearance < 0, `clearance=${clearance.toFixed(1)}`);
 }
-const ringNeg = await ringOrange('#mn-swupd');
-ok('⑤ 负对照：环带出现警告橙像素（黄框复现）', ringNeg > 0, `orangePx=${ringNeg}`);
+const ringNeg = await ringBannerEdge('#mn-swupd');
+ok('⑤ 负对照：环带出现横幅顶边像素（外框复现）', ringNeg > 50, `edgePx=${ringNeg}`);
 await page.screenshot({ path: '/tmp/slot_negative.png' });
 await page.evaluate(() => {
   document.querySelector('.storage-readonly-banner').style.bottom = '';
@@ -216,6 +227,41 @@ await unmount('#mn-swupd');
 await page.waitForTimeout(300);
 st = await state();
 ok('②c 全部移除后变量清零、横幅回落', st.lift === '' && st.banner && Math.abs(st.banner.gap - (INSET + 16)) <= 0.6, `lift="${st.lift}" gap=${st.banner && st.banner.gap}`);
+
+// ⑥ 横幅 + 手势提示条（2026-12-08 黑块回归锁）
+await page.evaluate(() => {
+  const h = document.createElement('div');
+  h.className = 'gesture-hint';
+  h.innerHTML = '<span class="gesture-hint-text">长按块可拖拽排序 · 空段落输入 / 插入块 · 列表左滑可删除/置顶</span><button class="undo-toast-btn">知道了</button>';
+  document.body.appendChild(h);
+});
+await page.waitForTimeout(300);
+st = await state();
+ok('⑥ 提示条在场', !!st.hint, st.hint ? `h=${st.hint.h}` : '缺失');
+ok('⑥ 提示条落定间隙 == inset+16（槽底）', st.hint && Math.abs(st.hint.gap - (INSET + 16)) <= 0.6, `gap=${st.hint && st.hint.gap}`);
+ok('⑥ hint lift 未设（无上层占用）', st.hintLift === '', `hintLift="${st.hintLift}"`);
+ok('⑥ 让位变量 == 提示条高+8', st.lift === `${st.hint.h + 8}px`, `lift=${st.lift} hintH=${st.hint.h}`);
+{
+  const clearance = st.hint.top - st.banner.bottom;
+  ok('⑥ 横幅底边在提示条顶之上 8px（零重叠、无黑块露出）', clearance >= 7 && clearance <= 9.5, `clearance=${clearance.toFixed(1)}`);
+}
+// ⑥b 提示条 + 更新条 + 横幅全栈
+await mountShellBar('mn-swupd');
+await page.waitForTimeout(350);
+await settleAnims();
+st = await state();
+ok('⑥b hint lift == 更新条高+8', st.hintLift === `${st.swupd.h + 8}px`, `hintLift=${st.hintLift} swupdH=${st.swupd.h}`);
+ok('⑥b 让位变量 == hint lift+提示条高+8', st.lift === `${st.swupd.h + 8 + st.hint.h + 8}px`, `lift=${st.lift}`);
+{
+  const c1 = st.swupd.top - st.hint.bottom;
+  const c2 = st.hint.top - st.banner.bottom;
+  ok('⑥b 三条两两零重叠间隙 8px', c1 >= 7 && c1 <= 9.5 && c2 >= 7 && c2 <= 9.5, `swupd-hint=${c1.toFixed(1)} hint-banner=${c2.toFixed(1)}`);
+}
+await unmount('#mn-swupd');
+await unmount('.gesture-hint');
+await page.waitForTimeout(300);
+st = await state();
+ok('⑥ 全部移除后双变量清零、横幅回落', st.lift === '' && st.hintLift === '' && st.banner && Math.abs(st.banner.gap - (INSET + 16)) <= 0.6, `lift="${st.lift}" hintLift="${st.hintLift}" gap=${st.banner && st.banner.gap}`);
 
 await ctx.close();
 await browser.close();

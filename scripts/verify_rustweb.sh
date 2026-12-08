@@ -2640,12 +2640,25 @@ else:
         bad("横幅 bottom 应为 env + 16px + var(--mn-bottom-slot-lift, 0px)（让位消费面）")
 if panels.count("--mn-bottom-slot-lift") != 1:
     bad("panels.css 中 --mn-bottom-slot-lift 消费应恰一处（横幅规则）")
-for token in ("--mn-bottom-slot-lift", "setProperty(VAR_NAME", "removeProperty(VAR_NAME)",
-              "'.backup-toast', '#mn-swupd', '#mn-rescue-bar'", "MutationObserver", "ResizeObserver"):
+# 手势提示条同槽（2026-12-08 黑块修复）：底距对齐 env+16
+# 并消费 --mn-hint-slot-lift 让 toast/更新条/救援条，横幅
+# 再让全栈；提示条漏入协调即深底从横幅后露黑块。
+mh = re.search(r"\.gesture-hint\s*\{([^}]*)\}", panels)
+if not mh:
+    bad("panels.css 未找到 .gesture-hint 规则")
+else:
+    want_h = "bottom:calc(env(safe-area-inset-bottom,0px)+16px+var(--mn-hint-slot-lift,0px))"
+    if want_h not in norm(mh.group(1)):
+        bad("手势提示条 bottom 应为 env + 16px + var(--mn-hint-slot-lift, 0px)（槽位让位消费面）")
+if panels.count("--mn-hint-slot-lift") != 1:
+    bad("panels.css 中 --mn-hint-slot-lift 消费应恰一处（手势提示条规则）")
+for token in ("--mn-bottom-slot-lift", "--mn-hint-slot-lift", "setProperty(VAR_NAME", "removeProperty(VAR_NAME)",
+              "setProperty(HINT_VAR_NAME", "removeProperty(HINT_VAR_NAME)",
+              "'.backup-toast', '#mn-swupd', '#mn-rescue-bar'", "'.gesture-hint'", "MutationObserver", "ResizeObserver"):
     if token not in html:
         bad(f"index.html 槽位协调器缺失要素: {token}")
 if not fail:
-    print("✓ §47 底部槽位让位：横幅 bottom 消费 --mn-bottom-slot-lift（缺省 0 原口径）+ 外壳协调器在位（三占用者实测）+ 消费面恰一处")
+    print("✓ §47 底部槽位让位：横幅/手势提示条 bottom 消费双 lift（缺省 0 原口径）+ 外壳协调器在位（五占用者全栈堆叠实测）+ 消费面各恰一处")
 sys.exit(1 if fail else 0)
 PYEOF
 

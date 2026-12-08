@@ -733,19 +733,24 @@ init();
   // 底部槽位协调（外壳脚本，与 Dioxus 应用解耦：应用未挂
   // 载时也成立，2026-12-01 fix_web_swupd_frame）。
   // 底部同槽位（左右 max(16px, env)、底 env+16px）共有
-  // 四个占用者：应用只读/会话横幅
-  // .storage-readonly-banner（z 3900、常驻、带警告色边
-  // 框）、应用 toast .backup-toast（z 5000）、外壳更新条
-  // #mn-swupd（z 6000）、外壳救援条 #mn-rescue-bar
-  // （z 6001）。横幅文案两行时高于其余三者（实测 65 vs
-  // 58/50），同槽叠加时其边框从上层条背后露出顶边与上
-  // 圆角，呈一圈外框（真机实报：更新条被黄框包裹）。
-  // 协调单点在此：横幅为最低优先级、恒让位——本脚本实
-  // 测在场上层占用者的最大高度，经 :root 变量
-  // --mn-bottom-slot-lift（最大高度 + 8px 间隙）供
-  // panels.css 横幅 bottom 消费，横幅整条上移至上层条
-  // 顶之上；无上层占用时变量清零、横幅底距与既有口径
-  // 逐值相同。上层三者的样式与行为一律不动。
+  // 五个占用者：编辑器手势提示条 .gesture-hint（z 450、
+  // 深底 #1c1c1e、一次性）、应用只读/会话横幅
+  // .storage-readonly-banner（z 3900、常驻）、应用 toast
+  // .backup-toast（z 5000）、外壳更新条 #mn-swupd
+  // （z 6000）、外壳救援条 #mn-rescue-bar（z 6001）。
+  // 横幅文案两行时高于其余条（实测 65 vs 58/50），同槽
+  // 叠加时其边框从上层条背后露出顶边与上圆角，呈一圈
+  // 外框（真机实报：更新条被黄框包裹）；手势提示条曾漏
+  // 入协调清单（底距 env+20、z 450 在横幅之下），无痕
+  // 横幅同场时被完全盖住、深底从横幅顶与两下角露出成
+  // 黑块（2026-12-08 真机实报，提示条顶高出横幅 4.6px）。
+  // 协调单点在此，全栈自下而上堆叠：toast/更新条/救援条
+  // 占槽底（行为不动）；手势提示条让三者，经
+  // --mn-hint-slot-lift（最大高度 + 8px 间隙）上移；横幅
+  // 恒让全栈，经 --mn-bottom-slot-lift（提示条在场时为
+  // hint lift + 提示条高 + 8，否则最大占用高 + 8）上移至
+  // 最顶占用者之上；无占用时变量清零、底距与既有口径
+  // 逐值相同。
   // 量测口径：offsetHeight 与进场 transform 无关、动画
   // 期即落定高；在场/身份变化走 MutationObserver、高
   // 度变化（文案换行/横竖屏）走 ResizeObserver，在场签
@@ -753,9 +758,12 @@ init();
   (function () {
     if (!('MutationObserver' in window) || !document.body) return;
     var VAR_NAME = '--mn-bottom-slot-lift';
+    var HINT_VAR_NAME = '--mn-hint-slot-lift';
     var GAP = 8;
     var SELS = ['.backup-toast', '#mn-swupd', '#mn-rescue-bar'];
+    var HINT_SEL = '.gesture-hint';
     var cur = 0;
+    var curHint = 0;
     var lastSig = null;
     var lastEls = [];
     var watched = [];
@@ -769,6 +777,8 @@ init();
         var el = document.querySelector(SELS[i]);
         if (el) { els.push(el); sig += SELS[i] + ';'; }
       }
+      var hint = document.querySelector(HINT_SEL);
+      if (hint) { els.push(hint); sig += HINT_SEL + ';'; }
       var same = (sig === lastSig) && (els.length === lastEls.length);
       if (same) {
         for (var j = 0; j < els.length; j++) {
@@ -788,14 +798,18 @@ init();
       lastEls = els;
       var max = 0;
       for (var k = 0; k < els.length; k++) {
-        if (els[k].offsetHeight > max) max = els[k].offsetHeight;
+        if (els[k] !== hint && els[k].offsetHeight > max) max = els[k].offsetHeight;
       }
-      var next = max > 0 ? max + GAP : 0;
-      if (next === cur) return;
+      var nextHint = max > 0 ? max + GAP : 0;
+      var next = hint ? nextHint + hint.offsetHeight + GAP : nextHint;
+      if (next === cur && nextHint === curHint) return;
       cur = next;
+      curHint = nextHint;
       var st = document.documentElement.style;
       if (next > 0) st.setProperty(VAR_NAME, next + 'px');
       else st.removeProperty(VAR_NAME);
+      if (nextHint > 0) st.setProperty(HINT_VAR_NAME, nextHint + 'px');
+      else st.removeProperty(HINT_VAR_NAME);
     }
     new MutationObserver(function () { sync(false); })
       .observe(document.body, { childList: true, subtree: true });

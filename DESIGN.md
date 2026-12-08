@@ -214,9 +214,11 @@ Diag 页口径双端同规（原生 Diag 页同结构）。
   救援层同口径（sheetIn 250ms 纯淡入），消失即时移除；内容复用
   空状态组件 + clock 图标（提交批 blocked-ui-unify，生产 a7698fd18e）。
 - **降级横幅**：只读降级与会话降级共用同一底部横幅槽位
-  （`.storage-readonly-banner`，层级 3900 < toast 5000 < 更新条
-  6000 < 救援条 6001，槽位最低优先级恒让位、消费协调器
-  `--mn-bottom-slot-lift`）。挂点口径（2026-12-07 定因
+  （`.storage-readonly-banner`，层级手势提示条 450 < 横幅
+  3900 < toast 5000 < 更新条 6000 < 救援条 6001，五占用者
+  全栈堆叠：提示条消费 `--mn-hint-slot-lift` 让 toast/更新
+  条/救援条，横幅消费 `--mn-bottom-slot-lift` 恒让全栈；
+  2026-12-08 提示条曾漏入协调、深底从横幅后露黑块）。挂点口径（2026-12-07 定因
   改判）：横幅为应用级常驻浮层，挂 App 根层、编辑器槽位
   之后，不得入 `.page-current`——该层与 `.editor-stage`
   同为 relative+z1 层叠上下文、编辑器 DOM 在后，横幅
