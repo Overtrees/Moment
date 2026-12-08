@@ -592,6 +592,7 @@
 - `refactor_c2_save_generation_20261207.md` — C2 保存世代（2026-12-07）
 - `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
 - `refactor_export_html_arms_20261208.md` — HTML 导出块渲染分臂：等价模板下沉 core 单源（2026-12-08）
+- `refactor_export_md_chain_20261208.md` — MD 导出整链下沉 core 单源（2026-12-08）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
 - `refactor_i1_ios_session_20261207.md` — I1 iOS 编辑会话显式化（2026-12-07）
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
