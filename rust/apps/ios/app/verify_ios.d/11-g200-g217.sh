@@ -1298,7 +1298,8 @@ fi
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
-# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。
+# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。Phase 3b A5
+# （2026-12-08）：新增 md_toggle_task_json，56→57。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1314,14 +1315,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 56),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 57),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 56，Phase 3 +19/Phase 4 回收 +4，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 57，Phase 3 +19/Phase 4 回收 +4/Phase 3b A5 +1，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -6188,7 +6189,7 @@ if census @f MomentEditorRunLayout.swift 's < tv.textStorage.length' P '\.attrib
 else
   bad "CR258-1 段首字体读守卫漂移（0.9.123 闪退面）"
 fi
-echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
+echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 翻转 core 单源（A5 下沉：core md_toggle_task 复用解析原语、iOS 经 FFI/Web 直调、双端扫描副本零残留）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
 RD253OUT=$(python3 - <<'PYEOF'
 import re
 import sys
@@ -6225,16 +6226,38 @@ need("RD253-1 strip-meta",
      "var calloutHeader: String?" in slash
      and "var codeFence: String?" in slash
      and "var listStart: Int?" in slash)
-# RD253-2 toggle 镜像：围栏态 + $$ 区 + 引用
-# 剥层 + 边界有序口径在位；分隔线整行弱化与
-# 引用逐层剥在 skeletonPrefixLen 在位。
-need("RD253-2 toggle-fence",
-     "var fence: (ch: Character, n: Int)?" in modelmd
-     and "var inMath = false" in modelmd)
-need("RD253-2 toggle-mirror",
-     "func quoteStripped" in modelmd
-     and "orderedAtBoundary: blockBoundary" in modelmd
-     and "func isBlockBoundaryLine" in modelmd)
+# RD253-2 toggle 单源（A5 改判，2026-12-08）：
+# 翻转判定只在 core md_toggle_task 一处（复用
+# fence_start/list_marker/task_split 解析原语），
+# iOS 经 FFI mdToggleTaskJson 消费、Web ops/render
+# 直调 core；双端旧扫描副本零残留（负对照：旧
+# 助手名/围栏态变量/Web 本地函数复活即红）。行
+# 为判据在 core 单测 md_toggle_task_* 四测（分
+# 叉裁定 + 负对照）与 ffi md_toggle_task_ffi_
+# contract，本锁只锁接线面不漂移。分隔线整行弱
+# 化与引用逐层剥在 skeletonPrefixLen 在位（不
+# 变）。
+core_md = rd("../../../crates/core/src/md.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_render253 = rd("../../web/src/editor/render.rs")
+need("RD253-2 toggle-core-single",
+     "pub fn md_toggle_task(" in core_md
+     and "fn task_marker_offset(" in core_md)
+need("RD253-2 toggle-ios-ffi",
+     "mdToggleTaskJson(" in modelmd
+     and "func toggleMdTaskItem" in modelmd)
+need("RD253-2 toggle-web-core",
+     "moment_core::md_toggle_task(&plain, ordinal)"
+         in web_ops
+     and "moment_core::md_toggle_task(&plain, n)"
+         in web_render253)
+need("RD253-2 toggle-copies-gone",
+     "func quoteStripped" not in modelmd
+     and "func taskMarkerOffset" not in modelmd
+     and "func isBlockBoundaryLine" not in modelmd
+     and "var inMath" not in modelmd
+     and "fn md_toggle_task_text" not in web_ops
+     and "md_toggle_task_text" not in web_render253)
 need("RD253-2 skeleton-divider",
      "trimmed.count >= 3" in modelmd
      and "trimmed.allSatisfy({ $0 == c0 })" in modelmd)
@@ -6310,7 +6333,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..8 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
+  ok "RD253-1..8 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

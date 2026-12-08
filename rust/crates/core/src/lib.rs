@@ -44,9 +44,9 @@ pub use inline_editor::{
 };
 pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_url, safe_image_url, split_highlight};
 pub use md::{
-    looks_like_markdown, md_classify, md_is_block_preview, parse_md_document,
+    looks_like_markdown, md_classify, md_is_block_preview, md_toggle_task, parse_md_document,
     parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
-    MdParseOutcome,
+    MdParseOutcome, MdTaskToggle,
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,

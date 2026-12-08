@@ -666,7 +666,7 @@ pub(super) fn handle_bridge_msg(
             }
         }
         "mdToggleTask" => {
-            // MD 预览态点钮翻勾（对齐 iOS toggleMdTaskItem）：
+            // MD 预览态点钮翻勾（core md_toggle_task 单源）：
             // 仍停在预览态，不进源码编辑。ordinal 缺省 0。
             let ord = v.get("ord").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
             if super::ops::op_md_toggle_task(&mut doc, bid, ord) {

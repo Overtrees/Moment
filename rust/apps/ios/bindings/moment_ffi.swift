@@ -399,6 +399,22 @@ fileprivate class UniffiHandleMap<T> {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -1529,6 +1545,23 @@ public func mdParseJson(text: String) -> String {
 })
 }
 /**
+ * MD 任务勾选翻转单源直出（Phase 3b A5）：core
+ * md_toggle_task 为唯一实现，结果序列化为 JSON
+ * 对象 {"text":string,"flipAt":number,"done":
+ * bool}（flipAt 为翻转字符的标量偏移）；序号越
+ * 界或非任务源回 None。围栏跳过、序号与勾选字
+ * 符口径以 core 解析原语为准，原生层只做 runs
+ * 同位改写与 Diag 适配。
+ */
+public func mdToggleTaskJson(text: String, ordinal: UInt32) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_toggle_task_json(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(ordinal),$0
+    )
+})
+}
+/**
  * Markdown 链接 URL 处理单源直出（Phase 3 A3）：
  * core md_url 为唯一实现（任意 Unicode 空白 →
  * %20，取 Web 口径）。
@@ -1779,6 +1812,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_toggle_task_json() != 8607) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_url() != 13825) {
