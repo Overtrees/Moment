@@ -27,7 +27,22 @@
     while ((n = walker.nextNode())) {
       if (n.nodeType === 3) {
         lastText = n;
-        if (rem <= n.textContent.length) return [n, rem];
+        if (rem < n.textContent.length) return [n, rem];
+        if (rem === n.textContent.length) {
+          // 落点恰在骨架 span 文本末尾（标题/引用空骨架
+          // 光标居标记后）：端点须落 span 外边界——落
+          // span 内打字会继承骨架样式，标题/引用骨架
+          // font-size:0 致正文不可见（2026-12-08 全项
+          // 量测实证：DOM 有字、截图空白）。
+          const p = n.parentElement;
+          if (p && p.classList && p.classList.contains('md-skel')
+              && p.parentNode) {
+            const idx = Array.prototype.indexOf
+              .call(p.parentNode.childNodes, p);
+            return [p.parentNode, idx + 1];
+          }
+          return [n, rem];
+        }
         rem -= n.textContent.length;
       } else if (n.tagName === 'BR') {
         const parent = n.parentNode;

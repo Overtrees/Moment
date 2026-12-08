@@ -84,7 +84,7 @@ use ops::{
     op_md_apply_span, op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
 };
 pub(crate) use ops::recover_pending_input;
-use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
+use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, sync_arm_md_focus_sel, md_seed_sel_len, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
     doc_to_html, download_text, export_char_count, memo_to_markdown,

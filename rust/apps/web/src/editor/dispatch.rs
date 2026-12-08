@@ -617,7 +617,7 @@ pub(super) fn handle_bridge_msg(
                 // 非受控 EditableDiv（use_hook 锁初始 HTML），
                 // 同块换骨架必须 dom_set → __mnSetHtml 回写；
                 // 仅 sync_arm_md_focus_at 不够（MB-C 根因）。
-                sync_arm_md_focus_at(bid, off);
+                sync_arm_md_focus_sel(bid, off, md_seed_sel_len(act, &src, off));
                 if md_edit.read().as_deref() == Some(bid) {
                     push_md_src_dom(&mut dom_set, bid, &src, off);
                 }

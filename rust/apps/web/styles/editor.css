@@ -162,7 +162,7 @@
 .markdown-render a:active, .editor-body a:not(.link-card-block):active { color: var(--md-focus-ring); }
 .markdown-render a:focus-visible, .editor-body a:not(.link-card-block):focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 3px; border-radius: var(--radius-2); }
 .markdown-render hr, .editor-body hr {
-    border: none; height: 1px; background: linear-gradient(to right, transparent, var(--border-color), transparent);
+    border: none; height: 1px; background: linear-gradient(to right, transparent, color-mix(in srgb, var(--md-text-muted) 55%, transparent), transparent);
     margin: 1em 0; width: 100%;
 }
 .markdown-render img { display: block; }

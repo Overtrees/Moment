@@ -166,7 +166,7 @@ pub(in crate::editor) fn use_slash_click(
                         // MD 双态：非受控 mdsrc 换骨架须
                         // dom_set 回写（与 dispatch slashApply
                         // 同口径；仅 focus arm 不够，MB-C）。
-                        sync_arm_md_focus_at(&bid, off);
+                        sync_arm_md_focus_sel(&bid, off, md_seed_sel_len(&act, &src, off));
                         if md_edit.read().as_deref() == Some(bid.as_str()) {
                             push_md_src_dom(&mut dom_set, &bid, &src, off);
                         }
