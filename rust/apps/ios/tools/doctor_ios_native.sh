@@ -28,14 +28,16 @@ if command -v python3 >/dev/null 2>&1; then pass "python3"; else fail "python3 m
 [ -d "$NATIVE/mods" ] && pass "mods/" || fail "mods/ missing (compile swiftmodules first)"
 
 # clang: prefer llvm-18 path Moment scripts hardcode; accept 19 shim
-if [ -x /usr/lib/llvm-18/bin/clang ]; then
+if [ -x "$HOME/tools/wasi-sdk/bin/clang" ]; then
+  pass "clang at ~/tools/wasi-sdk/bin (home 持久层)"
+elif [ -x /usr/lib/llvm-18/bin/clang ]; then
   pass "clang at /usr/lib/llvm-18/bin (or shim→19)"
 elif [ -x /usr/lib/llvm-19/bin/clang ]; then
   fail "llvm-19 present but /usr/lib/llvm-18/bin/clang missing — create shim symlinks (see WORKFLOW §2.6)"
 else
   fail "neither llvm-18 nor llvm-19 clang found"
 fi
-if [ -x /usr/lib/llvm-18/bin/ld64.lld ] || [ -x /usr/lib/llvm-19/bin/ld64.lld ]; then
+if [ -x "$HOME/tools/wasi-sdk/bin/ld64.lld" ] || [ -x /usr/lib/llvm-18/bin/ld64.lld ] || [ -x /usr/lib/llvm-19/bin/ld64.lld ]; then
   pass "ld64.lld available"
 else
   fail "ld64.lld missing"

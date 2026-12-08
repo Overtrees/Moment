@@ -6,7 +6,7 @@ echo "objects ok"
 
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c \
   "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
-export PATH=/usr/lib/llvm-18/bin:$PATH
+export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools/wasi-sdk/bin:/usr/lib/llvm-18/bin:$PATH
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
@@ -92,8 +92,8 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.9.127</string>
-  <key>CFBundleVersion</key><string>155</string>
+  <key>CFBundleShortVersionString</key><string>0.9.128</string>
+  <key>CFBundleVersion</key><string>156</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

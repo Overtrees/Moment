@@ -12,7 +12,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 IOSDIR=$(dirname "$HERE")
 OUT=$HERE/build
 mkdir -p "$OUT"
-CLANG=/usr/lib/llvm-18/bin/clang
+CLANG=${CLANG:-$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/clang}
+[ -x "$CLANG" ] || CLANG=/usr/lib/llvm-18/bin/clang
 
 # 出包链前置检查（2026-12-03 审计 E-B3 根治）：
 # macho-entitle 是签名面硬依赖（主二进制 + widget

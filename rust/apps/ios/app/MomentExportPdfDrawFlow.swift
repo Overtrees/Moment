@@ -380,8 +380,8 @@ extension PdfDrawFlow {
                 (page: pageCount - 1, url: url,
                  rect: clipped))
         } else if let c = gtx {
-            CGPDFContextSetURLForRect(
-                c, url as CFURL, Self.pdfRect(clipped))
+            c.setURL(url as CFURL,
+                for: Self.pdfRect(clipped))
         }
     }
 

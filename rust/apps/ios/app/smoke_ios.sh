@@ -17,7 +17,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
 RUST="$HERE/../../.."
-export PATH="$HOME/.cargo/bin:/usr/lib/llvm-18/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/tools/wasi-sdk/bin:/usr/lib/llvm-18/bin:$PATH"
 export TMPDIR="${TMPDIR:-$HOME/.tmp}"
 mkdir -p "$TMPDIR"
 
@@ -310,7 +310,7 @@ fi
 if [ "$DO_FFI_REBUILD" -eq 1 ]; then
   echo "== [smoke 2/4] 重建 iOS FFI 静态库 =="
   export CC_aarch64_apple_ios="clang -target arm64-apple-ios17.0 -isysroot $HOME/ios-native/iPhoneOS27.2.sdk"
-  export AR_aarch64_apple_ios=/usr/lib/llvm-18/bin/llvm-ar
+  export AR_aarch64_apple_ios=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/llvm-ar
   export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$HOME/ios-native/bin/ld64.lld"
   (cd "$RUST" && cargo build -p moment-ffi --lib \
     --target aarch64-apple-ios --profile ios 2>&1 | tail -2)

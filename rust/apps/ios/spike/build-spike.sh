@@ -17,7 +17,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 IOSDIR=$(dirname "$HERE")
 OUT=$HERE/build-$KIND
 mkdir -p "$OUT"
-CLANG=/usr/lib/llvm-18/bin/clang
+CLANG=${CLANG:-$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/clang}
+[ -x "$CLANG" ] || CLANG=/usr/lib/llvm-18/bin/clang
 
 if [ "$KIND" = web ]; then
   MODNAME=SpikeWeb; APPNAME=MomentWeb
@@ -54,7 +55,7 @@ echo "objects ok: $KIND"
 
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c \
   "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
-export PATH=/usr/lib/llvm-18/bin:$PATH
+export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools/wasi-sdk/bin:/usr/lib/llvm-18/bin:$PATH
 LINK_OBJS="$OBJS $OUT/stub.o"
 if [ "$KIND" = native ]; then
   LINK_OBJS="$LINK_OBJS $IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a"

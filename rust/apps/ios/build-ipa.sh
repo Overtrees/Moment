@@ -11,14 +11,15 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$HERE/build
 APP=$OUT/Moment.app
 FFI_LIB=$HERE/../../target/aarch64-apple-ios/ios/libmoment_ffi.a
-CLANG=/usr/lib/llvm-18/bin/clang
+CLANG=${CLANG:-$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/clang}
+[ -x "$CLANG" ] || CLANG=/usr/lib/llvm-18/bin/clang
 
 bash "$HERE/build-app.sh"
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c "$HERE/src/stub.c" -o "$OUT/stub.o"
 # -fuse-ld 须用名而非绝对路径（clang 18 驱动对绝对路径走
 # 通用链接调用、丢 -platform_version）；llvm-18/bin 入
 # PATH 后驱动自找 ld64.lld。
-export PATH=/usr/lib/llvm-18/bin:$PATH
+export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools/wasi-sdk/bin:/usr/lib/llvm-18/bin:$PATH
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \

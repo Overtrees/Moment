@@ -342,7 +342,7 @@ final class PdfDrawFlow {
     var fallbackCount = 0
     /// 链接注释登记数（registerLink 受理计，
     /// Diag links 字段；双栏为两 lane 和）。
-    private(set) var linkCount = 0
+    var linkCount = 0
     var failReason: String?
     var gtx: CGContext?
     var cursorY: CGFloat = PdfDrawEngine.margin
@@ -546,9 +546,8 @@ final class PdfDrawFlow {
                 for link in laneFlows[li]
                     .recordedLinks
                 where link.page == i {
-                    CGPDFContextSetURLForRect(
-                        c, link.url as CFURL,
-                        Self.pdfRect(link.rect))
+                    c.setURL(link.url as CFURL,
+                        for: Self.pdfRect(link.rect))
                 }
             }
             if i == 0 {
