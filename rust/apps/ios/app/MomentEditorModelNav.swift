@@ -164,36 +164,22 @@ extension EditorModel {
 
     /// 硬件键盘按键分发（EditorTextView.pressesBegan
     /// 钩调）：true = 已消费（默认处理不发生）。分
-    /// 发序（Web keydown 口径）：斜杠面板开时 ↑↓/
-    /// Enter/Home/End 归面板（Esc 不在此消费、归页
-    /// 眉既有 Esc 链）；方向键无修饰、非组字、选区
-    /// 折叠才进 crossBlockArrow；其余放行（非方向
-    /// 键与 ←/→ 散目标列会话）。
+    /// 发序（Web keydown 口径，md-session.js：组字
+    /// 守卫最先、斜杠支在 meta 支之前）：斜杠面板
+    /// 开且非组字时 ↑↓/Enter/Home/End 归面板（含
+    /// Cmd 同按，Web 斜杠支不查修饰键；Esc 不在此
+    /// 消费、归页眉既有 Esc 链）；组字期回车/↑↓归
+    /// 输入法（提交组字/选候选），不执行斜杠；其
+    /// 后 Cmd 撤销单轨（组字期吞键不撤，见下）；
+    /// 方向键无修饰、非组字、选区折叠才进
+    /// crossBlockArrow；其余放行（非方向键与
+    /// ←/→ 散目标列会话）。
     func handleKey(_ tv: EditorTextView, blockId: String,
                    press: UIPress) -> Bool {
         guard let key = press.key else { return false }
         let code = key.keyCode
-        // E2/F-12 撤销快捷键单轨：Cmd+Z / Cmd+Shift+Z
-        // / Cmd+Y 在此拦截消费（pressesBegan 不再上
-        // 抛 super），与菜单、三指手势同走 undo()/
-        // redo() 漏斗；正文视图 undoManager 已钉
-        // nil（EditorTextView），系统撤销轨不介入、
-        // 不双撤。
-        if key.modifierFlags.contains(.command) {
-            if code == .keyboardZ {
-                if key.modifierFlags.contains(.shift) {
-                    redo()
-                } else {
-                    undo()
-                }
-                return true
-            }
-            if code == .keyboardY {
-                redo()
-                return true
-            }
-        }
-        if slashBlockId != nil {
+        if slashBlockId != nil,
+           tv.markedTextRange == nil {
             switch code {
             case .keyboardUpArrow:
                 slashMoveSel(-1)
@@ -212,6 +198,29 @@ extension EditorModel {
                 return true
             default:
                 break
+            }
+        }
+        // E2/F-12 撤销快捷键单轨：Cmd+Z / Cmd+Shift+Z
+        // / Cmd+Y 在此拦截消费（pressesBegan 不再上
+        // 抛 super），与菜单、三指手势同走 undo()/
+        // redo() 漏斗；系统撤销轨只经转发
+        // undoManager 达同一漏斗、不双撤。组字期
+        // 守卫（Web meta 支 !composing 同口径）：不
+        // 撤且吞键消费——放行 super 会经转发
+        // undoManager 绕守卫达漏斗，守卫即虚设。
+        if key.modifierFlags.contains(.command) {
+            if code == .keyboardZ
+                || code == .keyboardY {
+                guard tv.markedTextRange == nil
+                else { return true }
+                if code == .keyboardY
+                    || key.modifierFlags
+                        .contains(.shift) {
+                    redo()
+                } else {
+                    undo()
+                }
+                return true
             }
         }
         // B-05 块末前向删除并块（硬件键盘 Delete，

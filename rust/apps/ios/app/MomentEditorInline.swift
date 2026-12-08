@@ -12,7 +12,18 @@
 //     签蓝字（HashtagScan + HashtagTagPaint）——
 //     同在建串遍内涂装；活存储上经 repaint 按
 //     受影响段落范围同遍重涂（成形主路径，文本
-//     变更后派生、不依赖回车事件链单环）。
+//     变更后派生、不依赖回车事件链单环）；
+//   · MD 骨架弱化族（fix_md_skeleton_run_
+//     reachable）：编辑中 MD 段落的骨架区间
+//     （EditorModel.mdSkeletonRanges 逐行派生）
+//     次级色 + 字号 0.85——旧涂装只在块面
+//     BlockTextView.reloadContent，而 MD 编辑
+//     恒在游程面（预览点按置 focus 后分型把编
+//     辑中 MD 段留在游程、单块行只承预览），
+//     弱化主路径不可达、骨架与正文同色同号。
+//     现下沉本单点：建串遍（游程/块面共用）
+//     与活存储 repaint（键入后骨架增删同拍对
+//     账）同体涂装，块面旧尾巴退役零残留。
 // 标签呈现 = 纯属性涂装（标记 + 前景蓝），无
 // 定制片段绘制面（胶囊形态 2026-12-05 改判退
 // 役、只余卡面 SwiftUI 路径，见 MomentEditor-
@@ -24,6 +35,17 @@
 
 import Foundation
 import UIKit
+
+extension NSAttributedString.Key {
+    /// MD 骨架段的显示层标记键：只供骨架涂装
+    /// 对账（repaint 清旧/防字号重复缩放）与判
+    /// 读，任何回读/落盘路径不得消费（与
+    /// .momentHashtag 同规；Marks.runs(from:)
+    /// 只读 traits/下划线/删除线/链接，前景、
+    /// 字号与本键皆不消费，数据零侵入）。
+    static let momentMdSkeleton =
+        NSAttributedString.Key("momentMdSkeleton")
+}
 
 enum InlineDerive {
 
@@ -70,7 +92,169 @@ enum InlineDerive {
         // 完成态随正文同灰（`#` 字面在位、无抑制
         // 需重申，改判后本面收尾无附加动作）。
         applyDoneStyle(m, block: block)
+        // MD 骨架弱化收尾（叠序与块面旧涂装同
+        // 序：旧面在 build 全遍之后涂骨架，故骨
+        // 架前景覆 hashtag 蓝字/高亮段前景、高
+        // 亮底色不触；完成态与 MD 段落型互斥、
+        // 先后无交叠）。正文区间零触。
+        applyMdSkeleton(m, block: block)
         return (m, tags)
+    }
+
+    /// MD 分类判据（isMdEditing 的分类半边）：
+    /// 缓存命中直读 block.mdCacheKind，未命中
+    /// 经 FFI mdClassify 现算（不回写缓存——缓
+    /// 存失效/回填单点在 EditorModel.mdKind，
+    /// 本面只读不写、防与解析树账分叉）。
+    private static func mdKindIsMd(
+        _ block: BlockState) -> Bool {
+        if block.mdCacheText == block.text {
+            return block.mdCacheKind != "none"
+        }
+        return mdClassify(text: block.text) != "none"
+    }
+
+    /// 建串遍骨架涂装：段落 ∧ MD 分类非 none
+    /// ∧ 骨架区间非空才涂。会话半边（editing/
+    /// focus 命中）不在此重判——本单点的消费
+    /// 面只有编辑面建串（游程段/单块面）与回
+    /// 车分发的派生串切分：非编辑 MD 段落恒走
+    /// 预览分支、且分型断游程，构造上不到达
+    /// 本遍；派生串切分面涂装只落显示属性、
+    /// runs 回读不消费，拆块数据逐字不变。区
+    /// 间自显示串文本逐行重算（派生保护
+    /// §5.4：删改骨架字符后随文本收敛）。组字
+    /// 安全：建串是整串替换、两面重载门恒以
+    /// markedTextRange == nil 为前提，组字区
+    /// 间不在本遍射程。返回实涂区间数，判读
+    /// 行入 EDIT 族（与 EDIT hashtag form 同
+    /// 面成对：form 定标签段数、本行定骨架区
+    /// 间数，缺行 = 非 MD/无骨架/涂装未达）。
+    @discardableResult
+    static func applyMdSkeleton(
+        _ m: NSMutableAttributedString,
+        block: BlockState) -> Int {
+        guard block.type == "paragraph",
+              m.length > 0 else { return 0 }
+        let ranges = EditorModel
+            .mdSkeletonRanges(m.string)
+            .filter {
+                $0.location >= 0 && $0.length > 0
+                    && $0.location + $0.length
+                        <= m.length
+            }
+        guard !ranges.isEmpty, mdKindIsMd(block)
+        else { return 0 }
+        paintSkeleton(m, ranges: ranges)
+        DiagLog.shared.log(.info,
+            "EDIT md skeleton \(block.id) "
+            + "n=\(ranges.count)")
+        return ranges.count
+    }
+
+    /// 骨架涂装本体（建串/repaint 共用）：标
+    /// 记键 + 次级色 + 字号 0.85（块面旧口径
+    /// 逐值对齐；字号自区间内各字体子段逐段
+    /// 派生、traits 保留，旧面以区间首字体整
+    /// 段覆写的粗斜抹平不再发生）。
+    private static func paintSkeleton(
+        _ m: NSMutableAttributedString,
+        ranges: [NSRange]) {
+        for r in ranges {
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) {
+                v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            m.addAttribute(.momentMdSkeleton,
+                           value: true, range: r)
+            m.addAttribute(.foregroundColor,
+                           value: T.textSecondaryUI,
+                           range: r)
+            for (f, sub) in fonts {
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: f.fontDescriptor,
+                        size: f.pointSize * 0.85),
+                    range: sub)
+            }
+        }
+    }
+
+    /// 骨架清涂（repaint 对账半边）：去标记、
+    /// 字号除 0.85 还原、前景只还原仍为次级
+    /// 色的子段（hashtag 蓝/链接蓝等异色前景
+    /// 不触；曾被骨架覆色的标签段按标记键恢
+    /// 复标签蓝、余恢复基准色）。
+    private static func clearSkeleton(
+        _ m: NSMutableAttributedString,
+        ranges: [NSRange], baseColor: UIColor) {
+        for r in ranges {
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) {
+                v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            var fgs: [(UIColor, NSRange)] = []
+            m.enumerateAttribute(
+                .foregroundColor, in: r) { v, sub, _ in
+                if let c = v as? UIColor,
+                   c.isEqual(T.textSecondaryUI) {
+                    let isTag = m.attribute(
+                        .momentHashtag,
+                        at: sub.location,
+                        effectiveRange: nil) != nil
+                    fgs.append((
+                        isTag
+                            ? T.glassLabelAccentUI
+                            : baseColor, sub))
+                }
+            }
+            m.removeAttribute(.momentMdSkeleton,
+                              range: r)
+            for (c, sub) in fgs {
+                m.addAttribute(.foregroundColor,
+                               value: c, range: sub)
+            }
+            for (f, sub) in fonts {
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: f.fontDescriptor,
+                        size: f.pointSize / 0.85),
+                    range: sub)
+            }
+        }
+    }
+
+    /// 区间减法（组字 marked 区间扣除）：cut
+    /// 与 r 相交时回左右余段，marked 内字符
+    /// 既不涂也不清、组字呈现不被骨架覆写。
+    private static func subtracting(
+        _ r: NSRange, _ cut: NSRange?
+    ) -> [NSRange] {
+        guard let cut,
+              NSIntersectionRange(r, cut).length > 0
+        else { return [r] }
+        var out: [NSRange] = []
+        if cut.location > r.location {
+            out.append(NSRange(
+                location: r.location,
+                length: cut.location - r.location))
+        }
+        let rEnd = r.location + r.length
+        let cutEnd = cut.location + cut.length
+        if cutEnd < rEnd {
+            out.append(NSRange(
+                location: cutEnd,
+                length: rEnd - cutEnd))
+        }
+        return out
     }
 
     /// 单块面口径：段落样式 = Marks.rhythmStyle
@@ -113,21 +297,37 @@ enum InlineDerive {
     struct RepaintResult {
         var tags: Int? = nil
         var highlight = false
+        /// MD 骨架区间集变化后的区间数（未变
+        /// nil，与 tags 同分账口径：EDIT md
+        /// skeleton 判读行恒等价于区间集真实变
+        /// 更；清涂/重涂的恒写面另记 skeleton-
+        /// Wrote，不冒充区间变更）。
+        var skeleton: Int? = nil
+        var skeletonWrote = false
         /// 任一派生有写（键入属性复位面的触发口
         /// 径与旧形态同值：变更才复位）。
         var changed: Bool {
-            tags != nil || highlight
+            tags != nil || highlight || skeletonWrote
         }
     }
 
     /// 活存储派生重涂：对 range 覆盖的段落范围
     /// 按当前文本重涂字面派生族（hashtag 标签
-    /// + == 高亮字面底）——文本变更后由协调器
-    /// 对受影响块段调用。标签成形面分工（fix_
-    /// run_present_residuals_20261205 F-2）：
-    /// 非编辑态调用成形（formTags 默认真）；
-    /// 编辑中块由协调器传 formTags = false 收
-    /// 敛为字面（成形归建串/非编辑态刷新）。
+    /// + == 高亮字面底 + MD 骨架弱化）——文本
+    /// 变更后由协调器对受影响块段调用。标签成
+    /// 形面分工（fix_run_present_residuals_
+    /// 20261205 F-2）：非编辑态调用成形（form-
+    /// Tags 默认真）；编辑中块由协调器传 form-
+    /// Tags = false 收敛为字面（成形归建串/非
+    /// 编辑态刷新）。骨架无成形语义、编辑中恒
+    /// 涂（弱化即编辑态呈现本身，键入增删骨
+    /// 架字符同拍对账、不等回车重建）。叠序与
+    /// 建串遍同：高亮底 → hashtag → 骨架收尾。
+    /// markedRange = 组字区间（存储坐标）：骨
+    /// 架清/涂双双扣除该区间；现行调用面在组
+    /// 字期恒不入本函数（didChange 组字早退、
+    /// 非编辑刷新以 markedTextRange == nil 为
+    /// 前提），参数为组字期调用的构造防线。
     /// 属性派生族（runs 标记）
     /// 在活存储上即存储属性本身（键入属性由协
     /// 调器按段基准维护）、不在此重涂；其派生面
@@ -136,7 +336,8 @@ enum InlineDerive {
     static func repaint(
         storage: NSTextStorage, range: NSRange,
         block: BlockState,
-        formTags: Bool = true) -> RepaintResult {
+        formTags: Bool = true,
+        markedRange: NSRange? = nil) -> RepaintResult {
         var res = RepaintResult()
         guard block.type != "codeBlock",
               storage.length > 0 else { return res }
@@ -157,7 +358,88 @@ enum InlineDerive {
         res.tags = HashtagTagPaint.refresh(
             storage: storage, range: range,
             baseColor: baseColor, forming: formTags)
+        // MD 骨架对账收尾（叠序同建串遍：骨架
+        // 前景覆 hashtag/高亮前景、底色不触；
+        // hashtag 清涂把前景恢复基准色时可能抹
+        // 过骨架段，本遍在其后重涂即收敛）。
+        let skel = repaintMdSkeleton(
+            storage: storage, range: range,
+            block: block, baseColor: baseColor,
+            markedRange: markedRange)
+        res.skeleton = skel.count
+        res.skeletonWrote = skel.wrote
         return res
+    }
+
+    /// 活存储骨架对账：现存标记段与文本派生区
+    /// 间集对账——清旧（字号/前景还原）再涂新，
+    /// 区间集变化才回 count 并记 EDIT md
+    /// skeleton 判读行。range 须段对齐（现行
+    /// 调用面恒传整段区间：didChange 新段区间
+    /// /非编辑刷新段区间），派生区间以
+    /// range.location 为段起点偏移；与段界相
+    /// 交的旧标记段扩界纳入（防半段残留，与
+    /// hashtag 范围刷新同规）。非段落/无骨架
+    /// 且无旧标记恒零写（非编辑刷新每轮调用
+    /// 不扰布局）；分类转为 none 后旧标记仍
+    /// 清（want 置空、溶解收敛）。
+    private static func repaintMdSkeleton(
+        storage: NSTextStorage, range: NSRange,
+        block: BlockState, baseColor: UIColor,
+        markedRange: NSRange?
+    ) -> (count: Int?, wrote: Bool) {
+        guard block.type == "paragraph",
+              storage.length > 0 else {
+            return (nil, false)
+        }
+        let full = NSRange(location: 0,
+                           length: storage.length)
+        var scope = NSIntersectionRange(range, full)
+        guard scope.length > 0 else {
+            return (nil, false)
+        }
+        func marked(in r: NSRange) -> [NSRange] {
+            var out: [NSRange] = []
+            storage.enumerateAttribute(
+                .momentMdSkeleton, in: r) { v, sub, _ in
+                if v != nil { out.append(sub) }
+            }
+            return out
+        }
+        for r in marked(in: scope) {
+            scope = NSUnionRange(scope, r)
+        }
+        let old = marked(in: scope)
+            .flatMap { subtracting($0, markedRange) }
+        var want = EditorModel
+            .mdSkeletonRanges(block.text)
+            .map {
+                NSRange(
+                    location: $0.location
+                        + range.location,
+                    length: $0.length)
+            }
+            .map { NSIntersectionRange($0, scope) }
+            .filter { $0.length > 0 }
+        if !want.isEmpty, !mdKindIsMd(block) {
+            want = []
+        }
+        want = want.flatMap {
+            subtracting($0, markedRange)
+        }
+        guard !old.isEmpty || !want.isEmpty else {
+            return (nil, false)
+        }
+        storage.beginEditing()
+        clearSkeleton(storage, ranges: old,
+                      baseColor: baseColor)
+        paintSkeleton(storage, ranges: want)
+        storage.endEditing()
+        guard old != want else { return (nil, true) }
+        DiagLog.shared.log(.info,
+            "EDIT md skeleton \(block.id) "
+            + "n=\(want.count)")
+        return (want.count, true)
     }
 
     /// == 高亮字面底的按范围重涂（Marks.apply-

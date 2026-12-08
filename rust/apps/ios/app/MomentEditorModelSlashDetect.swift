@@ -20,11 +20,30 @@ extension EditorModel {
                      caretLineBottom: CGFloat? = nil) {
         // 浏览模式（入口③）：面板无 token 开启时
         // 触发块跳过 token 重判（打字不关面板、
-        // 查询恒空）；焦点已离触发块则浏览自清、
-        // 回落常规判读。
+        // 查询恒空）；焦点/打字已移他块则旧会话
+        // 整关（浏览位 + 面板同清）、回落常规判
+        // 读——旧形态只清浏览位、blockId 残留，
+        // 其后无 token 的 close 又被 ifBlock 限定
+        // 挡下，面板跨块残留（根治判定单点即下
+        // 方 close，不再按块限定）。
         if slashBrowse {
             if slashBlockId == block.id { return }
-            slashBrowse = false
+            invalidateSlashSession(
+                reason: "browseMovedBlock")
+        }
+        // 关闭判定单点：本块无 token / 不可弹 /
+        // URL 抑制 / 查询过长，任一成立即关现存
+        // 会话——不论会话属本块还是旧块（移块打
+        // 字无 token 时旧面板必须关）；本块有合
+        // 法 token 时下方直接接管会话（移块续开
+        // 不经关闭）。原因细分入 Diag，跨块关闭
+        // 标 CrossBlock 后缀可读去向。
+        func close(_ reason: String) {
+            let cross = slashBlockId != nil
+                && slashBlockId != block.id
+            invalidateSlashSession(
+                reason: cross
+                    ? reason + "CrossBlock" : reason)
         }
         // 触发面守卫集（M-01，Web 口径对齐）：Web
         // 于 heading/quote 内不弹（原版 use-slash +
@@ -38,8 +57,7 @@ extension EditorModel {
             && block.type != "heading"
             && block.type != "quote"
         guard eligible else {
-            invalidateSlashSession(
-                reason: "ineligible", ifBlock: block.id)
+            close("ineligible")
             return
         }
         let ns = block.text as NSString
@@ -60,11 +78,9 @@ extension EditorModel {
             if c == "/" { tokenStart = i - 1; break }
             i -= 1
         }
-        func close() {
-            invalidateSlashSession(
-                reason: "tokenGone", ifBlock: block.id)
+        guard let ts = tokenStart else {
+            close("tokenGone"); return
         }
-        guard let ts = tokenStart else { close(); return }
         // URL 抑制（B-04/m-03 根治，Web editor.js
         // processInput 逐字移植）：含本斜杠的非空白
         // token（自斜杠向前至空白为止、含斜杠本身）
@@ -90,11 +106,13 @@ extension EditorModel {
         if tokLow.hasPrefix("http://")
             || tokLow.hasPrefix("https://")
             || tokLow.hasPrefix("www.") {
-            close()
+            close("urlSuppress")
             return
         }
         let query = String(chars[(ts + 1)..<caret])
-        guard query.count <= 30 else { close(); return }
+        guard query.count <= 30 else {
+            close("queryTooLong"); return
+        }
         if let caretX { slashAnchorX = caretX }
         if let caretLineTop, let caretLineBottom {
             // 纵向行锚与触发块绑定（B-03）：面板只
@@ -248,6 +266,45 @@ extension EditorModel {
         ]
     }
 
+    /// 行内项集（执行体分流单源，与 mdForgeActs
+    /// 同处）：link 亦在此集、表单例外在执行体
+    /// 首判。
+    static var slashInlineActs: Set<String> {
+        [
+            "bold", "italic", "code",
+            "strikethrough", "hashtag",
+            "highlight", "link", "formula",
+        ]
+    }
+
+    /// 执行体已知 act 全集（未知 act 否决判据单
+    /// 点）：forge 集 + 行内集 + 卡片/媒体集，
+    /// 与 executeSlash 各臂逐项对账——新增命令
+    /// 臂必同步入集，否则执行体首判否决记行
+    /// （静默破坏改为可读 no-op）。
+    static var slashKnownActs: Set<String> {
+        mdForgeActs.union(slashInlineActs).union([
+            "image", "gallery", "imgTextCard",
+            "imageTextRow", "musicCard",
+        ])
+    }
+
+    /// 分隔线尾随承接段（Web ops.rs divider 特
+    /// 例 next_is_empty_para 口径）：下一块是现
+    /// 成空段则复用之，否则新插空段；返回承接
+    /// 段与是否复用（Diag 去向记行消费）。
+    func dividerTrail(after b: BlockState)
+        -> (block: BlockState, reused: Bool) {
+        if let i = blocks.firstIndex(
+                where: { $0 === b }),
+           i + 1 < blocks.count,
+           blocks[i + 1].type == "paragraph",
+           blocks[i + 1].text.isEmpty {
+            return (blocks[i + 1], true)
+        }
+        return (trailingParagraph(after: b), false)
+    }
+
     /// 斜杠命令执行·选区入口（入口②，17:12 增
     /// 补）：选区条点项即套用——按活视图选区现
     /// 取现算，快照以零长 token 预置（token 起
@@ -333,7 +390,12 @@ extension EditorModel {
             slashTokenStart = b === from
                 ? firstCaret : 0
             slashTokenLen = 0
-            forgeMd(act, on: b)
+            // 多段套用 divider 不走选即渲染特例
+            // （Web op_md_apply_span 口径：逐段
+            // forge 入编辑态、落点归首段）；特例
+            // 只属 token/浏览入口（op_convert）。
+            forgeMd(act, on: b,
+                    dividerImmediate: false)
         }
         DiagLog.shared.log(.info,
             "EDIT md apply span \(act) "

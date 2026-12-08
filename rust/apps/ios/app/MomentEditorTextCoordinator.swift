@@ -213,7 +213,8 @@ extension BlockTextView {
                                     before: before.string,
                                     after: after.string),
                             caretChar: before.string
-                                .count) {
+                                .count,
+                            via: "block") {
                         feedUndoCheckpoint(
                             tv, range, replacement: text)
                         return true

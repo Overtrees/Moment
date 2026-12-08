@@ -6241,6 +6241,75 @@ need("RD253-8 ios-consume",
 need("RD253-8 old-tables-gone",
      'act: "heading1", icon:' not in web_render
      and '.init(act: "heading1"' not in cmddefs)
+# RD253-9 divider 选即渲染（Web ops.rs 特例
+# 对齐）：forge dividerImmediate 臂清 editing
+# + 尾随段承接（复用单点 dividerTrail）+
+# 去向记行；选区/多段路传 false 不入特例；
+# 探针旧锁 divider_editing 改判即 preview。
+need("RD253-9 divider-immediate",
+     "dividerImmediate" in slash
+     and "immediate-render" in slash
+     and "func dividerTrail" in detect
+     and "dividerImmediate: via" in slash
+     and "dividerImmediate: false" in detect)
+need("RD253-9 divider-probe",
+     '"divider_preview_immediate"' in cycles
+     and '"divider_trail_reused"' in cycles
+     and '"divider_editing",' not in cycles)
+# RD253-10 面板跨块残留根治：updateSlash 关
+# 闭单点无 ifBlock 限定、原因细分（token-
+# Gone/urlSuppress/queryTooLong/ineligible/
+# browseMovedBlock）全在位，旧限定形零残留。
+need("RD253-10 slash-close-single",
+     "func close(_ reason: String)" in detect
+     and 'close("tokenGone")' in detect
+     and 'close("urlSuppress")' in detect
+     and 'close("queryTooLong")' in detect
+     and 'close("ineligible")' in detect
+     and '"browseMovedBlock"' in detect
+     and "ifBlock: block.id" not in detect)
+# RD253-11 未知 act 否决：已知集单源 + 执行
+# 体/forge 双首判记行，否决在剥 token/压历
+# 史之前（顺序锁：veto 位 < pushHistory 位）。
+need("RD253-11 unknown-veto",
+     "static var slashKnownActs" in detect
+     and "EDIT slash veto unknown" in slash
+     and "EDIT slash veto forge" in slash
+     and slash.index("EDIT slash veto unknown")
+         < slash.index("pushHistory()",
+                       slash.index("func executeSlash")))
+# RD253-12 strip 回 nil 原因记行：bail 单点
+# + 原因枚举（notMd/singlePara/unsupported）。
+need("RD253-12 strip-nil-diag",
+     "EDIT md forge strip nil" in slash
+     and 'bail("notMd")' in slash
+     and 'bail("singlePara")' in slash
+     and "unsupportedNode" in slash)
+# RD253-13 MD 全链审计批（2026-12-08）：组字
+# 守卫两面/游程 leave+物化/shiftHeld 直赋/
+# 骨架涂装单点/选区续项删选区/粘贴留字面。
+nav253 = rd("MomentEditorModelNav.swift")
+runkeys253 = rd("MomentEditorRunKeys.swift")
+runcoord253 = rd("MomentEditorRunCoordinator.swift")
+textview253 = rd("MomentEditorTextView.swift")
+inline253 = rd("MomentEditorInline.swift")
+blocks253 = rd("MomentEditorModelBlocks.swift")
+need("RD253-13 marked-slash-guard",
+     "markedTextRange == nil" in nav253
+     and "markedTextRange == nil" in runkeys253)
+need("RD253-13 run-leave-materialize",
+     "EDIT md leave" in runcoord253
+     and "commit-other-block" in runcoord253
+     and "materializeMdTrails()" in runcoord253)
+need("RD253-14 skeleton-single-point",
+     "applyMdSkeleton" in inline253
+     and "EDIT md skeleton" in inline253
+     and '"EDIT md skeleton",' in diagcov)
+need("RD253-15 selection-paste",
+     "mdLiveSelectionLength" in modelmd
+     and "pasteStaysLiteral" in modelmd
+     and "EDIT md paste literal" in blocks253
+     and "EDIT exit list-item" in blocks253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6248,7 +6317,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..8 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
+  ok "RD253-1..15 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

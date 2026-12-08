@@ -353,12 +353,24 @@ extension EditorModel {
     /// 一项骨架，光标后文本顺延为新项正文；块
     /// 留在编辑态、落点经 pendingCaretOffset
     /// 投递至骨架末尾（已聚焦块落点支消费）。
+    /// 非折叠选区先删后插（Web mdInsertText-
+    /// Range 先 deleteContents 同口径）：选区长
+    /// 由 mdEnterPerform 经活选区读面
+    /// （mdLiveSelectionLength）折算传入，本点
+    /// 以 [caret, caret+sel) 整段替换为续项骨
+    /// 架——旧形态只在 caret 处插入、选区文本
+    /// 原样顺延成新项正文（回车不删选区，与
+    /// 原生插入/ Web 双分叉）。
     func mdEnterNextItem(_ block: BlockState,
-                         caretChar: Int, prefix: String) {
+                         caretChar: Int, prefix: String,
+                         selCharLength: Int = 0) {
         pushHistory()
         let insert = "\n" + prefix
         let c = max(0, min(caretChar, block.text.count))
-        mdSpliceText(block, charRange: c..<c,
+        let selEnd = max(c, min(
+            c + max(0, selCharLength),
+            block.text.count))
+        mdSpliceText(block, charRange: c..<selEnd,
                      replacement: insert)
         block.nodeVersion += 1
         focusBlockId = block.id
@@ -366,6 +378,9 @@ extension EditorModel {
         pendingCaretOffset = c + insert.count
         pendingSelectionLength = 0
         scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT md next-item \(block.id) "
+            + "at=\(c) sel=\(selEnd - c)")
         presentRun(anchorId: block.id,
                    reason: "md-next-item")
     }
@@ -660,6 +675,39 @@ extension EditorModel {
                      lines: [String],
                      after: NSAttributedString) {
         guard !lines.isEmpty else { return }
+        if lines.count > 1, pasteStaysLiteral(b) {
+            // MD 源码段多行粘贴整段留字面（Web
+            // mdsrc/codeBlock 粘贴不拆块同口径，
+            // canvas paste 支）：源码的换行是数据
+            // 本身，逐行拆块会把骨架行拆成独立段
+            // 落、源码毁形。before/after 已按选区
+            // 切分（两协调器同式），整段替换选区
+            // 插入本块、光标落粘贴末尾，块留编辑
+            // 态。判定单点 pasteStaysLiteral
+            // （ModelMd）；成卡分流面（ModelCards
+            // handlePaste）同点接线见回报。
+            pushHistory()
+            let paste = lines.joined(separator: "\n")
+            let base = Marks.baseFont(for: b)
+            b.runs = Marks.runs(from: before, base: base)
+                + [["text": paste]]
+                + Marks.runs(from: after, base: base)
+            b.text = before.string + paste + after.string
+            b.nodeVersion += 1
+            listParent?.nodeVersion += 1
+            focusBlockId = b.id
+            focusCaretEnd = false
+            pendingCaretOffset = before.string.count
+                + paste.count
+            pendingSelectionLength = 0
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT md paste literal \(b.id) "
+                + "lines=\(lines.count) "
+                + "chars=\(paste.count)")
+            presentRun(anchorId: b.id, reason: "insert")
+            return
+        }
         pushHistory()
         let base = Marks.baseFont(for: b)
         func plainRuns(_ s: String) -> [[String: Any]] {
@@ -742,7 +790,15 @@ extension EditorModel {
     /// 列表后，其后子项自成新列表（列表被劈开）。
     func exitListItem(list: BlockState, item: BlockState) {
         guard let idx = list.itemStates.firstIndex(
-            where: { $0 === item }) else { return }
+            where: { $0 === item }) else {
+            // 身份守卫落空记行（决策点不静默，
+            // focusBelowMd 同口径）：捕获项与活表
+            // 不同一时退出路在此留可读断点。
+            DiagLog.shared.log(.warn,
+                "EDIT exit list-item \(item.id) "
+                + "list=\(list.id) -> stale-item")
+            return
+        }
         pushHistory()
         let trailing = Array(
             list.itemStates.dropFirst(idx + 1))
@@ -791,6 +847,12 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT exit list-item \(item.id) "
+            + "list=\(list.id) idx=\(idx) "
+            + "trailing=\(trailing.count) "
+            + "remain=\(list.itemStates.count) "
+            + "-> \(p.id)")
         // 列表侧呈现直达（锚 = 存续首项；新段落
         // 的行形成走行重建承接）。
         if let survivor = list.itemStates.first {

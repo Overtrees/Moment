@@ -12,7 +12,13 @@ extension RunCoordinator {
 
     /// 硬件按键分发（EditorTextView.pressesBegan
     /// 的游程路由面）：与 EditorModel.handleKey
-    /// 同序——Cmd 撤销单轨 → 斜杠面板面 → B-05
+    /// 同序（Web keydown 口径：组字守卫最先、斜
+    /// 杠支在 meta 支之前）——斜杠面板面（非组
+    /// 字；组字期回车/↑↓归输入法）→ Cmd 撤销单
+    /// 轨（组字期吞键不撤；非 Z/Y 的 Cmd 键不
+    /// 在此截断、落穿下支与块面同形，旧形态
+    /// Cmd 支末 return false 使 Cmd+↑↓/Enter
+    /// 永不达斜杠支、与块面/Web 分叉）→ B-05
     /// 块末前删 → 方向键仅在游程边缘消费（游程
     /// 内移动/扩选全归原生：跨段选择原生、Shift
     /// 扩选不越游程界 = D-2、Cmd+A 原生限本游
@@ -22,22 +28,8 @@ extension RunCoordinator {
         guard let ed = editor, let key = press.key
         else { return false }
         let code = key.keyCode
-        if key.modifierFlags.contains(.command) {
-            if code == .keyboardZ {
-                if key.modifierFlags.contains(.shift) {
-                    ed.redo()
-                } else {
-                    ed.undo()
-                }
-                return true
-            }
-            if code == .keyboardY {
-                ed.redo()
-                return true
-            }
-            return false
-        }
-        if ed.slashBlockId != nil {
+        if ed.slashBlockId != nil,
+           tv.markedTextRange == nil {
             switch code {
             case .keyboardUpArrow:
                 ed.slashMoveSel(-1)
@@ -57,6 +49,21 @@ extension RunCoordinator {
             default:
                 break
             }
+        }
+        if key.modifierFlags.contains(.command),
+           code == .keyboardZ || code == .keyboardY {
+            // 组字期不撤且吞键（块面同守卫）：放
+            // 行 super 会经转发 undoManager 绕守
+            // 卫达撤销漏斗。
+            guard tv.markedTextRange == nil
+            else { return true }
+            if code == .keyboardY
+                || key.modifierFlags.contains(.shift) {
+                ed.redo()
+            } else {
+                ed.undo()
+            }
+            return true
         }
         // B-05 块末前向删除并块（handleKey 同支）：
         // 光标落段末（块内坐标）才接管。

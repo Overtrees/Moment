@@ -140,11 +140,20 @@ final class RunCoordinator: NSObject,
     func textViewDidEndEditing(_ tv: UITextView) {
         inputMeter.flush()
         guard let ed = editor else { return }
-        if let eid = ed.editingBlockId,
-           runMap.contains(blockId: eid) {
+        // 失焦收口与块面 TextCoordinator.didEnd-
+        // Editing 同序同口径：撤销聚焦请求 → 字
+        // 体待补呈现 → MD leave 记行 → 清
+        // editing → 物化尾随段。旧形态只清
+        // editing：游程面 MD 段失焦转预览无
+        // leave 行（与 branch 行不成对、失焦链
+        // 不可判读）、尾随空段不物化（块级预览
+        // 段后无落点段，唯开篇/块面失焦才补）。
+        let eid = ed.editingBlockId.flatMap {
+            runMap.contains(blockId: $0) ? $0 : nil
+        }
+        if let eid {
             ed.revokePendingFocusRequest(
                 target: eid, via: "endEditing")
-            ed.editingBlockId = nil
         }
         if pendingFontRefresh {
             // 呈现单点收口（fix_run_decor_
@@ -153,6 +162,20 @@ final class RunCoordinator: NSObject,
             // 退役，P-1）。
             presentFromModel(reason: "font",
                              deliverCaret: false)
+        }
+        if let eid {
+            // 仅 MD 段记（常态段落不入账、噪音
+            // 有界，块面同守卫）；物化不分型别
+            // （块面同：editing 属本面即补一趟、
+            // 幂等）。
+            if let block = runMap.segment(
+                   forBlockId: eid)?.block,
+               ed.mdKind(for: block) != "none" {
+                DiagLog.shared.log(.info,
+                    "EDIT md leave \(eid)")
+            }
+            ed.editingBlockId = nil
+            ed.materializeMdTrails()
         }
     }
 
@@ -388,7 +411,8 @@ final class RunCoordinator: NSObject,
                     caretLine: EditorModel.mdCaretLine(
                         before: before.string,
                         after: after.string),
-                    caretChar: before.string.count) {
+                    caretChar: before.string.count,
+                    via: "run") {
                 let local = NSRange(
                     location: before.length, length: 0)
                 feedUndoCheckpoint(block: block,
@@ -568,6 +592,29 @@ final class RunCoordinator: NSObject,
                 ]
             }
             if tv.isFirstResponder {
+                // 游程内焦点转移即提交（焦点转移
+                // 即提交口径的游程内面）：光标移他
+                // 段不经 didEndEditing，旧 MD 段的
+                // 编辑→预览迁移此前零记行、与失
+                // 焦 leave 不成对不可判读。转移拍
+                // 记判定行（原因 commit-other-
+                // block、去向段同行）；态迁移由
+                // editingBlockId 改写派生、尾随物
+                // 化归 didEndEditing 收口一趟
+                // （选区回调内插块会扰动本拍选区，
+                // 不在此物化）。组字期不判转移
+                // （marked 中间态非提交事实）。
+                if tv.markedTextRange == nil,
+                   let prev = ed.editingBlockId,
+                   prev != caret.block.id,
+                   let prevBlock = runMap.segment(
+                       forBlockId: prev)?.block,
+                   ed.mdKind(for: prevBlock) != "none" {
+                    DiagLog.shared.log(.info,
+                        "EDIT md leave \(prev) "
+                        + "via=commit-other-block "
+                        + "to=\(caret.block.id)")
+                }
                 ed.editingBlockId = caret.block.id
             }
         }

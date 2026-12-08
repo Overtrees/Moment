@@ -140,9 +140,15 @@ final class EditorTextView: UITextView {
 
     override func pressesBegan(_ presses: Set<UIPress>,
                                with event: UIPressesEvent?) {
-        if event?.modifierFlags.contains(.shift) == true {
-            shiftHeld = true
-        }
+        // 按本拍 modifierFlags 直接赋值（与
+        // pressesEnded 同式）：旧形态只置 true
+        // 不清——Shift 释放拍若未达本视图（失
+        // 焦/事件改投），shiftHeld 陈旧恒真，
+        // 其后普通回车被误判 Shift+Enter 软换
+        // 行不拆块。无 event 时清（无修饰事实
+        // 不臆测按压态）。
+        shiftHeld = event?.modifierFlags
+            .contains(.shift) ?? false
         // 游程视图按键面（文本层原生化重构）：走
         // RunCoordinator.handleRunKey（游程内归
         // 原生、仅边缘消费），不入块面 handleKey
