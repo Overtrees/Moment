@@ -5088,6 +5088,49 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
+echo "§89 MD 导出整链单源锁（导出整链下沉批：core export_md 唯一拼装、Web 门面注入、卡臂冻结登记）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §89 " + msg)
+core_path = web / "../../crates/core/src/export_md.rs"
+if not core_path.exists():
+    bad("core export_md.rs 缺失")
+    core = ""
+else:
+    core = core_path.read_text(encoding="utf-8")
+# core 定义恰一 + 往返探针/分叉裁定测在位
+if core.count("pub fn memo_to_markdown(") != 1:
+    bad("core memo_to_markdown 定义应恰一处")
+for needle in ("roundtrip_export_reparses",
+               "divergence_rulings_text_arms",
+               "card_blocks_injected_verbatim",
+               "EXPORT_MD_CARD_TYPES"):
+    if needle not in core:
+        bad(f"core export_md 缺 {needle}")
+exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+# Web 门面消费 core + 卡臂登记保留
+for needle in ("moment_core::memo_to_markdown(",
+               "moment_core::is_export_md_card_block(",
+               "fn card_block_md("):
+    if needle not in exp:
+        bad(f"export.rs 门面/卡臂缺 {needle}")
+# 非卡臂旧实现零残留（复活即红，负对照）
+for name in ("fn block_md_str(", "fn list_item_md(",
+             "fn md_inline_node(", "fn md_wraps(",
+             "fn list_md(", "fn md_image("):
+    if name in exp:
+        bad(f"export.rs 非卡臂旧实现残留 {name}（应下沉 core）")
+if not fail:
+    print("✓ §89 MD 导出单源：core 定义恰一 + 往返/分叉/卡臂注入测在位、Web 门面消费、非卡臂零残留、卡臂冻结登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
 else

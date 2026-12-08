@@ -5,7 +5,8 @@
 //! 原 Web editor/export.rs 实现与 iOS ExportFormat /
 //! MultiExportCore / ExportMarkdown 副本双份归一至此；
 //! Web 直消费、iOS 经 FFI 消费。导出整链（文档拼装）
-//! 不在本批、仍双端各持。
+//! 已由导出整链下沉批下沉 `export_md` 单源（卡臂
+//! 冻结登记、双端预渲染注入）。
 //!
 //! 分叉裁定（注账）：
 //! - md_url 空白口径取 Web：任意 Unicode 空白
