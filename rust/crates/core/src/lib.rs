@@ -6,6 +6,7 @@ pub mod backup;
 pub mod base64;
 pub mod backup_zip;
 pub mod escape;
+pub mod export_html;
 pub mod export_text;
 pub mod fmt;
 pub mod hash;
@@ -62,6 +63,14 @@ pub use model::{
 pub use export_text::{
     dedupe_filenames, export_filename, md_alt, md_fence,
     md_heading_escape, md_link_text, md_url, merged_markdown,
+};
+pub use export_html::{
+    export_callout_html, export_code_block_html,
+    export_decorative_divider_html, export_divider_html,
+    export_figure_html, export_gallery_html,
+    export_heading_html, export_img_html, export_list_html,
+    export_media_placeholder_html, export_paragraph_html,
+    export_quote_html, export_todo_html,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{
