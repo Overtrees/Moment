@@ -162,23 +162,13 @@ struct RunTextView: UIViewRepresentable {
             }
             let segM = NSMutableAttributedString(
                 attributedString: seg)
-            // 块内软换行子段：spacingBefore 只落
-            // 首子段（RunStyle.styleWithoutBefore
-            // 覆写首个 \n 之后的区间）。
-            let text = b.text as NSString
-            if text.length > 0 {
-                let nl = text.range(of: "\n").location
-                if nl != NSNotFound,
-                   nl + 1 < segM.length {
-                    segM.addAttribute(
-                        .paragraphStyle,
-                        value: RunStyle
-                            .styleWithoutBefore(for: b),
-                        range: NSRange(
-                            location: nl + 1,
-                            length: segM.length - nl - 1))
-                }
-            }
+            // 段样式落串单点（与活存储 didChange
+            // 同步共用，软换行子段口径同源）。
+            RunStyle.applySegmentStyle(
+                to: segM,
+                range: NSRange(location: 0,
+                               length: segM.length),
+                for: b, isFirst: i == 0, gap: gap)
             joined.append(segM)
             if i < members.count - 1 {
                 joined.append(NSAttributedString(
@@ -198,11 +188,8 @@ struct RunTextView: UIViewRepresentable {
             tv.font = Marks.baseFont(for: first)
             tv.textColor = baseColor
             if !tv.isFirstResponder {
-                tv.typingAttributes = Marks
-                    .typingAttributes(for: first,
-                        paragraphStyle: RunStyle
-                            .paragraphStyle(for: first,
-                                isFirst: true, gap: gap))
+                coord?.refreshTypingAttributes(
+                    tv, for: first, reason: "reload")
             }
         }
         coord?.runMap = RunMap.build(blocks: members)
@@ -288,15 +275,9 @@ struct RunTextView: UIViewRepresentable {
                 let base = Marks.baseFont(
                     for: caret.block)
                 tv.font = base
-                tv.typingAttributes = Marks
-                    .typingAttributes(for: caret.block,
-                        paragraphStyle: RunStyle
-                            .paragraphStyle(
-                                for: caret.block,
-                                isFirst: memberBlocks
-                                    .first?.id
-                                    == caret.block.id,
-                                gap: coord.runGap))
+                coord.refreshTypingAttributes(
+                    tv, for: caret.block,
+                    reason: "epoch")
             }
             coord.pendingFontRefresh = true
         } else if contentMismatch || sigChanged
@@ -529,6 +510,11 @@ struct RunTextView: UIViewRepresentable {
                     text.count))
         tv.selectedRange = NSRange(
             location: caret, length: selEnd - caret)
+        // 程序化落点同拍刷输入属性（单点注见
+        // RunCoordinator.refreshTypingAttributes）。
+        coord.refreshTypingAttributes(
+            tv, for: target, reason: "deliver")
+        coord.noteCaretWinBottom(tv)
     }
 
     private func attemptPendingFocusClaim(

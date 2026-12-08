@@ -6330,6 +6330,24 @@ need("RD253-16 caret-enter",
      and "override func caretRect(" in textview253
      and "willMigrate" in runlayout253
      and "EDIT caret present" in runlayout253)
+# RD253-17 行距/滚动锚根治（2026-12-08）：
+# typingAttributes 刷新单点 + 程序化落点两面
+# 同拍刷新（防 spacingBefore 残留步长 33/45）/
+# 滚动锚 1pt 标记不锚弹性热区 + 位移锚记行。
+content253 = rd("MomentEditorViewContent.swift")
+need("RD253-17 rhythm-scroll-anchor",
+     "func refreshTypingAttributes(" in runcoord253
+     and 'reason: "deliver"' in runlayout253
+     and 'reason: "deliver"' in runview253
+     and "typingAttributes = Marks" not in runview253
+     and "applySegmentStyle" in runcoord253
+     and "applySegmentStyle" in runview253
+     and '.id("caret-scroll-bottom")' in content253
+     and "caretMarkerWinY" in content253
+     and "kbTopWinY" in content253
+     and "noteCaretWinBottom" in runlayout253
+     and "EDIT caret scroll" in content253
+     and "delta=" in content253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6337,7 +6355,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..16 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
+  ok "RD253-1..17 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

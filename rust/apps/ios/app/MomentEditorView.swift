@@ -146,6 +146,17 @@ struct EditorView: View {
         /// 何几何量派生；kbPad 仍供内容底距的
         /// 量测类消费、与本量分工不混）。
         @Published var kbHeight: CGFloat = 0
+        /// 键盘顶窗位（同一通知帧 minY 单点喂入）：
+        /// 滚动跟随目标行底以此为真值——viewH 是
+        /// 编辑区高（键盘收缩后量），viewH−kbHeight
+        /// 双扣键盘、锚位高悬（模拟器量测目标行底
+        /// 383 vs 胶囊顶 605）。
+        var kbTopWinY: CGFloat = 0
+        /// 滚动视口窗帧（ScrollView 几何回写、非
+        /// Published）：scrollTo 分数锚的换算分母
+        /// 与原点，不以 viewH 代替。
+        var scrollWinMinY: CGFloat = 0
+        var scrollWinH: CGFloat = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -154,11 +165,13 @@ struct EditorView: View {
                 forName: UIResponder
                     .keyboardWillShowNotification,
                 object: nil, queue: .main) { [weak self] n in
-                let h = (n.userInfo?[
+                let frame = n.userInfo?[
                     UIResponder
                         .keyboardFrameEndUserInfoKey]
-                    as? CGRect)?.height ?? 0
-                self?.setKbVisible(true, height: h)
+                    as? CGRect
+                self?.kbTopWinY = frame?.minY ?? 0
+                self?.setKbVisible(
+                    true, height: frame?.height ?? 0)
             })
             kbTokens.append(nc.addObserver(
                 forName: UIResponder
@@ -210,6 +223,11 @@ struct EditorView: View {
         @Published var linkError = false
         var viewW: CGFloat = 0
         var viewH: CGFloat = 0
+        /// 滚动跟随 1pt 底标记的窗口 y（标记
+        /// onGeometryChange 回写、非 Published 防
+        /// 滚动期重构）：跟随锚位移量以标记现位
+        /// 与光标行底同系换算（contentArea 注）。
+        var caretMarkerWinY: CGFloat = 0
         /// 标题编辑会话起点快照（Esc 还原源）。
         @Published var titleBase = ""
         @Published var shareURL: URL?

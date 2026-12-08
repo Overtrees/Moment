@@ -401,6 +401,7 @@ extension RunCoordinator {
         }
         laidOutSig = ""
         handleLayout()
+        noteCaretWinBottom(tv)
         DiagLog.shared.log(.trace,
             "EDIT run present \(reason) "
             + "members=\(runMap.segments.count)")
@@ -542,6 +543,13 @@ extension RunCoordinator {
                     block.text.count))
         tv.selectedRange = NSRange(
             location: loc, length: endLoc - loc)
+        // 程序化落点不触发选区回调：输入属性随落
+        // 点同拍刷新（refreshTypingAttributes 单
+        // 点注），防上一段 spacingBefore 残留致新
+        // 行步长 33/45 不均。
+        refreshTypingAttributes(tv, for: block,
+                                reason: "deliver")
+        noteCaretWinBottom(tv)
         if ed.pendingCaretOffset != nil {
             DispatchQueue.main.async {
                 ed.pendingCaretOffset = nil
