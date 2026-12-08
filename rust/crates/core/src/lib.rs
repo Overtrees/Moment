@@ -19,6 +19,7 @@ pub mod model;
 pub mod preview;
 pub mod recycle;
 pub mod save_gen;
+pub mod search;
 pub mod slash_spec;
 pub mod text_rules;
 pub mod zip_store;
@@ -52,6 +53,9 @@ pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
 };
 pub use save_gen::{SaveGenMachine, SaveTicket, SubmitDecision, SubmitOutcome};
+pub use search::{
+    normalize_search_query, search_haystack, search_matches, SearchHaystack,
+};
 pub use slash_spec::{
     slash_source_spec, slash_spec, SlashSourceSpec, SlashSpec, SLASH_SOURCE_SPECS, SLASH_SPECS,
 };
