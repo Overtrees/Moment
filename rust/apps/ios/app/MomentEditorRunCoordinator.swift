@@ -621,7 +621,9 @@ final class RunCoordinator: NSObject,
                         + "\(block.id) n=\(n)")
                 }
                 if rp.changed {
-\1
+                    refreshTypingAttributes(
+                        tv, for: block,
+                        reason: "repaint")
                 }
             } else {
                 // 长度对账失衡（理论不可达）：整游
