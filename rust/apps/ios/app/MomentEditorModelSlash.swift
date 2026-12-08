@@ -408,11 +408,11 @@ extension EditorModel {
     }
 
     /// 行内斜杠命令（Web applyInline 口径）：剥 token 后按修正选区包裹；
-    /// 无选区插入种子文并选中种子（2026-12-08 裁定、Web 同步：打字替换
-    /// 种子）。载体分流同 Web 双态：MD 源码态（pasteStaysLiteral 单点）
-    /// 行内标记字面入源（applyInlineSource 同路——旧无分流，源码段内
-    /// Bold/Italic 只打 runs、源无 **/*、渲染无样式）；普通段标记型走
-    /// runs，highlight/formula/hashtag 两态皆字面。link 转链接表单。
+    /// 无选区插入种子文并选中（2026-12-08 裁定：打字替换种子）。载体
+    /// 分流同 Web 双态：MD 源码态（pasteStaysLiteral 单点）标记字面
+    /// 入源（applyInlineSource 同路）；普通段标记型走 runs（Web 元素
+    /// 包裹等价：种子替换经 Marks.typingAttributes 继承标记，轮3）；
+    /// highlight/formula/hashtag 两态皆字面。link 转链接表单。
     private func applyInlineSlash(_ act: String,
                                   on b: BlockState) {
         if act == "link" {

@@ -456,23 +456,47 @@ extension BlockTextView {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag commit-form "
                         + "\(parent.block.id) n=\(n)")
-                    // 输入属性复位基准（与 reload-
-                    // Content 同口径、只在真成形
-                    // 时）：防紧随标签段后键入继承
-                    // 标签前景色（显示层残留、runs
-                    // 回读不消费前景、本复位只归
-                    // 视觉面）；未成形的提交不触输
-                    // 入属性（组字上下文零扰动）。
-                    tv.typingAttributes = [
-                        .font: Marks.baseFont(
-                            for: parent.block),
-                        .foregroundColor: baseColor,
-                    ]
+                    // 输入属性按标记继承派生（Marks.
+                    // typingAttributes 单点、只在真
+                    // 成形时）：标签前景是派生涂装、
+                    // 派生式不入键入属性（防紧随标
+                    // 签段后键入染蓝），真标记（粗/
+                    // 斜/删/代码）续打恒保；未成形
+                    // 的提交不触输入属性（组字上下
+                    // 文零扰动）。
+                    tv.typingAttributes = Marks
+                        .typingAttributes(
+                            in: tv.textStorage,
+                            selection: tv.selectedRange,
+                            segment: NSRange(
+                                location: 0,
+                                length: tv.textStorage
+                                    .length),
+                            block: parent.block,
+                            baseColor: baseColor)
                 }
             }
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            // 输入属性按标记继承派生（Marks.typing-
+            // Attributes 单点，轮3，与游程面同式）：
+            // 种子选中打字替换继承种子标记；旧形态
+            // 本面无选区派生、reloadContent 复位基
+            // 准后替换即丢标记。组字期不触。
+            if tv.markedTextRange == nil {
+                tv.typingAttributes = Marks
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: NSRange(
+                            location: 0,
+                            length: tv.textStorage.length),
+                        block: parent.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: parent.block))
+            }
             // 选区条分流源回写（MD 菜单入口②③）：
             // 选区所在块 + 非零选区位单点回写
             // （游程面 RunCoordinator 同点同式）。

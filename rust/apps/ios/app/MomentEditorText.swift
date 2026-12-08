@@ -197,10 +197,6 @@ struct BlockTextView: UIViewRepresentable {
         let base = Marks.baseFont(for: block)
         let baseColor = Self.baseColorUI(for: block)
         tv.font = base
-        tv.typingAttributes = [
-            .font: base,
-            .foregroundColor: baseColor,
-        ]
         tv.textColor = baseColor
         // 行内标签成形记行（HT236）：成形段数
         // 与建串前视图段数比对、变化才记（与刷新
@@ -215,6 +211,17 @@ struct BlockTextView: UIViewRepresentable {
                 + "n=\(n)")
         }
         tv.attributedText = built
+        // 键入属性按标记继承派生（Marks.typing-
+        // Attributes 单点，轮3）：重建后按现行选
+        // 区采样（种子落点投递随后的选区回调同
+        // 式再派生），不复位基准丢标记。
+        tv.typingAttributes = Marks.typingAttributes(
+            in: tv.textStorage,
+            selection: tv.selectedRange,
+            segment: NSRange(
+                location: 0,
+                length: tv.textStorage.length),
+            block: block, baseColor: baseColor)
         // MD 编辑态骨架弱化不在本面涂装：旧尾巴
         // （isMdEditing 门 + mdSkeletonRanges 逐
         // 区间次级色/0.85）已下沉 InlineDerive
@@ -334,14 +341,19 @@ struct BlockTextView: UIViewRepresentable {
             let base = Marks.baseFont(for: block)
             tv.font = base
             // typingAttributes 与 reloadContent 同
-            // 构成（字体 + 基准色，fix_dark_mode_
-            // full）：持焦块类别变更时不整串重建，
-            // 键入新字的前景靠此面跟上。
-            tv.typingAttributes = [
-                .font: base,
-                .foregroundColor: Self.baseColorUI(
-                    for: block),
-            ]
+            // 派生（Marks.typingAttributes 单点）：
+            // 持焦块类别变更时不整串重建，键入新
+            // 字的标记/前景靠此面跟上新档基准。
+            tv.typingAttributes = Marks
+                .typingAttributes(
+                    in: tv.textStorage,
+                    selection: tv.selectedRange,
+                    segment: NSRange(
+                        location: 0,
+                        length: tv.textStorage.length),
+                    block: block,
+                    baseColor: Self.baseColorUI(
+                        for: block))
             context.coordinator.pendingFontRefresh = true
         }
         if !initialClaim, let ed = editor,

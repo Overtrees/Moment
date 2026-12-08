@@ -192,19 +192,38 @@ struct RunTextView: UIViewRepresentable {
             }
         }
         tv.attributedText = joined
+        coord?.runMap = RunMap.build(blocks: members)
         if let first = members.first {
             let baseColor = BlockTextView.baseColorUI(
                 for: first)
             tv.font = Marks.baseFont(for: first)
             tv.textColor = baseColor
-            if !tv.isFirstResponder {
+            // 键入属性按标记继承派生（Marks.typing-
+            // Attributes 单点，轮3）：持焦重建（斜
+            // 杠种子插入）按现行选区所在段采样，
+            // 种子落点投递的选区回调同式再派生；
+            // 非持焦回首段基准（落焦选区回调接管）。
+            if tv.isFirstResponder,
+               let caret = coord?.runMap.locate(
+                   tv.selectedRange.location),
+               let seg = coord?.runMap.segment(
+                   forBlockId: caret.block.id) {
+                tv.typingAttributes = Marks
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: seg.range,
+                        block: caret.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: caret.block))
+            } else {
                 tv.typingAttributes = [
                     .font: Marks.baseFont(for: first),
                     .foregroundColor: baseColor,
                 ]
             }
         }
-        coord?.runMap = RunMap.build(blocks: members)
         coord?.refreshDecorContext()
     }
 
@@ -283,15 +302,23 @@ struct RunTextView: UIViewRepresentable {
                     && tv.markedTextRange == nil {
             coord.fontEpoch = epoch
             if let caret = coord.runMap.locate(
-                tv.selectedRange.location) {
-                let base = Marks.baseFont(
+                tv.selectedRange.location),
+               let seg = coord.runMap.segment(
+                   forBlockId: caret.block.id) {
+                tv.font = Marks.baseFont(
                     for: caret.block)
-                tv.font = base
-                tv.typingAttributes = [
-                    .font: base,
-                    .foregroundColor: BlockTextView
-                        .baseColorUI(for: caret.block),
-                ]
+                // 键入属性继承派生（Marks.typing-
+                // Attributes 单点）：类别变更不丢
+                // 光标处标记、基准随新档。
+                tv.typingAttributes = Marks
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: seg.range,
+                        block: caret.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: caret.block))
             }
             coord.pendingFontRefresh = true
         } else if contentMismatch || sigChanged

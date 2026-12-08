@@ -524,9 +524,10 @@ enum InlineDerive {
     /// 非编辑刷新以 markedTextRange == nil 为
     /// 前提），参数为组字期调用的构造防线。
     /// 属性派生族（runs 标记）
-    /// 在活存储上即存储属性本身（键入属性由协
-    /// 调器按段基准维护）、不在此重涂；其派生面
-    /// 是 build。
+    /// 在活存储上即存储属性本身（键入属性由
+    /// Marks.typingAttributes 按选区/光标前字
+    /// 标记继承派生、协调器各面同点消费）、不
+    /// 在此重涂；其派生面是 build。
     @discardableResult
     static func repaint(
         storage: NSTextStorage, range: NSRange,

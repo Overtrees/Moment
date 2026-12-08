@@ -98,16 +98,22 @@ enum Marks {
     }
 
     /// 列表标记（• / N.）纵向偏移单点：正文行
-    /// 盒经 lineHeightMultiple 放大、基线随
-    /// ascender 等比下移，标记 Text/绘制按自然
-    /// 行高顶对齐恒偏高（模拟器观察错位）——
-    /// 偏移 = ascender ×（倍数 − 1）使标记基
-    /// 线与首行正文基线同高；承载 inset 由消
-    /// 费面另加。预览/单块列表/游程面饰三面
-    /// 共读本式，旧定值（0/3/3）退役。
+    /// 盒经 lineHeightMultiple 放大，TextKit 把
+    /// 放大出的整行高差（lineHeight ×（倍数 −
+    /// 1））全量加在基线之上，标记 Text/绘制按
+    /// 自然行高顶对齐恒偏高——偏移取该行高差
+    /// 使标记基线与首行正文基线同高。旧式以
+    /// ascender 代 lineHeight 推导量不足：Revyl
+    /// 复测（0.9.129-fix1）标记 y235 h19 vs
+    /// 文字 y224 h33、底部差 3pt，恰为
+    /// (lineHeight − ascender) × 0.75 的量级；
+    /// 改 lineHeight 后三面同增约 3pt 对齐。
+    /// 承载 inset 由消费面另加。预览/单块列表/
+    /// 游程面饰三面共读本式，旧定值（0/3/3）
+    /// 与 ascender 式退役。
     static func listMarkerTopOffset(
         font: UIFont, block: BlockState) -> CGFloat {
-        font.ascender
+        font.lineHeight
             * (rhythmMultiple(for: block) - 1)
     }
 
@@ -407,5 +413,85 @@ enum Marks {
             out.append(r)
         }
         return out
+    }
+
+    /// 键入属性派生单点（行内标记继承，轮3根
+    /// 治）：新键入/替换文字的标记恒继承被替换
+    /// 选区（种子选中打字替换）或光标前字符
+    /// （替换后续打）的 runs 标记——Web 普通段
+    /// 以元素包裹种子（<b>文字</b> 选中），打
+    /// 字在元素内替换天然继承；原生等价物是
+    /// typingAttributes 携标记。旧形态各面在选
+    /// 区变更/重载/重涂后把 typingAttributes
+    /// 复位为段基准（普通字重），种子一替换
+    /// Bold/Italic/Strikethrough/Code 标记全
+    /// 丢、渲染皆普通（Revyl 复测实证）；MD
+    /// 源码态与 Highlight/Formula 走字面标记
+    /// 不经本面、恒不受影响（双态载体不变）。
+    /// 采样：非空选区取选区首字（种子本体），
+    /// 折叠光标取段内前一字、段首取首字，空段
+    /// 回段基准；采样钳在 segment 内（游程面
+    /// 传段区间、单块面传整串），跨段基准字体
+    /// 不串。标记判定与回读同源：采样字经
+    /// runs(from:) 解标记（标题基准粗体扣除、
+    /// MD 正文涂装原粗体位、完成态删除线抑制
+    /// 同规），再经 attributed(runs:) 重建属
+    /// 性——派生涂装（骨架弱化色/字号、hashtag
+    /// 蓝、高亮底）不入键入属性，字面派生族由
+    /// repaint 按新文本重涂。代码块整段等宽是
+    /// 段基准而非行内 code 标记，恒回基准防
+    /// 0.85em 二次缩小。继承到标记时记行
+    /// EDIT typing inherit（每块每标记集一次，
+    /// 种子替换断点可读：缺行 = 选区未达/采样
+    /// 无标记）。
+    static func typingAttributes(
+        in attr: NSAttributedString,
+        selection: NSRange, segment: NSRange,
+        block: BlockState,
+        baseColor: UIColor
+    ) -> [NSAttributedString.Key: Any] {
+        let base = baseFont(for: block)
+        let plain: [NSAttributedString.Key: Any] = [
+            .font: base, .foregroundColor: baseColor,
+        ]
+        let scope = NSIntersectionRange(
+            segment,
+            NSRange(location: 0, length: attr.length))
+        guard block.type != "codeBlock",
+              scope.length > 0 else { return plain }
+        let scopeEnd = scope.location + scope.length
+        let selLoc = min(max(selection.location,
+                             scope.location), scopeEnd)
+        let sample: Int
+        if selection.length > 0 {
+            sample = min(selLoc, scopeEnd - 1)
+        } else if selLoc > scope.location {
+            sample = selLoc - 1
+        } else {
+            sample = scope.location
+        }
+        let one = attr.attributedSubstring(
+            from: NSRange(location: sample, length: 1))
+        guard let run = runs(
+            from: one, base: base,
+            suppressStrikethrough: block.type == "todo"
+                && block.checked).first
+        else { return plain }
+        let marks = run.keys
+            .filter { $0 != "text" }.sorted()
+        if !marks.isEmpty {
+            DiagLog.shared.logOnce(
+                "typing-inherit-\(block.id)-"
+                    + marks.joined(separator: ","),
+                .info,
+                "EDIT typing inherit \(block.id) "
+                    + "marks=\(marks.joined(separator: ",")) "
+                    + "sel=\(selection.length > 0 ? 1 : 0)")
+        }
+        let built = attributed(runs: [run], base: base,
+                               baseColor: baseColor)
+        guard built.length > 0 else { return plain }
+        return built.attributes(
+            at: 0, effectiveRange: nil)
     }
 }

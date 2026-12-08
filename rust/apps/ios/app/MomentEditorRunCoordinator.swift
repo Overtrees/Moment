@@ -171,6 +171,26 @@ final class RunCoordinator: NSObject,
             presentFromModel(reason: "font",
                              deliverCaret: false)
         }
+        // 失焦提交标签成形（轮3）：编辑中段标签
+        // 恒字面（F-2 抑制、didChange 清涂），失
+        // 焦是提交点——全段派生重涂成形，与单块
+        // 面 updateUIView 非编辑刷新同义。旧形态
+        // 游程面无此面且重载门签名/内容未变不重
+        // 建，斜杠 #种子 打字替换 #ZZ 后渲染恒黑
+        // （Revyl 复测）。段集未变 repaint 恒空
+        // 转（tags nil 不记行）。
+        for seg in runMap.segments
+        where seg.block.type != "codeBlock" {
+            if let n = InlineDerive.repaint(
+                storage: tv.textStorage,
+                range: seg.range,
+                block: seg.block).tags {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag commit-form "
+                    + "\(seg.block.id) n=\(n) "
+                    + "via=endEditing")
+            }
+        }
         if let eid {
             // 仅 MD 段记（常态段落不入账、噪音
             // 有界，块面同守卫）；物化不分型别
@@ -534,11 +554,18 @@ final class RunCoordinator: NSObject,
                         + "\(block.id) n=\(n)")
                 }
                 if rp.changed {
-                    tv.typingAttributes = [
-                        .font: Marks.baseFont(for: block),
-                        .foregroundColor: BlockTextView
-                            .baseColorUI(for: block),
-                    ]
+                    // 键入属性按标记继承派生（Marks.
+                    // typingAttributes 单点）：重涂后
+                    // 不复位基准——种子替换续打恒保
+                    // Bold/Strike/Code 等标记（轮3）。
+                    tv.typingAttributes = Marks
+                        .typingAttributes(
+                            in: storage,
+                            selection: tv.selectedRange,
+                            segment: newRange,
+                            block: block,
+                            baseColor: BlockTextView
+                                .baseColorUI(for: block))
                 }
             } else {
                 // 长度对账失衡（理论不可达）：整游
@@ -588,16 +615,25 @@ final class RunCoordinator: NSObject,
             // 点与按键钩的块读面）。
             (tv as? EditorTextView)?.navBlockId
                 = caret.block.id
-            // 输入属性按光标段基准维护（新键入文
-            // 字的字体/前景归属本段，Marks.runs
-            // 回读的基准扣除同源）。
-            if tv.markedTextRange == nil {
-                tv.typingAttributes = [
-                    .font: Marks.baseFont(
-                        for: caret.block),
-                    .foregroundColor: BlockTextView
-                        .baseColorUI(for: caret.block),
-                ]
+            // 输入属性按标记继承派生（Marks.typing-
+            // Attributes 单点，轮3）：选区首字/光标
+            // 前字标记决定键入属性——种子选中后打
+            // 字替换继承种子标记（Web 元素包裹等
+            // 价），采样钳光标段内、段基准扣除与
+            // Marks.runs 回读同源。旧形态恒复位段
+            // 基准、替换即丢标记。
+            if tv.markedTextRange == nil,
+               let seg = runMap.segment(
+                   forBlockId: caret.block.id) {
+                tv.typingAttributes = Marks
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: seg.range,
+                        block: caret.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: caret.block))
             }
             if tv.isFirstResponder {
                 // 游程内焦点转移即提交（焦点转移
@@ -615,13 +651,31 @@ final class RunCoordinator: NSObject,
                 if tv.markedTextRange == nil,
                    let prev = ed.editingBlockId,
                    prev != caret.block.id,
-                   let prevBlock = runMap.segment(
-                       forBlockId: prev)?.block,
-                   ed.mdKind(for: prevBlock) != "none" {
-                    DiagLog.shared.log(.info,
-                        "EDIT md leave \(prev) "
-                        + "via=commit-other-block "
-                        + "to=\(caret.block.id)")
+                   let prevSeg = runMap.segment(
+                       forBlockId: prev) {
+                    // 焦点转移即提交的标签成形面（轮
+                    // 3）：编辑中段标签恒字面（F-2
+                    // 抑制），转移提交时前段派生重
+                    // 涂成形——旧形态游程内转移无
+                    // didEndEditing、亦无单块面非编
+                    // 辑刷新，#ZZ 提交后恒黑。MD
+                    // leave 记行同拍（仅 MD 段）。
+                    if let n = InlineDerive.repaint(
+                        storage: tv.textStorage,
+                        range: prevSeg.range,
+                        block: prevSeg.block).tags {
+                        DiagLog.shared.log(.info,
+                            "EDIT hashtag commit-form "
+                            + "\(prev) n=\(n) "
+                            + "via=commit-other-block")
+                    }
+                    if ed.mdKind(for: prevSeg.block)
+                        != "none" {
+                        DiagLog.shared.log(.info,
+                            "EDIT md leave \(prev) "
+                            + "via=commit-other-block "
+                            + "to=\(caret.block.id)")
+                    }
                 }
                 ed.editingBlockId = caret.block.id
             }
