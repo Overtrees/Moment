@@ -1006,3 +1006,21 @@ BASELINE-DRIFT 须删行）；定向套件按本批改动面补跑。生产域�
 「Web 面 / iOS 面 / 门禁面」三路起切，共享真源归产生端一路、
 消费端只读，文档与基线归门禁路串行收口。
 
+### 8.16 线收口即删 worktree + 分支（清理机制）
+
+并行线合入 main 即收口，收口动作含清理，不攒批：主线合入
+核验通过后同拍执行 `git worktree remove` + `git branch -d`
+（已合入分支），并 `git worktree prune`。未合入但已被 main
+等价取代的线，凭证据（取代提交 / 等价机制在位实测）删
+worktree + `git branch -D`，证据记入当批汇报。dirty 残留
+分档处置：仅未跟踪工具残留（.revyl/、模拟器构建脚本）与
+模拟器版本 bump 残留直接随 worktree 删；有实质内容的
+dirty 先保全提交到原分支再审计——与 main 对比已被取代的
+弃、独有增量列清单派专线 rebase，不盲删、不长期挂
+worktree 占磁盘（每棵 worktree 含 target/ 可达数 GB）。
+detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
+残留档即删。保留清单只许三类：进行中线、待合入新分支
+（只留分支不留 worktree）、独有增量保全分支；进度报点名
+停滞残留时主线当拍清扫，不重复点名。2026-12-08 实例：
+54 worktree / 52 分支清至 3 worktree / 5 分支，释放约
+76GB。
