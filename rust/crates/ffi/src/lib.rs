@@ -8,6 +8,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use moment_core::model::Node;
 use moment_core::Memo;
 use moment_storage::Store;
 
@@ -797,6 +798,98 @@ pub fn slash_hl_parts_json(
     })
 }
 
+/// Wiki 反链派生单源直出（Phase 3b A4）：入参为候选
+/// 备忘 JSON 数组字符串（只读 id/doc 两键，doc 按
+/// core Node 模型解析、单篇解析失败按空 doc 计，缺
+/// id 条目跳过），返回 core wiki_backlink_ids 派生
+/// 的命中 id JSON 数组串（候选序、排除 exclude_id、
+/// 「无标题」/空键回空集）。入参非法 JSON 回 "[]"。
+/// 候选集过滤与呈现留在原生层。
+#[uniffi::export]
+pub fn wiki_backlink_ids_json(
+    memos_json: String,
+    title: String,
+    exclude_id: String,
+) -> String {
+    let candidates = parse_wiki_doc_candidates(&memos_json);
+    let ids = moment_core::wiki_backlink_ids(
+        candidates
+            .iter()
+            .map(|(id, doc)| (id.as_str(), doc.as_slice())),
+        &title,
+        &exclude_id,
+    );
+    serde_json::to_string(&ids)
+        .unwrap_or_else(|_| "[]".to_string())
+}
+
+/// Wiki 导航命中单源直出（Phase 3b A4）：入参为候选
+/// 备忘 JSON 数组字符串（只读 id/title 两键，缺
+/// title 按空串计、缺 id 条目跳过），返回 core
+/// wiki_nav_match_id 派生的首篇命中 id，未命中/目标
+/// 键空/入参非法 JSON 回 None。候选集过滤与未命中
+/// 处置留在原生层。
+#[uniffi::export]
+pub fn wiki_nav_match_id_json(
+    memos_json: String,
+    target: String,
+) -> Option<String> {
+    let value: serde_json::Value =
+        serde_json::from_str(&memos_json).ok()?;
+    let candidates: Vec<(String, String)> = value
+        .as_array()?
+        .iter()
+        .filter_map(|item| {
+            let id = item.get("id")?.as_str()?.to_string();
+            let title = item
+                .get("title")
+                .and_then(|t| t.as_str())
+                .unwrap_or("")
+                .to_string();
+            Some((id, title))
+        })
+        .collect();
+    moment_core::wiki_nav_match_id(
+        candidates
+            .iter()
+            .map(|(id, title)| (id.as_str(), title.as_str())),
+        &target,
+    )
+}
+
+/// 反链候选解析（FFI 边界容错单点，非导出面）：顶层
+/// 非数组/非法 JSON 回空集；单篇 doc 缺失或与 core
+/// Node 模型不合时按空 doc 计（该篇无目标、不误伤
+/// 其余候选）。
+fn parse_wiki_doc_candidates(
+    memos_json: &str,
+) -> Vec<(String, Vec<Node>)> {
+    let Ok(value) =
+        serde_json::from_str::<serde_json::Value>(memos_json)
+    else {
+        return Vec::new();
+    };
+    let Some(items) = value.as_array() else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            let id = item.get("id")?.as_str()?.to_string();
+            let doc = item
+                .get("doc")
+                .and_then(|d| {
+                    serde_json::from_value::<Vec<Node>>(
+                        d.clone(),
+                    )
+                    .ok()
+                })
+                .unwrap_or_default();
+            Some((id, doc))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1133,6 +1226,7 @@ mod tests {
         assert_eq!(rows, core_rows);
     }
 
+    #[test]
     fn text_sink_ffi_contract() {
         // Phase 3 文本下沉契约锁：19 个新导出逐值 ==
         // core 面（防 FFI 层加第二份规则/预处理分叉），
@@ -1280,6 +1374,106 @@ mod tests {
     }
 
     #[test]
+    fn wiki_ffi_contract() {
+        // Phase 3b A4 wiki 下沉契约锁：两新导出逐值
+        // == core 派生（防 FFI 层加第二份规则/预处理
+        // 分叉），并以正/负对照锁分叉裁定例（# 首位
+        // 键空、无标题导航可命中、标题 A#B 不被 [[A]]
+        // 命中、code 子树不计、单篇 doc 坏值容错）。
+        let memos_json = serde_json::json!([
+            {"id": "self", "title": "目标", "doc": [
+                {"type": "paragraph", "children": [{"text": "见 [[目标]]"}]}
+            ]},
+            {"id": "a", "title": "来源", "doc": [
+                {"type": "paragraph", "children": [{"text": "见 [[目标|别名]] 与 `[[代码内]]`"}]},
+                {"type": "code", "children": [{"text": "[[目标]]"}]}
+            ]},
+            {"id": "b", "title": "坏 doc", "doc": "not-a-doc"},
+            {"title": "缺 id", "doc": [
+                {"type": "paragraph", "children": [{"text": "[[目标]]"}]}
+            ]},
+            {"id": "c", "title": "A#B", "doc": []},
+            {"id": "d", "title": "无标题", "doc": []},
+        ])
+        .to_string();
+        let ids: serde_json::Value = serde_json::from_str(
+            &super::wiki_backlink_ids_json(
+                memos_json.clone(),
+                "目标".into(),
+                "self".into(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(ids, serde_json::json!(["a"]));
+        // FFI == core：同候选同派生逐值相等。
+        let candidates =
+            super::parse_wiki_doc_candidates(&memos_json);
+        assert_eq!(
+            ids,
+            serde_json::json!(moment_core::wiki_backlink_ids(
+                candidates.iter().map(|(id, doc)| {
+                    (id.as_str(), doc.as_slice())
+                }),
+                "目标",
+                "self",
+            ))
+        );
+        // 守卫/非法入参负对照。
+        assert_eq!(
+            super::wiki_backlink_ids_json(
+                memos_json.clone(),
+                "无标题".into(),
+                "self".into(),
+            ),
+            "[]"
+        );
+        assert_eq!(
+            super::wiki_backlink_ids_json(
+                "not json".into(),
+                "目标".into(),
+                "self".into(),
+            ),
+            "[]"
+        );
+        // 导航：分叉裁定例 + FFI == core。
+        assert_eq!(
+            super::wiki_nav_match_id_json(
+                memos_json.clone(),
+                "无标题".into(),
+            ),
+            Some("d".to_string())
+        );
+        assert_eq!(
+            super::wiki_nav_match_id_json(
+                memos_json.clone(),
+                "A".into(),
+            ),
+            None
+        );
+        assert_eq!(
+            super::wiki_nav_match_id_json(
+                memos_json.clone(),
+                "#x".into(),
+            ),
+            None
+        );
+        assert_eq!(
+            super::wiki_nav_match_id_json(
+                memos_json,
+                "目标#锚".into(),
+            ),
+            Some("self".to_string())
+        );
+        assert_eq!(
+            super::wiki_nav_match_id_json(
+                "not json".into(),
+                "目标".into(),
+            ),
+            None
+        );
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -1314,6 +1508,10 @@ mod tests {
         // 两函数已由 Phase 3 先行、本批重复实现合流
         // 销账），合计 56 项，其余 52 项逐值不变
         // （bindgen 重生实证）。
+        // 2026-12-08 Phase 3b A4 wiki 下沉：新增
+        // wiki_backlink_ids_json/wiki_nav_match_id_json
+        // 两条，合计 58 项，其余 56 项逐值不变
+        // （bindgen 重生 diff 纯增量实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -1345,6 +1543,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
             assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
             assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
+            assert_eq!(uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json(), 7006);
+            assert_eq!(uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json(), 65033);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);

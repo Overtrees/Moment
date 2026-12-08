@@ -542,6 +542,16 @@ RustBuffer uniffi_moment_ffi_fn_func_strip_markdown_preview(RustBuffer text, Rus
 RustBuffer uniffi_moment_ffi_fn_func_tag_spans_utf16_json(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WIKI_BACKLINK_IDS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WIKI_BACKLINK_IDS_JSON
+RustBuffer uniffi_moment_ffi_fn_func_wiki_backlink_ids_json(RustBuffer memos_json, RustBuffer title, RustBuffer exclude_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WIKI_NAV_MATCH_ID_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WIKI_NAV_MATCH_ID_JSON
+RustBuffer uniffi_moment_ffi_fn_func_wiki_nav_match_id_json(RustBuffer memos_json, RustBuffer target, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_MOMENT_FFI_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_MOMENT_FFI_RUSTBUFFER_ALLOC
 RustBuffer ffi_moment_ffi_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -993,6 +1003,18 @@ uint16_t uniffi_moment_ffi_checksum_func_strip_markdown_preview(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
 uint16_t uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WIKI_BACKLINK_IDS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WIKI_BACKLINK_IDS_JSON
+uint16_t uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WIKI_NAV_MATCH_ID_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WIKI_NAV_MATCH_ID_JSON
+uint16_t uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json(void
     
 );
 #endif

@@ -21,6 +21,7 @@ pub mod recycle;
 pub mod save_gen;
 pub mod slash_spec;
 pub mod text_rules;
+pub mod wiki;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
@@ -69,3 +70,8 @@ pub use preview::{
     tag_spans_utf16,
 };
 pub use text_rules::{att_is_image, slash_hl_parts};
+pub use wiki::{
+    wiki_backlink_ids, wiki_backlink_key, wiki_nav_match_id,
+    wiki_nav_requested, wiki_source_fingerprint, wiki_source_text,
+    wiki_targets, wiki_targets_of_source, wiki_title_key,
+};

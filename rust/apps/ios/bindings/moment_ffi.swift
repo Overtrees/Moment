@@ -1717,6 +1717,40 @@ public func tagSpansUtf16Json(text: String) -> String {
     )
 })
 }
+/**
+ * Wiki 反链派生单源直出（Phase 3b A4）：入参为候选
+ * 备忘 JSON 数组字符串（只读 id/doc 两键，doc 按
+ * core Node 模型解析、单篇解析失败按空 doc 计，缺
+ * id 条目跳过），返回 core wiki_backlink_ids 派生
+ * 的命中 id JSON 数组串（候选序、排除 exclude_id、
+ * 「无标题」/空键回空集）。入参非法 JSON 回 "[]"。
+ * 候选集过滤与呈现留在原生层。
+ */
+public func wikiBacklinkIdsJson(memosJson: String, title: String, excludeId: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_wiki_backlink_ids_json(
+        FfiConverterString.lower(memosJson),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(excludeId),$0
+    )
+})
+}
+/**
+ * Wiki 导航命中单源直出（Phase 3b A4）：入参为候选
+ * 备忘 JSON 数组字符串（只读 id/title 两键，缺
+ * title 按空串计、缺 id 条目跳过），返回 core
+ * wiki_nav_match_id 派生的首篇命中 id，未命中/目标
+ * 键空/入参非法 JSON 回 None。候选集过滤与未命中
+ * 处置留在原生层。
+ */
+public func wikiNavMatchIdJson(memosJson: String, target: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_wiki_nav_match_id_json(
+        FfiConverterString.lower(memosJson),
+        FfiConverterString.lower(target),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1818,6 +1852,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_tag_spans_utf16_json() != 59640) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json() != 7006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json() != 65033) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {
