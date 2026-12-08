@@ -526,11 +526,14 @@ final class RunCoordinator: NSObject,
                         + "\(block.id) n=\(n)")
                 }
                 if rp.changed {
-                    tv.typingAttributes = [
-                        .font: Marks.baseFont(for: block),
-                        .foregroundColor: BlockTextView
-                            .baseColorUI(for: block),
-                    ]
+                    tv.typingAttributes = Marks
+                        .typingAttributes(for: block,
+                            paragraphStyle: RunStyle
+                                .paragraphStyle(for: block,
+                                    isFirst: members
+                                        .first?.id
+                                        == block.id,
+                                    gap: runGap))
                 }
             } else {
                 // 长度对账失衡（理论不可达）：整游
@@ -584,12 +587,14 @@ final class RunCoordinator: NSObject,
             // 字的字体/前景归属本段，Marks.runs
             // 回读的基准扣除同源）。
             if tv.markedTextRange == nil {
-                tv.typingAttributes = [
-                    .font: Marks.baseFont(
-                        for: caret.block),
-                    .foregroundColor: BlockTextView
-                        .baseColorUI(for: caret.block),
-                ]
+                tv.typingAttributes = Marks
+                    .typingAttributes(for: caret.block,
+                        paragraphStyle: RunStyle
+                            .paragraphStyle(
+                                for: caret.block,
+                                isFirst: members.first?.id
+                                    == caret.block.id,
+                                gap: runGap))
             }
             if tv.isFirstResponder {
                 // 游程内焦点转移即提交（焦点转移

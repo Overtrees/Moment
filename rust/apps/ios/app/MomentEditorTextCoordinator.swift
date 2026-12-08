@@ -450,11 +450,12 @@ extension BlockTextView {
                     // 回读不消费前景、本复位只归
                     // 视觉面）；未成形的提交不触输
                     // 入属性（组字上下文零扰动）。
-                    tv.typingAttributes = [
-                        .font: Marks.baseFont(
-                            for: parent.block),
-                        .foregroundColor: baseColor,
-                    ]
+                    tv.typingAttributes = Marks
+                        .typingAttributes(
+                            for: parent.block,
+                            paragraphStyle: Marks
+                                .rhythmStyle(
+                                    for: parent.block))
                 }
             }
         }
