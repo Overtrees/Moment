@@ -948,10 +948,24 @@ pub(super) fn submit_slash_link(
 /// 骨架段追加（md_source_painted_html 内部）：非空才
 /// 包 span，空段不产空元素。
 fn push_skel_span(out: &mut String, s: &str) {
+    push_skel_span_locked(out, s, false);
+}
+
+/// locked=true（标题/引用零宽隐藏标记）：span 设
+/// contenteditable=false——光标停标记后打字时 WebKit
+/// 会把新字插入前一 span 内，继承 font-size:0 致
+/// 正文不可见（2026-12-08 全项量测实证：DOM 有字
+/// 截图空白，引用同病误报丢字）。锁标记后打字落
+/// span 外正文面；innerText 仍含标记、源码真值不变。
+fn push_skel_span_locked(out: &mut String, s: &str, locked: bool) {
     if s.is_empty() {
         return;
     }
-    out.push_str("<span class=\"md-skel\">");
+    if locked {
+        out.push_str("<span class=\"md-skel\" contenteditable=\"false\">");
+    } else {
+        out.push_str("<span class=\"md-skel\">");
+    }
     // 骨架尾随空格以 &nbsp; 承载（fix_md_enter_blur_
     // commit_20261207）：contenteditable 尾随普通空格
     // 在首字上屏时被浏览器吞掉（`# `+题 → `#题`、不
@@ -1098,7 +1112,8 @@ pub(super) fn md_source_painted_html(src: &str) -> String {
             push_skel_span(&mut out, head);
             rest = r;
         } else if let Some((head, r)) = line_skeleton_prefix(t) {
-            push_skel_span(&mut out, head);
+            let locked = head.starts_with('#') || head.starts_with('>');
+            push_skel_span_locked(&mut out, head, locked);
             rest = r;
         }
         push_source_body(&mut out, rest);
@@ -1665,14 +1680,40 @@ pub(super) fn push_md_src_dom(
 }
 
 pub(super) fn sync_arm_md_focus_at(bid: &str, off: usize) {
+    sync_arm_md_focus_sel(bid, off, 0);
+}
+
+/// 种子选中落点（列表/有序/callout 空正文种子与行内
+/// 种子同口径）：src 以种子结尾且落点在种子起点时
+/// 返回种子 UTF-16 长，武装带选区落点、打字替换
+/// 种子（此前光标停种子前、打字变「- 无列表项」）。
+pub(super) fn md_seed_sel_len(act: &str, src: &str, off: usize) -> usize {
+    let key = match act {
+        "bulletList" | "numberList" => "editor.list_seed",
+        "callout" => "editor.callout_seed",
+        _ => return 0,
+    };
+    let seed = crate::i18n::t(key);
+    let seed_len = seed.encode_utf16().count();
+    if src.ends_with(&seed)
+        && off + seed_len == src.encode_utf16().count()
+    {
+        seed_len
+    } else {
+        0
+    }
+}
+
+pub(super) fn sync_arm_md_focus_sel(bid: &str, off: usize, len: usize) {
     let Some(w) = web_sys::window() else { return };
     let wv: &wasm_bindgen::JsValue = w.as_ref();
     if let Ok(f) = js_sys::Reflect::get(wv, &"__mnFocusAtMount".into()) {
         if let Some(func) = f.dyn_ref::<js_sys::Function>() {
-            let _ = func.call2(
+            let _ = func.call3(
                 wv,
                 &wasm_bindgen::JsValue::from_str(bid),
                 &wasm_bindgen::JsValue::from_f64(off as f64),
+                &wasm_bindgen::JsValue::from_f64(len as f64),
             );
         }
     }

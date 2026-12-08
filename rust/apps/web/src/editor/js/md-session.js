@@ -205,6 +205,26 @@
       // 成立（fix_md_p0_fence_hr_20261207 实测）。
       if (['code', 'formula'].includes(el.dataset.mdkind || '')) {
         ev.preventDefault();
+        // 行内公式骨架光标居 $…$ 内、打字后停闭合 $ 前：
+        // 续行直插 <br> 会把闭合标记劈到下一行、公式对
+        // 破裂转纯文本（2026-12-08 全项量测实证）。光标
+        // 紧贴行尾闭合标记时先跨过标记再续行，公式对
+        // 完整保留、续行落标记之后。
+        if (el.dataset.mdkind === 'formula') {
+          const cl = mdCaretLine(el);
+          const suffix = cl.line.slice(cl.offInLine);
+          if ((suffix === '$' || suffix === '$$')
+              && cl.line.slice(0, cl.offInLine).includes('$')) {
+            const sel = window.getSelection();
+            if (sel && sel.modify) {
+              for (let i = 0; i < suffix.length; i++) {
+                sel.modify('move', 'right', 'character');
+              }
+              mdNote('md链 公式续行光标紧贴闭合标记 → 先跨过 '
+                + suffix + ' 再续行、公式对不破 bid=' + el.dataset.bid);
+            }
+          }
+        }
         mdEnterBusy = true;
         try { document.execCommand('insertLineBreak'); } finally { mdEnterBusy = false; }
         return true;
