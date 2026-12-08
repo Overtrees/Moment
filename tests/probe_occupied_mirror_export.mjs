@@ -5,6 +5,7 @@
 //    5.14×，方差 ~1.7%），改后 290.2MiB（4.53×）；判据
 // 用法：node probe_occupied_mirror_export.mjs <base> [b5|b8|all]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,9 +18,11 @@ const browser = await chromium.launch({
   executablePath: exe,
   args: ['--no-sandbox', '--enable-precise-memory-info'],
 });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const diagLines = (page) => page.evaluate(() => {
@@ -201,7 +204,7 @@ if (mode === 'b8' || mode === 'all') {
   const zip = process.env.B8_ZIP;
   if (!zip || !fs.existsSync(zip)) {
     L('✗ FAIL B8_ZIP 未提供或不存在，S-B8 跳过');
-    fails++;
+    chk.fails++;
   } else {
     const attTotalMiB = Number(process.env.B8_ATT_MIB || 64);
     // 渲染进程 RSS 外部采样（/proc）：启动前后 pid 差集
@@ -269,5 +272,5 @@ if (mode === 'b8' || mode === 'all') {
 }
 
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILURES: ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

@@ -7,6 +7,7 @@
 // （完整性断言）、boot2 幂等不再互换；C 用户已自行取消
 // 用法：node probe_pin_guide.mjs [distDir]
 import { webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,9 +23,11 @@ const FIXTURE = fs.readFileSync(path.join(root, 'fixtures', 'stock_seed_oldpin_p
 const MANIFEST = '{"version":1,"attachments":{}}';
 const PORT = 8167;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
@@ -244,5 +247,5 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
 }
 
 server.close();
-L(fails === 0 ? 'ALL PASS' : `FAILED ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILED ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

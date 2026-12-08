@@ -4,14 +4,17 @@
 // 回退、落盘重开一致、触摸长按起拖与无拖柄元素（iOS 桌
 // 面式长按拾起契约，2026-11-22 重构）。Chromium 口径。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const url = process.argv[2] || 'http://localhost:8214/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const moved = (arr, bid, afterBid) => {
   const a = arr.slice();
@@ -397,5 +400,5 @@ ok('长按拖音乐卡后顺序', eq(mm2.ids.filter((x) => x.startsWith('tc')).s
 await ctx2.close();
 
 await browser.close();
-L(fails === 0 ? 'DRAG SORT ALL PASS' : `DRAG SORT ${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'DRAG SORT ALL PASS' : `DRAG SORT ${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

@@ -6,6 +6,7 @@
 //  S2 粘滞负对照：撤除失败面冷启 → 标记强制再迁移
 // 用法：node probe_storage_mode.mjs [dist]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,9 +23,11 @@ const dist = path.resolve(
 );
 const PORT = 8171;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- 存量（三篇跨三天，原生形） ----------
@@ -278,5 +281,5 @@ async function healthyMigratedBoot(tag, page) {
 }
 
 server.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

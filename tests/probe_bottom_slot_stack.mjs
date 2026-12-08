@@ -7,12 +7,15 @@
 // Chromium 口径（box）；真机终判随部署后用户目检一格。
 // 用法：node probe_bottom_slot_stack.mjs [base]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const INSET = 34;
 
 const ctx = await browser.newContext({
@@ -216,5 +219,5 @@ ok('②c 全部移除后变量清零、横幅回落', st.lift === '' && st.banne
 
 await ctx.close();
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

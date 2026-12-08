@@ -6,6 +6,7 @@
 //     persisted=1；关态底色灰（负对照）；退出重进回收
 // 用法：node probe_recycle_card.mjs [baseURL|distDir]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -36,9 +37,11 @@ if (arg.startsWith('http')) {
   await new Promise((r) => server.listen(8173, r));
   BASE = 'http://localhost:8173/';
 }
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const NOW = Date.now();
@@ -249,5 +252,5 @@ ok('④ 恢复后切换 Diag persisted=1', lastToggle.includes('autopurge_toggle
 await ctx.close();
 await browser.close();
 if (server) server.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

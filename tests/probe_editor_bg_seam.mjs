@@ -12,6 +12,7 @@
 // computed 背景透明」（根单源本体）；box 无 rubber-
 // 用法：node probe_editor_bg_seam.mjs [distDir]
 import { webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,9 +26,11 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 }
 const PORT = 8157;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── 夹具：短篇（实报同形态：标题 + 数段、内容不及一屏）
@@ -347,5 +350,5 @@ await bannerCollect('列表对照');
 
 await ctx.close();
 server.close();
-L(fails === 0 ? 'ALL PASS' : `PROBE FAIL n=${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `PROBE FAIL n=${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

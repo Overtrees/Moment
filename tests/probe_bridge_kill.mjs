@@ -7,6 +7,7 @@
 // 全程不得有 wasm trap（pageerror 含 unreachable /
 // 用法：node probe_bridge_kill.mjs [baseURL|distDir]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -37,9 +38,11 @@ if (!BASE) {
   BASE = 'http://127.0.0.1:8179/';
 }
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readDiag = (page) => page.evaluate(() => {
@@ -175,5 +178,5 @@ try {
   await browser.close().catch(() => {});
   if (server) server.close();
 }
-L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILURES: ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

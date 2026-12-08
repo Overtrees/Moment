@@ -7,6 +7,7 @@
 //  P4 负对照（浅色）：:root 压回旧值 --color-
 // 用法：node probe_secondary_text_aa.mjs
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -52,9 +53,11 @@ const HARNESS = `<!DOCTYPE html><html><head><meta charset="utf-8">
 </body></html>`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const info = (name, extra = '') => L('·', name, extra);
 
 function lum([r, g, b]) {
@@ -258,5 +261,5 @@ async function runScheme(scheme) {
 await runScheme('light');
 await runScheme('dark');
 await browser.close();
-L(fails === 0 ? '\nALL PASS' : `\n${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? '\nALL PASS' : `\n${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

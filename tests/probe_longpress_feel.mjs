@@ -5,12 +5,15 @@
 //  · 负对照：短按不触发、纵滑不误触、移动取消武装、
 // 用法：node tests/probe_longpress_feel.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const INIT = () => {
   window.__ev = [];
@@ -315,5 +318,5 @@ if (c1) {
 } else { ok('C 找到文本块', false); }
 await ctx2.close();
 await browser.close();
-L(fails === 0 ? 'LONGPRESS-FEEL ALL PASS' : `LONGPRESS-FEEL ${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'LONGPRESS-FEEL ALL PASS' : `LONGPRESS-FEEL ${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);
