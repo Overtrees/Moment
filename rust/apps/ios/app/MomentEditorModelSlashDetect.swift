@@ -120,9 +120,21 @@ extension EditorModel {
             tok.removeFirst()
         }
         let tokLow = tok.lowercased()
+        // 链接字面内斜杠同抑制（⑤根治）：插入的
+        // [文](https://…) 中 token 自空白起为
+        // 「文](https://」——不以 http 开头、旧抑
+        // 制漏判，链接插入后打字即以 URL 内 '/'
+        // 重开面板（No matching commands 残留、
+        // 打字续写恒命中）。判据扩为 token 内含
+        // 「](」链接目标开界或内嵌 scheme「://」
+        // （含相对目标 ](a/b) 形）：该斜杠属链接
+        // 目标/URL 本体、非命令触发。真命令
+        // token（/query）不含此二形、不受影响。
         if tokLow.hasPrefix("http://")
             || tokLow.hasPrefix("https://")
-            || tokLow.hasPrefix("www.") {
+            || tokLow.hasPrefix("www.")
+            || tok.contains("](")
+            || tokLow.contains("://") {
             close("urlSuppress")
             return
         }
@@ -358,15 +370,25 @@ extension EditorModel {
         // 行内套用的选区保真（17:07 增补）：包裹
         // 后选区保持罩住原文——执行体按 token 路
         // 口径把落点收在原文之后，本入口按原文
-        // 区间重投（前缀位移按项计：高亮 ==、公
-        // 式 $、标签 # 各自的前缀长；标记型零位
-        // 移）。link 开表单不入此面。
+        // 区间重投（前缀位移 = 实际插入的前缀
+        // 长：字面包裹取规格 sourcePrefix 长——
+        // 高亮 ==/公式 $/标签 # 恒字面，bold 等
+        // 标记型仅 MD 源码态字面、普通段零位移，
+        // 与 applyInlineSlash literalWrap 同判据
+        // 同源）。link 开表单不入此面。
+        let literalWrap = act == "highlight"
+            || act == "formula" || act == "hashtag"
+            || pasteStaysLiteral(sel.block)
         let wrapPre: [String: Int] = [
             "highlight": 2, "formula": 1,
             "hashtag": 1, "bold": 0, "italic": 0,
             "code": 0, "strikethrough": 0,
         ]
-        if sel.len > 0, let pre = wrapPre[act] {
+        if sel.len > 0, wrapPre[act] != nil {
+            let pre = literalWrap
+                ? (SlashCmds.spec(act)?
+                    .sourcePrefix.count ?? 0)
+                : 0
             pendingCaretOffset = sel.start + pre
             pendingSelectionLength = sel.len
         }

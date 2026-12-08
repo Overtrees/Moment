@@ -712,15 +712,24 @@ extension EditorModel {
     /// 架前缀的 UTF16 区间——标题 # 前缀、引
     /// 用 > 前缀（标注首行含 [!…] 标记整段）、
     /// 列表标记（- / - [ ] / 数字.）、围栏行与
-    /// $$ 行整行。纯文本派生、无状态：用户删
-    /// 改骨架字符后区间随文本重算（派生保护
-    /// §5.4 同源）；呈现面（reloadContent）只
-    /// 写属性（前景色 + 字号），Marks.runs 回
-    /// 读不消费此二面、数据零侵入。
+    /// $$ 行整行；行内标记对（**/* /~~/==/`/$
+    /// 的开闭定界符，③根治：旧形态只弱化行首
+    /// 骨架，==Text== 等行内标记与正文同色同
+    /// 号、模拟器实测）同入本集——消费面恒以
+    /// MD 分类非 none 为门（InlineDerive），普
+    /// 通段字面星号不入弱化。纯文本派生、无状
+    /// 态：用户删改骨架字符后区间随文本重算
+    /// （派生保护 §5.4 同源）；呈现面只写属性
+    /// （前景色 + 字号），Marks.runs 回读不消
+    /// 费此二面、数据零侵入。
     static func mdSkeletonRanges(_ text: String)
         -> [NSRange] {
         var out: [NSRange] = []
         var offset = 0
+        // 围栏/$$ 块内行是代码/公式原文，行内
+        // 标记扫描跳过（定界符在块内是内容）。
+        var inFence = false
+        var inMath = false
         for line in text.components(
             separatedBy: "\n") {
             let len = (line as NSString).length
@@ -730,7 +739,81 @@ extension EditorModel {
                         location: offset, length: n))
                 }
             }
+            let trimmed = line.trimmingCharacters(
+                in: .whitespaces)
+            if trimmed.hasPrefix("```")
+                || trimmed.hasPrefix("~~~") {
+                inFence.toggle()
+            } else if trimmed == "$$" {
+                inMath.toggle()
+            } else if !inFence && !inMath {
+                out += Self.inlineMarkerRanges(
+                    line, lineOffset: offset)
+            }
             offset += len + 1
+        }
+        return out
+    }
+
+    /// 单行行内标记定界符区间（UTF16）：成对
+    /// 定界符（长者优先 ** 先于 *）且内容非空、
+    /// 首尾非空白才成对——「a * b * c」散星不
+    /// 弱化；$$ 块级围栏不入行内 $ 对（整行骨
+    /// 架已覆盖）。只回定界符本身两段，正文区
+    /// 间零触。
+    static func inlineMarkerRanges(
+        _ line: String, lineOffset: Int
+    ) -> [NSRange] {
+        let delims = ["**", "~~", "==", "*", "`", "$"]
+        let cs = Array(line)
+        func utf16Len(_ r: Range<Int>) -> Int {
+            (String(cs[r]) as NSString).length
+        }
+        var out: [NSRange] = []
+        var i = 0
+        while i < cs.count {
+            var matched = false
+            for d in delims {
+                let dc = Array(d)
+                guard i + dc.count <= cs.count,
+                      Array(cs[i..<(i + dc.count)])
+                        == dc
+                else { continue }
+                if d == "$", i + 1 < cs.count,
+                   cs[i + 1] == "$" { continue }
+                // 找闭合定界符：内容非空、首尾非
+                // 空白、内容不含定界符首字（** 内
+                // 不嵌 * 的简化口径与 looks_like_
+                // markdown span 同规）。
+                var j = i + dc.count
+                var close: Int? = nil
+                while j + dc.count <= cs.count {
+                    if Array(cs[j..<(j + dc.count)])
+                        == dc {
+                        if j > i + dc.count,
+                           !cs[i + dc.count].isWhitespace,
+                           !cs[j - 1].isWhitespace {
+                            close = j
+                        }
+                        break
+                    }
+                    if cs[j] == dc[0] { break }
+                    j += 1
+                }
+                guard let c = close else { continue }
+                out.append(NSRange(
+                    location: lineOffset
+                        + utf16Len(0..<i),
+                    length: utf16Len(i..<(i + dc.count))))
+                out.append(NSRange(
+                    location: lineOffset
+                        + utf16Len(0..<c),
+                    length: utf16Len(c..<(c + dc.count))))
+                i = c + dc.count
+                matched = true
+                break
+            }
+            if !matched { i += 1 }
         }
         return out
     }

@@ -407,10 +407,12 @@ extension EditorModel {
         return promoted
     }
 
-    /// 行内斜杠命令（Web applyInline 口径）：剥 token 后
-    /// 按修正选区包裹；无选区插入占位「文字」并打标，
-    /// 光标落其后。link 转链接表单（提交时按选区挂链
-    /// 或插入字面链接）。
+    /// 行内斜杠命令（Web applyInline 口径）：剥 token 后按修正选区包裹；
+    /// 无选区插入种子文并选中种子（2026-12-08 裁定、Web 同步：打字替换
+    /// 种子）。载体分流同 Web 双态：MD 源码态（pasteStaysLiteral 单点）
+    /// 行内标记字面入源（applyInlineSource 同路——旧无分流，源码段内
+    /// Bold/Italic 只打 runs、源无 **/*、渲染无样式）；普通段标记型走
+    /// runs，highlight/formula/hashtag 两态皆字面。link 转链接表单。
     private func applyInlineSlash(_ act: String,
                                   on b: BlockState) {
         if act == "link" {
@@ -434,7 +436,13 @@ extension EditorModel {
                                  tokenStart: slashTokenStart,
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
+        let spec = SlashCmds.spec(act)
+        // 字面包裹判据：highlight/formula 恒字面，标记型仅源码态字面
+        // （标记取规格 sourcePrefix/Suffix 单源）、普通段走 runs。
+        let literalWrap = act == "highlight"
+            || act == "formula" || pasteStaysLiteral(b)
         if l > 0 {
+            pendingSelectionLength = 0
             if act == "hashtag" {
                 // 标签（2026-12-04 裁定恢复）：'#'
                 // 字面文本只加前缀，不入 runs 标记。
@@ -442,19 +450,9 @@ extension EditorModel {
                     .sourcePrefix ?? "#"
                 insertRun(b, at: s, run: ["text": mark])
                 pendingCaretOffset = s + l + mark.count
-            } else if act == "highlight" {
-                let spec = SlashCmds.spec(act)
-                let pre = spec?.sourcePrefix ?? "=="
-                let suf = spec?.sourceSuffix ?? "=="
-                insertRun(b, at: s + l, run: ["text": suf])
-                insertRun(b, at: s, run: ["text": pre])
-                pendingCaretOffset = s + l + pre.count
-            } else if act == "formula" {
-                // 行内公式与高亮同族：$ 字面文本、
-                // 不入 runs 标记模型。
-                let spec = SlashCmds.spec(act)
-                let pre = spec?.sourcePrefix ?? "$"
-                let suf = spec?.sourceSuffix ?? "$"
+            } else if literalWrap {
+                let pre = spec?.sourcePrefix ?? ""
+                let suf = spec?.sourceSuffix ?? ""
                 insertRun(b, at: s + l, run: ["text": suf])
                 insertRun(b, at: s, run: ["text": pre])
                 pendingCaretOffset = s + l + pre.count
@@ -464,34 +462,38 @@ extension EditorModel {
             }
         } else {
             let at = slashTokenStart
+            // 种子选中（①）：caret=种子起点、selectionLength=种子长，经
+            // 既有投递面落活选区（hashtag 选 # 后、字面选标记内）。
             if act == "hashtag" {
                 // 无选区 '#'+种子文纯文本；不走通例
                 // 标记 run（hashtag 非标记型）。
-                let spec = SlashCmds.spec(act)
-                let ph = (spec?.sourcePrefix ?? "#")
-                    + Lang.t(spec?.seedKey ?? "")
-                insertRun(b, at: at, run: ["text": ph])
-                pendingCaretOffset = at + ph.count
-            } else if act == "highlight" {
-                // 占位文走语言包键、落盘纯文本。
-                let spec = SlashCmds.spec(act)
-                let ph = (spec?.sourcePrefix ?? "==")
-                    + Lang.t(spec?.seedKey ?? "")
-                    + (spec?.sourceSuffix ?? "==")
-                insertRun(b, at: at, run: ["text": ph])
-                pendingCaretOffset = at + ph.count
-            } else if act == "formula" {
-                // 占位 $x$ 恒过 core 数学门控、插入
-                // 即渲染（不依赖 2026-11-30 放宽面）。
-                insertRun(b, at: at, run: ["text": "$x$"])
-                pendingCaretOffset = at + 3
-            } else {
-                let ph = Lang.t(
-                    SlashCmds.spec(act)?.seedKey ?? "")
+                let mark = spec?.sourcePrefix ?? "#"
+                let seed = Lang.t(spec?.seedKey ?? "")
                 insertRun(b, at: at,
-                          run: ["text": ph, act: true])
-                pendingCaretOffset = at + ph.count
+                          run: ["text": mark + seed])
+                pendingCaretOffset = at + mark.count
+                pendingSelectionLength = seed.count
+            } else if literalWrap {
+                // 种子走语言包键；公式恒 x（$x$ 过数学门控即渲染）。
+                let pre = spec?.sourcePrefix ?? ""
+                let suf = spec?.sourceSuffix ?? ""
+                let seed = act == "formula"
+                    ? "x" : Lang.t(spec?.seedKey ?? "")
+                insertRun(b, at: at,
+                          run: ["text": pre + seed + suf])
+                pendingCaretOffset = at + pre.count
+                pendingSelectionLength = seed.count
+            } else {
+                let seed = Lang.t(spec?.seedKey ?? "")
+                insertRun(b, at: at,
+                          run: ["text": seed, act: true])
+                pendingCaretOffset = at
+                pendingSelectionLength = seed.count
             }
+            DiagLog.shared.log(.info,
+                "EDIT slash inline seed selected "
+                + "act=\(act) len=\(pendingSelectionLength) "
+                + "src=\(literalWrap ? 1 : 0) \(b.id)")
         }
         focusBlockId = b.id
         focusCaretEnd = false
@@ -949,18 +951,19 @@ extension EditorModel {
             markRunRange(b, start: linkSelStart,
                          len: linkSelLen, key: "underline")
             pendingCaretOffset = linkSelStart + linkSelLen
+            pendingSelectionLength = 0
         } else {
             let esc = trimmed
                 .replacingOccurrences(of: "(", with: "%28")
                 .replacingOccurrences(of: ")", with: "%29")
-            // 链接文本走语言包键（fix_factory_seed_
-            // i18n_2，同种子文口径）：写入时按当前语言
-            // 解析、落盘仍为纯文本，存量不迁移。
-            let literal = "[\(Lang.t(SlashCmds.spec("link")?.seedKey ?? ""))](\(esc))"
+            // 链接文走语言包键、落盘纯文本；种子选中（①）：选 [] 内文。
+            let seed = Lang.t(SlashCmds.spec("link")?.seedKey ?? "")
+            let literal = "[\(seed)](\(esc))"
             insertRun(b, at: linkTokenStart,
                       run: ["text": literal])
-            pendingCaretOffset = linkTokenStart
-                + literal.count
+            pendingCaretOffset = linkTokenStart + 1
+            pendingSelectionLength = seed.count
+            DiagLog.shared.log(.info, "EDIT slash inline seed selected act=link len=\(seed.count) \(b.id)")
         }
         focusBlockId = b.id
         focusCaretEnd = false

@@ -780,8 +780,8 @@ extension PdfDrawFlow {
     /// ExportInlines.markedText 同口径——逐
     /// run、先公式切分、文本段经 splitHigh-
     /// light 切除 == 定界、高亮段打 highlight
-    /// 键由 Marks.attributed 出底色 + 粗体
-    /// （mark.moment-highlight 同面）；
+    /// 键由 Marks.attributed 出底色（不加粗，
+    /// 2026-12-08 裁定与编辑/预览面同口径）；
     /// highlight 键 / mathTex run 不切（快照
     /// 同）；未闭合 == 原样保留。切后串无配
     /// 对 ==，withRhythm 的编辑面字面底色

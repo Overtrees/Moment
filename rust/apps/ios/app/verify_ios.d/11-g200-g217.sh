@@ -79,8 +79,12 @@ want = [
     (em, "链接文字", 0),
     (em, "editor.inline_seed", 0),
     (em, "editor.link_seed", 0),
-    (em, "Lang.t(spec?.seedKey", 2),
-    (em, "SlashCmds.spec(act)?.seedKey", 2),
+    # 2026-12-08 改判：applyInlineSlash spec 收
+    # 变量单读，Lang.t(spec?.seedKey 三处（标签/
+    # 字面/标记种子）、spec(act)?.seedKey 余图文
+    # 卡一处。
+    (em, "Lang.t(spec?.seedKey", 3),
+    (em, "SlashCmds.spec(act)?.seedKey", 1),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
@@ -6349,6 +6353,46 @@ need("RD253-19 list-marker-baseline",
      and "listMarkerTopOffset" in bviews253
      and "listMarkerTopOffset" in decor253
      and "firstLine.minY + 3" not in decor253)
+# RD253-20..25 斜杠行内项批（2026-12-08 模拟
+# 器逐项实测）：①种子选中（pendingSelection-
+# Length 投递 + Diag 记行，link 选链接文）；
+# ②MD 源码态字面标记（literalWrap 单判据 +
+# pasteStaysLiteral 分流，选区入口前缀位移同
+# 源）；③行内标记弱化（inlineMarkerRanges 入
+# 骨架集 + 涂序正文先骨架后）与高亮不加粗
+# （Marks highlight 支无 boldVariant 负对照）；
+# ④MD 预览 hashtag 蓝字（MdRender.attributed
+# 读 HashtagTagPaint 单点）；⑤链接字面斜杠抑
+# 制（]( / :// 内嵌判据）；⑥图/画廊长按属卡
+# 机制冻结只登记（editCardTypes 在位、占位点
+# 按分流单点不变，本批不改卡面）。
+mdviews253b = rd("MomentMdViews.swift")
+need("RD253-20 seed-selected",
+     "EDIT slash inline seed selected" in slash
+     and "pendingSelectionLength = seed.count"
+         in slash
+     and "pendingCaretOffset = at + mark.count"
+         in slash
+     and "act=link" in slash)
+need("RD253-21 inline-source-literal",
+     "let literalWrap" in slash
+     and "pasteStaysLiteral(b)" in slash
+     and "pasteStaysLiteral(sel.block)" in detect
+     and "sourcePrefix.count" in detect)
+need("RD253-22 inline-marker-weaken",
+     "inlineMarkerRanges" in modelmd
+     and '"**", "~~", "=="' in modelmd
+     and inline253.index("paintBody(m, paints: body)")
+         < inline253.index(
+             "paintSkeleton(m, ranges: ranges)"))
+need("RD253-23 highlight-no-bold",
+     ".boldVariant(of:" not in marks253
+     and "fillHighlightUI" in marks253)
+need("RD253-24 preview-hashtag-paint",
+     "HashtagTagPaint.apply(to: m" in mdviews253b)
+need("RD253-25 link-slash-suppress",
+     'tok.contains("](")' in detect
+     and 'tokLow.contains("://")' in detect)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6356,7 +6400,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..19 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线）"
+  ok "RD253-1..25 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

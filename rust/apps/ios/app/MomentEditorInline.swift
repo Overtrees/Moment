@@ -162,14 +162,19 @@ enum InlineDerive {
                 || !mdBodyPaints(m.string,
                                  kind: kind).isEmpty
         else { return 0 }
-        paintSkeleton(m, ranges: ranges)
         // 混合渲染正文面（Web md-edit-heading/
         // quote 同步点）：标题/引用正文按预览字
         // 号字重涂装、骨架标记弱化保留——旧形态
         // 只弱化标记、正文与普通段同号，提交前
-        // 后几何跳变（模拟器实测）。
+        // 后几何跳变（模拟器实测）。涂序正文先、
+        // 骨架后：行内标记定界符落在正文区间内
+        // （③），骨架弱化须覆在正文涂装之上才
+        // 不被标题字重/字号覆回；行首骨架在正
+        // 文区间外、两序等价。清涂序（repaint）
+        // 骨架先、正文后与之逆序对账。
         let body = mdBodyPaints(m.string, kind: kind)
         paintBody(m, paints: body)
+        paintSkeleton(m, ranges: ranges)
         DiagLog.shared.log(.info,
             "EDIT md skeleton \(block.id) "
             + "n=\(ranges.count) body=\(body.count)")
@@ -665,8 +670,10 @@ enum InlineDerive {
         clearSkeleton(storage, ranges: old,
                       baseColor: baseColor)
         clearBody(storage, ranges: oldBody)
-        paintSkeleton(storage, ranges: want)
+        // 涂序与建串遍同（正文先、骨架后，行内
+        // 标记弱化覆正文涂装，见 applyMdSkeleton）。
         paintBody(storage, paints: wantBody)
+        paintSkeleton(storage, ranges: want)
         storage.endEditing()
         let bodyChanged = oldBody.map { $0.0 }
             != wantBody.map { $0.range }

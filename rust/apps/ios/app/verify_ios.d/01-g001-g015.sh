@@ -1402,7 +1402,7 @@ fi
 # B5 后 Marks 迁MomentMarks.swift，渲染腿改指 $MARKS。
 if census @f "$MDVIEWSALL" '"highlight": true' P @f "$MARKS" 'fillHighlightUI' P @f "$TOKENS" \
    'dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)' P; then
-  ok "J1-5 == 高亮渲染（fill-highlight 底 + 600）"
+  ok "J1-5 == 高亮渲染（fill-highlight 底、不加粗 2026-12-08 改判）"
 else
   bad "J1-5 高亮渲染缺件"
 fi

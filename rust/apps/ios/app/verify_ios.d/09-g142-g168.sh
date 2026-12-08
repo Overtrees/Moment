@@ -2012,10 +2012,13 @@ while True:
 seg = next((s for s in segs if "insertRun(b, at: at" in s), "")
 if not seg:
     problems.append("no-selection formula branch missing")
-if '["text": "$x$"]' not in seg:
-    problems.append("placeholder not $x$")
-if "pendingCaretOffset = at + 3" not in seg:
-    problems.append("caret not at+3")
+# 2026-12-08 改判：种子选中口径——$x$ 由字面包裹
+# 单点构造（pre/seed/suf），落点选种子 x（caret
+# at+pre、selectionLength=seed 长），旧 at+3 退役。
+if '? "x" : Lang.t(spec?.seedKey' not in model:
+    problems.append("placeholder seed not x")
+if "pendingSelectionLength = seed.count" not in seg:
+    problems.append("seed not selected")
 if "$文字$" in model:
     problems.append("stale $ placeholder residue")
 m = re.search(
@@ -2066,7 +2069,7 @@ print("SL166 OK")
 PYEOF
 )
 if [ "$SL166OUT" = "SL166 OK" ]; then
-  ok "SL166-1 行内公式占位契约（\$x\$ + 光标 at+3 + 旧 CJK 占位零残留）"
+  ok "SL166-1 行内公式占位契约（\$x\$ + 种子选中 + 旧 CJK 占位零残留）"
   ok "SL166-2 标题图标梯度机制（梯度单点 28/23/20 + iconScale 三档实算单调递减/步差 ≥2pt + slashRow 乘值接线 + 单字形源不分叉）"
 else
   bad "SL166 静态锁漂移：$SL166OUT"

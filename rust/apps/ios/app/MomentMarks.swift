@@ -243,22 +243,18 @@ enum Marks {
                 attrs[.backgroundColor] = inlineCodeBg
             }
             if r["highlight"] as? Bool ?? false {
-                // 高亮（Web .moment-highlight）：底
-                // --fill-highlight + 字重 600。padding
-                // 0.28em/radius 4 在 NSAttributedString
-                // 无对应面（行内代码同例，登记近似）；
-                // 字重以 weight trait 重建（与 bold
-                // 叠加时 bold 轨优先，不再覆写）。
+                // 高亮：只加 --fill-highlight 底、不
+                // 改字重（2026-12-08 模拟器清单裁定：
+                // 渲染后被加粗为缺陷——旧形态以
+                // boldVariant 兑现 Web .moment-
+                // highlight 的 font-weight:bold，
+                // 且回读 runs(from:) 会把涂装粗体
+                // 误判 bold 入数据；现字重恒随正文/
+                // 真 bold 标记，高亮本身零字重）。
+                // padding 0.28em/radius 4 在
+                // NSAttributedString 无对应面（行内
+                // 代码同例，登记近似）。
                 attrs[.backgroundColor] = T.fillHighlightUI
-                if !(r["bold"] as? Bool ?? false) {
-                    // 粗体变体构造经工厂单点
-                    // （refactor_bold_single_source：
-                    // 原 descriptor 直造迁
-                    // FontFactory.boldVariant）。
-                    let f = attrs[.font] as? UIFont ?? base
-                    attrs[.font] = FontFactory
-                        .boldVariant(of: f)
-                }
             }
             if r["underline"] as? Bool ?? false {
                 attrs[.underlineStyle] = NSUnderlineStyle
