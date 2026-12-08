@@ -42,16 +42,17 @@
   `probe_char_slash_items` ALL PASS。
 - **跨渲染块复制丢标题**：复制面根治——`spanParts`
   并入端点间 `.md-hit` 预览渲染文，与模型删除面
-  对称。余 1 红登记：原生 Selection `toString()`
-  跨 contenteditable 宿主序列化仍剪掉预览块（浏览器
-  行为，剪贴板路已由 spanText 接管）；探针保留该
-  断言作登记，不弱化。
+  对称。余 1 红（原生 Selection `toString()` 跨宿主
+  剪预览块）已于 2026-12-08 根治销账：实证 toString
+  无用户消费方、唯一可达剪损面为 dragstart 数据，
+  已以 `spanDragData` 覆写全量，探针改判锁复制/拖放
+  两路全量，见 `fix_selection_serialization_20261208.md`。
 
 ## 4. 验证账
 
 - 探针（本地 dist 实跑）：transitions / slash_items /
-  blur_commit / bistate ALL PASS；selection_span 余
-  上述登记 1 红。
+  blur_commit / bistate ALL PASS；selection_span 当时余
+  1 红，后已根治全绿（见上条销账）。
 - verify_rustweb ALL PASS；cargo test --workspace 与
   verify_docs 见合流账。
 - 组字维持 JS 单所有者（`resetComposing` 单点、回车
@@ -64,4 +65,4 @@
   act）列第二阶段，须先锁行内选区路。
 - 浮层关闭机四份同构、邮箱通道队列化未动（判定层
   已单源，执行层渐进）。
-- 原生选区序列化剪预览块登记如上。
+- 原生选区序列化剪预览块已根治销账（见 §3）。

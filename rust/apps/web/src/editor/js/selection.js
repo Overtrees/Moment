@@ -139,15 +139,17 @@
     if (!ord) return null;
     return { a: ends.a, f, ord };
   }
-  // 已排序端点间的逐段文本（spanText 用）。
-  function spanParts(ord) {
+  // 已排序端点间的逐段文本（spanText 用）；crossedHit =
+  // 端点间并入了双态预览块渲染文（dragstart 覆写判据）。
+  function spanPartsEx(ord) {
     const s = ord[0];
     const en = ord[1];
     const blocks = editableBlocks();
     const si = blocks.findIndex((b) => b.dataset.bid === s.bid);
     const ei = blocks.findIndex((b) => b.dataset.bid === en.bid);
-    if (si < 0 || ei < 0) return [];
+    if (si < 0 || ei < 0) return { parts: [], crossedHit: false };
     const parts = [];
+    let crossedHit = false;
     for (let i = si; i <= ei; i++) {
       const t = blockText(blocks[i]);
       const from = i === si ? s.off : 0;
@@ -164,11 +166,32 @@
         root.querySelectorAll('.md-hit').forEach((hit) => {
           const afterCur = cur.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING;
           const beforeNxt = hit.compareDocumentPosition(nxt) & Node.DOCUMENT_POSITION_FOLLOWING;
-          if (afterCur && beforeNxt) parts.push((hit.innerText || '').trim());
+          if (afterCur && beforeNxt) { crossedHit = true; parts.push((hit.innerText || '').trim()); }
         });
       }
     }
-    return parts;
+    return { parts, crossedHit };
+  }
+  function spanParts(ord) {
+    return spanPartsEx(ord).parts;
+  }
+  // 跨预览块选区的拖放序列化（fix_selection_serialization）：
+  // 原生 Selection.toString() 跨 contenteditable 宿主剪掉
+  // 预览块（且只剩锚宿主段），产品内无消费方——复制/剪切
+  // 两路（keydown + cut/copy 事件）全经 spanText 全量；唯
+  // 已成形选区的原生文本拖放由浏览器填充 dataTransfer，
+  // 是该剪损唯一的用户可达面。跨预览块时以 spanParts 同
+  // 口径覆写 plain + html（逐段 div、转义后段内换行转
+  // <br>）；未跨预览块返回 null 放行原生数据（富文本
+  // html 保真不降级）。
+  function spanDragData(ord) {
+    const ex = spanPartsEx(ord);
+    if (!ex.crossedHit) return null;
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return {
+      text: ex.parts.join('\n'),
+      html: ex.parts.map((p) => '<div>' + (esc(p).replace(/\n/g, '<br>') || '<br>') + '</div>').join(''),
+    };
   }
   // 原生跨段选区的文本：段间单 '\n'——原生线 D-1 裁定的段
   // 间真值（与浏览器对原生跨段选区的纯文本序列化同口

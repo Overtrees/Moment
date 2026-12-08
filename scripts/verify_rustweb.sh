@@ -4709,6 +4709,16 @@ if '"replaceRange" =>' not in dispatch or "op_replace_range" not in dispatch:
     bad("dispatch replaceRange 路由变更（K5 契约应不变）")
 if "pub(super) fn op_replace_range(" not in ops:
     bad("ops op_replace_range 签名变更（K5 契约应不变）")
+# 跨预览块序列化守卫臂（fix_selection_serialization）：原生
+# toString 跨宿主剪预览块无产品消费方，dragstart 数据为唯一
+# 用户可达剪损面——spanDragData 单点 + canvas 接线 + 记行在位
+for t in ("function spanDragData(ord)", "sel native-span dragstart "):
+    if t not in ejs:
+        bad(f"跨预览块 dragstart 守卫锚缺失：{t}")
+sel_probe = (root / "tests/probe_char_selection_span.mjs").read_text(encoding="utf-8")
+for t in ("跨渲染块复制（copy 事件路）", "跨预览块选区拖放：dragstart 数据含标题渲染文"):
+    if t not in sel_probe:
+        bad(f"probe_char_selection_span 序列化断言缺失：{t}")
 # 探针改判在位：不转换断言 + 守卫记行断言 + 钳制臂 + 跨空段粘贴臂
 # （钳制端点期望改判注血统：批七修复线——端点为 [data-bid] 段落
 # 粒度，旧「f=rh-list@6」整块模型期望改判为末项「f=rh-li2@4」）
