@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4495138
+WASM_BUDGET=4501306
+# 2026-12-08 探针真值面批续更：实测 4,498,306 B，
+# 增量归因门控只读面 __mnTruth（truth_snapshot +
+# 安装/留痕，纯 SQLite 后探针读通道改判前置）；
+# 预算取实测 +3,000 B。
 # 2026-12-08 slash 全项 UI 批续更：实测 4,492,138 B，
 # 增量归因种子选中落点/骨架锁标记；预算取实测 +3,000 B。
 # 2026-12-08 导出整链合流续更：合流构建实测主
@@ -1093,11 +1097,21 @@ if len(jss) == 1 and len(wasms) == 1:
                 if pivot in rules: bad(f"_headers 不得给枢轴 {pivot} 设规则")
     # sw.js 源码：指纹缓存优先分支须在网络优先分支之前
     swsrc = (web / "sw.js").read_text(encoding="utf-8")
-    i_fp = swsrc.find("fingerprinted")
+    i_fp = swsrc.find("cacheFirst")
     i_nf = swsrc.find("networkFirst")
-    if i_fp < 0: bad("sw.js 源码缺指纹缓存优先分支（fingerprinted）")
-    elif i_nf < 0 or i_fp > i_nf: bad("sw.js 指纹分支不在网络优先分支之前")
-    if "/snippets/" not in swsrc: bad("sw.js 指纹分支未覆盖 /snippets/")
+    if i_fp < 0: bad("sw.js 源码缺缓存优先分支（cacheFirst）")
+    elif i_nf < 0 or i_fp > i_nf: bad("sw.js 缓存优先分支不在网络优先分支之前")
+    if "/snippets/" not in swsrc: bad("sw.js 缓存优先分支未覆盖 /snippets/")
+    # fix_web_boot_perf：存储 Worker 三件同代缓存优先 +
+    # 导航网络优先有界等待（超时回缓存），防回退串行回源。
+    if "/storage-worker/" not in swsrc: bad("sw.js 缓存优先分支未覆盖 /storage-worker/（Worker 三件每启串行回源）")
+    if "NAV_TIMEOUT_MS" not in swsrc: bad("sw.js 缺导航超时回缓存（NAV_TIMEOUT_MS）")
+    # dist index 并行化注入：preload 胶水/wasm + Worker 预热
+    idx_all = (dist / "index.html").read_text(encoding="utf-8")
+    if 'rel="modulepreload"' not in idx_all: bad("dist/index.html 缺胶水 modulepreload 注入")
+    if 'rel="preload" as="fetch" type="application/wasm"' not in idx_all: bad("dist/index.html 缺主 wasm preload 注入")
+    if (dist / "storage-worker").exists() and "__mnStorageWorker" not in idx_all:
+        bad("dist/index.html 缺存储 Worker 预热注入（__mnStorageWorker）")
     # 构建口径锁：release profile 三键
     cargo = (root / "rust" / "Cargo.toml").read_text(encoding="utf-8")
     rel = cargo.split("[profile.release]", 1)[1].split("[profile.", 1)[0] if "[profile.release]" in cargo else ""
@@ -1105,7 +1119,7 @@ if len(jss) == 1 and len(wasms) == 1:
         if want not in rel: bad(f"rust/Cargo.toml [profile.release] 缺口径键 {want}")
 for m in fail: print("✗ " + m)
 if fail: sys.exit(1)
-print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 指纹分支在先、构建口径三键在位")
+print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 缓存优先（含 storage-worker）在先、导航超时回缓存、preload/预热注入在位、构建口径三键在位")
 PYEOF
 # --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
 # 定案见 docs/archive/gallery/fix_web_gallery_add.md（添加 machinery 完
@@ -3094,8 +3108,8 @@ if "Unavailable(InstallInfo, u32)" not in flat:
     bad("WaitOutcome::Unavailable 未携 attempts")
 if "return WaitOutcome::Unavailable(info, unavail_strikes);" not in flat:
     bad("Unavailable 定案未回传连续失败计数")
-if flat.count("attempts={attempts}") != 2:
-    bad("定案行 attempts={attempts} 应恰两处（dual 降级行 + sqlite 阻断行）")
+if flat.count("attempts={attempts}") != 1:
+    bad("定案行 attempts={attempts} 应恰一处（纯 SQLite 默认改判：dual/sqlite 同走会话降级行，阻断行退役）")
 # (iv) marker 生命周期四行
 for line in ("session fallback recovered: idb re-migrated to sqlite",
              "session fallback marker stale, cleared",
@@ -3490,7 +3504,7 @@ if not fail:
     print("✓ §58 存储桥 RPC 可靠性：分级超时 + onerror/onmessageerror 双接线 + teardown 单点全量 reject + bridge() 存活检查 + re-init 门 + reset 机制守恒")
 sys.exit(1 if fail else 0)
 PYEOF
-# --- 59) 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203；节号沿革：本线自带 §56 与生产 §56（P-04 风险提示）/§57（种子门）撞号，2026-12-03 Web 合流批顺延 §59，判据不变） ---
+# --- 59) 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203；节号沿革：本线自带 §56 与生产 §56（P-04 风险提示）/§57（种子门）撞号，2026-12-03 Web 合流批顺延 §59，判据不变；2026-12-08 纯 SQLite 默认后计数面只属 dual 显式形态、默认停计，本锁守机制不退役） ---
 # 观察期出口判读落码的机制锁：① dualwatch 模块与落盘
 # 键/出口常数（30 次全等 / 14 天）在位；② persist 对账
 # 三结局各接一笔计数（Equal/Drift/Fail 各恰一处调用，

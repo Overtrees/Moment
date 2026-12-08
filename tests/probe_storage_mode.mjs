@@ -128,7 +128,7 @@ async function healthyMigratedBoot(tag, page) {
     lines.filter((l) => l.includes('load source')).join(' | ').slice(0, 120));
   ok(`${tag} migrate ok 记行`, lines.some((l) => l.includes('migrate ok memos=3')),
     lines.filter((l) => l.includes('migrate ok')).join(' | ').slice(0, 120));
-  ok(`${tag} backend mode=dual 记行`, lines.some((l) => l.includes('backend mode=dual')));
+  ok(`${tag} backend mode=sqlite 记行（2026-12-08 纯 SQLite 默认改判）`, lines.some((l) => l.includes('backend mode=sqlite')));
   await sleep(800);
   ok(`${tag} 无存储横幅`, (await bannerText(page)) === null);
   ok(`${tag} 三篇标题在场`, await titlesPresent(page));

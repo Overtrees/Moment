@@ -4,6 +4,10 @@
 //     首启拆条迁移（Diag IDB split-migrate ok memos=40、盘
 //     以不同延迟多次整页关闭（杀页），每次重开后状态必须
 // 用法：node probe_idb_split.mjs [newDist] [oldDist]
+// 后端钉选：本探针主题即 IDB 分条存储（split-migrate /
+// 多店单事务），纯 SQLite 默认下该迁移不发生，故按主题
+// 探针口径在 launch() 首启前钉 moment_backend_v1='idb'
+// （同 probe_load_stock staging 口径），断言不变。
 import { webkit } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +40,11 @@ req.onsuccess = () => {
 };
 </script>seeding`] } });
 
-const launch = (profile) => persistentPage(webkit, profile, { trace: true }); // Diag trace 档：page enter 流水行
+const launch = async (profile) => {
+  const r = await persistentPage(webkit, profile, { trace: true }); // Diag trace 档：page enter 流水行
+  await r.ctx.addInitScript(() => { try { localStorage.setItem('moment_backend_v1', 'idb'); } catch {} }); // 主题探针钉 IDB 后端（见文件头）
+  return r;
+};
 const readDiag = (page) => harnessReadDiag(page);
 const waitDiag = (page, pred, timeout = 20000) => harnessWaitDiag(page, pred, { timeout });
 // 盘上状态摘要：{legacy:boolean, meta:boolean, memoIds:[], attCount, assembled|null}

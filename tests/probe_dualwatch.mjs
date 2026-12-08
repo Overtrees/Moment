@@ -80,6 +80,8 @@ const browser = await launchBrowser();
 // 折入 Diag 并清除，事后直读恒空；改在写入面捕获快照
 // 条目（锁「快照写出且含 dualwatch 段」行为）。
 const { ctx, page } = await mobilePage(browser, { bare: true, init: [() => {
+  // 血统改判（2026-12-08 纯 SQLite 默认）：计数面只属 dual 显式形态，钉 stored=dual。
+  try { localStorage.setItem('moment_backend_v1', 'dual'); } catch {}
   const orig = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
     if (k === 'moment_rescue_log_v1') {

@@ -34,7 +34,7 @@ SCENES_DEF='
 editor||smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-editor2 smoke-rustweb-wiki probe_md_bistate probe_run_host probe_slash_anchor probe_inline_paint probe_tag_derive probe_canvas_focus probe_undo_granularity probe_shortcuts probe_twocol_flow_span
 title-drag||smoke-rustweb-tails probe_title_geom probe_title_dock probe_drag_sort probe_drag_pickup probe_lift_surface
 list-cards||smoke-rustweb-list smoke-rustweb-tails probe_list_cards probe_card_menu probe_card_face_align probe_multiselect probe_longpress_feel probe_gestures probe_swipe_mouse probe_occupied_readonly probe_b_group probe_batch3 probe_delete_undo
-persist|-p moment-web seed_|smoke-rustweb smoke-rustweb-export probe_idb_split probe_pin_guide probe_storage_mode probe_demo_backfill_import probe_seed_placeholder probe_backup_fresh probe_recycle_bin probe_load_stock probe_state_resilience
+persist|-p moment-web seed_|smoke-rustweb smoke-rustweb-export probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_demo_backfill_import probe_seed_placeholder probe_backup_fresh probe_recycle_bin probe_load_stock probe_state_resilience
 shell||smoke-rustweb-misc probe_launch_readability probe_splash_replica probe_sw_update probe_rescue probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea smoke-rustweb-visual probe_editor_bg_seam
 media||probe_weather probe_music_cover probe_music_capsule probe_img_reserve probe_img_firstframe probe_lightbox_page probe_attachment_open probe_menu_attach probe_itc_fill
 bridge||probe_bridge_input probe_bridge_kill
@@ -56,7 +56,7 @@ list||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselec
 card-menu||probe_card_menu
 multiselect||probe_multiselect probe_batch3 probe_b_group
 swipe||probe_gestures probe_swipe_mouse probe_delete_undo probe_occupied_readonly probe_longpress_feel
-idb||probe_idb_split probe_storage_mode probe_state_resilience
+idb||probe_idb_split probe_storage_mode probe_sqlite_default probe_state_resilience
 pin||probe_pin_guide
 seed|-p moment-web seed_|probe_seed_placeholder probe_load_stock
 backup||smoke-rustweb smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin
@@ -90,7 +90,7 @@ rust/crates/core/src/escape.rs|-p moment-core escape|probe_md_bistate||
 rust/crates/core/src/model.rs|-p moment-core model|probe_md_bistate smoke-rustweb-w2 smoke-rustweb||wide|core 模型，紧默认
 rust/crates/core/tests/|-p moment-core||wide|core 单测夹具，默认只跑相关 cargo
 rust/crates/core/|-p moment-core md|probe_md_bistate smoke-rustweb||wide|core 未单列文件
-rust/crates/storage/|-p moment-storage|probe_idb_split probe_storage_mode smoke-rustweb||存储层联动 persist
+rust/crates/storage/|-p moment-storage|probe_idb_split probe_storage_mode probe_sqlite_default smoke-rustweb||存储层联动 persist
 rust/apps/web/src/editor/title.rs||probe_title_geom probe_title_dock smoke-rustweb-tails||
 rust/apps/web/src/editor/title_controller.rs||probe_title_geom probe_title_dock||
 rust/apps/web/src/editor/hooks/slash.rs||probe_slash_anchor smoke-rustweb-w2||斜杠面板
@@ -115,8 +115,8 @@ rust/apps/web/src/editor/hooks/mod.rs||probe_md_bistate smoke-rustweb-w2|wide|
 rust/apps/web/src/editor.rs||smoke-rustweb-w2 smoke-rustweb-editor2 probe_md_bistate probe_run_host probe_canvas_focus|wide|编辑页壳，紧默认
 rust/apps/web/src/wiki.rs||smoke-rustweb-wiki probe_tag_derive||
 rust/apps/web/src/list.rs||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselect||
-rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_state_resilience smoke-rustweb|wide|持久化内核，含重开/种子联动
-rust/apps/web/src/idb.rs|-p moment-web seed_|probe_idb_split probe_storage_mode probe_state_resilience||
+rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_state_resilience smoke-rustweb|wide|持久化内核，含重开/种子联动
+rust/apps/web/src/idb.rs|-p moment-web seed_|probe_idb_split probe_storage_mode probe_sqlite_default probe_state_resilience||
 rust/apps/web/src/backup.rs||smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin||
 rust/apps/web/src/recycle.rs||probe_recycle_bin||
 rust/apps/web/src/settings.rs||smoke-rustweb-settings probe_diag_ui||
@@ -134,7 +134,7 @@ rust/apps/web/src/failtoast.rs||smoke-rustweb-misc probe_icon_unify||
 rust/crates/core/src/fmt.rs||smoke-rustweb-list||
 rust/apps/web/src/timeutil.rs||smoke-rustweb-list||
 rust/apps/web/src/blocks.rs||smoke-rustweb-blocks||
-rust/apps/web/src/dualwatch.rs||probe_storage_mode probe_state_resilience||
+rust/apps/web/src/dualwatch.rs||probe_storage_mode probe_sqlite_default probe_state_resilience||
 rust/apps/web/sw.js||probe_sw_update probe_rescue probe_launch_readability|cross|SW 跨层：若改更新策略，考虑全套
 rust/apps/web/src/main.rs||smoke-rustweb-misc probe_page_transitions probe_root_dim|cross|入口壳跨层
 rust/apps/web/styles/splash.css||probe_splash_replica probe_launch_readability||

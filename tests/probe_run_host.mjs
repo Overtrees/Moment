@@ -5,6 +5,7 @@
 // 直读原生端点落 replaceRange」（K5 契约不变）；新增 §8
 // 用法：node probe_run_host.mjs [base]
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, readDiag as harnessReadDiag, zipStore } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const base = baseArg();
 const browser = await launchBrowser();
@@ -36,41 +37,24 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const readDoc = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  const legacy = await getKv('memos_json');
-  let raw = legacy;
-  if (raw === undefined) {
-    const meta = await getKv('backup_meta');
-    if (!meta) return null;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    raw = JSON.stringify(root);
-  }
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+const readDoc = async (page, title) => {
+  // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
+  // 返回形状与旧组装读逐字等价，断言不变）。
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => x.title === title) : null;
   if (!m) return null;
   const textOf = (n) => (n.children || []).map((c) => c.text || '').join('');
   return m.doc.map((b) => ({
     id: b.id, type: b.type, text: textOf(b),
     items: b.type && b.type.includes('list') ? (b.children || []).map(textOf) : undefined,
   }));
-}, title);
+};
 
-// 探针债⑤口径改判（2026-12-08 存量4红定性）：readDoc 读
-// IDB 镜像，镜像写在 SQLite 主写之后异步收敛；固定等待
-// （500/600ms）后直读在并行争用下偶发读到旧镜像假红
-// （串行复跑实证：列表项打字一红、重跑绿）。与 Diag
-// 探针债④同机制：条件轮询等目标形态落镜像、上限 6s，
-// 超时读回现状交原断言判读。只改读取时序、断言不变。
+// 探针债⑤口径改判（2026-12-08 存量4红定性）：readDoc 经
+// 真值通道读落盘（纯 SQLite 默认后镜像停更）；保存异步
+// 收敛，固定等待后直读偶发旧值假红。条件轮询等目标
+// 形态、上限 6s，超时读回现状交原断言判读。只改读取
+// 时序、断言不变。
 const readDocExpect = async (page, title, pred) => {
   const deadline = Date.now() + 6000;
   let doc = await readDoc(page, title);
@@ -105,6 +89,7 @@ const readDiagExpect = async (page, substr) => {
 };
 
 const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
+await enableTruth(ctx);
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.$eval('h1.page-title', (e) => e.click());

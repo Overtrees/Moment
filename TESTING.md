@@ -39,10 +39,12 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
 禁固定睡眠）与桥景测试面见第三节。
 
-分级现行账（2026-12-07）：deploy 档 30 支（W-b 数据面
+分级现行账（2026-12-08）：deploy 档 35 支（W-b 数据面
 五支升档：`probe_import_merge_gate`、
 `probe_dualwrite_drift`、`probe_dualwatch`、
-`probe_char_kill_restore`、`probe_kill_inflight`），
+`probe_char_kill_restore`、`probe_kill_inflight`；
+纯 SQLite 默认切换新增 `probe_sqlite_default`，
+dual 专测两支钉显式 dual），
 known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
 存量 4 红已根治，账见
 `docs/reports/fix_known_red_20261207.md`）；FFI 契约

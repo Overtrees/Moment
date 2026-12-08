@@ -10,6 +10,7 @@
 // 段注与 docs/reports/impl_web_editor_text_run_s4_20261205.md）。
 // 用法：node probe_slash_anchor.mjs [base]
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const base = baseArg();
 const browser = await launchBrowser();
 const { ok, done } = makeChecker();
@@ -62,32 +63,15 @@ async function openMemo(page, id) {
   // mouse.click 被覆盖层吞、后续键入 '/' 落空（与 D-1
   await waitSplash(page, { anim: true });
 }
-const readDoc = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+const readDoc = async (page, title) => {
+  // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
+  // 返回形状与旧组装读逐字等价，断言不变）。
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => x.title === title) : null;
   if (!m) return null;
   const textOf = (n) => (n.children || []).map((c) => c.text || '').join('');
   return m.doc.map((b) => ({ type: b.type, text: textOf(b) }));
-}, title);
+};
 async function setCaret(page, bid, off) {
   return page.evaluate(([b, off]) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
@@ -142,6 +126,7 @@ async function waitSelText(page, want, timeoutMs = 8000) {
 
 // ---------- 第一部分：斜杠锚定（393×852） ----------
 const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
+await enableTruth(ctx);
 await importFixture(page);
 await openMemo(page, 'sa-long');
 
@@ -239,6 +224,7 @@ await ctx.close();
 
 // ---------- 第一部分：双栏（1440×900 独立滚动） ----------
 const { ctx: ctx2, page: page2 } = await mobilePage(browser, { ctx: { viewport: { width: 1440, height: 900 }, hasTouch: false }, init: [() => { try { localStorage.setItem('sj_editor_independent_scroll', '1'); } catch (e) {} }, 'hint'], pageerror: 'log160' });
+await enableTruth(ctx2);
 await importFixture(page2);
 await openMemo(page2, 'sa-long');
 async function openSlashAt2(bid, targetY) {
@@ -315,6 +301,7 @@ await ctx2.close();
 
 // ---------- 第二部分：键盘删块不变量（393×852） ----------
 const { ctx: ctx3, page: p3 } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
+await enableTruth(ctx3);
 await importFixture(p3);
 
 // K6 文本合并基线

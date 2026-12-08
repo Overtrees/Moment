@@ -2,6 +2,7 @@
 // 形状：attrs.level/checked/items + md 源段落），逐项断言渲染度量。
 import { fileURLToPath } from 'node:url';
 import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 // 夹具路径相对本文件解析（仓内 fixtures，各宿主通用；
 // 不再写死 $HOME/workspace 布局，2026-11-27 tree 迁移定因）
@@ -10,6 +11,7 @@ const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.met
 const url = baseArg();
 const browser = await launchBrowser();
 const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, pageerror: 'collect' });
+await enableTruth(ctx);
 const { ok } = makeChecker('plain');
 
 await page.goto(url, { waitUntil: 'load' });
@@ -359,29 +361,13 @@ await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置
 await page.click('.editor-fab.left');
 await page.waitForFunction(() => document.body.innerText.includes('S3行内口径'), { timeout: 15000 });
 
-const readS3Doc = () => page.evaluate(async () => {
-  // 分条存储形态（IDB v2）：整库已无 memos_json 全量键，
-  // 旧读法硬开 v1 直接 VersionError——探针侧按信封+顺序+
-  // 逐篇条目组装回全量结构再查（断言口径不变）。
-  const db = await new Promise((res, rej) => {
-    const r = indexedDB.open('moment-web');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  const names = [...db.objectStoreNames];
-  const tx = db.transaction(names, 'readonly');
-  const getKv = (key) => new Promise((res) => { const rq = tx.objectStore('kv').get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  const [meta, orderRaw, entries] = await Promise.all([
-    getKv('backup_meta'),
-    getKv('memos_order'),
-    new Promise((res) => { const rq = tx.objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-  ]);
-  if (!meta) return null;
-  const byId = new Map(entries.map((e) => { const v = JSON.parse(e); return [String(v.id), v]; }));
-  const order = JSON.parse(orderRaw || '[]');
-  const memos = order.map((id) => byId.get(String(id))).filter(Boolean);
-  const m = memos.find((x) => x.title === 'S3行内口径');
+const readS3Doc = async () => {
+  // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
+  // 返回形状与旧组装读逐字等价，断言不变）。
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => x.title === 'S3行内口径') : null;
   return m ? m.doc : null;
-});
+};
 const s3base = await readS3Doc();
 const s3b1base = s3base && s3base.find((b) => b.id === 's3b1');
 ok('S3 fixture: bool block starts multi-node with bool marks',

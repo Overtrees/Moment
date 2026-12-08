@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const url = baseArg('http://localhost:8214/');
 const browser = await launchBrowser();
 const { ok, done } = makeChecker();
@@ -60,35 +61,12 @@ async function openMemo(page, title) {
   // 排序）前的唯一就绪等待，编辑根动画未落定时几何与命
   await waitSplash(page, { anim: true });
 }
-const readMemo = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => {
-    const r = indexedDB.open('moment-web');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）：
-  // memos_json 在则直用；否则 backup_meta + memos_order +
-  // memos 店组装回全量 JSON。
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+// 真值通道 __mnTruth（纯 SQLite 后 IDB 镜像停更，原组装读改判至此、断言不变）
+const readMemo = async (page, title) => {
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.title === title);
   return m ? { ids: m.doc.map((b) => b.id), layout: m.layout || null } : null;
-}, title);
+};
 // 落定轮询（与 probe_b_group 同口径，W-c 同步）：只认落定值，
 // 固定 sleep 在负载下量到保存队列未落盘中间态。超时返回末值照常判红。
 async function settle(read, pred, timeoutMs = 6000) {
@@ -235,6 +213,7 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
 
 // ---------- 桌面：双栏拖动 ----------
 const { ctx, page } = await mobilePage(browser, { ctx: { viewport: { width: 1280, height: 800 } }, init: ['hint'], pageerror: 'log200' });
+await enableTruth(ctx);
 await importZip(page, 'fixtures/twocol-mix.zip');
 await openMemo(page, '双栏混排');
 const dom0 = await domUnits(page);
@@ -326,6 +305,7 @@ await ctx.close();
 
 // ---------- 触摸：长按原子块 + 拖柄拖文本 ----------
 const { ctx: ctx2, page: p2 } = await mobilePage(browser, { ctx: { isMobile: true }, init: ['hint'], pageerror: (e) => console.log('PAGEERROR(m)', String(e).slice(0, 200)) });
+await enableTruth(ctx2);
 await importZip(p2, 'fixtures/twocol-mix.zip');
 await openMemo(p2, '双栏混排');
 const cdp = await ctx2.newCDPSession(p2);

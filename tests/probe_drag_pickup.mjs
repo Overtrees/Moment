@@ -4,6 +4,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,35 +65,12 @@ async function openMemo(page, title) {
     { timeout: 15000, polling: 100 }
   ).catch(() => {});
 }
-const readMemo = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => {
-    const r = indexedDB.open('moment-web');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）：
-  // memos_json 在则直用；否则 backup_meta + memos_order +
-  // memos 店组装回全量 JSON。
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+// 真值通道 __mnTruth（纯 SQLite 后 IDB 镜像停更，原组装读改判至此、断言不变）
+const readMemo = async (page, title) => {
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.title === title);
   return m ? { ids: m.doc.map((b) => b.id), layout: m.layout || null } : null;
-}, title);
+};
 const unitEl = (page, bid) => page.evaluateHandle((b) => {
   const body = document.querySelector('.editor-body');
   const units = [];
@@ -150,6 +128,7 @@ const waitDiag = async (page, pred, timeoutMs = 6000) => {
 
 // ---------- 桌面 ----------
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
 await importZip(page, 'fixtures/twocol-mix.zip');
@@ -300,6 +279,7 @@ await ctx.close();
 
 // ---------- 触屏 ----------
 const ctx2 = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+await enableTruth(ctx2);
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => console.log('PAGEERROR(m)', String(e).slice(0, 200)));
 await importZip(p2, 'fixtures/twocol-mix.zip');
@@ -581,6 +561,7 @@ const handleCount = (page) => page.evaluate(() => document.querySelectorAll('.bl
 
 // ---------- 触屏：新建空备忘 ----------
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
 await page.goto(url, { waitUntil: 'load' });
@@ -609,6 +590,7 @@ await ctx.close();
 
 // ---------- 桌面：hover ----------
 const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+await enableTruth(ctx2);
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => L('PAGEERROR(d)', String(e).slice(0, 200)));
 await p2.goto(url, { waitUntil: 'load' });

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const base = baseArg();
 const here = dirname(fileURLToPath(import.meta.url));
@@ -48,32 +49,13 @@ async function importFixture(page) {
   await page.waitForTimeout(3000);
 }
 
-// 落盘回读（IDB 组装读，与 probe_slash_anchor readDoc 同
-// 通道）：回夹具篇全块（type + children 原形）。
-const readBlocks = (page) => page.evaluate(async () => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  if (!raw) return null;
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === '种子占位探针');
+// 落盘回读（__mnTruth 真值通道，纯 SQLite 默认后 IDB 镜像
+// 停更改判；waitBlock 条件轮询保留）：回夹具篇全块原形。
+const readBlocks = async (page) => {
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => x.title === '种子占位探针') : null;
   return m ? m.doc : null;
-});
+};
 const textOf = (b) => (b.children || []).map((c) => c.text || '').join('');
 async function waitBlock(page, bid, pred, timeoutMs = 8000) {
   const t0 = Date.now();
@@ -124,6 +106,7 @@ async function slashDo(page, bid, act) {
 }
 
 const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
+await enableTruth(ctx);
 await importFixture(page);
 
 const codes = ['zh-CN', 'zh-TW', 'en-US', 'ja-JP', 'ko-KR'];

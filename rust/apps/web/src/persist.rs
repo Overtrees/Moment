@@ -1,4 +1,7 @@
-//! Web 持久层门面（SQLite 接入阶段三：双写对账观察期）。
+//! Web 持久层门面（纯 SQLite 默认，用户 2026-12-08 裁定
+//! 提前切换：双写观察期出口判据未达成即切，停 IDB 镜像
+//! 写与冷启备忘对账；IDB 只留 OPFS 不可用会话降级与
+//! ?backend=idb 救援/回滚入口，idb.rs 不删）。
 //! 消费面与 idb.rs 的分条口径逐项对齐，三种后端形态由运
 //! 行时开关 `moment_backend_v1`（localStorage）+ URL 参数
 //! `?backend=` 决定（救援面板可改、改完重启即生效、回滚
@@ -7,23 +10,24 @@
 //! 之前逐字一致）。
 //!
 //! 形态语义（设计稿 PHASE3_DESIGN.md）：
-//! - Idb：纯 IDB 分条（主线现行口径）。
-//! - Dual（观察期默认）：SQLite 主写 + IDB 差量镜像；冷
-//!   启逐篇哈希对账、SQLite 为准单向收敛镜像；Worker 硬
-//!   失败 / 桥层 Failed（含 WebKit 无 OPFS getDirectory）
-//!   → 与 Unavailable 同口径会话 IDB 降级可写 + 横幅（旧
-//!   只读降级会挡加载期 pin/guide 归一写回，盘上分叉）。
-//! - Sqlite：纯 SQLite（正式切换后的形态，本轮仅作开关
-//!   位存在）；硬失败 → 阻断提示（镜像已停写、只读呈现
-//!   会误导），救援层可切回兼容模式。
+//! - Idb：纯 IDB 分条（?backend=idb / stored 显式救援
+//!   与回滚入口；读的是停镜像时刻的旧镜像，不再更新）。
+//! - Dual：SQLite 主写 + IDB 差量镜像 + 冷启逐篇哈希对
+//!   账（仅 ?backend=dual / stored 显式值可达，默认与
+//!   stored-auto 不再落此形态；观察期计数面随之停计）。
+//! - Sqlite（现行默认）：纯 SQLite，停镜像写与冷启备忘
+//!   对账（附件孤儿回收仍异步跑、非镜像面）；OPFS 不可
+//!   用 / Worker 硬失败 → 会话 IDB 降级可写 + 横幅（无
+//!   痕路径不破，降级期写入经标记在 SQLite 恢复后冷启
+//!   再迁移回库）。
 //!
 //! install 失败分类（2026-11-25 无痕定案）：Worker 按
 //! SAHPool 步位回结构化失败——handle 步（同步句柄创建）
 //! = 真锁冲突 → Occupied 等待接管；其余步位 = 本上下文
 //! 存储不可用（无痕/易失会话在 directory 步被 WebKit
-//! 政策性拒绝为典型）→ Unavailable 分流：Dual 进会话
-//! IDB 降级（本会话全量走 IDB 读写 + 横幅，落降级标记
-//! 待 SQLite 恢复后冷启再迁移）；Sqlite 直接阻断。
+//! 政策性拒绝为典型）→ Unavailable 分流：Dual/Sqlite
+//! 均进会话 IDB 降级（本会话全量走 IDB 读写 + 横幅，
+//! 落降级标记待 SQLite 恢复后冷启再迁移）。
 //! 定案证据口径（2026-12-01 根治）：隐私签名是政策性
 //! 拒绝、重探必同果，仍立即分流；其余签名的 Unavailable
 //! 与桥层 Failed 先以全新 Worker 有界重探（分类每次重
@@ -34,12 +38,13 @@
 //! 为纯函数 unavailable_should_reprobe /
 //! init_failed_should_reprobe（单测守边界）。
 //!
-//! 桥口径表（消费面 → dual 落点）：
+//! 桥口径表（消费面 → sqlite 落点；dual 显式形态另加
+//! IDB 镜像段）：
 //!   load_state        → Worker load_all（迁移编排后）
-//!   save_memo_delta   → Worker save_memo + IDB 分条单篇镜像
-//!   save_backup_full  → Worker save_sync + IDB 分条全量镜像
-//!   save_all          → Worker import_library + IDB save_all 全量镜像（两段提交）
-//!   save_manifest     → Worker save_manifest + IDB kv 镜像同写
+//!   save_memo_delta   → Worker save_memo（dual 另加 IDB 分条单篇镜像）
+//!   save_backup_full  → Worker save_sync（dual 另加 IDB 分条全量镜像）
+//!   save_all          → Worker import_library + IDB 附件段（dual 为全量镜像，两段提交）
+//!   save_manifest     → Worker save_manifest（dual 另加 IDB kv 镜像同写）
 //!   put/get/attachment_ids → IDB attachments（文件式，两形态同）
 //!   blob_url*         → idb.rs 纯函数（不经门面）
 //!
@@ -97,12 +102,30 @@ fn resolve_backend() -> (Backend, &'static str) {
                 match parse_backend_value(&v) {
                     Some(b) => return (b, "stored"),
                     // "auto"/未识别值 → 构建默认。
-                    None => return (Backend::Dual, "stored-auto"),
+                    None => return (auto_backend(), "stored-auto"),
                 }
             }
         }
     }
-    (Backend::Dual, "default")
+    (auto_backend(), "default")
+}
+
+/// 构建默认形态（纯函数，可单测）：用户 2026-12-08
+/// 裁定提前切纯 SQLite——默认与 stored-auto 均落
+/// Sqlite；URL/stored 显式值（idb/dual/sqlite）不变。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn auto_backend() -> Backend {
+    Backend::Sqlite
+}
+
+/// OPFS 不可用 / Worker 硬失败时的会话降级政策（纯函
+/// 数，可单测）：Dual 与 Sqlite 均落会话 IDB 降级可写
+/// （无痕路径不破）；Idb 形态本就不经 Worker、无此分
+/// 流。旧 Sqlite 阻断姿态随切换退役为不可达防御面
+/// （呈现/写门保留，见 UNAVAILABLE 注）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn session_fallback_on_unavailable(backend: Backend) -> bool {
+    matches!(backend, Backend::Dual | Backend::Sqlite)
 }
 
 /// 当前后端形态。无 sqlite-backend feature 的构建恒 Idb。
@@ -167,8 +190,9 @@ static NUDGE: AtomicBool = AtomicBool::new(false);
 /// 像，写路径一律拒绝，防与 SQLite 恢复后分叉。
 #[cfg(feature = "sqlite-backend")]
 static READONLY: AtomicBool = AtomicBool::new(false);
-/// sqlite 形态硬失败阻断标记（本会话）：呈现阻断提示，
-/// 写路径同样拒绝。
+/// 硬失败阻断标记（本会话）：纯 SQLite 切换后
+/// unavailable/硬失败改走会话 IDB 降级，本标记无置位
+/// 点、为保留的防御呈现面（写门/对账守卫仍认它）。
 #[cfg(feature = "sqlite-backend")]
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
 /// 只读打开来源标记（B-5 续项，用户 2026-12-03 裁定）：
@@ -323,8 +347,7 @@ fn notify_state() {
     });
 }
 
-/// 置位点收口（set_occupied / set_readonly /
-/// set_unavailable）：值真变化才 notify——接管成功路径
+/// 置位点收口（set_occupied / set_readonly）：值真变化才 notify——接管成功路径
 /// 在未曾独占时也写 false，无变化不打扰呈现。
 #[cfg(feature = "sqlite-backend")]
 fn set_occupied(v: bool) {
@@ -336,13 +359,6 @@ fn set_occupied(v: bool) {
 #[cfg(feature = "sqlite-backend")]
 fn set_readonly(v: bool) {
     if READONLY.swap(v, Ordering::Relaxed) != v {
-        notify_state();
-    }
-}
-
-#[cfg(feature = "sqlite-backend")]
-fn set_unavailable(v: bool) {
-    if UNAVAILABLE.swap(v, Ordering::Relaxed) != v {
         notify_state();
     }
 }
@@ -482,6 +498,7 @@ fn route_backend() -> Backend {
 
 pub async fn load_state() -> Option<(String, String)> {
     log_backend_mode_once();
+    install_truth_face_once();
     match route_backend() {
         Backend::Idb => crate::idb::load_state().await,
         #[cfg(feature = "sqlite-backend")]
@@ -489,6 +506,69 @@ pub async fn load_state() -> Option<(String, String)> {
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::load_state().await,
     }
+}
+
+/// 只读真值快照（探针读通道改判，纯 SQLite 切换前置）：
+/// 直读现行后端落盘真值（SQLite load_all / IDB 组装读），
+/// 无迁移/对账/收敛副作用，与 load_state 的启动编排分开。
+/// 附件字节两形态同居 IDB attachments 店，不在此面内。
+pub async fn truth_snapshot() -> Option<(String, String)> {
+    match route_backend() {
+        Backend::Idb => crate::idb::load_state().await,
+        #[cfg(feature = "sqlite-backend")]
+        Backend::Dual | Backend::Sqlite => sqlite::truth_snapshot().await,
+        #[cfg(not(feature = "sqlite-backend"))]
+        _ => crate::idb::load_state().await,
+    }
+}
+
+/// 探针真值面安装（门控）：仅当 localStorage
+/// moment_truth_v1=1（探针 profile 预置）时注册
+/// window.__mnTruth（async，返回 {memos_json,
+/// manifest_raw} JSON 串或 null），普通用户会话零注册、
+/// 零行为变化；安装与每次读取均记 Diag 留痕。理由：
+/// 纯 SQLite 后 IDB 镜像停更，探针原直读镜像断言落盘
+/// 真值无等价现成面（Diag 无正文、导出面需离页导航
+/// 破坏场景态、Worker RPC 对象不外露、OPFS 池文件为
+/// SAHPool 哈希名无解析面），此面即 SQLite 桥只读面。
+fn install_truth_face_once() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static INSTALLED: AtomicBool = AtomicBool::new(false);
+    if INSTALLED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let Some(window) = web_sys::window() else { return };
+    let enabled = window
+        .local_storage()
+        .ok()
+        .flatten()
+        .and_then(|s| s.get_item("moment_truth_v1").ok().flatten())
+        .as_deref()
+        == Some("1");
+    if !enabled {
+        return;
+    }
+    let cb = Closure::wrap(Box::new(|| {
+        wasm_bindgen_futures::future_to_promise(async {
+            crate::diag::log("SQLITE", "truth face read");
+            let out = match truth_snapshot().await {
+                Some((memos_json, manifest_raw)) => serde_json::json!({
+                    "memos_json": memos_json,
+                    "manifest_raw": manifest_raw,
+                })
+                .to_string(),
+                None => "null".to_string(),
+            };
+            Ok(JsValue::from_str(&out))
+        })
+    }) as Box<dyn FnMut() -> js_sys::Promise>);
+    let _ = js_sys::Reflect::set(
+        &window,
+        &JsValue::from_str("__mnTruth"),
+        cb.as_ref().unchecked_ref(),
+    );
+    cb.forget();
+    crate::diag::log("SQLITE", "truth face installed (moment_truth_v1=1)");
 }
 
 /// 信封现值（BackupFile 去 memos 的字段集）：保存链自
@@ -1362,6 +1442,18 @@ mod tests {
     }
 
     #[test]
+    fn auto_backend_is_sqlite_and_fallback_policy() {
+        // 用户 2026-12-08 裁定提前切纯 SQLite：默认与
+        // stored-auto 落 Sqlite（显式值解析不变，见下测）；
+        // OPFS 不可用/硬失败时 Dual 与 Sqlite 均会话 IDB
+        // 降级（无痕不破），Idb 不经此分流（负对照）。
+        assert_eq!(auto_backend(), Backend::Sqlite);
+        assert!(session_fallback_on_unavailable(Backend::Sqlite));
+        assert!(session_fallback_on_unavailable(Backend::Dual));
+        assert!(!session_fallback_on_unavailable(Backend::Idb));
+    }
+
+    #[test]
     fn backend_value_parsing() {
         assert_eq!(parse_backend_value("idb"), Some(Backend::Idb));
         assert_eq!(parse_backend_value("dual"), Some(Backend::Dual));
@@ -1748,10 +1840,48 @@ mod sqlite {
             }
             BRIDGE.with(|slot| *slot.borrow_mut() = None);
         }
-        let opts = web_sys::WorkerOptions::new();
-        opts.set_type(web_sys::WorkerType::Module);
-        let worker = web_sys::Worker::new_with_options("./storage-worker/worker.js", &opts)
-            .map_err(|e| format!("spawn worker: {e:?}"))?;
+        // 预热接管（fix_web_boot_perf）：dist 外壳脚本在
+        // index 解析期已 spawn 存储 Worker（其 wasm 下载/
+        // 编译与主 wasm 并行，不再串行等 App 挂载后才起
+        // 步），句柄挂 window.__mnStorageWorker；此处认领
+        // 并清槽。预热期已报错（__mnStorageWorkerError 在
+        // 位）或槽缺失/形态不符 → 全新 spawn，行为与预热
+        // 前逐字一致。认领只发生在首座桥（重建走 spawn：
+        // 槽已被清）。
+        let prewarmed = web_sys::window().and_then(|w| {
+            let err = js_sys::Reflect::get(&w, &JsValue::from_str("__mnStorageWorkerError"))
+                .map(|v| v.is_truthy())
+                .unwrap_or(false);
+            let slot = js_sys::Reflect::get(&w, &JsValue::from_str("__mnStorageWorker")).ok()?;
+            let _ = js_sys::Reflect::set(
+                &w,
+                &JsValue::from_str("__mnStorageWorker"),
+                &JsValue::NULL,
+            );
+            if err {
+                crate::diag::log(
+                    "SQLITE",
+                    "storage worker prewarm error, spawning fresh",
+                );
+                return None;
+            }
+            if slot.is_null() || slot.is_undefined() {
+                return None;
+            }
+            slot.dyn_into::<web_sys::Worker>().ok()
+        });
+        let worker = match prewarmed {
+            Some(w) => {
+                crate::diag::log("SQLITE", "storage worker prewarm adopted");
+                w
+            }
+            None => {
+                let opts = web_sys::WorkerOptions::new();
+                opts.set_type(web_sys::WorkerType::Module);
+                web_sys::Worker::new_with_options("./storage-worker/worker.js", &opts)
+                    .map_err(|e| format!("spawn worker: {e:?}"))?
+            }
+        };
         let now = js_sys::Date::now();
         let bridge = Rc::new(Bridge {
             worker: RefCell::new(None),
@@ -2400,81 +2530,59 @@ mod sqlite {
     }
 
     /// Unavailable 分流（install 非 handle 步失败、本上
-    /// 下文存储不可用）：dual → 会话 IDB 降级——置会话标
-    /// 记（门面全量改走 IDB 臂读写）、出常驻横幅（支别
-    /// 由失败签名定）、IDB kv 落降级时刻标记（供 SQLite
-    /// 恢复后的冷启再迁移判读）；数据面 = IDB 组装读。
-    /// sqlite → 阻断姿态（镜像已停写、只读呈现会误导，
-    /// 与硬失败同落点），数据面同为 IDB 读、仅供阻断层
-    /// 后呈现。attempts = 本启 init 尝试总次数（经有界
-    /// 重探定案时 >1、隐私签名一次定案时 =1），随定案
-    /// 行入 Diag 供审计。
+    /// 下文存储不可用）：Dual/Sqlite 均会话 IDB 降级——
+    /// 置会话标记（门面全量改走 IDB 臂读写）、出常驻横
+    /// 幅（支别由失败签名定）、IDB kv 落降级时刻标记
+    /// （供 SQLite 恢复后的冷启再迁移判读）；数据面 =
+    /// IDB 组装读。纯 SQLite 默认下此即无痕/OPFS 不可用
+    /// 的唯一降级面（用户 2026-12-08 裁定 IDB 只留此面
+    /// 与 ?backend=idb 救援）。attempts = 本启 init 尝试
+    /// 总次数（经有界重探定案时 >1、隐私签名一次定案时
+    /// =1），随定案行入 Diag 供审计。政策判据单点 =
+    /// session_fallback_on_unavailable（纯函数单测守）。
     async fn unavailable_state(
         info: &InstallInfo,
         attempts: u32,
     ) -> Option<(String, String)> {
-        match backend() {
-            Backend::Dual => {
-                set_session_fallback(info.is_ephemeral_signature());
-                crate::diag::log_warn(
-                    "SQLITE",
-                    &format!(
-                        "session idb fallback: sqlite unavailable {} attempts={attempts}",
-                        info.diag_tail()
-                    ),
-                );
-                let ts = js_sys::Date::now() as i64;
-                if let Err(e) = crate::idb::save_fallback_marker(ts).await {
-                    crate::diag::log_warn(
-                        "SQLITE",
-                        &format!("session fallback marker save failed: {e:?}"),
-                    );
-                }
-                crate::idb::load_state().await
-            }
-            _ => {
-                set_unavailable(true);
-                crate::diag::log_warn(
-                    "SQLITE",
-                    &format!(
-                        "backend unavailable, blocked; install {} attempts={attempts}",
-                        info.diag_tail()
-                    ),
-                );
-                crate::idb::load_state().await
-            }
+        debug_assert!(session_fallback_on_unavailable(backend()));
+        set_session_fallback(info.is_ephemeral_signature());
+        crate::diag::log_warn(
+            "SQLITE",
+            &format!(
+                "session idb fallback: sqlite unavailable {} attempts={attempts}",
+                info.diag_tail()
+            ),
+        );
+        let ts = js_sys::Date::now() as i64;
+        if let Err(e) = crate::idb::save_fallback_marker(ts).await {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!("session fallback marker save failed: {e:?}"),
+            );
         }
+        crate::idb::load_state().await
     }
 
-    /// 硬失败姿态落点：dual → 会话 IDB 降级可写（与
+    /// 硬失败落点：Dual/Sqlite 均会话 IDB 降级可写（与
     /// Unavailable 同口径；桥层 Failed 含 WebKit 无 OPFS
-    /// getDirectory 时旧只读路径会挡加载期 pin/guide 写回，
-    /// 内存已换盘上未换——probe_pin_guide B）；sqlite → 阻断
-    /// （数据面同为末次镜像、仅供阻断层后呈现，不可写）。
-    /// 返回 IDB 组装读结果作呈现数据。
+    /// getDirectory 时旧只读路径会挡加载期 pin/guide 写
+    /// 回，内存已换盘上未换——probe_pin_guide B）。返回
+    /// IDB 组装读结果作呈现数据。
     async fn hard_failure_state() -> Option<(String, String)> {
-        match backend() {
-            Backend::Dual => {
-                set_session_fallback(false);
-                crate::diag::log_warn(
-                    "SQLITE",
-                    "session idb fallback: sqlite hard-failure",
-                );
-                let ts = js_sys::Date::now() as i64;
-                if let Err(e) = crate::idb::save_fallback_marker(ts).await {
-                    crate::diag::log_warn(
-                        "SQLITE",
-                        &format!("session fallback marker save failed: {e:?}"),
-                    );
-                }
-                crate::idb::load_state().await
-            }
-            _ => {
-                set_unavailable(true);
-                crate::diag::log_warn("SQLITE", "backend unavailable, blocked");
-                crate::idb::load_state().await
-            }
+        debug_assert!(session_fallback_on_unavailable(backend()));
+        set_session_fallback(false);
+        crate::diag::log_warn(
+            "SQLITE",
+            "session idb fallback: sqlite hard-failure",
+        );
+        let ts = js_sys::Date::now() as i64;
+        if let Err(e) = crate::idb::save_fallback_marker(ts).await {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!("session fallback marker save failed: {e:?}"),
+            );
         }
+        crate::idb::load_state().await
     }
 
     /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定）：
@@ -2681,6 +2789,12 @@ mod sqlite {
     }
 
     pub async fn load_state() -> Option<(String, String)> {
+        // 开屏分段计时（fix_web_boot_perf）：init（Worker
+        // spawn/预热接管 + SAHPool install）/ status+marker
+        // / idb 全读（稳态跳过记 skip）/ load_all 四段入
+        // Diag Info 行，真机开屏慢可直接读段定因（trace
+        // 默认关、SPLASH pace 行常态不可见）。
+        let t_boot = js_sys::Date::now();
         match wait_ready().await {
             WaitOutcome::Ready => {}
             WaitOutcome::Unavailable(info, attempts) => {
@@ -2689,6 +2803,7 @@ mod sqlite {
             WaitOutcome::Failed => return hard_failure_state().await,
             WaitOutcome::ReadonlyOpen => return readonly_open_state().await,
         }
+        let t_init = js_sys::Date::now();
         let status = match rpc("migration_status", JsValue::UNDEFINED).await {
             Ok(v) => v,
             Err(e) => {
@@ -2707,7 +2822,6 @@ mod sqlite {
             .get("epoch_stale")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        let idb_state = crate::idb::load_state().await;
         // 会话降级恢复判读：IDB kv 有降级标记且标记新于
         // SQLite 迁移戳 → 降级期写入只在 IDB，必须先
         // replace 式再迁移回 SQLite 再直读（否则那些写
@@ -2731,6 +2845,22 @@ mod sqlite {
                 crate::diag::log("SQLITE", "session fallback marker stale, cleared");
             }
         }
+        // IDB 全量组装读按需（fix_web_boot_perf）：稳态
+        // （已迁移、无降级标记强制、无纪元判旧）SQLite 即
+        // 真源，IDB 镜像全读对呈现零贡献却串行挡在开屏
+        // 门前（300 篇实测整段含组装+解析）——只在迁移/
+        // 再迁移/纪元门真需要源数据时才全读；空库判定在
+        // load_all 后按需补读（见下），语义与全读版逐项
+        // 等价。marker 小键读保留（判读必需）。
+        let need_idb = !migrated || marker_forced || epoch_stale;
+        let t_status = js_sys::Date::now();
+        let mut idb_loaded = false;
+        let mut idb_state: Option<(String, String)> = None;
+        if need_idb {
+            idb_state = crate::idb::load_state().await;
+            idb_loaded = true;
+        }
+        let t_idb = js_sys::Date::now();
         // 口径恢复门（2026-11-28 定案，见
         // docs/reports/fix_sqlite_caliber_restore.md）：
         // 库已建立而纪元非现行 = 恢复带旗标前的旧库
@@ -2805,6 +2935,7 @@ mod sqlite {
                 }
             }
         }
+        let t_pre_loadall = js_sys::Date::now();
         match rpc("load_all", JsValue::UNDEFINED).await {
             Ok(v) => {
                 let memos_json = v
@@ -2820,6 +2951,13 @@ mod sqlite {
                 let has_library =
                     v.get("has_library").and_then(|b| b.as_bool()).unwrap_or(false);
                 let n = v.get("memos").and_then(|x| x.as_u64()).unwrap_or(0);
+                if !has_library && n == 0 && !idb_loaded {
+                    // 空库判定补读：稳态跳读后此处才需要
+                    // 知道 IDB 是否有存量（有则不走种子路，
+                    // 与全读版同判据）。
+                    idb_state = crate::idb::load_state().await;
+                    idb_loaded = true;
+                }
                 if !has_library && n == 0 && idb_state.is_none() {
                     // 两后端皆空：与 IDB 形态同口径返回
                     // None，应用走种子样本。决策记行
@@ -2830,8 +2968,9 @@ mod sqlite {
                     );
                     return None;
                 }
-                if migrated_now {
-                    // 迁移后收敛镜像（设计稿 §5.4）：归一
+                if migrated_now && backend() == Backend::Dual {
+                    // 迁移后收敛镜像（设计稿 §5.4，仅 dual
+                    // 显式形态；纯 SQLite 默认停镜像写）：归一
                     // 后形态走 IDB 分条全量写回，IDB 副本
                     // 保持为有效镜像；quarantine_json 键不
                     // 在写回面内、不受触碰。失败只记行——
@@ -2865,6 +3004,22 @@ mod sqlite {
                     );
                 }
                 crate::diag::log("SQLITE", &format!("load source=sqlite memos={n}"));
+                crate::diag::log(
+                    "SQLITE",
+                    &format!(
+                        "boot load segments init_ms={:.0} status_ms={:.0} idb_ms={} migrate_ms={:.0} load_all_ms={:.0} total_ms={:.0}",
+                        t_init - t_boot,
+                        t_status - t_init,
+                        if idb_loaded {
+                            format!("{:.0}", t_idb - t_status)
+                        } else {
+                            "skip".to_string()
+                        },
+                        t_pre_loadall - t_idb,
+                        js_sys::Date::now() - t_pre_loadall,
+                        js_sys::Date::now() - t_boot
+                    ),
+                );
                 Some((memos_json, manifest_raw))
             }
             Err(e) => {
@@ -2872,6 +3027,22 @@ mod sqlite {
                 hard_failure_state().await
             }
         }
+    }
+
+    /// 只读真值快照：直走 load_all RPC，不经迁移编排
+    /// （truth_snapshot 门面消费，探针读通道）。
+    pub async fn truth_snapshot() -> Option<(String, String)> {
+        let v = rpc("load_all", JsValue::UNDEFINED).await.ok()?;
+        Some((
+            v.get("memos_json")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string(),
+            v.get("manifest_raw")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string(),
+        ))
     }
 
     async fn save_sync_rpc(memos_json: &str) -> Result<serde_json::Value, String> {
