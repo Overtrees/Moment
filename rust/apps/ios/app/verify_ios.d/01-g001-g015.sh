@@ -340,7 +340,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "56 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 消融合流 +回收四，52→56）（改导出面未重生 bindings 会在此红）"
+  ok "72 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 +回收四 52→56；Phase 3b A4 +2/A5 +1/A6 +13，56→72）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -991,8 +991,7 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 像素判读入册沿革（2026-12-05，
                "MomentBridgeExportProbeBg.swift",
                "MomentBridgeExportProbePixel.swift"}
-FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
-              "cityToCn",
+FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
               "demoSeedMemos"}
@@ -1541,11 +1540,15 @@ if census @f "$MDVIEWSALL" 'struct MdImageView' P 'MdImageView(urlString: src' P
 else
   bad "J1-6 MD 预览图未换专用视图"
 fi
-# J1-7 反链管线：四段在位、旧 200 字上限零残留；形态半边（↗ 前缀 + 顶分隔扁平行）。沿革：拆分 B12
-# 后管线三段随 Library 迁MomentLibrary.swift 改指 $LIBRARY、旧上限
-if census @f "$LIBALL" 'stripBacktickSpans' P 'stripEscapedWiki' P 'scanWikiTargets' P 'inner.count > 200' A \
+# J1-7 反链管线（Phase 3b A4 改判）：纯逻辑下沉 core wiki、iOS 只留 FFI 批量派生适配
+# （wikiBacklinkIdsJson/wikiNavMatchIdJson 接线在位）+ 旧本地管线四段与 200 字上限零残留；
+# 形态半边（↗ 前缀 + 顶分隔扁平行）不变。沿革：拆分 B12 后管线三段随 Library 迁
+# MomentLibrary.swift 改指 $LIBRARY；A4 本地管线整删、锁面随迁 FFI 接线（判据不放宽：
+# 旧实现回潮任一段即红，行为边界由 core 单测 + FFI 契约测锁）。
+if census @f "$LIBALL" 'wikiBacklinkIdsJson' P 'wikiNavMatchIdJson' P 'stripBacktickSpans' A \
+   'stripEscapedWiki' A 'scanWikiTargets' A 'wikiTargets' A 'wikiKey' A 'inner.count > 200' A \
    @f "$SRC" 'inner.count > 200' A @f "$EVIEWALL" 'Text("↗")' P; then
-  ok "J1-7 wiki 管线整段重写 + 反链扁平形态"
+  ok "J1-7 wiki core 单源 FFI 接线 + 旧管线零残留 + 反链扁平形态"
 else
   bad "J1-7 反链管线/形态不对"
 fi

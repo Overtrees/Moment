@@ -77,6 +77,7 @@ visual||smoke-rustweb-visual probe_avatar_button probe_icon_unify
 # flag: 空=按表选；wide=内核较宽已给紧默认；cross=跨层提示；docs/ios/skip=不跑浏览器
 PATH_RULES='
 rust/crates/core/src/md.rs|-p moment-core md|probe_md_bistate smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-wiki probe_tag_derive smoke-rustweb-export||md 解析：编辑双态 + 列表摘要/导出/Wiki/标签联动
+rust/crates/core/src/wiki.rs|-p moment-core wiki|smoke-rustweb-wiki probe_tag_derive||wiki 链接/反链单源（A4 下沉）：目标提取/键归一/派生/指纹
 rust/crates/core/src/inline_html.rs|-p moment-core inline_html|probe_inline_paint probe_md_bistate smoke-rustweb-highlight||行内 HTML 呈现
 rust/crates/core/src/inline_editor.rs|-p moment-core inline_editor|probe_inline_paint probe_md_bistate||行内编辑
 rust/crates/core/src/mathml.rs|-p moment-core mathml|probe_md_bistate smoke-rustweb-highlight||公式呈现

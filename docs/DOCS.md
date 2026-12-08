@@ -89,7 +89,7 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（550 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（552 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -578,7 +578,7 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（22 份）
+### refactor_* — 重构线（23 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -597,6 +597,7 @@
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_phase2_slim_20261207.md` — Phase 2 瘦身 + 行为锁 W-d 存量转化（2026-12-07）
 - `refactor_phase3_text_20261207.md` — 重构 Phase 3 文本下沉（2026-12-07）
+- `refactor_phase3b_20261208.md` — 重构 Phase 3b 后续下沉（2026-12-08）
 - `refactor_phase4_ablation_20261207.md` — Phase 4 消融批：端侧重复下沉 core 单源（2026-12-07）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
 - `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
@@ -641,9 +642,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（54 份）
+### 其他单件 / 小组（55 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 17、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、doc 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 17、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、doc 1、engineering-notes 1、govern 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
@@ -674,6 +675,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
 - `eval_text_longpress_pickup_style_menu_20261204.md` — 评估：非编辑文本段长按 → 拾起 + 样式菜单（Web 有无与保留必要）
 - `govern_wasm_size_20261204.md` — Web wasm 体积根治（govern/wasm-size）报告
+- `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
 - `merge_09114_20261204.md` — 0.9.114 合流收尾报告（2026-12-04）
 - `merge_09115_20261204.md` — 0.9.115 合流账（2026-12-04）

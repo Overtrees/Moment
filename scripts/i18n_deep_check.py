@@ -116,6 +116,12 @@ for p in sorted((web / "src").rglob("*.rs")):
 _spec = web / "../../crates/core/src/slash_spec.rs"
 if _spec.exists():
     corpus += _spec.read_text(encoding="utf-8") + "\n"
+# A6 天气下沉（2026-12-08）：weather.cond.* 状况
+# 键表迁 core weather.rs（双端经解析结果 condKey
+# 消费键），引用面须含该文件，否则 20 键误判僵尸。
+_weather = web / "../../crates/core/src/weather.rs"
+if _weather.exists():
+    corpus += _weather.read_text(encoding="utf-8") + "\n"
 
 # 原生引用面：Lang.t(/Lang.tf( 实参内的纯字面量键。
 # read_swift_string 消费一个字符串字面量：含插值/转义

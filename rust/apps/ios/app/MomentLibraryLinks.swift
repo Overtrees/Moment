@@ -8,225 +8,66 @@ import SwiftUI
 import UIKit
 
 extension Library {
-    // ── 反向链接（Web wiki 口径）：他篇正文（跳过代码
-    // 块子树、剥反引号段）出现 [[标题]] 即引用本篇；键 =
-    // 标题去 # 后缀、去空白、小写；标题空/「无标题」无链。
-    static func wikiKey(_ title: String) -> String {
-        let t = title.trimmingCharacters(in: .whitespaces)
-        if t.isEmpty || t == "无标题" { return "" }
-        return (t.split(separator: "#").first
-            .map(String.init) ?? t)
-            .trimmingCharacters(in: .whitespaces)
-            .lowercased()
-    }
-
-    /// 反链目标提取（Web wiki.rs 管线逐趟移植，二
-    /// 轮 F12 整段重写）：① collect——递归收 text
-    /// 叶，code 系子树（code/codeblock/fencedcode/
-    /// inlinecode）整棵跳过，叶以 "\n" 拼源；② 反
-    /// 引号 run 配对整段剥；③ 转义 \[[…]] 整段剔
-    /// 除；④ 扫描 [[…]]。旧实现四分叉已除：管道式
-    /// 不拆 |、转义未剔、反引号单字奇偶切分（双反
-    /// 引号段内仍计、落单后全文被吞）、inner 含单
-    /// ]/换行仍成键另加 200 字上限——全按 Web 语义
-    /// 收口（200 字上限删除）。
-    static func wikiTargets(
-        inDoc doc: [[String: Any]]) -> Set<String> {
-        var texts: [String] = []
-        func walk(_ node: [String: Any]) {
-            let ty = (node["type"] as? String ?? "")
-                .lowercased()
-            if ["code", "codeblock", "fencedcode",
-                "inlinecode"].contains(ty) { return }
-            if let t = node["text"] as? String {
-                texts.append(t)
-            }
-            if let kids = node["children"]
-                as? [[String: Any]] {
-                kids.forEach(walk)
-            }
-            if let items = (node["attrs"]
-                as? [String: Any])?["items"]
-                as? [[String: Any]] {
-                items.forEach(walk)
-            }
-        }
-        doc.forEach(walk)
-        let joined = texts.joined(separator: "\n")
-        let clean = stripEscapedWiki(
-            stripBacktickSpans(joined))
-        return scanWikiTargets(clean)
-    }
-
-    /// 反引号 run 配对剥离（Web strip_backtick_spans
-    /// 逐字移植）：i 处量 run 长、其后找同形 run 子
-    /// 串——命中则 [i, 闭合 run 末) 整段删、从闭合
-    /// 处续扫；未命中 i 前进 1（下一位以更短 run 重
-    /// 试）。定界符只有 ASCII '`'，字符级与 Web 字
-    /// 节级等价。
-    private static func stripBacktickSpans(
-        _ s: String) -> String {
-        let chars = Array(s)
-        let n = chars.count
-        var out: [Character] = []
-        var seg = 0
-        var i = 0
-        while i < n {
-            if chars[i] == "`" {
-                var run = 1
-                while i + run < n && chars[i + run] == "`" {
-                    run += 1
-                }
-                var close: Int? = nil
-                var k = i + run
-                while k + run <= n {
-                    if Array(chars[k..<(k + run)])
-                        == Array(chars[i..<(i + run)]) {
-                        close = k
-                        break
-                    }
-                    k += 1
-                }
-                if let close {
-                    out.append(contentsOf: chars[seg..<i])
-                    i = close + run
-                    seg = i
-                    continue
-                }
-            }
-            i += 1
-        }
-        out.append(contentsOf: chars[seg..<n])
-        return String(out)
-    }
-
-    /// 转义 \[[…]] 剔除（Web remove_escaped_wiki
-    /// 逐字移植）：\[[ 起、inner 禁单 ]/换行、]] 闭
-    /// 合才整段删；不成立则逐字保留。
-    private static func stripEscapedWiki(
-        _ s: String) -> String {
-        let chars = Array(s)
-        let n = chars.count
-        var out: [Character] = []
-        var seg = 0
-        var i = 0
-        while i < n {
-            if chars[i] == "\\", i + 2 < n,
-               chars[i + 1] == "[", chars[i + 2] == "[" {
-                var j = i + 3
-                var ok = true
-                while j < n {
-                    if chars[j] == "]" {
-                        if j + 1 < n && chars[j + 1] == "]" {
-                            break
-                        }
-                        ok = false
-                        break
-                    }
-                    if chars[j] == "\n" || chars[j] == "\r" {
-                        ok = false
-                        break
-                    }
-                    j += 1
-                }
-                if ok && j < n {
-                    out.append(contentsOf: chars[seg..<i])
-                    i = j + 2
-                    seg = i
-                    continue
-                }
-            }
-            i += 1
-        }
-        out.append(contentsOf: chars[seg..<n])
-        return String(out)
-    }
-
-    /// [[…]] 目标扫描（Web wiki_targets_of_clean
-    /// 逐字移植）：inner 禁单 ]/换行；拆 | 取目标、
-    /// 带 | 时标签须非空、目标须非空（不成立也整段
-    /// 消费）；键经 wikiTargetKey 归一。
-    private static func scanWikiTargets(
-        _ clean: String) -> Set<String> {
-        let chars = Array(clean)
-        let n = chars.count
-        var out = Set<String>()
-        var i = 0
-        while i + 1 < n {
-            if chars[i] == "[" && chars[i + 1] == "[" {
-                var j = i + 2
-                var ok = true
-                while j < n {
-                    if chars[j] == "]" {
-                        if j + 1 < n && chars[j + 1] == "]" {
-                            break
-                        }
-                        ok = false
-                        break
-                    }
-                    if chars[j] == "\n" || chars[j] == "\r" {
-                        ok = false
-                        break
-                    }
-                    j += 1
-                }
-                if ok && j < n {
-                    let inner = String(chars[(i + 2)..<j])
-                    let parts = inner.split(
-                        separator: "|", maxSplits: 1,
-                        omittingEmptySubsequences: false)
-                    let target = parts.first
-                        .map(String.init) ?? ""
-                    let labelOk = parts.count < 2
-                        || !parts[1].isEmpty
-                    if labelOk && !target.isEmpty {
-                        let key = wikiTargetKey(target)
-                        if !key.isEmpty {
-                            out.insert(key)
-                        }
-                    }
-                    i = j + 2
-                    continue
-                }
-            }
-            i += 1
-        }
-        return out
-    }
-
-    /// 目标键归一（Web wiki_title_key）：取首个 #
-    /// 之前段 → trim → 小写。# 在首位时首段为空串
-    /// （Rust split 语义）——与标题侧 wikiKey 分开
-    /// 实现，后者的 Swift split 会吞首位空段。
-    private static func wikiTargetKey(
-        _ target: String) -> String {
-        let head = target.firstIndex(of: "#")
-            .map { String(target[..<$0]) } ?? target
-        return head.trimmingCharacters(in: .whitespaces)
-            .lowercased()
-    }
-
-    /// wiki 目标 → 备忘（标题经 wikiKey 归一后全等
-    /// 匹配；MD 预览内 wiki 点按跳篇用）。
+    // ── 反向链接与 wiki 导航（Phase 3b A4 下沉后平台
+    // 面）：键归一/剥除/扫描/派生纯逻辑单源在 core
+    // wiki，本段只做 FFI 批量派生适配——候选集 =
+    // memos 全集（现行口径保留；Web 导航排除待删篇、
+    // 双端反链源含待删源的候选分叉登记遗留待裁定），
+    // 呈现与未命中留痕在消费方。旧本地管线已删零残
+    // 留，边界与分叉裁定由 core 单测 + FFI 契约测锁。
     func memo(forWikiTarget target: String) -> MemoItem? {
-        let key = Self.wikiKey(target)
-        guard !key.isEmpty else { return nil }
-        return memos.first {
-            Self.wikiKey($0.title) == key
+        let candidates = memos.map {
+            ["id": $0.id, "title": $0.title]
         }
+        guard let data = try? JSONSerialization.data(
+                withJSONObject: candidates),
+              let json = String(data: data,
+                                encoding: .utf8)
+        else {
+            DiagLog.shared.logOnce(
+                "wiki-nav-encode-failed", .warn,
+                "WIKI nav candidates encode failed")
+            return nil
+        }
+        guard let id = wikiNavMatchIdJson(
+                memosJson: json, target: target)
+        else { return nil }
+        return memos.first { $0.id == id }
     }
 
     func backlinks(forTitle title: String,
                    excludeId: String) -> [MemoItem] {
-        let key = Self.wikiKey(title)
-        guard !key.isEmpty else { return [] }
-        return memos.filter { m in
-            m.id != excludeId
-                && Self.wikiTargets(
-                    inDoc: m.raw["doc"]
-                        as? [[String: Any]] ?? [])
-                    .contains(key)
+        // 只送 id/doc 两键（FFI 只读此二键）；doc 缺失
+        // 按空 doc 计，与 FFI 单篇容错同口径。
+        let candidates: [[String: Any]] = memos.map {
+            ["id": $0.id, "doc": $0.raw["doc"] ?? []]
         }
+        guard let data = try? JSONSerialization.data(
+                withJSONObject: candidates),
+              let json = String(data: data,
+                                encoding: .utf8)
+        else {
+            DiagLog.shared.logOnce(
+                "wiki-backlinks-encode-failed", .warn,
+                "WIKI backlinks candidates encode failed")
+            return []
+        }
+        let idsJson = wikiBacklinkIdsJson(
+            memosJson: json, title: title,
+            excludeId: excludeId)
+        guard let idsData = idsJson.data(using: .utf8),
+              let ids = try? JSONSerialization
+                .jsonObject(with: idsData) as? [String]
+        else {
+            DiagLog.shared.logOnce(
+                "wiki-backlinks-decode-failed", .warn,
+                "WIKI backlinks ids decode failed")
+            return []
+        }
+        let byId = Dictionary(
+            memos.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byId[$0] }
     }
 
     // ── 备忘头像（avatars 通道，值 = data URL 字符串，

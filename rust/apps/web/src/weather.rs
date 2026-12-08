@@ -2,18 +2,21 @@
 //! 移植）：新建卡天气行的数据层——缓存（localStorage
 //! `weather_cache` v7、30 分钟 TTL，与原版同键）→
 //! GPS 定位（5s 超时）→ ipapi.co HTTPS 兜底定位 → 和风天气
-//! now + 城市反查。城市标签在渲染侧经 to_cn 英转中（原版
-//! CN_CITY 表逐值移植），与原版「缓存存原文、渲染转中文」
-//! 的分工一致。
+//! now + 城市反查。城市标签在渲染侧经英转中专名表
+//! 转换，与原版「缓存存原文、渲染转中文」的分工一致。
 //!
 //! 状况/城市本地化（2026-11-30 G-5，与原生同裁）：彩云
-//! skycon 不再译成中文常量，改映射 weather.cond.* 状况键
-//! （caiyun_condition_key，与原生 condKey 同码同键），呈现
-//! 侧经语言包按当前语言解析——数据层存键不存文；和风链
-//! 经 lang 参数按当前语言取数（状况文案与城市名同源本地
-//! 化）；to_cn 专名表只对中文语言生效，非中文保留数据源
-//! 原名。缓存 v7 载荷记 lang，语言不符即弃（v6 的中文文
-//! 本缓存随版本失效）。
+//! skycon 不再译成中文常量，改映射 weather.cond.* 状况键，
+//! 呈现侧经语言包按当前语言解析——数据层存键不存文；
+//! 和风链经 lang 参数按当前语言取数（状况文案与城市名
+//! 同源本地化）；英转中专名表只对中文语言生效，非中文
+//! 保留数据源原名。缓存 v7 载荷记 lang，语言不符即弃
+//! （v6 的中文文本缓存随版本失效）。
+//!
+//! 纯逻辑单源（A6 天气下沉）：skycon 键表 / 英转中表 /
+//! 和风 lang 映射 / 城市名合成 / 彩云·和风·ipapi 载荷
+//! 解析全在 core weather 模块，本文件只留缓存 / 定位 /
+//! 网络 / key 注入 / 呈现接线；分叉裁定见 core 模块头。
 //!
 //! 彩云兜底（2026-11-25 恢复）：旧单体 Moments.html 的
 //! fetchWeather 在和风链失败后还有一段彩云天气兜底
@@ -62,12 +65,13 @@ impl WeatherData {
         }
     }
 
-    /// 呈现用城市名（G-5）：英转中专名表只对中文
-    /// 语言生效，非中文保留数据源原名（不机翻
+    /// 呈现用城市名（G-5）：英转中专名表（core
+    /// weather::city_to_cn 单源，A6 下沉）只对中
+    /// 文语言生效，非中文保留数据源原名（不机翻
     /// 地名；原生同口径）。
     pub fn display_city(&self) -> String {
         if crate::i18n::current().starts_with("zh") {
-            to_cn(&self.city)
+            moment_core::weather::city_to_cn(&self.city).to_string()
         } else {
             self.city.clone()
         }
@@ -270,20 +274,12 @@ async fn fetch_weather_inner() -> Option<WeatherData> {
             let ip = fetch_json("https://ipapi.co/json/").await;
             match ip {
                 Some(d) => {
-                    if let Some(c) = d.get("city").and_then(|v| v.as_str()) {
-                        let region = d.get("region").and_then(|v| v.as_str()).unwrap_or("");
-                        ip_city = if region.is_empty() {
-                            c.to_string()
-                        } else {
-                            format!("{c} {region}")
-                        };
-                    }
-                    let lat = d.get("latitude").and_then(|v| v.as_f64());
-                    let lng = d.get("longitude").and_then(|v| v.as_f64());
-                    match (lat, lng) {
-                        (Some(a), Some(o)) => Some((a, o)),
-                        _ => None,
-                    }
+                    // 载荷解析单源在 core weather::
+                    // parse_ipapi（A6 下沉）；城市原文
+                    // 合成、英转中在呈现点 display_city。
+                    let parsed = moment_core::weather::parse_ipapi(&d);
+                    ip_city = parsed.city;
+                    parsed.coords
                 }
                 None => None,
             }
@@ -312,62 +308,57 @@ async fn fetch_weather_inner() -> Option<WeatherData> {
     out
 }
 
-/// 和风主链：now → code 校验 → 城市反查（失败回落 IP
-/// 城市原文）→ 写缓存。任一环失败回 None（Diag 记
-/// 原因），由调用方接彩云兜底。
+/// 和风主链：now → 载荷解析（core weather::
+/// parse_qweather_now 单源，A6 下沉；失败按因记
+/// 行、文案与下沉前逐字同）→ 城市反查（core
+/// parse_qweather_geo，失败回落 IP 城市原文）→
+/// 写缓存。任一环失败回 None，由调用方接彩云兜底。
 async fn fetch_qweather(
     lat: f64,
     lng: f64,
     key: &str,
     ip_city: &str,
 ) -> Option<WeatherData> {
+    use moment_core::weather::QweatherNowParse;
+    let lang = moment_core::weather::qweather_lang(&crate::i18n::current());
     let now_url = format!(
-        "https://jq3dna235e.re.qweatherapi.com/v7/weather/now?location={lng},{lat}&key={key}&lang={}",
-        qweather_lang()
+        "https://jq3dna235e.re.qweatherapi.com/v7/weather/now?location={lng},{lat}&key={key}&lang={lang}"
     );
     let Some(qw) = fetch_json(&now_url).await else {
         diag::log("WEATHER", "qweather now failed");
         return None;
     };
-    if qw.get("code").and_then(|v| v.as_str()) != Some("200") {
-        diag::log("WEATHER", "qweather now failed");
-        return None;
-    }
-    let Some(now) = qw.get("now") else {
-        // now 缺失静默转彩云此前无行（feat_web_diag_decision_coverage）。
-        diag::log("WEATHER", "qweather now missing, falling back to caiyun");
-        return None;
-    };
-    let condition = now
-        .get("text")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    let Some(temp) = now
-        .get("temp")
-        .and_then(|v| v.as_str())
-        .and_then(|s| s.parse::<i32>().ok())
-        .or_else(|| now.get("temp").and_then(|v| v.as_i64()).map(|n| n as i32))
-    else {
-        diag::log("WEATHER", "qweather temp unparsable, falling back to caiyun");
-        return None;
+    let (temp, condition) = match moment_core::weather::parse_qweather_now(&qw) {
+        QweatherNowParse::Ok { temp, condition } => (temp, condition),
+        QweatherNowParse::MissingNow => {
+            // now 缺失静默转彩云此前无行（feat_web_diag_decision_coverage）。
+            diag::log("WEATHER", "qweather now missing, falling back to caiyun");
+            return None;
+        }
+        QweatherNowParse::BadTemp => {
+            diag::log("WEATHER", "qweather temp unparsable, falling back to caiyun");
+            return None;
+        }
+        // Rejected（401/403）/ BadCode / BadText：
+        // Web 无自填 key 拒绝账，统一记 now failed
+        // （BadText 为 A6 分叉裁定新失败面：text 缺
+        // 失旧以空串继续、现转彩云，见 core 注账）。
+        _ => {
+            diag::log("WEATHER", "qweather now failed");
+            return None;
+        }
     };
     let mut city = String::new();
     let geo_url = format!(
-        "https://jq3dna235e.re.qweatherapi.com/geo/v2/city/lookup?location={lng},{lat}&key={key}&lang={}",
-        qweather_lang()
+        "https://jq3dna235e.re.qweatherapi.com/geo/v2/city/lookup?location={lng},{lat}&key={key}&lang={lang}"
     );
     if let Some(geo) = fetch_json(&geo_url).await {
-        if geo.get("code").and_then(|v| v.as_str()) == Some("200") {
-            if let Some(loc) = geo
-                .get("location")
-                .and_then(|v| v.as_array())
-                .and_then(|a| a.first())
-            {
-                let name = loc.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                let adm2 = loc.get("adm2").and_then(|v| v.as_str()).unwrap_or("");
-                city = compose_city(adm2, name);
-            }
+        let (parsed, _code) = moment_core::weather::parse_qweather_geo(
+            &geo,
+            &crate::i18n::current(),
+        );
+        if let Some(c) = parsed {
+            city = c;
         }
     }
     if city.is_empty() {
@@ -392,99 +383,6 @@ async fn fetch_qweather(
     Some(w)
 }
 
-/// 和风 lang 参数（官方语言代码表）：当前语言 →
-/// 提供方取数语言，now 与 geo 两请求同喂（原生
-/// qweatherLang 同表）。
-fn qweather_lang() -> &'static str {
-    match crate::i18n::current().as_str() {
-        "zh-TW" => "zh-hant",
-        "en-US" => "en",
-        "ja-JP" => "ja",
-        "ko-KR" => "ko",
-        _ => "zh",
-    }
-}
-
-/// 提供方城市名合成（原生 composeCity 同规则）：
-/// 同名去重；英文以空格连接、CJK 直连。
-fn compose_city(adm2: &str, name: &str) -> String {
-    if name.is_empty() {
-        return adm2.to_string();
-    }
-    if adm2.is_empty() || adm2 == name {
-        return name.to_string();
-    }
-    if crate::i18n::current() == "en-US" {
-        format!("{adm2} {name}")
-    } else {
-        format!("{adm2}{name}")
-    }
-}
-
-/// 彩云 skycon → 状况键映射（G-5，映射表单点）：
-/// 与原生 condKey(forSkycon:) 同码同键（verify
-/// §40/[140] 双向对账锁）；未命中回 None、调用
-/// 方回落 skycon 原文（旧 `condMap[x] || x` 透
-/// 传口径）。
-fn caiyun_condition_key(skycon: &str) -> Option<&'static str> {
-    let key = match skycon {
-        "CLEAR_DAY" | "CLEAR_NIGHT" => "weather.cond.clear",
-        "PARTLY_CLOUDY_DAY" | "PARTLY_CLOUDY_NIGHT" => "weather.cond.partly_cloudy",
-        "CLOUDY" => "weather.cond.cloudy",
-        "LIGHT_RAIN" => "weather.cond.light_rain",
-        "MODERATE_RAIN" => "weather.cond.moderate_rain",
-        "HEAVY_RAIN" => "weather.cond.heavy_rain",
-        "STORM_RAIN" => "weather.cond.storm_rain",
-        "THUNDER_SHOWER" => "weather.cond.thunder_shower",
-        "SLEET" => "weather.cond.sleet",
-        "LIGHT_SNOW" => "weather.cond.light_snow",
-        "MODERATE_SNOW" => "weather.cond.moderate_snow",
-        "HEAVY_SNOW" => "weather.cond.heavy_snow",
-        "STORM_SNOW" => "weather.cond.storm_snow",
-        "HAIL" => "weather.cond.hail",
-        "LIGHT_HAZE" => "weather.cond.light_haze",
-        "MODERATE_HAZE" => "weather.cond.moderate_haze",
-        "HEAVY_HAZE" => "weather.cond.heavy_haze",
-        "FOG" => "weather.cond.fog",
-        "DUST" => "weather.cond.dust",
-        "WIND" => "weather.cond.wind",
-        _ => return None,
-    };
-    Some(key)
-}
-
-/// 彩云 JSONP 载荷解析（单体原文：剥 `MYCALLBACK(…)`
-/// 包裹 → status=="ok" → result.realtime.temperature
-/// 以 Math.round 语义取整、skycon 映射状况键）。回
-/// （温度， 状况键， 状况原文）：命中映射表时原文为
-/// 空串、未命中时原文为 skycon 透传。任一环不合 →
-/// None。
-fn parse_caiyun(raw: &str) -> Option<(i32, Option<String>, String)> {
-    let body = raw.trim();
-    let body = body.strip_prefix("MYCALLBACK(").unwrap_or(body);
-    let body = body.strip_suffix(')').unwrap_or(body);
-    let j: serde_json::Value = serde_json::from_str(body).ok()?;
-    if j.get("status").and_then(|v| v.as_str()) != Some("ok") {
-        return None;
-    }
-    let rt = j.get("result")?.get("realtime")?;
-    let t = rt.get("temperature").and_then(|v| v.as_f64())?;
-    // JS Math.round = floor(x + 0.5)（与 f64::round 的
-    // 半值远离零不同，负温 .5 时以此为准）。
-    let temp = (t + 0.5).floor() as i32;
-    let skycon = rt
-        .get("skycon")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let key = caiyun_condition_key(skycon);
-    let raw_text = if key.is_some() {
-        String::new()
-    } else {
-        skycon.to_string()
-    };
-    Some((temp, key.map(|k| k.to_string()), raw_text))
-}
-
 /// 彩云兜底（单体 Moments.html fetchWeather 尾段行为
 /// 等价恢复）：同坐标调 v2.6 JSONP 端点（lng,lat 序、
 /// 4s 超时），城市名只取 IP 定位侧（单体原文无反查），
@@ -498,11 +396,19 @@ async fn fetch_caiyun(lat: f64, lng: f64, ip_city: &str) -> Option<WeatherData> 
     let url = format!(
         "https://api.caiyunapp.com/v2.6/{key}/{lng},{lat}/weather.jsonp?callback=MYCALLBACK"
     );
+    // 载荷解析单源在 core weather::parse_caiyun
+    // （A6 下沉）；Web 无自填 key 拒绝账，Rejected
+    // 与 Invalid 同路记 fallback failed。
     let parsed = match fetch_text(&url).await {
-        Some(raw) => parse_caiyun(&raw),
-        None => None,
+        Some(raw) => moment_core::weather::parse_caiyun(&raw),
+        None => moment_core::weather::CaiyunParse::Invalid,
     };
-    let Some((temp, cond_key, condition)) = parsed else {
+    let moment_core::weather::CaiyunParse::Ok {
+        temp,
+        cond_key,
+        condition,
+    } = parsed
+    else {
         diag::log("WEATHER", "caiyun fallback failed");
         return None;
     };
@@ -525,188 +431,9 @@ async fn fetch_caiyun(lat: f64, lng: f64, ip_city: &str) -> Option<WeatherData> 
     Some(w)
 }
 
-/// 城市英转中（原版 CN_CITY 表逐值移植，demo-memos.js）：
-/// 命中回中文、未命中回原文（原版 toCn 同口径）。G-5
-/// 后仅经 display_city 对中文语言调用。
-pub fn to_cn(name: &str) -> String {
-    let hit = match name {
-        "Beijing" => "北京",
-        "Shanghai" => "上海",
-        "Guangzhou" => "广州",
-        "Shenzhen" => "深圳",
-        "Hangzhou" => "杭州",
-        "Nanjing" => "南京",
-        "Chengdu" => "成都",
-        "Wuhan" => "武汉",
-        "Tianjin" => "天津",
-        "Chongqing" => "重庆",
-        "Shenyang" => "沈阳",
-        "Changchun" => "长春",
-        "Harbin" => "哈尔滨",
-        "Dalian" => "大连",
-        "Qingdao" => "青岛",
-        "Jinan" => "济南",
-        "Zhengzhou" => "郑州",
-        "Changsha" => "长沙",
-        "Nanchang" => "南昌",
-        "Hefei" => "合肥",
-        "Fuzhou" => "福州",
-        "Xiamen" => "厦门",
-        "Kunming" => "昆明",
-        "Guiyang" => "贵阳",
-        "Lanzhou" => "兰州",
-        "Xi'an" => "西安",
-        "Xining" => "西宁",
-        "Yinchuan" => "银川",
-        "Nanning" => "南宁",
-        "Haikou" => "海口",
-        "Zhuhai" => "珠海",
-        "Foshan" => "佛山",
-        "Dongguan" => "东莞",
-        "Suzhou" => "苏州",
-        "Wuxi" => "无锡",
-        "Ningbo" => "宁波",
-        "Wenzhou" => "温州",
-        "Changzhou" => "常州",
-        "Zhongshan" => "中山",
-        "Huizhou" => "惠州",
-        "Shantou" => "汕头",
-        "Zhanjiang" => "湛江",
-        "Taizhou" => "台州",
-        "Jiaxing" => "嘉兴",
-        "Shaoxing" => "绍兴",
-        "Yangzhou" => "扬州",
-        "Zhenjiang" => "镇江",
-        "Nantong" => "南通",
-        "Xuzhou" => "徐州",
-        "Luoyang" => "洛阳",
-        "Guilin" => "桂林",
-        "Lhasa" => "拉萨",
-        "Urumqi" => "乌鲁木齐",
-        "Hohhot" => "呼和浩特",
-        "Macau" => "澳门",
-        "Hong Kong" => "香港",
-        "Taipei" => "台北",
-        "Kaohsiung" => "高雄",
-        "Taichung" => "台中",
-        "Tainan" => "台南",
-        _ => return name.to_string(),
-    };
-    hit.to_string()
-}
-
 /// 延时（列表挂载后 1500ms 再拉天气的原版节拍，与 Toast
 /// 同一 eval 计时模式）。
 pub async fn sleep_ms(ms: u32) {
     let mut eval = document::eval(&format!("setTimeout(() => dioxus.send(null), {ms});"));
     let _ = eval.recv::<serde_json::Value>().await;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{caiyun_condition_key, parse_caiyun};
-
-    fn payload(temp: f64, skycon: &str) -> String {
-        format!(
-            "MYCALLBACK({{\"status\":\"ok\",\"api_version\":\"v2.6\",\"result\":{{\"realtime\":{{\"temperature\":{temp},\"skycon\":\"{skycon}\"}}}}}})"
-        )
-    }
-
-    fn key(k: &str) -> Option<String> {
-        Some(k.to_string())
-    }
-
-    #[test]
-    fn caiyun_jsonp_ok_rounds_temp_and_maps_skycon() {
-        // 原版 Math.round(12.6) = 13、CLEAR_DAY → 状况
-        // 键 weather.cond.clear（G-5 存键不存文）。
-        assert_eq!(
-            parse_caiyun(&payload(12.6, "CLEAR_DAY")),
-            Some((13, key("weather.cond.clear"), String::new()))
-        );
-        assert_eq!(
-            parse_caiyun(&payload(0.4, "STORM_RAIN")),
-            Some((0, key("weather.cond.storm_rain"), String::new()))
-        );
-    }
-
-    #[test]
-    fn caiyun_negative_half_uses_js_math_round() {
-        // JS Math.round(-12.5) = -12（floor(x+0.5)），
-        // 不是 f64::round 的 -13。
-        assert_eq!(
-            parse_caiyun(&payload(-12.5, "LIGHT_SNOW")),
-            Some((-12, key("weather.cond.light_snow"), String::new()))
-        );
-    }
-
-    #[test]
-    fn caiyun_skycon_key_table_full_and_unknown_none() {
-        // 全表 22 码 → 20 键（与原生 condKey 同码同
-        // 键，verify §40/[140] 另有双向对账）。
-        let table = [
-            ("CLEAR_DAY", "weather.cond.clear"),
-            ("CLEAR_NIGHT", "weather.cond.clear"),
-            ("PARTLY_CLOUDY_DAY", "weather.cond.partly_cloudy"),
-            ("PARTLY_CLOUDY_NIGHT", "weather.cond.partly_cloudy"),
-            ("CLOUDY", "weather.cond.cloudy"),
-            ("LIGHT_RAIN", "weather.cond.light_rain"),
-            ("MODERATE_RAIN", "weather.cond.moderate_rain"),
-            ("HEAVY_RAIN", "weather.cond.heavy_rain"),
-            ("STORM_RAIN", "weather.cond.storm_rain"),
-            ("THUNDER_SHOWER", "weather.cond.thunder_shower"),
-            ("SLEET", "weather.cond.sleet"),
-            ("LIGHT_SNOW", "weather.cond.light_snow"),
-            ("MODERATE_SNOW", "weather.cond.moderate_snow"),
-            ("HEAVY_SNOW", "weather.cond.heavy_snow"),
-            ("STORM_SNOW", "weather.cond.storm_snow"),
-            ("HAIL", "weather.cond.hail"),
-            ("LIGHT_HAZE", "weather.cond.light_haze"),
-            ("MODERATE_HAZE", "weather.cond.moderate_haze"),
-            ("HEAVY_HAZE", "weather.cond.heavy_haze"),
-            ("FOG", "weather.cond.fog"),
-            ("DUST", "weather.cond.dust"),
-            ("WIND", "weather.cond.wind"),
-        ];
-        for (code, want) in table {
-            assert_eq!(caiyun_condition_key(code), Some(want), "{code}");
-        }
-        // 未命中回 None（调用方透传 skycon 原文）。
-        assert_eq!(caiyun_condition_key("SOMETHING_NEW"), None);
-        assert_eq!(caiyun_condition_key(""), None);
-    }
-
-    #[test]
-    fn caiyun_unknown_skycon_passthrough_text() {
-        // 未命中映射表：键为空、原文透传 skycon
-        //（旧 condMap[x] || x 口径）。
-        assert_eq!(
-            parse_caiyun(&payload(20.0, "SOMETHING_NEW")),
-            Some((20, None, "SOMETHING_NEW".to_string()))
-        );
-    }
-
-    #[test]
-    fn caiyun_rejects_bad_payloads() {
-        // status 非 ok。
-        assert_eq!(
-            parse_caiyun("MYCALLBACK({\"status\":\"failed\",\"result\":{}})"),
-            None
-        );
-        // 缺 realtime。
-        assert_eq!(parse_caiyun("MYCALLBACK({\"status\":\"ok\",\"result\":{}})"), None);
-        // 非 JSON / 空串。
-        assert_eq!(parse_caiyun("not json"), None);
-        assert_eq!(parse_caiyun(""), None);
-    }
-
-    #[test]
-    fn caiyun_bare_json_without_wrapper_also_parses() {
-        // 包裹不存在时 strip 为 no-op（原版 replace 同行为）。
-        let raw = "{\"status\":\"ok\",\"result\":{\"realtime\":{\"temperature\":20,\"skycon\":\"FOG\"}}}";
-        assert_eq!(
-            parse_caiyun(raw),
-            Some((20, key("weather.cond.fog"), String::new()))
-        );
-    }
 }

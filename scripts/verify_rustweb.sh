@@ -1994,9 +1994,10 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 echo "§40 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；原生侧同锁为 verify_ios [140]）"
-# §40-1：双端 skycon→状况键映射表恒等（Web
-#   caiyun_condition_key 与原生 condKey 逐码对
-#   账且与规范表全等：22 码 → 20 键）。
+# §40-1：skycon→状况键映射表单源（A6 下沉：core
+#   weather::caiyun_condition_key 与规范表全等
+#   22 码 → 20 键，双端本地表零残留、解析接线在
+#   位）。
 # §40-2：五语包 weather.cond.* 20 键齐备、无占
 # §40-3：状况中文硬编码零残留（旧 caiyun_
 # §40-4：取数/呈现接线（和风 now/geo 两请求
@@ -2038,6 +2039,8 @@ weather = read("src/weather.rs")
 listing = read("src/list.rs")
 swift = read_abs(os.path.join(
     WEB, "..", "ios", "app", "MomentWeather.swift"))
+core_weather = read_abs(os.path.join(
+    WEB, "..", "..", "crates", "core", "src", "weather.rs"))
 
 CANON = {
     "CLEAR_DAY": "weather.cond.clear",
@@ -2064,22 +2067,40 @@ CANON = {
     "WIND": "weather.cond.wind",
 }
 rs = {}
-for line in seg(weather, "fn caiyun_condition_key").splitlines():
+for line in seg(core_weather, "pub fn caiyun_condition_key").splitlines():
     m = re.search(r'^(.+?)\s*=>\s*"(weather\.cond\.[a-z_]+)",?$',
                   line.strip())
     if m:
         for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
             rs[code] = m.group(2)
 if rs != CANON:
-    bad("§40-1 rust caiyun_condition_key table mismatch")
-sw = {}
-for m in re.finditer(
-        r'case ([^:]+):\s*return "(weather\.cond\.[a-z_]+)"',
-        seg(swift, "func condKey")):
-    for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
-        sw[code] = m.group(2)
-if sw != CANON:
-    bad("§40-1 swift condKey table mismatch")
+    bad("§40-1 core caiyun_condition_key table mismatch")
+# A6 下沉负对照：双端本地纯表/解析定义零残留，
+# 接线单点在位（回潮任一本地副本即红）。
+for tok in ["fn caiyun_condition_key", "fn to_cn",
+            "fn qweather_lang", "fn compose_city",
+            "fn parse_caiyun"]:
+    if tok in weather:
+        bad(f"§40-1 web local weather copy residue: {tok}")
+for tok in ["moment_core::weather::parse_caiyun",
+            "moment_core::weather::parse_qweather_now",
+            "moment_core::weather::parse_qweather_geo",
+            "moment_core::weather::parse_ipapi",
+            "moment_core::weather::city_to_cn",
+            "moment_core::weather::qweather_lang"]:
+    if tok not in weather:
+        bad(f"§40-1 web core weather wiring missing: {tok}")
+for tok in ["func condKey", "func cityToCn",
+            "func composeCity"]:
+    if tok in swift:
+        bad(f"§40-1 swift local weather copy residue: {tok}")
+for tok in ["weatherParseCaiyun", "weatherCityToCn",
+            "weatherParseQweatherNow",
+            "weatherParseQweatherGeo",
+            "weatherParseIpapi",
+            "weatherQweatherLang"]:
+    if tok not in swift:
+        bad(f"§40-1 swift core weather wiring missing: {tok}")
 
 ZH = {
     "weather.cond.clear": "晴",
@@ -2140,24 +2161,25 @@ for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 if re.search(r"fn caiyun_condition\s*\(", weather):
     bad("§40-3 legacy caiyun_condition residue")
 # 旧状况词不得再以字符串字面量出现于本文件任何
-# 位置（to_cn 是城名表、不含状况词；内嵌 JS 串
+# 位置（城名表已迁 core、不含状况词；内嵌 JS 串
 # 使泛字面量扫描不可靠，故按词面精确查）。
 for w in ZH.values():
     if f'"{w}"' in weather:
         bad(f"§40-3 legacy condition literal residue: {w}")
         break
 
-if weather.count("&lang={}") != 2 or "fn qweather_lang()" not in weather:
+if weather.count("&lang={lang}") != 2 or \
+        "moment_core::weather::qweather_lang" not in weather:
     bad("§40-4 qweather lang wiring missing")
-if "city = compose_city(adm2, name);" not in weather:
-    bad("§40-4 compose_city call missing")
+if "moment_core::weather::parse_qweather_geo" not in weather:
+    bad("§40-4 geo parse/compose wiring missing")
 disp = seg(weather, "pub fn display_city")
 if 'starts_with("zh")' not in disp:
     bad("§40-4 display_city zh gate missing")
 if "w.display_city()" not in listing or \
         "w.display_condition()" not in listing:
     bad("§40-4 list.rs render not on display points")
-if "to_cn(&w.city)" in listing:
+if "city_to_cn(&w.city)" in listing or "to_cn(&w.city)" in listing:
     bad("§40-4 list.rs legacy to_cn render residue")
 
 flat = re.sub(r"\s+", "", weather)
@@ -2170,7 +2192,7 @@ if 'd.get("lang")' not in seg(weather, "pub fn cached"):
     bad("§40-5 cached() lang guard missing")
 
 if not fail:
-    print("✓ §40 双端 skycon→状况键同表 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/compose 接线 + 呈现单点 + 缓存 v7 语言守卫")
+    print("✓ §40 skycon→状况键 core 单源表 + 双端本地副本零残留/解析接线 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/geo 接线 + 呈现单点 + 缓存 v7 语言守卫")
 sys.exit(1 if fail else 0)
 PYEOF
 

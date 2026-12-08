@@ -3,6 +3,12 @@
 echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：命中集 Set 化——G-12 余量 / B-8；haystack 缓存面 ios_sync 随补充扫描退役改判）"
 # PD142-1：命中集 Set 持有（声明单点 + 数组形
 #  零残留）——visibleMemos 成员判定回 O(1)。
+CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
+if census @f "$LIBALL" '@Published var searchHits: Set<String>? = nil' =1F 'var searchHits: [String]?' =0F; then
+  ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
+else
+  bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
+fi
 # PD142-2/3 搜索拼装缓存退役零残留（ios_sync 改判，血统：
 # 原锁 haystack 缓存接入与按篇失效；补充扫描退役后计算单
 # 点只走 FFI core 单源，缓存/构建器/失效登记全退役）。

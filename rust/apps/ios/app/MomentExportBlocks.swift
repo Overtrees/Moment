@@ -266,13 +266,11 @@ enum ExportBlocks {
     /// 面同规）；来源行图标 + 来源（空不强造）。
     static func linkCardHTML(_ b: BlockState,
                              isMusic: Bool) -> String {
-        var url = b.node["url"] as? String ?? ""
-        url = safeHttpUrl(url: url)
-        let low = url.lowercased()
-        if !(low.hasPrefix("http://")
-            || low.hasPrefix("https://")) {
-            url = ""
-        }
+        // 卡链收紧判定单源在 core safe_http_only_
+        // url（A6 下沉）：全集白名单再收紧仅
+        // http(s)，相对引用/mailto 不成卡链。
+        let url = safeHttpOnlyUrl(
+            url: b.node["url"] as? String ?? "")
         let meta = b.node["meta"] as? [String: Any] ?? [:]
         func mget(_ k: String) -> String {
             meta[k] as? String ?? ""
