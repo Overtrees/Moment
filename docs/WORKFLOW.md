@@ -112,6 +112,28 @@ Chromium 探针回归（`tests/run_all_tests.sh` 分档）、部署与
 工作目录必须落在 家目录卷上（冒烟脚本已设 `TMPDIR=$HOME/.tmp`，
 手工跑构建时照此办理），否则链接期会被撑爆。
 
+**环境持久化（2026-12-08 定账，新对话/换人/换 AI 接手必读）**：
+本机 VM 会被运行时替换，系统层（apt 装的包、/usr 下文件）
+随替换丢失，home 目录持久。2026-12-08 排查定账：会丢的只有
+三样——clang（sqlite-wasm C 侧构建依赖）、WebKit 系统库
+（含 Mesa EGL 驱动，缺了 WebKit 探针报 `Could not create
+EGL display`）、blake3（pip 包）。其余 cargo/wasm-bindgen
+（`~/.cargo/bin`）、wasm-opt（`~/tools/binaryen-133`）、
+Playwright 浏览器缓存（`~/.cache/ms-playwright`）、探针
+node_modules 本就在 home。三样已收敛到 home 持久层：
+clang 走 wasi-sdk（`~/tools/wasi-sdk/bin/clang`），WebKit
+库与 Mesa 驱动抽取在
+`~/workspace/tools/probe-env/webkit-libs/`，blake3 缺失时
+自动 pip --user 补装。**接手第一步先跑**
+`source ~/workspace/tools/probe-env/ensure-env.sh`
+——它注入 PATH/LD_LIBRARY_PATH/LIBGL_DRIVERS_PATH/
+__EGL_VENDOR_LIBRARY_DIRS 并逐项自检打印 ok；构建、探针、
+verify_live 前都先 source，不要 apt install 系统包（装了
+也会随 VM 替换丢，且 apt 源常不可达）。另注意增量构建
+吃旧缓存：merge 后文件 mtime 可能早于产物，部署包会是旧
+代码（2026-12-08 混合渲染未生效即此因）；合入后部署前
+touch 相关源码或强制重编，并以整档探针核新行为生效。
+
 ### 2.2 构建机 tree（只 iOS 编译出包）
 
 云机服务商上的一台机器（下称**构建机**；Debian 13，4 vCPU / 7 GiB，
