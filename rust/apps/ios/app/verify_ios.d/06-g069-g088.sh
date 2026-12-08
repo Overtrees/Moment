@@ -717,13 +717,15 @@ if census @e SETDEF "$SETDEF" 'padding(.top, 81)' =1 'padding(.bottom, 40)' =1 '
 else
   bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
 fi
-# SA78-2 显式读数消费点普查（守恒）：geo底 inset 读点恰 10（ErrBadge/Diag 终端/bgSheet
+# SA78-2 显式读数消费点普查（守恒）：geo底 inset 读点恰 9（Diag 终端/bgSheet
 # 外层/编辑量测写+onChange/备份确认内+外/图片页判定+顶底让+onChange）；
-if census @+ =10 'geo.safeAreaInsets.bottom' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f "$DIAGVIEW" @f \
+# 改判（2026-12-08 FailToast 整替徽章）：徽章 geo.safeAreaInsets.bottom + 64 读点随浮点退役
+# （toast 底 16 靠根 ZStack safe 底、不读 geo），底读 10→9。
+if census @+ =9 'geo.safeAreaInsets.bottom' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f "$DIAGVIEW" @f \
    "$EVIEWALL" @. @+ =0 'geo.safeAreaInsets.top' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f \
    "$DIAGVIEW" @f "$EVIEWALL" @. \
    && census @f "$EVIEWALL" 'ui.safeBottom =($| sb)' =2E @f MomentStatusBarEngine.swift  'view.safeAreaInsets.top' =1; then
-  ok "SA78-2 显式读数消费点普查（底读 10 / safeBottom 写 2 单点 / 顶读仅引擎 1）"
+  ok "SA78-2 显式读数消费点普查（底读 9 / safeBottom 写 2 单点 / 顶读仅引擎 1）"
 else
   bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETALL") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.bottom' "$EVIEWALL") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$EVIEWALL") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETALL") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.top' "$EVIEWALL") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
 fi

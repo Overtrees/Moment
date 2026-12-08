@@ -1438,8 +1438,10 @@ for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):
         continue
     outlets += spans_with(t, "FontFactory.font(", ".bold")
-if outlets != 117:
-    problems.append("factory bold outlets != 117 (%d)" % outlets)
+# 改判（2026-12-08 FailToast 整替徽章）：徽章 4 粗体出口（浮点 ! f12 / 计数 f10 / 面板标题
+# f13 / 条目消息 f12）随面板退役，toast 图标/文字均 regular，工厂粗体出口 117→113。
+if outlets != 113:
+    problems.append("factory bold outlets != 113 (%d)" % outlets)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
 if dv_outlets != 11:
@@ -1451,7 +1453,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 117 钉含 DiagView 11）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 113 钉含 DiagView 11）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi

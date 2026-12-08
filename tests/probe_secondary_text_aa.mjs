@@ -32,14 +32,6 @@ const HARNESS = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <div class="harness-sec img-card"><div class="img-text"><span class="m" id="h-imgtext-m">图文卡次级文字采样行</span></div></div>
 <div class="harness-sec" style="background:var(--card-bg);padding:12px;border-radius:12px"><span class="about-val" id="h-about-val">版本值次级文字</span><span class="row-chevron" id="h-chevron">›</span></div>
 <div class="harness-sec" style="background:var(--glass-overlay-bg);backdrop-filter:var(--glass-overlay-filter);-webkit-backdrop-filter:var(--glass-overlay-filter);padding:8px;border-radius:12px"><div class="slash-section-heading" id="h-slash-heading">区块标题</div><div class="slash-row-subtitle" id="h-slash-sub">斜杠副标题次级文字</div></div>
-<div class="harness-sec eb-panel" id="h-eb-panel" style="position:static;width:auto;max-height:none">
-  <div class="eb-panel-head"><span class="eb-title">错误记录</span><span class="eb-clear" id="h-eb-clear">清除</span></div>
-  <div class="eb-entry"><div class="eb-entry-body">
-    <div class="eb-entry-msg">错误消息正文</div>
-    <div class="eb-entry-meta" id="h-eb-meta">meta 次级文字采样行</div>
-    <pre class="eb-entry-stack" id="h-eb-stack">stack 次级文字采样行</pre>
-  </div></div>
-</div>
 <div class="harness-sec editor-body"><div class="img-text-card"><div class="itc-placeholder" id="h-itc-ph">长按编辑添加</div></div></div>
 <div class="harness-sec editor-body show-placeholder" id="h-show-ph" style="min-height:56px"></div>
 <div class="harness-sec editor-body"><div class="img-text-card"><div class="itc-text" id="h-itc-text"></div></div></div>
@@ -170,12 +162,9 @@ async function runScheme(scheme) {
   for (const [n, m] of [['item-meta', g1], ['img-text .m', g2], ['about-val', g3]])
     ok(`S2 [${scheme}] ${n} ≥4.5`, !!m && m.cr >= 4.5, m ? `${m.cr.toFixed(2)}:1` : '缺失');
 
-  // ── S3 深色错误面板（双模式恒深底）──
-  const e1 = await measure(page, 'eb-entry-meta（深面板）', '#h-eb-meta');
-  const e2 = await measure(page, 'eb-entry-stack（深面板）', '#h-eb-stack');
-  const e0 = await measure(page, 'eb-clear（深面板·只记入 S3 参考）', '#h-eb-clear');
-  ok(`S3 [${scheme}] eb-entry-meta ≥4.5`, !!e1 && e1.cr >= 4.5, e1 ? `${e1.cr.toFixed(2)}:1` : '缺失');
-  ok(`S3 [${scheme}] eb-entry-stack ≥4.5`, !!e2 && e2.cr >= 4.5, e2 ? `${e2.cr.toFixed(2)}:1` : '缺失');
+  // S3 深色错误面板段已随诊断浮点去除删除（用户
+  // 2026-12-08 裁定，失败改瞬时 toast 复用 backup-toast
+  // 玻璃面，次级文字面随之消解）。
 
   // ── S4 opacity 稀释面 ──
   const o1 = await measure(page, 'settings-footer（根底·opacity 面）', '#h-footer');
@@ -216,7 +205,7 @@ async function runScheme(scheme) {
   await measure(page, 'atomic-placeholder（--text-secondary 占位形态·只记）', '#h-atomic-ph');
 
   // ── S5 负对照（仅浅色，缺陷本体所在模式）──
-  if (scheme === 'light' && root1 && e1) {
+  if (scheme === 'light' && root1) {
     await page.evaluate(() => document.documentElement.style.setProperty('--text-secondary', '#68686d'));
     await page.waitForTimeout(250);
     const neg = await measure(page, '负对照 diag-note（:root 压回 #68686d）', '#h-diag-note');
@@ -228,15 +217,6 @@ async function runScheme(scheme) {
     const back = await measure(page, '负对照①清除后 diag-note', '#h-diag-note');
     ok('S5 负对照①清除后回到 ≥4.5', !!back && back.cr >= 4.5, back ? `${back.cr.toFixed(2)}:1` : '缺失');
 
-    await page.evaluate(() => document.querySelector('#h-eb-panel').style.setProperty('--text-secondary', '#68686d'));
-    await page.waitForTimeout(250);
-    const negE = await measure(page, '负对照 eb-meta（面板作用域压回 #68686d）', '#h-eb-meta');
-    ok('S5 负对照②：面板作用域压回须 <4.5（作用域锁咬住）',
-      !!negE && negE.cr < 4.5, negE ? `压回=${negE.cr.toFixed(2)}:1` : '缺失');
-    await page.evaluate(() => document.querySelector('#h-eb-panel').style.removeProperty('--text-secondary'));
-    await page.waitForTimeout(250);
-    const backE = await measure(page, '负对照②清除后 eb-meta', '#h-eb-meta');
-    ok('S5 负对照②清除后回到 ≥4.5', !!backE && backE.cr >= 4.5, backE ? `${backE.cr.toFixed(2)}:1` : '缺失');
   }
 
   // ── P4 负对照（仅浅色，占位缺陷本体所在模式）──

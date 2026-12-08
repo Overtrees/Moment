@@ -554,7 +554,7 @@ pub(super) fn MenuLayer(
                     opened = flag_eval.recv::<i64>().await.unwrap_or(0);
                 }
                 if opened == 0 {
-                    crate::errbadge::add_warn(&crate::i18n::t("export.pdf_blocked"), None);
+                    crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_blocked"), None);
                     diag::log("EDIT", "export pdf blocked by popup blocker");
                     return;
                 }
@@ -571,7 +571,7 @@ pub(super) fn MenuLayer(
                         "const w = window.__mnPrintWin; if (w && !w.closed) w.close(); window.__mnPrintWin = null; dioxus.send(null);",
                     );
                     let _ = close_eval.recv::<Value>().await;
-                    crate::errbadge::add_warn(&crate::i18n::t("export.pdf_failed"), None);
+                    crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
                     diag::log("EDIT", "export pdf collect failed, window closed");
                     return;
                 }
@@ -614,7 +614,7 @@ pub(super) fn MenuLayer(
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
-                    crate::errbadge::add_warn(&crate::i18n::t("export.pdf_failed"), None);
+                    crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
                     diag::log("EDIT", "export pdf window gone before write");
                 }
             });

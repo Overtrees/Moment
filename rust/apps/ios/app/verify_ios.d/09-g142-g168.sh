@@ -173,11 +173,12 @@ if census @f "$SETALL" 'library.exportZipAsync' =1F 'library.stageImportAsync' =
 else
   bad "PD146-2 设置页备份调用形态漂移"
 fi
-EB146=$(awk '/private func add\(kind: String, message: String,/,/^    }/' "$DIAG")
-if census @e EB146 "$EB146" 'guard Thread.isMainThread else' PF 'DispatchQueue.main.async' PF; then
-  ok "PD146-3 ErrBadge.add 主线程收口（后台投递跳主线程）"
+# 改判（2026-12-08 FailToast 整替徽章）：投递单点 add 改 show，线程收口判据逐字不变。
+FT146=$(awk '/private func show\(kind: String, message: String,/,/^    }/' "$DIAG")
+if census @e FT146 "$FT146" 'guard Thread.isMainThread else' PF 'DispatchQueue.main.async' PF; then
+  ok "PD146-3 FailToast.show 主线程收口（后台投递跳主线程）"
 else
-  bad "PD146-3 ErrBadge 线程收口缺失"
+  bad "PD146-3 FailToast 线程收口缺失"
 fi
 if census @f "$SETALL" '@Published var backupBusy' =1F '.disabled(ui.backupBusy)' =1F; then
   ok "PD146-4 备份 busy 门（状态位 + 入口行禁用）"

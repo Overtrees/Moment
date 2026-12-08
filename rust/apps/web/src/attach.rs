@@ -13,7 +13,7 @@
 //!   入店（恰 12MiB 接受，上限含界），入口先以
 //!   File.size 预检免整读入内存，漏斗内再以字节长复检
 //!   （粘贴路字节已在手边、且防入口漏检）。拒绝的用户面
-//!   由调用方投 errbadge attach.too_large（与既有三支
+//!   由调用方投失败 toast attach.too_large（与既有三支
 //!   同式），本模块记 Diag 决策行。
 //! · 去重：manifest 条目增登内容指纹 {hash, size}
 //!   （hash = core fnv1a_64 十六进制，与对账哈希单源）。

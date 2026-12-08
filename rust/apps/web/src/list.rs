@@ -1936,7 +1936,7 @@ pub(crate) fn multi_export_go(
                     opened = flag_eval.recv::<i64>().await.unwrap_or(0);
                 }
                 if opened == 0 {
-                    crate::errbadge::add_warn(&i18n::t("export.pdf_blocked"), None);
+                    crate::failtoast::notice_warn(&i18n::t("export.pdf_blocked"), None);
                     diag::log("APP", "multi export pdf blocked by popup blocker");
                     return;
                 }
@@ -1958,7 +1958,7 @@ pub(crate) fn multi_export_go(
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
-                    crate::errbadge::add_warn(&i18n::t("export.pdf_failed"), None);
+                    crate::failtoast::notice_warn(&i18n::t("export.pdf_failed"), None);
                     diag::log("APP", "multi export pdf window gone before write");
                     return;
                 }

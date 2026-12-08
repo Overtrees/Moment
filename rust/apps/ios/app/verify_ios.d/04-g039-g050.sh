@@ -386,12 +386,13 @@ else
   bad "DM45-1 裸色字面普查漂移（新增字面须先归令或登记白名单）"
 fi
 # DM45-2 .white 前景归零 + onAccent 归令在位：填充强调面（accent/danger/warning 胶囊）标签色恒走
-# T.onAccent（MomentApp 5 用点 + Rescue 1 用点）；Color.white 全仓只许配对二维码白底板 1 处合计式、
-# 不增棘轮存量。）
-if census @+ =5 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
+# T.onAccent；Color.white 全仓只许配对二维码白底板 1 处合计式、不增棘轮存量。
+# 改判（2026-12-08 FailToast 整替徽章）：徽章钮标签 T.onAccent 随浮点退役（toast 文字走
+# T.textMain），合计面 onAccent 5→4（+ Rescue 1 用点 = 5 用点）。
+if census @+ =4 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
    && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =1 @f "$RESCUE" 'T\.onAccent' =1 @f  "$BSET" 'Color\.white' =1 \
    && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ]; then
-  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 6 用点、二维码白底板单点"
+  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 5 用点、二维码白底板单点"
 else
   bad "DM45-2 .white 前景回潮或 onAccent/白底板计数漂移"
 fi
@@ -504,7 +505,9 @@ fail = []
 cur = None
 obs = {}
 # 扫描面沿革：拆分 B4 后 ErrBadgeOverlay 迁
-# $DIAG、DiagView/DiagLogPage 迁 $DIAGVIEW，
+# $DIAG（2026-12-08 FailToast 整替后为
+# FailToastOverlay，观察点名集同位改名）、
+# DiagView/DiagLogPage 迁 $DIAGVIEW，
 # 观察点普查扩读两新文件（名集/恰一不变）。
 # 其后拆分 B8 后 MdBlockView 随 Md 族迁
 for path in [src_path] + sys.argv[4:11]:
@@ -523,7 +526,7 @@ for path in [src_path] + sys.argv[4:11]:
 want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "MdBlockView": 1, "ListView": 1,
             "HomeFloatingHeader": 1,
-            "ErrBadgeOverlay": 1, "DiagView": 1,
+            "FailToastOverlay": 1, "DiagView": 1,
             "DiagLogPage": 1, "CompactTitle": 1,
             "ChromeView": 1, "SectionHeader": 1,
             "BackupSectionTitle": 1, "SetRow": 1,
@@ -584,8 +587,10 @@ fi
 # 。负对照：摘任一面观察行改判（refactor_math_jsc_svg §3.6）：块级
 DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" <<'PYEOF'
 import re, sys
+# 改判（2026-12-08 FailToast 整替徽章）：根宿主面 ErrBadgeOverlay hub 派生喂点 6（f9–f14 面板
+# 字号集）随面板退役，FailToastOverlay 喂点 2（f14 文字 / f19 图标），观察恰一不变。
 want = {
-    "ListView": 12, "ErrBadgeOverlay": 6,
+    "ListView": 12, "FailToastOverlay": 2,
     "DiagView": 7, "DiagLogPage": 2,
     "CompactTitle": 1, "ChromeView": 1,
     "SectionHeader": 1, "BackupSectionTitle": 1,

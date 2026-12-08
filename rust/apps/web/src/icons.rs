@@ -13,11 +13,10 @@
 //! 图标清单（名 → 用途）：
 //! - 通用：pin 置顶 / del 删除（垃圾桶）/ edit 编辑 / back 返回 /
 //!   check 对勾 / palette 底色 / undo 撤销 / redo 重做 /
-//!   warning 三角叹号（空状态·加载失败、错误徽章警告条目）/
+//!   warning 三角叹号（空状态·加载失败、失败 toast 警告）/
 //!   check-circle 成功（toast）/ x-circle 失败（toast）/
 //!   file-text 备忘（空库空状态）/ search 搜索（空状态、手势页）/
-//!   monitor 显示器（错误徽章 RENDER 条目）/ clock 时钟（错误徽章
-//!   PROMISE 条目）/ film 胶片（错误徽章 REACT 条目）。
+//!   clock 时钟（存储独占空状态）。
 //! - 编辑器块/格式：heading / heading2 / heading3 / paragraph /
 //!   quote / todo / divider / bold / italic / highlight / codeBlock /
 //!   list / olist / callout / code / strikethrough / columns 双栏。
@@ -93,13 +92,11 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         // 媒体：视频（卡片来源行）、相机（图文行无图占位）。
         "video" => "M14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z|M23 7l-7 5 7 5Z",
         "camera" => "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z|M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
-        // 通用：搜索、文件文本（空库空状态）、显示器/时钟/胶片
-        // （错误徽章条目分类）、成功/失败圆圈（toast 反馈）。
+        // 通用：搜索、文件文本（空库空状态）、时钟（存储
+        // 独占空状态）、成功/失败圆圈（toast 反馈）。
         "search" => "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z|M21 21l-4.35-4.35",
         "file-text" => "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z|M14 2v6h6|M16 13H8|M16 17H8|M10 9H8",
-        "monitor" => "M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z|M8 21h8|M12 17v4",
         "clock" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 7v5l3 2",
-        "film" => "M2 4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z|M7 2v20|M17 2v20|M2 12h20|M2 7h5|M2 17h5|M17 17h5|M17 7h5",
         "check-circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M9 12l2 2 4-4",
         "circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
         "x-circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M15 9l-6 6|M9 9l6 6",

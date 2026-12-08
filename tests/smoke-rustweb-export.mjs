@@ -302,17 +302,16 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.click('[data-export-format="pdf"]');
-  // 批 6 E-1 定案：PDF 失败改投 errbadge 徽章（不再走
-  // .backup-toast；bb5fa03 只恢复成功 toast）——等徽章出
-  // 现、点开面板，断言条目文案对应 export.pdf_blocked。
-  let badgeMsg = '';
+  // PDF 失败投失败 toast（failtoast，用户 2026-12-08
+  // 裁定去除原错误徽章浮点）——等 toast 出现，断言文案
+  // 对应 export.pdf_blocked，且无浮点残留。
+  let toastMsg = '';
   try {
-    await page.waitForSelector('.eb-badge', { timeout: 6000 });
-    await page.click('.eb-badge');
-    await page.waitForFunction(() => [...document.querySelectorAll('.eb-entry-msg')].some((e) => (e.innerText || '').includes('阻止了 PDF 导出窗口')), null, { timeout: 6000 });
-    badgeMsg = await page.evaluate(() => [...document.querySelectorAll('.eb-entry-msg')].map((e) => e.innerText || '').join(' '));
+    await page.waitForFunction(() => (document.querySelector('.fail-toast')?.innerText || '').includes('阻止了 PDF 导出窗口'), null, { timeout: 6000 });
+    toastMsg = await page.evaluate(() => document.querySelector('.fail-toast')?.innerText || '');
   } catch (e) {}
-  ok('pdf 被拦截时给出明确提示', badgeMsg.includes('阻止了 PDF 导出窗口'), badgeMsg);
+  ok('pdf 被拦截时给出明确提示', toastMsg.includes('阻止了 PDF 导出窗口'), toastMsg);
+  ok('pdf 失败无诊断浮点残留', await page.evaluate(() => !document.querySelector('.eb-badge')));
   await page.waitForTimeout(900);
   await healthCheck(page, 'pdf-blocked', s0);
   await ctx.close();

@@ -1295,19 +1295,22 @@ if census @f './*.swift' 'ConcentricRectangle' A 'UICornerConfiguration' A; then
 else
   bad "R31-7 未经评审引入容器同心新 API"
 fi
-# R31-8 隐式形状计数锚：Capsule()/Circle()与盘点值 9/8 对账，增减须改锚即须过目。
+# R31-8 隐式形状计数锚：Capsule()/Circle()与盘点值对账，增减须改锚即须过目。
 # 改判（impl_dt_layout_resilience）：错误徽章钮底由 RoundedRectangle(18) 改
-# Capsule（定尺寸增棘轮存量）。再沿革：拆分 B9 后 Capsule
-if census @+ =9 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =9 \
+# Capsule（定尺寸增棘轮存量）。再改判（2026-12-08 FailToast 整替徽章）：徽章钮 Capsule 随浮点
+# 退役（toast 为 overlayCard 全宽条、无 Capsule），Capsule 9→8；Circle 9 不变。
+if census @+ =8 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =9 \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
-  ok "R31-8 Capsule 9 / Circle 9 计数锚"
+  ok "R31-8 Capsule 8 / Circle 9 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
 fi
-# R31-9 微装饰字面集封闭（0.9.52 定案保留）：1.5×2 / 4×1 / 6×5 / 10×3 / 14×1 / 18×0，
+# R31-9 微装饰字面集封闭（0.9.52 定案保留）：1.5×2 / 4×1 / 6×4 / 10×3 / 14×1 / 18×0，
+# 改判（2026-12-08 FailToast 整替徽章）：面板清除钮 contentShape RoundedRectangle(cornerRadius: 6)
+# 随面板退役，cornerRadius: 6 计 5→4。
 # 任一增减即红（防无声增殖）。改判（impl_dt_layout_resilience）：18 的唯一（照 SA78-2 合计式，
 # 不增棘轮存量）。再沿
-if census @+ =2F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ =5F 'cornerRadius: 6' \
+if census @+ =2F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ =4F 'cornerRadius: 6' \
    @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =3F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
    @. @+ =0F 'cornerRadius: 18' @f "$SRC" @f "$EVIEWALL" @. \
    && census @f "$EVIEWALL" 'cornerRadius: 4)' =1F 'cornerRadius: 14' =1F; then
@@ -1569,12 +1572,14 @@ fi
 # 46判据形态不变）。改图标钮退役——用户 2026-11-28 改判，图标钮定
 BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
 # 取段沿革：拆分 B4 后 DiagLogPage 迁 MomentDiagView.swift 且居文件尾——DL36 改自 $DIAGVIEW
-# 抽至文件尾（尾锚 ListBlockView 留 $SRC、无对，语义不变）；EB36 随 ErrBadgeOverlay 改指 $DIAG。
+# 抽至文件尾（尾锚 ListBlockView 留 $SRC、无对，语义不变）。改判（2026-12-08 FailToast 整替
+# 徽章）：徽章钮 minWidth/minHeight 36 生长式随浮点退役，改锁 toast 条内容驱动高——vertical
+# padding 14 托底、无 frame(height:) 定高帧、旧 36 定尺寸零残留。
 DL36=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
-EB36=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
+FT36=$(awk '/^struct FailToastOverlay/,/^final class DiagLog/' "$DIAG")
 if census @+ =0F 'frame(height: 44)' @f "$SRC" @f "$SETALL" @. \
-   && census @e BV36 "$BV36" 'frame(minHeight: 44)' =3F @e DL36 "$DL36" 'frame(minHeight: 46)' =0F  'frame(height: 46)' =0F @e EB36 "$EB36" 'minWidth: 36, minHeight: 36' PF 'frame(width: 36, height: 36)'  AF; then
-  ok "DT36-3 文字定高容器全改生长式（钮/胶囊/徽章）"
+   && census @e BV36 "$BV36" 'frame(minHeight: 44)' =3F @e DL36 "$DL36" 'frame(minHeight: 46)' =0F  'frame(height: 46)' =0F @e FT36 "$FT36" '.padding(.vertical, 14)' PF 'frame(height:' AF 'frame(width: 36, height: 36)'  AF; then
+  ok "DT36-3 文字定高容器全改生长式（钮/胶囊/toast 条）"
 else
   bad "DT36-3 文字定高容器有残留或生长式接线缺失"
 fi

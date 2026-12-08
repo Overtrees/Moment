@@ -57,7 +57,6 @@ zh-TW:editor.inline_seed
 zh-TW:editor.meta_line
 zh-TW:editor.words
 zh-TW:empty.search_title
-zh-TW:errbadge.clear
 zh-TW:export.att_name
 zh-TW:gestures.slash_name
 zh-TW:gestures.swipe_name

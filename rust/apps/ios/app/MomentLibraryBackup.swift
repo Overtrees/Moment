@@ -51,8 +51,8 @@ extension Library {
             lastExportError = Lang.t("status.db_not_open")
             recordOp(kind: "export", ok: false, detail: "")
             DiagLog.shared.log(.error, "导出失败: 库未打开")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.export_failed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.export_failed"))
             return nil
         }
         do {
@@ -93,8 +93,8 @@ extension Library {
             lastExportError = "\(error)"
             recordOp(kind: "export", ok: false, detail: "")
             DiagLog.shared.log(.error, "导出失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.export_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.export_failed"),
                 detail: "\(error)")
             return nil
         }
@@ -192,7 +192,7 @@ extension Library {
             // 短路回空串、直落 return true——库未打
             // 开时任何包都「校验通过」，假成功。抛
             // 既有「库未打开」文案走下方 catch 的失
-            // 败收口（Diag + ErrBadge + false）。
+            // 败收口（Diag + FailToast + false）。
             guard let lib else {
                 throw NSError(
                     domain: "Moment.Backup", code: 1,
@@ -209,8 +209,8 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "导入校验失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"),
                 detail: "\(error)")
             return false
         }
@@ -253,13 +253,13 @@ extension Library {
         // 空串直落成功收口——库未打开时整库根本
         // 没换却弹恢复成功，假成功。如实失败（与
         // 下方 catch 同形态三件：记账 + Diag +
-        // ErrBadge）；位置在 liveId 建立后，defer
+        // FailToast）；位置在 liveId 建立后，defer
         // 以 importOk=false 收 .failed。
         guard let lib else {
             recordOp(kind: "import", ok: false, detail: "")
             DiagLog.shared.log(.error, "导入失败: 库未打开")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"))
             return .failure
         }
         let result: String
@@ -269,8 +269,8 @@ extension Library {
         } catch {
             recordOp(kind: "import", ok: false, detail: "")
             DiagLog.shared.log(.error, "导入失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"),
                 detail: "\(error)")
             return .failure
         }
@@ -359,15 +359,15 @@ extension Library {
     /// 合并导入第一步半（stage 校验通过后）：对暂
     /// 存包做差异预览——流式重解析 + 与现库分类对
     /// 账，只读不落库，计划挂 FFI store 待决面。
-    /// 失败回 nil（Diag + ErrBadge 已记），消费方
+    /// 失败回 nil（Diag + FailToast 已记），消费方
     /// 回落替换单钮确认（包已过 stage 整包校验、
     /// 替换链完好，合并只是增项）。
     func previewStagedMerge() -> MergePreviewInfo? {
         guard let lib else {
             DiagLog.shared.log(.error,
                 "合并预览失败: 库未打开")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"))
             return nil
         }
         do {
@@ -387,8 +387,8 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "合并预览失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"),
                 detail: "\(error)")
             return nil
         }
@@ -417,8 +417,8 @@ extension Library {
         guard let lib else {
             recordOp(kind: "merge", ok: false, detail: "")
             DiagLog.shared.log(.error, "合并导入失败: 库未打开")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"))
             return .failure
         }
         let result: String
@@ -427,8 +427,8 @@ extension Library {
         } catch {
             recordOp(kind: "merge", ok: false, detail: "")
             DiagLog.shared.log(.error, "合并导入失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.import_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.import_failed"),
                 detail: "\(error)")
             return .failure
         }
@@ -476,7 +476,7 @@ extension Library {
     /// 防同秒导出同名覆写、导入换库与导出读
     /// 交叉），结果回主线程收口。本体内主线程
     /// 亲和面已逐一核过：DiagLog 自带跳板、
-    /// ErrBadge add 已补主线程收口（MomentDiag
+    /// FailToast show 已补主线程收口（MomentDiag
     /// F5）、实况走 ActivityKit 队列无关、记账
     /// 走 UserDefaults、reload 本就后台可跑
     /// （load 同路）、notice 自带 main 跳。

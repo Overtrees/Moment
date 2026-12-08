@@ -131,7 +131,7 @@ final class UITestDriver {
                     "ios_sync 附件入店漏斗："
                     + "12MiB 界拒绝、内容去重"
                     + "复用、异名各存的状态转移；"
-                    + "徽章呈现不在证据面。"),
+                    + "失败 toast 呈现不在证据面。"),
                 steps: UITestScenarioAttachStore
                     .steps),
             UITestScenarioDef(

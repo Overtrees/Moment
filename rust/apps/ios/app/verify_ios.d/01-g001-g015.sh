@@ -178,8 +178,9 @@ if census @e IMGPG "$IMGPG" 'String(n.prefix(12))' PF '+ "…"' PF; then ok "图
 # G7 沿革：拆分 B4 后 logOnce/logErrorOnce 随DiagLog 迁 MomentDiag.swift，取源改指 $DIAG。
 if census @f "$DIAG" 'func logOnce' P 'func logErrorOnce' P; then ok "Diag 去重原语在位（G7）"; else bad "Diag logOnce/logErrorOnce 缺失（G7）"; fi
 # G8 沿革：拆分 B4 后 ErrBadgeOverlay 定义迁MomentDiag.swift、应用根实例化仍在 $SRC——定义改指
-# $DIAG、实例化留 $SRC（锁内容不变）。
-if census @f "$DIAG" 'struct ErrBadgeOverlay' P @f "$SRC" 'ErrBadgeOverlay()' P; then ok "错误徽章已上提应用根（G8）"; else bad "错误徽章未上提（G8）"; fi
+# $DIAG、实例化留 $SRC（锁内容不变）。改判（2026-12-08 FailToast 整替错误徽章）：挂根面改
+# FailToastOverlay（定义 $DIAG、根实例化 $SRC 同位），ErrBadge 字面两文件零残留锁退役。
+if census @f "$DIAG" 'struct FailToastOverlay' P 'ErrBadge' A @f "$SRC" 'FailToastOverlay()' P 'ErrBadge' A; then ok "失败 toast 已上提应用根（G8，原徽章位）"; else bad "失败 toast 未上提应用根（G8）"; fi
 # errBadgeLayer 负腿沿革：拆分 B13 后EditorView 随编辑器视图族迁 $EVIEW，
 # 零残留腿同行折入两文件同查（锁内容不变）。
 if census @q @a 2 "$SRC" "$EVIEWALL" 'errBadgeLayer' P; then bad "EditorView 旧徽章层回潮（与根层双份呈现）"; else ok "EditorView 无旧徽章层（单份呈现）"; fi
@@ -479,11 +480,13 @@ for probe in ['"group.today"', '"group.yesterday"',
               'LangStore.shared.code']:
     if probe not in fmt_src:
         bad.append(("Fmt-missing", 0, probe))
-a, b = block(r'^struct ErrBadgeOverlay',
+# 改判（2026-12-08 FailToast 整替徽章）：CJK 残留扫描段改指 FailToastOverlay 段（文案由投递点
+# Lang.t("failtoast.*") 供给、呈现层零硬编码），langStore 观察判据不变。
+a, b = block(r'^struct FailToastOverlay',
              r'^final class DiagLog', dlines)
-bad += [("ErrBadge", ln, s) for ln, s in lits(a, b, dlines)]
+bad += [("FailToast", ln, s) for ln, s in lits(a, b, dlines)]
 if 'langStore: LangStore' not in "\n".join(dlines[a:b]):
-    bad.append(("ErrBadge", 0, "no langStore"))
+    bad.append(("FailToast", 0, "no langStore"))
 a, b = block(r'^extension MemoItem', r'^// ── 恐龙线稿',
              hlines)
 bad += [("MemoItem", ln, s) for ln, s in lits(a, b, hlines)]

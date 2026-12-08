@@ -130,7 +130,7 @@ rust/apps/web/src/share.rs||smoke-rustweb-misc||
 rust/apps/web/src/imgzoom.rs||probe_lightbox_page probe_img_reserve||
 rust/apps/web/src/imgsize.rs||probe_img_reserve probe_img_firstframe||
 rust/apps/web/src/icons.rs||probe_icon_unify smoke-rustweb-visual||
-rust/apps/web/src/errbadge.rs||smoke-rustweb-misc||
+rust/apps/web/src/failtoast.rs||smoke-rustweb-misc probe_icon_unify||
 rust/crates/core/src/fmt.rs||smoke-rustweb-list||
 rust/apps/web/src/timeutil.rs||smoke-rustweb-list||
 rust/apps/web/src/blocks.rs||smoke-rustweb-blocks||

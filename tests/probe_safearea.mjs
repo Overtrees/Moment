@@ -192,8 +192,7 @@ const APP_BODY = `
 <div class="storage-readonly-banner" id="f-ro">当前为只读模式</div>
 <div class="gesture-hint" id="f-gh"><span class="gesture-hint-text">手势提示</span></div>
 <div class="storage-blocked" id="f-sb"><div>存储不可用</div></div>
-<div class="eb-badge" id="f-ebb"></div>
-<div class="eb-panel" id="f-ebp"></div>
+<div class="backup-toast fail-toast" id="f-failtoast"><span class="backup-toast-text">保存失败</span></div>
 <button class="diag-export-btn" id="f-deb">导出日志</button>`;
 
 async function measure(page, part) {
@@ -210,8 +209,7 @@ async function measure(page, part) {
       out.toast = rect('f-toast');
       out.readonly = rect('f-ro');
       out.gesture = rect('f-gh');
-      out.ebBadge = rect('f-ebb');
-      out.ebPanel = rect('f-ebp');
+      out.failToast = rect('f-failtoast');
       out.diagBtn = rect('f-deb');
       const sb = document.getElementById('f-sb');
       const cs = getComputedStyle(sb);
@@ -273,7 +271,7 @@ for (const version of ['before', 'after']) {
     L(`[${version}/${cfg.name}] cdp=${how} env=${envOk ? 'OK' : 'FAIL ' + JSON.stringify(app.env)}`);
     L(`  toast=${bar(app.toast)} readonly=${bar(app.readonly)} gesture=${bar(app.gesture)}`
       + ` blockedPad=${r1(app.blockedPad.left)}/${r1(app.blockedPad.right)}`
-      + ` ebBadgeR=${r1(app.ebBadge.rightGap)} ebPanelR=${r1(app.ebPanel.rightGap)}`
+      + ` failToast=${bar(app.failToast)}`
       + ` diagBtnR=${r1(app.diagBtn.rightGap)} swupd=${bar(shell.swupd)}`);
     // 期望对账
     const land = cfg.name === 'landscape';
@@ -285,7 +283,7 @@ for (const version of ['before', 'after']) {
       ['readonly.left', app.readonly.left, expBar], ['readonly.right', app.readonly.rightGap, expBar],
       ['gesture.left', app.gesture.left, expBar], ['gesture.right', app.gesture.rightGap, expBar],
       ['blocked.padL', app.blockedPad.left, expBlocked], ['blocked.padR', app.blockedPad.right, expBlocked],
-      ['ebBadge.right', app.ebBadge.rightGap, expRight], ['ebPanel.right', app.ebPanel.rightGap, expRight],
+      ['failToast.left', app.failToast.left, expBar], ['failToast.right', app.failToast.rightGap, expBar],
       ['diagBtn.right', app.diagBtn.rightGap, expRight],
       ['swupd.left', shell.swupd.left, expBar], ['swupd.right', shell.swupd.rightGap, expBar],
     ];

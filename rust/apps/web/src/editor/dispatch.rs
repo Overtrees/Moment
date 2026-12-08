@@ -899,10 +899,11 @@ pub(super) fn handle_bridge_msg(
                     diag::log("EDIT", "pasteImage: empty bytes");
                     return;
                 }
-                // 入店漏斗（fix1）：超大拒绝（errbadge 用户
-                // 面）+ 内容去重 + manifest 指纹登记，与媒
-                // 体/附件路同一单点；put 失败投 errbadge
-                // （attachq 补齐：此前只有 Diag 无用户面）。
+                // 入店漏斗（fix1）：超大拒绝（失败 toast
+                // 用户面）+ 内容去重 + manifest 指纹登记，
+                // 与媒体/附件路同一单点；put 失败投失败
+                // toast（attachq 补齐：此前只有 Diag 无
+                // 用户面）。
                 let fid = match crate::attach::store_attachment(
                     manifest,
                     &name,
@@ -914,7 +915,7 @@ pub(super) fn handle_bridge_msg(
                 {
                     Ok(stored) => stored.fid().to_string(),
                     Err(crate::attach::StoreErr::TooLarge) => {
-                        crate::errbadge::add_warn(
+                        crate::failtoast::notice_warn(
                             &crate::i18n::t("attach.too_large"),
                             None,
                         );
@@ -925,7 +926,7 @@ pub(super) fn handle_bridge_msg(
                         return;
                     }
                     Err(crate::attach::StoreErr::Put(e)) => {
-                        crate::errbadge::add_warn(
+                        crate::failtoast::notice_warn(
                             &crate::i18n::t("attach.save_failed"),
                             Some(&format!("{e:?}")),
                         );

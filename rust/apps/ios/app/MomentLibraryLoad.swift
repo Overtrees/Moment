@@ -330,8 +330,8 @@ extension Library {
                     DiagLog.shared.log(.error,
                         "SMOKE 冷启失败 v=\(ver) "
                         + "err=\(error)")
-                    ErrBadge.shared.addError(
-                        Lang.t("errbadge.open_db"),
+                    FailToast.shared.showError(
+                        Lang.t("failtoast.open_db"),
                         detail: "\(error)")
                 }
             }

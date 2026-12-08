@@ -310,7 +310,7 @@ struct BackupView: View {
                         // 后先与现库对账，预览随确认
                         // 底表同呈（合并/替换双钮）；
                         // 预览失败回落替换单钮（门面
-                        // 已记 Diag/ErrBadge）。
+                        // 已记 Diag/FailToast）。
                         library.previewStagedMergeAsync { info in
                             ui.backupBusy = false
                             ui.mergePreview = info

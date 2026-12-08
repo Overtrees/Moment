@@ -159,7 +159,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
 | `wiki.rs` | Wiki 平台适配（Diag 留痕/预热入口；纯逻辑单源在 core `wiki`） |
 | `icons.rs` | 全仓 UI 图标的唯一出处 |
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
-| `errbadge.rs` | 错误徽章通道（编辑页无 toast，失败经此呈现） |
+| `failtoast.rs` | 失败 toast 通道（单槽瞬时条、约 4 秒自动消失，失败经此呈现；Diag FAILTOAST 行留痕） |
 | `warmup.rs` | 冷开预热（把编辑器首次执行的纯路径成本提前付掉） |
 
 ### 样式与语言包的装载形态

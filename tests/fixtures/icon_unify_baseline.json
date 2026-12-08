@@ -231,10 +231,10 @@
   "svg": false,
   "emoji": true
  },
- "light:ebIcon": {
-  "key": "ebIcon",
-  "w": 15,
-  "h": 14,
+ "light:failToastIcon": {
+  "key": "failToastIcon",
+  "w": 17.9,
+  "h": 16.9,
   "svg": false,
   "svgW": 0,
   "svgH": 0,
@@ -493,10 +493,10 @@
   "svg": false,
   "emoji": true
  },
- "dark:ebIcon": {
-  "key": "ebIcon",
-  "w": 15,
-  "h": 14,
+ "dark:failToastIcon": {
+  "key": "failToastIcon",
+  "w": 17.9,
+  "h": 16.9,
   "svg": false,
   "svgW": 0,
   "svgH": 0,
