@@ -16,9 +16,10 @@ enum ExportBlocks {
                      ctx: ExportContext) -> String {
         switch b.type {
         case "heading":
-            let lv = min(max(b.level, 1), 6)
-            return "<div class=\"note-text note-heading\">"
-                + "<h\(lv)>\(ExportInlines.html(runs: b.runs))</h\(lv)></div>"
+            return exportHeadingHtml(
+                level: Int64(b.level),
+                cssClass: "note-text note-heading",
+                inner: ExportInlines.html(runs: b.runs))
         case "quote":
             // 行内标记保真（audit_export_md_
             // fidelity_20261205）：旧臂走 b.text 纯
@@ -26,10 +27,9 @@ enum ExportBlocks {
             // 臂（mdRuns 保标记）自相矛盾——改走
             // runs 行内渲染单点，与编辑页引用面同
             // 派生。
-            return "<div class=\"note-text\">"
-                + "<blockquote>"
-                + ExportInlines.html(runs: b.runs)
-                + "</blockquote></div>"
+            return exportQuoteHtml(
+                inner: ExportInlines.html(runs: b.runs),
+                wrapped: true)
         case "callout":
             let v = b.calloutVariant
             // 标题面改判（同上排查）：编辑页标题 =
@@ -39,30 +39,24 @@ enum ExportBlocks {
             // 单点（--font-callout-title + --text-
             // main），图标为 SF 符号无 Web 字形等
             // 价物、与 Web 快照同缺（登记近似）。
-            return "<div class=\"note-callout\" "
-                + "style=\"background:var(--callout-\(v)-bg)\">"
-                + "<div class=\"callout-title\">"
-                + escapeText(text: b.calloutTitle) + "</div>"
-                + "<div>\(ExportInlines.html(runs: b.runs))</div></div>"
+            return exportCalloutHtml(
+                variant: v, title: b.calloutTitle,
+                inner: ExportInlines.html(runs: b.runs))
         case "todo":
             // 行内标记保真（同 quote 臂改判）：待办
             // 文本走 runs 行内渲染；已办删除线/变灰
             // 仍由 .note-todo.is-checked CSS 承担。
-            let c = b.checked
-            return "<div class=\"note-text note-todo"
-                + (c ? " is-checked" : "")
-                + "\"><span class=\"todo-checkbox"
-                + (c ? " is-checked" : "")
-                + "\" aria-hidden=\"true\">"
-                + (c
-                    ? "<span class=\"todo-check\">✓</span>"
-                    : "")
-                + "</span><span class=\"todo-text\">"
-                + ExportInlines.html(runs: b.runs)
-                + "</span></div>"
+            // 勾形分叉：iOS span.todo-check 包裹
+            // （Web 裸 ✓），core checkHtml 承接。
+            return exportTodoHtml(
+                checked: b.checked,
+                checkHtml: "<span class=\"todo-check\">✓</span>",
+                inner: ExportInlines.html(runs: b.runs))
         case "codeBlock":
-            return "<pre><code>"
-                + escapeText(text: b.text) + "</code></pre>"
+            // 分叉：iOS <pre><code>（Web <pre> 直
+            // 包），core nestedCode 承接。
+            return exportCodeBlockHtml(
+                text: b.text, nestedCode: true)
         case "divider":
             // 渐变线类（audit_export_md_fidelity_
             // 20261205）：编辑页分隔线 = 横向渐变
@@ -70,8 +64,8 @@ enum ExportBlocks {
             // 裸 <hr> 落 UA 默认 inset 边框——改走
             // .note-divider 专用类（装饰分隔线的
             // hr 有自有规则、不受此牵连）。
-            return "<div class=\"note-text\">"
-                + "<hr class=\"note-divider\"></div>"
+            return exportDividerHtml(
+                noteClass: true, wrapped: true)
         case "decorative_divider":
             let attrs = b.node["attrs"] as? [String: Any]
             var t = attrs?["text"] as? String ?? ""
@@ -81,15 +75,13 @@ enum ExportBlocks {
                     .trimmingCharacters(
                         in: .whitespaces)
             }
-            return "<div class=\"note-text "
-                + "note-decorative-divider\"><hr><span>"
-                + escapeText(text: t) + "</span></div>"
+            return exportDecorativeDividerHtml(text: t)
         case "image":
-            var s = "<figure class=\"note-media note-image\">"
-            s += imgHTML(file: ctx.file(for: b),
-                         url: b.imageURL,
-                         cls: "standalone-image")
-            return s + "</figure>"
+            return exportFigureHtml(
+                cssClass: "note-media note-image",
+                inner: imgHTML(file: ctx.file(for: b),
+                               url: b.imageURL,
+                               cls: "standalone-image"))
         case "gallery":
             return galleryHTML(b, ctx: ctx)
         case "attachment":
@@ -109,7 +101,9 @@ enum ExportBlocks {
             let t = escapeText(text: b.text)
                 .replacingOccurrences(of: "\n", with: "<br>")
             return t.isEmpty ? ""
-                : "<div class=\"note-text note-paragraph\">\(t)</div>"
+                : exportParagraphHtml(
+                    cssClass: "note-text note-paragraph",
+                    inner: t)
         default:
             // paragraph 与未知块：未知块编辑页降级
             // 纯文本呈现——导出保正文出行内渲染
@@ -140,7 +134,9 @@ enum ExportBlocks {
             }
             let inner = ExportInlines.html(runs: b.runs)
             return inner.isEmpty ? ""
-                : "<div class=\"note-text note-paragraph\">\(inner)</div>"
+                : exportParagraphHtml(
+                    cssClass: "note-text note-paragraph",
+                    inner: inner)
         }
     }
 
@@ -151,33 +147,28 @@ enum ExportBlocks {
                         url: String?,
                         cls: String) -> String {
         if let f = file {
-            return "<img class=\"\(cls)\" "
-                + "src=\"\(f.dataURL)\" "
-                + "alt=\"\(escapeAttr(text: f.name))\">"
+            return exportImgHtml(
+                cssClass: cls, src: f.dataURL, alt: f.name)
         }
         if let u = url {
             let safe = safeImageUrl(url: u)
             if !safe.isEmpty {
-                return "<img class=\"\(cls)\" "
-                    + "src=\"\(escapeAttr(text: safe))\" alt=\"\">"
+                return exportImgHtml(
+                    cssClass: cls,
+                    src: escapeAttr(text: safe), alt: "")
             }
         }
-        return "<div class=\"media-placeholder\">"
-            + escapeText(text: Lang.t("export.img_failed"))
-            + "</div>"
+        return exportMediaPlaceholderHtml(
+            label: Lang.t("export.img_failed"))
     }
 
     static func galleryHTML(_ b: BlockState,
                             ctx: ExportContext) -> String {
         let items = ExportFiles.galleryItems(b)
-        var s = "<div class=\"note-media gallery-grid\""
-            + " aria-label=\""
-            + escapeAttr(text: Lang.t("export.gallery_aria"))
-            + "\">"
+        var s = ""
         if items.isEmpty {
-            s += "<div class=\"media-placeholder\">"
-                + escapeText(text: Lang.t("export.img_failed"))
-                + "</div>"
+            s += exportMediaPlaceholderHtml(
+                label: Lang.t("export.img_failed"))
         } else {
             for item in items {
                 if let fid = item["fileId"] as? String {
@@ -190,7 +181,9 @@ enum ExportBlocks {
                 }
             }
         }
-        return s + "</div>"
+        return exportGalleryHtml(
+            ariaLabel: Lang.t("export.gallery_aria"),
+            inner: s)
     }
 
     static func attachmentHTML(_ b: BlockState,
@@ -358,20 +351,17 @@ enum ExportBlocks {
     /// 嵌套子列表递归入 li。
     static func listHTML(_ b: BlockState,
                          ctx: ExportContext) -> String {
-        let ordered = b.type == "numbered-list"
-        let tag = ordered ? "ol" : "ul"
         let attrs = b.node["attrs"] as? [String: Any]
-        let start = attrs?["start"] as? Int ?? 1
-        var s = (ordered && start > 1)
-            ? "<ol start=\"\(start)\">" : "<\(tag)>"
-        for item in b.itemStates {
-            s += "<li>" + ExportInlines.html(runs: item.runs)
-            if let nl = item.nestedList {
-                s += listHTML(nl, ctx: ctx)
-            }
-            s += "</li>"
+        let items = b.itemStates.map { item in
+            ExportInlines.html(runs: item.runs)
+                + (item.nestedList.map {
+                    listHTML($0, ctx: ctx)
+                } ?? "")
         }
-        return s + "</\(tag)>"
+        return exportListHtml(
+            ordered: b.type == "numbered-list",
+            start: Int64(attrs?["start"] as? Int ?? 1),
+            items: items)
     }
 }
 
@@ -422,10 +412,8 @@ enum ExportMdTree {
         if let name = raw as? String {
             // 单元变体（serde 外部标签纯字符串）。
             return name == "Divider"
-                ? (nested
-                    ? "<hr class=\"note-divider\">"
-                    : "<div class=\"note-text\">"
-                        + "<hr class=\"note-divider\"></div>")
+                ? exportDividerHtml(
+                    noteClass: true, wrapped: !nested)
                 : ""
         }
         guard let d = raw as? [String: Any],
@@ -434,27 +422,26 @@ enum ExportMdTree {
         let lv = v as? [String: Any] ?? [:]
         switch k {
         case "Heading":
-            let level = min(max(
-                lv["level"] as? Int ?? 2, 1), 6)
-            let inner = segsHTML(
-                lv["segs"] as? [Any] ?? [], ctx: ctx)
-            return "<div class=\""
-                + (nested ? "md-tree"
-                     : "note-text note-heading md-tree")
-                + "\"><h\(level)>\(inner)</h\(level)></div>"
+            return exportHeadingHtml(
+                level: Int64(lv["level"] as? Int ?? 2),
+                cssClass: nested
+                    ? "md-tree"
+                    : "note-text note-heading md-tree",
+                inner: segsHTML(
+                    lv["segs"] as? [Any] ?? [], ctx: ctx))
         case "Para":
             let inner = segsHTML(
                 lv["segs"] as? [Any] ?? [], ctx: ctx)
             if inner.isEmpty { return "" }
-            return nested
-                ? "<div class=\"md-para\">\(inner)</div>"
-                : "<div class=\"note-text "
-                    + "note-paragraph\">\(inner)</div>"
+            return exportParagraphHtml(
+                cssClass: nested
+                    ? "md-para"
+                    : "note-text note-paragraph",
+                inner: inner)
         case "Code":
-            return "<pre><code>"
-                + escapeText(text: 
-                    lv["code"] as? String ?? "")
-                + "</code></pre>"
+            return exportCodeBlockHtml(
+                text: lv["code"] as? String ?? "",
+                nestedCode: true)
         case "Math":
             let m = ExportMath.html(
                 tex: lv["tex"] as? String ?? "",
@@ -465,10 +452,8 @@ enum ExportMdTree {
             let inner = (lv["blocks"] as? [Any] ?? [])
                 .map { node($0, ctx: ctx, nested: true) }
                 .joined()
-            return nested
-                ? "<blockquote>\(inner)</blockquote>"
-                : "<div class=\"note-text\">"
-                    + "<blockquote>\(inner)</blockquote></div>"
+            return exportQuoteHtml(
+                inner: inner, wrapped: !nested)
         case "Callout":
             return calloutHTML(lv, ctx: ctx)
         case "List":
@@ -561,11 +546,8 @@ enum ExportMdTree {
         let inner = (lv["blocks"] as? [Any] ?? [])
             .map { node($0, ctx: ctx, nested: true) }
             .joined()
-        return "<div class=\"note-callout\" "
-            + "style=\"background:var(--callout-\(v)-bg)\">"
-            + "<div class=\"callout-title\">"
-            + escapeText(text: title) + "</div>"
-            + "<div>\(inner)</div></div>"
+        return exportCalloutHtml(
+            variant: v, title: title, inner: inner)
     }
 
     /// 列表（解析树形）：ordered/start 同 typed
