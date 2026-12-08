@@ -486,6 +486,11 @@ RustBuffer uniffi_moment_ffi_fn_func_md_url(RustBuffer value, RustCallStatus *_N
 RustBuffer uniffi_moment_ffi_fn_func_merged_markdown_json(RustBuffer documents_json, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MULTI_EXPORT_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MULTI_EXPORT_ZIP
+RustBuffer uniffi_moment_ffi_fn_func_multi_export_zip(RustBuffer names, RustBuffer datas, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
 RustBuffer uniffi_moment_ffi_fn_func_recycle_autopurge_plan(int8_t enabled, RustBuffer ids, RustBuffer ats, int64_t now_ms, RustCallStatus *_Nonnull out_status
@@ -519,6 +524,16 @@ RustBuffer uniffi_moment_ffi_fn_func_safe_image_url(RustBuffer url, RustCallStat
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_HL_PARTS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_HL_PARTS_JSON
 RustBuffer uniffi_moment_ffi_fn_func_slash_hl_parts_json(RustBuffer text, RustBuffer raw_query, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_RECENT_RECORD_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_RECENT_RECORD_JSON
+RustBuffer uniffi_moment_ffi_fn_func_slash_recent_record_json(RustBuffer ids_json, RustBuffer act, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_ROWS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_ROWS_JSON
+RustBuffer uniffi_moment_ffi_fn_func_slash_rows_json(RustBuffer raw_query, RustBuffer recent_oids_json, RustBuffer titles_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SLASH_SPECS_JSON
@@ -930,6 +945,12 @@ uint16_t uniffi_moment_ffi_checksum_func_merged_markdown_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MULTI_EXPORT_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MULTI_EXPORT_ZIP
+uint16_t uniffi_moment_ffi_checksum_func_multi_export_zip(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_AUTOPURGE_PLAN
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_AUTOPURGE_PLAN
 uint16_t uniffi_moment_ffi_checksum_func_recycle_autopurge_plan(void
@@ -969,6 +990,18 @@ uint16_t uniffi_moment_ffi_checksum_func_safe_image_url(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_HL_PARTS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_HL_PARTS_JSON
 uint16_t uniffi_moment_ffi_checksum_func_slash_hl_parts_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_RECENT_RECORD_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_RECENT_RECORD_JSON
+uint16_t uniffi_moment_ffi_checksum_func_slash_recent_record_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_ROWS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SLASH_ROWS_JSON
+uint16_t uniffi_moment_ffi_checksum_func_slash_rows_json(void
     
 );
 #endif

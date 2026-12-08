@@ -155,75 +155,86 @@ enum SlashCmds {
         all.first { $0.act == act }
     }
 
-    /// 面板行单源（Web render.rs SlashPanel 的 rows
-    /// 构成）：面板渲染、首帧估高、键盘导航三方共用
-    /// 同一序列——组头行 + 命令行（cidx = 命令行序，
-    /// 选中态按此索引）。空查询 = 最近（置顶）+ 基
-    /// 础/媒体两组（组内剔除最近）；有查询 = 命中重
-    /// 排（Web 口径）：hay = title+sub+kw+ty+py 小
-    /// 写 contains；前缀命中（title+kw 或 py 前缀）
-    /// 优先、余按标题 localeCompare zh-Hans-CN。
+    /// 面板行构成（过滤/分组/最近规则单源在 core
+    /// slash_spec::slash_rows，低风险消融下沉）：面
+    /// 板渲染、首帧估高、键盘导航三方共用同一序列
+    /// ——组头行 + 命令行（cidx = 命令行序，选中态
+    /// 按此索引）。本层只承接本地化标题表、最近存
+    /// 储读、标题 collation 稳定排序（Foundation
+    /// compare zh-Hans-CN，collation 留端侧；prefix
+    /// 降序优先）与行形映射。解码失败回空表并记
+    /// Diag（决策记行：面板为空的断点可读）。
     enum Row {
         case head(String)
         case cmd(SlashCmd, recent: Bool, cidx: Int)
     }
 
-    static func normQuery(_ q: String) -> String {
-        q.trimmingCharacters(in: .whitespaces).lowercased()
+    private struct RowsPayload: Decodable {
+        var grouped: Bool
+        var rows: [RowItem]
+    }
+
+    private struct RowItem: Decodable {
+        var head: String?
+        var act: String?
+        var recent: Bool?
+        var prefix: Bool?
     }
 
     static func rows(_ q: String) -> [Row] {
-        let query = normQuery(q)
+        let titles = all.map { [$0.title, $0.sub] }
+        let recentIds = UserDefaults.standard
+            .stringArray(forKey: "slashRecentOids") ?? []
+        guard let titlesData = try? JSONEncoder()
+                .encode(titles),
+              let titlesJson = String(
+                data: titlesData, encoding: .utf8),
+              let recentData = try? JSONEncoder()
+                .encode(recentIds),
+              let recentJson = String(
+                data: recentData, encoding: .utf8),
+              let payloadData = slashRowsJson(
+                rawQuery: q,
+                recentOidsJson: recentJson,
+                titlesJson: titlesJson).data(using: .utf8),
+              let payload = try? JSONDecoder().decode(
+                RowsPayload.self, from: payloadData)
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT slash rows decode failed")
+            return []
+        }
+        var items = payload.rows
+        if !payload.grouped {
+            // 查询命中稳定排序：prefix 降序、再标题
+            // collation（与原复合键 sort 逐项等价）。
+            items = items.sorted { a, b in
+                let pa = (a.prefix ?? false) ? 0 : 1
+                let pb = (b.prefix ?? false) ? 0 : 1
+                if pa != pb { return pa < pb }
+                let ta = a.act.flatMap { spec($0)?.title }
+                    ?? ""
+                let tb = b.act.flatMap { spec($0)?.title }
+                    ?? ""
+                return ta.compare(
+                    tb,
+                    locale: Locale(
+                        identifier: "zh-Hans-CN"))
+                    == .orderedAscending
+            }
+        }
         var out: [Row] = []
         var cidx = 0
-        if query.isEmpty {
-            let recents = recents()
-            let recentActs = Set(recents.map(\.act))
-            if !recents.isEmpty {
-                out.append(.head(Lang.t("slash.recent")))
-                for c in recents {
-                    out.append(.cmd(c, recent: true,
-                                    cidx: cidx))
-                    cidx += 1
-                }
-            }
-            for (g, key) in [(0, "slash.group_basic"),
-                             (1, "slash.group_media")] {
-                let items = all.filter {
-                    $0.group == g
-                        && !recentActs.contains($0.act)
-                }
-                if items.isEmpty { continue }
+        for item in items {
+            if let key = item.head {
                 out.append(.head(Lang.t(key)))
-                for c in items {
-                    out.append(.cmd(c, recent: false,
-                                    cidx: cidx))
-                    cidx += 1
-                }
+            } else if let act = item.act,
+                      let cmd = spec(act) {
+                out.append(.cmd(
+                    cmd, recent: item.recent ?? false,
+                    cidx: cidx))
+                cidx += 1
             }
-            return out
-        }
-        var hits = all.filter { c in
-            (c.title + " " + c.sub + " " + c.kw + " "
-                + c.ty + " " + c.py)
-                .lowercased().contains(query)
-        }
-        hits.sort { a, b in
-            func starts(_ c: SlashCmd) -> Int {
-                ((c.title + " " + c.kw).lowercased()
-                    .hasPrefix(query)
-                    || c.py.hasPrefix(query)) ? 0 : 1
-            }
-            let sa = starts(a), sb = starts(b)
-            if sa != sb { return sa < sb }
-            return a.title.compare(
-                b.title,
-                locale: Locale(identifier: "zh-Hans-CN"))
-                == .orderedAscending
-        }
-        for c in hits {
-            out.append(.cmd(c, recent: false, cidx: cidx))
-            cidx += 1
         }
         return out
     }
@@ -237,22 +248,23 @@ enum SlashCmds {
         }
     }
 
-    static func recents() -> [SlashCmd] {
+    /// 最近使用登记适配（规则单源在 core
+    /// slash_spec::slash_recent_record）：存储读写
+    /// 留本层，未知 act（FFI 回 null）不写存储。
+    static func recordRecent(_ act: String) {
         let ids = UserDefaults.standard
             .stringArray(forKey: "slashRecentOids") ?? []
-        return ids.compactMap { oid in
-            all.first { $0.oid == oid }
-        }
-    }
-
-    static func recordRecent(_ act: String) {
-        guard let cmd = all.first(where: { $0.act == act })
+        guard let idsData = try? JSONEncoder()
+                .encode(ids),
+              let idsJson = String(
+                data: idsData, encoding: .utf8),
+              let outData = slashRecentRecordJson(
+                idsJson: idsJson, act: act)
+                .data(using: .utf8),
+              let out = try? JSONDecoder().decode(
+                [String].self, from: outData)
         else { return }
-        var ids = UserDefaults.standard
-            .stringArray(forKey: "slashRecentOids") ?? []
-        ids.removeAll { $0 == cmd.oid }
-        ids.insert(cmd.oid, at: 0)
-        UserDefaults.standard.set(Array(ids.prefix(6)),
-                                  forKey: "slashRecentOids")
+        UserDefaults.standard.set(
+            out, forKey: "slashRecentOids")
     }
 }

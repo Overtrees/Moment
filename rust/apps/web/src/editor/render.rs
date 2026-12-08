@@ -59,26 +59,25 @@ pub(super) fn slash_title_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     a.cmp(b)
 }
 
-/// 最近使用（原版 use-slash.js 口径）：localStorage
-/// memos_slash_recent_v1 存原版 id 数组，最多 6 条，最新在前。
+/// 最近使用存储读（原版 use-slash.js 口径）：
+/// localStorage memos_slash_recent_v1 存原版 id 数
+/// 组，最新在前；上限/登记/置顶排除规则单源在
+/// core slash_spec（slash_rows/slash_recent_record，
+/// 低风险消融下沉），本层只承接存储读写。
 pub(super) fn slash_recent_ids() -> Vec<String> {
     let raw = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|st| st.get_item("memos_slash_recent_v1").ok().flatten())
         .unwrap_or_default();
-    let mut ids: Vec<String> = serde_json::from_str::<Vec<String>>(&raw).unwrap_or_default();
-    ids.truncate(6);
-    ids
+    serde_json::from_str::<Vec<String>>(&raw).unwrap_or_default()
 }
 
 pub(super) fn slash_record_recent(act: &str) {
-    let Some(cmd) = SLASH_CMDS.iter().find(|c| c.act == act) else {
+    let Some(ids) =
+        moment_core::slash_spec::slash_recent_record(&slash_recent_ids(), act)
+    else {
         return;
     };
-    let mut ids = slash_recent_ids();
-    ids.retain(|i| i != cmd.oid);
-    ids.insert(0, cmd.oid.to_string());
-    ids.truncate(6);
     if let Some(st) = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
     {
@@ -87,7 +86,7 @@ pub(super) fn slash_record_recent(act: &str) {
             &serde_json::to_string(&ids).unwrap_or_default(),
         );
     }
-    diag::log("EDIT", &format!("slash recent <- {}", cmd.oid));
+    diag::log("EDIT", &format!("slash recent <- {}", ids[0]));
 }
 
 /// 合并列表预览（M6）：组内各段修剪文本 join('\n') 后走
@@ -1246,14 +1245,15 @@ pub(super) fn SlashPanel(
             }
         };
     }
-    // 过滤/分组逐项对原版 slash-model.js filter：
-    // 有查询 → 全串（本地化标题+副标题+keywords+type+拼音）
-    // 小写包含匹配，前缀命中（标题+keywords 或拼音以查询
-    // 开头）优先，其余按标题排序，无分组头；
-    // 无查询 → 「最近使用」组置顶（按存储顺序，行尾带
-    // 「最近」胶囊），其余命令按基础/媒体分组且排除已在
-    // 最近组里的。
-    let q = filter.trim().to_lowercase();
+    // 过滤/分组单源在 core slash_spec::slash_rows
+    // （低风险消融下沉，逐项对原版 slash-model.js
+    // filter）：有查询 → haystack 小写包含 + prefix
+    // 标记，无分组头；无查询 → 最近置顶 + 基础/媒体
+    // 分组排除最近。本层只承接本地化标题表、最近存
+    // 储读、标题 collation 稳定排序（浏览器 ICU
+    // localeCompare zh-Hans-CN，collation 留端侧）
+    // 与行呈现字段（aria/cidx/选中态）。
+    let q = moment_core::slash_spec::slash_norm_query(&filter);
     struct SRow {
         head: Option<String>,
         cmd: Option<&'static SlashCmd>,
@@ -1276,83 +1276,55 @@ pub(super) fn SlashPanel(
         }
         parts.join("，")
     }
+    let titles: Vec<(String, String)> = SLASH_CMDS
+        .iter()
+        .map(|c| (crate::i18n::t(c.title_key), crate::i18n::t(c.sub_key)))
+        .collect();
+    let recent_ids = if q.is_empty() {
+        slash_recent_ids()
+    } else {
+        Vec::new()
+    };
+    let mut core_rows =
+        moment_core::slash_spec::slash_rows(&filter, &recent_ids, &titles);
+    if !q.is_empty() {
+        // 命中稳定排序：prefix 降序、再标题 collation
+        // （与原复合键 sort_by 逐项等价）。
+        core_rows.sort_by(|a, b| {
+            use moment_core::slash_spec::SlashRow::Cmd;
+            match (a, b) {
+                (
+                    Cmd { index: ia, prefix: pa, .. },
+                    Cmd { index: ib, prefix: pb, .. },
+                ) => pb
+                    .cmp(pa)
+                    .then_with(|| slash_title_cmp(&titles[*ia].0, &titles[*ib].0)),
+                _ => std::cmp::Ordering::Equal,
+            }
+        });
+    }
     let mut rows: Vec<SRow> = Vec::new();
     let mut next_cidx = 0usize;
-    if !q.is_empty() {
-        let mut hits: Vec<&'static SlashCmd> = SLASH_CMDS
-            .iter()
-            .filter(|c| {
-                let hay = format!(
-                    "{} {} {} {} {}",
-                    crate::i18n::t(c.title_key),
-                    crate::i18n::t(c.sub_key),
-                    c.kw,
-                    c.ty,
-                    c.py
-                )
-                .to_lowercase();
-                hay.contains(&q)
-            })
-            .collect();
-        hits.sort_by(|a, b| {
-            let starts = |c: &SlashCmd| {
-                let tk = format!("{} {}", crate::i18n::t(c.title_key), c.kw).to_lowercase();
-                (tk.starts_with(&q) || c.py.starts_with(&q)) as u8
-            };
-            starts(b)
-                .cmp(&starts(a))
-                .then_with(|| slash_title_cmp(&crate::i18n::t(a.title_key), &crate::i18n::t(b.title_key)))
-        });
-        for (i, c) in hits.into_iter().enumerate() {
-            rows.push(SRow { head: None, cmd: Some(c), sel: i == 0, recent: false, cidx: next_cidx, aria: slash_row_aria(c) });
-            next_cidx += 1;
-        }
-    } else {
-        let recent_ids = slash_recent_ids();
-        let recent_cmds: Vec<&'static SlashCmd> = recent_ids
-            .iter()
-            .filter_map(|oid| SLASH_CMDS.iter().find(|c| &c.oid == oid))
-            .collect();
-        let mut first = true;
-        if !recent_cmds.is_empty() {
-            rows.push(SRow {
-                head: Some(crate::i18n::t("slash.recent")),
+    for row in core_rows {
+        match row {
+            moment_core::slash_spec::SlashRow::Head(key) => rows.push(SRow {
+                head: Some(crate::i18n::t(key)),
                 cmd: None,
                 sel: false,
                 recent: false,
                 cidx: 0,
                 aria: String::new(),
-            });
-            for c in &recent_cmds {
-                rows.push(SRow { head: None, cmd: Some(c), sel: first, recent: true, cidx: next_cidx, aria: slash_row_aria(c) });
+            }),
+            moment_core::slash_spec::SlashRow::Cmd { spec, recent, .. } => {
+                rows.push(SRow {
+                    head: None,
+                    cmd: Some(spec),
+                    sel: next_cidx == 0,
+                    recent,
+                    cidx: next_cidx,
+                    aria: slash_row_aria(spec),
+                });
                 next_cidx += 1;
-                first = false;
-            }
-        }
-        for g in [0u8, 1u8] {
-            let items: Vec<&'static SlashCmd> = SLASH_CMDS
-                .iter()
-                .filter(|c| c.group == g && !recent_ids.iter().any(|oid| oid == c.oid))
-                .collect();
-            if items.is_empty() {
-                continue;
-            }
-            rows.push(SRow {
-                head: Some(crate::i18n::t(if g == 0 {
-                    "slash.group_basic"
-                } else {
-                    "slash.group_media"
-                })),
-                cmd: None,
-                sel: false,
-                recent: false,
-                cidx: 0,
-                aria: String::new(),
-            });
-            for c in items {
-                rows.push(SRow { head: None, cmd: Some(c), sel: first, recent: false, cidx: next_cidx, aria: slash_row_aria(c) });
-                next_cidx += 1;
-                first = false;
             }
         }
     }

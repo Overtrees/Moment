@@ -1298,7 +1298,8 @@ fi
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
-# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。
+# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；低风险消融改判
+# （2026-12-08）：新增 ZIP 写出/斜杠行/斜杠登记三 FFI 自由函数，56→59。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1314,14 +1315,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 56),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 59),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 56，Phase 3 +19/Phase 4 回收 +4，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 59，Phase 3 +19/Phase 4 回收 +4/低风险消融 +3，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2476,73 +2477,32 @@ fi
 # TREE 类；迁出后入静态段，子检号ML218-* 与判据逐字不变，见本文件尾 [241]）。
 
 
-echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11 宿主实跑）"
+echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心下沉 core 后以金值单测 + 委托 census 守（MS218-11 低风险消融改判）；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11）"
 # ── MS218-1..10 静态对账已整段迁出为 [240]
 # （fix_gate_static_coverage_20261204：该块纯源码对账、原被同组 MS218-11 的宿主实跑拖入TREE 类，
 # 0.9.115 冒烟首轮 MS218-8 总遍数红号 MS218-* 与判据逐字不变，见本文件尾
 
-# MS218-11 宿主表驱动：ZIP 纯核心抽段真跑（CRC
-# 已知向量 + 产物 ZIP 经 python zipfile 消费方口
-# 径回读名序/内容/CRC）。Phase 3 A3 改判：去重/
-# 合并规则迁 core（cargo 单测守），本段只抽
-# ZIP-CORE 段（补 enum 声明）实跑 ZIP 面。
-MS218D=$(mktemp -d)
-{ echo "import Foundation"; echo "enum MultiExportCore {}";
-  sed -n '/ZIP-CORE-BEGIN/,/ZIP-CORE-END/p' MomentMultiExportCore.swift; } > "$MS218D/zipcore.swift"
-cat > "$MS218D/main.swift" <<'SWIFTEOF'
-import Foundation
-var failures = 0
-func check(_ name: String, _ cond: Bool) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-check("crc-vector", MultiExportCore.crc32(
-    Data("123456789".utf8)) == 0xCBF4_3926)
-let zip = MultiExportCore.zipData(entries: [
-    (name: "甲.md", data: Data("# 甲\n".utf8)),
-    (name: "b.html", data: Data("<p>x</p>".utf8)),
-])
-let path = CommandLine.arguments[1]
-try! zip.write(to: URL(fileURLWithPath: path))
-if failures == 0 {
-    print("MS218HOST_PASS")
-} else {
-    print("MS218HOST_FAIL \(failures)")
-    exit(1)
-}
-SWIFTEOF
-SWIFTC218=""
-for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c218" ] && [ -x "$c218" ]; then
-    SWIFTC218="$c218"; break
-  fi
-done
-MS218ZIPOK=0
-if [ -n "$SWIFTC218" ] \
-   && "$SWIFTC218" -O -o "$MS218D/core_test" \
-        "$MS218D/zipcore.swift" \
-        "$MS218D/main.swift" 2>"$MS218D/err.log" \
-   && [ "$("$MS218D/core_test" "$MS218D/out.zip" 2>/dev/null)" = "MS218HOST_PASS" ]; then
-  if python3 -c "
-import sys, zipfile
-z = zipfile.ZipFile('$MS218D/out.zip')
-assert z.namelist() == ['甲.md', 'b.html'], z.namelist()
-assert z.read('甲.md') == '# 甲\n'.encode('utf-8')
-assert z.read('b.html') == b'<p>x</p>'
-assert z.testzip() is None
-" 2>"$MS218D/pyerr.log"; then
-    MS218ZIPOK=1
-  fi
-fi
-if [ "$MS218ZIPOK" = 1 ]; then
-  ok "MS218-11 ZIP 纯核心抽段宿主真跑（CRC）+ ZIP zipfile 回读（名序/内容/CRC；去重/合并归 core 单测）"
+# MS218-11 低风险消融改判（2026-12-08）：ZIP 写出
+# 下沉 core zip_store::build_zip（STORED 确定性口径，
+# 金值字节 = 原 Swift 手写段宿主实跑形，core 单测
+# zip_golden_bytes_match_retired_swift_writer 锁；
+# CRC 向量/zipfile 消费方回读口径由 core 单测 +
+# 消融批宿主实跑承接），原生只留 FFI 委托。本段改
+# 静态 census：委托在位 + 旧手写段零残留（ZIP-CORE
+# 标记/crc32 函数/本地头魔数复活即红）+ core 单源
+# 与 bindings 接线在位。去重/合并同归 core 单测。
+MS218CORE=../../../crates/core/src/zip_store.rs
+if grep -q 'multiExportZip(' MomentMultiExportCore.swift \
+   && ! grep -q 'ZIP-CORE' MomentMultiExportCore.swift \
+   && ! grep -q 'func crc32' MomentMultiExportCore.swift \
+   && ! grep -q '0x0403' MomentMultiExportCore.swift \
+   && grep -q 'pub fn build_zip' "$MS218CORE" \
+   && grep -q 'zip_golden_bytes_match_retired_swift_writer' "$MS218CORE" \
+   && grep -q 'func multiExportZip' ../bindings/moment_ffi.swift; then
+  ok "MS218-11 ZIP 写出 core 单源（FFI 委托在位、Swift 手写段零残留、金值单测在位；去重/合并归 core 单测）"
 else
-  bad "MS218-11 纯核心宿主测试失败（swiftc=$SWIFTC218）"
-  sed 's/^/    MS218-11: /' "$MS218D/err.log" | head -5
-  sed 's/^/    MS218-11: /' "$MS218D/pyerr.log" | head -5
+  bad "MS218-11 ZIP core 单源接线漂移（委托/零残留/金值锁/bindings 任一缺失）"
 fi
-rm -rf "$MS218D"
 
 
 echo "[219] 一次性手势提示（impl_image_gesture_hint_20261203，审计 P-09：加图门禁——长按进卡编辑态才可加图/换头像——定案不变、只补发现路径。锁机制面：判定单点与呈现即落旗的只出一次机制、五触发点与启用条件、宿主浮层与桥注册面、五语文案、指南种子试行条、诊断覆盖登记、门禁本体零变更（空态常驻文案计数守恒）；行为面由桥场景（editor.gestureHint 面 reset→触发→三判读键）装机跑守。负对照：摘任一触发点/摘落旗写/摘注册面/摘任一语键 → 对应子项即红）"

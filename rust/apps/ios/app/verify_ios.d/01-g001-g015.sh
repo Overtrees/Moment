@@ -340,7 +340,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "56 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 消融合流 +回收四，52→56）（改导出面未重生 bindings 会在此红）"
+  ok "59 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 消融合流 +回收四，52→56；低风险消融 +ZIP 写出/斜杠行/斜杠登记三，56→59）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -1517,9 +1517,13 @@ else
   bad "J1-3 公式实现缺件"
 fi
 # J1-4 斜杠四缺：rows 单源（旧 filtered 零残留）、slashSel + moveSel、命中高亮令牌 fillAccent18、ty
-# 字段进 haystack。（令牌腿沿革：拆分 B7 后 fillAccent18 定义
-if census @f "$EMODELALL" 'static func rows' P 'func slashMoveSel' P 'slashSel' P 'c.ty' P @f "$SRC" \
-   'static func filtered' A @f "$TOKENS" 'fillAccent18' P; then
+# 字段进 haystack。低风险消融改判（2026-12-08）：过滤/分组/最近规则下沉 core slash_spec::slash_rows
+# （haystack 含 spec.ty 在 core 锁），原生 rows 只留 FFI 委托 slashRowsJson + collation 排序——c.ty
+# 腿改指 core 文件、增 slashRowsJson 委托腿，旧过滤实现形（normQuery）零残留。（令牌腿沿革：拆分 B7 后 fillAccent18 定义
+if census @f "$EMODELALL" 'static func rows' P 'slashRowsJson' P 'slashRecentRecordJson' P \
+   'func slashMoveSel' P 'slashSel' P 'normQuery' A \
+   @f ../../../crates/core/src/slash_spec.rs 'spec.ty' P 'pub fn slash_rows' P \
+   @f "$SRC" 'static func filtered' A @f "$TOKENS" 'fillAccent18' P; then
   ok "J1-4 斜杠 rows 单源 + 键盘选中 + 命中高亮"
 else
   bad "J1-4 斜杠四缺实现不对"

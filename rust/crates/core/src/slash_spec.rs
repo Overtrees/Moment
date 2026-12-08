@@ -163,6 +163,154 @@ pub fn slash_source_spec(act: &str) -> Option<&'static SlashSourceSpec> {
     SLASH_SOURCE_SPECS.iter().find(|s| s.act == act)
 }
 
+/// 最近使用上限（原版 use-slash.js 口径：最多 6 条，
+/// 最新在前；双端存储键各自持有、规则单源在此）。
+pub const SLASH_RECENT_MAX: usize = 6;
+
+/// 查询规范化单源：trim + 小写（Web 原
+/// `filter.trim().to_lowercase()`、iOS 原 normQuery
+/// 同义归一至此；hl 切分 slash_hl_parts 内含同口径
+/// 规范化，Phase 3 A7 已单源）。
+pub fn slash_norm_query(raw_query: &str) -> String {
+    raw_query.trim().to_lowercase()
+}
+
+/// 斜杠面板行（过滤/分组单源，低风险消融下沉）：
+/// 组头行带语言包键（端侧解析文案）；命令行带规格
+/// 与其在 [`SLASH_SPECS`] 的下标（端侧取本地化标题/
+/// 图标）、最近标记与前缀命中标记。命令行序（cidx/
+/// 选中态）由端侧按最终呈现序枚举——有查询时端侧
+/// 还须做标题 collation 排序（见 [`slash_rows`]），
+/// 故 cidx 不在本层定死。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlashRow {
+    Head(&'static str),
+    Cmd {
+        spec: &'static SlashSpec,
+        index: usize,
+        recent: bool,
+        prefix: bool,
+    },
+}
+
+/// 面板行构成单源（原 Web render.rs SlashPanel 过滤/
+/// 分组段 + iOS SlashCmds.rows 双实现退役，逐项对
+/// 原版 slash-model.js filter）：
+/// - 有查询 → 全串（本地化标题+副标题+keywords+
+///   type+拼音）小写包含匹配，无分组头；`prefix`
+///   标记前缀命中（标题+keywords 或拼音以查询开
+///   头）。命中序为规格序，**标题 collation 排序留
+///   端侧**（Web 浏览器 ICU localeCompare / iOS
+///   Foundation compare，zh-Hans-CN——平台 collation
+///   无跨端等价物）：端侧对命令行做稳定排序，键 =
+///   prefix 降序、再标题 collation，与原双端
+///   sort_by/sort 复合键逐项等价（同题同 prefix 时
+///   稳定序 = 规格序，两端原排序亦稳定）。
+/// - 无查询 → 「最近使用」组置顶（按存储顺序，上限
+///   [`SLASH_RECENT_MAX`] 条、未知 oid 跳过、重复
+///   oid 逐条保留，与原双端同形），其余命令按基
+///   础/媒体分组且排除已在最近组里的（按 oid 排
+///   除，取 Web 口径；iOS 原按 act 排除，act/oid
+///   一一对应故等价）。空组不产组头。
+///
+/// `titles` 为与 [`SLASH_SPECS`] 同序对齐的本地化
+/// （标题，副标题）表（语言包在端侧）；缺项按空串
+/// 计（不 panic、不丢行）。`recent_oids` 为端侧存储
+/// 的原版 id 数组（最新在前），本层截上限——iOS 原
+/// 读侧不截、仅写侧截，存量超 6 条时新口径与 Web
+/// 一致只呈现前 6（口径同步登记）。
+pub fn slash_rows(
+    raw_query: &str,
+    recent_oids: &[String],
+    titles: &[(String, String)],
+) -> Vec<SlashRow> {
+    let q = slash_norm_query(raw_query);
+    let title_of = |i: usize| -> (&str, &str) {
+        titles
+            .get(i)
+            .map(|(t, s)| (t.as_str(), s.as_str()))
+            .unwrap_or(("", ""))
+    };
+    let mut rows: Vec<SlashRow> = Vec::new();
+    if !q.is_empty() {
+        for (i, spec) in SLASH_SPECS.iter().enumerate() {
+            let (title, sub) = title_of(i);
+            let hay = format!("{title} {sub} {} {} {}", spec.kw, spec.ty, spec.py)
+                .to_lowercase();
+            if !hay.contains(&q) {
+                continue;
+            }
+            let tk = format!("{title} {}", spec.kw).to_lowercase();
+            let prefix = tk.starts_with(&q) || spec.py.starts_with(&q);
+            rows.push(SlashRow::Cmd {
+                spec,
+                index: i,
+                recent: false,
+                prefix,
+            });
+        }
+        return rows;
+    }
+    let recent_oids = &recent_oids[..recent_oids.len().min(SLASH_RECENT_MAX)];
+    let recent_cmds: Vec<(usize, &'static SlashSpec)> = recent_oids
+        .iter()
+        .filter_map(|oid| {
+            SLASH_SPECS
+                .iter()
+                .enumerate()
+                .find(|(_, s)| &s.oid == oid)
+        })
+        .collect();
+    if !recent_cmds.is_empty() {
+        rows.push(SlashRow::Head("slash.recent"));
+        for (i, spec) in &recent_cmds {
+            rows.push(SlashRow::Cmd {
+                spec,
+                index: *i,
+                recent: true,
+                prefix: false,
+            });
+        }
+    }
+    for (g, key) in [(0u8, "slash.group_basic"), (1u8, "slash.group_media")] {
+        let items: Vec<(usize, &'static SlashSpec)> = SLASH_SPECS
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                s.group == g && !recent_oids.iter().any(|oid| oid == s.oid)
+            })
+            .collect();
+        if items.is_empty() {
+            continue;
+        }
+        rows.push(SlashRow::Head(key));
+        for (i, spec) in items {
+            rows.push(SlashRow::Cmd {
+                spec,
+                index: i,
+                recent: false,
+                prefix: false,
+            });
+        }
+    }
+    rows
+}
+
+/// 最近使用登记单源（原 Web slash_record_recent +
+/// iOS SlashCmds.recordRecent 双实现退役）：按 act
+/// 查 oid，旧登记同 oid 全删、新登记置顶、截上限。
+/// 未知 act 返回 None（端侧不写存储，与原双端同
+/// 形）。存储读写（localStorage / UserDefaults）留
+/// 端侧，本函数只算新登记表。
+pub fn slash_recent_record(ids: &[String], act: &str) -> Option<Vec<String>> {
+    let cmd = slash_spec(act)?;
+    let mut out: Vec<String> =
+        ids.iter().filter(|i| i.as_str() != cmd.oid).cloned().collect();
+    out.insert(0, cmd.oid.to_string());
+    out.truncate(SLASH_RECENT_MAX);
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,5 +427,158 @@ mod tests {
         assert_eq!(slash_source_spec("link").unwrap().seed_key, "editor.link_seed");
         assert_eq!(slash_source_spec("formula").unwrap().seed_key, "");
         assert_eq!(slash_source_spec("gallery").unwrap().seed_key, "");
+    }
+
+    /// 本地化标题表夹具：默认中文题，个别项给英文题
+    /// 验前缀口径（与规格表同序对齐）。
+    fn titles_fixture() -> Vec<(String, String)> {
+        SLASH_SPECS
+            .iter()
+            .map(|s| match s.act {
+                "heading1" => ("标题 1".into(), "一级标题".into()),
+                "codeBlock" => ("Code Block".into(), "代码块".into()),
+                "code" => ("Code".into(), "内联代码".into()),
+                "image" => ("图片".into(), "插入图片".into()),
+                _ => (format!("题{}", s.act), format!("副{}", s.act)),
+            })
+            .collect()
+    }
+
+    fn acts(rows: &[SlashRow]) -> Vec<&'static str> {
+        rows.iter()
+            .filter_map(|r| match r {
+                SlashRow::Cmd { spec, .. } => Some(spec.act),
+                SlashRow::Head(_) => None,
+            })
+            .collect()
+    }
+
+    fn heads(rows: &[SlashRow]) -> Vec<&'static str> {
+        rows.iter()
+            .filter_map(|r| match r {
+                SlashRow::Head(k) => Some(*k),
+                SlashRow::Cmd { .. } => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn slash_rows_empty_query_groups() {
+        let titles = titles_fixture();
+        // 无最近：基础/媒体两组头，25 命令规格序。
+        let rows = slash_rows("", &[], &titles);
+        assert_eq!(heads(&rows), ["slash.group_basic", "slash.group_media"]);
+        assert_eq!(acts(&rows).len(), 25);
+        assert_eq!(acts(&rows)[0], "heading1");
+        assert_eq!(acts(&rows)[24], "gallery");
+        // 纯空白查询同空查询（规范化 trim）。
+        assert_eq!(slash_rows("  \t ", &[], &titles), rows);
+        // 最近置顶：存储序、未知 oid 跳过、重复逐条
+        // 保留、组内按 oid 排除（heading=heading1）。
+        let recent: Vec<String> =
+            ["image", "nope", "heading", "image"].iter().map(|s| s.to_string()).collect();
+        let rows = slash_rows("", &recent, &titles);
+        assert_eq!(
+            heads(&rows),
+            ["slash.recent", "slash.group_basic", "slash.group_media"]
+        );
+        assert_eq!(&acts(&rows)[..3], ["image", "heading1", "image"]);
+        assert_eq!(acts(&rows).iter().filter(|a| **a == "image").count(), 2);
+        assert_eq!(acts(&rows).iter().filter(|a| **a == "heading1").count(), 1);
+        let recent_flags: Vec<bool> = rows
+            .iter()
+            .filter_map(|r| match r {
+                SlashRow::Cmd { recent, .. } => Some(*recent),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(&recent_flags[..4], [true, true, true, false]);
+        // 最近上限 6：存量 8 条只呈现前 6，第 7 条回
+        // 到分组（Web 读侧截断口径同步，负对照）。
+        let many: Vec<String> = SLASH_SPECS[..8]
+            .iter()
+            .map(|s| s.oid.to_string())
+            .collect();
+        let rows = slash_rows("", &many, &titles);
+        let n_recent = rows
+            .iter()
+            .filter(|r| matches!(r, SlashRow::Cmd { recent: true, .. }))
+            .count();
+        assert_eq!(n_recent, SLASH_RECENT_MAX);
+        assert!(acts(&rows).contains(&SLASH_SPECS[6].act));
+    }
+
+    #[test]
+    fn slash_rows_query_filter_and_prefix() {
+        let titles = titles_fixture();
+        // 拼音前缀命中：bt → 标题三项（py bt1/bt2/
+        // bt3），prefix 全真、无组头。
+        let rows = slash_rows("bt", &[], &titles);
+        assert_eq!(acts(&rows), ["heading1", "heading2", "heading3"]);
+        assert!(heads(&rows).is_empty());
+        assert!(rows.iter().all(|r| matches!(
+            r,
+            SlashRow::Cmd { prefix: true, recent: false, .. }
+        )));
+        // 大小写/空白规范化 + 标题前缀：CODE →
+        // codeBlock/code 前缀命中（英文题），规格序
+        // 产出（collation 排序归端侧）。
+        let rows = slash_rows("  CODE ", &[], &titles);
+        assert_eq!(acts(&rows), ["codeBlock", "code"]);
+        assert!(rows.iter().all(|r| matches!(
+            r,
+            SlashRow::Cmd { prefix: true, .. }
+        )));
+        // 中文包含非前缀：代码 命中 codeBlock（副题
+        // 代码块）/code（副题内联代码、kw 代码），
+        // 标题+kw 不以代码开头 → prefix 假（code 的
+        // kw 含代码但不在串首）。
+        let rows = slash_rows("代码", &[], &titles);
+        assert_eq!(acts(&rows), ["codeBlock", "code"]);
+        assert!(rows.iter().all(|r| matches!(
+            r,
+            SlashRow::Cmd { prefix: false, .. }
+        )));
+        // haystack 全字段：ty 命中、副标题命中。
+        assert_eq!(acts(&slash_rows("inline_code", &[], &titles)), ["code"]);
+        assert_eq!(acts(&slash_rows("插入图片", &[], &titles)), ["image"]);
+        // 无命中回空（负对照：不回退全表）。
+        assert!(slash_rows("zzzznope", &[], &titles).is_empty());
+        // titles 缺项不丢行：空表时 kw/py 仍可命中。
+        assert_eq!(acts(&slash_rows("bt", &[], &[])), [
+            "heading1", "heading2", "heading3"
+        ]);
+        // 下标与规格表对齐（端侧取标题/图标的键）。
+        let rows = slash_rows("bt", &[], &titles);
+        for r in &rows {
+            if let SlashRow::Cmd { spec, index, .. } = r {
+                assert_eq!(SLASH_SPECS[*index].act, spec.act);
+            }
+        }
+    }
+
+    #[test]
+    fn slash_recent_record_rules() {
+        let ids: Vec<String> =
+            ["image", "heading", "quote"].iter().map(|s| s.to_string()).collect();
+        // 已登记项再登记：删旧置顶、不重复。
+        assert_eq!(
+            slash_recent_record(&ids, "heading1").unwrap(),
+            ["heading", "image", "quote"]
+        );
+        // 新项置顶；上限截断（6 条满时尾项掉出）。
+        let full: Vec<String> = SLASH_SPECS[..6]
+            .iter()
+            .map(|s| s.oid.to_string())
+            .collect();
+        let out = slash_recent_record(&full, "gallery").unwrap();
+        assert_eq!(out.len(), SLASH_RECENT_MAX);
+        assert_eq!(out[0], "gallery");
+        assert!(!out.contains(&SLASH_SPECS[5].oid.to_string()));
+        // 未知 act 回 None（负对照：端侧不写存储）。
+        assert!(slash_recent_record(&ids, "nope").is_none());
+        assert!(slash_recent_record(&ids, "").is_none());
+        // 规范化单源。
+        assert_eq!(slash_norm_query("  CoDe\t"), "code");
     }
 }

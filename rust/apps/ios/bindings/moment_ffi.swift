@@ -1325,6 +1325,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceData: FfiConverterRustBuffer {
+    typealias SwiftType = [Data]
+
+    public static func write(_ value: [Data], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterData.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Data] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Data]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterData.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * 附件判图单源直出（Phase 3 A7）：core
  * att_is_image 为唯一实现——mime_type 非空以其为
@@ -1554,6 +1579,22 @@ public func mergedMarkdownJson(documentsJson: String) -> String {
 })
 }
 /**
+ * 多选 ZIP 写出单源直出（低风险消融下沉）：core
+ * zip_store::build_zip 为唯一实现（STORED、UTF-8
+ * 名旗、1980-01-01 钉死时间戳，同输入同字节），
+ * 原生手写 ZIP 段退役改经本函数。names/datas 平
+ * 行数组同序对齐；条数不符或写出越界回空字节
+ * （合法空包为 22 字节结束记录，空字节可判失败）。
+ */
+public func multiExportZip(names: [String], datas: [Data]) -> Data {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_multi_export_zip(
+        FfiConverterSequenceString.lower(names),
+        FfiConverterSequenceData.lower(datas),$0
+    )
+})
+}
+/**
  * 回收自动清理计划单源直出（Phase 4 消融批）：core
  * `recycle::autopurge_plan` 为唯一实现（阈值 30 天
  * 严格大于、开关关为空、计划序 = 登记序）。ids/ats
@@ -1654,6 +1695,45 @@ public func slashHlPartsJson(text: String, rawQuery: String) -> String {
     uniffi_moment_ffi_fn_func_slash_hl_parts_json(
         FfiConverterString.lower(text),
         FfiConverterString.lower(rawQuery),$0
+    )
+})
+}
+/**
+ * 斜杠最近使用登记单源直出（低风险消融下沉）：
+ * core slash_spec::slash_recent_record 为唯一实
+ * 现（删旧置顶、截 6）。入参现登记 oid JSON 数
+ * 组 + act；返回新登记 JSON 数组，未知 act 回
+ * "null"（原生不写存储）。存储读写留原生。
+ */
+public func slashRecentRecordJson(idsJson: String, act: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_slash_recent_record_json(
+        FfiConverterString.lower(idsJson),
+        FfiConverterString.lower(act),$0
+    )
+})
+}
+/**
+ * 斜杠面板行构成单源直出（低风险消融下沉）：core
+ * slash_spec::slash_rows 为唯一实现（过滤/分组/
+ * 最近置顶与排除），原生 SlashCmds.rows 副本退役。
+ * 入参：raw_query 原查询、recent_oids_json 最近
+ * oid JSON 数组、titles_json 与规格表同序对齐的
+ * 本地化 [标题,副标题] JSON 数组。返回 JSON 对象
+ * {"grouped":bool,"rows":[...]}：grouped 真 =
+ * 空查询分组形（行序即呈现序）；假 = 查询命中形，
+ * 命令行带 prefix 标记，原生须做稳定排序（prefix
+ * 降序、再标题 zh-Hans-CN collation——collation
+ * 留端侧）。行形：{"head":语言包键} 或
+ * {"act":string,"recent":bool,"prefix":bool}。
+ * 入参非法 JSON 按空表计；序列化失败回空行表。
+ */
+public func slashRowsJson(rawQuery: String, recentOidsJson: String, titlesJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_slash_rows_json(
+        FfiConverterString.lower(rawQuery),
+        FfiConverterString.lower(recentOidsJson),
+        FfiConverterString.lower(titlesJson),$0
     )
 })
 }
@@ -1787,6 +1867,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_merged_markdown_json() != 6934) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_multi_export_zip() != 47357) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1806,6 +1889,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_slash_hl_parts_json() != 54531) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_slash_recent_record_json() != 10708) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_slash_rows_json() != 55388) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_slash_specs_json() != 61043) {

@@ -722,6 +722,26 @@ pub fn merged_markdown_json(documents_json: String) -> String {
     moment_core::merged_markdown(&docs)
 }
 
+/// 多选 ZIP 写出单源直出（低风险消融下沉）：core
+/// zip_store::build_zip 为唯一实现（STORED、UTF-8
+/// 名旗、1980-01-01 钉死时间戳，同输入同字节），
+/// 原生手写 ZIP 段退役改经本函数。names/datas 平
+/// 行数组同序对齐；条数不符或写出越界回空字节
+/// （合法空包为 22 字节结束记录，空字节可判失败）。
+#[uniffi::export]
+pub fn multi_export_zip(
+    names: Vec<String>,
+    datas: Vec<Vec<u8>>,
+) -> Vec<u8> {
+    if names.len() != datas.len() {
+        return Vec::new();
+    }
+    let entries: Vec<(String, Vec<u8>)> =
+        names.into_iter().zip(datas).collect();
+    moment_core::zip_store::build_zip(&entries)
+        .unwrap_or_default()
+}
+
 /// Markdown 图片 alt 转义单源直出（Phase 3 A3）：
 /// core md_alt 为唯一实现。
 #[uniffi::export]
@@ -861,6 +881,86 @@ pub fn slash_hl_parts_json(
         })
         .to_string()
     })
+}
+
+/// 斜杠面板行构成单源直出（低风险消融下沉）：core
+/// slash_spec::slash_rows 为唯一实现（过滤/分组/
+/// 最近置顶与排除），原生 SlashCmds.rows 副本退役。
+/// 入参：raw_query 原查询、recent_oids_json 最近
+/// oid JSON 数组、titles_json 与规格表同序对齐的
+/// 本地化 [标题,副标题] JSON 数组。返回 JSON 对象
+/// {"grouped":bool,"rows":[...]}：grouped 真 =
+/// 空查询分组形（行序即呈现序）；假 = 查询命中形，
+/// 命令行带 prefix 标记，原生须做稳定排序（prefix
+/// 降序、再标题 zh-Hans-CN collation——collation
+/// 留端侧）。行形：{"head":语言包键} 或
+/// {"act":string,"recent":bool,"prefix":bool}。
+/// 入参非法 JSON 按空表计；序列化失败回空行表。
+#[uniffi::export]
+pub fn slash_rows_json(
+    raw_query: String,
+    recent_oids_json: String,
+    titles_json: String,
+) -> String {
+    use moment_core::slash_spec::SlashRow;
+    let recent: Vec<String> =
+        serde_json::from_str(&recent_oids_json)
+            .unwrap_or_default();
+    let titles: Vec<(String, String)> =
+        serde_json::from_str(&titles_json)
+            .unwrap_or_default();
+    let grouped =
+        moment_core::slash_spec::slash_norm_query(&raw_query)
+            .is_empty();
+    let rows: Vec<serde_json::Value> =
+        moment_core::slash_spec::slash_rows(
+            &raw_query, &recent, &titles,
+        )
+        .into_iter()
+        .map(|r| match r {
+            SlashRow::Head(key) => {
+                serde_json::json!({ "head": key })
+            }
+            SlashRow::Cmd {
+                spec,
+                recent,
+                prefix,
+                ..
+            } => serde_json::json!({
+                "act": spec.act,
+                "recent": recent,
+                "prefix": prefix,
+            }),
+        })
+        .collect();
+    serde_json::to_string(&serde_json::json!({
+        "grouped": grouped,
+        "rows": rows,
+    }))
+    .unwrap_or_else(|_| {
+        "{\"grouped\":true,\"rows\":[]}".to_string()
+    })
+}
+
+/// 斜杠最近使用登记单源直出（低风险消融下沉）：
+/// core slash_spec::slash_recent_record 为唯一实
+/// 现（删旧置顶、截 6）。入参现登记 oid JSON 数
+/// 组 + act；返回新登记 JSON 数组，未知 act 回
+/// "null"（原生不写存储）。存储读写留原生。
+#[uniffi::export]
+pub fn slash_recent_record_json(
+    ids_json: String,
+    act: String,
+) -> String {
+    let ids: Vec<String> =
+        serde_json::from_str(&ids_json).unwrap_or_default();
+    match moment_core::slash_spec::slash_recent_record(
+        &ids, &act,
+    ) {
+        Some(out) => serde_json::to_string(&out)
+            .unwrap_or_else(|_| "null".to_string()),
+        None => "null".to_string(),
+    }
 }
 
 #[cfg(test)]
@@ -1387,6 +1487,32 @@ mod tests {
             "# 甲\n\n---\n\n# 乙\n"
         );
         assert_eq!(super::merged_markdown_json("x".into()), "");
+        // 多选 ZIP FFI 面与 core 面逐字节相等（确定性
+        // 口径同步）；条数不符回空字节（负对照），合
+        // 法空包为 22 字节结束记录非空。
+        let zip_entries = vec![
+            ("甲.md".to_string(), "# 甲\n".as_bytes().to_vec()),
+            ("b.html".to_string(), b"<p>x</p>".to_vec()),
+        ];
+        assert_eq!(
+            super::multi_export_zip(
+                vec!["甲.md".into(), "b.html".into()],
+                vec![
+                    "# 甲\n".as_bytes().to_vec(),
+                    b"<p>x</p>".to_vec()
+                ],
+            ),
+            moment_core::zip_store::build_zip(&zip_entries)
+                .unwrap()
+        );
+        assert_eq!(
+            super::multi_export_zip(vec!["a.md".into()], vec![]),
+            Vec::<u8>::new()
+        );
+        assert_eq!(
+            super::multi_export_zip(vec![], vec![]).len(),
+            22
+        );
         assert_eq!(super::md_alt("a[b]".into()), "a\\[b\\]");
         assert_eq!(
             super::md_url("a\u{a0}b".into()),
@@ -1431,6 +1557,65 @@ mod tests {
         )
         .unwrap();
         assert_eq!(v["mid"], serde_json::Value::Null);
+        // 斜杠行 FFI 面与 core 面同形：空查询分组 +
+        // 最近置顶、查询命中 prefix 标记、登记规则。
+        let titles: Vec<(String, String)> =
+            moment_core::SLASH_SPECS
+                .iter()
+                .map(|s| {
+                    (s.title_key.to_string(), s.sub_key.to_string())
+                })
+                .collect();
+        let titles_json =
+            serde_json::to_string(&titles).unwrap();
+        let v: serde_json::Value = serde_json::from_str(
+            &super::slash_rows_json(
+                "".into(),
+                "[\"image\",\"heading\"]".into(),
+                titles_json.clone(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(v["grouped"], true);
+        assert_eq!(v["rows"][0]["head"], "slash.recent");
+        assert_eq!(v["rows"][1]["act"], "image");
+        assert_eq!(v["rows"][1]["recent"], true);
+        assert_eq!(v["rows"][2]["act"], "heading1");
+        let v: serde_json::Value = serde_json::from_str(
+            &super::slash_rows_json(
+                "bt".into(),
+                "[]".into(),
+                titles_json,
+            ),
+        )
+        .unwrap();
+        assert_eq!(v["grouped"], false);
+        let hit_acts: Vec<&str> = v["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["act"].as_str().unwrap())
+            .collect();
+        assert_eq!(hit_acts, ["heading1", "heading2", "heading3"]);
+        assert!(v["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|r| r["prefix"] == true));
+        assert_eq!(
+            super::slash_recent_record_json(
+                "[\"image\",\"heading\"]".into(),
+                "heading1".into(),
+            ),
+            "[\"heading\",\"image\"]"
+        );
+        assert_eq!(
+            super::slash_recent_record_json(
+                "[]".into(),
+                "nope".into(),
+            ),
+            "null"
+        );
     }
 
     #[test]
@@ -1468,6 +1653,11 @@ mod tests {
         // 两函数已由 Phase 3 先行、本批重复实现合流
         // 销账），合计 56 项，其余 52 项逐值不变
         // （bindgen 重生实证）。
+        // 2026-12-08 低风险消融：新增多选 ZIP 写出/
+        // 斜杠行/斜杠登记三函数（multi_export_zip/
+        // slash_rows_json/slash_recent_record_json），
+        // 合计 59 项，其余 56 项逐值不变（bindgen 重
+        // 生纯增量 diff 实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -1496,6 +1686,9 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_merged_markdown_json(), 6934);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_image_url(), 3141);
             assert_eq!(uniffi_moment_ffi_checksum_func_slash_hl_parts_json(), 54531);
+            assert_eq!(uniffi_moment_ffi_checksum_func_multi_export_zip(), 47357);
+            assert_eq!(uniffi_moment_ffi_checksum_func_slash_rows_json(), 55388);
+            assert_eq!(uniffi_moment_ffi_checksum_func_slash_recent_record_json(), 10708);
             assert_eq!(uniffi_moment_ffi_checksum_func_split_highlight_json(), 39192);
             assert_eq!(uniffi_moment_ffi_checksum_func_strip_markdown_preview(), 11050);
             assert_eq!(uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(), 59640);
