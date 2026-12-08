@@ -46,7 +46,7 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
 存量 4 红已根治，账见
 `docs/reports/fix_known_red_20261207.md`）；FFI 契约
-73 项（Phase 3b +16、ios_sync 入店漏斗 +1），双端复用率 13.51%（Phase 4 后，口径见
+89 项（Phase 3b +16 至 72、ios_sync 入店 +1 至 73；导出整链 MD +1/斜杠 +2/HTML 块模板 +13），双端复用率 13.51%（Phase 4 后，口径见
 `docs/reports/refactor_phase4_ablation_20261207.md`）。
 行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
 cargo 门为 `cargo test --workspace` 全量（ffi/web/
@@ -95,7 +95,7 @@ Phase 3b A5 任务翻转下沉（2026-12-08）：MD 预览
 占行、ASCII 数字、引用剥层上限）。行为锁 = core
 单测 `md_toggle_task_*` 四测（裁定例 + 负对照）
 + ffi `md_toggle_task_ffi_contract` + checksum
-契约表 73 项；接线与零残留由 verify_ios [253]
+契约表 89 项；接线与零残留由 verify_ios [253]
 RD253-2 改判锁守。
 CI 门禁合并去重（Phase2/W-d，2026-12-07）：同一判据
 在 CI 只跑一处，本地单跑任一门仍全跑。① i18n 深检

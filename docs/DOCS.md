@@ -578,7 +578,7 @@
 - `plan_web_md_bistate_core_20261205.md` — Web MD 双态重构 · 甲线（状态机与核心操作）— 通读账 + 设计账 + 接口契约
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（23 份）
+### refactor_* — 重构线（24 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -591,6 +591,7 @@
 - `refactor_c1_rule_single_source_20261207.md` — 重构 C1：规则单源第一批（公式判定 / 斜杠规格表 / 链接白名单契约）
 - `refactor_c2_save_generation_20261207.md` — C2 保存世代（2026-12-07）
 - `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
+- `refactor_export_html_arms_20261208.md` — HTML 导出块渲染分臂：等价模板下沉 core 单源（2026-12-08）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
 - `refactor_i1_ios_session_20261207.md` — I1 iOS 编辑会话显式化（2026-12-07）
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化

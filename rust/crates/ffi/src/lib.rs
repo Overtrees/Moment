@@ -1001,6 +1001,143 @@ pub fn slash_recent_record_json(
         None => "null".to_string(),
     }
 
+
+}
+
+/// HTML 导出标题臂单源直出（导出分臂批）：core
+/// export_heading_html 为唯一实现，level 钳 1..6，
+/// css_class 承接 typed/MD 树形，inner 为已渲染
+/// 行内 HTML。
+#[uniffi::export]
+pub fn export_heading_html(
+    level: i64,
+    css_class: String,
+    inner: String,
+) -> String {
+    moment_core::export_heading_html(level, &css_class, &inner)
+}
+
+/// HTML 导出段落臂单源直出（导出分臂批）：core
+/// export_paragraph_html 为唯一实现。
+#[uniffi::export]
+pub fn export_paragraph_html(
+    css_class: String,
+    inner: String,
+) -> String {
+    moment_core::export_paragraph_html(&css_class, &inner)
+}
+
+/// HTML 导出引用臂单源直出（导出分臂批）：core
+/// export_quote_html 为唯一实现，wrapped 承接
+/// MD 树嵌套形。
+#[uniffi::export]
+pub fn export_quote_html(
+    inner: String,
+    wrapped: bool,
+) -> String {
+    moment_core::export_quote_html(&inner, wrapped)
+}
+
+/// HTML 导出待办臂单源直出（导出分臂批）：core
+/// export_todo_html 为唯一实现，check_html 承接
+/// 双端勾形分叉。
+#[uniffi::export]
+pub fn export_todo_html(
+    checked: bool,
+    check_html: String,
+    inner: String,
+) -> String {
+    moment_core::export_todo_html(checked, &check_html, &inner)
+}
+
+/// HTML 导出装饰分隔线臂单源直出（导出分臂批）：
+/// core export_decorative_divider_html 为唯一实现。
+#[uniffi::export]
+pub fn export_decorative_divider_html(text: String) -> String {
+    moment_core::export_decorative_divider_html(&text)
+}
+
+/// HTML 导出列表臂单源直出（导出分臂批）：core
+/// export_list_html 为唯一实现，items 为逐项已
+/// 渲染内容。
+#[uniffi::export]
+pub fn export_list_html(
+    ordered: bool,
+    start: i64,
+    items: Vec<String>,
+) -> String {
+    moment_core::export_list_html(ordered, start, &items)
+}
+
+/// HTML 导出图片元素单源直出（导出分臂批）：core
+/// export_img_html 为唯一实现，src 为已净化值。
+#[uniffi::export]
+pub fn export_img_html(
+    css_class: String,
+    src: String,
+    alt: String,
+) -> String {
+    moment_core::export_img_html(&css_class, &src, &alt)
+}
+
+/// HTML 导出媒体占位单源直出（导出分臂批）：core
+/// export_media_placeholder_html 为唯一实现。
+#[uniffi::export]
+pub fn export_media_placeholder_html(label: String) -> String {
+    moment_core::export_media_placeholder_html(&label)
+}
+
+/// HTML 导出标注变体卡单源直出（导出分臂批）：
+/// core export_callout_html 为唯一实现，variant
+/// 须已过白名单。
+#[uniffi::export]
+pub fn export_callout_html(
+    variant: String,
+    title: String,
+    inner: String,
+) -> String {
+    moment_core::export_callout_html(&variant, &title, &inner)
+}
+
+/// HTML 导出代码块臂单源直出（导出分臂批）：core
+/// export_code_block_html 为唯一实现，nested_code
+/// 承接双端分叉。
+#[uniffi::export]
+pub fn export_code_block_html(
+    text: String,
+    nested_code: bool,
+) -> String {
+    moment_core::export_code_block_html(&text, nested_code)
+}
+
+/// HTML 导出分隔线臂单源直出（导出分臂批）：core
+/// export_divider_html 为唯一实现。
+#[uniffi::export]
+pub fn export_divider_html(
+    note_class: bool,
+    wrapped: bool,
+) -> String {
+    moment_core::export_divider_html(note_class, wrapped)
+}
+
+/// HTML 导出 figure 包裹单源直出（导出分臂批）：
+/// core export_figure_html 为唯一实现。
+#[uniffi::export]
+pub fn export_figure_html(
+    css_class: String,
+    inner: String,
+) -> String {
+    moment_core::export_figure_html(&css_class, &inner)
+}
+
+/// HTML 导出画廊网格包裹单源直出（导出分臂批）：
+/// core export_gallery_html 为唯一实现。
+#[uniffi::export]
+pub fn export_gallery_html(
+    aria_label: String,
+    inner: String,
+) -> String {
+    moment_core::export_gallery_html(&aria_label, &inner)
 }
 
 /// Wiki 反链派生单源直出（Phase 3b A4）：入参为候选
@@ -1948,6 +2085,64 @@ mod tests {
     }
 
     #[test]
+    fn export_html_ffi_contract() {
+        // 导出分臂批契约：FFI 面与 core 面逐值相等
+        // （13 臂全覆盖），金值以 core 单测为准。
+        assert_eq!(
+            super::export_heading_html(9, "note-text note-heading".into(), "题".into()),
+            moment_core::export_heading_html(9, "note-text note-heading", "题")
+        );
+        assert_eq!(
+            super::export_paragraph_html("md-para".into(), "文".into()),
+            moment_core::export_paragraph_html("md-para", "文")
+        );
+        assert_eq!(
+            super::export_quote_html("引".into(), false),
+            moment_core::export_quote_html("引", false)
+        );
+        assert_eq!(
+            super::export_todo_html(true, "✓".into(), "办".into()),
+            moment_core::export_todo_html(true, "✓", "办")
+        );
+        assert_eq!(
+            super::export_decorative_divider_html("节".into()),
+            moment_core::export_decorative_divider_html("节")
+        );
+        assert_eq!(
+            super::export_list_html(true, 3, vec!["甲".into()]),
+            moment_core::export_list_html(true, 3, &["甲".to_string()])
+        );
+        assert_eq!(
+            super::export_img_html("gallery-image".into(), "data:,".into(), "图".into()),
+            moment_core::export_img_html("gallery-image", "data:,", "图")
+        );
+        assert_eq!(
+            super::export_media_placeholder_html("占位".into()),
+            moment_core::export_media_placeholder_html("占位")
+        );
+        assert_eq!(
+            super::export_callout_html("tip".into(), "提示".into(), "文".into()),
+            moment_core::export_callout_html("tip", "提示", "文")
+        );
+        assert_eq!(
+            super::export_code_block_html("a<b".into(), true),
+            moment_core::export_code_block_html("a<b", true)
+        );
+        assert_eq!(
+            super::export_divider_html(true, false),
+            moment_core::export_divider_html(true, false)
+        );
+        assert_eq!(
+            super::export_figure_html("note-media note-image".into(), "<img>".into()),
+            moment_core::export_figure_html("note-media note-image", "<img>")
+        );
+        assert_eq!(
+            super::export_gallery_html("画廊".into(), "<img>".into()),
+            moment_core::export_gallery_html("画廊", "<img>")
+        );
+    }
+
+    #[test]
     fn wiki_ffi_contract() {
         // Phase 3b A4 wiki 下沉契约锁：两新导出逐值
         // == core 派生（防 FFI 层加第二份规则/预处理
@@ -2314,10 +2509,10 @@ mod tests {
         // 2026-12-08 导出整链合流：MD 整链
         // export_markdown_json +1、斜杠行/登记
         // slash_rows_json/slash_recent_record_json
-        // +2，73→76；低风险线 ZIP 重复面
+        // +2 至 76（低风险线 ZIP 重复面
         // multi_export_zip 销账删除、统一 main
-        // build_zip 形（core 取 STORED 确定性口
-        // 径，build_zip 文档改判 checksum 随重生）。
+        // build_zip 形，core 取 STORED 确定性口
+        // 径）；HTML 导出块模板十三 +13 至 89。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -2338,6 +2533,19 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_escape_attr(), 20495);
             assert_eq!(uniffi_moment_ffi_checksum_func_escape_text(), 46407);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_filename(), 10377);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_callout_html(), 10338);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_code_block_html(), 31404);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_decorative_divider_html(), 25492);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_divider_html(), 55359);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_figure_html(), 22783);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_gallery_html(), 54838);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_heading_html(), 46531);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_img_html(), 52138);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_list_html(), 14468);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_media_placeholder_html(), 40149);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_paragraph_html(), 1795);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_quote_html(), 56903);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_todo_html(), 52028);
             assert_eq!(uniffi_moment_ffi_checksum_func_format_bytes(), 1634);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_alt(), 20066);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_fence(), 59776);

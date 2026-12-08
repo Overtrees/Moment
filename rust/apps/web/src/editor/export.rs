@@ -891,16 +891,16 @@ fn export_img_html(
     out: &mut String,
 ) {
     match file {
-        Some(f) => out.push_str(&format!(
-            "<img class=\"{}\" src=\"{}\" alt=\"{}\">",
+        Some(f) => out.push_str(&moment_core::export_img_html(
             class,
-            f.data_url,
-            moment_core::escape_attr(&f.name)
+            &f.data_url,
+            &f.name,
         )),
-        None => out.push_str(&format!(
-            "<div class=\"media-placeholder\">{}</div>",
-            moment_core::escape_text(&crate::i18n::t("export.img_failed"))
-        )),
+        None => out.push_str(
+            &moment_core::export_media_placeholder_html(
+                &crate::i18n::t("export.img_failed"),
+            ),
+        ),
     }
 }
 
@@ -1079,9 +1079,10 @@ fn block_html(
             // heading_level 的 C-03 无上限口径）；内容
             // renderInline ≈ 行内标记渲染，沿用
             // inlines_to_html(children)。
-            let lv = crate::blocks::heading_level(node).clamp(1, 6);
-            out.push_str(&format!(
-                "<div class=\"note-text note-heading\"><h{lv}>{inner}</h{lv}></div>"
+            out.push_str(&moment_core::export_heading_html(
+                crate::blocks::heading_level(node),
+                "note-text note-heading",
+                &inner,
             ));
         }
         "quote" => {
@@ -1089,9 +1090,7 @@ fn block_html(
             // blockquote，内容为纯文本转义（不带行内
             // 标记）、\n→<br>。
             let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
-            out.push_str(&format!(
-                "<div class=\"note-text\"><blockquote>{t}</blockquote></div>"
-            ));
+            out.push_str(&moment_core::export_quote_html(&t, true));
         }
         "callout" => {
             // 审计 E-16：原版 renderBlock 中 callout 与
@@ -1109,13 +1108,9 @@ fn block_html(
             // ✓）+ span.todo-text（纯文本转义、\n→<br>）。
             let c = crate::blocks::todo_checked(node);
             let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
-            out.push_str(&format!(
-                "<div class=\"note-text note-todo{}\"><span class=\"todo-checkbox{}\" aria-hidden=\"true\">{}</span><span class=\"todo-text\">{}</span></div>",
-                if c { " is-checked" } else { "" },
-                if c { " is-checked" } else { "" },
-                if c { "✓" } else { "" },
-                t
-            ));
+            // 勾形分叉：Web 裸 ✓（iOS span 包裹），
+            // core 模板 check_html 入参承接。
+            out.push_str(&moment_core::export_todo_html(c, "✓", &t));
         }
         "paragraph" => {
             // 审计 E-16：原版 div.note-text.note-paragraph
@@ -1123,32 +1118,34 @@ fn block_html(
             // marked 等价的字符串渲染器，内容沿用
             // inlines_to_html(children)——此为渲染器差
             // 非结构差（定论见 scope_batch6_rest E-16）。
-            out.push_str(&format!(
-                "<div class=\"note-text note-paragraph\">{inner}</div>"
+            out.push_str(&moment_core::export_paragraph_html(
+                "note-text note-paragraph",
+                &inner,
             ));
         }
         "image" => {
             let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
-            out.push_str("<figure class=\"note-media note-image\">");
-            export_img_html(f, "standalone-image", out);
-            out.push_str("</figure>");
+            let mut img = String::new();
+            export_img_html(f, "standalone-image", &mut img);
+            out.push_str(&moment_core::export_figure_html(
+                "note-media note-image",
+                &img,
+            ));
         }
         "gallery" => {
             let items = crate::blocks::gallery_items(node);
-            out.push_str(&format!(
-                "<div class=\"note-media gallery-grid\" aria-label=\"{}\">",
-                moment_core::escape_attr(&crate::i18n::t("export.gallery_label"))
-            ));
+            let mut inner = String::new();
             if items.is_empty() {
-                out.push_str(&format!(
-                    "<div class=\"media-placeholder\">{}</div>",
-                    moment_core::escape_text(&crate::i18n::t("export.gallery_empty"))
-                ));
+                inner.push_str(
+                    &moment_core::export_media_placeholder_html(
+                        &crate::i18n::t("export.gallery_empty"),
+                    ),
+                );
             } else {
                 for item in &items {
                     match item {
                         crate::blocks::GalleryItem::File(id) => {
-                            export_img_html(files.get(id), "gallery-image", out)
+                            export_img_html(files.get(id), "gallery-image", &mut inner)
                         }
                         // C-08/C-30：{url} 条目按原版 imageHtml
                         // 口径——过图片白名单，非空直出 img，
@@ -1156,22 +1153,26 @@ fn block_html(
                         crate::blocks::GalleryItem::Url(u) => {
                             let safe = moment_core::safe_image_url(u);
                             if safe.is_empty() {
-                                out.push_str(&format!(
-                                    "<div class=\"media-placeholder\">{}</div>",
-                                    moment_core::escape_text(&crate::i18n::t("export.img_failed"))
-                                ));
+                                inner.push_str(
+                                    &moment_core::export_media_placeholder_html(
+                                        &crate::i18n::t("export.img_failed"),
+                                    ),
+                                );
                             } else {
-                                out.push_str(&format!(
-                                    "<img class=\"gallery-image\" src=\"{}\" alt=\"{}\">",
-                                    moment_core::escape_attr(&safe),
-                                    moment_core::escape_attr(&crate::i18n::t("export.img_alt"))
+                                inner.push_str(&moment_core::export_img_html(
+                                    "gallery-image",
+                                    &moment_core::escape_attr(&safe),
+                                    &crate::i18n::t("export.img_alt"),
                                 ));
                             }
                         }
                     }
                 }
             }
-            out.push_str("</div>");
+            out.push_str(&moment_core::export_gallery_html(
+                &crate::i18n::t("export.gallery_label"),
+                &inner,
+            ));
         }
         "attachment" => {
             let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
@@ -1228,9 +1229,16 @@ fn block_html(
         }
         "video" => export_video_html(node, files, out),
         "codeBlock" => {
-            out.push_str(&format!("<pre>{}</pre>", moment_core::escape_text(&node.plain_text())));
+            // 分叉：Web <pre> 直包（iOS <pre><code>），
+            // core nested_code 入参承接。
+            out.push_str(&moment_core::export_code_block_html(
+                &node.plain_text(),
+                false,
+            ));
         }
-        "divider" => out.push_str("<div class=\"note-text\"><hr></div>"),
+        // 分叉：Web 裸 <hr>（iOS 渐变类），core
+        // note_class 入参承接。
+        "divider" => out.push_str(&moment_core::export_divider_html(false, true)),
         "decorative_divider" => {
             let t = node
                 .attrs
@@ -1240,30 +1248,23 @@ fn block_html(
                     let raw = node.plain_text();
                     raw.trim_start_matches('-').trim_end_matches('-').trim().to_string()
                 });
-            out.push_str(&format!(
-                "<div class=\"note-text note-decorative-divider\"><hr><span>{}</span></div>",
-                moment_core::escape_text(&t)
-            ));
+            out.push_str(&moment_core::export_decorative_divider_html(&t));
         }
         "bulleted-list" | "numbered-list" => {
-            let tag = if ty == "numbered-list" { "ol" } else { "ul" };
-            // E-17 ①：start>1 出 <ol start="N">（原版 marked
-            // 口径：start=1 时只出 <ol>、不带属性）。
-            let start = list_start(node);
-            if tag == "ol" && start > 1 {
-                out.push_str(&format!("<ol start=\"{start}\">"));
-            } else {
-                out.push_str(&format!("<{tag}>"));
-            }
-            if let Some(items) = &node.children {
-                for it in items {
-                    out.push_str(&format!(
-                        "<li>{}</li>",
-                        inlines_to_html(it.children.as_deref().unwrap_or(&[]))
-                    ));
-                }
-            }
-            out.push_str(&format!("</{tag}>"));
+            // E-17 ①：start>1 出 <ol start="N">（marked
+            // 口径，core export_list_html 单源）。
+            let items: Vec<String> = node
+                .children
+                .as_deref()
+                .unwrap_or(&[])
+                .iter()
+                .map(|it| inlines_to_html(it.children.as_deref().unwrap_or(&[])))
+                .collect();
+            out.push_str(&moment_core::export_list_html(
+                ty == "numbered-list",
+                list_start(node) as i64,
+                &items,
+            ));
         }
         _ => {
             if !inner.is_empty() {
@@ -2023,6 +2024,52 @@ mod tests {
             md.contains("[https://example.com/clip.mp4](https://example.com/clip.mp4)"),
             "md video url missing: {md}"
         );
+    }
+
+    /// 导出分臂批：core 模板消费后 Web 各臂逐字不变
+    /// （code <pre> 直包 / divider 裸 hr / 装饰线 /
+    /// 图片 figure+占位 / 画廊网格+空占位 / 无序列表）。
+    #[test]
+    fn export_arms_golden_after_core_sink() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"codeBlock","children":[{"text":"a<b"}]},
+              {"type":"divider"},
+              {"type":"decorative_divider","attrs":{"text":"节一"}},
+              {"type":"image","id":"i","attrs":{"fileId":"gone"}},
+              {"type":"gallery","id":"g","attrs":{"items":[]}},
+              {"type":"bulleted-list","children":[
+                {"type":"list-item","children":[{"text":"甲"}]}
+              ]}
+            ]"#,
+        )
+        .unwrap();
+        let html = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            None,
+        );
+        for want in [
+            "<pre>a&lt;b</pre>",
+            "<div class=\"note-text\"><hr></div>",
+            "<div class=\"note-text note-decorative-divider\"><hr><span>节一</span></div>",
+            "<figure class=\"note-media note-image\"><div class=\"media-placeholder\">图片未能导出</div></figure>",
+            "gallery-grid",
+            "<div class=\"media-placeholder\">空画廊</div>",
+            "<ul><li>甲</li></ul>",
+        ] {
+            assert!(html.contains(want), "missing {want}: {html}");
+        }
+        // 负对照：iOS 分叉形不得串入 Web 导出。
+        assert!(!html.contains("<pre><code>"), "ios code form leaked: {html}");
+        assert!(!html.contains("note-divider"), "ios divider form leaked: {html}");
     }
 
     /// 缺口四：兜底文案走语言包（宿主单测以 zh-CN 内嵌

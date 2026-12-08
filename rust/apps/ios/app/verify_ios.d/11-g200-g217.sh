@@ -1300,7 +1300,7 @@ fi
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
 # （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；Phase 3b
 # （2026-12-08）：A4 wiki +2、A5 +1、A6 +13 至 72、ios_sync 入店 +1 至 73；导出整链合流
-# MD +1/斜杠 +2 至 76（ZIP 重复面销账统一 buildZip）。
+# MD +1/斜杠 +2/HTML 块模板十三 +13 至 89（ZIP 重复面销账统一 buildZip）。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1316,14 +1316,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 76),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 89),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 76，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/导出整链 +3，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 89，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
