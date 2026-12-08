@@ -219,6 +219,7 @@ async function waitSplash(page) {
 
 async function runPath(label, setup, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -349,6 +350,7 @@ async function topProfile(page) {
 // ⑤ 设置→列表·串行同帧组
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -417,6 +419,7 @@ async function topProfile(page) {
 // ⑥ 滚动保存/恢复：(a) 0 位往返 (b) 150 位往返
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
@@ -439,6 +442,7 @@ async function topProfile(page) {
 }
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
@@ -472,6 +476,7 @@ async function topProfile(page) {
 // ⑦ 组件页链：设置→备份→设置→列表
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
@@ -540,6 +545,7 @@ z.close()
 print('tp_probe.zip ready')
 PYEOF`);
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -679,6 +685,7 @@ PYEOF`);
 // ⑨ 子页动画落点组（D-1 回归锁）：诊断/语言
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });

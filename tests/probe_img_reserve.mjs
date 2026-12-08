@@ -95,6 +95,23 @@ await new Promise((r) => fxServer.listen(FXPORT, r));
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
+// 开备忘就绪门：标题行在场且开屏卸载后才点（重载后
+// glass-search-trigger attached 早于列表行渲染，旧点法
+// 落空后 .detail 超时——2026-12-08 存量红定因）。
+async function openByTitle(page, title) {
+  await page.waitForFunction((t) =>
+    !document.getElementById('mn-splash')
+    && [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
+      .some((e) => e.textContent.includes(t)),
+  title, { timeout: 15000, polling: 100 });
+  await page.evaluate((t) => {
+    const el = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
+      .find((e) => e.textContent.includes(t));
+    if (el) el.click();
+  }, title);
+  await page.waitForSelector('.detail', { timeout: 8000 });
+}
+
 async function importAndOpen(base, title) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, colorScheme: 'light' });
   const page = await ctx.newPage();
@@ -115,12 +132,7 @@ async function importAndOpen(base, title) {
   await page.waitForSelector('.seg-row', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
-  await page.evaluate((t) => {
-    const el = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
-      .find((e) => e.textContent.includes(t));
-    if (el) el.click();
-  }, title);
-  await page.waitForSelector('.detail', { timeout: 8000 });
+  await openByTitle(page, title);
   await page.waitForTimeout(600);
   return { ctx, page };
 }
@@ -252,12 +264,7 @@ let newGeoms = null;
   await page.waitForSelector('.seg-row', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
-  await page.evaluate(() => {
-    const el = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
-      .find((e) => e.textContent.includes('D22混合'));
-    if (el) el.click();
-  });
-  await page.waitForSelector('.detail', { timeout: 8000 });
+  await openByTitle(page, 'D22混合');
   await page.waitForTimeout(700);
   const urlGeom = () => page.evaluate(() => {
     const imgs = document.querySelectorAll('.atomic[data-type="image"] > img');
@@ -290,12 +297,7 @@ let newGeoms = null;
   gate = new Promise((r) => { release = r; });
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 15000 });
-  await page.evaluate(() => {
-    const el = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
-      .find((e) => e.textContent.includes('D22混合'));
-    if (el) el.click();
-  });
-  await page.waitForSelector('.detail', { timeout: 8000 });
+  await openByTitle(page, 'D22混合');
   await page.waitForTimeout(700);
   const reserved = await urlGeom();
   console.log('  [new] URL 图再访挂起态（应已预留）:', JSON.stringify(reserved), '载入态:', JSON.stringify(loaded));
@@ -341,7 +343,11 @@ if (!baseReachable) {
   }
   await ctx.close();
 }
-{
+if (!baseReachable) {
+  // 同上守卫：基线长文档对照亦须 SKIP（旧版漏守卫，
+  // 基线不可达时 importAndOpen 直接崩整支）。
+  console.log(`  SKIP ① 基线长文档对照（${baseBase} 不可达）`);
+} else {
   const { ctx, page } = await importAndOpen(baseBase, 'D22长文档');
   await page.waitForTimeout(300);
   const dec0 = await decodedCount(page);

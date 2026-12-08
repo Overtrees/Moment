@@ -105,9 +105,13 @@ ok('③ 负对照：无到期/再水化旧行',!lines.some((l) => String(l).incl
 const holdsBefore = await diagCount('recycle bin holds 1 memos on load');
 await page.reload({ waitUntil: 'load'});
 await page.waitForSelector('.list-item', { timeout: 30000});
-await page.waitForTimeout(1000);
+// 就绪门：等本启 holds 落账 + 开屏卸载再判隐藏（旧版
+// 固定 1000ms 可能落在种子列表未被持久态替换的窗口，
+// 行短暂在场误红——2026-12-08 存量红定因）。
+const holdsInc = await diagInc('recycle bin holds 1 memos on load', holdsBefore);
+await page.waitForFunction(() => !document.getElementById('mn-splash'), null, { timeout: 15000, polling: 100 }).catch(() => {});
 ok('③ 重载后行仍隐藏（在回收页、非真删）', (await rowByTitle('装修踩坑清单').count()) === 0);
-ok('③ Diag 本启新增 recycle bin holds 行', await diagInc('recycle bin holds 1 memos on load', holdsBefore));
+ok('③ Diag 本启新增 recycle bin holds 行', holdsInc);
 
 // ④ 设置页入口（带计数）→ 回收页 → 多选恢复
 await page.$eval('h1.page-title', (e) => e.click());

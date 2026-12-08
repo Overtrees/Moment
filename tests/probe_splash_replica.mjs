@@ -118,6 +118,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 async function openApp({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', storageDelayMs = 0, query = '', dsf = 1, safeArea = null, abortApp = false }) {
   const { server, base } = await serveDist(storageDelayMs);
   const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion, deviceScaleFactor: dsf });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   if (safeArea) {
     const cdp = await ctx.newCDPSession(page);
@@ -719,6 +720,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 for (const scheme of ['light', 'dark']) {
   const { server, base } = await serveDist();
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, colorScheme: scheme });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(RECORDER);
   await page.goto(base, { waitUntil: 'commit' });

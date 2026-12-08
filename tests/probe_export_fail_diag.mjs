@@ -112,6 +112,7 @@ async function multiExportPdf(page) {
 {
   L('--- NEG editor pdf success ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     window.__seq = [];
@@ -149,6 +150,7 @@ async function multiExportPdf(page) {
 {
   L('--- POS editor pdf blocked ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => { window.open = () => null; });
   await readyHome(page);
@@ -168,6 +170,7 @@ async function multiExportPdf(page) {
 {
   L('--- POS editor pdf window gone ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     window.open = () => ({
@@ -196,6 +199,7 @@ async function multiExportPdf(page) {
 {
   L('--- POS multi pdf blocked ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => { window.open = () => null; });
   await readyHome(page);
@@ -210,6 +214,7 @@ async function multiExportPdf(page) {
 {
   L('--- POS multi pdf window gone ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     window.open = () => ({
@@ -245,6 +250,7 @@ async function openExportPanel(page) {
 {
   L('--- NEG export panel normal close ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await readyHome(page);
   await rows(page).nth(0).locator('.img-card, .list-item').first().click();
@@ -267,6 +273,7 @@ async function openExportPanel(page) {
 {
   L('--- POS export open discarded (race) ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await readyHome(page);
   await rows(page).nth(0).locator('.img-card, .list-item').first().click();
@@ -291,6 +298,7 @@ async function openExportPanel(page) {
 {
   L('--- POS export close discarded (race) ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await readyHome(page);
   await rows(page).nth(0).locator('.img-card, .list-item').first().click();
