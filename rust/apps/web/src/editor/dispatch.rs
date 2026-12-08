@@ -471,7 +471,7 @@ pub(super) fn handle_bridge_msg(
         }
         "merge" => {
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
-            op_merge(&mut doc, bid, html, &mut focus_req, &mut dom_set, &mut sel_block);
+            op_merge(&mut doc, bid, html, &mut focus_req, &mut dom_set, &mut sel_block, &mut md_edit);
             // 被合并掉的块若正处 md 源码编辑态，编辑态一并清掉
             if md_edit.read().as_deref() == Some(bid) {
                 md_edit.set(None);
@@ -661,6 +661,45 @@ pub(super) fn handle_bridge_msg(
         "mdDone" => {
             if md_edit.read().as_deref() == Some(bid) {
                 md_edit.set(None);
+                // 回车提交（next=true，混搭链审计 2026-12-08）：
+                // 提交后焦点落下一可编辑段续写——下一块是普通
+                // 文本段则落其段首；下一块是 MD 预览段/原子块/
+                // 无下一块则在其间新插空段落焦。旧口径只 blur，
+                // 焦点落 body、续打字全丢（标题/引用/空项退出
+                // 换行混搭断链实证）。焦点转移提交不带 next、
+                // 行为不变。
+                let want_next =
+                    v.get("next").and_then(|x| x.as_bool()).unwrap_or(false);
+                if want_next {
+                    let mut d = doc.read().clone();
+                    if let Some(Loc::Top(i)) = find_loc(&d, bid) {
+                        let next_plain = d.get(i + 1).filter(|n| {
+                            matches!(
+                                n.block_type().unwrap_or(""),
+                                "paragraph" | "heading" | "quote" | "todo"
+                            ) && !(n.block_type() == Some("paragraph")
+                                && crate::blocks::md_classify(&n.plain_text()).is_some())
+                        });
+                        if let Some(n) = next_plain {
+                            let nid = n.id.clone().unwrap_or_default();
+                            focus_req.set(Some((nid.clone(), 0)));
+                            diag::log(
+                                "EDIT",
+                                &format!("md done next focus {bid} -> {nid}"),
+                            );
+                        } else {
+                            let para = new_block("paragraph");
+                            let pid = para.id.clone().unwrap_or_default();
+                            d.insert(i + 1, para);
+                            doc.set(d);
+                            focus_req.set(Some((pid.clone(), 0)));
+                            diag::log(
+                                "EDIT",
+                                &format!("md done next insert para {bid} -> {pid}"),
+                            );
+                        }
+                    }
+                }
                 persist.call(doc.read().clone(), title.read().clone(), data);
                 diag::log("EDIT", &format!("md source done {bid}"));
             }
