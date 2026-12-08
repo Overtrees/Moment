@@ -78,6 +78,17 @@ extension BlockTextView {
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil
+            // 焦点转移关斜杠面板（选区路的构造补
+            // 面）：他块开始编辑而会话属旧块即整
+            // 关——选区回调未必随落焦同拍（选区未
+            // 变时不发），只靠选区路仍有漏面；本块
+            // 会话（sheet 返回重焦等）不触。
+            if let ed = parent.editor,
+               let open = ed.slashBlockId,
+               open != parent.block.id {
+                ed.invalidateSlashSession(
+                    reason: "focusMovedBlock")
+            }
             // 焦点事件不记账（refactor_undo_
             // history_core）：旧形态在此压「会话
             // 锚」（撤销回到会话始），锚的产生频
@@ -354,7 +365,8 @@ extension BlockTextView {
         /// 间陈旧，其后点面板行/回车按旧区间删字——
         /// didChangeSelection 对在位块同路补刷后，移
         /// 开即关、移回重判，陈旧会话不复存在。
-        func refreshSlash(_ tv: UITextView) {
+        func refreshSlash(_ tv: UITextView,
+                          selectionOnly: Bool = false) {
             var caretX: CGFloat? = nil
             var caretLineTop: CGFloat? = nil
             var caretLineBottom: CGFloat? = nil
@@ -373,7 +385,8 @@ extension BlockTextView {
             parent.editor?.updateSlash(
                 for: parent.block, selUTF16: tv.selectedRange,
                 caretX: caretX, caretLineTop: caretLineTop,
-                caretLineBottom: caretLineBottom)
+                caretLineBottom: caretLineBottom,
+                selectionOnly: selectionOnly)
         }
 
         func textViewDidChange(_ tv: UITextView) {
@@ -476,13 +489,18 @@ extension BlockTextView {
             if tv.markedTextRange == nil {
                 noteSelSpan(tv)
             }
-            // 纯选区移动同路刷斜杠（A-2）：面板在位块
-            // 的 token 区间随光标重判；组字期不刷（与
-            // didChange 的组字守卫同口径）。
+            // 纯选区移动同路刷斜杠（A-2）：面板在位
+            // 即刷（不限会话属本块）——属本块 token
+            // 区间随光标重判，属他块 = 焦点转移整关
+            // （updateSlash selectionOnly 判定单
+            // 点）；旧门限本块使点他段永不达关闭判
+            // 定、面板跨块残留。面板不在位不刷：点
+            // 入既有 / 文本不自发开面板。组字期不刷
+            // （与 didChange 的组字守卫同口径）。
             if tv.markedTextRange == nil,
                let ed = parent.editor,
-               ed.slashBlockId == parent.block.id {
-                refreshSlash(tv)
+               ed.slashBlockId != nil {
+                refreshSlash(tv, selectionOnly: true)
             }
         }
 

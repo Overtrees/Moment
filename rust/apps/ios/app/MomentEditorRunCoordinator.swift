@@ -135,6 +135,14 @@ final class RunCoordinator: NSObject,
             ed.focusBlockId = nil
         }
         ed.selectedBlockId = nil
+        // 焦点转移关斜杠面板（块面同口径）：会话
+        // 属本游程外块即整关；属本游程他段由选区
+        // 路 selectionOnly 判定收口。
+        if let open = ed.slashBlockId,
+           !runMap.contains(blockId: open) {
+            ed.invalidateSlashSession(
+                reason: "focusMovedBlock")
+        }
     }
 
     func textViewDidEndEditing(_ tv: UITextView) {
@@ -629,10 +637,13 @@ final class RunCoordinator: NSObject,
             ed.liveSelHasRange =
                 tv.selectedRange.length > 0
         }
+        // 面板在位即刷（块面同口径）：属光标段重
+        // 判 token、属他段焦点转移整关（旧门限本
+        // 段使点他段永不达关闭判定）。
         if tv.markedTextRange == nil,
-           let caret,
-           ed.slashBlockId == caret.block.id {
-            refreshSlash(tv)
+           caret != nil,
+           ed.slashBlockId != nil {
+            refreshSlash(tv, selectionOnly: true)
         }
     }
 
@@ -710,7 +721,8 @@ final class RunCoordinator: NSObject,
     /// 斜杠量测 + 刷新（块协调器 refreshSlash 的
     /// 游程版）：选区换算块内 UTF-16 区间、光标
     /// 矩形取游程末端位置（同点同值）。
-    func refreshSlash(_ tv: UITextView) {
+    func refreshSlash(_ tv: UITextView,
+                      selectionOnly: Bool = false) {
         guard let ed = editor,
               let caret = runMap.locate(
                 tv.selectedRange.location)
@@ -739,7 +751,8 @@ final class RunCoordinator: NSObject,
         ed.updateSlash(
             for: caret.block, selUTF16: localSel,
             caretX: caretX, caretLineTop: caretLineTop,
-            caretLineBottom: caretLineBottom)
+            caretLineBottom: caretLineBottom,
+            selectionOnly: selectionOnly)
     }
 
     // ── 粘贴面 ─────────────────────────────────

@@ -228,7 +228,40 @@ extension EditorModel {
     /// 态粘 URL 仍被成卡改写源码。
     func pasteStaysLiteral(_ block: BlockState)
         -> Bool {
-        block.type == "codeBlock" || isMdEditing(block)
+        if block.type == "codeBlock"
+            || isMdEditing(block) {
+            return true
+        }
+        // 空骨架形补面：刚 forge 的空代码围栏
+        // （```\n\n```）/空标题/短引用被分类层
+        // 空内容 guard（core C-23 等）判 none，
+        // isMdEditing 恒假——多行粘贴落 insert-
+        // Lines 拆块支，首行留骨架内、余行拆出
+        // 成独立块（模拟器实测）。骨架形（每非
+        // 空行皆带骨架前缀）∧ 编辑会话即字面：
+        // 粘贴内容是往骨架里填正文、非新段落。
+        // 不放宽 isMdEditing 本体（回车/预览分
+        // 型面不随粘贴面漂移）。
+        return block.type == "paragraph"
+            && mdSessionState(for: block) == .editing
+            && Self.mdSkeletonShaped(block.text)
+    }
+
+    /// 骨架形判定：非空行逐行带骨架前缀
+    /// （mdSkeletonRanges 同源 skeletonPrefix-
+    /// Len）且至少一行——空围栏/空标题/空列表
+    /// 项/短引用等 forge 待填形态；正文行混入
+    /// 即非骨架形（分类面接管）。
+    static func mdSkeletonShaped(_ text: String)
+        -> Bool {
+        let lines = text.components(
+            separatedBy: "\n").filter {
+                !$0.trimmingCharacters(
+                    in: .whitespaces).isEmpty
+            }
+        return !lines.isEmpty && lines.allSatisfy {
+            skeletonPrefixLen($0) != nil
+        }
     }
 
     /// 活选区长读面（字符口径，MD 回车删选区
@@ -703,8 +736,10 @@ extension EditorModel {
     }
 
     /// 单行骨架前缀长（UTF16）：整行骨架（围
-    /// 栏/$$）回整行长；无骨架回 nil。
-    private static func skeletonPrefixLen(
+    /// 栏/$$）回整行长；无骨架回 nil。正文样
+    /// 式区间派生（InlineDerive.mdBodyPaints）
+    /// 同读本点、不另写第二份前缀规则。
+    static func skeletonPrefixLen(
         _ line: String) -> Int? {
         let ns = line as NSString
         if line.hasPrefix("```")

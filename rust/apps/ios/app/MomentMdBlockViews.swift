@@ -378,6 +378,16 @@ struct MdBlockView: View {
                                 .foregroundStyle(T.textMain)
                                 .frame(width: markerW,
                                        alignment: .trailing)
+                                // 标记基线对齐首行正文
+                                // 基线（行高倍数偏移单
+                                // 点 Marks.listMarker-
+                                // TopOffset；正文承载
+                                // inset 零、不另加）。
+                                .padding(.top, Marks
+                                    .listMarkerTopOffset(
+                                        font: Marks.dynFont(
+                                            size: baseSize),
+                                        block: block))
                         }
                         VStack(alignment: .leading,
                                spacing: 4) {

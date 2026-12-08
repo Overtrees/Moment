@@ -6310,6 +6310,45 @@ need("RD253-15 selection-paste",
      and "pasteStaysLiteral" in modelmd
      and "EDIT md paste literal" in blocks253
      and "EDIT exit list-item" in blocks253)
+# RD253-16 模拟器清单批（2026-12-08）：面板
+# 跨块关闭选区路（selectionOnly 判定 + 两协
+# 调器面板在位门 + didBeginEditing 焦点转移
+# 关，旧本块门零残留）；空骨架粘贴字面
+# （mdSkeletonShaped）；标题/引用正文混合渲
+# 染涂装 + 回读原粗体扣除；列表标记基线偏
+# 移单点三面共读、旧定值退役。
+textcoord253 = rd("MomentEditorTextCoordinator.swift")
+marks253 = rd("MomentMarks.swift")
+mdviews253 = rd("MomentMdBlockViews.swift")
+bviews253 = rd("MomentBlockViews.swift")
+decor253 = rd("MomentEditorRunDecor.swift")
+need("RD253-16 slash-focus-close",
+     "selectionOnly" in detect
+     and '"focusMovedBlock"' in detect
+     and "selectionOnly: true" in textcoord253
+     and "selectionOnly: true" in runcoord253
+     and '"focusMovedBlock"' in textcoord253
+     and '"focusMovedBlock"' in runcoord253
+     and "ed.slashBlockId != nil" in textcoord253
+     and "ed.slashBlockId != nil" in runcoord253
+     and "ed.slashBlockId == caret.block.id"
+         not in runcoord253)
+need("RD253-17 empty-skeleton-paste",
+     "mdSkeletonShaped" in modelmd
+     and "mdSessionState(for: block) == .editing"
+         in modelmd)
+need("RD253-18 md-body-paint",
+     "mdBodyPaints" in inline253
+     and "momentMdBody" in inline253
+     and "momentMdBody" in marks253
+     and 'tag.hasSuffix("|1")' in marks253
+     and "body=" in inline253)
+need("RD253-19 list-marker-baseline",
+     "listMarkerTopOffset" in marks253
+     and "listMarkerTopOffset" in mdviews253
+     and "listMarkerTopOffset" in bviews253
+     and "listMarkerTopOffset" in decor253
+     and "firstLine.minY + 3" not in decor253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6317,7 +6356,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..15 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
+  ok "RD253-1..19 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

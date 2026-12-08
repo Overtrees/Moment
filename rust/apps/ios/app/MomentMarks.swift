@@ -75,20 +75,40 @@ enum Marks {
     /// withRhythm 与游程面 RunStyle 共用本表，不另
     /// 立第二份数字（文本层原生化重构 S1 提取，行
     /// 为等价——withRhythm 本体改走本单点）。
-    static func rhythmStyle(for block: BlockState)
-        -> NSMutableParagraphStyle {
-        let ps = NSMutableParagraphStyle()
+    /// 行高倍数单点（rhythmStyle 与列表标记纵
+    /// 向对齐共读，不另立第二份数字）。
+    static func rhythmMultiple(for block: BlockState)
+        -> CGFloat {
         switch block.type {
         case "heading":
             // H1 行高 1.2、余 1.28（线 1 #5）。
-            ps.lineHeightMultiple = block.level <= 1
-                ? 1.2 : 1.28
-        case "quote": ps.lineHeightMultiple = 1.6
-        case "callout": ps.lineHeightMultiple = 1.65
-        case "codeBlock": ps.lineHeightMultiple = 1.6
-        default: ps.lineHeightMultiple = 1.75
+            return block.level <= 1 ? 1.2 : 1.28
+        case "quote": return 1.6
+        case "callout": return 1.65
+        case "codeBlock": return 1.6
+        default: return 1.75
         }
+    }
+
+    static func rhythmStyle(for block: BlockState)
+        -> NSMutableParagraphStyle {
+        let ps = NSMutableParagraphStyle()
+        ps.lineHeightMultiple = rhythmMultiple(for: block)
         return ps
+    }
+
+    /// 列表标记（• / N.）纵向偏移单点：正文行
+    /// 盒经 lineHeightMultiple 放大、基线随
+    /// ascender 等比下移，标记 Text/绘制按自然
+    /// 行高顶对齐恒偏高（模拟器观察错位）——
+    /// 偏移 = ascender ×（倍数 − 1）使标记基
+    /// 线与首行正文基线同高；承载 inset 由消
+    /// 费面另加。预览/单块列表/游程面饰三面
+    /// 共读本式，旧定值（0/3/3）退役。
+    static func listMarkerTopOffset(
+        font: UIFont, block: BlockState) -> CGFloat {
+        font.ascender
+            * (rhythmMultiple(for: block) - 1)
     }
 
     /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
@@ -351,7 +371,17 @@ enum Marks {
             var r: [String: Any] = ["text": t]
             if let f = attrs[.font] as? UIFont {
                 let traits = f.fontDescriptor.symbolicTraits
-                if traits.contains(.traitBold)
+                // MD 正文涂装粗体扣除（混合渲染）：
+                // 标题正文显示粗体由 InlineDerive
+                // 涂装、标记值带原粗体位——回读认
+                // 原位，涂装不入数据、真粗体不丢
+                // （与标题块 base 粗体扣除同理）。
+                if let tag = attrs[.momentMdBody]
+                    as? String {
+                    if tag.hasSuffix("|1") {
+                        r["bold"] = true
+                    }
+                } else if traits.contains(.traitBold)
                     && !baseTraits.contains(.traitBold) {
                     r["bold"] = true
                 }

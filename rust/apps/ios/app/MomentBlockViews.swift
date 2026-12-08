@@ -42,7 +42,18 @@ struct ListBlockView: View {
                             .foregroundStyle(T.textMain)
                             .frame(width: markerW,
                                    alignment: .trailing)
-                            .padding(.top, 3)
+                            // 标记基线对齐首行正文基
+                            // 线（偏移单点 Marks.list-
+                            // MarkerTopOffset + 文本
+                            // 承载 inset top 2）。
+                            .padding(.top, 2 + Marks
+                                .listMarkerTopOffset(
+                                    font: FontFactory
+                                        .uiFont(
+                                            size: 16,
+                                            weight: .regular,
+                                            style: .callout),
+                                    block: item))
                         BlockTextView(
                             block: item, editor: editor,
                             listParent: block) {

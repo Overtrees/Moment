@@ -17,7 +17,24 @@ extension EditorModel {
                      selUTF16: NSRange,
                      caretX: CGFloat? = nil,
                      caretLineTop: CGFloat? = nil,
-                     caretLineBottom: CGFloat? = nil) {
+                     caretLineBottom: CGFloat? = nil,
+                     selectionOnly: Bool = false) {
+        // 纯选区移动（点按他段/方向键跨段）且会话
+        // 属他块 = 焦点已转移：整关不接管——audit/
+        // mdios 的跨块关闭只接在文本变更路（打字
+        // 移块），选区路两协调器旧门恒以「会话属
+        // 本块」限定刷新，点他段永不达本判定、面
+        // 板跨块残留且点项仍在原段执行（模拟器
+        // 复现）。选区路不做 token 接管：光标恰落
+        // 他段既有 / 之后也不续开（焦点转移即关
+        // 口径）；打字路（selectionOnly=false）照
+        // 旧接管/关闭判定。
+        if selectionOnly, let open = slashBlockId,
+           open != block.id {
+            invalidateSlashSession(
+                reason: "focusMovedBlock")
+            return
+        }
         // 浏览模式（入口③）：面板无 token 开启时
         // 触发块跳过 token 重判（打字不关面板、
         // 查询恒空）；焦点/打字已移他块则旧会话

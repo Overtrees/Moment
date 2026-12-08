@@ -45,6 +45,14 @@ extension NSAttributedString.Key {
     /// 字号与本键皆不消费，数据零侵入）。
     static let momentMdSkeleton =
         NSAttributedString.Key("momentMdSkeleton")
+    /// MD 编辑态正文样式标记键（混合渲染同步
+    /// 点）：标题/引用正文按预览字号字重涂装时
+    /// 打标，值 = "缩放因子|原行高倍数|原粗体
+    /// 0/1"——清涂按值精确还原，Marks.runs 回
+    /// 读按原粗体位判 bold（涂装粗体不入数据、
+    /// 真粗体不丢失）。显示层专用、落盘不消费。
+    static let momentMdBody =
+        NSAttributedString.Key("momentMdBody")
 }
 
 enum InlineDerive {
@@ -108,10 +116,15 @@ enum InlineDerive {
     /// 本面只读不写、防与解析树账分叉）。
     private static func mdKindIsMd(
         _ block: BlockState) -> Bool {
+        mdKindString(block) != "none"
+    }
+
+    private static func mdKindString(
+        _ block: BlockState) -> String {
         if block.mdCacheText == block.text {
-            return block.mdCacheKind != "none"
+            return block.mdCacheKind
         }
-        return mdClassify(text: block.text) != "none"
+        return mdClassify(text: block.text)
     }
 
     /// 建串遍骨架涂装：段落 ∧ MD 分类非 none
@@ -143,13 +156,190 @@ enum InlineDerive {
                     && $0.location + $0.length
                         <= m.length
             }
-        guard !ranges.isEmpty, mdKindIsMd(block)
+        let kind = mdKindString(block)
+        guard kind != "none",
+              !ranges.isEmpty
+                || !mdBodyPaints(m.string,
+                                 kind: kind).isEmpty
         else { return 0 }
         paintSkeleton(m, ranges: ranges)
+        // 混合渲染正文面（Web md-edit-heading/
+        // quote 同步点）：标题/引用正文按预览字
+        // 号字重涂装、骨架标记弱化保留——旧形态
+        // 只弱化标记、正文与普通段同号，提交前
+        // 后几何跳变（模拟器实测）。
+        let body = mdBodyPaints(m.string, kind: kind)
+        paintBody(m, paints: body)
         DiagLog.shared.log(.info,
             "EDIT md skeleton \(block.id) "
-            + "n=\(ranges.count)")
+            + "n=\(ranges.count) body=\(body.count)")
         return ranges.count
+    }
+
+    /// 正文样式涂装单（区间 + 相对基准字号的
+    /// 缩放因子 + 是否加粗 + 行高倍数）。
+    struct MdBodyPaint: Equatable {
+        var range: NSRange
+        var factor: CGFloat
+        var bold: Bool
+        var lineMultiple: CGFloat
+    }
+
+    /// 标题/引用正文区间派生：逐行骨架前缀之
+    /// 后为正文（前缀规则单源 skeletonPrefix-
+    /// Len）；字号梯与预览 MdBlockView Heading
+    /// 同值（28/23/20/17/13/11、粗体、行高
+    /// 1.2/1.28），引用正文 14/行高 1.6（预览
+    /// baseSize 14 同值）。kind 非 heading/
+    /// quote 恒空（列表/代码骨架保持可见原号，
+    /// Web md-edit-list/code 口径）。
+    static func mdBodyPaints(_ text: String,
+                             kind: String)
+        -> [MdBodyPaint] {
+        guard kind == "heading" || kind == "quote"
+        else { return [] }
+        var out: [MdBodyPaint] = []
+        var offset = 0
+        for line in text.components(
+            separatedBy: "\n") {
+            let len = (line as NSString).length
+            if let pre = EditorModel
+                .skeletonPrefixLen(line),
+               pre > 0, pre < len {
+                let r = NSRange(
+                    location: offset + pre,
+                    length: len - pre)
+                if kind == "heading",
+                   line.hasPrefix("#") {
+                    let level = line.prefix(
+                        while: { $0 == "#" }).count
+                    let size: CGFloat = level <= 4
+                        ? Marks.headingPointSize(
+                            level: level)
+                        : level == 5 ? 13 : 11
+                    out.append(MdBodyPaint(
+                        range: r, factor: size / 16,
+                        bold: true,
+                        lineMultiple: level <= 1
+                            ? 1.2 : 1.28))
+                } else if kind == "quote",
+                          line.hasPrefix(">") {
+                    out.append(MdBodyPaint(
+                        range: r, factor: 14.0 / 16,
+                        bold: false,
+                        lineMultiple: 1.6))
+                }
+            }
+            offset += len + 1
+        }
+        return out
+    }
+
+    /// 正文涂装本体：逐字体子段等比缩放（行内
+    /// 代码/sup/sub 相对比例保留）+ 标题加粗
+    /// + 行高倍数覆写（间距/缩进账保留原段落
+    /// 样式副本）；原粗体位与原倍数入标记值供
+    /// 清涂/回读精确还原（见 momentMdBody 注）。
+    private static func paintBody(
+        _ m: NSMutableAttributedString,
+        paints: [MdBodyPaint]) {
+        for p in paints {
+            var subs: [(UIFont, NSRange, CGFloat)] = []
+            m.enumerateAttributes(in: p.range) {
+                attrs, sub, _ in
+                guard let f = attrs[.font] as? UIFont
+                else { return }
+                let mult = (attrs[.paragraphStyle]
+                    as? NSParagraphStyle)?
+                    .lineHeightMultiple ?? 0
+                subs.append((f, sub, mult))
+            }
+            for (f, sub, mult) in subs {
+                let genuineBold = f.fontDescriptor
+                    .symbolicTraits.contains(.traitBold)
+                var traits = f.fontDescriptor
+                    .symbolicTraits
+                if p.bold { traits.insert(.traitBold) }
+                let desc = f.fontDescriptor
+                    .withSymbolicTraits(traits)
+                    ?? f.fontDescriptor
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: desc,
+                        size: f.pointSize * p.factor),
+                    range: sub)
+                m.addAttribute(
+                    .momentMdBody,
+                    value: "\(p.factor)|\(mult)|"
+                        + (genuineBold ? "1" : "0"),
+                    range: sub)
+                if let ps = m.attribute(
+                    .paragraphStyle, at: sub.location,
+                    effectiveRange: nil)
+                    as? NSParagraphStyle {
+                    let copy = ps.mutableCopy()
+                        as! NSMutableParagraphStyle
+                    copy.lineHeightMultiple
+                        = p.lineMultiple
+                    m.addAttribute(.paragraphStyle,
+                                   value: copy,
+                                   range: sub)
+                }
+            }
+        }
+    }
+
+    /// 正文清涂：按标记值除因子还原字号、非原
+    /// 粗体摘粗体 trait、行高倍数还原、去标记。
+    private static func clearBody(
+        _ m: NSMutableAttributedString,
+        ranges: [(NSRange, String)]) {
+        for (r, tag) in ranges {
+            let parts = tag.split(separator: "|")
+            guard parts.count == 3,
+                  let factor = Double(parts[0]),
+                  factor > 0,
+                  let mult = Double(parts[1])
+            else { continue }
+            let genuineBold = parts[2] == "1"
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) {
+                v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            m.removeAttribute(.momentMdBody, range: r)
+            for (f, sub) in fonts {
+                var traits = f.fontDescriptor
+                    .symbolicTraits
+                if !genuineBold {
+                    traits.remove(.traitBold)
+                }
+                let desc = f.fontDescriptor
+                    .withSymbolicTraits(traits)
+                    ?? f.fontDescriptor
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: desc,
+                        size: f.pointSize
+                            / CGFloat(factor)),
+                    range: sub)
+            }
+            if mult > 0,
+               let ps = m.attribute(
+                   .paragraphStyle, at: r.location,
+                   effectiveRange: nil)
+                   as? NSParagraphStyle {
+                let copy = ps.mutableCopy()
+                    as! NSMutableParagraphStyle
+                copy.lineHeightMultiple = CGFloat(mult)
+                m.addAttribute(.paragraphStyle,
+                               value: copy, range: r)
+            }
+        }
     }
 
     /// 骨架涂装本体（建串/repaint 共用）：标
@@ -409,8 +599,25 @@ enum InlineDerive {
         for r in marked(in: scope) {
             scope = NSUnionRange(scope, r)
         }
+        // 正文涂装标记同扩界（标题/引用正文段
+        // 与骨架段同账对账、清涂同拍）。
+        storage.enumerateAttribute(
+            .momentMdBody, in: scope) { v, sub, _ in
+            if v != nil {
+                scope = NSUnionRange(scope, sub)
+            }
+        }
         let old = marked(in: scope)
             .flatMap { subtracting($0, markedRange) }
+        var oldBody: [(NSRange, String)] = []
+        storage.enumerateAttribute(
+            .momentMdBody, in: scope) { v, sub, _ in
+            if let tag = v as? String {
+                for r in subtracting(sub, markedRange) {
+                    oldBody.append((r, tag))
+                }
+            }
+        }
         var want = EditorModel
             .mdSkeletonRanges(block.text)
             .map {
@@ -421,24 +628,54 @@ enum InlineDerive {
             }
             .map { NSIntersectionRange($0, scope) }
             .filter { $0.length > 0 }
-        if !want.isEmpty, !mdKindIsMd(block) {
+        let kind = mdKindString(block)
+        if kind == "none" {
             want = []
         }
         want = want.flatMap {
             subtracting($0, markedRange)
         }
-        guard !old.isEmpty || !want.isEmpty else {
+        var wantBody = mdBodyPaints(
+            block.text, kind: kind).map {
+            MdBodyPaint(
+                range: NSRange(
+                    location: $0.range.location
+                        + range.location,
+                    length: $0.range.length),
+                factor: $0.factor, bold: $0.bold,
+                lineMultiple: $0.lineMultiple)
+        }.filter {
+            NSIntersectionRange($0.range, scope)
+                .length > 0
+        }
+        wantBody = wantBody.flatMap { p in
+            subtracting(p.range, markedRange).map {
+                MdBodyPaint(range: $0,
+                            factor: p.factor,
+                            bold: p.bold,
+                            lineMultiple: p.lineMultiple)
+            }
+        }
+        guard !old.isEmpty || !want.isEmpty
+                || !oldBody.isEmpty
+                || !wantBody.isEmpty else {
             return (nil, false)
         }
         storage.beginEditing()
         clearSkeleton(storage, ranges: old,
                       baseColor: baseColor)
+        clearBody(storage, ranges: oldBody)
         paintSkeleton(storage, ranges: want)
+        paintBody(storage, paints: wantBody)
         storage.endEditing()
-        guard old != want else { return (nil, true) }
+        let bodyChanged = oldBody.map { $0.0 }
+            != wantBody.map { $0.range }
+        guard old != want || bodyChanged else {
+            return (nil, true)
+        }
         DiagLog.shared.log(.info,
             "EDIT md skeleton \(block.id) "
-            + "n=\(want.count)")
+            + "n=\(want.count) body=\(wantBody.count)")
         return (want.count, true)
     }
 

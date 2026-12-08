@@ -704,7 +704,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT md paste literal \(b.id) "
                 + "lines=\(lines.count) "
-                + "chars=\(paste.count)")
+                + "chars=\(paste.count) "
+                + "kind=\(mdKind(for: b))")
             presentRun(anchorId: b.id, reason: "insert")
             return
         }
