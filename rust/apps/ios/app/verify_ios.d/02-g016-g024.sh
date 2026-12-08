@@ -1108,7 +1108,7 @@ fi
 # J20-13 斜杠面板上翻 maxH 下限 120（审计 L-3，横屏矮高保底）：slashLayer 段下限字面在位、旧48
 # 下限零残留。B-03 改判（fix_audit_batch4_editor.md）：定顶锚由整块顶 top 改光标行顶
 SL=$(awk '/var slashLayer/,/private func slashPanelWidth/' "$EMENUS")
-if census @e SL "$SL" 'max(anchorTop - 10 - 12, 120)' PF '? editor.slashAnchorTopY : top' PF \
+if census @e SL "$SL" 'max(aboveSpace, 120)' PF 'max(belowSpace, 120)' PF \
    'max(top - 10 - 12, 48)' AF; then
   ok "J20-13 斜杠上翻 maxH 下限 120 在位"
 else
