@@ -16,7 +16,8 @@
 //!   warning 三角叹号（空状态·加载失败、失败 toast 警告）/
 //!   check-circle 成功（toast）/ x-circle 失败（toast）/
 //!   file-text 备忘（空库空状态）/ search 搜索（空状态、手势页）/
-//!   clock 时钟（存储独占空状态）。
+//!   clock 时钟（存储独占空状态）/ export 导出·分享（编辑器
+//!   导出菜单、日志视窗页导出钮）。
 //! - 编辑器块/格式：heading / heading2 / heading3 / paragraph /
 //!   quote / todo / divider / bold / italic / highlight / codeBlock /
 //!   list / olist / callout / code / strikethrough / columns 双栏。

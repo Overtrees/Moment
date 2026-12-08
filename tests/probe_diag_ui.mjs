@@ -164,9 +164,9 @@ tt = await todayText();
 ok('③ 复位全部档：三行皆显', tt.includes('seeded info line') && tt.includes('seeded warn line') && tt.includes('seeded error line'));
 
 // ② 自动删除开启 → 清 31 天前、留 2 天前
-await page.locator('.diag-page .editor-column-toggle-track').click();
+await page.locator('.diag-page .editor-column-toggle-track[aria-label="自动删除日志"]').click();
 await page.waitForTimeout(500);
-const swAfter = await page.evaluate(() => document.querySelector('.diag-page .editor-column-toggle-track').getAttribute('aria-checked'));
+const swAfter = await page.evaluate(() => document.querySelector('.diag-page .editor-column-toggle-track[aria-label="自动删除日志"]').getAttribute('aria-checked'));
 ok('② 开启后开关 aria-checked=true', swAfter === 'true', String(swAfter));
 const autodelPref = await page.evaluate(() => localStorage.getItem('moment_diag_autodel_v1'));
 ok('② 自动删除偏好落盘（1）', autodelPref === '1', String(autodelPref));
@@ -188,7 +188,19 @@ const viewer = await page.evaluate(() => {
   return {
     title: title ? title.innerText.trim() : '',
     hasBack: !!document.querySelector('.diag-log-page .editor-fab.left'),
-    exportText: (document.querySelector('.diag-export-btn') || {}).innerText || '',
+    ...(() => {
+      const btn = document.querySelector('.diag-export-btn');
+      const svg = btn ? btn.querySelector('svg') : null;
+      const br = btn ? btn.getBoundingClientRect() : null;
+      const sr = svg ? svg.getBoundingClientRect() : null;
+      return {
+        exportText: btn ? btn.innerText.trim() : '',
+        exportAria: btn ? btn.getAttribute('aria-label') : '',
+        exportSvg: !!svg,
+        exportCenterDx: br && sr ? Math.abs((sr.left + sr.width / 2) - (br.left + br.width / 2)) : 999,
+        exportCenterDy: br && sr ? Math.abs((sr.top + sr.height / 2) - (br.top + br.height / 2)) : 999,
+      };
+    })(),
     body: bodyEl ? bodyEl.innerText : '',
     color: cs ? cs.color : '',
     bg: cs ? cs.backgroundColor : '',
@@ -196,7 +208,10 @@ const viewer = await page.evaluate(() => {
   };
 });
 ok('⑤ 视窗页标题 = 胶囊文本 + .log', viewer.title === `${stampStr(at2)}.log`, viewer.title);
-ok('⑤ 页头三件套：返回钮 + 导出钮（导出）', viewer.hasBack && viewer.exportText.trim() === '导出', JSON.stringify({ back: viewer.hasBack, exp: viewer.exportText }));
+ok('⑤ 页头三件套：返回钮 + 导出钮（SVG 图标、无文本、aria 导出、居中）',
+  viewer.hasBack && viewer.exportSvg && viewer.exportText === '' && viewer.exportAria === '导出'
+    && viewer.exportCenterDx <= 1 && viewer.exportCenterDy <= 1,
+  JSON.stringify({ back: viewer.hasBack, svg: viewer.exportSvg, text: viewer.exportText, aria: viewer.exportAria, dx: viewer.exportCenterDx, dy: viewer.exportCenterDy }));
 ok('⑤ 正文含归档行（info+error）', viewer.body.includes('recent archive line') && viewer.body.includes('recent archive error'));
 ok('⑤ 正文终端卡绿字黑底（computed）', viewer.color === 'rgb(124, 252, 154)' && viewer.bg === 'rgb(17, 17, 17)', `${viewer.color}/${viewer.bg}`);
 ok('⑤ 圆角对齐：视窗正文卡 computed border-radius == 设置数据卡', viewer.radius === settingsCardRadius && settingsCardRadius !== '', `${viewer.radius} vs ${settingsCardRadius}`);
