@@ -89,7 +89,8 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（552 份）与 docs/archive/（147 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（554 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -642,9 +643,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（55 份）
+### 其他单件 / 小组（57 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 17、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、doc 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 17、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、deepdive 1、design 1、doc 1、engineering-notes 1、govern 1、infra 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
@@ -675,6 +676,8 @@ Diag 日志体系、打点与诊断页相关专项。
 - `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
 - `eval_text_longpress_pickup_style_menu_20261204.md` — 评估：非编辑文本段长按 → 拾起 + 样式菜单（Web 有无与保留必要）
 - `govern_wasm_size_20261204.md` — Web wasm 体积根治（govern/wasm-size）报告
+- `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
+- `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
 - `merge_09114_20261204.md` — 0.9.114 合流收尾报告（2026-12-04）
 - `merge_09115_20261204.md` — 0.9.115 合流账（2026-12-04）

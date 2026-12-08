@@ -429,67 +429,67 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "search index equivalence (D1)"
+                label: "search core single-source"
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
                 let lib = ctx.library
-                // 等价电池（fix_scroll_arch_debt
-                // D1）：候选验证路与保留的全扫真值
-                // 源逐针比对——同针结果集逐 id 相
-                // 等（Set 恒等）；未命中长针的候选
-                // 验证数应为 0（旧全扫口径恒为全
-                // 库篇数——增量/索引生效的活证）。
+                // 单源电池（ios_sync 改判，血统：
+                // 旧 D1 步比对候选验证路 vs 全扫真
+                // 值源；补充扫描退役后搜索只剩
+                // FFI core 单源一路）：计算单点与
+                // 桥访问器逐针同集、未命中长针恒
+                // 空集；空针回空集（storage API
+                // 契约，旧补充路 contains("") 全
+                // 集口径随退役消解——产品三调用
+                // 方皆先行守卫空查询、无可见面）。
                 let needles = ["松", "松针",
                                "松针泉",
                                "绝不存在的词组qxq",
-                               "的", ""]
+                               "的"]
                 var mismatches: [String] = []
-                var candMiss = -1
-                var candHit = -1
+                var missCount = -1
                 for n in needles {
-                    let viaIndex =
+                    let viaCompute =
                         try? lib.computeSearchHits(query: n)
-                    let viaFull = try? lib
-                        .computeSearchHitsFullScan(query: n)
-                    if viaIndex != viaFull {
-                        mismatches.append(
-                            n.isEmpty ? "<empty>" : n)
+                    let viaBridge =
+                        lib.bridgeSearchIds(n)
+                    if viaCompute != viaBridge {
+                        mismatches.append(n)
                     }
                     if n == "绝不存在的词组qxq" {
-                        candMiss = lib.lastSearchPath
-                            .candidates
-                    }
-                    if n == "松针泉" {
-                        candHit = lib.lastSearchPath
-                            .candidates
+                        missCount =
+                            viaCompute?.count ?? -1
                     }
                 }
-                ctx.measurements["searchCandMiss"] =
-                    candMiss
-                ctx.measurements["searchCandHit"] =
-                    candHit
+                let emptyHits =
+                    try? lib.computeSearchHits(query: "")
                 out.assertions = [
                     UITestAssertion(
-                        name: "search_equiv_all_needles",
+                        name: "search_single_source_all_needles",
                         pass: mismatches.isEmpty,
                         expected: "0 mismatches",
                         actual: mismatches.joined(
                             separator: ",")),
                     UITestAssertion(
-                        name: "search_miss_candidates_zero",
-                        pass: candMiss == 0,
+                        name: "search_miss_empty",
+                        pass: missCount == 0,
                         expected: "0",
-                        actual: "\(candMiss)"),
+                        actual: "\(missCount)"),
+                    UITestAssertion(
+                        name: "search_empty_needle_empty",
+                        pass: emptyHits?.isEmpty == true,
+                        expected: "empty set",
+                        actual: "\(emptyHits?.count ?? -1)"),
                 ]
-                out.ok = mismatches.isEmpty
-                    && candMiss == 0
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
                 done(out)
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "search index incremental (SI)"
+                label: "search freshness (SI)"
             ) { ctx, done in
-                perfSearchIndexIncremental(ctx, done)
+                perfSearchFreshness(ctx, done)
             },
             BridgeScenarioStep(
                 kind: "callInternal",

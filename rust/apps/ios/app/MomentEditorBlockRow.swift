@@ -24,13 +24,12 @@ struct CardEditSheets: ViewModifier {
                     else { return }
                     var fids: [String] = []
                     for (data, pname) in picked {
-                        let fid = "att-" + UUID().uuidString
-                            .prefix(12).lowercased()
-                        guard editor.library.putAttachment(
-                            fid, data, name: pname) else {
+                        guard let fid = editor.library
+                            .storeAttachment(
+                                data, name: pname)
+                        else {
                             DiagLog.shared.log(.error,
-                                "图库加图未成（附件写入失败）"
-                                + "fid=\(fid)")
+                                "图库加图未成（附件入店失败）")
                             continue
                         }
                         fids.append(fid)
@@ -47,13 +46,12 @@ struct CardEditSheets: ViewModifier {
                     guard let bid = editor.galleryPickBlockId,
                           let ix = editor.galleryReplaceIndex
                     else { return }
-                    let fid = "att-" + UUID().uuidString
-                        .prefix(12).lowercased()
-                    guard editor.library.putAttachment(
-                        fid, data, name: pname) else {
+                    guard let fid = editor.library
+                        .storeAttachment(
+                            data, name: pname)
+                    else {
                         DiagLog.shared.log(.error,
-                            "图库换图未生效（附件写入失败）"
-                            + "fid=\(fid)")
+                            "图库换图未生效（附件入店失败）")
                         return
                     }
                     editor.applyGalleryReplace(blockId: bid,

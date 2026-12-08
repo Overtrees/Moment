@@ -143,12 +143,11 @@ extension EditorModel {
     /// 块；图后非文本块则补尾随空段并落焦（原子块收尾
     /// 口径），是文本块则落焦其首。
     func insertPastedImage(block: BlockState, data: Data) {
-        let fid = "att-" + UUID().uuidString
-            .prefix(12).lowercased()
-        // 写失败不成块：不留引用空附件的死块。
-        guard library.putAttachment(fid, data) else {
+        // 入店失败不成块：不留引用空附件的死块。
+        guard let fid = library.storeAttachment(data)
+        else {
             DiagLog.shared.log(.error,
-                "粘贴图片未成块（附件写入失败）fid=\(fid)")
+                "粘贴图片未成块（附件入店失败）")
             return
         }
         pushHistory()

@@ -4,12 +4,15 @@
 //  ② 编辑器首次提示：首次打开编辑器时 .gesture-hint 在场，
 // 用法：node probe_gestures.mjs [base]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
 const page = await ctx.newPage();
@@ -85,5 +88,5 @@ await page.waitForTimeout(900);
 ok('③ 返回回设置页', (await page.locator('.set-row', { hasText: '手势速览' }).count()) === 1);
 
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

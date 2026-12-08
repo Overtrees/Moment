@@ -51,11 +51,11 @@ fn native_package() -> (BackupFile, Manifest, BTreeMap<String, Vec<u8>>) {
     let mut attachments = BTreeMap::new();
     attachments.insert(
         "att-img-1".to_string(),
-        AttachmentMeta { name: "管线图.jpg".into(), mime: "image/jpeg".into() },
+        AttachmentMeta { name: "管线图.jpg".into(), mime: "image/jpeg".into(), ..Default::default() },
     );
     attachments.insert(
         "att-file-1".to_string(),
-        AttachmentMeta { name: "管线文档.pdf".into(), mime: "application/pdf".into() },
+        AttachmentMeta { name: "管线文档.pdf".into(), mime: "application/pdf".into(), ..Default::default() },
     );
     let manifest = Manifest { version: 1, attachments };
     let mut files = BTreeMap::new();

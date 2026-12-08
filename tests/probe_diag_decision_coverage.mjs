@@ -4,6 +4,7 @@
 //  A 深链未命中：?open=<不存在 id> 冷启 → APP
 // WASM 需跨源隔离）。用法：node probe_diag_decision_coverage.mjs [distDir]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,9 +18,11 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 }
 const PORT = 8147;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const server = http.createServer({ keepAliveTimeout: 30000 }, (req, res) => {
@@ -84,5 +87,5 @@ try {
   await browser.close();
   server.close();
 }
-L(fails === 0 ? 'ALL GREEN' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL GREEN' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

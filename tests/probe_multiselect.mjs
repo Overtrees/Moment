@@ -2,6 +2,7 @@
 // 各段原文整段包为 async 函数顺序执行，断言零删、判据不变；
 // 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import http from 'node:http';
@@ -18,9 +19,9 @@ async function seg_multiselect() {
 // 用法：node probe_multiselect.mjs [base]
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const chk = makeChecker();
+const L = chk.L;
+const ok = chk.ok;
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
 // 备忘行 = 带滑动动作的 wrapper（列表首行「新建笔记」虚拟卡
@@ -159,8 +160,8 @@ ok('取消后操作栏消失', await page.locator('.multi-bar').count() === 0);
 ok('取消后勾选圈全消失', await page.locator('.multi-check').count() === 0);
 
 await browser.close();
-L(fails === 0 ? 'PROBE MULTISELECT ALL PASS' : `PROBE MULTISELECT ${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'PROBE MULTISELECT ALL PASS' : `PROBE MULTISELECT ${chk.fails} FAIL`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 
@@ -211,9 +212,9 @@ z.close()
 print('ms_check_left.zip ready')
 PYEOF`);
 
-let fails = 0;
-const L = (...a) => console.log(...a);
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const chk = makeChecker();
+const L = chk.L;
+const ok = chk.ok;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -357,8 +358,8 @@ await page.locator('.multi-bar-btn').first().click();
 await page.waitForTimeout(400);
 
 await browser.close();
-L(fails === 0 ? 'PROBE MS CHECK LEFT ALL PASS' : `PROBE MS CHECK LEFT ${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'PROBE MS CHECK LEFT ALL PASS' : `PROBE MS CHECK LEFT ${chk.fails} FAIL`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 
@@ -423,9 +424,9 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const chk = makeChecker();
+const L = chk.L;
+const ok = chk.ok;
 
 const ctx = await browser.newContext({
   viewport: { width: 393, height: 852 }, deviceScaleFactor: 3,
@@ -522,8 +523,8 @@ ok('③ 负对照：直角垫层克隆四角被检出（与底色差 ≥8）',
 
 await browser.close();
 server.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAIL`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 

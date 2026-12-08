@@ -1299,7 +1299,7 @@ fi
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
 # （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；Phase 3b
-# （2026-12-08）：A4 wiki +2、A5 md_toggle_task_json +1、A6 天气八+导出五 +13，56→72；摘要回退收敛 summary_fallback +1，72→73。
+# （2026-12-08）：A4 wiki +2、A5 md_toggle_task_json +1、A6 天气八+导出五 +13，56→72；摘要回退收敛 summary_fallback +1、ios_sync 入店 +1，72→74。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1315,14 +1315,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 73),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 74),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 73，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/摘要回退 +1，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 74，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/摘要回退 +1/ios_sync 入店 +1，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2807,142 +2807,53 @@ else
   bad "AX218 VoiceOver 普查漂移：$AX218OUT"
 fi
 
-echo "[260] 搜索补充索引增量化（impl_search_index_incremental_20261203，审计 D-A1 根治：索引以 memosVersion 为代整库重建改增量维护——写点登记脏/摘除、惰性同步只动受影响篇、世代隔离 + id 集审计回落；haystack 同步改按篇失效（PD142-3 改判同批）；等价口径 = 增量维护终态与整库重建逐项全等（帖表 + 逐篇克集），命中集/排序由 memos 序决定、不经索引排序）"
-# SI218-1 纯核心表驱动：SEARCH-CORE 段抽取
-#  编译实测——变更序列（建/改/删/重加/幂等）
-#  每步与整库重建逐项等价 + 帖 spot 查 +
-#  负对照两件（漏摘除/漏更新各一：跳过一步
-#  维护后 diff 必须非空——对账无牙即红）。
-SI218D=$(mktemp -d)
-awk '/SEARCH-CORE-BEGIN/,/SEARCH-CORE-END/' "$LIBALL" > "$SI218D/core.swift"
-cat > "$SI218D/main.swift" <<'SIEOF'
-var failures = 0
-func expect(_ cond: Bool, _ name: String) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-let base: [(id: String, haystack: String)] = [
-    ("a", "松针泉边听雨"),
-    ("b", "松针 落叶 ab"),
-    ("c", "x"),
-    ("d", ""),
-    ("e", "ababa 重复字对 aa"),
-]
-var ref = SearchGramIndex()
-ref.rebuildAll(base)
-var m = SearchGramIndex()
-for e in base { m.upsert(id: e.id, haystack: e.haystack) }
-expect(m.diff(against: ref).isEmpty, "seq-build equiv")
-var cur = base
-cur[1] = ("b", "全新的内容 zq")
-m.upsert(id: "b", haystack: "全新的内容 zq")
-var ref2 = SearchGramIndex()
-ref2.rebuildAll(cur)
-expect(m.diff(against: ref2).isEmpty, "edit equiv")
-m.remove(id: "c")
-cur.removeAll { $0.id == "c" }
-var ref3 = SearchGramIndex()
-ref3.rebuildAll(cur)
-expect(m.diff(against: ref3).isEmpty, "remove equiv")
-m.upsert(id: "c", haystack: "松")
-cur.append(("c", "松"))
-m.upsert(id: "a", haystack: "松针泉边听雨")
-var ref4 = SearchGramIndex()
-ref4.rebuildAll(cur)
-expect(m.diff(against: ref4).isEmpty, "readd+idem equiv")
-expect(m.unigram["松"]?.contains("a") == true, "uni posting")
-expect(m.bigram["松针"]?.contains("a") == true, "bi posting")
-expect(m.unigram["x"] == nil, "empty posting pruned")
-var curBad = cur
-curBad.removeAll { $0.id == "a" }
-var refBad = SearchGramIndex()
-refBad.rebuildAll(curBad)
-expect(!m.diff(against: refBad).isEmpty,
-       "neg skip-remove detected")
-let curBad2 = cur.map {
-    $0.id == "e" ? ("e", "改动后文本") : $0
-}
-var refBad2 = SearchGramIndex()
-refBad2.rebuildAll(curBad2)
-expect(!m.diff(against: refBad2).isEmpty,
-       "neg skip-upsert detected")
-if failures == 0 {
-    print("SEARCH_CORE_PASS")
-} else {
-    print("SEARCH_CORE_FAIL \(failures)")
-}
-SIEOF
-SWIFTC218=""
-for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c218" ] && [ -x "$c218" ]; then
-    SWIFTC218="$c218"; break
-  fi
-done
-if [ -n "$SWIFTC218" ] \
-   && "$SWIFTC218" -O -o "$SI218D/core_test" \
-        "$SI218D/core.swift" "$SI218D/main.swift" \
-        2>"$SI218D/err.log" \
-   && [ "$("$SI218D/core_test" 2>/dev/null)" = "SEARCH_CORE_PASS" ]; then
-  ok "SI218-1 索引纯核心表驱动全过（变更序列↔重建逐项等价 + 负对照两件）"
+echo "[260] 搜索单源与新鲜度（ios_sync 改判，血统：原组锁补充索引增量维护 impl_search_index_incremental_20261203；补充扫描退役后索引/登记/审计面不存在，改锁退役零残留 + FFI 单源接线 + 新鲜度场景步 + 自建篇登记）"
+# SI218-1 退役零残留：gram 索引/登记漏斗/同步审计/拼装缓存
+# 全退（回潮任一即红）。
+if census @f "$LIBALL" 'SearchGramIndex' =0F 'noteSearch' =0F 'ensureSearchIndex' =0F \
+   'searchIndex' =0F 'haystackCache' =0F 'SEARCH index' =0F; then
+  ok "SI218-1 补充索引退役零残留"
 else
-  bad "SI218-1 索引纯核心表驱动失败（swiftc=$SWIFTC218，详见编译/运行输出）"
-  sed 's/^/    SI218-1: /' "$SI218D/err.log" | head -5
-  "$SI218D/core_test" 2>/dev/null | sed 's/^/    SI218-1: /' | head -5
+  bad "SI218-1 补充索引残留回潮"
 fi
-rm -rf "$SI218D"
-# SI218-2 写点登记普查：memos 七写点逐点恰
-#  一登记（段内计数）+ 总计数锁（grep 含定
-#  义行：Stale 恰 5 = 定义 + persist/回滚/
-#  新建/恢复、Removed 恰 2 = 定义 + 软删摘
-SEG218P=$(awk '/func persist\(_ item/,/^    }/' "$LIBALL")
-SEG218R=$(awk '/private func rollbackToPersisted/,/^    }/' "$LIBALL")
-SEG218C=$(awk '/func create\(\) -> MemoItem/,/^    }/' "$LIBALL")
-SEG218D2=$(awk '/private func stagePendingDeletion/,/^    }/' "$LIBALL")
-SEG218U=$(awk '/func restorePendingDeletion/,/^    }/' "$LIBALL")
-SEG218M=$(awk '/func publishMirror/,/^    }/' "$LIBALL")
-SEG218N=$(awk '/func prepareNormalStart/,/^    }/' "$LIBALL")
-if census @e SEG218P "$SEG218P" 'noteSearchStale(id: it.id)' =1F @e SEG218R "$SEG218R" \
-   'noteSearchStale(id: id)' =1F @e SEG218C "$SEG218C" 'noteSearchStale(id: item.id)' =1F @e SEG218D2 \
-   "$SEG218D2" 'noteSearchRemoved(id: item.id)' =1F @e SEG218U "$SEG218U" 'noteSearchStale(id: id)' =1F @e \
-   SEG218M "$SEG218M" 'noteSearchLibraryReplaced()' =1F @e SEG218N "$SEG218N" 'noteSearchLibraryReplaced()' \
-   =1F @f "$LIBALL" 'noteSearchStale(id:' =5F 'noteSearchRemoved(id:' =2F 'noteSearchLibraryReplaced()' =3F; then
-  ok "SI218-2 写点登记普查（七写点逐点恰一 + 总计数 5/2/3 含定义）"
+# SI218-2 计算单点 FFI 接线：computeSearchHits 只走
+# searchIdsJson、结果按 memos 序。
+SEG218C2=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
+if census @e SEG218C2 "$SEG218C2" 'lib.searchIdsJson(query: query)' PF \
+   'memos.map(\\.id).filter' PF 'contains(needle)' =0F; then
+  ok "SI218-2 计算单点只走 FFI core 单源（memos 序）"
 else
-  bad "SI218-2 写点登记漂移（漏登记即索引陈旧，逐段计数对账）"
+  bad "SI218-2 计算单点接线漂移"
 fi
-# SI218-3 同步机制面：增量同步 + 审计回落 +
-#  同步账/Diag 行在位。
-SEG218S=$(awk '/private func ensureSearchIndex/,/^    }/' "$LIBALL")
-if census @e SEG218S "$SEG218S" 'searchGramIndex.rebuildAll' PF 'searchGramIndex.upsert' PF \
-   'SEARCH index audit diverge' PF 'searchIndexNeedsRebuild = true' PF @f "$LIBALL" \
-   'SEARCH index sync mode=full' P 'SEARCH index sync mode=incr' P 'func searchIndexEquivalenceAudit' P; then
-  ok "SI218-3 增量同步 + id 集审计回落 + 同步账/记行在位"
+# SI218-3 新鲜度场景步在位（四变更类断言名逐一锁）。
+if census @f "$BSCENALL" 'search freshness (SI)' P 'search_fresh_edit_hit' P \
+   'search_fresh_create_hit' P 'search_fresh_remove_miss' P \
+   'search_fresh_restore_hit' P 'searchFirstAfterEditMs' P; then
+  ok "SI218-3 新鲜度场景步在位（编辑/新建/软删/恢复四类）"
 else
-  bad "SI218-3 同步机制漂移（增量面或审计回落缺失）"
+  bad "SI218-3 新鲜度场景步缺失"
 fi
-# SI218-4 场景 SI 步 + Diag 锚登记：桥检测路
-#  （步名/三断言/量测键）与覆盖清单双在位。
-if census @f "$BSCENALL" 'search index incremental (SI)' P 'search_incr_single_rebuild' P \
-   'search_incr_equiv_all_classes' P 'searchFirstAfterEditMs' P @f MomentDiagCoverage.swift \
-   '"SEARCH index sync"' P '"SEARCH index audit"' P; then
-  ok "SI218-4 场景 SI 步 + Diag 锚登记（桥检测路在位）"
+# SI218-4 附件入店漏斗接线（ios_sync）：Library 漏斗单点 +
+# 原生入口全走漏斗（putAttachment 直写只剩定义与桥种子面，
+# 编辑器三文件零直写）+ attach_store 景登记。
+if census @f "$LIBALL" 'func storeAttachment(' =1F 'lib.storeAttachment(' =1F \
+   'attach.too_large' P @f "$UITESTALL" 'attach_store' P 'attach_dedup_reuse' P \
+   'attach_too_large_rejected' P; then
+  ok "SI218-4 附件入店漏斗接线 + attach_store 景在位"
 else
-  bad "SI218-4 场景步或 Diag 锚缺失（机制无真机判读面）"
+  bad "SI218-4 附件入店漏斗接线漂移"
 fi
-# SI218-5 场景自建篇登记普查（清理泄漏防
-#  回归）：收尾夹具清理漏斗只扫登记集
-#  （ctx.fixtureIds + 夹具名册），场景内
-#  铸篇未登记即跑后留篇——SI 步类二自建
-#  verify_0.9.107_install §六）。锁 = SI
-SEG218SI=$(awk '/static func perfSearchIndexIncremental/,/^    }$/' "$BSCENALL")
+# SI218-5 场景自建篇登记普查（清理泄漏防回归）：新鲜度步
+# 类二自建登记恰一 + 铸篇/登记总计数对账。
+SEG218SI=$(awk '/static func perfSearchFreshness/,/^    }$/' "$BSCENALL")
 if census @e SEG218SI "$SEG218SI" 'UITestFixture.register(tmp.id)' =1F 'ctx.fixtureIds.append(tmp.id)' =1F \
    @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =4E 'UITestFixture.register(' =4F \
    'fixtureIds.append(' =4F 'BridgeScenarioFixtureCleanup.run' P; then
-  ok "SI218-5 场景自建篇登记普查（SI 类二登记恰一 + 铸篇/登记总计数 4/4/4 + 收尾漏斗在位）"
+  ok "SI218-5 场景自建篇登记普查（新鲜度步登记恰一 + 总计数 4/4/4）"
 else
-  bad "SI218-5 场景自建篇登记漂移（未登记铸篇即收尾漏删留篇，逐点对账）"
+  bad "SI218-5 场景自建篇登记漂移"
 fi
+
 
 echo "[261] 跨栏拖拽（impl_cross_column_drag_20261203，产品审计 P-08 定案补齐：independent 双栏此前落点栏内钳制、跨栏一步未做——本组锁新机制全集：DragTargetCore 指针规则（Web computeTarget 等价：二维最近单元 + 中点判前后 + remove/insert 终位）纯核心编译实跑、引擎双轴位移、窗口帧同点回报、拾起几何快照 + ids 对账失效回退、落点单点 commitDrag/dragShift 同源消费、区间让位跨界、被拖行横移跟指 + 拖拽期裁剪放行、DRAG trace 四段记行、桥景 drag_cross_column 注册；flow 不跨栏定案不变（主路与钳制同以 twoPaneIndependent 为门、flow 恒走原路），落盘恒一刀切（F-16 锚同数维护，EB63-8 不动））"
 # XC218-1 纯核心在位 + 纯度（负对照：混入UI 框架即失去宿主编译资格、行为表失效）。

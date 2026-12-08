@@ -159,15 +159,13 @@ fn native_zip_roundtrip_model_direct() {
         "a1".to_string(),
         AttachmentMeta {
             name: "照片 1.jpg".to_string(),
-            mime: "image/jpeg".to_string(),
-        },
+            mime: "image/jpeg".to_string(), ..Default::default() },
     );
     attachments_meta.insert(
         "b2".to_string(),
         AttachmentMeta {
             name: String::new(),
-            mime: "application/pdf".to_string(),
-        },
+            mime: "application/pdf".to_string(), ..Default::default() },
     );
     let manifest = Manifest {
         version: 1,
@@ -215,15 +213,13 @@ fn old_form_manifest_channel_only() {
         "a1".to_string(),
         AttachmentMeta {
             name: "x.png".to_string(),
-            mime: "image/png".to_string(),
-        },
+            mime: "image/png".to_string(), ..Default::default() },
     );
     expected.insert(
         "b2".to_string(),
         AttachmentMeta {
             name: "y.pdf".to_string(),
-            mime: String::new(),
-        },
+            mime: String::new(), ..Default::default() },
     );
     assert_eq!(
         pkg.manifest,
@@ -339,6 +335,7 @@ fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
                     AttachmentMeta {
                         name: format!("{id}.bin"),
                         mime: "application/octet-stream".to_string(),
+                        ..Default::default()
                     },
                 )
             })
@@ -711,8 +708,7 @@ fn streaming_write_from_generated_source_roundtrips() {
         "gen-a".to_string(),
         AttachmentMeta {
             name: "gen-a.bin".to_string(),
-            mime: "application/octet-stream".to_string(),
-        },
+            mime: "application/octet-stream".to_string(), ..Default::default() },
     );
     let manifest = Manifest {
         version: 1,

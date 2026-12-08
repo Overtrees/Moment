@@ -386,6 +386,11 @@ void uniffi_moment_ffi_fn_method_momentlibrary_set_avatar(void*_Nonnull ptr, Rus
 void uniffi_moment_ffi_fn_method_momentlibrary_set_meta(void*_Nonnull ptr, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_STORE_ATTACHMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_STORE_ATTACHMENT
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_store_attachment(void*_Nonnull ptr, RustBuffer new_id, RustBuffer data, RustBuffer name, RustBuffer mime, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_UPSERT_MEMO_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_UPSERT_MEMO_JSON
 void uniffi_moment_ffi_fn_method_momentlibrary_upsert_memo_json(void*_Nonnull ptr, RustBuffer json, RustCallStatus *_Nonnull out_status
@@ -1318,6 +1323,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_META
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_META
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_STORE_ATTACHMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_STORE_ATTACHMENT
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(void
     
 );
 #endif

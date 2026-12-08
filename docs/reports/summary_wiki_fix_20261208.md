@@ -52,3 +52,7 @@ setext `===` 下划线置块边界，其后有序 N>1 成项
 - `verify_docs`：全绿（DOCS 索引重生成）。
 - Swift 本机仅 parse 级别（静态门），真编译待
   tree 出包。
+
+合流账：merge main `c8cb016`（ios_sync FFI 73），
+FFI 合计 74 项，文档/门禁计数冲突逐处改判 74，
+checksum 契约测合流后复跑绿。

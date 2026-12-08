@@ -1,29 +1,27 @@
 # verify_ios 分段 09：组 [142] 至 [168]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
 # 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
-echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 haystack 按版本缓存 + 命中集 Set 化——G-12 余量 / B-8）"
+echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：命中集 Set 化——G-12 余量 / B-8；haystack 缓存面 ios_sync 随补充扫描退役改判）"
 # PD142-1：命中集 Set 持有（声明单点 + 数组形
 #  零残留）——visibleMemos 成员判定回 O(1)。
-# PD142-2：haystack 缓存接入计算单点（段内经
-#  haystack(of:) 且直建调用零残留；静态构建器
-#  判据意图不变：内容变更必失效、无陈旧窗；
 CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
-HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBALL")
 if census @f "$LIBALL" '@Published var searchHits: Set<String>? = nil' =1F 'var searchHits: [String]?' =0F; then
   ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
 else
   bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
 fi
-if census @e CS142 "$CS142" 'haystack(of: m).contains(needle)' PF 'Self.searchHaystack(of:' =0F @f "$LIBALL" \
-   'static func searchHaystack(of memo: MemoItem)' =1F; then
-  ok "PD142-2 haystack 缓存接入计算单点（直建零残留 + 构建器单点）"
+# PD142-2/3 搜索拼装缓存退役零残留（ios_sync 改判，血统：
+# 原锁 haystack 缓存接入与按篇失效；补充扫描退役后计算单
+# 点只走 FFI core 单源，缓存/构建器/失效登记全退役）。
+if census @e CS142 "$CS142" 'lib.searchIdsJson(query: query)' PF 'haystack' =0F \
+   @f "$LIBALL" 'searchHaystack' =0F 'haystackCache' =0F 'noteSearch' =0F; then
+  ok "PD142-2 计算单点只走 FFI core 单源（Swift 拼装零残留）"
 else
-  bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
+  bad "PD142-2 计算单点漂移（拼装面回潮或 FFI 接线缺失）"
 fi
-if census @e HS142 "$HS142" 'if let cached = haystackCache[memo.id]' PF 'haystackCache = [:]' =0F @f \
-   "$LIBALL" 'haystackCache[id] = nil' =2F; then
-  ok "PD142-3 haystack 按篇失效（写点登记摘除 ×2 + 整表作废退役）"
+if census @f "$LIBALL" 'var lastSearchMs' =1F 'searchPathSuffix' P; then
+  ok "PD142-3 搜索耗时账单段在位（lastSearchMs/searchPathSuffix）"
 else
-  bad "PD142-3 haystack 失效形态漂移（陈旧窗或整表作废回潮）"
+  bad "PD142-3 搜索耗时账缺失"
 fi
 if census @f "$HOMEALL" 'var hits: Set<String>?' =1F; then
   ok "PD142-4 GroupsKey 命中分量 Set 化"
@@ -1934,19 +1932,22 @@ else
 fi
 echo
 echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll_perf §7 登记 D1/D2/D3，用户 2026-11-30 21:37 批准「都做」——D1 搜索未命中线性扫改候选验证（索引+增量收窄、结果逐值等价、全扫只留对照源）、D2 归组全量重装改两层增量（per-memo 桶事实缓存 + 组签名复用、MemoGroup 构造收口单点）、D3 冷启全量 parse 改分阶（排序前缀首段先行发布、余篇后台整量发布、代次顶替判定）；机制细节与等价论证见 docs/reports/fix_scroll_arch_debt.md；组号合流定号 [187]（本线自编 [183] 顺延），锁值/判据一字不动；置位沿革：置于旧 [116] 汇总门之前（门后在本地环境红下不可达，[162] 先例），文件尾汇总列全组）"
-# SD187-1 D1 候选验证在位 + 全扫退役出产品路径：computeSearchHitsFullScan 在 LIBRARY 恰 1（仅定义——
-# 产品路径任何一处接回全扫即计数变 2 红）、BSCEN 恰 1（场景等价电池对照调用）。
-if census @f "$LIBALL" 'SearchGramIndex' P 'supplementalCandidateIds' P 'ensureSearchIndex' P \
-   'computeSearchHitsFullScan' =1 @f "$BSCENALL" 'computeSearchHitsFullScan' =1; then
-  ok "SD187-1 搜索候选验证在位（索引+收窄）、全扫仅存对照源（LIBRARY 恰 1/BSCEN 恰 1）"
+# SD187-1 补充扫描退役零残留（ios_sync 改判，血统：原锁 D1
+# 候选验证索引在位+全扫对照源；core 双形态并集后 Swift 索
+# 引/候选/全扫/收窄全退役，命中真值只 FFI 一路）。
+if census @f "$LIBALL" 'SearchGramIndex' =0F 'supplementalCandidateIds' =0F \
+   'ensureSearchIndex' =0F 'computeSearchHitsFullScan' =0F 'searchNarrow' =0F \
+   @f "$BSCENALL" 'computeSearchHitsFullScan' =0F; then
+  ok "SD187-1 补充扫描退役零残留（索引/候选/全扫/收窄全退）"
 else
-  bad "SD187-1 搜索索引缺失或全扫回潮产品路径"
+  bad "SD187-1 补充扫描残留回潮"
 fi
-# SD187-2 D1 耗时/候选账记行面：search 三路记行均带 searchPathSuffix（fts/scan/candidates）。
-if census @f "$LIBALL" 'searchPathSuffix' P 'cand=' P 'lastSearchPath' P; then
-  ok "SD187-2 搜索路耗时与候选数记行在位（lastSearchPath/searchPathSuffix）"
+# SD187-2 搜索耗时记行面：search 三路记行带 searchPathSuffix
+# （fts 单段，scan/cand 账随机制退役）。
+if census @f "$LIBALL" 'searchPathSuffix' P 'lastSearchMs' P 'cand=' =0F; then
+  ok "SD187-2 搜索耗时记行在位（fts 单段）"
 else
-  bad "SD187-2 搜索耗时账缺失（未命中路成本将再度无判读面）"
+  bad "SD187-2 搜索耗时账缺失或旧账回潮"
 fi
 # SD187-3 D2 两层增量在位 + MemoGroup 构造收口：HOMEF 内 MemoGroup( 恰 1（仅 group() 复用构建点——
 # 任何直构绕过复用即计数变 2 红）。
@@ -1965,10 +1966,11 @@ else
   bad "SD187-4 冷启分阶缺失或 load 接线漂移"
 fi
 # SD187-5 场景三步在位（等价电池/增量步/分阶步的断言名逐一锁）。
-if census @f "$BSCENALL" 'search index equivalence (D1)' P 'search_equiv_all_needles' P \
-   'search_miss_candidates_zero' P 'incremental regroup (D2)' P 'regroup_pin_back_facts_miss_one' P \
+if census @f "$BSCENALL" 'search core single-source' P 'search_single_source_all_needles' P \
+   'search_miss_empty' P 'search freshness (SI)' P 'search_fresh_edit_hit' P \
+   'incremental regroup (D2)' P 'regroup_pin_back_facts_miss_one' P \
    'staged reload equivalence (D3)' P 'staged_final_equals_full_parse' P 'reloadStagedFromBridge' P; then
-  ok "SD187-5 场景三步在位（D1 等价电池/D2 增量步/D3 分阶等价步）"
+  ok "SD187-5 场景步在位（搜索单源/新鲜度步/D2 增量步/D3 分阶等价步，ios_sync 改判）"
 else
   bad "SD187-5 场景三步缺失（机制无真机判读面）"
 fi

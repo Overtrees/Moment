@@ -125,6 +125,16 @@ final class UITestDriver {
                 steps: UITestScenarioEditorSession
                     .steps),
             UITestScenarioDef(
+                name: "attach_store",
+                fixture: .blocks,
+                grades: grades(
+                    "ios_sync 附件入店漏斗："
+                    + "12MiB 界拒绝、内容去重"
+                    + "复用、异名各存的状态转移；"
+                    + "徽章呈现不在证据面。"),
+                steps: UITestScenarioAttachStore
+                    .steps),
+            UITestScenarioDef(
                 name: "md_dual_state_cycles",
                 fixture: .blocks,
                 grades: grades(

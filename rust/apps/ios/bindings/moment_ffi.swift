@@ -704,6 +704,19 @@ public protocol MomentLibraryProtocol : AnyObject {
     func setMeta(key: String, value: String) throws 
     
     /**
+     * 附件入店漏斗（ios_sync 双端同规，策略单
+     * 源 core::attach）：超大拒绝（>12MiB）→ 内
+     * 容去重（同 hash/size/name/type 回读复核复
+     * 用既有 fid）→ 新存 + manifest 登记指纹。
+     * 原生新增入口恒经本口；put_attachment 直写
+     * 面保留给导入/种子既有 fid 落位。返回结局
+     * 行：`new:<fid>` / `reused:<fid>` /
+     * `too_large`（拒绝非错误、库零改动，Swift
+     * 据此投 attach.too_large 用户面）。
+     */
+    func storeAttachment(newId: String, data: Data, name: String, mime: String) throws  -> String
+    
+    /**
      * 写入一篇备忘（JSON 为 core 模型形，须已归一——原生
      * 写入方自产规范形；存量旧形走导入通道归一）。
      */
@@ -1094,6 +1107,28 @@ open func setMeta(key: String, value: String)throws  {try rustCallWithError(FfiC
         FfiConverterString.lower(value),$0
     )
 }
+}
+    
+    /**
+     * 附件入店漏斗（ios_sync 双端同规，策略单
+     * 源 core::attach）：超大拒绝（>12MiB）→ 内
+     * 容去重（同 hash/size/name/type 回读复核复
+     * 用既有 fid）→ 新存 + manifest 登记指纹。
+     * 原生新增入口恒经本口；put_attachment 直写
+     * 面保留给导入/种子既有 fid 落位。返回结局
+     * 行：`new:<fid>` / `reused:<fid>` /
+     * `too_large`（拒绝非错误、库零改动，Swift
+     * 据此投 attach.too_large 用户面）。
+     */
+open func storeAttachment(newId: String, data: Data, name: String, mime: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_store_attachment(self.uniffiClonePointer(),
+        FfiConverterString.lower(newId),
+        FfiConverterData.lower(data),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(mime),$0
+    )
+})
 }
     
     /**
@@ -2233,6 +2268,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_meta() != 6558) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 22771) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {

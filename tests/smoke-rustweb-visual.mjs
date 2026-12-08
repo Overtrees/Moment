@@ -2,6 +2,7 @@
 // 各段原文整段包为 async 函数顺序执行，断言零删、判据不变；
 // 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
@@ -200,9 +201,11 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const ctx = await browser.newContext({
   viewport: { width: 393, height: 852 }, deviceScaleFactor: 3,
@@ -308,8 +311,8 @@ ok('③ 负对照弧拟合 ≈28±3px', fitO !== null && Math.abs(fitO - 28) <= 
 
 await browser.close();
 server.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAIL`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 

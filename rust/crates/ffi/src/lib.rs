@@ -209,6 +209,41 @@ impl MomentLibrary {
         Ok(())
     }
 
+    /// 附件入店漏斗（ios_sync 双端同规，策略单
+    /// 源 core::attach）：超大拒绝（>12MiB）→ 内
+    /// 容去重（同 hash/size/name/type 回读复核复
+    /// 用既有 fid）→ 新存 + manifest 登记指纹。
+    /// 原生新增入口恒经本口；put_attachment 直写
+    /// 面保留给导入/种子既有 fid 落位。返回结局
+    /// 行：`new:<fid>` / `reused:<fid>` /
+    /// `too_large`（拒绝非错误、库零改动，Swift
+    /// 据此投 attach.too_large 用户面）。
+    pub fn store_attachment(
+        &self,
+        new_id: String,
+        data: Vec<u8>,
+        name: String,
+        mime: String,
+    ) -> Result<String, FfiError> {
+        use moment_storage::StoreAttachmentOutcome;
+        let store = self.lock_store();
+        Ok(
+            match store.store_attachment(
+                &new_id, &data, &name, &mime,
+            )? {
+                StoreAttachmentOutcome::New(fid) => {
+                    format!("new:{fid}")
+                }
+                StoreAttachmentOutcome::Reused(fid) => {
+                    format!("reused:{fid}")
+                }
+                StoreAttachmentOutcome::TooLarge => {
+                    "too_large".to_string()
+                }
+            },
+        )
+    }
+
     /// 附件清单文件名表（fid → name）的 JSON 对象：
     /// 图片页标题等查名入口（Web 清单口径）。
     pub fn attachment_names_json(&self) -> Result<String, FfiError> {
@@ -2104,6 +2139,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 39728);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(), 6558);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(), 22771);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 63050);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);

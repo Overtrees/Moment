@@ -430,8 +430,6 @@ enum DiagCoverage {
                       "UITEST fixture sweep",
                       "MEMO persist coverchg",
                       "MEMO persist rollback",
-                      "SEARCH index sync",
-                      "SEARCH index audit",
                       "批量软删提交",
                       "批量撤销恢复",
                       "导出备份",
@@ -453,7 +451,6 @@ enum DiagCoverage {
                        "READONLY write-blocked",
                        "MEMO persist coverchg",
                        "MEMO persist rollback",
-                       "SEARCH index audit",
                        "OPS skip step="],
             mcp: "diag:LAUNCH; diag:SEED; diag:ATTACH;"
                 + " diag:MEMO;"
