@@ -184,7 +184,15 @@ final class RunCoordinator: NSObject,
         else { return }
         let rect = tv.convert(
             tv.caretRect(for: end), to: nil)
-        if rect.maxY > 0 {
+        // 同值不发布（fix_ios_panel129_freeze）：
+        // caretWinBottom 为 @Published，updateUIView
+        // 内无条件写同值会自激 body 环（发布→重渲
+        // →再投递→再发布，pending 的 async 清除
+        // 被更新环饿死，整页卡死实证：面板点项/
+        // 选中条/空笔记同机制）。量测通道只在真
+        // 变化时发布。
+        if rect.maxY > 0,
+           abs(rect.maxY - ed.caretWinBottom) > 0.5 {
             ed.caretWinBottom = rect.maxY
         }
     }
@@ -720,9 +728,17 @@ final class RunCoordinator: NSObject,
         // 选区起点块 + 非零选区位单点回写（块
         // 面 TextCoordinator 同点同式）。
         if tv.markedTextRange == nil, let caret {
-            ed.liveSelBlockId = caret.block.id
-            ed.liveSelHasRange =
-                tv.selectedRange.length > 0
+            // 同值不发布（fix_ios_panel129_freeze
+            // 同机制）：选区回调在程序化落点/布局
+            // 轮内反复到达，无条件写 @Published
+            // 自激 body 环。
+            if ed.liveSelBlockId != caret.block.id {
+                ed.liveSelBlockId = caret.block.id
+            }
+            let hasRange = tv.selectedRange.length > 0
+            if ed.liveSelHasRange != hasRange {
+                ed.liveSelHasRange = hasRange
+            }
         }
         // 面板在位即刷（块面同口径）：属光标段重
         // 判 token、属他段焦点转移整关（旧门限本

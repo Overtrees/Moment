@@ -497,9 +497,16 @@ extension BlockTextView {
             // （游程面 RunCoordinator 同点同式）。
             if tv.markedTextRange == nil,
                let ed = parent.editor {
-                ed.liveSelBlockId = parent.block.id
-                ed.liveSelHasRange =
+                // 同值不发布（fix_ios_panel129_
+                // freeze，游程面同式）。
+                if ed.liveSelBlockId != parent.block.id {
+                    ed.liveSelBlockId = parent.block.id
+                }
+                let hasRange =
                     tv.selectedRange.length > 0
+                if ed.liveSelHasRange != hasRange {
+                    ed.liveSelHasRange = hasRange
+                }
             }
             // 选区行跨度记行（fix_editor_
             // crossline_selection）：恒记（判读面

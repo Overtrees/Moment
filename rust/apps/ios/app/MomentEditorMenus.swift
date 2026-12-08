@@ -234,12 +234,26 @@ extension EditorView {
             // （模拟器量测：面板底延至键盘下）。
             let visBottom = ui.kbVisible
                 ? viewH - ui.kbHeight : viewH
-            let flipped = belowTop + hRaw > visBottom - 12
-            let panelTop = flipped
-                ? max(12, anchorTop - 10 - hRaw) : belowTop
+            // 动态锚输入行 + 高度随可用空间（用户
+            // 2026-12-08 裁定：胶囊面板参考 / 面板
+            // 锚法，保障输入行可视）：优先落在输入
+            // 行下方，高度收缩至行底与键盘顶之间
+            // 的可用空间（不再因 320 满高放不下整
+            // 体上翻到太靠上、盖住上文）；下方可用
+            // 高 < 160 且上方更宽裕才上翻，上翻高
+            // 同样随上方空间收缩、底边贴输入行顶
+            // 上 10。输入行恒在面板外可视。
+            let belowSpace = visBottom - 12 - belowTop
+            let aboveSpace = anchorTop - 10 - 12
+            let flipped = belowSpace < 160
+                && aboveSpace > belowSpace
             let maxH = flipped
-                ? min(320, max(anchorTop - 10 - 12, 120))
-                : min(320, visBottom - panelTop - 16)
+                ? min(320, max(aboveSpace, 120))
+                : min(320, max(belowSpace, 120))
+            let panelTop = flipped
+                ? max(12, anchorTop - 10
+                    - min(hRaw, maxH))
+                : belowTop
             let h = max(min(hRaw, maxH), 0)
             Group {
                 if editor.linkFormBlockId != nil {
@@ -735,6 +749,19 @@ extension EditorView {
                     Spacer()
                     Group {
                         if editor.liveSelHasRange {
+                            // 选中态工具栏整体居中、固
+                            // 定显示 4 个控件、其余横滑
+                            // 同样固定 4 个（用户
+                            // 2026-12-08 裁定）：单控件
+                            // 定宽 = 可用宽四等分（封顶
+                            // 96），容器宽恒 4 控件 +
+                            // 3 间距并居中，第五个起横
+                            // 向滚动进入同一 4 槽位。
+                            let slotW = min(
+                                96,
+                                max(64,
+                                    (ui.viewW - 20 - 18)
+                                        / 4))
                             ScrollView(.horizontal,
                                        showsIndicators:
                                         false) {
@@ -758,6 +785,8 @@ extension EditorView {
                                                         cmd.icon)
                                                 Text(cmd
                                                     .title)
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.8)
                                             }
                                             .font(FontFactory
                                                 .font(
@@ -771,6 +800,7 @@ extension EditorView {
                                             .padding(
                                                 .vertical,
                                                 6)
+                                            .frame(width: slotW)
                                             .glassControl(
                                                 radius:
                                                     Radius.pill)
@@ -780,10 +810,16 @@ extension EditorView {
                                     }
                                 }
                                 .padding(.horizontal,
-                                         10)
+                                         0)
                             }
+                            .frame(width: slotW * 4 + 18)
+                            .frame(maxWidth: .infinity)
                         } else {
+                            // 胶囊按钮居中（用户
+                            // 2026-12-08 裁定：左侧改
+                            // 居中）。
                             HStack(spacing: 0) {
+                                Spacer()
                                 Button {
                                     editor
                                         .openSlashBrowse()
