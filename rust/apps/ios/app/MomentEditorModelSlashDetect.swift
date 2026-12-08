@@ -17,9 +17,26 @@ extension EditorModel {
                      selUTF16: NSRange,
                      caretX: CGFloat? = nil,
                      caretLineTop: CGFloat? = nil,
-                     caretLineBottom: CGFloat? = nil) {
+                     caretLineBottom: CGFloat? = nil,
+                     selectionOnly: Bool = false) {
         if let caretLineBottom {
             caretWinBottom = caretLineBottom
+        }
+        // 纯选区移动（点按他段/方向键跨段）且会话
+        // 属他块 = 焦点已转移：整关不接管——audit/
+        // mdios 的跨块关闭只接在文本变更路（打字
+        // 移块），选区路两协调器旧门恒以「会话属
+        // 本块」限定刷新，点他段永不达本判定、面
+        // 板跨块残留且点项仍在原段执行（模拟器
+        // 复现）。选区路不做 token 接管：光标恰落
+        // 他段既有 / 之后也不续开（焦点转移即关
+        // 口径）；打字路（selectionOnly=false）照
+        // 旧接管/关闭判定。
+        if selectionOnly, let open = slashBlockId,
+           open != block.id {
+            invalidateSlashSession(
+                reason: "focusMovedBlock")
+            return
         }
         // 浏览模式（入口③）：面板无 token 开启时
         // 触发块跳过 token 重判（打字不关面板、
@@ -106,9 +123,21 @@ extension EditorModel {
             tok.removeFirst()
         }
         let tokLow = tok.lowercased()
+        // 链接字面内斜杠同抑制（⑤根治）：插入的
+        // [文](https://…) 中 token 自空白起为
+        // 「文](https://」——不以 http 开头、旧抑
+        // 制漏判，链接插入后打字即以 URL 内 '/'
+        // 重开面板（No matching commands 残留、
+        // 打字续写恒命中）。判据扩为 token 内含
+        // 「](」链接目标开界或内嵌 scheme「://」
+        // （含相对目标 ](a/b) 形）：该斜杠属链接
+        // 目标/URL 本体、非命令触发。真命令
+        // token（/query）不含此二形、不受影响。
         if tokLow.hasPrefix("http://")
             || tokLow.hasPrefix("https://")
-            || tokLow.hasPrefix("www.") {
+            || tokLow.hasPrefix("www.")
+            || tok.contains("](")
+            || tokLow.contains("://") {
             close("urlSuppress")
             return
         }
@@ -344,15 +373,17 @@ extension EditorModel {
         // 行内套用的选区保真（17:07 增补）：包裹
         // 后选区保持罩住原文——执行体按 token 路
         // 口径把落点收在原文之后，本入口按原文
-        // 区间重投（前缀位移按项计：高亮 ==、公
-        // 式 $、标签 # 各自的前缀长；标记型零位
-        // 移）。link 开表单不入此面。
-        let wrapPre: [String: Int] = [
-            "highlight": 2, "formula": 1,
-            "hashtag": 1, "bold": 0, "italic": 0,
-            "code": 0, "strikethrough": 0,
+        // 区间重投（前缀位移 = 规格 sourcePrefix
+        // 长，行内插入统一字面标记轮4同源）。
+        // link 开表单不入此面。
+        let wrapActs: Set<String> = [
+            "highlight", "formula", "hashtag",
+            "bold", "italic", "code",
+            "strikethrough",
         ]
-        if sel.len > 0, let pre = wrapPre[act] {
+        if sel.len > 0, wrapActs.contains(act) {
+            let pre = SlashCmds.spec(act)?
+                .sourcePrefix.count ?? 0
             pendingCaretOffset = sel.start + pre
             pendingSelectionLength = sel.len
         }

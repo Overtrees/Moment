@@ -124,10 +124,37 @@ enum MdRender {
         // 渲染（见 Marks.attributed 头注），串内显
         // 式前景才是真源。表格头调用点传
         // quoteTextUI 与其视图面同账。
-        Marks.withRhythm(
-            Marks.attributed(runs: runs(segs), base: base,
-                             baseColor: baseColor),
-            block: block)
+        let m = NSMutableAttributedString(
+            attributedString: Marks.withRhythm(
+                Marks.attributed(runs: runs(segs),
+                                 base: base,
+                                 baseColor: baseColor),
+                block: block))
+        // 正文 hashtag 蓝字（④根治）：预览面旧形
+        // 态只走 Marks 标记管线、字面派生族缺席
+        // ——MD 段内 #标签 渲染与正文同色同字重
+        // （模拟器实测），普通段经 InlineDerive.
+        // build 涂装而预览段不涂、两面分叉。现同
+        // 读 HashtagTagPaint 单点（资格守卫排除
+        // 代码/链接段，Web .mn-tag-text 同口径）；
+        // 显示层属性、数据零侵入。
+        if block.type != "codeBlock" {
+            let n = HashtagTagPaint.apply(
+                to: m, baseColor: baseColor)
+            if n > 0 {
+                // 预览涂装达位记行（与 EDIT hash-
+                // tag preview-kind 成链：改判行在
+                // 而本行缺失 = 预览呈现未达涂装
+                // 面）。同块只记一次（body 重演
+                // 热路径防刷账）。
+                DiagLog.shared.logOnce(
+                    "hashtag-preview-paint-"
+                    + block.id, .info,
+                    "EDIT hashtag preview-paint "
+                    + "\(block.id) n=\(n)")
+            }
+        }
+        return m
     }
 
     /// 组是否需要交互：含链接（点按）或行内公式

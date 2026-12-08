@@ -78,6 +78,17 @@ extension BlockTextView {
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil
+            // 焦点转移关斜杠面板（选区路的构造补
+            // 面）：他块开始编辑而会话属旧块即整
+            // 关——选区回调未必随落焦同拍（选区未
+            // 变时不发），只靠选区路仍有漏面；本块
+            // 会话（sheet 返回重焦等）不触。
+            if let ed = parent.editor,
+               let open = ed.slashBlockId,
+               open != parent.block.id {
+                ed.invalidateSlashSession(
+                    reason: "focusMovedBlock")
+            }
             // 焦点事件不记账（refactor_undo_
             // history_core）：旧形态在此压「会话
             // 锚」（撤销回到会话始），锚的产生频
@@ -354,7 +365,8 @@ extension BlockTextView {
         /// 间陈旧，其后点面板行/回车按旧区间删字——
         /// didChangeSelection 对在位块同路补刷后，移
         /// 开即关、移回重判，陈旧会话不复存在。
-        func refreshSlash(_ tv: UITextView) {
+        func refreshSlash(_ tv: UITextView,
+                          selectionOnly: Bool = false) {
             var caretX: CGFloat? = nil
             var caretLineTop: CGFloat? = nil
             var caretLineBottom: CGFloat? = nil
@@ -373,7 +385,8 @@ extension BlockTextView {
             parent.editor?.updateSlash(
                 for: parent.block, selUTF16: tv.selectedRange,
                 caretX: caretX, caretLineTop: caretLineTop,
-                caretLineBottom: caretLineBottom)
+                caretLineBottom: caretLineBottom,
+                selectionOnly: selectionOnly)
         }
 
         func textViewDidChange(_ tv: UITextView) {
@@ -414,45 +427,45 @@ extension BlockTextView {
             parent.block.text = tv.text
             parent.onChange()
             refreshSlash(tv)
-            // 组字提交成形触发（fix_hashtag_
-            // fullchain_20261204，IME 面定因见报
-            // 告）：IME 回车被组字提交消费、不达
-            // shouldChange 的拆块支（其 marked
-            // 守卫恒放行），提交后块仍为第一响应
-            // 者——既有两成形面（reloadContent
-            // 重建 / updateUIView 非编辑态刷新）
-            // 皆不覆盖此拍，标签在中文输入下恒
-            // 不成形（非 IME 回车拆块则同拍成
-            // 形，两路不对称）。本触发补齐该拍：
-            // 全量同步后对活 textStorage 做一次
-            // 涂装刷新——纯属性写（文本/runs 零
-            // 触、Marks.runs 回读不消费此二键、
-            // 数据零侵入不变）、段集未变恒空转
-            // （refresh 返回 nil、无标签提交零
-            // 记行零扰动）；组字取消同路收敛
-            // （终态文本无标签即空转）。成形发
-            // 生记行 EDIT hashtag commit-form，
-            // 与 form/tags 两面成三面判读。
-            if commitTransition,
-               parent.block.type != "codeBlock" {
+            // 字面派生重涂（轮4统一，与游程面同
+            // 点）：行内标记内文/标签蓝/高亮底键
+            // 入同拍对账恒涂——旧单块面 didChange
+            // 无 repaint，种子替换后样式/标签蓝
+            // 只等重建或组字提交拍。组字提交拍记
+            // 行名保留 commit-form（桥景判读），
+            // 直打拍记 derive；段集未变恒空转。
+            if parent.block.type != "codeBlock" {
                 let baseColor = BlockTextView
                     .baseColorUI(for: parent.block)
-                if let n = HashtagTagPaint.refresh(
+                let rp = InlineDerive.repaint(
                     storage: tv.textStorage,
-                    baseColor: baseColor) {
+                    range: NSRange(
+                        location: 0,
+                        length: tv.textStorage.length),
+                    block: parent.block)
+                if let n = rp.tags {
                     DiagLog.shared.log(.info,
-                        "EDIT hashtag commit-form "
-                        + "\(parent.block.id) n=\(n)")
-                    // 输入属性复位基准（与 reload-
-                    // Content 同口径、只在真成形
-                    // 时）：防紧随标签段后键入继承
-                    // 标签前景色（显示层残留、runs
-                    // 回读不消费前景、本复位只归
-                    // 视觉面）；未成形的提交不触输
-                    // 入属性（组字上下文零扰动）。
+                        commitTransition
+                            ? "EDIT hashtag commit-form "
+                                + "\(parent.block.id) n=\(n)"
+                            : "EDIT hashtag derive "
+                                + "\(parent.block.id) n=\(n)")
+                }
+                if rp.changed {
+                    // 输入属性按标记继承派生（Marks.
+                    // typingAttributes 单点）：派生
+                    // 涂装不入键入属性（防标签蓝续
+                    // 染），真标记续打恒保。
                     tv.typingAttributes = Marks
                         .typingAttributes(
-                            for: parent.block,
+                            in: tv.textStorage,
+                            selection: tv.selectedRange,
+                            segment: NSRange(
+                                location: 0,
+                                length: tv.textStorage
+                                    .length),
+                            block: parent.block,
+                            baseColor: baseColor,
                             paragraphStyle: Marks
                                 .rhythmStyle(
                                     for: parent.block))
@@ -461,6 +474,24 @@ extension BlockTextView {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            // 输入属性按标记继承派生（Marks.typing-
+            // Attributes 单点，轮3，与游程面同式）：
+            // 种子选中打字替换继承种子标记；旧形态
+            // 本面无选区派生、reloadContent 复位基
+            // 准后替换即丢标记。组字期不触。
+            if tv.markedTextRange == nil {
+                tv.typingAttributes = Marks
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: NSRange(
+                            location: 0,
+                            length: tv.textStorage.length),
+                        block: parent.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: parent.block))
+            }
             // 选区条分流源回写（MD 菜单入口②③）：
             // 选区所在块 + 非零选区位单点回写
             // （游程面 RunCoordinator 同点同式）。
@@ -477,13 +508,18 @@ extension BlockTextView {
             if tv.markedTextRange == nil {
                 noteSelSpan(tv)
             }
-            // 纯选区移动同路刷斜杠（A-2）：面板在位块
-            // 的 token 区间随光标重判；组字期不刷（与
-            // didChange 的组字守卫同口径）。
+            // 纯选区移动同路刷斜杠（A-2）：面板在位
+            // 即刷（不限会话属本块）——属本块 token
+            // 区间随光标重判，属他块 = 焦点转移整关
+            // （updateSlash selectionOnly 判定单
+            // 点）；旧门限本块使点他段永不达关闭判
+            // 定、面板跨块残留。面板不在位不刷：点
+            // 入既有 / 文本不自发开面板。组字期不刷
+            // （与 didChange 的组字守卫同口径）。
             if tv.markedTextRange == nil,
                let ed = parent.editor,
-               ed.slashBlockId == parent.block.id {
-                refreshSlash(tv)
+               ed.slashBlockId != nil {
+                refreshSlash(tv, selectionOnly: true)
             }
         }
 

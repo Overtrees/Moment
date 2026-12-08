@@ -1423,8 +1423,10 @@ if ff.count("static func boldVariant(of font: UIFont)") != 1:
 if "UIFont.Weight.bold" not in ff:
     problems.append("boldVariant weight literal missing in factory")
 mk = texts.get("MomentMarks.swift", "")
-if mk.count(".boldVariant(of:") != 1:
-    problems.append("Marks boldVariant consumption != 1")
+# 2026-12-08 改判：高亮渲染不加粗，Marks 内
+# boldVariant 消费归零（工厂定义单点不变）。
+if mk.count(".boldVariant(of:") != 0:
+    problems.append("Marks boldVariant consumption != 0")
 if "mono: Bool = false" not in ff or "mono: mono" not in ff:
     problems.append("factory font mono exit missing")
 bs = texts.get("MomentBridgeSettings.swift", "")

@@ -401,11 +401,11 @@ else
 fi
 # DM45-3 正文显式前景（核心机制）：Marks.attributed与 MdRender.attributed 各带 baseColor
 # 形参（同签名恒 2 处）、普通 run 恒带 .foregroundColor:baseColor；BlockTextView.baseColorUI
-# 单点定义且不增棘轮存量）。
-# 改判（2026-12-08）：普通 run 前景腿随 Marks.attributed 落 MARKS（ETEXT 面只
-# 剩 baseColorUI 定义与喂点），锁改指实际落位、行为不变。
+# 单点定义且不增棘轮存量）。改判（2026-12-08 轮3标记继承）：键入属性前景喂点由
+# reloadContent 字典字面改 Marks.typingAttributes 派生单点（baseColor 入参同喂、
+# Marks 内 .foregroundColor: baseColor 在位），ETEXTALL 锚随机制改指派生消费点。
 if census @+ =2 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
-   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.quoteTextUI' P; then
+   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.quoteTextUI' P; then
   ok "DM45-3 编辑/MD 两构建器显式基准色 + baseColorUI 单点"
 else
   bad "DM45-3 正文显式前景机制缺失（深色下正文将恒黑）"

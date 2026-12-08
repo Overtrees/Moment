@@ -6,14 +6,15 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     // ── MD 预览（E16 接线；解析走 core 同一解析器） ──
-    /// 段落的 MD 分类（FFI md_classify；仅 paragraph
-    /// 入判据，结果按文本缓存）。
+    /// 段落 MD 分类：FFI 经有效分类单点 effectiveMdKind
+    /// （Hashtag 文件，含标签段改判 rich 失焦转预览）；
+    /// 仅 paragraph 入判据，缓存即有效分类。
     func mdKind(for block: BlockState) -> String {
         guard block.type == "paragraph" else { return "none" }
-        if block.mdCacheText == block.text {
-            return block.mdCacheKind
-        }
-        let kind = mdClassify(text: block.text)
+        if block.mdCacheText == block.text { return block.mdCacheKind }
+        let kind = Self.effectiveMdKind(
+            ffiKind: mdClassify(text: block.text),
+            text: block.text, blockId: block.id).kind
         // 文本已变：先经失效单点作废旧解析树（清树与
         // 复位 done 同点，fix_md_cache_stale），再回
         // 填新文本与分类。漏复位 done 时，其后 mdBlocks
@@ -228,7 +229,40 @@ extension EditorModel {
     /// 态粘 URL 仍被成卡改写源码。
     func pasteStaysLiteral(_ block: BlockState)
         -> Bool {
-        block.type == "codeBlock" || isMdEditing(block)
+        if block.type == "codeBlock"
+            || isMdEditing(block) {
+            return true
+        }
+        // 空骨架形补面：刚 forge 的空代码围栏
+        // （```\n\n```）/空标题/短引用被分类层
+        // 空内容 guard（core C-23 等）判 none，
+        // isMdEditing 恒假——多行粘贴落 insert-
+        // Lines 拆块支，首行留骨架内、余行拆出
+        // 成独立块（模拟器实测）。骨架形（每非
+        // 空行皆带骨架前缀）∧ 编辑会话即字面：
+        // 粘贴内容是往骨架里填正文、非新段落。
+        // 不放宽 isMdEditing 本体（回车/预览分
+        // 型面不随粘贴面漂移）。
+        return block.type == "paragraph"
+            && mdSessionState(for: block) == .editing
+            && Self.mdSkeletonShaped(block.text)
+    }
+
+    /// 骨架形判定：非空行逐行带骨架前缀
+    /// （mdSkeletonRanges 同源 skeletonPrefix-
+    /// Len）且至少一行——空围栏/空标题/空列表
+    /// 项/短引用等 forge 待填形态；正文行混入
+    /// 即非骨架形（分类面接管）。
+    static func mdSkeletonShaped(_ text: String)
+        -> Bool {
+        let lines = text.components(
+            separatedBy: "\n").filter {
+                !$0.trimmingCharacters(
+                    in: .whitespaces).isEmpty
+            }
+        return !lines.isEmpty && lines.allSatisfy {
+            skeletonPrefixLen($0) != nil
+        }
     }
 
     /// 活选区长读面（字符口径，MD 回车删选区
@@ -674,16 +708,101 @@ extension EditorModel {
         return nil
     }
 
-    /// 编辑态骨架弱化区间（§5.3 骨架 + 17:07
-    /// 增补「骨架符号弱化呈现」）：按行派生骨
-    /// 架前缀的 UTF16 区间——标题 # 前缀、引
-    /// 用 > 前缀（标注首行含 [!…] 标记整段）、
-    /// 列表标记（- / - [ ] / 数字.）、围栏行与
-    /// $$ 行整行。纯文本派生、无状态：用户删
-    /// 改骨架字符后区间随文本重算（派生保护
-    /// §5.4 同源）；呈现面（reloadContent）只
-    /// 写属性（前景色 + 字号），Marks.runs 回
-    /// 读不消费此二面、数据零侵入。
+    /// 行内标记跨度（定界符 + 内文，UTF16）：
+    /// 骨架弱化与 InlineDerive 内文涂装共读
+    /// 本扫描单点，不另立第二份文法。
+    struct InlineMarkSpan: Equatable {
+        var kind: String; var full: NSRange
+        var inner: NSRange
+    }
+
+    /// 全文行内标记跨度：逐行扫描，围栏/$$ 块
+    /// 内跳过；成对（长者优先）且内容非空、
+    /// 首尾非空白才成对，散星不成标记。
+    static func inlineMarkSpans(_ text: String)
+        -> [InlineMarkSpan] {
+        var out: [InlineMarkSpan] = []
+        var offset = 0; var inFence = false
+        var mathBlockOpen = false
+        for line in text.components(separatedBy: "\n") {
+            let len = (line as NSString).length
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```")
+                || trimmed.hasPrefix("~~~") {
+                inFence.toggle()
+            } else if trimmed == "$$" {
+                mathBlockOpen.toggle()
+            } else if !inFence && !mathBlockOpen {
+                out += Self.inlineMarkSpans(line, lineOffset: offset)
+            }
+            offset += len + 1
+        }
+        return out
+    }
+
+    static func inlineMarkSpans(
+        _ line: String, lineOffset: Int
+    ) -> [InlineMarkSpan] {
+        let delims: [(String, String)] = [
+            ("**", "bold"), ("~~", "strikethrough"),
+            ("==", "highlight"), ("*", "italic"),
+            ("`", "code"), ("$", "formula"),
+        ]
+        let cs = Array(line)
+        func utf16Len(_ r: Range<Int>) -> Int {
+            (String(cs[r]) as NSString).length
+        }
+        var out: [InlineMarkSpan] = []
+        var i = 0
+        while i < cs.count {
+            var matched = false
+            for (d, kind) in delims {
+                let dc = Array(d)
+                guard i + dc.count <= cs.count,
+                      Array(cs[i..<(i + dc.count)])
+                        == dc
+                else { continue }
+                if d == "$", i + 1 < cs.count,
+                   cs[i + 1] == "$" { continue }
+                // 闭合：内容不含定界符首字
+                // （looks_like_markdown 同规）。
+                var j = i + dc.count
+                var close: Int? = nil
+                while j + dc.count <= cs.count {
+                    if Array(cs[j..<(j + dc.count)])
+                        == dc {
+                        if j > i + dc.count,
+                           !cs[i + dc.count].isWhitespace,
+                           !cs[j - 1].isWhitespace {
+                            close = j
+                        }
+                        break
+                    }
+                    if cs[j] == dc[0] { break }
+                    j += 1
+                }
+                guard let c = close else { continue }
+                let fl = lineOffset + utf16Len(0..<i)
+                let il = lineOffset + utf16Len(0..<(i + dc.count))
+                let ie = lineOffset + utf16Len(0..<c)
+                let fe = lineOffset + utf16Len(0..<(c + dc.count))
+                out.append(InlineMarkSpan(kind: kind,
+                    full: NSRange(location: fl, length: fe - fl),
+                    inner: NSRange(location: il, length: ie - il)))
+                i = c + dc.count
+                matched = true
+                break
+            }
+            if !matched { i += 1 }
+        }
+        return out
+    }
+
+    /// 编辑态骨架弱化区间：行首骨架前缀 +
+    /// 行内标记定界符（inlineMarkSpans 单点
+    /// 派生 full 减 inner，与内文涂装同文法）。
+    /// 纯文本派生、随文本重算；呈现只写属性，
+    /// Marks.runs 回读不消费、数据零侵入。
     static func mdSkeletonRanges(_ text: String)
         -> [NSRange] {
         var out: [NSRange] = []
@@ -699,12 +818,27 @@ extension EditorModel {
             }
             offset += len + 1
         }
-        return out
+        for span in inlineMarkSpans(text) {
+            out.append(NSRange(
+                location: span.full.location,
+                length: span.inner.location
+                    - span.full.location))
+            let innerEnd = span.inner.location
+                + span.inner.length
+            out.append(NSRange(
+                location: innerEnd,
+                length: span.full.location
+                    + span.full.length - innerEnd))
+        }
+        // 位置序归一（repaint 旧段枚举同序对账）。
+        return out.sorted { $0.location < $1.location }
     }
 
     /// 单行骨架前缀长（UTF16）：整行骨架（围
-    /// 栏/$$）回整行长；无骨架回 nil。
-    private static func skeletonPrefixLen(
+    /// 栏/$$）回整行长；无骨架回 nil。正文样
+    /// 式区间派生（InlineDerive.mdBodyPaints）
+    /// 同读本点、不另写第二份前缀规则。
+    static func skeletonPrefixLen(
         _ line: String) -> Int? {
         let ns = line as NSString
         if line.hasPrefix("```")

@@ -347,10 +347,11 @@ final class RunDecorFragment:
     /// 列表标记绘制（段面饰）：标记文右对齐于
     /// 标记带（宽 20、.callout 缩放，与 List-
     /// BlockView 的 markerW 同源）、纵向 = 首行
-    /// 顶 + 3（ListBlockView marker 几何逐值：
-    /// 字号 16 常规 .callout 缩放、textMain）。
-    /// 只由段首所在片段调用（drawDecor 的
-    /// isFirst 守卫）。
+    /// 顶 + 基线偏移（Marks.listMarkerTopOffset
+    /// 单点、与预览/单块列表同式：行高倍数放
+    /// 大使正文基线下移、标记随之；字号 16 常
+    /// 规 .callout 缩放、textMain）。只由段首
+    /// 所在片段调用（drawDecor 的 isFirst 守卫）。
     private func drawMarker(
         decor: RunDecorContext, idx: Int,
         firstLine: CGRect, dx: CGFloat, dy: CGFloat,
@@ -373,7 +374,10 @@ final class RunDecorFragment:
             20, style: .callout)
         let rect = CGRect(
             x: band - w + dx,
-            y: firstLine.minY + 3 + dy,
+            y: firstLine.minY + dy + Marks
+                .listMarkerTopOffset(
+                    font: font,
+                    block: decor.segments[idx].block),
             width: w, height: font.lineHeight)
         s.draw(in: rect)
     }

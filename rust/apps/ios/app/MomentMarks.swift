@@ -75,19 +75,25 @@ enum Marks {
     /// withRhythm 与游程面 RunStyle 共用本表，不另
     /// 立第二份数字（文本层原生化重构 S1 提取，行
     /// 为等价——withRhythm 本体改走本单点）。
-    static func rhythmStyle(for block: BlockState)
-        -> NSMutableParagraphStyle {
-        let ps = NSMutableParagraphStyle()
+    /// 行高倍数单点（rhythmStyle 与列表标记纵
+    /// 向对齐共读，不另立第二份数字）。
+    static func rhythmMultiple(for block: BlockState)
+        -> CGFloat {
         switch block.type {
         case "heading":
             // H1 行高 1.2、余 1.28（线 1 #5）。
-            ps.lineHeightMultiple = block.level <= 1
-                ? 1.2 : 1.28
-        case "quote": ps.lineHeightMultiple = 1.6
-        case "callout": ps.lineHeightMultiple = 1.65
-        case "codeBlock": ps.lineHeightMultiple = 1.6
-        default: ps.lineHeightMultiple = 1.75
+            return block.level <= 1 ? 1.2 : 1.28
+        case "quote": return 1.6
+        case "callout": return 1.65
+        case "codeBlock": return 1.6
+        default: return 1.75
         }
+    }
+
+    static func rhythmStyle(for block: BlockState)
+        -> NSMutableParagraphStyle {
+        let ps = NSMutableParagraphStyle()
+        ps.lineHeightMultiple = rhythmMultiple(for: block)
         return ps
     }
 
@@ -106,6 +112,26 @@ enum Marks {
          .foregroundColor:
             BlockTextView.baseColorUI(for: block),
          .paragraphStyle: paragraphStyle]
+    }
+
+    /// 列表标记（• / N.）纵向偏移单点：正文行
+    /// 盒经 lineHeightMultiple 放大，TextKit 把
+    /// 放大出的整行高差（lineHeight ×（倍数 −
+    /// 1））全量加在基线之上，标记 Text/绘制按
+    /// 自然行高顶对齐恒偏高——偏移取该行高差
+    /// 使标记基线与首行正文基线同高。旧式以
+    /// ascender 代 lineHeight 推导量不足：Revyl
+    /// 复测（0.9.129-fix1）标记 y235 h19 vs
+    /// 文字 y224 h33、底部差 3pt，恰为
+    /// (lineHeight − ascender) × 0.75 的量级；
+    /// 改 lineHeight 后三面同增约 3pt 对齐。
+    /// 承载 inset 由消费面另加。预览/单块列表/
+    /// 游程面饰三面共读本式，旧定值（0/3/3）
+    /// 与 ascender 式退役。
+    static func listMarkerTopOffset(
+        font: UIFont, block: BlockState) -> CGFloat {
+        font.lineHeight
+            * (rhythmMultiple(for: block) - 1)
     }
 
     /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
@@ -240,22 +266,18 @@ enum Marks {
                 attrs[.backgroundColor] = inlineCodeBg
             }
             if r["highlight"] as? Bool ?? false {
-                // 高亮（Web .moment-highlight）：底
-                // --fill-highlight + 字重 600。padding
-                // 0.28em/radius 4 在 NSAttributedString
-                // 无对应面（行内代码同例，登记近似）；
-                // 字重以 weight trait 重建（与 bold
-                // 叠加时 bold 轨优先，不再覆写）。
+                // 高亮：只加 --fill-highlight 底、不
+                // 改字重（2026-12-08 模拟器清单裁定：
+                // 渲染后被加粗为缺陷——旧形态以
+                // boldVariant 兑现 Web .moment-
+                // highlight 的 font-weight:bold，
+                // 且回读 runs(from:) 会把涂装粗体
+                // 误判 bold 入数据；现字重恒随正文/
+                // 真 bold 标记，高亮本身零字重）。
+                // padding 0.28em/radius 4 在
+                // NSAttributedString 无对应面（行内
+                // 代码同例，登记近似）。
                 attrs[.backgroundColor] = T.fillHighlightUI
-                if !(r["bold"] as? Bool ?? false) {
-                    // 粗体变体构造经工厂单点
-                    // （refactor_bold_single_source：
-                    // 原 descriptor 直造迁
-                    // FontFactory.boldVariant）。
-                    let f = attrs[.font] as? UIFont ?? base
-                    attrs[.font] = FontFactory
-                        .boldVariant(of: f)
-                }
             }
             if r["underline"] as? Bool ?? false {
                 attrs[.underlineStyle] = NSUnderlineStyle
@@ -368,7 +390,17 @@ enum Marks {
             var r: [String: Any] = ["text": t]
             if let f = attrs[.font] as? UIFont {
                 let traits = f.fontDescriptor.symbolicTraits
-                if traits.contains(.traitBold)
+                // MD 正文涂装粗体扣除（混合渲染）：
+                // 标题正文显示粗体由 InlineDerive
+                // 涂装、标记值带原粗体位——回读认
+                // 原位，涂装不入数据、真粗体不丢
+                // （与标题块 base 粗体扣除同理）。
+                if let tag = attrs[.momentMdBody]
+                    as? String {
+                    if tag.hasSuffix("|1") {
+                        r["bold"] = true
+                    }
+                } else if traits.contains(.traitBold)
                     && !baseTraits.contains(.traitBold) {
                     r["bold"] = true
                 }
@@ -397,6 +429,96 @@ enum Marks {
             }
             out.append(r)
         }
+        return out
+    }
+
+    /// 键入属性派生单点（行内标记继承，轮3根
+    /// 治）：新键入/替换文字的标记恒继承被替换
+    /// 选区（种子选中打字替换）或光标前字符
+    /// （替换后续打）的 runs 标记——Web 普通段
+    /// 以元素包裹种子（<b>文字</b> 选中），打
+    /// 字在元素内替换天然继承；原生等价物是
+    /// typingAttributes 携标记。旧形态各面在选
+    /// 区变更/重载/重涂后把 typingAttributes
+    /// 复位为段基准（普通字重），种子一替换
+    /// Bold/Italic/Strikethrough/Code 标记全
+    /// 丢、渲染皆普通（Revyl 复测实证）；MD
+    /// 源码态与 Highlight/Formula 走字面标记
+    /// 不经本面、恒不受影响（双态载体不变）。
+    /// 采样：非空选区取选区首字（种子本体），
+    /// 折叠光标取段内前一字、段首取首字，空段
+    /// 回段基准；采样钳在 segment 内（游程面
+    /// 传段区间、单块面传整串），跨段基准字体
+    /// 不串。标记判定与回读同源：采样字经
+    /// runs(from:) 解标记（标题基准粗体扣除、
+    /// MD 正文涂装原粗体位、完成态删除线抑制
+    /// 同规），再经 attributed(runs:) 重建属
+    /// 性——派生涂装（骨架弱化色/字号、hashtag
+    /// 蓝、高亮底）不入键入属性，字面派生族由
+    /// repaint 按新文本重涂。代码块整段等宽是
+    /// 段基准而非行内 code 标记，恒回基准防
+    /// 0.85em 二次缩小。继承到标记时记行
+    /// EDIT typing inherit（每块每标记集一次，
+    /// 种子替换断点可读：缺行 = 选区未达/采样
+    /// 无标记）。
+    // paragraphStyle 合并并集（caret 根治）：标记
+    // 继承派生恒同投段落样式，缺省节奏样式、游程
+    // 面传 RunStyle——否则空段键入行高倍数缺席、
+    // 回车重建后原文下移（RD253-37）。
+    static func typingAttributes(
+        in attr: NSAttributedString,
+        selection: NSRange, segment: NSRange,
+        block: BlockState,
+        baseColor: UIColor,
+        paragraphStyle: NSParagraphStyle? = nil
+    ) -> [NSAttributedString.Key: Any] {
+        let base = baseFont(for: block)
+        let ps = paragraphStyle
+            ?? rhythmStyle(for: block)
+        let plain: [NSAttributedString.Key: Any] = [
+            .font: base, .foregroundColor: baseColor,
+            .paragraphStyle: ps,
+        ]
+        let scope = NSIntersectionRange(
+            segment,
+            NSRange(location: 0, length: attr.length))
+        guard block.type != "codeBlock",
+              scope.length > 0 else { return plain }
+        let scopeEnd = scope.location + scope.length
+        let selLoc = min(max(selection.location,
+                             scope.location), scopeEnd)
+        let sample: Int
+        if selection.length > 0 {
+            sample = min(selLoc, scopeEnd - 1)
+        } else if selLoc > scope.location {
+            sample = selLoc - 1
+        } else {
+            sample = scope.location
+        }
+        let one = attr.attributedSubstring(
+            from: NSRange(location: sample, length: 1))
+        guard let run = runs(
+            from: one, base: base,
+            suppressStrikethrough: block.type == "todo"
+                && block.checked).first
+        else { return plain }
+        let marks = run.keys
+            .filter { $0 != "text" }.sorted()
+        if !marks.isEmpty {
+            DiagLog.shared.logOnce(
+                "typing-inherit-\(block.id)-"
+                    + marks.joined(separator: ","),
+                .info,
+                "EDIT typing inherit \(block.id) "
+                    + "marks=\(marks.joined(separator: ",")) "
+                    + "sel=\(selection.length > 0 ? 1 : 0)")
+        }
+        let built = attributed(runs: [run], base: base,
+                               baseColor: baseColor)
+        guard built.length > 0 else { return plain }
+        var out = built.attributes(
+            at: 0, effectiveRange: nil)
+        out[.paragraphStyle] = ps
         return out
     }
 }

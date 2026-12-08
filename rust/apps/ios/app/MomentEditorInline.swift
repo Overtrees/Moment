@@ -7,12 +7,17 @@
 //   · 属性派生族（runs 标记 → Marks.attributed）：
 //     粗/斜/行内代码/高亮旗/下划线/删除线/链接/
 //     上下标——建串遍内由 runs 派生；
-//   · 字面派生族（纯文本扫描）：==…== 高亮字面
-//     （Marks.applyHighlightTint）与 hashtag 标
-//     签蓝字（HashtagScan + HashtagTagPaint）——
-//     同在建串遍内涂装；活存储上经 repaint 按
-//     受影响段落范围同遍重涂（成形主路径，文本
-//     变更后派生、不依赖回车事件链单环）；
+//   · 字面派生族（纯文本扫描，恒涂不分编辑
+//     态，轮4统一）：行内标记内文样式（**/*
+//     /~~/` 经 inlineMarkSpans 扫描涂装，行内
+//     插入恒落字面标记、种子替换后标记仍在、
+//     样式由本单点重涂，不依赖 typingAttri-
+//     butes 字体继承——该路 bold/italic/code
+//     traits 替换后丢失、strike 独立属性独
+//     存，Revyl 复测实证）、== 高亮字面与
+//     hashtag 蓝字（编辑中抑制 F-2 退役，
+//     #ZZ 键入即蓝）——建串遍涂装，活存储经
+//     repaint 同遍重涂，不依赖提交事件链；
 //   · MD 骨架弱化族（fix_md_skeleton_run_
 //     reachable）：编辑中 MD 段落的骨架区间
 //     （EditorModel.mdSkeletonRanges 逐行派生）
@@ -45,6 +50,17 @@ extension NSAttributedString.Key {
     /// 字号与本键皆不消费，数据零侵入）。
     static let momentMdSkeleton =
         NSAttributedString.Key("momentMdSkeleton")
+    /// MD 编辑态正文样式标记键（混合渲染同步
+    /// 点）：标题/引用正文按预览字号字重涂装时
+    /// 打标，值 = "缩放因子|原行高倍数|原粗体
+    /// 0/1"——清涂按值精确还原，Marks.runs 回
+    /// 读按原粗体位判 bold（涂装粗体不入数据、
+    /// 真粗体不丢失）。显示层专用、落盘不消费。
+    static let momentMdBody =
+        NSAttributedString.Key("momentMdBody")
+    /// 行内标记记账键：值 = kind，打在全跨度
+    /// 供 repaint 对账清旧；显示层专用。
+    static let momentInlineMark = NSAttributedString.Key("momentInlineMark")
 }
 
 enum InlineDerive {
@@ -67,6 +83,11 @@ enum InlineDerive {
         // 字面派生（高亮）：与 withRhythm 建串遍同
         // 位同遍——== 字面在派生遍内涂底。
         Marks.applyHighlightTint(m)
+        // 行内标记内文涂装（字面派生恒涂）。
+        if block.type != "codeBlock" {
+            paintInlineMarks(m, text: block.text,
+                             offset: 0)
+        }
         if block.type == "heading", m.length > 0 {
             // 标题字距 −0.02em（withRhythm 同值）。
             let f = m.attribute(.font, at: 0,
@@ -101,17 +122,22 @@ enum InlineDerive {
         return (m, tags)
     }
 
-    /// MD 分类判据（isMdEditing 的分类半边）：
-    /// 缓存命中直读 block.mdCacheKind，未命中
-    /// 经 FFI mdClassify 现算（不回写缓存——缓
-    /// 存失效/回填单点在 EditorModel.mdKind，
-    /// 本面只读不写、防与解析树账分叉）。
+    /// MD 分类判据：缓存命中直读 mdCacheKind（有
+    /// 效分类），未命中 FFI 现算同过 effectiveMd-
+    /// Kind 单点（只读不回写缓存，分类与 mdKind
+    /// 同源不分叉）。
     private static func mdKindIsMd(
         _ block: BlockState) -> Bool {
+        mdKindString(block) != "none"
+    }
+
+    private static func mdKindString(
+        _ block: BlockState) -> String {
         if block.mdCacheText == block.text {
-            return block.mdCacheKind != "none"
+            return block.mdCacheKind
         }
-        return mdClassify(text: block.text) != "none"
+        return EditorModel.effectiveMdKind(
+            ffiKind: mdClassify(text: block.text), text: block.text).kind
     }
 
     /// 建串遍骨架涂装：段落 ∧ MD 分类非 none
@@ -143,13 +169,195 @@ enum InlineDerive {
                     && $0.location + $0.length
                         <= m.length
             }
-        guard !ranges.isEmpty, mdKindIsMd(block)
+        let kind = mdKindString(block)
+        guard kind != "none",
+              !ranges.isEmpty
+                || !mdBodyPaints(m.string,
+                                 kind: kind).isEmpty
         else { return 0 }
+        // 混合渲染正文面（Web md-edit-heading/
+        // quote 同步点）：标题/引用正文按预览字
+        // 号字重涂装、骨架标记弱化保留——旧形态
+        // 只弱化标记、正文与普通段同号，提交前
+        // 后几何跳变（模拟器实测）。涂序正文先、
+        // 骨架后：行内标记定界符落在正文区间内
+        // （③），骨架弱化须覆在正文涂装之上才
+        // 不被标题字重/字号覆回；行首骨架在正
+        // 文区间外、两序等价。清涂序（repaint）
+        // 骨架先、正文后与之逆序对账。
+        let body = mdBodyPaints(m.string, kind: kind)
+        paintBody(m, paints: body)
         paintSkeleton(m, ranges: ranges)
         DiagLog.shared.log(.info,
             "EDIT md skeleton \(block.id) "
-            + "n=\(ranges.count)")
+            + "n=\(ranges.count) body=\(body.count)")
         return ranges.count
+    }
+
+    /// 正文样式涂装单（区间 + 相对基准字号的
+    /// 缩放因子 + 是否加粗 + 行高倍数）。
+    struct MdBodyPaint: Equatable {
+        var range: NSRange
+        var factor: CGFloat
+        var bold: Bool
+        var lineMultiple: CGFloat
+    }
+
+    /// 标题/引用正文区间派生：逐行骨架前缀之
+    /// 后为正文（前缀规则单源 skeletonPrefix-
+    /// Len）；字号梯与预览 MdBlockView Heading
+    /// 同值（28/23/20/17/13/11、粗体、行高
+    /// 1.2/1.28），引用正文 14/行高 1.6（预览
+    /// baseSize 14 同值）。kind 非 heading/
+    /// quote 恒空（列表/代码骨架保持可见原号，
+    /// Web md-edit-list/code 口径）。
+    static func mdBodyPaints(_ text: String,
+                             kind: String)
+        -> [MdBodyPaint] {
+        guard kind == "heading" || kind == "quote"
+        else { return [] }
+        var out: [MdBodyPaint] = []
+        var offset = 0
+        for line in text.components(
+            separatedBy: "\n") {
+            let len = (line as NSString).length
+            if let pre = EditorModel
+                .skeletonPrefixLen(line),
+               pre > 0, pre < len {
+                let r = NSRange(
+                    location: offset + pre,
+                    length: len - pre)
+                if kind == "heading",
+                   line.hasPrefix("#") {
+                    let level = line.prefix(
+                        while: { $0 == "#" }).count
+                    let size: CGFloat = level <= 4
+                        ? Marks.headingPointSize(
+                            level: level)
+                        : level == 5 ? 13 : 11
+                    out.append(MdBodyPaint(
+                        range: r, factor: size / 16,
+                        bold: true,
+                        lineMultiple: level <= 1
+                            ? 1.2 : 1.28))
+                } else if kind == "quote",
+                          line.hasPrefix(">") {
+                    out.append(MdBodyPaint(
+                        range: r, factor: 14.0 / 16,
+                        bold: false,
+                        lineMultiple: 1.6))
+                }
+            }
+            offset += len + 1
+        }
+        return out
+    }
+
+    /// 正文涂装本体：逐字体子段等比缩放（行内
+    /// 代码/sup/sub 相对比例保留）+ 标题加粗
+    /// + 行高倍数覆写（间距/缩进账保留原段落
+    /// 样式副本）；原粗体位与原倍数入标记值供
+    /// 清涂/回读精确还原（见 momentMdBody 注）。
+    private static func paintBody(
+        _ m: NSMutableAttributedString,
+        paints: [MdBodyPaint]) {
+        for p in paints {
+            var subs: [(UIFont, NSRange, CGFloat)] = []
+            m.enumerateAttributes(in: p.range) {
+                attrs, sub, _ in
+                guard let f = attrs[.font] as? UIFont
+                else { return }
+                let mult = (attrs[.paragraphStyle]
+                    as? NSParagraphStyle)?
+                    .lineHeightMultiple ?? 0
+                subs.append((f, sub, mult))
+            }
+            for (f, sub, mult) in subs {
+                let genuineBold = f.fontDescriptor
+                    .symbolicTraits.contains(.traitBold)
+                var traits = f.fontDescriptor
+                    .symbolicTraits
+                if p.bold { traits.insert(.traitBold) }
+                let desc = f.fontDescriptor
+                    .withSymbolicTraits(traits)
+                    ?? f.fontDescriptor
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: desc,
+                        size: f.pointSize * p.factor),
+                    range: sub)
+                m.addAttribute(
+                    .momentMdBody,
+                    value: "\(p.factor)|\(mult)|"
+                        + (genuineBold ? "1" : "0"),
+                    range: sub)
+                if let ps = m.attribute(
+                    .paragraphStyle, at: sub.location,
+                    effectiveRange: nil)
+                    as? NSParagraphStyle {
+                    let copy = ps.mutableCopy()
+                        as! NSMutableParagraphStyle
+                    copy.lineHeightMultiple
+                        = p.lineMultiple
+                    m.addAttribute(.paragraphStyle,
+                                   value: copy,
+                                   range: sub)
+                }
+            }
+        }
+    }
+
+    /// 正文清涂：按标记值除因子还原字号、非原
+    /// 粗体摘粗体 trait、行高倍数还原、去标记。
+    private static func clearBody(
+        _ m: NSMutableAttributedString,
+        ranges: [(NSRange, String)]) {
+        for (r, tag) in ranges {
+            let parts = tag.split(separator: "|")
+            guard parts.count == 3,
+                  let factor = Double(parts[0]),
+                  factor > 0,
+                  let mult = Double(parts[1])
+            else { continue }
+            let genuineBold = parts[2] == "1"
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) {
+                v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            m.removeAttribute(.momentMdBody, range: r)
+            for (f, sub) in fonts {
+                var traits = f.fontDescriptor
+                    .symbolicTraits
+                if !genuineBold {
+                    traits.remove(.traitBold)
+                }
+                let desc = f.fontDescriptor
+                    .withSymbolicTraits(traits)
+                    ?? f.fontDescriptor
+                m.addAttribute(
+                    .font,
+                    value: UIFont(
+                        descriptor: desc,
+                        size: f.pointSize
+                            / CGFloat(factor)),
+                    range: sub)
+            }
+            if mult > 0,
+               let ps = m.attribute(
+                   .paragraphStyle, at: r.location,
+                   effectiveRange: nil)
+                   as? NSParagraphStyle {
+                let copy = ps.mutableCopy()
+                    as! NSMutableParagraphStyle
+                copy.lineHeightMultiple = CGFloat(mult)
+                m.addAttribute(.paragraphStyle,
+                               value: copy, range: r)
+            }
+        }
     }
 
     /// 骨架涂装本体（建串/repaint 共用）：标
@@ -297,46 +505,43 @@ enum InlineDerive {
     struct RepaintResult {
         var tags: Int? = nil
         var highlight = false
-        /// MD 骨架区间集变化后的区间数（未变
-        /// nil，与 tags 同分账口径：EDIT md
-        /// skeleton 判读行恒等价于区间集真实变
-        /// 更；清涂/重涂的恒写面另记 skeleton-
-        /// Wrote，不冒充区间变更）。
+        /// MD 骨架区间集变化后区间数（未变 nil，
+        /// 与 tags 同分账；恒写面另记 Wrote）。
         var skeleton: Int? = nil
         var skeletonWrote = false
-        /// 任一派生有写（键入属性复位面的触发口
-        /// 径与旧形态同值：变更才复位）。
+        /// 行内标记段集变化后段数（未变 nil，
+        /// 与 tags/skeleton 同分账）。
+        var inlineMarks: Int? = nil
+        /// 任一派生有写（变更才复位键入属性）。
         var changed: Bool {
             tags != nil || highlight || skeletonWrote
+                || inlineMarks != nil
         }
     }
 
     /// 活存储派生重涂：对 range 覆盖的段落范围
-    /// 按当前文本重涂字面派生族（hashtag 标签
-    /// + == 高亮字面底 + MD 骨架弱化）——文本
-    /// 变更后由协调器对受影响块段调用。标签成
-    /// 形面分工（fix_run_present_residuals_
-    /// 20261205 F-2）：非编辑态调用成形（form-
-    /// Tags 默认真）；编辑中块由协调器传 form-
-    /// Tags = false 收敛为字面（成形归建串/非
-    /// 编辑态刷新）。骨架无成形语义、编辑中恒
-    /// 涂（弱化即编辑态呈现本身，键入增删骨
-    /// 架字符同拍对账、不等回车重建）。叠序与
-    /// 建串遍同：高亮底 → hashtag → 骨架收尾。
+    /// 按当前文本重涂字面派生族（行内标记内文
+    /// + hashtag 标签 + == 高亮字面底 + MD 骨
+    /// 架弱化）——文本变更后由协调器对受影响
+    /// 块段调用。字面派生恒涂、不分编辑态（轮
+    /// 4 统一，F-2 编辑中标签抑制退役）：种子
+    /// 替换/键入同拍对账，不等回车/提交/失焦
+    /// 事件链。叠序与建串遍同：高亮底 → 行内
+    /// 标记 → hashtag → 骨架收尾。
     /// markedRange = 组字区间（存储坐标）：骨
     /// 架清/涂双双扣除该区间；现行调用面在组
     /// 字期恒不入本函数（didChange 组字早退、
     /// 非编辑刷新以 markedTextRange == nil 为
     /// 前提），参数为组字期调用的构造防线。
     /// 属性派生族（runs 标记）
-    /// 在活存储上即存储属性本身（键入属性由协
-    /// 调器按段基准维护）、不在此重涂；其派生面
-    /// 是 build。
+    /// 在活存储上即存储属性本身（键入属性由
+    /// Marks.typingAttributes 按选区/光标前字
+    /// 标记继承派生、协调器各面同点消费）、不
+    /// 在此重涂；其派生面是 build。
     @discardableResult
     static func repaint(
         storage: NSTextStorage, range: NSRange,
         block: BlockState,
-        formTags: Bool = true,
         markedRange: NSRange? = nil) -> RepaintResult {
         var res = RepaintResult()
         guard block.type != "codeBlock",
@@ -351,13 +556,17 @@ enum InlineDerive {
                                 range: range) {
             res.highlight = true
         }
-        // formTags = false = 编辑中块的字面收敛
-        // （fix_run_present_residuals_20261205
-        // F-2）：标签派生集恒空、高亮重涂不受
-        // 影响（高亮为字面底涂装、无成形语义）。
+        // 行内标记内文对账（段集变化记行）。
+        res.inlineMarks = repaintInlineMarks(
+            storage: storage, range: range,
+            block: block, markedRange: markedRange)
+        if let n = res.inlineMarks {
+            DiagLog.shared.log(.info,
+                "EDIT inline mark \(block.id) n=\(n)")
+        }
         res.tags = HashtagTagPaint.refresh(
             storage: storage, range: range,
-            baseColor: baseColor, forming: formTags)
+            baseColor: baseColor)
         // MD 骨架对账收尾（叠序同建串遍：骨架
         // 前景覆 hashtag/高亮前景、底色不触；
         // hashtag 清涂把前景恢复基准色时可能抹
@@ -369,6 +578,217 @@ enum InlineDerive {
         res.skeleton = skel.count
         res.skeletonWrote = skel.wrote
         return res
+    }
+
+    /// 行内标记涂装本体（建串/repaint 共用）：
+    /// 内文按 kind 涂样式（与 Marks.attributed
+    /// runs 标记同值），全跨度打记账键；字体
+    /// 自现行子段派生保字号/traits，code 已等
+    /// 宽不二次缩小；highlight/formula 不入。
+    @discardableResult
+    static func paintInlineMarks(
+        _ m: NSMutableAttributedString,
+        text: String, offset: Int) -> Int {
+        var n = 0
+        for span in EditorModel.inlineMarkSpans(text)
+        where ["bold", "italic", "strikethrough",
+               "code"].contains(span.kind) {
+            let full = NSRange(
+                location: span.full.location + offset,
+                length: span.full.length)
+            let inner = NSRange(
+                location: span.inner.location + offset,
+                length: span.inner.length)
+            guard full.location >= 0,
+                  full.location + full.length <= m.length
+            else { continue }
+            m.addAttribute(.momentInlineMark,
+                           value: span.kind, range: full)
+            paintInlineInner(m, kind: span.kind,
+                             range: inner)
+            n += 1
+        }
+        return n
+    }
+
+    private static func paintInlineInner(
+        _ m: NSMutableAttributedString,
+        kind: String, range: NSRange) {
+        var fonts: [(UIFont, NSRange)] = []
+        m.enumerateAttribute(.font, in: range) {
+            v, sub, _ in
+            if let f = v as? UIFont {
+                fonts.append((f, sub))
+            }
+        }
+        for (f, sub) in fonts {
+            let traits = f.fontDescriptor.symbolicTraits
+            switch kind {
+            case "bold", "italic":
+                var t = traits
+                t.insert(kind == "bold"
+                    ? .traitBold : .traitItalic)
+                if let d = f.fontDescriptor
+                    .withSymbolicTraits(t) {
+                    m.addAttribute(.font, value: UIFont(
+                        descriptor: d,
+                        size: f.pointSize), range: sub)
+                }
+            case "code":
+                if !traits.contains(.traitMonoSpace) {
+                    m.addAttribute(.font, value:
+                        FontFactory.derivedMono(
+                            pointSize: f.pointSize * 0.85,
+                            weight: traits.contains(
+                                .traitBold)
+                                ? .bold : .regular),
+                        range: sub)
+                }
+            default:
+                break
+            }
+        }
+        if kind == "code" {
+            m.addAttribute(.backgroundColor,
+                           value: Marks.inlineCodeBg,
+                           range: range)
+        } else if kind == "strikethrough" {
+            m.addAttribute(.strikethroughStyle,
+                value: NSUnderlineStyle.single.rawValue,
+                range: range)
+            m.addAttribute(.backgroundColor,
+                           value: T.fillHoverUI,
+                           range: range)
+        }
+    }
+
+    /// 行内标记清涂：按旧段 kind 还原内文样式
+    /// （摘 trait / code 除 0.85 还原非等宽 /
+    /// 清删除线与同值底，异值背景不触）。
+    private static func clearInlineMarks(
+        _ m: NSMutableAttributedString,
+        old: [(NSRange, String)],
+        block: BlockState) {
+        let base = Marks.baseFont(for: block)
+        for (r, kind) in old {
+            m.removeAttribute(.momentInlineMark,
+                              range: r)
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) {
+                v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            for (f, sub) in fonts {
+                var t = f.fontDescriptor.symbolicTraits
+                var size = f.pointSize
+                switch kind {
+                case "bold": t.remove(.traitBold)
+                case "italic": t.remove(.traitItalic)
+                case "code"
+                    where t.contains(.traitMonoSpace):
+                    t.remove(.traitMonoSpace)
+                    size = f.pointSize / 0.85
+                default: break
+                }
+                // code 还原走基准 descriptor（等宽摘 trait 不可靠）。
+                let src = kind == "code" ? base.fontDescriptor : f.fontDescriptor
+                if let d = src.withSymbolicTraits(t) {
+                    m.addAttribute(.font, value: UIFont(
+                        descriptor: d, size: size),
+                        range: sub)
+                }
+            }
+            if kind == "strikethrough" {
+                m.removeAttribute(.strikethroughStyle,
+                                  range: r)
+            }
+            let bg = kind == "code"
+                ? Marks.inlineCodeBg
+                : kind == "strikethrough"
+                    ? T.fillHoverUI : nil
+            if let bg {
+                var stale: [NSRange] = []
+                m.enumerateAttribute(
+                    .backgroundColor, in: r) {
+                    v, sub, _ in
+                    if let c = v as? UIColor,
+                       c.isEqual(bg) {
+                        stale.append(sub)
+                    }
+                }
+                for sub in stale {
+                    m.removeAttribute(.backgroundColor,
+                                      range: sub)
+                }
+            }
+        }
+    }
+
+    /// 活存储行内标记对账：旧段集与派生段集
+    /// 一致零写回 nil，变化清旧涂新回段数。
+    /// 种子替换时旧段断成定界符两截（新字无
+    /// 记账键）≠ 派生全跨度 → 同拍重涂内文。
+    private static func repaintInlineMarks(
+        storage: NSTextStorage, range: NSRange,
+        block: BlockState,
+        markedRange: NSRange?) -> Int? {
+        let full = NSRange(location: 0,
+                           length: storage.length)
+        var scope = NSIntersectionRange(range, full)
+        guard scope.length > 0 else { return nil }
+        func marked(
+            in r: NSRange) -> [(NSRange, String)] {
+            var out: [(NSRange, String)] = []
+            storage.enumerateAttribute(
+                .momentInlineMark, in: r) {
+                v, sub, _ in
+                if let k = v as? String {
+                    out.append((sub, k))
+                }
+            }
+            return out
+        }
+        for (r, _) in marked(in: scope) {
+            scope = NSUnionRange(scope, r)
+        }
+        let old = marked(in: scope).flatMap { pair in
+            subtracting(pair.0, markedRange)
+                .map { ($0, pair.1) }
+        }
+        let want = EditorModel
+            .inlineMarkSpans(block.text)
+            .filter {
+                ["bold", "italic", "strikethrough",
+                 "code"].contains($0.kind)
+            }
+            .map {
+                (NSRange(
+                    location: $0.full.location
+                        + range.location,
+                    length: $0.full.length), $0.kind)
+            }
+            .filter {
+                NSIntersectionRange($0.0, scope)
+                    .length > 0
+            }
+        let wantCut = want.flatMap { pair in
+            subtracting(pair.0, markedRange)
+                .map { ($0, pair.1) }
+        }
+        let same = old.count == wantCut.count
+            && zip(old, wantCut).allSatisfy {
+                $0.0 == $1.0 && $0.1 == $1.1
+            }
+        guard !same else { return nil }
+        storage.beginEditing()
+        clearInlineMarks(storage, old: old,
+                         block: block)
+        paintInlineMarks(storage, text: block.text,
+                         offset: range.location)
+        storage.endEditing()
+        return want.count
     }
 
     /// 活存储骨架对账：现存标记段与文本派生区
@@ -409,8 +829,25 @@ enum InlineDerive {
         for r in marked(in: scope) {
             scope = NSUnionRange(scope, r)
         }
+        // 正文涂装标记同扩界（标题/引用正文段
+        // 与骨架段同账对账、清涂同拍）。
+        storage.enumerateAttribute(
+            .momentMdBody, in: scope) { v, sub, _ in
+            if v != nil {
+                scope = NSUnionRange(scope, sub)
+            }
+        }
         let old = marked(in: scope)
             .flatMap { subtracting($0, markedRange) }
+        var oldBody: [(NSRange, String)] = []
+        storage.enumerateAttribute(
+            .momentMdBody, in: scope) { v, sub, _ in
+            if let tag = v as? String {
+                for r in subtracting(sub, markedRange) {
+                    oldBody.append((r, tag))
+                }
+            }
+        }
         var want = EditorModel
             .mdSkeletonRanges(block.text)
             .map {
@@ -421,24 +858,56 @@ enum InlineDerive {
             }
             .map { NSIntersectionRange($0, scope) }
             .filter { $0.length > 0 }
-        if !want.isEmpty, !mdKindIsMd(block) {
+        let kind = mdKindString(block)
+        if kind == "none" {
             want = []
         }
         want = want.flatMap {
             subtracting($0, markedRange)
         }
-        guard !old.isEmpty || !want.isEmpty else {
+        var wantBody = mdBodyPaints(
+            block.text, kind: kind).map {
+            MdBodyPaint(
+                range: NSRange(
+                    location: $0.range.location
+                        + range.location,
+                    length: $0.range.length),
+                factor: $0.factor, bold: $0.bold,
+                lineMultiple: $0.lineMultiple)
+        }.filter {
+            NSIntersectionRange($0.range, scope)
+                .length > 0
+        }
+        wantBody = wantBody.flatMap { p in
+            subtracting(p.range, markedRange).map {
+                MdBodyPaint(range: $0,
+                            factor: p.factor,
+                            bold: p.bold,
+                            lineMultiple: p.lineMultiple)
+            }
+        }
+        guard !old.isEmpty || !want.isEmpty
+                || !oldBody.isEmpty
+                || !wantBody.isEmpty else {
             return (nil, false)
         }
         storage.beginEditing()
         clearSkeleton(storage, ranges: old,
                       baseColor: baseColor)
+        clearBody(storage, ranges: oldBody)
+        // 涂序与建串遍同（正文先、骨架后，行内
+        // 标记弱化覆正文涂装，见 applyMdSkeleton）。
+        paintBody(storage, paints: wantBody)
         paintSkeleton(storage, ranges: want)
         storage.endEditing()
-        guard old != want else { return (nil, true) }
+        let bodyChanged = oldBody.map { $0.0 }
+            != wantBody.map { $0.range }
+        guard old != want || bodyChanged else {
+            return (nil, true)
+        }
         DiagLog.shared.log(.info,
             "EDIT md skeleton \(block.id) "
-            + "n=\(want.count)")
+            + "n=\(want.count) body=\(wantBody.count)")
         return (want.count, true)
     }
 

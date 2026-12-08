@@ -25,13 +25,18 @@
 // 默认（单块面）与游程段面饰片段（RunDecor-
 // Fragment 直继系统片段类）。
 //
-// 成形时机（与 Web 编辑器 Enter 臂同点）：涂装
-// 只在建串（reloadContent）与「非编辑态刷新」
-// 两面发生——编辑中（第一响应者）的块不刷新，
-// 键入期恒字面；回车拆块后源块 nodeVersion 变
-// 更触发整串重建、涂装同拍落位。编辑/退格的收
-// 敛同走非编辑态刷新（与 applyHighlightTint 的
-// 边界重形成口径一致）。
+// 成形时机（轮4统一）：字面派生恒涂、不分编辑
+// 态——建串与 repaint（键入同拍）皆成形，与
+// == 高亮底同口径。旧 F-2「编辑中抑制、提交
+// 点成形」退役：斜杠 #种子 打字替换 #ZZ 后
+// 渲染恒黑（Revyl 复测两轮），提交点（失焦/
+// 转移/组字提交）对账保留作兜底、常态已蓝。
+// 失焦形态（fix3 复测根治）：含标签段落经有
+// 效分类单点（EditorModel.effectiveMdKind）
+// 改判 rich、失焦转双态预览静态呈现，预览涂
+// 装同读本文件 HashtagTagPaint 单点（MdRen-
+// der.attributed）——编辑面恒蓝与预览面蓝字
+// 同源，段不再滞留可编辑面渲染黑字。
 //
 // 数据面零侵入：涂装是显示层属性（自定义键
 // .momentHashtag + 前景覆写），Marks.runs(from:)
@@ -187,8 +192,7 @@ enum HashtagTagPaint {
     /// 记段相交时自动扩到段界，防半段残留。
     static func refresh(
         storage: NSTextStorage, range: NSRange,
-        baseColor: UIColor,
-        forming: Bool = true) -> Int? {
+        baseColor: UIColor) -> Int? {
         guard storage.length > 0 else { return nil }
         var scope = NSIntersectionRange(
             range, NSRange(location: 0,
@@ -209,22 +213,13 @@ enum HashtagTagPaint {
         }
         let sub = (storage.string as NSString)
             .substring(with: scope)
-        // forming = false（编辑中块，fix_run_
-        // present_residuals_20261205 F-2）：派
-        // 生集恒空——既有标记同路清除、新标记
-        // 不成形，编辑块恒字面（与本文件头
-        // HT236 口径及双态模型同规）；成形归
-        // 建串与非编辑态刷新两面。
-        let want = forming
-            ? HashtagScan.ranges(in: sub)
-                .map { NSRange(
-                    location: $0.location
-                        + scope.location,
-                    length: $0.length) }
-                .filter {
-                    eligible(storage, at: $0.location)
-                }
-            : []
+        let want = HashtagScan.ranges(in: sub)
+            .map { NSRange(
+                location: $0.location + scope.location,
+                length: $0.length) }
+            .filter {
+                eligible(storage, at: $0.location)
+            }
         let have = markedRanges(in: storage, range: scope)
         if have == want { return nil }
         storage.beginEditing()
@@ -246,5 +241,46 @@ enum HashtagTagPaint {
         }
         storage.endEditing()
         return want.count
+    }
+}
+
+extension EditorModel {
+    /// 有效 MD 分类单点（hashtag 失焦转预览根
+    /// 治，Revyl fix3 复测）：FFI 分类为 none 的
+    /// 段落若含 hashtag 段（HashtagScan 文法单
+    /// 点），改判 rich——标签是行内语法族成员
+    /// （与 **/==/` 同列），失焦须同入双态预
+    /// 览、预览面经 MdRender.attributed 读
+    /// HashtagTagPaint 单点涂蓝。旧形态分类恒
+    /// none：段滞留游程可编辑面（层级 TextArea
+    /// '#ZZ\n'）、渲染后黑字，与其余行内项失焦
+    /// 变静态文字分叉。FFI 非 none（标题/列表/
+    /// 代码围栏内 #标签等）恒保留原分类、不改
+    /// 判；导出面直读 FFI 分类（MomentExport-
+    /// Blocks）不经本点、口径不变。消费面：
+    /// mdKind（缓存回填有效分类、blockId 在位
+    /// 时改判记 preview-kind，同块一次防分类热
+    /// 路径刷账；行在而 branch 不转 preview =
+    /// 行重评断）与 InlineDerive.mdKindString
+    /// （只读面、blockId=nil 不记行）共读本点，
+    /// 分类真值不分叉。返回 (有效分类, 标签段
+    /// 数)。
+    static func effectiveMdKind(
+        ffiKind: String, text: String,
+        blockId: String? = nil
+    ) -> (kind: String, tags: Int) {
+        guard ffiKind == "none" else {
+            return (ffiKind, 0)
+        }
+        let tags = HashtagScan.ranges(in: text).count
+        guard tags > 0 else { return ("none", 0) }
+        if let blockId {
+            DiagLog.shared.logOnce(
+                "hashtag-preview-kind-\(blockId)",
+                .info,
+                "EDIT hashtag preview-kind "
+                + "\(blockId) n=\(tags)")
+        }
+        return ("rich", tags)
     }
 }

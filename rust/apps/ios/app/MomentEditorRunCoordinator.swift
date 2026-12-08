@@ -135,6 +135,14 @@ final class RunCoordinator: NSObject,
             ed.focusBlockId = nil
         }
         ed.selectedBlockId = nil
+        // 焦点转移关斜杠面板（块面同口径）：会话
+        // 属本游程外块即整关；属本游程他段由选区
+        // 路 selectionOnly 判定收口。
+        if let open = ed.slashBlockId,
+           !runMap.contains(blockId: open) {
+            ed.invalidateSlashSession(
+                reason: "focusMovedBlock")
+        }
     }
 
     func textViewDidEndEditing(_ tv: UITextView) {
@@ -162,6 +170,21 @@ final class RunCoordinator: NSObject,
             // 退役，P-1）。
             presentFromModel(reason: "font",
                              deliverCaret: false)
+        }
+        // 失焦派生对账兜底：字面派生恒涂（轮4），
+        // 标签/行内标记键入同拍已成形，本面只补
+        // 漏（段集未变 repaint 空转不记行）。
+        for seg in runMap.segments
+        where seg.block.type != "codeBlock" {
+            if let n = InlineDerive.repaint(
+                storage: tv.textStorage,
+                range: seg.range,
+                block: seg.block).tags {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag commit-form "
+                    + "\(seg.block.id) n=\(n) "
+                    + "via=endEditing")
+            }
         }
         if let eid {
             // 仅 MD 段记（常态段落不入账、噪音
@@ -501,33 +524,34 @@ final class RunCoordinator: NSObject,
                              delta: delta)
                 parent.onChange()
                 refreshSlash(tv)
-                // 派生重涂：受影响段按当前文本重
-                // 涂高亮；标签在编辑中块恒字面
-                // （fix_run_present_residuals_
-                // 20261205 F-2，整替 121「成形
-                // 主路径」口径——didChange 在持
-                // 焦编辑面即时成形与 HT236 文件
-                // 头口径及双态模型相悖、桥景
-                // hashtag_pill_roundtrip step 2
-                // 实证）：formTags 按持焦态传
-                // ——持焦恒不形（派生集恒空、既
-                // 有标记同路清除）、非持焦的程
-                // 序化写入面照旧成形。记行只认
-                // tags 分账（fix_run_decor_
-                // todo_hashtag）：高亮单变不再
-                // 冒充 derive 行。
+                // 派生重涂：字面派生恒涂不分编辑态
+                // （轮4统一，F-2 编辑中标签抑制退
+                // 役）——行内标记内文/标签蓝/高亮
+                // 底键入同拍对账，种子替换后标记
+                // 仍在、样式即时重涂。记行只认分
+                // 账（tags/inlineMarks 各自真实变
+                // 更才记，高亮单变不冒充）。
                 let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
-                    block: block,
-                    formTags: !tv.isFirstResponder)
+                    block: block)
                 if let n = rp.tags {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
                         + "\(block.id) n=\(n)")
                 }
                 if rp.changed {
+                    // 键入属性按标记继承派生（Marks.
+                    // typingAttributes 单点）：重涂后
+                    // 不复位基准——种子替换续打恒保
+                    // Bold/Strike/Code 等标记（轮3）。
                     tv.typingAttributes = Marks
-                        .typingAttributes(for: block,
+                        .typingAttributes(
+                            in: storage,
+                            selection: tv.selectedRange,
+                            segment: newRange,
+                            block: block,
+                            baseColor: BlockTextView
+                                .baseColorUI(for: block),
                             paragraphStyle: RunStyle
                                 .paragraphStyle(for: block,
                                     isFirst: members
@@ -546,17 +570,9 @@ final class RunCoordinator: NSObject,
                 lastSignature = ""
             }
         }
-        // 组字提交拍（T3 覆盖面保留，主线裁定
-        // 4）：提交后对光标段再派生一遍——主拍
-        // repaint 已按 F-2 分工在持焦时抑制成
-        // 形（逐键直打恒字面），组字提交是契约
-        // 内的「提交」成形点（桥景 hashtag_
-        // pill_roundtrip step 7 锁：IME 提交后
-        // 持焦态成形 + 本记行；step 2 只禁直打
-        // 逐键成形、两步不相悖）——本拍恒成形
-        // （formTags 默认真），与单块面 Text-
-        // Coordinator 的 commit-form 面同规同
-        // 名。
+        // 组字提交拍对账兜底：字面派生恒涂（轮
+        // 4），主拍 repaint 已成形，本拍只补漏
+        // 并保留 commit-form 记行名（桥景判读）。
         if commitTransition,
            let caret = runMap.locate(
                tv.selectedRange.location),
@@ -583,18 +599,32 @@ final class RunCoordinator: NSObject,
             // 点与按键钩的块读面）。
             (tv as? EditorTextView)?.navBlockId
                 = caret.block.id
-            // 输入属性按光标段基准维护（新键入文
-            // 字的字体/前景归属本段，Marks.runs
-            // 回读的基准扣除同源）。
-            if tv.markedTextRange == nil {
+            // 输入属性按标记继承派生（Marks.typing-
+            // Attributes 单点，轮3）：选区首字/光标
+            // 前字标记决定键入属性——种子选中后打
+            // 字替换继承种子标记（Web 元素包裹等
+            // 价），采样钳光标段内、段基准扣除与
+            // Marks.runs 回读同源。旧形态恒复位段
+            // 基准、替换即丢标记。
+            if tv.markedTextRange == nil,
+               let seg = runMap.segment(
+                   forBlockId: caret.block.id) {
                 tv.typingAttributes = Marks
-                    .typingAttributes(for: caret.block,
-                        paragraphStyle: RunStyle
-                            .paragraphStyle(
-                                for: caret.block,
-                                isFirst: members.first?.id
-                                    == caret.block.id,
-                                gap: runGap))
+                    .typingAttributes(
+                        in: tv.textStorage,
+                        selection: tv.selectedRange,
+                        segment: seg.range,
+                        block: caret.block,
+                        baseColor: BlockTextView
+                            .baseColorUI(
+                                for: caret.block),
+                             paragraphStyle: RunStyle
+                                 .paragraphStyle(
+                                     for: caret.block,
+                                     isFirst: members
+                                         .first?.id
+                                         == caret.block.id,
+                                     gap: runGap))
             }
             if tv.isFirstResponder {
                 // 游程内焦点转移即提交（焦点转移
@@ -612,13 +642,27 @@ final class RunCoordinator: NSObject,
                 if tv.markedTextRange == nil,
                    let prev = ed.editingBlockId,
                    prev != caret.block.id,
-                   let prevBlock = runMap.segment(
-                       forBlockId: prev)?.block,
-                   ed.mdKind(for: prevBlock) != "none" {
-                    DiagLog.shared.log(.info,
-                        "EDIT md leave \(prev) "
-                        + "via=commit-other-block "
-                        + "to=\(caret.block.id)")
+                   let prevSeg = runMap.segment(
+                       forBlockId: prev) {
+                    // 焦点转移派生对账兜底（字面派生
+                    // 恒涂、常态已成形）；MD leave
+                    // 记行同拍（仅 MD 段）。
+                    if let n = InlineDerive.repaint(
+                        storage: tv.textStorage,
+                        range: prevSeg.range,
+                        block: prevSeg.block).tags {
+                        DiagLog.shared.log(.info,
+                            "EDIT hashtag commit-form "
+                            + "\(prev) n=\(n) "
+                            + "via=commit-other-block")
+                    }
+                    if ed.mdKind(for: prevSeg.block)
+                        != "none" {
+                        DiagLog.shared.log(.info,
+                            "EDIT md leave \(prev) "
+                            + "via=commit-other-block "
+                            + "to=\(caret.block.id)")
+                    }
                 }
                 ed.editingBlockId = caret.block.id
             }
@@ -634,10 +678,13 @@ final class RunCoordinator: NSObject,
             ed.liveSelHasRange =
                 tv.selectedRange.length > 0
         }
+        // 面板在位即刷（块面同口径）：属光标段重
+        // 判 token、属他段焦点转移整关（旧门限本
+        // 段使点他段永不达关闭判定）。
         if tv.markedTextRange == nil,
-           let caret,
-           ed.slashBlockId == caret.block.id {
-            refreshSlash(tv)
+           caret != nil,
+           ed.slashBlockId != nil {
+            refreshSlash(tv, selectionOnly: true)
         }
     }
 
@@ -715,7 +762,8 @@ final class RunCoordinator: NSObject,
     /// 斜杠量测 + 刷新（块协调器 refreshSlash 的
     /// 游程版）：选区换算块内 UTF-16 区间、光标
     /// 矩形取游程末端位置（同点同值）。
-    func refreshSlash(_ tv: UITextView) {
+    func refreshSlash(_ tv: UITextView,
+                      selectionOnly: Bool = false) {
         guard let ed = editor,
               let caret = runMap.locate(
                 tv.selectedRange.location)
@@ -744,7 +792,8 @@ final class RunCoordinator: NSObject,
         ed.updateSlash(
             for: caret.block, selUTF16: localSel,
             caretX: caretX, caretLineTop: caretLineTop,
-            caretLineBottom: caretLineBottom)
+            caretLineBottom: caretLineBottom,
+            selectionOnly: selectionOnly)
     }
 
     // ── 粘贴面 ─────────────────────────────────

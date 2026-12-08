@@ -79,8 +79,12 @@ want = [
     (em, "链接文字", 0),
     (em, "editor.inline_seed", 0),
     (em, "editor.link_seed", 0),
+    # 2026-12-08 改判：applyInlineSlash spec 收
+    # 变量单读，Lang.t(spec?.seedKey 两处（标签/
+    # 字面种子，轮4统一字面后标记种子路退役）、
+    # spec(act)?.seedKey 余图文卡一处。
     (em, "Lang.t(spec?.seedKey", 2),
-    (em, "SlashCmds.spec(act)?.seedKey", 2),
+    (em, "SlashCmds.spec(act)?.seedKey", 1),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
@@ -5169,10 +5173,10 @@ if census @f MomentHomeDerive.swift 'var paraPlainTexts' P 'paraPlainTexts.joine
 else
   bad "HT245-6 派生取材/tagscan 基面漂移"
 fi
-# HT245-7 IME 组字提交成形触发：组字在途旗 +提交拍涂装刷新 + commit-form
+# HT245-7 IME 组字提交成形触发（轮4改判：刷新单点 InlineDerive.repaint）：组字在途旗 +提交拍涂装刷新 + commit-form
 # 记行三件同在协调器（触发单点、非呈现层补丁）。
 if census @f MomentEditorTextCoordinator.swift 'var wasComposing' P 'EDIT hashtag commit-form' P \
-   'HashtagTagPaint.refresh' P; then
+   'InlineDerive.repaint(' P; then
   ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
 else
   bad "HT245-7 组字提交成形触发缺失/漂移"
@@ -5212,7 +5216,9 @@ else
   bad "HT245-11 桥景量法漂移（结构键回落 insertText 或委托链缺失）"
 fi
 # HT245-12 两臂负对照 + 断言完整性：斜杠臂仍为模型级纯文本插入（不打 act 标记、成形归 T1重建面）；
-# 场景步 3 断言键逐字在位（量法更正不得弱化断言）。波次 2 改判（2026-12-07）：hashtag 前缀字面
+# 场景步 3 断言键逐字在位（量法更正不得弱化断言）。fix3 改判（2026-12-08）：含标签段失焦转预览，
+# 步 3 断言键 tag_formed_on_enter/diag_form_logged 改判 tag_preview_on_enter/diag_preview_chain_logged
+# （回车提交转预览 + preview-kind/preview-paint 成链，血统 Revyl fix3 #ZZ 失焦黑字）。波次 2 改判（2026-12-07）：hashtag 前缀字面
 # "#"迁 core 规格 source_prefix，斜杠臂改读SlashCmds.spec(act)?.sourcePrefix 后以["text": mark]
 # 纯文本插入（仍不打 act 标记），本锁改指规格行 + 消费面。判据升级 python 精确计数普查（PD73 腾位）
 # 。
@@ -5231,9 +5237,9 @@ want = [
     (slash, '.sourcePrefix ?? "#"', 2),
     (slash, 'insertRun(b, at: s, run: ["text": mark])', 1),
     (slash, 'run: ["text": mark, act: true]', 0),
-    (tag, "tag_formed_on_enter", 1),
+    (tag, "tag_preview_on_enter", 1),
     (tag, "source_text_intact", 1),
-    (tag, "diag_form_logged", 1),
+    (tag, "diag_preview_chain_logged", 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("HT245 FAIL " + ";".join(bad) if bad else "HT245 OK")
@@ -5628,7 +5634,7 @@ if [ "$RD250OUT" = "RD250 OK" ]; then
 else
   bad "RD250 呈现单点漂移：$RD250OUT"
 fi
-echo "[251] 122 残件根治机制锁（fix_run_present_residuals_20261205：成员集自模型真值解析 / 编辑中胶囊字面分工 / 胶囊几何逐值对 Web / 待办钮段帧对中 / 拾起玻璃板层序 / 落焦意图站立消费。本组归静态段，行为判读归装机 Diag 时序对账（present split members=2、members resolve 行、编辑中 marks=0、commit-form 成形）与桥景 enter_split + hashtag_pill_roundtrip + editor_selection_crossline 复跑）"
+echo "[251] 122 残件根治机制锁（fix_run_present_residuals_20261205：成员集自模型真值解析 / 标签恒涂改判 / 胶囊几何逐值对 Web / 待办钮段帧对中 / 拾起玻璃板层序 / 落焦意图站立消费。本组归静态段，行为判读归装机 Diag 时序对账（present split members=2、members resolve 行、键入即成形 derive 行）与桥景 enter_split + hashtag_pill_roundtrip + editor_selection_crossline 复跑）"
 RD251OUT=$(python3 - <<'PYEOF'
 import sys, glob
 def rd(p):
@@ -5673,16 +5679,18 @@ need("RD251-1 slices-single-point",
 need("RD251-1 rowrow-inline-grouping-gone",
      "func flush()" not in runrow
      and "cur.append(item)" not in runrow)
-# RD251-2 成形分工（F-2）：forming/formPills
-# 开关在位、didChange 主拍按持焦态传抑制、
-# 提交拍恒成形且记行名不变（负对照：改名形
-# 零残留）。
-need("RD251-2 forming-switch",
-     "forming: Bool = true" in hashtag
-     and "formTags: Bool = true" in inline
-     and "forming: formTags" in inline)
-need("RD251-2 didchange-suppresses",
-     "formTags: !tv.isFirstResponder" in runcoord)
+# RD251-2 成形分工改判（轮4，血统 F-2 编辑
+# 中抑制致 #ZZ 恒黑）：forming/formTags 开
+# 关退役零残留（负对照）、didChange 恒涂、
+# 提交拍对账记行名不变。
+need("RD251-2 forming-switch-gone",
+     "forming: Bool" not in hashtag
+     and "formTags" not in inline
+     and "formTags" not in runcoord)
+need("RD251-2 didchange-always-forms",
+     "InlineDerive.repaint(" in runcoord
+     and "isFirstResponder)" not in runcoord.split(
+         "let rp = InlineDerive.repaint(")[1][:200])
 need("RD251-2 commit-form-kept",
      "EDIT hashtag commit-form " in runcoord
      and "commit-literal" not in appall)
@@ -6311,7 +6319,181 @@ need("RD253-15 selection-paste",
      and "pasteStaysLiteral" in modelmd
      and "EDIT md paste literal" in blocks253
      and "EDIT exit list-item" in blocks253)
-# RD253-16 光标回车根治（2026-12-08）：typing
+# RD253-16 模拟器清单批（2026-12-08）：面板
+# 跨块关闭选区路（selectionOnly 判定 + 两协
+# 调器面板在位门 + didBeginEditing 焦点转移
+# 关，旧本块门零残留）；空骨架粘贴字面
+# （mdSkeletonShaped）；标题/引用正文混合渲
+# 染涂装 + 回读原粗体扣除；列表标记基线偏
+# 移单点三面共读、旧定值退役。
+textcoord253 = rd("MomentEditorTextCoordinator.swift")
+marks253 = rd("MomentMarks.swift")
+mdviews253 = rd("MomentMdBlockViews.swift")
+bviews253 = rd("MomentBlockViews.swift")
+decor253 = rd("MomentEditorRunDecor.swift")
+need("RD253-16 slash-focus-close",
+     "selectionOnly" in detect
+     and '"focusMovedBlock"' in detect
+     and "selectionOnly: true" in textcoord253
+     and "selectionOnly: true" in runcoord253
+     and '"focusMovedBlock"' in textcoord253
+     and '"focusMovedBlock"' in runcoord253
+     and "ed.slashBlockId != nil" in textcoord253
+     and "ed.slashBlockId != nil" in runcoord253
+     and "ed.slashBlockId == caret.block.id"
+         not in runcoord253)
+need("RD253-17 empty-skeleton-paste",
+     "mdSkeletonShaped" in modelmd
+     and "mdSessionState(for: block) == .editing"
+         in modelmd)
+need("RD253-18 md-body-paint",
+     "mdBodyPaints" in inline253
+     and "momentMdBody" in inline253
+     and "momentMdBody" in marks253
+     and 'tag.hasSuffix("|1")' in marks253
+     and "body=" in inline253)
+need("RD253-19 list-marker-baseline",
+     "listMarkerTopOffset" in marks253
+     and "listMarkerTopOffset" in mdviews253
+     and "listMarkerTopOffset" in bviews253
+     and "listMarkerTopOffset" in decor253
+     and "firstLine.minY + 3" not in decor253)
+# RD253-20..25 斜杠行内项批（2026-12-08 模拟
+# 器逐项实测）：①种子选中（pendingSelection-
+# Length 投递 + Diag 记行，link 选链接文）；
+# ②MD 源码态字面标记（literalWrap 单判据 +
+# pasteStaysLiteral 分流，选区入口前缀位移同
+# 源）；③行内标记弱化（inlineMarkerRanges 入
+# 骨架集 + 涂序正文先骨架后）与高亮不加粗
+# （Marks highlight 支无 boldVariant 负对照）；
+# ④MD 预览 hashtag 蓝字（MdRender.attributed
+# 读 HashtagTagPaint 单点）；⑤链接字面斜杠抑
+# 制（]( / :// 内嵌判据）；⑥图/画廊长按属卡
+# 机制冻结只登记（editCardTypes 在位、占位点
+# 按分流单点不变，本批不改卡面）。
+mdviews253b = rd("MomentMdViews.swift")
+need("RD253-20 seed-selected",
+     "EDIT slash inline seed selected" in slash
+     and "pendingSelectionLength = seed.count"
+         in slash
+     and "pendingCaretOffset = at + mark.count"
+         in slash
+     and "act=link" in slash)
+# RD253-21 改判（轮4统一字面，血统：普通段
+# runs 标记种子替换丢样式）：分流判据退役
+# 零残留（负对照），选区入口前缀位移同源。
+need("RD253-21 inline-source-literal",
+     "literalWrap" not in slash
+     and "literalWrap" not in detect
+     and "pasteStaysLiteral(b)" not in slash
+     and "sourcePrefix.count" in detect
+     and "pre + seed + suf" in slash)
+need("RD253-22 inline-marker-weaken",
+     "inlineMarkSpans" in modelmd
+     and '("**", "bold")' in modelmd
+     and '("~~", "strikethrough")' in modelmd
+     and inline253.index("paintBody(m, paints: body)")
+         < inline253.index(
+             "paintSkeleton(m, ranges: ranges)"))
+need("RD253-23 highlight-no-bold",
+     ".boldVariant(of:" not in marks253
+     and "fillHighlightUI" in marks253)
+need("RD253-24 preview-hashtag-paint",
+     "HashtagTagPaint.apply(" in mdviews253b
+     and "to: m, baseColor: baseColor" in mdviews253b)
+need("RD253-25 link-slash-suppress",
+     'tok.contains("](")' in detect
+     and 'tokLow.contains("://")' in detect)
+# RD253-26..29 复测残留轮3（2026-12-08
+# Revyl 0.9.129-fix1）：①标记基线 lineHeight
+# 推导（ascender 式量不足 3pt 负对照）；②③
+# 种子替换标记继承（Marks.typingAttributes
+# 采样单点 + 两协调器/两视图面同点消费、选
+# 区复位基准旧式零残留）；④hashtag 提交成
+# 形（游程失焦 via=endEditing + 转移 via=
+# commit-other-block 两提交点）。
+runview253 = rd("MomentEditorRunView.swift")
+text253 = rd("MomentEditorText.swift")
+need("RD253-26 marker-lineheight",
+     "font.lineHeight" in marks253
+     and "font.ascender" not in marks253
+     and "listMarkerTopOffset" in mdviews253
+     and "listMarkerTopOffset" in bviews253
+     and "listMarkerTopOffset" in decor253)
+need("RD253-27 typing-inherit-single-point",
+     "static func typingAttributes" in marks253
+     and "selection.length > 0" in marks253
+     and "EDIT typing inherit" in marks253
+     and "Marks\n                    .typingAttributes" in runcoord253
+     and ".typingAttributes" in textcoord253)
+need("RD253-28 typing-inherit-surfaces",
+     ".typingAttributes" in runview253
+     and "Marks.typingAttributes" in text253
+     and "for: caret.block),\n                    .foregroundColor" not in runcoord253)
+need("RD253-29 hashtag-commit-form-run",
+     "via=endEditing" in runcoord253
+     and "via=commit-other-block" in runcoord253
+     and runcoord253.count("EDIT hashtag commit-form") >= 3)
+# RD253-30..33 行内残留轮4（Revyl fix2 复测：
+# Bold/Italic 种子替换无标记无样式、Code 灰
+# 底消失、Hashtag #ZZ 黑；Strike/Highlight/
+# Formula/Link 已通）：统一字面标记 + derive
+# 单点恒涂（内文样式/标签蓝），runs 种子路
+# 与 F-2 抑制退役（负对照），Diag 登记。
+diagcov253 = rd("MomentDiagCoverage.swift")
+hashtag253 = rd("MomentEditorHashtag.swift")
+need("RD253-30 inline-derive-paint",
+     "paintInlineMarks" in inline253
+     and "repaintInlineMarks" in inline253
+     and "momentInlineMark" in inline253
+     and "inlineMarkSpans" in modelmd
+     and "EDIT inline mark" in inline253
+     and '"EDIT inline mark"' in diagcov253)
+need("RD253-31 runs-seed-gone",
+     '"text": seed, act: true' not in slash
+     and "markRunRange(b, start: s" not in slash)
+need("RD253-32 hashtag-always-paint",
+     "forming: Bool" not in hashtag253
+     and "formTags" not in inline253
+     and "formed_while_typing" in rd(
+         "MomentBridgeUITestHashtag.swift")
+     and "literal_before_enter" not in rd(
+         "MomentBridgeUITestHashtag.swift"))
+need("RD253-33 block-repaint",
+     "InlineDerive.repaint(" in textcoord253
+     and "EDIT hashtag derive" in textcoord253)
+# RD253-34..36 hashtag 失焦转预览（Revyl
+# fix3 复测：#ZZ 编辑态蓝、失焦黑字且层级仍
+# 可编辑 TextArea '#ZZ\n'，其余行内项失焦变
+# 静态文字）：有效分类单点改判 rich（FFI
+# none + 标签段）、只读面同源、预览涂装 Diag
+# 成链、桥景回车提交转预览期望（旧拆块成形
+# 期望退役负对照）、导出面直读 FFI 不经改判
+# （负对照防口径漂移）。
+modelmd253 = rd("MomentEditorModelMd.swift")
+export253 = rd("MomentExportBlocks.swift")
+need("RD253-34 hashtag-preview-kind",
+     "static func effectiveMdKind" in hashtag253
+     and "HashtagScan.ranges(in: text)" in hashtag253
+     and '("rich", tags)' in hashtag253
+     and "EDIT hashtag preview-kind" in hashtag253
+     and "effectiveMdKind(" in modelmd253
+     and "effectiveMdKind(" in inline253
+     and "mdClassify(text: b.text)" in export253
+     and "effectiveMdKind" not in export253)
+need("RD253-35 hashtag-preview-paint-diag",
+     "EDIT hashtag preview-paint" in mdviews253b
+     and '"EDIT hashtag preview-kind"' in diagcov253
+     and '"EDIT hashtag preview-paint"' in diagcov253)
+need("RD253-36 hashtag-preview-scenario",
+     "tag_preview_on_enter" in rd(
+         "MomentBridgeUITestHashtag.swift")
+     and "previewCarrier(" in rd(
+         "MomentBridgeUITestHashtag.swift")
+     and "tag_formed_on_enter" not in rd(
+         "MomentBridgeUITestHashtag.swift"))
+# RD253-37 光标回车根治（合并并集：清单批
+# 占用 16..36，本锁顺延）（2026-12-08）：typing
 # Attributes 单点带段落样式（七赋值面全走
 # Marks.typingAttributes、无裸字典残留）/ caret
 # 高钳制 / present 单次落点记行。
@@ -6320,7 +6502,7 @@ runview253 = rd("MomentEditorRunView.swift")
 runlayout253 = rd("MomentEditorRunLayout.swift")
 text253 = rd("MomentEditorText.swift")
 textcoord253 = rd("MomentEditorTextCoordinator.swift")
-need("RD253-16 caret-enter",
+need("RD253-37 caret-enter",
      "static func typingAttributes(" in marks253
      and ".paragraphStyle: paragraphStyle" in marks253
      and "typingAttributes = [" not in runview253
@@ -6337,7 +6519,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..16 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行）"
+  ok "RD253-1..37 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

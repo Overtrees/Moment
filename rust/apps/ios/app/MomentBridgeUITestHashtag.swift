@@ -21,12 +21,17 @@
 // 本道（setMarkedText + insertText 提交即组
 // 字投递本体、App 的提交拍挂在 didChange 消
 // 费面）。断言面（改判后）：
-// 回车前字面（无标记段）→ 回车拆块同拍成形
-// （标记段逐值 + 段首尾前景 == 标签蓝 + 段上
-// 无背景属性 + Diag 成形行 + 正文/runs 逐字
-// 无污染）→ 窗口渲染像素判读（段内有蓝墨、
-// 无整片填充）→ 选区可入标签内 + 删 # 辞焦
-// 后标签溶解 → 与 ==高亮== 并存互不串扰。
+// 键入同拍成形（轮4恒涂）→ 回车提交转预览
+// （fix3 改判：含标签段有效分类 rich、失焦
+// 静态呈现——branch=preview + 预览承载标记
+// 段逐值 + 段首尾前景 == 标签蓝 + 段上无背
+// 景属性 + preview-kind/preview-paint Diag
+// 成链 + 正文/runs 逐字无污染；旧「回车拆块
+// 成形」期望随双态改判退役）→ 窗口渲染像素
+// 判读（预览段内有蓝墨、无整片填充）→ 回编
+// 辑选区可入标签内 + 删 # 辞焦后标签溶解 →
+// 与 ==高亮== 并存互不串扰（预览呈现坐标判
+// 读）。
 // 旧胶囊断言（片段类在位 / 胶囊填充 + 圆角）
 // 随正文胶囊呈现退役改判（血统：fix_native_
 // 123_verdicts_20261205 件 2；卡面胶囊不在本
@@ -89,12 +94,43 @@ enum UITestScenarioHashtag {
             length: 0)
     }
 
+    /// 预览承载查找（fix3 改判）：失焦转预览后
+    /// 段不在编辑注册表（tvForBlock 无此块），
+    /// 呈现面是 MdTextGroupView 只读承载——按
+    /// 「不可编辑 + 呈现文本逐值」在关键窗口子
+    /// 树现取活承载，标记/前景/像素判读皆读其
+    /// 真 textStorage（非派生重算冒充呈现）。
+    private static func previewCarrier(
+        text: String) -> UITextView? {
+        var win: UIWindow?
+        for scene in UIApplication.shared
+            .connectedScenes {
+            guard let ws = scene as? UIWindowScene
+            else { continue }
+            for w in ws.windows {
+                if w.isKeyWindow { win = w }
+                if win == nil { win = w }
+            }
+        }
+        guard let win else { return nil }
+        var stack: [UIView] = [win]
+        while let v = stack.popLast() {
+            if let tv = v as? UITextView,
+               !tv.isEditable, tv.text == text {
+                return tv
+            }
+            stack.append(contentsOf: v.subviews)
+        }
+        return nil
+    }
+
     static func steps() -> [UITestStep] {
         [
             UITestShared.openStep(),
-            // 步 2：聚焦首块、真输入 #标题——回车
-            // 前必须恒字面（成形时机 = 回车，非逐
-            // 字变形，用户 2026-12-04 钉死）。
+            // 步 2：聚焦首块、真输入 #标题——字面
+            // 派生恒涂（轮4改判，血统：旧 F-2 编辑
+            // 中恒字面、回车成形致 #ZZ 渲染恒黑，
+            // Revyl 复测两轮）：键入同拍即成形。
             UITestStep(
                 kind: "invoke",
                 label: "type hashtag literal") {
@@ -126,9 +162,12 @@ enum UITestScenarioHashtag {
                         block.text == "#标题",
                         "#标题", block.text))
                     out.assertions.append(a(
-                        "literal_before_enter",
-                        marks(tv).isEmpty,
-                        "no tag marks",
+                        "formed_while_typing",
+                        marks(tv) == [NSRange(
+                            location: segOffset(
+                                tv, block.id),
+                            length: 3)],
+                        "tag mark (0,3)+offset",
                         "\(marks(tv))"))
                     out.assertions.append(a(
                         "editor_seat_kept",
@@ -140,14 +179,21 @@ enum UITestScenarioHashtag {
                     done(out)
                 }
             },
-            // 步 3：回车（真输入链 → splitBlock →
-            // 源块整串重建）——标签同拍成形：标记
-            // 段逐值 == #标题 全段、正文与 runs 逐
-            // 字无污染、段首尾前景 == 标签蓝、段上
-            // 无背景属性、Diag 成形行。
+            // 步 3：回车（真输入链 → MD 提交转预
+            // 览，fix3 改判）：含标签段有效分类
+            // rich、回车路由 commit——branch=
+            // preview、编辑会话收口、预览承载标
+            // 记段逐值 == #标题 全段、正文与
+            // runs 逐字无污染、段首尾前景 == 标
+            // 签蓝、段上无背景属性、preview-
+            // kind/preview-paint Diag 成链。旧
+            // 「回车拆块成形」期望退役（血统：
+            // Revyl fix3 #ZZ 失焦黑字滞留可编辑
+            // 面）。尾段 focusBelowMd 为步 6 留
+            // 空块（提交不再拆块产空段）。
             UITestStep(
                 kind: "invoke",
-                label: "enter forms tag") {
+                label: "enter commits to preview") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let (_, block, tv) = liveTV(ctx)
@@ -162,34 +208,39 @@ enum UITestScenarioHashtag {
                 ctx.poll(timeoutMs: 5000) {
                     guard let ed = UITestShared
                         .seatedEditor(ctx),
-                          ed.blocks.count >= 2,
                           let src = ed.blocks.first(
-                            where: { $0.id == block.id }),
-                          let tv2 = ed.tvForBlock(src.id)
+                            where: { $0.id == block.id })
                     else { return false }
-                    // 期望段 = 源块段首（游程坐标）
-                    // + 块内 (0,3)。
-                    let want = [NSRange(
-                        location: segOffset(
-                            tv2, src.id),
-                        length: 3)]
-                    return marks(tv2) == want
+                    return ed.mdBranch(for: src)
+                        == "preview"
+                        && ed.editingBlockId != src.id
+                        && previewCarrier(
+                            text: "#标题") != nil
                 } done: { formed in
                     guard let ed = UITestShared
                         .seatedEditor(ctx),
                           let src = ed.blocks.first(
-                            where: { $0.id == block.id }),
-                          let tv2 = ed.tvForBlock(src.id)
+                            where: { $0.id == block.id })
                     else {
                         out.ok = false
                         out.note = "source block lost"
                         done(out)
                         return
                     }
+                    let carrier = previewCarrier(
+                        text: "#标题")
+                    let carrierMarks = carrier.map {
+                        marks($0)
+                    } ?? []
                     out.assertions.append(a(
-                        "tag_formed_on_enter", formed,
-                        "marks == [(segStart,3)]",
-                        "\(marks(tv2))"))
+                        "tag_preview_on_enter",
+                        formed
+                            && carrierMarks == [NSRange(
+                                location: 0, length: 3)],
+                        "branch=preview marks=[(0,3)]",
+                        "branch="
+                            + ed.mdBranch(for: src)
+                            + " marks=\(carrierMarks)"))
                     out.assertions.append(a(
                         "source_text_intact",
                         src.text == "#标题",
@@ -201,13 +252,14 @@ enum UITestScenarioHashtag {
                         "runs_unpolluted",
                         runsText == "#标题",
                         "#标题", runsText))
-                    // 涂装真值（改判）：段首（`#` 本
-                    // 体位）与段尾前景逐点 == 标签蓝
-                    // ——动态色按视图 traits 解析后比
-                    // 对（`#` 位 == accent 即证字形
-                    // 在位且同蓝、无透明抑制）；段上
-                    // 不得有背景属性（无填充面）。
-                    let traits = tv2.traitCollection
+                    // 涂装真值（改判）：预览承载段首
+                    // （`#` 本体位）与段尾前景逐点
+                    // == 标签蓝——动态色按承载
+                    // traits 解析后比对；段上不得有
+                    // 背景属性（无填充面）。
+                    let traits = carrier?
+                        .traitCollection
+                        ?? UITraitCollection.current
                     let accent = T.glassLabelAccentUI
                         .resolvedColor(with: traits)
                     func rgba(_ c: UIColor)
@@ -232,29 +284,26 @@ enum UITestScenarioHashtag {
                             && abs(v.2 - want.2) < 0.02
                             && v.3 > 0.9
                     }
-                    let markRange = marks(tv2).first
-                    let headOK = markRange.map {
-                        isAccent(tv2.textStorage
-                            .attribute(.foregroundColor,
-                                at: $0.location,
-                                effectiveRange: nil))
-                    } ?? false
-                    let tailOK = markRange.map {
-                        isAccent(tv2.textStorage
-                            .attribute(.foregroundColor,
-                                at: $0.location
-                                    + $0.length - 1,
-                                effectiveRange: nil))
-                    } ?? false
-                    out.assertions.append(a(
-                        "tag_color_formed",
-                        headOK && tailOK,
-                        "fg == accent at # and tail",
-                        "head=\(headOK) "
-                            + "tail=\(tailOK)"))
+                    let markRange = carrierMarks.first
+                    var headOK = false
+                    var tailOK = false
                     var fillFound = false
-                    if let markRange {
-                        tv2.textStorage
+                    if let carrier, let markRange {
+                        headOK = isAccent(
+                            carrier.textStorage
+                                .attribute(
+                                    .foregroundColor,
+                                    at: markRange.location,
+                                    effectiveRange: nil))
+                        tailOK = isAccent(
+                            carrier.textStorage
+                                .attribute(
+                                    .foregroundColor,
+                                    at: markRange.location
+                                        + markRange.length
+                                        - 1,
+                                    effectiveRange: nil))
+                        carrier.textStorage
                             .enumerateAttribute(
                                 .backgroundColor,
                                 in: markRange,
@@ -266,25 +315,46 @@ enum UITestScenarioHashtag {
                             }
                     }
                     out.assertions.append(a(
+                        "tag_color_formed",
+                        headOK && tailOK,
+                        "fg == accent at # and tail",
+                        "head=\(headOK) "
+                            + "tail=\(tailOK)"))
+                    out.assertions.append(a(
                         "tag_no_fill_attr", !fillFound,
                         "no background attr on span",
                         fillFound ? "present"
                             : "absent"))
-                    let diagHit = ctx.windowEntries()
+                    let kindHit = ctx.windowEntries()
                         .contains {
                             $0.text.contains(
-                                "EDIT hashtag form")
+                                "EDIT hashtag "
+                                + "preview-kind")
+                        }
+                    let paintHit = ctx.windowEntries()
+                        .contains {
+                            $0.text.contains(
+                                "EDIT hashtag "
+                                + "preview-paint")
                         }
                     out.assertions.append(a(
-                        "diag_form_logged", diagHit,
-                        "EDIT hashtag form line",
-                        diagHit ? "seen" : "missing"))
+                        "diag_preview_chain_logged",
+                        kindHit && paintHit,
+                        "preview-kind + "
+                            + "preview-paint lines",
+                        "kind=\(kindHit) "
+                            + "paint=\(paintHit)"))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
+                    // 步 6 空块：预览下方落点物化空
+                    // 段（提交不拆块、无尾随空段自
+                    // 产——单 Para 非块级预览）。
+                    ed.focusBelowMd(src)
                     done(out)
                 }
             },
             // 步 4：像素判读——窗口整页渲染采样：
+            // 预览承载（fix3 改判：失焦静态面）
             // 段矩形内须有标签蓝墨（字形以 accent
             // 绘出）、且绝大部分内点与段外背景同
             // 色（无整片填充的像素证据；旧胶囊填
@@ -294,11 +364,8 @@ enum UITestScenarioHashtag {
                 label: "tag pixel readout") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                guard let srcId = ctx.store[
-                        "srcBlockId"] as? String,
-                      let ed = UITestShared
-                        .seatedEditor(ctx),
-                      let tv = ed.tvForBlock(srcId),
+                guard let tv = previewCarrier(
+                        text: "#标题"),
                       let lm = tv.textLayoutManager,
                       let window = tv.window
                 else {
@@ -433,10 +500,11 @@ enum UITestScenarioHashtag {
                     .allSatisfy { $0.pass }
                 done(out)
             },
-            // 步 5：选区可入标签内任意偏移（标签
-            // 是显示层、文本仍是普通字面）；删 #
-            // 后辞焦——非编辑态刷新须把标签溶解
-            // （收敛断言）。
+            // 步 5：预览回编辑（beginMdEdit 点按
+            // 同体入口）后选区可入标签内任意偏移
+            // （标签是显示层、文本仍是普通字
+            // 面）；删 # 后辞焦——分类回 none、
+            // 段回游程面且标签溶解（收敛断言）。
             UITestStep(
                 kind: "invoke",
                 label: "edit in tag + dissolve") {
@@ -447,19 +515,22 @@ enum UITestScenarioHashtag {
                       let ed = UITestShared
                         .seatedEditor(ctx),
                       let src = ed.blocks.first(
-                        where: { $0.id == srcId }),
-                      let tv = ed.tvForBlock(srcId)
+                        where: { $0.id == srcId })
                 else {
                     out.ok = false
-                    out.note = "source tv unavailable"
+                    out.note = "source block unavailable"
                     done(out)
                     return
                 }
-                _ = tv.becomeFirstResponder()
+                ed.beginMdEdit(src)
                 ctx.poll(timeoutMs: 5000) {
-                    tv.isFirstResponder
+                    guard let tv = ed.tvForBlock(srcId)
+                    else { return false }
+                    return tv.isFirstResponder
                 } done: { focused in
-                    guard focused else {
+                    guard focused,
+                          let tv = ed.tvForBlock(srcId)
+                    else {
                         out.ok = false
                         out.note = "refocus not landed"
                         done(out)
@@ -494,14 +565,21 @@ enum UITestScenarioHashtag {
                         guard let tvNow = ed.tvForBlock(
                             srcId) else { return false }
                         return marks(tvNow).isEmpty
+                            && ed.mdBranch(for: src)
+                                == "source"
                     } done: { dissolved in
-                        let now = ed.tvForBlock(srcId)
-                            .map { marks($0) } ?? []
+                        var now: [NSRange] = []
+                        if let tvNow = ed.tvForBlock(
+                            srcId) {
+                            now = marks(tvNow)
+                        }
                         out.assertions.append(a(
                             "tag_dissolved_on_blur",
                             dissolved,
-                            "no tag marks",
-                            "\(now)"))
+                            "no tag marks, "
+                                + "branch=source",
+                            "\(now) branch="
+                                + ed.mdBranch(for: src)))
                         out.ok = out.assertions
                             .allSatisfy { $0.pass }
                         done(out)
@@ -509,8 +587,12 @@ enum UITestScenarioHashtag {
                 }
             },
             // 步 6：并存——同段 ==高亮== 与 #标签：
-            // 回车成形后标签只落标签段、高亮底仍
-            // 在、正文逐字不变（既有 acts 不回归）。
+            // 回车提交转预览后标签只落标签段（呈
+            // 现坐标：定界符不进呈现，#标签 在
+            // 「高亮 与 」后下标 6 起长 3）、高亮
+            // 底仍在、正文逐字不变（既有 acts 不
+            // 回归）。尾段 focusBelowMd 为步 7 留
+            // 空块。
             UITestStep(
                 kind: "invoke",
                 label: "coexist with highlight") {
@@ -544,40 +626,43 @@ enum UITestScenarioHashtag {
                         .typeViaDelegateChain(tv, literal)
                     UITestScenarioUndoRedo
                         .typeViaDelegateChain(tv, "\n")
-                    // #标签 段：块内字面下标 10 起、
-                    // 长 3（== 高亮 == ␣ 与 ␣ # 标
-                    // 签）；游程面期望 = 段首 + 10。
                     ctx.poll(timeoutMs: 5000) {
-                        guard let tvNow = ed.tvForBlock(
-                            blank.id) else {
-                            return false
-                        }
-                        let want = [NSRange(
-                            location: segOffset(
-                                tvNow, blank.id) + 10,
-                            length: 3)]
-                        return marks(tvNow) == want
+                        guard let carrier =
+                            previewCarrier(
+                                text: "高亮 与 #标签")
+                        else { return false }
+                        return marks(carrier)
+                            == [NSRange(location: 6,
+                                        length: 3)]
+                            && ed.mdBranch(for: blank)
+                                == "preview"
                     } done: { formed in
-                        let tvNow = ed.tvForBlock(
-                            blank.id) ?? tv
+                        var carrierMarks: [NSRange] = []
                         var tint = false
-                        tvNow.textStorage
-                            .enumerateAttribute(
-                                .backgroundColor,
-                                in: NSRange(
-                                    location: 0,
-                                    length: tvNow
-                                        .textStorage
-                                        .length)
-                            ) { v, _, _ in
-                                if v != nil {
-                                    tint = true
+                        if let carrier =
+                            previewCarrier(
+                                text: "高亮 与 #标签") {
+                            carrierMarks = marks(carrier)
+                            carrier.textStorage
+                                .enumerateAttribute(
+                                    .backgroundColor,
+                                    in: NSRange(
+                                        location: 0,
+                                        length: carrier
+                                            .textStorage
+                                            .length)
+                                ) { v, _, _ in
+                                    if v != nil {
+                                        tint = true
+                                    }
                                 }
-                            }
+                        }
                         out.assertions.append(a(
                             "coexist_tag_formed", formed,
-                            "marks == [(seg+10,3)]",
-                            "\(marks(tvNow))"))
+                            "preview marks == [(6,3)]",
+                            "\(carrierMarks) branch="
+                                + ed.mdBranch(
+                                    for: blank)))
                         out.assertions.append(a(
                             "coexist_text_intact",
                             blank.text == literal,
@@ -589,6 +674,7 @@ enum UITestScenarioHashtag {
                             tint ? "present" : "absent"))
                         out.ok = out.assertions
                             .allSatisfy { $0.pass }
+                        ed.focusBelowMd(blank)
                         done(out)
                     }
                 }
@@ -603,7 +689,8 @@ enum UITestScenarioHashtag {
             // → insertText 提交。断言：提交后块
             // 仍持焦（未走失焦刷新面）而标签已成
             // 形 + 提交成形 Diag 行在账。尾段回车
-            // 拆块为步 8 留空块。
+            // 提交转预览 + focusBelowMd 为步 8 留
+            // 空块（fix3 改判：提交不拆块）。
             UITestStep(
                 kind: "invoke",
                 label: "ime commit forms tag") {
@@ -689,11 +776,12 @@ enum UITestScenarioHashtag {
                                 "commit-form line",
                                 diagHit ? "seen"
                                     : "missing"))
-                            // 尾段拆块留空块（步 8）：
-                            // 结构键走委托链真拆块。
+                            // 尾段回车提交转预览 +
+                            // 下方落点留空块（步 8）。
                             UITestScenarioUndoRedo
                                 .typeViaDelegateChain(
                                     tvNow, "\n")
+                            ed.focusBelowMd(blank)
                             out.ok = out.assertions
                                 .allSatisfy { $0.pass }
                             done(out)
