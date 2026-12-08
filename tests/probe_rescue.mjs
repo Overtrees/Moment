@@ -133,12 +133,16 @@ if (snapA) {
 await pageA.waitForSelector('.list-item', { timeout: 30000 });
 await waitCtrl(pageA);
 await pageA.evaluate(() => localStorage.setItem('probe_rescue_keep', '1'));
+// 本启新鲜度锁（2026-12-08，dualwatch 同类审计）：值内
+// t 须为本启写入，残留旧值不算落定（本场景 fresh
+// profile 本无残留，锁行为防口径漂移）。
 let bootOk = null;
 for (let i = 0; i < 15 && !bootOk; i++) {
-  bootOk = await pageA.evaluate(() => localStorage.getItem('moment_boot_ok'));
+  const v = await pageA.evaluate(() => localStorage.getItem('moment_boot_ok'));
+  try { if (v && JSON.parse(v).t >= t0 - 1000) bootOk = v; } catch {}
   if (!bootOk) await pageA.waitForTimeout(400);
 }
-ok('A boot-ok 标记已落', !!bootOk, String(bootOk));
+ok('A boot-ok 标记本启落盘', !!bootOk, String(bootOk));
 ok('A 健康启动 Diag 无 RESCUE 行（纯快照静默清除）', !(await diagHas(pageA, 'RESCUE', 3)));
 const elapsed = Date.now() - t0;
 if (elapsed < 13500) await pageA.waitForTimeout(13500 - elapsed);

@@ -16,6 +16,19 @@ const L = chk.L;
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
 const page = await ctx.newPage();
+// 量法竞态修复（2026-12-08，dualwatch 同类）：Diag 行跨启
+// 残留，③失败行会被①无缓存启的同名行短路假绿。落定
+// 改锁本启行为：目标行计数相对重载前快照递增。
+const diagCount = async (pred) => page.evaluate(() => {
+  try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
+}).then((ls) => ls.filter((l) => pred(String(l))).length).catch(() => 0);
+const waitDiagInc = async (pred, before, tries) => {
+  for (let i = 0; i < tries; i++) {
+    if ((await diagCount(pred)) > before) return true;
+    await page.waitForTimeout(500);
+  }
+  return false;
+};
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
 await page.waitForTimeout(800);
@@ -30,6 +43,7 @@ await page.evaluate(() => {
     ts: Date.now(), v: 7, lang: 'zh-CN',
   }));
 });
+const hitBefore = await diagCount((l) => l.includes('WEATHER') && l.includes('cache hit'));
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.newcard-weather', { timeout: 15000 });
 const temp = await page.locator('.weather-temp').innerText();
@@ -38,15 +52,7 @@ ok('② 温度渲染', temp.trim() === '23°', temp.trim());
 ok('② 城市英转中 + 状况', city.includes('上海') && city.includes('晴'), city.trim());
 // cache hit 结果行在挂载后 1500ms 的拉取里落 Diag，且
 // Diag 落盘有 1s 节流：轮询等行（判据不变）。
-let diag = [];
-for (let i = 0; i < 20; i++) {
-  diag = await page.evaluate(() => {
-    try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
-  });
-  if (diag.some((l) => String(l).includes('WEATHER') && String(l).includes('cache hit'))) break;
-  await page.waitForTimeout(500);
-}
-ok('② Diag 有 WEATHER cache hit 行', diag.some((l) => String(l).includes('WEATHER') && String(l).includes('cache hit')));
+ok('② Diag 本启新增 WEATHER cache hit 行', await waitDiagInc((l) => l.includes('WEATHER') && l.includes('cache hit'), hitBefore, 20));
 
 // ③ 过期缓存 + 无 key：优雅失败、无天气行、列表正常
 await page.evaluate(() => {
@@ -55,19 +61,13 @@ await page.evaluate(() => {
     ts: Date.now() - 31 * 60 * 1000, v: 7, lang: 'zh-CN',
   }));
 });
+const failPred = (l) => l.includes('WEATHER') && (l.includes('no api key') || l.includes('locate failed'));
+const failBefore = await diagCount(failPred);
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
 // 拉取链最坏耗时 = 1500ms 延迟 + 5s 定位竞速 + 4s IP 请求
 // + Diag 1s 节流落盘：轮询等失败原因行落盘（判据不变）。
-let diag3 = [];
-for (let i = 0; i < 40; i++) {
-  diag3 = await page.evaluate(() => {
-    try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
-  });
-  if (diag3.some((l) => String(l).includes('WEATHER') && (String(l).includes('no api key') || String(l).includes('locate failed')))) break;
-  await page.waitForTimeout(500);
-}
-ok('③ Diag 记 WEATHER 失败原因', diag3.some((l) => String(l).includes('WEATHER') && (String(l).includes('no api key') || String(l).includes('locate failed'))));
+ok('③ Diag 本启新增 WEATHER 失败原因行', await waitDiagInc(failPred, failBefore, 40));
 ok('③ 过期缓存不渲染天气行', await page.locator('.newcard-weather').count() === 0);
 
 await browser.close();

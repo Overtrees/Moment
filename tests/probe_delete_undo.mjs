@@ -45,6 +45,16 @@ await page.waitForTimeout(500);
 }
 return false;
 };
+// 跨启落定锁（2026-12-08，dualwatch 同类）：重载后目标行
+// 计数须相对重载前递增，旧行残留不算本启落定。
+const diagCount = async (substr) => (await diagLines()).filter((l) => String(l).includes(substr)).length;
+const diagInc = async (substr, before, tries = 24) => {
+for (let i = 0; i < tries; i++) {
+if ((await diagCount(substr)) > before) return true;
+await page.waitForTimeout(500);
+}
+return false;
+};
 const rowByTitle = (title) => page.locator('.swipe-wrapper', { hasText: title});
 // 左滑走 CDP 真实触摸串（pointer→touch→兼容回声全程）：
 // 合成鼠标拖拽的尾随 click 会把刚打开的动作层收起（鼠标
@@ -91,11 +101,12 @@ const lines = await diagLines();
 ok('③ 负对照：无定删 Diag',!lines.some((l) => String(l).includes('(purge, recycle bin)') || String(l).includes('expired')));
 ok('③ 负对照：无到期/再水化旧行',!lines.some((l) => String(l).includes('rehydrated')));
 }
+const holdsBefore = await diagCount('recycle bin holds 1 memos on load');
 await page.reload({ waitUntil: 'load'});
 await page.waitForSelector('.list-item', { timeout: 30000});
 await page.waitForTimeout(1000);
 ok('③ 重载后行仍隐藏（在回收页、非真删）', (await rowByTitle('装修踩坑清单').count()) === 0);
-ok('③ Diag 记 recycle bin holds', await diagHas('recycle bin holds 1 memos on load'));
+ok('③ Diag 本启新增 recycle bin holds 行', await diagInc('recycle bin holds 1 memos on load', holdsBefore));
 
 // ④ 设置页入口（带计数）→ 回收页 → 多选恢复
 await page.$eval('h1.page-title', (e) => e.click());
