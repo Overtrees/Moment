@@ -19,26 +19,13 @@
 //   （run_all 以 argv[2]=baseURL 调用时按门禁口径取树内
 //   dist 自带服务，同 probe_storage_mode 先例。）
 import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
-import { fileURLToPath } from 'node:url';
-import { exe } from './lib/launch.mjs';
-const checker = makeChecker('fail');
-const { ok } = checker;
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag } from './lib/harness.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const dist = path.resolve(
-  process.argv[2] && !process.argv[2].startsWith('http')
-    ? process.argv[2]
-    : path.join(root, '..', 'rust', 'apps', 'web', 'dist'),
-);
+const dist = distArg();
 const PORT = 8179;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const chk = makeChecker();
+const { ok, done } = chk;
 
 // ---------- 种子（四篇跨四天 + 两附件） ----------
 const DAY = 86400000;
@@ -69,7 +56,6 @@ const MANIFEST = JSON.stringify({
 });
 
 // ---------- 静态服务（dist + 种库暂存页） ----------
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const seedHtml = `<!doctype html><meta charset="utf-8"><script>
 localStorage.setItem('moment_pool_v1', 'default');
 const req = indexedDB.open('moment-web', 1);
@@ -86,35 +72,11 @@ req.onsuccess = () => {
 };
 req.onerror = () => location.replace('/');
 </script>seeding`;
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('Cache-Control', 'no-store');
-  if (p === '/__seed.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(seedHtml); return; }
-  if (p === '/') p = '/index.html';
-  const fp = path.join(dist, p);
-  if (!fp.startsWith(dist) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+const { server } = await serveDist({ port: PORT, dist: dist, routes: { '/__seed.html': seedHtml } });
 
 // ---------- 页内读面 ----------
-const readDiag = (page) => page.evaluate(() => {
-  try { const v = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
-}).catch(() => []);
-async function waitDiag(page, off, pred, timeout = 40000) {
-  const t0 = Date.now();
-  let seg = [];
-  while (Date.now() - t0 < timeout) {
-    seg = (await readDiag(page)).slice(off);
-    if (pred(seg)) return seg;
-    await sleep(400);
-  }
-  return seg;
-}
+const readDiag = (page) => harnessReadDiag(page);
+const waitDiag = (page, off, pred, timeout = 40000) => harnessWaitDiag(page, pred, { timeout, step: 400, offset: off });
 const readWatch = (page) => page.evaluate(() => {
   try { const raw = localStorage.getItem('moment_dualwatch_v1'); return raw ? JSON.parse(raw) : null; } catch { return null; }
 }).catch(() => null);
@@ -174,16 +136,7 @@ async function domTitles(page) {
 const bodyOf = (memo) => JSON.stringify(memo?.doc || []);
 
 // ---------- 启动 ----------
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-drift-'));
-const ctx = await chromium.launchPersistentContext(dir, {
-  executablePath: exe,
-  args: ['--no-sandbox'],
-  viewport: { width: 393, height: 852 },
-  colorScheme: 'dark',
-  hasTouch: true,
-  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-});
-const page = ctx.pages()[0] || (await ctx.newPage());
+const { ctx, page } = await persistentPage(chromium, 'mn-drift-', { exePath: true, args: ['--no-sandbox'] });
 page.on('pageerror', (e) => L('  [pageerror]', String(e).slice(0, 200)));
 
 // ═══════ ① 首启迁移入 SQLite（dual 主写 + IDB 镜像） ═══════
@@ -335,6 +288,5 @@ ok('⑤ DOM 四篇真值终态', TITLES.every((t) => text.includes(t)));
 
 await ctx.close();
 server.close();
-L(`asserts=${checker.asserts} fails=${checker.fails}`);
-L(checker.fails === 0 ? 'ALL PASS' : `FAILED ${checker.fails}`);
-process.exit(checker.fails === 0 ? 0 : 1);
+L(`asserts=${chk.asserts} fails=${chk.fails}`);
+done('ALL PASS', (f) => `FAILED ${f}`);

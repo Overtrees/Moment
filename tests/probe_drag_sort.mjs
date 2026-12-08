@@ -3,18 +3,12 @@
 // 起）、落位帧差、双栏 layout 锚分界块数保持、撤销/重做
 // 回退、落盘重开一致、触摸长按起拖与无拖柄元素（iOS 桌
 // 面式长按拾起契约，2026-11-22 重构）。Chromium 口径。
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const url = process.argv[2] || 'http://localhost:8214/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash } from './lib/harness.mjs';
+const url = baseArg('http://localhost:8214/');
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const moved = (arr, bid, afterBid) => {
   const a = arr.slice();
@@ -64,14 +58,7 @@ async function openMemo(page, title) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 1500ms 是首个按压（mouse.down / CDP touchStart 拖拽
   // 排序）前的唯一就绪等待，编辑根动画未落定时几何与命
-  await page.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(page, { anim: true });
 }
 const readMemo = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => {
@@ -247,10 +234,7 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
 }
 
 // ---------- 桌面：双栏拖动 ----------
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
+const { ctx, page } = await mobilePage(browser, { ctx: { viewport: { width: 1280, height: 800 } }, init: ['hint'], pageerror: 'log200' });
 await importZip(page, 'fixtures/twocol-mix.zip');
 await openMemo(page, '双栏混排');
 const dom0 = await domUnits(page);
@@ -341,10 +325,7 @@ ok('重开顺序一致', eq(mRe.ids, mC.ids), mRe.ids.join(','));
 await ctx.close();
 
 // ---------- 触摸：长按原子块 + 拖柄拖文本 ----------
-const ctx2 = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
-await ctx2.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const p2 = await ctx2.newPage();
-p2.on('pageerror', (e) => console.log('PAGEERROR(m)', String(e).slice(0, 200)));
+const { ctx: ctx2, page: p2 } = await mobilePage(browser, { ctx: { isMobile: true }, init: ['hint'], pageerror: (e) => console.log('PAGEERROR(m)', String(e).slice(0, 200)) });
 await importZip(p2, 'fixtures/twocol-mix.zip');
 await openMemo(p2, '双栏混排');
 const cdp = await ctx2.newCDPSession(p2);
@@ -400,5 +381,4 @@ ok('长按拖音乐卡后顺序', eq(mm2.ids.filter((x) => x.startsWith('tc')).s
 await ctx2.close();
 
 await browser.close();
-L(chk.fails === 0 ? 'DRAG SORT ALL PASS' : `DRAG SORT ${chk.fails} FAILURES`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('DRAG SORT ALL PASS', (f) => `DRAG SORT ${f} FAILURES`);

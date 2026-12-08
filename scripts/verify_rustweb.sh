@@ -3277,7 +3277,12 @@ for ln, module, files_s, anchors_s, checks_s, note in entries:
                 continue
             ptext = pp.read_text(encoding="utf-8")
             heads = [a.split("{")[0] for a in anchors if a.split("{")[0]]
-            if "moment_diag_v1" not in ptext and not any(h in ptext for h in heads):
+            # infra-harness v2：Diag 读面单源至 lib/harness
+            # （readDiag/waitDiag/diagHas 内含 moment_diag_v1），
+            # 探针 import 其一即读 Diag，与直读字面等价认领。
+            harness_diag = ("lib/harness.mjs" in ptext
+                            and any(k in ptext for k in ("readDiag", "waitDiag", "diagHas")))
+            if "moment_diag_v1" not in ptext and not harness_diag and not any(h in ptext for h in heads):
                 bad(f"[{module}] 探针 tests/{name} 未读 Diag 且不含本条锚")
         elif c.startswith("diag:"):
             tag = c[len("diag:"):]

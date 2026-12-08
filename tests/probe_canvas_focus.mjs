@@ -23,14 +23,10 @@
 // 对齐时另定因两处真缺陷并已修产品码——below 的
 // unitBids 与拖拽引擎同名覆盖致 fromBid 锚宿主首段、
 // Web 缺空锚防堆积守卫。
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
-const checker = makeChecker('eq');
-const { ok } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage } from './lib/harness.mjs';
 
-const url = process.argv[2] || 'http://localhost:8096/';
+const url = baseArg();
 
 execSync(`python3 - <<'PYEOF'
 import base64, json, zipfile
@@ -58,13 +54,10 @@ z.close()
 print('canvas_probe.zip ready')
 PYEOF`);
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
+const browser = await launchBrowser();
 // Diag trace 档（波次2分级）：below 决策行为 js note，探针显式开 trace 断言
-await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, init: ['trace'], pageerror: 'collect' });
+const { ok, done } = makeChecker('eq');
 
 // Diag 落盘为 1s 节流合并写（批10 T-F）：动作后固定短等再读
 // localStorage 会落在节流窗内假红/假过。正向计数改轮询等目
@@ -552,10 +545,7 @@ await goBack();
 
 // ── ③b 宽屏双栏：栏解析与空栏回退 ──
 {
-  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
-  await ctx2.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
-  const page2 = await ctx2.newPage();
-  page2.on('pageerror', (e) => errors.push(String(e)));
+  const { ctx: ctx2, page: page2 } = await mobilePage(browser, { ctx: { viewport: { width: 1280, height: 900 }, hasTouch: false, acceptDownloads: true }, init: ['trace'], pageerror: (e) => errors.push(String(e)) });
   await page2.goto(url, { waitUntil: 'load' });
   await page2.waitForSelector('.list-item', { timeout: 20000 });
   await page2.$eval('h1.page-title', (e) => e.click());
@@ -624,5 +614,4 @@ ok('Diag 落 below 决策行', diagHas);
 ok('无 pageerror', errors.length === 0, errors[0] || '');
 
 await browser.close();
-console.log(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
-process.exit(checker.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);

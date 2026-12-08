@@ -1,17 +1,11 @@
 // Rust Web W2 冒烟（复刻版编辑器）：输入 → 回车分块 → 斜杠转待办 →
 // 双态提交渲染 → 返回/重开/刷新三段持久
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const checker = makeChecker('plain');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
 
-const url = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const url = baseArg();
+const browser = await launchBrowser();
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, pageerror: 'collect' });
+const { ok } = makeChecker('plain');
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -185,5 +179,5 @@ const todoOn = await page.evaluate(() => {
 });
 ok('reload keeps edits + todo state', todoOn);
 
-console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
+reportErrors(errors);
 await browser.close();

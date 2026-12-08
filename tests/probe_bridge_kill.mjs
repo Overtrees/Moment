@@ -6,62 +6,17 @@
 //   K3 有界失败：再次键入触发的 save_memo 必须在写面
 // 全程不得有 wasm trap（pageerror 含 unreachable /
 // 用法：node probe_bridge_kill.mjs [baseURL|distDir]
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { L, makeChecker, launchBrowser, mobilePage, readDiag as harnessReadDiag, serveArg, sleep, waitDiag as harnessWaitDiag } from './lib/harness.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const arg = process.argv[2] || '';
-let BASE = arg.startsWith('http') ? arg : null;
-let server = null;
-if (!BASE) {
-  const distDir = arg ? path.resolve(arg) : path.join(root, '..', 'rust', 'apps', 'web', 'dist');
-  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
-  server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p === '/') p = '/index.html';
-    const file = path.join(distDir, p);
-    fs.readFile(file, (err, data) => {
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-      if (err) { res.statusCode = 404; res.end('nf'); return; }
-      res.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
-      res.end(data);
-    });
-  });
-  await new Promise((r) => server.listen(8179, '127.0.0.1', r));
-  BASE = 'http://127.0.0.1:8179/';
-}
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const { base: BASE, server } = await serveArg({ port: 8179, host: '127.0.0.1', cacheControl: false });
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
+const readDiag = (page) => harnessReadDiag(page, { raw: true, noCatch: true });
+const waitDiag = (page, pred, timeout, label) => harnessWaitDiag(page, pred, { timeout, step: 1000, checkAfter: true, label, raw: true, noCatch: true });
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const readDiag = (page) => page.evaluate(() => {
-  try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
-});
-async function waitDiag(page, pred, timeoutMs, label) {
-  const t0 = Date.now();
-  for (;;) {
-    const lines = await readDiag(page);
-    if (pred(lines)) return lines;
-    if (Date.now() - t0 > timeoutMs) { L('… waitDiag timeout:', label); return lines; }
-    await sleep(1000);
-  }
-}
-
-const ctx = await browser.newContext();
-const page = await ctx.newPage();
 const pageErrors = [];
-page.on('pageerror', (e) => pageErrors.push(String(e && e.message || e)));
+const { ctx, page } = await mobilePage(browser, { bare: true, pageerror: (e) => pageErrors.push(String(e && e.message || e)) });
 
 try {
   await page.goto(BASE, { waitUntil: 'load' });
@@ -181,5 +136,4 @@ try {
   await browser.close().catch(() => {});
   if (server) server.close();
 }
-L(chk.fails === 0 ? 'ALL PASS' : `FAILURES: ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);

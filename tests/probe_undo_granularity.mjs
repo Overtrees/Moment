@@ -3,17 +3,10 @@
 //    Ctrl+Z 逐步回退、Ctrl+Y 逐步重做（旧行为：普通打字
 //    不落模型，一次 Ctrl+Z 回退整段数分钟输入）；
 // Chromium 口径。用法：node probe_undo_granularity.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const ts = new Date().toISOString();
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -54,9 +47,7 @@ const readDoc = (page, title) => page.evaluate(async (t) => {
   return m.doc.map((b) => ({ type: b.type, text: textOf(b) }));
 }, title);
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
+const { ctx, page } = await mobilePage(browser, { pageerror: 'log200' });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.$eval('h1.page-title', (e) => e.click());
@@ -78,14 +69,7 @@ async function clickBlockCenter(bid) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
   // DOM 在场 + 固定 700ms 的旧时序落在覆盖窗内时，点击命
-  await page.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(page, { anim: true });
   const pt = await page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
     const r = el.getBoundingClientRect();
@@ -240,5 +224,4 @@ const txtT = await blockText('put-1');
 ok('⑤ 重开文本完整（start-tail）', txtT === 'start-tail', JSON.stringify(txtT));
 
 await browser.close();
-L(chk.fails ? `RESULT: ${chk.fails} FAIL` : 'RESULT: ALL PASS');
-process.exit(chk.fails ? 1 : 0);
+done('RESULT: ALL PASS', (f) => `RESULT: ${f} FAIL`);

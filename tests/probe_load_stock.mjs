@@ -4,28 +4,18 @@
 // 形值（数字 id / 毫秒数值时间戳）时，新构建启动落
 // 用法：node probe_load_stock.mjs [distDir]
 import { webkit } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag } from './lib/harness.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-let distDir = path.join(root, '..', 'rust', 'apps', 'web', 'dist');
-if (process.argv[2] && !process.argv[2].startsWith('http')) {
-  distDir = path.resolve(process.argv[2]);
-}
+const distDir = distArg();
 const FIXTURE = fs.readFileSync(path.join(root, 'fixtures', 'stock_oldform_persisted.json'), 'utf8');
 const MANIFEST = '{"version":1,"attachments":{}}';
 const PORT = 8159;
 const BASE = `http://localhost:${PORT}/`;
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ok, done } = makeChecker();
 
 // MIGRATE 摘要现行键集（core::migrate summary() 口径，
 // 2026-11-25）：断言按键存在性/键值、不锁全串顺序。
@@ -39,7 +29,6 @@ const parseSummary = (line) => {
   return m;
 };
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
 // PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
 localStorage.setItem('moment_backend_v1', 'idb');
@@ -56,43 +45,11 @@ req.onsuccess = () => {
   tx.oncomplete = () => location.replace('/');
 };
 </script>seeding`;
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('Cache-Control', 'no-store');
-  if (p === '/__seed.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(SEED_HTML); return; }
-  if (p === '/') p = '/index.html';
-  const fp = path.join(distDir, p);
-  if (!fp.startsWith(distDir) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+const { server } = await serveDist({ port: PORT, dist: distDir, routes: { '/__seed.html': SEED_HTML } });
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loadstock-'));
-const ctx = await webkit.launchPersistentContext(dir, {
-  viewport: { width: 393, height: 852 },
-  colorScheme: 'dark',
-  hasTouch: true,
-  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-});
-await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：page enter 流水行
-const page = ctx.pages()[0] || (await ctx.newPage());
-const readDiag = async () => page.evaluate(() => localStorage.getItem('moment_diag_v1') || '').then((s) => {
-  try { const v = JSON.parse(s); return Array.isArray(v) ? v : String(s).split('\n'); } catch { return String(s).split('\n'); }
-}).catch(() => []);
-const waitDiag = async (pred, timeout = 12000) => {
-  const t0 = Date.now();
-  let lines = [];
-  while (Date.now() - t0 < timeout) {
-    lines = await readDiag();
-    if (pred(lines)) return lines;
-    await sleep(600);
-  }
-  return lines;
-};
+const { ctx, page } = await persistentPage(webkit, 'loadstock-', { trace: true }); // Diag trace 档：page enter 流水行
+const readDiag = () => harnessReadDiag(page, { split: true });
+const waitDiag = (pred, timeout = 12000) => harnessWaitDiag(page, pred, { timeout, step: 600, split: true });
 // 盘上存量读回（分条存储形态 IDB v2）：kv 的 backup_meta
 // 信封 + memos_order 顺序 + memos 店逐篇条目，在探针侧组
 // 装回全量 JSON 再断言（应用侧 load_state 同口径）。旧全
@@ -199,5 +156,4 @@ ok('boot2 moment_panic_v1 为空', !(await page.evaluate(() => localStorage.getI
 
 await ctx.close();
 server.close();
-L(chk.fails === 0 ? 'ALL PASS' : `FAILED ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILED ${f}`);

@@ -3,18 +3,11 @@
 // 撤销兜底、B-8 跨段选区粘贴（S4 改判：原生拖选 + 原生守
 // 卫 replaceRange，双侧量测口径：按行落块）、
 // 用法：node probe_bridge_input.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
 
 const ts = new Date().toISOString();
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -69,9 +62,7 @@ const readDoc = (page, title) => page.evaluate(async (t) => {
   return m.doc.map((b) => ({ type: b.type, text: textOf(b), status: b.status || '', url: b.url || '' }));
 }, title);
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
+const { ctx, page } = await mobilePage(browser, { pageerror: 'log200' });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.$eval('h1.page-title', (e) => e.click());
@@ -93,14 +84,7 @@ async function clickBlockCenter(bid) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层（fixed/inset:0/z-5900）须等接管
   // （takeover，Diag SPLASH phase 口径约 1.5–1.9s）才退场，
-  await page.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(page, { anim: true });
   const pt = await page.evaluate((b) => {
     const el = document.querySelector('[data-bid="' + b + '"]');
     const r = el.getBoundingClientRect();
@@ -213,14 +197,7 @@ ok('B-10 前置：拆块后共 4 块', !!docB10 && docB10.length === 4, 'n=' + (
 // 的卡区裸 mouse.click 此前无门——openMemo 的固定 700ms
 // 落在 #mn-splash 覆盖窗内时点击被覆盖层吞（本轮实跑虽
 // 再现，后续三击同门覆盖。判据一字未动。
-await page.waitForFunction(
-  () => {
-    const r = document.querySelector('#editor-root');
-    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-  },
-  null,
-  { timeout: 15000, polling: 100 }
-).catch(() => {});
+await waitSplash(page, { anim: true });
 // B-13 卡片左侧区（x=10）：不应插段（旧口径会插），只选中
 let itcRect = await page.evaluate(() => { const w = document.querySelector('[data-wrapbid="pb10-itc"]'); const r = w.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
 await page.mouse.click(itcRect.left + 10, itcRect.top + itcRect.height / 2);
@@ -547,5 +524,4 @@ panel = await page.evaluate(() => !!document.getElementById('slash-panel'));
 ok('D-1 对照：正常斜杠查询仍弹面板', panel);
 
 await browser.close();
-L(chk.fails ? `RESULT: ${chk.fails} FAIL` : 'RESULT: ALL PASS');
-process.exit(chk.fails ? 1 : 0);
+done('RESULT: ALL PASS', (f) => `RESULT: ${f} FAIL`);

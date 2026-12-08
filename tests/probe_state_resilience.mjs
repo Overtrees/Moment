@@ -9,24 +9,15 @@
 // 本探针如实判红、不放宽判据；S8 的失败态是设计口
 // 用法：node probe_state_resilience.mjs [distDir]
 import { webkit} from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { fileURLToPath} from 'node:url';
-const checker = makeChecker('fail');
-const { ok } = checker;
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag, waitSplash } from './lib/harness.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-let distDir = path.join(root, '..', 'rust', 'apps', 'web', 'dist');
-if (process.argv[2] &&!process.argv[2].startsWith('http')) {
-distDir = path.resolve(process.argv[2]);
-}
+const distDir = distArg();
 const PORT = 8173;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ok, done } = makeChecker();
 
 // ── 种子：已迁移态存量（原生形）──────────────────────
 const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();
@@ -75,21 +66,7 @@ tx.objectStore('kv').put(manifest, 'manifest_raw');
 tx.oncomplete = () => location.replace('/');
 };
 </script>seeding`;
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css'};
-const server = http.createServer((req, res) => {
-let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-res.setHeader('Cache-Control', 'no-store');
-if (p === '/__seed.html') { res.writeHead(200, { 'Content-Type': 'text/html'}); res.end(seedHtml()); return;}
-if (p === '/') p = '/index.html';
-const fp = path.join(distDir, p);
-if (!fp.startsWith(distDir) ||!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return;}
-res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream'});
-fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+const { server } = await serveDist({ port: PORT, dist: distDir, routes: { '/__seed.html': () => ['text/html', seedHtml()] } });
 
 // error 级行判读（diag::line_level 同口径）
 const isErrLine = (l) => l.includes('] ERR ') || l.includes('] PANIC ') || /\[\d{2}:\d{2}:\d{2} E\]/.test(l);
@@ -97,14 +74,7 @@ const isErrLine = (l) => l.includes('] ERR ') || l.includes('] PANIC ') || /\[\d
 // 一次完整 boot：新 profile（隔离污染）→ 种子页 → 应用。
 async function boot(seed) {
 currentSeed = seed;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'resil-'));
-const ctx = await webkit.launchPersistentContext(dir, {
-viewport: { width: 393, height: 852},
-colorScheme: 'dark',
-hasTouch: true,
-userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-});
-const page = ctx.pages()[0] || (await ctx.newPage());
+const { ctx, page } = await persistentPage(webkit, 'resil-');
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e)));
 // 救援快照写入录制（外壳经 localStorage.setItem 写
@@ -123,19 +93,8 @@ return orig.apply(this, arguments);
 });
 const bootStart = Date.now();
 await page.goto(BASE + '__seed.html', { waitUntil: 'load'}).catch(() => {});
-const readDiag = async () => page.evaluate(() => localStorage.getItem('moment_diag_v1') || '').then((s) => {
-try { const v = JSON.parse(s); return Array.isArray(v)? v: String(s).split('\n');} catch { return String(s).split('\n');}
-}).catch(() => []);
-const waitDiag = async (pred, timeout = 15000) => {
-const t0 = Date.now();
-let lines = [];
-while (Date.now() - t0 < timeout) {
-lines = await readDiag();
-if (pred(lines)) return lines;
-await sleep(500);
-}
-return lines;
-};
+const readDiag = () => harnessReadDiag(page, { split: true });
+const waitDiag = (pred, timeout = 15000) => harnessWaitDiag(page, pred, { timeout, split: true });
 const lines = await waitDiag((ls) => ls.some((l) => l.includes('persisted state applied') || l.includes('persisted memos_json parse err')), 15000);
 const bodyText = await page.evaluate(() => document.body.innerText).catch(() => '');
 return { ctx, page, pageErrors, lines, bodyText, readDiag, waitDiag, bootStart};
@@ -193,7 +152,7 @@ return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40)};
 ok(`${tag} 「${tapTitle}」卡可定位`,!!pt);
 if (pt) {
 // 开屏就绪门（同 click_dead 2026-12-06 分诊）：tap 落在 splash 覆盖窗内会被吞。
-await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+await waitSplash(page, { staticEl: true });
 const off = (await b.readDiag()).length;
 if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
 const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);
@@ -371,7 +330,7 @@ for (const [name, mutate] of s7variants) {
   ok(`${name} 好篇卡可定位`, !!pt);
   if (pt) {
     // 开屏就绪门（同 click_dead 2026-12-06 分诊）
-    await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+    await waitSplash(page, { staticEl: true });
     const off = (await b.readDiag()).length;
     if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
     const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);
@@ -410,5 +369,4 @@ for (const [name, rawStock] of s8variants) {
 }
 
 server.close();
-L(checker.fails === 0 ? 'ALL PASS' : `FAILED ${checker.fails}`);
-process.exit(checker.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILED ${f}`);

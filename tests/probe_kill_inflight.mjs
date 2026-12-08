@@ -14,47 +14,16 @@
 // 与分支打印暴露。Diag 仅辅助定位（save 行计数）。
 // 用法：node probe_kill_inflight.mjs [baseURL|distDir]
 // 缺省起服归档 ~/workspace/moment-releases/33916704dd。
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore } from './lib/harness.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const arg = process.argv[2] || '';
-let BASE = arg.startsWith('http') ? arg : null;
-let server = null;
-if (!BASE) {
-  const distDir = arg ? path.resolve(arg)
-    : path.join(root, '..', '..', 'moment-releases', '33916704dd');
-  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
-  server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p === '/') p = '/index.html';
-    fs.readFile(path.join(distDir, p), (err, data) => {
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-      if (err) { res.statusCode = 404; res.end('nf'); return; }
-      res.setHeader('Content-Type', MIME[path.extname(p)] || 'application/octet-stream');
-      res.end(data);
-    });
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  BASE = `http://127.0.0.1:${server.address().port}/`;
-}
+const { base: BASE, server } = await serveArg({ host: '127.0.0.1', cacheControl: false, defaultDist: path.join(root, '..', '..', 'moment-releases', '33916704dd') });
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 const count = (s, sub) => (s == null ? -1 : s.split(sub).length - 1);
-
-// ---- 夹具 zip（probe_char_kill_restore 同法）----
 
 const TS = '2026-01-01T00:00:00.000Z';
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -71,9 +40,7 @@ const fixtureZip = zipStore([
 ]);
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-let page = await ctx.newPage();
+let { ctx, page } = await mobilePage(browser, { init: ['hint'] });
 const pageErrors = [];
 const watch = (p) => p.on('pageerror', (e) => pageErrors.push(String(e).slice(0, 160)));
 watch(page);
@@ -124,7 +91,7 @@ const diagSaveCount = () => page.evaluate(() => {
 async function openMemo(id) {
   await page.goto(BASE + '?open=' + id, { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 60000 });
-  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 60000 });
+  await waitSplash(page, { timeout: 60000, polling: null, swallow: false });
   await page.waitForTimeout(700);
 }
 // 杀页：关页后同 context 新页深链重开（存储同源保留）。
@@ -250,7 +217,7 @@ try {
     // 导航杀页：直接跳走，不点正文失焦、不等落盘
     await page.goto(BASE + '?open=ki-title', { waitUntil: 'load' });
     await page.waitForSelector('.editor-body [data-bid]', { timeout: 60000 });
-    await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 60000 });
+    await waitSplash(page, { timeout: 60000, polling: null, swallow: false });
     await page.waitForTimeout(700);
     const { dom, store, memo } = await settled('ki-title');
     const branch = dom.title === '在途标题篇新题XYZ' ? '新题恢复'
@@ -353,5 +320,4 @@ try {
   await browser.close().catch(() => {});
   if (server) server.close();
 }
-L(chk.fails === 0 ? 'ALL PASS' : `PROBE FAILURES: ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `PROBE FAILURES: ${f}`);

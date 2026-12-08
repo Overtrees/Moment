@@ -1,23 +1,15 @@
 // Rust Web 编辑器菜单冒烟：••• 面板结构 → 撤销/重做 → 背景色
 // 底表 → 导出面板 MD 下载 → 添加附件
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { writeFileSync } from 'node:fs';
-const checker = makeChecker('plain');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
 
-const url = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const url = baseArg();
+const browser = await launchBrowser();
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, init: ['hint'], pageerror: 'collect' });
+const { ok } = makeChecker('plain');
 
 // 1x1 PNG 供附件测试
 writeFileSync('/tmp/px.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
-
 
 // 菜单开关助手：面板打开走全量同步 eval，重复点击会翻转状态，
 // 一律先查状态再点，避免竞态
@@ -108,5 +100,5 @@ await page.setInputFiles('#file-attach', '/tmp/px.png');
 await page.waitForSelector('.detail .atomic[data-type="image"] img', { timeout: 10000 });
 ok('attach appends image block', true);
 
-console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
+reportErrors(errors);
 await browser.close();

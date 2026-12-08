@@ -9,18 +9,11 @@
 // 时代口径，2026-12-07 known-red 定因后改判，血统见 K5 各
 // 段注与 docs/reports/impl_web_editor_text_run_s4_20261205.md）。
 // 用法：node probe_slash_anchor.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
-
 
 const ts = new Date().toISOString();
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -67,14 +60,7 @@ async function openMemo(page, id) {
   // docs/reports/probe_drift_rootfix_20261206.md）：原固定
   // 800ms 落在 #mn-splash 覆盖窗内时，openSlashAt 的裸
   // mouse.click 被覆盖层吞、后续键入 '/' 落空（与 D-1
-  await page.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(page, { anim: true });
 }
 const readDoc = (page, title) => page.evaluate(async (t) => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -155,10 +141,7 @@ async function waitSelText(page, want, timeoutMs = 8000) {
 }
 
 // ---------- 第一部分：斜杠锚定（393×852） ----------
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await importFixture(page);
 await openMemo(page, 'sa-long');
 
@@ -255,11 +238,7 @@ await closeSlash();
 await ctx.close();
 
 // ---------- 第一部分：双栏（1440×900 独立滚动） ----------
-const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await ctx2.addInitScript(() => { try { localStorage.setItem('sj_editor_independent_scroll', '1'); } catch (e) {} });
-await ctx2.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page2 = await ctx2.newPage();
-page2.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx: ctx2, page: page2 } = await mobilePage(browser, { ctx: { viewport: { width: 1440, height: 900 }, hasTouch: false }, init: [() => { try { localStorage.setItem('sj_editor_independent_scroll', '1'); } catch (e) {} }, 'hint'], pageerror: 'log160' });
 await importFixture(page2);
 await openMemo(page2, 'sa-long');
 async function openSlashAt2(bid, targetY) {
@@ -335,10 +314,7 @@ async function openSlashAt2(bid, targetY) {
 await ctx2.close();
 
 // ---------- 第二部分：键盘删块不变量（393×852） ----------
-const ctx3 = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx3.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const p3 = await ctx3.newPage();
-p3.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx: ctx3, page: p3 } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await importFixture(p3);
 
 // K6 文本合并基线
@@ -574,5 +550,4 @@ await openMemo(p3, 'kb-k7');
 
 await ctx3.close();
 await browser.close();
-L(chk.fails === 0 ? 'ALL PASS' : ('FAILURES: ' + chk.fails));
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);
