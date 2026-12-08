@@ -4513,8 +4513,18 @@ fn DiagLogPage(
             PageHead { title, on_back }
             button {
                 class: "diag-export-btn",
+                // 图标钮无障碍名：文本退场后 diag.export
+                // 只作 aria-label（与返回钮同口径）。
+                aria_label: "{i18n::t(\"diag.export\")}",
                 onclick: move |_| diag::export_log(&export_stamp, &export_lines),
-                "{i18n::t(\"diag.export\")}"
+                // 复用图标集既有 export（编辑器导出菜单
+                // 同名同形），不新增图标。
+                icons::Icon {
+                    name: "export".to_string(),
+                    size: 22,
+                    stroke_width: "2.2".to_string(),
+                    stroke: "currentColor".to_string(),
+                }
             }
             div { class: "{content_class}",
                 div {
