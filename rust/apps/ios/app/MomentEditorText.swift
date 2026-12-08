@@ -215,37 +215,14 @@ struct BlockTextView: UIViewRepresentable {
                 + "n=\(n)")
         }
         tv.attributedText = built
-        // MD 编辑态骨架弱化（fix_editor_md_dual_
-        // state，17:07 增补）：骨架前缀区间只写
-        // 属性——次级色 + 字号 0.85（自该区间现
-        // 字体派生、字重/斜体等 traits 保留）；
-        // Marks.runs 回读只消费 traits 与标记键、
-        // 不读前景与字号，数据零侵入（派生保护
-        // §5.4 同源：区间由现行文本逐行重算）。
-        if let ed = editor, ed.isMdEditing(block) {
-            let storage = tv.textStorage
-            for r in EditorModel.mdSkeletonRanges(
-                block.text) {
-                guard r.location + r.length
-                        <= storage.length else {
-                    continue
-                }
-                storage.addAttribute(
-                    .foregroundColor,
-                    value: T.textSecondaryUI,
-                    range: r)
-                if let f = storage.attribute(
-                    .font, at: r.location,
-                    effectiveRange: nil) as? UIFont {
-                    storage.addAttribute(
-                        .font,
-                        value: UIFont(
-                            descriptor: f.fontDescriptor,
-                            size: f.pointSize * 0.85),
-                        range: r)
-                }
-            }
-        }
+        // MD 编辑态骨架弱化不在本面涂装：旧尾巴
+        // （isMdEditing 门 + mdSkeletonRanges 逐
+        // 区间次级色/0.85）已下沉 InlineDerive
+        // 单点（fix_md_skeleton_run_reachable）
+        // ——MD 编辑恒在游程面、块面涂装主路径
+        // 不可达；buildBlock 与游程 build 共用
+        // 本体后两面同涂，本面零残留（旧涂装消
+        // 费方仅 MD 编辑一处、无非 MD 用途）。
     }
 
     static func dismantleUIView(_ tv: UITextView,

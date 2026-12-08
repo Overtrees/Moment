@@ -218,6 +218,56 @@ extension EditorModel {
         mdSessionState(for: block) == .preview
     }
 
+    /// 粘贴留字面判定单点：代码块与 MD 源码编
+    /// 辑态粘贴恒整段字面入本块（Web mdsrc/
+    /// codeBlock 同口径）——不拆块、不成卡。
+    /// 消费面：insertLines 多行支（ModelBlocks
+    /// 集内已接）；成卡分流 handlePaste
+    /// （ModelCards 集外）须以本点替其 code-
+    /// Block 直判（接线见回报），否则 MD 编辑
+    /// 态粘 URL 仍被成卡改写源码。
+    func pasteStaysLiteral(_ block: BlockState)
+        -> Bool {
+        block.type == "codeBlock" || isMdEditing(block)
+    }
+
+    /// 活选区长读面（字符口径，MD 回车删选区
+    /// 用）：两协调器回车臂只传 caretChar（选
+    /// 区起点）、选区长不入参数链——选区真值在
+    /// 活 textView，经注册表 tvForBlock 就地
+    /// 读（currentSel 同式：游程面先经 RunMap
+    /// 段界钳制、块面直读，UTF-16 折字符）。
+    /// 校验选区起点与 caretChar 同位才认账：
+    /// 跨段选区回车已在游程面 replaceRunSpan
+    /// 先删收敛、驱动直调无活视图、陈旧选区
+    /// 三形起点皆不同位，回 0 走折叠光标旧路，
+    /// 不误删。
+    func mdLiveSelectionLength(
+        for block: BlockState, caretChar: Int) -> Int {
+        guard let tv = tvForBlock(block.id)
+        else { return 0 }
+        let r = tv.selectedRange
+        guard r.length > 0 else { return 0 }
+        var locU = r.location
+        var endU = r.location + r.length
+        if let rc = tv.delegate as? RunCoordinator,
+           let seg = rc.runMap.segment(
+               forBlockId: block.id) {
+            locU = max(0, r.location
+                - seg.range.location)
+            endU = max(locU, min(
+                r.location + r.length,
+                seg.range.location + seg.range.length)
+                - seg.range.location)
+        }
+        let loc = Self.charOffset(
+            text: block.text, utf16Offset: locU)
+        guard loc == caretChar else { return 0 }
+        let end = Self.charOffset(
+            text: block.text, utf16Offset: endU)
+        return max(0, end - loc)
+    }
+
     /// 编辑态回车 = 提交生效（§5.5 + 主线裁决
     /// ②辞焦）：只做派生事——记行、辞焦、尾随
     /// 空段物化；不回写、不修复用户文本（骨架
@@ -326,13 +376,23 @@ extension EditorModel {
     /// 软换行在两协调器先行臂、不入本点
     /// （Web shiftKey 先行同序）。决策记行
     /// 恒发（四路可读：kind 区分代码空行提
-    /// 交与代码续行）。
+    /// 交与代码续行；via/shift/sel/why 入账
+    /// 对齐 Web md链回车行——via/shift 由调
+    /// 用方经 mdEnterPerform 参数链传入，集
+    /// 外两协调器未接线时 via=model、shift=0，
+    /// 接线点见回报；why = 行空因：代码行空/
+    /// 非空、列表项正文空/非空/非项行、余
+    /// kind 整块提交）。
     func mdEnterRoute(for block: BlockState,
-                      caretLine: String)
+                      caretLine: String,
+                      via: String = "model",
+                      shift: Bool = false,
+                      selCharLength: Int = 0)
         -> MdEnterRoute {
         let kind = mdKind(for: block)
         let route: MdEnterRoute
         let name: String
+        let why: String
         switch kind {
         case "code", "formula":
             // 代码/公式（2026-12-08 公式改判双端
@@ -342,9 +402,11 @@ extension EditorModel {
                 in: .whitespaces).isEmpty {
                 route = .commit
                 name = "commit"
+                why = "code-line-empty"
             } else {
                 route = .newline
                 name = "newline"
+                why = "code-line-nonempty"
             }
         case "list":
             // 列表：非空项续项、空项删行提交；
@@ -355,22 +417,28 @@ extension EditorModel {
                     in: .whitespaces).isEmpty {
                     route = .dropItem
                     name = "drop-item"
+                    why = "item-body-empty"
                 } else {
                     route = .nextItem(
                         prefix: item.nextPrefix)
                     name = "next-item"
+                    why = "item-body-nonempty"
                 }
             } else {
                 route = .newline
                 name = "newline"
+                why = "non-item-line"
             }
         default:
             route = .commit
             name = "commit"
+            why = "kind-commit"
         }
         DiagLog.shared.log(.info,
             "EDIT md route \(block.id) "
-            + "kind=\(kind) -> \(name)")
+            + "kind=\(kind) -> \(name) "
+            + "via=\(via) shift=\(shift ? 1 : 0) "
+            + "sel=\(selCharLength) why=\(why)")
         return route
     }
 
@@ -383,9 +451,21 @@ extension EditorModel {
     /// 车已被消费、协调器须拦下。
     func mdEnterPerform(_ block: BlockState,
                         caretLine: String,
-                        caretChar: Int) -> Bool {
+                        caretChar: Int,
+                        via: String = "model",
+                        shift: Bool = false) -> Bool {
+        // 选区长经活选区读面折算（两协调器只传
+        // caretChar、集内闭环，见 mdLiveSelec-
+        // tionLength）：续项路先删选区再插骨架；
+        // 续行路回 true 后原生插入自删选区；提
+        // 交/删空项路选区不删（sel 入 route 行
+        // 留账，语义待裁定不擅改）。
+        let sel = mdLiveSelectionLength(
+            for: block, caretChar: caretChar)
         switch mdEnterRoute(for: block,
-                            caretLine: caretLine) {
+                            caretLine: caretLine,
+                            via: via, shift: shift,
+                            selCharLength: sel) {
         case .commit:
             commitMdEdit(block)
             return false
@@ -393,7 +473,8 @@ extension EditorModel {
             return true
         case .nextItem(let prefix):
             mdEnterNextItem(block,
-                caretChar: caretChar, prefix: prefix)
+                caretChar: caretChar, prefix: prefix,
+                selCharLength: sel)
             return false
         case .dropItem:
             mdEnterDropItemAndCommit(block,

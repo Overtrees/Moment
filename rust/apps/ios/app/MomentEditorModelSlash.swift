@@ -202,38 +202,34 @@ extension EditorModel {
         var listStart: Int? = nil
     }
 
-    /// MD 源段落的纯内容行（Web strip_md_
-    /// prefixes 的真块型等价，M-05；行内标记经
-    /// MdRender.runs 保真为真 runs，F-07 口径）。
-    /// 全树走查整替旧逐行拆项 + 勾选预扫配对
-    /// （audit_md_menu_census_
-    /// 20261205）：旧形态只认五种纯 kind 且只取
-    /// 解析树首块——混合块三路坏：围栏后尾随段
-    /// （kind=code、树 [Code, Para]）换项丢尾、
-    /// 嵌套列表（kind=list、嵌套项在 item.sub）
-    /// 换项丢嵌套项、复合 rich 块（「# A\nB」树
-    /// [Heading, Para] 等）恒回 nil 走源 runs 原
-    /// 路使旧骨架漏成新骨架内字面文本且「普通
-    /// 文本」脱骨架不成立（三路均经 core 探针实
-    /// 证 classify/parse 形态）。现以同一解析器
-    /// （md_parse_json 直调 FFI、不走 mdBlocks
-    /// 缓存、与缓存世代无关）全树递归走查：
-    /// Heading/Para 取 segs、Code 取 code 逐行、
-    /// Math 取 tex 逐行、List 逐项（segs + sub
-    /// 递归摊平、勾选随项——与呈现 taskCount 先
-    /// 序同源）、Quote/Callout 逐子块递归、
-    /// Divider 取字面行；树含 Table/Footnotes/
-    /// 未知节点回 nil 走 runs 原路（保内容优先
-    /// 于剥前缀）。非 MD 段（kind=none）回 nil。
+    /// MD 源段纯内容行（M-05/F-07）：md_parse_json
+    /// 全树递归走查（Heading/Para segs、Code/Math
+    /// 逐行、List 摊平带勾选、Quote/Callout 递归、
+    /// Divider 字面行）；混合块不丢尾/嵌套。树含
+    /// Table/Footnotes/未知回 nil 走源 runs 原路
+    /// （保内容优先）；非 MD 段回 nil。
     private func stripMdContent(_ b: BlockState)
         -> MdStrip? {
-        guard b.type == "paragraph",
-              mdKind(for: b) != "none"
-        else { return nil }
+        // 回 nil 原因记行（决策可读：forge 走源
+        // runs 原路的断点不再静默）。
+        func bail(_ reason: String) -> MdStrip? {
+            DiagLog.shared.log(.trace,
+                "EDIT md forge strip nil \(b.id) "
+                + "reason=\(reason)")
+            return nil
+        }
+        guard b.type == "paragraph" else {
+            return bail("notParagraph")
+        }
+        guard mdKind(for: b) != "none" else {
+            return bail("notMd")
+        }
         let json = mdParseJson(text: b.text)
         let parsed = (try? JSONSerialization.jsonObject(
             with: Data(json.utf8))) as? [Any] ?? []
-        guard !parsed.isEmpty else { return nil }
+        guard !parsed.isEmpty else {
+            return bail("parseEmpty")
+        }
         // 单 Para 树（纯行内语法段）回 nil 走源
         // runs 原路：其「骨架」只是行内定界符本
         // 身、活在文本里，转 runs 反丢预览保真
@@ -241,9 +237,10 @@ extension EditorModel {
         if parsed.count == 1,
            let d = parsed.first as? [String: Any],
            d.keys.first == "Para" {
-            return nil
+            return bail("singlePara")
         }
         var strip = MdStrip()
+        var walkFail = "unsupportedNode"
         func plainLines(_ s: String)
             -> [[[String: Any]]] {
             var ls = s.components(separatedBy: "\n")
@@ -279,12 +276,16 @@ extension EditorModel {
                         [["text": "---"]], nil))
                     return true
                 }
+                walkFail = "unknownUnit:\(s)"
                 return false
             }
             guard let d = node as? [String: Any],
                   let k = d.keys.first,
                   let v = d[k] as? [String: Any]
-            else { return false }
+            else {
+                walkFail = "malformedNode"
+                return false
+            }
             switch k {
             case "Heading", "Para":
                 strip.lines.append((
@@ -311,12 +312,13 @@ extension EditorModel {
             default:
                 // Table / Footnotes / 未知：整段
                 // 回 nil 走源 runs 原路。
+                walkFail = "unsupportedNode:\(k)"
                 return false
             }
             return true
         }
         for n in parsed {
-            if !walk(n) { return nil }
+            if !walk(n) { return bail(walkFail) }
         }
         // 换项保真元数据（仅源首块决定，与树首
         // 块同位）：callout 头行与代码围栏开行取
@@ -434,13 +436,8 @@ extension EditorModel {
         (s, l) = trimmedSel(b, s, l)
         if l > 0 {
             if act == "hashtag" {
-                // 标签（2026-12-04 用户裁定恢复，原版
-                // inline_hashtag ['#','']）：与行内公式
-                // 同族——'#' 是字面文本（编辑态保留字
-                // 面、落盘纯文本），只在选区首加前缀、
-                // 无后缀；产出由首页标签扫描（Home
-                // tags）派生卡面胶囊，不入 runs 标记
-                // 模型、不造第二格式。
+                // 标签（2026-12-04 裁定恢复）：'#'
+                // 字面文本只加前缀，不入 runs 标记。
                 let mark = SlashCmds.spec(act)?
                     .sourcePrefix ?? "#"
                 insertRun(b, at: s, run: ["text": mark])
@@ -453,10 +450,8 @@ extension EditorModel {
                 insertRun(b, at: s, run: ["text": pre])
                 pendingCaretOffset = s + l + pre.count
             } else if act == "formula" {
-                // 行内公式（原生增强，原版无）：与高亮
-                // 同族——$ 是字面文本（编辑态保留字面、
-                // 预览经 core has_math_syntax/split_math
-                // 切分），不入 runs 标记模型。
+                // 行内公式与高亮同族：$ 字面文本、
+                // 不入 runs 标记模型。
                 let spec = SlashCmds.spec(act)
                 let pre = spec?.sourcePrefix ?? "$"
                 let suf = spec?.sourceSuffix ?? "$"
@@ -470,21 +465,15 @@ extension EditorModel {
         } else {
             let at = slashTokenStart
             if act == "hashtag" {
-                // 无选区占位：'#'+种子文纯文本（同高亮
-                // 占位口径：写入时按当前语言解析、落盘
-                // 纯文本）；不走下方通例——通例会给种
-                // 子文打 act 标记键，hashtag 非标记型、
-                // 打标即造第二格式。
+                // 无选区 '#'+种子文纯文本；不走通例
+                // 标记 run（hashtag 非标记型）。
                 let spec = SlashCmds.spec(act)
                 let ph = (spec?.sourcePrefix ?? "#")
                     + Lang.t(spec?.seedKey ?? "")
                 insertRun(b, at: at, run: ["text": ph])
                 pendingCaretOffset = at + ph.count
             } else if act == "highlight" {
-                // 占位文走语言包键（fix_factory_seed_
-                // i18n_2，同种子文口径）：写入时按当前
-                // 语言解析、落盘仍为纯文本，存量已落盘
-                // 字面量是用户内容、不迁移不改写。
+                // 占位文走语言包键、落盘纯文本。
                 let spec = SlashCmds.spec(act)
                 let ph = (spec?.sourcePrefix ?? "==")
                     + Lang.t(spec?.seedKey ?? "")
@@ -492,19 +481,8 @@ extension EditorModel {
                 insertRun(b, at: at, run: ["text": ph])
                 pendingCaretOffset = at + ph.count
             } else if act == "formula" {
-                // 无选区占位不用「文字」：core 内容启
-                // 发式（mathml looks_like_math_expr-
-                // ession）只认数学形态内容，CJK 占位
-                // 过不了门控——段落不入 MD 预览、插
-                // 入如无操作（与高亮 ==文字== 占位即
-                // 渲染分叉）。单个 ASCII 字母恒过门
-                // 控，$x$ 插入即渲染、光标落其后（与
-                // 高亮占位同落点口径）。
-                // 改判注（2026-11-30）：门控已按用户
-                // 裁定放宽（纯字母词形也认定，见
-                // feat_math_gate_loosen），CJK 占位现
-                // 亦过门控；占位仍用 $x$——插入即渲染
-                // 的确定性口径不依赖放宽面。
+                // 占位 $x$ 恒过 core 数学门控、插入
+                // 即渲染（不依赖 2026-11-30 放宽面）。
                 insertRun(b, at: at, run: ["text": "$x$"])
                 pendingCaretOffset = at + 3
             } else {
@@ -562,6 +540,19 @@ extension EditorModel {
                               target: BlockState,
                               parentList: BlockState?,
                               via: String) {
+        // 未知 act 首判否决（根治破坏性静默
+        // no-op）：旧形态先关会话、记最近、压
+        // 历史、剥 token、排落盘，switch default
+        // 才 break——原文被删且无从稽。现任何副
+        // 作用之前否决：不剥 token、不压历史、
+        // 不落盘、会话保留可重选，Diag 记否决行。
+        guard Self.slashKnownActs.contains(act)
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT slash veto unknown act=\(act) "
+                + "via=\(via) \(target.id)")
+            return
+        }
         // link 例外：表单在斜杠面板内原地替换列表，
         // 会话保留到表单收口；最近使用也改到提交成功
         // 时记录（Web 口径）。F-13：开表单不压历史、
@@ -576,11 +567,7 @@ extension EditorModel {
         }
         DiagLog.shared.log(.info,
             "EDIT md apply \(act) via=\(via)")
-        let inlineActs: Set<String> = [
-            "bold", "italic", "code", "strikethrough", "hashtag",
-            "highlight", "link", "formula",
-        ]
-        if inlineActs.contains(act) {
+        if Self.slashInlineActs.contains(act) {
             applyInlineSlash(act, on: target)
             if act != "link" { scheduleSave() }
             DiagLog.shared.log(.info,
@@ -625,7 +612,12 @@ extension EditorModel {
         // 回普通段（同路）。项集单源 mdForgeActs
         // （选区多段套用的分流判据同读本集）。
         if Self.mdForgeActs.contains(act) {
-            forgeMd(act, on: b)
+            // divider 选即渲染只属 token/浏览入
+            // 口（Web op_convert 特例）；选区入口
+            // （via=sel）与多段同走 forge 编辑态
+            // （Web op_md_apply_span 口径）。
+            forgeMd(act, on: b,
+                    dividerImmediate: via != "sel")
             scheduleSave()
             DiagLog.shared.log(.info,
                 "EDIT slash \(act) \(b.id)")
@@ -697,7 +689,17 @@ extension EditorModel {
     /// 架只在此整串构造（§5.4 构造原子性），
     /// 落点恒在骨架前缀之后。
     func forgeMd(_ act: String,
-                         on b: BlockState) {
+                         on b: BlockState,
+                         dividerImmediate: Bool = true) {
+        // 非 forge 集直调否决：switch default 是
+        // paragraph 脱骨架臂，未知 act 误入即吞
+        // 骨架——与执行体首判同口径记行 no-op。
+        guard Self.mdForgeActs.contains(act) else {
+            DiagLog.shared.log(.warn,
+                "EDIT slash veto forge act=\(act) "
+                + "\(b.id)")
+            return
+        }
         // 内容行集：(runs, 源任务勾选态) + 换项
         // 保真元数据（callout 头/围栏/起始号）。
         var lines: [(runs: [[String: Any]],
@@ -848,6 +850,27 @@ extension EditorModel {
                     tokCol, lineLen - f.pre)
             }
             acc += lineLen + 1
+        }
+        if act == "divider", dividerImmediate {
+            // 分隔线选即渲染（Web ops.rs divider
+            // 特例）：落 --- 源码形态但不进编辑
+            // 态（清 editing、焦点不落本块 → 派
+            // 生 preview），尾随空段承接光标
+            // （已有空段复用，dividerTrail 单
+            // 点）；去向记行。
+            if editingBlockId == b.id {
+                editingBlockId = nil
+            }
+            let trail = dividerTrail(after: b)
+            focusBlockId = trail.block.id
+            focusCaretEnd = false
+            pendingCaretOffset = 0
+            DiagLog.shared.log(.info,
+                "EDIT md forge divider \(b.id) "
+                + "immediate-render "
+                + "trail=\(trail.block.id) "
+                + "reused=\(trail.reused ? 1 : 0)")
+            return
         }
         noteFocusSessionBegan(b.id)
         focusBlockId = b.id

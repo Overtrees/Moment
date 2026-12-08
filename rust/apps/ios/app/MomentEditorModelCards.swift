@@ -307,7 +307,7 @@ extension EditorModel {
         // 写块 children 并在块后插卡、毁代码内容。
         // 返回 false 后上层走 super.paste 原生插入，
         // shouldChange 的 codeBlock 支放行块内换行。
-        if block.type == "codeBlock" { return false }
+        if pasteStaysLiteral(block) { return false }
         let trimmed = text.trimmingCharacters(
             in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return false }

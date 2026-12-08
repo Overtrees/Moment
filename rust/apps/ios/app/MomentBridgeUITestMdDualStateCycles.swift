@@ -270,8 +270,12 @@ enum UITestScenarioMdDualStateCycles {
             },
             // ── 脱骨架与 divider：标题源套
             // paragraph 回纯文本（kind=none）；
-            // divider 内容丢弃成「---」且可
-            // commit 回渲染态。
+            // divider 选即渲染（改判血统：旧锁
+            // divider_editing 锁选后入编辑态、
+            // 回车 commit 才渲染，与 Web ops.rs
+            // divider 特例分叉——现锁选即
+            // preview + 尾随空段承接光标、已有
+            // 空段复用不重复插）。
             UITestStep(
                 kind: "invoke",
                 label: "detach and divider") {
@@ -309,29 +313,68 @@ enum UITestScenarioMdDualStateCycles {
                     "divider_text",
                     block.text == "---",
                     "---", block.text))
+                // 选即 preview（不进编辑态）：
+                // editing/focus 均不落本块。
                 out.assertions.append(a(
-                    "divider_editing",
-                    ed.isMdEditing(block), "editing",
+                    "divider_preview_immediate",
+                    ed.isMdPreview(block)
+                        && !ed.isMdEditing(block),
+                    "preview",
                     "kind="
-                        + ed.mdKind(for: block)))
-                sendEnter(ctx, ed, block) { sent in
-                    guard sent else {
-                        out.ok = false
-                        out.note = "enter not sent"
-                        done(out)
-                        return
-                    }
-                    ctx.poll(timeoutMs: 5000) {
-                        ed.isMdPreview(block)
-                    } done: { back in
-                        out.assertions.append(a(
-                            "divider_preview", back,
-                            "preview", "not preview"))
-                        out.ok = out.assertions
-                            .allSatisfy { $0.pass }
-                        done(out)
-                    }
+                        + ed.mdKind(for: block)
+                        + " editing="
+                        + (ed.editingBlockId
+                            ?? "nil")))
+                // 尾随空段承接光标：紧邻下一块
+                // 为空段且焦点落之。
+                let bi = ed.blocks.firstIndex(
+                    where: { $0 === block })
+                let trail = bi.flatMap {
+                    $0 + 1 < ed.blocks.count
+                        ? ed.blocks[$0 + 1] : nil
                 }
+                out.assertions.append(a(
+                    "divider_trail_focus",
+                    trail?.type == "paragraph"
+                        && trail?.text.isEmpty
+                            == true
+                        && ed.focusBlockId
+                            == trail?.id,
+                    "empty trail focused",
+                    "trail="
+                        + (trail?.id ?? "nil")
+                        + " focus="
+                        + (ed.focusBlockId
+                            ?? "nil")))
+                out.assertions.append(a(
+                    "divider_diag",
+                    diagCount(
+                        ctx, "immediate-render")
+                        >= 1,
+                    "immediate-render diag",
+                    "missing"))
+                // 已有空段复用：同块再选 divider
+                // 不新增块、焦点仍落同一尾随段。
+                let countBefore = ed.blocks.count
+                UITestShared.feedBlockText(
+                    ed, block, "种子文/")
+                ed.applySlash("divider")
+                out.assertions.append(a(
+                    "divider_trail_reused",
+                    ed.blocks.count == countBefore
+                        && ed.focusBlockId
+                            == trail?.id
+                        && ed.isMdPreview(block),
+                    "reuse trail",
+                    "count="
+                        + "\(ed.blocks.count)"
+                        + "/\(countBefore)"
+                        + " focus="
+                        + (ed.focusBlockId
+                            ?? "nil")))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
             },
             // ── strip 全树走查往返（混合块三
             // 路 + 单行公式）：换项不丢内容、
