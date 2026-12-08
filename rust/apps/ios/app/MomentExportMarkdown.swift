@@ -22,12 +22,13 @@ enum ExportMarkdown {
             let s = block(b, ctx: ctx)
             if !s.isEmpty { parts.append(s) }
         }
-        var out = parts.joined(separator: "\n\n")
-        while out.hasSuffix(" ") || out.hasSuffix("\n")
-            || out.hasSuffix("\t") || out.hasSuffix("\r") {
-            out.removeLast()
-        }
-        return out + "\n"
+        // 拼装尾规单源在 core join_md_document
+        // （A6 下沉，经 FFI JSON 数组往返；解码失
+        // 败回退本地同规拼接不丢文）。
+        guard let data = try? JSONEncoder().encode(parts),
+              let json = String(data: data, encoding: .utf8)
+        else { return parts.joined(separator: "\n\n") + "\n" }
+        return joinMdDocumentJson(partsJson: json)
     }
 
     static func block(_ b: BlockState,
@@ -41,10 +42,7 @@ enum ExportMarkdown {
             return "- [\(b.checked ? "x" : " ")] "
                 + mdRuns(b.runs)
         case "quote":
-            return mdRuns(b.runs)
-                .split(separator: "\n",
-                       omittingEmptySubsequences: false)
-                .map { "> \($0)" }.joined(separator: "\n")
+            return mdQuoteLines(text: mdRuns(b.runs))
         case "divider":
             return "---"
         case "decorative_divider":
@@ -136,10 +134,7 @@ enum ExportMarkdown {
             return "\(fence)\n\(b.text)\n\(fence)"
         case "callout":
             let v = b.calloutVariant.uppercased()
-            let body = mdRuns(b.runs)
-                .split(separator: "\n",
-                       omittingEmptySubsequences: false)
-                .map { "> \($0)" }.joined(separator: "\n")
+            let body = mdQuoteLines(text: mdRuns(b.runs))
             return "> [!\(v)]\n\(body)"
         default:
             // paragraph（含独占 $$ 块级公式段：
@@ -236,41 +231,16 @@ enum ExportMarkdown {
         }.joined()
     }
 
+    /// 包裹对单源在 core md_wrap_marks（A6 下
+    /// 沉）：包裹序粗→斜→删→码、行内码反引号
+    /// 升级、空回空；本点只读 runs 标记键喂参。
     private static func wrapMarks(_ text: String,
                                   run r: [String: Any]) -> String {
-        if text.isEmpty { return text }
-        var open = ""
-        var close = ""
-        if r["bold"] as? Bool == true {
-            open += "**"
-            close = "**" + close
-        }
-        if r["italic"] as? Bool == true {
-            open += "*"
-            close = "*" + close
-        }
-        if r["strikethrough"] as? Bool == true {
-            open += "~~"
-            close = "~~" + close
-        }
-        if r["code"] as? Bool == true {
-            if text.contains("`") {
-                let pad = text.hasPrefix("`")
-                    || text.hasPrefix(" ")
-                    || text.hasSuffix("`")
-                    || text.hasSuffix(" ")
-                if pad {
-                    open += "`` "
-                    close = " ``" + close
-                } else {
-                    open += "``"
-                    close = "``" + close
-                }
-            } else {
-                open += "`"
-                close = "`" + close
-            }
-        }
-        return open + text + close
+        mdWrapMarks(
+            text: text,
+            bold: r["bold"] as? Bool == true,
+            italic: r["italic"] as? Bool == true,
+            strikethrough: r["strikethrough"] as? Bool == true,
+            code: r["code"] as? Bool == true)
     }
 }

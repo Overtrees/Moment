@@ -3,8 +3,12 @@
 > 状态：证据层历史记录 · 适用端双端 · 最近核对 2026-12-08
 
 基线：分支 `feat/export-chain` @ `b5eec8d` 起步，
-提交前 merge main `c0102e1`（批一合入，自动合流
-零冲突，core lib.rs 并集）。未部署、未推送、未合
+提交前 merge main `c0102e1`（批一）与 `fe6a577`
+（Phase 3b：导出可达 5 件 ZIP/md_wrap_marks/
+md_quote_lines/join_md_document/safe_http_only_url
+已落，本批避让无重复——卡链收紧判定取其单源、
+本批只做块模板剩余面；FFI 计数合流 72+13=85，
+checksum/bindings 并集双向一致）。未部署、未推送、未合
 main。依据 Phase 4 消融报告
 `refactor_phase4_ablation_20261207.md` §3 不可消融
 登记的推进口径：HTML 导出块渲染双端约 1,100 行
@@ -23,10 +27,10 @@ media_placeholder / callout / code_block / divider
 / figure / gallery。模板只收已渲染 inner 与已本地
 化标签，块派生（level / checked / 变体白名单 /
 文件表 / 语言键）留各端。Web 直消费 core、iOS 经
-FFI 十三函数 `export*Html` 消费（契约 56→69，
+FFI 十三函数 `export*Html` 消费（契约本批 +13，合流后 85，
 bindings 重生纯增量 +205/+143 行、零删除，原 56
 项 checksum 逐值不变；锁面同步 verify_ios [6]
-文案、DB208-4 计数 69、WORKFLOW 4.4 / ARCHITECTURE
+文案、DB208-4 计数 85、WORKFLOW 4.4 / ARCHITECTURE
 / TESTING 计数行）。
 
 消费点：Web block_html 的 heading / quote / todo /
@@ -108,7 +112,7 @@ iOS MomentExportBlocks.swift 685→667 行。行数净增
   负对照 iOS 分叉形（pre>code / note-divider）
   不串入 Web。
 - FFI 契约测 `export_html_ffi_contract`：十三函
-  数 FFI 面 == core 面逐值；checksum 表 69 项与
+  数 FFI 面 == core 面逐值；checksum 表 85 项（合流后）与
   bindings 双向一致。
 - Swift 真链路宿主实跑：真 bindings + libmoment_ffi
   链接，13 函数金值全过
@@ -120,7 +124,7 @@ iOS MomentExportBlocks.swift 685→667 行。行数净增
 
 ## 5. 门禁结果
 
-merge main `c0102e1` 后隔离树实测（同树另两线
+merge main `c0102e1` 后隔离树实测（fe6a577 合流后复跑见下）（同树另两线
 在飞、共享树 cargo 被其半成品阻断，故本批在
 detached worktree 验证、提交回移共享分支）：
 

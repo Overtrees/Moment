@@ -3714,21 +3714,25 @@ fn App() -> Element {
                         },
                         on_open_wiki: move |target: String| {
                             // 原版 openWikiTarget：剥 # → trim → 第一篇
-                            // 标题全等者打开；未命中 → 新建同名备忘并打开
-                            let requested = target.split('#').next().unwrap_or("").trim().to_string();
+                            // 标题全等者打开；未命中 → 新建同名备忘并打开。
+                            // 请求串/命中派生单源在 core wiki（A4 下沉）；
+                            // 待删排除与未命中新建为平台处置，留此。
+                            let requested = moment_core::wiki_nav_requested(&target);
                             if requested.is_empty() {
                                 return;
                             }
-                            let key = requested.to_lowercase();
-                            let hit = data
-                                .read()
-                                .memos
-                                .iter()
-                                .find(|m| {
-                                    !list::is_pending_deleted(m)
-                                        && m.title.as_deref().unwrap_or("").trim().to_lowercase() == key
-                                })
-                                .map(|m| m.id.to_string());
+                            let hit = {
+                                let data = data.read();
+                                let candidates: Vec<(&str, &str)> = data
+                                    .memos
+                                    .iter()
+                                    .filter(|m| !list::is_pending_deleted(m))
+                                    .map(|m| {
+                                        (m.id.as_str(), m.title.as_deref().unwrap_or(""))
+                                    })
+                                    .collect();
+                                moment_core::wiki_nav_match_id(candidates, &target)
+                            };
                             if let Some(id) = hit {
                                 diag::log("WIKI", &format!("open '{requested}' -> {id}"));
                                 open_memo(id);

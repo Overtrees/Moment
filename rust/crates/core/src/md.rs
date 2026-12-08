@@ -2722,6 +2722,163 @@ fn task_split(text: &str) -> (Option<bool>, String) {
     (None, text.to_string())
 }
 
+/// MD 预览态任务勾选翻转结果（Phase 3b A5 单源）：
+/// 新源文本 + 翻转字符在原文中的字符（Unicode 标
+/// 量）偏移 + 翻后勾选态。消费方据 flip_at 同步平
+/// 台侧派生面（iOS runs 同位改写），据 done 记
+/// Diag，不再各自从文本反推。
+#[derive(Clone, PartialEq, Debug)]
+pub struct MdTaskToggle {
+    pub text: String,
+    pub flip_at: usize,
+    pub done: bool,
+}
+
+/// 逐层剥引用前缀（core quote_strip 同规：每层 ≤3
+/// 空格 + `>` + 可选一空格），返回余文与已消费字
+/// 符数。双端旧扫描各持一份且不设空格上限——
+/// `    > - [ ]` 在解析面是缩进代码、非引用任务，
+/// 旧扫描误计；现取 core 口径不剥。
+fn quote_stripped_all(line: &str) -> (String, usize) {
+    let mut cur = line.to_string();
+    let mut used = 0usize;
+    while let Some(s) = quote_strip(&cur) {
+        used += cur.chars().count() - s.chars().count();
+        cur = s;
+    }
+    (cur, used)
+}
+
+/// 任务行勾选字符在（引用剥后）行内的字符偏移；
+/// 非任务行 None。判定直用解析原语 list_marker +
+/// task_split，不另立文法：缩进 ≤3、子弹 -/*/+ 或
+/// 有序 ASCII 数字 ≤9 位 + `./)`、标记后一空格/
+/// 制表符，内容以 `[ ]`/`[x]`/`[X]` 起首（后接空
+/// 格、NBSP、制表符、正文或行尾均认，task_split
+/// 口径）。有序 N>1 仅在块边界成项（num==1 恒可
+/// 打断段落，interrupts_paragraph 同界）。
+fn task_marker_offset(
+    inner: &str,
+    ordered_at_boundary: bool,
+) -> Option<usize> {
+    let (marker, content) = list_marker(inner)?;
+    if let Marker::Ordered(num, _) = marker {
+        if num != 1 && !ordered_at_boundary {
+            return None;
+        }
+    }
+    let (checked, _) = task_split(&content);
+    checked?;
+    // content 恒为 inner 后缀，勾选字符在 `[` 后一位。
+    Some(inner.chars().count() - content.chars().count() + 1)
+}
+
+/// 本行之后是否为块边界（有序 N>1 成项门喂值）：
+/// 空行、引用行、ATX 标题行、分隔线行之后恒为
+/// 边界；列表标记行仅在自身成项时置边界（子弹
+/// 恒成项、有序 num==1 或已在边界才成项——段落
+/// 续行吸收的 `2.` 不是列表、其后 `3.` 仍是段
+/// 落文本，旧 iOS 扫描无条件置边界误计、旧 Web
+/// 扫描从不置边界漏计有序续项，现取 core 口
+/// 径）；纯文本续行不是。标题/分隔线直用
+/// atx_heading/is_thematic_break——旧双端以 `#`
+/// 起首/全 `-` 近似，`#无空格`、`#######` 误置
+/// 边界、`- - -`/`***` 漏置，现取 core 口径。
+fn is_block_boundary_line(
+    inner: &str,
+    used: usize,
+    ordered_at_boundary: bool,
+) -> bool {
+    if used > 0
+        || inner.trim().is_empty()
+        || atx_heading(inner).is_some()
+        || is_thematic_break(inner)
+    {
+        return true;
+    }
+    match list_marker(inner) {
+        Some((Marker::Bullet(_), _)) => true,
+        Some((Marker::Ordered(num, _), _)) => {
+            num == 1 || ordered_at_boundary
+        }
+        None => false,
+    }
+}
+
+/// MD 预览态任务勾选翻转单源（Phase 3b A5：Web
+/// `md_toggle_task_text` 与 iOS `toggleMdTaskItem`
+/// 行扫描副本下沉至此，双端删副本）：在源文本中
+/// 按解析树先序（= 源文本行序）找到第 `ordinal`
+/// 个任务标记，只翻标记字符一位（`[ ]`→`[x]`、
+/// `[x]`/`[X]`→`[ ]`）；序号越界或非任务源返回
+/// None。围栏（fence_start/fence_close 原语，含引
+/// 用内围栏）与块级 `$$` 独占行区内的伪任务行不
+/// 计。分叉裁定（双端旧扫描互异处一律取 core 解
+/// 析口径）：无空格/NBSP/制表符尾随的任务形计入
+/// （iOS 旧漏计）；有序续项 1./2./3. 逐项计入
+/// （Web 旧边界口径只计首项）；围栏缩进 ≤3、反
+/// 引号围栏 info 含反引号不成围栏、波浪围栏
+/// info 含 `~~~` 仍成围栏（旧双端 trim+自闭合近
+/// 似）；`$$x` 起行不入数学区（仅 `$$` 独占行，
+/// 与块级公式接管形同界）；有序数字只认 ASCII
+/// （iOS 旧 isNumber 认全角等）；引用剥层每层
+/// ≤3 空格（旧双端无上限）。
+pub fn md_toggle_task(
+    text: &str,
+    ordinal: usize,
+) -> Option<MdTaskToggle> {
+    let mut seen = 0usize;
+    let mut pos = 0usize;
+    let mut fence: Option<(char, usize)> = None;
+    let mut in_math = false;
+    let mut block_boundary = true;
+    for line in text.split('\n') {
+        let (inner, used) = quote_stripped_all(line);
+        if let Some((fc, flen)) = fence {
+            if fence_close(&inner, fc, flen) {
+                fence = None;
+            }
+            block_boundary = true;
+        } else if in_math {
+            if inner.trim() == "$$" {
+                in_math = false;
+            }
+            block_boundary = true;
+        } else if let Some((fc, flen, _)) = fence_start(&inner) {
+            fence = Some((fc, flen));
+            block_boundary = true;
+        } else if inner.trim() == "$$" {
+            in_math = true;
+            block_boundary = true;
+        } else {
+            if let Some(off) =
+                task_marker_offset(&inner, block_boundary)
+            {
+                if seen == ordinal {
+                    let at = pos + used + off;
+                    let mut cs: Vec<char> =
+                        text.chars().collect();
+                    let done = cs[at] == ' ';
+                    cs[at] = if done { 'x' } else { ' ' };
+                    return Some(MdTaskToggle {
+                        text: cs.into_iter().collect(),
+                        flip_at: at,
+                        done,
+                    });
+                }
+                seen += 1;
+            }
+            block_boundary = is_block_boundary_line(
+                &inner,
+                used,
+                block_boundary,
+            );
+        }
+        pos += line.chars().count() + 1;
+    }
+    None
+}
+
 fn parse_md_list(
     lines: &[&str],
     bases: &[usize],
@@ -3317,6 +3474,204 @@ mod md_render_tests {
         assert_eq!(tag_spans("##双井"), vec![(1, 4)]);
         assert_eq!(tag_spans(""), Vec::<(usize, usize)>::new());
         assert_eq!(tag_spans("无标签纯文本"), Vec::<(usize, usize)>::new());
+    }
+
+    /// A5 翻转单源：基本形、序号、勾选字符与负对照
+    /// （非任务形恒 None、不误翻）。flip_at/done 随
+    /// 结果出，消费方不反推。
+    #[test]
+    fn md_toggle_task_basic_and_negative() {
+        let out = md_toggle_task("- [ ] 买菜", 0).unwrap();
+        assert_eq!(out.text, "- [x] 买菜");
+        assert_eq!(out.flip_at, 3);
+        assert!(out.done);
+        let out = md_toggle_task(&out.text, 0).unwrap();
+        assert_eq!(out.text, "- [ ] 买菜");
+        assert!(!out.done);
+        // [X] 翻回空格；整项恰为标记本身亦成任务。
+        assert_eq!(md_toggle_task("- [X] 甲", 0).unwrap().text, "- [ ] 甲");
+        assert_eq!(md_toggle_task("- [ ]", 0).unwrap().text, "- [x]");
+        // */+ 子弹与缩进 ≤3 认、≥4 不认（代码行）。
+        assert_eq!(md_toggle_task("* [ ] 甲", 0).unwrap().text, "* [x] 甲");
+        assert_eq!(md_toggle_task("+ [x] 甲", 0).unwrap().text, "+ [ ] 甲");
+        assert_eq!(
+            md_toggle_task("   - [ ] 甲", 0).unwrap().text,
+            "   - [x] 甲"
+        );
+        assert!(md_toggle_task("    - [ ] 甲", 0).is_none());
+        // 负对照：普通列表、[]、[o]、双空格内容、序号越界。
+        assert!(md_toggle_task("- 普通", 0).is_none());
+        assert!(md_toggle_task("- [] 甲", 0).is_none());
+        assert!(md_toggle_task("- [o] 甲", 0).is_none());
+        assert!(md_toggle_task("-  [ ] 甲", 0).is_none());
+        assert!(md_toggle_task("- [ ] 甲", 1).is_none());
+        assert!(md_toggle_task("", 0).is_none());
+        // flip_at 为标量偏移：星平面 + 组合记号在前不漂移。
+        let src = "😀 e\u{301}\n- [ ] 甲";
+        let out = md_toggle_task(src, 0).unwrap();
+        assert_eq!(out.flip_at, src.chars().count() - 4);
+        assert_eq!(out.text, "😀 e\u{301}\n- [x] 甲");
+    }
+
+    /// A5 分叉裁定·勾选字符尾随：task_split 口径——
+    /// `[ ]` 后接正文/NBSP/制表符均计入（iOS 旧扫描
+    /// 只认空格尾随或整项标记，呈现有勾选而点之
+    /// miss/错位）；翻转只动标记一位、尾随逐字保留。
+    #[test]
+    fn md_toggle_task_marker_tail_fork() {
+        assert_eq!(
+            md_toggle_task("- [ ]探针", 0).unwrap().text,
+            "- [x]探针"
+        );
+        assert_eq!(
+            md_toggle_task("- [ ]\u{a0}甲", 0).unwrap().text,
+            "- [x]\u{a0}甲"
+        );
+        assert_eq!(
+            md_toggle_task("- [x]\t甲", 0).unwrap().text,
+            "- [ ]\t甲"
+        );
+        // 无空格伪任务不吞序号：其后真任务序号顺延一位。
+        let src = "- [ ]无空格\n- [ ] 乙";
+        assert_eq!(
+            md_toggle_task(src, 1).unwrap().text,
+            "- [ ]无空格\n- [x] 乙"
+        );
+    }
+
+    /// A5 分叉裁定·序号口径：有序续项逐项计入（Web
+    /// 旧边界口径列表行不置边界、2./3. 恒漏计）；段
+    /// 落续行里的 N>1 不计、1. 打断段落计；标题/分
+    /// 隔线边界取 atx/thematic 原语（#无空格不置、
+    /// - - - 置）；有序数字只认 ASCII（iOS 旧
+    /// isNumber 认全角）。
+    #[test]
+    fn md_toggle_task_ordinal_fork() {
+        let src = "1. [ ] 甲\n2. [ ] 乙\n3. [x] 丙";
+        assert_eq!(
+            md_toggle_task(src, 1).unwrap().text,
+            "1. [ ] 甲\n2. [x] 乙\n3. [x] 丙"
+        );
+        assert_eq!(
+            md_toggle_task(src, 2).unwrap().text,
+            "1. [ ] 甲\n2. [ ] 乙\n3. [ ] 丙"
+        );
+        // 子弹后有序 N>1 成新列表、计入。
+        assert_eq!(
+            md_toggle_task("- [ ] 甲\n2. [ ] 乙", 1).unwrap().text,
+            "- [ ] 甲\n2. [x] 乙"
+        );
+        // 负对照：段落续行 2. 不计，其后 1. 为序 0。
+        let src = "段落\n2. [ ] 伪\n1. [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "段落\n2. [ ] 伪\n1. [x] 真"
+        );
+        assert!(md_toggle_task(src, 1).is_none());
+        // 负对照：段落吸收的 2. 后 3. 仍是段落文本、
+        // 不计且不吞其后真任务序号（旧 iOS 误计）。
+        let src = "段落\n2. [ ] 伪\n3. [ ] 亦伪\n\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "段落\n2. [ ] 伪\n3. [ ] 亦伪\n\n- [x] 真"
+        );
+        // 边界原语：真标题/间隔分隔线后 2. 计入；
+        // #无空格只是段落、其后 2. 不计（负对照）。
+        assert_eq!(
+            md_toggle_task("# 题\n2. [ ] 甲", 0).unwrap().text,
+            "# 题\n2. [x] 甲"
+        );
+        assert_eq!(
+            md_toggle_task("- - -\n2. [ ] 甲", 0).unwrap().text,
+            "- - -\n2. [x] 甲"
+        );
+        assert!(md_toggle_task("#无空格\n2. [ ] 甲", 0).is_none());
+        assert!(md_toggle_task("####### 题\n2. [ ] 甲", 0).is_none());
+        // 全角数字非有序标记（负对照），不吞序号。
+        let src = "２. [ ] 伪\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "２. [ ] 伪\n- [x] 真"
+        );
+    }
+
+    /// A5 分叉裁定·围栏/数学跳过：fence_start/
+    /// fence_close 原语（缩进 ≤3、info 含反引号不成
+    /// 围栏、波浪 info 含 ~~~ 仍成围栏、闭行缩进
+    /// ≤3 且只 trim 尾）；$$ 仅独占行入区（$$x 起
+    /// 行不入，旧双端 starts_with 误入）；引用内围
+    /// 栏/任务同界，引用剥层每层 ≤3 空格。
+    #[test]
+    fn md_toggle_task_fence_math_quote_fork() {
+        // 围栏内伪任务不计（双端旧形共同口径保留）。
+        let src = "- [ ] 甲\n```\n- [ ] 伪\n```\n- [ ] 乙";
+        assert_eq!(
+            md_toggle_task(src, 1).unwrap().text,
+            "- [ ] 甲\n```\n- [ ] 伪\n```\n- [x] 乙"
+        );
+        let src = "~~~\n- [ ] 伪\n~~~\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "~~~\n- [ ] 伪\n~~~\n- [x] 真"
+        );
+        // 闭行须 ≥ 开长：短闭不关、长闭关。
+        let src = "````\n- [ ] 伪\n```\n- [ ] 亦伪\n````\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "````\n- [ ] 伪\n```\n- [ ] 亦伪\n````\n- [x] 真"
+        );
+        // 负对照：4 缩进 ``` 非围栏（缩进代码），其后
+        // 任务照常计入（旧双端 trim 近似误跳）。
+        let src = "    ```\n- [ ] 甲\n    ```\n- [ ] 乙";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "    ```\n- [x] 甲\n    ```\n- [ ] 乙"
+        );
+        // 负对照：反引号围栏 info 含反引号不成围栏。
+        let src = "```x``\n- [ ] 甲";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "```x``\n- [x] 甲"
+        );
+        // 波浪围栏 info 含 ~~~ 仍成围栏、区内不计
+        // （旧双端自闭合近似误计）。
+        assert!(md_toggle_task("~~~x~~~\n- [ ] 伪", 0).is_none());
+        // 闭行 tab 缩进不关围栏（fence_close 同界）。
+        assert!(
+            md_toggle_task("```\n- [ ] 伪\n\t```\n- [ ] 亦伪", 0)
+                .is_none()
+        );
+        // $$ 独占行区内不计；$$x 起行/$$x$$ 单行不入区。
+        let src = "$$\n- [ ] 伪\n$$\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "$$\n- [ ] 伪\n$$\n- [x] 真"
+        );
+        assert_eq!(
+            md_toggle_task("$$x\n- [ ] 甲\n$$", 0).unwrap().text,
+            "$$x\n- [x] 甲\n$$"
+        );
+        assert_eq!(
+            md_toggle_task("$$x$$\n- [ ] 甲", 0).unwrap().text,
+            "$$x$$\n- [x] 甲"
+        );
+        // 引用内任务计入且偏移落准；引用内围栏跳过。
+        assert_eq!(
+            md_toggle_task("> > - [ ] 甲", 0).unwrap().text,
+            "> > - [x] 甲"
+        );
+        let src = "> ```\n> - [ ] 伪\n> ```\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "> ```\n> - [ ] 伪\n> ```\n- [x] 真"
+        );
+        // 负对照：4 空格 + > 非引用（缩进代码），不计
+        // 且不吞序号（旧双端剥层无上限误计）。
+        let src = "    > - [ ] 伪\n- [ ] 真";
+        assert_eq!(
+            md_toggle_task(src, 0).unwrap().text,
+            "    > - [ ] 伪\n- [x] 真"
+        );
     }
 
     fn seg_dump(segs: &[InlineSeg]) -> String {

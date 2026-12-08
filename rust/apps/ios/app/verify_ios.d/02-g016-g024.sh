@@ -1308,12 +1308,15 @@ if census @e EBO "$EBO" 'errbadge.title_error' P 'errbadge.clear' P; then
 else
   bad "K22-10 F6 徽章面板文案回潮硬编码"
 fi
-# K22-11 F11：IP 兜底城名过英转中表——cityToCn在位、fetch 生产点单点应用、表 60
-# 条（抽核首尾与港台条目）。（拆分第一步改指：取段来源随 WeatherService
-if census @f "$WEATHER" 'static func cityToCn(_ name: String)' P '? Self.cityToCn(raw) : raw' P \
-   'case "Beijing": return "北京"' P 'case "Hong Kong": return "香港"' P 'case "Tainan": return "台南"' P \
-   'case ".*": return "' '>=60'; then
-  ok "K22-11 F11 IP 城名英转中表 + 生产点单点应用"
+# K22-11 F11：IP 兜底城名过英转中表——表本体 A6
+# 下沉 core weather::city_to_cn（60 条，抽核首尾
+# 与港台条目），原生经 FFI weatherCityToCn 在
+# fetch 生产点单点应用、本地表零残留。
+if census @f "$WEATHER" '? weatherCityToCn(name: raw) : raw' P 'func cityToCn' A \
+   @f ../../../crates/core/src/weather.rs '"Beijing" => "北京"' P \
+   '"Hong Kong" => "香港"' P '"Tainan" => "台南"' P \
+   '=> "[^a-z"]' '=60'; then
+  ok "K22-11 F11 IP 城名英转中 core 单源表 + 生产点单点应用"
 else
   bad "K22-11 F11 IP 城名未转中文"
 fi

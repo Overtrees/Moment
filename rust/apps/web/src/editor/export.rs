@@ -908,16 +908,10 @@ fn export_img_html(
 fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
     let url = node.url.as_deref().unwrap_or("").trim().to_string();
     // C-30：统一走共享白名单（大小写不敏感 + 混淆防护），
-    // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成卡链
-    let url = {
-        let s = moment_core::safe_http_url(&url);
-        let low = s.to_lowercase();
-        if low.starts_with("http://") || low.starts_with("https://") {
-            s
-        } else {
-            String::new()
-        }
-    };
+    // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成
+    // 卡链（收紧判定单源在 core safe_http_only_url，
+    // A6 下沉）。
+    let url = moment_core::safe_http_only_url(&url);
     let meta = node.meta.clone().unwrap_or(Value::Null);
     let mget = |k: &str| {
         meta.get(k)
@@ -1056,9 +1050,8 @@ fn export_video_html(
         return;
     }
     let url = node.url.as_deref().unwrap_or("").trim();
-    let safe = moment_core::safe_http_url(url);
-    let low = safe.to_lowercase();
-    if low.starts_with("http://") || low.starts_with("https://") {
+    let safe = moment_core::safe_http_only_url(url);
+    if !safe.is_empty() {
         out.push_str(&format!(
             "<div class=\"note-media note-video\"><video controls src=\"{}\"></video></div>",
             moment_core::escape_attr(&safe)
@@ -1310,12 +1303,8 @@ pub(crate) fn memo_to_markdown(
     if !esc.is_empty() {
         blocks.insert(0, format!("# {esc}"));
     }
-    let mut out = blocks.join("\n\n");
-    while out.ends_with([' ', '\n', '\t', '\r']) {
-        out.pop();
-    }
-    out.push('\n');
-    out
+    // 拼装尾规单源在 core join_md_document（A6 下沉）。
+    moment_core::join_md_document(&blocks)
 }
 
 /// 单个附件的 Markdown 图片式（原版 imageMarkdown：有 URL 出
@@ -1351,11 +1340,7 @@ fn block_md_str(
             let checked = crate::blocks::todo_checked(node);
             format!("- [{}] {}", if checked { "x" } else { " " }, text)
         }
-        "quote" => text
-            .split('\n')
-            .map(|l| format!("> {l}"))
-            .collect::<Vec<_>>()
-            .join("\n"),
+        "quote" => moment_core::md_quote_lines(&text),
         "divider" => "---".to_string(),
         "decorative_divider" => {
             let t = node.attrs.text.clone();
@@ -1507,11 +1492,7 @@ fn block_md_str(
             // 变体归一与呈现侧 callout_variant 同源（未
             // 知/缺失落 note）。
             let variant = crate::blocks::callout_variant(node).to_uppercase();
-            let body = text
-                .split('\n')
-                .map(|l| format!("> {l}"))
-                .collect::<Vec<_>>()
-                .join("\n");
+            let body = moment_core::md_quote_lines(&text);
             format!("> [!{variant}]\n{body}")
         }
         // paragraph（含存 md 源码的代码/列表/标注段）：
@@ -1583,10 +1564,15 @@ fn md_inline_node(node: &Node, in_link: bool, out: &mut String) {
         } else {
             text.clone()
         };
-        let (open, close) = md_wraps(node, &body);
-        out.push_str(&open);
-        out.push_str(&body);
-        out.push_str(&close);
+        // 包裹对单源在 core md_wrap_marks（A6 下沉；
+        // 顺序粗→斜→删→码、行内码反引号升级）。
+        out.push_str(&moment_core::md_wrap_marks(
+            &body,
+            node.bold.unwrap_or(false),
+            node.italic.unwrap_or(false),
+            node.strikethrough.unwrap_or(false),
+            node.code.unwrap_or(false),
+        ));
         return;
     }
     if let Some(kids) = &node.children {
@@ -1594,49 +1580,6 @@ fn md_inline_node(node: &Node, in_link: bool, out: &mut String) {
             md_inline_node(k, in_link, out);
         }
     }
-}
-
-/// 标记折字面的规范包裹对（顺序 粗→斜→删→码，闭序镜像；
-/// 下划线除外——原版无字面包裹对）。
-fn md_wraps(node: &Node, text: &str) -> (String, String) {
-    let mark = |k: &str| match k {
-        "bold" => node.bold.unwrap_or(false),
-        "italic" => node.italic.unwrap_or(false),
-        "underline" => node.underline.unwrap_or(false),
-        "strikethrough" => node.strikethrough.unwrap_or(false),
-        "code" => node.code.unwrap_or(false),
-        _ => false,
-    };
-    let mut open = String::new();
-    let mut close = String::new();
-    if mark("bold") {
-        open.push_str("**");
-        close.insert_str(0, "**");
-    }
-    if mark("italic") {
-        open.push('*');
-        close.insert(0, '*');
-    }
-    if mark("strikethrough") {
-        open.push_str("~~");
-        close.insert_str(0, "~~");
-    }
-    if mark("code") {
-        if text.contains('`') {
-            let pad = text.starts_with(['`', ' ']) || text.ends_with(['`', ' ']);
-            if pad {
-                open.push_str("`` ");
-                close.insert_str(0, " ``");
-            } else {
-                open.push_str("``");
-                close.insert_str(0, "``");
-            }
-        } else {
-            open.push('`');
-            close.insert(0, '`');
-        }
-    }
-    (open, close)
 }
 
 /// 真实列表节点的 Markdown（嵌套按深度缩进）。有序编号以
