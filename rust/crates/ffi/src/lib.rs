@@ -2024,7 +2024,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json(), 7006);
             assert_eq!(uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json(), 65033);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_cond_key(), 4545);
-            assert_eq!(uniffi_moment_ffi_checksum_func_weather_city_to_cn(), 63193);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_city_to_cn(), 2203);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_qweather_lang(), 36812);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_compose_city(), 28761);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_caiyun(), 59350);
