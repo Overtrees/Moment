@@ -6496,7 +6496,8 @@ need("RD253-36 hashtag-preview-scenario",
 # 占用 16..36，本锁顺延）（2026-12-08）：typing
 # Attributes 单点带段落样式（七赋值面全走
 # Marks.typingAttributes、无裸字典残留）/ caret
-# 高钳制 / present 单次落点记行。
+# 高钳制已按用户 2026-12-08 裁定去除（原生
+# 光标直通、锁缺席）/ present 单次落点记行。
 marks253 = rd("MomentMarks.swift")
 runview253 = rd("MomentEditorRunView.swift")
 runlayout253 = rd("MomentEditorRunLayout.swift")
@@ -6509,7 +6510,7 @@ need("RD253-37 caret-enter",
      and "typingAttributes = [" not in runcoord253
      and "typingAttributes = [" not in text253
      and "typingAttributes = [" not in textcoord253
-     and "override func caretRect(" in textview253
+     and "override func caretRect(" not in textview253
      and "willMigrate" in runlayout253
      and "EDIT caret present" in runlayout253)
 # RD253-38 行距/滚动锚根治（合并并集：清单批占用 16..37，本锁顺延）（2026-12-08）：
@@ -6531,6 +6532,26 @@ need("RD253-38 rhythm-scroll-anchor",
      and "noteCaretWinBottom" in runlayout253
      and "EDIT caret scroll" in content253
      and "delta=" in content253)
+# RD253-39 面板卡死根治 + 控件裁定（2026-12-08
+# 真机四面卡死）：量测通道同值不发布（caretWin
+# Bottom/liveSel/height 三面守卫）/ pending 同拍
+# 消费清零无 async 饿死 / 面板动态高 belowSpace
+# 优先行下 / 浏览锚跟随 / 胶囊居中 + 选中条定宽
+# 4 槽 / 分享图标光学上移。
+menus253 = rd("MomentEditorMenus.swift")
+slashdetect253 = rd("MomentEditorModelSlashDetect.swift")
+diagview253 = rd("MomentDiagView.swift")
+need("RD253-39 panel129-freeze",
+     "abs(rect.maxY - ed.caretWinBottom) > 0.5" in runcoord253
+     and "ed.liveSelHasRange != hasRange" in runcoord253
+     and "ed.liveSelHasRange != hasRange" in textcoord253
+     and "abs(b.height - box.height) > 0.5" in runlayout253
+     and "EDIT caret deliver consumed" in runlayout253
+     and "DispatchQueue.main.async" not in runlayout253.split("func deliverFocusCaret")[1].split("func refreshEdgePresentations")[0]
+     and "belowSpace" in menus253
+     and "slotW * 4 + 18" in menus253
+     and "slashAnchorTopY = caretLineTop" in slashdetect253
+     and ".offset(y: -1.5)" in diagview253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6538,7 +6559,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..38 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..39 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

@@ -796,6 +796,13 @@ struct DiagLogPage: View {
                     Image(systemName: Icons.squareAndArrowUp)
                         .font(FontFactory.font(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
+                        // 光学居中（用户 2026-12-08
+                        // 实报偏下）：square.and.arrow
+                        // .up 字形视觉重心在下半（方
+                        // 框），frame 几何居中仍显偏
+                        // 下，上移 1.5pt 对齐返回钮光
+                        // 学中心（模拟器截图量测）。
+                        .offset(y: -1.5)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }

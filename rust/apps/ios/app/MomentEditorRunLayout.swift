@@ -226,7 +226,12 @@ extension RunCoordinator {
                 x: 0, y: box.top,
                 width: tv.bounds.width,
                 height: box.height)
-            b.height = box.height
+            // 同值不发布（fix_ios_panel129_
+            // freeze）：height 为 @Published，
+            // 布局轮内无条件写同值自激 body 环。
+            if abs(b.height - box.height) > 0.5 {
+                b.height = box.height
+            }
             b.rowW = tv.bounds.width
             if let sv {
                 let f = tv.convert(rect, to: sv)
@@ -550,11 +555,18 @@ extension RunCoordinator {
         refreshTypingAttributes(tv, for: block,
                                 reason: "deliver")
         noteCaretWinBottom(tv)
+        // pending 同拍消费清零（fix_ios_panel129_
+        // freeze）：旧 async 清除在 body 更新环内
+        // 被饿死，pending 永在位使 updateUIView
+        // 每轮重投递、noteCaretWinBottom 每轮发
+        // 布，环自持整页卡死。投递即消费，同步
+        // 清零是消费语义本身；Diag 记决策。
         if ed.pendingCaretOffset != nil {
-            DispatchQueue.main.async {
-                ed.pendingCaretOffset = nil
-                ed.pendingSelectionLength = 0
-            }
+            ed.pendingCaretOffset = nil
+            ed.pendingSelectionLength = 0
+            DiagLog.shared.log(.trace,
+                "EDIT caret deliver consumed "
+                + "pending block=\(fid)")
         }
     }
 

@@ -19,7 +19,11 @@ extension EditorModel {
                      caretLineTop: CGFloat? = nil,
                      caretLineBottom: CGFloat? = nil,
                      selectionOnly: Bool = false) {
-        if let caretLineBottom {
+        // 同值不发布（fix_ios_panel129_freeze）：
+        // 量测通道 @Published 无条件写同值自激
+        // body 环，见 noteCaretWinBottom 注。
+        if let caretLineBottom,
+           abs(caretLineBottom - caretWinBottom) > 0.5 {
             caretWinBottom = caretLineBottom
         }
         // 纯选区移动（点按他段/方向键跨段）且会话
@@ -47,7 +51,26 @@ extension EditorModel {
         // 挡下，面板跨块残留（根治判定单点即下
         // 方 close，不再按块限定）。
         if slashBrowse {
-            if slashBlockId == block.id { return }
+            if slashBlockId == block.id {
+                // 面板锚动态跟随输入行（用户
+                // 2026-12-08 裁定：胶囊面板参考 /
+                // 面板做法）：浏览面板在位时打字/
+                // 移光标/滚动使输入行移位，锚随
+                // 光标行窗位刷新（同值不写、会话
+                // 发布只在真移位时发生）。
+                if let caretLineTop,
+                   let caretLineBottom,
+                   abs(caretLineTop
+                       - slashAnchorTopY) > 0.5 {
+                    slashAnchorTopY = caretLineTop
+                    slashAnchorBottomY = caretLineBottom
+                    if let caretX {
+                        slashAnchorX = caretX
+                    }
+                    slashAnchorBlockId = block.id
+                }
+                return
+            }
             invalidateSlashSession(
                 reason: "browseMovedBlock")
         }
