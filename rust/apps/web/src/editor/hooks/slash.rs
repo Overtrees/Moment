@@ -92,6 +92,12 @@ pub(in crate::editor) fn use_slash_click(
                         .and_then(|c| c.get("off"))
                         .and_then(|o| o.as_u64())
                         .map(|o| o as usize);
+                    let caret_len = parsed
+                        .get("caret")
+                        .and_then(|c| c.get("len"))
+                        .and_then(|o| o.as_u64())
+                        .map(|o| o as usize)
+                        .unwrap_or(0);
                     let mut d = doc.read().clone();
                     if let Some(loc) = find_loc(&d, &bid) {
                         node_at_mut(&mut d, loc).children =
@@ -100,10 +106,26 @@ pub(in crate::editor) fn use_slash_click(
                         doc.set(d.clone());
                         persist.call(d, title.read().clone(), data);
                         if let Some(off) = caret {
-                            let mut focus_req = focus_req;
-                            focus_req.set(Some((bid.clone(), off)));
+                            if caret_len > 0 {
+                                // 种子选中复位（2026-12-08 裁定）：
+                                // focus_req 只带折叠光标会吞选区，
+                                // 改直发挂载守卫带选区长度落点
+                                let js = format!(
+                                    "if (window.__mnFocusAtMount) {{ window.__mnFocusAtMount({}, {}, {}); }}",
+                                    serde_json::to_string(&bid).unwrap_or_default(),
+                                    off,
+                                    caret_len
+                                );
+                                document::eval(&js);
+                            } else {
+                                let mut focus_req = focus_req;
+                                focus_req.set(Some((bid.clone(), off)));
+                            }
                         }
-                        diag::log("EDIT", &format!("slash inline {act} {bid}"));
+                        diag::log(
+                            "EDIT",
+                            &format!("slash inline {act} {bid} seed_sel={caret_len}"),
+                        );
                     } else {
                         // 目标块已消失（feat_web_diag_decision_coverage）
                         diag::log_warn(

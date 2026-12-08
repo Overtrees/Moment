@@ -107,7 +107,8 @@
    "smoke-rustweb-settings",
    "smoke-rustweb-tails",
    "smoke-rustweb-visual",
-   "smoke-rustweb-wiki"
+   "smoke-rustweb-wiki",
+   "probe_mdchain_insert"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1294,6 +1295,16 @@
    "tier": "deploy",
    "live": true,
    "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_mdchain_insert",
+   "file": "tests/probe_mdchain_insert.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
   }
