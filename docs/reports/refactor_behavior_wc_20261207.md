@@ -11,20 +11,18 @@ W1 并行未碰，卡块冻结未动）。
 256 行 27 断言，实跑两遍 ALL PASS。18 篇夹具锁：
 命中集与序（置顶→updatedAt 降序）、待删排除、
 大小写不敏感、词内子串、#标签、%/_ 字面、meta
-可搜、空态与清空恢复。双路分叉登记（断言锁 Web
-现行，统一时同批改判）：D1 跨段短语存储命中 Web
-不命中；D2 跨字段带空格 Web 命中存储不命中；
-D3 link-card meta.title Web 命中存储不命中。
+可搜、空态与清空恢复。双路分叉 D1–D3 已于 2026-12-08 统一
+（core 双形态并集，账见
+`fix_registered_batch1_20261208.md`）。
 搜索态同组折叠是否自动展开待裁定。
 
 ## 2. G8 附件失败面 `probe_attachment_failures`（L2/nightly）
 
 194 行 26 断言 ALL PASS。覆盖三 errbadge 支
 （非图片/读失败/put 失败）+ 附件路 save_failed、
-混合批整批一徽标、重复附件、12MiB。缺陷登记：
-无超大文件拒绝面（全量入 IDB，配额耗尽才呈现）、
-重复附件不去重（字节线性膨胀）；断言锁现状，
-上限/去重口径待裁定后改判。
+混合批整批一徽标、重复附件、12MiB。超大拒绝（12MiB 界）与内容去重已于
+2026-12-08 落地（账见
+`fix_registered_batch1_20261208.md`）。
 
 ## 3. G9 桥 scope 负测 + relay 单测
 
@@ -36,9 +34,8 @@ D3 link-card meta.title Web 命中存储不命中。
 还原绿。Swift 面第二道门（MomentBridgeTools
 分发器）本机无 iOS 工具链未实跑，登记待 iOS 场景
 `bridge_scope_negative`（tree 出包随跑），不假绿。
-观察登记：secret 非恒时比对、限速计数在 scope 门
-之前、tools/list 不按 scope 过滤、pending 配对
-可覆盖、ping 不查 authed。
+五观察项已于 2026-12-08 逐项处置
+（账见 `fix_registered_batch1_20261208.md`）。
 
 ## 4. probe_drag_sort 量法同步
 

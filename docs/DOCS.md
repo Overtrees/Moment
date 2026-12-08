@@ -95,7 +95,7 @@
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（221 份）
+### fix_* — 修复线（222 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -261,6 +261,7 @@
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
 - `fix_recycle_footprint_20261203.md` — 回收页占用算入内容载荷（fix_recycle_footprint_content）
 - `fix_redo_caret_real_path.md` — 重做落点真实路径根治（fix_redo_caret_real_path）
+- `fix_registered_batch1_20261208.md` — 登记遗留批一（2026-12-08）：搜索分叉 / 附件口径 / relay 五项
 - `fix_rescue_safearea_census.md` — fix_rescue_safearea_census — 救援安全区全面排查 + 根治（Web 半）
 - `fix_roundtrip_adjudicate_0992.md` — roundtrip 场景侧两项裁定+修复（fix/roundtrip-adjudicate-0992，随下一版车）
 - `fix_run_decor_carrier_20261205.md` — 0.9.121 呈现层三残件 + 编辑核心操作普查 + 双态模型设计（fix/run-decor-carrier-20261205）

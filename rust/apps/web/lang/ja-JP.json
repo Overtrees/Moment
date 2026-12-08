@@ -496,6 +496,7 @@
   "attach.image_only": "ここでは画像ファイルのみ使用できます。選び直してください。",
   "attach.read_failed": "画像を読み込めなかったため、追加されませんでした。",
   "attach.save_failed": "添付ファイルの保存に失敗しました。挿入はキャンセルされました。もう一度お試しください。",
+  "attach.too_large": "ファイルが大きすぎるため追加されませんでした。添付ファイルの上限は 1 件 12 MiB です。圧縮または分割して再度お試しください。",
   "attach.pick_media": "写真 / 動画",
   "attach.pick_file": "ファイル",
   "errbadge.clear": "クリア",

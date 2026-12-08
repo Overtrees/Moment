@@ -2576,6 +2576,7 @@ pub(super) async fn handle_media_files(
     }
     let mut fids: Vec<String> = Vec::new();
     let mut rejected_non_image = false;
+    let mut rejected_too_large = false;
     for file in &files {
         let name = file.name();
         let mime = file.type_();
@@ -2587,22 +2588,47 @@ pub(super) async fn handle_media_files(
             rejected_non_image = true;
             continue;
         }
+        // 超大预检（fix1）：File.size 先判、免整读入内存；
+        // 整批只提示一次（同 image_only 口径），有效图仍落。
+        if crate::attach::is_too_large(file.size() as usize) {
+            rejected_too_large = true;
+            diag::log_warn(
+                "EDIT",
+                &format!("media too large rejected: {name} {}B", file.size() as u64),
+            );
+            continue;
+        }
         let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
             crate::errbadge::add_warn(&crate::i18n::t("attach.read_failed"), None);
             diag::log("EDIT", &format!("media read err: {name}"));
             continue;
         };
         let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-        let fid = gen_id();
-        if let Err(e) = persist::put_attachment(&fid, &bytes).await {
-            crate::errbadge::add_warn(
-                &crate::i18n::t("attach.card_save_failed"),
-                Some(&format!("{e:?}")),
-            );
-            diag::log("EDIT", &format!("media put err: {e:?}"));
-            continue;
-        }
-        man["attachments"][&fid] = json!({"name": name, "type": mime});
+        // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同
+        // 名同型复用既有 fid）+ manifest 指纹登记单点。
+        let fid = match crate::attach::store_attachment(
+            &mut man,
+            &name,
+            &mime,
+            &bytes,
+            gen_id(),
+        )
+        .await
+        {
+            Ok(stored) => stored.fid().to_string(),
+            Err(crate::attach::StoreErr::TooLarge) => {
+                rejected_too_large = true;
+                continue;
+            }
+            Err(crate::attach::StoreErr::Put(e)) => {
+                crate::errbadge::add_warn(
+                    &crate::i18n::t("attach.card_save_failed"),
+                    Some(&format!("{e:?}")),
+                );
+                diag::log("EDIT", &format!("media put err: {e:?}"));
+                continue;
+            }
+        };
         // 选图预登记尺寸（fix_card_edit_image_transi-
         // tions，与原生写入侧预热同义）：字节在手边
         // 先解析自然尺寸回填预留缓存——呈现面呈新
@@ -2620,6 +2646,9 @@ pub(super) async fn handle_media_files(
     }
     if rejected_non_image {
         crate::errbadge::add_warn(&crate::i18n::t("attach.image_only"), None);
+    }
+    if rejected_too_large {
+        crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
     }
     if fids.is_empty() {
         diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
@@ -2808,6 +2837,16 @@ async fn attach_one(
 ) {
     let name = file.name();
     let mime = file.type_();
+    // 超大预检（fix1）：File.size 先判、免整读入内存；
+    // 拒绝不插块、errbadge 提示（同失败支用户面）。
+    if crate::attach::is_too_large(file.size() as usize) {
+        crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
+        diag::log_warn(
+            "EDIT",
+            &format!("attach too large rejected: {name} {}B", file.size() as u64),
+        );
+        return;
+    }
     // 失败经错误徽章提示（原版 addWarn 口径，审计 E-3）：
     // 读/写任一失败都不插块（原版为插入后回滚移除，用户
     // 可见终态一致——无块 + 一条 warn）。
@@ -2817,22 +2856,34 @@ async fn attach_one(
         return;
     };
     let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-    let fid = gen_id();
-    if let Err(e) = persist::put_attachment(&fid, &bytes).await {
-        crate::errbadge::add_warn(
-            &crate::i18n::t("attach.save_failed"),
-            Some(&format!("{e:?}")),
-        );
-        diag::log("EDIT", &format!("attach put err: {e:?}"));
-        return;
-    }
-    // manifest.attachments[fid] = {name, type}
+    // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同名
+    // 同型复用既有 fid 跳过入店、块照插）+ manifest 登记
+    // {name, type, hash, size} 单点。
     let mut man: Value =
         serde_json::from_str(&manifest.read()).unwrap_or_else(|_| json!({"version": 1}));
-    if !man.get("attachments").map(|a| a.is_object()).unwrap_or(false) {
-        man["attachments"] = json!({});
-    }
-    man["attachments"][&fid] = json!({"name": name, "type": mime});
+    let fid = match crate::attach::store_attachment(
+        &mut man,
+        &name,
+        &mime,
+        &bytes,
+        gen_id(),
+    )
+    .await
+    {
+        Ok(stored) => stored.fid().to_string(),
+        Err(crate::attach::StoreErr::TooLarge) => {
+            crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
+            return;
+        }
+        Err(crate::attach::StoreErr::Put(e)) => {
+            crate::errbadge::add_warn(
+                &crate::i18n::t("attach.save_failed"),
+                Some(&format!("{e:?}")),
+            );
+            diag::log("EDIT", &format!("attach put err: {e:?}"));
+            return;
+        }
+    };
     let man_str = man.to_string();
     manifest.set(man_str.clone());
     let _ = persist::save_manifest(&man_str).await;

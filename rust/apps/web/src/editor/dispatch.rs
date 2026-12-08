@@ -899,17 +899,37 @@ pub(super) fn handle_bridge_msg(
                     diag::log("EDIT", "pasteImage: empty bytes");
                     return;
                 }
-                let fid = gen_id();
-                if persist::put_attachment(&fid, &bytes).await.is_err() {
-                    diag::log("EDIT", "pasteImage: idb put failed");
-                    return;
-                }
+                // 入店漏斗（fix1）：超大拒绝（errbadge 用户
+                // 面）+ 内容去重 + manifest 指纹登记，与媒
+                // 体/附件路同一单点；put 失败沿既有 Diag 支。
                 let mut man: Value = serde_json::from_str(&manifest.read())
                     .unwrap_or_else(|_| json!({"version": 1}));
-                if !man.get("attachments").map(|a| a.is_object()).unwrap_or(false) {
-                    man["attachments"] = json!({});
-                }
-                man["attachments"][&fid] = json!({"name": name, "type": mime});
+                let fid = match crate::attach::store_attachment(
+                    &mut man,
+                    &name,
+                    &mime,
+                    &bytes,
+                    gen_id(),
+                )
+                .await
+                {
+                    Ok(stored) => stored.fid().to_string(),
+                    Err(crate::attach::StoreErr::TooLarge) => {
+                        crate::errbadge::add_warn(
+                            &crate::i18n::t("attach.too_large"),
+                            None,
+                        );
+                        diag::log_warn(
+                            "EDIT",
+                            &format!("pasteImage too large rejected: {}B", bytes.len()),
+                        );
+                        return;
+                    }
+                    Err(crate::attach::StoreErr::Put(_)) => {
+                        diag::log("EDIT", "pasteImage: idb put failed");
+                        return;
+                    }
+                };
                 let man_str = man.to_string();
                 manifest.set(man_str.clone());
                 let _ = persist::save_manifest(&man_str).await;
