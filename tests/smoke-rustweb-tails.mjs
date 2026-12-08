@@ -111,13 +111,24 @@ ok(
 // —— ② 背景系统（同一编辑器会话内测） ——
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.waitForTimeout(600);
-const bgTop = await page.evaluate(() => ({
-  body: getComputedStyle(document.body).backgroundColor,
-  html: getComputedStyle(document.documentElement).backgroundColor,
-  before: getComputedStyle(document.body, '::before').backgroundImage,
-}));
+const bgTop = await page.evaluate(() => {
+  // 锁行为不锁色值：html/body 延伸底 == 编辑器底令牌
+  // --color-editor-bg 现值（浅色 2026-11-28 改判 #DAE3F0，
+  // 旧断言硬编码 #FAFAFA 已漂移）。
+  const probe = document.createElement('div');
+  probe.style.background = 'var(--color-editor-bg)';
+  document.body.appendChild(probe);
+  const token = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return {
+    body: getComputedStyle(document.body).backgroundColor,
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    before: getComputedStyle(document.body, '::before').backgroundImage,
+    token,
+  };
+});
 console.log('BG AT TOP:', JSON.stringify(bgTop));
-ok('editor extends bg to html/body (#FAFAFA)', bgTop.body === 'rgb(250, 250, 250)' && bgTop.html === 'rgb(250, 250, 250)');
+ok('editor extends bg to html/body (== --color-editor-bg)', bgTop.body === bgTop.token && bgTop.html === bgTop.token);
 ok('body::before static fade gradient at scrollY 0 (white 0.82 -> 0.6 -> 0)', bgTop.before.includes('linear-gradient') && bgTop.before.includes('rgba(255, 255, 255, 0.82)') && bgTop.before.includes('rgba(255, 255, 255, 0.6)'), bgTop.before.slice(0, 60));
 await page.evaluate(() => window.scrollTo(0, 150));
 await page.waitForTimeout(800);
