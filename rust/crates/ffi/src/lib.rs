@@ -470,7 +470,16 @@ pub fn md_classify(text: String) -> String {
     match moment_core::md::md_classify(&text) {
         None => "none",
         Some(moment_core::md::MdKind::Code(_)) => "code",
-        Some(moment_core::md::MdKind::Rich(_)) => "rich",
+        Some(moment_core::md::MdKind::Rich(_)) => {
+            // 公式段回车续行、空行提交（2026-12-08
+            // 改判，双端同规）：含公式语法归 formula，
+            // 原生 mdEnterRoute 与代码同走分界。
+            if moment_core::has_math_syntax(&text) {
+                "formula"
+            } else {
+                "rich"
+            }
+        }
         Some(moment_core::md::MdKind::Callout { .. }) => "callout",
         Some(moment_core::md::MdKind::List { .. }) => "list",
         Some(moment_core::md::MdKind::Table { .. }) => "table",
@@ -1481,6 +1490,8 @@ mod tests {
         assert_eq!(super::md_classify("# 标题".into()), "heading");
         assert_eq!(super::md_classify("- 甲\n- 乙".into()), "list");
         assert_eq!(super::md_classify("```\nx\n```".into()), "code");
+        assert_eq!(super::md_classify("$x$ 与 $y".into()), "formula");
+        assert_eq!(super::md_classify("$$\nE=mc^2\n$$".into()), "formula");
         // 块级/行内预览区分：单 Para = 行内（false）
         assert!(!super::md_is_block_preview("**粗**".into()));
         assert!(super::md_is_block_preview("# 标题".into()));

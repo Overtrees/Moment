@@ -6,8 +6,9 @@
   //   newline    源码内换行（放行原生续行/软换行）
   //   next-item  列表续下一项（insertText \n + 同型骨架）
   //   drop-commit 删空项行后提交（列表空项退出）
-  // 分界（主线裁决 AL-3/AL-4）：code 非空行续行、空行
-  // 提交；list 非空项续项、空项删行提交；余 kind 一律
+  // 分界（AL-3/AL-4 + 2026-12-08 公式改判）：code/
+  // formula 非空行续行、空行提交；list 非空项续项、
+  // 空项删行提交；余 kind 一律
   // 提交（与光标位置无关）。Shift+Enter 恒 newline
   // （源码内软换行、留在编辑态）。AL-5 2026-12-07
   // 用户改判：焦点转移即提交（焦点落不同 bid/新建段/
@@ -87,7 +88,7 @@
   function mdEnterRoute(el, shiftKey) {
     if (shiftKey) return 'newline';
     const kind = el.dataset.mdkind || 'none';
-    if (kind === 'code') {
+    if (kind === 'code' || kind === 'formula') {
       return mdCaretLine(el).line.trim() === '' ? 'commit' : 'newline';
     }
     if (kind === 'list') {
@@ -193,7 +194,7 @@
       'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
     mdNote('md链 回车到达（via ' + via + '）→ 路由判定 ' + route + '（' + routeWhy + '）'
       + ' kind=' + (el.dataset.mdkind || 'none') + ' shift=' + !!shiftKey + ' bid=' + el.dataset.bid);
-    if (route !== 'newline' || (el.dataset.mdkind || '') === 'code') {
+    if (route !== 'newline' || ['code', 'formula'].includes(el.dataset.mdkind || '')) {
       mdEnterLast = { bid: el.dataset.bid, via, t: nowMs };
     }
     if (route === 'newline') {
@@ -202,7 +203,7 @@
       // 原生在围栏末行回车生成 <div><br>闭合围栏</div> 且
       // 光标停在原行尾，空行位置不可达、空行提交永不
       // 成立（fix_md_p0_fence_hr_20261207 实测）。
-      if ((el.dataset.mdkind || '') === 'code') {
+      if (['code', 'formula'].includes(el.dataset.mdkind || '')) {
         ev.preventDefault();
         mdEnterBusy = true;
         try { document.execCommand('insertLineBreak'); } finally { mdEnterBusy = false; }

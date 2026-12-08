@@ -5615,7 +5615,7 @@ need("RD250-5 scenario-body",
      and "enter commits to preview" in mddual
      and "selection applies heading" in mddual
      and "browse opens and applies" in mddual
-     and "math para enter commits literally"
+     and "math para enter newline then empty commits"
      in mddual)
 if problems:
     print("RD250 FAIL: " + "; ".join(problems))

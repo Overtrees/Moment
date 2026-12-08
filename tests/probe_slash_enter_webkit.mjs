@@ -25,6 +25,7 @@ const memoOf = (id, doc) => ({ id, title: id, pinned: false, createdAt: TS, upda
 const FIXTURE = [
   memoOf('se-list', [para('se-list-a', '- 甲'), para('se-list-tail', '')]),
   memoOf('se-head', [para('se-head-label', '标签段'), para('se-head-tail', '')]),
+  memoOf('se-formula', [para('se-formula-a', '$x$ 与 $y'), para('se-formula-tail', '')]),
   memoOf('se-paste', [para('se-paste-a', '- 甲'), para('se-paste-tail', '')]),
 ];
 const fixtureZip = zipStore([
@@ -129,6 +130,41 @@ await page.evaluate(() => {
 await page.waitForTimeout(1000);
 t = await srcText();
 ok('多行粘贴逐行落', t === '- 甲乙\n- 丙', JSON.stringify(t));
+
+// ④ 公式改判（2026-12-08）：斜杠公式块输入→回车
+// 续行→空行回车渲染；行内公式段同规。
+await openMemo('se-head');
+await page.click('[data-bid="se-head-label"]');
+await page.waitForTimeout(400);
+await page.keyboard.press('End');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(600);
+await page.keyboard.type('/');
+await page.waitForSelector('#slash-panel .slash-row[data-act="mathBlock"]', { timeout: 10000 });
+await page.click('#slash-panel .slash-row[data-act="mathBlock"]');
+await page.waitForTimeout(800);
+t = await srcText();
+ok('选公式块落围栏源码态', t !== null && t.includes('$$'), JSON.stringify(t));
+await page.keyboard.type('E=mc^2');
+await page.waitForTimeout(500);
+await page.keyboard.press('Enter');
+await page.waitForTimeout(800);
+t = await srcText();
+ok('公式非空行回车续行留编辑态', t !== null && t.includes('E=mc^2'), JSON.stringify(t));
+await page.keyboard.press('Enter');
+await page.waitForTimeout(1000);
+t = await srcText();
+ok('公式空行回车提交转渲染', t === null, JSON.stringify(t));
+await openMemo('se-formula');
+await enterSource('se-formula-a');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(800);
+t = await srcText();
+ok('行内公式段回车续行', t !== null && t.startsWith('$x$'), JSON.stringify(t));
+await page.keyboard.press('Enter');
+await page.waitForTimeout(1000);
+t = await srcText();
+ok('行内公式段空行回车提交', t === null, JSON.stringify(t));
 
 ok('全程零 pageerror（无爆栈）', pageErrors === 0, `errors=${pageErrors}`);
 await browser.close();
