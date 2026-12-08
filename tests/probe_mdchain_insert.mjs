@@ -76,6 +76,7 @@ const snap = () => page.evaluate(() => {
     activeBid: active?.dataset?.bid || null,
     activeText: active ? (active.innerText || '').replace(/\n$/, '') : null,
     caret,
+    selText: sel && sel.rangeCount ? sel.getRangeAt(0).toString() : null,
     hits: [...document.querySelectorAll('.editor-body .md-hit')].map((e) => e.textContent.trim().slice(0, 20)),
     hr: !!document.querySelector('.editor-body hr'),
     bodyText: body ? body.innerText.replace(/\n+/g, '|').slice(0, 120) : null,
@@ -119,12 +120,21 @@ for (const act of ACTS) {
     console.log('ACT-LINK-DONE', JSON.stringify({ src: s3.src, bodyText: s3.bodyText, hits: s3.hits }));
     ok('链接插入落正文', (s3.bodyText||'').includes('链接文字') && s3.hits.length > 0, s3.bodyText);
   }
+  const INLINE_SEED = ['bold','italic','highlight','code','strikethrough','hashtag'];
+  if (INLINE_SEED.includes(act)) {
+    ok(act + ' 种子插入后选中（打字替换）', s1.selText === '文字', JSON.stringify(s1.selText));
+  }
   // 补打一字核落点（link 可能弹表单，跳过打字）
   if (act !== 'link') {
     await page.keyboard.type('X');
     await page.waitForTimeout(500);
     const s2 = await snap();
     console.log('ACT-TYPE', act, JSON.stringify({ src: s2.src, cls: s2.cls, rect: s2.rect, activeText: s2.activeText, caret: s2.caret, bodyText: s2.bodyText }));
+    if (INLINE_SEED.includes(act)) {
+      ok(act + ' 打字替换种子（无文字X残留）',
+        !(s2.bodyText||'').includes('文字') && (s2.bodyText||'').includes('X'),
+        s2.bodyText);
+    }
   }
 }
 ok('全程零 pageerror', pageErrors === 0, `errors=${pageErrors}`);

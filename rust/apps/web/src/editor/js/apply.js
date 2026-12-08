@@ -204,17 +204,21 @@
           const seed = '#' + (window.__mnSeedInline || '');
           window.getSelection().getRangeAt(0)
             .insertNode(document.createTextNode(seed));
-          selectRange(el, o.start + seed.length, 0);
+          // 种子落点根治（2026-12-08 用户裁定）：选中
+          // 种子文（# 后），打字直接替换，不再「#文字X」
+          selectRange(el, o.start + 1, seed.length - 1);
+          mnNote('slash inline seed selected act=hashtag len=' + (seed.length - 1));
         }
       } else {
         const seedNode = document
           .createTextNode('#' + (window.__mnSeedInline || ''));
         el.appendChild(seedNode);
         const after = document.createRange();
-        after.setStartAfter(seedNode);
-        after.collapse(true);
+        after.setStart(seedNode, 1);
+        after.setEnd(seedNode, seedNode.length);
         hsel.removeAllRanges();
         hsel.addRange(after);
+        mnNote('slash inline seed selected act=hashtag len=' + (seedNode.length - 1));
       }
       return el.innerHTML;
     }
@@ -227,6 +231,7 @@
     const node = document.createElement(tag);
     if (tag === 'mark') node.className = 'moment-highlight';
     const sel2 = window.getSelection();
+    let seeded = false;
     if (sel2.rangeCount && !sel2.getRangeAt(0).collapsed) {
       const r0 = sel2.getRangeAt(0);
       try { r0.surroundContents(node); }
@@ -234,13 +239,23 @@
     } else if (sel2.rangeCount) {
       node.textContent = window.__mnSeedInline || '';
       sel2.getRangeAt(0).insertNode(node);
+      seeded = true;
     } else {
       node.textContent = window.__mnSeedInline || '';
       el.appendChild(node);
+      seeded = true;
     }
     const r = document.createRange();
-    r.setStartAfter(node);
-    r.collapse(true);
+    if (seeded && node.firstChild) {
+      // 种子落点根治（2026-12-08 用户裁定）：选中种子
+      // 文，打字直接替换（与源码态 applyInlineSource
+      // 选中占位同口径），不再「文字X」手动删种子
+      r.selectNodeContents(node);
+      mnNote('slash inline seed selected act=' + act + ' len=' + node.textContent.length);
+    } else {
+      r.setStartAfter(node);
+      r.collapse(true);
+    }
     sel2.removeAllRanges();
     sel2.addRange(r);
     return el.innerHTML;
@@ -258,11 +273,12 @@
     try {
       const sel = window.getSelection();
       if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
-        window.__mnInlineCaret = { bid, off: rangeOffsets(el, sel.getRangeAt(0)).start };
+        const o = rangeOffsets(el, sel.getRangeAt(0));
+        window.__mnInlineCaret = { bid, off: o.start, len: o.len };
       } else {
-        window.__mnInlineCaret = { bid, off: 0 };
+        window.__mnInlineCaret = { bid, off: 0, len: 0 };
       }
-    } catch (_) { window.__mnInlineCaret = { bid, off: 0 }; }
+    } catch (_) { window.__mnInlineCaret = { bid, off: 0, len: 0 }; }
     return html;
   };
   // 源码态行内包裹（双态套用批 §2.8③）：mdsrc 里行
@@ -359,7 +375,7 @@
     }
     return el.innerHTML;
   };
-  window.__mnFocus = (bid, offset) => {
+  window.__mnFocus = (bid, offset, len) => {
     let tries = 0;
     // 聚焦平滑（调优评估衔接项）：落点后一帧检查光标 rect，
     // 出视口才做 block:'nearest' 最小滚动——原生 focus 滚动在
@@ -397,7 +413,13 @@
       }
       const range = document.createRange();
       range.setStart(pn, po);
-      range.collapse(true);
+      if (len > 0) {
+        // 选区落点（种子选中复位）：终点同走 rangePoint
+        const [en, eo] = rangePoint(el, offset + len);
+        range.setEnd(en, eo);
+      } else {
+        range.collapse(true);
+      }
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
@@ -504,7 +526,7 @@
     const el = e.target && e.target.closest ? e.target.closest('[data-bid]') : null;
     if (el && el.dataset.bid !== mnMdFocusGuard.bid) disarmMdFocusGuard('focus-other');
   }, true);
-  window.__mnFocusAtMount = (bid, offset) => {
+  window.__mnFocusAtMount = (bid, offset, len) => {
     disarmMdFocusGuard('replace');
     const findTarget = () => {
       const el = root.querySelector('[data-bid="' + bid + '"]');
@@ -513,7 +535,7 @@
     const guard = { bid, observer: null, appliedEl: null };
     const apply = (el) => {
       guard.appliedEl = el;
-      window.__mnFocus(bid, offset);
+      window.__mnFocus(bid, offset, len);
     };
     guard.observer = new MutationObserver(() => {
       if (mnMdFocusGuard !== guard) return;
