@@ -15,22 +15,32 @@
 //!   笔占旧笔队列位——连打只落最后一笔终态。
 //! - 异键 FIFO：不同键按提交序串行落地，互不越位。
 //! - 屏障作废（对账/导入替换）：屏障提交即推进 epoch，
-//!   排队中旧 epoch 笔全作废（旧会话不复活）；运行中
-//!   笔不抢占，屏障在其后落地。屏障后新提交属新
+//!   排队中旧 epoch 普通笔全作废（旧会话不复活）；运行
+//!   中笔不抢占，屏障在其后落地。屏障后新提交属新
 //!   epoch，正常排队。
+//! - 保序笔（ordered，附件 put/delete）：内容不被屏障
+//!   快照覆盖（字节增删是增量事实、非整表快照），故屏
+//!   障不作废保序笔——其保留队列位在屏障之前落地，
+//!   屏障的整表替换（导入清附件店）随后收口，提交序
+//!   即落地序。保序笔不参与同键合并（put 后 delete 同
+//!   id 两笔都须落地、终态由序决定，合并作废会让调用
+//!   方误以为已存/已删）；普通笔亦不合并保序笔。
 //! - 串行单飞：任一时刻至多一笔 Running，complete
 //!   推进下一笔；作废笔永不进入 Running。
 //!
 //! 消费方：Web persist 门面串行适配（save_memo_delta /
-//! save_backup_full / save_all / save_manifest 全经本
-//! 机排队）；iOS 同步串行天然满足本机语义，适配为
+//! save_backup_full / save_all / save_manifest 普通/屏障
+//! 笔 + put_attachment / delete_attachments 保序笔全经
+//! 本机排队）；iOS 同步串行天然满足本机语义，适配为
 //! 语义对照（静态门锁 persist 同步直写、无异步队列）。
 
 use std::collections::VecDeque;
 
 /// 一笔保存的票据：id 全机唯一，gen 世代号，epoch
-/// 屏障代，key 合并键（篇 id / manifest / envelope），
-/// barrier 是否屏障笔（全量/导入替换）。
+/// 屏障代，key 合并键（篇 id / manifest / envelope /
+/// attach:{id}），barrier 是否屏障笔（全量/导入替换），
+/// ordered 是否保序笔（附件 put/delete，屏障不作废、
+/// 不合并，见模块头）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveTicket {
     pub id: u64,
@@ -38,6 +48,7 @@ pub struct SaveTicket {
     pub epoch: u64,
     pub key: String,
     pub barrier: bool,
+    pub ordered: bool,
 }
 
 /// 提交裁决：Run 立即落地；Queued 排队等推进；
@@ -55,8 +66,9 @@ pub enum SubmitDecision {
 pub struct SubmitOutcome {
     pub ticket: SaveTicket,
     pub decision: SubmitDecision,
-    /// 本次提交顺带作废的排队笔（屏障作废旧 epoch 全
-    /// 集；普通提交恒空）。适配层逐笔唤醒收口。
+    /// 本次提交顺带作废的排队笔（屏障作废旧 epoch 普
+    /// 通笔全集；普通/保序提交恒空）。适配层逐笔唤醒
+    /// 按 Superseded 收口。
     pub invalidated: Vec<SaveTicket>,
 }
 
@@ -87,60 +99,23 @@ impl SaveGenMachine {
         self.queue.len()
     }
 
-    /// 提交普通笔（同键合并 + 异键 FIFO）。
-    pub fn submit(&mut self, key: &str) -> SubmitOutcome {
+    fn mint(&mut self, key: &str, barrier: bool, ordered: bool) -> SaveTicket {
         self.next_id += 1;
         self.next_gen += 1;
-        let ticket = SaveTicket {
+        SaveTicket {
             id: self.next_id,
             gen: self.next_gen,
             epoch: self.epoch,
             key: key.to_string(),
-            barrier: false,
-        };
-        if self.running.is_none() {
-            self.running = Some(ticket.clone());
-            return SubmitOutcome {
-                ticket,
-                decision: SubmitDecision::Run,
-                invalidated: Vec::new(),
-            };
-        }
-        // 同键排队旧笔被取代：新笔占其队列位（FIFO 位
-        // 置不漂移），旧笔作废永不落地。
-        if let Some(pos) = self.queue.iter().position(|t| t.key == key && !t.barrier) {
-            let replaced = self.queue.remove(pos).expect("pos in queue");
-            self.queue.insert(pos, ticket.clone());
-            return SubmitOutcome {
-                ticket,
-                decision: SubmitDecision::Coalesced { replaced },
-                invalidated: Vec::new(),
-            };
-        }
-        self.queue.push_back(ticket.clone());
-        SubmitOutcome {
-            ticket,
-            decision: SubmitDecision::Queued,
-            invalidated: Vec::new(),
+            barrier,
+            ordered,
         }
     }
 
-    /// 提交屏障笔（全量写回/导入替换）：推进 epoch，
-    /// 排队中旧 epoch 笔全作废；运行中笔不抢占，屏障
-    /// 排其后。屏障自身不参与同键合并。
-    pub fn submit_barrier(&mut self, key: &str) -> SubmitOutcome {
-        self.epoch += 1;
-        self.next_id += 1;
-        self.next_gen += 1;
-        let ticket = SaveTicket {
-            id: self.next_id,
-            gen: self.next_gen,
-            epoch: self.epoch,
-            key: key.to_string(),
-            barrier: true,
-        };
-        let invalidated: Vec<SaveTicket> = self.queue.drain(..).collect();
-        if self.running.is_none() {
+    fn enqueue(&mut self, ticket: SaveTicket, invalidated: Vec<SaveTicket>) -> SubmitOutcome {
+        // 直跑前提：无运行笔且队列空——屏障保留保序笔时
+        // 队列非空，屏障必须排保序笔之后，不得越位直跑。
+        if self.running.is_none() && self.queue.is_empty() {
             self.running = Some(ticket.clone());
             SubmitOutcome {
                 ticket,
@@ -155,6 +130,66 @@ impl SaveGenMachine {
                 invalidated,
             }
         }
+    }
+
+    /// 提交普通笔（同键合并 + 异键 FIFO）。合并只取代
+    /// 排队中的普通笔——保序笔内容不被整表快照覆盖，
+    /// 永不被合并作废。
+    pub fn submit(&mut self, key: &str) -> SubmitOutcome {
+        let ticket = self.mint(key, false, false);
+        if self.running.is_none() {
+            return self.enqueue(ticket, Vec::new());
+        }
+        // 同键排队旧笔被取代：新笔占其队列位（FIFO 位
+        // 置不漂移），旧笔作废永不落地。
+        if let Some(pos) = self
+            .queue
+            .iter()
+            .position(|t| t.key == key && !t.barrier && !t.ordered)
+        {
+            let replaced = self.queue.remove(pos).expect("pos in queue");
+            self.queue.insert(pos, ticket.clone());
+            return SubmitOutcome {
+                ticket,
+                decision: SubmitDecision::Coalesced { replaced },
+                invalidated: Vec::new(),
+            };
+        }
+        self.enqueue(ticket, Vec::new())
+    }
+
+    /// 提交保序笔（附件 put/delete）：不合并、不被合并、
+    /// 屏障不作废——与一切写面同队 FIFO，提交序即落地
+    /// 序。调用方等待的即真实落地（永不 Superseded），
+    /// 「已存/已删」回执不撒谎。
+    pub fn submit_ordered(&mut self, key: &str) -> SubmitOutcome {
+        let ticket = self.mint(key, false, true);
+        self.enqueue(ticket, Vec::new())
+    }
+
+    /// 提交屏障笔（全量写回/导入替换）：推进 epoch，
+    /// 排队中旧 epoch 普通笔全作废，保序笔保留队列位
+    /// 在屏障之前落地（其增量事实先落、整表替换收口）；
+    /// 运行中笔不抢占，屏障排其后。屏障自身不参与同
+    /// 键合并。注意屏障只在队列空（无运行笔且无保序
+    /// 笔保留）时直跑，否则排队等推进。
+    pub fn submit_barrier(&mut self, key: &str) -> SubmitOutcome {
+        self.epoch += 1;
+        let ticket = self.mint(key, true, false);
+        let mut invalidated = Vec::new();
+        let mut retained = VecDeque::new();
+        for t in self.queue.drain(..) {
+            if t.ordered {
+                retained.push_back(t);
+            } else {
+                invalidated.push(t);
+            }
+        }
+        self.queue = retained;
+        // 不变式：运行位空 ⇒ 队列空（submit 直跑 /
+        // complete 推进队首），故保留保序笔时必有运行
+        // 笔推进，屏障排保序笔后不死锁。
+        self.enqueue(ticket, invalidated)
     }
 
     /// 运行笔完成：推进队首为 Running 并返回之（适配
@@ -284,6 +319,73 @@ mod tests {
         assert_eq!(m.complete(a.id).map(|t| t.id), Some(b.id));
         assert_eq!(m.complete(a.id), None);
         assert_eq!(m.running().map(|t| t.id), Some(b.id));
+    }
+
+    #[test]
+    fn ordered_survives_barrier_and_lands_before_it() {
+        // 附件 put 排队中遇导入屏障：普通笔作废、保序
+        // 笔保留队列位先落、屏障整表替换随后收口——
+        // put 不得在导入清店之后落地复活孤儿。
+        let mut m = SaveGenMachine::new();
+        let a1 = m.submit("memo-a").ticket;
+        let put = m.submit_ordered("attach:f1");
+        assert_eq!(put.decision, SubmitDecision::Queued);
+        let stale = m.submit("memo-b").ticket;
+        let bar = m.submit_barrier("import");
+        assert_eq!(bar.decision, SubmitDecision::Queued);
+        assert_eq!(
+            bar.invalidated.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![stale.id]
+        );
+        let after = m.submit_ordered("attach:f2").ticket;
+        assert_eq!(
+            run_ids(&mut m, &a1),
+            vec![a1.id, put.ticket.id, bar.ticket.id, after.id]
+        );
+    }
+
+    #[test]
+    fn barrier_after_ordered_fifo_no_deadlock() {
+        // 保序笔运行+排队时屏障排其后逐笔推进收口，
+        // 终态运行位与队列双空（不死锁）。
+        let mut m = SaveGenMachine::new();
+        let put = m.submit_ordered("attach:f1").ticket;
+        let del = m.submit_ordered("attach-del:f1").ticket;
+        let bar = m.submit_barrier("import");
+        // put 运行中：屏障排 del 后。
+        assert_eq!(run_ids(&mut m, &put), vec![put.id, del.id, bar.ticket.id]);
+        assert!(m.running().is_none() && m.queued_len() == 0);
+    }
+
+    #[test]
+    fn ordered_same_key_never_coalesces() {
+        // 同 id put→delete→put 三笔全落地、序定终态；
+        // 合并任一笔都会让调用方回执撒谎（负对照）。
+        let mut m = SaveGenMachine::new();
+        let first = m.submit("memo-a").ticket;
+        let p1 = m.submit_ordered("attach:f1");
+        let d1 = m.submit_ordered("attach:f1");
+        let p2 = m.submit_ordered("attach:f1");
+        for o in [&p1, &d1, &p2] {
+            assert_eq!(o.decision, SubmitDecision::Queued);
+        }
+        assert_eq!(m.queued_len(), 3);
+        assert_eq!(
+            run_ids(&mut m, &first),
+            vec![first.id, p1.ticket.id, d1.ticket.id, p2.ticket.id]
+        );
+    }
+
+    #[test]
+    fn normal_submit_does_not_coalesce_ordered() {
+        // 同键普通笔不得取代排队保序笔（键空间本不重
+        // 叠，机制层仍锁死）。
+        let mut m = SaveGenMachine::new();
+        let first = m.submit("memo-a").ticket;
+        let put = m.submit_ordered("attach:f1").ticket;
+        let n1 = m.submit("attach:f1");
+        assert_eq!(n1.decision, SubmitDecision::Queued);
+        assert_eq!(run_ids(&mut m, &first), vec![first.id, put.id, n1.ticket.id]);
     }
 
     #[test]

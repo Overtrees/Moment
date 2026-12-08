@@ -32,6 +32,7 @@
 //!   W-b 对账口径）——删一篇仍有他篇引用即不回收，
 //!   全零引用才回收字节 + 清单条目同笔，无需引用计数。
 
+use dioxus::prelude::*;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use wasm_bindgen::JsValue;
@@ -108,14 +109,40 @@ fn manifest_entries(
         .collect()
 }
 
+/// manifest 登记收口（attachq）：字节落地/复用确认后
+/// 新鲜重读信号、同步段内插入条目并 set、再经世代队
+/// 列落盘。旧形态调用方在 put await 前读整表、await 后
+/// 整表 set+save——并发插入时后到者以旧基底覆盖先到
+/// 者登记（字节+块在、manifest 条目丢，导出/呈现面
+/// 缺声明）；put 入保序队列后 await 窗口更宽，必须在
+/// 落地后重读。重读→set 无 await 间隔，单线程内不交
+/// 错；save_manifest 同键合并只落最新整表，而最新整
+/// 表已含先到者条目（信号 set 先于落盘提交）。
+async fn register_manifest(
+    mut manifest: Signal<String>,
+    fid: &str,
+    entry: Value,
+) {
+    let mut man: Value = serde_json::from_str(&manifest.read())
+        .unwrap_or_else(|_| json!({"version": 1}));
+    if !man.get("attachments").map(|a| a.is_object()).unwrap_or(false) {
+        man["attachments"] = json!({});
+    }
+    man["attachments"][fid] = entry;
+    let man_str = man.to_string();
+    manifest.set(man_str.clone());
+    let _ = crate::persist::save_manifest(&man_str).await;
+}
+
 /// 附件入店漏斗：超大拒绝 → 内容去重（命中复用既有
-/// fid、不入店）→ 新存字节 + manifest 登记
-/// {name, type, hash, size}。man 由调用方持有并负责
-/// 落盘（save_manifest）；复用时 man 可能被回填指纹，
-/// 调用方照常落盘即可。new_fid 由调用方预生成（gen_id
-/// 在 editor 域），复用时弃置不用。
+/// fid、不入店）→ 新存字节（保序队列落地）+ manifest
+/// 登记 {name, type, hash, size}（register_manifest
+/// 新鲜重读收口，调用方不再持整表）。复用时回填指纹
+/// 同经登记收口。new_fid 由调用方预生成（gen_id 在
+/// editor 域），复用时弃置不用。manifest 信号由调用
+/// 方传入（呈现层同源信号）。
 pub(crate) async fn store_attachment(
-    man: &mut Value,
+    manifest: Signal<String>,
     name: &str,
     mime: &str,
     bytes: &[u8],
@@ -132,11 +159,10 @@ pub(crate) async fn store_attachment(
         );
         return Err(StoreErr::TooLarge);
     }
-    if !man.get("attachments").map(|a| a.is_object()).unwrap_or(false) {
-        man["attachments"] = json!({});
-    }
+    let man: Value = serde_json::from_str(&manifest.read())
+        .unwrap_or_else(|_| json!({"version": 1}));
     let hash = content_hash(bytes);
-    for cand in dedup_candidates(&manifest_entries(man), name, mime, &hash, bytes.len()) {
+    for cand in dedup_candidates(&manifest_entries(&man), name, mime, &hash, bytes.len()) {
         // 逐字节复核：哈希只作索引，碰撞或清单/字节漂移
         // （候选字节已回收/被换）时不等即跳过、照常新存。
         let hit = crate::persist::get_attachment(&cand)
@@ -145,9 +171,21 @@ pub(crate) async fn store_attachment(
             .unwrap_or(false);
         if hit {
             // 存量条目回填指纹，后续同文件走索引路免回读
-            // 同名异内容候选。
-            man["attachments"][&cand]["hash"] = json!(hash);
-            man["attachments"][&cand]["size"] = json!(bytes.len());
+            // 同名异内容候选。登记以新鲜整表为准：候选条
+            // 目若已被并发回收摘除，不复活整条、只在仍在
+            // 册时回填。
+            let cur: Value = serde_json::from_str(&manifest.read())
+                .unwrap_or_else(|_| json!({"version": 1}));
+            if let Some(entry) = cur
+                .get("attachments")
+                .and_then(|a| a.get(&cand))
+                .cloned()
+            {
+                let mut entry = entry;
+                entry["hash"] = json!(hash);
+                entry["size"] = json!(bytes.len());
+                register_manifest(manifest, &cand, entry).await;
+            }
             crate::diag::log(
                 "ATTACH",
                 &format!(
@@ -167,8 +205,12 @@ pub(crate) async fn store_attachment(
     crate::persist::put_attachment(&new_fid, bytes)
         .await
         .map_err(StoreErr::Put)?;
-    man["attachments"][&new_fid] =
-        json!({"name": name, "type": mime, "hash": hash, "size": bytes.len()});
+    register_manifest(
+        manifest,
+        &new_fid,
+        json!({"name": name, "type": mime, "hash": hash, "size": bytes.len()}),
+    )
+    .await;
     Ok(Stored::New(new_fid))
 }
 
