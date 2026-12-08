@@ -28,50 +28,57 @@ async function readWatch(page) {
   });
 }
 
-async function bootAndSettle(page, url) {
+async function bootAndSettle(page, url, expectIncrement = true) {
+  // 量法竞态修复（2026-12-08）：moment_boot_ok 与旧
+  // dualwatch Diag 行跨启残留在 localStorage，以「任一
+  // 存在」为落定信号会被上一启旧值短路，读在对账
+  // 落账前（整档 2 红/单跑 7 红同因）。落定信号改
+  // 锁行为：本启计数 total 相对导航前快照恰递增，
+  // 且 Diag 行与落盘同 total（第二面同步）。
+  const before = await page.evaluate(() => {
+    try {
+      const raw = localStorage.getItem('moment_dualwatch_v1');
+      const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+      return {
+        total: raw ? JSON.parse(raw).total : 0,
+        skipped: Array.isArray(arr) ? arr.filter((l) => typeof l === 'string' && l.includes('reconcile skipped')).length : 0,
+      };
+    } catch { return { total: 0, skipped: 0 }; }
+  }).catch(() => ({ total: 0, skipped: 0 }));
   await page.goto(url, { waitUntil: 'commit', timeout: 120000 });
-  // 启动落定：boot_ok 出现或开屏消失且 #main 有子节点（boot_probe 同口径）。
+  // 启动落定：开屏消失且 #main 有子节点（boot_ok 跨启
+  // 残留不作信号）。
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
-    const st = await page.evaluate(() => {
-      let okv = null;
-      try { okv = localStorage.getItem('moment_boot_ok'); } catch {}
-      return { okv, splash: !!document.querySelector('#mn-splash'), kids: document.querySelector('#main')?.childElementCount || 0 };
-    }).catch(() => null);
-    if (st && (st.okv || (!st.splash && st.kids > 0))) break;
+    const st = await page.evaluate(() => ({
+      splash: !!document.querySelector('#mn-splash'),
+      kids: document.querySelector('#main')?.childElementCount || 0,
+    })).catch(() => null);
+    if (st && !st.splash && st.kids > 0) break;
     await sleep(200);
   }
-  // 对账是首绘后 spawn 的异步链：等 dualwatch 行出现或
-  // reconcile skipped 行出现（跳过形态），最长 30s。
-  const d2 = Date.now() + 30000;
+  if (!expectIncrement) return;
+  // 对账是首绘后 spawn 的异步链：等本启 total 递增且
+  // Diag 同 total 行落盘（Diag 1s 节流合并写），或
+  // 新增 reconcile skipped 行（跳过形态，断言面定性），
+  // 最长 60s。
+  const d2 = Date.now() + 60000;
   while (Date.now() < d2) {
-    const done = await page.evaluate(() => {
+    const done = await page.evaluate((b) => {
       try {
+        const raw = localStorage.getItem('moment_dualwatch_v1');
+        const total = raw ? JSON.parse(raw).total : 0;
         const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
         if (!Array.isArray(arr)) return false;
-        return arr.some((l) => typeof l === 'string' && (l.includes('dualwatch total=') || l.includes('reconcile skipped')));
+        const skipped = arr.filter((l) => typeof l === 'string' && l.includes('reconcile skipped')).length;
+        if (skipped > b.skipped) return true;
+        return total > b.total && arr.some((l) => typeof l === 'string' && l.includes(`dualwatch total=${total} `));
       } catch { return false; }
-    }).catch(() => false);
+    }, before).catch(() => false);
     if (done) break;
     await sleep(250);
   }
-  await sleep(500);
-  // Diag 1s 节流合并写：等本启 dualwatch 行落盘（与计数
-  // 落盘值同 total）再读，防读到上一启行（量法时序）。
-  const d4 = Date.now() + 15000;
-  while (Date.now() < d4) {
-    const synced = await page.evaluate(() => {
-      try {
-        const raw = localStorage.getItem('moment_dualwatch_v1');
-        if (!raw) return false;
-        const total = JSON.parse(raw).total;
-        const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
-        return arr.some((l) => typeof l === 'string' && l.includes(`dualwatch total=${total} `));
-      } catch { return false; }
-    }).catch(() => false);
-    if (synced) break;
-    await sleep(300);
-  }
+  await sleep(300);
 }
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -101,7 +108,7 @@ page.on('pageerror', (e) => console.log('  [pageerror] ' + String(e).slice(0, 20
 
 let prev = null;
 for (let i = 1; i <= boots; i++) {
-  await bootAndSettle(page, base);
+  await bootAndSettle(page, base, i > 1);
   if (i === 1) {
     // 血统改判（2026-12-08）：全新 profile 种子态未落盘，
     // 双库皆空走 seed path 不对账、不计数（产品口径）；
