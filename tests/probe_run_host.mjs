@@ -5,13 +5,16 @@
 // 直读原生端点落 replaceRange」（K5 契约不变）；新增 §8
 // 用法：node probe_run_host.mjs [base]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -364,5 +367,5 @@ const diagPaste = await readDiagExpect(page, 'sel native-span edit paste a=rh-p3
 ok('Diag 有 sel native-span edit paste 记行', diagPaste.some((l) => String(l).includes('sel native-span edit paste a=rh-p3@3 f=rh-p4@2')), '');
 
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : 'PROBE FAIL (' + fails + ')');
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : 'PROBE FAIL (' + chk.fails + ')');
+process.exit(chk.fails === 0 ? 0 : 1);

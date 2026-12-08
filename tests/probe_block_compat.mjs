@@ -4,12 +4,15 @@
 // 段落篇）导入 → 逐篇打开核三类块呈现（§1.2/1.3 三臂形态）
 // tree Chromium 口径。用法：node probe_block_compat.mjs [base]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -187,6 +190,6 @@ const stockTrueBlocks = await page.evaluate(() => {
 ok('stock paragraphs stay source form (no true blocks)', stockTrueBlocks === 0, String(stockTrueBlocks));
 
 ok('no pageerror', errors.length === 0, errors.slice(0, 2).join(' | '));
-L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILURES: ${chk.fails}`);
 await browser.close();
-process.exit(fails === 0 ? 0 : 1);
+process.exit(chk.fails === 0 ? 0 : 1);

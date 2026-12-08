@@ -3,14 +3,17 @@
 // 由块的真实视觉面动态生成：框 = 视觉面渲染矩形四边外扩
 // LIFT_INSET(4px)、框半径 = 视觉面半径 + 4（同心嵌套）。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 const url = process.argv[2] || 'http://localhost:8216/';
 const D = 4;
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 // ---------- 夹具（全块型 + 真实附件） ----------
 execSync(`python3 - <<'PYEOF'
@@ -484,5 +487,5 @@ for (const [bid, kind] of [['lm-gal', 'atomic'], ['lm-img0', 'atomic'], ['lm-itc
 await ctx2.close();
 
 await browser.close();
-L(fails === 0 ? 'LIFT SURFACE ALL PASS' : `LIFT SURFACE ${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'LIFT SURFACE ALL PASS' : `LIFT SURFACE ${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

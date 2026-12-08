@@ -4,12 +4,15 @@
 // -168，尾随 click（鼠标路径无触摸的 click 抑制、必然派发）命中
 // 用法：node probe_swipe_mouse.mjs [base]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 // 桌面口径：宽视口、无触摸
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -132,5 +135,5 @@ ok('⑤ 未打开备忘（仍在列表）', (await page.locator('#editor-root').
    && (await row().count()) === 1);
 
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
+process.exit(chk.fails === 0 ? 0 : 1);

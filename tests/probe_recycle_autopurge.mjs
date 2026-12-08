@@ -5,6 +5,7 @@
 //     超期篇仍在（负对照）。
 // 用法：node probe_recycle_autopurge.mjs [distDir]
 import { webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,9 +19,11 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 }
 const PORT = 8171;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const NOW = Date.now();
@@ -204,5 +207,5 @@ const attKeys = (page) => page.evaluate(() => new Promise((resolve) => {
 }
 
 server.close();
-L(fails === 0 ? 'PROBE_RECYCLE_AUTOPURGE_PASS ALL PASS' : `PROBE_RECYCLE_AUTOPURGE_FAIL ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'PROBE_RECYCLE_AUTOPURGE_PASS ALL PASS' : `PROBE_RECYCLE_AUTOPURGE_FAIL ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

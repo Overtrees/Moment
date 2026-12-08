@@ -5,6 +5,7 @@
 //     以不同延迟多次整页关闭（杀页），每次重开后状态必须
 // 用法：node probe_idb_split.mjs [newDist] [oldDist]
 import { webkit } from 'playwright-core';
+import { makeChecker, zipStore } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,34 +20,14 @@ const newDist = path.resolve(process.argv[2] && !process.argv[2].startsWith('htt
 const oldDist = process.argv[3] && !process.argv[3].startsWith('http') ? path.resolve(process.argv[3]) : newDist;
 const PORT = 8163;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- zipStore（stored 模式，与 probe_attachment_open 同实现） ----------
-const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function zipStore(files) {
-  const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
-  for (const f of files) {
-    const name = enc.encode(f.name); const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
-    const crc = crc32(data); const size = data.length;
-    const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
-    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
-    chunks.push(Buffer.from(lh.buffer), Buffer.from(name), Buffer.from(data));
-    const ch = new DataView(new ArrayBuffer(46));
-    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
-    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
-    central.push(Buffer.from(ch.buffer), Buffer.from(name)); offset += 30 + name.length + size;
-  }
-  const cdSize = central.reduce((a, c) => a + c.length, 0);
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
-  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
-  return Buffer.concat([...chunks, ...central, Buffer.from(end.buffer)]);
-}
 
 // ---------- 静态服务（dist 可切换） ----------
 let currentDist = newDist;
@@ -374,5 +355,5 @@ async function importViaUi(pg, zip) {
 await ctxCleanup();
 async function ctxCleanup() { /* contexts closed inline */ }
 server.close();
-L(fails === 0 ? 'ALL PASS' : `FAILED ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILED ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);
