@@ -20,6 +20,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use moment_core::{BackupFile, Memo, Timestamp};
 use rusqlite::{params, Connection, OptionalExtension as _};
 
+/// 附件入店结局（store_attachment）：新存 /
+/// 去重复用既有 fid / 超大拒绝（库零改动）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoreAttachmentOutcome {
+    New(String),
+    Reused(String),
+    TooLarge,
+}
+
 pub struct Store {
     conn: Connection,
     /// 只读句柄标记（open_readonly 专用）：读路径中
@@ -963,18 +972,18 @@ impl Store {
                 .meta("manifest_json")?
                 .and_then(|s| moment_core::manifest_parse_lenient(&s))
                 .unwrap_or_default();
-            let mime = manifest
+            // 既有条目整份保留只换名：mime 与去重
+            // 指纹（hash/size）同为条目真值，登记
+            // 新名不得顺手抹掉（E-8 口径扩至指纹）。
+            let mut entry = manifest
                 .attachments
                 .get(id)
-                .map(|m| m.mime.clone())
+                .cloned()
                 .unwrap_or_default();
-            manifest.attachments.insert(
-                id.to_string(),
-                moment_core::AttachmentMeta {
-                    name: name.to_string(),
-                    mime,
-                },
-            );
+            entry.name = name.to_string();
+            manifest
+                .attachments
+                .insert(id.to_string(), entry);
             Some(serde_json::to_string(&manifest)?)
         } else {
             None
@@ -999,6 +1008,99 @@ impl Store {
         }
         tx.commit()?;
         Ok(())
+    }
+
+    /// 附件入店漏斗（ios_sync 双端同规）：策略判
+    /// 定单源 core::attach——超大拒绝（>12MiB，
+    /// 库零改动）→ 内容去重（同 hash/size/name/
+    /// type 候选回读逐字节复核，相等复用既有
+    /// fid 并回填指纹）→ 新存字节 + manifest 登
+    /// 记 {name, type, hash, size} 同事务。原生新
+    /// 增入口（选图/选片/文件/粘贴/图库/背景）恒
+    /// 经本漏斗；put_attachment 直写面保留给导
+    /// 入/桥种子等既有 fid 落位路（导入不设门，
+    /// 批一口径）。name/mime 可空（粘贴图无名无
+    /// 型，去重键即空名空型同字节复用，与 Web
+    /// 粘贴路 name/mime 由 File 给出的形态差异在
+    /// 呈现标签面、不扩散到字节面）。
+    pub fn store_attachment(
+        &self,
+        new_id: &str,
+        data: &[u8],
+        name: &str,
+        mime: &str,
+    ) -> Result<StoreAttachmentOutcome> {
+        use moment_core::attach;
+        if attach::is_too_large(data.len()) {
+            return Ok(StoreAttachmentOutcome::TooLarge);
+        }
+        let hash = attach::content_hash(data);
+        let mut manifest = self
+            .meta("manifest_json")?
+            .and_then(|s| {
+                moment_core::manifest_parse_lenient(&s)
+            })
+            .unwrap_or_default();
+        for cand in attach::dedup_candidates(
+            &manifest.attachments,
+            name,
+            mime,
+            &hash,
+            data.len(),
+        ) {
+            // 逐字节复核：哈希只作索引，碰撞或清
+            // 单/字节漂移（候选字节已回收/被换）
+            // 时不等即跳过、照常新存。
+            let hit = self
+                .attachment_data(&cand)?
+                .map(|old| old == data)
+                .unwrap_or(false);
+            if hit {
+                if let Some(e) =
+                    manifest.attachments.get_mut(&cand)
+                {
+                    e.hash = hash.clone();
+                    e.size = data.len() as u64;
+                }
+                let manifest_json =
+                    serde_json::to_string(&manifest)?;
+                self.conn.execute(
+                    "INSERT OR REPLACE INTO meta \
+                     (key, value) VALUES \
+                     ('manifest_json', ?1)",
+                    params![manifest_json],
+                )?;
+                return Ok(
+                    StoreAttachmentOutcome::Reused(cand),
+                );
+            }
+        }
+        manifest.attachments.insert(
+            new_id.to_string(),
+            moment_core::AttachmentMeta {
+                name: name.to_string(),
+                mime: mime.to_string(),
+                hash,
+                size: data.len() as u64,
+            },
+        );
+        let manifest_json = serde_json::to_string(&manifest)?;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO attachments (id, data) \
+             VALUES (?1, ?2) ON CONFLICT(id) DO \
+             UPDATE SET data = excluded.data",
+            params![new_id, data],
+        )?;
+        tx.execute(
+            "INSERT OR REPLACE INTO meta (key, value) \
+             VALUES ('manifest_json', ?1)",
+            params![manifest_json],
+        )?;
+        tx.commit()?;
+        Ok(StoreAttachmentOutcome::New(
+            new_id.to_string(),
+        ))
     }
 
     /// 附件清单中的文件名表（fid → name）：图片页标题
@@ -2142,8 +2244,7 @@ mod avatar_tests {
             "big".to_string(),
             moment_core::AttachmentMeta {
                 name: "big.bin".to_string(),
-                mime: "application/octet-stream".to_string(),
-            },
+                mime: "application/octet-stream".to_string(), ..Default::default() },
         );
         let manifest = moment_core::Manifest {
             version: 1,
@@ -3198,6 +3299,83 @@ mod audit_full_tests {
         let m2 = moment_core::manifest_parse_lenient(&raw2).unwrap();
         assert_eq!(m2.attachments["att1"].mime, "image/png");
         assert_eq!(m2.attachments["att1"].name, "new.png");
+    }
+
+    /// ios_sync 入店漏斗：超大拒绝零改动、恰界
+    /// 接受、同键同字节复用、异名各存、存量无
+    /// 指纹候选回读复核 + 回填、候选字节漂移
+    /// 不误复用（负对照）。
+    #[test]
+    fn store_attachment_cap_dedup_and_backfill() {
+        use moment_core::attach::MAX_ATTACHMENT_BYTES;
+        let store = Store::open_in_memory().unwrap();
+        let big = vec![7u8; MAX_ATTACHMENT_BYTES + 1];
+        assert_eq!(
+            store
+                .store_attachment("big", &big, "b.bin", "")
+                .unwrap(),
+            StoreAttachmentOutcome::TooLarge
+        );
+        assert_eq!(store.attachment_count().unwrap(), 0);
+        let exact = vec![7u8; MAX_ATTACHMENT_BYTES];
+        assert_eq!(
+            store
+                .store_attachment("exact", &exact, "e.bin", "")
+                .unwrap(),
+            StoreAttachmentOutcome::New("exact".into())
+        );
+        // 同 (name,type,字节) 复用既有 fid、不新增行。
+        assert_eq!(
+            store
+                .store_attachment("a1", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a1".into())
+        );
+        assert_eq!(
+            store
+                .store_attachment("a2", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::Reused("a1".into())
+        );
+        // 异名同字节各存（呈现标签口径）。
+        assert_eq!(
+            store
+                .store_attachment("a3", b"hello", "b.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a3".into())
+        );
+        // 同名异字节新存。
+        assert_eq!(
+            store
+                .store_attachment("a4", b"world", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a4".into())
+        );
+        // 存量无指纹条目：直写落位后同键同字节
+        // 回读复核复用并回填 hash/size。
+        store
+            .put_attachment("legacy", b"old-bytes", Some("l.txt"))
+            .unwrap();
+        assert_eq!(
+            store
+                .store_attachment("l2", b"old-bytes", "l.txt", "")
+                .unwrap(),
+            StoreAttachmentOutcome::Reused("legacy".into())
+        );
+        let raw = store.get_meta("manifest_json").unwrap().unwrap();
+        let m = moment_core::manifest_parse_lenient(&raw).unwrap();
+        assert!(!m.attachments["legacy"].hash.is_empty());
+        assert_eq!(m.attachments["legacy"].size, 9);
+        assert!(!m.attachments["a1"].hash.is_empty());
+        // 负对照：候选字节被换（清单指纹与字节
+        // 漂移）时不误复用、照常新存。
+        store.put_attachment("a1", b"tampered", None).unwrap();
+        assert_eq!(
+            store
+                .store_attachment("a5", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a5".into())
+        );
     }
 
     /// E-9：换库同事务清旧库隔离原文，新库导出

@@ -45,8 +45,7 @@ fn package(
             id.to_string(),
             AttachmentMeta {
                 name: name.to_string(),
-                mime: "application/octet-stream".to_string(),
-            },
+                mime: "application/octet-stream".to_string(), ..Default::default() },
         );
         files.insert(id.to_string(), bytes);
     }
@@ -287,8 +286,7 @@ fn merge_preview_rejects_incomplete_attachment_package() {
         "att-missing".to_string(),
         AttachmentMeta {
             name: "missing.bin".to_string(),
-            mime: "application/octet-stream".to_string(),
-        },
+            mime: "application/octet-stream".to_string(), ..Default::default() },
     );
     let manifest = Manifest {
         version: 1,

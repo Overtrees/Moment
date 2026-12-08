@@ -493,8 +493,7 @@ mod tests {
             "a".to_string(),
             AttachmentMeta {
                 name: "a.png".into(),
-                mime: "image/png".into(),
-            },
+                mime: "image/png".into(), ..Default::default() },
         );
         let mut inc_m = Manifest::default();
         for id in ["a", "b", "c", "d"] {
@@ -503,6 +502,7 @@ mod tests {
                 AttachmentMeta {
                     name: format!("{id}.png"),
                     mime: "image/png".into(),
+                    ..Default::default()
                 },
             );
         }

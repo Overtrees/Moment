@@ -33,10 +33,16 @@
 //!   全零引用才回收字节 + 清单条目同笔，无需引用计数。
 
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use wasm_bindgen::JsValue;
 
-/// 单个附件字节上限（含界）：> 此值拒绝入店。
-pub(crate) const MAX_ATTACHMENT_BYTES: usize = 12 * 1024 * 1024;
+// 策略单源 core::attach（ios_sync 双端同规）：
+// 上限/指纹/候选判定不在本文件另持副本。
+pub(crate) use moment_core::attach::{
+    is_too_large, MAX_ATTACHMENT_BYTES,
+};
+use moment_core::attach::{content_hash, dedup_candidates};
+use moment_core::AttachmentMeta;
 
 /// 入店结局：新存（fid 为调用方预生成的 new_fid）或
 /// 去重复用既有 fid。
@@ -60,45 +66,45 @@ pub(crate) enum StoreErr {
     Put(JsValue),
 }
 
-/// 字节长是否超上限（纯判定，入口 File.size 预检与
-/// 漏斗复检共用同一界）。
-pub(crate) fn is_too_large(len: usize) -> bool {
-    len > MAX_ATTACHMENT_BYTES
-}
-
-/// 内容指纹：core FNV-1a 64 单源，十六进制定宽。
-fn content_hash(bytes: &[u8]) -> String {
-    format!("{:016x}", moment_core::fnv1a_64(bytes))
-}
-
-/// 去重候选 fid 集（纯判定）：manifest.attachments 中
-/// name/type 相同，且（hash/size 与新字节一致，或存量
-/// 条目尚无 hash 待回读复核）的条目。序按清单键序
-/// （serde_json Map 默认 BTree 序，确定性）。
-fn dedup_candidates(
+/// manifest JSON → core 条目表（候选判定入
+/// core 前的形态转换；非对象条目按空条目计，
+/// 与旧 JSON 直读口径同：name/type 不合即非
+/// 候选）。
+fn manifest_entries(
     man: &Value,
-    name: &str,
-    mime: &str,
-    hash: &str,
-    size: usize,
-) -> Vec<String> {
-    let Some(atts) = man.get("attachments").and_then(|a| a.as_object()) else {
-        return Vec::new();
+) -> BTreeMap<String, AttachmentMeta> {
+    let Some(atts) =
+        man.get("attachments").and_then(|a| a.as_object())
+    else {
+        return BTreeMap::new();
     };
     atts.iter()
-        .filter(|(_, e)| {
-            e.get("name").and_then(|v| v.as_str()) == Some(name)
-                && e.get("type").and_then(|v| v.as_str()) == Some(mime)
-                && match e.get("hash").and_then(|v| v.as_str()) {
-                    Some(h) => {
-                        h == hash
-                            && e.get("size").and_then(|v| v.as_u64())
-                                == Some(size as u64)
-                    }
-                    None => true,
-                }
+        .map(|(fid, e)| {
+            (
+                fid.clone(),
+                AttachmentMeta {
+                    name: e
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    mime: e
+                        .get("type")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    hash: e
+                        .get("hash")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    size: e
+                        .get("size")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or_default(),
+                },
+            )
         })
-        .map(|(fid, _)| fid.clone())
         .collect()
 }
 
@@ -130,7 +136,7 @@ pub(crate) async fn store_attachment(
         man["attachments"] = json!({});
     }
     let hash = content_hash(bytes);
-    for cand in dedup_candidates(man, name, mime, &hash, bytes.len()) {
+    for cand in dedup_candidates(&manifest_entries(man), name, mime, &hash, bytes.len()) {
         // 逐字节复核：哈希只作索引，碰撞或清单/字节漂移
         // （候选字节已回收/被换）时不等即跳过、照常新存。
         let hit = crate::persist::get_attachment(&cand)
@@ -170,38 +176,18 @@ pub(crate) async fn store_attachment(
 mod tests {
     use super::*;
 
+    /// 形态转换：hash/size 缺失条目转空指纹（core
+    /// 存量候选口径），非对象 attachments 回空表。
     #[test]
-    fn cap_boundary_inclusive() {
-        assert!(!is_too_large(MAX_ATTACHMENT_BYTES));
-        assert!(is_too_large(MAX_ATTACHMENT_BYTES + 1));
-        assert!(!is_too_large(0));
-    }
-
-    #[test]
-    fn candidates_match_hash_name_type() {
+    fn manifest_entries_conversion() {
         let man = json!({"version": 1, "attachments": {
             "hit": {"name": "a.txt", "type": "text/plain", "hash": "abc", "size": 3},
-            "diffname": {"name": "b.txt", "type": "text/plain", "hash": "abc", "size": 3},
-            "difftype": {"name": "a.txt", "type": "text/markdown", "hash": "abc", "size": 3},
-            "diffhash": {"name": "a.txt", "type": "text/plain", "hash": "def", "size": 3},
-            "diffsize": {"name": "a.txt", "type": "text/plain", "hash": "abc", "size": 4},
-            "legacy": {"name": "a.txt", "type": "text/plain"},
-            "legacy-diffname": {"name": "c.txt", "type": "text/plain"}
+            "legacy": {"name": "a.txt", "type": "text/plain"}
         }});
-        let cands = dedup_candidates(&man, "a.txt", "text/plain", "abc", 3);
-        assert_eq!(cands, vec!["hit".to_string(), "legacy".to_string()]);
-    }
-
-    #[test]
-    fn candidates_empty_without_attachments() {
-        assert!(dedup_candidates(&json!({"version": 1}), "a", "t", "h", 1).is_empty());
-        assert!(dedup_candidates(&json!({"attachments": []}), "a", "t", "h", 1).is_empty());
-    }
-
-    #[test]
-    fn hash_stable_and_content_sensitive() {
-        assert_eq!(content_hash(b"moment"), content_hash(b"moment"));
-        assert_ne!(content_hash(b"moment"), content_hash(b"Moment"));
-        assert_eq!(content_hash(b"").len(), 16);
+        let entries = manifest_entries(&man);
+        assert_eq!(entries["hit"].hash, "abc");
+        assert_eq!(entries["hit"].size, 3);
+        assert!(entries["legacy"].hash.is_empty());
+        assert!(manifest_entries(&json!({"attachments": []})).is_empty());
     }
 }

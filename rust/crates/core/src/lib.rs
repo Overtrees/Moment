@@ -2,6 +2,7 @@
 //! 阶段 1 目标只有一个——独立读写现有笔记数据且往返无损，
 //! 格式逐字节沿用现网块 JSON + ZIP 备份，不新造格式。
 
+pub mod attach;
 pub mod backup;
 pub mod base64;
 pub mod backup_zip;
