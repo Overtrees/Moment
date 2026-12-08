@@ -753,9 +753,9 @@ enum InlineDerive {
         for (r, _) in marked(in: scope) {
             scope = NSUnionRange(scope, r)
         }
-        let old = marked(in: scope).flatMap {
-            subtracting($0.0, markedRange)
-                .map { ($0, $0.1) }
+        let old = marked(in: scope).flatMap { pair in
+            subtracting(pair.0, markedRange)
+                .map { ($0, pair.1) }
         }
         let want = EditorModel
             .inlineMarkSpans(block.text)
@@ -773,9 +773,9 @@ enum InlineDerive {
                 NSIntersectionRange($0.0, scope)
                     .length > 0
             }
-        let wantCut = want.flatMap {
-            subtracting($0.0, markedRange)
-                .map { ($0, $0.1) }
+        let wantCut = want.flatMap { pair in
+            subtracting(pair.0, markedRange)
+                .map { ($0, pair.1) }
         }
         let same = old.count == wantCut.count
             && zip(old, wantCut).allSatisfy {
