@@ -4,18 +4,11 @@
 // Worker 后保存有界失败。缺口：编辑页会话面——普通段改字
 // save_memo 成功行作落盘判据（轮询等行落盘，非固定睡眠
 // 用法：node probe_char_kill_restore.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const TS = '2026-01-01T00:00:00.000Z';
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -30,10 +23,7 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item, .img-card', { timeout: 60000 });
 await page.$eval('h1.page-title', (e) => e.click());
@@ -49,13 +39,13 @@ ok('夹具导入成功', true);
 const openMemo = async (id) => {
   await page.goto(base + '?open=' + id, { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid], .editor-body .md-hit', { timeout: 30000 });
-  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });
+  await waitSplash(page, { timeout: 30000, polling: null, swallow: false });
   await page.waitForTimeout(700);
 };
 const reloadEditor = async () => {
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid], .editor-body .md-hit', { timeout: 30000 });
-  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });
+  await waitSplash(page, { timeout: 30000, polling: null, swallow: false });
   await page.waitForTimeout(800);
 };
 const diagSaveCount = () => page.evaluate(() => {
@@ -167,5 +157,4 @@ await openMemo('kr-uncommit');
 }
 
 await browser.close();
-L(chk.fails === 0 ? 'ALL PASS' : `PROBE FAILURES: ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `PROBE FAILURES: ${f}`);

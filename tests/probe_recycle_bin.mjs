@@ -5,26 +5,15 @@
 //     加载不得到期真删）；列表只见存续篇；
 // 用法：node probe_recycle_bin.mjs [distDir]
 import { webkit } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { L, makeChecker, diagHas as harnessDiagHas, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep } from './lib/harness.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-let distDir = path.join(root, '..', 'rust', 'apps', 'web', 'dist');
-if (process.argv[2] && !process.argv[2].startsWith('http')) {
-  distDir = path.resolve(process.argv[2]);
-}
+const distDir = distArg();
 const PORT = 8169;
 const BASE = `http://localhost:${PORT}/`;
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ok, done } = makeChecker();
 
 const NOW = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
@@ -53,7 +42,6 @@ const MANIFEST = JSON.stringify({
   },
 });
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
 // PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
 localStorage.setItem('moment_backend_v1', 'idb');
@@ -76,42 +64,12 @@ fetch('/__fixture.json').then((r) => r.text()).then((memos) => {
   };
 });
 </script>seeding`;
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('Cache-Control', 'no-store');
-  if (p === '/__seed.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(SEED_HTML); return; }
-  if (p === '/__fixture.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(FIXTURE); return; }
-  if (p === '/') p = '/index.html';
-  const fp = path.join(distDir, p);
-  if (!fp.startsWith(distDir) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+const { server } = await serveDist({ port: PORT, dist: distDir, routes: { '/__seed.html': SEED_HTML, '/__fixture.json': () => ['application/json', FIXTURE] } });
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recyclebin-'));
-const ctx = await webkit.launchPersistentContext(dir, {
-  viewport: { width: 393, height: 852 },
-  hasTouch: true,
-  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-});
 // Diag trace 档（波次2分级）：RECYCLE enter 为流水行，探针显式开 trace 断言
-await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
-const page = ctx.pages()[0] || (await ctx.newPage());
-const readDiag = async () => page.evaluate(() => {
-  try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch { return []; }
-}).catch(() => []);
-const diagHas = async (substr, tries = 30) => {
-  for (let i = 0; i < tries; i++) {
-    const lines = await readDiag();
-    if (lines.some((l) => String(l).includes(substr))) return true;
-    await sleep(400);
-  }
-  return false;
-};
+const { ctx, page } = await persistentPage(webkit, 'recyclebin-', { dark: false, trace: true });
+const readDiag = () => harnessReadDiag(page);
+const diagHas = (substr, tries = 30) => harnessDiagHas(page, substr, tries, 400);
 const readPersisted = () => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web');
   req.onsuccess = () => {
@@ -251,5 +209,4 @@ await sleep(1000);
 
 await ctx.close();
 server.close();
-L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `${f} FAILURES`);

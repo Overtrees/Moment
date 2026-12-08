@@ -1,22 +1,16 @@
 // Rust Web 全块渲染冒烟：导入 fixtures/allblocks.zip（原版 canonical
 // 形状：attrs.level/checked/items + md 源段落），逐项断言渲染度量。
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
-const checker = makeChecker('plain');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
 
 // 夹具路径相对本文件解析（仓内 fixtures，各宿主通用；
 // 不再写死 $HOME/workspace 布局，2026-11-27 tree 迁移定因）
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
-const url = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const url = baseArg();
+const browser = await launchBrowser();
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, pageerror: 'collect' });
+const { ok } = makeChecker('plain');
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -507,5 +501,5 @@ ok('S3 render: normalized block previews with formatting intact',
 await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item, .img-card', { timeout: 8000 });
 
-console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
+reportErrors(errors);
 await browser.close();

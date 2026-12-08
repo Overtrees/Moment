@@ -3,19 +3,13 @@
 // 沿革：旧探针锁「8 秒窗到期真删 + 窗口内重载再水化 toast」；
 // 删除模型经用户 2026-11-30 定案改为回收页两态后，本探针改锁：
 // 用法：node probe_delete_undo.mjs [base]
-import { chromium} from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const checker = makeChecker('fail');
-const { ok } = checker;
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox']});
-const L = (...a) => console.log(...a);
+import { L, baseArg, makeChecker, diagHas as harnessDiagHas, readDiag as harnessReadDiag, launchBrowser, mobilePage, waitSplash } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852}, hasTouch: true, isMobile: true});
 // Diag trace 档（波次2分级）：RECYCLE enter 为流水行，探针显式开 trace 断言
-await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
-const page = await ctx.newPage();
+const { ctx, page } = await mobilePage(browser, { ctx: { isMobile: true }, init: ['trace'] });
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
 type, touchPoints: type === 'touchEnd' || type === 'touchCancel'? []: [{ x, y, id: 1}],
@@ -26,26 +20,10 @@ await page.waitForSelector('.list-item', { timeout: 30000});
 // docs/reports/probe_drift_rootfix_20261206.md）：原固定
 // 1000ms 后即以 CDP 触摸串左滑删除，落在 #mn-splash 覆
 // 盖窗内时触点被覆盖层吞（与 card_menu ② 同根）。整替
-await page.waitForFunction(
-  () => {
-    const r = document.querySelector('#editor-root');
-    return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-  },
-  null,
-  { timeout: 15000, polling: 100 }
-).catch(() => {});
+await waitSplash(page, { anim: true });
 
-const diagLines = () => page.evaluate(() => {
-try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');} catch (e) { return [];}
-});
-const diagHas = async (substr, tries = 24) => {
-for (let i = 0; i < tries; i++) {
-const lines = await diagLines();
-if (lines.some((l) => String(l).includes(substr))) return true;
-await page.waitForTimeout(500);
-}
-return false;
-};
+const diagLines = () => harnessReadDiag(page, { raw: true, noCatch: true });
+const diagHas = (substr, tries = 24) => harnessDiagHas(page, substr, tries);
 // 跨启落定锁（2026-12-08，dualwatch 同类）：重载后目标行
 // 计数须相对重载前递增，旧行残留不算本启落定。
 const diagCount = async (substr) => (await diagLines()).filter((l) => String(l).includes(substr)).length;
@@ -143,5 +121,4 @@ await page.waitForTimeout(900);
 ok('④ 恢复后列表行回位', (await rowByTitle('装修踩坑清单').count()) === 1);
 
 await browser.close();
-L(checker.fails === 0? 'ALL PASS': `${checker.fails} FAILURES`);
-process.exit(checker.fails === 0? 0: 1);
+done('ALL PASS', (f) => `${f} FAILURES`);

@@ -4,25 +4,18 @@
 //   bold 无选区 → 字面 **editor.inline_seed**（Web 段落的
 // 用户路径，桥在编辑器挂载时按已应用语言注入种子）。
 // 用法：node probe_seed_placeholder.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 
-const base = process.argv[2] || 'http://localhost:8096/';
+const base = baseArg();
 const here = dirname(fileURLToPath(import.meta.url));
 const pack = (code) => JSON.parse(readFileSync(
   join(here, '..', 'rust', 'apps', 'web', 'lang', code + '.json'),
   'utf8'));
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const ts = new Date().toISOString();
 const paras = [];
@@ -130,10 +123,7 @@ async function slashDo(page, bid, act) {
   return true;
 }
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await importFixture(page);
 
 const codes = ['zh-CN', 'zh-TW', 'en-US', 'ja-JP', 'ko-KR'];
@@ -166,7 +156,7 @@ for (const code of codes) {
   }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
   if (!itemBox) { ok(code + ' 列表中定位夹具篇', false); break; }
   // 开屏就绪门：splash 覆层在场时真点被吞、编辑页不开（存量超时根因）
-  await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+  await waitSplash(page, { staticEl: true });
   await page.mouse.click(itemBox.x, itemBox.y);
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
   // 桥在编辑器挂载时 eval 注入（异步），轮询等注入落位。
@@ -219,5 +209,4 @@ for (const code of codes) {
 
 await ctx.close();
 await browser.close();
-L(chk.fails === 0 ? 'ALL PASS' : ('FAILURES: ' + chk.fails));
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);

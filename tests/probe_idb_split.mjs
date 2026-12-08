@@ -5,42 +5,24 @@
 //     以不同延迟多次整页关闭（杀页），每次重开后状态必须
 // 用法：node probe_idb_split.mjs [newDist] [oldDist]
 import { webkit } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag, waitSplash, zipStore } from './lib/harness.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
 // run_all_tests.sh 统一以 argv[2]=baseURL 调用各探针：
 // 收到 http(s) 开头的 argv[2] 时按门禁口径取树内 dist，
 // ②段旧版降级为同版重跑（本文件头既有口径）。
-const newDist = path.resolve(process.argv[2] && !process.argv[2].startsWith('http') ? process.argv[2] : path.join(root, '..', 'rust', 'apps', 'web', 'dist'));
+const newDist = distArg();
 const oldDist = process.argv[3] && !process.argv[3].startsWith('http') ? path.resolve(process.argv[3]) : newDist;
 const PORT = 8163;
 const BASE = `http://localhost:${PORT}/`;
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// ---------- zipStore（stored 模式，与 probe_attachment_open 同实现） ----------
+const { ok, done } = makeChecker();
 
 // ---------- 静态服务（dist 可切换） ----------
 let currentDist = newDist;
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 let seedPayload = null; // {memos, manifest}
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('Cache-Control', 'no-store');
-  if (p === '/__seed.html') {
-    const html = `<!doctype html><meta charset="utf-8"><script>
+const { server } = await serveDist({ port: PORT, dist: () => currentDist, routes: { '/__seed.html': () => ['text/html', `<!doctype html><meta charset="utf-8"><script>
 const memos = ${JSON.stringify(seedPayload.memos)};
 const manifest = ${JSON.stringify(seedPayload.manifest)};
 const req = indexedDB.open('moment-web', 1);
@@ -52,41 +34,11 @@ req.onsuccess = () => {
   tx.objectStore('kv').put(manifest, 'manifest_raw');
   tx.oncomplete = () => location.replace('/');
 };
-</script>seeding`;
-    res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(html); return;
-  }
-  if (p === '/') p = '/index.html';
-  const fp = path.join(currentDist, p);
-  if (!fp.startsWith(currentDist) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+</script>seeding`] } });
 
-async function launch(profile) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), profile));
-  const ctx = await webkit.launchPersistentContext(dir, {
-    viewport: { width: 393, height: 852 },
-    colorScheme: 'dark',
-    hasTouch: true,
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-  });
-  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：page enter 流水行
-  const page = ctx.pages()[0] || (await ctx.newPage());
-  return { ctx, page };
-}
-const readDiag = (page) => page.evaluate(() => {
-  try { const v = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
-}).catch(() => []);
-async function waitDiag(page, pred, timeout = 20000) {
-  const t0 = Date.now(); let lines = [];
-  while (Date.now() - t0 < timeout) {
-    lines = await readDiag(page);
-    if (pred(lines)) return lines;
-    await sleep(500);
-  }
-  return lines;
-}
+const launch = (profile) => persistentPage(webkit, profile, { trace: true }); // Diag trace 档：page enter 流水行
+const readDiag = (page) => harnessReadDiag(page);
+const waitDiag = (page, pred, timeout = 20000) => harnessWaitDiag(page, pred, { timeout });
 // 盘上状态摘要：{legacy:boolean, meta:boolean, memoIds:[], attCount, assembled|null}
 const readStore = (page) => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web');
@@ -334,7 +286,7 @@ async function openImport(pg) {
   // 杀页后占用锁释放有延迟：等 storage-blocked 覆层退场再操作
   await pg.waitForFunction(() => !document.querySelector('.storage-blocked'), null, { timeout: 20000, polling: 200 }).catch(() => {});
   // 开屏就绪门（2026-12-06 分诊 C）：标题点击落在 splash 覆盖窗内被吞、设置页不开
-  await pg.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+  await waitSplash(pg, { staticEl: true });
   await pg.$eval('h1.page-title', (e) => e.click());
   await pg.waitForSelector('.page-content', { timeout: 8000 });
   // 量法：等页面过渡动画落定再点行（动画中元素不 stable，click 超时）
@@ -355,5 +307,4 @@ async function importViaUi(pg, zip) {
 await ctxCleanup();
 async function ctxCleanup() { /* contexts closed inline */ }
 server.close();
-L(chk.fails === 0 ? 'ALL PASS' : `FAILED ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILED ${f}`);

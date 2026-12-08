@@ -6,29 +6,14 @@
 //  S2 粘滞负对照：撤除失败面冷启 → 标记强制再迁移
 // 用法：node probe_storage_mode.mjs [dist]
 import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag } from './lib/harness.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
 // run_all_tests.sh 以 argv[2]=baseURL 统一调用：收到
 // http 开头时按门禁口径取树内 dist（本探针自带服务）。
-const dist = path.resolve(
-  process.argv[2] && !process.argv[2].startsWith('http')
-    ? process.argv[2]
-    : path.join(root, '..', 'rust', 'apps', 'web', 'dist'),
-);
+const dist = distArg();
 const PORT = 8171;
 const BASE = `http://localhost:${PORT}/`;
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ok, done } = makeChecker();
 
 // ---------- 存量（三篇跨三天，原生形） ----------
 const DAY = 86400000;
@@ -86,34 +71,9 @@ localStorage.setItem('mn_stage_result', result);
 location.replace('/');
 })();
 </script>staging`;
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('Cache-Control', 'no-store');
-  if (p === '/__stage.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(stageHtml()); return; }
-  if (p === '/') p = '/index.html';
-  const fp = path.join(dist, p);
-  if (!fp.startsWith(dist) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(PORT, r));
+const { server } = await serveDist({ port: PORT, dist: dist, routes: { '/__stage.html': () => ['text/html', stageHtml()] } });
 
-async function launch(profile) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), profile));
-  const ctx = await chromium.launchPersistentContext(dir, {
-    args: ['--no-sandbox'],
-    viewport: { width: 393, height: 852 },
-    colorScheme: 'dark',
-    hasTouch: true,
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
-  });
-  const page = ctx.pages()[0] || (await ctx.newPage());
-  return { ctx, page };
-}
+const launch = (profile) => persistentPage(chromium, profile, { args: ['--no-sandbox'] });
 
 // 经暂存页预置并自跳应用（载荷在导航前设定）；预置
 // 结果由暂存页写 LS mn_stage_result，调用方断言。
@@ -125,19 +85,9 @@ async function stageBoot(page, payload) {
   return page.evaluate(() => localStorage.getItem('mn_stage_result')).catch(() => null);
 }
 
-const readDiag = (page) => page.evaluate(() => {
-  try { const v = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
-}).catch(() => []);
+const readDiag = (page) => harnessReadDiag(page);
 
-async function waitDiag(page, pred, timeout = 30000) {
-  const t0 = Date.now(); let lines = [];
-  while (Date.now() - t0 < timeout) {
-    lines = await readDiag(page);
-    if (pred(lines)) return lines;
-    await sleep(400);
-  }
-  return lines;
-}
+const waitDiag = (page, pred, timeout = 30000) => harnessWaitDiag(page, pred, { timeout, step: 400 });
 
 const bannerText = (page) => page.evaluate(() => {
   const el = document.querySelector('.storage-readonly-banner');
@@ -281,5 +231,4 @@ async function healthyMigratedBoot(tag, page) {
 }
 
 server.close();
-L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `${f} FAILURES`);

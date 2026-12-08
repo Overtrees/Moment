@@ -1,21 +1,15 @@
 // Rust Web W3 冒烟：加粗快捷键 → 富文本/多行粘贴 → 斜杠列表/
 // 代码块（MD 双态：源码编辑态 → 回车提交预览，非旧路真型
 // .list-wrap/.blk-code）→ 删块持久
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
-const checker = makeChecker('plain');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
-const url = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const url = baseArg();
+const browser = await launchBrowser();
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, pageerror: 'collect' });
+const { ok } = makeChecker('plain');
 
 // 游程宿主化后：键盘 End / 宿主 Range 末尾会落到邻块；
 // 收拢到当前 [data-bid] 块真末尾（与 w2 同口径）。
@@ -139,7 +133,6 @@ await page.waitForFunction(() => {
   return !!(hit && hit.querySelector('li') && !document.querySelector('[data-btype="mdsrc"]'));
 }, { timeout: 8000 });
 ok('list drop-commit back to preview', true);
-
 
 // 5) 代码块（MD 双态）：先写入正文再斜杠转围栏——空围栏
 // 种子打字依赖产品空行落点，本步覆盖「有正文的斜杠转源码」
@@ -308,5 +301,5 @@ await page.waitForTimeout(600);
 const wraps2 = await page.$$eval('.detail .blk-wrap', (els) => els.length);
 ok('delete persists after reload', wraps2 === wraps1);
 
-console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
+reportErrors(errors);
 await browser.close();

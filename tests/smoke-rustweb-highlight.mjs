@@ -3,20 +3,13 @@
 //    开；web-editor-text-run S1 机制改判：旧「闭合瞬间
 //    JS 就地包元素」事件路已退役，成形 = 落模型后 core
 // 打开时按原版口径渲染为行内预览 .md-preview-inline 里的
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const checker = makeChecker('plain');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, reportErrors } from './lib/harness.mjs';
 
-const url = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
+const url = baseArg();
+const browser = await launchBrowser();
 // Diag trace 档（波次2分级）：inline paint queued 为流水行，探针显式开 trace 断言
-await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, init: ['trace'], pageerror: 'collect' });
+const { ok } = makeChecker('plain');
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -127,5 +120,5 @@ ok('highlights survive reload as inline previews', marksAfter.includes('重点')
 const detailText = await page.$eval('.detail', (e) => e.innerText);
 ok('no literal == after reload', !detailText.includes('=='));
 
-console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
+reportErrors(errors);
 await browser.close();

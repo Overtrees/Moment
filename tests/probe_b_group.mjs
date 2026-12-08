@@ -1,17 +1,10 @@
 // 探针（批 4 B 组余项）：B-14 占位符空判定 / B-3 空块退格越
 // 原子块 / B-7 撤销带 layout 快照。各段判据独立，任一红整
 // 文件非零退出。Chromium 口径。用法：node probe_b_group.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const ts = new Date().toISOString();
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -51,22 +44,12 @@ function openMemoOn(page) {
     // docs/reports/probe_drift_rootfix_20261206.md）：原固定
     // 700ms 落在 #mn-splash 覆盖窗内时，后续裸 mouse 拖拽
     // （mouseDragText 跨栏拖拽等）的按下被覆盖层吞（与
-    await page.waitForFunction(
-      () => {
-        const r = document.querySelector('#editor-root');
-        return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-      },
-      null,
-      { timeout: 15000, polling: 100 }
-    ).catch(() => {});
+    await waitSplash(page, { anim: true });
   };
 }
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 // 批 12 手势提示条预置（非首访口径，同链尾治理）：避免遮挡底部点按目标
-await ctx.addInitScript(() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} });
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
+const { ctx, page } = await mobilePage(browser, { init: [() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} }], pageerror: 'log200' });
 await importFixture(page);
 const openMemo = openMemoOn(page);
 
@@ -234,10 +217,7 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   return true;
 }
 {
-  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
-  await ctx2.addInitScript(() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} });
-  const p2 = await ctx2.newPage();
-  p2.on('pageerror', (e) => L('PAGEERROR(b7)', String(e).slice(0, 200)));
+  const { ctx: ctx2, page: p2 } = await mobilePage(browser, { ctx: { viewport: { width: 1280, height: 800 } }, init: [() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} }], pageerror: (e) => L('PAGEERROR(b7)', String(e).slice(0, 200)) });
   await importFixture(p2);
   const open7 = openMemoOn(p2);
   await open7('pb7');
@@ -275,6 +255,5 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   await ctx2.close();
 }
 
-L(chk.fails === 0 ? 'ALL PASS' : `${chk.fails} FAILURES`);
 await browser.close();
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `${f} FAILURES`);

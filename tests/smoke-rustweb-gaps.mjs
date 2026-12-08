@@ -2,14 +2,10 @@
 // 文案（搜索占位/斜杠分组）/ md 结构预览（表格/标题/引用/
 // 分隔线）/ 链接卡锚点 / 删空备忘范围（旧笔记保留、新笔记
 // 删除）/ 空占位提示 / ?open= 深链 / 粘贴 URL 成卡 / 粘贴
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
-const checker = makeChecker('eq');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage } from './lib/harness.mjs';
 
-const url = process.argv[2] || 'http://localhost:8096/';
+const url = baseArg();
 
 execSync(`python3 - <<'PYEOF'
 import json, zipfile, datetime
@@ -43,11 +39,9 @@ z.close()
 print('gaps_test.zip ready')
 PYEOF`);
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+const browser = await launchBrowser();
+const { ctx, page, errors } = await mobilePage(browser, { ctx: { acceptDownloads: true }, pageerror: 'collect' });
+const { ok } = makeChecker('eq');
 
 async function importZip(zipPath) {
   await page.$eval('h1.page-title', (e) => e.click());

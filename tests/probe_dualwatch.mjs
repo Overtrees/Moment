@@ -3,16 +3,12 @@
 // 每启后等对账落账，断言 localStorage moment_dualwatch_v1
 // 计数递增且与 Diag 的 dualwatch 行逐值一致（落盘真值）：
 // 用法: node probe_dualwatch.mjs <baseUrl> [boots=5]
-import { chromium } from 'playwright-core';
-import { makeChecker } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const checker = makeChecker('eq');
-const { ok, L  } = checker;
+import { baseArg, makeChecker, launchBrowser, mobilePage, sleep } from './lib/harness.mjs';
 
-const base = process.argv[2] || 'http://localhost:8096/';
+const base = baseArg();
 const boots = parseInt(process.argv[3] || '5', 10);
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { ok, done } = makeChecker('eq');
 
 async function readWatch(page) {
   return page.evaluate(() => {
@@ -79,12 +75,11 @@ async function bootAndSettle(page, url, expectIncrement = true) {
   await sleep(300);
 }
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext();
+const browser = await launchBrowser();
 // 血统改判（2026-12-08）：救援快照启动时被 diag::init
 // 折入 Diag 并清除，事后直读恒空；改在写入面捕获快照
 // 条目（锁「快照写出且含 dualwatch 段」行为）。
-await ctx.addInitScript(() => {
+const { ctx, page } = await mobilePage(browser, { bare: true, init: [() => {
   const orig = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
     if (k === 'moment_rescue_log_v1') {
@@ -100,9 +95,7 @@ await ctx.addInitScript(() => {
     }
     return orig.call(this, k, v);
   };
-});
-const page = await ctx.newPage();
-page.on('pageerror', (e) => console.log('  [pageerror] ' + String(e).slice(0, 200)));
+}], pageerror: (e) => console.log('  [pageerror] ' + String(e).slice(0, 200)) });
 
 let prev = null;
 for (let i = 1; i <= boots; i++) {
@@ -181,5 +174,4 @@ if (snapCheck.dw && prev) {
 }
 
 await browser.close();
-console.log(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
-process.exit(checker.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);

@@ -2,17 +2,10 @@
 // ① 常驻悬浮钮（.blk-del）与悬停「•••」钮（.blk-more）
 // 整体移除 ② 触屏长按拾起弹浮
 // 层菜单（贴卡、原地松手留存）+ 拖动转入自动收起 + 菜单
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAGklEQVR42mP8z8BQz0BEwMDAwMDEwMDAAAAASUVORK5CYII=', 'base64');
 const ts = new Date().toISOString();
@@ -131,21 +124,11 @@ async function importAndOpen(page) {
   // docs/reports/probe_drift_rootfix_20261206.md）：导航后
   // #mn-splash 全屏覆盖层须等接管（约 1.5–1.9s）才退场，
   // 旧固定 900ms 落在覆盖窗内时，首个长按触点命中 splash
-  await page.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(page, { anim: true });
 }
 
 // ---------- 触屏 ----------
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
-await ctx.addInitScript(() => { localStorage.setItem('moment_hint_editor_v1', '1'); localStorage.setItem('moment_diag_trace_v1', '1'); }); // trace: card menu/edit 流水行
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
+const { ctx, page } = await mobilePage(browser, { ctx: { isMobile: true }, init: ['hint', 'trace'], pageerror: 'log200' }); // trace: card menu/edit 流水行
 await importAndOpen(page);
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
@@ -156,14 +139,7 @@ const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
 // （splash 退场 + 动画落定），按下后以条件轮询等面板出
 // 现（上限 3s），取代固定 750ms 单点读——负载下按压机
 const waitSettled = async (p) => {
-  await p.waitForFunction(
-    () => {
-      const r = document.querySelector('#editor-root');
-      return !document.getElementById('mn-splash') && (!r || r.getAnimations().length === 0);
-    },
-    null,
-    { timeout: 15000, polling: 100 }
-  ).catch(() => {});
+  await waitSplash(p, { anim: true });
 };
 const pressCardStart = async (bid) => {
   await waitSettled(page);
@@ -372,10 +348,7 @@ for (const [bid, wantEdit, label] of [
 await ctx.close();
 
 // ---------- 桌面 ----------
-const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-await ctx2.addInitScript(() => { localStorage.setItem('moment_hint_editor_v1', '1'); localStorage.setItem('moment_diag_trace_v1', '1'); });
-const p2 = await ctx2.newPage();
-p2.on('pageerror', (e) => L('PAGEERROR(d)', String(e).slice(0, 200)));
+const { ctx: ctx2, page: p2 } = await mobilePage(browser, { ctx: { viewport: { width: 1280, height: 800 }, hasTouch: false }, init: ['hint', 'trace'], pageerror: (e) => L('PAGEERROR(d)', String(e).slice(0, 200)) });
 await importAndOpen(p2);
 // 右键出菜单
 const d1 = await wrapRect(p2, 'cm-itc');
@@ -427,5 +400,4 @@ ok('⑦ 删除后菜单关闭', (await menuState(p2)) === null);
 await ctx2.close();
 
 await browser.close();
-L(chk.fails === 0 ? 'CARD MENU ALL PASS' : `CARD MENU ${chk.fails} FAILURES`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('CARD MENU ALL PASS', (f) => `CARD MENU ${f} FAILURES`);

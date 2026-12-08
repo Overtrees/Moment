@@ -4,12 +4,9 @@
 //   破坏围栏；空行回车提交后渲染面含代码正文。
 // 负对照：-- 不触发分割线（保持文本）；/heading 落点在
 
-import { chromium } from 'playwright-core';
-import { zipStore } from './lib/harness.mjs';
-import { exe as CHROME } from './lib/launch.mjs';
+import { baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 
-const base = process.argv[2] || 'http://localhost:8096/';
-
+const base = baseArg();
 
 const TS = '2026-01-01T00:00:00.000Z';
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -24,11 +21,8 @@ const zip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, deviceScaleFactor: 2 });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 160)));
+const browser = await launchBrowser();
+const { ctx, page } = await mobilePage(browser, { ctx: { deviceScaleFactor: 2 }, init: ['hint'], pageerror: 'log160' });
 
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -41,16 +35,12 @@ await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary');
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 15000 });
 
-let fails = 0;
-const ok = (name, cond, extra = '') => {
-  console.log((cond ? '✓ ' : '✗ FAIL ') + name + (extra ? '  ' + extra : ''));
-  if (!cond) fails++;
-};
+const { ok, done } = makeChecker('probe-inline');
 
 const openMemo = async (id) => {
   await page.goto(base + '?open=' + id, { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
-  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 10000 });
+  await waitSplash(page, { timeout: 10000, polling: null, swallow: false });
   await page.waitForTimeout(600);
 };
 
@@ -221,6 +211,5 @@ await page.waitForTimeout(700);
   ok('负对照续：补齐 --- 后成线', d2.hr >= 1, JSON.stringify(d2.units));
 }
 
-console.log(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
 await browser.close();
-process.exit(fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`);

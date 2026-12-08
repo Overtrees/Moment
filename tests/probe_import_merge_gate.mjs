@@ -32,45 +32,13 @@
 // 用法：node probe_import_merge_gate.mjs [base|dist路径]
 //   http 开头 = 已起服地址；否则作 dist 目录自起静态服
 //   （缺省 ../rust/apps/web/dist）。
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-const checker = makeChecker('fail');
-const { ok } = checker;
+import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore } from './lib/harness.mjs';
 
-const L = (...a) => console.log(...a);
+const { ok, done } = makeChecker();
 
 // ---------- 静态服（dist 自起，口径同 probe_storage_mode） ----------
-const here = path.dirname(fileURLToPath(import.meta.url));
-let base = process.argv[2] || '';
-let server = null;
-if (!base.startsWith('http')) {
-  const dist = path.resolve(base || path.join(here, '..', 'rust', 'apps', 'web', 'dist'));
-  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
-  server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    res.setHeader('Cache-Control', 'no-store');
-    if (p === '/') p = '/index.html';
-    const fp = path.join(dist, p);
-    if (!fp.startsWith(dist) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-      res.writeHead(404); res.end('nf'); return;
-    }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-    fs.createReadStream(fp).pipe(res);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  base = `http://127.0.0.1:${server.address().port}/`;
-  L('serving', dist, 'at', base);
-}
-
-// ---------- ZIP 夹具（store 法，复用 probe_demo_backfill_import） ----------
+const { base, server, dist } = await serveArg({ host: '127.0.0.1' });
+if (server) L('serving', dist, 'at', base);
 
 const TS = '2026-01-01T00:00:00.000Z';
 // attIds = 篇目引用块引用的附件（attrs.fileId，形状同
@@ -182,17 +150,13 @@ async function readSettled(page, timeoutMs = 20000) {
 }
 
 // ---------- 页面驱动 ----------
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const browser = await launchBrowser();
+const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 
 async function bootList() {
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForFunction(() => !document.getElementById('mn-splash'), null,
-    { timeout: 15000, polling: 100 }).catch(() => {});
+  await waitSplash(page);
   await page.waitForTimeout(600);
 }
 async function openBackup() {
@@ -338,5 +302,4 @@ ok('④ 冷启列表仍 5 篇且无覆盖门新增篇',
 
 await browser.close();
 if (server) server.close();
-L(`asserts=${checker.asserts} ` + (checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`));
-process.exit(checker.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `FAILURES: ${f}`, (a) => `asserts=${a} `);

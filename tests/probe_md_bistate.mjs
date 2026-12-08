@@ -10,18 +10,11 @@
 //   blockSel  = [data-bid="..."] ∪ .md-hit[data-bids]
 //   mathFace  = .md-hit 内 .math-inline/MathML 在位
 // 用法：node probe_md_bistate.mjs [base]
-import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
-import { exe } from './lib/launch.mjs';
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, zipStore } from './lib/harness.mjs';
 
-const base = process.argv[2] || 'http://localhost:8096/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-
-const chk = makeChecker();
-const ok = chk.ok;
-const L = chk.L;
-
-
+const base = baseArg();
+const browser = await launchBrowser();
+const { ok, done } = makeChecker();
 
 const TS = '2026-01-01T00:00:00.000Z';
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
@@ -46,10 +39,7 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
-const page = await ctx.newPage();
-page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+const { ctx, page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.$eval('h1.page-title', (e) => e.click());
@@ -296,5 +286,4 @@ ok('MB-A3 顶栏 MD 钮已撤（.editor-fab.md-menu 零命中）',
   !(await page.$('.editor-fab.md-menu')));
 
 await browser.close();
-L(chk.fails === 0 ? 'ALL PASS' : `PROBE FAILURES: ${chk.fails}`);
-process.exit(chk.fails === 0 ? 0 : 1);
+done('ALL PASS', (f) => `PROBE FAILURES: ${f}`);
