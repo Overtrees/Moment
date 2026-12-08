@@ -173,16 +173,28 @@ await openMemo('sel-md');
 await selectAcross('sm-p1', 2, 'sm-p2', 2);
 await page.waitForTimeout(400);
 {
+  // 改判血统（infra 批 2026-12-08）：旧断言锁原生
+  // Selection.toString() 含标题——实证跨 contenteditable
+  // 宿主时 Chromium 序列化只取锚宿主段（CSS user-select
+  // 覆盖对照仍剪，非产品可改面）；用户复制路已由 spanText
+  // 接管。改锁行为：端点跨预览块 + range 与预览相交 +
+  // 剪贴板逐字（下条由 includes 收紧为全等，不弱化）。
   const sel = await selInfo();
-  ok('跨渲染块选区：选文含标题渲染文本',
-    !!sel && sel.text.includes('标题段文字'), JSON.stringify(sel));
+  const intersects = await page.evaluate(() => {
+    const s = getSelection();
+    const hit = document.querySelector('.md-hit[data-bids="sm-h"]');
+    return !!(s && s.rangeCount && hit && s.getRangeAt(0).intersectsNode(hit));
+  });
+  ok('跨渲染块选区：端点跨预览块且 range 与预览相交',
+    !!sel && !sel.collapsed && sel.aBid === 'sm-p1' && sel.fBid === 'sm-p2' && intersects,
+    JSON.stringify({ sel, intersects }));
 }
 await page.keyboard.press('Control+c');
 await page.waitForTimeout(700);
 {
   const clip = await clipText();
-  ok('跨渲染块复制：剪贴板含前段/标题/后段选文',
-    clip.includes('文字') && clip.includes('标题段文字') && clip.includes('后段'),
+  ok('跨渲染块复制：剪贴板逐字含前段/标题/后段选文',
+    clip === '文字\n标题段文字\n后段',
     JSON.stringify(clip));
 }
 
