@@ -1,12 +1,17 @@
-//! 导出文本小件单源（Phase 3 文本下沉 A3）：导出文件名
-//! export_filename / 条目名去重 dedupe_filenames / MD
-//! 合并 merged_markdown / Markdown 转义族 md_alt /
-//! md_url / md_fence / md_link_text / md_heading_escape。
-//! 原 Web editor/export.rs 实现与 iOS ExportFormat /
-//! MultiExportCore / ExportMarkdown 副本双份归一至此；
-//! Web 直消费、iOS 经 FFI 消费。导出整链（文档拼装）
-//! 已由导出整链下沉批下沉 `export_md` 单源（卡臂
-//! 冻结登记、双端预渲染注入）。
+//! 导出文本小件单源（Phase 3 文本下沉 A3 + A6 导出
+//! 整链评估可达件）：导出文件名 export_filename /
+//! 条目名去重 dedupe_filenames / MD 合并
+//! merged_markdown / Markdown 转义族 md_alt /
+//! md_url / md_fence / md_link_text /
+//! md_heading_escape / 行内标记包裹 md_wrap_marks /
+//! 引用逐行前缀 md_quote_lines / MD 文档拼装尾规
+//! join_md_document。原 Web editor/export.rs 实现与
+//! iOS ExportFormat / MultiExportCore /
+//! ExportMarkdown 副本双份归一至此；Web 直消费、
+//! iOS 经 FFI 消费。导出整链（块臂拼装）已由导出
+//! 整链下沉批下沉 `export_md` 单源（原始块 JSON
+//! 输入模型 + 分叉裁定，卡臂冻结登记双端预渲染
+//! 注入），本模块小件由其直接消费。
 //!
 //! 分叉裁定（注账）：
 //! - md_url 空白口径取 Web：任意 Unicode 空白
@@ -168,6 +173,81 @@ pub fn md_link_text(text: &str) -> String {
     out
 }
 
+/// 行内标记折字面包裹对（A6 下沉）：包裹序
+/// 粗→斜→删→码、闭序镜像；下划线无字面包裹对、
+/// 不在此列（双端已知口径差同式）。行内码文本含
+/// 反引号时升级双反引号定界、首尾贴反引号/空格时
+/// 内衬空格。空文本回空串（iOS wrapMarks 口径；
+/// Web 旧 md_wraps 不查空、调用方空文本早退不达，
+/// 归一取空回空）。原 Web md_wraps 与 iOS
+/// wrapMarks 双份归一至此。
+pub fn md_wrap_marks(
+    text: &str,
+    bold: bool,
+    italic: bool,
+    strikethrough: bool,
+    code: bool,
+) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    let mut open = String::new();
+    let mut close = String::new();
+    if bold {
+        open.push_str("**");
+        close.insert_str(0, "**");
+    }
+    if italic {
+        open.push('*');
+        close.insert(0, '*');
+    }
+    if strikethrough {
+        open.push_str("~~");
+        close.insert_str(0, "~~");
+    }
+    if code {
+        if text.contains('`') {
+            let pad = text.starts_with(['`', ' '])
+                || text.ends_with(['`', ' ']);
+            if pad {
+                open.push_str("`` ");
+                close.insert_str(0, " ``");
+            } else {
+                open.push_str("``");
+                close.insert_str(0, "``");
+            }
+        } else {
+            open.push('`');
+            close.insert(0, '`');
+        }
+    }
+    format!("{open}{text}{close}")
+}
+
+/// 引用逐行前缀（A6 下沉）：每行加「> 」、行间
+/// \n 连接，尾空段保留（split('\n') 口径，与
+/// Swift split omittingEmptySubsequences:false
+/// 同形）。quote / callout 正文双端四处同规归一。
+pub fn md_quote_lines(text: &str) -> String {
+    text.split('\n')
+        .map(|l| format!("> {l}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// MD 文档拼装尾规（A6 下沉）：逐块 \n\n 连接、
+/// 去尾部空格/换行/制表/回车、文末恰一个 \n；空
+/// 块集回单个 \n（双端旧同）。标题行由调用方作为
+/// 首块入参（Web 旧后插、iOS 旧先入，结果同）。
+pub fn join_md_document(parts: &[String]) -> String {
+    let mut out = parts.join("\n\n");
+    while out.ends_with([' ', '\n', '\t', '\r']) {
+        out.pop();
+    }
+    out.push('\n');
+    out
+}
+
 /// 导出文档标题转义：trim、换行折空格、Markdown 标点
 /// 集 \ ` * _ { } [ ] ( ) # + . ! | > ~ - 逐字反斜杠
 /// 转义。空白标题回空串（调用方据此不插标题行）。
@@ -324,5 +404,56 @@ mod tests {
             md_heading_escape("\\`*_{}[]()#+.!|>~-"),
             "\\\\\\`\\*\\_\\{\\}\\[\\]\\(\\)\\#\\+\\.\\!\\|\\>\\~\\-"
         );
+    }
+
+    #[test]
+    fn md_wrap_marks_rules() {
+        // 包裹序粗→斜→删→码、闭序镜像。
+        assert_eq!(md_wrap_marks("文", true, false, false, false), "**文**");
+        assert_eq!(md_wrap_marks("文", false, true, false, false), "*文*");
+        assert_eq!(md_wrap_marks("文", false, false, true, false), "~~文~~");
+        assert_eq!(md_wrap_marks("文", false, false, false, true), "`文`");
+        assert_eq!(
+            md_wrap_marks("文", true, true, true, true),
+            "***~~`文`~~***"
+        );
+        // 行内码含反引号升级双定界；首尾贴反引号/空格
+        // 内衬空格。
+        assert_eq!(
+            md_wrap_marks("a`b", false, false, false, true),
+            "``a`b``"
+        );
+        assert_eq!(
+            md_wrap_marks("`a", false, false, false, true),
+            "`` `a ``"
+        );
+        assert_eq!(
+            md_wrap_marks("a` ", false, false, false, true),
+            "`` a`  ``"
+        );
+        // 不含反引号时尾空格不触发内衬（单定界直包）。
+        assert_eq!(
+            md_wrap_marks("a ", false, false, false, true),
+            "`a `"
+        );
+        // 负对照：无标记原样、空文本回空（不产空包裹）。
+        assert_eq!(md_wrap_marks("文", false, false, false, false), "文");
+        assert_eq!(md_wrap_marks("", true, true, true, true), "");
+    }
+
+    #[test]
+    fn md_quote_and_join_rules() {
+        assert_eq!(md_quote_lines("甲\n乙"), "> 甲\n> 乙");
+        // 尾空段保留、空串出一行引用前缀（双端旧同）。
+        assert_eq!(md_quote_lines("甲\n"), "> 甲\n> ");
+        assert_eq!(md_quote_lines(""), "> ");
+        assert_eq!(
+            join_md_document(&["# 题".into(), "正文\n".into()]),
+            "# 题\n\n正文\n"
+        );
+        // 尾规：去尾空白集、文末恰一换行；空集回单换行。
+        assert_eq!(join_md_document(&["甲 \t\r\n".into()]), "甲\n");
+        assert_eq!(join_md_document(&[]), "\n");
+        assert_eq!(join_md_document(&["".into()]), "\n");
     }
 }

@@ -908,16 +908,10 @@ fn export_img_html(
 fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
     let url = node.url.as_deref().unwrap_or("").trim().to_string();
     // C-30：统一走共享白名单（大小写不敏感 + 混淆防护），
-    // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成卡链
-    let url = {
-        let s = moment_core::safe_http_url(&url);
-        let low = s.to_lowercase();
-        if low.starts_with("http://") || low.starts_with("https://") {
-            s
-        } else {
-            String::new()
-        }
-    };
+    // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成
+    // 卡链（收紧判定单源在 core safe_http_only_url，
+    // A6 下沉）。
+    let url = moment_core::safe_http_only_url(&url);
     let meta = node.meta.clone().unwrap_or(Value::Null);
     let mget = |k: &str| {
         meta.get(k)
@@ -1056,9 +1050,8 @@ fn export_video_html(
         return;
     }
     let url = node.url.as_deref().unwrap_or("").trim();
-    let safe = moment_core::safe_http_url(url);
-    let low = safe.to_lowercase();
-    if low.starts_with("http://") || low.starts_with("https://") {
+    let safe = moment_core::safe_http_only_url(url);
+    if !safe.is_empty() {
         out.push_str(&format!(
             "<div class=\"note-media note-video\"><video controls src=\"{}\"></video></div>",
             moment_core::escape_attr(&safe)

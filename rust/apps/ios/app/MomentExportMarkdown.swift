@@ -190,41 +190,19 @@ enum ExportMarkdown {
         }.joined()
     }
 
+    /// 包裹对单源在 core md_wrap_marks（A6 下
+    /// 沉）：包裹序粗→斜→删→码、行内码反引号
+    /// 升级、空回空；本点只读 runs 标记键喂参。
+    /// 包裹对单源在 core md_wrap_marks（Phase 3b
+    /// A6 已落，经 FFI mdWrapMarks 消费）；本点只
+    /// 读 runs 标记键喂参，随卡臂保留。
     private static func wrapMarks(_ text: String,
                                   run r: [String: Any]) -> String {
-        if text.isEmpty { return text }
-        var open = ""
-        var close = ""
-        if r["bold"] as? Bool == true {
-            open += "**"
-            close = "**" + close
-        }
-        if r["italic"] as? Bool == true {
-            open += "*"
-            close = "*" + close
-        }
-        if r["strikethrough"] as? Bool == true {
-            open += "~~"
-            close = "~~" + close
-        }
-        if r["code"] as? Bool == true {
-            if text.contains("`") {
-                let pad = text.hasPrefix("`")
-                    || text.hasPrefix(" ")
-                    || text.hasSuffix("`")
-                    || text.hasSuffix(" ")
-                if pad {
-                    open += "`` "
-                    close = " ``" + close
-                } else {
-                    open += "``"
-                    close = "``" + close
-                }
-            } else {
-                open += "`"
-                close = "`" + close
-            }
-        }
-        return open + text + close
+        mdWrapMarks(
+            text: text,
+            bold: r["bold"] as? Bool == true,
+            italic: r["italic"] as? Bool == true,
+            strikethrough: r["strikethrough"] as? Bool == true,
+            code: r["code"] as? Bool == true)
     }
 }

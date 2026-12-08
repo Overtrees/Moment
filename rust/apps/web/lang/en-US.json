@@ -496,6 +496,7 @@
   "attach.image_only": "Only image files are accepted here. Please choose again.",
   "attach.read_failed": "Couldn't read the image, so it wasn't added.",
   "attach.save_failed": "Attachment save failed. Insertion canceled — please try again.",
+  "attach.too_large": "That file is too large and wasn't added. Attachments are limited to 12 MiB each — please compress or split it and try again.",
   "attach.pick_media": "Photo / Video",
   "attach.pick_file": "File",
   "errbadge.clear": "Clear",
