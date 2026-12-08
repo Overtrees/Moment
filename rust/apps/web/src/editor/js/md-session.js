@@ -132,6 +132,14 @@
   // Diag，续项本体改 Range 直插（见下）不再经
   // execCommand 的 beforeinput 重入面。
   let mdEnterBusy = false;
+  // 同物理回车双路去重：WebKit 光标在 <div> 行内时
+  // keydown 已 preventDefault 处理、beforeinput
+  // insertParagraph 仍到达（真机/探针实证：列表第二
+  // 项回车 keydown 续项后 beforeinput 重入、合成重复
+  // 递归爆栈「- - - …」同行暴增）。50ms 内同块异路
+  // 到达、或 beforeinput 合成重复到达，一律吞掉并
+  // 续窗；iOS beforeinput 单路正常回车间隔远超窗。
+  let mdEnterLast = { bid: null, via: null, t: 0 };
   // 源码态文本直插单点（续项/粘贴共用）：Range 插入
   // <br> 分行 + 文本节点，手动派发 input 走既有同步
   // 管线；不经 execCommand（WebKit 合成 insertText
@@ -171,11 +179,22 @@
       mdNote('md链 回车嵌套到达（via ' + via + '）→ 合成插入重入守卫吞掉、不再递归 bid=' + el.dataset.bid);
       return true;
     }
+    const nowMs = Date.now();
+    if (mdEnterLast.bid === el.dataset.bid && nowMs - mdEnterLast.t < 50
+        && (via !== mdEnterLast.via || via === 'beforeinput')) {
+      ev.preventDefault();
+      mdEnterLast.t = nowMs;
+      mdNote('md链 回车双路重复到达（via ' + via + '）→ 去重守卫吞掉 bid=' + el.dataset.bid);
+      return true;
+    }
     const route = mdEnterRoute(el, shiftKey);
     const routeWhy = { commit: '整块提交', 'drop-commit': '删空项提交',
       'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
     mdNote('md链 回车到达（via ' + via + '）→ 路由判定 ' + route + '（' + routeWhy + '）'
       + ' kind=' + (el.dataset.mdkind || 'none') + ' shift=' + !!shiftKey + ' bid=' + el.dataset.bid);
+    if (route !== 'newline' || (el.dataset.mdkind || '') === 'code') {
+      mdEnterLast = { bid: el.dataset.bid, via, t: nowMs };
+    }
     if (route === 'newline') {
       // 代码/公式围栏内续行由桥 insertLineBreak 插 <br>（与列表
       // next-item 同机制），不放行原生 insertParagraph：
