@@ -6379,7 +6379,7 @@ need("RD254-1 old-arm-gone",
 # RD254-2 四路齐备：kind 分界（code/list/
 # 其余）+ 路由名四值（Diag 决策行同源）。
 need("RD254-2 kind-branches",
-     'case "code":' in modelmd
+     'case "code", "formula":' in modelmd
      and 'case "list":' in modelmd)
 need("RD254-2 route-names",
      '"newline"' in modelmd

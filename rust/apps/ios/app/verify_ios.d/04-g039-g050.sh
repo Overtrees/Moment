@@ -273,9 +273,12 @@ if census @e E43SEG_SLASH "$E43SEG_SLASH" 'block.type != "heading"' =1 'block.ty
 else
   bad "E43-4 斜杠守卫集漂移"
 fi
-# E43-5 粘贴块型守卫（M-02）：handlePaste 段内codeBlock 早退恰 1。
+# E43-5 粘贴块型守卫（M-02）：handlePaste 段内留字面早退恰 1。改判（2026-12-08
+# mdios 单点化）：codeBlock 直判整替为 pasteStaysLiteral 单点（代码块+MD 编辑态
+# 同守，行为超集），锁随机制改判锁单点消费 + 单点定义含 codeBlock 支。
 E43SEG_PASTE=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if census @e E43SEG_PASTE "$E43SEG_PASTE" 'if block.type == "codeBlock" { return false }' =1; then
+if census @e E43SEG_PASTE "$E43SEG_PASTE" 'if pasteStaysLiteral(block) { return false }' =1 \
+   && census @f "$EMODELALL" 'block.type == "codeBlock" || isMdEditing(block)' =1; then
   ok "E43-5 粘贴 codeBlock 守卫在位（M-02）"
 else
   bad "E43-5 粘贴块型守卫缺失"
@@ -399,8 +402,10 @@ fi
 # DM45-3 正文显式前景（核心机制）：Marks.attributed与 MdRender.attributed 各带 baseColor
 # 形参（同签名恒 2 处）、普通 run 恒带 .foregroundColor:baseColor；BlockTextView.baseColorUI
 # 单点定义且不增棘轮存量）。
+# 改判（2026-12-08）：普通 run 前景腿随 Marks.attributed 落 MARKS（ETEXT 面只
+# 剩 baseColorUI 定义与喂点），锁改指实际落位、行为不变。
 if census @+ =2 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
-   && census @f "$ETEXTALL" '.foregroundColor: baseColor' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.quoteTextUI' P; then
+   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.quoteTextUI' P; then
   ok "DM45-3 编辑/MD 两构建器显式基准色 + baseColorUI 单点"
 else
   bad "DM45-3 正文显式前景机制缺失（深色下正文将恒黑）"

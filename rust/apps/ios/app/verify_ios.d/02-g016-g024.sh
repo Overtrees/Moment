@@ -1681,11 +1681,14 @@ fi
 T24COUT=$(python3 - <<'PYEOF'
 import glob, sys
 total = 0
+clamp = 0
 ttf = ""
 uit = ""
 for path in sorted(glob.glob("./*.swift")):
     src = open(path, encoding="utf-8").read()
     total += src.count("override func caretRect")
+    if path.endswith("MomentEditorTextView.swift"):
+        clamp = src.count("override func caretRect")
     if path.endswith("TitleTextField.swift"):
         ttf = src
     if "MomentBridgeUITest" in path:
@@ -1693,10 +1696,12 @@ for path in sorted(glob.glob("./*.swift")):
         # 改 UITest 族合读（口径不变）。
         uit += src
 problems = []
-if total != 0:
+# 改判（2026-12-08 光标根治）：正文面 caretRect 高钳制恰 1（空行大条根治，
+# 标题面仍零覆盖）；总 census 恒 1 且落 EditorTextView。
+if total != 1 or clamp != 1:
     problems.append(
-        "caretRect override census %d != 0"
-        % total)
+        "caretRect override census %d clamp %d != 1/1"
+        % (total, clamp))
 if ";p=" not in ttf or \
         "attributedPlaceholder" not in ttf:
     problems.append(
@@ -1732,7 +1737,7 @@ print("T24-14 OK")
 PYEOF
 )
 if [ "$T24COUT" = "T24-14 OK" ]; then
-  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零残留、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
+  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖仅正文高钳制 1 处、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
 else
   bad "T24-14 空文本插入点口径破裂（覆盖回潮或占位格量法漂移回胶囊中心）：$T24COUT"
 fi

@@ -14,36 +14,6 @@ import UIKit
 
 enum UITestScenarioMdDualState {
 
-    private static func a(
-        _ name: String, _ pass: Bool,
-        _ expected: String, _ actual: String
-    ) -> UITestAssertion {
-        UITestShared.a(name, pass, expected, actual)
-    }
-
-    private static func row(
-        _ id: String) -> UITestSurfaceEntry? {
-        UITestRegistry.shared.entry(
-            id: "editor.blockRow", instance: id)
-    }
-
-    private static func segOffset(
-        _ tv: UITextView, _ blockId: String) -> Int {
-        guard let rc = tv.delegate as? RunCoordinator,
-              let seg = rc.runMap.segment(
-                forBlockId: blockId)
-        else { return 0 }
-        return seg.range.location
-    }
-
-    private static func diagCount(
-        _ ctx: UITestRunContext,
-        _ pattern: String) -> Int {
-        ctx.windowEntries().filter {
-            $0.text.contains(pattern)
-        }.count
-    }
-
     static func steps() -> [UITestStep] {
         [
             UITestShared.openStep(),
@@ -1002,12 +972,4 @@ enum UITestScenarioMdDualState {
     }
 }
 
-// 安全下标（夹具段序读取）：越界回 nil 走步
-// 内 missing 支，不硬崩。模块级共享（Cycles 景同
-// 用，不加 private——文件级可见跨文件即报 label 错）。
-extension Array {
-    subscript(safe i: Int) -> Element? {
-        indices.contains(i) ? self[i] : nil
-    }
-}
 #endif
