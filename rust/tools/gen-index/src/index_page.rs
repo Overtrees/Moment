@@ -12,7 +12,7 @@ pub const HEAD_B: &str = r####"
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<link rel="icon" href="./icon-512.png"/>
+<link rel="icon" href="./icon-192.png"/>
 <link rel="apple-touch-icon" href="./icon-192.png"/>
 <link rel="manifest" href="./manifest.json"/>
 <title>此刻 · Rust Web</title>

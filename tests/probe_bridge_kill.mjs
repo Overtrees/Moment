@@ -70,8 +70,8 @@ try {
   // 不记 load source 行——故 load 记行须在已有库的二启验证；首启只验桥可用
   // （基线 save_memo 成功）。冷启预算放宽：共享构建机整机争用下 4MB wasm
   // 冷启 + SAH 池初始化可达 ~2 分钟，等待预算按 180s 给，判据本身不变。
-  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('backend mode=dual')), 180000, 'backend mode=dual');
-  ok('K1 首启 dual 形态入桥', lines.some((l) => l.includes('backend mode=dual')),
+  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('backend mode=sqlite')), 180000, 'backend mode=sqlite');
+  ok('K1 首启 sqlite 形态入桥（纯 SQLite 默认改判）', lines.some((l) => l.includes('backend mode=sqlite')),
     lines.filter((l) => l.includes('backend mode')).join(' | '));
 
   // 打开首篇种子备忘进编辑器（列表卡点按）。

@@ -72,6 +72,8 @@ const MANIFEST = JSON.stringify({
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const seedHtml = `<!doctype html><meta charset="utf-8"><script>
 localStorage.setItem('moment_pool_v1', 'default');
+// 血统改判（2026-12-08 纯 SQLite 默认）：本探针专测 dual 显式形态的镜像/对账机制，钉 stored=dual（默认已切 sqlite，见 probe_sqlite_default）。
+localStorage.setItem('moment_backend_v1', 'dual');
 const req = indexedDB.open('moment-web', 1);
 req.onupgradeneeded = () => { const db = req.result; db.createObjectStore('kv'); db.createObjectStore('attachments'); };
 req.onsuccess = () => {

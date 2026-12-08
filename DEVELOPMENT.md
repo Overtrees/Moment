@@ -258,36 +258,37 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
 - **写盘归属守卫**：编辑器写回经备忘归属校验落总表，
   换篇/换对象路径不得串写其他篇的存量内容。
 
-### 存储后端（现行：dual 双写观察期）【Web】
+### 存储后端（现行：纯 SQLite 默认）【Web】
 
-> 本节为 Web 存储面（分治）：IDB、SAHPool 与双写观察期均为浏览器侧
+> 本节为 Web 存储面（分治）：IDB、SAHPool 均为浏览器侧
 > 形态。iOS 端存储为 App 本地 SQLite（共用 core），无双写观察期面，
 > 见 [`PLATFORM.md`](./PLATFORM.md) 第三章盘点表「存储后端」行。
 
 - 后端三态 `Idb / Dual / Sqlite`，解析序：URL `?backend=` ＞
-  localStorage `moment_backend_v1` ＞ 构建默认（现行 dual）。
-- dual 保存 = SQLite（经存储 Worker、SAHPool VFS）主写 + IDB 差量镜像；
-  冷启对账以 SQLite 为准单向收敛 IDB，Diag 记 reconcile 结果行。
+  localStorage `moment_backend_v1` ＞ 构建默认（现行 sqlite，
+  stored-auto 同落 sqlite；显式值不变）。
+- sqlite 保存 = SQLite（经存储 Worker、SAHPool VFS）单写，停
+  IDB 镜像写与冷启备忘对账（附件孤儿回收仍异步跑）；dual
+  仅显式值可达（镜像+对账+计数面机制保留）。`?backend=idb`
+  读停镜像时刻的旧镜像作救援/回滚入口。
 - 保存世代（C2，2026-12-07）：语义单源 `core::save_gen` 纯状态机
   （世代号单调、同键排队合并、异键 FIFO、屏障作废旧 epoch 排队笔）；
   Web 门面四写面（单篇/全量/导入/manifest）全经串行队列落地，
   全量与导入为屏障笔；保存实际失败投失败 toast 用户面（只读姿态
   拒写与导入失败各有横幅/toast，不重复投）。iOS persist 同步串行
   天然满足同语义，世代号推进记 Diag 对账。
-- SQLite 硬失败姿态：dual 降级只读（IDB 镜像供读、写路径全拒）；
-  OPFS 整体不可用（如隐私会话）时 dual 落会话级 IDB 降级续跑并明示，
-  sqlite 形态则出阻断页。分类与降级细则见 `rust/apps/storage-worker/`
-  的 PHASE3_DESIGN 与本文第六章教训沉淀。
+- SQLite 硬失败姿态：OPFS 整体不可用（如隐私会话）/ Worker
+  硬失败时 dual 与 sqlite 均落会话级 IDB 降级续跑并明示
+  （降级期写入经标记在 SQLite 恢复后冷启再迁移）；旧
+  sqlite 阻断姿态退役为不可达防御面。分类与降级细则见
+  `rust/apps/storage-worker/` 的 PHASE3_DESIGN 与本文第六章。
 - IDB 结构：`moment-web` v2，kv 店（信封/顺序/隔离键）+ memos 分条店
   + attachments 店；附件留文件式存储，不入 SQLite BLOB。
 - 多标签口径：同一分区内 SAHPool 独占，第二标签出占用提示、零写入，
   先开标签关闭后自动接管。
-- 双写观察期出口（计数器口径，2026-12-03 改判）：dual 转
-  sqlite 单写的翻旗标条件只认计数器——自计数器部署日起
-  ≥14 天，且 ≥30 次冷启对账全等（drift 与 fail 皆为零），
-  两条件同满才可翻；日历下限不单独构成出口，历史对账
-  次数不可实读、不回填。翻旗标前仍走恢复带旗标的安全
-  清单核查。
+- 双写观察期已结束（用户 2026-12-08 裁定提前切换）：原出口
+  判据（≥14 天且 ≥30 次冷启对账全等）未达成，裁定直接切
+  纯 SQLite 默认；dualwatch 计数停计（dual 显式形态仍计）。
 
 ## 三、测试纪律
 

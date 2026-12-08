@@ -34,6 +34,13 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// 导航/枢轴网络优先的等待上限（fix_web_boot_perf）：
+// 热启动此前无界等 index 回源——pages.dev 链路挂起时
+// 缓存里明明有整包也卡在开屏前。超时即回缓存供本启，
+// 回源在后台继续并更新缓存（新版感知仍走 sw.js 更新
+// 检查 + 提示条，语义不变）；无缓存时继续等网络。
+const NAV_TIMEOUT_MS = 1000;
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -44,9 +51,16 @@ self.addEventListener('fetch', (e) => {
   // 内容哈希）：名字即内容、永不变旧，走缓存优先——命中零
   // 网络，未命中回源并回填。启动热路径由此脱离网络状态
   // （部署切换由 index.html/sw.js 两个枢轴感知，见下）。
-  const fingerprinted = /\/moment-web[^/]*[.-][a-f0-9]{10}[^/]*\.(js|wasm)$/.test(url.pathname)
-    || url.pathname.includes('/snippets/');
-  if (fingerprinted) {
+  // 存储 Worker 三件（worker.js/pkg 胶水/pkg wasm）同走
+  // 缓存优先（fix_web_boot_perf）：三件与主包同属一个
+  // 缓存代（install 预缓存同代落盘、activate 删旧代），
+  // 代内内容恒定；此前网络优先令每启串行付三轮回源
+  // RTT（慢链路下 wasm 877KB wire 甚至整包重下）才开
+  // 得了库。换版由新 SW 预缓存新代三件后整代切换。
+  const cacheFirst = /\/moment-web[^/]*[.-][a-f0-9]{10}[^/]*\.(js|wasm)$/.test(url.pathname)
+    || url.pathname.includes('/snippets/')
+    || url.pathname.includes('/storage-worker/');
+  if (cacheFirst) {
     e.respondWith(
       caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
         if (r.ok) {
@@ -65,14 +79,22 @@ self.addEventListener('fetch', (e) => {
     || url.pathname.endsWith('.wasm')
     || url.pathname.endsWith('.html');
   if (networkFirst) {
+    const net = fetch(req).then((r) => {
+      if (r.ok) {
+        const cp = r.clone();
+        caches.open(CACHE).then((c) => c.put(req, cp));
+      }
+      return r;
+    });
+    // 后台回源保活：超时回缓存后 fetch 仍须跑完更新缓存。
+    e.waitUntil(net.catch(() => {}));
     e.respondWith(
-      fetch(req).then((r) => {
-        if (r.ok) {
-          const cp = r.clone();
-          caches.open(CACHE).then((c) => c.put(req, cp));
-        }
-        return r;
-      }).catch(() => caches.match(req, { ignoreSearch: true })
+      Promise.race([
+        net,
+        new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS))
+          .then(() => caches.match(req, { ignoreSearch: true }))
+          .then((hit) => hit || net),
+      ]).catch(() => caches.match(req, { ignoreSearch: true })
         .then((hit) => hit || caches.match('./index.html')))
     );
     return;

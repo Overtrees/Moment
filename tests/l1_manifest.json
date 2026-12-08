@@ -23,6 +23,7 @@
    "probe_seed_placeholder",
    "probe_idb_split",
    "probe_storage_mode",
+   "probe_sqlite_default",
    "probe_state_resilience",
    "probe_load_stock",
    "probe_bridge_kill",
@@ -952,6 +953,16 @@
   {
    "name": "probe_storage_mode",
    "file": "tests/probe_storage_mode.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": "persist",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_sqlite_default",
+   "file": "tests/probe_sqlite_default.mjs",
    "level": "L1",
    "tier": "deploy",
    "live": false,

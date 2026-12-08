@@ -2531,7 +2531,33 @@ fn App() -> Element {
                             // 上存量原样，下轮加载重试），好
                             // 篇本轮照常可用。
                             let mut quarantine_blocked = false;
-                            let existing_quarantine = idb::load_quarantine().await;
+                            // 隔离区读按需（fix_web_boot_perf）：
+                            // 本次无隔离篇时读它只为可见性计数
+                            // 行，不挡开屏门——延后异步记行；
+                            // 有隔离篇时顺序红线不变、同步先
+                            // 落盘才允许写回。
+                            let existing_quarantine = if stock.quarantined.is_empty() {
+                                spawn(async move {
+                                    if let Some(raw_q) = idb::load_quarantine().await {
+                                        let holds = serde_json::from_str::<serde_json::Value>(&raw_q)
+                                            .ok()
+                                            .and_then(|v| v.as_array().map(|a| a.len()))
+                                            .unwrap_or(0);
+                                        if holds > 0 {
+                                            diag::log(
+                                                "APP",
+                                                &format!(
+                                                    "QUARANTINE holds {holds} entries key={}",
+                                                    idb::QUARANTINE_KEY
+                                                ),
+                                            );
+                                        }
+                                    }
+                                });
+                                None
+                            } else {
+                                idb::load_quarantine().await
+                            };
                             if !stock.quarantined.is_empty() {
                                 let (doc, total) = moment_core::migrate::merge_quarantine(
                                     existing_quarantine.as_deref(),
@@ -2552,24 +2578,6 @@ fn App() -> Element {
                                             "QUARANTINE store failed; stock write-back skipped",
                                         );
                                     }
-                                }
-                            } else if let Some(raw_q) = &existing_quarantine {
-                                // 既有隔离存量可见性：Diag 记
-                                // 在册计数（抢救路径之一）。
-                                let holds = serde_json::from_str::<serde_json::Value>(raw_q)
-                                    .ok()
-                                    .and_then(|v| {
-                                        v.as_array().map(|a| a.len())
-                                    })
-                                    .unwrap_or(0);
-                                if holds > 0 {
-                                    diag::log(
-                                        "APP",
-                                        &format!(
-                                            "QUARANTINE holds {holds} entries key={}",
-                                            idb::QUARANTINE_KEY
-                                        ),
-                                    );
                                 }
                             }
                             if !quarantine_blocked
@@ -2593,7 +2601,8 @@ fn App() -> Element {
                                 manifest.set(manifest_raw);
                             }
                             diag::log("APP", "persisted state applied");
-                            // 冷启对账（阶段三双写观察期）：
+                            // 冷启对账（纯 SQLite 默认下只对附
+                            // 件集；dual 显式形态才全对账）：
                             // 列表数据已应用、首绘在即，异步
                             // 对账不阻塞呈现；门面内按形态/
                             // 会话标记决定是否真跑。对账回收

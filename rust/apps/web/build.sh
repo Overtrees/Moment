@@ -4,7 +4,7 @@
 # 构建口径（2026-11-28 定案，见 docs/reports/
 # fix_sqlite_caliber_restore.md）：生产恒带 MOMENT_SQLITE
 # ——sqlite-backend feature 与存储 Worker 构建段是生产
-# 形态（SQLite 双写观察期判据只在带旗标构建下可达），
+# 形态（纯 SQLite 默认只在带旗标构建下可达），
 # 故默认即 1。MOMENT_SQLITE=0 仅本地调试用，其产物禁
 # 止部署；2026-11-28 浅色批起生产曾因旗标名漂移静默
 # 出默认构建、观察计数停计，勿再以「不带旗标」出包。
@@ -84,6 +84,39 @@ mv dist/moment-web_bg.wasm "dist/moment-web-${AF}_bg.wasm"
 [ -f dist/moment-web_bg.wasm.d.ts ] && mv dist/moment-web_bg.wasm.d.ts "dist/moment-web-${AF}_bg.wasm.d.ts"
 sed -i "s/moment-web_bg\.wasm/moment-web-${AF}_bg.wasm/g" "dist/moment-web.$AF.js"
 sed -i "s|from './moment-web.js'|from './moment-web.$AF.js'|" dist/index.html
+# 开屏并行化注入（fix_web_boot_perf，仅 dist 产物、源
+# index 不动）：head 内 preload 指纹胶水 + 主 wasm，令
+# wasm 下载与 index 解析/胶水执行并行（此前串行链
+# index→胶水→wasm）；带旗标构建另注入存储 Worker 预
+# 热脚本——解析期即 spawn（其 wasm 下载/编译与主 wasm
+# 并行），persist 桥认领句柄（__mnStorageWorker），
+# 显式 backend=idb（URL/stored）不预热。注入点 =
+# MN-APP-CONFIG:INJECT 标记后（天气 key 部署注入同
+# 标记、互不干扰）。
+AF="$AF" SQLITE_BUILD="$SQLITE_BUILD" python3 - <<'PYEOF'
+import os, pathlib
+af = os.environ["AF"]
+tags = (
+    f'<link rel="modulepreload" href="./moment-web.{af}.js"/>'
+    f'<link rel="preload" as="fetch" type="application/wasm" crossorigin href="./moment-web-{af}_bg.wasm"/>'
+)
+if os.environ.get("SQLITE_BUILD") == "1":
+    tags += (
+        "<script>(function(){try{"
+        "var q=new URLSearchParams(location.search).get('backend');"
+        "var st=null;try{st=localStorage.getItem('moment_backend_v1');}catch(e){}"
+        "if(q==='idb'||(!q&&st==='idb'))return;"
+        "var w=new Worker('./storage-worker/worker.js',{type:'module'});"
+        "w.onerror=function(){window.__mnStorageWorkerError=1;};"
+        "window.__mnStorageWorker=w;"
+        "}catch(e){window.__mnStorageWorkerError=1;}})();</script>"
+    )
+idx = pathlib.Path("dist/index.html")
+html = idx.read_text(encoding="utf-8")
+marker = "<!-- MN-APP-CONFIG:INJECT -->"
+assert marker in html, "index 缺注入标记"
+idx.write_text(html.replace(marker, marker + tags, 1), encoding="utf-8")
+PYEOF
 sed -e "s/__VERSION__/$VER/" \
     -e "s|\\./moment-web\\.js|./moment-web.$AF.js|" \
     -e "s|\\./moment-web_bg\\.wasm|./moment-web-${AF}_bg.wasm|" \
