@@ -1,5 +1,7 @@
 # boot_ok 残留短路审计（2026-12-08）
 
+> 状态：证据层历史记录（落码账）· 适用端 Web · 最近核对 2026-12-08
+
 背景：dualwatch 落定信号被 localStorage 跨启残留
 `moment_boot_ok`/旧 Diag 行短路（已修 f80f9ee，锁本启
 total 递增）。本批全仓 grep 同类落定信号逐支审计。

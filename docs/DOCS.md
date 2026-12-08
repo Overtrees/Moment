@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（558 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（562 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -643,12 +643,13 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（59 份）
+### 其他单件 / 小组（63 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 17、merge 6、chore 3、eval 3、verify 3、overhaul 2、align 1、attach 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、infra 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、probe 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 18、merge 6、chore 3、eval 3、verify 3、overhaul 2、probe 2、align 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、infra 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `attach_queue_20261208.md` — 附件写删入保存世代队列（2026-12-08）
+- `bootok_residual_audit_20261208.md` — boot_ok 残留短路审计（2026-12-08）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
@@ -658,6 +659,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `deploy_web_batch8_20261206.md` — Web 部署批八（2026-12-06）：MD 双态生产化 + 待办翻勾/导出圆勾选 + MIME 嗅探
 - `deploy_web_below_mid_20261207.md` — Web 部署（2026-12-07）：below-mid 落点批补部署
 - `deploy_web_fix3_20261207.md` — Web 部署（2026-12-07）：真机三缺陷修复批 + CI 锁面纠错上线
+- `deploy_web_legacy_batch_20261208.md` — 登记遗留批部署账（2026-12-08）
 - `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
 - `deploy_web_merge_batch3_20261203.md` — Web 合流部署批三轮终局报告（2026-12-03）
 - `deploy_web_merge_batch4_20261204.md` — Web 合流部署批四轮终局报告（2026-12-04）
@@ -678,6 +680,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `eval_text_longpress_pickup_style_menu_20261204.md` — 评估：非编辑文本段长按 → 拾起 + 样式菜单（Web 有无与保留必要）
 - `export_chain_20261208.md` — 导出整链合流收口（2026-12-08）
 - `govern_wasm_size_20261204.md` — Web wasm 体积根治（govern/wasm-size）报告
+- `harness_hetero_20261208.md` — harness 异构迁移（2026-12-08，feat/harness，基线 main 84a9c96）
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
 - `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
@@ -693,6 +696,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `overhaul_phase0_characterization_20261207.md` — Phase 0 编辑页特征测试：覆盖矩阵与实跑账（线 B）
 - `pdf_chain_completion_20261207.md` — PDF 自绘全链路通（2026-12-07，阶段二落码）
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
+- `probe_reds_audit_20261208.md` — 存量探针红审计修复（2026-12-08）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
 - `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
