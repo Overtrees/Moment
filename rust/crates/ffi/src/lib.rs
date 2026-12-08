@@ -1896,6 +1896,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn text_sink_ffi_contract() {
         // Phase 3 文本下沉契约锁：19 个新导出逐值 ==
         // core 面（防 FFI 层加第二份规则/预处理分叉），

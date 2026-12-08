@@ -46,8 +46,8 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
 存量 4 红已根治，账见
 `docs/reports/fix_known_red_20261207.md`）；FFI 契约
-90 项（Phase 3b +16 至 72、ios_sync 入店 +1、摘要回退 +1 至 74；导出整链 MD +1/斜杠 +2/HTML 块模板 +13），双端复用率 13.51%（Phase 4 后，口径见
-`docs/reports/refactor_phase4_ablation_20261207.md`）。
+90 项（Phase 3b +16 至 72、ios_sync 入店 +1、摘要回退 +1 至 74；导出整链 MD +1/斜杠 +2/HTML 块模板 +13），双端复用率 17.74%（导出整链合流后，口径见
+`docs/reports/export_chain_20261208.md` §7）。
 行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
 cargo 门为 `cargo test --workspace` 全量（ffi/web/
 storage-worker 190 测入门，此前只跑 core+storage）；

@@ -2304,12 +2304,23 @@ need("EX217-4 token-resolved", styles.count("css(T.") >= 15
      and "resolvedColor" in styles)
 hexes = re.findall(r"#[0-9a-fA-F]{6}\b", styles)
 need("EX217-4 css-hex<=1", len(hexes) <= 1)
-# EX217-5 卡面字段逐类
-for tok in ["gallery-grid", "lkc-title", "lkc-subtitle",
+# EX217-5 卡面字段逐类（导出整链合流改判：
+# gallery/callout/todo 模板下沉 core export_html，
+# 锁 core 模板字面 + Swift FFI 委托在位、本地模板
+# 零残留；卡臂字段 lkc/attachment/img-text/music
+# 冻结仍锁 Swift 面。）
+core_html = rd("../../../crates/core/src/export_html.rs")
+for tok in ["lkc-title", "lkc-subtitle",
             "lkc-source", "attachment-card", "img-text-card",
             "img-text-row", "note-music-card", "<video",
-            "note-callout", "todo-checkbox", "<pre><code>"]:
+            "<pre><code>"]:
     need("EX217-5 card:" + tok, tok in blocks)
+for tok, fn in [("gallery-grid", "exportGalleryHtml("),
+                ("note-callout", "exportCalloutHtml("),
+                ("todo-checkbox", "exportTodoHtml(")]:
+    need("EX217-5 card:" + tok,
+         tok in core_html and fn in blocks
+         and tok not in blocks)
 # EX217-6 行内保真 + 层级直出
 for tok in ["moment-highlight", "<sup>", "<sub>",
             "ExportMath", "highlightSegments"]:
@@ -2318,7 +2329,8 @@ for tok in ["moment-highlight", "<sup>", "<sub>",
 # 下沉 core export_md（heading_level 钳 1..6），
 # Swift MD 面只留门面+卡臂；HTML 层级锁不变。
 core_md = rd("../../../crates/core/src/export_md.rs")
-need("EX217-6 level", "min(max(b.level, 1), 6)" in blocks
+need("EX217-6 level", "exportHeadingHtml(" in blocks
+     and "level.clamp(1, 6)" in core_html
      and "heading_level(node).clamp(1, 6)" in core_md
      and "exportMarkdownJson(" in md)
 # EX217-7 字重两档（CSS 普查）
@@ -2497,10 +2509,10 @@ if census @f MomentMultiExportCore.swift 'try buildZip(' P \
    'func zipData' =1 'func crc32' A 'ZIP-CORE' A \
    'multiExportZip(' A \
    '多选导出 zip 写出失败' P \
-   && grep -q 'pub fn build_zip' "$MS218CORE" \
-   && grep -q 'zip_golden_bytes_match_retired_swift_writer' "$MS218CORE" \
-   && grep -q 'func buildZip' ../bindings/moment_ffi.swift \
-   && ! grep -q 'func multiExportZip' ../bindings/moment_ffi.swift; then
+   && census @f "$MS218CORE" 'pub fn build_zip' P \
+   'zip_golden_bytes_match_retired_swift_writer' P \
+   && census @f ../bindings/moment_ffi.swift \
+   'func buildZip' P 'func multiExportZip' A; then
   ok "MS218-11 ZIP 写出 core 单源接线（buildZip 适配单点 + STORED 金值锁 + 本地写出/CRC/multiExportZip 零残留 + 失败记行；行为归 core/FFI 单测）"
 else
   bad "MS218-11 ZIP 写出接线漂移"
@@ -6037,14 +6049,19 @@ need("EX257-5 quote-bg",
      and '("--quote-bg", css(T.quoteTextUI))'
          not in styles
      and "background:var(--quote-bg)" in styles)
-# EX257-6 H1 下边线 + 分隔线渐变类（typed 臂
-# 与解析树臂共用 .note-divider）。
+# EX257-6 H1 下边线 + 分隔线渐变类（导出整链
+# 合流改判：divider 模板下沉 core export_html，
+# typed/解析树两臂经 exportDividerHtml 委托共用
+# .note-divider，锁 core 模板 + 双委托 + CSS）。
+core_html257 = rd("../../../crates/core/src/export_html.rs")
 need("EX257-6 h1-hr",
      "border-bottom:1px solid var(--border-color);"
      "padding-bottom:7px" in styles
      and ".note-divider{border:0;height:1px;"
          "background:linear-gradient" in styles
-     and blocks.count("note-divider") >= 3)
+     and "note-divider" in core_html257
+     and blocks.count("exportDividerHtml(") >= 2
+     and 'class="note-divider"' not in blocks)
 # EX257-7 正文标签涂装导出面：同扫描单点 +
 # 终裁形 CSS + 变量正绑。
 need("EX257-7 tag",

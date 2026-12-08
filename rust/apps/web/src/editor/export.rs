@@ -1538,21 +1538,10 @@ pub(crate) fn time_label(ms: i64) -> String {
 
 #[cfg(test)]
 mod tests {
-    /// 多选 ZIP 清单去重（impl_list_multiselect）：
-    /// 同名后篇加「 (n)」、与既有同名继续递增、序
-    /// 与数不变（与原生宿主表同向量）。
-    #[test]
-            /// E-13：截断以 UTF-16 码元计——纯 BMP 长标题截到
-    /// 恰 80 码元（与 JS slice(0, 80) 一致）。
-    #[test]
-        /// E-13：星平面字符每字 2 码元——79 码元后跟一个
-    /// emoji 时整字丢弃（79 码元收口），不留半字、
-    /// 不越界；恰满 80 码元时收全。
-    #[test]
-        /// 既有口径不回归：非法字符转 _、空名回退。
-    #[test]
-        /// E-16：快照缺失时 block_html 兜底四臂 + callout
-    /// 与原版 renderBlock 结构同构。
+    /// E-16：快照缺失时 block_html 兜底四臂 + callout
+    /// 与原版 renderBlock 结构同构。（清单去重/E-13
+    /// 文件名截断测已随 export_text 下沉迁 core，
+    /// 孤儿文档注释合流时清理。）
     #[test]
     fn fallback_block_html_matches_render_block() {
         use super::{doc_to_html, ExportAssets};
@@ -2056,13 +2045,23 @@ mod tests {
             &std::collections::HashMap::new(),
             None,
         );
+        // 占位文案经语言键拼期望（§55 兜底字面门：
+        // 期望不写死译文，锁模板形 + 键解析双面）。
+        let img_ph = format!(
+            "<figure class=\"note-media note-image\"><div class=\"media-placeholder\">{}</div></figure>",
+            crate::i18n::t("export.img_failed")
+        );
+        let gal_ph = format!(
+            "<div class=\"media-placeholder\">{}</div>",
+            crate::i18n::t("export.gallery_empty")
+        );
         for want in [
             "<pre>a&lt;b</pre>",
             "<div class=\"note-text\"><hr></div>",
             "<div class=\"note-text note-decorative-divider\"><hr><span>节一</span></div>",
-            "<figure class=\"note-media note-image\"><div class=\"media-placeholder\">图片未能导出</div></figure>",
+            img_ph.as_str(),
             "gallery-grid",
-            "<div class=\"media-placeholder\">空画廊</div>",
+            gal_ph.as_str(),
             "<ul><li>甲</li></ul>",
         ] {
             assert!(html.contains(want), "missing {want}: {html}");
