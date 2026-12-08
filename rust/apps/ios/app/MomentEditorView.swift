@@ -106,7 +106,7 @@ struct EditorView: View {
         @Published var showBgSheet = false
         /// 背景图选图器呈现（feat_bg_image_option）：
         /// 底表内选/换图直达（门禁豁免面），回程经
-        /// putAttachment 落盘后走 EditorModel.
+        /// storeAttachment 入店后走 EditorModel.
         /// setBgImage 单点生效。
         @Published var showBgImagePicker = false
         /// 背景底表出场态（Web .sheet-wrap.is-closing）：
@@ -717,12 +717,12 @@ struct EditorView: View {
             get: { ui.showBgImagePicker },
             set: { ui.showBgImagePicker = $0 })) {
             PhotoPicker { data, pname in
-                let fid = "att-" + UUID().uuidString
-                    .prefix(12).lowercased()
-                guard editor.library.putAttachment(
-                    fid, data, name: pname) else {
+                guard let fid = editor.library
+                    .storeAttachment(
+                        data, name: pname)
+                else {
                     DiagLog.shared.log(.error,
-                        "背景图未生效（附件写入失败）fid=\(fid)")
+                        "背景图未生效（附件入店失败）")
                     return
                 }
                 editor.setBgImage(fid)
@@ -734,12 +734,12 @@ struct EditorView: View {
             set: { ui.showPhotoPicker = $0 })) {
             PhotoPicker(
                 onPick: { data, pname in
-                    let fid = "att-" + UUID().uuidString
-                        .prefix(12).lowercased()
-                    guard editor.library.putAttachment(
-                        fid, data, name: pname) else {
+                    guard let fid = editor.library
+                        .storeAttachment(
+                            data, name: pname)
+                    else {
                         DiagLog.shared.log(.error,
-                            "选图未成块（附件写入失败）fid=\(fid)")
+                            "选图未成块（附件入店失败）")
                         return
                     }
                     editor.addImageBlock(fileId: fid)
@@ -748,12 +748,12 @@ struct EditorView: View {
                 onPickVideo: { data, pname in
                     // 选片路视频分流（F-15）：成 video
                     // 块而非图片/附件块。
-                    let fid = "att-" + UUID().uuidString
-                        .prefix(12).lowercased()
-                    guard editor.library.putAttachment(
-                        fid, data, name: pname) else {
+                    guard let fid = editor.library
+                        .storeAttachment(
+                            data, name: pname)
+                    else {
                         DiagLog.shared.log(.error,
-                            "选视频未成块（附件写入失败）fid=\(fid)")
+                            "选视频未成块（附件入店失败）")
                         return
                     }
                     editor.addVideoBlock(fileId: fid)
@@ -764,12 +764,12 @@ struct EditorView: View {
             get: { editor.showReplacePicker },
             set: { editor.showReplacePicker = $0 })) {
             PhotoPicker { data, pname in
-                let fid = "att-" + UUID().uuidString
-                    .prefix(12).lowercased()
-                guard editor.library.putAttachment(
-                    fid, data, name: pname) else {
+                guard let fid = editor.library
+                    .storeAttachment(
+                        data, name: pname)
+                else {
                     DiagLog.shared.log(.error,
-                        "换图未生效（附件写入失败）fid=\(fid)")
+                        "换图未生效（附件入店失败）")
                     return
                 }
                 editor.replaceImage(fileId: fid)
@@ -830,14 +830,30 @@ struct EditorView: View {
                         url.stopAccessingSecurityScopedResource()
                     }
                 }
+                // 体积预检（ios_sync，Web File.size
+                // 预检同口径）：超 12MiB 界（core::
+                // attach 单源）免整读入内存即拒绝；
+                // 漏斗内字节长复检兜底。
+                let fileSize = (try? url.resourceValues(
+                    forKeys: [.fileSizeKey]))?.fileSize
+                if let fileSize,
+                   fileSize > 12 * 1024 * 1024 {
+                    DiagLog.shared.log(.warn,
+                        "ATTACH too large rejected: "
+                        + "\(url.lastPathComponent) "
+                        + "\(fileSize)B > 12MiB cap")
+                    ErrBadge.shared.addWarn(
+                        Lang.t("attach.too_large"))
+                    return
+                }
                 if let data = try? Data(contentsOf: url) {
-                    let fid = "att-" + UUID().uuidString
-                        .prefix(12).lowercased()
-                    guard editor.library.putAttachment(
-                        fid, data,
-                        name: url.lastPathComponent) else {
+                    guard let fid = editor.library
+                        .storeAttachment(
+                            data,
+                            name: url.lastPathComponent)
+                    else {
                         DiagLog.shared.log(.error,
-                            "附件未成块（写入失败）fid=\(fid)")
+                            "附件未成块（入店失败）")
                         return
                     }
                     // 视频分流（F-15）：系统内容类型

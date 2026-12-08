@@ -226,33 +226,10 @@ final class Library: ObservableObject {
     var pickedImportName: String?
     @Published var avatarCache: [String: String] = [:]
     var avatarLoadsInFlight: Set<String> = []
-    var haystackCache: [String: String] = [:]
-    /// 搜索补充索引增量账（D-A1 根治）：维护态
-    /// 帖表核心 + 脏/摘除登记集 + 整库重建旗。
-    /// 写点经 noteSearchStale / noteSearch-
-    /// Removed / noteSearchLibraryReplaced 登
-    /// 记（与 touchMemos 同漏斗纪律，登记普查
-    /// 由 verify [218] 锁），ensureSearchIndex
-    /// 惰性增量同步——旧形态「以 memosVersion
-    /// 为代、haystack 整表作废 + 索引整库重
-    /// 建」在此退役（逐篇失效口径见 Links）。
-    var searchGramIndex = SearchGramIndex()
-    var searchIndexDirty: Set<String> = []
-    var searchIndexGone: Set<String> = []
-    var searchIndexNeedsRebuild = true
-    var searchIndexVersion: Int = -1
-    /// 最近一次索引同步账（量测面）：mode =
-    /// full / incr、重挂/摘除篇数与墙钟 ms——
-    /// Diag 同步行与场景 SI 步同源读此账。
-    var searchIndexSyncStats:
-        (mode: String, rebuilt: Int, removed: Int,
-         ms: Double) = ("none", 0, 0, 0)
-    var searchNarrowVersion: Int = -1
-    var searchNarrowNeedle: String = ""
-    var searchNarrowResult: Set<String> = []
-    var lastSearchPath:
-        (ftsMs: Double, scanMs: Double, candidates: Int)
-        = (0, 0, 0)
+    /// 最近一次搜索 FFI 段墙钟（ms，量测面）：
+    /// 补充扫描退役后（ios_sync）搜索只剩 FFI
+    /// 一段，结果行经 searchPathSuffix 带出。
+    var lastSearchMs: Double = 0
     init() {
         // Clock 原点锚定（fix_image_first_entry_
         // flash）：Clock.t0 是惰性静态、首触才起
@@ -588,7 +565,6 @@ final class Library: ObservableObject {
         dismissUndoToast()
         pendingDeletions.removeAll()
         memos = []
-        noteSearchLibraryReplaced()
         touchMemos()
     }
 

@@ -214,7 +214,6 @@ extension Library {
         // 吞没、死后无从稽考。
         DiagLog.shared.flushNow()
         memos.removeAll { $0.id == item.id }
-        noteSearchRemoved(id: item.id)
         touchMemos()
         pendingDeletions[item.id] = (it, now)
         return (it, now)
@@ -333,7 +332,6 @@ extension Library {
         dismissUndoToast(ifTargeting: id)
         memos.append(it)
         memos.sort(by: Self.memoOrder)
-        noteSearchStale(id: id)
         touchMemos()
         // 恢复结果行（fix_consecutive_delete_
         // crash：删除链全程可稽——tap/落盘/定删/
