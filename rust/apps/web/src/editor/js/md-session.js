@@ -100,14 +100,15 @@
   // 正在提交的块：mdCommit 自行 blur 触发的 focusout 不
   // 得再走焦点转移提交（防同块重复 mdText/mdDone）。
   const mdCommitting = new Set();
-  function mdCommit(el, via) {
+  function mdCommit(el, via, nextFocus) {
     // 提交前以当前 DOM 文本终同步一次（mdText 逐事件
     // 已同步、此为恒等保险），再发 mdDone；退出焦点
     // 令块按态谓词重渲。
     mdCommitting.add(el.dataset.bid);
     dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
-    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
-    mdNote('md链 提交（via ' + via + '）→ mdDone 发出、原块转渲染 bid=' + el.dataset.bid);
+    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid, next: !!nextFocus }));
+    mdNote('md链 提交（via ' + via + '）→ mdDone 发出、原块转渲染'
+      + (nextFocus ? '、焦点落下一段续写' : '') + ' bid=' + el.dataset.bid);
     if (el.blur) el.blur();
     setTimeout(() => mdCommitting.delete(el.dataset.bid), 0);
   }
@@ -116,8 +117,8 @@
     const kept = cl.lines.filter((_, i) => i !== cl.li);
     dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: kept.join('\n') }));
     mdCommitting.add(el.dataset.bid);
-    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
-    mdNote('md链 空项回车（via ' + via + '）→ 删空项行后提交、转渲染 bid=' + el.dataset.bid);
+    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid, next: true }));
+    mdNote('md链 空项回车（via ' + via + '）→ 删空项行后提交、转渲染、焦点落下一段 bid=' + el.dataset.bid);
     if (el.blur) el.blur();
     setTimeout(() => mdCommitting.delete(el.dataset.bid), 0);
   }
@@ -210,7 +211,7 @@
       return false;
     }
     ev.preventDefault();
-    if (route === 'commit') { mdCommit(el, via); return true; }
+    if (route === 'commit') { mdCommit(el, via, true); return true; }
     if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
     // next-item：Range 直插 <br> + 下一项目骨架（其后
     // 文本随之成新项正文），手动派发 input 经

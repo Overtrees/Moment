@@ -525,6 +525,7 @@ pub(super) fn op_merge(
     focus_req: &mut Signal<Option<(String, usize)>>,
     dom_set: &mut Signal<Option<(String, String, usize)>>,
     sel_block: &mut Signal<Option<String>>,
+    md_edit: &mut Signal<Option<String>>,
 ) {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
@@ -560,12 +561,36 @@ pub(super) fn op_merge(
                 prev.children = Some(kids);
                 html
             };
+            // 前块是 MD 源段（引用/标题/列表等预览态）时，
+            // 合并后须进源码编辑态落接缝——旧口径只回写
+            // DOM+落焦，存活块呈预览态无可编辑面，焦点落
+            // body、续打字全丢（混搭链审计 2026-12-08：
+            // 普通段退格并入引用实证）。
+            let prev_md = {
+                let prev = node_at(&d, prev_loc);
+                prev.block_type() == Some("paragraph")
+                    && crate::blocks::md_classify(&prev.plain_text()).is_some()
+            };
+            let merged_src = node_at(&d, prev_loc).plain_text();
             remove_cur(&mut d);
             doc.set(d);
             // 存活块 DOM 回写（编辑态审计 D1）：合并后模型是全文拼接，
             // 存活块的非受控 DOM 仍只有前半，不回写则后半从屏幕消失、
             // 且会被 autosync 以旧 DOM 覆盖落库造成永久丢字。
-            dom_set.set(Some((prev_id.clone(), merged_html, junction)));
+            if prev_md {
+                md_edit.set(Some(prev_id.clone()));
+                dom_set.set(Some((
+                    prev_id.clone(),
+                    super::render::md_source_painted_html(&merged_src),
+                    junction,
+                )));
+                diag::log(
+                    "EDIT",
+                    &format!("merge into md source {prev_id} junction={junction}"),
+                );
+            } else {
+                dom_set.set(Some((prev_id.clone(), merged_html, junction)));
+            }
             focus_req.set(Some((prev_id, junction)));
         }
         PrevKind::Atomic(ai) => {
