@@ -5,9 +5,12 @@
 //!   （标题/置顶/时间/纯文本）供列表与检索——导出保真由原样
 //!   JSON 保证，查询性能由索引列保证，两者不互相妥协。
 //! - 备份导入沿用原版语义：先完整解析校验，再单事务全量替换。
-//! - 检索用 FTS5 trigram，对中文做子串匹配（与现行子串检索
-//!   语义一致）；trigram 要求查询至少 3 个字符，短查询回退
-//!   LIKE 子串扫描。
+//! - 检索判定单源在 core::search（双形态 haystack：
+//!   spaced 字段空格拼接 ∪ plain 正文无分隔拼接，
+//!   fix_search_dual_unify 统一 D1–D3 分叉）；本层只
+//!   把双形态落索引做候选生成——≥3 字符 FTS5
+//!   trigram 短语、短查询 LIKE 双列扫描，候选再经
+//!   core 判定对原文复验，SQL 不自持命中口径。
 
 use std::collections::BTreeMap;
 use std::io::Write as _;
@@ -16,6 +19,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use moment_core::{BackupFile, Memo, Timestamp};
 use rusqlite::{params, Connection, OptionalExtension as _};
+
+/// 附件入店结局（store_attachment）：新存 /
+/// 去重复用既有 fid / 超大拒绝（库零改动）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoreAttachmentOutcome {
+    New(String),
+    Reused(String),
+    TooLarge,
+}
 
 pub struct Store {
     conn: Connection,
@@ -370,6 +382,15 @@ pub struct ReclaimStats {
     pub avatars_skipped: bool,
 }
 
+/// 搜索索引形态版本（meta `search_index_version`）：
+/// 1 = 双形态 haystack 索引（memos.search_text =
+/// spaced 小写形、memos.plain_text = plain 小写形、
+/// memos_fts 双列 spaced/plain）。无戳/旧戳 = 旧形
+/// 态（plain_text 原样大小写、FTS title/content 两
+/// 列），开库迁移重建（ensure_search_index）；只读
+/// 句柄不迁移，search 回退全扫 core 判定保正确。
+const SEARCH_INDEX_VERSION: u32 = 1;
+
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS memos (
     id_json    TEXT PRIMARY KEY,
@@ -379,6 +400,7 @@ CREATE TABLE IF NOT EXISTS memos (
     created_ms INTEGER,
     updated_ms INTEGER,
     plain_text TEXT NOT NULL,
+    search_text TEXT NOT NULL DEFAULT '',
     memo_json  TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS attachments (
@@ -390,7 +412,7 @@ CREATE TABLE IF NOT EXISTS meta (
     value TEXT NOT NULL
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS memos_fts USING fts5(
-    id UNINDEXED, title, content, tokenize='trigram'
+    id UNINDEXED, spaced, plain, tokenize='trigram'
 );
 ";
 
@@ -417,13 +439,146 @@ impl Store {
         Self::init(conn)
     }
 
-    fn init(conn: Connection) -> Result<Self> {
+    fn init(mut conn: Connection) -> Result<Self> {
         conn.execute_batch(SCHEMA)?;
+        // 搜索索引迁移（派生面，memo_json 为真值）：
+        // 失败不阻断开库（与 renormalize_on_open 同
+        // 纪律）——戳未升时 search 自动回退全扫 core
+        // 判定、结果仍正确，下次开库重试迁移；写路
+        // 径若因列缺失失败则如实上抛、不静默丢写。
+        let _ = Self::ensure_search_index(&mut conn);
         Ok(Store {
             conn,
             read_only: false,
             pending_merge: None,
         })
+    }
+
+    /// 索引落盘形态：haystack 小写形再把 NUL 换
+    /// U+FFFD——SQLite 文本函数（FTS/LIKE）遇 NUL
+    /// 截断，其后文本永不入候选（实测）；替换后候
+    /// 选超集恢复，含 NUL 的查询本身走 search 全
+    /// 扫回退，替换引入的假候选由 core 复验剔除。
+    fn index_form(text: &str) -> String {
+        if text.contains('\0') {
+            text.replace('\0', "\u{fffd}")
+        } else {
+            text.to_string()
+        }
+    }
+
+    fn table_columns(
+        conn: &Connection,
+        table: &str,
+    ) -> Result<Vec<String>> {
+        let mut stmt =
+            conn.prepare(&format!("PRAGMA table_info({table})"))?;
+        let rows =
+            stmt.query_map([], |r| r.get::<_, String>(1))?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    /// 搜索索引就绪判定：版本戳为现行才走 SQL 候
+    /// 选路；无戳/旧戳/读戳失败（只读旧库、迁移失
+    /// 败）一律回退全扫，不猜索引形态。
+    fn search_index_current(&self) -> bool {
+        matches!(
+            self.meta("search_index_version"),
+            Ok(Some(v)) if v == SEARCH_INDEX_VERSION.to_string()
+        )
+    }
+
+    /// 旧库搜索索引迁移：补 search_text 列、FTS 换
+    /// 双形态列、全行按 memo_json 重建双形态并升
+    /// 戳，单事务。坏行（memo_json 解析不过）以旧
+    /// title/plain_text 小写形占位——search 复验恒
+    /// 排除坏行，占位形态不影响命中真值，原文行不
+    /// 动。已是现行形态（戳 + 列形双确证）零写。
+    fn ensure_search_index(conn: &mut Connection) -> Result<()> {
+        let stamp: Option<String> = conn
+            .query_row(
+                "SELECT value FROM meta \
+                 WHERE key = 'search_index_version'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let memo_cols = Self::table_columns(conn, "memos")?;
+        let fts_cols = Self::table_columns(conn, "memos_fts")?;
+        let has_search_text =
+            memo_cols.iter().any(|c| c == "search_text");
+        let fts_current = fts_cols
+            == ["id".to_string(), "spaced".to_string(), "plain".to_string()];
+        if stamp.as_deref()
+            == Some(&SEARCH_INDEX_VERSION.to_string())
+            && has_search_text
+            && fts_current
+        {
+            return Ok(());
+        }
+        let tx = conn.transaction()?;
+        if !has_search_text {
+            tx.execute_batch(
+                "ALTER TABLE memos ADD COLUMN \
+                 search_text TEXT NOT NULL DEFAULT ''",
+            )?;
+        }
+        if fts_current {
+            tx.execute_batch("DELETE FROM memos_fts")?;
+        } else {
+            tx.execute_batch(
+                "DROP TABLE IF EXISTS memos_fts; \
+                 CREATE VIRTUAL TABLE memos_fts USING fts5(\
+                 id UNINDEXED, spaced, plain, \
+                 tokenize='trigram')",
+            )?;
+        }
+        let rows: Vec<(String, Option<String>, String, String)> = {
+            let mut stmt = tx.prepare(
+                "SELECT id_text, title, plain_text, memo_json \
+                 FROM memos",
+            )?;
+            let mapped = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            })?;
+            mapped.collect::<std::result::Result<_, _>>()?
+        };
+        for (id_text, title, old_plain, memo_json) in rows {
+            let haystack =
+                match serde_json::from_str::<Memo>(&memo_json) {
+                    Ok(memo) => moment_core::search_haystack(&memo),
+                    Err(_) => moment_core::SearchHaystack {
+                        spaced: title
+                            .unwrap_or_default()
+                            .to_lowercase(),
+                        plain: old_plain.to_lowercase(),
+                    },
+                };
+            let spaced = Self::index_form(&haystack.spaced);
+            let plain = Self::index_form(&haystack.plain);
+            tx.execute(
+                "UPDATE memos SET search_text = ?1, \
+                 plain_text = ?2 WHERE id_text = ?3",
+                params![spaced, plain, id_text],
+            )?;
+            tx.execute(
+                "INSERT INTO memos_fts (id, spaced, plain) \
+                 VALUES (?1, ?2, ?3)",
+                params![id_text, spaced, plain],
+            )?;
+        }
+        Self::set_meta_tx(
+            &tx,
+            "search_index_version",
+            &SEARCH_INDEX_VERSION.to_string(),
+        )?;
+        tx.commit()?;
+        Ok(())
     }
 
     /// 只读打开（原生自救 S4 专用）：以 SQLite
@@ -650,15 +805,24 @@ impl Store {
         // conn.execute 每条都重新 prepare 语句，语句缓存后复用。
         // FTS 不再逐条先 DELETE 再 INSERT（同实测）：trigram FTS5
         // 的逐行删除占了导入总耗时约八成（1000 篇 195ms→40ms）；
-        // 唯一调用方 import_backup 在同一事务里先全量清空
-        // memos_fts，故此处 FTS 必无该 id 的旧行，前置条件成立。
+        // 调用方或先全量清空 memos_fts（整库替换路）、或先删
+        // 该 id 行（upsert_memo_tx），此处 FTS 必无旧行，前置
+        // 条件成立。
+        // 搜索索引双形态（core::search_haystack 单源构造）：
+        // search_text = spaced 小写形、plain_text = plain 小
+        // 写形（旧形态 plain_text 存原样大小写正文，列义随
+        // SEARCH_INDEX_VERSION=1 改判、旧库开库迁移重建；
+        // 本列唯一消费方即 search 的 LIKE 候选路）。title 列
+        // 保留原样标题（索引外消费面不变）。
         let id_json = serde_json::to_string(&memo.id)?;
         let id_text = memo.id.to_string();
-        let plain = memo.plain_text();
+        let haystack = moment_core::search_haystack(memo);
+        let spaced = Self::index_form(&haystack.spaced);
+        let plain = Self::index_form(&haystack.plain);
         conn.prepare_cached(
             "INSERT OR REPLACE INTO memos
-             (id_json, id_text, title, pinned, created_ms, updated_ms, plain_text, memo_json)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             (id_json, id_text, title, pinned, created_ms, updated_ms, plain_text, search_text, memo_json)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         )?
         .execute(params![
             id_json,
@@ -668,16 +832,13 @@ impl Store {
             memo.created_at.to_millis(),
             memo.updated_at.to_millis(),
             plain,
+            spaced,
             serde_json::to_string(memo)?,
         ])?;
         conn.prepare_cached(
-            "INSERT INTO memos_fts (id, title, content) VALUES (?1, ?2, ?3)",
+            "INSERT INTO memos_fts (id, spaced, plain) VALUES (?1, ?2, ?3)",
         )?
-        .execute(params![
-            id_text,
-            memo.title.clone().unwrap_or_default(),
-            plain
-        ])?;
+        .execute(params![id_text, spaced, plain])?;
         Ok(())
     }
 
@@ -811,18 +972,18 @@ impl Store {
                 .meta("manifest_json")?
                 .and_then(|s| moment_core::manifest_parse_lenient(&s))
                 .unwrap_or_default();
-            let mime = manifest
+            // 既有条目整份保留只换名：mime 与去重
+            // 指纹（hash/size）同为条目真值，登记
+            // 新名不得顺手抹掉（E-8 口径扩至指纹）。
+            let mut entry = manifest
                 .attachments
                 .get(id)
-                .map(|m| m.mime.clone())
+                .cloned()
                 .unwrap_or_default();
-            manifest.attachments.insert(
-                id.to_string(),
-                moment_core::AttachmentMeta {
-                    name: name.to_string(),
-                    mime,
-                },
-            );
+            entry.name = name.to_string();
+            manifest
+                .attachments
+                .insert(id.to_string(), entry);
             Some(serde_json::to_string(&manifest)?)
         } else {
             None
@@ -847,6 +1008,99 @@ impl Store {
         }
         tx.commit()?;
         Ok(())
+    }
+
+    /// 附件入店漏斗（ios_sync 双端同规）：策略判
+    /// 定单源 core::attach——超大拒绝（>12MiB，
+    /// 库零改动）→ 内容去重（同 hash/size/name/
+    /// type 候选回读逐字节复核，相等复用既有
+    /// fid 并回填指纹）→ 新存字节 + manifest 登
+    /// 记 {name, type, hash, size} 同事务。原生新
+    /// 增入口（选图/选片/文件/粘贴/图库/背景）恒
+    /// 经本漏斗；put_attachment 直写面保留给导
+    /// 入/桥种子等既有 fid 落位路（导入不设门，
+    /// 批一口径）。name/mime 可空（粘贴图无名无
+    /// 型，去重键即空名空型同字节复用，与 Web
+    /// 粘贴路 name/mime 由 File 给出的形态差异在
+    /// 呈现标签面、不扩散到字节面）。
+    pub fn store_attachment(
+        &self,
+        new_id: &str,
+        data: &[u8],
+        name: &str,
+        mime: &str,
+    ) -> Result<StoreAttachmentOutcome> {
+        use moment_core::attach;
+        if attach::is_too_large(data.len()) {
+            return Ok(StoreAttachmentOutcome::TooLarge);
+        }
+        let hash = attach::content_hash(data);
+        let mut manifest = self
+            .meta("manifest_json")?
+            .and_then(|s| {
+                moment_core::manifest_parse_lenient(&s)
+            })
+            .unwrap_or_default();
+        for cand in attach::dedup_candidates(
+            &manifest.attachments,
+            name,
+            mime,
+            &hash,
+            data.len(),
+        ) {
+            // 逐字节复核：哈希只作索引，碰撞或清
+            // 单/字节漂移（候选字节已回收/被换）
+            // 时不等即跳过、照常新存。
+            let hit = self
+                .attachment_data(&cand)?
+                .map(|old| old == data)
+                .unwrap_or(false);
+            if hit {
+                if let Some(e) =
+                    manifest.attachments.get_mut(&cand)
+                {
+                    e.hash = hash.clone();
+                    e.size = data.len() as u64;
+                }
+                let manifest_json =
+                    serde_json::to_string(&manifest)?;
+                self.conn.execute(
+                    "INSERT OR REPLACE INTO meta \
+                     (key, value) VALUES \
+                     ('manifest_json', ?1)",
+                    params![manifest_json],
+                )?;
+                return Ok(
+                    StoreAttachmentOutcome::Reused(cand),
+                );
+            }
+        }
+        manifest.attachments.insert(
+            new_id.to_string(),
+            moment_core::AttachmentMeta {
+                name: name.to_string(),
+                mime: mime.to_string(),
+                hash,
+                size: data.len() as u64,
+            },
+        );
+        let manifest_json = serde_json::to_string(&manifest)?;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO attachments (id, data) \
+             VALUES (?1, ?2) ON CONFLICT(id) DO \
+             UPDATE SET data = excluded.data",
+            params![new_id, data],
+        )?;
+        tx.execute(
+            "INSERT OR REPLACE INTO meta (key, value) \
+             VALUES ('manifest_json', ?1)",
+            params![manifest_json],
+        )?;
+        tx.commit()?;
+        Ok(StoreAttachmentOutcome::New(
+            new_id.to_string(),
+        ))
     }
 
     /// 附件清单中的文件名表（fid → name）：图片页标题
@@ -1020,66 +1274,95 @@ impl Store {
         self.set_meta("avatars_json", &json)
     }
 
-    /// 子串检索（标题 + 正文）：≥3 字符走 FTS5 trigram 短语
-    /// 查询；更短的查询 FTS 索引不了，回退 LIKE 扫描。返回
-    /// 命中的备忘 id（文本形），顺序同列表（pinned DESC,
-    /// updated_ms DESC，与 list_memos 同序），且不含待删项
-    /// （deletedAt 在位）与解析不过的坏行——与导出/规范域
-    /// 同一活库口径（C3-7：旧 FTS 分支无 ORDER BY、两分支
-    /// 均不排除待删，只靠 iOS 上层按 memos 序过滤兜底，
-    /// 本函数契约本身违例；现于存储单点收口，上层兜底
-    /// 保留为纵深）。
+    /// 子串检索：命中判定单源在 core::search（双形
+    /// 态 haystack 精确并集，D1 跨段/D2 跨字段带空
+    /// 格/D3 meta 全命中，fix_search_dual_unify）；
+    /// 本函数只做候选生成 + core 复验——SQL 候选须
+    /// 为真命中的超集，假候选（索引 NUL 替换形等）
+    /// 由复验剔除。候选路：
+    /// - 索引现行且查询 ≥3 字符：FTS5 trigram 短语
+    ///   （spaced/plain 双列任一含短语即候选；短语
+    ///   子串语义经本地 SQLite 实测含空格/标点/
+    ///   %/_/# 字面）；
+    /// - 索引现行且查询 <3 字符：LIKE 双列扫描
+    ///   （search_text/plain_text 均存小写形、查询
+    ///   同规范化，Unicode 大小写对不漏）；
+    /// - 索引非现行（只读旧库/迁移失败）或查询含
+    ///   NUL（FTS 短语遇 NUL 报错、LIKE 遇 NUL 截
+    ///   断，实测）：全表有序扫描，core 判定定真值。
+    /// 返回命中的备忘 id（文本形），顺序同列表
+    /// （pinned DESC, updated_ms DESC，与 list_memos
+    /// 同序），不含待删项（deletedAt 在位）与解析
+    /// 不过的坏行（C3-7 收口口径不变）。空查询回空
+    /// 集是本列表 API 契约（core 判定层空查询恒命
+    /// 中供 Web 列表过滤，两面不混）。
     pub fn search(&self, query: &str) -> Result<Vec<String>> {
-        let q = query.trim();
+        let q = moment_core::normalize_search_query(query);
         if q.is_empty() {
             return Ok(Vec::new());
         }
-        // 两分支同形产出 (id_text, memo_json)：FTS 分支经
-        // JOIN 回 memos 取列表序与原文判待删，LIKE 分支
-        // 本就在 memos 上。待删判定走模型解析（无 deleted
-        // 列、不用 json_extract 的方言面），解析量只随命
-        // 中数走。
-        let hits: Vec<(String, String)> = if q.chars().count() >= 3 {
-            let phrase = format!("\"{}\"", q.replace('"', "\"\""));
-            let mut stmt = self.conn.prepare(
-                "SELECT m.id_text, m.memo_json FROM memos_fts \
-                 JOIN memos m ON m.id_text = memos_fts.id \
-                 WHERE memos_fts MATCH ?1 \
-                 ORDER BY m.pinned DESC, m.updated_ms DESC",
-            )?;
-            let rows = stmt.query_map(params![phrase], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })?;
-            rows.collect::<std::result::Result<_, _>>()?
-        } else {
-            // LIKE 通配符转义（AUD-A-02）：q 含 %/_ 时
-            // 未转义会把通配当字面外命中（% 匹配全库、
-            // _ 单字通配），与 Web contains 字面口径分
-            // 叉。转义符本身先转义，再转 %/_，模式以
-            // ESCAPE '\' 求值——三者缺一不可（漏转 \
-            // 时 \% 会被读成转义的 %）。
-            let escaped = q
-                .replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_");
-            let like = format!("%{escaped}%");
-            let mut stmt = self.conn.prepare(
-                "SELECT id_text, memo_json FROM memos
-                 WHERE title LIKE ?1 ESCAPE '\\'
-                    OR plain_text LIKE ?1 ESCAPE '\\'
-                 ORDER BY pinned DESC, updated_ms DESC",
-            )?;
-            let rows = stmt.query_map(params![like], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })?;
-            rows.collect::<std::result::Result<_, _>>()?
-        };
+        // 三候选路同形产出 (id_text, memo_json)：FTS
+        // 分支经 JOIN 回 memos 取列表序与原文，LIKE/
+        // 全扫分支本就在 memos 上。复验解析量只随候
+        // 选数走（全扫回退路随全库走、仅索引非现行
+        // 或 NUL 查询时付）。
+        let hits: Vec<(String, String)> =
+            if q.contains('\0') || !self.search_index_current() {
+                let mut stmt = self.conn.prepare(
+                    "SELECT id_text, memo_json FROM memos \
+                     ORDER BY pinned DESC, updated_ms DESC",
+                )?;
+                let rows = stmt.query_map([], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?;
+                rows.collect::<std::result::Result<_, _>>()?
+            } else if q.chars().count() >= 3 {
+                let phrase =
+                    format!("\"{}\"", q.replace('"', "\"\""));
+                let mut stmt = self.conn.prepare(
+                    "SELECT m.id_text, m.memo_json FROM memos_fts \
+                     JOIN memos m ON m.id_text = memos_fts.id \
+                     WHERE memos_fts MATCH ?1 \
+                     ORDER BY m.pinned DESC, m.updated_ms DESC",
+                )?;
+                let rows = stmt.query_map(params![phrase], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?;
+                rows.collect::<std::result::Result<_, _>>()?
+            } else {
+                // LIKE 通配符转义（AUD-A-02）：q 含 %/_
+                // 时未转义会把通配当字面外命中（% 匹配
+                // 全库、_ 单字通配），与 core contains
+                // 字面口径分叉。转义符本身先转义，再转
+                // %/_，模式以 ESCAPE '\' 求值——三者缺
+                // 一不可（漏转 \ 时 \% 会被读成转义的
+                // %）。双列同查：spaced-only 的短命中
+                // （meta 词两字形 D3 短式）只在
+                // search_text，plain-only 的跨段短命中
+                // 只在 plain_text。
+                let escaped = q
+                    .replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_");
+                let like = format!("%{escaped}%");
+                let mut stmt = self.conn.prepare(
+                    "SELECT id_text, memo_json FROM memos
+                     WHERE search_text LIKE ?1 ESCAPE '\\'
+                        OR plain_text LIKE ?1 ESCAPE '\\'
+                     ORDER BY pinned DESC, updated_ms DESC",
+                )?;
+                let rows = stmt.query_map(params![like], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?;
+                rows.collect::<std::result::Result<_, _>>()?
+            };
         Ok(hits
             .into_iter()
             .filter(|(_, json)| {
                 matches!(
                     serde_json::from_str::<Memo>(json),
                     Ok(m) if m.deleted_at.is_none()
+                        && moment_core::search_matches(&m, &q)
                 )
             })
             .map(|(id, _)| id)
@@ -1961,8 +2244,7 @@ mod avatar_tests {
             "big".to_string(),
             moment_core::AttachmentMeta {
                 name: "big.bin".to_string(),
-                mime: "application/octet-stream".to_string(),
-            },
+                mime: "application/octet-stream".to_string(), ..Default::default() },
         );
         let manifest = moment_core::Manifest {
             version: 1,
@@ -3019,6 +3301,83 @@ mod audit_full_tests {
         assert_eq!(m2.attachments["att1"].name, "new.png");
     }
 
+    /// ios_sync 入店漏斗：超大拒绝零改动、恰界
+    /// 接受、同键同字节复用、异名各存、存量无
+    /// 指纹候选回读复核 + 回填、候选字节漂移
+    /// 不误复用（负对照）。
+    #[test]
+    fn store_attachment_cap_dedup_and_backfill() {
+        use moment_core::attach::MAX_ATTACHMENT_BYTES;
+        let store = Store::open_in_memory().unwrap();
+        let big = vec![7u8; MAX_ATTACHMENT_BYTES + 1];
+        assert_eq!(
+            store
+                .store_attachment("big", &big, "b.bin", "")
+                .unwrap(),
+            StoreAttachmentOutcome::TooLarge
+        );
+        assert_eq!(store.attachment_count().unwrap(), 0);
+        let exact = vec![7u8; MAX_ATTACHMENT_BYTES];
+        assert_eq!(
+            store
+                .store_attachment("exact", &exact, "e.bin", "")
+                .unwrap(),
+            StoreAttachmentOutcome::New("exact".into())
+        );
+        // 同 (name,type,字节) 复用既有 fid、不新增行。
+        assert_eq!(
+            store
+                .store_attachment("a1", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a1".into())
+        );
+        assert_eq!(
+            store
+                .store_attachment("a2", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::Reused("a1".into())
+        );
+        // 异名同字节各存（呈现标签口径）。
+        assert_eq!(
+            store
+                .store_attachment("a3", b"hello", "b.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a3".into())
+        );
+        // 同名异字节新存。
+        assert_eq!(
+            store
+                .store_attachment("a4", b"world", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a4".into())
+        );
+        // 存量无指纹条目：直写落位后同键同字节
+        // 回读复核复用并回填 hash/size。
+        store
+            .put_attachment("legacy", b"old-bytes", Some("l.txt"))
+            .unwrap();
+        assert_eq!(
+            store
+                .store_attachment("l2", b"old-bytes", "l.txt", "")
+                .unwrap(),
+            StoreAttachmentOutcome::Reused("legacy".into())
+        );
+        let raw = store.get_meta("manifest_json").unwrap().unwrap();
+        let m = moment_core::manifest_parse_lenient(&raw).unwrap();
+        assert!(!m.attachments["legacy"].hash.is_empty());
+        assert_eq!(m.attachments["legacy"].size, 9);
+        assert!(!m.attachments["a1"].hash.is_empty());
+        // 负对照：候选字节被换（清单指纹与字节
+        // 漂移）时不误复用、照常新存。
+        store.put_attachment("a1", b"tampered", None).unwrap();
+        assert_eq!(
+            store
+                .store_attachment("a5", b"hello", "a.txt", "text/plain")
+                .unwrap(),
+            StoreAttachmentOutcome::New("a5".into())
+        );
+    }
+
     /// E-9：换库同事务清旧库隔离原文，新库导出
     /// 不再随包外流旧隔离。
     #[test]
@@ -3694,8 +4053,10 @@ mod hashtag_search_tests {
 
     /// 标签值搜索映射（2026-12-04 hashtag 恢复线
     /// 实测坐实并锁）：标签以纯文本 #值 存在于正文，
-    /// FTS 内容即 plain_text（含 # 原文）——带 # 查
-    /// 询经 trigram 逐字三元组只命中真带标签的篇，
+    /// 双形态 haystack 均含 # 原文（判定单源
+    /// core::search，2026-12-08 双路统一后 FTS 双列
+    /// spaced/plain 候选 + core 复验）——带 # 查询
+    /// 只命中真带标签的篇，
     /// 不带 # 查询按值子串命中全部含值篇。两输入形
     /// 态都命中目标篇、无关篇与纯提及篇不被 # 查询
     /// 误命中（负对照），编辑改标签后旧值即时零命
@@ -3739,5 +4100,251 @@ mod hashtag_search_tests {
         assert_eq!(store.search("#标签").unwrap(), vec!["tag-a".to_string()]);
         assert_eq!(store.search("#新标签").unwrap(), vec!["mid-a".to_string()]);
         assert_eq!(store.search("新标签").unwrap(), vec!["mid-a".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod search_dual_unify_tests {
+    use super::*;
+
+    fn memo(
+        id: &str,
+        title: &str,
+        updated: &str,
+        pinned: bool,
+        deleted: bool,
+        doc: serde_json::Value,
+    ) -> Memo {
+        let mut v = serde_json::json!({
+            "id": id, "title": title, "pinned": pinned,
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": updated, "doc": doc,
+        });
+        if deleted {
+            v["deletedAt"] = serde_json::json!(1767225600000i64);
+        }
+        serde_json::from_value(v).unwrap()
+    }
+
+    fn para(id: &str, text: &str) -> serde_json::Value {
+        serde_json::json!({
+            "id": id, "type": "paragraph",
+            "children": [{ "text": text }],
+        })
+    }
+
+    /// 双路一致契约（fix_search_dual_unify）：同一夹
+    /// 具集上，storage search（SQL 候选 + core 复
+    /// 验）与 core search_matches 直判（Web 消费面
+    /// 同谓词）逐查询同集同序——候选超集不变式由
+    /// 本表锁，任一候选路漏检（FTS/LIKE/全扫回退）
+    /// 即红。夹具与 probe_search_hits 同源形态
+    /// （D1 跨段/D2 跨字段/D3 meta/待删/大小写/通
+    /// 配字面），另加 Unicode 大小写与 NUL 两面。
+    /// 显式期望值先行（行为锁），派生对照随后
+    /// （双路恒等锁），不以派生值冒充期望。
+    #[test]
+    fn storage_search_matches_core_predicate() {
+        // 列表序 = pinned DESC, updated_ms DESC，下
+        // 表即期望序（待删篇置顶+最新仍排除）。
+        let memos = vec![
+            memo("pin", "置顶命中篇", "2026-01-02T00:00:00.000Z", true, false,
+                 serde_json::json!([para("p1", "松针泉在置顶正文")])),
+            memo("del", "待删命中篇", "2026-01-09T00:00:00.000Z", true, true,
+                 serde_json::json!([para("p2", "松针泉在待删正文")])),
+            memo("title", "松针泉标题篇", "2026-01-08T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p3", "无针正文甲")])),
+            memo("body", "正文命中篇", "2026-01-07T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p4", "山间松针泉水清")])),
+            memo("crosspara", "跨段篇", "2026-01-06T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p5", "段尾松针"), para("p6", "泉水潺潺")])),
+            memo("crossfield", "跨界甲", "2026-01-05T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p7", "乙丙丁戊")])),
+            memo("linkmeta", "链接卡篇", "2026-01-04T00:00:00.000Z", false, false,
+                 serde_json::json!([
+                     { "id": "c1", "type": "link-card",
+                       "url": "https://example.com/x",
+                       "meta": { "title": "卡片针词标题", "source": "Example" },
+                       "children": [{ "text": "" }] },
+                     para("p8", "普通正文"),
+                 ])),
+            memo("case", "大小写篇", "2026-01-03T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p9", "AlphaNeedle Émile 100% a_b #标签甲")])),
+            memo("nul", "空字符篇", "2026-01-01T12:00:00.000Z", false, false,
+                 serde_json::json!([para("p10", "前\0后针词")])),
+            memo("plain", "无关篇", "2026-01-01T00:00:00.000Z", false, false,
+                 serde_json::json!([para("p11", "完全无关的内容")])),
+        ];
+        let mut store = Store::open_in_memory().unwrap();
+        for m in &memos {
+            store.upsert_memo(m).unwrap();
+        }
+        let ids = |v: &[&str]| -> Vec<String> {
+            v.iter().map(|s| s.to_string()).collect()
+        };
+        // D1：跨段短语双路同命中（旧 Web 漏检面）。
+        assert_eq!(
+            store.search("松针泉").unwrap(),
+            ids(&["pin", "title", "body", "crosspara"]));
+        // D2：跨字段带空格双路同命中（旧存储漏检
+        // 面）；无空格跨字段仍不命中（不发明邻接）。
+        assert_eq!(store.search("甲 乙").unwrap(), ids(&["crossfield"]));
+        assert!(store.search("甲乙").unwrap().is_empty());
+        // D3：meta.title 双路同命中（旧存储漏检
+        // 面）；两字短式走 LIKE 双列同命中。
+        assert_eq!(store.search("卡片针词").unwrap(), ids(&["linkmeta"]));
+        assert_eq!(store.search("卡片").unwrap(), ids(&["linkmeta"]));
+        // 空查询：存储列表 API 契约回空集（core 判
+        // 定层恒命中，两面分工见 search 头注）。
+        assert!(store.search("").unwrap().is_empty());
+        assert!(store.search("   ").unwrap().is_empty());
+
+        let queries = [
+            "松针泉", "松针", "泉", " 松针泉 ", "待删命中",
+            "甲 乙", "甲乙", "卡片针词", "卡片", "针词",
+            "alphaneedle", "ALPHANEEDLE", "needle",
+            "alpha needle", "émile", "ÉMILE", "ém",
+            "100%", "%", "a_b", "_", "#标签甲", "标签甲",
+            "后针词", "前\0后", "\0", "不存在的词组qxq",
+            "example.com", "普通正文", "置顶",
+        ];
+        // 期望序基表（pinned→updated 降序，del 在
+        // 位但恒排除）。
+        let ordered: Vec<&Memo> = vec![
+            &memos[0], &memos[1], &memos[2], &memos[3],
+            &memos[4], &memos[5], &memos[6], &memos[7],
+            &memos[8], &memos[9],
+        ];
+        for q in queries {
+            let expected: Vec<String> = ordered
+                .iter()
+                .filter(|m| {
+                    m.deleted_at.is_none()
+                        && moment_core::search_matches(m, q)
+                })
+                .map(|m| m.id.to_string())
+                .collect();
+            assert_eq!(
+                store.search(q).unwrap(),
+                expected,
+                "双路分叉 q={q:?}"
+            );
+        }
+    }
+
+    /// 旧库迁移 + 只读回退：旧形态库（plain_text
+    /// 原样、FTS title/content、无版本戳，形态逐字
+    /// 按统一前 SCHEMA）——只读打开不迁移、search
+    /// 全扫回退仍双路一致（D2/D3 命中）；可写打开
+    /// 迁移重建双形态索引并升戳，重开幂等、命中
+    /// 不变，memo_json 原文不动。
+    #[test]
+    fn legacy_index_migrates_and_readonly_falls_back() {
+        let dir = std::env::temp_dir().join(format!(
+            "moment-search-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("legacy.db");
+        let crossfield = memo(
+            "crossfield", "跨界甲", "2026-01-05T00:00:00.000Z",
+            false, false,
+            serde_json::json!([para("p1", "乙丙丁戊")]));
+        let linkmeta = memo(
+            "linkmeta", "链接卡篇", "2026-01-04T00:00:00.000Z",
+            false, false,
+            serde_json::json!([
+                { "id": "c1", "type": "link-card",
+                  "url": "https://example.com/x",
+                  "meta": { "title": "卡片针词标题" },
+                  "children": [{ "text": "" }] },
+                para("p2", "普通正文"),
+            ]));
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE memos (
+                    id_json TEXT PRIMARY KEY, id_text TEXT NOT NULL,
+                    title TEXT, pinned INTEGER NOT NULL DEFAULT 0,
+                    created_ms INTEGER, updated_ms INTEGER,
+                    plain_text TEXT NOT NULL, memo_json TEXT NOT NULL);
+                 CREATE TABLE attachments (
+                    id TEXT PRIMARY KEY, data BLOB NOT NULL);
+                 CREATE TABLE meta (
+                    key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                 CREATE VIRTUAL TABLE memos_fts USING fts5(
+                    id UNINDEXED, title, content,
+                    tokenize='trigram');",
+            )
+            .unwrap();
+            for (m, plain) in [
+                (&crossfield, "乙丙丁戊"),
+                (&linkmeta, "普通正文"),
+            ] {
+                conn.execute(
+                    "INSERT INTO memos (id_json, id_text, title, \
+                     pinned, created_ms, updated_ms, plain_text, \
+                     memo_json) VALUES (?1, ?2, ?3, 0, 1, ?4, ?5, ?6)",
+                    params![
+                        serde_json::to_string(&m.id).unwrap(),
+                        m.id.to_string(),
+                        m.title,
+                        m.updated_at.to_millis(),
+                        plain,
+                        serde_json::to_string(m).unwrap(),
+                    ],
+                )
+                .unwrap();
+                conn.execute(
+                    "INSERT INTO memos_fts (id, title, content) \
+                     VALUES (?1, ?2, ?3)",
+                    params![
+                        m.id.to_string(),
+                        m.title.clone().unwrap_or_default(),
+                        plain,
+                    ],
+                )
+                .unwrap();
+            }
+        }
+        // 只读：不迁移（无戳），全扫回退保 D2/D3。
+        let ro = Store::open_readonly(&path).unwrap();
+        assert_eq!(
+            ro.search("甲 乙").unwrap(),
+            vec!["crossfield".to_string()]);
+        assert_eq!(
+            ro.search("卡片针词").unwrap(),
+            vec!["linkmeta".to_string()]);
+        assert_eq!(
+            ro.search("卡片").unwrap(),
+            vec!["linkmeta".to_string()]);
+        drop(ro);
+        // 可写：迁移升戳 + 双形态列就绪，命中不变。
+        let store = Store::open(&path).unwrap();
+        assert_eq!(
+            store.meta("search_index_version").unwrap().as_deref(),
+            Some("1"));
+        let spaced: String = store
+            .conn
+            .query_row(
+                "SELECT search_text FROM memos \
+                 WHERE id_text = 'linkmeta'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(spaced.contains("卡片针词标题"), "{spaced}");
+        assert_eq!(
+            store.search("甲 乙").unwrap(),
+            vec!["crossfield".to_string()]);
+        assert_eq!(
+            store.search("卡片针词").unwrap(),
+            vec!["linkmeta".to_string()]);
+        drop(store);
+        // 重开幂等：戳在位零重建、命中仍同。
+        let store = Store::open(&path).unwrap();
+        assert_eq!(
+            store.search("甲 乙").unwrap(),
+            vec!["crossfield".to_string()]);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

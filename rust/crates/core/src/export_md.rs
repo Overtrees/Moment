@@ -62,14 +62,25 @@
 //!   `attrs.calloutType`，白名单归一同双端旧口径）。
 //! - 空文本标记段不出包裹对（iOS 口径）；Web 旧
 //!   列表折回对空粗体出 `****`，归一不出。
+//! - 已落件复用（Phase 3b A6 导出可达 5 件）：
+//!   包裹对 `md_wrap_marks`、引用逐行
+//!   `md_quote_lines`、拼装尾规 `join_md_document`、
+//!   video URL 门 `safe_http_only_url` 直接消费
+//!   core 已落单源，本模块不另持副本；ZIP 写出
+//!   `build_zip` 与 MD 拼装无关、不碰。
 
 use std::collections::HashMap;
 
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::export_text::{md_alt, md_fence, md_heading_escape, md_link_text, md_url};
-use crate::inline_html::{safe_image_url, split_highlight};
+use crate::export_text::{
+    join_md_document, md_alt, md_fence, md_heading_escape,
+    md_link_text, md_quote_lines, md_url, md_wrap_marks,
+};
+use crate::inline_html::{
+    safe_http_only_url, safe_image_url, split_highlight,
+};
 use crate::mathml::{split_math, MathSegment};
 
 /// 导出文件表条目（平台解析附件字节后注入：
@@ -151,12 +162,7 @@ pub fn memo_to_markdown(
     if !esc.is_empty() {
         blocks.insert(0, format!("# {esc}"));
     }
-    let mut out = blocks.join("\n\n");
-    while out.ends_with([' ', '\n', '\t', '\r']) {
-        out.pop();
-    }
-    out.push('\n');
-    out
+    join_md_document(&blocks)
 }
 
 /// 单个附件的 Markdown 图片式（有文件出
@@ -247,7 +253,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
                 block_inline_md(node)
             )
         }
-        "quote" => quote_lines(&block_inline_md(node)),
+        "quote" => md_quote_lines(&block_inline_md(node)),
         "divider" => "---".to_string(),
         "decorative_divider" => match attr_str(node, "text") {
             Some(t) if !t.is_empty() => format!("---{t}---"),
@@ -303,7 +309,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             let variant = callout_variant(node).to_uppercase();
             format!(
                 "> [!{variant}]\n{}",
-                quote_lines(&block_inline_md(node))
+                md_quote_lines(&block_inline_md(node))
             )
         }
         // paragraph（含存 MD 源码的段）/未知块：行内
@@ -327,13 +333,6 @@ fn heading_level(node: &Value) -> i64 {
     } else {
         lv
     }
-}
-
-fn quote_lines(body: &str) -> String {
-    body.split('\n')
-        .map(|l| format!("> {l}"))
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// callout 变体归一（白名单外/缺失落 note）。
@@ -410,22 +409,21 @@ fn att_name(node: &Value, ctx: &Ctx) -> String {
 fn video_md(node: &Value, ctx: &Ctx) -> String {
     let fid = file_id(node);
     let file = fid.and_then(|id| ctx.files.get(id));
-    let url = top_str(node, "url")
+    let raw_url = top_str(node, "url")
         .or_else(|| attr_str(node, "url"))
         .or_else(|| attr_str(node, "src"))
-        .unwrap_or("")
-        .trim();
-    if file.is_none()
-        && (url.starts_with("http://")
-            || url.starts_with("https://"))
-    {
+        .unwrap_or("");
+    // URL 门走已落 core safe_http_only_url（A6）：
+    // trim + 大小写不敏感 http(s) + 混淆串拒绝。
+    let url = safe_http_only_url(raw_url);
+    if file.is_none() && !url.is_empty() {
         let label = top_str(node, "name")
             .filter(|s| !s.is_empty())
-            .unwrap_or(url)
+            .unwrap_or(&url)
             .replace('\\', "\\\\")
             .replace('[', "\\[")
             .replace(']', "\\]");
-        format!("[{}]({})", label, md_url(url))
+        format!("[{}]({})", label, md_url(&url))
     } else {
         format!("📎 {}", att_name(node, ctx))
     }
@@ -637,7 +635,18 @@ fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
                     } else {
                         s
                     };
-                    let wrapped = wrap_marks(node, &body);
+                    let mark = |k: &str| {
+                        node.get(k)
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false)
+                    };
+                    let wrapped = md_wrap_marks(
+                        &body,
+                        mark("bold"),
+                        mark("italic"),
+                        mark("strikethrough"),
+                        mark("code"),
+                    );
                     if hi {
                         out.push_str("==");
                         out.push_str(&wrapped);
@@ -649,49 +658,6 @@ fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
             }
         }
     }
-}
-
-/// 标记折字面的规范包裹对（顺序 粗→斜→删→码，
-/// 闭序镜像；下划线无字面包裹对、折纯文本；
-/// 空文本不出包裹对）。
-fn wrap_marks(node: &Value, text: &str) -> String {
-    if text.is_empty() {
-        return String::new();
-    }
-    let mark = |k: &str| {
-        node.get(k).and_then(Value::as_bool).unwrap_or(false)
-    };
-    let mut open = String::new();
-    let mut close = String::new();
-    if mark("bold") {
-        open.push_str("**");
-        close.insert_str(0, "**");
-    }
-    if mark("italic") {
-        open.push('*');
-        close.insert_str(0, "*");
-    }
-    if mark("strikethrough") {
-        open.push_str("~~");
-        close.insert_str(0, "~~");
-    }
-    if mark("code") {
-        if text.contains('`') {
-            let pad = text.starts_with(['`', ' '])
-                || text.ends_with(['`', ' ']);
-            if pad {
-                open.push_str("`` ");
-                close.insert_str(0, " ``");
-            } else {
-                open.push_str("``");
-                close.insert_str(0, "``");
-            }
-        } else {
-            open.push('`');
-            close.insert_str(0, "`");
-        }
-    }
-    format!("{open}{text}{close}")
 }
 
 #[cfg(test)]

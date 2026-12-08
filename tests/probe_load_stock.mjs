@@ -4,6 +4,7 @@
 // 形值（数字 id / 毫秒数值时间戳）时，新构建启动落
 // 用法：node probe_load_stock.mjs [distDir]
 import { webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,9 +20,11 @@ const FIXTURE = fs.readFileSync(path.join(root, 'fixtures', 'stock_oldform_persi
 const MANIFEST = '{"version":1,"attachments":{}}';
 const PORT = 8159;
 const BASE = `http://localhost:${PORT}/`;
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // MIGRATE 摘要现行键集（core::migrate summary() 口径，
@@ -196,5 +199,5 @@ ok('boot2 moment_panic_v1 为空', !(await page.evaluate(() => localStorage.getI
 
 await ctx.close();
 server.close();
-L(fails === 0 ? 'ALL PASS' : `FAILED ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILED ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

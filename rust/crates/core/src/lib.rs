@@ -2,6 +2,7 @@
 //! 阶段 1 目标只有一个——独立读写现有笔记数据且往返无损，
 //! 格式逐字节沿用现网块 JSON + ZIP 备份，不新造格式。
 
+pub mod attach;
 pub mod backup;
 pub mod base64;
 pub mod backup_zip;
@@ -21,8 +22,11 @@ pub mod model;
 pub mod preview;
 pub mod recycle;
 pub mod save_gen;
+pub mod search;
 pub mod slash_spec;
 pub mod text_rules;
+pub mod wiki;
+pub mod weather;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
@@ -44,16 +48,19 @@ pub use migrate::{
 pub use inline_editor::{
     editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
 };
-pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_url, safe_image_url, split_highlight};
+pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_only_url, safe_http_url, safe_image_url, split_highlight};
 pub use md::{
-    looks_like_markdown, md_classify, md_is_block_preview, parse_md_document,
+    looks_like_markdown, md_classify, md_is_block_preview, md_toggle_task, parse_md_document,
     parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
-    MdParseOutcome,
+    MdParseOutcome, MdTaskToggle,
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
 };
 pub use save_gen::{SaveGenMachine, SaveTicket, SubmitDecision, SubmitOutcome};
+pub use search::{
+    normalize_search_query, search_haystack, search_matches, SearchHaystack,
+};
 pub use slash_spec::{
     slash_source_spec, slash_spec, SlashSourceSpec, SlashSpec, SLASH_SOURCE_SPECS, SLASH_SPECS,
 };
@@ -66,8 +73,9 @@ pub use export_md::{
     ExportMdFile, ExportMdLabels, EXPORT_MD_CARD_TYPES,
 };
 pub use export_text::{
-    dedupe_filenames, export_filename, md_alt, md_fence,
-    md_heading_escape, md_link_text, md_url, merged_markdown,
+    dedupe_filenames, export_filename, join_md_document, md_alt,
+    md_fence, md_heading_escape, md_link_text, md_quote_lines,
+    md_url, md_wrap_marks, merged_markdown,
 };
 pub use export_html::{
     export_callout_html, export_code_block_html,
@@ -83,3 +91,8 @@ pub use preview::{
     tag_spans_utf16,
 };
 pub use text_rules::{att_is_image, slash_hl_parts};
+pub use wiki::{
+    wiki_backlink_ids, wiki_backlink_key, wiki_nav_match_id,
+    wiki_nav_requested, wiki_source_fingerprint, wiki_source_text,
+    wiki_targets, wiki_targets_of_source, wiki_title_key,
+};

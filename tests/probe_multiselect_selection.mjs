@@ -6,12 +6,15 @@
 //  · 负对照（双引擎共用）：编辑页正文双击选词必须仍能选出——
 // 用法：node tests/probe_multiselect_selection.mjs [baseURL] [webkit|chromium|both]
 import { chromium, webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 const url = process.argv[2] || 'http://localhost:8096/';
 const engine = process.argv[3] || 'both';
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ROW = '.swipe-wrapper:has(.swipe-actions)';
@@ -222,5 +225,5 @@ async function runChromium() {
 
 if (engine === 'webkit' || engine === 'both') await runWebKit();
 if (engine === 'chromium' || engine === 'both') await runChromium();
-L(fails === 0 ? 'MULTISELECT-SELECTION ALL PASS' : `MULTISELECT-SELECTION ${fails} FAIL`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'MULTISELECT-SELECTION ALL PASS' : `MULTISELECT-SELECTION ${chk.fails} FAIL`);
+process.exit(chk.fails === 0 ? 0 : 1);

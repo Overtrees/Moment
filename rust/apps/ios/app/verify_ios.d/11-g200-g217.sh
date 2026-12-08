@@ -119,15 +119,15 @@ else
 fi
 
 echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
-# WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、合成走composeCity、
-# 三级来源标记齐、末位回 IP。
+# WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、解析/合成走
+# core weatherParseQweatherGeo（A6 下沉）、三级来源标记齐、末位回 IP。
 WD201RES="$(awk '/private func resolveCity/,/^    }$/' "$WEATHER")"
 WD201GEO=$(printf '%s' "$WD201RES" | grep -n 'geo/v2/city/lookup' | head -1 | cut -d: -f1)
 WD201GC=$(printf '%s' "$WD201RES" | grep -n 'await geocoderCity' | head -1 | cut -d: -f1)
-if census @t WD201RES "$WD201RES" 'Self.composeCity(adm2:' P 'return (city, "geoapi")' P \
+if census @t WD201RES "$WD201RES" 'weatherParseQweatherGeo(' P 'return (city, "geoapi")' P \
    'return (city, "geocoder")' P 'return (ipCity, "ip")' P && [ -n "$WD201GEO" ] && [ -n "$WD201GC" ] \
    && [ "$WD201GEO" -lt "$WD201GC" ]; then
-  ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、composeCity 合成、三级来源标记）"
+  ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、core 解析/合成、三级来源标记）"
 else
   bad "WD201-1 resolveCity 解析序漂移（geo=${WD201GEO:-none} geocoder=${WD201GC:-none})"
 fi
@@ -147,11 +147,11 @@ if census @f "$WEATHER" 'citysrc=\\(citySource)' =1 @f "$DCOV" '"WEATHER fetched
 else
   bad "WD201-3 citysrc 记行漂移（src=$(grep -c 'citysrc=\\(citySource)' "$WEATHER") cov=$(grep -c '"WEATHER fetched"' "$DCOV"))"
 fi
-# WD201-4 双端同源：Web fetch_qweather 同以geo 反查 + compose_city(adm2, name) 合成（原生首选级与
-# Web 逐环同源的对账锁）。
+# WD201-4 双端同源：Web fetch_qweather 同以geo 反查 + core parse_qweather_geo 解析/合成
+# （原生首选级与 Web 逐环同源的对账锁，A6 下沉后合成单点在 core）。
 WD201WEB="$(awk '/async fn fetch_qweather/,/^}/' ../../web/src/weather.rs)"
-if census @t WD201WEB "$WD201WEB" 'geo/v2/city/lookup' P 'compose_city(adm2, name)' P; then
-  ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + compose_city(adm2, name)）"
+if census @t WD201WEB "$WD201WEB" 'geo/v2/city/lookup' P 'moment_core::weather::parse_qweather_geo' P; then
+  ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + core parse_qweather_geo）"
 else
   bad "WD201-4 Web 天气解析同源漂移"
 fi
@@ -460,16 +460,18 @@ fi
 
 echo
 echo "[204] 天气位置名按语言覆盖（fix_native_weather_lang_coverage：双端语言传递 G-5 已接通且映射与和风官方取值域逐值吻合，缺口在覆盖与一处在飞污染面——① qweatherLang 映射表值此前无锁（WI140-4 只数喂参点位），错值可全绿过门；② 缓存读端 lang 守卫未锁；③ WEATHER fetched 记行无 lang 字段，判读/活验无从对账每趟取数实际所用提供方语言；④ 无活验场景（G-5 报告 §7 留账未跑真实取数）；⑤ fetch 在飞窗内语言切换时旧语言结果会按完成时语言写缓存/置值/打点（writeCache 戳与数据语言分家、被读端守卫误认）。根治 = 语言世代守卫（与 key 世代 W-T1 同型：LangStore.code 变更自增、fetch 入口捕获、两落盘块与两置值点同验、作废经 refreshPending 续跑重拉）+ fetched 双行加 lang= 字段 + 桥景 weather_lang_roundtrip 活验（切语言→刷新→lang 证据断言 + 脚本形态分档）+ 本组锁。组号 [204]：0.9.98 组版序第四（[201] 区级/[202] 过渡闪/[203] 种子覆盖），合流时 ALL PASS 清单并 [197]–[203] 一并对齐）"
-# WL204-1：原生 qweatherLang 映射表值（四显
-#  式臂 + default zh 兜 zh-CN）与规范表全等。
-# WL204-2：Web qweather_lang 表值与原生恒等
-#  （双端同表对账，含 _ 臂 zh）。
-WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
+# WL204-1：qweatherLang 映射表单源（A6 下沉：
+#  core weather::qweather_lang 四显式臂 + _
+#  臂 zh 兜 zh-CN，与规范表全等）。
+# WL204-2：双端接线（原生门面转调 FFI、Web 直调
+#  core；双端本地表零残留）。
+WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs ../../../crates/core/src/weather.rs <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
 bscen = open(sys.argv[2], encoding="utf-8").read()
 dcov = open(sys.argv[3], encoding="utf-8").read()
 rust = open(sys.argv[4], encoding="utf-8").read()
+core_weather = open(sys.argv[5], encoding="utf-8").read()
 problems = []
 
 def seg(text, start_pat):
@@ -495,20 +497,18 @@ def flat(s):
 CANON = {"zh-TW": "zh-hant", "en-US": "en",
          "ja-JP": "ja", "ko-KR": "ko"}
 
-ql = seg(weather, "func qweatherLang")
-sw = dict(re.findall(
-    r'case "([a-z]{2}-[A-Z]{2})": return "([a-z-]+)"',
-    ql))
-if sw != CANON or 'default: return "zh"' not in ql:
-    problems.append("WL204-1 swift qweatherLang table mismatch")
-
-qr = seg(rust, "fn qweather_lang")
+qr = seg(core_weather, "pub fn qweather_lang")
 rs = dict(re.findall(
     r'"([a-z]{2}-[A-Z]{2})" => "([a-z-]+)"', qr))
 if rs != CANON or '_ => "zh"' not in qr:
-    problems.append("WL204-2 rust qweather_lang table mismatch")
-if sw != rs:
-    problems.append("WL204-2 lang tables diverge")
+    problems.append("WL204-1 core qweather_lang table mismatch")
+ql = seg(weather, "func qweatherLang")
+if "weatherQweatherLang(" not in ql:
+    problems.append("WL204-2 swift qweatherLang facade not on FFI")
+if "moment_core::weather::qweather_lang" not in rust:
+    problems.append("WL204-2 web qweather_lang not on core")
+if "fn qweather_lang" in rust:
+    problems.append("WL204-2 web local qweather_lang residue")
 
 rc = flat(seg(weather, "func readCache"))
 if '(obj["lang"]as?String)==LangStore.shared.code' not in rc:
@@ -558,7 +558,7 @@ print("WL204 OK")
 PYEOF
 )
 if [ "$WL204OUT" = "WL204 OK" ]; then
-  ok "WL204-1..5 双端 lang 映射表值恒等 + 缓存读端语言守卫/语言世代 + fetched lang 记行 + 活验景注册与证据断言"
+  ok "WL204-1..5 lang 映射 core 单源表 + 双端接线 + 缓存读端语言守卫/语言世代 + fetched lang 记行 + 活验景注册与证据断言"
 else
   bad "WL204 天气位置名语言覆盖漂移：$WL204OUT"
 fi
@@ -1298,8 +1298,9 @@ fi
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
-# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；低风险消融改判
-# （2026-12-08）：新增 ZIP 写出/斜杠行/斜杠登记三 FFI 自由函数，56→59。
+# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；Phase 3b
+# （2026-12-08）：A4 wiki +2、A5 +1、A6 +13 至 72、ios_sync 入店 +1 至 73；导出整链合流
+# MD +1/斜杠 +2 至 76（ZIP 重复面销账统一 buildZip）。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1315,14 +1316,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 59),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 76),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 59，Phase 3 +19/Phase 4 回收 +4/低风险消融 +3，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 76，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/导出整链 +3，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2477,31 +2478,32 @@ fi
 # TREE 类；迁出后入静态段，子检号ML218-* 与判据逐字不变，见本文件尾 [241]）。
 
 
-echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心下沉 core 后以金值单测 + 委托 census 守（MS218-11 低风险消融改判）；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11）"
+echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11；A6 改判（2026-12-08）：ZIP 写出下沉 core，MS218-11 改静态接线锁入静态段；导出整链合流销账：core 取 STORED 确定性口径、FFI 统一 buildZip、multiExportZip 重复面删除）"
 # ── MS218-1..10 静态对账已整段迁出为 [240]
 # （fix_gate_static_coverage_20261204：该块纯源码对账、原被同组 MS218-11 的宿主实跑拖入TREE 类，
 # 0.9.115 冒烟首轮 MS218-8 总遍数红号 MS218-* 与判据逐字不变，见本文件尾
 
-# MS218-11 低风险消融改判（2026-12-08）：ZIP 写出
-# 下沉 core zip_store::build_zip（STORED 确定性口径，
-# 金值字节 = 原 Swift 手写段宿主实跑形，core 单测
-# zip_golden_bytes_match_retired_swift_writer 锁；
-# CRC 向量/zipfile 消费方回读口径由 core 单测 +
-# 消融批宿主实跑承接），原生只留 FFI 委托。本段改
-# 静态 census：委托在位 + 旧手写段零残留（ZIP-CORE
-# 标记/crc32 函数/本地头魔数复活即红）+ core 单源
-# 与 bindings 接线在位。去重/合并同归 core 单测。
+# MS218-11 ZIP 写出接线（A6 改判 + 导出整链合流
+# 销账）：写出本体单源 core zip_store::build_zip，
+# 口径取低风险线 STORED 确定性形（金值字节 = 原
+# Swift 手写段实跑形，core 单测
+# zip_golden_bytes_match_retired_swift_writer 锁），
+# FFI 统一 main buildZip 形、重复面 multiExportZip
+# 删除（复活即红）；宿主抽段实跑退役，行为由 core
+# 单测 + FFI 契约测守，本组静态接线锁：适配单点、
+# 本地写出/CRC 零残留、失败记行、金值锁在位。
 MS218CORE=../../../crates/core/src/zip_store.rs
-if grep -q 'multiExportZip(' MomentMultiExportCore.swift \
-   && ! grep -q 'ZIP-CORE' MomentMultiExportCore.swift \
-   && ! grep -q 'func crc32' MomentMultiExportCore.swift \
-   && ! grep -q '0x0403' MomentMultiExportCore.swift \
+if census @f MomentMultiExportCore.swift 'try buildZip(' P \
+   'func zipData' =1 'func crc32' A 'ZIP-CORE' A \
+   'multiExportZip(' A \
+   '多选导出 zip 写出失败' P \
    && grep -q 'pub fn build_zip' "$MS218CORE" \
    && grep -q 'zip_golden_bytes_match_retired_swift_writer' "$MS218CORE" \
-   && grep -q 'func multiExportZip' ../bindings/moment_ffi.swift; then
-  ok "MS218-11 ZIP 写出 core 单源（FFI 委托在位、Swift 手写段零残留、金值单测在位；去重/合并归 core 单测）"
+   && grep -q 'func buildZip' ../bindings/moment_ffi.swift \
+   && ! grep -q 'func multiExportZip' ../bindings/moment_ffi.swift; then
+  ok "MS218-11 ZIP 写出 core 单源接线（buildZip 适配单点 + STORED 金值锁 + 本地写出/CRC/multiExportZip 零残留 + 失败记行；行为归 core/FFI 单测）"
 else
-  bad "MS218-11 ZIP core 单源接线漂移（委托/零残留/金值锁/bindings 任一缺失）"
+  bad "MS218-11 ZIP 写出接线漂移"
 fi
 
 
@@ -2834,142 +2836,53 @@ else
   bad "AX218 VoiceOver 普查漂移：$AX218OUT"
 fi
 
-echo "[260] 搜索补充索引增量化（impl_search_index_incremental_20261203，审计 D-A1 根治：索引以 memosVersion 为代整库重建改增量维护——写点登记脏/摘除、惰性同步只动受影响篇、世代隔离 + id 集审计回落；haystack 同步改按篇失效（PD142-3 改判同批）；等价口径 = 增量维护终态与整库重建逐项全等（帖表 + 逐篇克集），命中集/排序由 memos 序决定、不经索引排序）"
-# SI218-1 纯核心表驱动：SEARCH-CORE 段抽取
-#  编译实测——变更序列（建/改/删/重加/幂等）
-#  每步与整库重建逐项等价 + 帖 spot 查 +
-#  负对照两件（漏摘除/漏更新各一：跳过一步
-#  维护后 diff 必须非空——对账无牙即红）。
-SI218D=$(mktemp -d)
-awk '/SEARCH-CORE-BEGIN/,/SEARCH-CORE-END/' "$LIBALL" > "$SI218D/core.swift"
-cat > "$SI218D/main.swift" <<'SIEOF'
-var failures = 0
-func expect(_ cond: Bool, _ name: String) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-let base: [(id: String, haystack: String)] = [
-    ("a", "松针泉边听雨"),
-    ("b", "松针 落叶 ab"),
-    ("c", "x"),
-    ("d", ""),
-    ("e", "ababa 重复字对 aa"),
-]
-var ref = SearchGramIndex()
-ref.rebuildAll(base)
-var m = SearchGramIndex()
-for e in base { m.upsert(id: e.id, haystack: e.haystack) }
-expect(m.diff(against: ref).isEmpty, "seq-build equiv")
-var cur = base
-cur[1] = ("b", "全新的内容 zq")
-m.upsert(id: "b", haystack: "全新的内容 zq")
-var ref2 = SearchGramIndex()
-ref2.rebuildAll(cur)
-expect(m.diff(against: ref2).isEmpty, "edit equiv")
-m.remove(id: "c")
-cur.removeAll { $0.id == "c" }
-var ref3 = SearchGramIndex()
-ref3.rebuildAll(cur)
-expect(m.diff(against: ref3).isEmpty, "remove equiv")
-m.upsert(id: "c", haystack: "松")
-cur.append(("c", "松"))
-m.upsert(id: "a", haystack: "松针泉边听雨")
-var ref4 = SearchGramIndex()
-ref4.rebuildAll(cur)
-expect(m.diff(against: ref4).isEmpty, "readd+idem equiv")
-expect(m.unigram["松"]?.contains("a") == true, "uni posting")
-expect(m.bigram["松针"]?.contains("a") == true, "bi posting")
-expect(m.unigram["x"] == nil, "empty posting pruned")
-var curBad = cur
-curBad.removeAll { $0.id == "a" }
-var refBad = SearchGramIndex()
-refBad.rebuildAll(curBad)
-expect(!m.diff(against: refBad).isEmpty,
-       "neg skip-remove detected")
-let curBad2 = cur.map {
-    $0.id == "e" ? ("e", "改动后文本") : $0
-}
-var refBad2 = SearchGramIndex()
-refBad2.rebuildAll(curBad2)
-expect(!m.diff(against: refBad2).isEmpty,
-       "neg skip-upsert detected")
-if failures == 0 {
-    print("SEARCH_CORE_PASS")
-} else {
-    print("SEARCH_CORE_FAIL \(failures)")
-}
-SIEOF
-SWIFTC218=""
-for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c218" ] && [ -x "$c218" ]; then
-    SWIFTC218="$c218"; break
-  fi
-done
-if [ -n "$SWIFTC218" ] \
-   && "$SWIFTC218" -O -o "$SI218D/core_test" \
-        "$SI218D/core.swift" "$SI218D/main.swift" \
-        2>"$SI218D/err.log" \
-   && [ "$("$SI218D/core_test" 2>/dev/null)" = "SEARCH_CORE_PASS" ]; then
-  ok "SI218-1 索引纯核心表驱动全过（变更序列↔重建逐项等价 + 负对照两件）"
+echo "[260] 搜索单源与新鲜度（ios_sync 改判，血统：原组锁补充索引增量维护 impl_search_index_incremental_20261203；补充扫描退役后索引/登记/审计面不存在，改锁退役零残留 + FFI 单源接线 + 新鲜度场景步 + 自建篇登记）"
+# SI218-1 退役零残留：gram 索引/登记漏斗/同步审计/拼装缓存
+# 全退（回潮任一即红）。
+if census @f "$LIBALL" 'SearchGramIndex' =0F 'noteSearch' =0F 'ensureSearchIndex' =0F \
+   'searchIndex' =0F 'haystackCache' =0F 'SEARCH index' =0F; then
+  ok "SI218-1 补充索引退役零残留"
 else
-  bad "SI218-1 索引纯核心表驱动失败（swiftc=$SWIFTC218，详见编译/运行输出）"
-  sed 's/^/    SI218-1: /' "$SI218D/err.log" | head -5
-  "$SI218D/core_test" 2>/dev/null | sed 's/^/    SI218-1: /' | head -5
+  bad "SI218-1 补充索引残留回潮"
 fi
-rm -rf "$SI218D"
-# SI218-2 写点登记普查：memos 七写点逐点恰
-#  一登记（段内计数）+ 总计数锁（grep 含定
-#  义行：Stale 恰 5 = 定义 + persist/回滚/
-#  新建/恢复、Removed 恰 2 = 定义 + 软删摘
-SEG218P=$(awk '/func persist\(_ item/,/^    }/' "$LIBALL")
-SEG218R=$(awk '/private func rollbackToPersisted/,/^    }/' "$LIBALL")
-SEG218C=$(awk '/func create\(\) -> MemoItem/,/^    }/' "$LIBALL")
-SEG218D2=$(awk '/private func stagePendingDeletion/,/^    }/' "$LIBALL")
-SEG218U=$(awk '/func restorePendingDeletion/,/^    }/' "$LIBALL")
-SEG218M=$(awk '/func publishMirror/,/^    }/' "$LIBALL")
-SEG218N=$(awk '/func prepareNormalStart/,/^    }/' "$LIBALL")
-if census @e SEG218P "$SEG218P" 'noteSearchStale(id: it.id)' =1F @e SEG218R "$SEG218R" \
-   'noteSearchStale(id: id)' =1F @e SEG218C "$SEG218C" 'noteSearchStale(id: item.id)' =1F @e SEG218D2 \
-   "$SEG218D2" 'noteSearchRemoved(id: item.id)' =1F @e SEG218U "$SEG218U" 'noteSearchStale(id: id)' =1F @e \
-   SEG218M "$SEG218M" 'noteSearchLibraryReplaced()' =1F @e SEG218N "$SEG218N" 'noteSearchLibraryReplaced()' \
-   =1F @f "$LIBALL" 'noteSearchStale(id:' =5F 'noteSearchRemoved(id:' =2F 'noteSearchLibraryReplaced()' =3F; then
-  ok "SI218-2 写点登记普查（七写点逐点恰一 + 总计数 5/2/3 含定义）"
+# SI218-2 计算单点 FFI 接线：computeSearchHits 只走
+# searchIdsJson、结果按 memos 序。
+SEG218C2=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
+if census @e SEG218C2 "$SEG218C2" 'lib.searchIdsJson(query: query)' PF \
+   'memos.map(\\.id).filter' PF 'contains(needle)' =0F; then
+  ok "SI218-2 计算单点只走 FFI core 单源（memos 序）"
 else
-  bad "SI218-2 写点登记漂移（漏登记即索引陈旧，逐段计数对账）"
+  bad "SI218-2 计算单点接线漂移"
 fi
-# SI218-3 同步机制面：增量同步 + 审计回落 +
-#  同步账/Diag 行在位。
-SEG218S=$(awk '/private func ensureSearchIndex/,/^    }/' "$LIBALL")
-if census @e SEG218S "$SEG218S" 'searchGramIndex.rebuildAll' PF 'searchGramIndex.upsert' PF \
-   'SEARCH index audit diverge' PF 'searchIndexNeedsRebuild = true' PF @f "$LIBALL" \
-   'SEARCH index sync mode=full' P 'SEARCH index sync mode=incr' P 'func searchIndexEquivalenceAudit' P; then
-  ok "SI218-3 增量同步 + id 集审计回落 + 同步账/记行在位"
+# SI218-3 新鲜度场景步在位（四变更类断言名逐一锁）。
+if census @f "$BSCENALL" 'search freshness (SI)' P 'search_fresh_edit_hit' P \
+   'search_fresh_create_hit' P 'search_fresh_remove_miss' P \
+   'search_fresh_restore_hit' P 'searchFirstAfterEditMs' P; then
+  ok "SI218-3 新鲜度场景步在位（编辑/新建/软删/恢复四类）"
 else
-  bad "SI218-3 同步机制漂移（增量面或审计回落缺失）"
+  bad "SI218-3 新鲜度场景步缺失"
 fi
-# SI218-4 场景 SI 步 + Diag 锚登记：桥检测路
-#  （步名/三断言/量测键）与覆盖清单双在位。
-if census @f "$BSCENALL" 'search index incremental (SI)' P 'search_incr_single_rebuild' P \
-   'search_incr_equiv_all_classes' P 'searchFirstAfterEditMs' P @f MomentDiagCoverage.swift \
-   '"SEARCH index sync"' P '"SEARCH index audit"' P; then
-  ok "SI218-4 场景 SI 步 + Diag 锚登记（桥检测路在位）"
+# SI218-4 附件入店漏斗接线（ios_sync）：Library 漏斗单点 +
+# 原生入口全走漏斗（putAttachment 直写只剩定义与桥种子面，
+# 编辑器三文件零直写）+ attach_store 景登记。
+if census @f "$LIBALL" 'func storeAttachment(' =1F 'lib.storeAttachment(' =1F \
+   'attach.too_large' P @f "$UITESTALL" 'attach_store' P 'attach_dedup_reuse' P \
+   'attach_too_large_rejected' P; then
+  ok "SI218-4 附件入店漏斗接线 + attach_store 景在位"
 else
-  bad "SI218-4 场景步或 Diag 锚缺失（机制无真机判读面）"
+  bad "SI218-4 附件入店漏斗接线漂移"
 fi
-# SI218-5 场景自建篇登记普查（清理泄漏防
-#  回归）：收尾夹具清理漏斗只扫登记集
-#  （ctx.fixtureIds + 夹具名册），场景内
-#  铸篇未登记即跑后留篇——SI 步类二自建
-#  verify_0.9.107_install §六）。锁 = SI
-SEG218SI=$(awk '/static func perfSearchIndexIncremental/,/^    }$/' "$BSCENALL")
+# SI218-5 场景自建篇登记普查（清理泄漏防回归）：新鲜度步
+# 类二自建登记恰一 + 铸篇/登记总计数对账。
+SEG218SI=$(awk '/static func perfSearchFreshness/,/^    }$/' "$BSCENALL")
 if census @e SEG218SI "$SEG218SI" 'UITestFixture.register(tmp.id)' =1F 'ctx.fixtureIds.append(tmp.id)' =1F \
    @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =4E 'UITestFixture.register(' =4F \
    'fixtureIds.append(' =4F 'BridgeScenarioFixtureCleanup.run' P; then
-  ok "SI218-5 场景自建篇登记普查（SI 类二登记恰一 + 铸篇/登记总计数 4/4/4 + 收尾漏斗在位）"
+  ok "SI218-5 场景自建篇登记普查（新鲜度步登记恰一 + 总计数 4/4/4）"
 else
-  bad "SI218-5 场景自建篇登记漂移（未登记铸篇即收尾漏删留篇，逐点对账）"
+  bad "SI218-5 场景自建篇登记漂移"
 fi
+
 
 echo "[261] 跨栏拖拽（impl_cross_column_drag_20261203，产品审计 P-08 定案补齐：independent 双栏此前落点栏内钳制、跨栏一步未做——本组锁新机制全集：DragTargetCore 指针规则（Web computeTarget 等价：二维最近单元 + 中点判前后 + remove/insert 终位）纯核心编译实跑、引擎双轴位移、窗口帧同点回报、拾起几何快照 + ids 对账失效回退、落点单点 commitDrag/dragShift 同源消费、区间让位跨界、被拖行横移跟指 + 拖拽期裁剪放行、DRAG trace 四段记行、桥景 drag_cross_column 注册；flow 不跨栏定案不变（主路与钳制同以 twoPaneIndependent 为门、flow 恒走原路），落盘恒一刀切（F-16 锚同数维护，EB63-8 不动））"
 # XC218-1 纯核心在位 + 纯度（负对照：混入UI 框架即失去宿主编译资格、行为表失效）。
@@ -4890,14 +4803,20 @@ need("MS218-9 coverage",
      and "MomentMultiExportCore.swift" in cover
      and "APP multi enter" in cover
      and "批量软删提交" in cover)
-# MS218-10 纯核心三面在位（ZIP 宿主真跑见 [259]
-# MS218-11；Phase 3 A3：去重/合并为 core FFI 适
-# 配，锁接线 + 旧 splitExt 本地实现零残留）
+# MS218-10 纯核心三面在位（Phase 3 A3 去重/合并
+# + A6 ZIP 写出下沉 core，皆 FFI 适配；锁接线 +
+# 旧 splitExt/本地 ZIP 写出/CRC 表零残留，ZIP
+# 行为由 core zip_store 单测 + FFI 契约测守）
 for tok in ["func zipData", "func dedupeFileNames",
-            "func mergedMarkdown", "func crc32",
-            "dedupeFilenamesJson", "mergedMarkdownJson"]:
+            "func mergedMarkdown",
+            "dedupeFilenamesJson", "mergedMarkdownJson",
+            "buildZip("]:
     need("MS218-10 core:" + tok, tok in core)
 need("MS218-10 no-local-split", "func splitExt" not in core)
+need("MS218-10 no-local-zip",
+     "func crc32" not in core
+     and "ZIP-CORE" not in core
+     and "0x0403_4b50" not in core)
 if problems:
     print("MS218 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6168,7 +6087,7 @@ if census @f MomentEditorRunLayout.swift 's < tv.textStorage.length' P '\.attrib
 else
   bad "CR258-1 段首字体读守卫漂移（0.9.123 闪退面）"
 fi
-echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
+echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 翻转 core 单源（A5 下沉：core md_toggle_task 复用解析原语、iOS 经 FFI/Web 直调、双端扫描副本零残留）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
 RD253OUT=$(python3 - <<'PYEOF'
 import re
 import sys
@@ -6205,16 +6124,38 @@ need("RD253-1 strip-meta",
      "var calloutHeader: String?" in slash
      and "var codeFence: String?" in slash
      and "var listStart: Int?" in slash)
-# RD253-2 toggle 镜像：围栏态 + $$ 区 + 引用
-# 剥层 + 边界有序口径在位；分隔线整行弱化与
-# 引用逐层剥在 skeletonPrefixLen 在位。
-need("RD253-2 toggle-fence",
-     "var fence: (ch: Character, n: Int)?" in modelmd
-     and "var inMath = false" in modelmd)
-need("RD253-2 toggle-mirror",
-     "func quoteStripped" in modelmd
-     and "orderedAtBoundary: blockBoundary" in modelmd
-     and "func isBlockBoundaryLine" in modelmd)
+# RD253-2 toggle 单源（A5 改判，2026-12-08）：
+# 翻转判定只在 core md_toggle_task 一处（复用
+# fence_start/list_marker/task_split 解析原语），
+# iOS 经 FFI mdToggleTaskJson 消费、Web ops/render
+# 直调 core；双端旧扫描副本零残留（负对照：旧
+# 助手名/围栏态变量/Web 本地函数复活即红）。行
+# 为判据在 core 单测 md_toggle_task_* 四测（分
+# 叉裁定 + 负对照）与 ffi md_toggle_task_ffi_
+# contract，本锁只锁接线面不漂移。分隔线整行弱
+# 化与引用逐层剥在 skeletonPrefixLen 在位（不
+# 变）。
+core_md = rd("../../../crates/core/src/md.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_render253 = rd("../../web/src/editor/render.rs")
+need("RD253-2 toggle-core-single",
+     "pub fn md_toggle_task(" in core_md
+     and "fn task_marker_offset(" in core_md)
+need("RD253-2 toggle-ios-ffi",
+     "mdToggleTaskJson(" in modelmd
+     and "func toggleMdTaskItem" in modelmd)
+need("RD253-2 toggle-web-core",
+     "moment_core::md_toggle_task(&plain, ordinal)"
+         in web_ops
+     and "moment_core::md_toggle_task(&plain, n)"
+         in web_render253)
+need("RD253-2 toggle-copies-gone",
+     "func quoteStripped" not in modelmd
+     and "func taskMarkerOffset" not in modelmd
+     and "func isBlockBoundaryLine" not in modelmd
+     and "var inMath" not in modelmd
+     and "fn md_toggle_task_text" not in web_ops
+     and "md_toggle_task_text" not in web_render253)
 need("RD253-2 skeleton-divider",
      "trimmed.count >= 3" in modelmd
      and "trimmed.allSatisfy({ $0 == c0 })" in modelmd)
@@ -6290,7 +6231,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..8 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
+  ok "RD253-1..8 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

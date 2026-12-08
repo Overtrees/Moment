@@ -108,16 +108,27 @@ mod seed_flag_tests {
     }
 }
 
-/// manifest 的单个附件条目：只有 name / type 两字段。形态依据
-/// （三方同形，proven）：真实备份普查——原版与 Flutter 两份
-/// 验收包各 17 条目全为 {name, type}；原版写入点
-/// （src/services/drive.js）同形；Rust 编辑器两处写入点
-/// （editor.rs 附件/媒体入仓）同形。条目多余键、name/type
-/// 缺失或非字符串等旧形态只在迁移通道归一。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// manifest 的单个附件条目：name / type 为呈现面
+/// （三方同形，proven：真实备份普查原版与 Flutter
+/// 两份验收包各 17 条目全为 {name, type}），hash /
+/// size 为入店去重指纹（批一 Web 先行、ios_sync
+/// 双端同规，口径见 attach 模块）：存量条目无指纹
+/// 时两字段缺省且序列化不写出（旧形态逐字节不
+/// 变），新入店条目登记 {name, type, hash, size}。
+/// 条目多余键、name/type 缺失或非字符串等旧形态
+/// 只在迁移通道归一。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AttachmentMeta {
     #[serde(default)]
     pub name: String,
     #[serde(default, rename = "type")]
     pub mime: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub hash: String,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub size: u64,
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
 }

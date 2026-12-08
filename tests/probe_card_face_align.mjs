@@ -5,6 +5,7 @@
 //    clientWidth）；③ 负对照：旧口径克隆（标题内联
 // 用法：node probe_card_face_align.mjs
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -69,9 +70,11 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 async function measure(page, idp) {
   return page.evaluate((idp) => {
@@ -142,5 +145,5 @@ async function measure(page, idp) {
 
 await browser.close();
 server.close();
-L(fails === 0 ? 'CARD-FACE-ALIGN ALL PASS' : `${fails} FAIL`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'CARD-FACE-ALIGN ALL PASS' : `${chk.fails} FAIL`);
+process.exit(chk.fails === 0 ? 0 : 1);

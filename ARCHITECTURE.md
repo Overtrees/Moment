@@ -116,8 +116,9 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
   高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（现 56 项，Phase 4 回收四函数 +4，
-  checksum 契约见 `docs/WORKFLOW.md` 4.4）。
+  iOS 经 `crates/ffi` UniFFI 导出面消费（现 73 项，Phase 4 回收四函数 +4、
+  Phase 3b A4 wiki +2、A5 任务翻转 +1、A6 天气八+导出五 +13、ios_sync 入店漏斗 +1，checksum 契约见
+  `docs/WORKFLOW.md` 4.4）。2026-12-08 Phase 3b 再入 `wiki`（链接解析/剥除/
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带
@@ -147,7 +148,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
 | `diag.rs` | 诊断日志（见第四节末） |
 | `i18n.rs` | 语言包加载与 t()/tf() 查表 |
 | `weather.rs` | 天气子系统（和风主用、彩云兜底，缓存 30 分钟） |
-| `wiki.rs` | Wiki 链接与反向链接（按标题的文本链接） |
+| `wiki.rs` | Wiki 平台适配（Diag 留痕/预热入口；纯逻辑单源在 core `wiki`） |
 | `icons.rs` | 全仓 UI 图标的唯一出处 |
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
 | `errbadge.rs` | 错误徽章通道（编辑页无 toast，失败经此呈现） |

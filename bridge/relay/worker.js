@@ -634,6 +634,19 @@ const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",
 ]);
 const RELAY_TOOLS = new Set(["ops_get_sources"]);
+// 工具所需 scope 单点判定（观察登记处置）：
+// tools/call 受理门与 tools/list 可见性共用此
+// 判定，清单与受理口径不分叉。null = read 级
+// （read 恒授）；scenarios_run 逐景声明制、
+// 中继无逐景声明表，同归 null 转发由 App 分
+// 发器裁定，清单里对已配对者可见。
+function requiredScope(name) {
+  if (OPS_SCOPE_TOOLS.has(name) || UITEST_SCOPE_TOOLS.has(name)) {
+    return "ops";
+  }
+  if (WRITE_SCOPE_TOOLS.has(name)) return "write";
+  return null;
+}
 
 const OPS_SOURCES = [
   ["worker", "https://moment-ops.overtrees.workers.dev/ops.json"],
@@ -885,6 +898,29 @@ export class BridgeRoom {
     if (existing && existing.state === "paired") {
       return jsonResponse({ error: "already_paired" }, 409);
     }
+    // pending 不可覆盖（观察登记处置）：未过期
+    // pending 在位时，异身份（pairingId/公钥/
+    // 指纹任一不同）的 pair-start 一律拒绝
+    // （409 pairing_pending），防知 pairingId 者
+    // 在用户确认前换掉待确认公钥；不做排队——
+    // 配对无排队消费方，拒绝即 fail-closed，
+    // 等原 pending 过期（10 分钟）或确认落定
+    // 后再开。同身份重试视为幂等重发：回原
+    // pending 与原到期时刻、不重置记录（网络
+    // 重试不丢已开的确认窗，requestedScopes/
+    // label 以首发为准）。已过期 pending 与
+    // revoked 记录可被新 start 覆盖（重新配
+    // 对路，确认仍须指纹逐字命中）。
+    if (existing && existing.state === "pending"
+        && Date.now() <= existing.expiresAt) {
+      if (existing.pairingId === pairingId
+          && existing.pubKeyB64 === pubKeyB64
+          && existing.fingerprint === fingerprint) {
+        return jsonResponse(
+          { state: "pending", expiresAt: existing.expiresAt });
+      }
+      return jsonResponse({ error: "pairing_pending" }, 409);
+    }
     let pubKeyBytes;
     try {
       pubKeyBytes = b64decode(pubKeyB64);
@@ -973,7 +1009,11 @@ export class BridgeRoom {
     const auth = request.headers.get("Authorization") || "";
     if (auth.startsWith("Bearer mb1.")) {
       const secret = auth.slice("Bearer mb1.".length).split(".").slice(1).join(".");
-      if (secret && (await sha256hex(secret)) === rec.clientKeyHash) ok = true;
+      // secret 哈希恒时比对（观察登记处置，与
+      // resume 令牌同口径 hashEqualHex，不走
+      // === 逐字短路）。
+      if (secret && hashEqualHex(
+        await sha256hex(secret), rec.clientKeyHash)) ok = true;
     }
     const devSig = request.headers.get("X-Device-Signature");
     if (!ok && devSig) {
@@ -1142,6 +1182,15 @@ export class BridgeRoom {
         return;
       }
       if (control === "ping") {
+        // ping 查 authed（观察登记处置）：未认证
+        // 连接不回 pong——pong 是已认证会话的心
+        // 跳应答，未认证探活不给在线信号、也不
+        // 刷新新鲜度（入口刷新段本就只认
+        // authed）。不关连接：同一连接随后仍可
+        // 走 challenge_response/resume 完成认证
+        // （早发 ping 的客户端不被误杀），未认
+        // 证连接的回收仍归 alarm auth_timeout。
+        if (!att.authed) return;
         // R2：pong 立即回，不再夹 record 读+写。
         // 新鲜度已由逐 socket attachment 承担
         // （本函数入口的刷新段），rec.lastSeenAt
@@ -1192,8 +1241,11 @@ export class BridgeRoom {
     if (rec.state === "revoked") {
       return jsonResponse(rpcError(null, -32001, "pairing revoked", "revoked"), 401);
     }
+    // secret 哈希恒时比对（观察登记处置，同
+    // revoke/resume 口径）。
     if (rec.state !== "paired" || !secret
-        || (await sha256hex(secret)) !== rec.clientKeyHash) {
+        || !hashEqualHex(
+          await sha256hex(secret), rec.clientKeyHash)) {
       return jsonResponse(rpcError(null, -32001, "unauthorized", "unauthorized"), 401);
     }
     let rpc;
@@ -1225,10 +1277,20 @@ export class BridgeRoom {
       return jsonResponse({ jsonrpc: "2.0", id: rpc.id, result: {} }, 200, sessionHeaders);
     }
     if (method === "tools/list") {
+      // 清单按 scope 过滤（观察登记处置）：只
+      // 列本配对实际可调的工具，与 tools/call
+      // 受理门共用 requiredScope 判定——未授层
+      // 工具不现形（旧口径全量列出、调时才
+      // scope_denied）。manifestHash 仍按全量
+      // TOOLS 表计（设备侧对账口径不变）。
+      const visible = TOOLS.filter((t) => {
+        const need = requiredScope(t.name);
+        return !need || rec.scopes.includes(need);
+      });
       return jsonResponse({
         jsonrpc: "2.0",
         id: rpc.id,
-        result: { tools: TOOLS },
+        result: { tools: visible },
       }, 200, sessionHeaders);
     }
     if (method === "tools/call") {
@@ -1240,7 +1302,25 @@ export class BridgeRoom {
           result: toolErrorResult("unknown_tool", "tool not in manifest: " + name),
         }, 200, sessionHeaders);
       }
-      // 限速（按 pairing 的滚动窗口，仅 tools/call 计数）。
+      // scope 门先于限速（观察登记处置）：被拒
+      // 请求不耗配额——旧口径限速计数在 scope
+      // 门之前，scope_denied 也吃窗口，被拒刷
+      // 量可把合法调用挤进 rate_limited。现口
+      // 径：unknown_tool 与 scope_denied 均在
+      // 计数前返回，只有过门（将转发/中继执
+      // 行）的调用计数；配额耗尽时未授层调用
+      // 仍回 scope_denied 而非 rate_limited。
+      const need = requiredScope(name);
+      if (need && !rec.scopes.includes(need)) {
+        return jsonResponse({
+          jsonrpc: "2.0", id: rpc.id,
+          result: toolErrorResult(
+            "scope_denied",
+            "tool requires " + need + " scope: " + name),
+        }, 200, sessionHeaders);
+      }
+      // 限速（按 pairing 的滚动窗口，仅过
+      // scope 门的 tools/call 计数）。
       const now = Date.now();
       if (now - this.rate.windowStart > RATE_WINDOW_MS) {
         this.rate = { windowStart: now, count: 0 };
@@ -1250,24 +1330,6 @@ export class BridgeRoom {
         return jsonResponse({
           jsonrpc: "2.0", id: rpc.id,
           result: toolErrorResult("rate_limited", "relay rate limit", true),
-        }, 200, sessionHeaders);
-      }
-      if (OPS_SCOPE_TOOLS.has(name) && !rec.scopes.includes("ops")) {
-        return jsonResponse({
-          jsonrpc: "2.0", id: rpc.id,
-          result: toolErrorResult("scope_denied", "tool requires ops scope: " + name),
-        }, 200, sessionHeaders);
-      }
-      if (WRITE_SCOPE_TOOLS.has(name) && !rec.scopes.includes("write")) {
-        return jsonResponse({
-          jsonrpc: "2.0", id: rpc.id,
-          result: toolErrorResult("scope_denied", "tool requires write scope: " + name),
-        }, 200, sessionHeaders);
-      }
-      if (UITEST_SCOPE_TOOLS.has(name) && !rec.scopes.includes("ops")) {
-        return jsonResponse({
-          jsonrpc: "2.0", id: rpc.id,
-          result: toolErrorResult("scope_denied", "tool requires ops scope: " + name),
         }, 200, sessionHeaders);
       }
       rec.calls = (rec.calls || 0) + 1;

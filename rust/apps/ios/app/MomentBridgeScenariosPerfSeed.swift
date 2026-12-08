@@ -206,10 +206,14 @@ extension BridgeScenarios {
             + "/lum" + bucket
     }
 
-    /// SI 步体（搜索索引增量电池，[218]）：四变更类
-    /// 逐类后双路 audit 对账 + 首搜量测。自 Perf 迁出
-    /// （[216] 体量锁：Perf 步表只留一行委托）。
-    static func perfSearchIndexIncremental(
+    /// SI 步体（搜索新鲜度电池，ios_sync 改判，
+    /// 血统：旧步锁 gram 索引增量维护与整库重建
+    /// 等价，补充扫描退役后索引面不存在）：四变
+    /// 更类逐类经产品写点落定后，搜索命中随现
+    /// 行库态收敛——编辑新词可搜、新建可搜、软
+    /// 删不可搜、恢复可搜。自 Perf 迁出（[216]
+    /// 体量锁：Perf 步表只留一行委托）。
+    static func perfSearchFreshness(
         _ ctx: BridgeScenarioContext,
         _ done: @escaping (BridgeScenarioStepOutcome)
             -> Void
@@ -227,23 +231,12 @@ extension BridgeScenarios {
             done(out)
             return
         }
-        // 增量电池（D-A1 根治）：基线先
-        // 搜一次令索引同步落定（冷态/整
-        // 库替换走 full、不入增量账）；
-        // 其后四变更类逐类经产品写点落
-        // 定、每类后以维护态 vs 现建参考
-        // 帖表双路对账（audit）——任一类
-        // 登记缺位即该类后 audit 分歧。
-        _ = try? lib.computeSearchHits(
-            query: "松针泉")
-        // 类一·编辑：标题追加唯一标记
-        // 词，经 persist 产品路落盘。
+        // 类一·编辑：标题追加唯一标记词，经
+        // persist 产品路落盘后首搜命中。
         let token = "增量标记qx7"
         var edited = fixture
         edited.title = fixture.title + token
         lib.persist(edited)
-        // 编辑后首搜（本步主量测）：墙
-        // 钟 + 同步账 + 命中落位。
         let t0 = CFAbsoluteTimeGetCurrent()
         let hitsAfterEdit = try? lib
             .computeSearchHits(query: token)
@@ -251,75 +244,40 @@ extension BridgeScenarios {
             "searchFirstAfterEditMs"] =
             (CFAbsoluteTimeGetCurrent()
                 - t0) * 1000
-        let stats = lib.searchIndexSyncStats
-        ctx.measurements["searchIncrMode"] =
-            stats.mode
-        ctx.measurements[
-            "searchIncrRebuilt"] =
-            stats.rebuilt
-        ctx.measurements[
-            "searchIncrSyncMs"] = stats.ms
-        let auditEdit = lib
-            .searchIndexEquivalenceAudit()
-        // 类二·新建：铸新篇带唯一词，
-        // create + persist 产品路。
+        // 类二·新建：铸新篇带唯一词，create +
+        // persist 产品路后可搜。自建必登记（清
+        // 理泄漏根治）：登记名册 + fixtureIds，
+        // run 收尾经夹具清理漏斗定删验净。
         let tmp = lib.create()
         var tmpItem = tmp
         tmpItem.title = "增量新篇qx7"
         lib.persist(tmpItem)
-        // 自建必登记（清理泄漏根治）：
-        // 本步自建篇与种子夹具同籍——
-        // 登记名册 + ctx.fixtureIds，run
-        // 收尾无论成败经夹具清理漏斗定
-        // 删验净。旧形未登记：清理漏斗
-        // 只扫登记集，本篇跑后留库（留
-        // 篇形态泄漏，0.9.107 装机卫生
-        // 账实证 memoCount 8→9、终态靠
-        // 哈希对账降格 hygiene_failed
-        // 事后检出、篇本身靠人工桥删；
-        // verify_0.9.107_install §六）。
         UITestFixture.register(tmp.id)
         ctx.fixtureIds.append(tmp.id)
         DiagLog.shared.log(.info,
             "SCENARIO fixture create "
             + "id=\(tmp.id)")
-        _ = try? lib.computeSearchHits(
-            query: "增量新篇qx7")
-        let auditCreate = lib
-            .searchIndexEquivalenceAudit()
-        // 类三·软删摘除：夹具篇走待删
-        // 核心离库，审计后类四·恢复回
-        // 库再审计。
-        var auditRemove = (mismatches: -1,
-                           first: "not run")
-        var auditRestore = (mismatches: -1,
-                            first: "not run")
+        let hitsAfterCreate = try? lib
+            .computeSearchHits(query: "增量新篇qx7")
+        // 类三·软删摘除：夹具篇走待删核心离库
+        // 后不可搜；类四·恢复回库再可搜。
+        var hitAfterRemove: Bool? = nil
+        var hitAfterRestore: Bool? = nil
         if let live = lib.memos.first(
             where: { $0.id == fixtureId }) {
             lib.softRemove(live)
-            _ = try? lib.computeSearchHits(
-                query: token)
-            auditRemove = lib
-                .searchIndexEquivalenceAudit()
+            hitAfterRemove = (try? lib
+                .computeSearchHits(query: token))?
+                .contains(fixtureId)
             _ = lib.restorePendingDeletion(
                 id: fixtureId)
-            _ = try? lib.computeSearchHits(
-                query: token)
-            auditRestore = lib
-                .searchIndexEquivalenceAudit()
+            hitAfterRestore = (try? lib
+                .computeSearchHits(query: token))?
+                .contains(fixtureId)
         }
-        let audits = [auditEdit, auditCreate,
-                      auditRemove, auditRestore]
-        let auditBad = audits.filter {
-            $0.mismatches != 0
-        }
-        ctx.measurements[
-            "searchIncrAuditMax"] =
-            audits.map { $0.mismatches }.max()
-            ?? -1
         out.assertions = [
             UITestAssertion(
-                name: "search_incr_first_hit",
+                name: "search_fresh_edit_hit",
                 pass: hitsAfterEdit?
                     .contains(fixtureId)
                     == true,
@@ -330,28 +288,29 @@ extension BridgeScenarios {
                     : "\(hitsAfterEdit!.count) "
                     + "hits"),
             UITestAssertion(
-                name: "search_incr_single_rebuild",
-                pass: stats.mode == "incr"
-                    && stats.rebuilt == 1,
-                expected: "mode=incr "
-                    + "rebuilt=1",
-                actual: "mode=\(stats.mode) "
-                    + "rebuilt="
-                    + "\(stats.rebuilt)"),
+                name: "search_fresh_create_hit",
+                pass: hitsAfterCreate?
+                    .contains(tmp.id) == true,
+                expected: "created memo hit",
+                actual: hitsAfterCreate == nil
+                    ? "nil"
+                    : "\(hitsAfterCreate!.count) "
+                    + "hits"),
             UITestAssertion(
-                name: "search_incr_equiv_all_classes",
-                pass: auditBad.isEmpty,
-                expected: "0 mismatches x4 "
-                    + "classes",
-                actual: auditBad.first
-                    .map {
-                        "\($0.mismatches): "
-                            + $0.first
-                    } ?? "all zero"),
+                name: "search_fresh_remove_miss",
+                pass: hitAfterRemove == false,
+                expected: "soft-removed not hit",
+                actual: "\(String(describing: hitAfterRemove))"),
+            UITestAssertion(
+                name: "search_fresh_restore_hit",
+                pass: hitAfterRestore == true,
+                expected: "restored hit",
+                actual: "\(String(describing: hitAfterRestore))"),
         ]
         out.ok = out.assertions
             .allSatisfy { $0.pass }
         done(out)
     }
+
 }
 #endif

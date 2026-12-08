@@ -4,6 +4,10 @@
 // write/ops/uitest 逐件 scope_denied 且零转发）、
 // 层间不互含、转发/错误透传、设备挑战签名、
 // resume 轮换、revoke、限速、Worker 入口。
+// 观察登记五项（refactor_behavior_wc §3）：
+// secret 恒时比对（行为面：近似 secret 全拒）、
+// 限速在 scope 门后、tools/list 按 scope 过滤、
+// pending 不可覆盖、ping 查 authed，逐项有测。
 // 不覆盖：device 不应答超时（READ 15s，登记）、
 // ops_get_sources 真外网（fetch 打桩测 sanitize）。
 import { test } from "node:test";
@@ -275,7 +279,13 @@ test("MCP 面：initialize 协商、tools/list、ping、通知 202、未知方�
   const list = await mcp(room, secret,
     { jsonrpc: "2.0", id: 2, method: "tools/list" });
   const names = list.data.result.tools.map((t) => t.name);
-  assert.ok(names.includes("app_state") && names.length >= 40);
+  // 血统改判（观察登记③）：旧断言 read-only
+  // 清单全量 >=40，现口径按 scope 过滤——只
+  // 剩 read 级，逐层全集断言见下方专测。
+  assert.ok(names.includes("app_state"));
+  assert.ok(!names.includes("ops_refresh")
+    && !names.includes("settings_set_language")
+    && names.length < 40);
   const ping = await mcp(room, secret,
     { jsonrpc: "2.0", id: 3, method: "ping" });
   assert.deepEqual(ping.data.result, {});
@@ -402,4 +412,176 @@ test("Worker 入口：health/404/mcp 无凭据 401/GET 405/全链 initialize", a
       params: { protocolVersion: "2025-03-26" } }),
   }), env);
   assert.equal((await init.json()).result.protocolVersion, "2025-03-26");
+});
+
+// ---- 观察登记五项处置（refactor_behavior_wc §3）----
+test("观察① secret 比对：近似 secret 全拒、正确放行（mcp+revoke）", async () => {
+  // 恒时性本身不可行为测（时序量测噪声不可
+  // 靠），本测锁比对语义：恒时实现（hashEqualHex
+  // 单点）不得放宽或收紧接受集——首/尾字翻
+  // 转、截断、延长、空串全拒，逐字正确才放行。
+  const { room, sockets } = makeRoom();
+  const { pairingId, secret } = await pair(room, ["read"]);
+  attachAuthed(room, sockets);
+  const flip = (s, i) =>
+    s.slice(0, i) + (s[i] === "A" ? "B" : "A") + s.slice(i + 1);
+  const nearMisses = [
+    flip(secret, 0), flip(secret, secret.length - 1),
+    secret.slice(0, -1), secret + "x", "",
+  ];
+  for (const bad of nearMisses) {
+    const { status, data } = await mcp(room, bad, call("app_state"));
+    assert.equal(status, 401, JSON.stringify(bad));
+    assert.equal(data.error.data.code, "unauthorized");
+  }
+  const ok = await mcp(room, secret, call("app_state"));
+  assert.equal(ok.data.result.isError, false);
+  // revoke 同口径：近似 Bearer 拒且不吊销
+  const badRevoke = await post(room, "/revoke", { pairingId },
+    { Authorization: "Bearer mb1." + pairingId + "."
+        + flip(secret, secret.length - 1) });
+  assert.equal(badRevoke.status, 401);
+  const still = await mcp(room, secret, call("app_state"));
+  assert.equal(still.data.result.isError, false, "误拒不得顺带吊销");
+  const goodRevoke = await post(room, "/revoke", { pairingId },
+    { Authorization: "Bearer mb1." + pairingId + "." + secret });
+  assert.equal(goodRevoke.status, 200);
+});
+
+test("观察② 限速在 scope 门后：被拒洪泛不耗配额", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  // 130 次未授层调用（> 窗口上限 120）：逐次
+  // 恒 scope_denied，不得在第 121 次变
+  // rate_limited（旧口径被拒也计数即如此）。
+  for (let i = 0; i < 130; i++) {
+    const { data } = await mcp(room, secret, call("ops_refresh"));
+    assert.equal(toolCode(data), "scope_denied", "第 " + (i + 1) + " 次");
+  }
+  assert.equal(ws.sent.length, 0);
+  // 配额未被被拒请求吃掉：合法调用照常转发
+  const ok = await mcp(room, secret, call("app_state"));
+  assert.equal(ok.data.result.isError, false);
+  assert.equal(ws.sent.length, 1);
+});
+
+test("观察③ tools/list 按 scope 过滤：逐层清单与受理门同口径", async () => {
+  const lists = {};
+  for (const [label, scopes] of [
+    ["read", ["read"]],
+    ["write", ["read", "write"]],
+    ["ops", ["read", "ops"]],
+    ["full", ["read", "write", "ops"]],
+  ]) {
+    const { room } = makeRoom();
+    const { secret } = await pair(room, scopes);
+    const { data } = await mcp(room, secret,
+      { jsonrpc: "2.0", id: 1, method: "tools/list" });
+    lists[label] = data.result.tools.map((t) => t.name);
+  }
+  const full = new Set(lists.full);
+  const minus = (...sets) => new Set(
+    [...full].filter((n) => !sets.flat().includes(n)));
+  assert.deepEqual(new Set(lists.read),
+    minus(WRITE_TOOLS, OPS_TOOLS, UITEST_TOOLS));
+  assert.deepEqual(new Set(lists.write),
+    minus(OPS_TOOLS, UITEST_TOOLS));
+  assert.deepEqual(new Set(lists.ops), minus(WRITE_TOOLS));
+  // read 级与声明制 scenarios_run 对已配对者恒可见
+  for (const names of Object.values(lists)) {
+    assert.ok(names.includes("app_state"));
+    assert.ok(names.includes("ops_get_sources"));
+    assert.ok(names.includes("scenarios_run"));
+  }
+});
+
+test("观察④ pending 不可覆盖：异身份拒绝、同身份幂等、过期/吊销可重开", async () => {
+  const { room, store } = makeRoom();
+  const keyA = await makeDeviceKey();
+  const keyB = await makeDeviceKey();
+  const startA = await post(room, "/pair-start", {
+    pairingId: "pid-a", pubKeyB64: keyA.pubKeyB64,
+    fingerprint: keyA.fingerprint, scopes: ["read"],
+  });
+  assert.equal(startA.status, 200);
+  // 异公钥同 pairingId、异 pairingId 均拒绝
+  for (const body of [
+    { pairingId: "pid-a", pubKeyB64: keyB.pubKeyB64,
+      fingerprint: keyB.fingerprint },
+    { pairingId: "pid-b", pubKeyB64: keyB.pubKeyB64,
+      fingerprint: keyB.fingerprint },
+  ]) {
+    const hijack = await post(room, "/pair-start", body);
+    assert.deepEqual([hijack.status, hijack.data.error],
+      [409, "pairing_pending"]);
+  }
+  // 同身份重试幂等：原到期时刻与首发
+  // requestedScopes 不被重置
+  const retry = await post(room, "/pair-start", {
+    pairingId: "pid-a", pubKeyB64: keyA.pubKeyB64,
+    fingerprint: keyA.fingerprint, scopes: ["read", "ops"],
+  });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.data.expiresAt, startA.data.expiresAt);
+  assert.deepEqual(store.get("pairing").requestedScopes, ["read"]);
+  // 原 pending 完好：A 指纹可确认、B 指纹不可
+  const wrongConfirm = await post(room, "/pair-confirm",
+    { fingerprint: keyB.fingerprint, scopes: ["read"] });
+  assert.equal(wrongConfirm.status, 400);
+  const confirmA = await post(room, "/pair-confirm",
+    { fingerprint: keyA.fingerprint, scopes: ["read"] });
+  assert.equal(confirmA.status, 200);
+  // 过期 pending 可被新 start 覆盖
+  const { room: r2, store: s2 } = makeRoom();
+  await post(r2, "/pair-start", {
+    pairingId: "pid-a", pubKeyB64: keyA.pubKeyB64,
+    fingerprint: keyA.fingerprint,
+  });
+  s2.get("pairing").expiresAt = Date.now() - 1;
+  const reopen = await post(r2, "/pair-start", {
+    pairingId: "pid-b", pubKeyB64: keyB.pubKeyB64,
+    fingerprint: keyB.fingerprint,
+  });
+  assert.equal(reopen.status, 200);
+  const confirmB = await post(r2, "/pair-confirm",
+    { fingerprint: keyB.fingerprint, scopes: ["read"] });
+  assert.equal(confirmB.status, 200);
+  // revoked 记录可重开配对（确认仍须指纹命中）
+  const { room: r3 } = makeRoom();
+  const p3 = await pair(r3, ["read"]);
+  await post(r3, "/revoke", { pairingId: p3.pairingId },
+    { Authorization: "Bearer mb1." + p3.pairingId + "." + p3.secret });
+  const restart = await post(r3, "/pair-start", {
+    pairingId: p3.pairingId, pubKeyB64: keyB.pubKeyB64,
+    fingerprint: keyB.fingerprint,
+  });
+  assert.equal(restart.status, 200);
+});
+
+test("观察⑤ ping 查 authed：未认证不回 pong 且不断连，认证后回 pong", async () => {
+  const { room, sockets } = makeRoom();
+  const { key, pairingId } = await pair(room, ["read"]);
+  const nonce = b64(crypto.getRandomValues(new Uint8Array(32)));
+  const staleSeen = Date.now() - 60000;
+  const ws = fakeWs(room, sockets,
+    { nonce, pairingId, lastSeenAt: staleSeen });
+  await room.webSocketMessage(ws, JSON.stringify(
+    { "moment.control": "ping" }));
+  assert.equal(ws.sent.length, 0, "未认证 ping 不得回 pong");
+  assert.equal(ws.closed, null, "未认证 ping 不关连接");
+  assert.equal(ws.att.lastSeenAt, staleSeen,
+    "未认证 ping 不刷新新鲜度");
+  // 同一连接随后仍可完成挑战认证
+  const sig = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, key.pair.privateKey,
+    Buffer.from(nonce, "base64"));
+  await room.webSocketMessage(ws, JSON.stringify({
+    "moment.control": "challenge_response",
+    signature: b64(new Uint8Array(sig)),
+  }));
+  assert.ok(ws.sent.some((m) => m["moment.control"] === "welcome"));
+  await room.webSocketMessage(ws, JSON.stringify(
+    { "moment.control": "ping" }));
+  assert.equal(ws.sent.at(-1)["moment.control"], "pong");
 });

@@ -46,7 +46,7 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
 存量 4 红已根治，账见
 `docs/reports/fix_known_red_20261207.md`）；FFI 契约
-56 项，双端复用率 13.51%（Phase 4 后，口径见
+73 项（Phase 3b +16、ios_sync 入店漏斗 +1），双端复用率 13.51%（Phase 4 后，口径见
 `docs/reports/refactor_phase4_ablation_20261207.md`）。
 行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
 cargo 门为 `cargo test --workspace` 全量（ffi/web/
@@ -55,9 +55,9 @@ storage-worker 190 测入门，此前只跑 core+storage）；
 退役残留段内扫（登记作用域、词边界，禁全域裸词）；
 `tests/l1_manifest.json` 每探针带 `lock_contract`
 （behavior/structure/diag，结构/日志探针不计入行为
-覆盖账），`ios_scenes` 登记 iOS 65 行为景打标
-（release-e2e 17/nightly 38/ondemand 10，真机桥跑；
-I1 新增 editor_session 会话转移景）。
+覆盖账），`ios_scenes` 登记 iOS 66 行为景打标
+（release-e2e 17/nightly 39/ondemand 10，真机桥跑；
+I1 editor_session、ios_sync attach_store 景）。
 账见 `docs/reports/refactor_behavior_wa_20261207.md`。
 Phase 3 文本下沉（2026-12-07）：文本规则单源迁
 core 四模块（preview/fmt/export_text/text_rules），
@@ -86,6 +86,17 @@ Phase 3 A3 先行、本批重复实现合流销账），行为表
 与 HomeRows 派生面（FFI 链接桩仅链接缝、不作行为
 证据）。FFI 契约 52→56（回收四函数）。账见
 `docs/reports/refactor_phase4_ablation_20261207.md`。
+Phase 3b A5 任务翻转下沉（2026-12-08）：MD 预览
+任务勾选纯文本翻转单源入 core `md_toggle_task`
+（复用 fence_start/list_marker/task_split 解析原
+语），Web 直调、iOS 经 FFI `mdToggleTaskJson`，
+双端行扫描副本删除；分叉取 core 口径（无空格
+任务计入、有序续项逐项计、围栏缩进/info、$$ 独
+占行、ASCII 数字、引用剥层上限）。行为锁 = core
+单测 `md_toggle_task_*` 四测（裁定例 + 负对照）
++ ffi `md_toggle_task_ffi_contract` + checksum
+契约表 73 项；接线与零残留由 verify_ios [253]
+RD253-2 改判锁守。
 CI 门禁合并去重（Phase2/W-d，2026-12-07）：同一判据
 在 CI 只跑一处，本地单跑任一门仍全跑。① i18n 深检
 （`scripts/i18n_deep_check.py`）：CI 由 verify_rustweb
@@ -308,6 +319,16 @@ probe_undo_granularity。
 > probe_wave1 等专项探针已删，仅存 git 历史（本登记即其索引）。
 
 ## 三、探针与桥景纪律
+
+### harness 共享（2026-12-08）
+
+新探针断言计数与 zip 夹具走 `tests/lib/harness.mjs`
+单源（`makeChecker` 的 ok/L/fails + `zipStore/crc32`），
+启动走 `tests/lib/launch.mjs`；不再逐支复制 ok/fails/
+zipStore。存量同形 69 支已迁移、断言语义不变，异构
+形态存量保留原样分批迁移。iOS census 普查引擎单源
+`rust/apps/ios/app/verify_ios_census.py`（常驻进程 +
+文件/正则缓存，判据与原内嵌版逐字等价）。
 
 ### 探针就绪门（Web 探针起手纪律）
 

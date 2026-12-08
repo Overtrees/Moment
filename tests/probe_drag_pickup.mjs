@@ -2,6 +2,7 @@
 // 各段原文整段包为 async 函数顺序执行，断言零删、判据不变；
 // 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +16,8 @@ async function seg_drag_pickup() {
 const url = process.argv[2] || 'http://localhost:8214/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const chk = makeChecker();
+const ok = chk.ok;
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function importZip(page, zip) {
@@ -561,8 +562,8 @@ ok('⑧ 卡片取消后无残留拾起态', (await liftedBid(p2)) === null);
 await ctx2.close();
 
 await browser.close();
-L(fails === 0 ? 'DRAG PICKUP ALL PASS' : `DRAG PICKUP ${fails} FAILURES`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'DRAG PICKUP ALL PASS' : `DRAG PICKUP ${chk.fails} FAILURES`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 
@@ -574,8 +575,8 @@ async function seg_drag_handle() {
 const url = process.argv[2] || 'http://localhost:8411/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const chk = makeChecker();
+const ok = chk.ok;
 const handleCount = (page) => page.evaluate(() => document.querySelectorAll('.blk-drag-handle').length);
 
 // ---------- 触屏：新建空备忘 ----------
@@ -638,8 +639,8 @@ await p2.waitForTimeout(500);
 ok('桌面悬停后无拖柄元素', (await handleCount(p2)) === 0);
 await ctx2.close();
 await browser.close();
-L(fails === 0 ? 'NO-HANDLE ALL PASS' : `NO-HANDLE ${fails} FAILURES`);
-return (fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'NO-HANDLE ALL PASS' : `NO-HANDLE ${chk.fails} FAILURES`);
+return (chk.fails === 0 ? 0 : 1);
   return 0;
 }
 

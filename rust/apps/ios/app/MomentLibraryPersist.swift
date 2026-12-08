@@ -223,7 +223,6 @@ extension Library {
             let newKey = newPair.0 ?? newPair.1 ?? "-"
             memos[idx] = it
             memos.sort(by: Self.memoOrder)
-            noteSearchStale(id: it.id)
             touchMemos()
             if oldKey != newKey {
                 DiagLog.shared.log(.info,
@@ -284,7 +283,6 @@ extension Library {
             return
         }
         memos[idx].blocks = blocks
-        noteSearchStale(id: id)
         touchMemos()
         DiagLog.shared.log(.warn,
             "MEMO persist rollback id=\(id)")
@@ -383,7 +381,6 @@ extension Library {
         if memos.firstIndex(where: { $0.id == item.id }) == nil
             && !isReadOnly {
             memos.insert(item, at: 0)
-            noteSearchStale(id: item.id)
             touchMemos()
         }
         DiagLog.shared.log(.info, "APP row new \(item.id)")
@@ -481,7 +478,9 @@ extension Library {
         touchManifest()
     }
 
-    /// 附件写入结果回路（批 A）：失败记 error 并回
+    /// 附件直写面（导入/桥种子既有 fid 落位；
+    /// 原生新增入口走 storeAttachment 漏斗）：
+    /// 失败记 error 并回
     /// false 供调用点留痕——不再 try? 静默吞掉（块引
     /// 用着不存在的 fileId、附件永久缺失的源头）。
     /// name = 真实文件名（选图器/文件导入给出），非
@@ -520,6 +519,67 @@ extension Library {
                 Lang.t("errbadge.attach_failed"),
                 detail: "\(error)")
             return false
+        }
+    }
+
+    /// 附件入店漏斗（ios_sync 双端同规）：原生
+    /// 新增入口（选图/选片/文件/粘贴/图库/背
+    /// 景/换图）恒经本口——策略单源 core::attach
+    /// 经 FFI storeAttachment 执行：超大拒绝
+    /// （>12MiB，errbadge attach.too_large 与
+    /// Web 同键同式）、内容去重（同 hash/size/
+    /// name/type 回读复核复用既有 fid）、新存登
+    /// 记指纹。回实际 fid（复用时为既有 fid，
+    /// 调用方以此成块）；失败/拒绝回 nil 且不
+    /// 成块。mime 原生入口恒空（判图回落扩展名
+    /// 口径不变），去重键即 (hash,size,name,"")。
+    func storeAttachment(
+        _ data: Data, name: String = ""
+    ) -> String? {
+        if writeBlocked("attach") { return nil }
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "附件写入失败（库未打开）")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.attach_db_closed"))
+            return nil
+        }
+        let newId = "att-" + UUID().uuidString
+            .prefix(12).lowercased()
+        do {
+            let outcome = try lib.storeAttachment(
+                newId: newId, data: data,
+                name: name, mime: "")
+            if outcome == "too_large" {
+                DiagLog.shared.log(.warn,
+                    "ATTACH too large rejected: "
+                    + "\(name) \(data.count)B "
+                    + "> 12MiB cap")
+                ErrBadge.shared.addWarn(
+                    Lang.t("attach.too_large"))
+                return nil
+            }
+            let fid = outcome
+                .split(separator: ":", maxSplits: 1)
+                .last.map(String.init) ?? newId
+            if outcome.hasPrefix("reused:") {
+                DiagLog.shared.log(.info,
+                    "ATTACH dedup hit: reuse \(fid) "
+                    + "for \(name) \(data.count)B")
+            }
+            if !name.isEmpty {
+                attachmentNames[fid] = name
+                touchManifest()
+            }
+            MediaDecode.prime(fileId: fid, data: data)
+            return fid
+        } catch {
+            DiagLog.shared.log(.error,
+                "附件写入失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.attach_failed"),
+                detail: "\(error)")
+            return nil
         }
     }
 

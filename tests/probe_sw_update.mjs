@@ -5,6 +5,7 @@
 // 场景 E（2026-11-25 用户指定我方自测补）：模拟用户
 // 用法：node probe_sw_update.mjs [distDir]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,9 +21,11 @@ if (process.argv[2] && !process.argv[2].startsWith('http')) {
 const PORT = 8137;
 const BASE = `http://localhost:${PORT}/`;
 const OLD_VER = 'probeold01';
-const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+
+const chk = makeChecker();
+const ok = chk.ok;
+const L = chk.L;
+
 
 const newVer = (() => {
   const t = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
@@ -306,5 +309,5 @@ fs.rmSync(dirA, { recursive: true, force: true });
 fs.rmSync(dirB, { recursive: true, force: true });
 fs.rmSync(dirC, { recursive: true, force: true });
 fs.rmSync(dirE, { recursive: true, force: true });
-L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(chk.fails === 0 ? 'ALL PASS' : `FAILURES: ${chk.fails}`);
+process.exit(chk.fails === 0 ? 0 : 1);

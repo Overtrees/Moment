@@ -830,4 +830,68 @@ enum UITestScenarioMediaConvergence {
         }
     }
 }
+
+// ── 附件入店漏斗景：attach_store ──
+// ios_sync 双端同规：原生入口漏斗行为锁——同
+// (name,字节) 去重复用既有 fid、异名同字节各
+// 存、超 12MiB 拒绝回 nil 且不入店。驱动经
+// Library.storeAttachment 产品入口同体，用户
+// 面徽章呈现不在证据面。
+enum UITestScenarioAttachStore {
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            UITestStep(
+                kind: "assert",
+                label: "attach store funnel") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                func a(_ n: String, _ pass: Bool,
+                       _ e: String, _ got: String) {
+                    out.assertions.append(
+                        UITestShared.a(n, pass, e, got))
+                }
+                let lib = ctx.library
+                let token = "attach-store-"
+                    + UUID().uuidString
+                        .prefix(8).lowercased()
+                let bytes = Data(
+                    "dedup-bytes-\(token)".utf8)
+                let first = lib.storeAttachment(
+                    bytes, name: "\(token).bin")
+                let again = lib.storeAttachment(
+                    bytes, name: "\(token).bin")
+                a("attach_dedup_reuse",
+                  first != nil && again == first,
+                  "same fid reused",
+                  "\(first ?? "nil")/"
+                      + "\(again ?? "nil")")
+                let renamed = lib.storeAttachment(
+                    bytes, name: "\(token)-2.bin")
+                a("attach_diff_name_new",
+                  renamed != nil
+                      && renamed != first,
+                  "new fid for diff name",
+                  renamed ?? "nil")
+                let countBefore =
+                    lib.attachmentCount()
+                let tooBig = lib.storeAttachment(
+                    Data(count: 12 * 1024 * 1024 + 1),
+                    name: "\(token)-big.bin")
+                a("attach_too_large_rejected",
+                  tooBig == nil
+                      && lib.attachmentCount()
+                          == countBefore,
+                  "nil + count unchanged",
+                  "fid=\(tooBig ?? "nil") count="
+                      + "\(lib.attachmentCount())"
+                      + "/\(countBefore)")
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            UITestShared.closeStep(),
+        ]
+    }
+}
 #endif

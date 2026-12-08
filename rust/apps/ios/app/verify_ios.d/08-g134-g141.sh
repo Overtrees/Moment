@@ -1225,11 +1225,13 @@ echo "[132] 全面排查批 ε2（audit_full_20261129 C-4：天气自填 key 状
 # AU132-1：customKeyRejected 账本 + noteKeyOutcome
 #  记账点在位。
 # AU132-2：和风 401/403 判读、彩云 status 非 ok
-#  判读（空白归一后比对）。
-AU132OUT=$(python3 - "$WEATHER" "$SETALL" <<'PYEOF'
+#  判读（A6 下沉后判读本体在 core 解析、原生按
+#  kind=rejected 记账；空白归一后比对）。
+AU132OUT=$(python3 - "$WEATHER" "$SETALL" ../../../crates/core/src/weather.rs <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
 settings = open(sys.argv[2], encoding="utf-8").read()
+core_weather = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 
 def seg(text, start_pat):
@@ -1254,8 +1256,14 @@ if "var customKeyRejected" not in weather:
 if "func noteKeyOutcome" not in weather:
     problems.append("AU132-1 noteKeyOutcome missing")
 flat = re.sub(r"\s+", "", weather)
-if 'qwCode=="401"||qwCode=="403"' not in flat:
-    problems.append("AU132-2 qweather auth codes missing")
+core_flat = re.sub(r"\s+", "", core_weather)
+if 'code==Some("401")||code==Some("403")' not in core_flat:
+    problems.append("AU132-2 core qweather auth codes missing")
+if 'kind=="rejected"' not in flat:
+    problems.append("AU132-2 rejected kind wiring missing")
+if 'noteKeyOutcome("qweather",keyUsed:key,rejected:true)' \
+        not in flat:
+    problems.append("AU132-2 qweather rejection note missing")
 if 'noteKeyOutcome("caiyun",keyUsed:key,rejected:true)' \
         not in flat:
     problems.append("AU132-2 caiyun rejection note missing")
@@ -1698,16 +1706,18 @@ else
   bad "AV139 头像门禁机制漂移：$AV139OUT"
 fi
 echo "[140] 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；组号沿革：[136]–[139] 为在飞线预留，本组自 [140] 起编）"
-# WI140-1：双端 skycon→状况键映射表恒等（原生
-#  condKey 与 Web caiyun_condition_key 逐码对
-#  账且与规范表全等：22 码 → 20 键）。
+# WI140-1：skycon→状况键映射表单源（A6 下沉：
+#  core weather::caiyun_condition_key 与规范表
+#  全等 22 码 → 20 键，双端本地表零残留、解析
+#  接线在位）。
 # WI140-2：五语包 weather.cond.* 20 键齐备、无
-WI140OUT=$(python3 - "$WEATHER" "$HOMEALL" ../../web/src/weather.rs "$LANGDIR" <<'PYEOF'
+WI140OUT=$(python3 - "$WEATHER" "$HOMEALL" ../../web/src/weather.rs "$LANGDIR" ../../../crates/core/src/weather.rs <<'PYEOF'
 import sys, re, json
 weather = open(sys.argv[1], encoding="utf-8").read()
 home = open(sys.argv[2], encoding="utf-8").read()
 rust = open(sys.argv[3], encoding="utf-8").read()
 langdir = sys.argv[4]
+core_weather = open(sys.argv[5], encoding="utf-8").read()
 problems = []
 
 def seg(text, start_pat):
@@ -1751,23 +1761,45 @@ CANON = {
     "DUST": "weather.cond.dust",
     "WIND": "weather.cond.wind",
 }
-sw = {}
-for m in re.finditer(
-        r'case ([^:]+):\s*return "(weather\.cond\.[a-z_]+)"',
-        seg(weather, "func condKey")):
-    for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
-        sw[code] = m.group(2)
-if sw != CANON:
-    problems.append("WI140-1 swift condKey table mismatch")
 rs = {}
-for line in seg(rust, "fn caiyun_condition_key").splitlines():
+for line in seg(core_weather, "pub fn caiyun_condition_key").splitlines():
     m = re.search(r'^(.+?)\s*=>\s*"(weather\.cond\.[a-z_]+)",?$',
                   line.strip())
     if m:
         for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
             rs[code] = m.group(2)
 if rs != CANON:
-    problems.append("WI140-1 rust caiyun_condition_key table mismatch")
+    problems.append("WI140-1 core caiyun_condition_key table mismatch")
+# A6 下沉负对照：双端本地纯表/解析定义零残留，
+# 接线单点在位（回潮任一本地副本即红）。
+for tok in ["func condKey", "func cityToCn",
+            "func composeCity"]:
+    if tok in weather:
+        problems.append(
+            "WI140-1 swift local weather copy residue: " + tok)
+for tok in ["weatherParseCaiyun", "weatherCityToCn",
+            "weatherParseQweatherNow",
+            "weatherParseQweatherGeo",
+            "weatherParseIpapi",
+            "weatherQweatherLang"]:
+    if tok not in weather:
+        problems.append(
+            "WI140-1 swift core weather wiring missing: " + tok)
+for tok in ["fn caiyun_condition_key", "fn to_cn",
+            "fn qweather_lang", "fn compose_city",
+            "fn parse_caiyun"]:
+    if tok in rust:
+        problems.append(
+            "WI140-1 web local weather copy residue: " + tok)
+for tok in ["moment_core::weather::parse_caiyun",
+            "moment_core::weather::parse_qweather_now",
+            "moment_core::weather::parse_qweather_geo",
+            "moment_core::weather::parse_ipapi",
+            "moment_core::weather::city_to_cn",
+            "moment_core::weather::qweather_lang"]:
+    if tok not in rust:
+        problems.append(
+            "WI140-1 web core weather wiring missing: " + tok)
 
 ZH = {
     "weather.cond.clear": "晴",
@@ -1829,8 +1861,8 @@ for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 if "caiyunCondition" in weather:
     problems.append("WI140-3 caiyunCondition residue")
 # 旧状况词不得再以字符串字面量出现于天气文件
-# （cityToCn 为城名表、不含状况词；插值串使泛
-# 字面量配对扫描不可靠，故按词面精确查；全量
+# （城名表已迁 core、不含状况词；插值串使泛字
+# 面量配对扫描不可靠，故按词面精确查；全量
 # CJK 字面量归类另由 I5 门守恒）。
 for w in ZH.values():
     if f'"{w}"' in weather:
@@ -1845,8 +1877,8 @@ if "identifier:LangStore.shared.code" not in flat:
     problems.append("WI140-4 geocoder locale not from LangStore")
 if 'identifier: "zh_CN"' in weather:
     problems.append("WI140-4 zh_CN locale residue")
-if "Self.composeCity(adm2:" not in flat:
-    problems.append("WI140-4 composeCity call missing")
+if "weatherParseQweatherGeo(" not in flat:
+    problems.append("WI140-4 geo parse/compose wiring missing")
 if '.hasPrefix("zh")' not in flat:
     problems.append("WI140-4 cityToCn zh gate missing")
 
@@ -1870,7 +1902,7 @@ print("WI140 OK")
 PYEOF
 )
 if [ "$WI140OUT" = "WI140 OK" ]; then
-  ok "WI140-1..5 双端 skycon→状况键同表 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/地理编码取数接线 + 缓存 v2 语言守卫 + 首页 displayText 呈现"
+  ok "WI140-1..5 skycon→状况键 core 单源表 + 双端本地副本零残留/解析接线 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/地理编码取数接线 + 缓存 v2 语言守卫 + 首页 displayText 呈现"
 else
   bad "WI140 天气本地化机制漂移：$WI140OUT"
 fi

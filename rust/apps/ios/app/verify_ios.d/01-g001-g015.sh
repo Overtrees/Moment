@@ -8,173 +8,41 @@
 # 标签 "$VAR"（同 printf '%s' 管道）；其后 (模式 期望)成对登记，换源再写 @f/@e/@t。@a N 路径…
 # 为多文件任一在位（同 grep -q 多文件）；@+ 期望 模式 源… @. 为跨源计数和（同 $((grep -c + grep
 # -c))）。定义置 01 段首（静态抽取前置区与全量 source 序均先于各组）。
+# 引擎本体单源 verify_ios_census.py（infra 批抽出）：
+# 常驻 serve 进程跨调用复用文件行/正则缓存，@e/@t 内容
+# 直传免临时文件；判据与原内嵌 heredoc 逐字等价。常驻
+# 起不来（无 python3/文件缺失）回退一次性模式，判据不变。
+_CENSUS_OK=
 census() {
-  local _a=() _tmp=() _f _rc
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      @e|@t)
-        _f=$(mktemp)
-        printf '%s' "$3" > "$_f"
-        [ "$1" = @e ] && printf '\n' >> "$_f"
-        _tmp+=("$_f"); _a+=(@F "$2" "$_f"); shift 3 ;;
-      *) _a+=("$1"); shift ;;
-    esac
+  local _rc _n _line _a
+  if [ -z "$_CENSUS_OK" ]; then
+    if [ -f verify_ios_census.py ] && command -v python3 >/dev/null 2>&1; then
+      coproc _CENSUS { python3 verify_ios_census.py --serve; } 2>/dev/null
+      _CENSUS_OK=1
+    else
+      _CENSUS_OK=0
+    fi
+  fi
+  if [ "$_CENSUS_OK" != 1 ]; then
+    python3 verify_ios_census.py "$@"
+    return $?
+  fi
+  {
+    printf '%s\n' "$#"
+    for _a in "$@"; do
+      local LC_ALL=C
+      printf '%s\n' "${#_a}"
+      printf '%s' "$_a"
+    done
+  } >&"${_CENSUS[1]}" || { _CENSUS_OK=0; python3 verify_ios_census.py "$@"; return $?; }
+  IFS= read -r _rc <&"${_CENSUS[0]}" || { _CENSUS_OK=0; python3 verify_ios_census.py "$@"; return $?; }
+  IFS= read -r _n <&"${_CENSUS[0]}"
+  while [ "$_n" -gt 0 ]; do
+    IFS= read -r _line <&"${_CENSUS[0]}"
+    printf '%s\n' "$_line"
+    _n=$((_n - 1))
   done
-  python3 - "${_a[@]}" <<'PYEOF'
-import re, sys
-CLS = {'alpha': 'A-Za-z', 'digit': '0-9', 'alnum': 'A-Za-z0-9',
-       'space': r'\s', 'upper': 'A-Z', 'lower': 'a-z',
-       'xdigit': 'A-Fa-f0-9', 'blank': r' \t',
-       'punct': r'!-/:-@\[-`{-~', 'cntrl': r'\x00-\x1f\x7f',
-       'print': r'\x20-\x7e', 'graph': r'\x21-\x7e'}
-def _cls(p):
-    for k, v in CLS.items():
-        p = p.replace('[:%s:]' % k, v)
-    return p
-def _xlate(p, ere):
-    p = _cls(p); out = []; i = 0; n = len(p); incls = False; atom = False
-    while i < n:
-        c = p[i]
-        if incls:
-            out.append(c)
-            if c == ']' and out[-2] not in ('[', '^'):
-                incls = False
-            i += 1; continue
-        if c == '[':
-            incls = True; out.append(c); i += 1; atom = True; continue
-        if c == '\\' and i + 1 < n:
-            d = p[i + 1]
-            if not ere and d in '()+?|':
-                out.append(d); atom = True
-            elif not ere and d == '{':
-                j = p.find('\\}', i + 2)
-                if j > 0:
-                    out.append('{' + p[i + 2:j] + '}'); i = j + 2
-                    atom = True; continue
-                out.append(re.escape('{')); atom = True
-            elif d in '<>':
-                out.append(r'\b'); atom = False
-            elif d in 'bBwWsS':
-                out.append('\\' + d); atom = False
-            elif d.isdigit() and d != '0':
-                out.append('\\' + d); atom = True
-            else:
-                out.append(re.escape(d)); atom = True
-            i += 2; continue
-        if not ere and c in '()+?|{}':
-            out.append(re.escape(c)); atom = True
-        elif c == '*' and not ere and not atom:
-            out.append(r'\*'); atom = True
-        elif c == '^':
-            anchor = (i == 0 or p[i - 2:i] in ('\\(', '\\|')
-                      or (ere and p[i - 1] in '(|'))
-            out.append('^' if anchor else r'\^'); atom = False
-        elif c == '$':
-            anchor = (i == n - 1 or p[i + 1:i + 3] in ('\\)', '\\|')
-                      or (ere and p[i + 1] in ')|'))
-            out.append('$' if anchor else r'\$'); atom = True
-        else:
-            out.append(c); atom = True
-        i += 1
-    return ''.join(out)
-def _lines(text):
-    if text == '':
-        return []
-    ls = text.split('\n')
-    if text.endswith('\n'):
-        ls.pop()
-    return ls
-def _read(path):
-    import glob as _glob
-    if any(c in path for c in '*?['):
-        lines = []
-        for hit in sorted(_glob.glob(path)):
-            lines += _lines(open(hit, encoding='utf-8',
-                                 errors='replace').read())
-        return lines
-    return _lines(open(path, encoding='utf-8',
-                       errors='replace').read())
-args = sys.argv[1:]; srcs = []; reg = []; i = 0; cur = None
-quiet = bool(args and args[0] == '@q')
-if quiet:
-    args = args[1:]
-while i < len(args):
-    a = args[i]
-    if a == '@f':
-        cur = len(srcs)
-        srcs.append((args[i + 1], [_read(args[i + 1])])); i += 2
-    elif a == '@F':
-        cur = len(srcs)
-        srcs.append((args[i + 1], [_read(args[i + 2])])); i += 3
-    elif a == '@a':
-        n = int(args[i + 1]); paths = args[i + 2:i + 2 + n]
-        cur = len(srcs)
-        srcs.append(('+'.join(paths), [_read(p) for p in paths]))
-        i += 2 + n
-    elif a == '@+':
-        exp, pat = args[i + 1], args[i + 2]; i += 3
-        parts = []; labels = []
-        while args[i] != '@.':
-            if args[i] == '@f':
-                labels.append(args[i + 1])
-                parts.append(_read(args[i + 1])); i += 2
-            else:
-                labels.append(args[i + 1])
-                parts.append(_read(args[i + 2])); i += 3
-        i += 1
-        srcs.append(('+'.join(labels), parts))
-        reg.append((len(srcs) - 1, pat, exp))
-    else:
-        reg.append((cur, a, args[i + 1])); i += 2
-bad = []
-for si, pat, exp in reg:
-    label, partlist = srcs[si]
-    lines = [ln for part in partlist for ln in part]
-    mode = exp[-1] if exp[-1] in 'FEI' else ''
-    core = exp[:-1] if mode else exp
-    if mode == 'F':
-        hits = [ln for ln in lines if pat in ln]
-        occ = sum(ln.count(pat) for ln in lines)
-    else:
-        rx = re.compile(_xlate(pat, mode == 'E'),
-                        re.I if mode == 'I' else 0)
-        _bare = re.sub(r'\[[^\]]*\]', ' ', pat)
-        if '\\|' in pat or (mode == 'E' and '|' in _bare):
-            _bare = ''
-        _runs = []
-        for _m in re.finditer(r'[A-Za-z0-9_]{4,}', _bare):
-            _run = _m.group(0)
-            _next = _bare[_m.end():_m.end() + 1]
-            if _next in '*?' or _bare[_m.end():_m.end() + 2] == '\\?':
-                _run = _run[:-1]
-            if len(_run) >= 4:
-                _runs.append(_run)
-        lit = max(_runs, key=len, default='')
-        cand = [ln for ln in lines if lit in ln] \
-            if lit and mode != 'I' else lines
-        hits = [ln for ln in cand if rx.search(ln)]
-        occ = sum(len(rx.findall(ln)) for ln in cand)
-    if core == 'P':
-        ok = len(hits) > 0; act = len(hits)
-    elif core == 'A':
-        ok = len(hits) == 0; act = len(hits)
-    elif core.startswith('O'):
-        act = occ; ok = occ == int(core[1:])
-    else:
-        m = re.match(r'(=|!=|>=|<=|>|<)(\d+)$', core)
-        act = len(hits); n = int(m.group(2))
-        ok = {'=': act == n, '!=': act != n, '>=': act >= n,
-              '<=': act <= n, '>': act > n, '<': act < n}[m.group(1)]
-    if not ok:
-        bad.append(f'  census FAIL {label} {pat!r} want {exp} got {act}')
-if not quiet:
-    for b in bad:
-        print(b)
-sys.exit(1 if bad else 0)
-PYEOF
-  _rc=$?
-  [ ${#_tmp[@]} -gt 0 ] && rm -f "${_tmp[@]}"
-  return $_rc
+  return "$_rc"
 }
 echo "[1] 版本串三处一致"
 v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
@@ -340,7 +208,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "59 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 消融合流 +回收四，52→56；低风险消融 +ZIP 写出/斜杠行/斜杠登记三，56→59）（改导出面未重生 bindings 会在此红）"
+  ok "76 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 回收四 52→56；Phase 3b A4 +2/A5 +1/A6 +13 至 72；ios_sync 入店 +1 至 73；导出整链 MD +1/斜杠 +2 至 76，ZIP 重复面销账统一 buildZip）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -991,8 +859,7 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 像素判读入册沿革（2026-12-05，
                "MomentBridgeExportProbeBg.swift",
                "MomentBridgeExportProbePixel.swift"}
-FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
-              "cityToCn",
+FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
               "demoSeedMemos"}
@@ -1545,11 +1412,15 @@ if census @f "$MDVIEWSALL" 'struct MdImageView' P 'MdImageView(urlString: src' P
 else
   bad "J1-6 MD 预览图未换专用视图"
 fi
-# J1-7 反链管线：四段在位、旧 200 字上限零残留；形态半边（↗ 前缀 + 顶分隔扁平行）。沿革：拆分 B12
-# 后管线三段随 Library 迁MomentLibrary.swift 改指 $LIBRARY、旧上限
-if census @f "$LIBALL" 'stripBacktickSpans' P 'stripEscapedWiki' P 'scanWikiTargets' P 'inner.count > 200' A \
+# J1-7 反链管线（Phase 3b A4 改判）：纯逻辑下沉 core wiki、iOS 只留 FFI 批量派生适配
+# （wikiBacklinkIdsJson/wikiNavMatchIdJson 接线在位）+ 旧本地管线四段与 200 字上限零残留；
+# 形态半边（↗ 前缀 + 顶分隔扁平行）不变。沿革：拆分 B12 后管线三段随 Library 迁
+# MomentLibrary.swift 改指 $LIBRARY；A4 本地管线整删、锁面随迁 FFI 接线（判据不放宽：
+# 旧实现回潮任一段即红，行为边界由 core 单测 + FFI 契约测锁）。
+if census @f "$LIBALL" 'wikiBacklinkIdsJson' P 'wikiNavMatchIdJson' P 'stripBacktickSpans' A \
+   'stripEscapedWiki' A 'scanWikiTargets' A 'wikiTargets' A 'wikiKey' A 'inner.count > 200' A \
    @f "$SRC" 'inner.count > 200' A @f "$EVIEWALL" 'Text("↗")' P; then
-  ok "J1-7 wiki 管线整段重写 + 反链扁平形态"
+  ok "J1-7 wiki core 单源 FFI 接线 + 旧管线零残留 + 反链扁平形态"
 else
   bad "J1-7 反链管线/形态不对"
 fi
@@ -2181,8 +2052,8 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # 写点全集计数锁定（touchMemos = 定义 1 + 写点 6（R2/R3 批新增prepareNormalStart 清列表复位一处，
 # 见impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
 if census @f "$HOMEALL" 'private func assembleGroups' P 'groupsCache.key == key' P @f "$LIBALL" \
-   'var memosVersion' P 'touchMemos()' =8 'touchManifest()' =5; then
-  ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 4）"
+   'var memosVersion' P 'touchMemos()' =8 'touchManifest()' =6; then
+  ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 5，ios_sync 入店漏斗登记 +1）"
 else
   bad "T15-1 归组缓存缺失或 bump 计数漂移"
 fi

@@ -753,46 +753,12 @@ pub(super) fn restore_focus(
 /// 逐篇跑 memo_wiki_targets（三趟 Vec<char> 全文变换）；
 /// 300 篇库实测单次 ≈12ms、每次打开至少付两遍（守卫修复
 /// 后一遍），键入/滚动等会话内重渲同样反复付。targets 只
-/// 由备忘 doc 的「wiki 源文本」（collect_wiki_source 口径
-/// 收集、'\n' 拼接）决定，故按该源文本的 FNV-1a 指纹做
+/// 由备忘 doc 的「wiki 源文本」（core wiki_source_text
+/// 口径收集、'\n' 拼接）决定，故按该源文本的 FNV-1a
+/// 指纹（core wiki_source_fingerprint，A4 下沉）做
 /// 会话内缓存：指纹未变的备忘直接复用 targets，指纹变了
 /// 才重算——结果与逐次现算逐字一致（顺序、标题、命中集
 /// 均不变），Diag 的 backlinks log_once 同口径保留。
-fn wiki_source_fingerprint(memo: &moment_core::model::Memo) -> u64 {
-    // 流式 FNV 本体在 core hash 单源（Phase 4 消融
-    // 批），此处只按 wiki 源口径逐段续喂。
-    use moment_core::hash::fnv1a_64_update as hash_bytes;
-    fn walk(node: &Node, h: &mut u64, first: &mut bool) {
-        // 与 wiki::collect_wiki_source 同口径：code 类节点
-        // 整棵子树跳过（其文本不进源文本、不入指纹）。判定
-        // 共用 wiki::is_code_node_type（ASCII 免分配快径，
-        // PERF 调优续推：本走查每次渲染对全库执行）。
-        if let Some(t) = &node.node_type {
-            if crate::wiki::is_code_node_type(t) {
-                return;
-            }
-        }
-        if let Some(text) = &node.text {
-            if !*first {
-                *h = hash_bytes(*h, b"\n");
-            }
-            *first = false;
-            *h = hash_bytes(*h, text.as_bytes());
-        }
-        if let Some(children) = &node.children {
-            for c in children {
-                walk(c, h, first);
-            }
-        }
-    }
-    let mut h: u64 = moment_core::hash::FNV1A_64_OFFSET;
-    let mut first = true;
-    for block in &memo.doc {
-        walk(block, &mut h, &mut first);
-    }
-    h
-}
-
 pub(super) type BacklinkCache =
     std::rc::Rc<std::cell::RefCell<std::collections::HashMap<String, (u64, std::collections::HashSet<String>)>>>;
 
@@ -807,12 +773,8 @@ pub(super) fn backlinks_cached(
     current_id: &str,
     live_title: &str,
 ) -> Vec<(String, String)> {
-    let effective = if live_title.trim() == "无标题" {
-        ""
-    } else {
-        live_title
-    };
-    let key = crate::wiki::wiki_title_key(effective);
+    // 反链键含「无标题」守卫，单源在 core（A4 下沉）。
+    let key = moment_core::wiki_backlink_key(live_title);
     if key.is_empty() {
         return Vec::new();
     }
@@ -826,7 +788,7 @@ pub(super) fn backlinks_cached(
         if mid == current_id {
             continue;
         }
-        let fp = wiki_source_fingerprint(m);
+        let fp = moment_core::wiki_source_fingerprint(&m.doc);
         let targets = match cache.get(&mid) {
             Some((cached_fp, targets)) if *cached_fp == fp => targets.clone(),
             _ => {
@@ -872,7 +834,7 @@ pub(crate) fn warm_open_pure_paths(memos: &[moment_core::model::Memo]) -> usize 
     )
     .unwrap_or_default();
     for memo in memos {
-        work = work.wrapping_add(wiki_source_fingerprint(memo) as usize);
+        work = work.wrapping_add(moment_core::wiki_source_fingerprint(&memo.doc) as usize);
         work += column_boundary(&memo.doc, None);
         work += column_boundary(&memo.doc, Some(&layout));
     }

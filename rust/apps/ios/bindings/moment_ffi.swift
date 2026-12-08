@@ -399,6 +399,22 @@ fileprivate class UniffiHandleMap<T> {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -686,6 +702,19 @@ public protocol MomentLibraryProtocol : AnyObject {
      * 库内 meta 写（storage.set_meta 的逐字透传）。
      */
     func setMeta(key: String, value: String) throws 
+    
+    /**
+     * 附件入店漏斗（ios_sync 双端同规，策略单
+     * 源 core::attach）：超大拒绝（>12MiB）→ 内
+     * 容去重（同 hash/size/name/type 回读复核复
+     * 用既有 fid）→ 新存 + manifest 登记指纹。
+     * 原生新增入口恒经本口；put_attachment 直写
+     * 面保留给导入/种子既有 fid 落位。返回结局
+     * 行：`new:<fid>` / `reused:<fid>` /
+     * `too_large`（拒绝非错误、库零改动，Swift
+     * 据此投 attach.too_large 用户面）。
+     */
+    func storeAttachment(newId: String, data: Data, name: String, mime: String) throws  -> String
     
     /**
      * 写入一篇备忘（JSON 为 core 模型形，须已归一——原生
@@ -1081,6 +1110,28 @@ open func setMeta(key: String, value: String)throws  {try rustCallWithError(FfiC
 }
     
     /**
+     * 附件入店漏斗（ios_sync 双端同规，策略单
+     * 源 core::attach）：超大拒绝（>12MiB）→ 内
+     * 容去重（同 hash/size/name/type 回读复核复
+     * 用既有 fid）→ 新存 + manifest 登记指纹。
+     * 原生新增入口恒经本口；put_attachment 直写
+     * 面保留给导入/种子既有 fid 落位。返回结局
+     * 行：`new:<fid>` / `reused:<fid>` /
+     * `too_large`（拒绝非错误、库零改动，Swift
+     * 据此投 attach.too_large 用户面）。
+     */
+open func storeAttachment(newId: String, data: Data, name: String, mime: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_store_attachment(self.uniffiClonePointer(),
+        FfiConverterString.lower(newId),
+        FfiConverterData.lower(data),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(mime),$0
+    )
+})
+}
+    
+    /**
      * 写入一篇备忘（JSON 为 core 模型形，须已归一——原生
      * 写入方自产规范形；存量旧形走导入通道归一）。
      */
@@ -1365,6 +1416,25 @@ public func attIsImage(name: String, mimeType: String?) -> Bool {
 })
 }
 /**
+ * 多选导出 ZIP 容器单源直出（A6 导出整链评估 +
+ * 导出整链合流销账）：core zip_store::build_zip
+ * 为唯一实现（STORED 确定性口径、UTF-8 名旗、
+ * 1980-01-01 钉死时间戳，同输入同字节，条目序
+ * = 入参序；低风险线 multi_export_zip 重复面已
+ * 删、统一本形），原生 MultiExportCore 自持
+ * STORED 写出与 CRC 表退役。names/datas 为平行
+ * 数组（同长同序对应），不等长或写失败抛错（不
+ * 产半包）。
+ */
+public func buildZip(names: [String], datas: [Data])throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_func_build_zip(
+        FfiConverterSequenceString.lower(names),
+        FfiConverterSequenceData.lower(datas),$0
+    )
+})
+}
+/**
  * 折叠计数缩写单源直出（Phase 3 A3）：core
  * compact_for 为唯一实现，lang 为当前生效语言码；
  * 原生 ExpandCountCore 副本退役。负值防御留在
@@ -1442,6 +1512,32 @@ public func exportFilename(title: String, ext: String, fallback: String) -> Stri
 })
 }
 /**
+ * MD 导出整链单源直出（导出整链下沉批）：core
+ * `export_md::memo_to_markdown` 为唯一实现——
+ * Web 直消费 core，原生 ExportMarkdown 门面改
+ * 经本函数。doc_json 为块 JSON 数组串；files_json
+ * 为 fid → {name,mime,dataUrl} 对象串；
+ * att_names_json 为 fid → 名对象串；labels_json
+ * 为 {imageNamed,imagePlain,imgAlt,attName} 本地
+ * 化文案对象串；card_blocks_json 为卡块下标（字
+ * 符串键）→ 平台预渲染串对象串（卡臂冻结、原
+ * 生侧预渲染注入，见 core export_md 模块头）。
+ * 任一入参非法 JSON 回空串（合法文档恒非空、
+ * 至少一个换行，空串可判失败，门面记 Diag）。
+ */
+public func exportMarkdownJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, cardBlocksJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_markdown_json(
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(docJson),
+        FfiConverterString.lower(filesJson),
+        FfiConverterString.lower(attNamesJson),
+        FfiConverterString.lower(labelsJson),
+        FfiConverterString.lower(cardBlocksJson),$0
+    )
+})
+}
+/**
  * 字节数格式单源直出（Phase 3 A3）：core
  * format_bytes 为唯一实现，原生
  * ExportFormat.bytes 副本退役改经本函数。
@@ -1450,6 +1546,20 @@ public func formatBytes(bytes: UInt64) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_format_bytes(
         FfiConverterUInt64.lower(bytes),$0
+    )
+})
+}
+/**
+ * MD 文档拼装尾规单源直出（A6 导出整链评估）：
+ * 入参为逐块 JSON 数组字符串，core
+ * join_md_document 为唯一实现（\n\n 连接、去尾
+ * 空白、文末恰一换行）。入参非法 JSON 回单个换
+ * 行（空集同形）。
+ */
+public func joinMdDocumentJson(partsJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_join_md_document_json(
+        FfiConverterString.lower(partsJson),$0
     )
 })
 }
@@ -1554,6 +1664,35 @@ public func mdParseJson(text: String) -> String {
 })
 }
 /**
+ * 引用逐行前缀单源直出（A6 导出整链评估）：core
+ * md_quote_lines 为唯一实现，原生 quote/callout
+ * 两处逐行拼接副本退役。
+ */
+public func mdQuoteLines(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_quote_lines(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * MD 任务勾选翻转单源直出（Phase 3b A5）：core
+ * md_toggle_task 为唯一实现，结果序列化为 JSON
+ * 对象 {"text":string,"flipAt":number,"done":
+ * bool}（flipAt 为翻转字符的标量偏移）；序号越
+ * 界或非任务源回 None。围栏跳过、序号与勾选字
+ * 符口径以 core 解析原语为准，原生层只做 runs
+ * 同位改写与 Diag 适配。
+ */
+public func mdToggleTaskJson(text: String, ordinal: UInt32) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_toggle_task_json(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(ordinal),$0
+    )
+})
+}
+/**
  * Markdown 链接 URL 处理单源直出（Phase 3 A3）：
  * core md_url 为唯一实现（任意 Unicode 空白 →
  * %20，取 Web 口径）。
@@ -1562,6 +1701,23 @@ public func mdUrl(value: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_md_url(
         FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * 行内标记折字面包裹单源直出（A6 导出整链评
+ * 估）：core md_wrap_marks 为唯一实现（包裹序
+ * 粗→斜→删→码、行内码反引号升级、空回空），原
+ * 生 wrapMarks 副本退役。
+ */
+public func mdWrapMarks(text: String, bold: Bool, italic: Bool, strikethrough: Bool, code: Bool) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_wrap_marks(
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(bold),
+        FfiConverterBool.lower(italic),
+        FfiConverterBool.lower(strikethrough),
+        FfiConverterBool.lower(code),$0
     )
 })
 }
@@ -1575,22 +1731,6 @@ public func mergedMarkdownJson(documentsJson: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_merged_markdown_json(
         FfiConverterString.lower(documentsJson),$0
-    )
-})
-}
-/**
- * 多选 ZIP 写出单源直出（低风险消融下沉）：core
- * zip_store::build_zip 为唯一实现（STORED、UTF-8
- * 名旗、1980-01-01 钉死时间戳，同输入同字节），
- * 原生手写 ZIP 段退役改经本函数。names/datas 平
- * 行数组同序对齐；条数不符或写出越界回空字节
- * （合法空包为 22 字节结束记录，空字节可判失败）。
- */
-public func multiExportZip(names: [String], datas: [Data]) -> Data {
-    return try!  FfiConverterData.lift(try! rustCall() {
-    uniffi_moment_ffi_fn_func_multi_export_zip(
-        FfiConverterSequenceString.lower(names),
-        FfiConverterSequenceData.lower(datas),$0
     )
 })
 }
@@ -1651,6 +1791,19 @@ public func recycleRegistrationOrder(ids: [String], ats: [Int64]) -> String {
     uniffi_moment_ffi_fn_func_recycle_registration_order(
         FfiConverterSequenceString.lower(ids),
         FfiConverterSequenceInt64.lower(ats),$0
+    )
+})
+}
+/**
+ * 卡链收紧白名单单源直出（A6 导出整链评估）：
+ * core safe_http_only_url 为唯一实现（safe_http_
+ * url 全集再收紧仅 http(s)），原生 linkCardHTML
+ * 本地收紧判定退役。空串 = 不成卡链。
+ */
+public func safeHttpOnlyUrl(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_safe_http_only_url(
+        FfiConverterString.lower(url),$0
     )
 })
 }
@@ -1797,6 +1950,156 @@ public func tagSpansUtf16Json(text: String) -> String {
     )
 })
 }
+/**
+ * 城市英转中单源直出（A6 天气下沉）：core
+ * weather::city_to_cn 为唯一实现（60 条），原生
+ * cityToCn 副本退役。未命中回原文；中文语言门在
+ * 调用方。
+ */
+public func weatherCityToCn(name: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_city_to_cn(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
+ * 城市名合成单源直出（A6 天气下沉）：core
+ * weather::compose_city 为唯一实现（同名去重、
+ * en-US 空格连接、CJK 直连），原生 composeCity
+ * 副本退役。
+ */
+public func weatherComposeCity(adm2: String, name: String, appLang: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_compose_city(
+        FfiConverterString.lower(adm2),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(appLang),$0
+    )
+})
+}
+/**
+ * 彩云 skycon 状况键单源直出（A6 天气下沉）：core
+ * weather::caiyun_condition_key 为唯一实现，原生
+ * condKey 副本退役。未命中回 None（调用方透传
+ * skycon 原文）。
+ */
+public func weatherCondKey(skycon: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_cond_key(
+        FfiConverterString.lower(skycon),$0
+    )
+})
+}
+/**
+ * 彩云 JSONP 载荷解析单源直出（A6 天气下沉）：
+ * core weather::parse_caiyun 为唯一实现，返回
+ * JSON——成功 {"kind":"ok","temp":n,"condKey":
+ * string|null,"condition":string}；服务端拒
+ * {"kind":"rejected"}（status 非 ok，自填 key 拒
+ * 绝账据此）；不可解析 {"kind":"invalid"}。网络
+ * 与 key 注入留原生。
+ */
+public func weatherParseCaiyun(raw: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_parse_caiyun(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * ipapi 定位载荷解析单源直出（A6 天气下沉）：入
+ * 参为响应 JSON 串，core weather::parse_ipapi 为
+ * 唯一实现，返回 JSON {"city":string,"lat":
+ * number|null,"lng":number|null}（city 为原文合
+ * 成，英转中应用点留原生）。入参非法 JSON 回空
+ * 城市与空坐标。
+ */
+public func weatherParseIpapi(json: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_parse_ipapi(
+        FfiConverterString.lower(json),$0
+    )
+})
+}
+/**
+ * 和风 geo 反查载荷解析单源直出（A6 天气下沉）：
+ * 入参为响应 JSON 串与当前应用语言码，core
+ * weather::parse_qweather_geo 为唯一实现，返回
+ * JSON {"city":string|null,"code":string}
+ * （code 为响应原文、缺失回 "-"，供 citysrc 落
+ * 败记行）。入参非法 JSON 回 city null、code "-"。
+ */
+public func weatherParseQweatherGeo(json: String, appLang: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_parse_qweather_geo(
+        FfiConverterString.lower(json),
+        FfiConverterString.lower(appLang),$0
+    )
+})
+}
+/**
+ * 和风 now 载荷解析单源直出（A6 天气下沉）：入参
+ * 为响应 JSON 串，core weather::parse_qweather_
+ * now 为唯一实现，返回 JSON——成功 {"kind":"ok",
+ * "temp":n,"condition":string}；失败 kind 为
+ * rejected（code 401/403，拒绝账据此）/ badCode /
+ * missingNow / badText / badTemp。入参非法 JSON
+ * 回 badCode。
+ */
+public func weatherParseQweatherNow(json: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_parse_qweather_now(
+        FfiConverterString.lower(json),$0
+    )
+})
+}
+/**
+ * 和风 lang 参数单源直出（A6 天气下沉）：core
+ * weather::qweather_lang 为唯一实现，原生
+ * qweatherLang 副本退役。入参为当前应用语言码。
+ */
+public func weatherQweatherLang(appLang: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_qweather_lang(
+        FfiConverterString.lower(appLang),$0
+    )
+})
+}
+/**
+ * Wiki 反链派生单源直出（Phase 3b A4）：入参为候选
+ * 备忘 JSON 数组字符串（只读 id/doc 两键，doc 按
+ * core Node 模型解析、单篇解析失败按空 doc 计，缺
+ * id 条目跳过），返回 core wiki_backlink_ids 派生
+ * 的命中 id JSON 数组串（候选序、排除 exclude_id、
+ * 「无标题」/空键回空集）。入参非法 JSON 回 "[]"。
+ * 候选集过滤与呈现留在原生层。
+ */
+public func wikiBacklinkIdsJson(memosJson: String, title: String, excludeId: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_wiki_backlink_ids_json(
+        FfiConverterString.lower(memosJson),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(excludeId),$0
+    )
+})
+}
+/**
+ * Wiki 导航命中单源直出（Phase 3b A4）：入参为候选
+ * 备忘 JSON 数组字符串（只读 id/title 两键，缺
+ * title 按空串计、缺 id 条目跳过），返回 core
+ * wiki_nav_match_id 派生的首篇命中 id，未命中/目标
+ * 键空/入参非法 JSON 回 None。候选集过滤与未命中
+ * 处置留在原生层。
+ */
+public func wikiNavMatchIdJson(memosJson: String, target: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_wiki_nav_match_id_json(
+        FfiConverterString.lower(memosJson),
+        FfiConverterString.lower(target),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1814,6 +2117,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_moment_ffi_checksum_func_att_is_image() != 36810) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_build_zip() != 63974) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_compact_for() != 17486) {
@@ -1834,7 +2140,13 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_filename() != 10377) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 30654) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_format_bytes() != 1634) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_join_md_document_json() != 59500) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_looks_like_math_expression() != 21206) {
@@ -1861,13 +2173,19 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_md_quote_lines() != 22300) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_toggle_task_json() != 8607) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_md_url() != 13825) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_merged_markdown_json() != 6934) {
+    if (uniffi_moment_ffi_checksum_func_md_wrap_marks() != 11226) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_multi_export_zip() != 47357) {
+    if (uniffi_moment_ffi_checksum_func_merged_markdown_json() != 6934) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {
@@ -1880,6 +2198,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_recycle_registration_order() != 33217) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_safe_http_only_url() != 40097) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_safe_http_url() != 60498) {
@@ -1907,6 +2228,36 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_tag_spans_utf16_json() != 59640) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_city_to_cn() != 2203) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_compose_city() != 28761) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_cond_key() != 4545) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_parse_caiyun() != 59350) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_parse_ipapi() != 38409) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo() != 28931) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_parse_qweather_now() != 2258) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_qweather_lang() != 36812) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_wiki_backlink_ids_json() != 7006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_wiki_nav_match_id_json() != 65033) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {
@@ -1976,6 +2327,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_meta() != 6558) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 22771) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {

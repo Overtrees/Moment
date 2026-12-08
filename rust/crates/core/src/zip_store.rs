@@ -1,7 +1,7 @@
 //! 通用 ZIP 写出单源（多选导出容器，impl_list_multiselect；
 //! 低风险消融下沉）：条目名 + 字节 → 确定性 ZIP 字节，
 //! 双端共用同一写出——Web 直调 [`build_zip`]，iOS 经 FFI
-//! `multi_export_zip` 消费。原 iOS `MultiExportCore.zipData`
+//! `build_zip` 消费。原 iOS `MultiExportCore.zipData`
 //! 手写 STORED 段（~95 行）与 Web zip crate deflate 写出
 //! 双实现退役，口径同步为 iOS 现行确定性形：STORED 无
 //! 压缩、UTF-8 名旗（bit 11）、时间戳钉 1980-01-01

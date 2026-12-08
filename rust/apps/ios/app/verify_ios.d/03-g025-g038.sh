@@ -317,7 +317,7 @@ want = {
     "title_caret_assert", "title_commit_escape",
     "title_center_geometry", "done_capsule_cycle",
     "md_dual_state", "md_dual_state_cycles",
-    "editor_session",
+    "editor_session", "attach_store",
     "enter_split",
     "block_type_matrix",
     "undo_redo_roundtrip", "image_block_seated_load",

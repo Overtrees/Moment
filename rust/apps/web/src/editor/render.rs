@@ -1557,7 +1557,7 @@ fn toggle_md_task_in_bids(
         let plain = node_at(&d0, loc).plain_text();
         // 数本块任务数：尝试从 0 递增直到 miss
         let mut n = 0usize;
-        while super::ops::md_toggle_task_text(&plain, n).is_some() {
+        while moment_core::md_toggle_task(&plain, n).is_some() {
             n += 1;
         }
         if remaining < n {

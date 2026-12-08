@@ -1,10 +1,11 @@
 // ── 多选导出核心（impl_list_multiselect）：条目名
-// 去重、MD 合并与 ZIP 写出规则全单源在 core（Phase
-// 3 A3 去重/合并；低风险消融 ZIP 写出下沉），本文件
-// 只留 FFI 适配。ZIP 口径：STORED 条目、UTF-8 名
-// 旗、固定时间戳——同输入同字节，清单可逐项对账
-// （core zip_store::build_zip，金值字节由 core 单测
-// 锁原手写段实跑形）。
+// 去重、MD 合并与 ZIP 容器写出规则单源全在 core
+// （Phase 3 A3 去重/合并、A6 ZIP 写出下沉、导出
+// 整链合流销账），本文件只留 FFI 适配。ZIP 口径
+// 取低风险线确定性形：STORED 条目、UTF-8 名旗、
+// 固定时间戳——同输入同字节（core
+// zip_store::build_zip，金值字节由 core 单测锁原
+// 手写段实跑形；旧本地写出与 CRC 表已退役）。
 import Foundation
 
 enum MultiExportCore {
@@ -36,21 +37,24 @@ enum MultiExportCore {
         return mergedMarkdownJson(documentsJson: json)
     }
 
-    /// ZIP 写出适配（低风险消融单源）：规则在 core
+    /// ZIP 写出适配（A6 单源、合流销账统一
+    /// buildZip 形）：规则在 core
     /// zip_store::build_zip，经 FFI 平行数组入参；
-    /// 写出失败（越界）回空 Data 并记 Diag（决策记
-    /// 行：空包断点可读，不静默；合法空包为 22 字
-    /// 节结束记录、非空）。
+    /// 写失败回空 Data 并记 Diag（旧本地写出恒成
+    /// 功、无失败面；core 失败只剩内存/条目异常，
+    /// 空包出口由消费方 finishMultiExport 呈现，
+    /// 不静默产半包）。
     static func zipData(
         entries: [(name: String, data: Data)]) -> Data {
-        let out = multiExportZip(
-            names: entries.map(\.name),
-            datas: entries.map(\.data))
-        if out.isEmpty {
+        do {
+            return try buildZip(
+                names: entries.map { $0.name },
+                datas: entries.map { $0.data })
+        } catch {
             DiagLog.shared.log(.error,
-                "APP multi export zip failed "
-                + "entries=\(entries.count)")
+                "多选导出 zip 写出失败 entries="
+                + "\(entries.count)")
+            return Data()
         }
-        return out
     }
 }

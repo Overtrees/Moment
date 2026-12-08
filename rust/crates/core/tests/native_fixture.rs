@@ -143,19 +143,19 @@ fn native_manifest() -> Manifest {
     let mut attachments = BTreeMap::new();
     attachments.insert(
         "att-img-1".to_string(),
-        AttachmentMeta { name: "原生图.jpg".into(), mime: "image/jpeg".into() },
+        AttachmentMeta { name: "原生图.jpg".into(), mime: "image/jpeg".into(), ..Default::default() },
     );
     attachments.insert(
         "att-file-1".to_string(),
-        AttachmentMeta { name: "原生文档.pdf".into(), mime: "application/pdf".into() },
+        AttachmentMeta { name: "原生文档.pdf".into(), mime: "application/pdf".into(), ..Default::default() },
     );
     attachments.insert(
         "att-file-2".to_string(),
-        AttachmentMeta { name: "原生文本.txt".into(), mime: "text/plain".into() },
+        AttachmentMeta { name: "原生文本.txt".into(), mime: "text/plain".into(), ..Default::default() },
     );
     attachments.insert(
         "att-vid-1".to_string(),
-        AttachmentMeta { name: "原生视频.mp4".into(), mime: "video/mp4".into() },
+        AttachmentMeta { name: "原生视频.mp4".into(), mime: "video/mp4".into(), ..Default::default() },
     );
     Manifest { version: 1, attachments }
 }
