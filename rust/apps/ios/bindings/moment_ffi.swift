@@ -1403,6 +1403,68 @@ public func escapeText(text: String) -> String {
 })
 }
 /**
+ * HTML 导出标注变体卡单源直出（导出分臂批）：
+ * core export_callout_html 为唯一实现，variant
+ * 须已过白名单。
+ */
+public func exportCalloutHtml(variant: String, title: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_callout_html(
+        FfiConverterString.lower(variant),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * HTML 导出代码块臂单源直出（导出分臂批）：core
+ * export_code_block_html 为唯一实现，nested_code
+ * 承接双端分叉。
+ */
+public func exportCodeBlockHtml(text: String, nestedCode: Bool) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_code_block_html(
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(nestedCode),$0
+    )
+})
+}
+/**
+ * HTML 导出装饰分隔线臂单源直出（导出分臂批）：
+ * core export_decorative_divider_html 为唯一实现。
+ */
+public func exportDecorativeDividerHtml(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_decorative_divider_html(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * HTML 导出分隔线臂单源直出（导出分臂批）：core
+ * export_divider_html 为唯一实现。
+ */
+public func exportDividerHtml(noteClass: Bool, wrapped: Bool) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_divider_html(
+        FfiConverterBool.lower(noteClass),
+        FfiConverterBool.lower(wrapped),$0
+    )
+})
+}
+/**
+ * HTML 导出 figure 包裹单源直出（导出分臂批）：
+ * core export_figure_html 为唯一实现。
+ */
+public func exportFigureHtml(cssClass: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_figure_html(
+        FfiConverterString.lower(cssClass),
+        FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
  * 导出文件名单源直出（Phase 3 A3）：core
  * export_filename 为唯一实现，fallback 为空标题
  * 回退词（原生传 editor.untitled 本地化词）。
@@ -1413,6 +1475,110 @@ public func exportFilename(title: String, ext: String, fallback: String) -> Stri
         FfiConverterString.lower(title),
         FfiConverterString.lower(ext),
         FfiConverterString.lower(fallback),$0
+    )
+})
+}
+/**
+ * HTML 导出画廊网格包裹单源直出（导出分臂批）：
+ * core export_gallery_html 为唯一实现。
+ */
+public func exportGalleryHtml(ariaLabel: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_gallery_html(
+        FfiConverterString.lower(ariaLabel),
+        FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * HTML 导出标题臂单源直出（导出分臂批）：core
+ * export_heading_html 为唯一实现，level 钳 1..6，
+ * css_class 承接 typed/MD 树形，inner 为已渲染
+ * 行内 HTML。
+ */
+public func exportHeadingHtml(level: Int64, cssClass: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_heading_html(
+        FfiConverterInt64.lower(level),
+        FfiConverterString.lower(cssClass),
+        FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * HTML 导出图片元素单源直出（导出分臂批）：core
+ * export_img_html 为唯一实现，src 为已净化值。
+ */
+public func exportImgHtml(cssClass: String, src: String, alt: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_img_html(
+        FfiConverterString.lower(cssClass),
+        FfiConverterString.lower(src),
+        FfiConverterString.lower(alt),$0
+    )
+})
+}
+/**
+ * HTML 导出列表臂单源直出（导出分臂批）：core
+ * export_list_html 为唯一实现，items 为逐项已
+ * 渲染内容。
+ */
+public func exportListHtml(ordered: Bool, start: Int64, items: [String]) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_list_html(
+        FfiConverterBool.lower(ordered),
+        FfiConverterInt64.lower(start),
+        FfiConverterSequenceString.lower(items),$0
+    )
+})
+}
+/**
+ * HTML 导出媒体占位单源直出（导出分臂批）：core
+ * export_media_placeholder_html 为唯一实现。
+ */
+public func exportMediaPlaceholderHtml(label: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_media_placeholder_html(
+        FfiConverterString.lower(label),$0
+    )
+})
+}
+/**
+ * HTML 导出段落臂单源直出（导出分臂批）：core
+ * export_paragraph_html 为唯一实现。
+ */
+public func exportParagraphHtml(cssClass: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_paragraph_html(
+        FfiConverterString.lower(cssClass),
+        FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * HTML 导出引用臂单源直出（导出分臂批）：core
+ * export_quote_html 为唯一实现，wrapped 承接
+ * MD 树嵌套形。
+ */
+public func exportQuoteHtml(inner: String, wrapped: Bool) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_quote_html(
+        FfiConverterString.lower(inner),
+        FfiConverterBool.lower(wrapped),$0
+    )
+})
+}
+/**
+ * HTML 导出待办臂单源直出（导出分臂批）：core
+ * export_todo_html 为唯一实现，check_html 承接
+ * 双端勾形分叉。
+ */
+public func exportTodoHtml(checked: Bool, checkHtml: String, inner: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_todo_html(
+        FfiConverterBool.lower(checked),
+        FfiConverterString.lower(checkHtml),
+        FfiConverterString.lower(inner),$0
     )
 })
 }
@@ -1751,7 +1917,46 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_escape_text() != 46407) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_callout_html() != 10338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_code_block_html() != 31404) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_decorative_divider_html() != 25492) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_divider_html() != 55359) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_figure_html() != 22783) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_filename() != 10377) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_gallery_html() != 54838) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_heading_html() != 46531) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_img_html() != 52138) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_list_html() != 14468) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_media_placeholder_html() != 40149) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_paragraph_html() != 1795) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_quote_html() != 56903) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_todo_html() != 52028) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_format_bytes() != 1634) {

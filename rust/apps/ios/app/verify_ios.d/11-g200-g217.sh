@@ -1298,7 +1298,8 @@ fi
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
-# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。
+# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。导出分臂批
+# （2026-12-08）：新增 HTML 导出块模板十三 FFI 自由函数（export_*_html），56→69。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1314,7 +1315,7 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 56),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 69),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")

@@ -426,9 +426,74 @@ RustBuffer uniffi_moment_ffi_fn_func_escape_attr(RustBuffer text, RustCallStatus
 RustBuffer uniffi_moment_ffi_fn_func_escape_text(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CALLOUT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CALLOUT_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_callout_html(RustBuffer variant, RustBuffer title, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CODE_BLOCK_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CODE_BLOCK_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_code_block_html(RustBuffer text, int8_t nested_code, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_DECORATIVE_DIVIDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_DECORATIVE_DIVIDER_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_decorative_divider_html(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_DIVIDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_DIVIDER_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_divider_html(int8_t note_class, int8_t wrapped, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FIGURE_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FIGURE_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_figure_html(RustBuffer css_class, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FILENAME
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_FILENAME
 RustBuffer uniffi_moment_ffi_fn_func_export_filename(RustBuffer title, RustBuffer ext, RustBuffer fallback, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_GALLERY_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_GALLERY_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_gallery_html(RustBuffer aria_label, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_HEADING_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_HEADING_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_heading_html(int64_t level, RustBuffer css_class, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMG_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMG_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_img_html(RustBuffer css_class, RustBuffer src, RustBuffer alt, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LIST_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LIST_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_list_html(int8_t ordered, int64_t start, RustBuffer items, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MEDIA_PLACEHOLDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MEDIA_PLACEHOLDER_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_media_placeholder_html(RustBuffer label, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_PARAGRAPH_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_PARAGRAPH_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_paragraph_html(RustBuffer css_class, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_QUOTE_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_QUOTE_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_quote_html(RustBuffer inner, int8_t wrapped, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_TODO_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_TODO_HTML
+RustBuffer uniffi_moment_ffi_fn_func_export_todo_html(int8_t checked, RustBuffer check_html, RustBuffer inner, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
@@ -858,9 +923,87 @@ uint16_t uniffi_moment_ffi_checksum_func_escape_text(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CALLOUT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CALLOUT_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_callout_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CODE_BLOCK_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CODE_BLOCK_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_code_block_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_DECORATIVE_DIVIDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_DECORATIVE_DIVIDER_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_decorative_divider_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_DIVIDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_DIVIDER_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_divider_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FIGURE_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FIGURE_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_figure_html(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FILENAME
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_FILENAME
 uint16_t uniffi_moment_ffi_checksum_func_export_filename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_GALLERY_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_GALLERY_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_gallery_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_HEADING_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_HEADING_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_heading_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_IMG_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_IMG_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_img_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LIST_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LIST_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_list_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MEDIA_PLACEHOLDER_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MEDIA_PLACEHOLDER_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_media_placeholder_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_PARAGRAPH_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_PARAGRAPH_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_paragraph_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_QUOTE_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_QUOTE_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_quote_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_TODO_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_TODO_HTML
+uint16_t uniffi_moment_ffi_checksum_func_export_todo_html(void
     
 );
 #endif
