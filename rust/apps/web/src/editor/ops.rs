@@ -2529,7 +2529,7 @@ pub(super) async fn handle_media_files(
     mut doc: Signal<Vec<Node>>,
     title: Signal<String>,
     data: Signal<BackupFile>,
-    mut manifest: Signal<String>,
+    manifest: Signal<String>,
     mut media_req: Signal<Option<MediaReq>>,
     persist: &PersistHandle,
 ) {
@@ -2569,11 +2569,6 @@ pub(super) async fn handle_media_files(
         .filter_map(|i| file_list.get(i))
         .collect();
     input.set_value("");
-    let mut man: Value =
-        serde_json::from_str(&manifest.read()).unwrap_or_else(|_| json!({"version": 1}));
-    if !man.get("attachments").map(|a| a.is_object()).unwrap_or(false) {
-        man["attachments"] = json!({});
-    }
     let mut fids: Vec<String> = Vec::new();
     let mut rejected_non_image = false;
     let mut rejected_too_large = false;
@@ -2607,7 +2602,7 @@ pub(super) async fn handle_media_files(
         // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同
         // 名同型复用既有 fid）+ manifest 指纹登记单点。
         let fid = match crate::attach::store_attachment(
-            &mut man,
+            manifest,
             &name,
             &mime,
             &bytes,
@@ -2654,10 +2649,6 @@ pub(super) async fn handle_media_files(
         diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
         return;
     }
-    let man_str = man.to_string();
-    manifest.set(man_str.clone());
-    let _ = persist::save_manifest(&man_str).await;
-
     let mut d = doc.read().clone();
     match req {
         MediaReq::SetImage { bid } => {
@@ -2797,7 +2788,7 @@ pub(super) async fn attach_file(
     mut doc: Signal<Vec<Node>>,
     title: Signal<String>,
     data: Signal<BackupFile>,
-    mut manifest: Signal<String>,
+    manifest: Signal<String>,
     persist: &PersistHandle,
 ) {
     let Some(window) = web_sys::window() else {
@@ -2832,7 +2823,7 @@ async fn attach_one(
     mut doc: Signal<Vec<Node>>,
     title: Signal<String>,
     data: Signal<BackupFile>,
-    mut manifest: Signal<String>,
+    manifest: Signal<String>,
     persist: &PersistHandle,
 ) {
     let name = file.name();
@@ -2859,10 +2850,8 @@ async fn attach_one(
     // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同名
     // 同型复用既有 fid 跳过入店、块照插）+ manifest 登记
     // {name, type, hash, size} 单点。
-    let mut man: Value =
-        serde_json::from_str(&manifest.read()).unwrap_or_else(|_| json!({"version": 1}));
     let fid = match crate::attach::store_attachment(
-        &mut man,
+        manifest,
         &name,
         &mime,
         &bytes,
@@ -2884,10 +2873,6 @@ async fn attach_one(
             return;
         }
     };
-    let man_str = man.to_string();
-    manifest.set(man_str.clone());
-    let _ = persist::save_manifest(&man_str).await;
-
     let is_image = mime.starts_with("image/");
     let node = if is_image {
         Node {

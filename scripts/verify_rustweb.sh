@@ -194,13 +194,14 @@ else
 fi
 
 # --- 8) dist 体积预算门（体积帽，只落门禁不切构建） ---
-# 预算 = 最近实测 + 小余量取整（2026-12-07 C2：主 wasm 实测 4,437,064 B，
-# 预算 4,440,064 B；增量归因 core 世代机+队列适配+失败用户面+Diag 行）。
+# 预算 = 最近实测 + 小余量取整（2026-12-08 attachq：主 wasm 实测
+# 4,486,339 B，预算 4,489,000 B；增量归因保序笔机制+附件六写面
+# 队列适配+manifest 登记收口+失败用户面）。
 # 规则：升级工具链/功能增量须同笔按实测重定预算并注归因，不许以放宽
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4485128
+WASM_BUDGET=4489000
 # 2026-12-08 导出整链合流续更：合流构建实测主
 # wasm 4,482,128 B，超批一预算 4,479,263 B 共
 # 2,865 B；增量归因 core export_md/export_html/
@@ -5082,14 +5083,17 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
-# --- 88) C2 保存世代接线锁（refactor_c2，2026-12-07） ---
-# 世代语义单源 core::save_gen（转移测试锁行为），Web 门面四
+# --- 88) C2 保存世代接线锁（refactor_c2，2026-12-07；
+# attachq 2026-12-08 扩六写面） ---
+# 世代语义单源 core::save_gen（转移测试锁行为），Web 门面六
 # 写面必须全经 seq_acquire 排队（memo/manifest 普通键、
-# full/import 屏障），保存失败必须投 errbadge 用户面。
-# 任一写面绕队列直写即旧竞速回潮（旧笔覆盖新笔/导入后旧
-# 会话复活）。行为证据：cargo save_gen 8 测 + probe_bridge_kill
-# K3 合并/K5 回读。
-echo "§88 C2 保存世代接线锁（四写面经队列+失败用户面）"
+# full/import 屏障、附件 put/delete 保序笔），保存失败必须
+# 投 errbadge 用户面（put 归调用方 attach.*_save_failed 文
+# 案锁、delete 归门面 save_write）。任一写面绕队列直写即旧
+# 竞速回潮（旧笔覆盖新笔/导入后旧会话复活/附件导入后复
+# 活或误删）。行为证据：cargo save_gen 12 测 +
+# probe_bridge_kill K3 合并/K5 回读 + probe_attach_queue。
+echo "§88 C2 保存世代接线锁（六写面经队列+失败用户面）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
@@ -5099,9 +5103,14 @@ def bad(msg):
     fail = True
     print("✗ §88 " + msg)
 persist = (web / "src/persist.rs").read_text(encoding="utf-8")
-for needle in ('seq_acquire(&key, false)', 'seq_acquire("full", true)',
-               'seq_acquire("import", true)', 'seq_acquire("manifest", false)',
-               'report_save_failure("memo_delta"', 'errbadge.save_write',
+for needle in ('seq_acquire(&key, SeqKind::Normal)',
+               'seq_acquire("full", SeqKind::Barrier)',
+               'seq_acquire("import", SeqKind::Barrier)',
+               'seq_acquire("manifest", SeqKind::Normal)',
+               'SeqKind::Ordered',
+               'report_save_failure("memo_delta"',
+               'report_save_failure("attach_delete"',
+               'errbadge.save_write',
                'savegen coalesce', 'savegen invalidate'):
     if needle not in persist:
         bad(f"persist 缺 {needle}")
@@ -5112,11 +5121,13 @@ else:
     text = core.read_text(encoding="utf-8")
     for needle in ("same_key_queued_coalesces_latest_wins",
                    "barrier_invalidates_queued_old_epoch",
-                   "different_keys_fifo_no_overtake"):
+                   "different_keys_fifo_no_overtake",
+                   "ordered_survives_barrier_and_lands_before_it",
+                   "ordered_same_key_never_coalesces"):
         if needle not in text:
             bad(f"save_gen 转移测试缺 {needle}")
 if not fail:
-    print("✓ §88 四写面经世代队列、失败投 errbadge、core 转移测试在位")
+    print("✓ §88 六写面经世代队列、失败投 errbadge、core 转移测试在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

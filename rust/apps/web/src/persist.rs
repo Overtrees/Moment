@@ -433,7 +433,7 @@ fn writes_blocked() -> bool {
     if ro || un {
         // 拒写决策记行（feat_web_diag_decision_coverage；
         // B-5 续项改判记名 write_blocked 并带来源）：本
-        // 函数是全部写门的单点收口，门面四写面与各臂内
+        // 函数是全部写门的单点收口，门面六写面与各臂内
         // 闸的拒写都在此留一行（log_once 按姿态+来源组
         // 合去重，热路径稳态零新增行）；此前拒写只能靠
         // 更早的姿态行反推。
@@ -551,12 +551,17 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
 }
 
 // ---- C2 保存世代适配层（core::save_gen 单源语义）----
-// 门面四写面全经本串行队列落地：同键排队合并（连打只
-// 落终态）、异键 FIFO、屏障（全量/导入）作废排队旧笔
-// （旧会话不复活）。旧形态每笔独立 spawn 交错落地，
-// 旧笔镜像段可在新笔后覆盖新内容——本层根治该竞速。
+// 门面六写面全经本串行队列落地：四整表面（memo/
+// manifest 普通笔同键排队合并、连打只落终态；full/
+// import 屏障作废排队旧笔、旧会话不复活）+ 附件
+// put/delete 保序笔（不合并、屏障不作废、FIFO 保序，
+// attachq 批收口 C2 遗留）。旧形态附件绕队列直写 IDB：
+// put 可在导入清店后落地复活孤儿、delete 可在导入替
+// 换后落地删掉导入字节、写删交错终态由 IDB 事务创建
+// 序（open_db 时序）而非提交序决定——本层根治该竞速。
 // 等待方以 Promise 挂起，推进/作废由状态机裁决唤醒；
-// 作废笔按 Ok 收口（已被更新笔/屏障覆盖，非失败）。
+// 作废笔按 Ok 收口（已被更新笔/屏障覆盖，非失败）；
+// 保序笔永不作废，等待即真实落地。
 #[cfg(not(feature = "sqlite-backend"))]
 use std::collections::HashMap;
 
@@ -577,19 +582,27 @@ enum Turn {
     Superseded,
 }
 
+/// 队列笔类（core::save_gen 三提交面单点映射）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SeqKind {
+    Normal,
+    Barrier,
+    Ordered,
+}
+
 fn seq_wake(state: &mut SeqState, id: u64, run: bool) {
     if let Some(f) = state.waiters.remove(&id) {
         let _ = f.call1(&JsValue::UNDEFINED, &JsValue::from_bool(run));
     }
 }
 
-async fn seq_acquire(key: &str, barrier: bool) -> Turn {
+async fn seq_acquire(key: &str, kind: SeqKind) -> Turn {
     let (ticket, run_now) = SEQ.with(|s| {
         let mut state = s.borrow_mut();
-        let outcome = if barrier {
-            state.machine.submit_barrier(key)
-        } else {
-            state.machine.submit(key)
+        let outcome = match kind {
+            SeqKind::Normal => state.machine.submit(key),
+            SeqKind::Barrier => state.machine.submit_barrier(key),
+            SeqKind::Ordered => state.machine.submit_ordered(key),
         };
         // 决策记行：合并/作废是世代裁决点，常开记行；
         // 直跑/排队走 trace（热路径流水）。
@@ -608,7 +621,7 @@ async fn seq_acquire(key: &str, barrier: bool) -> Turn {
                 crate::diag::trace(
                     "SAVE",
                     &format!(
-                        "savegen run key={key} gen={} epoch={} barrier={barrier}",
+                        "savegen run key={key} gen={} epoch={} kind={kind:?}",
                         outcome.ticket.gen, outcome.ticket.epoch
                     ),
                 );
@@ -617,7 +630,7 @@ async fn seq_acquire(key: &str, barrier: bool) -> Turn {
                 crate::diag::trace(
                     "SAVE",
                     &format!(
-                        "savegen queue key={key} gen={} epoch={} barrier={barrier}",
+                        "savegen queue key={key} gen={} epoch={} kind={kind:?}",
                         outcome.ticket.gen, outcome.ticket.epoch
                     ),
                 );
@@ -701,7 +714,7 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
         .map(|m| m.id.to_string())
         .or_else(|| delta.delete.clone())
         .unwrap_or_else(|| "envelope".to_string());
-    let Turn::Run(ticket) = seq_acquire(&key, false).await else {
+    let Turn::Run(ticket) = seq_acquire(&key, SeqKind::Normal).await else {
         return Ok(());
     };
     let result = match route_backend() {
@@ -742,7 +755,7 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
     }
     // C2 屏障：全量写回作废排队旧笔（其内容已被全量
     // 快照覆盖），运行笔后落地。
-    let Turn::Run(ticket) = seq_acquire("full", true).await else {
+    let Turn::Run(ticket) = seq_acquire("full", SeqKind::Barrier).await else {
         return Ok(());
     };
     let result = match route_backend() {
@@ -893,7 +906,8 @@ thread_local! {
 /// 在途登记单点（put_attachment / save_all / save_manifest
 /// 提交时调用）：返回凭据，C2 作废时凭据全释放（见
 /// release_session_registration），落地时凭据收口（见
-/// settle_session_registration）；put 无队列面、凭据丢弃。
+/// settle_session_registration）；put 保序笔永不作废、
+/// 凭据丢弃会话内保留。
 fn note_session_registration(
     ids: &[String],
     manifest_touch: bool,
@@ -981,7 +995,7 @@ pub async fn save_all(
     );
     // C2 屏障：导入替换作废排队旧会话笔（旧篇不复
     // 活），运行笔后落地。失败用户面归调用方 toast。
-    let Turn::Run(ticket) = seq_acquire("import", true).await else {
+    let Turn::Run(ticket) = seq_acquire("import", SeqKind::Barrier).await else {
         release_session_registration(registration, "import");
         return Ok(());
     };
@@ -1012,7 +1026,7 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
     // 落地，登记随作废释放、不误顺延回收。
     let registration = note_session_registration(&[], true);
     let manifest_raw = strip_session_pruned(manifest_raw);
-    let Turn::Run(ticket) = seq_acquire("manifest", false).await else {
+    let Turn::Run(ticket) = seq_acquire("manifest", SeqKind::Normal).await else {
         release_session_registration(registration, "manifest");
         return Ok(());
     };
@@ -1038,13 +1052,38 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    // 插入在途登记（写前）：引用篇目保存未落盘前杀页，
-    // 字节 + 清单登记成孤儿由下次冷启对账回收；本会话
-    // 对账并发时本 id 不得被当孤儿删（判据见
-    // SessionRegistry）。put 不经 C2 队列、无作废面，
-    // 登记凭据丢弃、会话内保留。
+    // 插入在途登记（提交时）：引用篇目保存未落盘前杀
+    // 页，字节 + 清单登记成孤儿由下次冷启对账回收；本
+    // 会话对账并发时本 id 不得被当孤儿删（判据见
+    // SessionRegistry）。保序笔永不作废，登记凭据丢
+    // 弃、会话内保留（同旧口径）。
     let _ = note_session_registration(&[id.to_string()], false);
-    crate::idb::put_attachment(id, bytes).await
+    // C2 保序排队（attachq）：与四整表面同队 FIFO——
+    // 本笔提交在导入屏障前即在清店前落地（随后被整表
+    // 替换收口，不复活孤儿），提交在屏障后即在替换后
+    // 落地；与同 id delete 的终态由提交序决定。等待即
+    // 真实落地，Superseded 不可能发生（机制保证，防御
+    // 支按失败收口不撒谎）。失败用户面归调用方既有
+    // attach.*_save_failed 徽标（文案行为锁在位），本
+    // 门面只记 Diag 决策行不重复投徽标。
+    let Turn::Run(ticket) =
+        seq_acquire(&format!("attach:{id}"), SeqKind::Ordered).await
+    else {
+        crate::diag::log_warn(
+            "SAVE",
+            &format!("attach put superseded (mechanism violation) id={id}"),
+        );
+        return Err(JsValue::from_str("attach put superseded"));
+    };
+    let result = crate::idb::put_attachment(id, bytes).await;
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        crate::diag::log(
+            "SAVE",
+            &format!("attach put failed id={id} err={e:?}"),
+        );
+    }
+    result
 }
 
 pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
@@ -1058,7 +1097,11 @@ pub async fn attachment_ids() -> Vec<String> {
 }
 
 /// 批量删除附件字节（回收页定删漏斗的孤儿回收）：
-/// 与 put_attachment 同门——附件恒走 IDB 店。
+/// 与 put_attachment 同门同队——附件恒走 IDB 店，保序
+/// 笔 FIFO：提交在导入屏障前即在替换前落地（不误删
+/// 导入字节），与同 id put 的终态由提交序决定。失败
+/// 此前被调用方 `let _ =` 静默吞（字节残留无用户
+/// 面），现同四整表面口径投 errbadge.save_write。
 pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -1066,7 +1109,23 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
     }
-    crate::idb::delete_attachments(ids).await
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let key = format!("attach-del:{}+{}", ids[0], ids.len());
+    let Turn::Run(ticket) = seq_acquire(&key, SeqKind::Ordered).await else {
+        crate::diag::log_warn(
+            "SAVE",
+            &format!("attach delete superseded (mechanism violation) n={}", ids.len()),
+        );
+        return Err(JsValue::from_str("attach delete superseded"));
+    };
+    let result = crate::idb::delete_attachments(ids).await;
+    seq_finish(&ticket);
+    if let Err(e) = &result {
+        report_save_failure("attach_delete", e);
+    }
+    result
 }
 
 /// [218] 附件字节数（不取字节本体）：回收站容量口径
@@ -3458,6 +3517,13 @@ mod sqlite {
                             // （SessionRegistry.pruned）。
                             note_session_atts_pruned(&still);
                             if !byte_ids.is_empty() {
+                                // 对账删字节不经保序队列（attachq
+                                // 登记）：本笔是快照裁决（三重守
+                                // 卫+双读复核刚完成），入队延后落
+                                // 地只放大快照陈旧窗口（期间导入
+                                // 屏障先行则删到导入字节）；直写
+                                // 与复核同拍收口。用户面同理不投
+                                // 徽标——失败记账下次冷启重试。
                                 crate::idb::delete_attachments(&byte_ids)
                                     .await
                                     .map_err(|e| {

@@ -205,7 +205,7 @@ pub(super) fn handle_bridge_msg(
     mut md_edit: Signal<Option<String>>,
     mut active_edit: Signal<Option<String>>,
     mut sel_block: Signal<Option<String>>,
-    mut manifest: Signal<String>,
+    manifest: Signal<String>,
     mut hist: Signal<Vec<HistSnap>>,
     mut hist_idx: Signal<usize>,
     mut hist_clock: Signal<(f64, bool)>,
@@ -901,11 +901,10 @@ pub(super) fn handle_bridge_msg(
                 }
                 // 入店漏斗（fix1）：超大拒绝（errbadge 用户
                 // 面）+ 内容去重 + manifest 指纹登记，与媒
-                // 体/附件路同一单点；put 失败沿既有 Diag 支。
-                let mut man: Value = serde_json::from_str(&manifest.read())
-                    .unwrap_or_else(|_| json!({"version": 1}));
+                // 体/附件路同一单点；put 失败投 errbadge
+                // （attachq 补齐：此前只有 Diag 无用户面）。
                 let fid = match crate::attach::store_attachment(
-                    &mut man,
+                    manifest,
                     &name,
                     &mime,
                     &bytes,
@@ -925,14 +924,15 @@ pub(super) fn handle_bridge_msg(
                         );
                         return;
                     }
-                    Err(crate::attach::StoreErr::Put(_)) => {
+                    Err(crate::attach::StoreErr::Put(e)) => {
+                        crate::errbadge::add_warn(
+                            &crate::i18n::t("attach.save_failed"),
+                            Some(&format!("{e:?}")),
+                        );
                         diag::log("EDIT", "pasteImage: idb put failed");
                         return;
                     }
                 };
-                let man_str = man.to_string();
-                manifest.set(man_str.clone());
-                let _ = persist::save_manifest(&man_str).await;
                 let mut d = doc.read().clone();
                 if let Some(loc) = find_loc(&d, &bid_owned) {
                     let top = match loc {
