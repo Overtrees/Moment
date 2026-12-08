@@ -22,7 +22,16 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-08 · e56bfe532f — 日志导出图标批上线（现行生产戳）
+### 2026-12-08 · b7f58c1eae — 开屏并行化+纯 SQLite 默认批上线（现行生产戳）
+
+- 开屏并行化（modulepreload/wasm preload/存储 Worker
+  预热）、纯 SQLite 默认（停 IDB 镜像与对账，IDB 只留
+  降级/救援）、选区序列化 dragstart 根治、探针 harness
+  单源与真值读通道；verify_live LIVE == ARCHIVE，
+  deploy 35/35 全绿。账见
+  `deploy_web_bootperf_20261208.md`。
+
+### 2026-12-08 · e56bfe532f — 日志导出图标批上线
 
 - 日志视窗导出钮改复用 export SVG 图标、居中；
   verify_live 字节相等，deploy 档三跑 28/33/33（负载
