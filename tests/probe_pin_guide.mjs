@@ -8,6 +8,7 @@
 // 用法：node probe_pin_guide.mjs [distDir]
 import { webkit } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +70,7 @@ const newCtx = async () => {
     hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
   });
+  await enableTruth(ctx);
   const page = ctx.pages()[0] || (await ctx.newPage());
   return { ctx, page };
 };
@@ -85,32 +87,9 @@ const waitDiag = async (page, pred, timeout = 15000) => {
   }
   return lines;
 };
-const readPersisted = (page) => page.evaluate(() => new Promise((resolve) => {
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）：
-  // memos_json 在则直用；否则 backup_meta + memos_order +
-  // memos 店组装回全量 JSON。
-  const req = indexedDB.open('moment-web');
-  req.onsuccess = () => {
-    const db = req.result;
-    const getKv = (k) => new Promise((r2) => { const g = db.transaction('kv', 'readonly').objectStore('kv').get(k); g.onsuccess = () => r2(g.result); g.onerror = () => r2(undefined); });
-    (async () => {
-      const legacy = await getKv('memos_json');
-      if (legacy !== undefined) { resolve(legacy); return; }
-      const meta = await getKv('backup_meta');
-      if (!meta) { resolve(''); return; }
-      const order = JSON.parse((await getKv('memos_order')) || '[]');
-      const [vals, ks] = await Promise.all([
-        new Promise((r2) => { const g = db.transaction('memos', 'readonly').objectStore('memos').getAll(); g.onsuccess = () => r2(g.result || []); g.onerror = () => r2([]); }),
-        new Promise((r2) => { const g = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); g.onsuccess = () => r2(g.result || []); g.onerror = () => r2([]); }),
-      ]);
-      const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-      const root = JSON.parse(meta);
-      root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-      resolve(JSON.stringify(root));
-    })().catch(() => resolve(''));
-  };
-  req.onerror = () => resolve('');
-})).catch(() => '');
+// 落盘真值回读（__mnTruth）：返回形状同旧组装读
+// （全量 BackupFile JSON 原文，无存量回 ''）。
+const readPersisted = async (page) => (await readTruth(page))?.memos_json || '';
 const readGroups = (page) => page.evaluate(() => [...document.querySelectorAll('.section-header')].map((h) => {
   const box = h.parentElement;
   return {

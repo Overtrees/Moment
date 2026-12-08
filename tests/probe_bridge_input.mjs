@@ -6,6 +6,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
@@ -42,34 +43,17 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const readDoc = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+// 真值通道 __mnTruth（纯 SQLite 后 IDB 镜像停更，原组装读改判至此、断言不变）
+const readDoc = async (page, title) => {
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.title === title);
   if (!m) return null;
   const textOf = (n) => (n.children || []).map((c) => c.text || '').join('');
   return m.doc.map((b) => ({ type: b.type, text: textOf(b), status: b.status || '', url: b.url || '' }));
-}, title);
+};
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
 await page.goto(base, { waitUntil: 'load' });

@@ -4,6 +4,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
@@ -63,6 +64,7 @@ function openMemoOn(page) {
 }
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+await enableTruth(ctx);
 // 批 12 手势提示条预置（非首访口径，同链尾治理）：避免遮挡底部点按目标
 await ctx.addInitScript(() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} });
 const page = await ctx.newPage();
@@ -81,14 +83,10 @@ const openMemo = openMemoOn(page);
 }
 
 async function readDoc(id) {
-  return page.evaluate(async (mid) => {
-    // 分条存储形态（IDB v2）：单篇直接读 memos 店条目。
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const raw = await new Promise((res, rej) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').get(mid); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
-    if (!raw) return null;
-    const m = JSON.parse(raw);
-    return m ? m.doc.map((b) => b.type) : null;
-  }, id);
+  // 真值通道 __mnTruth（纯 SQLite 后 IDB 镜像停更，原 memos 店单篇直读改判至此）
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.id === id);
+  return m ? m.doc.map((b) => b.type) : null;
 }
 // 落定轮询：只认落定值（保存串行队列/动画未落定时固定
 // sleep 会量到中间态——B-3 退格后 500ms 读 IDB 在本机
@@ -149,14 +147,10 @@ async function focusBlockEnd(bid) {
 // ---------- B-7 撤销带 layout 快照（跨栏移动后撤销，栏分布回操作前） ----------
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 async function readMemoById(page, id) {
-  return page.evaluate(async (mid) => {
-    // 分条存储形态（IDB v2）：单篇直接读 memos 店条目。
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const raw = await new Promise((res, rej) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').get(mid); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
-    if (!raw) return null;
-    const m = JSON.parse(raw);
-    return m ? { ids: m.doc.map((b) => String(b.id)), layout: m.layout || null } : null;
-  }, id);
+  // 真值通道 __mnTruth（同 readDoc 口径）
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.id === id);
+  return m ? { ids: m.doc.map((b) => String(b.id)), layout: m.layout || null } : null;
 }
 async function domUnits(page) {
   return page.evaluate(() => {
@@ -235,6 +229,7 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
 }
 {
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+  await enableTruth(ctx2);
   await ctx2.addInitScript(() => { try { localStorage.setItem('moment_hint_editor_v1', '1'); } catch (e) {} });
   const p2 = await ctx2.newPage();
   p2.on('pageerror', (e) => L('PAGEERROR(b7)', String(e).slice(0, 200)));

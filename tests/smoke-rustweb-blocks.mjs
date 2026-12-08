@@ -3,6 +3,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 import { fileURLToPath } from 'node:url';
 const checker = makeChecker('plain');
 const { ok, L  } = checker;
@@ -14,6 +15,7 @@ const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.met
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
+await enableTruth(ctx);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -365,29 +367,13 @@ await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置
 await page.click('.editor-fab.left');
 await page.waitForFunction(() => document.body.innerText.includes('S3行内口径'), { timeout: 15000 });
 
-const readS3Doc = () => page.evaluate(async () => {
-  // 分条存储形态（IDB v2）：整库已无 memos_json 全量键，
-  // 旧读法硬开 v1 直接 VersionError——探针侧按信封+顺序+
-  // 逐篇条目组装回全量结构再查（断言口径不变）。
-  const db = await new Promise((res, rej) => {
-    const r = indexedDB.open('moment-web');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  const names = [...db.objectStoreNames];
-  const tx = db.transaction(names, 'readonly');
-  const getKv = (key) => new Promise((res) => { const rq = tx.objectStore('kv').get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  const [meta, orderRaw, entries] = await Promise.all([
-    getKv('backup_meta'),
-    getKv('memos_order'),
-    new Promise((res) => { const rq = tx.objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-  ]);
-  if (!meta) return null;
-  const byId = new Map(entries.map((e) => { const v = JSON.parse(e); return [String(v.id), v]; }));
-  const order = JSON.parse(orderRaw || '[]');
-  const memos = order.map((id) => byId.get(String(id))).filter(Boolean);
-  const m = memos.find((x) => x.title === 'S3行内口径');
+const readS3Doc = async () => {
+  // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
+  // 返回形状与旧组装读逐字等价，断言不变）。
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => x.title === 'S3行内口径') : null;
   return m ? m.doc : null;
-});
+};
 const s3base = await readS3Doc();
 const s3b1base = s3base && s3base.find((b) => b.id === 's3b1');
 ok('S3 fixture: bool block starts multi-node with bool marks',

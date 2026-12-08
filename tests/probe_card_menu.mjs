@@ -5,6 +5,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
@@ -43,30 +44,12 @@ const fixtureZip = zipStore([
   { name: 'attachments/attF', data: Buffer.from('hello file', 'utf8') },
 ]);
 
-const readDoc = (page) => page.evaluate(async () => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  // 组装读（IDB 分条合流适配，只换读取通道、断言不变）
-  const raw = await (async () => {
-    const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-    const legacy = await getKv('memos_json');
-    if (legacy !== undefined) return legacy;
-    const meta = await getKv('backup_meta');
-    if (!meta) return undefined;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    return JSON.stringify(root);
-  })();
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === '卡片菜单探针');
+// 真值通道 __mnTruth（纯 SQLite 后 IDB 镜像停更，原组装读改判至此、断言不变）
+const readDoc = async (page) => {
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.title === '卡片菜单探针');
   return m ? m.doc : null;
-});
+};
 const diagText = (page) => page.evaluate(() => (localStorage.getItem('moment_diag_v1') || ''));
 // Diag 落盘为 1s 节流合并写（批10 T-F）：动作后固定短等再读
 // localStorage 会落在节流窗内假红。正向断言改轮询等目标行
@@ -143,6 +126,7 @@ async function importAndOpen(page) {
 
 // ---------- 触屏 ----------
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+await enableTruth(ctx);
 await ctx.addInitScript(() => { localStorage.setItem('moment_hint_editor_v1', '1'); localStorage.setItem('moment_diag_trace_v1', '1'); }); // trace: card menu/edit 流水行
 const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
@@ -373,6 +357,7 @@ await ctx.close();
 
 // ---------- 桌面 ----------
 const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await enableTruth(ctx2);
 await ctx2.addInitScript(() => { localStorage.setItem('moment_hint_editor_v1', '1'); localStorage.setItem('moment_diag_trace_v1', '1'); });
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => L('PAGEERROR(d)', String(e).slice(0, 200)));

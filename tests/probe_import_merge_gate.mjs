@@ -1,7 +1,7 @@
 // 行为探针（W-b 子任务 A，审计 G1+G2）：合并导入主路 +
 // missing_attachments 覆盖门。锁行为不锁代码：断言落
-// 确认弹窗文案 / toast / 列表 DOM 篇目 / IndexedDB 回读
-// （双写镜像面）/ 冷启重载篇目，Diag 不作断言依据。
+// 确认弹窗文案 / toast / 列表 DOM 篇目 / 落盘真值回读
+// （__mnTruth，附件字节直读 IDB）/ 冷启重载篇目，Diag 不作断言依据。
 //
 // 覆盖面如实分档：覆盖门在产品码有三道同判据
 // （settings.rs 校验段 validate / apply_import 落库前 /
@@ -35,6 +35,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -126,49 +127,47 @@ const gateZip = pkgZip(
   [['att-new', 'NEW-BYTES']],
 );
 
-// ---------- 存储回读（IDB 双写镜像面） ----------
+// ---------- 存储回读（落盘真值面 __mnTruth） ----------
 // 回 { memos: [{id,title,body}] 按 id 排序, atts: {id:字节串},
-//      manifest: 原文 }；指纹 = 三者规范 JSON。
-const readLibrary = (page) => page.evaluate(async () => {
-  const db = await new Promise((res, rej) => {
-    const r = indexedDB.open('moment-web');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  const getAll = (store) => new Promise((res) => {
-    if (!db.objectStoreNames.contains(store)) return res([]);
-    const rq = db.transaction(store, 'readonly').objectStore(store).getAll();
-    const kq = db.transaction(store, 'readonly').objectStore(store).getAllKeys();
-    let vals; let keys;
-    rq.onsuccess = () => { vals = rq.result; if (keys) res(keys.map((k, i) => [String(k), vals[i]])); };
-    kq.onsuccess = () => { keys = kq.result; if (vals) res(keys.map((k, i) => [String(k), vals[i]])); };
-    rq.onerror = kq.onerror = () => res([]);
-  });
+//      manifest: 原文 }；指纹 = 三者规范 JSON。memos/manifest
+// 经真值通道（纯 SQLite 后 IDB 镜像停更），附件字节两形态
+// 同居 IDB attachments 店，保留直读。
+const readLibrary = async (page) => {
+  const truth = await readTruth(page);
   const bodyOf = (m) => (m.doc || []).map((n) =>
     (n.children || []).map((c) => c.text || '').join('') + (n.text || '')).join('|');
-  let memos = (await getAll('memos')).map(([, v]) => {
-    const m = typeof v === 'string' ? JSON.parse(v) : v;
-    return { id: m.id, title: m.title || '', body: bodyOf(m) };
-  });
-  const kv = Object.fromEntries(await getAll('kv'));
-  if (!memos.length && kv.memos_json) {
-    const data = JSON.parse(kv.memos_json);
-    memos = (Array.isArray(data) ? data : data.memos || [])
-      .map((m) => ({ id: m.id, title: m.title || '', body: bodyOf(m) }));
-  }
+  const memos = (truth?.memos || [])
+    .map((m) => ({ id: m.id, title: m.title || '', body: bodyOf(m) }));
   memos.sort((a, b) => a.id.localeCompare(b.id));
-  const atts = {};
-  for (const [k, v] of await getAll('attachments')) {
-    const bytes = v instanceof Uint8Array ? v : new Uint8Array(v);
-    atts[k] = new TextDecoder().decode(bytes);
-  }
-  return { memos, atts, manifest: kv.manifest_raw || '' };
-});
+  const atts = await page.evaluate(async () => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('moment-web');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    if (!db.objectStoreNames.contains('attachments')) return {};
+    const pairs = await new Promise((res) => {
+      const rq = db.transaction('attachments', 'readonly').objectStore('attachments').getAll();
+      const kq = db.transaction('attachments', 'readonly').objectStore('attachments').getAllKeys();
+      let vals; let keys;
+      rq.onsuccess = () => { vals = rq.result; if (keys) res(keys.map((k, i) => [String(k), vals[i]])); };
+      kq.onsuccess = () => { keys = kq.result; if (vals) res(keys.map((k, i) => [String(k), vals[i]])); };
+      rq.onerror = kq.onerror = () => res([]);
+    });
+    const out = {};
+    for (const [k, v] of pairs) {
+      const bytes = v instanceof Uint8Array ? v : new Uint8Array(v);
+      out[k] = new TextDecoder().decode(bytes);
+    }
+    return out;
+  }).catch(() => ({}));
+  return { memos, atts, manifest: truth?.manifest_raw || '' };
+};
 const fingerprint = (lib) => JSON.stringify({
   memos: lib.memos,
   atts: Object.fromEntries(Object.entries(lib.atts).sort()),
   manifest: lib.manifest,
 });
-// 等落盘稳定：连续两读指纹相同才收（双写镜像异步收敛）。
+// 等落盘稳定：连续两读指纹相同才收（落盘异步收敛）。
 async function readSettled(page, timeoutMs = 20000) {
   const t0 = Date.now();
   let prev = null;
@@ -186,6 +185,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
 const page = await ctx.newPage();
+await enableTruth(page);
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
 
 async function bootList() {

@@ -5,7 +5,7 @@
 // page.close（标题场景走导航离开），同 context 新页深链
 // 重开。锁行为不变式（不锁时序分支）：恢复结果只能是
 // 「完整新态」或「完整旧态」，禁止半篇/重复/块丢失；
-// DOM 与 IDB 存储回读（组装读，probe_idb_split 口径）
+// DOM 与落盘真值回读（__mnTruth，附件键直读 IDB）
 // 必须一致；附件引用与附件库键集必须双向相等（无孤儿）。
 // 标题按设计仅 blur/Enter 提交（title.rs），编辑中杀页
 // 回滚旧题为现行口径，本支只锁其原子性并打印分支。
@@ -17,6 +17,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,37 +75,31 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
 let page = await ctx.newPage();
+await enableTruth(page);
 const pageErrors = [];
 const watch = (p) => p.on('pageerror', (e) => pageErrors.push(String(e).slice(0, 160)));
 watch(page);
 
-// ---- 存储回读：IDB 组装读（probe_idb_split readStore 口径）----
-const readStore = () => page.evaluate(() => new Promise((resolve) => {
-  const req = indexedDB.open('moment-web');
-  req.onsuccess = () => {
-    const db = req.result;
-    try {
-      const names = [...db.objectStoreNames];
-      const tx = db.transaction(names, 'readonly');
-      const getKv = (key) => new Promise((r2) => { const g = tx.objectStore('kv').get(key); g.onsuccess = () => r2(g.result); g.onerror = () => r2(undefined); });
-      const allKeys = (store) => new Promise((r2) => { if (!names.includes(store)) { r2([]); return; } const g = tx.objectStore(store).getAllKeys(); g.onsuccess = () => r2(g.result || []); g.onerror = () => r2([]); });
-      const allVals = (store) => new Promise((r2) => { if (!names.includes(store)) { r2([]); return; } const g = tx.objectStore(store).getAll(); g.onsuccess = () => r2(g.result || []); g.onerror = () => r2([]); });
-      Promise.all([getKv('memos_json'), getKv('backup_meta'), getKv('memos_order'), allKeys('memos'), allVals('memos'), allKeys('attachments')])
-        .then(([legacy, meta, orderRaw, mks, mvs, aks]) => {
-          let memos = null;
-          if (meta) {
-            const order = JSON.parse(orderRaw || '[]');
-            const byId = new Map(mks.map((k, i) => [String(k), mvs[i]]));
-            memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-          } else if (legacy) {
-            memos = JSON.parse(legacy).memos;
-          }
-          resolve({ memos, attKeys: aks.map(String) });
-        }).catch(() => resolve(null));
-    } catch { resolve(null); }
-  };
-  req.onerror = () => resolve(null);
-})).catch(() => null);
+// ---- 存储回读：落盘真值（__mnTruth）+ 附件键直读 ----
+// 返回形状同旧组装读 { memos|null, attKeys }；memos 经真值
+// 通道（纯 SQLite 后 IDB 镜像停更），attachments 店键集
+// 两形态同居 IDB，保留直读。附件段读失败回 null（同旧口径）。
+const readStore = async () => {
+  const truth = await readTruth(page);
+  const attKeys = await page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('moment-web');
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('attachments')) { resolve([]); return; }
+      const g = db.transaction('attachments', 'readonly').objectStore('attachments').getAllKeys();
+      g.onsuccess = () => resolve((g.result || []).map(String));
+      g.onerror = () => resolve(null);
+    };
+    req.onerror = () => resolve(null);
+  })).catch(() => null);
+  if (attKeys === null) return null;
+  return { memos: truth ? truth.memos : null, attKeys };
+};
 
 const docTexts = (memo) => (memo?.doc || []).map((b) =>
   b.type === 'attachment' || b.attrs?.fileId ? `<att:${b.attrs?.fileId}>`
@@ -131,10 +126,11 @@ async function openMemo(id) {
 async function killAndReopen(id) {
   await page.close().catch(() => {});
   page = await ctx.newPage();
+  await enableTruth(page);
   watch(page);
   await openMemo(id);
 }
-// 重开后轮询等 DOM 与 IDB 回读收敛（镜像可短暂滞后），
+// 重开后轮询等 DOM 与真值回读收敛（落盘可短暂滞后），
 // 返回 {dom, store, memo}；超时仍不一致由调用方判红。
 async function settled(id) {
   const t0 = Date.now();
@@ -316,12 +312,21 @@ try {
         } catch { return []; }
       }).catch(() => []);
       for (const l of diag) L('  ④ Diag', l);
+      // 全店 dump（仅诊断打印）：memos/manifest 段换真值
+      // ——kv 段 = memos_json∪manifest_raw 含 orphan（旧 kv
+      // 全值含 memos_json/manifest_raw/backup_meta/memos_order，
+      // 后二者为真值子集）、memos 段 = memos_json 含 orphan
+      // （旧 memos 店全值即各篇 JSON，真值 memos_json 为其
+      // 并集加信封）；attachments 及其余店保留直读原判。
+      const truthDump = await readTruth(page);
       const dump = await page.evaluate((orphan) => new Promise((resolve) => {
         const req = indexedDB.open('moment-web');
         req.onsuccess = () => {
-          const db = req.result; const names = [...db.objectStoreNames];
-          const tx = db.transaction(names, 'readonly');
+          const db = req.result;
+          const names = [...db.objectStoreNames].filter((n) => n !== 'kv' && n !== 'memos');
           const out = {};
+          if (!names.length) { resolve(out); return; }
+          const tx = db.transaction(names, 'readonly');
           let pending = names.length;
           for (const n of names) {
             const g = tx.objectStore(n).getAll();
@@ -334,6 +339,12 @@ try {
         };
         req.onerror = () => resolve(null);
       }), orphanFiles[0]).catch(() => null);
+      if (dump) {
+        const mj = truthDump?.memos_json || '';
+        const mr = truthDump?.manifest_raw || '';
+        dump.kv = mj.includes(orphanFiles[0]) || mr.includes(orphanFiles[0]);
+        dump.memos = mj.includes(orphanFiles[0]);
+      }
       L('  ④ orphan in IDB stores', JSON.stringify(dump));
     }
     ok('④ 无孤儿文件（附件库键 ⊆ 篇目引用）', orphanFiles.length === 0, orphanFiles.join(','));

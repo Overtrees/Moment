@@ -5,6 +5,7 @@
 import { chromium } from 'playwright-core';
 import { zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -150,29 +151,12 @@ const snapTwo = () => {
   };
 };
 
-const readMemo = (id) => {
-  return (async () => {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    // 组装读（IDB 分条合流适配，只换读取通道、断言不变）
-    const raw = await (async () => {
-      const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-      const legacy = await getKv('memos_json');
-      if (legacy !== undefined) return legacy;
-      const meta = await getKv('backup_meta');
-      if (!meta) return undefined;
-      const order = JSON.parse((await getKv('memos_order')) || '[]');
-      const [vals, ks] = await Promise.all([
-        new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-        new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      ]);
-      const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-      const root = JSON.parse(meta);
-      root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-      return JSON.stringify(root);
-    })();
-    const m = JSON.parse(raw).memos.find((x) => String(x.id) === id);
-    return m ? { ids: m.doc.map((b) => b.id), layout: m.layout ?? null, layoutRaw: m.layout ? JSON.stringify(m.layout) : null } : null;
-  })();
+const readMemo = async (page, id) => {
+  // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
+  // 返回形状与旧组装读逐字等价，断言不变）。
+  const truth = await readTruth(page);
+  const m = truth && truth.memos ? truth.memos.find((x) => String(x.id) === id) : null;
+  return m ? { ids: m.doc.map((b) => b.id), layout: m.layout ?? null, layoutRaw: m.layout ? JSON.stringify(m.layout) : null } : null;
 };
 
 async function toggleMode(page) {
@@ -201,6 +185,7 @@ const SPAN_IDS = ['im1', 'ga1', 'it1', 'mu1', 'at1', 'itr1'];
 
 // ---------- 主夹具：流式 F1–F4 ----------
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR:', String(e).slice(0, 200)));
 await seed(page);
@@ -310,7 +295,7 @@ ok('F10 独立模式六类块不跨栏（宽=栏宽−边距量级）', SPAN_IDS
 await toggleMode(page);
 const s3 = await page.evaluate(snapTwo);
 ok('F6b 回到流式切分复原（== 首开 canonical）', eq(flatIds(s3), flat1));
-const afterToggles = await page.evaluate(readMemo, 'fspan1');
+const afterToggles = await readMemo(page, 'fspan1');
 // layout 键序由应用序列化决定（与夹具字面序无关），
 // 按 mode/left/right 语义比对（逐字节基线只用于同源
 // 读回互比，见 F5）。
@@ -321,12 +306,12 @@ ok('F6c 往返后 layout 不变（mode/名单）', !!afterToggles && !!afterTogg
 await goBack(page);
 
 // ---------- F5 锚零改写（流式锚夹具纯流式开/关） ----------
-const cBefore = await page.evaluate(readMemo, 'fspan3');
+const cBefore = await readMemo(page, 'fspan3');
 await openMemo(page, 'fspan3');
 const sc = await page.evaluate(snapTwo);
 ok('G2b mode=flow 备忘以流式打开', sc.cls.includes('is-flow-columns'));
 await goBack(page);
-const cAfter = await page.evaluate(readMemo, 'fspan3');
+const cAfter = await readMemo(page, 'fspan3');
 ok('F5 流式开/关后 layout 逐字节一致', !!cBefore && !!cAfter && cBefore.layoutRaw === cAfter.layoutRaw, `${cBefore && cBefore.layoutRaw} -> ${cAfter && cAfter.layoutRaw}`);
 // Diag 无落锚行（等落盘节流静默后读）
 let diagTxt = '';
@@ -358,7 +343,7 @@ const toggleAria = await page.evaluate(() => {
   });
 });
 ok('G2a2 独立开关 aria-checked=true', toggleAria === 'true', `aria=${toggleAria}`);
-const bAfter = await page.evaluate(readMemo, 'fspan2');
+const bAfter = await readMemo(page, 'fspan2');
 ok('G2d 无 mode 名单合法者名单不被改写', !!bAfter && eq(bAfter.layout.left, ['b1']) && eq(bAfter.layout.right, ['b2', 'b3']), bAfter && JSON.stringify(bAfter.layout));
 await goBack(page);
 
@@ -416,12 +401,12 @@ async function dragBlock(fromBid, toBid, where = 'after') {
   return true;
 }
 ok('F7a 栏内拖拽执行（p4→p5 后）', await dragBlock('p4', 'p5'));
-let mNow = await page.evaluate(readMemo, 'fspan1');
+let mNow = await readMemo(page, 'fspan1');
 const expectA = FIXTURE_IDS.slice();
 { const i4 = expectA.indexOf('p4'); expectA.splice(i4, 1); expectA.splice(expectA.indexOf('p5') + 1, 0, 'p4'); }
 ok('F7a 落盘序：p4 落到 p5 之后', !!mNow && eq(mNow.ids.filter((id) => FIXTURE_IDS.includes(id)), expectA), mNow && mNow.ids.join(','));
 ok('F7b 跨栏拖拽执行（左栏末 p6→右栏首 it1 后）', await dragBlock('p6', 'it1'));
-mNow = await page.evaluate(readMemo, 'fspan1');
+mNow = await readMemo(page, 'fspan1');
 const expectB = expectA.slice();
 { const i6 = expectB.indexOf('p6'); expectB.splice(i6, 1); expectB.splice(expectB.indexOf('it1') + 1, 0, 'p6'); }
 ok('F7b 落盘序：p6 跨栏落到 it1 之后', !!mNow && eq(mNow.ids.filter((id) => FIXTURE_IDS.includes(id)), expectB), mNow && mNow.ids.join(','));
@@ -430,7 +415,7 @@ ok('F7b 落盘序：p6 跨栏落到 it1 之后', !!mNow && eq(mNow.ids.filter((i
 // FLIP 预瞄位移下该几何存在自洽落点（预瞄间隙停在 it1
 // 后），属探针几何陷阱——产品拖拽面由 drag_sort 跨栏用
 ok('F7c 跨栏反向拖拽执行（mu1→it1 后）', await dragBlock('mu1', 'it1'));
-mNow = await page.evaluate(readMemo, 'fspan1');
+mNow = await readMemo(page, 'fspan1');
 const expectC = expectB.slice();
 { const ii = expectC.indexOf('mu1'); expectC.splice(ii, 1); expectC.splice(expectC.indexOf('it1') + 1, 0, 'mu1'); }
 ok('F7c 落盘序：mu1 跨栏落到 it1 之后', !!mNow && eq(mNow.ids.filter((id) => FIXTURE_IDS.includes(id)), expectC), mNow && mNow.ids.join(','));
@@ -474,6 +459,7 @@ await ctx.close();
 
 // ---------- G2 无 layout 沿 localStorage 默认 ----------
 const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+await enableTruth(ctx2);
 const page2 = await ctx2.newPage();
 page2.on('pageerror', (e) => console.log('PAGEERROR:', String(e).slice(0, 200)));
 await seed(page2);
@@ -483,6 +469,7 @@ ok('G2c 无 layout 且 localStorage 未设 → 流式', dCls.includes('is-flow-c
 await goBack(page2);
 await ctx2.close();
 const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+await enableTruth(ctx3);
 await ctx3.addInitScript(() => localStorage.setItem('sj_editor_independent_scroll', '1'));
 const page3 = await ctx3.newPage();
 await seed(page3);

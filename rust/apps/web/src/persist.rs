@@ -498,6 +498,7 @@ fn route_backend() -> Backend {
 
 pub async fn load_state() -> Option<(String, String)> {
     log_backend_mode_once();
+    install_truth_face_once();
     match route_backend() {
         Backend::Idb => crate::idb::load_state().await,
         #[cfg(feature = "sqlite-backend")]
@@ -505,6 +506,69 @@ pub async fn load_state() -> Option<(String, String)> {
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::load_state().await,
     }
+}
+
+/// 只读真值快照（探针读通道改判，纯 SQLite 切换前置）：
+/// 直读现行后端落盘真值（SQLite load_all / IDB 组装读），
+/// 无迁移/对账/收敛副作用，与 load_state 的启动编排分开。
+/// 附件字节两形态同居 IDB attachments 店，不在此面内。
+pub async fn truth_snapshot() -> Option<(String, String)> {
+    match route_backend() {
+        Backend::Idb => crate::idb::load_state().await,
+        #[cfg(feature = "sqlite-backend")]
+        Backend::Dual | Backend::Sqlite => sqlite::truth_snapshot().await,
+        #[cfg(not(feature = "sqlite-backend"))]
+        _ => crate::idb::load_state().await,
+    }
+}
+
+/// 探针真值面安装（门控）：仅当 localStorage
+/// moment_truth_v1=1（探针 profile 预置）时注册
+/// window.__mnTruth（async，返回 {memos_json,
+/// manifest_raw} JSON 串或 null），普通用户会话零注册、
+/// 零行为变化；安装与每次读取均记 Diag 留痕。理由：
+/// 纯 SQLite 后 IDB 镜像停更，探针原直读镜像断言落盘
+/// 真值无等价现成面（Diag 无正文、导出面需离页导航
+/// 破坏场景态、Worker RPC 对象不外露、OPFS 池文件为
+/// SAHPool 哈希名无解析面），此面即 SQLite 桥只读面。
+fn install_truth_face_once() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static INSTALLED: AtomicBool = AtomicBool::new(false);
+    if INSTALLED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let Some(window) = web_sys::window() else { return };
+    let enabled = window
+        .local_storage()
+        .ok()
+        .flatten()
+        .and_then(|s| s.get_item("moment_truth_v1").ok().flatten())
+        .as_deref()
+        == Some("1");
+    if !enabled {
+        return;
+    }
+    let cb = Closure::wrap(Box::new(|| {
+        wasm_bindgen_futures::future_to_promise(async {
+            crate::diag::log("SQLITE", "truth face read");
+            let out = match truth_snapshot().await {
+                Some((memos_json, manifest_raw)) => serde_json::json!({
+                    "memos_json": memos_json,
+                    "manifest_raw": manifest_raw,
+                })
+                .to_string(),
+                None => "null".to_string(),
+            };
+            Ok(JsValue::from_str(&out))
+        })
+    }) as Box<dyn FnMut() -> js_sys::Promise>);
+    let _ = js_sys::Reflect::set(
+        &window,
+        &JsValue::from_str("__mnTruth"),
+        cb.as_ref().unchecked_ref(),
+    );
+    cb.forget();
+    crate::diag::log("SQLITE", "truth face installed (moment_truth_v1=1)");
 }
 
 /// 信封现值（BackupFile 去 memos 的字段集）：保存链自
@@ -2963,6 +3027,22 @@ mod sqlite {
                 hard_failure_state().await
             }
         }
+    }
+
+    /// 只读真值快照：直走 load_all RPC，不经迁移编排
+    /// （truth_snapshot 门面消费，探针读通道）。
+    pub async fn truth_snapshot() -> Option<(String, String)> {
+        let v = rpc("load_all", JsValue::UNDEFINED).await.ok()?;
+        Some((
+            v.get("memos_json")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string(),
+            v.get("manifest_raw")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string(),
+        ))
     }
 
     async fn save_sync_rpc(memos_json: &str) -> Result<serde_json::Value, String> {

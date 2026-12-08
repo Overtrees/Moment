@@ -9,6 +9,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -34,35 +35,22 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-const readDoc = (page, title) => page.evaluate(async (t) => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  const legacy = await getKv('memos_json');
-  let raw = legacy;
-  if (raw === undefined) {
-    const meta = await getKv('backup_meta');
-    if (!meta) return null;
-    const order = JSON.parse((await getKv('memos_order')) || '[]');
-    const [vals, ks] = await Promise.all([
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-      new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos').getAllKeys(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); }),
-    ]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    raw = JSON.stringify(root);
-  }
-  const data = JSON.parse(raw);
-  const memos = Array.isArray(data) ? data : data.memos;
-  const m = (memos || []).find((x) => x.title === t);
+// 落盘真值回读（__mnTruth）：返回形状同旧组装读
+// （目标篇逐块 {type,text} 或 null）。
+const readDoc = async (page, title) => {
+  const truth = await readTruth(page);
+  const data = truth?.backup;
+  const memos = Array.isArray(data) ? data : data?.memos;
+  const m = (memos || []).find((x) => x.title === title);
   if (!m) return null;
   const textOf = (n) => (n.children || []).map((c) => c.text || '').join('');
   return m.doc.map((b) => ({ type: b.type, text: textOf(b) }));
-}, title);
+};
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
 const page = await ctx.newPage();
+await enableTruth(page);
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });

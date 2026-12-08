@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4495138
+WASM_BUDGET=4501306
+# 2026-12-08 探针真值面批续更：实测 4,498,306 B，
+# 增量归因门控只读面 __mnTruth（truth_snapshot +
+# 安装/留痕，纯 SQLite 后探针读通道改判前置）；
+# 预算取实测 +3,000 B。
 # 2026-12-08 slash 全项 UI 批续更：实测 4,492,138 B，
 # 增量归因种子选中落点/骨架锁标记；预算取实测 +3,000 B。
 # 2026-12-08 导出整链合流续更：合流构建实测主

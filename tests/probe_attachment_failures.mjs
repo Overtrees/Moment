@@ -17,6 +17,7 @@
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 const checker = makeChecker('fail');
 const { ok } = checker;
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -32,6 +33,7 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+await enableTruth(ctx);
 await ctx.addInitScript(() => {
   localStorage.setItem('moment_hint_editor_v1', '1');
   const origAB = Blob.prototype.arrayBuffer;
@@ -49,25 +51,13 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y, id: 1 }] });
-// 存储回读（组装读量法照抄 probe_gallery_add_bar）
-const readDoc = () => page.evaluate(async () => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const get = (store, k) => new Promise((res) => { const rq = db.transaction(store, 'readonly').objectStore(store).get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  let raw = await get('kv', 'memos_json');
-  if (raw === undefined) {
-    const meta = await get('kv', 'backup_meta'); if (!meta) return null;
-    const order = JSON.parse((await get('kv', 'memos_order')) || '[]');
-    const all = (m) => new Promise((res) => { const rq = db.transaction('memos', 'readonly').objectStore('memos')[m](); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); });
-    const [vals, ks] = await Promise.all([all('getAll'), all('getAllKeys')]);
-    const byId = new Map(ks.map((k, i) => [String(k), vals[i]]));
-    const root = JSON.parse(meta);
-    root.memos = order.map((id) => byId.get(String(id))).filter((v) => v !== undefined).map((v) => JSON.parse(v));
-    raw = JSON.stringify(root);
-  }
-  const data = JSON.parse(raw);
-  const m = (Array.isArray(data) ? data : data.memos || []).find((x) => x.title === '附件失败面探针');
+// 存储回读（真值通道 __mnTruth：纯 SQLite 后 IDB 镜像停更，
+// 原组装读改判至此；附件字节仍直读 attachments 店，见 attBytes）
+const readDoc = async () => {
+  const truth = await readTruth(page);
+  const m = ((truth && truth.memos) || []).find((x) => x.title === '附件失败面探针');
   return m ? m.doc : null;
-});
+};
 const galItems = async () => { const g = ((await readDoc()) || []).find((b) => b.id === 'af-gal'); return ((g && g.attrs && g.attrs.items) || []).map((it) => (typeof it === 'string' ? it : it.fileId)); };
 const attBlocks = async () => ((await readDoc()) || []).filter((b) => b.type === 'attachment');
 const attBytes = (fid) => page.evaluate(async (f) => {

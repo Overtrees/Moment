@@ -7,6 +7,7 @@ import { makeChecker, zipStore } from './lib/harness.mjs';
 // 用法：node probe_demo_backfill_import.mjs [base]
 import { chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -31,22 +32,17 @@ const fixtureZip = zipStore([
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
 ]);
 
-// IDB 组装读：回 { ids（排序）, stamped（信封收口戳） }。
-const readLibrary = (page) => page.evaluate(async () => {
-  const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const getKv = (k) => new Promise((res) => { const rq = db.transaction('kv', 'readonly').objectStore('kv').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  const legacy = await getKv('memos_json');
-  if (legacy !== undefined) {
-    const data = JSON.parse(legacy);
-    const memos = Array.isArray(data) ? data : data.memos;
-    return { ids: (memos || []).map((m) => m.id).sort(), stamped: data.seedDemoBackfilled === true };
-  }
-  const meta = await getKv('backup_meta');
-  if (!meta) return { ids: [], stamped: false };
-  const order = JSON.parse((await getKv('memos_order')) || '[]');
-  const root = JSON.parse(meta);
-  return { ids: order.map(String).sort(), stamped: root.seedDemoBackfilled === true };
-});
+// 真值通道 __mnTruth 读：回 { ids（排序）, stamped（信封收口戳） }。
+// 纯 SQLite 后 IDB 镜像停更，原组装读改判至此；bootLegacyStock
+// 钉 backend=idb 段同走此通道（idb 臂组装读），种子 IDB 直写保留。
+const readLibrary = async (page) => {
+  const truth = await readTruth(page);
+  if (!truth || !truth.backup) return { ids: [], stamped: false };
+  return {
+    ids: (truth.memos || []).map((m) => m.id).sort(),
+    stamped: truth.backup.seedDemoBackfilled === true,
+  };
+};
 
 // 等落盘态稳定：连续两读（间隔 900ms）篇集相同才收。
 async function readSettled(page, timeoutMs = 15000) {
@@ -66,6 +62,7 @@ const sameSet = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // ---------- A：导入 → 冷启零回填 ----------
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await enableTruth(ctx);
   await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
@@ -94,6 +91,7 @@ const sameSet = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // 为空、无 .list-item 可等，改等页标题 + 落定窗。
 async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, emptyAfter = false) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await enableTruth(ctx);
   await ctx.addInitScript(() => {
     localStorage.setItem('moment_backend_v1', 'idb');
     localStorage.setItem('moment_hint_editor_v1', '1');
@@ -188,6 +186,7 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
     { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
   ]);
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await enableTruth(ctx);
   await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
