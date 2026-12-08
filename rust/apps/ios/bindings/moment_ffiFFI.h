@@ -401,6 +401,11 @@ RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_validate_backup(void*_Nonnu
 int8_t uniffi_moment_ffi_fn_func_att_is_image(RustBuffer name, RustBuffer mime_type, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_BUILD_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_BUILD_ZIP
+RustBuffer uniffi_moment_ffi_fn_func_build_zip(RustBuffer names, RustBuffer datas, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 RustBuffer uniffi_moment_ffi_fn_func_compact_for(uint64_t n, RustBuffer lang, RustCallStatus *_Nonnull out_status
@@ -434,6 +439,11 @@ RustBuffer uniffi_moment_ffi_fn_func_export_filename(RustBuffer title, RustBuffe
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_FORMAT_BYTES
 RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
+RustBuffer uniffi_moment_ffi_fn_func_join_md_document_json(RustBuffer parts_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
@@ -476,6 +486,11 @@ RustBuffer uniffi_moment_ffi_fn_func_md_link_text(RustBuffer text, RustCallStatu
 RustBuffer uniffi_moment_ffi_fn_func_md_parse_json(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_QUOTE_LINES
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_QUOTE_LINES
+RustBuffer uniffi_moment_ffi_fn_func_md_quote_lines(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_TOGGLE_TASK_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_TOGGLE_TASK_JSON
 RustBuffer uniffi_moment_ffi_fn_func_md_toggle_task_json(RustBuffer text, uint32_t ordinal, RustCallStatus *_Nonnull out_status
@@ -484,6 +499,11 @@ RustBuffer uniffi_moment_ffi_fn_func_md_toggle_task_json(RustBuffer text, uint32
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_URL
 RustBuffer uniffi_moment_ffi_fn_func_md_url(RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_WRAP_MARKS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_WRAP_MARKS
+RustBuffer uniffi_moment_ffi_fn_func_md_wrap_marks(RustBuffer text, int8_t bold, int8_t italic, int8_t strikethrough, int8_t code, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MERGED_MARKDOWN_JSON
@@ -509,6 +529,11 @@ RustBuffer uniffi_moment_ffi_fn_func_recycle_latest_id(RustBuffer ids, RustBuffe
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_REGISTRATION_ORDER
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_REGISTRATION_ORDER
 RustBuffer uniffi_moment_ffi_fn_func_recycle_registration_order(RustBuffer ids, RustBuffer ats, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_ONLY_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_ONLY_URL
+RustBuffer uniffi_moment_ffi_fn_func_safe_http_only_url(RustBuffer url, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_SAFE_HTTP_URL
@@ -545,6 +570,46 @@ RustBuffer uniffi_moment_ffi_fn_func_strip_markdown_preview(RustBuffer text, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_TAG_SPANS_UTF16_JSON
 RustBuffer uniffi_moment_ffi_fn_func_tag_spans_utf16_json(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_CITY_TO_CN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_CITY_TO_CN
+RustBuffer uniffi_moment_ffi_fn_func_weather_city_to_cn(RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_COMPOSE_CITY
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_COMPOSE_CITY
+RustBuffer uniffi_moment_ffi_fn_func_weather_compose_city(RustBuffer adm2, RustBuffer name, RustBuffer app_lang, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_COND_KEY
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_COND_KEY
+RustBuffer uniffi_moment_ffi_fn_func_weather_cond_key(RustBuffer skycon, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_CAIYUN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_CAIYUN
+RustBuffer uniffi_moment_ffi_fn_func_weather_parse_caiyun(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_IPAPI
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_IPAPI
+RustBuffer uniffi_moment_ffi_fn_func_weather_parse_ipapi(RustBuffer json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_GEO
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_GEO
+RustBuffer uniffi_moment_ffi_fn_func_weather_parse_qweather_geo(RustBuffer json, RustBuffer app_lang, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_NOW
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_NOW
+RustBuffer uniffi_moment_ffi_fn_func_weather_parse_qweather_now(RustBuffer json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_QWEATHER_LANG
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_QWEATHER_LANG
+RustBuffer uniffi_moment_ffi_fn_func_weather_qweather_lang(RustBuffer app_lang, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WIKI_BACKLINK_IDS_JSON
@@ -843,6 +908,12 @@ uint16_t uniffi_moment_ffi_checksum_func_att_is_image(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_BUILD_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_BUILD_ZIP
+uint16_t uniffi_moment_ffi_checksum_func_build_zip(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 uint16_t uniffi_moment_ffi_checksum_func_compact_for(void
@@ -882,6 +953,12 @@ uint16_t uniffi_moment_ffi_checksum_func_export_filename(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_FORMAT_BYTES
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_FORMAT_BYTES
 uint16_t uniffi_moment_ffi_checksum_func_format_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_JOIN_MD_DOCUMENT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_JOIN_MD_DOCUMENT_JSON
+uint16_t uniffi_moment_ffi_checksum_func_join_md_document_json(void
     
 );
 #endif
@@ -933,6 +1010,12 @@ uint16_t uniffi_moment_ffi_checksum_func_md_parse_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_QUOTE_LINES
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_QUOTE_LINES
+uint16_t uniffi_moment_ffi_checksum_func_md_quote_lines(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_TOGGLE_TASK_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_TOGGLE_TASK_JSON
 uint16_t uniffi_moment_ffi_checksum_func_md_toggle_task_json(void
@@ -942,6 +1025,12 @@ uint16_t uniffi_moment_ffi_checksum_func_md_toggle_task_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_URL
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_URL
 uint16_t uniffi_moment_ffi_checksum_func_md_url(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_WRAP_MARKS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MD_WRAP_MARKS
+uint16_t uniffi_moment_ffi_checksum_func_md_wrap_marks(void
     
 );
 #endif
@@ -972,6 +1061,12 @@ uint16_t uniffi_moment_ffi_checksum_func_recycle_latest_id(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_REGISTRATION_ORDER
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_RECYCLE_REGISTRATION_ORDER
 uint16_t uniffi_moment_ffi_checksum_func_recycle_registration_order(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_HTTP_ONLY_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_SAFE_HTTP_ONLY_URL
+uint16_t uniffi_moment_ffi_checksum_func_safe_http_only_url(void
     
 );
 #endif
@@ -1014,6 +1109,54 @@ uint16_t uniffi_moment_ffi_checksum_func_strip_markdown_preview(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_TAG_SPANS_UTF16_JSON
 uint16_t uniffi_moment_ffi_checksum_func_tag_spans_utf16_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_CITY_TO_CN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_CITY_TO_CN
+uint16_t uniffi_moment_ffi_checksum_func_weather_city_to_cn(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_COMPOSE_CITY
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_COMPOSE_CITY
+uint16_t uniffi_moment_ffi_checksum_func_weather_compose_city(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_COND_KEY
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_COND_KEY
+uint16_t uniffi_moment_ffi_checksum_func_weather_cond_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_CAIYUN
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_CAIYUN
+uint16_t uniffi_moment_ffi_checksum_func_weather_parse_caiyun(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_IPAPI
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_IPAPI
+uint16_t uniffi_moment_ffi_checksum_func_weather_parse_ipapi(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_GEO
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_GEO
+uint16_t uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_NOW
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_NOW
+uint16_t uniffi_moment_ffi_checksum_func_weather_parse_qweather_now(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_QWEATHER_LANG
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_QWEATHER_LANG
+uint16_t uniffi_moment_ffi_checksum_func_weather_qweather_lang(void
     
 );
 #endif

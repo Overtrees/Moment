@@ -77,6 +77,24 @@ pub fn safe_http_url(value: &str) -> String {
     }
 }
 
+/// 卡链收紧白名单（A6 导出整链评估下沉）：先过
+/// safe_http_url 全集，再收紧为仅 http(s)——相对引
+/// 用 / mailto 不成卡链。原 Web 导出链接卡/视频两
+/// 处与 iOS linkCardHTML 各写一份同规判定，归一至
+/// 此；判定形与旧双端逐值同（净化值小写后前缀判，
+/// 含控制字符的混淆串净化后仍不以 http(s) 起头、
+/// 置空）。iOS 视频臂只过全集不收紧，属登记分叉、
+/// 不经本点。
+pub fn safe_http_only_url(value: &str) -> String {
+    let s = safe_http_url(value);
+    let low = s.to_ascii_lowercase();
+    if low.starts_with("http://") || low.starts_with("https://") {
+        s
+    } else {
+        String::new()
+    }
+}
+
 /// 图片 src 白名单（原版 safeImageUrl 逐字口径）：http(s)，
 /// 或 data:image/(png|jpeg|gif|webp|bmp|avif);base64,…（类型
 /// 与 base64 字符集都核），其余置空。
@@ -495,7 +513,7 @@ pub fn html_to_inlines(html: &str) -> Vec<Node> {
 
 #[cfg(test)]
 mod tests {
-    use super::{safe_http_url, safe_image_url};
+    use super::{safe_http_only_url, safe_http_url, safe_image_url};
 
     #[test]
     fn http_url_whitelist() {
@@ -521,6 +539,23 @@ mod tests {
         assert_eq!(safe_http_url("vbscript:msgbox(1)"), "");
         assert_eq!(safe_http_url("file:///etc/passwd"), "");
         assert_eq!(safe_http_url("tel:12345"), "");
+    }
+
+    #[test]
+    fn http_only_url_card_tightening() {
+        // 卡链收紧：http(s) 直出（大小写不敏感判、回
+        // 原值），全集放行的 mailto/相对引用在此置空。
+        assert_eq!(safe_http_only_url("https://example.com"), "https://example.com");
+        assert_eq!(safe_http_only_url("HTTP://EXAMPLE.COM"), "HTTP://EXAMPLE.COM");
+        assert_eq!(safe_http_only_url("  https://example.com  "), "https://example.com");
+        // 负对照：mailto/相对/锚点/危险协议/混淆串全置空。
+        assert_eq!(safe_http_only_url("mailto:a@b.c"), "");
+        assert_eq!(safe_http_only_url("/docs/page.html"), "");
+        assert_eq!(safe_http_only_url("#section"), "");
+        assert_eq!(safe_http_only_url("//example.com/x"), "");
+        assert_eq!(safe_http_only_url("javascript:alert(1)"), "");
+        assert_eq!(safe_http_only_url("ht\ttp://example.com"), "");
+        assert_eq!(safe_http_only_url(""), "");
     }
 
     #[test]

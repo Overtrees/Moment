@@ -119,15 +119,15 @@ else
 fi
 
 echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
-# WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、合成走composeCity、
-# 三级来源标记齐、末位回 IP。
+# WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、解析/合成走
+# core weatherParseQweatherGeo（A6 下沉）、三级来源标记齐、末位回 IP。
 WD201RES="$(awk '/private func resolveCity/,/^    }$/' "$WEATHER")"
 WD201GEO=$(printf '%s' "$WD201RES" | grep -n 'geo/v2/city/lookup' | head -1 | cut -d: -f1)
 WD201GC=$(printf '%s' "$WD201RES" | grep -n 'await geocoderCity' | head -1 | cut -d: -f1)
-if census @t WD201RES "$WD201RES" 'Self.composeCity(adm2:' P 'return (city, "geoapi")' P \
+if census @t WD201RES "$WD201RES" 'weatherParseQweatherGeo(' P 'return (city, "geoapi")' P \
    'return (city, "geocoder")' P 'return (ipCity, "ip")' P && [ -n "$WD201GEO" ] && [ -n "$WD201GC" ] \
    && [ "$WD201GEO" -lt "$WD201GC" ]; then
-  ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、composeCity 合成、三级来源标记）"
+  ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、core 解析/合成、三级来源标记）"
 else
   bad "WD201-1 resolveCity 解析序漂移（geo=${WD201GEO:-none} geocoder=${WD201GC:-none})"
 fi
@@ -147,11 +147,11 @@ if census @f "$WEATHER" 'citysrc=\\(citySource)' =1 @f "$DCOV" '"WEATHER fetched
 else
   bad "WD201-3 citysrc 记行漂移（src=$(grep -c 'citysrc=\\(citySource)' "$WEATHER") cov=$(grep -c '"WEATHER fetched"' "$DCOV"))"
 fi
-# WD201-4 双端同源：Web fetch_qweather 同以geo 反查 + compose_city(adm2, name) 合成（原生首选级与
-# Web 逐环同源的对账锁）。
+# WD201-4 双端同源：Web fetch_qweather 同以geo 反查 + core parse_qweather_geo 解析/合成
+# （原生首选级与 Web 逐环同源的对账锁，A6 下沉后合成单点在 core）。
 WD201WEB="$(awk '/async fn fetch_qweather/,/^}/' ../../web/src/weather.rs)"
-if census @t WD201WEB "$WD201WEB" 'geo/v2/city/lookup' P 'compose_city(adm2, name)' P; then
-  ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + compose_city(adm2, name)）"
+if census @t WD201WEB "$WD201WEB" 'geo/v2/city/lookup' P 'moment_core::weather::parse_qweather_geo' P; then
+  ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + core parse_qweather_geo）"
 else
   bad "WD201-4 Web 天气解析同源漂移"
 fi
@@ -460,16 +460,18 @@ fi
 
 echo
 echo "[204] 天气位置名按语言覆盖（fix_native_weather_lang_coverage：双端语言传递 G-5 已接通且映射与和风官方取值域逐值吻合，缺口在覆盖与一处在飞污染面——① qweatherLang 映射表值此前无锁（WI140-4 只数喂参点位），错值可全绿过门；② 缓存读端 lang 守卫未锁；③ WEATHER fetched 记行无 lang 字段，判读/活验无从对账每趟取数实际所用提供方语言；④ 无活验场景（G-5 报告 §7 留账未跑真实取数）；⑤ fetch 在飞窗内语言切换时旧语言结果会按完成时语言写缓存/置值/打点（writeCache 戳与数据语言分家、被读端守卫误认）。根治 = 语言世代守卫（与 key 世代 W-T1 同型：LangStore.code 变更自增、fetch 入口捕获、两落盘块与两置值点同验、作废经 refreshPending 续跑重拉）+ fetched 双行加 lang= 字段 + 桥景 weather_lang_roundtrip 活验（切语言→刷新→lang 证据断言 + 脚本形态分档）+ 本组锁。组号 [204]：0.9.98 组版序第四（[201] 区级/[202] 过渡闪/[203] 种子覆盖），合流时 ALL PASS 清单并 [197]–[203] 一并对齐）"
-# WL204-1：原生 qweatherLang 映射表值（四显
-#  式臂 + default zh 兜 zh-CN）与规范表全等。
-# WL204-2：Web qweather_lang 表值与原生恒等
-#  （双端同表对账，含 _ 臂 zh）。
-WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
+# WL204-1：qweatherLang 映射表单源（A6 下沉：
+#  core weather::qweather_lang 四显式臂 + _
+#  臂 zh 兜 zh-CN，与规范表全等）。
+# WL204-2：双端接线（原生门面转调 FFI、Web 直调
+#  core；双端本地表零残留）。
+WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs ../../../crates/core/src/weather.rs <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
 bscen = open(sys.argv[2], encoding="utf-8").read()
 dcov = open(sys.argv[3], encoding="utf-8").read()
 rust = open(sys.argv[4], encoding="utf-8").read()
+core_weather = open(sys.argv[5], encoding="utf-8").read()
 problems = []
 
 def seg(text, start_pat):
@@ -495,20 +497,18 @@ def flat(s):
 CANON = {"zh-TW": "zh-hant", "en-US": "en",
          "ja-JP": "ja", "ko-KR": "ko"}
 
-ql = seg(weather, "func qweatherLang")
-sw = dict(re.findall(
-    r'case "([a-z]{2}-[A-Z]{2})": return "([a-z-]+)"',
-    ql))
-if sw != CANON or 'default: return "zh"' not in ql:
-    problems.append("WL204-1 swift qweatherLang table mismatch")
-
-qr = seg(rust, "fn qweather_lang")
+qr = seg(core_weather, "pub fn qweather_lang")
 rs = dict(re.findall(
     r'"([a-z]{2}-[A-Z]{2})" => "([a-z-]+)"', qr))
 if rs != CANON or '_ => "zh"' not in qr:
-    problems.append("WL204-2 rust qweather_lang table mismatch")
-if sw != rs:
-    problems.append("WL204-2 lang tables diverge")
+    problems.append("WL204-1 core qweather_lang table mismatch")
+ql = seg(weather, "func qweatherLang")
+if "weatherQweatherLang(" not in ql:
+    problems.append("WL204-2 swift qweatherLang facade not on FFI")
+if "moment_core::weather::qweather_lang" not in rust:
+    problems.append("WL204-2 web qweather_lang not on core")
+if "fn qweather_lang" in rust:
+    problems.append("WL204-2 web local qweather_lang residue")
 
 rc = flat(seg(weather, "func readCache"))
 if '(obj["lang"]as?String)==LangStore.shared.code' not in rc:
@@ -558,7 +558,7 @@ print("WL204 OK")
 PYEOF
 )
 if [ "$WL204OUT" = "WL204 OK" ]; then
-  ok "WL204-1..5 双端 lang 映射表值恒等 + 缓存读端语言守卫/语言世代 + fetched lang 记行 + 活验景注册与证据断言"
+  ok "WL204-1..5 lang 映射 core 单源表 + 双端接线 + 缓存读端语言守卫/语言世代 + fetched lang 记行 + 活验景注册与证据断言"
 else
   bad "WL204 天气位置名语言覆盖漂移：$WL204OUT"
 fi
@@ -1298,8 +1298,8 @@ fi
 # 改判（2026-12-07）：线 A 退役两死导出render_mathml/run_phase0_checks（FFI 面零消费，core
 # render_mathml 本体保留），契约断言 35→33并钉两退役导出在 ffi/bindings 零残留绑血统。判据升级
 # python 精确计数普查（PD73 腾位）。Phase 3 +19 至 52；Phase 4 消融合流改判
-# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56。Phase 3b A5
-# （2026-12-08）：新增 md_toggle_task_json，56→57。
+# （2026-12-07）：新增回收四 FFI 自由函数（格式化二已由 Phase 3 先行），52→56；Phase 3b
+# （2026-12-08）：A4 wiki +2、A5 md_toggle_task_json +1、A6 天气八+导出五 +13，56→72。
 DB208OUT=$(python3 - "$FFIRS208" "$BIND" <<'PYEOF'
 import pathlib, sys
 ffi = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1315,14 +1315,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 57),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 72),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 57，Phase 3 +19/Phase 4 回收 +4/Phase 3b A5 +1，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 72，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2457,73 +2457,25 @@ fi
 # TREE 类；迁出后入静态段，子检号ML218-* 与判据逐字不变，见本文件尾 [241]）。
 
 
-echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11 宿主实跑）"
+echo "[259] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11；A6 改判（2026-12-08）：ZIP 写出下沉 core，MS218-11 改静态接线锁入静态段）"
 # ── MS218-1..10 静态对账已整段迁出为 [240]
 # （fix_gate_static_coverage_20261204：该块纯源码对账、原被同组 MS218-11 的宿主实跑拖入TREE 类，
 # 0.9.115 冒烟首轮 MS218-8 总遍数红号 MS218-* 与判据逐字不变，见本文件尾
 
-# MS218-11 宿主表驱动：ZIP 纯核心抽段真跑（CRC
-# 已知向量 + 产物 ZIP 经 python zipfile 消费方口
-# 径回读名序/内容/CRC）。Phase 3 A3 改判：去重/
-# 合并规则迁 core（cargo 单测守），本段只抽
-# ZIP-CORE 段（补 enum 声明）实跑 ZIP 面。
-MS218D=$(mktemp -d)
-{ echo "import Foundation"; echo "enum MultiExportCore {}";
-  sed -n '/ZIP-CORE-BEGIN/,/ZIP-CORE-END/p' MomentMultiExportCore.swift; } > "$MS218D/zipcore.swift"
-cat > "$MS218D/main.swift" <<'SWIFTEOF'
-import Foundation
-var failures = 0
-func check(_ name: String, _ cond: Bool) {
-    if !cond { failures += 1; print("FAIL \(name)") }
-}
-check("crc-vector", MultiExportCore.crc32(
-    Data("123456789".utf8)) == 0xCBF4_3926)
-let zip = MultiExportCore.zipData(entries: [
-    (name: "甲.md", data: Data("# 甲\n".utf8)),
-    (name: "b.html", data: Data("<p>x</p>".utf8)),
-])
-let path = CommandLine.arguments[1]
-try! zip.write(to: URL(fileURLWithPath: path))
-if failures == 0 {
-    print("MS218HOST_PASS")
-} else {
-    print("MS218HOST_FAIL \(failures)")
-    exit(1)
-}
-SWIFTEOF
-SWIFTC218=""
-for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
-           "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c218" ] && [ -x "$c218" ]; then
-    SWIFTC218="$c218"; break
-  fi
-done
-MS218ZIPOK=0
-if [ -n "$SWIFTC218" ] \
-   && "$SWIFTC218" -O -o "$MS218D/core_test" \
-        "$MS218D/zipcore.swift" \
-        "$MS218D/main.swift" 2>"$MS218D/err.log" \
-   && [ "$("$MS218D/core_test" "$MS218D/out.zip" 2>/dev/null)" = "MS218HOST_PASS" ]; then
-  if python3 -c "
-import sys, zipfile
-z = zipfile.ZipFile('$MS218D/out.zip')
-assert z.namelist() == ['甲.md', 'b.html'], z.namelist()
-assert z.read('甲.md') == '# 甲\n'.encode('utf-8')
-assert z.read('b.html') == b'<p>x</p>'
-assert z.testzip() is None
-" 2>"$MS218D/pyerr.log"; then
-    MS218ZIPOK=1
-  fi
-fi
-if [ "$MS218ZIPOK" = 1 ]; then
-  ok "MS218-11 ZIP 纯核心抽段宿主真跑（CRC）+ ZIP zipfile 回读（名序/内容/CRC；去重/合并归 core 单测）"
+# MS218-11 ZIP 写出接线（A6 改判：写出本体下沉
+# core zip_store::build_zip，宿主抽段实跑退役——
+# ZIP 行为由 core 单测（名序/内容往返/空包）+
+# FFI 契约测（FFI==core 逐字节、不等长抛错）守，
+# 本组改静态接线锁并自 TREE 集除名入静态段，判
+# 据不降：适配单点在位、本地写出/CRC 零残留、
+# 失败记行在位）。
+if census @f MomentMultiExportCore.swift 'try buildZip(' P \
+   'func zipData' =1 'func crc32' A 'ZIP-CORE' A \
+   '多选导出 zip 写出失败' P; then
+  ok "MS218-11 ZIP 写出 core 单源接线（buildZip 适配单点 + 本地写出/CRC 零残留 + 失败记行；行为归 core/FFI 单测）"
 else
-  bad "MS218-11 纯核心宿主测试失败（swiftc=$SWIFTC218）"
-  sed 's/^/    MS218-11: /' "$MS218D/err.log" | head -5
-  sed 's/^/    MS218-11: /' "$MS218D/pyerr.log" | head -5
+  bad "MS218-11 ZIP 写出接线漂移"
 fi
-rm -rf "$MS218D"
 
 
 echo "[219] 一次性手势提示（impl_image_gesture_hint_20261203，审计 P-09：加图门禁——长按进卡编辑态才可加图/换头像——定案不变、只补发现路径。锁机制面：判定单点与呈现即落旗的只出一次机制、五触发点与启用条件、宿主浮层与桥注册面、五语文案、指南种子试行条、诊断覆盖登记、门禁本体零变更（空态常驻文案计数守恒）；行为面由桥场景（editor.gestureHint 面 reset→触发→三判读键）装机跑守。负对照：摘任一触发点/摘落旗写/摘注册面/摘任一语键 → 对应子项即红）"
@@ -4911,14 +4863,20 @@ need("MS218-9 coverage",
      and "MomentMultiExportCore.swift" in cover
      and "APP multi enter" in cover
      and "批量软删提交" in cover)
-# MS218-10 纯核心三面在位（ZIP 宿主真跑见 [259]
-# MS218-11；Phase 3 A3：去重/合并为 core FFI 适
-# 配，锁接线 + 旧 splitExt 本地实现零残留）
+# MS218-10 纯核心三面在位（Phase 3 A3 去重/合并
+# + A6 ZIP 写出下沉 core，皆 FFI 适配；锁接线 +
+# 旧 splitExt/本地 ZIP 写出/CRC 表零残留，ZIP
+# 行为由 core zip_store 单测 + FFI 契约测守）
 for tok in ["func zipData", "func dedupeFileNames",
-            "func mergedMarkdown", "func crc32",
-            "dedupeFilenamesJson", "mergedMarkdownJson"]:
+            "func mergedMarkdown",
+            "dedupeFilenamesJson", "mergedMarkdownJson",
+            "buildZip("]:
     need("MS218-10 core:" + tok, tok in core)
 need("MS218-10 no-local-split", "func splitExt" not in core)
+need("MS218-10 no-local-zip",
+     "func crc32" not in core
+     and "ZIP-CORE" not in core
+     and "0x0403_4b50" not in core)
 if problems:
     print("MS218 FAIL: " + "; ".join(problems))
     sys.exit(1)

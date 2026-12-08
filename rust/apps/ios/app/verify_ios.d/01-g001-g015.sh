@@ -340,7 +340,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "59 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 +回收四 52→56；Phase 3b A4 wiki +2、A5 任务翻转 +1，56→59）（改导出面未重生 bindings 会在此红）"
+  ok "72 项 checksum 双向一致（Phase 3 +19 至 52；Phase 4 +回收四 52→56；Phase 3b A4 +2/A5 +1/A6 +13，56→72）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -992,7 +992,6 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeExportProbeBg.swift",
                "MomentBridgeExportProbePixel.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
-              "cityToCn",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
               "demoSeedMemos"}

@@ -22,6 +22,7 @@ pub mod save_gen;
 pub mod slash_spec;
 pub mod text_rules;
 pub mod wiki;
+pub mod weather;
 pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
@@ -43,7 +44,7 @@ pub use migrate::{
 pub use inline_editor::{
     editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
 };
-pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_url, safe_image_url, split_highlight};
+pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_only_url, safe_http_url, safe_image_url, split_highlight};
 pub use md::{
     looks_like_markdown, md_classify, md_is_block_preview, md_toggle_task, parse_md_document,
     parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
@@ -61,8 +62,9 @@ pub use model::{
     MemoLayout, Node, Timestamp,
 };
 pub use export_text::{
-    dedupe_filenames, export_filename, md_alt, md_fence,
-    md_heading_escape, md_link_text, md_url, merged_markdown,
+    dedupe_filenames, export_filename, join_md_document, md_alt,
+    md_fence, md_heading_escape, md_link_text, md_quote_lines,
+    md_url, md_wrap_marks, merged_markdown,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

@@ -338,23 +338,28 @@ final class WeatherService: NSObject, ObservableObject,
         if coords == nil {
             if let ip = await fetchJSON(
                 "https://ipapi.co/json/") {
-                if let c = ip["city"] as? String {
-                    let region = ip["region"] as? String ?? ""
-                    let raw = region.isEmpty ? c
-                        : "\(c) \(region)"
-                    // IP 兜底城名英转中表（Web to_cn
-                    // 同口径，批 K F11）：地名专名表
-                    // 只对中文语言生效（G-5）——非中
-                    // 文语言保留 ipapi 英文原名（数
-                    // 据源自身名、不机翻地名）；主路
-                    // 径（地理编码 / 和风 lang 取数）
-                    // 已按当前语言回本地化名。
+                // 载荷解析单源在 core weather::
+                // parse_ipapi（A6 下沉，经 FFI 消
+                // 费）：城市原文合成 + 坐标双值。
+                let parsed = Self.ffiDict(
+                    weatherParseIpapi(
+                        json: Self.jsonString(ip)))
+                let raw = parsed["city"] as? String ?? ""
+                if !raw.isEmpty {
+                    // IP 兜底城名英转中表（core
+                    // city_to_cn 单源，批 K F11）：
+                    // 地名专名表只对中文语言生效
+                    // （G-5）——非中文语言保留
+                    // ipapi 英文原名（数据源自身
+                    // 名、不机翻地名）；主路径（地
+                    // 理编码 / 和风 lang 取数）已按
+                    // 当前语言回本地化名。
                     ipCity = LangStore.shared.code
                         .hasPrefix("zh")
-                        ? Self.cityToCn(raw) : raw
+                        ? weatherCityToCn(name: raw) : raw
                 }
-                if let la = ip["latitude"] as? Double,
-                   let lo = ip["longitude"] as? Double {
+                if let la = parsed["lat"] as? Double,
+                   let lo = parsed["lng"] as? Double {
                     coords = (la, lo)
                 }
             }
@@ -456,28 +461,30 @@ final class WeatherService: NSObject, ObservableObject,
                 "WEATHER qweather now failed")
             return nil
         }
-        // 拒绝判读（C-4）：有响应且 code 为 401/
-        // 403 = 服务端拒 key（与无响应的网络失败
-        // 分账）；自填 key 入拒绝集、设置页降级。
-        let qwCode = qw["code"] as? String
-        if qwCode == "401" || qwCode == "403" {
+        // 载荷解析单源在 core weather::parse_
+        // qweather_now（A6 下沉，经 FFI 消费）：
+        // kind=rejected 即 code 401/403 服务端拒
+        // key（C-4，与无响应的网络失败分账，自填
+        // key 入拒绝集、设置页降级）；余失败 kind
+        // 随记行区分（temp 不可解析旧静默回 nil，
+        // 现同记 now failed 带 kind）。
+        let parsed = Self.ffiDict(
+            weatherParseQweatherNow(
+                json: Self.jsonString(qw)))
+        let kind = parsed["kind"] as? String ?? ""
+        if kind == "rejected" {
             await noteKeyOutcome(
                 "qweather", keyUsed: key, rejected: true)
         }
-        guard qwCode == "200",
-              let n = qw["now"] as? [String: Any],
-              let text = n["text"] as? String else {
+        guard kind == "ok",
+              let temp = parsed["temp"] as? Int,
+              let text = parsed["condition"] as? String
+        else {
             DiagLog.shared.log(.info,
-                "WEATHER qweather now failed")
+                "WEATHER qweather now failed kind="
+                + kind)
             return nil
         }
-        let temp: Int?
-        if let s = n["temp"] as? String {
-            temp = Int(s)
-        } else if let v = n["temp"] as? Int {
-            temp = v
-        } else { temp = nil }
-        guard let temp else { return nil }
         let (city, citySource) = await resolveCity(
             lat: lat, lng: lng, key: key, ipCity: ipCity)
         let w = Now(temp: temp, city: city, text: text)
@@ -520,9 +527,9 @@ final class WeatherService: NSObject, ObservableObject,
     /// weather_district）：与 Web weather.rs
     /// fetch_qweather 同序——和风 GeoAPI 坐标
     /// 反查为首选：location[0] 的 name 为区县
-    /// 级、adm2 为地级市，composeCity 合成
-    /// 「市+区」（广州天河式，与 Web 逐值同
-    /// 源）。旧序以 CLGeocoder 为首选，而其
+    /// 级、adm2 为地级市，core compose_city 合
+    /// 成「市+区」（广州天河式，与 Web 同源单
+    /// 点）。旧序以 CLGeocoder 为首选，而其
     /// locality 只到地级市、区级在 subLocality
     /// ——geocoder 对国内坐标几乎恒有回值，其
     /// 后的 GeoAPI 反查实际不可达，区级就此
@@ -542,17 +549,18 @@ final class WeatherService: NSObject, ObservableObject,
             + "?location=\(lng),\(lat)&key=\(key)"
             + "&lang=\(Self.qweatherLang())"
         let geo = await fetchJSON(geoURL)
-        let geoCode = (geo?["code"] as? String) ?? "-"
-        if let geo, geoCode == "200",
-           let loc = (geo["location"]
-            as? [[String: Any]])?.first {
-            let name = loc["name"] as? String ?? ""
-            let adm2 = loc["adm2"] as? String ?? ""
-            let city = Self.composeCity(adm2: adm2,
-                                        name: name)
-            if !city.isEmpty {
-                return (city, "geoapi")
-            }
+        // 载荷解析 + 城市名合成单源在 core
+        // weather::parse_qweather_geo / compose_
+        // city（A6 下沉，经 FFI 消费）；code 原文
+        // 随回供下方落败记行。
+        let parsed = Self.ffiDict(
+            weatherParseQweatherGeo(
+                json: Self.jsonString(geo ?? [:]),
+                appLang: LangStore.shared.code))
+        let geoCode = parsed["code"] as? String ?? "-"
+        if let city = parsed["city"] as? String,
+           !city.isEmpty {
+            return (city, "geoapi")
         }
         // 兜底决策行（audit_diag_decision_
         // coverage）：fetched 行只记胜出源，
@@ -607,52 +615,40 @@ final class WeatherService: NSObject, ObservableObject,
         req.timeoutInterval = 4
         guard let (data, _) = try? await URLSession.shared
             .data(for: req),
-              var raw = String(data: data, encoding: .utf8)
+              let raw = String(data: data, encoding: .utf8)
         else {
             DiagLog.shared.log(.info,
                 "WEATHER caiyun fallback failed")
             return nil
         }
-        if raw.hasPrefix("MYCALLBACK(") {
-            raw = String(raw.dropFirst("MYCALLBACK(".count))
-        }
-        if raw.hasSuffix(")") {
-            raw = String(raw.dropLast())
-        }
-        guard let jdata = raw.data(using: .utf8),
-              let j = (try? JSONSerialization.jsonObject(
-                with: jdata)) as? [String: Any] else {
-            DiagLog.shared.log(.info,
-                "WEATHER caiyun fallback failed")
-            return nil
-        }
-        // 拒绝判读（C-4）：有响应而 status 非 ok
-        // = 服务端拒（含 key 无效）；自填 key 入
-        // 拒绝集。响应不可解析不入账（网络/网关
-        // 噪声与拒绝分账）。
-        if (j["status"] as? String) != "ok" {
+        // 载荷解析单源在 core weather::parse_caiyun
+        // （A6 下沉，经 FFI 消费；剥包裹/取整/
+        // skycon 键表全在 core）。拒绝判读（C-4）：
+        // kind=rejected（有响应而 status 非 ok，
+        // 含 key 无效）自填 key 入拒绝集；kind=
+        // invalid（不可解析）不入账，网络/网关噪
+        // 声与拒绝分账。
+        let parsed = Self.ffiDict(
+            weatherParseCaiyun(raw: raw))
+        let kind = parsed["kind"] as? String ?? ""
+        if kind == "rejected" {
             await noteKeyOutcome(
                 "caiyun", keyUsed: key, rejected: true)
+        }
+        guard kind == "ok",
+              let temp = parsed["temp"] as? Int else {
             DiagLog.shared.log(.info,
                 "WEATHER caiyun fallback failed")
             return nil
         }
-        guard let rt = (j["result"] as? [String: Any])?[
-                "realtime"] as? [String: Any],
-              let t = rt["temperature"] as? Double else {
-            DiagLog.shared.log(.info,
-                "WEATHER caiyun fallback failed")
-            return nil
-        }
-        let temp = Int((t + 0.5).rounded(.down))
-        let skycon = rt["skycon"] as? String ?? ""
         // 状况存键不存文（G-5）：命中映射表存
         // weather.cond.* 键、呈现层按当前语言解
-        // 析；未命中保留 skycon 原文（旧透传口径）。
-        let cKey = Self.condKey(forSkycon: skycon)
-        let w = Now(temp: temp, city: ipCity,
-                    text: cKey == nil ? skycon : "",
-                    condKey: cKey)
+        // 析；未命中保留 skycon 原文（旧透传口径，
+        // core 解析已分置 condKey/condition）。
+        let w = Now(
+            temp: temp, city: ipCity,
+            text: parsed["condition"] as? String ?? "",
+            condKey: parsed["condKey"] as? String)
         // 世代守卫（W-T1）：同 fetchQWeather 落盘
         // 点口径——主线程串行校验，旧世代整趟
         // 作废；语言世代同验（旧语言结果不落
@@ -681,122 +677,6 @@ final class WeatherService: NSObject, ObservableObject,
         return w
     }
 
-    /// 城市英转中（Web weather.rs to_cn 逐值移植，
-    /// 原版 CN_CITY 表）：整串精确命中回中文、未
-    /// 命中回原文（批 K F11）。G-5 后仅中文语言
-    /// 经 fetch 生产点调用（非中文保留原名）。
-    static func cityToCn(_ name: String) -> String {
-        switch name {
-        case "Beijing": return "北京"
-        case "Shanghai": return "上海"
-        case "Guangzhou": return "广州"
-        case "Shenzhen": return "深圳"
-        case "Hangzhou": return "杭州"
-        case "Nanjing": return "南京"
-        case "Chengdu": return "成都"
-        case "Wuhan": return "武汉"
-        case "Tianjin": return "天津"
-        case "Chongqing": return "重庆"
-        case "Shenyang": return "沈阳"
-        case "Changchun": return "长春"
-        case "Harbin": return "哈尔滨"
-        case "Dalian": return "大连"
-        case "Qingdao": return "青岛"
-        case "Jinan": return "济南"
-        case "Zhengzhou": return "郑州"
-        case "Changsha": return "长沙"
-        case "Nanchang": return "南昌"
-        case "Hefei": return "合肥"
-        case "Fuzhou": return "福州"
-        case "Xiamen": return "厦门"
-        case "Kunming": return "昆明"
-        case "Guiyang": return "贵阳"
-        case "Lanzhou": return "兰州"
-        case "Xi'an": return "西安"
-        case "Xining": return "西宁"
-        case "Yinchuan": return "银川"
-        case "Nanning": return "南宁"
-        case "Haikou": return "海口"
-        case "Zhuhai": return "珠海"
-        case "Foshan": return "佛山"
-        case "Dongguan": return "东莞"
-        case "Suzhou": return "苏州"
-        case "Wuxi": return "无锡"
-        case "Ningbo": return "宁波"
-        case "Wenzhou": return "温州"
-        case "Changzhou": return "常州"
-        case "Zhongshan": return "中山"
-        case "Huizhou": return "惠州"
-        case "Shantou": return "汕头"
-        case "Zhanjiang": return "湛江"
-        case "Taizhou": return "台州"
-        case "Jiaxing": return "嘉兴"
-        case "Shaoxing": return "绍兴"
-        case "Yangzhou": return "扬州"
-        case "Zhenjiang": return "镇江"
-        case "Nantong": return "南通"
-        case "Xuzhou": return "徐州"
-        case "Luoyang": return "洛阳"
-        case "Guilin": return "桂林"
-        case "Lhasa": return "拉萨"
-        case "Urumqi": return "乌鲁木齐"
-        case "Hohhot": return "呼和浩特"
-        case "Macau": return "澳门"
-        case "Hong Kong": return "香港"
-        case "Taipei": return "台北"
-        case "Kaohsiung": return "高雄"
-        case "Taichung": return "台中"
-        case "Tainan": return "台南"
-        default: return name
-        }
-    }
-
-    /// 彩云 skycon → 状况键映射（G-5，映射表单
-    /// 点）：与 Web weather.rs caiyun_condition_
-    /// key 同码同键（verify [140]/§40 双向对账
-    /// 锁）；未命中回 nil、调用方回落 skycon 原
-    /// 文（旧 condMap[x] || x 透传口径）。
-    static func condKey(forSkycon skycon: String)
-        -> String? {
-        switch skycon {
-        case "CLEAR_DAY", "CLEAR_NIGHT":
-            return "weather.cond.clear"
-        case "PARTLY_CLOUDY_DAY", "PARTLY_CLOUDY_NIGHT":
-            return "weather.cond.partly_cloudy"
-        case "CLOUDY": return "weather.cond.cloudy"
-        case "LIGHT_RAIN":
-            return "weather.cond.light_rain"
-        case "MODERATE_RAIN":
-            return "weather.cond.moderate_rain"
-        case "HEAVY_RAIN":
-            return "weather.cond.heavy_rain"
-        case "STORM_RAIN":
-            return "weather.cond.storm_rain"
-        case "THUNDER_SHOWER":
-            return "weather.cond.thunder_shower"
-        case "SLEET": return "weather.cond.sleet"
-        case "LIGHT_SNOW":
-            return "weather.cond.light_snow"
-        case "MODERATE_SNOW":
-            return "weather.cond.moderate_snow"
-        case "HEAVY_SNOW":
-            return "weather.cond.heavy_snow"
-        case "STORM_SNOW":
-            return "weather.cond.storm_snow"
-        case "HAIL": return "weather.cond.hail"
-        case "LIGHT_HAZE":
-            return "weather.cond.light_haze"
-        case "MODERATE_HAZE":
-            return "weather.cond.moderate_haze"
-        case "HEAVY_HAZE":
-            return "weather.cond.heavy_haze"
-        case "FOG": return "weather.cond.fog"
-        case "DUST": return "weather.cond.dust"
-        case "WIND": return "weather.cond.wind"
-        default: return nil
-        }
-    }
-
     /// 和风 lang 参数（官方语言代码表）：当前应
     /// 用语言 → 提供方取数语言，now 与 geo 两请
     /// 求同喂——状况文案与城市名同源本地化（数
@@ -808,28 +688,35 @@ final class WeatherService: NSObject, ObservableObject,
     /// 的提供方语言；彩云行同记，其请求本身无
     /// lang 参数、该字段记本趟取数的语言上下文
     /// （ipCity 中文门与状况键呈现同源于此）。
+    /// 映射表单源在 core weather::qweather_lang
+    /// （A6 下沉），本门面只喂当前语言码。
     static func qweatherLang() -> String {
-        switch LangStore.shared.code {
-        case "zh-TW": return "zh-hant"
-        case "en-US": return "en"
-        case "ja-JP": return "ja"
-        case "ko-KR": return "ko"
-        default: return "zh"
-        }
+        weatherQweatherLang(
+            appLang: LangStore.shared.code)
     }
 
-    /// 提供方城市名合成（adm2 + name）：同名去
-    /// 重；英文以空格连接（Beijing Dongcheng
-    /// 式）、CJK 直连（与旧口径对中文逐值一致）。
-    /// Web weather.rs compose_city 同规则。
-    static func composeCity(adm2: String, name: String)
-        -> String {
-        if name.isEmpty { return adm2 }
-        if adm2.isEmpty || adm2 == name { return name }
-        if LangStore.shared.code == "en-US" {
-            return adm2 + " " + name
-        }
-        return adm2 + name
+    /// FFI JSON 适配（A6 天气下沉）：core 解析结
+    /// 果以 JSON 串过界，本点解码为字典；解码失
+    /// 败回空字典（消费点 kind 缺失即失败路，不
+    /// 伪造成功）。
+    static func ffiDict(_ json: String) -> [String: Any] {
+        guard let data = json.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(
+                with: data)) as? [String: Any]
+        else { return [:] }
+        return obj
+    }
+
+    /// 响应字典序列化回 JSON 串喂 core 解析（网
+    /// 络层 fetchJSON 已解码字典，解析规则单源
+    /// 在 core；序列化失败回 "{}"，core 按字段
+    /// 缺失判失败路）。
+    static func jsonString(_ obj: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(
+                withJSONObject: obj),
+              let s = String(data: data, encoding: .utf8)
+        else { return "{}" }
+        return s
     }
 
     // GPS：WhenInUse 授权 + 单次定位，5s 超时回 nil。
