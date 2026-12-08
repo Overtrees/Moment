@@ -200,7 +200,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4469072
+WASM_BUDGET=4479263
+# 2026-12-08 登记遗留批一续更：构建实测主 wasm
+# 4,476,263 B，超 Phase 4 预算 4,469,072 B 共
+# 7,191 B；增量归因 core 搜索单源+storage 双形态
+# 索引与附件单漏斗入链（Web 本地 walk 删除部分
+# 抵扣）。预算取实测 +3,000 B。
 # 2026-12-08 Phase 4 合流 main 965d633（W-b+文档审计）
 # 续更：合流构建实测主 wasm 4,466,072 B，低于 W-b
 # 合流预算 4,471,046 B 共 4,974 B（Phase 4 回收/

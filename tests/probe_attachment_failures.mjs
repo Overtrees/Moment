@@ -5,9 +5,13 @@
 // 读/写失败 save_failed（不插块）。断言落 DOM 徽标/面板文案/附件行
 // 与存储回读，不锁代码/日志。失败注入：Blob.arrayBuffer 按文件名
 // 拒、IDB attachments 店 put 按开关抛 QuotaExceededError。
-// 缺陷登记（只登记不改产品码）：① 全链无文件大小上限，超大文件不
-// 拒绝、全量入 IDB，配额耗尽才以 save_failed 呈现（⑦ 锁现状）；
-// ② 重复附件不去重，同名同内容各存一份字节、各成一块（⑥ 锁现状）。
+// 血统改判（fix1，2026-12-08）：原缺陷登记①无大小拒绝面
+// （⑦ 曾锁 12MiB 全量接受现状）、②重复不去重（⑥ 曾锁
+// fileId 相异各存一份）已根治——上限 12MiB 含界（>12MiB
+// 拒绝、errbadge attach.too_large，附件路⑧/媒体路⑨锁
+// 拒绝、⑦锁界内接受），去重按内容哈希（同字节同名同型
+// 复用既有 fid、块照插，⑥锁同 fid 一份字节；同名异内容
+// 不误去重，⑥b 负对照）。断言改判锁拒绝与去重行为。
 // 用法：node probe_attachment_failures.mjs [base]
 import { chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
@@ -168,26 +172,50 @@ msgs = await badgeMsgs();
 ok('⑤ 面板文案含附件保存失败', msgs.some((m) => m.includes('附件保存失败')), msgs.join(' | '));
 ok('⑤ 无附件行、无附件块（DOM+存储）', (await page.locator('#editor-root .attachment-file').count()) === 0 && (await attBlocks()).length === 0);
 await page.evaluate(() => { window.__failAttPut = false; });
-// ⑥ 重复附件：同名同内容两次添加 → 两行、两块、fileId 相异、字节各存一份
+// ⑥ 重复附件去重：同名同内容两次添加 → 两行、两块、
+// fileId 相同（复用既有附件）、字节只存一份
 await page.setInputFiles('#file-attach', txt('dup.txt'));
 await page.waitForFunction(() => document.querySelectorAll('#editor-root .attachment-file').length === 1, null, { timeout: 8000 }).catch(() => {});
 await page.setInputFiles('#file-attach', txt('dup.txt'));
 await page.waitForFunction(() => document.querySelectorAll('#editor-root .attachment-file').length === 2, null, { timeout: 8000 }).catch(() => {});
-ok('⑥ 同文件二次添加落第二行（input 复位不吞）', (await page.locator('#editor-root .attachment-file').count()) === 2);
+ok('⑥ 同文件二次添加落第二行（input 复位不吞、块照插）', (await page.locator('#editor-root .attachment-file').count()) === 2);
 await page.waitForTimeout(800);
 const dupFids = (await attBlocks()).map((b) => b.attrs && b.attrs.fileId);
-ok('⑥ 存储回读两附件块、fileId 相异（不去重现状）', dupFids.length === 2 && dupFids[0] && dupFids[1] && dupFids[0] !== dupFids[1], JSON.stringify(dupFids));
-ok('⑥ 两份字节各存一份且等长', (await attBytes(dupFids[0])) === 13 && (await attBytes(dupFids[1])) === 13);
+ok('⑥ 存储回读两附件块、fileId 相同（内容去重复用）', dupFids.length === 2 && dupFids[0] && dupFids[0] === dupFids[1], JSON.stringify(dupFids));
+ok('⑥ 字节只存一份且完整', (await attBytes(dupFids[0])) === 13);
 ok('⑥ 成功添加不新增徽标（仍 5）', (await badgeCount()) === 5, 'count=' + await badgeCount());
-// ⑦ 超大文件：无上限现状——12MiB 全量接受入 IDB、无拒绝提示（缺陷登记见头注）
+// ⑥b 负对照：同名异内容不误去重 → 第三行、新 fileId
+await page.setInputFiles('#file-attach', { name: 'dup.txt', mimeType: 'text/plain', buffer: Buffer.from('probe dup.txt!') });
+await page.waitForFunction(() => document.querySelectorAll('#editor-root .attachment-file').length === 3, null, { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(800);
+const dupFids2 = (await attBlocks()).map((b) => b.attrs && b.attrs.fileId);
+ok('⑥b 同名异内容新存（fileId 相异、字节独立）', dupFids2.length === 3 && dupFids2[2] && dupFids2[2] !== dupFids2[0] && (await attBytes(dupFids2[2])) === 14, JSON.stringify(dupFids2));
+// ⑦ 上限含界：恰 12MiB 接受全量入 IDB、无拒绝提示
 const BIG = 12 * 1024 * 1024;
 await page.setInputFiles('#file-attach', { name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(BIG, 0x42) });
 const bigRow = await page.waitForFunction(() => [...document.querySelectorAll('#editor-root .attachment-file')].some((r) => r.innerText.includes('big.pdf')), null, { timeout: 20000, polling: 250 }).then(() => true).catch(() => false);
-ok('⑦ 12MiB 文件被接受落行（无大小拒绝面，缺陷登记）', bigRow);
+ok('⑦ 恰 12MiB 界内接受落行', bigRow);
 await page.waitForTimeout(800);
 const big = (await attBlocks()).find((b) => b.name === 'big.pdf');
 ok('⑦ 存储回读字节全量 12MiB 未截断', !!big && (await attBytes(big.attrs.fileId)) === BIG, big ? 'bytes=' + await attBytes(big.attrs.fileId) : 'no block');
 ok('⑦ 无拒绝徽标新增（仍 5）', (await badgeCount()) === 5, 'count=' + await badgeCount());
+// ⑧ 超大拒绝（附件路）：12MiB+1 → 徽标+文案、不落行不插块
+await page.setInputFiles('#file-attach', { name: 'huge.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(BIG + 1, 0x43) });
+ok('⑧ 超大拒绝 → 徽标计数 6', await waitBadge(6), 'count=' + await badgeCount());
+msgs = await badgeMsgs();
+ok('⑧ 面板文案含文件过大与上限', msgs.some((m) => m.includes('文件过大') && m.includes('12 MiB')), msgs.join(' | '));
+await page.waitForTimeout(800);
+ok('⑧ 无 huge 行、无 huge 块（DOM+存储）',
+  !(await page.evaluate(() => [...document.querySelectorAll('#editor-root .attachment-file')].some((r) => r.innerText.includes('huge.pdf'))))
+  && !(await attBlocks()).some((b) => b.name === 'huge.pdf'));
+// ⑨ 超大拒绝（媒体路）：>12MiB 图片整批拒绝、画廊不落图
+ok('⑨ 选图器调起', await pickMedia([{ name: 'huge.png', mimeType: 'image/png', buffer: Buffer.concat([PNG, Buffer.alloc(BIG, 0x44)]) }]));
+ok('⑨ 媒体超大拒绝 → 徽标计数 7', await waitBadge(7), 'count=' + await badgeCount());
+ok('⑨ 画廊 items 仍 1（未落图）', (await galItems()).length === 1);
+// ⑩ Diag 决策行：去重命中与超大拒绝可读断点
+const diagText = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+ok('⑩ Diag 记去重命中决策行', diagText.includes('attach dedup hit'));
+ok('⑩ Diag 记超大拒绝决策行', diagText.includes('too large rejected'));
 await browser.close();
 L(`probe_attachment_failures: ${total - fails}/${total} pass`);
 L(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);

@@ -47,7 +47,7 @@ thread_local! {
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// 摘要缓存（与 search_text 同口径的 (id, updatedAt) 键）：strip_markdown
+/// 摘要缓存（与搜索 haystack 缓存同口径的 (id, updatedAt) 键）：strip_markdown
 /// 是约 25 趟全文本扫描，列表重渲染时逐行重算纯属浪费；键带当前语言
 /// （空摘要回退文案随语言变）与 max_len（图片卡 60 / 文本卡 80）。
 pub(crate) fn summarize(memo: &Memo, max_len: usize) -> Summary {
@@ -234,24 +234,28 @@ fn section_label(ms: i64) -> String {
     }
 }
 
-/// 原版 matchesMemoSearch 的近似：标题 + doc 内文本类字段
-/// （text/title/subtitle/source/name/label/alt/description/content
-/// 与非 data: 的 url）拼接后子串匹配（小写）。
-/// 性能：搜索文本按 (id, updatedAt) 缓存——旧实现每次按键都把
-/// 全部备忘的 doc 序列化成 Value 再遍历，300 条备忘实测搜索
-/// 600ms；缓存后每键只需在已拼好的小写文本里做子串匹配。
+/// 搜索命中判定：core 单源（moment_core::search，
+/// fix_search_dual_unify——双形态 haystack 精确并集
+/// 旧 Web 空格拼接与旧存储 plain 无分隔拼接，D1
+/// 跨段短语自此 Web 亦命中；字段面/邻接口径见
+/// core::search 模块头注，本端不再持副本）。
+/// 性能：haystack 按 (id, updatedAt) 缓存——旧实现
+/// 每次按键都把全部备忘的 doc 序列化成 Value 再遍
+/// 历，300 条备忘实测搜索 600ms；缓存后每键只需在
+/// 已拼好的双形态小写文本里做子串匹配。
 pub(crate) fn matches_search(memo: &Memo, q: &str) -> bool {
     if q.is_empty() {
         return true;
     }
     // 搜索动作留痕（同一查询词只记一次，避免逐键刷屏）
     diag::log_once(&format!("search:{q}"), "APP", &format!("search '{q}'"));
-    let q = q.to_lowercase();
-    search_text(memo).contains(&q)
+    search_haystack_cached(memo).matches(q)
 }
 
-/// 搜索文本缓存容量（条）。单条 = 一篇备忘的全文小写拼接
-/// （KB 级），2048 条约数 MB、浏览器可承受；且 >1000 档全库
+/// 搜索 haystack 缓存容量（条）。单条 = 一篇备忘的
+/// 双形态全文小写拼接（KB 级，plain 形态与 spaced
+/// 的正文面重叠、约增半量），2048 条约数 MB、浏览
+/// 器可承受；且 >1000 档全库
 /// 文本可全量驻留，另留约一倍余量给编辑产生的旧键（键含
 /// updatedAt，编辑即新键、旧键不再命中）自然沉降淘汰。
 const SEARCH_CACHE_CAP: usize = 2048;
@@ -264,8 +268,8 @@ const SEARCH_CACHE_CAP: usize = 2048;
 /// 成新的热路径税）；仅插入溢出时全表扫最小戳逐出最久未用
 /// 条目。热集恒在位、冷条目（旧版本键）戳旧、先被回收。
 struct SearchCache {
-    /// key → (搜索文本, 最近访问戳)
-    map: std::collections::HashMap<String, (String, u64)>,
+    /// key → (双形态 haystack, 最近访问戳)
+    map: std::collections::HashMap<String, (moment_core::SearchHaystack, u64)>,
     clock: u64,
 }
 
@@ -282,14 +286,14 @@ impl SearchCache {
         self.clock
     }
 
-    fn get(&mut self, key: &str) -> Option<String> {
+    fn get(&mut self, key: &str) -> Option<moment_core::SearchHaystack> {
         let stamp = self.tick();
         let entry = self.map.get_mut(key)?;
         entry.1 = stamp;
         Some(entry.0.clone())
     }
 
-    fn insert(&mut self, key: String, text: String) {
+    fn insert(&mut self, key: String, text: moment_core::SearchHaystack) {
         let stamp = self.tick();
         self.map.insert(key, (text, stamp));
         while self.map.len() > SEARCH_CACHE_CAP {
@@ -323,7 +327,10 @@ thread_local! {
         std::cell::RefCell::new(SearchCache::new());
 }
 
-fn search_text(memo: &Memo) -> String {
+/// 双形态 haystack 的缓存取用（构造单源在
+/// core::search_haystack；缓存键含 title——标题改
+/// 动不 bump updatedAt 的路径亦不吃旧 haystack）。
+fn search_haystack_cached(memo: &Memo) -> moment_core::SearchHaystack {
     let key = format!(
         "{}|{}|{}",
         memo.id,
@@ -333,78 +340,9 @@ fn search_text(memo: &Memo) -> String {
     if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow_mut().get(&key)) {
         return hit;
     }
-    let mut fields: Vec<String> = vec![memo.title.clone().unwrap_or_default()];
-    fn walk_value(v: &serde_json::Value, out: &mut Vec<String>) {
-        match v {
-            serde_json::Value::String(_) => {}
-            serde_json::Value::Array(arr) => arr.iter().for_each(|x| walk_value(x, out)),
-            serde_json::Value::Object(map) => {
-                for (k, val) in map {
-                    let kl = k.to_lowercase();
-                    if matches!(
-                        kl.as_str(),
-                        "id" | "fileid" | "dataurl" | "blob" | "thumb" | "imagedata"
-                    ) {
-                        continue;
-                    }
-                    if let serde_json::Value::String(s) = val {
-                        if matches!(
-                            kl.as_str(),
-                            "text" | "title" | "subtitle" | "source" | "name" | "label"
-                                | "alt" | "description" | "content"
-                        ) || (kl == "url" && !s.to_lowercase().starts_with("data:"))
-                        {
-                            out.push(s.clone());
-                        }
-                    } else {
-                        walk_value(val, out);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    fn walk_node(n: &moment_core::Node, out: &mut Vec<String>) {
-        if let Some(t) = &n.text {
-            out.push(t.clone());
-        }
-        // §2.2 类型化前的 extra 遍历等价面：walk_value 只收
-        // 对象内白名单键下的字符串——attrs 里命中的只有
-        // text、url（非 data:）与 items 条目的 url；meta 仍
-        // 是 Value、整值走 walk_value；其余顶层字段在旧口
-        // 径下是裸字符串/标量，walk_value 本就不收。
-        if let Some(t) = &n.attrs.text {
-            out.push(t.clone());
-        }
-        if let Some(u) = &n.attrs.url {
-            if !u.to_lowercase().starts_with("data:") {
-                out.push(u.clone());
-            }
-        }
-        if let Some(items) = &n.attrs.items {
-            for it in items {
-                if let Some(u) = &it.url {
-                    if !u.to_lowercase().starts_with("data:") {
-                        out.push(u.clone());
-                    }
-                }
-            }
-        }
-        if let Some(meta) = &n.meta {
-            walk_value(meta, out);
-        }
-        if let Some(kids) = &n.children {
-            for k in kids {
-                walk_node(k, out);
-            }
-        }
-    }
-    for n in &memo.doc {
-        walk_node(n, &mut fields);
-    }
-    let text = fields.join(" ").to_lowercase();
-    SEARCH_CACHE.with(|c| c.borrow_mut().insert(key, text.clone()));
-    text
+    let haystack = moment_core::search_haystack(memo);
+    SEARCH_CACHE.with(|c| c.borrow_mut().insert(key, haystack.clone()));
+    haystack
 }
 
 pub(crate) fn build_groups(memos: &[&Memo], manifest_raw: &str) -> Vec<MemoGroup> {
@@ -2056,6 +1994,13 @@ mod search_cache_tests {
         format!("{id}|{ver}|title-{id}")
     }
 
+    fn hay(text: &str) -> moment_core::SearchHaystack {
+        moment_core::SearchHaystack {
+            spaced: text.to_string(),
+            plain: String::new(),
+        }
+    }
+
     // P-W1 回归：超限只逐条淘汰最久未用、绝不整表清空——填满
     // 后再插入一条，最旧一条出局、其余全部在位（旧实现此处
     // 全清，命中集归零）。
@@ -2063,10 +2008,10 @@ mod search_cache_tests {
     fn overflow_evicts_only_oldest() {
         let mut c = SearchCache::new();
         for i in 0..SEARCH_CACHE_CAP {
-            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+            c.insert(key(&format!("m{i}"), 1), hay(&format!("text-{i}")));
         }
         assert_eq!(c.len(), SEARCH_CACHE_CAP);
-        c.insert(key("new", 1), "text-new".into());
+        c.insert(key("new", 1), hay("text-new"));
         assert_eq!(c.len(), SEARCH_CACHE_CAP);
         assert!(!c.contains(&key("m0", 1)), "最久未用应被逐出");
         assert!(c.contains(&key("m1", 1)), "次旧条目必须保留（旧实现全清即红）");
@@ -2079,10 +2024,10 @@ mod search_cache_tests {
     fn hit_refreshes_recency() {
         let mut c = SearchCache::new();
         for i in 0..SEARCH_CACHE_CAP {
-            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+            c.insert(key(&format!("m{i}"), 1), hay(&format!("text-{i}")));
         }
-        assert_eq!(c.get(&key("m0", 1)).as_deref(), Some("text-0"));
-        c.insert(key("new", 1), "text-new".into());
+        assert_eq!(c.get(&key("m0", 1)).map(|h| h.spaced), Some("text-0".to_string()));
+        c.insert(key("new", 1), hay("text-new"));
         assert!(c.contains(&key("m0", 1)), "刚命中的热键必须保留");
         assert!(!c.contains(&key("m1", 1)), "淘汰应落在未触碰的最旧条目");
     }
@@ -2092,15 +2037,15 @@ mod search_cache_tests {
     #[test]
     fn stale_version_sinks_and_reinsert_updates() {
         let mut c = SearchCache::new();
-        c.insert(key("a", 1), "old".into());
-        c.insert(key("a", 1), "old2".into());
+        c.insert(key("a", 1), hay("old"));
+        c.insert(key("a", 1), hay("old2"));
         assert_eq!(c.len(), 1);
-        assert_eq!(c.get(&key("a", 1)).as_deref(), Some("old2"));
+        assert_eq!(c.get(&key("a", 1)).map(|h| h.spaced), Some("old2".to_string()));
         // 灌入近满后继续编辑 a 至新版：旧版键先被逐出，新版保留。
         for i in 0..SEARCH_CACHE_CAP {
-            c.insert(key(&format!("x{i}"), 1), "t".into());
+            c.insert(key(&format!("x{i}"), 1), hay("t"));
         }
-        c.insert(key("a", 2), "new".into());
+        c.insert(key("a", 2), hay("new"));
         assert!(c.contains(&key("a", 2)));
         assert!(!c.contains(&key("a", 1)), "旧版键应已被逐出");
         assert_eq!(c.len(), SEARCH_CACHE_CAP);
@@ -2109,7 +2054,7 @@ mod search_cache_tests {
 
 #[cfg(test)]
 mod hashtag_search_tests {
-    use super::{scan_tags, search_text, tag_label};
+    use super::{scan_tags, search_haystack_cached, tag_label};
 
     fn memo(id: &str, body: &str) -> moment_core::Memo {
         serde_json::from_value(serde_json::json!({
@@ -2125,17 +2070,17 @@ mod hashtag_search_tests {
     }
 
     /// 与 matches_search 同谓词（其本体 = diag 留痕
-    /// 一行 + 查询小写化 + 本谓词）：宿主测试不直调
-    /// matches_search——diag 的日期面走 js_sys、非
-    /// wasm 目标必 panic（该 crate 宿主测试的既有约
-    /// 束，纯函数面才可测）。
+    /// 一行 + 本谓词，判定单源在 core::search）：宿
+    /// 主测试不直调 matches_search——diag 的日期面
+    /// 走 js_sys、非 wasm 目标必 panic（该 crate 宿
+    /// 主测试的既有约束，纯函数面才可测）。
     fn hit(m: &moment_core::Memo, q: &str) -> bool {
-        search_text(m).contains(&q.to_lowercase())
+        search_haystack_cached(m).matches(q)
     }
 
     /// 标签值搜索映射（Web 面，2026-12-04 hashtag
-    /// 恢复线实测坐实并锁）：Web 搜索是 search_text
-    /// 子串口径——正文 text 字段含 #标签 原文，带 #
+    /// 恢复线实测坐实并锁）：Web 搜索是 core 双形态
+    /// haystack 子串口径——正文 text 含 #标签 原文，带 #
     /// 与不带 # 两形态都命中带标签篇；纯提及篇（有
     /// 值无 #）不被带 # 查询误命中（负对照），与存
     /// 储层 FTS 口径（storage hashtag_search_tests）

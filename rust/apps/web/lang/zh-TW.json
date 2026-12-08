@@ -496,6 +496,7 @@
   "attach.image_only": "此處只接受圖片檔案，請重新選擇。",
   "attach.read_failed": "圖片讀取失敗，未新增該圖片。",
   "attach.save_failed": "附件儲存失敗，已取消插入，請重試。",
+  "attach.too_large": "檔案過大，未新增。單個附件上限 12 MiB，請壓縮或拆分後重試。",
   "attach.pick_media": "圖片/影片",
   "attach.pick_file": "檔案",
   "errbadge.clear": "清除",

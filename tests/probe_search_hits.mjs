@@ -2,31 +2,34 @@
 // （W-c G7，nightly，行为锁：断言落 DOM 结果集与标题序，
 // 不锁代码/日志；manifest 入册由主线统一处理）。
 //
-// 双路口径（通读 2026-12-07）：
-//  Web（本探针实测面）：list.rs matches_search——标题 +
-//   doc 文本类字段（节点 text、attrs.text/url、gallery
-//   items url、meta 白名单键）空格拼接后小写子串；查询
-//   先 trim 再小写。main.rs 管线：sorted_refs（pinned
-//   降序、updatedAt 降序）→ 排除待删 → 子串过滤 →
-//   build_groups（置顶组在前、其余按 createdAt 分组）。
-//  存储（iOS/FFI 面，本探针以对账表登记、不直测）：
-//   storage Store::search——≥3 字 FTS5 trigram 短语
-//   （title/content 两列，content=plain_text 无分隔拼
-//   接）、<3 字 LIKE 转义扫描；同序、同排除待删。
-//   存储侧语义经本地 SQLite FTS5 trigram 实测核对
-//   （跨列短语不命中、大小写不敏感、%/_/# 字面）。
+// 双路统一口径（fix_search_dual_unify，2026-12-08；
+// 前史：W-c G7 通读登记 D1–D3 双路分叉、断言锁 Web
+// 现行）：判定单源 core::search——双形态 haystack
+// 精确并集（spaced=标题+doc 文本类字段空格拼接，旧
+// Web 形态；plain=doc 节点 text 无分隔拼接，旧存储
+// 形态），查询 trim+小写后任一形态子串命中。
+//  Web（本探针实测面）：list.rs matches_search 消费
+//   core haystack（缓存）。main.rs 管线：sorted_refs
+//   （pinned 降序、updatedAt 降序）→ 排除待删 → 子串
+//   过滤 → build_groups（置顶组在前、其余按
+//   createdAt 分组）。
+//  存储（iOS/FFI 面，本探针不直测）：Store::search
+//   以双形态落索引做候选（≥3 字 FTS5 trigram 双列
+//   spaced/plain、<3 字 LIKE 双列、索引非现行全扫回
+//   退），候选经 core 判定复验；同序、同排除待删。
+//   双路同集同序由 cargo 契约测
+//   storage search_dual_unify_tests 逐查询锁。
 //
-// 已知双路分叉（登记不改，断言锁 Web 现行行为，统一
-// 时同批改判）：
-//  D1 跨段短语：正文两段「段尾松针」+「泉水潺潺」，
-//     查「松针泉」存储命中（plain_text 无分隔拼接）、
-//     Web 不命中（字段空格拼接）。
-//  D2 跨字段带空格短语：标题「跨界甲」+正文「乙丙丁」，
-//     查「甲 乙」Web 命中（空格拼接）、存储不命中
-//     （FTS 短语不跨列）。
-//  D3 卡片 meta：link-card meta.title 查「卡片针词」
-//     Web 命中（meta 白名单）、存储不命中（plain_text
-//     只收节点 text）。
+// D1–D3 改判（血统：2026-12-07 登记分叉 → 本批统一
+// 取并集全命中）：
+//  D1 跨段短语「松针泉」：旧 Web 不命中 → 改判命中
+//     （plain 形态），② 断言集加入跨段篇。
+//  D2 跨字段带空格「甲 乙」：Web 本命中、断言不变；
+//     存储侧改判命中（spaced 入索引），cargo 契约锁。
+//     无空格「甲乙」两旧口径皆不命中、统一不发明邻
+//     接，负对照保留。
+//  D3 link-card meta.title「卡片针词」：Web 本命中、
+//     断言不变；存储侧改判命中，cargo 契约锁。
 // 折叠量法：同组文本 >2 时列表折叠只渲首卡+「展开 N
 // 条」（main.rs render_sub，搜索态同规——命中 >2 亦须
 // 点开才见全集，是否搜索态应自动展开待裁定，登记）。
@@ -193,15 +196,17 @@ const expectHits = async (name, q, expected) => {
     got.join(','));
 }
 
-// ── ② 命中口径：标题/正文/置顶序/待删排除/跨段分叉 D1 ──
-await expectHits('② 三字词命中标题+正文+置顶，序=置顶→新→旧，待删/跨段不入',
-  '松针泉', ['置顶命中篇', '松针泉标题篇', '正文命中篇']);
+// ── ② 命中口径：标题/正文/置顶序/待删排除/跨段 D1 改判 ──
+// D1 改判（2026-12-08 双路统一）：跨段篇经 plain 形
+// 态命中入集（旧断言锁 Web 不命中、集无跨段篇）。
+await expectHits('② 三字词命中标题+正文+置顶+跨段，序=置顶→新→旧，待删不入',
+  '松针泉', ['置顶命中篇', '松针泉标题篇', '正文命中篇', '跨段篇']);
 await expectHits('② 两字短词同集+跨段篇（段尾含词）',
   '松针', ['置顶命中篇', '松针泉标题篇', '正文命中篇', '跨段篇']);
 await expectHits('② 一字词同集（泉水段命中跨段篇）',
   '泉', ['置顶命中篇', '松针泉标题篇', '正文命中篇', '跨段篇']);
-await expectHits('② 查询首尾空格 trim 后同集',
-  ' 松针泉 ', ['置顶命中篇', '松针泉标题篇', '正文命中篇']);
+await expectHits('② 查询首尾空格 trim 后同集（含跨段，D1 改判同批）',
+  ' 松针泉 ', ['置顶命中篇', '松针泉标题篇', '正文命中篇', '跨段篇']);
 await expectHits('② 待删篇标题词零命中', '待删命中', []);
 await expectHits('② 待删篇正文短语零命中', '松针泉在待删', []);
 
@@ -211,9 +216,9 @@ await expectHits('③ 大写查同集（大小写不敏感）', 'ALPHANEEDLE', [
 await expectHits('③ 词内子串命中（非全词匹配）', 'needle', ['大小写篇', '子串内嵌篇']);
 await expectHits('③ 带空格拆词不命中（字面子串）', 'alpha needle', []);
 
-// ── ④ 跨字段拼接分叉 D2 ──
+// ── ④ 跨字段拼接 D2（Web 本命中；存储改判由 cargo 契约锁）──
 await expectHits('④ 标题尾+正文首无空格短语不命中', '甲乙', []);
-await expectHits('④ 带空格短语命中跨字段拼接（D2 登记）', '甲 乙', ['跨界甲']);
+await expectHits('④ 带空格短语命中跨字段拼接（D2 统一后双路命中）', '甲 乙', ['跨界甲']);
 
 // ── ⑤ 标签 # 映射（与存储 FTS 口径同义）──
 await expectHits('⑤ 带 # 只命中带标签篇', '#标签甲', ['标签篇']);
@@ -225,8 +230,8 @@ await expectHits('⑥ 单 % 字面命中', '%', ['百分号篇']);
 await expectHits('⑥ a_b 字面命中，不误伤 axb 篇', 'a_b', ['下划线篇']);
 await expectHits('⑥ 单 _ 字面命中', '_', ['下划线篇']);
 
-// ── ⑦ meta 面分叉 D3 + 并列集 + 未命中空态 + 清空恢复 ──
-await expectHits('⑦ link-card meta.title 可搜（D3 登记）', '卡片针词', ['链接卡篇']);
+// ── ⑦ meta 面 D3 + 并列集 + 未命中空态 + 清空恢复 ──
+await expectHits('⑦ link-card meta.title 可搜（D3 统一后双路命中）', '卡片针词', ['链接卡篇']);
 {
   const got = await search('并列词');
   ok('⑦ 同 updatedAt 两篇同命中（序不锁）',
