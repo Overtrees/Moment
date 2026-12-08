@@ -4,10 +4,13 @@
 //  ① 长文档解码数：20 张附件图（1200x2000 高图，单盒
 // 用法：node probe_img_reserve.mjs [newBaseURL] [baseBaseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const newBase = process.argv[2] || 'http://localhost:8116/';
 const baseBase = process.argv[3] || 'http://localhost:8117/';
@@ -89,11 +92,6 @@ const fxServer = http.createServer((req, res) => {
 });
 await new Promise((r) => fxServer.listen(FXPORT, r));
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
@@ -354,5 +352,5 @@ if (!baseReachable) {
 
 await browser.close();
 fxServer.close();
-console.log(fail === 0 ? `ALL PASS (${pass})` : `FAILURES: ${fail} (pass ${pass})`);
-process.exit(fail === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? `ALL PASS (${checker.pass})` : `FAILURES: ${checker.fails} (pass ${checker.pass})`);
+process.exit(checker.fails === 0 ? 0 : 1);

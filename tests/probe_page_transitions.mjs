@@ -15,15 +15,13 @@
 //     （根层整页连页头滑动为已根治偏差，不得复活）。
 // 用法：node probe_page_transitions.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe as EXE } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('eq');
+const { ok, L  } = checker;
 
 const base = process.argv[2] || 'http://localhost:8096/';
-let failures = 0;
-const ok = (name, cond, val) => {
-  console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : ''));
-  if (!cond) failures++;
-};
 
 const SAMPLER = () => {
   window.__fr = [];
@@ -748,5 +746,5 @@ PYEOF`);
 }
 
 await browser.close();
-console.log(failures === 0 ? 'ALL PASS' : `${failures} FAILURES`);
-process.exit(failures === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `${checker.fails} FAILURES`);
+process.exit(checker.fails === 0 ? 0 : 1);

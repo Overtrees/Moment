@@ -3,6 +3,7 @@
 // 段退出码聚合，任一段红则整支红。分级登记 tests/l1_manifest.json。
 import { chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,8 +28,8 @@ const VEC = {
 const SHOTS = path.join(ROOT, 'docs/reports/splash-replica-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
-let fails = 0;
-const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
+const checker = makeChecker('dash');
+const { ok } = checker;
 const info = (name, detail) => console.log('· ' + name + (detail ? ' — ' + detail : ''));
 
 // ── 极小 PNG 解码（与旧探针同实现）──────────────────
@@ -604,8 +605,8 @@ const rootFaces = (page) => page.evaluate(() => {
 }
 
 await browser.close();
-console.log(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `${checker.fails} FAIL`);
+return (checker.fails === 0 ? 0 : 1);
   return 0;
 }
 
@@ -622,8 +623,8 @@ async function seg_splash_frames() {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.REAL_DIST || path.join(ROOT, 'rust/apps/web/dist');
 
-let fails = 0;
-const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
+const checker = makeChecker('dash');
+const { ok } = checker;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 function serveDist() {
@@ -762,8 +763,8 @@ for (const scheme of ['light', 'dark']) {
   server.close();
 }
 await browser.close();
-console.log(fails === 0 ? 'ALL PASS' : `${fails} FAIL`);
-return (fails === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `${checker.fails} FAIL`);
+return (checker.fails === 0 ? 0 : 1);
   return 0;
 }
 

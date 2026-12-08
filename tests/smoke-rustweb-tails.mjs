@@ -3,9 +3,12 @@
 // ② 编辑器背景系统（html/body 背景延伸 + body::before 顶部静态渐隐渐变，白带根治定案：无 JS 按滚动改写）
 // ③ 列表预览剥 Markdown 源码（原版 stripMarkdownForPreview 口径）
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('eq');
+const { ok, L  } = checker;
 
 // 夹具路径相对本文件解析（仓内 fixtures，各宿主通用）
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
@@ -38,7 +41,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond, val) => console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : ''));
 
 async function openMemoByTitle(title) {
   await page.evaluate((t) => {

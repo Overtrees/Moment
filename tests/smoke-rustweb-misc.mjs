@@ -2,15 +2,17 @@
 // 屏是 Dioxus 页面、挂载后出现、就绪+动效后消失）→ 深
 // 色模式令牌 → 图片页开关
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const errors = [];
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 // 1) 开屏（feat_web_splash_rust_page 改判）：原始 HTML 不
 //    得含开屏脸（脸在应用 splash.rs 常量单源、index 为生成产

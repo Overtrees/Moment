@@ -4,8 +4,11 @@
 // 翻转本身正常（坞 class 翻 scrolled、meta 隐藏、与标
 // 用法: node probe_title_dock.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 
@@ -36,11 +39,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 
 async function importZip(zipPath) {
   await page.$eval('h1.page-title', (e) => e.click());
@@ -190,7 +188,7 @@ console.log('S3 标题会话抑制 + blur 重播 resync');
   await goBack();
 }
 
-console.log(`\nprobe_title_dock: ${pass} passed, ${fail} failed`);
+console.log(`\nprobe_title_dock: ${checker.pass} passed, ${checker.fails} failed`);
 await browser.close();
-if (fail > 0) { console.log('PROBE FAILED'); process.exit(1); }
+if (checker.fails > 0) { console.log('PROBE FAILED'); process.exit(1); }
 console.log('ALL PASS');

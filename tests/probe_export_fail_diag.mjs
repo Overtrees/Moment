@@ -4,15 +4,13 @@
 //  ① 负对照：成功开窗写入路径不得出现 blocked/gone/
 // 用法：node probe_export_fail_diag.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('fail');
+const { ok } = checker;
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => {
-  L(cond ? '✓' : '✗ FAIL', name, extra);
-  if (!cond) fails++;
-};
 
 const diagLines = (page) => page.evaluate(() => {
   try {
@@ -318,5 +316,5 @@ async function openExportPanel(page) {
 }
 
 await browser.close();
-L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

@@ -2,17 +2,51 @@
 // zip 夹具单源，替代各探针逐字复制的 ok/fails/zipStore。
 // 输出形态与原复制版逐字一致（✓ / ✗ FAIL + extra），
 // 迁移只换来源不改断言语义。启动面仍归 lib/launch.mjs。
-export function makeChecker() {
+// 异构批（2026-12-08）：makeChecker(format) 收编存量 ok 形态变体，
+// 各 format 输出与原探针逐字一致；pass/total/asserts 同步计数，
+// bump() 供无 ok 的手动 failures 计数段（如 safearea 合并段）。
+const FORMATS = {
+  // L(cond ? '✓' : '✗ FAIL', name, extra)
+  fail: (L, name, cond, extra) => L(cond ? '✓' : '✗ FAIL', name, extra ?? ''),
+  // (cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : '')
+  eq: (L, name, cond, val) =>
+    L((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : '')),
+  // (cond ? '✓ ' : '✗ ') + name
+  plain: (L, name, cond) => L((cond ? '✓ ' : '✗ ') + name),
+  // (cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')
+  dash: (L, name, cond, detail) =>
+    L((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')),
+  // pass: '  ok' name；fail: '  FAIL' name extra
+  okfail: (L, name, cond, extra) =>
+    cond ? L('  ok', name) : L('  FAIL', name, extra ?? ''),
+  // pass: '  ✓' name；fail: '  ✗' name extra
+  check: (L, name, cond, extra) =>
+    cond ? L('  ✓', name) : L('  ✗', name, extra ?? ''),
+  // console.log((cond ? '✓ ' : '✗ FAIL ') + name, extra)
+  music: (L, name, cond, extra) =>
+    L((cond ? '✓ ' : '✗ FAIL ') + name, extra ?? ''),
+};
+export function makeChecker(format = 'fail') {
+  const render = FORMATS[format];
+  if (!render) throw new Error(`unknown checker format: ${format}`);
   let fails = 0;
+  let pass = 0;
+  let total = 0;
   const L = (...a) => console.log(...a);
-  const ok = (name, cond, extra = '') => {
-    L(cond ? '✓' : '✗ FAIL', name, extra);
-    if (!cond) fails++;
+  const ok = (name, cond, extra) => {
+    total++;
+    if (cond) pass++; else fails++;
+    render(L, name, cond, extra);
   };
   return {
     ok,
     L,
     get fails() { return fails; },
+    get pass() { return pass; },
+    get total() { return total; },
+    get asserts() { return total; },
+    // 手动计数（无 ok 打印的段内 failures += 1 等价物）
+    bump(n = 1) { fails += n; total += n; },
     // 收尾：打印 ALL PASS / FAILURES 并以失败数定退出码。
     // label 缺省与原复制版同形；传参保留各探针原收尾文案。
     finish(label) {

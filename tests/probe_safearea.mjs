@@ -4,6 +4,7 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
+import { makeChecker } from './lib/harness.mjs';
 
 async function seg_editor_toprow_safearea() {
 // 探针（Web 编辑器顶行簇安全区收口，fix_web_editor_toprow_safearea）：
@@ -86,7 +87,7 @@ async function measure(page) {
   });
 }
 
-let failures = 0;
+const checker = makeChecker();
 for (const version of ['before', 'after']) {
   const css = readStage(version);
   for (const cfg of CONFIGS) {
@@ -107,7 +108,7 @@ for (const version of ['before', 'after']) {
     const m = await measure(page);
     const envOk = m.env.top === cfg.insets.top && m.env.bottom === cfg.insets.bottom
       && m.env.left === cfg.insets.left && m.env.right === cfg.insets.right;
-    if (!envOk) failures += 1;
+    if (!envOk) checker.bump();
     L(`[${version}/${cfg.name}] cdp=${how} env=${envOk ? 'OK' : 'FAIL ' + JSON.stringify(m.env)}`);
     L(`  fabL=${r1(m.fabL.left)} fabR=${r1(m.fabR.rightGap)} menuR=${r1(m.menu.rightGap)}`
       + ` exportR=${r1(m.exportP.rightGap)} alignMenu=${r1(m.alignMenu)} alignExport=${r1(m.alignExport)}`
@@ -127,7 +128,7 @@ for (const version of ['before', 'after']) {
     ];
     for (const [name, got, want] of checks) {
       if (Math.abs(got - want) > 0.6) {
-        failures += 1;
+        checker.bump();
         L(`  ✗ ${name}: got ${r1(got)} want ${want}`);
       }
     }
@@ -135,8 +136,8 @@ for (const version of ['before', 'after']) {
   }
 }
 await browser.close();
-L(failures === 0 ? 'PROBE PASS' : `PROBE FAIL (${failures})`);
-return (failures === 0 ? 0 : 1);
+L(checker.fails === 0 ? 'PROBE PASS' : `PROBE FAIL (${checker.fails})`);
+return (checker.fails === 0 ? 0 : 1);
   return 0;
 }
 
@@ -236,7 +237,7 @@ async function measure(page, part) {
   }, part);
 }
 
-let failures = 0;
+const checker = makeChecker();
 for (const version of ['before', 'after']) {
   const { shellCss, appCss } = readStage(version);
   for (const cfg of CONFIGS) {
@@ -267,7 +268,7 @@ for (const version of ['before', 'after']) {
     const shell = await measure(p2, 'shell');
     const envOk = app.env.top === cfg.insets.top && app.env.bottom === cfg.insets.bottom
       && app.env.left === cfg.insets.left && app.env.right === cfg.insets.right;
-    if (!envOk) failures += 1;
+    if (!envOk) checker.bump();
     const bar = (o) => `${r1(o.left)}/${r1(o.rightGap)}`;
     L(`[${version}/${cfg.name}] cdp=${how} env=${envOk ? 'OK' : 'FAIL ' + JSON.stringify(app.env)}`);
     L(`  toast=${bar(app.toast)} readonly=${bar(app.readonly)} gesture=${bar(app.gesture)}`
@@ -290,7 +291,7 @@ for (const version of ['before', 'after']) {
     ];
     for (const [name, got, want] of checks) {
       if (Math.abs(got - want) > 0.6) {
-        failures += 1;
+        checker.bump();
         L(`  ✗ ${name}: got ${r1(got)} want ${want}`);
       }
     }
@@ -298,8 +299,8 @@ for (const version of ['before', 'after']) {
   }
 }
 await browser.close();
-L(failures === 0 ? 'PROBE PASS' : `PROBE FAIL (${failures})`);
-return (failures === 0 ? 0 : 1);
+L(checker.fails === 0 ? 'PROBE PASS' : `PROBE FAIL (${checker.fails})`);
+return (checker.fails === 0 ? 0 : 1);
   return 0;
 }
 

@@ -3,6 +3,7 @@
 //  wasm 戳同值、index-only 部署后 sw.js 字节不变），服务
 // 端 index 已换新。验导航实际拿到哪一版：
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe as CHROME_EXE } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -10,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('dash');
+const { ok, L  } = checker;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NEW_HTML = fs.readFileSync(path.join(ROOT, 'rust/apps/web/index.html'), 'utf8');
@@ -17,8 +20,6 @@ const OLD_HTML = execFileSync('git', ['-C', path.join(ROOT, '..', 'Moment'), 'sh
 const SW_JS = fs.readFileSync(path.join(ROOT, 'rust/apps/web/sw.js'), 'utf8').replace('__VERSION__', 'framesr2');
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-let fails = 0;
-const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
 
 let currentIndex = OLD_HTML;
 const server = http.createServer((req, res) => {
@@ -87,5 +88,5 @@ await ctx.setOffline(false);
 await ctx.close();
 server.close();
 fs.rmSync(profile, { recursive: true, force: true });
-console.log(fails === 0 ? 'SWUPDATE ALL PASS' : `SWUPDATE FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'SWUPDATE ALL PASS' : `SWUPDATE FAILURES: ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

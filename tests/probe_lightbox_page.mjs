@@ -5,8 +5,11 @@
 //  ② 尺寸 fit 口径（用户 2026-11-24 14:05 真机改判，
 // 不依赖 PIL。用法: node probe_lightbox_page.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 
@@ -79,11 +82,6 @@ await page.addInitScript(`
   window.open = (url, target) => { window.__lbpShare.open.push({ url: String(url).slice(0, 80), target: target || null }); return null; };
 `);
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 
 const rootState = () => page.evaluate(() => {
   const cs = getComputedStyle(document.documentElement);
@@ -398,6 +396,6 @@ const scrollWrapIntoView = async (wrapSel, innerSel) => {
 }
 
 await browser.close();
-console.log(`\nprobe_lightbox_page: ${pass} pass, ${fail} fail`);
-if (fail === 0) console.log('ALL PASS');
-process.exit(fail === 0 ? 0 : 1);
+console.log(`\nprobe_lightbox_page: ${checker.pass} pass, ${checker.fails} fail`);
+if (checker.fails === 0) console.log('ALL PASS');
+process.exit(checker.fails === 0 ? 0 : 1);

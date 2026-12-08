@@ -4,12 +4,13 @@
 // 删除模型经用户 2026-11-30 定案改为回收页两态后，本探针改锁：
 // 用法：node probe_delete_undo.mjs [base]
 import { chromium} from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('fail');
+const { ok } = checker;
 const base = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox']});
 const L = (...a) => console.log(...a);
-let fails = 0;
-const ok = (name, cond, extra = '') => { L(cond? '✓': '✗ FAIL', name, extra); if (!cond) fails++;};
 
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852}, hasTouch: true, isMobile: true});
 // Diag trace 档（波次2分级）：RECYCLE enter 为流水行，探针显式开 trace 断言
@@ -138,5 +139,5 @@ await page.waitForTimeout(900);
 ok('④ 恢复后列表行回位', (await rowByTitle('装修踩坑清单').count()) === 1);
 
 await browser.close();
-L(fails === 0? 'ALL PASS': `${fails} FAILURES`);
-process.exit(fails === 0? 0: 1);
+L(checker.fails === 0? 'ALL PASS': `${checker.fails} FAILURES`);
+process.exit(checker.fails === 0? 0: 1);
