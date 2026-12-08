@@ -124,7 +124,53 @@
   // 回车执行单点：keydown 与 beforeinput 两路共用。
   // 返回 true = 已处理（已 preventDefault）；newline
   // 路由返回 false、放行原生续行。
+  // 重入守卫：桥合成插入（续项/续行）在 WebKit 会同步
+  // 派发 beforeinput insertParagraph 回到本单点——
+  // execCommand insertText('\n- ') 真机实证递归爆栈
+  // （Maximum call stack at mdEnterKey、「-」行暴增，
+  // 2026-12-08）。合成插入期间嵌套回车一律吞掉并记
+  // Diag，续项本体改 Range 直插（见下）不再经
+  // execCommand 的 beforeinput 重入面。
+  let mdEnterBusy = false;
+  // 源码态文本直插单点（续项/粘贴共用）：Range 插入
+  // <br> 分行 + 文本节点，手动派发 input 走既有同步
+  // 管线；不经 execCommand（WebKit 合成 insertText
+  // 含 \n 时同步派发 insertParagraph 重入回车链递归
+  // 爆栈，真机 2026-12-08）。尾随空格 nbsp 承载。
+  function mdInsertTextRange(el, text) {
+    const sel = window.getSelection();
+    let range = null;
+    if (sel && sel.rangeCount && el.contains(sel.anchorNode)) {
+      range = sel.getRangeAt(0);
+      range.deleteContents();
+    } else {
+      range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+    }
+    const frag = document.createDocumentFragment();
+    let lastNode = null;
+    text.split('\n').forEach((line, i) => {
+      if (i > 0) { lastNode = document.createElement('br'); frag.appendChild(lastNode); }
+      if (line) {
+        lastNode = document.createTextNode(line.replace(/ $/, '\u00a0'));
+        frag.appendChild(lastNode);
+      }
+    });
+    range.insertNode(frag);
+    if (lastNode) range.setStartAfter(lastNode);
+    range.collapse(true);
+    if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+    el.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertText', data: text,
+    }));
+  }
   function mdEnterKey(el, shiftKey, via, ev) {
+    if (mdEnterBusy) {
+      ev.preventDefault();
+      mdNote('md链 回车嵌套到达（via ' + via + '）→ 合成插入重入守卫吞掉、不再递归 bid=' + el.dataset.bid);
+      return true;
+    }
     const route = mdEnterRoute(el, shiftKey);
     const routeWhy = { commit: '整块提交', 'drop-commit': '删空项提交',
       'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
@@ -138,7 +184,8 @@
       // 成立（fix_md_p0_fence_hr_20261207 实测）。
       if ((el.dataset.mdkind || '') === 'code') {
         ev.preventDefault();
-        document.execCommand('insertLineBreak');
+        mdEnterBusy = true;
+        try { document.execCommand('insertLineBreak'); } finally { mdEnterBusy = false; }
         return true;
       }
       return false;
@@ -146,12 +193,20 @@
     ev.preventDefault();
     if (route === 'commit') { mdCommit(el, via); return true; }
     if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
-    // next-item：insertText 在光标处插入换行 + 下一
-    // 项骨架（其后文本随之成新项正文），input 事件
-    // 随后经 processInput 的 mdText 同步落模型。
+    // next-item：Range 直插 <br> + 下一项目骨架（其后
+    // 文本随之成新项正文），手动派发 input 经
+    // processInput 的 mdText 同步落模型。不用
+    // execCommand insertText('\n' + 骨架)：WebKit 在
+    // 合成插入内同步派发 beforeinput insertParagraph
+    // 回 mdEnterKey 递归爆栈（真机 2026-12-08 实证，
+    // 探针 probe_slash_enter_webkit 锁）。骨架尾随空格
+    // 以 nbsp 承载防上屏吞（与 push_skel_span 同口径，
+    // mdText 臂归一回普通空格）。
     const item = mdItemOf(mdCaretLine(el).line);
     if (!item) return false;
-    document.execCommand('insertText', false, '\n' + item.nextPrefix);
+    mdEnterBusy = true;
+    try { mdInsertTextRange(el, '\n' + item.nextPrefix); }
+    finally { mdEnterBusy = false; }
     return true;
   }
 

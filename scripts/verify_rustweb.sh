@@ -194,14 +194,15 @@ else
 fi
 
 # --- 8) dist 体积预算门（体积帽，只落门禁不切构建） ---
-# 预算 = 最近实测 + 小余量取整（2026-12-08 attachq：主 wasm 实测
-# 4,486,339 B，预算 4,489,000 B；增量归因保序笔机制+附件六写面
-# 队列适配+manifest 登记收口+失败用户面）。
+# 预算 = 最近实测 + 小余量取整（2026-12-08 slash-fix：主 wasm
+# 实测 4,489,219 B，预算 4,490,000 B；增量归因桥 JS 内嵌
+# mdInsertTextRange 直插单点 + mdEnterBusy 重入守卫，根治
+# WebKit 合成 insertText 重入爆栈）。
 # 规则：升级工具链/功能增量须同笔按实测重定预算并注归因，不许以放宽
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4489000
+WASM_BUDGET=4490000
 # 2026-12-08 导出整链合流续更：合流构建实测主
 # wasm 4,482,128 B，超批一预算 4,479,263 B 共
 # 2,865 B；增量归因 core export_md/export_html/
@@ -4858,6 +4859,23 @@ if not (root / "tests/probe_md_blur_commit.mjs").exists():
     bad("probe_md_blur_commit 未建")
 if "probe_md_blur_commit" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
     bad("probe_md_blur_commit 未登记 l1_manifest.json")
+# ── WebKit 合成插入重入爆栈（fix_slash_enter_webkit_20261208）──
+# 续项/源码粘贴不得经 execCommand insertText 含 \n（WebKit
+# 同步派发 insertParagraph 重入 mdEnterKey 递归）；Range
+# 直插单点 + 重入守卫 + 行为探针登记三件锁。
+_ejs_all = ""
+for _jf in ("core", "selection", "md-session", "canvas", "apply", "drag"):
+    _ejs_all += (root / f"rust/apps/web/src/editor/js/{_jf}.js").read_text(encoding="utf-8")
+for t in ("function mdInsertTextRange(", "mdEnterBusy",
+          "mdInsertTextRange(el, '\\n' + item.nextPrefix)"):
+    if t not in _ejs_all:
+        bad(f"WebKit 重入爆栈修复件缺失：{t}")
+if "execCommand('insertText', false, '\\n'" in _ejs_all:
+    bad("续项仍经 execCommand insertText 换行（WebKit 重入爆栈面）")
+if not (root / "tests/probe_slash_enter_webkit.mjs").exists():
+    bad("probe_slash_enter_webkit 未建")
+if "probe_slash_enter_webkit" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
+    bad("probe_slash_enter_webkit 未登记 l1_manifest.json")
 # ── 套用批（§2.8 + 三入口矩阵）──
 # op 面：选区套用单点 + 往返保真件 + op_convert 三分流
 for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
