@@ -342,14 +342,14 @@ if census @f "$EXPORT" 'PDF make nav failed' =1 'PDF make create failed' =1; the
 else
   bad "AU54-4 PdfMaker 失败原因行漂移"
 fi
-# AU54-5 haystack meta.url 滤 data:（AUD-
-# A-02 附记）：searchHaystack 体内 url 键同口径守卫在位（与 attrs 两处同形态：非data: 才入拼装文本）
-# 。
-HS54=$(awk '/    static func searchHaystack\(of memo: MemoItem\) -> String \{/,/^    \}$/' "$LIBALL")
-if census @e HS54 "$HS54" 'key == "url"' =1F 's.hasPrefix("data:")' =1F; then
-  ok "AU54-5 haystack meta.url data: 过滤在位"
+# AU54-5 搜索拼装退役零残留（ios_sync 改判，血统：原锁 Swift
+# searchHaystack meta.url 滤 data:；补充扫描退役后拼装与过滤
+# 归 core::search 单源（cargo 测 field_surface 锁 data: 不可
+# 搜），本锁改判 Swift 拼装面零残留。
+if census @f "$LIBALL" 'searchHaystack' =0F 'haystackCache' =0F; then
+  ok "AU54-5 Swift 搜索拼装退役零残留（data: 过滤归 core 单源）"
 else
-  bad "AU54-5 haystack meta.url 过滤漂移"
+  bad "AU54-5 Swift 搜索拼装残留回潮"
 fi
 # AU54-6 opsValidate 拆集配套（AUD-E-02）：可 guard 集显式声明 + 不可 guard 集以subtracting
 # 派生（禁手抄第二份名单）+ 回报含 unguardedSteps 字段且 valid 判据含
