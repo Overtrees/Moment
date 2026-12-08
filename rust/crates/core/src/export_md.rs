@@ -1,0 +1,977 @@
+//! MD 导出整链单源（导出整链下沉批）：语义 Markdown
+//! 文档拼装唯一实现——标题行转义、逐块臂、块间
+//! `\n\n` 连接、尾部单个 `\n`。原 Web
+//! `editor/export.rs::memo_to_markdown` 与 iOS
+//! `ExportMarkdown` 双份归一至此；Web 直消费、
+//! iOS 经 FFI `export_markdown_json` 消费。导出
+//! 文本小件（转义/围栏/合并）仍在 `export_text`。
+//!
+//! 输入面取原始块 JSON（`serde_json::Value` 数组）：
+//! 双端存储形同源，原始面保住类型化模型未承载的
+//! 键（行内 `highlight`/`mathTex`、`attrs.calloutType`
+//! /`attrs.name` 等），FFI 亦以 JSON 过界、绑定层
+//! 不另立模型。文件表/附件名表/本地化文案由平台
+//! 注入（字节解析与语言包是平台面）；文案模板
+//! `image_named` 含 `{name}` 占位。
+//!
+//! 卡块冻结登记（本批不动卡臂）：`imgTextCard` /
+//! `imageTextRow` / `link-card` / `musicCard` /
+//! `embedCard` 五型的导出臂仍双端各持（Web
+//! `card_block_md`、iOS `ExportMarkdown.cardBlock`），
+//! 平台按块下标预渲染经 `card_blocks` 注入、本模块
+//! 原样入文档（空串同其他块过滤）。平台漏供某卡
+//! 块时回落行内折回（内容不丢、不冒充卡臂形态）。
+//! 卡臂双端分叉（图文说明前缀键、链接卡非 http
+//! 回退、embedCard 文本面）随冻结登记、待卡块解
+//! 冻批另议。
+//!
+//! 分叉裁定（注账，core 口径为准）：
+//! - 文本臂行内折回取 iOS 口径：heading/todo/quote/
+//!   callout/paragraph/未知块一律把行内标记折回 MD
+//!   源形（粗→斜→删→码包裹序、高亮 `==`、公式段
+//!   原样透传、链接 `[文字](url)`）；Web 旧
+//!   `plain_text` 直出丢标记（仅列表折回），归一后
+//!   Web 导出保标记。MD 源段落无标记、折回恒等。
+//! - 公式切分取 core `split_math`（启发式+代码段/
+//!   链接目标保护）；iOS 旧 `ExportMathSplit` 简化
+//!   切分（内容非空即成式）退役于 MD 面（HTML 面
+//!   仍用、未动）。
+//! - heading level 取 Web：缺失/非法（<1）回退 2、
+//!   钳 1..6；iOS 旧 level 0 钳成 1，归一为 2。
+//! - 列表取 Web：`attrs.start` 非法（<1）按 1、
+//!   多个嵌套子列表全出、项自身 text 入行；iOS 旧
+//!   start 0/负直出、仅首个嵌套列表，归一取 Web。
+//! - 图片占位/画廊 alt 取 Web 本地化键注入；iOS
+//!   旧硬编码中文占位归一为随语言包。
+//! - 画廊无效条目（无 fileId 无 url）取 Web 跳过；
+//!   iOS 旧出空行，归一跳过。
+//! - video 取 Web：文件形出 `📎 名`（字节不入
+//!   MD）、仅 http(s) URL 出链接（标签节点名或
+//!   URL 本身）、其余 `📎 名`；iOS 旧文件形出
+//!   data: 链接、任意 scheme 出 `[视频](url)`，
+//!   归一取 Web。URL 来源取超集（`url` →
+//!   `attrs.url` → `attrs.src`，iOS 旧读面）。
+//! - 附件名回退取超集序：文件表名 → 附件名表 →
+//!   节点 `name`（Web）→ `attrs.name`（iOS）→
+//!   本地化附件词（`export.att_name` 与 iOS 旧
+//!   `media.attachment` 五语同值）。
+//! - 行内链接 URL 来源取超集（`url` → `attrs.href`
+//!   → `attrs.url`）；iOS 旧只认 `attrs.url`、Web
+//!   旧只认顶层 `url`，归一三面全认。
+//! - callout 变体来源取超集（`calloutType` →
+//!   `attrs.calloutType`，白名单归一同双端旧口径）。
+//! - 空文本标记段不出包裹对（iOS 口径）；Web 旧
+//!   列表折回对空粗体出 `****`，归一不出。
+
+use std::collections::HashMap;
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::export_text::{md_alt, md_fence, md_heading_escape, md_link_text, md_url};
+use crate::inline_html::{safe_image_url, split_highlight};
+use crate::mathml::{split_math, MathSegment};
+
+/// 导出文件表条目（平台解析附件字节后注入：
+/// 名/MIME/data: URL；Web `ExportFile` 与 iOS
+/// `ExportFileEntry` 的共同面）。
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExportMdFile {
+    pub name: String,
+    pub mime: String,
+    pub data_url: String,
+}
+
+/// MD 导出本地化文案（平台语言包注入；键面：
+/// `export.md_image_named` 模板含 `{name}`、
+/// `export.md_image_plain`、`export.img_alt`、
+/// `export.att_name`）。
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExportMdLabels {
+    pub image_named: String,
+    pub image_plain: String,
+    pub img_alt: String,
+    pub att_name: String,
+}
+
+/// 卡块型全集（冻结登记，见模块头）：本模块不持
+/// 其导出臂，平台预渲染经 `card_blocks` 注入。
+pub const EXPORT_MD_CARD_TYPES: [&str; 5] = [
+    "imgTextCard",
+    "imageTextRow",
+    "link-card",
+    "musicCard",
+    "embedCard",
+];
+
+/// 该块型是否为冻结卡臂面（平台据此预渲染注入）。
+pub fn is_export_md_card_block(ty: &str) -> bool {
+    EXPORT_MD_CARD_TYPES.contains(&ty)
+}
+
+/// 语义 Markdown 文档（整链单源）：标题行（转义、
+/// 空标题不插）+ 逐块臂，非空块 `\n\n` 连接，
+/// 尾部空白收净后恰一个 `\n`（空文档回 `"\n"`）。
+/// `doc` 为块 JSON 数组（非数组按空文档）；
+/// `card_blocks` 为卡块下标 → 平台预渲染串。
+pub fn memo_to_markdown(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+    card_blocks: &HashMap<usize, String>,
+) -> String {
+    let ctx = Ctx {
+        files,
+        att_names,
+        labels,
+    };
+    let mut blocks: Vec<String> = Vec::new();
+    if let Some(nodes) = doc.as_array() {
+        for (i, node) in nodes.iter().enumerate() {
+            let ty = block_type(node);
+            let s = if is_export_md_card_block(ty) {
+                match card_blocks.get(&i) {
+                    Some(rendered) => rendered.clone(),
+                    // 平台漏供：内容回落行内折回，不丢字。
+                    None => block_inline_md(node),
+                }
+            } else {
+                block_md(node, &ctx)
+            };
+            if !s.is_empty() {
+                blocks.push(s);
+            }
+        }
+    }
+    let esc = md_heading_escape(title);
+    if !esc.is_empty() {
+        blocks.insert(0, format!("# {esc}"));
+    }
+    let mut out = blocks.join("\n\n");
+    while out.ends_with([' ', '\n', '\t', '\r']) {
+        out.pop();
+    }
+    out.push('\n');
+    out
+}
+
+/// 单个附件的 Markdown 图片式（有文件出
+/// `![名](data:)`、无文件出本地化占位）；卡臂
+/// （图文卡）平台侧同消费本点，图片式不双份。
+pub fn export_md_image(
+    file: Option<&ExportMdFile>,
+    fallback_name: Option<&str>,
+    labels: &ExportMdLabels,
+) -> String {
+    match file {
+        Some(f) => format!(
+            "![{}]({})",
+            md_alt(&f.name),
+            md_url(&f.data_url)
+        ),
+        None => match fallback_name {
+            Some(n) if !n.is_empty() => {
+                labels.image_named.replace("{name}", n)
+            }
+            _ => labels.image_plain.clone(),
+        },
+    }
+}
+
+struct Ctx<'a> {
+    files: &'a HashMap<String, ExportMdFile>,
+    att_names: &'a HashMap<String, String>,
+    labels: &'a ExportMdLabels,
+}
+
+fn block_type(node: &Value) -> &str {
+    node.get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("paragraph")
+}
+
+fn attrs<'a>(node: &'a Value) -> Option<&'a Value> {
+    node.get("attrs")
+}
+
+fn attr_str<'a>(node: &'a Value, key: &str) -> Option<&'a str> {
+    attrs(node)?.get(key)?.as_str()
+}
+
+fn top_str<'a>(node: &'a Value, key: &str) -> Option<&'a str> {
+    node.get(key)?.as_str()
+}
+
+/// 块的附件 id（只认 `attrs.fileId`、空串视为无，
+/// 与双端现行读面一致）。
+fn file_id(node: &Value) -> Option<&str> {
+    attr_str(node, "fileId").filter(|s| !s.is_empty())
+}
+
+/// 节点纯文本（自身 text + 子节点递归拼接）。
+fn plain_text(node: &Value) -> String {
+    let mut out = String::new();
+    if let Some(t) = top_str(node, "text") {
+        out.push_str(t);
+    }
+    if let Some(kids) = node.get("children").and_then(Value::as_array) {
+        for k in kids {
+            out.push_str(&plain_text(k));
+        }
+    }
+    out
+}
+
+fn block_md(node: &Value, ctx: &Ctx) -> String {
+    match block_type(node) {
+        "heading" => {
+            let lv = heading_level(node).clamp(1, 6);
+            format!(
+                "{} {}",
+                "#".repeat(lv as usize),
+                block_inline_md(node)
+            )
+        }
+        "todo" => {
+            let checked = attrs(node)
+                .and_then(|a| a.get("checked"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            format!(
+                "- [{}] {}",
+                if checked { "x" } else { " " },
+                block_inline_md(node)
+            )
+        }
+        "quote" => quote_lines(&block_inline_md(node)),
+        "divider" => "---".to_string(),
+        "decorative_divider" => match attr_str(node, "text") {
+            Some(t) if !t.is_empty() => format!("---{t}---"),
+            _ => {
+                let text = plain_text(node);
+                if text.is_empty() {
+                    "---".to_string()
+                } else {
+                    text
+                }
+            }
+        },
+        "bulleted-list" | "numbered-list" => {
+            let mut out = String::new();
+            list_md(
+                node,
+                block_type(node) == "numbered-list",
+                0,
+                &mut out,
+            );
+            while out.ends_with('\n') {
+                out.pop();
+            }
+            out
+        }
+        "image" => {
+            let fid = file_id(node);
+            export_md_image(
+                fid.and_then(|id| ctx.files.get(id)),
+                fid.and_then(|id| ctx.att_names.get(id))
+                    .map(String::as_str),
+                ctx.labels,
+            )
+        }
+        "gallery" => gallery_md(node, ctx),
+        "attachment" => {
+            let fid = file_id(node);
+            let file = fid.and_then(|id| ctx.files.get(id));
+            match file {
+                Some(f) if f.mime.starts_with("image/") => {
+                    export_md_image(Some(f), None, ctx.labels)
+                }
+                _ => format!("📎 {}", att_name(node, ctx)),
+            }
+        }
+        "video" => video_md(node, ctx),
+        "codeBlock" => {
+            let text = plain_text(node);
+            let fence = md_fence(&text);
+            format!("{fence}\n{text}\n{fence}")
+        }
+        "callout" => {
+            let variant = callout_variant(node).to_uppercase();
+            format!(
+                "> [!{variant}]\n{}",
+                quote_lines(&block_inline_md(node))
+            )
+        }
+        // paragraph（含存 MD 源码的段）/未知块：行内
+        // 折回即 MD 源形（无标记时恒等原文）。
+        _ => block_inline_md(node),
+    }
+}
+
+/// heading 层级（Web 口径）：`attrs.level` 缺失/
+/// 非法（<1）回退 2；钳制在消费点（1..6）。
+fn heading_level(node: &Value) -> i64 {
+    let lv = attrs(node)
+        .and_then(|a| a.get("level"))
+        .and_then(|v| {
+            v.as_i64()
+                .or_else(|| v.as_f64().map(|f| f as i64))
+        })
+        .unwrap_or(2);
+    if lv < 1 {
+        2
+    } else {
+        lv
+    }
+}
+
+fn quote_lines(body: &str) -> String {
+    body.split('\n')
+        .map(|l| format!("> {l}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// callout 变体归一（白名单外/缺失落 note）。
+fn callout_variant(node: &Value) -> &'static str {
+    let raw = top_str(node, "calloutType")
+        .or_else(|| attr_str(node, "calloutType"))
+        .unwrap_or("note")
+        .to_lowercase();
+    match raw.as_str() {
+        "warning" => "warning",
+        "tip" => "tip",
+        "important" => "important",
+        "caution" => "caution",
+        _ => "note",
+    }
+}
+
+fn gallery_md(node: &Value, ctx: &Ctx) -> String {
+    let items = attrs(node)
+        .and_then(|a| a.get("items"))
+        .and_then(Value::as_array);
+    let Some(items) = items else {
+        return String::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            if let Some(fid) = item
+                .get("fileId")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                return Some(export_md_image(
+                    ctx.files.get(fid),
+                    ctx.att_names.get(fid).map(String::as_str),
+                    ctx.labels,
+                ));
+            }
+            let url = item
+                .get("url")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())?;
+            let safe = safe_image_url(url);
+            Some(if safe.is_empty() {
+                ctx.labels
+                    .image_named
+                    .replace("{name}", &ctx.labels.img_alt)
+            } else {
+                format!(
+                    "![{}]({})",
+                    ctx.labels.img_alt,
+                    md_url(&safe)
+                )
+            })
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 附件显示名回退链（超集序，见模块头裁定）。
+fn att_name(node: &Value, ctx: &Ctx) -> String {
+    let fid = file_id(node);
+    fid.and_then(|id| ctx.files.get(id))
+        .map(|f| f.name.clone())
+        .or_else(|| {
+            fid.and_then(|id| ctx.att_names.get(id).cloned())
+        })
+        .or_else(|| top_str(node, "name").map(str::to_string))
+        .or_else(|| attr_str(node, "name").map(str::to_string))
+        .unwrap_or_else(|| ctx.labels.att_name.clone())
+}
+
+/// video 臂（Web 口径，见模块头裁定）。
+fn video_md(node: &Value, ctx: &Ctx) -> String {
+    let fid = file_id(node);
+    let file = fid.and_then(|id| ctx.files.get(id));
+    let url = top_str(node, "url")
+        .or_else(|| attr_str(node, "url"))
+        .or_else(|| attr_str(node, "src"))
+        .unwrap_or("")
+        .trim();
+    if file.is_none()
+        && (url.starts_with("http://")
+            || url.starts_with("https://"))
+    {
+        let label = top_str(node, "name")
+            .filter(|s| !s.is_empty())
+            .unwrap_or(url)
+            .replace('\\', "\\\\")
+            .replace('[', "\\[")
+            .replace(']', "\\]");
+        format!("[{}]({})", label, md_url(url))
+    } else {
+        format!("📎 {}", att_name(node, ctx))
+    }
+}
+
+/// 真实列表节点的 Markdown（嵌套按深度缩进 2
+/// 空格；有序编号以本节点 `attrs.start` 为初始
+/// 计数、非法按 1，嵌套子列表各用自身 start）。
+fn list_md(
+    node: &Value,
+    ordered: bool,
+    depth: usize,
+    out: &mut String,
+) {
+    let Some(items) =
+        node.get("children").and_then(Value::as_array)
+    else {
+        return;
+    };
+    let start = attrs(node)
+        .and_then(|a| a.get("start"))
+        .and_then(|v| {
+            v.as_u64()
+                .or_else(|| {
+                    v.as_i64()
+                        .filter(|&s| s >= 1)
+                        .map(|s| s as u64)
+                })
+                .filter(|&s| s >= 1)
+        })
+        .unwrap_or(1);
+    for (i, item) in items.iter().enumerate() {
+        let mark = if ordered {
+            format!("{}.", start + i as u64)
+        } else {
+            "-".to_string()
+        };
+        out.push_str(&format!(
+            "{}{} {}\n",
+            "  ".repeat(depth),
+            mark,
+            list_item_md(item)
+        ));
+        if let Some(subs) =
+            item.get("children").and_then(Value::as_array)
+        {
+            for s in subs {
+                match block_type(s) {
+                    "bulleted-list" => {
+                        list_md(s, false, depth + 1, out)
+                    }
+                    "numbered-list" => {
+                        list_md(s, true, depth + 1, out)
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+/// 列表项自身行内内容的 MD 源形（子列表不在本
+/// 行内、由 `list_md` 递归单独成行）。
+fn list_item_md(item: &Value) -> String {
+    let mut out = String::new();
+    if item.get("text").is_some() {
+        inline_node_md(item, false, &mut out);
+    }
+    if let Some(kids) =
+        item.get("children").and_then(Value::as_array)
+    {
+        for k in kids {
+            if matches!(
+                block_type(k),
+                "bulleted-list" | "numbered-list"
+            ) {
+                continue;
+            }
+            inline_node_md(k, false, &mut out);
+        }
+    }
+    out
+}
+
+/// 块的行内面 MD 源形：自身 text（带本节点标记）
+/// + 子节点逐个折回。
+fn block_inline_md(node: &Value) -> String {
+    let mut out = String::new();
+    if node.get("text").is_some() {
+        inline_node_md(node, false, &mut out);
+    }
+    if let Some(kids) =
+        node.get("children").and_then(Value::as_array)
+    {
+        for k in kids {
+            inline_node_md(k, false, &mut out);
+        }
+    }
+    out
+}
+
+/// 行内节点 → MD 源形（`in_link` 时文本按链接
+/// 文字口径转义）。链接节点三面 URL 来源全认；
+/// 文本段带 `_link` 私有键（iOS runs 形）同按
+/// 链接包裹。
+fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
+    if block_type(node) == "link" && node.get("type").is_some() {
+        let url = top_str(node, "url")
+            .or_else(|| attr_str(node, "href"))
+            .or_else(|| attr_str(node, "url"))
+            .unwrap_or("");
+        out.push('[');
+        if node.get("text").is_some() {
+            text_run_md(node, true, out);
+        }
+        if let Some(kids) =
+            node.get("children").and_then(Value::as_array)
+        {
+            for k in kids {
+                inline_node_md(k, true, out);
+            }
+        }
+        out.push_str("](");
+        if url.contains([')', ' ', '\t', '\n']) {
+            out.push('<');
+            out.push_str(url);
+            out.push('>');
+        } else {
+            out.push_str(url);
+        }
+        out.push(')');
+        return;
+    }
+    if let Some(tex) = top_str(node, "mathTex") {
+        let src = format!("${tex}$");
+        out.push_str(&if in_link {
+            md_link_text(&src)
+        } else {
+            src
+        });
+        return;
+    }
+    if node.get("text").is_some() {
+        if let Some(link) = top_str(node, "_link") {
+            let mut label = String::new();
+            text_run_md(node, true, &mut label);
+            out.push('[');
+            out.push_str(&label);
+            out.push_str("](");
+            if link.contains([')', ' ', '\t', '\n']) {
+                out.push('<');
+                out.push_str(link);
+                out.push('>');
+            } else {
+                out.push_str(link);
+            }
+            out.push(')');
+            return;
+        }
+        text_run_md(node, in_link, out);
+        return;
+    }
+    if let Some(kids) =
+        node.get("children").and_then(Value::as_array)
+    {
+        for k in kids {
+            inline_node_md(k, in_link, out);
+        }
+    }
+}
+
+/// 文本段折回：公式段原样透传（标记不入公式内），
+/// 普通段高亮切分后逐段包裹标记（高亮键整段
+/// `==`、字面 `==` 切分同面）。
+fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
+    let text = top_str(node, "text").unwrap_or("");
+    if text.is_empty() {
+        return;
+    }
+    for seg in split_math(text) {
+        match seg {
+            MathSegment::Math { tex, display } => {
+                let src = if display {
+                    format!("$${tex}$$")
+                } else {
+                    format!("${tex}$")
+                };
+                out.push_str(&if in_link {
+                    md_link_text(&src)
+                } else {
+                    src
+                });
+            }
+            MathSegment::Text(t) => {
+                let segs: Vec<(bool, String)> =
+                    if node.get("highlight").and_then(Value::as_bool)
+                        == Some(true)
+                    {
+                        vec![(true, t)]
+                    } else {
+                        split_highlight(&t)
+                    };
+                for (hi, s) in segs {
+                    if s.is_empty() {
+                        continue;
+                    }
+                    let body = if in_link {
+                        md_link_text(&s)
+                    } else {
+                        s
+                    };
+                    let wrapped = wrap_marks(node, &body);
+                    if hi {
+                        out.push_str("==");
+                        out.push_str(&wrapped);
+                        out.push_str("==");
+                    } else {
+                        out.push_str(&wrapped);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 标记折字面的规范包裹对（顺序 粗→斜→删→码，
+/// 闭序镜像；下划线无字面包裹对、折纯文本；
+/// 空文本不出包裹对）。
+fn wrap_marks(node: &Value, text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    let mark = |k: &str| {
+        node.get(k).and_then(Value::as_bool).unwrap_or(false)
+    };
+    let mut open = String::new();
+    let mut close = String::new();
+    if mark("bold") {
+        open.push_str("**");
+        close.insert_str(0, "**");
+    }
+    if mark("italic") {
+        open.push('*');
+        close.insert_str(0, "*");
+    }
+    if mark("strikethrough") {
+        open.push_str("~~");
+        close.insert_str(0, "~~");
+    }
+    if mark("code") {
+        if text.contains('`') {
+            let pad = text.starts_with(['`', ' '])
+                || text.ends_with(['`', ' ']);
+            if pad {
+                open.push_str("`` ");
+                close.insert_str(0, " ``");
+            } else {
+                open.push_str("``");
+                close.insert_str(0, "``");
+            }
+        } else {
+            open.push('`');
+            close.insert_str(0, "`");
+        }
+    }
+    format!("{open}{text}{close}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn labels() -> ExportMdLabels {
+        ExportMdLabels {
+            image_named: "[图片：{name}]".into(),
+            image_plain: "[图片]".into(),
+            img_alt: "图片".into(),
+            att_name: "附件".into(),
+        }
+    }
+
+    fn export(
+        title: &str,
+        doc: Value,
+    ) -> String {
+        memo_to_markdown(
+            title,
+            &doc,
+            &HashMap::new(),
+            &HashMap::new(),
+            &labels(),
+            &HashMap::new(),
+        )
+    }
+
+    /// 整链金值：标题转义/层级/待办/引用/分割/
+    /// 代码围栏/callout 变体/段落源码恒等，一篇
+    /// 逐字对账（双端旧实现同构面）。
+    #[test]
+    fn document_golden_all_arms() {
+        let doc = json!([
+            {"type":"heading","attrs":{"level":3},"children":[{"text":"三级题"}]},
+            {"type":"paragraph","children":[{"text":"正文 **源码** 原样"}]},
+            {"type":"todo","attrs":{"checked":true},"children":[{"text":"已办"}]},
+            {"type":"todo","attrs":{"checked":false},"children":[{"text":"未办"}]},
+            {"type":"quote","children":[{"text":"引\n言"}]},
+            {"type":"divider"},
+            {"type":"decorative_divider","attrs":{"text":"✿"}},
+            {"type":"codeBlock","children":[{"text":"let s = \"```\";"}]},
+            {"type":"callout","calloutType":"warning","children":[{"text":"小心\n两行"}]},
+            {"type":"paragraph","children":[{"text":""}]}
+        ]);
+        assert_eq!(
+            export("标题 #1", doc),
+            "# 标题 \\#1\n\n### 三级题\n\n正文 **源码** 原样\n\n\
+             - [x] 已办\n\n- [ ] 未办\n\n> 引\n> 言\n\n---\n\n\
+             ---✿---\n\n````\nlet s = \"```\";\n````\n\n\
+             > [!WARNING]\n> 小心\n> 两行\n"
+        );
+        // 空标题不插标题行、空文档恰一换行。
+        assert_eq!(export("", json!([])), "\n");
+        assert_eq!(export("  ", json!([{"type":"divider"}])), "---\n");
+    }
+
+    /// 分叉裁定例（注账面逐条锁）：文本臂标记折回
+    /// （Web 旧丢标记）、高亮键/字面同面、公式段
+    /// 不入标记、空标记段无包裹、heading 非法
+    /// level 回退 2、链接三面 URL 来源。
+    #[test]
+    fn divergence_rulings_text_arms() {
+        let doc = json!([
+            {"type":"heading","attrs":{"level":0},"children":[
+                {"text":"粗题","bold":true}]},
+            {"type":"paragraph","children":[
+                {"text":"高","highlight":true},
+                {"text":"==字面=="},
+                {"text":"式 $x^2$ 尾","bold":true},
+                {"text":"","bold":true},
+                {"type":"link","attrs":{"url":"https://a.b/c d"},
+                 "children":[{"text":"链[接]"}]},
+                {"type":"link","attrs":{"href":"https://a.b/h"},
+                 "children":[{"text":"href链"}]},
+                {"type":"link","url":"https://a.b/top",
+                 "children":[{"text":"顶层链"}]}
+            ]},
+            {"type":"quote","children":[{"text":"粗引","bold":true}]},
+            {"type":"callout","attrs":{"calloutType":"tip"},
+             "children":[{"text":"诀窍"}]}
+        ]);
+        let md = export("", doc);
+        assert!(md.contains("## **粗题**"), "{md}");
+        assert!(md.contains("==高====字面=="), "{md}");
+        // 公式段原样、标记只包普通段。
+        assert!(md.contains("**式 **$x^2$** 尾**"), "{md}");
+        assert!(!md.contains("****"), "empty mark wraps: {md}");
+        assert!(md.contains("[链\\[接\\]](<https://a.b/c d>)"), "{md}");
+        assert!(md.contains("[href链](https://a.b/h)"), "{md}");
+        assert!(md.contains("[顶层链](https://a.b/top)"), "{md}");
+        assert!(md.contains("> **粗引**"), "{md}");
+        assert!(md.contains("> [!TIP]\n> 诀窍"), "{md}");
+    }
+
+    /// 列表整链：start/嵌套多子列表/项标记折回
+    /// （E-17 夹具同形）+ start 非法按 1 负对照。
+    #[test]
+    fn list_chain_and_start_ruling() {
+        let doc = json!([
+            {"type":"numbered-list","attrs":{"start":3},"children":[
+                {"type":"list-item","children":[{"text":"甲项"}]},
+                {"type":"list-item","children":[{"text":"乙项"}]}
+            ]},
+            {"type":"bulleted-list","children":[
+                {"type":"list-item","children":[
+                    {"text":"父项"},
+                    {"text":"粗体","bold":true},
+                    {"type":"link","url":"https://example.com",
+                     "children":[{"text":"链接"}]},
+                    {"type":"bulleted-list","children":[
+                        {"type":"list-item","children":[{"text":"子项一"}]}
+                    ]},
+                    {"type":"numbered-list","attrs":{"start":5},"children":[
+                        {"type":"list-item","children":[{"text":"内一"}]}
+                    ]}
+                ]},
+                {"type":"list-item","children":[{"text":"次项"}]}
+            ]},
+            {"type":"numbered-list","attrs":{"start":0},"children":[
+                {"type":"list-item","children":[{"text":"首项"}]}
+            ]}
+        ]);
+        assert_eq!(
+            export("", doc),
+            "3. 甲项\n4. 乙项\n\n\
+             - 父项**粗体**[链接](https://example.com)\n  - 子项一\n  5. 内一\n- 次项\n\n\
+             1. 首项\n"
+        );
+    }
+
+    /// 媒体臂：图片 data:/占位本地化、画廊
+    /// file/url/被拦/无效条目跳过、附件图片形与
+    /// 📎 名回退超集、video Web 口径三形。
+    #[test]
+    fn media_arms_and_video_ruling() {
+        let mut files = HashMap::new();
+        files.insert(
+            "img1".to_string(),
+            ExportMdFile {
+                name: "图[1].png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,AAA=".into(),
+            },
+        );
+        files.insert(
+            "v1".to_string(),
+            ExportMdFile {
+                name: "录像.mp4".into(),
+                mime: "video/mp4".into(),
+                data_url: "data:video/mp4;base64,BBBB".into(),
+            },
+        );
+        let mut att_names = HashMap::new();
+        att_names.insert("gone".to_string(), "丢图.png".to_string());
+        let doc = json!([
+            {"type":"image","attrs":{"fileId":"img1"}},
+            {"type":"image","attrs":{"fileId":"gone"}},
+            {"type":"image","attrs":{"fileId":""}},
+            {"type":"gallery","attrs":{"items":[
+                {"fileId":"img1"},
+                {"url":"https://x.y/a b.png"},
+                {"url":"javascript:alert(1)"},
+                {"note":"无效条目"}
+            ]}},
+            {"type":"attachment","attrs":{"fileId":"img1"}},
+            {"type":"attachment","attrs":{"fileId":"gone2","name":"attrs名.pdf"}},
+            {"type":"attachment","name":"顶层名.pdf"},
+            {"type":"attachment"},
+            {"type":"video","attrs":{"fileId":"v1"}},
+            {"type":"video","url":"https://example.com/clip.mp4"},
+            {"type":"video","url":"ftp://example.com/clip.mp4","name":"片名"}
+        ]);
+        let md = memo_to_markdown(
+            "",
+            &doc,
+            &files,
+            &att_names,
+            &labels(),
+            &HashMap::new(),
+        );
+        assert_eq!(
+            md,
+            "![图\\[1\\].png](data:image/png;base64,AAA=)\n\n\
+             [图片：丢图.png]\n\n[图片]\n\n\
+             ![图\\[1\\].png](data:image/png;base64,AAA=)\n\
+             ![图片](https://x.y/a%20b.png)\n[图片：图片]\n\n\
+             ![图\\[1\\].png](data:image/png;base64,AAA=)\n\n\
+             📎 attrs名.pdf\n\n📎 顶层名.pdf\n\n📎 附件\n\n\
+             📎 录像.mp4\n\n\
+             [https://example.com/clip.mp4](https://example.com/clip.mp4)\n\n\
+             📎 片名\n"
+        );
+        // 负对照：video 文件形不出 data: 链接（Web 口径）。
+        assert!(!md.contains("data:video"), "{md}");
+    }
+
+    /// 卡臂冻结边界：预渲染串原样入文档（空串
+    /// 过滤）；漏供回落行内折回、且不出卡臂形态
+    /// （链接卡不出 [标题](url)）——core 不持卡臂
+    /// 的负对照。
+    #[test]
+    fn card_blocks_injected_verbatim() {
+        let doc = json!([
+            {"type":"paragraph","children":[{"text":"前"}]},
+            {"type":"link-card","url":"https://example.com",
+             "meta":{"title":"示例站"},
+             "children":[{"text":"卡文"}]},
+            {"type":"imgTextCard","attrs":{"fileId":"x"}},
+            {"type":"embedCard","children":[{"text":"嵌入文"}]}
+        ]);
+        let mut cards = HashMap::new();
+        cards.insert(1usize, "[示例站](https://example.com)".to_string());
+        cards.insert(2usize, String::new());
+        let md = memo_to_markdown(
+            "",
+            &doc,
+            &HashMap::new(),
+            &HashMap::new(),
+            &labels(),
+            &cards,
+        );
+        assert_eq!(
+            md,
+            "前\n\n[示例站](https://example.com)\n\n嵌入文\n"
+        );
+        // 漏供：卡文折回在位、卡形态缺席。
+        let md2 = export("", doc);
+        assert!(md2.contains("卡文"), "{md2}");
+        assert!(!md2.contains("[示例站]"), "{md2}");
+        for ty in EXPORT_MD_CARD_TYPES {
+            assert!(is_export_md_card_block(ty));
+        }
+        assert!(!is_export_md_card_block("paragraph"));
+        assert!(!is_export_md_card_block("video"));
+    }
+
+    /// 往返探针：导出 MD 经 core MD 解析器回读，
+    /// 块型与文本语义守恒（标题/列表 start/待办/
+    /// 代码/引用/callout 源形可被消费方再解析）；
+    /// 负对照：导出串不含死引用与占位键名。
+    #[test]
+    fn roundtrip_export_reparses() {
+        let doc = json!([
+            {"type":"heading","attrs":{"level":2},"children":[{"text":"往返题"}]},
+            {"type":"paragraph","children":[{"text":"正文一段"}]},
+            {"type":"numbered-list","attrs":{"start":3},"children":[
+                {"type":"list-item","children":[{"text":"甲项"}]},
+                {"type":"list-item","children":[{"text":"乙项"}]}
+            ]},
+            {"type":"todo","attrs":{"checked":true},"children":[{"text":"已办事项"}]},
+            {"type":"codeBlock","children":[{"text":"let x = 1;"}]},
+            {"type":"quote","children":[{"text":"引言一句"}]},
+            {"type":"callout","calloutType":"note","children":[{"text":"提示一句"}]}
+        ]);
+        let md = export("往返篇", doc);
+        assert!(!md.contains("attachment://"), "{md}");
+        assert!(!md.contains("export."), "{md}");
+        let blocks = crate::md::parse_md_document(&md);
+        let joined =
+            serde_json::to_string(&blocks).unwrap();
+        // 标题/列表/代码/引用/callout 解析形在位，
+        // 关键文本逐项回读不丢。
+        for needle in [
+            "往返篇", "往返题", "正文一段", "甲项", "乙项",
+            "已办事项", "let x = 1;", "引言一句", "提示一句",
+        ] {
+            assert!(joined.contains(needle), "roundtrip lost {needle}: {joined}");
+        }
+        assert!(joined.contains("Heading"), "{joined}");
+        assert!(joined.contains("List"), "{joined}");
+        assert!(joined.contains("Code"), "{joined}");
+        // 导出再导出幂等面：源段落形态回喂（paragraph
+        // 存导出全文）逐字不变。
+        let again = export(
+            "",
+            json!([{"type":"paragraph","children":[{"text": md.trim_end()}]}]),
+        );
+        assert_eq!(again, md);
+    }
+}

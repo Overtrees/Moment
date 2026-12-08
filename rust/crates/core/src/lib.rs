@@ -7,6 +7,7 @@ pub mod base64;
 pub mod backup_zip;
 pub mod escape;
 pub mod export_html;
+pub mod export_md;
 pub mod export_text;
 pub mod fmt;
 pub mod hash;
@@ -59,6 +60,10 @@ pub use slash_spec::{
 pub use model::{
     attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,
     MemoLayout, Node, Timestamp,
+};
+pub use export_md::{
+    export_md_image, is_export_md_card_block, memo_to_markdown,
+    ExportMdFile, ExportMdLabels, EXPORT_MD_CARD_TYPES,
 };
 pub use export_text::{
     dedupe_filenames, export_filename, md_alt, md_fence,
