@@ -184,8 +184,17 @@
   function setCaretEdge(el, toEnd) {
     hostOf(el).focus();
     const r = document.createRange();
-    r.selectNodeContents(el);
-    r.collapse(!toEnd);
+    // 混合渲染：标题/引用标记零宽隐藏，段首落点钳到
+    // 标记后（文字起点），防打字插到标记前破骨架。
+    const skel = !toEnd && el.classList && (el.classList.contains('md-edit-heading') || el.classList.contains('md-edit-quote'))
+      ? el.querySelector(':scope > .md-skel') : null;
+    if (skel && skel === el.firstChild) {
+      r.setStartAfter(skel);
+      r.collapse(true);
+    } else {
+      r.selectNodeContents(el);
+      r.collapse(!toEnd);
+    }
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
