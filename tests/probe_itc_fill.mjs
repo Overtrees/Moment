@@ -4,9 +4,12 @@
 // 首尾参照段落，导入后在三种形态下逐卡量：
 // 用法：node probe_itc_fill.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const base = process.argv[2] || 'http://localhost:8126/';
 
@@ -53,11 +56,6 @@ z.close()
 print('itc_probe.zip ready')
 PYEOF`);
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 
@@ -213,7 +211,7 @@ function checkAll(tag, m) {
   await ctx.close();
 }
 
-console.log(`\nITC-FILL: pass=${pass} fail=${fail}`);
-if (fail === 0 && pass > 0) console.log('ALL PASS');
+console.log(`\nITC-FILL: pass=${checker.pass} fail=${checker.fails}`);
+if (checker.fails === 0 && checker.pass > 0) console.log('ALL PASS');
 await browser.close();
-process.exit(fail ? 1 : 0);
+process.exit(checker.fails ? 1 : 0);

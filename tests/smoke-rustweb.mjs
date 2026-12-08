@@ -3,9 +3,12 @@
 // 夹具口径：tests/fixtures/web-smoke.zip（make_web_smoke_fixture.py）；
 // 仓库外 real_backup.zip 仍为可选外检 T-2，本冒烟不再硬依赖。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 const url = process.argv[2] || 'http://localhost:8096/';
@@ -15,7 +18,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 // 1) 种子列表
 await page.goto(url, { waitUntil: 'load' });

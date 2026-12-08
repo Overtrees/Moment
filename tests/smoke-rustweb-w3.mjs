@@ -2,8 +2,11 @@
 // 代码块（MD 双态：源码编辑态 → 回车提交预览，非旧路真型
 // .list-wrap/.blk-code）→ 删块持久
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
@@ -13,7 +16,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 // 游程宿主化后：键盘 End / 宿主 Range 末尾会落到邻块；
 // 收拢到当前 [data-bid] 块真末尾（与 w2 同口径）。

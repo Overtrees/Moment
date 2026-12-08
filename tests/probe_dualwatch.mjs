@@ -4,16 +4,14 @@
 // 计数递增且与 Diag 的 dualwatch 行逐值一致（落盘真值）：
 // 用法: node probe_dualwatch.mjs <baseUrl> [boots=5]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('eq');
+const { ok, L  } = checker;
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const boots = parseInt(process.argv[3] || '5', 10);
 
-let failures = 0;
-const ok = (name, cond, val) => {
-  if (!cond) failures++;
-  console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : ''));
-};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function readWatch(page) {
@@ -176,5 +174,5 @@ if (snapCheck.dw && prev) {
 }
 
 await browser.close();
-console.log(failures === 0 ? 'ALL PASS' : `FAILURES: ${failures}`);
-process.exit(failures === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

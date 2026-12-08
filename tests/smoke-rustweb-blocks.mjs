@@ -1,8 +1,11 @@
 // Rust Web 全块渲染冒烟：导入 fixtures/allblocks.zip（原版 canonical
 // 形状：attrs.level/checked/items + md 源段落），逐项断言渲染度量。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 // 夹具路径相对本文件解析（仓内 fixtures，各宿主通用；
 // 不再写死 $HOME/workspace 布局，2026-11-27 tree 迁移定因）
@@ -14,7 +17,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });

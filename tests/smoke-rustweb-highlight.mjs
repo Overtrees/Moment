@@ -4,7 +4,10 @@
 //    JS 就地包元素」事件路已退役，成形 = 落模型后 core
 // 打开时按原版口径渲染为行内预览 .md-preview-inline 里的
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -14,7 +17,6 @@ await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'))
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });

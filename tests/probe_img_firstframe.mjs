@@ -5,16 +5,14 @@
 // 首帧即带 src 的 img。旧构建负对照：①②④ 必红。
 // 用法：node tests/probe_img_firstframe.mjs [baseUrl]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import fs from 'node:fs';
+const checker = makeChecker('check');
+const { ok, L  } = checker;
 
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8901';
-let pass = 0, fail = 0;
-const ok = (name, cond, extra = '') => {
-  if (cond) { pass++; console.log('  ✓', name); }
-  else { fail++; console.log('  ✗', name, extra); }
-};
 
 // ---- 最小 ZIP 构造（与 probe_img_reserve 同夹具） ----
 const CRC_TABLE = (() => {
@@ -194,6 +192,6 @@ ok('④ 回列封面空占位 div.img-cover 零插入（封面并入共享管线
 ok('⑤ 回列封面 img.img-cover 带 src 插入 ≥1（首帧即图面）', ff.coverImg >= 1, JSON.stringify(ff));
 
 await browser.close();
-console.log(`\nprobe_img_firstframe: ${pass} passed, ${fail} failed`);
-if (fail === 0 && pass > 0) console.log('ALL PASS');
-process.exit(fail ? 1 : 0);
+console.log(`\nprobe_img_firstframe: ${checker.pass} passed, ${checker.fails} failed`);
+if (checker.fails === 0 && checker.pass > 0) console.log('ALL PASS');
+process.exit(checker.fails ? 1 : 0);

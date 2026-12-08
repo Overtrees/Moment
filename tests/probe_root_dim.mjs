@@ -9,8 +9,11 @@
 // 判据边界：无头只断言网页层量（CSS 变量与 html 计算背景），
 // 用法: node probe_root_dim.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 
@@ -46,11 +49,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 
 const rootState = () => page.evaluate(() => {
   const cs = getComputedStyle(document.documentElement);
@@ -355,6 +353,6 @@ await importZip('/tmp/dim_probe.zip');
 }
 
 await browser.close();
-console.log(`\nprobe_root_dim: ${pass} pass, ${fail} fail`);
-if (fail === 0) console.log('ALL PASS');
-process.exit(fail === 0 ? 0 : 1);
+console.log(`\nprobe_root_dim: ${checker.pass} pass, ${checker.fails} fail`);
+if (checker.fails === 0) console.log('ALL PASS');
+process.exit(checker.fails === 0 ? 0 : 1);

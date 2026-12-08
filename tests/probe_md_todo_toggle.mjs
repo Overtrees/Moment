@@ -1,13 +1,14 @@
 // MD 预览态待办点钮翻勾探针：仍停在 preview，点文字进编辑。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true })).newPage();
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
-let failed = 0;
-const check = (name, cond) => { ok(name, cond); if (!cond) failed++; };
+const check = ok;
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -108,6 +109,6 @@ await page.evaluate(() => {
 await page.waitForSelector('[data-btype="mdsrc"]', { timeout: 8000 });
 check('click text enters edit', true);
 
-console.log(failed ? `FAIL ${failed}` : 'ALL PASS');
+console.log(checker.fails ? `FAIL ${checker.fails}` : 'ALL PASS');
 await browser.close();
-process.exit(failed ? 1 : 0);
+process.exit(checker.fails ? 1 : 0);

@@ -1,8 +1,11 @@
 // Rust Web 编辑器菜单冒烟：••• 面板结构 → 撤销/重做 → 背景色
 // 底表 → 导出面板 MD 下载 → 添加附件
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { writeFileSync } from 'node:fs';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
@@ -11,7 +14,6 @@ await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1')
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 // 1x1 PNG 供附件测试
 writeFileSync('/tmp/px.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));

@@ -8,15 +8,13 @@
 // 且 box-shadow=none（共享 :focus-visible 蓝环不得命
 // 用法: node probe_title_geom.mjs [baseURL]
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe as EXE } from './lib/launch.mjs';
+const checker = makeChecker('okfail');
+const { ok, L  } = checker;
 
 const BASE = process.argv[2] || 'http://localhost:8096/';
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra = '') {
-  if (cond) { pass++; console.log('  ok', name); }
-  else { fail++; console.log('  FAIL', name, extra); }
-}
 const approx = (a, b, tol) => Math.abs(a - b) <= tol;
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
@@ -394,7 +392,7 @@ console.log('S5 提交完整性');
   ok('diag focus rows record fs=14', frows.length > 0 && frows.every((r) => r.fs === 14));
 }
 
-console.log(`\nprobe_title_geom: ${pass} passed, ${fail} failed`);
+console.log(`\nprobe_title_geom: ${checker.pass} passed, ${checker.fails} failed`);
 await browser.close();
-if (fail > 0) { console.log('PROBE FAILED'); process.exit(1); }
+if (checker.fails > 0) { console.log('PROBE FAILED'); process.exit(1); }
 console.log('ALL PASS');

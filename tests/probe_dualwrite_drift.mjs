@@ -19,12 +19,15 @@
 //   （run_all 以 argv[2]=baseURL 调用时按门禁口径取树内
 //   dist 自带服务，同 probe_storage_mode 先例。）
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { exe } from './lib/launch.mjs';
+const checker = makeChecker('fail');
+const { ok } = checker;
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(
@@ -35,13 +38,6 @@ const dist = path.resolve(
 const PORT = 8179;
 const BASE = `http://localhost:${PORT}/`;
 const L = (...a) => console.log(...a);
-let fails = 0;
-let asserts = 0;
-const ok = (name, cond, extra = '') => {
-  asserts++;
-  L(cond ? '✓' : '✗ FAIL', name, extra);
-  if (!cond) fails++;
-};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- 种子（四篇跨四天 + 两附件） ----------
@@ -339,6 +335,6 @@ ok('⑤ DOM 四篇真值终态', TITLES.every((t) => text.includes(t)));
 
 await ctx.close();
 server.close();
-L(`asserts=${asserts} fails=${fails}`);
-L(fails === 0 ? 'ALL PASS' : `FAILED ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+L(`asserts=${checker.asserts} fails=${checker.fails}`);
+L(checker.fails === 0 ? 'ALL PASS' : `FAILED ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

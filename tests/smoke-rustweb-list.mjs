@@ -1,9 +1,12 @@
 // Rust Web 列表页冒烟：日期分组 / 标签 chips / 图片卡 / 折叠展开 /
 // 滑动置顶与删除（合成 PointerEvent，与真机同一通路）
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
@@ -33,7 +36,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });

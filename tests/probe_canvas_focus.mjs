@@ -24,8 +24,11 @@
 // unitBids 与拖拽引擎同名覆盖致 fromBid 锚宿主首段、
 // Web 缺空锚防堆积守卫。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('eq');
+const { ok } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 
@@ -62,8 +65,6 @@ await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'))
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-let fails = 0;
-const ok = (name, cond, val) => { if (!cond) fails++; console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : '')); };
 
 // Diag 落盘为 1s 节流合并写（批10 T-F）：动作后固定短等再读
 // localStorage 会落在节流窗内假红/假过。正向计数改轮询等目
@@ -623,5 +624,5 @@ ok('Diag 落 below 决策行', diagHas);
 ok('无 pageerror', errors.length === 0, errors[0] || '');
 
 await browser.close();
-console.log(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

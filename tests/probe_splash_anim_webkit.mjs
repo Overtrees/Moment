@@ -6,17 +6,15 @@
 // 为判据引擎立锁：
 // 用法：node tests/probe_splash_anim_webkit.mjs [dist目录]
 import { webkit } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+const checker = makeChecker('dash');
+const { ok, L  } = checker;
 
 const DIST = process.argv[2] || path.join(os.homedir(), 'workspace/Moment-web-splash-rust/rust/apps/web/dist');
-let fails = 0;
-const ok = (name, cond, extra = '') => {
-  console.log(`${cond ? '✓' : '✗'} ${name}${extra ? ' — ' + extra : ''}`);
-  if (!cond) fails++;
-};
 const info = (name, extra) => console.log(`· ${name} — ${extra}`);
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -146,5 +144,5 @@ const browser = await webkit.launch();
 }
 
 await browser.close();
-console.log(fails ? `PROBE FAIL (${fails})` : 'PROBE PASS');
-process.exit(fails ? 1 : 0);
+console.log(checker.fails ? `PROBE FAIL (${checker.fails})` : 'PROBE PASS');
+process.exit(checker.fails ? 1 : 0);

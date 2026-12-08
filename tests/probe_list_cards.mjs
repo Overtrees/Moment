@@ -5,8 +5,11 @@
 // （纯 image 块出图——用户复现形、混合序首图、附件图片文件成
 // 用法：node probe_list_cards.mjs <baseURL>；全过打印 ALL PASS。
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('plain');
+const { ok, L  } = checker;
 
 const base = process.argv[2] || 'http://localhost:8096/';
 
@@ -54,8 +57,6 @@ print('list_cards.zip ready')
 PYEOF`);
 
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-let fails = 0;
-const ok = (name, cond) => { console.log((cond ? '✓ ' : '✗ ') + name); if (!cond) fails++; };
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, acceptDownloads: true });
@@ -376,5 +377,5 @@ await page.waitForTimeout(600);
 ok('派生(c) 删首图后封面顺位第二张（红）', await waitCover(LBL('双图卡'), C_RED));
 
 await browser.close();
-console.log(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
-process.exit(fails === 0 ? 0 : 1);
+console.log(checker.fails === 0 ? 'ALL PASS' : `FAILURES: ${checker.fails}`);
+process.exit(checker.fails === 0 ? 0 : 1);

@@ -3,8 +3,11 @@
 // 假链、行内代码内链）→ 来源篇里链接成锚点可点 → 点别名链跳
 // 目标篇 → 目标篇反向链接区块出现且可回跳 → 点不存在链新建
 import { chromium } from 'playwright-core';
+import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { execSync } from 'node:child_process';
+const checker = makeChecker('eq');
+const { ok, L  } = checker;
 
 const url = process.argv[2] || 'http://localhost:8096/';
 
@@ -34,7 +37,6 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const ok = (name, cond, val) => console.log((cond ? '✓ ' : '✗ ') + name + (val !== undefined ? ' = ' + val : ''));
 
 async function importZip(zipPath) {
   await page.$eval('h1.page-title', (e) => e.click());
