@@ -407,12 +407,17 @@ extension EditorModel {
         return promoted
     }
 
-    /// 行内斜杠命令（Web applyInline 口径）：剥 token 后按修正选区包裹；
-    /// 无选区插入种子文并选中（2026-12-08 裁定：打字替换种子）。载体
-    /// 分流同 Web 双态：MD 源码态（pasteStaysLiteral 单点）标记字面
-    /// 入源（applyInlineSource 同路）；普通段标记型走 runs（Web 元素
-    /// 包裹等价：种子替换经 Marks.typingAttributes 继承标记，轮3）；
-    /// highlight/formula/hashtag 两态皆字面。link 转链接表单。
+    /// 行内斜杠命令：剥 token 后按修正选区包裹；
+    /// 无选区插入种子文并选中（打字替换种子）。
+    /// 载体统一字面标记（轮4）：bold/italic/code/
+    /// strikethrough 与 highlight/formula/hashtag
+    /// 同路落源码定界符（规格 sourcePrefix/Suffix
+    /// 单源），内文样式由 InlineDerive 派生单点
+    /// 恒涂——种子替换后标记仍在、样式同拍重涂。
+    /// 旧普通段 runs 标记路退役：种子替换靠
+    /// typingAttributes 继承，bold/italic/code
+    /// 字体 traits 丢失而 strike 独存（Revyl 复
+    /// 测），机制不统一。link 转链接表单。
     private func applyInlineSlash(_ act: String,
                                   on b: BlockState) {
         if act == "link" {
@@ -437,10 +442,6 @@ extension EditorModel {
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
         let spec = SlashCmds.spec(act)
-        // 字面包裹判据：highlight/formula 恒字面，标记型仅源码态字面
-        // （标记取规格 sourcePrefix/Suffix 单源）、普通段走 runs。
-        let literalWrap = act == "highlight"
-            || act == "formula" || pasteStaysLiteral(b)
         if l > 0 {
             pendingSelectionLength = 0
             if act == "hashtag" {
@@ -450,15 +451,12 @@ extension EditorModel {
                     .sourcePrefix ?? "#"
                 insertRun(b, at: s, run: ["text": mark])
                 pendingCaretOffset = s + l + mark.count
-            } else if literalWrap {
+            } else {
                 let pre = spec?.sourcePrefix ?? ""
                 let suf = spec?.sourceSuffix ?? ""
                 insertRun(b, at: s + l, run: ["text": suf])
                 insertRun(b, at: s, run: ["text": pre])
                 pendingCaretOffset = s + l + pre.count
-            } else {
-                markRunRange(b, start: s, len: l, key: act)
-                pendingCaretOffset = s + l
             }
         } else {
             let at = slashTokenStart
@@ -473,7 +471,7 @@ extension EditorModel {
                           run: ["text": mark + seed])
                 pendingCaretOffset = at + mark.count
                 pendingSelectionLength = seed.count
-            } else if literalWrap {
+            } else {
                 // 种子走语言包键；公式恒 x（$x$ 过数学门控即渲染）。
                 let pre = spec?.sourcePrefix ?? ""
                 let suf = spec?.sourceSuffix ?? ""
@@ -483,17 +481,11 @@ extension EditorModel {
                           run: ["text": pre + seed + suf])
                 pendingCaretOffset = at + pre.count
                 pendingSelectionLength = seed.count
-            } else {
-                let seed = Lang.t(spec?.seedKey ?? "")
-                insertRun(b, at: at,
-                          run: ["text": seed, act: true])
-                pendingCaretOffset = at
-                pendingSelectionLength = seed.count
             }
             DiagLog.shared.log(.info,
                 "EDIT slash inline seed selected "
                 + "act=\(act) len=\(pendingSelectionLength) "
-                + "src=\(literalWrap ? 1 : 0) \(b.id)")
+                + "src=1 \(b.id)")
         }
         focusBlockId = b.id
         focusCaretEnd = false

@@ -25,13 +25,12 @@
 // 默认（单块面）与游程段面饰片段（RunDecor-
 // Fragment 直继系统片段类）。
 //
-// 成形时机（与 Web 编辑器 Enter 臂同点）：涂装
-// 只在建串（reloadContent）与「非编辑态刷新」
-// 两面发生——编辑中（第一响应者）的块不刷新，
-// 键入期恒字面；回车拆块后源块 nodeVersion 变
-// 更触发整串重建、涂装同拍落位。编辑/退格的收
-// 敛同走非编辑态刷新（与 applyHighlightTint 的
-// 边界重形成口径一致）。
+// 成形时机（轮4统一）：字面派生恒涂、不分编辑
+// 态——建串与 repaint（键入同拍）皆成形，与
+// == 高亮底同口径。旧 F-2「编辑中抑制、提交
+// 点成形」退役：斜杠 #种子 打字替换 #ZZ 后
+// 渲染恒黑（Revyl 复测两轮），提交点（失焦/
+// 转移/组字提交）对账保留作兜底、常态已蓝。
 //
 // 数据面零侵入：涂装是显示层属性（自定义键
 // .momentHashtag + 前景覆写），Marks.runs(from:)
@@ -187,8 +186,7 @@ enum HashtagTagPaint {
     /// 记段相交时自动扩到段界，防半段残留。
     static func refresh(
         storage: NSTextStorage, range: NSRange,
-        baseColor: UIColor,
-        forming: Bool = true) -> Int? {
+        baseColor: UIColor) -> Int? {
         guard storage.length > 0 else { return nil }
         var scope = NSIntersectionRange(
             range, NSRange(location: 0,
@@ -209,22 +207,13 @@ enum HashtagTagPaint {
         }
         let sub = (storage.string as NSString)
             .substring(with: scope)
-        // forming = false（编辑中块，fix_run_
-        // present_residuals_20261205 F-2）：派
-        // 生集恒空——既有标记同路清除、新标记
-        // 不成形，编辑块恒字面（与本文件头
-        // HT236 口径及双态模型同规）；成形归
-        // 建串与非编辑态刷新两面。
-        let want = forming
-            ? HashtagScan.ranges(in: sub)
-                .map { NSRange(
-                    location: $0.location
-                        + scope.location,
-                    length: $0.length) }
-                .filter {
-                    eligible(storage, at: $0.location)
-                }
-            : []
+        let want = HashtagScan.ranges(in: sub)
+            .map { NSRange(
+                location: $0.location + scope.location,
+                length: $0.length) }
+            .filter {
+                eligible(storage, at: $0.location)
+            }
         let have = markedRanges(in: storage, range: scope)
         if have == want { return nil }
         storage.beginEditing()

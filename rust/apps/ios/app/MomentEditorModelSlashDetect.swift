@@ -370,25 +370,17 @@ extension EditorModel {
         // 行内套用的选区保真（17:07 增补）：包裹
         // 后选区保持罩住原文——执行体按 token 路
         // 口径把落点收在原文之后，本入口按原文
-        // 区间重投（前缀位移 = 实际插入的前缀
-        // 长：字面包裹取规格 sourcePrefix 长——
-        // 高亮 ==/公式 $/标签 # 恒字面，bold 等
-        // 标记型仅 MD 源码态字面、普通段零位移，
-        // 与 applyInlineSlash literalWrap 同判据
-        // 同源）。link 开表单不入此面。
-        let literalWrap = act == "highlight"
-            || act == "formula" || act == "hashtag"
-            || pasteStaysLiteral(sel.block)
-        let wrapPre: [String: Int] = [
-            "highlight": 2, "formula": 1,
-            "hashtag": 1, "bold": 0, "italic": 0,
-            "code": 0, "strikethrough": 0,
+        // 区间重投（前缀位移 = 规格 sourcePrefix
+        // 长，行内插入统一字面标记轮4同源）。
+        // link 开表单不入此面。
+        let wrapActs: Set<String> = [
+            "highlight", "formula", "hashtag",
+            "bold", "italic", "code",
+            "strikethrough",
         ]
-        if sel.len > 0, wrapPre[act] != nil {
-            let pre = literalWrap
-                ? (SlashCmds.spec(act)?
-                    .sourcePrefix.count ?? 0)
-                : 0
+        if sel.len > 0, wrapActs.contains(act) {
+            let pre = SlashCmds.spec(act)?
+                .sourcePrefix.count ?? 0
             pendingCaretOffset = sel.start + pre
             pendingSelectionLength = sel.len
         }

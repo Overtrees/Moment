@@ -171,14 +171,9 @@ final class RunCoordinator: NSObject,
             presentFromModel(reason: "font",
                              deliverCaret: false)
         }
-        // 失焦提交标签成形（轮3）：编辑中段标签
-        // 恒字面（F-2 抑制、didChange 清涂），失
-        // 焦是提交点——全段派生重涂成形，与单块
-        // 面 updateUIView 非编辑刷新同义。旧形态
-        // 游程面无此面且重载门签名/内容未变不重
-        // 建，斜杠 #种子 打字替换 #ZZ 后渲染恒黑
-        // （Revyl 复测）。段集未变 repaint 恒空
-        // 转（tags nil 不记行）。
+        // 失焦派生对账兜底：字面派生恒涂（轮4），
+        // 标签/行内标记键入同拍已成形，本面只补
+        // 漏（段集未变 repaint 空转不记行）。
         for seg in runMap.segments
         where seg.block.type != "codeBlock" {
             if let n = InlineDerive.repaint(
@@ -529,25 +524,16 @@ final class RunCoordinator: NSObject,
                              delta: delta)
                 parent.onChange()
                 refreshSlash(tv)
-                // 派生重涂：受影响段按当前文本重
-                // 涂高亮；标签在编辑中块恒字面
-                // （fix_run_present_residuals_
-                // 20261205 F-2，整替 121「成形
-                // 主路径」口径——didChange 在持
-                // 焦编辑面即时成形与 HT236 文件
-                // 头口径及双态模型相悖、桥景
-                // hashtag_pill_roundtrip step 2
-                // 实证）：formTags 按持焦态传
-                // ——持焦恒不形（派生集恒空、既
-                // 有标记同路清除）、非持焦的程
-                // 序化写入面照旧成形。记行只认
-                // tags 分账（fix_run_decor_
-                // todo_hashtag）：高亮单变不再
-                // 冒充 derive 行。
+                // 派生重涂：字面派生恒涂不分编辑态
+                // （轮4统一，F-2 编辑中标签抑制退
+                // 役）——行内标记内文/标签蓝/高亮
+                // 底键入同拍对账，种子替换后标记
+                // 仍在、样式即时重涂。记行只认分
+                // 账（tags/inlineMarks 各自真实变
+                // 更才记，高亮单变不冒充）。
                 let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
-                    block: block,
-                    formTags: !tv.isFirstResponder)
+                    block: block)
                 if let n = rp.tags {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
@@ -578,17 +564,9 @@ final class RunCoordinator: NSObject,
                 lastSignature = ""
             }
         }
-        // 组字提交拍（T3 覆盖面保留，主线裁定
-        // 4）：提交后对光标段再派生一遍——主拍
-        // repaint 已按 F-2 分工在持焦时抑制成
-        // 形（逐键直打恒字面），组字提交是契约
-        // 内的「提交」成形点（桥景 hashtag_
-        // pill_roundtrip step 7 锁：IME 提交后
-        // 持焦态成形 + 本记行；step 2 只禁直打
-        // 逐键成形、两步不相悖）——本拍恒成形
-        // （formTags 默认真），与单块面 Text-
-        // Coordinator 的 commit-form 面同规同
-        // 名。
+        // 组字提交拍对账兜底：字面派生恒涂（轮
+        // 4），主拍 repaint 已成形，本拍只补漏
+        // 并保留 commit-form 记行名（桥景判读）。
         if commitTransition,
            let caret = runMap.locate(
                tv.selectedRange.location),
@@ -653,13 +631,9 @@ final class RunCoordinator: NSObject,
                    prev != caret.block.id,
                    let prevSeg = runMap.segment(
                        forBlockId: prev) {
-                    // 焦点转移即提交的标签成形面（轮
-                    // 3）：编辑中段标签恒字面（F-2
-                    // 抑制），转移提交时前段派生重
-                    // 涂成形——旧形态游程内转移无
-                    // didEndEditing、亦无单块面非编
-                    // 辑刷新，#ZZ 提交后恒黑。MD
-                    // leave 记行同拍（仅 MD 段）。
+                    // 焦点转移派生对账兜底（字面派生
+                    // 恒涂、常态已成形）；MD leave
+                    // 记行同拍（仅 MD 段）。
                     if let n = InlineDerive.repaint(
                         storage: tv.textStorage,
                         range: prevSeg.range,

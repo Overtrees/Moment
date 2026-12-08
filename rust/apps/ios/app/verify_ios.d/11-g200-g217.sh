@@ -80,10 +80,10 @@ want = [
     (em, "editor.inline_seed", 0),
     (em, "editor.link_seed", 0),
     # 2026-12-08 改判：applyInlineSlash spec 收
-    # 变量单读，Lang.t(spec?.seedKey 三处（标签/
-    # 字面/标记种子）、spec(act)?.seedKey 余图文
-    # 卡一处。
-    (em, "Lang.t(spec?.seedKey", 3),
+    # 变量单读，Lang.t(spec?.seedKey 两处（标签/
+    # 字面种子，轮4统一字面后标记种子路退役）、
+    # spec(act)?.seedKey 余图文卡一处。
+    (em, "Lang.t(spec?.seedKey", 2),
     (em, "SlashCmds.spec(act)?.seedKey", 1),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
@@ -5173,10 +5173,10 @@ if census @f MomentHomeDerive.swift 'var paraPlainTexts' P 'paraPlainTexts.joine
 else
   bad "HT245-6 派生取材/tagscan 基面漂移"
 fi
-# HT245-7 IME 组字提交成形触发：组字在途旗 +提交拍涂装刷新 + commit-form
+# HT245-7 IME 组字提交成形触发（轮4改判：刷新单点 InlineDerive.repaint）：组字在途旗 +提交拍涂装刷新 + commit-form
 # 记行三件同在协调器（触发单点、非呈现层补丁）。
 if census @f MomentEditorTextCoordinator.swift 'var wasComposing' P 'EDIT hashtag commit-form' P \
-   'HashtagTagPaint.refresh' P; then
+   'InlineDerive.repaint(' P; then
   ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
 else
   bad "HT245-7 组字提交成形触发缺失/漂移"
@@ -5632,7 +5632,7 @@ if [ "$RD250OUT" = "RD250 OK" ]; then
 else
   bad "RD250 呈现单点漂移：$RD250OUT"
 fi
-echo "[251] 122 残件根治机制锁（fix_run_present_residuals_20261205：成员集自模型真值解析 / 编辑中胶囊字面分工 / 胶囊几何逐值对 Web / 待办钮段帧对中 / 拾起玻璃板层序 / 落焦意图站立消费。本组归静态段，行为判读归装机 Diag 时序对账（present split members=2、members resolve 行、编辑中 marks=0、commit-form 成形）与桥景 enter_split + hashtag_pill_roundtrip + editor_selection_crossline 复跑）"
+echo "[251] 122 残件根治机制锁（fix_run_present_residuals_20261205：成员集自模型真值解析 / 标签恒涂改判 / 胶囊几何逐值对 Web / 待办钮段帧对中 / 拾起玻璃板层序 / 落焦意图站立消费。本组归静态段，行为判读归装机 Diag 时序对账（present split members=2、members resolve 行、键入即成形 derive 行）与桥景 enter_split + hashtag_pill_roundtrip + editor_selection_crossline 复跑）"
 RD251OUT=$(python3 - <<'PYEOF'
 import sys, glob
 def rd(p):
@@ -5677,16 +5677,18 @@ need("RD251-1 slices-single-point",
 need("RD251-1 rowrow-inline-grouping-gone",
      "func flush()" not in runrow
      and "cur.append(item)" not in runrow)
-# RD251-2 成形分工（F-2）：forming/formPills
-# 开关在位、didChange 主拍按持焦态传抑制、
-# 提交拍恒成形且记行名不变（负对照：改名形
-# 零残留）。
-need("RD251-2 forming-switch",
-     "forming: Bool = true" in hashtag
-     and "formTags: Bool = true" in inline
-     and "forming: formTags" in inline)
-need("RD251-2 didchange-suppresses",
-     "formTags: !tv.isFirstResponder" in runcoord)
+# RD251-2 成形分工改判（轮4，血统 F-2 编辑
+# 中抑制致 #ZZ 恒黑）：forming/formTags 开
+# 关退役零残留（负对照）、didChange 恒涂、
+# 提交拍对账记行名不变。
+need("RD251-2 forming-switch-gone",
+     "forming: Bool" not in hashtag
+     and "formTags" not in inline
+     and "formTags" not in runcoord)
+need("RD251-2 didchange-always-forms",
+     "InlineDerive.repaint(" in runcoord
+     and "isFirstResponder)" not in runcoord.split(
+         "let rp = InlineDerive.repaint(")[1][:200])
 need("RD251-2 commit-form-kept",
      "EDIT hashtag commit-form " in runcoord
      and "commit-literal" not in appall)
@@ -6374,14 +6376,19 @@ need("RD253-20 seed-selected",
      and "pendingCaretOffset = at + mark.count"
          in slash
      and "act=link" in slash)
+# RD253-21 改判（轮4统一字面，血统：普通段
+# runs 标记种子替换丢样式）：分流判据退役
+# 零残留（负对照），选区入口前缀位移同源。
 need("RD253-21 inline-source-literal",
-     "let literalWrap" in slash
-     and "pasteStaysLiteral(b)" in slash
-     and "pasteStaysLiteral(sel.block)" in detect
-     and "sourcePrefix.count" in detect)
+     "literalWrap" not in slash
+     and "literalWrap" not in detect
+     and "pasteStaysLiteral(b)" not in slash
+     and "sourcePrefix.count" in detect
+     and "pre + seed + suf" in slash)
 need("RD253-22 inline-marker-weaken",
-     "inlineMarkerRanges" in modelmd
-     and '"**", "~~", "=="' in modelmd
+     "inlineMarkSpans" in modelmd
+     and '("**", "bold")' in modelmd
+     and '("~~", "strikethrough")' in modelmd
      and inline253.index("paintBody(m, paints: body)")
          < inline253.index(
              "paintSkeleton(m, ranges: ranges)"))
@@ -6423,6 +6430,34 @@ need("RD253-29 hashtag-commit-form-run",
      "via=endEditing" in runcoord253
      and "via=commit-other-block" in runcoord253
      and runcoord253.count("EDIT hashtag commit-form") >= 3)
+# RD253-30..33 行内残留轮4（Revyl fix2 复测：
+# Bold/Italic 种子替换无标记无样式、Code 灰
+# 底消失、Hashtag #ZZ 黑；Strike/Highlight/
+# Formula/Link 已通）：统一字面标记 + derive
+# 单点恒涂（内文样式/标签蓝），runs 种子路
+# 与 F-2 抑制退役（负对照），Diag 登记。
+diagcov253 = rd("MomentDiagCoverage.swift")
+hashtag253 = rd("MomentEditorHashtag.swift")
+need("RD253-30 inline-derive-paint",
+     "paintInlineMarks" in inline253
+     and "repaintInlineMarks" in inline253
+     and "momentInlineMark" in inline253
+     and "inlineMarkSpans" in modelmd
+     and "EDIT inline mark" in inline253
+     and '"EDIT inline mark"' in diagcov253)
+need("RD253-31 runs-seed-gone",
+     '"text": seed, act: true' not in slash
+     and "markRunRange(b, start: s" not in slash)
+need("RD253-32 hashtag-always-paint",
+     "forming: Bool" not in hashtag253
+     and "formTags" not in inline253
+     and "formed_while_typing" in rd(
+         "MomentBridgeUITestHashtag.swift")
+     and "literal_before_enter" not in rd(
+         "MomentBridgeUITestHashtag.swift"))
+need("RD253-33 block-repaint",
+     "InlineDerive.repaint(" in textcoord253
+     and "EDIT hashtag derive" in textcoord253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6430,7 +6465,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..29 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形）"
+  ok "RD253-1..33 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

@@ -427,43 +427,35 @@ extension BlockTextView {
             parent.block.text = tv.text
             parent.onChange()
             refreshSlash(tv)
-            // 组字提交成形触发（fix_hashtag_
-            // fullchain_20261204，IME 面定因见报
-            // 告）：IME 回车被组字提交消费、不达
-            // shouldChange 的拆块支（其 marked
-            // 守卫恒放行），提交后块仍为第一响应
-            // 者——既有两成形面（reloadContent
-            // 重建 / updateUIView 非编辑态刷新）
-            // 皆不覆盖此拍，标签在中文输入下恒
-            // 不成形（非 IME 回车拆块则同拍成
-            // 形，两路不对称）。本触发补齐该拍：
-            // 全量同步后对活 textStorage 做一次
-            // 涂装刷新——纯属性写（文本/runs 零
-            // 触、Marks.runs 回读不消费此二键、
-            // 数据零侵入不变）、段集未变恒空转
-            // （refresh 返回 nil、无标签提交零
-            // 记行零扰动）；组字取消同路收敛
-            // （终态文本无标签即空转）。成形发
-            // 生记行 EDIT hashtag commit-form，
-            // 与 form/tags 两面成三面判读。
-            if commitTransition,
-               parent.block.type != "codeBlock" {
+            // 字面派生重涂（轮4统一，与游程面同
+            // 点）：行内标记内文/标签蓝/高亮底键
+            // 入同拍对账恒涂——旧单块面 didChange
+            // 无 repaint，种子替换后样式/标签蓝
+            // 只等重建或组字提交拍。组字提交拍记
+            // 行名保留 commit-form（桥景判读），
+            // 直打拍记 derive；段集未变恒空转。
+            if parent.block.type != "codeBlock" {
                 let baseColor = BlockTextView
                     .baseColorUI(for: parent.block)
-                if let n = HashtagTagPaint.refresh(
+                let rp = InlineDerive.repaint(
                     storage: tv.textStorage,
-                    baseColor: baseColor) {
+                    range: NSRange(
+                        location: 0,
+                        length: tv.textStorage.length),
+                    block: parent.block)
+                if let n = rp.tags {
                     DiagLog.shared.log(.info,
-                        "EDIT hashtag commit-form "
-                        + "\(parent.block.id) n=\(n)")
+                        commitTransition
+                            ? "EDIT hashtag commit-form "
+                                + "\(parent.block.id) n=\(n)"
+                            : "EDIT hashtag derive "
+                                + "\(parent.block.id) n=\(n)")
+                }
+                if rp.changed {
                     // 输入属性按标记继承派生（Marks.
-                    // typingAttributes 单点、只在真
-                    // 成形时）：标签前景是派生涂装、
-                    // 派生式不入键入属性（防紧随标
-                    // 签段后键入染蓝），真标记（粗/
-                    // 斜/删/代码）续打恒保；未成形
-                    // 的提交不触输入属性（组字上下
-                    // 文零扰动）。
+                    // typingAttributes 单点）：派生
+                    // 涂装不入键入属性（防标签蓝续
+                    // 染），真标记续打恒保。
                     tv.typingAttributes = Marks
                         .typingAttributes(
                             in: tv.textStorage,

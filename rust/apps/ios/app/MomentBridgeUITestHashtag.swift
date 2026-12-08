@@ -92,9 +92,10 @@ enum UITestScenarioHashtag {
     static func steps() -> [UITestStep] {
         [
             UITestShared.openStep(),
-            // 步 2：聚焦首块、真输入 #标题——回车
-            // 前必须恒字面（成形时机 = 回车，非逐
-            // 字变形，用户 2026-12-04 钉死）。
+            // 步 2：聚焦首块、真输入 #标题——字面
+            // 派生恒涂（轮4改判，血统：旧 F-2 编辑
+            // 中恒字面、回车成形致 #ZZ 渲染恒黑，
+            // Revyl 复测两轮）：键入同拍即成形。
             UITestStep(
                 kind: "invoke",
                 label: "type hashtag literal") {
@@ -126,9 +127,12 @@ enum UITestScenarioHashtag {
                         block.text == "#标题",
                         "#标题", block.text))
                     out.assertions.append(a(
-                        "literal_before_enter",
-                        marks(tv).isEmpty,
-                        "no tag marks",
+                        "formed_while_typing",
+                        marks(tv) == [NSRange(
+                            location: segOffset(
+                                tv, block.id),
+                            length: 3)],
+                        "tag mark (0,3)+offset",
                         "\(marks(tv))"))
                     out.assertions.append(a(
                         "editor_seat_kept",
