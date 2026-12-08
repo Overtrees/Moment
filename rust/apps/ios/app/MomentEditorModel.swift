@@ -851,6 +851,9 @@ final class EditorModel: ObservableObject {
         get { slashSession.anchorTopY }
         set { slashSession.anchorTopY = newValue }
     }
+    /// 光标行底窗口 Y（滚动跟随判遮挡单源，
+    /// updateSlash 入口无条件喂入）。
+    @Published var caretWinBottom: CGFloat = 0
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }
         set { slashSession.anchorBottomY = newValue }

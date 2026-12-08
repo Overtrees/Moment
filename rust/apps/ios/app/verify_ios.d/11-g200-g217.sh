@@ -5905,7 +5905,8 @@ need("KB256-1 floating-bar",
      "var mdBarLayer" in menus
      and "if ui.kbVisible" in view
      and "mdBarLayer" in view
-     and "ui.kbHeight + 6" in menus
+     and "ui.kbHeight + 1" in menus
+     and ".ignoresSafeArea(.all, edges: .bottom)" in bar
      and "@Published var kbHeight" in view
      and "kbHeight = visible ? height : 0" in view)
 need("KB256-1 accessory-retired",
