@@ -1696,6 +1696,22 @@ pub(super) fn md_edit_cls(plain: &str) -> String {
     if kind == "heading" {
         let lvl = plain.trim_start().chars().take_while(|c| *c == '#').count();
         format!("md-edit-heading md-edit-h{}", lvl.clamp(1, 4))
+    } else if kind == "none" {
+        // 呈现面不复用渲染 guard：空骨架引用（> ）/空围栏
+        // （```\n\n```）分类为 None 是失焦不转预览口径，
+        // 编辑态若随之无样式，打字达 guard 阈值（引用正文
+        // ≥2 字/围栏非空）时几何中途跳变。呈现类按源码
+        // 前缀兜底（仅 cls，data-mdkind 回车判定不变）。
+        let t = plain.trim_start();
+        if t.starts_with("> [!") {
+            "md-edit-callout".to_string()
+        } else if t.starts_with('>') {
+            "md-edit-quote".to_string()
+        } else if t.starts_with("```") || t.starts_with("~~~") || t.starts_with("$$") {
+            "md-edit-code".to_string()
+        } else {
+            "md-edit-none".to_string()
+        }
     } else {
         format!("md-edit-{kind}")
     }
