@@ -150,8 +150,17 @@ await page.waitForTimeout(700);
 }
 
 // ---------- 跨 MD 渲染块选区复制 ----------
+// 改判血统（fix_selection_serialization_20261208）：旧断言
+// 锁原生 Selection.toString() 含标题渲染文——实证该序列化
+// 跨 contenteditable 宿主剪预览块（只剩锚宿主段）且产品内
+// 无消费方，用户可达的序列化面只有复制（keydown/copy 事件）
+// 与已成形选区拖放（dragstart 数据）两路。断言不弱化：改锁
+// 两路全量 + 真实拖拽形成跨预览选区后复制全量。
 await openMemo('sel-md');
 await selectAcross('sm-p1', 2, 'sm-p2', 2);
+await page.waitForTimeout(400);
+await page.evaluate(() => navigator.clipboard.writeText('SENTINEL'));
+await page.evaluate(() => document.execCommand('copy'));
 await page.waitForTimeout(400);
 {
   // 改判血统（infra 批 2026-12-08）：旧断言锁原生
@@ -169,7 +178,11 @@ await page.waitForTimeout(400);
   ok('跨渲染块选区：端点跨预览块且 range 与预览相交',
     !!sel && !sel.collapsed && sel.aBid === 'sm-p1' && sel.fBid === 'sm-p2' && intersects,
     JSON.stringify({ sel, intersects }));
+  const clip = await clipText();
+  ok('跨渲染块复制（copy 事件路）：剪贴板含前段/标题/后段选文',
+    clip === '文字\n标题段文字\n后段', JSON.stringify(clip));
 }
+await page.evaluate(() => navigator.clipboard.writeText('SENTINEL'));
 await page.keyboard.press('Control+c');
 await page.waitForTimeout(700);
 {
@@ -177,6 +190,62 @@ await page.waitForTimeout(700);
   ok('跨渲染块复制：剪贴板逐字含前段/标题/后段选文',
     clip === '文字\n标题段文字\n后段',
     JSON.stringify(clip));
+  ok('跨渲染块复制（Ctrl+C 路）：剪贴板含前段/标题/后段选文',
+    clip === '文字\n标题段文字\n后段', JSON.stringify(clip));
+}
+// 真实鼠标拖拽前段 → 预览块内释放：选区跨预览形成、复制全量
+{
+  const pts = await page.evaluate(() => {
+    const a = document.querySelector('[data-bid="sm-p1"]').getBoundingClientRect();
+    const b = document.querySelector('.md-hit').getBoundingClientRect();
+    return { x1: a.left + 30, y1: a.top + a.height / 2, x2: b.left + 60, y2: b.top + b.height / 2 };
+  });
+  await page.mouse.move(pts.x1, pts.y1);
+  await page.mouse.down();
+  await page.mouse.move((pts.x1 + pts.x2) / 2, (pts.y1 + pts.y2) / 2, { steps: 6 });
+  await page.mouse.move(pts.x2, pts.y2, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const sel = await selInfo();
+  await page.evaluate(() => navigator.clipboard.writeText('SENTINEL'));
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(700);
+  const clip = await clipText();
+  ok('真实拖拽跨预览块选区：端点分属前后段且复制含标题渲染文',
+    !!sel && !sel.collapsed && sel.aBid === 'sm-p1' && sel.fBid === 'sm-p2'
+      && clip.includes('标题段文字'),
+    JSON.stringify({ sel, clip }));
+}
+// 已成形跨预览选区拖放：dragstart 数据 plain + html 全量
+await openMemo('sel-md');
+await page.evaluate(() => {
+  window.__dragData = null;
+  // bubble 相读数：产品 dragstart 守卫臂在 root bubble 相覆写，
+  // capture 相读到的是浏览器填充的剪损原值、非落点终态数据。
+  document.addEventListener('dragstart', (e) => {
+    window.__dragData = {
+      text: e.dataTransfer.getData('text/plain'),
+      html: e.dataTransfer.getData('text/html'),
+    };
+  });
+});
+await selectAcross('sm-p1', 0, 'sm-p2', 4);
+await page.waitForTimeout(400);
+{
+  const pts = await page.evaluate(() => {
+    const a = document.querySelector('[data-bid="sm-p1"]').getBoundingClientRect();
+    return { x: a.left + 20, y: a.top + a.height / 2 };
+  });
+  await page.mouse.move(pts.x, pts.y);
+  await page.mouse.down();
+  await page.mouse.move(pts.x + 60, pts.y + 40, { steps: 8 });
+  await page.mouse.move(pts.x + 120, pts.y + 90, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const d = await page.evaluate(() => window.__dragData);
+  ok('跨预览块选区拖放：dragstart 数据含标题渲染文（plain+html）',
+    !!d && d.text === '前段文字\n标题段文字\n后段文字' && d.html.includes('标题段文字'),
+    JSON.stringify(d));
 }
 
 // ---------- 键盘退格跨段删除（用户路径） ----------

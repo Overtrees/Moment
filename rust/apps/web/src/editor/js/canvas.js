@@ -728,6 +728,23 @@
     mnNote('sel native-span edit copy-ev a=' + span.ord[0].bid + '@' + span.ord[0].off
       + ' f=' + span.ord[1].bid + '@' + span.ord[1].off + ' len=' + t.length);
   });
+  // 已成形选区的原生文本拖放（fix_selection_serialization）：
+  // 浏览器填充的 dataTransfer 走原生跨宿主序列化、跨预览
+  // 块时剪掉其渲染文——与 cut/copy 同守卫臂，跨预览块时
+  // 以 spanDragData 全量覆写 plain + html。press 武装/
+  // 卡块拖动中的 dragstart 仍归 drag.js 拦截取消（本监听
+  // 先注册、只写数据不取消，两路不冲突）；未跨预览块
+  // spanDragData 返回 null、原生数据原样放行。
+  root.addEventListener('dragstart', (e) => {
+    const span = nativeSpan();
+    if (!span || !e.dataTransfer) return;
+    const d = spanDragData(span.ord);
+    if (!d) return;
+    e.dataTransfer.setData('text/plain', d.text);
+    e.dataTransfer.setData('text/html', d.html);
+    mnNote('sel native-span dragstart a=' + span.ord[0].bid + '@' + span.ord[0].off
+      + ' f=' + span.ord[1].bid + '@' + span.ord[1].off + ' len=' + d.text.length);
+  });
 
   root.addEventListener('paste', (e) => {
     const el = editableOf(e);
