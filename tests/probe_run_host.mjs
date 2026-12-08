@@ -95,6 +95,22 @@ const readDoc = (page, title) => page.evaluate(async (t) => {
   }));
 }, title);
 
+// 探针债⑤口径改判（2026-12-08 存量4红定性）：readDoc 读
+// IDB 镜像，镜像写在 SQLite 主写之后异步收敛；固定等待
+// （500/600ms）后直读在并行争用下偶发读到旧镜像假红
+// （串行复跑实证：列表项打字一红、重跑绿）。与 Diag
+// 探针债④同机制：条件轮询等目标形态落镜像、上限 6s，
+// 超时读回现状交原断言判读。只改读取时序、断言不变。
+const readDocExpect = async (page, title, pred) => {
+  const deadline = Date.now() + 6000;
+  let doc = await readDoc(page, title);
+  while (!pred(doc) && Date.now() < deadline) {
+    await page.waitForTimeout(200);
+    doc = await readDoc(page, title);
+  }
+  return doc;
+};
+
 const readDiag = (page) => page.evaluate(() => {
   try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch { return []; }
 });
@@ -217,7 +233,7 @@ const spanState = await page.evaluate(() => {
 ok('跨段原生选区保持原生（选区本体归浏览器原生，S4）', spanState.collapsed === false && spanState.aBid === 'rh-p1' && spanState.fBid === 'rh-p2', JSON.stringify(spanState));
 await page.keyboard.type('X');
 await page.waitForTimeout(500);
-const docAfterReplace = await readDoc(page, '游程宿主篇');
+const docAfterReplace = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.length === 9 && d[0].text === '第一X #标签 存量');
 const first = docAfterReplace && docAfterReplace[0];
 ok('replaceRange 落模型：首块 = 第一X + p2 余段', !!first && first.text === '第一X #标签 存量', JSON.stringify(docAfterReplace && docAfterReplace.map((b) => b.text)));
 ok('replaceRange 后块数 11 → 9（标题与 p2 并入首块）', !!docAfterReplace && docAfterReplace.length === 9, String(docAfterReplace && docAfterReplace.length));
@@ -238,7 +254,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(200);
 await page.keyboard.press('Backspace');
 await page.waitForTimeout(500);
-const docAfterSpanDel = await readDoc(page, '游程宿主篇');
+const docAfterSpanDel = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.length === 8 && d.some((b) => b.text === '引用事项'));
 const qMerged = docAfterSpanDel && docAfterSpanDel.find((b) => b.id === 'rh-q');
 ok('跨段删除落模型：q 与 todo 合并 = 引用事项（头块型存活）', !!qMerged && qMerged.text === '引用事项', JSON.stringify(docAfterSpanDel && docAfterSpanDel.map((b) => b.text)));
 ok('跨段删除后块数 9 → 8（todo 被并入）', !!docAfterSpanDel && docAfterSpanDel.length === 8 && !docAfterSpanDel.some((b) => b.id === 'rh-todo'), String(docAfterSpanDel && docAfterSpanDel.length));
@@ -259,7 +275,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(200);
 await page.keyboard.type(' 补');
 await page.waitForTimeout(500);
-const docAfterTail = await readDoc(page, '游程宿主篇');
+const docAfterTail = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.some((b) => b.id === 'rh-p3' && b.text === '尾段 #结尾 补'));
 const p3 = docAfterTail && docAfterTail.find((b) => b.id === 'rh-p3');
 const p4a = docAfterTail && docAfterTail.find((b) => b.id === 'rh-p4');
 ok('块尾标签后续打入模型：p3 = 尾段 #结尾 补', !!p3 && p3.text === '尾段 #结尾 补', JSON.stringify(p3));
@@ -276,7 +292,7 @@ await page.evaluate(() => { window.__mnFocus('rh-p4', 4); });
 await page.waitForTimeout(200);
 await page.keyboard.type('#新签 后续');
 await page.waitForTimeout(600);
-const docAfterNbsp = await readDoc(page, '游程宿主篇');
+const docAfterNbsp = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.some((b) => b.id === 'rh-p4' && b.text === '末段文字#新签 后续'));
 const p4b = docAfterNbsp && docAfterNbsp.find((b) => b.id === 'rh-p4');
 ok('宿主内键入成蓝字标签：p4 = 末段文字#新签 后续', !!p4b && p4b.text === '末段文字#新签 后续', JSON.stringify(p4b));
 ok('全篇模型文本无 NBSP（U+00A0）', !!docAfterNbsp && docAfterNbsp.every((b) => !b.text.includes('\u00A0')), '');
@@ -286,7 +302,7 @@ await page.evaluate(() => { window.__mnFocus('rh-li2', 3); });
 await page.waitForTimeout(200);
 await page.keyboard.type('改');
 await page.waitForTimeout(500);
-const docAfterList = await readDoc(page, '游程宿主篇');
+const docAfterList = await readDocExpect(page, '游程宿主篇', (d) => { const l = d && d.find((b) => b.id === 'rh-list'); return !!l && !!l.items && l.items[1] === '列表二改'; });
 const list = docAfterList && docAfterList.find((b) => b.id === 'rh-list');
 ok('列表项打字落模型：列表二 → 列表二改', !!list && !!list.items && list.items[1] === '列表二改', JSON.stringify(list));
 
@@ -307,7 +323,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(200);
 await page.keyboard.type('Z');
 await page.waitForTimeout(500);
-const docAfterClamp = await readDoc(page, '游程宿主篇');
+const docAfterClamp = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.some((b) => b.id === 'rh-callout' && b.text === '提示Z'));
 const codeAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-code');
 const p3AfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-p3');
 const coAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-callout');
@@ -335,7 +351,7 @@ await page.evaluate(() => {
   host.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
 });
 await page.waitForTimeout(500);
-const docAfterIme = await readDoc(page, '游程宿主篇');
+const docAfterIme = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.some((b) => b.id === 'rh-p4' && b.text === '组字中间态ZZZ'));
 const p4c = docAfterIme && docAfterIme.find((b) => b.id === 'rh-p4');
 ok('组字结束重放后中间态落模型（延后≠丢弃）', !!p4c && p4c.text === '组字中间态ZZZ', JSON.stringify(p4c));
 const diag2 = await readDiagExpect(page, 'sync defer composing');
@@ -359,7 +375,7 @@ await page.evaluate(() => {
   p3.closest('[contenteditable]').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
 });
 await page.waitForTimeout(500);
-const docAfterPaste = await readDoc(page, '游程宿主篇');
+const docAfterPaste = await readDocExpect(page, '游程宿主篇', (d) => !!d && d.length === 5 && d.some((b) => b.id === 'rh-p3' && b.text === '尾段 贴中间态ZZZ'));
 const p3Pasted = docAfterPaste && docAfterPaste.find((b) => b.id === 'rh-p3');
 ok('跨段粘贴落模型：p3 = 尾段 贴中间态ZZZ', !!p3Pasted && p3Pasted.text === '尾段 贴中间态ZZZ', JSON.stringify(docAfterPaste && docAfterPaste.map((b) => b.text)));
 ok('跨段粘贴后块数 7 → 5（空段与 p4 被消费）', !!docAfterPaste && docAfterPaste.length === 5 && !docAfterPaste.some((b) => b.id === 'rh-pe') && !docAfterPaste.some((b) => b.id === 'rh-p4'), String(docAfterPaste && docAfterPaste.length));

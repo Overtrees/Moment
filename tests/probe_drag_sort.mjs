@@ -267,7 +267,7 @@ dsA.forEach((s, i) => { if (s.lifted) lastLiftA = i; });
 const afterA = lastLiftA >= 0 ? dsA.slice(lastLiftA + 1).find((s) => !s.lifted && s.top !== 0) : null;
 ok('拖A 落位帧差 ≤2px', lastLiftA >= 0 && !!afterA && Math.abs(dsA[lastLiftA].top - afterA.top) <= 2,
   lastLiftA >= 0 && afterA ? `lift=${dsA[lastLiftA].top.toFixed(1)} post=${afterA.top.toFixed(1)}` : `samples=${dsA.length} lastLift=${lastLiftA}`);
-const mA = await readMemo(page, '双栏混排');
+const mA = await settle(() => readMemo(page, '双栏混排'), (v) => eq(v?.ids, expA)); // 探针债⑤：镜像收敛轮询，断言不变
 ok('拖A 后落盘序', eq(mA.ids, expA), mA.ids.join(','));
 // Diag 落盘为 1s 节流合并写（批10 T-F）：落位后 900ms 固定
 // 等再读会落在节流窗内假红，改轮询等目标行落盘（200ms 步
@@ -282,7 +282,7 @@ ok('Diag 有 move block tc02', diagA.includes('move block tc02'));
 // 拖 B：tc05（图片，左栏末）跨栏拖到 tc07 之后
 const expB = moved(expA, 'tc05', 'tc07');
 ok('拖B 执行', await mouseDrag(page, 'tc05', 'tc07', 'bottom'));
-const mB = await readMemo(page, '双栏混排');
+const mB = await settle(() => readMemo(page, '双栏混排'), (v) => eq(v?.ids, expB));
 ok('拖B 后落盘序', eq(mB.ids, expB), mB.ids.join(','));
 const domB = await domUnits(page);
 ok('拖B 后 DOM 全序 == 落盘序', eq(domB.all, mB.ids), domB.all.join(','));
@@ -311,7 +311,7 @@ await page.$eval('.editor-fab.right', (e) => {
 await page.waitForSelector('.editor-menu-panel', { timeout: 8000 });
 await page.$eval('.editor-column-mode-toggle', (e) => e.click());
 await page.waitForTimeout(900);
-const mT = await readMemo(page, '双栏混排');
+const mT = await settle(() => readMemo(page, '双栏混排'), (v) => !!v?.layout);
 ok('开双栏后 layout 锚存在', !!mT.layout, JSON.stringify(mT.layout).slice(0, 80));
 const leftCount = mT.layout ? mT.layout.left.length : -1;
 const domT = await domUnits(page);
@@ -326,7 +326,7 @@ await page.waitForTimeout(300);
 // 拖 C：右栏首块拖到左栏 tc01 之后
 const rightFirst = domT.right[0];
 ok('拖C 执行', await mouseDrag(page, rightFirst, 'tc01', 'bottom'));
-const mC = await readMemo(page, '双栏混排');
+const mC = await settle(() => readMemo(page, '双栏混排'), (v) => !!v?.layout && v.layout.left.length === leftCount && v.layout.left.includes(rightFirst));
 ok('拖C 后 layout 左栏块数保持', mC.layout && mC.layout.left.length === leftCount, `left=${mC.layout?.left.length} want ${leftCount}`);
 const domC = await domUnits(page);
 ok('拖C 后 DOM 左栏 == layout.left', mC.layout && eq(domC.left, mC.layout.left), domC.left.join(','));

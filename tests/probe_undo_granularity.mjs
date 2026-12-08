@@ -54,6 +54,22 @@ const readDoc = (page, title) => page.evaluate(async (t) => {
   return m.doc.map((b) => ({ type: b.type, text: textOf(b) }));
 }, title);
 
+// 探针债⑤口径改判（2026-12-08 存量4红定性）：readDoc 读
+// IDB 镜像，镜像在 SQLite 主写后异步收敛（导航杀镜像写
+// 时靠冷启对账收敛）；固定等待后直读偶发旧镜像假红
+// （串行复跑实证：⑤读到 start- 而重开文本 start-tail
+// 完整，真值未丢）。条件轮询等目标形态、上限 6s，超时
+// 读回现状交原断言判读。只改读取时序、断言不变。
+const readDocExpect = async (page, title, pred) => {
+  const deadline = Date.now() + 6000;
+  let doc = await readDoc(page, title);
+  while (!pred(doc) && Date.now() < deadline) {
+    await page.waitForTimeout(200);
+    doc = await readDoc(page, title);
+  }
+  return doc;
+};
+
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
@@ -221,7 +237,7 @@ await page.keyboard.press('Control+y');
 await page.waitForTimeout(600);
 txtG = await blockText('pug-1');
 ok('② Ctrl+Y 逐步重做退格爆发（abcdef）', txtG === 'abcdef', JSON.stringify(txtG));
-const docG = await readDoc(page, '撤销探针粒度');
+const docG = await readDocExpect(page, '撤销探针粒度', (d) => !!d && d.map((x) => x.text).join('') === 'abcdef');
 ok('① 撤销/重做后持久副本与界面一致（abcdef）', !!docG && docG.map((b) => b.text).join('') === 'abcdef', JSON.stringify(docG));
 
 // ---------- ⑤：换篇兜底 ----------
@@ -233,7 +249,7 @@ await page.keyboard.type('tail', { delay: 20 });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.waitForTimeout(800);
-const docT = await readDoc(page, '撤销探针换篇');
+const docT = await readDocExpect(page, '撤销探针换篇', (d) => !!d && d.map((x) => x.text).join('') === 'start-tail');
 ok('⑤ 立即离开后持久副本含尾巴文本（start-tail）', !!docT && docT.map((b) => b.text).join('') === 'start-tail', JSON.stringify(docT));
 await openMemo('pu-t');
 const txtT = await blockText('put-1');
