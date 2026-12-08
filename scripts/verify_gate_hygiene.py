@@ -45,6 +45,11 @@ RESIDUE_REGISTRY = [
     ("mn-splash-edge", ["rust/apps/web/src", "rust/apps/web/styles",
                         "rust/apps/web/index.html"]),
     ("install_error_kind", ["rust/apps/web/src"]),
+    # 诊断浮点去除（2026-12-08）：错误徽章通道改失败 toast，
+    # errbadge/eb-badge 在 Web 源码/样式/语言包零残留。
+    ("errbadge", ["rust/apps/web/src", "rust/apps/web/styles",
+                  "rust/apps/web/lang"]),
+    ("eb-badge", ["rust/apps/web/src", "rust/apps/web/styles"]),
 ]
 
 

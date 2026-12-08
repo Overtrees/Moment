@@ -2575,7 +2575,7 @@ pub(super) async fn handle_media_files(
     for file in &files {
         let name = file.name();
         let mime = file.type_();
-        // 失败经错误徽章提示（原版 addWarn 口径，审计 E-3）：
+        // 失败经失败 toast 提示（failtoast，审计 E-3）：
         // 本路径三路（换图/画廊/斜杠媒体）产物均为图片块，
         // 非图片文件整批只提示一次（原版卡片路径以首个文件
         // 判定、画廊逐个过滤后无有效图时提示，合并为此口径）。
@@ -2594,7 +2594,7 @@ pub(super) async fn handle_media_files(
             continue;
         }
         let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
-            crate::errbadge::add_warn(&crate::i18n::t("attach.read_failed"), None);
+            crate::failtoast::notice_warn(&crate::i18n::t("attach.read_failed"), None);
             diag::log("EDIT", &format!("media read err: {name}"));
             continue;
         };
@@ -2616,7 +2616,7 @@ pub(super) async fn handle_media_files(
                 continue;
             }
             Err(crate::attach::StoreErr::Put(e)) => {
-                crate::errbadge::add_warn(
+                crate::failtoast::notice_warn(
                     &crate::i18n::t("attach.card_save_failed"),
                     Some(&format!("{e:?}")),
                 );
@@ -2640,10 +2640,10 @@ pub(super) async fn handle_media_files(
         fids.push(fid);
     }
     if rejected_non_image {
-        crate::errbadge::add_warn(&crate::i18n::t("attach.image_only"), None);
+        crate::failtoast::notice_warn(&crate::i18n::t("attach.image_only"), None);
     }
     if rejected_too_large {
-        crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
+        crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
     }
     if fids.is_empty() {
         diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
@@ -2829,20 +2829,20 @@ async fn attach_one(
     let name = file.name();
     let mime = file.type_();
     // 超大预检（fix1）：File.size 先判、免整读入内存；
-    // 拒绝不插块、errbadge 提示（同失败支用户面）。
+    // 拒绝不插块、失败 toast 提示（同失败支用户面）。
     if crate::attach::is_too_large(file.size() as usize) {
-        crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
+        crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
         diag::log_warn(
             "EDIT",
             &format!("attach too large rejected: {name} {}B", file.size() as u64),
         );
         return;
     }
-    // 失败经错误徽章提示（原版 addWarn 口径，审计 E-3）：
+    // 失败经失败 toast 提示（failtoast，审计 E-3）：
     // 读/写任一失败都不插块（原版为插入后回滚移除，用户
     // 可见终态一致——无块 + 一条 warn）。
     let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
-        crate::errbadge::add_warn(&crate::i18n::t("attach.save_failed"), None);
+        crate::failtoast::notice_warn(&crate::i18n::t("attach.save_failed"), None);
         diag::log("EDIT", &format!("attach read err: {name}"));
         return;
     };
@@ -2861,11 +2861,11 @@ async fn attach_one(
     {
         Ok(stored) => stored.fid().to_string(),
         Err(crate::attach::StoreErr::TooLarge) => {
-            crate::errbadge::add_warn(&crate::i18n::t("attach.too_large"), None);
+            crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
             return;
         }
         Err(crate::attach::StoreErr::Put(e)) => {
-            crate::errbadge::add_warn(
+            crate::failtoast::notice_warn(
                 &crate::i18n::t("attach.save_failed"),
                 Some(&format!("{e:?}")),
             );

@@ -537,7 +537,7 @@ enum DiagCoverage {
                        "settings.diaglog"],
             probes: [],
             anchors: ["DIAG autodel", "DIAGPERF",
-                      "ERRBADGE", "DIAG export",
+                      "FAILTOAST", "DIAG export",
                       "DIAG store legacy purge"],
             readout: ["settings.diag#todayCount",
                       "settings.diag#archiveCount",

@@ -281,8 +281,9 @@ pub fn Editor(
 
     let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen } = hooks::use_menu_signals();
 
-    // 编辑页失败提示走错误徽章通道（原版 MynoteErrors.
-    // addWarn，审计 E-1）：失败投 errbadge、不走 toast。
+    // 编辑页失败提示走失败 toast 通道（failtoast，
+    // 用户 2026-12-08 裁定去除原错误徽章浮点）：失败
+    // 投瞬时 toast、本通道只留成功提示。
     // 成功提示仅保留导出 MD/HTML 两处 toast（用户
     // 2026-11-24 裁定：属比原版增强的调优——iOS 下载
     // 反馈近乎不可见，予以保留；附件成功不弹，块插入
@@ -810,7 +811,7 @@ pub fn Editor(
                 // key = seq（非文案）：同文案重触发也重挂（审计
                 // G1）；形态与备份页同规格全宽条（审计 G2）。
                 // 现仅导出 MD/HTML 成功 toast 走此通道，
-                // 失败一律 errbadge（E-1）。
+                // 失败一律 failtoast。
                 div { key: "{ed_status_seq}", class: "backup-toast",
                     if ed_status_kind == "info" {
                         span { class: "backup-toast-spinner" }

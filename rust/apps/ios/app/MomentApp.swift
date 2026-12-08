@@ -1,7 +1,7 @@
 // Moment 原生入口：SwiftUI + moment-ffi（Rust Core）。
 // 本文件只留根分流与共享小件：Clock（ISO8601 共享
 // formatter）、ShareSheet、@main MomentApp（安全模式
-// RescueView / 正常 ListView 分流、开屏层、ErrBadge、
+// RescueView / 正常 ListView 分流、开屏层、FailToast、
 // 看门狗浮条、scenePhase 生命周期收口）。列表/编辑器/
 // 斜杠/双栏等功能面均已拆至 MomentHome*/MomentEditor*
 // 等独立文件（上帝文件拆分 B1–B17 后形态）。
@@ -157,8 +157,8 @@ struct MomentApp: App {
                 } else {
                     ListView(library: library)
                 }
-                // 错误徽章挂根（G8）：全应用可见。
-                ErrBadgeOverlay()
+                // 失败 toast 挂根（原徽章层 G8 位置）：全应用可见。
+                FailToastOverlay()
                 // 开屏层（fix_splash_flash_sequence）：
                 // 单承载——开屏是根层级内的一层、随
                 // 根首帧同帧在位（无呈现接缝）；挂载

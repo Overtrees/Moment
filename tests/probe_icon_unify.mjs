@@ -155,14 +155,12 @@ async function run(scheme, tag) {
   const gal1 = await page.evaluate(() => { const els = document.querySelectorAll('.gallery-empty-icon'); const el = els[1]; if (!el) return null; const r = el.getBoundingClientRect(); return { key: 'gal1', w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, svg: !!el.querySelector('svg'), emoji: /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/u.test(el.textContent || '') }; });
   if (gal1) results[tag + ':gal1'] = gal1;
   await page.screenshot({ path: `/tmp/icon-${tag}-editor.png`, fullPage: true });
-  // 错误徽章
+  // 失败 toast（全局错误投递，failtoast）
   await page.evaluate(() => { window.dispatchEvent(new ErrorEvent('error', { message: 'icon-probe-error', filename: 'probe.js', lineno: 7 })); });
-  await page.waitForSelector('.eb-badge', { timeout: 8000 }).catch(() => {});
-  if (await page.locator('.eb-badge').count()) {
-    await page.click('.eb-badge');
-    await page.waitForSelector('.eb-entry-icon', { timeout: 8000 }).catch(() => {});
-    results[tag + ':ebIcon'] = await measure(page, 'ebIcon', '.eb-entry-icon');
-    await page.screenshot({ path: `/tmp/icon-${tag}-errbadge.png` });
+  await page.waitForSelector('.fail-toast', { timeout: 8000 }).catch(() => {});
+  if (await page.locator('.fail-toast').count()) {
+    results[tag + ':failToastIcon'] = await measure(page, 'failToastIcon', '.fail-toast .backup-toast-icon');
+    await page.screenshot({ path: `/tmp/icon-${tag}-failtoast.png` });
   }
   // 加载失败空状态（warning 图标）与空库空状态（file-text 图标）：
   // 走 probe_empty_states 既有 setMemosJson 手法，最后执行（毁夹具库）。

@@ -6,7 +6,7 @@
 //  ② 插入与打字保存并发：附件与新字同落盘，重载双在。
 //  ③ 并发插入中杀页：重开收敛后引用⊆字节、字节⊆引用
 //     （孤儿回收）、manifest 声明⊆字节（无悬空声明）。
-//  ④ 定删回收 delete 失败注入：errbadge 用户面出现
+//  ④ 定删回收 delete 失败注入：失败 toast 用户面出现
 //     （此前静默吞），字节残留可由下次对账回收（不假
 //     报已删）。
 // 机制序（屏障不作废保序笔/同键不合并）由 core
@@ -241,16 +241,16 @@ try {
   await page.locator('.recycle-action-btn.purge').click();
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
   await page.locator('.backup-modal .backup-btn.danger-solid').click();
-  const badge = await page.waitForFunction(
-    () => !!document.querySelector('.eb-badge'),
+  const toast = await page.waitForFunction(
+    () => !!document.querySelector('.fail-toast'),
     null, { timeout: 10000, polling: 200 }).then(() => true).catch(() => false);
-  ok('④ delete 失败投 errbadge（不静默吞）', badge);
-  if (badge) {
-    await page.click('.eb-badge');
-    await page.waitForSelector('.eb-entry-msg', { timeout: 5000 }).catch(() => {});
-    const msgs = await page.evaluate(() =>
-      [...document.querySelectorAll('.eb-entry-msg')].map((e) => e.textContent.trim()));
-    ok('④ 徽标文案=保存失败口径', msgs.some((m) => m.includes('保存失败')), msgs.join(' | '));
+  ok('④ delete 失败投失败 toast（不静默吞）', toast);
+  if (toast) {
+    const msg = await page.evaluate(() =>
+      document.querySelector('.fail-toast')?.textContent.trim() || '');
+    ok('④ toast 文案=保存失败口径', msg.includes('保存失败'), msg);
+    ok('④ 无诊断浮点残留（.eb-badge 不在 DOM）',
+      await page.evaluate(() => !document.querySelector('.eb-badge')));
   }
   await page.waitForTimeout(800);
   {

@@ -280,7 +280,7 @@ extension EditorModel {
             } else {
                 DiagLog.shared.log(.error,
                     "单篇导出 pdf 失败")
-                ErrBadge.shared.addError(Lang.t("errbadge.pdf_failed"))
+                FailToast.shared.showError(Lang.t("failtoast.pdf_failed"))
             }
             completion(url)
         }

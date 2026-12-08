@@ -262,8 +262,8 @@ extension ListView {
                     contentsOf: url) else {
                 DiagLog.shared.log(.error,
                     "多选导出 pdf 失败 name=\(name)")
-                ErrBadge.shared.addError(
-                    Lang.t("errbadge.pdf_failed"))
+                FailToast.shared.showError(
+                    Lang.t("failtoast.pdf_failed"))
                 return
             }
             finishMultiExport(
@@ -310,8 +310,8 @@ extension ListView {
                     DiagLog.shared.log(.error,
                         "多选导出 pdf 逐篇失败 "
                         + "name=\(names[index])（整包中止）")
-                    ErrBadge.shared.addError(
-                        Lang.t("errbadge.pdf_failed"))
+                    FailToast.shared.showError(
+                        Lang.t("failtoast.pdf_failed"))
                     return
                 }
                 collected.append(

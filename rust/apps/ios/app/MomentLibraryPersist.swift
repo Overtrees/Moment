@@ -153,8 +153,8 @@ extension Library {
         else {
             DiagLog.shared.log(.error,
                 "保存失败（序列化）id=\(it.id)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.save_serialize"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.save_serialize"))
             notice = Lang.t("notice.save_serialize")
             rollbackToPersisted(id: it.id)
             return
@@ -162,8 +162,8 @@ extension Library {
         guard let lib else {
             DiagLog.shared.log(.error,
                 "保存失败（库未打开）id=\(it.id)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.save_db_closed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.save_db_closed"))
             notice = Lang.t("notice.save_db_closed")
             rollbackToPersisted(id: it.id)
             return
@@ -173,8 +173,8 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "保存失败（写入）id=\(it.id): \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.save_write"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.save_write"),
                 detail: "\(error)")
             notice = Lang.t("notice.save_write")
             rollbackToPersisted(id: it.id)
@@ -493,8 +493,8 @@ extension Library {
         guard let lib else {
             DiagLog.shared.log(.error,
                 "附件写入失败（库未打开）id=\(id)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.attach_db_closed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_db_closed"))
             return false
         }
         do {
@@ -515,8 +515,8 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "附件写入失败 id=\(id): \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.attach_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_failed"),
                 detail: "\(error)")
             return false
         }
@@ -526,8 +526,8 @@ extension Library {
     /// 新增入口（选图/选片/文件/粘贴/图库/背
     /// 景/换图）恒经本口——策略单源 core::attach
     /// 经 FFI storeAttachment 执行：超大拒绝
-    /// （>12MiB，errbadge attach.too_large 与
-    /// Web 同键同式）、内容去重（同 hash/size/
+    /// （>12MiB，attach.too_large 与 Web 同
+    /// 键同式）、内容去重（同 hash/size/
     /// name/type 回读复核复用既有 fid）、新存登
     /// 记指纹。回实际 fid（复用时为既有 fid，
     /// 调用方以此成块）；失败/拒绝回 nil 且不
@@ -540,8 +540,8 @@ extension Library {
         guard let lib else {
             DiagLog.shared.log(.error,
                 "附件写入失败（库未打开）")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.attach_db_closed"))
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_db_closed"))
             return nil
         }
         let newId = "att-" + UUID().uuidString
@@ -555,7 +555,7 @@ extension Library {
                     "ATTACH too large rejected: "
                     + "\(name) \(data.count)B "
                     + "> 12MiB cap")
-                ErrBadge.shared.addWarn(
+                FailToast.shared.showWarn(
                     Lang.t("attach.too_large"))
                 return nil
             }
@@ -576,8 +576,8 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "附件写入失败: \(error)")
-            ErrBadge.shared.addError(
-                Lang.t("errbadge.attach_failed"),
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_failed"),
                 detail: "\(error)")
             return nil
         }

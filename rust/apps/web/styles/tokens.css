@@ -84,7 +84,6 @@
   --color-danger: #E0433A;
   --color-danger-bright: #ff3b30;
   --color-danger-dark: #ff453a;
-  --color-danger-light: #ff6b6b;
   --color-warning: #ff9500;
   --color-success: #34c759;
   --color-purple: #af52de;
@@ -135,10 +134,7 @@
   --fill-danger-20: rgba(255, 69, 58, 0.20);
   --fill-danger-24: rgba(224, 67, 58, 0.24);
   --fill-danger-35: rgba(255, 59, 48, 0.35);
-  --surface-overlay: rgba(30, 30, 34, 0.92);
   --color-editor-bg: #DAE3F0;
-  --color-panel-muted: #eee;
-  --color-stack-text: #666;
 
   /* 字体与字号 */
   --font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;

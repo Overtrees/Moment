@@ -673,18 +673,18 @@ fn seq_finish(ticket: &moment_core::SaveTicket) {
     });
 }
 
-/// 保存失败用户面（G3）：实际落盘失败投 errbadge（既有
-/// 徽章通道+样式变量、无内联，文案复用双端同键
-/// errbadge.save_write）+ Diag 决策行。只读/阻断姿态
-/// 的拒写不经此（常驻横幅已是用户面，防徽章刷屏）；
+/// 保存失败用户面（G3）：实际落盘失败投失败 toast
+/// （failtoast 通道，文案复用双端同键
+/// failtoast.save_write）+ Diag 决策行。只读/阻断姿态
+/// 的拒写不经此（常驻横幅已是用户面，防 toast 刷屏）；
 /// save_all 失败调用方已有 toast，亦不经此。
 fn report_save_failure(what: &str, err: &JsValue) {
     crate::diag::log(
         "SAVE",
         &format!("save failed user-notified what={what} err={err:?}"),
     );
-    crate::errbadge::add_warn(
-        &crate::i18n::t("errbadge.save_write"),
+    crate::failtoast::notice_warn(
+        &crate::i18n::t("failtoast.save_write"),
         Some(&format!("{err:?}")),
     );
 }
@@ -1064,8 +1064,8 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
     // 落地；与同 id delete 的终态由提交序决定。等待即
     // 真实落地，Superseded 不可能发生（机制保证，防御
     // 支按失败收口不撒谎）。失败用户面归调用方既有
-    // attach.*_save_failed 徽标（文案行为锁在位），本
-    // 门面只记 Diag 决策行不重复投徽标。
+    // attach.*_save_failed toast（文案行为锁在位），本
+    // 门面只记 Diag 决策行不重复投 toast。
     let Turn::Run(ticket) =
         seq_acquire(&format!("attach:{id}"), SeqKind::Ordered).await
     else {
@@ -1101,7 +1101,7 @@ pub async fn attachment_ids() -> Vec<String> {
 /// 笔 FIFO：提交在导入屏障前即在替换前落地（不误删
 /// 导入字节），与同 id put 的终态由提交序决定。失败
 /// 此前被调用方 `let _ =` 静默吞（字节残留无用户
-/// 面），现同四整表面口径投 errbadge.save_write。
+/// 面），现同四整表面口径投 failtoast.save_write。
 pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -3523,7 +3523,7 @@ mod sqlite {
                                 // 地只放大快照陈旧窗口（期间导入
                                 // 屏障先行则删到导入字节）；直写
                                 // 与复核同拍收口。用户面同理不投
-                                // 徽标——失败记账下次冷启重试。
+                                // toast——失败记账下次冷启重试。
                                 crate::idb::delete_attachments(&byte_ids)
                                     .await
                                     .map_err(|e| {

@@ -836,7 +836,7 @@ enum UITestScenarioMediaConvergence {
 // (name,字节) 去重复用既有 fid、异名同字节各
 // 存、超 12MiB 拒绝回 nil 且不入店。驱动经
 // Library.storeAttachment 产品入口同体，用户
-// 面徽章呈现不在证据面。
+// 面失败 toast 呈现不在证据面。
 enum UITestScenarioAttachStore {
     static func steps() -> [UITestStep] {
         [

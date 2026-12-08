@@ -581,7 +581,7 @@ final class ImageLoader: ObservableObject {
             if img == nil {
                 // 同文去重（G7/G8）：列表滚动可批
                 // 量失败，改投 logErrorOnce 只留首
-                // 行、不进徽章防冲掉真错误。
+                // 行、不进失败 toast 防冲掉真错误。
                 DiagLog.shared.logErrorOnce(
                     failNote + (isSvg ? " fmt=svg" : ""))
             }

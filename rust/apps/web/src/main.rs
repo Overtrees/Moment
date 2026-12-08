@@ -10,7 +10,7 @@ mod blocks;
 mod diag;
 mod dualwatch;
 mod editor;
-mod errbadge;
+mod failtoast;
 mod icons;
 mod idb;
 mod i18n;
@@ -3781,8 +3781,8 @@ fn App() -> Element {
         // 横幅，其 z-index:3900 被困在父上下文内，编辑页正文
         // 遂盖在横幅之上呈透明叠字（其他页内容与横幅同在
         // .page-current 内、3900 正常居上，故唯独编辑页
-        // 异常）。横幅是应用级常驻浮层，与 toast/错误徽章
-        // 同挂根层；开屏层 z 5900 仍盖其上，开屏期不显形。
+        // 异常）。横幅是应用级常驻浮层，与 toast 同挂根
+        // 层；开屏层 z 5900 仍盖其上，开屏期不显形。
         // 只读横幅（常驻底部）：来源两支文案分流——
         // occupied = 占用页只读打开（B-5 续项：成因
         // 是另一标签在用、数据为最近保存副本，接管
@@ -4015,10 +4015,10 @@ fn App() -> Element {
                 }
             }
         }
-        // 错误徽章（原版 error-boundary 浮层，审计 E-1）：全
-        // 局浮层挂 App 根、与页面同级，有条目才渲染（见
-        // errbadge.rs）。
-        errbadge::ErrorBadge {}
+        // 失败 toast（failtoast，用户 2026-12-08 裁定去
+        // 除原错误徽章浮点）：全局浮层挂 App 根、与页面
+        // 同级，有条目才渲染、约 4 秒自动消失。
+        failtoast::FailToastOverlay {}
     }
 }
 

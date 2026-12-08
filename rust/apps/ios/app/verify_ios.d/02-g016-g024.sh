@@ -1085,13 +1085,15 @@ then
 else
   bad "J20-10/16/17 P1 双端对齐全套缺失（见上明细）"
 fi
-# J20-11 徽章面板（F28/F29/F31）：宽 320 固定、标题 dangerLight、条目图标 14；旧 min(320 收缩与
-# maxHeight 280 写死零残留。（取段沿革：拆分 B4 改指 $DIAG。）
-EB=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if census @e EB "$EB" 'frame(width: 320)' P 'T.dangerLight' P 'frame(maxHeight: 360)' P 'maxHeight: 280' A; then
-  ok "J20-11 徽章面板宽/限高/标题色在位"
+# J20-11 改判（2026-12-08 FailToast 整替徽章面板 F28/F29/F31）：面板/浮点退役，锁底部条形态——
+# 全宽条（左右 16 + 底 16、overlayCard Radius.panel 档）、ERROR dangerLight / WARN warning 图标色、
+# allowsHitTesting(false) 纯反馈不拦截命中；旧面板宽 320 / 限高 360 零残留。（取段 $DIAG 不变。）
+FT20=$(awk '/^struct FailToastOverlay/,/^final class DiagLog/' "$DIAG")
+if census @e FT20 "$FT20" 'T.dangerLight' P 'T.warning' P 'overlayCard(radius: Radius.panel)' PF \
+   'allowsHitTesting(false)' PF '.padding(.bottom, 16)' PF 'frame(width: 320)' AF 'frame(maxHeight: 360)' AF; then
+  ok "J20-11 FailToast 底部条形态（底16/panel档/双色图标/不拦截命中，旧面板零残留）"
 else
-  bad "J20-11 徽章面板形态缺失"
+  bad "J20-11 FailToast 底部条形态缺失或旧面板回潮"
 fi
 # J20-12 列表文起点（M09）：em 公式在位、旧统一spacing 8 的非任务支已改判。
 # 改判（impl_dt_layout_resilience）：标记框宽由定值 18 改同源量 markerW = 1.125em（baseSize
@@ -1291,22 +1293,26 @@ if census @e CBK "$CBK" 'private var isBilibili' P 'if !isMusic, isBilibili' P \
 else
   bad "K22-8 F10 B 站副标题抑制仍缺 URL 分支"
 fi
-# K22-9 F5：ErrBadge 条目带 detail、时间改完整 locale 串（类段内旧 HH:mm:ss 格式串零残留）、detail
-# 行数上限与面板堆栈块在位。（取段沿革：拆分 B4 两段改指 $DIAG。）原 loc 判据退场——Web loc
-# 字段在原生恒空、loc 零残留改由 [235] DG235-4 负对照守。）
-EBK=$(awk '/^final class ErrBadge/,/^struct ErrBadgeOverlay/' "$DIAG")
-EBO=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if census @e EBK "$EBK" 'var detail: String' P 'f.dateStyle = .medium' P 'dateFormat = "HH:mm:ss"' A \
-   'kind == "WARN" ? 4 : 8' P @e EBO "$EBO" 'e.detail.isEmpty' P 'e.message.prefix(120)' P; then
-  ok "K22-9 F5 徽章条目 detail + 完整时间 + 堆栈块"
+# K22-9 改判（2026-12-08 FailToast 整替徽章 F5）：条目列表/完整时间/面板堆栈块退役——单条最新
+# （@Published item 单值、新投递覆盖、entries/panelOpen 零残留）、detail 去向改 Diag FAILTOAST 行
+# （kind/msg/detail= 全记、行数上限 WARN 4 / ERROR 8 沿原口径）、约 4s 自动消失（新投递 cancel
+# 旧计时 + asyncAfter .now()+4 + seq 复核防误清新条）。（取段 $DIAG 不变；loc 零残留仍由
+# [235] DG235-4 负对照守。）
+FTK=$(awk '/^final class FailToast/,/^struct FailToastOverlay/' "$DIAG")
+FTO=$(awk '/^struct FailToastOverlay/,/^final class DiagLog/' "$DIAG")
+if census @e FTK "$FTK" '@Published var item: Item?' PF 'entries' A 'panelOpen' A \
+   'kind == "WARN" ? 4 : 8' P 'FAILTOAST show' PF 'detail=' PF 'dismissWork?.cancel()' PF \
+   'deadline: .now() + 4' PF 'self.item?.seq == mySeq' PF @e FTO "$FTO" 'if let item = toast.item' PF; then
+  ok "K22-9 FailToast 单条最新 + detail 入 FAILTOAST Diag（cap 4/8）+ 4s 自动消失"
 else
-  bad "K22-9 F5 徽章条目信息量未补齐"
+  bad "K22-9 FailToast 单条/detail/自动消失机制未补齐"
 fi
-# K22-10 F6 销账（I3 已修、本批复核）：面板标题与清除钮走 errbadge 语言键。
-if census @e EBO "$EBO" 'errbadge.title_error' P 'errbadge.clear' P; then
-  ok "K22-10 F6 徽章面板文案语言键（销账复核）"
+# K22-10 改判（2026-12-08 FailToast 整替徽章 F6）：面板标题/清除钮与 errbadge.* 键退役删除；
+# toast 文案由投递点 Lang.t("failtoast.*") 供给、呈现层只渲染 item.message 零硬编码。
+if census @e FTO "$FTO" 'Text(item.message)' PF 'errbadge.' AF @f "$LIBALL" 'Lang.t("failtoast.' PF; then
+  ok "K22-10 FailToast 文案走 failtoast 语言键（呈现层零硬编码、errbadge 键退役）"
 else
-  bad "K22-10 F6 徽章面板文案回潮硬编码"
+  bad "K22-10 FailToast 文案回潮硬编码或 errbadge 键残留"
 fi
 # K22-11 F11：IP 兜底城名过英转中表——表本体 A6
 # 下沉 core weather::city_to_cn（60 条，抽核首尾

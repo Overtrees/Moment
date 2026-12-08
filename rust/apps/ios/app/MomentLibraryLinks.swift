@@ -205,8 +205,8 @@ extension Library {
             searchHitsVersion = memosVersion
             DiagLog.shared.log(.error,
                 "搜索失败（库未打开）")
-            ErrBadge.shared.addWarn(
-                Lang.t("errbadge.search_failed"))
+            FailToast.shared.showWarn(
+                Lang.t("failtoast.search_failed"))
             return
         }
         do {
@@ -238,8 +238,8 @@ extension Library {
             searchHitsVersion = memosVersion
             DiagLog.shared.log(.error,
                 "搜索失败: \(error)")
-            ErrBadge.shared.addWarn(
-                Lang.t("errbadge.search_failed"),
+            FailToast.shared.showWarn(
+                Lang.t("failtoast.search_failed"),
                 detail: "\(error)")
         }
     }

@@ -829,9 +829,11 @@ echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + 
 # GS100-1 迁出单点 + 原文件零残留：四类型定落位改判（2026-12-07 SZ216）：diagFiltered
 # 迁MomentDiagView.swift（呈现面），该腿改指 $DIAGVIEW。义与段内锚符号在 $SRC 恒零、在 $DIAG
 # 恒恰一（回迁或复制第二份皆红）。
-if census @f "$SRC" 'enum Fmt' =0 'final class DiagLog' =0 'struct FlowLayout' =0 'final class ErrBadge' =0 \
+# 改判（2026-12-08 FailToast 整替徽章）：落位类型 ErrBadge 改 FailToast（$SRC 零 / $DIAG 恰一），
+# ErrBadge 字面在 $DIAG 零残留锁退役。
+if census @f "$SRC" 'enum Fmt' =0 'final class DiagLog' =0 'struct FlowLayout' =0 'final class FailToast' =0 \
    'func diagFiltered' =0 @f "$DIAG" 'enum Fmt' =1 'final class DiagLog' =1 'struct FlowLayout' =1 \
-   'final class ErrBadge' =1 @f "$DIAGVIEW" 'func diagFiltered' =1; then
+   'final class FailToast' =1 'ErrBadge' A @f "$DIAGVIEW" 'func diagFiltered' =1; then
   ok "GS100-1 诊断管线单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS100-1 拆分落位漂移（SRC DiagLog 定义=$(grep -c 'final class DiagLog' "$SRC") DIAG=$(grep -c 'final class DiagLog' "$DIAG")）"
@@ -1393,8 +1395,10 @@ for fn in sorted(glob.glob("*.swift")):
 # （feat_recycle_bin：新文件 MomentRecycleBin
 # （effectiveWeight 对 .bold 恒等、两态恒
 # 粗），本批是构造单源判读，两判不悖；
-if residue != 18:
-    problems.append(f"residue census {residue} != 18")
+# 改判（2026-12-08 FailToast 整替徽章）：面板 detail 等宽 .font(.system(size: f9,
+# design: .monospaced)) 随面板退役，残留普查 18→17，白名单形态口径不变。
+if residue != 17:
+    problems.append(f"residue census {residue} != 17")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""

@@ -126,15 +126,18 @@ try {
   ok('K3 超时在写面 60s + 余量内落地', !!timeoutLine && Date.now() - tKill < 80000, `elapsed=${Date.now() - tKill}ms`);
   ok('K3 整桥拆除记账（bridge teardown）', lines.slice(off).some((l) => l.includes('bridge teardown: rpc timeout cmd=save_memo')),
     lines.slice(off).filter((l) => l.includes('teardown')).join(' | '));
-  // G3 保存失败用户面：失败笔投 errbadge 徽章（DOM 可见），
-  // 不再只有 Diag。徽章类名见 errbadge.rs .eb-* 段。
+  // G3 保存失败用户面：失败笔投失败 toast（DOM 可见），
+  // 不再只有 Diag。类名 .fail-toast 见 failtoast.rs。
   lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('save failed user-notified')), 15000, 'save failed user-notified');
   ok('K3 保存失败已通知用户（Diag user-notified 决策行）',
     lines.slice(off).some((l) => l.includes('save failed user-notified')),
     lines.slice(off).filter((l) => l.includes('save failed')).join(' | '));
-  const badgeVisible = await page.evaluate(() =>
-    !!document.querySelector('.eb-badge'));
-  ok('K3 errbadge 徽章 DOM 可见（用户面）', badgeVisible);
+  const toastVisible = await page.waitForFunction(
+    () => !!document.querySelector('.fail-toast'),
+    null, { timeout: 5000, polling: 150 }).then(() => true).catch(() => false);
+  ok('K3 失败 toast DOM 可见（用户面）', toastVisible);
+  ok('K3 无诊断浮点残留（.eb-badge 不在 DOM）',
+    await page.evaluate(() => !document.querySelector('.eb-badge')));
 
   // K4：再键入 → 存活检查重建桥 + re-init 门 + 保存成功。
   off = (await readDiag(page)).length;

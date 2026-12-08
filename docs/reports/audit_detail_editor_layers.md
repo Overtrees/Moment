@@ -4,7 +4,7 @@
 
 
 审计时间：2026-11-26。只读审计，未改任何已有文件。
-Web 真值来源：`rust/apps/web/styles/{tokens,base,editor,panels}.css`、`rust/apps/web/src/editor/layers.rs`、`rust/apps/web/src/editor/render.rs`（SlashPanel）、`rust/apps/web/src/icons.rs`、`rust/apps/web/src/errbadge.rs`。
+Web 真值来源：`rust/apps/web/styles/{tokens,base,editor,panels}.css`、`rust/apps/web/src/editor/layers.rs`、`rust/apps/web/src/editor/render.rs`（SlashPanel）、`rust/apps/web/src/icons.rs`、`rust/apps/web/src/failtoast.rs`（原 errbadge.rs，2026-12-08 诊断浮点去除改名）。
 原生现行：`rust/apps/ios/app/MomentApp.swift`（下称 Swift 文件，行号以审计时为准）。
 口径：等价是底线、原生更优才用原生形态；Web 字重 650 在 SwiftUI 无对应字阶，原生一律以 semibold（600）近似，此系统性近似只在首现处标注，不逐行重复计差。
 分类：缺陷待修（附严重度：中/小/微）/ 系统等价更优 / 已定案偏离 / 一致。

@@ -2,7 +2,7 @@
 // 纯搬移零行为变更；拆分总图见 docs/reports/
 // plan_godfile_split.md）。Fmt（时间格式化）+
 // 诊断数据与日志（DiagLevel/DiagEntry/DiagArchive/
-// ErrBadge/ErrBadgeOverlay/DiagLog）
+// FailToast/FailToastOverlay/DiagLog）
 // + FlowLayout（横向流式布局原语）整段迁出。
 import Foundation
 import SwiftUI
@@ -136,105 +136,94 @@ struct DiagArchive: Codable, Identifiable {
     var lines: [String] { entries.map { $0.line } }
 }
 
-/// 错误徽章（Web errbadge 移植，用户 2026-11-26 裁
-/// 定）：编辑页失败的常驻可见通道——内存数组上限
-/// 20、不落盘、应用重启即清（Web 同口径）；每次投
-/// 递以 Diag ERRBADGE 行记结果侧总量。kind: ERROR
-/// 红底优先呈现，WARN 黄底。
-final class ErrBadge: ObservableObject {
-    static let shared = ErrBadge()
-    struct Entry: Identifiable {
-        let id = UUID()
+/// 失败 toast（用户 2026-12-08 裁定）：原错误徽章
+/// （原 Web 移植的橙色浮点 + 计数 + 面板）
+/// 彻底去除——常驻浮点对用户是噪音，失败改瞬时
+/// 底部条呈现：只留最新一条、新失败覆盖旧条、
+/// 约 4 秒自动消失、不累积不计数无面板。Diag 保
+/// 留：每次投递以 FAILTOAST 行记 kind/消息/detail
+/// （detail 原面板堆栈块的去向，排查证据不丢）。
+final class FailToast: ObservableObject {
+    static let shared = FailToast()
+    struct Item: Equatable {
+        /// 投递序号：同文重复失败也重置消失计时与
+        /// 进场动画（动画值绑序号而非文案）。
+        var seq: Int
         var kind: String  // "ERROR" / "WARN"
         var message: String
-        // 位置字段已删（audit_diag_web_remnants_
-        // 20261204）：Web loc 仅全局错误钩来源有，
-        // 原生无全局错误钩、该字段自批 K F5 移植
-        // 起恒空、面板条件永假——Web 形态死字段，
-        // 按尾巴清零删除（K22-9 同笔改判）。
-        /// 底层错误文本（Web stack 的平台等价物）：
-        /// 投递点手握 error 时传入，面板以堆栈块呈
-        /// 现；无则空、面板不显（批 K F5）。
-        var detail: String
-        var time: String
     }
-    @Published var entries: [Entry] = []
-    @Published var panelOpen = false
-    var hasError: Bool {
-        entries.contains { $0.kind == "ERROR" }
+    @Published var item: Item?
+    private var seq = 0
+    private var dismissWork: DispatchWorkItem?
+    func showError(_ message: String,
+                   detail: String? = nil) {
+        show(kind: "ERROR", message: message,
+             detail: detail)
     }
-    /// 条目时间（Web toLocaleString 同口径：完整
-    /// locale 日期时间串、随 app 内语言；批 K F5，
-    /// 此前仅 HH:mm:ss）。
-    private static var stamp: String {
-        let f = DateFormatter()
-        f.locale = Fmt.locale
-        f.dateStyle = .medium
-        f.timeStyle = .medium
-        return f.string(from: Date())
-    }
-    func addError(_ message: String,
+    func showWarn(_ message: String,
                   detail: String? = nil) {
-        add(kind: "ERROR", message: message,
-            detail: detail)
+        show(kind: "WARN", message: message,
+             detail: detail)
     }
-    func addWarn(_ message: String,
-                 detail: String? = nil) {
-        add(kind: "WARN", message: message,
-            detail: detail)
-    }
-    private func add(kind: String, message: String,
-                     detail: String?) {
+    private func show(kind: String, message: String,
+                      detail: String?) {
         // 线程收口（audit_perf_data_20261130
-        // F5）：entries 是 @Published、直改必须在
-        // 主线程；备份导出/导入改后台执行后其失
-        // 败收口经本面投递，桥线程等既有后台调用
-        // 面同理——离主线程一律跳回主线程再落
-        // （主队列 FIFO 保投递序；徽章呈现时机不
-        // 在任何契约内）。
+        // F5）：item 是 @Published、直改必须在主
+        // 线程；备份导出/导入后台失败收口经本面
+        // 投递，桥线程等既有后台调用面同理——离
+        // 主线程一律跳回主线程再落（主队列 FIFO
+        // 保投递序；toast 呈现时机不在任何契约
+        // 内）。
         guard Thread.isMainThread else {
             DispatchQueue.main.async {
-                self.add(kind: kind, message: message,
-                         detail: detail)
+                self.show(kind: kind, message: message,
+                          detail: detail)
             }
             return
         }
-        // detail 行数上限（Web 口径：add_warn 取
-        // 前 4 行、全局 add_error 前 8 行；原生
-        // ERROR 为操作失败投递、按 8 行收）。
+        // detail 行数上限（沿原徽章口径：WARN 前
+        // 4 行、ERROR 前 8 行）；呈现面已无面板，
+        // detail 只入 Diag FAILTOAST 行、多行以
+        // 「 / 」并成一行防污染日志行结构。
         let cap = kind == "WARN" ? 4 : 8
         let det = (detail ?? "")
             .split(separator: "\n",
                    omittingEmptySubsequences: false)
             .prefix(cap)
-            .joined(separator: "\n")
-        entries.append(Entry(
-            kind: kind, message: message,
-            detail: det, time: Self.stamp))
-        if entries.count > 20 {
-            entries.removeFirst(entries.count - 20)
-        }
+            .joined(separator: " / ")
+        seq += 1
+        let mySeq = seq
+        item = Item(seq: mySeq, kind: kind,
+                    message: message)
         DiagLog.shared.log(.info,
-            "ERRBADGE add \(kind) total=\(entries.count)")
-    }
-    func clear() {
-        let n = entries.count
-        entries.removeAll()
-        panelOpen = false
-        DiagLog.shared.log(.info, "ERRBADGE clear \(n)")
+            "FAILTOAST show \(kind) msg=\(message)"
+            + (det.isEmpty ? "" : " detail=\(det)"))
+        // 自动消失约 4 秒：新投递取消旧计时并重
+        // 计（只留最新一条的计时口径）；序号复核
+        // 防已取消的旧工单误清新条。
+        dismissWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.item?.seq == mySeq
+            else { return }
+            self.item = nil
+            self.dismissWork = nil
+        }
+        dismissWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 4, execute: work)
     }
 }
 
-/// 错误徽章呈现层（G8 上提）：原挂 EditorView 仅编辑
-/// 页可见，现抽为独立视图挂应用根 ZStack——对位 Web
-/// 徽章挂 App 根，首页/编辑页/设置族之上全可见（系
-/// 统 sheet 盖其上，与 Web 模态层级口径可接受）。
-/// 定位口径原样：右下 right 16、bottom = safe + 64、
-/// 36×36 radius 18、ERROR 红底/仅 WARN 黄底、「!」
-/// 12/700 + 计数 10/600；面板宽 min(320, 屏宽-32)、
-/// 内容上限 280，头行标题 + 清除钮、条目倒序。
-struct ErrBadgeOverlay: View {
-    @ObservedObject private var badge = ErrBadge.shared
+/// 失败 toast 呈现层：挂应用根 ZStack（原徽章层
+/// 位置）——首页/编辑页/设置族之上全可见（系统
+/// sheet 盖其上，与撤销 toast 层级口径可接受）。
+/// 形态与撤销 toast 同族（C-A1 全宽条）：左右
+/// 16、底 16（根 ZStack 底即 safe 底）、radius
+/// 28 overlay 档、padding 14/16、gap 10、图标
+/// 19、文字 14；图标色 ERROR dangerLight / WARN
+/// warning。纯反馈不带动作钮、整层不拦截命中。
+struct FailToastOverlay: View {
+    @ObservedObject private var toast = FailToast.shared
     @EnvironmentObject private var langStore: LangStore
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：根 ZStack 同宿面，与 ListView
@@ -244,175 +233,49 @@ struct ErrBadgeOverlay: View {
     private var f14: CGFloat {
         FontFactory.scaledSize(14, style: .body)
     }
-    private var f10: CGFloat {
-        FontFactory.scaledSize(10, style: .caption2)
-    }
-    private var f9: CGFloat {
-        FontFactory.scaledSize(9, style: .caption2)
-    }
-    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
-    private var f11: CGFloat {
-        FontFactory.scaledSize(11, style: .caption2)
-    }
-    private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption1)
-    }
-    private var f13: CGFloat {
-        FontFactory.scaledSize(13, style: .footnote)
+    private var f19: CGFloat {
+        FontFactory.scaledSize(19, style: .title3)
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .trailing, spacing: 8) {
-                    if badge.panelOpen
-                        && !badge.entries.isEmpty {
-                        // 面板宽固定 320（Web .eb-panel
-                        // 口径，J2-F28；不再随屏宽收缩）。
-                        panel
-                            .frame(width: 320)
-                            .transition(.opacity)
-                    }
-                    if !badge.entries.isEmpty {
-                        Button {
-                            badge.panelOpen.toggle()
-                            if badge.panelOpen {
-                                DiagLog.shared.log(.trace,
-                                    "ERRBADGE panel open "
-                                    + "total=\(badge.entries.count)")
-                            }
-                        } label: {
-                            HStack(spacing: 2) {
-                                Text("!")
-                                    .font(FontFactory.font(size: f12, weight: .bold))
-                                Text(badge.entries.count > 99
-                                    ? "99+"
-                                    : "\(badge.entries.count)")
-                                    .font(FontFactory.font(
-                                        size: f10,
-                                        weight: .bold))
-                            }
-                            .foregroundStyle(T.onAccent)
-                            // 韧性（impl_dt_layout_resilience）：
-                            // 计数文案随字号缩放，定尺寸 36 圆
-                            // 在大字号下文案溢出圆面——改最小
-                            // 尺寸 + 横内距的胶囊形态，默认档
-                            // 逐值不变（内容宽 + 内距 ≤ 36 时
-                            // 恒 36×36、Capsule 即原 18 圆角）。
-                            .padding(.horizontal, 7)
-                            .frame(minWidth: 36, minHeight: 36)
-                            .background(
-                                badge.hasError
-                                    ? T.dangerBright
-                                    : T.warning,
-                                in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .transition(.opacity)
-                    }
+        Group {
+            if let item = toast.item {
+                HStack(spacing: 10) {
+                    Image(systemName:
+                        item.kind == "ERROR"
+                            ? Icons.xmarkOctagonFill
+                            : Icons.exclamationmarkTriangleFill)
+                        .font(FontFactory.font(size: f19, weight: .regular))
+                        .foregroundStyle(
+                            item.kind == "ERROR"
+                                ? T.dangerLight
+                                : T.warning)
+                    Text(item.message)
+                        .font(FontFactory.font(size: f14, weight: .regular))
+                        .foregroundStyle(T.textMain)
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
                 }
-                .padding(.trailing, 16)
-                .padding(.bottom,
-                         geo.safeAreaInsets.bottom + 64)
-                .animation(.easeInOut(duration: 0.2),
-                           value: badge.entries.count)
-                .animation(.easeInOut(duration: 0.2),
-                           value: badge.panelOpen)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .overlayCard(radius: Radius.panel)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .bottom)
+                // 进出场与撤销 toast 同口径：弹簧
+                // 上滑 + 淡入；动画作用域只挂本子
+                // 树（fix_delete_crash 教训：不驱
+                // 动根 ZStack 其余子树的 diff）。
+                .transition(.move(edge: .bottom)
+                    .combined(with: .opacity))
             }
         }
-        .allowsHitTesting(!badge.entries.isEmpty)
-    }
-
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(badge.hasError
-                     ? Lang.t("errbadge.title_error")
-                     : Lang.t("errbadge.title_warn"))
-                    .font(FontFactory.font(size: f13, weight: .bold))
-                    // ERROR 标题色 = --color-danger-
-                    // light（J2-F29）；徽章底与条目图标
-                    // 仍用 dangerBright，不随此改。
-                    .foregroundStyle(badge.hasError
-                        ? T.dangerLight : T.warning)
-                Spacer()
-                Button(Lang.t("errbadge.clear")) {
-                    badge.clear()
-                }
-                    .font(FontFactory.font(size: f11, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    // 清除钮命中形（Web .eb-clear 口
-                    // 径，J2-F30）：padding 2/6、radius
-                    // 6、透明底。
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .contentShape(RoundedRectangle(
-                        cornerRadius: 6))
-            }
-            .padding(.bottom, 10)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(
-                        Array(badge.entries.reversed())
-                    ) { e in
-                        HStack(alignment: .top, spacing: 6) {
-                            Image(systemName:
-                                e.kind == "ERROR"
-                                    ? Icons.xmarkOctagonFill
-                                    : Icons.exclamationmarkTriangleFill)
-                                .font(FontFactory.font(size: f14, weight: .regular))
-                                .foregroundStyle(
-                                    e.kind == "ERROR"
-                                        ? T.dangerBright
-                                        : T.warning)
-                            VStack(alignment: .leading,
-                                   spacing: 3) {
-                                // 消息截 120 字（Web
-                                // eb-entry-msg 同口径）。
-                                Text(String(
-                                    e.message.prefix(120)))
-                                    .font(FontFactory.font(size: f12, weight: .bold))
-                                    .foregroundStyle(
-                                        T.textMain)
-                                // meta 行（Web eb-
-                                // entry-meta 的原生
-                                // 形态）：完整时间串单
-                                // 项（loc 字段已删——
-                                // 见 Entry 注）。
-                                Text(e.time)
-                                .font(FontFactory.font(size: f10, weight: .regular))
-                                .foregroundStyle(
-                                    T.textSecondary)
-                                // 堆栈块（Web eb-entry-
-                                // stack：9 号等宽、次级
-                                // 色、行高 1.4；批 K F5）。
-                                if !e.detail.isEmpty {
-                                    Text(e.detail)
-                                        .font(.system(
-                                            size: f9,
-                                            design: .monospaced))
-                                        .foregroundStyle(
-                                            T.textSecondary)
-                                        .lineSpacing(f9 * 0.4)
-                                        .padding(.top, 1)
-                                }
-                            }
-                        }
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(T.borderSoft)
-                                .frame(height: 0.5)
-                        }
-                    }
-                }
-            }
-            // 滚动区弹性占余高（J2-F28）：面板本体限
-            // 高 360、整体内滚，不再写死 280。
-        }
-        .padding(14)
-        .frame(maxHeight: 360)
-        .overlayCard(radius: Radius.panelS)
+        .animation(.spring(response: 0.28,
+                           dampingFraction: 0.86),
+                   value: toast.item?.seq ?? 0)
+        .allowsHitTesting(false)
     }
 }
 

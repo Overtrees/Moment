@@ -842,7 +842,7 @@ struct EditorView: View {
                         "ATTACH too large rejected: "
                         + "\(url.lastPathComponent) "
                         + "\(fileSize)B > 12MiB cap")
-                    ErrBadge.shared.addWarn(
+                    FailToast.shared.showWarn(
                         Lang.t("attach.too_large"))
                     return
                 }
@@ -882,7 +882,6 @@ struct EditorView: View {
     // 媒体块分组；有查询 = 拼音/关键词/中文过滤平铺；
     // 无匹配出提示行。点选即执行（Editor 作用域）。
     /// 卡片浮层菜单呈现层（Web CardMenuLayer 口径）：
-    /// 错误徽章层（Web .eb-badge/.eb-panel 口径）：
     /// 贴卡下 8px、放不下上翻、宽 216、高按项数（有
     /// 编辑 114 / 无 64）；点遮罩关闭（并退出可能残
     /// 留的卡编辑态，Web 口径）。独立成段避免 EditorView

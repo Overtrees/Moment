@@ -158,8 +158,8 @@ enum T {
     /// 亮危险色（Web --color-danger-bright #FF3B30）。
     static var dangerBright: Color { dyn(0xFF3B30, 0xFF453A) }
     /// 浅危险色（Web --color-danger-light #FF6B6B，
-    /// tokens.css:79 明暗同值）：徽章面板 ERROR 标
-    /// 题专用，与 dangerBright 分工（J2-F29）。
+    /// tokens.css:79 明暗同值）：失败 toast ERROR
+    /// 图标专用，与 dangerBright 分工（J2-F29 沿革）。
     static var dangerLight: Color { dyn(0xFF6B6B, 0xFF6B6B) }
     /// 紫（Web --color-purple #AF52DE，tokens.css:82
     /// 明暗同值）：菜单背景行 palette 图标专用

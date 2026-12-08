@@ -1518,8 +1518,20 @@ check_bar("#mn-swupd（外壳更新条）", html, r"#mn-swupd", "LR")
 check_bar(".backup-toast（应用 toast）", base, r"\.backup-toast", "LR")
 check_bar(".storage-readonly-banner（只读横幅）", panels, r"\.storage-readonly-banner", "LR")
 check_bar(".gesture-hint（手势提示条）", panels, r"\.gesture-hint", "LR")
-check_bar(".eb-badge（错误徽章）", base, r"\.eb-badge", "R")
-check_bar(".eb-panel（错误面板）", base, r"\.eb-panel", "R")
+# 诊断浮点/面板已去除（用户 2026-12-08 裁定，失败改瞬时
+# toast）：.eb-* 规则零残留；.fail-toast 几何全复用
+# .backup-toast（上行已锁两侧公式），本规则仅抬层级 9999。
+if re.search(r"\.eb-", base):
+    print("✗ 浮动面安全区锁违反：.eb-* 诊断浮点样式残留（应已随浮点去除删除）")
+    fail = True
+else:
+    print("✓ 浮动面安全区锁：.eb-* 诊断浮点样式零残留")
+r = rule(base, r"\.fail-toast")
+if r is None or "z-index:9999" not in r:
+    print("✗ 浮动面安全区锁违反：.fail-toast 层级规则缺失（应 z-index:9999，几何复用 .backup-toast）")
+    fail = True
+else:
+    print("✓ 浮动面安全区锁：.fail-toast 层级 9999 在位（几何复用 .backup-toast）")
 check_bar(".diag-export-btn（诊断导出钮）", panels, r"\.diag-export-btn", "R")
 
 r = rule(panels, r"\.storage-blocked")
@@ -1905,7 +1917,8 @@ for name, t in (("tokens.css", (web/"styles/tokens.css").read_text(encoding="utf
         bad(f"{name} 字重令牌定义集 {d} != 登记集 {sorted(TOKENS.items())}")
 def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([^;}\s"]+(?:\([^)]*\))?)', t)))
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
-REG = {"styles/base.css": {B: 18, N: 2}, "styles/editor.css": {B: 31},
+# base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 31},
        "styles/panels.css": {B: 14, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 1}}
@@ -1975,7 +1988,6 @@ ceil = {
     "src/blocks.rs": 11,
     "src/editor/layers.rs": 3,
     "src/editor/render.rs": 3,  # 2->3 双态合流批：MdApplyBar 动态 left/top（与 slash-panel 同类运行时几何）
-    "src/errbadge.rs": 2,
     "src/icons.rs": 1,
     "src/list.rs": 13,
     "src/main.rs": 11,
@@ -2690,8 +2702,9 @@ PYEOF
 # 启动层线旁证核实：U4 注释所记 --text-secondary
 # #68686d「实算 4.97:1」系 2026-11-28 根底加深
 # （#DAE3F0）前实算；加深后同公式复算 4.28:1、box
-# §48 定值三方同值）；.eb-panel 作用域内重定义
-# :root 压回旧值 + 面板作用域压回双负对照）。
+# §48 定值三方同值）；原错误面板作用域面已随诊断浮点
+# 去除消解（用户 2026-12-08 裁定），本节改锁面板样式
+# 与其专属令牌零残留。
 echo "§49 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01）"
 gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -2710,20 +2723,19 @@ def tokval(seg, name):
     m = re.search(re.escape(name) + r"\s*:\s*([^;]+);", seg)
     return norm(m.group(1)) if m else None
 # 令牌登记表（AA 依据：#626267 压根底 #DAE3F0 为 4.69:1 ≥ AA，旧 #68686d 仅 4.28；
-# 深 #98989d 压根底 7.31；--color-stack-text 全局 #666 勿改，消费面由 .eb-panel 覆盖）
+# 深 #98989d 压根底 7.31）
 REG49 = {("light", "--text-secondary"): "#626267", ("dark", "--text-secondary"): "#98989d",
-         ("light", "--md-text-muted"): "#626267", ("light", "--color-stack-text"): "#666"}
+         ("light", "--md-text-muted"): "#626267"}
 got49 = {(s, n): tokval(light_tok if s == "light" else dark_tok, n) for s, n in REG49}
 if got49 != REG49: bad(f"次级文字令牌集 {got49} != 登记集 {REG49}")
 if tokval(light_tok, "--md-text-muted") != tokval(light_tok, "--text-secondary"):
     bad("浅色 --md-text-muted 应与 --text-secondary 同值（浅色次级灰全局单值）")
 base = strip_css((web / "styles" / "base.css").read_text(encoding="utf-8"))
-m = re.search(r"\.eb-panel\s*\{([^}]*)\}", base)
-eb = norm(m.group(1)) if m else ""
-if "--text-secondary:#98989d" not in eb:
-    bad(".eb-panel 作用域 --text-secondary:#98989d 缺失（恒深底面板按深色值消费；浅色全局值压之仅 2.45:1）")
-if "--color-stack-text:#aeaeb2" not in eb:
-    bad(".eb-panel 作用域 --color-stack-text:#aeaeb2 缺失（全局 #666 压面板仅 2.36/2.96:1）")
+if re.search(r"\.eb-", base):
+    bad(".eb-* 诊断浮点/面板样式残留（应已随浮点去除删除）")
+for dead in ("--surface-overlay:", "--color-panel-muted:", "--color-stack-text:"):
+    if dead in tok:
+        bad(f"面板专属死令牌残留: {dead}（消费面已随浮点去除消解）")
 panels = strip_css((web / "styles" / "panels.css").read_text(encoding="utf-8"))
 m = re.search(r"\.settings-footer\s*\{([^}]*)\}", panels)
 if m is None or "opacity" in norm(m.group(1)):
@@ -2733,7 +2745,7 @@ m = re.search(r"\.slash-section-heading\s*\{([^}]*)\}", editor)
 if m is None or "opacity" in norm(m.group(1)):
     bad(".slash-section-heading 不得带 opacity 稀释（0.8 稀释实效浅 3.76 / 深 4.41 跌 AA）")
 if not fail:
-    print("✓ §49 次级文字 AA：--text-secondary 浅 #626267（与 md-muted/§48 三方同值）+ 深 #98989d 不动 + .eb-panel 作用域双值 + 两处 opacity 稀释退役")
+    print("✓ §49 次级文字 AA：--text-secondary 浅 #626267（与 md-muted/§48 三方同值）+ 深 #98989d 不动 + 面板样式/死令牌零残留 + 两处 opacity 稀释退役")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -5088,7 +5100,7 @@ PYEOF
 # 世代语义单源 core::save_gen（转移测试锁行为），Web 门面六
 # 写面必须全经 seq_acquire 排队（memo/manifest 普通键、
 # full/import 屏障、附件 put/delete 保序笔），保存失败必须
-# 投 errbadge 用户面（put 归调用方 attach.*_save_failed 文
+# 投失败 toast 用户面（put 归调用方 attach.*_save_failed 文
 # 案锁、delete 归门面 save_write）。任一写面绕队列直写即旧
 # 竞速回潮（旧笔覆盖新笔/导入后旧会话复活/附件导入后复
 # 活或误删）。行为证据：cargo save_gen 12 测 +
@@ -5110,7 +5122,7 @@ for needle in ('seq_acquire(&key, SeqKind::Normal)',
                'SeqKind::Ordered',
                'report_save_failure("memo_delta"',
                'report_save_failure("attach_delete"',
-               'errbadge.save_write',
+               'failtoast.save_write',
                'savegen coalesce', 'savegen invalidate'):
     if needle not in persist:
         bad(f"persist 缺 {needle}")
@@ -5127,7 +5139,7 @@ else:
         if needle not in text:
             bad(f"save_gen 转移测试缺 {needle}")
 if not fail:
-    print("✓ §88 六写面经世代队列、失败投 errbadge、core 转移测试在位")
+    print("✓ §88 六写面经世代队列、失败投失败 toast、core 转移测试在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
