@@ -398,7 +398,9 @@ struct MdBlockView: View {
                                     size: baseSize),
                                 block: block,
                                 library: library,
-                                editor: editor)
+                                editor: editor,
+                                done: (item["checked"]
+                                    as? Bool) == true)
                             ForEach(Array(
                                 (item["sub"] as? [Any] ?? [])
                                     .enumerated()),

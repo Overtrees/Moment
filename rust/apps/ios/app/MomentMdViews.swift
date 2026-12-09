@@ -757,6 +757,10 @@ struct MdSegsView: View {
     /// 源区间挂点按面（点之落 TeX 区间进编辑
     /// 态）；nil = 纯呈现（脚注体等无交互面）。
     var editor: EditorModel? = nil
+    /// MD 任务项完成态（fix_ios_todo_done_
+    /// 20261209）：已勾选文字删除线+muted，
+    /// 与真型 todo applyDoneStyle 同单点。
+    var done: Bool = false
     @Environment(\.wikiTap) private var wikiTap
     @Environment(\.openURL) private var openURL
     // 行内公式就绪交付已下沉承载（Coordinator
@@ -794,9 +798,7 @@ struct MdSegsView: View {
                         displayBlockId: block.id,
                         mathRebuild: MdRender.hasInlineMath(
                             g.segs)
-                            ? { MdRender.attributed(
-                                g.segs, base: base,
-                                block: block) }
+                            ? { buildGroupAttr(g.segs) }
                             : nil,
                         onOpenURL: { url in
                             if url.scheme == "wiki" {
@@ -902,8 +904,10 @@ struct MdSegsView: View {
     /// 经 MdRender.attributed、口径一致。
     private func buildGroupAttr(_ segs: [Any])
         -> NSAttributedString {
-        let attr = MdRender.attributed(
-            segs, base: base, block: block)
+        let attr = NSMutableAttributedString(
+            attributedString: MdRender.attributed(
+                segs, base: base, block: block))
+        InlineDerive.applyDoneStyle(attr, done: done)
         logBuildIfMath(segs, attr: attr)
         return attr
     }

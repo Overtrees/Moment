@@ -5525,6 +5525,7 @@ modelblocks = rd("MomentEditorModelBlocks.swift")
 modelslash = rd("MomentEditorModelSlash.swift")
 modelcards = rd("MomentEditorModelCards.swift")
 tokens = rd("MomentTokens.swift")
+marks = rd("MomentMarks.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 entersplit = rd("MomentBridgeUITestEnterSplit.swift")
 mddual = rd("MomentBridgeUITestMdDualState.swift")
@@ -5590,11 +5591,13 @@ need("RD250-2 factory-oldform-gone",
      and ") -> NSTextLayoutFragment? {"
      not in hashtag)
 # RD250-3 done 灰派生单点：doneTextUI 消费方
-# 恰一处 = Inline 派生点（与删除线同函数同
-# 拍）；呈现面无第二写色点（负对照）。
+# 恰两处 = Inline 派生点（与删除线同函数同
+# 拍）+ Marks 键入属性覆写（fix_ios_todo_
+# done_20261209 改判）；呈现面无第三写色点。
 need("RD250-3 done-single-consumer",
-     appall.count("doneTextUI") == 2
+     appall.count("doneTextUI") == 3
      and "doneTextUI" in inline
+     and "doneTextUI" in marks
      and "doneTextUI" in tokens)
 need("RD250-3 done-with-strike",
      "applyDoneStyle" in inline
@@ -6552,6 +6555,18 @@ need("RD253-39 panel129-freeze",
      and "slotW * 4 + 18" in menus253
      and "slashAnchorTopY = caretLineTop" in slashdetect253
      and ".offset(y: -1.5)" in diagview253)
+# RD253-40 待办完成态双面达位（2026-12-09
+# 用户裁定打勾=删除线+muted）：真型建串/
+# repaint 收尾/键入属性三面同覆写，MD 预览
+# 任务项经 MdSegsView done 同单点涂装。
+mdviews253b = rd("MomentMdViews.swift")
+need("RD253-40 todo-done-style",
+     "applyDoneStyle(m, block: block)" in inline253
+     and "applyDoneStyle(storage, done: true" in inline253
+     and "doneOverlay" in marks253
+     and "T.doneTextUI" in marks253
+     and "applyDoneStyle(attr, done: done)" in mdviews253b
+     and 'done: (item["checked"]' in mdviews253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6559,7 +6574,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..39 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..40 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
