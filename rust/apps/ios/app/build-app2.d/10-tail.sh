@@ -76,6 +76,11 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a" \
   "$OUT/stub.o" "$OUT/bridge_scenarios_restore.o" "$OUT/bridge_uitest_slash.o" "$OUT/bridge_uitest_entersplit.o" "$OUT/bridge_uitest_mddualstate.o" "$OUT/bridge_uitest_mddualstatecycles.o" "$OUT/bridge_uitest_mathsteps.o" "$OUT/bridge_uitest_settingsroutes.o" "$OUT/bridge_uitest_tapmatrix.o" "$OUT/bridge_uitest_coverbucket.o" "$OUT/editor_seatnav.o" "$OUT/editor_transitionhost.o" "$OUT/nav_swipeback.o" "$OUT/bridge_uitest_bg.o" "$OUT/bridge_uitest_bgsheet.o" "$OUT/bridge_uitest_title.o" "$OUT/memo_background.o" "$OUT/bridge_pairing.o" "$OUT/bridge_uitest_homeactions.o" "$OUT/bridge_uitest_undotail.o" "$OUT/editortext_coordinator.o" "$OUT/md_blockviews.o" "$OUT/md_widthcappedlayout.o" "$OUT/bridge_scenarios_lang.o" "$OUT/editor_blockrowdrag.o" "$OUT/bridge_scenarios_perfseed.o" "$OUT/bridge_opscommand.o" "$OUT/splash.o"
 python3 "$SKILL/scripts/check-macho.py" "$OUT/Moment"
+# checksum 双侧奇偶门·产物面（0.9.133 闪退根治，
+# 机制见 build-app2.sh 头注）：链接后对最终二进制
+# 复核 bindings 期望 vs 产物 checksum 函数，硬停。
+python3 "$IOSDIR/../../../scripts/check_ffi_checksum_parity.py" \
+  "$IOSDIR/bindings/moment_ffi.swift" "$OUT/Moment"
 
 APP=$OUT/Moment.app
 rm -rf "$APP" && mkdir -p "$APP"
