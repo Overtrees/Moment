@@ -196,8 +196,17 @@ final class BlockState: ObservableObject, Identifiable {
         self.node = node
         id = node["id"] as? String ?? UUID().uuidString
         let kids = node["children"] as? [[String: Any]] ?? []
-        let joined = kids.compactMap {
-            $0["text"] as? String
+        // joined 含不透明原子占位文本（旧端保真，
+        // 任务32）：原子子文本入正文面，摘要/搜索
+        // 呈现与游程同源不隐字；link 子文本仍按
+        // 既有口径不入（行为等价不动）。
+        let joined = kids.map { c -> String in
+            if let t = c["text"] as? String,
+               !Self.isOpaqueAtom(c) {
+                return t
+            }
+            return Self.isOpaqueAtom(c)
+                ? Self.atomPlainText(c) : ""
         }.joined()
         // 图文卡文本在 node.text/caption（core 口径），不在
         // children——读错源会让 Web 导入的图文卡显示为空。
@@ -235,11 +244,39 @@ final class BlockState: ObservableObject, Identifiable {
     // 改动后链接 url 丢失（已知口径差）。
     var runs: [[String: Any]] = []
 
+    /// 不透明原子判定（旧端保真，任务32，与 core
+    /// is_opaque_atom 同口径）：行内序列里带 type
+    /// 且非 link 的子节点——本端不理解其语义，恒
+    /// 以占位 run 承载（显纯文本、原节点随 _atom
+    /// 往返），编辑保存不丢节点不丢字。
+    static func isOpaqueAtom(_ c: [String: Any]) -> Bool {
+        guard let t = c["type"] as? String else {
+            return false
+        }
+        return t != "link"
+    }
+
+    /// 原子纯文本（递归 children，与 core
+    /// Node.plain_text 同形：自身 text + 子递归）。
+    static func atomPlainText(_ c: [String: Any]) -> String {
+        var out = c["text"] as? String ?? ""
+        for k in c["children"] as? [[String: Any]] ?? [] {
+            out += atomPlainText(k)
+        }
+        return out
+    }
+
     static func runsFrom(children: [[String: Any]])
         -> [[String: Any]] {
         var out: [[String: Any]] = []
         for c in children {
-            if let t = c["text"] as? String {
+            if isOpaqueAtom(c) {
+                out.append([
+                    "text": atomPlainText(c),
+                    "_atom": c,
+                ])
+            } else if let t = c["text"] as? String {
+                _ = t
                 out.append(c)
             } else if c["type"] as? String == "link" {
                 let lattrs = c["attrs"] as? [String: Any]
@@ -322,17 +359,96 @@ final class BlockState: ObservableObject, Identifiable {
                 != (b[i]["_link"] as? String) {
                 return false
             }
+            // 原子占位身份比对（任务32）：一方有
+            // _atom 另一方无、或原节点不等，即变更
+            // （防 flushedNode 误判未改而带回旧
+            // children 吞编辑）。
+            let aa = a[i]["_atom"] as? [String: Any]
+            let ba = b[i]["_atom"] as? [String: Any]
+            if (aa == nil) != (ba == nil) {
+                return false
+            }
+            if let aa, let ba,
+               !NSDictionary(dictionary: aa)
+                .isEqual(to: ba) {
+                return false
+            }
         }
         return true
     }
 
     /// runs → 模型 children：连续同 _link 段重组为 link
-    /// 节点（attrs.url），其余段直出（剥 _link 私有键）。
+    /// 节点（attrs.url），不透明原子占位段还原原节点
+    /// （任务32），其余段直出（剥私有键）。
     static func childrenFrom(runs: [[String: Any]])
         -> [[String: Any]] {
+        // 原子段预合并：编辑穿过占位文本时回读可能
+        // 把同一原子拆成「原子段+普通段+原子段」
+        // （键入属性不继承 _atom）——同身份原子段
+        // 夹普通段时普通段文本并回原子，不复制节
+        // 点不丢字。身份 = type+id（无 id 时 type+
+        // 原文）。
+        func atomKey(_ r: [String: Any]) -> String? {
+            guard let a = r["_atom"] as? [String: Any]
+            else { return nil }
+            let t = a["type"] as? String ?? ""
+            let id = a["id"] as? String ?? atomPlainText(a)
+            return t + "|" + id
+        }
+        var merged: [[String: Any]] = []
+        var j = 0
+        while j < runs.count {
+            if let key = atomKey(runs[j]) {
+                var text = runs[j]["text"] as? String ?? ""
+                var k = j + 1
+                while k < runs.count {
+                    if atomKey(runs[k]) == key {
+                        text += runs[k]["text"] as? String ?? ""
+                        k += 1
+                    } else if atomKey(runs[k]) == nil,
+                              k + 1 < runs.count,
+                              atomKey(runs[k + 1]) == key {
+                        text += runs[k]["text"] as? String ?? ""
+                        k += 1
+                    } else {
+                        break
+                    }
+                }
+                var r = runs[j]
+                r["text"] = text
+                merged.append(r)
+                j = k
+            } else {
+                merged.append(runs[j])
+                j += 1
+            }
+        }
+        let runs = merged
         var out: [[String: Any]] = []
         var i = 0
         while i < runs.count {
+            if let atom = runs[i]["_atom"] as? [String: Any] {
+                let text = runs[i]["text"] as? String ?? ""
+                if !text.isEmpty {
+                    if text == atomPlainText(atom) {
+                        // 未改占位文本：原节点逐字带回
+                        // （calloutType/attrs/id 全保）。
+                        out.append(atom)
+                    } else {
+                        // 改过占位文本：身份字段全保，
+                        // 子文本换编辑后文本。
+                        var n = atom
+                        n["children"] = [["text": text]]
+                        n.removeValue(forKey: "text")
+                        out.append(n)
+                    }
+                }
+                // 占位文本删空 = 用户整删原子，节点
+                // 随删（与 Web contenteditable=false
+                // 整删同口径）。
+                i += 1
+                continue
+            }
             let url = runs[i]["_link"] as? String
             if let url, !url.isEmpty {
                 var kids: [[String: Any]] = []

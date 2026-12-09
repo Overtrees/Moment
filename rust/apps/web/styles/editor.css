@@ -456,6 +456,9 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    文面分流）。字色与卡面 chip 同源 accent 令牌，字号
    随正文；含 # 本体（模型字面即呈现）。 */
 .mn-tag-text { color: var(--glass-label-accent); }
+/* 不透明原子占位（旧端保真，任务32）：未知 typed 行内节点
+   的编辑面承载——面底+圆角示意整体不可拆，文本照常显。 */
+.mn-atom { background: var(--fill-hover); border-radius: 4px; padding: 0 4px; }
 .moment-strikethrough { background: var(--fill-hover); padding: 0 2px; }
 .wiki-backlinks { box-sizing: border-box; width: min(100%, 720px); margin: 24px auto 0; padding: 14px 0 0; border-top: 1px solid var(--border-color); }
 .wiki-backlinks-title { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--font-12); font-weight: var(--font-weight-bold); }

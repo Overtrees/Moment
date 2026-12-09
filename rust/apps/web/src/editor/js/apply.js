@@ -411,7 +411,7 @@
         ' dom=' + JSON.stringify(domText.slice(-16)));
       return;
     }
-    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight')]
+    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom')]
       .map((e) => e.tagName + ':' + e.textContent).join('|');
     if (sig(tpl.content) === sig(el)) {
       mnNote('inline paint skip same bid=' + bid);

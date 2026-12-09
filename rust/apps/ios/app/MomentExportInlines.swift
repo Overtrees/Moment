@@ -118,6 +118,42 @@ enum ExportInlines {
         runs.map { htmlRun($0) }.joined()
     }
 
+    /// 原始 children 递归 → HTML（旧端保真，任务
+    /// 32）：文本节点走 htmlRun 同派生，link 节点
+    /// 子递归包锚，未知 typed 节点（行内原子）子
+    /// 递归压平出行——与 core inlines_to_html 同
+    /// 构，原子文本不丢。块渲染文本臂恒经此点取
+    /// flushedNode children，不再只读 runs 派生
+    /// 面（runs 占位虽已显字，原始树才是真值）。
+    static func html(children: [[String: Any]]) -> String {
+        children.map { htmlNode($0) }.joined()
+    }
+
+    private static func htmlNode(
+        _ n: [String: Any]) -> String {
+        let kids = n["children"] as? [[String: Any]] ?? []
+        if n["type"] as? String == "link" {
+            let inner = html(children: kids)
+            let url = (n["attrs"] as? [String: Any])?["url"]
+                as? String ?? n["url"] as? String ?? ""
+            let safe = safeHttpUrl(url: url)
+            return safe.isEmpty ? inner
+                : "<a href=\"\(escapeAttr(text: safe))\">"
+                    + inner + "</a>"
+        }
+        if BlockState.isOpaqueAtom(n) {
+            // 原子压平：自身 text（若有）+ 子递归。
+            let own = n["text"] as? String ?? ""
+            return escapeText(text: own)
+                .replacingOccurrences(of: "\n", with: "<br>")
+                + html(children: kids)
+        }
+        if n["text"] != nil {
+            return htmlRun(n)
+        }
+        return html(children: kids)
+    }
+
     /// 纯文本（quote/todo 等纯文本臂用）：runs
     /// 文本拼接（与 BlockState.text 同源读法，
     /// 此处供任意 runs 阵列）。

@@ -656,9 +656,10 @@ Diag 日志体系、打点与诊断页相关专项。
 
 ### 其他单件 / 小组（76 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 26、merge 6、chore 3、eval 3、verify 3、ios 2、overhaul 2、probe 2、slash 2、align 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、inline 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 26、merge 6、chore 3、eval 3、verify 3、ios 2、overhaul 2、probe 2、slash 2、align 1、atom 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、inline 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
+- `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
 - `attach_queue_20261208.md` — 附件写删入保存世代队列（2026-12-08）
 - `bootok_residual_audit_20261208.md` — boot_ok 残留短路审计（2026-12-08）
 - `chore_hygiene_wave1_20261207.md` — 卫生清零（波次 1 线 H，2026-12-07）

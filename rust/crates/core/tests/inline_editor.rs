@@ -391,3 +391,52 @@ fn html_stability_matrix() {
         html_stable(html);
     }
 }
+
+/// 旧端保真（任务32）：未知 typed 行内节点（行内
+/// 原子 quote/callout）经编辑对写→读五段全保——
+/// 节点身份、calloutType、子文本、序位全在；编辑
+/// 尾追加字后回收同保。负对照：坏 data-mn-atom
+/// 属性回落剥壳保字、不伪造节点。
+#[test]
+fn opaque_atom_roundtrip_fidelity() {
+    let atom = |ty: &str, s: &str| Node {
+        node_type: Some(ty.into()),
+        children: Some(vec![plain(s)]),
+        ..Default::default()
+    };
+    let mut callout = atom("callout", "标注丁独有词");
+    callout.callout_type = Some("warning".into());
+    let kids = vec![
+        plain("前文甲"),
+        atom("quote", "引用乙独有词"),
+        plain("中段丙"),
+        callout,
+        plain("尾文戊"),
+    ];
+    for html in [
+        inlines_to_editor_html(&kids),
+        inlines_to_editor_html_painted(&kids),
+    ] {
+        assert!(html.contains("mn-atom"), "{html}");
+        assert!(html.contains("引用乙独有词"), "{html}");
+        let back = editor_html_to_inlines(&html);
+        assert_eq!(back, kids, "{html}");
+        // 编辑尾追加：占位面外键入 Z，回收五段全保。
+        let edited = format!("{html}Z");
+        let back = editor_html_to_inlines(&edited);
+        assert_eq!(back.len(), 5);
+        assert_eq!(back[1].block_type(), Some("quote"));
+        assert_eq!(back[3].block_type(), Some("callout"));
+        assert_eq!(back[3].callout_type.as_deref(), Some("warning"));
+        assert_eq!(back[4].text.as_deref(), Some("尾文戊Z"));
+    }
+    // 负对照：伪造/损坏原子属性不造节点，文本保。
+    let back = editor_html_to_inlines(
+        "<span class=\"mn-atom\" data-mn-atom=\"{bad\">保字</span>",
+    );
+    assert_eq!(back, vec![plain("保字")]);
+    let back = editor_html_to_inlines(
+        "<span data-mn-atom=\"{&quot;type&quot;:&quot;link&quot;}\">保字</span>",
+    );
+    assert_eq!(back, vec![plain("保字")]);
+}

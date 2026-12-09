@@ -1,4 +1,4 @@
-// 任务 30 止损门 Web 探针：旧版本 dist 注入含行内原子文档，
+// 任务 32 保真复跑 Web 探针：新版 dist 注入含行内原子文档，
 // 验列表摘要/搜索呈现、编辑页呈现、编辑保存往返后落盘 JSON。
 // 用法：node tools/atom_gate_probe.mjs [distDir]
 // 需 playwright-core（probe-env node_modules）与 chromium headless shell。
@@ -174,4 +174,19 @@ if (stored && stored.vals) {
 }
 await ctx.close();
 server.close();
-L('[done]');
+// 保真断言（任务32）：编辑保存后落盘五段全保——
+// quote/callout 节点、calloutType、两原子文本、
+// 尾追加字全在（旧版此处节点全丢）。
+const blob = stored && stored.vals
+  ? stored.vals.map(String).join('\n') : '';
+const checks = {
+  quote: blob.includes('"type":"quote"') || blob.includes('"type": "quote"'),
+  callout: blob.includes('"type":"callout"') || blob.includes('"type": "callout"'),
+  calloutType: blob.includes('warning'),
+  quoteText: blob.includes('引用乙独有词'),
+  calloutText: blob.includes('标注丁独有词'),
+};
+L('[fidelity checks]', JSON.stringify(checks));
+const ok = Object.values(checks).every(Boolean);
+L(ok ? '[fidelity] ALL PASS' : '[fidelity] FAIL');
+process.exit(ok ? 0 : 1);

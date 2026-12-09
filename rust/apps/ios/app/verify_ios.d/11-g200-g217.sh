@@ -6802,6 +6802,25 @@ need("RD253-53 pickup-polish",
      and ".spring(response: 0.22" not in blockrow253
      and "editor.clearDragState(for: block.id)\n    }\n\n    /// 行纵向偏移"
          not in blockdrag253)
+# RD253-51 旧端保真（合流顺延，原50）（任务32，止损门不过后前置
+# 改造）：未知 typed 行内节点占位 run（显纯文
+# 本+_atom 原节点往返）、Marks 原子属性穿回读、
+# 键入继承剥 _atom、childrenFrom 原节点还原、
+# HTML 导出原始 children 递归。负对照：runsFrom
+# 不再整节点跳过 typed 子节点（占位分支在场）。
+libtypes253 = rd("MomentLibraryTypes.swift")
+marks253 = rd("MomentMarks.swift")
+expinlines253 = rd("MomentExportInlines.swift")
+expblocks253 = rd("MomentExportBlocks.swift")
+need("RD253-51 opaque-atom-fidelity",
+     "isOpaqueAtom" in libtypes253
+     and '"_atom": c' in libtypes253
+     and "atomPlainText" in libtypes253
+     and "moment.atom" in marks253
+     and 'removeValue(forKey: "_atom")' in marks253
+     and "html(children:" in expinlines253
+     and "innerHtml(b)" in expblocks253
+     and "runs: b.runs" not in expblocks253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)

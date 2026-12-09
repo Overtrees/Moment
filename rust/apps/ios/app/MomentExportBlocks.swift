@@ -12,6 +12,16 @@
 import Foundation
 
 enum ExportBlocks {
+    /// 文本臂行内 HTML 单点（任务32）：取
+    /// flushedNode 原始 children 递归（原子压平
+    /// 不丢字），不读 runs 派生面。
+    static func innerHtml(_ b: BlockState) -> String {
+        let kids = (b.flushedNode()["children"]
+            as? [[String: Any]] ?? [])
+            .filter { !BlockState.isListNode($0) }
+        return ExportInlines.html(children: kids)
+    }
+
     static func html(_ b: BlockState,
                      ctx: ExportContext) -> String {
         switch b.type {
@@ -19,7 +29,7 @@ enum ExportBlocks {
             return exportHeadingHtml(
                 level: Int64(b.level),
                 cssClass: "note-text note-heading",
-                inner: ExportInlines.html(runs: b.runs))
+                inner: innerHtml(b))
         case "quote":
             // 行内标记保真（audit_export_md_
             // fidelity_20261205）：旧臂走 b.text 纯
@@ -28,7 +38,7 @@ enum ExportBlocks {
             // runs 行内渲染单点，与编辑页引用面同
             // 派生。
             return exportQuoteHtml(
-                inner: ExportInlines.html(runs: b.runs),
+                inner: innerHtml(b),
                 wrapped: true)
         case "callout":
             let v = b.calloutVariant
@@ -41,7 +51,7 @@ enum ExportBlocks {
             // 价物、与 Web 快照同缺（登记近似）。
             return exportCalloutHtml(
                 variant: v, title: b.calloutTitle,
-                inner: ExportInlines.html(runs: b.runs))
+                inner: innerHtml(b))
         case "todo":
             // 行内标记保真（同 quote 臂改判）：待办
             // 文本走 runs 行内渲染；已办删除线/变灰
@@ -51,7 +61,7 @@ enum ExportBlocks {
             return exportTodoHtml(
                 checked: b.checked,
                 checkHtml: "<span class=\"todo-check\">✓</span>",
-                inner: ExportInlines.html(runs: b.runs))
+                inner: innerHtml(b))
         case "codeBlock":
             // 分叉：iOS <pre><code>（Web <pre> 直
             // 包），core nestedCode 承接。
@@ -132,7 +142,7 @@ enum ExportBlocks {
                                       display: true)
                     + "</div>"
             }
-            let inner = ExportInlines.html(runs: b.runs)
+            let inner = innerHtml(b)
             return inner.isEmpty ? ""
                 : exportParagraphHtml(
                     cssClass: "note-text note-paragraph",
@@ -351,7 +361,7 @@ enum ExportBlocks {
                          ctx: ExportContext) -> String {
         let attrs = b.node["attrs"] as? [String: Any]
         let items = b.itemStates.map { item in
-            ExportInlines.html(runs: item.runs)
+            innerHtml(item)
                 + (item.nestedList.map {
                     listHTML($0, ctx: ctx)
                 } ?? "")
