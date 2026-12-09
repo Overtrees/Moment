@@ -747,7 +747,9 @@ fi
 # DL59-2 黑卡间距同源机制锁：终端卡经设置族内容框单点（settingsContentFrame）接入
 # +安全区底距独立项在位；手抄间距字面（顶126/81 / 横 20 / 底合成一行式）零残留——定案报告 §二对照表）
 # 。81 为顶距改判新值（用户 2026-11-28 裁定，fix_frame_top_inset_81.md），同入零残留防按新值手抄。
-if census @e DL59SEG "$DL59SEG" 'settingsContentFrame()' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
+# 改判（2026-12-09 子页大屏批）：内容框单点带列形态参，终端卡走
+# .terminal 列（宽列 cap），同源接入判据不变。
+if census @e DL59SEG "$DL59SEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
    'padding(.top, 126)' A 'padding(.top, 81)' A 'padding(.horizontal, 20)' A \
    '40 + geo.safeAreaInsets.bottom' A; then
   ok "DL59-2 黑卡间距同源（内容框单点 + 安全区底距，手抄字面零残留）"
@@ -783,9 +785,11 @@ fi
 # PU60-3 动作标示统一图标化锁（fix_permis-sions_feedback63 改判旧胶囊口径）：文字胶囊pillLabel
 # 零残留、f13 喂点随胶囊退役删除；标示收口 actionMark 单点（定义 1 + 调用 2：
 # 改判（fix_permissions_page，用户 2026-11-在位」同行改判 = 0，棘轮同行改字净 0）；
+# 改判（2026-12-09 子页批）：PermGuideGlyph 本体迁 MomentIcons.swift
+# 图标单源文件，定义改指 $ICONS、消费留权限页，字形单点判据不变。
 if census @f "$PERMF" 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
-   =2 'struct PermGuideGlyph: Shape' =1 'PermGuideGlyph()' =1 'accessibilityLabel(label)' =1 \
-   'glassControl(radius: Radius.pill)' =0; then
+   =2 'PermGuideGlyph()' =1 'accessibilityLabel(label)' =1 \
+   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1; then
   ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
 else
   bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"

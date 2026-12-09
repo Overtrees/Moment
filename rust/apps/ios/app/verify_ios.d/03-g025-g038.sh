@@ -708,10 +708,11 @@ else
 fi
 
 echo "[29] 编辑页完成面（改判 fix_native_123_verdicts_20261205 件 1：完成 ✓ 自页眉竖向胶囊（2026-11-27 规格）迁键盘附件条、胶囊展开退役、••• 回归纯圆钮；本组改锁完成单点/桥面/Diag 链，展开形态锁退役注血统。0.9.125 再改判（用户 2026-12-06 装机裁定）：✓ 改回页眉竖向胶囊原位、附件条整套退役、MD 内容回悬浮条——F29-1 展开形态锁恢复、悬浮条段完成勾负对照）"
-HDR29=$(sed -n '/^struct EditorHeaderView/,$p' "$EHEADER")
+# SZ216 拆分沿革：doneExpanded/moreCapsule 迁 MomentEditorHeaderCapsule.swift，HDR29 合读两文件（段内容不变）。
+HDR29=$(cat "$EHEADER" MomentEditorHeaderCapsule.swift | sed -n '/^struct EditorHeaderView/,$p')
 # EXP29/FIN29 取段沿革：拆分 B13 后 done-Expanded 与 finishEditing 随 EditorHeader-View 迁
 # MomentEditorView.swift，两取段改指 $EVIEW（段内容不变）。
-EXP29=$(awk '/private var doneExpanded/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
+EXP29=$(awk '/var doneExpanded/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
 FIN29=$(awk '/func finishEditingSession/{f=1} f{print} f&&/^    }$/{exit}' "$EVIEWALL")
 ACC29=$(awk '/var mdBarLayer/{f=1} f{print}' "$EVIEWALL")
 # ACC29BAR = 悬浮条呈现段（Menus mdBarLayer）：0.9.125 负对照只查呈现段——完成单点定义在Header
@@ -724,8 +725,10 @@ GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$TOKENS")
 # 纯圆钮 46×46、玻璃半径 pill 在 HDR 内恰 2 处（返回钮 + 本钮）；展开胶囊形态零残留（负对照：
 # moreCapsule/92 高字面消失）；
 # F29-1 再改判（0.9.125，用户 2026-12-06）：+ 胶囊容器）；悬浮条段完成勾负对照（呈现
-if census @e HDR29 "$HDR29" 'private var moreCapsule' PF 'moreCapsule' =2F 'moreMenuButton' AF \
-   'expanded ? 92 : 46' PF 'width: 46, height: 46' PF 'glassControl(radius: Radius.pill)' =2F @e ACC29BAR \
+# 改判（2026-12-09 Duo 竖栏 + 大屏铬面批）：moreCapsule 双形态挂载
+# （竖栏 + 普通横排）+ 定义 = 3；胶囊帧 46 基准随 chromeScale 缩放。
+if census @e HDR29 "$HDR29" 'var moreCapsule' PF 'moreCapsule' =3F 'moreMenuButton' AF \
+   'expanded ? 92 : 46' PF 'width: 46 * duo.chromeScale' PF 'glassControl(radius: Radius.pill)' =2F @e ACC29BAR \
    "$ACC29BAR" 'finishEditingSession()' AF @e ACC29 "$ACC29" 'liveSelHasRange' PF 'openSlashBrowse()' PF; then
   ok "F29-1 页眉竖向胶囊完成（展开形态恢复）+ 悬浮条只承 MD 内容"
 else
@@ -857,16 +860,20 @@ hlines = open(sys.argv[2], encoding="utf-8").read().splitlines()
 hcalls = [i for i, l in enumerate(hlines)
           if "onResignSearch()" in l
           and not l.strip().startswith("//")]
+# 改判（2026-12-09 Duo 竖栏批）：页眉双形态——竖栏 railBody 另有
+# 头像（56 基准）/紧凑标题两辞焦点，普通形态头像 72 基准；辞焦
+# 点名集 13→15，逐点点名口径不变（紧凑标题按文件序：竖栏在前）。
+compact_seen = 0
 for i in hcalls:
-    # 改判（impl_home_avatar_20261204）：头像点
-    # 载体由裸 Button+AvatarView 改 HomeAvatar
-    # Button（钮头行在调用行之前），窗改前 3 后
-    # 6 行、字面随形改判，点名口径不变。
     fwd = "\n".join(hlines[max(0, i - 3):i + 6])
-    if "HomeAvatarButton(size: 72)" in fwd:
+    if "HomeAvatarButton(size: 56" in fwd:
+        found["rail avatar"] = i
+    elif "HomeAvatarButton(size: 72" in fwd:
         found["header avatar"] = i
     elif "CompactTitle(text:" in fwd:
-        found["header compactTitle"] = i
+        compact_seen += 1
+        found["rail compactTitle" if compact_seen == 1
+              else "header compactTitle"] = i
     else:
         found[f"UNNAMED@H{i + 1}"] = i
 a = find("private func makeRowEntry")
@@ -917,6 +924,7 @@ for i in mcalls:
 REGISTERED = {
     "home.view tapAvatar", "createAndOpen", "openMemo",
     "header avatar", "header compactTitle",
+    "rail avatar", "rail compactTitle",
     "header resign wiring",
     "makeRowEntry pin", "makeRowEntry delete",
     "squareCard pin", "squareCard delete",
@@ -940,7 +948,7 @@ F30CODE=$?
 [ -n "$F30CENSUS" ] && echo "$F30CENSUS" | sed 's/^/  /'
 if census @e CAP30 "$CAP30" '.focused(searchFocused)' PF 'searchCloseSrc = "submit"' PF \
    'searchCloseSrc = "clear"' PF && [ "$F30CODE" = 0 ]; then
-  ok "F30-2 回车/清除/辞焦路径点名集齐全（13 点恒等）"
+  ok "F30-2 回车/清除/辞焦路径点名集齐全（15 点恒等，含竖栏双形态两点）"
 else
   bad "F30-2 辞焦路径缺失"
 fi
@@ -954,8 +962,10 @@ else
 fi
 # F30-4 首卡顶距占位账：窄屏占位 132 + 行inset 3 = 首卡顶 135 = 头像底 79 + Web 间距 56；网格占位
 # 135（无行 inset、同账）；页眉框 82 不动。
-if census @e LV "$LV" '.frame(height: 132)' PF '.frame(height: 135)' PF @f "$HHDR" '.frame(height: 82)' PF; then
-  ok "F30-4 首卡顶距占位账（132/135、页眉 82；页眉框改读 \$HHDR，fix_home_scroll_perf）"
+# 改判（2026-12-09 大屏铬面批）：页眉框高 max(82, 头像 72×chromeScale
+# + 顶距令牌)，82 基准守恒、放大档框随头像长高防顶距被溢出吃掉。
+if census @e LV "$LV" '.frame(height: 132)' PF '.frame(height: 135)' PF @f "$HHDR" '.frame(height: max(82, 72 * duo.chromeScale' PF; then
+  ok "F30-4 首卡顶距占位账（132/135、页眉框 max(82,72×scale+顶距)；页眉框改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-4 顶占位值漂移"
 fi
@@ -1261,12 +1271,12 @@ if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 15（收口 12 + 既有 2；fix_glass_blur_census+2：slash
+# R31-3 glassControl 只许令牌：pill 总锚 16（2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") ))" = 15 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 15 / controlS 4）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") ))" = 16 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 16 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
@@ -1301,19 +1311,21 @@ fi
 # 改判（impl_dt_layout_resilience）：错误徽章钮底由 RoundedRectangle(18) 改
 # Capsule（定尺寸增棘轮存量）。再改判（2026-12-08 FailToast 整替徽章）：徽章钮 Capsule 随浮点
 # 退役（toast 为 overlayCard 全宽条、无 Capsule），Capsule 9→8；Circle 9 不变。
-if census @+ =8 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =9 \
+# 改判（2026-12-09 行内原子批）：原子子编辑面板 Capsule ×4（变体
+# chip/取消钮底/取消描边/保存钮底），Capsule 8→12；Circle 9 不变。
+if census @+ =12 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =9 \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
-  ok "R31-8 Capsule 8 / Circle 9 计数锚"
+  ok "R31-8 Capsule 12 / Circle 9 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
 fi
-# R31-9 微装饰字面集封闭（0.9.52 定案保留；任务39 引用左条退役 1.5×2→0）：4×1 / 6×4 / 10×3 / 14×1 / 18×0，
+# R31-9 微装饰字面集封闭（0.9.52 定案保留；任务39 引用左条退役 1.5×2→0；2026-12-09 原子子编辑面板文本框底/描边 cornerRadius:10 ×2，10 档 3→5）：4×1 / 6×4 / 10×5 / 14×1 / 18×0，
 # 改判（2026-12-08 FailToast 整替徽章）：面板清除钮 contentShape RoundedRectangle(cornerRadius: 6)
 # 随面板退役，cornerRadius: 6 计 5→4。
 # 任一增减即红（防无声增殖）。改判（impl_dt_layout_resilience）：18 的唯一（照 SA78-2 合计式，
 # 不增棘轮存量）。再沿
 if census @+ =0F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ =4F 'cornerRadius: 6' \
-   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =3F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
+   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =5F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
    @. @+ =0F 'cornerRadius: 18' @f "$SRC" @f "$EVIEWALL" @. \
    && census @f "$EVIEWALL" 'cornerRadius: 4)' =1F 'cornerRadius: 14' =1F; then
   ok "R31-9 微装饰字面集计数锚（1.5=0/4/6/10/14/18=0）"
@@ -1438,9 +1450,9 @@ fi
 # 真机链与模拟器链双消费（模拟器链漏生成致英文弹窗中英混排根治，
 # 2026-12-09）；锁双链共读 + 生成器五语键集 + CFBundleLocalizations。
 GEN=../../../../scripts/gen_infoplist_strings.py
-if has 'gen_infoplist_strings.py' "$SH" \
-   && has 'gen_infoplist_strings.py' ../../../../scripts/revyl-sim-build.sh \
-   && has 'CFBundleLocalizations' "$SH" \
+# PD73 腾位（锁对齐批）：has 弱断言三行转 census 集合登记，判据不变。
+if census @f "$SH" 'gen_infoplist_strings.py' P 'CFBundleLocalizations' P \
+   @f ../../../../scripts/revyl-sim-build.sh 'gen_infoplist_strings.py' P \
    && python3 - "$GEN" <<'PYEOF'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1])

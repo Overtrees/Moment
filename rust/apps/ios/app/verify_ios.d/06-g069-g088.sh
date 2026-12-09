@@ -708,15 +708,21 @@ echo "[78] 安全区全面普查收口（fix_safearea_census：各面自答口�
 SETDEF=$(awk '/func settingsContentFrame\(/{f=1} f{print} f&&/^    \}$/{exit}' "$TOKENS")
 IMGPAGE=$(awk '/^struct ImagePageView/{f=1} f{print} f&&/^}$/{exit}' "$IPAGE")
 CHROME=$(awk '/^struct ChromeView/{f=1} f{print} f&&/^}$/{exit}' "$SETALL")
-EDHDR=$(awk '/^struct EditorHeaderView/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
+# 改判（2026-12-09 Duo 批成员重排）：旧取段止于首个行首 }（backButton
+# 尾），页眉顶距段已在其后；EDHDR 改读页眉文件全段（判据不变）。
+EDHDR=$(cat "$EHEADER")
 # 改判（2026-12-09 子页大屏批）：顶距/横距/限宽改读 SubpageLayout 令牌
 # （compact 20/81/720 逐值不变），调用点含列形态参共 10。
+# 改判（2026-12-09 Duo/大屏批）：页头/页眉顶距改读 duo.chromeTopPad
+# 令牌（compact 基准 7 守恒、定义单点 DuoRail），CHROME 页头行 ×1、
+# EDHDR 双形态（竖栏/普通）×2；81 锚改定串（BRE 下 * 为量词误红）。
 if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
-   @f MomentSubpageLayout.swift '81 * chromeScale' =1 'contentPadH' '>=1' \
+   @f MomentSubpageLayout.swift '81 * chromeScale' =1F 'contentPadH' '>=1' \
+   @f MomentDuoRail.swift 'return 7' =1 \
    @e IMGPAGE "$IMGPAGE" 'geo.size.height - 126' =1 's.height - 126' =1 'padding(.top, 126)' =1 @e CHROME \
-   "$CHROME" 'padding(.top, 7)' =1 @e EDHDR "$EDHDR" 'padding(.top, 7)' =1 \
+   "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 @e EDHDR "$EDHDR" 'padding(.top, duo.chromeTopPad)' =2 \
    && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 10 ]; then
-  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 10 / 图片页 126 三式 / 页头页眉 +7 各一）"
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 10 / 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
 fi

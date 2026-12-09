@@ -611,10 +611,14 @@ extension EditorModel {
             tokenStart: slashTokenStart,
             tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
+        // 种子键双端同值：callout 走规格 seedKey、
+        // quote 走引用种子键（Web ops.rs 行内原子
+        // 分流同键；旧 iOS 误用行内种子键使引用
+        // 原子种子文与 Web 分叉，锁对齐批根治）。
         let seedKey = act == "callout"
             ? (SlashCmds.spec(act)?.seedKey
                ?? "editor.callout_seed")
-            : "editor.inline_seed"
+            : "editor.quote_seed"
         let body: String
         let at: Int
         if l > 0 {

@@ -126,6 +126,7 @@ cat MomentEditorBlockRow.swift \
   MomentEditorViewPanels.swift \
   MomentEditorViewContent.swift \
   MomentEditorHeader.swift \
+  MomentEditorHeaderCapsule.swift \
   MomentEditorMenus.swift > "$EVIEWALL"
 
 # 沿革：123 增补曾尾接 MomentEditorAccessory

@@ -63,10 +63,13 @@ fi
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 # 改判（2026-12-09 用户大屏铬面裁定）：子页页头钮随 chromeScale 放大，
 # 46 基准八处守恒、缩放只经令牌（编辑页钮归并行线同令牌）。
-if census @+ =8 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
-  ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
+# 改判（2026-12-09 子页/Duo 大屏批实测 9 处逐处点名：DiagLog 返回/
+# 导出 2 + 子页页头返回 1 + 导出面板返回/占位 2 + 编辑页眉返回/
+# 完成胶囊三段 4；46 基准守恒、缩放只经 chromeScale 令牌）。
+if census @+ =9 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
+  ok "IPAD39-8 命中 46 基准九处守恒（随档缩放经令牌）"
 else
-  bad "IPAD39-8 命中 46 基准计数漂移（须恰 8）"
+  bad "IPAD39-8 命中 46 基准计数漂移（须恰 9）"
 fi
 
 echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 后移，定案 impl_backup_tail.md）"
@@ -348,8 +351,12 @@ else
 fi
 # PC44-7 声明增补锁：日历/提醒四键 + Bonjour服务在 plist 构造段在位；build 内
 # NSCalen-dars/NSReminders 字面各 4 行（plist 2 + 函数 printf 2…函数按 locale 共用、与调用参数无
-if census @f "$SH" 'NSCalendars' =4 'NSReminders' =4 'NSBonjourServices' P '_moment._tcp' =1 @f "$PERMF" \
-   '_moment._tcp' =1 '\-65570' =1; then
+# 改判（2026-12-09 i18n 单源批）：五语 InfoPlist.strings 生成迁
+# scripts/gen_infoplist_strings.py 单源（双链共读，B34-3 锁），
+# 构建内日历/提醒字面各余 plist 两键、生成器内各两键，合计仍四。
+if census @f "$SH" 'NSCalendars' =2 'NSReminders' =2 'NSBonjourServices' P '_moment._tcp' =1 @f "$PERMF" \
+   '_moment._tcp' =1 '\-65570' =1 @f ../../../../scripts/gen_infoplist_strings.py \
+   'NSCalendars' =2 'NSReminders' =2; then
   ok "PC44-7 日历/提醒声明 + Bonjour 服务 + 探针常量在位"
 else
   bad "PC44-7 声明增补或探针常量漂移"
@@ -397,10 +404,12 @@ fi
 # T.onAccent；Color.white 全仓只许配对二维码白底板 1 处合计式、不增棘轮存量。
 # 改判（2026-12-08 FailToast 整替徽章）：徽章钮标签 T.onAccent 随浮点退役（toast 文字走
 # T.textMain），合计面 onAccent 5→4（+ Rescue 1 用点 = 5 用点）。
-if census @+ =4 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
+# 改判（2026-12-09 行内原子批）：原子面板变体选中 chip + 保存钮
+# onAccent ×2，合计面 4→6（+ Rescue 1 = 7 用点）。
+if census @+ =6 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
    && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =1 @f "$RESCUE" 'T\.onAccent' =1 @f  "$BSET" 'Color\.white' =1 \
    && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ]; then
-  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 5 用点、二维码白底板单点"
+  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 7 用点、二维码白底板单点"
 else
   bad "DM45-2 .white 前景回潮或 onAccent/白底板计数漂移"
 fi

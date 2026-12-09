@@ -227,10 +227,13 @@ HDR=$(sed -n "${hstart},${hend}p" "$EVIEWALL" | grep -v '^[[:space:]]*//')
 hend2=$(awk -v s="$hstart" 'NR > s && /headerW - 124/ { print NR; exit }' "$EVIEWALL")
 HDR2=$(sed -n "${hstart},${hend2}p" "$EVIEWALL" | grep -v '^[[:space:]]*//')
 n_sp0=$(echo "$HDR2" | grep -c 'Spacer(minLength: 0)')
-if census @e HDR "$HDR" 'headerW - 124' P && [ "$n_sp0" = 2 ]; then
-  ok "页眉 Spacer 紧贴 ×2 + 胶囊上限坞口径（横排不溢出前提组）"
+# 改判（2026-12-09 Duo 竖栏批）：页眉双形态——竖栏 railHeaderOverlay
+# 标题坞两侧紧贴 Spacer ×2 + 普通横排 ×2，计数域（struct 起→胶囊
+# 上限公式行）实测 4，两形态前提同为紧贴、公式不变。
+if census @e HDR "$HDR" 'headerW - 124' P && [ "$n_sp0" = 4 ]; then
+  ok "页眉 Spacer 紧贴 ×4（竖栏/普通双形态各 2）+ 胶囊上限坞口径（横排不溢出前提组）"
 else
-  bad "页眉紧贴 Spacer=$n_sp0（应 2）或胶囊上限公式不在——横排溢出前提已坏"
+  bad "页眉紧贴 Spacer=$n_sp0（应 4）或胶囊上限公式不在——横排溢出前提已坏"
 fi
 # 段距整组前提：栏 spacing 与拖拽让位 gap 必须同值（0.9.33 段距重算的结构账：改栏距必同步改 gap）。
 # 沿革：拆分 B10 后 inset 腿随 EditorTextView迁 MomentEditorText.swift，改指 $ETEXT（锁
@@ -868,7 +871,11 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
-              "demoSeedMemos"}
+              "demoSeedMemos",
+              # 块混搭种子篇（2026-12-09 demo_mix）：
+              # mixSeedMemo 与 demoSeedMemos 同为种子
+              # 数据字面量面，整函数归类。
+              "mixSeedMemo"}
 TEMPLATE_VALUES = {"==文字==", "$文字$", "文字"}
 PH_TEMPLATES = {"点击输入文字", "点击输入说明文字"}
 AUTONYMS = {"繁體中文", "日本語", "简体中文"}
@@ -1219,7 +1226,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 211:
+       if "MomentSettingsAdvanced.swift" in ln) != 212:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1231,7 +1238,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 211 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 212 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

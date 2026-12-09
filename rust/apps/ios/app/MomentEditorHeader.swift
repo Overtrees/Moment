@@ -65,7 +65,7 @@ struct EditorHeaderView: View {
     @ScaledMetric(relativeTo: .caption2)
     private var f10: CGFloat = 10
     @ScaledMetric(relativeTo: .title2)
-    private var f22: CGFloat = 22
+    var f22: CGFloat = 22
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .caption)
     private var f12: CGFloat = 12
@@ -84,7 +84,7 @@ struct EditorHeaderView: View {
     @ObservedObject private var fontHub = FontHub.shared
     // Duo 竖栏在位（fix_duo_folded_immersive）：
     // 返回/更多迁竖栏，标题坞恢复原布局。
-    @ObservedObject private var duo = DuoChrome.shared
+    @ObservedObject var duo = DuoChrome.shared
 
     /// 坞态实时派生：滚动过阈值为紧凑。段内阈值
     /// 字面仅此一处（T24-3 锁）。
@@ -323,131 +323,6 @@ private var headerOverlay: some View {
   }
 }
 
-/// 完成胶囊展开派生（单点）：键盘可见且无更高层
-/// 浮层/手势占用时展开。抑制格（状态矩阵，定案
-/// impl_editor_done_capsule.md）：菜单/导出面板
-/// 在位（showMenu/showExport）、背景底表在位
-/// （showBgSheet）、拖拽拾起中（draggingId）、
-/// 拾起菜单在位（cardMenuBlockId，形态 U 后全块
-/// 型单字段）——这些浮层都在页眉之上或接管手
-/// 势，完成段一律抑制、胶囊保持圆钮（点 ••• 开
-/// 菜单时胶囊同拍缩回、面板自上方盖入，无稳态重
-/// 叠）。斜杠面板与链接表单不抑制：同属编辑会
-/// 话，完成即既有失焦链的确定性出口（与旧键盘
-/// 上方工具栏钮在位时的可达口径一致）。
-/// 沿革：0.9.123 件 1 曾将 ✓ 迁键盘附件条、本
-/// 派生降为桥面状态记账；用户 2026-12-06 装机
-/// 裁定 ✓ 改回原位——胶囊展开呈现恢复，本派生
-/// 复任呈现单源（桥面 expanded 读与记行不变）。
-private var doneExpanded: Bool {
-    ui.kbVisible
-        && !ui.showMenu && !ui.showExport
-        && !ui.showBgSheet
-        && editor.draggingId == nil
-        && editor.cardMenuBlockId == nil
-}
-
-/// 尾随竖向胶囊（用户 2026-11-27 规格、
-/// 2026-12-06 装机裁定恢复）：••• 圆钮与键盘
-/// 态「完成」同容器变形——键盘弹起时圆钮向下
-/// 延展成竖向胶囊（上段 •••、下段打勾），点勾
-/// 收键盘、胶囊随键盘落下缩回圆钮。单容器单
-/// 玻璃面：宽恒 46（玻璃钮直径）、帧高 46↔92
-/// 动画、顶锚定（容器帧 .top 对齐 + 页眉
-/// HStack .top 对齐，••• 段一像素不动、只向下
-/// 生长），展开高 = 两段各 46 同径相接（段间
-/// 0、无分隔线）；玻璃半径 999 在宽 46 下钳为
-/// 23，圆↔胶囊随高连续变形，GlassCard 的
-/// clipShape 同步裁切下段。勾淡入滞后于高度
-/// 动画（展开延迟 0.1s 起淡、0.15s 完），收起
-/// 反序（勾无延迟先淡出、高度随后缩）。浮层
-/// 不占位：页眉本身是 EditorView ZStack 的悬
-/// 浮层，胶囊增高不推正文；右边距 = 页眉横距
-/// 16（与圆钮现行一致），z 序在正文之上、菜
-/// 单面板之下（ZStack 序）。done 走 finish-
-/// EditingSession 单点（0.9.123 自 Header 迁
-/// EditorModel 的具名入口、与 122 本地
-/// finishEditing 逐项同体）。
-private var moreCapsule: some View {
-    let expanded = doneExpanded
-    return VStack(spacing: 0) {
-        Button {
-            toggleEditorMenu()
-        } label: {
-            Image(systemName: Icons.ellipsis)
-                // 无障碍标签（G-9）：既有 editor.
-                // menu_aria 键此前零消费。
-                .accessibilityLabel(
-                    Lang.t("editor.menu_aria"))
-                // 字形封顶（impl_dt_layout_resilience）：
-                // 椭圆字形宽 ≈ 1.0em，f22 在大字号档达
-                // ≈69pt、超 46 槽且玻璃 clipShape 裁切
-                // 两侧圆点——封顶 34（字形 ≈34 宽、槽
-                // 内余量 6/侧），帧公式 46↔92 不动、
-                // 默认档逐值不变（22 < 34 不触发）。
-                .font(FontFactory.font(size: min(f22, 34),
-                              weight: .bold))
-                .foregroundStyle(T.textMain)
-                .frame(width: 46 * duo.chromeScale,
-                       height: 46 * duo.chromeScale)
-                .contentShape(Rectangle())
-        }
-        Button {
-            editor.finishEditingSession()
-        } label: {
-            CheckmarkGlyph()
-                .stroke(T.textMain, style: StrokeStyle(
-                    lineWidth: 2.8, lineCap: .round,
-                    lineJoin: .round))
-                .frame(width: 22, height: 22)
-                .frame(width: 46 * duo.chromeScale,
-                       height: 46 * duo.chromeScale)
-                .contentShape(Rectangle())
-        }
-        .opacity(expanded ? 1 : 0)
-        .allowsHitTesting(expanded)
-        .accessibilityHidden(!expanded)
-        .accessibilityLabel(Lang.t("editor.done_aria"))
-        .animation(.easeInOut(duration: 0.15)
-            .delay(expanded ? 0.1 : 0),
-                   value: expanded)
-    }
-    .frame(width: 46 * duo.chromeScale,
-           height: (expanded ? 92 : 46)
-               * duo.chromeScale,
-           alignment: .top)
-    // 自检驱动注册（U4a）：完成胶囊面——done 走
-    // finishEditingSession 具名入口（与勾钮同
-    // 一体），expanded 读 doneExpanded 派生单
-    // 源、kbVisible 读键盘通知单点写位（EDT-09
-    // 断言源）。
-    .background(UITestAnchor(providesFrame: false) {
-        UITestSurfaceEntry(
-            id: "editor.doneCapsule",
-            kind: "capsule", instance: "-",
-            actions: [
-                "done": { _ in
-                    editor.finishEditingSession()
-                },
-            ],
-            state: [
-                "expanded": {
-                    doneExpanded ? "true" : "false"
-                },
-                "kbVisible": {
-                    ui.kbVisible ? "true" : "false"
-                },
-            ])
-    })
-    .glassControl(radius: Radius.pill)
-    .animation(.easeInOut(duration: 0.25),
-               value: expanded)
-    .onChange(of: expanded) { ex in
-        DiagLog.shared.log(.trace,
-            "EDIT donecapsule \(ex ? "expand" : "collapse")")
-    }
-}
-
 /// 标题提交（Web 口径）：仅失焦/回车提交，编辑中不落
 /// 盘；非编辑态超 10 字截断显示。
 /// Esc 收口（E5，Web 口径）：硬件键盘 Esc 按浮层
@@ -530,7 +405,7 @@ private func commitTitle() {
 /// 驱动注册的 menuPanel 面 open/close 共用
 /// ui.showMenu 一个状态位、同一呈现链，无第
 /// 二入口（open/close 是其显式两向版）。
-private func toggleEditorMenu() {
+func toggleEditorMenu() {
     ui.showMenu.toggle()
 }
 

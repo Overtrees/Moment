@@ -20,7 +20,11 @@ spec = pathlib.Path(
 ).read_text(encoding="utf-8")
 want = [
     (prod, '"提示内容"', 0), (prod, '"列表项"', 0),
-    (prod, "editor.callout_seed", 0),
+    # 改判（2026-12-09 行内原子批）：行内原子分流种子键直写各一
+    # （callout/quote；quote 块形态规格 seed_key 为空、原子种子
+    # 不经规格表，键字面计数精确钉防增殖）。
+    (prod, "editor.callout_seed", 1),
+    (prod, "editor.quote_seed", 1),
     (prod, "editor.list_seed", 0),
     (spec, 'act: "callout", kind: "md", source_shape: "callout", source_prefix: "> [!NOTE] ", source_suffix: "", seed_key: "editor.callout_seed"', 1),
     (spec, 'act: "bulletList", kind: "md", source_shape: "per_line", source_prefix: "- ", source_suffix: "", seed_key: "editor.list_seed"', 1),
@@ -79,12 +83,18 @@ want = [
     (em, "链接文字", 0),
     (em, "editor.inline_seed", 0),
     (em, "editor.link_seed", 0),
+    # 改判（2026-12-09 行内原子批 + 锁对齐批根治）：引用原子种子
+    # 改 editor.quote_seed 与 Web 同键（旧误用 inline_seed 已修，
+    # 上行零残留锁之）；callout 规格回退键字面恰一。
+    (em, "editor.quote_seed", 1),
+    (em, "editor.callout_seed", 1),
     # 2026-12-08 改判：applyInlineSlash spec 收
     # 变量单读，Lang.t(spec?.seedKey 两处（标签/
     # 字面种子，轮4统一字面后标记种子路退役）、
     # spec(act)?.seedKey 余图文卡一处。
     (em, "Lang.t(spec?.seedKey", 2),
-    (em, "SlashCmds.spec(act)?.seedKey", 1),
+    # 原子分流 callout 规格读 + 图文卡一处，合计 2。
+    (em, "SlashCmds.spec(act)?.seedKey", 2),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
@@ -1991,10 +2001,15 @@ n_demo = sum(ids_span.count('"%s"' % d) for d in
 if n_demo != 5:
     problems.append("native demoSeedIds != 5")
 
-i = lib.find("if memoCount == 0")
-cond = lib[i:i + 160] if i >= 0 else ""
-if i < 0 or "!seedGateMarker" not in cond.split("{")[0]:
+# 改判（2026-12-09 demo_mix 批）：mixAppendVerdict 的
+# if memoCount == 0 在合读序先于播种门，旧首命中取段误红；
+# 改直查门条件全式（行为判据不变）。
+if "if memoCount == 0 && !seedGateMarker" not in lib:
     problems.append("native empty trigger not marker-gated")
+# 种子集 6→7：块混搭篇 demo_mix（mixSeedId 单点 + 种子体）。
+if 'static let mixSeedId = "demo_mix"' not in lib \
+        or "func mixSeedMemo" not in lib:
+    problems.append("native mix seed missing")
 if "if memoCount > 0 && !seedGateMarker" not in lib:
     problems.append("native stock stamp branch missing")
 if "SEED gate count=" not in lib:
@@ -2006,8 +2021,8 @@ if "SEED plant empty library" not in lib:
 
 j = web.find("fn sample_data_at")
 seg6 = web[j:j + 12000] if j >= 0 else ""
-if seg6.count('memo("demo_') != 6:
-    problems.append("web seed set != 6")
+if seg6.count('memo("demo_') != 7:
+    problems.append("web seed set != 7")
 if "fn plant_seed_if_empty" not in web:
     problems.append("web plant fn missing")
 k = web.find("fn plant_seed_if_empty")
@@ -2036,7 +2051,7 @@ print("SEED214 OK")
 PYEOF
 )
 if [ "$SEED214OUT" = "SEED214 OK" ]; then
-  ok "SEED214-1..4 双端种子集恰 6（去《第一篇备忘》）+ 播种门形态（记录为零且标记缺失、双端同门 + 存量盖戳）+ Web plant 单点/旧补入零残留 + 探针六例锚"
+  ok "SEED214-1..4 双端种子集恰 7（去《第一篇备忘》+ 块混搭 demo_mix）+ 播种门形态（记录为零且标记缺失、双端同门 + 存量盖戳）+ Web plant 单点/旧补入零残留 + 探针六例锚"
 else
   bad "SEED214 种子改判漂移：$SEED214OUT"
 fi
@@ -2587,7 +2602,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 211)
+     build.count("MomentGestureHint.swift") == 212)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4855,9 +4870,9 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # +2 + 量测 +1 = 178，构建产物实测一致；
 # 2026-12-09 合流三新文件入册各增一遍：203→206；第五合流 DragLift
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
-# 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214。
+# 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 214)
+     sh.count("swift-frontend -frontend -c") == 215)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5584,6 +5599,7 @@ hashtag = rd("MomentEditorHashtag.swift")
 decor = rd("MomentEditorRunDecor.swift")
 modelblocks = rd("MomentEditorModelBlocks.swift")
 modelslash = rd("MomentEditorModelSlash.swift")
+modeldetect = rd("MomentEditorModelSlashDetect.swift")
 modelcards = rd("MomentEditorModelCards.swift")
 tokens = rd("MomentTokens.swift")
 marks = rd("MomentMarks.swift")
@@ -5618,7 +5634,10 @@ for src, frag in [
     (modelblocks, 'reason: "exit-empty"'),
     (modelblocks, 'reason: "exit-list"'),
     (modelblocks, 'reason: "toggle"'),
-    (modelslash, 'reason: "heading-enter"'),
+    # 改指（2026-12-09 原子批）：headingEnter 随段迁
+    # MomentEditorModelSlashDetect.swift，wire 改指新文件。
+    (modeldetect, 'reason: "heading-enter"'),
+    (modeldetect, 'reason: "atom-edit"'),
     (modelcards, 'reason: "merge-back"'),
     (modelcards, 'reason: "merge-fwd"'),
     # 改指（123 SZ216 拆分，R51）：跨段替换单点
@@ -5961,7 +5980,7 @@ view = rd("MomentEditorView.swift")
 menus = rd("MomentEditorMenus.swift")
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
-header = rd("MomentEditorHeader.swift")
+header = rd("MomentEditorHeader.swift") + rd("MomentEditorHeaderCapsule.swift")  # SZ216 拆分合读
 drag = rd("MomentDrag.swift")
 lift = rd("MomentDragLift.swift")
 model = rd("MomentEditorModel.swift")
@@ -6029,7 +6048,7 @@ need("KB256-2 floating-form",
 need("KB256-3 done-single-point",
      header.count("func finishEditingSession()") == 1
      and "private func finishEditing()" not in header
-     and "private var moreCapsule" in header
+     and "var moreCapsule" in header
      and "moreMenuButton" not in header
      and "CheckmarkGlyph()" in header
      and "expanded ? 92 : 46" in header)

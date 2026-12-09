@@ -1653,7 +1653,8 @@ else:
         problems.append("AV139-3 press anchor entry missing")
     if ".onLongPressGesture" in ab:
         problems.append("AV139-3 retired gesture residue")
-    if "EditStroke(faceRadius: 36)" not in ab:
+    # 改判（2026-12-09 大屏批）：头像 72×chromeScale，蓝环半径 36 同乘令牌。
+    if "EditStroke(faceRadius: 36 * duo.chromeScale)" not in ab:
         problems.append("AV139-3 edit stroke missing")
     if ab.count("editor.isCardEditing(") != 5:
         problems.append("AV139-3 predicate reads != 5")
