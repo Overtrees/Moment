@@ -80,7 +80,6 @@ struct ChromeView<Content: View>: View {
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
-    @ObservedObject private var duo = DuoChrome.shared
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f17: CGFloat {
         FontFactory.scaledSize(17, style: .body)
