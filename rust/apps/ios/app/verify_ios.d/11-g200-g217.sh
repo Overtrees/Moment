@@ -6909,3 +6909,42 @@ if [ "$NAV264OUT" = "NAV264 OK" ]; then
 else
   bad "NAV264 右滑返回机制漂移：$NAV264OUT"
 fi
+
+# MD22 多设备宽屏布局两机制锁（任务22，2026-12-09
+# iPhone/iPad/Duo 模拟器实测）：① MD 代码/表格横滚
+# 容器纵向定高——双栏 HStack 有限高提议下横滚容器
+# 纵向可压缩被压至一行裁行（iPad/Duo 复现、单列
+# 正常），fixedSize vertical 取内容自然高；② 斜杠/
+# 链接面板帧高 = min(内容实测高, cap)——旧
+# frame(maxHeight:) 任 ScrollView 贪高撑满 cap，
+# 过滤剩两行仍占满高大片空白（iPhone/Duo 复现）。
+MD22OUT=$(python3 - <<'PYEOF'
+import pathlib
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+md = rd("MomentMdBlockViews.swift")
+menus = rd("MomentEditorMenus.swift")
+probes = rd("MomentBridgeUITestProbes.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MD22-1 code-table-fixed-height",
+     md.count(".fixedSize(horizontal: false, vertical: true)") == 2)
+need("MD22-2 slash-content-height-frame",
+     menus.count("ui.slashPanelH = newH") == 2
+     and ".frame(maxHeight: maxH)" not in menus
+     and menus.count("? ui.slashPanelH") >= 2)
+need("MD22-3 probe-rendered-derived",
+     '"renderedH": cap > 0 ? min(h, cap) : h' in probes)
+if problems:
+    print("MD22 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("MD22 OK")
+PYEOF
+)
+if [ "$MD22OUT" = "MD22 OK" ]; then
+  ok "MD22-1..3 多设备宽屏布局（代码/表格横滚纵向定高 / 斜杠链接面板内容高定帧 / 探针渲染高派生）"
+else
+  bad "MD22 多设备宽屏布局机制漂移：$MD22OUT"
+fi

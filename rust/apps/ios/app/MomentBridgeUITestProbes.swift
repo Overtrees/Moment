@@ -736,9 +736,9 @@ enum UITestProbes {
                 "open": false,
             ])
         }
-        // slashPanelH 是面板实高的实测回写（内
-        // 容超 cap 时即钳后值）——contentH 与
-        // renderedH 同值是该通道的既有口径，
+        // slashPanelH 是面板内容高的实测回写
+        // （任务22 改内容高口径）——renderedH =
+        // min(内容高， cap) 与帧高公式同源，
         // cap 经 slashPanelMaxH 同点回写单源。
         let h = Double(
             e.state["panelH"]?() ?? "") ?? 0
@@ -748,9 +748,9 @@ enum UITestProbes {
             "probe": "slash_panel",
             "open": true,
             "contentH": h,
-            "renderedH": h,
+            "renderedH": cap > 0 ? min(h, cap) : h,
             "cap": cap,
-            "capped": cap > 0 && h >= cap - 0.5,
+            "capped": cap > 0 && h > cap,
         ])
     }
 

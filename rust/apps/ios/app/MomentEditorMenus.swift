@@ -265,16 +265,17 @@ extension EditorView {
             .frame(width: panelW)
             .onGeometryChange(
                 for: CGFloat.self
-            ) { proxy in
-                proxy.size.height
-            } action: { newH in
-                if abs(newH - ui.slashPanelH) > 0.5 {
-                    ui.slashPanelH = newH
-                }
+            ) { _ in
+                maxH
+            } action: { newCap in
                 // cap 同点回写（U2）：maxH 与上方渲
-                // 染同一局部值，零第二公式。
-                if abs(maxH - ui.slashPanelMaxH) > 0.5 {
-                    ui.slashPanelMaxH = maxH
+                // 染同一局部值，零第二公式。内容高
+                // slashPanelH 由面板内 VStack 实测回
+                // 写（任务22：旧形态量外层渲染高，
+                // ScrollView 贪高撑满 cap 后回写值恒
+                // = cap，过滤剩两行仍占满高）。
+                if abs(newCap - ui.slashPanelMaxH) > 0.5 {
+                    ui.slashPanelMaxH = newCap
                 }
             }
             .position(
@@ -382,7 +383,25 @@ extension EditorView {
                         }
                     }
                     .padding(8)
+                    // 内容高实测回写（任务22，与菜单
+                    // 面板 menuPanelH 同机制）：帧高 =
+                    // min(内容高， maxH)，过滤后随行
+                    // 数收缩；旧形态 frame(maxHeight:)
+                    // 任 ScrollView 贪高撑满 cap。
+                    .onGeometryChange(
+                        for: CGFloat.self
+                    ) { proxy in
+                        proxy.size.height
+                    } action: { newH in
+                        if abs(newH - ui.slashPanelH) > 0.5 {
+                            ui.slashPanelH = newH
+                        }
+                    }
                 }
+                .frame(height: min(
+                    ui.slashPanelH > 0
+                        ? ui.slashPanelH
+                        : slashEstimateH(), maxH))
                 .onChange(of: editor.slashSel) { sel in
                     // 选中行跟随（Web setSel 的 scroll-
                     // IntoView nearest 口径；scrollTo
@@ -391,7 +410,6 @@ extension EditorView {
                 }
             }
         }
-        .frame(maxHeight: maxH)
         .overlayCard()
     }
 
@@ -703,8 +721,23 @@ extension EditorView {
             }
         }
         .padding(12)
+        // 内容高实测回写（任务22，同 slashPanel
+        // 机制）：帧高 = min(内容高， maxH)；旧
+        // frame(maxHeight:) 任 ScrollView 贪高撑
+        // 满 cap，表单下方大片空白。
+        .onGeometryChange(
+            for: CGFloat.self
+        ) { proxy in
+            proxy.size.height
+        } action: { newH in
+            if abs(newH - ui.slashPanelH) > 0.5 {
+                ui.slashPanelH = newH
+            }
         }
-        .frame(maxHeight: maxH)
+        }
+        .frame(height: min(
+            ui.slashPanelH > 0
+                ? ui.slashPanelH : 180, maxH))
         .overlayCard()
         .onAppear { linkFieldFocused = true }
     }
