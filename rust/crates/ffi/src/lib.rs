@@ -1844,7 +1844,7 @@ mod tests {
             serde_json::from_str(&super::slash_specs_json()).unwrap();
         let rows = v.as_array().unwrap();
         assert_eq!(rows.len(), moment_core::SLASH_SPECS.len());
-        assert_eq!(rows.len(), 25);
+        assert_eq!(rows.len(), 26); // 表格项补入（2026-12-09）
         for (row, (spec, src)) in rows
             .iter()
             .zip(moment_core::SLASH_SPECS.iter().zip(moment_core::SLASH_SOURCE_SPECS))
