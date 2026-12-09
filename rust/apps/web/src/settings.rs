@@ -1077,6 +1077,12 @@ async fn apply_import(
             // 永不在导入库上回填演示篇（与导入包自带旗
             // 无关：旧备份无此键同样收口）。
             pkg.backup.seed_demo_backfilled = true;
+            // 混搭追加标记随备份同行；换入空库属用
+            // 户主动清空语义、盖戳不单独追加
+            // （feat_seed_mix_note）。
+            if pkg.backup.memos.is_empty() {
+                pkg.backup.seed_mix_appended = true;
+            }
             // 导入经一次性迁移通道归一（去兼容第三步 D2、
             // 第四步收紧）：read_backup_zip_migrated_from 在
             // 模型解析前以原始 JSON 过 core::migrate，旧备
@@ -1244,6 +1250,8 @@ async fn apply_merge_import(
     if cur.memos.is_empty() && !plan.insert_memos.is_empty() {
         merged.seed_demo_backfilled = true;
     }
+    merged.seed_mix_appended =
+        cur.seed_mix_appended || pkg.backup.seed_mix_appended;
     merged.avatars = moment_core::merged_avatars(
         cur.avatars.as_ref(),
         pkg.backup.avatars.as_ref(),

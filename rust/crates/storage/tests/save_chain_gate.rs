@@ -31,6 +31,7 @@ fn backup(ids: &[&str]) -> BackupFile {
         version: 2,
         exported_at: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
         avatars: None,
         memos: ids.iter().map(|id| memo(id, &format!("body-{id}"))).collect(),
     }
@@ -78,6 +79,7 @@ fn shrink_gate_refuses_empty_submission() {
         version: 2,
         exported_at: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
         avatars: None,
         memos: vec![],
     };

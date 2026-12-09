@@ -5,7 +5,7 @@
 # probe:<tests 下探针文件名> 或 diag:<TAG>） | 定性注。
 # decision 锚为空的行必须有定性注（无决策点/结构边界的登记形态）。
 # 对账锁：scripts/verify_rustweb.sh §54（合流顺延，原 §53；清单↔代码双向对账 + 负对照口径见报告）。
-boot-nav | main.rs | nav go noop: already on; nav go_back noop; deep link open=; seed guide refresh skipped:; seed pin swap skipped: preconditions unmet; seed gate memos={} settled={}; seed planted (empty library, 6 memos); editor unload discarded: stale gen=; page unload discarded: stale gen= | probe:probe_diag_decision_coverage.mjs, diag:APP | 首页导航早退/深链未命中/种子三守卫跳过/播种判定（2026-12-02 改判：gate 逐趟记输入、空库播种记行；行为面检测 = tests/probe_demo_backfill_import.mjs 四例）/离页代际弃置（TRANS）
+boot-nav | main.rs | nav go noop: already on; nav go_back noop; deep link open=; seed guide refresh skipped:; seed pin swap skipped: preconditions unmet; seed gate memos={} settled={}; seed planted (empty library, 7 memos); seed mix append changed=; editor unload discarded: stale gen=; page unload discarded: stale gen= | probe:probe_diag_decision_coverage.mjs, diag:APP | 首页导航早退/深链未命中/种子三守卫跳过/播种判定（2026-12-02 改判：gate 逐趟记输入、空库播种记行；行为面检测 = tests/probe_demo_backfill_import.mjs 四例）/离页代际弃置（TRANS）
 splash | splash.rs | phase timeline t={} reason=; phase anim t={} elapsed={} delay={}; phase skip t={} r=rescue; phase exit t= | probe:probe_splash_replica.mjs, diag:SPLASH | 开屏时间线收敛 reason 分项（reduced/anim/mirror/noel）+ 动画承载位移接续记行（背板锚 elapsed/delay，fix_web_splash_anim_root 补登）
 rescue-drain | diag.rs | backend switch at=; watchdog {} at=; panel opened at=; repair boot | probe:probe_rescue.mjs, diag:RESCUE | 救援条目折入 Diag（repair/backend/watchdog/panel 四类）
 diag-core | diag.rs | cap: dropped {} oldest lines; init: stored log parse failed, discarded; init: archives parse failed, discarded | diag:DIAG | 日志环超限丢行记账/初始化坏值记账

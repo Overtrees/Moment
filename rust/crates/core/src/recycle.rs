@@ -439,6 +439,7 @@ mod tests {
             memos: vec![live, pending],
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         };
         assert_eq!(
             orphan_attachment_ids(&remaining, &stored),

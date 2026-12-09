@@ -701,12 +701,18 @@ mod imp {
                 .map_err(|e| format!("seed flag: {e}"))?
                 .as_deref()
                 == Some("1");
+            let seed_mix_appended = store
+                .get_meta(moment_storage::SEED_MIX_KEY)
+                .map_err(|e| format!("seed mix flag: {e}"))?
+                .as_deref()
+                == Some("1");
             let backup = BackupFile {
                 version: 2,
                 exported_at: None,
                 memos,
                 avatars,
                 seed_demo_backfilled,
+                seed_mix_appended,
             };
             let memos_json =
                 serde_json::to_string(&backup).map_err(|e| format!("ser: {e}"))?;
@@ -790,6 +796,13 @@ mod imp {
         .ok()
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+        let seed_mix_appended = js_sys::Reflect::get(
+            payload,
+            &JsValue::from_str("seed_mix_appended"),
+        )
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
         with_store(|store| {
             let reclaim = store
                 .apply_memo_delta(
@@ -797,10 +810,19 @@ mod imp {
                     delete_id.as_deref(),
                     avatars_json.as_deref(),
                     seed_backfilled,
-                    &[
-                        ("has_library", "1"),
-                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
-                    ],
+                    &{
+                        let mut extra = vec![
+                            ("has_library", "1"),
+                            (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                        ];
+                        if seed_mix_appended {
+                            extra.push((
+                                moment_storage::SEED_MIX_KEY,
+                                "1",
+                            ));
+                        }
+                        extra
+                    },
                 )
                 .map_err(|e| format!("save_memo: {e}"))?;
             Ok(json!({
@@ -996,6 +1018,7 @@ mod caliber_epoch_tests {
             memos,
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         }
     }
 

@@ -9,8 +9,10 @@ import UIKit
 extension Library {
     // 种子集改判（2026-12-02 用户裁定）：《第一篇
     // 备忘》（welcome）退出种子集，基础种子只余
-    // guide；全集 = guide + demo 5 条 = 6 篇，与
-    // Web sample_data_at 同集。存量库中已有的
+    // guide；全集 = guide + 混搭 1 篇 + demo 5
+    // 条 = 7 篇，与 Web sample_data_at 同集
+    // （混搭篇 2026-12-09 纳入，见 mixSeedMemo）。
+    // 存量库中已有的
     // welcome 篇是普通备忘、不动（非空零播种）。
 
     /// 原版示例 5 条的一次性补入标记。键名沿革：旧形
@@ -68,7 +70,8 @@ extension Library {
     /// 底读）。
     static func adoptSeedMarkers(lib: MomentLibrary) {
         for key in [demoBackfillKey, seedIncompleteKey,
-                    guideRefreshKey, demoBoldRefreshKey] {
+                    guideRefreshKey, demoBoldRefreshKey,
+                    mixAppendKey] {
             let inMeta = (try? lib.getMeta(key: key)) ?? nil
             if inMeta != nil { continue }
             guard UserDefaults.standard.bool(forKey: key)
@@ -504,5 +507,106 @@ extension Library {
         DiagLog.shared.log(.info,
             "SEED demo bold refresh n=\(changed)")
         return changed
+    }
+
+    /// 块混搭种子篇一次性追加标记
+    /// （feat_seed_mix_note）：居所同
+    /// demoBackfillKey（库内 meta
+    /// moment_seed_mix_v1，与 Web 模型字段
+    /// seedMixAppended 双桥同行）。
+    static let mixAppendKey = "moment_seed_mix_v1"
+    static let mixSeedId = "demo_mix"
+
+    /// 块混搭种子篇（2026-12-09 用户裁定纳入种子
+    /// 集）：标题/引用/待办/代码/callout/公式/
+    /// 表格/标签同页混排，块形态与 / 功能产物同
+    /// 构（MD 源码段 + 真型待办，渲染走
+    /// md_classify 同路）；行内原子未上线，不写
+    /// 原子语法。双端同 id 同文（Web
+    /// sample_data_at demo_mix，逐字对账见报告）。
+    static func mixSeedMemo(now: Date) -> String {
+        let t = Clock.iso(now)
+        return """
+        {"id":"demo_mix","title":"周末小旅行计划","pinned":false,
+         "createdAt":"\(t)","updatedAt":"\(t)",
+         "doc":[
+          {"id":"mx1","type":"paragraph",
+           "children":[{"text":"把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行","bold":true}]},
+          {"id":"mx2","type":"paragraph",
+           "children":[{"text":"## 出发前"}]},
+          {"id":"mx3","type":"paragraph",
+           "children":[{"text":"> 旅行不是赶路，是把日子过成值得回看的样子。"}]},
+          {"id":"mx4","type":"todo","attrs":{"checked":true},
+           "children":[{"text":"订好往返车票，靠窗座","bold":true}]},
+          {"id":"mx5","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"相机电池充满，存储卡清空","bold":true}]},
+          {"id":"mx6","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"查好目的地周末天气，决定带不带伞","bold":true}]},
+          {"id":"mx7","type":"paragraph",
+           "children":[{"text":"> [!TIP] 提前一天把行李装好，第二天早上只管出门。"}]},
+          {"id":"mx8","type":"paragraph",
+           "children":[{"text":"### 预算"}]},
+          {"id":"mx9","type":"paragraph",
+           "children":[{"text":"| 项目 | 预算 |\\n| --- | ---: |\\n| 车票 | 320 |\\n| 住宿 | 450 |\\n| 吃喝 | 300 |\\n| **总计** | **1070** |"}]},
+          {"id":"mx10","type":"paragraph",
+           "children":[{"text":"$$\\n320 + 450 + 300 = 1070\\n$$"}]},
+          {"id":"mx11","type":"paragraph",
+           "children":[{"text":"```text\\n周六 09:12 出发 → 11:40 到达\\n周日 17:05 返程 → 19:33 到家\\n```"}]},
+          {"id":"mx12","type":"paragraph",
+           "children":[{"text":"---"}]},
+          {"id":"mx13","type":"paragraph",
+           "children":[{"text":"回来之后把照片和票根补进这一页，==这一趟就完整了==。","bold":true}]}]}
+        """
+    }
+
+    /// 混搭篇存量一次性追加判定（纯函数，表驱动
+    /// 抽段面同 guideRefreshVerdict 口径）：
+    /// settled → "settled"；空库 → "empty"；id
+    /// 在册（含待删/改过）→ "present"（只盖
+    /// 戳）；缺失 → "append"。
+    static func mixAppendVerdict(
+        settled: Bool, memoCount: Int, present: Bool
+    ) -> String {
+        if settled { return "settled" }
+        if memoCount == 0 { return "empty" }
+        return present ? "present" : "append"
+    }
+
+    /// 混搭篇存量追加执行面：判定走
+    /// mixAppendVerdict；append 才插入种子原
+    /// 形，present/append 均盖戳，settled/
+    /// empty 零动作。失败抛错（调用方不盖戳、
+    /// 下次启动重试）。Diag 决策行逐趟落。
+    static func appendMixSeed(
+        lib: MomentLibrary, memoCount: Int
+    ) throws {
+        let settled = Self.seedMarker(
+            Self.mixAppendKey, lib: lib)
+        var present = false
+        if !settled, memoCount > 0 {
+            guard let (items, _) = Self.parseStrict(
+                try lib.listMemosJson()) else {
+                throw NSError(
+                    domain: "MomentLibrary", code: 7,
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "mix append aborted: "
+                        + "memo list parse failed"])
+            }
+            present = items.contains {
+                $0.id == Self.mixSeedId
+            }
+        }
+        let verdict = Self.mixAppendVerdict(
+            settled: settled, memoCount: memoCount,
+            present: present)
+        if verdict == "append" {
+            try lib.upsertMemoJson(
+                json: Self.mixSeedMemo(now: Date()))
+        }
+        if verdict == "append" || verdict == "present" {
+            Self.setSeedMarker(Self.mixAppendKey, lib: lib)
+        }
+        DiagLog.shared.log(.info,
+            "SEED mix append state=\(verdict)")
     }
 }

@@ -153,6 +153,7 @@ fn native_zip_roundtrip_model_direct() {
         memos: Vec::new(),
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let mut attachments_meta = BTreeMap::new();
     attachments_meta.insert(
@@ -324,6 +325,7 @@ fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
         memos: Vec::new(),
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let manifest = Manifest {
         version: 1,
@@ -702,6 +704,7 @@ fn streaming_write_from_generated_source_roundtrips() {
         memos: Vec::new(),
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let mut meta = BTreeMap::new();
     meta.insert(
@@ -756,6 +759,7 @@ fn streaming_write_to_file_target_roundtrips() {
         memos: Vec::new(),
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let manifest = Manifest {
         version: 1,
@@ -801,6 +805,7 @@ fn chunked_attachment_write_roundtrips() {
         memos: Vec::new(),
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let manifest = Manifest {
         version: 1,

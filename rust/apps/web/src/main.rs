@@ -1104,6 +1104,14 @@ fn sample_data_at(now: i64) -> BackupFile {
         n.attrs.checked = Some(checked);
         n
     };
+    // MD 源码段（块混搭种子篇，feat_seed_mix_note）：
+    // 与 / 插入同构——段落 children 单文本节点承载
+    // MD 源码（标题/引用/代码/callout/公式/表格/
+    // 分隔线），渲染走 md_classify 同路，不另造呈现
+    // 形态；不带 bold（/ 产物同口径）。
+    let md = |id: &str, text: &str| {
+        block(id, "paragraph", vec![text_node(text)])
+    };
     // musicCard 无 children 键（旧形态即如此），单独构造。
     let music = |id: &str, url: &str| Node {
         node_type: Some("musicCard".to_string()),
@@ -1130,6 +1138,8 @@ fn sample_data_at(now: i64) -> BackupFile {
         exported_at: None,
         // 种子集本体即全集：出生即收口，永不触发补入。
         seed_demo_backfilled: true,
+        // 混搭篇出生即在集内、追加已收口。
+        seed_mix_appended: true,
         memos: vec![
             // 使用指南（批 12 P-U1 手势可发现性）：图文演示
             // 左滑/长按/斜杠/双栏，用户可直接在本篇上试手
@@ -1151,6 +1161,29 @@ fn sample_data_at(now: i64) -> BackupFile {
                 bold_p("dg11", "搜索与备份"),
                 p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
                 todo("dg13", false, "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
+            ]),
+            // 块混搭种子篇（feat_seed_mix_note，用户
+            // 2026-12-09 裁定纳入种子集）：标题/引用/
+            // 待办/代码/callout/公式/表格/标签同页混
+            // 排，块形态与 / 功能产物同构（MD 源码段
+            // + 真型待办）；行内原子未上线，不写原子
+            // 语法。存量库经 seed_mix_append 一次性
+            // 追加，双端同 id 同文（iOS
+            // mixSeedMemo）。
+            memo("demo_mix", "周末小旅行计划", false, now, vec![
+                p("mx1", "把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行"),
+                md("mx2", "## 出发前"),
+                md("mx3", "> 旅行不是赶路，是把日子过成值得回看的样子。"),
+                todo("mx4", true, "订好往返车票，靠窗座"),
+                todo("mx5", false, "相机电池充满，存储卡清空"),
+                todo("mx6", false, "查好目的地周末天气，决定带不带伞"),
+                md("mx7", "> [!TIP] 提前一天把行李装好，第二天早上只管出门。"),
+                md("mx8", "### 预算"),
+                md("mx9", "| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |\n| 住宿 | 450 |\n| 吃喝 | 300 |\n| **总计** | **1070** |"),
+                md("mx10", "$$\n320 + 450 + 300 = 1070\n$$"),
+                md("mx11", "```text\n周六 09:12 出发 → 11:40 到达\n周日 17:05 返程 → 19:33 到家\n```"),
+                md("mx12", "---"),
+                p("mx13", "回来之后把照片和票根补进这一页，==这一趟就完整了==。"),
             ]),
             memo("demo_exhibit", "周末看展记录", false, now, vec![
                 p("de1", "今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"),
@@ -1217,6 +1250,7 @@ mod seed_tests {
             // 步（键的语义与缺省口径由 core seed_flag_
             // tests 锁）。
             "seedDemoBackfilled": true,
+            "seedMixAppended": true,
             "memos": [
                 { "id": "demo_guide", "title": "使用指南", "pinned": true,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1234,6 +1268,23 @@ mod seed_tests {
                     { "id": "dg11", "type": "paragraph", "children": [{ "text": "搜索与备份", "bold": true }] },
                     p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
                     { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" , "bold": true }] }
+                  ] },
+                                { "id": "demo_mix", "title": "周末小旅行计划", "pinned": false,
+                  "createdAt": iso(now), "updatedAt": iso(now),
+                  "doc": [
+                    p("mx1", "把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行"),
+                    { "id": "mx2", "type": "paragraph", "children": [{ "text": "## 出发前" }] },
+                    { "id": "mx3", "type": "paragraph", "children": [{ "text": "> 旅行不是赶路，是把日子过成值得回看的样子。" }] },
+                    { "id": "mx4", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "订好往返车票，靠窗座", "bold": true }] },
+                    { "id": "mx5", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "相机电池充满，存储卡清空", "bold": true }] },
+                    { "id": "mx6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "查好目的地周末天气，决定带不带伞", "bold": true }] },
+                    { "id": "mx7", "type": "paragraph", "children": [{ "text": "> [!TIP] 提前一天把行李装好，第二天早上只管出门。" }] },
+                    { "id": "mx8", "type": "paragraph", "children": [{ "text": "### 预算" }] },
+                    { "id": "mx9", "type": "paragraph", "children": [{ "text": "| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |\n| 住宿 | 450 |\n| 吃喝 | 300 |\n| **总计** | **1070** |" }] },
+                    { "id": "mx10", "type": "paragraph", "children": [{ "text": "$$\n320 + 450 + 300 = 1070\n$$" }] },
+                    { "id": "mx11", "type": "paragraph", "children": [{ "text": "```text\n周六 09:12 出发 → 11:40 到达\n周日 17:05 返程 → 19:33 到家\n```" }] },
+                    { "id": "mx12", "type": "paragraph", "children": [{ "text": "---" }] },
+                    p("mx13", "回来之后把照片和票根补进这一页，==这一趟就完整了==。")
                   ] },
                 { "id": "demo_exhibit", "title": "周末看展记录", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1580,8 +1631,8 @@ fn seed_pin_swap(data: &mut BackupFile) -> bool {
 /// 制置真、存量非空加载盖戳四路同归（[208] 居
 /// 所机制不变——IDB 信封 / SQLite meta 双桥同
 /// 行）。故：真首启/全新数据（标记缺失）才整集
-/// 播种（种子集 = sample_data_at 的 6 篇：使用
-/// 指南 + 原版示例 5 条；《第一篇备忘》从未入
+/// 播种（种子集 = sample_data_at 的 7 篇：使用
+/// 指南 + 块混搭 + 原版示例 5 条；《第一篇备忘》从未入
 /// Web 种子集、原生侧同批退出，双端同集）；
 /// 删光后逐篇定删、导入空备份替换全库等「空库
 /// + 标记在位」情形零重播；清站点数据后标记随
@@ -1599,6 +1650,40 @@ fn plant_seed_if_empty(data: &mut BackupFile, now: i64) -> bool {
     let seed = sample_data_at(now);
     data.memos = seed.memos;
     data.seed_demo_backfilled = true;
+    data.seed_mix_appended = true;
+    true
+}
+
+/// 块混搭种子篇存量一次性追加（feat_seed_mix_note，
+/// 用户 2026-12-09 裁定纳入种子集）：种子集新增
+/// demo_mix 一篇，存量非空库加载期幂等追加一次。
+/// 与「非空零播种」不冲突——那条管首灌整集，本函
+/// 数只追加这一篇新种子且以库内标记收口：
+///   · 标记在位 → 零动作（删篇后不复活）；
+///   · 空库 → 零动作（首灌整集自带 / 删光定删 /
+///     导入空库均不单独追加）；
+///   · id 在册（含待删/用户改过）→ 只盖戳，
+///     绝不覆盖、绝不复活；
+///   · id 缺失 → 追加种子原形（时间戳取追加时刻）
+///     并盖戳。
+/// 返回是否有变更（追加或盖戳），供调用方并入写
+/// 回收敛并记 Diag 决策行。
+fn seed_mix_append(data: &mut BackupFile, now: i64) -> bool {
+    if data.seed_mix_appended || data.memos.is_empty() {
+        return false;
+    }
+    data.seed_mix_appended = true;
+    if data.memos.iter().any(|m| m.id.to_string() == "demo_mix") {
+        return true;
+    }
+    let seed = sample_data_at(now);
+    if let Some(mix) = seed
+        .memos
+        .into_iter()
+        .find(|m| m.id.to_string() == "demo_mix")
+    {
+        data.memos.push(mix);
+    }
     true
 }
 
@@ -1641,16 +1726,17 @@ mod seed_plant_tests {
         b.memos.iter().map(|m| m.id.to_string()).collect()
     }
 
-    /// 种子集恰 6 篇（2026-12-02 改判）：id 与标题
+    /// 种子集恰 7 篇（2026-12-09 混搭篇纳入）：id 与标题
     /// 逐项锁，且全集无《第一篇备忘》/welcome（退
     /// 出面负对照——任一回潮恰红）。
     #[test]
-    fn seed_set_is_exactly_six_without_first_memo() {
+    fn seed_set_is_exactly_seven_without_first_memo() {
         let seed = sample_data_at(NOW);
         assert_eq!(
             ids(&seed),
             vec![
                 "demo_guide".to_string(),
+                "demo_mix".to_string(),
                 "demo_exhibit".to_string(),
                 "demo_home".to_string(),
                 "demo_tools".to_string(),
@@ -1667,6 +1753,7 @@ mod seed_plant_tests {
             titles,
             vec![
                 "使用指南".to_string(),
+                "周末小旅行计划".to_string(),
                 "周末看展记录".to_string(),
                 "装修踩坑清单".to_string(),
                 "好用的工具网站".to_string(),
@@ -1741,6 +1828,152 @@ mod seed_plant_tests {
         assert_eq!(serde_json::to_value(&stock).unwrap(), before);
     }
 
+    /// 混搭篇存量追加（feat_seed_mix_note）：非空
+    /// 未收口库追加恰一篇种子原形并盖戳；再跑幂
+    /// 等零动作。负对照：标记在位不追加（删篇不
+    /// 复活）、空库不单独追加、id 在册改过只盖戳
+    /// 不覆盖、待删在册只盖戳不复活。
+    #[test]
+    fn seed_mix_append_stock_once_and_idempotent() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.retain(|m| m.id.to_string() != "demo_mix");
+        stock.seed_mix_appended = false;
+        assert!(seed_mix_append(&mut stock, NOW));
+        assert!(stock.seed_mix_appended);
+        let mix: Vec<_> = stock
+            .memos
+            .iter()
+            .filter(|m| m.id.to_string() == "demo_mix")
+            .collect();
+        assert_eq!(mix.len(), 1);
+        let reference = sample_data_at(NOW);
+        let seed_mix = reference
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_mix")
+            .unwrap();
+        assert_eq!(mix[0].doc, seed_mix.doc);
+        assert_eq!(mix[0].title, seed_mix.title);
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!seed_mix_append(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+    }
+
+    /// 混搭篇块形态锁（feat_seed_mix_note）：每块
+    /// MD 源码须被 core md_classify 认成预期型
+    /// （与 / 产物同构的机器判据），待办为真型
+    /// 节点，标签/高亮住正文文本。
+    #[test]
+    fn seed_mix_blocks_classify_as_slash_products() {
+        use moment_core::MdKind;
+        let seed = sample_data_at(NOW);
+        let mix = seed
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_mix")
+            .unwrap();
+        let text_of = |id: &str| {
+            mix.doc
+                .iter()
+                .find(|n| n.id.as_deref() == Some(id))
+                .and_then(|n| n.children.as_ref())
+                .and_then(|c| c.first())
+                .and_then(|c| c.text.clone())
+                .unwrap()
+        };
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx2")),
+            Some(MdKind::Heading { level: 2, .. })
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx3")),
+            Some(MdKind::Quote(_))
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx7")),
+            Some(MdKind::Callout { .. })
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx8")),
+            Some(MdKind::Heading { level: 3, .. })
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx9")),
+            Some(MdKind::Table { .. })
+        ));
+        // 块公式/代码围栏同为 Code 分类面（公式经
+        // mathml 渲染、代码经 pre 渲染，源码形态锁
+        // 围栏本身）。
+        assert!(text_of("mx10").starts_with("$$\n"));
+        assert!(text_of("mx11").starts_with("```text\n"));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("mx12")),
+            Some(MdKind::Divider)
+        ));
+        for id in ["mx4", "mx5", "mx6"] {
+            let n = mix
+                .doc
+                .iter()
+                .find(|n| n.id.as_deref() == Some(id))
+                .unwrap();
+            assert_eq!(n.node_type.as_deref(), Some("todo"));
+        }
+        assert!(text_of("mx1").contains("#旅行"));
+        assert!(text_of("mx13").contains("==这一趟就完整了=="));
+    }
+
+    #[test]
+    fn seed_mix_append_negative_controls() {
+        // 标记在位且篇已删净：不复活。
+        let mut stock = sample_data_at(NOW);
+        stock.memos.retain(|m| m.id.to_string() != "demo_mix");
+        assert!(stock.seed_mix_appended);
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!seed_mix_append(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+        // 空库未收口：不单独追加（首灌/删光语义）。
+        let mut empty = sample_data_at(NOW);
+        empty.memos.clear();
+        empty.seed_mix_appended = false;
+        assert!(!seed_mix_append(&mut empty, NOW));
+        assert!(empty.memos.is_empty());
+        assert!(!empty.seed_mix_appended);
+        // id 在册且用户改过：只盖戳、不覆盖。
+        let mut edited = sample_data_at(NOW);
+        edited.seed_mix_appended = false;
+        for m in edited.memos.iter_mut() {
+            if m.id.to_string() == "demo_mix" {
+                m.title = Some("我改过的标题".to_string());
+            }
+        }
+        assert!(seed_mix_append(&mut edited, NOW));
+        assert!(edited.seed_mix_appended);
+        let mix = edited
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_mix")
+            .unwrap();
+        assert_eq!(mix.title.as_deref(), Some("我改过的标题"));
+        // 待删在册：只盖戳、不复活不新增。
+        let mut recycled = sample_data_at(NOW);
+        recycled.seed_mix_appended = false;
+        for m in recycled.memos.iter_mut() {
+            if m.id.to_string() == "demo_mix" {
+                m.deleted_at = Some(NOW);
+            }
+        }
+        let n = recycled.memos.len();
+        assert!(seed_mix_append(&mut recycled, NOW));
+        assert_eq!(recycled.memos.len(), n);
+        assert!(recycled
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_mix")
+            .unwrap()
+            .deleted_at
+            .is_some());
+    }
+
     /// guide 刷新旧形变体（2026-12-06 分诊）：dg13
     /// 加入前且 dg3 为旧文案的存量 guide 须被刷新到
     /// 新种子原形，且随后 pin 互换前提成立；用户改过
@@ -1808,7 +2041,7 @@ mod seed_plant_tests {
         stock.seed_demo_backfilled = false;
         assert!(plant_seed_if_empty(&mut stock, NOW));
         assert!(stock.seed_demo_backfilled);
-        assert_eq!(stock.memos.len(), 6);
+        assert_eq!(stock.memos.len(), 7);
     }
 }
 
@@ -1968,7 +2201,7 @@ mod seed_pin_tests {
         // 旧形存量：demo 五篇剥粗体、指南不动。
         let mut stock = sample_data_at(NOW);
         for m in stock.memos.iter_mut() {
-            if m.id.to_string() != "demo_guide" {
+            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix") {
                 for n in m.doc.iter_mut() {
                     if let Some(children) = n.children.as_mut() {
                         for c in children.iter_mut() {
@@ -1984,7 +2217,7 @@ mod seed_pin_tests {
         // 改过一篇：该篇不换、余篇照换。
         let mut edited = sample_data_at(NOW);
         for m in edited.memos.iter_mut() {
-            if m.id.to_string() != "demo_guide" {
+            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix") {
                 for n in m.doc.iter_mut() {
                     if let Some(children) = n.children.as_mut() {
                         for c in children.iter_mut() {
@@ -2709,9 +2942,28 @@ fn App() -> Element {
                             if seed_planted {
                                 diag::log(
                                     "APP",
-                                    "seed planted (empty library, 6 memos)",
+                                    "seed planted (empty library, 7 memos)",
                                 );
                             }
+                            // 块混搭种子篇存量一次性追加
+                            // （feat_seed_mix_note）：判定
+                            // 输入与结局逐趟记行，追加/
+                            // 盖戳/跳过可审计。
+                            let mix_present = parsed
+                                .memos
+                                .iter()
+                                .any(|m| m.id.to_string() == "demo_mix");
+                            let seed_mix_changed =
+                                seed_mix_append(&mut parsed, now_ms);
+                            diag::log(
+                                "APP",
+                                &format!(
+                                    "seed mix append changed={} present={} settled={}",
+                                    seed_mix_changed,
+                                    mix_present,
+                                    parsed.seed_mix_appended
+                                ),
+                            );
                             data.set(parsed.clone());
                             if recovered > 0 {
                                 diag::log(
@@ -2783,7 +3035,8 @@ fn App() -> Element {
                                     || demo_bold_refreshed > 0
                                     || pin_swapped
                                     || seed_stamp_stock
-                                    || seed_planted)
+                                    || seed_planted
+                                    || seed_mix_changed)
                             {
                                 let _saved = persist::save_backup_full(
                                     &parsed)

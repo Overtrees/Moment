@@ -25,7 +25,9 @@ const memoOf = (id, title, text) => ({
 });
 const FIXTURE = [memoOf('fx-alpha', '回填探针甲', '甲篇正文'), memoOf('fx-beta', '回填探针乙', '乙篇正文')];
 const FIXTURE_IDS = FIXTURE.map((m) => m.id).sort();
-const SEED_IDS = ['demo_book', 'demo_exhibit', 'demo_guide', 'demo_home', 'demo_music', 'demo_tools'];
+const SEED_IDS = ['demo_book', 'demo_exhibit', 'demo_guide', 'demo_home', 'demo_mix', 'demo_music', 'demo_tools'];
+// 混搭篇存量追加后篇集（feat_seed_mix_note）：旧存量/旧备份非空库冷启恰追加 demo_mix 一篇。
+const FIXTURE_PLUS_MIX = [...FIXTURE_IDS, 'demo_mix'].sort();
 // 夹具包刻意不带 seedDemoBackfilled 键（最旧形态备份）。
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -37,20 +39,29 @@ const fixtureZip = zipStore([
 // 钉 backend=idb 段同走此通道（idb 臂组装读），种子 IDB 直写保留。
 const readLibrary = async (page) => {
   const truth = await readTruth(page);
-  if (!truth || !truth.backup) return { ids: [], stamped: false };
+  if (!truth || !truth.backup) return { ids: [], stamped: false, mixStamped: false, ready: false };
   return {
     ids: (truth.memos || []).map((m) => m.id).sort(),
     stamped: truth.backup.seedDemoBackfilled === true,
+    mixStamped: truth.backup.seedMixAppended === true,
+    ready: true,
   };
 };
 
-// 等落盘态稳定：连续两读（间隔 900ms）篇集相同才收。
-async function readSettled(page, timeoutMs = 15000) {
+// 等落盘态稳定：连续四读（间隔 900ms）全态相同才收
+// （空备份早期真值面同形空集，短窗会在落盘前误收）。
+async function readSettled(page, timeoutMs = 30000) {
   const t0 = Date.now();
   let prev = null;
+  let stable = 0;
   while (Date.now() - t0 < timeoutMs) {
     const cur = await readLibrary(page);
-    if (prev && JSON.stringify(cur.ids) === JSON.stringify(prev.ids)) return cur;
+    if (cur.ready && (cur.ids.length > 0 || cur.stamped) && prev && prev.ready && JSON.stringify(cur) === JSON.stringify(prev)) {
+      stable += 1;
+      if (stable >= 3) return cur;
+    } else {
+      stable = 0;
+    }
     prev = cur;
     await page.waitForTimeout(900);
   }
@@ -80,7 +91,8 @@ const sameSet = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });
   const lib = await readSettled(page);
-  ok('A 导入后冷启篇集恰为夹具集（演示零回填）', sameSet(lib.ids, FIXTURE_IDS), JSON.stringify(lib.ids));
+  ok('A 导入后冷启篇集恰为夹具集+混搭追加一篇（演示零回填）', sameSet(lib.ids, FIXTURE_PLUS_MIX), JSON.stringify(lib.ids));
+  ok('A 混搭追加标记落信封', lib.mixStamped === true);
   ok('A 导入库信封带收口戳', lib.stamped === true);
   await ctx.close();
 }
@@ -134,11 +146,11 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
 {
   const { ctx, page } = await bootLegacyStock(false);
   const lib = await readSettled(page);
-  ok('B 非空零播种：冷启篇集恰为存量集（旧补入在此恰红）', sameSet(lib.ids, FIXTURE_IDS), JSON.stringify(lib.ids));
+  ok('B 非空零播种：冷启篇集恰为存量集+混搭追加一篇（旧补入在此恰红）', sameSet(lib.ids, FIXTURE_PLUS_MIX), JSON.stringify(lib.ids));
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });
   const lib2 = await readSettled(page);
-  ok('B 再冷启篇集不变（幂等）', sameSet(lib2.ids, FIXTURE_IDS), JSON.stringify(lib2.ids));
+  ok('B 再冷启篇集不变（追加幂等、不重复）', sameSet(lib2.ids, FIXTURE_PLUS_MIX), JSON.stringify(lib2.ids));
   await ctx.close();
 }
 
@@ -146,17 +158,17 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
 {
   const { ctx, page } = await bootLegacyStock(true);
   const lib = await readSettled(page);
-  ok('C 标记脱钩：冷启零回填、篇集恰为存量集', sameSet(lib.ids, FIXTURE_IDS), JSON.stringify(lib.ids));
+  ok('C 标记脱钩：冷启零回填、篇集恰为存量集+混搭追加一篇', sameSet(lib.ids, FIXTURE_PLUS_MIX), JSON.stringify(lib.ids));
   const marker = await page.evaluate(() => localStorage.getItem('moment_seed_demo_backfill_v1'));
   ok('C 设备旧标记已退役', marker === null, String(marker));
   await ctx.close();
 }
 
-// ---------- D：空存量 + 标记缺失 → 整集播种 6 篇 ----------
+// ---------- D：空存量 + 标记缺失 → 整集播种 7 篇 ----------
 {
   const { ctx, page } = await bootLegacyStock(false, []);
   const lib = await readSettled(page);
-  ok('D 空库播种：冷启篇集恰为种子 6 篇', sameSet(lib.ids, SEED_IDS), JSON.stringify(lib.ids));
+  ok('D 空库播种：冷启篇集恰为种子 7 篇', sameSet(lib.ids, SEED_IDS), JSON.stringify(lib.ids));
   ok('D 播种后信封带收口记账', lib.stamped === true);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -206,6 +218,7 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
   const lib = await readSettled(page);
   ok('F 导入空备份零重播：冷启篇集仍为空', sameSet(lib.ids, []), JSON.stringify(lib.ids));
   ok('F 导入库信封带收口戳', lib.stamped === true);
+  ok('F 导入空库混搭标记盖戳不单独追加', lib.mixStamped === true);
   await ctx.close();
 }
 

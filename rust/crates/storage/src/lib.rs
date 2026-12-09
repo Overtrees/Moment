@@ -298,6 +298,10 @@ pub const SEED_DEMO_BACKFILL_KEY: &str = "moment_seed_demo_backfill_v1";
 pub const SEED_INCOMPLETE_KEY: &str = "moment_seed_incomplete_v1";
 /// 指南文案一次性刷新收口标记（库内形）。
 pub const GUIDE_REFRESH_KEY: &str = "moment_guide_refresh_v1";
+/// 块混搭种子篇一次性追加收口标记（库内形，
+/// feat_seed_mix_note）：与模型字段
+/// seed_mix_appended 双桥同行。
+pub const SEED_MIX_KEY: &str = "moment_seed_mix_v1";
 
 /// 对账哈希（fnv1a_64 / library_hash）真源在
 /// moment_core::hash（补丁债 B-9 收口），此处保名再
@@ -755,6 +759,19 @@ impl Store {
             "DELETE FROM meta WHERE key IN (?1, ?2)",
             params![SEED_INCOMPLETE_KEY, GUIDE_REFRESH_KEY],
         )?;
+        // 混搭追加标记随换入备份字段同行
+        // （feat_seed_mix_note）：备份已收口或
+        // 换入空库（用户主动清空语义）盖戳，
+        // 旧备份非空未收口清戳待加载期追加
+        // 一次；旧库标记不许漏进新库。
+        if backup.seed_mix_appended || backup.memos.is_empty() {
+            Self::set_meta_tx(&tx, SEED_MIX_KEY, "1")?;
+        } else {
+            tx.execute(
+                "DELETE FROM meta WHERE key = ?1",
+                params![SEED_MIX_KEY],
+            )?;
+        }
         for memo in &backup.memos {
             Self::insert_memo(&tx, memo)?;
         }
@@ -1297,6 +1314,8 @@ impl Store {
         // 永不在导出库上回填演示篇。
         let seed_demo_backfilled =
             self.meta(SEED_DEMO_BACKFILL_KEY)?.as_deref() == Some("1");
+        let seed_mix_appended =
+            self.meta(SEED_MIX_KEY)?.as_deref() == Some("1");
         let backup = BackupFile {
             version: 2,
             exported_at: Some(Timestamp(
@@ -1305,6 +1324,7 @@ impl Store {
             memos,
             avatars,
             seed_demo_backfilled,
+            seed_mix_appended,
         };
         // manifest 存量是导入时落下的模型序列化（原生形）；
         // 旧版本写下的原文存量经迁移通道宽容解析兜底。无存
@@ -1832,6 +1852,9 @@ impl Store {
         if backup.seed_demo_backfilled {
             Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
         }
+        if backup.seed_mix_appended {
+            Self::set_meta_tx(&tx, SEED_MIX_KEY, "1")?;
+        }
         tx.commit()?;
         Ok(stats)
     }
@@ -1914,6 +1937,17 @@ impl Store {
         // 种子收口单调盖戳（同 sync_library 口径）。
         if backup.seed_demo_backfilled {
             Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
+        }
+        // 混搭标记随换入备份同行（同 swap_library
+        // 口径）：已收口/空库盖戳，旧备份非空未
+        // 收口清戳待追加，旧库标记不漏入。
+        if backup.seed_mix_appended || backup.memos.is_empty() {
+            Self::set_meta_tx(&tx, SEED_MIX_KEY, "1")?;
+        } else {
+            tx.execute(
+                "DELETE FROM meta WHERE key = ?1",
+                params![SEED_MIX_KEY],
+            )?;
         }
         tx.commit()?;
         Ok(())
@@ -2137,6 +2171,7 @@ mod avatar_tests {
             memos: Vec::new(),
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         };
         let mut meta = BTreeMap::new();
         meta.insert(
@@ -3322,6 +3357,7 @@ mod audit_full_tests {
             memos: Vec::new(),
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         };
         let manifest = moment_core::Manifest::default();
         store
@@ -3352,6 +3388,7 @@ mod audit_full_tests {
             memos: Vec::new(),
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         };
         let manifest = moment_core::Manifest::default();
         store
@@ -3370,6 +3407,69 @@ mod audit_full_tests {
         assert!(store.get_meta(GUIDE_REFRESH_KEY).unwrap().is_none());
     }
 
+    /// 混搭追加标记随换库同行（feat_seed_mix_note）：
+    /// 旧备份非空未收口清旧戳待追加；已收口备份
+    /// 盖戳；空备份盖戳不单独追加。
+    #[test]
+    fn swap_library_mix_marker_follows_backup() {
+        let mut store = Store::open_in_memory().unwrap();
+        let manifest = moment_core::Manifest::default();
+        let memo = moment_core::Memo {
+            id: moment_core::model::Id("u1".to_string()),
+            title: Some("存量".to_string()),
+            ..Default::default()
+        };
+        let mut backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: vec![memo],
+            avatars: None,
+            seed_demo_backfilled: false,
+            seed_mix_appended: false,
+        };
+        store.set_meta(SEED_MIX_KEY, "1").unwrap();
+        store
+            .swap_library(
+                &backup,
+                &manifest,
+                None,
+                moment_core::BackupStats::default(),
+            )
+            .unwrap();
+        assert!(
+            store.get_meta(SEED_MIX_KEY).unwrap().is_none(),
+            "旧备份非空未收口须清戳待追加"
+        );
+        backup.seed_mix_appended = true;
+        store
+            .swap_library(
+                &backup,
+                &manifest,
+                None,
+                moment_core::BackupStats::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            store.get_meta(SEED_MIX_KEY).unwrap().as_deref(),
+            Some("1")
+        );
+        backup.memos.clear();
+        backup.seed_mix_appended = false;
+        store
+            .swap_library(
+                &backup,
+                &manifest,
+                None,
+                moment_core::BackupStats::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            store.get_meta(SEED_MIX_KEY).unwrap().as_deref(),
+            Some("1"),
+            "空备份盖戳不单独追加"
+        );
+    }
+
     /// sync/replace 的种子戳单调性（负对照）：未收口
     /// 模型的整库写回永不清既有戳；已收口模型写回
     /// 落戳。收口是单向状态，防「旧端写回把新库的
@@ -3383,6 +3483,7 @@ mod audit_full_tests {
             memos: Vec::new(),
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         };
         store.sync_library(&backup, &[]).unwrap();
         assert!(store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().is_none());

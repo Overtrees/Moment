@@ -315,6 +315,7 @@ mod tests {
             memos,
             avatars: None,
             seed_demo_backfilled: false,
+            seed_mix_appended: false,
         }
     }
 
