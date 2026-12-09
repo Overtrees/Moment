@@ -27,6 +27,8 @@
 //!   前者名——故异名同字节仍各存一份（登记口径）。
 //!   存量条目无 hash（旧版/导入）：同 name/type 候选同样
 //!   回读复核，命中复用并回填 hash/size，后续走索引路。
+//!   并发双添加经 funnel_gate 整漏斗串行（尾巴1），
+//!   后发必见先发登记、去重不被竞态绕过。
 //! · 引用/回收口径不变：复用 fid 后多块共引同一字节，
 //!   孤儿判定认存续引用集（core orphan_attachment_ids，
 //!   W-b 对账口径）——删一篇仍有他篇引用即不回收，
@@ -109,6 +111,139 @@ fn manifest_entries(
         .collect()
 }
 
+/// 入店串行门（尾巴1 并发去重根治）：漏斗全程
+/// （manifest 快照→指纹→候选复核→put→登记）互斥。
+/// 此前快照在指纹 await 前读：首发指纹窗内二次选同
+/// 文件（大文件窗宽、真实路径），双 spawn 同读无此
+/// 条目的旧快照、双双判无候选、双存两份字节两登记
+/// ——去重被并发绕过。只把快照挪到指纹后仍留 put+
+/// 登记窗竞态（后发指纹先完即双存），故整漏斗串行：
+/// 后发等先发登记落地再读快照，必命中去重。批内本
+/// 就逐个 await、媒体/附件/粘贴跨路并发改排队，指
+/// 纹串行不增单发延迟。单线程 WASM：thread_local
+/// 状态 + Waker 队列即可，无锁无新依赖。
+mod funnel_gate {
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::future::poll_fn;
+    use std::task::{Poll, Waker};
+
+    #[derive(Default)]
+    struct Gate {
+        busy: bool,
+        next_id: u64,
+        granted: u64,
+        waiters: VecDeque<(u64, Waker)>,
+    }
+
+    thread_local! {
+        static GATE: RefCell<Gate> = RefCell::new(Gate::default());
+    }
+
+    pub(super) struct Guard;
+
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            GATE.with(|g| {
+                let mut g = g.borrow_mut();
+                if let Some((id, waker)) = g.waiters.pop_front() {
+                    // 忙位直传队首：granted 认领前新来者
+                    // 仍排队，不插队不双持。
+                    g.granted = id;
+                    waker.wake();
+                } else {
+                    g.busy = false;
+                }
+            });
+        }
+    }
+
+    /// 取门；回 (守卫, 是否排过队) 供 Diag 记决策。
+    pub(super) async fn acquire() -> (Guard, bool) {
+        let mut my_id = 0u64;
+        let mut queued = false;
+        poll_fn(|cx| {
+            GATE.with(|g| {
+                let mut g = g.borrow_mut();
+                if my_id != 0 && g.granted == my_id {
+                    g.granted = 0;
+                    return Poll::Ready(());
+                }
+                if my_id == 0 && !g.busy {
+                    g.busy = true;
+                    return Poll::Ready(());
+                }
+                if my_id == 0 {
+                    g.next_id += 1;
+                    my_id = g.next_id;
+                    queued = true;
+                }
+                // 同 id 只留最新 waker（重 poll 不重复入队）
+                if let Some(slot) =
+                    g.waiters.iter_mut().find(|(id, _)| *id == my_id)
+                {
+                    slot.1 = cx.waker().clone();
+                } else {
+                    g.waiters.push_back((my_id, cx.waker().clone()));
+                }
+                Poll::Pending
+            })
+        })
+        .await;
+        (Guard, queued)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::future::Future;
+        use std::pin::Pin;
+        use std::sync::Arc;
+        use std::task::{Context, Wake};
+
+        struct Noop;
+        impl Wake for Noop {
+            fn wake(self: Arc<Self>) {}
+        }
+
+        fn poll_once<F: Future>(f: &mut Pin<Box<F>>) -> Poll<F::Output> {
+            let w = Waker::from(Arc::new(Noop));
+            f.as_mut().poll(&mut Context::from_waker(&w))
+        }
+
+        /// 串行语义：持门时第二取门 Pending，释放后
+        /// 队首认领、第三者仍排队（忙位直传不插队）。
+        #[test]
+        fn gate_serializes_fifo() {
+            let mut a = Box::pin(acquire());
+            let (guard_a, queued_a) = match poll_once(&mut a) {
+                Poll::Ready(v) => v,
+                Poll::Pending => panic!("首取应直达"),
+            };
+            assert!(!queued_a);
+            let mut b = Box::pin(acquire());
+            assert!(poll_once(&mut b).is_pending());
+            let mut c = Box::pin(acquire());
+            assert!(poll_once(&mut c).is_pending());
+            drop(guard_a);
+            // b 已被 granted，c 在 b 认领前不得插队
+            assert!(poll_once(&mut c).is_pending());
+            let (guard_b, queued_b) = match poll_once(&mut b) {
+                Poll::Ready(v) => v,
+                Poll::Pending => panic!("队首应认领"),
+            };
+            assert!(queued_b);
+            assert!(poll_once(&mut c).is_pending());
+            drop(guard_b);
+            let (_guard_c, queued_c) = match poll_once(&mut c) {
+                Poll::Ready(v) => v,
+                Poll::Pending => panic!("次位应认领"),
+            };
+            assert!(queued_c);
+        }
+    }
+}
+
 /// manifest 登记收口（attachq）：字节落地/复用确认后
 /// 新鲜重读信号、同步段内插入条目并 set、再经世代队
 /// 列落盘。旧形态调用方在 put await 前读整表、await 后
@@ -150,6 +285,15 @@ pub(crate) async fn store_attachment(
     blob: &web_sys::Blob,
     new_fid: String,
 ) -> Result<Stored, StoreErr> {
+    // 串行门守全程（见 funnel_gate）：快照必须在门内
+    // 读，后发等先发登记落地后才判候选。
+    let (_gate, queued) = funnel_gate::acquire().await;
+    if queued {
+        crate::diag::log(
+            "ATTACH",
+            &format!("attach funnel queued: {name} (concurrent store)"),
+        );
+    }
     let man: Value = serde_json::from_str(&manifest.read())
         .unwrap_or_else(|_| json!({"version": 1}));
     let (hash, size) = crate::blobio::hash_blob(blob)
