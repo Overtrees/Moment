@@ -551,7 +551,7 @@ for needle in ("RECYCLE enter n=",
                "RECYCLE restore_batch n=",
                "RECYCLE purge_batch n=",
                "ChromeView(title:",
-               ".settingsContentFrame()"):
+               ".settingsContentFrame(.wide)"):
     if needle not in rbv:
         problems.append("RB151-5 recycle: " + needle)
 keys = ["recycle.title", "recycle.empty",

@@ -135,3 +135,25 @@ enum TodoGeom {
             + (font.ascender - font.descender) / 2
     }
 }
+
+/// 引导字形（SVG path 等值：viewBox 24 的
+/// 「M 9.5 5.5 L 16 12 L 9.5 18.5」相对坐标
+/// 化）：权限页动作行统一标示（请求 / 去系统
+/// 设置共用一枚）。纯 Path 折线、不用文字与
+/// SF 字形（编辑页完成胶囊 CheckmarkGlyph 同
+/// 规范）；描边由使用点以 StrokeStyle 给（圆
+/// 头圆角），坐标按设计框取相对值、frame 缩
+/// 放即等比。
+struct PermGuideGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + w * 0.40,
+                           y: rect.minY + h * 0.23))
+        p.addLine(to: CGPoint(x: rect.minX + w * 0.67,
+                              y: rect.minY + h * 0.50))
+        p.addLine(to: CGPoint(x: rect.minX + w * 0.40,
+                              y: rect.minY + h * 0.77))
+        return p
+    }
+}

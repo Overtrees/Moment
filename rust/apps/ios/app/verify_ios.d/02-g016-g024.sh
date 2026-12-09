@@ -938,7 +938,7 @@ else
 fi
 # SPB-1 子页大屏令牌单点（fix_subpages_bigscreen_ios）：档位阈值/缩放与编辑页 chromeScale
 # 同档同值、列形态 cap 单点、Diag 决策行在位；消费面零手抄限宽字面（负对照）。
-if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 700' P \
+if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'case .regular: return 1.18' P 'case .large: return 1.3' P \
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \

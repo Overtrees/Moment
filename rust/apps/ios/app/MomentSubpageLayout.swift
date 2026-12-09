@@ -8,11 +8,14 @@ import SwiftUI
 // 160pt）、行高/内距/图标槽/标题胶囊全是手机档，
 // 大屏上呈「手机页居中悬浮」。本文件收敛子页大
 // 屏判定与全部尺寸令牌：档位阈值与缩放值与编辑
-// 页铬面令牌同源同档（窗宽 <700 基准 1.0、
-// 700–999 放大 1.18、≥1000 放大 1.3；并行线
-// fix/duo-title-avatar-restore 的 DuoChrome
-// .chromeScale 落地后合流取并集，本处 chromeScale
-// 改读该令牌、删本地派生）。判定输入单点 =
+// 页铬面令牌同值（缩放 1.0/1.18/1.3）；档位
+// 阈值经 Duo 实测改判：展开竖屏窗宽 669、并行
+// 线 chromeScale 的 700 阈值恰漏展开态，故
+// regular 阈值取 600（折叠 466/iPhone 竖屏
+// ≤430 仍 compact，展开/小平板入 regular），
+// large ≥1000 不变。合流取并集时建议 chrome
+// Scale 同步 600 阈值，本处改读该令牌、删本地
+// 派生。判定输入单点 =
 // DuoChrome.shared.winSize（根探针量测），各子页
 // 只消费令牌、不自写常数；档位变化记 Diag
 // SUBPAGE 行（设备档/栏宽/缩放），非事件可读断点。
@@ -24,7 +27,7 @@ enum SubpageTier: Equatable {
     init(winWidth: CGFloat) {
         if winWidth >= 1000 {
             self = .large
-        } else if winWidth >= 700 {
+        } else if winWidth >= 600 {
             self = .regular
         } else {
             self = .compact
