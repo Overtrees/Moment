@@ -2059,13 +2059,16 @@ fn MdBlocks(blocks: Vec<MdBlock>) -> Element {
 #[component]
 fn MdBlockView(block: MdBlock) -> Element {
     match block {
-        MdBlock::Code { lang, code } => rsx! {
-            pre {
-                match lang {
-                    Some(l) => rsx! { code { class: "language-{l}", "{code}" } },
-                    None => rsx! { code { "{code}" } },
+        // 语言 chip（任务39）：lang 同步落 data-lang，
+        // CSS pre[data-lang]::after 绘 chip（不入布局）；
+        // 无语言不挂属性、不出 chip。
+        MdBlock::Code { lang, code } => match lang {
+            Some(l) => rsx! {
+                pre { "data-lang": "{l}",
+                    code { class: "language-{l}", "{code}" }
                 }
-            }
+            },
+            None => rsx! { pre { code { "{code}" } } },
         },
         MdBlock::Heading { level, segs } => rsx! {
             match level {

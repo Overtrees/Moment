@@ -106,7 +106,7 @@ const hSizes = await page.evaluate(() => {
   return out;
 });
 console.log('HEADING SIZES:', JSON.stringify(hSizes));
-ok('heading levels from attrs (28/23/20)', hSizes[1] === '28px' && hSizes[2] === '23px' && hSizes[3] === '20px');
+ok('heading levels from attrs (26/21/18)', hSizes[1] === '26px' && hSizes[2] === '21px' && hSizes[3] === '18px');
 
 // 待办勾选（attrs.checked）
 const todo = await page.evaluate(() => {

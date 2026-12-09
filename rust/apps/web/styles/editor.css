@@ -4,14 +4,15 @@
     display: block; width: max-content; min-width: 160px; max-width: 100%;
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     border-collapse: separate; border-spacing: 0; margin: 0.8em 0;
-    font-size: var(--font-14); border-radius: var(--radius-12);
-    background: var(--card-bg); border: 1px solid var(--border-color);
+    font-size: var(--font-14); border-radius: var(--md-face-radius);
+    background: var(--md-face-bg); border: 0.5px solid var(--md-face-border);
+    backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
 }
-.markdown-render thead tr th:first-child, .editor-body thead tr th:first-child { border-top-left-radius: var(--radius-12); }
-.markdown-render thead tr th:last-child, .editor-body thead tr th:last-child { border-top-right-radius: var(--radius-12); }
-.markdown-render tbody tr:last-child td:first-child, .editor-body tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-12); }
-.markdown-render tbody tr:last-child td:last-child, .editor-body tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-12); }
-.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: 9px 12px; font-size: var(--font-12); color: var(--md-text-muted); border-bottom: 1px solid var(--border-color); vertical-align: middle; overflow-wrap: anywhere; max-width: 18rem; }
+.markdown-render thead tr th:first-child, .editor-body thead tr th:first-child { border-top-left-radius: var(--md-face-radius); }
+.markdown-render thead tr th:last-child, .editor-body thead tr th:last-child { border-top-right-radius: var(--md-face-radius); }
+.markdown-render tbody tr:last-child td:first-child, .editor-body tbody tr:last-child td:first-child { border-bottom-left-radius: var(--md-face-radius); }
+.markdown-render tbody tr:last-child td:last-child, .editor-body tbody tr:last-child td:last-child { border-bottom-right-radius: var(--md-face-radius); }
+.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: 9px 12px; font-size: var(--font-13); color: var(--text-main); background: var(--fill-subtle); border-bottom: 1px solid var(--border-color); vertical-align: middle; overflow-wrap: anywhere; max-width: 18rem; }
 .markdown-render td, .editor-body td { padding: 9px 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; overflow-wrap: anywhere; max-width: 18rem; }
 .markdown-render tbody tr:last-child td, .editor-body tbody tr:last-child td { border-bottom: none; }
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
@@ -32,19 +33,24 @@
 .markdown-render ol, .editor-body ol { padding-left: 1.4em; margin: 0.3em 0; }
 .markdown-render li, .editor-body li { padding: 2px 0; }
 /* ===== Semantic Markdown callouts ===== */
-.markdown-render .callout { width: fit-content; max-width: 100%; border-radius: var(--radius-12); padding: 12px 14px; margin: 0.65em 0; font-size: var(--font-14); line-height: 1.6; overflow-wrap: anywhere; border: 1px solid var(--border-color); }
+.markdown-render .callout { width: fit-content; max-width: 100%; border-radius: var(--md-face-radius); padding: 12px 14px; margin: 0.65em 0; font-size: var(--font-14); line-height: 1.6; overflow-wrap: anywhere; border: none; }
 .markdown-render .callout-note { background: var(--md-callout-note-bg); }
 .markdown-render .callout-warning { background: var(--md-callout-warning-bg); }
 .markdown-render .callout-tip { background: var(--md-callout-tip-bg); }
 .markdown-render .callout-important { background: var(--md-callout-important-bg); }
 .markdown-render .callout-caution { background: var(--md-callout-caution-bg); }
 .markdown-render .callout-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-.markdown-render .callout-icon { flex: 0 0 18px; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
-.markdown-render .callout-icon svg { display: block; width: 18px; height: 18px; }
+.markdown-render .callout-icon { flex: 0 0 24px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); }
+.markdown-render .callout-icon svg { display: block; width: 14px; height: 14px; }
 .markdown-render .callout-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); letter-spacing: -0.1px; }
 .markdown-render .callout-body { font-size: var(--font-14); color: var(--text-main); line-height: 1.65; }
-.markdown-render .callout code { background: var(--md-callout-code-bg); padding: 1px 5px; border-radius: var(--radius-4); font-size: 0.9em; overflow-wrap: anywhere; }
-.markdown-render pre, .editor-body pre { box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); }
+.markdown-render .callout code { background: var(--fill-subtle); padding: 1px 5px; border-radius: var(--md-face-inline-radius); font-size: 0.88em; overflow-wrap: anywhere; }
+.markdown-render pre, .editor-body pre { position: relative; box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); }
+/* 语言 chip（任务39）：data-lang 由 MdBlockView 注入，
+   绝对定位不入布局（编辑/预览高度零跳变）；无语言
+   不出 chip。 */
+.markdown-render pre[data-lang], .editor-body pre[data-lang] { padding-right: 76px; }
+.markdown-render pre[data-lang]::after, .editor-body pre[data-lang]::after { content: attr(data-lang); position: absolute; top: 8px; right: 10px; padding: 1px 8px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); line-height: 1.5; pointer-events: none; }
 .editor-body .img-text-card { box-sizing: border-box; width: 100%; max-width: 100%; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-card .itc-img-wrap { width: 100%; line-height: 0; max-height: 468px; overflow: hidden; }
 /* 接缝分割线（fix_card_zone_divider）：无图态（空占位/加载/
@@ -131,30 +137,42 @@
     color: var(--text-main); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em;
     margin: 1.1em 0 0.35em;
 }
-.markdown-render h1, .editor-body h1 { font-size: var(--md-heading-h1); line-height: 1.2; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-color); }
+.markdown-render h1, .editor-body h1 { font-size: var(--md-heading-h1); line-height: 1.2; }
 .markdown-render h2, .editor-body h2 { font-size: var(--md-heading-h2); }
 .markdown-render h3, .editor-body h3 { font-size: var(--md-heading-h3); }
 .markdown-render h4, .editor-body h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); }
 .markdown-render > p, .editor-body > p { margin: 0 0 0.5em; }
+/* 引用（任务39 用户裁定去左条）：玻璃面+左上引号标
+   （accent）+正文色 15px；引号绝对定位、左内距 34
+   预留标位，编辑态 .md-edit-quote/.blk-quote 同几何
+   同标（零跳变）；嵌套引用面色递进一档。 */
 .markdown-render blockquote, .editor-body blockquote {
-    width: fit-content; max-width: 100%; margin: 0.65em 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border);
-    background: var(--md-quote-bg); border-radius: var(--radius-10);
-    border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
-    color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6;
+    position: relative;
+    width: fit-content; max-width: 100%; margin: 0.65em 0; padding: 12px 14px 12px 34px;
+    background: var(--md-face-bg); border-radius: var(--md-face-radius);
+    border: 0.5px solid var(--md-face-border);
+    backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
+    color: var(--text-main); font-size: var(--font-15); line-height: 1.6;
 }
+.markdown-render blockquote::before, .editor-body blockquote::before {
+    content: "\201C"; position: absolute; left: 13px; top: 9px;
+    color: var(--glass-label-accent); font-size: var(--font-20);
+    font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none;
+}
+.markdown-render blockquote blockquote, .editor-body blockquote blockquote { background: var(--md-face-nested-bg); }
 .markdown-render blockquote p, .editor-body blockquote p { margin: 0; }
 .markdown-render blockquote + blockquote, .editor-body blockquote + blockquote { margin-top: 0.5em; }
 .markdown-render code, .editor-body code {
-    font-family: var(--font-family-mono); font-size: 0.85em; background: var(--code-bg);
-    padding: 0.15em 0.45em; border-radius: var(--radius-6); overflow-wrap: anywhere;
-    border: 1px solid var(--border-color);
+    font-family: var(--font-family-mono); font-size: 0.88em; background: var(--fill-subtle);
+    padding: 0.12em 0.4em; border-radius: var(--md-face-inline-radius); overflow-wrap: anywhere;
+    border: none;
 }
 .markdown-render pre code, .editor-body pre code {
     background: transparent; padding: 0; border-radius: 0; border: none; display: block;
     line-height: inherit; font-size: inherit; font-family: inherit; overflow-wrap: normal;
 }
 .markdown-render a, .editor-body a:not(.link-card-block) {
-    color: var(--md-link-color); text-decoration: underline; text-decoration-thickness: 0.08em;
+    color: var(--md-link-color); text-decoration: underline; text-decoration-thickness: 0.08em; text-decoration-color: color-mix(in srgb, var(--md-link-color) 45%, transparent);
     text-underline-offset: 0.16em; overflow-wrap: anywhere;
 }
 .markdown-render a:hover, .editor-body a:not(.link-card-block):hover { text-decoration-thickness: 0.14em; }
@@ -300,13 +318,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     width: fit-content;
     max-width: 100%;
     min-width: 0;
-    border-radius: var(--radius-12);
+    border-radius: var(--md-face-radius);
     padding: 12px 14px;
     margin: 0.65em 0;
     font-size: var(--font-14);
     line-height: 1.6;
     overflow-wrap: anywhere;
-    border: 1px solid var(--border-color);
+    border: none;
 }
 .editor-body .callout-note { background: var(--md-callout-note-bg); }
 .editor-body .callout-warning { background: var(--md-callout-warning-bg); }
@@ -314,11 +332,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body .callout-important { background: var(--md-callout-important-bg); }
 .editor-body .callout-caution { background: var(--md-callout-caution-bg); }
 .editor-body .callout-header { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 5px; }
-.editor-body .callout-icon { flex: 0 0 18px; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
-.editor-body .callout-icon svg { display: block; width: 18px; height: 18px; }
+.editor-body .callout-icon { flex: 0 0 24px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); }
+.editor-body .callout-icon svg { display: block; width: 14px; height: 14px; }
 .editor-body .callout-title { min-width: 0; font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); letter-spacing: -0.1px; overflow-wrap: anywhere; }
 .editor-body .callout-body { min-width: 0; font-size: var(--font-14); color: var(--text-main); line-height: 1.65; overflow-wrap: anywhere; }
-.editor-body .callout code { background: var(--md-callout-code-bg); padding: 1px 5px; border-radius: var(--radius-4); font-size: 0.9em; overflow-wrap: anywhere; }
+.editor-body .callout code { background: var(--fill-subtle); padding: 1px 5px; border-radius: var(--md-face-inline-radius); font-size: 0.88em; overflow-wrap: anywhere; }
 
 /* ===== Extended Markdown semantics ===== */
 .markdown-render .callout-collapsible,
@@ -346,8 +364,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 
 .markdown-render .math-block,
 .editor-body .math-block {
-    box-sizing: border-box; max-width: 100%; margin: 0.75em 0; overflow-x: auto; overflow-y: hidden;
-    padding: 2px 0; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0.75em auto; overflow-x: auto; overflow-y: hidden;
+    padding: 10px 14px; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    background: var(--md-face-math-bg); border-radius: var(--md-face-radius);
+    backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
 }
 .markdown-render .math-inline,
 .editor-body .math-inline {
@@ -391,8 +411,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    math 元素本身由浏览器原生 MathML 排版（系统数学字体）。 */
 .markdown-render .math-block,
 .editor-body .math-block {
-    box-sizing: border-box; max-width: 100%; margin: 0.75em 0; overflow-x: auto; overflow-y: hidden;
-    padding: 2px 0; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0.75em auto; overflow-x: auto; overflow-y: hidden;
+    padding: 10px 14px; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    background: var(--md-face-math-bg); border-radius: var(--md-face-radius);
+    backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
 }
 .markdown-render .math-inline,
 .editor-body .math-inline {
@@ -449,13 +471,12 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .markdown-render span.math-block,
 .editor-body span.math-block { display: block; }
 
-.moment-highlight { display: inline; padding: 0 0.28em; border-radius: var(--radius-4); background: var(--fill-highlight); color: var(--text-main); font-weight: var(--font-weight-bold); }
-/* 正文 hashtag 蓝字（2026-12-05 用户裁定改判：编辑页
-   正文区改回 `#` + 蓝色文本、无胶囊包裹；原 S1 胶囊形
-   态整替退役。卡面 .glass-tag 胶囊保留原有形态、与正
-   文面分流）。字色与卡面 chip 同源 accent 令牌，字号
-   随正文；含 # 本体（模型字面即呈现）。 */
-.mn-tag-text { color: var(--glass-label-accent); }
+.moment-highlight { display: inline; padding: 1px 3px; border-radius: var(--radius-6); background: var(--md-face-highlight-bg); color: var(--text-main); font-weight: var(--font-weight-bold); }
+/* 正文 hashtag（任务39 融合改判，取代 2026-12-05
+   蓝字无胶囊口径）：玻璃标签 chip 形态——accent 字
+   +fill-accent-10 底+999 圆角，与首页标签同构；含
+   # 本体（模型字面即呈现），字号随正文。 */
+.mn-tag-text { color: var(--glass-label-accent); background: var(--md-face-tag-bg); border-radius: var(--md-face-chip-radius); padding: 1px 7px; }
 .moment-strikethrough { background: var(--fill-hover); padding: 0 2px; }
 .wiki-backlinks { box-sizing: border-box; width: min(100%, 720px); margin: 24px auto 0; padding: 14px 0 0; border-top: 1px solid var(--border-color); }
 .wiki-backlinks-title { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--font-12); font-weight: var(--font-weight-bold); }
@@ -617,16 +638,17 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        骨架可见（续项口径），内距/字体对齐渲染态。
        编辑态分界保留极弱内嵌环（不入布局）。 */
     .editor-body .md-src.md-edit-heading { background: transparent; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border-color); font-weight: var(--font-weight-bold); letter-spacing: -0.02em; padding: 2px 8px; margin: 2px 0 calc(2px + 0.35em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); }
-    .editor-body .md-src.md-edit-h1 { font-size: var(--md-heading-h1); line-height: 1.2; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-color); box-shadow: none; }
+    .editor-body .md-src.md-edit-h1 { font-size: var(--md-heading-h1); line-height: 1.2; box-shadow: none; }
     .editor-body .md-src.md-edit-h2 { font-size: var(--md-heading-h2); line-height: 1.28; }
     .editor-body .md-src.md-edit-h3 { font-size: var(--md-heading-h3); line-height: 1.28; }
     .editor-body .md-src.md-edit-h4 { font-size: var(--md-heading-h4); line-height: 1.28; }
     .editor-body .md-src.md-edit-heading .md-skel,
     .editor-body .md-src.md-edit-quote .md-skel { font-size: 0; letter-spacing: 0; }
-    .editor-body .md-src.md-edit-quote { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); box-shadow: none; color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6; }
+    .editor-body .md-src.md-edit-quote { position: relative; margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
+    .editor-body .md-src.md-edit-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
     .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
-    .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
-    .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
+    .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
+    .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: none; box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
     /* 待办例外（用户 2026-12-09）：编辑框保持整宽，
        不随 fit-content 收缩（勾选行整行热区口径）。 */
     .editor-body .md-src.md-edit-todo { width: min(100%, var(--mn-measure, 72ch)); max-width: min(100%, var(--mn-measure, 72ch)); margin-left: auto; margin-right: auto; }
@@ -1479,12 +1501,13 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .md-hit:has(> .md-preview-inline) { margin-bottom: 0.5em; }
 .ed-line:empty::before { content: attr(data-ph); color: var(--color-placeholder); pointer-events: none; }
 .blk-p { margin: 0 0 0.5em; }
-.blk-h1 { font-size: var(--md-heading-h1); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -0.02em; margin: 1.1em 0 0.35em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-color); }
+.blk-h1 { font-size: var(--md-heading-h1); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -0.02em; margin: 1.1em 0 0.35em; }
 .blk-h2 { font-size: var(--md-heading-h2); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
 .blk-h3 { font-size: var(--md-heading-h3); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
 .blk-h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
-.blk-quote { margin: 0.65em 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6; }
-.blk-code { background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); white-space: pre-wrap; }
+.blk-quote { position: relative; margin: 0.65em 0; padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
+.blk-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
+.blk-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); white-space: pre-wrap; }
 .blk-hr { border: none; height: 1px; background: linear-gradient(to right, transparent, var(--border-color), transparent); margin: 0.85em 0; width: 100%; }
 /* 待办：圆形勾选（原版 .todo-checkbox 的按钮化实现） */
 /* 待办几何对齐 iOS：同 [data-type="todo"] 账（圆径 22/文起点 62/

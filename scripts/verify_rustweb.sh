@@ -1940,10 +1940,11 @@ def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 32},
+# editor.css bold 32→35：任务39 引用引号标三面（预览/编辑/blk）各 +1（2026-12-09）
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 35},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 1}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 2}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -4593,18 +4594,19 @@ if not (root / "tests/probe_slash_e2e.mjs").exists():
 # 旧实时高亮事件路退役零残留（函数定义/调用形态；注释沿革提及不算）
 if "realtimeHighlight(" in ejs or "function realtimeHighlight" in ejs:
     bad("realtimeHighlight 事件路残留（S1 应整段退役）")
-# 正文蓝字样式：仅 accent 字色、无胶囊几何（负对照：
-# 旧 .mn-tag 规则零残留，蓝字规则不带内距/底/边/圆角）
+# 正文标签 chip 样式（任务39 融合改判，取代 2026-12-05
+# 蓝字无胶囊口径）：accent 字+fill-accent-10 底+999
+# 圆角（负对照：旧 .mn-tag 规则零残留）
 m = re.search(r"\.mn-tag-text\s*\{([^}]*)\}", css)
 if not m:
     bad("CSS .mn-tag-text 蓝字规则缺失（editor.css）")
 else:
     rule = m.group(1)
-    if "color: var(--glass-label-accent)" not in rule:
-        bad(".mn-tag-text 字色须为 accent 令牌（与卡面 chip 同源）")
-    for geo in ("padding", "background", "border", "border-radius"):
-        if geo in rule:
-            bad(f".mn-tag-text 残留胶囊几何 {geo}（正文面无胶囊包裹）")
+    for needle in ("color: var(--glass-label-accent)",
+                   "background: var(--md-face-tag-bg)",
+                   "border-radius: var(--md-face-chip-radius)"):
+        if needle not in rule:
+            bad(f".mn-tag-text chip 规格缺 {needle}")
 if re.search(r"\.mn-tag\s*\{", css):
     bad("CSS 旧胶囊规则 .mn-tag 残留（editor.css 应整替蓝字）")
 # 卡面胶囊保留（双面分流正锁）：list.rs chips 类 +
@@ -4621,7 +4623,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / 偏移坐标单源（rangeOffsets/selectRange 走 posFromNode/rangePoint、Range.toString 计长零残留）/ realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / 偏移坐标单源（rangeOffsets/selectRange 走 posFromNode/rangePoint、Range.toString 计长零残留）/ realtimeHighlight 事件路退役零残留 / 正文标签 chip（accent 字+淡底+999，任务39 改判） + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"
@@ -5339,6 +5341,67 @@ for needle in (".editor-body p{margin:0 0 .5em}",
 if fail:
     print("§90 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §90 MD 节奏调优：段距/标题/盒块/列表/分隔线新标尺 + 编辑补偿 + 导出同步、旧值零残留")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 91) MD 样式融合锁（任务39 Web：--md-face-* 令牌
+# 单源 + 块面五项/行内四项/公式面 + 编辑预览同几何 +
+# 导出壳同步；旧左条/实灰/下划线/旧令牌零残留负对照。
+# 用户裁定圆角 18、引用去左条；其余方案默认） ---
+echo "§91 MD 样式融合（fix/md-style-fusion-web）"
+python3 - <<'PYEOF'
+import pathlib, re, sys
+root = pathlib.Path.cwd()
+tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
+exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
+blk = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ("--md-face-bg: var(--glass-content-bg)",
+               "--md-face-radius: var(--radius-18)",
+               "--md-face-inline-radius: var(--radius-8)",
+               "--md-face-chip-radius: var(--radius-999)",
+               "--md-heading-h1: 1.625rem",
+               "--md-heading-h2: 1.3125rem",
+               "--md-heading-h3: 1.125rem",
+               "--md-face-highlight-bg: rgba(255, 204, 0, 0.30)",
+               "--md-face-highlight-bg: rgba(255, 204, 0, 0.35)"):
+    if needle not in tok:
+        fail.append(f"tokens.css 缺 {needle}")
+for old in ("--md-quote-bg:", "--md-quote-border:", "--code-bg:", "--fill-highlight:", "--md-callout-code-bg:"):
+    if old in tok:
+        fail.append(f"tokens.css 旧令牌残留 {old}")
+for needle in ("padding: 12px 14px 12px 34px",
+               "font-size: var(--font-15); line-height: 1.6",
+               "pre[data-lang]::after",
+               "border-radius: var(--md-face-radius)",
+               "background: var(--md-face-code-bg)",
+               "background: var(--md-face-math-bg)",
+               "text-decoration-color: color-mix",
+               ".md-src.md-edit-quote::before",
+               ".blk-quote::before"):
+    if needle not in css:
+        fail.append(f"editor.css 缺 {needle}")
+for old in ("border-left: 3px solid var(--md-quote-border)",
+            "background: var(--code-bg)",
+            "border-bottom: 1px solid var(--border-color); }\n.markdown-render h2"):
+    if old in css:
+        fail.append(f"editor.css 旧形态残留 {old}")
+if css.count("border-radius: var(--md-face-radius)") < 8:
+    fail.append("editor.css 块面 18 圆角消费面不足（引用/代码/callout/表格/公式/编辑态）")
+if '"data-lang": "{l}"' not in blk:
+    fail.append("blocks.rs 语言 chip data-lang 注入缺失")
+for needle in ("--md-face-radius:18px", "border-radius:var(--md-face-radius)",
+               "padding:12px 14px 12px 34px", "--md-heading-h1:26px"):
+    if needle not in exp:
+        fail.append(f"export.rs 导出壳未同步 {needle}")
+if "border-left:3px" in exp:
+    fail.append("export.rs 引用左条残留")
+if not (root / "tests/probe_md_style_fusion.mjs").exists():
+    fail.append("探针 tests/probe_md_style_fusion.mjs 缺失")
+if fail:
+    print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §91 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
