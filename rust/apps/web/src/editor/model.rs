@@ -62,7 +62,7 @@ pub(super) fn ensure_ids(doc: &mut [Node]) {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Loc {
     Top(usize),
     Item(usize, usize),
