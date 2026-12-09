@@ -68,7 +68,7 @@ const SPEC = {
   strikethrough: { kind: 'inline', sel: '.editor-body del, .editor-body s', style: { textDecorationLine: 'line-through' } },
   formula: { kind: 'formula', sel: '.editor-body .math-inline', style: {} },
   mathBlock: { kind: 'fence', sel: '.editor-body .math-block', style: {} },
-  table: { kind: 'fence', sel: '.editor-body table', style: { fontSize: '14px', borderRadius: '18px' } },
+  table: { kind: 'fence', sel: '.editor-body .md-table-wrap', style: { fontSize: '14px', borderRadius: '18px' } },
 };
 const ALL = Object.keys(SPEC);
 const ACTS = process.env.ACTS ? process.env.ACTS.split(',') : ALL;

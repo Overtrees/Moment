@@ -203,7 +203,11 @@ fi
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
 WASM_BUDGET=4587657
-WASM_BUDGET=4583432
+WASM_BUDGET=4598251
+# 2026-12-09 斜杠表格项+表格样式对账续更：分支构建
+# 实测 4,595,251 B，增量归因 table 规格/骨架构造/
+# 回车行进桥 JS + MdFace 表格令牌/横滚面入链；
+# 预算取实测 +3,000 B（合流时按合流构建实测续更）。
 # 2026-12-09 占用真值批合流续更：合流构建实测
 # 4,573,189 B，增量归因占用快照通道 occupied_
 # snapshot 入链（旧镜像只读组装删除部分抵扣）与同窗
@@ -1971,10 +1975,11 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）
+# export.rs bold 2→3：表格样式对账导出壳表头粗体同引令牌 +1（2026-12-09）
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 36},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 2}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 3}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
