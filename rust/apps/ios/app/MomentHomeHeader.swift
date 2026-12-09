@@ -43,6 +43,9 @@ struct HomeFloatingHeader: View {
     // 字体代次观察（与 ListView 同式）：字号喂点由
     // FontHub 显式 traits 派生，epoch 一变本树重演。
     @ObservedObject private var fontHub = FontHub.shared
+    // Duo 竖栏在位（fix_duo_folded_immersive）：
+    // 头像/搜索迁竖栏竖排，紧凑标题留内容区。
+    @ObservedObject private var duo = DuoChrome.shared
 
     private var f15: CGFloat {
         FontFactory.scaledSize(15, style: .subheadline)
@@ -60,7 +63,66 @@ struct HomeFloatingHeader: View {
         HomeHeaderMath.compactP(forOffset: scroll.offset)
     }
 
+    /// Duo 竖栏形态：头像（56）+ 搜索圆钮（46）
+    /// 竖排进侧边竖栏系统簇下方，玻璃面与顶栏同
+    /// 档；搜索展开时胶囊回内容区顶部居中（字段
+    /// 宽不进窄栏）；紧凑「此刻」胶囊同既有口径。
+    private var railBody: some View {
+        ZStack(alignment: .topTrailing) {
+            if searchFocused.wrappedValue {
+                searchCapsule
+                    .frame(maxWidth: .infinity,
+                           alignment: .center)
+                    .padding(.top, 7)
+            } else if compactP >= 1 {
+                Button {
+                    onResignSearch()
+                    nav.openSettings()
+                } label: {
+                    CompactTitle(text: Lang.t("app.title"))
+                }
+                .frame(maxWidth: .infinity,
+                       alignment: .center)
+                .padding(.top, 7)
+                .transition(.opacity)
+            }
+            VStack(spacing: DuoChrome.railSpacing) {
+                HomeAvatarButton(size: 56) {
+                    onResignSearch()
+                    nav.openSettings()
+                }
+                .accessibilityLabel(
+                    Lang.t("a11y.home_avatar"))
+                Button {
+                    onActivateSearch()
+                } label: {
+                    Image(systemName: Icons.magnifyingglass)
+                        .font(FontFactory.font(
+                            size: searchIconOut,
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                        .frame(width: 46, height: 46)
+                        .glassControl(radius: Radius.pill)
+                }
+                .accessibilityLabel(
+                    Lang.t("search.trigger"))
+            }
+            .frame(width: duo.barTrailing)
+            .padding(.top, DuoChrome.railTop)
+            .offset(x: duo.barTrailing)
+            .opacity(searchFocused.wrappedValue ? 0 : 1)
+            .allowsHitTesting(
+                !searchFocused.wrappedValue)
+        }
+        .frame(maxWidth: .infinity, alignment: .topTrailing)
+        .frame(height: 82)
+    }
+
+    @ViewBuilder
     var body: some View {
+      if duo.hasRail {
+        railBody
+      } else {
         ZStack {
             HStack(alignment: .top, spacing: 12) {
                 // 首页头像钮（impl_home_avatar
@@ -160,6 +222,7 @@ struct HomeFloatingHeader: View {
                 + (atTop ? "->0" : "0->p")
                 + " offset=\(Int(scroll.offset))")
         }
+      }
     }
 
     /// 搜索胶囊二态（展开 ⟺ 搜索字段持焦，单一真

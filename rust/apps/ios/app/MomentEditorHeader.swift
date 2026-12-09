@@ -82,6 +82,9 @@ struct EditorHeaderView: View {
     // updateUIView 随之刷新字体三面、胶囊宽量测
     // 以新档 dynFont 重算。
     @ObservedObject private var fontHub = FontHub.shared
+    // Duo 竖栏在位（fix_duo_folded_immersive）：
+    // 顶栏圆钮迁竖栏、标题胶囊留内容区。
+    @ObservedObject private var duo = DuoChrome.shared
 
     /// 坞态实时派生：滚动过阈值为紧凑。段内阈值
     /// 字面仅此一处（T24-3 锁）。
@@ -217,20 +220,60 @@ struct EditorHeaderView: View {
         }
     }
 
-private var headerOverlay: some View {
-    HStack(alignment: .top, spacing: 0) {
-        Button {
-            closeEditor()
-        } label: {
-            Image(systemName: Icons.chevronLeft)
-                .font(FontFactory.font(size: f22, weight: .bold))
-                .foregroundStyle(T.textMain)
-                .frame(width: 46, height: 46)
-                .glassControl(radius: Radius.pill)
+private var backButton: some View {
+    Button {
+        closeEditor()
+    } label: {
+        Image(systemName: Icons.chevronLeft)
+            .font(FontFactory.font(size: f22, weight: .bold))
+            .foregroundStyle(T.textMain)
+            .frame(width: 46, height: 46)
+            .glassControl(radius: Radius.pill)
+    }
+    // 无障碍标签（audit_full_20261129 G-9）：
+    // 包内既有 editor.back_aria 键此前零消费。
+    .accessibilityLabel(Lang.t("editor.back_aria"))
+}
+
+/// Duo 竖栏形态：标题胶囊内容区顶部居中（紧凑态
+/// 同口径只剩胶囊），返回/头像/更多竖排进侧边竖
+/// 栏系统簇下方，玻璃圆钮同径同距与顶栏一致。
+private var railHeaderOverlay: some View {
+    ZStack(alignment: .topTrailing) {
+        HStack(alignment: .top, spacing: 0) {
+            Spacer(minLength: 0)
+            titleCapsule(compact: dockCompact)
+            Spacer(minLength: 0)
         }
-        // 无障碍标签（audit_full_20261129 G-9）：
-        // 包内既有 editor.back_aria 键此前零消费。
-        .accessibilityLabel(Lang.t("editor.back_aria"))
+        .padding(.top, 7)
+        VStack(spacing: DuoChrome.railSpacing) {
+            backButton
+            avatarButton
+            moreCapsule
+        }
+        .frame(width: duo.barTrailing)
+        .padding(.top, DuoChrome.railTop)
+        .offset(x: duo.barTrailing)
+    }
+    .frame(maxWidth: .infinity, alignment: .topTrailing)
+    .background {
+        GeometryReader { geo in
+            Color.clear
+                .onAppear { measure.headerW = geo.size.width }
+                .onChange(of: geo.size.width) { w in
+                    measure.headerW = w
+                }
+        }
+    }
+}
+
+@ViewBuilder
+private var headerOverlay: some View {
+  if duo.hasRail {
+    railHeaderOverlay
+  } else {
+    HStack(alignment: .top, spacing: 0) {
+        backButton
         // 与坞紧贴（Spacer 0）：Web 坞 left/right 62
         // 恰与钮外缘紧贴（62 对 62）；留 8 间隔会使
         // 胶囊宽上限比横排实际可用多 16，长标题顶限
@@ -266,6 +309,7 @@ private var headerOverlay: some View {
                 }
         }
     }
+  }
 }
 
 /// 完成胶囊展开派生（单点）：键盘可见且无更高层
@@ -560,7 +604,7 @@ private var avatarButton: some View {
     Button {
         avatarTapAction()
     } label: {
-        AvatarView(size: 72,
+        AvatarView(size: duo.hasRail ? 56 : 72,
                    memoId: editor.item.id,
                    library: editor.library)
     }
@@ -577,7 +621,7 @@ private var avatarButton: some View {
     .overlay {
         if editor.isCardEditing(
             EditorModel.avatarEditId) {
-            EditStroke(faceRadius: 36)
+            EditStroke(faceRadius: duo.hasRail ? 28 : 36)
         }
     }
     // 自检驱动注册（fix_avatar_longpress_dead）：
@@ -920,8 +964,11 @@ private var capsuleWidth: CGFloat {
     // 再扣头像 72 + gap 8 → W−204。此前按 46+46+16
     // 算比 Web 宽 16，长标题胶囊会压到两侧钮。
     let chrome: CGFloat = compact ? 80 : 0
+    // Duo 竖栏态两侧钮已迁栏，胶囊可用宽只扣内容
+    // 区左右内距 16×2（fix_duo_folded_immersive）。
     let avail = measure.headerW > 0
-        ? measure.headerW - 124 - chrome : 240
+        ? (duo.hasRail ? measure.headerW - 32
+           : measure.headerW - 124 - chrome) : 240
     // 定宽公式 = Web sync_width（title_contro-
     // ller.rs）：max(标题宽, meta 宽) + 内距 40
     // + 边框 1，钳 [66, avail]。Web 边框走
