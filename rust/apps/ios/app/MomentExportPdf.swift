@@ -24,6 +24,7 @@
 import Foundation
 import WebKit
 import UIKit
+import PDFKit
 
 /// 单长页打印渲染器：纸面与可打印区同为内容
 /// 实测矩形（全出血——文档自身 CSS 提供内距，
@@ -117,6 +118,21 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     /// 拍 × 90ms ≈ 5s——探针 15s 兜底内留足
     /// 生成余量，用户面导出亦不至久等。
     private static let settleMaxTicks = 56
+    /// 页高上限 14000pt（PDF 兼容 14400 安全
+    /// 值）。超限策略（用户 2026-12-09 改判）：
+    /// 不整体缩小——优先 1:1 单长页；超限在
+    /// 块边界分割为多页长页（JS 量测正文直接
+    /// 子块分组、逐段单页渲染、PDFKit 合并），
+    /// 每段同背景/排版连贯；单块本身超一页
+    /// 的段走打印分片（break-inside:avoid 守
+    /// 块/卡/行，超大块被迫行边界分片）。
+    private static let pageHeightCap: CGFloat = 14000
+    private var segmentQueue: [(html: String,
+                                oversize: Bool)] = []
+    private var segmentDatas: [Data] = []
+    private var segmentPages = 0
+    private var segmentSettleTicks = 0
+    private var inSegmentRun = false
 
     /// 生产入口（2026-12-09 改判）：html 打印
     /// 单长页优先——与 HTML 导出同一份文档
@@ -230,9 +246,22 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         // 现行出货形态（单长页内逐篇顺序堆叠、各
         // 篇底色/页眉随 section 自带），不因换渲
         // 染面激活分页。
-        let singlePageHtml = html.replacingOccurrences(
+        var singlePageHtml = html.replacingOccurrences(
             of: "page-break-before:always",
             with: "page-break-before:auto")
+        // 超限分片守卫（仅打印面消费）：块/卡/
+        // 表行不切，单块超一页被迫行边界分片；
+        // 单长页模式无分片、零影响。
+        singlePageHtml = singlePageHtml
+            .replacingOccurrences(
+                of: "</head>",
+                with: "<style>@media print{"
+                    + ".editor-body>*,"
+                    + ".moment-export-header"
+                    + "{break-inside:avoid}"
+                    + "li,tr{break-inside:avoid}"
+                    + "p{orphans:2;widows:2}}"
+                    + "</style></head>")
         wv.loadHTMLString(singlePageHtml, baseURL: nil)
     }
 
@@ -291,121 +320,157 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         }
         if settleStable >= 2 {
             settleWork = nil
-            render(wv, content: settleLast)
+            settled(wv, content: settleLast)
             return
         }
         if settleTicks >= Self.settleMaxTicks {
             settleWork = nil
-            // 恒零走 render 的空尺寸分支收口（失
-            // 败原因行单点、不在此另写第二份）。
-            render(wv, content: settleLast)
+            // 恒零走 renderData 的空尺寸分支收口
+            // （失败原因行单点、不在此另写第二份）。
+            settled(wv, content: settleLast)
             return
         }
         scheduleSettlePoll(wv)
     }
 
-    /// 打印面单次生成：纸面以已落定实测的内容
-    /// 尺寸起步（高 +2pt 吸收布局量化误差），
-    /// 再按格式化器页数收敛——屏面实测只是打
-    /// 印内容高的估计，报多页即估计偏低；旧形
-    /// 逐页堆叠出的尾段没有任何绘画者（背景
-    /// 绘画域止于内容高、不及堆叠总高，fix_
-    /// pdf_bgcanvas 代码层定因 C3）。改以页数
-    /// ×纸面高为新纸面重排至单页（有界 3
-    /// 轮），纸面 ≥ 打印内容高、绘画域 = 页
-    /// 框由构造恒立；收敛不成才回落堆叠出件
-    /// （不误报失败）。渲染失败（零页 / 落定
-    /// 超时尺寸恒零的空尺寸）记失败原因行并
-    /// 回 nil，不产坏文件。
-    private func render(_ wv: WKWebView,
-                        content: CGSize) {
-        var failReason: String? = nil
-        var pages = 0
-        var rawPages = 0
-        var data: NSMutableData? = nil
-        if content.width <= 0 || content.height <= 0 {
-            failReason = "empty content size"
-        } else {
-            let pageW = content.width
-            var pageH = content.height + 2
-            let baseRect = CGRect(
-                x: 0, y: 0, width: pageW, height: pageH)
-            let renderer = PdfSinglePageRenderer()
-            renderer.pageRectValue = baseRect
-            renderer.addPrintFormatter(
-                wv.viewPrintFormatter(),
-                startingAtPageAt: 0)
-            // 纸面收敛（定因见函数头注）：报多页
-            // 即放大纸面重排，原始页数留 rawPages
-            // 入记行供判读收敛是否生效。无进展守
-            // 卫：放大后页数纹丝不动 = 重排未生效
-            // （页数读数未随纸面刷新/分页与高无
-            // 关）——回落基线几何走旧堆叠出件，
-            // 不让纸面连乘放大产出比基线更坏的
-            // 巨页（收敛失败的行为下限 = 旧形态）。
-            var prevN = 0
-            for _ in 0..<3 {
-                let n = renderer.numberOfPages
-                if n <= 0 { break }
-                if rawPages == 0 { rawPages = n }
-                if n == 1 { break }
-                if n == prevN {
-                    pageH = content.height + 2
-                    renderer.pageRectValue = baseRect
-                    break
-                }
-                prevN = n
-                pageH *= CGFloat(n)
-                renderer.pageRectValue = CGRect(
-                    x: 0, y: 0, width: pageW,
-                    height: pageH)
-            }
-            pages = renderer.numberOfPages
-            if pages <= 0 {
-                failReason = "zero pages"
-            } else {
-                // 页高上限 14000pt（PDF 兼容上限
-                // 14400 安全值）：超长篇等比压缩
-                // 绘入一页，矢量不糊、物理字号
-                // 按比缩小；Diag size 行留原高。
-                let totalH = pageH * CGFloat(pages)
-                let outH = min(totalH, 14000)
-                let sliceH = outH / CGFloat(pages)
-                let outRect = CGRect(
-                    x: 0, y: 0, width: pageW,
-                    height: outH)
-                let buf = NSMutableData()
-                UIGraphicsBeginPDFContextToData(
-                    buf, outRect, nil)
-                renderer.prepare(forDrawingPages:
-                    NSRange(location: 0, length: pages))
-                UIGraphicsBeginPDFPageWithInfo(outRect, nil)
-                for i in 0..<pages {
-                    renderer.drawPage(at: i, in: CGRect(
-                        x: 0, y: sliceH * CGFloat(i),
-                        width: pageW, height: sliceH))
-                }
-                UIGraphicsEndPDFContext()
-                data = buf
-            }
-        }
-        guard let data else {
-            // 失败原因本体记行（AUD-E-05③）：只回
-            // nil 则上层只知失败不知因。
-            failCreate(reason: failReason ?? "render")
+    /// 落定分流：段运行中逐段渲染续队列；首
+    /// 落定不超限单页直出；超限先 JS 块边界
+    /// 分组（成功且多段进段运行），分组失败
+    /// 或单段超大块回落打印分片（纸面封顶、
+    /// 逐页 1:1，不缩小）。
+    private func settled(_ wv: WKWebView,
+                         content: CGSize) {
+        if inSegmentRun {
+            renderSegment(wv, content: content)
             return
         }
-        // 生成路径决策记行（红线第 9 条）：路径与
-        // 页数即断点读数——pages>1 即内容高低估的
-        // 信号，装机判读直接分流。
+        if content.height + 2 <= Self.pageHeightCap
+            || content.height <= 0 {
+            finishRender(wv, content: content)
+            return
+        }
+        wv.evaluateJavaScript(Self.segmentJS) {
+            [weak self] result, _ in
+            guard let self, self.web === wv,
+                  self.done != nil else { return }
+            let segs = (result as? [[String: Any]])?
+                .compactMap { d -> (String, Bool, Int)? in
+                    guard let h = d["html"] as? String
+                    else { return nil }
+                    return (h,
+                            (d["oversize"] as? Int) == 1,
+                            (d["height"] as? Int) ?? 0)
+                } ?? []
+            if segs.count >= 2 {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf split segments="
+                        + "\(segs.count) heights="
+                        + segs.map { "\($0.2)" }
+                            .joined(separator: ",")
+                        + " oversize="
+                        + "\(segs.filter { $0.1 }.count)")
+                self.inSegmentRun = true
+                self.segmentQueue = segs.map {
+                    (html: $0.0, oversize: $0.1)
+                }
+                self.segmentDatas = []
+                self.segmentPages = 0
+                self.segmentSettleTicks = self.settleTicks
+                self.loadNextSegment(wv)
+            } else {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf split fallback"
+                        + " reason=segment-js"
+                        + " segments=\(segs.count)")
+                self.finishRender(wv, content: content)
+            }
+        }
+    }
+
+    private func loadNextSegment(_ wv: WKWebView) {
+        guard let next = segmentQueue.first else {
+            mergeSegments()
+            return
+        }
+        settleWork?.cancel()
+        settleWork = nil
+        settleLast = .zero
+        settleStable = 0
+        settleTicks = 0
+        wv.loadHTMLString(next.html, baseURL: nil)
+    }
+
+    private func renderSegment(_ wv: WKWebView,
+                               content: CGSize) {
+        let r = renderData(wv, content: content)
+        segmentSettleTicks += settleTicks
+        guard let data = r.data else {
+            failCreate(reason: r.reason ?? "render")
+            return
+        }
+        segmentDatas.append(data)
+        segmentPages += r.pages
+        segmentQueue.removeFirst()
+        loadNextSegment(wv)
+    }
+
+    /// 段合并：PDFKit 逐页拼入首段文档，页框
+    /// 逐段原样（各段高 ≤ 上限、1:1）。
+    private func mergeSegments() {
+        inSegmentRun = false
+        guard let first = segmentDatas.first,
+              let doc = PDFDocument(data: first) else {
+            failCreate(reason: "segment-merge")
+            return
+        }
+        for data in segmentDatas.dropFirst() {
+            guard let part = PDFDocument(data: data)
+            else {
+                failCreate(reason: "segment-merge")
+                return
+            }
+            for i in 0..<part.pageCount {
+                if let page = part.page(at: i) {
+                    doc.insert(page,
+                               at: doc.pageCount)
+                }
+            }
+        }
+        guard let merged = doc.dataRepresentation()
+        else {
+            failCreate(reason: "segment-merge")
+            return
+        }
         DiagLog.shared.log(.trace,
-            "EXPORT pdf render path=print pages=\(pages)"
-                + " rawpages=\(rawPages)"
+            "EXPORT pdf render path=print-split"
+                + " pages=\(doc.pageCount)"
+                + " settle=\(segmentSettleTicks)"
+                + " bg=\(hasBgLayer ? 1 : 0)")
+        onRenderInfo?(doc.pageCount,
+                      segmentSettleTicks)
+        writeAndFinish(merged)
+    }
+
+    private func finishRender(_ wv: WKWebView,
+                              content: CGSize) {
+        let r = renderData(wv, content: content)
+        guard let data = r.data else {
+            failCreate(reason: r.reason ?? "render")
+            return
+        }
+        DiagLog.shared.log(.trace,
+            "EXPORT pdf render path=print"
+                + " pages=\(r.pages)"
+                + " rawpages=\(r.rawPages)"
                 + " settle=\(settleTicks)"
                 + " bg=\(hasBgLayer ? 1 : 0)"
                 + " size=\(Int(content.width))x"
                 + "\(Int(content.height))")
-        onRenderInfo?(pages, settleTicks)
+        onRenderInfo?(r.pages, settleTicks)
+        writeAndFinish(data)
+    }
+
+    private func writeAndFinish(_ data: Data) {
         var url: URL?
         let target = FileManager.default
             .temporaryDirectory
@@ -415,6 +480,161 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             url = target
         }
         finish(url)
+    }
+
+    /// 块边界分组 JS：逐篇（合并 section / 单
+    /// 篇 page）量测正文直接子块跨高（至下一
+    /// 块顶，含边距），贪心分组每段 ≤ 上限
+    /// （首段含页眉、续段 24pt 顶距、段底
+    /// 40pt 与壳底距同值）；段文档克隆整文档
+    /// 只留本段块（背景层/壳/样式随克隆，续
+    /// 段去页眉）。单块超预算独占一段并标
+    /// oversize（渲染走分片）。
+    private static let segmentJS = """
+    (function(){
+    var CAP=14000,TOP=24,BOT=40;
+    var secs=[].slice.call(document.querySelectorAll('.moment-export-section'));
+    var wraps=secs.length?secs:[document.querySelector('.moment-export-page')];
+    if(!wraps[0])return null;
+    var out=[];
+    for(var s=0;s<wraps.length;s++){
+     var wrap=wraps[s];
+     var shell=wrap.querySelector('.moment-export-shell');
+     var body=shell?shell.querySelector('.editor-body'):null;
+     if(!shell||!body)return null;
+     var header=shell.querySelector('.moment-export-header');
+     var kids=[].slice.call(body.children);
+     var wTop=wrap.getBoundingClientRect().top+window.scrollY;
+     var headH=header?(header.getBoundingClientRect().bottom+window.scrollY-wTop):0;
+     var spans=kids.map(function(k,i){
+       var r=k.getBoundingClientRect();
+       var top=r.top+window.scrollY;
+       var bot=(i+1<kids.length)?(kids[i+1].getBoundingClientRect().top+window.scrollY):(r.bottom+window.scrollY+(parseFloat(getComputedStyle(k).marginBottom)||0));
+       return {h:bot-top};
+     });
+     var groups=[],cur=[],curH=0,first=true;
+     for(var i=0;i<kids.length;i++){
+       var budget=CAP-(first?headH:TOP)-BOT;
+       if(cur.length&&curH+spans[i].h>budget){groups.push(cur);cur=[];curH=0;first=false;}
+       cur.push(i);curH+=spans[i].h;
+     }
+     if(cur.length||!groups.length)groups.push(cur);
+     for(var g=0;g<groups.length;g++){
+       var doc=document.documentElement.cloneNode(true);
+       var wraps2=doc.querySelectorAll(secs.length?'.moment-export-section':'.moment-export-page');
+       var wrap2=wraps2[s];
+       var bodyEl=doc.querySelector('body');
+       bodyEl.innerHTML='';bodyEl.appendChild(wrap2);
+       wrap2.style.pageBreakBefore='auto';
+       wrap2.style.marginTop='0';
+       wrap2.style.borderTop='none';
+       var shell2=wrap2.querySelector('.moment-export-shell');
+       var body2=shell2.querySelector('.editor-body');
+       var keep={};groups[g].forEach(function(i){keep[i]=1;});
+       [].slice.call(body2.children).forEach(function(k,i){if(!keep[i])k.remove();});
+       if(g>0){var hd=shell2.querySelector('.moment-export-header');if(hd)hd.remove();shell2.style.paddingTop=TOP+'px';}
+       var segH=(g===0?headH:TOP)+groups[g].reduce(function(a,i){return a+spans[i].h;},0)+BOT;
+       out.push({html:'<!doctype html>'+doc.outerHTML,height:Math.round(segH),oversize:segH>CAP?1:0});
+     }
+    }
+    return out;
+    })()
+    """
+
+    /// 打印面单次生成：纸面以已落定实测的内容
+    /// 尺寸起步（高 +2pt 吸收布局量化误差），
+    /// 再按格式化器页数收敛——屏面实测只是打
+    /// 印内容高的估计，报多页即估计偏低；旧形
+    /// 逐页堆叠出的尾段没有任何绘画者（背景
+    /// 绘画域止于内容高、不及堆叠总高，fix_
+    /// pdf_bgcanvas 代码层定因 C3）。改以页数
+    /// ×纸面高为新纸面重排至单页（有界 3
+    /// 轮、纸面封顶上限），纸面 ≥ 打印内容
+    /// 高、绘画域 = 页框由构造恒立。内容本
+    /// 身超上限（单块超大段 / 分组回落）走
+    /// 分片：纸面封顶、格式化器逐页 1:1 各
+    /// 成 PDF 页，不缩小。收敛不成（仍多页）
+    /// 同走逐页 1:1 出件（不误报失败）。失
+    /// 败回原因字面，记行由调用方单点。
+    private func renderData(_ wv: WKWebView,
+                            content: CGSize)
+        -> (data: Data?, pages: Int,
+            rawPages: Int, reason: String?) {
+        var failReason: String? = nil
+        var pages = 0
+        var rawPages = 0
+        var data: NSMutableData? = nil
+        if content.width <= 0 || content.height <= 0 {
+            failReason = "empty content size"
+        } else {
+            let pageW = content.width
+            var pageH = min(content.height + 2,
+                            Self.pageHeightCap)
+            let baseRect = CGRect(
+                x: 0, y: 0, width: pageW, height: pageH)
+            let renderer = PdfSinglePageRenderer()
+            renderer.pageRectValue = baseRect
+            renderer.addPrintFormatter(
+                wv.viewPrintFormatter(),
+                startingAtPageAt: 0)
+            // 纸面收敛（定因见函数头注）：报多页
+            // 即放大纸面重排（封顶上限），原始页
+            // 数留 rawPages 入记行供判读收敛是否
+            // 生效。无进展守卫：放大后页数纹丝不
+            // 动 = 重排未生效——回落基线几何逐页
+            // 1:1 出件，不连乘放大产巨页。内容超
+            // 上限时纸面已封顶、跳过收敛直接分片。
+            var prevN = 0
+            if content.height + 2
+                <= Self.pageHeightCap {
+                for _ in 0..<3 {
+                    let n = renderer.numberOfPages
+                    if n <= 0 { break }
+                    if rawPages == 0 { rawPages = n }
+                    if n == 1 { break }
+                    if n == prevN {
+                        pageH = content.height + 2
+                        renderer.pageRectValue = baseRect
+                        break
+                    }
+                    prevN = n
+                    pageH = min(pageH * CGFloat(n),
+                                Self.pageHeightCap)
+                    renderer.pageRectValue = CGRect(
+                        x: 0, y: 0, width: pageW,
+                        height: pageH)
+                    if pageH >= Self.pageHeightCap {
+                        break
+                    }
+                }
+            }
+            pages = renderer.numberOfPages
+            if rawPages == 0 { rawPages = pages }
+            if pages <= 0 {
+                failReason = "zero pages"
+            } else {
+                // 逐格式化器页 1:1 各成 PDF 页：
+                // 单页收敛时即整篇一页；分片时每
+                // 页纸面高封顶、样式连贯不缩小。
+                let outRect = CGRect(
+                    x: 0, y: 0, width: pageW,
+                    height: pageH)
+                let buf = NSMutableData()
+                UIGraphicsBeginPDFContextToData(
+                    buf, outRect, nil)
+                renderer.prepare(forDrawingPages:
+                    NSRange(location: 0, length: pages))
+                for i in 0..<pages {
+                    UIGraphicsBeginPDFPageWithInfo(
+                        outRect, nil)
+                    renderer.drawPage(at: i, in: outRect)
+                }
+                UIGraphicsEndPDFContext()
+                data = buf
+            }
+        }
+        return (data as Data?, pages, rawPages,
+                failReason)
     }
 
     private static func keyWindow() -> UIWindow? {
@@ -427,6 +647,9 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     private func finish(_ url: URL?) {
         settleWork?.cancel()
         settleWork = nil
+        inSegmentRun = false
+        segmentQueue = []
+        segmentDatas = []
         web?.removeFromSuperview()
         web = nil
         done?(url)

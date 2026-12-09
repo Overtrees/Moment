@@ -230,9 +230,16 @@ pub(super) fn begin_export_open(
 /// 等图片/字体落定量高，注入字面量 @page 长页
 /// （覆盖共享 CSS 的 size:auto；HTML 文件打印
 /// 形态不动）。页高上限 14000pt（PDF 兼容
-/// 14400 安全值），超限 shell zoom 等比缩、
-/// 页宽同步缩，矢量不糊。合并分段 page-break
-/// 中和为 auto。旧 Safari（<18.2）忽略 @page
+/// 14400 安全值；用户 2026-12-09 改判超限
+/// 策略）：不超限整篇一页 1:1；超限不整体
+/// 缩小，@page 封顶 14000pt 由打印分片在
+/// 块边界分割多页长页——正文直接子块/卡/
+/// 表行 break-inside:avoid 不切块不切卡，
+/// 单块超一页时浏览器被迫在行边界分片（不
+/// 切行），背景/排版逐页连贯。合并分段：
+/// 不超限中和 page-break 整单一份一页；超
+/// 限保留篇间分页（逐篇起页、篇内块边界
+/// 分割）。旧 Safari（<18.2）忽略 @page
 /// size 时回落默认纸分页，为平台限制登记。
 pub(crate) fn print_onepage_js(html_json: &str) -> String {
     format!(
@@ -253,11 +260,11 @@ pub(crate) fn print_onepage_js(html_json: &str) -> String {
              .then(() => setTimeout(() => {{ \
                if (w.closed) return; \
                let h = Math.ceil(d.documentElement.scrollHeight) + 8; \
-               let pw = 612; \
-               const maxH = 18667; \
-               if (h > maxH && sh) {{ const s = maxH / h; sh.style.zoom = String(s); pw = Math.round(612 * s); h = maxH; }} \
+               const maxH = 18666; \
+               const split = h > maxH; \
+               const pageH = Math.min(h, maxH); \
                const st = d.createElement('style'); \
-               st.textContent = '@page{{size:' + pw + 'pt ' + Math.ceil(h * 0.75) + 'pt;margin:0}} .export-section{{page-break-before:auto !important}}'; \
+               st.textContent = '@page{{size:612pt ' + Math.ceil(pageH * 0.75) + 'pt;margin:0}}' + (split ? ' .moment-export-shell .editor-body>*,.moment-export-header,.export-section .editor-body>*{{break-inside:avoid}} .moment-export-shell li,.moment-export-shell tr{{break-inside:avoid}} .moment-export-shell p{{orphans:2;widows:2}}' : ' .export-section{{page-break-before:auto !important}}'); \
                d.head.appendChild(st); \
                w.focus(); w.print(); \
              }}, 120)); \
