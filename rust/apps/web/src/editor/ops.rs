@@ -2474,19 +2474,14 @@ pub(super) async fn handle_media_files(
             rejected_non_image = true;
             continue;
         }
-        let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
-            crate::failtoast::notice_warn(&crate::i18n::t("attach.read_failed"), None);
-            diag::log("EDIT", &format!("media read err: {name}"));
-            continue;
-        };
-        let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-        // 入店漏斗：内容去重（同字节同名同型复用
-        // 既有 fid）+ manifest 指纹登记单点。
+        // 入店漏斗收 File 本体（任务36 真流式）：指纹
+        // 流式增量、Blob 直落 IDB，整图不整读；流读
+        // 失败沿 read_failed 支。
         let fid = match crate::attach::store_attachment(
             manifest,
             &name,
             &mime,
-            &bytes,
+            file,
             gen_id(),
         )
         .await
@@ -2494,6 +2489,11 @@ pub(super) async fn handle_media_files(
             Ok(stored) => stored.fid().to_string(),
             Err(crate::attach::StoreErr::StorageFull) => {
                 rejected_storage_full = true;
+                continue;
+            }
+            Err(crate::attach::StoreErr::Read(e)) => {
+                crate::failtoast::notice_warn(&crate::i18n::t("attach.read_failed"), None);
+                diag::log("EDIT", &format!("media read err: {name} {e:?}"));
                 continue;
             }
             Err(crate::attach::StoreErr::Put(e)) => {
@@ -2506,13 +2506,13 @@ pub(super) async fn handle_media_files(
             }
         };
         // 选图预登记尺寸（fix_card_edit_image_transi-
-        // tions，与原生写入侧预热同义）：字节在手边
-        // 先解析自然尺寸回填预留缓存——呈现面呈新
-        // fid 时（加图首帧 / 画廊换图后瓦随项重挂）
-        // 即有预留几何，不落「加载中」文字占位、
-        // 高度不跳。解析失败（异常字节）不登记、
-        // 呈现面回退现行行为。
-        if let Some((w, h)) = crate::imgsize::parse_image_size(&bytes) {
+        // tions，与原生写入侧预热同义）：File 头部切
+        // 片解析自然尺寸回填预留缓存（任务36 只读头
+        // 部、不整读）——呈现面呈新 fid 时（加图首帧
+        // / 画廊换图后瓦随项重挂）即有预留几何，不落
+        // 「加载中」文字占位、高度不跳。解析失败（异
+        // 常字节）不登记、呈现面回退现行行为。
+        if let Some((w, h)) = crate::blobio::image_size_blob(file).await {
             crate::imgsize::record_fid_size(&fid, w, h);
             crate::imgsize::note_parsed(&fid, w, h);
         } else {
@@ -2712,20 +2712,15 @@ async fn attach_one(
     // 失败经失败 toast 提示（failtoast，审计 E-3）：
     // 读/写任一失败都不插块（原版为插入后回滚移除，用户
     // 可见终态一致——无块 + 一条 warn）。
-    let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
-        crate::failtoast::notice_warn(&crate::i18n::t("attach.save_failed"), None);
-        diag::log("EDIT", &format!("attach read err: {name}"));
-        return;
-    };
-    let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-    // 入店漏斗：内容去重（同字节同名同型复用
-    // 既有 fid 跳过入店、块照插）+ manifest 登记
-    // {name, type, hash, size} 单点。
+    // 入店漏斗收 File 本体（任务36 真流式）：内容去
+    // 重（同字节同名同型复用既有 fid 跳过入店、块照
+    // 插）+ manifest 登记 {name, type, hash, size}
+    // 单点；指纹流式、Blob 直落，整文件不整读。
     let fid = match crate::attach::store_attachment(
         manifest,
         &name,
         &mime,
-        &bytes,
+        file,
         gen_id(),
     )
     .await
@@ -2733,6 +2728,11 @@ async fn attach_one(
         Ok(stored) => stored.fid().to_string(),
         Err(crate::attach::StoreErr::StorageFull) => {
             crate::failtoast::notice_warn(&crate::i18n::t("attach.storage_full"), None);
+            return;
+        }
+        Err(crate::attach::StoreErr::Read(e)) => {
+            crate::failtoast::notice_warn(&crate::i18n::t("attach.save_failed"), None);
+            diag::log("EDIT", &format!("attach read err: {name} {e:?}"));
             return;
         }
         Err(crate::attach::StoreErr::Put(e)) => {
@@ -2779,7 +2779,7 @@ async fn attach_one(
     doc.set(d.clone());
     persist.call(d, title.read().clone(), data);
     // 成功无提示（原版口径，E-3 备注）
-    diag::log("EDIT", &format!("attach {fid} {name} {mime} {}B", bytes.len()));
+    diag::log("EDIT", &format!("attach {fid} {name} {mime} {}B", file.size() as u64));
 }
 
 /// 在文档中翻转 MD 段落块的第 ordinal 个任务勾选；

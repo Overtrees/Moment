@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 use moment_core::{
-    read_backup_zip_migrated_from, BackupFile, CollectingSink, CountingSink, Timestamp,
+    read_backup_zip_migrated_from, BackupFile, CountingSink, Timestamp,
 };
 
 use crate::backup::BackupProvider;
@@ -621,7 +621,7 @@ pub(crate) fn BackupView(
     // 窗呈合并/替换双钮；为空（预览解析失败回落，包本
     // 身已过流式校验）呈替换单钮——预览不反转校验成败。
     let mut pending_pkg =
-        use_signal(|| Option::<moment_core::BackupPackage<Vec<u8>>>::None);
+        use_signal(|| Option::<moment_core::BackupPackage<web_sys::Blob>>::None);
     let mut pending_plan =
         use_signal(|| Option::<moment_core::MergePlan>::None);
     // 确认弹窗的合并呈现快照（渲染期读，handler 内以
@@ -758,7 +758,7 @@ pub(crate) fn BackupView(
                                                 // 比字节全等。失败只记 Diag
                                                 // 并回落替换单钮（包已过校
                                                 // 验，预览不反转成败）。
-                                                let mut csink = CollectingSink;
+                                                let mut csink = crate::blobio::BlobSink;
                                                 match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut csink) {
                                                     Ok((pkg2, _mig2)) => {
                                                         let cur = data.read().clone();
@@ -779,14 +779,18 @@ pub(crate) fn BackupView(
                                                         let mut same_atts = std::collections::BTreeSet::new();
                                                         let mut unreadable_atts = Vec::new();
                                                         for id in incoming_atts.intersection(&current_atts) {
-                                                            match persist::get_attachment(id).await {
-                                                                Some(bytes)
-                                                                    if Some(&bytes)
-                                                                        == pkg2.attachments.get(id) =>
-                                                                {
-                                                                    same_atts.insert(id.clone());
+                                                            // 同 id 字节全等走双流逐块
+                                                            // 比对（任务36），不整读。
+                                                            match persist::get_attachment_blob(id).await {
+                                                                Some(cur_blob) => {
+                                                                    let same = match pkg2.attachments.get(id) {
+                                                                        Some(in_blob) => crate::blobio::blobs_equal(&cur_blob, in_blob).await.unwrap_or(false),
+                                                                        None => false,
+                                                                    };
+                                                                    if same {
+                                                                        same_atts.insert(id.clone());
+                                                                    }
                                                                 }
-                                                                Some(_) => {}
                                                                 None => {
                                                                     unreadable_atts.push(id.clone())
                                                                 }
@@ -1052,13 +1056,11 @@ async fn apply_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
-    // 解析走 core 流式读 + 收集 sink：逐条目增量解码；
-    // 附件字节在 sink 侧累积一份（解析产物本身），落库
-    // 时 persist::save_all 按引用取 pkg.attachments、不
-    // 再复制第二份（B-8 根治，fix_b5_b8 报告）；落 OPFS
-    // 时逐份写——Web 面口径差登记见 fix_backup_zip_cap
-    // 报告 §六，计账入 Diag。
-    let mut sink = CollectingSink;
+    // 解析走 core 流式读 + Blob 组装 sink（任务36）：
+    // 逐条目增量解码、附件逐块合成 Blob，落库时
+    // persist::save_all 按引用取 pkg.attachments 的
+    // Blob 句柄直落 IDB，附件字节不整份驻留。
+    let mut sink = crate::blobio::BlobSink;
     match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
         Ok((pkg, _)) if !pkg.missing_attachments.is_empty() => {
             // 覆盖门（B-2）：与校验段同判据的落库前最后一
@@ -1146,10 +1148,34 @@ async fn build_export_zip(
         quarantine_raw,
     )?;
     for id in att_ids {
-        match persist::get_attachment(id).await {
-            Some(bytes) => {
-                writer
-                    .write_attachment(id, &mut std::io::Cursor::new(bytes.as_slice()))?;
+        match persist::get_attachment_blob(id).await {
+            Some(blob) => {
+                // Blob stream 分块喂 writer（任务36）：
+                // 逐块有界缓冲推入，附件不整份驻留；
+                // 流读失败整笔导出失败（不产缺字节的
+                // 半截包冒充成功）。
+                writer.begin_attachment(id)?;
+                let mut reader = crate::blobio::BlobReader::new(&blob);
+                loop {
+                    match reader.next().await {
+                        Ok(Some(chunk)) => {
+                            writer.write_attachment_chunk(&chunk)?;
+                        }
+                        Ok(None) => break,
+                        Err(e) => {
+                            diag::log(
+                                "EXPORT",
+                                &format!("attachment {id} stream read err: {e:?}"),
+                            );
+                            return Err(moment_core::BackupZipError::Io(
+                                std::io::Error::new(
+                                    std::io::ErrorKind::Other,
+                                    format!("attachment stream read failed: {id}"),
+                                ),
+                            ));
+                        }
+                    }
+                }
             }
             None => {
                 diag::log(
@@ -1173,7 +1199,7 @@ async fn build_export_zip(
 /// 历史/toast 口径与 apply_import 同形，历史
 /// type = merge、标题走 backup.hist_merged。
 async fn apply_merge_import(
-    pkg: moment_core::BackupPackage<Vec<u8>>,
+    pkg: moment_core::BackupPackage<web_sys::Blob>,
     plan: moment_core::MergePlan,
     file_name: String,
     mut data: Signal<BackupFile>,
@@ -1232,10 +1258,12 @@ async fn apply_merge_import(
     // 现库字节），计划新 id 逐个补入（entry 不覆写）。
     // 现库全量经逐份取组装（2026-12-03 Web 合流批改
     // 写：get_all_attachments 已随线F 流式化退役）。
-    let mut att_map: std::collections::BTreeMap<String, Vec<u8>> =
+    // 并集以 Blob 句柄组装（任务36）：现库 Blob 直
+    // 引、导入 Blob 直引，落库单事务直落本体。
+    let mut att_map: std::collections::BTreeMap<String, web_sys::Blob> =
         std::collections::BTreeMap::new();
     for id in persist::attachment_ids().await {
-        if let Some(b) = persist::get_attachment(&id).await {
+        if let Some(b) = persist::get_attachment_blob(&id).await {
             att_map.insert(id, b);
         }
     }
@@ -1452,7 +1480,7 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
     // 样只带回取到的，语义不变），计数以实取为准。
     let mut att_ids: Vec<String> = Vec::new();
     for id in persist::attachment_ids().await {
-        if persist::get_attachment(&id).await.is_some() {
+        if persist::get_attachment_blob(&id).await.is_some() {
             att_ids.push(id);
         }
     }

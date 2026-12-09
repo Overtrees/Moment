@@ -41,17 +41,19 @@ pub fn is_storage_full_msg(msg: &str) -> bool {
 pub fn content_hash(bytes: &[u8]) -> String {
     let mut hasher = ContentHasher::new();
     hasher.update(bytes);
-    hasher.finish()
+    hasher.finish_hex()
 }
 
-/// 增量内容指纹（真流式入店）：字节分块喂入、
-/// 不驻留本体，结果与 content_hash 整算逐值等。
-/// 双端流式漏斗（storage spool / Web Blob
-/// stream）共用本单点。
-#[derive(Debug, Clone)]
+/// 内容指纹增量器（任务36 真流式双端共用单
+/// 点）：调用方按流块逐段喂入（块界任意、空段
+/// 无-op，storage spool / Web Blob stream），
+/// 峰值只一格块缓冲、整文件不驻留；finish 与
+/// 整段 content_hash 逐值等。size 随喂入累
+/// 积，供去重键与清单登记同源取数。
+#[derive(Clone, Copy, Debug)]
 pub struct ContentHasher {
     h: u64,
-    len: u64,
+    size: u64,
 }
 
 impl Default for ContentHasher {
@@ -64,21 +66,37 @@ impl ContentHasher {
     pub fn new() -> Self {
         Self {
             h: crate::FNV1A_64_OFFSET,
-            len: 0,
+            size: 0,
         }
     }
+
     pub fn update(&mut self, chunk: &[u8]) {
         self.h = crate::fnv1a_64_update(self.h, chunk);
-        self.len += chunk.len() as u64;
+        self.size += chunk.len() as u64;
     }
+
+    pub fn size(&self) -> u64 {
+        self.size
+    }
+
     pub fn len(&self) -> u64 {
-        self.len
+        self.size
     }
+
     pub fn is_empty(&self) -> bool {
-        self.len == 0
+        self.size == 0
     }
-    pub fn finish(&self) -> String {
+
+    pub fn finish_u64(&self) -> u64 {
+        self.h
+    }
+
+    pub fn finish_hex(&self) -> String {
         format!("{:016x}", self.h)
+    }
+
+    pub fn finish(&self) -> String {
+        self.finish_hex()
     }
 }
 
@@ -147,6 +165,33 @@ mod tests {
         assert_eq!(
             content_hash(&big),
             format!("{:016x}", crate::fnv1a_64(&big))
+        );
+    }
+
+    #[test]
+    fn hasher_arbitrary_splits_equal_whole() {
+        // 流块界任意（1B/跨 64KiB/空段）：增量指纹
+        // 与整段 content_hash 逐值等、size 累积准。
+        let big: Vec<u8> = (0..300_001u32)
+            .map(|i| ((i * 31) % 251) as u8)
+            .collect();
+        let mut hasher = ContentHasher::new();
+        let mut off = 0usize;
+        for step in [1usize, 0, 65_535, 3, 131_072, 7, 100_000] {
+            let end = (off + step).min(big.len());
+            hasher.update(&big[off..end]);
+            off = end;
+        }
+        hasher.update(&big[off..]);
+        assert_eq!(hasher.finish_hex(), content_hash(&big));
+        assert_eq!(hasher.size(), big.len() as u64);
+        // 负对照：少喂一字节必分叉；空流 = 空指纹。
+        let mut short = ContentHasher::new();
+        short.update(&big[..big.len() - 1]);
+        assert_ne!(short.finish_hex(), content_hash(&big));
+        assert_eq!(
+            ContentHasher::new().finish_hex(),
+            content_hash(b"")
         );
     }
 

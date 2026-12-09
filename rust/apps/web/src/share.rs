@@ -46,6 +46,32 @@ pub(crate) fn make_js_file(bytes: &[u8], name: &str, mime: &str) -> Option<web_s
     f
 }
 
+/// 附件 Blob → web_sys::File（任务36）：Blob 本体
+/// 以引用入 File 构造、零字节拷贝；name/mime 语义
+/// 与 make_js_file 同（mime 空不设 type）。
+pub(crate) fn make_js_file_from_blob(
+    blob: &web_sys::Blob,
+    name: &str,
+    mime: &str,
+) -> Option<web_sys::File> {
+    let parts = js_sys::Array::new();
+    parts.push(blob);
+    let opts = web_sys::FilePropertyBag::new();
+    if !mime.is_empty() {
+        opts.set_type(mime);
+    }
+    let f = web_sys::File::new_with_blob_sequence_and_options(
+        &parts.into(),
+        name,
+        &opts,
+    )
+    .ok();
+    if f.is_none() {
+        crate::diag::log("EXPORT", &format!("make file failed: {name}"));
+    }
+    f
+}
+
 /// 分享结局（发起成功后由 share_outcome 收口）：Failed
 /// 携带 JS 异常名，供调用方记结果行；发起本身失败
 ///（API 缺失/canShare 不过）不经本枚举——begin 返回
