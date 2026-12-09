@@ -583,4 +583,27 @@ extension EditorModel {
             + "via=\(via) held=\(held ? 1 : 0) "
             + "editingCleared=\(clearedEditing ? 1 : 0)")
     }
+    /// 双栏开关（Web toggle_twopane 口径）：翻转模式、
+    /// 写用户级默认、按当前分界把 layout 重写为带新
+    /// mode 的名单落库（切 flow 也写锚）。
+    func toggleTwoPane() {
+        pushHistory()
+        let b = columnBoundaryIndex
+        twoPaneIndependent.toggle()
+        UserDefaults.standard.set(
+            twoPaneIndependent,
+            forKey: "editorIndependentScroll")
+        let ids = blocks.map { $0.id }
+        let bb = min(b, ids.count)
+        layout = ["version": 1,
+                  "mode": twoPaneIndependent
+                      ? "independent" : "flow",
+                  "left": Array(ids[..<bb]),
+                  "right": Array(ids[bb...])]
+        scheduleSave()
+        DiagLog.shared.log(.trace,
+            "EDIT twoPane toggled -> "
+            + (twoPaneIndependent ? "independent" : "flow"))
+    }
+
 }

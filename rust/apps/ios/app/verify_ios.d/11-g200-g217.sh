@@ -5739,7 +5739,7 @@ need("RD251-3 old-values-gone",
      "glassBorderUI" not in hashtag
      and "fontSize * 0.34" not in hashtag
      and "fontSize * 1.62" not in hashtag)
-# RD251-4 待办钮锚改判（fix_native_123_
+# RD251-4 待办钮锚改判（2026-12-09 合流：钮槽改 TodoGeom.slot 单点、锁随机制改判；fix_native_123_
 # verdicts_20261205 件 4，R51）：F-4 的段帧
 # 并集中点锚装机未达位（多行段落全段中间、
 # 单行含 1.75 行距分配）——锚整替为首行字
@@ -5749,7 +5749,7 @@ need("RD251-4 glyph-centered",
      and "line.glyphOrigin.y" in runlayout
      and "font.ascender" in runlayout
      and "font.descender" in runlayout
-     and "centerY - 22" in runlayout
+     and "centerY - TodoGeom.slot / 2" in runlayout
      and "EDIT run todo anchor" in runlayout)
 need("RD251-4 box-anchor-gone",
      "(box.height - 44) / 2" not in runlayout)
