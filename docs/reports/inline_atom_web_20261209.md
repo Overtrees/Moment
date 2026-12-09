@@ -69,14 +69,22 @@ id、children=[文本]、callout 带 calloutType）。
   （159 filtered）。
 - 生产构建 build.sh exit 0：dist 7.3M，主 wasm
   4,597,425 B（基线 main 4,580,432 B，+16,993 B；
-  wasm 预算门待合流时按实测续更）。
+  wasm 预算已按实测续更，合流后按合流构建再续）。
 - 桥 JS 拼接语法 node --check 过；探针脚本语法过。
 - verify_rustweb 新增 §96 静态锁（core 路 §95 已
-  占，顺延）；全量 verify_rustweb 未跑（合流批跑）。
+  占，顺延）；全量 verify_rustweb ALL PASS（223 ✓，
+  含 wasm 预算按实测 4,597,425+3,000 续更、字重普
+  查登记、l1_manifest 探针入册 nightly 档）。
 - 真浏览器全链探针 tests/probe_inline_atom_web.mjs
-  已入仓，首跑结果见后续提交/回报（插入-混排-跨
-  原子-点选删除-子编辑-落盘-重开-导出-空段负对照
-  13 checks）。
+  首跑 13/13 ALL PASS（headless Chromium，
+  ?backend=idb 面）：段中 /quote 落原子同行面
+  （mn-atom-quote/ce=false/sameLine）、落盘 children
+  三段逐段恒等、原子后键入 X 入相邻文本、ArrowLeft
+  跨原子键入 Y 落原子前、Shift+Home 选区跨原子、
+  单击整选、退格整删、段尾 /callout 落 note 面、
+  双击子编辑改「标注新词」落盘保 calloutType、
+  重开面在、导出 MD 55B/HTML 163,065B 含原子面、
+  空段 /quote 负对照零原子走 MD 双态。
 - 与 core 路（1e42e6ce）接口对齐登记：MD 扩展语
   法 [[moment-quote:…]]/[[moment-callout:variant:…]]
   与 HTML mn-atom-inline 面归 core；本路导出包装

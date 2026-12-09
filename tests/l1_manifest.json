@@ -119,7 +119,8 @@
    "probe_slash_e2e",
    "probe_slash_multidevice",
    "probe_md_compose_hold",
-   "probe_md_style_fusion"
+   "probe_md_style_fusion",
+   "probe_inline_atom_web"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1422,6 +1423,16 @@
   {
    "name": "probe_md_style_fusion",
    "file": "tests/probe_md_style_fusion.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_inline_atom_web",
+   "file": "tests/probe_inline_atom_web.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

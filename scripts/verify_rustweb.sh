@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4583432
+WASM_BUDGET=4600425
+# 2026-12-09 行内原子一期 Web 路续更：分支构建实测
+# 4,597,425 B，增量归因原子插入/子编辑/面装饰桥 JS
+# 与导出面入链；预算取实测 +3,000 B，合流后按合流
+# 构建实测再续更。
 # 2026-12-09 占用真值批合流续更：合流构建实测
 # 4,573,189 B，增量归因占用快照通道 occupied_
 # snapshot 入链（旧镜像只读组装删除部分抵扣）与同窗
@@ -1965,11 +1969,11 @@ def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
-# editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 36},
+# editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 2}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 4}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
