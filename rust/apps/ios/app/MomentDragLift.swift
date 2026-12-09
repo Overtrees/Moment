@@ -31,6 +31,65 @@ enum DragLift {
         min(scale(for: width), scale(for: height))
     }
 
+    // ── 拾起预览留白令牌单点（2026-12-09 用户真机
+    // 图证：待办预览文本贴底、顶留白偏大、右空
+    // 大片）──
+    // 定因：拾起框恒为「视觉面 ⊕ 4」，有面块
+    // （引用/callout/代码/卡）面内已有 14/10-12
+    // 内距故观感正常；无面块（文本/标题/待办/
+    // 列表/分隔线/公式等）面即行盒/段盒，盒内
+    // 墨迹四边内距天然不对称——段盒顶含段间
+    // gap 6 + 行盒上 leading（墨顶距盒顶约
+    // 15）、盒底墨迹近贴（约 0）、短行右空整
+    // 行宽。框只外扩 4 必然顶大底小右空。
+    // 根治：无面块拾起框按墨迹界归一——框四边
+    // 距墨迹恒 previewPadH/V（与有面块墨距框
+    // 18/14-16 同族略收），短行框随墨收宽；
+    // 有面块维持面 ⊕ liftInset 不变（卡冻结面
+    // 零触碰）。Web drag.js 同值同式。
+    /// 无面块墨迹→框横向留白。
+    static let previewPadH: CGFloat = 12
+    /// 无面块墨迹→框纵向留白。
+    static let previewPadV: CGFloat = 10
+    /// 无面块拾起框半径（面半径 0 + 4 的旧小
+    /// 圆角与新留白不配，取 MdFace 18 同族收
+    /// 一档）。
+    static let previewRadius: CGFloat = 14
+
+    /// 拾起框四边外扩量（正 = 框在盒外、负 =
+    /// 框内收进盒内空白带）。ink = 墨迹界（盒
+    /// 坐标系）；nil（有面块/墨迹未量到）回落
+    /// 恒外扩 liftInset。钳制：外扩不超留白令
+    /// 牌、内收不吃进墨迹（框边恒在墨外
+    /// pad 处由构造保证，钳只防墨迹界异常时
+    /// 框翻转）。
+    static func frameInsets(ink: CGRect?,
+                            box: CGSize)
+        -> EdgeInsets {
+        let d = Radius.liftInset
+        guard let ink, ink.width > 0,
+              ink.height > 0, box.width > 0,
+              box.height > 0 else {
+            return EdgeInsets(top: d, leading: d,
+                              bottom: d, trailing: d)
+        }
+        func clampPad(_ v: CGFloat,
+                      _ pad: CGFloat) -> CGFloat {
+            min(max(v, -pad * 4), pad)
+        }
+        return EdgeInsets(
+            top: clampPad(previewPadV - ink.minY,
+                          previewPadV),
+            leading: clampPad(
+                previewPadH - ink.minX, previewPadH),
+            bottom: clampPad(
+                previewPadV - (box.height - ink.maxY),
+                previewPadV),
+            trailing: clampPad(
+                previewPadH - (box.width - ink.maxX),
+                previewPadH))
+    }
+
     // ── 拾起运动/触感令牌单点（任务34 打磨）──
     // 全拾起面（BlockRow/游程快照/菜单/落位回
     // 弹/取消回落）共用本组参数，不再各持字面

@@ -289,6 +289,48 @@
   // ——与缩放钳制无关、四边恒等。单点常量，手感调整
   // 只改这里。
   const LIFT_INSET = 4;
+  // 无面块拾起预览留白归一（iOS DragLift 同值同式，
+  // 2026-12-09 用户真机图证待办预览贴底/顶大/右空）：
+  // 有面块面内已有内距、框恒面 ⊕ LIFT_INSET；无面块
+  // （文本/标题/待办/列表/分隔线/公式）面即单元盒、
+  // 墨迹四边内距不对称，框按墨迹界归一到恒定留白、
+  // 短行随墨收宽。半径 previewRadius 同 iOS。
+  const PREVIEW_PAD_H = 12, PREVIEW_PAD_V = 10;
+  const PREVIEW_RADIUS = 14;
+  // 单元墨迹界（相对单元边框盒）：文本 Range 矩形并集
+  // + 勾选钮/图标等非文本墨迹元素矩形；量不到回 null
+  // （框回落等距外扩，确定性回落）。
+  function inkRectOf(unit) {
+    const ur = unit.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const eat = (r) => {
+      if (!r || r.width <= 0 || r.height <= 0) return;
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
+      x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+    };
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(unit);
+      for (const r of range.getClientRects()) eat(r);
+    } catch (e) { /* 量测失败走回落 */ }
+    unit.querySelectorAll('input, svg, img').forEach((el) => {
+      if (!el.closest('.card-menu-panel')) eat(el.getBoundingClientRect());
+    });
+    if (!isFinite(x0)) return null;
+    return { x: x0 - ur.left, y: y0 - ur.top, w: x1 - x0, h: y1 - y0 };
+  }
+  // 墨迹界 → 框四边外扩量（正外扩/负内收进空白带，
+  // 钳制同 iOS frameInsets）。
+  function frameInsetsOf(surf, ink) {
+    if (!surf.faceless || !ink) return null;
+    const clamp = (v, pad) => Math.min(Math.max(v, -pad * 4), pad);
+    return {
+      top: clamp(PREVIEW_PAD_V - ink.y, PREVIEW_PAD_V),
+      left: clamp(PREVIEW_PAD_H - ink.x, PREVIEW_PAD_H),
+      bottom: clamp(PREVIEW_PAD_V - (surf.h - (ink.y + ink.h)), PREVIEW_PAD_V),
+      right: clamp(PREVIEW_PAD_H - (surf.w - (ink.x + ink.w)), PREVIEW_PAD_H),
+    };
+  }
   const liftScaleFor = (dim) => dim > 0
     ? Math.max((dim - 2 * LIFT_INSET) / dim, 0.9) : 1;
   // 拾起浮层菜单覆盖面：全部拾起单元（用户 2026-12-09
@@ -365,7 +407,7 @@
     unit.querySelectorAll('*').forEach(consider);
     if (best) return best;
     const cn = parseCorners(unit, ur.width, ur.height);
-    return { x: 0, y: 0, w: ur.width, h: ur.height, hs: cn.hs, vs: cn.vs };
+    return { x: 0, y: 0, w: ur.width, h: ur.height, hs: cn.hs, vs: cn.vs, faceless: true };
   }
   // 拾起框落形：把「视觉面 ⊕ LIFT_INSET」换算到单元局
   // 部坐标写入 CSS 变量，.mn-lifted::before 据此绘制玻
@@ -382,15 +424,22 @@
   // 单元同一 transform/过渡帧且跟随落位弹簧）。
   function applyLiftFrame(unit, surf, sx, sy) {
     const d = LIFT_INSET;
+    const ins = frameInsetsOf(surf, surf.faceless ? inkRectOf(unit) : null);
+    const it = ins ? ins.top : d, ib = ins ? ins.bottom : d;
+    const il = ins ? ins.left : d, ir = ins ? ins.right : d;
     const cl = unit.clientLeft || 0, ct = unit.clientTop || 0;
-    const hs = surf.hs.map((v) => v + d / sx);
-    const vs = surf.vs.map((v) => v + d / sy);
+    const hs = ins
+      ? surf.hs.map(() => PREVIEW_RADIUS / sx)
+      : surf.hs.map((v) => v + d / sx);
+    const vs = ins
+      ? surf.vs.map(() => PREVIEW_RADIUS / sy)
+      : surf.vs.map((v) => v + d / sy);
     const rad = hs.map((v) => v.toFixed(2) + 'px').join(' ')
       + ' / ' + vs.map((v) => v.toFixed(2) + 'px').join(' ');
-    unit.style.setProperty('--mn-lift-x', (surf.x - d / sx - cl).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-y', (surf.y - d / sy - ct).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-w', (surf.w + 2 * d / sx).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-h', (surf.h + 2 * d / sy).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-x', (surf.x - il / sx - cl).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-y', (surf.y - it / sy - ct).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-w', (surf.w + (il + ir) / sx).toFixed(2) + 'px');
+    unit.style.setProperty('--mn-lift-h', (surf.h + (it + ib) / sy).toFixed(2) + 'px');
     unit.style.setProperty('--mn-lift-r', rad);
   }
   function pickup(unit, pointerId, x, y) {

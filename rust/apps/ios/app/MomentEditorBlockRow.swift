@@ -742,7 +742,10 @@ struct BlockRow: View {
             // （图本体/格网），行级不挂（见 liftFace）。
             if editor.draggingId == block.id,
                let r = liftFaceRadius {
-                LiftFrame(faceRadius: r)
+                LiftFrame(faceRadius: r,
+                          insets: liftFrameInsets,
+                          radiusOverride:
+                              liftFrameRadius)
             }
         }
         // 拾起缩放（任务31 整替双轴异因子）：单

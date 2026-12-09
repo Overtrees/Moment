@@ -6868,6 +6868,26 @@ need("RD253-54 ffi-checksum-parity",
      and "FFI CHECKSUM PARITY FAIL" in rd(
          "../../../../scripts/"
          "check_ffi_checksum_parity.py"))
+# RD253-55 拾起预览留白归一（2026-12-09 用户真机
+# 图证：待办预览贴底/顶大/右空，扩围 / 全项）：
+# DragLift 留白令牌单点（padH12/padV10/radius14）、
+# 游程快照墨迹界扫描、BlockRow 按型墨迹表 + MD
+# 内容界喂点、LiftFrame 四边内距；Web drag.js 同
+# 值同式。负对照：令牌/墨迹扫描/双端消费任一缺
+# 失即红；有面块恒等距（insets nil 路）在场。
+need("RD253-55 pickup-preview-padding",
+     "static let previewPadH: CGFloat = 12" in drag253
+     and "static let previewPadV: CGFloat = 10" in drag253
+     and "static func frameInsets" in drag253
+     and "inkScan" in runlayout253
+     and "snapInsets" in runrow253
+     and "liftFrameInsets" in blockdrag253
+     and "mdContentW" in rd("MomentMdBlockViews.swift")
+     and "var insets: EdgeInsets?" in rd("MomentTokens.swift")
+     and "PREVIEW_PAD_H = 12" in rd(
+         "../../web/src/editor/js/drag.js")
+     and "inkRectOf" in rd(
+         "../../web/src/editor/js/drag.js"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6875,7 +6895,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..54 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..55 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

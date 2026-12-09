@@ -812,11 +812,28 @@ struct CornerRect: Shape {
 /// 32 等），解析口径对 Web resolveLiftSurface。
 struct LiftFrame: View {
     var faceRadius: CGFloat
+    /// 四边外扩量（DragLift.frameInsets 单点派
+    /// 生）：有面块恒 liftInset 等距；无面块按
+    /// 墨迹界归一留白（负值 = 框内收进盒内空
+    /// 白带）。缺省等距、旧调用点零改动。
+    var insets: EdgeInsets? = nil
+    /// 框半径覆写（无面块 previewRadius）；nil
+    /// 走面半径同心派生。
+    var radiusOverride: CGFloat? = nil
     var body: some View {
+        let ins = insets ?? EdgeInsets(
+            top: Radius.liftInset,
+            leading: Radius.liftInset,
+            bottom: Radius.liftInset,
+            trailing: Radius.liftInset)
         Color.clear
-            .glassCard(radius: Radius.lift(face: faceRadius))
+            .glassCard(radius: radiusOverride
+                ?? Radius.lift(face: faceRadius))
             .shadow(color: .black.opacity(0.16), radius: 14, y: 6) // 任务34 升起投影
-            .padding(-Radius.liftInset)
+            .padding(EdgeInsets(
+                top: -ins.top, leading: -ins.leading,
+                bottom: -ins.bottom,
+                trailing: -ins.trailing))
     }
 }
 

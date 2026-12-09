@@ -29,6 +29,10 @@ final class RunRowState: ObservableObject {
     /// 1 → 目标的拾起过渡；旧形态 scaleEffect 直
     /// 用目标值、无过渡（与 BlockRow 面手感分叉）。
     @Published var snapScale: CGFloat = 1
+    /// 拾起框四边外扩量（DragLift.frameInsets
+    /// 派生）：无面段按墨迹界归一留白、有面段
+    /// 恒等距；捕获拍与快照同置。
+    @Published var snapInsets: EdgeInsets? = nil
 }
 
 struct RunRow: View {
@@ -100,11 +104,27 @@ struct RunRow: View {
                let tv = editor.tvForBlock(pid),
                let rc = tv.delegate as? RunCoordinator,
                let box = rc.segmentBoxes[pid] {
+                // 充能带与拾起框同留白归一（无面
+                // 段）：墨迹界近似 = 段文本帧 ∪ 缘
+                // 饰钮帧，框四边距墨恒定留白、短
+                // 行收宽；有面段维持段盒满宽。
+                let charge = chargeInsets(
+                    pid: pid, rc: rc, box: box,
+                    width: tv.bounds.width)
                 RoundedRectangle(cornerRadius:
-                        faceRadius(for: pid))
+                        faceRadius(for: pid) == 0
+                        ? DragLift.previewRadius
+                        : faceRadius(for: pid))
                     .fill(T.pressBg)
-                    .frame(height: box.height)
-                    .offset(y: box.top)
+                    .frame(
+                        width: tv.bounds.width
+                            + charge.leading
+                            + charge.trailing,
+                        height: box.height
+                            + charge.top
+                            + charge.bottom)
+                    .offset(x: -charge.leading,
+                            y: box.top - charge.top)
                     .opacity(1)
                     .animation(reduceMotion
                                    ? nil
@@ -153,8 +173,14 @@ struct RunRow: View {
                     // 文字被玻璃板盖住，用户实
                     // 报）。
                     .background {
-                        LiftFrame(faceRadius:
-                            faceRadius(for: did))
+                        LiftFrame(
+                            faceRadius:
+                                faceRadius(for: did),
+                            insets: rowState.snapInsets,
+                            radiusOverride:
+                                faceRadius(for: did) == 0
+                                ? DragLift.previewRadius
+                                : nil)
                     }
                     // 等比缩放（件 3b，整替旧双轴
                     // scaleEffect）：快照是位图、双
@@ -207,6 +233,38 @@ struct RunRow: View {
         case "quote", "callout": return T.mdFaceRadius
         default: return 0
         }
+    }
+
+    /// 充能带四边外扩量：无面段按段文本帧 ∪
+    /// 缘饰钮帧的墨迹界近似归一（与拾起框同
+    /// 令牌）；有面段/帧未量到恒 0（段盒原样）。
+    private func chargeInsets(
+        pid: String, rc: RunCoordinator,
+        box: (top: CGFloat, height: CGFloat),
+        width: CGFloat) -> EdgeInsets {
+        guard faceRadius(for: pid) == 0,
+              var ink = rc.segmentFrames[pid]
+        else {
+            return EdgeInsets(top: 0, leading: 0,
+                              bottom: 0, trailing: 0)
+        }
+        ink.origin.y -= box.top
+        // 字形框含行 leading（墨顶约在框顶 +6、
+        // 墨底约框底 −2），收紧到墨迹近似；
+        // 缘饰钮帧是 44 命中槽、图标 22 居中，
+        // 内收 11 到图标墨迹。
+        ink = CGRect(x: ink.minX, y: ink.minY + 6,
+                     width: ink.width,
+                     height: max(1, ink.height - 8))
+        if let btn = rc.edgeButtons[pid] {
+            var bf = btn.frame.insetBy(dx: 11, dy: 11)
+            bf.origin.y -= box.top
+            ink = ink.union(bf)
+        }
+        return DragLift.frameInsets(
+            ink: ink,
+            box: CGSize(width: width,
+                        height: box.height))
     }
 
     /// 跨栏横移（P-08，BlockRow.rowDragOffsetX
@@ -353,6 +411,13 @@ struct RunRow: View {
         rowState.snapImage = snap.image
         rowState.snapBox = snap.box
         rowState.snapFor = id
+        // 留白归一（无面段）：墨迹界 → 框四边外
+        // 扩量；有面段（引用/callout）墨迹含面
+        // 本体、恒等距外扩不归一。
+        rowState.snapInsets = faceRadius(for: id) == 0
+            ? DragLift.frameInsets(
+                ink: snap.inkRect, box: snap.box.size)
+            : nil
         // 缩放过渡起拍（件 3c）：本拍以 1 落图、
         // 同轮异步置目标因子——Image 的 .animation
         // (value: snapScale) 以 M19 同参弹簧补间

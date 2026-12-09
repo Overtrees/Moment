@@ -5448,6 +5448,29 @@ print("✓ §92 Web 拾起删除扩围：全单元菜单 + bids 全集删除 + �
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 93) 拾起预览留白归一（2026-12-09 用户真机图证
+# 待办预览贴底/顶大/右空，扩围 / 全项）：无面单元
+# 框按墨迹界归一 padH12/padV10/radius14（iOS
+# DragLift 同值同式 RD253-55），有面单元恒面 ⊕4。
+echo "§93 拾起预览留白归一（fix_pickup_preview_padding_20261209）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path.cwd()
+drag = (root / "rust/apps/web/src/editor/js/drag.js").read_text(encoding="utf-8")
+fail = []
+for needle in ("const PREVIEW_PAD_H = 12, PREVIEW_PAD_V = 10;",
+               "const PREVIEW_RADIUS = 14;",
+               "function inkRectOf(unit)",
+               "function frameInsetsOf(surf, ink)",
+               "faceless: true"):
+    if needle not in drag:
+        fail.append(f"drag.js 缺 {needle}")
+if fail:
+    print("§93 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §93 拾起预览留白归一：无面墨迹归一令牌与 iOS 同值、有面恒面⊕4")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 # --- 93) 附件真流式锁（任务36，合流顺延，原91）：附件本体恒 Blob
 # 形态流转——入店漏斗收 Blob/File、IDB 店存 Blob、
 # 指纹/复核/呈现/导出分块。整读面零残留：编辑器
