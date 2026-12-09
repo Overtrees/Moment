@@ -1,0 +1,123 @@
+#!/bin/bash
+# Moment arm64 iOS 模拟器 .app 构建（Revyl 云构建 recipe 内联执行；
+# 本文件为同文留档，config 内嵌同一脚本以免未跟踪文件不上传）。
+# 机制与设备包 build-app2.sh 等价：同源码集（除 widget appex 专属
+# MomentLiveOpsWidget.swift，BUNDLE_WIDGET_EXT=0 口径）、同 Info.plist
+# 键集（自 10-tail.sh heredoc 单源抽取）、同资源清单；差异仅目标
+# 三元组/SDK/签名（模拟器 adhoc + aps entitlements）。
+set -euo pipefail
+ROOT="$PWD"
+APP_DIR="$ROOT/rust/apps/ios/app"
+OUT="$ROOT/build-sim"
+APP="$OUT/Moment.app"
+echo "== env =="; pwd; uname -a; xcodebuild -version; xcrun swiftc --version | head -2
+SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+echo "SDK=$SDK"
+
+echo "== rust ffi (aarch64-apple-ios-sim) =="
+export PATH="$HOME/.cargo/bin:$PATH"
+if ! command -v cargo >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+rustc --version; cargo --version
+rustup target add aarch64-apple-ios-sim
+cargo build --manifest-path "$ROOT/rust/Cargo.toml" -p moment-ffi \
+  --target aarch64-apple-ios-sim --profile ios
+FFI="$ROOT/rust/target/aarch64-apple-ios-sim/ios/libmoment_ffi.a"
+test -f "$FFI"; ls -lh "$FFI"
+
+echo "== swift compile+link =="
+rm -rf "$OUT"; mkdir -p "$APP"
+SOURCES=()
+for f in "$APP_DIR"/*.swift; do
+  case "$(basename "$f")" in
+    MomentLiveOpsWidget.swift) echo "skip appex-only: $f" ;;
+    *) SOURCES+=("$f") ;;
+  esac
+done
+echo "swift sources: ${#SOURCES[@]} + bindings"
+xcrun swiftc \
+  -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone \
+  -I "$ROOT/rust/apps/ios/bindings" \
+  -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
+  "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
+  "$FFI" \
+  -framework SwiftUI -framework WebKit -framework UIKit \
+  -framework Foundation -framework CoreLocation -framework PDFKit \
+  -framework Vision -framework CoreFoundation -framework Security \
+  -framework AVKit -framework PhotosUI -framework ImageIO \
+  -framework UniformTypeIdentifiers -framework UserNotifications \
+  -framework ActivityKit -framework WidgetKit \
+  -lc++ -liconv \
+  -o "$APP/Moment"
+chmod 755 "$APP/Moment"
+
+echo "== Info.plist (single-source from 10-tail.sh) =="
+awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f" \
+  "$APP_DIR/build-app2.d/10-tail.sh" > "$APP/Info.plist"
+test -s "$APP/Info.plist"
+plutil -lint "$APP/Info.plist"
+
+echo "== Assets.car via actool =="
+CARWORK="$OUT/carbuild"; mkdir -p "$CARWORK/out"
+cp -R "$APP_DIR/icon-src/moment.icon" "$CARWORK/AppIcon.icon"
+cp -R "$APP_DIR/icon-src/Assets.xcassets" "$CARWORK/Assets.xcassets"
+mkdir -p "$CARWORK/Assets.xcassets/LaunchBackground.imageset"
+cp "$APP_DIR/icon-src/LaunchBackground-light.png" \
+   "$CARWORK/Assets.xcassets/LaunchBackground.imageset/"
+cp "$APP_DIR/icon-src/LaunchBackground-dark.png" \
+   "$CARWORK/Assets.xcassets/LaunchBackground.imageset/"
+cat > "$CARWORK/Assets.xcassets/Contents.json" <<'JSON'
+{ "info" : { "author" : "xcode", "version" : 1 } }
+JSON
+xcrun actool --compile "$CARWORK/out" \
+  --platform iphonesimulator \
+  --minimum-deployment-target 17.0 \
+  --app-icon AppIcon \
+  --target-device iphone --target-device ipad \
+  --output-partial-info-plist "$CARWORK/out/partial.plist" \
+  --output-format human-readable-text \
+  "$CARWORK/AppIcon.icon" "$CARWORK/Assets.xcassets"
+cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
+
+echo "== resources =="
+cp "$APP_DIR/assets/native-splash/MomentSplash-light-vector.json" "$APP/"
+cp "$APP_DIR/assets/native-splash/MomentSplash-dark-vector.json" "$APP/"
+mkdir -p "$APP/lang" "$APP/mathjax"
+cp "$ROOT/rust/apps/web/lang"/*.json "$APP/lang/"
+cp "$APP_DIR/assets/mathjax/mathjax-svg.js" "$APP_DIR/assets/mathjax/VERSION" "$APP/mathjax/"
+
+echo "== adhoc sign with entitlements =="
+codesign --force --sign - "$APP"
+codesign --verify --verbose=2 "$APP"
+
+echo "== assertions =="
+file "$APP/Moment"
+# Mach-O 平台必须是 iossimulator（LC_BUILD_VERSION platform=7）
+python3 - "$APP/Moment" <<'PY'
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+assert d[:4] == b'\xcf\xfa\xed\xfe', 'not 64-bit Mach-O'
+ncmds = struct.unpack_from('<I', d, 16)[0]
+off, plat = 32, None
+for _ in range(ncmds):
+    cmd, size = struct.unpack_from('<II', d, off)
+    if cmd == 0x32:  # LC_BUILD_VERSION
+        plat = struct.unpack_from('<I', d, off + 8)[0]
+    off += size
+print('LC_BUILD_VERSION platform =', plat)
+assert plat == 7, f'platform {plat} != 7 (iossimulator)'
+PY
+for k in CFBundleIdentifier CFBundleExecutable CFBundleShortVersionString MinimumOSVersion; do
+  echo "$k = $(plutil -extract "$k" raw "$APP/Info.plist")"
+done
+test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "com.canopies.moment"
+test -s "$APP/Assets.car"
+test -s "$APP/lang/zh-CN.json"
+test -s "$APP/mathjax/mathjax-svg.js"
+test -s "$APP/MomentSplash-light-vector.json"
+test ! -e "$APP/PlugIns"
+ls -la "$APP"
+echo "SIM BUILD OK"
