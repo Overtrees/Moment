@@ -6502,7 +6502,7 @@ need("RD253-33 block-repaint",
 # 成链、桥景回车提交转预览期望（旧拆块成形
 # 期望退役负对照）、导出面直读 FFI 不经改判
 # （负对照防口径漂移）。
-modelmd253 = rd("MomentEditorModelMd.swift")
+modelmd253 = rd("MomentEditorModelMd.swift") + rd("MomentEditorModelMdHandoff.swift")  # 交接面拆分后并读（2026-12-09 合流体量拆分）
 export253 = rd("MomentExportBlocks.swift")
 need("RD253-34 hashtag-preview-kind",
      "static func effectiveMdKind" in hashtag253

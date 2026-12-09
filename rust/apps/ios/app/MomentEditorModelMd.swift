@@ -919,7 +919,8 @@ extension EditorModel {
     }
 
     /// 块级预览段判据（Web trail_judges 口径）。
-    private func isBlockPreviewPara(_ b: BlockState)
+    /// 非 private：交接面已拆 MomentEditorModelMdHandoff.swift 跨文件消费。
+    func isBlockPreviewPara(_ b: BlockState)
         -> Bool {
         b.type == "paragraph" && mdKind(for: b) != "none"
             && mdIsBlockPreview(text: b.text)
