@@ -21,6 +21,9 @@ struct PdfDrawTheme {
     let mdFaceBg: UIColor
     let mdFaceBorder: UIColor
     let mdFaceQuoteMark: UIColor
+    /// 块公式极淡面底（T.mdFaceMathBgUI，
+    /// 与预览/编辑/HTML 导出同令牌）。
+    let mdFaceMathBg: UIColor
     /// 公式失败原码色（--math-fail 同源
     /// T.mathFailUI，.math-source 快照面）。
     let mathFail: UIColor
@@ -83,6 +86,7 @@ struct PdfDrawTheme {
             mdFaceBg: rz(T.mdFaceBgUI),
             mdFaceBorder: rz(T.mdFaceBorderUI),
             mdFaceQuoteMark: rz(T.mdFaceQuoteMarkUI),
+            mdFaceMathBg: rz(T.mdFaceMathBgUI),
             mathFail: rz(T.mathFailUI),
             radiusMdFace: T.mdFaceRadius,
             radiusCard: Radius.cardS,

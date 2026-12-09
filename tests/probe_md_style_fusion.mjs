@@ -38,6 +38,9 @@ const body = `
   <div class="md-src md-edit-code" id="edit-code">fn main() {}</div>
   <div class="md-src md-edit-callout" id="edit-callout">callout 正文</div>
   <div class="md-src md-edit-heading md-edit-h1" id="edit-h1"><span class="md-skel"># </span>一级标题</div>
+  <div class="md-src md-edit-heading md-edit-h2" id="edit-h2"><span class="md-skel">## </span>二级标题</div>
+  <div class="md-src md-edit-heading md-edit-h3" id="edit-h3"><span class="md-skel">### </span>三级标题</div>
+  <div class="md-src md-edit-math" id="edit-math">$$E = mc^2$$</div>
 </div>`;
 
 const browser = await launchBrowser();
@@ -52,7 +55,7 @@ for (const scheme of ['light', 'dark']) {
       const r = e.getBoundingClientRect();
       return { fontSize: cs.fontSize, color: cs.color, radius: cs.borderRadius,
         borderTopWidth: cs.borderTopWidth, borderLeftWidth: cs.borderLeftWidth,
-        paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft,
+        paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft, textAlign: cs.textAlign,
         bg: cs.backgroundColor, bgImage: cs.backgroundImage,
         h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10,
         before: getComputedStyle(e, '::before').content,
@@ -66,6 +69,7 @@ for (const scheme of ['light', 'dark']) {
       icode: pick('icode'), hl: pick('hl'), tag: pick('tag'), link: pick('link'),
       math: pick('math'), editQuote: pick('edit-quote'), editCode: pick('edit-code'),
       editCallout: pick('edit-callout'), editH1: pick('edit-h1'),
+      editH2: pick('edit-h2'), editH3: pick('edit-h3'), editMath: pick('edit-math'),
       faceRadius: rootCs.getPropertyValue('--md-face-radius').trim() };
   });
   const p = scheme + ' ';
@@ -81,6 +85,13 @@ for (const scheme of ['light', 'dark']) {
   ok(p + '高亮圆角6', m.hl.radius === '6px', m.hl.radius);
   ok(p + '标签 chip 999', m.tag.radius === '999px' && m.tag.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(m.tag));
   ok(p + '公式极淡面18', m.math.radius === '18px' && m.math.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(m.math));
+  // 块公式面双端同值（裁定落地 2026-12-09）：内距
+  // 12/14 + 0.5 边 + 极淡面 alpha .45（iOS
+  // mdFaceMathBg 同值），编辑面同令牌零跳变。
+  ok(p + '公式面内距12/14+0.5边', m.math.paddingTop === '12px' && m.math.paddingLeft === '14px' && ['0.5px', '1px'].includes(m.math.borderTopWidth), JSON.stringify(m.math));
+  ok(p + '公式面 alpha .45', /0\.45\)$/.test(m.math.bg), m.math.bg);
+  ok(p + '编辑/预览公式面零跳变', m.editMath.radius === m.math.radius && m.editMath.paddingTop === m.math.paddingTop && m.editMath.paddingLeft === m.math.paddingLeft && m.editMath.borderTopWidth === m.math.borderTopWidth && m.editMath.bg === m.math.bg && m.editMath.textAlign === 'center', JSON.stringify([m.editMath, m.math]));
+  ok(p + '编辑态标题字阶 26/21/18', m.editH1.fontSize === '26px' && m.editH2.fontSize === '21px' && m.editH3.fontSize === '18px', JSON.stringify([m.editH1.fontSize, m.editH2.fontSize, m.editH3.fontSize]));
   ok(p + '编辑/预览引用零跳变', m.editQuote.fontSize === m.quote.fontSize && m.editQuote.paddingLeft === m.quote.paddingLeft && m.editQuote.radius === m.quote.radius, JSON.stringify([m.editQuote, m.quote]));
   ok(p + '编辑/预览代码零跳变', m.editCode.fontSize === m.code.fontSize && m.editCode.paddingTop === m.code.paddingTop && m.editCode.radius === m.code.radius, JSON.stringify([m.editCode, m.code]));
   ok(p + '编辑/预览 callout 面同值', m.editCallout.radius === m.callout.radius && m.editCallout.paddingTop === m.callout.paddingTop, JSON.stringify([m.editCallout, m.callout]));

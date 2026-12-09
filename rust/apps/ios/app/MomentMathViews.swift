@@ -58,8 +58,8 @@ struct MdMathView: View {
     // 18、内距 12/14，面随内容收宽居中。
     private var content: some View {
         faceContent
-            .padding(.vertical, 12)
-            .padding(.horizontal, 14)
+            .padding(.vertical, T.mdFacePadV)
+            .padding(.horizontal, T.mdFacePadH)
             .background(T.mdFaceMathBg,
                         in: RoundedRectangle(
                             cornerRadius: T.mdFaceRadius))

@@ -147,11 +147,36 @@ struct RunMap {
 /// 内首段只有型别上附加）。
 enum RunStyle {
 
+    /// 整段块公式源码（编辑面判定，与 Web
+    /// is_math_edit_source 同口径）：段落以 $$
+    /// 开头且整段以 $$ 收尾（多行围栏/单行
+    /// $$…$$），或尚未闭合的骨架（开 $$ 后无
+    /// 第二个 $$，打字中途面不跳变）；$$…$$
+    /// 后拖正文的混合段不算。
+    static func isMathBlockSource(
+        _ b: BlockState) -> Bool {
+        guard b.type == "paragraph" else {
+            return false
+        }
+        let t = b.text.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        guard t.hasPrefix("$$") else { return false }
+        if t.count > 4 && t.hasSuffix("$$") {
+            return true
+        }
+        return !t.dropFirst(2).contains("$$")
+    }
+
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 25/19/16/13（+段间 gap 6 = 净顶距 31/25/22/19，
     /// 与 Web 标题 margin-top 1.1em 折值同档，节奏调
     /// 优 2026-12-09）、引用 10、提示 12、余 0。
     static func topPad(_ b: BlockState) -> CGFloat {
+        // 块公式编辑面纵内距（MdFace 同值，
+        // 面饰纵向外扩与预览 pad 逐值一致）。
+        if isMathBlockSource(b) {
+            return T.mdFacePadV
+        }
         switch b.type {
         case "heading":
             return b.level <= 1 ? 25
@@ -167,6 +192,9 @@ enum RunStyle {
     /// 引用 10、提示 12；H1 底线带随任务39
     /// 融合退役、标题下附加归 0。
     static func bottomPad(_ b: BlockState) -> CGFloat {
+        if isMathBlockSource(b) {
+            return T.mdFacePadV
+        }
         switch b.type {
         case "quote": return 10
         case "callout": return 12
@@ -213,6 +241,16 @@ enum RunStyle {
     private static func applyIndents(
         _ ps: NSMutableParagraphStyle, for b: BlockState
     ) {
+        // 块公式编辑面横内距（文起点 = 面左缘 +
+        // mdFacePadH、右尾距同值，与预览面内距
+        // 逐值一致；面收宽左锚、预览居中——源码
+        // 宽≠公式宽，面语言同值）。
+        if isMathBlockSource(b) {
+            ps.headIndent = T.mdFacePadH
+            ps.firstLineHeadIndent = T.mdFacePadH
+            ps.tailIndent = -T.mdFacePadH
+            return
+        }
         switch b.type {
         case "todo":
             // 行盒口径：行 leading 8 + 勾选钮 44 +

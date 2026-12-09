@@ -48,7 +48,12 @@
   --md-face-bg: var(--glass-content-bg);
   --md-face-code-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)), var(--glass-content-bg);
   --md-face-nested-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)), var(--glass-content-bg);
-  --md-face-math-bg: color-mix(in srgb, var(--glass-content-bg) 55%, transparent);
+  /* 块公式极淡面（裁定落地 2026-12-09）：玻璃罩色
+     alpha .45，与 iOS T.mdFaceMathBg 逐值同源
+     （旧 color-mix 55% 折 alpha .462/.55 双口径退役）。 */
+  --md-face-math-bg: rgba(255, 255, 255, 0.45);
+  --md-face-pad-v: 12px;
+  --md-face-pad-h: 14px;
   --md-face-border: var(--glass-content-border);
   --md-face-filter: var(--glass-content-filter);
   --md-face-radius: var(--radius-18);
@@ -289,6 +294,7 @@
     --md-focus-ring: #72b7ff;
     --md-text-muted: #b4b4b9;
     --md-face-highlight-bg: rgba(255, 204, 0, 0.35);
+    --md-face-math-bg: rgba(32, 32, 36, 0.45);
     --md-checkbox-border: #b5b5bb;
     --md-checkbox-checked: #0a84ff;
     --md-checkbox-check: #ffffff;

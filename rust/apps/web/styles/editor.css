@@ -364,23 +364,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .markdown-render .callout-collapsible .callout-header,
 .editor-body .callout-collapsible .callout-header { margin-bottom: 0; }
 
-.markdown-render .math-block,
-.editor-body .math-block {
-    box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0.75em auto; overflow-x: auto; overflow-y: hidden;
-    padding: 10px 14px; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
-    background: var(--md-face-math-bg); border-radius: var(--md-face-radius);
-    backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
-}
-.markdown-render .math-inline,
-.editor-body .math-inline {
-    /* 长行内公式内滚入栏（任务22：556px 长式在窄屏/双栏
-       撑爆页面横溢；MathML 不在运算符处折行，overflow-wrap
-       无效）。与 .math-block 同为内滚设计面；line-height:1
-       + padding 2px 使段高与随文形态逐值一致（双引擎量测）。 */
-    display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden;
-    vertical-align: middle; line-height: 1; padding: 2px 0;
-    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
-}
 .markdown-render .math-source,
 .editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-render .moment-wiki-link,
@@ -414,8 +397,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .markdown-render .math-block,
 .editor-body .math-block {
     box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0.75em auto; overflow-x: auto; overflow-y: hidden;
-    padding: 10px 14px; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
-    background: var(--md-face-math-bg); border-radius: var(--md-face-radius);
+    padding: var(--md-face-pad-v) var(--md-face-pad-h); text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius);
     backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
 }
 .markdown-render .math-inline,
@@ -654,6 +637,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
     .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
     .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: none; box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
+    /* 块公式编辑面（裁定落地 2026-12-09）：与预览
+       .math-block 同令牌同几何——极淡面 .45+0.5 边+
+       圆角 18+内距 12/14、收宽居中，源码↔渲染面
+       语言零跳变（面宽随源码/公式内容各自收宽）。 */
+    .editor-body .md-src.md-edit-math { margin: 4px auto calc(4px + 0.65em); padding: var(--md-face-pad-v) var(--md-face-pad-h); background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; text-align: center; white-space: pre-wrap; }
     /* 待办例外（用户 2026-12-09）：编辑框保持整宽，
        不随 fit-content 收缩（勾选行整行热区口径）。 */
     .editor-body .md-src.md-edit-todo { width: min(100%, var(--mn-measure, 72ch)); max-width: min(100%, var(--mn-measure, 72ch)); margin-left: auto; margin-right: auto; }
