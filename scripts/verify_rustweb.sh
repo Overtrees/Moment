@@ -4933,6 +4933,9 @@ if "skip_bid: Option<&str>" not in ops or "apply_smart_prefix(&mut doc, md_skip.
     bad("智能前缀围栏缺失（apply_smart_prefix skip 形参/dispatch 传 md_edit）")
 # 桥回车分界单点：四件 + 两路接线 + kind 读取
 for t in ("function mdEnterRoute(", "function mdEnterKey(", "function mdCommit(",
+          # mdCaretLine 行文本剥零宽锚与 offInLine 同坐标
+          # （任务22：不剥则公式闭合标记判定永不命中）
+          "const text = (el.innerText || '').replace(/\\u200b/g, '')",
           "function mdDropItemAndCommit(", "el.dataset.mdkind",
           "el.dataset.btype === 'mdsrc' && e.key === 'Enter'",
           "mdEnterKey(biEl, false, 'beforeinput', e)",

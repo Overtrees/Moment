@@ -66,7 +66,9 @@
   function mdCaretLine(el) {
     // 零宽光标锚不入源码坐标（同 mdTextUpto 剥除口径）：
     // 不剥则空项/空行 body 含锚、trim 不去 U+200B，回车
-    // 空项提交与公式空行提交永不成立（合流实证）。
+    // 空项提交与公式空行提交永不成立；行文本与 offInLine
+    // 不同坐标系则光标后后缀带锚前缀，公式闭合标记判定
+    // suffix==='$' 永不命中、公式对破裂（双实证）。
     const text = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
     const lines = text.split('\n');
     let li = lines.length - 1;
@@ -223,14 +225,13 @@
               && cl.line.slice(0, cl.offInLine).includes('$')) {
             const sel = window.getSelection();
             if (sel && sel.modify && sel.rangeCount) {
-              // 光标与闭合标记间可能隔零宽光标锚（空骨架
-              // 锚打字后仍在位）：跨越步数 = 锚数 + 标记长，
-              // 只跨标记长会停在锚与标记之间劈开公式对。
-              const tail = document.createRange();
-              tail.setStart(sel.anchorNode, sel.anchorOffset);
-              tail.setEnd(el, el.childNodes.length);
-              const anchors = (tail.toString().match(/^\u200b+/) || [''])[0].length;
-              for (let i = 0; i < anchors + suffix.length; i++) {
+              // 步数不写死：光标与闭合标记之间隔零宽锚节
+              // 点，character 步进是否吞锚随引擎而异——以
+              // 源码偏移达标记之后为目标步进（上限防环）。
+              const target = mdTextUpto(el, sel.anchorNode, sel.anchorOffset).length
+                + suffix.length;
+              for (let i = 0; i < 8; i++) {
+                if (mdTextUpto(el, sel.anchorNode, sel.anchorOffset).length >= target) break;
                 sel.modify('move', 'right', 'character');
               }
               mdNote('md链 公式续行光标紧贴闭合标记 → 先跨过 '
