@@ -711,7 +711,7 @@ final class ExportSharePreviewRenderer: NSObject,
             completion(image)
         }
         let wv = WKWebView(frame: CGRect(
-            x: 0, y: 0, width: 393, height: 640))
+            x: 0, y: 0, width: 393, height: 420))
         wv.navigationDelegate = r
         wv.isOpaque = false
         r.web = wv
@@ -806,7 +806,7 @@ final class ExportSharePreviewRenderer: NSObject,
     private func snapshot(_ wv: WKWebView) {
         let cfg = WKSnapshotConfiguration()
         cfg.rect = CGRect(x: 0, y: 0,
-                          width: 393, height: 640)
+                          width: 393, height: 420)
         cfg.snapshotWidth = 786
         wv.takeSnapshot(with: cfg) { [weak self] image, _ in
             guard let self else { return }
