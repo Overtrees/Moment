@@ -48,6 +48,30 @@ final class DuoChrome: ObservableObject {
     static let railTop: CGFloat = 188
     static let railSpacing: CGFloat = 14
 
+    /// 系统簇中心线距窗口 trailing 边 48pt（27.2
+    /// 折叠全幅 466 截图量测：摄像头/时钟/WiFi
+    /// 中心 x=418）。安全区竖栏宽约 84、栏心
+    /// x=424，簇心不在栏心——钮按栏心居中即
+    /// 偏右约 6pt（用户 2026-12-09 实报）。钮列
+    /// 水平修正 = barTrailing/2 − 48，钮心恒对
+    /// 齐簇中心线；首页/编辑/子页竖栏钮同消费
+    /// 此单点，禁各页自算。
+    var railCenterOffsetX: CGFloat {
+        barTrailing / 2 - 48
+    }
+
+    /// 大屏顶距令牌：iPhone 基准 7（安全区已含
+    /// 灵动岛高）；Duo 展开/小平板 16、iPad 22
+    /// ——大屏状态栏矮（iPad 安全区约 24），沿用
+    /// 7 则头像/胶囊距状态栏仅约 7pt 贴顶（用户
+    /// 2026-12-09 实报 iPad 截图量测）。首页/
+    /// 编辑/子页页头同消费。
+    var chromeTopPad: CGFloat {
+        if winSize.width >= 1000 { return 22 }
+        if winSize.width >= 700 { return 16 }
+        return 7
+    }
+
     func update(size: CGSize, insets: EdgeInsets) {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5
