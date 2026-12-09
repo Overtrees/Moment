@@ -93,6 +93,8 @@
     .home-avatar-wrap {
         position: relative; border-radius: var(--radius-circle);
     }
+    .home-avatar-wrap svg { width: calc(64px * var(--chrome-scale)); height: auto; }
+    .glass-search-trigger svg, .glass-search-panel svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
     .home-avatar-wrap.editing {
         outline: 2px solid var(--color-accent); outline-offset: 3px;
     }
@@ -121,11 +123,11 @@
         transform: translateX(-50%);
         z-index: 2500;
         text-align: center;
-        font-size: 1.0625rem;
+        font-size: calc(1.0625rem * var(--chrome-scale));
         font-weight: var(--font-weight-bold);
         letter-spacing: -0.3px;
-        padding: 6px 16px;
-        border-radius: var(--radius-20);
+        padding: calc(6px * var(--chrome-scale)) calc(16px * var(--chrome-scale));
+        border-radius: calc(var(--radius-20) * var(--chrome-scale));
         corner-shape: round;
         background: var(--glass-overlay-bg);
         backdrop-filter: var(--glass-overlay-filter);
@@ -338,8 +340,8 @@
    同类丢失风险。静态部分全部落类规则，内联只留 opacity/
    visibility 两个动态量，computed 与原内联口径逐值一致。 */
 .glass-search-panel {
-    position: absolute; right: 20px; top: 7px; height: 66px;
-    display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    position: absolute; right: 20px; top: 7px; height: var(--chrome-capsule-h);
+    display: flex; align-items: center; gap: 8px; padding: 0 calc(14px * var(--chrome-scale));
     border-radius: var(--radius-999);
     background: var(--glass-overlay-bg);
     backdrop-filter: var(--glass-overlay-filter);
@@ -348,8 +350,8 @@
     transition: opacity var(--motion-page-transition) ease;
 }
 .glass-search-trigger {
-    position: absolute; right: 20px; top: 7px; height: 66px;
-    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 18px;
+    position: absolute; right: 20px; top: 7px; height: var(--chrome-capsule-h);
+    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 calc(18px * var(--chrome-scale));
     border-radius: var(--radius-999);
     background: var(--glass-control-bg);
     backdrop-filter: var(--glass-control-filter);
@@ -391,7 +393,7 @@
 /* 搜索输入本体（audit_full_20261129 F-2）：
    原 main.rs 内联整串迁全局表（单消费点、
    逐值不变），遵样式立规。 */
-.glass-search-input { width: 140px; height: 40px; border: none; background: transparent; font-size: var(--font-15); color: var(--text-main); outline: none; font-family: inherit; }
+.glass-search-input { width: calc(140px * var(--chrome-scale)); height: calc(40px * var(--chrome-scale)); border: none; background: transparent; font-size: calc(var(--font-15) * var(--chrome-scale)); color: var(--text-main); outline: none; font-family: inherit; }
 .glass-search-input:focus-visible { outline: none; }
 /* 占位符色单点收敛（fix_web_placeholder_aa，2026-12-01）：
    UA 默认 ::placeholder 跨引擎不一（Chromium #757575

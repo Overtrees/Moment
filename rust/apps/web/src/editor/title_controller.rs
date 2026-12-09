@@ -71,9 +71,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::closure::Closure;
 
-/// 胶囊最小宽（与 CSS 类规则的 min-width: 66px 同值；
-/// 定宽公式的下限钳制）。
-const MIN_CAPSULE_W: f64 = 66.0;
+/// 胶囊最小宽下限钳制：读 CSS min-width 计算值
+/// （--chrome-capsule-h 大屏分档派生），读不到回落
+/// 基准 66。
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {
@@ -241,15 +241,16 @@ fn tap_caret_target(
     full: &str,
     x: f64,
 ) -> Option<usize> {
+    let limit = super::title::title_limit();
     let full_len = full.chars().count();
-    if full_len <= 10 || full.is_empty() {
+    if full_len <= limit || full.is_empty() {
         return None;
     }
     let disp = input.value();
-    if disp.chars().count() != 11 || !disp.ends_with('…') {
+    if disp.chars().count() != limit + 1 || !disp.ends_with('…') {
         return None;
     }
-    let prefix: String = disp.chars().take(10).collect();
+    let prefix: String = disp.chars().take(limit).collect();
     if !full.starts_with(&prefix) {
         return None;
     }
@@ -277,7 +278,7 @@ fn tap_caret_target(
             break;
         }
     }
-    Some(if best <= 10 { best } else { full_len })
+    Some(if best <= limit { best } else { full_len })
 }
 
 impl Inner {
@@ -462,7 +463,7 @@ impl Inner {
     /// 定宽（胶囊 width 的唯一写者）：宽 = max(实时全文
     /// 宽, meta 宽) + 左右内距 + 边框（内距/边框按
     /// computed 实测，与 CSS 单值口径自动一致），钳
-    /// [MIN_CAPSULE_W, 可用宽]。写入走 CSS 的 width
+    /// [min-width 计算值, 可用宽]。写入走 CSS 的 width
     /// transition 弹性跟随；挂载首写免 transition（从
     /// auto 起步不跳）。目标未变（±0.1）不重写。
     fn sync_width(&mut self) {
@@ -488,8 +489,12 @@ impl Inner {
             + computed_px(&self.capsule, "padding-inline-end");
         let border_x = computed_px(&self.capsule, "border-left-width")
             + computed_px(&self.capsule, "border-right-width");
-        let avail = self.avail_width().max(MIN_CAPSULE_W);
-        let target = (content + pad_x + border_x).clamp(MIN_CAPSULE_W, avail);
+        let min_w = {
+            let v = computed_px(&self.capsule, "min-width");
+            if v > 0.0 { v } else { 66.0 }
+        };
+        let avail = self.avail_width().max(min_w);
+        let target = (content + pad_x + border_x).clamp(min_w, avail);
         let style = style_of(&self.capsule);
         let cur = style
             .get_property_value("width")

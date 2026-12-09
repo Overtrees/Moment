@@ -232,6 +232,20 @@
      巧合。纵向 top（安全区 + 7）不在此面、仍归各面原式。 */
   --editor-top-inset-left: max(16px, env(safe-area-inset-left));
   --editor-top-inset-right: max(16px, env(safe-area-inset-right));
+  /* 编辑页顶栏大屏动态尺寸（fix_web_bigscreen_chrome，
+     用户 2026-12-09 裁定与 iOS 同逻辑）：分档与 iOS
+     DuoChrome.chromeScale 同值对账——窗宽 <700 基准
+     1.0、≥700（折叠展开/平板）1.18、≥1000（iPad/
+     PC/超大屏封顶）1.3；高 <560 的横屏手机不放大
+     （竖向空间先行）。消费面：返回/更多 fab、头像、
+     标题胶囊（高/最小宽/内距/圆角/字号/meta）、坞
+     预留、菜单面板顶距、正文顶内距，全出此单点派
+     生，标题截断位数 10/14/18 由 title.rs 同谓词
+     派生。键盘上方文本胶囊/选中工具栏 Web 无此面。 */
+  --chrome-scale: 1;
+  --chrome-fab: calc(46px * var(--chrome-scale));
+  --chrome-avatar: calc(72px * var(--chrome-scale));
+  --chrome-capsule-h: calc(66px * var(--chrome-scale));
   --page-padding-x: 20px;
   /* 媒体卡几何单一令牌（用户 2026-11-28 改判）：画廊瓦间缝唯一出处
      （.gallery-grid / .gallery-empty 的 gap 只准引此令牌）；媒体原子块
@@ -360,3 +374,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-page-transition: 0ms; }
 }
+
+/* 大屏档位（见 --chrome-scale 注）：与 iOS 同值。 */
+@media (min-width: 700px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }
+@media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }

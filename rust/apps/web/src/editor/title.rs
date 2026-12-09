@@ -18,13 +18,37 @@
 use super::title_controller::TitleController;
 use super::*;
 
+/// 标题截断位数（大屏动态尺寸，用户 2026-12-09 裁定
+/// 与 iOS 同逻辑）：与 tokens.css --chrome-scale 分档
+/// 同谓词同值——窗宽 ≥1000 且高 ≥560 为 18、≥700
+/// 且高 ≥560 为 14、其余 10（iOS titleLimit 同账）。
+pub(super) fn title_limit() -> usize {
+    let (w, h) = web_sys::window()
+        .map(|win| {
+            (
+                win.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(0.0),
+                win.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(0.0),
+            )
+        })
+        .unwrap_or((0.0, 0.0));
+    if w >= 1000.0 && h >= 560.0 {
+        18
+    } else if w >= 700.0 && h >= 560.0 {
+        14
+    } else {
+        10
+    }
+}
+
 /// 标题显示口径（原版 editor.js）：空标题显示「无标题」，
-/// 超 10 字截断加省略号（仅非编辑态显示用）。
+/// 超截断位数加省略号（仅非编辑态显示用，位数见
+/// title_limit 大屏分档）。
 pub(super) fn display_title_of(raw: &str) -> String {
+    let limit = title_limit();
     if raw.is_empty() {
         crate::i18n::t("editor.untitled")
-    } else if raw.chars().count() > 10 {
-        format!("{}…", raw.chars().take(10).collect::<String>())
+    } else if raw.chars().count() > limit {
+        format!("{}…", raw.chars().take(limit).collect::<String>())
     } else {
         raw.to_string()
     }

@@ -5609,6 +5609,39 @@ if fail:
 print("✓ §94 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+echo "§95 Web 大屏动态尺寸（fix_web_bigscreen_chrome）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path('.')
+tok = (root/'rust/apps/web/styles/tokens.css').read_text()
+ed = (root/'rust/apps/web/styles/editor.css').read_text()
+base = (root/'rust/apps/web/styles/base.css').read_text()
+pan = (root/'rust/apps/web/styles/panels.css').read_text()
+title = (root/'rust/apps/web/src/editor/title.rs').read_text()
+fail=[]
+for n in ("--chrome-scale: 1;","--chrome-fab: calc(46px * var(--chrome-scale))",
+          "@media (min-width: 700px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }",
+          "@media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }"):
+    if n not in tok: fail.append(f"tokens 缺 {n}")
+for n in ("width: var(--chrome-fab)","width: var(--chrome-avatar)","height: var(--chrome-capsule-h)",
+          "155px * var(--chrome-scale)"):
+    if n not in ed: fail.append(f"editor.css 缺 {n}")
+for n in ("height: var(--chrome-capsule-h)","calc(1.0625rem * var(--chrome-scale))"):
+    if n not in base: fail.append(f"base.css 缺 {n}")
+for n in ("35px + var(--chrome-fab)","height: var(--chrome-fab)","calc(32px * var(--chrome-scale))",
+          "calc(44px * var(--chrome-scale))"):
+    if n not in pan: fail.append(f"panels.css 缺 {n}")
+for n in ("fn title_limit()","18","14"):
+    if n not in title: fail.append(f"title.rs 缺 {n}")
+if "chars().take(10)" in title: fail.append("title.rs 旧截断 10 残留")
+if not (root/'tests/probe_web_bigscreen_chrome.mjs').exists():
+    fail.append("探针 tests/probe_web_bigscreen_chrome.mjs 缺失")
+if fail:
+    print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §95 Web 大屏动态尺寸：--chrome-scale 分档 1/1.18/1.3 与 iOS 同值 + 编辑页/首页/子页控件单点派生 + 标题截断 10/14/18")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
