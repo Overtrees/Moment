@@ -1,5 +1,7 @@
 # Web 大屏动态尺寸（fix_web_bigscreen_chrome，2026-12-09）
 
+
+状态：证据 · 第六合流随 1.0.0 合入 main；真机终判未报。
 用户裁定：Web 折叠机/平板/PC/超大屏 PC 按 iOS 同逻辑适配编辑页头像、标题胶囊等按钮动态尺寸；扩围首页、设置页等子页符合要求的按钮。键盘上方文本胶囊与选中态工具栏 Web 无此面，不做。卡块冻结未触。
 
 ## 分档（与 iOS DuoChrome.chromeScale / titleLimit 同值对账）

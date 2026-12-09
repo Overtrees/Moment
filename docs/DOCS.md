@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（619 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（621 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -472,7 +472,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（80 份）
+### release_* — 发布线（81 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -556,6 +556,7 @@
 - `release_0.9.97.md` — 0.9.97 发布报告（build 124）
 - `release_0.9.98.md` — 0.9.98 组版报告（八件合流 → tree 全量冒烟 → 出包 → 推 main）
 - `release_0.9.99.md` — 0.9.99 发布报告（build 126）
+- `release_1.0.0.md` — 1.0.0 出包账（2026-12-09）
 
 ### feat_* — 功能线（23 份）
 
@@ -669,9 +670,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（94 份）
+### 其他单件 / 小组（95 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 28、inline 7、merge 6、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、subpages 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 28、inline 7、merge 6、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -760,6 +761,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
 - `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）
 - `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
+- `subpages_bigscreen_ios_20261209.md` — Moment iOS 子页大屏适配排查+修复（2026-12-09）
 - `subpages_bigscreen_web_20261209.md` — Web 子页大屏全面适配（fix_subpages_bigscreen_web，2026-12-09）
 - `summary_wiki_fix_20261208.md` — 摘要回退 + wiki 候选口径收敛（2026-12-08）
 - `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
