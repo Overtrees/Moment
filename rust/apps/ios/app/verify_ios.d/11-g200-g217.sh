@@ -2235,7 +2235,7 @@ else
 fi
 
 echo "[217] 导出快照复刻保真（impl_export_snapshot_rewrite_20261203，用户 2026-12-03 裁定整链重写：旧生成器整链退役、新链十文件按作用拆分、上下文一次收齐编辑页当下真值——头像/背景/明暗/双栏/字号/语言；锁机制面：chrome 存在性、data: 内嵌、背景落值、卡面字段、层级直出、字重两档、字号变量、斜杠 24 项落点、桥检测路；行为面由桥 export_probe 合成夹具实跑）"
-# EX217-1..17 单点 python 对账（子项失败逐名回报；负对照：任一新文件回退旧形态——如attachment://
+# EX217-1..18 单点 python 对账（子项失败逐名回报；负对照：任一新文件回退旧形态——如attachment://
 # 复现、CSS 写死字号、中间字重、斜杠落点缺失——对应子项即红）。
 EX217OUT=$(python3 - "$SH" <<'PYEOF'
 import json, re, sys
@@ -2478,6 +2478,38 @@ need("EX217-17 vision", "import Vision" in probe
      and "pdf_visual_body" in probe)
 need("EX217-17 vision-framework",
      "-framework Vision" in build)
+# EX217-18 未解析音乐骨架（用户 2026-12-09 裁
+# 定：种子音乐卡 loading 态编辑页骨架 vs 导出
+# URL 卡分叉收口）：判定+模板 core 单源、双端
+# HTML 委托 FFI/core、iOS PDF 自绘同判、导出
+# CSS 骨架几何在位、桥探针行为判读在位；本地
+# 骨架模板复活（Swift/Web 手写 link-card-
+# skeleton 标记）即红——CSS 类名规则除外。
+pdfmedia = rd("MomentExportPdfDrawMedia.swift")
+need("EX217-18 core-predicate",
+     "pub fn music_card_export_is_skeleton" in core_html
+     and "pub fn export_music_skeleton_html" in core_html
+     and "music_skeleton_predicate_and_template" in core_html)
+need("EX217-18 ios-html-delegate",
+     "musicCardExportIsSkeleton(" in blocks
+     and "exportMusicSkeletonHtml(" in blocks
+     and "link-card-skeleton" not in blocks)
+need("EX217-18 ios-pdf-skeleton",
+     "musicCardExportIsSkeleton(" in pdfmedia
+     and "func drawMusicSkeleton" in pdfmedia)
+need("EX217-18 css-skeleton",
+     ".link-card-skeleton-cover{" in styles
+     and "aspect-ratio:2.4/1" in styles
+     and ".link-card-skeleton-line{" in styles)
+need("EX217-18 probe",
+     "html_music_skeleton" in probe
+     and "163cn.tv" in probe)
+web_export = rd("../../web/src/editor/export.rs")
+need("EX217-18 web-delegate",
+     "music_card_export_is_skeleton" in web_export
+     and "export_music_skeleton_html" in web_export
+     and "export_unresolved_music_card_is_skeleton"
+         in web_export)
 if problems:
     print("EX217 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -2485,7 +2517,7 @@ print("EX217 OK")
 PYEOF
 )
 if [ "$EX217OUT" = "EX217 OK" ]; then
-  ok "EX217-1..17 导出保真（上下文六面/chrome/data: 内嵌/背景模式/卡面全集/行内+层级/字重两档/字号变量/五语 9 键/双栏/斜杠落点/桥检测路/公式双面/meta 入胶囊/排版真值/PDF 内容断言）"
+  ok "EX217-1..18 导出保真（上下文六面/chrome/data: 内嵌/背景模式/卡面全集/行内+层级/字重两档/字号变量/五语 9 键/双栏/斜杠落点/桥检测路/公式双面/meta 入胶囊/排版真值/PDF 内容断言/未解析音乐骨架）"
 else
   bad "EX217 导出保真漂移：$EX217OUT"
 fi

@@ -1713,6 +1713,19 @@ public func exportMediaPlaceholderHtml(label: String) -> String {
 })
 }
 /**
+ * 音乐卡未解析骨架导出模板单源直出（用户
+ * 2026-12-09 裁定）：core
+ * export_music_skeleton_html 为唯一实现，与
+ * 编辑页骨架同构、双端导出逐字一致。
+ */
+public func exportMusicSkeletonHtml(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_music_skeleton_html(
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
  * HTML 导出段落臂单源直出（导出分臂批）：core
  * export_paragraph_html 为唯一实现。
  */
@@ -1945,6 +1958,22 @@ public func mergedMarkdownJson(documentsJson: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_merged_markdown_json(
         FfiConverterString.lower(documentsJson),$0
+    )
+})
+}
+/**
+ * 音乐卡未解析骨架导出判定单源直出（用户
+ * 2026-12-09 裁定）：core
+ * music_card_export_is_skeleton 为唯一实现，
+ * iOS HTML/PDF 导出与 Web 共消费同一判。
+ */
+public func musicCardExportIsSkeleton(status: String, metaTitle: String, url: String, hasFile: Bool) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_music_card_export_is_skeleton(
+        FfiConverterString.lower(status),
+        FfiConverterString.lower(metaTitle),
+        FfiConverterString.lower(url),
+        FfiConverterBool.lower(hasFile),$0
     )
 })
 }
@@ -2402,6 +2431,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_media_placeholder_html() != 40149) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_music_skeleton_html() != 23514) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_paragraph_html() != 1795) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2454,6 +2486,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_merged_markdown_json() != 6934) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_music_card_export_is_skeleton() != 46873) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {

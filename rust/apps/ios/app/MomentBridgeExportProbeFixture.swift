@@ -577,6 +577,13 @@ extension BridgeExportProbe {
                             "subtitle": "歌手",
                             "source": "示例音乐",
                             "cover": "https://example.com/cov.png"]]),
+            // 未解析音乐卡（种子形，2026-12-09 裁
+            // 定）：loading + meta 缺席 → 导出骨
+            // 架、URL 不充标题（探针
+            // html_music_skeleton 判读）。
+            block(["type": "musicCard",
+                   "url": "https://163cn.tv/7ceoWN8",
+                   "status": "loading"]),
             block(["type": "link-card",
                    "url": "https://example.com",
                    "meta": ["title": "示例站",

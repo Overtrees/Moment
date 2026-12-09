@@ -395,6 +395,10 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .lkc-title{display:block;font-size:var(--font-quote);font-weight:700;line-height:1.4;color:var(--text-main)}
 .lkc-subtitle,.lkc-source{display:block;font-size:var(--font-small);color:var(--text-secondary)}
 .lkc-source{margin-top:2px}
+.link-card-skeleton{display:block}
+.link-card-skeleton-cover{display:block;width:100%;aspect-ratio:2.4/1;background:var(--glass-content-bg);box-shadow:inset 0 -1px var(--border-color)}
+.link-card-skeleton-body{display:flex;flex-direction:column;gap:8px;padding:10px 3.8781% 12px}
+.link-card-skeleton-line{display:block;height:12px;border-radius:6px;background:var(--border-color)}
 .attachment-card{overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-32);background:var(--glass-content-bg)}
 .attachment-card a,.attachment-card-inner{display:flex;align-items:center;gap:2.7701%;padding:16px 5.5399%;text-decoration:none;color:inherit}
 .attachment-icon{flex:0 0 auto}

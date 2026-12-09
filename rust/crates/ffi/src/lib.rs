@@ -1228,6 +1228,31 @@ pub fn export_gallery_html(
     moment_core::export_gallery_html(&aria_label, &inner)
 }
 
+/// 音乐卡未解析骨架导出判定单源直出（用户
+/// 2026-12-09 裁定）：core
+/// music_card_export_is_skeleton 为唯一实现，
+/// iOS HTML/PDF 导出与 Web 共消费同一判。
+#[uniffi::export]
+pub fn music_card_export_is_skeleton(
+    status: String,
+    meta_title: String,
+    url: String,
+    has_file: bool,
+) -> bool {
+    moment_core::music_card_export_is_skeleton(
+        &status, &meta_title, &url, has_file,
+    )
+}
+
+/// 音乐卡未解析骨架导出模板单源直出（用户
+/// 2026-12-09 裁定）：core
+/// export_music_skeleton_html 为唯一实现，与
+/// 编辑页骨架同构、双端导出逐字一致。
+#[uniffi::export]
+pub fn export_music_skeleton_html(url: String) -> String {
+    moment_core::export_music_skeleton_html(&url)
+}
+
 /// Wiki 反链派生单源直出（Phase 3b A4）：入参为候选
 /// 备忘 JSON 数组字符串（只读 id/doc 两键，doc 按
 /// core Node 模型解析、单篇解析失败按空 doc 计，缺
@@ -2258,6 +2283,29 @@ mod tests {
             super::export_gallery_html("画廊".into(), "<img>".into()),
             moment_core::export_gallery_html("画廊", "<img>")
         );
+        // 未解析音乐骨架（2026-12-09 裁定）：判定
+        // 与模板 FFI 面 == core 面；种子形正例 +
+        // 已解析负对照。
+        assert!(super::music_card_export_is_skeleton(
+            "loading".into(),
+            "".into(),
+            "https://163cn.tv/7ceoWN8".into(),
+            false
+        ));
+        assert!(!super::music_card_export_is_skeleton(
+            "loading".into(),
+            "歌名".into(),
+            "https://163cn.tv/7ceoWN8".into(),
+            false
+        ));
+        assert_eq!(
+            super::export_music_skeleton_html(
+                "https://163cn.tv/7ceoWN8".into()
+            ),
+            moment_core::export_music_skeleton_html(
+                "https://163cn.tv/7ceoWN8"
+            )
+        );
     }
 
     #[test]
@@ -2632,6 +2680,11 @@ mod tests {
         // store_attachment_file/attachment_to_file
         // 两条，90→92，其余逐值不变（bindgen
         // 重生 diff 纯新增实证）。
+        // 2026-12-09 未解析音乐骨架：新增
+        // music_card_export_is_skeleton（46873）/
+        // export_music_skeleton_html（23514）两
+        // 条，92→94，其余逐值不变（bindgen 重生
+        // diff 纯新增实证）。
         // +2 至 76（低风险线 ZIP 重复面
         // multi_export_zip 销账删除、统一 main
         // build_zip 形，core 取 STORED 确定性口
@@ -2662,6 +2715,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_export_divider_html(), 55359);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_figure_html(), 22783);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_gallery_html(), 54838);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_music_skeleton_html(), 23514);
+            assert_eq!(uniffi_moment_ffi_checksum_func_music_card_export_is_skeleton(), 46873);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_heading_html(), 46531);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_img_html(), 52138);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_list_html(), 14468);
