@@ -172,7 +172,7 @@ const MEASURE = () => {
     todoGeo: (() => {
       // 快照路径待办行 = 编辑面 .todo-row[.done]，模型兜底
       // 路径 = .note-todo[.is-checked]；两形态同规格（44 槽/
-      // 内距 8/gap 10），量测双认（2026-12-06 双态合流批改判：
+      // 左内距 6/gap 12/单行 34，iOS 对齐），量测双认（2026-12-06 双态合流批改判：
       // 原只认 .note-todo，快照路径恒 null 系量法漂移）。
       const row = q('.editor-body .note-todo, .editor-body .todo-row');
       const doneRow = q('.editor-body .note-todo.is-checked, .editor-body .todo-row.done');
@@ -415,10 +415,11 @@ for (const format of ['pdf', 'markdown', 'html']) {
     ok('打印 壳层 print 边距归零', rustM.shellPadTop === '0px', rustM.shellPadTop);
     ok('打印 正文图齐全', rustM.imgs >= 4, rustM.imgs);
     ok('打印 待办复选框齐全', rustM.todoBoxes === 2, rustM.todoBoxes);
-    // §74 待办行几何收敛编辑页 .todo-row 规格：44 槽贴行内距 8、
-    // 文字起点 +62（8+44+10）、已办删除线；段落负对照起点贴行左
+    // §74 待办行几何收敛编辑页 .todo-row 规格（iOS 对齐）：44 槽贴左内距 6、
+    // 文字起点 +62（6+44+12）、单行行高 34、已办删除线；段落负对照起点贴行左
     // （量测须能区分待办行与普通段落，防虚报）。
-    ok('打印 待办槽 44×44 且左贴行内距 8', rustM.todoGeo && rustM.todoGeo.slotW === 44 && rustM.todoGeo.slotH === 44 && Math.abs(rustM.todoGeo.slotLeft - 8) <= 1, JSON.stringify(rustM.todoGeo));
+    ok('打印 待办槽 44×44 且左贴行内距 6', rustM.todoGeo && rustM.todoGeo.slotW === 44 && rustM.todoGeo.slotH === 44 && Math.abs(rustM.todoGeo.slotLeft - 6) <= 1, JSON.stringify(rustM.todoGeo));
+    ok('打印 待办单行行高 34', rustM.todoGeo && Math.abs(rustM.todoGeo.rowH - 34) <= 1, rustM.todoGeo && rustM.todoGeo.rowH);
     ok('打印 待办文字起点 +62', rustM.todoGeo && Math.abs(rustM.todoGeo.textOff - 62) <= 1.5, rustM.todoGeo && rustM.todoGeo.textOff);
     ok('打印 已办文字带删除线', rustM.todoGeo && /line-through/.test(rustM.todoGeo.doneStrike || ''), rustM.todoGeo && rustM.todoGeo.doneStrike);
     ok('打印 段落负对照起点不带待办偏移', rustM.todoGeo && rustM.todoGeo.paraOff !== null && rustM.todoGeo.paraOff < 20, rustM.todoGeo && rustM.todoGeo.paraOff);

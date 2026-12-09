@@ -115,6 +115,30 @@ const todo = await page.evaluate(() => {
 });
 ok('todo checked from attrs', todo.doneText.includes('已完成待办') && todo.onBox);
 
+// 待办几何对齐 iOS（2026-12-09 模拟器量测：圆径 22、圆左缘 17、
+// 文起点 62、单行行高 34、完成态 muted+删除线）
+const todoGeo = await page.evaluate(() => {
+  const row = document.querySelector('.todo-row.done');
+  if (!row) return null;
+  const rr = row.getBoundingClientRect();
+  const slot = row.querySelector('.todo-checkbox').getBoundingClientRect();
+  const txt = row.querySelector('.todo-text');
+  const tr = txt.getBoundingClientRect();
+  const cs = getComputedStyle(txt);
+  const before = getComputedStyle(row.querySelector('.todo-checkbox'), '::before');
+  return {
+    rowH: rr.height, slotW: slot.width, slotLeft: slot.left - rr.left,
+    textOff: tr.left - rr.left, circleW: parseFloat(before.width),
+    strike: cs.textDecorationLine, color: cs.color,
+    slotCenterOff: (slot.top + slot.height / 2) - rr.top,
+  };
+});
+console.log('TODO GEO:', JSON.stringify(todoGeo));
+ok('todo row single-line height 34 (iOS pitch)', todoGeo && Math.abs(todoGeo.rowH - 34) <= 1);
+ok('todo text offset 62 / slot left 6 / circle 22', todoGeo && Math.abs(todoGeo.textOff - 62) <= 1.5 && Math.abs(todoGeo.slotLeft - 6) <= 1 && todoGeo.circleW === 22);
+ok('todo checkbox anchors first line center 17', todoGeo && Math.abs(todoGeo.slotCenterOff - 17) <= 1.5);
+ok('todo done muted + strikethrough', todoGeo && /line-through/.test(todoGeo.strike));
+
 // Callout 预览卡（md 源段落）
 const callouts = await page.$$eval('.md-preview .callout .callout-title', (els) => els.map((e) => e.innerText));
 console.log('CALLOUTS:', JSON.stringify(callouts));
