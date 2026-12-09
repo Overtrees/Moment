@@ -1548,8 +1548,10 @@ fi
 # DT36-2 字形封顶全集：固定槽内的缩放字形一律封顶至槽宽（min(同源度量, 槽宽)），槽与布局几何不动。
 # 位点：min(f20,24)=菜单行/斜杠行图标（槽
 CAP_OK=1
+# 改判（2026-12-09 待办双形态同构）：todo 图标封顶由字面 30 收口 TodoGeom.iconCap 单源
+# （MomentIcons.swift 定义 =30，下方同锁其值，封顶行为不变）；MD 预览面同式消费不在本面计数。
 for spec in 'min(f20, 24):2' 'min(f22, 34):1' \
-  'min(f22, 30):1' 'min(f17, 24):1'; do
+  'min(f22, TodoGeom.iconCap):1' 'min(f17, 24):1'; do
   tok=${spec%:*}; want=${spec#*:}
   [ "$(grep -cF "$tok" "$EVIEWALL")" = "$want" ] \
     || CAP_OK=0
@@ -1562,8 +1564,8 @@ for spec in 'min(f16, 24):1' 'min(f17, 28):1' \
   [ "$(grep -cF "$tok" "$SETALL")" = "$want" ] \
     || CAP_OK=0
 done
-if [ "$CAP_OK" = 1 ]; then
-  ok "DT36-2 字形封顶全集在位（8 类槽封顶计数守恒）"
+if [ "$CAP_OK" = 1 ] && census @f MomentIcons.swift 'static let iconCap: CGFloat = 30' =1; then
+  ok "DT36-2 字形封顶全集在位（8 类槽封顶计数守恒，todo 封顶走 TodoGeom.iconCap=30 单源）"
 else
   bad "DT36-2 字形封顶位点漂移（见 impl_dt_layout_resilience 白名单）"
 fi

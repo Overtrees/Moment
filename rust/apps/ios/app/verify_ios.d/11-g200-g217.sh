@@ -2431,7 +2431,8 @@ need("EX217-15 no-185", "185px" not in chrome
      and "185px" not in styles)
 # EX217-16 排版真值（同批：行距等效变量——编辑
 # 页 lineHeightMultiple 乘自然行高、CSS 名义值
-# 直写即红；段距 .65em；列表规则；正文字重钉
+# 直写即红；段距 .5em（2026-12-09 节奏调优
+# bc1795e0，旧 .65em 退役）；列表规则；正文字重钉
 # 入；探针行为断言四点在位）
 for tok in ["--line-body",
             "line-height:var(--line-body)",
@@ -2439,7 +2440,7 @@ for tok in ["--line-body",
             "--line-callout", "--line-code",
             "--font-weight-body", "--pill-h",
             "--header-h",
-            ".note-paragraph{margin:0 0 .65em}",
+            ".note-paragraph{margin:0 0 .5em}",
             ".editor-body ul{", ".editor-body ol{",
             ".editor-body li{"]:
     need("EX217-16 type:" + tok, tok in styles)
@@ -2549,10 +2550,11 @@ def need(name, cond):
 # 随新文件入册同步改判：176→177，fix_pdf_
 # text_layer 乙案补录文件入册；0.9.123 合
 # 流两增并存改判 →199，账见 release_0.9.
+# 2026-12-09 合流三新文件入册：201→204。
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 201)
+     build.count("MomentGestureHint.swift") == 204)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4807,8 +4809,9 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 接行两 .o（2026-12-03 合流批改判：总遍数
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
 # +2 + 量测 +1 = 178，构建产物实测一致；
+# 2026-12-09 合流三新文件入册各增一遍：203→206；
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 203)
+     sh.count("swift-frontend -frontend -c") == 206)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5869,8 +5872,14 @@ need("RD252-4 marks-ordinal",
      "mathTapIndexKey" in marks
      and "attrs[mathTapIndexKey] = mathOrdinal"
          in marks)
+# 改判（2026-12-09 待办序号 taskBase/done 形参
+# 后置）：editor 不再恒居调用尾参，旧尾形计数
+# 2/9 失效；改锁透传位点全集恰 9（标题/段落/
+# 列表 MdSegsView 3 + 公式 MdMathView 1 + 引用/
+# 列表/Callout/顶层 MdBlockView 4 + MdCalloutView
+# 1），任一透传摘除即红，判据强于旧 >=3。
 need("RD252-4 blockview-passthrough",
-     blockviews.count("editor: editor)") >= 3)
+     blockviews.count("editor: editor") == 9)
 need("RD252-4 bare-mathview-gone",
      "MdMathView(tex: tex)" not in mdviews)
 # RD252-5 景步：精确落点步在位（双段同 tex、

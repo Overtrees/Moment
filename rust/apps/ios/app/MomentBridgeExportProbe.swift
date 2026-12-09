@@ -140,7 +140,7 @@ enum BridgeExportProbe {
         // paragraph 零规则、段落全贴死）。
         ck("html_para_margin",
            html.contains(
-               ".note-paragraph{margin:0 0 .65em}"))
+               ".note-paragraph{margin:0 0 .5em}"))
         // 正文字重钉入（两档）：变量在位、值域
         // {400,700} 由 html_weight_two_grade 与
         // EX217-7 普查共守。

@@ -899,6 +899,14 @@ for p in sorted(app.glob("*.swift")):
             text, "legacyGuideSeedJson")
         if lg: fspans.append(
             ("legacyGuideSeedJson", lg))
+        # 种子刷新 v2 沿革（2026-12-09，4d3d1781）：
+        # 上一版指南参照常量 prevGuideSeedJson 与
+        # legacyGuideSeedJson 同类（刷新判据参照系、
+        # 只读永不播种的种子数据字面量），同归类。
+        pg = decl_string_span(
+            text, "prevGuideSeedJson")
+        if pg: fspans.append(
+            ("prevGuideSeedJson", pg))
     # feat_diag_coverage_census 沿革：诊断覆盖
     # 清单（MomentDiagCoverage.swift）的
     # DiagCoverage.entries 声明段是数据声明面
@@ -1198,13 +1206,15 @@ for code, want in exp.items():
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
-# 新文件全遍登记 186 行 + .o 行恰 2（自有
+# 新文件全遍登记 204 行（2026-12-09 合流三新
+# 文件 NavSwipeBack/Handoff/InlineHighlight 入册
+# 各增一遍，201→204）+ .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
 # 123.md §二。其后 SZ216 拆分 MomentEditor-
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 201:
+       if "MomentSettingsAdvanced.swift" in ln) != 204:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1216,7 +1226,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 194 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 204 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

@@ -93,7 +93,9 @@ cat MomentBridgeScenarios.swift \
   MomentBridgeScenariosPerf.swift \
   MomentBridgeScenariosPerfSeed.swift \
   MomentBridgeScenariosTools.swift > "$BSCENALL"
-# EditorModel 族合读面（拆分图序：斜杠命令表/
+# EditorModel 族合读面（2026-12-09 合流拆分
+# Handoff 册随 Md 后入面，materialize 记行归
+# 本面普查；拆分图序：斜杠命令表/
 # 核心/计时/Md/历史/块/导航/斜杠/检测/卡片/拖拽
 # 导出；计时与检测两册为 [216] 体量锁拆分
 # fix_sz216_split_20261205 增册；斜杠
@@ -102,6 +104,7 @@ cat MomentEditorModelSlashCmds.swift \
   MomentEditorModel.swift \
   MomentEditorModelTrace.swift \
   MomentEditorModelMd.swift \
+  MomentEditorModelMdHandoff.swift \
   MomentEditorModelHistory.swift \
   MomentEditorModelBlocks.swift \
   MomentEditorModelNav.swift \

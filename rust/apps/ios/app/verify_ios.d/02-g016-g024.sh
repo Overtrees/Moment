@@ -14,9 +14,10 @@ else
   bad "B16-1 桥文件/中继缺失或构建名单不全"
 fi
 # B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
-# 原散布各组的构建接线计数钉（文件提及 =201 / .o =2 / primary 在位，共 95 处）合并为本普查——
+# 原散布各组的构建接线计数钉（文件提及 =204 / .o =2 / primary 在位，共 95 处）合并为本普查——
 # 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
-# 201（例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 203）、每.o 提及恰 2（产出 +
+# 204（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
+# 例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 206）、每.o 提及恰 2（产出 +
 # 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
 if python3 - "$SH" <<'PYEOF'
 import collections, glob, pathlib, re, sys
@@ -29,14 +30,14 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 203}
+       "MomentLiveOpsAttributes.swift": 206}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 201)
+    want = exc.get(name, 204)
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -1012,10 +1013,11 @@ if census @e CA "$CA" '0x8436AA' P '0x75E29A' P '0x8250DF' A; then
 else
   bad "J20-7 calloutAccent 仍非令牌值"
 fi
-# J20-8 标题前距补满（M07）：25/18.75/15/11.25。沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
-# MomentMdViews.swift，两腿改指 $MDVIEWS（锁内容不变）。
-if census @f "$MDVIEWSALL" 'level <= 1 ? 25 : level == 2 ? 18.75' P \
-   ': level == 3 ? 15 : level == 4 ? 11.25 : 7' P; then
+# J20-8 标题前距补满（M07）：24.8/19.3/16/12.7/8.3。沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
+# MomentMdViews.swift，两腿改指 $MDVIEWS；节奏调优改判（2026-12-09，bc1795e0：标题 margin-top
+# 1.25→1.1em、段距 .65→.5em、预览 spacing 6 之上按级补差，旧值 25/18.75/15/11.25/7 退役）。
+if census @f "$MDVIEWSALL" 'level <= 1 ? 24.8 : level == 2 ? 19.3' P \
+   ': level == 3 ? 16 : level == 4 ? 12.7 : 8.3' P; then
   ok "J20-8 headingExtraTop 补满值在位"
 else
   bad "J20-8 标题前距未补满"
