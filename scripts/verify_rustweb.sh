@@ -5165,8 +5165,8 @@ else:
         bad(".md-src 含裸色值（须走令牌）")
     # 代码块编辑态多行口径（丙线裁决对齐）：编辑态不得带
     # 单行约束，源码须可多行续写
-    if "nowrap" in body or "white-space" in body:
-        bad(".md-src 带单行约束（违代码编辑态多行口径）")
+    if "nowrap" in body or "white-space: pre-wrap" not in body:
+        bad(".md-src 带单行约束或缺 pre-wrap 保空格（违多行/源码保真口径）")
 for t in (".editor-body .md-hit:focus-visible", ".editor-body .md-hit .math-inline"):
     if t not in css:
         bad(f"editor.css 双态呈现缺失：{t}")
@@ -5887,6 +5887,28 @@ if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §97 表格双端对账：--md-table-*/T.mdTable* 逐值同源（14/13粗/行高1.75/pad9x12宽屏7x9min80/min160max288/分隔1px borderSoft/外距11.2）+ 面定框横滚 + 宽屏顶层作用域 + 导出两壳同步、旧形态零残留")
 PYEOF97
+[ $? -ne 0 ] && FAIL=1
+
+echo "§98 表格回车丢格+代码 chip 压字（fix/table-enter-chip）"
+python3 - << 'PYEOF98'
+import pathlib, re, sys
+root = pathlib.Path(".")
+css = (root/"rust/apps/web/styles/editor.css").read_text()
+exp = (root/"rust/apps/web/src/editor/export.rs").read_text()
+fail = []
+m = re.search(r"\.editor-body \.md-src \{([^}]*)\}", css)
+if not m or "white-space: pre-wrap" not in m.group(1):
+    fail.append(".md-src 缺 white-space:pre-wrap（innerText 折叠空格致表格回车劈行丢格）")
+if "pre[data-lang] {\n    padding-right: 76px;" not in css:
+    fail.append("spread pre[data-lang] chip 尾距预留缺失")
+if ".editor-body pre[data-lang]{padding-right:76px}" not in exp:
+    fail.append("导出壳 pre[data-lang] chip 尾距预留缺失")
+if not (root/"tests/probe_table_enter_chip.mjs").exists():
+    fail.append("探针 tests/probe_table_enter_chip.mjs 缺失")
+if fail:
+    print("§98 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §98 表格/chip：.md-src pre-wrap 保源码空格 + spread/导出壳 chip 尾距 76 + 探针在位")
+PYEOF98
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

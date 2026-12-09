@@ -664,7 +664,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        光标落脚面。 */
     @property --mn-measure { syntax: '<length>'; inherits: true; initial-value: 0px; }
     .editor-body { --mn-measure: 72ch; }
-    .editor-body .md-src { box-sizing: border-box; width: fit-content; max-width: min(100%, var(--mn-measure, 72ch)); min-width: 2.5em; padding: 3px 8px; margin: -3px 0 calc(0.5em - 3px) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
+    /* pre-wrap 保源码空格：normal 下 innerText 折叠
+       连续空格（表格空单元格「|  |」→「| |」），
+       mdCaretLine 行长与源码坐标错位、回车行进
+       劈行丢格（云端实测 2026-12-10）。 */
+    .editor-body .md-src { white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; width: fit-content; max-width: min(100%, var(--mn-measure, 72ch)); min-width: 2.5em; padding: 3px 8px; margin: -3px 0 calc(0.5em - 3px) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
     .editor-body .md-src .md-skel { color: var(--md-text-muted); }
     /* 混合渲染（斜杠混合批）：源码编辑态呈现对齐渲染态
        几何，提交前后零跳变。标题/引用标记零宽隐藏
@@ -1017,6 +1021,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     box-sizing: border-box;
     min-width: 0;
     padding: 10px 12px;
+  }
+
+  /* spread 内距覆写不得吃掉语言 chip 尾距预留
+     （云端实测 chip 压代码末字 2026-12-10）。 */
+  .editor-spread > .editor-body .md-preview.block > pre[data-lang],
+  .editor-spread > .editor-body > pre[data-lang] {
+    padding-right: 76px;
   }
 
   .editor-spread > .editor-body .md-preview.block > pre code,

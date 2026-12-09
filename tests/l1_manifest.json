@@ -123,7 +123,8 @@
    "probe_web_bigscreen_chrome",
    "probe_inline_atom_web",
    "probe_subpages_bigscreen",
-   "probe_seed_web_parity"
+   "probe_seed_web_parity",
+   "probe_table_enter_chip"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1467,6 +1468,16 @@
    "name": "probe_seed_web_parity",
    "file": "tests/probe_seed_web_parity.mjs",
    "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_table_enter_chip",
+   "file": "tests/probe_table_enter_chip.mjs",
+   "level": "L1",
    "tier": "nightly",
    "live": true,
    "ios_slice": null,
