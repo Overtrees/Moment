@@ -1753,9 +1753,36 @@ pub(super) fn md_edit_cls(plain: &str) -> String {
         } else {
             "md-edit-none".to_string()
         }
+    } else if kind == "list" && is_todo_list_source(plain) {
+        // 待办例外（用户 2026-12-09）：编辑框保持整宽，
+        // CSS .md-edit-todo 覆 fit-content；普通列表收
+        // 至文本宽。判定只认呈现类，data-mdkind 不变。
+        "md-edit-list md-edit-todo".to_string()
     } else {
         format!("md-edit-{kind}")
     }
+}
+
+/// 源码是否为待办列表（任一行 `- [ ]`/`- [x]` 形，
+/// 与斜杠待办骨架同形）：呈现类判定单点。
+fn is_todo_list_source(plain: &str) -> bool {
+    plain.lines().any(|line| {
+        let t = line.trim_start();
+        let rest = ["- ", "* ", "+ "]
+            .iter()
+            .find_map(|m| t.strip_prefix(m));
+        match rest {
+            Some(r) => {
+                r.starts_with("[ ] ")
+                    || r.starts_with("[x] ")
+                    || r.starts_with("[X] ")
+                    || r == "[ ]"
+                    || r == "[x]"
+                    || r == "[X]"
+            }
+            None => false,
+        }
+    })
 }
 
 pub(super) fn md_kind_name(plain: &str) -> &'static str {

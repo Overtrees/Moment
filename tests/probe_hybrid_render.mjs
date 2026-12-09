@@ -21,6 +21,9 @@ const FIXTURE = [
   memoOf('hy-head', [para('hy-head-a', '# 标题文字'), para('hy-head-tail', '尾段')]),
   memoOf('hy-quote', [para('hy-quote-a', '> 引用文字'), para('hy-quote-tail', '尾段')]),
   memoOf('hy-slash', [para('hy-slash-label', '标签段'), para('hy-slash-tail', '')]),
+  memoOf('hy-formula', [para('hy-formula-a', '$ttt$'), para('hy-formula-tail', '尾段')]),
+  memoOf('hy-todo', [para('hy-todo-a', '- [ ] 待办项'), para('hy-todo-tail', '尾段')]),
+  memoOf('hy-long', [para('hy-long-a', '**' + '长文本折行不溢出'.repeat(8) + '**'), para('hy-long-tail', '尾段')]),
 ];
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -86,7 +89,7 @@ const editRect = () => page.evaluate(() => {
   }
   const skel = el.querySelector('.md-skel');
   return {
-    x: r.x, y: r.y, h: r.height, cls: el.className, caret,
+    x: r.x, y: r.y, h: r.height, w: r.width, cls: el.className, caret,
     skelW: skel ? skel.getBoundingClientRect().width : null,
     fs: getComputedStyle(el).fontSize,
   };
@@ -112,7 +115,9 @@ const he = await editRect();
 console.log('HEAD render', JSON.stringify(hr), 'edit', JSON.stringify(he));
 ok('标题编辑态挂 md-edit-h1', !!he && he.cls.includes('md-edit-h1'), he?.cls);
 ok('标题标记零宽隐藏', !!he && he.skelW !== null && he.skelW <= 0.5, `skelW=${he?.skelW}`);
-ok('标题两态 x 对齐', !!hr && !!he && near(hr.x, he.x), `${hr?.x} vs ${he?.x}`);
+// 框收文本宽后（2026-12-09）框左缘 = 文字 x - 左留白 8，
+// 文字/光标落点仍与渲染态逐值对齐（下条光标断言）。
+ok('标题框左缘=文字x-留白', !!hr && !!he && near(hr.tx - 8, he.x), `${hr?.tx}-8 vs ${he?.x}`);
 ok('标题两态 y 对齐（无跳变）', !!hr && !!he && near(hr.y, he.y), `${hr?.y} vs ${he?.y}`);
 ok('标题两态高对齐', !!hr && !!he && near(hr.h, he.h), `${hr?.h} vs ${he?.h}`);
 ok('标题光标落文字起点', !!hr && !!he?.caret && near(hr.tx, he.caret.x, 3), `renderTx=${hr?.tx} caret=${he?.caret?.x}`);
@@ -138,6 +143,46 @@ ok('引用标记零宽隐藏', !!qe && qe.skelW !== null && qe.skelW <= 0.5, `sk
 ok('引用两态 x/y/高对齐', !!qr && !!qe && near(qr.x, qe.x) && near(qr.y, qe.y) && near(qr.h, qe.h),
   `${JSON.stringify(qr)} vs ${JSON.stringify(qe)}`);
 ok('引用光标落内距后文字起点', !!qr && !!qe?.caret && near(qr.tx, qe.caret.x, 3), `renderTx=${qr?.tx} caret=${qe?.caret?.x}`);
+
+// ②b 编辑框 fit-content（用户 2026-12-09）：框宽≈
+// 文本宽+左右留白、不占满行；待办例外整宽；长文本
+// 封顶折行不溢出；光标距框左缘 = 左留白。
+const editBox = () => page.evaluate(() => {
+  const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  const body = document.querySelector('.editor-body').getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const tr = range.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  return { x: r.x, w: r.width, right: r.right, bodyW: body.width, bodyRight: body.right,
+    textW: tr.width, cls: el.className,
+    padL: parseFloat(cs.paddingLeft), padR: parseFloat(cs.paddingRight),
+    padT: parseFloat(cs.paddingTop), padB: parseFloat(cs.paddingBottom) };
+});
+await openMemo('hy-formula');
+await enterSource('hy-formula-a');
+const fb = await editBox();
+console.log('FORMULA BOX', JSON.stringify(fb));
+ok('公式编辑框不占满行', !!fb && fb.w < fb.bodyW * 0.6, `w=${fb?.w} bodyW=${fb?.bodyW}`);
+ok('公式框宽≈文本+左右留白', !!fb && Math.abs(fb.w - (fb.textW + fb.padL + fb.padR)) <= 2,
+  `w=${fb?.w} textW=${fb?.textW} pad=${fb?.padL}+${fb?.padR}`);
+ok('公式框四边留白在位', !!fb && fb.padL >= 6 && fb.padR >= 6 && fb.padT >= 2 && fb.padB >= 2,
+  JSON.stringify(fb));
+await openMemo('hy-todo');
+await enterSource('hy-todo-a');
+const tb = await editBox();
+console.log('TODO BOX', JSON.stringify(tb));
+ok('待办挂 md-edit-todo', !!tb && tb.cls.includes('md-edit-todo'), tb?.cls);
+ok('待办编辑框保持整宽', !!tb && Math.abs(tb.w - tb.bodyW) <= 2, `w=${tb?.w} bodyW=${tb?.bodyW}`);
+await openMemo('hy-long');
+await enterSource('hy-long-a');
+const lb = await editBox();
+console.log('LONG BOX', JSON.stringify(lb));
+ok('长文本框封顶不溢出', !!lb && lb.w <= lb.bodyW + 1 && lb.right <= lb.bodyRight + 1,
+  `w=${lb?.w} bodyW=${lb?.bodyW} right=${lb?.right} bodyRight=${lb?.bodyRight}`);
+ok('标题编辑框不占满行', !!he && he.w < 250, `w=${he?.w}`);
 
 // ③ 分隔线选即渲染 + 尾随空段落焦
 await openMemo('hy-slash');
