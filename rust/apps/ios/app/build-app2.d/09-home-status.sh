@@ -45,6 +45,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -116,6 +117,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -187,6 +189,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -258,6 +261,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -329,6 +333,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -400,6 +405,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -470,6 +476,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -541,6 +548,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -612,6 +620,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -688,6 +697,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -762,6 +772,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -836,6 +847,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -910,6 +922,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -984,6 +997,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -1058,6 +1072,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \

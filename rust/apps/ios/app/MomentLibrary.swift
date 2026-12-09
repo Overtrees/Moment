@@ -257,6 +257,10 @@ final class Library: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             BridgeCoordinator.shared.start(library: self)
+            // iOS27 系统面注册（任务37）：Intents/
+            // Spotlight 取数与打开/新建队列同点接线。
+            SystemNoteBridge.shared.register(
+                library: self)
         }
     }
 

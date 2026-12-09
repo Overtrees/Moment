@@ -756,11 +756,21 @@ struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
     var body: some View {
-        shape.fill(.ultraThinMaterial)
-            .overlay {
-                shape.fill(control ? T.glassControlTint
-                                   : T.glassTint)
-            }
+        // iOS27 Liquid Glass 融合（任务37）：控件
+        // 面（胶囊/工具栏）26+ 走系统 glassEffect，
+        // 继承用户透明度滑杆与精修材质；内容面保
+        // Web parity 合成栈（透出 16% 定案不回退）。
+        if control, #available(iOS 26.0, *) {
+            Color.clear
+                .glassEffect(.regular, in: shape)
+        } else {
+            shape.fill(.ultraThinMaterial)
+                .overlay {
+                    shape.fill(control
+                        ? T.glassControlTint
+                        : T.glassTint)
+                }
+        }
     }
 }
 
@@ -935,12 +945,24 @@ struct OverlayCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                RoundedRectangle(cornerRadius: radius)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius)
-                            .fill(T.glassOverlayTint)
-                    }
+                // 浮层面板同控件面融合口径（任务37）：
+                // 26+ 系统 glassEffect 继承用户滑杆，
+                // 旧系统保 parity 合成栈。
+                if #available(iOS 26.0, *) {
+                    Color.clear.glassEffect(
+                        .regular,
+                        in: RoundedRectangle(
+                            cornerRadius: radius))
+                } else {
+                    RoundedRectangle(
+                        cornerRadius: radius)
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: radius)
+                                .fill(T.glassOverlayTint)
+                        }
+                }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: radius)

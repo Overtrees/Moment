@@ -10,7 +10,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision \
+  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -Wl,-weak_framework,FoundationModels \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/transition.o" \
@@ -40,7 +40,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
-  "$OUT/diag.o" \
+  "$OUT/diag.o" "$OUT/ios27.o" \
   "$OUT/diagcoverage.o" \
   "$OUT/diagview.o" \
   "$OUT/marks.o" \

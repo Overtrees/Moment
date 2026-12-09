@@ -37,7 +37,9 @@ for f in "$APP_DIR"/*.swift; do
   esac
 done
 echo "swift sources: ${#SOURCES[@]} + bindings"
+mkdir -p "$OUT/constvalues"
 xcrun swiftc \
+  -emit-const-values-path "$OUT/constvalues" \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
   -module-name MomentMain -swift-version 5 -parse-as-library -Onone \
   -I "$ROOT/rust/apps/ios/bindings" \
@@ -49,10 +51,69 @@ xcrun swiftc \
   -framework Vision -framework CoreFoundation -framework Security \
   -framework AVKit -framework PhotosUI -framework ImageIO \
   -framework UniformTypeIdentifiers -framework UserNotifications \
-  -framework ActivityKit -framework WidgetKit \
+  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
   -lc++ -liconv \
   -o "$APP/Moment"
 chmod 755 "$APP/Moment"
+
+echo "== AppIntents metadata =="
+# 系统发现 Intents 需 Metadata.appintents（任务37）：
+# 以 swift-frontend 产出的 .swiftconstvalues 喂
+# appintentsmetadataprocessor；缺失则如实登记不冒充。
+# 整模块 WMO 不产 constvalues；以桩依赖单编
+# MomentIOS27.swift 抽常量（实体/意图声明面
+# 与真身同文，桩只补 Diag/Library/MemoItem）。
+mkdir -p "$OUT/conststub"
+cat > "$OUT/conststub/stubs.swift" <<'STUB'
+import Foundation
+enum DiagLevel { case info, warn, error, trace }
+final class DiagLog {
+    static let shared = DiagLog()
+    func log(_ level: DiagLevel, _ text: String) {}
+}
+final class BlockState {
+    var text: String = ""
+    var isText: Bool { true }
+    var isList: Bool { false }
+}
+struct MemoItem {
+    var id: String = ""
+    var title: String = ""
+    var updatedAt: String = ""
+    var blocks: [BlockState] = []
+    var deletedAtMs: Int64? { nil }
+}
+final class Library {
+    var memos: [MemoItem] = []
+}
+STUB
+TOOLCHAIN="$(xcrun --find swiftc | sed 's|/usr/bin/swiftc||')"
+GATHER="$(find "$TOOLCHAIN" /Applications/Xcode.app/Contents/Developer -iname '*const*gather*' 2>/dev/null | head -1 || true)"
+echo "const gather list: ${GATHER:-none}"
+cat "$OUT/conststub/stubs.swift" "$APP_DIR/MomentIOS27.swift" \
+  > "$OUT/conststub/combined.swift"
+xcrun swiftc -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone \
+  ${GATHER:+-const-gather-protocols-list "$GATHER"} \
+  -emit-const-values-path "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  -c "$OUT/conststub/combined.swift" \
+  -o "$OUT/conststub/ios27.o" 2>&1 | grep -E "error" | head -10 || true
+ls -la "$OUT/constvalues" "$OUT/conststub" || true
+if ls "$OUT/constvalues"/*.swiftconstvalues >/dev/null 2>&1; then
+  xcrun appintentsmetadataprocessor \
+    --output "$APP" \
+    --toolchain-dir "$(xcrun --find swiftc | sed 's|/usr/bin/swiftc||')" \
+    --module-name MomentMain \
+    --sdk-root "$SDK" \
+    --xcode-version "$(xcodebuild -version | head -1 | awk '{print $2}')" \
+    --platform-family iOS \
+    --deployment-target 17.0 \
+    --bundle-identifier com.canopies.moment \
+    --const-file-list "$OUT/constvalues" || echo "METADATA PROCESSOR FAILED"
+  ls -la "$APP/Metadata.appintents" || echo "NO Metadata.appintents"
+else
+  echo "NO constvalues: intents metadata not generated"
+fi
 
 echo "== Info.plist (single-source from 10-tail.sh) =="
 awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f" \

@@ -305,6 +305,10 @@ extension Library {
         // 后顺带核新鲜度——六写点与桥写同经本漏
         // 斗，消费方零补刷。
         refreshSearchHitsIfStale()
+        // Spotlight 索引同漏斗（任务37）：防抖差分，
+        // 写点零补刷。
+        SpotlightIndexer.shared.scheduleIndex(
+            memos: memos)
     }
     func touchManifest() { manifestVersion += 1 }
 
