@@ -1205,7 +1205,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentNavSwipeBack.swift" \
+  -primary-file "$HERE/MomentNavSwipeBack.swift" "$HERE/MomentEditorTransitionHost.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \

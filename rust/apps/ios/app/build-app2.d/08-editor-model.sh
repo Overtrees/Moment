@@ -842,7 +842,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentEditorModelMdHandoff.swift" \
+  -primary-file "$HERE/MomentEditorModelMdHandoff.swift" "$HERE/MomentEditorModelMd.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
