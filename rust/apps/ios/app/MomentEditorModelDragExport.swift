@@ -262,6 +262,37 @@ extension EditorModel {
         }
     }
 
+    /// HTML 单篇导出分享（任务25）：落盘与
+    /// exportFile 同口径，另以同一份文档渲染分享
+    /// 预览首屏图（系统 QL 缩略图卡空白根治，
+    /// SharePreviewItemSource）；预览失败回 nil
+    /// 图、分享照常（裸 URL 回落）。
+    func exportHTMLShare(
+        completion: @escaping (URL?, String, UIImage?) -> Void) {
+        let ctx = ExportContextBuilder.build(editor: self)
+        let content = ExportHtml.document(ctx: ctx)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(ExportFormat.fileName(
+                title: title, ext: "html"))
+        do {
+            try content.write(to: url, atomically: true,
+                              encoding: .utf8)
+        } catch {
+            DiagLog.shared.log(.error,
+                "单篇导出 html 失败: \(error)")
+            completion(nil, ctx.displayTitle, nil)
+            return
+        }
+        DiagLog.shared.log(.info,
+            "单篇导出 html ok bytes="
+            + "\(content.utf8.count) id=\(item.id)"
+            + " embedded=\(ctx.files.count)"
+            + " missing=\(ctx.missingFiles.count)")
+        ExportSharePreviewRenderer.render(html: content) {
+            image in completion(url, ctx.displayTitle, image)
+        }
+    }
+
     func exportPDF(completion: @escaping (URL?) -> Void) {
         // 阶段二换核：ctx 入口自绘优先、失败回落
         // html 打印链（路由记账在 PdfMaker 内）。

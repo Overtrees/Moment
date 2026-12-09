@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 import WebKit
 import AVKit
 import PhotosUI
+import LinkPresentation
 import CoreLocation
 
 enum Clock {
@@ -65,8 +66,49 @@ enum Clock {
     }
 }
 
+/// 分享项自备预览（任务25，2026-12-09 用户真机
+/// 实报）：裸 URL 分享时面板缩略图由系统
+/// QuickLook 渲染 HTML——导出文档的 cqw 容器单
+/// 位/卡面几何在 QL 缩略图面不成立，卡块空白、
+/// 宽高比错（文件本身打开正常）。HTML 导出改经
+/// 本件供 LPLinkMetadata：标题 + App 以同一份
+/// 导出文档离屏渲染的首屏图（ExportSharePreview
+/// Renderer），预览与实际样式 1:1；无预览图时
+/// 仍裸 URL（其余格式系统缩略图正常，不动）。
+final class SharePreviewItemSource: NSObject,
+    UIActivityItemSource {
+    let url: URL
+    let title: String
+    let image: UIImage
+    init(url: URL, title: String, image: UIImage) {
+        self.url = url
+        self.title = title
+        self.image = image
+    }
+    func activityViewControllerPlaceholderItem(
+        _ vc: UIActivityViewController) -> Any { url }
+    func activityViewController(
+        _ vc: UIActivityViewController,
+        itemForActivityType type: UIActivity.ActivityType?
+    ) -> Any? { url }
+    func activityViewControllerLinkMetadata(
+        _ vc: UIActivityViewController
+    ) -> LPLinkMetadata? {
+        let meta = LPLinkMetadata()
+        meta.title = title
+        meta.originalURL = url
+        meta.url = url
+        meta.imageProvider = NSItemProvider(object: image)
+        return meta
+    }
+}
+
 struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
+    /// HTML 导出自备预览（标题+首屏渲染图）；nil
+    /// 时裸 URL 系统缩略图（其余格式口径不变）。
+    var previewTitle: String? = nil
+    var previewImage: UIImage? = nil
     /// 分享结局回调（completed / error）：附件打开
     /// 路径传之记 ATT 结局行（Web open_js_file 同
     /// 口径，批 K F4）；备份导出面传之锚 toast 于
@@ -74,8 +116,16 @@ struct ShareSheet: UIViewControllerRepresentable {
     var onComplete: ((Bool, Error?) -> Void)? = nil
     func makeUIViewController(
         context: Context) -> UIActivityViewController {
+        let item: Any = previewImage.map {
+            SharePreviewItemSource(
+                url: url,
+                title: previewTitle
+                    ?? url.deletingPathExtension()
+                        .lastPathComponent,
+                image: $0)
+        } ?? url
         let vc = UIActivityViewController(
-            activityItems: [url],
+            activityItems: [item],
             applicationActivities: nil)
         if let onComplete {
             vc.completionWithItemsHandler = {

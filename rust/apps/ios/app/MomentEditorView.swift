@@ -231,6 +231,10 @@ struct EditorView: View {
         /// 标题编辑会话起点快照（Esc 还原源）。
         @Published var titleBase = ""
         @Published var shareURL: URL?
+        /// HTML 分享自备预览（任务25）：与 shareURL
+        /// 同批置位、分享面关闭清零。
+        var sharePreviewTitle: String?
+        var sharePreviewImage: UIImage?
         @Published var linkDraft = ""
         @Published var backlinks: [MemoItem] = []
         @Published var showAvatarChoice = false
@@ -823,9 +827,16 @@ struct EditorView: View {
         .modifier(CardEditSheets(editor: editor, ui: ui))
         .sheet(isPresented: Binding(
             get: { ui.shareURL != nil },
-            set: { if !$0 { ui.shareURL = nil } })) {
+            set: { if !$0 {
+                ui.shareURL = nil
+                ui.sharePreviewTitle = nil
+                ui.sharePreviewImage = nil
+            } })) {
             if let url = ui.shareURL {
-                ShareSheet(url: url)
+                ShareSheet(
+                    url: url,
+                    previewTitle: ui.sharePreviewTitle,
+                    previewImage: ui.sharePreviewImage)
             }
         }
         .confirmationDialog(Lang.t("menu.attach"),

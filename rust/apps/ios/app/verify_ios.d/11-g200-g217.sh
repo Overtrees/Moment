@@ -6673,6 +6673,27 @@ need("RD253-45 md-rhythm-tune",
      and "24.8" in mdviews253 and "19.3" in mdviews253
      and "18.75" not in mdviews253
      and "b.level == 3 ? 16 : 13" in runmap253)
+# RD253-48 HTML 分享预览自备图（任务25，
+# 2026-12-09 用户真机实报 QL 缩略图卡空白）：
+# ShareSheet 有预览图走 SharePreviewItemSource
+# LPLinkMetadata、单篇/多选 HTML 同经
+# ExportSharePreviewRenderer 同文档首屏渲染，
+# 无图回落裸 URL。负对照：HTML 出口不再直走
+# exportFile 裸分享（Panels 无 html 裸调用）。
+app253 = rd("MomentApp.swift")
+pdf253 = rd("MomentExportPdf.swift")
+panels253 = rd("MomentEditorViewPanels.swift")
+multi253 = rd("MomentHomeMultiSelect.swift")
+need("RD253-48 html-share-preview",
+     "SharePreviewItemSource" in app253
+     and "LPLinkMetadata" in app253
+     and "meta.imageProvider" in app253
+     and "ExportSharePreviewRenderer" in pdf253
+     and "takeSnapshot" in pdf253
+     and "EXPORT share preview" in pdf253
+     and "exportHTMLShare" in panels253
+     and "ExportSharePreviewRenderer.render" in multi253
+     and 'format: "html"' not in panels253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
