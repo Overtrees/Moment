@@ -341,8 +341,12 @@ struct RunRow: View {
         // 1 → 目标（减弱动态效果时修饰器已降级、
         // 赋值即终值、无可见跳变外的时间差）。
         rowState.snapScale = 1
-        let target = DragLift.scale(
-            for: snap.box.height)
+        // 单因子双轴之小者（任务31 与 BlockRow
+        // 同单点）：窄面（收宽引用/callout）宽
+        // 因子更小时以宽为准，纵横比恒等。
+        let target = DragLift.uniformScale(
+            width: snap.box.width,
+            height: snap.box.height)
         DispatchQueue.main.async {
             rowState.snapScale = target
         }

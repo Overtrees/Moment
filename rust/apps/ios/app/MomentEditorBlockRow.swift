@@ -759,17 +759,18 @@ struct BlockRow: View {
                 LiftFrame(faceRadius: r)
             }
         }
-        // 拾起缩放（Web liftScaleFor 口径，用户
-        // 2026-11-26 点名）：双轴按面尺寸算——每轴
-        // scale = max((dim − 2×LIFT_INSET)/dim, 0.9)，
-        // 缩小后四边恰让出与框外扩对位的 4；旧固定
-        // 0.97 单轴为早期口径（小块几乎无感，用户实
-        // 报「没感受到」）。量测缺失时回退 0.97。
+        // 拾起缩放（任务31 整替双轴异因子）：单
+        // 因子等比（DragLift.uniformScale，双轴
+        // 之小者）——旧双轴下高 < 80 纵轴恒钳
+        // 0.9、横轴约 0.98，文本/MD 块拾起预览
+        // 相对压扁约 8%（用户真机判读「扁扁
+        // 的」）；单因子后预览高随块高动态派
+        // 生、纵横比恒等，与游程快照面同口径。
+        // 面尺寸优先（收宽面 faceW/H），未量到
+        // 回落行盒；量测缺失因子回退 0.97。
         .scaleEffect(
-            x: editor.draggingId == block.id
-                ? liftScale(block.rowW) : 1,
-            y: editor.draggingId == block.id
-                ? liftScale(block.height) : 1)
+            editor.draggingId == block.id
+                ? liftUniformScale : 1)
         // M19：拾起/放下的缩放走 0.22s 弹簧过渡。
         // M30：减弱动态效果时降级瞬时。
         .animation(reduceMotion

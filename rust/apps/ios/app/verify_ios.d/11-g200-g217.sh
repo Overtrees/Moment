@@ -6750,6 +6750,25 @@ need("RD253-48 html-share-preview",
      and "exportHTMLShare" in panels253
      and "ExportSharePreviewRenderer.render" in multi253
      and 'format: "html"' not in panels253)
+# RD253-50 拾起预览单因子等比（任务31，2026-12-09
+# 用户真机判读：未编辑态长按文本/MD 块拾起预览
+# 压扁）：DragLift.uniformScale 双轴之小者单点，
+# BlockRow 活视图/RunRow 快照/抓握补偿三面同消费，
+# 预览高随块高动态派生、纵横比恒等。负对照：
+# BlockRow 双轴 scaleEffect(x:y:) 与单轴转发
+# liftScale( 零残留。
+drag253 = rd("MomentDrag.swift")
+blockdrag253 = rd("MomentEditorBlockRowDrag.swift")
+runrow253 = rd("MomentEditorRunRow.swift")
+need("RD253-50 pickup-uniform-scale",
+     "static func uniformScale" in drag253
+     and "min(scale(for: width), scale(for: height))"
+     in drag253
+     and "liftUniformScale" in blockrow253
+     and "DragLift.uniformScale" in blockdrag253
+     and "DragLift.uniformScale" in runrow253
+     and ".scaleEffect(\n            x:" not in blockrow253
+     and "func liftScale(" not in blockdrag253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6757,7 +6776,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..49 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..50 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

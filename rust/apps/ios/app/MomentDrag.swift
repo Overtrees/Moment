@@ -70,6 +70,21 @@ enum DragLift {
     static func scale(for dim: CGFloat) -> CGFloat {
         dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
     }
+
+    /// 单因子等比缩放（任务31，2026-12-09 用户
+    /// 真机判读）：双轴异因子下高 < 80 的块纵轴
+    /// 恒钳 0.9、横轴约 0.98，字形相对压扁约
+    /// 8%「扁扁的」；游程快照面已先行单因子
+    /// （RunRow 件 3b），BlockRow 活视图与抓握
+    /// 补偿同病未收。统一取双轴之小者：因子随
+    /// 块高/面宽动态派生（高 > 80 后随高递增
+    /// 趋 1、窄面随宽），纵横比恒等、内部度量
+    /// 与源逐值同比例，预览高 = 块高 × 因子。
+    static func uniformScale(width: CGFloat,
+                             height: CGFloat)
+        -> CGFloat {
+        min(scale(for: width), scale(for: height))
+    }
 }
 
 final class DragPressEngine: NSObject,

@@ -95,11 +95,16 @@ extension BlockRow {
 
     /// 行纵向偏移三态：拖拽中跟手（dragDy）、刚落位
     /// 回弹中（settleDy）、兄弟让位（dragShift）。
-    /// 拾起缩放单轴（Web liftScaleFor）：公式单
-    /// 点在 DragLift（MomentDrag.swift），本面只
-    /// 转发（旧本地副本退役、值逐值不变）。
-    func liftScale(_ dim: CGFloat) -> CGFloat {
-        DragLift.scale(for: dim)
+    /// 拾起缩放单因子（任务31）：公式单点在
+    /// DragLift.uniformScale，本面只给面尺寸
+    /// （收宽面 faceW/H 优先、未量到回落行
+    /// 盒）——双轴异因子旧转发已退役。
+    var liftUniformScale: CGFloat {
+        DragLift.uniformScale(
+            width: block.faceW > 0
+                ? block.faceW : block.rowW,
+            height: block.faceH > 0
+                ? block.faceH : block.height)
     }
 
     /// 行级拾起框的面半径（nil = 行级不挂框）。
@@ -432,11 +437,13 @@ extension EditorModel {
         else { return }
         let cx = origin.x + size.width / 2
         let cy = origin.y + size.height / 2
+        // 单因子（任务31）：呈现面已等比缩放，
+        // 补偿双轴同因子，抓握点不漂移。
+        let s = DragLift.uniformScale(
+            width: size.width, height: size.height)
         dragLiftComp = CGPoint(
-            x: (point.x - cx)
-                * (1 - DragLift.scale(for: size.width)),
-            y: (point.y - cy)
-                * (1 - DragLift.scale(for: size.height)))
+            x: (point.x - cx) * (1 - s),
+            y: (point.y - cy) * (1 - s))
     }
 
     /// 落位核心（原 BlockRow.dragDrop 本体）。
