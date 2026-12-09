@@ -53,6 +53,25 @@ enum ExportTheme {
             ("--radius-10", "10px"),
             ("--radius-md-face",
              "\(Int(T.mdFaceRadius))px"),
+            // 表格令牌族（fix/table-style-parity：
+            // Web --md-table-* 同名同值，值出
+            // T.mdTable* 单点不另抄）。
+            ("--md-table-line-height",
+             "\(T.mdTableLineHeight)"),
+            ("--md-table-cell-pad-v",
+             "\(Int(T.mdTableCellPadV))px"),
+            ("--md-table-cell-pad-h",
+             "\(Int(T.mdTableCellPadH))px"),
+            ("--md-table-min-w",
+             "\(Int(T.mdTableMinWidth))px"),
+            ("--md-table-cell-max-w",
+             "\(Int(T.mdTableCellMaxWidth))px"),
+            ("--md-table-margin-v",
+             "\(T.mdTableMarginV)px"),
+            ("--md-table-separator-w",
+             "\(Int(T.mdTableSeparatorWidth))px"),
+            ("--md-table-separator",
+             css(T.mdTableSeparatorUI)),
             ("--radius-md-inline",
              "\(Int(T.mdFaceInlineRadius))px"),
             ("--radius-md-highlight",
@@ -136,7 +155,10 @@ enum ExportTheme {
                 size: 18, weight: .bold,
                 style: .body))),
             ("--font-table-head", px(Marks.dynFont(
-                size: 13, weight: .bold,
+                size: T.mdTableHeadSize, weight: .bold,
+                style: .subheadline))),
+            ("--font-table", px(Marks.dynFont(
+                size: T.mdTableFontSize,
                 style: .subheadline))),
             ("--font-callout-title", px(Marks.dynFont(
                 size: 15, weight: .bold,
@@ -421,11 +443,15 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .md-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:50%}
 .md-checkbox.is-checked::before{background:var(--check-checked);border-color:var(--check-checked)}
 .md-task-body{flex:1;min-width:0}
-.md-table-wrap{overflow-x:auto;margin:.75em 0}
-.md-table{border-collapse:separate;border-spacing:0;background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);overflow:hidden}
-.md-table th{font-size:var(--font-table-head);font-weight:700;color:var(--text-main);background:var(--fill-subtle);padding:9px 12px;border-bottom:1px solid var(--border-color);max-width:288px}
-.md-table td{font-size:var(--font-callout);padding:9px 12px;max-width:288px}
-.md-table tbody tr:not(:last-child) td{border-bottom:1px solid var(--border-color)}
+.md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);font-size:var(--font-table);line-height:var(--md-table-line-height)}
+.md-table{width:max-content;min-width:var(--md-table-min-w);border-collapse:separate;border-spacing:0;font-size:var(--font-table);line-height:var(--md-table-line-height)}
+.md-table thead tr th:first-child{border-top-left-radius:var(--radius-md-face)}
+.md-table thead tr th:last-child{border-top-right-radius:var(--radius-md-face)}
+.md-table tbody tr:last-child td:first-child{border-bottom-left-radius:var(--radius-md-face)}
+.md-table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--radius-md-face)}
+.md-table th{font-size:var(--font-table-head);font-weight:700;color:var(--text-main);background:var(--fill-subtle);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}
+.md-table td{font-size:var(--font-table);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}
+.md-table tbody tr:not(:last-child) td{border-bottom:var(--md-table-separator-w) solid var(--md-table-separator)}
 .md-footnotes{border-top:1px solid var(--border-color);margin-top:1em;padding-top:8px;font-size:var(--font-foot);color:var(--text-secondary)}
 .md-fn{margin:3px 0}
 .md-fn-num{margin-right:6px}

@@ -40,6 +40,36 @@ extension T {
     /// 15px；callout 正文 14 不随）。
     static let mdFaceQuoteSize: CGFloat = 15
 
+    // ── 表格（fix/table-style-parity）─────
+    /// 表格令牌族：Web --md-table-* 逐值同源
+    /// （tokens.css 登记表）。行高恒 1.75×字号
+    /// （minimumLineHeight 兑现，见 MdRender.
+    /// attributed lineHeightFactor），不再走
+    /// withRhythm 倍数乘自然行高（等效 ≈2.09、
+    /// 每行高 Web 约 4pt，用户实报双端不一样
+    /// 的主因之一）；cell max/min 为含 pad 的
+    /// border-box 总宽（Web 同盒，frame 须在
+    /// padding 外侧）；分隔线 1pt borderSoft
+    /// （Web 1px --border-color 同值，旧系统
+    /// Divider 深线退役）；外距 11.2=0.8×14 供
+    /// 导出面，编辑预览外距归宿主 spacing。
+    static let mdTableFontSize: CGFloat = 14
+    static let mdTableHeadSize: CGFloat = 13
+    static let mdTableLineHeight: CGFloat = 1.75
+    static let mdTableCellPadV: CGFloat = 9
+    static let mdTableCellPadH: CGFloat = 12
+    static let mdTableCellPadVWide: CGFloat = 7
+    static let mdTableCellPadHWide: CGFloat = 9
+    static let mdTableMinWidth: CGFloat = 160
+    static let mdTableCellMaxWidth: CGFloat = 288
+    static let mdTableCellMinWidthWide: CGFloat = 80
+    static let mdTableMarginV: CGFloat = 11.2
+    static let mdTableSeparatorWidth: CGFloat = 1
+    static var mdTableSeparator: Color { borderSoft }
+    static var mdTableSeparatorUI: UIColor {
+        borderSoftUI
+    }
+
     /// 标题字阶单点（与标题胶囊呼应：26/21/
     /// 18，H4 17、H5 13、H6 11 尾档保留）。
     static func mdFaceHeadingSize(level: Int)

@@ -59,6 +59,33 @@
   --md-face-radius: var(--radius-18);
   --md-face-inline-radius: var(--radius-8);
   --md-face-chip-radius: var(--radius-999);
+  /* 表格令牌族（fix/table-style-parity：此前表格
+     几何散写 editor.css/导出壳、行高靠继承容器
+     （顶层 1.75/引用 1.6/callout 1.65 三口径），
+     与 iOS withRhythm 倍数乘自然行高（等效
+     ≈2.09）逐行差约 4px——用户实报双端表格不
+     一样。现收单点：行高恒 1.75×字号（th
+     22.75/td 24.5，与容器无关）、cell pad
+     9×12（宽屏顶层 7×9、cell min 80）、表
+     min 160/cell max 288 皆 border-box 含
+     pad、分隔线 1px --border-color、外距
+     0.8em（=11.2，独立面/导出面；编辑预览外
+     距归宿主节奏）。iOS T.mdTable* 逐值同源，
+     导出两壳同引本族值，锁 verify §97 +
+     probe_md_style_fusion。 */
+  --md-table-font-size: var(--font-14);
+  --md-table-head-size: var(--font-13);
+  --md-table-line-height: 1.75;
+  --md-table-cell-pad-v: 9px;
+  --md-table-cell-pad-h: 12px;
+  --md-table-cell-pad-v-wide: 7px;
+  --md-table-cell-pad-h-wide: 9px;
+  --md-table-min-w: 160px;
+  --md-table-cell-max-w: 288px;
+  --md-table-cell-min-w-wide: 80px;
+  --md-table-margin-v: 0.8em;
+  --md-table-separator-w: 1px;
+  --md-table-separator: var(--border-color);
   --md-face-highlight-bg: rgba(255, 204, 0, 0.30);
   --md-face-tag-bg: var(--fill-accent-10);
   --md-checkbox-border: #73737a;

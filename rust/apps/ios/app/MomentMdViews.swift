@@ -114,9 +114,21 @@ enum MdRender {
         return out
     }
 
+    /// lineHeightFactor 非 nil 时行高按 CSS 口径
+    /// 恒 factor×字号（minimumLineHeight 兑现，
+    /// 表格令牌 T.mdTableLineHeight 消费）：覆盖
+    /// withRhythm 的倍数乘自然行高——同名 1.75
+    /// 两口径不等值（自然行高 ≈1.19×字号，乘出
+    /// 等效 ≈2.09），表格行高须与 Web 逐值同。
+    /// 只设 minimum 不设 maximum：行内公式附件
+    /// 等高内容仍可撑高行盒，与 Web line-height
+    /// 的 strut 语义同构。
     static func attributed(_ segs: [Any], base: UIFont,
                            block: BlockState,
-                           baseColor: UIColor = T.textMainUI)
+                           baseColor: UIColor = T.textMainUI,
+                           lineHeightFactor: CGFloat? = nil,
+                           textAlignment: NSTextAlignment
+                               = .natural)
         -> NSAttributedString {
         // 基准色随串构建（fix_dark_mode_full）：与
         // 承载 MdTextGroupView 的 textColor 同值同
@@ -130,6 +142,20 @@ enum MdRender {
                                  base: base,
                                  baseColor: baseColor),
                 block: block))
+        if (lineHeightFactor != nil
+            || textAlignment != .natural),
+           m.length > 0 {
+            let ps = NSMutableParagraphStyle()
+            if let lineHeightFactor {
+                ps.minimumLineHeight = base.pointSize
+                    * lineHeightFactor
+            }
+            ps.alignment = textAlignment
+            m.addAttribute(
+                .paragraphStyle, value: ps,
+                range: NSRange(location: 0,
+                               length: m.length))
+        }
         // 正文 hashtag 蓝字（④根治）：预览面旧形
         // 态只走 Marks 标记管线、字面派生族缺席
         // ——MD 段内 #标签 渲染与正文同色同字重

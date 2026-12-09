@@ -754,6 +754,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）
 - `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
 - `summary_wiki_fix_20261208.md` — 摘要回退 + wiki 候选口径收敛（2026-12-08）
+- `table_style_parity_20261209.md` — 表格样式双端逐值对照修复（fix/table-style-parity）
 - `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
 - `tune_longpress_feel_20261203.md` — 长按手感全面调优（tune_longpress_feel_20261203）
 - `verify_0.9.107_install_20261203.md` — 0.9.107 装机桥验证报告（2026-12-03 晚）

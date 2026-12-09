@@ -501,126 +501,73 @@ struct MdBlockView: View {
             let head = lv["head"] as? [[Any]] ?? []
             let rows = lv["rows"] as? [[[Any]]] ?? []
             let aligns = lv["align"] as? [Int] ?? []
-            // 表格融合口径（任务39）：整表玻璃面
-            // mdFaceBg+圆角 18+0.5 边、表头 13
-            // 粗体正文色+fill-subtle 底、td 14、
-            // cell 横 12 纵 9、max-width 288、横
-            // 滚 min 160；宽屏 min-width 80、pad
-            // 纵 7 横 9（既有宽屏段保留）。
-            ScrollView(.horizontal, showsIndicators: false) {
-                Grid(alignment: .leading,
-                     horizontalSpacing: 0,
-                     verticalSpacing: 0) {
-                    GridRow {
-                        ForEach(Array(head.enumerated()),
-                                id: \.offset) { ci, cell in
-                            MdTextGroupView(
-                                attr: MdRender.attributed(
-                                    cell,
-                                    base: Marks.dynFont(
-                                        size: 13,
-                                        weight: .bold),
-                                    block: block,
-                                    baseColor: T.textMainUI),
-                                interactive:
-                                    MdRender.hasInteractive(cell),
-                                textColor: T.textMainUI,
-                                displayBlockId: block.id,
-                                mathRebuild: MdRender
-                                    .hasInlineMath(cell)
-                                    ? { MdRender.attributed(
-                                        cell,
-                                        base: Marks.dynFont(
-                                            size: 12,
-                                            weight: .bold),
-                                        block: block,
-                                        baseColor: T.textMainUI) }
-                                    : nil,
-                                onOpenURL: { url in
-                                    MdRender.openLink(
-                                        url, via: openURL)
-                                    return .handled
-                                })
-                                .frame(minWidth: wideTop
-                                           ? 80 : nil,
-                                       maxWidth: 288,
-                                       alignment: tableAlign(
-                                           aligns, ci))
-                                .padding(.horizontal,
-                                         wideTop ? 9 : 12)
-                                .padding(.vertical,
-                                         wideTop ? 7 : 9)
-                                // 表头 fill-subtle 底
-                                // （任务39 融合）。
-                                .background(Rectangle()
-                                    .fill(T.fillSubtle))
-                        }
-                    }
-                    Divider().gridCellColumns(
-                        max(1, head.count))
-                    ForEach(Array(rows.enumerated()),
-                            id: \.offset) { ri, row in
+            // 表格令牌口径（任务39+parity）：几何
+            // 全出 T.mdTable*；面在 ScrollView 外
+            // 定框（同 Web 盒内滚/Code 支），
+            // WidthCapped 收窄封顶；宽屏顶层 min
+            // 宽归零；分隔线 MdTableSeparator。
+            WidthCappedLayout {
+                ScrollView(.horizontal,
+                           showsIndicators: false) {
+                    Grid(alignment: .leading,
+                         horizontalSpacing: 0,
+                         verticalSpacing: 0) {
                         GridRow {
-                            ForEach(Array(row.enumerated()),
-                                    id: \.offset) { ci, cell in
-                                MdTextGroupView(
-                                    attr: MdRender.attributed(
-                                        cell,
-                                        base: Marks.dynFont(
-                                            size: 14),
-                                        block: block),
-                                    interactive:
-                                        MdRender.hasInteractive(
-                                            cell),
-                                    displayBlockId: block.id,
-                                    mathRebuild: MdRender
-                                        .hasInlineMath(cell)
-                                        ? { MdRender.attributed(
-                                            cell,
-                                            base: Marks.dynFont(
-                                                size: 14),
-                                            block: block) }
-                                        : nil,
-                                    onOpenURL: { url in
-                                        MdRender.openLink(
-                                            url, via: openURL)
-                                        return .handled
-                                    })
-                                    .frame(minWidth: wideTop
-                                               ? 80 : nil,
-                                           maxWidth: 288,
-                                           alignment:
-                                               tableAlign(
-                                                   aligns, ci))
-                                    .padding(.horizontal,
-                                             wideTop ? 9 : 12)
-                                    .padding(.vertical,
-                                             wideTop ? 7 : 9)
+                            ForEach(Array(
+                                head.enumerated()),
+                                    id: \.offset) {
+                                ci, cell in
+                                MdTableCellView(
+                                    cell: cell, isHead: true,
+                                    block: block,
+                                    align: tableAlign(
+                                        aligns, ci),
+                                    wide: wideTop)
                             }
                         }
-                        if ri < rows.count - 1 {
-                            Divider()
-                                .gridCellColumns(
-                                    max(1, head.count))
+                        MdTableSeparator(
+                            columns: head.count)
+                        ForEach(Array(rows.enumerated()),
+                                id: \.offset) { ri, row in
+                            GridRow {
+                                ForEach(Array(
+                                    row.enumerated()),
+                                        id: \.offset) {
+                                    ci, cell in
+                                    MdTableCellView(
+                                        cell: cell,
+                                        isHead: false,
+                                        block: block,
+                                        align: tableAlign(
+                                            aligns, ci),
+                                        wide: wideTop)
+                                }
+                            }
+                            if ri < rows.count - 1 {
+                                MdTableSeparator(
+                                    columns: head.count)
+                            }
                         }
                     }
+                    .frame(minWidth: wideTop
+                               ? 0 : T.mdTableMinWidth,
+                           alignment: .leading)
                 }
-                .frame(minWidth: 160, alignment: .leading)
+                // 纵向定高（同 Code 支任务22）。
+                .fixedSize(horizontal: false,
+                           vertical: true)
                 .background(T.mdFaceBg,
                             in: RoundedRectangle(
                                 cornerRadius: T.mdFaceRadius))
                 .overlay {
-                    RoundedRectangle(cornerRadius: T.mdFaceRadius)
+                    RoundedRectangle(
+                        cornerRadius: T.mdFaceRadius)
                         .strokeBorder(T.mdFaceBorder,
                                       lineWidth: 0.5)
                 }
                 .clipShape(RoundedRectangle(
                     cornerRadius: T.mdFaceRadius))
             }
-            // 纵向定高（同 Code 支任务22 口径）：表
-            // 格横滚容器在双栏有限高提议下同会被压
-            // 缩裁行，定高取内容自然高。
-            .fixedSize(horizontal: false, vertical: true)
         case "Footnotes":
             // Web 口径（#54）：字 13、--text-secondary、
             // 上边 1px 线、项距 0.2em。
@@ -734,6 +681,78 @@ struct MdBlockView: View {
         case 2: return .trailing
         default: return .leading
         }
+    }
+}
+
+/// 表格行分隔线（1pt borderSoft，Web 1px
+/// --border-color 同值）。
+struct MdTableSeparator: View {
+    var columns: Int
+    var body: some View {
+        Rectangle().fill(T.mdTableSeparator)
+            .frame(height: T.mdTableSeparatorWidth)
+            .gridCellColumns(max(1, columns))
+    }
+}
+
+/// 表格单元格（表头/表体共用，几何全出
+/// T.mdTable*）：frame 在 padding 外侧 = Web
+/// border-box 总宽（max 288/宽屏 min 80 含
+/// pad，旧 312/98 退役）；行高恒 1.75×字号
+/// （空 cell minHeight 兑现 strut）；style 归
+/// subheadline；表头公式重建同字号（旧 12
+/// 退役）；表头底直角、面圆角外层 clip。
+struct MdTableCellView: View {
+    var cell: [Any]
+    var isHead: Bool
+    var block: BlockState
+    var align: Alignment
+    var wide: Bool
+    /// 列对齐落段落样式（frame 对齐不达文本）。
+    private var textAlignment: NSTextAlignment {
+        align == .center ? .center
+            : align == .trailing ? .right : .left }
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        let font = Marks.dynFont(
+            size: isHead ? T.mdTableHeadSize
+                : T.mdTableFontSize,
+            weight: isHead ? .bold : .regular,
+            style: .subheadline)
+        MdTextGroupView(
+            attr: MdRender.attributed(
+                cell, base: font, block: block,
+                baseColor: T.textMainUI,
+                lineHeightFactor: T.mdTableLineHeight,
+                textAlignment: textAlignment),
+            interactive: MdRender.hasInteractive(cell),
+            textColor: T.textMainUI,
+            displayBlockId: block.id,
+            mathRebuild: MdRender.hasInlineMath(cell)
+                ? { MdRender.attributed(
+                    cell, base: font, block: block,
+                    baseColor: T.textMainUI,
+                    lineHeightFactor:
+                        T.mdTableLineHeight,
+                    textAlignment: textAlignment) }
+                : nil,
+            onOpenURL: { url in
+                MdRender.openLink(url, via: openURL)
+                return .handled
+            })
+            .frame(minHeight: font.pointSize
+                       * T.mdTableLineHeight)
+            .padding(.horizontal, wide
+                ? T.mdTableCellPadHWide : T.mdTableCellPadH)
+            .padding(.vertical, wide
+                ? T.mdTableCellPadVWide : T.mdTableCellPadV)
+            .frame(minWidth: wide
+                       ? T.mdTableCellMinWidthWide : nil,
+                   maxWidth: T.mdTableCellMaxWidth,
+                   alignment: align)
+            .background(isHead
+                ? Rectangle().fill(T.fillSubtle)
+                : Rectangle().fill(Color.clear))
     }
 }
 

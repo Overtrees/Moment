@@ -5669,6 +5669,100 @@ if fail:
 print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
 PYEOF96
 [ $? -ne 0 ] && FAIL=1
+# --- 97) 表格样式双端逐值对账（fix/table-style-parity：--md-table-*
+# 令牌单点 + editor/导出两壳消费 + iOS T.mdTable* 同值 +
+# 分隔线 borderSoft/面定框/宽屏顶层作用域负对照） ---
+echo "§97 表格样式双端对账（fix/table-style-parity）"
+python3 - <<'PYEOF97'
+import pathlib, sys
+root = pathlib.Path.cwd()
+tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
+exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
+face = (root / "rust/apps/ios/app/MomentMdFace.swift").read_text(encoding="utf-8")
+blk = (root / "rust/apps/ios/app/MomentMdBlockViews.swift").read_text(encoding="utf-8")
+views = (root / "rust/apps/ios/app/MomentMdViews.swift").read_text(encoding="utf-8")
+iexp = (root / "rust/apps/ios/app/MomentExportStyles.swift").read_text(encoding="utf-8")
+wblk = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ("--md-table-font-size: var(--font-14)",
+               "--md-table-head-size: var(--font-13)",
+               "--md-table-line-height: 1.75",
+               "--md-table-cell-pad-v: 9px",
+               "--md-table-cell-pad-h: 12px",
+               "--md-table-cell-pad-v-wide: 7px",
+               "--md-table-cell-pad-h-wide: 9px",
+               "--md-table-min-w: 160px",
+               "--md-table-cell-max-w: 288px",
+               "--md-table-cell-min-w-wide: 80px",
+               "--md-table-margin-v: 0.8em",
+               "--md-table-separator-w: 1px",
+               "--md-table-separator: var(--border-color)"):
+    if needle not in tok:
+        fail.append(f"tokens.css 缺 {needle}")
+for needle in ("min-width: var(--md-table-min-w)",
+               "line-height: var(--md-table-line-height)",
+               "padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h)",
+               "border-bottom: var(--md-table-separator-w) solid var(--md-table-separator)",
+               "max-width: var(--md-table-cell-max-w)",
+               ".editor-spread > .editor-body > .md-table-wrap > table th",
+               ".md-preview.block > .md-table-wrap > table th",
+               ".markdown-render .md-table-wrap",
+               "min-width: var(--md-table-cell-min-w-wide)",
+               "padding: var(--md-table-cell-pad-v-wide) var(--md-table-cell-pad-h-wide)"):
+    if needle not in css:
+        fail.append(f"editor.css 缺 {needle}")
+for old in (".editor-spread > .editor-body th,",
+            "max-width: 18rem", "min-width: 5rem"):
+    if old in css:
+        fail.append(f"editor.css 旧表格形态残留 {old}")
+for needle in ("--md-table-line-height:1.75",
+               ".editor-body .md-table-wrap{",
+               "min-width:var(--md-table-min-w)",
+               "line-height:var(--md-table-line-height)",
+               "border-bottom:var(--md-table-separator-w) solid var(--md-table-separator)",
+               "tbody tr:last-child td{border-bottom:none}"):
+    if needle not in exp:
+        fail.append(f"export.rs 导出壳未同步 {needle}")
+for needle in ("mdTableFontSize: CGFloat = 14",
+               "mdTableHeadSize: CGFloat = 13",
+               "mdTableLineHeight: CGFloat = 1.75",
+               "mdTableCellPadV: CGFloat = 9",
+               "mdTableCellPadH: CGFloat = 12",
+               "mdTableCellPadVWide: CGFloat = 7",
+               "mdTableCellPadHWide: CGFloat = 9",
+               "mdTableMinWidth: CGFloat = 160",
+               "mdTableCellMaxWidth: CGFloat = 288",
+               "mdTableCellMinWidthWide: CGFloat = 80",
+               "mdTableMarginV: CGFloat = 11.2",
+               "mdTableSeparatorWidth: CGFloat = 1",
+               "mdTableSeparator: Color { borderSoft }"):
+    if needle not in face:
+        fail.append(f"MomentMdFace.swift 缺 {needle}")
+for needle in ("MdTableCellView", "MdTableSeparator",
+               "lineHeightFactor: T.mdTableLineHeight",
+               "? 0 : T.mdTableMinWidth"):
+    if needle not in blk:
+        fail.append(f"MomentMdBlockViews.swift 缺 {needle}")
+if "Divider()" in blk.split('case "Table":')[1].split('case "Footnotes":')[0]:
+    fail.append("Table 支系统 Divider 残留")
+if "minimumLineHeight = base.pointSize" not in views:
+    fail.append("MomentMdViews.swift lineHeightFactor 兑现缺失")
+for needle in ('"--md-table-line-height"',
+               '"--md-table-separator"',
+               '"--font-table"',
+               "line-height:var(--md-table-line-height)",
+               "margin:var(--md-table-margin-v) 0"):
+    if needle not in iexp:
+        fail.append(f"MomentExportStyles.swift 导出壳未同步 {needle}")
+if 'div { class: "md-table-wrap",' not in wblk:
+    fail.append("blocks.rs 表格面框 wrap 注入缺失")
+if fail:
+    print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §97 表格双端对账：--md-table-*/T.mdTable* 逐值同源（14/13粗/行高1.75/pad9x12宽屏7x9min80/min160max288/分隔1px borderSoft/外距11.2）+ 面定框横滚 + 宽屏顶层作用域 + 导出两壳同步、旧形态零残留")
+PYEOF97
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
