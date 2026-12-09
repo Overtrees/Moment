@@ -722,6 +722,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
 - `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
+- `inline_mix_eval_20261209.md` — 自适配块同行混排评估方案（任务29，只评估不落码，2026-12-09）
 - `slash_e2e_web_20261209.md` — 斜杠非卡片 20 项全链验证（任务19 Web路，2026-12-09）
 - `slash_multidevice_web_20261209.md` — 斜杠 20 项+卡片多设备适配（任务22 Web路，2026-12-09）
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
