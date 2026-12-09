@@ -83,6 +83,32 @@ fn is_underline(node: &Node) -> bool {
     mark_of(node, "underline")
 }
 
+/// 不透明原子判定（旧端保真，任务32）：行内序列里
+/// 带 type 且非 link 的子节点（未来行内原子 quote/
+/// callout 等，或任何未知 typed 节点）——本端编辑
+/// 面不理解其语义，恒以占位面承载、原节点 JSON
+/// 随占位往返，编辑保存不丢节点不丢字。link 与
+/// 纯文本节点是已知行内形，不入此列。
+pub fn is_opaque_atom(node: &Node) -> bool {
+    matches!(node.block_type(), Some(t) if t != "link")
+}
+
+/// 原子占位 HTML：contenteditable=false 使其在编
+/// 辑面为不可拆的整体（光标跳过、删除整删，与
+/// iOS 占位 run 同口径）；呈现文本 = 原子纯文本
+/// （显字不吞字），节点本体 JSON 进 data-mn-atom
+/// 属性，回收侧 inline_html 解析器原样还原。
+fn atom_html(node: &Node) -> String {
+    let json = serde_json::to_string(node).unwrap_or_default();
+    format!(
+        "<span class=\"mn-atom\" contenteditable=\"false\" \
+         data-mn-atom=\"{}\">{}</span>",
+        crate::escape::escape_attr(&json),
+        crate::escape::escape_text(&node.plain_text())
+            .replace('\n', "<br>")
+    )
+}
+
 /// 标记折字面的规范包裹对（下划线除外，它走 <u> 元素）。
 /// 返回 (开, 闭)；顺序 粗→斜→删→码，闭序镜像，相邻拼接
 /// （粗+斜即 ***…***）。
@@ -190,8 +216,9 @@ fn fold_node_literal(node: &Node, in_link: bool, out: &mut String) {
 
 fn any_underline(nodes: &[Node]) -> bool {
     nodes.iter().any(|n| {
-        (n.text.is_some() && is_underline(n))
-            || n.children.as_deref().is_some_and(any_underline)
+        !is_opaque_atom(n)
+            && ((n.text.is_some() && is_underline(n))
+                || n.children.as_deref().is_some_and(any_underline))
     })
 }
 
@@ -303,11 +330,33 @@ pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
 }
 
 fn inlines_to_editor_html_impl(nodes: &[Node], paint: bool) -> String {
-    if !any_underline(nodes) {
-        return emit_literal(&fold_literal(nodes, false), paint);
-    }
+    // 原子分段：非原子连续段走既有字面/下划线路，
+    // 原子逐个出占位面（顺序与位置原样）。
     let mut out = String::new();
-    write_editor_nodes(nodes, &mut out, paint);
+    let mut plain: Vec<Node> = Vec::new();
+    let flush = |plain: &mut Vec<Node>, out: &mut String| {
+        if plain.is_empty() {
+            return;
+        }
+        let seg = std::mem::take(plain);
+        if !any_underline(&seg) {
+            out.push_str(&emit_literal(
+                &fold_literal(&seg, false),
+                paint,
+            ));
+        } else {
+            write_editor_nodes(&seg, out, paint);
+        }
+    };
+    for n in nodes {
+        if is_opaque_atom(n) {
+            flush(&mut plain, &mut out);
+            out.push_str(&atom_html(n));
+        } else {
+            plain.push(n.clone());
+        }
+    }
+    flush(&mut plain, &mut out);
     out
 }
 
@@ -322,7 +371,10 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
         }
     };
     for n in nodes {
-        if n.text.is_some() && is_underline(n) {
+        if is_opaque_atom(n) {
+            flush(&mut plain, out);
+            out.push_str(&atom_html(n));
+        } else if n.text.is_some() && is_underline(n) {
             flush(&mut plain, out);
             let (open, close) = literal_wraps(n, n.text.as_deref().unwrap_or(""));
             let mut inner = String::new();
@@ -407,6 +459,13 @@ fn flush_buf(out: &mut Vec<Node>, buf: &mut String) {
 /// buf；下划线文本段自成一个 underline 节点（其余标记折字面
 /// 住进它的文本）；链接折字面进 buf；容器递归。
 fn fold_parsed(node: &Node, out: &mut Vec<Node>, buf: &mut String) {
+    if is_opaque_atom(node) {
+        // 原子占位回收的节点原样入列（任务32）：
+        // 不折字面、不压平，身份与子文本全保。
+        flush_buf(out, buf);
+        out.push(node.clone());
+        return;
+    }
     if node.block_type() == Some("link") {
         buf.push_str(&fold_literal(std::slice::from_ref(node), false));
         return;

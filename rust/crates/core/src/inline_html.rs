@@ -240,7 +240,11 @@ fn write_node(node: &Node, out: &mut String) {
 #[derive(Debug, Clone, PartialEq)]
 enum Token {
     Text(String),
-    Open { name: String, href: Option<String> },
+    Open {
+        name: String,
+        href: Option<String>,
+        atom: Option<String>,
+    },
     Close { name: String },
     Br,
 }
@@ -278,7 +282,16 @@ fn tokenize(html: &str) -> Vec<Token> {
                     } else {
                         None
                     };
-                    toks.push(Token::Open { name, href });
+                    // 不透明原子占位（旧端保真，任务32）：
+                    // 编辑对把未知 typed 子节点写成带
+                    // data-mn-atom 原节点 JSON 的 span，
+                    // 回收时原样还原节点（见 Parser）。
+                    let atom = if name == "span" {
+                        extract_attr(tag, "data-mn-atom")
+                    } else {
+                        None
+                    };
+                    toks.push(Token::Open { name, href, atom });
                 }
                 i += end + 1;
                 text_start = i;
@@ -292,9 +305,13 @@ fn tokenize(html: &str) -> Vec<Token> {
 }
 
 fn extract_href(tag: &str) -> Option<String> {
+    extract_attr(tag, "href")
+}
+
+fn extract_attr(tag: &str, attr: &str) -> Option<String> {
     let lower = tag.to_ascii_lowercase();
-    let pos = lower.find("href")?;
-    let rest = &tag[pos + 4..];
+    let pos = lower.find(attr)?;
+    let rest = &tag[pos + attr.len()..];
     let rest = rest.trim_start();
     let rest = rest.strip_prefix('=')?.trim_start();
     let quote = rest.chars().next()?;
@@ -339,8 +356,24 @@ impl Parser {
                     }
                     // 不匹配的闭合标签：忽略
                 }
-                Token::Open { name, href } => {
+                Token::Open { name, href, atom } => {
                     self.pos += 1;
+                    if let Some(json) = atom {
+                        // 原子占位回收：占位内文本只是
+                        // 呈现面，节点本体在属性 JSON
+                        // 里——解码校验 typed 且非 link
+                        // 才原样还原；坏 JSON/伪造形回
+                        // 落剥壳保字（文本不丢）。
+                        let kids = self.parse_until(marks, Some(&name));
+                        match serde_json::from_str::<Node>(&json) {
+                            Ok(n) if matches!(n.block_type(),
+                                Some(t) if t != "link") => {
+                                out.push(n);
+                            }
+                            _ => extend_merging(&mut out, kids),
+                        }
+                        continue;
+                    }
                     match name.as_str() {
                         "b" | "strong" => {
                             let mut m = marks;

@@ -363,6 +363,14 @@ enum Marks {
     static let footDefKey =
         NSAttributedString.Key("moment.footDef")
 
+    /// 不透明原子占位键（旧端保真，任务32）：值 =
+    /// 原节点 JSON 串。attributed(runs:) 给 _atom
+    /// 占位段打标，runs(from:) 回读还原 _atom——
+    /// 编辑穿过占位文本时节点身份不丢；键入属性
+    /// 继承恒剥此键（新字不擅自并入原子）。
+    static let atomKey =
+        NSAttributedString.Key("moment.atom")
+
     static func attributed(runs: [[String: Any]],
                            base: UIFont,
                            baseColor: UIColor = T.textMainUI)
@@ -448,6 +456,17 @@ enum Marks {
             }
             if let defId = r["footDef"] as? String {
                 attrs[footDefKey] = defId
+            }
+            // 不透明原子占位（任务32）：原节点 JSON
+            // 随属性串往返，面底色示意整体（与 Web
+            // .mn-atom 同口径）。
+            if let atom = r["_atom"] as? [String: Any],
+               let data = try? JSONSerialization.data(
+                withJSONObject: atom),
+               let json = String(data: data,
+                                 encoding: .utf8) {
+                attrs[atomKey] = json
+                attrs[.backgroundColor] = T.fillHoverUI
             }
             // 行内公式（J1/E5，Web .math-inline）：快照
             // 就绪 → NSTextAttachment 随文排（bounds 以
@@ -558,6 +577,13 @@ enum Marks {
                     r["_link"] = s
                 }
             }
+            if let json = attrs[atomKey] as? String,
+               let data = json.data(using: .utf8),
+               let atom = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any] {
+                r["_atom"] = atom
+            }
             out.append(r)
         }
         return out
@@ -628,11 +654,15 @@ enum Marks {
         }
         let one = attr.attributedSubstring(
             from: NSRange(location: sample, length: 1))
-        guard let run = runs(
+        guard var run = runs(
             from: one, base: base,
             suppressStrikethrough: block.type == "todo"
                 && block.checked).first
         else { return plain }
+        // 原子身份不继承（任务32）：占位边界/内部
+        // 键入的新字是普通文本，不擅自并入原子；
+        // childrenFrom 预合并负责拆段回收。
+        run.removeValue(forKey: "_atom")
         let marks = run.keys
             .filter { $0 != "text" }.sorted()
         if !marks.isEmpty {

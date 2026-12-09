@@ -6750,6 +6750,25 @@ need("RD253-48 html-share-preview",
      and "exportHTMLShare" in panels253
      and "ExportSharePreviewRenderer.render" in multi253
      and 'format: "html"' not in panels253)
+# RD253-50 旧端保真（任务32，止损门不过后前置
+# 改造）：未知 typed 行内节点占位 run（显纯文
+# 本+_atom 原节点往返）、Marks 原子属性穿回读、
+# 键入继承剥 _atom、childrenFrom 原节点还原、
+# HTML 导出原始 children 递归。负对照：runsFrom
+# 不再整节点跳过 typed 子节点（占位分支在场）。
+libtypes253 = rd("MomentLibraryTypes.swift")
+marks253 = rd("MomentMarks.swift")
+expinlines253 = rd("MomentExportInlines.swift")
+expblocks253 = rd("MomentExportBlocks.swift")
+need("RD253-50 opaque-atom-fidelity",
+     "isOpaqueAtom" in libtypes253
+     and '"_atom": c' in libtypes253
+     and "atomPlainText" in libtypes253
+     and "moment.atom" in marks253
+     and 'removeValue(forKey: "_atom")' in marks253
+     and "html(children:" in expinlines253
+     and "innerHtml(b)" in expblocks253
+     and "runs: b.runs" not in expblocks253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6757,7 +6776,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..49 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..50 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

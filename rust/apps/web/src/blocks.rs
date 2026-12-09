@@ -333,6 +333,16 @@ fn InlineNode(node: Node) -> Element {
             }
         };
     }
+    // 不透明原子（旧端保真，任务32）：未知 typed
+    // 行内节点只读面递归子内容压平显字（占位面
+    // 与编辑面 .mn-atom 同口径），不隐字。
+    if matches!(node.node_type.as_deref(), Some(t) if t != "link") {
+        let kids = node.children.clone().unwrap_or_default();
+        let own = node.text.clone().unwrap_or_default();
+        return rsx! {
+            span { class: "mn-atom", "{own}" Inlines { nodes: kids } }
+        };
+    }
     let text = node.text.clone().unwrap_or_default();
     let b = node.bold.unwrap_or(false);
     let i = node.italic.unwrap_or(false);

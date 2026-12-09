@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4504618
+WASM_BUDGET=4521278
+# 2026-12-09 旧端保真批续更：实测 4,518,278 B，
+# 增量归因 core 原子占位往返（inline_editor/
+# inline_html data-mn-atom 还原校验）+ Web 只读
+# 递归与重涂签名；预算取实测 +3,000 B。
 # 2026-12-09 标题光标锚批续更：实测 4,501,618 B，
 # 增量归因桥 JS caretAnchorAfterSkel 锚点单点（骨架后
 # 文本节点锚，根治插入标题光标绘行末首字跳回）；
@@ -5339,6 +5343,45 @@ for needle in (".editor-body p{margin:0 0 .5em}",
 if fail:
     print("§90 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §90 MD 节奏调优：段距/标题/盒块/列表/分隔线新标尺 + 编辑补偿 + 导出同步、旧值零残留")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 91) 旧端保真原子锁（任务32，止损门前置）：
+# core 编辑对未知 typed 行内节点占位往返
+# （mn-atom/data-mn-atom/contenteditable=false）、
+# 解析侧还原校验、JS 重涂签名含原子、只读面递
+# 归。行为侧 core 测 opaque_atom_roundtrip_
+# fidelity。负对照：占位锚缺席即红。
+echo "§91 旧端保真原子（fix_atom_fidelity_20261209）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path.cwd()
+def rd(p):
+    return (root / p).read_text(encoding="utf-8")
+fail = []
+checks = [
+    ("rust/crates/core/src/inline_editor.rs",
+     ("is_opaque_atom", "mn-atom", "data-mn-atom",
+      'contenteditable=\\"false\\"')),
+    ("rust/crates/core/src/inline_html.rs",
+     ("data-mn-atom", "extract_attr")),
+    ("rust/apps/web/src/editor/js/apply.js",
+     ("span.mn-atom",)),
+    ("rust/apps/web/styles/editor.css",
+     (".mn-atom",)),
+    ("rust/apps/web/src/blocks.rs",
+     ("mn-atom",)),
+    ("rust/crates/core/tests/inline_editor.rs",
+     ("opaque_atom_roundtrip_fidelity",)),
+]
+for path, needles in checks:
+    src = rd(path)
+    for n in needles:
+        if n not in src:
+            fail.append(f"{path} 缺 {n}")
+if fail:
+    print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §91 旧端保真原子：core 占位往返+解析还原+JS 签名+只读递归+行为测在位")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
