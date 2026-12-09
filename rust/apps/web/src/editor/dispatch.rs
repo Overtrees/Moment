@@ -101,9 +101,10 @@ impl PersistHandle {
 /// 后，对指定块按 core 派生涂装版 HTML 与未涂装版比对，
 /// 有差（胶囊/高亮成形或消解）才经 __mnPaint 回推活
 /// DOM——派生是模型纯函数，无差即 DOM 已与派生一致、
-/// 不扰动光标。JS 侧 __mnPaint 另有文本恒等/组字/选区
-/// 三守卫，跳过原因经 diagNote 回传（决策双侧记行）。
-fn queue_inline_paints(doc: &[Node], bids: &[String]) {
+/// 不扰动光标。JS 侧 __mnPaint 另有文本恒等/组字两
+/// 守卫（选区保真复位不跳过），跳过原因经 diagNote
+/// 回传（决策双侧记行）。
+pub(super) fn queue_inline_paints(doc: &[Node], bids: &[String]) {
     let mut paints: Vec<(String, String)> = Vec::new();
     for bid in bids {
         let Some(loc) = find_loc(doc, bid) else {

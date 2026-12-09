@@ -103,6 +103,15 @@ pub(in crate::editor) fn use_slash_click(
                         node_at_mut(&mut d, loc).children =
                             Some(editor_html_to_inlines(&html));
                         active_edit.set(Some(bid.clone()));
+                        // 派生重涂（fix_web_slash_tag_paint）：
+                        // hashtag 只插纯文本 #种子、样式靠
+                        // core 派生涂装（mn-tag-text 蓝字），
+                        // 活 DOM 非受控不随 doc.set 回写，
+                        // 此前本路不推重涂 → 插入后恒黑，
+                        // 手输经 inputSync 推涂才蓝。落模型
+                        // 后同拍推涂，与打字路同口径；
+                        // __mnPaint 保选区（种子选中不跳过）。
+                        queue_inline_paints(&d, std::slice::from_ref(&bid));
                         doc.set(d.clone());
                         persist.call(d, title.read().clone(), data);
                         if let Some(off) = caret {

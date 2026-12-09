@@ -32,7 +32,10 @@ const SPEC = {
   bold: ['.editor-body strong', ['Enter'], { fontWeight: '700' }],
   italic: ['.editor-body em', ['Enter'], { fontStyle: 'italic' }],
   highlight: ['.moment-highlight', ['Enter'], { fontWeight: '700' }],
-  hashtag: [null, ['Enter'], {}],
+  // 标签蓝锁行为（fix_web_slash_tag_paint）：/ 插入后渲染
+  // 须为 mn-tag-text 蓝字（--glass-label-accent #005bbb），
+  // 与手输 #标签 同色；旧探针 selector=null 只查落字漏检黑字。
+  hashtag: ['.editor-body .mn-tag-text', ['Enter'], { color: 'rgb(0, 91, 187)' }],
   codeBlock: ['.editor-body pre', ['Enter', 'Enter'],
     { fontSize: '13px', backgroundColor: 'rgb(244, 244, 245)', paddingTop: '12px',
       paddingLeft: '14px', borderRadius: '12px' }],
@@ -121,6 +124,15 @@ for (const act of ACTS) {
   catch { ok(act + ' 菜单行存在', false); continue; }
   await page.click(row);
   await page.waitForTimeout(900);
+  if (act === 'hashtag') {
+    // 插入即时渲染（种子选中态、未打字）：须已蓝字，
+    // 与手输 #标签 成形即蓝一致（fix_web_slash_tag_paint
+    // 负对照：旧实现此拍恒黑、打字同步后才蓝）。
+    const imm = await measure(sel);
+    ok('hashtag 插入即时蓝字（种子选中态）',
+      !!imm.render && imm.render.color === 'rgb(0, 91, 187)',
+      JSON.stringify(imm.render && { cls: imm.render.cls, text: imm.render.text, color: imm.render.color }));
+  }
   if (act === 'link') {
     await page.fill('.slash-link-input', 'https://example.com');
     await page.click('.slash-link-submit');
@@ -181,8 +193,9 @@ for (const act of ACTS) {
         `x=${mRender.render.x} w=${mRender.render.w}`);
       ok(act + ' 渲染高度>0', mRender.render.h > 0, String(mRender.render.h));
     }
-    // 点渲染回编辑（divider 无编辑态、todo 点文字区）
-    if (act !== 'divider' && act !== 'link' && mRender.render) {
+    // 点渲染回编辑（divider 无编辑态、todo 点文字区；
+    // hashtag 为普通段蓝字、无 mdsrc 编辑态）
+    if (act !== 'divider' && act !== 'link' && act !== 'hashtag' && mRender.render) {
       const r = mRender.render;
       await page.mouse.click(r.x + Math.min(r.w - 4, Math.max(36, r.w / 2)), r.y + Math.max(4, r.h / 3));
       await page.waitForTimeout(700);

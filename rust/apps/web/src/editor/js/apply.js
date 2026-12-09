@@ -419,15 +419,21 @@
     }
     const sel = window.getSelection();
     let caret = -1;
+    let caretLen = 0;
     if (sel.rangeCount) {
       const r = sel.getRangeAt(0);
       if (el.contains(r.startContainer)) {
-        if (!r.collapsed) { mnNote('inline paint skip selection bid=' + bid); return; }
-        caret = caretInfo(el).offset;
+        // 选区保真重涂（fix_web_slash_tag_paint）：旧口径
+        // 非折叠选区直接跳过，斜杠 hashtag 种子选中态
+        // 推涂恒被吞、标签恒黑。改捕获偏移+长度、换
+        // DOM 后同口径复位选区（__mnFocus 带 len）。
+        const o = rangeOffsets(el, r);
+        caret = o.start;
+        caretLen = o.len;
       }
     }
     el.innerHTML = html;
-    if (caret >= 0) window.__mnFocus(bid, caret);
+    if (caret >= 0) window.__mnFocus(bid, caret, caretLen);
     mnNote('inline paint applied bid=' + bid);
   };
   // md 预览→源码的落点守卫（M9 复核）：目标源码块由 Dioxus
