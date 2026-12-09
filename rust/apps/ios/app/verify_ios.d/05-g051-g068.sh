@@ -990,12 +990,17 @@ else
 fi
 # EB63-6 拾起取消清菜单（M-10）：clearDrag-State 单点定义在位（两菜单守卫清）；行侧调用恰
 # 2（onCancel + onDisappear）；commit-Drag 段不经此路（原地松手留菜单定案）。
+# 改判（第五合流，任务34）：取消路改经 dragCancelCore 回落核心（核心内两支同清
+# clearDragState、菜单同清），行侧直清只剩 onDisappear 恰 1 + dragCancelCore 调用恰 1；
+# EVIEWALL 内 clearDragState(for: block.id) 总数恰 3（卸载 1 + 核心两支），判据不变。
 EB63SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 # 调用计数沿革：拆分 B13 后行侧两调用随BlockRow 迁 MomentEditorView.swift，计数改指
 # $EVIEW（定义腿留 $SRC EditorModel）。改指沿革：拆分 B14 后本锁段面随 EditorModel 迁
 # MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if census @f "$EMODELALL" 'func clearDragState(for id: String)' P @f "$EVIEWALL" \
-   'editor.clearDragState(for: block.id)' =2 @e EB63SEG_CD "$EB63SEG_CD" 'clearDragState' A; then
+   'editor.clearDragState(for: block.id)' =1 'editor.dragCancelCore(block: block,' =1 \
+   'func dragCancelCore' P 'clearDragState(for: block.id)' =3 \
+   @e EB63SEG_CD "$EB63SEG_CD" 'clearDragState' A; then
   ok "EB63-6 拖拽取消/卸载单点复位含拾起菜单（落位路不经）"
 else
   bad "EB63-6 拖拽复位单点漂移"

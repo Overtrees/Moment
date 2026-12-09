@@ -272,7 +272,10 @@ fi
 # 拾起呈现前提组（Web 规格：LIFT_INSET 4 等距框 +liftScaleFor 双轴公式）：LiftFrame
 # 的外扩与缩放公式 (dim - 8) 必须同在。外扩量 0.9.52 起走Radius.liftInset 派生（原字面 padding(-4)）
 # ，前提不变、断言随单源口径同步（fix_card_radius.md）。.swift），公式腿改指 $DRAG、判据不变。
-if census @f "$TOKENS" 'struct LiftFrame' P 'padding(-Radius.liftInset)' P @f "$DRAG" '(dim - 8) / dim' P; then
+# 改判（第五合流，任务34）：DragLift 令牌单点迁 MomentDragLift.swift、双轴公式收敛
+# uniformScale 单因子（任务31 压扁根治）；公式腿改指 $DRAGLIFT + uniformScale 定义腿，
+# 判据（(dim-8)/dim 缩放前提）不变。
+if census @f "$TOKENS" 'struct LiftFrame' P 'padding(-Radius.liftInset)' P @f "$DRAGLIFT" '(dim - 8) / dim' P 'static func uniformScale' P; then
   ok "拾起框 + 双轴缩放公式前提组在位"
 else
   bad "拾起框/双轴缩放前提缺失（LiftFrame、padding(-Radius.liftInset)、(dim - 8) / dim 须同在）"
@@ -1206,15 +1209,17 @@ for code, want in exp.items():
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
-# 新文件全遍登记 204 行（2026-12-09 合流三新
+# 新文件全遍登记 207 行（2026-12-09 合流三新
 # 文件 NavSwipeBack/Handoff/InlineHighlight 入册
-# 各增一遍，201→204）+ .o 行恰 2（自有
+# 各增一遍，201→204；第五合流 DragLift primary
+# 补登 + SZ216 拆 RunPaste/WidthCappedLayout 各
+# 增一遍，204→207）+ .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
 # 123.md §二。其后 SZ216 拆分 MomentEditor-
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 204:
+       if "MomentSettingsAdvanced.swift" in ln) != 207:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1226,7 +1231,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 204 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 207 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi
@@ -2020,7 +2025,9 @@ else
 fi
 # J14-8 参数未动（0.9.49 红线）：拾起时长与按压期位移容忍与 Web 逐项等值，
 # 不许以放宽参数掩盖真因（audit_drag_pickup_round3 五.2）。
-if census @f "$DRAG" 'minimumPressDuration = 0.48' P 'allowableMovement = 10' P; then
+# 改判（第五合流，任务34）：0.48 迁 DragLift.pressDuration 令牌单点（MomentDragLift.swift），
+# 引擎消费腿 + 令牌值腿双锁，规格值判据不变。
+if census @f "$DRAGLIFT" 'pressDuration: TimeInterval = 0.48' P @f "$DRAG" 'lp.minimumPressDuration = DragLift.pressDuration' P 'allowableMovement = 10' P; then
   ok "J14-8 拾起参数 0.48s/10pt 未动（Web 等值）"
 else
   bad "J14-8 拾起参数被改动（0.48/10 为规格值）"

@@ -15,6 +15,9 @@ OPS=MomentOps.swift
 RESCUE=MomentRescue.swift
 # 0.9.47 拖拽第二轮根治拆分文件：按压引擎/注册锚点。
 DRAG=MomentDrag.swift
+# 任务34 拾起令牌单点拆分文件（缩放/运动/触感，
+# 自 MomentDrag.swift 迁出）：相关锁改指本面。
+DRAGLIFT=MomentDragLift.swift
 # MCP 桥六文件（M1，[16] 取段来源）：协议/传输/
 # 协调器/分发/运维回读/设置页。
 BPROTO=MomentBridgeProtocol.swift
@@ -170,7 +173,7 @@ cat MomentBridgeOps.swift MomentBridgeOpsCommand.swift > "$BOPSALL"
 ETEXTALL=$(mktemp /tmp/moment_editortext_family.XXXXXX)
 cat MomentEditorTextView.swift MomentEditorText.swift MomentEditorTextCoordinator.swift > "$ETEXTALL"
 MDVIEWSALL=$(mktemp /tmp/moment_mdviews_family.XXXXXX)
-cat MomentMdViews.swift MomentMdBlockViews.swift > "$MDVIEWSALL"
+cat MomentMdViews.swift MomentMdBlockViews.swift MomentMdWidthCappedLayout.swift > "$MDVIEWSALL"
 IMGVALL=$(mktemp /tmp/moment_imageviews_family.XXXXXX)
 cat MomentImageViews.swift MomentMemoBackground.swift > "$IMGVALL"
 # 转场族合读面（尾批 F 道：三件 核心/SeatNav/TransitionHost，

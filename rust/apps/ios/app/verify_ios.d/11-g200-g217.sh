@@ -2550,11 +2550,12 @@ def need(name, cond):
 # 随新文件入册同步改判：176→177，fix_pdf_
 # text_layer 乙案补录文件入册；0.9.123 合
 # 流两增并存改判 →199，账见 release_0.9.
-# 2026-12-09 合流三新文件入册：201→204。
+# 2026-12-09 合流三新文件入册：201→204；第五合流 DragLift primary 补登 +
+# SZ216 拆 RunPaste/WidthCappedLayout 入册：204→207。
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 204)
+     build.count("MomentGestureHint.swift") == 207)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3461,6 +3462,7 @@ def rd(p):
 multi = rd("MomentHomeMultiSelect.swift")
 header = rd("MomentEditorHeader.swift")
 drag = rd("MomentEditorBlockRowDrag.swift")
+lift = rd("MomentDragLift.swift")
 cover = rd("MomentDiagCoverage.swift")
 problems = []
 def need(name, cond):
@@ -3490,9 +3492,15 @@ need("LP220-2 avatar-haptic",
 # LP220-3 同族守恒 + 覆盖登记：编辑器拾起/落位
 # 触感仍在（.medium 拾起/.light 落位）、新记行
 # 入 DiagCoverage 锚与 decision。
+# 改判（第五合流，任务34）：触感生成器收敛 DragLift.Haptics 令牌单点
+# （MomentDragLift.swift：pickup .medium/drop·cancel .light），行侧改消费腿
+# Haptics.pickup/drop；同族同档判据不变。
 need("LP220-3 drag-haptics-kept",
-     "UIImpactFeedbackGenerator(style: .medium)" in drag
-     and "UIImpactFeedbackGenerator(style: .light)" in drag)
+     "DragLift.Haptics.pickup()" in drag
+     and "DragLift.Haptics.drop()" in drag
+     and "UIImpactFeedbackGenerator(" in lift
+     and "style: .medium" in lift
+     and "style: .light" in lift)
 need("LP220-3 coverage",
      '"APP multi haptic"' in cover)
 if problems:
@@ -4400,6 +4408,7 @@ coord = rd("MomentEditorTextCoordinator.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
 drag = rd("MomentDrag.swift")
+lift = rd("MomentDragLift.swift")
 dcov = rd("MomentDiagCoverage.swift")
 scen = rd("MomentBridgeScenarios.swift")
 cleanup = rd("MomentBridgeScenariosCleanup.swift")
@@ -4458,8 +4467,11 @@ need("SEL238-3 dragallowed-via-rule",
      "isEditingTextBlock(block.id" in rowdrag
      and "editor.editingBlockId == block.id"
          not in rowdrag)
+# 改判（第五合流，任务34）：引擎计时 0.48 迁 DragLift.pressDuration 令牌
+# 单点（MomentDragLift.swift），锁令牌值 + 引擎消费腿，计时判据不变。
 need("SEL238-3 engine-timing-intact",
-     "lp.minimumPressDuration = 0.48" in drag)
+     "lp.minimumPressDuration = DragLift.pressDuration" in drag
+     and "pressDuration: TimeInterval = 0.48" in lift)
 # SEL238-4 Diag 判读面：Coordinator 记行本体 +
 # DiagCoverage 三登记（anchor/decision/mcp）。
 need("SEL238-4 span-logger", "noteSelSpan" in coord)
@@ -4809,9 +4821,10 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 接行两 .o（2026-12-03 合流批改判：总遍数
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
 # +2 + 量测 +1 = 178，构建产物实测一致；
-# 2026-12-09 合流三新文件入册各增一遍：203→206；
+# 2026-12-09 合流三新文件入册各增一遍：203→206；第五合流 DragLift
+# primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 206)
+     sh.count("swift-frontend -frontend -c") == 209)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5916,6 +5929,7 @@ text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
 header = rd("MomentEditorHeader.swift")
 drag = rd("MomentDrag.swift")
+lift = rd("MomentDragLift.swift")
 model = rd("MomentEditorModel.swift")
 modelnav = rd("MomentEditorModelNav.swift")
 modelmd = rd("MomentEditorModelMd.swift")
@@ -6006,10 +6020,14 @@ need("KB256-4 converge-triage",
 # DragLift 定义恰一、两旧副本转发/退役；快
 # 照浮层单因子 scaleEffect（双轴旧形负对
 # 照）；补偿状态/计算/消费/清零四面在位。
+# 改判（第五合流，任务31/34）：DragLift 定义迁 MomentDragLift.swift 令牌
+# 单点（旧文件零残留负对照）、消费面改 uniformScale 单因子（压扁根治），
+# 缩放单点判据不变。
 need("KB256-5 lift-single-point",
-     drag.count("enum DragLift") == 1
-     and "DragLift.scale(for:" in rowdrag
-     and "DragLift.scale(" in runrow)
+     lift.count("enum DragLift") == 1
+     and drag.count("enum DragLift") == 0
+     and "DragLift.uniformScale(" in rowdrag
+     and "DragLift.uniformScale(" in runrow)
 need("KB256-5 snapshot-uniform",
      ".scaleEffect(rowState.snapScale)" in runrow
      and "x: liftScale(snapBox.width)" not in runrow
@@ -6071,14 +6089,24 @@ for kind in ['"Heading"', '"Para"', '"Code"',
              and kind == '"Divider"'))
 # EX257-3 typed quote/todo 两臂 runs 化（旧纯
 # 文本臂零残留于两臂切片内）。
+# 改判（第五合流，任务32）：两臂行内面改 innerHtml 单点——取 flushedNode
+# 原始 children 递归（ExportInlines.html(children:) 原子压平不丢字），
+# 不再读 runs 派生面；行内标记保真判据不变、纯文本/runs 旧臂零残留。
+need("EX257-3 inner-single-point",
+     "static func innerHtml(_ b: BlockState)" in blocks
+     and 'b.flushedNode()["children"]' in blocks
+     and "ExportInlines.html(children: kids)" in blocks
+     and "html(children:" in inlines)
 qseg = seg(blocks, 'case "quote":', 'case "callout":')
 need("EX257-3 quote-runs",
-     "ExportInlines.html(runs: b.runs)" in qseg
-     and "escapeText(text:" not in qseg)
+     "inner: innerHtml(b)" in qseg
+     and "escapeText(text:" not in qseg
+     and "b.runs" not in qseg)
 tseg = seg(blocks, 'case "todo":', 'case "codeBlock":')
 need("EX257-3 todo-runs",
-     "ExportInlines.html(runs: b.runs)" in tseg
-     and "escapeText(text: b.text)" not in tseg)
+     "inner: innerHtml(b)" in tseg
+     and "escapeText(text: b.text)" not in tseg
+     and "b.runs" not in tseg)
 # EX257-4 标注标题面：行内 accent 字色退役、
 # CSS 单点承担（15 bold textMain 变量面）。
 cseg = seg(blocks, 'case "callout":', 'case "todo":')
@@ -6370,6 +6398,7 @@ need("RD253-15 selection-paste",
 textcoord253 = rd("MomentEditorTextCoordinator.swift")
 marks253 = rd("MomentMarks.swift")
 mdviews253 = rd("MomentMdBlockViews.swift")
+layout253 = rd("MomentMdWidthCappedLayout.swift")
 mdsegs253 = rd("MomentMdViews.swift")
 bviews253 = rd("MomentBlockViews.swift")
 decor253 = rd("MomentEditorRunDecor.swift")
@@ -6704,9 +6733,11 @@ need("RD253-46 quote-callout-preview-fit",
 # 编辑 BlockTextView 最长行量测回报 + 行盒去
 # Spacer/满宽帧，交接同口径。负对照：预览代
 # 码面 maxWidth infinity 满宽帧零残留。
+# 改判（第五合流，SZ216）：WidthCappedLayout 按作用拆 MomentMdWidth-
+# CappedLayout.swift，定义腿改指新文件、消费腿留 MdBlockViews，判据不变。
 need("RD253-47 code-preview-edit-fit",
      "struct WidthCappedLayout: Layout"
-     in mdviews253
+     in layout253
      and "WidthCappedLayout {" in mdviews253
      and ".frame(maxWidth: .infinity,\n"
      "                   alignment: .leading)\n"

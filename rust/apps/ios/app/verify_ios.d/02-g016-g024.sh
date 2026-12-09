@@ -16,8 +16,9 @@ fi
 # B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
 # 原散布各组的构建接线计数钉（文件提及 =204 / .o =2 / primary 在位，共 95 处）合并为本普查——
 # 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
-# 204（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
-# 例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 206）、每.o 提及恰 2（产出 +
+# 207（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
+# 第五合流 MomentDragLift primary 补登 + SZ216 拆 MomentEditorRunPaste/MomentMdWidthCappedLayout
+# 入册各增一遍，204→207；例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 209）、每.o 提及恰 2（产出 +
 # 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
 if python3 - "$SH" <<'PYEOF'
 import collections, glob, pathlib, re, sys
@@ -30,14 +31,14 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 206}
+       "MomentLiveOpsAttributes.swift": 209}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 204)
+    want = exc.get(name, 207)
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):

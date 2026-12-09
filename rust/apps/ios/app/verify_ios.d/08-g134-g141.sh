@@ -1619,7 +1619,7 @@ echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_g
 #  行）非可见文案、不属引导文案——判据剔除
 #  仍恰红（负对照不变）。
 #  头像条在位（图标走 Icons 单源）、序位在
-AV139OUT=$(python3 - "$EVIEWALL" "$EMODELALL" "$SETALL" "$ICONS" "$DRAG" <<'PYEOF'
+AV139OUT=$(python3 - "$EVIEWALL" "$EMODELALL" "$SETALL" "$ICONS" "$DRAG" "$DRAGLIFT" <<'PYEOF'
 import sys, os, json
 eview = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -1680,7 +1680,11 @@ ex = seg(emodel, "func exitCardEdit(via: String)",
 if "id == Self.avatarEditId" not in ex \
         or "avatarEditEnteredAt = nil" not in ex:
     problems.append("AV139-2 exit clear missing")
-if "minimumPressDuration = 0.48" not in drag:
+# 改判（第五合流，任务34）：拾起时长源迁 DragLift.pressDuration 令牌单点
+# （MomentDragLift.swift），锁令牌值 + 引擎消费腿，0.48 同值判据不变。
+lift = open(sys.argv[6], encoding="utf-8").read()
+if "pressDuration: TimeInterval = 0.48" not in lift \
+        or "lp.minimumPressDuration = DragLift.pressDuration" not in drag:
     problems.append("AV139-3 drag duration source drift")
 gv = seg(settings, "struct GesturesView",
          "// ── 天气页")
