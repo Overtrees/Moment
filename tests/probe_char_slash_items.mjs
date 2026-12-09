@@ -70,6 +70,7 @@ const caret = () => page.evaluate(() => {
   return {
     bid: blk?.dataset.bid, btype: blk?.dataset.btype, off,
     text: blk?.innerText?.replace(/\u00a0/g, ' '), raw: blk?.textContent?.replace(/\u00a0/g, ' '), html: blk?.innerHTML, // 骨架 nbsp 承载尾随空格（防首字吞），量法归一
+    selText: String(s),
   };
 });
 const wrapCount = (wtype) => page.evaluate((w) =>
@@ -127,9 +128,9 @@ const mdCases = [
   ['heading3', '### ', 4, '题', '### 题'],
   ['quote', '> ', 2, '引', '> 引'],
   ['todo', '- [ ] ', 6, '办', '- [ ] 办'],
-  ['bulletList', '- 列表项', 2, 'X', '- X列表项'],
-  ['numberList', '1. 列表项', 3, 'X', '1. X列表项'],
-  ['callout', '> [!NOTE] 提示内容', 10, 'X', '> [!NOTE] X提示内容'],
+  ['bulletList', '- 列表项', 2, 'X', '- X'], // 种子选中打字替换（2026-12-08 裁定，旧期望 - X列表项 随改判更新）
+  ['numberList', '1. 列表项', 3, 'X', '1. X'],
+  ['callout', '> [!NOTE] 提示内容', 10, 'X', '> [!NOTE] X'],
 ];
 for (const [act, skel, off, typeCh, after] of mdCases) {
   const { c } = await slashAct(act);
@@ -152,15 +153,19 @@ for (const [act, skel, off, typeCh, after] of mdCases) {
     c?.btype === 'paragraph' && c2?.text === '文', JSON.stringify({ c: c?.btype, t: c2?.text }));
 }
 
-// ---------- divider：源码态回车提交成 hr ----------
+// ---------- divider：选即渲染 hr + 尾随空段（斜杠混合批改判，
+// 旧期望 --- 源码编辑态回车提交随改判更新） ----------
 {
   const hrBefore = await page.evaluate(() => document.querySelectorAll('.editor-body hr').length);
   const { c } = await slashAct('divider');
-  ok('斜杠 divider 产出 --- 源码编辑态', c?.btype === 'mdsrc' && c.text === '---', JSON.stringify(c?.text));
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(900);
   const hrAfter = await page.evaluate(() => document.querySelectorAll('.editor-body hr').length);
-  ok('斜杠 divider 回车提交产出 hr 节点', hrAfter === hrBefore + 1, JSON.stringify({ hrBefore, hrAfter }));
+  ok('斜杠 divider 选即渲染 hr 且光标落尾随段',
+    hrAfter === hrBefore + 1 && c?.btype === 'paragraph',
+    JSON.stringify({ hrBefore, hrAfter, btype: c?.btype }));
+  await page.keyboard.type('文');
+  await page.waitForTimeout(600);
+  const c2 = await caret();
+  ok('斜杠 divider 尾随段可打字', c2?.text === '文', JSON.stringify(c2?.text));
 }
 
 // ---------- 行内项：占位文字包裹形态 ----------
@@ -179,7 +184,10 @@ for (const [act, re] of inlineCases) {
 }
 {
   const { c } = await slashAct('hashtag');
-  ok('斜杠 hashtag 产出 #文字', c?.text === '#文字' && c.off === 3, JSON.stringify(c && { text: c.text, off: c.off }));
+  // 种子选中改判（2026-12-08）：光标锚在 # 后、种子「文字」选中待替换
+  ok('斜杠 hashtag 产出 #文字且种子选中',
+    (c?.text || '').replace(/\u200b/g, '') === '#文字' && c.off === 1 && c.selText === '文字',
+    JSON.stringify(c && { text: c.text, off: c.off, selText: c.selText }));
 }
 
 // ---------- formula / mathBlock：$ 骨架落点 ----------

@@ -698,6 +698,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `govern_wasm_size_20261204.md` — Web wasm 体积根治（govern/wasm-size）报告
 - `harness_hetero_20261208.md` — harness 异构迁移（2026-12-08，feat/harness，基线 main 84a9c96）
 - `hybrid_render_20261208.md` — 斜杠混合渲染（2026-12-08）
+- `slash_e2e_web_20261209.md` — 斜杠非卡片 20 项全链验证 + 软换行重涂光标坐标单源根治（任务19 Web路，2026-12-09）
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
 - `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
