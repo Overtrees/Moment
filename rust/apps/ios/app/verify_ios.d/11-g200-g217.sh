@@ -5106,7 +5106,8 @@ for (tn, kind, name, lab), (pfiles, afiles) in sorted(memb.items()):
                     if hit: break
         else:
             for (tn2, s, e, pext) in bl:
-                if tn2 == tn and re.search(r'\b' + re.escape(name) + r'\b', t[s:e]):
+                # 点号成员引用（editor.mdBranch）非裸引用，不计
+                if tn2 == tn and re.search(r'(?<![A-Za-z0-9_.])' + re.escape(name) + r'\b', t[s:e]):
                     hit = True; break
             if not hit and re.search(r'\b' + re.escape(tn) + r'\.' + re.escape(name) + r'\b', t):
                 hit = True
@@ -5495,7 +5496,7 @@ need("RD249-8 snap-fragdraw",
      "frag.draw(at:" in runlayout
      and "enumerateTextLayoutFragments"
      in runlayout
-     and "inkPixels" in runlayout)
+     and "inkScan" in runlayout)
 need("RD249-8 snap-nohierarchy",
      "drawHierarchy(in:" not in runlayout
      and ".drawHierarchy" not in runlayout)
@@ -5777,7 +5778,7 @@ _img = runrow.find("Image(uiImage: img)")
 need("RD251-5 liftframe-background",
      _img >= 0
      and ".background {" in runrow[_img:]
-     and runrow.find("LiftFrame(faceRadius:",
+     and runrow.find("LiftFrame(",
                      _img)
          > runrow.find(".background {", _img))
 need("RD251-5 liftframe-overlay-gone",

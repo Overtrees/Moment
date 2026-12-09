@@ -275,10 +275,10 @@ fi
 # 改判（第五合流，任务34）：DragLift 令牌单点迁 MomentDragLift.swift、双轴公式收敛
 # uniformScale 单因子（任务31 压扁根治）；公式腿改指 $DRAGLIFT + uniformScale 定义腿，
 # 判据（(dim-8)/dim 缩放前提）不变。
-if census @f "$TOKENS" 'struct LiftFrame' P 'padding(-Radius.liftInset)' P @f "$DRAGLIFT" '(dim - 8) / dim' P 'static func uniformScale' P; then
+if census @f "$TOKENS" 'struct LiftFrame' P 'top: -ins.top' P 'var insets: EdgeInsets?' P @f "$DRAGLIFT" '(dim - 8) / dim' P 'static func uniformScale' P; then
   ok "拾起框 + 双轴缩放公式前提组在位"
 else
-  bad "拾起框/双轴缩放前提缺失（LiftFrame、padding(-Radius.liftInset)、(dim - 8) / dim 须同在）"
+  bad "拾起框/双轴缩放前提缺失（LiftFrame insets 派生、(dim - 8) / dim 须同在）"
 fi
 
 echo "[8] 资源断言（图标/开屏：Assets.car 路线）"

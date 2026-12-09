@@ -1148,7 +1148,7 @@ fi
 # R21-2 拾起框走派生：LiftFrame 半径 = Radius.lift（面 + liftInset 同心外扩），旧写死 +4/-4 零残留。
 # 沿革：拆分 B7 后 LiftFrame 本体随令牌族迁MomentTokens.swift，正腿改指 $TOKENS、不增 [73]
 # 棘轮存量）。
-if census @f "$TOKENS" 'Radius.lift(face: faceRadius)' P '.padding(-Radius.liftInset)' P 'faceRadius + 4' A \
+if census @f "$TOKENS" 'Radius.lift(face: faceRadius)' P 'top: -ins.top' P 'radiusOverride' P 'faceRadius + 4' A \
    @f "$SRC" 'faceRadius + 4' A; then
   ok "R21-2 LiftFrame 半径/外扩走 Radius 派生"
 else
