@@ -747,7 +747,8 @@ struct MdTableCellView: View {
             .padding(.vertical, wide
                 ? T.mdTableCellPadVWide : T.mdTableCellPadV)
             .frame(minWidth: wide
-                       ? T.mdTableCellMinWidthWide : nil,
+                       ? T.mdTableCellMinWidthWide
+                       : T.mdTableCellMinWidth,
                    maxWidth: T.mdTableCellMaxWidth,
                    alignment: align)
             .background(isHead

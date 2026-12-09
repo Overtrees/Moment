@@ -453,8 +453,8 @@ extension EditorModel {
                 && t.dropFirst().dropLast()
                     .allSatisfy { $0 == "|" || $0 == " " }
             if t.isEmpty || emptyCells {
-                route = .commit
-                name = "commit"
+                route = .dropItem
+                name = "drop-item"
                 why = "table-row-empty"
             } else {
                 route = .tableRow

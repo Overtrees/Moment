@@ -82,6 +82,7 @@
   --md-table-cell-pad-h-wide: 9px;
   --md-table-min-w: 160px;
   --md-table-cell-max-w: 288px;
+  --md-table-cell-min-w: 80px;
   --md-table-cell-min-w-wide: 80px;
   --md-table-margin-v: 0.8em;
   --md-table-separator-w: 1px;

@@ -62,6 +62,7 @@ extension T {
     static let mdTableCellPadHWide: CGFloat = 9
     static let mdTableMinWidth: CGFloat = 160
     static let mdTableCellMaxWidth: CGFloat = 288
+    static let mdTableCellMinWidth: CGFloat = 80
     static let mdTableCellMinWidthWide: CGFloat = 80
     static let mdTableMarginV: CGFloat = 11.2
     static let mdTableSeparatorWidth: CGFloat = 1

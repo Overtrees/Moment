@@ -32,8 +32,8 @@
 .markdown-render thead tr th:last-child, .editor-body thead tr th:last-child { border-top-right-radius: var(--md-face-radius); }
 .markdown-render tbody tr:last-child td:first-child, .editor-body tbody tr:last-child td:first-child { border-bottom-left-radius: var(--md-face-radius); }
 .markdown-render tbody tr:last-child td:last-child, .editor-body tbody tr:last-child td:last-child { border-bottom-right-radius: var(--md-face-radius); }
-.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); font-size: var(--md-table-head-size); color: var(--text-main); background: var(--fill-subtle); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; max-width: var(--md-table-cell-max-w); }
-.markdown-render td, .editor-body td { padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; max-width: var(--md-table-cell-max-w); }
+.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); font-size: var(--md-table-head-size); color: var(--text-main); background: var(--fill-subtle); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
+.markdown-render td, .editor-body td { padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
 .markdown-render tbody tr:last-child td, .editor-body tbody tr:last-child td { border-bottom: none; }
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
 

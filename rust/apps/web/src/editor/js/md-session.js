@@ -105,7 +105,7 @@
       // 空行/空单元格行回车提交转渲染。
       const line = mdCaretLine(el).line;
       const emptyCells = /^\|[\s|]*\|$/.test(line.trim());
-      return (line.trim() === '' || emptyCells) ? 'commit' : 'table-row';
+      return (line.trim() === '' || emptyCells) ? 'drop-commit' : 'table-row';
     }
     if (kind === 'list') {
       const item = mdItemOf(mdCaretLine(el).line);
