@@ -521,22 +521,26 @@
     dioxus.send(JSON.stringify({ op: 'selectBlock', id: bid }));
   });
 
-  // 桌面右键菜单（卡片交互专项）：覆盖卡右键 → 同一浮层
-  // 菜单（点锚定位），preventDefault 压掉系统菜单；可编
-  // 辑区与非覆盖块不干预（保留系统菜单与文本行为）。
+  // 桌面右键菜单：非编辑面块（blk-wrap 全类型 + MD 预览
+  // 热区）右键 → 同一浮层菜单（点锚定位），preventDefault
+  // 压掉系统菜单；可编辑区不干预（保留系统菜单与文本行
+  // 为，文本块删除走长按/hold 拾起菜单）。
   root.addEventListener('contextmenu', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('[contenteditable="true"], input, textarea')) return;
     const wrap = t.closest('.blk-wrap');
-    if (!wrap) return;
-    const wtype = wrap.getAttribute('data-wtype') || '';
-    if (CARD_MENU_TYPES.indexOf(wtype) < 0) return;
-    const bid = wrap.getAttribute('data-wrapbid');
-    if (!bid) return;
+    const hit = wrap ? null : t.closest('.md-hit');
+    const el = wrap || hit;
+    if (!el) return;
+    const wtype = wrap ? (wrap.getAttribute('data-wtype') || 'block') : 'md';
+    const ids = wrap
+      ? [wrap.getAttribute('data-wrapbid')].filter(Boolean)
+      : (hit.getAttribute('data-bids') || '').split(',').filter(Boolean);
+    if (!ids.length) return;
     e.preventDefault();
-    const r = wrap.getBoundingClientRect();
-    dioxus.send(JSON.stringify({ op: 'cardMenu', id: bid, wtype, anchor: 'point', x: e.clientX, y: e.clientY, rect: [r.left, r.top, r.width, r.height] }));
+    const r = el.getBoundingClientRect();
+    dioxus.send(JSON.stringify({ op: 'cardMenu', id: ids[0], ids, wtype, anchor: 'point', x: e.clientX, y: e.clientY, rect: [r.left, r.top, r.width, r.height] }));
   });
 
   // 选中态的键盘收口（键盘删块不变量 K1）：焦点不在可编辑

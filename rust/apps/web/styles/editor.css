@@ -244,7 +244,9 @@
     background: var(--glass-content-bg);
     /* 玻璃边走 inset box-shadow 而非 border：纯绘制、不
        入布局（边距折叠前科见 git 史 b311293）。 */
-    box-shadow: inset 0 0 0 0.5px var(--glass-content-border);
+    /* 升起投影（任务34 参数表：black .16/r14/y6）与玻璃
+       边同框叠加，纯绘制不入布局。 */
+    box-shadow: inset 0 0 0 0.5px var(--glass-content-border), 0 6px 14px rgba(0, 0, 0, 0.16);
     -webkit-backdrop-filter: var(--glass-content-filter);
     backdrop-filter: var(--glass-content-filter);
 }
@@ -1527,7 +1529,13 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    与宽度——菜单贴卡弹出（长按锚卡、桌面锚点），坐标由
    渲染侧按视口钳制后内联给出。 */
 .card-menu-scrim { position: fixed; inset: 0; z-index: 3001; }
-.card-menu-panel { position: fixed; z-index: 3002; width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-overlay-shadow); overflow: hidden; }
+.card-menu-panel { position: fixed; z-index: 3002; width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-overlay-shadow); overflow: hidden; transform-origin: 24px 0; animation: cardMenuIn 280ms var(--motion-spring) both; transition: opacity 150ms ease; }
+/* 菜单入场（任务34 参数表：scale .92→1 + 淡入，response
+   .28/damping .86 以 280ms 弹簧令牌等效）；转拖动淡出
+   150ms（桥挂 .mn-menu-fading 后延时发 hide）。减弱动态
+   由 base.css 全局熔断统一降级。 */
+@keyframes cardMenuIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.card-menu-panel.mn-menu-fading { opacity: 0; pointer-events: none; }
 .menu-item.danger .menu-title { color: var(--color-danger); }
 /* C-14 几何对齐：图文卡本体 radius 为 --radius-22，编辑
    态轮廓的圆角须跟随卡片自身（通用 .card-editing 的 32

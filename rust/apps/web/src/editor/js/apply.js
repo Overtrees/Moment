@@ -515,6 +515,10 @@
     if (!unit || !unit.getAttribute) return null;
     const multi = unit.getAttribute('data-bids');
     if (multi) return multi.split(',').filter(Boolean);
+    // 列表宿主本体即顶层块（data-listbid）：内层首项 id
+    // 不是顶层块，拾起/菜单/排序的 ids 须为列表块本身。
+    const listBid = unit.getAttribute('data-listbid');
+    if (listBid) return [listBid];
     const own = unit.getAttribute('data-bid') || unit.getAttribute('data-wrapbid');
     if (own) return [own];
     const inner = unit.querySelector ? unit.querySelector('[data-bid]') : null;

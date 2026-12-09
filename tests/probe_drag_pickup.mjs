@@ -192,6 +192,16 @@ ok('⑧ 文本块拾起框半径 = 4（面即单元、半径 0 同心外扩）',
 await page.mouse.up();
 await page.waitForTimeout(900);
 ok('⑥ hold 松手后无残留拾起态', (await liftedBid(page)) === null);
+// 文本族拾起菜单（任务33）：hold 原地松手菜单留存（仅删
+// 除一项），Esc 关闭避免遮罩拦截后续按压。
+const holdMenu = await page.evaluate(() => {
+  const p = document.querySelector('.card-menu-panel');
+  return p ? [...p.querySelectorAll('.menu-item')].map((b) => b.classList.contains('danger')) : null;
+});
+ok('⑥ 文本 hold 菜单留存且仅删除一项', !!holdMenu && holdMenu.length === 1 && holdMenu[0],
+  holdMenu ? JSON.stringify(holdMenu) : 'no panel');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(250);
 const mHold = await readMemo(page, '双栏混排');
 ok('⑥ hold 原地落位顺序不变', eq(mHold.ids, m0.ids));
 
@@ -384,10 +394,16 @@ const liftGeom = await p2.evaluate(() => {
   const m = new DOMMatrixReadOnly(cs.transform);
   return { sx: m.a, sy: m.d, post: window.__surfResolve(el), frame: window.__frameRect(el) };
 });
-ok('⑧ 拾起双轴 scale = 视觉面等距内收（4px/面边，钳制 ≥0.9）', !!liftGeom && !!a1surf
-  && Math.abs(liftGeom.sx - Math.max((a1surf.rect.width - 8) / a1surf.rect.width, 0.9)) <= 0.01
-  && Math.abs(liftGeom.sy - Math.max((a1surf.rect.height - 8) / a1surf.rect.height, 0.9)) <= 0.01,
-  liftGeom && a1surf ? `sx=${liftGeom.sx.toFixed(3)} sy=${liftGeom.sy.toFixed(3)} exp=${Math.max((a1surf.rect.width - 8) / a1surf.rect.width, 0.9).toFixed(3)}/${Math.max((a1surf.rect.height - 8) / a1surf.rect.height, 0.9).toFixed(3)}` : 'no el');
+// 2026-12-09 改判（任务31/33）：双轴异因子压扁字形，
+// 改单因子取双轴之小者等比缩放；旧断言锁双轴值同批
+// 改锁等比行为（sx=sy=min(双轴内收因子)）。
+const liftExp = a1surf ? Math.min(
+  Math.max((a1surf.rect.width - 8) / a1surf.rect.width, 0.9),
+  Math.max((a1surf.rect.height - 8) / a1surf.rect.height, 0.9)) : 0;
+ok('⑧ 拾起单因子等比 scale = 双轴内收因子之小者（钳制 ≥0.9）', !!liftGeom && !!a1surf
+  && Math.abs(liftGeom.sx - liftExp) <= 0.01
+  && Math.abs(liftGeom.sy - liftExp) <= 0.01,
+  liftGeom && a1surf ? `sx=${liftGeom.sx.toFixed(3)} sy=${liftGeom.sy.toFixed(3)} exp=${liftExp.toFixed(3)}` : 'no el');
 const gaps1 = liftGeom && liftGeom.frame ? [
   liftGeom.post.rect.left - liftGeom.frame.left, liftGeom.frame.right - liftGeom.post.rect.right,
   liftGeom.post.rect.top - liftGeom.frame.top, liftGeom.frame.bottom - liftGeom.post.rect.bottom,

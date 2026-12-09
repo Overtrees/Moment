@@ -59,9 +59,16 @@
     return 'composite';
   }
   function caretInUnit(u) {
-    if (focusUnit !== u) return false;
+    // 直读选区锚点 + 活动元素包含关系，不认 focusUnit 节
+    // 点身份：块 DOM 在删除/重排后重挂、旧节点脱离文档，
+    // 身份比对会把「光标在本块」误判为否、长按拾起抢走
+    // 选词（任务33 探针⑫实证）。宿主统辖形态下活动元素
+    // 是 run-host/list-wrap（包含单元），自带宿主块活动
+    // 元素即单元本体。
     const sel = window.getSelection();
-    return !!(sel && sel.rangeCount && u.contains(sel.anchorNode));
+    if (!sel || !sel.rangeCount || !sel.anchorNode || !u.contains(sel.anchorNode)) return false;
+    const ae = document.activeElement;
+    return !!ae && (ae === u || ae.contains(u) || u.contains(ae));
   }
 
   function unitMetas() {
@@ -272,7 +279,7 @@
   // 对称，真机复核实证）。故拾起瞬间按
   // resolveLiftSurface 解析该块视觉面：拾起框 = 视觉
   // 面四边外扩同一 LIFT_INSET、框半径 = 视觉面半径 +
-  // LIFT_INSET（同心嵌套）；缩放原点/双轴 scale/抓握
+  // LIFT_INSET（同心嵌套）；缩放原点/单因子 scale/抓握
   // 补偿全部以视觉面为基准（抓握点不漂移靠平移补偿解
   // 耦：补偿量 = 抓握点因面心缩放产生的位移，见
   // pickup）。拾起框由单元 ::before 按 CSS 变量几何绘
@@ -284,10 +291,12 @@
   const LIFT_INSET = 4;
   const liftScaleFor = (dim) => dim > 0
     ? Math.max((dim - 2 * LIFT_INSET) / dim, 0.9) : 1;
-  // 卡片浮层菜单覆盖面（卡片交互专项）：含可点子区域或
-  // 后果动作的卡片类块。长按拾起/右键/悬停钮三路同开一
-  // 个菜单（编辑 + 删除）；纯文本类块不入列。
-  const CARD_MENU_TYPES = ['imgTextCard', 'imageTextRow', 'image', 'gallery', 'musicCard', 'link-card', 'attachment', 'video', 'divider'];
+  // 拾起浮层菜单覆盖面：全部拾起单元（用户 2026-12-09
+  // 裁定保留删除两套分工、Web 接入文本/MD 族拾起删除，
+  // 与 iOS 同口径）——卡族菜单编辑+删除、文本/MD/列表
+  // 族仅删除一项（项构成由 Rust 按 wtype 判定，桥只报
+  // 单元类型与覆盖 bid 集）。键盘仍管文本流删除、永不
+  // 删非文本块（K4），拾起管整块删除。
   // 视觉面解析（一条通用规则，不逐块型写死特例）：拾
   // 起瞬间定该块承载可见背景与圆角的面——
   // ① 显式标记优先：单元内 [data-liftsurface] 元素
@@ -361,7 +370,7 @@
   // 拾起框落形：把「视觉面 ⊕ LIFT_INSET」换算到单元局
   // 部坐标写入 CSS 变量，.mn-lifted::before 据此绘制玻
   // 璃框。::before 随单元以 transform-origin（视觉面中
-  // 心）双轴缩放 (sx, sy)：局部点 p 渲染为 O + s·(p−O)，
+  // 心）单因子等比缩放 (sx = sy)：局部点 p 渲染为 O + s·(p−O)，
   // 要渲染框恰为视觉面 ⊕ d，局部框须按 (d/sx, d/sy)
   // 逆映射外扩；角半径同理局部取 (r + d/s)，渲染后恰
   // 为 r + d（同心嵌套）。局部原点须减单元边框宽
@@ -405,15 +414,17 @@
     hapticTap();
     // 视觉面定形（见 LIFT_INSET 注）：解析视觉面 →
     // ::before 拾起框（视觉面 ⊕ LIFT_INSET、半径同心）
-    // + 以视觉面中心为原点的双轴 scale（面宽高分别取
-    // 值，极小面按轴钳制 ≥ 0.9 防压扁）；抓握点（钳制
-    // 在单元盒内）因面心缩放产生的位移由 liftComp 平移
-    // 补偿——translate 与 transform 同弹簧同帧推进，补
-    // 偿量随缩放进度成比例，抓握点全程不漂移（位移公
-    // 式 (g−c)·(1−s)，c 为视觉面中心）。
+    // + 以视觉面中心为原点的单因子等比 scale（双轴取
+    // 小者——双轴异因子时矮块纵轴恒钳 0.9、横轴约
+    // 0.98，字形相对压扁约 8%，任务31 iOS 同病同修）；
+    // 抓握点（钳制在单元盒内）因面心缩放产生的位移由
+    // liftComp 平移补偿——translate 与 transform 同弹
+    // 簧同帧推进，补偿量随缩放进度成比例，抓握点全程
+    // 不漂移（位移公式 (g−c)·(1−s)，c 为视觉面中心）。
     const surf = resolveLiftSurface(unit);
     const gw = meta.r.width, gh = meta.r.height;
-    const lsx = liftScaleFor(surf.w), lsy = liftScaleFor(surf.h);
+    const ls = Math.min(liftScaleFor(surf.w), liftScaleFor(surf.h));
+    const lsx = ls, lsy = ls;
     const scx = surf.x + surf.w / 2, scy = surf.y + surf.h / 2;
     const gx = Math.min(Math.max(x - meta.r.left, 0), gw);
     const gy = Math.min(Math.max(y - meta.r.top, 0), gh);
@@ -426,17 +437,22 @@
     unit.style.transition = 'translate var(--motion-pop) var(--motion-spring), transform var(--motion-pop) var(--motion-spring)';
     unit.style.translate = compX + 'px ' + compY + 'px';
     unit.style.transform = 'scale(' + lsx + ', ' + lsy + ')';
-    // 卡片浮层菜单（卡片交互专项）：覆盖面内的原子单元
-    // 拾起即贴卡弹出菜单；手指转入拖动（位移 >10px）由
-    // dragMove 收起，原地松手留存待点选。非覆盖单元拾起
-    // 时关掉可能残留的菜单。
-    const wtype0 = unit.getAttribute('data-wtype') || '';
-    if (unit.classList.contains('blk-wrap') && CARD_MENU_TYPES.indexOf(wtype0) >= 0) {
-      drag.menuShown = true;
-      dioxus.send(JSON.stringify({ op: 'cardMenu', id: bids[0], wtype: wtype0, anchor: 'card', rect: [meta.r.left, meta.r.top, meta.r.width, meta.r.height] }));
-    } else {
-      dioxus.send(JSON.stringify({ op: 'cardMenuHide' }));
-    }
+    // 拾起浮层菜单：全部单元拾起即贴块弹出（卡族编辑+
+    // 删除、文本/MD/列表族仅删除，项构成 Rust 按 wtype
+    // 判）；手指转入拖动（位移 >10px）由 dragMove 收
+    // 起，原地松手留存待点选。wtype 取值：blk-wrap 自
+    // 带 data-wtype；文本段 data-btype（段本体或内层
+    // ed-line）；MD 预览热区记 'md'、列表宿主记 'list'
+    // ——后两者删除覆盖 bids 全集（合并列表组多块）。
+    const innerType = unit.querySelector ? unit.querySelector('[data-btype]') : null;
+    const wtype0 = unit.getAttribute('data-wtype')
+      || unit.getAttribute('data-btype')
+      || (innerType ? innerType.getAttribute('data-btype') : '')
+      || (unit.classList.contains('md-hit') ? 'md' : '')
+      || (unit.classList.contains('list-wrap') ? 'list' : '')
+      || 'block';
+    drag.menuShown = true;
+    dioxus.send(JSON.stringify({ op: 'cardMenu', id: bids[0], ids: bids, wtype: wtype0, anchor: 'card', rect: [meta.r.left, meta.r.top, meta.r.width, meta.r.height] }));
     document.body.classList.add('mn-drag-active');
     dioxus.send(JSON.stringify({ op: 'drag', note: 'pickup' }));
     window.addEventListener('pointermove', dragMove, true);
@@ -455,7 +471,11 @@
     if (drag.menuShown
       && (Math.abs(drag.x - drag.sx) > 10 || Math.abs(drag.y - drag.sy) > 10)) {
       drag.menuShown = false;
-      dioxus.send(JSON.stringify({ op: 'cardMenuHide' }));
+      // 菜单淡出 150ms（任务34 参数表）：先挂淡出类、
+      // 延时发 hide 摘 DOM，不瞬消。
+      const panel = document.querySelector('.card-menu-panel');
+      if (panel) panel.classList.add('mn-menu-fading');
+      setTimeout(() => dioxus.send(JSON.stringify({ op: 'cardMenuHide' })), 150);
     }
     e.preventDefault();
   }
@@ -474,6 +494,9 @@
     if (t.key !== drag.insertKey) {
       drag.insertKey = t.key;
       applyFlip(t);
+      // 落点跨位触感刻度（任务34 参数表 selection tick；
+      // 让位空档即指示、不另加指示线）。
+      hapticTap();
     }
     // 跟随 = 拾起补偿（恒定）+ 指针位移：缩放归中心、跟
     // 随归平移，两者解耦（卡片交互专项，见 pickup）。
@@ -505,11 +528,13 @@
     d.settleDesiredTop = desiredTop;
     const fx = d.settleLeft - d.meta.r.left;
     const fy = desiredTop - layoutTop;
-    d.unit.style.transition = 'translate 220ms var(--motion-spring), transform 220ms var(--motion-spring)';
+    // 落位/取消同弹簧回落（任务34：response .26/damping
+    // .82 以 260ms 弹簧令牌等效，取消不瞬跳）。
+    d.unit.style.transition = 'translate 260ms var(--motion-spring), transform 260ms var(--motion-spring)';
     d.unit.style.translate = fx + 'px ' + fy + 'px';
     d.unit.style.transform = 'scale(1)';
     d.unit.addEventListener('transitionend', onSettleEnd);
-    d.settleTimer = setTimeout(() => settleFallback(0), 300);
+    d.settleTimer = setTimeout(() => settleFallback(0), 340);
   }
   function onSettleEnd(e) {
     if (e.propertyName !== 'translate' && e.propertyName !== 'transform') return;
@@ -557,7 +582,7 @@
     clearTimeout(d.settleTimer);
     d.unit.removeEventListener('transitionend', onSettleEnd);
     window.removeEventListener('pointermove', dragMove, true);
-    d.unit.style.transition = 'translate 260ms var(--motion-reorder), transform 260ms var(--motion-reorder)';
+    d.unit.style.transition = 'translate 260ms var(--motion-spring), transform 260ms var(--motion-spring)';
     d.unit.style.translate = '0px 0px';
     d.unit.style.transform = 'scale(1)';
     for (const [m] of d.shifted) { m.u.style.transform = ''; }

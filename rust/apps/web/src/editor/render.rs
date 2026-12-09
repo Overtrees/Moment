@@ -783,8 +783,12 @@ pub(super) fn EditorBlock(
             let ordered = ty == "numbered-list";
             let start = list_start(&node);
             let kids = node.children.clone().unwrap_or_default();
+            // data-listbid：宿主本体即顶层列表块，桥拾起/
+            // 菜单/排序的 ids 取列表块而非内层首项（首项
+            // 非顶层、moveBlock 恒 abort 的旧账同修）。
+            let list_bid = node.id.clone().unwrap_or_default();
             rsx! {
-                div { class: "list-wrap", contenteditable: "true",
+                div { class: "list-wrap", contenteditable: "true", "data-listbid": "{list_bid}",
                     for (j, item) in kids.iter().enumerate() {
                         div { key: "{item.id.clone().unwrap_or_default()}", class: "list-row",
                             span { class: "list-marker",
