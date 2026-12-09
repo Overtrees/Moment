@@ -30,6 +30,11 @@ struct MdBlockView: View {
     /// 容器/列表子层按兄弟子树计数推进），与
     /// 模型侧 toggleMdTaskItem 的源文本行序扫
     /// 描同序。
+    /// fit-content 收宽（任务21）：引用/callout
+    /// 预览面子块全程传播，面宽 = 文本最大右缘
+    /// + 内距（编辑面饰 RunDecor 同口径），交接
+    /// 零跳变；顶层段落不收（满宽排版不变）。
+    var fitWidth: Bool = false
     var taskBase: Int = 0
 
     /// 解析树子树内的任务项数（先序）：List
@@ -155,7 +160,7 @@ struct MdBlockView: View {
                         size: size, weight: .bold,
                         style: style),
                     block: block, library: library,
-                    editor: editor)
+                    editor: editor, fitWidth: fitWidth)
                 if level <= 1 && baseSize == 16 {
                     // H1 下边线（#47，同编辑标题口径）。
                     Rectangle()
@@ -168,7 +173,8 @@ struct MdBlockView: View {
             MdSegsView(segs: lv["segs"] as? [Any] ?? [],
                        base: Marks.dynFont(size: baseSize),
                        block: block, library: library,
-                       editor: editor)
+                       editor: editor,
+                       fitWidth: fitWidth)
         case "Code":
             // 代码块（P1 双端对齐 2026-12-07）：Web 口径
             // pre { overflow-x: auto; white-space: pre }
@@ -179,25 +185,36 @@ struct MdBlockView: View {
             // 外层（滚动内容在 padding box 内，与 pre 的
             // 盒模型一致）。轻点仍由预览根 SpatialTap-
             // Gesture 承接回编辑态，ScrollView 只接管拖拽。
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(lv["code"] as? String ?? "")
-                    .font(.system(size: f13, design: .monospaced))
-                    .lineSpacing(7.8)
-                    .foregroundStyle(T.textMain)
-                    .fixedSize(horizontal: true,
-                               vertical: false)
-            }
-            .frame(maxWidth: .infinity,
-                   alignment: .leading)
-            .padding(.vertical, wideTop ? 10 : 12)
-            .padding(.horizontal, wideTop ? 12 : 14)
-            .background(T.codeBg,
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.block))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.block)
-                    .strokeBorder(T.borderSoft,
-                                  lineWidth: 1)
+            // 面宽随文本自适配封顶（任务24，任务21
+            // 评估矩阵尾巴）：WidthCappedLayout 同步
+            // 派生 min(最长行 + 内距, 容器宽)，短代
+            // 码面收窄、长行封顶横滚，与 Web pre
+            // fit-content + max-width 100% 同构；编
+            // 辑面 BlockTextView 同口径量宽，交接零
+            // 跳变。旧 .frame(maxWidth: .infinity)
+            // 满宽帧退役。
+            WidthCappedLayout {
+                ScrollView(.horizontal,
+                           showsIndicators: false) {
+                    Text(lv["code"] as? String ?? "")
+                        .font(.system(size: f13,
+                                      design: .monospaced))
+                        .lineSpacing(7.8)
+                        .foregroundStyle(T.textMain)
+                        .fixedSize(horizontal: true,
+                                   vertical: false)
+                }
+                .padding(.vertical, wideTop ? 10 : 12)
+                .padding(.horizontal, wideTop ? 12 : 14)
+                .background(T.codeBg,
+                            in: RoundedRectangle(
+                                cornerRadius: Radius.block))
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: Radius.block)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
             }
         case "Math":
             MdMathView(tex: lv["tex"] as? String ?? "",
@@ -218,6 +235,7 @@ struct MdBlockView: View {
                                 library: library,
                                 baseSize: 14,
                                 editor: editor,
+                                fitWidth: true,
                                 taskBase: taskBase
                                     + (lv["blocks"]
                                         as? [Any] ?? [])
@@ -232,7 +250,6 @@ struct MdBlockView: View {
             .padding(.vertical, wideTop ? 9 : 10)
             .padding(.leading, wideTop ? 15 : 17)
             .padding(.trailing, wideTop ? 12 : 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background(T.quoteBg,
                         in: RoundedRectangle(
                             cornerRadius: Radius.quote))
@@ -417,7 +434,8 @@ struct MdBlockView: View {
                                 library: library,
                                 editor: editor,
                                 done: (item["checked"]
-                                    as? Bool) == true)
+                                    as? Bool) == true,
+                                fitWidth: fitWidth)
                             ForEach(Array(
                                 (item["sub"] as? [Any] ?? [])
                                     .enumerated()),
@@ -428,6 +446,7 @@ struct MdBlockView: View {
                                     library: library,
                                     baseSize: baseSize,
                                     editor: editor,
+                                    fitWidth: fitWidth,
                                     taskBase: itemOrdinal
                                         + (isTask ? 1 : 0)
                                         + (item["sub"]
@@ -733,7 +752,6 @@ struct MdCalloutView: View {
                         .font(FontFactory.font(size: f15, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if folding != nil {
-                        Spacer()
                         Image(systemName: Icons.chevronDown)
                             .font(FontFactory.font(size: f11, weight: .bold))
                             .foregroundStyle(
@@ -742,7 +760,6 @@ struct MdCalloutView: View {
                                 isOpen ? 180 : 0))
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -754,6 +771,7 @@ struct MdCalloutView: View {
                                 library: library,
                                 baseSize: 14,
                                 editor: editor,
+                                fitWidth: true,
                                 taskBase: taskBase
                                     + blocks.prefix(idx)
                                         .reduce(0) {
@@ -766,7 +784,6 @@ struct MdCalloutView: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(T.calloutBg(style),
                     in: RoundedRectangle(
                         cornerRadius: Radius.block))
@@ -913,3 +930,42 @@ struct MdPreviewView: View {
         })
     }
 }
+
+
+/// 宽收至内容布局（任务24 代码块预览面收宽，
+/// 任务21 评估矩阵：有面块随文本自适配封顶）：
+/// 子视图以不限宽量理想尺寸，容器宽 = min(理
+/// 想宽, 提议宽)——短内容面宽 = 内容 + 内距，
+/// 超宽封顶容器、子视图（横滚承载）在封顶宽
+/// 内滚动，与 Web pre { width: fit-content;
+/// max-width: 100%; overflow-x: auto } 同构。
+/// Layout 同步派生、无量测回写通道（与 Height-
+/// CappedLayout 同为本仓 Layout 先例）。
+struct WidthCappedLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize,
+                      subviews: Subviews,
+                      cache: inout ()) -> CGSize {
+        guard let v = subviews.first
+        else { return .zero }
+        let ideal = v.sizeThatFits(.unspecified)
+        let w = min(ideal.width,
+                    proposal.width ?? ideal.width)
+        let h = v.sizeThatFits(
+            ProposedViewSize(width: w, height: nil)
+        ).height
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect,
+                       proposal: ProposedViewSize,
+                       subviews: Subviews,
+                       cache: inout ()) {
+        guard let v = subviews.first else { return }
+        v.place(at: CGPoint(x: bounds.minX,
+                            y: bounds.minY),
+                proposal: ProposedViewSize(
+                    width: bounds.width,
+                    height: bounds.height))
+    }
+}
+

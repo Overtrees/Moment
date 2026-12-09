@@ -514,7 +514,14 @@ struct BlockRow: View {
                     BlockTextView(block: block, editor: editor) {
                         editor.scheduleSave()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // 代码块编辑面随文本自适配封顶
+                    // （任务24，与预览面同口径）：不
+                    // 强制满宽帧，宽由 BlockTextView
+                    // 最长行量测回报；余型满宽不变。
+                    .frame(maxWidth: block.type
+                               == "codeBlock"
+                               ? nil : .infinity,
+                           alignment: .leading)
                     if block.type == "heading"
                         && block.level == 1 {
                         Rectangle()
@@ -571,7 +578,14 @@ struct BlockRow: View {
                         + "chars=\(block.text.count)")
                 }
             }
-            Spacer(minLength: 0)
+            // 代码块编辑面收宽（任务24）：不挂尾随
+            // Spacer 撑满行盒，面宽 = 最长行 + 内
+            // 距封顶容器（BlockTextView 量测回报），
+            // 与预览面同口径交接零跳变；余型恒满
+            // 宽行盒不变。
+            if block.type != "codeBlock" {
+                Spacer(minLength: 0)
+            }
         }
         // 左右分开给：引用文内缩对 Web blockquote
         // （左 = 左条 3 + padding 14 = 17、右 = 14，

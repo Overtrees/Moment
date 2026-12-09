@@ -6370,6 +6370,7 @@ need("RD253-15 selection-paste",
 textcoord253 = rd("MomentEditorTextCoordinator.swift")
 marks253 = rd("MomentMarks.swift")
 mdviews253 = rd("MomentMdBlockViews.swift")
+mdsegs253 = rd("MomentMdViews.swift")
 bviews253 = rd("MomentBlockViews.swift")
 decor253 = rd("MomentEditorRunDecor.swift")
 need("RD253-16 slash-focus-close",
@@ -6682,6 +6683,38 @@ need("RD253-45 md-rhythm-tune",
      and "24.8" in mdviews253 and "19.3" in mdviews253
      and "18.75" not in mdviews253
      and "b.level == 3 ? 16 : 13" in runmap253)
+# RD253-46 引用/callout 预览面收宽（任务21，
+# 用户 2026-12-09 评估矩阵：有面块随文本自适
+# 配、编辑预览同宽）：子块 fitWidth 全程传播、
+# 容器满宽帧退役、承载按最长行宽回报尺寸。
+# 负对照：Quote/Callout 容器 maxWidth infinity
+# 零残留（代码面 ScrollView 满宽不在本锁）。
+need("RD253-46 quote-callout-preview-fit",
+     mdviews253.count("fitWidth: true") >= 2
+     and "var fitWidth: Bool = false" in mdsegs253
+     and "boundingRect" in mdsegs253
+     and "fitWidth: fitWidth" in mdsegs253
+     and ".background(T.quoteBg" in mdviews253
+     and ".padding(.trailing, wideTop ? 12 : 14)\n            .frame(maxWidth: .infinity" not in mdviews253
+     and ".padding(.horizontal, 14)\n        .frame(maxWidth: .infinity" not in mdviews253)
+# RD253-47 代码块预览/编辑面收宽（任务24，任
+# 务21 评估矩阵尾巴：代码自适配封顶、面宽 =
+# 最长行封顶容器、长行横滚）：预览 Width-
+# CappedLayout 同步派生 min(理想宽, 提议宽)、
+# 编辑 BlockTextView 最长行量测回报 + 行盒去
+# Spacer/满宽帧，交接同口径。负对照：预览代
+# 码面 maxWidth infinity 满宽帧零残留。
+need("RD253-47 code-preview-edit-fit",
+     "struct WidthCappedLayout: Layout"
+     in mdviews253
+     and "WidthCappedLayout {" in mdviews253
+     and ".frame(maxWidth: .infinity,\n"
+     "                   alignment: .leading)\n"
+     "            .padding(.vertical, wideTop ? 10 : 12)"
+     not in mdviews253
+     and "longestLineWidth" in text253
+     and "block.type != \"codeBlock\""
+     in blockrow253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6689,7 +6722,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..45 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..47 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
