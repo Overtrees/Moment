@@ -7,7 +7,9 @@
 // 表标记账）在每片段内对相交段绘其面饰部分。
 // 几何逐值对表现行行盒：底面圆角 quote=Radius.
 // quote、余=Radius.block，纵向覆蓋 = 段文本上
-// 下各型别 padding（callout 含标题带）；多片
+// 下各型别 padding（callout 含标题带）；横向收
+// 至段文本最大右缘 + 右内距（用户 2026-12-09
+// 编辑框 fit-content、待办整宽不在本面）；多片
 // 段段（块内软换行）仅首/末片段圆外角、中间片
 // 段方接（描边同理只绘左右边 + 首尾横边）。
 
@@ -156,11 +158,16 @@ final class RunDecorFragment:
             case "quote":
                 drawFace(
                     rect: faceRect(
-                        union: union, isFirst: isFirst,
+                        union: union,
+                        textMaxX: segTextMaxX(
+                            lm, segRange: segRange,
+                            fallback: union.maxX),
+                        isFirst: isFirst,
                         isLast: isLast,
                         topPad: RunStyle.topPad(block),
                         bottomPad: RunStyle
                             .bottomPad(block),
+                        rightPad: 14,
                         containerW: containerW),
                     radius: Radius.quote,
                     isFirst: isFirst, isLast: isLast,
@@ -183,13 +190,18 @@ final class RunDecorFragment:
             case "callout":
                 drawFace(
                     rect: faceRect(
-                        union: union, isFirst: isFirst,
+                        union: union,
+                        textMaxX: segTextMaxX(
+                            lm, segRange: segRange,
+                            fallback: union.maxX),
+                        isFirst: isFirst,
                         isLast: isLast,
                         topPad: RunStyle.topPad(block)
                             + RunStyle
                                 .calloutTitleHeight(),
                         bottomPad: RunStyle
                             .bottomPad(block),
+                        rightPad: 14,
                         containerW: containerW),
                     radius: Radius.block,
                     isFirst: isFirst, isLast: isLast,
@@ -200,11 +212,20 @@ final class RunDecorFragment:
                     in: ctx)
             case "heading" where block.level <= 1:
                 // 标题一底线（行盒 Rectangle 同
-                // 值：段末 + 7、1px、borderSoft）。
+                // 值：段末 + 7、1px、borderSoft；宽
+                // 收至标题文本宽、左右各留 8 与 Web
+                // 编辑框内距同口径）。
                 if isLast {
                     let line = CGRect(
-                        x: dx, y: union.maxY + 7 + dy,
-                        width: containerW, height: 1)
+                        x: dx + union.minX - 8,
+                        y: union.maxY + 7 + dy,
+                        width: min(
+                            containerW,
+                            segTextMaxX(
+                                lm, segRange: segRange,
+                                fallback: union.maxX)
+                                - union.minX + 16),
+                        height: 1)
                     T.borderSoftUI.resolvedColor(
                         with: traits).setFill()
                     UIBezierPath(rect: line).fill()
@@ -219,12 +240,16 @@ final class RunDecorFragment:
     /// 消费；drawDecor 内同段顺序调用）。
     private var lastFaceRect: CGRect?
 
-    /// 段面矩形（容器坐标系）：横向满容器宽、纵
-    /// 向 = 段行并集 ± 型别 padding（首/末片段
-    /// 才外扩，中间片段贴片段帧边无缝拼接）。
+    /// 段面矩形（容器坐标系）：横向 = 段文本最大
+    /// 右缘 + 右内距（fit-content，封顶容器宽；左
+    /// 内距已含在段缩进里、面左缘恒 0）、纵向 =
+    /// 段行并集 ± 型别 padding（首/末片段才外
+    /// 扩，中间片段贴片段帧边无缝拼接）。
     private func faceRect(
-        union: CGRect, isFirst: Bool, isLast: Bool,
+        union: CGRect, textMaxX: CGFloat,
+        isFirst: Bool, isLast: Bool,
         topPad: CGFloat, bottomPad: CGFloat,
+        rightPad: CGFloat,
         containerW: CGFloat
     ) -> CGRect {
         let top = isFirst
@@ -233,9 +258,49 @@ final class RunDecorFragment:
         let bottom = isLast
             ? union.maxY + bottomPad
             : layoutFragmentFrame.maxY
-        return CGRect(x: 0, y: top,
-                      width: containerW,
-                      height: bottom - top)
+        return CGRect(
+            x: 0, y: top,
+            width: min(containerW,
+                       textMaxX + rightPad),
+            height: bottom - top)
+    }
+
+    /// 段文本最大右缘（容器坐标）：跨片段枚举段
+    /// 内全部行取 typographicBounds 右缘最大值，
+    /// 使多片段段面宽恒定不阶梯；枚举无果回落本
+    /// 片段并集右缘。
+    private func segTextMaxX(
+        _ lm: NSTextLayoutManager,
+        segRange: NSRange, fallback: CGFloat
+    ) -> CGFloat {
+        let docStart = lm.documentRange.location
+        var maxX = fallback
+        lm.enumerateTextLayoutFragments(
+            from: docStart, options: []
+        ) { frag in
+            let fs = lm.offset(
+                from: docStart,
+                to: frag.rangeInElement.location)
+            if fs >= segRange.location
+                + segRange.length {
+                return false
+            }
+            for line in frag.textLineFragments {
+                let r = NSRange(
+                    location: fs
+                        + line.characterRange.location,
+                    length: line.characterRange.length)
+                if NSIntersectionRange(r, segRange)
+                    .length > 0 {
+                    maxX = max(
+                        maxX,
+                        frag.layoutFragmentFrame.minX
+                            + line.typographicBounds.maxX)
+                }
+            }
+            return true
+        }
+        return maxX
     }
 
     /// 面绘制：填充（外角圆、内接方）+ 描边（左
