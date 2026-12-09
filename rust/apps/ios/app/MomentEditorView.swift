@@ -261,9 +261,11 @@ struct EditorView: View {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.08, execute: work)
         }
-        /// 斜杠/链接面板实测高（呈现处 onGeometryChange
-        /// 回写）：纵向锚按实测高定顶边，不用估高定中
-        /// 心（线 2 #52）；0 = 尚未量得，首帧走构成估高。
+        /// 斜杠/链接面板内容实测高（面板内 VStack
+        /// onGeometryChange 回写，任务22 改内容高口
+        /// 径与 menuPanelH 同机制）：帧高 = min(内
+        /// 容高， cap)，纵向锚按帧高定顶边；0 = 尚
+        /// 未量得，首帧走构成估高。
         @Published var slashPanelH: CGFloat = 0
         /// 斜杠面板限高（cap）回写（U2 P3 扩展）：
         /// slashLayer 以与渲染同一 maxH 公式在既有
@@ -540,8 +542,8 @@ struct EditorView: View {
                         return cmds[i].act
                     },
                     // U2 P3 扩展三值（EDT-36）：
-                    // panelH = 实测回写（内容/实高
-                    // 同值口径见探针注）、panelMaxH
+                    // panelH = 内容高实测回写（任务
+                    // 22 口径见探针注）、panelMaxH
                     // = cap 同点回写。
                     "panelH": { "\(ui.slashPanelH)" },
                     "panelMaxH": {

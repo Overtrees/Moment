@@ -187,6 +187,12 @@ struct MdBlockView: View {
                     .fixedSize(horizontal: true,
                                vertical: false)
             }
+            // 纵向定高（任务22 多设备实测）：横滚容器
+            // 纵向可压缩，双栏 HStack 有限高提议下被
+            // 压至一行、余行裁掉不可达（iPad/Duo 双
+            // 栏复现、单列无此提议故正常）；定高取内
+            // 容自然高，横滚只管横向。
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity,
                    alignment: .leading)
             .padding(.vertical, wideTop ? 10 : 12)
@@ -564,6 +570,10 @@ struct MdBlockView: View {
                 .clipShape(RoundedRectangle(
                     cornerRadius: Radius.block))
             }
+            // 纵向定高（同 Code 支任务22 口径）：表
+            // 格横滚容器在双栏有限高提议下同会被压
+            // 缩裁行，定高取内容自然高。
+            .fixedSize(horizontal: false, vertical: true)
         case "Footnotes":
             // Web 口径（#54）：字 13、--text-secondary、
             // 上边 1px 线、项距 0.2em。
