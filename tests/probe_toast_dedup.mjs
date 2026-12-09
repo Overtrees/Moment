@@ -309,6 +309,7 @@ try {
   const diagText = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
   ok('Diag 记 FAILTOAST 投递行', diagText.includes('FAILTOAST show'));
   ok('Diag 记去重命中行', diagText.includes('attach dedup hit'));
+  ok('Diag 记并发排队行（漏斗串行门决策）', diagText.includes('attach funnel queued'));
   ok('Diag 记碰撞复核不等行', diagText.includes('bytes differ'));
   const keys = await attKeys();
   L('attachment keys:', keys.join(','));
