@@ -86,6 +86,14 @@ final class RunCoordinator: NSObject,
     /// 已向 DragPressEngine 注册的成员 id 集
     /// （成员变更时差分注销）。
     var registeredDragIds: Set<String> = []
+    /// 滚动视图级手势引擎（拾起 + 三指撤销/提
+    /// 示条）是否已在本游程的祖先滚动视图上武
+    /// 装绑定：首帧布局可能早于入窗（window
+    /// nil 时 registerDragRows 早退），签名去重
+    /// 后不再重试即整页手势面静默缺席——未武
+    /// 装时 handleLayout 每拍重试注册（入窗后
+    /// 首拍即达位，武装后零扰）。
+    var gestureEnginesArmed = false
     /// 缘饰子视图池（待办勾选钮 / 提示标题行，
     /// 按块 id 持有、布局面复位）。
     var edgeButtons: [String: UIButton] = [:]

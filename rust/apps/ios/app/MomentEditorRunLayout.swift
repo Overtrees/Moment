@@ -56,6 +56,12 @@ extension RunCoordinator {
         let sig = "L\(Int(tv.bounds.width))|"
             + "\(tv.textStorage.string.hashValue)"
         if sig == laidOutSig && !segmentFrames.isEmpty {
+            // 手势引擎未武装（首帧早于入窗）时
+            // 签名命中也重试注册：入窗后首拍布
+            // 局即补武装，不等内容/宽度变化。
+            if !gestureEnginesArmed {
+                registerDragRows(tv)
+            }
             return
         }
         laidOutSig = sig
@@ -695,6 +701,21 @@ extension RunCoordinator {
             cur = c.superview
         }
         guard let sv else { return }
+        // 三指撤销/提示条同点绑定（fix_ios_
+        // three_finger_undo）：文本层原生化后文
+        // 本块全入游程行、不再经 DragPress-
+        // Anchor.attach——旧绑定点只剩非游程块
+        // 行，纯文本篇三指引擎从未创建/绑定、
+        // 手势投进虚空（用户 2026-12-09 实
+        // 报）。与拾起注册共用同一祖先滚动视
+        // 图发现点、在席编辑器同体绑定，引擎
+        // 单实例幂等（与锚点路并存不双投：识
+        // 别器恒一对、bind 同体无副作用）。
+        UndoSwipeEngine.engine(for: sv)
+            .bind(editor: ed)
+        UndoGestureBar.bar(for: sv)
+            .bind(editor: ed)
+        gestureEnginesArmed = true
         let engine = DragPressEngine.engine(for: sv)
         let current = Set(members.map { $0.id })
         for stale in registeredDragIds
@@ -809,6 +830,7 @@ extension RunCoordinator {
             }
         }
         registeredDragIds = []
+        gestureEnginesArmed = false
     }
 }
 

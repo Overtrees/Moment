@@ -321,7 +321,7 @@ echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量�
 # UR125 机制普查 + 核心表驱动：一次撤销/重做调用必须恰落一个可见步（同态条目在核心步进单点整段跳过、
 # 不在消费方打补丁）；三指手势的识别与投递在滚动视图级单主（文路不许回潮）；
 # 场景视图同步步的量法必须走键盘等价物，零残留）。负对照见fix_undo_view_sync_step7.md。
-UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXTALL" "$EVIEWALL" "$EMODELALL" "$UITESTALL" <<'PYEOF'
+UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXTALL" "$EVIEWALL" "$EMODELALL" "$UITESTALL" MomentEditorRunLayout.swift <<'PYEOF'
 import sys
 undo = open(sys.argv[1], encoding="utf-8").read()
 drag = open(sys.argv[2], encoding="utf-8").read()
@@ -329,6 +329,7 @@ etext = open(sys.argv[3], encoding="utf-8").read()
 eview = open(sys.argv[4], encoding="utf-8").read()
 emodel = open(sys.argv[5], encoding="utf-8").read()
 uitest = open(sys.argv[6], encoding="utf-8").read()
+runlayout = open(sys.argv[7], encoding="utf-8").read()
 problems = []
 def seg(text, start, end):
     i = text.find(start)
@@ -409,6 +410,25 @@ if mu.count("history.performUndo(") != 1 \
 if "undoStack.removeLast" in emodel \
         or "redoStack.removeLast" in emodel:
     problems.append("UR125-7 consumer-side stack peel residue")
+# UR125-8 游程面三指绑定（fix_ios_three_
+# finger_undo 2026-12-09）：文本块入游程后
+# 不经 DragPressAnchor，registerDragRows 须
+# 同点绑定 UndoSwipeEngine + UndoGesture-
+# Bar，且未武装时签名命中重试（首帧早于入
+# 窗不静默缺席）——任一缺失即纯文本篇三指
+# 失效回潮。
+reg = seg(runlayout, "func registerDragRows",
+          "/// 拾起四回调")
+if "UndoSwipeEngine.engine(for: sv)" not in reg \
+        or "UndoGestureBar.bar(for: sv)" not in reg \
+        or reg.count(".bind(editor: ed)") != 2 \
+        or "gestureEnginesArmed = true" not in reg:
+    problems.append("UR125-8 run-surface undo bind missing")
+hl = seg(runlayout, "func handleLayout()",
+         "laidOutSig = sig")
+if "if !gestureEnginesArmed" not in hl \
+        or "registerDragRows(tv)" not in hl:
+    problems.append("UR125-8 armed retry missing")
 if problems:
     print("UR125 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -416,7 +436,7 @@ print("UR125 OK")
 PYEOF
 )
 if [ "$UR125OUT" = "UR125 OK" ]; then
-  ok "UR125-1/2/4/5/6/7 同态跳步（核心双侧） + 手势引擎接线 + 系统面退场 + 场景委托链量法 + 漏斗单点"
+  ok "UR125-1/2/4/5/6/7/8 同态跳步（核心双侧） + 手势引擎接线（锚点+游程双面绑定/未武装重试） + 系统面退场 + 场景委托链量法 + 漏斗单点"
 else
   bad "UR125 撤销步进/手势机制漂移：$UR125OUT"
 fi
