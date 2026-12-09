@@ -274,7 +274,10 @@ final class RunDecorFragment:
         segRange: NSRange, fallback: CGFloat
     ) -> CGFloat {
         let docStart = lm.documentRange.location
-        var maxX = fallback
+        // 初值不得取 fallback（行并集右缘=容器满宽，
+        // 取之面宽恒满宽收不窄，模拟器判读实证）；
+        // 枚举无果才回落。
+        var maxX: CGFloat = 0
         lm.enumerateTextLayoutFragments(
             from: docStart, options: []
         ) { frag in
@@ -300,7 +303,7 @@ final class RunDecorFragment:
             }
             return true
         }
-        return maxX
+        return maxX > 0 ? maxX : fallback
     }
 
     /// 面绘制：填充（外角圆、内接方）+ 描边（左
