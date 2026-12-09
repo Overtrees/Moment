@@ -551,6 +551,11 @@ parts = sh.split("swift-frontend -frontend -c")
 main_prims = []
 widget_prims = []
 for b in parts[1:]:
+    # 第六合流改判：遍命令以 -o 收口，尾段脚本
+    # 提及（const-values 桩等）不入遍文件集；
+    # AppIntents const-values 抽取遍（IOS27+桩）
+    # 单独分类对账，不冒充 widget 遍。
+    b = b.split('-o "$OUT/')[0]
     files = set(re.findall(r"([A-Za-z0-9_]+\.swift)", b))
     pm = re.search(r'-primary-file "[^"]*/([A-Za-z0-9_]+\.swift)"', b)
     prim = pm.group(1) if pm else None
@@ -560,6 +565,9 @@ for b in parts[1:]:
             fail.append(
                 f"pass primary={prim} input set diff "
                 f"missing={sorted(E - files)} extra={sorted(files - E)}")
+    elif files == {"MomentIOS27.swift", "stubs.swift"}:
+        if prim != "MomentIOS27.swift":
+            fail.append(f"const pass primary={prim}")
     else:
         widget_prims.append(prim)
         if files != W:

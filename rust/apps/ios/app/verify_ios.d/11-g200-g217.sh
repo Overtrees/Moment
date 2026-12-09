@@ -1320,14 +1320,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 90),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 92),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 90，Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 92（第六合流附件文件面 +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi

@@ -858,5 +858,21 @@ enum DiagCoverage {
             decision: ["HINT skip"],
             decisionNote: "跳过双因（shown 已示过 / busy 他类在位）各落 HINT skip 行（每类每启动至多一行防刷屏）：不出提示时 Diag 直接读出是哪一因，不出第二类被吞亦有账",
             mcp: "diag:HINT; surface:editor.gestureHint"),
+            DiagCoverageEntry(
+            module: "ios27",
+            files: ["MomentIOS27.swift"],
+            surfaces: [], probes: [],
+            anchors: ["SYS27 bridge registered",
+                      "SYS27 request queued",
+                      "SYS27 intent search",
+                      "SYS27 spotlight index",
+                      "SYS27 spotlight delete",
+                      "SYS27 ai"],
+            readout: [],
+            failNote: "",
+            exempt: "", cover: "",
+            decision: ["SYS27 ai"],
+            decisionNote: "Foundation Models 不可用/失败逐因落 SYS27 ai unavailable/failed 行（机型/系统/模型三守卫），降级不静默；Spotlight 索引/删除差分逐点有行",
+            mcp: "diag:SYS27"),
     ]
 }

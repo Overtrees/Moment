@@ -10,7 +10,7 @@ else
   bad "HR69-1 行注册单点漂移或锚点制残留"
 fi
 # HR69-2 对账触发面：在位对账 + 签名变化对账 + 离场全注销三触发齐全。
-if census @f "$HOMEALL" '.onAppear { syncRowRegistry() }' P '.onChange(of: rowSyncSignature)' P \
+if census @f "$HOMEALL" '.onAppear {' P 'syncRowRegistry()' P 'consumeSystemNoteRequests()' P '.onChange(of: rowSyncSignature)' P \
    '.onDisappear { clearRowRegistry() }' P 'func clearRowRegistry()' P; then
   ok "HR69-2 对账三触发（appear/change/disappear）"
 else
@@ -988,7 +988,7 @@ echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层
 # GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处（GlassCard 与 OverlayCard 两修饰器本体），
 # 三档罩层只许经 GlassCard 的 control 三元分派消费。（取段沿革：拆分 B7 后 GlassCard/OverlayCard
 GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$TOKENS")
-if census @e GCSEG "$GCSEG" 'control ? T.glassControlTint' PF ': T.glassTint)' PF \
+if census @e GCSEG "$GCSEG" '? T.glassControlTint' PF '.glassEffect(.regular, in: shape)' PF ': T.glassTint)' PF \
    && [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ]; then
   ok "GL80-1 玻璃栈单点（Material 恰 2 处 + GlassCard 三元分派罩层）"
 else
@@ -1674,7 +1674,8 @@ if not ("var glassFace: Bool = false" in item
 face = body("GlassCompositeFace")
 gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
-        and "control ? T.glassControlTint" in face
+        and "? T.glassControlTint" in face
+        and ".glassEffect(.regular, in: shape)" in face
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):
     problems.append("SK89-1 glass composite single point")
