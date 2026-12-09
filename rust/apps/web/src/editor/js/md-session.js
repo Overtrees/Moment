@@ -64,7 +64,10 @@
     return out.replace(/\u200b/g, '');
   }
   function mdCaretLine(el) {
-    const text = (el.innerText || '').replace(/\n$/, '');
+    // 零宽光标锚不入源码坐标（同 mdTextUpto 剥除口径）：
+    // 不剥则空项/空行 body 含锚、trim 不去 U+200B，回车
+    // 空项提交与公式空行提交永不成立（合流实证）。
+    const text = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
     const lines = text.split('\n');
     let li = lines.length - 1;
     let offInLine = (lines[li] || '').length;
