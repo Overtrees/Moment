@@ -70,7 +70,7 @@ struct HomeFloatingHeader: View {
                 // 旧钮 action 逐字）。
                 HomeAvatarButton(size: 72) {
                     onResignSearch()
-                    nav.dest = .settings
+                    nav.openSettings()
                 }
                 // P-06：头像钮补无障碍标签。
                 .accessibilityLabel(
@@ -107,7 +107,7 @@ struct HomeFloatingHeader: View {
             // 感知的落点。
             Button {
                 onResignSearch()
-                nav.dest = .settings
+                nav.openSettings()
             } label: {
                 CompactTitle(text: Lang.t("app.title"))
             }

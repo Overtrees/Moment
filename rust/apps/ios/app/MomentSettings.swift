@@ -340,6 +340,14 @@ struct SettingsView: View {
     }
 
     final class SettingsNav: ObservableObject {
+        /// 子页打开单点（fix_nav_push_animation，
+        /// 与 NavState.openSettings 同因）：行点按/
+        /// 自检动作全经本点包 withAnimation，
+        /// 编程式 destination push 才有原生进入
+        /// 过渡；绑定回写 route=nil 不经本点。
+        func open(_ sub: Sub) {
+            withAnimation { route = sub }
+        }
         // 路由迁移打点（fix_settings_step4_
         // witness 改判）：SET route 行的产线
         // 在本 setter 单点——route 的全部写入
@@ -467,7 +475,7 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("settings.language"),
                                meta: LangStore.nativeName(
                                    langStore.code)) {
-                            nav.route = .language
+                            nav.open(.language)
                         }
                     }
                     .glassCard(radius: Radius.cardL)
@@ -482,7 +490,7 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("settings.backup"),
                                meta: freshnessMain,
                                warnSuffix: freshnessWarn) {
-                            nav.route = .backup
+                            nav.open(.backup)
                         }
                         rowDivider
                         // 回收页行（feat_recycle_bin）：
@@ -495,7 +503,7 @@ struct SettingsView: View {
                                meta: library.pendingDeletions
                                    .isEmpty ? nil
                                    : "\(library.pendingDeletions.count)") {
-                            nav.route = .recycle
+                            nav.open(.recycle)
                         }
                         rowDivider
                         // 权限中心（impl_permission_
@@ -505,7 +513,7 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("perm.title"),
                                meta: Lang.t(
                                    "perm.settings_sub")) {
-                            nav.route = .permissions
+                            nav.open(.permissions)
                         }
                         rowDivider
                         // 天气行移入数据组末位
@@ -527,11 +535,11 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("settings.weather"),
                                meta: Lang.t(
                                    "settings.weather_sub")) {
-                            nav.route = .weather
+                            nav.open(.weather)
                         }
                         rowDivider
                         SetRow(title: Lang.t("settings.advanced")) {
-                            nav.route = .advanced
+                            nav.open(.advanced)
                         }
                     }
                     .glassCard(radius: Radius.panel)
@@ -559,7 +567,7 @@ struct SettingsView: View {
                     SetRow(title: Lang.t("settings.gesture_quick_view"),
                            meta: Lang.t(
                                "gestures.settings_sub")) {
-                        nav.route = .gestures
+                        nav.open(.gestures)
                     }
                     .glassCard(radius: Radius.panel)
 
@@ -696,25 +704,25 @@ struct SettingsView: View {
                 instance: "-",
                 actions: [
                     "openBackup": { _ in
-                        nav.route = .backup
+                        nav.open(.backup)
                     },
                     "openRecycle": { _ in
-                        nav.route = .recycle
+                        nav.open(.recycle)
                     },
                     "openLanguage": { _ in
-                        nav.route = .language
+                        nav.open(.language)
                     },
                     "openGestures": { _ in
-                        nav.route = .gestures
+                        nav.open(.gestures)
                     },
                     "openAdvanced": { _ in
-                        nav.route = .advanced
+                        nav.open(.advanced)
                     },
                     "openWeather": { _ in
-                        nav.route = .weather
+                        nav.open(.weather)
                     },
                     "openPermissions": { _ in
-                        nav.route = .permissions
+                        nav.open(.permissions)
                     },
                     "closeRoute": { _ in
                         nav.route = nil
