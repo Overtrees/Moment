@@ -88,6 +88,7 @@
    "probe_search_cache",
    "probe_search_hits",
    "probe_attachment_failures",
+   "probe_toast_dedup",
    "probe_attach_stream",
    "probe_secondary_text_aa",
    "probe_shortcuts",
@@ -1300,6 +1301,16 @@
   {
    "name": "probe_attachment_failures",
    "file": "tests/probe_attachment_failures.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_toast_dedup",
+   "file": "tests/probe_toast_dedup.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

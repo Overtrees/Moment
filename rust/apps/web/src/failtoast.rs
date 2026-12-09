@@ -58,16 +58,22 @@ fn detail_line(detail: &str, cap: usize) -> String {
 
 fn show(kind: &'static str, message: &str, detail: &str, cap: usize) {
     let seq = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+    // 呈现文案上限（尾巴1 实测）：全局错误 message 原样
+    // 入条，2000 字错误文案把条撑到 1058px 超视口整屏
+    // 遮盖。呈现面截 160 字（i18n 失败文案远低于此、
+    // 不受影响），全文仍入 Diag 行（截 300 防巨行撑环，
+    // ERR 行同口径已有全文截断账）。
     *ITEM.write() = Some(FailItem {
         seq,
         kind,
-        message: message.to_string(),
+        message: trunc_chars(message, 160),
     });
     let det = detail_line(detail, cap);
     crate::diag::log(
         "FAILTOAST",
         &format!(
-            "show {kind} msg={message}{}",
+            "show {kind} msg={}{}",
+            trunc_chars(message, 300),
             if det.is_empty() {
                 String::new()
             } else {
