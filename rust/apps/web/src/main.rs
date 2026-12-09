@@ -571,6 +571,47 @@ struct Nav {
 }
 
 impl Nav {
+    /// 子页布局档位决策记行（fix_subpages_bigscreen_
+    /// web）：进子页（go 前进 / go_back 返回目标为子
+    /// 页）时记 tier 与令牌实值——列宽/宽列/chrome
+    /// 倍率回读 CSS 令牌单源（tokens.css），Rust 侧
+    /// 不复刻档位常数防双源漂移；tier 名仅按窗宽断
+    /// 点（700/1000，与令牌媒体查询同谓词）派生供
+    /// 读账。决策行走 log 常开（非 trace 流水）。
+    fn log_subpage_layout(page: &str) {
+        if page.is_empty() {
+            return;
+        }
+        let Some(raw) = diag::batch(
+            "(()=>{const cs=getComputedStyle(document.documentElement);\
+             return [innerWidth,innerHeight,\
+             cs.getPropertyValue('--subpage-col').trim(),\
+             cs.getPropertyValue('--subpage-col-wide').trim(),\
+             cs.getPropertyValue('--chrome-scale').trim()].join(' ');})()",
+        ) else {
+            return;
+        };
+        let mut it = raw.split_whitespace();
+        let vw: i64 = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        let vh = it.next().unwrap_or("?");
+        let col = it.next().unwrap_or("?");
+        let wide = it.next().unwrap_or("?");
+        let scale = it.next().unwrap_or("?");
+        let tier = if vw >= 1000 {
+            "desktop"
+        } else if vw >= 700 {
+            "tablet"
+        } else {
+            "phone"
+        };
+        diag::log(
+            "APP",
+            &format!(
+                "subpage layout tier={tier} page={page} vw={vw} vh={vh} col={col} wide={wide} scale={scale}"
+            ),
+        );
+    }
+
     fn next_gen(mut self) -> u32 {
         let g = self.gen.read().wrapping_add(1);
         self.gen.set(g);
@@ -809,6 +850,7 @@ impl Nav {
             );
         }
         self.page.set(target);
+        Self::log_subpage_layout(target);
     }
 
     /// 返回导航（组件页的全部 on_back 收敛于此）：与编辑
@@ -838,6 +880,7 @@ impl Nav {
             "APP",
             &format!("TRANS {cur} -> leaving gen={g}"),
         );
+        Self::log_subpage_layout(dest);
         self.arm_unload(g, false);
     }
 
@@ -4652,9 +4695,9 @@ fn ImagePage(
         });
     }
     let content_class = if closing {
-        "page-content page-slide-out img-page-content"
+        "page-content page-slide-out page-content-wide img-page-content"
     } else {
-        "page-content page-slide-in img-page-content"
+        "page-content page-slide-in page-content-wide img-page-content"
     };
     let content_class = if *zoom_anim.read() {
         format!("{content_class} zoom-anim")
@@ -4966,9 +5009,9 @@ fn DiagLogPage(
     let export_stamp = req.stamp.clone();
     let export_lines = req.lines.clone();
     let content_class = if closing {
-        "page-content page-slide-out diag-log-content"
+        "page-content page-slide-out page-content-wide diag-log-content"
     } else {
-        "page-content page-slide-in diag-log-content"
+        "page-content page-slide-in page-content-wide diag-log-content"
     };
     rsx! {
         div { class: "diag-log-page",
