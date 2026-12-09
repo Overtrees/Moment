@@ -3,6 +3,7 @@
 import { webkit, chromium } from 'playwright-core';
 import { makeChecker, zipStore, serveArg } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
+import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const engine = process.argv[3] || 'webkit';
 const { base, server } = await serveArg();
@@ -21,6 +22,7 @@ const fixtureZip = zipStore([
 ]);
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
+await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => { if (!String(e).includes('ipapi.co')) console.log('PAGEERROR', String(e).slice(0, 160)); });
 await page.goto(base, { waitUntil: 'load' });
@@ -51,42 +53,61 @@ const caretState = (tag) => page.evaluate((t) => {
     el: er ? { x: Math.round(er.x), w: Math.round(er.width), html: src.innerHTML, text: src.innerText } : null };
 }, tag);
 
-await page.click('[data-bid="hc1-label"]');
-await page.waitForTimeout(400);
-await page.keyboard.press('End');
-await page.keyboard.press('Enter');
-await page.waitForTimeout(600);
-await page.keyboard.type('/');
-await page.waitForSelector('#slash-panel .slash-row[data-act="heading1"]', { timeout: 8000 });
-await page.click('#slash-panel .slash-row[data-act="heading1"]');
-// 插入后多拍采样（落点投递全程）
-for (const ms of [50, 150, 400, 900]) {
-  await page.waitForTimeout(ms === 50 ? 50 : ms - [50, 150, 400, 900][[50, 150, 400, 900].indexOf(ms) - 1]);
-  console.log('CARET', JSON.stringify(await caretState('after-insert-' + ms)));
+
+// 三级标题逐级：/ 插入即时光标可见锚（rect 非空、行首
+// 区）→ 首字连续 → 提交渲染 → 真实 tap 渲染标题进编辑。
+// 负对照：空文本节点锚版（生产戳 5520d3f954）插入即时
+// rects=[] 三级全红——真机光标不绘（用户 2026-12-09）。
+for (const lvl of [1, 2, 3]) {
+  const els = await page.$$('.editor-body [data-bid]');
+  await els[els.length - 1].click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('End');
+  if (lvl > 1) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
+  await page.keyboard.type('/');
+  await page.waitForSelector(`#slash-panel .slash-row[data-act="heading${lvl}"]`, { timeout: 8000 });
+  await page.tap(`#slash-panel .slash-row[data-act="heading${lvl}"]`);
+  await page.waitForTimeout(600);
+  const before = await caretState(`h${lvl}-after-insert`);
+  console.log('CARET', JSON.stringify(before));
+  const bx = before.rects[0]?.x, ex = before.el?.x;
+  ok(`H${lvl} 插入即时光标有几何锚`, before.rects.length > 0 && before.rects[0].h > 10,
+    JSON.stringify(before.rects));
+  ok(`H${lvl} 插入即时光标在行首区`, bx !== undefined && ex !== undefined && bx - ex < 60,
+    `caretX=${bx} elX=${ex}`);
+  await page.keyboard.type(`标题${lvl}`);
+  await page.waitForTimeout(500);
+  const after = await caretState(`h${lvl}-after-type`);
+  console.log('CARET', JSON.stringify(after));
+  const ax = after.rects[0]?.x;
+  ok(`H${lvl} 首字后光标连续（无跳变）`, ax !== undefined && ex !== undefined && ax - ex < 120
+    && bx !== undefined && Math.abs(ax - bx) < 90, `before=${bx} after=${ax} elX=${ex}`);
+  ok(`H${lvl} 首字落入标题正文`, (after.el?.text || '').includes(`标题${lvl}`), after.el?.text);
+  // 点标签段提交转渲染
+  await page.click('[data-bid="hc1-label"]');
+  await page.waitForTimeout(600);
+  const rendered = await page.evaluate((l) => {
+    const el = [...document.querySelectorAll('.editor-body .md-hit')]
+      .find((e) => (e.innerText || '').includes(`标题${l}`));
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.x + Math.min(40, b.width / 2), y: b.y + b.height / 2 };
+  }, lvl);
+  ok(`H${lvl} 提交后渲染标题在场`, !!rendered, JSON.stringify(rendered));
+  if (rendered) { await page.touchscreen.tap(rendered.x, rendered.y); await page.waitForTimeout(600); }
+  const re = await caretState(`h${lvl}-after-tap-rendered`);
+  console.log('CARET', JSON.stringify(re));
+  ok(`H${lvl} 点渲染标题进编辑态`, (re.el?.text || '').includes(`标题${lvl}`)
+    && re.rects.length > 0, JSON.stringify(re.el) + JSON.stringify(re.rects));
 }
-await page.screenshot({ path: '/tmp/hc-after-insert.png' });
-const before = await caretState('before-type');
-await page.keyboard.type('题');
-await page.waitForTimeout(500);
-const after = await caretState('after-type');
-console.log('CARET', JSON.stringify(before));
-console.log('CARET', JSON.stringify(after));
-await page.screenshot({ path: '/tmp/hc-after-type.png' });
-const diag = await page.evaluate(() => {
-  try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]').slice(-25); } catch { return []; }
-});
-console.log('DIAG', JSON.stringify(diag, null, 1));
-// 断言（行为锁）：插入后光标锚在骨架后文本节点起点（非元素
-// 边界——边界无几何锚、真机绘行末），首字后同节点连续生长、
-// 光标 x 只前进一字宽量级（无行末→行首跳变）。负对照：
-// 修复前生产 dist 本探针红 3（anchor=DIV 边界、rects=[]）。
-const bx = before.rects[0]?.x, ax = after.rects[0]?.x, ex = before.el?.x;
-ok('插入后光标锚文本节点起点', before.anchor?.node === '#text' && before.anchor?.off === 0,
-  JSON.stringify(before.anchor));
-ok('插入后光标在行首区', bx === undefined || (ex !== undefined && bx - ex < 60), `caretX=${bx} elX=${ex}`);
-ok('首字后光标连续（无跳变）', ax !== undefined && ex !== undefined && ax - ex < 90
-  && (bx === undefined || Math.abs(ax - bx) < 60), `before=${bx} after=${ax} elX=${ex}`);
-ok('首字落入标题正文', (after.el?.text || '').includes('题'), after.el?.text);
+// 零宽锚不入落盘真值
+await page.waitForTimeout(800);
+const truth = await readTruth(page);
+const memo = truth?.memos?.find((m) => m.id === 'hc1');
+const stored = JSON.stringify(memo?.doc || []);
+ok('落盘源码无零宽锚污染', !!memo && !stored.includes('\u200b'), stored.slice(0, 200));
+ok('落盘三级标题源码齐全', [1, 2, 3].every((l) => stored.includes('#'.repeat(l) + ' 标题' + l)),
+  stored.slice(0, 300));
 await browser.close();
 if (server) server.close();
 chk.finish();
