@@ -6306,10 +6306,15 @@ blocks253 = rd("MomentEditorModelBlocks.swift")
 need("RD253-13 marked-slash-guard",
      "markedTextRange == nil" in nav253
      and "markedTextRange == nil" in runkeys253)
+# RD253-13 run-leave 改判（2026-12-09 H3 闪
+# 白条批）：物化不再由协调器直调、收口至交
+# 接单点 endEditingToPreview（无动画事务内
+# 清 editing + 物化，锁 RD253-42）；本锁改
+# 断 leave 记行 + 交接单点消费。
 need("RD253-13 run-leave-materialize",
      "EDIT md leave" in runcoord253
      and "commit-other-block" in runcoord253
-     and "materializeMdTrails()" in runcoord253)
+     and "endEditingToPreview(eid)" in runcoord253)
 need("RD253-14 skeleton-single-point",
      "applyMdSkeleton" in inline253
      and "EDIT md skeleton" in inline253
@@ -6579,6 +6584,26 @@ need("RD253-41 cjk-heavy-bold",
      and "removeAttribute(.strokeWidth" in inline253
      and ".strokeWidth" not in inline253.replace(
          "removeAttribute(.strokeWidth", ""))
+# RD253-42（原 h3flash 线 RD253-40，合流顺延）H3 完成渲染闪白条根治（2026-12-09
+# 用户实报：/ 插入标题3级点完成、渲染标题期
+# 间原处闪两行白条）：行身份恒锚块 id 无宿主
+# 前缀（run→single 交接同身份槽换宿主、不走
+# 插入/移除转场）+ 编辑→预览交接单点无动画
+# 事务（清 editing 与尾随物化同帧）+ 行转场
+# 恒 identity；负对照：旧 run-/list- 前缀键
+# 与两协调器直清 editing 形态零残留。
+runmap253 = rd("MomentEditorRunMap.swift")
+need("RD253-42 h3-flash-handoff",
+     '"run-" +' not in runmap253
+     and '"list-" + host.id' not in runmap253
+     and "return blocks.first?.id" in runmap253
+     and "func endEditingToPreview(" in modelmd253
+     and "txn.disablesAnimations = true" in modelmd253
+     and "EDIT md handoff" in modelmd253
+     and "endEditingToPreview(eid)" in runcoord253
+     and "endEditingToPreview(" in textcoord253
+     and "editingBlockId = nil" not in runcoord253
+     and ".transition(.identity)" in content253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6586,7 +6611,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..41 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..42 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

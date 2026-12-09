@@ -94,7 +94,7 @@
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（226 份）
+### fix_* — 修复线（227 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -211,6 +211,7 @@
 - `fix_imgtextcard_fill_corners.md` — 图文卡满宽 + 图区收口（fix_imgtextcard_fill_corners，2026-11-28）
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
+- `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
 - `fix_l1_final_reds_20261208.md` — deploy 档 6 红修复（2026-12-08）

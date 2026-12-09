@@ -330,8 +330,7 @@ extension EditorModel {
                 .resignFirstResponder),
             to: nil, from: nil, for: nil)
         if editingBlockId == block.id {
-            editingBlockId = nil
-            materializeMdTrails()
+            endEditingToPreview(block.id)
         }
         scheduleSave()
     }
@@ -926,11 +925,39 @@ extension EditorModel {
             && mdIsBlockPreview(text: b.text)
     }
 
+    /// 编辑→预览同拍交接单点（fix_ios_h3_
+    /// flash）：清 editing（分型 run→single、
+    /// 宿主换 BlockRow 预览）与尾随空段物化
+    /// 必须在同一无动画事务内完成——辞焦引
+    /// 发的键盘收起动画事务若被行插入/移除
+    /// 继承，标题行与尾随行两行淡入闪白条；
+    /// disablesAnimations 使交接恒同帧落定、
+    /// 无中间空白/淡入帧。两协调器失焦链与
+    /// commitMdEdit 兜底三路同调本点，决策
+    /// 记行（锚块/尾随增量）供 Diag 对账：
+    /// handoff 行在而 branch preview 不至 =
+    /// 行重评断，trails 增量与物化行互证。
+    func endEditingToPreview(_ blockId: String) {
+        var trails = 0
+        var txn = Transaction()
+        txn.disablesAnimations = true
+        withTransaction(txn) {
+            editingBlockId = nil
+            trails = materializeMdTrails()
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md handoff \(blockId) "
+            + "key=\(blockId) anim=off "
+            + "trails=+\(trails)")
+    }
+
     /// 尾随空段物化（Web materialize_trails 口径）：块级
     /// 预览段（列表段除外）之后接文末/原子块/列表段/另
     /// 一预览段时，补一真实空段落（会落盘）；编辑中块
     /// 跳过、失焦时再补。重复调用幂等。
-    func materializeMdTrails() {
+    /// 返回本次物化增量（交接记行对账用）。
+    @discardableResult
+    func materializeMdTrails() -> Int {
         var inserted = 0
         var i = 0
         while i < blocks.count {
@@ -972,6 +999,7 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT md trails materialized +\(inserted)")
         }
+        return inserted
     }
 
     /// 双栏开关（Web toggle_twopane 口径）：翻转模式、

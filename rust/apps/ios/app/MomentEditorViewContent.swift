@@ -32,6 +32,11 @@ extension EditorView {
                         .enumerated()), id: \.element.key) {
                     _, unit in
                     rowView(unit)
+                        // 行插入/移除恒无转场：编辑→
+                        // 预览交接与尾随行物化同帧落
+                        // 定，不继承键盘动画淡入
+                        // （fix_ios_h3_flash）。
+                        .transition(.identity)
                         .id(unit.key)
                         // 首块可见量测记点（量测口径
                         // 统一批）：首达行 onAppear 记
@@ -429,6 +434,7 @@ extension EditorView {
                 // 判据收口 RunFormation.Unit.textual-
                 // Clamp（游程恒文本、列表不钳）。
                 rowView(unit)
+                    .transition(.identity)
                     // 首块可见量测记点（与单列路同点，
                     // 量测口径统一批）。
                     .onAppear {
