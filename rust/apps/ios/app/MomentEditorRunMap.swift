@@ -148,12 +148,15 @@ struct RunMap {
 enum RunStyle {
 
     /// 型别上附加（现行行盒 padding.top）：标题
-    /// 24/20/18、引用 10、提示 12、余 0。
+    /// 25/19/16/13（+段间 gap 6 = 净顶距 31/25/22/19，
+    /// 与 Web 标题 margin-top 1.1em 折值同档，节奏调
+    /// 优 2026-12-09）、引用 10、提示 12、余 0。
     static func topPad(_ b: BlockState) -> CGFloat {
         switch b.type {
         case "heading":
-            return b.level <= 1 ? 24
-                : b.level == 2 ? 20 : 18
+            return b.level <= 1 ? 25
+                : b.level == 2 ? 19
+                : b.level == 3 ? 16 : 13
         case "quote": return 10
         case "callout": return 12
         default: return 0

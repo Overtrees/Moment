@@ -6661,6 +6661,18 @@ need("RD253-44 todo-geometry-single-source",
      and "TodoGeom.gap" in mdviews253
      and "TodoGeom.leading" in mdviews253
      and "-(TodoGeom.slot" in mdviews253)
+# RD253-45 MD 节奏调优（2026-12-09 用户裁定双端
+# 按交互/UIUX 调优）：MD 预览子块 spacing 与游
+# 程段间 gap 同源 6（编辑↔渲染零跳变），标题净
+# 顶距与 Web margin-top 1.1em 同档（预览补差
+# 24.8/19.3/16/12.7、游程 topPad 25/19/16/13），
+# 列表项距 2 与列表游程同源。负对照：旧 spacing
+# 10 与旧补差 25/18.75 零残留。
+need("RD253-45 md-rhythm-tune",
+     "spacing: 6) {\n            if raws.isEmpty" in mdviews253
+     and "24.8" in mdviews253 and "19.3" in mdviews253
+     and "18.75" not in mdviews253
+     and "b.level == 3 ? 16 : 13" in runmap253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6668,7 +6680,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..44 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..45 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
