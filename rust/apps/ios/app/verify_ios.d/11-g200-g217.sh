@@ -6929,6 +6929,27 @@ need("NAV264-2 deny-faces",
 # NAV264-3 三安装点重申：宿主 attach + 编辑承载
 # + 图片承载 viewWillAppear 各一。
 settings = rd("MomentSettings.swift")
+# NAV264-4 进入过渡（fix_nav_push_animation）：
+# 编程式 destination 写不包 withAnimation 时
+# SwiftUI 恒 animated=0 push（NAVTRANS willShow
+# 实证）、子页进入无过渡而 dismiss 返回有。四
+# 导航模型打开单点各包 withAnimation，入口直写
+# 路由值零残留（绑定回写 nil/$0 不在此列）。
+home = rd("MomentHome.swift") + rd("MomentHomeHeader.swift")
+adv = rd("MomentSettingsAdvanced.swift")
+diag = rd("MomentDiagView.swift")
+import re as _re
+need("NAV264-4 push-animation",
+     "withAnimation { dest = .settings }" in home
+     and "withAnimation { route = sub }" in settings
+     and "withAnimation { route = sub }" in adv
+     and "withAnimation { route = r }" in diag
+     and not _re.search(r"nav\.dest = \.", home)
+     and not _re.search(r"nav\.route = \.", settings + adv)
+     and not _re.search(r"ui\.route = \.", diag)
+     and "NAVTRANS willShow" in gate
+     and "delegate restored" in gate
+     and "nav.delegate = self" in gate)
 need("NAV264-3 install-sites",
      host.count("NavSwipeBackGate.install") >= 2
      and trans.count("NavSwipeBackGate.install") >= 2
@@ -6940,7 +6961,7 @@ print("NAV264 OK")
 PYEOF
 )
 if [ "$NAV264OUT" = "NAV264 OK" ]; then
-  ok "NAV264-1..3 系统原生右滑返回（裁决门接管 / 根页与转场否决 / 三安装点重申）"
+  ok "NAV264-1..4 系统原生右滑返回+进入过渡（裁决门接管 / 根页与转场否决 / 三安装点重申 / 打开单点包动画）"
 else
   bad "NAV264 右滑返回机制漂移：$NAV264OUT"
 fi

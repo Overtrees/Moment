@@ -31,6 +31,11 @@ struct AdvancedView: View {
         BridgeCoordinator.shared
 
     final class AdvancedNav: ObservableObject {
+        /// 子页打开单点（fix_nav_push_animation，
+        /// 与根 SettingsNav.open 同因同式）。
+        func open(_ sub: Sub) {
+            withAnimation { route = sub }
+        }
         // 路由迁移打点（与根 SettingsNav 同式）：
         // didSet 写时落行、id 真变才记（行点按/
         // 自检锚动作/系统 dismiss 经目的地绑定
@@ -71,7 +76,7 @@ struct AdvancedView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(spacing: 0) {
                         SetRow(title: Lang.t("settings.diag")) {
-                            nav.route = .diag
+                            nav.open(.diag)
                         }
                         rowDivider
                         // MCP 桥行（M1）：meta = 当前
@@ -79,7 +84,7 @@ struct AdvancedView: View {
                         SetRow(title: Lang.t("settings.bridge"),
                                meta: Lang.t(
                                    bridge.linkStateKey)) {
-                            nav.route = .bridge
+                            nav.open(.bridge)
                         }
                     }
                     .glassCard(radius: Radius.panel)
@@ -117,10 +122,10 @@ struct AdvancedView: View {
                 instance: "-",
                 actions: [
                     "openDiag": { _ in
-                        nav.route = .diag
+                        nav.open(.diag)
                     },
                     "openBridge": { _ in
-                        nav.route = .bridge
+                        nav.open(.bridge)
                     },
                     "dismiss": { _ in dismiss() },
                 ],

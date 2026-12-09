@@ -248,6 +248,17 @@ struct ListView: View {
 
     final class NavState: ObservableObject {
         @Published var dest: Dest?
+        /// 设置页打开单点（fix_nav_push_animation）：
+        /// 编程式 navigationDestination 写不包
+        /// withAnimation 时 SwiftUI 恒以 animated=0
+        /// push（NAVTRANS willShow 实证）、进入无
+        /// 过渡；返回 dismiss 走 UIKit pop 故有动
+        /// 画。全部打开写经本点包系统默认动画，
+        /// 与编辑器 UIKit push 口径一致；绑定回写
+        /// （pop 后 dest=nil）不经本点。
+        func openSettings() {
+            withAnimation { dest = .settings }
+        }
         /// 编辑器转场宿主（0.9.50 呈现重构）：新建/打
         /// 开/关联打开三路呈现都经它以 UIKit push 承
         /// 载（见 MomentEditorTransition.swift）；导航
@@ -725,7 +736,7 @@ struct ListView: View {
                         },
                         "tapAvatar": { _ in
                             resignSearch()
-                            nav.dest = .settings
+                            nav.openSettings()
                         },
                         "closeDest": { _ in
                             nav.dest = nil

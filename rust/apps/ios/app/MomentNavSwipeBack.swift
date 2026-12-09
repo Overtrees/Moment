@@ -49,21 +49,29 @@ final class NavSwipeBackGate: NSObject,
     private weak var edgePan: UIPanGestureRecognizer?
     private var percent: UIPercentDrivenInteractiveTransition?
 
-    /// 安装/重申（幂等）：接管导航 delegate（原
-    /// delegate 存作转发目标）、停用失效的系统
-    /// pop 识别器防双演、左缘识别器挂导航视图。
+    /// 安装/重申（幂等）：只登记导航与原 delegate、
+    /// 停用失效的系统 pop 识别器防双演、左缘识别
+    /// 器挂导航视图。delegate 不常驻接管——常驻
+    /// 接管实证杀死 SwiftUI destination 的进入过
+    /// 渡（fix_nav_push_animation：接管时 push
+    /// willShow animated=0、停用接管连拍抓到滑入
+    /// 中间帧；转发 animationControllerFor/will-
+    /// Show 亦不恢复，协调器认 delegate 身份）。
+    /// 本门只在右滑 pop 期间临时接管（began 换
+    /// 入、didShow 归还），push 全程归 SwiftUI。
     static func install(on nav: UINavigationController) {
         let gate = shared
         gate.nav = nav
         if nav.delegate !== gate {
+            if gate.origDelegate !== nav.delegate {
+                DiagLog.shared.log(.info,
+                    "NAVSWIPE install prev="
+                    + (nav.delegate.map {
+                        String(describing: type(of: $0))
+                    } ?? "nil")
+                    + " stack=\(nav.viewControllers.count)")
+            }
             gate.origDelegate = nav.delegate
-            nav.delegate = gate
-            DiagLog.shared.log(.info,
-                "NAVSWIPE install prev="
-                + (gate.origDelegate.map {
-                    String(describing: type(of: $0))
-                } ?? "nil")
-                + " stack=\(nav.viewControllers.count)")
         }
         nav.interactivePopGestureRecognizer?.isEnabled = false
         // 挂 window 层：导航视图层识别器实证收不到
@@ -101,11 +109,16 @@ final class NavSwipeBackGate: NSObject,
         switch gr.state {
         case .began:
             percent = UIPercentDrivenInteractiveTransition()
-            // 开始瞬间重申导航 delegate：SwiftUI 可能
-            // 已在 push 更新中重置，percent 交互控制
-            // 器无人查询则 pop 不可取消（小拖也整退
-            // 实证）。重申后再 pop，交互必经本门。
+            // 开始瞬间临时接管导航 delegate（pop 落
+            // 定 didShow 归还）：percent 交互控制器
+            // 须经本门查询，pop 才可跟手取消（小拖
+            // 也整退实证）；常驻接管杀 push 进入过
+            // 渡，见 install 注。
             Self.install(on: nav)
+            if nav.delegate !== self {
+                origDelegate = nav.delegate
+                nav.delegate = self
+            }
             DiagLog.shared.log(.info,
                 "NAVSWIPE begin stack="
                 + "\(nav.viewControllers.count)")
@@ -231,16 +244,38 @@ final class NavSwipeBackGate: NSObject,
         if percent != nil, operation == .pop {
             return NavSwipePopAnimator()
         }
-        return origDelegate?.navigationController?(
+        let animator = origDelegate?.navigationController?(
             navigationController,
             animationControllerFor: operation,
             from: fromVC, to: toVC)
+        DiagLog.shared.log(.info,
+            "NAVTRANS animator op="
+            + "\(operation.rawValue)"
+            + " orig="
+            + (origDelegate.map {
+                String(describing: type(of: $0))
+            } ?? "nil")
+            + " ret="
+            + (animator.map {
+                String(describing: type(of: $0))
+            } ?? "nil")
+            + " stack="
+            + "\(navigationController.viewControllers.count)")
+        return animator
     }
 
     func navigationController(
         _ navigationController: UINavigationController,
         willShow viewController: UIViewController,
         animated: Bool) {
+        DiagLog.shared.log(.info,
+            "NAVTRANS willShow animated=\(animated ? 1 : 0)"
+            + " to="
+            + String(describing: type(of: viewController))
+            + " stack="
+            + "\(navigationController.viewControllers.count)"
+            + " coord="
+            + "\(navigationController.transitionCoordinator != nil ? 1 : 0)")
         origDelegate?.navigationController?(
             navigationController,
             willShow: viewController, animated: animated)
@@ -253,6 +288,16 @@ final class NavSwipeBackGate: NSObject,
         origDelegate?.navigationController?(
             navigationController,
             didShow: viewController, animated: animated)
+        // pop 落定（finish/cancel 同路）归还
+        // delegate 给 SwiftUI 协调器，后续 push
+        // 进入过渡不受本门影响。
+        if percent == nil,
+           navigationController.delegate === self {
+            navigationController.delegate = origDelegate
+            DiagLog.shared.log(.info,
+                "NAVSWIPE delegate restored stack="
+                + "\(navigationController.viewControllers.count)")
+        }
     }
 
     override func responds(to aSelector: Selector!) -> Bool {

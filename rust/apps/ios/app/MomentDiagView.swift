@@ -61,6 +61,11 @@ struct DiagView: View {
         @Published var traceOn =
             DiagLog.shared.traceEnabled
         @Published var route: Route?
+        /// 日志页打开单点（fix_nav_push_animation，
+        /// 与 SettingsNav.open 同因同式）。
+        func open(_ r: Route) {
+            withAnimation { route = r }
+        }
         @Published var shareURL: URL?
         // 呈现快照（fix_diag_page_perf）：初值 =
         // 构造时刻单例现值，之后只经 refreshSnap
@@ -235,7 +240,7 @@ struct DiagView: View {
                     // 11px 等宽行高 1.55；全量行卡内可滚
                     // （高上限约 52vh），整卡进视窗页。
                     Button {
-                        ui.route = .today
+                        ui.open(.today)
                     } label: {
                         ScrollView {
                             // 行距合成（M6）：Web .diag-body
@@ -370,7 +375,7 @@ struct DiagView: View {
                                 .enumerated()), id: \.offset) {
                                 idx, arch in
                                 Button {
-                                    ui.route = .archive(idx)
+                                    ui.open(.archive(idx))
                                 } label: {
                                     HStack {
                                         Text(arch.stamp)
@@ -531,7 +536,7 @@ struct DiagView: View {
                         refreshSnap()
                     },
                     "openToday": { _ in
-                        ui.route = .today
+                        ui.open(.today)
                     },
                     "closeRoute": { _ in
                         ui.route = nil
