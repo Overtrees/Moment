@@ -5672,6 +5672,19 @@ need("RD251-1 resolve-before-reload",
                         _pm)
          < runlayout.find("parent.reloadRun(tv)",
                           _pm))
+# RD251-1b tv.font 赋值序（2026-12-09 实证：
+# attributedText 在位时设 tv.font 覆写整串字
+# 体——标题首段游程全段标题字号、常规首段粗
+# 体被抹）：reloadRun 内 font 先于 attributed-
+# Text、epoch 支零 tv.font 赋值。
+_rv = runview.find("func reloadRun(")
+need("RD251-1b font-before-attributed",
+     _rv >= 0
+     and runview.find("tv.font =", _rv)
+         < runview.find("tv.attributedText = joined",
+                        _rv))
+need("RD251-1b font-assign-single",
+     runview.count("tv.font =") == 1)
 need("RD251-1 slices-single-point",
      "static func listSlices(" in runmap
      and "RunFormation.listSlices(" in runrow

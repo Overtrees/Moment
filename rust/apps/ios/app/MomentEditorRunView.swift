@@ -181,13 +181,21 @@ struct RunTextView: UIViewRepresentable {
                     ]))
             }
         }
+        // tv.font/textColor 必须先于 attributedText
+        // 赋值：UIKit 在 attributedText 在位时设
+        // font 会把该字体覆写整串（2026-12-09 实
+        // 证：标题首段游程全段变标题字号、常规首
+        // 段游程粗体标记被抹——种子指南/音乐篇大
+        // 字与粗体无效同根）。整串字体真值只认
+        // InlineDerive 逐段派生。
+        if let first = members.first {
+            tv.font = Marks.baseFont(for: first)
+            tv.textColor = BlockTextView.baseColorUI(
+                for: first)
+        }
         tv.attributedText = joined
         coord?.runMap = RunMap.build(blocks: members)
         if let first = members.first {
-            let baseColor = BlockTextView.baseColorUI(
-                for: first)
-            tv.font = Marks.baseFont(for: first)
-            tv.textColor = baseColor
             // 并集：持焦重建按光标段刷新（标记
             // 继承在刷新单点内），非持焦回首段
             // 基准（落焦选区回调接管）。
@@ -283,8 +291,11 @@ struct RunTextView: UIViewRepresentable {
                 tv.selectedRange.location),
                let seg = coord.runMap.segment(
                    forBlockId: caret.block.id) {
-                tv.font = Marks.baseFont(
-                    for: caret.block)
+                // 不设 tv.font：attributedText 在位
+                // 时赋值覆写整串字体（见 reloadRun
+                // 注）；新档基准经 typingAttributes
+                // 达键入面、整串重建走 pendingFont-
+                // Refresh 失焦补刷。
                 coord.refreshTypingAttributes(
                     tv, for: caret.block,
                     reason: "epoch")
