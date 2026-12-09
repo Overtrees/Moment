@@ -596,21 +596,7 @@ pub(super) fn MenuLayer(
                 // 120ms 聚焦并打印，不用固定延时赌图片加载。
                 // 回传 wrote：收集期间用户把空白页签关掉时写入
                 // 目标已消失，要提示而不是静默无声。
-                let js = format!(
-                    "const w = window.__mnPrintWin; \
-                     let wrote = 0; \
-                     if (w && !w.closed) {{ \
-                       w.document.open(); \
-                       w.document.write({}); \
-                       w.document.close(); \
-                       wrote = 1; \
-                       const imgs = Array.prototype.slice.call(w.document.images || []); \
-                       Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))) \
-                         .then(() => setTimeout(() => {{ if (!w.closed) {{ w.focus(); w.print(); }} }}, 120)); \
-                     }} \
-                     dioxus.send(wrote);",
-                    serde_json::to_string(&html).unwrap_or_default()
-                );
+                let js = super::export::print_onepage_js(&serde_json::to_string(&html).unwrap_or_default());
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {

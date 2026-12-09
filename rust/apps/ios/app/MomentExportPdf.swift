@@ -118,43 +118,45 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     /// 生成余量，用户面导出亦不至久等。
     private static let settleMaxTicks = 56
 
-    /// 生产入口（阶段二换核）：自绘优先、失败
-    /// 回落 html 打印链。路由决策单点记行——
-    /// route=draw reason=ok / route=fallback
-    /// reason=draw-failed（失败本体见自绘侧
-    /// PDF draw failed 原因行，两行对账读断点）。
+    /// 生产入口（2026-12-09 改判）：html 打印
+    /// 单长页优先——与 HTML 导出同一份文档
+    /// （ExportHtml.document，含标题胶囊/副行/
+    /// 头像/返回/更多/背景/卡片全 chrome），
+    /// PDF 与 HTML 1:1 由构造保证、整篇合成
+    /// 一页不分页切割；自绘链降为失败回落
+    /// （保留不删，用户 2026-12-07 裁定）。
+    /// 此前自绘优先为平行重实现：Letter 分页
+    /// + 胶囊几何未随 scaleK 缩放等逐项漂移，
+    /// 用户实报胶囊副行/音乐卡异常。路由记行
+    /// route=print / route=fallback-draw。
     func make(ctx: ExportContext, fileName: String,
               completion: @escaping (URL?) -> Void) {
-        let maker = PdfDrawMaker()
-        drawMaker = maker
-        maker.make(ctx: ctx, fileName: fileName) {
-            [weak self] url in
-            guard let self else {
+        make(html: ExportHtml.document(ctx: ctx),
+             fileName: fileName) { [weak self] url in
+            if let url {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=print reason=ok")
                 completion(url)
                 return
             }
-            self.drawMaker = nil
-            if let url {
-                DiagLog.shared.log(.info,
-                    "EXPORT pdf route=draw reason=ok")
-                completion(url)
-            } else {
-                DiagLog.shared.log(.info,
-                    "EXPORT pdf route=fallback"
-                        + " reason=draw-failed")
-                self.make(
-                    html: ExportHtml.document(ctx: ctx),
-                    fileName: fileName,
-                    completion: completion)
+            DiagLog.shared.log(.info,
+                "EXPORT pdf route=fallback-draw"
+                    + " reason=print-failed")
+            guard let self else { completion(nil); return }
+            let maker = PdfDrawMaker()
+            self.drawMaker = maker
+            maker.make(ctx: ctx, fileName: fileName) {
+                [weak self] url2 in
+                self?.drawMaker = nil
+                completion(url2)
             }
         }
     }
 
-    /// 合并生产入口（多选「合并为一份」PDF）：
-    /// PdfDrawMaker.makeMerged 自绘优先（逐篇起
-    /// 新页、各带本篇页眉/底色/背景），失败整
-    /// 单回落 mergedDocument 打印链，不产半成
-    /// 品。单篇退化走 make(ctx:)。
+    /// 合并生产入口：同改判——mergedDocument
+    /// 打印单长页优先（逐篇顺序堆叠、各带页
+    /// 眉/底色/背景，page-break 中和见
+    /// make(html:)），失败整单回落自绘合并。
     func makeMerged(ctxs: [ExportContext],
                     fileName: String,
                     completion: @escaping (URL?) -> Void) {
@@ -170,31 +172,28 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                  completion: completion)
             return
         }
-        let maker = PdfDrawMaker()
-        drawMaker = maker
-        maker.makeMerged(ctxs: ctxs,
-                         fileName: fileName) {
-            [weak self] url in
-            guard let self else {
+        make(html: ExportHtml.mergedDocument(
+                ctxs: ctxs, pageBreaks: true),
+             fileName: fileName) { [weak self] url in
+            if let url {
+                DiagLog.shared.log(.info,
+                    "EXPORT pdf route=print reason=ok"
+                        + " docs=\(ctxs.count)")
                 completion(url)
                 return
             }
-            self.drawMaker = nil
-            if let url {
-                DiagLog.shared.log(.info,
-                    "EXPORT pdf route=draw reason=ok"
-                        + " docs=\(ctxs.count)")
-                completion(url)
-            } else {
-                DiagLog.shared.log(.info,
-                    "EXPORT pdf route=fallback"
-                        + " reason=draw-failed"
-                        + " docs=\(ctxs.count)")
-                self.make(
-                    html: ExportHtml.mergedDocument(
-                        ctxs: ctxs, pageBreaks: true),
-                    fileName: fileName,
-                    completion: completion)
+            DiagLog.shared.log(.info,
+                "EXPORT pdf route=fallback-draw"
+                    + " reason=print-failed"
+                    + " docs=\(ctxs.count)")
+            guard let self else { completion(nil); return }
+            let maker = PdfDrawMaker()
+            self.drawMaker = maker
+            maker.makeMerged(ctxs: ctxs,
+                             fileName: fileName) {
+                [weak self] url2 in
+                self?.drawMaker = nil
+                completion(url2)
             }
         }
     }
@@ -365,9 +364,16 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             if pages <= 0 {
                 failReason = "zero pages"
             } else {
+                // 页高上限 14000pt（PDF 兼容上限
+                // 14400 安全值）：超长篇等比压缩
+                // 绘入一页，矢量不糊、物理字号
+                // 按比缩小；Diag size 行留原高。
+                let totalH = pageH * CGFloat(pages)
+                let outH = min(totalH, 14000)
+                let sliceH = outH / CGFloat(pages)
                 let outRect = CGRect(
                     x: 0, y: 0, width: pageW,
-                    height: pageH * CGFloat(pages))
+                    height: outH)
                 let buf = NSMutableData()
                 UIGraphicsBeginPDFContextToData(
                     buf, outRect, nil)
@@ -376,8 +382,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                 UIGraphicsBeginPDFPageWithInfo(outRect, nil)
                 for i in 0..<pages {
                     renderer.drawPage(at: i, in: CGRect(
-                        x: 0, y: pageH * CGFloat(i),
-                        width: pageW, height: pageH))
+                        x: 0, y: sliceH * CGFloat(i),
+                        width: pageW, height: sliceH))
                 }
                 UIGraphicsEndPDFContext()
                 data = buf

@@ -1940,21 +1940,7 @@ pub(crate) fn multi_export_go(
                     diag::log("APP", "multi export pdf blocked by popup blocker");
                     return;
                 }
-                let js = format!(
-                    "const w = window.__mnPrintWin; \
-                     let wrote = 0; \
-                     if (w && !w.closed) {{ \
-                       w.document.open(); \
-                       w.document.write({}); \
-                       w.document.close(); \
-                       wrote = 1; \
-                       const imgs = Array.prototype.slice.call(w.document.images || []); \
-                       Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))) \
-                         .then(() => setTimeout(() => {{ if (!w.closed) {{ w.focus(); w.print(); }} }}, 120)); \
-                     }} \
-                     dioxus.send(wrote);",
-                    serde_json::to_string(&html).unwrap_or_default()
-                );
+                let js = ex::print_onepage_js(&serde_json::to_string(&html).unwrap_or_default());
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
