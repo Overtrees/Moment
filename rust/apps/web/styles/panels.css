@@ -130,9 +130,9 @@
     color: var(--text-main);
     border: 1px solid var(--glass-control-border);
     border-radius: var(--radius-999);
-    height: 44px;
-    padding: 0 18px;
-    font-size: 0.875rem;
+    height: calc(44px * var(--chrome-scale));
+    padding: 0 calc(18px * var(--chrome-scale));
+    font-size: calc(0.875rem * var(--chrome-scale));
     font-weight: var(--font-weight-bold);
     cursor: pointer;
     backdrop-filter: var(--glass-control-filter);
@@ -177,7 +177,7 @@
    同口径，用户机（安全区 59）内容顶 140。原裸值
    126px 的间隙随安全区漂移（用户机仅 14）就此退役。
    量测全表见 docs/reports/fix_web_frame_top_inset.md。 */
-.page-content { padding: calc(env(safe-area-inset-top) + 81px) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }
+.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }
 /* 图片页（2026-11-24 由浮层改独立页面）：根层 flex 列
    定高（页头 PageHead 为 fixed 浮动件、不占流内高
    度），内容区 flex:1 + min-height:0 撑满页头以下的
@@ -209,7 +209,7 @@
    势连续缩放/拖移期间无此类、无过渡不滞后）。 */
 .img-page-content.zoom-anim .img-page-img { transition: transform 0.25s ease; }
 .page-gap { height: 12px; }
-.seg-btn { height: 32px; min-width: 40px; padding: 0 12px; border-radius: var(--radius-16); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--text-main); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; line-height: 1; position: relative; }
+.seg-btn { height: calc(32px * var(--chrome-scale)); min-width: calc(40px * var(--chrome-scale)); padding: 0 calc(12px * var(--chrome-scale)); font-size: calc(0.875rem * var(--chrome-scale)); border-radius: var(--radius-16); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--text-main); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; line-height: 1; position: relative; }
 /* 点击域补齐（批 12 P-U5）：视觉 32px 高不变，命中区经
    ::after 上下各外扩 6px 至 44px（横向不扩，相邻钮不串扰；
    与 .todo-checkbox 的 44 命中/22 视觉同口径）。 */
@@ -270,7 +270,7 @@
 .merge-conflict-item { font-size: var(--font-12); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .merge-conflict-extra { font-size: var(--font-12); color: var(--text-secondary); }
 .backup-modal-actions { display: flex; flex-direction: column; gap: 10px; }
-.backup-modal-actions .backup-btn { width: 100%; height: 44px; }
+.backup-modal-actions .backup-btn { width: 100%; height: calc(44px * var(--chrome-scale)); }
 /* 定删主钮（回收页批量定删确认）：danger 实色白字——
    与原生 C6 主钮同义；既有 .backup-btn.danger 是浅色
    变体（他处在用），实色形态独立一类、不改浅色口径。 */
@@ -292,7 +292,7 @@
    none，后两值 .page-title.compact 本已同值）。 */
 .advanced-page { background: var(--primary-bg); min-height: 100vh; }
 .advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
-.recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: 46px; padding: 0 16px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 /* 概要卡（2026-12-07 用户裁定形态）：容量行/分隔线/
@@ -321,7 +321,7 @@
    本体承接；左右与页头钮镜像（横距 16、底距 7），胶
    囊横内距 18/纵内距 12、字 14 粗体，不写死宽高。 */
 .recycle-actions { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 7px); z-index: 3001; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; box-sizing: border-box; }
-.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: 12px 18px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-action-btn.restore { color: var(--color-accent); }
 .recycle-action-btn.purge { color: var(--color-danger); }
 .recycle-action-btn[disabled] { color: var(--text-secondary); cursor: default; }

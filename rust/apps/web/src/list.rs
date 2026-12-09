@@ -1424,12 +1424,12 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Elemen
                 key: "{remount_gen}",
                 src: "{src}",
                 alt: "",
-                style: "width:{size}px;height:{size}px;border-radius:var(--radius-circle);display:block;object-fit:cover;",
+                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));border-radius:var(--radius-circle);display:block;object-fit:cover;",
             }
         } else {
             div {
                 key: "{remount_gen}",
-                style: "width:{size}px;height:{size}px;backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;",
+                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;",
                 span { dangerous_inner_html: "{icons::dino_markup(size - 8, 10)}" }
             }
         }
