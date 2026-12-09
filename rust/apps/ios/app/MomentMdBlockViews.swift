@@ -856,12 +856,15 @@ struct MdPreviewView: View {
 
     /// 顶层子块帧账（预览坐标系）：点按分工的
     /// 几何单点——整盒高 boxH 与各子帧 maxY
-    /// （内容底缘）。判据自 2026-12-07 起与 Web 统一为
-    /// 「过半即下」（fix_md_below_mid_parity）：落点超过
-    /// 盒高一半 → below 路（下方一行行首）、否则回编辑态。
-    /// 旧口径为「超过内容底缘」（盒内尾部空白带才跳），
-    /// 与 Web 的 .md-hit 过半判相反，同一手势两端口径
-    /// 不一致（点块下半：Web 跳下一行、iOS 进编辑态）。
+    /// （内容底缘）。判据（任务28 改判，用户真机
+    /// 「标题预览态很难点进编辑」）：落点在内容
+    /// 底缘内（含字形下半）→ 回编辑态；超过内
+    /// 容底缘的尾部空白带 → below 路。旧「过半
+    /// 即下」口径（2026-12-07 双端统一）下单行
+    /// 标题盒高约 42pt、半界 21pt 落在字形中
+    /// 部，自然点按恒过半跳下方行首，进编辑只
+    /// 剩上半窄带。下方落点仍由尾部空白带与行
+    /// 间 gap 热区承接，不丢 below 路。
     @StateObject private var frameStore =
         FrameStore()
 
@@ -931,20 +934,26 @@ struct MdPreviewView: View {
             editor.beginMdEdit(block)
         }
         .contentShape(Rectangle())
-        // 点按分工（设计 §5.6，2026-12-07 与 Web 统一为
-        // 「过半」）：落点在盒高上半 → 回编辑态；下半 →
-        // focusBelowMd 下方行首落点、MD 块保持渲染态。
-        // 旧口径「超过内容底缘」只在盒内尾部留白时跳，
-        // 点块下半仍进编辑态，跨端不一致。勾选钮等子级
-        // Button 自行消费、不达本手势。
+        // 点按分工（设计 §5.6，任务28 改判内容底
+        // 缘判据，见 frameStore 注）：落点在内容
+        // 底缘内 → 回编辑态；尾部空白带 →
+        // focusBelowMd 下方行首落点、MD 块保持
+        // 渲染态。勾选钮等子级 Button 自行消费、
+        // 不达本手势。决策记行（y/底缘/去向），
+        // 点按分工异常可读断点。
         .gesture(SpatialTapGesture().onEnded {
             value in
-            let h = frameStore.boxH
-            let mid = h > 0
-                ? h / 2
-                : (frameStore.frames.values.map(\.maxY).max()
-                    ?? .infinity)
-            if value.location.y > mid {
+            let contentBottom = frameStore.frames
+                .values.map(\.maxY).max()
+                ?? frameStore.boxH
+            let below = contentBottom > 0
+                && value.location.y > contentBottom
+            DiagLog.shared.log(.trace,
+                "EDIT md tap \(block.id) "
+                + "y=\(Int(value.location.y)) "
+                + "bottom=\(Int(contentBottom)) "
+                + "-> \(below ? "below" : "edit")")
+            if below {
                 editor.focusBelowMd(block)
             } else {
                 editor.beginMdEdit(block)

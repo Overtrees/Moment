@@ -6750,6 +6750,17 @@ need("RD253-48 html-share-preview",
      and "exportHTMLShare" in panels253
      and "ExportSharePreviewRenderer.render" in multi253
      and 'format: "html"' not in panels253)
+# RD253-50 标题/引用组字自动退出根治（任务28，
+# 2026-12-09 用户真机+模拟器复现）：组字期
+# didChange 平移段账（EDIT compose shift）、
+# 选区回调组字期不迁移 editingBlockId；预览
+# 点按内容底缘判据（旧过半判据零残留）。
+need("RD253-50 compose-session-hold",
+     "EDIT compose shift" in runcoord253
+     and "组字期选区不迁移会话" in runcoord253
+     and "contentBottom" in mdviews253
+     and "EDIT md tap" in mdviews253
+     and "h / 2" not in mdviews253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)

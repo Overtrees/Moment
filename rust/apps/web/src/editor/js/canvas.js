@@ -291,9 +291,13 @@
     return true;
   }
 
-  // AL-7：.md-hit 下半 Y 命中 → focusBelow；上半放行 Dioxus
-  // enter_md_source。待办 checkbox 不归本路（进编辑/落下方
-  // 均不做；另一线负责可点与 stopPropagation）。
+  // AL-7（任务28 改判内容底缘判据，与 iOS 同口径）：
+  // 落点在内容底缘内（含标题字形下半）放行 Dioxus
+  // enter_md_source；尾部空白带 → focusBelow。旧
+  // 「过半即下」下单行标题半界落在字形中部，自然
+  // 点按恒跳下方行首、预览态难进编辑。待办
+  // checkbox 不归本路（进编辑/落下方均不做；另一
+  // 线负责可点与 stopPropagation）。
   root.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
@@ -302,8 +306,13 @@
     if (t.closest('input[type="checkbox"], .todo-checkbox, [role="checkbox"]')) return;
     const rect = hit.getBoundingClientRect();
     if (!(rect.height > 0)) return;
-    const mid = rect.top + rect.height / 2;
-    if (e.clientY <= mid) return;
+    let contentBottom = rect.top;
+    for (const child of hit.children) {
+      contentBottom = Math.max(
+        contentBottom, child.getBoundingClientRect().bottom);
+    }
+    if (contentBottom <= rect.top) contentBottom = rect.bottom;
+    if (e.clientY <= contentBottom) return;
     e.preventDefault();
     e.stopPropagation();
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();

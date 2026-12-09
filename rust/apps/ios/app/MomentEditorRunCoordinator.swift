@@ -564,6 +564,47 @@ final class RunCoordinator: NSObject,
         guard let ed = editor else { return }
         ed.resetArrowGoal()
         if tv.markedTextRange != nil {
+            // 组字期段账平移（任务28，用户真机：
+            // 标题/引用编辑态中文组字首键即自动退
+            // 出、光标落下一行行首）：模型文本组字
+            // 期冻结（不入 runs/text），但游程串已
+            // 含 marked 文本——段账不平移则光标位
+            // 越过本段旧界、locate 判归尾随段，选
+            // 区回调把 editingBlockId 迁走，MD 段
+            // 转预览、组字在下一行继续。段长按串长
+            // 差增量平移（与提交拍 didChange 的
+            // delta 对账同账：提交/取消拍 delta 只
+            // 剩终态差，段长终值恒 = 块文本长）。
+            // 目标段认会话块（editingBlockId），不
+            // 认光标 locate（其正是陈旧段账的受害
+            // 面）；会话块不在本游程时以 marked 起
+            // 点 locate 兜底。
+            let delta = tv.textStorage.length
+                - runMap.length
+            if delta != 0 {
+                let targetId = ed.editingBlockId
+                    .flatMap {
+                        runMap.contains(blockId: $0)
+                            ? $0 : nil
+                    } ?? tv.markedTextRange.map {
+                        runMap.locate(
+                            tv.offset(
+                                from: tv
+                                    .beginningOfDocument,
+                                to: $0.start))?.block.id
+                    } ?? nil
+                if let targetId {
+                    if !wasComposing {
+                        DiagLog.shared.log(.info,
+                            "EDIT compose shift "
+                            + "\(targetId) "
+                            + "delta=\(delta)")
+                    }
+                    runMap.shift(
+                        afterBlockId: targetId,
+                        delta: delta)
+                }
+            }
             wasComposing = true
         }
         guard tv.markedTextRange == nil else { return }
@@ -673,6 +714,18 @@ final class RunCoordinator: NSObject,
 
     func textViewDidChangeSelection(_ tv: UITextView) {
         guard let ed = editor else { return }
+        // 组字期选区不迁移会话（任务28）：marked
+        // 中间态非焦点转移事实（与下方 commit-
+        // other-block 的组字守卫同口径）——旧形
+        // 态 editingBlockId 改写在守卫外，组字光
+        // 标越段界一拍即把会话迁往尾随段、MD 段
+        // 转预览。段账已由 didChange 组字支平移，
+        // 本守卫为第二道：组字期只刷光标量测，
+        // 会话归属待提交拍选区回调收敛。
+        if tv.markedTextRange != nil {
+            noteCaretWinBottom(tv)
+            return
+        }
         let caret = runMap.locate(
             tv.selectedRange.location)
         if let caret {
