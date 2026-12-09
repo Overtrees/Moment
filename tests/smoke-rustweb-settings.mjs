@@ -19,7 +19,7 @@ await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
 
 const settingsText = await page.evaluate(() => document.body.innerText);
-for (const s of ['设置', '外观', '文字大小', '数据', '备份与恢复', '语言', '高级', '关于', '版本', '2.2.7', '联系我们', 'overcanopies@gmail.com', '此刻，值得被记住。']) {
+for (const s of ['设置', '外观', '文字大小', '数据', '备份与恢复', '语言', '高级', '关于', '版本', '2.2.8', '联系我们', 'overcanopies@gmail.com', '此刻，值得被记住。']) {
   if (!settingsText.includes(s)) { ok('settings contains ' + s, false); }
 }
 ok('settings structure complete', true);

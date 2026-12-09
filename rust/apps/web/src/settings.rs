@@ -408,7 +408,7 @@ pub(crate) fn SettingsView(
                 div { class: "backup-card",
                     div { class: "about-row",
                         div { class: "item-title", "{i18n::t(\"settings.version\")}" }
-                        span { class: "about-val", "2.2.7" }
+                        span { class: "about-val", "2.2.8" }
                     }
                     div { class: "about-div" }
                     div { class: "about-row",
