@@ -342,8 +342,10 @@ struct BlockTextView: UIViewRepresentable {
             // 不入、epoch 保持未消费，组字结束后的
             // 更新轮次再处理（防该块永久漏刷）。
             context.coordinator.fontEpoch = epoch
-            let base = Marks.baseFont(for: block)
-            tv.font = base
+            // 不设 tv.font：attributedText 在位时
+            // 赋值覆写整串字体、抹行内标记字重/字
+            // 号（2026-12-09 实证，见 RunView
+            // reloadRun 注）。
             // typingAttributes 与 reloadContent 同
             // 派生（Marks.typingAttributes 单点）：
             // 持焦块类别变更时不整串重建，键入新

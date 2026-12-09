@@ -151,6 +151,9 @@ extension Library {
                             // refresh）。
                             Self.setSeedMarker(
                                 Self.guideRefreshKey, lib: lib)
+                            Self.setSeedMarker(
+                                Self.demoBoldRefreshKey,
+                                lib: lib)
                             let plantedCount =
                                 Self.seedMemos.count
                                 + Self.demoSeedIds.count
@@ -208,6 +211,26 @@ extension Library {
                         DiagLog.shared.log(.error,
                             "SEED guide refresh failed:"
                             + " \(error)")
+                    }
+                }
+                // demo 五篇正文常规粗体一次性刷新
+                // （2026-12-09 种子全集裁定）：口径
+                // 同指南刷新——未改动才换、改过/已
+                // 删不碰、失败不落标记重试。
+                if memoCount > 0,
+                   !Self.seedMarker(
+                    Self.demoBoldRefreshKey, lib: lib),
+                   !self.writeBlocked("seed") {
+                    do {
+                        _ = try Self.refreshDemoSeeds(
+                            lib: lib)
+                        Self.setSeedMarker(
+                            Self.demoBoldRefreshKey,
+                            lib: lib)
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "SEED demo bold refresh "
+                            + "failed: \(error)")
                     }
                 }
                 // 分阶 reload（fix_scroll_arch_

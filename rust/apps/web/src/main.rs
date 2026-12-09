@@ -1075,14 +1075,30 @@ fn sample_data_at(now: i64) -> BackupFile {
         children: Some(children),
         ..Default::default()
     };
-    let p = |id: &str, text: &str| block(id, "paragraph", vec![text_node(text)]);
+    // 种子正文常规粗体（2026-12-09 用户裁定全集）：
+    // 正文段落/待办恒正文字号粗体，标题块保留标题。
+    let p = |id: &str, text: &str| {
+        let mut child = text_node(text);
+        child.bold = Some(true);
+        block(id, "paragraph", vec![child])
+    };
     let heading = |id: &str, text: &str| {
         let mut n = block(id, "heading", vec![text_node(text)]);
         n.attrs.level = Some(2);
         n
     };
+    // 指南小节标题（2026-12-09 用户裁定）：不用标题
+    // 块大字，改正文字号粗体段落（跟随系统字体常规
+    // 粗体）；其余种子篇标题块不变。
+    let bold_p = |id: &str, text: &str| {
+        let mut child = text_node(text);
+        child.bold = Some(true);
+        block(id, "paragraph", vec![child])
+    };
     let todo = |id: &str, checked: bool, text: &str| {
-        let mut n = block(id, "todo", vec![text_node(text)]);
+        let mut child = text_node(text);
+        child.bold = Some(true);
+        let mut n = block(id, "todo", vec![child]);
         n.attrs.checked = Some(checked);
         n
     };
@@ -1121,16 +1137,16 @@ fn sample_data_at(now: i64) -> BackupFile {
             // 存量侧的一次性互换见 seed_pin_swap。
             memo("demo_guide", "使用指南", true, now, vec![
                 p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
-                heading("dg2", "左滑一行"),
+                bold_p("dg2", "左滑一行"),
                 p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
-                heading("dg4", "长按拖拽排序"),
+                bold_p("dg4", "长按拖拽排序"),
                 p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
                 todo("dg6", false, "试一试：长按这行，把它拖到最上面"),
-                heading("dg7", "斜杠插入"),
+                bold_p("dg7", "斜杠插入"),
                 p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
-                heading("dg9", "双栏"),
+                bold_p("dg9", "双栏"),
                 p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
-                heading("dg11", "搜索与备份"),
+                bold_p("dg11", "搜索与备份"),
                 p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
                 todo("dg13", false, "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
             ]),
@@ -1190,7 +1206,7 @@ mod seed_tests {
         };
         let p = |id: &str, text: &str| {
             serde_json::json!({ "id": id, "type": "paragraph",
-                "children": [{ "text": text }] })
+                "children": [{ "text": text, "bold": true }] })
         };
         let legacy = serde_json::json!({
             "version": 2,
@@ -1204,18 +1220,18 @@ mod seed_tests {
                   "createdAt": iso(now), "updatedAt": iso(now),
                   "doc": [
                     p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
-                    { "id": "dg2", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "左滑一行" }] },
+                    { "id": "dg2", "type": "paragraph", "children": [{ "text": "左滑一行", "bold": true }] },
                     p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
-                    { "id": "dg4", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "长按拖拽排序" }] },
+                    { "id": "dg4", "type": "paragraph", "children": [{ "text": "长按拖拽排序", "bold": true }] },
                     p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
-                    { "id": "dg6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按这行，把它拖到最上面" }] },
-                    { "id": "dg7", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "斜杠插入" }] },
+                    { "id": "dg6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按这行，把它拖到最上面" , "bold": true }] },
+                    { "id": "dg7", "type": "paragraph", "children": [{ "text": "斜杠插入", "bold": true }] },
                     p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
-                    { "id": "dg9", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "双栏" }] },
+                    { "id": "dg9", "type": "paragraph", "children": [{ "text": "双栏", "bold": true }] },
                     p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
-                    { "id": "dg11", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "搜索与备份" }] },
+                    { "id": "dg11", "type": "paragraph", "children": [{ "text": "搜索与备份", "bold": true }] },
                     p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
-                    { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" }] }
+                    { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" , "bold": true }] }
                   ] },
                 { "id": "demo_exhibit", "title": "周末看展记录", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1228,10 +1244,10 @@ mod seed_tests {
                 { "id": "demo_home", "title": "装修踩坑清单", "pinned": false,
                   "createdAt": iso(now - day), "updatedAt": iso(now - day),
                   "doc": [
-                    { "id": "dh1", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "厨房插座至少留 6 个，台面要带开关" }] },
-                    { "id": "dh2", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "卫生间防水刷到 1.8m，闭水试验做满 48h" }] },
-                    { "id": "dh3", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "地板和瓷砖之间用极窄收边条，不要过门石" }] },
-                    { "id": "dh4", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "衣柜做到顶，不要成品柜，顶部积灰严重" }] }
+                    { "id": "dh1", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "厨房插座至少留 6 个，台面要带开关" , "bold": true }] },
+                    { "id": "dh2", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "卫生间防水刷到 1.8m，闭水试验做满 48h" , "bold": true }] },
+                    { "id": "dh3", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "地板和瓷砖之间用极窄收边条，不要过门石" , "bold": true }] },
+                    { "id": "dh4", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "衣柜做到顶，不要成品柜，顶部积灰严重" , "bold": true }] }
                   ] },
                 { "id": "demo_tools", "title": "好用的工具网站", "pinned": false,
                   "createdAt": iso(now - 3 * day), "updatedAt": iso(now - 3 * day),
@@ -1399,10 +1415,37 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
     else {
         return false;
     };
-    // 旧种子原形：新种子 doc 的 dg3 段文本换回旧文案。
-    let mut legacy_doc = guide_seed.doc.clone();
+    // 旧种子原形集：新种子 doc 逐项回退历次演进——
+    // 小节粗体段落回退 H2 标题块（2026-12-09 常规粗
+    // 体改判前的紧邻旧形）、dg3 段文本换回旧文案、
+    // 去 dg13（多选试行条加入前）。种子演进多次后仅
+    // 认紧邻旧形会使更早存量 guide 永久不被刷新、连
+    // 带 pin 互换前提不满足（2026-12-06 双态合流分
+    // 诊实证），故旧原形集全认：{H2 形, H2+旧 dg3,
+    // H2+旧 dg3 去 dg13}，命中任一即整 doc 换新种
+    // 子原形。
+    let heading_form = |doc: &[moment_core::Node]| {
+        let mut d = doc.to_vec();
+        for n in d.iter_mut() {
+            if matches!(
+                n.id.as_deref(),
+                Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
+            ) {
+                n.node_type = Some("heading".to_string());
+                n.attrs.level = Some(2);
+                if let Some(child) =
+                    n.children.as_mut().and_then(|c| c.first_mut())
+                {
+                    child.bold = None;
+                }
+            }
+        }
+        d
+    };
+    let legacy_doc = heading_form(&guide_seed.doc);
+    let mut legacy_dg3_doc = legacy_doc.clone();
     let mut swapped = false;
-    for n in legacy_doc.iter_mut() {
+    for n in legacy_dg3_doc.iter_mut() {
         if n.id.as_deref() == Some("dg3") {
             if let Some(child) = n.children.as_mut().and_then(|c| c.first_mut()) {
                 child.text = Some(LEGACY_DG3_TEXT.to_string());
@@ -1413,12 +1456,7 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
     if !swapped {
         return false;
     }
-    // dg13（多选试行条）加入前的旧原形变体：种子演进
-    // 两次后，仅认紧邻旧形会使更早存量 guide 永久不被
-    // 刷新、连带 pin 互换前提不满足（2026-12-06 双态
-    // 合流分诊实证）。旧原形集 = {legacy_doc, legacy_doc
-    // 去 dg13}，命中任一即整 doc 换新种子原形。
-    let legacy_doc_pre_dg13: Vec<_> = legacy_doc
+    let legacy_doc_pre_dg13: Vec<_> = legacy_dg3_doc
         .iter()
         .filter(|n| n.id.as_deref() != Some("dg13"))
         .cloned()
@@ -1427,13 +1465,58 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
         if m.id.to_string() == "demo_guide"
             && m.deleted_at.is_none()
             && m.title == guide_seed.title
-            && (m.doc == legacy_doc || m.doc == legacy_doc_pre_dg13)
+            && (m.doc == legacy_doc
+                || m.doc == legacy_dg3_doc
+                || m.doc == legacy_doc_pre_dg13)
         {
             m.doc = guide_seed.doc.clone();
             return true;
         }
     }
     false
+}
+
+/// 种子 demo 篇正文常规粗体刷新（2026-12-09 用户
+/// 裁定种子全集）：存量 demo 五篇未被改动（doc 与
+/// 旧种子原形逐值一致，旧原形 = 新种子 doc 剥除
+/// 段落/待办粗体标记派生）才原地换新 doc；改过/
+/// 待删不碰。状态自止幂等、无完成标记（与
+/// seed_guide_refresh 同口径）。返回换新篇数。
+fn seed_demo_bold_refresh(data: &mut BackupFile) -> usize {
+    let reference = sample_data_at(1_700_000_000_000);
+    let mut changed = 0;
+    for seed in reference.memos.iter().filter(|m| {
+        matches!(
+            m.id.to_string().as_str(),
+            "demo_exhibit"
+                | "demo_home"
+                | "demo_tools"
+                | "demo_book"
+                | "demo_music"
+        )
+    }) {
+        let mut legacy_doc = seed.doc.clone();
+        for n in legacy_doc.iter_mut() {
+            if matches!(n.node_type.as_deref(), Some("paragraph" | "todo")) {
+                if let Some(children) = n.children.as_mut() {
+                    for c in children.iter_mut() {
+                        c.bold = None;
+                    }
+                }
+            }
+        }
+        for m in data.memos.iter_mut() {
+            if m.id == seed.id
+                && m.deleted_at.is_none()
+                && m.title == seed.title
+                && m.doc == legacy_doc
+            {
+                m.doc = seed.doc.clone();
+                changed += 1;
+            }
+        }
+    }
+    changed
 }
 
 /// 种子置顶一次性调整（pin-guide）：种子置顶篇由 demo_home
@@ -1669,6 +1752,14 @@ mod seed_plant_tests {
                     m.pinned = Some(false);
                     m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
                     for n in m.doc.iter_mut() {
+                        if matches!(
+                            n.id.as_deref(),
+                            Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
+                        ) {
+                            n.node_type = Some("heading".to_string());
+                            n.attrs.level = Some(2);
+                            n.children.as_mut().unwrap()[0].bold = None;
+                        }
                         if n.id.as_deref() == Some("dg3") {
                             n.children.as_mut().unwrap()[0].text =
                                 Some(LEGACY_DG3_TEXT.to_string());
@@ -1835,7 +1926,7 @@ mod seed_pin_tests {
 
     /// 旧文案存量：新种子原形的 dg3 段换回旧文案。
     fn legacy_guide_stock() -> BackupFile {
-        let mut b = sample_data_at(NOW);
+        let mut b = heading_form_stock();
         for m in b.memos.iter_mut() {
             if m.id.to_string() == "demo_guide" {
                 for n in m.doc.iter_mut() {
@@ -1847,6 +1938,84 @@ mod seed_pin_tests {
             }
         }
         b
+    }
+
+    /// 紧邻旧形存量：新种子原形的小节粗体段落回退
+    /// H2 标题块（2026-12-09 常规粗体改判前形态）。
+    fn heading_form_stock() -> BackupFile {
+        let mut b = sample_data_at(NOW);
+        for m in b.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                for n in m.doc.iter_mut() {
+                    if matches!(
+                        n.id.as_deref(),
+                        Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
+                    ) {
+                        n.node_type = Some("heading".to_string());
+                        n.attrs.level = Some(2);
+                        n.children.as_mut().unwrap()[0].bold = None;
+                    }
+                }
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn demo_bold_refresh_pristine_and_edited() {
+        // 旧形存量：demo 五篇剥粗体、指南不动。
+        let mut stock = sample_data_at(NOW);
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() != "demo_guide" {
+                for n in m.doc.iter_mut() {
+                    if let Some(children) = n.children.as_mut() {
+                        for c in children.iter_mut() {
+                            c.bold = None;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(seed_demo_bold_refresh(&mut stock), 5);
+        assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
+        assert_eq!(seed_demo_bold_refresh(&mut stock), 0);
+        // 改过一篇：该篇不换、余篇照换。
+        let mut edited = sample_data_at(NOW);
+        for m in edited.memos.iter_mut() {
+            if m.id.to_string() != "demo_guide" {
+                for n in m.doc.iter_mut() {
+                    if let Some(children) = n.children.as_mut() {
+                        for c in children.iter_mut() {
+                            c.bold = None;
+                        }
+                    }
+                }
+            }
+            if m.id.to_string() == "demo_music" {
+                m.doc[1].children.as_mut().unwrap()[0].text =
+                    Some("改过".to_string());
+            }
+        }
+        assert_eq!(seed_demo_bold_refresh(&mut edited), 4);
+    }
+
+    #[test]
+    fn guide_refresh_applies_to_heading_form_stock() {
+        let mut stock = heading_form_stock();
+        assert!(seed_guide_refresh(&mut stock));
+        assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
+        assert!(!seed_guide_refresh(&mut stock));
+        // 负对照：H2 形改过一字不刷新。
+        let mut edited = heading_form_stock();
+        for m in edited.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                m.doc[0].children.as_mut().unwrap()[0].text =
+                    Some("改过".to_string());
+            }
+        }
+        let before = as_value(&edited);
+        assert!(!seed_guide_refresh(&mut edited));
+        assert_eq!(as_value(&edited), before);
     }
 
     #[test]
@@ -2453,6 +2622,16 @@ fn App() -> Element {
                             // 过置顶的前提下互换为 demo_guide
                             // （条件与不干预口径见 seed_pin_
                             // swap）；生效则并入下方写回收敛。
+                            let demo_bold_refreshed =
+                                seed_demo_bold_refresh(&mut parsed);
+                            if demo_bold_refreshed > 0 {
+                                diag::log(
+                                    "APP",
+                                    &format!(
+                                        "seed demo bold refreshed n={demo_bold_refreshed}"
+                                    ),
+                                );
+                            }
                             let pin_swapped = seed_pin_swap(&mut parsed);
                             if pin_swapped {
                                 diag::log(
@@ -2584,6 +2763,7 @@ fn App() -> Element {
                                 && (stock.changed
                                     || recovered > 0
                                     || guide_refreshed
+                                    || demo_bold_refreshed > 0
                                     || pin_swapped
                                     || seed_stamp_stock
                                     || seed_planted)

@@ -68,7 +68,7 @@ extension Library {
     /// 底读）。
     static func adoptSeedMarkers(lib: MomentLibrary) {
         for key in [demoBackfillKey, seedIncompleteKey,
-                    guideRefreshKey] {
+                    guideRefreshKey, demoBoldRefreshKey] {
             let inMeta = (try? lib.getMeta(key: key)) ?? nil
             if inMeta != nil { continue }
             guard UserDefaults.standard.bool(forKey: key)
@@ -156,48 +156,48 @@ extension Library {
              "createdAt":"\(t0)","updatedAt":"\(t0)",
              "doc":[
               {"id":"de1","type":"paragraph",
-               "children":[{"text":"今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"}]},
+               "children":[{"text":"今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。","bold":true}]},
               {"id":"de2","type":"paragraph",
-               "children":[{"text":"想起上周看的书里那句话：==所谓的边界，只是我们还没习惯的过渡带=="}]},
+               "children":[{"text":"想起上周看的书里那句话：==所谓的边界，只是我们还没习惯的过渡带==","bold":true}]},
               {"id":"de3","type":"heading","attrs":{"level":2},
                "children":[{"text":"实用信息"}]},
               {"id":"de4","type":"paragraph",
-               "children":[{"text":"地址：798 艺术区 UCCA。票价 100 元。"}]}]}
+               "children":[{"text":"地址：798 艺术区 UCCA。票价 100 元。","bold":true}]}]}
             """,
             """
             {"id":"demo_home","title":"装修踩坑清单","pinned":false,
              "createdAt":"\(t1)","updatedAt":"\(t1)",
              "doc":[
               {"id":"dh1","type":"todo","attrs":{"checked":true},
-               "children":[{"text":"厨房插座至少留 6 个，台面要带开关"}]},
+               "children":[{"text":"厨房插座至少留 6 个，台面要带开关","bold":true}]},
               {"id":"dh2","type":"todo","attrs":{"checked":true},
-               "children":[{"text":"卫生间防水刷到 1.8m，闭水试验做满 48h"}]},
+               "children":[{"text":"卫生间防水刷到 1.8m，闭水试验做满 48h","bold":true}]},
               {"id":"dh3","type":"todo","attrs":{"checked":false},
-               "children":[{"text":"地板和瓷砖之间用极窄收边条，不要过门石"}]},
+               "children":[{"text":"地板和瓷砖之间用极窄收边条，不要过门石","bold":true}]},
               {"id":"dh4","type":"todo","attrs":{"checked":false},
-               "children":[{"text":"衣柜做到顶，不要成品柜，顶部积灰严重"}]}]}
+               "children":[{"text":"衣柜做到顶，不要成品柜，顶部积灰严重","bold":true}]}]}
             """,
             """
             {"id":"demo_tools","title":"好用的工具网站","pinned":false,
              "createdAt":"\(t3)","updatedAt":"\(t3)",
              "doc":[
               {"id":"dt1","type":"paragraph",
-               "children":[{"text":"几个日常高频用到的小工具，免费无广告。"}]},
+               "children":[{"text":"几个日常高频用到的小工具，免费无广告。","bold":true}]},
               {"id":"dt2","type":"paragraph",
-               "children":[{"text":"Excalidraw — 画架构图和流程图最顺手的白板。"}]},
+               "children":[{"text":"Excalidraw — 画架构图和流程图最顺手的白板。","bold":true}]},
               {"id":"dt3","type":"paragraph",
-               "children":[{"text":"Carbon — 把代码生成漂亮的分享图，支持 20+ 主题。"}]}]}
+               "children":[{"text":"Carbon — 把代码生成漂亮的分享图，支持 20+ 主题。","bold":true}]}]}
             """,
             """
             {"id":"demo_book","title":"读书笔记｜设计的觉醒","pinned":false,
              "createdAt":"\(t7)","updatedAt":"\(t7)",
              "doc":[
               {"id":"db1","type":"paragraph",
-               "children":[{"text":"田中一光的随笔集，断断续续读了一个月。"}]},
+               "children":[{"text":"田中一光的随笔集，断断续续读了一个月。","bold":true}]},
               {"id":"db2","type":"paragraph",
-               "children":[{"text":"「设计不是一种技能，而是捕捉事物本质的感觉和洞察力。」"}]},
+               "children":[{"text":"「设计不是一种技能，而是捕捉事物本质的感觉和洞察力。」","bold":true}]},
               {"id":"db3","type":"paragraph",
-               "children":[{"text":"「整理、排布、思考——设计的本质就是这三件事的循环。」"}]}]}
+               "children":[{"text":"「整理、排布、思考——设计的本质就是这三件事的循环。」","bold":true}]}]}
             """,
             """
             {"id":"demo_music","title":"最近在听的歌","pinned":false,
@@ -206,22 +206,22 @@ extension Library {
               {"id":"dm1","type":"heading","attrs":{"level":2},
                "children":[{"text":"上周循环最多的几首"}]},
               {"id":"dm2","type":"paragraph",
-               "children":[{"text":"She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。"}]},
+               "children":[{"text":"She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。","bold":true}]},
               {"id":"dm3","type":"musicCard",
                "url":"https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
                "meta":null,"status":"loading"},
               {"id":"dm4","type":"paragraph",
-               "children":[{"text":"陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。"}]},
+               "children":[{"text":"陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。","bold":true}]},
               {"id":"dm5","type":"musicCard",
                "url":"https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941",
                "meta":null,"status":"loading"},
               {"id":"dm6","type":"paragraph",
-               "children":[{"text":"黑裙子 — Our Own Summer — 前奏的鼓点一出来就感觉回到了某个无所事事的夏天傍晚，风吹在脸上是热的，但心里是凉的。"}]},
+               "children":[{"text":"黑裙子 — Our Own Summer — 前奏的鼓点一出来就感觉回到了某个无所事事的夏天傍晚，风吹在脸上是热的，但心里是凉的。","bold":true}]},
               {"id":"dm7","type":"musicCard",
                "url":"https://163cn.tv/7ceoWN8",
                "meta":null,"status":"loading"},
               {"id":"dm8","type":"paragraph",
-               "children":[{"text":"落日飞车 — My Jinji — 适合晚上开车听，吉他音色软软的，像夏天的风从车窗缝里吹进来。"}]},
+               "children":[{"text":"落日飞车 — My Jinji — 适合晚上开车听，吉他音色软软的，像夏天的风从车窗缝里吹进来。","bold":true}]},
               {"id":"dm9","type":"musicCard",
                "url":"https://open.spotify.com/track/7npPPrZEDmeHMk6mxvIeFa?si=zp0-QuSsTBWvhaGVKVUfjg",
                "meta":null,"status":"loading"}]}
@@ -234,8 +234,11 @@ extension Library {
     /// 存量刷新执行后落；失败不落、下次启动重试）。
     /// 居所同 demoBackfillKey（库内 meta，旧
     /// UserDefaults 键收编过户；fix_demo_backfill_
-    /// after_import）。
-    static let guideRefreshKey = "moment_guide_refresh_v1"
+    /// after_import）。v2（2026-12-09 用户裁定指南
+    /// 小节标题改常规粗体）：v1 已落的存量库须再跑
+    /// 一趟刷新把未改动的 H2 形指南换新，故升键；
+    /// 判定参照系扩为旧形集（见 prevGuideSeedJson）。
+    static let guideRefreshKey = "moment_guide_refresh_v2"
 
     // GUIDE-REFRESH-PURE-BEGIN（verify [161] GR161-1
     // 表驱动抽段面：本段只许 Foundation 依赖——判
@@ -259,6 +262,52 @@ extension Library {
            "children":[{"text":"图片、附件等非文本块本版先只读占位，后续轮补齐。"}]}]}
         """
 
+
+    /// 上一版指南种子整篇 JSON（2026-11-30 文案、
+    /// 小节为 H2 标题块）：v2 刷新判据参照系，只读、
+    /// 永不播种。与现行种子逐字同文、仅小节块型
+    /// 不同（heading level2 ↔ paragraph 粗体）。
+    static let prevGuideSeedJson: String = """
+        {"id":"guide","title":"使用指南","pinned":true,
+         "createdAt":"2026-11-30T00:00:00.000Z",
+         "updatedAt":"2026-11-30T00:00:00.000Z",
+         "doc":[
+          {"id":"g1","type":"heading","attrs":{"level":2},
+           "children":[{"text":"欢迎来到此刻"}]},
+          {"id":"g2","type":"paragraph",
+           "children":[{"text":"这篇指南可以边看边试，下面的操作都能直接在本篇上练，试完删掉也没关系。所有修改自动保存，数据只存在这台设备上。"}]},
+          {"id":"g3","type":"heading","attrs":{"level":2},
+           "children":[{"text":"写字与排版"}]},
+          {"id":"g4","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：点开任意一篇，用拼音打一行字"}]},
+          {"id":"g5","type":"paragraph",
+           "children":[{"text":"在空段落输入 / ，可以插入标题、待办、图片、音乐卡片等各种块；长按任意一块约半秒把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"}]},
+          {"id":"g6","type":"heading","attrs":{"level":2},
+           "children":[{"text":"撤销与重做"}]},
+          {"id":"g7","type":"paragraph",
+           "children":[{"text":"三指左右滑动可以撤销和重做，三指点按会呼出顶部的快捷条（撤销、剪切、复制、粘贴、重做）；重做后光标会回到文字末尾。"}]},
+          {"id":"g8","type":"heading","attrs":{"level":2},
+           "children":[{"text":"图片与卡片"}]},
+          {"id":"g9","type":"paragraph",
+           "children":[{"text":"给卡片添加图片，要先长按卡片进入编辑态，再点按添加（防误触）；空卡片上会提示「长按编辑添加」。点开图片进入图片页，双击或双指捏合可以缩放查看，GIF 会自动播放。"}]},
+          {"id":"g16","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：长按任意一张图片卡进入编辑态，再点按它添加一张图片；标题旁的头像也是先长按进入编辑态、再点按更换"}]},
+          {"id":"g10","type":"heading","attrs":{"level":2},
+           "children":[{"text":"删除与回收页"}]},
+          {"id":"g11","type":"paragraph",
+           "children":[{"text":"删掉的笔记先进回收页（设置 → 回收页），不会马上消失：可以恢复，确认不要了再彻底删除，彻底删除会连同不再被任何笔记引用的附件一起回收。刚删完时点屏幕底部提示里的「撤销」，也能立刻找回。"}]},
+          {"id":"g12","type":"paragraph",
+           "children":[{"text":"在回收页点右上角的编辑按钮进入多选，可以勾选多篇一起恢复或彻底删除，也可以用左上角的全选一次全勾上。"}]},
+          {"id":"g13","type":"heading","attrs":{"level":2},
+           "children":[{"text":"首页与设置"}]},
+          {"id":"g14","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像"}]},
+          {"id":"g15","type":"paragraph",
+           "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]},
+          {"id":"g17","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"}]}]}
+        """
+
     /// 种子篇 JSON → doc 值（判据取数单点）。
     static func seedDocValue(in memoJson: String) -> Any? {
         guard let d = memoJson.data(using: .utf8),
@@ -278,21 +327,23 @@ extension Library {
     }
 
     /// 指南刷新判定（纯函数）：present=false（缺篇
-    /// 或待删中）→ "absent"；doc 与旧种子规范等价
-    /// （未被改过）→ "refreshed"；与现行种子规范等
-    /// 价 → "current"（首灌未竟修复支补入现行版等
-    /// 防御态，无动作）；其余（用户改过）→
-    /// "skipped-edited"。
+    /// 或待删中）→ "absent"；doc 与任一旧种子形
+    /// 规范等价（未被改过）→ "refreshed"；与现行
+    /// 种子规范等价 → "current"（首灌未竟修复支补
+    /// 入现行版等防御态，无动作）；其余（用户改
+    /// 过）→ "skipped-edited"。
     static func guideRefreshVerdict(
         present: Bool, doc: Any?,
-        legacyDoc: Any?, currentDoc: Any?
+        legacyDocs: [Any?], currentDoc: Any?
     ) -> String {
         guard present, let doc = doc,
               let canon = canonicalJSONData(doc)
         else { return "absent" }
-        if let legacyDoc,
-           canon == canonicalJSONData(legacyDoc) {
-            return "refreshed"
+        for legacyDoc in legacyDocs {
+            if let legacyDoc,
+               canon == canonicalJSONData(legacyDoc) {
+                return "refreshed"
+            }
         }
         if let currentDoc,
            canon == canonicalJSONData(currentDoc) {
@@ -339,13 +390,17 @@ extension Library {
         let live = item.flatMap {
             $0.deletedAtMs == nil ? $0 : nil
         }
-        let legacyDoc = Self.seedDocValue(
-            in: Self.legacyGuideSeedJson)
+        let legacyDocs = [
+            Self.seedDocValue(
+                in: Self.legacyGuideSeedJson),
+            Self.seedDocValue(
+                in: Self.prevGuideSeedJson),
+        ]
         let currentDoc = Self.currentGuideDocValue()
         let verdict = Self.guideRefreshVerdict(
             present: live != nil,
             doc: live?.raw["doc"],
-            legacyDoc: legacyDoc,
+            legacyDocs: legacyDocs,
             currentDoc: currentDoc)
         if verdict == "refreshed", let item = live,
            let newDoc = currentDoc {
@@ -367,5 +422,87 @@ extension Library {
         }
         DiagLog.shared.log(.info,
             "SEED guide refresh state=\(verdict)")
+    }
+
+    /// demo 五篇正文常规粗体刷新标记（2026-12-09
+    /// 用户裁定种子全集）：与 guideRefreshKey 同居
+    /// 所/同口径，首灌自带现行版同落、存量刷新后
+    /// 落、失败不落重试。
+    static let demoBoldRefreshKey =
+        "moment_seed_demo_bold_v1"
+
+    /// 旧形派生：现行种子 doc 剥除段落/待办粗体
+    /// 标记 = 改判前旧原形（判据参照系单源派生，
+    /// 不另存一份旧 JSON 防漂移）。
+    static func legacyDemoDoc(_ doc: Any?) -> Any? {
+        guard var nodes = doc as? [[String: Any]]
+        else { return nil }
+        for i in nodes.indices {
+            let t = nodes[i]["type"] as? String
+            guard t == "paragraph" || t == "todo",
+                  var children = nodes[i]["children"]
+                    as? [[String: Any]] else { continue }
+            for j in children.indices {
+                children[j].removeValue(forKey: "bold")
+            }
+            nodes[i]["children"] = children
+        }
+        return nodes
+    }
+
+    /// demo 五篇存量刷新：未改动（doc 与旧原形规
+    /// 范等价）才原地换新 doc（raw 为底只换
+    /// doc/updatedAt，同 refreshGuideSeed 口径）；
+    /// 改过/待删/缺篇不碰。返回换新篇数。
+    static func refreshDemoSeeds(
+        lib: MomentLibrary
+    ) throws -> Int {
+        guard let (items, _) = Self.parseStrict(
+            try lib.listMemosJson()) else {
+            throw NSError(
+                domain: "MomentLibrary", code: 7,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "demo refresh aborted: "
+                    + "memo list parse failed"])
+        }
+        var changed = 0
+        for json in Self.demoSeedMemos(now: Date()) {
+            guard let seedDoc = Self.seedDocValue(
+                    in: json),
+                  let legacyDoc = Self.legacyDemoDoc(
+                    seedDoc),
+                  let id = (try? JSONSerialization
+                    .jsonObject(
+                        with: Data(json.utf8)))
+                    as? [String: Any],
+                  let seedId = id["id"] as? String,
+                  let item = items.first(
+                    where: { $0.id == seedId }),
+                  item.deletedAtMs == nil,
+                  let canon = Self.canonicalJSONData(
+                    item.raw["doc"] as Any),
+                  canon == Self.canonicalJSONData(
+                    legacyDoc)
+            else { continue }
+            var memo = item.raw
+            memo["id"] = item.id
+            memo["doc"] = seedDoc
+            memo["updatedAt"] = Clock.isoNow()
+            guard let data = try? JSONSerialization
+                    .data(withJSONObject: memo),
+                  let str = String(data: data,
+                                   encoding: .utf8)
+            else {
+                throw NSError(
+                    domain: "MomentLibrary", code: 7,
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "demo refresh serialize failed"])
+            }
+            try lib.upsertMemoJson(json: str)
+            changed += 1
+        }
+        DiagLog.shared.log(.info,
+            "SEED demo bold refresh n=\(changed)")
+        return changed
     }
 }

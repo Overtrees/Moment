@@ -1536,14 +1536,44 @@ for stale in ["后续轮", "只读占位", "原生阶段 2 首版"] {
 }
 check(allText(legacyDoc).contains("只读占位"),
       "legacy reference authentic")
+let prevDoc = seedDocValue(in: prevGuideSeedJson)
+check(prevDoc != nil, "prev parses")
+check((prevDoc as? [[String: Any]])?.count == 17,
+      "prev 17 blocks")
+check(guideRefreshVerdict(present: true, doc: prevDoc,
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
+      == "refreshed", "prev-untouched->refreshed")
+var prevEdited = prevDoc as! [[String: Any]]
+var pn = prevEdited[1]
+var pch = pn["children"] as! [[String: Any]]
+pch[0]["text"] = "改"
+pn["children"] = pch
+prevEdited[1] = pn
+check(guideRefreshVerdict(present: true, doc: prevEdited,
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
+      == "skipped-edited", "prev-edited->skipped")
+// 现行指南形态锁：零标题块、正文/待办全粗体段落
+// （2026-12-09 常规粗体裁定）。
+for n in (currentDoc as? [[String: Any]]) ?? [] {
+    check((n["type"] as? String) != "heading",
+          "current guide no heading")
+    for c in (n["children"] as? [[String: Any]]) ?? [] {
+        check((c["bold"] as? Bool) == true,
+              "current guide body bold")
+    }
+}
 check(guideRefreshVerdict(present: true, doc: legacyDoc,
-      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
       == "refreshed", "untouched->refreshed")
 let reser = try! JSONSerialization.data(
     withJSONObject: legacyDoc!)
 let reparsed = try! JSONSerialization.jsonObject(with: reser)
 check(guideRefreshVerdict(present: true, doc: reparsed,
-      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
       == "refreshed", "keyorder-robust")
 var edited = legacyDoc as! [[String: Any]]
 var n0 = edited[0]
@@ -1552,13 +1582,16 @@ ch[0]["text"] = "改"
 n0["children"] = ch
 edited[0] = n0
 check(guideRefreshVerdict(present: true, doc: edited,
-      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
       == "skipped-edited", "edited->skipped")
 check(guideRefreshVerdict(present: false, doc: nil,
-      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
       == "absent", "missing->absent")
 check(guideRefreshVerdict(present: true, doc: currentDoc,
-      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      legacyDocs: [legacyDoc, prevDoc],
+      currentDoc: currentDoc)
       == "current", "current-form")
 check(canonicalJSONData(legacyDoc!)
       != canonicalJSONData(currentDoc!), "legacy!=current")
@@ -1621,7 +1654,7 @@ def arr_seg(text, name):
     return seg(text[eq:], "[", "[", "]")
 
 if src.count('static let guideRefreshKey = '
-             '"moment_guide_refresh_v1"') != 1:
+             '"moment_guide_refresh_v2"') != 1:
     problems.append("refresh key def != 1")
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
