@@ -50,6 +50,40 @@ await page.waitForFunction(() => {
   return !!(hit && hit.querySelector('input[type="checkbox"]'));
 }, { timeout: 8000 });
 
+// 几何/完成态量测：MD 任务行须与真型 todo 逐值一致
+// （圆径 22、文起点 +62、圆左缘 +17、单行高 34、
+// 已勾删除线 + muted rgb(98,98,103)）。
+const measure = () => page.evaluate(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    (h.textContent || '').includes('探针待办翻勾')
+  );
+  const li = hit && hit.querySelector('li.md-task');
+  const cb = li && li.querySelector('input[type="checkbox"]');
+  const tx = li && li.querySelector('.todo-text');
+  if (!li || !cb || !tx) return null;
+  const lr = li.getBoundingClientRect();
+  const cr = cb.getBoundingClientRect();
+  const tr = tx.getBoundingClientRect();
+  const before = getComputedStyle(cb, '::before');
+  const tcs = getComputedStyle(tx);
+  return {
+    rowH: lr.height,
+    textX: tr.left - lr.left,
+    slotW: cr.width,
+    circleW: parseFloat(before.width),
+    circleLeft: cr.left - lr.left + (cr.width - parseFloat(before.width)) / 2,
+    circleBg: before.backgroundColor,
+    color: tcs.color,
+    deco: tcs.textDecorationLine,
+    checked: cb.checked,
+  };
+});
+const m0 = await measure();
+check('md task geometry = todo-row', !!m0 && Math.abs(m0.rowH - 34) < 0.6 &&
+  Math.abs(m0.textX - 62) < 0.6 && Math.abs(m0.circleW - 22) < 0.6 &&
+  Math.abs(m0.circleLeft - 17) < 0.6 && m0.slotW === 44 && !m0.checked);
+check('md task unchecked no strike', !!m0 && m0.deco === 'none');
+
 const clickCheckbox = async () => {
   const box = await page.evaluate(() => {
     const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
@@ -79,6 +113,10 @@ let st = await page.evaluate(() => {
   };
 });
 check('toggle on stays preview', st.preview && !st.editing && st.checked);
+const m1 = await measure();
+check('md task done strike+muted', !!m1 && m1.checked &&
+  m1.deco.includes('line-through') && m1.color === 'rgb(98, 98, 103)');
+check('md task done circle blue fill', !!m1 && m1.circleBg === 'rgb(0, 102, 204)');
 
 await clickCheckbox();
 await page.waitForTimeout(400);
@@ -93,6 +131,9 @@ st = await page.evaluate(() => {
   };
 });
 check('toggle off stays preview', st.preview && !st.checked);
+const m2 = await measure();
+check('md task undone restores', !!m2 && !m2.checked && m2.deco === 'none' &&
+  m2.color !== 'rgb(98, 98, 103)');
 
 // 点文字进编辑
 await page.evaluate(() => {

@@ -17,17 +17,16 @@
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
 
 /* ===== Lists and task items ===== */
-/* MD 预览态任务勾选（2026-12-06）：可点热区；视觉贴近
-   iOS MD 面方框量级。真正 disabled 摘除待 blocks.rs 租约
-   （坐标命中翻勾已在 render 落地）。 */
-.md-hit input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    margin: 0 8px 0 0;
-    vertical-align: middle;
-    cursor: pointer;
-    accent-color: var(--md-checkbox-checked, #007aff);
+/* MD 预览态任务行与真型 todo 同构件（2026-12-09 用户立规：
+   种子样式不另做一套，/ 插入形态为构建真源）：li 直接挂
+   .todo-row、input 挂 .todo-checkbox、文本包 .todo-text，
+   几何/圆框/蓝勾/完成态全走下方 .todo-row 规格单点；
+   此处只留列表容器复位（去标记/缩进/外距）。 */
+.markdown-render ul.task-list, .markdown-render ol.task-list,
+.editor-body ul.task-list, .editor-body ol.task-list {
+    list-style: none; padding-left: 0; margin: 0;
 }
+.markdown-render li.md-task, .editor-body li.md-task { list-style: none; }
 
 .markdown-render ul:not(.task-list), .editor-body ul:not(.task-list) { padding-left: 1.2em; margin: 0.4em 0; }
 .markdown-render ol, .editor-body ol { padding-left: 1.4em; margin: 0.4em 0; }
@@ -1464,12 +1463,12 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 /* 待办：圆形勾选（原版 .todo-checkbox 的按钮化实现） */
 /* 待办几何对齐 iOS：同 [data-type="todo"] 账（圆径 22/文起点 62/
    单行 34/锚首行），两面同值。 */
-.todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px; border-radius: var(--radius-10); transition: background-color 0.15s ease; }
+.todo-row, .markdown-render li.todo-row, .editor-body li.todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px; border-radius: var(--radius-10); transition: background-color 0.15s ease; }
 .todo-row:hover { background: var(--fill-hover); }
 .todo-checkbox { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-content: center; padding: 0; margin: -8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; position: relative; }
 .todo-checkbox::before { content: ""; grid-area: 1 / 1; box-sizing: border-box; width: 22px; height: 22px; border: 1.75px solid var(--md-checkbox-border); border-radius: 50%; background: transparent; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.todo-checkbox.on::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
-.todo-checkbox.on::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.todo-checkbox.on::before, .todo-checkbox:checked::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
+.todo-checkbox.on::after, .todo-checkbox:checked::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .todo-text { flex: 1; min-width: 0; }
 .todo-row.done .todo-text { color: var(--md-text-muted); text-decoration: line-through; }
 /* 列表块 */
