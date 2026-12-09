@@ -106,7 +106,7 @@ const readStore = () => page.evaluate(() => new Promise((resolve) => {
             memos,
             manifest: manifestRaw ? JSON.parse(manifestRaw) : null,
             attKeys: aks.map(String),
-            attLens: Object.fromEntries(aks.map((k, i) => [String(k), avs[i]?.byteLength ?? avs[i]?.length ?? -1])),
+            attLens: Object.fromEntries(aks.map((k, i) => [String(k), avs[i]?.size ?? avs[i]?.byteLength ?? avs[i]?.length ?? -1])), // 任务36 Blob 本体 .size，存量双读
           });
         }).catch(() => resolve(null));
     } catch { resolve(null); }

@@ -648,7 +648,11 @@
     if (slashAt >= 0) {
       const tokMatch = before.slice(0, slashAt + 1).match(/\S+$/);
       const tok = tokMatch ? tokMatch[0].replace(/^[([{<"'"‘]+/, '') : '';
-      urlToken = /^(?:https?:\/\/|www\.)\S*$/i.test(tok);
+      // 半截 scheme（https:/ 单斜杠打字中途）同属
+      // URL token，全程不弹（第六合流 verify_live
+      // D-1 负载下竞态实证：单斜杠拍开面板、关面
+      // 消息与后续键入竞序致面板残留）。
+      urlToken = /^(?:https?:\/{0,2}|www\.)\S*$/i.test(tok);
     }
     if (query !== null && !/\s/.test(query) && query.length <= 30 && !urlToken) {
       el.dataset.slashPos = String(slashAt);
@@ -671,7 +675,9 @@
           else cur.focus();
         });
       });
-    } else if (panel) {
+    } else if (panel || el.dataset.slashPos) {
+      // slashPos 在位 = slash op 已发未关，面板或
+      // 尚在 dioxus 队列未入 DOM，关面照发不丢。
       delete el.dataset.slashPos;
       dioxus.send(JSON.stringify({ op: 'slashClose' }));
     }

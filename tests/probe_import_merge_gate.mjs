@@ -123,7 +123,9 @@ const readLibrary = async (page) => {
     });
     const out = {};
     for (const [k, v] of pairs) {
-      const bytes = v instanceof Uint8Array ? v : new Uint8Array(v);
+      // 任务36 真流式：附件本体存 Blob，存量 Uint8Array 双读
+      const bytes = v instanceof Blob ? new Uint8Array(await v.arrayBuffer())
+        : v instanceof Uint8Array ? v : new Uint8Array(v);
       out[k] = new TextDecoder().decode(bytes);
     }
     return out;

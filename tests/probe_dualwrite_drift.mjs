@@ -104,14 +104,17 @@ const readMirror = (page) => page.evaluate(() => new Promise((resolve) => {
         gv.onerror = () => { vs = []; done(); };
       });
       Promise.all([getKv('memos_order'), getKv('attach_dirty'), all('memos'), all('attachments')])
-        .then(([orderRaw, dirty, [mks, mvs], [aks, avs]]) => {
+        .then(async ([orderRaw, dirty, [mks, mvs], [aks, avs]]) => {
           const memos = {};
           mks.forEach((k, i) => { try { memos[String(k)] = JSON.parse(mvs[i]); } catch { memos[String(k)] = null; } });
           const atts = {};
-          aks.forEach((k, i) => {
+          // 任务36 真流式：附件本体存 Blob，存量 Uint8Array 双读
+          await Promise.all(aks.map(async (k, i) => {
             const v = avs[i];
-            atts[String(k)] = v ? new TextDecoder().decode(v instanceof Uint8Array ? v : new Uint8Array(v)) : '';
-          });
+            atts[String(k)] = !v ? '' : new TextDecoder().decode(
+              v instanceof Blob ? new Uint8Array(await v.arrayBuffer())
+              : v instanceof Uint8Array ? v : new Uint8Array(v));
+          }));
           resolve({
             memoIds: mks.map(String).sort(),
             memos,
