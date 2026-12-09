@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（600 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（601 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（230 份）
+### fix_* — 修复线（231 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -218,6 +218,7 @@
 - `fix_launch_verdict_lch02.md` — LAUNCH 判读误报根治（LCH-02）— 设计（停门待放行，2026-11-27）
 - `fix_lift_spacing.md` — 卡片留白根治 + 复合卡内角规矩 + 浮层内容定高（0.9.54 暂记）
 - `fix_light_bg_dae3f0.md` — 全应用浅色默认背景色改判 #DAE3F0（fix_light_bg_dae3f0）
+- `fix_list_convert_whole_20261209.md` — 列表换型 vs 拆表：按审计建议整表换型双端收口（2026-12-09）
 - `fix_live_activity_chain_audit.md` — 实况活动全链排查（fix_live_activity_chain_audit）
 - `fix_live_activity_scheduling.md` — 桥实况活动常驻根治（fix_live_activity_scheduling）
 - `fix_math_capture_device.md` — fix_math_capture_device — 公式捕获真机定罪 + 机制修复

@@ -2215,6 +2215,41 @@ pub(super) fn op_md_apply(
     Some((src, off))
 }
 
+/// 列表项 × 列表命令 = 整表换型（审计 F-04 建议，
+/// 用户 2026-12-09 裁定按建议处理；与 iOS executeSlash
+/// 整表换型早路同构）：只改父表 type 并清 start，项
+/// 集/序/id/其余项 runs 全保留，触发项以令牌剥离后
+/// inlines 回写——不升格、不拆表、不落 MD 源码段。
+/// 非列表项宿主或非列表命令返回 None 且零改动（负
+/// 对照：顶层段转列表仍走 MD 双态 forge、列表项转
+/// 其他型仍走 lift 提出）。返回项数供 Diag 决策行。
+fn convert_list_whole(
+    d: &mut [Node],
+    loc: Loc,
+    act: &str,
+    inlines: Vec<Node>,
+) -> Option<usize> {
+    let Loc::Item(li, ii) = loc else { return None };
+    let ty = match act {
+        "bulletList" => "bulleted-list",
+        "numberList" => "numbered-list",
+        _ => return None,
+    };
+    let list = d.get_mut(li)?;
+    if !matches!(
+        list.block_type(),
+        Some("bulleted-list" | "numbered-list")
+    ) {
+        return None;
+    }
+    let items = list.children.as_mut()?;
+    items.get_mut(ii)?.children = Some(inlines);
+    let count = items.len();
+    list.node_type = Some(ty.to_string());
+    remove_start_field(list);
+    Some(count)
+}
+
 pub(super) fn op_convert(
     doc: &mut Signal<Vec<Node>>,
     bid: &str,
@@ -2255,6 +2290,24 @@ pub(super) fn op_convert(
             diag::log("EDIT", &format!("divider immediate render {bid}"));
             return None;
         }
+        return None;
+    }
+
+    // 列表项 × 列表命令整表换型早路（F-04）：须在
+    // MD 双态分流之前——双态路会把该项 lift 拆表成
+    // 单项 MD 源码段，与 iOS 整表换型分叉。落点回
+    // 触发项令牌起点（D-11；iOS 同位），不进源码
+    // 编辑态（md_edit 若悬指本项一并清）。
+    if let Some(items) = convert_list_whole(&mut d, loc, act, inlines.clone()) {
+        if md_edit.read().as_deref() == Some(bid) {
+            md_edit.set(None);
+        }
+        doc.set(d);
+        focus_req.set(Some((bid.to_string(), tok_pos)));
+        diag::log(
+            "EDIT",
+            &format!("list convert whole {act} {bid} items={items}"),
+        );
         return None;
     }
 
@@ -2327,7 +2380,7 @@ pub(super) fn op_convert(
     }
 
     // 列表项：非 MD 转换把该项提出列表（MD 项已在上方
-    // 分流、列表类型互换亦归 op_md_apply 的源码形态）
+    // 分流；列表命令已由整表换型早路接走、不入此臂）
     if let Loc::Item(li, ii) = loc {
         let list = d[li].clone();
         let items = list.children.clone().unwrap_or_default();
@@ -3034,6 +3087,142 @@ mod md_bistate_tests {
         assert_eq!(off, 3);
         let (src, _) = md_source_for("mathBlock", "E=mc^2", 0);
         assert_eq!(src, "$$\nE=mc^2\n$$");
+    }
+}
+
+#[cfg(test)]
+mod list_convert_tests {
+    use super::*;
+
+    fn list(ty: &str, start: Option<u64>, items: &[(&str, &str)]) -> Vec<Node> {
+        let mut n = Node {
+            text: None,
+            node_type: Some(ty.to_string()),
+            id: Some("list1".to_string()),
+            children: Some(
+                items
+                    .iter()
+                    .map(|(id, t)| Node {
+                        text: None,
+                        node_type: Some("list-item".to_string()),
+                        id: Some(id.to_string()),
+                        children: Some(vec![text_node(t)]),
+                        ..Default::default()
+                    })
+                    .collect(),
+            ),
+            ..Default::default()
+        };
+        if let Some(s) = start {
+            set_attr(&mut n, "start", json!(s));
+        }
+        vec![n]
+    }
+
+    fn texts(d: &[Node]) -> Vec<String> {
+        d[0].children
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|i| i.plain_text())
+            .collect()
+    }
+
+    /// F-04 整表换型：numbered(start=3) 中项转无序——
+    /// 仍一顶层块、项集/序/id 全保留、start 清、触发
+    /// 项回写令牌剥离后文本。负对照：不拆表（无头/尾
+    /// 表）、不落 MD 源码段（无 "- 乙" 段落块）。
+    #[test]
+    fn numbered_to_bullet_converts_whole_table() {
+        let mut d = list(
+            "numbered-list",
+            Some(3),
+            &[("i1", "甲"), ("i2", "乙/"), ("i3", "丙")],
+        );
+        let n = convert_list_whole(
+            &mut d,
+            Loc::Item(0, 1),
+            "bulletList",
+            vec![text_node("乙")],
+        );
+        assert_eq!(n, Some(3));
+        assert_eq!(d.len(), 1, "拆表即多出顶层块: {d:?}");
+        assert_eq!(d[0].block_type(), Some("bulleted-list"));
+        assert_eq!(d[0].id.as_deref(), Some("list1"));
+        assert_eq!(texts(&d), vec!["甲", "乙", "丙"]);
+        let ids: Vec<_> = d[0]
+            .children
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|i| i.id.as_deref().unwrap_or(""))
+            .collect();
+        assert_eq!(ids, vec!["i1", "i2", "i3"]);
+        assert!(!serde_json::to_string(&d).unwrap().contains("start"));
+        // 续项/回车前提：触发项仍是表内 list-item（op_split
+        // 据此续同型项、空项退出），非 MD 源码段。
+        assert_eq!(find_loc(&d, "i2"), Some(Loc::Item(0, 1)));
+        assert_eq!(node_at(&d, Loc::Item(0, 1)).block_type(), Some("list-item"));
+    }
+
+    /// 反向 + 同型重选：bulleted 转有序自 1 起；numbered
+    /// (start=5) 重选 numberList 清 start（iOS 同构，
+    /// 旧起始号不复活）。缩进保真：项首空白逐字保留。
+    #[test]
+    fn bullet_to_number_and_same_type_clear_start() {
+        let mut d = list("bulleted-list", None, &[("i1", "  甲"), ("i2", "乙")]);
+        assert_eq!(
+            convert_list_whole(&mut d, Loc::Item(0, 0), "numberList", vec![text_node("  甲")]),
+            Some(2)
+        );
+        assert_eq!(d[0].block_type(), Some("numbered-list"));
+        assert_eq!(list_start(&d[0]), 1);
+        assert_eq!(texts(&d), vec!["  甲", "乙"], "缩进/首空白不得被换型吞掉");
+
+        let mut d = list("numbered-list", Some(5), &[("i1", "甲"), ("i2", "乙")]);
+        assert_eq!(
+            convert_list_whole(&mut d, Loc::Item(0, 1), "numberList", vec![text_node("乙")]),
+            Some(2)
+        );
+        assert_eq!(list_start(&d[0]), 1, "同型重选清 start（双端同构）");
+    }
+
+    /// 负对照：顶层段转列表不入早路（仍 MD 双态 forge）、
+    /// 列表项转非列表型不入早路（仍 lift 提出）、父块
+    /// 非列表不入早路——三者零改动逐字不变。
+    #[test]
+    fn non_list_paths_untouched() {
+        let mut d = list("numbered-list", Some(3), &[("i1", "甲")]);
+        let before = serde_json::to_string(&d).unwrap();
+        assert_eq!(
+            convert_list_whole(&mut d, Loc::Top(0), "bulletList", vec![text_node("甲")]),
+            None
+        );
+        assert_eq!(
+            convert_list_whole(&mut d, Loc::Item(0, 0), "quote", vec![text_node("甲")]),
+            None
+        );
+        assert_eq!(serde_json::to_string(&d).unwrap(), before);
+
+        let mut para = vec![Node {
+            text: None,
+            node_type: Some("paragraph".to_string()),
+            id: Some("p1".to_string()),
+            children: Some(vec![Node {
+                text: None,
+                node_type: Some("list-item".to_string()),
+                id: Some("x1".to_string()),
+                children: Some(vec![text_node("甲")]),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        }];
+        let before = serde_json::to_string(&para).unwrap();
+        assert_eq!(
+            convert_list_whole(&mut para, Loc::Item(0, 0), "bulletList", vec![text_node("甲")]),
+            None
+        );
+        assert_eq!(serde_json::to_string(&para).unwrap(), before);
     }
 }
 

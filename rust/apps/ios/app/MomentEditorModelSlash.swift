@@ -570,10 +570,12 @@ extension EditorModel {
         }
         removeRunRange(target, start: slashTokenStart,
                        len: slashTokenLen)
-        // 列表项 × 列表命令 = 整表换型（F-04，Web
-        // op_convert Item 臂）：只改父表 type 并清
-        // start，项集/序/runs 全保留，不升格拆表；
-        // 落点回触发项 token 起点（Web D-11 同位）。
+        // 列表项 × 列表命令 = 整表换型（F-04 审计
+        // 建议、用户 2026-12-09 裁定按建议处理；Web
+        // convert_list_whole 早路同构）：只改父表
+        // type 并清 start，项集/序/runs 全保留，不
+        // 升格拆表；落点回触发项 token 起点（Web
+        // D-11 同位）。
         if let list = parentList,
            act == "bulletList" || act == "numberList" {
             var n = list.node
@@ -590,6 +592,10 @@ extension EditorModel {
             pendingCaretOffset = min(slashTokenStart,
                                      target.text.count)
             scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT list convert whole \(act) "
+                + "\(target.id) "
+                + "items=\(list.itemStates.count)")
             DiagLog.shared.log(.info,
                 "EDIT slash \(act) \(target.id)")
             return

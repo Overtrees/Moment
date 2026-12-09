@@ -264,9 +264,11 @@ fi
 swappos=$(grep -n '整表换型（F-04' "$EMODELALL" | head -1 | cut -d: -f1)
 prompos=$(grep -n 'promoteListItem(list: list, item: target)' "$EMODELALL" | head -1 | cut -d: -f1)
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if census @f "$EMODELALL" 'op_convert Item 臂' P && [ -n "$swappos" ] && [ -n "$prompos" ] \
+# 改判血统（2026-12-09 F-04 按审计建议双端收口）：Web 早路正名为 convert_list_whole、
+# 注释锚随之更新；新增双端同名 Diag 决策行 EDIT list convert whole 锁。
+if census @f "$EMODELALL" 'convert_list_whole 早路同构' P 'EDIT list convert whole' P && [ -n "$swappos" ] && [ -n "$prompos" ] \
    && [ "$swappos" -lt "$prompos" ]; then
-  ok "B25-E3-3 列表互换整表换型早路在升格之前"
+  ok "B25-E3-3 列表互换整表换型早路在升格之前 + Diag 决策行"
 else
   bad "B25-E3-3 整表互换早路缺失或顺序漂移"
 fi

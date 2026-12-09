@@ -250,6 +250,7 @@ enum DiagCoverage {
                       "EDIT md route",
                       "EDIT md below",
                       "EDIT md apply",
+                      "EDIT list convert whole",
                       "EDIT md task toggle",
                       "EDIT md leave",
                       "EDIT md skeleton",
