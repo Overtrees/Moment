@@ -327,9 +327,12 @@ struct BlockRow: View {
         // 所属元素上（todo 文侧 leading 10、引用条
         // 改面缘 overlay），内容槽恒 = 行盒全宽、卡
         // 面与行盒同源（Web 单元 width:100% 口径）。
-        HStack(alignment: block.type == "todo"
-                ? .center : .top,
-               spacing: 0) {
+        // 待办亦顶对齐（2026-12-09 单行下沉根治）：
+        // 旧 .center 使圆心锚整行中心，单行文本字形
+        // 中心低于行盒中心、多行更随整段居中；现圆
+        // 心以 TodoGeom.firstLineCenterOffset 锚首行
+        // 字形中心（+文本承载顶内距 2）。
+        HStack(alignment: .top, spacing: 0) {
             if block.type == "todo" {
                 Button {
                     editor.toggleTodoChecked(block)
@@ -353,6 +356,19 @@ struct BlockRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.top, TodoGeom
+                    .firstLineCenterOffset(
+                        font: Marks.baseFont(for: block),
+                        multiple: Marks.rhythmMultiple(
+                            for: block))
+                    + 2 - TodoGeom.slot / 2)
+                .padding(.bottom, Marks.baseFont(for: block)
+                    .pointSize * 1.75 - TodoGeom.slot
+                    - (TodoGeom.firstLineCenterOffset(
+                        font: Marks.baseFont(for: block),
+                        multiple: Marks.rhythmMultiple(
+                            for: block))
+                       + 2 - TodoGeom.slot / 2))
                 // P-06：纯图标复选钮补标签 + 状态值。
                 .accessibilityLabel(Lang.t("a11y.todo"))
                 .accessibilityValue(Lang.t(block.checked
