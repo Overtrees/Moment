@@ -649,8 +649,9 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # [216] 体量锁拆分 fix_sz216_split_20261205
 # 两新文件入册各增一遍、实测改判 195→197；
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
-if sh.count("MomentTextSize.swift") != 201:
-    problems.append("build passes != 189")
+# 2026-12-09 合流三新文件入册各增一遍：201→204。
+if sh.count("MomentTextSize.swift") != 204:
+    problems.append("build passes != 204")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -662,7 +663,7 @@ print("TS95 OK")
 PYEOF
 )
 if [ "$TS95OUT" = "TS95 OK" ]; then
-  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 69 遍"
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 204 遍"
 else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
@@ -684,7 +685,7 @@ fi
 # GS96-2 十八文件全遍登记/.o 恰 2/primary 在位归
 # B16-1b 构建名单集合恒等普查（[16]）；此处只留旧文件与其 .o 零残留。
 if census @f "$SH" 'MomentExport.swift' =0 '"$OUT/export.o"' =0; then
-  ok "GS96-2 导出新链构建接线（十八文件 ×201 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
+  ok "GS96-2 导出新链构建接线（十八文件 ×204 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
 else
   bad "GS96-2 导出新链构建接线漂移"
 fi
@@ -778,8 +779,15 @@ if src.count("Self.backfillDemoSeeds(") != 0 \
     problems.append("backfill call residue")
 if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 2:
     problems.append("seed marker writes != 2")
-if src.count("Self.demoSeedMemos(now:") != 1:
-    problems.append("demoSeedMemos calls != 1")
+# 改判（2026-12-09，4d3d1781 种子全集常规粗体）：
+# demoSeedMemos 调用恰 2——空库播种 1 + 存量刷新
+# refreshDemoSeeds 内 1（未改动篇原地换新 doc，
+# 非补入回潮）；两落点逐个点名锁，第三调用即红。
+if src.count("Self.demoSeedMemos(now:") != 2:
+    problems.append("demoSeedMemos calls != 2")
+_refresh = seg(src, "static func refreshDemoSeeds")
+if _refresh.count("Self.demoSeedMemos(now:") != 1:
+    problems.append("refreshDemoSeeds demo call != 1")
 if "SEED demo backfill inserted=" in src:
     problems.append("backfill diag residue")
 if "SEED plant empty library" not in src:

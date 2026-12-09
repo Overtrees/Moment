@@ -494,10 +494,12 @@ else
 fi
 # DT46-5 字形封顶总计数锁（补 DT36-2 分项锁）：min(f<度量>, <槽宽>) 形态全集恒 9，
 # 新封顶位点不得静默新增——须先在报告给数（哪一档起封顶）并同步 DT36-2 分项。
-if census @+ O9 'min(f[0-9]*, [0-9]*)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @.; then
+# 改判（2026-12-09）：todo 封顶槽宽改走 TodoGeom.iconCap 单源（=30，DT36-2 同锁），
+# 普查形扩收符号槽宽、全集仍恒 9（数值形 8 + 符号形 1），判据不降。
+if census @+ O9 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @.; then
   ok "DT46-5 字形封顶位点全集 9（与 DT36-2 分项守恒）"
 else
-  bad "DT46-5 封顶位点总数漂移（现 $(( $(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$SETALL" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$EVIEWALL" | wc -l | tr -d ' ') )) 处）"
+  bad "DT46-5 封顶位点总数漂移（现 $(( $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$SETALL" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$EVIEWALL" | wc -l | tr -d ' ') )) 处）"
 fi
 # DT46-6 SwiftUI 侧重演算触发三点 + 工厂接线（集合对账版，补丁债偿还批三改判，audit_patch_debt C-6）
 # ：旧式以 build-app2.sh 中 MomentFontFactory.swift 出现repay_patch_debt_3.md）。改集合对账：
