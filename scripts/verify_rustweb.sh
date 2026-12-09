@@ -4413,8 +4413,9 @@ def norm(v):
     return re.sub(r"\s+", "", v).lower()
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 ed = (web / "styles/editor.css").read_text(encoding="utf-8")
-# 编辑面单点仍在位（规格来源不得漂移）
-if ".todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px;" not in ed:
+# 编辑面单点仍在位（规格来源不得漂移；2026-12-09 MD 任务行
+# 收敛同构件，选择器扩 li.todo-row 两支、规格值不变）
+if ".todo-row, .markdown-render li.todo-row, .editor-body li.todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px;" not in ed:
     bad("editor.css .todo-row 规格单点形态变化，导出对表须复核")
 shell = exp.split("const EXPORT_SHELL_CSS", 1)[1].split("const EXPORT_SECTION_CSS", 1)[0]
 rules = dict(re.findall(r"(\.moment-export-shell [^{}]*)\{([^}]*)\}", shell))
@@ -4446,8 +4447,18 @@ probe = (root / "tests/smoke-rustweb-export.mjs").read_text(encoding="utf-8")
 for anchor in ("todoGeo", "打印 待办文字起点 +62", "打印 段落负对照起点不带待办偏移"):
     if anchor not in probe:
         bad(f"导出探针待办量测锚缺失: {anchor}")
+# MD 任务行同构件锁（2026-12-09）：/ 插入待办与种子真型 todo
+# 同一渲染构件，平行规格（16px 原生方框）复活即红
+blocks = (web / "src/blocks.rs").read_text(encoding="utf-8")
+for anchor in ('"todo-row md-task done"', '"todo-row md-task"', 'class: "todo-checkbox"'):
+    if anchor not in blocks:
+        bad(f"MD 任务行同构件锚缺失: {anchor}")
+if '.md-hit input[type="checkbox"]' in ed:
+    bad("MD 任务平行方框规格复活（.md-hit input 16px 路）")
+if ".todo-checkbox.on::before, .todo-checkbox:checked::before" not in ed:
+    bad("勾选蓝填充须 .on/:checked 同规则单点")
 if not fail:
-    print("✓ §76 导出待办：壳规则收敛编辑面规格（8/44/22/+62/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照")
+    print("✓ §76 导出待办：壳规则收敛编辑面规格（8/44/22/+62/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照 + MD 任务同构件")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- §75 标签派生取材换全段拼接（fix_web_tag_derive_concat

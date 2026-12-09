@@ -8,7 +8,7 @@ use moment_core::{safe_http_url, safe_image_url, split_highlight, Node};
 /// md 解析类型（实现在 core::md，2026-11-26 下沉）：视图层
 /// 与编辑器沿用同一批类型，MdKind 经此再导出保持
 /// crate::blocks::MdKind 调用路径不变。
-pub use moment_core::md::{InlineSeg, MdBlock, MdKind};
+pub use moment_core::md::{InlineSeg, MdBlock, MdItem, MdKind};
 
 use wasm_bindgen::JsCast;
 
@@ -2009,6 +2009,44 @@ struct MdParseCache {
 }
 
 
+/// MD 列表项单点（有序/无序/start 三支共用）：任务项
+/// （checked 有值）挂 md-task（已勾加 done）且文本包
+/// .todo-text，与真型 todo 块 .todo-row 同几何同完成态
+/// （editor.css 任务行规格单点）；普通项形态不变。
+#[component]
+fn MdListItem(item: MdItem) -> Element {
+    match item.checked {
+        Some(checked) => rsx! {
+            // 与真型 todo 同构件：.todo-row/.todo-checkbox/
+            // .todo-text 单规格（种子与 / 插入同一渲染路径，
+            // 不另描一套）；md-task 仅作语义标记。
+            li { class: if checked { "todo-row md-task done" } else { "todo-row md-task" },
+                // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
+                // （2026-12-06 不再输出 disabled）。
+                input {
+                    class: "todo-checkbox",
+                    r#type: "checkbox",
+                    checked,
+                }
+                span { class: "todo-text",
+                    InlineSegs { segs: item.segs.clone() }
+                    if !item.sub.is_empty() {
+                        MdBlocks { blocks: item.sub.clone() }
+                    }
+                }
+            }
+        },
+        None => rsx! {
+            li {
+                InlineSegs { segs: item.segs.clone() }
+                if !item.sub.is_empty() {
+                    MdBlocks { blocks: item.sub.clone() }
+                }
+            }
+        },
+    }
+}
+
 #[component]
 fn MdBlocks(blocks: Vec<MdBlock>) -> Element {
     rsx! {
@@ -2091,69 +2129,42 @@ fn MdBlockView(block: MdBlock) -> Element {
             ordered,
             start,
             items,
-        } => rsx! {
-            if ordered {
-                if start != 1 {
-                    ol {
-                        start: "{start}",
-                        for (i, item) in items.iter().enumerate() {
-                            li { key: "{i}",
-                                if let Some(checked) = item.checked {
-                                    // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
-                                    // （2026-12-06 不再输出 disabled）。
-                                    input {
-                                        r#type: "checkbox",
-                                        checked,
-                                    }
-                                }
-                                InlineSegs { segs: item.segs.clone() }
-                                if !item.sub.is_empty() {
-                                    MdBlocks { blocks: item.sub.clone() }
-                                }
+        } => {
+            // 含任务项的列表挂 task-list：去标记/缩进，
+            // 任务行几何与真型 todo 对齐（editor.css）。
+            let cls = if items.iter().any(|i| i.checked.is_some()) {
+                "task-list"
+            } else {
+                ""
+            };
+            rsx! {
+                if ordered {
+                    if start != 1 {
+                        ol {
+                            class: "{cls}",
+                            start: "{start}",
+                            for (i, item) in items.iter().enumerate() {
+                                MdListItem { key: "{i}", item: item.clone() }
+                            }
+                        }
+                    } else {
+                        ol {
+                            class: "{cls}",
+                            for (i, item) in items.iter().enumerate() {
+                                MdListItem { key: "{i}", item: item.clone() }
                             }
                         }
                     }
                 } else {
-                    ol {
+                    ul {
+                        class: "{cls}",
                         for (i, item) in items.iter().enumerate() {
-                            li { key: "{i}",
-                                if let Some(checked) = item.checked {
-                                    // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
-                                    // （2026-12-06 不再输出 disabled）。
-                                    input {
-                                        r#type: "checkbox",
-                                        checked,
-                                    }
-                                }
-                                InlineSegs { segs: item.segs.clone() }
-                                if !item.sub.is_empty() {
-                                    MdBlocks { blocks: item.sub.clone() }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                ul {
-                    for (i, item) in items.iter().enumerate() {
-                        li { key: "{i}",
-                            if let Some(checked) = item.checked {
-                                // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
-                                // （2026-12-06 不再输出 disabled）。
-                                input {
-                                    r#type: "checkbox",
-                                    checked,
-                                }
-                            }
-                            InlineSegs { segs: item.segs.clone() }
-                            if !item.sub.is_empty() {
-                                MdBlocks { blocks: item.sub.clone() }
-                            }
+                            MdListItem { key: "{i}", item: item.clone() }
                         }
                     }
                 }
             }
-        },
+        }
         MdBlock::Table { head, align, rows } => {
             let align_style = |i: usize| -> &'static str {
                 match align.get(i) {
