@@ -349,7 +349,15 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     padding: 2px 0; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
 }
 .markdown-render .math-inline,
-.editor-body .math-inline { white-space: normal; }
+.editor-body .math-inline {
+    /* 长行内公式内滚入栏（任务22：556px 长式在窄屏/双栏
+       撑爆页面横溢；MathML 不在运算符处折行，overflow-wrap
+       无效）。与 .math-block 同为内滚设计面；line-height:1
+       + padding 2px 使段高与随文形态逐值一致（双引擎量测）。 */
+    display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+    vertical-align: middle; line-height: 1; padding: 2px 0;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+}
 .markdown-render .math-source,
 .editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-render .moment-wiki-link,
@@ -386,7 +394,15 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     padding: 2px 0; text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
 }
 .markdown-render .math-inline,
-.editor-body .math-inline { white-space: normal; }
+.editor-body .math-inline {
+    /* 长行内公式内滚入栏（任务22：556px 长式在窄屏/双栏
+       撑爆页面横溢；MathML 不在运算符处折行，overflow-wrap
+       无效）。与 .math-block 同为内滚设计面；line-height:1
+       + padding 2px 使段高与随文形态逐值一致（双引擎量测）。 */
+    display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+    vertical-align: middle; line-height: 1; padding: 2px 0;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+}
 .markdown-render .math-source,
 .editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; color: #cc0000; }
 /* 字号口径（实证）：原版 katex.min.css 的 .katex 名义字号为

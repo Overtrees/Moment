@@ -64,7 +64,12 @@
     return out.replace(/\u200b/g, '');
   }
   function mdCaretLine(el) {
-    const text = (el.innerText || '').replace(/\n$/, '');
+    // 行文本与 offInLine 须同坐标系：mdTextUpto 已剥零宽
+    // 空格光标锚（caretAnchorAfterSkel），行文本不剥则
+    // 光标后后缀带 \u200b 前缀——公式闭合标记判定
+    // suffix==='$' 永不命中、续行把闭合 $ 劈到下一行
+    // 公式对破裂（任务22 长式实证，短式同病）。
+    const text = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
     const lines = text.split('\n');
     let li = lines.length - 1;
     let offInLine = (lines[li] || '').length;
@@ -219,8 +224,14 @@
           if ((suffix === '$' || suffix === '$$')
               && cl.line.slice(0, cl.offInLine).includes('$')) {
             const sel = window.getSelection();
-            if (sel && sel.modify) {
-              for (let i = 0; i < suffix.length; i++) {
+            if (sel && sel.modify && sel.rangeCount) {
+              // 步数不写死：光标与闭合标记之间隔零宽锚节
+              // 点，character 步进是否吞锚随引擎而异——以
+              // 源码偏移达标记之后为目标步进（上限防环）。
+              const target = mdTextUpto(el, sel.anchorNode, sel.anchorOffset).length
+                + suffix.length;
+              for (let i = 0; i < 8; i++) {
+                if (mdTextUpto(el, sel.anchorNode, sel.anchorOffset).length >= target) break;
                 sel.modify('move', 'right', 'character');
               }
               mdNote('md链 公式续行光标紧贴闭合标记 → 先跨过 '

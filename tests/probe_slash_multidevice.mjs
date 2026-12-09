@@ -201,7 +201,7 @@ function measure() {
     for (const el of body.querySelectorAll('*')) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
-      if (el.closest('pre, .math-block, table')) continue; // 内滚设计面
+      if (el.closest('pre, .math-block, .math-inline, table')) continue; // 内滚设计面
       const col = colOf(el);
       const leftAllow = el.classList.contains('md-src') ? 8.5 : 1.5;
       if (r.right > col.right + 1.5 || r.x < col.x - leftAllow) {
@@ -212,16 +212,36 @@ function measure() {
         && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0
         && !el.closest('.img-text-row, .link-card-block, .link-card-err')) {
         let culprit = '';
+        let glyphOver = false;
+        let textOver = false;
         const er = el.getBoundingClientRect();
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         let tn;
         while ((tn = walker.nextNode())) {
+          if (tn.parentElement.closest('.att-name,.lkc-title,.lkc-subtitle,.itr-text')) continue;
           const rg = document.createRange(); rg.selectNodeContents(tn);
           for (const rr of rg.getClientRects()) {
-            if (rr.right > er.right + 0.5 && !tn.parentElement.closest('.att-name,.lkc-title,.lkc-subtitle,.itr-text')) culprit = ` over=${Math.round((rr.right - er.right) * 10) / 10} rects=${[...rg.getClientRects()].map((q) => Math.round(q.width)).join('/')} node=${tn.textContent.slice(0, 30)} parent=${tn.parentElement.tagName}.${String(tn.parentElement.className).slice(0, 30)}`;
+            if (rr.right > er.right + 0.5) {
+              textOver = true;
+              culprit = ` over=${Math.round((rr.right - er.right) * 10) / 10} rects=${[...rg.getClientRects()].map((q) => Math.round(q.width)).join('/')} node=${tn.textContent.slice(0, 30)} parent=${tn.parentElement.tagName}.${String(tn.parentElement.className).slice(0, 30)}`;
+            }
+          }
+          // 行尾空格悬挂（pre-wrap 下 WebKit 计入 scrollWidth、
+          // Chromium 不计）：非空白字形未越界即非裁字，不判红
+          // （768 段落 +2.2/+4.2px 定性：末字右缘恰在栏内、
+          // 越界部分仅行尾空格）。逐字量非空白字形右缘。
+          if (textOver && !glyphOver) {
+            for (let i = 0; i < tn.data.length; i++) {
+              if (/\s/.test(tn.data[i])) continue;
+              const cr = document.createRange();
+              cr.setStart(tn, i); cr.setEnd(tn, i + 1);
+              if (cr.getBoundingClientRect().right > er.right + 0.5) { glyphOver = true; break; }
+            }
           }
         }
-        scrollOut.push(`${el.tagName}.${String(el.className).slice(0, 40)} sw=${el.scrollWidth} cw=${el.clientWidth}${culprit} txt=${(el.innerText || '').slice(0, 24)}`);
+        if (!textOver || glyphOver) {
+          scrollOut.push(`${el.tagName}.${String(el.className).slice(0, 40)} sw=${el.scrollWidth} cw=${el.clientWidth}${culprit} txt=${(el.innerText || '').slice(0, 24)}`);
+        }
       }
     }
     // 块间纵向重叠（栏直子 / 单栏 body 直子）
@@ -421,7 +441,11 @@ await page.setViewportSize({ width: 1440, height: 900 });
 await wait(650);
 await page.click('.editor-fab.right');
 await wait(500);
-await page.click('.editor-column-mode-toggle');
+// 菜单重渲可致开关节点 detach（实测 flake）：真点击重试至生效
+for (let i = 0; i < 5; i++) {
+  try { await page.click('.editor-column-mode-toggle', { timeout: 5000 }); break; }
+  catch { await wait(600); }
+}
 await wait(650);
 await page.keyboard.press('Escape');
 await wait(400);
