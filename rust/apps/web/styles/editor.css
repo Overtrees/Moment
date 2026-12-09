@@ -1446,13 +1446,13 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    标题被撑高 1.75em=40.25px（原版 29.44px，混排夹具实测）。 */
 .ed-line { outline: none; min-height: 1lh; }
 /* 行内 md 预览的间距：原版预览就是 <p> 本体、自带段落下边距
-   .65em；Rust 的预览包在 .md-hit 里、包装层边距为 0，相邻
+   .5em（节奏调优新标尺）；Rust 的预览包在 .md-hit 里、包装层边距为 0，相邻
    卡片的上边距胜出后间距少 2.4px（混排夹具 8 vs 10.4，编辑页
    与导出快照同现）。只给行内预览的包装层补回段落边距——块级
    预览的边距在内层 .md-preview.block 上（4px），不在此列。 */
-.md-hit:has(> .md-preview-inline) { margin-bottom: 0.65em; }
+.md-hit:has(> .md-preview-inline) { margin-bottom: 0.5em; }
 .ed-line:empty::before { content: attr(data-ph); color: var(--color-placeholder); pointer-events: none; }
-.blk-p { margin: 0 0 0.65em; }
+.blk-p { margin: 0 0 0.5em; }
 .blk-h1 { font-size: var(--md-heading-h1); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -0.02em; margin: 1.1em 0 0.35em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-color); }
 .blk-h2 { font-size: var(--md-heading-h2); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
 .blk-h3 { font-size: var(--md-heading-h3); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
