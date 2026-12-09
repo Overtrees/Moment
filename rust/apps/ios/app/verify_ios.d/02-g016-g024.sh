@@ -1040,10 +1040,13 @@ else
   bad "J20-8 标题前距未补满"
 fi
 # J20-9 表格（M04；任务39 整表玻璃面 mdFaceBg）：横滚容器、td 14、cell maxW 288。取段沿革：拆分 B8 后
-# Table 分支随 MdBlockView迁 MomentMdViews.swift，取段改指 $MDVIEWS
+# Table 分支随 MdBlockView迁 MomentMdViews.swift，取段改指 $MDVIEWS。改判（2026-12-10 CI 红修复）：
+# 表格 parity 批几何全出 T.mdTable* 令牌（td 14=T.mdTableFontSize、288=T.mdTableCellMaxWidth，值锁
+# MD39/verify_rustweb §97），旧字面 size: 14)/maxWidth: 288 退役，改锁令牌消费面（MdTableCellView）。
 TB=$(awk '/case "Table":/,/case "Footnotes":/' "$MDVIEWSALL")
-if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.mdFaceBg' P 'size: 14)' P 'maxWidth: 288' P; then
-  ok "J20-9 表格横滚/外框/td 14/288 上限在位"
+if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.mdFaceBg' P 'MdTableCellView(' P \
+   @f "$MDVIEWSALL" ': T.mdTableFontSize' P 'maxWidth: T.mdTableCellMaxWidth' P; then
+  ok "J20-9 表格横滚/外框/td 令牌/288 上限令牌在位"
 else
   bad "J20-9 表格形态缺失"
 fi
@@ -1141,11 +1144,13 @@ else
   bad "J20-14 背景色底表矮高变体缺失"
 fi
 # J20-15 MD 宽屏顶层分支（审计 L-8）：topLevel标记定义 + 预览直子单点接线、wideTop 派生在位、表格
-# minWidth 条件两处（表头/表行）。取段沿革：拆分 B8 后 MdBlockView/MdPreviewView
+# minWidth 条件。取段沿革：拆分 B8 后 MdBlockView/MdPreviewView。改判（2026-12-10 CI 红修复）：
+# 表格 parity 批 Grid 化后表头/表行共用 MdTableCellView 一处 wide min 令牌 + 整表 frame minWidth
+# wideTop 一处，旧 minWidth: wideTop×2 退役，改锁两机制点各一。
 MB=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
 if census @e MB "$MB" 'var topLevel = false' PF 'topLevel && Marks.spreadWidth > 0' PF 'minWidth: wideTop' \
-   =2 @f "$MDVIEWSALL" 'topLevel: true' =1; then
-  ok "J20-15 MD 宽屏顶层分支（标记/派生/表格 minWidth×2）"
+   =1 'wide: wideTop' =2 'T.mdTableCellMinWidthWide' P @f "$MDVIEWSALL" 'topLevel: true' =1; then
+  ok "J20-15 MD 宽屏顶层分支（标记/派生/表格 wide min 令牌）"
 else
   bad "J20-15 MD 宽屏分支缺件（pre/引用/表格宽屏口径未落）"
 fi

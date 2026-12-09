@@ -29,7 +29,8 @@ want = [
     (spec, 'act: "callout", kind: "md", source_shape: "callout", source_prefix: "> [!NOTE] ", source_suffix: "", seed_key: "editor.callout_seed"', 1),
     (spec, 'act: "bulletList", kind: "md", source_shape: "per_line", source_prefix: "- ", source_suffix: "", seed_key: "editor.list_seed"', 1),
     (spec, 'act: "numberList", kind: "md", source_shape: "per_line_numbered", source_prefix: "{n}. ", source_suffix: "", seed_key: "editor.list_seed"', 1),
-    (seg, "i18n::t(spec.seed_key)", 3),
+    # 改判（2026-12-10 CI 红修复）：斜杠表格项 table 臂种子读点增一，3→4。
+    (seg, "i18n::t(spec.seed_key)", 4),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("FS201 FAIL " + ";".join(bad) if bad else "FS201 OK")
@@ -92,7 +93,8 @@ want = [
     # 变量单读，Lang.t(spec?.seedKey 两处（标签/
     # 字面种子，轮4统一字面后标记种子路退役）、
     # spec(act)?.seedKey 余图文卡一处。
-    (em, "Lang.t(spec?.seedKey", 2),
+    # 改判（2026-12-10 CI 红修复）：斜杠表格项 table 臂种子读点增一，2→3。
+    (em, "Lang.t(spec?.seedKey", 3),
     # 原子分流 callout 规格读 + 图文卡一处，合计 2。
     (em, "SlashCmds.spec(act)?.seedKey", 2),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
@@ -6319,9 +6321,10 @@ need("RD253-4 bar-group0",
      "$0.group == 0" in bar253)
 # RD253-5 link 决策记行：成功/否决双记行 +
 # 覆盖锚认领。
+# 改判（2026-12-10 SZ216 拆分）：applyLink 迁 SlashDetect，link 记行查 slash+detect 合面。
 need("RD253-5 link-diag",
-     "EDIT md link apply" in slash
-     and "EDIT md link invalid" in slash
+     "EDIT md link apply" in slash + detect
+     and "EDIT md link invalid" in slash + detect
      and '"EDIT md link",' in diagcov)
 # RD253-6 逐项循环景：七步 label + 场景注
 # 册在位。
@@ -6355,9 +6358,10 @@ core_spec = rd("../../../crates/core/src/slash_spec.rs")
 need("RD253-8 core-source", bool(core_spec))
 tri = r'act:\s*"([^"]+)".*?oid:\s*"([^"]+)".*?ty:\s*"([^"]+)"'
 core_tri = re.findall(tri, core_spec)
-need("RD253-8 triples", len(core_tri) == 25)
+# 改判（2026-12-10 CI 红修复）：斜杠表格项入规格表，25→26。
+need("RD253-8 triples", len(core_tri) == 26)
 core_ti = re.findall(r'title_key:\s*"(slash\.[^"]+)"', core_spec)
-need("RD253-8 title-keys", len(core_ti) == 25)
+need("RD253-8 title-keys", len(core_ti) == 26)
 web_render = rd("../../web/src/editor/render.rs")
 need("RD253-8 web-consume",
      "const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;"
@@ -6496,13 +6500,14 @@ need("RD253-19 list-marker-baseline",
 # 机制冻结只登记（editCardTypes 在位、占位点
 # 按分流单点不变，本批不改卡面）。
 mdviews253b = rd("MomentMdViews.swift")
+# 改判（2026-12-10 SZ216 拆分）：link 种子选中随 applyLink 迁 SlashDetect，查合面。
 need("RD253-20 seed-selected",
-     "EDIT slash inline seed selected" in slash
+     "EDIT slash inline seed selected" in slash + detect
      and "pendingSelectionLength = seed.count"
-         in slash
+         in slash + detect
      and "pendingCaretOffset = at + mark.count"
          in slash
-     and "act=link" in slash)
+     and "act=link" in slash + detect)
 # RD253-21 改判（轮4统一字面，血统：普通段
 # runs 标记种子替换丢样式）：分流判据退役
 # 零残留（负对照），选区入口前缀位移同源。
@@ -7279,8 +7284,10 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
+# 改判（2026-12-10 CI 红修复）：表格支 fixedSize 折行排版，计数改空白不敏感正则（锁机制不锁排版）。
+import re as _re22
 need("MD22-1 code-table-fixed-height",
-     md.count(".fixedSize(horizontal: false, vertical: true)") == 2)
+     len(_re22.findall(r"\.fixedSize\(horizontal: false,\s*vertical: true\)", md)) == 2)
 need("MD22-2 slash-content-height-frame",
      menus.count("ui.slashPanelH = newH") == 2
      and ".frame(maxHeight: maxH)" not in menus

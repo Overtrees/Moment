@@ -40,7 +40,7 @@ extension EditorModel {
     }
 
     /// runs 区间打标记（必要时在边界切分 run）。
-    private func markRunRange(_ b: BlockState, start: Int,
+    func markRunRange(_ b: BlockState, start: Int,
                               len: Int, key: String,
                               value: Any = true) {
         guard len > 0 else { return }
@@ -955,94 +955,4 @@ extension EditorModel {
             + "kind=\(mdKind(for: b))")
     }
 
-    /// 链接表单提交（Web applyLink 口径）：有选区按区
-    /// 间挂链；无选区在 token 处插入字面 MD 链接（文本
-    /// 取规格 seed_key 语言包键，URL 括号先转义）。
-    @discardableResult
-    func applyLink(url: String) -> Bool {
-        guard let bid = linkFormBlockId else { return false }
-        var found: BlockState?
-        if let b = blocks.first(where: { $0.id == bid }) {
-            found = b
-        } else {
-            for l in blocks where l.isList {
-                if let it = l.itemStates.first(
-                    where: { $0.id == bid }) {
-                    found = it
-                    break
-                }
-            }
-        }
-        guard let b = found
-        else { linkFormBlockId = nil; return false }
-        let trimmed = url.trimmingCharacters(
-            in: .whitespaces)
-        // 校验面（SL-16 随 B-04 批对齐）：Web
-        // submit_slash_link 以 URL 解析 + 协议白
-        // 名单（http:/https:）判；旧原生仅前缀判，
-        // 「http://」空串、内含空白等不可解析形也
-        // 放行（判定面更宽）。改解析口径：可解析、
-        // scheme 为 http/https、host 非空才过。
-        guard let parsed = URL(string: trimmed),
-              let scheme = parsed.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let host = parsed.host, !host.isEmpty
-        else {
-            // 校验否决记行（红线第 9 条决策点覆
-            // 盖，audit_md_menu_census_20261205
-            // 补）：表单错误行是呈现面、Diag 此
-            // 前无行、否决去向不可稽。
-            DiagLog.shared.log(.warn,
-                "EDIT md link invalid \(bid)")
-            return false
-        }
-        linkFormBlockId = nil
-        invalidateSlashSession(reason: "linkSubmit")
-        SlashCmds.recordRecent("link")
-        pushHistory()
-        // F-13 提交时剥 token：打开时只记账未剥，
-        // 此刻剥除，再以打开同式换算（adjustedSel
-        // + trimmedSel，序列与旧即时剥离逐字同）把
-        // 快照选区映射到剥后坐标。无选区插入点
-        // linkTokenStart 在剥后坐标系同位，不变。
-        // 校验不过的提交在上方已 return，token 与
-        // 正文俱在、不丢字。
-        removeRunRange(b, start: linkTokenStart,
-                       len: linkTokenLen)
-        var (ls, ll) = adjustedSel(linkSelStart,
-                                   linkSelLen,
-                                   tokenStart: linkTokenStart,
-                                   tokenLen: linkTokenLen)
-        (ls, ll) = trimmedSel(b, ls, ll)
-        linkSelStart = ls
-        linkSelLen = ll
-        if linkSelLen > 0 {
-            markRunRange(b, start: linkSelStart,
-                         len: linkSelLen, key: "_link",
-                         value: trimmed)
-            markRunRange(b, start: linkSelStart,
-                         len: linkSelLen, key: "underline")
-            pendingCaretOffset = linkSelStart + linkSelLen
-            pendingSelectionLength = 0
-        } else {
-            let esc = trimmed
-                .replacingOccurrences(of: "(", with: "%28")
-                .replacingOccurrences(of: ")", with: "%29")
-            // 链接文走语言包键、落盘纯文本；种子选中（①）：选 [] 内文。
-            let seed = Lang.t(SlashCmds.spec("link")?.seedKey ?? "")
-            let literal = "[\(seed)](\(esc))"
-            insertRun(b, at: linkTokenStart,
-                      run: ["text": literal])
-            pendingCaretOffset = linkTokenStart + 1
-            pendingSelectionLength = seed.count
-            DiagLog.shared.log(.info, "EDIT slash inline seed selected act=link len=\(seed.count) \(b.id)")
-        }
-        focusBlockId = b.id
-        focusCaretEnd = false
-        scheduleSave()
-        DiagLog.shared.log(.info,
-            "EDIT md link apply \(b.id) "
-            + "sel=\(linkSelLen)")
-        return true
-    }
 }

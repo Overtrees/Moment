@@ -1,4 +1,4 @@
-// MomentEditorModelMdHandoff.swift：EditorModel 作用域拆分（MD 编辑→预览交接面）
+// MomentEditorModelMdHandoff.swift：EditorModel 作用域拆分（MD 编辑→预览交接面 + 行面判读面（math/display/video surface，2026-12-10 SZ216 体量锁迁入））
 // 体量锁 [216] 合流拆分·纯搬移、行为等价；自 MomentEditorModelMd.swift 迁出。
 import Foundation
 import SwiftUI
@@ -81,4 +81,106 @@ extension EditorModel {
         return inserted
     }
 
+    /// 行面 math 判读（fix_math_render_chain，
+    /// editor.blockRow 的 math 状态源）：解析树
+    /// 内每个公式段的呈现态——行内与块级均走
+    /// MathImageStore 的 peek（无副作用、不触
+    /// 发渲染请求：unrequested = 预览从未请求
+    /// 过、pending = 已请求未落定、ready/
+    /// failed = 终态）。块级支改判沿革
+    /// （refactor_math_jsc_svg E16）：块级随
+    /// 行内同换入 store（display 维度、字号恒
+    /// 16 与块级呈现面同值）后，旧「块级恒记
+    /// display」退役、改读 peek 三态。无公式
+    /// 段回 "-"。判读面与呈现面分开：读态不
+    /// 改态，场景/桥据此分清断点在哪一环。
+    func mdMathSurfaceState(for block: BlockState)
+        -> String {
+        var maths: [(tex: String, display: Bool)] = []
+        Self.mdCollectMathPairs(mdBlocks(for: block),
+                                into: &maths)
+        if maths.isEmpty { return "-" }
+        let size = Marks.dynFont(size: 16).pointSize
+        return maths.map { m in
+            let st: String
+            if m.display {
+                switch MathImageStore.shared.peek(
+                    tex: m.tex, fontSize: 16,
+                    display: true) {
+                case .ready: st = "ready"
+                case .failed: st = "failed"
+                case .pending: st = "pending"
+                case nil: st = "unrequested"
+                }
+            } else {
+                switch MathImageStore.shared.peek(
+                    tex: m.tex, fontSize: size) {
+                case .ready: st = "ready"
+                case .failed: st = "failed"
+                case .pending: st = "pending"
+                case nil: st = "unrequested"
+                }
+            }
+            return "\(m.tex)=\(st)"
+        }.joined(separator: ",")
+    }
+
+    /// 行面 display 判读（fix_math_display_
+    /// link，editor.blockRow 的 display 状态
+    /// 源）：活承载实际入串的附件合计（MdDis-
+    /// playRegistry，只由承载从其活 UITextView
+    /// 同步）——与 math 键（store 态）成对区分
+    /// 「图已生成」与「图已入串上屏」：math=
+    /// ready 而 display=-/attach:0 = 呈现环
+    /// 断。无活承载（编辑态/未挂载/纯块级公式
+    /// 块）回 "-"。
+    func mdDisplaySurfaceState(for block: BlockState)
+        -> String {
+        guard mdKind(for: block) != "none" else {
+            return "-"
+        }
+        if let n = MdDisplayRegistry.shared
+            .attachTotal(blockId: block.id) {
+            return "attach:\(n)"
+        }
+        return "-"
+    }
+
+    /// 行面 video 判读（diag_gaps_fill，
+    /// editor.blockRow 的 video 状态源）：视频
+    /// 块活承载的呈现态（VideoPresentRegistry，
+    /// 只由 VideoBlockView 登记/注销、读时从活
+    /// holder 派生 poster/ready/playing/
+    /// buffering/failed/nosource）。非视频块与
+    /// 无活承载（未挂载）回 "-"，与 math/
+    /// display 键同口径；与 VIDEO prepare/
+    /// present 记行成对区分「备源成」与「呈
+    /// 现达」。
+    func videoSurfaceState(for block: BlockState)
+        -> String {
+        guard block.type == "video" else {
+            return "-"
+        }
+        return VideoPresentRegistry.shared.state(
+            blockId: block.id) ?? "-"
+    }
+
+    private static func mdCollectMathPairs(
+        _ node: Any,
+        into out: inout [(tex: String, display: Bool)]) {
+        if let d = node as? [String: Any] {
+            if let mv = d["Math"] as? [String: Any],
+               let tex = mv["tex"] as? String {
+                // display 缺键 = 顶层块级（见
+                // mdCollectMath 同注）。
+                out.append((tex: tex,
+                            display: (mv["display"]
+                                as? Bool) ?? true))
+            }
+            for v in d.values {
+                mdCollectMathPairs(v, into: &out)
+            }
+        } else if let a = node as? [Any] {
+            for v in a { mdCollectMathPairs(v, into: &out) }
+        }
 }

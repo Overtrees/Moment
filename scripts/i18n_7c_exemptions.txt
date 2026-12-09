@@ -110,6 +110,8 @@ zh-TW:slash.paragraph_sub
 zh-TW:slash.quote
 zh-TW:slash.recent
 zh-TW:slash.recent_pill
+zh-TW:slash.table
+zh-TW:slash.table_sub
 zh-TW:time.am
 zh-TW:time.pm
 zh-TW:weather.cond.clear

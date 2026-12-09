@@ -41,3 +41,61 @@ struct WidthCappedLayout: Layout {
     }
 }
 
+// ── MD 预览辅助面（wiki 点按通道 + 预览图，
+// 2026-12-10 SZ216 体量锁自 MomentMdViews.swift
+// 纯搬移迁入）──
+
+/// MD 预览内 wiki 点按通道（EditorView 注入、MdSegsView
+/// 消费；环境值穿透 MdBlockView 递归层）。
+private struct WikiTapKey: EnvironmentKey {
+    static let defaultValue: ((String) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var wikiTap: ((String) -> Void)? {
+        get { self[WikiTapKey.self] }
+        set { self[WikiTapKey.self] = newValue }
+    }
+}
+
+/// MD 预览专用图（Web .markdown-render img 口径）：
+/// max-width 100%、height auto（自然比例、不放
+/// 大）、radius 10、margin 由组间 spacing 兑现。与
+/// 编辑块 ItemImageView 分开——后者是填充裁切口
+/// 径（封面共用），预览借用会裁切变形（二轮 E8）。
+struct MdImageView: View {
+    var urlString: String
+    var library: Library
+    @StateObject private var loader = ImageLoader()
+
+    var body: some View {
+        Group {
+            if let img = loader.image {
+                // 动图承载（AUD-D-01）：fit + 自然
+                // 宽上限由 AnimImageView 复刻，GIF
+                // 逐帧由 UIImageView 驱动。
+                AnimImageView(image: img,
+                              mode: .scaleAspectFit)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: Radius.mdImage))
+            } else {
+                RoundedRectangle(cornerRadius: Radius.mdImage)
+                    .fill(T.fillSubtle)
+                    .frame(height: 120)
+                    .overlay {
+                        Image(systemName: loader.failed
+                            ? Icons.photoBadgeExclamationmark
+                            : Icons.photo)
+                            .foregroundStyle(T.textSecondary)
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            loader.load(fileId: nil, urlString: urlString,
+                        library: library,
+                        maxPixel: MediaDecode.blockMaxPixel)
+        }
+    }
+}
+
