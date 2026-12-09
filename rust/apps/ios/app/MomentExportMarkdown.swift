@@ -130,9 +130,9 @@ enum ExportMarkdown {
             return "![\(mdAlt(value: f.name))](\(mdUrl(value: f.dataURL)))"
         }
         if let n = fallbackName, !n.isEmpty {
-            return "[图片：\(n)]"
+            return Lang.tf("export.md_image_named", [("name", n)])
         }
-        return "[图片]"
+        return Lang.t("export.md_image_plain")
     }
 
     // ── runs → MD 源形折回（随卡臂保留）──

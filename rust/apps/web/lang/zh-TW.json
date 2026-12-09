@@ -605,5 +605,14 @@
   "list.multi_zip_detail": "每篇一個檔案",
   "list.multi_merge": "合併為一份",
   "list.multi_merge_detail": "逐篇拼接為單個檔案",
-  "list.deleted_toast_n": "已刪除 {n} 篇備忘"
+  "list.deleted_toast_n": "已刪除 {n} 篇備忘",
+  "aria.view_full_text": "查看完整文字",
+  "aria.footnote": "註腳 {number}",
+  "aria.footnotes": "註腳",
+  "aria.footnote_back": "返回註腳引用",
+  "aria.md_preview_edit": "Markdown 預覽，按 Enter 或空白鍵編輯",
+  "aria.note_open": "{title}，按 Enter 或空白鍵開啟",
+  "aria.image_note_open": "{title}，圖片筆記，按 Enter 或空白鍵開啟",
+  "aria.new_note_open": "新增筆記，按 Enter 或空白鍵開啟",
+  "export.filename_fallback": "筆記"
 }

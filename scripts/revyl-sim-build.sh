@@ -138,6 +138,7 @@ awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f"
   "$APP_DIR/build-app2.d/10-tail.sh" > "$APP/Info.plist"
 test -s "$APP/Info.plist"
 plutil -lint "$APP/Info.plist"
+python3 "$ROOT/scripts/gen_infoplist_strings.py" "$APP"
 
 echo "== Assets.car via actool =="
 CARWORK="$OUT/carbuild"; mkdir -p "$CARWORK/out"
@@ -195,6 +196,16 @@ done
 test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "com.canopies.moment"
 test -s "$APP/Assets.car"
 test -s "$APP/lang/zh-CN.json"
+for loc in zh-Hans zh-Hant en ja ko; do
+  test -s "$APP/$loc.lproj/InfoPlist.strings" || { echo "FATAL: $loc.lproj InfoPlist.strings 缺失" >&2; exit 1; }
+done
+python3 - "$APP/en.lproj/InfoPlist.strings" <<'PYEOF'
+import sys
+body = open(sys.argv[1], 'rb').read().decode('utf-16')
+assert 'Show the weather' in body, body
+assert not any('\u4e00' <= c <= '\u9fff' for c in body), body
+print('en InfoPlist.strings OK (no CJK)')
+PYEOF
 test -s "$APP/mathjax/mathjax-svg.js"
 test -s "$APP/MomentSplash-light-vector.json"
 test ! -e "$APP/PlugIns"

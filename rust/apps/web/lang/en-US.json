@@ -605,5 +605,14 @@
   "list.multi_zip_detail": "One file per note",
   "list.multi_merge": "Merge into one file",
   "list.multi_merge_detail": "All notes joined in order",
-  "list.deleted_toast_n": "{n} notes deleted"
+  "list.deleted_toast_n": "{n} notes deleted",
+  "aria.view_full_text": "View full text",
+  "aria.footnote": "Footnote {number}",
+  "aria.footnotes": "Footnotes",
+  "aria.footnote_back": "Back to footnote reference",
+  "aria.md_preview_edit": "Markdown preview, press Enter or Space to edit",
+  "aria.note_open": "{title}, press Enter or Space to open",
+  "aria.image_note_open": "{title}, image note, press Enter or Space to open",
+  "aria.new_note_open": "New note, press Enter or Space to open",
+  "export.filename_fallback": "Note"
 }
