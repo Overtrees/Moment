@@ -36,10 +36,12 @@ const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, ha
 await enableTruth(ctx);
 await ctx.addInitScript(() => {
   localStorage.setItem('moment_hint_editor_v1', '1');
-  const origAB = Blob.prototype.arrayBuffer;
-  Blob.prototype.arrayBuffer = function () {
-    if (this.name && this.name.includes('readfail')) return Promise.reject(new Error('probe read fail'));
-    return origAB.call(this);
+  const origStream = Blob.prototype.stream;
+  Blob.prototype.stream = function () {
+    if (this.name && this.name.includes('readfail')) {
+      return new ReadableStream({ pull(c) { c.error(new Error('probe read fail')); } });
+    }
+    return origStream.call(this);
   };
   const origPut = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (...a) {
@@ -63,7 +65,7 @@ const attBlocks = async () => ((await readDoc()) || []).filter((b) => b.type ===
 const attBytes = (fid) => page.evaluate(async (f) => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const v = await new Promise((res) => { const rq = db.transaction('attachments', 'readonly').objectStore('attachments').get(f); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(undefined); });
-  return v ? (v.byteLength ?? v.length ?? -1) : -1;
+  return v ? (v.size ?? v.byteLength ?? v.length ?? -1) : -1;
 }, fid);
 // 失败 toast 状态：单槽只留最新一条（count 恒 ≤1），seq 为
 // 投递序号（同文两投靠序号分辨），无 toast 时 seq=0。

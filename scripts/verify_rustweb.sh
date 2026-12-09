@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mynote Rust Web 静态一致性门（不起浏览器）：核对源码与 dist 产物的结构不变量，
-# §1–§88 逐节判据见各节标题与 ✓/✗ 行；行为侧判据归 tests/probe_* 与 l1_manifest。
+# §1–§91 逐节判据见各节标题与 ✓/✗ 行；行为侧判据归 tests/probe_* 与 l1_manifest。
 # 口径（Phase2/W-d C 档）：文本锁优先转集合恒等/令牌普查——命中集须与登记集
 # 全等，登记集变更须与产品变更同批改判并注血统；精确计数只留单点定义类。
 # 不削弱面：退役零残留、密钥、卡块、体积帽（§8）、i18n 恒等（§1/§7）；
@@ -5339,6 +5339,40 @@ for needle in (".editor-body p{margin:0 0 .5em}",
 if fail:
     print("§90 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §90 MD 节奏调优：段距/标题/盒块/列表/分隔线新标尺 + 编辑补偿 + 导出同步、旧值零残留")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 91) 附件真流式锁（任务36）：附件本体恒 Blob
+# 形态流转——入店漏斗收 Blob/File、IDB 店存 Blob、
+# 指纹/复核/呈现/导出分块。整读面零残留：编辑器
+# 两入口不得 array_buffer 整读，附件存取不得回退
+# 字节形 get/put_attachment（非 _blob）。行为侧由
+# probe_attach_stream（32MiB+ 入店/去重/双读/导出
+# 往返）锁，本节只锁机制退役面。
+echo "§91 附件真流式（任务36）"
+python3 - <<'PYEOF'
+import pathlib, re, sys
+root = pathlib.Path.cwd()
+src = root / "rust/apps/web/src"
+fail = []
+ops = (src / "editor/ops.rs").read_text(encoding="utf-8")
+if "array_buffer" in ops:
+    fail.append("editor/ops.rs array_buffer 整读残留")
+for f in src.rglob("*.rs"):
+    text = f.read_text(encoding="utf-8")
+    for m in re.finditer(r"\b(?:get|put)_attachment\s*\(", text):
+        fail.append(f"{f.relative_to(src)} 字节形附件存取残留 @{m.start()}")
+blobio = src / "blobio.rs"
+if not blobio.exists():
+    fail.append("blobio.rs 缺失（流式读单点）")
+else:
+    t = blobio.read_text(encoding="utf-8")
+    for needle in ("ReadableStreamDefaultReader", "ContentHasher", "BlobSink"):
+        if needle not in t:
+            fail.append(f"blobio.rs 缺 {needle}")
+if fail:
+    print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §91 附件真流式：整读面零残留、Blob 漏斗/流式读单点在位")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"

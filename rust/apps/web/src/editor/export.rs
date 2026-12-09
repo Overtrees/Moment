@@ -632,17 +632,40 @@ pub(crate) async fn collect_export_files(
             .and_then(|n| n.as_str())
             .unwrap_or("application/octet-stream")
             .to_string();
-        if let Some(bytes) = crate::persist::get_attachment(&id).await {
-            let data_url = format!("data:{mime};base64,{}", moment_core::base64::encode(&bytes));
-            out.insert(
-                id,
-                ExportFile {
-                    name,
-                    mime,
-                    data_url,
-                    size: bytes.len(),
-                },
-            );
+        // Blob 分块读 + base64 增量编码（任务36）：
+        // 附件字节不整份驻留，data: 文本本体是导出物
+        // 固有形态。读失败按缺失口径不入表。
+        if let Some(blob) = crate::persist::get_attachment_blob(&id).await {
+            let mut data_url = format!("data:{mime};base64,");
+            let mut enc = moment_core::base64::Encoder::new();
+            let mut reader = crate::blobio::BlobReader::new(&blob);
+            let mut read_ok = true;
+            loop {
+                match reader.next().await {
+                    Ok(Some(chunk)) => enc.push(&chunk, &mut data_url),
+                    Ok(None) => break,
+                    Err(e) => {
+                        crate::diag::log(
+                            "EXPORT",
+                            &format!("export file read err {id}: {e:?}"),
+                        );
+                        read_ok = false;
+                        break;
+                    }
+                }
+            }
+            if read_ok {
+                enc.finish(&mut data_url);
+                out.insert(
+                    id,
+                    ExportFile {
+                        name,
+                        mime,
+                        data_url,
+                        size: crate::blobio::blob_size(&blob) as usize,
+                    },
+                );
+            }
         }
     }
     out

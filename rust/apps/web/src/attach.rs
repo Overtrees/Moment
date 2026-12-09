@@ -2,7 +2,7 @@
 //! docs/reports/refactor_behavior_wc_20261207.md §2 缺陷
 //! 登记）：媒体路（handle_media_files）、附件路
 //! （attach_one）、粘贴图（pasteImage）三入口此前各自
-//! gen_id + put_attachment + manifest 登记、重复附件
+//! gen_id + put_attachment_blob + manifest 登记、重复附件
 //! 不去重（同字节线性膨胀）。本模块收口为唯一入店漏斗：
 //!
 //! · 无单文件门（用户 2026-12-09 裁定，Apple 备忘录
@@ -10,9 +10,11 @@
 //!   （本地存储；iCloud/其他云服务接入后同理）。
 //!   入店写失败按介质满归类——QuotaExceededError 投
 //!   attach.storage_full 明确报存储不足，余错沿既有
-//!   save_failed 支；本模块记 Diag 决策行。大文件内存
-//!   守卫：指纹分块增量（core）、去重复核先比清单
-//!   size 异长不整读旧字节。
+//!   save_failed 支；本模块记 Diag 决策行。真流式
+//!   （任务36）：漏斗收 Blob/File 本体——指纹经
+//!   Blob.stream() 分块增量（blobio + core
+//!   ContentHasher）、去重复核双流逐块比对、入店
+//!   Blob 本体直落 IDB，整文件不驻留 JS/WASM 堆。
 //! · 去重：manifest 条目增登内容指纹 {hash, size}
 //!   （hash = core fnv1a_64 十六进制，与对账哈希单源）。
 //!   同 (hash, size, name, type) 命中候选后回读既有字节
@@ -37,9 +39,7 @@ use wasm_bindgen::JsValue;
 
 // 策略单源 core::attach（ios_sync 双端同规）：
 // 指纹/候选/存储不足判定不在本文件另持副本。
-use moment_core::attach::{
-    content_hash, dedup_candidates, is_storage_full_msg,
-};
+use moment_core::attach::{dedup_candidates, is_storage_full_msg};
 use moment_core::AttachmentMeta;
 
 /// 入店结局：新存（fid 为调用方预生成的 new_fid）或
@@ -58,10 +58,12 @@ impl Stored {
 }
 
 /// 入店失败：存储不足（介质满，用户面
-/// attach.storage_full）或 IDB put 一般失败
-/// （用户面沿调用方既有 save_failed 支）。
+/// attach.storage_full）、源 Blob 流读失败（用户
+/// 面沿调用方既有 read_failed/save_failed 支）或
+/// IDB put 一般失败（save_failed 支）。
 pub(crate) enum StoreErr {
     StorageFull,
+    Read(JsValue),
     Put(JsValue),
 }
 
@@ -133,29 +135,42 @@ async fn register_manifest(
 }
 
 /// 附件入店漏斗：内容去重（命中复用既有
-/// fid、不入店）→ 新存字节（保序队列落地）+ manifest
-/// 登记 {name, type, hash, size}（register_manifest
-/// 新鲜重读收口，调用方不再持整表）。复用时回填指纹
-/// 同经登记收口。new_fid 由调用方预生成（gen_id 在
-/// editor 域），复用时弃置不用。manifest 信号由调用
-/// 方传入（呈现层同源信号）。
+/// fid、不入店）→ 新存 Blob 本体（保序队列落地）
+/// + manifest 登记 {name, type, hash, size}
+/// （register_manifest 新鲜重读收口，调用方不再持
+/// 整表）。复用时回填指纹同经登记收口。new_fid 由
+/// 调用方预生成（gen_id 在 editor 域），复用时弃
+/// 置不用。manifest 信号由调用方传入（呈现层同源
+/// 信号）。源为 Blob/File 本体（任务36）：指纹流
+/// 式增量、复核双流比对、入店零整读。
 pub(crate) async fn store_attachment(
     manifest: Signal<String>,
     name: &str,
     mime: &str,
-    bytes: &[u8],
+    blob: &web_sys::Blob,
     new_fid: String,
 ) -> Result<Stored, StoreErr> {
     let man: Value = serde_json::from_str(&manifest.read())
         .unwrap_or_else(|_| json!({"version": 1}));
-    let hash = content_hash(bytes);
-    for cand in dedup_candidates(&manifest_entries(&man), name, mime, &hash, bytes.len()) {
-        // 逐字节复核：哈希只作索引，碰撞或清单/字节漂移
-        // （候选字节已回收/被换）时不等即跳过、照常新存。
-        let hit = crate::persist::get_attachment(&cand)
-            .await
-            .map(|old| old == bytes)
-            .unwrap_or(false);
+    let (hash, size) = crate::blobio::hash_blob(blob)
+        .await
+        .map_err(StoreErr::Read)?;
+    for cand in dedup_candidates(
+        &manifest_entries(&man),
+        name,
+        mime,
+        &hash,
+        size as usize,
+    ) {
+        // 逐字节复核（双流逐块）：哈希只作索引，碰撞
+        // 或清单/字节漂移（候选字节已回收/被换）时不
+        // 等即跳过、照常新存；候选读失败同不等口径。
+        let hit = match crate::persist::get_attachment_blob(&cand).await {
+            Some(old) => crate::blobio::blobs_equal(&old, blob)
+                .await
+                .unwrap_or(false),
+            None => false,
+        };
         if hit {
             // 存量条目回填指纹，后续同文件走索引路免回读
             // 同名异内容候选。登记以新鲜整表为准：候选条
@@ -170,14 +185,13 @@ pub(crate) async fn store_attachment(
             {
                 let mut entry = entry;
                 entry["hash"] = json!(hash);
-                entry["size"] = json!(bytes.len());
+                entry["size"] = json!(size);
                 register_manifest(manifest, &cand, entry).await;
             }
             crate::diag::log(
                 "ATTACH",
                 &format!(
-                    "attach dedup hit: reuse {cand} for {name} {}B (skip store)",
-                    bytes.len()
+                    "attach dedup hit: reuse {cand} for {name} {size}B (skip store)"
                 ),
             );
             return Ok(Stored::Reused(cand));
@@ -189,16 +203,13 @@ pub(crate) async fn store_attachment(
             ),
         );
     }
-    crate::persist::put_attachment(&new_fid, bytes)
+    crate::persist::put_attachment_blob(&new_fid, blob)
         .await
         .map_err(|e| {
             if is_storage_full_msg(&format!("{e:?}")) {
                 crate::diag::log_warn(
                     "ATTACH",
-                    &format!(
-                        "attach storage full: {name} {}B",
-                        bytes.len()
-                    ),
+                    &format!("attach storage full: {name} {size}B"),
                 );
                 StoreErr::StorageFull
             } else {
@@ -208,7 +219,7 @@ pub(crate) async fn store_attachment(
     register_manifest(
         manifest,
         &new_fid,
-        json!({"name": name, "type": mime, "hash": hash, "size": bytes.len()}),
+        json!({"name": name, "type": mime, "hash": hash, "size": size}),
     )
     .await;
     Ok(Stored::New(new_fid))

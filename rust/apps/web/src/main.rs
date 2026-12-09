@@ -6,6 +6,7 @@
 
 mod attach;
 mod backup;
+mod blobio;
 mod blocks;
 mod diag;
 mod dualwatch;

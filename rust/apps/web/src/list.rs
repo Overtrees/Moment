@@ -644,8 +644,10 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                 }
                 let raw = manifest.read().clone();
                 let ty = crate::blocks::att_type_in_manifest(&raw, &fid);
-                let bytes = crate::persist::get_attachment(&fid).await;
-                match (ty.as_deref(), bytes) {
+                // 封面 Blob 本体直出对象 URL（任务36），
+                // 整图不整读。
+                let blob = crate::persist::get_attachment_blob(&fid).await;
+                match (ty.as_deref(), blob) {
                     (Some(t), _) if !t.starts_with("image/") => {
                         crate::diag::log_once(
                             &format!("cover-gate-{fid}"),

@@ -7,13 +7,16 @@
 //!   成功后删除（见 load_state）。
 //! - memos 店：memo id → 单篇序列化 JSON（分条存储）。编辑
 //!   保存只写变更条 + 删条，消除整库序列化/写回的写放大。
-//! - attachments 店：id → 字节（Uint8Array）
+//! - attachments 店：id → Blob 本体（任务36 真流式：
+//!   File/导入合成 Blob 直落、浏览器落盘，JS/WASM 堆
+//!   不整驻留；存量 Uint8Array 双读兼容、读时包 Blob）
 //! 导入语义与原生端一致：包先经 core 完整校验，落库是横跨
 //! kv+memos+attachments 三店的单事务全量替换，任一失败整
 //! 体回滚（save_all）。
 
 use moment_core::BackupFile;
 use wasm_bindgen::prelude::*;
+use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
     IdbDatabase, IdbObjectStore, IdbOpenDbRequest, IdbRequest, IdbTransaction,
@@ -68,13 +71,27 @@ fn tx_promise(tx: &IdbTransaction) -> js_sys::Promise {
             let _ = resolve.call0(&JsValue::UNDEFINED);
         });
         tx.set_oncomplete(Some(oncomplete.unchecked_ref()));
+        // abort/error 以 tx.error() 原样拒绝（任务36）：
+        // QuotaExceededError 等 DOMException 名须保真到
+        // 调用方分类（存储不足明确报错），旧形态吞成
+        // "tx aborted" 字符串使提交期配额满不可分类。
+        let tx_a = tx.clone();
         let r = reject.clone();
         let onabort = Closure::once_into_js(move |_: JsValue| {
-            let _ = r.call1(&JsValue::UNDEFINED, &JsValue::from_str("tx aborted"));
+            let err = tx_a
+                .error()
+                .map(JsValue::from)
+                .unwrap_or_else(|| JsValue::from_str("tx aborted"));
+            let _ = r.call1(&JsValue::UNDEFINED, &err);
         });
         tx.set_onabort(Some(onabort.unchecked_ref()));
+        let tx_e = tx.clone();
         let onerror = Closure::once_into_js(move |_: JsValue| {
-            let _ = reject.call1(&JsValue::UNDEFINED, &JsValue::from_str("tx error"));
+            let err = tx_e
+                .error()
+                .map(JsValue::from)
+                .unwrap_or_else(|| JsValue::from_str("tx error"));
+            let _ = reject.call1(&JsValue::UNDEFINED, &err);
         });
         tx.set_onerror(Some(onerror.unchecked_ref()));
     })
@@ -733,7 +750,7 @@ pub async fn load_mirror_state() -> Option<(String, String)> {
 pub async fn save_all(
     memos_json: &str,
     manifest_raw: &str,
-    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
+    attachments: &std::collections::BTreeMap<String, web_sys::Blob>,
 ) -> Result<(), JsValue> {
     let split = split_backup_json(memos_json).ok_or_else(|| {
         // 拒绝支记行（feat_web_diag_decision_coverage）。
@@ -754,9 +771,10 @@ pub async fn save_all(
     reqs.push(kv.put_with_key(&JsValue::from_str(manifest_raw), &JsValue::from_str(KEY_MANIFEST))?);
     reqs.push(kv.delete(&JsValue::from_str(KEY_LEGACY))?);
     reqs.push(att.clear()?);
-    for (id, bytes) in attachments {
-        let arr = js_sys::Uint8Array::from(bytes.as_slice());
-        reqs.push(att.put_with_key(&arr, &JsValue::from_str(id))?);
+    // 附件 Blob 本体直落（任务36）：单事务内任一 put
+    // 失败（配额满）整笔回滚、导入前状态完好，不半截。
+    for (id, blob) in attachments {
+        reqs.push(att.put_with_key(blob, &JsValue::from_str(id))?);
     }
     for r in &reqs {
         await_req(r).await?;
@@ -889,16 +907,15 @@ pub async fn attachment_ids() -> Vec<String> {
 /// 式的导入镜像走 save_all（含备忘全量），不经本函数。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
 pub async fn replace_attachments(
-    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
+    attachments: &std::collections::BTreeMap<String, web_sys::Blob>,
 ) -> Result<(), JsValue> {
     let db = open_db().await?;
     let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
     let att = &stores[0];
     let mut reqs = Vec::new();
     reqs.push(att.clear()?);
-    for (id, bytes) in attachments {
-        let arr = js_sys::Uint8Array::from(bytes.as_slice());
-        reqs.push(att.put_with_key(&arr, &JsValue::from_str(id))?);
+    for (id, blob) in attachments {
+        reqs.push(att.put_with_key(blob, &JsValue::from_str(id))?);
     }
     for r in &reqs {
         await_req(r).await?;
@@ -906,19 +923,39 @@ pub async fn replace_attachments(
     await_tx(&tx).await
 }
 
-pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
+/// 附件 Blob 本体回读（任务36）：新形态值即 Blob、
+/// 句柄直交（不物化字节）；存量 Uint8Array 双读兼
+/// 容——读时包成 Blob 交回（包装拷贝只发生在存量
+/// 首读面、后续消费全走 Blob 流式口径），ArrayBuffer
+/// 形同理。坏形/缺失回 None。
+pub async fn get_attachment_blob(id: &str) -> Option<web_sys::Blob> {
     let db = open_db().await.ok()?;
     let s = store(&db, ATT, IdbTransactionMode::Readonly).ok()?;
     let v = await_req(&s.get(&JsValue::from_str(id)).ok()?).await.ok()?;
     if v.is_undefined() || v.is_null() {
         return None;
     }
-    let arr: js_sys::Uint8Array = v.unchecked_into();
-    Some(arr.to_vec())
+    if let Ok(blob) = v.clone().dyn_into::<web_sys::Blob>() {
+        return Some(blob);
+    }
+    // 存量双读：Uint8Array / ArrayBuffer 包 Blob。
+    let parts = js_sys::Array::new();
+    parts.push(&v);
+    match web_sys::Blob::new_with_blob_sequence(&parts.into()) {
+        Ok(blob) => {
+            crate::diag::log_once(
+                "att-legacy-wrap",
+                "IDB",
+                "legacy attachment value wrapped as Blob on read",
+            );
+            Some(blob)
+        }
+        Err(_) => None,
+    }
 }
 
-/// [218] 附件字节数（不载字节本体）：与 get_attachment
-/// 同店同形（值即 Uint8Array），只读 length。
+/// [218] 附件字节数（不载本体）：Blob 读 size、存量
+/// Uint8Array 读 length，同店双读口径。
 pub async fn attachment_size(id: &str) -> Option<usize> {
     let db = open_db().await.ok()?;
     let s = store(&db, ATT, IdbTransactionMode::Readonly).ok()?;
@@ -926,39 +963,43 @@ pub async fn attachment_size(id: &str) -> Option<usize> {
     if v.is_undefined() || v.is_null() {
         return None;
     }
+    if let Ok(blob) = v.clone().dyn_into::<web_sys::Blob>() {
+        return Some(blob.size() as usize);
+    }
     let arr: js_sys::Uint8Array = v.unchecked_into();
     Some(arr.length() as usize)
 }
 
-/// 附件字节 → Blob 对象 URL（图片/音视频渲染与下载共用）。
-pub fn blob_url(bytes: &[u8]) -> Option<String> {
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let blob = web_sys::Blob::new_with_u8_array_sequence(&parts).ok()?;
-    web_sys::Url::create_object_url_with_blob(&blob).ok()
+/// 附件 Blob → 对象 URL（图片/音视频渲染与下载共
+/// 用，本体直出零拷贝；typed 形经 blobio 包装引用）。
+pub fn blob_url(blob: &web_sys::Blob) -> Option<String> {
+    crate::blobio::object_url(blob)
 }
 
-/// 附件字节 → 带 MIME 类型的 Blob 对象 URL（D-21 列表封面用：
-/// 类型取自 manifest 登记，SVG 等格式在 <img> 中需要正确
-/// MIME 才能解码，无类型 Blob 靠浏览器嗅探对它们不可靠）。
-pub fn blob_url_typed(bytes: &[u8], mime: &str) -> Option<String> {
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let opts = web_sys::BlobPropertyBag::new();
-    opts.set_type(mime);
-    let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts).ok()?;
-    web_sys::Url::create_object_url_with_blob(&blob).ok()
+/// 附件 Blob → 带 MIME 类型的对象 URL（D-21 列表
+/// 封面/SVG 用：类型取自 manifest 登记，SVG 等格式
+/// 在 <img> 中需要正确 MIME 才能解码）。
+pub fn blob_url_typed(blob: &web_sys::Blob, mime: &str) -> Option<String> {
+    crate::blobio::object_url_typed(blob, mime)
 }
 
-/// 写入单个附件（编辑器添加附件用，不动其他数据）。
-pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
+/// 写入单个附件 Blob 本体（编辑器添加附件用，不动
+/// 其他数据）：等事务提交才算落地——配额满在请求或
+/// 提交期任一面失败都整笔回滚、错误原样上抛分类，
+/// 不留半截（任务36）。
+pub async fn put_attachment_blob(
+    id: &str,
+    blob: &web_sys::Blob,
+) -> Result<(), JsValue> {
     let db = open_db().await?;
-    let s = store(&db, ATT, IdbTransactionMode::Readwrite)?;
-    let arr = js_sys::Uint8Array::from(bytes);
-    await_req(&s.put_with_key(&arr, &JsValue::from_str(id))?).await?;
-    crate::diag::trace("IDB", &format!("put_attachment {id} {}B", bytes.len()));
+    let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
+    let req = stores[0].put_with_key(blob, &JsValue::from_str(id))?;
+    await_req(&req).await?;
+    await_tx(&tx).await?;
+    crate::diag::trace(
+        "IDB",
+        &format!("put_attachment {id} {}B", blob.size() as u64),
+    );
     Ok(())
 }
 

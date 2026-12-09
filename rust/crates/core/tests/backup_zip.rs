@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use moment_core::{
     read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
     AttachmentMeta, BackupFile, BackupPackage, BackupZipError, CollectingSink, CountingSink,
-    Manifest, MigrationStats,
+    Manifest, MigrationStats, BackupZipWriter,
 };
 
 /// 测试便利层：内存字节图经流式写面组包成 Vec（生产写
@@ -787,4 +787,50 @@ fn real_backup_zip_roundtrip() {
 #[test]
 fn flutter_export_zip_roundtrip() {
     check_roundtrip("flutter_export.zip");
+}
+
+#[test]
+fn chunked_attachment_write_roundtrips() {
+    // 任务36 分块喂入口（Web Blob stream 逐块推入）：
+    // 任意块界（含空块/1B/跨 MiB）组包后回读附件逐
+    // 字节等；负对照：少喂一字节回读必不等。
+    let big = noise_bytes(2 * MIB + 123, 0xabcd);
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+        seed_demo_backfilled: false,
+    };
+    let manifest = Manifest {
+        version: 1,
+        attachments: [(
+            "big".to_string(),
+            AttachmentMeta {
+                name: "big.bin".to_string(),
+                mime: "application/octet-stream".to_string(),
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+    };
+    let build = |data: &[u8]| {
+        let mut writer =
+            BackupZipWriter::new(Cursor::new(Vec::new()), &backup, &manifest, None)
+                .unwrap();
+        writer.begin_attachment("big").unwrap();
+        let mut off = 0usize;
+        for step in [0usize, 1, 65_536, 3, MIB, 7] {
+            let end = (off + step).min(data.len());
+            writer.write_attachment_chunk(&data[off..end]).unwrap();
+            off = end;
+        }
+        writer.write_attachment_chunk(&data[off..]).unwrap();
+        writer.finish().unwrap().into_inner()
+    };
+    let pkg = parse_collect(&build(&big));
+    assert_eq!(pkg.attachments.get("big"), Some(&big));
+    let short = parse_collect(&build(&big[..big.len() - 1]));
+    assert_ne!(short.attachments.get("big"), Some(&big));
 }

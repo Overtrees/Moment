@@ -455,9 +455,11 @@ pub fn BlobMedia(
             return;
         }
         spawn(async move {
-            if let Some(bytes) = persist::get_attachment(&fid).await {
+            // Blob 本体直呈（任务36）：objectURL 直用
+            // Blob、尺寸只读头部切片，整图不整读。
+            if let Some(blob) = persist::get_attachment_blob(&fid).await {
                 let size = if is_image {
-                    let sz = crate::imgsize::parse_image_size(&bytes);
+                    let sz = crate::blobio::image_size_blob(&blob).await;
                     if let Some((w, h)) = sz {
                         crate::imgsize::record_fid_size(&fid, w, h);
                         crate::imgsize::note_parsed(&fid, w, h);
@@ -474,10 +476,13 @@ pub fn BlobMedia(
                 // 证）；与列表封面 D-21 的 typed 口径统一
                 // 到本共用呈现点。位图格式浏览器嗅探可靠
                 // （D-22 探针实证），仍走无类型路。
-                let url = if crate::imgsize::is_svg(&bytes) {
-                    idb::blob_url_typed(&bytes, "image/svg+xml")
+                let head = crate::blobio::blob_head(&blob, 1024)
+                    .await
+                    .unwrap_or_default();
+                let url = if crate::imgsize::is_svg(&head) {
+                    idb::blob_url_typed(&blob, "image/svg+xml")
                 } else {
-                    idb::blob_url(&bytes)
+                    idb::blob_url(&blob)
                 };
                 // 解析成功回填缓存（fix_image_card_
                 // skeleton_flash）：同代际重挂载同步
@@ -761,8 +766,8 @@ pub fn AttachmentFileRow(
             let share_name = share_name.clone();
             let mime_c = mime_c.clone();
             spawn(async move {
-                match crate::persist::get_attachment(&fid).await {
-                    Some(bytes) => match crate::share::make_js_file(&bytes, &share_name, &mime_c) {
+                match crate::persist::get_attachment_blob(&fid).await {
+                    Some(blob) => match crate::share::make_js_file_from_blob(&blob, &share_name, &mime_c) {
                         Some(f) => file.set(Some(f)),
                         None => {
                             crate::diag::log("ATT", &format!("prefetch {fid} -> file-error"));
@@ -795,8 +800,8 @@ pub fn AttachmentFileRow(
                 if img_file {
                     if let Some(p) = img_page {
                         spawn(async move {
-                            if let Some(bytes) = crate::persist::get_attachment(&fid).await {
-                                if let Some(u) = crate::idb::blob_url(&bytes) {
+                            if let Some(blob) = crate::persist::get_attachment_blob(&fid).await {
+                                if let Some(u) = crate::idb::blob_url(&blob) {
                                     let mut s = p.0;
                                     s.set(Some(ImgView { src: u, file_id: Some(fid.clone()) }));
                                 }
@@ -814,9 +819,9 @@ pub fn AttachmentFileRow(
                 } else {
                     let mime_c = mime_click.clone();
                     spawn(async move {
-                        match crate::persist::get_attachment(&fid).await {
-                            Some(bytes) => {
-                                match crate::share::make_js_file(&bytes, &share_name, &mime_c) {
+                        match crate::persist::get_attachment_blob(&fid).await {
+                            Some(blob) => {
+                                match crate::share::make_js_file_from_blob(&blob, &share_name, &mime_c) {
                                     Some(f) => {
                                         let meta = format!(
                                             "{} {} {}B",
