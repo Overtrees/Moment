@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（591 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（593 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -460,7 +460,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（79 份）
+### release_* — 发布线（80 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -497,6 +497,7 @@
 - `release_0.9.130.md` — 0.9.130 出包账（2026-12-08）
 - `release_0.9.131.md` — 0.9.131 出包账（2026-12-09）
 - `release_0.9.132.md` — 0.9.132 出包账（2026-12-09）
+- `release_0.9.133.md` — 0.9.133 出包账（2026-12-09）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -655,9 +656,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（80 份）
+### 其他单件 / 小组（81 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 26、merge 6、chore 3、eval 3、verify 3、inline 2、ios 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 27、merge 6、chore 3、eval 3、verify 3、inline 2、ios 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -680,6 +681,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `deploy_web_merge2_batch_20261209.md` — 部署账：第二合流批 2026-12-09
 - `deploy_web_merge3_batch_20261209.md` — 部署账：第三合流批 2026-12-09
 - `deploy_web_merge4_batch_20261209.md` — 部署账：第四合流批 2026-12-09
+- `deploy_web_merge5_batch_20261209.md` — 部署账：第五合流批 2026-12-09
 - `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
 - `deploy_web_merge_batch3_20261203.md` — Web 合流部署批三轮终局报告（2026-12-03）
 - `deploy_web_merge_batch4_20261204.md` — Web 合流部署批四轮终局报告（2026-12-04）
