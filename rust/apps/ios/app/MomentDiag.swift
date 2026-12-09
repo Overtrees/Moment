@@ -186,17 +186,27 @@ final class FailToast: ObservableObject {
         // detail 只入 Diag FAILTOAST 行、多行以
         // 「 / 」并成一行防污染日志行结构。
         let cap = kind == "WARN" ? 4 : 8
-        let det = (detail ?? "")
+        // detail 总长截 300 字（与 Web failtoast 同
+        // 口径，防巨行撑爆 Diag 环）；呈现文案截
+        // 160 字（尾巴1 Web 实测：2000 字错误文案
+        // 把条撑超视口整屏遮盖，双端同界；现行
+        // 调用方均为 i18n 短文案、不受影响）。
+        let detJoined = (detail ?? "")
             .split(separator: "\n",
                    omittingEmptySubsequences: false)
             .prefix(cap)
             .joined(separator: " / ")
+        let det = detJoined.count > 300
+            ? String(detJoined.prefix(300)) + "…"
+            : detJoined
         seq += 1
         let mySeq = seq
         item = Item(seq: mySeq, kind: kind,
-                    message: message)
+                    message: message.count > 160
+                        ? String(message.prefix(160)) + "…"
+                        : message)
         DiagLog.shared.log(.info,
-            "FAILTOAST show \(kind) msg=\(message)"
+            "FAILTOAST show \(kind) msg=\(String(message.prefix(300)))"
             + (det.isEmpty ? "" : " detail=\(det)"))
         // 自动消失约 4 秒：新投递取消旧计时并重
         // 计（只留最新一条的计时口径）；序号复核
