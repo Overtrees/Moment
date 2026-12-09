@@ -876,7 +876,15 @@ struct ListView: View {
             // 行 id/形态/判图串，见 rowSyncSigna-
             // ture）；离场全注销。注册真值不经
             // 行视图生命周期。
-            .onAppear { syncRowRegistry() }
+            .onAppear {
+                syncRowRegistry()
+                consumeSystemNoteRequests()
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: SystemNoteBridge
+                    .requestNotification)) { _ in
+                consumeSystemNoteRequests()
+            }
             .onChange(of: rowSyncSignature) { _ in
                 syncRowRegistry()
             }

@@ -112,6 +112,37 @@ extension ListView {
         }
     }
 
+    /// iOS27 系统面请求消费（任务37）：Intents/
+    /// Spotlight 打开与新建经此进既有漏斗
+    /// （openMemo/createAndOpen，只读守卫同路）。
+    func consumeSystemNoteRequests() {
+        for request in SystemNoteBridge.shared
+            .drain() {
+            switch request {
+            case .open(let id):
+                if let memo = library.memos.first(
+                    where: { $0.id == id }) {
+                    DiagLog.shared.log(.info,
+                        "SYS27 open memo=\(id)")
+                    openMemo(memo)
+                } else {
+                    DiagLog.shared.log(.warn,
+                        "SYS27 open missing id=\(id)")
+                }
+            case .create(let text):
+                DiagLog.shared.log(.info,
+                    "SYS27 create chars="
+                    + "\(text?.count ?? 0)")
+                createAndOpen()
+                if let text, !text.isEmpty,
+                   let item = library.memos.first {
+                    item.blocks.first?.text = text
+                    library.persist(item)
+                }
+            }
+        }
+    }
+
     /// 编辑器内关联打开（反链/wiki）：宿主以无动画替
     /// 换栈顶承载（旧同层换 dest 的等价形态）。
     func openLinkedMemo(_ item: MemoItem) {

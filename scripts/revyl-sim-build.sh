@@ -49,10 +49,81 @@ xcrun swiftc \
   -framework Vision -framework CoreFoundation -framework Security \
   -framework AVKit -framework PhotosUI -framework ImageIO \
   -framework UniformTypeIdentifiers -framework UserNotifications \
-  -framework ActivityKit -framework WidgetKit \
+  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
   -lc++ -liconv \
   -o "$APP/Moment"
 chmod 755 "$APP/Moment"
+
+echo "== AppIntents metadata =="
+# 系统发现 Intents 需 Metadata.appintents（任务37 尾巴）：
+# swift-frontend const 抽取 + appintentsmetadataprocessor。
+# 协议表自备入仓（appintents-protocols.json，裸协议名
+# JSON 数组，内容同 Xcode SWIFT_EMIT_CONST_VALUE_PROTOCOLS
+# 15+2；Xcode 按 target 生成该表、无 toolchain 固定路径）。
+# 抽取只认 primary 文件：以桩依赖单编 MomentIOS27.swift
+# （实体/意图声明面与真身同文，桩只补 Diag/Library/
+# MemoItem/BlockState）；意图声明面若迁出该文件，下方
+# 守卫硬停，防元数据静默缺项。
+if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
+    "$APP_DIR"/*.swift | grep -v 'MomentIOS27.swift$' | grep -q .; then
+  echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
+  exit 1
+fi
+mkdir -p "$OUT/conststub" "$OUT/constvalues"
+cat > "$OUT/conststub/stubs.swift" <<'STUB'
+import Foundation
+enum DiagLevel { case info, warn, error, trace }
+final class DiagLog {
+    static let shared = DiagLog()
+    func log(_ level: DiagLevel, _ text: String) {}
+}
+final class BlockState {
+    var text: String = ""
+    var isText: Bool { true }
+    var isList: Bool { false }
+}
+struct MemoItem {
+    var id: String = ""
+    var title: String = ""
+    var updatedAt: String = ""
+    var blocks: [BlockState] = []
+    var deletedAtMs: Int64? { nil }
+}
+final class Library {
+    var memos: [MemoItem] = []
+}
+STUB
+FRONTEND="$(xcrun --find swiftc | sed 's|/swiftc$|/swift-frontend|')"
+"$FRONTEND" -frontend -c "$OUT/conststub/stubs.swift" \
+  -primary-file "$APP_DIR/MomentIOS27.swift" \
+  -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone \
+  -const-gather-protocols-file "$APP_DIR/appintents-protocols.json" \
+  -emit-const-values-path "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  -o "$OUT/conststub/ios27.o"
+test -s "$OUT/constvalues/MomentIOS27.swiftconstvalues"
+grep -q 'CreateNoteIntent' "$OUT/constvalues/MomentIOS27.swiftconstvalues"
+printf '%s\n' "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  > "$OUT/constvalues/list.txt"
+printf '%s\n' "$APP_DIR/MomentIOS27.swift" > "$OUT/constvalues/sources.txt"
+xcrun appintentsmetadataprocessor \
+  --output "$APP" \
+  --toolchain-dir "$(xcrun --find swiftc | sed 's|/usr/bin/swiftc||')" \
+  --module-name MomentMain \
+  --sdk-root "$SDK" \
+  --xcode-version "$(xcodebuild -version | head -1 | awk '{print $2}')" \
+  --platform-family iOS \
+  --deployment-target 17.0 \
+  --bundle-identifier com.canopies.moment \
+  --target-triple arm64-apple-ios17.0-simulator \
+  --source-file-list "$OUT/constvalues/sources.txt" \
+  --swift-const-vals-list "$OUT/constvalues/list.txt" \
+  --compile-time-extraction
+test -d "$APP/Metadata.appintents"
+ls -la "$APP/Metadata.appintents"
+grep -rl 'CreateNoteIntent' "$APP/Metadata.appintents" \
+  || { echo "FATAL: Metadata.appintents 缺 CreateNoteIntent" >&2; exit 1; }
+echo "APPINTENTS METADATA OK"
 
 echo "== Info.plist (single-source from 10-tail.sh) =="
 awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f" \

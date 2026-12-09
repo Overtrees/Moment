@@ -2555,7 +2555,8 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 208)need("GH219-1 build-obj",
+     build.count("MomentGestureHint.swift") == 209)
+need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
      build.count('-primary-file "$HERE/MomentGestureHint.swift"') == 1)
@@ -4821,9 +4822,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
 # +2 + 量测 +1 = 178，构建产物实测一致；
 # 2026-12-09 合流三新文件入册各增一遍：203→206；第五合流 DragLift
-# primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209。
+# primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
+# 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 210)need("MS218-8 primary-multi",
+     sh.count("swift-frontend -frontend -c") == 212)
+need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
      sh.count('-primary-file "$HERE/MomentMultiExportCore.swift"') == 1)
