@@ -58,8 +58,8 @@ mod title_controller;
 
 use bridge::{sync_editor_cleanup, EDITOR_JS};
 use dispatch::{
-    apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, save_memo_delta,
-    PersistHandle,
+    apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, queue_inline_paints,
+    save_memo_delta, PersistHandle,
 };
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
