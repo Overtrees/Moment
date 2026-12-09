@@ -1435,39 +1435,40 @@ async fn handle_export(
     }
 }
 
-/// 占用出口：导出当前 IDB 镜像（B-5，fix_b5_b8 报告）。
-/// 场景 = 本标签被另一标签独占、应用未加载：IDB 镜像是
-/// 同源共享的现行数据，本函数全程只读（组装走
-/// idb::load_mirror_state、归一只在内存候选上做、不写
-/// 回），把镜像按现行备份包形制导出给用户留底——不打
-/// 开应用、不呈现任何可编辑面。与设置页常规导出的口径
-/// 差：镜像逐字导出（含回收中待删篇），不做待删过滤——
-/// 本函数的产物是镜像快照而非备份语义。成功回
-/// (篇数, 附件数, 包字节数)，失败回用户无关的短因串
-/// （原文只进 Diag）。
-/// 回 Ok(None) = 镜像为空（dual 形态下镜像在编辑/导入
-/// 保存点与冷启对账时收敛，新装未编辑态可为空）：空镜
-/// 像不产出假备份，由调用方以专属文案告知（与失败分
-/// 开，不让用户误以为数据损坏）。
-pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String> {
-    let Some((memos_json, manifest_json)) = crate::idb::load_mirror_state().await else {
-        diag::log("EXPORT", "mirror empty: no library in idb mirror yet");
-        return Ok(None);
+/// 占用出口：导出持有标签的 SQLite 真值快照（B-5 出
+/// 口，用户 2026-12-09 裁定占用改读 SQLite——旧 IDB
+/// 镜像导出随镜像停更退役）。场景 = 本标签被另一标签
+/// 独占、应用未加载：经 persist 向持有标签请求真值快
+/// 照（occupied_snapshot 通道），归一只在内存候选上
+/// 做、不写回，把快照按现行备份包形制导出留底——不
+/// 打开应用、不呈现可编辑面。与设置页常规导出的口径
+/// 差：快照逐字导出（含回收中待删篇），不做待删过
+/// 滤——产物是真值快照而非备份语义。成功回 (篇数,
+/// 附件数, 包字节数)，失败回用户无关的短因串（原文
+/// 只进 Diag）。持有者无应答回 Err（导出失败态，可重
+/// 试）；回 Ok(None) = 快照篇数为零（持有者库为空）：
+/// 空库不产出假备份，调用方以专属文案告知、与失败分
+/// 开，不让用户误以为数据损坏。
+pub async fn export_occupied_snapshot() -> Result<Option<(usize, usize, usize)>, String> {
+    let Some((memos_json, manifest_json)) =
+        crate::persist::request_holder_snapshot().await
+    else {
+        return Err("holder snapshot unavailable".to_string());
     };
     let hash = moment_core::fnv1a_64(memos_json.as_bytes());
     // 归一只在内存候选上做（与加载路径 normalize_stock_
     // value 同口径），坏篇隔离后严格解析；校验不过即失
-    // 败，镜像原文一行不动。
+    // 败，快照原文一行不动。
     let mut raw: serde_json::Value = serde_json::from_str(&memos_json)
-        .map_err(|e| format!("mirror parse: {e}"))?;
+        .map_err(|e| format!("snapshot parse: {e}"))?;
     let outcome = moment_core::migrate::normalize_stock_value(&mut raw);
     let mut backup: BackupFile =
-        serde_json::from_value(raw).map_err(|e| format!("mirror model: {e}"))?;
+        serde_json::from_value(raw).map_err(|e| format!("snapshot model: {e}"))?;
     if !outcome.quarantined.is_empty() {
         diag::log(
             "EXPORT",
             &format!(
-                "mirror export isolated={} (originals stay in mirror)",
+                "snapshot export isolated={} (originals stay in holder library)",
                 outcome.quarantined.len()
             ),
         );
@@ -1475,9 +1476,9 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
     backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
     // 附件面随线F 流式化对正（合流批并入 B-5 时改判）：
     // get_all_attachments 已退役，改走在册 id 清单逐份
-    // 探取（附件字节恒在 IDB 店、占用态可达，与镜像读
-    // 面同店）；取不到的个别附件不入包（旧整表口径同
-    // 样只带回取到的，语义不变），计数以实取为准。
+    // 探取（附件字节恒在 IDB 店、占用态可达）；取不到
+    // 的个别附件不入包（旧整表口径同样只带回取到的，
+    // 语义不变），计数以实取为准。
     let mut att_ids: Vec<String> = Vec::new();
     for id in persist::attachment_ids().await {
         if persist::get_attachment_blob(&id).await.is_some() {
@@ -1491,7 +1492,7 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
         .and_then(|v| v.as_array().cloned())
         .unwrap_or_default();
     // 本次内存归一新隔离的坏篇原文一并随包（与存量隔离
-    // 区同形合并）：镜像快照不静默丢篇，原文以
+    // 区同形合并）：真值快照不静默丢篇，原文以
     // quarantine.json 条目离开设备（导入侧忽略该条目）。
     quarantine_entries.extend(outcome.quarantined.iter().cloned());
     let quarantine_raw = if quarantine_entries.is_empty() {
@@ -1499,6 +1500,11 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
     } else {
         Some(serde_json::to_string(&quarantine_entries).unwrap_or_default())
     };
+    // 空库快照不产假备份（Ok(None) 专属态，见头注）。
+    if backup.memos.is_empty() {
+        diag::log("EXPORT", "snapshot empty: holder library has no memos");
+        return Ok(None);
+    }
     // 组包走线F 流式写面（build_export_zip 与设置页常
     // 规导出同点）：定型条目 + 隔离区原文 + 附件逐份喂
     // 入；旧整包 write_backup_zip(_with_quarantine) 已
@@ -1510,7 +1516,7 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
         &att_ids,
     )
     .await
-    .map_err(|e| format!("mirror zip: {e}"))?;
+    .map_err(|e| format!("snapshot zip: {e}"))?;
     let (n, m, size) = (backup.memos.len(), att_ids.len(), bytes.len());
     let filename = export_filename();
     let provider = crate::backup::current();
@@ -1518,12 +1524,12 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
         crate::backup::StoreOutcome::Shared | crate::backup::StoreOutcome::Downloaded => {
             diag::log(
                 "EXPORT",
-                &format!("mirror ok memos={n} atts={m} bytes={size} fnv={hash:016x}"),
+                &format!("snapshot ok memos={n} atts={m} bytes={size} fnv={hash:016x}"),
             );
             Ok(Some((n, m, size)))
         }
         crate::backup::StoreOutcome::Cancelled => {
-            diag::log("EXPORT", "mirror share cancelled by user");
+            diag::log("EXPORT", "snapshot share cancelled by user");
             Err("cancelled".to_string())
         }
     }

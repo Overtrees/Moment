@@ -1,7 +1,11 @@
-// B-5 续项专项探针（tree Chromium 口径，impl_b5_readonly_
-// open）：占用态只读打开全链实证——
-//   R1 进入：同 context 双页，页1 导入微型包（3 篇 3 附
-//      件）持锁；页2 占用页长等待阈值（120s）前「只读打
+// B-5 续项专项探针（Chromium 口径）：占用态只读打开
+// 全链实证——数据面 2026-12-09 裁定改读 SQLite 真值
+// （持有标签经 BroadcastChannel 供 load_all 快照，旧
+// IDB 镜像只读路径退役）：
+//   R0 负对照构造：页1 导入微型包（3 篇 3 附件）入
+//      SQLite 持锁后，把 IDB 镜像毒化为 1 篇陈旧篇
+//      （STALE-MIRROR）——镜像与 SQLite 真值不一致；
+//   R1 进入：页2 占用页长等待阈值（120s）前「只读打
 //   R2 零写负对照：只读态内两路写尝试——① 编辑器改字
 // 用法：node probe_occupied_readonly.mjs <base>
 import { chromium } from 'playwright-core';
@@ -36,9 +40,9 @@ async function waitDiag(page, re, timeout = 60000) {
   }
   return false;
 }
-// IDB 镜像组装读（与 idb::load_mirror_state 同口径；另带
-// meta 原文供指纹——meta 含信封/收口标记，写路径若偷改
-// 信封亦在指纹面内）。
+// IDB 镜像组装读（旧镜像口径，仅作毒化构造与零写指
+// 纹面；产品已不读此面——另带 meta 原文供指纹，写路
+// 径若偷改信封亦在指纹面内）。
 const mirrorRead = (page) => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web', 2);
   req.onerror = () => resolve(null);
@@ -107,14 +111,36 @@ await p1.waitForSelector('.backup-modal', { timeout: 15000 });
 // P-05 双钮随迁（2026-12-03 合流批二轮）：primary 已是「合并导入」，前置要整库替换夹具，改点「替换导入」副钮。
 await p1.click('.backup-modal .backup-btn:has-text("替换导入")');
 ok('前置 页1 导入完成', await waitDiag(p1, /IMPORT ok memos=/, 120000));
-let mirror1 = null;
-for (let i = 0; i < 40; i++) {
-  mirror1 = await mirrorRead(p1);
-  if (mirror1 && mirror1.count === 3 && mirror1.attCount === 3) break;
-  await sleep(1500);
-}
-ok('前置 页1 镜像已收敛 3/3', !!mirror1 && mirror1.count === 3 && mirror1.attCount === 3,
-  mirror1 ? `memos=${mirror1.count} atts=${mirror1.attCount}` : 'null');
+// R0 毒化旧镜像：纯 SQLite 默认下导入只落 SQLite +
+// IDB 附件店，镜像备忘面本为空/陈旧；此处显式写入 1
+// 篇陈旧篇冒充停更镜像——旧路径进入只读将呈现此篇、
+// 设置统计记 1，新路径必须呈现 SQLite 真值 3 篇。
+await p1.evaluate(() => new Promise((resolve) => {
+  const req = indexedDB.open('moment-web', 2);
+  req.onerror = () => resolve(false);
+  req.onsuccess = () => {
+    const db = req.result;
+    const tx = db.transaction(['kv', 'memos'], 'readwrite');
+    const stale = {
+      id: 'stale-mirror-0', title: 'STALE-MIRROR 陈旧篇',
+      createdAt: '2026-01-01T08:00:00.000Z',
+      updatedAt: '2026-01-01T08:00:00.000Z',
+      doc: [{ type: 'paragraph', children: [{ text: '陈旧正文' }] }],
+    };
+    tx.objectStore('memos').clear();
+    tx.objectStore('memos').put(JSON.stringify(stale), stale.id);
+    tx.objectStore('kv').put(
+      JSON.stringify({ version: 2, seedDemoBackfilled: true }), 'backup_meta');
+    tx.objectStore('kv').put(JSON.stringify([stale.id]), 'memos_order');
+    tx.oncomplete = () => { db.close(); resolve(true); };
+    tx.onerror = () => { db.close(); resolve(false); };
+  };
+}));
+const mirror1 = await mirrorRead(p1);
+ok('R0 旧镜像已毒化（1 篇陈旧 / 附件 3）',
+  !!mirror1 && mirror1.count === 1 && mirror1.attCount === 3
+    && mirror1.memos[0].title.includes('STALE-MIRROR'),
+  mirror1 ? `memos=${mirror1.count} atts=${mirror1.attCount} title=${mirror1.memos[0]?.title}` : 'null');
 
 // ---------- R1 进入只读 ----------
 const p2 = await ctx.newPage();
@@ -150,10 +176,13 @@ await p2.waitForSelector('.list-item', { timeout: 30000 });
 // .list-item 恒为 1、非呈现缺失；折叠切换钮的命中不在
 // 文本叶节点上、程序化展开不可靠。故量法 = 呈现文本
 const listText0 = await p2.$eval('.page-current', (e) => e.innerText);
-ok('R1 列表呈现镜像篇目（标题+组计数对账）',
+ok('R1 列表呈现 SQLite 真值篇目（标题+组计数对账）',
   listText0.includes('B8 量测篇 0') && /展开\s*3\s*条/.test(listText0),
   listText0.replace(/\n/g, ' ').slice(0, 120));
-ok('R1 Diag enter_readonly 行', await waitDiag(p2, /enter_readonly source=occupied memos=3/, 30000),
+ok('R1 负对照：陈旧镜像篇不呈现', !listText0.includes('STALE-MIRROR'),
+  listText0.replace(/\n/g, ' ').slice(0, 120));
+ok('R1 Diag enter_readonly 行（via=holder-sqlite）',
+  await waitDiag(p2, /enter_readonly source=occupied memos=3 fnv=[0-9a-f]{16} via=holder-sqlite/, 30000),
   (await diagLines(p2)).filter((l) => l.includes('enter_readonly')).pop() || 'none');
 
 // ---------- R2 零写负对照 ----------
@@ -189,6 +218,12 @@ await p2.$eval('h1.page-title', (e) => e.click()).catch(() => {});
 await p2.waitForSelector('.page-content', { timeout: 15000 }).catch(() => {});
 await p2.click('.set-row:has-text("备份与恢复")');
 await p2.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
+// 设置页占用统计口径：备份页篇数统计须为 SQLite 真值
+// 3（毒镜像为 1）——占用统计改读真值的呈现面断言。
+const backupText = await p2.$eval('.page-current', (e) => e.innerText);
+ok('R1 设置统计为 SQLite 真值（3 条笔记，非毒镜像 1）',
+  backupText.includes('3 条笔记') && !backupText.includes('1 条笔记'),
+  backupText.replace(/\n/g, ' ').slice(0, 160));
 await p2.setInputFiles('#file-import', tinyZip);
 await p2.waitForSelector('.backup-modal', { timeout: 15000 }).catch(() => {});
 const modal = await p2.$('.backup-modal');
@@ -202,7 +237,7 @@ ok('R2 导入被拒（无 IMPORT ok 落地）', importOkAfter === importOkBefore
 // 字节零变化对账：镜像指纹 + 附件数与进入前逐值相等。
 const mirrorAfter = await mirrorRead(p2);
 const fpAfter = fullFingerprint(mirrorAfter);
-ok('R2 库字节零变化（镜像指纹相等）', fpAfter === fpBefore, `before=${fpBefore} after=${fpAfter}`);
+ok('R2 库字节零变化（毒镜像指纹相等、未被读改）', fpAfter === fpBefore, `before=${fpBefore} after=${fpAfter}`);
 ok('R2 附件数零变化', mirrorAfter.attCount === 3, `atts=${mirrorAfter.attCount}`);
 
 // ---------- R3 接管恢复 ----------

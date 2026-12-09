@@ -123,7 +123,7 @@
    "probe_char_md_transitions",
    "probe_char_selection_span",
    "probe_char_slash_items",
-   "probe_occupied_mirror_export"
+   "probe_occupied_snapshot_export"
   ],
   "ondemand": [
    "boot_probe",
@@ -748,8 +748,8 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_occupied_mirror_export",
-   "file": "tests/probe_occupied_mirror_export.mjs",
+   "name": "probe_occupied_snapshot_export",
+   "file": "tests/probe_occupied_snapshot_export.mjs",
    "level": "L2",
    "tier": "baseline",
    "live": true,

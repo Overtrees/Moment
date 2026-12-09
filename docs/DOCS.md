@@ -306,6 +306,7 @@
 - `fix_web_bg_single_holder.md` — 开屏相位根页面色单持有 + 渐变端点色码 + 衔接色退役（fix_web_bg_single_holder_splash，2026-12-02）
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
+- `fix_occupied_sqlite_truth_20261209.md` — 占用改读 SQLite 真值：持有标签 BroadcastChannel 供快照、旧 IDB 镜像只读路径退役（2026-12-09 用户裁定）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_editor_scroll_bg_seam_20261204.md` — Web 编辑页滚动背景分割根治（.detail 整页高去 dvh、收敛 100vh）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）

@@ -117,6 +117,7 @@ rust/apps/web/src/wiki.rs||smoke-rustweb-wiki probe_tag_derive||
 rust/apps/web/src/list.rs||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselect||
 rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_state_resilience smoke-rustweb|wide|持久化内核，含重开/种子联动
 rust/apps/web/src/idb.rs|-p moment-web seed_|probe_idb_split probe_storage_mode probe_sqlite_default probe_state_resilience||
+rust/apps/web/src/occupied_snapshot.rs|-p moment-web occupied_snapshot|probe_occupied_readonly probe_occupied_snapshot_export||占用快照通道（持有者供 SQLite 真值）
 rust/apps/web/src/backup.rs||smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin||
 rust/apps/web/src/recycle.rs||probe_recycle_bin||
 rust/apps/web/src/settings.rs||smoke-rustweb-settings probe_diag_ui||

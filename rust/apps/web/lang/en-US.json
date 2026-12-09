@@ -483,6 +483,7 @@
   "storage.occupied_export_empty": "No copy to export yet",
   "storage.occupied_readonly_open": "Open read-only",
   "storage.occupied_readonly_opening": "Opening…",
+  "storage.occupied_readonly_failed": "Open failed — tap to retry",
   "storage.readonly_banner": "Compatibility mode (read-only): the new storage is temporarily unavailable. Showing your most recently saved copy — you can view and export, but not edit for now.",
   "storage.readonly_open_banner": "Read-only mode: the app is in use in another tab. This page shows your most recently saved copy — you can view, search and export, but changes won't be saved.",
   "storage.readonly_reload": "Reopen with editing enabled",

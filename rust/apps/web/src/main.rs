@@ -18,6 +18,7 @@ mod i18n;
 mod imgsize;
 mod imgzoom;
 mod list;
+mod occupied_snapshot;
 mod persist;
 mod recycle;
 mod settings;
@@ -2155,18 +2156,24 @@ fn App() -> Element {
     let mut retry_busy = use_signal(|| false);
     // 占用长等待出口（B-5，fix_b5_b8 报告）：被独占等待
     // 超过阈值后，阻断页在重试钮之外追加「导出数据副
-    // 本」出口（只读导出 IDB 镜像，settings::export_idb_
-    // mirror）；接管成功整层卸载时随 storage_blocked 清
+    // 本」出口（导出持有标签 SQLite 真值快照，用户
+    // 2026-12-09 裁定占用改读 SQLite）；接管成功整层卸
+    // 载时随 storage_blocked 清
     // 除而复位。gen 为集次守卫（peek 读写不订阅本
     // effect）：反复独占/接管时旧计时任务不得给新一集
     // 提前点亮出口。阈值 120s 与复核建议的 2 分钟同值。
     const OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000;
     let mut occupied_long_wait = use_signal(|| false);
     let mut occupied_gen = use_signal(|| 0u32);
-    // 镜像导出反馈态：0 待导出 / 1 导出中 / 2 已导出 /
-    // 3 失败（文案随态切换，阻断页无 toast 槽位，就地呈
-    // 现于按钮本身）。
-    let mut mirror_export_state = use_signal(|| 0u8);
+    // 快照导出反馈态：0 待导出 / 1 导出中 / 2 已导出 /
+    // 3 失败 / 4 空库（文案随态切换，阻断页无 toast 槽
+    // 位，就地呈现于按钮本身）。
+    let mut snapshot_export_state = use_signal(|| 0u8);
+    // 只读打开失败态：快照无应答时 persist 递增失败序
+    // 号经监听推送，本信号据此复位忙碌并切换钮文案为
+    // 失败重试（占用层不卸载、长等待出口保留）。
+    let mut readonly_open_failed = use_signal(|| false);
+    let mut readonly_open_fail_seen = use_signal(|| 0u32);
     // 只读打开忙碌态（B-5 续项）：点钮后置真至占用层卸
     // 载（进入只读呈现即整层消失），防重复点与无反馈。
     let mut readonly_open_busy = use_signal(|| false);
@@ -2183,8 +2190,9 @@ fn App() -> Element {
             });
         } else {
             occupied_long_wait.set(false);
-            mirror_export_state.set(0);
+            snapshot_export_state.set(0);
             readonly_open_busy.set(false);
+            readonly_open_failed.set(false);
         }
     });
     // 编辑器首次手势提示（P-U1）：localStorage 一次性标记
@@ -2322,13 +2330,21 @@ fn App() -> Element {
     // 成到提示层消失不再有轮询滞后。回调只 set 信号、不
     // 回调用 persist 写路径。
     use_hook(move || {
-        persist::set_state_listener(move |occ, ro, un, banner, ro_source, takeover| {
+        persist::set_state_listener(move |occ, ro, un, banner, ro_source, takeover, ro_fail_seq| {
             storage_blocked.set(occ);
             storage_readonly.set(ro);
             storage_unavailable.set(un);
             storage_session_banner.set(banner.map(str::to_string));
             storage_readonly_source.set(ro_source.map(str::to_string));
             takeover_ready.set(takeover);
+            if ro_fail_seq > *readonly_open_fail_seen.peek() {
+                // 只读打开快照无应答（序号增量判读，旧序
+                // 号的后续 notify 不回置）：复位忙碌 + 失
+                // 败文案，占用层与长等待出口保留可重试。
+                readonly_open_fail_seen.set(ro_fail_seq);
+                readonly_open_busy.set(false);
+                readonly_open_failed.set(true);
+            }
             if occ {
                 // 占用即启动终局（B-5 线实证）：SAHPool 独占未
                 // 得时 persist init 在锁等待里 pend，持久状态加
@@ -3314,38 +3330,38 @@ fn App() -> Element {
                         },
                     }
                     // 长等待出口（B-5）：等待超阈值才出现；
-                    // 只读导出 IDB 镜像留底，不打开应用、不
-                    // 改等待/重试主链。只读打开已于 B-5 续
-                    // 项经用户裁定（2026-12-03）接线：同阈
-                    // 值出现的第二出口——以镜像为数据面进
-                    // 入只读呈现（明示横幅 + 门面零写化解
-                    // 旧定案「只读呈现会误导」的顾虑，对账
-                    // 见 impl_b5_readonly_open 报告）。
+                    // 导出持有标签 SQLite 真值快照留底，不
+                    // 打开应用、不改等待/重试主链。只读打开
+                    // 已于 B-5 续项经用户裁定（2026-12-03）
+                    // 接线：同阈值出现的第二出口——以持有
+                    // 者真值快照为数据面进入只读呈现（明示
+                    // 横幅 + 门面零写；数据面 2026-12-09 裁
+                    // 定由旧 IDB 镜像改读 SQLite 真值）。
                     if *occupied_long_wait.read() {
                         button {
-                            class: "empty-state-btn storage-mirror-export-btn",
-                            disabled: *mirror_export_state.read() == 1,
+                            class: "empty-state-btn storage-snapshot-export-btn",
+                            disabled: *snapshot_export_state.read() == 1,
                             onclick: move |_| {
-                                if *mirror_export_state.read() == 1 {
+                                if *snapshot_export_state.read() == 1 {
                                     return;
                                 }
-                                mirror_export_state.set(1);
+                                snapshot_export_state.set(1);
                                 spawn(async move {
-                                    match crate::settings::export_idb_mirror().await {
-                                        Ok(Some(_)) => mirror_export_state.set(2),
-                                        // 镜像为空是收敛时点问题、
-                                        // 不是失败：专属态 4 文案，
-                                        // 不让用户误读为数据损坏。
-                                        Ok(None) => mirror_export_state.set(4),
+                                    match crate::settings::export_occupied_snapshot().await {
+                                        Ok(Some(_)) => snapshot_export_state.set(2),
+                                        // 快照空库不是失败：专
+                                        // 属态 4 文案，不让用户
+                                        // 误读为数据损坏。
+                                        Ok(None) => snapshot_export_state.set(4),
                                         Err(e) => {
-                                            diag::log("EXPORT", &format!("mirror failed: {e}"));
-                                            mirror_export_state.set(3);
+                                            diag::log("EXPORT", &format!("snapshot failed: {e}"));
+                                            snapshot_export_state.set(3);
                                         }
                                     }
                                 });
                             },
                             {
-                                match *mirror_export_state.read() {
+                                match *snapshot_export_state.read() {
                                     1 => i18n::t("storage.occupied_exporting"),
                                     2 => i18n::t("storage.occupied_export_done"),
                                     3 => i18n::t("storage.occupied_export_failed"),
@@ -3367,11 +3383,14 @@ fn App() -> Element {
                                     return;
                                 }
                                 readonly_open_busy.set(true);
+                                readonly_open_failed.set(false);
                                 persist::request_readonly_open();
                             },
                             {
                                 if *readonly_open_busy.read() {
                                     i18n::t("storage.occupied_readonly_opening")
+                                } else if *readonly_open_failed.read() {
+                                    i18n::t("storage.occupied_readonly_failed")
                                 } else {
                                     i18n::t("storage.occupied_readonly_open")
                                 }
