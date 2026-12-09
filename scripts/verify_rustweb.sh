@@ -4620,7 +4620,7 @@ if "span class=\\\"mn-tag-text\\\"" not in inline_ed or "mark class=\\\"moment-h
 if "span class=\\\"mn-tag\\\"" in inline_ed:
     bad("正文面旧胶囊类 mn-tag 残留（应整替 mn-tag-text 蓝字）")
 # 往返测在位（涂装读回无损 + 字面恒等）
-for t in ("fn painted_derivation_roundtrip", "fn literal_identity_painted"):
+for t in ("fn painted_derivation_roundtrip", "fn literal_identity_painted", "fn painted_mark_family_no_literal_leak"):
     if t not in core_tests:
         bad(f"涂装往返测缺失：{t}")
 # 落模型后同拍回推单点（dispatch queue_inline_paints → __mnPaint）

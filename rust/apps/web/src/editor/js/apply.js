@@ -383,10 +383,14 @@
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
-    // 模型等价文本：涂装 mark 的字面定界符 == 不在元素
-    // 文本内，须回裹再比；两侧同式（DOM 已涂装时同样
-    // 回裹），<br> 记 \n。裸 textContent 对比会让任何
-    // 含高亮的候选恒 stale（S1 探针实证）。
+    // 模型等价文本：涂装元素的字面定界符不在元素文本
+    // 内，须回裹再比（mark ==、strong/b **、em/i *、
+    // s ~~/code `，与 core emit_painted 派生同表）；
+    // 两侧同式（DOM 已涂装时同样回裹），<br> 记 \n。
+    // 裸 textContent 对比会让任何含涂装的候选恒
+    // stale（S1 探针实证）。嵌套元素递归回裹
+    // （strong>em → ***…*** 与模型字面同形）。
+    const WRAP = { STRONG: '**', B: '**', EM: '*', I: '*', S: '~~', STRIKE: '~~', DEL: '~~', CODE: '`' };
     const modelText = (node) => {
       let out = '';
       const walk = (n) => {
@@ -395,7 +399,9 @@
           else if (c.nodeType === 1) {
             if (c.tagName === 'BR') out += '\n';
             else if (c.tagName === 'MARK' && c.classList.contains('moment-highlight')) {
-              out += '==' + c.textContent + '==';
+              out += '=='; walk(c); out += '==';
+            } else if (WRAP[c.tagName]) {
+              out += WRAP[c.tagName]; walk(c); out += WRAP[c.tagName];
             } else walk(c);
           }
         });
@@ -411,7 +417,7 @@
         ' dom=' + JSON.stringify(domText.slice(-16)));
       return;
     }
-    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom')]
+    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom, strong, em, s, code, b, i')]
       .map((e) => e.tagName + ':' + e.textContent).join('|');
     if (sig(tpl.content) === sig(el)) {
       mnNote('inline paint skip same bid=' + bid);
