@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（580 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（581 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -653,9 +653,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（71 份）
+### 其他单件 / 小组（72 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 24、merge 6、chore 3、eval 3、verify 3、overhaul 2、probe 2、align 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slash 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 24、merge 6、chore 3、eval 3、verify 3、overhaul 2、probe 2、slash 2、align 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `attach_queue_20261208.md` — 附件写删入保存世代队列（2026-12-08）
@@ -719,6 +719,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
 - `slash_e2e_web_20261209.md` — 斜杠非卡片 20 项全链验证（任务19 Web路，2026-12-09）
+- `slash_multidevice_web_20261209.md` — 斜杠 20 项+卡片多设备适配（任务22 Web路，2026-12-09）
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
 - `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）
 - `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
