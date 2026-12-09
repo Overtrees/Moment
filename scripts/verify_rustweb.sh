@@ -5669,6 +5669,24 @@ if fail:
 print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
 PYEOF96
 [ $? -ne 0 ] && FAIL=1
+echo "§97 种子 Web 同构（fix_seed_web_parity）"
+python3 - <<'PYEOF97'
+import pathlib, sys
+root = pathlib.Path.cwd()
+blocks = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
+icons = (root / "rust/apps/web/src/icons.rs").read_text(encoding="utf-8")
+fail = []
+if "fn PaintedText" not in blocks or "moment_core::tag_spans" not in blocks:
+    fail.append("Rich 文本段标签涂装单点缺失")
+if "PaintedText { text: t.clone() }" not in blocks:
+    fail.append("InlineSegs Text/Highlight 未消费 PaintedText")
+if "M9 18h6" not in icons or "15.09 8.26" in icons:
+    fail.append("callout TIP 非灯泡或旧星形残留")
+if fail:
+    print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §97 种子 Web 同构：Rich 标签涂装 tag_spans 单点 + callout TIP 灯泡与 iOS 同语义")
+PYEOF97
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
