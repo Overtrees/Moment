@@ -981,10 +981,10 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 # 恰一处、图片页不得再自持左右归零（其 contain 公式
 # 顶距沿革（2026-11-28 二次裁定，docs/reports/
 # fix_web_frame_top_inset.md）：原裸值 126px 锁改判
-grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 81px) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }' "$WEB/styles/panels.css" \
-  || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 81px) / 横 var(--page-padding-x) / 底 40+安全区）"
+grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }' "$WEB/styles/panels.css" \
+  || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 35px + var(--chrome-fab)) / 横 var(--page-padding-x) / 底 40+安全区）"
 grep -q -- '--page-padding-x: 20px;' "$WEB/styles/tokens.css" || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
-[ "$(grep -rho 'env(safe-area-inset-top) + 81px' "$WEB/styles" | wc -l)" -eq 1 ] || bad "styles 中顶距 calc(安全区 + 81px) 声明须恰一处（.page-content 单点）"
+[ "$(grep -rho 'env(safe-area-inset-top) + 35px + var(--chrome-fab)' "$WEB/styles" | wc -l)" -eq 1 ] || bad "styles 中顶距 calc(安全区 + 35px + chrome-fab) 声明须恰一处（.page-content 单点）"
 [ "$(grep -rho 'padding: 126px' "$WEB/styles" | wc -l)" -eq 0 ] || bad "styles 残留旧顶距裸值 126px（已改判 calc(安全区 + 81px)，须零残留）"
 if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left: 0\|padding-right: 0'; then bad ".img-page-content 残留左右内距归零（图片页外框应随 .page-content 对齐设置口径）"; fi
 [ $FAIL -eq 0 ] && ok "页面内容框对齐静态锁：单点在位、横距令牌同源、图片页外框已收敛"
@@ -1691,10 +1691,10 @@ if fab_r is not None and 'right: var(--editor-top-inset-right);' not in fab_r:
 if panel is not None and 'right: var(--editor-top-inset-right);' not in panel:
     errs.append('菜单/导出面板共享规则的 right 未走 var(--editor-top-inset-right)')
 if dock is not None:
-    if 'left: calc(var(--editor-top-inset-left) + 46px);' not in dock:
-        errs.append('.editor-title-dock 的 left 未走 calc(var(--editor-top-inset-left) + 46px)')
-    if 'right: calc(var(--editor-top-inset-right) + 46px);' not in dock:
-        errs.append('.editor-title-dock 的 right 未走 calc(var(--editor-top-inset-right) + 46px)')
+    if 'left: calc(var(--editor-top-inset-left) + var(--chrome-fab));' not in dock:
+        errs.append('.editor-title-dock 的 left 未走 calc(var(--editor-top-inset-left) + var(--chrome-fab))')
+    if 'right: calc(var(--editor-top-inset-right) + var(--chrome-fab));' not in dock:
+        errs.append('.editor-title-dock 的 right 未走 calc(var(--editor-top-inset-right) + var(--chrome-fab))')
 for name, (b, props) in scopes.items():
     if b is None:
         continue
@@ -2052,7 +2052,7 @@ if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
-if ".glass-search-input { width: 140px;" not in read("styles/base.css"):
+if ".glass-search-input { width: calc(140px * var(--chrome-scale));" not in read("styles/base.css"):
     bad("F-2 搜索输入全局规则缺失")
 
 if not fail:
