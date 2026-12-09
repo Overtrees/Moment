@@ -1605,13 +1605,50 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
 }
 
 
+/// MD 预览文本段标签涂装（fix_seed_web_parity）：
+/// Rich 预览此前整段纯文本，#标签恒黑——种子 mx1
+/// 同步折字面 `**…#旅行**` 转 Rich 后标签蓝字丢失，
+/// 与 iOS（标签扫描涂装）及编辑面派生涂装
+/// （core emit_painted）分叉。按 core::tag_spans
+/// 文法单点切段，标签包 mn-tag-text 同类同值；
+/// Strong/Em/Underline 子段递归经 InlineSegs 同路。
+#[component]
+fn PaintedText(text: String) -> Element {
+    let chars: Vec<char> = text.chars().collect();
+    let spans = moment_core::tag_spans(&text);
+    if spans.is_empty() {
+        return rsx! { "{text}" };
+    }
+    let mut parts: Vec<(bool, String)> = Vec::new();
+    let mut cur = 0usize;
+    for (s, e) in spans {
+        if s > cur {
+            parts.push((false, chars[cur..s].iter().collect()));
+        }
+        parts.push((true, chars[s..e].iter().collect()));
+        cur = e;
+    }
+    if cur < chars.len() {
+        parts.push((false, chars[cur..].iter().collect()));
+    }
+    rsx! {
+        for (i, (is_tag, part)) in parts.iter().enumerate() {
+            if *is_tag {
+                span { key: "tag{i}", class: "mn-tag-text", "{part}" }
+            } else {
+                span { key: "tx{i}", "{part}" }
+            }
+        }
+    }
+}
+
 #[component]
 fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
     let nav = try_use_context::<WikiNav>();
     rsx! {
         for (i, seg) in segs.iter().enumerate() {
             match seg {
-                InlineSeg::Text(t) => rsx! { span { key: "t{i}", "{t}" } },
+                InlineSeg::Text(t) => rsx! { span { key: "t{i}", PaintedText { text: t.clone() } } },
                 InlineSeg::Code(t) => rsx! { code { key: "c{i}", "{t}" } },
                 InlineSeg::Strong(children) => rsx! {
                     strong { key: "s{i}", InlineSegs { segs: children.clone() } }
@@ -1626,7 +1663,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                     del { key: "d{i}", class: "moment-strikethrough", "{t}" }
                 },
                 InlineSeg::Highlight(t) => rsx! {
-                    span { key: "h{i}", class: "moment-highlight", "{t}" }
+                    span { key: "h{i}", class: "moment-highlight", PaintedText { text: t.clone() } }
                 },
                 InlineSeg::Sup(t) => rsx! { sup { key: "u{i}", "{t}" } },
                 InlineSeg::Sub(t) => rsx! { sub { key: "b{i}", "{t}" } },
