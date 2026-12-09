@@ -432,28 +432,47 @@ extension PdfDrawFlow {
             string: "\u{FFFC}", attributes: attrs)
     }
 
-    /// 块级公式真绘（§三.1）：栅格图居中绘 +
-    /// TeX 衬底，含上下 margin（.math-display
-    /// .75em、em=16 与 ExportMath 字号同源），
-    /// 超列宽等比缩、keepTogether 整块。回
-    /// true = 已全绘（含 margin，调用方不再
-    /// advance）；回 false = 未绘任何像素（失
-    /// 败已计 mathfail），调用方 mono 原码面。
+    /// 块级公式真绘（§三.1）：MdFace 极淡面
+    /// （mathBg+0.5 边+圆角 18+内距 12/14，
+    /// 与预览/编辑/HTML 导出 .math-display
+    /// 同令牌，裁定落地 2026-12-09 补齐此前
+    /// 裸绘）内栅格图居中绘 + TeX 衬底，含上
+    /// 下 margin（.math-display .75em、em=16
+    /// 与 ExportMath 字号同源），面超列宽等比
+    /// 缩、keepTogether 整块。回 true = 已全
+    /// 绘（含 margin，调用方不再 advance）；
+    /// 回 false = 未绘任何像素（失败已计
+    /// mathfail），调用方 mono 原码面。
     @discardableResult
     func drawMathBlock(tex: String) -> Bool {
         guard let r = mathRender(tex: tex,
                                  display: true),
               let c = gtx else { return false }
+        let padV = T.mdFacePadV
+        let padH = T.mdFacePadH
         var w = r.size.width
         var h = r.size.height
-        if w > colW {
-            h *= colW / w
-            w = colW
+        if w > colW - padH * 2 {
+            h *= (colW - padH * 2) / w
+            w = colW - padH * 2
         }
-        keepTogether(height: h + 24)
+        keepTogether(height: h + padV * 2 + 24)
         advance(12)
+        let face = CGRect(
+            x: colX + (colW - w - padH * 2) / 2,
+            y: cursor, width: w + padH * 2,
+            height: h + padV * 2)
+        let facePath = UIBezierPath(
+            roundedRect: face,
+            cornerRadius: theme.radiusMdFace)
+        theme.mdFaceMathBg.setFill()
+        facePath.fill()
+        theme.mdFaceBorder.setStroke()
+        facePath.lineWidth = 0.5
+        facePath.stroke()
         let rect = CGRect(
-            x: colX + (colW - w) / 2, y: cursor,
+            x: face.minX + padH,
+            y: face.minY + padV,
             width: w, height: h)
         r.image.draw(in: rect)
         c.saveGState()
@@ -461,7 +480,7 @@ extension PdfDrawFlow {
         c.scaleBy(x: 1, y: -1)
         drawTexSubstrate(tex, baseline: .zero, in: c)
         c.restoreGState()
-        advance(h + 12)
+        advance(h + padV * 2 + 12)
         return true
     }
 

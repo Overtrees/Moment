@@ -154,6 +154,34 @@ final class RunDecorFragment:
                 }
                 continue
             }
+            // 块公式编辑面（裁定落地 2026-12-09）：
+            // 整段 $$ 源码段绘 MdFace 极淡面（与
+            // 预览 MdMathView 同令牌：mathBg .45+
+            // 0.5 边+圆角 18+内距 12/14），面收宽
+            // 左锚（游程文本左排、预览居中，面宽
+            // 随源码/公式各自收宽）。
+            if RunStyle.isMathBlockSource(block) {
+                drawFace(
+                    rect: faceRect(
+                        union: union,
+                        textMaxX: segTextMaxX(
+                            lm, segRange: segRange,
+                            fallback: union.maxX),
+                        isFirst: isFirst,
+                        isLast: isLast,
+                        topPad: RunStyle.topPad(block),
+                        bottomPad: RunStyle
+                            .bottomPad(block),
+                        rightPad: T.mdFacePadH,
+                        containerW: containerW),
+                    radius: T.mdFaceRadius,
+                    isFirst: isFirst, isLast: isLast,
+                    fill: T.mdFaceMathBgUI
+                        .resolvedColor(with: traits),
+                    dx: dx, dy: dy, traits: traits,
+                    in: ctx)
+                continue
+            }
             switch block.type {
             case "quote":
                 drawFace(

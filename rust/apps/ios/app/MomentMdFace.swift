@@ -29,6 +29,10 @@ extension T {
     static let mdFaceCalloutChip: CGFloat = 24
     /// 块面横内距（现行 14 保留）。
     static let mdFacePadH: CGFloat = 14
+    /// 块面纵内距（12，块公式面双端同值单源：
+    /// Web --md-face-pad-v 同值，预览/编辑/导出
+    /// PDF 四面共引、不散写字面量）。
+    static let mdFacePadV: CGFloat = 12
     /// 引用文起点（左内距 14 + 引号标带 3，
     /// 去左条后文位不变、零跳变）。
     static let mdFaceQuoteTextX: CGFloat = 17

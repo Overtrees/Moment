@@ -7189,3 +7189,54 @@ if [ "$MD39OUT" = "MD39 OK" ]; then
 else
   bad "MD39 MD 样式融合机制漂移：$MD39OUT"
 fi
+
+# MD40 块公式 MdFace 面 + 标题字阶核账锁（裁定
+# 落地 2026-12-09「按建议处理」）：公式面四面
+# 同令牌（预览 MdMathView/编辑游程面饰 RunDecor/
+# HTML 导出 .math-display/PDF 自绘 drawMathBlock，
+# pad 12/14 单源 mdFacePadV/H、极淡面 .45、0.5
+# 边、圆角 18）；标题梯 26/21/18 导出面同源
+# headingPointSize 转调令牌（不散写字面量）。
+MD40OUT=$(python3 - <<'PYEOF'
+import pathlib
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+face = rd("MomentMdFace.swift")
+math = rd("MomentMathViews.swift")
+decor = rd("MomentEditorRunDecor.swift")
+runmap = rd("MomentEditorRunMap.swift")
+styles = rd("MomentExportStyles.swift")
+pdf = rd("MomentExportPdfDrawFlow.swift")
+theme = rd("MomentExportPdfDrawMedia.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MD40-1 pad-token", "mdFacePadV: CGFloat = 12" in face
+     and "mdFacePadH: CGFloat = 14" in face
+     and "T.mdFacePadV" in math and "T.mdFacePadH" in math)
+need("MD40-2 edit-face", "isMathBlockSource" in runmap
+     and "mdFaceMathBgUI" in decor
+     and "RunStyle.isMathBlockSource(block)" in decor)
+need("MD40-3 pdf-face", "mdFaceMathBg" in theme
+     and "theme.mdFaceMathBg.setFill()" in pdf
+     and "T.mdFacePadV" in pdf)
+need("MD40-4 export-face",
+     ".math-display{display:block" in styles
+     and "padding:12px 14px" in styles
+     and "background:var(--md-face-math-bg)" in styles)
+need("MD40-5 heading-export",
+     styles.count("Marks.headingPointSize(level:") >= 3
+     and "level <= 1 ? 26 : level == 2 ? 21" in face
+     and ": level == 3 ? 18" in face)
+if problems:
+    print("MD40 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("MD40 OK")
+PYEOF
+)
+if [ "$MD40OUT" = "MD40 OK" ]; then
+  ok "MD40-1..5 块公式 MdFace 面四面同令牌 + 标题梯 26/21/18 导出同源"
+else
+  bad "MD40 块公式面/标题核账机制漂移：$MD40OUT"
+fi

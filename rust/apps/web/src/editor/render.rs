@@ -1651,6 +1651,14 @@ fn sync_arm_md_focus(bid: &str) {
 /// 把源码态呈现对齐渲染态几何（字号/行高/边距/内距），
 /// 状态机判定不动、只换呈现层。
 pub(super) fn md_edit_cls(plain: &str) -> String {
+    // 块公式编辑面（裁定落地 2026-12-09）：整段
+    // $$ 围栏（含未闭合骨架、单行 $$…$$）挂
+    // md-edit-math，与预览 .math-block 同 MdFace
+    // 面；含行内公式的普通段不挂块面。呈现类
+    // 单点，data-mdkind 回车判定不变。
+    if is_math_edit_source(plain) {
+        return "md-edit-math".to_string();
+    }
     let kind = md_kind_name(plain);
     if kind == "heading" {
         let lvl = plain.trim_start().chars().take_while(|c| *c == '#').count();
@@ -1666,7 +1674,7 @@ pub(super) fn md_edit_cls(plain: &str) -> String {
             "md-edit-callout".to_string()
         } else if t.starts_with('>') {
             "md-edit-quote".to_string()
-        } else if t.starts_with("```") || t.starts_with("~~~") || t.starts_with("$$") {
+        } else if t.starts_with("```") || t.starts_with("~~~") {
             "md-edit-code".to_string()
         } else {
             "md-edit-none".to_string()
@@ -1734,4 +1742,20 @@ fn is_math_block_source(plain: &str) -> bool {
     let t = plain.trim_matches('\n');
     let lines: Vec<&str> = t.split('\n').collect();
     lines.len() >= 2 && lines[0].trim() == "$$" && lines[lines.len() - 1].trim() == "$$"
+}
+
+/// 整段块公式源码（编辑面判定，与 iOS RunStyle
+/// .isMathBlockSource 同口径）：$$ 开头且整段以
+/// $$ 收尾（多行围栏/单行 $$…$$），或尚未闭合
+/// 的骨架（开 $$ 后无第二个 $$，打字中途面不
+/// 跳变）；$$…$$ 后拖正文的混合段不算。
+fn is_math_edit_source(plain: &str) -> bool {
+    let t = plain.trim();
+    if !t.starts_with("$$") {
+        return false;
+    }
+    if t.len() > 4 && t.ends_with("$$") {
+        return true;
+    }
+    !t[2..].contains("$$")
 }
