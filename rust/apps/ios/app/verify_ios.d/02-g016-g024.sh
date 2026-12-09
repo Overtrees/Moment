@@ -16,7 +16,8 @@ fi
 # B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
 # 原散布各组的构建接线计数钉（文件提及 =204 / .o =2 / primary 在位，共 95 处）合并为本普查——
 # 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
-# 209（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
+# 211（2026-12-09 子页大屏批 MomentSubpageLayout 入册增一遍 + DuoRail 补登
+# primary/全遍输入/链接增一遍，209→211；此前 209（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
 # 第五合流 MomentDragLift primary 补登 + SZ216 拆 MomentEditorRunPaste/MomentMdWidthCappedLayout
 # 入册各增一遍，204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流任务37 MomentIOS27 入册增一遍，208→209；例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 211、MomentIOS27 兼 const-values 抽取遍 210）、每.o 提及恰 2（产出 +
 # 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
@@ -31,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 211,
-       "MomentIOS27.swift": 210}
+       "MomentLiveOpsAttributes.swift": 213,
+       "MomentIOS27.swift": 212}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 209)
+    want = exc.get(name, 211)
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -735,8 +736,8 @@ else
 fi
 # R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户裁定；编号顺延避与救援批 R19-13 同号）：救援页内容框
 # 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。
-if census @f "$RESCUE" '.frame(maxWidth: 720)' =1F '.frame(maxWidth: 600)' =1F; then
-  ok "R19-14 救援页 720 + 看门狗浮条 600 收窄在位"
+if census @f "$RESCUE" 'subpageClamp(.standard)' =1F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
+  ok "R19-14 救援页入子页令牌钳 + 看门狗浮条 sheetCap（手抄字面零残留）"
 else
   bad "R19-14 救援页宽屏收窄缺失或重复"
 fi
@@ -929,11 +930,25 @@ fi
 # 日志视窗页改判（用户 2026-11-28 裁定，定案 fix_frame_top_inset_81.md）：单点定义顶 126→81——
 # 以用户设置页上滑 ≈45pt 截图位置为标
 # SA78-2 合计式，不增棘轮存量）。
-if census @+ =8 'settingsContentFrame()' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
-   && census @f "$TOKENS" 'func settingsContentFrame' =1 'padding(.top, 81)' =1 @f "$BSET"  'settingsContentFrame()' =1 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
-  ok "W18-8 设置族收敛 SettingsContainer（720 居中单源，诊断/视窗页已入面）"
+if census @+ =9 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
+   && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame()' =1 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
+  ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
 else
   bad "W18-8 设置页容器收敛不齐（手抄 padding 回潮或页缺）"
+fi
+# SPB-1 子页大屏令牌单点（fix_subpages_bigscreen_ios）：档位阈值/缩放与编辑页 chromeScale
+# 同档同值、列形态 cap 单点、Diag 决策行在位；消费面零手抄限宽字面（负对照）。
+if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
+   'case .regular: return 1.18' P 'case .large: return 1.3' P \
+   'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
+   && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
+   @f MomentRecycleBin.swift 'recycleColumns > 1' P \
+   @f MomentDiagView.swift 'settingsContentFrame(.terminal)' =2 \
+   && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
+   && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null; then
+  ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"
+else
+  bad "SPB-1 子页大屏令牌漂移"
 fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-

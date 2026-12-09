@@ -705,17 +705,20 @@ fi
 echo "[78] 安全区全面普查收口（fix_safearea_census：各面自答口径表 / 显式读数消费点普查 / ignoresSafeArea 点位普查 / 设备字面禁令 / 前提式底条形态锁）"
 # SA78-1 顶距口径表（各面自答、用户裁定保留分叉）：设置族内容框单点定义三值恰一（横 20 / 顶 81 / 底
 # 40）且全仓调用点 9（三文件；沿革：拆分 B4 后诊断/视窗两面
-SETDEF=$(awk '/func settingsContentFrame\(\)/{f=1} f{print} f&&/^    \}$/{exit}' "$TOKENS")
+SETDEF=$(awk '/func settingsContentFrame\(/{f=1} f{print} f&&/^    \}$/{exit}' "$TOKENS")
 IMGPAGE=$(awk '/^struct ImagePageView/{f=1} f{print} f&&/^}$/{exit}' "$IPAGE")
 CHROME=$(awk '/^struct ChromeView/{f=1} f{print} f&&/^}$/{exit}' "$SETALL")
 EDHDR=$(awk '/^struct EditorHeaderView/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
-if census @e SETDEF "$SETDEF" 'padding(.top, 81)' =1 'padding(.bottom, 40)' =1 'padding(.horizontal, 20)' =1 \
+# 改判（2026-12-09 子页大屏批）：顶距/横距/限宽改读 SubpageLayout 令牌
+# （compact 20/81/720 逐值不变），调用点含列形态参共 10。
+if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
+   @f MomentSubpageLayout.swift '81 * chromeScale' =1 'contentPadH' '>=1' \
    @e IMGPAGE "$IMGPAGE" 'geo.size.height - 126' =1 's.height - 126' =1 'padding(.top, 126)' =1 @e CHROME \
    "$CHROME" 'padding(.top, 7)' =1 @e EDHDR "$EDHDR" 'padding(.top, 7)' =1 \
-   && [ "$(grep -h 'settingsContentFrame()' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 9 ]; then
-  ok "SA78-1 顶距口径表（设置框 81/40/20 单点 + 调用 9 / 图片页 126 三式 / 页头页眉 +7 各一）"
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 10 ]; then
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 10 / 图片页 126 三式 / 页头页眉 +7 各一）"
 else
-  bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
+  bad "SA78-1 顶距口径漂移"
 fi
 # SA78-2 显式读数消费点普查（守恒）：geo底 inset 读点恰 9（Diag 终端/bgSheet
 # 外层/编辑量测写+onChange/备份确认内+外/图片页判定+顶底让+onChange）；

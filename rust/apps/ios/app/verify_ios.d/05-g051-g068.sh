@@ -499,17 +499,17 @@ echo "[56] 诊断/日志页宽屏收窄（AUD-C-02，用户 2026-11-28 裁定；
 # fix_diaglog_header_spacing.md）
 DGDEF=$(awk '/func wideNarrowClamp/,/^    }$/' "$TOKENS")
 SCFDEF=$(awk '/func settingsContentFrame/,/^    }$/' "$TOKENS")
-if census @f "$TOKENS" '.frame(maxWidth: 720)' =1F 'wideNarrowClamp()' =2 @e DGDEF "$DGDEF" \
-   '.frame(maxWidth: 720)' PF @e SCFDEF "$SCFDEF" 'wideNarrowClamp()' P; then
-  ok "DG56-1 收窄钳单点（720 字面恰一处 + 设置框单点入钳）"
+if census @f "$TOKENS" '.frame(maxWidth: 720)' =0F 'wideNarrowClamp()' =1 @e DGDEF "$DGDEF" \
+   'subpageClamp(.standard)' PF @e SCFDEF "$SCFDEF" 'SubpageContentFrame(column: column)' P; then
+  ok "DG56-1 收窄钳单点（令牌钳委托 + 设置框单点入令牌，720 字面退役）"
 else
-  bad "DG56-1 收窄钳单点漂移（720 字面=$(grep -cF '.frame(maxWidth: 720)' "$TOKENS") 钳调用=$(grep -c 'wideNarrowClamp()' "$TOKENS")）"
+  bad "DG56-1 收窄钳单点漂移"
 fi
 # DG56-2 诊断页经设置族内容框单点接入：Diag-View 段内含内容框调用、
 # 且原手抄顶距零残留（手抄三行已收敛，宽屏与六页同形态、窄屏逐值等价零变化）。顶距改判 126→81
 # 后（用户 2026-11-28 裁定，fix_frame_top_inset_81.md）同锁新值字面零残留，防按新值手抄。
 DIAGSEG=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
-if census @e DIAGSEG "$DIAGSEG" 'settingsContentFrame()' P 'padding(.top, 126)' =0 'padding(.top, 81)' =0; then
+if census @e DIAGSEG "$DIAGSEG" 'settingsContentFrame(.terminal)' P 'padding(.top, 126)' =0 'padding(.top, 81)' =0; then
   ok "DG56-2 诊断页入收敛面（同框调用 + 手抄顶距零残留）"
 else
   bad "DG56-2 诊断页收敛缺失（未接入或手抄回潮）"
@@ -518,7 +518,7 @@ fi
 # C-02 时为「直调钳 + 自持三值（顶 126/横 20手抄、底 40 + 安全区）」；同日续批（用户实报，
 # fix_diaglog_header_spacing.md）改整框
 LOGSEG=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
-if census @e LOGSEG "$LOGSEG" 'settingsContentFrame()' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
+if census @e LOGSEG "$LOGSEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
    '40 + geo.safeAreaInsets.bottom' A; then
   ok "DG56-3 日志视窗页入收敛面（整框接入 + 安全区底距独立在位）"
 else
@@ -655,10 +655,10 @@ PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
 PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
-if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame()' P @e PFSEG_BAK "$PFSEG_BAK" \
-   'settingsContentFrame()' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame()' P @e PFSEG_WEA "$PFSEG_WEA" \
-   'settingsContentFrame()' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame()' P @e PFSEG_DIA "$PFSEG_DIA" \
-   'settingsContentFrame()' P @f "$BSET" 'settingsContentFrame()' =1 @f "$PERMF" 'settingsContentFrame()' =1; then
+if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
+   'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
+   'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
+   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' =1 @f "$PERMF" 'settingsContentFrame(' =1; then
   ok "PF61-1 内容框消费全集（应接入 8 页逐段在位）"
 else
   bad "PF61-1 内容框消费全集缺页或漂移"
@@ -670,10 +670,10 @@ fi
 if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
-   && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 1 ] \
-   && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 2 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 6 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81=1 · 720框=2 · 横20=6）"
+   && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
+   && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -683,10 +683,10 @@ PFSEG_HOME=$(awk '/^struct ListView/,0' "$HOMEALL")
 PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$EVIEWALL")
 # PFSEG_IMG 沿革：拆分 B3 后取段改指$IPAGE（段居新文件尾、抽至文件尾）。
 PFSEG_IMG=$(awk '/^struct ImagePageView/,/^@main/' "$IPAGE")
-if census @e PFSEG_HOME "$PFSEG_HOME" 'settingsContentFrame()' =0 @e PFSEG_EDIT "$PFSEG_EDIT" \
-   'settingsContentFrame()' =0 @e PFSEG_IMG "$PFSEG_IMG" 'padding(.top, 126)' P 'settingsContentFrame()' =0 \
-   @f "$RESCUE" 'padding(.horizontal, 20)' =1 '.frame(maxWidth: 720)' =1F 'settingsContentFrame()' =0; then
-  ok "PF61-3 豁免/登记面守卫（首页/编辑页豁免 · 图片页公式面 · 救援手抄隔离）"
+if census @e PFSEG_HOME "$PFSEG_HOME" 'settingsContentFrame(' =0 @e PFSEG_EDIT "$PFSEG_EDIT" \
+   'settingsContentFrame(' =0 @e PFSEG_IMG "$PFSEG_IMG" 'padding(.top, 126)' P 'settingsContentFrame(' =0 \
+   @f "$RESCUE" 'padding(.horizontal, 20)' =1 'subpageClamp(.standard)' =1F 'settingsContentFrame(' =0; then
+  ok "PF61-3 豁免/登记面守卫（首页/编辑页豁免 · 图片页公式面 · 救援入令牌钳）"
 else
   bad "PF61-3 豁免/登记面形态漂移"
 fi

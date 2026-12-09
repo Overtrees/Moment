@@ -31,16 +31,25 @@ struct LanguageView: View {
 
     var body: some View {
         ChromeView(title: Lang.t("lang.title"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .wide) {
             ScrollView {
-                VStack(spacing: 6) {
+                // 语言卡彼此独立：大屏双列网格，
+                // compact 单列逐值不变。
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(
+                            .flexible(), spacing: 16),
+                        count: SubpageLayout.tier
+                            .cardColumns),
+                    spacing: 16) {
                     followCard
                     ForEach(LangStore.codes,
                             id: \.self) { code in
                         langCard(code)
                     }
                 }
-                .settingsContentFrame()
+                .settingsContentFrame(.wide)
             }
         }
         .onAppear {
@@ -107,8 +116,10 @@ struct LanguageView: View {
                         ? T.accent : T.textSecondary)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
         .contentShape(Rectangle())
         .glassCard(radius: Radius.cardL)
     }

@@ -3,11 +3,14 @@
 echo "[39] iPad 大屏贴合新 8 项（定案 impl_ipad_fit8.md）"
 # IPAD39-1 底表 600 同口径三点：备份确认底表与bgSheet 在主文件各一处 maxWidth 600、
 # WatchdogBar在救援文件一处——三者同为宽屏收窄居中口径，任一漂移即破 iPad 贴合账。
-if census @+ =2 'frame(maxWidth: 600)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
-   && census @f "$RESCUE" 'frame(maxWidth: 600)' =1; then
-  ok "IPAD39-1 底表 600 同口径（确认底表/bgSheet/WatchdogBar）"
+# 改判（2026-12-09 子页大屏批）：备份确认/WatchdogBar 改读 sheetCap 令牌
+# （compact 600 同值、大屏放宽），bgSheet 属编辑页并行线仍 600 字面。
+if census @+ =1 'frame(maxWidth: 600)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
+   && census @f "$SETALL" 'SubpageLayout.tier.sheetCap' =1 \
+   && census @f "$RESCUE" 'SubpageLayout.tier.sheetCap' =1; then
+  ok "IPAD39-1 底表限宽同口径（sheetCap 令牌 + bgSheet 600）"
 else
-  bad "IPAD39-1 底表 600 口径漂移（主文件+设置文件须 2、救援文件须 1）"
+  bad "IPAD39-1 底表限宽口径漂移"
 fi
 # IPAD39-2 斜杠面板宽公式守恒：内容量测钳[220, 360] 且参与 viewW−24 同式（Web render.rs移植式、
 # 定义单点）。沿革：拆分 B13 后斜杠公式随 EditorView 迁
@@ -34,8 +37,8 @@ fi
 # + 导出图标钮，用户 2026-11-28 改判导出由文字胶囊改图标、与返回同形态）——宽屏批刻意排除的全宽形态，
 # 不许被收窄居中批误伤。
 SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
-if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46, height: 46' =2; then
-  ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉 46 钮成对守恒"
+if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =2 'chromeScale' '>=2'; then
+  ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉钮成对随档缩放守恒"
 else
   bad "IPAD39-5 DiagLogPage 形态漂移（全宽卡或页眉钮）"
 fi
@@ -58,10 +61,12 @@ fi
 # 同值；计数漂移须先改 impl_ipad_fit8.md 第 8 项账再改本锁。沿革：原 7 spacing.md）。沿革：拆分 B4
 # 后其中 2 处
 # SA78-2 合计式，不增棘轮存量）。再沿革：
-if census @+ =8 'width: 46, height: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
-  ok "IPAD39-8 命中 46 方八处守恒（不随屏放大）"
+# 改判（2026-12-09 用户大屏铬面裁定）：子页页头钮随 chromeScale 放大，
+# 46 基准八处守恒、缩放只经令牌（编辑页钮归并行线同令牌）。
+if census @+ =8 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
+  ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
 else
-  bad "IPAD39-8 命中 46 方计数漂移（须恰 8，先改 fit8 账）"
+  bad "IPAD39-8 命中 46 基准计数漂移（须恰 8）"
 fi
 
 echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 后移，定案 impl_backup_tail.md）"

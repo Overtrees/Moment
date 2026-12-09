@@ -255,8 +255,7 @@ struct RescueView: View {
             // 宽屏收窄（E-2，与设置族同容器口径
             // 720 居中，用户 2026-11-27 裁定）；窄
             // 屏框不生效、零变化。
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+            .subpageClamp(.standard)
         }
         .background(T.bg)
         .sheet(isPresented: Binding(
@@ -540,6 +539,6 @@ struct WatchdogBar: View {
         // 宽屏收窄（E-2）：条宽钳 600，与底表口
         // 径齐；呈现处为全宽底对齐框、默认横居
         // 中，窄屏不生效。
-        .frame(maxWidth: 600)
+        .frame(maxWidth: SubpageLayout.tier.sheetCap)
     }
 }

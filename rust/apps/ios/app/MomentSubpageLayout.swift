@@ -1,0 +1,197 @@
+import Foundation
+import SwiftUI
+
+// ── 子页大屏布局单点（fix_subpages_bigscreen_ios）──
+// 设置族/回收/诊断/日志/救援等子页此前只有 720
+// 居中钳一档：内容列居中了，但页头返回钮仍贴屏
+// 边（iPad 实测列左缘 176、钮左缘 16，脱节
+// 160pt）、行高/内距/图标槽/标题胶囊全是手机档，
+// 大屏上呈「手机页居中悬浮」。本文件收敛子页大
+// 屏判定与全部尺寸令牌：档位阈值与缩放值与编辑
+// 页铬面令牌同值（缩放 1.0/1.18/1.3）；档位
+// 阈值经 Duo 实测改判：展开竖屏窗宽 669、并行
+// 线 chromeScale 的 700 阈值恰漏展开态，故
+// regular 阈值取 600（折叠 466/iPhone 竖屏
+// ≤430 仍 compact，展开/小平板入 regular），
+// large ≥1000 不变。合流取并集时建议 chrome
+// Scale 同步 600 阈值，本处改读该令牌、删本地
+// 派生。判定输入单点 =
+// DuoChrome.shared.winSize（根探针量测），各子页
+// 只消费令牌、不自写常数；档位变化记 Diag
+// SUBPAGE 行（设备档/栏宽/缩放），非事件可读断点。
+enum SubpageTier: Equatable {
+    case compact
+    case regular
+    case large
+
+    init(winWidth: CGFloat) {
+        if winWidth >= 1000 {
+            self = .large
+        } else if winWidth >= 600 {
+            self = .regular
+        } else {
+            self = .compact
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .compact: return "compact"
+        case .regular: return "regular"
+        case .large: return "large"
+        }
+    }
+
+    /// 铬面缩放：与编辑页 chromeScale 同档同值。
+    var chromeScale: CGFloat {
+        switch self {
+        case .compact: return 1.0
+        case .regular: return 1.18
+        case .large: return 1.3
+        }
+    }
+
+    /// 内容列横内距（compact 20 为既有设置族约定）。
+    var contentPadH: CGFloat {
+        switch self {
+        case .compact: return 20
+        case .regular: return 24
+        case .large: return 28
+        }
+    }
+
+    /// 内容顶距：既有 81 随铬面缩放，页头长高后
+    /// 内容同步下移、不被标题胶囊压。
+    var contentTop: CGFloat { 81 * chromeScale }
+
+    /// 行内距缩放（SetRow/BackupRow/手势行共用）：
+    /// 行高随档呼吸，字号仍归 Dynamic Type 单点。
+    var rowPadV: CGFloat { chromeScale }
+    var rowPadH: CGFloat { chromeScale }
+
+    /// 回收页条目列数：条目是独立卡语义，大屏双
+    /// 列网格；compact 单列逐值不变。
+    var recycleColumns: Int {
+        self == .compact ? 1 : 2
+    }
+
+    /// 独立卡页（语言/手势）网格列数，同上。
+    var cardColumns: Int { recycleColumns }
+
+    /// 设置首页双栏：分组彼此独立，large 档左右
+    /// 两栏分组（左外观/技巧/关于、右数据），
+    /// regular 以下单列。
+    var settingsTwoColumn: Bool { self == .large }
+
+    /// 自定义底 sheet 限宽（确认面/看门狗浮条）：
+    /// compact 600 为既有值，大屏随档放宽。
+    var sheetCap: CGFloat {
+        switch self {
+        case .compact: return 600
+        case .regular: return 660
+        case .large: return 720
+        }
+    }
+
+    /// 多选底 sheet detent 高：随档放宽。
+    var sheetDetentH: CGFloat {
+        switch self {
+        case .compact: return 300
+        case .regular: return 340
+        case .large: return 380
+        }
+    }
+}
+
+/// 子页内容列形态：standard 列表列、wide 设置
+/// 双栏列、terminal 日志终端列（行长受益于宽）。
+/// 页头对齐与内容限宽共用同一 cap，单点派生。
+enum SubpageColumn {
+    case standard
+    case wide
+    case terminal
+
+    func cap(_ tier: SubpageTier) -> CGFloat {
+        switch (self, tier) {
+        case (.standard, .compact): return 720
+        case (.standard, .regular): return 760
+        case (.standard, .large): return 800
+        case (.wide, .compact): return 720
+        case (.wide, .regular): return 760
+        case (.wide, .large): return 1020
+        case (.terminal, .compact): return 720
+        case (.terminal, .regular): return 880
+        case (.terminal, .large): return 1020
+        }
+    }
+}
+
+enum SubpageLayout {
+    static var tier: SubpageTier {
+        SubpageTier(
+            winWidth: DuoChrome.shared.winSize.width)
+    }
+
+    private static var lastLogged: String = ""
+
+    /// 布局决策记行（ChromeView 出现/窗宽变化单
+    /// 点调用）：同决策不重复记，折叠↔展开/iPad
+    /// 旋转时档位与栏宽变化可读。
+    static func logDecision(column: SubpageColumn) {
+        let t = tier
+        let win = DuoChrome.shared.winSize
+        let key = "\(t.name)-\(Int(win.width))"
+            + "-\(Int(column.cap(t)))"
+        guard key != lastLogged else { return }
+        lastLogged = key
+        DiagLog.shared.log(.info,
+            "SUBPAGE tier=\(t.name) win="
+            + "\(Int(win.width))x\(Int(win.height))"
+            + " cap=\(Int(column.cap(t))) scale="
+            + "\(t.chromeScale)")
+    }
+}
+
+/// 子页内容框修饰器：横内距/顶距/底距/限宽全
+/// 部读令牌，观察 DuoChrome 使折叠↔展开、旋转
+/// 时即时重排（此前静态 720 钳无观察、档位无
+/// 概念）。
+struct SubpageContentFrame: ViewModifier {
+    var column: SubpageColumn = .standard
+    var topPad: Bool = true
+    @ObservedObject private var duo = DuoChrome.shared
+
+    func body(content: Content) -> some View {
+        let tier = SubpageTier(
+            winWidth: duo.winSize.width)
+        return content
+            .padding(.horizontal, tier.contentPadH)
+            .padding(.top, topPad ? tier.contentTop : 0)
+            .padding(.bottom, 40)
+            .frame(maxWidth: column.cap(tier))
+            .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// 限宽居中钳（令牌版）：救援页等自持顶距的
+    /// 页面只入钳、顶距自持。
+    func subpageClamp(
+        _ column: SubpageColumn = .standard
+    ) -> some View {
+        modifier(SubpageClamp(column: column))
+    }
+}
+
+struct SubpageClamp: ViewModifier {
+    var column: SubpageColumn = .standard
+    @ObservedObject private var duo = DuoChrome.shared
+
+    func body(content: Content) -> some View {
+        let tier = SubpageTier(
+            winWidth: duo.winSize.width)
+        return content
+            .frame(maxWidth: column.cap(tier))
+            .frame(maxWidth: .infinity)
+    }
+}

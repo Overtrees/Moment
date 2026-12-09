@@ -153,30 +153,28 @@ struct WeatherView: View {
 
     var body: some View {
         ChromeView(title: Lang.t("settings.weather"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .wide) {
             ScrollView {
-                VStack(spacing: 6) {
-                    weatherCard(name: "qweather",
-                                titleKey:
-                                    "settings.weather_qweather",
-                                expectedLength: 32,
-                                hintKey:
-                                    "settings.weather_len_hint_qw")
-                    weatherCard(name: "caiyun",
-                                titleKey:
-                                    "settings.weather_caiyun",
-                                expectedLength: 16,
-                                hintKey:
-                                    "settings.weather_len_hint_cy")
-                    Text(Lang.t("settings.weather_note"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                        .frame(maxWidth: .infinity,
-                               alignment: .leading)
-                        .padding(16)
-                        .glassCard(radius: Radius.cardL)
+                VStack(spacing: 16) {
+                    // 两数据源卡独立：大屏并排，
+                    // compact 上下逐值不变。
+                    Group {
+                        if SubpageLayout.tier
+                            .cardColumns > 1 {
+                            HStack(alignment: .top,
+                                   spacing: 20) {
+                                weatherCards
+                            }
+                        } else {
+                            VStack(spacing: 6) {
+                                weatherCards
+                            }
+                        }
+                    }
+                    weatherNote
                 }
-                .settingsContentFrame()
+                .settingsContentFrame(.wide)
             }
         }
         .onAppear {
@@ -251,6 +249,34 @@ struct WeatherView: View {
                     ui.commit("caiyun")
                 })
         })
+    }
+
+    @ViewBuilder private var weatherCards: some View {
+        weatherCard(name: "qweather",
+                    titleKey:
+                        "settings.weather_qweather",
+                    expectedLength: 32,
+                    hintKey:
+                        "settings.weather_len_hint_qw")
+            .frame(maxWidth: .infinity)
+        weatherCard(name: "caiyun",
+                    titleKey:
+                        "settings.weather_caiyun",
+                    expectedLength: 16,
+                    hintKey:
+                        "settings.weather_len_hint_cy")
+            .frame(maxWidth: .infinity)
+    }
+
+    private var weatherNote: some View {
+        Text(Lang.t("settings.weather_note"))
+            .font(FontFactory.font(size: f12, weight: .regular))
+            .foregroundStyle(T.textSecondary)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .padding(16
+                     * SubpageLayout.tier.rowPadH)
+            .glassCard(radius: Radius.cardL)
     }
 
     private func field(for name: String) -> Field {

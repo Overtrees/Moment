@@ -67,10 +67,12 @@ struct ImagePageView: View {
     }
 
     var body: some View {
+        // 图片页全幅出血：页头贴屏缘（column
+        // nil），钮径仍随档缩放。
         ChromeView(title: titleText, onBack: {
             logCloseOnce()
             if let onClose { onClose() } else { dismiss() }
-        }) {
+        }, column: nil) {
             GeometryReader { geo in
                 // 可用区（Web .img-page-content 沿用
                 // .page-content 口径，panels.css）：顶

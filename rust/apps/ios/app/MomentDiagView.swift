@@ -38,6 +38,7 @@ struct DiagView: View {
     }
     private var f11: CGFloat {
         FontFactory.scaledSize(11, style: .caption2)
+            * SubpageLayout.tier.chromeScale
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
@@ -97,7 +98,8 @@ struct DiagView: View {
 
     var body: some View {
         ChromeView(title: Lang.t("diag.title"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .terminal) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(spacing: 0) {
@@ -472,7 +474,7 @@ struct DiagView: View {
                 // 裁定）：原手抄三值与设置族内容框逐值
                 // 等价，改经同一单点接入 720 收敛面；
                 // 窄屏零变化。
-                .settingsContentFrame()
+                .settingsContentFrame(.terminal)
             }
         }
         .onAppear {
@@ -700,6 +702,7 @@ struct DiagLogPage: View {
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f11: CGFloat {
         FontFactory.scaledSize(11, style: .caption2)
+            * SubpageLayout.tier.chromeScale
     }
     private var f17: CGFloat {
         FontFactory.scaledSize(17, style: .body)
@@ -764,7 +767,7 @@ struct DiagLogPage: View {
             // 共用钳、三值仍自持（fix_diag_pages_
             // narrow），本批收完；页头行保持全宽
             // （与设置族页头同形态）。
-            .settingsContentFrame()
+            .settingsContentFrame(.terminal)
             // 卡底距安全区项（S7）：Web .page-
             // content 底 padding = calc(40px +
             // safe)——内容框平 40 之上再叠安全区，
@@ -777,8 +780,12 @@ struct DiagLogPage: View {
                     Image(systemName: Icons.chevronLeft)
                         .font(FontFactory.font(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .frame(width: 46 * DuoChrome.shared.chromeScale,
-                               height: 46 * DuoChrome.shared.chromeScale)
+                        .frame(width: 46
+                               * SubpageLayout.tier
+                                   .chromeScale,
+                               height: 46
+                               * SubpageLayout.tier
+                                   .chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 // P-06：图标返回钮补无障碍标签。
@@ -809,14 +816,20 @@ struct DiagLogPage: View {
                         // 下，上移 1.5pt 对齐返回钮光
                         // 学中心（模拟器截图量测）。
                         .offset(y: -1.5)
-                        .frame(width: 46 * DuoChrome.shared.chromeScale,
-                               height: 46 * DuoChrome.shared.chromeScale)
+                        .frame(width: 46
+                               * SubpageLayout.tier
+                                   .chromeScale,
+                               height: 46
+                               * SubpageLayout.tier
+                                   .chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 .accessibilityLabel(Lang.t("diag.export"))
             }
             .padding(.horizontal, 16)
             .padding(.top, 7)
+            .frame(maxWidth: SubpageColumn.terminal
+                .cap(SubpageLayout.tier))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(T.bg)

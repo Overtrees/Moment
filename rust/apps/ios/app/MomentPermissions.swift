@@ -641,9 +641,22 @@ struct PermissionsView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
 
+    private func permSection(
+        _ key: String, _ kinds: [PermKind],
+        _ topPad: CGFloat
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(text: Lang.t(key),
+                          topPad: topPad)
+            card(kinds)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     var body: some View {
         ChromeView(title: Lang.t("perm.title"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .wide) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Lang.t("perm.intro"))
@@ -654,17 +667,23 @@ struct PermissionsView: View {
                         .lineSpacing(f12 * 0.55)
                         .foregroundStyle(T.textSecondary)
                         .padding(.horizontal, 4)
-                    SectionHeader(
-                        text: Lang.t("perm.section_grant"),
-                        topPad: 24)
-                    card(PermKind.grantKinds)
-                    SectionHeader(
-                        text: Lang.t(
-                            "perm.section_declared"),
-                        topPad: 32)
-                    card(PermKind.declaredKinds)
+                    // 两组权限独立：大屏左右两栏，
+                    // compact 上下逐值不变。
+                    if SubpageLayout.tier.settingsTwoColumn {
+                        HStack(alignment: .top, spacing: 28) {
+                            permSection("perm.section_grant",
+                                        PermKind.grantKinds, 24)
+                            permSection("perm.section_declared",
+                                        PermKind.declaredKinds, 24)
+                        }
+                    } else {
+                        permSection("perm.section_grant",
+                                    PermKind.grantKinds, 24)
+                        permSection("perm.section_declared",
+                                    PermKind.declaredKinds, 32)
+                    }
                 }
-                .settingsContentFrame()
+                .settingsContentFrame(.wide)
             }
         }
         // 自检驱动注册（feat_diag_coverage_
@@ -818,8 +837,10 @@ struct PermissionsView: View {
             Spacer()
             trailing(kind, status)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
         .contentShape(Rectangle())
         // 状态切换过渡（全家 0.15 easeOut 惯例）：
         // 状态词更替与胶囊出入不再硬切，通知状态
@@ -976,24 +997,3 @@ struct PermissionsView: View {
     }
 }
 
-/// 引导字形（SVG path 等值：viewBox 24 的
-/// 「M 9.5 5.5 L 16 12 L 9.5 18.5」相对坐标
-/// 化）：权限页动作行统一标示（请求 / 去系统
-/// 设置共用一枚）。纯 Path 折线、不用文字与
-/// SF 字形（编辑页完成胶囊 CheckmarkGlyph 同
-/// 规范）；描边由使用点以 StrokeStyle 给（圆
-/// 头圆角），坐标按设计框取相对值、frame 缩
-/// 放即等比。
-struct PermGuideGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + w * 0.40,
-                           y: rect.minY + h * 0.23))
-        p.addLine(to: CGPoint(x: rect.minX + w * 0.67,
-                              y: rect.minY + h * 0.50))
-        p.addLine(to: CGPoint(x: rect.minX + w * 0.40,
-                              y: rect.minY + h * 0.77))
-        return p
-    }
-}

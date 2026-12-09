@@ -479,7 +479,8 @@ extension ListView {
         .frame(maxWidth: .infinity,
                alignment: .leading)
         .background(T.bg)
-        .presentationDetents([.height(300)])
+        .presentationDetents([.height(
+            SubpageLayout.tier.sheetDetentH)])
         .presentationDragIndicator(.visible)
     }
 
