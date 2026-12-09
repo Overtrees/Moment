@@ -264,12 +264,11 @@ final class EditorTextView: UITextView {
     /// 误开子编辑）。
     private var atomTapStart: (CGPoint, TimeInterval)?
 
-    /// 点按原子面进子编辑（行内原子一期）：命
-    /// 中判定走 TextKit 2 行片段（character-
-    /// Index + 字形边距核对点在原子格内），命
-    /// 中 quote/callout 原子即开面板；未命中恒
-    /// 原生落焦不变。坐标换算与段帧量测同式
-    /// （片段帧原点 + 容器内距 + 行 bounds）。
+    /// 点按原子面进子编辑（行内原子一期）：逐
+    /// 原子格取首尾 caretRect 围出面矩形判点落
+    /// 入（与 Nav hitOffset 同 caret 几何单源，
+    /// 不另算行片段坐标）；命中 quote/callout
+    /// 原子即开面板，未命中恒原生落焦不变。
     override func touchesEnded(_ touches: Set<UITouch>,
                                with event: UIEvent?) {
         super.touchesEnded(touches, with: event)
@@ -279,67 +278,46 @@ final class EditorTextView: UITextView {
         let point = t.location(in: self)
         guard hypot(point.x - start.0.x,
                     point.y - start.0.y) < 10,
-              t.timestamp - start.1 < 0.4,
-              t.tapCount == 1,
+              t.timestamp - start.1 < 0.8,
+              t.tapCount <= 1,
               let ed = navEditor,
-              ed.atomEdit == nil,
-              let lm = textLayoutManager
+              ed.atomEdit == nil
         else { return }
-        let docStart = lm.documentRange.location
-        var hitIndex: Int? = nil
-        lm.enumerateTextLayoutFragments(
-            from: docStart, options: []
-        ) { frag in
-            let fs = lm.offset(
-                from: docStart,
-                to: frag.rangeInElement.location)
-            for line in frag.textLineFragments {
-                var r = line.typographicBounds
-                r.origin.x += frag.layoutFragmentFrame
-                    .origin.x + textContainerInset.left
-                r.origin.y += frag.layoutFragmentFrame
-                    .origin.y + textContainerInset.top
-                guard point.y >= r.minY - 4,
-                      point.y <= r.maxY + 4
-                else { continue }
-                let local = CGPoint(
-                    x: point.x - r.origin.x,
-                    y: point.y - r.origin.y)
-                let idx = line.characterIndex(
-                    for: local)
-                guard idx >= 0,
-                      idx < line.characterRange.length
-                else { continue }
-                // 点须落在该字字形横区间内（行尾
-                // 空白点按 characterIndex 钳到末
-                // 字，不误开）。
-                let x0 = line.locationForCharacter(
-                    at: idx).x
-                let x1 = idx + 1
-                    <= line.characterRange.length
-                    ? line.locationForCharacter(
-                        at: idx + 1).x
-                    : r.width
-                guard local.x >= x0 - 2,
-                      local.x <= x1 + 2
-                else { continue }
-                hitIndex = fs
-                    + line.characterRange.location
-                    + idx
-                return false
+        var hit: (Int, [String: Any])? = nil
+        let full = NSRange(
+            location: 0, length: textStorage.length)
+        textStorage.enumerateAttribute(
+            Marks.atomKey, in: full, options: []
+        ) { value, range, stop in
+            guard hit == nil,
+                  let json = value as? String,
+                  let data = json.data(using: .utf8),
+                  let atom = try? JSONSerialization
+                    .jsonObject(with: data)
+                    as? [String: Any],
+                  BlockState.isInlineAtom(atom),
+                  let p0 = position(
+                    from: beginningOfDocument,
+                    offset: range.location),
+                  let p1 = position(
+                    from: beginningOfDocument,
+                    offset: range.location
+                        + range.length)
+            else { return }
+            let r0 = caretRect(for: p0)
+            let r1 = caretRect(for: p1)
+            let rect = CGRect(
+                x: min(r0.minX, r1.minX),
+                y: min(r0.minY, r1.minY),
+                width: abs(r1.minX - r0.minX),
+                height: max(r0.height, r1.height))
+                .insetBy(dx: -2, dy: -4)
+            if rect.contains(point) {
+                hit = (range.location, atom)
+                stop.pointee = true
             }
-            return hitIndex == nil
         }
-        guard let hitIndex,
-              hitIndex < textStorage.length,
-              let json = textStorage.attribute(
-                Marks.atomKey, at: hitIndex,
-                effectiveRange: nil) as? String,
-              let data = json.data(using: .utf8),
-              let atom = try? JSONSerialization
-                .jsonObject(with: data)
-                as? [String: Any],
-              BlockState.isInlineAtom(atom)
+        guard let (hitIndex, atom) = hit
         else { return }
         let block: BlockState?
         if let rc = runCoordinator {
