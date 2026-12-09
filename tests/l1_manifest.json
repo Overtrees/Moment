@@ -111,6 +111,7 @@
    "smoke-rustweb-wiki",
    "probe_mdchain_insert",
    "probe_slash_ui_styles",
+   "probe_slash_e2e",
    "probe_heading_caret"
   ],
   "baseline": [
@@ -1328,6 +1329,16 @@
    "tier": "nightly",
    "live": false,
    "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_e2e",
+   "file": "tests/probe_slash_e2e.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "slash",
    "contract": "probe",
    "lock_contract": "behavior"
   },

@@ -4571,6 +4571,16 @@ if "fn queue_inline_paints(" not in dispatch or "__mnPaint" not in dispatch:
     bad("dispatch 涂装回推单点缺失（queue_inline_paints/__mnPaint）")
 if "__mnPaint" not in ejs:
     bad("桥 __mnPaint 消费面缺失（editor.js）")
+# 偏移坐标单源（任务19 根治）：rangeOffsets/selectRange
+# 须走源码坐标 posFromNode/rangePoint（<br> 计 1）；
+# Range.toString() 计长不计 <br> 的文本坐标零残留为
+# 负对照（旧口径致软换行后重涂光标落首字前、文本重排）
+if "posFromNode(el, range.startContainer" not in ejs or "rangePoint(el, start)" not in ejs:
+    bad("rangeOffsets/selectRange 未走源码坐标单源（posFromNode/rangePoint）")
+if "toString().length" in ejs:
+    bad("Range.toString() 计长文本坐标残留（<br> 不计、与源码坐标分叉）")
+if not (root / "tests/probe_slash_e2e.mjs").exists():
+    bad("探针 tests/probe_slash_e2e.mjs 缺失（斜杠 20 项全链/软换行重涂回归）")
 # 旧实时高亮事件路退役零残留（函数定义/调用形态；注释沿革提及不算）
 if "realtimeHighlight(" in ejs or "function realtimeHighlight" in ejs:
     bad("realtimeHighlight 事件路残留（S1 应整段退役）")
@@ -4602,7 +4612,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / 偏移坐标单源（rangeOffsets/selectRange 走 posFromNode/rangePoint、Range.toString 计长零残留）/ realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"

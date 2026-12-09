@@ -37,28 +37,28 @@
     const sel = window.getSelection();
     try { for (let i = 0; i < n; i++) sel.modify('move', 'backward', 'character'); } catch (_) {}
   }
+  // 偏移坐标单源（任务19 根治）：全桥源码坐标（<br> 计 1，
+  // posFromNode/rangePoint 互逆）为唯一口径。旧
+  // rangeOffsets 以 Range.toString() 计长不计 <br>、
+  // selectRange 只走文本节点，同为「文本坐标」自洽一对，
+  // 但消费方跨界即错位：__mnPaint 捕获光标后经
+  // __mnFocus/rangePoint（<br> 计 1）复位，软换行后首字
+  // 光标落字前、后续输入插到首字之前致文本重排（标签段
+  // Shift+Enter 后打字实证）；__mnInlineCaret 回 Rust 后
+  // 同经 __mnFocus 复位、__mnStrip.pos 本就是源码坐标，
+  // 三处同病。改两函数直走 posFromNode/rangePoint，
+  // 坐标系整替为源码坐标，不在消费方逐处加 <br> 修正。
   function rangeOffsets(el, range) {
-    const pre = document.createRange();
-    pre.selectNodeContents(el);
-    pre.setEnd(range.startContainer, range.startOffset);
-    return { start: pre.toString().length, len: range.toString().length };
+    const start = posFromNode(el, range.startContainer, range.startOffset);
+    const end = posFromNode(el, range.endContainer, range.endOffset);
+    return { start, len: Math.max(0, end - start) };
   }
   function selectRange(el, start, len) {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let n = walker.nextNode();
-    let acc = 0, sNode = null, sOff = 0, eNode = null, eOff = 0;
-    while (n) {
-      const L = n.textContent.length;
-      if (sNode === null && acc + L >= start) { sNode = n; sOff = start - acc; }
-      if (acc + L >= start + len) { eNode = n; eOff = start + len - acc; break; }
-      acc += L;
-      n = walker.nextNode();
-    }
-    if (!sNode) return false;
-    if (!eNode) { eNode = sNode; eOff = sOff; }
+    const [sn, so] = rangePoint(el, start);
+    const [en, eo] = rangePoint(el, start + len);
     const r = document.createRange();
-    r.setStart(sNode, Math.min(sOff, sNode.textContent.length));
-    r.setEnd(eNode, Math.min(eOff, eNode.textContent.length));
+    r.setStart(sn, so);
+    r.setEnd(en, eo);
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
