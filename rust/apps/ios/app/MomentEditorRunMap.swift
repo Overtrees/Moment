@@ -164,25 +164,24 @@ enum RunStyle {
     }
 
     /// 型别下附加（现行行盒 padding.bottom）：
-    /// 引用 10、提示 12；标题一的底线带（线 1 +
-    /// 上距 7 = 8）记此账。
+    /// 引用 10、提示 12；H1 底线带随任务39
+    /// 融合退役、标题下附加归 0。
     static func bottomPad(_ b: BlockState) -> CGFloat {
         switch b.type {
         case "quote": return 10
         case "callout": return 12
-        case "heading": return b.level <= 1 ? 8 : 0
         default: return 0
         }
     }
 
     /// 提示块标题行高（标题缘饰子视图的预留
-    /// 带）：图标/标题字号 18/15（ScaledMetric
+    /// 带）：图标 chip 24/标题 15（ScaledMetric
     /// 同表 FontFactory 缩放）行高取大 + 行距 5。
     /// 与 BlockRow 的 callout 标题行构成逐值同
     /// 账（VStack spacing 5 + HStack 内容高）。
     static func calloutTitleHeight() -> CGFloat {
         let icon = FontFactory.scaledSize(
-            18, style: .body)
+            T.mdFaceCalloutChip, style: .body)
         let title = FontFactory.scaledSize(
             15, style: .subheadline)
         return ceil(max(icon, title)) + 5

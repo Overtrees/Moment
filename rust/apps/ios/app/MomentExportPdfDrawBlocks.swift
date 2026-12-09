@@ -181,33 +181,50 @@ extension PdfDrawFlow {
                 string: b.text,
                 attributes: [
                     .font: base,
-                    .foregroundColor: theme.textMuted])
+                    .foregroundColor: theme.textMain])
             : Marks.attributed(
                 runs: cutHighlight(b.runs),
                 base: base,
-                baseColor: theme.textMuted)
+                baseColor: theme.textMain)
         let attr = Marks.withRhythm(raw, block: b)
         let k = scaleK
-        let textW = colW - 28 * k
+        let textW = colW - 31 * k
         let h = measureText(attr, width: textW)
         keepTogether(height: h + 20)
         advance(10)
-        let barColor = theme.quoteBar
-        let bx = colX
-        flowText(attr, x: colX + 14 * k, width: textW) {
+        // 玻璃面 + 引号标（任务39 去左条，与
+        // 编辑面同令牌同文位 17）。
+        flowText(attr, x: colX + 17 * k, width: textW) {
             rect, isFirst, isLast in
             guard let c = self.pageCtx else { return }
             let top = rect.minY - (isFirst ? 10 : 0)
             let bottom = rect.maxY
                 + (isLast ? 10 : 0)
-            let bar = UIBezierPath(
+            let face = UIBezierPath(
                 roundedRect: CGRect(
-                    x: bx, y: top, width: 3 * k,
+                    x: self.colX, y: top,
+                    width: self.colW,
                     height: bottom - top),
-                cornerRadius: 1.5).cgPath
-            barColor.setFill()
-            c.addPath(bar)
-            c.fillPath()
+                cornerRadius: self.theme
+                    .radiusMdFace).cgPath
+            self.theme.mdFaceBg.setFill()
+            c.addPath(face); c.fillPath()
+            self.theme.mdFaceBorder.setStroke()
+            c.addPath(face); c.setLineWidth(0.5)
+            c.strokePath()
+            if isFirst {
+                let mark = NSAttributedString(
+                    string: "\u{201C}",
+                    attributes: [
+                        .font: FontFactory.uiFont(
+                            size: 18, weight: .bold,
+                            style: .body),
+                        .foregroundColor: self.theme
+                            .mdFaceQuoteMark])
+                mark.draw(at: CGPoint(
+                    x: self.colX + 6 * k,
+                    y: top + 7))
+            }
         }
         advance(10 + 12)
     }
@@ -304,8 +321,6 @@ extension PdfDrawFlow {
         let v = b.calloutVariant
         let bgCSS = theme.varsMap["--callout-\(v)-bg"]
             ?? ""
-        let iconCSS = theme.varsMap[
-            "--callout-\(v)-icon"] ?? ""
         let k = scaleK
         let innerW = colW - 28 * k
         let titleAttr = NSAttributedString(
@@ -313,8 +328,7 @@ extension PdfDrawFlow {
             attributes: [
                 .font: FontFactory.boldVariant(
                     of: base),
-                .foregroundColor: PdfDrawTheme
-                    .parseColor(iconCSS)])
+                .foregroundColor: theme.textMain])
         let bodyAttr = Marks.withRhythm(
             Marks.attributed(
                 runs: cutHighlight(b.runs),
@@ -332,14 +346,10 @@ extension PdfDrawFlow {
                           width: colW, height: total)
         let path = UIBezierPath(
             roundedRect: rect,
-            cornerRadius: theme.radiusBlock).cgPath
+            cornerRadius: theme.radiusMdFace).cgPath
         PdfDrawTheme.parseColor(bgCSS).setFill()
         c.addPath(path)
         c.fillPath()
-        theme.border.setStroke()
-        c.addPath(path)
-        c.setLineWidth(1)
-        c.strokePath()
         advance(12)
         if titleH > 0 {
             flowText(titleAttr, x: colX + 14 * k,
@@ -387,7 +397,7 @@ extension PdfDrawFlow {
                 cc.addPath(UIBezierPath(
                     roundedRect: r,
                     cornerRadius: self.theme
-                        .radiusBlock).cgPath)
+                        .radiusMdFace).cgPath)
                 cc.fillPath()
             }
             advance(12)
@@ -397,13 +407,13 @@ extension PdfDrawFlow {
                           width: colW, height: total)
         let path = UIBezierPath(
             roundedRect: rect,
-            cornerRadius: theme.radiusBlock).cgPath
+            cornerRadius: theme.radiusMdFace).cgPath
         theme.codeBg.setFill()
         c.addPath(path)
         c.fillPath()
-        theme.border.setStroke()
+        theme.mdFaceBorder.setStroke()
         c.addPath(path)
-        c.setLineWidth(1)
+        c.setLineWidth(0.5)
         c.strokePath()
         advance(12)
         flowText(attr, x: colX + 14 * k, width: innerW)
@@ -658,7 +668,7 @@ extension PdfDrawFlow {
     var highlightBg: UIColor {
         theme.varsMap["--fill-highlight"]
             .map(PdfDrawTheme.parseColor)
-            ?? T.fillHighlightUI
+            ?? T.mdFaceHighlightUI
     }
     /// --font-small（12 caption1，vars 同源）。
     var smallFont: UIFont {

@@ -208,8 +208,8 @@ struct BlockTextView: UIViewRepresentable {
         return maxW
     }
 
-    /// 块正文基准色单点（fix_dark_mode_full）：引
-    /// 用块走 quoteText、余走 textMain——同一值同
+    /// 块正文基准色单点（fix_dark_mode_full；
+    /// 任务39 引用去灰字、正文色统一）：同一值同
     /// 时喂三面：attributed 串的 run 前景（渲染真
     /// 源）、typingAttributes（键入新字的前景）、
     /// textColor（空串/光标期的兜底）。旧形态只
@@ -221,7 +221,7 @@ struct BlockTextView: UIViewRepresentable {
     /// 同账，.label 纯黑/纯白为近似值）。
     static func baseColorUI(for block: BlockState)
         -> UIColor {
-        block.type == "quote" ? T.quoteTextUI : T.textMainUI
+        T.textMainUI
     }
 
     /// 内容重灌单点（建场 / 内容变更 / 字体代次变更

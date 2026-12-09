@@ -46,12 +46,12 @@ extension InlineDerive {
 
     /// 高亮底对账本体：scope 内现存 fillHigh-
     /// light 背景段与 want 对集比对——缺补、多
-    /// 清（仅清值 == fillHighlightUI 的段，行内
+    /// 清（仅清值 == mdFaceHighlightUI 的段，行内
     /// 代码底等异值背景不触）。
     static func clearStaleHighlight(
         storage: NSTextStorage, scope: NSRange,
         want: [NSRange]) -> Bool {
-        let tint = T.fillHighlightUI
+        let tint = T.mdFaceHighlightUI
         var have: [NSRange] = []
         storage.enumerateAttribute(
             .backgroundColor, in: scope, options: []

@@ -132,6 +132,35 @@ enum HashtagTagPaint {
         return true
     }
 
+    /// chip 底涂/清（任务39 融合：标签改玻璃
+    /// chip 底 fill-accent-10，圆角 999 属性
+    /// 串无通道、底色兑现）：已有异值背景
+    /// （高亮等）不覆写；清旧仅清值 ==
+    /// mdFaceTagBgUI 的段。
+    private static func paintChip(
+        _ attr: NSMutableAttributedString,
+        range r: NSRange) {
+        let cur = attr.attribute(
+            .backgroundColor, at: r.location,
+            effectiveRange: nil) as? UIColor
+        if cur == nil {
+            attr.addAttribute(
+                .backgroundColor,
+                value: T.mdFaceTagBgUI, range: r)
+        }
+    }
+    private static func clearChip(
+        _ attr: NSMutableAttributedString,
+        range r: NSRange) {
+        let cur = attr.attribute(
+            .backgroundColor, at: r.location,
+            effectiveRange: nil) as? UIColor
+        if cur?.isEqual(T.mdFaceTagBgUI) == true {
+            attr.removeAttribute(.backgroundColor,
+                                 range: r)
+        }
+    }
+
     /// 全量涂装（清旧 → 按现行文本重扫）：返回实
     /// 涂段数。建串面与刷新面同体，段集恒由文本
     /// 当前真值派生（准确性：标记范围与字面严格
@@ -150,6 +179,7 @@ enum HashtagTagPaint {
                                   value: baseColor,
                                   range: r)
             }
+            clearChip(attr, range: r)
         }
         var n = 0
         for r in HashtagScan.ranges(in: attr.string)
@@ -159,6 +189,7 @@ enum HashtagTagPaint {
             attr.addAttribute(.foregroundColor,
                               value: T.glassLabelAccentUI,
                               range: r)
+            paintChip(attr, range: r)
             n += 1
         }
         return n
@@ -232,12 +263,14 @@ enum HashtagTagPaint {
                 storage.addAttribute(.foregroundColor,
                     value: baseColor, range: r)
             }
+            clearChip(storage, range: r)
         }
         for r in want {
             storage.addAttribute(.momentHashtag,
                                  value: true, range: r)
             storage.addAttribute(.foregroundColor,
                 value: T.glassLabelAccentUI, range: r)
+            paintChip(storage, range: r)
         }
         storage.endEditing()
         return want.count

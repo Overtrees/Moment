@@ -28,30 +28,26 @@ enum Marks {
     /// EditorView.syncWide 喂入，非双栏置 0。
     static var spreadWidth: CGFloat = 0
 
-    /// 标题字号梯度单点（Web --md-heading 同源）：非双栏
-    /// 基准梯 28 / 23 / 20 / 17（level 1/2/3/4+）。编辑
-    /// 器标题块字号（baseFont）与斜杠菜单标题图标的成
-    /// 比例映射共用此梯，不另立第二份数字。
+    /// 标题字号梯度单点（任务39 融合梯
+    /// 26/21/18/17，值单源 T.mdFaceHeading-
+    /// Size）：编辑器标题块与斜杠图标共用。
     static func headingPointSize(level: Int) -> CGFloat {
-        level <= 1 ? 28 : level == 2 ? 23
-            : level == 3 ? 20 : 17
+        T.mdFaceHeadingSize(level: min(level, 4))
     }
 
     static func baseFont(for block: BlockState) -> UIFont {
         switch block.type {
         case "heading":
-            // Web --md-heading 尺度：28 / 23 / 20，字重 750；
-            // 双栏时按 vw clamp 收窄（h1: clamp(23, 2.4vw,
-            // 28)、h2: clamp(20, 2vw, 23)、h3: clamp(17,
-            // 1.7vw, 20)）。
+            // 融合梯 26/21/18；双栏 vw clamp 等比
+            // 收窄（h1 clamp(21,2.4vw,26) 等）。
             let vw = Marks.spreadWidth
             let size: CGFloat
             if vw > 0 {
                 size = block.level <= 1
-                    ? min(28, max(23, vw * 0.024))
+                    ? min(26, max(21, vw * 0.024))
                     : block.level == 2
-                    ? min(23, max(20, vw * 0.020))
-                    : min(20, max(17, vw * 0.017))
+                    ? min(21, max(18, vw * 0.020))
+                    : min(18, max(15, vw * 0.017))
             } else {
                 size = headingPointSize(level: block.level)
             }
@@ -62,7 +58,10 @@ enum Marks {
             // 系统粗体（.bold 700），heavy 退役。
             return dynFont(size: size, weight: .bold,
                            style: style)
-        case "quote", "callout":
+        case "quote":
+            return dynFont(size: T.mdFaceQuoteSize,
+                           style: .subheadline)
+        case "callout":
             return dynFont(size: 14, style: .subheadline)
         case "codeBlock":
             return dynFont(size: 13, mono: true)
@@ -181,7 +180,7 @@ enum Marks {
         _ out: NSMutableAttributedString) {
         let s = out.string
         guard s.contains("==") else { return }
-        let bg = T.fillHighlightUI
+        let bg = T.mdFaceHighlightUI
         var searchStart = s.startIndex
         while let open = s.range(
             of: "==", range: searchStart..<s.endIndex) {
@@ -200,16 +199,16 @@ enum Marks {
         }
     }
 
-    /// 行内代码底（Web --code-bg 实色，动态明暗）：
-    /// 值单源在 T.codeBgUI（与 codeBg 同账），此处
-    /// 只作 Marks 内的具名入口（fix_dark_mode_full
-    /// 归令，此前自持 trait 闭包散写同值）。
-    static var inlineCodeBg: UIColor { T.codeBgUI }
+    /// 行内代码底（任务39 fill-subtle、去描
+    /// 边）：值单源 T.mdFaceInlineCodeBgUI。
+    static var inlineCodeBg: UIColor {
+        T.mdFaceInlineCodeBgUI
+    }
 
     static func font(base: UIFont, bold: Bool, italic: Bool,
                      code: Bool) -> UIFont {
         if code {
-            // 行内代码 0.85em（线 1 #9）。字重经工厂
+            // 行内代码 0.88em（任务39 融合）。字重经工厂
             // derivedMono 单点（audit_full_20261129
             // G-7）：旧形态直造 monospacedSystemFont
             // 绕 effectiveWeight——系统粗体开启时正
@@ -217,7 +216,7 @@ enum Marks {
             // 应，同行两态分叉（.bold 支恒等不受
             // 影响）。
             return FontFactory.derivedMono(
-                pointSize: base.pointSize * 0.85,
+                pointSize: base.pointSize * 0.88,
                 weight: bold ? .bold : .regular)
         }
         var traits = base.fontDescriptor.symbolicTraits
@@ -396,7 +395,7 @@ enum Marks {
                 // padding 0.28em/radius 4 在
                 // NSAttributedString 无对应面（行内
                 // 代码同例，登记近似）。
-                attrs[.backgroundColor] = T.fillHighlightUI
+                attrs[.backgroundColor] = T.mdFaceHighlightUI
             }
             if r["underline"] as? Bool ?? false {
                 attrs[.underlineStyle] = NSUnderlineStyle
@@ -426,6 +425,10 @@ enum Marks {
                     ? NSUnderlineStyle.single.rawValue
                         | NSUnderlineStyle.patternDash.rawValue
                     : NSUnderlineStyle.single.rawValue
+                // 下划线淡色（任务39：0.08em 线厚
+                // 无属性通道、淡色兑现）。
+                attrs[.underlineColor] =
+                    T.mdFaceLinkUnderlineUI
             }
             // 上下标（MD 预览 Sup/Sub 与脚注序号）：字号
             // 0.75 + 基线 ±0.35em（Web sup/sub 口径）。

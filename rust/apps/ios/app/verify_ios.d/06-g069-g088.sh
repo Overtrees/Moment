@@ -1706,7 +1706,10 @@ if not (card.count(".fill(T.contentBg)") == 1
         and card.count(".fill(T.borderSoft)") == 4):
     problems.append("SK89-5 CardBlockView faces/lines")
 md = body("MdImageView")
-if not (src.count(".fill(T.fillSubtle)") == 1
+# SK89-6 沿革（任务39 融合）：表头 fill-subtle 底
+# 新增一 .fill(T.fillSubtle)，计数 1 → 2（MdImage
+# 占位 + 表头，余散灰仍零）。
+if not (src.count(".fill(T.fillSubtle)") == 2
         and md.count(".fill(T.fillSubtle)") == 1
         and src.count(".fill(T.pressBg)") == 0
         and "fillSubtle2" not in src):

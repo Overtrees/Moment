@@ -770,9 +770,8 @@ enum UITestProbes {
                 "cardS": Double(Radius.cardS),
                 "cardL": Double(Radius.cardL),
                 "grid": Double(Radius.grid),
-                "quote": Double(Radius.quote),
+                "mdFace": Double(T.mdFaceRadius),
                 "mdImage": Double(Radius.mdImage),
-                "block": Double(Radius.block),
                 "pill": Double(Radius.pill),
                 "titleCapsule": Double(
                     Radius.titleCapsule),

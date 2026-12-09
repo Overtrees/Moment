@@ -339,6 +339,7 @@ enum DiagCoverage {
             module: "md",
             files: ["MomentMdViews.swift",
             "MomentMdBlockViews.swift",
+                    "MomentMdFace.swift",
                     "MomentMarks.swift",
                     "MomentMathStore.swift",
                     "MomentMathEngine.swift",

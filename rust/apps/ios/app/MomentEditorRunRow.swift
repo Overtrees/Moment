@@ -185,8 +185,7 @@ struct RunRow: View {
         guard let b = members.first(
             where: { $0.id == id }) else { return 0 }
         switch b.type {
-        case "quote": return Radius.quote
-        case "callout": return Radius.block
+        case "quote", "callout": return T.mdFaceRadius
         default: return 0
         }
     }

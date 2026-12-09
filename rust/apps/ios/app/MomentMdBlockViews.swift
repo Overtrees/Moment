@@ -35,6 +35,9 @@ struct MdBlockView: View {
     /// + 内距（编辑面饰 RunDecor 同口径），交接
     /// 零跳变；顶层段落不收（满宽排版不变）。
     var fitWidth: Bool = false
+    /// 引用嵌套深度（任务39 面色递进：嵌套
+    /// 引用罩层加深一档 mdFaceBgNested）。
+    var quoteDepth: Int = 0
     var taskBase: Int = 0
 
     /// 解析树子树内的任务项数（先序）：List
@@ -143,32 +146,22 @@ struct MdBlockView: View {
             // h5/h6 按审计口径 13/11），容器内按比例
             // 缩放；字重原 .heavy 近似 750（#47），
             // 2026-11-29 两档改判归系统粗体。
-            let size: CGFloat = (level <= 1 ? 28
-                : level == 2 ? 23
-                : level == 3 ? 20
-                : level == 4 ? 17
-                : level == 5 ? 13 : 11) * baseSize / 16
+            let size: CGFloat = T.mdFaceHeadingSize(
+                level: level) * baseSize / 16
             let style: UIFont.TextStyle = level <= 1 ? .title1
                 : level == 2 ? .title2
                 : level == 3 ? .title3
                 : level == 4 ? .headline
                 : level == 5 ? .subheadline : .footnote
-            VStack(alignment: .leading, spacing: 0) {
-                MdSegsView(
-                    segs: lv["segs"] as? [Any] ?? [],
-                    base: Marks.dynFont(
-                        size: size, weight: .bold,
-                        style: style),
-                    block: block, library: library,
-                    editor: editor, fitWidth: fitWidth)
-                if level <= 1 && baseSize == 16 {
-                    // H1 下边线（#47，同编辑标题口径）。
-                    Rectangle()
-                        .fill(T.borderSoft)
-                        .frame(height: 1)
-                        .padding(.top, 7)
-                }
-            }
+            // H1 下划线退役（任务39 融合：靠字阶
+            // 与段前距分层、与编辑面同口径）。
+            MdSegsView(
+                segs: lv["segs"] as? [Any] ?? [],
+                base: Marks.dynFont(
+                    size: size, weight: .bold,
+                    style: style),
+                block: block, library: library,
+                editor: editor, fitWidth: fitWidth)
         case "Para":
             MdSegsView(segs: lv["segs"] as? [Any] ?? [],
                        base: Marks.dynFont(size: baseSize),
@@ -210,26 +203,46 @@ struct MdBlockView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, wideTop ? 10 : 12)
                 .padding(.horizontal, wideTop ? 12 : 14)
-                .background(T.codeBg,
+                // 语言 chip 预留尾距防压字（任务39
+                // 模拟器实测 chip 覆代码尾）。
+                .padding(.trailing,
+                         ((lv["lang"] as? String)?
+                             .isEmpty == false)
+                             ? 56 : 0)
+                .background(T.mdFaceCodeBg,
                             in: RoundedRectangle(
-                                cornerRadius: Radius.block))
+                                cornerRadius: T.mdFaceRadius))
                 .overlay {
                     RoundedRectangle(
-                        cornerRadius: Radius.block)
-                        .strokeBorder(T.borderSoft,
-                                      lineWidth: 1)
+                        cornerRadius: T.mdFaceRadius)
+                        .strokeBorder(T.mdFaceBorder,
+                                      lineWidth: 0.5)
+                }
+                .overlay(alignment: .topTrailing) {
+                    // 语言标签 chip（任务39）。
+                    if let lang = lv["lang"] as? String,
+                       !lang.isEmpty {
+                        Text(lang)
+                            .font(FontFactory.font(
+                                size: 11, weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .glassControl(
+                                radius: T.mdFaceChipRadius)
+                            .padding(8)
+                    }
                 }
             }
         case "Math":
             MdMathView(tex: lv["tex"] as? String ?? "",
                        editor: editor, block: block)
         case "Quote":
-            // Web blockquote 口径（#49/#50）：子块字
-            // 号 14、文距盒左缘 3+14=17、左 3px 条贴
-            // 盒边、三边 1px 描边、padding 上下 10。
-            // 宽屏顶层（审计 L-8，Web 宽屏段 block-
-            // quote padding 9/12）：纵 9、左 = 条 3
-            // + 12 = 15、右 12。
+            // 融合口径（任务39，去左条）：玻璃面
+            // mdFaceBg（嵌套递进）+0.5 边+圆角
+            // 18、正文色 15px、引号标落左内距带、
+            // 文距左缘 17 不变；宽屏纵 9 左 15。
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(
                     (lv["blocks"] as? [Any] ?? [])
@@ -237,9 +250,10 @@ struct MdBlockView: View {
                     idx, sub in
                     MdBlockView(raw: sub, block: block,
                                 library: library,
-                                baseSize: 14,
+                                baseSize: T.mdFaceQuoteSize,
                                 editor: editor,
                                 fitWidth: true,
+                                quoteDepth: quoteDepth + 1,
                                 taskBase: taskBase
                                     + (lv["blocks"]
                                         as? [Any] ?? [])
@@ -254,17 +268,20 @@ struct MdBlockView: View {
             .padding(.vertical, wideTop ? 9 : 10)
             .padding(.leading, wideTop ? 15 : 17)
             .padding(.trailing, wideTop ? 12 : 14)
-            .background(T.quoteBg,
+            .background(quoteDepth > 0
+                            ? T.mdFaceBgNested
+                            : T.mdFaceBg,
                         in: RoundedRectangle(
-                            cornerRadius: Radius.quote))
+                            cornerRadius: T.mdFaceRadius))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.quote)
-                    .strokeBorder(T.borderSoft, lineWidth: 1)
+                RoundedRectangle(cornerRadius: T.mdFaceRadius)
+                    .strokeBorder(T.mdFaceBorder,
+                                  lineWidth: 0.5)
             }
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(T.quoteBar)
-                    .frame(width: 3)
+            .overlay(alignment: .topLeading) {
+                MdQuoteMark()
+                    .padding(.leading, 6)
+                    .padding(.top, 7)
             }
         case "Callout":
             // 标题键化（core P3-3）：默认标题是
@@ -484,17 +501,12 @@ struct MdBlockView: View {
             let head = lv["head"] as? [[Any]] ?? []
             let rows = lv["rows"] as? [[[Any]]] ?? []
             let aligns = lv["align"] as? [Int] ?? []
-            // Web table 口径（editor.css:2-16，J2-M04）：
-            // 横滚、宽 max-content（min 160）、--card-bg
-            // 底、1px --border-color 边、radius 12；th
-            // 12/600 --md-text-muted、cell 横 pad 12、
-            // 纵 9、td max-width 18rem=288、列对齐按
-            // align、行间分隔。字号更正（规格 §三.4 裁
-            // 定并入本项）：table 字号 14、td 无独立覆
-            // 盖继承 14——原生旧值 16 系 audit2 #53 误
-            // 读，本项一并改 14。宽屏顶层（审计 L-8，
-            // Web 宽屏段）：th/td min-width 5rem=80、
-            // cell pad 改纵 7 横 9。
+            // 表格融合口径（任务39）：整表玻璃面
+            // mdFaceBg+圆角 18+0.5 边、表头 13
+            // 粗体正文色+fill-subtle 底、td 14、
+            // cell 横 12 纵 9、max-width 288、横
+            // 滚 min 160；宽屏 min-width 80、pad
+            // 纵 7 横 9（既有宽屏段保留）。
             ScrollView(.horizontal, showsIndicators: false) {
                 Grid(alignment: .leading,
                      horizontalSpacing: 0,
@@ -506,13 +518,13 @@ struct MdBlockView: View {
                                 attr: MdRender.attributed(
                                     cell,
                                     base: Marks.dynFont(
-                                        size: 12,
+                                        size: 13,
                                         weight: .bold),
                                     block: block,
-                                    baseColor: T.quoteTextUI),
+                                    baseColor: T.textMainUI),
                                 interactive:
                                     MdRender.hasInteractive(cell),
-                                textColor: T.quoteTextUI,
+                                textColor: T.textMainUI,
                                 displayBlockId: block.id,
                                 mathRebuild: MdRender
                                     .hasInlineMath(cell)
@@ -522,7 +534,7 @@ struct MdBlockView: View {
                                             size: 12,
                                             weight: .bold),
                                         block: block,
-                                        baseColor: T.quoteTextUI) }
+                                        baseColor: T.textMainUI) }
                                     : nil,
                                 onOpenURL: { url in
                                     MdRender.openLink(
@@ -538,6 +550,10 @@ struct MdBlockView: View {
                                          wideTop ? 9 : 12)
                                 .padding(.vertical,
                                          wideTop ? 7 : 9)
+                                // 表头 fill-subtle 底
+                                // （任务39 融合）。
+                                .background(Rectangle()
+                                    .fill(T.fillSubtle))
                         }
                     }
                     Divider().gridCellColumns(
@@ -590,16 +606,16 @@ struct MdBlockView: View {
                     }
                 }
                 .frame(minWidth: 160, alignment: .leading)
-                .background(T.cardBg,
+                .background(T.mdFaceBg,
                             in: RoundedRectangle(
-                                cornerRadius: Radius.block))
+                                cornerRadius: T.mdFaceRadius))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.block)
-                        .strokeBorder(T.borderSoft,
-                                      lineWidth: 1)
+                    RoundedRectangle(cornerRadius: T.mdFaceRadius)
+                        .strokeBorder(T.mdFaceBorder,
+                                      lineWidth: 0.5)
                 }
                 .clipShape(RoundedRectangle(
-                    cornerRadius: Radius.block))
+                    cornerRadius: T.mdFaceRadius))
             }
             // 纵向定高（同 Code 支任务22 口径）：表
             // 格横滚容器在双栏有限高提议下同会被压
@@ -736,9 +752,6 @@ struct MdCalloutView: View {
     var editor: EditorModel? = nil
     var taskBase: Int = 0
     @StateObject private var state = CalloutState()
-    // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .caption2)
     private var f11: CGFloat = 11
@@ -765,11 +778,8 @@ struct MdCalloutView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: icon)
-                        .font(FontFactory.font(size: f18,
-                                      weight: .bold))
-                        .foregroundStyle(
-                            T.calloutAccent(style))
+                    MdCalloutIconChip(icon: icon,
+                                      style: style)
                     Text(title)
                         .font(FontFactory.font(size: f15, weight: .bold))
                         .foregroundStyle(T.textMain)
@@ -806,13 +816,10 @@ struct MdCalloutView: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .background(T.calloutBg(style),
+        // 去描边留淡色面（任务39 融合二选一）。
+        .background(T.mdFaceCalloutBg(style),
                     in: RoundedRectangle(
-                        cornerRadius: Radius.block))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.block)
-                .strokeBorder(T.borderSoft, lineWidth: 1)
-        }
+                        cornerRadius: T.mdFaceRadius))
     }
 
     private var icon: String {
@@ -840,18 +847,18 @@ struct MdPreviewView: View {
 
     /// 标题块的额外顶距（#46，J2-M07 补满；节奏调优
     /// 2026-12-09）：标题 margin-top 1.1em 按各级字号
-    /// （28/23/20/17）折净距 30.8/25.3/22/18.7，段下
+    /// （26/21/18/17）折净距 28.6/23.1/19.8/18.7，段下
     /// 距 0.5em=8 被其压过；预览统一 spacing 6（与游
     /// 程段间 gap 同源，编辑↔渲染零跳变）之上按级补
-    /// 差 24.8/19.3/16/12.7（首块不补）。
+    /// 差 22.6/17.1/13.8/12.7（首块不补）。
     private func headingExtraTop(_ raw: Any, _ idx: Int)
         -> CGFloat {
         guard idx > 0, let d = raw as? [String: Any],
               let hv = d["Heading"] as? [String: Any]
         else { return 0 }
         let level = hv["level"] as? Int ?? 2
-        return level <= 1 ? 24.8 : level == 2 ? 19.3
-            : level == 3 ? 16 : level == 4 ? 12.7 : 8.3
+        return level <= 1 ? 22.6 : level == 2 ? 17.1
+            : level == 3 ? 13.8 : level == 4 ? 12.7 : 8.3
     }
 
     /// 顶层子块帧账（预览坐标系）：点按分工的

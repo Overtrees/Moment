@@ -2054,10 +2054,13 @@ if "pendingSelectionLength = seed.count" not in seg:
     problems.append("seed not selected")
 if "$文字$" in model:
     problems.append("stale $ placeholder residue")
+face = open("MomentMdFace.swift", encoding="utf-8").read()
 m = re.search(
-    r"headingPointSize\(level: Int\) -> CGFloat \{\s*"
+    r"mdFaceHeadingSize\(level: Int\)\s*"
+    r"-> CGFloat \{\s*"
     r"level <= 1 \? (\d+) : level == 2 \? (\d+)\s*"
-    r": level == 3 \? (\d+) : (\d+)", marks)
+    r": level == 3 \? (\d+) : level == 4 \? (\d+)",
+    face)
 if not m:
     problems.append("headingPointSize ladder missing")
     ladder = []
@@ -2068,7 +2071,7 @@ if "size = headingPointSize(level: block.level)" not in marks:
 isc = model[model.index("var iconScale"):]
 isc = isc[:isc.index("\n    }\n") + 6]
 for lv in (1, 2, 3):
-    if ("headingPointSize(level: %d) / 28" % lv) not in isc:
+    if ("headingPointSize(level: %d) / 26" % lv) not in isc:
         problems.append("iconScale level %d missing" % lv)
 if "default: return 1" not in isc:
     problems.append("iconScale default missing")

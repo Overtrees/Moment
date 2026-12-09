@@ -48,6 +48,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/mediadecode.o" \
   "$OUT/media_pin.o" "$OUT/media_bg.o" "$OUT/media_generation.o" "$OUT/media_prefetch.o" "$OUT/media_avatar.o" "$OUT/media_thumbstore.o" "$OUT/image_loader.o" \
   "$OUT/tokens.o" \
+  "$OUT/mdface.o" \
   "$OUT/mdviews.o" \
   "$OUT/math_engine.o" "$OUT/math_raster.o" \
   "$OUT/math_store.o" "$OUT/math_views.o" \
