@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4544592
+WASM_BUDGET=4587657
+# 2026-12-09 块混搭种子篇续更：分支构建实测
+# 4,584,657 B，增量归因 demo_mix 种子构造 +
+# seed_mix_append 存量追加判定入链；预算取
+# 实测 +3,000 B（合流时按合流构建实测续更）。
 # 2026-12-09 第六合流续更：合流构建实测
 # 4,541,592 B，增量归因附件真流式 blobio 入链
 # + MD 样式融合令牌/面 + 版本 2.2.8；预算取
@@ -5600,6 +5604,29 @@ if fail:
     print("§94 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §94 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
 PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "§95 块混搭种子篇（feat_seed_mix_note）"
+python3 - <<'PYEOF95'
+import pathlib, sys
+root = pathlib.Path.cwd()
+main = (root / "rust/apps/web/src/main.rs").read_text(encoding="utf-8")
+backup = (root / "rust/crates/core/src/backup.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ('memo("demo_mix", "周末小旅行计划"',
+               "fn seed_mix_append(",
+               "seed mix append changed=",
+               "seed_mix_blocks_classify_as_slash_products",
+               "seed_mix_append_negative_controls"):
+    if needle not in main:
+        fail.append(f"main.rs 缺 {needle}")
+if 'rename = "seedMixAppended"' not in backup:
+    fail.append("backup.rs seedMixAppended 字段缺失")
+if main.count('memo("demo_mix"') != 1:
+    fail.append("demo_mix 种子构造 != 1")
+if fail:
+    print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
+PYEOF95
 [ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then

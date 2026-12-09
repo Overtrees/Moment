@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（605 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（606 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -550,7 +550,7 @@
 - `release_0.9.98.md` — 0.9.98 组版报告（八件合流 → tree 全量冒烟 → 出包 → 推 main）
 - `release_0.9.99.md` — 0.9.99 发布报告（build 126）
 
-### feat_* — 功能线（22 份）
+### feat_* — 功能线（23 份）
 
 新功能的方案与落地记录。
 
@@ -571,6 +571,7 @@
 - `feat_orphan_reclamation.md` — 孤儿数据彻底回收治理（feat_orphan_reclamation，[206]，0.9.98 第六件）
 - `feat_recycle_bin.md` — feat_recycle_bin —— 回收页立项落地报告
 - `feat_recycle_multiselect.md` — feat_recycle_multiselect —— 回收页多选模式落地报告
+- `feat_seed_mix_note_20261209.md` — 块混搭种子篇纳入种子集（2026-12-09）
 - `feat_text_size_sheet.md` — 文字大小行内展开 + App 自定义档（feat/text-size-sheet）
 - `feat_web_diag_decision_coverage.md` — Web 诊断决策覆盖：全量普查 + 补齐 + 普查锁（feat_web_diag_decision_coverage）
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）

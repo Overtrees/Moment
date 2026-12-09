@@ -37,6 +37,7 @@ fn package(
         memos,
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let mut meta = BTreeMap::new();
     let mut files = BTreeMap::new();
@@ -280,6 +281,7 @@ fn merge_preview_rejects_incomplete_attachment_package() {
         memos: vec![memo("m-new", "新增篇", "new body")],
         avatars: None,
         seed_demo_backfilled: false,
+        seed_mix_appended: false,
     };
     let mut meta = BTreeMap::new();
     meta.insert(

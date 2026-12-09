@@ -2019,7 +2019,7 @@ if "plant_seed_if_empty(&mut parsed" not in web:
 if "seed_demo_backfill(" in web:
     problems.append("web legacy backfill residue")
 if "seed gate memos=" not in web \
-        or "seed planted (empty library, 6 memos)" not in web:
+        or "seed planted (empty library, 7 memos)" not in web:
     problems.append("web seed diag missing")
 if "seed gate stamped stock library" not in web:
     problems.append("web stock stamp diag missing")

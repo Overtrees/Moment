@@ -793,6 +793,34 @@ if "SEED demo backfill inserted=" in src:
     problems.append("backfill diag residue")
 if "SEED plant empty library" not in src:
     problems.append("plant diag missing")
+# SD97-5 块混搭种子篇（feat_seed_mix_note，
+# 2026-12-09 纳入种子集）：mixSeedMemo 恰一篇
+# demo_mix/标题/mx1..mx13 全集、恒不置顶；
+# 追加判定四态与执行面/加载接线/Diag 在位，
+# 标记键与 Web seedMixAppended 双桥同名族。
+mix = seg(src, "static func mixSeedMemo")
+if mix.count('"id":"demo_mix"') != 1:
+    problems.append("mix id != 1")
+if mix.count("周末小旅行计划") != 1:
+    problems.append("mix title != 1")
+for i in range(1, 14):
+    if mix.count('"id":"mx%d"' % i) != 1:
+        problems.append("mix block mx%d != 1" % i)
+if mix.count('"pinned":false') != 1 \
+        or mix.count('"pinned":true') != 0:
+    problems.append("mix pinned drift")
+if src.count('mixAppendKey = "moment_seed_mix_v1"') != 1:
+    problems.append("mixAppendKey != 1")
+verdict = seg(src, "static func mixAppendVerdict")
+for state in ['"settled"', '"empty"', '"present"', '"append"']:
+    if state not in verdict:
+        problems.append("mix verdict missing %s" % state)
+if src.count("Self.appendMixSeed(") != 1:
+    problems.append("appendMixSeed calls != 1")
+if src.count("Self.mixSeedMemo(now:") != 2:
+    problems.append("mixSeedMemo calls != 2")
+if "SEED mix append state=" not in src:
+    problems.append("mix diag missing")
 if problems:
     print("SD97 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -800,7 +828,7 @@ print("SD97 OK")
 PYEOF
 )
 if [ "$SD97OUT" = "SD97 OK" ]; then
-  ok "SD97-1..4 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 标记双落点（播种+盖戳）/补入退役零残留/Diag 接线"
+  ok "SD97-1..5 混搭篇集锁/追加四态接线 + 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 标记双落点（播种+盖戳）/补入退役零残留/Diag 接线"
 else
   bad "SD97 种子 demo 补齐漂移：$SD97OUT"
 fi

@@ -132,7 +132,8 @@ extension Library {
                                     + " \(error)")
                             }
                         }
-                        for m in Self.demoSeedMemos(now: Date()) {
+                        for m in [Self.mixSeedMemo(now: Date())]
+                            + Self.demoSeedMemos(now: Date()) {
                             do {
                                 try lib.upsertMemoJson(json: m)
                             } catch {
@@ -154,8 +155,11 @@ extension Library {
                             Self.setSeedMarker(
                                 Self.demoBoldRefreshKey,
                                 lib: lib)
+                            Self.setSeedMarker(
+                                Self.mixAppendKey, lib: lib)
                             let plantedCount =
                                 Self.seedMemos.count
+                                + 1
                                 + Self.demoSeedIds.count
                             DiagLog.shared.log(.info,
                                 "SEED plant empty library"
@@ -231,6 +235,24 @@ extension Library {
                         DiagLog.shared.log(.error,
                             "SEED demo bold refresh "
                             + "failed: \(error)")
+                    }
+                }
+                // 块混搭种子篇存量一次性追加
+                // （feat_seed_mix_note）：非空未收口
+                // 才跑，id 在册只盖戳不覆盖、待删不
+                // 复活；失败不盖戳重试（判定/执行在
+                // appendMixSeed，Diag 决策行同落）。
+                if memoCount > 0,
+                   !Self.seedMarker(
+                    Self.mixAppendKey, lib: lib),
+                   !self.writeBlocked("seed") {
+                    do {
+                        try Self.appendMixSeed(
+                            lib: lib, memoCount: Int(memoCount))
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "SEED mix append failed:"
+                            + " \(error)")
                     }
                 }
                 // 分阶 reload（fix_scroll_arch_

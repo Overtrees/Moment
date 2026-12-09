@@ -45,6 +45,21 @@ pub struct BackupFile {
         skip_serializing_if = "is_false"
     )]
     pub seed_demo_backfilled: bool,
+    /// 块混搭种子篇一次性追加收口标记
+    /// （feat_seed_mix_note）：混搭篇 demo_mix 随
+    /// 本版纳入种子集——首灌自带、存量库加载期
+    /// 幂等追加一次（id 在册含待删即只盖戳不
+    /// 覆盖、不复活）。标记随库同生共死（导出
+    /// 携带、SQLite meta moment_seed_mix_v1、
+    /// IDB 信封），删篇后导出再导入不重播；旧
+    /// 备份无此键 → 未收口，存量非空库追加一
+    /// 次。false 不产出（存量字节不变）。
+    #[serde(
+        rename = "seedMixAppended",
+        default,
+        skip_serializing_if = "is_false"
+    )]
+    pub seed_mix_appended: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -97,6 +112,7 @@ mod seed_flag_tests {
             memos: Vec::new(),
             avatars: None,
             seed_demo_backfilled: true,
+            seed_mix_appended: false,
         };
         let s = serde_json::to_string(&b).unwrap();
         assert!(s.contains(r#""seedDemoBackfilled":true"#), "{s}");
@@ -105,6 +121,14 @@ mod seed_flag_tests {
         b.seed_demo_backfilled = false;
         let s = serde_json::to_string(&b).unwrap();
         assert!(!s.contains("seedDemoBackfilled"), "{s}");
+        // 混搭追加标记同口径：true 产出键往返、
+        // false 不产出、旧备份缺键回未收口。
+        assert!(!s.contains("seedMixAppended"), "{s}");
+        b.seed_mix_appended = true;
+        let s = serde_json::to_string(&b).unwrap();
+        assert!(s.contains(r#""seedMixAppended":true"#), "{s}");
+        let back: BackupFile = serde_json::from_str(&s).unwrap();
+        assert!(back.seed_mix_appended);
     }
 }
 
