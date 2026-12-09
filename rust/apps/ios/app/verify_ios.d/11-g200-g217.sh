@@ -6970,6 +6970,8 @@ need("RD253-56 duo-rail-immersive",
          "MomentEditorHeader.swift")
      and "chromeTopPad" in rd(
          "MomentSettings.swift")
+     and "72 * duo.chromeScale" in rd(
+         "MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentRecycleBin.swift")
      and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
 if problems:

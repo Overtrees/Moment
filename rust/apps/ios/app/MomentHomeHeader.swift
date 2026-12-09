@@ -196,7 +196,11 @@ struct HomeFloatingHeader: View {
         .padding(.horizontal, nav.homeW >= 1280
             ? (nav.homeW - 1240) / 2 : 20)
         .padding(.top, duo.chromeTopPad)
-        .frame(height: 82)
+        // 框高随大屏令牌：82 基准框装不下放大后
+        // 头像+顶距（iPad 93.6+22）会居中溢出吃
+        // 掉顶距增量，框高取两者大者。
+        .frame(height: max(82, 72 * duo.chromeScale
+                           + duo.chromeTopPad))
         // 页眉紧凑态迁移打点（fix_home_regres-
         // sions_0957，与编辑页 dockflip 同式）：
         // 头像/胶囊的可见与命中全由 compactP 决
