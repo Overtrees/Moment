@@ -1,6 +1,6 @@
 # iOS 27 特性接入（任务37，2026-12-09）
 
-分支 `feat/ios27-intents`，基于 main 7ac2fc5f，未合 main。卡块零触碰。
+状态：证据 · 分支 `feat/ios27-intents`，基于 main 7ac2fc5f，未合 main。卡块零触碰。
 
 ## SDK 核查（本机交叉编译）
 
