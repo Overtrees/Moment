@@ -206,9 +206,9 @@ enum InlineDerive {
     /// 标题/引用正文区间派生：逐行骨架前缀之
     /// 后为正文（前缀规则单源 skeletonPrefix-
     /// Len）；字号梯与预览 MdBlockView Heading
-    /// 同值（28/23/20/17/13/11、粗体、行高
-    /// 1.2/1.28），引用正文 14/行高 1.6（预览
-    /// baseSize 14 同值）。kind 非 heading/
+    /// 同值（26/21/18/17/13/11、粗体、行高
+    /// 1.2/1.28），引用正文 15/行高 1.6（预览
+    /// mdFaceQuoteSize 同值）。kind 非 heading/
     /// quote 恒空（列表/代码骨架保持可见原号，
     /// Web md-edit-list/code 口径）。
     static func mdBodyPaints(_ text: String,
@@ -243,7 +243,7 @@ enum InlineDerive {
                 } else if kind == "quote",
                           line.hasPrefix(">") {
                     out.append(MdBodyPaint(
-                        range: r, factor: 14.0 / 16,
+                        range: r, factor: T.mdFaceQuoteSize / 16,
                         bold: false,
                         lineMultiple: 1.6))
                 }

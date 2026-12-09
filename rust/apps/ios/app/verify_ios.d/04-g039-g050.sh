@@ -382,8 +382,8 @@ SPLASHCODE=$(grep -v '^[[:space:]]*//' "$SPLASH")
 SPLASHARTCODE=$(grep -v '^[[:space:]]*//' MomentSplash.swift)
 if census @e SPLASHARTCODE "$SPLASHARTCODE" '35.0 / 255' =1 '31.0 / 255' =1 @e SPLASHCODE "$SPLASHCODE" \
    'Color(red:' =2 'UIColor(red:' =2 '35.0 / 255' =1 '31.0 / 255' =2 \
-   && [ "$(( $(echo "$CODE" | grep -c 'Color(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'Color(red:') + $(echo "$SPLASHARTCODE" | grep -c 'Color(red:') ))" = 6 ] \
-   && [ "$(( $(echo "$CODE" | grep -c 'UIColor(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'UIColor(red:') ))" = 3 ]; then
+   && [ "$(( $(echo "$CODE" | grep -c 'Color(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'Color(red:') + $(echo "$SPLASHARTCODE" | grep -c 'Color(red:') ))" = 5 ] \
+   && [ "$(( $(echo "$CODE" | grep -c 'UIColor(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'UIColor(red:') ))" = 2 ]; then
   ok "DM45-1 裸色字面普查 = 主文件白名单 6（工厂 2 / 令牌定义 2 / 开屏艺术 2）+ 开屏文件单源对 2"
 else
   bad "DM45-1 裸色字面普查漂移（新增字面须先归令或登记白名单）"
@@ -405,7 +405,7 @@ fi
 # reloadContent 字典字面改 Marks.typingAttributes 派生单点（baseColor 入参同喂、
 # Marks 内 .foregroundColor: baseColor 在位），ETEXTALL 锚随机制改指派生消费点。
 if census @+ =2 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
-   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.quoteTextUI' P; then
+   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.textMainUI' P; then
   ok "DM45-3 编辑/MD 两构建器显式基准色 + baseColorUI 单点"
 else
   bad "DM45-3 正文显式前景机制缺失（深色下正文将恒黑）"
@@ -615,9 +615,9 @@ want_sm = {
     # todo 同口径（123 异形归并）给 MdBlockView 增 f22
     # （title2 基准 22、封顶 30），判外面 2 → 3；want_tot
     # 的 MDVIEWS 总量随 6 → 7。逐名守恒口径不变。
-    "MdBlockView": 3, "BlockRow": 5,
+    "MdBlockView": 3, "BlockRow": 4,
     "CardBlockView": 6, "GalleryBlockView": 5,
-    "ListBlockView": 4, "MdCalloutView": 3,
+    "ListBlockView": 4, "MdCalloutView": 2,
     "ImgTextBlockView": 5, "AttachmentRow": 3,
     "ImageBlockView": 1, "VideoBlockView": 2,
     "MusicPillView": 1, "MdPreviewView": 1,
@@ -633,7 +633,7 @@ want_sm = {
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
 # 为同面文本喂点的恒等别名（展开 f15 /
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 31, 0, 0, 1, 1]
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:21]):

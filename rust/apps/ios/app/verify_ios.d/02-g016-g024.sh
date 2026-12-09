@@ -16,9 +16,9 @@ fi
 # B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
 # 原散布各组的构建接线计数钉（文件提及 =204 / .o =2 / primary 在位，共 95 处）合并为本普查——
 # 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
-# 207（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
+# 208（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
 # 第五合流 MomentDragLift primary 补登 + SZ216 拆 MomentEditorRunPaste/MomentMdWidthCappedLayout
-# 入册各增一遍，204→207；例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 209）、每.o 提及恰 2（产出 +
+# 入册各增一遍，204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 210）、每.o 提及恰 2（产出 +
 # 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
 if python3 - "$SH" <<'PYEOF'
 import collections, glob, pathlib, re, sys
@@ -31,15 +31,13 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 209}
-bad = []
+       "MomentLiveOpsAttributes.swift": 210}bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 207)
-    if refs[name] != want:
+    want = exc.get(name, 208)    if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
     want = 3 if name == "stub.o" else 2
@@ -1014,19 +1012,19 @@ if census @e CA "$CA" '0x8436AA' P '0x75E29A' P '0x8250DF' A; then
 else
   bad "J20-7 calloutAccent 仍非令牌值"
 fi
-# J20-8 标题前距补满（M07）：24.8/19.3/16/12.7/8.3。沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
+# J20-8 标题前距补满（M07；任务39 融合梯 26/21/18 改判 22.6/17.1/13.8/12.7/8.3）：沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
 # MomentMdViews.swift，两腿改指 $MDVIEWS；节奏调优改判（2026-12-09，bc1795e0：标题 margin-top
 # 1.25→1.1em、段距 .65→.5em、预览 spacing 6 之上按级补差，旧值 25/18.75/15/11.25/7 退役）。
-if census @f "$MDVIEWSALL" 'level <= 1 ? 24.8 : level == 2 ? 19.3' P \
-   ': level == 3 ? 16 : level == 4 ? 12.7 : 8.3' P; then
+if census @f "$MDVIEWSALL" 'level <= 1 ? 22.6 : level == 2 ? 17.1' P \
+   ': level == 3 ? 13.8 : level == 4 ? 12.7 : 8.3' P; then
   ok "J20-8 headingExtraTop 补满值在位"
 else
   bad "J20-8 标题前距未补满"
 fi
-# J20-9 表格（M04 + td 字号更正）：横滚容器、cardBg 底、td 14、cell maxW 288。取段沿革：拆分 B8 后
+# J20-9 表格（M04；任务39 整表玻璃面 mdFaceBg）：横滚容器、td 14、cell maxW 288。取段沿革：拆分 B8 后
 # Table 分支随 MdBlockView迁 MomentMdViews.swift，取段改指 $MDVIEWS
 TB=$(awk '/case "Table":/,/case "Footnotes":/' "$MDVIEWSALL")
-if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.cardBg' P 'size: 14)' P 'maxWidth: 288' P; then
+if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.mdFaceBg' P 'size: 14)' P 'maxWidth: 288' P; then
   ok "J20-9 表格横滚/外框/td 14/288 上限在位"
 else
   bad "J20-9 表格形态缺失"
@@ -1076,7 +1074,7 @@ if code.count("ScrollView(.horizontal") != 1:
                 % code.count("ScrollView(.horizontal"))
 if "fixedSize(horizontal: true" not in code:
     miss.append("code:fixedSize")
-if "T.codeBg" not in code:
+if "T.mdFaceCodeBg" not in code:
     miss.append("code:bg-token")
 
 if miss:
@@ -1217,11 +1215,11 @@ if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]ad
 else
   bad "R21-8 首页方卡仍有写死 26"
 fi
-# R21-9 行面与编辑描边单源：BlockRow 背景/描边quote/block 三元走令牌、卡编辑描边走 cardS/cardL；
+# R21-9 行面与编辑描边单源：BlockRow 背景/描边统一 T.mdFaceRadius（任务39）、卡编辑描边走 cardS/cardL；
 # 附件文件行半径走 Radius.attachmentFile 条件派生（宽屏 cardS=22 / 常态 cardL=32，Web editor.css
 # fix_attachment_radius_wide.md）：派生本体唯一（改判注，偿还批二 A-2：拾起面单图判据已收口
 AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$BVIEWSALL")
-if census @f "$EVIEWALL" '? Radius.quote : Radius.block' P '? Radius.cardS : Radius.cardL' P \
+if census @f "$EVIEWALL" 'cornerRadius: T.mdFaceRadius' P '? Radius.cardS : Radius.cardL' P \
    'contentCard(radius: wide' A @f "$TOKENS" 'static func attachmentFile(wide: Bool)' P \
    'wide ? cardS : cardL' =1 @e AR "$AR" 'contentCard(radius: Radius.attachmentFile(wide: wide))' P \
    'contentCard(radius: Radius.cardL)' A @e LF "$LF" 'Radius.attachmentFile(' P 'wide: editor.columnsActive' \
@@ -1365,10 +1363,10 @@ if census @e BR "$BR" 'padding(.horizontal,' =0 @e LF "$LF" 'return nil' '>=2'; 
 else
   bad "S23-2 行内横向内缩回潮或图片行级出框回潮"
 fi
-# S23-3 引用文内缩单源：行 leading 17（条 3 +padding 14）、条挂面缘 overlay（段内 quoteBar只剩
-# overlay 一处、行内占位条零残留）。
-if census @e BR "$BR" 'block.type == "quote" ? 17' P '.overlay(alignment: .leading)' P 'T.quoteBar' =1; then
-  ok "S23-3 引用条面缘化、文内缩 17/14 与 MD 同口径"
+# S23-3 引用文内缩单源：行 leading 17（引号标带 3 +padding 14）、引号标挂面左上 overlay
+# （任务39 去左条，quoteBar 零残留）。
+if census @e BR "$BR" 'block.type == "quote" ? 17' P '.overlay(alignment: .topLeading)' P 'MdQuoteMark()' P 'T.quoteBar' =0; then
+  ok "S23-3 引用引号标面缘化（任务39 去左条）、文内缩 17/14 与 MD 同口径"
 else
   bad "S23-3 引用行内条回潮或文内缩漂移"
 fi

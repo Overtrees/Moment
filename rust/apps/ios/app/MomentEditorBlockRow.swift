@@ -105,8 +105,6 @@ struct BlockRow: View {
     var reduceMotion
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
-    @ScaledMetric(relativeTo: .body)
     private var f14: CGFloat = 14
     // 字形封顶同源度量（impl_dt_layout_resilience）。
     @ScaledMetric(relativeTo: .title2)
@@ -504,11 +502,9 @@ struct BlockRow: View {
             } else if block.type == "callout" {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
-                        Image(systemName: block.calloutIcon)
-                            .font(FontFactory.font(size: f18,
-                                          weight: .bold))
-                            .foregroundStyle(
-                                block.calloutAccent)
+                        MdCalloutIconChip(
+                            icon: block.calloutIcon,
+                            style: block.calloutVariant)
                         Text(block.calloutTitle)
                             .font(FontFactory.font(size: f15, weight: .bold))
                             .foregroundStyle(T.textMain)
@@ -539,13 +535,7 @@ struct BlockRow: View {
                                == "codeBlock"
                                ? nil : .infinity,
                            alignment: .leading)
-                    if block.type == "heading"
-                        && block.level == 1 {
-                        Rectangle()
-                            .fill(T.borderSoft)
-                            .frame(height: 1)
-                            .padding(.top, 7)
-                    }
+                    // H1 下划线退役（任务39 融合）。
                 }
                 .padding(.top, block.type == "heading"
                     ? (block.level == 1 ? 24
@@ -623,21 +613,17 @@ struct BlockRow: View {
                     : block.type == "quote" ? 10
                     : block.type == "codeBlock" ? 12 : 0)
         .background(rowBackground,
-                    in: RoundedRectangle(cornerRadius:
-                        block.type == "quote"
-                            ? Radius.quote : Radius.block))
+                    in: RoundedRectangle(
+                        cornerRadius: T.mdFaceRadius))
         .overlay {
-            // 引用/提示/代码块三边 1px 描边（Web
-            // --border-color，线 1 #16/#21/#24；引用左
-            // 条挂面左缘 overlay，见下一层）。
+            // 引用/代码 0.5 mdFaceBorder（任务39
+            // 玻璃同族）；callout 淡色面去描边。
             if block.type == "quote"
-                || block.type == "callout"
                 || block.type == "codeBlock" {
-                RoundedRectangle(cornerRadius:
-                    block.type == "quote"
-                        ? Radius.quote : Radius.block)
-                    .strokeBorder(T.borderSoft,
-                                  lineWidth: 1)
+                RoundedRectangle(
+                    cornerRadius: T.mdFaceRadius)
+                    .strokeBorder(T.mdFaceBorder,
+                                  lineWidth: 0.5)
             }
         }
         .overlay {
@@ -650,21 +636,19 @@ struct BlockRow: View {
             if editor.selectedBlockId == block.id,
                block.isStructuralAtomic {
                 RoundedRectangle(
-                    cornerRadius: Radius.block)
+                    cornerRadius: T.mdFaceRadius)
                     .strokeBorder(T.accent,
                                   lineWidth: 2)
                     .allowsHitTesting(false)
             }
         }
-        .overlay(alignment: .leading) {
-            // 引用左条（Web blockquote border-left
-            // 3px、MD 引用块同形态）：贴面左缘全高、
-            // 不占行内位；文内缩 17 由行 leading
-            // padding 给出（fix_lift_spacing.md）。
+        .overlay(alignment: .topLeading) {
+            // 引用引号标（任务39 去左条）：落左
+            // 内距带、文内缩 17 不变。
             if block.type == "quote" {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(T.quoteBar)
-                    .frame(width: 3)
+                MdQuoteMark()
+                    .padding(.leading, 6)
+                    .padding(.top, 7)
                     .allowsHitTesting(false)
             }
         }

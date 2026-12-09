@@ -1219,8 +1219,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 207:
-    ok = False
+       if "MomentSettingsAdvanced.swift" in ln) != 208:    ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
     ok = False
@@ -1231,8 +1230,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 207 遍"
-else
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 208 遍"else
   bad "SR-5 高级页收纳结构漂移"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
@@ -1413,10 +1411,10 @@ if census @f "$EMODELALL" 'static func rows' P 'slashRowsJson' P 'slashRecentRec
 else
   bad "J1-4 斜杠四缺实现不对"
 fi
-# J1-5 高亮 ==：MdRender push highlight 键 +Marks fillHighlightUI 渲染 + 令牌值对 Web。沿革：拆分
+# J1-5 高亮 ==：MdRender push highlight 键 +Marks mdFaceHighlightUI 渲染（任务39 浅30/深35）。沿革：拆分
 # B5 后 Marks 迁MomentMarks.swift，渲染腿改指 $MARKS。
-if census @f "$MDVIEWSALL" '"highlight": true' P @f "$MARKS" 'fillHighlightUI' P @f "$TOKENS" \
-   'dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)' P; then
+if census @f "$MDVIEWSALL" '"highlight": true' P @f "$MARKS" 'mdFaceHighlightUI' P @f MomentMdFace.swift \
+   'dynA(0xFFCC00, 0.30, 0xFFCC00, 0.35)' P; then
   ok "J1-5 == 高亮渲染（fill-highlight 底、不加粗 2026-12-08 改判）"
 else
   bad "J1-5 高亮渲染缺件"

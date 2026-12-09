@@ -762,7 +762,7 @@ extension BridgeExportProbe {
     static func geoCodeExpect()
         -> (CGFloat, CGFloat, CGFloat)? {
         let css = ExportContextBuilder.cssColor(
-            T.codeBgUI.resolvedColor(
+            T.mdFaceCodeBgUI.resolvedColor(
                 with: UITraitCollection(
                     userInterfaceStyle: .light)))
         return parseCSSColor(css)

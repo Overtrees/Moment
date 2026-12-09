@@ -342,6 +342,7 @@ enum DiagCoverage {
             files: ["MomentMdViews.swift",
             "MomentMdBlockViews.swift",
                     "MomentMdWidthCappedLayout.swift",
+                    "MomentMdFace.swift",
                     "MomentMarks.swift",
                     "MomentMathStore.swift",
                     "MomentMathEngine.swift",

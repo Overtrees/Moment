@@ -2555,8 +2555,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 207)
-need("GH219-1 build-obj",
+     build.count("MomentGestureHint.swift") == 208)need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
      build.count('-primary-file "$HERE/MomentGestureHint.swift"') == 1)
@@ -4824,8 +4823,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 2026-12-09 合流三新文件入册各增一遍：203→206；第五合流 DragLift
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 209)
-need("MS218-8 primary-multi",
+     sh.count("swift-frontend -frontend -c") == 210)need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
      sh.count('-primary-file "$HERE/MomentMultiExportCore.swift"') == 1)
@@ -6115,21 +6113,21 @@ need("EX257-4 callout-title",
      and ".callout-title{font-weight:700;"
          "font-size:var(--font-callout-title);"
          "color:var(--text-main)" in styles)
-# EX257-5 引用面：--quote-bg 正绑 quoteBgUI
+# EX257-5 引用面：--quote-bg 正绑 mdFaceBgUI（任务39 玻璃面）
 # （旧误绑 quoteTextUI 零残留）+ CSS 消费。
 need("EX257-5 quote-bg",
-     '("--quote-bg", css(T.quoteBgUI))' in styles
+     '("--quote-bg", css(T.mdFaceBgUI))' in styles
      and '("--quote-bg", css(T.quoteTextUI))'
          not in styles
-     and "background:var(--quote-bg)" in styles)
-# EX257-6 H1 下边线 + 分隔线渐变类（导出整链
+     and "background:var(--md-face-bg)" in styles)
+# EX257-6 H1 下边线退役（任务39）+ 分隔线渐变类（导出整链
 # 合流改判：divider 模板下沉 core export_html，
 # typed/解析树两臂经 exportDividerHtml 委托共用
 # .note-divider，锁 core 模板 + 双委托 + CSS）。
 core_html257 = rd("../../../crates/core/src/export_html.rs")
 need("EX257-6 h1-hr",
      "border-bottom:1px solid var(--border-color);"
-     "padding-bottom:7px" in styles
+     "padding-bottom:7px" not in styles
      and ".note-divider{border:0;height:1px;"
          "background:linear-gradient" in styles
      and "note-divider" in core_html257
@@ -6140,8 +6138,8 @@ need("EX257-6 h1-hr",
 need("EX257-7 tag",
      "HashtagScan.ranges" in inlines
      and 'class=\\"mn-tag\\"' in inlines
-     and ".mn-tag{color:var(--label-accent)}"
-         in styles
+     and ".mn-tag{color:var(--label-accent);"
+         "background:var(--md-face-tag-bg)" in styles
      and '("--label-accent", css('
          "T.glassLabelAccentUI))" in styles)
 # EX257-8 探针扩项在位（夹具 + 十五检；判读
@@ -6468,7 +6466,7 @@ need("RD253-22 inline-marker-weaken",
              "paintSkeleton(m, ranges: ranges)"))
 need("RD253-23 highlight-no-bold",
      ".boldVariant(of:" not in marks253
-     and "fillHighlightUI" in marks253)
+     and "mdFaceHighlightUI" in marks253)
 need("RD253-24 preview-hashtag-paint",
      "HashtagTagPaint.apply(" in mdviews253b
      and "to: m, baseColor: baseColor" in mdviews253b)
@@ -6704,12 +6702,12 @@ need("RD253-44 todo-geometry-single-source",
 # 按交互/UIUX 调优）：MD 预览子块 spacing 与游
 # 程段间 gap 同源 6（编辑↔渲染零跳变），标题净
 # 顶距与 Web margin-top 1.1em 同档（预览补差
-# 24.8/19.3/16/12.7、游程 topPad 25/19/16/13），
+# 22.6/17.1/13.8/12.7（任务39 融合梯）、游程 topPad 25/19/16/13），
 # 列表项距 2 与列表游程同源。负对照：旧 spacing
 # 10 与旧补差 25/18.75 零残留。
 need("RD253-45 md-rhythm-tune",
      "spacing: 6) {\n            if raws.isEmpty" in mdviews253
-     and "24.8" in mdviews253 and "19.3" in mdviews253
+     and "22.6" in mdviews253 and "17.1" in mdviews253
      and "18.75" not in mdviews253
      and "b.level == 3 ? 16 : 13" in runmap253)
 # RD253-46 引用/callout 预览面收宽（任务21，
@@ -6723,7 +6721,7 @@ need("RD253-46 quote-callout-preview-fit",
      and "var fitWidth: Bool = false" in mdsegs253
      and "boundingRect" in mdsegs253
      and "fitWidth: fitWidth" in mdsegs253
-     and ".background(T.quoteBg" in mdviews253
+     and ".background(quoteDepth > 0" in mdviews253
      and ".padding(.trailing, wideTop ? 12 : 14)\n            .frame(maxWidth: .infinity" not in mdviews253
      and ".padding(.horizontal, 14)\n        .frame(maxWidth: .infinity" not in mdviews253)
 # RD253-47 代码块预览/编辑面收宽（任务24，任
@@ -7105,4 +7103,51 @@ if [ "$MD22OUT" = "MD22 OK" ]; then
   ok "MD22-1..3 多设备宽屏布局（代码/表格横滚纵向定高 / 斜杠链接面板内容高定帧 / 探针渲染高派生）"
 else
   bad "MD22 多设备宽屏布局机制漂移：$MD22OUT"
+fi
+
+# MD39 MD 样式融合锁（任务39，2026-12-09 用户裁定
+# 圆角 18/引用去左条，其余按融合方案默认）：令牌
+# 单源 MomentMdFace（块面 18/行内 8/高亮 6/chip
+# 999、玻璃罩 0.84、标题梯 26/21/18、引用 15 正文
+# 色、callout 语义淡面、公式极淡面）；旧形态负对照
+# （Radius.quote/block、quoteBar、H1 下划线、实灰
+# 代码面）全仓零残留；预览/编辑面饰/导出壳同令牌。
+MD39OUT=$(python3 - <<'PYEOF'
+import pathlib, glob
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+face = rd("MomentMdFace.swift")
+md = rd("MomentMdBlockViews.swift")
+decor = rd("MomentEditorRunDecor.swift")
+styles = rd("MomentExportStyles.swift")
+allswift = "\n".join(rd(p) for p in glob.glob("*.swift"))
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MD39-1 radius18", "mdFaceRadius: CGFloat = 18" in face
+     and "Radius.quote" not in allswift
+     and "Radius.block" not in allswift)
+need("MD39-2 quote-no-bar", "quoteBar" not in allswift
+     and "MdQuoteMark()" in md and "mdFaceQuoteMarkUI" in decor)
+need("MD39-3 heading-ladder",
+     "level <= 1 ? 26 : level == 2 ? 21" in face)
+need("MD39-4 glass-face", "dynA(0xFFFFFF, 0.84, 0x202024, 0.84)" in face
+     and "T.mdFaceBg" in md and "T.mdFaceBgUI" in decor
+     and "--md-face-bg" in styles)
+need("MD39-5 callout-chip", "MdCalloutIconChip" in md
+     and "mdFaceCalloutBg" in face)
+need("MD39-6 math-face", "mdFaceMathBg" in rd("MomentMathViews.swift"))
+need("MD39-7 inline", "mdFaceTagBgUI" in rd("MomentEditorHashtag.swift")
+     and "mdFaceLinkUnderlineUI" in rd("MomentMarks.swift"))
+if problems:
+    print("MD39 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("MD39 OK")
+PYEOF
+)
+if [ "$MD39OUT" = "MD39 OK" ]; then
+  ok "MD39-1..7 MD 样式融合（圆角18/去左条引号标/标题梯/玻璃面/callout chip/公式面/行内面，旧形态零残留）"
+else
+  bad "MD39 MD 样式融合机制漂移：$MD39OUT"
 fi

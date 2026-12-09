@@ -652,6 +652,12 @@ extension RunCoordinator {
         id: String, tv: EditorTextView) -> UIView {
         let v = UIView()
         v.isUserInteractionEnabled = false
+        // 图标玻璃 chip 底（任务39，与
+        // MdCalloutIconChip 同值）。
+        let chip = UIView()
+        chip.tag = 100
+        chip.layer.borderWidth = 0.5
+        v.addSubview(chip)
         let icon = UIImageView()
         icon.tag = 101
         icon.contentMode = .scaleAspectFit
@@ -664,34 +670,47 @@ extension RunCoordinator {
     }
 
     /// 标题行呈现刷新（BlockRow callout 标题行
-    /// 同值）：图标 f18 粗 + calloutAccent 色、
-    /// 标题 f15 粗 + textMain、间距 8。
+    /// 同值）：24 玻璃 chip 内 13 粗图标 +
+    /// calloutAccent 色、标题 f15 粗、间距 8。
     private func refreshCalloutTitle(
         _ v: UIView, block: BlockState) {
         guard let icon = v.viewWithTag(101)
                   as? UIImageView,
               let label = v.viewWithTag(102) as? UILabel
         else { return }
-        let iconSize = FontFactory.scaledSize(
-            18, style: .body)
+        let chipSize = FontFactory.scaledSize(
+            T.mdFaceCalloutChip, style: .body)
+        let glyphSize = FontFactory.scaledSize(
+            13, style: .body)
         let cfg = UIImage.SymbolConfiguration(
-            pointSize: iconSize, weight: .bold)
+            pointSize: glyphSize, weight: .bold)
         icon.image = UIImage(
             systemName: block.calloutIcon,
             withConfiguration: cfg)
         icon.tintColor = UIColor(
             T.calloutAccent(block.calloutVariant))
+        let chipY = (v.bounds.height - chipSize) / 2
+        if let chip = v.viewWithTag(100) {
+            chip.frame = CGRect(
+                x: 0, y: chipY, width: chipSize,
+                height: chipSize)
+            chip.layer.cornerRadius = chipSize / 2
+            chip.backgroundColor =
+                T.glassControlTintUI
+            chip.layer.borderColor =
+                T.glassBorderUI.cgColor
+        }
         icon.frame = CGRect(
-            x: 0, y: 0, width: iconSize,
-            height: v.bounds.height)
+            x: 0, y: chipY, width: chipSize,
+            height: chipSize)
         label.font = FontFactory.uiFont(
             size: 15, weight: .bold,
             style: .subheadline)
         label.textColor = UIColor(T.textMain)
         label.text = block.calloutTitle
         label.frame = CGRect(
-            x: iconSize + 8, y: 0,
-            width: max(0, v.bounds.width - iconSize - 8),
+            x: chipSize + 8, y: 0,
+            width: max(0, v.bounds.width - chipSize - 8),
             height: v.bounds.height)
     }
 

@@ -124,8 +124,8 @@ extension BlockRow {
     /// 只剩类型令牌直给面与卡片三型的面型委托。
     var liftFaceRadius: CGFloat? {
         switch block.type {
-        case "quote": return Radius.quote
-        case "callout", "codeBlock": return Radius.block
+        case "quote", "callout", "codeBlock":
+            return T.mdFaceRadius
         case "imgTextCard", "imageTextRow":
             return Radius.cardS
         case "video": return Radius.cardS
@@ -304,8 +304,8 @@ extension BlockRow {
     var rowBackground: Color {
         switch block.type {
         case "callout": return block.calloutBg
-        case "quote": return T.quoteBg
-        case "codeBlock": return T.codeBg
+        case "quote": return T.mdFaceBg
+        case "codeBlock": return T.mdFaceCodeBg
         default: return .clear
         }
     }

@@ -18,12 +18,13 @@ struct PdfDrawTheme {
     let codeBg: UIColor
     let accent: UIColor
     let iconMuted: UIColor
-    let quoteBar: UIColor
+    let mdFaceBg: UIColor
+    let mdFaceBorder: UIColor
+    let mdFaceQuoteMark: UIColor
     /// 公式失败原码色（--math-fail 同源
     /// T.mathFailUI，.math-source 快照面）。
     let mathFail: UIColor
-    let radiusQuote: CGFloat
-    let radiusBlock: CGFloat
+    let radiusMdFace: CGFloat
     let radiusCard: CGFloat
     let radiusPill: CGFloat
     let pillH: CGFloat
@@ -76,13 +77,14 @@ struct PdfDrawTheme {
             glassControlBorder: rz(T.glassBorderUI),
             glassContentBg: rz(T.contentBgUI),
             glassContentBorder: rz(T.borderSoftUI),
-            codeBg: rz(T.codeBgUI),
+            codeBg: rz(T.mdFaceCodeBgUI),
             accent: rz(T.linkBlueUI),
             iconMuted: rz(T.iconMutedUI),
-            quoteBar: rz(T.quoteBarUI),
+            mdFaceBg: rz(T.mdFaceBgUI),
+            mdFaceBorder: rz(T.mdFaceBorderUI),
+            mdFaceQuoteMark: rz(T.mdFaceQuoteMarkUI),
             mathFail: rz(T.mathFailUI),
-            radiusQuote: Radius.quote,
-            radiusBlock: Radius.block,
+            radiusMdFace: T.mdFaceRadius,
             radiusCard: Radius.cardS,
             radiusPill: Radius.titleCapsule,
             pillH: pillH, headerH: headerH,

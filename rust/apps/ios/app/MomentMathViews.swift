@@ -53,27 +53,40 @@ struct MdMathView: View {
         }
     }
 
-    @ViewBuilder
+    // 块公式极淡玻璃面（任务39 融合默认开）：
+    // mdFaceMathBg + 0.5 mdFaceBorder + 圆角
+    // 18、内距 12/14，面随内容收宽居中。
     private var content: some View {
+        faceContent
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
+            .background(T.mdFaceMathBg,
+                        in: RoundedRectangle(
+                            cornerRadius: T.mdFaceRadius))
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: T.mdFaceRadius)
+                    .strokeBorder(T.mdFaceBorder,
+                                  lineWidth: 0.5)
+            }
+            .frame(maxWidth: .infinity,
+                   alignment: .center)
+    }
+
+    @ViewBuilder
+    private var faceContent: some View {
         switch store.entry(tex: tex, fontSize: 16,
                            display: true) {
         case .ready(let img, _):
-            // 居中呈现：图宽不超容器时整幅居
-            // 中；超宽时横滚容器承接（内容高
-            // 恒图高，帧高 = 图高 + 4）。
-            GeometryReader { geo in
-                if img.size.width <= geo.size.width {
+            // 面随图宽收窄封顶（WidthCappedLayout
+            // 与代码面同口径），超宽横滚。
+            WidthCappedLayout {
+                ScrollView(.horizontal,
+                           showsIndicators: false) {
                     Image(uiImage: img)
-                        .frame(
-                            width: geo.size.width,
-                            height: img.size.height,
-                            alignment: .center)
-                } else {
-                    ScrollView(.horizontal,
-                               showsIndicators: false) {
-                        Image(uiImage: img)
-                    }
                 }
+                .fixedSize(horizontal: false,
+                           vertical: true)
             }
             .frame(height: img.size.height + 4)
         case .failed:

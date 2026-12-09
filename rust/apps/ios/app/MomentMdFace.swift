@@ -1,0 +1,253 @@
+// MD 面令牌族（任务39，MD 样式融合 P0）：
+// MD 预览/编辑面饰/导出壳共用的「内容卡缩小
+// 同族」面语言单源——玻璃内容罩同值面底、
+// glass-content-border 同值描边、块面圆角 18
+// （用户 2026-12-09 裁定）、行内面 8、chip
+// 999。Web 对应 --md-face-*（同值登记于
+// docs/reports/md_style_fusion_ios_20261209.md
+// 令牌表）；旧 quote 10/block 12 分裂、引用左
+// 条、实灰代码面、高亮 25% 直角等旧形态随本
+// 族退役，消费面全量改引此处、不散落字面量。
+import Foundation
+import SwiftUI
+import UIKit
+
+extension T {
+    // ── 几何 ──────────────────────────────
+    /// 块面圆角（引用/callout/代码/表格/块
+    /// 公式统一 18，介于旧 block 12 与
+    /// cardS 22 之间、与内距 14 同心派生）。
+    static let mdFaceRadius: CGFloat = 18
+    /// 行内面圆角（行内代码）。
+    static let mdFaceInlineRadius: CGFloat = 8
+    /// 高亮面圆角。
+    static let mdFaceHighlightRadius: CGFloat = 6
+    /// chip 圆角（标签/语言标签/callout 图标
+    /// 圆）。
+    static let mdFaceChipRadius: CGFloat = 999
+    /// callout 图标玻璃 chip 径。
+    static let mdFaceCalloutChip: CGFloat = 24
+    /// 块面横内距（现行 14 保留）。
+    static let mdFacePadH: CGFloat = 14
+    /// 引用文起点（左内距 14 + 引号标带 3，
+    /// 去左条后文位不变、零跳变）。
+    static let mdFaceQuoteTextX: CGFloat = 17
+    /// 引用正文字号（去灰字降级、正文色
+    /// 15px；callout 正文 14 不随）。
+    static let mdFaceQuoteSize: CGFloat = 15
+
+    /// 标题字阶单点（与标题胶囊呼应：26/21/
+    /// 18，H4 17、H5 13、H6 11 尾档保留）。
+    static func mdFaceHeadingSize(level: Int)
+        -> CGFloat {
+        level <= 1 ? 26 : level == 2 ? 21
+            : level == 3 ? 18 : level == 4 ? 17
+            : level == 5 ? 13 : 11
+    }
+
+    // ── 面底/描边 ─────────────────────────
+    /// 块面底：玻璃内容罩同值（浅白 0.84 /
+    /// 深 202024 0.84，Web --glass-content-bg
+    /// backdrop 支同值）。
+    static var mdFaceBg: Color {
+        dynA(0xFFFFFF, 0.84, 0x202024, 0.84)
+    }
+    static var mdFaceBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x202024)
+                    .withAlphaComponent(0.84)
+                : UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.84)
+        }
+    }
+    /// 嵌套引用面底（面色递进一档：罩层
+    /// 0.84 → 0.92）。
+    static var mdFaceBgNested: Color {
+        dynA(0xFFFFFF, 0.92, 0x202024, 0.92)
+    }
+    /// 代码面底：玻璃面叠 fill-subtle 一档的
+    /// 合成值（浅：白 0.84 ⊕ 黑 0.03 =
+    /// F6F6F6/0.845；深：202024 0.84 ⊕ 白
+    /// 0.04 = 2A2A2E/0.846），不再实灰。
+    static var mdFaceCodeBg: Color {
+        dynA(0xF6F6F6, 0.845, 0x2A2A2E, 0.846)
+    }
+    static var mdFaceCodeBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x2A2A2E)
+                    .withAlphaComponent(0.846)
+                : UIColor(rgb: 0xF6F6F6)
+                    .withAlphaComponent(0.845)
+        }
+    }
+    /// 块公式极淡面底（玻璃罩半档 0.45，
+    /// 用户裁定默认开）。
+    static var mdFaceMathBg: Color {
+        dynA(0xFFFFFF, 0.45, 0x202024, 0.45)
+    }
+    static var mdFaceMathBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x202024)
+                    .withAlphaComponent(0.45)
+                : UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.45)
+        }
+    }
+    /// 块面描边：glass-content-border 同值
+    /// （0.5px 消费；有面色差的 callout 淡色
+    /// 面去描边、不消费本令牌）。
+    static var mdFaceBorder: Color {
+        dynA(0x000000, 0.16, 0xFFFFFF, 0.16)
+    }
+    static var mdFaceBorderUI: UIColor {
+        glassBorderUI
+    }
+    /// 引用引号标色（accent 同族
+    /// glassLabelAccent 值）。
+    static var mdFaceQuoteMark: Color {
+        glassLabelAccent
+    }
+    static var mdFaceQuoteMarkUI: UIColor {
+        glassLabelAccentUI
+    }
+
+    /// Callout 淡色面（语义色 7–9% 浅 /
+    /// 16–18% 深，与 Web --md-callout-*-bg
+    /// 逐值同源；旧实色近似退役）。去描边
+    /// 留淡色面，语义靠图标 chip + 标题。
+    static func mdFaceCalloutBg(_ v: String)
+        -> Color {
+        switch v {
+        case "tip":
+            return dynA(0x34C759, 0.09, 0x30D158, 0.16)
+        case "warning":
+            return dynA(0xFF9500, 0.09, 0xFF9F0A, 0.16)
+        case "important":
+            return dynA(0xAF52DE, 0.08, 0xBF5AF2, 0.17)
+        case "caution":
+            return dynA(0xE0433A, 0.07, 0xFF453A, 0.16)
+        default:
+            return dynA(0x007AFF, 0.07, 0x0A84FF, 0.18)
+        }
+    }
+    static func mdFaceCalloutBgUI(_ v: String)
+        -> UIColor {
+        UIColor { tc in
+            let dark = tc.userInterfaceStyle == .dark
+            switch v {
+            case "tip":
+                return UIColor(rgb: dark ? 0x30D158
+                    : 0x34C759).withAlphaComponent(
+                        dark ? 0.16 : 0.09)
+            case "warning":
+                return UIColor(rgb: dark ? 0xFF9F0A
+                    : 0xFF9500).withAlphaComponent(
+                        dark ? 0.16 : 0.09)
+            case "important":
+                return UIColor(rgb: dark ? 0xBF5AF2
+                    : 0xAF52DE).withAlphaComponent(
+                        dark ? 0.17 : 0.08)
+            case "caution":
+                return UIColor(rgb: dark ? 0xFF453A
+                    : 0xE0433A).withAlphaComponent(
+                        dark ? 0.16 : 0.07)
+            default:
+                return UIColor(rgb: dark ? 0x0A84FF
+                    : 0x007AFF).withAlphaComponent(
+                        dark ? 0.18 : 0.07)
+            }
+        }
+    }
+
+    // ── 行内面 ────────────────────────────
+    /// 行内代码底：fill-subtle 同值、去描边
+    /// （圆角 mdFaceInlineRadius，属性串面
+    /// 无圆角通道、导出 CSS 兑现）。
+    static var mdFaceInlineCodeBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.04)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.03)
+        }
+    }
+    /// fill-subtle UIColor 变体（与
+    /// mdFaceInlineCodeBgUI 同值，表头底等
+    /// 导出变量消费）。
+    static var fillSubtleUI: UIColor {
+        mdFaceInlineCodeBgUI
+    }
+    /// 高亮底：accent 黄同族柔和档（浅
+    /// 30% / 深 35%，圆角
+    /// mdFaceHighlightRadius）。
+    static var mdFaceHighlight: Color {
+        dynA(0xFFCC00, 0.30, 0xFFCC00, 0.35)
+    }
+    static var mdFaceHighlightUI: UIColor {
+        UIColor { tc in
+            UIColor(red: 1.0, green: 0.8, blue: 0,
+                    alpha: tc.userInterfaceStyle
+                        == .dark ? 0.35 : 0.30)
+        }
+    }
+    /// 标签 chip 底：fill-accent-10 同值
+    /// （字 glassLabelAccent、圆角 999 与
+    /// 首页标签同构；属性串面底色兑现、圆角
+    /// 归导出 CSS）。
+    static var mdFaceTagBg: Color {
+        dynA(0x007AFF, 0.10, 0x007AFF, 0.10)
+    }
+    static var mdFaceTagBgUI: UIColor {
+        UIColor(red: 0, green: 122.0 / 255, blue: 1,
+                alpha: 0.10)
+    }
+    /// 链接下划线色：linkBlue 淡档（线厚
+    /// 0.08em 属性串无通道、淡色兑现）。
+    static var mdFaceLinkUnderlineUI: UIColor {
+        UIColor { tc in
+            (tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x72B7FF)
+                : UIColor(rgb: 0x005BBB))
+                .withAlphaComponent(0.35)
+        }
+    }
+}
+
+/// callout 图标玻璃 chip（24px 圆：玻璃控件
+/// 罩 + 0.5 玻璃边 + 语义色图标），预览与
+/// 编辑行共用单点；游程缘饰标题行以 UIKit
+/// 同值复刻（MomentEditorRunLayout）。
+struct MdCalloutIconChip: View {
+    var icon: String
+    var style: String
+    @ScaledMetric(relativeTo: .body)
+    private var chip: CGFloat = T.mdFaceCalloutChip
+    @ScaledMetric(relativeTo: .body)
+    private var glyph: CGFloat = 13
+    var body: some View {
+        Image(systemName: icon)
+            .font(FontFactory.font(size: glyph,
+                                   weight: .bold))
+            .foregroundStyle(T.calloutAccent(style))
+            .frame(width: chip, height: chip)
+            .glassControl(radius: chip / 2)
+    }
+}
+
+/// 引用引号标（左上角小引号字形，accent 色；
+/// 挂面左上内距带、文起点 mdFaceQuoteTextX
+/// 不变）。预览/编辑行共用，游程面饰以
+/// UIKit 绘制同值复刻。
+struct MdQuoteMark: View {
+    var body: some View {
+        Text("\u{201C}")
+            .font(FontFactory.font(size: 18,
+                                   weight: .bold))
+            .foregroundStyle(T.mdFaceQuoteMark)
+            .frame(width: 10, alignment: .leading)
+    }
+}

@@ -111,8 +111,8 @@ enum UITestScenarioDragPickup {
                 out.assertions.append(a(
                     "face_radius_quote",
                     block.faceRadius
-                        == Radius.quote,
-                    "\(Radius.quote)",
+                        == T.mdFaceRadius,
+                    "\(T.mdFaceRadius)",
                     "\(block.faceRadius)"))
                 r.actions["cancel"]?(nil)
                 ctx.poll(timeoutMs: 5000) {

@@ -1,12 +1,12 @@
 // ── 游程段面饰（文本层原生化重构 S2）──
-// 逐块行盒的面饰（引用/提示底 + 描边、引用左
-// 条、标题一底线、列表标记）在游程内由布局片
+// 逐块行盒的面饰（引用/提示底 + 描边、引用引
+// 号标、列表标记）在游程内由布局片
 // 段按段绘制：RunDecorFragment（系统布局片
 // 段子类——段面饰先行、字形随后）按 RunDecor-
 // Context（RunMap 段表 + 列
 // 表标记账）在每片段内对相交段绘其面饰部分。
-// 几何逐值对表现行行盒：底面圆角 quote=Radius.
-// quote、余=Radius.block，纵向覆蓋 = 段文本上
+// 几何逐值对表现行行盒：底面圆角统一
+// T.mdFaceRadius，纵向覆蓋 = 段文本上
 // 下各型别 padding（callout 含标题带）；横向收
 // 至段文本最大右缘 + 右内距（用户 2026-12-09
 // 编辑框 fit-content、待办整宽不在本面）；多片
@@ -169,23 +169,30 @@ final class RunDecorFragment:
                             .bottomPad(block),
                         rightPad: 14,
                         containerW: containerW),
-                    radius: Radius.quote,
+                    radius: T.mdFaceRadius,
                     isFirst: isFirst, isLast: isLast,
-                    fill: T.quoteBgUI.resolvedColor(
+                    fill: T.mdFaceBgUI.resolvedColor(
                         with: traits),
                     dx: dx, dy: dy, traits: traits,
                     in: ctx)
-                // 引用左条：贴面左缘全高（行盒
-                // overlay 同形态：宽 3、满高）。
-                if let face = lastFaceRect {
-                    let bar = CGRect(
-                        x: face.minX, y: face.minY,
-                        width: 3, height: face.height)
-                    T.quoteBarUI.resolvedColor(
-                        with: traits).setFill()
-                    UIBezierPath(
-                        roundedRect: bar,
-                        cornerRadius: 1.5).fill()
+                // 引用引号标（任务39 去左条）：面
+                // 左上内距带绘 “ 字形，与预览/
+                // 行面 MdQuoteMark 同位同色。
+                if isFirst, let face = lastFaceRect {
+                    let mark = NSAttributedString(
+                        string: "\u{201C}",
+                        attributes: [
+                            .font: FontFactory.uiFont(
+                                size: 18, weight: .bold,
+                                style: .body),
+                            .foregroundColor: T
+                                .mdFaceQuoteMarkUI
+                                .resolvedColor(
+                                    with: traits),
+                        ])
+                    mark.draw(at: CGPoint(
+                        x: face.minX + 6,
+                        y: face.minY + 7))
                 }
             case "callout":
                 drawFace(
@@ -203,33 +210,15 @@ final class RunDecorFragment:
                             .bottomPad(block),
                         rightPad: 14,
                         containerW: containerW),
-                    radius: Radius.block,
+                    radius: T.mdFaceRadius,
                     isFirst: isFirst, isLast: isLast,
-                    fill: T.calloutBgUI(
+                    fill: T.mdFaceCalloutBgUI(
                         block.calloutVariant)
                         .resolvedColor(with: traits),
+                    stroke: false,
                     dx: dx, dy: dy, traits: traits,
                     in: ctx)
-            case "heading" where block.level <= 1:
-                // 标题一底线（行盒 Rectangle 同
-                // 值：段末 + 7、1px、borderSoft；宽
-                // 收至标题文本宽、左右各留 8 与 Web
-                // 编辑框内距同口径）。
-                if isLast {
-                    let line = CGRect(
-                        x: dx + union.minX - 8,
-                        y: union.maxY + 7 + dy,
-                        width: min(
-                            containerW,
-                            segTextMaxX(
-                                lm, segRange: segRange,
-                                fallback: union.maxX)
-                                - union.minX + 16),
-                        height: 1)
-                    T.borderSoftUI.resolvedColor(
-                        with: traits).setFill()
-                    UIBezierPath(rect: line).fill()
-                }
+            // H1 下划线退役（任务39 融合）。
             default:
                 break
             }
@@ -313,6 +302,7 @@ final class RunDecorFragment:
         rect: CGRect,
         radius: CGFloat, isFirst: Bool,
         isLast: Bool, fill: UIColor,
+        stroke: Bool = true,
         dx: CGFloat, dy: CGFloat,
         traits: UITraitCollection, in ctx: CGContext
     ) {
@@ -323,18 +313,18 @@ final class RunDecorFragment:
             roundTop: isFirst, roundBottom: isLast)
         fill.setFill()
         path.fill()
-        // 描边：整路描会给中间片段添横边——改为
-        // 边段拼装（外角圆弧由填充同路 path 的描
-        // 边在首/末片段承担、中间片段只描左右）。
+        // 描边（0.5 mdFaceBorder，任务39；callout
+        // 淡色面 stroke=false 去描边）：整路描会
+        // 给中间片段添横边——边段拼装。
+        guard stroke else { return }
         if isFirst && isLast {
-            T.borderSoftUI.resolvedColor(with: traits)
+            T.mdFaceBorderUI.resolvedColor(with: traits)
                 .setStroke()
-            path.lineWidth = 1
+            path.lineWidth = 0.5
             path.stroke()
         } else {
-            let stroke = T.borderSoftUI.resolvedColor(
-                with: traits)
-            stroke.setStroke()
+            T.mdFaceBorderUI.resolvedColor(
+                with: traits).setStroke()
             let edges = UIBezierPath()
             edges.move(to: CGPoint(x: r.minX + 0.5,
                                    y: r.minY))
@@ -359,7 +349,7 @@ final class RunDecorFragment:
                     x: r.maxX - radius,
                     y: r.maxY - 0.5))
             }
-            edges.lineWidth = 1
+            edges.lineWidth = 0.5
             edges.stroke()
         }
     }

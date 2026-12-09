@@ -45,19 +45,19 @@ struct SlashCmd {
     /// 斜杠行图标相对字号（标题梯度派生单点）：标题三
     /// 项共用同一 textformat.size 字形，此前与全表同号
     /// 渲染、三档无别。按编辑器标题字号梯度成比例——
-    /// Marks.headingPointSize(level) / 28（梯度顶即 H1
-    /// 本值）：H1 恒 1（与其余行同大）、H2 = 23/28、
-    /// H3 = 20/28，单调递减且相邻差 ≥ 2.5pt（以行标准
+    /// Marks.headingPointSize(level) / 26（梯度顶即 H1
+    /// 本值）：H1 恒 1（与其余行同大）、H2 = 21/26、
+    /// H3 = 18/26，单调递减且相邻差 ≥ 2.5pt（以行标准
     /// 字号 20–24 计），肉眼可辨。其余命令恒 1。消费
     /// 面（slashRow）只乘此值、不写档位数字。
     var iconScale: CGFloat {
         switch act {
         case "heading1":
-            return Marks.headingPointSize(level: 1) / 28
+            return Marks.headingPointSize(level: 1) / 26
         case "heading2":
-            return Marks.headingPointSize(level: 2) / 28
+            return Marks.headingPointSize(level: 2) / 26
         case "heading3":
-            return Marks.headingPointSize(level: 3) / 28
+            return Marks.headingPointSize(level: 3) / 26
         default: return 1
         }
     }

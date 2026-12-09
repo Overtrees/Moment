@@ -179,23 +179,16 @@ enum T {
     static var overlayBorder: Color {
         dynA(0x000000, 0.18, 0xFFFFFF, 0.20)
     }
-    static var quoteBg: Color {
-        dynA(0x000000, 0.025, 0xFFFFFF, 0.045)
-    }
+    /// 引用面底旧名（任务39 改引 mdFaceBg
+    /// 单源，本名仅作历史消费过渡——新消费
+    /// 面直引 T.mdFaceBg）。
+    static var quoteBg: Color { mdFaceBg }
     /// quoteBg 的 UIColor 变体（与 quoteBg 同
     /// 值）：游程段面饰（TextKit 片段绘制）专用。
-    static var quoteBgUI: UIColor {
-        UIColor { tc in
-            tc.userInterfaceStyle == .dark
-                ? UIColor(rgb: 0xFFFFFF)
-                    .withAlphaComponent(0.045)
-                : UIColor(rgb: 0x000000)
-                    .withAlphaComponent(0.025)
-        }
-    }
-    /// 代码块底（Web --code-bg 实色 #F4F4F5/#2C2C2E，
-    /// 线 1 #24——原中性淡染在备忘底色上分叉）。
-    static var codeBg: Color { dyn(0xF4F4F5, 0x2C2C2E) }
+    static var quoteBgUI: UIColor { mdFaceBgUI }
+    /// 代码块底旧名（任务39 改引
+    /// mdFaceCodeBg 玻璃合成面，实灰退役）。
+    static var codeBg: Color { mdFaceCodeBg }
     /// 待办未选圈边（Web --md-checkbox-border：
     /// 浅 #73737A / 深 #B5B5BB，tokens.css:28/227）。
     /// 此前深值误抄浅值——深色下圈边恒中灰、在深
@@ -244,9 +237,6 @@ enum T {
     static var fillSubtle: Color {
         dynA(0x000000, 0.03, 0xFFFFFF, 0.04)
     }
-    static var quoteBar: Color {
-        dynA(0x005BBB, 0.62, 0x72B7FF, 0.72)
-    }
     static var quoteText: Color { dyn(0x626267, 0xB4B4B9) }
     static var iconMuted: Color { dyn(0x8A9BB0, 0xE5E7EB) }
 
@@ -293,13 +283,7 @@ enum T {
 
     /// Callout 五变体（Web editor.css .callout-* 口径）。
     static func calloutBg(_ v: String) -> Color {
-        switch v {
-        case "tip": return dyn(0xEAF7EE, 0x14301C)
-        case "warning": return dyn(0xFFF4E0, 0x3A2A10)
-        case "important": return dyn(0xF1EAFB, 0x2A1E44)
-        case "caution": return dyn(0xFDECEA, 0x3D1713)
-        default: return dyn(0xEAF2FE, 0x12283F)
-        }
+        mdFaceCalloutBg(v)
     }
     /// Callout 图标色（Web --md-callout-*-icon 令牌，
     /// tokens.css:37-41 浅色五值 / 236-240 深色五值；
@@ -372,10 +356,10 @@ enum T {
     /// 0.25)，tokens.css:105）：MD 渲染侧 mark 底，
     /// 与编辑面 applyHighlightTint 同值同源。
     static var fillHighlight: Color {
-        dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)
+        mdFaceHighlight
     }
     static var fillHighlightUI: UIColor {
-        UIColor(red: 1.0, green: 0.8, blue: 0, alpha: 0.25)
+        mdFaceHighlightUI
     }
     /// 斜杠命中段底（Web --fill-accent-18 rgba(0,122,
     /// 255,0.18)，tokens.css:97）：.slash-match 专用。
@@ -401,12 +385,7 @@ enum T {
     /// 行内代码底专用（Marks.attributed 的 code
     /// run）。此前 Marks 内自持一份 trait 闭包散
     /// 写同值，归令单源（fix_dark_mode_full）。
-    static var codeBgUI: UIColor {
-        UIColor { tc in
-            UIColor(rgb: tc.userInterfaceStyle == .dark
-                ? 0x2C2C2E : 0xF4F4F5)
-        }
-    }
+    static var codeBgUI: UIColor { mdFaceCodeBgUI }
     // ── 导出面 UIColor 变体（impl_export_snapshot_
     // rewrite）：导出 CSS 变量须按导出模式解析令牌
     // 字面值，UIColor 变体与上方 Color 本体逐值同
@@ -476,31 +455,8 @@ enum T {
                 ? 0xE5E7EB : 0x8A9BB0)
         }
     }
-    static var quoteBarUI: UIColor {
-        UIColor { tc in
-            tc.userInterfaceStyle == .dark
-                ? UIColor(rgb: 0x72B7FF)
-                    .withAlphaComponent(0.72)
-                : UIColor(rgb: 0x005BBB)
-                    .withAlphaComponent(0.62)
-        }
-    }
     static func calloutBgUI(_ v: String) -> UIColor {
-        UIColor { tc in
-            let dark = tc.userInterfaceStyle == .dark
-            switch v {
-            case "tip":
-                return UIColor(rgb: dark ? 0x14301C : 0xEAF7EE)
-            case "warning":
-                return UIColor(rgb: dark ? 0x3A2A10 : 0xFFF4E0)
-            case "important":
-                return UIColor(rgb: dark ? 0x2A1E44 : 0xF1EAFB)
-            case "caution":
-                return UIColor(rgb: dark ? 0x3D1713 : 0xFDECEA)
-            default:
-                return UIColor(rgb: dark ? 0x12283F : 0xEAF2FE)
-            }
-        }
+        mdFaceCalloutBgUI(v)
     }
     static func calloutAccentUI(_ v: String) -> UIColor {
         UIColor { tc in
@@ -604,13 +560,10 @@ enum Radius {
     static let cardL: CGFloat = 32
     /// --radius-26：首页网格方卡。
     static let grid: CGFloat = 26
-    /// --radius-10：引用块面。
-    static let quote: CGFloat = 10
+    /// MD 块面半径改归 T.mdFaceRadius 18
+    /// （任务39，quote 10/block 12 分裂退役）。
     /// --radius-10：MD 图片裁切（.markdown-render img）。
     static let mdImage: CGFloat = 10
-    /// --radius-12：callout/代码块/表格卡面与浮层卡
-    /// 默认。
-    static let block: CGFloat = 12
     /// --radius-999：胶囊面（音乐输入丸/链接输入丸）。
     static let pill: CGFloat = 999
     /// --radius-33：编辑页标题胶囊。
