@@ -29,6 +29,14 @@ const FIXTURE = [
     para('ip-seg-p1', [{ text: '#' }, { text: '露营' }, { text: ' 存量' }]),
     para('ip-seg-p2', [{ text: '价 # 格' }]),
   ]),
+  // 真型待办粗体（fix_web_todo_bold_literal）：种子形
+  // bold bool 与存量字面 ** 同形，编辑面须派生
+  // strong、不显字面（iOS 结构化粗体同口径）。
+  memoOf('ip-todo', '待办粗体篇', [
+    { id: 'ip-todo-t1', type: 'todo', attrs: { checked: true }, children: [{ text: '厨房插座至少留 6 个', bold: true }] },
+    { id: 'ip-todo-t2', type: 'todo', attrs: { checked: false }, children: [{ text: '**存量字面粗体**' }] },
+    { id: 'ip-todo-t3', type: 'todo', attrs: { checked: false }, children: [{ text: '普通待办' }] },
+  ]),
 ];
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -152,6 +160,45 @@ st = await page.evaluate(() => {
 });
 ok('重进高亮再派生（MD 预览面）', JSON.stringify(st?.marks) === JSON.stringify(['重点']), JSON.stringify(st));
 ok('重进文本字面不变', st?.text === '记：#旅行 再 重点 好', JSON.stringify(st));
+
+// ---------- 真型待办粗体：派生 strong、不显字面 ----------
+await openMemo('ip-todo');
+const todoState = () => page.evaluate(() => [...document.querySelectorAll('.todo-row')].map((row) => {
+  const tx = row.querySelector('.todo-text');
+  const strong = tx && tx.querySelector('strong');
+  return {
+    text: tx ? tx.textContent.replace(/\u200b/g, '') : null,
+    strong: strong ? strong.textContent : null,
+    weight: strong ? getComputedStyle(strong).fontWeight : null,
+  };
+}));
+let todos = await todoState();
+ok('种子形待办粗体派生 strong、无字面 **',
+  todos.length === 3 && todos[0].strong === '厨房插座至少留 6 个'
+    && !todos[0].text.includes('**') && Number(todos[0].weight) >= 600,
+  JSON.stringify(todos));
+ok('存量字面待办同派生 strong、无字面 **',
+  todos[1].strong === '存量字面粗体' && !todos[1].text.includes('**'),
+  JSON.stringify(todos));
+ok('普通待办无 strong（负对照）', todos[2].strong === null && todos[2].text === '普通待办',
+  JSON.stringify(todos));
+// 编辑续打后同步重涂不回字面、模型字面恒等。
+await page.evaluate(() => {
+  const el = document.querySelector('[data-bid="ip-todo-t1"]');
+  el.focus();
+  const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+  const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+});
+await page.keyboard.type('续', { delay: 40 });
+await page.waitForTimeout(900);
+todos = await todoState();
+ok('待办续打后仍 strong、无字面 **',
+  !!todos[0].strong && todos[0].text.includes('续') && !todos[0].text.includes('**'),
+  JSON.stringify(todos));
+const todoDoc = await readDoc(page, '待办粗体篇');
+ok('待办模型字面恒等（涂装不入模型）',
+  !!todoDoc && todoDoc[0].text.startsWith('**厨房插座至少留 6 个**'),
+  JSON.stringify(todoDoc));
 
 await browser.close();
 L(chk.fails === 0 ? 'INLINE-PAINT ALL PASS' : `INLINE-PAINT FAILURES: ${chk.fails}`);

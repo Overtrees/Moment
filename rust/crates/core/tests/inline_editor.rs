@@ -350,6 +350,44 @@ fn painted_block_end_element_gets_zwsp_anchor() {
     literal_identity_painted(nodes);
 }
 
+/// 标记族涂装（fix_web_todo_bold_literal）：结构化
+/// bool 粗体（种子待办同形）与存量字面 ** 同派生
+/// strong、不显字面；斜/删/码/粗斜同族；读回恒
+/// 字面模型（涂装不入模型）。
+#[test]
+fn painted_mark_family_no_literal_leak() {
+    // 种子待办形：children 单节点 bold bool。
+    let seed_todo = vec![text("厨房插座至少留 6 个", &["bold"])];
+    let html = inlines_to_editor_html_painted(&seed_todo);
+    assert_eq!(html, "<strong>厨房插座至少留 6 个</strong>\u{200b}");
+    assert!(!html.contains("**"), "literal leak: {html}");
+    // 读回归一字面形（打开归一同形），再涂装不动点。
+    let back = editor_html_to_inlines(&html);
+    assert_eq!(back, vec![plain("**厨房插座至少留 6 个**")]);
+    assert_eq!(inlines_to_editor_html_painted(&back), html);
+    // 存量字面形同派生。
+    literal_identity_painted(vec![plain("**粗**与*斜*与~~删~~与`码`")]);
+    assert_eq!(
+        inlines_to_editor_html_painted(&[plain("**粗**与*斜*与~~删~~与`码`")]),
+        "<strong>粗</strong>与<em>斜</em>与<s>删</s>与<code>码</code>\u{200b}"
+    );
+    // 粗斜 *** 与嵌套标签/高亮。
+    literal_identity_painted(vec![plain("***粗斜***")]);
+    assert_eq!(
+        inlines_to_editor_html_painted(&[plain("**#旅行 ==重点==**外")]),
+        "<strong><span class=\"mn-tag-text\">#旅行</span>&nbsp;<mark class=\"moment-highlight\">重点</mark></strong>外"
+    );
+    literal_identity_painted(vec![plain("**#旅行 ==重点==**外")]);
+    // 负对照：未闭合/内侧带空白不成形，字面保留。
+    for s in ["**未闭合", "** 粗 **", "价 * 3 * 元", "a ~~ b"] {
+        assert_eq!(
+            inlines_to_editor_html_painted(&[plain(s)]),
+            s,
+            "negative control: {s}"
+        );
+    }
+}
+
 #[test]
 fn painted_negative_controls() {
     let nodes = vec![plain("价格 # 5 元")];

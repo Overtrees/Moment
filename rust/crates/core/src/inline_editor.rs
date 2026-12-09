@@ -63,7 +63,7 @@
 //!   伪影不入模型；含 NBSP 的字面输入经本对写→读得空格形
 //!   （恒等性对此一字符让位，S1 登记）。
 
-use crate::inline_html::{html_to_inlines, split_highlight};
+use crate::inline_html::html_to_inlines;
 use crate::md::tag_spans;
 use crate::model::Node;
 
@@ -264,42 +264,145 @@ fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
 }
 
 /// 派生涂装（行内派生收敛单点，web-editor-text-run S1）：
-/// 对字面文本同遍派生两族行内呈现——`==…==` 包
-/// `<mark class="moment-highlight">`（split_highlight
-/// 既有文法，与只读渲染同源）、#标签 包
+/// 对字面文本同遍派生行内呈现——`==…==` 包
+/// `<mark class="moment-highlight">`、#标签 包
 /// `<span class="mn-tag-text">`（md::tag_spans 文法单
 /// 点，与卡面标签派生同源；正文面呈现为 `#` + 蓝色
 /// 文本、无胶囊包裹——2026-12-05 用户裁定，卡面
-/// .glass-tag 胶囊分流保留、不经本单点）。涂装纯属
-/// 显示层：读回时 <mark> 还原字面 ==、<span> 剥壳保
-/// 字（inline_html 解析器既有口径），模型恒为字面文
-/// 本 `#文字`、零迁移。成形不再依赖任何事件链——文
-/// 本在、派生即在（取代 JS 实时高亮的事件包元素路）。
+/// .glass-tag 胶囊分流保留、不经本单点）、标记族
+/// `**粗**`/`*斜*`/`~~删~~`/`` `码` `` 包
+/// strong/em/s/code（fix_web_todo_bold_literal：
+/// 打开归一把结构化 bool 标记折成字面包裹对，段落
+/// 靠 MD Rich 预览再渲染、真型块（待办/标题/引用/
+/// callout/列表项）无预览面，涂装不派生标记族即
+/// 字面 ** 泄漏编辑面，与 iOS 结构化粗体呈现分叉；
+/// 派生后双端同形）。涂装纯属显示层：读回时元素
+/// 还原字面包裹对、<span> 剥壳保字（inline_html
+/// 解析器既有口径），模型恒为字面文本、零迁移。
+/// 成形不再依赖任何事件链——文本在、派生即在
+/// （取代 JS 实时高亮的事件包元素路）。
 fn emit_painted(lit: &str) -> String {
+    let chars: Vec<char> = lit.chars().collect();
     let mut out = String::new();
     let mut after_el = false;
-    for (hi, seg) in split_highlight(lit) {
-        if hi {
-            out.push_str("<mark class=\"moment-highlight\">");
-            after_el = false;
-        }
-        let chars: Vec<char> = seg.chars().collect();
-        let mut cur = 0usize;
-        for (s, e) in tag_spans(&seg) {
-            push_painted_text(&mut out, &chars[cur..s], &mut after_el);
-            out.push_str("<span class=\"mn-tag-text\">");
-            push_escaped_chars(&mut out, &chars[s..e]);
-            out.push_str("</span>");
-            after_el = true;
-            cur = e;
-        }
-        push_painted_text(&mut out, &chars[cur..], &mut after_el);
-        if hi {
-            out.push_str("</mark>");
-            after_el = true;
-        }
-    }
+    emit_painted_range(&chars, &mut out, &mut after_el);
     out
+}
+
+/// 涂装定界符表：(开定界, 闭定界, 开标签, 闭标签,
+/// 内层是否再派生)。顺序即优先级（*** 先于 ** 先于
+/// *）；`` 双反引号为含反引号代码的字面形
+/// （literal_wraps 同口径），内层不派生。
+const PAINT_WRAPS: &[(&str, &str, &str, &str, bool)] = &[
+    ("***", "***", "<strong><em>", "</em></strong>", true),
+    ("**", "**", "<strong>", "</strong>", true),
+    ("~~", "~~", "<s>", "</s>", true),
+    ("==", "==", "<mark class=\"moment-highlight\">", "</mark>", true),
+    ("``", "``", "<code>", "</code>", false),
+    ("`", "`", "<code>", "</code>", false),
+    ("*", "*", "<em>", "</em>", true),
+];
+
+fn starts_with_at(chars: &[char], at: usize, pat: &str) -> bool {
+    let p: Vec<char> = pat.chars().collect();
+    chars.len() - at >= p.len() && chars[at..at + p.len()] == p[..]
+}
+
+/// 在 chars[from..] 找闭定界 pat 的首个位置；单 `*`
+/// 闭合须非 `**` 的一半（粗体定界不冒充斜体闭合）。
+fn find_paint_close(chars: &[char], from: usize, pat: &str) -> Option<usize> {
+    let plen = pat.chars().count();
+    let mut i = from;
+    while i + plen <= chars.len() {
+        if starts_with_at(chars, i, pat) {
+            if pat == "*"
+                && (chars.get(i + 1) == Some(&'*')
+                    || (i > 0 && chars[i - 1] == '*'))
+            {
+                i += 1;
+                continue;
+            }
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn emit_painted_range(chars: &[char], out: &mut String, after_el: &mut bool) {
+    let mut i = 0usize;
+    let mut plain_start = 0usize;
+    while i < chars.len() {
+        // 标记族定界命中：内层非空且首尾非空白才成形
+        // （** 粗 ** 一类内侧带空白的字面不渲染，与
+        // 斜杠包裹选区收缩口径同源）；代码内层可带
+        // 空格衬（`` ` `` 形），只要求非空。
+        let mut hit: Option<(&str, &str, &str, bool, usize, usize)> = None;
+        for &(open, close, otag, ctag, recurse) in PAINT_WRAPS {
+            if !starts_with_at(chars, i, open) {
+                continue;
+            }
+            let inner_start = i + open.chars().count();
+            let Some(end) = find_paint_close(chars, inner_start, close) else {
+                continue;
+            };
+            let inner = &chars[inner_start..end];
+            if inner.is_empty()
+                || (recurse
+                    && (inner[0].is_whitespace()
+                        || inner[inner.len() - 1].is_whitespace()))
+            {
+                continue;
+            }
+            hit = Some((otag, ctag, close, recurse, inner_start, end));
+            break;
+        }
+        if let Some((otag, ctag, close, recurse, inner_start, end)) = hit {
+            push_painted_text(out, &chars[plain_start..i], after_el);
+            out.push_str(otag);
+            *after_el = false;
+            if recurse {
+                emit_painted_range(&chars[inner_start..end], out, after_el);
+            } else {
+                // 代码内层字面：双反引号形的空格衬剥除
+                // （literal_wraps 写入时内衬，读回折字面
+                // 时由 editor 对同口径还原单反引号形）。
+                let inner = &chars[inner_start..end];
+                let inner = if inner.len() >= 2
+                    && inner[0] == ' '
+                    && inner[inner.len() - 1] == ' '
+                    && inner.iter().any(|c| *c == '`')
+                {
+                    &inner[1..inner.len() - 1]
+                } else {
+                    inner
+                };
+                push_escaped_chars(out, inner);
+            }
+            out.push_str(ctag);
+            *after_el = true;
+            i = end + close.chars().count();
+            plain_start = i;
+            continue;
+        }
+        // #标签：tag_spans 文法单点（对剩余文本求跨度，
+        // 首跨度起于当前位置才命中）。
+        if chars[i] == '#' {
+            let rest: String = chars[i..].iter().collect();
+            if let Some(&(0, e)) = tag_spans(&rest).first() {
+                push_painted_text(out, &chars[plain_start..i], after_el);
+                out.push_str("<span class=\"mn-tag-text\">");
+                push_escaped_chars(out, &chars[i..i + e]);
+                out.push_str("</span>");
+                *after_el = true;
+                i += e;
+                plain_start = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    push_painted_text(out, &chars[plain_start..], after_el);
 }
 
 /// 行内节点序列 → 编辑态 HTML（填充 contenteditable 用）。
@@ -309,7 +412,8 @@ pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
 }
 
 /// 涂装版编辑态 HTML：与 inlines_to_editor_html 同折字
-/// 面，唯字面段经 emit_painted 派生蓝字标签/高亮呈现。编辑
+/// 面，唯字面段经 emit_painted 派生蓝字标签/高亮/
+/// 标记族呈现。编辑
 /// 面填充与同步后重涂共用本函数（派生单点）；模型侧与
 /// 读回口径不变。
 pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
@@ -320,9 +424,17 @@ pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
     // 素内（无锚时 Chrome 把续字并入元素、模型字面被
     // 改写）；读回经 fold 剥除不入模型，__mnPaint 的模
     // 型等价文本同口径剥除，比对与偏移均不受影响。
-    if html.ends_with("</span>")
-        || html.ends_with("</mark>")
-        || html.ends_with("</span></u>")
+    if [
+        "</span>",
+        "</mark>",
+        "</strong>",
+        "</em>",
+        "</s>",
+        "</code>",
+        "</u>",
+    ]
+    .iter()
+    .any(|s| html.ends_with(s))
     {
         html.push('\u{200b}');
     }
