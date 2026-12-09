@@ -2884,8 +2884,8 @@ fi
 # 原生入口全走漏斗（putAttachment 直写只剩定义与桥种子面，
 # 编辑器三文件零直写）+ attach_store 景登记。
 if census @f "$LIBALL" 'func storeAttachment(' =1F 'lib.storeAttachment(' =1F \
-   'attach.too_large' P @f "$UITESTALL" 'attach_store' P 'attach_dedup_reuse' P \
-   'attach_too_large_rejected' P; then
+   'attach.storage_full' P @f "$UITESTALL" 'attach_store' P 'attach_dedup_reuse' P \
+   'attach_large_accepted' P; then
   ok "SI218-4 附件入店漏斗接线 + attach_store 景在位"
 else
   bad "SI218-4 附件入店漏斗接线漂移"

@@ -216,6 +216,18 @@ extension Library {
         }
     }
 
+    /// 存储不足判定（与 core::attach 同口径的
+    /// Swift 面）：介质满信号归一，导入失败面
+    /// 明确报存储不足、现有数据未动。
+    static func isStorageFull(_ error: Error) -> Bool {
+        let m = "\(error)".lowercased()
+        return m.contains("sqlite_full")
+            || m.contains("database or disk is full")
+            || m.contains("no space left")
+            || m.contains("disk full")
+            || m.contains("storage full")
+    }
+
     /// 导入提交结果（BK-1 契约拆分）：成败只由
     /// importBackup 本体决定；统计计数是附带产物，
     /// 解析不出时降级为「计数未知」（stats = nil），
@@ -270,7 +282,9 @@ extension Library {
             recordOp(kind: "import", ok: false, detail: "")
             DiagLog.shared.log(.error, "导入失败: \(error)")
             FailToast.shared.showError(
-                Lang.t("failtoast.import_failed"),
+                Lang.t(Self.isStorageFull(error)
+                    ? "status.import_storage_full"
+                    : "failtoast.import_failed"),
                 detail: "\(error)")
             return .failure
         }
@@ -428,7 +442,9 @@ extension Library {
             recordOp(kind: "merge", ok: false, detail: "")
             DiagLog.shared.log(.error, "合并导入失败: \(error)")
             FailToast.shared.showError(
-                Lang.t("failtoast.import_failed"),
+                Lang.t(Self.isStorageFull(error)
+                    ? "status.import_storage_full"
+                    : "failtoast.import_failed"),
                 detail: "\(error)")
             return .failure
         }

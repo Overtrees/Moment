@@ -863,22 +863,9 @@ struct EditorView: View {
                         url.stopAccessingSecurityScopedResource()
                     }
                 }
-                // 体积预检（ios_sync，Web File.size
-                // 预检同口径）：超 12MiB 界（core::
-                // attach 单源）免整读入内存即拒绝；
-                // 漏斗内字节长复检兜底。
-                let fileSize = (try? url.resourceValues(
-                    forKeys: [.fileSizeKey]))?.fileSize
-                if let fileSize,
-                   fileSize > 12 * 1024 * 1024 {
-                    DiagLog.shared.log(.warn,
-                        "ATTACH too large rejected: "
-                        + "\(url.lastPathComponent) "
-                        + "\(fileSize)B > 12MiB cap")
-                    FailToast.shared.showWarn(
-                        Lang.t("attach.too_large"))
-                    return
-                }
+                // 无单文件门（Apple 备忘录标准）：
+                // 不预检体积，约束只来自实际存储
+                // 介质，存储不足由入店漏斗明确报错。
                 if let data = try? Data(contentsOf: url) {
                     guard let fid = editor.library
                         .storeAttachment(

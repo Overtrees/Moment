@@ -525,9 +525,10 @@ extension Library {
     /// 附件入店漏斗（ios_sync 双端同规）：原生
     /// 新增入口（选图/选片/文件/粘贴/图库/背
     /// 景/换图）恒经本口——策略单源 core::attach
-    /// 经 FFI storeAttachment 执行：超大拒绝
-    /// （>12MiB，attach.too_large 与 Web 同
-    /// 键同式）、内容去重（同 hash/size/
+    /// 经 FFI storeAttachment 执行：无单文件门
+    /// （Apple 备忘录标准，存储不足报
+    /// attach.storage_full 与 Web 同键同式）、
+    /// 内容去重（同 hash/size/
     /// name/type 回读复核复用既有 fid）、新存登
     /// 记指纹。回实际 fid（复用时为既有 fid，
     /// 调用方以此成块）；失败/拒绝回 nil 且不
@@ -550,13 +551,12 @@ extension Library {
             let outcome = try lib.storeAttachment(
                 newId: newId, data: data,
                 name: name, mime: "")
-            if outcome == "too_large" {
+            if outcome == "storage_full" {
                 DiagLog.shared.log(.warn,
-                    "ATTACH too large rejected: "
-                    + "\(name) \(data.count)B "
-                    + "> 12MiB cap")
+                    "ATTACH storage full: "
+                    + "\(name) \(data.count)B")
                 FailToast.shared.showWarn(
-                    Lang.t("attach.too_large"))
+                    Lang.t("attach.storage_full"))
                 return nil
             }
             let fid = outcome

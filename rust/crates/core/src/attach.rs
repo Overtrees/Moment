@@ -7,9 +7,11 @@
 //! 只留各自的字节存取与登记落盘，界、指纹、
 //! 候选判定只此一处。
 //!
-//! 口径（批一裁定，双端同规）：单件 > 12MiB
-//! 拒绝、恰 12MiB 接受，只管新增入店入口、
-//! 导入路不设门；去重键 (hash, size, name,
+//! 口径（用户 2026-12-09 裁定，Apple 备忘录
+//! 标准）：无公开单文件上限、不设单文件门，
+//! 约束只来自实际存储介质（本地存储；iCloud/
+//! 其他云服务接入后同理），存储不足时明确
+//! 报错 attach.storage_full；去重键 (hash, size, name,
 //! type)，hash = fnv1a_64 十六进制只作索引，
 //! 命中候选须回读逐字节复核才复用 fid（复核
 //! 在各端漏斗）；异名同字节各存（manifest
@@ -19,18 +21,29 @@
 use crate::backup::AttachmentMeta;
 use std::collections::BTreeMap;
 
-/// 单个附件字节上限（含界）：> 此值拒绝入店。
-pub const MAX_ATTACHMENT_BYTES: usize = 12 * 1024 * 1024;
-
-/// 字节长是否超上限（纯判定，入口预检与漏斗
-/// 复检共用同一界）。
-pub fn is_too_large(len: usize) -> bool {
-    len > MAX_ATTACHMENT_BYTES
+/// 存储不足判定单源（纯判定）：SQLite
+/// SQLITE_FULL / Web QuotaExceededError 等
+/// 介质满信号归一——无单文件门后，入店失败
+/// 的用户面只分存储不足与一般失败两类。
+pub fn is_storage_full_msg(msg: &str) -> bool {
+    let m = msg.to_ascii_lowercase();
+    m.contains("quotaexceeded")
+        || m.contains("sqlite_full")
+        || m.contains("database or disk is full")
+        || m.contains("no space left")
+        || m.contains("disk full")
+        || m.contains("storage full")
 }
 
 /// 内容指纹：fnv1a_64 单源，十六进制定宽。
+/// 分块增量（64KiB/块）：大附件不另驻留副本、
+/// 峰值只一份字节本体，结果与整算逐值等。
 pub fn content_hash(bytes: &[u8]) -> String {
-    format!("{:016x}", crate::fnv1a_64(bytes))
+    let mut h = crate::FNV1A_64_OFFSET;
+    for chunk in bytes.chunks(64 * 1024) {
+        h = crate::fnv1a_64_update(h, chunk);
+    }
+    format!("{h:016x}")
 }
 
 /// 去重候选 fid 集（纯判定）：manifest 条目中
@@ -78,10 +91,27 @@ mod tests {
     }
 
     #[test]
-    fn cap_boundary_inclusive() {
-        assert!(!is_too_large(MAX_ATTACHMENT_BYTES));
-        assert!(is_too_large(MAX_ATTACHMENT_BYTES + 1));
-        assert!(!is_too_large(0));
+    fn storage_full_classification() {
+        assert!(is_storage_full_msg(
+            "QuotaExceededError: probe quota"
+        ));
+        assert!(is_storage_full_msg(
+            "database or disk is full"
+        ));
+        assert!(is_storage_full_msg("SQLITE_FULL"));
+        assert!(!is_storage_full_msg("constraint failed"));
+    }
+
+    #[test]
+    fn hash_chunked_equals_whole() {
+        // 跨 64KiB 块界大字节：分块指纹与整算等。
+        let big: Vec<u8> = (0..200_000u32)
+            .map(|i| (i % 251) as u8)
+            .collect();
+        assert_eq!(
+            content_hash(&big),
+            format!("{:016x}", crate::fnv1a_64(&big))
+        );
     }
 
     #[test]

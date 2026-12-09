@@ -1103,7 +1103,15 @@ async fn apply_import(
             if let Err(e) = persist::save_all(&memos_json, &manifest_json, &pkg.attachments).await {
                 diag::log("IMPORT", &format!("save err: {e:?}"));
                 push_history("restore", false, &i18n::t("backup.hist_import_failed"), "");
-                toast.show("error", i18n::t("status.import_error"));
+                // 存储不足明确报错（无上限口径：约束
+                // 只来自介质，落盘单事务不半截）。
+                toast.show("error", i18n::t(
+                    if moment_core::attach::is_storage_full_msg(&format!("{e:?}")) {
+                        "status.import_storage_full"
+                    } else {
+                        "status.import_error"
+                    },
+                ));
                 return;
             }
             data.set(pkg.backup.clone());
@@ -1266,7 +1274,13 @@ async fn apply_merge_import(
             &i18n::t("backup.hist_import_failed"),
             "",
         );
-        toast.show("error", i18n::t("status.import_error"));
+        toast.show("error", i18n::t(
+            if moment_core::attach::is_storage_full_msg(&format!("{e:?}")) {
+                "status.import_storage_full"
+            } else {
+                "status.import_error"
+            },
+        ));
         return;
     }
     let (a, c, m) = (
