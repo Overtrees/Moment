@@ -25,7 +25,12 @@
 //!   note-markdown 臂，未统一、登记待裁。
 //! - 卡块臂（link-card / musicCard / imgTextCard /
 //!   imageTextRow / attachment 卡 / video）冻结，
-//!   不在本模块，登记见导出分臂报告。
+//!   不在本模块，登记见导出分臂报告。唯一例外
+//!   （用户 2026-12-09 裁定「按建议处理」）：
+//!   musicCard 未解析（loading 骨架）态的导出
+//!   判定与骨架模板下沉本模块单源——编辑页呈
+//!   骨架而导出出 URL 卡的形态分叉由此收口；
+//!   已解析卡臂与卡块判定/编辑/拾起机制不动。
 
 use crate::escape::{escape_attr, escape_text};
 
@@ -211,6 +216,65 @@ pub fn export_gallery_html(
     )
 }
 
+/// musicCard 未解析（骨架）态导出判定单源
+/// （用户 2026-12-09 裁定）：与编辑页骨架面同
+/// 判——status=loading ∧ meta.title 空（未解
+/// 析出标题；name 兜底不算解析、编辑页 ready
+/// 面只认 title）∧ url 非空 ∧ 无 fileId（带
+/// fileId 是音频附件文件行）。已解析（title
+/// 非空）恒假、导出走既有卡臂不回退；error /
+/// input / 空态胶囊等其余未解析面不在本判、
+/// 维持既有导出臂（本裁定只对齐骨架面）。
+/// 双端导出（Web block_html / iOS HTML+PDF
+/// 自绘）共消费本判，不各写一份。
+pub fn music_card_export_is_skeleton(
+    status: &str,
+    meta_title: &str,
+    url: &str,
+    has_file: bool,
+) -> bool {
+    !has_file
+        && status == "loading"
+        && meta_title.is_empty()
+        && !url.trim().is_empty()
+}
+
+/// musicCard 未解析骨架导出模板单源：与编辑
+/// 页骨架（Web blocks.rs .link-card-skeleton /
+/// iOS CardBlockView.skeleton）逐项同构——
+/// 2.4:1 封面占位面（接缝发丝线由 CSS 承担）
+/// + 三行字形占位 75%/50%/35%、体垫
+/// 10/14/12、行高 12、行距 8（几何在各端导
+/// 出 CSS 同值落点）；无 URL 文本、无标题、
+/// 无来源行（旧臂以 URL 充标题即本裁定要收
+/// 的分叉）。链接本体不丢：安全 http(s) URL
+/// 以整卡锚保留（视觉无字、点按/注释仍达，
+/// 与已解析卡整卡链同口径）；URL 不过白名单
+/// 则纯骨架无锚。脉冲动画不入导出（静态文
+/// 档，编辑页 1.4s 脉冲为活面动效）。
+pub fn export_music_skeleton_html(url: &str) -> String {
+    let skeleton = "<span class=\"link-card-skeleton\">\
+        <span class=\"link-card-skeleton-cover\"></span>\
+        <span class=\"link-card-skeleton-body\">\
+        <span class=\"link-card-skeleton-line\" style=\"width:75%\"></span>\
+        <span class=\"link-card-skeleton-line\" style=\"width:50%\"></span>\
+        <span class=\"link-card-skeleton-line\" style=\"width:35%\"></span>\
+        </span></span>";
+    let safe = crate::inline_html::safe_http_only_url(url.trim());
+    let inner = if safe.is_empty() {
+        skeleton.to_string()
+    } else {
+        format!(
+            "<a class=\"lkc-link\" href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"{}\">{skeleton}</a>",
+            escape_attr(&safe),
+            escape_attr(&safe)
+        )
+    };
+    format!(
+        "<div class=\"note-media note-link-card note-music-card\">{inner}</div>"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,6 +393,76 @@ mod tests {
             export_gallery_html("画廊", "<img>"),
             "<div class=\"note-media gallery-grid\" aria-label=\"画廊\"><img></div>"
         );
+    }
+
+    /// 种子音乐卡未解析骨架（用户 2026-12-09 裁
+    /// 定）：判定锁行为——种子形（loading +
+    /// meta 空 + URL）恒骨架；已解析（title 在）
+    /// / error / input / fileId / 无 URL 逐项负
+    /// 对照不入骨架（已解析不回退、其余面维持
+    /// 既有臂）。模板锁形态：封面占位 + 三行
+    /// 75/50/35 与编辑页骨架逐项同构，URL 只
+    /// 入锚属性、不作标题文本出现（旧 URL 卡
+    /// 分叉的负对照）。
+    #[test]
+    fn music_skeleton_predicate_and_template() {
+        // 种子四卡形（dm3/dm5/dm7/dm9 同构）。
+        assert!(music_card_export_is_skeleton(
+            "loading",
+            "",
+            "https://163cn.tv/7ceoWN8",
+            false
+        ));
+        for (status, title, url, has_file) in [
+            // 已解析：title 在、哪怕 status 仍
+            // loading 也不回退骨架。
+            ("loading", "月亮代表谁的心", "https://x.example/s", false),
+            ("ready", "歌名", "https://x.example/s", false),
+            // 其余未解析面不入本判。
+            ("error", "", "https://x.example/s", false),
+            ("input", "", "https://x.example/s", false),
+            ("", "", "https://x.example/s", false),
+            // 无 URL / 音频附件文件行。
+            ("loading", "", "", false),
+            ("loading", "", "  ", false),
+            ("loading", "", "https://x.example/s", true),
+        ] {
+            assert!(
+                !music_card_export_is_skeleton(
+                    status, title, url, has_file
+                ),
+                "{status}/{title}/{url}/{has_file}"
+            );
+        }
+        let html = export_music_skeleton_html(
+            "https://163cn.tv/7ceoWN8",
+        );
+        for want in [
+            "note-media note-link-card note-music-card",
+            "link-card-skeleton-cover",
+            "link-card-skeleton-body",
+            "style=\"width:75%\"",
+            "style=\"width:50%\"",
+            "style=\"width:35%\"",
+            "href=\"https://163cn.tv/7ceoWN8\"",
+        ] {
+            assert!(html.contains(want), "missing {want}: {html}");
+        }
+        assert_eq!(
+            html.matches("link-card-skeleton-line").count(),
+            3,
+            "{html}"
+        );
+        // 负对照：无标题/来源/URL 文本面（旧 URL
+        // 卡形态复现即红）；URL 只在锚属性出现。
+        for banned in ["lkc-title", "lkc-source", "🎵", ">https://"] {
+            assert!(!html.contains(banned), "leaked {banned}: {html}");
+        }
+        // 不安全 URL：纯骨架无锚（白名单同卡臂）。
+        let bad = export_music_skeleton_html("javascript:alert(1)");
+        assert!(bad.contains("link-card-skeleton"), "{bad}");
+        assert!(!bad.contains("<a "), "{bad}");
+        assert!(!bad.contains("javascript:"), "{bad}");
     }
 
     /// 往返探针（cargo 面）：行内渲染 → 块模板 →
