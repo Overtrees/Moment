@@ -5473,7 +5473,7 @@ else:
         if needle not in t:
             fail.append(f"blobio.rs 缺 {needle}")
 if fail:
-    print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
+    print("§93 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §93 附件真流式：整读面零残留、Blob 漏斗/流式读单点在位")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
