@@ -151,9 +151,18 @@ extension RunCoordinator {
                             as? UIFont
                         : nil) ?? tv.font
                     if let font {
+                        // glyphOrigin 相对行 typographic
+                        // Bounds 原点，bounds 在片段内的
+                        // 纵偏移（段前距 spacingBefore，
+                        // 实测 6）须一并计入——旧账漏计
+                        // 使圆心恒高 6pt、文本相对图标
+                        // 下沉（2026-12-09 模拟器插桩：
+                        // typoY=6.0，修正后圆心与字形
+                        // 墨迹中心差 <0.2pt）。
                         let baseline = frag
                             .layoutFragmentFrame.origin.y
                             + tv.textContainerInset.top
+                            + line.typographicBounds.origin.y
                             + line.glyphOrigin.y
                         centers[id] = baseline
                             - (font.ascender

@@ -4479,6 +4479,12 @@ for anchor in ('"todo-row md-task done"', '"todo-row md-task"', 'class: "todo-ch
         bad(f"MD 任务行同构件锚缺失: {anchor}")
 if '.md-hit input[type="checkbox"]' in ed:
     bad("MD 任务平行方框规格复活（.md-hit input 16px 路）")
+# 圆心锚字形中心（2026-12-09 下沉排查）：编辑面两支 +
+# 导出壳两支同 translateY(1.25px)，缺一即红
+if ed.count("transform: translateY(1.25px)") != 2:
+    bad("editor.css 待办圆心字形锚 translateY 须两支同值")
+if shell.count("transform:translateY(1.25px)") != 2:
+    bad("导出壳待办圆心字形锚 translateY 须两支同值")
 if ".todo-checkbox.on::before, .todo-checkbox:checked::before" not in ed:
     bad("勾选蓝填充须 .on/:checked 同规则单点")
 if not fail:

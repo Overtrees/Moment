@@ -6670,7 +6670,7 @@ need("RD253-44 todo-geometry-single-source",
      and "TodoGeom.slot" in blockrow253
      and "TodoGeom.gap" in mdviews253
      and "TodoGeom.leading" in mdviews253
-     and "-(TodoGeom.slot" in mdviews253)
+     and "firstLineCenterOffset" in mdviews253)
 # RD253-45 MD 节奏调优（2026-12-09 用户裁定双端
 # 按交互/UIUX 调优）：MD 预览子块 spacing 与游
 # 程段间 gap 同源 6（编辑↔渲染零跳变），标题净
@@ -6715,6 +6715,20 @@ need("RD253-47 code-preview-edit-fit",
      and "longestLineWidth" in text253
      and "block.type != \"codeBlock\""
      in blockrow253)
+# RD253-49（合流顺延：46/47 quotefit、48 分享预览）待办单行文本
+# 下沉根治（2026-12-09 用户真机判读+模拟器插桩
+# 量测）：游程基线计入 typographicBounds 纵偏移
+# （段前距 6，旧漏计圆心高 6pt）；MD 预览/
+# BlockRow 圆心以 TodoGeom.firstLineCenterOffset
+# 字体度量单点锚首行字形中心（旧布局高/2 锚
+# 下沉约 10pt、BlockRow 整行居中）。负对照：
+# 对称负 padding 与 todo .center 对齐零残留。
+need("RD253-49 todo-vcenter-glyph-anchor",
+     "firstLineCenterOffset" in tokens253
+     and "line.typographicBounds.origin.y" in runlayout253
+     and "firstLineCenterOffset" in mdviews253
+     and "firstLineCenterOffset" in blockrow253
+     and 'block.type == "todo"\n                ? .center' not in blockrow253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)

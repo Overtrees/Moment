@@ -505,11 +505,15 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     /* 待办几何对齐 iOS（2026-12-09 模拟器量测）：圆径 22、文起点 62
        （左内距 6 + 44 命中槽 + gap 12，圆左缘 17）、单行行高 34
        （iOS 行盒 28 + 段间 6）、勾选锚首行字形中心（多行不随整行
-       居中，44 槽负边距溢出不撑行）。 */
+       居中，44 槽负边距溢出不撑行）；圆心原锚行盒
+       中心（行顶+14），PingFang/YaHei 字形墨迹中心
+       约行顶+15.3，translateY(1.25px) 视觉锚字形
+       中心、布局账不变（2026-12-09 下沉排查，导出
+       壳同值）。 */
     .editor-body [data-type="todo"] { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px; background: transparent; border: 0; border-radius: var(--radius-10); transition: background-color 0.15s ease; }
     .editor-body [data-type="todo"]:hover { background: var(--fill-hover); }
     .editor-body [data-type="todo"]:active { background: var(--fill-hover-strong); }
-    .editor-body [data-type="todo"] .todo-checkbox { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-content: center; padding: 0; margin: -8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; }
+    .editor-body [data-type="todo"] .todo-checkbox { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-content: center; padding: 0; margin: -8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; transform: translateY(1.25px); }
     .editor-body [data-type="todo"] .todo-checkbox::before { content: ""; grid-area: 1 / 1; box-sizing: border-box; width: 22px; height: 22px; border: 1.75px solid var(--md-checkbox-border); border-radius: 50%; background: transparent; transition: background-color 0.15s ease, border-color 0.15s ease; }
     .editor-body [data-type="todo"] .todo-checkbox:checked::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
     .editor-body [data-type="todo"] .todo-checkbox:checked::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -1487,7 +1491,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    单行 34/锚首行），两面同值。 */
 .todo-row, .markdown-render li.todo-row, .editor-body li.todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px; border-radius: var(--radius-10); transition: background-color 0.15s ease; }
 .todo-row:hover { background: var(--fill-hover); }
-.todo-checkbox { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-content: center; padding: 0; margin: -8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; position: relative; }
+.todo-checkbox { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-content: center; padding: 0; margin: -8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; position: relative; transform: translateY(1.25px); }
 .todo-checkbox::before { content: ""; grid-area: 1 / 1; box-sizing: border-box; width: 22px; height: 22px; border: 1.75px solid var(--md-checkbox-border); border-radius: 50%; background: transparent; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .todo-checkbox.on::before, .todo-checkbox:checked::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
 .todo-checkbox.on::after, .todo-checkbox:checked::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }

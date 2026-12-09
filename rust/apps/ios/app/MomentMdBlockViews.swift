@@ -343,6 +343,16 @@ struct MdBlockView: View {
                             // checkmark.circle.fill、
                             // min(f22,30)、44 命中槽
                             // （原 f15 方框 = 123 异形）。
+                            // 圆心锚首行字形中心（单行
+                            // 文本下沉根治）：偏移由字体
+                            // 度量单点派生，非布局高/2。
+                            let centerOffset = TodoGeom
+                                .firstLineCenterOffset(
+                                    font: Marks.dynFont(
+                                        size: baseSize),
+                                    multiple: Marks
+                                        .rhythmMultiple(
+                                            for: block))
                             let box = Image(
                                 systemName: checked
                                 ? Icons.checkmarkCircleFill
@@ -365,18 +375,22 @@ struct MdBlockView: View {
                                 // leading 8 使文起点
                                 // 8+44+10=62 与种子真型
                                 // todo 逐值一致（旧账
-                                // 0+44+8=52）；纵向负
-                                // padding 使布局高 =
-                                // 首行行高（44 命中槽
-                                // 不撑行，旧行高 44 vs
-                                // 真型 pitch 34），图标
-                                // 中心锚首行字形中心。
+                                // 0+44+8=52）；纵向非对称
+                                // padding：布局高恒 =
+                                // scaledBase×1.75（44 命中
+                                // 槽不撑行），圆心落首行
+                                // 字形中心 centerOffset
+                                // （旧对称负 padding 锚布局
+                                // 高/2=14，实测下沉约 10）。
                                 .padding(.leading,
                                          TodoGeom.leading)
-                                .padding(.vertical,
-                                         -(TodoGeom.slot
-                                           - scaledBase
-                                           * 1.75) / 2)
+                                .padding(.top, centerOffset
+                                         - TodoGeom.slot / 2)
+                                .padding(.bottom,
+                                         scaledBase * 1.75
+                                         - TodoGeom.slot
+                                         - (centerOffset
+                                            - TodoGeom.slot / 2))
                             if let editor {
                                 // 渲染态勾选钮保持可
                                 // 点（主线裁决③）：点

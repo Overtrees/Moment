@@ -65,6 +65,9 @@ const measure = () => page.evaluate(() => {
   const cr = cb.getBoundingClientRect();
   const tr = tx.getBoundingClientRect();
   const before = getComputedStyle(cb, '::before');
+  const range = document.createRange();
+  range.selectNodeContents(tx);
+  const rr = range.getClientRects()[0];
   const tcs = getComputedStyle(tx);
   return {
     rowH: lr.height,
@@ -76,6 +79,13 @@ const measure = () => page.evaluate(() => {
     color: tcs.color,
     deco: tcs.textDecorationLine,
     checked: cb.checked,
+    // 圆心锚字形中心（2026-12-09 下沉排查）：
+    // 圆心 = 行顶+3(padding)+14(行盒中心)
+    // +1.25(字形墨迹中心修正)；文本 range
+    // 中心为字体 em 盒中心，与圆心差 ≤2。
+    circleCenterY: cr.top + cr.height / 2 - lr.top,
+    textRangeCenterY: rr ? rr.top + rr.height / 2 - lr.top : -1,
+    transform: getComputedStyle(cb).transform,
   };
 });
 const m0 = await measure();
@@ -83,6 +93,10 @@ check('md task geometry = todo-row', !!m0 && Math.abs(m0.rowH - 34) < 0.6 &&
   Math.abs(m0.textX - 62) < 0.6 && Math.abs(m0.circleW - 22) < 0.6 &&
   Math.abs(m0.circleLeft - 17) < 0.6 && m0.slotW === 44 && !m0.checked);
 check('md task unchecked no strike', !!m0 && m0.deco === 'none');
+check('md task circle anchors glyph center', !!m0 &&
+  Math.abs(m0.circleCenterY - 18.25) < 0.6 &&
+  Math.abs(m0.circleCenterY - m0.textRangeCenterY) <= 2 &&
+  m0.transform !== 'none');
 
 const clickCheckbox = async () => {
   const box = await page.evaluate(() => {

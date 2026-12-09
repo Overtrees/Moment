@@ -118,4 +118,20 @@ enum TodoGeom {
     static let textStart: CGFloat = leading + slot + gap
     static let icon: CGFloat = 22
     static let iconCap: CGFloat = 30
+
+    /// 首行字形中心距文本顶的偏移（2026-12-09
+    /// 单行文本下沉根治）：TextKit 把 lineHeight
+    /// Multiple 放大出的行高差全量加在基线之上
+    /// （Marks.listMarkerTopOffset 同机制），首行
+    /// 基线 = 行高差 + 字体 ascender，字形中心 =
+    /// 基线 − 上下伸半距。旧账以布局高/2（28/2=
+    /// 14）锚圆心，实测字形中心约 23.9、文本相对
+    /// 图标下沉约 10pt。SwiftUI 面（MD 预览/
+    /// BlockRow）以此锚圆心，游程面以实测基线
+    /// 同式（RunLayout 首行中心）。
+    static func firstLineCenterOffset(
+        font: UIFont, multiple: CGFloat) -> CGFloat {
+        font.lineHeight * (multiple - 1)
+            + (font.ascender - font.descender) / 2
+    }
 }
