@@ -6567,6 +6567,24 @@ need("RD253-40 todo-done-style",
      and "T.doneTextUI" in marks253
      and "applyDoneStyle(attr, done: done)" in mdviews253b
      and 'done: (item["checked"]' in mdviews253)
+# RD253-42 待办双形态几何同构（2026-12-09
+# 用户裁定种子须用 / 渲染构建）：TodoGeom
+# 单点账 leading8+slot44+gap10=textStart62，
+# 真型三面（游程钮/段缩进/BlockRow）与 MD
+# 预览任务项共用，MD 布局高不被命中槽撑高。
+tokens253 = rd("MomentIcons.swift")
+runlayout253 = rd("MomentEditorRunLayout.swift")
+runmap253 = rd("MomentEditorRunMap.swift")
+blockrow253 = rd("MomentEditorBlockRow.swift")
+need("RD253-42 todo-geometry-single-source",
+     "enum TodoGeom" in tokens253
+     and "textStart: CGFloat = leading + slot + gap" in tokens253
+     and "TodoGeom.leading" in runlayout253
+     and "TodoGeom.textStart" in runmap253
+     and "TodoGeom.slot" in blockrow253
+     and "TodoGeom.gap" in mdviews253
+     and "TodoGeom.leading" in mdviews253
+     and "-(TodoGeom.slot" in mdviews253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)

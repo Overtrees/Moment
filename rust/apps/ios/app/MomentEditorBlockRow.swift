@@ -342,14 +342,14 @@ struct BlockRow: View {
                         // 44 命中槽压正文——封顶 30（槽
                         // 内余量 7/侧），命中域 44 与默
                         // 认档逐值不变。
-                        .font(FontFactory.font(size: min(f22, 30), weight: .regular))
+                        .font(FontFactory.font(size: min(f22, TodoGeom.iconCap), weight: .regular))
                         .foregroundStyle(block.checked
                             ? T.checkChecked : T.checkBorder)
                         // M27：勾选过渡 0.15s（Web
                         // checkbox transition 口径）。
                         .animation(.easeInOut(duration: 0.15),
                                    value: block.checked)
-                        .frame(width: 44, height: 44)
+                        .frame(width: TodoGeom.slot, height: TodoGeom.slot)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -305,7 +305,7 @@ struct MdBlockView: View {
                             $0 + Self.itemTaskCount($1)
                         }
                     HStack(alignment: .top,
-                           spacing: isTask ? 8
+                           spacing: isTask ? TodoGeom.gap
                                : max(0, (ordered ? 1.4 : 1.2)
                                      * scaledBase - markerW)) {
                         if let checked = item["checked"]
@@ -327,7 +327,7 @@ struct MdBlockView: View {
                                 ? Icons.checkmarkCircleFill
                                 : Icons.circle)
                                 .font(FontFactory.font(
-                                    size: min(f22, 30),
+                                    size: min(f22, TodoGeom.iconCap),
                                     weight: .regular))
                                 .foregroundStyle(checked
                                     ? T.checkChecked
@@ -337,8 +337,25 @@ struct MdBlockView: View {
                                 .animation(
                                     .easeInOut(duration: 0.15),
                                     value: checked)
-                                .frame(width: 44, height: 44)
+                                .frame(width: TodoGeom.slot,
+                                       height: TodoGeom.slot)
                                 .contentShape(Rectangle())
+                                // 双形态同构（2026-12-09）：
+                                // leading 8 使文起点
+                                // 8+44+10=62 与种子真型
+                                // todo 逐值一致（旧账
+                                // 0+44+8=52）；纵向负
+                                // padding 使布局高 =
+                                // 首行行高（44 命中槽
+                                // 不撑行，旧行高 44 vs
+                                // 真型 pitch 34），图标
+                                // 中心锚首行字形中心。
+                                .padding(.leading,
+                                         TodoGeom.leading)
+                                .padding(.vertical,
+                                         -(TodoGeom.slot
+                                           - scaledBase
+                                           * 1.75) / 2)
                             if let editor {
                                 // 渲染态勾选钮保持可
                                 // 点（主线裁决③）：点
