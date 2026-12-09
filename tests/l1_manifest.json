@@ -113,7 +113,8 @@
    "probe_slash_ui_styles",
    "probe_heading_caret",
    "probe_pdf_preview_fit",
-   "probe_slash_e2e"
+   "probe_slash_e2e",
+   "probe_slash_multidevice"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1340,6 +1341,16 @@
    "tier": "nightly",
    "live": true,
    "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_multidevice",
+   "file": "tests/probe_slash_multidevice.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
   },

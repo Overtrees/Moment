@@ -461,11 +461,14 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body [data-type="todo"] .todo-checkbox::before { width: 22px; height: 22px; }
 
 @media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
-    .editor-spread > .editor-body h1, .editor-spread > .editor-body .blk-h1 { font-size: clamp(var(--md-heading-h2), 2.4vw, var(--md-heading-h1)); }
-    .editor-spread > .editor-body h2, .editor-spread > .editor-body .blk-h2 { font-size: clamp(var(--md-heading-h3), 2vw, var(--md-heading-h2)); }
-    .editor-spread > .editor-body h3, .editor-spread > .editor-body .blk-h3 { font-size: clamp(var(--md-heading-h4), 1.7vw, var(--md-heading-h3)); }
-    .editor-spread > .editor-body h4, .editor-spread > .editor-body .blk-h4 { font-size: clamp(var(--font-16), 1.45vw, var(--md-heading-h4)); }
+    .editor-spread > .editor-body h1, .editor-spread > .editor-body .blk-h1, .editor-spread > .editor-body .md-src.md-edit-h1 { font-size: clamp(var(--md-heading-h2), 2.4vw, var(--md-heading-h1)); }
+    .editor-spread > .editor-body h2, .editor-spread > .editor-body .blk-h2, .editor-spread > .editor-body .md-src.md-edit-h2 { font-size: clamp(var(--md-heading-h3), 2vw, var(--md-heading-h2)); }
+    .editor-spread > .editor-body h3, .editor-spread > .editor-body .blk-h3, .editor-spread > .editor-body .md-src.md-edit-h3 { font-size: clamp(var(--md-heading-h4), 1.7vw, var(--md-heading-h3)); }
+    .editor-spread > .editor-body h4, .editor-spread > .editor-body .blk-h4, .editor-spread > .editor-body .md-src.md-edit-h4 { font-size: clamp(var(--font-16), 1.45vw, var(--md-heading-h4)); }
 
+    /* 列表源码编辑行高与 spread 渲染 body 同值（1.72），
+       防编辑/渲染切换行高跳变（任务22 量测）。 */
+    .editor-spread > .editor-body .md-src.md-edit-list { line-height: 1.72; }
     .editor-spread > .editor-body .img-text-card .itc-text,
     .editor-spread > .editor-body .img-text-row .itr-text {
         box-sizing: border-box;
@@ -582,7 +585,9 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        态逐值一致（混合渲染零跳变不回退）；长文本
        max-width 封顶折行不溢出，空骨架 min-width 保
        光标落脚面。 */
-    .editor-body .md-src { box-sizing: border-box; width: fit-content; max-width: 100%; min-width: 2.5em; padding: 3px 8px; margin: -3px 0 calc(0.5em - 3px) -8px; background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
+    @property --mn-measure { syntax: '<length>'; inherits: true; initial-value: 0px; }
+    .editor-body { --mn-measure: 72ch; }
+    .editor-body .md-src { box-sizing: border-box; width: fit-content; max-width: min(100%, var(--mn-measure, 72ch)); min-width: 2.5em; padding: 3px 8px; margin: -3px 0 calc(0.5em - 3px) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
     .editor-body .md-src .md-skel { color: var(--md-text-muted); }
     /* 混合渲染（斜杠混合批）：源码编辑态呈现对齐渲染态
        几何，提交前后零跳变。标题/引用标记零宽隐藏
@@ -590,20 +595,20 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        与渲染态文字 x 逐值一致）；列表/待办/代码保持
        骨架可见（续项口径），内距/字体对齐渲染态。
        编辑态分界保留极弱内嵌环（不入布局）。 */
-    .editor-body .md-src.md-edit-heading { background: transparent; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border-color); font-weight: var(--font-weight-bold); letter-spacing: -0.02em; padding: 2px 8px; margin: 2px 0 calc(2px + 0.35em) -8px; }
+    .editor-body .md-src.md-edit-heading { background: transparent; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border-color); font-weight: var(--font-weight-bold); letter-spacing: -0.02em; padding: 2px 8px; margin: 2px 0 calc(2px + 0.35em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); }
     .editor-body .md-src.md-edit-h1 { font-size: var(--md-heading-h1); line-height: 1.2; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-color); box-shadow: none; }
     .editor-body .md-src.md-edit-h2 { font-size: var(--md-heading-h2); line-height: 1.28; }
     .editor-body .md-src.md-edit-h3 { font-size: var(--md-heading-h3); line-height: 1.28; }
     .editor-body .md-src.md-edit-h4 { font-size: var(--md-heading-h4); line-height: 1.28; }
     .editor-body .md-src.md-edit-heading .md-skel,
     .editor-body .md-src.md-edit-quote .md-skel { font-size: 0; letter-spacing: 0; }
-    .editor-body .md-src.md-edit-quote { margin: 4px 0 calc(4px + 0.65em) 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); box-shadow: none; color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6; }
-    .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) 0; padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
-    .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) 0; padding: 12px 14px; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
-    .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
+    .editor-body .md-src.md-edit-quote { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); box-shadow: none; color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6; }
+    .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
+    .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
+    .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 10px 14px; border-left: 3px solid var(--md-quote-border); background: var(--md-quote-bg); border-radius: var(--radius-10); box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
     /* 待办例外（用户 2026-12-09）：编辑框保持整宽，
        不随 fit-content 收缩（勾选行整行热区口径）。 */
-    .editor-body .md-src.md-edit-todo { width: auto; max-width: none; }
+    .editor-body .md-src.md-edit-todo { width: min(100%, var(--mn-measure, 72ch)); max-width: min(100%, var(--mn-measure, 72ch)); margin-left: auto; margin-right: auto; }
     .editor-body .md-hit .math-inline,
     .editor-body .md-hit .math-block { cursor: pointer; }
     .slash-panel { overscroll-behavior: contain; scrollbar-width: thin; }
@@ -706,7 +711,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
          原版元素一一对应（段落/标题 1-4/引用/待办/md 预览）；
          不补的话宽屏（导出文档常在桌面打开）正文整幅 1088px
          铺满，而原版居中 72ch≈640px（混排夹具 1280 宽实测）。 */
-      .editor-body > .blk-p,
+      .editor-body > .blk-p:not(.md-src),
       .editor-body > .blk-h1,
       .editor-body > .blk-h2,
       .editor-body > .blk-h3,
@@ -719,8 +724,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
          居中一致） */
       .editor-body > .run-host {
         box-sizing: border-box;
-        width: min(100%, 72ch);
-        max-width: 72ch;
+        width: min(100%, var(--mn-measure, 72ch));
+        max-width: var(--mn-measure, 72ch);
         margin-left: auto;
         margin-right: auto;
       }
@@ -805,7 +810,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     line-height: 1.72;
   }
 
-  .editor-spread > .editor-body > * {
+  .editor-spread > .editor-body > *:not(.md-src) {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
@@ -1123,7 +1128,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column[data-editor-column="right"] {
     padding-left: 16px;
   }
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > * {
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > *:not(.md-src) {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
@@ -1189,7 +1194,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     width: auto;
     min-width: 0;
   }
-  .editor-spread > .editor-body.is-flow-columns .editor-column > * {
+  .editor-spread > .editor-body.is-flow-columns .editor-column > *:not(.md-src) {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
@@ -1240,7 +1245,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > [data-type="todo"],
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-preview.block,
   /* 同上：本应用 div 块类与原版元素对应补齐 */
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-p,
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-p:not(.md-src),
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h1,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h2,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h3,
@@ -1250,8 +1255,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .run-host {
     box-sizing: border-box;
-    width: min(100%, 72ch);
-    max-width: 72ch;
+    width: min(100%, var(--mn-measure, 72ch));
+    max-width: var(--mn-measure, 72ch);
     margin-left: auto;
     margin-right: auto;
   }
@@ -1271,7 +1276,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > table,
   .editor-spread > .editor-body.is-flow-columns .editor-column > [data-type="todo"],
   .editor-spread > .editor-body.is-flow-columns .editor-column > .md-preview.block,
-  .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-p,
+  .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-p:not(.md-src),
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h1,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h2,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h3,
@@ -1281,8 +1286,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .run-host {
     box-sizing: border-box;
-    width: min(100%, 72ch);
-    max-width: 72ch;
+    width: min(100%, var(--mn-measure, 72ch));
+    max-width: var(--mn-measure, 72ch);
     margin-left: auto;
     margin-right: auto;
   }
@@ -1444,7 +1449,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 /* min-height 只该保住「一行」的高度：用 1lh 跟随各块自身行高。
    此前写死 1.75em（正文行高比），标题行高比只有 1.28，空/单行
    标题被撑高 1.75em=40.25px（原版 29.44px，混排夹具实测）。 */
-.ed-line { outline: none; min-height: 1lh; }
+.ed-line { outline: none; min-height: 1lh; overflow-wrap: break-word; }
 /* 行内 md 预览的间距：原版预览就是 <p> 本体、自带段落下边距
    .5em（节奏调优新标尺）；Rust 的预览包在 .md-hit 里、包装层边距为 0，相邻
    卡片的上边距胜出后间距少 2.4px（混排夹具 8 vs 10.4，编辑页
