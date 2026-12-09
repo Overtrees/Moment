@@ -88,18 +88,24 @@ extension BlockRow {
 
     /// 取消（原 onCancel 闭包体）。
     func dragCancel() {
-        // M-10：与行卸载共用单点复位（拾起
-        // 菜单一并清，防孤儿菜单）。
-        editor.clearDragState(for: block.id)
+        // 任务34：手势取消走回落弹簧核心（菜
+        // 单同清）；行卸载仍瞬时复位。
+        editor.dragCancelCore(block: block,
+                              reduceMotion: reduceMotion)
     }
 
     /// 行纵向偏移三态：拖拽中跟手（dragDy）、刚落位
     /// 回弹中（settleDy）、兄弟让位（dragShift）。
-    /// 拾起缩放单轴（Web liftScaleFor）：公式单
-    /// 点在 DragLift（MomentDrag.swift），本面只
-    /// 转发（旧本地副本退役、值逐值不变）。
-    func liftScale(_ dim: CGFloat) -> CGFloat {
-        DragLift.scale(for: dim)
+    /// 拾起缩放单因子（任务31）：公式单点在
+    /// DragLift.uniformScale，本面只给面尺寸
+    /// （收宽面 faceW/H 优先、未量到回落行
+    /// 盒）——双轴异因子旧转发已退役。
+    var liftUniformScale: CGFloat {
+        DragLift.uniformScale(
+            width: block.faceW > 0
+                ? block.faceW : block.rowW,
+            height: block.faceH > 0
+                ? block.faceH : block.height)
     }
 
     /// 行级拾起框的面半径（nil = 行级不挂框）。
@@ -351,8 +357,7 @@ extension EditorModel {
             // M21 触觉：拾起中震（Web hapticTap
             // 在 iOS Safari 不可靠，原生补齐属
             // 等价更优）。
-            UIImpactFeedbackGenerator(style: .medium)
-                .impactOccurred()
+            DragLift.Haptics.pickup()
             DiagLog.shared.log(.trace,
                 "DRAG pickup id=\(block.id) "
                 + "type=\(block.type)")
@@ -372,7 +377,9 @@ extension EditorModel {
             // （见 BlockRow.dragPickup 旧注，语
             // 义逐字不变——卡族出编辑+删除、文
             // 本/列表族只出删除块一项）。
-            cardMenuBlockId = block.id
+            withAnimation(DragLift.menuSpring) {
+                cardMenuBlockId = block.id
+            }
             DiagLog.shared.log(.trace,
                 "DRAG menu show id=\(block.id)")
         }
@@ -386,13 +393,29 @@ extension EditorModel {
             dragDx = dx
             dragDy = dy
             // 转入拖动即收起拾起菜单（任一轴
-            // >10px，形态 U 单层单字段）。
+            // >10px，形态 U 单层单字段；任务34
+            // 淡出而非瞬消，与入场弹簧成对）。
             if abs(dx) > 10 || abs(dy) > 10 {
                 if cardMenuBlockId == block.id {
-                    cardMenuBlockId = nil
+                    withAnimation(.easeOut(
+                        duration:
+                            DragLift.menuHideDuration)) {
+                        cardMenuBlockId = nil
+                    }
                 }
             }
+            // 落点跨位刻度（任务34）：落点下标
+            // 变化即选择触感，账与 commitDrag
+            // 同源（dragCurrentTarget）；首帧
+            // 只记账不响（拾起触感已响）。
+            let prevTarget = dragTargetLogged
             logDragTargetIfChanged()
+            if let t = dragCurrentTarget() {
+                if prevTarget >= 0, t != prevTarget {
+                    DragLift.Haptics.targetTick()
+                }
+                dragTargetLogged = t
+            }
         }
     }
 
@@ -432,11 +455,13 @@ extension EditorModel {
         else { return }
         let cx = origin.x + size.width / 2
         let cy = origin.y + size.height / 2
+        // 单因子（任务31）：呈现面已等比缩放，
+        // 补偿双轴同因子，抓握点不漂移。
+        let s = DragLift.uniformScale(
+            width: size.width, height: size.height)
         dragLiftComp = CGPoint(
-            x: (point.x - cx)
-                * (1 - DragLift.scale(for: size.width)),
-            y: (point.y - cy)
-                * (1 - DragLift.scale(for: size.height)))
+            x: (point.x - cx) * (1 - s),
+            y: (point.y - cy) * (1 - s))
     }
 
     /// 落位核心（原 BlockRow.dragDrop 本体）。
@@ -450,8 +475,7 @@ extension EditorModel {
             // 起点不同值即跳帧，件 3c）。
             let compY = dragLiftComp.y
             commitDrag()
-            UIImpactFeedbackGenerator(style: .light)
-                .impactOccurred()
+            DragLift.Haptics.drop()
             // M20 落位回弹：数据已重排，块在新
             // 位以拖尾偏移为起点弹簧归零。
             let startDy = dy + compY
@@ -462,9 +486,8 @@ extension EditorModel {
                     if reduceMotion {
                         self.settleDy = 0
                     } else {
-                        withAnimation(.spring(
-                            response: 0.26,
-                            dampingFraction: 0.82)) {
+                        withAnimation(
+                            DragLift.settleSpring) {
                             self.settleDy = 0
                         }
                     }
@@ -476,6 +499,44 @@ extension EditorModel {
                         self.settleId = nil
                     }
                 }
+            }
+        }
+    }
+
+    /// 取消回落核心（任务34）：系统取消/失败
+    /// 时块自拖尾偏移弹簧回原位（与落位回弹
+    /// 同参 settleSpring），旧路 clearDragState
+    /// 瞬时清零令块跳帧回位、与落位手感分叉。
+    /// 行卸载/驱动复位仍走 clearDragState 瞬时
+    /// 路（视图已不在场、动画无消费方）。
+    func dragCancelCore(block: BlockState,
+                        reduceMotion: Bool) {
+        guard draggingId == block.id else {
+            clearDragState(for: block.id)
+            return
+        }
+        let startDy = dragDy + dragLiftComp.y
+        clearDragState(for: block.id)
+        DragLift.Haptics.cancel()
+        DiagLog.shared.log(.trace,
+            "DRAG cancel settle id=\(block.id) "
+            + "dy=\(Int(startDy))")
+        guard startDy != 0 else { return }
+        settleId = block.id
+        settleDy = startDy
+        DispatchQueue.main.async {
+            if reduceMotion {
+                self.settleDy = 0
+            } else {
+                withAnimation(DragLift.settleSpring) {
+                    self.settleDy = 0
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.35) {
+            if self.settleId == block.id {
+                self.settleId = nil
             }
         }
     }

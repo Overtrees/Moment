@@ -12,7 +12,21 @@ extension EditorModel {
     /// 终局消亡、无此残留面）。原地松手（onDrop →
     /// commitDrag）不经此路：菜单留待点选是定案
     /// 设计。
+    /// 按压充能置位（引擎 arm 回调）：预热拾
+    /// 起触感生成器，充能面随 pressingId 呈现。
+    func pressArm(id: String) {
+        pressingId = id
+        DragLift.Haptics.preparePickup()
+    }
+
+    /// 按压充能终局（引擎 end 回调）：仅清自
+    /// 己的充能态，不碰已交接的拖拽态。
+    func pressEnd(id: String) {
+        if pressingId == id { pressingId = nil }
+    }
+
     func clearDragState(for id: String) {
+        if pressingId == id { pressingId = nil }
         if draggingId == id {
             draggingId = nil
             dragDy = 0
@@ -113,6 +127,56 @@ extension EditorModel {
             "DRAG target to=\(t) col=\(col)")
     }
 
+    /// 回退路落点单点（任务34 抽取）：dy 累加
+    /// 过半换位 + 栏内钳制，commitDrag 与跟手
+    /// 落点刻度同源消费——刻度响的位与落位
+    /// 的位恒同账，不另算副本。
+    func dragFallbackTarget(from: Int) -> Int {
+        let gap: CGFloat = 6
+        var to = from
+        if dragDy > 0 {
+            var acc: CGFloat = 0
+            var j = from
+            while j + 1 < blocks.count {
+                let h = (blocks[j + 1].height > 0
+                    ? blocks[j + 1].height : 40) + gap
+                if dragDy > acc + h / 2 {
+                    acc += h; j += 1; to = j
+                } else { break }
+            }
+        } else if dragDy < 0 {
+            var acc: CGFloat = 0
+            var j = from
+            while j - 1 >= 0 {
+                let h = (blocks[j - 1].height > 0
+                    ? blocks[j - 1].height : 40) + gap
+                if -dragDy > acc + h / 2 {
+                    acc += h; j -= 1; to = j
+                } else { break }
+            }
+        }
+        if columnsActive, twoPaneIndependent,
+           blocks.count > 1 {
+            let b = columnBoundaryIndex
+            if from < b { to = min(to, b - 1) }
+            else { to = max(to, b) }
+        }
+        return to
+    }
+
+    /// 当前落点（两路统一读面）：跨栏快照在
+    /// 位走指针规则，余走回退账。跟手刻度与
+    /// Diag target 行共消费。
+    func dragCurrentTarget() -> Int? {
+        guard let did = draggingId,
+              let from = blocks.firstIndex(
+                  where: { $0.id == did })
+        else { return nil }
+        if columnsActive, twoPaneIndependent,
+           let t = dragTargetIndex() { return t }
+        return dragFallbackTarget(from: from)
+    }
+
     /// 拖拽落点两路（P-08）：independent 且跨栏
     /// 几何快照在位时走 DragTargetCore 指针规则
     /// （可跨栏，落点 = 文档序插入位）；否则回退
@@ -129,7 +193,6 @@ extension EditorModel {
             dragLiftComp = .zero
             return
         }
-        let gap: CGFloat = 6
         var to = from
         // 跨栏标记（主路专用）：来源栏 ≠ 落点栏
         // 时为真；回退路恒 nil（落盘后记行区分）。
@@ -143,48 +206,10 @@ extension EditorModel {
                 != DragTargetCore.column(
                     of: to, boundary: b)
         } else {
-            if dragDy > 0 {
-                var acc: CGFloat = 0
-                var j = from
-                while j + 1 < blocks.count {
-                    let h = (blocks[j + 1].height > 0
-                        ? blocks[j + 1].height : 40) + gap
-                    if dragDy > acc + h / 2 {
-                        acc += h
-                        j += 1
-                        to = j
-                    } else { break }
-                }
-            } else if dragDy < 0 {
-                var acc: CGFloat = 0
-                var j = from
-                while j - 1 >= 0 {
-                    let h = (blocks[j - 1].height > 0
-                        ? blocks[j - 1].height : 40) + gap
-                    if -dragDy > acc + h / 2 {
-                        acc += h
-                        j -= 1
-                        to = j
-                    } else { break }
-                }
-            }
-            // 回退路落点钳制在来源栏内（主路指针
-            // 规则不钳——跨栏即其职责）；单栏时不
-            // 钳制。M-09：钳制只对 independent 成
-            // 立——flow 分界是内容派生、无栏界可
-            // 钳，旧与 independent 共用钳制令 flow
-            // 拖拽被隐形栏界截断（Web move_block
-            // 无任何钳制）；与 dragShift 的栏界门
-            // 同源同改。
-            if columnsActive, twoPaneIndependent,
-               blocks.count > 1 {
-                let b = columnBoundaryIndex
-                if from < b {
-                    to = min(to, b - 1)
-                } else {
-                    to = max(to, b)
-                }
-            }
+            // 回退账单点（任务34）：与跟手刻度
+            // 同源 dragFallbackTarget（含 M-09
+            // 栏内钳制口径），旧内联副本整删。
+            to = dragFallbackTarget(from: from)
         }
         // F-16 拖拽维护 layout 锚：重排前以现 layout
         // 记有效分界数（锚不存在则分界纯由内容决

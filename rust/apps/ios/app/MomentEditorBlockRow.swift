@@ -749,6 +749,8 @@ struct BlockRow: View {
             },
             onDrop: dragDrop,
             onCancel: dragCancel,
+            onPressArm: { editor.pressArm(id: block.id) },
+            onPressEnd: { editor.pressEnd(id: block.id) },
             editor: editor))
         .background {
             // 拾起框（行级面）：面即行盒的块型在此挂
@@ -759,31 +761,40 @@ struct BlockRow: View {
                 LiftFrame(faceRadius: r)
             }
         }
-        // 拾起缩放（Web liftScaleFor 口径，用户
-        // 2026-11-26 点名）：双轴按面尺寸算——每轴
-        // scale = max((dim − 2×LIFT_INSET)/dim, 0.9)，
-        // 缩小后四边恰让出与框外扩对位的 4；旧固定
-        // 0.97 单轴为早期口径（小块几乎无感，用户实
-        // 报「没感受到」）。量测缺失时回退 0.97。
+        // 拾起缩放（任务31 整替双轴异因子）：单
+        // 因子等比（DragLift.uniformScale，双轴
+        // 之小者）——旧双轴下高 < 80 纵轴恒钳
+        // 0.9、横轴约 0.98，文本/MD 块拾起预览
+        // 相对压扁约 8%（用户真机判读「扁扁
+        // 的」）；单因子后预览高随块高动态派
+        // 生、纵横比恒等，与游程快照面同口径。
+        // 面尺寸优先（收宽面 faceW/H），未量到
+        // 回落行盒；量测缺失因子回退 0.97。
         .scaleEffect(
-            x: editor.draggingId == block.id
-                ? liftScale(block.rowW) : 1,
-            y: editor.draggingId == block.id
-                ? liftScale(block.height) : 1)
-        // M19：拾起/放下的缩放走 0.22s 弹簧过渡。
-        // M30：减弱动态效果时降级瞬时。
+            editor.draggingId == block.id
+                ? liftUniformScale : 1)
+        // M19/M30：升起弹簧令牌单点（任务34）。
+        .animation(reduceMotion
+                       ? nil : DragLift.liftSpring,
+                   value: editor.draggingId == block.id)
+        // 按压充能（任务34，Web .mn-pressing
+        // 同口径）：武装期亮度线性加深至拾起
+        // 时刻，拾起/取消同拍复位由升起接棒；
+        // 减弱动态效果时静态深一档不充能。
+        .brightness(editor.pressingId == block.id
+                        ? DragLift.pressChargeBrightness
+                        : 0)
         .animation(reduceMotion
                        ? nil
-                       : .spring(response: 0.22,
-                                 dampingFraction: 0.8),
-                   value: editor.draggingId == block.id)
+                       : .linear(
+                           duration:
+                               DragLift.pressDuration),
+                   value: editor.pressingId == block.id)
         .offset(x: rowDragOffsetX, y: rowDragOffset)
         // M20：兄弟让位以 Web 曲线 260ms 跟随（shift 为
         // 离散两值，动画即 .mn-shift 的 transform 过渡）。
         .animation(reduceMotion
-                       ? nil
-                       : .timingCurve(0.22, 0.61, 0.36, 1,
-                                      duration: 0.26),
+                       ? nil : DragLift.shiftCurve,
                    value: dragShift)
         .zIndex(editor.draggingId == block.id ? 1 : 0)
         .onDisappear {
