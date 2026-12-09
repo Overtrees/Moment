@@ -58,7 +58,8 @@ echo "== AppIntents metadata =="
 # 系统发现 Intents 需 Metadata.appintents（任务37 尾巴）：
 # swift-frontend const 抽取 + appintentsmetadataprocessor。
 # 协议表自备入仓（appintents-protocols.json，裸协议名
-# JSON 数组；Xcode 内置表路径不可靠、任务37 实证未找到）。
+# JSON 数组，内容同 Xcode SWIFT_EMIT_CONST_VALUE_PROTOCOLS
+# 15+2；Xcode 按 target 生成该表、无 toolchain 固定路径）。
 # 抽取只认 primary 文件：以桩依赖单编 MomentIOS27.swift
 # （实体/意图声明面与真身同文，桩只补 Diag/Library/
 # MemoItem/BlockState）；意图声明面若迁出该文件，下方
@@ -102,6 +103,9 @@ FRONTEND="$(xcrun --find swiftc | sed 's|/swiftc$|/swift-frontend|')"
   -o "$OUT/conststub/ios27.o"
 test -s "$OUT/constvalues/MomentIOS27.swiftconstvalues"
 grep -q 'CreateNoteIntent' "$OUT/constvalues/MomentIOS27.swiftconstvalues"
+printf '%s\n' "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  > "$OUT/constvalues/list.txt"
+printf '%s\n' "$APP_DIR/MomentIOS27.swift" > "$OUT/constvalues/sources.txt"
 xcrun appintentsmetadataprocessor \
   --output "$APP" \
   --toolchain-dir "$(xcrun --find swiftc | sed 's|/usr/bin/swiftc||')" \
@@ -111,7 +115,10 @@ xcrun appintentsmetadataprocessor \
   --platform-family iOS \
   --deployment-target 17.0 \
   --bundle-identifier com.canopies.moment \
-  --const-file-list "$OUT/constvalues"
+  --target-triple arm64-apple-ios17.0-simulator \
+  --source-file-list "$OUT/constvalues/sources.txt" \
+  --swift-const-vals-list "$OUT/constvalues/list.txt" \
+  --compile-time-extraction
 test -d "$APP/Metadata.appintents"
 ls -la "$APP/Metadata.appintents"
 grep -rl 'CreateNoteIntent' "$APP/Metadata.appintents" \
