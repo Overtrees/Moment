@@ -59,34 +59,6 @@ import UIKit
 /// 已证的换算：锚点视图 bounds 换算到滚动视图坐标
 /// 系与触点同系比对（旧实现唯一一次真机 pickup 即
 /// 走此换算，见 2026-11-26 Diag 导出）。
-/// 拾起缩放单点（Web liftScaleFor 逐值同规）：
-/// dim 方向缩小后恰内收 LIFT_INSET×2 = 8，scale
-/// = max((dim−8)/dim, 0.9)；量测未到（dim ≤ 0）
-/// 回退 0.97。全部拾起呈现面（BlockRow 活视图 /
-/// 游程快照浮层 / 抓握补偿 / 桥探针期望）共用本
-/// 点、不再各持公式副本（fix_native_123_
-/// verdicts_20261205 件 3c 收敛）。
-enum DragLift {
-    static func scale(for dim: CGFloat) -> CGFloat {
-        dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
-    }
-
-    /// 单因子等比缩放（任务31，2026-12-09 用户
-    /// 真机判读）：双轴异因子下高 < 80 的块纵轴
-    /// 恒钳 0.9、横轴约 0.98，字形相对压扁约
-    /// 8%「扁扁的」；游程快照面已先行单因子
-    /// （RunRow 件 3b），BlockRow 活视图与抓握
-    /// 补偿同病未收。统一取双轴之小者：因子随
-    /// 块高/面宽动态派生（高 > 80 后随高递增
-    /// 趋 1、窄面随宽），纵横比恒等、内部度量
-    /// 与源逐值同比例，预览高 = 块高 × 因子。
-    static func uniformScale(width: CGFloat,
-                             height: CGFloat)
-        -> CGFloat {
-        min(scale(for: width), scale(for: height))
-    }
-}
-
 final class DragPressEngine: NSObject,
     UIGestureRecognizerDelegate {
 
@@ -104,6 +76,13 @@ final class DragPressEngine: NSObject,
         /// 抑制键盘的会话起点比对面，fix_native_
         /// 123_verdicts_20261205 件 3a）；既有行只
         /// 用纵向位移时忽略此二值即可。
+        /// 按压武装/终局（任务34 充能反馈）：
+        /// shouldReceive 认领即 arm，began/ended/
+        /// cancelled/failed 任一终局先 end 再走
+        /// 既有路——充能面与拾起面同拍交接、无
+        /// 双显。缺省 nil 的行不消费。
+        var onPressArm: (() -> Void)? = nil
+        var onPressEnd: (() -> Void)? = nil
         var onPickup: (CGPoint, CFAbsoluteTime) -> Void
         /// 拖动回调携窗口坐标双轴位移（dx, dy）
         /// （P-08 跨栏扩展；dy 口径与旧单参一致）。
@@ -149,7 +128,7 @@ final class DragPressEngine: NSObject,
         let lp = UILongPressGestureRecognizer(
             target: self,
             action: #selector(handle(_:)))
-        lp.minimumPressDuration = 0.48
+        lp.minimumPressDuration = DragLift.pressDuration
         lp.allowableMovement = 10
         lp.cancelsTouchesInView = false
         lp.delegate = self
@@ -219,6 +198,7 @@ final class DragPressEngine: NSObject,
                 DiagLog.shared.log(.trace,
                     "DRAG press target id=\(id) "
                     + "x=\(Int(pt.x)) y=\(Int(pt.y))")
+                row.onPressArm?()
                 return true
             }
             disarmedId = id
@@ -308,6 +288,13 @@ final class DragPressEngine: NSObject,
             }
         } else {
             logState(r, id: idForLog, ms: ms, disp: disp)
+        }
+        switch r.state {
+        case .began, .ended, .cancelled, .failed:
+            if let id = targetId {
+                rows[id]?.onPressEnd?()
+            }
+        default: break
         }
         switch r.state {
         case .began:
@@ -489,6 +476,8 @@ struct DragPressAnchor: UIViewRepresentable {
     var onDrag: (CGFloat, CGFloat) -> Void
     var onDrop: () -> Void
     var onCancel: () -> Void
+    var onPressArm: (() -> Void)? = nil
+    var onPressEnd: (() -> Void)? = nil
     /// 在席编辑器（UndoSwipeEngine 绑定源）：与
     /// 四回调同出 EditorView 行构建点，attach 时
     /// 随行注册一并刷新。
@@ -599,6 +588,8 @@ struct DragPressAnchor: UIViewRepresentable {
                 row: DragPressEngine.Row(
                     hostView: view,
                     enabled: { anchor.enabled },
+                    onPressArm: anchor.onPressArm,
+                    onPressEnd: anchor.onPressEnd,
                     onPickup: anchor.onPickup,
                     onDrag: anchor.onDrag,
                     onDrop: anchor.onDrop,

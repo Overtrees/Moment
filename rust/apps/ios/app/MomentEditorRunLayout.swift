@@ -774,6 +774,12 @@ extension RunCoordinator {
                                 height: box.height),
                             to: scroll)
                     },
+                    onPressArm: { [weak ed] in
+                        ed?.pressArm(id: id)
+                    },
+                    onPressEnd: { [weak ed] in
+                        ed?.pressEnd(id: id)
+                    },
                     onPickup: { [weak self] point,
                                 pressStart in
                         self?.pickup(id: id, at: point,
@@ -821,7 +827,17 @@ extension RunCoordinator {
     }
 
     private func dragCancel(id: String) {
-        editor?.clearDragState(for: id)
+        // 任务34：取消回落弹簧（与 BlockRow
+        // 同核心）；块已不在成员表时瞬时复位。
+        guard let ed = editor,
+              let seg = runMap.segment(forBlockId: id)
+        else {
+            editor?.clearDragState(for: id)
+            return
+        }
+        ed.dragCancelCore(
+            block: seg.block,
+            reduceMotion: parent.reduceMotion)
     }
 
     /// 锚注销（dismantle 面）：引擎按滚动视图取

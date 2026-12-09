@@ -749,6 +749,8 @@ struct BlockRow: View {
             },
             onDrop: dragDrop,
             onCancel: dragCancel,
+            onPressArm: { editor.pressArm(id: block.id) },
+            onPressEnd: { editor.pressEnd(id: block.id) },
             editor: editor))
         .background {
             // 拾起框（行级面）：面即行盒的块型在此挂
@@ -771,20 +773,28 @@ struct BlockRow: View {
         .scaleEffect(
             editor.draggingId == block.id
                 ? liftUniformScale : 1)
-        // M19：拾起/放下的缩放走 0.22s 弹簧过渡。
-        // M30：减弱动态效果时降级瞬时。
+        // M19/M30：升起弹簧令牌单点（任务34）。
+        .animation(reduceMotion
+                       ? nil : DragLift.liftSpring,
+                   value: editor.draggingId == block.id)
+        // 按压充能（任务34，Web .mn-pressing
+        // 同口径）：武装期亮度线性加深至拾起
+        // 时刻，拾起/取消同拍复位由升起接棒；
+        // 减弱动态效果时静态深一档不充能。
+        .brightness(editor.pressingId == block.id
+                        ? DragLift.pressChargeBrightness
+                        : 0)
         .animation(reduceMotion
                        ? nil
-                       : .spring(response: 0.22,
-                                 dampingFraction: 0.8),
-                   value: editor.draggingId == block.id)
+                       : .linear(
+                           duration:
+                               DragLift.pressDuration),
+                   value: editor.pressingId == block.id)
         .offset(x: rowDragOffsetX, y: rowDragOffset)
         // M20：兄弟让位以 Web 曲线 260ms 跟随（shift 为
         // 离散两值，动画即 .mn-shift 的 transform 过渡）。
         .animation(reduceMotion
-                       ? nil
-                       : .timingCurve(0.22, 0.61, 0.36, 1,
-                                      duration: 0.26),
+                       ? nil : DragLift.shiftCurve,
                    value: dragShift)
         .zIndex(editor.draggingId == block.id ? 1 : 0)
         .onDisappear {

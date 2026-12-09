@@ -28,7 +28,10 @@ extension EditorView {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    editor.cardMenuBlockId = nil
+                    withAnimation(.easeOut(duration:
+                            DragLift.menuHideDuration)) {
+                        editor.cardMenuBlockId = nil
+                    }
                     editor.exitCardEdit(via: "scrim")
                 }
                 // P-06：遮罩为冗余关闭路、无障碍隐藏。
@@ -155,6 +158,7 @@ extension EditorView {
                     // Block 模型单点（fix_card_edit_
                     // chrome_lifecycle），本项不再手
                     // 动预清。
+                    DragLift.Haptics.delete()
                     editor.deleteBlock(block)
                     DiagLog.shared.log(.info,
                         "EDIT card menu delete \(block.id)")

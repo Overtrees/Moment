@@ -61,9 +61,7 @@ struct RunRow: View {
         }
         .offset(y: rowShift)
         .animation(reduceMotion
-                       ? nil
-                       : .timingCurve(0.22, 0.61, 0.36, 1,
-                                      duration: 0.26),
+                       ? nil : DragLift.shiftCurve,
                    value: rowShift)
         .zIndex(isDraggingMember ? 1 : 0)
         .onChange(of: editor.draggingId) { id in
@@ -93,6 +91,29 @@ struct RunRow: View {
                 editor: editor,
                 onChange: { editor.scheduleSave() },
                 reduceMotion: reduceMotion)
+            // 按压充能段面（任务34）：武装期段盒
+            // 压暗线性充能，与 BlockRow brightness
+            // 同口径；段盒未量到不呈现（确定性
+            // 回落，拾起反馈不受影响）。
+            if let pid = editor.pressingId,
+               slice.contains(where: { $0.id == pid }),
+               let tv = editor.tvForBlock(pid),
+               let rc = tv.delegate as? RunCoordinator,
+               let box = rc.segmentBoxes[pid] {
+                RoundedRectangle(cornerRadius:
+                        faceRadius(for: pid))
+                    .fill(T.pressBg)
+                    .frame(height: box.height)
+                    .offset(y: box.top)
+                    .opacity(1)
+                    .animation(reduceMotion
+                                   ? nil
+                                   : .linear(duration:
+                                       DragLift
+                                           .pressDuration),
+                               value: editor.pressingId)
+                    .allowsHitTesting(false)
+            }
             // 原位覆盖（拾起期）：被拖段原位以页面
             // 底覆盖、段高保留（快照浮层专责呈现）。
             if let did = editor.draggingId,
@@ -148,9 +169,7 @@ struct RunRow: View {
                     .scaleEffect(rowState.snapScale)
                     .animation(reduceMotion
                                    ? nil
-                                   : .spring(
-                                       response: 0.22,
-                                       dampingFraction: 0.8),
+                                   : DragLift.liftSpring,
                                value: rowState.snapScale)
                     .offset(x: floatOffsetX
                                 + editor.dragLiftComp.x,

@@ -357,7 +357,9 @@ struct EditorView: View {
             // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {
                 cardMenuLayer
-                    .transition(.opacity)
+                    .transition(.scale(
+                        scale: 0.92, anchor: .top)
+                        .combined(with: .opacity))
             }
             // ••• 菜单进出场（M13）：右上锚点 scale 0.92 +
             // 上移 10 + 淡入，220ms 弹簧；常驻挂载、隐藏

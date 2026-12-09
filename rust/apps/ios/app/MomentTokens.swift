@@ -852,6 +852,7 @@ struct LiftFrame: View {
     var body: some View {
         Color.clear
             .glassCard(radius: Radius.lift(face: faceRadius))
+            .shadow(color: .black.opacity(0.16), radius: 14, y: 6) // 任务34 升起投影
             .padding(-Radius.liftInset)
     }
 }

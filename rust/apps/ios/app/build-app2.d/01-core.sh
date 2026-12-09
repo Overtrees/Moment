@@ -11,7 +11,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
-  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -81,7 +81,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentLaunch.swift" "$HERE/MomentOps.swift" \
-  "$HERE/MomentRescue.swift" "$HERE/MomentDrag.swift" \
+  "$HERE/MomentRescue.swift" "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -146,7 +146,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
-  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -230,7 +230,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
-  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -300,7 +300,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
-  "$HERE/MomentRescue.swift" "$HERE/MomentDrag.swift" \
+  "$HERE/MomentRescue.swift" "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -371,7 +371,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
-  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
@@ -436,7 +436,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentDrag.swift" \
+  -primary-file "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \

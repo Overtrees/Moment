@@ -41,6 +41,11 @@ final class EditorModel: ObservableObject {
     @Published var title: String
     @Published var blocks: [BlockState]
     @Published var draggingId: String?
+    /// 按压充能块（任务34）：长按武装期（认领
+    /// →480ms 拾起/失败/松手）呈现充能反馈的
+    /// 块 id；引擎 arm/end 回调单点置清，与
+    /// draggingId 同拍交接不双显。
+    @Published var pressingId: String?
     @Published var dragDy: CGFloat = 0
     /// 横向跟手量（P-08 跨栏）：仅 independent
     /// 且几何快照在位时入呈现/落点；余模式恒被
