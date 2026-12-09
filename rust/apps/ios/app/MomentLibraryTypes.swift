@@ -366,12 +366,28 @@ final class BlockState: ObservableObject, Identifiable {
     static func runsFrom(children: [[String: Any]])
         -> [[String: Any]] {
         var out: [[String: Any]] = []
-        for c in children {
+        for (ci, c) in children.enumerated() {
             if isInlineAtom(c) {
                 // 真原子：一格占位 + 原节点（面由
                 // Marks.attributed 以 attachment
                 // 渲染，坐标账见 atomPlaceholder）。
-                out.append(inlineAtomRun(c))
+                // 无 id 原子（core MD 导入形 id 由
+                // 导入方补、存量可缺）：确定性补 id
+                // （位序+正文哈希，同输入同 id，子
+                // 编辑按 id 定位不串原子；落盘后即
+                // 恒定身份）。
+                var node = c
+                if (node["id"] as? String ?? "")
+                    .isEmpty {
+                    var h: UInt64 = 1469598103934665603
+                    for u in atomPlainText(c).utf8 {
+                        h = (h ^ UInt64(u))
+                            &* 1099511628211
+                    }
+                    node["id"] = "a-imp-\(ci)-"
+                        + String(h, radix: 16)
+                }
+                out.append(inlineAtomRun(node))
             } else if isOpaqueAtom(c) {
                 out.append([
                     "text": atomPlainText(c),

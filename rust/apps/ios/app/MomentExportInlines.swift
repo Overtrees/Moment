@@ -152,7 +152,10 @@ enum ExportInlines {
                 let v = BlockState.atomVariant(n)
                 let title = Lang.t("callout.\(v)")
                 return "<span class=\"mn-atom "
-                    + "mn-atom-callout\" "
+                    + "mn-atom-inline mn-atom-callout "
+                    + "mn-atom-callout-\(v)\" "
+                    + "data-moment-atom=\"callout\" "
+                    + "data-callout-type=\"\(v)\" "
                     + "style=\"background:var("
                     + "--callout-\(v)-bg)\">"
                     + "<span class=\"mn-atom-title\">"
@@ -160,7 +163,8 @@ enum ExportInlines {
                     + "</span> " + inner + "</span>"
             }
             return "<span class=\"mn-atom "
-                + "mn-atom-quote\">"
+                + "mn-atom-inline mn-atom-quote\" "
+                + "data-moment-atom=\"quote\">"
                 + "<span class=\"mn-atom-mark\">"
                 + "\u{201C}</span>" + inner
                 + "</span>"

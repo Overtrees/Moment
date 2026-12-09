@@ -1777,6 +1777,21 @@ public func formatBytes(bytes: UInt64) -> String {
 })
 }
 /**
+ * 行内原子 MD 导入单源直出（一期 core 路）：整行
+ * MD（含 [[moment-quote:…]] / [[moment-callout:
+ * variant:…]] 扩展语法）→ 段落 children JSON 数组
+ * （节点形见 core::inline_atom 模块头接口约定）。
+ * 原生导入/粘贴落节点经此消费，不另写解析。序列化
+ * 失败回 "[]"。
+ */
+public func inlineAtomMdLineChildrenJson(line: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_inline_atom_md_line_children_json(
+        FfiConverterString.lower(line),$0
+    )
+})
+}
+/**
  * MD 文档拼装尾规单源直出（A6 导出整链评估）：
  * 入参为逐块 JSON 数组字符串，core
  * join_md_document 为唯一实现（\n\n 连接、去尾
@@ -1974,6 +1989,20 @@ public func musicCardExportIsSkeleton(status: String, metaTitle: String, url: St
         FfiConverterString.lower(metaTitle),
         FfiConverterString.lower(url),
         FfiConverterBool.lower(hasFile),$0
+    )
+})
+}
+/**
+ * 段落摘要/标签取材单源直出（一期 core 路）：入参
+ * 段落节点 JSON，出 {"summary":…,"tags":…}——首子
+ * 递归下钻（段首原子不空摘要）+ 直属文本与原子下
+ * 钻（原子内标签可检），口径见 core::inline_atom。
+ * 入参非法回双空对象（调用方走既有回退）。
+ */
+public func paragraphSourcesJson(nodeJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_paragraph_sources_json(
+        FfiConverterString.lower(nodeJson),$0
     )
 })
 }
@@ -2446,6 +2475,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_format_bytes() != 1634) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json() != 54084) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_join_md_document_json() != 59500) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2489,6 +2521,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_music_card_export_is_skeleton() != 46873) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_paragraph_sources_json() != 52095) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_recycle_autopurge_plan() != 1516) {
