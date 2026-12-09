@@ -938,11 +938,14 @@ fi
 echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04/SL-16 校验/B-01/F-13/B-06/M-10/M-09/F-16/B-03）"
 # EB63-1 URL 抑制逐字移植（B-04/m-03）：up-dateSlash 段内含剥前导集 + 大小写不敏感三前缀判；
 # 旧口径两判（前字 : 或 / 抑制、所在词词首 hasPrefix）段内零残留。
+# 改判血统（fix/long-url-typing）：抑制面扩裸域名路径（domainPath）+ 半截
+# scheme/www 拍，与 Web isUrlSlashToken 同口径；行为锁 probe_long_url_typing。
 EB63SEG_US=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if census @e EB63SEG_US "$EB63SEG_US" 'leadChars' P 'tokLow.hasPrefix("http://")' P \
-   'tokLow.hasPrefix("https://")' P 'tokLow.hasPrefix("www.")' P 'chars\[ts - 1\] == ":"' A 'word.hasPrefix' \
+   'tokLow.hasPrefix("https://")' P 'tokLow.hasPrefix("www.")' P 'domainPath' P \
+   'tokLow.hasSuffix("https:/")' P 'chars\[ts - 1\] == ":"' A 'word.hasPrefix' \
    A; then
-  ok "EB63-1 斜杠 URL 抑制与 Web 逐字同面（剥前导 + 大小写不敏感）"
+  ok "EB63-1 斜杠 URL 抑制与 Web 逐字同面（剥前导 + 大小写不敏感 + 裸域名路径）"
 else
   bad "EB63-1 URL 抑制判定面漂移"
 fi

@@ -71,6 +71,7 @@
    "probe_lightbox_page",
    "probe_list_cards",
    "probe_longpress_feel",
+   "probe_long_url_typing",
    "probe_md_todo_toggle",
    "probe_md_chain_edit_render",
    "probe_menu_attach",
@@ -654,6 +655,16 @@
    "tier": "nightly",
    "live": true,
    "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_long_url_typing",
+   "file": "tests/probe_long_url_typing.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "slash",
    "contract": "probe",
    "lock_contract": "behavior"
   },

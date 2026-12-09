@@ -44,7 +44,7 @@ settings||smoke-rustweb-settings smoke-rustweb-i18n smoke-rustweb-visual probe_d
 # 日常默认粒度：比场景更窄的切片
 SLICES_DEF='
 md-bistate||probe_md_bistate smoke-rustweb-w2 smoke-rustweb-w3
-slash||probe_slash_anchor smoke-rustweb-w2
+slash||probe_slash_anchor probe_long_url_typing smoke-rustweb-w2
 wiki||smoke-rustweb-wiki probe_tag_derive
 highlight||smoke-rustweb-highlight probe_inline_paint
 blocks||smoke-rustweb-blocks

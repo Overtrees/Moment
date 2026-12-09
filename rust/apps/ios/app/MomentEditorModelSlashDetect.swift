@@ -156,11 +156,75 @@ extension EditorModel {
         // （含相对目标 ](a/b) 形）：该斜杠属链接
         // 目标/URL 本体、非命令触发。真命令
         // token（/query）不含此二形、不受影响。
+        // 裸域名路径同抑制（fix/long-url-typing，
+        // 任务22 遗留，Web isUrlSlashToken 同口
+        // 径）：example.com/very/long/… 无 scheme
+        // 无 www，旧判据漏判、面板随打字常开，回
+        // 车执行过滤命中的命令剥 token/转块丢字。
+        // 判据 = token 首个 '/' 前尾随 host 段为多
+        // 标签域名（末标签纯字母 ≥2 或全标签纯数
+        // 字=IPv4，可带 :port）或单标签 host:port
+        // （localhost:8080 形）；v1.2/todo、a.b/c
+        // 不抑制、命令触发照常。
+        var domainPath = false
+        if let firstSlash = tok.firstIndex(of: "/") {
+            let head = tok[..<firstSlash]
+            var hostChars: [Character] = []
+            for c in head.reversed() {
+                let ascii = c.isASCII
+                    && (c.isLetter || c.isNumber
+                        || c == "." || c == "-"
+                        || c == ":")
+                if !ascii { break }
+                hostChars.insert(c, at: 0)
+            }
+            var host = String(hostChars)
+            var hasPort = false
+            if let colon = host.lastIndex(of: ":") {
+                let port = host[host.index(
+                    after: colon)...]
+                if !port.isEmpty,
+                   port.allSatisfy({ $0.isNumber }) {
+                    hasPort = true
+                    host = String(host[..<colon])
+                } else {
+                    host = ""
+                }
+            }
+            let labels = host.split(
+                separator: ".",
+                omittingEmptySubsequences: false)
+            if !labels.isEmpty,
+               labels.allSatisfy({ !$0.isEmpty }) {
+                if labels.count == 1 {
+                    domainPath = hasPort
+                        && labels[0].contains(
+                            where: { $0.isLetter })
+                } else if let last = labels.last {
+                    domainPath =
+                        (last.count >= 2
+                            && last.allSatisfy(
+                                { $0.isLetter }))
+                        || labels.allSatisfy({
+                            $0.allSatisfy(
+                                { $0.isNumber })
+                        })
+                }
+            }
+        }
+        // 半截 scheme/www 拍（https:/、www./，含
+        // 中文前缀形）：token 恰止于该斜杠时同抑
+        // 制，与 Web 半截口径对齐，免单斜杠拍开
+        // 面板与后续键入竞序。
         if tokLow.hasPrefix("http://")
             || tokLow.hasPrefix("https://")
             || tokLow.hasPrefix("www.")
             || tok.contains("](")
-            || tokLow.contains("://") {
+            || tokLow.contains("://")
+            || tokLow.hasSuffix("https:/")
+            || tokLow.hasSuffix("http:/")
+            || tokLow.hasSuffix("www./")
+            || domainPath {
             close("urlSuppress")
             return
         }
