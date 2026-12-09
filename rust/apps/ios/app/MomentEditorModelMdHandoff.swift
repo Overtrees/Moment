@@ -183,4 +183,5 @@ extension EditorModel {
         } else if let a = node as? [Any] {
             for v in a { mdCollectMathPairs(v, into: &out) }
         }
+    }
 }

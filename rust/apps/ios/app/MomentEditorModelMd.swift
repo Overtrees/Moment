@@ -95,8 +95,6 @@ extension EditorModel {
         }
     }
 
-    }
-
     // ── MD 双态模型（fix_editor_md_dual_state，
     // 设计 §5.2 状态机：态由 (type, text, 会话)
     // 派生、不落盘不设新字段） ──
