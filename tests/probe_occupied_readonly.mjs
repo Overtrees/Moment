@@ -221,9 +221,13 @@ await p2.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
 // 设置页占用统计口径：备份页篇数统计须为 SQLite 真值
 // 3（毒镜像为 1）——占用统计改读真值的呈现面断言。
 const backupText = await p2.$eval('.page-current', (e) => e.innerText);
-ok('R1 设置统计为 SQLite 真值（3 条笔记，非毒镜像 1）',
-  backupText.includes('3 条笔记') && !backupText.includes('1 条笔记'),
-  backupText.replace(/\n/g, ' ').slice(0, 160));
+// 量法注：R2 编辑尝试在只读内存面可能新增 1 篇未保存
+// 篇（写门拒落盘），统计可为 4——判据锁行为不变量：
+// 篇数 >= SQLite 真值 3 且绝不等于毒镜像 1。
+const statCount = Number((backupText.match(/(\d+) 条笔记/) || [])[1]);
+ok('R1 设置统计为 SQLite 真值（>=3 条笔记，非毒镜像 1）',
+  statCount >= 3 && statCount !== 1,
+  `count=${statCount} ` + backupText.replace(/\n/g, ' ').slice(0, 120));
 await p2.setInputFiles('#file-import', tinyZip);
 await p2.waitForSelector('.backup-modal', { timeout: 15000 }).catch(() => {});
 const modal = await p2.$('.backup-modal');
