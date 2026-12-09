@@ -725,8 +725,11 @@ final class ExportSharePreviewRenderer: NSObject,
             .compactMap({ $0 as? UIWindowScene })
             .flatMap({ $0.windows })
             .first(where: { $0.isKeyWindow }) {
+            // 离屏挂载（alpha=0 快照捕获为空白，
+            // 模拟器实证）：移出屏外保 alpha=1，
+            // takeSnapshot 才绘真实内容。
+            wv.frame.origin.y = win.bounds.height + 10
             win.addSubview(wv)
-            wv.alpha = 0
         }
         guard settleWork == nil else { return }
         schedulePoll(wv)
@@ -763,10 +766,41 @@ final class ExportSharePreviewRenderer: NSObject,
         }
         if settleStable >= 2 || settleTicks >= 56 {
             settleWork = nil
-            snapshot(wv)
+            // 尺寸落定≠绘制落定：等文档与图片解码
+            // 完成再快照（卡图 data: 解码慢于布局），
+            // 有界等待、超时以末帧续行。
+            waitPaint(wv, tries: 0)
             return
         }
         schedulePoll(wv)
+    }
+
+    private func waitPaint(_ wv: WKWebView, tries: Int) {
+        guard web === wv, done != nil else { return }
+        if tries >= 33 {
+            snapshot(wv)
+            return
+        }
+        wv.evaluateJavaScript(
+            "document.readyState==='complete'"
+            + "&&[...document.images]"
+            + ".every(i=>i.complete)") {
+            [weak self] result, _ in
+            guard let self else { return }
+            if (result as? Bool) == true {
+                // 解码完成后再给一拍合成落定。
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.25) {
+                    [weak self] in self?.snapshot(wv)
+                }
+            } else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.15) {
+                    [weak self] in
+                    self?.waitPaint(wv, tries: tries + 1)
+                }
+            }
+        }
     }
 
     private func snapshot(_ wv: WKWebView) {
