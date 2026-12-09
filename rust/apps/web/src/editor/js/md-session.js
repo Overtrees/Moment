@@ -635,7 +635,9 @@
     // 真实打字上下文恒清入口③的无令牌标记（防残留
     // 标记压掉真令牌的剥离）。
     delete el.dataset.slashNone;
-    const t = (el.innerText || '').replace(/\n$/, '');
+    // 零宽光标锚剥除与 caretInfo 偏移坐标同口径，
+    // 否则标题尾打 / 时 query 混入锚、面板过滤无项。
+    const t = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
     const panel = document.getElementById('slash-panel');
     const c = caretInfo(el);
     const before = t.slice(0, c.offset);

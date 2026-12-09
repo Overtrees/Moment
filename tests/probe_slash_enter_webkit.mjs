@@ -59,7 +59,7 @@ const openMemo = async (id) => {
 };
 const srcText = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
-  return el ? el.innerText.replace(/ /g, ' ').replace(/\n$/, '') : null;
+  return el ? el.innerText.replace(/\u200b/g, '').replace(/ /g, ' ').replace(/\n$/, '') : null;
 });
 const enterSource = async (bid) => {
   await page.evaluate((b) => {

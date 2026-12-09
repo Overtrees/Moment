@@ -24,15 +24,15 @@ await page.waitForFunction(
   { timeout: 8000, polling: 100 }
 );
 
-// 度量对原版：正文左内距 16（段落宽 361 @393）、字数 118
-// （字数口径 2026-12-05 用户改判：全部文本块计入——段落
-// 三块 114（旧口径值）+ 标题块「实用信息」4 字；备忘标题
-// 不计。字数线消费方对账随批七 S5 完成）
+// 度量对原版：正文左内距 16（段落宽 361 @393）、字数 130
+// （字数口径 2026-12-05 用户改判：全部文本块计入，MD 段
+// 取源码文本；2026-12-09 种子 demo 正文改常规粗体后源码
+// 含 ** 标记 12 字，118→130，锁现行口径防静默漂移）
 const padLeft = await page.$eval('.detail .ed-line', (e) => Math.round(e.getBoundingClientRect().left));
 const metaText = await page.$eval('.editor-title-meta', (e) => e.innerText);
 console.log('PAD LEFT:', padLeft, 'META:', metaText);
 ok('editor padding-left 16', padLeft === 16);
-ok('word count matches all-text-blocks formula (118)', metaText.includes('118字'));
+ok('word count matches all-text-blocks formula (130)', metaText.includes('130字'));
 
 // ⓪ 种子备忘自带的 ==…==（周末看展记录第二段）打开编辑器即应
 // 是行内预览（原版实测：p.md-preview-inline + span 高亮）
