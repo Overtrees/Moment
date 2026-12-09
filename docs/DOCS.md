@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（608 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（610 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（236 份）
+### fix_* — 修复线（237 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -309,6 +309,7 @@
 - `fix_web_batch7_reds_20261205.md` — 批七新红修复线报告（2026-12-05）
 - `fix_web_bg_root_single_20261205.md` — Web 编辑页背景根单源根治（fix_web_bg_root_single_20261205）
 - `fix_web_bg_single_holder.md` — 开屏相位根页面色单持有 + 渐变端点色码 + 衔接色退役（fix_web_bg_single_holder_splash，2026-12-02）
+- `fix_web_bigscreen_chrome_20261209.md` — Web 大屏动态尺寸（fix_web_bigscreen_chrome，2026-12-09）
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
@@ -663,9 +664,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（89 份）
+### 其他单件 / 小组（90 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 28、merge 6、chore 3、eval 3、inline 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 28、merge 6、inline 4、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -718,6 +719,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
 - `inline_atom_gate_20261209.md` — 行内原子旧版本降级止损门实测（任务 30，2026-12-09）
 - `inline_atom_gate_rerun_20261209.md` — 行内原子止损门复跑（尾巴5，2026-12-09）
+- `inline_atom_gate_web_rerun_20261209.md` — 行内原子止损门 Web 补跑回填（2026-12-09）
 - `inline_mix_eval_20261209.md` — 自适配块同行混排评估方案（任务 29，2026-12-09）
 - `ios27_features_20261209.md` — iOS 27 特性接入（任务37，2026-12-09）
 - `ios_multidevice_slash_20261209.md` — 任务22 iOS 路：斜杠项多设备动态适配验证与根治（2026-12-09）
