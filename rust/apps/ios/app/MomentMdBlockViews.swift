@@ -209,7 +209,7 @@ struct MdBlockView: View {
             // 宽屏顶层（审计 L-8，Web 宽屏段 block-
             // quote padding 9/12）：纵 9、左 = 条 3
             // + 12 = 15、右 12。
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(
                     (lv["blocks"] as? [Any] ?? [])
                         .enumerated()), id: \.offset) {
@@ -263,7 +263,7 @@ struct MdBlockView: View {
         case "List":
             let ordered = lv["ordered"] as? Bool ?? false
             let start = lv["start"] as? Int ?? 1
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(
                     (lv["items"] as? [Any] ?? [])
                         .enumerated()), id: \.offset) {
@@ -799,19 +799,20 @@ struct MdPreviewView: View {
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
 
-    /// 标题块的额外顶距（#46，J2-M07 补满）：标题
-    /// margin-top 1.25em 按各级字号（28/23/20/17）
-    /// 折净距 35/28.75/25/21.25，段下距 0.65em=10.4
-    /// 被其压过；预览统一 spacing 10 之上按级补差
-    /// 25/18.75/15/11.25（首块不补）。
+    /// 标题块的额外顶距（#46，J2-M07 补满；节奏调优
+    /// 2026-12-09）：标题 margin-top 1.1em 按各级字号
+    /// （28/23/20/17）折净距 30.8/25.3/22/18.7，段下
+    /// 距 0.5em=8 被其压过；预览统一 spacing 6（与游
+    /// 程段间 gap 同源，编辑↔渲染零跳变）之上按级补
+    /// 差 24.8/19.3/16/12.7（首块不补）。
     private func headingExtraTop(_ raw: Any, _ idx: Int)
         -> CGFloat {
         guard idx > 0, let d = raw as? [String: Any],
               let hv = d["Heading"] as? [String: Any]
         else { return 0 }
         let level = hv["level"] as? Int ?? 2
-        return level <= 1 ? 25 : level == 2 ? 18.75
-            : level == 3 ? 15 : level == 4 ? 11.25 : 7
+        return level <= 1 ? 24.8 : level == 2 ? 19.3
+            : level == 3 ? 16 : level == 4 ? 12.7 : 8.3
     }
 
     /// 顶层子块帧账（预览坐标系）：点按分工的
@@ -834,7 +835,7 @@ struct MdPreviewView: View {
 
     var body: some View {
         let raws = editor.mdBlocks(for: block)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             if raws.isEmpty {
                 // 解析为空（如全文是未被引用的定义行）：
                 // 原文兜底呈现，避免空白块被误认内容
