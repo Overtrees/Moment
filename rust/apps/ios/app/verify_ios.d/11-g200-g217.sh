@@ -6816,3 +6816,54 @@ if [ "$RD255OUT" = "RD255 OK" ]; then
 else
   bad "RD255 桥景增补件机制漂移：$RD255OUT"
 fi
+
+echo "[264] 系统原生右滑返回机制锁（feat_nav_swipe_back、用户 2026-12-09 裁：iOS 适配系统原生右滑手势——导航栏恒隐+自带返回钮形态下 SwiftUI 收走 interactivePop 裁决，编辑页/设置页边缘右滑双面实测不返回；裁决门单点接管 delegate、根页与转场在飞否决、三安装点重申。本组归静态段，行为判读归模拟器边缘右滑/非边缘横滑/编辑页横滑不变 + Diag NAVSWIPE 时序对账）"
+# NAV264 系统原生右滑返回（feat_nav_swipe_back）：
+# 裁决门单点 + 三安装点重申 + 否决面（根页/转场
+# 在飞）+ 决策记行，防 delegate 被重置后静默失效。
+NAV264OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+gate = rd("MomentNavSwipeBack.swift")
+host = rd("MomentEditorTransitionHost.swift")
+trans = rd("MomentEditorTransition.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# NAV264-1 整替机制：系统 pop 识别器实证恒不
+# 开始，自有左缘识别器驱动 percent-driven 系统
+# pop 转场，导航 delegate 转发 SwiftUI 原 delegate。
+need("NAV264-1 gate-install",
+     "UIPanGestureRecognizer" in gate
+     and "UIPercentDrivenInteractiveTransition" in gate
+     and "origDelegate" in gate
+     and "interactivePopGestureRecognizer?.isEnabled = false" in gate)
+# NAV264-2 否决面双全：根页与转场在飞恒否决，
+# 放行记 NAVSWIPE begin（决策入账）。
+need("NAV264-2 deny-faces",
+     "reason=root" in gate
+     and "reason=transition" in gate
+     and "NAVSWIPE begin" in gate)
+# NAV264-3 三安装点重申：宿主 attach + 编辑承载
+# + 图片承载 viewWillAppear 各一。
+settings = rd("MomentSettings.swift")
+need("NAV264-3 install-sites",
+     host.count("NavSwipeBackGate.install") >= 2
+     and trans.count("NavSwipeBackGate.install") >= 2
+     and "NavSwipeBackProbe()" in settings)
+if problems:
+    print("NAV264 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("NAV264 OK")
+PYEOF
+)
+if [ "$NAV264OUT" = "NAV264 OK" ]; then
+  ok "NAV264-1..3 系统原生右滑返回（裁决门接管 / 根页与转场否决 / 三安装点重申）"
+else
+  bad "NAV264 右滑返回机制漂移：$NAV264OUT"
+fi

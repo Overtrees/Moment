@@ -315,6 +315,11 @@ final class EditorHostingController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // 转场落定后重申右滑返回门（SwiftUI 可能在
+        // push 更新中重置 delegate，见 NavSwipeBackGate）。
+        if let nav = navigationController {
+            NavSwipeBackGate.install(on: nav)
+        }
         scheduleBandProbe()
         scheduleSeamProbe()
     }
@@ -485,6 +490,9 @@ final class EditorHostingController: UIViewController {
             .traitOverrideSink(for: editorHost)
         navigationController?.setNavigationBarHidden(
             true, animated: false)
+        if let nav = navigationController {
+            NavSwipeBackGate.install(on: nav)
+        }
         // 状态栏面登记（impl_statusbar_native_
         // adaptation）：本承载不再 override
         // preferredStatusBarStyle（回答者唯一在
