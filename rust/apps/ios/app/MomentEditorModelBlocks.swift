@@ -385,6 +385,58 @@ extension EditorModel {
                    reason: "md-next-item")
     }
 
+    /// 表格回车行进（与 Web table-row 同规）：
+    /// 列数自表头竖线数派生；表头/分隔行只移
+    /// 光标至首数据行首格（无数据行补一行）；
+    /// 数据行在行尾下加空行、光标落首格。不
+    /// 劈行、表结构恒完整。
+    func mdEnterTableRow(_ block: BlockState,
+                         caretChar: Int) {
+        let chars = Array(block.text)
+        let c = max(0, min(caretChar, chars.count))
+        var starts = [0]
+        for (i, ch) in chars.enumerated()
+        where ch == "\n" { starts.append(i + 1) }
+        let li = starts.lastIndex { $0 <= c } ?? 0
+        let lineEnd: Int = li + 1 < starts.count
+            ? starts[li + 1] - 1 : chars.count
+        let headEnd: Int = starts.count > 1
+            ? starts[1] - 1 : chars.count
+        let cols = max(1, chars[0..<headEnd]
+            .filter { $0 == "|" }.count - 1)
+        let row = "|" + String(
+            repeating: "  |", count: cols)
+        focusBlockId = block.id
+        focusCaretEnd = false
+        pendingSelectionLength = 0
+        if li <= 1 {
+            if starts.count > 2 {
+                pendingCaretOffset = starts[2] + 2
+            } else {
+                pushHistory()
+                mdSpliceText(block,
+                    charRange: chars.count..<chars.count,
+                    replacement: "\n" + row)
+                block.nodeVersion += 1
+                pendingCaretOffset = chars.count + 3
+                scheduleSave()
+            }
+        } else {
+            pushHistory()
+            mdSpliceText(block,
+                charRange: lineEnd..<lineEnd,
+                replacement: "\n" + row)
+            block.nodeVersion += 1
+            pendingCaretOffset = lineEnd + 3
+            scheduleSave()
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md table-row \(block.id) "
+            + "li=\(li) cols=\(cols)")
+        presentRun(anchorId: block.id,
+                   reason: "md-table-row")
+    }
+
     /// MD 列表空项退出（F10）：删光标所在行整
     /// 行（含一侧换行符）后提交转渲染态（Web
     /// drop-commit 同形）；提交收口走 commit-

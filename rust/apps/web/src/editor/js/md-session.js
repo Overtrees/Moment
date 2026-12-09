@@ -100,11 +100,12 @@
       return mdCaretLine(el).line.trim() === '' ? 'commit' : 'newline';
     }
     if (kind === 'table') {
-      // 表格续行（与代码同规）：数据行回车源码内续
-      // 行加行；空行/空单元格行回车提交转渲染。
+      // 表格回车：表头/分隔行回车落首数据行首格
+      // （不劈行破表）；数据行回车在其下加新行；
+      // 空行/空单元格行回车提交转渲染。
       const line = mdCaretLine(el).line;
       const emptyCells = /^\|[\s|]*\|$/.test(line.trim());
-      return (line.trim() === '' || emptyCells) ? 'commit' : 'newline';
+      return (line.trim() === '' || emptyCells) ? 'commit' : 'table-row';
     }
     if (kind === 'list') {
       const item = mdItemOf(mdCaretLine(el).line);
@@ -255,6 +256,40 @@
     ev.preventDefault();
     if (route === 'commit') { mdCommit(el, via, true); return true; }
     if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
+    if (route === 'table-row') {
+      // 表格行进：列数自表头竖线数派生。表头/分隔
+      // 行只移光标至首数据行首格（无数据行则补一
+      // 行）；数据行在行尾下加空行、光标落首格。
+      const cl = mdCaretLine(el);
+      const cols = Math.max(1,
+        (cl.lines[0].match(/\|/g) || []).length - 1);
+      const row = '|' + '  |'.repeat(cols);
+      const lineStart = (i) => cl.lines.slice(0, i)
+        .reduce((a, l) => a + l.length + 1, 0);
+      mdEnterBusy = true;
+      try {
+        if (cl.li <= 1) {
+          if (cl.lines.length > 2) {
+            selectRange(el, lineStart(2) + 2, 0);
+          } else {
+            selectRange(el, lineStart(cl.lines.length - 1)
+              + cl.lines[cl.lines.length - 1].length, 0);
+            mdInsertTextRange(el, '\n' + row);
+            const c2 = mdCaretLine(el);
+            selectRange(el, lineStart(c2.lines.length - 1) + 2, 0);
+          }
+        } else {
+          selectRange(el, lineStart(cl.li) + cl.line.length, 0);
+          mdInsertTextRange(el, '\n' + row);
+          const c2 = mdCaretLine(el);
+          selectRange(el, lineStart(cl.li + 1) + 2, 0);
+          void c2;
+        }
+      } finally { mdEnterBusy = false; }
+      mdNote('md链 表格回车行进 li=' + cl.li
+        + ' cols=' + cols + ' bid=' + el.dataset.bid);
+      return true;
+    }
     // next-item：Range 直插 <br> + 下一项目骨架（其后
     // 文本随之成新项正文），手动派发 input 经
     // processInput 的 mdText 同步落模型。不用

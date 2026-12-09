@@ -347,6 +347,7 @@ extension EditorModel {
         case newline
         case nextItem(prefix: String)
         case dropItem
+        case tableRow
     }
 
     /// 光标所在行全文（两协调器共用单点）：
@@ -442,9 +443,9 @@ extension EditorModel {
                 why = "code-line-nonempty"
             }
         case "table":
-            // 表格续行（与 Web 同规）：数据行回车
-            // 原生续行加行；空行/空单元格行回车
-            // 提交转渲染。
+            // 表格回车（与 Web 同规）：表头/分隔行
+            // 落首数据行、数据行下加新行（不劈行
+            // 破表）；空行/空单元格行提交转渲染。
             let t = caretLine.trimmingCharacters(
                 in: .whitespaces)
             let emptyCells = t.hasPrefix("|")
@@ -456,8 +457,8 @@ extension EditorModel {
                 name = "commit"
                 why = "table-row-empty"
             } else {
-                route = .newline
-                name = "newline"
+                route = .tableRow
+                name = "table-row"
                 why = "table-row-nonempty"
             }
         case "list":
@@ -530,6 +531,10 @@ extension EditorModel {
             return false
         case .dropItem:
             mdEnterDropItemAndCommit(block,
+                caretChar: caretChar)
+            return false
+        case .tableRow:
+            mdEnterTableRow(block,
                 caretChar: caretChar)
             return false
         }
