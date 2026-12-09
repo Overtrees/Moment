@@ -49,3 +49,18 @@ URL 半截 scheme（https:/）不弹斜杠面板 + 关面
   `~/workspace/moment-releases/effbbad8be`。
 - verify_live deploy 整档结果见 CHANGELOG /
   release 账（本账随整档结果补记）。
+
+## 终局补记（2026-12-09 晚）
+
+尾巴批/裁定批/原子三路/斜杠表格全合后终部署戳
+**d571e06a12**（deployment 411bec7a，wasm
+4,634,563 B，Web 2.2.8）。verify_live deploy
+整档 25/35、字节 ok=25 bad=0、天气双 key 核值
+过；十红（bistate/blur/bridge/seed/idb/state/
+load/recycle/import/dualwrite）多轮整档轮换、
+同支他轮 PASS，定性负载时序+存量探针债，
+整档 35/35 未取得、不得记线上验证全绿。
+iOS 1.0.0/162 包过 parity 双门（96 项）+
+AppIntents 元数据硬门，账见 release_1.0.0.md。
+CI：9d912ba3 推送时 in_progress，其后公开 API
+限流未取得结论，CI 真绿未证、单独点名层级差。
