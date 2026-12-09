@@ -203,11 +203,19 @@ final class BlockState: ObservableObject, Identifiable {
         self.node = node
         id = node["id"] as? String ?? UUID().uuidString
         let kids = node["children"] as? [[String: Any]] ?? []
-        // joined 含不透明原子占位文本（旧端保真，
-        // 任务32）：原子子文本入正文面，摘要/搜索
-        // 呈现与游程同源不隐字；link 子文本仍按
-        // 既有口径不入（行为等价不动）。
+        // joined 坐标账（行内原子一期）：quote/
+        // callout 行内原子在 text/runs/attributed
+        // 三面恒占一格 U+FFFC（attachment 占位
+        // 字），光标跨原子/删除/拆并/斜杠偏移全
+        // 按一格计；原子正文只活在 _atom 原节点
+        // 与 plainText 展开面。未知 typed 节点仍
+        // 按任务32不透明占位显纯文本（保真降级、
+        // 不冒充真面）；link 子文本仍按既有口径
+        // 不入（行为等价不动）。
         let joined = kids.map { c -> String in
+            if Self.isInlineAtom(c) {
+                return Self.atomPlaceholder
+            }
             if let t = c["text"] as? String,
                !Self.isOpaqueAtom(c) {
                 return t
@@ -263,6 +271,88 @@ final class BlockState: ObservableObject, Identifiable {
         return t != "link"
     }
 
+    /// 行内原子一格占位字（attachment 载体字，
+    /// 与行内公式同字）：text/runs/attributed
+    /// 三面同账，禁止把原子正文展开进任一面
+    /// （展开即偏移账分叉，见 init joined 注）。
+    static let atomPlaceholder = "\u{FFFC}"
+
+    /// 行内原子判定（一期白名单）：quote/callout
+    /// 子节点升真渲染面（InlineAtomFace）；代码/
+    /// 标题/表格不做（评估结论），其余 typed 子
+    /// 节点维持不透明占位保真。
+    static func isInlineAtom(_ c: [String: Any])
+        -> Bool {
+        let t = c["type"] as? String
+        return t == "quote" || t == "callout"
+    }
+
+    /// 原子 callout 变体（节点形单点：顶层
+    /// calloutType 优先、attrs 兜底，与块级
+    /// calloutVariant 同读法；非法值回 note）。
+    static func atomVariant(_ c: [String: Any])
+        -> String {
+        var v = c["calloutType"] as? String
+        if v == nil,
+           let attrs = c["attrs"] as? [String: Any] {
+            v = attrs["calloutType"] as? String
+        }
+        let l = (v ?? "note").lowercased()
+        return ["note", "warning", "tip",
+                "important", "caution"].contains(l)
+            ? l : "note"
+    }
+
+    /// 行内原子节点构造单点（斜杠插入/子编辑
+    /// 共用）：形状沿既有不透明原子（type/id/
+    /// children[{text}]，callout 带顶层
+    /// calloutType），零新字段——旧端 ≥133-fix
+    /// 以不透明占位保真读之（覆盖前提见
+    /// docs/reports/inline_atom_ios_20261209.md）。
+    static func makeInlineAtom(type: String,
+                               text: String,
+                               variant: String = "note",
+                               id: String? = nil)
+        -> [String: Any] {
+        var n: [String: Any] = [
+            "id": id ?? "a-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": type,
+            "children": [["text": text]],
+        ]
+        if type == "callout" {
+            n["calloutType"] = variant
+        }
+        return n
+    }
+
+    /// 原子 run 构造单点：text 恒一格占位字、
+    /// 原节点随 _atom 往返（childrenFrom 见占
+    /// 位字逐字还原原节点）。
+    static func inlineAtomRun(_ node: [String: Any])
+        -> [String: Any] {
+        ["text": atomPlaceholder, "_atom": node]
+    }
+
+    /// 纯文本展开面（摘要/系统面/估高消费）：
+    /// runs 逐段展开，原子段以原子正文代占位
+    /// 字；runs 空（卡面等）回 text 摘占位字。
+    /// 编辑坐标面恒用 text，本面禁止入偏移账。
+    var expandedText: String {
+        if runs.isEmpty {
+            return text.replacingOccurrences(
+                of: Self.atomPlaceholder, with: "")
+        }
+        return runs.map { r in
+            if let a = r["_atom"] as? [String: Any] {
+                return Self.atomPlainText(a)
+            }
+            return (r["text"] as? String ?? "")
+                .replacingOccurrences(
+                    of: Self.atomPlaceholder, with: "")
+        }.joined()
+    }
+
     /// 原子纯文本（递归 children，与 core
     /// Node.plain_text 同形：自身 text + 子递归）。
     static func atomPlainText(_ c: [String: Any]) -> String {
@@ -276,8 +366,29 @@ final class BlockState: ObservableObject, Identifiable {
     static func runsFrom(children: [[String: Any]])
         -> [[String: Any]] {
         var out: [[String: Any]] = []
-        for c in children {
-            if isOpaqueAtom(c) {
+        for (ci, c) in children.enumerated() {
+            if isInlineAtom(c) {
+                // 真原子：一格占位 + 原节点（面由
+                // Marks.attributed 以 attachment
+                // 渲染，坐标账见 atomPlaceholder）。
+                // 无 id 原子（core MD 导入形 id 由
+                // 导入方补、存量可缺）：确定性补 id
+                // （位序+正文哈希，同输入同 id，子
+                // 编辑按 id 定位不串原子；落盘后即
+                // 恒定身份）。
+                var node = c
+                if (node["id"] as? String ?? "")
+                    .isEmpty {
+                    var h: UInt64 = 1469598103934665603
+                    for u in atomPlainText(c).utf8 {
+                        h = (h ^ UInt64(u))
+                            &* 1099511628211
+                    }
+                    node["id"] = "a-imp-\(ci)-"
+                        + String(h, radix: 16)
+                }
+                out.append(inlineAtomRun(node))
+            } else if isOpaqueAtom(c) {
                 out.append([
                     "text": atomPlainText(c),
                     "_atom": c,
@@ -435,10 +546,19 @@ final class BlockState: ObservableObject, Identifiable {
         var i = 0
         while i < runs.count {
             if let atom = runs[i]["_atom"] as? [String: Any] {
-                let text = runs[i]["text"] as? String ?? ""
-                if !text.isEmpty {
+                // 占位字不入数据：真原子段 text 恒
+                // 一格占位（未改）；预合并夹入的普
+                // 通文本与占位字混排时摘占位字后
+                // 按改过文本回收（不把 FFFC 落盘）。
+                let raw = runs[i]["text"] as? String ?? ""
+                let text = raw == atomPlaceholder
+                    ? atomPlainText(atom)
+                    : raw.replacingOccurrences(
+                        of: atomPlaceholder, with: "")
+                if !text.isEmpty
+                    || raw == atomPlaceholder {
                     if text == atomPlainText(atom) {
-                        // 未改占位文本：原节点逐字带回
+                        // 未改：原节点逐字带回
                         // （calloutType/attrs/id 全保）。
                         out.append(atom)
                     } else {
@@ -515,8 +635,11 @@ struct MemoItem: Identifiable {
     }
 
     var snippet: String {
-        blocks.first(where: { $0.isText && !$0.text.isEmpty })?.text
-            ?? ""
+        // 展开面：原子占位字不入摘要（plainText
+        // 单点展开原子正文）。
+        blocks.first(where: {
+            $0.isText && !$0.expandedText.isEmpty
+        })?.expandedText ?? ""
     }
     var updatedDate: Date { Clock.parseISO(updatedAt) ?? Date() }
 }

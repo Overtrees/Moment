@@ -117,61 +117,74 @@ extension MemoItem {
         Clock.parseISO(createdAt) ?? updatedDate
     }
 
-    /// 全部段落块各自的首个文本段（Web summarize 的
-    /// 取材口径：遍历全部 paragraph、各取首个子节点
-    /// 文本、trim 非空才计入）。此前只取首块——首段
-    /// 为空/纯标签时摘要与标签整体丢失（线 3 审计）。
-    var paraFirstTexts: [String] {
-        var out: [String] = []
+    /// 段落摘要/标签取材单源（行内原子一期 core
+    /// 路）：逐段落节点喂 core paragraph_sources
+    /// （FFI paragraphSourcesJson）——摘要首子递归
+    /// 下钻（段首 quote/callout 原子不空摘要）、
+    /// 标签直属文本+原子下钻（原子内 #标签可检、
+    /// link 不下钻）。本端不再自算首子/直属拼接
+    /// （双口径漂移面退役）；节点取 flushedNode
+    /// 当下真值（编辑未落盘的原子改动同账）。
+    /// FFI 入参非法回双空/解析失败时走旧取材回
+    /// 退（首子 text / 直属拼接），不静默丢摘要。
+    private var paraSources: [(summary: String,
+                               tags: String)] {
+        var out: [(String, String)] = []
         for b in blocks where b.type == "paragraph" {
-            let kids = b.node["children"] as? [[String: Any]]
-                ?? []
-            // 取材口径（Web summarize_uncached 逐
-            // 字）：只看首个子节点的 text——缺失即
-            // 空、该段不计；不向后找有 text 的子节
-            // 点、不下钻 link 子节点（二轮小差 7
-            // 取材细差，此前两点均与 Web 分叉）。
-            let text = kids.first?["text"] as? String ?? ""
-            let trimmed = text.trimmingCharacters(
-                in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { out.append(trimmed) }
+            let node = b.flushedNode()
+            var pair: (String, String)? = nil
+            if let data = try? JSONSerialization.data(
+                    withJSONObject: node),
+               let json = String(data: data,
+                                 encoding: .utf8) {
+                let raw = paragraphSourcesJson(
+                    nodeJson: json)
+                if let rd = raw.data(using: .utf8),
+                   let obj = try? JSONSerialization
+                       .jsonObject(with: rd)
+                       as? [String: Any],
+                   let sm = obj["summary"] as? String,
+                   let tg = obj["tags"] as? String {
+                    pair = (sm, tg)
+                }
+            }
+            if pair == nil {
+                let kids = node["children"]
+                    as? [[String: Any]] ?? []
+                pair = (kids.first?["text"] as? String
+                            ?? "",
+                        kids.compactMap {
+                            $0["text"] as? String
+                        }.joined())
+            }
+            out.append(pair!)
         }
         return out
+    }
+
+    /// 全部段落块各自的摘要取材（core 首子递归
+    /// 口径，trim 非空才计入）。
+    var paraFirstTexts: [String] {
+        paraSources.compactMap {
+            let t = $0.summary.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
     }
 
     var firstParaText: String {
         paraFirstTexts.first ?? ""
     }
 
-    /// 段落行内纯文本（标签扫描取材面）：全部段落
-    /// 块各自的行内文本子节点 text 顺序拼接。run
-    /// 分段是标记切分的存储形态、非内容边界——
-    /// 斜杠选区加 #（insertRun 独立成 run）、加标
-    /// 切分、跨端/导入文档都可令一段正文落为多
-    /// run（如「#」与标签文分属两 run、标签中途
-    /// 被 run 边界截断）；只取首子会令整段单标
-    /// 签在分段形态下漏检、甚或把截断值当标签
-    /// 呈出（fix_hashtag_fullchain_20261204 宿
-    /// 主实跑证：分段三形态全红、单 run 形态全
-    /// 过）。内容真值是拼接串，故标签扫描取材
-    /// 于此；与 paraFirstTexts 分工——摘要取材
-    /// 仍首子（Web summarize 口径、预览文本逐
-    /// 字同构，不因本面改动）。link 子节点不下
-    /// 钻（与首子口径的无下钻规则同向，仅在本
-    /// 段自有文本 run 内拼接）。
+    /// 段落标签扫描取材面（core 直属+原子下钻
+    /// 口径，trim 非空才计入；run 分段不敏感的
+    /// 拼接真值在 core，本端只消费）。
     var paraPlainTexts: [String] {
-        var out: [String] = []
-        for b in blocks where b.type == "paragraph" {
-            let kids = b.node["children"] as? [[String: Any]]
-                ?? []
-            let text = kids.compactMap {
-                $0["text"] as? String
-            }.joined()
-            let trimmed = text.trimmingCharacters(
+        paraSources.compactMap {
+            let t = $0.tags.trimmingCharacters(
                 in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { out.append(trimmed) }
+            return t.isEmpty ? nil : t
         }
-        return out
     }
 
     /// 标签派生（Web scan_tags 同形）：取材 =
@@ -204,7 +217,8 @@ extension MemoItem {
         return out
     }
 
-    /// Web summarize：全部段落首子文本空格拼接 →
+    /// Web summarize：全部段落摘要取材（core
+    /// 首子递归，段首原子下钻）空格拼接 →
     /// core strip_markdown_preview 单源剥除（Phase 3
     /// A2：strip 全链 + 标签剥除 + 标量截断，围栏占
     /// 位词传 slash.code_block 本地化词）；回退序单

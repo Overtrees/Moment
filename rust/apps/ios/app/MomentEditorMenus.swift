@@ -206,10 +206,17 @@ extension EditorView {
     /// geo.size.height / 上翻阈值按满屏计。
     var slashLayer: some View {
         GeometryReader { geo in
+            let anchorId = editor.atomEdit?.blockId
+                ?? editor.linkFormBlockId
+                ?? editor.slashBlockId
+            // 锚块：顶层块或列表项（原子子编辑可
+            // 锚列表项，量测字段同 BlockState）。
             let blk = editor.blocks.first {
-                $0.id == (editor.linkFormBlockId
-                    ?? editor.slashBlockId)
-            }
+                $0.id == anchorId
+            } ?? editor.blocks
+                .filter { $0.isList }
+                .flatMap { $0.itemStates }
+                .first { $0.id == anchorId }
             let top: CGFloat = {
                 guard let b = blk else { return 160 }
                 // 未回报判据与行宽同点：rowW==0。
@@ -260,7 +267,9 @@ extension EditorView {
                 : belowTop
             let h = max(min(hRaw, maxH), 0)
             Group {
-                if editor.linkFormBlockId != nil {
+                if editor.atomEdit != nil {
+                    atomEditPanel(maxH: maxH)
+                } else if editor.linkFormBlockId != nil {
                     linkFormPanel(maxH: maxH)
                 } else {
                     slashPanel(maxH: maxH)

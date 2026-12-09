@@ -411,6 +411,11 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .note-decorative-divider hr{flex:1;border:0;border-top:1px solid var(--border-color)}
 .note-divider{border:0;height:1px;background:linear-gradient(to right,transparent,var(--border-color),transparent);margin:6px 0}
 .mn-tag{color:var(--label-accent);background:var(--md-face-tag-bg);border-radius:999px;padding:1px 7px}
+.mn-atom{display:inline-block;max-width:100%;vertical-align:baseline;padding:6px 10px;border-radius:var(--radius-md-face);overflow-wrap:anywhere}
+.mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);font-size:var(--font-quote);line-height:var(--line-quote);color:var(--text-main)}
+.mn-atom-mark{font-weight:700;color:var(--label-accent);margin-right:2px}
+.mn-atom-callout{font-size:var(--font-callout);line-height:var(--line-callout);color:var(--text-main)}
+.mn-atom-title{font-weight:700;font-size:var(--font-callout-title)}
 .wiki-link{color:var(--color-accent);text-decoration:underline dotted}
 .md-tree h5{font-size:var(--font-h5)}
 .md-tree h6{font-size:var(--font-h6)}

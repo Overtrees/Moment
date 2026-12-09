@@ -141,8 +141,37 @@ enum ExportInlines {
                 : "<a href=\"\(escapeAttr(text: safe))\">"
                     + inner + "</a>"
         }
+        if BlockState.isInlineAtom(n) {
+            // 行内原子真面（ 一期）：inline-block
+            // span 与编辑页同 MdFace（引用玻璃面+
+            // 引号标、callout 淡色面+标题），子递
+            // 归行内渲染保标记；CSS 单点
+            // .mn-atom-*（ExportStyles）。
+            let inner = html(children: kids)
+            if n["type"] as? String == "callout" {
+                let v = BlockState.atomVariant(n)
+                let title = Lang.t("callout.\(v)")
+                return "<span class=\"mn-atom "
+                    + "mn-atom-inline mn-atom-callout "
+                    + "mn-atom-callout-\(v)\" "
+                    + "data-moment-atom=\"callout\" "
+                    + "data-callout-type=\"\(v)\" "
+                    + "style=\"background:var("
+                    + "--callout-\(v)-bg)\">"
+                    + "<span class=\"mn-atom-title\">"
+                    + escapeText(text: title)
+                    + "</span> " + inner + "</span>"
+            }
+            return "<span class=\"mn-atom "
+                + "mn-atom-inline mn-atom-quote\" "
+                + "data-moment-atom=\"quote\">"
+                + "<span class=\"mn-atom-mark\">"
+                + "\u{201C}</span>" + inner
+                + "</span>"
+        }
         if BlockState.isOpaqueAtom(n) {
-            // 原子压平：自身 text（若有）+ 子递归。
+            // 未知原子压平：自身 text（若有）+
+            // 子递归，不丢字（任务32保真面）。
             let own = n["text"] as? String ?? ""
             return escapeText(text: own)
                 .replacingOccurrences(of: "\n", with: "<br>")
@@ -158,12 +187,25 @@ enum ExportInlines {
     /// 文本拼接（与 BlockState.text 同源读法，
     /// 此处供任意 runs 阵列）。
     static func plain(runs: [[String: Any]]) -> String {
-        runs.compactMap { $0["text"] as? String }
-            .joined()
+        // 原子段展开正文（占位字不入纯文本面）。
+        runs.map { r in
+            if let a = r["_atom"] as? [String: Any] {
+                return BlockState.atomPlainText(a)
+            }
+            return (r["text"] as? String ?? "")
+                .replacingOccurrences(
+                    of: BlockState.atomPlaceholder,
+                    with: "")
+        }.joined()
     }
 
     private static func htmlRun(
         _ r: [String: Any]) -> String {
+        // 原子 run（runs 路消费面）：与 children
+        // 路同面，htmlNode 单点渲染。
+        if let a = r["_atom"] as? [String: Any] {
+            return htmlNode(a)
+        }
         // MdRender 产出的 mathTex run（MD 预览链
         // 形态）：直接出公式面。
         if let tex = r["mathTex"] as? String {

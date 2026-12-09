@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     /// runs 按字符区间删除（token 剥离），同步 text。
-    private func removeRunRange(_ b: BlockState, start: Int,
+    func removeRunRange(_ b: BlockState, start: Int,
                                 len: Int) {
         guard len > 0 else { return }
         var out: [[String: Any]] = []
@@ -80,7 +80,7 @@ extension EditorModel {
     }
 
     /// runs 指定字符偏移插入一个 run，同步 text。
-    private func insertRun(_ b: BlockState, at: Int,
+    func insertRun(_ b: BlockState, at: Int,
                            run: [String: Any]) {
         let insText = run["text"] as? String ?? ""
         var out: [[String: Any]] = []
@@ -121,7 +121,7 @@ extension EditorModel {
     /// 口径）。参数化（F-13）：即时剥离（applyInline-
     /// Slash 传 slash* 快照）与提交延迟剥离（apply-
     /// Link 传 link* 快照）共用同一换算，两路落点同。
-    private func adjustedSel(_ s0: Int, _ l0: Int,
+    func adjustedSel(_ s0: Int, _ l0: Int,
                              tokenStart ts: Int,
                              tokenLen tl: Int) -> (Int, Int) {
         var s = s0
@@ -138,7 +138,7 @@ extension EditorModel {
     }
 
     /// 选区首尾空白外置（Web 口径）：全空白选区不收缩。
-    private func trimmedSel(_ b: BlockState, _ s: Int,
+    func trimmedSel(_ b: BlockState, _ s: Int,
                             _ l: Int) -> (Int, Int) {
         let cs = Array(b.text)
         guard l > 0, s >= 0, s + l <= cs.count
@@ -568,6 +568,20 @@ extension EditorModel {
                 "EDIT slash \(act) \(target.id)")
             return
         }
+        // 行内原子插入（一期）：quote/callout 在
+        // 段内有其他内容或有选区时落行内原子
+        // （同行混排），空段/整段选区维持块级
+        // forge（整段引用阅读节奏不变）。列表项/
+        // 待办内不升格、原子入本段 runs。
+        if act == "quote" || act == "callout",
+           shouldInsertInlineAtom(target) {
+            applyInlineAtomSlash(act, on: target,
+                                 via: via)
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT slash \(act) \(target.id)")
+            return
+        }
         removeRunRange(target, start: slashTokenStart,
                        len: slashTokenLen)
         // 列表项 × 列表命令 = 整表换型（F-04 审计
@@ -971,28 +985,4 @@ extension EditorModel {
             + "sel=\(linkSelLen)")
         return true
     }
-
-    /// 标题/Callout 回车（Web 口径）：不拆文本，整段保
-    /// 留、其后插空段落并落焦。
-    func headingEnter(_ block: BlockState) {
-        pushHistory()
-        let p = BlockState(node: [
-            "id": "b-" + UUID().uuidString
-                .prefix(8).lowercased(),
-            "type": "paragraph",
-            "children": [["text": ""]],
-        ])
-        if let i = blocks.firstIndex(
-            where: { $0 === block }) {
-            blocks.insert(p, at: i + 1)
-        } else {
-            blocks.append(p)
-        }
-        focusBlockId = p.id
-        focusCaretEnd = false
-        scheduleSave()
-        presentRun(anchorId: block.id,
-                   reason: "heading-enter")
-    }
-
 }

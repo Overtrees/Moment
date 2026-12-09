@@ -27,6 +27,34 @@ final class EditorTextView: UITextView {
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
     var onLayoutSubviews: (() -> Void)?
 
+    override init(frame: CGRect,
+                  textContainer: NSTextContainer?) {
+        super.init(frame: frame,
+                   textContainer: textContainer)
+        installAtomTap()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        installAtomTap()
+    }
+
+    /// 原子点按识别器（行内原子一期）：与公式
+    /// 点按同机制（MdViews mathTap 先例）——
+    /// UITapGestureRecognizer + cancelsTouches-
+    /// InView=false 与原生落焦/选区共存。旧
+    /// touchesEnded 面实测不达（游程/文本交互
+    /// 识别器认领单点后取消视图触摸投递，模拟
+    /// 器两轮点按均只落焦不开面板），整替为识
+    /// 别器面、不在 touches 层打补丁。
+    private func installAtomTap() {
+        let g = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleAtomTap(_:)))
+        g.cancelsTouchesInView = false
+        addGestureRecognizer(g)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayoutSubviews?()
@@ -121,8 +149,73 @@ final class EditorTextView: UITextView {
     override var editingInteractionConfiguration:
         UIEditingInteractionConfiguration { .none }
 
+    /// 复制展开（行内原子一期）：选区含原子占
+    /// 位字时剪贴板写展开纯文本（原子正文代占
+    /// 位、面图不入剪贴板）——否则系统复制把
+    /// attachment 图 + FFFC 带出，粘回本应用
+    /// 被图片分流成图片块、粘去他处留占位字。
+    /// 无原子选区走系统原生（富文本复制不变）。
+    override func copy(_ sender: Any?) {
+        let r = selectedRange
+        guard r.length > 0,
+              r.location + r.length
+                <= textStorage.length else {
+            super.copy(sender)
+            return
+        }
+        let sub = textStorage.attributedSubstring(
+            from: r)
+        guard sub.string.contains(
+            BlockState.atomPlaceholder) else {
+            super.copy(sender)
+            return
+        }
+        var out = ""
+        sub.enumerateAttribute(
+            Marks.atomKey,
+            in: NSRange(location: 0,
+                        length: sub.length)
+        ) { value, range, _ in
+            let piece = (sub.string as NSString)
+                .substring(with: range)
+            if let json = value as? String,
+               let data = json.data(using: .utf8),
+               let atom = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any] {
+                out += BlockState.atomPlainText(atom)
+            } else {
+                out += piece.replacingOccurrences(
+                    of: BlockState.atomPlaceholder,
+                    with: "")
+            }
+        }
+        UIPasteboard.general.string = out
+        DiagLog.shared.log(.info,
+            "EDIT atom copy expand len=\(out.count)")
+    }
+
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
+        // 占位字防线：剪贴板文本含 FFFC（原子面
+        // 剪切/他处复制）时摘占位字按纯文本粘
+        // 贴，不走图片分流、不把占位字落盘。
+        if let s = pb.string,
+           s.contains(BlockState.atomPlaceholder) {
+            let clean = s.replacingOccurrences(
+                of: BlockState.atomPlaceholder,
+                with: "")
+            if !clean.isEmpty,
+               let onPasteText, onPasteText(clean) {
+                return
+            }
+            if !clean.isEmpty {
+                insertText(clean)
+            }
+            DiagLog.shared.log(.info,
+                "EDIT atom paste strip len=\(clean.count)")
+            return
+        }
         if let onPasteImage, let img = pb.image,
            let data = img.pngData()
                ?? img.jpegData(compressionQuality: 0.9),
@@ -188,6 +281,76 @@ final class EditorTextView: UITextView {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
         super.touchesBegan(touches, with: event)
+    }
+
+    /// 点按原子面进子编辑（行内原子一期）：逐
+    /// 原子格取首尾 caretRect 围出面矩形判点落
+    /// 入（与 Nav hitOffset 同 caret 几何单源，
+    /// 不另算行片段坐标）；命中 quote/callout
+    /// 原子即开面板，未命中恒原生落焦不变（识
+    /// 别器 cancels=false，落焦已由原生面兑现）。
+    /// 决策记行：命中/未命中（含原子数与点位）
+    /// 均入 Diag，非事件可读断点。
+    @objc private func handleAtomTap(
+        _ g: UITapGestureRecognizer) {
+        guard let ed = navEditor,
+              ed.atomEdit == nil else { return }
+        let point = g.location(in: self)
+        var hit: (Int, [String: Any])? = nil
+        let full = NSRange(
+            location: 0, length: textStorage.length)
+        textStorage.enumerateAttribute(
+            Marks.atomKey, in: full, options: []
+        ) { value, range, stop in
+            guard hit == nil,
+                  let json = value as? String,
+                  let data = json.data(using: .utf8),
+                  let atom = try? JSONSerialization
+                    .jsonObject(with: data)
+                    as? [String: Any],
+                  BlockState.isInlineAtom(atom),
+                  let p0 = position(
+                    from: beginningOfDocument,
+                    offset: range.location),
+                  let p1 = position(
+                    from: beginningOfDocument,
+                    offset: range.location
+                        + range.length)
+            else { return }
+            let r0 = caretRect(for: p0)
+            let r1 = caretRect(for: p1)
+            let rect = CGRect(
+                x: min(r0.minX, r1.minX),
+                y: min(r0.minY, r1.minY),
+                width: abs(r1.minX - r0.minX),
+                height: max(r0.height, r1.height))
+                .insetBy(dx: -2, dy: -4)
+            if rect.contains(point) {
+                hit = (range.location, atom)
+                stop.pointee = true
+            }
+        }
+        guard let (hitIndex, atom) = hit
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap miss "
+                + "x=\(Int(point.x)) y=\(Int(point.y))")
+            return
+        }
+        let block: BlockState?
+        if let rc = runCoordinator {
+            block = rc.runMap.locate(hitIndex)?.block
+        } else if let bid = navBlockId {
+            block = ed.blocks.first {
+                $0.id == bid
+            } ?? ed.blocks.filter { $0.isList }
+                .flatMap { $0.itemStates }
+                .first { $0.id == bid }
+        } else {
+            block = nil
+        }
+        guard let block else { return }
+        ed.openAtomEdit(block: block, atom: atom)
     }
 
     override func pressesEnded(_ presses: Set<UIPress>,

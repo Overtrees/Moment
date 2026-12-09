@@ -149,6 +149,11 @@ enum ExportMarkdown {
     }
 
     private static func mdRun(_ r: [String: Any]) -> String {
+        // 原子段压平正文（卡臂面；非卡文本臂
+        // MD 往返归 core export_md 原子臂）。
+        if let a = r["_atom"] as? [String: Any] {
+            return BlockState.atomPlainText(a)
+        }
         if let tex = r["mathTex"] as? String {
             return "$\(tex)$"
         }

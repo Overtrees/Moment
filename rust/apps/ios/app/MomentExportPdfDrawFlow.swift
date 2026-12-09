@@ -43,6 +43,7 @@ extension PdfDrawFlow {
     /// 测高（整串在给定宽下所需高，帧建议单读）。
     func measureText(_ attr: NSAttributedString,
                      width: CGFloat) -> CGFloat {
+        let attr = pdfAtomified(attr)
         let setter = CTFramesetterCreateWithAttributedString(
             attr as CFAttributedString)
         let size = CTFramesetterSuggestFrameSizeWithConstraints(
@@ -66,6 +67,7 @@ extension PdfDrawFlow {
                       _ isLast: Bool) -> Void)? = nil
     ) -> Bool {
         guard attr.length > 0 else { return false }
+        let attr = pdfAtomified(attr)
         let setter = CTFramesetterCreateWithAttributedString(
             attr as CFAttributedString)
         var start = 0
@@ -246,6 +248,30 @@ extension PdfDrawFlow {
                     c.restoreGState()
                     drawTexSubstrate(
                         box.tex,
+                        baseline: CGPoint(
+                            x: rx, y: o.y), in: c)
+                }
+                // 行内原子 run：面图按基线落位 +
+                // 正文不可见衬底（文本抽取保真，
+                // 与公式 TeX 衬底同机制）。
+                if let box = attrs[
+                    PdfDrawFlow.atomRunKey.rawValue]
+                    as? PdfAtomRunBox {
+                    let r = box.render
+                    let imgRect = CGRect(
+                        x: rx, y: o.y - r.descent,
+                        width: w,
+                        height: r.size.height)
+                    c.saveGState()
+                    c.translateBy(x: imgRect.minX,
+                                  y: imgRect.maxY)
+                    c.scaleBy(x: 1, y: -1)
+                    r.image.draw(in: CGRect(
+                        x: 0, y: 0, width: w,
+                        height: r.size.height))
+                    c.restoreGState()
+                    drawTexSubstrate(
+                        box.plain,
                         baseline: CGPoint(
                             x: rx, y: o.y), in: c)
                 }

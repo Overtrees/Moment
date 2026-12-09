@@ -66,7 +66,7 @@ enum ExportBlocks {
             // 分叉：iOS <pre><code>（Web <pre> 直
             // 包），core nestedCode 承接。
             return exportCodeBlockHtml(
-                text: b.text, nestedCode: true)
+                text: b.expandedText, nestedCode: true)
         case "divider":
             // 渐变线类（audit_export_md_fidelity_
             // 20261205）：编辑页分隔线 = 横向渐变
@@ -108,7 +108,7 @@ enum ExportBlocks {
             return listHTML(b, ctx: ctx)
         case "embedCard":
             // 编辑页兜底段落（纯文本）同形。
-            let t = escapeText(text: b.text)
+            let t = escapeText(text: b.expandedText)
                 .replacingOccurrences(of: "\n", with: "<br>")
             return t.isEmpty ? ""
                 : exportParagraphHtml(

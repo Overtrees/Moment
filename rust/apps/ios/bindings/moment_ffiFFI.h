@@ -531,6 +531,11 @@ RustBuffer uniffi_moment_ffi_fn_func_export_todo_html(int8_t checked, RustBuffer
 RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
+RustBuffer uniffi_moment_ffi_fn_func_inline_atom_md_line_children_json(RustBuffer line, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
 RustBuffer uniffi_moment_ffi_fn_func_join_md_document_json(RustBuffer parts_json, RustCallStatus *_Nonnull out_status
@@ -604,6 +609,11 @@ RustBuffer uniffi_moment_ffi_fn_func_merged_markdown_json(RustBuffer documents_j
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MUSIC_CARD_EXPORT_IS_SKELETON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MUSIC_CARD_EXPORT_IS_SKELETON
 int8_t uniffi_moment_ffi_fn_func_music_card_export_is_skeleton(RustBuffer status, RustBuffer meta_title, RustBuffer url, int8_t has_file, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_PARAGRAPH_SOURCES_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_PARAGRAPH_SOURCES_JSON
+RustBuffer uniffi_moment_ffi_fn_func_paragraph_sources_json(RustBuffer node_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_RECYCLE_AUTOPURGE_PLAN
@@ -1156,6 +1166,12 @@ uint16_t uniffi_moment_ffi_checksum_func_format_bytes(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
+uint16_t uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_JOIN_MD_DOCUMENT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_JOIN_MD_DOCUMENT_JSON
 uint16_t uniffi_moment_ffi_checksum_func_join_md_document_json(void
@@ -1243,6 +1259,12 @@ uint16_t uniffi_moment_ffi_checksum_func_merged_markdown_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MUSIC_CARD_EXPORT_IS_SKELETON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MUSIC_CARD_EXPORT_IS_SKELETON
 uint16_t uniffi_moment_ffi_checksum_func_music_card_export_is_skeleton(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_PARAGRAPH_SOURCES_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_PARAGRAPH_SOURCES_JSON
+uint16_t uniffi_moment_ffi_checksum_func_paragraph_sources_json(void
     
 );
 #endif

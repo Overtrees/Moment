@@ -255,3 +255,223 @@ struct MdQuoteMark: View {
             .frame(width: 10, alignment: .leading)
     }
 }
+
+/// 行内原子面渲染单点（行内原子一期）：quote/
+/// callout 原子以 NSTextAttachment 栅格面随文
+/// 排——面语言与块级同 MdFace 令牌（引用玻璃
+/// 面+0.5 边+引号标、callout 淡色面去描边+
+/// 图标 chip+标题），几何为行内紧凑档（内距
+/// 10/6、面宽封顶 320 超宽面内折行、圆角
+/// mdFaceRadius 钳半高）。栅格而非附件视图：
+/// 编辑游程/单块面/PDF 自绘三消费面共用同一
+/// 图与度量（PDF 经 CTRunDelegate 占位绘图），
+/// 无视图层级与拾起/选区手势面新耦合；深浅
+/// 外观与字号入缓存键，外观切换后建串重渲。
+/// 基线账：首行基线与同行正文基线对齐
+/// （descent = 面高 − 内距 − 首行 ascender），
+/// 多行原子撑高行、整体折行不可断。
+enum InlineAtomFace {
+    struct Render {
+        var image: UIImage
+        var size: CGSize
+        var descent: CGFloat
+    }
+
+    private final class Box {
+        let render: Render
+        init(_ r: Render) { render = r }
+    }
+
+    private static let cache =
+        NSCache<NSString, Box>()
+
+    static let padH: CGFloat = 10
+    static let padV: CGFloat = 6
+    static let maxWidth: CGFloat = 320
+
+    static func render(node: [String: Any],
+                       baseFont: UIFont,
+                       dark: Bool? = nil) -> Render {
+        let type = node["type"] as? String ?? "quote"
+        let variant = BlockState.atomVariant(node)
+        let body = BlockState.atomPlainText(node)
+        let scale = baseFont.pointSize / 16
+        let dark = dark ?? (UITraitCollection.current
+            .userInterfaceStyle == .dark)
+        let key = "\(type)|\(variant)|\(body)|"
+            + "\(scale)|\(dark ? 1 : 0)|"
+            + Lang.t("callout.\(variant)") as NSString
+        if let hit = cache.object(forKey: key) {
+            return hit.render
+        }
+        let out = draw(type: type, variant: variant,
+                       body: body, scale: scale,
+                       dark: dark)
+        cache.setObject(Box(out), forKey: key)
+        return out
+    }
+
+    private static func draw(type: String,
+                             variant: String,
+                             body: String,
+                             scale: CGFloat,
+                             dark: Bool) -> Render {
+        let isCallout = type == "callout"
+        let bodyFont = Marks.dynFont(
+            size: (isCallout ? 14
+                   : T.mdFaceQuoteSize) * scale,
+            style: .subheadline)
+        let titleFont = Marks.dynFont(
+            size: 15 * scale, weight: .bold,
+            style: .subheadline)
+        // 面内文：callout 标题粗体领起 + 正文同
+        // 流折行（块级标题行+正文两段的行内等
+        // 价形）；quote 纯正文、引号标独立绘制。
+        let text = NSMutableAttributedString()
+        if isCallout {
+            text.append(NSAttributedString(
+                string: Lang.t("callout.\(variant)"),
+                attributes: [
+                    .font: titleFont,
+                    .foregroundColor: T.textMainUI]))
+            if !body.isEmpty {
+                text.append(NSAttributedString(
+                    string: " " + body,
+                    attributes: [
+                        .font: bodyFont,
+                        .foregroundColor:
+                            T.textMainUI]))
+            }
+        } else {
+            text.append(NSAttributedString(
+                string: body,
+                attributes: [
+                    .font: bodyFont,
+                    .foregroundColor: T.textMainUI]))
+        }
+        let leadW: CGFloat = isCallout
+            ? T.mdFaceCalloutChip * scale + 6 : 14
+        let maxTextW = maxWidth - padH * 2 - leadW
+        let measured = text.length == 0
+            ? CGRect.zero
+            : text.boundingRect(
+                with: CGSize(
+                    width: maxTextW,
+                    height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin,
+                          .usesFontLeading],
+                context: nil)
+        let textW = ceil(min(measured.width,
+                             maxTextW))
+        let textH = ceil(measured.height)
+        let chip = T.mdFaceCalloutChip * scale
+        let width = padH * 2 + leadW + textW
+        let height = max(textH,
+                         isCallout ? chip : 0)
+            + padV * 2
+        let size = CGSize(width: width, height: height)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = UIScreen.main.scale
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: size, format: format).image { ctx in
+            // 外观单点：动态色按指定外观解析
+            // （编辑面随系统、PDF 随导出主题）。
+            UITraitCollection(
+                userInterfaceStyle: dark
+                    ? .dark : .light).performAsCurrent {
+            let rect = CGRect(origin: .zero, size: size)
+            let radius = min(T.mdFaceRadius,
+                             height / 2)
+            let path = UIBezierPath(
+                roundedRect: rect.insetBy(dx: 0.25,
+                                          dy: 0.25),
+                cornerRadius: radius)
+            if isCallout {
+                T.mdFaceCalloutBgUI(variant).setFill()
+                path.fill()
+            } else {
+                T.mdFaceBgUI.setFill()
+                path.fill()
+                T.mdFaceBorderUI.setStroke()
+                path.lineWidth = 0.5
+                path.stroke()
+            }
+            if isCallout {
+                // 图标玻璃 chip（块级 MdCallout-
+                // IconChip 的栅格等价：玻璃面圆 +
+                // 0.5 边 + 语义色图标）。
+                let chipRect = CGRect(
+                    x: padH,
+                    y: (height - chip) / 2,
+                    width: chip, height: chip)
+                let circle = UIBezierPath(
+                    ovalIn: chipRect.insetBy(
+                        dx: 0.25, dy: 0.25))
+                T.mdFaceBgUI.setFill()
+                circle.fill()
+                T.mdFaceBorderUI.setStroke()
+                circle.lineWidth = 0.5
+                circle.stroke()
+                let iconName: String
+                switch variant {
+                case "tip":
+                    iconName = Icons.lightbulbFill
+                case "warning":
+                    iconName = Icons
+                        .exclamationmarkTriangleFill
+                case "important":
+                    iconName = Icons
+                        .exclamationmarkCircleFill
+                case "caution":
+                    iconName = Icons
+                        .exclamationmarkOctagonFill
+                default:
+                    iconName = Icons.infoCircleFill
+                }
+                let conf = UIImage.SymbolConfiguration(
+                    pointSize: 12 * scale,
+                    weight: .bold)
+                if let icon = UIImage(
+                    systemName: iconName,
+                    withConfiguration: conf)?
+                    .withTintColor(
+                        T.calloutAccentUI(variant),
+                        renderingMode: .alwaysOriginal) {
+                    let isz = icon.size
+                    icon.draw(in: CGRect(
+                        x: chipRect.midX - isz.width / 2,
+                        y: chipRect.midY - isz.height / 2,
+                        width: isz.width,
+                        height: isz.height))
+                }
+            } else {
+                // 引号标（MdQuoteMark 栅格等价）。
+                let mark = NSAttributedString(
+                    string: "\u{201C}",
+                    attributes: [
+                        .font: Marks.dynFont(
+                            size: 18 * scale,
+                            weight: .bold),
+                        .foregroundColor:
+                            T.mdFaceQuoteMarkUI])
+                mark.draw(at: CGPoint(
+                    x: padH - 2, y: padV - 4))
+            }
+            if text.length > 0 {
+                text.draw(in: CGRect(
+                    x: padH + leadW, y: padV,
+                    width: textW,
+                    height: height - padV * 2))
+            }
+            _ = ctx
+            }
+        }
+        let firstAscender = isCallout
+            ? titleFont.ascender : bodyFont.ascender
+        let descent = max(
+            0, height - padV - firstAscender)
+        return Render(image: image, size: size,
+                      descent: descent)
+    }
+}
