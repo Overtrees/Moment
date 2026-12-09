@@ -6959,6 +6959,8 @@ need("RD253-57 inline-atom-ios",
      and "applyInlineAtomSlash" in slash253
      and "commitAtomEdit" in slash253
      and "openAtomEdit" in textview253
+     and "handleAtomTap" in textview253
+     and "cancelsTouchesInView = false" in textview253
      and "EDIT atom copy expand" in textview253
      and "mn-atom-quote" in expinlines253
      and "mn-atom-callout" in expinlines253

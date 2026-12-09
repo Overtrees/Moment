@@ -27,6 +27,34 @@ final class EditorTextView: UITextView {
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
     var onLayoutSubviews: (() -> Void)?
 
+    override init(frame: CGRect,
+                  textContainer: NSTextContainer?) {
+        super.init(frame: frame,
+                   textContainer: textContainer)
+        installAtomTap()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        installAtomTap()
+    }
+
+    /// 原子点按识别器（行内原子一期）：与公式
+    /// 点按同机制（MdViews mathTap 先例）——
+    /// UITapGestureRecognizer + cancelsTouches-
+    /// InView=false 与原生落焦/选区共存。旧
+    /// touchesEnded 面实测不达（游程/文本交互
+    /// 识别器认领单点后取消视图触摸投递，模拟
+    /// 器两轮点按均只落焦不开面板），整替为识
+    /// 别器面、不在 touches 层打补丁。
+    private func installAtomTap() {
+        let g = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleAtomTap(_:)))
+        g.cancelsTouchesInView = false
+        addGestureRecognizer(g)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayoutSubviews?()
@@ -252,37 +280,22 @@ final class EditorTextView: UITextView {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
-        if let t = touches.first {
-            atomTapStart = (t.location(in: self),
-                            t.timestamp)
-        }
         super.touchesBegan(touches, with: event)
     }
-
-    /// 原子点按记账（起点+时刻）：touchesEnded
-    /// 以位移/时长判单点（长按拾起/滚动拖动不
-    /// 误开子编辑）。
-    private var atomTapStart: (CGPoint, TimeInterval)?
 
     /// 点按原子面进子编辑（行内原子一期）：逐
     /// 原子格取首尾 caretRect 围出面矩形判点落
     /// 入（与 Nav hitOffset 同 caret 几何单源，
     /// 不另算行片段坐标）；命中 quote/callout
-    /// 原子即开面板，未命中恒原生落焦不变。
-    override func touchesEnded(_ touches: Set<UITouch>,
-                               with event: UIEvent?) {
-        super.touchesEnded(touches, with: event)
-        guard let start = atomTapStart,
-              let t = touches.first else { return }
-        atomTapStart = nil
-        let point = t.location(in: self)
-        guard hypot(point.x - start.0.x,
-                    point.y - start.0.y) < 10,
-              t.timestamp - start.1 < 0.8,
-              t.tapCount <= 1,
-              let ed = navEditor,
-              ed.atomEdit == nil
-        else { return }
+    /// 原子即开面板，未命中恒原生落焦不变（识
+    /// 别器 cancels=false，落焦已由原生面兑现）。
+    /// 决策记行：命中/未命中（含原子数与点位）
+    /// 均入 Diag，非事件可读断点。
+    @objc private func handleAtomTap(
+        _ g: UITapGestureRecognizer) {
+        guard let ed = navEditor,
+              ed.atomEdit == nil else { return }
+        let point = g.location(in: self)
         var hit: (Int, [String: Any])? = nil
         let full = NSRange(
             location: 0, length: textStorage.length)
@@ -318,7 +331,12 @@ final class EditorTextView: UITextView {
             }
         }
         guard let (hitIndex, atom) = hit
-        else { return }
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap miss "
+                + "x=\(Int(point.x)) y=\(Int(point.y))")
+            return
+        }
         let block: BlockState?
         if let rc = runCoordinator {
             block = rc.runMap.locate(hitIndex)?.block
