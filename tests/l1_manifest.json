@@ -1,1898 +1,1908 @@
 {
-  "version": 1,
-  "note": "波次2 W3/I3 双端共用探针清单（2026-12-07）：level=L1核心/L2集成/L3边缘；tier=deploy部署必跑/nightly夜间全量/baseline特征基线(条件入闸)/ondemand按需；live=false 为自服务探针，--live 时 SKIP-LIVE 明示不假报。lock_contract=behavior行为锁/structure结构锁/diag日志锁（G13，结构/日志探针不计入行为覆盖账）；ios_scenes=iOS 64 行为景打标（ios_tier=release-e2e/nightly/ondemand，真机桥跑）。消费方：tests/run_all_tests.sh、scripts/verify_live.py（线C）、run_ios_scenarios。",
-  "tiers": {
-    "deploy": [
-      "smoke-rustweb-w2",
-      "smoke-rustweb-w3",
-      "smoke-rustweb-blocks",
-      "smoke-rustweb-highlight",
-      "smoke-rustweb-editor2",
-      "smoke-rustweb-gaps",
-      "probe_md_bistate",
-      "probe_md_blur_commit",
-      "probe_char_p0_fence_hr",
-      "probe_bridge_input",
-      "probe_canvas_focus",
-      "probe_run_host",
-      "probe_slash_anchor",
-      "probe_undo_granularity",
-      "probe_drag_sort",
-      "probe_card_menu",
-      "probe_b_group",
-      "probe_seed_placeholder",
-      "probe_idb_split",
-      "probe_storage_mode",
-      "probe_sqlite_default",
-      "probe_state_resilience",
-      "probe_load_stock",
-      "probe_bridge_kill",
-      "probe_delete_undo",
-      "probe_recycle_bin",
-      "probe_dualwatch",
-      "probe_char_kill_restore",
-      "probe_import_merge_gate",
-      "probe_dualwrite_drift",
-      "probe_kill_inflight",
-      "probe_attach_queue",
-      "probe_slash_enter_webkit",
-      "probe_hybrid_render",
-      "probe_md_mix_chain"
-    ],
-    "nightly": [
-      "probe_a11y",
-      "probe_attach_stream",
-      "probe_attachment_failures",
-      "probe_attachment_open",
-      "probe_avatar_button",
-      "probe_backup_fresh",
-      "probe_batch3",
-      "probe_block_compat",
-      "probe_bottom_slot_stack",
-      "probe_card_face_align",
-      "probe_click_dead",
-      "probe_demo_backfill_import",
-      "probe_diag_ui",
-      "probe_drag_pickup",
-      "probe_editor_bg_seam",
-      "probe_empty_states",
-      "probe_ephemeral_banner",
-      "probe_export_fail_diag",
-      "probe_export_pdf_roundtrip",
-      "probe_export_sync",
-      "probe_gallery_add_bar",
-      "probe_gap_below",
-      "probe_gestures",
-      "probe_heading_caret",
-      "probe_icon_unify",
-      "probe_img_firstframe",
-      "probe_img_reserve",
-      "probe_inline_paint",
-      "probe_itc_fill",
-      "probe_launch_readability",
-      "probe_lift_surface",
-      "probe_lightbox_page",
-      "probe_list_cards",
-      "probe_long_url_typing",
-      "probe_longpress_feel",
-      "probe_md_chain_edit_render",
-      "probe_md_compose_hold",
-      "probe_md_style_fusion",
-      "probe_md_todo_toggle",
-      "probe_mdchain_insert",
-      "probe_menu_attach",
-      "probe_multiselect",
-      "probe_multiselect_selection",
-      "probe_music_capsule",
-      "probe_music_cover",
-      "probe_occupied_readonly",
-      "probe_page_transitions",
-      "probe_pdf_preview_fit",
-      "probe_pin_guide",
-      "probe_recycle_autopurge",
-      "probe_recycle_card",
-      "probe_rescue",
-      "probe_root_dim",
-      "probe_search_cache",
-      "probe_search_hits",
-      "probe_secondary_text_aa",
-      "probe_shortcuts",
-      "probe_slash_e2e",
-      "probe_slash_multidevice",
-      "probe_slash_ui_styles",
-      "probe_splash_replica",
-      "probe_sw_update",
-      "probe_swipe_mouse",
-      "probe_tag_derive",
-      "probe_tap_targets",
-      "probe_title_dock",
-      "probe_title_geom",
-      "probe_toast_dedup",
-      "probe_twocol_flow_span",
-      "probe_undo_toast_safearea",
-      "probe_weather",
-      "probe_web_bigscreen_chrome",
-      "smoke-rustweb",
-      "smoke-rustweb-export",
-      "smoke-rustweb-i18n",
-      "smoke-rustweb-list",
-      "smoke-rustweb-misc",
-      "smoke-rustweb-settings",
-      "smoke-rustweb-tails",
-      "smoke-rustweb-visual",
-      "smoke-rustweb-wiki"
-    ],
-    "baseline": [
-      "probe_char_md_transitions",
-      "probe_char_selection_span",
-      "probe_char_slash_items",
-      "probe_occupied_snapshot_export"
-    ],
-    "ondemand": [
-      "boot_probe",
-      "probe_char_card_guard",
-      "probe_diag_decision_coverage",
-      "probe_inline_geometry",
-      "probe_safearea",
-      "probe_scroll_perf",
-      "probe_splash_anim_webkit",
-      "probe_splash_swupdate"
-    ]
-  },
-  "retired_20261207": [
-    "probe_svg_blob",
-    "probe_diag_capsule",
-    "probe_glass_blur",
-    "probe_splash_pacing",
-    "probe_card_edit_swap",
-    "probe_pages_settings",
-    "probe_live_b5_avatar",
-    "probe_live_b5_hashtag"
+ "version": 1,
+ "note": "波次2 W3/I3 双端共用探针清单（2026-12-07）：level=L1核心/L2集成/L3边缘；tier=deploy部署必跑/nightly夜间全量/baseline特征基线(条件入闸)/ondemand按需；live=false 为自服务探针，--live 时 SKIP-LIVE 明示不假报。lock_contract=behavior行为锁/structure结构锁/diag日志锁（G13，结构/日志探针不计入行为覆盖账）；ios_scenes=iOS 64 行为景打标（ios_tier=release-e2e/nightly/ondemand，真机桥跑）。消费方：tests/run_all_tests.sh、scripts/verify_live.py（线C）、run_ios_scenarios。",
+ "tiers": {
+  "deploy": [
+   "smoke-rustweb-w2",
+   "smoke-rustweb-w3",
+   "smoke-rustweb-blocks",
+   "smoke-rustweb-highlight",
+   "smoke-rustweb-editor2",
+   "smoke-rustweb-gaps",
+   "probe_md_bistate",
+   "probe_md_blur_commit",
+   "probe_char_p0_fence_hr",
+   "probe_bridge_input",
+   "probe_canvas_focus",
+   "probe_run_host",
+   "probe_slash_anchor",
+   "probe_undo_granularity",
+   "probe_drag_sort",
+   "probe_card_menu",
+   "probe_b_group",
+   "probe_seed_placeholder",
+   "probe_idb_split",
+   "probe_storage_mode",
+   "probe_sqlite_default",
+   "probe_state_resilience",
+   "probe_load_stock",
+   "probe_bridge_kill",
+   "probe_delete_undo",
+   "probe_recycle_bin",
+   "probe_dualwatch",
+   "probe_char_kill_restore",
+   "probe_import_merge_gate",
+   "probe_dualwrite_drift",
+   "probe_kill_inflight",
+   "probe_attach_queue",
+   "probe_slash_enter_webkit",
+   "probe_hybrid_render",
+   "probe_md_mix_chain"
   ],
-  "merged_20261207": {
-    "probe_drag_handle": "probe_drag_pickup",
-    "probe_banner_radius": "smoke-rustweb-visual",
-    "probe_ms_check_left": "probe_multiselect",
-    "probe_selected_highlight": "probe_multiselect",
-    "probe_splash_frames": "probe_splash_replica",
-    "probe_editor_toprow_safearea": "probe_safearea",
-    "probe_float_safearea": "probe_safearea",
-    "probe_rescue_safearea": "probe_safearea"
-  },
-  "probes": [
-    {
-      "name": "boot_probe",
-      "file": "tests/boot_probe.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "diag"
-    },
-    {
-      "name": "probe_a11y",
-      "file": "tests/probe_a11y.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_attachment_open",
-      "file": "tests/probe_attachment_open.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_avatar_button",
-      "file": "tests/probe_avatar_button.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_b_group",
-      "file": "tests/probe_b_group.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_backup_fresh",
-      "file": "tests/probe_backup_fresh.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": "backup",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_batch3",
-      "file": "tests/probe_batch3.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_block_compat",
-      "file": "tests/probe_block_compat.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_bottom_slot_stack",
-      "file": "tests/probe_bottom_slot_stack.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_bridge_input",
-      "file": "tests/probe_bridge_input.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "editor-input",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_bridge_kill",
-      "file": "tests/probe_bridge_kill.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_canvas_focus",
-      "file": "tests/probe_canvas_focus.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "editor-input",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_card_face_align",
-      "file": "tests/probe_card_face_align.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_card_menu",
-      "file": "tests/probe_card_menu.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_card_guard",
-      "file": "tests/probe_char_card_guard.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_kill_restore",
-      "file": "tests/probe_char_kill_restore.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_md_transitions",
-      "file": "tests/probe_char_md_transitions.mjs",
-      "level": "L1",
-      "tier": "baseline",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_p0_fence_hr",
-      "file": "tests/probe_char_p0_fence_hr.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_selection_span",
-      "file": "tests/probe_char_selection_span.mjs",
-      "level": "L1",
-      "tier": "baseline",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_char_slash_items",
-      "file": "tests/probe_char_slash_items.mjs",
-      "level": "L1",
-      "tier": "baseline",
-      "live": true,
-      "ios_slice": "slash",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_click_dead",
-      "file": "tests/probe_click_dead.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_delete_undo",
-      "file": "tests/probe_delete_undo.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_demo_backfill_import",
-      "file": "tests/probe_demo_backfill_import.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_diag_decision_coverage",
-      "file": "tests/probe_diag_decision_coverage.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "diag"
-    },
-    {
-      "name": "probe_diag_ui",
-      "file": "tests/probe_diag_ui.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "diag"
-    },
-    {
-      "name": "probe_drag_pickup",
-      "file": "tests/probe_drag_pickup.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_drag_sort",
-      "file": "tests/probe_drag_sort.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_dualwatch",
-      "file": "tests/probe_dualwatch.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "diag"
-    },
-    {
-      "name": "probe_editor_bg_seam",
-      "file": "tests/probe_editor_bg_seam.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_empty_states",
-      "file": "tests/probe_empty_states.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_ephemeral_banner",
-      "file": "tests/probe_ephemeral_banner.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_export_fail_diag",
-      "file": "tests/probe_export_fail_diag.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "diag"
-    },
-    {
-      "name": "probe_export_pdf_roundtrip",
-      "file": "tests/probe_export_pdf_roundtrip.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_export_sync",
-      "file": "tests/probe_export_sync.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_gallery_add_bar",
-      "file": "tests/probe_gallery_add_bar.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_gap_below",
-      "file": "tests/probe_gap_below.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_gestures",
-      "file": "tests/probe_gestures.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_icon_unify",
-      "file": "tests/probe_icon_unify.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_idb_split",
-      "file": "tests/probe_idb_split.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": "persist",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_img_firstframe",
-      "file": "tests/probe_img_firstframe.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_img_reserve",
-      "file": "tests/probe_img_reserve.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_inline_geometry",
-      "file": "tests/probe_inline_geometry.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_inline_paint",
-      "file": "tests/probe_inline_paint.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_itc_fill",
-      "file": "tests/probe_itc_fill.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_launch_readability",
-      "file": "tests/probe_launch_readability.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_lift_surface",
-      "file": "tests/probe_lift_surface.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_lightbox_page",
-      "file": "tests/probe_lightbox_page.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_list_cards",
-      "file": "tests/probe_list_cards.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_load_stock",
-      "file": "tests/probe_load_stock.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_longpress_feel",
-      "file": "tests/probe_longpress_feel.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_long_url_typing",
-      "file": "tests/probe_long_url_typing.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": "slash",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_bistate",
-      "file": "tests/probe_md_bistate.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_blur_commit",
-      "file": "tests/probe_md_blur_commit.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_chain_edit_render",
-      "file": "tests/probe_md_chain_edit_render.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_todo_toggle",
-      "file": "tests/probe_md_todo_toggle.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_menu_attach",
-      "file": "tests/probe_menu_attach.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_multiselect",
-      "file": "tests/probe_multiselect.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_multiselect_selection",
-      "file": "tests/probe_multiselect_selection.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_music_capsule",
-      "file": "tests/probe_music_capsule.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_music_cover",
-      "file": "tests/probe_music_cover.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_occupied_snapshot_export",
-      "file": "tests/probe_occupied_snapshot_export.mjs",
-      "level": "L2",
-      "tier": "baseline",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_occupied_readonly",
-      "file": "tests/probe_occupied_readonly.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_page_transitions",
-      "file": "tests/probe_page_transitions.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_pin_guide",
-      "file": "tests/probe_pin_guide.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_recycle_autopurge",
-      "file": "tests/probe_recycle_autopurge.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_recycle_bin",
-      "file": "tests/probe_recycle_bin.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": "recycle",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_recycle_card",
-      "file": "tests/probe_recycle_card.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_rescue",
-      "file": "tests/probe_rescue.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_root_dim",
-      "file": "tests/probe_root_dim.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_run_host",
-      "file": "tests/probe_run_host.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "editor-input",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_safearea",
-      "file": "tests/probe_safearea.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_scroll_perf",
-      "file": "tests/probe_scroll_perf.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_search_cache",
-      "file": "tests/probe_search_cache.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_secondary_text_aa",
-      "file": "tests/probe_secondary_text_aa.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_seed_placeholder",
-      "file": "tests/probe_seed_placeholder.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_shortcuts",
-      "file": "tests/probe_shortcuts.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_slash_anchor",
-      "file": "tests/probe_slash_anchor.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "slash",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_splash_anim_webkit",
-      "file": "tests/probe_splash_anim_webkit.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_splash_replica",
-      "file": "tests/probe_splash_replica.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_splash_swupdate",
-      "file": "tests/probe_splash_swupdate.mjs",
-      "level": "L3",
-      "tier": "ondemand",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_state_resilience",
-      "file": "tests/probe_state_resilience.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_storage_mode",
-      "file": "tests/probe_storage_mode.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": "persist",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_sqlite_default",
-      "file": "tests/probe_sqlite_default.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": false,
-      "ios_slice": "persist",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_sw_update",
-      "file": "tests/probe_sw_update.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_swipe_mouse",
-      "file": "tests/probe_swipe_mouse.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_tag_derive",
-      "file": "tests/probe_tag_derive.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_tap_targets",
-      "file": "tests/probe_tap_targets.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_title_dock",
-      "file": "tests/probe_title_dock.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_title_geom",
-      "file": "tests/probe_title_geom.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_twocol_flow_span",
-      "file": "tests/probe_twocol_flow_span.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_undo_granularity",
-      "file": "tests/probe_undo_granularity.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_undo_toast_safearea",
-      "file": "tests/probe_undo_toast_safearea.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "probe_weather",
-      "file": "tests/probe_weather.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb",
-      "file": "tests/smoke-rustweb.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-blocks",
-      "file": "tests/smoke-rustweb-blocks.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-editor2",
-      "file": "tests/smoke-rustweb-editor2.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-export",
-      "file": "tests/smoke-rustweb-export.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-gaps",
-      "file": "tests/smoke-rustweb-gaps.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-highlight",
-      "file": "tests/smoke-rustweb-highlight.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-i18n",
-      "file": "tests/smoke-rustweb-i18n.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-list",
-      "file": "tests/smoke-rustweb-list.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-misc",
-      "file": "tests/smoke-rustweb-misc.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-settings",
-      "file": "tests/smoke-rustweb-settings.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-tails",
-      "file": "tests/smoke-rustweb-tails.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-visual",
-      "file": "tests/smoke-rustweb-visual.mjs",
-      "level": "L3",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "structure"
-    },
-    {
-      "name": "smoke-rustweb-w2",
-      "file": "tests/smoke-rustweb-w2.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-w3",
-      "file": "tests/smoke-rustweb-w3.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "smoke-rustweb-wiki",
-      "file": "tests/smoke-rustweb-wiki.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "smoke",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_import_merge_gate",
-      "file": "tests/probe_import_merge_gate.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_dualwrite_drift",
-      "file": "tests/probe_dualwrite_drift.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_kill_inflight",
-      "file": "tests/probe_kill_inflight.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_attach_queue",
-      "file": "tests/probe_attach_queue.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_hybrid_render",
-      "file": "tests/probe_hybrid_render.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_slash_enter_webkit",
-      "file": "tests/probe_slash_enter_webkit.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_search_hits",
-      "file": "tests/probe_search_hits.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_attachment_failures",
-      "file": "tests/probe_attachment_failures.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_toast_dedup",
-      "file": "tests/probe_toast_dedup.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_attach_stream",
-      "file": "tests/probe_attach_stream.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_mix_chain",
-      "file": "tests/probe_md_mix_chain.mjs",
-      "level": "L1",
-      "tier": "deploy",
-      "live": true,
-      "ios_slice": "md-bistate",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_mdchain_insert",
-      "file": "tests/probe_mdchain_insert.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_slash_ui_styles",
-      "file": "tests/probe_slash_ui_styles.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_slash_e2e",
-      "file": "tests/probe_slash_e2e.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": "slash",
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_slash_multidevice",
-      "file": "tests/probe_slash_multidevice.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": true,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_heading_caret",
-      "file": "tests/probe_heading_caret.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_pdf_preview_fit",
-      "file": "tests/probe_pdf_preview_fit.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_compose_hold",
-      "file": "tests/probe_md_compose_hold.mjs",
-      "level": "L1",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "probe_md_style_fusion",
-      "file": "tests/probe_md_style_fusion.mjs",
-      "level": "L2",
-      "tier": "nightly",
-      "live": false,
-      "ios_slice": null,
-      "contract": "probe",
-      "lock_contract": "behavior"
-    }
+  "nightly": [
+   "probe_a11y",
+   "probe_attachment_open",
+   "probe_avatar_button",
+   "probe_backup_fresh",
+   "probe_batch3",
+   "probe_block_compat",
+   "probe_bottom_slot_stack",
+   "probe_card_face_align",
+   "probe_click_dead",
+   "probe_demo_backfill_import",
+   "probe_diag_ui",
+   "probe_drag_pickup",
+   "probe_editor_bg_seam",
+   "probe_empty_states",
+   "probe_ephemeral_banner",
+   "probe_export_fail_diag",
+   "probe_export_pdf_roundtrip",
+   "probe_export_sync",
+   "probe_gallery_add_bar",
+   "probe_gap_below",
+   "probe_gestures",
+   "probe_icon_unify",
+   "probe_img_firstframe",
+   "probe_img_reserve",
+   "probe_inline_paint",
+   "probe_itc_fill",
+   "probe_launch_readability",
+   "probe_lift_surface",
+   "probe_lightbox_page",
+   "probe_list_cards",
+   "probe_longpress_feel",
+   "probe_long_url_typing",
+   "probe_md_todo_toggle",
+   "probe_md_chain_edit_render",
+   "probe_menu_attach",
+   "probe_multiselect",
+   "probe_multiselect_selection",
+   "probe_music_capsule",
+   "probe_music_cover",
+   "probe_occupied_readonly",
+   "probe_page_transitions",
+   "probe_pin_guide",
+   "probe_recycle_autopurge",
+   "probe_recycle_card",
+   "probe_rescue",
+   "probe_root_dim",
+   "probe_search_cache",
+   "probe_search_hits",
+   "probe_attachment_failures",
+   "probe_toast_dedup",
+   "probe_attach_stream",
+   "probe_secondary_text_aa",
+   "probe_shortcuts",
+   "probe_splash_replica",
+   "probe_sw_update",
+   "probe_swipe_mouse",
+   "probe_tag_derive",
+   "probe_tap_targets",
+   "probe_title_dock",
+   "probe_title_geom",
+   "probe_twocol_flow_span",
+   "probe_undo_toast_safearea",
+   "probe_weather",
+   "smoke-rustweb",
+   "smoke-rustweb-export",
+   "smoke-rustweb-i18n",
+   "smoke-rustweb-list",
+   "smoke-rustweb-misc",
+   "smoke-rustweb-settings",
+   "smoke-rustweb-tails",
+   "smoke-rustweb-visual",
+   "smoke-rustweb-wiki",
+   "probe_mdchain_insert",
+   "probe_slash_ui_styles",
+   "probe_heading_caret",
+   "probe_pdf_preview_fit",
+   "probe_slash_e2e",
+   "probe_slash_multidevice",
+   "probe_md_compose_hold",
+   "probe_md_style_fusion",
+   "probe_web_bigscreen_chrome"
   ],
-  "ios_scenes": [
-    {
-      "name": "title_capsule_reedit",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "title_capsule_reedit_compact",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "title_caret_assert",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "title_commit_escape",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "title_center_geometry",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "done_capsule_cycle",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "md_dual_state",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "md_dual_state_cycles",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "editor_session",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "attach_store",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "enter_split",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "math_render_roundtrip",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "math_capture_probe",
-      "kind": "uitest",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "block_type_matrix",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "undo_redo_roundtrip",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_block_seated_load",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "gallery_items_follow",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "gallery_add_append",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "drag_pickup_statemachine",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "drag_cross_column",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_search_cycle",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_surface_roundtrip",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_card_tags",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_card_tagonly",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_list_actions",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_row_delete_sync",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_page_open",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_page_open_cards",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_reentry_cache_direct",
-      "kind": "uitest",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_bigset_pin_direct",
-      "kind": "uitest",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "cover_bucket_direct",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "bg_transition_flash",
-      "kind": "uitest",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "bg_sheet_remove_refresh",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "bg_first_entry_flash",
-      "kind": "uitest",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "image_area_tap_matrix",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "card_edit_chrome_lifecycle",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "card_edit_chrome_gallery",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "avatar_longpress_gate",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "settings_surface_roundtrip",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "seed_placeholder_roundtrip",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "hashtag_pill_roundtrip",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "editor_body_tap_focus",
-      "kind": "uitest",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "media_content_convergence",
-      "kind": "uitest",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "attachment_gc_roundtrip",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "bg_apply_instant",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "cache_clear_drill",
-      "kind": "scenario",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "create_transition",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "delete_burst_roundtrip",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "delete_restore_roundtrip",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "drag_semantic_reorder",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "drag_trace_review",
-      "kind": "scenario",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "editor_selection_crossline",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "home_scroll_perf",
-      "kind": "scenario",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "language_roundtrip",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "multiselect_delete",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "multiselect_export",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "ops_command_drill",
-      "kind": "scenario",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "ops_convergence",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "persist_snapshot_isolation",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "recycle_bin_roundtrip",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "safe_mode_drill",
-      "kind": "scenario",
-      "level": "L3",
-      "ios_tier": "ondemand",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "snapshot_deleted_rows_restore",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "snapshot_pending_window_restore",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "snapshot_restore_drill",
-      "kind": "scenario",
-      "level": "L1",
-      "ios_tier": "release-e2e",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "weather_lang_roundtrip",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    },
-    {
-      "name": "weather_settings_flow",
-      "kind": "scenario",
-      "level": "L2",
-      "ios_tier": "nightly",
-      "lock_contract": "behavior"
-    }
+  "baseline": [
+   "probe_char_md_transitions",
+   "probe_char_selection_span",
+   "probe_char_slash_items",
+   "probe_occupied_snapshot_export"
+  ],
+  "ondemand": [
+   "boot_probe",
+   "probe_char_card_guard",
+   "probe_diag_decision_coverage",
+   "probe_inline_geometry",
+   "probe_safearea",
+   "probe_scroll_perf",
+   "probe_splash_anim_webkit",
+   "probe_splash_swupdate"
   ]
+ },
+ "retired_20261207": [
+  "probe_svg_blob",
+  "probe_diag_capsule",
+  "probe_glass_blur",
+  "probe_splash_pacing",
+  "probe_card_edit_swap",
+  "probe_pages_settings",
+  "probe_live_b5_avatar",
+  "probe_live_b5_hashtag"
+ ],
+ "merged_20261207": {
+  "probe_drag_handle": "probe_drag_pickup",
+  "probe_banner_radius": "smoke-rustweb-visual",
+  "probe_ms_check_left": "probe_multiselect",
+  "probe_selected_highlight": "probe_multiselect",
+  "probe_splash_frames": "probe_splash_replica",
+  "probe_editor_toprow_safearea": "probe_safearea",
+  "probe_float_safearea": "probe_safearea",
+  "probe_rescue_safearea": "probe_safearea"
+ },
+ "probes": [
+  {
+   "name": "boot_probe",
+   "file": "tests/boot_probe.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "diag"
+  },
+  {
+   "name": "probe_a11y",
+   "file": "tests/probe_a11y.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_attachment_open",
+   "file": "tests/probe_attachment_open.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_avatar_button",
+   "file": "tests/probe_avatar_button.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_b_group",
+   "file": "tests/probe_b_group.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_backup_fresh",
+   "file": "tests/probe_backup_fresh.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "backup",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_batch3",
+   "file": "tests/probe_batch3.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_block_compat",
+   "file": "tests/probe_block_compat.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_bottom_slot_stack",
+   "file": "tests/probe_bottom_slot_stack.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_bridge_input",
+   "file": "tests/probe_bridge_input.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "editor-input",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_bridge_kill",
+   "file": "tests/probe_bridge_kill.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_canvas_focus",
+   "file": "tests/probe_canvas_focus.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "editor-input",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_card_face_align",
+   "file": "tests/probe_card_face_align.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_card_menu",
+   "file": "tests/probe_card_menu.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_card_guard",
+   "file": "tests/probe_char_card_guard.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_kill_restore",
+   "file": "tests/probe_char_kill_restore.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_md_transitions",
+   "file": "tests/probe_char_md_transitions.mjs",
+   "level": "L1",
+   "tier": "baseline",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_p0_fence_hr",
+   "file": "tests/probe_char_p0_fence_hr.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_selection_span",
+   "file": "tests/probe_char_selection_span.mjs",
+   "level": "L1",
+   "tier": "baseline",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_char_slash_items",
+   "file": "tests/probe_char_slash_items.mjs",
+   "level": "L1",
+   "tier": "baseline",
+   "live": true,
+   "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_click_dead",
+   "file": "tests/probe_click_dead.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_delete_undo",
+   "file": "tests/probe_delete_undo.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_demo_backfill_import",
+   "file": "tests/probe_demo_backfill_import.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_diag_decision_coverage",
+   "file": "tests/probe_diag_decision_coverage.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "diag"
+  },
+  {
+   "name": "probe_diag_ui",
+   "file": "tests/probe_diag_ui.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "diag"
+  },
+  {
+   "name": "probe_drag_pickup",
+   "file": "tests/probe_drag_pickup.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_drag_sort",
+   "file": "tests/probe_drag_sort.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_dualwatch",
+   "file": "tests/probe_dualwatch.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "diag"
+  },
+  {
+   "name": "probe_editor_bg_seam",
+   "file": "tests/probe_editor_bg_seam.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_empty_states",
+   "file": "tests/probe_empty_states.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_ephemeral_banner",
+   "file": "tests/probe_ephemeral_banner.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_export_fail_diag",
+   "file": "tests/probe_export_fail_diag.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "diag"
+  },
+  {
+   "name": "probe_export_pdf_roundtrip",
+   "file": "tests/probe_export_pdf_roundtrip.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_export_sync",
+   "file": "tests/probe_export_sync.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_gallery_add_bar",
+   "file": "tests/probe_gallery_add_bar.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_gap_below",
+   "file": "tests/probe_gap_below.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_gestures",
+   "file": "tests/probe_gestures.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_icon_unify",
+   "file": "tests/probe_icon_unify.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_idb_split",
+   "file": "tests/probe_idb_split.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": "persist",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_img_firstframe",
+   "file": "tests/probe_img_firstframe.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_img_reserve",
+   "file": "tests/probe_img_reserve.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_inline_geometry",
+   "file": "tests/probe_inline_geometry.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_inline_paint",
+   "file": "tests/probe_inline_paint.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_itc_fill",
+   "file": "tests/probe_itc_fill.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_launch_readability",
+   "file": "tests/probe_launch_readability.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_lift_surface",
+   "file": "tests/probe_lift_surface.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_lightbox_page",
+   "file": "tests/probe_lightbox_page.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_list_cards",
+   "file": "tests/probe_list_cards.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_load_stock",
+   "file": "tests/probe_load_stock.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_longpress_feel",
+   "file": "tests/probe_longpress_feel.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_long_url_typing",
+   "file": "tests/probe_long_url_typing.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_bistate",
+   "file": "tests/probe_md_bistate.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_blur_commit",
+   "file": "tests/probe_md_blur_commit.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_chain_edit_render",
+   "file": "tests/probe_md_chain_edit_render.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_todo_toggle",
+   "file": "tests/probe_md_todo_toggle.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_menu_attach",
+   "file": "tests/probe_menu_attach.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_multiselect",
+   "file": "tests/probe_multiselect.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_multiselect_selection",
+   "file": "tests/probe_multiselect_selection.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_music_capsule",
+   "file": "tests/probe_music_capsule.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_music_cover",
+   "file": "tests/probe_music_cover.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_occupied_snapshot_export",
+   "file": "tests/probe_occupied_snapshot_export.mjs",
+   "level": "L2",
+   "tier": "baseline",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_occupied_readonly",
+   "file": "tests/probe_occupied_readonly.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_page_transitions",
+   "file": "tests/probe_page_transitions.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_pin_guide",
+   "file": "tests/probe_pin_guide.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_recycle_autopurge",
+   "file": "tests/probe_recycle_autopurge.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_recycle_bin",
+   "file": "tests/probe_recycle_bin.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": "recycle",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_recycle_card",
+   "file": "tests/probe_recycle_card.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_rescue",
+   "file": "tests/probe_rescue.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_root_dim",
+   "file": "tests/probe_root_dim.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_run_host",
+   "file": "tests/probe_run_host.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "editor-input",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_safearea",
+   "file": "tests/probe_safearea.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_scroll_perf",
+   "file": "tests/probe_scroll_perf.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_search_cache",
+   "file": "tests/probe_search_cache.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_secondary_text_aa",
+   "file": "tests/probe_secondary_text_aa.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_seed_placeholder",
+   "file": "tests/probe_seed_placeholder.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_shortcuts",
+   "file": "tests/probe_shortcuts.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_anchor",
+   "file": "tests/probe_slash_anchor.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_splash_anim_webkit",
+   "file": "tests/probe_splash_anim_webkit.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_splash_replica",
+   "file": "tests/probe_splash_replica.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_splash_swupdate",
+   "file": "tests/probe_splash_swupdate.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_state_resilience",
+   "file": "tests/probe_state_resilience.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_storage_mode",
+   "file": "tests/probe_storage_mode.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": "persist",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_sqlite_default",
+   "file": "tests/probe_sqlite_default.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": false,
+   "ios_slice": "persist",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_sw_update",
+   "file": "tests/probe_sw_update.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_swipe_mouse",
+   "file": "tests/probe_swipe_mouse.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_tag_derive",
+   "file": "tests/probe_tag_derive.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_tap_targets",
+   "file": "tests/probe_tap_targets.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_title_dock",
+   "file": "tests/probe_title_dock.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_title_geom",
+   "file": "tests/probe_title_geom.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_twocol_flow_span",
+   "file": "tests/probe_twocol_flow_span.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_undo_granularity",
+   "file": "tests/probe_undo_granularity.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_undo_toast_safearea",
+   "file": "tests/probe_undo_toast_safearea.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "probe_weather",
+   "file": "tests/probe_weather.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb",
+   "file": "tests/smoke-rustweb.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-blocks",
+   "file": "tests/smoke-rustweb-blocks.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-editor2",
+   "file": "tests/smoke-rustweb-editor2.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-export",
+   "file": "tests/smoke-rustweb-export.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-gaps",
+   "file": "tests/smoke-rustweb-gaps.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-highlight",
+   "file": "tests/smoke-rustweb-highlight.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-i18n",
+   "file": "tests/smoke-rustweb-i18n.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-list",
+   "file": "tests/smoke-rustweb-list.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-misc",
+   "file": "tests/smoke-rustweb-misc.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-settings",
+   "file": "tests/smoke-rustweb-settings.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-tails",
+   "file": "tests/smoke-rustweb-tails.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-visual",
+   "file": "tests/smoke-rustweb-visual.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "structure"
+  },
+  {
+   "name": "smoke-rustweb-w2",
+   "file": "tests/smoke-rustweb-w2.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-w3",
+   "file": "tests/smoke-rustweb-w3.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "smoke-rustweb-wiki",
+   "file": "tests/smoke-rustweb-wiki.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "smoke",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_import_merge_gate",
+   "file": "tests/probe_import_merge_gate.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_dualwrite_drift",
+   "file": "tests/probe_dualwrite_drift.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_kill_inflight",
+   "file": "tests/probe_kill_inflight.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_attach_queue",
+   "file": "tests/probe_attach_queue.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_hybrid_render",
+   "file": "tests/probe_hybrid_render.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_enter_webkit",
+   "file": "tests/probe_slash_enter_webkit.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_search_hits",
+   "file": "tests/probe_search_hits.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_attachment_failures",
+   "file": "tests/probe_attachment_failures.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_toast_dedup",
+   "file": "tests/probe_toast_dedup.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_attach_stream",
+   "file": "tests/probe_attach_stream.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_mix_chain",
+   "file": "tests/probe_md_mix_chain.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_mdchain_insert",
+   "file": "tests/probe_mdchain_insert.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_ui_styles",
+   "file": "tests/probe_slash_ui_styles.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_e2e",
+   "file": "tests/probe_slash_e2e.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_multidevice",
+   "file": "tests/probe_slash_multidevice.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_heading_caret",
+   "file": "tests/probe_heading_caret.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_pdf_preview_fit",
+   "file": "tests/probe_pdf_preview_fit.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_compose_hold",
+   "file": "tests/probe_md_compose_hold.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_style_fusion",
+   "file": "tests/probe_md_style_fusion.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+ ,
+  {
+   "name": "probe_web_bigscreen_chrome",
+   "file": "tests/probe_web_bigscreen_chrome.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  }
+ ],
+ "ios_scenes": [
+  {
+   "name": "title_capsule_reedit",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "title_capsule_reedit_compact",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "title_caret_assert",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "title_commit_escape",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "title_center_geometry",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "done_capsule_cycle",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "md_dual_state",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "md_dual_state_cycles",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "editor_session",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "attach_store",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "enter_split",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "math_render_roundtrip",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "math_capture_probe",
+   "kind": "uitest",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "block_type_matrix",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "undo_redo_roundtrip",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_block_seated_load",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "gallery_items_follow",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "gallery_add_append",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "drag_pickup_statemachine",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "drag_cross_column",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_search_cycle",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_surface_roundtrip",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_card_tags",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_card_tagonly",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_list_actions",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_row_delete_sync",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_page_open",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_page_open_cards",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_reentry_cache_direct",
+   "kind": "uitest",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_bigset_pin_direct",
+   "kind": "uitest",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "cover_bucket_direct",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "bg_transition_flash",
+   "kind": "uitest",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "bg_sheet_remove_refresh",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "bg_first_entry_flash",
+   "kind": "uitest",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "image_area_tap_matrix",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "card_edit_chrome_lifecycle",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "card_edit_chrome_gallery",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "avatar_longpress_gate",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "settings_surface_roundtrip",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "seed_placeholder_roundtrip",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "hashtag_pill_roundtrip",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "editor_body_tap_focus",
+   "kind": "uitest",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "media_content_convergence",
+   "kind": "uitest",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "attachment_gc_roundtrip",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "bg_apply_instant",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "cache_clear_drill",
+   "kind": "scenario",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "create_transition",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "delete_burst_roundtrip",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "delete_restore_roundtrip",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "drag_semantic_reorder",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "drag_trace_review",
+   "kind": "scenario",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "editor_selection_crossline",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "home_scroll_perf",
+   "kind": "scenario",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "language_roundtrip",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "multiselect_delete",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "multiselect_export",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "ops_command_drill",
+   "kind": "scenario",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "ops_convergence",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "persist_snapshot_isolation",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "recycle_bin_roundtrip",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "safe_mode_drill",
+   "kind": "scenario",
+   "level": "L3",
+   "ios_tier": "ondemand",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "snapshot_deleted_rows_restore",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "snapshot_pending_window_restore",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "snapshot_restore_drill",
+   "kind": "scenario",
+   "level": "L1",
+   "ios_tier": "release-e2e",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "weather_lang_roundtrip",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "weather_settings_flow",
+   "kind": "scenario",
+   "level": "L2",
+   "ios_tier": "nightly",
+   "lock_contract": "behavior"
+  }
+ ]
 }
