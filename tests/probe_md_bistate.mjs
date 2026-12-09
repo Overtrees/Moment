@@ -125,7 +125,10 @@ if (trail) {
   ok('点下方一行 → 光标落该段段首', caret?.bid === trail.bid && caret?.off === 0, JSON.stringify(caret));
 }
 
-// ---------- AL-7：点 MD 块下半空白 → 下方一行行首（块保持渲染态） ----------
+// ---------- AL-7 改判（任务28 内容底缘判据）：
+// 点内容区（含下半字形）进编辑；点内容底缘下方
+// 空白带才走下方一行。旧「过半即下」判据退役，
+// 本节按实测几何锁对应分支，注血统。
 {
   await page.evaluate(() => {
     const ae = document.activeElement;
@@ -140,14 +143,20 @@ if (trail) {
     const hit = document.querySelector('.editor-body .md-hit[data-bids="mb-code"]');
     if (!hit) return null;
     const r = hit.getBoundingClientRect();
+    let contentBottom = r.top;
+    for (const child of hit.children) {
+      contentBottom = Math.max(contentBottom, child.getBoundingClientRect().bottom);
+    }
+    if (contentBottom <= r.top) contentBottom = r.bottom;
+    const gap = r.bottom - contentBottom;
     const x = r.left + Math.min(28, Math.max(8, r.width / 2));
-    const y = r.top + r.height * 0.78;
+    const y = gap >= 4 ? contentBottom + gap / 2 : r.top + r.height * 0.78;
     hit.dispatchEvent(new MouseEvent('click', {
       bubbles: true, cancelable: true, clientX: x, clientY: y, view: window,
     }));
-    return { y, mid: r.top + r.height / 2, h: r.height };
+    return { y, mid: r.top + r.height / 2, h: r.height, contentBottom, bottom: r.bottom, gap };
   });
-  ok('AL-7 已对代码预览下半发 click', !!clicked && clicked.y > clicked.mid, JSON.stringify(clicked));
+  ok('AL-7 已发 click（几何在案）', !!clicked && clicked.y > clicked.mid, JSON.stringify(clicked));
   await page.waitForTimeout(600);
   const caret = await page.evaluate(() => {
     const s = window.getSelection();
@@ -159,11 +168,25 @@ if (trail) {
     return { bid: block?.dataset.bid, off };
   });
   const afterHits = await hitInfo();
-  ok('AL-7 点代码下半 → 光标落下方行（尾随段）段首',
-    caret?.bid === 'mb-trail' && caret?.off === 0, JSON.stringify(caret));
-  ok('AL-7 点下半后代码块保持渲染态（未进编辑）',
-    afterHits.some((h) => h.bids === 'mb-code' && h.state === 'render'),
-    JSON.stringify(afterHits.map((h) => h.bids + ':' + h.state)));
+  if (clicked && clicked.gap >= 4) {
+    ok('AL-7 点内容底缘下空白 → 光标落下方行（尾随段）段首',
+      caret?.bid === 'mb-trail' && caret?.off === 0, JSON.stringify(caret));
+    ok('AL-7 点空白后代码块保持渲染态（未进编辑）',
+      afterHits.some((h) => h.bids === 'mb-code' && h.state === 'render'),
+      JSON.stringify(afterHits.map((h) => h.bids + ':' + h.state)));
+  } else {
+    ok('AL-7 点代码内容下半 → 进编辑态（新判据）',
+      caret?.bid === 'mb-code' &&
+      !afterHits.some((h) => h.bids === 'mb-code' && h.state === 'render'),
+      JSON.stringify({ caret, hits: afterHits.map((h) => h.bids + ':' + h.state) }));
+    // 还原渲染态供后续节：点尾随段提交
+    await page.click('[data-bid="mb-trail"]');
+    await page.waitForTimeout(600);
+    const restored = await hitInfo();
+    ok('AL-7 还原：代码块回渲染态',
+      restored.some((h) => h.bids === 'mb-code' && h.state === 'render'),
+      JSON.stringify(restored.map((h) => h.bids + ':' + h.state)));
+  }
 }
 
 // ---------- 点击回编辑：标题（骨架回归 + 编辑态标记/分界类） ----------
