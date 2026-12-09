@@ -203,7 +203,14 @@ fi
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
 WASM_BUDGET=4587657
-WASM_BUDGET=4583432
+WASM_BUDGET=4592299
+# 2026-12-09 子页大屏批续更：分支构建实测
+# 4,589,299 B；基线（main e3333e0c 未改构建）
+# 实测 4,586,710 B 已超旧预算 4,583,432 B 共
+# 3,278 B（合流后漂移、非本线引入），本线增量
+# 2,589 B 归因 Diag 布局档位决策行 + 列宽令牌/
+# 同轴 CSS 入链；预算取实测 +3,000 B（合流时按
+# 合流构建实测续更）。
 # 2026-12-09 占用真值批合流续更：合流构建实测
 # 4,573,189 B，增量归因占用快照通道 occupied_
 # snapshot 入链（旧镜像只读组装删除部分抵扣）与同窗
@@ -986,7 +993,9 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 # 恰一处、图片页不得再自持左右归零（其 contain 公式
 # 顶距沿革（2026-11-28 二次裁定，docs/reports/
 # fix_web_frame_top_inset.md）：原裸值 126px 锁改判
-grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }' "$WEB/styles/panels.css" \
+# 2026-12-09 fix_subpages_bigscreen_web 改判：同规则增列宽限宽居中
+# （max-width var(--subpage-col) + margin-inline auto），内距口径逐值不变。
+grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--subpage-col); margin-inline: auto; }' "$WEB/styles/panels.css" \
   || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 35px + var(--chrome-fab)) / 横 var(--page-padding-x) / 底 40+安全区）"
 grep -q -- '--page-padding-x: 20px;' "$WEB/styles/tokens.css" || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
 [ "$(grep -rho 'env(safe-area-inset-top) + 35px + var(--chrome-fab)' "$WEB/styles" | wc -l)" -eq 1 ] || bad "styles 中顶距 calc(安全区 + 35px + chrome-fab) 声明须恰一处（.page-content 单点）"
@@ -5668,6 +5677,36 @@ if fail:
     print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
 PYEOF96
+[ $? -ne 0 ] && FAIL=1
+
+echo "§97 Web 子页大屏全面适配（fix_subpages_bigscreen_web）"
+python3 - <<'PYEOF97'
+import pathlib, sys
+root = pathlib.Path('.')
+tok = (root/'rust/apps/web/styles/tokens.css').read_text()
+pan = (root/'rust/apps/web/styles/panels.css').read_text()
+main = (root/'rust/apps/web/src/main.rs').read_text()
+rec = (root/'rust/apps/web/src/recycle.rs').read_text()
+fail=[]
+for n in ("--subpage-col: 100vw;","--subpage-col-wide: 100vw;",
+          "@media (min-width: 700px) { :root { --subpage-col: 720px; --subpage-col-wide: 880px; } }",
+          "@media (min-width: 1000px) { :root { --subpage-col: 800px; --subpage-col-wide: 1040px; } }"):
+    if n not in tok: fail.append(f"tokens 缺 {n}")
+for n in ("max-width: var(--subpage-col); margin-inline: auto;",
+          ".page-content-wide { max-width: var(--subpage-col-wide); }",
+          "body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-col)) / 2 + 36px), env(safe-area-inset-left)); }",
+          "width: var(--chrome-fab); height: var(--chrome-fab);"):
+    if n not in pan: fail.append(f"panels 缺 {n}")
+if main.count("page-content-wide") != 4: fail.append("main.rs 宽列类 != 4（图片/日志视窗进出场）")
+if rec.count("page-content-wide") != 2: fail.append("recycle.rs 宽列类 != 2")
+for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)"):
+    if n not in main: fail.append(f"main.rs 缺 {n}")
+if not (root/'tests/probe_subpages_bigscreen.mjs').exists():
+    fail.append("探针 tests/probe_subpages_bigscreen.mjs 缺失")
+if fail:
+    print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §97 Web 子页大屏：--subpage-col/wide 列宽令牌单点（720/800、880/1040）+ .page-content 限宽居中 + 页头同轴 + Diag 档位决策行")
+PYEOF97
 [ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then

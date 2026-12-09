@@ -614,9 +614,9 @@ pub(crate) fn RecycleBinView(
     }));
 
     let content_class = if closing {
-        "page-content page-slide-out"
+        "page-content page-slide-out page-content-wide"
     } else {
-        "page-content page-slide-in"
+        "page-content page-slide-in page-content-wide"
     };
 
     rsx! {

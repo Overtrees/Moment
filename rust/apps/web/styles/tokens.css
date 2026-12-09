@@ -243,6 +243,22 @@
      生，标题截断位数 10/14/18 由 title.rs 同谓词
      派生。键盘上方文本胶囊/选中工具栏 Web 无此面。 */
   --chrome-scale: 1;
+  /* 子页内容列宽单点（fix_subpages_bigscreen_web，
+     用户 2026-12-09 裁定子页全面适配）：设置族子页
+     （设置/语言/备份/手势/高级/诊断，含关于节）走
+     --subpage-col，列表/终端/图片语义的宽列页（回
+     收/日志视窗/图片）走 --subpage-col-wide；分档断
+     点与 --chrome-scale 同谓词宽（700/1000），列宽
+     只认窗宽不认窗高（横屏手机阅读宽同样收敛，
+     chrome 放大才需高 ≥560 守竖向空间）。窄档 =
+     100vw 满宽贴边、与手机框逐值相同（负对照）；
+     ≥700 列 720/宽列 880（折叠展开/平板），≥1000
+     列 800/宽列 1040 封顶（iPad/PC/超大屏不再拉
+     长行）。消费面单点：panels.css .page-content
+     限宽居中 + 页头钮/回收动作/诊断导出钮/toast
+     与列同轴派生，不逐页补丁。 */
+  --subpage-col: 100vw;
+  --subpage-col-wide: 100vw;
   --chrome-fab: calc(46px * var(--chrome-scale));
   --chrome-avatar: calc(72px * var(--chrome-scale));
   --chrome-capsule-h: calc(66px * var(--chrome-scale));
@@ -378,3 +394,7 @@
 /* 大屏档位（见 --chrome-scale 注）：与 iOS 同值。 */
 @media (min-width: 700px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }
 @media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }
+/* 子页列宽档位（见 --subpage-col 注）：断点同上、
+   只认窗宽。 */
+@media (min-width: 700px) { :root { --subpage-col: 720px; --subpage-col-wide: 880px; } }
+@media (min-width: 1000px) { :root { --subpage-col: 800px; --subpage-col-wide: 1040px; } }

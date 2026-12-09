@@ -177,7 +177,13 @@
    同口径，用户机（安全区 59）内容顶 140。原裸值
    126px 的间隙随安全区漂移（用户机仅 14）就此退役。
    量测全表见 docs/reports/fix_web_frame_top_inset.md。 */
-.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); }
+.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--subpage-col); margin-inline: auto; }
+/* 宽列子页（回收/日志视窗/图片，fix_subpages_
+   bigscreen_web）：语义为列表/终端/整图，列宽走
+   --subpage-col-wide 档（880/1040），其余内容框
+   口径与 .page-content 单点同源、只换限宽令牌。 */
+.page-content-wide { max-width: var(--subpage-col-wide); }
+}
 /* 图片页（2026-11-24 由浮层改独立页面）：根层 flex 列
    定高（页头 PageHead 为 fixed 浮动件、不占流内高
    度），内容区 flex:1 + min-height:0 撑满页头以下的
@@ -409,7 +415,7 @@
 .diag-log-page { background: var(--primary-bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .diag-log-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .diag-fill { flex: 1; max-height: none; }
-.diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: 3001; width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
+.diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: 3001; width: var(--chrome-fab); height: var(--chrome-fab); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
 .diag-export-btn:active { transform: scale(0.975); }
 
 /* 存储独占提示（阶段二多标签口径，SQLite 后端）：SAHPool
@@ -492,3 +498,19 @@
    页重载走正常可写加载。 */
 .storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); font-size: var(--font-13); cursor: pointer; }
 .storage-readonly-reload-btn:active { opacity: 0.75; }
+/* 子页固定铬面与内容列同轴（fix_subpages_bigscreen_
+   web）：≥700 档返回钮左缘 = 列左缘 + 36（列内距
+   20 + 16，与手机档钮距卡缘关系同构），不再贴视
+   口边与居中列脱轴；宽列页（回收/图片/日志视窗）
+   按宽列同式。作用域以 .page-content 在场为子页
+   判据（编辑页/首页无此面、其 fab 恒走
+   --editor-top-inset-left 不受影响）；回收多选胶囊/
+   底部动作对、日志导出钮、子页 toast 同轴派生。
+   窄档无此段、逐值回落手机框（负对照）。本段置文件尾：覆盖式不遮蔽各面基规则的安全区首匹配锁。 */
+@media (min-width: 700px) {
+    body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-col)) / 2 + 36px), env(safe-area-inset-left)); }
+    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-head-capsule { left: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-actions { padding-inline: calc((100vw - var(--subpage-col-wide)) / 2 + 36px); }
+    .diag-export-btn { right: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-right)); }
+    body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-right)); }

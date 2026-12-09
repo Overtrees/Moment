@@ -120,7 +120,8 @@
    "probe_slash_multidevice",
    "probe_md_compose_hold",
    "probe_md_style_fusion",
-   "probe_web_bigscreen_chrome"
+   "probe_web_bigscreen_chrome",
+   "probe_subpages_bigscreen"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1436,6 +1437,16 @@
    "level": "L2",
    "tier": "nightly",
    "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_subpages_bigscreen",
+   "file": "tests/probe_subpages_bigscreen.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": true,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
