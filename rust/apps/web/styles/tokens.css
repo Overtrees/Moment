@@ -15,7 +15,7 @@
      加深后 #68686d 压现行根底仅 4.28:1 已蚀至 AA 线下
      （box 像素采样同值互证）；再加深一档至 #626267——压
      根底 4.69:1（裕量 0.19，高于 U4 曾出货的 4.54 档）、
-     白卡 6.07、玻璃合成底 5.85、--code-bg 5.52，且与
+     白卡 6.07、玻璃合成底 5.85、代码面（现玻璃面+fill-subtle），且与
      --md-text-muted 及外壳启动层 §48 定值三方同值，全局
      浅色次级灰收敛单值；深色侧 #98989d 压根底 7.31 达标
      逐值不动。锁 verify_rustweb §49 + probe_secondary_
@@ -24,29 +24,48 @@
   --card-bg: #ffffff;
   --btn-bg: rgba(240, 240, 242, 0.7);
   --border-color: rgba(0, 0, 0, 0.05);
-  --code-bg: #f4f4f5;
 
   /* Markdown reading and interaction tokens */
   --md-font-body: 1rem;
   --md-line-height: 1.75;
-  --md-heading-h1: 1.75rem;
-  --md-heading-h2: 1.4375rem;
-  --md-heading-h3: 1.25rem;
+  /* 标题字阶（任务39 融合：与标题胶囊呼应下调
+     28/23/20 → 26/21/18，方案默认经裁定） */
+  --md-heading-h1: 1.625rem;
+  --md-heading-h2: 1.3125rem;
+  --md-heading-h3: 1.125rem;
   --md-heading-h4: 1.0625rem;
   --md-link-color: #005bbb;
   --md-focus-ring: #005bbb;
   --md-text-muted: #626267;
-  --md-quote-bg: rgba(0, 0, 0, 0.025);
-  --md-quote-border: rgba(0, 91, 187, 0.62);
+  /* MD 面令牌族（任务39 P0 融合）：MD 块面 = 内容卡
+     缩小同族——面底/描边/模糊与玻璃内容罩同值同源
+     （引用玻璃内容令牌、不另定色值），圆角块面 18
+     （用户裁定）/行内面 8/chip 999；代码面在玻璃面
+     上叠 fill-subtle 一档区分（不再实灰）；公式面为
+     玻璃面极淡档。iOS 侧 T.mdFace* 同值（并行线）。
+     旧 --md-quote-bg/--md-quote-border/--code-bg
+     随融合退役零残留。 */
+  --md-face-bg: var(--glass-content-bg);
+  --md-face-code-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)), var(--glass-content-bg);
+  --md-face-nested-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)), var(--glass-content-bg);
+  --md-face-math-bg: color-mix(in srgb, var(--glass-content-bg) 55%, transparent);
+  --md-face-border: var(--glass-content-border);
+  --md-face-filter: var(--glass-content-filter);
+  --md-face-radius: var(--radius-18);
+  --md-face-inline-radius: var(--radius-8);
+  --md-face-chip-radius: var(--radius-999);
+  --md-face-highlight-bg: rgba(255, 204, 0, 0.30);
+  --md-face-tag-bg: var(--fill-accent-10);
   --md-checkbox-border: #73737a;
   --md-checkbox-checked: #0066cc;
   --md-checkbox-check: #ffffff;
-  --md-callout-note-bg: rgba(0, 122, 255, 0.07);
-  --md-callout-warning-bg: rgba(255, 149, 0, 0.09);
-  --md-callout-tip-bg: rgba(52, 199, 89, 0.09);
-  --md-callout-important-bg: rgba(175, 82, 222, 0.08);
-  --md-callout-caution-bg: rgba(224, 67, 58, 0.07);
-  --md-callout-code-bg: rgba(0, 0, 0, 0.055);
+  /* callout 五色收敛语义色 8–10% 淡面（任务39：
+     去描边留面色差定界，不再填充+描边双定界） */
+  --md-callout-note-bg: rgba(0, 122, 255, 0.08);
+  --md-callout-warning-bg: rgba(255, 149, 0, 0.10);
+  --md-callout-tip-bg: rgba(52, 199, 89, 0.10);
+  --md-callout-important-bg: rgba(175, 82, 222, 0.09);
+  --md-callout-caution-bg: rgba(224, 67, 58, 0.08);
   --md-callout-note-icon: #005bbb;
   --md-callout-warning-icon: #ad5f00;
   --md-callout-tip-icon: #1c7a34;
@@ -121,7 +140,6 @@
   --fill-success-12: rgba(52, 199, 89, 0.12);
   --fill-success-24: rgba(52, 199, 89, 0.24);
   --fill-warning-12: rgba(255, 149, 0, 0.12);
-  --fill-highlight: rgba(255, 204, 0, 0.25);
   --fill-info: rgba(90, 200, 250, 0.15);
   --color-tip: #e88b00;
   --color-white-06: rgba(255, 255, 255, 0.06);
@@ -267,12 +285,10 @@
     --card-bg: #1c1c1e;
     --btn-bg: rgba(44, 44, 46, 0.7);
     --border-color: rgba(255, 255, 255, 0.1);
-    --code-bg: #2c2c2e;
     --md-link-color: #72b7ff;
     --md-focus-ring: #72b7ff;
     --md-text-muted: #b4b4b9;
-    --md-quote-bg: rgba(255, 255, 255, 0.045);
-    --md-quote-border: rgba(114, 183, 255, 0.72);
+    --md-face-highlight-bg: rgba(255, 204, 0, 0.35);
     --md-checkbox-border: #b5b5bb;
     --md-checkbox-checked: #0a84ff;
     --md-checkbox-check: #ffffff;
@@ -281,7 +297,6 @@
     --md-callout-tip-bg: rgba(48, 209, 88, 0.16);
     --md-callout-important-bg: rgba(191, 90, 242, 0.17);
     --md-callout-caution-bg: rgba(255, 69, 58, 0.16);
-    --md-callout-code-bg: rgba(255, 255, 255, 0.09);
     --md-callout-note-icon: #72b7ff;
     --md-callout-warning-icon: #ffbd66;
     --md-callout-tip-icon: #75e29a;
