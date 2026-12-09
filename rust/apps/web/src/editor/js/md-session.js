@@ -632,6 +632,40 @@
   // 的非空白 token（剥前导括号引号）以 http(s)://
   // 或 www. 开头时，该 '/' 是手打 URL 的一部分、不
   // 是命令触发；查询超过 30 字同样不触发。
+  // URL 抑制完备化（fix/long-url-typing，任务22 遗
+  // 留实证）：旧口径只认 token 起首的 scheme/www，
+  // 裸域名路径（example.com/very/long/…）与中文前
+  // 缀 scheme（链接：https://…，token 起首非
+  // scheme）漏判——面板随打字常开，Enter 执行过滤
+  // 命中的命令剥 token/转块（丢字），且每键双 rAF
+  // 焦点恢复把光标拽回陈旧偏移（重排，见下）。抑
+  // 制判据整替为「token 是 URL 形」：①内嵌 ://
+  // （任意 scheme、任意前缀，与 iOS 同口径）或半
+  // 截 https?:/{0,2}（打字中途单斜杠拍，第六合流
+  // verify_live D-1 竞态实证：单斜杠拍开面板、关
+  // 面消息与后续键入竞序致面板残留）；②链接
+  // 目标开界 ](（相对目标 a/b 同属）；③裸域名路
+  // 径：token 首个 '/' 前的尾随 host 段为多标签域
+  // 名（末标签纯字母 ≥2 或全标签纯数字=IPv4，可
+  // 带 :port）或单标签 host:port（localhost:8080
+  // 形）。v1.2/todo（末标签单数字）、a.b/c（末标
+  // 签单字母）不抑制、命令触发照常——判据锁行为
+  // 边界由 probe_long_url_typing 正负对照守。
+  function isUrlSlashToken(tok) {
+    if (tok.includes('://') || tok.includes('](')) return true;
+    if (/(?:^|[^\w-])(?:https?:\/{0,2}|www\.)/i.test(tok)) return true;
+    const firstSlash = tok.indexOf('/');
+    if (firstSlash <= 0) return false;
+    const m = tok.slice(0, firstSlash)
+      .match(/([A-Za-z0-9.-]+)(?::(\d+))?$/);
+    if (!m) return false;
+    const labels = m[1].split('.');
+    if (labels.some((s) => !s)) return false;
+    if (labels.length === 1) return !!m[2] && /[A-Za-z]/.test(m[1]);
+    const last = labels[labels.length - 1];
+    return (/^[A-Za-z]{2,}$/.test(last)
+      || labels.every((s) => /^\d+$/.test(s)));
+  }
   function slashDetect(el) {
     // 真实打字上下文恒清入口③的无令牌标记（防残留
     // 标记压掉真令牌的剥离）。
@@ -646,13 +680,12 @@
     const query = slashAt >= 0 ? before.slice(slashAt + 1) : null;
     let urlToken = false;
     if (slashAt >= 0) {
-      const tokMatch = before.slice(0, slashAt + 1).match(/\S+$/);
+      // token = 光标前非空白串全段（非只到当前斜
+      // 杠）：首斜杠前的 host 段与内嵌 scheme 都在
+      // 其中，判据见 isUrlSlashToken。
+      const tokMatch = before.match(/\S+$/);
       const tok = tokMatch ? tokMatch[0].replace(/^[([{<"'"‘]+/, '') : '';
-      // 半截 scheme（https:/ 单斜杠打字中途）同属
-      // URL token，全程不弹（第六合流 verify_live
-      // D-1 负载下竞态实证：单斜杠拍开面板、关面
-      // 消息与后续键入竞序致面板残留）。
-      urlToken = /^(?:https?:\/{0,2}|www\.)\S*$/i.test(tok);
+      urlToken = isUrlSlashToken(tok);
     }
     if (query !== null && !/\s/.test(query) && query.length <= 30 && !urlToken) {
       el.dataset.slashPos = String(slashAt);
@@ -665,12 +698,28 @@
       // 落到邻接 .run-host；后续过滤词打进错块、面板被关
       // （MB-C「编辑态内打 / 开菜单」失败根因）。双 rAF 等
       // 重渲落定后夺回令牌末光标。
+      // 陈旧恢复守卫（fix/long-url-typing 重排根
+      // 因）：旧守卫只认 activeElement===cur，游程
+      // 段的 activeElement 恒为 .run-host 宿主、守
+      // 卫永不命中——每键的双 rAF 恢复都在约两帧后
+      // 把光标拽回该键时刻的 keepOff，打字间隔小
+      // 于两帧时后续字插进已打文本中间（/heading1
+      // 快打成 /headn1gi、长 URL 段内重排实证）。恢
+      // 复只在光标确已离开本块时才成立：选区锚点
+      // 仍在本块 = 键入正落对位置，恢复即破坏，跳
+      // 过并记 Diag 决策行（同 bid 只报一次）。
       const keepBid = el.dataset.bid;
       const keepOff = slashAt + 1 + query.length;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const cur = root.querySelector('[data-bid="' + keepBid + '"]');
           if (!cur || document.activeElement === cur) return;
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount && sel.anchorNode
+              && cur.contains(sel.anchorNode)) {
+            mnNote('slash focus restore skipped caret-in-block bid=' + keepBid);
+            return;
+          }
           if (typeof window.__mnFocus === 'function') window.__mnFocus(keepBid, keepOff);
           else cur.focus();
         });
