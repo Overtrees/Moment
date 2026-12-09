@@ -30,6 +30,11 @@ struct MdBlockView: View {
     /// 容器/列表子层按兄弟子树计数推进），与
     /// 模型侧 toggleMdTaskItem 的源文本行序扫
     /// 描同序。
+    /// fit-content 收宽（任务21）：引用/callout
+    /// 预览面子块全程传播，面宽 = 文本最大右缘
+    /// + 内距（编辑面饰 RunDecor 同口径），交接
+    /// 零跳变；顶层段落不收（满宽排版不变）。
+    var fitWidth: Bool = false
     var taskBase: Int = 0
 
     /// 解析树子树内的任务项数（先序）：List
@@ -155,7 +160,7 @@ struct MdBlockView: View {
                         size: size, weight: .bold,
                         style: style),
                     block: block, library: library,
-                    editor: editor)
+                    editor: editor, fitWidth: fitWidth)
                 if level <= 1 && baseSize == 16 {
                     // H1 下边线（#47，同编辑标题口径）。
                     Rectangle()
@@ -168,7 +173,8 @@ struct MdBlockView: View {
             MdSegsView(segs: lv["segs"] as? [Any] ?? [],
                        base: Marks.dynFont(size: baseSize),
                        block: block, library: library,
-                       editor: editor)
+                       editor: editor,
+                       fitWidth: fitWidth)
         case "Code":
             // 代码块（P1 双端对齐 2026-12-07）：Web 口径
             // pre { overflow-x: auto; white-space: pre }
@@ -218,6 +224,7 @@ struct MdBlockView: View {
                                 library: library,
                                 baseSize: 14,
                                 editor: editor,
+                                fitWidth: true,
                                 taskBase: taskBase
                                     + (lv["blocks"]
                                         as? [Any] ?? [])
@@ -232,7 +239,6 @@ struct MdBlockView: View {
             .padding(.vertical, wideTop ? 9 : 10)
             .padding(.leading, wideTop ? 15 : 17)
             .padding(.trailing, wideTop ? 12 : 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background(T.quoteBg,
                         in: RoundedRectangle(
                             cornerRadius: Radius.quote))
@@ -417,7 +423,8 @@ struct MdBlockView: View {
                                 library: library,
                                 editor: editor,
                                 done: (item["checked"]
-                                    as? Bool) == true)
+                                    as? Bool) == true,
+                                fitWidth: fitWidth)
                             ForEach(Array(
                                 (item["sub"] as? [Any] ?? [])
                                     .enumerated()),
@@ -428,6 +435,7 @@ struct MdBlockView: View {
                                     library: library,
                                     baseSize: baseSize,
                                     editor: editor,
+                                    fitWidth: fitWidth,
                                     taskBase: itemOrdinal
                                         + (isTask ? 1 : 0)
                                         + (item["sub"]
@@ -733,7 +741,6 @@ struct MdCalloutView: View {
                         .font(FontFactory.font(size: f15, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if folding != nil {
-                        Spacer()
                         Image(systemName: Icons.chevronDown)
                             .font(FontFactory.font(size: f11, weight: .bold))
                             .foregroundStyle(
@@ -742,7 +749,6 @@ struct MdCalloutView: View {
                                 isOpen ? 180 : 0))
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -754,6 +760,7 @@ struct MdCalloutView: View {
                                 library: library,
                                 baseSize: 14,
                                 editor: editor,
+                                fitWidth: true,
                                 taskBase: taskBase
                                     + blocks.prefix(idx)
                                         .reduce(0) {
@@ -766,7 +773,6 @@ struct MdCalloutView: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(T.calloutBg(style),
                     in: RoundedRectangle(
                         cornerRadius: Radius.block))
@@ -913,3 +919,4 @@ struct MdPreviewView: View {
         })
     }
 }
+

@@ -505,6 +505,7 @@ struct MdTextGroupView: UIViewRepresentable {
     /// 与组公式区间表同序）；nil = 本组不挂
     /// 公式点按面。声明置于 onOpenURL 之后，
     /// 既有调用点（表头/表体不传此参）零影响。
+    var fitWidth: Bool = false // 任务21 预览面收宽
     var onMathTap: ((Int) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
@@ -614,6 +615,16 @@ struct MdTextGroupView: UIViewRepresentable {
                       uiView: UITextView,
                       context: Context) -> CGSize? {
         let w = proposal.width ?? .infinity
+        if fitWidth {
+            // 任务21：预览面收至最长行宽+内距。
+            let maxW = w.isFinite ? w
+                : UIScreen.main.bounds.width - 32
+            let rect = attr.boundingRect(
+                with: CGSize(width: maxW, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+            return CGSize(width: min(maxW, ceil(rect.width) + 1),
+                          height: ceil(rect.height))
+        }
         let fit = uiView.sizeThatFits(
             CGSize(width: w, height: .infinity))
         return CGSize(width: w.isFinite ? w : fit.width,
@@ -688,7 +699,6 @@ struct MdTextGroupView: UIViewRepresentable {
                 onMathTap(n)
             }
         }
-
         func attach(to tv: UITextView,
                     parent: MdTextGroupView) {
             self.parent = parent
@@ -716,7 +726,6 @@ struct MdTextGroupView: UIViewRepresentable {
                     }
                 }
         }
-
         func detach() {
             storeSink?.cancel()
             storeSink = nil
@@ -727,7 +736,6 @@ struct MdTextGroupView: UIViewRepresentable {
             mathTapRecognizer = nil
             textView = nil
         }
-
         // 链接点按全由 onOpenURL 闭包接管（wiki
         // 拦截语义在闭包内逐字保留），恒 false
         // 不让 UITextView 自行打开。
@@ -744,7 +752,6 @@ struct MdTextGroupView: UIViewRepresentable {
         }
     }
 }
-
 /// 行内段序列：文本段聚成组，Image 段独立成图、
 /// display 公式独立成块（纵排）。
 struct MdSegsView: View {
@@ -761,13 +768,13 @@ struct MdSegsView: View {
     /// 20261209）：已勾选文字删除线+muted，
     /// 与真型 todo applyDoneStyle 同单点。
     var done: Bool = false
+    var fitWidth: Bool = false // 任务21 收宽传播
     @Environment(\.wikiTap) private var wikiTap
     @Environment(\.openURL) private var openURL
     // 行内公式就绪交付已下沉承载（Coordinator
     // 直订 store，fix_math_display_link）——本
     // 视图不再观察 store，旧 @ObservedObject
     // 观察链退役删除。
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(groups.enumerated()),
@@ -826,7 +833,7 @@ struct MdSegsView: View {
                             }
                             MdRender.openLink(url, via: openURL)
                             return .handled
-                        },
+                        }, fitWidth: fitWidth,
                         onMathTap: editor != nil
                             && !taps.isEmpty
                             ? { n in
@@ -841,13 +848,12 @@ struct MdSegsView: View {
                                     tex: t.tex)
                             }
                             : nil)
-                        .frame(maxWidth: .infinity,
+                        .frame(maxWidth: fitWidth ? nil : .infinity,
                                alignment: .leading)
                 }
             }
         }
     }
-
     private struct Group {
         var segs: [Any] = []
         var image: String?
@@ -857,7 +863,6 @@ struct MdSegsView: View {
         /// 值、文本/图组不用。
         var mathStart: Int = 0
     }
-
     /// 组内行内公式区间表（公式源区间线）：与
     /// MdRender.runs 同序递归（Strong/Em/
     /// Underline 样式递归、Link 子段），收集
@@ -898,7 +903,6 @@ struct MdSegsView: View {
         }
         return out
     }
-
     /// 组串构建单点：构建后即记呈现构建行（见
     /// logBuildIfMath），body 与承载重建闭包同
     /// 经 MdRender.attributed、口径一致。
@@ -911,7 +915,6 @@ struct MdSegsView: View {
         logBuildIfMath(segs, attr: attr)
         return attr
     }
-
     /// 呈现构建记行（fix_math_display_link 永
     /// 久留痕）：含公式组每次构建记块 id、各
     /// Math 段 store 态（构建后 peek）、附件是
@@ -961,7 +964,6 @@ struct MdSegsView: View {
                 + "\(states.joined(separator: ","))] "
                 + "attach=\(n) bounds=\(bounds)")
     }
-
     private var groups: [Group] {
         var out: [Group] = []
         var cur = Group()
@@ -995,4 +997,3 @@ struct MdSegsView: View {
         return out
     }
 }
-

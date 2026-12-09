@@ -32,7 +32,7 @@
 .markdown-render ol, .editor-body ol { padding-left: 1.4em; margin: 0.3em 0; }
 .markdown-render li, .editor-body li { padding: 2px 0; }
 /* ===== Semantic Markdown callouts ===== */
-.markdown-render .callout { border-radius: var(--radius-12); padding: 12px 14px; margin: 0.65em 0; font-size: var(--font-14); line-height: 1.6; overflow-wrap: anywhere; border: 1px solid var(--border-color); }
+.markdown-render .callout { width: fit-content; max-width: 100%; border-radius: var(--radius-12); padding: 12px 14px; margin: 0.65em 0; font-size: var(--font-14); line-height: 1.6; overflow-wrap: anywhere; border: 1px solid var(--border-color); }
 .markdown-render .callout-note { background: var(--md-callout-note-bg); }
 .markdown-render .callout-warning { background: var(--md-callout-warning-bg); }
 .markdown-render .callout-tip { background: var(--md-callout-tip-bg); }
@@ -44,7 +44,7 @@
 .markdown-render .callout-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); letter-spacing: -0.1px; }
 .markdown-render .callout-body { font-size: var(--font-14); color: var(--text-main); line-height: 1.65; }
 .markdown-render .callout code { background: var(--md-callout-code-bg); padding: 1px 5px; border-radius: var(--radius-4); font-size: 0.9em; overflow-wrap: anywhere; }
-.markdown-render pre, .editor-body pre { box-sizing: border-box; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); }
+.markdown-render pre, .editor-body pre { box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); }
 .editor-body .img-text-card { box-sizing: border-box; width: 100%; max-width: 100%; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-card .itc-img-wrap { width: 100%; line-height: 0; max-height: 468px; overflow: hidden; }
 /* 接缝分割线（fix_card_zone_divider）：无图态（空占位/加载/
@@ -137,7 +137,7 @@
 .markdown-render h4, .editor-body h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); }
 .markdown-render > p, .editor-body > p { margin: 0 0 0.5em; }
 .markdown-render blockquote, .editor-body blockquote {
-    margin: 0.65em 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border);
+    width: fit-content; max-width: 100%; margin: 0.65em 0; padding: 10px 14px; border-left: 3px solid var(--md-quote-border);
     background: var(--md-quote-bg); border-radius: var(--radius-10);
     border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
     color: var(--md-text-muted); font-size: var(--font-14); line-height: 1.6;
@@ -297,6 +297,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 /* 编辑态块级 Markdown（包括 .md-preview.block 内部）复用阅读态语义层级。 */
 .editor-body .callout {
     box-sizing: border-box;
+    width: fit-content;
     max-width: 100%;
     min-width: 0;
     border-radius: var(--radius-12);
