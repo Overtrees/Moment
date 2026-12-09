@@ -241,6 +241,18 @@ pub(super) fn begin_export_open(
 /// 限保留篇间分页（逐篇起页、篇内块边界
 /// 分割）。旧 Safari（<18.2）忽略 @page
 /// size 时回落默认纸分页，为平台限制登记。
+/// 预览呈现面（2026-12-09 真机缺陷根治）：打印窗
+/// 在移动视口即预览标签页，shell 钉 816px 布局宽
+/// 不缩放致右溢裁切、胶囊/头像被切。布局恒按
+/// 816px 量高（@page 口径不变），呈现面以
+/// .mn-print-fit 包裹整文档 transform 等比缩放
+/// 至视口宽（桌面 s=1 不动），body 高随缩放收口
+/// 无横滚无大片空白；打印面 @media print 摘除
+/// 缩放与定位、body 高回 auto，输出仍 612pt
+/// 单长页。页眉屏面宽收回 shell 内容宽（原
+/// 100vw 在 816 布局内错位切胶囊），打印面
+/// 共享 CSS 本就 100% 不动。合并分段多 shell
+/// 同钉（旧实现只钉首个）。
 pub(crate) fn print_onepage_js(html_json: &str) -> String {
     format!(
         "const w = window.__mnPrintWin; \
@@ -251,15 +263,26 @@ pub(crate) fn print_onepage_js(html_json: &str) -> String {
            w.document.close(); \
            wrote = 1; \
            const d = w.document; \
-           const sh = d.querySelector('.moment-export-shell'); \
-           if (sh) {{ sh.style.width = '816px'; sh.style.maxWidth = 'none'; sh.style.margin = '0 auto'; sh.style.padding = '60.5px 76.5px'; }} \
+           Array.prototype.forEach.call(d.querySelectorAll('.moment-export-shell'), (sh) => {{ sh.style.width = '816px'; sh.style.maxWidth = 'none'; sh.style.margin = '0'; sh.style.padding = '60.5px 76.5px'; }}); \
+           const wrap = d.createElement('div'); \
+           wrap.className = 'mn-print-fit'; \
+           while (d.body.firstChild) wrap.appendChild(d.body.firstChild); \
+           d.body.appendChild(wrap); \
+           const pst = d.createElement('style'); \
+           pst.textContent = '@media screen{{html,body{{overflow-x:hidden}}.moment-export-header{{width:100%;margin:0 0 28px}}}}@media print{{.mn-print-fit{{transform:none!important;width:auto!important;left:auto!important;margin:0!important}}body{{height:auto!important}}}}'; \
+           d.head.appendChild(pst); \
+           wrap.style.cssText = 'width:816px;position:relative;left:50%;margin-left:-408px;transform-origin:top center;'; \
+           const fit = () => {{ const s = Math.min(1, w.innerWidth / 816); wrap.style.transform = 'scale(' + s + ')'; d.body.style.height = Math.ceil(wrap.offsetHeight * s) + 'px'; }}; \
+           fit(); \
+           w.addEventListener('resize', fit); \
            const imgs = Array.prototype.slice.call(d.images || []); \
            const imgP = Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))); \
            const fontP = (d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve(); \
            Promise.all([imgP, fontP]).then(() => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)))) \
              .then(() => setTimeout(() => {{ \
                if (w.closed) return; \
-               let h = Math.ceil(d.documentElement.scrollHeight) + 8; \
+               fit(); \
+               let h = Math.ceil(wrap.offsetHeight) + 8; \
                const maxH = 18666; \
                const split = h > maxH; \
                const pageH = Math.min(h, maxH); \

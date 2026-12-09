@@ -4413,6 +4413,9 @@ if "18666" not in exp or "@page{{size:" not in exp: bad("长页 @page 注入/上
 seg = exp.split("fn print_onepage_js",1)[1].split("pub(crate) fn export_char_count",1)[0] if "fn print_onepage_js" in exp else ""
 if "zoom" in seg: bad("超限等比缩小残留（改判块边界分割）")
 if "break-inside:avoid" not in seg or "Math.min(h, maxH)" not in seg: bad("超限封顶分片规则缺失")
+if "mn-print-fit" not in seg or "Math.min(1, w.innerWidth / 816)" not in seg: bad("预览等比缩放适配缺失（移动视口右溢裁切回归）")
+if "transform:none!important" not in seg or "height:auto!important" not in seg: bad("打印面摘除预览缩放缺失（612pt 口径漂移）")
+if "querySelectorAll('.moment-export-shell')" not in seg: bad("合并分段多 shell 未同钉 816")
 if lay.count("print_onepage_js") != 1 or lst.count("print_onepage_js") != 1: bad("单篇/多选打印消费方未全走单点")
 if "w.print()" in lay or "w.print()" in lst: bad("旧直打残留")
 if not fail: print("✓ §73b PDF 单长页：注入单点+上限18666px+超限块边界分割+双消费方")
