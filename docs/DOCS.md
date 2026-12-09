@@ -710,6 +710,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `inline_mix_eval_20261209.md` — 自适配块同行混排评估方案（任务 29，2026-12-09）
 - `ios27_features_20261209.md` — iOS 27 特性接入（任务37，2026-12-09）
 - `ios_multidevice_slash_20261209.md` — 任务22 iOS 路：斜杠项多设备动态适配验证与根治（2026-12-09）
+- `ipad_codeblock_verify_20261209.md` — 尾巴2：iPad 双栏代码块四行复验通过 + 返回钮观察项四态未复现（2026-12-09，截图同目录 ipad-codeblock-verify-20261209/）
 - `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `md_style_fusion_eval_20261209.md` — MD 渲染样式融合优化方案（任务38，评估待裁定）
 - `md_style_fusion_ios_20261209.md` — MD 样式融合 iOS 落地（任务39）
