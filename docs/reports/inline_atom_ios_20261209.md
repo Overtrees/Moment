@@ -75,10 +75,45 @@ calloutType?}`，零新字段）。已含任务 32 保真
   决策行，锚点登记 DiagCoverage。
 - **静态锁**：RD253-57 入 verify_ios [253]
   组（机制面+负对照：白名单恒两型）。
+- **core 合入与取材消费**（续跑批）：合入
+  feat/inline-atom-core（1e42e6ce）——MD 导出
+  原子扩展语法经 core export_md 自动生效；
+  摘要/标签取材切 FFI paragraphSourcesJson
+  单源（段首原子下钻、原子内标签可检，
+  flushedNode 当下真值，解析失败回退旧取
+  材），UniFFI 绑定重生成含新两函（纯增量
+  diff、checksum 96 双向一致）；无 id 原子
+  （MD 导入形）runsFrom 确定性补 id 防子编
+  辑串位；HTML 原子类名/data 属性对齐 core
+  （mn-atom-inline + data-moment-atom）。
+  静态锁 RD253-58。
 
 ## 验证
 
-（构建/模拟器/静态数字见提交回报回填本节。）
+- Revyl 模拟器（iPhone 18 Pro / iOS 27.0，
+  云构建 SIM BUILD OK 两轮）：段内 `/` 插
+  Quote 原子同行真面（引号标+玻璃面）、
+  `/call` 插 Callout 原子（Note 面折行）、
+  点按原子开子编辑面板、改文保存面更新、
+  返回首页卡片标签 chip 检出原子内
+  #atomtag（core 取材下钻实证）、摘要
+  Hello atom、重开双原子保真在位。截图
+  ~/workspace/your_files/atom-ios/04–14。
+- 点按定因修复：touchesEnded 面两轮实测
+  不达（识别器取消视图触摸），整替
+  UITapGestureRecognizer（cancels=false，
+  同公式点按先例）后点按开面板实证。
+- 静态：verify_ios_static RD253-1..58 绿
+  （1031 ✓；整档 STATIC FAIL 余红为分支
+  基点既有漂移——DuoRail 名单/计数 census
+  等，非本线文件；checksum/DB208 计数已
+  随 96 同步修复）。core 集成测
+  inline_atom_core 5/5。
+- 未在模拟器验：键盘退格整删原子（点按
+  选中整段、软键盘未起，退格无-op）、光
+  标方向键跨原子、导出 HTML/PDF/MD 实物、
+  深色外观、段首原子摘要（取材逻辑 core
+  单测覆盖+iOS 标签下钻实证）。
 
 ## 未验/遗留
 
