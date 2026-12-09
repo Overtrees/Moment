@@ -321,6 +321,37 @@ pub fn Inlines(nodes: Vec<Node>) -> Element {
     }
 }
 
+/// 行内原子面类名（只读面与编辑面 JS 装饰共用口径）：
+/// quote → mn-atom mn-atom-quote；callout → mn-atom
+/// mn-atom-callout mn-atom-callout-{variant}（变体白
+/// 名单外回落 note，与块级 callout 同口径）；其余
+/// typed 原子恒 mn-atom 基面。
+pub fn atom_face_class(node: &Node) -> String {
+    match node.node_type.as_deref() {
+        Some("quote") => "mn-atom mn-atom-quote".to_string(),
+        Some("callout") => {
+            let v = match node.callout_type.as_deref() {
+                Some(v @ ("note" | "warning" | "tip" | "important" | "caution")) => v,
+                _ => "note",
+            };
+            format!("mn-atom mn-atom-callout mn-atom-callout-{v}")
+        }
+        _ => "mn-atom".to_string(),
+    }
+}
+
+/// 段落是否含行内原子子节点（typed 非 link）：含原子
+/// 段恒为混排段、不是 MD 源码段——plain_text 拼出的
+/// 文本即使形似骨架也不得走 MD 预览/源码分类，否则
+/// 原子面被压平且段退出游程不可编辑。MD 分类消费方
+/// （渲染 para_kinds、只读预览、trail 判定）共用本门。
+pub fn has_inline_atom(node: &Node) -> bool {
+    node.children.as_deref().is_some_and(|kids| {
+        kids.iter()
+            .any(|k| matches!(k.node_type.as_deref(), Some(t) if t != "link"))
+    })
+}
+
 #[component]
 fn InlineNode(node: Node) -> Element {
     if node.node_type.as_deref() == Some("link") {
@@ -340,12 +371,16 @@ fn InlineNode(node: Node) -> Element {
     }
     // 不透明原子（旧端保真，任务32）：未知 typed
     // 行内节点只读面递归子内容压平显字（占位面
-    // 与编辑面 .mn-atom 同口径），不隐字。
+    // 与编辑面 .mn-atom 同口径），不隐字。行内原子
+    // 一期（引用+callout）按 type/calloutType 出面
+    // 类（MdFace 令牌，editor.css .mn-atom-*），与
+    // 编辑面 JS 装饰类名同口径；未知 typed 恒基面。
     if matches!(node.node_type.as_deref(), Some(t) if t != "link") {
         let kids = node.children.clone().unwrap_or_default();
         let own = node.text.clone().unwrap_or_default();
+        let cls = atom_face_class(&node);
         return rsx! {
-            span { class: "mn-atom", "{own}" Inlines { nodes: kids } }
+            span { class: "{cls}", "{own}" Inlines { nodes: kids } }
         };
     }
     let text = node.text.clone().unwrap_or_default();
@@ -906,7 +941,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
         "paragraph" => {
             // md 源段落（代码/列表/Callout）走预览渲染，与原版一致
             let plain = node.plain_text();
-            if md_classify(&plain).is_some() {
+            if !has_inline_atom(&node) && md_classify(&plain).is_some() {
                 rsx! { MdPreview { text: plain } }
             } else if kids.iter().all(|k| {
                 matches!(k.node_type.as_deref(), Some("text") | None)

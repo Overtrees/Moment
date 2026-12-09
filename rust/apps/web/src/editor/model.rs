@@ -160,6 +160,7 @@ pub(super) fn char_count(doc: &[Node]) -> usize {
 /// ensureTrailing 回调）。
 pub(super) fn is_list_para(node: &Node) -> bool {
     node.block_type() == Some("paragraph")
+        && !crate::blocks::has_inline_atom(node)
         && matches!(
             crate::blocks::md_classify(&node.plain_text()),
             Some(crate::blocks::MdKind::List { .. })
@@ -168,7 +169,7 @@ pub(super) fn is_list_para(node: &Node) -> bool {
 
 /// 渲染成块级 md 预览的段落（行内预览不算）。
 pub(super) fn is_block_preview_para(node: &Node) -> bool {
-    if node.block_type() != Some("paragraph") {
+    if node.block_type() != Some("paragraph") || crate::blocks::has_inline_atom(node) {
         return false;
     }
     let text = node.plain_text();

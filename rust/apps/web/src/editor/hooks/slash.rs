@@ -171,7 +171,7 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
+                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit, &mut dom_set) {
                         // MD 双态：非受控 mdsrc 换骨架须
                         // dom_set 回写（与 dispatch slashApply
                         // 同口径；仅 focus arm 不够，MB-C）。

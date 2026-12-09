@@ -620,6 +620,7 @@ pub fn Editor(
         .iter()
         .map(|n| {
             n.block_type() == Some("paragraph")
+                && !crate::blocks::has_inline_atom(n)
                 && crate::blocks::md_classify(&n.plain_text()).is_some()
         })
         .collect();

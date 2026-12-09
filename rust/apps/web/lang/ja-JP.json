@@ -170,6 +170,7 @@
   "editor.missing": "メモがありません",
   "editor.untitled": "無題",
   "editor.callout_seed": "ヒントの内容",
+  "editor.quote_seed": "引用テキスト",
   "editor.inline_seed": "テキスト",
   "editor.link_seed": "リンクテキスト",
   "editor.list_seed": "リスト項目",

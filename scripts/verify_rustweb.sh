@@ -5609,6 +5609,58 @@ if fail:
 print("✓ §94 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+# --- 96) 行内原子一期 Web 锁（core 路已占 §95，顺延）（引用+callout，2026-12-09
+# 用户批准、Web 止损门补跑过门 11/11 后开路）：段中
+# 斜杠插入原子混排（空段仍块级双态负对照在行为测）、
+# 原子面 MdFace 令牌、桥装饰/点选/子编辑、rangePoint
+# 原子边界钳、含原子段不走 MD 分类、导出面同步。
+# 行为侧 tests/probe_inline_atom_web.mjs 真浏览器全链
+# + ops/export 行为测；本节只锁机制在位与负对照面。
+echo "§96 行内原子一期 Web（feat/inline-atom-web）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path.cwd()
+def rd(p):
+    return (root / p).read_text(encoding="utf-8")
+fail = []
+checks = [
+    ("rust/apps/web/src/editor/ops.rs",
+     ("insert_inline_atom", "inline atom insert",
+      "inline_atom_insert_mixed_and_guards")),
+    ("rust/apps/web/src/editor/dispatch.rs",
+     ('"atomEdit"', "inline atom edit")),
+    ("rust/apps/web/src/blocks.rs",
+     ("atom_face_class", "has_inline_atom", "mn-atom-callout-")),
+    ("rust/apps/web/styles/editor.css",
+     (".mn-atom-quote", ".mn-atom-callout-warning",
+      "var(--md-callout-warning-bg)", ".mn-atom-editor")),
+    ("rust/apps/web/src/editor/js/apply.js",
+     ("decorateAtoms", "atomEdit", "mn-atom-editor")),
+    ("rust/apps/web/src/editor/js/selection.js",
+     ("span.mn-atom",)),
+    ("rust/apps/web/src/editor/export.rs",
+     ("inlines_to_html_atoms", "inline_atom_export_face",
+      ".mn-atom-callout-warning")),
+    ("rust/apps/web/lang/zh-CN.json",
+     ('"editor.quote_seed"',)),
+]
+for path, needles in checks:
+    src = rd(path)
+    for n in needles:
+        if n not in src:
+            fail.append(f"{path} 缺 {n}")
+# 负对照：代码/标题/表格一期不做——插入纯函数 act 集
+# 恒只 quote/callout（扩集须同批改判本节注血统）。
+ops = rd("rust/apps/web/src/editor/ops.rs")
+if 'matches!(act, "quote" | "callout")' not in ops:
+    fail.append("ops.rs 原子 act 集漂移（应恒 quote|callout）")
+if not (root / "tests/probe_inline_atom_web.mjs").exists():
+    fail.append("探针 tests/probe_inline_atom_web.mjs 缺失")
+if fail:
+    print("§96 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §96 行内原子一期 Web：段中插入混排+面令牌+桥装饰/点选/子编辑+光标钳+MD分类门+导出面+探针在位、act 集恒 quote/callout")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

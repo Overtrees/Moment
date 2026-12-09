@@ -170,6 +170,7 @@
   "editor.missing": "備忘不存在",
   "editor.untitled": "無標題",
   "editor.callout_seed": "提示內容",
+  "editor.quote_seed": "引用文字",
   "editor.inline_seed": "文字",
   "editor.link_seed": "連結文字",
   "editor.list_seed": "清單項",
