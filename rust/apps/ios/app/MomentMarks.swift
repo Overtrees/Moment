@@ -460,16 +460,27 @@ enum Marks {
             if let defId = r["footDef"] as? String {
                 attrs[footDefKey] = defId
             }
-            // 不透明原子占位（任务32）：原节点 JSON
-            // 随属性串往返，面底色示意整体（与 Web
-            // .mn-atom 同口径）。
+            // 原子占位（任务32保真 + 一期真面）：
+            // 原节点 JSON 随属性串往返（atomKey
+            // 回读单点）；quote/callout 升 attach-
+            // ment 真渲染面（InlineAtomFace 同
+            // MdFace，一格占位字承载、光标整格跨
+            // 越/删除整删），其余 typed 节点维持
+            // 纯文本占位+面底色降级显字。
+            var atomFace: InlineAtomFace.Render?
             if let atom = r["_atom"] as? [String: Any],
                let data = try? JSONSerialization.data(
                 withJSONObject: atom),
                let json = String(data: data,
                                  encoding: .utf8) {
                 attrs[atomKey] = json
-                attrs[.backgroundColor] = T.fillHoverUI
+                if BlockState.isInlineAtom(atom) {
+                    atomFace = InlineAtomFace.render(
+                        node: atom, baseFont: base)
+                } else {
+                    attrs[.backgroundColor]
+                        = T.fillHoverUI
+                }
             }
             // 行内公式（J1/E5，Web .math-inline）：快照
             // 就绪 → NSTextAttachment 随文排（bounds 以
@@ -504,6 +515,20 @@ enum Marks {
                         pointSize: base.pointSize * 0.85,
                         weight: .regular)
                 }
+            }
+            if let face = atomFace {
+                // attachment 面：一格占位字 + 面图
+                // （bounds 基线账见 InlineAtomFace
+                // descent 定义，首行基线对齐正文）。
+                let att = NSTextAttachment()
+                att.image = face.image
+                att.bounds = CGRect(
+                    x: 0, y: -face.descent,
+                    width: face.size.width,
+                    height: face.size.height)
+                attrs[.attachment] = att
+                attrs[.font] = base
+                text = BlockState.atomPlaceholder
             }
             let piece = NSMutableAttributedString(
                 string: text, attributes: attrs)
@@ -682,6 +707,11 @@ enum Marks {
         guard built.length > 0 else { return plain }
         var out = built.attributes(
             at: 0, effectiveRange: nil)
+        // 原子面不继承：采样字为原子占位时新字
+        // 不得带 attachment/atomKey（否则键入
+        // 每字复制一枚原子面）。
+        out.removeValue(forKey: .attachment)
+        out.removeValue(forKey: atomKey)
         out[.paragraphStyle] = ps
         return doneOverlay(out, block: block)
     }

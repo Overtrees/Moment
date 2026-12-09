@@ -732,3 +732,108 @@ extension EditorView {
     }
 
 }
+
+extension EditorView {
+    /// 行内原子子编辑面板（一期）：标题认原子
+    /// 型（引用/提示语言键同斜杠项）、callout
+    /// 变体 chip 行（五变体语言键单源）、正文
+    /// 多行编辑、取消/保存双钮与链接表单同规。
+    /// 草稿清空保存 = 整删原子（commit 单点语
+    /// 义，面板不另设删除钮）。
+    func atomEditPanel(maxH: CGFloat)
+        -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Lang.t(editor.atomEdit?.type
+                        == "callout"
+                        ? "slash.callout"
+                        : "slash.quote"))
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.textMain)
+            if editor.atomEdit?.type == "callout" {
+                HStack(spacing: 6) {
+                    ForEach(["note", "tip", "warning",
+                             "important", "caution"],
+                            id: \.self) { v in
+                        Button(Lang.t("callout.\(v)")) {
+                            editor.atomEdit?.variant = v
+                        }
+                        .font(FontFactory.font(
+                            size: f12, weight: .bold))
+                        .foregroundStyle(
+                            editor.atomEdit?.variant == v
+                            ? T.onAccent : T.textMain)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 32)
+                        .background(
+                            editor.atomEdit?.variant == v
+                            ? T.accent : T.fillHover,
+                            in: Capsule())
+                    }
+                }
+            }
+            TextEditor(text: Binding(
+                get: { editor.atomEdit?.draft ?? "" },
+                set: { editor.atomEdit?.draft = $0 }))
+                .font(FontFactory.font(
+                    size: f14, weight: .regular))
+                .frame(minHeight: 72)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(T.fillSubtle,
+                            in: RoundedRectangle(
+                                cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
+                .scrollContentBackground(.hidden)
+            HStack(spacing: 8) {
+                Spacer()
+                Button(Lang.t("action.cancel")) {
+                    editor.atomEdit = nil
+                    DiagLog.shared.log(.info,
+                        "EDIT atom edit cancel")
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 76, minHeight: 44)
+                .background(T.fillHover,
+                            in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(
+                        T.borderSoft, lineWidth: 1)
+                }
+                Button(Lang.t("action.save")) {
+                    editor.commitAtomEdit()
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.onAccent)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 76, minHeight: 44)
+                .background(T.accent, in: Capsule())
+            }
+        }
+        .padding(12)
+        .onGeometryChange(
+            for: CGFloat.self
+        ) { proxy in
+            proxy.size.height
+        } action: { newH in
+            if abs(newH - ui.slashPanelH) > 0.5 {
+                ui.slashPanelH = newH
+            }
+        }
+        }
+        .frame(height: min(
+            ui.slashPanelH > 0
+                ? ui.slashPanelH : 220, maxH))
+        .overlayCard()
+    }
+
+}

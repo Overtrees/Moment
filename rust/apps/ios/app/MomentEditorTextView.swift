@@ -121,8 +121,73 @@ final class EditorTextView: UITextView {
     override var editingInteractionConfiguration:
         UIEditingInteractionConfiguration { .none }
 
+    /// 复制展开（行内原子一期）：选区含原子占
+    /// 位字时剪贴板写展开纯文本（原子正文代占
+    /// 位、面图不入剪贴板）——否则系统复制把
+    /// attachment 图 + FFFC 带出，粘回本应用
+    /// 被图片分流成图片块、粘去他处留占位字。
+    /// 无原子选区走系统原生（富文本复制不变）。
+    override func copy(_ sender: Any?) {
+        let r = selectedRange
+        guard r.length > 0,
+              r.location + r.length
+                <= textStorage.length else {
+            super.copy(sender)
+            return
+        }
+        let sub = textStorage.attributedSubstring(
+            from: r)
+        guard sub.string.contains(
+            BlockState.atomPlaceholder) else {
+            super.copy(sender)
+            return
+        }
+        var out = ""
+        sub.enumerateAttribute(
+            Marks.atomKey,
+            in: NSRange(location: 0,
+                        length: sub.length)
+        ) { value, range, _ in
+            let piece = (sub.string as NSString)
+                .substring(with: range)
+            if let json = value as? String,
+               let data = json.data(using: .utf8),
+               let atom = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any] {
+                out += BlockState.atomPlainText(atom)
+            } else {
+                out += piece.replacingOccurrences(
+                    of: BlockState.atomPlaceholder,
+                    with: "")
+            }
+        }
+        UIPasteboard.general.string = out
+        DiagLog.shared.log(.info,
+            "EDIT atom copy expand len=\(out.count)")
+    }
+
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
+        // 占位字防线：剪贴板文本含 FFFC（原子面
+        // 剪切/他处复制）时摘占位字按纯文本粘
+        // 贴，不走图片分流、不把占位字落盘。
+        if let s = pb.string,
+           s.contains(BlockState.atomPlaceholder) {
+            let clean = s.replacingOccurrences(
+                of: BlockState.atomPlaceholder,
+                with: "")
+            if !clean.isEmpty,
+               let onPasteText, onPasteText(clean) {
+                return
+            }
+            if !clean.isEmpty {
+                insertText(clean)
+            }
+            DiagLog.shared.log(.info,
+                "EDIT atom paste strip len=\(clean.count)")
+            return
+        }
         if let onPasteImage, let img = pb.image,
            let data = img.pngData()
                ?? img.jpegData(compressionQuality: 0.9),
@@ -187,7 +252,109 @@ final class EditorTextView: UITextView {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
+        if let t = touches.first {
+            atomTapStart = (t.location(in: self),
+                            t.timestamp)
+        }
         super.touchesBegan(touches, with: event)
+    }
+
+    /// 原子点按记账（起点+时刻）：touchesEnded
+    /// 以位移/时长判单点（长按拾起/滚动拖动不
+    /// 误开子编辑）。
+    private var atomTapStart: (CGPoint, TimeInterval)?
+
+    /// 点按原子面进子编辑（行内原子一期）：命
+    /// 中判定走 TextKit 2 行片段（character-
+    /// Index + 字形边距核对点在原子格内），命
+    /// 中 quote/callout 原子即开面板；未命中恒
+    /// 原生落焦不变。坐标换算与段帧量测同式
+    /// （片段帧原点 + 容器内距 + 行 bounds）。
+    override func touchesEnded(_ touches: Set<UITouch>,
+                               with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        guard let start = atomTapStart,
+              let t = touches.first else { return }
+        atomTapStart = nil
+        let point = t.location(in: self)
+        guard hypot(point.x - start.0.x,
+                    point.y - start.0.y) < 10,
+              t.timestamp - start.1 < 0.4,
+              t.tapCount == 1,
+              let ed = navEditor,
+              ed.atomEdit == nil,
+              let lm = textLayoutManager
+        else { return }
+        let docStart = lm.documentRange.location
+        var hitIndex: Int? = nil
+        lm.enumerateTextLayoutFragments(
+            from: docStart, options: []
+        ) { frag in
+            let fs = lm.offset(
+                from: docStart,
+                to: frag.rangeInElement.location)
+            for line in frag.textLineFragments {
+                var r = line.typographicBounds
+                r.origin.x += frag.layoutFragmentFrame
+                    .origin.x + textContainerInset.left
+                r.origin.y += frag.layoutFragmentFrame
+                    .origin.y + textContainerInset.top
+                guard point.y >= r.minY - 4,
+                      point.y <= r.maxY + 4
+                else { continue }
+                let local = CGPoint(
+                    x: point.x - r.origin.x,
+                    y: point.y - r.origin.y)
+                let idx = line.characterIndex(
+                    for: local)
+                guard idx >= 0,
+                      idx < line.characterRange.length
+                else { continue }
+                // 点须落在该字字形横区间内（行尾
+                // 空白点按 characterIndex 钳到末
+                // 字，不误开）。
+                let x0 = line.locationForCharacter(
+                    at: idx).x
+                let x1 = idx + 1
+                    <= line.characterRange.length
+                    ? line.locationForCharacter(
+                        at: idx + 1).x
+                    : r.width
+                guard local.x >= x0 - 2,
+                      local.x <= x1 + 2
+                else { continue }
+                hitIndex = fs
+                    + line.characterRange.location
+                    + idx
+                return false
+            }
+            return hitIndex == nil
+        }
+        guard let hitIndex,
+              hitIndex < textStorage.length,
+              let json = textStorage.attribute(
+                Marks.atomKey, at: hitIndex,
+                effectiveRange: nil) as? String,
+              let data = json.data(using: .utf8),
+              let atom = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any],
+              BlockState.isInlineAtom(atom)
+        else { return }
+        let block: BlockState?
+        if let rc = runCoordinator {
+            block = rc.runMap.locate(hitIndex)?.block
+        } else if let bid = navBlockId {
+            block = ed.blocks.first {
+                $0.id == bid
+            } ?? ed.blocks.filter { $0.isList }
+                .flatMap { $0.itemStates }
+                .first { $0.id == bid }
+        } else {
+            block = nil
+        }
+        guard let block else { return }
+        ed.openAtomEdit(block: block, atom: atom)
     }
 
     override func pressesEnded(_ presses: Set<UIPress>,

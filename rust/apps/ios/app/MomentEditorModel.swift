@@ -727,7 +727,8 @@ final class EditorModel: ObservableObject {
     /// 块的纯文本（递归含列表项，与 Web plain_text 口径
     /// 一致，供估高折行）。
     static func plainText(of b: BlockState) -> String {
-        var s = b.text
+        // 展开面（原子占位字不入估高/纯文本账）。
+        var s = b.plainText
         for it in b.itemStates { s += plainText(of: it) }
         if let n = b.nestedList { s += plainText(of: n) }
         return s
@@ -868,6 +869,18 @@ final class EditorModel: ObservableObject {
         set { slashSession.anchorBlockId = newValue }
     }
     @Published var linkFormBlockId: String?
+    /// 行内原子子编辑会话（行内原子一期）：点
+    /// 按原子面开启、面板锚触发块（slashLayer
+    /// 同层），草稿/变体提交时按 atomId 写回
+    /// runs 原节点（commitAtomEdit 单点）。
+    struct AtomEditState {
+        var blockId: String
+        var atomId: String
+        var type: String
+        var variant: String
+        var draft: String
+    }
+    @Published var atomEdit: AtomEditState?
     /// 文本视图弱注册表（block.id → EditorTextView）：
     /// 方向键落焦须直接对目标视图 becomeFirstRes-
     /// ponder + 定选区（手势/按键内同步，不走 focus-

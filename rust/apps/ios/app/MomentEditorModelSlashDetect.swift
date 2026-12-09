@@ -2,7 +2,9 @@
 // [216] 体量锁拆分（fix_sz216_split_20261205）：斜杠触发
 // 跟随（updateSlash）/浏览入口/活选区现取/尾随空段自
 // MomentEditorModelSlash.swift 迁出，纯搬移、行为等价；
-// 命令执行本体（executeSlash/forgeMd/applyLink）留原文件。
+// 命令执行本体（executeSlash/forgeMd/applyLink）留原文件；
+// 行内原子插入/子编辑操作随体量锁 [216] 并入本文件
+// （原 Slash 文件 998 行无余量），runs 区间原语改 internal 跨文件共用。
 import Foundation
 import SwiftUI
 import UIKit
@@ -525,5 +527,241 @@ extension EditorModel {
         scheduleSave()
         return true
     }
-}
 
+    /// 行内原子落点判定：触发段为 paragraph/
+    /// todo/list-item（斜杠可弹集）且 token 外
+    /// 尚有非空白内容、或选区非空且未罩满整段
+    /// 非空白区——有同行伙伴才混排；空段/整段
+    /// 选区回块级 forge。坐标全字符口径（原子
+    /// 占位一格，text 与 runs 同账）。
+    func shouldInsertInlineAtom(
+        _ b: BlockState) -> Bool {
+        guard b.type == "paragraph"
+                || b.type == "todo"
+                || b.type == "list-item"
+        else { return false }
+        let cs = Array(b.text)
+        let ts = max(0, min(slashTokenStart,
+                            cs.count))
+        let te = max(ts, min(
+            slashTokenStart + slashTokenLen,
+            cs.count))
+        let rest = String(cs[..<ts])
+            + String(cs[te...])
+        let restTrimmed = rest.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        if slashSelLen > 0 {
+            // 选区罩满整段非空白区 = 整段转换
+            // 意图，走 forge；部分选区包原子。
+            let sel = String(cs[
+                max(0, min(slashSelStart, cs.count))
+                ..<max(0, min(
+                    slashSelStart + slashSelLen,
+                    cs.count))])
+            return sel.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+                != restTrimmed
+                || restTrimmed.isEmpty == false
+                    && sel.count < rest.count
+        }
+        return !restTrimmed.isEmpty
+    }
+
+    /// runs 字符区间纯文本展开（原子段展开正
+    /// 文、占位字不入）：选区包原子时选区内既
+    /// 有原子压平入新原子正文，不嵌套不丢字。
+    private func plainRunSubstring(
+        _ b: BlockState, start: Int, len: Int)
+        -> String {
+        var out = ""
+        var pos = 0
+        for r in b.runs {
+            let t = r["text"] as? String ?? ""
+            let rl = t.count
+            let segS = max(pos, start)
+            let segE = min(pos + rl, start + len)
+            if segS < segE {
+                if let a = r["_atom"]
+                    as? [String: Any] {
+                    out += BlockState.atomPlainText(a)
+                } else {
+                    out += String(t.dropFirst(
+                        segS - pos)
+                        .prefix(segE - segS))
+                }
+            }
+            pos += rl
+        }
+        return out
+    }
+
+    /// 行内原子斜杠插入：剥 token 后有选区则
+    /// 选区文本入原子正文、无选区落种子文；
+    /// 原子 run 一格占位入 runs/text 同账，落
+    /// 点在原子之后（续打普通文本不并入原子，
+    /// 改原子正文走点按子编辑面板）。
+    func applyInlineAtomSlash(
+        _ act: String, on b: BlockState,
+        via: String) {
+        removeRunRange(b, start: slashTokenStart,
+                       len: slashTokenLen)
+        var (s, l) = adjustedSel(
+            slashSelStart, slashSelLen,
+            tokenStart: slashTokenStart,
+            tokenLen: slashTokenLen)
+        (s, l) = trimmedSel(b, s, l)
+        let seedKey = act == "callout"
+            ? (SlashCmds.spec(act)?.seedKey
+               ?? "editor.callout_seed")
+            : "editor.inline_seed"
+        let body: String
+        let at: Int
+        if l > 0 {
+            body = plainRunSubstring(b, start: s,
+                                     len: l)
+            removeRunRange(b, start: s, len: l)
+            at = s
+        } else {
+            body = Lang.t(seedKey)
+            at = slashTokenStart
+        }
+        let node = BlockState.makeInlineAtom(
+            type: act, text: body)
+        insertRun(b, at: at,
+                  run: BlockState.inlineAtomRun(node))
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingCaretOffset = at + 1
+        pendingSelectionLength = 0
+        DiagLog.shared.log(.info,
+            "EDIT atom insert \(act) \(b.id) "
+            + "via=\(via) sel=\(l > 0 ? 1 : 0) "
+            + "atom=\(node["id"] as? String ?? "")")
+    }
+
+    /// 原子子编辑开启（点按原子面入口，视图层
+    /// 命中后调用）：草稿 = 原子正文、变体随
+    /// 节点；会话状态单点 atomEdit，面板锚触
+    /// 发块（slashLayer 同层呈现）。
+    func openAtomEdit(block: BlockState,
+                      atom: [String: Any]) {
+        guard BlockState.isInlineAtom(atom) else {
+            return
+        }
+        atomEdit = AtomEditState(
+            blockId: block.id,
+            atomId: atom["id"] as? String ?? "",
+            type: atom["type"] as? String ?? "quote",
+            variant: BlockState.atomVariant(atom),
+            draft: BlockState.atomPlainText(atom))
+        DiagLog.shared.log(.info,
+            "EDIT atom edit open \(block.id) "
+            + "type=\(atomEdit?.type ?? "") "
+            + "atom=\(atomEdit?.atomId ?? "")")
+    }
+
+    /// 原子子编辑提交：按 atomId 在触发块 runs
+    /// 内定位原子段（顶层块/列表项同查），正
+    /// 文/变体写回原节点（id/type 身份保、其
+    /// 余字段原样）；草稿清空 = 整删原子（与
+    /// 键盘整删同语义）。落点回原子之后。
+    func commitAtomEdit() {
+        guard let st = atomEdit else { return }
+        atomEdit = nil
+        var found: BlockState?
+        if let b = blocks.first(
+            where: { $0.id == st.blockId }) {
+            found = b
+        } else {
+            for l in blocks where l.isList {
+                if let it = l.itemStates.first(
+                    where: { $0.id == st.blockId }) {
+                    found = it
+                    break
+                }
+            }
+        }
+        guard let b = found else {
+            DiagLog.shared.log(.warn,
+                "EDIT atom edit commit miss "
+                + "\(st.blockId)")
+            return
+        }
+        var pos = 0
+        var hit: (index: Int, offset: Int)?
+        for (i, r) in b.runs.enumerated() {
+            let t = r["text"] as? String ?? ""
+            if let a = r["_atom"] as? [String: Any],
+               (a["id"] as? String ?? "") == st.atomId,
+               BlockState.isInlineAtom(a) {
+                hit = (i, pos)
+                break
+            }
+            pos += t.count
+        }
+        guard let hit else {
+            DiagLog.shared.log(.warn,
+                "EDIT atom edit commit noatom "
+                + "\(st.blockId) atom=\(st.atomId)")
+            return
+        }
+        pushHistory()
+        let draft = st.draft
+        if draft.trimmingCharacters(
+            in: .whitespacesAndNewlines).isEmpty {
+            removeRunRange(b, start: hit.offset,
+                           len: 1)
+            pendingCaretOffset = hit.offset
+            DiagLog.shared.log(.info,
+                "EDIT atom edit delete \(b.id) "
+                + "atom=\(st.atomId)")
+        } else {
+            var node = b.runs[hit.index]["_atom"]
+                as? [String: Any] ?? [:]
+            node["children"] = [["text": draft]]
+            node.removeValue(forKey: "text")
+            if st.type == "callout" {
+                node["calloutType"] = st.variant
+            }
+            b.runs[hit.index] =
+                BlockState.inlineAtomRun(node)
+            b.nodeVersion += 1
+            pendingCaretOffset = hit.offset + 1
+            DiagLog.shared.log(.info,
+                "EDIT atom edit commit \(b.id) "
+                + "type=\(st.type) "
+                + "variant=\(st.variant) "
+                + "len=\(draft.count)")
+        }
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: b.id,
+                   reason: "atom-edit")
+    }
+
+    /// 标题/Callout 回车（Web 口径）：不拆文本，整段保
+    /// 留、其后插空段落并落焦。
+    func headingEnter(_ block: BlockState) {
+        pushHistory()
+        let p = BlockState(node: [
+            "id": "b-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": "paragraph",
+            "children": [["text": ""]],
+        ])
+        if let i = blocks.firstIndex(
+            where: { $0 === block }) {
+            blocks.insert(p, at: i + 1)
+        } else {
+            blocks.append(p)
+        }
+        focusBlockId = p.id
+        focusCaretEnd = false
+        scheduleSave()
+        presentRun(anchorId: block.id,
+                   reason: "heading-enter")
+    }
+
+}

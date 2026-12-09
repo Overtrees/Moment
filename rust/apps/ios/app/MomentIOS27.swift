@@ -87,8 +87,10 @@ extension MemoItem {
     var systemPlainText: String {
         blocks.compactMap { b -> String? in
             if b.isText || b.isList {
-                let t = b.text.trimmingCharacters(
-                    in: .whitespacesAndNewlines)
+                // 展开面：原子占位字不入系统文本。
+                let t = b.plainText
+                    .trimmingCharacters(
+                        in: .whitespacesAndNewlines)
                 return t.isEmpty ? nil : t
             }
             return nil

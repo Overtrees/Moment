@@ -342,7 +342,8 @@ struct EditorView: View {
             EditorHeaderView(editor: editor, ui: ui,
                              scroll: editor.scrollState,
                              onBack: onClose)
-            if editor.slashBlockId != nil {
+            if editor.slashBlockId != nil
+                || editor.atomEdit != nil {
                 slashLayer
             }
             // MD 悬浮条（恢复 122 挂载形态、用户

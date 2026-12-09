@@ -259,6 +259,7 @@ enum DiagCoverage {
                       "EDIT exit list-item",
                       "EDIT md link",
                       "EDIT slash browse",
+                      "EDIT atom",
                       "EDIT hashtag",
                       "DRAG press",
                       "SCROLL open",

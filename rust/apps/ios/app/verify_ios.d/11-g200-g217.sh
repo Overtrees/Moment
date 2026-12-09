@@ -6933,6 +6933,39 @@ need("RD253-56 duo-rail-immersive",
      and "railHeaderOverlay" in rd("MomentEditorHeader.swift")
      and "railBody" in rd("MomentHomeHeader.swift")
      and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
+# RD253-57 行内原子一期 iOS（quote/callout 真面）：
+# 一格占位坐标账（atomPlaceholder 三面同账）+
+# attachment 面同 MdFace + 斜杠段内插入/整段
+# forge 分流 + 点按子编辑 + childrenFrom 占位
+# 还原 + HTML/PDF 原子面 + 复制展开/粘贴摘占
+# 位。负对照：标题/代码/表格不入白名单（is-
+# InlineAtom 恒 quote/callout 两型）、未知原
+# 子不透明占位保真面保留（RD253-51）。
+atomface253 = rd("MomentMdFace.swift")
+slash253 = rd("MomentEditorModelSlashDetect.swift")
+textview253 = rd("MomentEditorTextView.swift")
+pdf253 = rd("MomentExportPdf.swift")
+need("RD253-57 inline-atom-ios",
+     "atomPlaceholder" in libtypes253
+     and "isInlineAtom" in libtypes253
+     and 't == "quote" || t == "callout"'
+         in libtypes253
+     and "makeInlineAtom" in libtypes253
+     and "enum InlineAtomFace" in atomface253
+     and "mdFaceCalloutBgUI" in atomface253
+     and "NSTextAttachment" in marks253
+     and "InlineAtomFace.render" in marks253
+     and "shouldInsertInlineAtom" in slash253
+     and "applyInlineAtomSlash" in slash253
+     and "commitAtomEdit" in slash253
+     and "openAtomEdit" in textview253
+     and "EDIT atom copy expand" in textview253
+     and "mn-atom-quote" in expinlines253
+     and "mn-atom-callout" in expinlines253
+     and ".mn-atom{" in rd("MomentExportStyles.swift")
+     and "pdfAtomified" in pdf253
+     and "atomDelegate" in pdf253
+     and "EDIT atom" in rd("MomentDiagCoverage.swift"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6940,7 +6973,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..56 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..57 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
