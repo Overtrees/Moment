@@ -120,7 +120,8 @@
    "probe_slash_multidevice",
    "probe_md_compose_hold",
    "probe_md_style_fusion",
-   "probe_web_bigscreen_chrome"
+   "probe_web_bigscreen_chrome",
+   "probe_inline_atom_web"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1433,6 +1434,16 @@
   {
    "name": "probe_web_bigscreen_chrome",
    "file": "tests/probe_web_bigscreen_chrome.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_inline_atom_web",
+   "file": "tests/probe_inline_atom_web.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

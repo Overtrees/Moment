@@ -631,7 +631,7 @@ pub(super) fn handle_bridge_msg(
                 // 占位块替换，html 不再使用
                 op_insert_media_placeholder(&mut doc, bid, act == "gallery", &mut focus_req);
             } else if let Some((src, off)) =
-                op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit)
+                op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit, &mut dom_set)
             {
                 // MD 双态应用（甲线 §2.5）：源码编辑态块是
                 // 非受控 EditableDiv（use_hook 锁初始 HTML），
@@ -643,6 +643,58 @@ pub(super) fn handle_bridge_msg(
                 }
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
+        }
+        "atomEdit" => {
+            // 行内原子子编辑提交（双击原子面浮层，桥
+            // apply.js）：只换原子子文本，type/id/
+            // calloutType 身份全保；空文本 = 删原子
+            // （显式删除语义，与占位整删同口径）。
+            // 活 DOM 按 dom_set 回写涂装面、光标落
+            // 原子后（删时落原位）。
+            let atom_id = v.get("atomId").and_then(|x| x.as_str()).unwrap_or("");
+            let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("");
+            let mut d = doc.read().clone();
+            let mut applied = false;
+            if let Some(loc) = find_loc(&d, bid) {
+                let kids = node_at(&d, loc).children.clone().unwrap_or_default();
+                let mut caret = 0usize;
+                let mut out: Vec<Node> = Vec::new();
+                for k in &kids {
+                    let is_target = k.id.as_deref() == Some(atom_id)
+                        && matches!(k.node_type.as_deref(), Some("quote" | "callout"));
+                    if is_target {
+                        applied = true;
+                        if !text.is_empty() {
+                            let mut a = k.clone();
+                            a.children = Some(vec![text_node(text)]);
+                            caret += text.encode_utf16().count();
+                            out.push(a);
+                        }
+                    } else {
+                        if !applied {
+                            caret += k.plain_text().encode_utf16().count();
+                        }
+                        out.push(k.clone());
+                    }
+                }
+                if applied {
+                    let html = inlines_to_editor_html_painted(&out);
+                    node_at_mut(&mut d, loc).children = Some(out);
+                    doc.set(d);
+                    dom_set.set(Some((bid.to_string(), html, caret)));
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                    diag::log(
+                        "EDIT",
+                        &format!("inline atom edit {bid} atom={atom_id} len={}", text.len()),
+                    );
+                }
+            }
+            if !applied {
+                diag::log_warn(
+                    "EDIT",
+                    &format!("inline atom edit discarded: atom {atom_id} gone in {bid}"),
+                );
+            }
         }
         "mdText" => {
             // md 源编辑：整块文本就是源码，单文本节点落模型。

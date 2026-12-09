@@ -202,8 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4587657
-WASM_BUDGET=4583432
+WASM_BUDGET=4600425
+# 2026-12-09 行内原子一期 Web 路续更：分支构建实测
+# 4,597,425 B，增量归因原子插入/子编辑/面装饰桥 JS
+# 与导出面入链；预算取实测 +3,000 B，合流后按合流
+# 构建实测再续更。
 # 2026-12-09 占用真值批合流续更：合流构建实测
 # 4,573,189 B，增量归因占用快照通道 occupied_
 # snapshot 入链（旧镜像只读组装删除部分抵扣）与同窗
@@ -1970,11 +1973,11 @@ def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
-# editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 36},
+# editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 2}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 4}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -5666,14 +5669,14 @@ if main.count('memo("demo_mix"') != 1:
     fail.append("demo_mix 种子构造 != 1")
 if fail:
     print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
+print("✓ §96 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
 PYEOF96
 # --- 97) 行内原子一期 core（引用+callout）：模型
 # 白名单/MD 扩展语法往返/HTML 保真面/摘要标签下钻
 # 单源在 core::inline_atom，行为锁 tests/
 # inline_atom_core.rs + inline_atom 单测。负对照：
 # 代码/标题/表格不入白名单由行为测锁。
-echo "§97 行内原子一期 core（feat/inline-atom-core）"
+echo "§97 行内原子一期 core+Web（feat/inline-atom-core/web）"
 python3 - <<'PYEOF'
 import pathlib, sys
 root = pathlib.Path.cwd()
@@ -5694,15 +5697,41 @@ checks = [
       "html_export_atom_face_and_unknown_flattens")),
     ("rust/crates/ffi/src/lib.rs",
      ("inline_atom_md_line_children_json", "paragraph_sources_json")),
+    ("rust/apps/web/src/editor/ops.rs",
+     ("insert_inline_atom", "inline atom insert",
+      "inline_atom_insert_mixed_and_guards")),
+    ("rust/apps/web/src/editor/dispatch.rs",
+     ('"atomEdit"', "inline atom edit")),
+    ("rust/apps/web/src/blocks.rs",
+     ("atom_face_class", "has_inline_atom", "mn-atom-callout-")),
+    ("rust/apps/web/styles/editor.css",
+     (".mn-atom-quote", ".mn-atom-callout-warning",
+      "var(--md-callout-warning-bg)", ".mn-atom-editor")),
+    ("rust/apps/web/src/editor/js/apply.js",
+     ("decorateAtoms", "atomEdit", "mn-atom-editor")),
+    ("rust/apps/web/src/editor/js/selection.js",
+     ("span.mn-atom",)),
+    ("rust/apps/web/src/editor/export.rs",
+     ("inlines_to_html_atoms", "inline_atom_export_face",
+      ".mn-atom-callout-warning")),
+    ("rust/apps/web/lang/zh-CN.json",
+     ('"editor.quote_seed"',)),
 ]
 for path, needles in checks:
     src = rd(path)
     for n in needles:
         if n not in src:
             fail.append(f"{path} 缺 {n}")
+# 负对照：代码/标题/表格一期不做——插入纯函数 act 集
+# 恒只 quote/callout（扩集须同批改判本节注血统）。
+ops = rd("rust/apps/web/src/editor/ops.rs")
+if 'matches!(act, "quote" | "callout")' not in ops:
+    fail.append("ops.rs 原子 act 集漂移（应恒 quote|callout）")
+if not (root / "tests/probe_inline_atom_web.mjs").exists():
+    fail.append("探针 tests/probe_inline_atom_web.mjs 缺失")
 if fail:
-    print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §95 行内原子一期 core：白名单/扩展语法/HTML保真/下钻取材/FFI 双函在位")
+    print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §97 行内原子一期 core+Web：段中插入混排+面令牌+桥装饰/点选/子编辑+光标钳+MD分类门+导出面+探针在位、act 集恒 quote/callout")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"

@@ -359,11 +359,109 @@
     };
     attempt();
   };
+  // 行内原子面装饰（引用+callout 一期）：core 编辑对只
+  // 出 span.mn-atom + data-mn-atom 原节点 JSON（形状单
+  // 源在 core），面类名由本桥按 type/calloutType 派生
+  // ——与只读面 blocks::atom_face_class 同名同口径，
+  // CSS 在 editor.css .mn-atom-*（MdFace 令牌）。装饰
+  // 只加类、不动文本/属性，回收序列化不受影响。
+  function decorateAtoms(scope) {
+    (scope || root).querySelectorAll('span.mn-atom[data-mn-atom]').forEach((sp) => {
+      if (sp.dataset.mnAtomFace) return;
+      let node = null;
+      try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (e) { mnErr('atom-decorate', e); }
+      if (!node) { sp.dataset.mnAtomFace = 'base'; return; }
+      if (node.type === 'quote') sp.classList.add('mn-atom-quote');
+      else if (node.type === 'callout') {
+        const v = ['note', 'warning', 'tip', 'important', 'caution']
+          .includes(node.calloutType) ? node.calloutType : 'note';
+        sp.classList.add('mn-atom-callout', 'mn-atom-callout-' + v);
+      }
+      sp.dataset.mnAtomFace = node.type || 'base';
+    });
+  }
+  decorateAtoms(root);
+  const atomObserver = new MutationObserver(() => decorateAtoms(root));
+  atomObserver.observe(root, { childList: true, subtree: true });
+  bridgeDisposers.push(() => atomObserver.disconnect());
+  // 原子点选/子编辑：单击整选原子（一格语义，退格整
+  // 删、打字替换、方向键收拢均走原生选区）；双击开
+  // 子编辑浮层改子文本，提交经 atomEdit op 回 Rust
+  // 只换 children 文本、身份全保（空文本删原子）。
+  let atomEditorEl = null;
+  const closeAtomEditor = () => {
+    if (atomEditorEl) { atomEditorEl.remove(); atomEditorEl = null; }
+  };
+  bridgeDisposers.push(closeAtomEditor);
+  root.addEventListener('click', (e) => {
+    const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
+    if (!sp || !root.contains(sp)) return;
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNode(sp);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    mnNote('inline atom selected');
+  });
+  root.addEventListener('dblclick', (e) => {
+    const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
+    if (!sp || !root.contains(sp)) return;
+    const host = sp.closest('[data-bid]');
+    if (!host) return;
+    let node = null;
+    try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (err) { mnErr('atom-edit-parse', err); }
+    if (!node || (node.type !== 'quote' && node.type !== 'callout')) return;
+    e.preventDefault();
+    closeAtomEditor();
+    if (!node.id) {
+      node.id = 'atom' + Math.random().toString(36).slice(2, 10);
+      sp.setAttribute('data-mn-atom', JSON.stringify(node));
+    }
+    const ta = document.createElement('textarea');
+    ta.className = 'mn-atom-editor';
+    ta.value = sp.textContent;
+    ta.rows = Math.min(6, Math.max(1, ta.value.split('\n').length));
+    const rect = sp.getBoundingClientRect();
+    ta.style.left = Math.max(8, rect.left) + 'px';
+    ta.style.top = (rect.bottom + 6) + 'px';
+    ta.style.width = Math.min(420, Math.max(220, rect.width)) + 'px';
+    document.body.appendChild(ta);
+    atomEditorEl = ta;
+    ta.focus();
+    ta.select();
+    let done = false;
+    const commit = (save) => {
+      if (done) return;
+      done = true;
+      const text = ta.value;
+      closeAtomEditor();
+      if (save) {
+        dioxus.send(JSON.stringify({
+          op: 'atomEdit', id: host.dataset.bid, atomId: node.id, text,
+        }));
+      } else {
+        mnNote('inline atom edit cancelled');
+      }
+    };
+    ta.addEventListener('keydown', (ke) => {
+      ke.stopPropagation();
+      if (ke.key === 'Enter' && !ke.shiftKey && !ke.isComposing) {
+        ke.preventDefault();
+        commit(true);
+      } else if (ke.key === 'Escape') {
+        ke.preventDefault();
+        commit(false);
+      }
+    });
+    ta.addEventListener('blur', () => commit(true));
+    mnNote('inline atom edit open type=' + node.type);
+  });
   window.__mnSetHtml = (bid, html, offset) => {
     resetComposing('slash-apply-set-html', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return;
     el.innerHTML = html;
+    decorateAtoms(el);
     window.__mnFocus(bid, offset);
   };
   // 行内派生重涂（web-editor-text-run S1）：Rust 在同步
@@ -412,7 +510,7 @@
       return;
     }
     const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom')]
-      .map((e) => e.tagName + ':' + e.textContent).join('|');
+      .map((e) => e.tagName + ':' + e.textContent + ':' + (e.getAttribute('data-mn-atom') || '')).join('|');
     if (sig(tpl.content) === sig(el)) {
       mnNote('inline paint skip same bid=' + bid);
       return;
@@ -433,6 +531,7 @@
       }
     }
     el.innerHTML = html;
+    decorateAtoms(el);
     if (caret >= 0) window.__mnFocus(bid, caret, caretLen);
     mnNote('inline paint applied bid=' + bid);
   };

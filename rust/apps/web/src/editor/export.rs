@@ -687,7 +687,7 @@ pub(crate) async fn collect_export_files(
 /// 兜底面缺失、span 内联塌陷）。
 const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--border-color:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--fill-subtle:Canvas;--color-accent:LinkText;--md-face-bg:Canvas;--md-face-code-bg:Canvas;--md-face-nested-bg:Canvas;--md-face-math-bg:Canvas;--md-face-border:GrayText;--md-face-radius:18px;--md-face-inline-radius:8px;--md-face-chip-radius:999px;--md-face-highlight-bg:rgba(255,204,0,.30);--md-face-tag-bg:Canvas;--glass-label-accent:LinkText;--md-heading-h1:26px;--md-heading-h2:21px;--md-heading-h3:18px;--md-text-muted:GrayText;--md-checkbox-border:#73737a;--md-checkbox-checked:#0066cc;--md-checkbox-check:#ffffff;--font-family-base:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-family-mono:ui-monospace,Menlo,Consolas,monospace;--font-11:11px;--font-12:12px;--font-13:13px;--font-14:14px;--font-24:24px;--font-weight-normal:400;--font-weight-bold:700;--radius-10:10px;--radius-12:12px;--radius-14:14px;--radius-18:18px;--radius-22:22px;--radius-32:32px;--radius-6:6px;--radius-999:999px;--radius-circle:50%}
 @media(prefers-color-scheme:dark){:root{--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--border-color:GrayText;--fill-subtle:Canvas;--md-face-highlight-bg:rgba(255,204,0,.35);--md-checkbox-border:#b5b5bb;--md-checkbox-checked:#0a84ff}}
-*{box-sizing:border-box}html{background:var(--primary-bg);color:var(--text-main);font:16px/1.75 var(--font-family-base)}body{margin:0;background:var(--primary-bg);color:var(--text-main);overflow-wrap:anywhere}.editor-body{min-height:0}.editor-body p{margin:0 0 .5em}.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4{line-height:1.28;margin:1.1em 0 .35em}.editor-body h1{font-size:var(--md-heading-h1)}.editor-body h2{font-size:var(--md-heading-h2)}.editor-body h3{font-size:var(--md-heading-h3)}.editor-body blockquote{position:relative;width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px 12px 34px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-bg);font-size:15px}.editor-body blockquote::before{content:'\201C';position:absolute;left:13px;top:9px;color:var(--glass-label-accent);font-size:20px;font-weight:var(--font-weight-bold);line-height:1}.editor-body pre{position:relative;width:fit-content;max-width:100%;overflow:auto;padding:12px 14px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-code-bg)}.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body code{font-family:var(--font-family-mono);font-size:.88em;background:var(--fill-subtle);padding:.12em .4em;border-radius:var(--md-face-inline-radius)}.editor-body pre code{background:transparent;padding:0}.editor-body .callout{width:fit-content;max-width:100%;border-radius:var(--md-face-radius);padding:12px 14px;margin:.65em 0}.editor-body .callout-icon{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);border:.5px solid var(--md-face-border)}.editor-body table{display:block;width:max-content;max-width:100%;overflow-x:auto;border-collapse:separate;border-spacing:0;margin:.8em 0;border-radius:var(--md-face-radius);background:var(--md-face-bg);border:.5px solid var(--md-face-border)}.editor-body th{text-align:left;padding:9px 12px;font-size:13px;background:var(--fill-subtle)}.editor-body td{padding:9px 12px}.editor-body .math-block{width:fit-content;max-width:100%;margin:.75em auto;padding:12px 14px;text-align:center;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .moment-highlight{padding:1px 3px;border-radius:6px;background:var(--md-face-highlight-bg)}.editor-body .mn-tag-text{color:var(--glass-label-accent);background:var(--md-face-tag-bg);border-radius:var(--md-face-chip-radius);padding:1px 7px}.editor-body .img-text-card,.editor-body .img-text-row,.editor-body .link-card-block,.editor-body .link-card-err,.editor-body .attachment-file{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .itc-img-wrap img,.editor-body .lkc-cover img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover}.editor-body .itc-text{padding:12px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .img-text-row{display:flex;min-height:181px;max-height:196px}.editor-body .itr-img{flex:0 0 50%;overflow:hidden}.editor-body .itr-img img{width:100%;height:100%;object-fit:cover}.editor-body .itr-text{flex:1;overflow:hidden;padding:10px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .atomic[data-type="gallery"]{margin:8px 0}.editor-body .atomic[data-type="image"]{margin:8px 0}.editor-body .atomic.attachment img{max-width:100%;border-radius:var(--radius-22)}.editor-body .attachment-file{display:flex;align-items:center;gap:10px;padding:16px 20px}.editor-body .att-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .lkc-cover{width:100%;aspect-ratio:2.4/1;overflow:hidden}.editor-body .lkc-body{padding:10px 14px 12px}.editor-body .lkc-title{font-size:var(--font-14);font-weight:var(--font-weight-bold);line-height:1.4}.editor-body .lkc-subtitle,.editor-body .lkc-source{font-size:var(--font-12);color:var(--text-secondary)}.editor-body .todo-checkbox{accent-color:var(--color-accent)}img{max-width:100%}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"#;
+*{box-sizing:border-box}html{background:var(--primary-bg);color:var(--text-main);font:16px/1.75 var(--font-family-base)}body{margin:0;background:var(--primary-bg);color:var(--text-main);overflow-wrap:anywhere}.editor-body{min-height:0}.editor-body p{margin:0 0 .5em}.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4{line-height:1.28;margin:1.1em 0 .35em}.editor-body h1{font-size:var(--md-heading-h1)}.editor-body h2{font-size:var(--md-heading-h2)}.editor-body h3{font-size:var(--md-heading-h3)}.editor-body blockquote{position:relative;width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px 12px 34px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-bg);font-size:15px}.editor-body blockquote::before{content:'\201C';position:absolute;left:13px;top:9px;color:var(--glass-label-accent);font-size:20px;font-weight:var(--font-weight-bold);line-height:1}.editor-body pre{position:relative;width:fit-content;max-width:100%;overflow:auto;padding:12px 14px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-code-bg)}.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body code{font-family:var(--font-family-mono);font-size:.88em;background:var(--fill-subtle);padding:.12em .4em;border-radius:var(--md-face-inline-radius)}.editor-body pre code{background:transparent;padding:0}.editor-body .callout{width:fit-content;max-width:100%;border-radius:var(--md-face-radius);padding:12px 14px;margin:.65em 0}.editor-body .callout-icon{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);border:.5px solid var(--md-face-border)}.editor-body table{display:block;width:max-content;max-width:100%;overflow-x:auto;border-collapse:separate;border-spacing:0;margin:.8em 0;border-radius:var(--md-face-radius);background:var(--md-face-bg);border:.5px solid var(--md-face-border)}.editor-body th{text-align:left;padding:9px 12px;font-size:13px;background:var(--fill-subtle)}.editor-body td{padding:9px 12px}.editor-body .math-block{width:fit-content;max-width:100%;margin:.75em auto;padding:12px 14px;text-align:center;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .moment-highlight{padding:1px 3px;border-radius:6px;background:var(--md-face-highlight-bg)}.editor-body .mn-tag-text{color:var(--glass-label-accent);background:var(--md-face-tag-bg);border-radius:var(--md-face-chip-radius);padding:1px 7px}.editor-body .img-text-card,.editor-body .img-text-row,.editor-body .link-card-block,.editor-body .link-card-err,.editor-body .attachment-file{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .itc-img-wrap img,.editor-body .lkc-cover img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover}.editor-body .itc-text{padding:12px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .img-text-row{display:flex;min-height:181px;max-height:196px}.editor-body .itr-img{flex:0 0 50%;overflow:hidden}.editor-body .itr-img img{width:100%;height:100%;object-fit:cover}.editor-body .itr-text{flex:1;overflow:hidden;padding:10px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .atomic[data-type="gallery"]{margin:8px 0}.editor-body .atomic[data-type="image"]{margin:8px 0}.editor-body .atomic.attachment img{max-width:100%;border-radius:var(--radius-22)}.editor-body .attachment-file{display:flex;align-items:center;gap:10px;padding:16px 20px}.editor-body .att-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .lkc-cover{width:100%;aspect-ratio:2.4/1;overflow:hidden}.editor-body .lkc-body{padding:10px 14px 12px}.editor-body .lkc-title{font-size:var(--font-14);font-weight:var(--font-weight-bold);line-height:1.4}.editor-body .lkc-subtitle,.editor-body .lkc-source{font-size:var(--font-12);color:var(--text-secondary)}.editor-body .todo-checkbox{accent-color:var(--color-accent)}.editor-body .mn-atom-quote,.editor-body .mn-atom-callout{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--md-face-inline-radius);padding:1px 8px;margin:0 2px;position:relative}.editor-body .mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);padding-left:20px}.editor-body .mn-atom-quote::before{content:'\201C';position:absolute;left:7px;top:0;color:var(--glass-label-accent);font-weight:var(--font-weight-bold)}.editor-body .mn-atom-callout{padding-left:22px}.editor-body .mn-atom-callout::before{position:absolute;left:7px;top:0;font-weight:var(--font-weight-bold)}.editor-body .mn-atom-callout-note{background:rgba(0,122,255,.08)}.editor-body .mn-atom-callout-note::before{content:'i';color:#005bbb}.editor-body .mn-atom-callout-warning{background:rgba(255,149,0,.10)}.editor-body .mn-atom-callout-warning::before{content:'!';color:#ad5f00}.editor-body .mn-atom-callout-tip{background:rgba(52,199,89,.10)}.editor-body .mn-atom-callout-tip::before{content:'\2713';color:#1c7a34}.editor-body .mn-atom-callout-important{background:rgba(175,82,222,.09)}.editor-body .mn-atom-callout-important::before{content:'\2605';color:#8436aa}.editor-body .mn-atom-callout-caution{background:rgba(224,67,58,.08)}.editor-body .mn-atom-callout-caution::before{content:'\2715';color:#b3261e}img{max-width:100%}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"#;
 
 /// 导出外壳/页眉/打印样式（原版 snapshotStyles 的固定部分）。
 /// 打印面内容横向总内缩与原生收敛规格同值（fix_export_geo_converge2，
@@ -1193,13 +1193,35 @@ fn export_video_html(
     ));
 }
 
+/// 行内原子导出面（引用+callout 一期）：core
+/// inlines_to_html 对 typed 子节点递归压平（保字无
+/// 面），Web 导出在此给 quote/callout 原子包
+/// span.mn-atom-* 面（类名与编辑/只读面单口径
+/// blocks::atom_face_class，样式 EXPORT_FALLBACK_CSS
+/// 与活样式 editor.css 同值），其余节点逐个走 core
+/// 行内渲染不变。MD 导出仍 core 压平保字序（扩展
+/// 语法归 core 路，未自创）。
+fn inlines_to_html_atoms(nodes: &[Node]) -> String {
+    let mut out = String::new();
+    for n in nodes {
+        if matches!(n.node_type.as_deref(), Some("quote" | "callout")) {
+            let cls = crate::blocks::atom_face_class(n);
+            let text = moment_core::escape_text(&n.plain_text()).replace('\n', "<br>");
+            out.push_str(&format!("<span class=\"{cls}\">{text}</span>"));
+        } else {
+            out.push_str(&inlines_to_html(std::slice::from_ref(n)));
+        }
+    }
+    out
+}
+
 fn block_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
     out: &mut String,
 ) {
     let ty = node.node_type.as_deref().unwrap_or("paragraph");
-    let inner = inlines_to_html(node.children.as_deref().unwrap_or(&[]));
+    let inner = inlines_to_html_atoms(node.children.as_deref().unwrap_or(&[]));
     match ty {
         "heading" => {
             // 审计 E-16：原版 renderBlock 结构——
@@ -1387,7 +1409,7 @@ fn block_html(
                 .as_deref()
                 .unwrap_or(&[])
                 .iter()
-                .map(|it| inlines_to_html(it.children.as_deref().unwrap_or(&[])))
+                .map(|it| inlines_to_html_atoms(it.children.as_deref().unwrap_or(&[])))
                 .collect();
             out.push_str(&moment_core::export_list_html(
                 ty == "numbered-list",
@@ -1961,6 +1983,42 @@ mod tests {
             md,
             "- *斜*~~删~~`码`[链](<https://example.com/a(b)>)\n"
         );
+    }
+
+    /// 行内原子导出面：quote/callout 原子出 mn-atom-*
+    /// 面 span 与同行文本混排、变体类随 calloutType，
+    /// 未知变体回落 note；负对照普通文本不带原子面。
+    #[test]
+    fn inline_atom_export_face() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[{"id":"p1","type":"paragraph","children":[
+              {"text":"前文"},
+              {"id":"q1","type":"quote","children":[{"text":"引文"}]},
+              {"text":"中段"},
+              {"id":"c1","type":"callout","calloutType":"warning","children":[{"text":"小心"}]},
+              {"id":"c2","type":"callout","calloutType":"weird","children":[{"text":"未知"}]},
+              {"text":"尾文"}]}]"#,
+        )
+        .unwrap();
+        let html = doc_to_html(
+            "t", &doc, "", None, "", &bare_assets(),
+            &std::collections::HashMap::new(), None,
+        );
+        assert!(html.contains("<span class=\"mn-atom mn-atom-quote\">引文</span>"), "{html}");
+        assert!(html.contains("mn-atom-callout mn-atom-callout-warning"), "{html}");
+        assert!(html.contains("mn-atom-callout mn-atom-callout-note"), "{html}");
+        assert!(html.contains(".mn-atom-quote"), "fallback css atom face: {html}");
+        let plain: Vec<Node> = serde_json::from_str(
+            r#"[{"id":"p1","type":"paragraph","children":[{"text":"纯文本"}]}]"#,
+        )
+        .unwrap();
+        let html2 = doc_to_html(
+            "t", &plain, "", None, "", &bare_assets(),
+            &std::collections::HashMap::new(), None,
+        );
+        assert!(!html2.contains("<span class=\"mn-atom"), "{html2}");
     }
 
     fn bare_assets() -> super::ExportAssets {

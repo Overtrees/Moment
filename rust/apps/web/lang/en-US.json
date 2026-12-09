@@ -170,6 +170,7 @@
   "editor.missing": "Memo not found",
   "editor.untitled": "Untitled",
   "editor.callout_seed": "Tip content",
+  "editor.quote_seed": "Quote text",
   "editor.inline_seed": "Text",
   "editor.link_seed": "Link text",
   "editor.list_seed": "List item",

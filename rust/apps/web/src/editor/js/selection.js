@@ -48,6 +48,17 @@
     while ((n = walker.nextNode())) {
       if (n.nodeType === 3) {
         lastText = n;
+        // 行内原子内部不落光标（ce=false 一格语义）：
+        // 偏移落原子文本内时钳到近侧元素边界——落
+        // span 内打字会改原子文本且回收丢弃（data-
+        // mn-atom 为真值），边界落点打字入相邻文本。
+        const atom = n.parentElement && n.parentElement.closest
+          ? n.parentElement.closest('span.mn-atom') : null;
+        if (atom && atom.parentNode && rem <= n.textContent.length) {
+          const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
+          return rem * 2 <= n.textContent.length
+            ? [atom.parentNode, idx] : [atom.parentNode, idx + 1];
+        }
         if (rem < n.textContent.length) return [n, rem];
         if (rem === n.textContent.length) {
           // 落点恰在骨架 span 文本末尾（标题/引用空骨架
@@ -71,7 +82,16 @@
         if (rem === 0) return [parent, idx + 1];
       }
     }
-    return lastText ? [lastText, lastText.textContent.length] : [el, 0];
+    if (lastText) {
+      const atom = lastText.parentElement && lastText.parentElement.closest
+        ? lastText.parentElement.closest('span.mn-atom') : null;
+      if (atom && atom.parentNode) {
+        const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
+        return [atom.parentNode, idx + 1];
+      }
+      return [lastText, lastText.textContent.length];
+    }
+    return [el, 0];
   }
   function posFromNode(el, node, off) {
     // 与 rangePoint 互逆的源码坐标（<br> 计 1）：旧口径
