@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（601 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（603 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（231 份）
+### fix_* — 修复线（233 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -226,8 +226,8 @@
 - `fix_math_render_chain.md` — fix_math_render_chain —— 行内公式渲染链：全链判读面 + 认领确定性 + 真实路径场景
 - `fix_md_below_mid_parity_20261207.md` — 块下方空白落点：跨端判据统一（fix_md_below_mid_parity）
 - `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
-- `fix_md_heading_formula_edge_20261209.md` — 尾巴4：多行 heading 编辑态逐行放大 + 公式链接同段结构优先解析（2026-12-09）
 - `fix_md_enter_blur_commit_20261207.md` — MD 回车链三断点 + AL-5 焦点转移提交（修复批线 1）
+- `fix_md_heading_formula_edge_20261209.md` — 尾巴4：多行 heading 编辑态不放大 + 公式与链接同段不渲染（2026-12-09）
 - `fix_md_p0_fence_hr_20261207.md` — MD 交互链 P0 两件修复（/code 围栏落点 + `---` 分割线焦点）
 - `fix_md_parity_p1p2_20261207.md` — MD 预览双端对齐 P1/P2 四项根治（2026-12-07）
 - `fix_md_parity_p3_20261207.md` — MD 预览 P3 四项边界根治（2026-12-07）
@@ -238,6 +238,7 @@
 - `fix_native_123_verdicts_20261205.md` — 123 线报告：0.9.122 装机判读四件未结项——代码层定因 + 根治落码
 - `fix_new_note_transition.md` — 新建笔记过渡卡顿：排查与根治（0.9.44 真机实报）
 - `fix_new_note_transition_round2.md` — 新建笔记过渡卡顿：第二轮根治落码（0.9.48）
+- `fix_occupied_sqlite_truth_20261209.md` — 占用改读 SQLite 真值（2026-12-09 用户裁定）
 - `fix_ops_effective_scope.md` — OPS 生效口径双轨修订（S13）+ ops_refresh 补 effectiveScope — 设计（停门待放行）
 - `fix_orphan_attachment_gc.md` — 孤儿附件定删回收（fix_orphan_attachment_gc）
 - `fix_page_frame_align_all.md` — 全页面内容框对齐设置页口径：全量盘点与收敛锁
@@ -307,7 +308,6 @@
 - `fix_web_bg_single_holder.md` — 开屏相位根页面色单持有 + 渐变端点色码 + 衔接色退役（fix_web_bg_single_holder_splash，2026-12-02）
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
-- `fix_occupied_sqlite_truth_20261209.md` — 占用改读 SQLite 真值：持有标签 BroadcastChannel 供快照、旧 IDB 镜像只读路径退役（2026-12-09 用户裁定）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_editor_scroll_bg_seam_20261204.md` — Web 编辑页滚动背景分割根治（.detail 整页高去 dvh、收敛 100vh）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）

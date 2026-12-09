@@ -13,6 +13,7 @@
 
 - Web `rust/apps/web/src/editor/ops.rs`：纯函数 `convert_list_whole(d, loc, act, inlines) -> Option<usize>`（仅 Loc::Item × bulletList/numberList 且父块为列表时生效：触发项回写令牌剥离后 inlines、父表改 type、`remove_start_field` 清 start、项集/序/id/其余项 runs 不动；其余零改动返 None）。`op_convert` 在 MD 双态分流之前接早路：清悬指 md_edit、落点 `(bid, tok_pos)`、Diag 决策行 `EDIT list convert whole {act} {bid} items={n}`、返 None（不进源码编辑态）。
 - iOS `MomentEditorModelSlash.swift`：整表换型早路补同名 Diag 决策行 `EDIT list convert whole {act} {id} items={n}`（Web 同名同义）；`MomentDiagCoverage.swift` editor anchors 登记该锚。
+- `editor/model.rs`：`Loc` 补 `Debug` derive（断言 `assert_eq!(find_loc…)` 需之，首跑 cargo 实测 E0277 后补）。
 - 卡片块冻结：未触碰。
 
 ## 断言（锁行为、带负对照）
