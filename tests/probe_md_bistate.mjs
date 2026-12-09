@@ -1,10 +1,11 @@
-// 专用探针：MD 双态呈现面 + 套用面（web-md-bistate-view
-// 与双态套用批合流绑定；丙线 MB 断言集经本文件头
-// CONTRACT 表绑定实跑形态——原骨架版 bound=false/
-// 退出码 2 形态已退役，本文件即绑定后形态）。
+// 专用探针：MD 双态呈现面 + 斜杠套用面（web-md-
+// bistate-view 与双态套用批合流绑定）。选区浮条已于
+// 2026-12-09 用户裁定整删（只保留 / 菜单），MB-A/F/NC
+// 改判为「选中不弹菜单、原生选区/复制不破、/ 菜单
+// 不受影响」行为锁，注血统。
 // 病史：MD 源段的渲染态（.md-hit 预览）与源码编辑态
 // 分界，状态契约只能靠 data-btype 旁敲；渲染态的键盘激
-// 「不毁选区」负对照（浮条开/关后原生选区端点逐
+// 「不毁选区」负对照（选中/Esc 后原生选区端点逐
 //   stateOf   = hitInfo/editState：render ⇔ .md-hit
 //   renderFace= hitInfo().text（.md-hit textContent）
 //   blockSel  = [data-bid="..."] ∪ .md-hit[data-bids]
@@ -63,12 +64,6 @@ const editState = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
   if (!el) return null;
   return { bid: el.dataset.bid, state: el.dataset.mdstate, cls: el.className, text: el.textContent.replace(/\u00a0/g, ' '), lines: el.innerText.split('\n').length };
-});
-// 套用面访问器（CONTRACT 绑定）：浮条项集与原生选区端点。
-const barInfo = () => page.evaluate(() => {
-  const bar = document.querySelector('.md-apply-bar');
-  if (!bar) return null;
-  return { acts: [...bar.querySelectorAll('[data-act]')].map((b) => b.dataset.act) };
 });
 const selInfo = () => page.evaluate(() => {
   const s = window.getSelection();
@@ -241,43 +236,40 @@ es = await editState();
 ok('MB-C 脱骨架：paragraph 剥引用骨架回普通段（退出编辑态、正文逐字）',
   es === null && !!(await page.$('[data-bid="mb-head"]')));
 
-// ---------- MB-A 入口②：多段选区浮条逐段套用（todo） ----------
+// ---------- MB-A/F/NC 改判（2026-12-09 用户裁定删选区
+// 浮条、只保留 / 菜单）：多段选区不弹菜单、选区不毁、
+// 原生复制不破 ----------
 await selectAcross('mb-p1', 2, 'mb-p2', 3);
-await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
-const bar = await barInfo();
-ok('MB-A 有选区 → 浮条浮出且项集含双态项+公式+普通文本',
-  !!bar && bar.acts.includes('todo') && bar.acts.includes('formula') && bar.acts.includes('paragraph') && bar.acts.includes('heading1'),
-  JSON.stringify(bar));
-await page.click('.md-apply-bar [data-act="todo"]');
-await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p1', null, { timeout: 8000 }).catch(() => {});
-es = await editState();
-ok('MB-A 逐段套用：首段入编辑态、整段包待办骨架（选区外文本不丢）',
-  es?.bid === 'mb-p1' && es.text === '- [ ] 普通段落甲选中文字', JSON.stringify(es?.text));
-hits = await hitInfo();
-ok('MB-A 逐段套用：次段独立成源码段（渲染态待办预览、正文在位）',
-  hits.some((h) => h.bids === 'mb-p2' && h.state === 'render' && h.text.includes('普通段落乙尾巴')),
-  JSON.stringify(hits.map((h) => h.bids)));
-
-// ---------- MB-F 公式选区包裹（入口②行内路） ----------
-await selectAcross('mb-p3', 4, 'mb-p3', 6);
-await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
-await page.click('.md-apply-bar [data-act="formula"]');
-await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p3', null, { timeout: 8000 }).catch(() => {});
-es = await editState();
-ok('MB-F 公式包裹：选区文字成 TeX 主体、宿段入编辑态',
-  es?.bid === 'mb-p3' && es.text === '公式包裹$目标$文字', JSON.stringify(es?.text));
-
-// ---------- MB-NC 负对照：浮条开/关不毁选区 ----------
-await selectAcross('mb-p4', 0, 'mb-p5', 3);
-await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(600); // > 旧浮条 120ms 去抖，负对照须等满
 const selBefore = await selInfo();
+ok('MB-A 多段选区不再弹菜单栏（.md-apply-bar 零命中）',
+  !(await page.$('.md-apply-bar')) && !!selBefore && selBefore.aBid === 'mb-p1' && selBefore.fBid === 'mb-p2',
+  JSON.stringify(selBefore));
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin }).catch(() => {});
+await page.evaluate(() => navigator.clipboard.writeText('SENTINEL')).catch(() => {});
+await page.keyboard.press('Control+c');
+await page.waitForTimeout(200);
+const clip = await page.evaluate(async () => { try { return await navigator.clipboard.readText(); } catch (e) { return 'ERR:' + e.name; } });
+ok('MB-NC 原生复制不破（剪贴板 = 选区文本逐字）',
+  !!selBefore && clip === selBefore.text, JSON.stringify({ clip, sel: selBefore?.text }));
 await page.keyboard.press('Escape');
-await page.waitForSelector('.md-apply-bar', { state: 'detached', timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(300);
 const selAfter = await selInfo();
-ok('MB-NC 浮条 Esc 关闭后原生选区端点逐字不变（不毁选区）',
+ok('MB-NC Esc 后原生选区端点逐字不变且仍无菜单栏',
   !!selBefore && !!selAfter && selBefore.text === selAfter.text
-    && selBefore.aBid === selAfter.aBid && selBefore.fBid === selAfter.fBid,
+    && selBefore.aBid === selAfter.aBid && selBefore.fBid === selAfter.fBid
+    && !(await page.$('.md-apply-bar')),
   JSON.stringify({ selBefore, selAfter }));
+
+// ---------- / 菜单不受影响：空段打 / 开面板、项集在位 ----------
+await page.click('[data-bid="mb-trail"]');
+await page.keyboard.type('/');
+await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
+const slashActs = await page.evaluate(() => [...document.querySelectorAll('#slash-panel [data-act]')].map((b) => b.dataset.act));
+ok('MB-F / 菜单仍可用（面板浮出且含 todo/formula 项）',
+  slashActs.includes('todo') && slashActs.includes('formula'), JSON.stringify(slashActs));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
 
 // ---------- 入口③已撤（2026-12-07 用户裁定：顶栏 MD 钮移除） ----------
 // 该钮曾以 .editor-fab.md-menu 开同一斜杠面板；钮与桥

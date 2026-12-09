@@ -2005,7 +2005,7 @@ for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
 ceil = {
     "src/blocks.rs": 11,
     "src/editor/layers.rs": 3,
-    "src/editor/render.rs": 3,  # 2->3 双态合流批：MdApplyBar 动态 left/top（与 slash-panel 同类运行时几何）
+    "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何
     "src/icons.rs": 1,
     "src/list.rs": 13,
     "src/main.rs": 11,
@@ -4901,7 +4901,7 @@ if i < 0 or j < 0:
     bad("editor.js focusout 监听定位失败")
 else:
     seg = ejs[i:j]
-    for t in ("mdCommit(el, 'focus-transfer')", "keep-panel-toolbar",
+    for t in ("mdCommit(el, 'focus-transfer')", "keep-panel",
               "keep-same-block", "resetComposing('focusout'"):
         if t not in seg:
             bad(f"focusout 焦点转移提交件缺失：{t}")
@@ -4933,30 +4933,30 @@ if not (root / "tests/probe_slash_enter_webkit.mjs").exists():
     bad("probe_slash_enter_webkit 未建")
 if "probe_slash_enter_webkit" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
     bad("probe_slash_enter_webkit 未登记 l1_manifest.json")
-# ── 套用批（§2.8 + 三入口矩阵）──
-# op 面：选区套用单点 + 往返保真件 + op_convert 三分流
-for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
+# ── 套用批（§2.8；选区浮条 2026-12-09 用户裁定整删，
+# 只保留 / 菜单，锁改判注血统）──
+# op 面：往返保真件 + op_convert 三分流（选区级套用 op 随浮条退役）
+for t in ("fn strip_todo_marker(",
           "fn apply_source_to_loc(", "md formula insert", "md strip to plain",
-          "md apply span", "md edit cleared by convert"):
+          "md edit cleared by convert"):
     if t not in ops:
         bad(f"ops 套用件缺失：{t}")
-# 分发面：mdApply 落点武装同路 + 浮条锚点两臂
-for t in ('"mdApply" =>', '"mdBar" =>', '"mdBarClose" =>'):
-    if t not in disp:
-        bad(f"dispatch 套用臂缺失：{t}")
-if disp.count("sync_arm_md_focus_at(&fbid, off)") != 1:
-    bad("dispatch mdApply 臂未走 sync_arm_md_focus_at 落焦")
-# 桥面：三入口触发件 + mdsrc 侦测共用单点 + 源码行内包裹
-for t in ("window.__mnMdApply", "function slashDetect(",
+# 浮条整链零残留负对照：呈现/触发/分发/op/桥出口任一复活即红
+for name, src in (("ops", ops), ("dispatch", disp), ("editor.js", ejs), ("render", render)):
+    for t in ("MdApplyBar", "md-apply-bar", "md-apply-btn", "__mnMdApply",
+              "op_md_apply_span", "mdBar", "mdApply", "md_bar"):
+        if t in src:
+            bad(f"选区浮条残留 {name}: {t}")
+# 桥面：/ 菜单触发件 + mdsrc 侦测共用单点 + 源码行内包裹
+for t in ("function slashDetect(",
           "function applyInlineSource(", "window.__mnInlineSrc",
-          "op: 'mdBar'", "op: 'mdApply'", "closeMdBar()", "el.dataset.slashNone"):
+          "el.dataset.slashNone"):
     if t not in ejs:
         bad(f"editor.js 套用件缺失：{t}")
 if ejs.count("slashDetect(el);") != 2:
     bad("slashDetect 应恰两处调用（普通段 + mdsrc 再套用）")
-# 呈现/触发面：浮条组件 + 公式菜单项 + 骨架涂装构造点
-for t in ("pub(super) fn MdApplyBar(", 'c.act == "formula"',  # C1 单源改判：formula 项本体在 core 规格表，render 套用条按 act 过滤
-          "md_source_painted_html(&plain)", "pub(super) fn md_source_painted_html("):
+# 呈现面：骨架涂装构造点（公式项本体在 core 规格表、/ 面板消费）
+for t in ("md_source_painted_html(&plain)", "pub(super) fn md_source_painted_html("):
     if t not in render:
         bad(f"render 套用件缺失：{t}")
 if "__mnInlineSrc" not in slash:
@@ -4967,11 +4967,11 @@ if '"formula" => "M18 5H8l6 7-6 7h10"' not in icons:
 import json as _json
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     d = _json.loads((web / "lang" / f"{code}.json").read_text(encoding="utf-8"))
-    for k in ("slash.formula", "slash.formula_sub", "editor.md_menu_aria"):
+    for k in ("slash.formula", "slash.formula_sub"):
         if not d.get(k):
             bad(f"lang/{code} 缺键 {k}")
 if not fail:
-    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 焦点转移提交（AL-5 改判）+ 组字复位/斜杠保焦/回车决策 Diag / 套用批（mdApply 选区单点 + 往返保真件 + op_convert 三分流 + 三入口触发件 + 公式项/图标/五语键）")
+    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 焦点转移提交（AL-5 改判）+ 组字复位/斜杠保焦/回车决策 Diag / 套用批（往返保真件 + op_convert 三分流 + / 菜单触发件 + 公式项/图标/五语键；选区浮条整链零残留负对照）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5037,10 +5037,10 @@ if not ms:
 else:
     if "var(--md-text-muted)" not in ms.group(1) or "#" in ms.group(1):
         bad(".md-skel 未走 --md-text-muted 令牌或含裸色")
-# 选区浮条呈现（套用批入口②）：玻璃条 + 按钮两规则在位
-for t in (".md-apply-bar {", ".md-apply-btn {"):
-    if t not in css:
-        bad(f"editor.css 套用浮条规则缺失：{t}")
+# 选区浮条呈现已整删（2026-12-09 用户裁定）：规则零残留负对照
+for t in (".md-apply-bar", ".md-apply-btn"):
+    if t in css:
+        bad(f"editor.css 选区浮条规则残留：{t}")
 # 键盘进入不被劫（2026-12-06 双态合流批）：editor.js keydown
 # 入口须对 .md-hit 热区放行归 Dioxus onkeydown，防选区回落
 # 把回车劫给上一编辑段。
@@ -5054,7 +5054,7 @@ run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_md_bistate" not in run_all:
     bad("probe_md_bistate 未登记 l1_manifest.json")
 if not fail:
-    print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 骨架弱化令牌（.md-skel）/ 套用浮条呈现 / 探针登记")
+    print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 骨架弱化令牌（.md-skel）/ 选区浮条零残留 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
