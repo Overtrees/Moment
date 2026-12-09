@@ -185,25 +185,36 @@ struct MdBlockView: View {
             // 外层（滚动内容在 padding box 内，与 pre 的
             // 盒模型一致）。轻点仍由预览根 SpatialTap-
             // Gesture 承接回编辑态，ScrollView 只接管拖拽。
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(lv["code"] as? String ?? "")
-                    .font(.system(size: f13, design: .monospaced))
-                    .lineSpacing(7.8)
-                    .foregroundStyle(T.textMain)
-                    .fixedSize(horizontal: true,
-                               vertical: false)
-            }
-            .frame(maxWidth: .infinity,
-                   alignment: .leading)
-            .padding(.vertical, wideTop ? 10 : 12)
-            .padding(.horizontal, wideTop ? 12 : 14)
-            .background(T.codeBg,
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.block))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.block)
-                    .strokeBorder(T.borderSoft,
-                                  lineWidth: 1)
+            // 面宽随文本自适配封顶（任务24，任务21
+            // 评估矩阵尾巴）：WidthCappedLayout 同步
+            // 派生 min(最长行 + 内距, 容器宽)，短代
+            // 码面收窄、长行封顶横滚，与 Web pre
+            // fit-content + max-width 100% 同构；编
+            // 辑面 BlockTextView 同口径量宽，交接零
+            // 跳变。旧 .frame(maxWidth: .infinity)
+            // 满宽帧退役。
+            WidthCappedLayout {
+                ScrollView(.horizontal,
+                           showsIndicators: false) {
+                    Text(lv["code"] as? String ?? "")
+                        .font(.system(size: f13,
+                                      design: .monospaced))
+                        .lineSpacing(7.8)
+                        .foregroundStyle(T.textMain)
+                        .fixedSize(horizontal: true,
+                                   vertical: false)
+                }
+                .padding(.vertical, wideTop ? 10 : 12)
+                .padding(.horizontal, wideTop ? 12 : 14)
+                .background(T.codeBg,
+                            in: RoundedRectangle(
+                                cornerRadius: Radius.block))
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: Radius.block)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
             }
         case "Math":
             MdMathView(tex: lv["tex"] as? String ?? "",
@@ -917,6 +928,44 @@ struct MdPreviewView: View {
                 editor.beginMdEdit(block)
             }
         })
+    }
+}
+
+
+/// 宽收至内容布局（任务24 代码块预览面收宽，
+/// 任务21 评估矩阵：有面块随文本自适配封顶）：
+/// 子视图以不限宽量理想尺寸，容器宽 = min(理
+/// 想宽, 提议宽)——短内容面宽 = 内容 + 内距，
+/// 超宽封顶容器、子视图（横滚承载）在封顶宽
+/// 内滚动，与 Web pre { width: fit-content;
+/// max-width: 100%; overflow-x: auto } 同构。
+/// Layout 同步派生、无量测回写通道（与 Height-
+/// CappedLayout 同为本仓 Layout 先例）。
+struct WidthCappedLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize,
+                      subviews: Subviews,
+                      cache: inout ()) -> CGSize {
+        guard let v = subviews.first
+        else { return .zero }
+        let ideal = v.sizeThatFits(.unspecified)
+        let w = min(ideal.width,
+                    proposal.width ?? ideal.width)
+        let h = v.sizeThatFits(
+            ProposedViewSize(width: w, height: nil)
+        ).height
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect,
+                       proposal: ProposedViewSize,
+                       subviews: Subviews,
+                       cache: inout ()) {
+        guard let v = subviews.first else { return }
+        v.place(at: CGPoint(x: bounds.minX,
+                            y: bounds.minY),
+                proposal: ProposedViewSize(
+                    width: bounds.width,
+                    height: bounds.height))
     }
 }
 

@@ -139,8 +139,17 @@ struct BlockTextView: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       uiView tv: UITextView,
                       context: Context) -> CGSize? {
-        let w = proposal.width
+        let capW = proposal.width
             ?? (UIScreen.main.bounds.width - 32)
+        // 代码块编辑面随文本自适配封顶（任务24，
+        // 与预览面 WidthCappedLayout 同口径、交接
+        // 零跳变）：宽 = min(最长行宽, 提议宽)，
+        // 长行在封顶宽内折行（编辑面无横滚、与
+        // 旧满宽折行同路）；余型恒提议宽不变。
+        let w = block.type == "codeBlock"
+            ? min(capW, Self.longestLineWidth(
+                tv.attributedText))
+            : capW
         // TextKit 2 惰性布局：长文本 sizeThatFits 只统
         // 计已布局片段、回报偏小高度——内容总高被算小
         // 后 ScrollView 判定无可滚、超帧文本被裁（三
@@ -166,6 +175,37 @@ struct BlockTextView: UIViewRepresentable {
             DispatchQueue.main.async { block.contentH = h }
         }
         return CGSize(width: w, height: h)
+    }
+
+    /// 代码块最长行宽（任务24 编辑面收宽量测单
+    /// 点）：逐行以行内属性串自然宽取最大（不折
+    /// 行口径，与预览面 Text fixedSize 理想宽同
+    /// 源字体 13 等宽）；空串回 1 由封顶/内距兜
+    /// 底，面不塌零宽。
+    static func longestLineWidth(
+        _ attr: NSAttributedString) -> CGFloat {
+        var maxW: CGFloat = 1
+        let ns = attr.string as NSString
+        var start = 0
+        while start <= ns.length {
+            let rest = NSRange(
+                location: start,
+                length: ns.length - start)
+            let nl = ns.range(of: "\n", range: rest)
+            let end = nl.location == NSNotFound
+                ? ns.length : nl.location
+            if end > start {
+                let line = attr.attributedSubstring(
+                    from: NSRange(
+                        location: start,
+                        length: end - start))
+                maxW = max(maxW,
+                           ceil(line.size().width) + 1)
+            }
+            if nl.location == NSNotFound { break }
+            start = nl.location + 1
+        }
+        return maxW
     }
 
     /// 块正文基准色单点（fix_dark_mode_full）：引
