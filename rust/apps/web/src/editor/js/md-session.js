@@ -53,12 +53,15 @@
     // [el, idx] 形）：只累积 offset 之前的子节点——旧走
     // 法只遍历子节点、永不命中 el 本身，整块文本被误计
     // 为光标前文本（fix_md_p0_fence_hr_20261207）。
+    // 零宽空格是空骨架光标锚（caretAnchorAfterSkel），不
+    // 入源码坐标：偏移剥除与 Rust normalize_md_src_text
+    // 落模型剥除同口径，rangePoint 逆映射恒等。
     if (node === el) {
       for (let i = 0; i < offset && i < el.childNodes.length; i++) walk(el.childNodes[i]);
-      return out;
+      return out.replace(/\u200b/g, '');
     }
     for (const ch of el.childNodes) { walk(ch); if (done) break; }
-    return out;
+    return out.replace(/\u200b/g, '');
   }
   function mdCaretLine(el) {
     const text = (el.innerText || '').replace(/\n$/, '');

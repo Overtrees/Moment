@@ -629,11 +629,10 @@ pub(super) fn handle_bridge_msg(
             // 逐键消息 = 连续输入，压栈走 600ms 合并。
             coalesce = true;
             let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("");
-            // 骨架尾随空格在 DOM 以 nbsp 承载（防首字吞
-            // 空格，见 render push_skel_span），落模型归
-            // 一回普通空格——源码真值单点在此（保险丝
-            // 恢复路 apply_sync_map 源码条目同口径）。
-            let text = text.trim_end_matches('\n').replace('\u{a0}', " ");
+            // 编辑伪影归一（nbsp 骨架空格/零宽光标锚剥
+            // 除）走 normalize_md_src_text 单点，保险丝
+            // 恢复路 apply_sync_map 同口径。
+            let text = normalize_md_src_text(text);
             let mut d = doc.read().clone();
             if let Some(loc) = find_loc(&d, bid) {
                 // 落模型即落盘（AL-5 杀页根治）：源码态

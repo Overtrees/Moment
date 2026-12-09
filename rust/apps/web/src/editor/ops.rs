@@ -321,6 +321,17 @@ pub(super) fn op_move_block(
 /// innerHTML 序列化不可能产出，不会与普通条目相撞。
 pub(super) const MD_SRC_SYNC_PREFIX: &str = "\u{0}mdsrc\u{0}";
 
+/// MD 源码落模型归一单点（dispatch mdText 臂与
+/// apply_sync_map 源码条目共用）：骨架尾随空格在 DOM 以
+/// nbsp 承载、空骨架光标锚为零宽空格（caretAnchorAfterSkel，
+/// 无锚真机光标不绘），两者均为编辑伪影不入源码真值，
+/// 尾随换行同剥。
+pub(super) fn normalize_md_src_text(text: &str) -> String {
+    text.trim_end_matches('\n')
+        .replace('\u{a0}', " ")
+        .replace('\u{200b}', "")
+}
+
 /// 把 {bid: innerHTML} 同步进文档的文本块（行内重解析）；
 /// 带 MD_SRC_SYNC_PREFIX 的条目为 MD 源码纯文本，单文本
 /// 节点直落（nbsp/尾随换行归一与 mdText 臂同口径）。
@@ -335,7 +346,7 @@ pub(super) fn apply_sync_map(doc: &mut Vec<Node>, map_json: &str) {
                 if let Some(bid) = &n.id {
                     if let Some(html) = map.get(bid).and_then(|v| v.as_str()) {
                         if let Some(src) = html.strip_prefix(MD_SRC_SYNC_PREFIX) {
-                            let text = src.trim_end_matches('\n').replace('\u{a0}', " ");
+                            let text = normalize_md_src_text(src);
                             n.children = Some(vec![text_node(&text)]);
                         } else {
                             n.children = Some(editor_html_to_inlines(html));

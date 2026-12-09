@@ -23,13 +23,18 @@
   // 锚（range.getClientRects 为空、真机光标绘在行末），首
   // 字落入新建文本节点后光标才跳回行首。锚点恒落骨架后
   // 首个文本节点起点（正文在场即其首字前）；无文本节点
-  // （空骨架）则建空文本节点作锚——空节点不入 innerText/
-  // 源码真值，打字直接长进该节点、落点全程连续。
+  // （空骨架）则建零宽空格锚节点——空文本节点同样无几何
+  // （range.getClientRects 为空、真机光标不绘，用户
+  // 2026-12-09 报三级标题插入无光标，WebKit 实测 rects
+  // []；零宽空格锚 rect 高=行高，与 core 行内尾锚同机制）。
+  // 零宽空格不入源码真值：mdTextUpto 偏移剥除、Rust 侧
+  // normalize_md_src_text 落模型剥除，打字落其前、落点
+  // 全程连续。
   function caretAnchorAfterSkel(span) {
     let n = span.nextSibling;
     while (n && n.nodeType !== 3 && n.tagName !== 'BR') n = n.nextSibling;
     if (n && n.nodeType === 3) return [n, 0];
-    const t = document.createTextNode('');
+    const t = document.createTextNode('\u200b');
     span.parentNode.insertBefore(t, span.nextSibling);
     return [t, 0];
   }
