@@ -13,26 +13,88 @@ const TABLE: &[u8; 64] =
 pub fn encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let b = [
-            chunk[0] as u32,
-            *chunk.get(1).unwrap_or(&0) as u32,
-            *chunk.get(2).unwrap_or(&0) as u32,
-        ];
-        let n = (b[0] << 16) | (b[1] << 8) | b[2];
-        out.push(TABLE[(n >> 18) as usize & 63] as char);
-        out.push(TABLE[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 {
-            TABLE[(n >> 6) as usize & 63] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            TABLE[n as usize & 63] as char
-        } else {
-            '='
-        });
+        push_group(chunk, chunk.len(), &mut out);
     }
     out
+}
+
+/// base64 增量编码器（任务36）：流块逐段喂入、
+/// 编码文本逐段产出，尾部不足 3 字节的残组在
+/// 器内暂存（≤2B），finish 补 `=` 填充。任意
+/// 切分与整段 encode 逐字等（单测锁）；Web
+/// 导出 data: URL 由此分块组装，附件字节不整
+/// 份驻留（产出文本本体是导出物固有形态）。
+#[derive(Default)]
+pub struct Encoder {
+    carry: [u8; 2],
+    carry_len: usize,
+}
+
+impl Encoder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 喂入一段字节，编码文本追加进 out（只产
+    /// 完整 3 字节组，残组留待下段/finish）。
+    pub fn push(&mut self, bytes: &[u8], out: &mut String) {
+        let mut rest = bytes;
+        if self.carry_len > 0 {
+            let need = 3 - self.carry_len;
+            let take = need.min(rest.len());
+            let mut group = [0u8; 3];
+            group[..self.carry_len]
+                .copy_from_slice(&self.carry[..self.carry_len]);
+            group[self.carry_len..self.carry_len + take]
+                .copy_from_slice(&rest[..take]);
+            if take < need {
+                self.carry[self.carry_len..self.carry_len + take]
+                    .copy_from_slice(&rest[..take]);
+                self.carry_len += take;
+                return;
+            }
+            push_group(&group, 3, out);
+            self.carry_len = 0;
+            rest = &rest[take..];
+        }
+        let whole = rest.len() / 3 * 3;
+        for chunk in rest[..whole].chunks(3) {
+            push_group(chunk, 3, out);
+        }
+        let tail = &rest[whole..];
+        self.carry[..tail.len()].copy_from_slice(tail);
+        self.carry_len = tail.len();
+    }
+
+    /// 收尾：残组按 encode 同口径补填充产出。
+    pub fn finish(&mut self, out: &mut String) {
+        if self.carry_len > 0 {
+            let group = [self.carry[0], self.carry[1], 0];
+            push_group(&group, self.carry_len, out);
+            self.carry_len = 0;
+        }
+    }
+}
+
+fn push_group(chunk: &[u8], len: usize, out: &mut String) {
+    let b = [
+        chunk[0] as u32,
+        *chunk.get(1).unwrap_or(&0) as u32,
+        *chunk.get(2).unwrap_or(&0) as u32,
+    ];
+    let n = (b[0] << 16) | (b[1] << 8) | b[2];
+    out.push(TABLE[(n >> 18) as usize & 63] as char);
+    out.push(TABLE[(n >> 12) as usize & 63] as char);
+    out.push(if len > 1 {
+        TABLE[(n >> 6) as usize & 63] as char
+    } else {
+        '='
+    });
+    out.push(if len > 2 {
+        TABLE[n as usize & 63] as char
+    } else {
+        '='
+    });
 }
 
 /// 宽容解码（粘贴图片字节通路旧口径）：非字母表字
@@ -96,6 +158,45 @@ pub fn decode_prefix(s: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn encoder_arbitrary_splits_equal_whole() {
+        // 流块界任意（含空段/1B 残组跨段）：增量
+        // 编码与整段 encode 逐字等。
+        let data: Vec<u8> = (0..10_007u32)
+            .map(|i| ((i * 17) % 256) as u8)
+            .collect();
+        for steps in [
+            vec![1usize; 10],
+            vec![2, 0, 5, 3, 4096, 1],
+            vec![usize::MAX],
+        ] {
+            let mut enc = Encoder::new();
+            let mut out = String::new();
+            let mut off = 0usize;
+            for step in steps {
+                let end = off.saturating_add(step).min(data.len());
+                enc.push(&data[off..end], &mut out);
+                off = end;
+            }
+            enc.push(&data[off..], &mut out);
+            enc.finish(&mut out);
+            assert_eq!(out, encode(&data));
+        }
+        // 残组 1/2 字节填充口径与整段同；负对照：
+        // 未 finish 的残组不提前产出填充。
+        let mut enc = Encoder::new();
+        let mut out = String::new();
+        enc.push(b"f", &mut out);
+        assert_eq!(out, "");
+        enc.finish(&mut out);
+        assert_eq!(out, encode(b"f"));
+        let mut enc = Encoder::new();
+        let mut out = String::new();
+        enc.push(b"fo", &mut out);
+        enc.finish(&mut out);
+        assert_eq!(out, encode(b"fo"));
+    }
 
     #[test]
     fn encode_rfc4648_vectors() {

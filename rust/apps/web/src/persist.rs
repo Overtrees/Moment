@@ -869,7 +869,7 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
 /// 把孤儿回收误顺延整会话（凭据生命周期缺口）。
 #[derive(Default)]
 struct SessionRegistry {
-    /// 在途附件 id → 登记引用计数（put_attachment 插入
+    /// 在途附件 id → 登记引用计数（put_attachment_blob 插入
     /// / save_all 导入登记；多笔同 id 叠加，作废释放只
     /// 减自己那一份）。
     inflight: Vec<(String, u32)>,
@@ -983,7 +983,7 @@ thread_local! {
         }) };
 }
 
-/// 在途登记单点（put_attachment / save_all / save_manifest
+/// 在途登记单点（put_attachment_blob / save_all / save_manifest
 /// 提交时调用）：返回凭据，C2 作废时凭据全释放（见
 /// release_session_registration），落地时凭据收口（见
 /// settle_session_registration）；put 保序笔永不作废、
@@ -1056,7 +1056,7 @@ fn strip_session_pruned(raw: &str) -> String {
 pub async fn save_all(
     memos_json: &str,
     manifest_raw: &str,
-    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
+    attachments: &std::collections::BTreeMap<String, web_sys::Blob>,
 ) -> Result<(), JsValue> {
     // 门面单点写门（同 save_memo_delta 注）。
     #[cfg(feature = "sqlite-backend")]
@@ -1125,7 +1125,7 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
     result
 }
 
-pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
+pub async fn put_attachment_blob(id: &str, blob: &web_sys::Blob) -> Result<(), JsValue> {
     #[cfg(feature = "sqlite-backend")]
     {
         if writes_blocked() {
@@ -1155,7 +1155,7 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
         );
         return Err(JsValue::from_str("attach put superseded"));
     };
-    let result = crate::idb::put_attachment(id, bytes).await;
+    let result = crate::idb::put_attachment_blob(id, blob).await;
     seq_finish(&ticket);
     if let Err(e) = &result {
         crate::diag::log(
@@ -1166,8 +1166,8 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
     result
 }
 
-pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
-    crate::idb::get_attachment(id).await
+pub async fn get_attachment_blob(id: &str) -> Option<web_sys::Blob> {
+    crate::idb::get_attachment_blob(id).await
 }
 
 /// 附件在册 id 清单（回收漏斗的孤儿普查输入）：附件
@@ -1177,7 +1177,7 @@ pub async fn attachment_ids() -> Vec<String> {
 }
 
 /// 批量删除附件字节（回收页定删漏斗的孤儿回收）：
-/// 与 put_attachment 同门同队——附件恒走 IDB 店，保序
+/// 与 put_attachment_blob 同门同队——附件恒走 IDB 店，保序
 /// 笔 FIFO：提交在导入屏障前即在替换前落地（不误删
 /// 导入字节），与同 id put 的终态由提交序决定。失败
 /// 此前被调用方 `let _ =` 静默吞（字节残留无用户
@@ -1209,7 +1209,7 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
 }
 
 /// [218] 附件字节数（不取字节本体）：回收站容量口径
-/// 专用，走 idb 单点（与 get_attachment 同店同形）。
+/// 专用，走 idb 单点（与 get_attachment_blob 同店双读）。
 pub async fn attachment_size(id: &str) -> Option<usize> {
     crate::idb::attachment_size(id).await
 }
@@ -3225,7 +3225,7 @@ mod sqlite {
     pub async fn save_all(
         memos_json: &str,
         manifest_raw: &str,
-        attachments: &std::collections::BTreeMap<String, Vec<u8>>,
+        attachments: &std::collections::BTreeMap<String, web_sys::Blob>,
     ) -> Result<(), JsValue> {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));
@@ -3578,7 +3578,7 @@ mod sqlite {
     /// 源 = 清单 ∪ 引用）永不回收、字节永久泄漏。孤儿
     /// 候选 = （IDB 字节店 ∪ 清单声明）− 引用集。
     /// 动刀前三重在途守卫，任一命中顺延下次冷启：
-    /// ①候选属本会话在途集（put_attachment / save_all
+    /// ①候选属本会话在途集（put_attachment_blob / save_all
     /// 登记，引用保存或导入第二段可能未落入快照）；
     /// ②本会话清单写在途（插入 / 导入 / 定删摘除已提
     /// 交未落地，整表摘除回写会覆盖新登记）——整笔顺延，绝
@@ -3609,8 +3609,12 @@ mod sqlite {
         // 仍可经候选集摘除。
         let mut actual: Vec<(String, u64)> = Vec::new();
         for id in crate::idb::attachment_ids().await {
-            if let Some(bytes) = crate::idb::get_attachment(&id).await {
-                actual.push((id, moment_core::fnv1a_64(&bytes)));
+            // 指纹流式增量（任务36）：Blob 逐块喂哈希、
+            // 不整读；读失败 id 不入账（旧口径同）。
+            if let Some(blob) = crate::idb::get_attachment_blob(&id).await {
+                if let Some(h) = crate::blobio::hash_blob_u64(&blob).await {
+                    actual.push((id, h));
+                }
             }
         }
         let fp = attachment_set_fingerprint(&actual);

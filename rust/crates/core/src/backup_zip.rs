@@ -93,11 +93,11 @@ impl AttachmentSink for CountingSink {
     }
 }
 
-/// 收集 sink：附件整条读入内存（小包消费方与测试用；
-/// Web 应用导入的落点是 OPFS 逐份写文件、其 persist 层
-/// 当前以整份字节为输入单位，故走本 sink——口径差登
-/// 记见报告 §六）。解析仍逐条目增量，只是字节在 sink
-/// 侧累积。
+/// 收集 sink：附件整条读入内存（小包消费方与测试
+/// 用）。Web 导入自任务36 起走 Blob 组装 sink
+/// （web blobio::BlobSink，逐块合成 Blob 落 IDB），
+/// 不再经本 sink 整份驻留。解析仍逐条目增量，只
+/// 是字节在 sink 侧累积。
 #[derive(Debug, Default, Clone, Copy)]
 pub struct CollectingSink;
 
@@ -385,10 +385,28 @@ impl<W: Write + Seek> BackupZipWriter<W> {
     /// 压入一个附件条目：`reader` 被逐块拉流（io::copy
     /// 有界缓冲），组装侧不持有附件字节。
     pub fn write_attachment(&mut self, id: &str, reader: &mut dyn Read) -> Result<()> {
+        self.begin_attachment(id)?;
+        std::io::copy(reader, &mut self.inner)?;
+        Ok(())
+    }
+
+    /// 开一个附件条目、随后以 write_attachment_chunk
+    /// 逐块喂入（任务36）：异步流来源（Web Blob
+    /// stream）无法适配同步 Read 接口，改由调用方
+    /// 逐块推入有界缓冲；条目在下一 start/finish 时
+    /// 自动收尾（zip 写面口径），块界任意、产物与
+    /// write_attachment 整流逐字节同形（单测锁回读）。
+    pub fn begin_attachment(&mut self, id: &str) -> Result<()> {
         let opts = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
         self.inner.start_file(format!("attachments/{id}"), opts)?;
-        std::io::copy(reader, &mut self.inner)?;
+        Ok(())
+    }
+
+    /// 向当前附件条目喂入一块（须先 begin_attachment；
+    /// 空块无-op）。
+    pub fn write_attachment_chunk(&mut self, chunk: &[u8]) -> Result<()> {
+        self.inner.write_all(chunk)?;
         Ok(())
     }
 

@@ -911,16 +911,24 @@ pub(super) fn handle_bridge_msg(
                     diag::log("EDIT", "pasteImage: empty bytes");
                     return;
                 }
-                // 入店漏斗（fix1）：超大拒绝（失败 toast
-                // 用户面）+ 内容去重 + manifest 指纹登记，
-                // 与媒体/附件路同一单点；put 失败投失败
-                // toast（attachq 补齐：此前只有 Diag 无
-                // 用户面）。
+                // 入店漏斗（fix1）：内容去重 + manifest
+                // 指纹登记，与媒体/附件路同一单点；put
+                // 失败投失败 toast（attachq 补齐：此前只
+                // 有 Diag 无用户面）。粘贴字节源自桥 b64
+                // 串（驻留形态属桥边界），包 Blob 后即
+                // 弃字节、漏斗内全流式（任务36）。
+                let size = bytes.len();
+                let Some(blob) = crate::blobio::blob_from_bytes(&bytes, &mime)
+                else {
+                    diag::log("EDIT", "pasteImage: blob construct failed");
+                    return;
+                };
+                drop(bytes);
                 let fid = match crate::attach::store_attachment(
                     manifest,
                     &name,
                     &mime,
-                    &bytes,
+                    &blob,
                     gen_id(),
                 )
                 .await
@@ -933,8 +941,16 @@ pub(super) fn handle_bridge_msg(
                         );
                         diag::log_warn(
                             "EDIT",
-                            &format!("pasteImage storage full: {}B", bytes.len()),
+                            &format!("pasteImage storage full: {size}B"),
                         );
+                        return;
+                    }
+                    Err(crate::attach::StoreErr::Read(e)) => {
+                        crate::failtoast::notice_warn(
+                            &crate::i18n::t("attach.save_failed"),
+                            Some(&format!("{e:?}")),
+                        );
+                        diag::log("EDIT", "pasteImage: blob read failed");
                         return;
                     }
                     Err(crate::attach::StoreErr::Put(e)) => {
@@ -965,7 +981,7 @@ pub(super) fn handle_bridge_msg(
                     d.insert(top + 1, node);
                     doc.set(d.clone());
                     persist2.call(d, title.read().clone(), data);
-                    diag::log("EDIT", &format!("pasteImage {fid} {}B", bytes.len()));
+                    diag::log("EDIT", &format!("pasteImage {fid} {size}B"));
                 }
             });
         }

@@ -866,33 +866,33 @@ struct EditorView: View {
                 // 无单文件门（Apple 备忘录标准）：
                 // 不预检体积，约束只来自实际存储
                 // 介质，存储不足由入店漏斗明确报错。
-                if let data = try? Data(contentsOf: url) {
-                    guard let fid = editor.library
-                        .storeAttachment(
-                            data,
-                            name: url.lastPathComponent)
-                    else {
-                        DiagLog.shared.log(.error,
-                            "附件未成块（入店失败）")
-                        return
-                    }
-                    // 视频分流（F-15）：系统内容类型
-                    // （资源值优先、扩展名兜底）合
-                    // .movie 者成 video 块，不再降为
-                    // 附件文件行；余皆维持附件块。
-                    let ftype = (try? url.resourceValues(
-                        forKeys: [.contentTypeKey]))?
-                        .contentType
-                        ?? UTType(filenameExtension:
-                            url.pathExtension)
-                    if ftype?.conforms(to: .movie) == true {
-                        editor.addVideoBlock(fileId: fid)
-                    } else {
-                        editor.addAttachmentBlock(
-                            fileId: fid,
-                            name: url.lastPathComponent,
-                            size: data.count)
-                    }
+                // 真流式入店（任务36）：源文件分
+                // 块读入，不整文件驻留。
+                guard let fid = editor.library
+                    .storeAttachmentFile(
+                        url,
+                        name: url.lastPathComponent)
+                else {
+                    DiagLog.shared.log(.error,
+                        "附件未成块（入店失败）")
+                    return
+                }
+                // 视频分流（F-15）：系统内容类型
+                // （资源值优先、扩展名兜底）合
+                // .movie 者成 video 块，不再降为
+                // 附件文件行；余皆维持附件块。
+                let ftype = (try? url.resourceValues(
+                    forKeys: [.contentTypeKey]))?
+                    .contentType
+                    ?? UTType(filenameExtension:
+                        url.pathExtension)
+                if ftype?.conforms(to: .movie) == true {
+                    editor.addVideoBlock(fileId: fid)
+                } else {
+                    editor.addAttachmentBlock(
+                        fileId: fid,
+                        name: url.lastPathComponent,
+                        size: (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
                 }
             }
         }

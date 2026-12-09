@@ -35,7 +35,7 @@ pub use hash::{fnv1a_64, fnv1a_64_update, library_hash, FNV1A_64_OFFSET};
 pub use backup_zip::{
     read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
     AttachmentSource, BackupPackage, BackupStats, BackupZipError, BackupZipWriter,
-    CollectingSink, CountingSink, QUARANTINE_ENTRY,
+    CollectingSink, CountingSink, Result as BackupZipResult, QUARANTINE_ENTRY,
 };
 pub use merge::{
     merged_avatars, merged_manifest, plan_merge, MergeConflict, MergeMemoRef,

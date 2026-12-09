@@ -66,7 +66,7 @@ chrome||smoke-rustweb-misc probe_page_transitions probe_root_dim probe_empty_sta
 weather||probe_weather
 music||probe_music_cover probe_music_capsule
 image||probe_img_reserve probe_img_firstframe probe_lightbox_page
-attach||probe_attachment_open probe_menu_attach probe_itc_fill
+attach||probe_attachment_open probe_menu_attach probe_itc_fill probe_attach_stream
 i18n||smoke-rustweb-i18n
 settings-page||smoke-rustweb-settings probe_diag_ui
 a11y||probe_a11y probe_tap_targets probe_click_dead probe_secondary_text_aa
