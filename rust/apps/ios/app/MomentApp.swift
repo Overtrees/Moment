@@ -197,6 +197,11 @@ struct MomentApp: App {
                     : (SplashOverlayView.resourcesReady
                         ? .splash : .root)) {
             ZStack {
+                // Duo 竖栏沉浸（fix_duo_folded_
+                // immersive）：根背景延展进侧边竖栏
+                // 安全区，竖栏不再露系统黑底；非竖
+                // 栏设备与既有页底同色零变化。
+                T.bg.ignoresSafeArea()
                 // S2 分流：安全模式先渲染 RescueView、
                 // 不构建 ListView（判定已在 Library
                 // .init 完成）；开屏宿主只在正常模式
@@ -248,6 +253,7 @@ struct MomentApp: App {
                 LaunchChromeProbe(library: library,
                                   state: splashState)
             }
+            .overlay { DuoChromeProbe() }
             .environmentObject(langStore)
             .onChange(of: library.didLoad) { ready in
                 // 应用晚到就绪：浮条自撤（S8）。

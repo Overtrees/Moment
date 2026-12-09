@@ -6921,6 +6921,18 @@ need("RD253-55 pickup-preview-padding",
          "../../web/src/editor/js/drag.js")
      and "inkRectOf" in rd(
          "../../web/src/editor/js/drag.js"))
+# RD253-56 Duo 竖栏沉浸（2026-12-09 用户实报折叠
+# 侧边黑带）：DuoChrome 单点判定（trailing 安全区
+# ≥60）、根背景延展、编辑/首页顶栏圆钮迁竖栏、
+# 标题/搜索胶囊留内容区。负对照：判定/延展/双
+# 消费任一缺失即红；非竖栏设备 hasRail 恒假。
+need("RD253-56 duo-rail-immersive",
+     "barTrailing >= 60" in rd("MomentDuoRail.swift")
+     and "DUO chrome win=" in rd("MomentDuoRail.swift")
+     and "T.bg.ignoresSafeArea()" in rd("MomentApp.swift")
+     and "railHeaderOverlay" in rd("MomentEditorHeader.swift")
+     and "railBody" in rd("MomentHomeHeader.swift")
+     and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6928,7 +6940,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..55 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..56 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
