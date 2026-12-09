@@ -202,7 +202,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4544592
+WASM_BUDGET=4576189
+# 2026-12-09 占用真值批合流续更：合流构建实测
+# 4,573,189 B，增量归因占用快照通道 occupied_
+# snapshot 入链（旧镜像只读组装删除部分抵扣）与同窗
+# 合流批（列表转换/斜杠尾巴/toast 去重）叠加；预算取
+# 实测 +3,000 B。
 # 2026-12-09 第六合流续更：合流构建实测
 # 4,541,592 B，增量归因附件真流式 blobio 入链
 # + MD 样式融合令牌/面 + 版本 2.2.8；预算取
