@@ -1957,8 +1957,8 @@ def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
-# editor.css bold 32→35：任务39 引用引号标三面（预览/编辑/blk）各 +1（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 35},
+# editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 36},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 2}}
