@@ -110,13 +110,19 @@ await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
+// 判据改判（任务27）：手打高亮落在首个 ed-line（现行种子
+// 为 H2「实用信息」游程块），渲染为块内 mark 而非 MD 段的
+// .md-preview-inline——祖先面随块型而异，行为真值是刷新后
+// mark 在场且不露 ==，不断言实现面。waitForFunction 第二
+// 参是 arg 非 options，旧写法超时恒 30s 一并修正。
 await page.waitForFunction(
-  () => Array.from(document.querySelectorAll('.detail .md-preview-inline .moment-highlight')).some((e) => e.textContent === '重点'),
+  () => Array.from(document.querySelectorAll('.detail .moment-highlight')).some((e) => e.textContent === '重点'),
+  null,
   { timeout: 8000 }
 );
-const marksAfter = await page.$$eval('.detail .md-preview-inline .moment-highlight', (els) => els.map((e) => e.textContent));
+const marksAfter = await page.$$eval('.detail .moment-highlight', (els) => els.map((e) => e.textContent));
 console.log('MARKS AFTER RELOAD:', JSON.stringify(marksAfter));
-ok('highlights survive reload as inline previews', marksAfter.includes('重点') && marksAfter.some((t) => t.includes('斜杠亮')));
+ok('highlights survive reload as marks', marksAfter.includes('重点') && marksAfter.some((t) => t.includes('斜杠亮')));
 const detailText = await page.$eval('.detail', (e) => e.innerText);
 ok('no literal == after reload', !detailText.includes('=='));
 

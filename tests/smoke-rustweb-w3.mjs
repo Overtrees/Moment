@@ -33,7 +33,10 @@ await page.waitForSelector('.list-item', { timeout: 20000 });
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 
-// 1) 加粗快捷键：选中首段前 2 字按 Cmd+B
+// 1) 加粗快捷键（任务27 改判）：首个 ed-line 现行种子为已
+// 加粗 H2「实用信息」（正文段走游程宿主非 ed-line），旧断
+// 言假设首段未加粗而恒红。锁切换语义：选中前 2 字 Cmd+B
+// 关加粗（font-weight:normal），再按恢复加粗。
 await page.click('.detail .ed-line >> nth=0');
 await page.keyboard.press('Home');
 await page.keyboard.down('Shift');
@@ -42,9 +45,15 @@ await page.keyboard.press('ArrowRight');
 await page.keyboard.up('Shift');
 await page.keyboard.press('ControlOrMeta+b');
 await page.waitForTimeout(300);
+const offHtml = await page.$eval('.detail .ed-line', (e) => e.innerHTML);
+console.log('BOLD OFF HTML:', offHtml.slice(0, 80));
+ok('cmd+B toggles bold off on bold heading', /font-weight:\s*normal/.test(offHtml));
+await page.keyboard.press('ControlOrMeta+b');
+await page.waitForTimeout(300);
 const boldHtml = await page.$eval('.detail .ed-line', (e) => e.innerHTML);
 console.log('BOLD HTML:', boldHtml.slice(0, 80));
-ok('cmd+B bolds selection', /<(b|strong)>/.test(boldHtml));
+// 恢复态 = normal 覆写 span 整摘除、回标题默认加粗
+ok('cmd+B bolds selection', boldHtml === '实用信息');
 
 // 2) 富文本粘贴：在末尾分块后粘贴 HTML
 const firstBid = await page.$eval('.detail .ed-line >> nth=0', (e) => e.dataset.bid);

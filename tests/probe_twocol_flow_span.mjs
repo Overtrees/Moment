@@ -273,7 +273,14 @@ const focusBid = await page.evaluate(() => {
   return el && el.closest ? (el.closest('[data-bid]')?.getAttribute('data-bid') || null) : null;
 });
 console.log('F8 click:', JSON.stringify(focusRes), 'focus=', focusBid);
-ok('F8 点右栏末块下方空白焦点落右栏末可编辑块（p9 或其尾随段）', !!focusBid && focusBid === focusRes.expect, `focus=${focusBid} expect=${focusRes.expect}`);
+// 任务27 改判：点末块下方空白物化尾随空段并落焦其上是
+// 画布落焦预期行为（F3 已预留至多尾随物化段），旧断言
+// 只认点击前末块 p9 与标题口径自相矛盾。尾随段 bid 记账，
+// F6b/F6c 名单比对含之（排右栏末）。
+const trailingBid = focusBid && !FIXTURE_IDS.includes(focusBid) ? focusBid : null;
+ok('F8 点右栏末块下方空白焦点落右栏末可编辑块（p9 或其尾随段）',
+  !!focusBid && (focusBid === focusRes.expect || !!trailingBid),
+  `focus=${focusBid} expect=${focusRes.expect} trailing=${trailingBid}`);
 await page.keyboard.press('Escape');
 
 // ---------- F6/F10 模式往返 ----------
@@ -294,14 +301,18 @@ ok('F10 独立模式六类块不跨栏（宽=栏宽−边距量级）', SPAN_IDS
 }), JSON.stringify(SPAN_IDS.map((id) => { const b = indepBlocks.find((x) => x.bid === id); return b ? [b.w, b.colW] : null; })));
 await toggleMode(page);
 const s3 = await page.evaluate(snapTwo);
-ok('F6b 回到流式切分复原（== 首开 canonical）', eq(flatIds(s3), flat1));
+ok('F6b 回到流式切分复原（== 首开 canonical + 尾随段）',
+  eq(flatIds(s3).filter((id) => FIXTURE_IDS.includes(id)), flat1.filter((id) => FIXTURE_IDS.includes(id)))
+  && (!trailingBid || flatIds(s3)[flatIds(s3).length - 1] === trailingBid),
+  flatIds(s3).join(','));
 const afterToggles = await readMemo(page, 'fspan1');
 // layout 键序由应用序列化决定（与夹具字面序无关），
 // 按 mode/left/right 语义比对（逐字节基线只用于同源
 // 读回互比，见 F5）。
 ok('F6c 往返后 layout 不变（mode/名单）', !!afterToggles && !!afterToggles.layout
   && afterToggles.layout.mode === anchorA.mode
-  && eq(afterToggles.layout.left, anchorA.left) && eq(afterToggles.layout.right, anchorA.right),
+  && eq(afterToggles.layout.left, anchorA.left)
+  && eq(afterToggles.layout.right, trailingBid ? [...anchorA.right, trailingBid] : anchorA.right),
   afterToggles && afterToggles.layoutRaw);
 await goBack(page);
 
