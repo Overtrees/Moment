@@ -241,26 +241,17 @@ enum Marks {
         return UIFont(descriptor: d, size: f.pointSize)
     }
 
-    static func applyCJKItalicSkew(
-        _ m: NSMutableAttributedString,
-        text: String, offset: Int) {
+    /// CJK 字形段遍历单点（斜体倾斜/粗体描边
+    /// 共用分段口径，不另立第二份范围表）。
+    static func forEachCJKRange(
+        text: String, offset: Int,
+        _ body: (NSRange) -> Void) {
         var runStart: Int? = nil
         var pos = 0
         func flush(end: Int) {
             guard let s = runStart, end > s else { return }
-            let r = NSRange(location: offset + s,
-                            length: end - s)
-            var fonts: [(UIFont, NSRange)] = []
-            m.enumerateAttribute(.font, in: r) { v, sub, _ in
-                if let f = v as? UIFont {
-                    fonts.append((f, sub))
-                }
-            }
-            for (f, sub) in fonts {
-                m.addAttribute(.font,
-                               value: skewedFont(f),
-                               range: sub)
-            }
+            body(NSRange(location: offset + s,
+                         length: end - s))
             runStart = nil
         }
         for scalar in text.unicodeScalars {
@@ -277,6 +268,48 @@ enum Marks {
             pos += scalar.utf16.count
         }
         flush(end: pos)
+    }
+
+    static func applyCJKItalicSkew(
+        _ m: NSMutableAttributedString,
+        text: String, offset: Int) {
+        forEachCJKRange(text: text, offset: offset) { r in
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) { v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            for (f, sub) in fonts {
+                m.addAttribute(.font,
+                               value: skewedFont(f),
+                               range: sub)
+            }
+        }
+    }
+
+    /// CJK 粗体加档单点（2026-12-09 用户真机
+    /// 判读：中文粗体看着与常规体一样）。苹方
+    /// 最重只有 Semibold，traitBold 映射即封顶
+    /// （量测笔画 0.7→1.3pt，观感增幅不足）；
+    /// 无更重字面可映射，等价机制是负描边宽
+    /// 合成加粗（fill+stroke，Web faux-bold 同
+    /// 理）——只施 CJK 段，拉丁 SF Bold 本就
+    /// 够重、不双重加粗。描边宽为字号百分比，
+    /// 随 Dynamic Type 等比。消费面与斜体同：
+    /// attributed runs 构建 + 编辑面涂装，清涂
+    /// 摘描边；runs(from:) 回读认 traitBold 不
+    /// 消费描边，数据零侵入。
+    static let cjkBoldStroke: CGFloat = -3.0
+
+    static func applyCJKHeavyBold(
+        _ m: NSMutableAttributedString,
+        text: String, offset: Int) {
+        forEachCJKRange(text: text, offset: offset) { r in
+            m.addAttribute(.strokeWidth,
+                           value: cjkBoldStroke,
+                           range: r)
+        }
     }
 
     /// 正文基准色单点（fix_dark_mode_full 定案）：
@@ -434,9 +467,16 @@ enum Marks {
             }
             let piece = NSMutableAttributedString(
                 string: text, attributes: attrs)
-            if r["italic"] as? Bool ?? false, text == t {
-                applyCJKItalicSkew(piece, text: t,
-                                       offset: 0)
+            if text == t {
+                if r["italic"] as? Bool ?? false {
+                    applyCJKItalicSkew(piece, text: t,
+                                           offset: 0)
+                }
+                if r["bold"] as? Bool ?? false,
+                   !(r["code"] as? Bool ?? false) {
+                    applyCJKHeavyBold(piece, text: t,
+                                          offset: 0)
+                }
             }
             out.append(piece)
         }

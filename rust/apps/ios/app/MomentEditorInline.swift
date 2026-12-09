@@ -651,6 +651,8 @@ enum InlineDerive {
         if kind == "italic" {
             // CJK 无斜体面合成倾斜（Marks 单点）。
             Marks.applyCJKItalicSkew(m, text: (m.string as NSString).substring(with: range), offset: range.location)
+        } else if kind == "bold" { // CJK 粗体描边加档（Marks 单点）
+            Marks.applyCJKHeavyBold(m, text: (m.string as NSString).substring(with: range), offset: range.location)
         } else if kind == "code" {
             m.addAttribute(.backgroundColor, value: Marks.inlineCodeBg, range: range)
         } else if kind == "strikethrough" {
@@ -701,6 +703,7 @@ enum InlineDerive {
                 m.removeAttribute(.strikethroughStyle,
                                   range: r)
             }
+            if kind == "bold" { m.removeAttribute(.strokeWidth, range: r) }
             let bg = kind == "code"
                 ? Marks.inlineCodeBg
                 : kind == "strikethrough"
