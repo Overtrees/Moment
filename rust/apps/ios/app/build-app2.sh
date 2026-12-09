@@ -45,6 +45,26 @@ else
 fi
 COMMON="$BRIDGE_TEST_FLAG -target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
 
+# FFI 静态库现编 + checksum 双侧奇偶门（0.9.133 真机
+# 闪退根治）：此前本链直接链接 target/ 存量
+# libmoment_ffi.a——bindings 随 API 面（含 doc 注释）
+# 更新而静态库陈旧时，UniFFI checksum 不等，首个 FFI
+# 调用（开库·FFI）即 fatalError，模拟器链 cargo 现编
+# 恒绿掩盖此面。机制整替：出包链自带 cargo 增量重建
+# （新鲜时秒级），且链接前对静态库、链接后对产物
+# （10-tail）双跑奇偶门，不等硬停禁止出包。
+FFI_LIB="$IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a"
+echo "== build-app2: 重建 FFI 静态库（cargo 增量）=="
+export PATH="$HOME/.cargo/bin:$HOME/ios-native/bin:$TC/usr/bin:$PATH"
+export CC_aarch64_apple_ios="clang -target arm64-apple-ios17.0 -isysroot $SDK"
+export AR_aarch64_apple_ios=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/llvm-ar
+export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$HOME/ios-native/bin/ld64.lld"
+(cd "$IOSDIR/../.." && cargo build -p moment-ffi --lib \
+  --target aarch64-apple-ios --profile ios 2>&1 | tail -2)
+test -f "$FFI_LIB"
+python3 "$IOSDIR/../../../scripts/check_ffi_checksum_parity.py" \
+  "$IOSDIR/bindings/moment_ffi.swift" "$FFI_LIB"
+
 # ── 编译遍与尾段分段（build-app2.d/，按族拆分、
 # 按序 source；与原单文件同序同文，切分账见
 # docs/reports/refactor_build_scripts_20261203.md）──

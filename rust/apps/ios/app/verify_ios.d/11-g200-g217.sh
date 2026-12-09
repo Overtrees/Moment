@@ -6852,6 +6852,21 @@ need("RD253-51 opaque-atom-fidelity",
      and "html(children:" in expinlines253
      and "innerHtml(b)" in expblocks253
      and "runs: b.runs" not in expblocks253)
+# RD253-54 FFI checksum 双侧奇偶（0.9.133 真机闪
+# 退根治）：出包链自带 cargo 重建静态库 + 链接前
+# 后双跑奇偶门。负对照：奇偶脚本缺失/任一门被摘
+# 即红（存量静态库直链形态退役）。
+need("RD253-54 ffi-checksum-parity",
+     "cargo build -p moment-ffi" in rd("build-app2.sh")
+     and "check_ffi_checksum_parity.py"
+         in rd("build-app2.sh")
+     and "check_ffi_checksum_parity.py"
+         in rd("build-app2.d/10-tail.sh")
+     and "apiChecksumMismatch"
+         in rd("../bindings/moment_ffi.swift")
+     and "FFI CHECKSUM PARITY FAIL" in rd(
+         "../../../../scripts/"
+         "check_ffi_checksum_parity.py"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6859,7 +6874,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..53 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..54 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
