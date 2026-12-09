@@ -1429,7 +1429,7 @@
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
- ,
+  },
   {
    "name": "probe_web_bigscreen_chrome",
    "file": "tests/probe_web_bigscreen_chrome.mjs",
