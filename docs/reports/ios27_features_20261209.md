@@ -43,17 +43,30 @@
   更多面板截图（`~/workspace/.tmp-probes/ios27/`）：标题胶囊/
   圆钮/提示条/面板玻璃面文字可读、对比度正常，禁用项淡显
   为既有设计。用户滑杆极端档（全透）未实测，归真机终判。
-- AppIntents Metadata：**未生成（实证）**。revyl 脚本已加
-  constvalues 抽取 + appintentsmetadataprocessor 步骤并
-  明示失败不冒充；整模块 WMO 与桩依赖单编均不产
-  .swiftconstvalues，根因缺 `-const-gather-protocols-list`
-  协议表（Revyl 机 Xcode 树内按名未找到）。即 Intents
-  已编译入包、进程内可执行，但系统发现（Siri/快捷指令
-  列表）待协议表路径定位后补 Metadata.appintents；
-  真机 ipa 交叉编译链同样无 metadataprocessor，登记
-  合流/出包线一并处置。
+- AppIntents Metadata：**已补（2026-12-09 尾巴线）**。
+  根因纠正：协议表非 toolchain 固定文件，Xcode 按
+  target 以 `SWIFT_EMIT_CONST_VALUE_PROTOCOLS`（15+2
+  裸协议名）生成；自备同表入仓
+  `rust/apps/ios/app/appintents-protocols.json`，双链
+  共用。抽取只认 primary 文件：桩依赖单编
+  MomentIOS27.swift（声明面迁出守卫硬停）。
+  Revyl 模拟器链跑 Apple 真 processor
+  （`--swift-const-vals-list` 逐行路径+
+  `--source-file-list`+`--compile-time-extraction`），
+  包内 `Metadata.appintents/extract.actionsdata`
+  6634B+version.json；模拟器 Shortcuts 动作搜索
+  实证 Create/Open/Summarize Note 三动作带图标
+  可发现（截图 your_files/ios27-metadata/）。
+  真机 Linux 链无 Apple processor：入仓 clean-room
+  重实现 `scripts/appintentsmetadataprocessor.py`
+  （rules_applecross，Apache-2.0），build-app2
+  10-tail 抽取+生成+三动作/实体/查询/双快捷短语
+  断言硬门；其产物与 Revyl 金标准内容对照仅
+  resolvableInputTypes 集合序与 generator 版本串差。
+  Siri 语音唤起仍归真机终判。
 - Foundation Models 真机/模拟器模型可用性未实测（模拟器
   无 Apple Intelligence 模型面），降级路 Diag 可读；
   真机终判归用户。
 - Siri 实际唤起/Spotlight 系统搜索命中未实测（模拟器
-  无 Siri 面），实体/查询/索引代码层 + 编译实证。
+  无 Siri 面）；Shortcuts 系统发现已实证（见上），
+  实体/查询/索引代码层 + 编译实证。

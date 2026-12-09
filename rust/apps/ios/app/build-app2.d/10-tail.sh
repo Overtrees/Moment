@@ -320,6 +320,71 @@ else
   echo "mathjax asset NOT found, bundle without mathjax"
 fi
 
+# AppIntents 元数据（任务37尾巴）：Siri/快捷指令系统
+# 发现需 .app/Metadata.appintents。Linux 链无 Apple
+# processor：const 抽取（frontend primary 单编
+# MomentIOS27.swift+桩，协议表 appintents-protocols.json
+# 同 Xcode SWIFT_EMIT_CONST_VALUE_PROTOCOLS）+ 入仓
+# clean-room processor（scripts/appintentsmetadata-
+# processor.py，Apache-2.0，产物内容已与 Revyl 上
+# Xcode 27 真 processor 对照等价）。声明面迁出
+# MomentIOS27.swift 或元数据缺项即硬停，不带病出包。
+if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\\b' \
+    "$HERE"/*.swift | grep -v 'MomentIOS27.swift$' | grep -q .; then
+  echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
+  exit 1
+fi
+mkdir -p "$OUT/constvalues"
+cat > "$OUT/constvalues/stubs.swift" <<'STUB'
+import Foundation
+enum DiagLevel { case info, warn, error, trace }
+final class DiagLog {
+    static let shared = DiagLog()
+    func log(_ level: DiagLevel, _ text: String) {}
+}
+final class BlockState {
+    var text: String = ""
+    var isText: Bool { true }
+    var isList: Bool { false }
+}
+struct MemoItem {
+    var id: String = ""
+    var title: String = ""
+    var updatedAt: String = ""
+    var blocks: [BlockState] = []
+    var deletedAtMs: Int64? { nil }
+}
+final class Library {
+    var memos: [MemoItem] = []
+}
+STUB
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$OUT/constvalues/stubs.swift" \
+  -primary-file "$HERE/MomentIOS27.swift" \
+  $COMMON \
+  -const-gather-protocols-file "$HERE/appintents-protocols.json" \
+  -emit-const-values-path "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  -o "$OUT/constvalues/ios27-const.o"
+printf '%s\n' "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
+  > "$OUT/constvalues/list.txt"
+SDKVER=$(basename "$SDK" | sed -E 's/iPhoneOS([0-9.]+)\.sdk/\1/')
+python3 "$HERE/../../../../scripts/appintentsmetadataprocessor.py" \
+  --output "$APP" --module-name MomentMain \
+  --xcode-version "$SDKVER" \
+  --swift-const-vals-list "$OUT/constvalues/list.txt" \
+  --compile-time-extraction
+python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+want_actions = {"CreateNoteIntent", "OpenNoteIntent",
+                "SummarizeNoteIntent"}
+assert want_actions <= set(d["actions"]), d["actions"].keys()
+assert "NoteEntity" in d["entities"], d["entities"].keys()
+assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
+assert len(d["autoShortcuts"]) == 2, d["autoShortcuts"]
+print("appintents metadata injected (3 actions/entity/query/2 shortcuts)")
+PYEOF
+
 # Live Activity 扩展（权限批，定案 §5.2）：可见实况
 # 必须有 widget extension 绘制。两文件以 $COMMON 同
 # 旗标编译（模块名与主 App 同为 MomentMain——
