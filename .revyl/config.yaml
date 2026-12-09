@@ -9,3 +9,4 @@ build:
         build_commands:
           - bash scripts/revyl-sim-build.sh
         output_path: build-sim/Moment.app
+        image: ios-macos-26-xcode-27.2

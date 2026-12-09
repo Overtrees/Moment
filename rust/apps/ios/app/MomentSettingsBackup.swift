@@ -608,7 +608,8 @@ struct BackupView: View {
                 .padding(.top, 14)
                 .padding(.bottom,
                          14 + geo.safeAreaInsets.bottom)
-                .frame(maxWidth: 600)
+                .frame(maxWidth:
+                    SubpageLayout.tier.sheetCap)
                 .glassCard(radius: Radius.panel)
                 .padding(.horizontal, 14)
                 .padding(.bottom,

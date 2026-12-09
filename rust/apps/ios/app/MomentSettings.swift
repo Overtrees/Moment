@@ -21,7 +21,9 @@ struct CompactTitle: View {
     // headline = body 尺寸 + 粗体字重。
     private var f17: CGFloat {
         FontFactory.scaledSize(17, style: .body)
+            * SubpageLayout.tier.chromeScale
     }
+    @ObservedObject private var duo = DuoChrome.shared
     var body: some View {
         Text(text)
             // 单行不折（Web .page-title.compact 的
@@ -33,8 +35,10 @@ struct CompactTitle: View {
             .font(FontFactory.font(size: f17, weight: .bold))
             .tracking(-0.3)
             .foregroundStyle(T.textMain)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            .padding(.horizontal,
+                     16 * SubpageLayout.tier.chromeScale)
+            .padding(.vertical,
+                     6 * SubpageLayout.tier.chromeScale)
             // 材质档（Web .page-title.compact =
             // --glass-overlay，base.css:85-111）：
             // overlay 档（overlayCard），此前误用
@@ -58,6 +62,16 @@ struct ChromeView<Content: View>: View {
     /// HStack、同横距 16 / 顶距 7、与左钮同层
     /// 悬浮。其余页面不传、呈现逐值不变。
     var trailing: AnyView? = nil
+    /// 内容列形态（大屏页头对齐单点）：页头钮列
+    /// 与内容列共用同一 cap，返回/右槽钮贴内容
+    /// 列缘而非屏缘；fullBleed 页（图片页）传
+    /// nil 保持贴屏缘。须与内容 settingsContent
+    /// Frame 传同值。
+    var column: SubpageColumn? = .standard
+    @ObservedObject private var duo = DuoChrome.shared
+    private var tier: SubpageTier {
+        SubpageTier(winWidth: duo.winSize.width)
+    }
     // 语言观察（fix_i18n_live_refresh，[197]）：
     // 返回钮无障碍文案在 body 内经 Lang.t 现读，
     // 标题入参为数据（文件名等）时不随语言变，
@@ -83,7 +97,9 @@ struct ChromeView<Content: View>: View {
                         Image(systemName: Icons.chevronLeft)
                             .font(FontFactory.font(size: f17, weight: .bold))
                             .foregroundStyle(T.textMain)
-                            .frame(width: 46, height: 46)
+                            .frame(
+                                width: 46 * tier.chromeScale,
+                                height: 46 * tier.chromeScale)
                             .glassControl(radius: Radius.pill)
                     }
                     // 无障碍标签（audit_full_20261129
@@ -100,10 +116,24 @@ struct ChromeView<Content: View>: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 7)
+            .frame(maxWidth: column?.cap(tier)
+                   ?? .infinity)
             CompactTitle(text: title)
-                .padding(.top, 11)
+                .padding(.top, 11 * tier.chromeScale)
         }
         .background(T.bg)
+        .onAppear {
+            if let column {
+                SubpageLayout.logDecision(
+                    column: column)
+            }
+        }
+        .onChange(of: duo.winSize) { _ in
+            if let column {
+                SubpageLayout.logDecision(
+                    column: column)
+            }
+        }
         // 设置族右滑返回重申（feat_nav_swipe_back）：
         // 本容器是设置/诊断/回收等子页共用面，探针
         // 入窗即接管系统手势裁决，子页零逐页接线。
@@ -138,8 +168,10 @@ struct SectionHeader: View {
             .textCase(.uppercase)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
-            .padding(.top, topPad)
-            .padding(.bottom, 6)
+            .padding(.top, topPad
+                     * SubpageLayout.tier.chromeScale)
+            .padding(.bottom, 6
+                     * SubpageLayout.tier.chromeScale)
     }
 }
 
@@ -205,7 +237,13 @@ struct SetRow: View {
                         // 封顶至槽宽 24，默认档逐值不变。
                         .font(FontFactory.font(size: min(f16, 24), weight: .regular))
                         .foregroundStyle(T.accent)
-                        .frame(width: 24, height: 24)
+                        .frame(
+                            width: 24
+                                * SubpageLayout.tier
+                                    .chromeScale,
+                            height: 24
+                                * SubpageLayout.tier
+                                    .chromeScale)
                 }
                 // 标题→meta 盒距 6（M1）：Web
                 // .item-left gap 4 + .set-row
@@ -237,8 +275,10 @@ struct SetRow: View {
                             T.textSecondary.opacity(0.45))
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 16
+                     * SubpageLayout.tier.rowPadH)
+            .padding(.vertical, 14
+                     * SubpageLayout.tier.rowPadV)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle(radius: 0))
@@ -284,8 +324,14 @@ struct BackupRow: View {
                     // 槽宽 28，默认档逐值不变。
                     .font(FontFactory.font(size: min(f17, 28), weight: .regular))
                     .foregroundStyle(T.accent)
-                    .frame(width: 28, height: 28,
-                           alignment: .leading)
+                    .frame(
+                        width: 28
+                            * SubpageLayout.tier
+                                .chromeScale,
+                        height: 28
+                            * SubpageLayout.tier
+                                .chromeScale,
+                        alignment: .leading)
                 // 标题→描述 6（.backup-row-title
                 // margin-bottom 6）。
                 VStack(alignment: .leading, spacing: 6) {
@@ -302,8 +348,10 @@ struct BackupRow: View {
                     .foregroundStyle(
                         T.textSecondary.opacity(0.45))
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 18
+                     * SubpageLayout.tier.rowPadH)
+            .padding(.vertical, 16
+                     * SubpageLayout.tier.rowPadV)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle(radius: 0))
@@ -445,11 +493,10 @@ struct SettingsView: View {
             ? Lang.t("settings.backup_stale_warn") : nil
     }
 
-    var body: some View {
-        ChromeView(title: Lang.t("settings.title"),
-                   onBack: { dismiss() }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+    // 设置分组四段（大屏双栏抽取）：段本体与原
+    // 单列逐字同体，只改组装方式。
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
                         text: Lang.t("settings.appearance"),
                         topPad: 4)
@@ -479,7 +526,11 @@ struct SettingsView: View {
                         }
                     }
                     .glassCard(radius: Radius.cardL)
+        }
+    }
 
+    private var dataSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 组距账（S1）：外观卡 = Web
                     // .list-group 口径 margin-bottom
                     // 24 + page-gap 12 + 组头内联 4
@@ -543,7 +594,11 @@ struct SettingsView: View {
                         }
                     }
                     .glassCard(radius: Radius.panel)
+        }
+    }
 
+    private var tipsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 手势评估独立栏
                     // （fix_settings_reorg，用户
                     // 2026-11-28 定案单独成栏）：自数
@@ -570,7 +625,11 @@ struct SettingsView: View {
                         nav.open(.gestures)
                     }
                     .glassCard(radius: Radius.panel)
+        }
+    }
 
+    private var aboutSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 组距账（S1）：手势卡与数据组
                     // 同型导航行卡（.backup-card 口径
                     // margin-bottom 16）+ page-gap
@@ -589,8 +648,12 @@ struct SettingsView: View {
                                 .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, 16
+                                 * SubpageLayout.tier
+                                     .rowPadH)
+                        .padding(.vertical, 14
+                                 * SubpageLayout.tier
+                                     .rowPadV)
                         rowDivider
                         HStack {
                             Text(Lang.t("settings.contact"))
@@ -603,10 +666,53 @@ struct SettingsView: View {
                                 .font(FontFactory.font(size: f13_6, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, 16
+                                 * SubpageLayout.tier
+                                     .rowPadH)
+                        .padding(.vertical, 14
+                                 * SubpageLayout.tier
+                                     .rowPadV)
                     }
                     .glassCard(radius: Radius.panel)
+        }
+    }
+
+    var body: some View {
+        ChromeView(title: Lang.t("settings.title"),
+                   onBack: { dismiss() },
+                   column: .wide) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // 大屏双栏（子页布局令牌）：分组
+                    // 独立、large 档左右两栏（左外观/
+                    // 技巧/关于、右数据），单列档分组
+                    // 顺序与间距逐值不变。
+                    if SubpageLayout.tier
+                        .settingsTwoColumn {
+                        HStack(alignment: .top,
+                               spacing: 28) {
+                            VStack(alignment: .leading,
+                                   spacing: 0) {
+                                appearanceSection
+                                tipsSection
+                                aboutSection
+                            }
+                            .frame(maxWidth: .infinity)
+                            VStack(alignment: .leading,
+                                   spacing: 0) {
+                                dataSection
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    } else {
+                        appearanceSection
+                        dataSection
+                        tipsSection
+                        aboutSection
+                    }
+
+
+
 
                     Text(Lang.t("settings.footer"))
                         .font(FontFactory.font(size: f12, weight: .regular).italic())
@@ -615,7 +721,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 12)
                 }
-                .settingsContentFrame()
+                .settingsContentFrame(.wide)
             }
         }
         // 呈现形态改判（fix_settings_bridge_

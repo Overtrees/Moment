@@ -612,34 +612,22 @@ enum Radius {
 }
 
 extension View {
-    /// 宽屏收窄钳（720 居中单点）：总宽钳 720 后以
-    /// 无限宽框居中；可用宽小于 720 时两框均不生效、
-    /// 呈现零变化。设置族内容框与日志视窗页终端卡
-    /// 共用此钳——720 字面主文件只此一处（救援页
-    /// E-2 手抄一份为既定留置，R19-14 单独锁）。
+    /// 宽屏收窄钳：限宽值改读子页布局令牌单点
+    /// （MomentSubpageLayout，档位随窗宽），本处
+    /// 只留入口名供既有消费方；720 字面退役。
     func wideNarrowClamp() -> some View {
-        self
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+        subpageClamp(.standard)
     }
 
-    /// 设置族内容框（E-1 宽屏收窄，用户 2026-11-27
-    /// 裁定）：横 20 / 顶 81 / 底 40 为设置六页共用
-    /// 约定（原逐页手抄三行），宽屏总宽钳 720 居中；
-    /// 窄屏时 720 框不生效、与原手抄逐值等价零变化。
-    /// 诊断页 0.9.63 起同入收敛面（AUD-C-02，用户
-    /// 2026-11-28 裁定）：DiagView 手抄三行改调本框。
-    /// 顶距改判（用户 2026-11-28 裁定）：以用户设置
-    /// 页上滑 ≈45pt 截图中的内容位置为标准，顶距由
-    /// 126 改 81（= 126 − 45，截图三处偏移量测复核
-    /// 见 fix_frame_top_inset_81.md）；图片页 L-4 呈
-    /// 现顶让 126 自持、不随本框（自分叉登记同上）。
-    func settingsContentFrame() -> some View {
-        self
-            .padding(.horizontal, 20)
-            .padding(.top, 81)
-            .padding(.bottom, 40)
-            .wideNarrowClamp()
+    /// 设置族内容框：横内距/顶距/限宽全读子页布
+    /// 局令牌（compact 档逐值等于既有 20/81/720，
+    /// 窄屏零变化；大屏随档放宽并与页头同列对
+    /// 齐）。column 区分列表列/设置双栏列/日志
+    /// 终端列，页头 ChromeView 传同值对齐。
+    func settingsContentFrame(
+        _ column: SubpageColumn = .standard
+    ) -> some View {
+        modifier(SubpageContentFrame(column: column))
     }
 }
 

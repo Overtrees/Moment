@@ -49,18 +49,9 @@ struct GesturesView: View {
         ]
     }
 
-    var body: some View {
-        // 渲染探针（fix_i18n_live_refresh）：首行
-        // 名本帧渲染串入账。
-        RenderedLangProbe.record(
-            "gestures.firstRowName",
-            rows.first?.1 ?? "")
-        return ChromeView(title: Lang.t("gestures.title"),
-                   onBack: { dismiss() }) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()),
-                            id: \.offset) { idx, row in
+    private func gestureRow(
+        _ row: (String, String, String)
+    ) -> some View {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: row.0)
                                 // 字形封顶（布局韧性批）：
@@ -90,18 +81,66 @@ struct GesturesView: View {
                             }
                             Spacer()
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
-                        if idx < rows.count - 1 {
-                            Rectangle()
-                                .fill(T.borderSoft)
-                                .frame(height: 0.5)
-                                .padding(.horizontal, 16)
+                        .padding(.horizontal, 16
+                                 * SubpageLayout.tier
+                                     .rowPadH)
+                        .padding(.vertical, 13
+                                 * SubpageLayout.tier
+                                     .rowPadV)
+    }
+
+    var body: some View {
+        // 渲染探针（fix_i18n_live_refresh）：首行
+        // 名本帧渲染串入账。
+        RenderedLangProbe.record(
+            "gestures.firstRowName",
+            rows.first?.1 ?? "")
+        return ChromeView(title: Lang.t("gestures.title"),
+                   onBack: { dismiss() },
+                   column: .wide) {
+            ScrollView {
+                // 手势条目彼此独立：大屏双列卡网
+                // 格，compact 单卡列表逐值不变。
+                if SubpageLayout.tier.cardColumns > 1 {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(.flexible(),
+                                     spacing: 20),
+                            GridItem(.flexible(),
+                                     spacing: 20),
+                        ],
+                        spacing: 20) {
+                        ForEach(
+                            Array(rows.enumerated()),
+                            id: \.offset) { _, row in
+                            gestureRow(row)
+                                .frame(
+                                    maxWidth: .infinity,
+                                    maxHeight: .infinity,
+                                    alignment: .topLeading)
+                                .glassCard(
+                                    radius: Radius.panel)
                         }
                     }
+                    .settingsContentFrame(.wide)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(
+                            Array(rows.enumerated()),
+                            id: \.offset) { idx, row in
+                            gestureRow(row)
+                            if idx < rows.count - 1 {
+                                Rectangle()
+                                    .fill(T.borderSoft)
+                                    .frame(height: 0.5)
+                                    .padding(
+                                        .horizontal, 16)
+                            }
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
+                    .settingsContentFrame(.wide)
                 }
-                .glassCard(radius: Radius.panel)
-                .settingsContentFrame()
             }
         }
         .onAppear {

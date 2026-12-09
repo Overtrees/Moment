@@ -643,7 +643,8 @@ struct PermissionsView: View {
 
     var body: some View {
         ChromeView(title: Lang.t("perm.title"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .wide) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Lang.t("perm.intro"))
@@ -654,17 +655,47 @@ struct PermissionsView: View {
                         .lineSpacing(f12 * 0.55)
                         .foregroundStyle(T.textSecondary)
                         .padding(.horizontal, 4)
-                    SectionHeader(
-                        text: Lang.t("perm.section_grant"),
-                        topPad: 24)
-                    card(PermKind.grantKinds)
-                    SectionHeader(
-                        text: Lang.t(
-                            "perm.section_declared"),
-                        topPad: 32)
-                    card(PermKind.declaredKinds)
+                    // 两组权限独立：大屏左右两栏，
+                    // compact 上下逐值不变。
+                    if SubpageLayout.tier
+                        .settingsTwoColumn {
+                        HStack(alignment: .top,
+                               spacing: 28) {
+                            VStack(alignment: .leading,
+                                   spacing: 0) {
+                                SectionHeader(
+                                    text: Lang.t(
+                                        "perm.section_grant"),
+                                    topPad: 24)
+                                card(PermKind
+                                    .grantKinds)
+                            }
+                            .frame(maxWidth: .infinity)
+                            VStack(alignment: .leading,
+                                   spacing: 0) {
+                                SectionHeader(
+                                    text: Lang.t(
+                                        "perm.section_declared"),
+                                    topPad: 24)
+                                card(PermKind
+                                    .declaredKinds)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    } else {
+                        SectionHeader(
+                            text: Lang.t(
+                                "perm.section_grant"),
+                            topPad: 24)
+                        card(PermKind.grantKinds)
+                        SectionHeader(
+                            text: Lang.t(
+                                "perm.section_declared"),
+                            topPad: 32)
+                        card(PermKind.declaredKinds)
+                    }
                 }
-                .settingsContentFrame()
+                .settingsContentFrame(.wide)
             }
         }
         // 自检驱动注册（feat_diag_coverage_
@@ -818,8 +849,10 @@ struct PermissionsView: View {
             Spacer()
             trailing(kind, status)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
         .contentShape(Rectangle())
         // 状态切换过渡（全家 0.15 easeOut 惯例）：
         // 状态词更替与胶囊出入不再硬切，通知状态

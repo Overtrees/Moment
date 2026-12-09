@@ -290,7 +290,8 @@ struct RecycleBinView: View {
             ChromeView(title: Lang.t("recycle.title"),
                        onBack: { dismiss() },
                        leadingOverride: headerLeading,
-                       trailing: headerTrailing) {
+                       trailing: headerTrailing,
+                       column: .wide) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         summaryCard
@@ -304,6 +305,30 @@ struct RecycleBinView: View {
                                        alignment: .center)
                                 .padding(.vertical, 28)
                                 .glassCard(radius: Radius.panel)
+                        } else if SubpageLayout.tier
+                            .recycleColumns > 1 {
+                            // 大屏双列卡网格：条目独立
+                            // 卡语义，玻璃面/圆角同族，
+                            // 行本体零改动。
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible(),
+                                             spacing: 20),
+                                    GridItem(.flexible(),
+                                             spacing: 20),
+                                ],
+                                spacing: 20) {
+                                ForEach(entries,
+                                        id: \.item.id) {
+                                    entry in
+                                    recycleRow(
+                                        entry.item,
+                                        atMs: entry.atMs)
+                                        .glassCard(
+                                            radius:
+                                                Radius.panel)
+                                }
+                            }
                         } else {
                             VStack(spacing: 0) {
                                 ForEach(Array(entries
@@ -324,7 +349,7 @@ struct RecycleBinView: View {
                             .glassCard(radius: Radius.panel)
                         }
                     }
-                    .settingsContentFrame()
+                    .settingsContentFrame(.wide)
                     // 多选时内容底补悬浮动作钮的让
                     // 位：钮浮于内容之上、不占布局
                     // 流，末行滚至底时不被钮体遮
@@ -420,8 +445,10 @@ struct RecycleBinView: View {
                     .foregroundStyle(T.textMain)
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 16
+                     * SubpageLayout.tier.rowPadH)
+            .padding(.vertical, 14
+                     * SubpageLayout.tier.rowPadV)
             Rectangle()
                 .fill(T.borderSoft)
                 .frame(height: 0.5)
@@ -444,8 +471,10 @@ struct RecycleBinView: View {
                     .accessibilityLabel(
                         Lang.t("recycle.autopurge"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 16
+                     * SubpageLayout.tier.rowPadH)
+            .padding(.vertical, 14
+                     * SubpageLayout.tier.rowPadV)
             Text(Lang.t("recycle.autopurge_note"))
                 .font(FontFactory.font(
                     size: f13, weight: .regular))
@@ -498,8 +527,10 @@ struct RecycleBinView: View {
             .frame(maxWidth: .infinity,
                    alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
         // P-06：行收为单一元素；多选态补按钮特征
         // 与选中状态值（非多选态点按无动作、仅朗读）。
         .accessibilityElement(children: .combine)
@@ -606,7 +637,8 @@ struct RecycleBinView: View {
                 .padding(.top, 14)
                 .padding(.bottom,
                          14 + geo.safeAreaInsets.bottom)
-                .frame(maxWidth: 600)
+                .frame(maxWidth:
+                    SubpageLayout.tier.sheetCap)
                 .glassCard(radius: Radius.panel)
                 .padding(.horizontal, 14)
                 .padding(.bottom,
