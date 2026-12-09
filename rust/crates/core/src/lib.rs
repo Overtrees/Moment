@@ -70,7 +70,8 @@ pub use search::{
     normalize_search_query, search_haystack, search_matches, SearchHaystack,
 };
 pub use slash_spec::{
-    slash_source_spec, slash_spec, SlashSourceSpec, SlashSpec, SLASH_SOURCE_SPECS, SLASH_SPECS,
+    slash_source_spec, slash_spec, slash_table_source, SlashSourceSpec, SlashSpec,
+    SLASH_SOURCE_SPECS, SLASH_SPECS,
 };
 pub use model::{
     attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,

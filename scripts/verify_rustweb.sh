@@ -1988,7 +1988,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 4}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 5}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -4140,7 +4140,7 @@ render = read("src/editor/render.rs")
 # C1 规格单源改判（2026-12-07）：规格表本体迁 core
 # slash_spec.rs SLASH_SPECS，render.rs 只消费 + 图标
 # 映射；本锁改读 core 表（计数/条目/落位判据不变，
-# 血统：23 → 24 formula → 25 mathBlock，见 core 测
+# 血统：23 → 24 formula → 25 mathBlock → 26 table（2026-12-09 表格补项），见 core 测
 if "pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;" not in render:
     bad("render.rs 未消费 core SLASH_SPECS 单源")
 if "pub(super) fn slash_icon" not in render or '"mathBlock" => "formula"' not in render:
@@ -4154,10 +4154,10 @@ else:
     acts = re.findall(r'act: "([^"]+)"', body)
     REG_ACTS = ("heading1 heading2 heading3 paragraph quote todo divider bold italic "
                 "highlight hashtag codeBlock bulletList numberList callout link code "
-                "strikethrough formula mathBlock imgTextCard imageTextRow musicCard "
+                "strikethrough formula mathBlock table imgTextCard imageTextRow musicCard "
                 "image gallery").split()
     if acts != REG_ACTS or body.count("SlashSpec {") != len(REG_ACTS):
-        bad("SLASH_SPECS act 序集 %s != 登记集（25 项）" % acts)
+        bad("SLASH_SPECS act 序集 %s != 登记集（26 项）" % acts)
     entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_SPECS hashtag 条目缺失或字段漂移")
@@ -4192,7 +4192,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：core SLASH_SPECS 25 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：core SLASH_SPECS 26 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock + table，2026-12-09 表格补项） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 69) 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204；
@@ -5793,6 +5793,102 @@ if fail:
 print("✓ §97 Web 子页大屏：--subpage-col/wide 列宽令牌单点（720/800、880/1040）+ .page-content 限宽居中 + 页头同轴 + Diag 档位决策行")
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
+# --- 97) 表格样式双端逐值对账（fix/table-style-parity：--md-table-*
+# 令牌单点 + editor/导出两壳消费 + iOS T.mdTable* 同值 +
+# 分隔线 borderSoft/面定框/宽屏顶层作用域负对照） ---
+echo "§97 表格样式双端对账（fix/table-style-parity）"
+python3 - <<'PYEOF97'
+import pathlib, sys
+root = pathlib.Path.cwd()
+tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
+exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
+face = (root / "rust/apps/ios/app/MomentMdFace.swift").read_text(encoding="utf-8")
+blk = (root / "rust/apps/ios/app/MomentMdBlockViews.swift").read_text(encoding="utf-8")
+views = (root / "rust/apps/ios/app/MomentMdViews.swift").read_text(encoding="utf-8")
+iexp = (root / "rust/apps/ios/app/MomentExportStyles.swift").read_text(encoding="utf-8")
+wblk = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ("--md-table-font-size: var(--font-14)",
+               "--md-table-head-size: var(--font-13)",
+               "--md-table-line-height: 1.75",
+               "--md-table-cell-pad-v: 9px",
+               "--md-table-cell-pad-h: 12px",
+               "--md-table-cell-pad-v-wide: 7px",
+               "--md-table-cell-pad-h-wide: 9px",
+               "--md-table-min-w: 160px",
+               "--md-table-cell-max-w: 288px",
+               "--md-table-cell-min-w: 80px",
+               "--md-table-cell-min-w-wide: 80px",
+               "--md-table-margin-v: 0.8em",
+               "--md-table-separator-w: 1px",
+               "--md-table-separator: var(--border-color)"):
+    if needle not in tok:
+        fail.append(f"tokens.css 缺 {needle}")
+for needle in ("min-width: var(--md-table-min-w)",
+               "line-height: var(--md-table-line-height)",
+               "padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h)",
+               "border-bottom: var(--md-table-separator-w) solid var(--md-table-separator)",
+               "max-width: var(--md-table-cell-max-w)",
+               ".editor-spread > .editor-body > .md-table-wrap > table th",
+               ".md-preview.block > .md-table-wrap > table th",
+               ".markdown-render .md-table-wrap",
+               "min-width: var(--md-table-cell-min-w-wide)",
+               "padding: var(--md-table-cell-pad-v-wide) var(--md-table-cell-pad-h-wide)"):
+    if needle not in css:
+        fail.append(f"editor.css 缺 {needle}")
+for old in (".editor-spread > .editor-body th,",
+            "max-width: 18rem", "min-width: 5rem"):
+    if old in css:
+        fail.append(f"editor.css 旧表格形态残留 {old}")
+for needle in ("--md-table-line-height:1.75",
+               ".editor-body .md-table-wrap{",
+               "min-width:var(--md-table-min-w)",
+               "line-height:var(--md-table-line-height)",
+               "border-bottom:var(--md-table-separator-w) solid var(--md-table-separator)",
+               "tbody tr:last-child td{border-bottom:none}"):
+    if needle not in exp:
+        fail.append(f"export.rs 导出壳未同步 {needle}")
+for needle in ("mdTableFontSize: CGFloat = 14",
+               "mdTableHeadSize: CGFloat = 13",
+               "mdTableLineHeight: CGFloat = 1.75",
+               "mdTableCellPadV: CGFloat = 9",
+               "mdTableCellPadH: CGFloat = 12",
+               "mdTableCellPadVWide: CGFloat = 7",
+               "mdTableCellPadHWide: CGFloat = 9",
+               "mdTableMinWidth: CGFloat = 160",
+               "mdTableCellMaxWidth: CGFloat = 288",
+               "mdTableCellMinWidth: CGFloat = 80",
+               "mdTableCellMinWidthWide: CGFloat = 80",
+               "mdTableMarginV: CGFloat = 11.2",
+               "mdTableSeparatorWidth: CGFloat = 1",
+               "mdTableSeparator: Color { borderSoft }"):
+    if needle not in face:
+        fail.append(f"MomentMdFace.swift 缺 {needle}")
+for needle in ("MdTableCellView", "MdTableSeparator",
+               "lineHeightFactor: T.mdTableLineHeight",
+               "? 0 : T.mdTableMinWidth"):
+    if needle not in blk:
+        fail.append(f"MomentMdBlockViews.swift 缺 {needle}")
+if "Divider()" in blk.split('case "Table":')[1].split('case "Footnotes":')[0]:
+    fail.append("Table 支系统 Divider 残留")
+if "minimumLineHeight = base.pointSize" not in views:
+    fail.append("MomentMdViews.swift lineHeightFactor 兑现缺失")
+for needle in ('"--md-table-line-height"',
+               '"--md-table-separator"',
+               '"--font-table"',
+               "line-height:var(--md-table-line-height)",
+               "margin:var(--md-table-margin-v) 0"):
+    if needle not in iexp:
+        fail.append(f"MomentExportStyles.swift 导出壳未同步 {needle}")
+if 'div { class: "md-table-wrap",' not in wblk:
+    fail.append("blocks.rs 表格面框 wrap 注入缺失")
+if fail:
+    print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §97 表格双端对账：--md-table-*/T.mdTable* 逐值同源（14/13粗/行高1.75/pad9x12宽屏7x9min80/min160max288/分隔1px borderSoft/外距11.2）+ 面定框横滚 + 宽屏顶层作用域 + 导出两壳同步、旧形态零残留")
+PYEOF97
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

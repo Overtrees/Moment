@@ -631,18 +631,18 @@ then
 else
   bad "7c 豁免登记与实算不一致（见上两行，定性后登记或改译）"
 fi
-# I4：斜杠表换键锁——25 项 titleLangKey/subLangKey存键 + 计算属性解析面在位（与 Web 存键同构）。
+# I4：斜杠表换键锁——26 项（2026-12-09 表格补项） titleLangKey/subLangKey存键 + 计算属性解析面在位（与 Web 存键同构）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指
 # $EMODEL（锁内容不变）。计数沿革：24 → 25（2026-12-04 hashtag 恢复，restore_hashtag_20261204；
-# 新项专锁见 [224] HT224）。C1 规格单源改判（2026-12-07）：25 项文案键本体迁解析面（判据意图不变：
+# 新项专锁见 [224] HT224）。C1 规格单源改判（2026-12-07）：26 项文案键本体迁解析面（判据意图不变：
 # 存键不存文、随语言重演算）。
 CORESPEC=../../../crates/core/src/slash_spec.rs
 if census @f "$EMODELALL" 'let json = slashSpecsJson()' P 'titleLangKey: r.titleKey' P \
    'var title: String { Lang.t(titleLangKey) }' P 'var sub: String { Lang.t(subLangKey) }' P @f "$CORESPEC" \
-   'title_key: "slash\.' =25 'sub_key: "slash\.' =25; then
-  ok "I4 斜杠表 25 项规格单源派生（core 存键 + FFI 派生 + Lang.t 解析面）"
+   'title_key: "slash\.' =26 'sub_key: "slash\.' =26; then
+  ok "I4 斜杠表 26 项规格单源派生（core 存键 + FFI 派生 + Lang.t 解析面）"
 else
-  bad "I4 斜杠表规格派生不全（core 25 组键 + FFI 派生接线 + 解析面须齐备）"
+  bad "I4 斜杠表规格派生不全（core 26 组键 + FFI 派生接线 + 解析面须齐备）"
 fi
 # AUD-C-04：EditorView 头部须有 LangStore 观察声明（编辑器整树含斜杠面板随语言重演算）。取段沿革：
 # 拆分 B13 后 EditorView 迁$EVIEW，行号取段改指新文件（相对差口径不变）。

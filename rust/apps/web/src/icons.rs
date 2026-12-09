@@ -77,6 +77,7 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "codeBlock" => "M4 4h16v16H4z|m9 9-3 3 3 3|m15 9 3 3-3 3",
         "list" => "M9 6h12|M9 12h12|M9 18h12|M4 6h.01|M4 12h.01|M4 18h.01",
         "olist" => "M3 7h2V4H3m0 5h2|M3 12h2v3H3m0 0 1.5-1.5|M3 20h2v-3H3m0 0 1.5 1.5|M9 5h12|M9 12h12|M9 19h12",
+        "table" => "M4 4h16v16H4z|M4 9h16|M4 15h16|M12 4v16",
         "callout" => "M4 4h16v16H4z|M8 9h8|M8 13h6|M6 7v10",
         "imgTextCard" => "M4 4h16v16H4z|M6 6h12v7H6z|M7 16h10",
         "imageTextRow" => "M3 5h8v14H3z|M14 5h7v14h-7z|M5 9h4",

@@ -347,6 +347,7 @@ extension EditorModel {
         case newline
         case nextItem(prefix: String)
         case dropItem
+        case tableRow
     }
 
     /// 光标所在行全文（两协调器共用单点）：
@@ -441,6 +442,25 @@ extension EditorModel {
                 name = "newline"
                 why = "code-line-nonempty"
             }
+        case "table":
+            // 表格回车（与 Web 同规）：表头/分隔行
+            // 落首数据行、数据行下加新行（不劈行
+            // 破表）；空行/空单元格行提交转渲染。
+            let t = caretLine.trimmingCharacters(
+                in: .whitespaces)
+            let emptyCells = t.hasPrefix("|")
+                && t.hasSuffix("|")
+                && t.dropFirst().dropLast()
+                    .allSatisfy { $0 == "|" || $0 == " " }
+            if t.isEmpty || emptyCells {
+                route = .dropItem
+                name = "drop-item"
+                why = "table-row-empty"
+            } else {
+                route = .tableRow
+                name = "table-row"
+                why = "table-row-nonempty"
+            }
         case "list":
             // 列表：非空项续项、空项删行提交；
             // 非项行（续行）原生续行。
@@ -511,6 +531,10 @@ extension EditorModel {
             return false
         case .dropItem:
             mdEnterDropItemAndCommit(block,
+                caretChar: caretChar)
+            return false
+        case .tableRow:
+            mdEnterTableRow(block,
                 caretChar: caretChar)
             return false
         }

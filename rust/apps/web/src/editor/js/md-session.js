@@ -99,6 +99,14 @@
     if (kind === 'code' || kind === 'formula') {
       return mdCaretLine(el).line.trim() === '' ? 'commit' : 'newline';
     }
+    if (kind === 'table') {
+      // 表格回车：表头/分隔行回车落首数据行首格
+      // （不劈行破表）；数据行回车在其下加新行；
+      // 空行/空单元格行回车提交转渲染。
+      const line = mdCaretLine(el).line;
+      const emptyCells = /^\|[\s|]*\|$/.test(line.trim());
+      return (line.trim() === '' || emptyCells) ? 'drop-commit' : 'table-row';
+    }
     if (kind === 'list') {
       const item = mdItemOf(mdCaretLine(el).line);
       if (!item) return 'newline';
@@ -202,7 +210,7 @@
       'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
     mdNote('md链 回车到达（via ' + via + '）→ 路由判定 ' + route + '（' + routeWhy + '）'
       + ' kind=' + (el.dataset.mdkind || 'none') + ' shift=' + !!shiftKey + ' bid=' + el.dataset.bid);
-    if (route !== 'newline' || ['code', 'formula'].includes(el.dataset.mdkind || '')) {
+    if (route !== 'newline' || ['code', 'formula', 'table'].includes(el.dataset.mdkind || '')) {
       mdEnterLast = { bid: el.dataset.bid, via, t: nowMs };
     }
     if (route === 'newline') {
@@ -211,7 +219,7 @@
       // 原生在围栏末行回车生成 <div><br>闭合围栏</div> 且
       // 光标停在原行尾，空行位置不可达、空行提交永不
       // 成立（fix_md_p0_fence_hr_20261207 实测）。
-      if (['code', 'formula'].includes(el.dataset.mdkind || '')) {
+      if (['code', 'formula', 'table'].includes(el.dataset.mdkind || '')) {
         ev.preventDefault();
         // 行内公式骨架光标居 $…$ 内、打字后停闭合 $ 前：
         // 续行直插 <br> 会把闭合标记劈到下一行、公式对
@@ -248,6 +256,40 @@
     ev.preventDefault();
     if (route === 'commit') { mdCommit(el, via, true); return true; }
     if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
+    if (route === 'table-row') {
+      // 表格行进：列数自表头竖线数派生。表头/分隔
+      // 行只移光标至首数据行首格（无数据行则补一
+      // 行）；数据行在行尾下加空行、光标落首格。
+      const cl = mdCaretLine(el);
+      const cols = Math.max(1,
+        (cl.lines[0].match(/\|/g) || []).length - 1);
+      const row = '|' + '  |'.repeat(cols);
+      const lineStart = (i) => cl.lines.slice(0, i)
+        .reduce((a, l) => a + l.length + 1, 0);
+      mdEnterBusy = true;
+      try {
+        if (cl.li <= 1) {
+          if (cl.lines.length > 2) {
+            selectRange(el, lineStart(2) + 2, 0);
+          } else {
+            selectRange(el, lineStart(cl.lines.length - 1)
+              + cl.lines[cl.lines.length - 1].length, 0);
+            mdInsertTextRange(el, '\n' + row);
+            const c2 = mdCaretLine(el);
+            selectRange(el, lineStart(c2.lines.length - 1) + 2, 0);
+          }
+        } else {
+          selectRange(el, lineStart(cl.li) + cl.line.length, 0);
+          mdInsertTextRange(el, '\n' + row);
+          const c2 = mdCaretLine(el);
+          selectRange(el, lineStart(cl.li + 1) + 2, 0);
+          void c2;
+        }
+      } finally { mdEnterBusy = false; }
+      mdNote('md链 表格回车行进 li=' + cl.li
+        + ' cols=' + cols + ' bid=' + el.dataset.bid);
+      return true;
+    }
     // next-item：Range 直插 <br> + 下一项目骨架（其后
     // 文本随之成新项正文），手动派发 input 经
     // processInput 的 mdText 同步落模型。不用

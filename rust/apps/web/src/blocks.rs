@@ -2289,7 +2289,17 @@ fn MdBlockView(block: MdBlock) -> Element {
                     _ => "text-align:left",
                 }
             };
+            // 面框 wrap（fix/table-style-parity）：
+            // 裸 table display:block+overflow-x 在
+            // 浏览器内匿名表布局下只会压窄列宽换
+            // 行、永不横滚（探针实测宽表 h158 vs
+            // 自然高 86），与 iOS Grid+ScrollView
+            // 自然列宽横滚分叉。wrap 承担面底/描
+            // 边/圆角/横滚定框（iOS 面移 ScrollView
+            // 外同构、导出 .md-table-wrap 同名），
+            // table 在内 max-content 自然宽。
             rsx! {
+                div { class: "md-table-wrap",
                 table {
                     thead {
                         tr {
@@ -2307,6 +2317,7 @@ fn MdBlockView(block: MdBlock) -> Element {
                             }
                         }
                     }
+                }
                 }
             }
         }

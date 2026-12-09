@@ -1721,6 +1721,14 @@ pub(super) fn sync_arm_md_focus_at(bid: &str, off: usize) {
 /// 返回种子 UTF-16 长，武装带选区落点、打字替换
 /// 种子（此前光标停种子前、打字变「- 无列表项」）。
 pub(super) fn md_seed_sel_len(act: &str, src: &str, off: usize) -> usize {
+    if act == "table" {
+        // 表格空正文种子选中首列（落点在种子起点、
+        // 种子后紧跟粗体闭合标记，非 src 结尾形态）。
+        let seed = crate::i18n::t("editor.table_col1");
+        let seed_len = seed.encode_utf16().count();
+        let at: String = src.chars().skip(off).take(seed.chars().count()).collect();
+        return if at == seed { seed_len } else { 0 };
+    }
     let key = match act {
         "bulletList" | "numberList" => "editor.list_seed",
         "callout" => "editor.callout_seed",

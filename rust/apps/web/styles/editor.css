@@ -1,19 +1,39 @@
-/* ===== Responsive Markdown tables ===== */
-.markdown-render table,
-.editor-body table {
-    display: block; width: max-content; min-width: 160px; max-width: 100%;
-    overflow-x: auto; -webkit-overflow-scrolling: touch;
-    border-collapse: separate; border-spacing: 0; margin: 0.8em 0;
-    font-size: var(--font-14); border-radius: var(--md-face-radius);
+/* ===== Responsive Markdown tables =====
+   表格几何全出 --md-table-* 令牌族（tokens.css，
+   iOS T.mdTable* 逐值同源）：行高恒 1.75×字号
+   不继承容器（引用/callout 内嵌同值）、cell
+   max/min 皆 border-box 含 pad（iOS frame 在
+   pad 外侧同盒）、分隔线 1px --border-color
+   （iOS borderSoft 同值，旧系统 Divider 深线
+   退役）、面框定在容器宽内横滚（iOS 面移
+   ScrollView 外同构）。列对齐由渲染层 inline
+   text-align 兑现（blocks.rs），此处 left 仅
+   兜底。面框在 .md-table-wrap（blocks.rs
+   注入）：裸 table 横滚只压列换行不滚（探针
+   实测宽表高 158 vs 自然 86），wrap 定框横
+   滚、table 在内自然宽，与 iOS 面定框同构。 */
+.markdown-render .md-table-wrap,
+.editor-body .md-table-wrap {
+    width: fit-content; max-width: 100%;
+    overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    margin: var(--md-table-margin-v) 0;
+    font-size: var(--md-table-font-size); line-height: var(--md-table-line-height);
+    border-radius: var(--md-face-radius);
     background: var(--md-face-bg); border: 0.5px solid var(--md-face-border);
     backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
+}
+.markdown-render table,
+.editor-body table {
+    width: max-content; min-width: var(--md-table-min-w);
+    border-collapse: separate; border-spacing: 0;
+    font-size: var(--md-table-font-size); line-height: var(--md-table-line-height);
 }
 .markdown-render thead tr th:first-child, .editor-body thead tr th:first-child { border-top-left-radius: var(--md-face-radius); }
 .markdown-render thead tr th:last-child, .editor-body thead tr th:last-child { border-top-right-radius: var(--md-face-radius); }
 .markdown-render tbody tr:last-child td:first-child, .editor-body tbody tr:last-child td:first-child { border-bottom-left-radius: var(--md-face-radius); }
 .markdown-render tbody tr:last-child td:last-child, .editor-body tbody tr:last-child td:last-child { border-bottom-right-radius: var(--md-face-radius); }
-.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: 9px 12px; font-size: var(--font-13); color: var(--text-main); background: var(--fill-subtle); border-bottom: 1px solid var(--border-color); vertical-align: middle; overflow-wrap: anywhere; max-width: 18rem; }
-.markdown-render td, .editor-body td { padding: 9px 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; overflow-wrap: anywhere; max-width: 18rem; }
+.markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); font-size: var(--md-table-head-size); color: var(--text-main); background: var(--fill-subtle); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
+.markdown-render td, .editor-body td { padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
 .markdown-render tbody tr:last-child td, .editor-body tbody tr:last-child td { border-bottom: none; }
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
 
@@ -778,7 +798,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
       .editor-body > ul:not(.task-list),
       .editor-body > ol,
       .editor-body > pre,
-      .editor-body > table,
       .editor-body > [data-type="todo"],
       .editor-body > .md-preview.block,
       /* 本应用的块是 div.blk-* / .todo-row / .md-hit 包装，与上列
@@ -854,7 +873,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  .editor-spread > .editor-body :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, pre, table, .md-preview.block, .atomic, .img-text-card, .img-text-row, .link-card-block, .link-card-err, .link-card-skeleton, .attachment-file) {
+  .editor-spread > .editor-body :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, pre, table, .md-table-wrap, .md-preview.block, .atomic, .img-text-card, .img-text-row, .link-card-block, .link-card-err, .link-card-skeleton, .attachment-file) {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -1005,16 +1024,23 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     padding: 0;
   }
 
-  .editor-spread > .editor-body .md-preview.block > table,
-  .editor-spread > .editor-body > table {
+  .editor-spread > .editor-body .md-preview.block > .md-table-wrap > table,
+  .editor-spread > .editor-body > .md-table-wrap > table {
     box-sizing: border-box;
     min-width: 0;
   }
 
-  .editor-spread > .editor-body th,
-  .editor-spread > .editor-body td {
-    min-width: 5rem;
-    padding: 7px 9px;
+  /* 宽屏 cell 收紧只命中顶层表（与 pre/引用宽屏
+     段同口径、iOS wideTop=topLevel 同判据）：
+     旧后代选择器误伤引用/callout 内嵌表
+     （Web 7×9/min80 vs iOS 9×12 无 min 分叉），
+     现收至顶层 table 直属 cell。 */
+  .editor-spread > .editor-body > .md-table-wrap > table th,
+  .editor-spread > .editor-body > .md-table-wrap > table td,
+  .editor-spread > .editor-body .md-preview.block > .md-table-wrap > table th,
+  .editor-spread > .editor-body .md-preview.block > .md-table-wrap > table td {
+    min-width: var(--md-table-cell-min-w-wide);
+    padding: var(--md-table-cell-pad-v-wide) var(--md-table-cell-pad-h-wide);
   }
 
   .editor-spread > .editor-body blockquote,
@@ -1315,7 +1341,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > ul:not(.task-list),
   .editor-spread > .editor-body.is-independent-scroll .editor-column > ol,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > pre,
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > table,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > [data-type="todo"],
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-preview.block,
   /* 同上：本应用 div 块类与原版元素对应补齐 */
@@ -1347,7 +1372,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > ul:not(.task-list),
   .editor-spread > .editor-body.is-flow-columns .editor-column > ol,
   .editor-spread > .editor-body.is-flow-columns .editor-column > pre,
-  .editor-spread > .editor-body.is-flow-columns .editor-column > table,
   .editor-spread > .editor-body.is-flow-columns .editor-column > [data-type="todo"],
   .editor-spread > .editor-body.is-flow-columns .editor-column > .md-preview.block,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-p:not(.md-src),

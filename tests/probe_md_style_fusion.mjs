@@ -28,8 +28,13 @@ const body = `
       <div class="callout-header"><span class="callout-icon" id="callout-icon"><svg viewBox="0 0 24 24"></svg></span><span class="callout-title">提示</span></div>
       <div class="callout-body">callout 正文</div>
     </aside>
-    <table id="table"><thead><tr><th id="th">列头</th><th>列二</th></tr></thead>
-    <tbody><tr><td>甲</td><td>乙</td></tr></tbody></table>
+    <div class="md-table-wrap" id="table-wrap"><table id="table"><thead><tr><th id="th" style="text-align:left">列头</th><th id="th-c" style="text-align:center">居中列</th><th id="th-r" style="text-align:right">右列</th></tr></thead>
+    <tbody><tr><td id="td">甲</td><td style="text-align:center">乙</td><td style="text-align:right">丙</td></tr>
+    <tr><td id="td-last">末行</td><td></td><td>丁</td></tr></tbody></table></div>
+    <blockquote><div class="md-table-wrap"><table id="nested-table"><thead><tr><th id="nested-th">嵌套表头</th></tr></thead>
+    <tbody><tr><td id="nested-td">嵌套单元格</td></tr></tbody></table></div></blockquote>
+    <div class="md-table-wrap" id="wide-wrap"><table id="wide-table"><thead><tr><th>宽列一二三四五六</th><th>宽列一二三四五六</th><th>宽列一二三四五六</th><th>宽列一二三四五六</th></tr></thead>
+    <tbody><tr><td>宽单元格内容一二三四</td><td>宽单元格内容一二三四</td><td>宽单元格内容一二三四</td><td>宽单元格内容一二三四</td></tr></tbody></table></div>
     <p>行内 <code id="icode">code</code> <mark class="moment-highlight" id="hl">高亮</mark>
     <span class="mn-tag-text" id="tag">#标签</span> <a href="#" id="link">链接</a></p>
     <div class="math-block" id="math"><math><mi>E</mi><mo>=</mo><mi>m</mi></math></div>
@@ -58,6 +63,11 @@ for (const scheme of ['light', 'dark']) {
         paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft, textAlign: cs.textAlign,
         bg: cs.backgroundColor, bgImage: cs.backgroundImage,
         h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10,
+        lineHeight: cs.lineHeight, fontWeight: cs.fontWeight,
+        borderBottomWidth: cs.borderBottomWidth, borderBottomColor: cs.borderBottomColor,
+        maxWidth: cs.maxWidth, minWidth: cs.minWidth, marginTop: cs.marginTop,
+        overflowX: cs.overflowX, verticalAlign: cs.verticalAlign,
+        scrollW: e.scrollWidth, clientW: e.clientWidth,
         before: getComputedStyle(e, '::before').content,
         after: getComputedStyle(e, '::after').content,
         decoColor: cs.textDecorationColor };
@@ -66,6 +76,9 @@ for (const scheme of ['light', 'dark']) {
     return { h1: pick('h1'), h2: pick('h2'), h3: pick('h3'), quote: pick('quote'),
       nested: pick('quote-nested'), code: pick('code'), callout: pick('callout'),
       icon: pick('callout-icon'), table: pick('table'), th: pick('th'),
+      thC: pick('th-c'), thR: pick('th-r'), td: pick('td'), tdLast: pick('td-last'),
+      nestedTable: pick('nested-table'), nestedTh: pick('nested-th'), nestedTd: pick('nested-td'),
+      wideTable: pick('wide-table'), tableWrap: pick('table-wrap'), wideWrap: pick('wide-wrap'),
       icode: pick('icode'), hl: pick('hl'), tag: pick('tag'), link: pick('link'),
       math: pick('math'), editQuote: pick('edit-quote'), editCode: pick('edit-code'),
       editCallout: pick('edit-callout'), editH1: pick('edit-h1'),
@@ -80,7 +93,21 @@ for (const scheme of ['light', 'dark']) {
   ok(p + '嵌套引用面递进', m.nested.bgImage !== 'none' || m.nested.bg !== m.quote.bg, m.nested.bgImage);
   ok(p + '代码玻璃面18+语言chip', m.code.radius === '18px' && m.code.after.includes('rust'), JSON.stringify([m.code.radius, m.code.after]));
   ok(p + 'callout 去描边18+图标chip24', m.callout.radius === '18px' && m.callout.borderTopWidth === '0px' && m.icon.w === 24 && m.icon.h === 24 && m.icon.radius === '999px', JSON.stringify([m.callout, m.icon]));
-  ok(p + '表格玻璃面18+表头13', m.table.radius === '18px' && m.th.fontSize === '13px', JSON.stringify([m.table.radius, m.th.fontSize]));
+  ok(p + '表格玻璃面18+表头13', m.tableWrap.radius === '18px' && m.th.fontSize === '13px', JSON.stringify([m.table.radius, m.th.fontSize]));
+  // 表格逐值对账（fix/table-style-parity，iOS
+  // T.mdTable* 同值）：行高恒 1.75×字号不继承
+  // 容器（嵌套引用内同值）、pad 9×12、分隔线
+  // 1px、末行无线、cell max 288、表 min 160、
+  // 外距 0.8em=11.2、列对齐 inline 兑现、宽表
+  // 盒内横滚（面框不随内容撑出容器）。
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  ok(p + '表格行高1.75恒定', m.table.lineHeight === '24.5px' && m.th.lineHeight === '22.75px' && m.nestedTd.lineHeight === '24.5px' && m.nestedTh.lineHeight === '22.75px', JSON.stringify([m.table.lineHeight, m.th.lineHeight, m.nestedTd.lineHeight]));
+  ok(p + '表格行高几何 th41.75/td43.5/末42.5', near(m.th.h, 41.75) && near(m.td.h, 43.5) && near(m.tdLast.h, 42.5), JSON.stringify([m.th.h, m.td.h, m.tdLast.h]));
+  ok(p + 'cell pad9x12+表头粗+纵中', m.th.paddingTop === '9px' && m.th.paddingLeft === '12px' && m.td.paddingTop === '9px' && m.td.paddingLeft === '12px' && m.th.fontWeight === '700' && m.td.verticalAlign === 'middle', JSON.stringify([m.th, m.td]));
+  ok(p + '分隔线1px+末行无线', m.th.borderBottomWidth === '1px' && m.td.borderBottomWidth === '1px' && m.tdLast.borderBottomWidth === '0px', JSON.stringify([m.th.borderBottomWidth, m.td.borderBottomWidth, m.tdLast.borderBottomWidth]));
+  ok(p + 'cell max288+表min160+外距11.2', m.th.maxWidth === '288px' && m.td.maxWidth === '288px' && m.table.minWidth === '160px' && m.tableWrap.marginTop === '11.2px', JSON.stringify([m.th.maxWidth, m.table.minWidth, m.tableWrap.marginTop]));
+  ok(p + '列对齐左/中/右', m.th.textAlign === 'left' && m.thC.textAlign === 'center' && m.thR.textAlign === 'right', JSON.stringify([m.th.textAlign, m.thC.textAlign, m.thR.textAlign]));
+  ok(p + '宽表盒内横滚', m.wideWrap.overflowX === 'auto' && m.wideWrap.scrollW > m.wideWrap.clientW && m.wideWrap.clientW <= 361 && near(m.wideWrap.h, 86.25), JSON.stringify([m.wideWrap, m.wideTable]));
   ok(p + '行内代码去描边圆角8', m.icode.radius === '8px' && m.icode.borderTopWidth === '0px', JSON.stringify(m.icode));
   ok(p + '高亮圆角6', m.hl.radius === '6px', m.hl.radius);
   ok(p + '标签 chip 999', m.tag.radius === '999px' && m.tag.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(m.tag));
@@ -96,6 +123,31 @@ for (const scheme of ['light', 'dark']) {
   ok(p + '编辑/预览代码零跳变', m.editCode.fontSize === m.code.fontSize && m.editCode.paddingTop === m.code.paddingTop && m.editCode.radius === m.code.radius, JSON.stringify([m.editCode, m.code]));
   ok(p + '编辑/预览 callout 面同值', m.editCallout.radius === m.callout.radius && m.editCallout.paddingTop === m.callout.paddingTop, JSON.stringify([m.editCallout, m.callout]));
   await page.screenshot({ path: path.join(SHOT, `md-style-fusion-${scheme}.png`), fullPage: true });
+  await ctx.close();
+}
+// 宽屏顶层作用域（parity）：spread 段 cell
+// 7×9/min80 只命中顶层表，引用内嵌表保持
+// 9×12（iOS wideTop=topLevel 同判据）；顶层
+// 表 min 宽归零。
+{
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  const page = await ctx.newPage();
+  const spreadBody = `<div class="editor-spread"><div class="editor-body">
+    <div class="md-table-wrap"><table id="s-table"><thead><tr><th id="s-th">顶层表头</th></tr></thead><tbody><tr><td id="s-td">顶层格</td></tr></tbody></table></div>
+    <div class="md-preview block"><div class="md-table-wrap"><table><thead><tr><th id="p-th">预览表头</th></tr></thead><tbody><tr><td>预览格</td></tr></tbody></table></div></div>
+    <blockquote><div class="md-table-wrap"><table><thead><tr><th id="n-th">嵌套表头</th></tr></thead><tbody><tr><td id="n-td">嵌套格</td></tr></tbody></table></div></blockquote>
+  </div></div>`;
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${spreadBody}</body></html>`);
+  const m = await page.evaluate(() => {
+    const pick = (id) => { const cs = getComputedStyle(document.getElementById(id));
+      return { pt: cs.paddingTop, pl: cs.paddingLeft, minW: cs.minWidth }; };
+    return { sTh: pick('s-th'), sTd: pick('s-td'), pTh: pick('p-th'),
+      nTh: pick('n-th'), nTd: pick('n-td'), sTable: pick('s-table') };
+  });
+  ok('宽屏顶层cell 7x9/min80', m.sTh.pt === '7px' && m.sTh.pl === '9px' && m.sTh.minW === '80px' && m.sTd.pt === '7px' && m.pTh.pt === '7px' && m.pTh.minW === '80px', JSON.stringify(m));
+  ok('宽屏嵌套表保持9x12', m.nTh.pt === '9px' && m.nTh.pl === '12px' && m.nTd.pt === '9px', JSON.stringify(m));
+  ok('宽屏顶层表min宽归零', m.sTable.minW === '0px', JSON.stringify(m.sTable));
+  await page.screenshot({ path: path.join(SHOT, 'md-style-fusion-wide.png'), fullPage: true });
   await ctx.close();
 }
 await browser.close();

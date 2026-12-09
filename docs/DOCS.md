@@ -764,6 +764,8 @@ Diag 日志体系、打点与诊断页相关专项。
 - `subpages_bigscreen_ios_20261209.md` — Moment iOS 子页大屏适配排查+修复（2026-12-09）
 - `subpages_bigscreen_web_20261209.md` — Web 子页大屏全面适配（fix_subpages_bigscreen_web，2026-12-09）
 - `summary_wiki_fix_20261208.md` — 摘要回退 + wiki 候选口径收敛（2026-12-08）
+- `fix_slash_table_item_20261209.md` — 斜杠表格项双端补入+回车行进（fix/slash-table-item）
+- `table_style_parity_20261209.md` — 表格样式双端逐值对照修复（fix/table-style-parity）
 - `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
 - `tune_longpress_feel_20261203.md` — 长按手感全面调优（tune_longpress_feel_20261203）
 - `verify_0.9.107_install_20261203.md` — 0.9.107 装机桥验证报告（2026-12-03 晚）

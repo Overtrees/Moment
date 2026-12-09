@@ -382,7 +382,7 @@ extension EditorModel {
         [
             "heading1", "heading2", "heading3",
             "paragraph", "quote", "callout", "todo",
-            "codeBlock", "mathBlock", "divider",
+            "codeBlock", "mathBlock", "divider", "table",
             "bulletList", "numberList",
         ]
     }

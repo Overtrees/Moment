@@ -615,10 +615,12 @@ enum ExportMdTree {
     }
 
     /// 表格（编辑页 MdBlockView Table 同值）：
-    /// th 12 bold muted 色、td 14、列对齐按
-    /// align（0 左 / 1 中 / 2 右）、单元格纵 9
-    /// 横 12（横向按列宽比例由 CSS 承担）、卡
-    /// 面底 + 半径 12 + 1px 边由 .md-table 承担。
+    /// 几何全出 T.mdTable* 经 --md-table-* 变量
+    /// 由 .md-table 承担（th 13 粗正文色+
+    /// fill-subtle、td 14、行高 1.75、pad
+    /// 9×12、min 160/max 288、分隔线 1pt
+    /// borderSoft、面圆角 18+0.5 边）；列对齐
+    /// 按 align（0 左 / 1 中 / 2 右）inline。
     private static func tableHTML(
         _ lv: [String: Any]) -> String {
         func cells(_ arr: [Any]) -> [[Any]] {
