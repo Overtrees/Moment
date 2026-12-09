@@ -728,7 +728,7 @@ final class EditorModel: ObservableObject {
     /// 一致，供估高折行）。
     static func plainText(of b: BlockState) -> String {
         // 展开面（原子占位字不入估高/纯文本账）。
-        var s = b.plainText
+        var s = b.expandedText
         for it in b.itemStates { s += plainText(of: it) }
         if let n = b.nestedList { s += plainText(of: n) }
         return s

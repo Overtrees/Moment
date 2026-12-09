@@ -51,7 +51,7 @@ extension PdfDrawFlow {
             let base = Marks.baseFont(for: b)
             let raw = b.runs.isEmpty
                 ? NSAttributedString(
-                    string: b.plainText,
+                    string: b.expandedText,
                     attributes: [
                         .font: base,
                         .foregroundColor:
@@ -178,7 +178,7 @@ extension PdfDrawFlow {
         let base = Marks.baseFont(for: b)
         let raw = b.runs.isEmpty
             ? NSAttributedString(
-                string: b.plainText,
+                string: b.expandedText,
                 attributes: [
                     .font: base,
                     .foregroundColor: theme.textMain])
@@ -238,7 +238,7 @@ extension PdfDrawFlow {
                 base: base)
         } else {
             raw = NSAttributedString(
-                string: b.plainText,
+                string: b.expandedText,
                 attributes: [
                     .font: base,
                     .foregroundColor: theme.textMain])
@@ -366,7 +366,7 @@ extension PdfDrawFlow {
         let base = Marks.baseFont(for: b)
         let attr = Marks.withRhythm(
             NSAttributedString(
-                string: b.plainText,
+                string: b.expandedText,
                 attributes: [
                     .font: base,
                     .foregroundColor: theme.textMain]),

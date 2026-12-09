@@ -79,6 +79,7 @@ final class DiagLog {
 }
 final class BlockState {
     var text: String = ""
+    var expandedText: String { text }
     var isText: Bool { true }
     var isList: Bool { false }
 }

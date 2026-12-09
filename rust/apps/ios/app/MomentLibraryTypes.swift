@@ -338,7 +338,7 @@ final class BlockState: ObservableObject, Identifiable {
     /// runs 逐段展开，原子段以原子正文代占位
     /// 字；runs 空（卡面等）回 text 摘占位字。
     /// 编辑坐标面恒用 text，本面禁止入偏移账。
-    var plainText: String {
+    var expandedText: String {
         if runs.isEmpty {
             return text.replacingOccurrences(
                 of: Self.atomPlaceholder, with: "")
@@ -622,8 +622,8 @@ struct MemoItem: Identifiable {
         // 展开面：原子占位字不入摘要（plainText
         // 单点展开原子正文）。
         blocks.first(where: {
-            $0.isText && !$0.plainText.isEmpty
-        })?.plainText ?? ""
+            $0.isText && !$0.expandedText.isEmpty
+        })?.expandedText ?? ""
     }
     var updatedDate: Date { Clock.parseISO(updatedAt) ?? Date() }
 }
