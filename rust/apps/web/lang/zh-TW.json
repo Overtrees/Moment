@@ -483,6 +483,7 @@
   "storage.occupied_export_empty": "暫無可匯出的副本",
   "storage.occupied_readonly_open": "唯讀開啟",
   "storage.occupied_readonly_opening": "正在開啟…",
+  "storage.occupied_readonly_failed": "開啟失敗，請重試",
   "storage.readonly_banner": "相容模式（唯讀）：新儲存暫時不可用，正在顯示最近儲存的副本，可以查看和匯出，暫不能編輯。",
   "storage.readonly_open_banner": "唯讀模式：本應用程式正在另一分頁中使用。本頁顯示最近儲存的副本，可以檢視、搜尋和匯出，修改不會儲存。",
   "storage.readonly_reload": "以可寫方式重新開啟",

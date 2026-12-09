@@ -700,49 +700,6 @@ pub async fn load_state() -> Option<(String, String)> {
     Some((legacy, manifest))
 }
 
-/// 镜像只读组装（B-5 占用出口专用，fix_b5_b8 报告）：与
-/// load_state 同口径组装 (memos_json, manifest_json)，
-/// 但全程只读——不触发旧形态拆条迁移（旧全量键原文直
-/// 接返回，内容等价、归一在消费方内存中进行）、不写信
-/// 封缓存。占用场景下另一标签是库的唯一写者，本函数只
-/// 读不写是出口成立的前提。
-pub async fn load_mirror_state() -> Option<(String, String)> {
-    let db = open_db().await.ok()?;
-    let manifest = kv_get(&db, KEY_MANIFEST).await.ok()?.unwrap_or_default();
-    if let Some(meta) = kv_get(&db, KEY_META).await.ok()? {
-        let order: Vec<String> = kv_get(&db, KEY_ORDER)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
-        let s = store(&db, MEMOS, IdbTransactionMode::Readonly).ok()?;
-        let keys_v = await_req(&s.get_all_keys().ok()?).await.ok()?;
-        let vals_v = await_req(&s.get_all().ok()?).await.ok()?;
-        let keys = js_sys::Array::from(&keys_v);
-        let vals = js_sys::Array::from(&vals_v);
-        let mut by_id: std::collections::HashMap<String, String> =
-            std::collections::HashMap::new();
-        for (k, v) in keys.iter().zip(vals.iter()) {
-            if let (Some(id), Some(raw)) = (k.as_string(), v.as_string()) {
-                by_id.insert(id, raw);
-            }
-        }
-        let mut ordered: Vec<String> = Vec::with_capacity(by_id.len());
-        for id in &order {
-            if let Some(raw) = by_id.remove(id) {
-                ordered.push(raw);
-            }
-        }
-        let mut rest: Vec<(String, String)> = by_id.into_iter().collect();
-        rest.sort_by(|a, b| a.0.cmp(&b.0));
-        ordered.extend(rest.into_iter().map(|(_, raw)| raw));
-        return Some((assemble_backup_json(&meta, &ordered), manifest));
-    }
-    let legacy = kv_get(&db, KEY_LEGACY).await.ok()??;
-    Some((legacy, manifest))
-}
-
 /// 全量替换落库（导入成功后调用；包此前已经 core 校验）。
 /// 横跨 kv+memos+attachments 的单事务：清附件/备忘店、
 /// 写新条目/信封/顺序/manifest、删旧全量键，任一失败整

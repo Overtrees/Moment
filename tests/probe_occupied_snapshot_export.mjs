@@ -1,9 +1,10 @@
-// B-5/B-8 专项探针（tree Chromium 口径，fix_b5_b8）：
-//  S-B5 占用镜像出口：同 context 双页——页1 正常加载持
+// B-5/B-8 专项探针（Chromium 口径，fix_b5_b8）：
+//  S-B5 占用快照出口（2026-12-09 裁定占用改读 SQLite
+//    真值，旧镜像导出退役）：同 context 双页——页1 持
 //    锁，页2 出占用页：断言「导出数据副本」钮在阈值
 //    （120s）前缺席、阈值后在场；点导出 → 下载落盘；解
 //    5.14×，方差 ~1.7%），改后 290.2MiB（4.53×）；判据
-// 用法：node probe_occupied_mirror_export.mjs <base> [b5|b8|all]
+// 用法：node probe_occupied_snapshot_export.mjs <base> [b5|b8|all]
 import { chromium } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
@@ -41,10 +42,8 @@ async function waitDiag(page, re, timeout = 60000) {
   }
   return false;
 }
-// IDB 镜像组装读（与 idb::load_mirror_state 同口径：
-// backup_meta + memos_order 序 + memos 店；顺序外条目按
-// id 序附后）。回 {count, memos:[{id,updatedAt,title}],
-// attCount}。
+// IDB 镜像组装读（旧镜像口径，仅作毒化构造与附件计
+// 数面；产品已不读此面）。回 {count, memos, attCount}。
 const mirrorRead = (page) => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web', 2);
   req.onerror = () => resolve(null);
@@ -98,10 +97,9 @@ const fingerprint = (memos) => fnv1a(memos.map((m) => `${m.id}|${m.updatedAt}|${
 
 // ---------------- S-B5 ----------------
 if (mode === 'b5' || mode === 'all') {
-  // 前置：页1 先导入微型包（3 篇 3 附件）——导入经
-  // save_all 的镜像段把 IDB 镜像写满（dual 形态下镜像
-  // 在编辑/导入保存点收敛，新装种子态镜像为空、出口会
-  // 回「暂无可导出的副本」，那条路径由 Diag 行与钮态单
+  // 前置：页1 先导入微型包（3 篇 3 附件）入 SQLite，
+  // 再毒化 IDB 镜像为 1 篇陈旧篇（负对照：导出必须为
+  // SQLite 真值 3 篇、不得含陈旧篇）。
   const tinyZip = path.join(os.tmpdir(), 'b5_tiny_backup.zip');
   execSync(`python3 "${path.join(path.dirname(new URL(import.meta.url).pathname), 'gen_b8_big_backup.py')}" ${tinyZip} 3 0`);
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, acceptDownloads: true });
@@ -120,13 +118,30 @@ if (mode === 'b5' || mode === 'all') {
   await p1.waitForSelector('.backup-modal', { timeout: 15000 });
   await p1.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   ok('B5 页1 导入完成', await waitDiag(p1, /IMPORT ok memos=/, 120000));
-  let mirror = null;
-  for (let i = 0; i < 40; i++) {
-    mirror = await mirrorRead(p1);
-    if (mirror && mirror.count === 3 && mirror.attCount === 3) break;
-    await sleep(1500);
-  }
-  ok('B5 页1 镜像已收敛（导入落镜像）', !!mirror && mirror.count === 3 && mirror.attCount === 3,
+  await p1.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('moment-web', 2);
+    req.onerror = () => resolve(false);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['kv', 'memos'], 'readwrite');
+      const stale = {
+        id: 'stale-mirror-0', title: 'STALE-MIRROR 陈旧篇',
+        createdAt: '2026-01-01T08:00:00.000Z',
+        updatedAt: '2026-01-01T08:00:00.000Z',
+        doc: [{ type: 'paragraph', children: [{ text: '陈旧正文' }] }],
+      };
+      tx.objectStore('memos').clear();
+      tx.objectStore('memos').put(JSON.stringify(stale), stale.id);
+      tx.objectStore('kv').put(
+        JSON.stringify({ version: 2, seedDemoBackfilled: true }), 'backup_meta');
+      tx.objectStore('kv').put(JSON.stringify([stale.id]), 'memos_order');
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onerror = () => { db.close(); resolve(false); };
+    };
+  }));
+  const mirror = await mirrorRead(p1);
+  ok('B5 旧镜像已毒化（1 篇陈旧 / 附件 3）',
+    !!mirror && mirror.count === 1 && mirror.attCount === 3,
     mirror ? `memos=${mirror.count} atts=${mirror.attCount}` : 'null');
 
   const p2 = await ctx.newPage();
@@ -140,7 +155,7 @@ if (mode === 'b5' || mode === 'all') {
   await p2.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
   ok('B5 开屏层已退场（占用页可达）', (await p2.$('#mn-splash')) === null);
   await p2.waitForTimeout(4000);
-  ok('B5 阈值前出口钮缺席', (await p2.$('.storage-mirror-export-btn')) === null);
+  ok('B5 阈值前出口钮缺席', (await p2.$('.storage-snapshot-export-btn')) === null);
   // 「未打开应用」的量法 = 视口中心命中链落在占用层内
   // （覆盖层是 page-current 内的覆盖形态，列表 DOM 可
   // 以在树里存在——存在不等于可达；命中判定才算数。
@@ -157,7 +172,7 @@ if (mode === 'b5' || mode === 'all') {
   const btnDeadline = t0 + 185000;
   let btn = null;
   while (Date.now() < btnDeadline) {
-    btn = await p2.$('.storage-mirror-export-btn');
+    btn = await p2.$('.storage-snapshot-export-btn');
     if (btn) break;
     await sleep(3000);
   }
@@ -169,11 +184,11 @@ if (mode === 'b5' || mode === 'all') {
   const dlPromise = p2.waitForEvent('download', { timeout: 60000 });
   await btn.click();
   const dl = await dlPromise;
-  const zipPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mn-b5-')), 'mirror.zip');
+  const zipPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mn-b5-')), 'snapshot.zip');
   await dl.saveAs(zipPath);
   ok('B5 下载落盘', fs.existsSync(zipPath) && fs.statSync(zipPath).size > 0, `${fs.statSync(zipPath).size}B`);
-  ok('B5 Diag mirror ok 行', await waitDiag(p2, /EXPORT mirror ok/, 30000));
-  const okLine = (await diagLines(p2)).filter((l) => l.includes('EXPORT mirror ok')).pop() || '';
+  ok('B5 Diag snapshot ok 行', await waitDiag(p2, /EXPORT snapshot ok/, 30000));
+  const okLine = (await diagLines(p2)).filter((l) => l.includes('EXPORT snapshot ok')).pop() || '';
   const mDiag = okLine.match(/memos=(\d+) atts=(\d+)/);
 
   const unz = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-b5-unz-'));
@@ -182,11 +197,20 @@ if (mode === 'b5' || mode === 'all') {
   const attEntries = fs.existsSync(path.join(unz, 'attachments'))
     ? fs.readdirSync(path.join(unz, 'attachments')).length : 0;
   const expMemos = exported.memos.map((m) => ({ id: String(m.id), updatedAt: String(m.updatedAt || ''), title: String(m.title || '') }));
-  ok('B5 篇数对账（导出 == 镜像）', expMemos.length === mirror.count, `exp=${expMemos.length} mirror=${mirror.count}`);
-  ok('B5 附件数对账（导出 == 镜像）', attEntries === mirror.attCount, `exp=${attEntries} mirror=${mirror.attCount}`);
-  ok('B5 内容指纹对账', fingerprint(expMemos) === fingerprint(mirror.memos),
-    `exp=${fingerprint(expMemos)} mirror=${fingerprint(mirror.memos)}`);
-  ok('B5 Diag 计数与镜像一致', !!mDiag && Number(mDiag[1]) === mirror.count && Number(mDiag[2]) === mirror.attCount,
+  // 真值对账：导出 == SQLite 夹具 3 篇（毒镜像 1 篇为
+  // 负对照——导出含陈旧篇或篇数 1 即旧路径复活）。
+  const truthMemos = [0, 1, 2].map((i) => ({
+    id: `b8memo-${i}`, updatedAt: '2026-06-01T08:00:00.000Z', title: `B8 量测篇 ${i}`,
+  }));
+  ok('B5 篇数对账（导出 == SQLite 真值 3）', expMemos.length === 3,
+    `exp=${expMemos.length} mirror=${mirror.count}`);
+  ok('B5 负对照：导出不含陈旧镜像篇',
+    !expMemos.some((m) => m.title.includes('STALE-MIRROR')),
+    expMemos.map((m) => m.title).join('|'));
+  ok('B5 附件数对账（导出 == 附件店 3）', attEntries === mirror.attCount, `exp=${attEntries} atts=${mirror.attCount}`);
+  ok('B5 内容指纹对账（导出 == 真值夹具）', fingerprint(expMemos) === fingerprint(truthMemos),
+    `exp=${fingerprint(expMemos)} truth=${fingerprint(truthMemos)}`);
+  ok('B5 Diag 计数与真值一致', !!mDiag && Number(mDiag[1]) === 3 && Number(mDiag[2]) === mirror.attCount,
     okLine.trim());
   const hitChain2 = await p2.evaluate(() => {
     const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);

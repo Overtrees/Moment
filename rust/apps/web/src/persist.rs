@@ -195,9 +195,11 @@ static READONLY: AtomicBool = AtomicBool::new(false);
 /// 点、为保留的防御呈现面（写门/对账守卫仍认它）。
 #[cfg(feature = "sqlite-backend")]
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
-/// 只读打开来源标记（B-5 续项，用户 2026-12-03 裁定）：
-/// 本会话的 READONLY 是经占用页「只读打开」进入的（数
-/// 据面 = IDB 镜像、持有标签仍独占写），与 dual 硬失败
+/// 只读打开来源标记（B-5 续项，用户 2026-12-03 裁定；
+/// 数据面 2026-12-09 裁定改读 SQLite 真值）：本会话的
+/// READONLY 是经占用页「只读打开」进入的（数据面 = 持
+/// 有标签供数的 SQLite 真值快照、持有标签仍独占写），
+/// 与 dual 硬失败
 /// 降级只读（READONLY 单置）来源分立——呈现横幅文案按
 /// 本标记分流，写门不分来源一律拒绝。
 #[cfg(feature = "sqlite-backend")]
@@ -214,6 +216,22 @@ static READONLY_OPEN_REQ: AtomicBool = AtomicBool::new(false);
 /// 正常可写加载路径）。
 #[cfg(feature = "sqlite-backend")]
 static TAKEOVER_READY: AtomicBool = AtomicBool::new(false);
+/// 持有者标记（占用快照供数资格，用户 2026-12-09 裁
+/// 定占用改读 SQLite）：本标签 SQLite 加载收口（实持
+/// SAHPool 且迁移编排已毕、load_all 成功或双空）后置
+/// 位——唯持有者经
+/// occupied_snapshot 通道向占用标签供 SQLite 真值；
+/// 占用/只读/会话降级标签恒假、永不应答（其数据面非
+/// 真值，供数即冒充）。
+#[cfg(feature = "sqlite-backend")]
+static HOLDER_READY: AtomicBool = AtomicBool::new(false);
+/// 只读打开失败序号（快照无应答/被拒时递增）：呈现经
+/// 状态回调据此复位忙碌态并出失败文案——失败后占用层
+/// 不卸载（回等待接管），无此信号钮将永久停在「正在
+/// 打开…」。
+#[cfg(feature = "sqlite-backend")]
+static READONLY_OPEN_FAIL_SEQ: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
 /// 镜像写失败待对账修复标记（Diag 已记行，本标记供对账
 /// 触发判断与后续观测）。
 #[cfg(feature = "sqlite-backend")]
@@ -263,9 +281,10 @@ fn session_banner_kind() -> Option<&'static str> {
     }
 }
 
-// 存储状态呈现回调（App 启动时注册一次）：六值任一
+// 存储状态呈现回调（App 启动时注册一次）：七值任一
 // 变化经 notify_state 以最新值（独占 / 只读降级 /
-// 阻断 / 会话降级横幅支别 / 只读来源 / 接管可用）同步
+// 阻断 / 会话降级横幅支别 / 只读来源 / 接管可用 / 只
+// 读打开失败序号）同步
 // 调用，把状态推给呈现信号——取代旧 500ms 轮询同步
 // （标记清除到呈现消失曾有至多 500ms 滞后）。回调只
 // 写呈现信号，不得回调 persist 写路径：notify 在置
@@ -283,6 +302,7 @@ thread_local! {
                     Option<&'static str>,
                     Option<&'static str>,
                     bool,
+                    u32,
                 ),
             >,
         >,
@@ -299,6 +319,7 @@ pub fn set_state_listener(
             Option<&'static str>,
             Option<&'static str>,
             bool,
+            u32,
         ) + 'static,
 ) {
     #[cfg(feature = "sqlite-backend")]
@@ -327,8 +348,8 @@ fn readonly_source_kind() -> Option<&'static str> {
     }
 }
 
-/// 六值统一 notify 入口：各置位点经 set_* 写原子后调
-/// 用，以最新六值触发已注册回调（未注册时静默，标记
+/// 七值统一 notify 入口：各置位点经 set_* 写原子后调
+/// 用，以最新七值触发已注册回调（未注册时静默，标记
 /// 本身仍可经 is_* 读取）。
 #[cfg(feature = "sqlite-backend")]
 fn notify_state() {
@@ -339,10 +360,13 @@ fn notify_state() {
         session_banner_kind(),
         readonly_source_kind(),
         TAKEOVER_READY.load(Ordering::Relaxed),
+        READONLY_OPEN_FAIL_SEQ.load(Ordering::Relaxed),
     );
     STATE_LISTENER.with(|l| {
         if let Some(f) = &mut *l.borrow_mut() {
-            f(values.0, values.1, values.2, values.3, values.4, values.5);
+            f(
+                values.0, values.1, values.2, values.3, values.4, values.5, values.6,
+            );
         }
     });
 }
@@ -374,8 +398,9 @@ fn set_takeover_ready(v: bool) {
 
 /// 占用页「只读打开」请求入口（B-5 续项）：呈现层点
 /// 钮时调用——只置请求标记并记决策行，独占等待循环在
-/// 其节拍内消费并以镜像数据面进入只读（进入点记
-/// enter_readonly 行）。非占用态调用无落点（等待循环
+/// 其节拍内消费并向持有标签请求 SQLite 真值快照进入
+/// 只读（进入点记 enter_readonly 行；无应答回等待并递
+/// 增失败序号）。非占用态调用无落点（等待循环
 /// 不在跑），标记滞留亦无消费方——下次进入占用等待时
 /// wait_ready 入口先清陈旧请求（见 sqlite::wait_ready）。
 pub fn request_readonly_open() {
@@ -467,25 +492,6 @@ fn writes_blocked() -> bool {
     ro || un
 }
 
-/// 空库 JSON（只读打开且镜像为空时的呈现数据面）：篇
-/// 数为零且种子收口标记置真——镜像为空是双写收敛时点
-/// 事实（见 B-5 报告存储拓扑实证），呈现必须诚实为空
-/// 库，绝不让加载路径把种子样本冒充用户数据（收口标
-/// 记在位则播种门不触发）；本数据面只在内存呈现、零
-/// 落盘（写门全拒）。
-#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
-fn empty_library_json() -> String {
-    let bf = moment_core::BackupFile {
-        version: 2,
-        exported_at: None,
-        memos: Vec::new(),
-        avatars: None,
-        seed_demo_backfilled: true,
-    };
-    serde_json::to_string(&bf)
-        .unwrap_or_else(|_| "{\"version\":2,\"memos\":[]}".to_string())
-}
-
 /// 门面路由形态：会话 IDB 降级中恒 Idb（数据面与写路
 /// 径全量走 IDB 臂，本会话不再触 Worker）；否则为启动
 /// 解析的后端形态。
@@ -499,12 +505,35 @@ fn route_backend() -> Backend {
 pub async fn load_state() -> Option<(String, String)> {
     log_backend_mode_once();
     install_truth_face_once();
+    #[cfg(feature = "sqlite-backend")]
+    if backend() != Backend::Idb {
+        // 占用快照供数通道先行安装（占用标签发请求前
+        // 本页须已在通道内监听）；供数资格由持有者标记
+        // 把门，未持锁标签安装亦永不应答。
+        sqlite::install_snapshot_server();
+    }
     match route_backend() {
         Backend::Idb => crate::idb::load_state().await,
         #[cfg(feature = "sqlite-backend")]
         Backend::Dual | Backend::Sqlite => sqlite::load_state().await,
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::load_state().await,
+    }
+}
+
+/// 向持有标签请求 SQLite 真值快照（占用出口单点：
+/// 只读打开与占用导出共用，用户 2026-12-09 裁定占用
+/// 改读 SQLite）。无应答/被拒回 None——调用方回落占
+/// 用等待或导出失败，绝不回退旧 IDB 镜像。无
+/// sqlite-backend 构建无占用形态，恒 None。
+pub async fn request_holder_snapshot() -> Option<(String, String)> {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        sqlite::request_holder_snapshot().await
+    }
+    #[cfg(not(feature = "sqlite-backend"))]
+    {
+        None
     }
 }
 
@@ -1428,18 +1457,6 @@ fn attachment_set_fingerprint(actual: &[(String, u64)]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn empty_library_json_is_settled_and_empty() {
-        // 只读打开空镜像数据面：必须可严格解析为
-        // BackupFile、篇数为零、种子收口标记置真——标
-        // 记缺失会让加载路径在只读呈现里播种样本冒充
-        // 用户数据（负面对照面）。
-        let parsed: moment_core::BackupFile =
-            serde_json::from_str(&empty_library_json()).expect("empty library parses");
-        assert!(parsed.memos.is_empty());
-        assert!(parsed.seed_demo_backfilled);
-    }
 
     #[test]
     fn auto_backend_is_sqlite_and_fallback_policy() {
@@ -2392,9 +2409,9 @@ mod sqlite {
         Unavailable(InstallInfo, u32),
         /// 桥层失败（原文已在 wait_ready 内记 Diag 行）。
         Failed,
-        /// 占用等待中用户点「只读打开」（B-5 续项）：不
-        /// 再等待接管，以 IDB 镜像为数据面进入只读姿态
-        /// （落点 readonly_open_state）。
+        /// 占用等待中用户点「只读打开」（B-5 续项）：暂
+        /// 离等待向持有标签请求 SQLite 真值快照进入只读
+        /// 姿态（落点 readonly_open_state；无应答回等待）。
         ReadonlyOpen,
     }
 
@@ -2585,46 +2602,116 @@ mod sqlite {
         crate::idb::load_state().await
     }
 
-    /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定）：
-    /// 占用等待中用户选择只读打开——置只读姿态（来源标
-    /// 记先行、使同拍 notify 携带 occupied 支别）、清占
-    /// 用呈现、起接管看守，数据面 = IDB 镜像只读组装
-    /// （load_mirror_state：不触发迁移、不写信封缓存、
-    /// 不置脏、不参与对账收敛——reconcile 见 READONLY
-    /// 自行跳过）。镜像为空回空库数据面（见
-    /// empty_library_json 注：诚实空库、不冒充种子）。
-    /// 所有权语义不变：持有标签仍是唯一写者，本标签全
-    /// 部写路径经门面单点写门拒绝（writes_blocked）。
+    /// 占用快照供数安装（持有者侧，用户 2026-12-09
+    /// 裁定占用改读 SQLite）：回调三态——非持有者/异池
+    /// 不应答（None）、持有者真值不可达应答拒绝
+    /// （Some(None)）、真值在手应答快照（Some(Some)）。
+    /// 供数面 = truth_snapshot（Worker load_all 直读，
+    /// 无迁移/对账副作用）；决策行记 memos/fnv 供与请
+    /// 求侧 enter_readonly 行对账。
+    pub fn install_snapshot_server() {
+        crate::occupied_snapshot::install_server(|pool: String| async move {
+            if !HOLDER_READY.load(Ordering::Relaxed)
+                || session_idb_only()
+                || is_readonly()
+            {
+                return None;
+            }
+            let mine = resolve_pool_id().await;
+            if pool != mine {
+                crate::diag::trace(
+                    "SQLITE",
+                    "snapshot request declined: alien pool",
+                );
+                return None;
+            }
+            let snapshot = truth_snapshot().await;
+            match &snapshot {
+                Some((memos_json, _)) => {
+                    let n = memo_count_of(memos_json);
+                    let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
+                    crate::diag::log(
+                        "SQLITE",
+                        &format!("snapshot served memos={n} fnv={fnv:016x}"),
+                    );
+                }
+                None => {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        "snapshot refused: holder truth unavailable",
+                    );
+                }
+            }
+            Some(snapshot)
+        });
+    }
+
+    /// memos_json 篇数（Diag 记账口径，解析失败记 0）。
+    fn memo_count_of(memos_json: &str) -> usize {
+        serde_json::from_str::<serde_json::Value>(memos_json)
+            .ok()
+            .and_then(|v| {
+                v.get("memos")
+                    .and_then(|m| m.as_array())
+                    .map(|a| a.len())
+            })
+            .unwrap_or(0)
+    }
+
+    /// 向持有标签请求真值快照（占用侧）：池 id 与持有
+    /// 者同值才应答；超时/拒绝回 None 并记决策行，调用
+    /// 方回落（等待/导出失败），不读旧镜像。
+    pub async fn request_holder_snapshot() -> Option<(String, String)> {
+        let pool = resolve_pool_id().await;
+        crate::diag::log(
+            "SQLITE",
+            "snapshot requested from holder (sqlite truth)",
+        );
+        let snapshot = crate::occupied_snapshot::request(&pool).await;
+        if snapshot.is_none() {
+            crate::diag::log_warn(
+                "SQLITE",
+                "snapshot unavailable: holder did not respond",
+            );
+        }
+        snapshot
+    }
+
+    /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定接
+    /// 线、2026-12-09 裁定数据面改读 SQLite 真值）：占
+    /// 用等待中用户选择只读打开——先向持有标签请求真值
+    /// 快照（占用层在请求期保持呈现、钮呈忙碌态），得
+    /// 快照才置只读姿态（来源标记先行、使同拍 notify
+    /// 携带 occupied 支别）、清占用呈现、起接管看守；
+    /// 无应答/被拒递增失败序号（呈现复位忙碌 + 失败文
+    /// 案）并回 None，调用方回占用等待——绝不以旧 IDB
+    /// 镜像或空库冒充真值。所有权语义不变：持有标签仍
+    /// 是唯一写者，本标签全部写路径经门面单点写门拒绝
+    /// （writes_blocked）；快照只在内存呈现、零落盘。
     async fn readonly_open_state() -> Option<(String, String)> {
+        let Some((memos_json, manifest_raw)) = request_holder_snapshot().await
+        else {
+            READONLY_OPEN_FAIL_SEQ.fetch_add(1, Ordering::Relaxed);
+            notify_state();
+            crate::diag::log_warn(
+                "SQLITE",
+                "readonly_open aborted: no holder snapshot, staying occupied",
+            );
+            return None;
+        };
         READONLY_OPEN.store(true, Ordering::Relaxed);
         set_readonly(true);
         set_occupied(false);
         spawn_takeover_watcher();
-        match crate::idb::load_mirror_state().await {
-            Some((memos_json, manifest_raw)) => {
-                let n = serde_json::from_str::<serde_json::Value>(&memos_json)
-                    .ok()
-                    .and_then(|v| {
-                        v.get("memos")
-                            .and_then(|m| m.as_array())
-                            .map(|a| a.len())
-                    })
-                    .unwrap_or(0);
-                let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
-                crate::diag::log(
-                    "SQLITE",
-                    &format!("enter_readonly source=occupied memos={n} fnv={fnv:016x}"),
-                );
-                Some((memos_json, manifest_raw))
-            }
-            None => {
-                crate::diag::log(
-                    "SQLITE",
-                    "enter_readonly source=occupied mirror=empty",
-                );
-                Some((empty_library_json(), String::new()))
-            }
-        }
+        let n = memo_count_of(&memos_json);
+        let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
+        crate::diag::log(
+            "SQLITE",
+            &format!(
+                "enter_readonly source=occupied memos={n} fnv={fnv:016x} via=holder-sqlite"
+            ),
+        );
+        Some((memos_json, manifest_raw))
     }
 
     /// 接管看守（只读打开会话）：5s 节拍以全新 Worker
@@ -2635,7 +2722,7 @@ mod sqlite {
     /// Failed）都继续看守（持有方状态未定、判读只认
     /// Ready 一义）。探针口径与 wait_ready 的重建重试同
     /// 源（reset_bridge + bridge_init），只读会话内桥无
-    /// 其他消费方（写面已被门面挡、读面走 IDB），看守
+    /// 其他消费方（写面已被门面挡、读面为入场快照），看守
     /// 独占桥不与业务 RPC 相争。会话退出（页卸载）随
     /// JS 上下文消亡，无需显式停表。
     fn spawn_takeover_watcher() {
@@ -2795,13 +2882,22 @@ mod sqlite {
         // Diag Info 行，真机开屏慢可直接读段定因（trace
         // 默认关、SPLASH pace 行常态不可见）。
         let t_boot = js_sys::Date::now();
-        match wait_ready().await {
-            WaitOutcome::Ready => {}
-            WaitOutcome::Unavailable(info, attempts) => {
-                return unavailable_state(&info, attempts).await
+        loop {
+            match wait_ready().await {
+                WaitOutcome::Ready => break,
+                WaitOutcome::Unavailable(info, attempts) => {
+                    return unavailable_state(&info, attempts).await
+                }
+                WaitOutcome::Failed => return hard_failure_state().await,
+                // 只读打开无快照（持有者无应答）：回占用
+                // 等待——接管与再次只读打开两出口都保留，
+                // 不以旧镜像/空库冒充真值呈现。
+                WaitOutcome::ReadonlyOpen => {
+                    if let Some(state) = readonly_open_state().await {
+                        return Some(state);
+                    }
+                }
             }
-            WaitOutcome::Failed => return hard_failure_state().await,
-            WaitOutcome::ReadonlyOpen => return readonly_open_state().await,
         }
         let t_init = js_sys::Date::now();
         let status = match rpc("migration_status", JsValue::UNDEFINED).await {
@@ -2966,6 +3062,9 @@ mod sqlite {
                         "SQLITE",
                         "load decision: both backends empty, no persisted state (seed path)",
                     );
+                    // 双空亦为真值收口：持有者供空快照诚
+                    // 实（种子由持有者播种落盘后快照自含）。
+                    HOLDER_READY.store(true, Ordering::Relaxed);
                     return None;
                 }
                 if migrated_now && backend() == Backend::Dual {
@@ -3020,6 +3119,10 @@ mod sqlite {
                         js_sys::Date::now() - t_boot
                     ),
                 );
+                // 加载收口置持有者标记：自此向占用标签
+                // 供 SQLite 真值（迁移回退 IDB/降级/只读
+                // 落点均不置——其数据面非 SQLite 真值）。
+                HOLDER_READY.store(true, Ordering::Relaxed);
                 Some((memos_json, manifest_raw))
             }
             Err(e) => {

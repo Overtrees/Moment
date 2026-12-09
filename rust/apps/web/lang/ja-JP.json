@@ -483,6 +483,7 @@
   "storage.occupied_export_empty": "エクスポート可能なコピーがありません",
   "storage.occupied_readonly_open": "読み取り専用で開く",
   "storage.occupied_readonly_opening": "開いています…",
+  "storage.occupied_readonly_failed": "開けませんでした。再試行してください",
   "storage.readonly_banner": "互換モード（読み取り専用）：新しいストレージが一時的に利用できません。最近保存したコピーを表示しています。表示と書き出しはできますが、編集はできません。",
   "storage.readonly_open_banner": "読み取り専用モード：このアプリは別のタブで使用中です。このページには最近保存したコピーが表示されます。表示・検索・書き出しはできますが、変更は保存されません。",
   "storage.readonly_reload": "編集可能な状態で開き直す",

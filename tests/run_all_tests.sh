@@ -4,7 +4,7 @@
 # 用法：
 #   bash tests/run_all_tests.sh              # nightly 全量（默认）：cargo+build+verify+deploy+nightly 档
 #   bash tests/run_all_tests.sh --deploy     # 部署必跑 L1 子集（约25支）：cargo+build+verify+deploy 档
-#   bash tests/run_all_tests.sh --baseline   # 特征基线档（char四支+occupied_mirror，条件入闸，只报红绿计数）
+#   bash tests/run_all_tests.sh --baseline   # 特征基线档（char四支+occupied_snapshot_export，条件入闸，只报红绿计数）
 #   bash tests/run_all_tests.sh --ondemand   # L3 按需档（视觉/开屏/流水，触及时点跑）
 #   bash tests/run_all_tests.sh --live [--deploy|--nightly]  # 打线上；live=false 自服务探针 SKIP-LIVE 明示
 #   bash tests/run_all_tests.sh --list <tier>                # 打印档内名单（verify_live 消费）

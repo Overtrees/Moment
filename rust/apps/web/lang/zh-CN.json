@@ -483,6 +483,7 @@
   "storage.occupied_export_empty": "暂无可导出的副本",
   "storage.occupied_readonly_open": "只读打开",
   "storage.occupied_readonly_opening": "正在打开…",
+  "storage.occupied_readonly_failed": "打开失败，请重试",
   "storage.readonly_banner": "兼容模式（只读）：新存储暂时不可用，正在显示最近保存的副本，可以查看和导出，暂不能编辑。",
   "storage.readonly_open_banner": "只读模式：本应用正在另一标签页中使用。本页显示最近保存的副本，可以查看、搜索和导出，修改不会保存。",
   "storage.readonly_reload": "以可写方式重新打开",

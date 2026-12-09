@@ -429,8 +429,8 @@
 /* 占用长等待出口钮（B-5）：次级形态（描边、透明底，
    与主钮的实心强调分层），位于空状态块之下；导出中
    禁用变暗，形态与 .storage-blocked 的忙碌口径同族。 */
-.storage-mirror-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
-.storage-mirror-export-btn:disabled { opacity: 0.55; }
+.storage-snapshot-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
+.storage-snapshot-export-btn:disabled { opacity: 0.55; }
 
 /* 占用长等待第二出口「只读打开」钮（B-5 续项）：与导
    出钮同层同族（描边次级形态），其下并列；打开中禁用

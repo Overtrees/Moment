@@ -3621,7 +3621,7 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 
-echo "§61 B-5/B-8 根治（fix_b5_b8，2026-12-03；节号沿革：本线在生产血统自带 §59 与合流批 §59（双写计数）撞号，2026-12-03 合流批并入时顺延 §61，判据不变；B-8 导入附件去克隆：save_all 全链按引用取 BTreeMap、克隆收集整段零残留；B-5 占用长等待出口：阈值后只读导出 IDB 镜像，只读打开在本批不接线——其后用户 2026-12-03 16:30 已裁可接，由只读打开线另行落码并改判本节 open_readonly 锚）"
+echo "§61 B-5/B-8 根治（fix_b5_b8，2026-12-03；节号沿革：本线在生产血统自带 §59 与合流批 §59（双写计数）撞号，2026-12-03 合流批并入时顺延 §61，判据不变；B-8 导入附件去克隆：save_all 全链按引用取 BTreeMap、克隆收集整段零残留；B-5 占用长等待出口：阈值后导出持有标签 SQLite 真值快照——2026-12-09 用户裁定占用改读 SQLite，旧 IDB 镜像只读组装/导出整段退役（load_mirror_state/export_idb_mirror 零残留），快照经 occupied_snapshot 通道由持有者供数）"
 gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob
 web = sys.argv[1]
@@ -3656,25 +3656,30 @@ for name, text in srcs.items():
 if "persist::save_all(&memos_json, &manifest_json, &pkg.attachments)" not in settings:
     bad("settings 导入未按引用直传 pkg.attachments")
 
-# B-5：只读镜像读面 + 导出单点 + 占用页出口接线齐备。
-if "pub async fn load_mirror_state" not in idb:
-    bad("idb::load_mirror_state 缺失")
-if "pub async fn export_idb_mirror" not in settings \
-   or "load_mirror_state" not in settings:
-    bad("settings::export_idb_mirror 缺失或未走只读读面")
+# B-5（2026-12-09 改判）：占用导出走持有者真值快照单
+# 点，旧镜像只读组装/导出零残留（全 src 扫）。
+for name, text in srcs.items():
+    for token in ("load_mirror_state", "export_idb_mirror"):
+        if token in text:
+            bad("旧镜像占用路径残留 %s: %s" % (token, name))
+if "pub async fn export_occupied_snapshot" not in settings \
+   or "request_holder_snapshot" not in settings:
+    bad("settings::export_occupied_snapshot 缺失或未走持有者快照")
 for anchor in ("OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000",
                "occupied_long_wait",
-               "crate::settings::export_idb_mirror()",
+               "crate::settings::export_occupied_snapshot()",
                "storage.occupied_export",
                "storage.occupied_export_empty"):
     if anchor not in main:
         bad("main 占用出口接线缺失: %s" % anchor)
-# B-5：空镜像与失败分开（Ok(None) 专属态 + 专属 Diag
-# 行），不得以失败形态冒充空镜像。
-if "mirror empty: no library in idb mirror yet" not in settings:
-    bad("settings 空镜像专属 Diag 行缺失")
-if "Ok(None) => mirror_export_state.set(4)" not in main:
-    bad("main 空镜像专属态 4 缺失")
+# B-5：空库快照与无应答失败分开（Ok(None) 专属态 +
+# 专属 Diag 行；无应答 Err 失败态），不得互冒充。
+if "snapshot empty: holder library has no memos" not in settings:
+    bad("settings 空库快照专属 Diag 行缺失")
+if "holder snapshot unavailable" not in settings:
+    bad("settings 无应答失败因缺失")
+if "Ok(None) => snapshot_export_state.set(4)" not in main:
+    bad("main 空库专属态 4 缺失")
 # B-5×开屏：占用即启动终局——状态监听器在 occ 时补置
 # boot_ready，否则开屏退出门永不开、占用页被开屏层永
 # 久覆盖（探针实证）。锚锁接线注释 + 置位形态。
@@ -3687,14 +3692,14 @@ for name, text in srcs.items():
     if "open_readonly" in text:
         bad("open_readonly 被接进 Web UI: %s" % name)
 panels = read("styles/panels.css")
-if ".storage-mirror-export-btn" not in panels:
-    bad("panels.css 镜像出口钮类缺失")
+if ".storage-snapshot-export-btn" not in panels:
+    bad("panels.css 快照出口钮类缺失")
 
 if not fail:
-    print("✓ §61 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 镜像只读读面/导出单点 + 占用阈值出口接线 + open_readonly 零接线")
+    print("✓ §61 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 持有者快照导出单点（旧镜像路径零残留）+ 占用阈值出口接线 + open_readonly 零接线")
 sys.exit(1 if fail else 0)
 PYEOF
-echo "§62 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线；§61 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走 IDB 镜像数据面 + 门面零写，两面不相干、锚不互斥；节号沿革：本线在旧血统自带 §60，与生产 §60（B-7/B-1 保存链单篇化）撞号，2026-12-03 Web 合流批二轮改判 §62，判据不变；闸计数合流改判 9→10（B-7 sqlite::save_memo_delta 纵深闸并入），见节内计数注）"
+echo "§62 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线、2026-12-09 裁定数据面改读 SQLite 真值：持有标签经 occupied_snapshot 通道供 load_all 快照，无应答回占用等待不回退旧镜像；§61 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走持有者快照数据面 + 门面零写，两面不相干、锚不互斥；节号沿革：本线在旧血统自带 §60，与生产 §60（B-7/B-1 保存链单篇化）撞号，2026-12-03 Web 合流批二轮改判 §62，判据不变；闸计数合流改判 9→10（B-7 sqlite::save_memo_delta 纵深闸并入），见节内计数注）"
 gate python3 - "$WEB" <<'PYEOF'
 import sys, os, glob, json
 web = sys.argv[1]
@@ -3711,25 +3716,41 @@ for p in glob.glob(os.path.join(web, "src", "*.rs")):
 main = srcs.get("main.rs", "")
 persist = srcs.get("persist.rs", "")
 
-# 请求→等待消费→进入，三点接线齐备（请求只置标记、等
-# 待循环 250ms 节拍内消费、落点以镜像只读组装进入）。
+# 请求→等待消费→快照进入，三点接线齐备（请求只置标
+# 记、等待循环 250ms 节拍内消费、落点向持有者请求真
+# 值快照；无应答回等待循环）。
 for anchor in ("pub fn request_readonly_open()",
                "readonly_open requested while occupied",
                "return WaitOutcome::ReadonlyOpen;",
-               "WaitOutcome::ReadonlyOpen => return readonly_open_state().await",
+               "if let Some(state) = readonly_open_state().await",
                "async fn readonly_open_state()",
                "enter_readonly source=occupied memos=",
-               "enter_readonly source=occupied mirror=empty"):
+               "via=holder-sqlite",
+               "readonly_open aborted: no holder snapshot, staying occupied",
+               "snapshot served memos=",
+               "snapshot requested from holder (sqlite truth)",
+               "snapshot unavailable: holder did not respond"):
     if anchor not in persist:
         bad("persist 只读打开接线缺失: %s" % anchor)
-# 数据面必须是镜像只读组装（load_mirror_state），不得
-# 在只读落点出现 load_state 组装（会触发拆条迁移/信封
-# 缓存写）——落点函数体内锚。
+# 数据面必须是持有者真值快照：落点函数体内走
+# request_holder_snapshot，旧镜像组装/load_state 组装
+# （拆条迁移/信封缓存写）一律不得出现。
 seg = persist.split("async fn readonly_open_state()")[-1].split("fn spawn_takeover_watcher()")[0]
-if "crate::idb::load_mirror_state().await" not in seg:
-    bad("readonly_open_state 未走镜像只读组装")
-if "crate::idb::load_state()" in seg:
-    bad("readonly_open_state 误用 load_state（带写副作用）")
+if "request_holder_snapshot().await" not in seg:
+    bad("readonly_open_state 未走持有者真值快照")
+if "load_mirror_state" in seg or "crate::idb::load_state()" in seg:
+    bad("readonly_open_state 误用镜像/load_state 数据面")
+# 供数资格把门：持有者标记 + 异池不应答（occupied_
+# snapshot 通道本体在同名模块，协议单测守匹配判据）。
+for anchor in ("HOLDER_READY", "install_snapshot_server",
+               "snapshot request declined: alien pool"):
+    if anchor not in persist:
+        bad("persist 快照供数把门缺失: %s" % anchor)
+snap_mod = read("src/occupied_snapshot.rs")
+for anchor in ("BroadcastChannel", "response_matches",
+               "mismatched_response_never_matches"):
+    if anchor not in snap_mod:
+        bad("occupied_snapshot 通道/负对照缺失: %s" % anchor)
 # 来源标记先行于置只读（同拍 notify 携带 occupied 支
 # 别）：落点内 READONLY_OPEN 置位须在 set_readonly 前。
 if not (0 <= seg.find("READONLY_OPEN.store(true") < seg.find("set_readonly(true)")):
@@ -3756,15 +3777,15 @@ for anchor in ("fn spawn_takeover_watcher()",
                "set_takeover_ready(true)"):
     if anchor not in persist:
         bad("persist 接管看守缺失: %s" % anchor)
-# 空镜像诚实空库数据面（收口标记置真防播种冒充）。
-if "fn empty_library_json()" not in persist \
-   or "seed_demo_backfilled: true" not in persist \
-   or "empty_library_json_is_settled_and_empty" not in persist:
-    bad("persist 空镜像空库数据面/断言缺失")
+# 空镜像空库数据面已随镜像路径退役：无快照不呈现，
+# empty_library_json 零残留（防空库冒充真值复活）。
+if "empty_library_json" in persist:
+    bad("persist 空镜像数据面残留 empty_library_json")
 # 呈现接线：占用页第二出口 + 来源分流横幅 + 重开钮。
 for anchor in ("persist::request_readonly_open()",
                "storage.occupied_readonly_open",
                "storage.occupied_readonly_opening",
+               "storage.occupied_readonly_failed",
                "storage.readonly_open_banner",
                "storage.readonly_reload",
                "storage-readonly-open-btn",
@@ -3775,8 +3796,9 @@ panels = read("styles/panels.css")
 for cls in (".storage-readonly-open-btn", ".storage-readonly-reload-btn"):
     if cls not in panels:
         bad("panels.css 只读打开类缺失: %s" % cls)
-# 五语新键齐平（四键 × 五包）。
+# 五语键齐平（五键 × 五包，含快照失败文案）。
 keys = ("storage.occupied_readonly_open", "storage.occupied_readonly_opening",
+        "storage.occupied_readonly_failed",
         "storage.readonly_open_banner", "storage.readonly_reload")
 for loc in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     pack = json.load(open(os.path.join(web, "lang", loc + ".json"), encoding="utf-8"))
@@ -3785,7 +3807,7 @@ for loc in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
             bad("语言包 %s 缺键 %s" % (loc, k))
 
 if not fail:
-    print("✓ §62 B-5 只读打开：请求→等待消费→镜像进入 + 门面 10 闸单点写门 + write_blocked 记行 + 接管看守 + 空镜像诚实空库 + 呈现/五语齐平")
+    print("✓ §62 B-5 只读打开：请求→等待消费→持有者快照进入（无应答回等待）+ 门面 10 闸单点写门 + write_blocked 记行 + 接管看守 + 呈现/五语齐平")
 sys.exit(1 if fail else 0)
 PYEOF
 
