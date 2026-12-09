@@ -605,5 +605,14 @@
   "list.multi_zip_detail": "メモごとに1ファイル",
   "list.multi_merge": "1つに結合",
   "list.multi_merge_detail": "順番に連結して1ファイルに",
-  "list.deleted_toast_n": "{n} 件のメモを削除しました"
+  "list.deleted_toast_n": "{n} 件のメモを削除しました",
+  "aria.view_full_text": "全文を表示",
+  "aria.footnote": "脚注 {number}",
+  "aria.footnotes": "脚注",
+  "aria.footnote_back": "脚注参照に戻る",
+  "aria.md_preview_edit": "Markdownプレビュー、Enterキーまたはスペースキーで編集",
+  "aria.note_open": "{title}、Enterキーまたはスペースキーで開く",
+  "aria.image_note_open": "{title}、画像メモ、Enterキーまたはスペースキーで開く",
+  "aria.new_note_open": "新規メモ、Enterキーまたはスペースキーで開く",
+  "export.filename_fallback": "メモ"
 }

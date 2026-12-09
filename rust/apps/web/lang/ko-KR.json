@@ -605,5 +605,14 @@
   "list.multi_zip_detail": "메모마다 파일 1개",
   "list.multi_merge": "하나로 합치기",
   "list.multi_merge_detail": "순서대로 이어 붙여 파일 1개로",
-  "list.deleted_toast_n": "메모 {n}개를 삭제했습니다"
+  "list.deleted_toast_n": "메모 {n}개를 삭제했습니다",
+  "aria.view_full_text": "전체 텍스트 보기",
+  "aria.footnote": "각주 {number}",
+  "aria.footnotes": "각주",
+  "aria.footnote_back": "각주 참조로 돌아가기",
+  "aria.md_preview_edit": "Markdown 미리보기, Enter 또는 스페이스 키를 눌러 편집",
+  "aria.note_open": "{title}, Enter 또는 스페이스 키를 눌러 열기",
+  "aria.image_note_open": "{title}, 이미지 메모, Enter 또는 스페이스 키를 눌러 열기",
+  "aria.new_note_open": "새 메모, Enter 또는 스페이스 키를 눌러 열기",
+  "export.filename_fallback": "메모"
 }

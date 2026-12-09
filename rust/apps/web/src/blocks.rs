@@ -767,7 +767,7 @@ pub fn AttachmentFileRow(
     {
         let fid = file_id.clone();
         let share_name = if name.is_empty() {
-            "文件".to_string()
+            crate::i18n::t("media.attachment")
         } else {
             name.clone()
         };
@@ -802,7 +802,7 @@ pub fn AttachmentFileRow(
     // icon 入参为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
     let icon_markup = crate::icons::svg_markup(&icon, 30, "2.5", "currentColor");
     let share_name = if name.is_empty() {
-        "文件".to_string()
+        crate::i18n::t("media.attachment")
     } else {
         name.clone()
     };
@@ -1499,7 +1499,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         // aria-label（硬编码中文与原版一致）
                         role: "button",
                         tabindex: "0",
-                        "aria-label": "查看完整文本",
+                        "aria-label": "{crate::i18n::t(\"aria.view_full_text\")}",
                         onclick: move |_| {
                             if let Some(sh) = sheet {
                                 let mut s = sh.0;
@@ -1534,7 +1534,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         // role/tabindex/aria-label
                         role: "button",
                         tabindex: "0",
-                        "aria-label": "查看完整文本",
+                        "aria-label": "{crate::i18n::t(\"aria.view_full_text\")}",
                         onclick: move |_| {
                             if let Some(sh) = sheet {
                                 let mut s = sh.0;
@@ -1661,7 +1661,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         a {
                             href: "#{id}",
                             id: "{ref_id}",
-                            "aria-label": "脚注 {number}",
+                            "aria-label": "{crate::i18n::tf(\"aria.footnote\", &[(\"number\", &number.to_string())])}",
                             "{number}"
                         }
                     }
@@ -2218,7 +2218,7 @@ fn MdBlockView(block: MdBlock) -> Element {
             }
         }
         MdBlock::Footnotes { items } => rsx! {
-            section { class: "footnotes", "aria-label": "脚注",
+            section { class: "footnotes", "aria-label": "{crate::i18n::t(\"aria.footnotes\")}",
                 ol {
                     for item in items.iter() {
                         li { id: "{item.id}",
@@ -2229,7 +2229,7 @@ fn MdBlockView(block: MdBlock) -> Element {
                                     a {
                                         class: "footnote-backref",
                                         href: "#{rid}",
-                                        "aria-label": "返回脚注引用",
+                                        "aria-label": "{crate::i18n::t(\"aria.footnote_back\")}",
                                         "↩"
                                     }
                                 }
@@ -2417,7 +2417,7 @@ pub fn MdPreview(text: String) -> Element {
                     class: "md-preview-inline",
                     tabindex: "0",
                     role: "group",
-                    "aria-label": "Markdown 预览，按回车或空格编辑",
+                    "aria-label": "{crate::i18n::t(\"aria.md_preview_edit\")}",
                     InlineSegs { segs }
                 }
             };

@@ -1434,10 +1434,24 @@ if census @f "$SH" 'NSSupportsLiveActivities' P 'NSSupportsLiveActivitiesFrequen
 else
   bad "B34-2 实况或后台模式键集漂移"
 fi
-# B34-3 五语 InfoPlist.strings：生成调用恰 5 份、每份含显示名 + 七键（脚本以同一函数生成、
-# 键集结构一致，此处锁调用数与函数内键数）。
-if census @f "$SH" '^write_infoplist_strings ' =5 'printf ' '>=8'; then
-  ok "B34-3 InfoPlist.strings 五份生成（显示名+七键）"
+# B34-3 五语 InfoPlist.strings：生成单源 scripts/gen_infoplist_strings.py，
+# 真机链与模拟器链双消费（模拟器链漏生成致英文弹窗中英混排根治，
+# 2026-12-09）；锁双链共读 + 生成器五语键集 + CFBundleLocalizations。
+GEN=../../../../scripts/gen_infoplist_strings.py
+if has 'gen_infoplist_strings.py' "$SH" \
+   && has 'gen_infoplist_strings.py' ../../../../scripts/revyl-sim-build.sh \
+   && has 'CFBundleLocalizations' "$SH" \
+   && python3 - "$GEN" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", sys.argv[1])
+g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+assert set(g.LOCALES) == {"zh-Hans","zh-Hant","en","ja","ko"}
+assert all(len(v) == len(g.KEYS) == 12 for v in g.LOCALES.values())
+assert not any('\u4e00' <= c <= '\u9fff'
+               for v in g.LOCALES["en"] for c in v)
+PYEOF
+then
+  ok "B34-3 InfoPlist.strings 五语单源双链共读"
 else
   bad "B34-3 InfoPlist.strings 生成面漂移"
 fi

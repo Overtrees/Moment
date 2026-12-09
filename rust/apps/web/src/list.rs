@@ -977,7 +977,7 @@ pub(crate) fn MemoRow(
                     // 中文与原版一致（blocks.rs 既有 aria 先例）。
                     role: "group",
                     tabindex: 0,
-                    "aria-label": "{title_text}，图片笔记，按回车或空格打开",
+                    "aria-label": "{i18n::tf(\"aria.image_note_open\", &[(\"title\", &title_text)])}",
                     style: "transform:translateX({offset}px);transition:{trans};touch-action:pan-y;",
                     onkeydown: {
                         let mid = mid.clone();
@@ -1118,7 +1118,7 @@ pub(crate) fn MemoRow(
                     // 中文与原版一致。
                     role: "group",
                     tabindex: 0,
-                    "aria-label": "{title_text}，按回车或空格打开",
+                    "aria-label": "{i18n::tf(\"aria.note_open\", &[(\"title\", &title_text)])}",
                     style: "transform:translateX({offset}px);transition:{trans};touch-action:pan-y;",
                     onkeydown: {
                         let mid = mid.clone();
@@ -1291,7 +1291,7 @@ pub(crate) fn NewCard(
                 // 中文与原版一致。
                 role: "group",
                 tabindex: 0,
-                "aria-label": "新建笔记，按回车或空格打开",
+                "aria-label": "{i18n::t(\"aria.new_note_open\")}",
                 onkeydown: move |e: Event<KeyboardData>| {
                     if !is_open_key(&e) { return; }
                     e.prevent_default();
@@ -1754,7 +1754,7 @@ pub(crate) fn multi_export_go(
         for memo in &memos {
             let title = memo.title.clone().unwrap_or_default();
             let eff = if title.trim().is_empty() {
-                "无标题".to_string()
+                i18n::t("list.untitled")
             } else {
                 title.trim().to_string()
             };
@@ -1808,13 +1808,13 @@ pub(crate) fn multi_export_go(
         let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
         match (package, format.as_str()) {
             ("single", "md") => {
-                let name = moment_core::export_filename(&first_eff, "md", "笔记");
+                let name = moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback"));
                 ex::download_text(&name, &items[0].md, "text/markdown;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done"));
                 diag::log("APP", &format!("multi export ok format=md package=single entries={name}"));
             }
             ("single", "html") => {
-                let name = moment_core::export_filename(&first_eff, "html", "笔记");
+                let name = moment_core::export_filename(&first_eff, "html", &i18n::t("export.filename_fallback"));
                 ex::download_text(&name, &items[0].html, "text/html;charset=utf-8");
                 multi_export_toast(toast, i18n::t("export.done_html"));
                 diag::log("APP", &format!("multi export ok format=html package=single entries={name}"));
@@ -1822,7 +1822,7 @@ pub(crate) fn multi_export_go(
             ("zip", "md") | ("zip", "html") => {
                 let ext = format.as_str();
                 let names = moment_core::dedupe_filenames(
-                    items.iter().map(|i| moment_core::export_filename(&i.eff, ext, "笔记")).collect(),
+                    items.iter().map(|i| moment_core::export_filename(&i.eff, ext, &i18n::t("export.filename_fallback"))).collect(),
                 );
                 let entries: Vec<(String, Vec<u8>)> = items
                     .iter()
@@ -1839,7 +1839,7 @@ pub(crate) fn multi_export_go(
                 match moment_core::zip_store::build_zip(&entries) {
                     Ok(bytes) => {
                         ex::download_bytes(
-                            &moment_core::export_filename(&first_eff, "zip", "笔记"),
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
                             &bytes,
                             "application/zip",
                         );
@@ -1869,7 +1869,7 @@ pub(crate) fn multi_export_go(
                     items.iter().map(|i| i.md.clone()).collect();
                 let merged = moment_core::merged_markdown(&docs);
                 ex::download_text(
-                    &moment_core::export_filename(&first_eff, "md", "笔记"),
+                    &moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback")),
                     &merged,
                     "text/markdown;charset=utf-8",
                 );
@@ -1897,7 +1897,7 @@ pub(crate) fn multi_export_go(
                     &assets,
                 );
                 ex::download_text(
-                    &moment_core::export_filename(&first_eff, "html", "笔记"),
+                    &moment_core::export_filename(&first_eff, "html", &i18n::t("export.filename_fallback")),
                     &merged,
                     "text/html;charset=utf-8",
                 );

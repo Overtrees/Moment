@@ -121,3 +121,5 @@ zh-TW:weather.cond.moderate_rain
 zh-TW:weather.cond.moderate_snow
 zh-TW:weather.cond.storm_rain
 zh-TW:weather.cond.storm_snow
+ja-JP:aria.footnote
+ja-JP:aria.footnotes

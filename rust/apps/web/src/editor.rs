@@ -426,7 +426,7 @@ pub fn Editor(
                 });
                 let norm_title = |v: &str| {
                     let t = v.trim();
-                    if t.is_empty() { "无标题".to_string() } else { t.to_string() }
+                    if t.is_empty() { crate::i18n::t("editor.untitled") } else { t.to_string() }
                 };
                 let empty = is_new
                     && !*typed.read()

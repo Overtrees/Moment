@@ -92,6 +92,7 @@ cat > "$APP/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+  <key>CFBundleLocalizations</key><array><string>zh-Hans</string><string>zh-Hant</string><string>en</string><string>ja</string><string>ko</string></array>
   <key>CFBundleDisplayName</key><string>此刻</string>
   <key>CFBundleExecutable</key><string>Moment</string>
   <key>CFBundleIdentifier</key><string>com.canopies.moment</string>
@@ -129,97 +130,10 @@ cat > "$APP/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# 五语 InfoPlist.strings（权限批提前落地 i18n I5 的
-# 系统面部分）：显示名五语 + 七项用途串本地化，主
-# plist 内保留 zh-CN 默认值、.strings 按系统语言
-# 覆盖。文案真源 = impl_ios_entitlements_liveops.md
-# §四全表，改文案先改报告再改此处（verify [33] 锁
-# 键集五份一致）。
-write_infoplist_strings() {
-  # $1 = lproj 目录名，$2 = 显示名，其后 11 个参数依次为
-  # 定位/相机/相册读/相册写/麦克风/FaceID/本地网络/
-  # 日历（旧）/日历（全访问）/提醒（旧）/提醒（全访问）。
-  # 日历/提醒四串为权限中心批增补（impl_permission_
-  # center.md）：A 段矩阵 #12 原裁不声明，本批按用户
-  # 权限中心口径补声明以使 EventKit 请求路径存在。
-  local dir="$APP/$1.lproj"
-  mkdir -p "$dir"
-  {
-    printf '"CFBundleDisplayName" = "%s";\n' "$2"
-    printf '"NSLocationWhenInUseUsageDescription" = "%s";\n' "$3"
-    printf '"NSCameraUsageDescription" = "%s";\n' "$4"
-    printf '"NSPhotoLibraryUsageDescription" = "%s";\n' "$5"
-    printf '"NSPhotoLibraryAddUsageDescription" = "%s";\n' "$6"
-    printf '"NSMicrophoneUsageDescription" = "%s";\n' "$7"
-    printf '"NSFaceIDUsageDescription" = "%s";\n' "$8"
-    printf '"NSLocalNetworkUsageDescription" = "%s";\n' "$9"
-    printf '"NSCalendarsUsageDescription" = "%s";\n' "${10}"
-    printf '"NSCalendarsFullAccessUsageDescription" = "%s";\n' "${11}"
-    printf '"NSRemindersUsageDescription" = "%s";\n' "${12}"
-    printf '"NSRemindersFullAccessUsageDescription" = "%s";\n' "${13}"
-  } > "$dir/InfoPlist.strings"
-}
-write_infoplist_strings zh-Hans "此刻" \
-  "用于显示你所在城市的天气" \
-  "用于拍摄照片并添加到备忘" \
-  "用于从相册选取照片和视频添加到备忘" \
-  "用于把备忘中的图片保存到相册" \
-  "用于录制语音并添加到备忘" \
-  "用于通过面容 ID 解锁应用" \
-  "用于在局域网内发现并连接你的其他设备" \
-  "用于访问你的日历" \
-  "用于访问你的日历" \
-  "用于访问你的提醒事项" \
-  "用于访问你的提醒事项"
-write_infoplist_strings zh-Hant "此刻" \
-  "用於顯示你所在城市的天氣" \
-  "用於拍攝照片並加入備忘" \
-  "用於從相簿選取照片和影片加入備忘" \
-  "用於把備忘中的圖片儲存到相簿" \
-  "用於錄製語音並加入備忘" \
-  "用於透過面容 ID 解鎖應用程式" \
-  "用於在區域網路內尋找並連接你的其他裝置" \
-  "用於存取你的日曆" \
-  "用於存取你的日曆" \
-  "用於存取你的提醒事項" \
-  "用於存取你的提醒事項"
-write_infoplist_strings en "Moment" \
-  "Show the weather for the city you are in" \
-  "Take photos and add them to your notes" \
-  "Pick photos and videos from your library to add to your notes" \
-  "Save images from your notes to your photo library" \
-  "Record voice and add it to your notes" \
-  "Unlock the app with Face ID" \
-  "Discover and connect to your other devices on the local network" \
-  "Access your calendar" \
-  "Access your calendar" \
-  "Access your reminders" \
-  "Access your reminders"
-write_infoplist_strings ja "瞬間" \
-  "現在いる都市の天気を表示するために使用します" \
-  "写真を撮影してメモに追加するために使用します" \
-  "ライブラリから写真やビデオを選んでメモに追加するために使用します" \
-  "メモの画像をフォトライブラリに保存するために使用します" \
-  "音声を録音してメモに追加するために使用します" \
-  "Face IDでアプリのロックを解除するために使用します" \
-  "ローカルネットワーク上の他のデバイスを検出して接続するために使用します" \
-  "カレンダーにアクセスするために使用します" \
-  "カレンダーにアクセスするために使用します" \
-  "リマインダーにアクセスするために使用します" \
-  "リマインダーにアクセスするために使用します"
-write_infoplist_strings ko "순간" \
-  "현재 계신 도시의 날씨를 표시하는 데 사용됩니다" \
-  "사진을 촬영해 메모에 추가하는 데 사용됩니다" \
-  "보관함에서 사진과 동영상을 선택해 메모에 추가하는 데 사용됩니다" \
-  "메모의 이미지를 사진 보관함에 저장하는 데 사용됩니다" \
-  "음성을 녹음해 메모에 추가하는 데 사용됩니다" \
-  "Face ID로 앱 잠금을 해제하는 데 사용됩니다" \
-  "로컬 네트워크에서 다른 기기를 찾아 연결하는 데 사용됩니다" \
-  "캘린더에 접근하는 데 사용됩니다" \
-  "캘린더에 접근하는 데 사용됩니다" \
-  "미리 알림에 접근하는 데 사용됩니다" \
-  "미리 알림에 접근하는 데 사용됩니다"
-echo "InfoPlist.strings injected (5 locales)"
+# 五语 InfoPlist.strings：生成单源 scripts/gen_infoplist_
+# strings.py（与模拟器链 revyl-sim-build.sh 共读；模拟器链
+# 此前漏生成 .lproj，英文系统定位弹窗中英混排根治）。
+python3 "$HERE/../../../../scripts/gen_infoplist_strings.py" "$APP"
 
 # Entitlements 嵌入（权限批）：ld64.lld 的 adhoc 签名
 # 不带 entitlements，装机重签会原样保留二进制内嵌集，

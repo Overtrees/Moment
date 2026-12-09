@@ -609,4 +609,21 @@ for name, pack in packs.items():
     elif same:
         print(f"✓ 疑似漏译：{name} 同值含汉字 {len(same)} 键全部已登记豁免（scripts/i18n_7c_exemptions.txt）")
 
+# 7e) aria-label 硬编码中文（硬门禁，2026-12-09 立）：
+# 无障碍标签是用户面文案，须走 aria.* 语言键；字面量含
+# 汉字即判失败（负对照：任一 aria-label 写回中文即红）。
+_aria_bad = []
+for _f in sorted((web / "src").rglob("*.rs")):
+    for _i, _line in enumerate(
+            _f.read_text(encoding="utf-8").splitlines(), 1):
+        _m = re.search(r'"aria-label":\s*"([^"]*)"', _line)
+        if _m and HAN.search(_m.group(1)):
+            _aria_bad.append(f"{_f.name}:{_i}")
+if _aria_bad:
+    print(f"✗ aria-label 硬编码中文 {len(_aria_bad)} 处："
+          + ", ".join(_aria_bad[:8]))
+    fail = True
+else:
+    print("✓ aria-label 无硬编码中文（全走 aria.* 键）")
+
 sys.exit(1 if fail else 0)
