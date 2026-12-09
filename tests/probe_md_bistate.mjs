@@ -33,6 +33,8 @@ const FIXTURE = [
     para('mb-trail', ''),
     para('mb-p4', '负对照甲段落'),
     para('mb-p5', '负对照乙段落'),
+    para('mb-mhead', '# 多行标题行\n正文一行'),
+    para('mb-mlink', '$a+b$ [链接](https://example.com) 与 [公式 $c+d$](https://example.com)'),
   ]),
 ];
 const fixtureZip = zipStore([
@@ -299,6 +301,52 @@ await page.waitForTimeout(300);
 // window.__mnOpenMdMenu 已整删，此处改负对照，防回归重加。
 ok('MB-A3 顶栏 MD 钮已撤（.editor-fab.md-menu 零命中）',
   !(await page.$('.editor-fab.md-menu')));
+
+// ---------- 尾巴4：多行 heading 编辑态放大 + 公式链接同段 ----------
+// 多行混合段 classify=rich，旧编辑涂装整段不放大、提交才
+// 放大（几何跳变）；修复按解析树 Heading 源区间逐行涂装。
+const mheadPrev = await page.evaluate(() => {
+  const hit = document.querySelector('.md-hit[data-bids="mb-mhead"]');
+  const h = hit?.querySelector('h1');
+  if (!hit || !h) return null;
+  const cs = getComputedStyle(h);
+  return { fontSize: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight),
+           height: h.getBoundingClientRect().height, text: hit.textContent };
+});
+ok('尾巴4 多行段预览含 H1（标题行+正文行）',
+  !!mheadPrev && mheadPrev.text.includes('多行标题行') && mheadPrev.text.includes('正文一行'),
+  JSON.stringify(mheadPrev));
+const mlink = await page.evaluate(() => {
+  const hit = document.querySelector('.md-hit[data-bids="mb-mlink"]');
+  if (!hit) return null;
+  return { math: hit.querySelectorAll('.math-inline math').length,
+           links: hit.querySelectorAll('a').length, text: hit.textContent };
+});
+ok('尾巴4 公式与链接同段双渲染（分离式+链接文本内式，$ 字面零残留）',
+  !!mlink && mlink.math >= 2 && mlink.links >= 2
+    && !mlink.text.includes('$a+b$') && !mlink.text.includes('$c+d$'),
+  JSON.stringify(mlink));
+await page.click('.md-hit[data-bids="mb-mhead"]');
+await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-mhead', null, { timeout: 8000 }).catch(() => {});
+const mheadEdit = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  const line = el?.querySelector('.md-heading-line.md-heading-h1');
+  if (!el || !line) return null;
+  const cs = getComputedStyle(line);
+  return { fontSize: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight),
+           height: line.getBoundingClientRect().height,
+           lineText: line.textContent.replace(/\u00a0/g, ' '),
+           fullText: el.textContent.replace(/\u00a0/g, ' ') };
+});
+ok('尾巴4 多行 heading 编辑态标题行放大且与预览同字号/行高（零跳变）',
+  !!mheadEdit && !!mheadPrev
+    && Math.abs(mheadEdit.fontSize - mheadPrev.fontSize) <= 0.6
+    && Math.abs(mheadEdit.lineHeight - mheadPrev.lineHeight) <= 1.5
+    && mheadEdit.lineText.includes('多行标题行')
+    && !mheadEdit.lineText.includes('正文一行')
+    && mheadEdit.fullText.includes('# 多行标题行')
+    && mheadEdit.fullText.includes('正文一行'),
+  JSON.stringify({ mheadPrev, mheadEdit }));
 
 await browser.close();
 done('ALL PASS', (f) => `PROBE FAILURES: ${f}`);

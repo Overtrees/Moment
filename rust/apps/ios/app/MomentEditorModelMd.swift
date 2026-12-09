@@ -797,6 +797,62 @@ extension EditorModel {
         return out
     }
 
+    /// 标题源区间（解析树真值，UTF16）：多行混合段 classify 只给
+    /// rich、整段 kind 无法定位标题行，编辑涂装按 core Heading
+    /// 源区间逐行放大正文、弱化骨架（Web heading_spans 同源）。
+    /// full 扩至行首（含引用 > 前缀），skeleton=前缀+闭合尾。
+    struct MdHeadingSpan {
+        var level: Int; var full: NSRange
+        var body: NSRange; var skeleton: [NSRange]
+    }
+    static func mdHeadingSpans(_ text: String) -> [MdHeadingSpan] {
+        guard text.contains("#") || text.contains("===")
+            || text.contains("---") else { return [] }
+        guard let arr = (try? JSONSerialization.jsonObject(
+            with: Data(mdParseJson(text: text).utf8))) as? [Any]
+        else { return [] }
+        let chars = Array(text); var u16 = [0]
+        for c in chars { u16.append(u16.last! + String(c).utf16.count) }
+        func range(_ a: Int, _ b: Int) -> NSRange {
+            let lo = max(0, min(a, chars.count))
+            let hi = max(lo, min(b, chars.count))
+            return NSRange(location: u16[lo], length: u16[hi] - u16[lo])
+        }
+        func noNewline(_ a: Int, _ b: Int) -> [NSRange] {
+            var out: [NSRange] = []; var i = a
+            while i < b {
+                if chars[i] == "\n" { i += 1; continue }
+                var j = i
+                while j < b, chars[j] != "\n" { j += 1 }
+                out.append(range(i, j)); i = j
+            }
+            return out
+        }
+        var out: [MdHeadingSpan] = []
+        func walk(_ node: Any) {
+            if let d = node as? [String: Any] {
+                if let h = d["Heading"] as? [String: Any],
+                   let level = h["level"] as? Int,
+                   let start = h["start"] as? Int,
+                   let end = h["end"] as? Int,
+                   let bs = h["body_start"] as? Int,
+                   let be = h["body_end"] as? Int {
+                    var ls = min(start, chars.count)
+                    while ls > 0, chars[ls - 1] != "\n" { ls -= 1 }
+                    out.append(MdHeadingSpan(level: level,
+                        full: range(ls, end), body: range(bs, be),
+                        skeleton: noNewline(ls, bs) + noNewline(be, end)))
+                    return
+                }
+                for v in d.values { walk(v) }
+            } else if let a = node as? [Any] {
+                for v in a { walk(v) }
+            }
+        }
+        walk(arr)
+        return out.sorted { $0.body.location < $1.body.location }
+    }
+
     /// 编辑态骨架弱化区间：行首骨架前缀 +
     /// 行内标记定界符（inlineMarkSpans 单点
     /// 派生 full 减 inner，与内文涂装同文法）。
@@ -829,8 +885,21 @@ extension EditorModel {
                 length: span.full.location
                     + span.full.length - innerEnd))
         }
-        // 位置序归一（repaint 旧段枚举同序对账）。
-        return out.sorted { $0.location < $1.location }
+        // 标题骨架区（引用内 #/setext 下划线，解析树源区间）；
+        // 位置序归一 + 重叠合并（repaint 对账、防双涂 0.85²）。
+        for h in mdHeadingSpans(text) { out += h.skeleton }
+        var merged: [NSRange] = []
+        for r in out.sorted(by: { $0.location < $1.location })
+        where r.length > 0 {
+            if let last = merged.last,
+               r.location <= last.location + last.length {
+                let end = max(last.location + last.length,
+                              r.location + r.length)
+                merged[merged.count - 1] = NSRange(
+                    location: last.location, length: end - last.location)
+            } else { merged.append(r) }
+        }
+        return merged
     }
 
     /// 单行骨架前缀长（UTF16）：整行骨架（围

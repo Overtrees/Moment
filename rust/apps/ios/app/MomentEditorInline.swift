@@ -203,54 +203,73 @@ enum InlineDerive {
         var lineMultiple: CGFloat
     }
 
-    /// 标题/引用正文区间派生：逐行骨架前缀之
-    /// 后为正文（前缀规则单源 skeletonPrefix-
-    /// Len）；字号梯与预览 MdBlockView Heading
-    /// 同值（26/21/18/17/13/11、粗体、行高
-    /// 1.2/1.28），引用正文 15/行高 1.6（预览
-    /// mdFaceQuoteSize 同值）。kind 非 heading/
-    /// quote 恒空（列表/代码骨架保持可见原号，
-    /// Web md-edit-list/code 口径）。
+    /// 标题/引用正文区间派生：标题按解析树源区间
+    /// （EditorModel.mdHeadingSpans，多行混合/引用
+    /// 内/setext 均定位——此前 kind 须整段 heading
+    /// 才放大，多行段落编辑态不放大、预览才放大）；
+    /// 字号梯与预览 MdBlockView Heading 同值（26/
+    /// 21/18/17/13/11、粗体、行高 1.2/1.28）。引用
+    /// 正文逐行骨架前缀之后（skeletonPrefixLen 单
+    /// 源）15/行高 1.6，标题区扣除防因子叠乘。
+    /// kind=none 恒空（不进预览、两态同形）。
     static func mdBodyPaints(_ text: String,
                              kind: String)
         -> [MdBodyPaint] {
-        guard kind == "heading" || kind == "quote"
-        else { return [] }
+        guard kind != "none" else { return [] }
+        let heads = EditorModel.mdHeadingSpans(text)
         var out: [MdBodyPaint] = []
-        var offset = 0
-        for line in text.components(
-            separatedBy: "\n") {
-            let len = (line as NSString).length
-            if let pre = EditorModel
-                .skeletonPrefixLen(line),
-               pre > 0, pre < len {
-                let r = NSRange(
-                    location: offset + pre,
-                    length: len - pre)
-                if kind == "heading",
-                   line.hasPrefix("#") {
-                    let level = line.prefix(
-                        while: { $0 == "#" }).count
-                    let size: CGFloat = level <= 4
-                        ? Marks.headingPointSize(
-                            level: level)
-                        : level == 5 ? 13 : 11
+        let ns = text as NSString
+        for h in heads {
+            let size: CGFloat = h.level <= 4
+                ? Marks.headingPointSize(level: h.level)
+                : h.level == 5 ? 13 : 11
+            // 正文区逐行拆（setext 多行不涂换行符）
+            var i = h.body.location
+            let end = h.body.location + h.body.length
+            while i < end {
+                var j = i
+                while j < end,
+                      ns.character(at: j) != 10 { j += 1 }
+                if j > i {
                     out.append(MdBodyPaint(
-                        range: r, factor: size / 16,
-                        bold: true,
-                        lineMultiple: level <= 1
+                        range: NSRange(location: i,
+                                       length: j - i),
+                        factor: size / 16, bold: true,
+                        lineMultiple: h.level <= 1
                             ? 1.2 : 1.28))
-                } else if kind == "quote",
-                          line.hasPrefix(">") {
-                    out.append(MdBodyPaint(
-                        range: r, factor: T.mdFaceQuoteSize / 16,
-                        bold: false,
-                        lineMultiple: 1.6))
                 }
+                i = j + 1
             }
-            offset += len + 1
         }
-        return out
+        if kind == "quote" {
+            var offset = 0
+            for line in text.components(separatedBy: "\n") {
+                let len = (line as NSString).length
+                if line.hasPrefix(">"),
+                   let pre = EditorModel
+                    .skeletonPrefixLen(line),
+                   pre > 0, pre < len {
+                    var parts = [NSRange(
+                        location: offset + pre,
+                        length: len - pre)]
+                    for h in heads {
+                        parts = parts.flatMap {
+                            subtracting($0, h.full)
+                        }
+                    }
+                    for r in parts where r.length > 0 {
+                        out.append(MdBodyPaint(
+                            range: r,
+                            factor: T.mdFaceQuoteSize / 16,
+                            bold: false, lineMultiple: 1.6))
+                    }
+                }
+                offset += len + 1
+            }
+        }
+        return out.sorted {
+            $0.range.location < $1.range.location
+        }
     }
 
     /// 正文涂装本体：逐字体子段等比缩放（行内

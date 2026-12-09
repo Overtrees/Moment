@@ -10,7 +10,7 @@
 
 use serde::Serialize;
 
-use crate::mathml::{has_math_syntax, split_math, MathSegment};
+use crate::mathml::{has_math_syntax, scan_math_at, split_math, MathScan, MathSegment};
 
 /// encodeURIComponent 等价的百分号编码。
 pub fn url_encode(s: &str) -> String {
@@ -1449,54 +1449,24 @@ fn remap_seg_ranges(
     }
 }
 
-/// 行内解析（带公式切分）：先经 core::split_math 切出公式段
-/// （代码段在切分器内整体保护、转义与防误判口径见 core::
-/// mathml），文本段再走字符级解析。递归子段（粗斜体/链接
-/// 文本）也经此入口，公式在任意嵌套层都能命中。
-/// base = chars[0] 在所属行内单元文本中的字符偏移：split_
-/// math 的段与源文本逐字无缝拼接（文本段逐字回填、公式段
-/// 源形恒为定界符 + tex + 定界符，已由契约测试锁），故段
-/// 偏移按段长累计即得 Math 段在本单元内的源区间。
+/// 行内解析入口（结构优先）：公式是行内 token 之一，
+/// 在字符级解析的 $ 处经 scan_math_at 成式——链接目
+/// 标/图片 alt/代码段/裸链接 URL 由各自结构先行整
+/// 体消费、其内 $ 不成式，链接文本/粗斜体/HTML 子段
+/// 递归经本入口、其内公式照常成式。此前先经 split_
+/// math 全文预切分再逐段解析：预切分上下文盲，公式
+/// 在链接文本/粗体内把结构撕成字面括号/星号，HTML
+/// 链接内公式则因 raw 递归不切分而字面不渲染（公式
+/// 与链接同段的解析边界缺陷）。split_math 保留给块
+/// 级 $$ 判定与导出面（无行内结构语境）。
+/// base = chars[0] 在所属行内单元文本中的字符偏移，
+/// Math 源区间 = base + 本层下标（递归子段同折）。
 fn parse_inline_chars(
     chars: &[char],
     base: usize,
     ctx: &mut InlineCtx,
 ) -> Vec<InlineSeg> {
-    let text: String = chars.iter().collect();
-    let segs = split_math(&text);
-    let single_text = segs.len() == 1
-        && matches!(&segs[0], MathSegment::Text(t) if t.as_str() == text.as_str());
-    if single_text {
-        return parse_inline_chars_raw(chars, base, ctx);
-    }
-    let mut out: Vec<InlineSeg> = Vec::new();
-    let mut cursor = 0usize;
-    for seg in segs {
-        match seg {
-            MathSegment::Text(t) => {
-                let len = t.chars().count();
-                let cs: Vec<char> = t.chars().collect();
-                out.extend(parse_inline_chars_raw(
-                    &cs,
-                    base + cursor,
-                    ctx,
-                ));
-                cursor += len;
-            }
-            MathSegment::Math { tex, display } => {
-                let dlen = if display { 2 } else { 1 };
-                let span = 2 * dlen + tex.chars().count();
-                out.push(InlineSeg::Math {
-                    tex,
-                    display,
-                    start: base + cursor,
-                    end: base + cursor + span,
-                });
-                cursor += span;
-            }
-        }
-    }
-    out
+    parse_inline_chars_raw(chars, base, ctx, true)
 }
 
 /// C-28 原始 HTML：一个标签的解析结果（属性只保留 href/
@@ -1699,6 +1669,7 @@ fn handle_html_at(
     start: usize,
     base: usize,
     ctx: &mut InlineCtx,
+    math_enabled: bool,
 ) -> Option<(Vec<InlineSeg>, usize)> {
     let n = chars.len();
     // 注释 <!-- … -->：闭合才吞，未闭合按字面
@@ -1767,8 +1738,12 @@ fn handle_html_at(
     if name == "a" {
         let saved = ctx.in_link;
         ctx.in_link = true;
-        let children =
-            parse_inline_chars_raw(&inner, base + tag.end, ctx);
+        let children = parse_inline_chars_raw(
+            &inner,
+            base + tag.end,
+            ctx,
+            math_enabled,
+        );
         ctx.in_link = saved;
         return Some((
             vec![InlineSeg::Link {
@@ -1778,8 +1753,20 @@ fn handle_html_at(
             after,
         ));
     }
-    let children =
-        parse_inline_chars_raw(&inner, base + tag.end, ctx);
+    // s/del/mark/sup/sub 内容按 stash 口径不二次解析
+    // （公式保持字面，与 MD ~~…~~/==…== 同界）；其余
+    // 标签子段递归行内解析、公式成式。
+    let child_math = math_enabled
+        && !matches!(
+            name,
+            "s" | "del" | "strike" | "mark" | "sup" | "sub"
+        );
+    let children = parse_inline_chars_raw(
+        &inner,
+        base + tag.end,
+        ctx,
+        child_math,
+    );
     let segs = match name {
         "b" | "strong" => vec![InlineSeg::Strong(children)],
         "i" | "em" => vec![InlineSeg::Em(children)],
@@ -1798,6 +1785,7 @@ fn parse_inline_chars_raw(
     chars: &[char],
     base: usize,
     ctx: &mut InlineCtx,
+    math_enabled: bool,
 ) -> Vec<InlineSeg> {
     let n = chars.len();
     let mut out: Vec<InlineSeg> = Vec::new();
@@ -1873,6 +1861,36 @@ fn parse_inline_chars_raw(
                         buf.push('`');
                     }
                     i += run;
+                }
+            }
+            continue;
+        }
+        // 公式 token（结构优先，见 parse_inline_chars）：
+        // 成式出 Math 段；不成式整对字面跳过、内文按
+        // 无公式行内解析（强/链接等结构仍成形，闭定界
+        // 符不被误配为下一式开定界——价格句口径不变）。
+        if c == '$' && math_enabled {
+            let prev_is_dollar = i > 0 && chars[i - 1] == '$';
+            match scan_math_at(chars, i, prev_is_dollar) {
+                MathScan::Math { tex, display, end } => {
+                    flush(&mut buf, &mut out);
+                    out.push(InlineSeg::Math {
+                        tex,
+                        display,
+                        start: base + i,
+                        end: base + end,
+                    });
+                    i = end;
+                }
+                MathScan::Literal { end } => {
+                    flush(&mut buf, &mut out);
+                    out.extend(parse_inline_chars_raw(
+                        &chars[i..end],
+                        base + i,
+                        ctx,
+                        false,
+                    ));
+                    i = end;
                 }
             }
             continue;
@@ -1960,7 +1978,7 @@ fn parse_inline_chars_raw(
         // 原始 HTML（C-28，先于 autolink）与角标 autolink
         // <https://…>
         if c == '<' {
-            if let Some((segs, end)) = handle_html_at(chars, i, base, ctx) {
+            if let Some((segs, end)) = handle_html_at(chars, i, base, ctx, math_enabled) {
                 flush(&mut buf, &mut out);
                 out.extend(segs);
                 i = end;
@@ -2164,7 +2182,19 @@ fn parse_inline_chars_raw(
         i += 1;
     }
     flush(&mut buf, &mut out);
-    out
+    // 相邻 Text 归一：字面公式对/HTML 子段拼接产生的
+    // 碎 Text 段合并回一段（呈现等价，段形与预切分
+    // 时代一致，消费方不因机制替换见碎段）。
+    let mut merged: Vec<InlineSeg> = Vec::with_capacity(out.len());
+    for seg in out {
+        match (merged.last_mut(), seg) {
+            (Some(InlineSeg::Text(prev)), InlineSeg::Text(t)) => {
+                prev.push_str(&t);
+            }
+            (_, seg) => merged.push(seg),
+        }
+    }
+    merged
 }
 
 /// 找等长反引号闭合串，返回 (内容字符, 闭合串之后下标)。
@@ -2362,6 +2392,22 @@ pub enum MdBlock {
     Heading {
         level: u8,
         segs: Vec<InlineSeg>,
+        /// 源区间（字符偏移、半开）：start/end = 标题
+        /// 构造在全文中的起止（ATX = 标题行内起点至
+        /// 行尾，引用/列表子块内为剥前缀后的内行起
+        /// 点；setext = 正文首行起点至下划线行尾），
+        /// body_start/body_end = 标题正文源区间（ATX
+        /// 剥 # 前缀与闭合 #、setext 正文行区）。与
+        /// InlineSeg::Math 源区间同坐标系（全文字符
+        /// 偏移），供编辑态逐行涂装按解析树真值放大
+        /// 标题正文——多行混合段 classify 只给 Rich、
+        /// 整段 kind 无法定位标题行，此前编辑态正文
+        /// 不放大、提交预览才放大（几何跳变）。骨架
+        /// 区 = [start, body_start) ∪ [body_end, end)。
+        start: usize,
+        end: usize,
+        body_start: usize,
+        body_end: usize,
     },
     Para {
         segs: Vec<InlineSeg>,
@@ -3304,7 +3350,14 @@ fn parse_md_blocks(
         if let Some((level, text, col)) = atx_heading(line) {
             let mut segs = parse_inlines(&text, ctx);
             remap_seg_ranges(&mut segs, &[(0, bases[i] + col)]);
-            blocks.push(MdBlock::Heading { level, segs });
+            blocks.push(MdBlock::Heading {
+                level,
+                segs,
+                start: bases[i],
+                end: bases[i] + line.chars().count(),
+                body_start: bases[i] + col,
+                body_end: bases[i] + col + text.chars().count(),
+            });
             i += 1;
             continue;
         }
@@ -3407,7 +3460,16 @@ fn parse_md_blocks(
             Some(lv) => {
                 let mut segs = parse_inlines(&text, ctx);
                 remap_seg_ranges(&mut segs, &para_map);
-                blocks.push(MdBlock::Heading { level: lv, segs });
+                blocks.push(MdBlock::Heading {
+                    level: lv,
+                    segs,
+                    start: bases[i],
+                    // j 已越过下划线行（j-1），end = 其行尾
+                    end: bases[j - 1] + lines[j - 1].chars().count(),
+                    body_start: bases[i],
+                    body_end: bases[i + para_lines.len() - 1]
+                        + para_lines[para_lines.len() - 1].chars().count(),
+                });
             }
             None => {
                 // 独占段落的块级公式 → Math 块（居中成块）。
@@ -3842,7 +3904,7 @@ mod md_render_tests {
                 MdBlock::Code { lang, code } => {
                     format!("Code({})[{code:?}]", lang.as_deref().unwrap_or("-"))
                 }
-                MdBlock::Heading { level, segs } => {
+                MdBlock::Heading { level, segs, .. } => {
                     format!("H{level}[{}]", seg_dump(segs))
                 }
                 MdBlock::Para { segs } => format!("P[{}]", seg_dump(segs)),
@@ -4566,14 +4628,16 @@ mod md_render_tests {
         );
         assert_eq!(dump("[无此定义][nope]"), "P[T(\"[无此定义][nope]\")]");
         // C-28 行内原始 HTML：映射 / 剥标签留子段 /
-        // DROP_CONTENT 连内容丢弃
+        // DROP_CONTENT 连内容丢弃（相邻 Text 归一合并，
+        // 2026-12-09 公式结构优先批改判：旧期望锁碎段
+        // 形 T(" ") T("x") T(" b")，行为等价）
         assert_eq!(
             dump("a <b>粗</b> <u>下划</u> <span>x</span> b"),
-            "P[T(\"a \") B[T(\"粗\")] T(\" \") U[T(\"下划\")] T(\" \") T(\"x\") T(\" b\")]"
+            "P[T(\"a \") B[T(\"粗\")] T(\" \") U[T(\"下划\")] T(\" x b\")]"
         );
         assert_eq!(
             dump("前 <script>alert(1)</script> 后"),
-            "P[T(\"前 \") T(\" 后\")]"
+            "P[T(\"前  后\")]"
         );
         assert_eq!(
             dump("<a href=\"https://example.com\">链</a>"),
@@ -4642,6 +4706,128 @@ mod md_render_tests {
             dump("注意 ==重点== 这里"),
             "P[T(\"注意 \") H(\"重点\") T(\" 这里\")]"
         );
+    }
+
+    /// 标题源区间契约（多行 heading 编辑涂装真值）：
+    /// body 区间切片逐字 = 标题正文，骨架区 = 前缀 +
+    /// 闭合尾；围栏/列表项/缩进代码内的 # 不成标题
+    /// （负对照），引用内标题区间折回全文坐标。
+    #[test]
+    fn heading_src_ranges_contract() {
+        fn heads(text: &str) -> Vec<(u8, usize, usize, usize, usize)> {
+            fn walk(
+                blocks: &[MdBlock],
+                out: &mut Vec<(u8, usize, usize, usize, usize)>,
+            ) {
+                for b in blocks {
+                    match b {
+                        MdBlock::Heading {
+                            level,
+                            start,
+                            end,
+                            body_start,
+                            body_end,
+                            ..
+                        } => out.push((
+                            *level, *start, *end, *body_start, *body_end,
+                        )),
+                        MdBlock::Quote { blocks }
+                        | MdBlock::Callout { blocks, .. } => {
+                            walk(blocks, out)
+                        }
+                        MdBlock::List { items, .. } => {
+                            for it in items {
+                                walk(&it.sub, out);
+                            }
+                        }
+                        MdBlock::Footnotes { items } => {
+                            for it in items {
+                                walk(&it.blocks, out);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            let mut out = Vec::new();
+            walk(&parse_md_document(text), &mut out);
+            out
+        }
+        let slice = |text: &str, a: usize, b: usize| -> String {
+            text.chars().skip(a).take(b - a).collect()
+        };
+        // 多行混合：classify 只给 Rich，标题行靠源区间定位
+        let t = "# 标题\n正文一行";
+        assert_eq!(gate(t), "Rich");
+        assert_eq!(heads(t), vec![(1, 0, 4, 2, 4)]);
+        assert_eq!(slice(t, 2, 4), "标题");
+        // 非首行标题 + 闭合 # 尾入骨架区
+        let t = "正文\n## 乙题 ##\n尾";
+        assert_eq!(heads(t), vec![(2, 3, 11, 6, 8)]);
+        assert_eq!(slice(t, 6, 8), "乙题");
+        // setext：正文行区 + 下划线行入骨架区
+        let t = "甲题\n===\n正文";
+        assert_eq!(heads(t), vec![(1, 0, 6, 0, 2)]);
+        // 引用内标题：区间为全文坐标（> 前缀在 start 前）
+        let t = "> # 引题\n> 正文";
+        assert_eq!(heads(t), vec![(1, 2, 6, 4, 6)]);
+        assert_eq!(slice(t, 4, 6), "引题");
+        // 负对照：围栏/列表项/缩进代码内的 # 不成标题
+        assert!(heads("```\n# 不是标题\n```").is_empty());
+        assert!(heads("- # 不是标题\n- 乙").is_empty());
+        assert!(heads("    # 不是标题").is_empty());
+        assert!(heads("#无空格").is_empty());
+    }
+
+    /// 公式与链接同段（结构优先解析边界）：分离同段
+    /// 双序、公式在链接文本/粗体/HTML 链接内均成式且
+    /// 结构不撕；目标/alt/代码/裸链接 URL 内的 $ 不
+    /// 成式（负对照），价格句防误判口径不变。
+    #[test]
+    fn math_link_structural_boundary() {
+        assert_eq!(
+            dump("$a+b$ [链接](https://example.com)"),
+            "P[M(a+b,false) T(\" \") A(https://example.com)[T(\"链接\")]]"
+        );
+        assert_eq!(
+            dump("[链接](https://example.com) $a+b$"),
+            "P[A(https://example.com)[T(\"链接\")] T(\" \") M(a+b,false)]"
+        );
+        // 公式在链接文本内：链接与公式同成形（此前预
+        // 切分撕成字面括号 + 裸链接）
+        assert_eq!(
+            dump("[公式 $a+b$](https://example.com)"),
+            "P[A(https://example.com)[T(\"公式 \") M(a+b,false)]]"
+        );
+        assert_eq!(
+            dump("**粗 $a+b$** 与 [链接](https://example.com)"),
+            "P[B[T(\"粗 \") M(a+b,false)] T(\" 与 \") A(https://example.com)[T(\"链接\")]]"
+        );
+        // HTML 链接内公式（此前 raw 递归不切分、字面）
+        assert_eq!(
+            dump("<a href=\"https://example.com\">$a+b$</a>"),
+            "P[A(https://example.com)[M(a+b,false)]]"
+        );
+        // 负对照：目标/alt/代码段/裸链接 URL 内的 $ 字面
+        assert_eq!(
+            dump("[链接](https://example.com/?q=$x$) $a+b$"),
+            "P[A(https://example.com/?q=$x$)[T(\"链接\")] T(\" \") M(a+b,false)]"
+        );
+        assert_eq!(
+            dump("![图 $a+b$](https://example.com/a.png)"),
+            "P[Img(https://example.com/a.png,\"图 $a+b$\")]"
+        );
+        assert_eq!(
+            dump("`$a+b$` [链接](https://example.com)"),
+            "P[C(\"$a+b$\") T(\" \") A(https://example.com)[T(\"链接\")]]"
+        );
+        // 价格句：整对字面跳过、后文真公式仍成式
+        assert_eq!(
+            dump("价格 $5 和 $10 元，公式 $a+b$"),
+            "P[T(\"价格 $5 和 $10 元，公式 \") M(a+b,false)]"
+        );
+        // 删除/高亮 stash 内容不二次解析（公式字面）
+        assert_eq!(dump("~~删 $a+b$~~"), "P[D(\"删 $a+b$\")]");
     }
 
 }

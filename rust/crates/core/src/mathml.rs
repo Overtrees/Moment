@@ -182,6 +182,88 @@ pub enum MathSegment {
     Math { tex: String, display: bool },
 }
 
+/// chars[i]=='$' 处的公式扫描单点（split_math 切分与
+/// md 行内解析共用同一文法，不另立第二份）：成式回
+/// Math（end = 闭定界符之后下标）；不成式回 Literal
+/// （end = 整对字面跳过后的下标：内容不合启发式/闭
+/// 后紧跟 $ 时整对跳过，防闭定界符被当作下一式的开
+/// 定界符误配；无闭合/前字为 $ 时只跳一字）。
+/// prev_is_dollar = 前一源字符为未被公式消费的 $。
+#[derive(Clone, Debug, PartialEq)]
+pub enum MathScan {
+    Math { tex: String, display: bool, end: usize },
+    Literal { end: usize },
+}
+
+pub fn scan_math_at(chars: &[char], i: usize, prev_is_dollar: bool) -> MathScan {
+    let n = chars.len();
+    // 块级 $$…$$
+    if i + 1 < n && chars[i + 1] == '$' {
+        let mut j = i + 2;
+        let mut close = None;
+        while j + 1 < n {
+            if chars[j] == '\\' && j + 1 < n {
+                // 转义对整体跳过：\$ 不是定界符。
+                j += 2;
+                continue;
+            }
+            if chars[j] == '$' && chars[j + 1] == '$' {
+                close = Some(j);
+                break;
+            }
+            j += 1;
+        }
+        return match close {
+            Some(cl) if cl > i + 2 => MathScan::Math {
+                tex: chars[i + 2..cl].iter().collect(),
+                display: true,
+                end: cl + 2,
+            },
+            // 无闭合或空内容：$$ 作普通文本。
+            _ => MathScan::Literal { end: i + 2 },
+        };
+    }
+    // 行内 $…$：前一字符为 $ 时不开式。
+    if prev_is_dollar {
+        return MathScan::Literal { end: i + 1 };
+    }
+    let mut j = i + 1;
+    let mut close = None;
+    while j < n {
+        if chars[j] == '\n' || chars[j] == '\r' {
+            break;
+        }
+        if chars[j] == '\\' && j + 1 < n {
+            // 转义对整体跳过：\$ 不是闭定界符。
+            j += 2;
+            continue;
+        }
+        if chars[j] == '$' {
+            close = Some(j);
+            break;
+        }
+        j += 1;
+    }
+    match close {
+        Some(cl) if cl > i + 1 => {
+            let content: String = chars[i + 1..cl].iter().collect();
+            let after_is_dollar = cl + 1 < n && chars[cl + 1] == '$';
+            if !after_is_dollar && looks_like_math_expression(&content) {
+                MathScan::Math {
+                    tex: content,
+                    display: false,
+                    end: cl + 1,
+                }
+            } else {
+                // 整对作普通文本并跳过（规格：闭后跟 $ 或
+                // 内容不合启发式时不成式）。
+                MathScan::Literal { end: cl + 1 }
+            }
+        }
+        _ => MathScan::Literal { end: i + 1 },
+    }
+}
+
 /// 把段落文本切分为文本段与公式段。
 ///
 /// 规则（规格见模块头）：反引号代码段整体保护（其内 `$` 不
@@ -197,7 +279,7 @@ pub fn split_math(text: &str) -> Vec<MathSegment> {
     let mut buf = String::new();
     // 开定界符守卫用：前一源字符是否为「未被公式消费的 $」。
     let mut prev_is_dollar = false;
-    let mut flush = |buf: &mut String, segs: &mut Vec<MathSegment>| {
+    let flush = |buf: &mut String, segs: &mut Vec<MathSegment>| {
         if !buf.is_empty() {
             segs.push(MathSegment::Text(std::mem::take(buf)));
         }
@@ -259,97 +341,22 @@ pub fn split_math(text: &str) -> Vec<MathSegment> {
             continue;
         }
         if c == '$' {
-            // 块级 $$…$$
-            if i + 1 < n && chars[i + 1] == '$' {
-                let mut j = i + 2;
-                let mut close = None;
-                while j + 1 < n {
-                    if chars[j] == '\\' && j + 1 < n {
-                        // 转义对整体跳过：\$ 不是定界符。
-                        j += 2;
-                        continue;
+            match scan_math_at(&chars, i, prev_is_dollar) {
+                MathScan::Math { tex, display, end } => {
+                    flush(&mut buf, &mut segs);
+                    segs.push(MathSegment::Math { tex, display });
+                    prev_is_dollar = false;
+                    i = end;
+                }
+                MathScan::Literal { end } => {
+                    for k in i..end {
+                        buf.push(chars[k]);
                     }
-                    if chars[j] == '$' && chars[j + 1] == '$' {
-                        close = Some(j);
-                        break;
-                    }
-                    j += 1;
-                }
-                match close {
-                    Some(cl) if cl > i + 2 => {
-                        flush(&mut buf, &mut segs);
-                        let tex: String = chars[i + 2..cl].iter().collect();
-                        segs.push(MathSegment::Math {
-                            tex,
-                            display: true,
-                        });
-                        prev_is_dollar = false;
-                        i = cl + 2;
-                        continue;
-                    }
-                    _ => {
-                        // 无闭合或空内容：$$ 作普通文本。
-                        buf.push('$');
-                        buf.push('$');
-                        prev_is_dollar = true;
-                        i += 2;
-                        continue;
-                    }
-                }
-            }
-            // 行内 $…$：前一字符为 $ 时不开式。
-            if prev_is_dollar {
-                buf.push('$');
-                prev_is_dollar = true;
-                i += 1;
-                continue;
-            }
-            let mut j = i + 1;
-            let mut close = None;
-            while j < n {
-                if chars[j] == '\n' || chars[j] == '\r' {
-                    break;
-                }
-                if chars[j] == '\\' && j + 1 < n {
-                    // 转义对整体跳过：\$ 不是闭定界符。
-                    j += 2;
-                    continue;
-                }
-                if chars[j] == '$' {
-                    close = Some(j);
-                    break;
-                }
-                j += 1;
-            }
-            match close {
-                Some(cl) if cl > i + 1 => {
-                    let content: String = chars[i + 1..cl].iter().collect();
-                    let after_is_dollar = cl + 1 < n && chars[cl + 1] == '$';
-                    if !after_is_dollar && looks_like_math_expression(&content) {
-                        flush(&mut buf, &mut segs);
-                        segs.push(MathSegment::Math {
-                            tex: content,
-                            display: false,
-                        });
-                        prev_is_dollar = false;
-                    } else {
-                        // 整对作普通文本并跳过（规格：闭后跟 $ 或
-                        // 内容不合启发式时不成式）。
-                        for k in i..=cl {
-                            buf.push(chars[k]);
-                        }
-                        prev_is_dollar = true;
-                    }
-                    i = cl + 1;
-                    continue;
-                }
-                _ => {
-                    buf.push('$');
                     prev_is_dollar = true;
-                    i += 1;
-                    continue;
+                    i = end;
                 }
             }
+            continue;
         }
         buf.push(c);
         prev_is_dollar = c == '$';

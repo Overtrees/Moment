@@ -504,10 +504,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body [data-type="todo"] .todo-checkbox::before { width: 22px; height: 22px; }
 
 @media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
-    .editor-spread > .editor-body h1, .editor-spread > .editor-body .blk-h1, .editor-spread > .editor-body .md-src.md-edit-h1 { font-size: clamp(var(--md-heading-h2), 2.4vw, var(--md-heading-h1)); }
-    .editor-spread > .editor-body h2, .editor-spread > .editor-body .blk-h2, .editor-spread > .editor-body .md-src.md-edit-h2 { font-size: clamp(var(--md-heading-h3), 2vw, var(--md-heading-h2)); }
-    .editor-spread > .editor-body h3, .editor-spread > .editor-body .blk-h3, .editor-spread > .editor-body .md-src.md-edit-h3 { font-size: clamp(var(--md-heading-h4), 1.7vw, var(--md-heading-h3)); }
-    .editor-spread > .editor-body h4, .editor-spread > .editor-body .blk-h4, .editor-spread > .editor-body .md-src.md-edit-h4 { font-size: clamp(var(--font-16), 1.45vw, var(--md-heading-h4)); }
+    .editor-spread > .editor-body h1, .editor-spread > .editor-body .blk-h1, .editor-spread > .editor-body .md-src.md-edit-h1, .editor-spread > .editor-body .md-src .md-heading-h1 { font-size: clamp(var(--md-heading-h2), 2.4vw, var(--md-heading-h1)); }
+    .editor-spread > .editor-body h2, .editor-spread > .editor-body .blk-h2, .editor-spread > .editor-body .md-src.md-edit-h2, .editor-spread > .editor-body .md-src .md-heading-h2 { font-size: clamp(var(--md-heading-h3), 2vw, var(--md-heading-h2)); }
+    .editor-spread > .editor-body h3, .editor-spread > .editor-body .blk-h3, .editor-spread > .editor-body .md-src.md-edit-h3, .editor-spread > .editor-body .md-src .md-heading-h3 { font-size: clamp(var(--md-heading-h4), 1.7vw, var(--md-heading-h3)); }
+    .editor-spread > .editor-body h4, .editor-spread > .editor-body .blk-h4, .editor-spread > .editor-body .md-src.md-edit-h4, .editor-spread > .editor-body .md-src .md-heading-h4 { font-size: clamp(var(--font-16), 1.45vw, var(--md-heading-h4)); }
 
     /* 列表源码编辑行高与 spread 渲染 body 同值（1.72），
        防编辑/渲染切换行高跳变（任务22 量测）。 */
@@ -649,6 +649,17 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-src.md-edit-h4 { font-size: var(--md-heading-h4); line-height: 1.28; }
     .editor-body .md-src.md-edit-heading .md-skel,
     .editor-body .md-src.md-edit-quote .md-skel { font-size: 0; letter-spacing: 0; }
+    /* 多行混合段标题行（解析树源区间涂装）：正文按
+       预览字号梯放大、骨架零宽隐藏，与单行标题整段
+       类同值；非标题行保持正文字号，编辑/预览零跳变。 */
+    .editor-body .md-src .md-heading-line { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; }
+    .editor-body .md-src .md-heading-h1 { font-size: var(--md-heading-h1); line-height: 1.2; }
+    .editor-body .md-src .md-heading-h2 { font-size: var(--md-heading-h2); }
+    .editor-body .md-src .md-heading-h3 { font-size: var(--md-heading-h3); }
+    .editor-body .md-src .md-heading-h4 { font-size: var(--md-heading-h4); }
+    .editor-body .md-src .md-heading-h5 { font-size: var(--font-13); }
+    .editor-body .md-src .md-heading-h6 { font-size: var(--font-11); }
+    .editor-body .md-src .md-heading-line .md-skel { font-size: 0; letter-spacing: 0; }
     .editor-body .md-src.md-edit-quote { position: relative; margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
     .editor-body .md-src.md-edit-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
     .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
