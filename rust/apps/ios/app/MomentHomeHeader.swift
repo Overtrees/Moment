@@ -73,7 +73,7 @@ struct HomeFloatingHeader: View {
                 searchCapsule
                     .frame(maxWidth: .infinity,
                            alignment: .center)
-                    .padding(.top, 7)
+                    .padding(.top, duo.chromeTopPad)
             } else if compactP >= 1 {
                 Button {
                     onResignSearch()
@@ -83,7 +83,7 @@ struct HomeFloatingHeader: View {
                 }
                 .frame(maxWidth: .infinity,
                        alignment: .center)
-                .padding(.top, 7)
+                .padding(.top, duo.chromeTopPad)
                 .transition(.opacity)
             }
             VStack(spacing: DuoChrome.railSpacing) {
@@ -110,7 +110,8 @@ struct HomeFloatingHeader: View {
             }
             .frame(width: duo.barTrailing)
             .padding(.top, DuoChrome.railTop)
-            .offset(x: duo.barTrailing)
+            .offset(x: duo.barTrailing
+                    + duo.railCenterOffsetX)
             .opacity(searchFocused.wrappedValue ? 0 : 1)
             .allowsHitTesting(
                 !searchFocused.wrappedValue)
@@ -194,7 +195,7 @@ struct HomeFloatingHeader: View {
         // 或未量测时 20（1280 时恰 20、无缝衔接）。
         .padding(.horizontal, nav.homeW >= 1280
             ? (nav.homeW - 1240) / 2 : 20)
-        .padding(.top, 7)
+        .padding(.top, duo.chromeTopPad)
         .frame(height: 82)
         // 页眉紧凑态迁移打点（fix_home_regres-
         // sions_0957，与编辑页 dockflip 同式）：

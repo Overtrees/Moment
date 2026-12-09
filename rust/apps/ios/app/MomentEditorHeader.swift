@@ -266,14 +266,15 @@ private var railHeaderOverlay: some View {
             titleDock
             Spacer(minLength: 0)
         }
-        .padding(.top, 7)
+        .padding(.top, duo.chromeTopPad)
         VStack(spacing: DuoChrome.railSpacing) {
             backButton
             moreCapsule
         }
         .frame(width: duo.barTrailing)
         .padding(.top, DuoChrome.railTop)
-        .offset(x: duo.barTrailing)
+        .offset(x: duo.barTrailing
+                    + duo.railCenterOffsetX)
     }
     .frame(maxWidth: .infinity, alignment: .topTrailing)
     .background {
@@ -309,7 +310,7 @@ private var headerOverlay: some View {
         moreCapsule
     }
     .padding(.horizontal, 16)
-    .padding(.top, 7)
+    .padding(.top, duo.chromeTopPad)
     .background {
         GeometryReader { geo in
             Color.clear
