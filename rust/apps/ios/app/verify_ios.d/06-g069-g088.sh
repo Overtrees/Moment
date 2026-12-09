@@ -1546,8 +1546,8 @@ if "Radius.cardL) : Radius.cardS" in src:
     problems.append("handwritten radius ternary residue")
 if "if let r = liftFaceRadius { return r }" not in src:
     problems.append("face radius does not reuse lift table")
-if "?? Radius.lift(face: faceRadius))" not in tok
-        or "var insets: EdgeInsets?" not in tok:
+if ("?? Radius.lift(face: faceRadius))" not in tok
+        or "var insets: EdgeInsets?" not in tok):
     problems.append("LiftFrame body drifted")
 if "func isCardEditing(_ id: String) -> Bool" not in src:
     problems.append("predicate missing")
