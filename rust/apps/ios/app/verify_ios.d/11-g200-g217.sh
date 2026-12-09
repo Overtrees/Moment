@@ -6552,6 +6552,21 @@ need("RD253-39 panel129-freeze",
      and "slotW * 4 + 18" in menus253
      and "slashAnchorTopY = caretLineTop" in slashdetect253
      and ".offset(y: -1.5)" in diagview253)
+# RD253-40 CJK 斜体合成倾斜（2026-12-09 用户
+# 报粗斜体无效）：traitItalic 只换 SF 斜体面、
+# 苹方无斜体面不合成——中文斜体逐像素同普通；
+# 描述符矩阵倾斜单点只施 CJK 段（拉丁真斜体
+# 不双倾；.obliqueness 在 TextKit 2 不生效实
+# 测退役），attributed + 编辑面涂装双消费、
+# 清涂摘矩阵。负对照：矩阵构造只许 Marks 单
+# 点 + 清涂身份矩阵一处。
+need("RD253-40 cjk-italic-skew",
+     "applyCJKItalicSkew" in marks253
+     and ".matrix" in marks253
+     and "applyCJKItalicSkew" in inline253
+     and "cgAffineTransform: .identity" in inline253
+     and ".obliqueness" not in marks253
+     and ".obliqueness" not in inline253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6559,7 +6574,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..39 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..40 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

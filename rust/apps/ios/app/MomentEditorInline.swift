@@ -648,17 +648,14 @@ enum InlineDerive {
                 break
             }
         }
-        if kind == "code" {
-            m.addAttribute(.backgroundColor,
-                           value: Marks.inlineCodeBg,
-                           range: range)
+        if kind == "italic" {
+            // CJK 无斜体面合成倾斜（Marks 单点）。
+            Marks.applyCJKItalicSkew(m, text: (m.string as NSString).substring(with: range), offset: range.location)
+        } else if kind == "code" {
+            m.addAttribute(.backgroundColor, value: Marks.inlineCodeBg, range: range)
         } else if kind == "strikethrough" {
-            m.addAttribute(.strikethroughStyle,
-                value: NSUnderlineStyle.single.rawValue,
-                range: range)
-            m.addAttribute(.backgroundColor,
-                           value: T.fillHoverUI,
-                           range: range)
+            m.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
+            m.addAttribute(.backgroundColor, value: T.fillHoverUI, range: range)
         }
     }
 
@@ -693,7 +690,7 @@ enum InlineDerive {
                 default: break
                 }
                 // code 还原走基准 descriptor（等宽摘 trait 不可靠）。
-                let src = kind == "code" ? base.fontDescriptor : f.fontDescriptor
+                let src = kind == "code" ? base.fontDescriptor : kind == "italic" ? f.fontDescriptor.addingAttributes([.matrix: NSValue(cgAffineTransform: .identity)]) : f.fontDescriptor
                 if let d = src.withSymbolicTraits(t) {
                     m.addAttribute(.font, value: UIFont(
                         descriptor: d, size: size),

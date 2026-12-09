@@ -22,3 +22,6 @@ __pycache__/
 *.pyc
 .verify_static_*
 *.log
+
+.revyl/device-sessions.*
+build-sim/

@@ -211,6 +211,74 @@ enum Marks {
         return base
     }
 
+    /// CJK 斜体倾斜单点（fix_ios_bold_italic
+    /// 2026-12-09 用户报粗斜体无效，Revyl 量测
+    /// 定因）：traitItalic 只换 SF 斜体面，中文
+    /// 字形回落苹方无斜体面、TextKit 不合成倾
+    /// 斜——中文斜体与普通逐像素相同（竖笔宽
+    /// 0.7pt/墨迹 15px 两组全等）；中文粗体同
+    /// 测笔画 0.7→1.3pt、墨迹 15→25px，粗体
+    /// 本就生效（苹方 Semibold 映射）。Web 浏
+    /// 览器对无斜体面字形合成 oblique；原生
+    /// obliqueness 属性在 TextKit 2 承载下不
+    /// 生效（模拟器实测零倾斜），等价机制是字
+    /// 体描述符矩阵倾斜——只施于 CJK 字形段
+    /// （拉丁已有真斜体面、叠加会双倾），倾斜
+    /// 量 0.2 ≈ 11° 与 SF 斜体角同量级。消费
+    /// 面：attributed runs 构建 + 编辑面
+    /// paintInlineInner 涂装，清涂摘矩阵同点；
+    /// runs(from:) 回读认 traitItalic 不消费矩
+    /// 阵，数据零侵入。
+    static let italicSkew: CGFloat = 0.2
+
+    static func skewedFont(_ f: UIFont) -> UIFont {
+        let d = f.fontDescriptor.addingAttributes([
+            .matrix: NSValue(cgAffineTransform:
+                CGAffineTransform(a: 1, b: 0,
+                                  c: italicSkew, d: 1,
+                                  tx: 0, ty: 0)),
+        ])
+        return UIFont(descriptor: d, size: f.pointSize)
+    }
+
+    static func applyCJKItalicSkew(
+        _ m: NSMutableAttributedString,
+        text: String, offset: Int) {
+        var runStart: Int? = nil
+        var pos = 0
+        func flush(end: Int) {
+            guard let s = runStart, end > s else { return }
+            let r = NSRange(location: offset + s,
+                            length: end - s)
+            var fonts: [(UIFont, NSRange)] = []
+            m.enumerateAttribute(.font, in: r) { v, sub, _ in
+                if let f = v as? UIFont {
+                    fonts.append((f, sub))
+                }
+            }
+            for (f, sub) in fonts {
+                m.addAttribute(.font,
+                               value: skewedFont(f),
+                               range: sub)
+            }
+            runStart = nil
+        }
+        for scalar in text.unicodeScalars {
+            let v = scalar.value
+            let isCJK = (0x2E80...0x9FFF).contains(v)
+                || (0xF900...0xFAFF).contains(v)
+                || (0xFF00...0xFFEF).contains(v)
+                || v >= 0x20000
+            if isCJK {
+                if runStart == nil { runStart = pos }
+            } else {
+                flush(end: pos)
+            }
+            pos += scalar.utf16.count
+        }
+        flush(end: pos)
+    }
+
     /// 正文基准色单点（fix_dark_mode_full 定案）：
     /// 普通 run 必须显式带动态前景色。旧形态 run
     /// 无前景色、只靠承载视图的 textColor 兜底——
@@ -364,8 +432,13 @@ enum Marks {
                         weight: .regular)
                 }
             }
-            out.append(NSAttributedString(string: text,
-                                          attributes: attrs))
+            let piece = NSMutableAttributedString(
+                string: text, attributes: attrs)
+            if r["italic"] as? Bool ?? false, text == t {
+                applyCJKItalicSkew(piece, text: t,
+                                       offset: 0)
+            }
+            out.append(piece)
         }
         if out.length == 0 {
             return NSAttributedString(

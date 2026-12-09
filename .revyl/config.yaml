@@ -1,0 +1,11 @@
+project:
+  id: "db7053f6-2b41-4e68-bef7-073ab91e4c16"
+build:
+  framework: ios
+  profiles:
+    development:
+      ios:
+        app_id: "db7053f6-2b41-4e68-bef7-073ab91e4c16"
+        build_commands:
+          - bash scripts/revyl-sim-build.sh
+        output_path: build-sim/Moment.app
