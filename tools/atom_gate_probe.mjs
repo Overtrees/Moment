@@ -1,5 +1,6 @@
 // 任务 32 保真复跑 Web 探针：新版 dist 注入含行内原子文档，
-// 验列表摘要/搜索呈现、编辑页呈现、编辑保存往返后落盘 JSON。
+// 验列表摘要/搜索呈现、编辑页呈现、编辑保存往返后落盘 JSON、
+// 重开呈现、导出 MD/HTML 五段全保（止损门 Web 补跑回填扩面）。
 // 用法：node tools/atom_gate_probe.mjs [distDir]
 // 需 playwright-core（probe-env node_modules）与 chromium headless shell。
 import { chromium } from 'playwright-core';
@@ -135,6 +136,11 @@ const paraHtml = await page.evaluate(() => {
   return el ? el.outerHTML.slice(0, 500) : '(no p1 element)';
 });
 L('[editor] p1 outerHTML:', paraHtml);
+const atomSpans0 = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-bid="p1"] .mn-atom')].map((el) => ({
+    text: el.textContent, attr: el.getAttribute('data-mn-atom'),
+  })));
+L('[editor] mn-atom spans:', JSON.stringify(atomSpans0));
 
 // 编辑保存往返：点进段落尾部键入一字，等待落盘后读 IDB 镜像组装。
 const para = page.locator('[data-bid="p1"]').first();
@@ -172,19 +178,127 @@ if (stored && stored.vals) {
     L('[stored memo]', stored.keys[i], String(stored.vals[i]).slice(0, 800));
   }
 }
+// 落盘 children 逐段解析（不只子串）：五段序/型/文/calloutType。
+let storedChildren = null;
+if (stored && stored.vals) {
+  for (const v of stored.vals) {
+    try {
+      const m = typeof v === 'string' ? JSON.parse(v) : v;
+      const memo = m && m.id === 'atomgate1' ? m
+        : (m && Array.isArray(m.memos)
+          ? m.memos.find((x) => x.id === 'atomgate1') : null);
+      if (memo && memo.doc && memo.doc[0]) {
+        storedChildren = memo.doc[0].children;
+      }
+    } catch { /* 非 JSON 值跳过 */ }
+  }
+}
+L('[stored children]', JSON.stringify(storedChildren));
+
+// 重开：整页重载深链，编辑页五段+尾字全显、占位 span 两枚。
+await page.goto(BASE + '?backend=idb&open=atomgate1', { waitUntil: 'load' });
+await page.waitForFunction(
+  () => document.body && document.body.innerText.includes('尾文戊Z'),
+  null, { timeout: 30000, polling: 500 }).catch(() => {});
+await sleep(1500);
+const edText2 = await page.evaluate(() => document.body.innerText);
+L('[reopen] contains 前文甲:', edText2.includes('前文甲'),
+  '| 引用乙独有词:', edText2.includes('引用乙独有词'),
+  '| 中段丙:', edText2.includes('中段丙'),
+  '| 标注丁独有词:', edText2.includes('标注丁独有词'),
+  '| 尾文戊Z:', edText2.includes('尾文戊Z'));
+const atomSpans1 = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-bid="p1"] .mn-atom')].map((el) => ({
+    text: el.textContent, attr: el.getAttribute('data-mn-atom'),
+  })));
+L('[reopen] mn-atom spans:', JSON.stringify(atomSpans1));
+
+// 导出 MD/HTML：真 UI 路径 更多菜单 → 导出笔记 → 格式项，
+// 捕获浏览器下载内容逐段核（压平可接受，文本/序全保）。
+async function exportViaUi(format) {
+  const menuBtn = page.locator(
+    'button[aria-label*="菜单"], button[aria-label*="more options" i]').first();
+  await menuBtn.click({ timeout: 10000 });
+  const item = page.locator('.menu-item',
+    { hasText: /导出笔记|Export note/ }).first();
+  await item.click({ timeout: 10000 });
+  const choice = page.locator(
+    `[data-export-format="${format}"]`).first();
+  await choice.waitFor({ state: 'visible', timeout: 10000 });
+  const dlP = page.waitForEvent('download', { timeout: 20000 });
+  await choice.click();
+  const dl = await dlP;
+  const p = await dl.path();
+  const content = p ? fs.readFileSync(p, 'utf8') : '';
+  L(`[export ${format}] file:`, dl.suggestedFilename(),
+    'bytes:', Buffer.byteLength(content));
+  L(`[export ${format}] content head:`,
+    content.replace(/\s+/g, ' ').slice(0, 600));
+  await sleep(800);
+  return content;
+}
+let mdOut = ''; let htmlOut = ''; let exportErr = '';
+try {
+  mdOut = await exportViaUi('markdown');
+  htmlOut = await exportViaUi('html');
+} catch (e) {
+  exportErr = String(e).slice(0, 300);
+  L('[export err]', exportErr);
+  const labels = await page.evaluate(() =>
+    [...document.querySelectorAll('button')].map(
+      (b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 30)));
+  L('[export err] buttons:', JSON.stringify(labels.slice(0, 40)));
+}
+const diag2 = await page.evaluate(() => {
+  try {
+    const v = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+    return (Array.isArray(v) ? v.map(String) : []).slice(-20);
+  } catch { return []; }
+});
+L('[diag tail after export]\n' + diag2.join('\n'));
+
 await ctx.close();
 server.close();
-// 保真断言（任务32）：编辑保存后落盘五段全保——
-// quote/callout 节点、calloutType、两原子文本、
-// 尾追加字全在（旧版此处节点全丢）。
+// 保真断言（任务32+止损门补跑）：编辑保存后落盘五段逐段全保、
+// 重开占位两枚、导出 MD/HTML 五段文本序全保
+// （旧版此处节点全丢）。
 const blob = stored && stored.vals
   ? stored.vals.map(String).join('\n') : '';
+const segTexts = ['前文甲', '引用乙独有词', '中段丙', '标注丁独有词', '尾文戊Z'];
+const orderedAll = (s) => {
+  let at = -1;
+  for (const t of segTexts) {
+    const i = s.indexOf(t, at + 1);
+    if (i < 0) return false;
+    at = i;
+  }
+  return true;
+};
+const c = storedChildren;
 const checks = {
   quote: blob.includes('"type":"quote"') || blob.includes('"type": "quote"'),
   callout: blob.includes('"type":"callout"') || blob.includes('"type": "callout"'),
   calloutType: blob.includes('warning'),
   quoteText: blob.includes('引用乙独有词'),
   calloutText: blob.includes('标注丁独有词'),
+  storedFiveSegs: Array.isArray(c) && c.length === 5
+    && c[0].text === '前文甲'
+    && c[1].type === 'quote' && c[1].id === 'q1'
+    && c[1].children[0].text === '引用乙独有词'
+    && c[2].text === '中段丙'
+    && c[3].type === 'callout' && c[3].id === 'c1'
+    && c[3].calloutType === 'warning'
+    && c[3].children[0].text === '标注丁独有词'
+    && c[4].text === '尾文戊Z',
+  editorSpans2: atomSpans0.length === 2
+    && atomSpans0[0].text.includes('引用乙独有词')
+    && atomSpans0[1].text.includes('标注丁独有词'),
+  reopenAll: segTexts.every((t) => edText2.includes(t)),
+  reopenSpans2: atomSpans1.length === 2
+    && atomSpans1[0].text.includes('引用乙独有词')
+    && atomSpans1[1].text.includes('标注丁独有词'),
+  exportMd: orderedAll(mdOut),
+  exportHtml: orderedAll(htmlOut),
 };
 L('[fidelity checks]', JSON.stringify(checks));
 const ok = Object.values(checks).every(Boolean);
