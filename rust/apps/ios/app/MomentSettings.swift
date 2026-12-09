@@ -104,6 +104,10 @@ struct ChromeView<Content: View>: View {
                 .padding(.top, 11)
         }
         .background(T.bg)
+        // 设置族右滑返回重申（feat_nav_swipe_back）：
+        // 本容器是设置/诊断/回收等子页共用面，探针
+        // 入窗即接管系统手势裁决，子页零逐页接线。
+        .background(NavSwipeBackProbe())
         .toolbar(.hidden, for: .navigationBar)
     }
 }

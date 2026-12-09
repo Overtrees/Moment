@@ -21,6 +21,9 @@ final class ImageHostingController: UIHostingController<ImagePageView> {
             .traitOverrideSink(for: self)
         navigationController?.setNavigationBarHidden(
             true, animated: false)
+        if let nav = navigationController {
+            NavSwipeBackGate.install(on: nav)
+        }
         // 状态栏面登记（impl_statusbar_native_
         // adaptation）：图片面走引擎内建输入（像
         // 素保底源由图面 ZoomableImageView 注册，
@@ -62,10 +65,14 @@ final class EditorTransitionHost {
     }
 
     /// 探针登记（同一控制器重复登记无副作用）。
+    /// 每次登记重申系统右滑返回裁决门（探针随首页
+    /// 更新反复抵达，防 SwiftUI 导航更新重置手势
+    /// delegate 后右滑再失效，见 NavSwipeBackGate）。
     func attach(navController nav: UINavigationController) {
         if navController !== nav {
             navController = nav
         }
+        NavSwipeBackGate.install(on: nav)
     }
 
     /// 背景就绪门超时（fix_bg_first_entry_
