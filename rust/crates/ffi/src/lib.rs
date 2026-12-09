@@ -949,6 +949,34 @@ pub fn export_markdown_json(
 
 }
 
+/// 行内原子 MD 导入单源直出（一期 core 路）：整行
+/// MD（含 [[moment-quote:…]] / [[moment-callout:
+/// variant:…]] 扩展语法）→ 段落 children JSON 数组
+/// （节点形见 core::inline_atom 模块头接口约定）。
+/// 原生导入/粘贴落节点经此消费，不另写解析。序列化
+/// 失败回 "[]"。
+#[uniffi::export]
+pub fn inline_atom_md_line_children_json(line: String) -> String {
+    let children = moment_core::md_line_to_children(&line);
+    serde_json::to_string(&children).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// 段落摘要/标签取材单源直出（一期 core 路）：入参
+/// 段落节点 JSON，出 {"summary":…,"tags":…}——首子
+/// 递归下钻（段首原子不空摘要）+ 直属文本与原子下
+/// 钻（原子内标签可检），口径见 core::inline_atom。
+/// 入参非法回双空对象（调用方走既有回退）。
+#[uniffi::export]
+pub fn paragraph_sources_json(node_json: String) -> String {
+    let node: moment_core::Node =
+        serde_json::from_str(&node_json).unwrap_or_default();
+    serde_json::json!({
+        "summary": moment_core::paragraph_summary_source(&node),
+        "tags": moment_core::paragraph_tag_source(&node),
+    })
+    .to_string()
+}
+
 /// MD 任务勾选翻转单源直出（Phase 3b A5）：core
 /// md_toggle_task 为唯一实现，结果序列化为 JSON
 /// 对象 {"text":string,"flipAt":number,"done":
@@ -2751,6 +2779,12 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 30654);
+            // 2026-12-09 行内原子一期 core：新增
+            // inline_atom_md_line_children_json/
+            // paragraph_sources_json 两条，94→96，
+            // 其余逐值不变。
+            assert_eq!(uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json(), 54084);
+            assert_eq!(uniffi_moment_ffi_checksum_func_paragraph_sources_json(), 52095);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_wrap_marks(), 11226);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_quote_lines(), 22300);
             assert_eq!(uniffi_moment_ffi_checksum_func_join_md_document_json(), 59500);

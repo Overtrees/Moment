@@ -337,17 +337,10 @@ fn heading_level(node: &Value) -> i64 {
 
 /// callout 变体归一（白名单外/缺失落 note）。
 fn callout_variant(node: &Value) -> &'static str {
-    let raw = top_str(node, "calloutType")
-        .or_else(|| attr_str(node, "calloutType"))
-        .unwrap_or("note")
-        .to_lowercase();
-    match raw.as_str() {
-        "warning" => "warning",
-        "tip" => "tip",
-        "important" => "important",
-        "caution" => "caution",
-        _ => "note",
-    }
+    crate::inline_atom::normalize_callout_variant(
+        top_str(node, "calloutType")
+            .or_else(|| attr_str(node, "calloutType")),
+    )
 }
 
 fn gallery_md(node: &Value, ctx: &Ctx) -> String {
@@ -530,6 +523,23 @@ fn block_inline_md(node: &Value) -> String {
 /// 文本段带 `_link` 私有键（iOS runs 形）同按
 /// 链接包裹。
 fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
+    // 行内原子（quote/callout 嵌段落 children）：出 MD
+    // 扩展语法保真（core::inline_atom 单源），不再压平
+    // 为纯文本。块级 quote/callout 不经此臂（block_md
+    // 分发在先）；heading/todo/列表项内原子同此形。
+    if node.get("type").is_some()
+        && crate::inline_atom::is_inline_atom_type(block_type(node))
+    {
+        let inner = block_inline_md(node);
+        let variant = top_str(node, "calloutType")
+            .or_else(|| attr_str(node, "calloutType"));
+        out.push_str(&crate::inline_atom::atom_to_md(
+            block_type(node),
+            variant,
+            &inner,
+        ));
+        return;
+    }
     if block_type(node) == "link" && node.get("type").is_some() {
         let url = top_str(node, "url")
             .or_else(|| attr_str(node, "href"))
