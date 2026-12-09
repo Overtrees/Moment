@@ -121,11 +121,8 @@
    "probe_md_compose_hold",
    "probe_md_style_fusion",
    "probe_web_bigscreen_chrome",
-<<<<<<< HEAD
-   "probe_inline_atom_web"
-=======
+   "probe_inline_atom_web",
    "probe_subpages_bigscreen"
->>>>>>> fix/subpages-bigscreen-web
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1446,19 +1443,21 @@
    "lock_contract": "behavior"
   },
   {
-<<<<<<< HEAD
    "name": "probe_inline_atom_web",
    "file": "tests/probe_inline_atom_web.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,
-=======
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_subpages_bigscreen",
    "file": "tests/probe_subpages_bigscreen.mjs",
    "level": "L3",
    "tier": "nightly",
    "live": true,
->>>>>>> fix/subpages-bigscreen-web
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
