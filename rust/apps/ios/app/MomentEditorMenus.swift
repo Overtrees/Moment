@@ -795,8 +795,8 @@ extension EditorView {
                             // 3 间距并居中，第五个起横
                             // 向滚动进入同一 4 槽位。
                             let slotW = min(
-                                96,
-                                max(64,
+                                96 * duoChrome.chromeScale,
+                                max(64 * duoChrome.chromeScale,
                                     (ui.viewW - 20 - 18)
                                         / 4))
                             ScrollView(.horizontal,
@@ -827,7 +827,7 @@ extension EditorView {
                                             }
                                             .font(FontFactory
                                                 .font(
-                                                    size: f13,
+                                                    size: f13 * duoChrome.chromeScale,
                                                     weight: .regular))
                                             .foregroundStyle(
                                                 T.textMain)
@@ -836,7 +836,7 @@ extension EditorView {
                                                 10)
                                             .padding(
                                                 .vertical,
-                                                6)
+                                                6 * duoChrome.chromeScale)
                                             .frame(width: slotW)
                                             .glassControl(
                                                 radius:
@@ -866,12 +866,12 @@ extension EditorView {
                                         .textformatSize)
                                         .font(FontFactory
                                             .font(
-                                                size: f15,
+                                                size: f15 * duoChrome.chromeScale,
                                                 weight: .regular))
                                         .foregroundStyle(
                                             T.textMain)
-                                        .frame(width: 40,
-                                               height: 32)
+                                        .frame(width: 40 * duoChrome.chromeScale,
+                                               height: 32 * duoChrome.chromeScale)
                                         .glassControl(
                                             radius:
                                                 Radius.pill)

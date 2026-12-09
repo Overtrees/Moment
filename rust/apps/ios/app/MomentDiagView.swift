@@ -777,7 +777,8 @@ struct DiagLogPage: View {
                     Image(systemName: Icons.chevronLeft)
                         .font(FontFactory.font(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 46 * DuoChrome.shared.chromeScale,
+                               height: 46 * DuoChrome.shared.chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 // P-06：图标返回钮补无障碍标签。
@@ -808,7 +809,8 @@ struct DiagLogPage: View {
                         // 下，上移 1.5pt 对齐返回钮光
                         // 学中心（模拟器截图量测）。
                         .offset(y: -1.5)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 46 * DuoChrome.shared.chromeScale,
+                               height: 46 * DuoChrome.shared.chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 .accessibilityLabel(Lang.t("diag.export"))

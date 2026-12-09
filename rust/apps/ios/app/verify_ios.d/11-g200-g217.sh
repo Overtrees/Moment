@@ -6923,15 +6923,38 @@ need("RD253-55 pickup-preview-padding",
          "../../web/src/editor/js/drag.js"))
 # RD253-56 Duo 竖栏沉浸（2026-12-09 用户实报折叠
 # 侧边黑带）：DuoChrome 单点判定（trailing 安全区
-# ≥60）、根背景延展、编辑/首页顶栏圆钮迁竖栏、
-# 标题/搜索胶囊留内容区。负对照：判定/延展/双
-# 消费任一缺失即红；非竖栏设备 hasRail 恒假。
+# ≥60）、根背景延展、返回/更多迁竖栏。用户同日
+# 裁定编辑页标题胶囊与头像恢复原 iPhone 布局：
+# titleDock 单点双消费（普通/竖栏同坞）、头像恒
+# 72、竖栏段零 avatarButton。负对照：判定/延展/
+# 双消费任一缺失或头像回迁竖栏即红；非竖栏设
+# 备 hasRail 恒假。
+eh253 = rd("MomentEditorHeader.swift")
+rail253 = eh253.split("railHeaderOverlay", 1)[-1].split(
+    "headerOverlay", 1)[0]
 need("RD253-56 duo-rail-immersive",
      "barTrailing >= 60" in rd("MomentDuoRail.swift")
+     and ".ignoresSafeArea()" not in rd(
+         "MomentDuoRail.swift")
      and "DUO chrome win=" in rd("MomentDuoRail.swift")
      and "T.bg.ignoresSafeArea()" in rd("MomentApp.swift")
-     and "railHeaderOverlay" in rd("MomentEditorHeader.swift")
+     and "railHeaderOverlay" in eh253
+     and eh253.count("titleDock") >= 3
+     and "AvatarView(size: 72 * duo.chromeScale," in eh253
+     and "var chromeScale" in rd("MomentDuoRail.swift")
+     and "var titleLimit" in rd("MomentDuoRail.swift")
+     and "duoChrome.chromeScale" in rd(
+         "MomentEditorMenus.swift")
+     and "hasRail ? 56" not in eh253
+     and "avatarButton" not in rail253
+     and "backButton" in rail253
+     and "moreCapsule" in rail253
      and "railBody" in rd("MomentHomeHeader.swift")
+     and "DuoChrome.railTop + 56" in rd(
+         "MomentHomeHeader.swift")
+     and "chromeScale" in rd("MomentHomeHeader.swift")
+     and "chromeScale" in rd("MomentSettings.swift")
+     and "chromeScale" in rd("MomentRecycleBin.swift")
      and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))

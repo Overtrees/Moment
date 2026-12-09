@@ -83,7 +83,8 @@ struct ChromeView<Content: View>: View {
                         Image(systemName: Icons.chevronLeft)
                             .font(FontFactory.font(size: f17, weight: .bold))
                             .foregroundStyle(T.textMain)
-                            .frame(width: 46, height: 46)
+                            .frame(width: 46 * DuoChrome.shared.chromeScale,
+                               height: 46 * DuoChrome.shared.chromeScale)
                             .glassControl(radius: Radius.pill)
                     }
                     // 无障碍标签（audit_full_20261129

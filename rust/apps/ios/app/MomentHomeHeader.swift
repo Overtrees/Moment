@@ -87,7 +87,7 @@ struct HomeFloatingHeader: View {
                 .transition(.opacity)
             }
             VStack(spacing: DuoChrome.railSpacing) {
-                HomeAvatarButton(size: 56) {
+                HomeAvatarButton(size: 56 * duo.chromeScale) {
                     onResignSearch()
                     nav.openSettings()
                 }
@@ -101,7 +101,8 @@ struct HomeFloatingHeader: View {
                             size: searchIconOut,
                             weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 46 * duo.chromeScale,
+                               height: 46 * duo.chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 .accessibilityLabel(
@@ -115,7 +116,13 @@ struct HomeFloatingHeader: View {
                 !searchFocused.wrappedValue)
         }
         .frame(maxWidth: .infinity, alignment: .topTrailing)
-        .frame(height: 82)
+        // 竖栏列高 = 系统簇下顶距 188 + 头像 56 +
+        // 间距 14 + 搜索钮 46，与编辑页竖栏同口径
+        // 顶对齐；旧 82 高框居中溢出列，钮位上移
+        // 不在系统簇下方（用户 2026-12-09 实报）。
+        .frame(height: DuoChrome.railTop + 56 * duo.chromeScale
+               + DuoChrome.railSpacing + 46,
+               alignment: .top)
     }
 
     @ViewBuilder
@@ -130,7 +137,7 @@ struct HomeFloatingHeader: View {
                 // （长按门禁换图）收编 HomeAvatar
                 // Button；常态点按仍进设置（回调即
                 // 旧钮 action 逐字）。
-                HomeAvatarButton(size: 72) {
+                HomeAvatarButton(size: 72 * duo.chromeScale) {
                     onResignSearch()
                     nav.openSettings()
                 }
@@ -309,7 +316,7 @@ struct HomeFloatingHeader: View {
                 }
             }
             .padding(.horizontal, 14)
-            .frame(height: 66)
+            .frame(height: 66 * duo.chromeScale)
             .overlayCard(radius: Radius.pill)
             .opacity(searchFocused.wrappedValue ? 1 : 0)
             .allowsHitTesting(searchFocused.wrappedValue)
@@ -359,7 +366,7 @@ struct HomeFloatingHeader: View {
                     }
                     .foregroundStyle(T.textSecondary)
                     .padding(.horizontal, 18)
-                    .frame(height: 66)
+                    .frame(height: 66 * duo.chromeScale)
                     .glassControl(radius: Radius.pill)
                 }
                 .buttonStyle(CardPressStyle())

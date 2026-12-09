@@ -77,6 +77,8 @@ struct EditorView: View {
     // 义点喂点（fix_dynamic_type_follow 补声明）。
     @ScaledMetric(relativeTo: .subheadline)
     var f15: CGFloat = 15
+    // 大屏铬面缩放观察（DuoChrome 单点令牌）。
+    @ObservedObject var duoChrome = DuoChrome.shared
 
     init(editor: EditorModel,
          onOpenMemo: ((MemoItem) -> Void)? = nil,

@@ -83,7 +83,7 @@ struct EditorHeaderView: View {
     // 以新档 dynFont 重算。
     @ObservedObject private var fontHub = FontHub.shared
     // Duo 竖栏在位（fix_duo_folded_immersive）：
-    // 顶栏圆钮迁竖栏、标题胶囊留内容区。
+    // 返回/更多迁竖栏，标题坞恢复原布局。
     @ObservedObject private var duo = DuoChrome.shared
 
     /// 坞态实时派生：滚动过阈值为紧凑。段内阈值
@@ -227,7 +227,8 @@ private var backButton: some View {
         Image(systemName: Icons.chevronLeft)
             .font(FontFactory.font(size: f22, weight: .bold))
             .foregroundStyle(T.textMain)
-            .frame(width: 46, height: 46)
+            .frame(width: 46 * duo.chromeScale,
+                   height: 46 * duo.chromeScale)
             .glassControl(radius: Radius.pill)
     }
     // 无障碍标签（audit_full_20261129 G-9）：
@@ -235,20 +236,39 @@ private var backButton: some View {
     .accessibilityLabel(Lang.t("editor.back_aria"))
 }
 
-/// Duo 竖栏形态：标题胶囊内容区顶部居中（紧凑态
-/// 同口径只剩胶囊），返回/头像/更多竖排进侧边竖
-/// 栏系统簇下方，玻璃圆钮同径同距与顶栏一致。
+/// 标题坞（原 iPhone 布局单点）：非紧凑态头像 72
+/// 在上、标题胶囊在下竖排居中，紧凑态横排。Duo
+/// 折叠/展开态与普通 iPhone 共用同一坞（用户
+/// 2026-12-09 裁定恢复原布局），竖栏只承载返回/
+/// 更多，不再拆坞。
+@ViewBuilder
+private var titleDock: some View {
+    if dockCompact {
+        HStack(spacing: 8) {
+            avatarButton
+            titleCapsule(compact: true)
+        }
+    } else {
+        VStack(spacing: 6) {
+            avatarButton
+            titleCapsule(compact: false)
+        }
+    }
+}
+
+/// Duo 竖栏形态：标题坞恢复原布局居中于内容区，
+/// 返回/更多竖排进侧边竖栏系统簇下方，玻璃圆钮
+/// 同径同距与顶栏一致；背景延展保持。
 private var railHeaderOverlay: some View {
     ZStack(alignment: .topTrailing) {
         HStack(alignment: .top, spacing: 0) {
             Spacer(minLength: 0)
-            titleCapsule(compact: dockCompact)
+            titleDock
             Spacer(minLength: 0)
         }
         .padding(.top, 7)
         VStack(spacing: DuoChrome.railSpacing) {
             backButton
-            avatarButton
             moreCapsule
         }
         .frame(width: duo.barTrailing)
@@ -279,22 +299,12 @@ private var headerOverlay: some View {
         // 胶囊宽上限比横排实际可用多 16，长标题顶限
         // 时溢出、胶囊被挤出横排（用户实报定因）。
         Spacer(minLength: 0)
-        if dockCompact {
-            // 紧凑态（Web .editor-title-dock.scrolled
-            // 真值）：同一坞转横排——头像 72 不变、胶囊
-            // 66 不变、gap 8、仅 meta 行 display:none。
-            // 旧自创小胶囊（头像 32 + 高 46）与 Web 两
-            // 模两样，整套弃用、两态共用同一坞组件。
-            HStack(spacing: 8) {
-                avatarButton
-                titleCapsule(compact: true)
-            }
-        } else {
-            VStack(spacing: 6) {
-                avatarButton
-                titleCapsule(compact: false)
-            }
-        }
+        // 紧凑态（Web .editor-title-dock.scrolled
+        // 真值）：同一坞转横排——头像 72 不变、胶囊
+        // 66 不变、gap 8、仅 meta 行 display:none。
+        // 旧自创小胶囊（头像 32 + 高 46）与 Web 两
+        // 模两样，整套弃用、两态共用同一坞组件。
+        titleDock
         Spacer(minLength: 0)
         moreCapsule
     }
@@ -377,7 +387,8 @@ private var moreCapsule: some View {
                 .font(FontFactory.font(size: min(f22, 34),
                               weight: .bold))
                 .foregroundStyle(T.textMain)
-                .frame(width: 46, height: 46)
+                .frame(width: 46 * duo.chromeScale,
+                       height: 46 * duo.chromeScale)
                 .contentShape(Rectangle())
         }
         Button {
@@ -388,7 +399,8 @@ private var moreCapsule: some View {
                     lineWidth: 2.8, lineCap: .round,
                     lineJoin: .round))
                 .frame(width: 22, height: 22)
-                .frame(width: 46, height: 46)
+                .frame(width: 46 * duo.chromeScale,
+                       height: 46 * duo.chromeScale)
                 .contentShape(Rectangle())
         }
         .opacity(expanded ? 1 : 0)
@@ -399,7 +411,9 @@ private var moreCapsule: some View {
             .delay(expanded ? 0.1 : 0),
                    value: expanded)
     }
-    .frame(width: 46, height: expanded ? 92 : 46,
+    .frame(width: 46 * duo.chromeScale,
+           height: (expanded ? 92 : 46)
+               * duo.chromeScale,
            alignment: .top)
     // 自检驱动注册（U4a）：完成胶囊面——done 走
     // finishEditingSession 具名入口（与勾钮同
@@ -544,9 +558,9 @@ private func activateTitleFromCapsule(
     DiagLog.shared.log(.trace,
         "EDIT title focus via=capsule")
     if let atX, !titleFocused,
-       ui.titleDraft.unicodeScalars.count > 10 {
+       ui.titleDraft.unicodeScalars.count > duo.titleLimit {
         let full = ui.titleDraft
-        let disp = scalarPrefix(full, 10) + "…"
+        let disp = scalarPrefix(full, duo.titleLimit) + "…"
         let caret = TitleTapCaret
             .caretScalarIndex(
                 fullScalarCount:
@@ -604,7 +618,7 @@ private var avatarButton: some View {
     Button {
         avatarTapAction()
     } label: {
-        AvatarView(size: duo.hasRail ? 56 : 72,
+        AvatarView(size: 72 * duo.chromeScale,
                    memoId: editor.item.id,
                    library: editor.library)
     }
@@ -621,7 +635,7 @@ private var avatarButton: some View {
     .overlay {
         if editor.isCardEditing(
             EditorModel.avatarEditId) {
-            EditStroke(faceRadius: duo.hasRail ? 28 : 36)
+            EditStroke(faceRadius: 36 * duo.chromeScale)
         }
     }
     // 自检驱动注册（fix_avatar_longpress_dead）：
@@ -735,7 +749,7 @@ private func titleCapsule(compact: Bool) -> some View {
     // 段早已在层级——与音乐胶囊 focusMusicId 置焦
     // 同构的确定性路径，不再有插入/置焦竞态。
     let truncated = !titleFocused
-        && ui.titleDraft.unicodeScalars.count > 10
+        && ui.titleDraft.unicodeScalars.count > duo.titleLimit
     return VStack(spacing: 3) {
         ZStack {
             // 字段恒常驻（[24] 不变量的 B-4 结构
@@ -819,7 +833,7 @@ private func titleCapsule(compact: Bool) -> some View {
                 // frame 与其后手势修饰序不动：
                 // 手势坐标系（行左缘原点）不变，
                 // 落点映射守恒。
-                Text(scalarPrefix(ui.titleDraft, 10) + "…")
+                Text(scalarPrefix(ui.titleDraft, duo.titleLimit) + "…")
                     .font(FontFactory.font(size: f14, weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(T.textMain)
@@ -929,7 +943,7 @@ private var capsuleHeight: CGFloat {
             .lineHeight
         delta += m - m0
     }
-    return 66 + max(0, delta)
+    return 66 * duo.chromeScale + max(0, delta)
 }
 
 private var capsuleWidth: CGFloat {
@@ -941,8 +955,8 @@ private var capsuleWidth: CGFloat {
     // 「恒显全文」口径作废）。
     let shown = ui.titleDraft.isEmpty
         ? Lang.t("editor.untitled")
-        : (ui.titleDraft.unicodeScalars.count > 10 && !titleFocused
-            ? scalarPrefix(ui.titleDraft, 10) + "…"
+        : (ui.titleDraft.unicodeScalars.count > duo.titleLimit && !titleFocused
+            ? scalarPrefix(ui.titleDraft, duo.titleLimit) + "…"
             : ui.titleDraft)
     // 量测须与呈现同字距（Web .editor-title-input
     // letter-spacing:-0.2px，J2-F01）：缺 kern 会按
@@ -963,12 +977,13 @@ private var capsuleWidth: CGFloat {
     // 62 同值），列态上限 = 坞宽 W−124；紧凑横排态
     // 再扣头像 72 + gap 8 → W−204。此前按 46+46+16
     // 算比 Web 宽 16，长标题胶囊会压到两侧钮。
-    let chrome: CGFloat = compact ? 80 : 0
-    // Duo 竖栏态两侧钮已迁栏，胶囊可用宽只扣内容
-    // 区左右内距 16×2（fix_duo_folded_immersive）。
+    let chrome: CGFloat = compact
+        ? 80 * duo.chromeScale : 0
+    // Duo 折叠/展开态标题坞恢复原布局，胶囊可用
+    // 宽同原公式（用户 2026-12-09 裁定）。
     let avail = measure.headerW > 0
-        ? (duo.hasRail ? measure.headerW - 32
-           : measure.headerW - 124 - chrome) : 240
+        ? measure.headerW - 124 * duo.chromeScale
+            - chrome : 240
     // 定宽公式 = Web sync_width（title_contro-
     // ller.rs）：max(标题宽, meta 宽) + 内距 40
     // + 边框 1，钳 [66, avail]。Web 边框走

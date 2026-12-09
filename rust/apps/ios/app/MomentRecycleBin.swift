@@ -227,7 +227,8 @@ struct RecycleBinView: View {
         Image(systemName: name)
             .font(FontFactory.font(size: f17, weight: .bold))
             .foregroundStyle(T.textMain)
-            .frame(width: 46, height: 46)
+            .frame(width: 46 * DuoChrome.shared.chromeScale,
+                               height: 46 * DuoChrome.shared.chromeScale)
             .glassControl(radius: Radius.pill)
     }
 

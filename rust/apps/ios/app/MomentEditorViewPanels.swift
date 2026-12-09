@@ -536,7 +536,8 @@ extension EditorView {
                         .font(FontFactory.font(size: f22,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 46 * duoChrome.chromeScale,
+                                       height: 46 * duoChrome.chromeScale)
                         .glassControl(radius: Radius.pill)
                 }
                 // P-06：图标返回钮补无障碍标签。
@@ -546,11 +547,12 @@ extension EditorView {
                     .font(FontFactory.font(size: f15, weight: .bold))
                     .foregroundStyle(T.textMain)
                     .frame(maxWidth: .infinity)
-                Color.clear.frame(width: 46, height: 46)
+                Color.clear.frame(width: 46 * duoChrome.chromeScale,
+                                       height: 46 * duoChrome.chromeScale)
             }
             .padding(.horizontal, 4)
             .padding(.bottom, 5)
-            .frame(minHeight: 46)
+            .frame(minHeight: 46 * duoChrome.chromeScale)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(T.glassBorder)
                     .frame(height: 0.5)
