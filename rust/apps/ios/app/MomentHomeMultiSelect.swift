@@ -57,6 +57,10 @@ enum MultiPackage {
 
 struct MultiShareItem: Identifiable {
     let url: URL
+    /// HTML 自备分享预览（任务25，单篇/合并同
+    /// 口径；ZIP/其余格式 nil 走系统缩略图）。
+    var previewTitle: String? = nil
+    var previewImage: UIImage? = nil
     var id: String { url.path }
 }
 
@@ -343,7 +347,22 @@ extension ListView {
             + "package=\(package) file=\(name) "
             + "bytes=\(data.count) "
             + "entries=\(entries.joined(separator: ","))")
-        multiSelect.shareItem = MultiShareItem(url: url)
+        // HTML（单篇/合并）自备预览首屏图（任务
+        // 25）：同一份文档离屏渲染后才呈现分享面；
+        // 渲染失败回 nil 图裸 URL 回落、不阻断。
+        if format == "html", package != .zip,
+           let html = String(data: data, encoding: .utf8) {
+            let title = (name as NSString)
+                .deletingPathExtension
+            ExportSharePreviewRenderer.render(html: html) {
+                [self] image in
+                multiSelect.shareItem = MultiShareItem(
+                    url: url, previewTitle: title,
+                    previewImage: image)
+            }
+        } else {
+            multiSelect.shareItem = MultiShareItem(url: url)
+        }
     }
 
     // MARK: - 操作栏与导出面板（呈现）

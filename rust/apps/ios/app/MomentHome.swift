@@ -693,7 +693,10 @@ struct ListView: View {
                 }
                 .sheet(item: $multiSelect.shareItem) {
                     item in
-                    ShareSheet(url: item.url)
+                    ShareSheet(
+                        url: item.url,
+                        previewTitle: item.previewTitle,
+                        previewImage: item.previewImage)
                 }
             }
             // 自检驱动注册（U5）：首页根面——状态

@@ -565,8 +565,14 @@ extension EditorView {
                 }
                 exportChoice(badge: "<>", label: "HTML",
                              detail: Lang.t("export.html_detail")) {
-                    shareExported(editor.exportFile(
-                        format: "html"))
+                    ui.showMenu = false
+                    ui.showExport = false
+                    editor.exportHTMLShare {
+                        url, title, image in
+                        ui.sharePreviewTitle = title
+                        ui.sharePreviewImage = image
+                        if let url { ui.shareURL = url }
+                    }
                 }
                 exportChoice(badge: "PDF", label: "PDF",
                              detail: Lang.t("export.pdf_detail")) {
