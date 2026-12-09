@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（586 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（591 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -655,9 +655,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（76 份）
+### 其他单件 / 小组（80 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 26、merge 6、chore 3、eval 3、verify 3、ios 2、overhaul 2、probe 2、slash 2、align 1、atom 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、inline 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 26、merge 6、chore 3、eval 3、verify 3、inline 2、ios 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、bootok 1、deepdive 1、design 1、doc 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -705,6 +705,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `hybrid_render_20261208.md` — 斜杠混合渲染（2026-12-08）
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
 - `inline_atom_gate_20261209.md` — 行内原子旧版本降级止损门实测（任务 30，2026-12-09）
+- `inline_mix_eval_20261209.md` — 自适配块同行混排评估方案（任务 29，2026-12-09）
 - `ios_multidevice_slash_20261209.md` — 任务22 iOS 路：斜杠项多设备动态适配验证与根治（2026-12-09）
 - `ios_sync_20261208.md` — iOS 同步面（2026-12-08）：搜索补充扫描退役 / 附件入店同规
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
@@ -719,13 +720,14 @@ Diag 日志体系、打点与诊断页相关专项。
 - `overhaul_phase0_baseline_20261207.md` — 重构 Phase 0 基线量测（线 A，2026-12-07）
 - `overhaul_phase0_characterization_20261207.md` — Phase 0 编辑页特征测试：覆盖矩阵与实跑账（线 B）
 - `pdf_chain_completion_20261207.md` — PDF 自绘全链路通（2026-12-07，阶段二落码）
+- `pickup_delete_eval_20261209.md` — 任务31：拾起预览压扁修复 + 删除双机制 / Web 接入评估（2026-12-09）
+- `pickup_polish_spec_20261209.md` — 拾起手感打磨规格（任务34，iOS 已落地 / Web 供任务33）
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `probe_reds_audit_20261208.md` — 存量探针红审计修复（2026-12-08）
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
 - `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
-- `inline_mix_eval_20261209.md` — 自适配块同行混排评估方案（任务29，只评估不落码，2026-12-09）
 - `slash_e2e_web_20261209.md` — 斜杠非卡片 20 项全链验证（任务19 Web路，2026-12-09）
 - `slash_multidevice_web_20261209.md` — 斜杠 20 项+卡片多设备适配（任务22 Web路，2026-12-09）
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
