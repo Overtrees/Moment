@@ -189,7 +189,11 @@
     const skel = !toEnd && el.classList && (el.classList.contains('md-edit-heading') || el.classList.contains('md-edit-quote'))
       ? el.querySelector(':scope > .md-skel') : null;
     if (skel && skel === el.firstChild) {
-      r.setStartAfter(skel);
+      // 锚点走 caretAnchorAfterSkel 单点（selection.js，
+      // 函数声明提升同脚本可达）：元素边界落点无几何锚、
+      // 真机光标绘行末后首字跳回（fix_heading_caret_jump）。
+      const [an, ao] = caretAnchorAfterSkel(skel);
+      r.setStart(an, ao);
       r.collapse(true);
     } else {
       r.selectNodeContents(el);

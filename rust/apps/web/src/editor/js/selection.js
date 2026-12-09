@@ -17,6 +17,22 @@
     r.selectNodeContents(el);
     return r.toString();
   }
+  // 骨架 span 后的光标锚点（fix_heading_caret_jump）：落点
+  // 恰在锁定骨架（标题/引用零宽标记）末尾时，端点不能停
+  // 在 span 外的元素边界——其后无文本节点时 WebKit 无几何
+  // 锚（range.getClientRects 为空、真机光标绘在行末），首
+  // 字落入新建文本节点后光标才跳回行首。锚点恒落骨架后
+  // 首个文本节点起点（正文在场即其首字前）；无文本节点
+  // （空骨架）则建空文本节点作锚——空节点不入 innerText/
+  // 源码真值，打字直接长进该节点、落点全程连续。
+  function caretAnchorAfterSkel(span) {
+    let n = span.nextSibling;
+    while (n && n.nodeType !== 3 && n.tagName !== 'BR') n = n.nextSibling;
+    if (n && n.nodeType === 3) return [n, 0];
+    const t = document.createTextNode('');
+    span.parentNode.insertBefore(t, span.nextSibling);
+    return [t, 0];
+  }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
   // → Range 端点 [node, off]
   function rangePoint(el, off) {
@@ -37,9 +53,7 @@
           const p = n.parentElement;
           if (p && p.classList && p.classList.contains('md-skel')
               && p.parentNode) {
-            const idx = Array.prototype.indexOf
-              .call(p.parentNode.childNodes, p);
-            return [p.parentNode, idx + 1];
+            return caretAnchorAfterSkel(p);
           }
           return [n, rem];
         }
