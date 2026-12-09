@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（611 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（614 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（237 份）
+### fix_* — 修复线（239 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -159,6 +159,7 @@
 - `fix_drag_pickup_round3.md` — 拖拽拾起第三轮根治落码报告（0.9.49）
 - `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
 - `fix_duo_folded_immersive_20261209.md` — Duo 折叠态侧边竖栏沉浸适配（2026-12-09）
+- `fix_duo_rail_center_ipad_top_20261209.md` — Duo 竖栏钮心对齐系统簇 + iPad 顶距（2026-12-09）
 - `fix_duo_title_avatar_restore_20261209.md` — Duo 标题坞恢复原布局 + 首页竖栏对齐（2026-12-09）
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
@@ -200,6 +201,7 @@
 - `fix_home_scroll_perf.md` — 首页滚动顿感全面排查 + 规模化调优（fix_home_scroll_perf）
 - `fix_home_search_layout.md` — 首页两线根治：搜索胶囊状态同源派生 + 内容布局对齐（2026-11-27）
 - `fix_home_spacer_minrow.md` — 首页组内图→文间距实测 58.47（设计 12）定因与根治：List 最小行高归零（2026-11-28）
+- `fix_i18n_audit_20261209.md` — 多语言全面排查（2026-12-09）
 - `fix_i18n_live_refresh.md` — 语言切换后文字大小展开块不即时生效 — 全面排查与根治（fix/i18n-live-refresh）
 - `fix_image_area_tap_matrix.md` — 图区点按矩阵根治（fix_image_area_tap_matrix）
 - `fix_image_card_face_delta.md` — 图片卡空态面色差定性与收口（fix/image-card-face-delta，2026-11-29）
@@ -665,9 +667,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（90 份）
+### 其他单件 / 小组（91 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 28、merge 6、inline 4、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 28、merge 6、inline 5、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -718,6 +720,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `harness_hetero_20261208.md` — harness 异构迁移（2026-12-08，feat/harness，基线 main 84a9c96）
 - `hybrid_render_20261208.md` — 斜杠混合渲染（2026-12-08）
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
+- `inline_atom_core_20261209.md` — 行内原子一期 core 路（2026-12-09）
 - `inline_atom_gate_20261209.md` — 行内原子旧版本降级止损门实测（任务 30，2026-12-09）
 - `inline_atom_gate_rerun_20261209.md` — 行内原子止损门复跑（尾巴5，2026-12-09）
 - `inline_atom_gate_web_rerun_20261209.md` — 行内原子止损门 Web 补跑回填（2026-12-09）

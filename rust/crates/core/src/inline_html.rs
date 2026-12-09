@@ -200,6 +200,34 @@ fn write_node(node: &Node, out: &mut String) {
         }
         return;
     }
+    // 行内原子 HTML 保真面（inline_atom 口径）：span
+    // inline-block 面 + data 属性标型/变体，内文递归
+    // 行内 HTML；未知 typed 节点仍走下方压平显字。
+    if crate::inline_atom::is_inline_atom(node) {
+        let ty = node.block_type().unwrap_or("quote");
+        if ty == "callout" {
+            let variant =
+                crate::inline_atom::atom_callout_variant(node);
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-callout \
+                 mn-atom-callout-{variant}\" \
+                 data-moment-atom=\"callout\" \
+                 data-callout-type=\"{variant}\">"
+            ));
+        } else {
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-quote\" \
+                 data-moment-atom=\"quote\">",
+            );
+        }
+        if let Some(kids) = &node.children {
+            for k in kids {
+                write_node(k, out);
+            }
+        }
+        out.push_str("</span>");
+        return;
+    }
     if let Some(text) = &node.text {
         let marks = marks_of(node);
         let mut open = String::new();

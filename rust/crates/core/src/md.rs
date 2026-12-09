@@ -942,6 +942,18 @@ pub enum InlineSeg {
         ref_id: String,
         number: usize,
     },
+    /// 行内原子（引用/callout 一期，core::inline_atom）：
+    /// MD 扩展语法 `[[moment-quote:…]]` /
+    /// `[[moment-callout:<variant>:…]]` 的解析形。kind
+    /// 为 "quote"/"callout"，callout_type 仅 callout
+    /// 在位（已白名单归一），children 为内文行内段。
+    /// 序列化形 `{"Atom":{kind,callout_type,children}}`
+    /// （serde 外部标签同族），双端预览据此出原子面。
+    Atom {
+        kind: String,
+        callout_type: Option<String>,
+        children: Vec<InlineSeg>,
+    },
     /// 数学公式（$…$ / $$…$$）：预览层经 core::mathml 渲染
     /// MathML；渲染硬错误时回退红色原码（.math-source）。
     Math {
@@ -1444,6 +1456,9 @@ fn remap_seg_ranges(
             InlineSeg::Link { children, .. } => {
                 remap_seg_ranges(children, line_map)
             }
+            InlineSeg::Atom { children, .. } => {
+                remap_seg_ranges(children, line_map)
+            }
             _ => {}
         }
     }
@@ -1651,6 +1666,9 @@ fn segs_plain_text(segs: &[InlineSeg]) -> String {
             InlineSeg::Math { tex, .. } => s.push_str(tex),
             InlineSeg::Wiki { label, target } => {
                 s.push_str(if label.is_empty() { target } else { label })
+            }
+            InlineSeg::Atom { children, .. } => {
+                s.push_str(&segs_plain_text(children))
             }
             InlineSeg::FootRef { .. } | InlineSeg::Break => {}
         }
@@ -1919,6 +1937,33 @@ fn parse_inline_chars_raw(
             }
         }
         if c == '[' {
+            // 行内原子扩展语法 [[moment-quote:…]] /
+            // [[moment-callout:variant:…]]（先于 wiki：
+            // 前缀 moment- 为保留族，见 inline_atom）。
+            // 内文递归行内解析（标记/链接/公式同面）；
+            // 内文再现原子形会成嵌套段——模型校验报账
+            // （原子不嵌原子），读面不拒、不吞字。
+            if i + 1 < n && chars[i + 1] == '[' {
+                if let Some((kind, variant, inner, end)) =
+                    crate::inline_atom::scan_atom_md_at(chars, i)
+                {
+                    flush(&mut buf, &mut out);
+                    let inner_chars: Vec<char> =
+                        inner.chars().collect();
+                    let children = parse_inline_chars(
+                        &inner_chars,
+                        base + i,
+                        ctx,
+                    );
+                    out.push(InlineSeg::Atom {
+                        kind: kind.to_string(),
+                        callout_type: variant.map(str::to_string),
+                        children,
+                    });
+                    i += end;
+                    continue;
+                }
+            }
             // wiki 链接 [[目标|标签]]
             if i + 1 < n && chars[i + 1] == '[' {
                 if let Some((target, label, end)) = parse_wiki_at(chars, i) {
@@ -3891,6 +3936,11 @@ mod md_render_tests {
                     format!("Fn({id},{ref_id},{number})")
                 }
                 InlineSeg::Math { tex, display, .. } => format!("M({tex},{display})"),
+                InlineSeg::Atom { kind, callout_type, children } => format!(
+                    "Atom({kind},{})[{}]",
+                    callout_type.as_deref().unwrap_or("-"),
+                    seg_dump(children)
+                ),
                 InlineSeg::Break => "BR".to_string(),
             })
             .collect::<Vec<_>>()

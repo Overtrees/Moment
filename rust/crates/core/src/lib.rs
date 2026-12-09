@@ -12,6 +12,7 @@ pub mod export_md;
 pub mod export_text;
 pub mod fmt;
 pub mod hash;
+pub mod inline_atom;
 pub mod inline_editor;
 pub mod inline_html;
 pub mod mathml;
@@ -44,6 +45,13 @@ pub use merge::{
 pub use migrate::{
     dry_run_value, manifest_parse_lenient, merge_quarantine, normalize_manifest_value,
     normalize_stock_value, normalize_value, MigrationStats, StockNormalization,
+};
+pub use inline_atom::{
+    atom_callout_variant, atom_to_md, is_inline_atom, is_inline_atom_type,
+    make_callout_atom, make_quote_atom, md_line_to_children,
+    normalize_callout_variant, paragraph_summary_source,
+    paragraph_tag_source, scan_atom_md_at, validate_inline_atoms,
+    CALLOUT_VARIANTS, INLINE_ATOM_TYPES,
 };
 pub use inline_editor::{
     editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,

@@ -5668,6 +5668,42 @@ if fail:
     print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §95 块混搭种子篇：demo_mix 同构块集 + 存量一次性追加/负对照测 + seedMixAppended 标记随库")
 PYEOF96
+# --- 97) 行内原子一期 core（引用+callout）：模型
+# 白名单/MD 扩展语法往返/HTML 保真面/摘要标签下钻
+# 单源在 core::inline_atom，行为锁 tests/
+# inline_atom_core.rs + inline_atom 单测。负对照：
+# 代码/标题/表格不入白名单由行为测锁。
+echo "§97 行内原子一期 core（feat/inline-atom-core）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path.cwd()
+def rd(p):
+    return (root / p).read_text(encoding="utf-8")
+fail = []
+checks = [
+    ("rust/crates/core/src/inline_atom.rs",
+     ("INLINE_ATOM_TYPES", "moment-quote", "moment-callout",
+      "paragraph_summary_source", "paragraph_tag_source",
+      "validate_inline_atoms", "md_line_to_children")),
+    ("rust/crates/core/src/md.rs", ("InlineSeg::Atom", "scan_atom_md_at")),
+    ("rust/crates/core/src/export_md.rs", ("atom_to_md",)),
+    ("rust/crates/core/src/inline_html.rs",
+     ("mn-atom-inline", "data-moment-atom", "data-callout-type")),
+    ("rust/crates/core/tests/inline_atom_core.rs",
+     ("md_roundtrip_children_semantics_and_idempotent",
+      "html_export_atom_face_and_unknown_flattens")),
+    ("rust/crates/ffi/src/lib.rs",
+     ("inline_atom_md_line_children_json", "paragraph_sources_json")),
+]
+for path, needles in checks:
+    src = rd(path)
+    for n in needles:
+        if n not in src:
+            fail.append(f"{path} 缺 {n}")
+if fail:
+    print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §95 行内原子一期 core：白名单/扩展语法/HTML保真/下钻取材/FFI 双函在位")
+PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then

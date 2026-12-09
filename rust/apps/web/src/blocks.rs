@@ -1669,6 +1669,27 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 InlineSeg::Math { tex, display, .. } => rsx! {
                     MathSpan { key: "m{i}", tex: tex.clone(), display: *display }
                 },
+                // 行内原子预览面（core InlineSeg::Atom）：类名
+                // 与 HTML 导出保真面同源（mn-atom-inline…），
+                // 呈现细化/子编辑归 Web 原子路，本臂只保
+                // 内容在位与编译完整。
+                InlineSeg::Atom { kind, callout_type, children } => {
+                    let cls = match callout_type {
+                        Some(v) => format!(
+                            "mn-atom-inline mn-atom-callout mn-atom-callout-{v}"
+                        ),
+                        None => "mn-atom-inline mn-atom-quote".to_string(),
+                    };
+                    let kind = kind.clone();
+                    rsx! {
+                        span {
+                            key: "a{i}",
+                            class: "{cls}",
+                            "data-moment-atom": "{kind}",
+                            InlineSegs { segs: children.clone() }
+                        }
+                    }
+                },
                 InlineSeg::Break => rsx! { br { key: "r{i}" } },
             }
         }
