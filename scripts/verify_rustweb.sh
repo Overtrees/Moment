@@ -202,7 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4504618
+WASM_BUDGET=4510179
+# 2026-12-09 任务36 附件真流式续更：实测 4,507,179 B，
+# 增量归因 blobio 流式读单点（stream reader/双流复核/
+# BlobSink/头部探读）+ core 增量指纹/base64/zip 分块
+# 口入链，整读面删除部分抵扣；预算取实测 +3,000 B。
 # 2026-12-09 标题光标锚批续更：实测 4,501,618 B，
 # 增量归因桥 JS caretAnchorAfterSkel 锚点单点（骨架后
 # 文本节点锚，根治插入标题光标绘行末首字跳回）；
@@ -1482,8 +1486,10 @@ ITCWRAP=$(grep '^\.editor-body \.img-text-card \.itc-img-wrap {' "$EDC")
 echo "$ITCWRAP" | grep -q '{ width: 100%;' || bad ".itc-img-wrap 缺 width: 100%"
 echo "$ITCWRAP" | grep -q 'max-height: 468px;' || bad ".itc-img-wrap 高钳应为 468px（与 img 侧同值）"
 grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover;' || bad ".itc-img-wrap img 几何四件漂移（width:100%/height:auto/max-height:468px/object-fit:cover）"
-[ "$(grep -c 'blob_url_typed(&bytes, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
-grep -q 'crate::imgsize::is_svg(&bytes)' "$BLKC" || bad "blocks.rs BlobMedia 未以 imgsize::is_svg 分流 SVG"
+# 任务36 改判：Blob 本体直呈、SVG 嗅探只读头部切片
+# （is_svg(&head)），typed 包装引用不拷贝。
+[ "$(grep -c 'blob_url_typed(&blob, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
+grep -q 'crate::imgsize::is_svg(&head)' "$BLKC" || bad "blocks.rs BlobMedia 未以 imgsize::is_svg 分流 SVG"
 grep -q 'pub fn is_svg' "$ISZ" || bad "imgsize.rs 缺 is_svg 嗅探单点"
 [ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡 width:100% 显式、图区 468 钳双处同值、cover 四件在位、BlobMedia SVG typed 单点"
 
@@ -1610,7 +1616,7 @@ else:
     if "use_signal(|| cached_media(" not in seg:
         bad("media 信号未以缓存同步种子初值")
     p = seg.find("cached_media(&fid, g)")
-    f = seg.find("persist::get_attachment(&fid).await")
+    f = seg.find("persist::get_attachment_blob(&fid).await")
     if p < 0:
         bad("effect 内缓存探查缺失")
     elif f < 0 or f < p:
@@ -1843,7 +1849,7 @@ else:
     if "use_reactive((&file_id,)" not in seg:
         bad("effect 未 fid 反应式（换封面留陈旧图）")
     p = seg.find("cached_media(&fid, g)")
-    f = seg.find("get_attachment(&fid).await")
+    f = seg.find("get_attachment_blob(&fid).await")
     if p < 0:
         bad("effect 内共享缓存探查缺失")
     elif f < 0 or f < p:
@@ -3628,9 +3634,9 @@ for name, text in srcs.items():
         bad("B-8 附件克隆收集残留在 %s" % name)
 # B-8：save_all 全链签名按引用取图（persist 门面 + sqlite
 # 臂 + idb 两函数），旧切片签名零残留。
-if persist.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+if persist.count("attachments: &std::collections::BTreeMap<String, web_sys::Blob>") != 2:
     bad("persist save_all 双签名未按引用取图")
-if idb.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+if idb.count("attachments: &std::collections::BTreeMap<String, web_sys::Blob>") != 2:
     bad("idb save_all/replace_attachments 未按引用取图")
 for name, text in srcs.items():
     if "attachments: &[(String, Vec<u8>)]" in text:
@@ -3725,7 +3731,7 @@ _fns = [(m.start(), m.group(1)) for m in _re2.finditer(r"\bfn\s+([a-z_0-9]+)\s*\
 _hits = _c.Counter([n for p, n in _fns if p < m.start()][-1]
                    for m in _re2.finditer(r"if writes_blocked\(\)", persist))
 _REG_WB = _c.Counter({"save_memo_delta": 2, "save_all": 2, "save_manifest": 2,
-                      "save_backup_full": 1, "put_attachment": 1,
+                      "save_backup_full": 1, "put_attachment_blob": 1,
                       "delete_attachments": 1, "save_with_mirror": 1})
 if _hits != _REG_WB:
     bad("persist writes_blocked 闸命中集 %s != 登记集 %s" % (dict(_hits), dict(_REG_WB)))

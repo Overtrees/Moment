@@ -235,6 +235,13 @@ ok('④ 导出 zip 存量附件条目字节全等（双读喂入）',
   !!legacyEntryZip && legacyEntryZip.equals(legacyBytes),
   legacyEntryZip ? `len=${legacyEntryZip.length}` : 'missing');
 
+// Diag 决策面：Chromium 有 Blob.stream，slice 回落
+// 决策行（blob stream unavailable, slice-chunk read
+// fallback）不得出现——出现即流式读面已降级。
+const diagText = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+ok('⑥ Diag 无 stream 回落决策行（真流式读面在位）',
+  !diagText.includes('slice-chunk read fallback'));
+
 await browser.close();
 L(`probe_attach_stream: ${checker.total - checker.fails}/${checker.total} pass`);
 L(checker.fails === 0 ? 'ALL PASS' : `${checker.fails} FAIL`);
