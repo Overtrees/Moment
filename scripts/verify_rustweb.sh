@@ -5382,6 +5382,52 @@ for path, needles in checks:
 if fail:
     print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §91 旧端保真原子：core 占位往返+解析还原+JS 签名+只读递归+行为测在位")
+
+# --- 92) Web 拾起删除（合流顺延，原91）
+# --- 92) Web 文本/MD 族拾起删除 + 拾起单因子等比锁
+# （2026-12-09 用户裁定删除两套分工、Web 接入）：拾起
+# 菜单全单元覆盖（卡族编辑+删除、文本/MD/列表仅删除，
+# 项构成 Rust 按 wtype 判）、删除覆盖 bids 全集、右键
+# MD 热区同菜单、列表宿主 data-listbid 身份、拾起
+# scale 单因子取双轴之小者。负对照：CARD_MENU_TYPES
+# 覆盖面门与双轴异因子零残留。
+echo "§92 Web 拾起删除扩围 + 单因子等比（fix_web_pickup_delete_20261209）"
+python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path.cwd()
+drag = (root / "rust/apps/web/src/editor/js/drag.js").read_text(encoding="utf-8")
+canvas = (root / "rust/apps/web/src/editor/js/canvas.js").read_text(encoding="utf-8")
+apply = (root / "rust/apps/web/src/editor/js/apply.js").read_text(encoding="utf-8")
+layers = (root / "rust/apps/web/src/editor/layers.rs").read_text(encoding="utf-8")
+render = (root / "rust/apps/web/src/editor/render.rs").read_text(encoding="utf-8")
+fail = []
+for name, src, needles in (
+    ("drag.js", drag, ("const ls = Math.min(liftScaleFor(surf.w), liftScaleFor(surf.h));",
+                       "op: 'cardMenu', id: bids[0], ids: bids")),
+    ("canvas.js", canvas, ("t.closest('.md-hit')", "ids, wtype, anchor: 'point'")),
+    ("apply.js", apply, ("unit.getAttribute('data-listbid')",)),
+    ("layers.rs", layers, ("let bids = cm_bids.clone();", "d.retain(|n|")),
+    ("render.rs", render, ('"data-listbid": "{list_bid}"',)),
+    ("drag.js", drag, ("mn-menu-fading", "translate 260ms var(--motion-spring)")),
+):
+    for needle in needles:
+        if needle not in src:
+            fail.append(f"{name} 缺 {needle}")
+for name, src in (("drag.js", drag), ("canvas.js", canvas)):
+    if "CARD_MENU_TYPES" in src:
+        fail.append(f"{name} CARD_MENU_TYPES 覆盖面门残留")
+if "const lsx = liftScaleFor(surf.w), lsy = liftScaleFor(surf.h);" in drag:
+    fail.append("drag.js 双轴异因子残留")
+css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
+for needle in ("@keyframes cardMenuIn", "animation: cardMenuIn 280ms var(--motion-spring) both",
+               "0 6px 14px rgba(0, 0, 0, 0.16)", ".card-menu-panel.mn-menu-fading"):
+    if needle not in css:
+        fail.append(f"editor.css 缺 {needle}")
+if "navigator.vibrate([30, 40, 30])" not in layers:
+    fail.append("layers.rs 删除触感缺席")
+if fail:
+    print("§92 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §92 Web 拾起删除扩围：全单元菜单 + bids 全集删除 + 右键 MD + 列表身份 + 单因子等比 + 打磨参数（菜单入场/淡出/回落/触感/投影）、旧门/双轴零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"

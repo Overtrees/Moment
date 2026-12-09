@@ -15,6 +15,13 @@ const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: ts, memos: [
     { id: 'cm-memo', title: '卡片菜单探针', pinned: false, createdAt: ts, updatedAt: ts, doc: [
       para('cm-p1', '首段文字'),
+      para('cm-p2', '待删文本段'),
+      para('cm-mdq', '> 待删引用'),
+      { id: 'cm-todo', type: 'todo', attrs: { checked: false }, children: [{ text: '待删待办' }] },
+      { id: 'cm-list', type: 'bulleted-list', children: [
+        { id: 'cm-li1', type: 'list-item', children: [{ text: '列表甲' }] },
+        { id: 'cm-li2', type: 'list-item', children: [{ text: '列表乙' }] },
+      ] },
       { id: 'cm-itc', type: 'imgTextCard', attrs: { fileId: 'imgA' }, children: [{ text: '图文说明甲' }] },
       { id: 'cm-itc2', type: 'imgTextCard', attrs: { fileId: 'imgA' }, children: [{ text: '图文说明乙' }] },
       { id: 'cm-img', type: 'image', attrs: { fileId: 'imgB' }, children: [] },
@@ -287,6 +294,7 @@ ok('④ 图库入编辑态', (await wrapCls(page, 'cm-gal')).includes('card-edit
 const fcP2 = page.waitForEvent('filechooser', { timeout: 8000 });
 const tile2 = await page.evaluate(() => {
   const imgs = document.querySelectorAll('[data-wrapbid="cm-gal"] .gallery-grid img');
+  imgs[1].scrollIntoView({ block: 'center' });
   const r = imgs[1].getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
@@ -329,6 +337,93 @@ for (const [bid, wantEdit, label] of [
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
 }
+// ⑧-⑪ 文本/MD/待办/列表族拾起删除（2026-12-09 裁定
+// 删除两套分工、Web 接入）：长按拾起仅删除一项、整块删
+// 除落盘；单行文本拾起 scale 单因子等比（旧双轴异因子
+// 纵钳 0.9 横约 0.98 压扁，任务31 同病）。
+const selPt = (sel) => page.evaluate((q) => {
+  const el = document.querySelector(q);
+  if (!el) return null;
+  el.scrollIntoView({ block: 'center' });
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+}, sel);
+const pressSel = async (sel) => {
+  await waitSettled(page);
+  const pt = await selPt(sel);
+  await touch('touchStart', pt.x, pt.y);
+  return pt;
+};
+const tapMenuDelete = async () => {
+  await touch('touchEnd');
+  await page.waitForTimeout(650);
+  const pt = await page.evaluate(() => {
+    const b = document.querySelector('.card-menu-panel .menu-item.danger');
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  if (pt) await page.touchscreen.tap(pt.x, pt.y);
+  await page.waitForTimeout(700);
+};
+await pressSel('[data-bid="cm-p2"]');
+ms = await waitPanel(page);
+ok('⑧ 文本段长按拾起菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
+  ms ? JSON.stringify(ms.items) : 'no panel');
+await page.waitForTimeout(450);
+const liftScale = await page.evaluate(() => {
+  const el = document.querySelector('.mn-lifted');
+  if (!el) return null;
+  const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return { a: m.a, d: m.d };
+});
+const polish = await page.evaluate(() => {
+  const panel = document.querySelector('.card-menu-panel');
+  const lifted = document.querySelector('.mn-lifted');
+  return {
+    anim: panel ? getComputedStyle(panel).animationName : '',
+    shadow: lifted ? getComputedStyle(lifted, '::before').boxShadow : '',
+  };
+});
+ok('⑧ 菜单弹簧入场动画在场（cardMenuIn）', polish.anim.includes('cardMenuIn'), polish.anim);
+ok('⑧ 升起投影 black .16 在场', polish.shadow.includes('rgba(0, 0, 0, 0.16)'), polish.shadow);
+ok('⑧ 拾起 scale 单因子等比（a=d≈0.9，不压扁）', !!liftScale
+  && Math.abs(liftScale.a - liftScale.d) <= 0.01 && Math.abs(liftScale.a - 0.9) <= 0.01,
+  liftScale ? `a=${liftScale.a.toFixed(3)} d=${liftScale.d.toFixed(3)}` : 'no lift');
+await tapMenuDelete();
+let docNow = await readDoc(page);
+ok('⑧ 文本段菜单删除落盘（cm-p2 消失、cm-p1 仍在）', !!docNow
+  && !docNow.some((b) => b.id === 'cm-p2') && docNow.some((b) => b.id === 'cm-p1'));
+await pressSel('.md-hit[data-bids="cm-mdq"]');
+ms = await waitPanel(page);
+ok('⑨ MD 引用预览长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
+  ms ? JSON.stringify(ms.items) : 'no panel');
+await tapMenuDelete();
+docNow = await readDoc(page);
+ok('⑨ MD 引用菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-mdq'));
+await pressSel('[data-bid="cm-todo"]');
+ms = await waitPanel(page);
+ok('⑩ 待办长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
+  ms ? JSON.stringify(ms.items) : 'no panel');
+await tapMenuDelete();
+docNow = await readDoc(page);
+ok('⑩ 待办菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-todo'));
+await pressSel('[data-listbid="cm-list"]');
+ms = await waitPanel(page);
+ok('⑪ 列表长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
+  ms ? JSON.stringify(ms.items) : 'no panel');
+await tapMenuDelete();
+docNow = await readDoc(page);
+ok('⑪ 列表整块菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-list'));
+// ⑫ 光标在本块内长按不武装拾起（选词接管，负对照）
+const p1c = await paraPt(page, 'cm-p1');
+await page.touchscreen.tap(p1c.x, p1c.y);
+await page.waitForTimeout(500);
+await pressSel('[data-bid="cm-p1"]');
+await page.waitForTimeout(800);
+ok('⑫ 光标在块内长按不出拾起菜单（选词不回归）', (await menuState(page)) === null);
+await touch('touchEnd');
+await page.waitForTimeout(400);
 await ctx.close();
 
 // ---------- 桌面 ----------
@@ -382,6 +477,30 @@ const docAfterDelD = await readDoc(p2);
 ok('⑦ 右键菜单删除落盘（cm-itc 消失、cm-itc2 仍在）', !!docAfterDelD
   && !docAfterDelD.some((b) => b.id === 'cm-itc') && docAfterDelD.some((b) => b.id === 'cm-itc2'));
 ok('⑦ 删除后菜单关闭', (await menuState(p2)) === null);
+// ⑬ 桌面右键 MD 预览热区 → 仅删除菜单 → 删除落盘
+const mdPt = await p2.evaluate(() => {
+  const el = document.querySelector('.md-hit[data-bids="cm-mdq"]');
+  if (!el) return null;
+  el.scrollIntoView({ block: 'center' });
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+});
+ok('⑬ MD 预览热区在场', !!mdPt);
+if (mdPt) await p2.mouse.click(mdPt.x, mdPt.y, { button: 'right' });
+await p2.waitForTimeout(600);
+const mdMenu = await menuState(p2);
+ok('⑬ 右键 MD 菜单仅删除一项', !!mdMenu && mdMenu.items.length === 1 && mdMenu.items[0].danger,
+  mdMenu ? JSON.stringify(mdMenu.items) : 'no panel');
+const mdDelPt = await p2.evaluate(() => {
+  const b = document.querySelector('.card-menu-panel .menu-item.danger');
+  if (!b) return null;
+  const r = b.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+});
+if (mdDelPt) await p2.mouse.click(mdDelPt.x, mdDelPt.y);
+await p2.waitForTimeout(700);
+const docAfterMdDel = await readDoc(p2);
+ok('⑬ 右键 MD 删除落盘', !!docAfterMdDel && !docAfterMdDel.some((b) => b.id === 'cm-mdq'));
 await ctx2.close();
 
 await browser.close();

@@ -159,6 +159,15 @@ pub(super) fn CardMenuLayer(
         .as_ref()
         .map(|c| c.wtype.clone())
         .unwrap_or_default();
+    let cm_bids = card_menu_state
+        .as_ref()
+        .map(|c| c.bids.clone())
+        .unwrap_or_default();
+    // 删除文本/MD 块时其编辑会话信号须同清（卡族无此面）：
+    // MdEdit/ActiveEdit 指向已删块会让后续提交/落焦寻址
+    // 空块。上下文缺席（非编辑器挂载）时跳过。
+    let md_ctx = try_use_context::<crate::blocks::MdEdit>();
+    let act_ctx = try_use_context::<crate::blocks::ActiveEdit>();
     if let Some((cm_style, cm_has_edit)) = card_menu_view.clone() {
         rsx! {
                 // 卡片浮层菜单（卡片交互专项）：样式与「更多
@@ -233,21 +242,58 @@ pub(super) fn CardMenuLayer(
                             class: "menu-item danger",
                             onclick: {
                                 let b = cm_bid.clone();
+                                let bids = cm_bids.clone();
                                 let persist_d = persist.clone();
                                 move |_| {
+                                    // 整块删除覆盖集（合并列表组
+                                    // 多块、余单块）：顶层块按 id
+                                    // 集一次摘除、落盘一次，历史
+                                    // 由消息循环压栈可撤销。
                                     let mut d = doc.read().clone();
-                                    if let Some(Loc::Top(i)) = find_loc(&d, &b) {
-                                        d.remove(i);
+                                    let before = d.len();
+                                    d.retain(|n| {
+                                        n.id.as_deref()
+                                            .is_none_or(|id| !bids.iter().any(|x| x == id))
+                                    });
+                                    if d.len() != before {
+                                        let removed = before - d.len();
                                         doc.set(d.clone());
                                         persist_d.call(d, title.read().clone(), data);
-                                        diag::log("EDIT", &format!("card menu delete {b}"));
+                                        diag::log(
+                                            "EDIT",
+                                            &format!("card menu delete {b} n={removed}"),
+                                        );
+                                        // 删除触感（任务34 参数表
+                                        // warning 分档）：vibrate
+                                        // 双拍渐进增强，无能力静默
+                                        // （iOS Safari 不假装）。
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "dioxus.send(typeof navigator.vibrate === 'function' ? (navigator.vibrate([30, 40, 30]), 1) : 0);",
+                                            );
+                                            let _ = eval.recv::<i64>().await;
+                                        });
                                     }
                                     card_menu.set(None);
-                                    if sel_block.read().as_deref() == Some(b.as_str()) {
+                                    let in_set = |v: &Option<String>| {
+                                        v.as_deref()
+                                            .is_some_and(|id| bids.iter().any(|x| x == id))
+                                    };
+                                    if in_set(&sel_block.read().clone()) {
                                         sel_block.set(None);
                                     }
-                                    if card_edit.read().as_deref() == Some(b.as_str()) {
+                                    if in_set(&card_edit.read().clone()) {
                                         card_edit.set(None);
+                                    }
+                                    if let Some(mut ctx) = md_ctx {
+                                        if in_set(&ctx.0.read().clone()) {
+                                            ctx.0.set(None);
+                                        }
+                                    }
+                                    if let Some(mut ctx) = act_ctx {
+                                        if in_set(&ctx.0.read().clone()) {
+                                            ctx.0.set(None);
+                                        }
                                     }
                                 }
                             },

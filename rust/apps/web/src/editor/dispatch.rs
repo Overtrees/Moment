@@ -337,13 +337,33 @@ pub(super) fn handle_bridge_msg(
             } else {
                 None
             };
+            // 删除覆盖集：桥报 ids（合并列表组多块），缺席
+            // 回落单 bid（旧桥形状兼容面仅此一处）。
+            let bids: Vec<String> = v
+                .get("ids")
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .filter(|a: &Vec<String>| !a.is_empty())
+                .unwrap_or_else(|| vec![bid.to_string()]);
+            diag::trace(
+                "EDIT",
+                &format!(
+                    "card menu open {bid} anchor={anchor} wtype={} n={}",
+                    wtype,
+                    bids.len()
+                ),
+            );
             card_menu.set(Some(crate::blocks::CardMenuState {
                 bid: bid.to_string(),
+                bids,
                 wtype,
                 anchor_point,
                 rect: (rf(0), rf(1), rf(2), rf(3)),
             }));
-            diag::trace("EDIT", &format!("card menu open {bid} anchor={anchor}"));
         }
         "cardMenuHide" => {
             if card_menu.read().is_some() {

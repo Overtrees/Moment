@@ -94,7 +94,7 @@
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（228 份）
+### fix_* — 修复线（229 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -314,6 +314,7 @@
 - `fix_web_import_render_20261203.md` — Web 导入后首渲停滞——定因与根治（2026-12-03）
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
 - `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
+- `fix_web_pickup_delete_20261209.md` — 任务33：Web 文本/MD 族拾起删除接入 + 拾起单因子等比（2026-12-09）
 - `fix_web_placeholder_aa.md` — 占位符色可读性根治（fix_web_placeholder_aa，2026-12-01）
 - `fix_web_popup_safearea.md` — Web 撤销提示弹窗底部实心栏 — 安全区全面排查 + 根治
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）

@@ -69,13 +69,18 @@ pub struct SelBlock(pub Signal<Option<String>>);
 #[derive(Clone, Copy)]
 pub struct CardEdit(pub Signal<Option<String>>);
 
-/// 卡片浮层菜单状态（卡片交互专项）：长按拾起、桌面右键
-/// 两路同开一个菜单（编辑 + 删除）。anchor_point 为 Some
-/// 时按点锚定位（桌面右键），None 时按卡锚（长按，rect
-/// 为卡片矩形 left/top/width/height）。编辑器根提供。
+/// 拾起浮层菜单状态：长按拾起、桌面右键两路同开一个菜
+/// 单（卡族编辑 + 删除、文本/MD/列表族仅删除，用户
+/// 2026-12-09 裁定删除两套分工、Web 接入文本/MD 拾起
+/// 删除）。anchor_point 为 Some 时按点锚定位（桌面右
+/// 键），None 时按块锚（长按，rect 为块矩形
+/// left/top/width/height）。bids 为删除覆盖的顶层块集
+/// （合并列表组多块、余单块；bid 恒为 bids 首元，编辑
+/// 项与 Diag 用）。编辑器根提供。
 #[derive(Clone, PartialEq)]
 pub struct CardMenuState {
     pub bid: String,
+    pub bids: Vec<String>,
     pub wtype: String,
     pub anchor_point: Option<(f64, f64)>,
     pub rect: (f64, f64, f64, f64),
