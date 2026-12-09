@@ -4414,7 +4414,7 @@ def norm(v):
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 ed = (web / "styles/editor.css").read_text(encoding="utf-8")
 # 编辑面单点仍在位（规格来源不得漂移）
-if ".todo-row { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 4px 8px;" not in ed:
+if ".todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px;" not in ed:
     bad("editor.css .todo-row 规格单点形态变化，导出对表须复核")
 shell = exp.split("const EXPORT_SHELL_CSS", 1)[1].split("const EXPORT_SECTION_CSS", 1)[0]
 rules = dict(re.findall(r"(\.moment-export-shell [^{}]*)\{([^}]*)\}", shell))
@@ -4424,7 +4424,7 @@ def rule(sel_part):
             return norm(b)
     return ""
 row = rule(".note-todo")
-for frag in ("display:flex", "align-items:center", "gap:10px", "min-height:44px", "padding:4px8px"):
+for frag in ("display:flex", "align-items:flex-start", "gap:12px", "min-height:34px", "padding:3px8px3px6px"):
     if frag not in row:
         bad(f"导出 .note-todo 行规则缺 {frag}")
 slot = rule(".note-todo .todo-checkbox")
