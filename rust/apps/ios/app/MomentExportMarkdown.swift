@@ -130,7 +130,7 @@ enum ExportMarkdown {
             return "![\(mdAlt(value: f.name))](\(mdUrl(value: f.dataURL)))"
         }
         if let n = fallbackName, !n.isEmpty {
-            return Lang.tf("export.md_image_named", [("name", n)])
+            return Lang.tf("export.md_image_named", ["name": n])
         }
         return Lang.t("export.md_image_plain")
     }
