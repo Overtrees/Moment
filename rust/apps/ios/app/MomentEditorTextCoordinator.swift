@@ -136,9 +136,10 @@ extension BlockTextView {
                     DiagLog.shared.log(.info,
                         "EDIT md leave \(parent.block.id)")
                 }
-                parent.editor?.editingBlockId = nil
-                // 失焦转预览时点补尾随空段（Web 口径）。
-                parent.editor?.materializeMdTrails()
+                // 失焦转预览同拍交接（清 editing +
+                // 尾随空段物化无动画事务，Web 口径）。
+                parent.editor?.endEditingToPreview(
+                    parent.block.id)
             }
         }
 

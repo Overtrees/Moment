@@ -275,8 +275,7 @@ final class RunCoordinator: NSObject,
                 DiagLog.shared.log(.info,
                     "EDIT md leave \(eid)")
             }
-            ed.editingBlockId = nil
-            ed.materializeMdTrails()
+            ed.endEditingToPreview(eid)
         }
     }
 

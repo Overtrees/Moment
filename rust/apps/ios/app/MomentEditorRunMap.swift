@@ -303,15 +303,26 @@ enum RunFormation {
         case listRun(BlockState)
         case single(BlockState)
 
-        /// 行身份（ForEach 键）：游程以首成员 id
-        /// 为键——成员集变化（拆/并/插）即换键重
-        /// 建行（与结构 op 后的整游程重建同拍）。
+        /// 行身份（ForEach 键）：恒为锚块 id
+        /// （游程首成员/列表宿主/单块自身），不
+        /// 带宿主型别前缀——MD 段编辑会话收口时
+        /// 分型由 run 切 single（宿主 RunRow →
+        /// BlockRow 预览），锚块不变则行身份不
+        /// 变，SwiftUI 在同一身份槽内同拍换宿主，
+        /// 不走插入/移除转场（旧 run-<id> →
+        /// <id> 换键使标题行与新物化尾随行两行
+        /// 同走淡入转场、原处闪两行白条，用户
+        /// 2026-12-09 实报 H3 完成渲染期）。
+        /// 锚块 id 全篇唯一（每块恰属一单元），
+        /// 三型共用一键空间无碰撞；成员集变化
+        /// （拆/并/插）锚块仍在则身份保留、行
+        /// 内成员集更新（与结构 op 同拍）。
         var key: String {
             switch self {
             case .run(let blocks):
-                return "run-" + (blocks.first?.id ?? "")
+                return blocks.first?.id ?? ""
             case .listRun(let host):
-                return "list-" + host.id
+                return host.id
             case .single(let block):
                 return block.id
             }
