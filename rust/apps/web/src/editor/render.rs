@@ -1067,12 +1067,65 @@ fn line_skeleton_prefix(t: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// 标题源区间收集（解析树真值）：编辑涂装按此逐行
+/// 放大标题正文——多行混合段 classify 只给 Rich、
+/// 整段 md-edit-{kind} 类无法定位标题行，此前编辑态
+/// 正文不放大、提交预览才放大（几何跳变）。区间口
+/// 径见 core MdBlock::Heading 源区间注。classify 为
+/// None 的段（纯 setext 等）不进 MD 预览、涂装亦不
+/// 放大（两态同为普通段，零跳变）。
+fn heading_spans(src: &str) -> Vec<(u8, usize, usize, usize, usize)> {
+    if crate::blocks::md_classify(src).is_none() {
+        return Vec::new();
+    }
+    fn walk(
+        blocks: &[moment_core::MdBlock],
+        out: &mut Vec<(u8, usize, usize, usize, usize)>,
+    ) {
+        for b in blocks {
+            match b {
+                moment_core::MdBlock::Heading {
+                    level,
+                    start,
+                    end,
+                    body_start,
+                    body_end,
+                    ..
+                } => out.push((*level, *start, *end, *body_start, *body_end)),
+                moment_core::MdBlock::Quote { blocks }
+                | moment_core::MdBlock::Callout { blocks, .. } => {
+                    walk(blocks, out)
+                }
+                moment_core::MdBlock::List { items, .. } => {
+                    for it in items {
+                        walk(&it.sub, out);
+                    }
+                }
+                moment_core::MdBlock::Footnotes { items } => {
+                    for it in items {
+                        walk(&it.blocks, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(&moment_core::parse_md_document(src), &mut out);
+    out.sort_by_key(|h| h.1);
+    out
+}
+
 /// MD 源码骨架弱化涂装（双态套用批 §2.8④）：编辑态
 /// 初值 HTML 的构造单点——逐行把骨架（标题 #、引用
 /// >、callout [!TYPE] 头、列表/待办标记、代码围栏
 /// 行、分隔线）包 <span class="md-skel">（CSS 以次
 /// 级色弱化、正文为视觉主体），正文经
 /// push_source_body 同路弱化 $ 定界符与表格竖线。
+/// 标题行（解析树源区间定位，含多行混合/引用内/
+/// setext）整行包 .md-heading-line.md-heading-hN：
+/// CSS 按预览字号梯放大正文、骨架零宽隐藏，编辑/
+/// 预览零跳变（整段 kind 类只承单行标题的框几何）。
 /// 涂装只加 span 包裹、正文逐字不变：span 对
 /// innerText 透明，mdText 同步、斜杠令牌切分、
 /// editor_html_to_inlines 读回三路均按纯文本口径，
@@ -1081,46 +1134,108 @@ fn line_skeleton_prefix(t: &str) -> Option<(&str, &str)> {
 /// 活 DOM 逐键重涂会与光标/组字打架，此为与纯文
 /// 本编辑模型相容的登记边界。
 pub(super) fn md_source_painted_html(src: &str) -> String {
+    let spans = heading_spans(src);
     let mut out = String::new();
     let mut in_fence = false;
+    let mut line_start = 0usize;
+    let mut open: Option<(u8, usize, usize, usize, usize)> = None;
     for (idx, line) in src.split('\n').enumerate() {
         if idx > 0 {
             out.push_str("<br>");
         }
+        let line_end = line_start + line.chars().count();
+        // 本行所属标题区间（已开的跨行 setext 或本行新开）
+        let heading = open.or_else(|| {
+            spans
+                .iter()
+                .copied()
+                .find(|h| h.1 >= line_start && h.1 <= line_end && h.2 > line_start)
+        });
+        if open.is_none() {
+            if let Some(h) = heading {
+                out.push_str(&format!(
+                    "<span class=\"md-heading-line md-heading-h{}\">",
+                    h.0.clamp(1, 6)
+                ));
+                open = Some(h);
+            }
+        }
         let t = line.trim_start();
         let indent = &line[..line.len() - t.len()];
         if !indent.is_empty() {
-            out.push_str(&moment_core::escape_text(indent));
+            if heading.is_some() {
+                push_skel_span(&mut out, indent);
+            } else {
+                out.push_str(&moment_core::escape_text(indent));
+            }
         }
         if t.starts_with("```") {
             in_fence = !in_fence;
             push_skel_span(&mut out, t);
-            continue;
-        }
-        if in_fence {
+        } else if in_fence {
             out.push_str(&moment_core::escape_text(t));
-            continue;
+        } else {
+            let tt = t.trim_end();
+            let is_divider = tt.len() >= 3
+                && (tt.chars().all(|c| c == '-')
+                    || tt.chars().all(|c| c == '*')
+                    || tt.chars().all(|c| c == '_'));
+            if is_divider {
+                push_skel_span(&mut out, tt);
+            } else {
+                let mut rest = t;
+                if let Some(r) = callout_head_rest(t) {
+                    let head = &t[..t.len() - r.len()];
+                    push_skel_span(&mut out, head);
+                    rest = r;
+                } else if let Some((head, r)) = line_skeleton_prefix(t) {
+                    let locked = head.starts_with('#') || head.starts_with('>');
+                    push_skel_span_locked(&mut out, head, locked);
+                    rest = r;
+                }
+                // 标题骨架区对账：rest 内 [.., body_start)
+                // 为骨架（引用内 # 前缀/脚注定义头等行首
+                // 前缀未覆盖段），[body_end, ..) 为闭合尾
+                // （ATX 闭合 #/setext 下划线），均包骨架
+                // span 由 CSS 零宽隐藏；正文区照常涂装。
+                match heading {
+                    Some(h) => {
+                        let rest_start = line_end - rest.chars().count();
+                        let mut body = rest;
+                        if rest_start < h.3 {
+                            let cut = h.3 - rest_start;
+                            let head: String =
+                                body.chars().take(cut).collect();
+                            push_skel_span_locked(&mut out, &head, true);
+                            body = &body[head.len()..];
+                        }
+                        let body_start = line_end - body.chars().count();
+                        if body_start >= h.4 {
+                            push_skel_span(&mut out, body);
+                        } else if h.4 < line_end {
+                            let cut = h.4 - body_start;
+                            let text: String =
+                                body.chars().take(cut).collect();
+                            push_source_body(&mut out, &text);
+                            push_skel_span(&mut out, &body[text.len()..]);
+                        } else {
+                            push_source_body(&mut out, body);
+                        }
+                    }
+                    None => push_source_body(&mut out, rest),
+                }
+            }
         }
-        let tt = t.trim_end();
-        if tt.len() >= 3
-            && (tt.chars().all(|c| c == '-')
-                || tt.chars().all(|c| c == '*')
-                || tt.chars().all(|c| c == '_'))
-        {
-            push_skel_span(&mut out, tt);
-            continue;
+        if let Some(h) = open {
+            if line_end >= h.2 {
+                out.push_str("</span>");
+                open = None;
+            }
         }
-        let mut rest = t;
-        if let Some(r) = callout_head_rest(t) {
-            let head = &t[..t.len() - r.len()];
-            push_skel_span(&mut out, head);
-            rest = r;
-        } else if let Some((head, r)) = line_skeleton_prefix(t) {
-            let locked = head.starts_with('#') || head.starts_with('>');
-            push_skel_span_locked(&mut out, head, locked);
-            rest = r;
-        }
-        push_source_body(&mut out, rest);
+        line_start = line_end + 1;
+    }
+    if open.is_some() {
+        out.push_str("</span>");
     }
     out
 }
@@ -1758,4 +1873,50 @@ fn is_math_edit_source(plain: &str) -> bool {
         return true;
     }
     !t[2..].contains("$$")
+}
+
+#[cfg(test)]
+mod heading_paint_tests {
+    use super::md_source_painted_html;
+
+    /// 多行 heading 编辑涂装：标题行包放大 span、正文
+    /// 行不包；骨架 # 入 md-skel（CSS 零宽隐藏）。
+    #[test]
+    fn multiline_heading_line_painted() {
+        let html = md_source_painted_html("# 标题\n正文一行");
+        assert!(
+            html.contains(
+                "<span class=\"md-heading-line md-heading-h1\">"
+            ),
+            "{html}"
+        );
+        assert!(html.contains("标题</span><br>正文一行"), "{html}");
+        // 非首行标题同理，闭合 # 尾入骨架
+        let html = md_source_painted_html("正文\n## 乙题 ##\n尾");
+        assert!(html.contains("md-heading-h2"), "{html}");
+        assert!(html.contains("乙题<span class=\"md-skel\"> ##</span>"), "{html}");
+        // 引用内标题：> 与 # 均骨架、正文放大
+        let html = md_source_painted_html("> # 引题\n> 正文");
+        assert!(html.contains("md-heading-h1"), "{html}");
+        assert!(html.contains("引题</span>"), "{html}");
+        // setext（须有其它 MD 信号过 classify 门）：
+        // 正文行放大、下划线骨架
+        let html = md_source_painted_html("甲题\n===\n**粗**");
+        assert!(html.contains("md-heading-h1"), "{html}");
+        assert!(html.contains("<span class=\"md-skel\">===</span>"), "{html}");
+        // 负对照：围栏/列表项内的 # 不放大；纯 setext
+        // classify None 不放大（不进预览、两态同形）
+        assert!(
+            !md_source_painted_html("```\n# 不是标题\n```")
+                .contains("md-heading-line")
+        );
+        assert!(
+            !md_source_painted_html("- # 不是标题\n- 乙")
+                .contains("md-heading-line")
+        );
+        assert!(
+            !md_source_painted_html("甲题\n===")
+                .contains("md-heading-line")
+        );
+    }
 }

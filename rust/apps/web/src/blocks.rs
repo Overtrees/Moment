@@ -2090,7 +2090,7 @@ fn MdBlockView(block: MdBlock) -> Element {
             },
             None => rsx! { pre { code { "{code}" } } },
         },
-        MdBlock::Heading { level, segs } => rsx! {
+        MdBlock::Heading { level, segs, .. } => rsx! {
             match level {
                 1 => rsx! { h1 { InlineSegs { segs } } },
                 2 => rsx! { h2 { InlineSegs { segs } } },
