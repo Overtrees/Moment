@@ -39,11 +39,16 @@ mdCaretLine 剥零宽锚恢复空项/公式空行回车提交；
   `~/workspace/moment-releases/43486aa868`。
 - verify_live deploy 档：字节核对 files ok=25
   bad=0、index 剥 config 逐字节相等、sw VERSION
-  一致、天气双 key 核值通过；探针整档 31/35，
-  红支 smoke-rustweb-w3 / smoke-rustweb-highlight /
-  probe_md_blur_commit / probe_slash_enter_webkit，
-  单跑定性见下。**整档单跑 35/35 未取得，如实
+  一致、天气双 key 核值通过（LIVE 字节与归档
+  相等）；探针整档 30/35，红支 w3 / highlight /
+  gaps / md_blur_commit / dualwatch 轮换。单跑
+  定性：w3/gaps/dualwatch exit 0 复绿（负载时序
+  红）；md_blur_commit 为零宽锚探针读数口径，
+  修复后 exit 0；highlight 字数断言改判 130 后
+  仍红于刷新后高亮等待超时，对上一生产戳
+  5520d3f954 归档同红，定性存量探针/呈现债、
+  非本批回归。**整档单跑 35/35 未取得，如实
   登记**。
 - CI：上一批 `6cc5869f` run 红于 verify ios static
-  步（第二合流批锁未对齐），本批静态锁对齐后
-  以新 run 为准核。
+  步（第二合流批锁未对齐）；本批静态锁对齐合入
+  后 run `d53dcf81` completed success 真绿。

@@ -46,7 +46,7 @@ const openMemo = async (id) => {
 };
 const editState = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
-  return el ? { bid: el.dataset.bid, text: el.innerText.replace(/ /g, ' ') } : null;
+  return el ? { bid: el.dataset.bid, text: el.innerText.replace(/\u200b/g, '').replace(/ /g, ' ') } : null;
 });
 const hitOf = (bid) => page.evaluate((b) => {
   const h = [...document.querySelectorAll('.editor-body .md-hit')]
