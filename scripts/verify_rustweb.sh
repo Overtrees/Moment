@@ -5041,6 +5041,20 @@ if "__mnInlineSrc" not in slash:
 icons = (web / "src/icons.rs").read_text(encoding="utf-8")
 if '"formula" => "M18 5H8l6 7-6 7h10"' not in icons:
     bad("icons.rs formula 图标缺失")
+# ── 列表换型 vs 拆表（审计 F-04 建议、用户 2026-12-09
+# 裁定按建议处理）：列表项 × 列表命令整表换型早路须
+# 在 MD 双态分流之前（顺序即语义：双态路 lift 拆表
+# 成单项源码段与 iOS 整表换型分叉）；决策 Diag +
+# 行为断言 mod 在位。负对照由 list_convert_tests
+# 顶层/非列表型零改动三例锁。
+_whole = ops.find("convert_list_whole(&mut d, loc, act")
+_bistate = ops.find("if MD_BISTATE_ACTS.contains(&act)")
+if _whole < 0 or _bistate < 0 or _whole > _bistate:
+    bad("列表整表换型早路缺失或不在 MD 双态分流之前（F-04）")
+for t in ("fn convert_list_whole(", "list convert whole {act} {bid} items={items}",
+          "mod list_convert_tests"):
+    if t not in ops:
+        bad(f"列表整表换型件缺失：{t}")
 import json as _json
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     d = _json.loads((web / "lang" / f"{code}.json").read_text(encoding="utf-8"))
