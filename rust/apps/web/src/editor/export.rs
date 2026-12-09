@@ -223,6 +223,56 @@ pub(super) fn begin_export_open(
 /// 链接卡 19）。该 quirk 与「原子卡块不计」的统一
 /// 口径冲突，随改判整段退役、link_card_count_text
 /// 一并删除（grep 零残留）。
+/// PDF 单长页打印 JS 单点（2026-12-09 改判）：
+/// 整篇合成一页不分页切割。写文档后钉 shell
+/// 宽 816px（612pt）+ 边距折入 padding（内容
+/// 宽与旧 16mm+16px 口径逐值一致、底色满幅），
+/// 等图片/字体落定量高，注入字面量 @page 长页
+/// （覆盖共享 CSS 的 size:auto；HTML 文件打印
+/// 形态不动）。页高上限 14000pt（PDF 兼容
+/// 14400 安全值；用户 2026-12-09 改判超限
+/// 策略）：不超限整篇一页 1:1；超限不整体
+/// 缩小，@page 封顶 14000pt 由打印分片在
+/// 块边界分割多页长页——正文直接子块/卡/
+/// 表行 break-inside:avoid 不切块不切卡，
+/// 单块超一页时浏览器被迫在行边界分片（不
+/// 切行），背景/排版逐页连贯。合并分段：
+/// 不超限中和 page-break 整单一份一页；超
+/// 限保留篇间分页（逐篇起页、篇内块边界
+/// 分割）。旧 Safari（<18.2）忽略 @page
+/// size 时回落默认纸分页，为平台限制登记。
+pub(crate) fn print_onepage_js(html_json: &str) -> String {
+    format!(
+        "const w = window.__mnPrintWin; \
+         let wrote = 0; \
+         if (w && !w.closed) {{ \
+           w.document.open(); \
+           w.document.write({html_json}); \
+           w.document.close(); \
+           wrote = 1; \
+           const d = w.document; \
+           const sh = d.querySelector('.moment-export-shell'); \
+           if (sh) {{ sh.style.width = '816px'; sh.style.maxWidth = 'none'; sh.style.margin = '0 auto'; sh.style.padding = '60.5px 76.5px'; }} \
+           const imgs = Array.prototype.slice.call(d.images || []); \
+           const imgP = Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))); \
+           const fontP = (d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve(); \
+           Promise.all([imgP, fontP]).then(() => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)))) \
+             .then(() => setTimeout(() => {{ \
+               if (w.closed) return; \
+               let h = Math.ceil(d.documentElement.scrollHeight) + 8; \
+               const maxH = 18666; \
+               const split = h > maxH; \
+               const pageH = Math.min(h, maxH); \
+               const st = d.createElement('style'); \
+               st.textContent = '@page{{size:612pt ' + Math.ceil(pageH * 0.75) + 'pt;margin:0}}' + (split ? ' .moment-export-shell .editor-body>*,.moment-export-header,.export-section .editor-body>*{{break-inside:avoid}} .moment-export-shell li,.moment-export-shell tr{{break-inside:avoid}} .moment-export-shell p{{orphans:2;widows:2}}' : ' .export-section{{page-break-before:auto !important}}'); \
+               d.head.appendChild(st); \
+               w.focus(); w.print(); \
+             }}, 120)); \
+         }} \
+         dioxus.send(wrote);"
+    )
+}
+
 pub(crate) fn export_char_count(doc: &[Node]) -> usize {
     super::model::char_count(doc)
 }

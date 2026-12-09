@@ -247,6 +247,7 @@
 - `fix_pdf_draw_invalid_bytes_20261204.md` — PDF 自绘字节无效定因根治 — 取数早于 EndPDFContext 的成形序缺陷
 - `fix_pdf_draw_probe_chain_20261204.md` — PDF 自绘阶段一装机证伪定因 — Maker 产出与探针检查之间的断链
 - `fix_pdf_longdoc_settle_20261204.md` — 定因与修复报告：PDF 长文档导出失败（紧急）+ 打印面双断点 (a)(b)（fix_pdf_longdoc_settle）
+- `fix_pdf_onepage_fidelity_20261209.md` — PDF 单长页 + 与 HTML 1:1（2026-12-09）
 - `fix_pdf_probe_diagnosis_20261204.md` — 定因报告：0.9.113 装机 export_probe 五红（56/61）逐项定因 + 打印管线行为总账（fix_pdf_probe_diagnosis）
 - `fix_pdf_side_white_20261204.md` — PDF 导出左右白边定因与根治（fix_pdf_side_white_20261204）
 - `fix_pdf_supplement_visual_20261203.md` — 修复报告：PDF 补录视觉回退续修——主路改增量叠加（fix_pdf_supplement_visual）

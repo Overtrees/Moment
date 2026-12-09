@@ -4397,6 +4397,27 @@ if not fail:
     print("✓ §73 导出打印面内缩跨端收敛：@page 16mm + 打印 shell 横 16px = 总量 61.35 与原生同值 / 旧 padding:0 清零 / 屏面与窄屏面逐字不动")
 sys.exit(1 if fail else 0)
 PYEOF
+# --- 73b) PDF 单长页锁（2026-12-09 改判；同日超限策略再改判：
+# 超限不缩小、块边界分割多页）：整篇一页优先、@page 长页注入单点 ---
+echo "§73b PDF 单长页锁"
+gate python3 - "$WEB" <<'PYEOF'
+import sys, os
+web = sys.argv[1]; fail = False
+def bad(m):
+    global fail; fail = True; print("✗ §73b " + m)
+exp = open(os.path.join(web,"src/editor/export.rs"),encoding="utf-8").read()
+lay = open(os.path.join(web,"src/editor/layers.rs"),encoding="utf-8").read()
+lst = open(os.path.join(web,"src/list.rs"),encoding="utf-8").read()
+if exp.count("fn print_onepage_js") != 1: bad("print_onepage_js 单点缺失/重复")
+if "18666" not in exp or "@page{{size:" not in exp: bad("长页 @page 注入/上限缺失")
+seg = exp.split("fn print_onepage_js",1)[1].split("pub(crate) fn export_char_count",1)[0] if "fn print_onepage_js" in exp else ""
+if "zoom" in seg: bad("超限等比缩小残留（改判块边界分割）")
+if "break-inside:avoid" not in seg or "Math.min(h, maxH)" not in seg: bad("超限封顶分片规则缺失")
+if lay.count("print_onepage_js") != 1 or lst.count("print_onepage_js") != 1: bad("单篇/多选打印消费方未全走单点")
+if "w.print()" in lay or "w.print()" in lst: bad("旧直打残留")
+if not fail: print("✓ §73b PDF 单长页：注入单点+上限18666px+超限块边界分割+双消费方")
+sys.exit(1 if fail else 0)
+PYEOF
 # --- 76) Web 导出待办行对齐锁（fix_web_export_todo_align_20261204；
 # 原生待办几何线留账派生：导出壳对 .note-todo 曾零布局规则（仅
 # accent-color 一条、且作用于 span 无效），导出待办行无规格呈现。

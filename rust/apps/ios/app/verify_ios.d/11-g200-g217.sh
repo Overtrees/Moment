@@ -3097,11 +3097,21 @@ if census @f MomentDiagCoverage.swift '"EXPORT pdf render"' P 'EXPORT pdf supple
 else
   bad "PR234-6 诊断覆盖登记漂移"
 fi
+# PR234-29 超限块边界分割（2026-12-09 用户改判：超 14000pt 不整体
+# 缩小，JS 块分组逐段单页 + PDFKit 合并；等比压缩面零残留）
+if census @f MomentExportPdf.swift 'pageHeightCap: CGFloat = 14000' P \
+   'EXPORT pdf split segments=' P 'PDFDocument(data:' P \
+   'break-inside:avoid' P '等比压缩' =0 'sliceH' =0; then
+  ok "PR234-29 超限块边界分割（上限单点 + 分组记行 + 合并 + 分片守卫）"
+else
+  bad "PR234-29 超限分割机制漂移"
+fi
 echo "[234b] PDF 长文档尺寸落定（fix_pdf_longdoc_settle，2026-12-04：0.9.112 装机实报长篇导出直接失败——Diag 原因行「PDF make create failed: empty content size」定层：didFinish 同步单读 contentSize、长文档首布局未落定恒读 0；改判落定等待（挂窗后轮询至连续两读不变、有界超时、末值续行），量测读落定值与 AGENTS 量测纪律同型；探针补长文档夹具一例（短夹具布局早落定、竞态不显形））"
-# PR234-7 尺寸落定等待机制（等待入口 + 轮询 + 稳定判据 + 拍数上限 + settle 读数入决策记行；
+# PR234-7 尺寸落定等待机制（2026-12-09 超限分割改判：落定出口
+# render→settled 分流；等待入口 + 轮询 + 稳定判据 + 拍数上限 + settle 读数入决策记行；
 # contentSize 读取收敛轮询单点、didFinish 直读形态清零）
 if census @f MomentExportPdf.swift 'beginSettle' P 'settlePoll' P 'settleMaxTicks' P 'settleStable' P \
-   'render(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =1 'didFinish' '>=1'; then
+   'settled(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =1 'didFinish' '>=1'; then
   ok "PR234-7 尺寸落定等待（轮询单点 + 稳定判据 + 有界上限 + settle 读数）"
 else
   bad "PR234-7 尺寸落定等待缺件"
@@ -3176,9 +3186,10 @@ if census @f MomentBridgeExportProbeFixture.swift 'bgShortVariants' P 'func make
 else
   bad "PR234-14 背景矩阵检测路缺件"
 fi
-# PR234-15 纸面收敛与合并尾部绘画者（页数收敛有界迭代 + rawpages 记行 + 合并包装层打印面规则 +
+# PR234-15 纸面收敛与合并尾部绘画者（2026-12-09 超限分割改判：
+# 收敛放大封顶上限；页数收敛有界迭代 + rawpages 记行 + 合并包装层打印面规则 +
 # --merged-tail 单点）
-if census @f MomentExportPdf.swift 'pageH \*= CGFloat(n)' P 'rawpages=' P @f MomentExportHtml.swift \
+if census @f MomentExportPdf.swift 'pageH = min(pageH \* CGFloat(n),' P 'rawpages=' P @f MomentExportHtml.swift \
    'moment-export-merged' P '--merged-tail' P '.moment-export-merged{' P; then
   ok "PR234-15 纸面收敛与合并尾部绘画者（收敛迭代 + merged-tail）"
 else
