@@ -327,10 +327,6 @@
       // 下方选区/编辑处理，不再另发 slashClose。
       if (e.key === 'Escape') { return; }
     }
-    // 选区浮条 Esc 关闭（双态套用批入口②）：只关浮
-    // 条、不动选区（负对照口径：关条后原生选区端点
-    // 逐字不变，探针锁此面）。
-    if (e.key === 'Escape' && mdBarShown) { closeMdBar(); return; }
     // 原生跨段选区守卫（S3）：原生选区跨段在场时编辑键直
     // 读原生端点走 replaceRange（nativeEditSpan），置于其
     // 余编辑分支之前判定。
@@ -761,8 +757,7 @@
       // AL-5 改判（用户 2026-12-07）：焦点转移即提交。
       // 桥侧判定面：relatedTarget 明确落不同 bid / 他块
       // md-hit / 离开编辑面（null、标题 input 等）→ 提
-      // 交原 mdsrc 块；同块内移动、斜杠面板/工具栏
-      // （.md-apply-bar）交互不提交；落游程宿主
+      // 交原 mdsrc 块；同块内移动、斜杠面板交互不提交；落游程宿主
       // （relatedTarget 无 bid 的 contenteditable）时桥
       // 判不出目标段， defer 给 Rust focusBlock 臂按新
       // 焦点 bid 兜底（面板开着时该臂有守卫，见
@@ -775,14 +770,14 @@
         dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
         if (el.dataset.btype === 'mdsrc' && !mdCommitting.has(el.dataset.bid)) {
           const rt = e.relatedTarget;
-          const inPanel = rt && rt.closest && rt.closest('#slash-panel, .md-apply-bar, [role="toolbar"]');
+          const inPanel = rt && rt.closest && rt.closest('#slash-panel');
           const rtBidEl = rt && rt.closest ? rt.closest('[data-bid]') : null;
           const rtHit = rt && rt.closest ? rt.closest('.md-hit') : null;
           const rtHitBids = rtHit ? (rtHit.dataset.bids || '').split(',') : [];
           const panelOpenForEl = !!document.getElementById('slash-panel')
             && slashFollowBid === el.dataset.bid;
           let verdict = null;
-          if (inPanel) verdict = 'keep-panel-toolbar';
+          if (inPanel) verdict = 'keep-panel';
           else if (rtBidEl && rtBidEl.dataset.bid === el.dataset.bid) verdict = 'keep-same-block';
           else if (rtHitBids.includes(el.dataset.bid)) verdict = 'keep-same-block';
           // 落他块 md-hit：不先行提交——点击进入单点
@@ -796,7 +791,7 @@
           else if (rt.closest && rt.closest('[contenteditable]')) verdict = 'defer-host';
           else verdict = 'commit-leave';
           const verdictWhy = {
-            'keep-panel-toolbar': '焦点进斜杠面板/工具栏、不提交',
+            'keep-panel': '焦点进斜杠面板、不提交',
             'keep-same-block': '同块内移动、不提交',
             'keep-panel-transient': '面板开着的瞬时失焦、不提交',
             'keep-slot-transfer': '焦点落他块渲染热区、单槽移交由点击进入完成、不先行提交',

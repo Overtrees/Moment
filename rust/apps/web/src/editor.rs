@@ -81,10 +81,10 @@ pub(crate) use model::warm_open_pure_paths;
 use ops::{
     apply_smart_prefix, apply_sync_map, attach_file, handle_media_files, hist_push,
     op_convert, op_insert_media_placeholder, op_merge, op_merge_forward, op_move_block, op_paste_card,
-    op_md_apply_span, op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
+    op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
 };
 pub(crate) use ops::recover_pending_input;
-use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, sync_arm_md_focus_sel, md_seed_sel_len, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
+use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, sync_arm_md_focus_sel, md_seed_sel_len, text_runs, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
     doc_to_html, download_text, export_char_count, memo_to_markdown,
@@ -246,7 +246,7 @@ pub fn Editor(
     let state_owner = use_hook(|| memo_id.clone()).clone();
     let typed = hooks::use_typed(doc, title, initial_doc_json.clone(), initial_title.clone());
 
-    let PanelFx { panel, focus_req, card_caret, slash_click, link_for, link_click, link_pos, media_req, md_bar } = hooks::use_panel_fx(doc, is_new);
+    let PanelFx { panel, focus_req, card_caret, slash_click, link_for, link_click, link_pos, media_req } = hooks::use_panel_fx(doc, is_new);
 
     let ExportSignals { mut show_export, export_closing, export_gen, export_anim, mut export_to_menu, ed_scroll } = hooks::use_export_signals();
 
@@ -326,7 +326,7 @@ pub fn Editor(
 
     let TitleSession { title_commit, title_session } = hooks::use_title_session(persist.clone(), doc, title, data, ed_scroll, title_editing);
 
-    hooks::use_bridge_loop(memo_id.clone(), doc, title, data, panel, link_for, link_pos, focus_req, dom_set, md_edit, active_edit, sel_block, manifest, hist, hist_idx, hist_clock, epoch, focus_hint, ed_scroll, card_caret, card_menu, card_edit, media_req, md_bar, persist.clone(), layout_sig);
+    hooks::use_bridge_loop(memo_id.clone(), doc, title, data, panel, link_for, link_pos, focus_req, dom_set, md_edit, active_edit, sel_block, manifest, hist, hist_idx, hist_clock, epoch, focus_hint, ed_scroll, card_caret, card_menu, card_edit, media_req, persist.clone(), layout_sig);
 
     hooks::use_trail_materialize(doc, active_edit, md_edit);
 
@@ -528,7 +528,6 @@ pub fn Editor(
 
     let doc_snapshot = doc.read().clone();
     let panel_state = panel.read().clone();
-    let md_bar_state = md_bar.read().clone();
 
     let bg_state = bg.read().clone();
     let words = char_count(&doc_snapshot);
@@ -981,9 +980,6 @@ pub fn Editor(
                 SlashPanel { bid, filter, anchor_x: ax, anchor_top: atop, anchor_bottom: abottom, panel, slash_click, link_for, link_pos, link_click }
             } else if let Some(bid) = link_state {
                 SlashPanel { bid, filter: String::new(), anchor_x: link_x, anchor_top: link_top, anchor_bottom: link_bottom, panel, slash_click, link_for, link_pos, link_click }
-            }
-            if let Some((bar_x, bar_top, bar_bottom)) = md_bar_state {
-                MdApplyBar { anchor_x: bar_x, anchor_top: bar_top, anchor_bottom: bar_bottom, md_bar }
             }
         }
     }
