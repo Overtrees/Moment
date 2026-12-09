@@ -636,7 +636,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentEditorInlineHighlight.swift" "$HERE/MomentEditorInlineHighlight.swift" \
+  -primary-file "$HERE/MomentEditorInlineHighlight.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
