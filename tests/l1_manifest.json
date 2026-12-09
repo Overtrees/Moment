@@ -110,7 +110,8 @@
    "smoke-rustweb-visual",
    "smoke-rustweb-wiki",
    "probe_mdchain_insert",
-   "probe_slash_ui_styles"
+   "probe_slash_ui_styles",
+   "probe_heading_caret"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1323,6 +1324,16 @@
   {
    "name": "probe_slash_ui_styles",
    "file": "tests/probe_slash_ui_styles.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_heading_caret",
+   "file": "tests/probe_heading_caret.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": false,
