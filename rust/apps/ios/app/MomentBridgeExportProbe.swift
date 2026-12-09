@@ -100,6 +100,19 @@ enum BridgeExportProbe {
                && html.contains("lkc-source"))
         ck("html_music_card",
            html.contains("note-music-card"))
+        // 未解析音乐骨架（2026-12-09 裁定）：骨
+        // 架三行在正文面、未解析 URL 不作标题文
+        // 本（负对照经 bodyMarkup 收口、样式表
+        // 类名不混判）；已解析歌名卡同篇不回退。
+        let body = bodyMarkup(html)
+        ck("html_music_skeleton",
+           body.contains("link-card-skeleton-cover")
+               && body.contains("width:75%")
+               && body.contains("width:50%")
+               && body.contains("width:35%")
+               && !body.contains(
+                   ">https://163cn.tv/7ceoWN8<")
+               && body.contains("歌名"))
         ck("html_attachment_card",
            html.contains("attachment-card")
                && html.contains("download="))

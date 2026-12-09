@@ -678,8 +678,14 @@ pub(crate) async fn collect_export_files(
 /// margin 已随应用内现行口径（styles/editor.css
 /// 2026-11-28 改判 8px 0、36px 缩进退役）对齐为
 /// 8px 0——audit_full_20261129 F-3，导出物不再与
-/// 应用内呈现分叉）。
-const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--border-color:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--fill-subtle:Canvas;--color-accent:LinkText;--md-face-bg:Canvas;--md-face-code-bg:Canvas;--md-face-nested-bg:Canvas;--md-face-math-bg:Canvas;--md-face-border:GrayText;--md-face-radius:18px;--md-face-inline-radius:8px;--md-face-chip-radius:999px;--md-face-highlight-bg:rgba(255,204,0,.30);--md-face-tag-bg:Canvas;--glass-label-accent:LinkText;--md-heading-h1:26px;--md-heading-h2:21px;--md-heading-h3:18px;--md-text-muted:GrayText;--md-checkbox-border:#73737a;--md-checkbox-checked:#0066cc;--md-checkbox-check:#ffffff;--font-family-base:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-family-mono:ui-monospace,Menlo,Consolas,monospace;--font-11:11px;--font-12:12px;--font-13:13px;--font-14:14px;--font-24:24px;--font-weight-normal:400;--font-weight-bold:700;--radius-10:10px;--radius-12:12px;--radius-14:14px;--radius-18:18px;--radius-22:22px;--radius-999:999px;--radius-circle:50%}
+/// 应用内呈现分叉）。未解析音乐骨架（2026-12-09
+/// 裁定）：.note-link-card 卡面 + .link-card-
+/// skeleton* 几何与编辑页 styles/editor.css 骨
+/// 架同值（封面 2.4/1+接缝线、体垫 10/14/12、
+/// 三行高 12/距 8/圆角 6），静态文档无脉冲；
+/// lkc-* span 块级化与 iOS 导出样式同构（此前
+/// 兜底面缺失、span 内联塌陷）。
+const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--border-color:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--fill-subtle:Canvas;--color-accent:LinkText;--md-face-bg:Canvas;--md-face-code-bg:Canvas;--md-face-nested-bg:Canvas;--md-face-math-bg:Canvas;--md-face-border:GrayText;--md-face-radius:18px;--md-face-inline-radius:8px;--md-face-chip-radius:999px;--md-face-highlight-bg:rgba(255,204,0,.30);--md-face-tag-bg:Canvas;--glass-label-accent:LinkText;--md-heading-h1:26px;--md-heading-h2:21px;--md-heading-h3:18px;--md-text-muted:GrayText;--md-checkbox-border:#73737a;--md-checkbox-checked:#0066cc;--md-checkbox-check:#ffffff;--font-family-base:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-family-mono:ui-monospace,Menlo,Consolas,monospace;--font-11:11px;--font-12:12px;--font-13:13px;--font-14:14px;--font-24:24px;--font-weight-normal:400;--font-weight-bold:700;--radius-10:10px;--radius-12:12px;--radius-14:14px;--radius-18:18px;--radius-22:22px;--radius-32:32px;--radius-6:6px;--radius-999:999px;--radius-circle:50%}
 @media(prefers-color-scheme:dark){:root{--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--border-color:GrayText;--fill-subtle:Canvas;--md-face-highlight-bg:rgba(255,204,0,.35);--md-checkbox-border:#b5b5bb;--md-checkbox-checked:#0a84ff}}
 *{box-sizing:border-box}html{background:var(--primary-bg);color:var(--text-main);font:16px/1.75 var(--font-family-base)}body{margin:0;background:var(--primary-bg);color:var(--text-main);overflow-wrap:anywhere}.editor-body{min-height:0}.editor-body p{margin:0 0 .5em}.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4{line-height:1.28;margin:1.1em 0 .35em}.editor-body h1{font-size:var(--md-heading-h1)}.editor-body h2{font-size:var(--md-heading-h2)}.editor-body h3{font-size:var(--md-heading-h3)}.editor-body blockquote{position:relative;width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px 12px 34px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-bg);font-size:15px}.editor-body blockquote::before{content:'\201C';position:absolute;left:13px;top:9px;color:var(--glass-label-accent);font-size:20px;font-weight:var(--font-weight-bold);line-height:1}.editor-body pre{position:relative;width:fit-content;max-width:100%;overflow:auto;padding:12px 14px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-code-bg)}.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body code{font-family:var(--font-family-mono);font-size:.88em;background:var(--fill-subtle);padding:.12em .4em;border-radius:var(--md-face-inline-radius)}.editor-body pre code{background:transparent;padding:0}.editor-body .callout{width:fit-content;max-width:100%;border-radius:var(--md-face-radius);padding:12px 14px;margin:.65em 0}.editor-body .callout-icon{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);border:.5px solid var(--md-face-border)}.editor-body table{display:block;width:max-content;max-width:100%;overflow-x:auto;border-collapse:separate;border-spacing:0;margin:.8em 0;border-radius:var(--md-face-radius);background:var(--md-face-bg);border:.5px solid var(--md-face-border)}.editor-body th{text-align:left;padding:9px 12px;font-size:13px;background:var(--fill-subtle)}.editor-body td{padding:9px 12px}.editor-body .math-block{width:fit-content;max-width:100%;margin:.75em auto;padding:12px 14px;text-align:center;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .moment-highlight{padding:1px 3px;border-radius:6px;background:var(--md-face-highlight-bg)}.editor-body .mn-tag-text{color:var(--glass-label-accent);background:var(--md-face-tag-bg);border-radius:var(--md-face-chip-radius);padding:1px 7px}.editor-body .img-text-card,.editor-body .img-text-row,.editor-body .link-card-block,.editor-body .link-card-err,.editor-body .attachment-file{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .itc-img-wrap img,.editor-body .lkc-cover img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover}.editor-body .itc-text{padding:12px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .img-text-row{display:flex;min-height:181px;max-height:196px}.editor-body .itr-img{flex:0 0 50%;overflow:hidden}.editor-body .itr-img img{width:100%;height:100%;object-fit:cover}.editor-body .itr-text{flex:1;overflow:hidden;padding:10px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .atomic[data-type="gallery"]{margin:8px 0}.editor-body .atomic[data-type="image"]{margin:8px 0}.editor-body .atomic.attachment img{max-width:100%;border-radius:var(--radius-22)}.editor-body .attachment-file{display:flex;align-items:center;gap:10px;padding:16px 20px}.editor-body .att-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .lkc-cover{width:100%;aspect-ratio:2.4/1;overflow:hidden}.editor-body .lkc-body{padding:10px 14px 12px}.editor-body .lkc-title{font-size:var(--font-14);font-weight:var(--font-weight-bold);line-height:1.4}.editor-body .lkc-subtitle,.editor-body .lkc-source{font-size:var(--font-12);color:var(--text-secondary)}.editor-body .todo-checkbox{accent-color:var(--color-accent)}img{max-width:100%}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"#;
 
@@ -1004,6 +1010,31 @@ fn export_img_html(
 
 /// 链接/音乐卡（原版 renderLinkCard 口径）。
 fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
+    // 未解析音乐卡（用户 2026-12-09 裁定）：编
+    // 辑页呈 loading 骨架、模型导出此前以 URL
+    // 充标题出 URL 卡——判定与模板走 core 单
+    // 源（music_card_export_is_skeleton /
+    // export_music_skeleton_html），与 iOS 导出
+    // 同构；已解析卡不入本支、不回退。快照路
+    // 本就克隆编辑页骨架 DOM、本支补模型渲染
+    // 路（兜底/列表多选）与之对齐。
+    if is_music
+        && moment_core::music_card_export_is_skeleton(
+            node.status.as_deref().unwrap_or(""),
+            node.meta
+                .as_ref()
+                .and_then(|m| m.get("title"))
+                .and_then(|v| v.as_str())
+                .unwrap_or(""),
+            node.url.as_deref().unwrap_or(""),
+            crate::blocks::file_id(node).is_some(),
+        )
+    {
+        out.push_str(&moment_core::export_music_skeleton_html(
+            node.url.as_deref().unwrap_or(""),
+        ));
+        return;
+    }
     let url = node.url.as_deref().unwrap_or("").trim().to_string();
     // C-30：统一走共享白名单（大小写不敏感 + 混淆防护），
     // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成
@@ -2167,6 +2198,65 @@ mod tests {
         // 负对照：iOS 分叉形不得串入 Web 导出。
         assert!(!html.contains("<pre><code>"), "ios code form leaked: {html}");
         assert!(!html.contains("note-divider"), "ios divider form leaked: {html}");
+    }
+
+    /// 种子音乐卡未解析骨架（用户 2026-12-09 裁
+    /// 定）：种子形（loading + meta null + URL）
+    /// 模型导出出编辑页同构骨架（封面占位+三行
+    /// 75/50/35），URL 只入锚、不充标题；已解
+    /// 析卡同篇并存仍出标题卡（不回退负对照）；
+    /// error 态维持既有 URL 卡（本裁定只对齐骨
+    /// 架面）；兜底 CSS 带骨架几何规则。
+    #[test]
+    fn export_unresolved_music_card_is_skeleton() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"musicCard","id":"dm7","url":"https://163cn.tv/7ceoWN8","meta":null,"status":"loading"},
+              {"type":"musicCard","id":"ok","url":"https://music.example.com/s/1","meta":{"title":"歌名","subtitle":"歌手","source":"示例音乐"},"status":"ready"},
+              {"type":"musicCard","id":"err","url":"https://music.example.com/s/2","meta":null,"status":"error"}
+            ]"#,
+        )
+        .unwrap();
+        let html = doc_to_html(
+            "最近在听的歌",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            None,
+        );
+        // 骨架恰一份、三行齐、锚保留链接本体。
+        assert_eq!(
+            html.matches("link-card-skeleton-cover").count(),
+            2,
+            "skeleton dom + css rule: {html}"
+        );
+        for want in [
+            "style=\"width:75%\"",
+            "style=\"width:50%\"",
+            "style=\"width:35%\"",
+            "href=\"https://163cn.tv/7ceoWN8\"",
+            ".link-card-skeleton-cover{display:block;width:100%;aspect-ratio:2.4/1",
+            ".link-card-skeleton-body{padding:10px 14px 12px",
+            ".link-card-skeleton-line{display:block;height:12px",
+        ] {
+            assert!(html.contains(want), "missing {want}: {html}");
+        }
+        // 负对照：未解析 URL 不作标题文本；已解析
+        // 标题卡与 error URL 卡照旧。
+        assert!(
+            !html.contains(">https://163cn.tv/7ceoWN8<"),
+            "unresolved url as title text: {html}"
+        );
+        assert!(html.contains("歌名"), "resolved card regressed: {html}");
+        assert!(
+            html.contains(">https://music.example.com/s/2<"),
+            "error card arm changed: {html}"
+        );
     }
 
     /// 缺口四：兜底文案走语言包（宿主单测以 zh-CN 内嵌

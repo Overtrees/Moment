@@ -82,8 +82,9 @@ pub use export_html::{
     export_decorative_divider_html, export_divider_html,
     export_figure_html, export_gallery_html,
     export_heading_html, export_img_html, export_list_html,
-    export_media_placeholder_html, export_paragraph_html,
-    export_quote_html, export_todo_html,
+    export_media_placeholder_html, export_music_skeleton_html,
+    export_paragraph_html, export_quote_html, export_todo_html,
+    music_card_export_is_skeleton,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

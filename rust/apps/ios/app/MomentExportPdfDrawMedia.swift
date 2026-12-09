@@ -247,6 +247,23 @@ extension PdfDrawFlow {
     // linkCardHTML 逐项同序。──
     func drawLinkCard(_ b: BlockState,
                               isMusic: Bool) {
+        // 未解析音乐卡（用户 2026-12-09 裁定）：
+        // 与编辑页骨架同构自绘（判定 core 单源
+        // FFI、与 HTML 导出同判），不以 URL 充
+        // 标题；已解析卡走下方既有臂不回退。
+        if isMusic {
+            let meta = b.node["meta"]
+                as? [String: Any] ?? [:]
+            let rawUrl = b.node["url"] as? String ?? ""
+            if musicCardExportIsSkeleton(
+                status: b.node["status"] as? String ?? "",
+                metaTitle: meta["title"] as? String ?? "",
+                url: rawUrl,
+                hasFile: b.fileId != nil) {
+                drawMusicSkeleton(url: rawUrl)
+                return
+            }
+        }
         var url = safeHttpUrl(url: 
             b.node["url"] as? String ?? "")
         let low = url.lowercased()
@@ -417,6 +434,54 @@ extension PdfDrawFlow {
             cursorYReset(to: srcY + srcRowH)
         }
         advance(12 + 8)
+    }
+
+    /// 未解析音乐骨架自绘（编辑页
+    /// CardBlockView.skeleton 同构）：半径 32
+    /// 玻璃卡；封面占位面 2.4/1（卡面同色 +
+    /// 底缘接缝发丝线 borderSoft）；体垫
+    /// 10/14k/12 内三行字形占位（高 12、距
+    /// 8、圆角 6、宽 75/50/35%、borderSoft
+    /// 填充）；无文字入文本层，整卡链接注释
+    /// 保留（与 HTML 骨架锚同口径）。静态文
+    /// 档无脉冲。
+    func drawMusicSkeleton(url: String) {
+        advance(8)
+        let k = scaleK
+        let coverH = colW / 2.4
+        let total = coverH + 10 + 12 * 3 + 8 * 2 + 12
+        keepTogether(height: total)
+        let cardRect = CGRect(
+            x: colX, y: cursor, width: colW,
+            height: total)
+        fillCard(cardRect, radius: radiusCardL)
+        if !url.isEmpty {
+            registerLink(url: url, rect: cardRect)
+        }
+        guard let c = pageCtx else {
+            advance(total + 8)
+            return
+        }
+        // 封面接缝发丝线（编辑页骨架 cover 底缘
+        // overlay 0.5 同式）。
+        theme.border.setFill()
+        c.fill(CGRect(
+            x: colX, y: cursor + coverH - 0.5,
+            width: colW, height: 0.5))
+        let innerW = colW - 28 * k
+        var lineY = cursor + coverH + 10
+        for frac in [0.75, 0.50, 0.35] {
+            let rect = CGRect(
+                x: colX + 14 * k, y: lineY,
+                width: innerW * frac, height: 12)
+            let p = UIBezierPath(
+                roundedRect: rect,
+                cornerRadius: 6).cgPath
+            theme.border.setFill()
+            c.addPath(p); c.fillPath()
+            lineY += 12 + 8
+        }
+        advance(total + 8)
     }
 
     // ── #17 attachment 文件形 / #18 图片形：

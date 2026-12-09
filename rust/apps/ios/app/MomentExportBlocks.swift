@@ -269,6 +269,24 @@ enum ExportBlocks {
     /// 面同规）；来源行图标 + 来源（空不强造）。
     static func linkCardHTML(_ b: BlockState,
                              isMusic: Bool) -> String {
+        // 未解析音乐卡（用户 2026-12-09 裁定）：
+        // 编辑页呈 loading 骨架、导出此前以 URL
+        // 充标题——判定与模板走 core 单源 FFI
+        // （musicCardExportIsSkeleton /
+        // exportMusicSkeletonHtml），与 Web 模型
+        // 导出逐字同构；已解析卡不入本支。
+        if isMusic {
+            let meta = b.node["meta"]
+                as? [String: Any] ?? [:]
+            let rawUrl = b.node["url"] as? String ?? ""
+            if musicCardExportIsSkeleton(
+                status: b.node["status"] as? String ?? "",
+                metaTitle: meta["title"] as? String ?? "",
+                url: rawUrl,
+                hasFile: b.fileId != nil) {
+                return exportMusicSkeletonHtml(url: rawUrl)
+            }
+        }
         // 卡链收紧判定单源在 core safe_http_only_
         // url（A6 下沉）：全集白名单再收紧仅
         // http(s)，相对引用/mailto 不成卡链。
