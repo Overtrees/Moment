@@ -225,6 +225,18 @@ ok('B-10 标题 input 内 Ctrl+Z 不触发应用撤销', !!docB10 && docB10.leng
 // replace range pb8-1@2..pb8-3@2）。真实用户拖选前必先点
 async function spanPaste(memoId, text) {
   await openMemo(memoId);
+  // 就绪门（2026-12-10 B-8 四红定因，量法漂移非产品回
+  // 归）：openMemo 固定 700ms 落在开屏驻留/接管窗内时
+  // #mn-splash 仍覆盖（fixed/z-5900）、编辑块尚在首页
+  // 列表下方位（实测 rect y=1871、点位在视口外），旧
+  // 版先算点位、再等 #editor-root 动画——接管前该元素
+  // 缺失/无动画使等待真空通过，点击落副标题文本、拖
+  // 选不成形，粘贴退化为无光标口径（多行 pasteText
+  // 以 before='' 落首块头、单行 insertText 无落点）。
+  // 与 clickBlockCenter/B-13 同门：先等 splash 退场+
+  // 进场动画落定，再量点位。判据一字未动，仍锁原生
+  // 跨段选区成形与按行落块行为。
+  await waitSplash(page, { anim: true });
   const pt = async (bi, off) => page.evaluate(([bi, off]) => {
     const els = [...document.querySelectorAll('.editor-body [data-bid]')];
     const el = els[bi];
@@ -237,16 +249,8 @@ async function spanPaste(memoId, text) {
     return null;
   }, [bi, off]);
   const p0 = await pt(0, 2); const p1 = await pt(2, 2);
-  // 就绪门（批七修复线复验补强）：进场 slideIn 未落定时
-  // 点位随动画位移、桥未就绪时点击被画布吞——旧版仅等
-  // 700ms，机器繁忙时点击落空、拖拽在编辑区外成形（实
-  // 测 activeElement=BODY、选区不在任何块内）。等动画
-  // 落定（highlight 冒烟同款判据）+ 点后断言光标确在首
-  await page.waitForFunction(
-    () => { const r = document.querySelector('#editor-root'); return !r || r.getAnimations().length === 0; },
-    null,
-    { timeout: 8000, polling: 100 }
-  ).catch(() => {});
+  // 点后断言光标确在首块（批七修复线复验补强保留）：
+  // 就绪门已前置（见上），此处只验落焦、未中重试一击。
   const caretInFirst = () => page.evaluate(() => {
     const s = window.getSelection();
     const n = s && s.anchorNode;

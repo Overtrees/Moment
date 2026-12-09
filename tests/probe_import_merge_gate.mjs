@@ -25,6 +25,10 @@
 //      合并语义与幂等锁不变。
 //   ③ 同包二次合并导入幂等：预览 0 新增 0 冲突、库
 //      指纹（篇目+附件字节+manifest）零变化；
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：替换导入的存量库无追加标记，② 后冷启幂
+// 等追加 demo_mix 一篇——指纹基线改取追加落定后（增
+// 量恰 demo_mix 一篇单独断言），③ 幂等锁不变。
 //   ④ 缺附件包（manifest 声明 att-missing、ZIP 无条
 //      目，另带一篇新增篇）：无确认弹窗、toast 报附件
 //      不完整、库指纹零变化、新增篇不落库。
@@ -255,7 +259,7 @@ ok('② 新增附件字节并入', lib.atts['att-new'] === 'NEW-BYTES', lib.atts
 ok('② manifest 登记新增附件且保留存量条目',
   lib.manifest.includes('att-new') && lib.manifest.includes('att-shared') && lib.manifest.includes('att-same'),
   lib.manifest.slice(0, 160));
-const fpAfterMerge = fingerprint(lib);
+const libAfterMerge = lib;
 
 // DOM 篇目（冷启重载 = SQLite/IDB 落盘后真实加载面）
 await bootList();
@@ -267,6 +271,19 @@ for (const t of ['合并相同篇', '合并保留篇', '合并新增篇', '合�
 }
 ok('② 冷启列表冲突原篇与副本并列（原篇标题独立成行）',
   texts2.filter((x) => x.includes('合并冲突篇')).length === 2);
+// 冷启追加落定后取指纹基线：相对合并后库增量恰
+// demo_mix 一篇，其余篇目/附件/manifest 逐字不变。
+lib = await readSettled(page);
+{
+  const beforeIds = new Set(libAfterMerge.memos.map((m) => m.id));
+  const added = lib.memos.map((m) => m.id).filter((id) => !beforeIds.has(id));
+  const restSame = fingerprint({ ...lib, memos: lib.memos.filter((m) => m.id !== 'demo_mix') })
+    === fingerprint(libAfterMerge);
+  ok('② 冷启增量恰 demo_mix 追加一篇、余库不变',
+    JSON.stringify(added) === JSON.stringify(['demo_mix']) && restSame,
+    JSON.stringify(added));
+}
+const fpAfterMerge = fingerprint(lib);
 
 // ---------- ③ 二次合并导入幂等 ----------
 await openBackup();

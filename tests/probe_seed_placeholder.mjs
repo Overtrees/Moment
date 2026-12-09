@@ -3,6 +3,11 @@
 // 锁；本探针五语逐语言真跑斜杠命令读回落盘对账：
 //   bold 无选区 → 字面 **editor.inline_seed**（Web 段落的
 // 用户路径，桥在编辑器挂载时按已应用语言注入种子）。
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：夹具库冷启追加 demo_mix 且列表置首，开篇
+// 坐标旧口径在开屏退场前取、被追加篇顶移失效整支超
+// 时——改开屏后新鲜取坐标 + 滚入视口 + 命中守卫 + 一
+// 次重试，断言不变。
 // 用法：node probe_seed_placeholder.mjs [base]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -127,21 +132,34 @@ for (const code of codes) {
   // 开篇：按标题叶节点坐标真点。夹具篇经首轮编辑后
   // 首页卡形态会变（纯文本段时 .list-item 文本卡、含
   // 图文卡后转 .img-card 图文卡，标题类亦不同），故
-  // 经行容器 .swipe-wrapper 定位、取标题叶节点坐标，
-  const itemBox = await page.waitForFunction(() => {
+  // 经行容器 .swipe-wrapper 定位、取标题叶节点坐标。
+  // 开屏就绪门先行（splash 覆层吞点 + 追加种子篇置首
+  // 顶移旧坐标），坐标新鲜取、滚入视口、命中守卫。
+  await waitSplash(page, { staticEl: true });
+  const freshBox = () => page.evaluate(async () => {
     const rows = [...document.querySelectorAll('.swipe-wrapper')];
     const row = rows.find((x) => x.textContent.includes('种子占位探针'));
     if (!row) return null;
+    row.scrollIntoView({ block: 'center' });
+    await new Promise((r) => setTimeout(r, 300));
     const leaf = [...row.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent === '种子占位探针');
     const target = leaf || row;
     const r = target.getBoundingClientRect();
-    return { x: r.x + Math.min(60, r.width / 2), y: r.y + r.height / 2 };
-  }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
-  if (!itemBox) { ok(code + ' 列表中定位夹具篇', false); break; }
-  // 开屏就绪门：splash 覆层在场时真点被吞、编辑页不开（存量超时根因）
-  await waitSplash(page, { staticEl: true });
-  await page.mouse.click(itemBox.x, itemBox.y);
-  await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
+    const x = r.x + Math.min(60, r.width / 2);
+    const y = r.y + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || !row.contains(hit)) return null;
+    return { x, y };
+  }).catch(() => null);
+  let opened = false;
+  for (let attempt = 0; attempt < 2 && !opened; attempt++) {
+    const itemBox = await freshBox();
+    if (!itemBox) break;
+    await page.mouse.click(itemBox.x, itemBox.y);
+    opened = await page.waitForSelector('.editor-body [data-bid]', { timeout: 8000 })
+      .then(() => true).catch(() => false);
+  }
+  if (!opened) { ok(code + ' 列表中定位并打开夹具篇', false); break; }
   // 桥在编辑器挂载时 eval 注入（异步），轮询等注入落位。
   await page.waitForFunction(() => window.__mnSeedInline !== undefined, null, { timeout: 10000 }).catch(() => {});
   const inj = await page.evaluate(() => ({ i: window.__mnSeedInline, l: window.__mnSeedLink }));

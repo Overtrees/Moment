@@ -100,9 +100,15 @@ const selectAcross = (aBid, aOff, fBid, fOff) => page.evaluate(([aBid, aOff, fBi
 }, [aBid, aOff, fBid, fOff]);
 
 // ---------- 渲染态：标记恰位 + 成品样式（无骨架字面） ----------
+// 血统改判（尾巴4 新夹具 mb-mhead/mb-mlink 加入）：
+// .md-hit 期望由写死计数 4 改为夹具 MD 源段组集合——
+// 每组恰一处渲染热区、普通段（mb-p*/mb-trail）零热
+// 区，清单甲乙同组并一处。加夹具只改此集合，不锁计数。
+const EXPECTED_HITS = ['mb-head', 'mb-math', 'mb-l1,mb-l2', 'mb-code', 'mb-mhead', 'mb-mlink'];
 let hits = await hitInfo();
-ok('渲染态 .md-hit 恰 4 处且全带 data-mdstate=render',
-  hits.length === 4 && hits.every((h) => h.state === 'render'), JSON.stringify(hits.map((h) => h.bids)));
+ok('渲染态 .md-hit 恰为夹具 MD 源段组集合且全带 data-mdstate=render',
+  JSON.stringify(hits.map((h) => h.bids).sort()) === JSON.stringify([...EXPECTED_HITS].sort())
+    && hits.every((h) => h.state === 'render'), JSON.stringify(hits.map((h) => h.bids)));
 ok('标题渲染态无 # 字面', hits.find((h) => h.bids === 'mb-head')?.text === '双态标题行',
   JSON.stringify(hits.find((h) => h.bids === 'mb-head')));
 

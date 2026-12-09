@@ -2,12 +2,18 @@
 // 故障，57f59539a3）回归锁。
 // 故障形态（用户真机诊断 proven）：盘上 memos_json 仍含旧
 // 形值（数字 id / 毫秒数值时间戳）时，新构建启动落
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：夹具存量冷启幂等追加 demo_mix 一篇（时间
+// 戳取追加时刻、列表置首）。boot1 loaded/MIGRATE 篇数
+// 记追加前存量（6），盘上收敛集 = 夹具集 + demo_mix，
+// boot2 loaded = 夹具 + 1；tap 坐标须在开屏退场、追加
+// 篇入列落定后新鲜取（旧坐标被置首的追加篇顶移）。
 // 用法：node probe_load_stock.mjs [distDir]
 import { webkit } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag } from './lib/harness.mjs';
+import { L, makeChecker, distArg, persistentPage, readDiag as harnessReadDiag, serveDist, sleep, waitDiag as harnessWaitDiag, waitSplash } from './lib/harness.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const distDir = distArg();
@@ -98,30 +104,44 @@ ok('boot1 moment_panic_v1 为空', !(await page.evaluate(() => localStorage.getI
 
 // ── 收敛写回：盘上 memos_json 全部字符串形 ───────────
 const persisted = await readPersisted();
+const fixtureIds = JSON.parse(FIXTURE).memos.map((m) => String(m.id));
 let converged = false;
 try {
   const v = JSON.parse(persisted);
-  converged = Array.isArray(v.memos) && v.memos.length === 6 && v.memos.every((m) =>
-    typeof m.id === 'string' && typeof m.createdAt === 'string' && typeof m.updatedAt === 'string');
+  converged = Array.isArray(v.memos)
+    && JSON.stringify(v.memos.map((m) => String(m.id)).sort())
+      === JSON.stringify([...fixtureIds, 'demo_mix'].sort())
+    && v.memos.every((m) =>
+      typeof m.id === 'string' && typeof m.createdAt === 'string' && typeof m.updatedAt === 'string');
 } catch { converged = false; }
-ok('boot1 后盘上存量已收敛（id/时间戳全字符串、篇数守恒）', converged);
+ok('boot1 后盘上存量已收敛（id/时间戳全字符串、篇集 = 夹具 + demo_mix 追加篇）', converged);
 
 // ── boot1 可用性：真实 tap 夹具卡进编辑器 ────────────
 // 定位按标题文本锁定 demo_exhibit 卡并核身份（列表首个
 // .list-item 是新建行，笼统选首卡会误 tap 新建——实测教
 // 训；开篇后以 Diag 的 EDIT open memo=demo_exhibit 复核）。
+// 开屏就绪门 + 展开落定后再取坐标（splash 覆层吞 tap、
+// 追加篇置首顶移旧坐标，均为存量红因）。
+await waitSplash(page, { staticEl: true });
 await page.evaluate(() => {
   document.querySelectorAll('.card-expand-wrapper .expand-btn').forEach((b) => {
     if (b.innerText && b.innerText.includes('展开')) b.click();
   });
 });
 await sleep(600);
-const pt = await page.evaluate(() => {
+const pt = await page.evaluate(async () => {
   const els = [...document.querySelectorAll('.img-card, .list-item')];
   const el = els.find((e) => e.innerText && e.innerText.includes('周末看展记录'));
   if (!el) return null;
+  el.scrollIntoView({ block: 'center' });
+  await new Promise((r) => setTimeout(r, 300));
   const r = el.getBoundingClientRect();
-  return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40) };
+  const x = r.x + r.width / 2;
+  const y = r.y + Math.min(r.height / 2, 40);
+  // 命中守卫：落点顶层元素须在目标卡内，否则坐标已失效。
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !el.contains(hit)) return null;
+  return { x, y };
 });
 ok('boot1 demo_exhibit 卡可定位', !!pt);
 if (pt) {
@@ -146,7 +166,9 @@ lines = await waitDiag((ls) => {
 }, 15000);
 const startIdx = lines.map((l, i) => (l.includes('APP start') ? i : -1)).filter((i) => i >= 0);
 const seg2 = lines.slice(startIdx[startIdx.length - 1] ?? 0);
-ok('boot2 loaded persisted memos=6', seg2.some((l) => l.includes('loaded persisted memos=6')));
+ok(`boot2 loaded persisted memos=${fixtureIds.length + 1}（追加已落盘、不重追加）`,
+  seg2.some((l) => l.includes(`loaded persisted memos=${fixtureIds.length + 1}`)),
+  seg2.filter((l) => l.includes('loaded persisted')).join(' | '));
 ok('boot2 persisted state applied', seg2.some((l) => l.includes('persisted state applied')));
 ok('boot2 无 parse err', !seg2.some((l) => l.includes('persisted memos_json parse err')));
 ok('boot2 无 load-error', !seg2.some((l) => l.includes('load-error')));

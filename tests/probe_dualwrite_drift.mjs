@@ -8,6 +8,10 @@
 // 置 attach_dirty + WARN 逐 id 记账（字节不在本机无从
 // 恢复，绝不静默当全等）；dualwatch 三结局计数与结果绑
 // 定（drift 不计 equal）。
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：存量非空库冷启幂等追加 demo_mix 一篇，镜
+// 像/顺序表/reconcile 期望 = 夹具四篇 + demo_mix（集
+// 合断言）；首启 load diag 篇数记追加前存量（=4）。
 // 场景：种四篇（丁篇引用 att-keep/att-missing 两附件）
 // → 首启迁移入 SQLite（dual）→ 篡改镜像：改甲篇内容、
 // 删乙篇行、加孤儿篇行、删 att-missing 字节、加孤儿附
@@ -46,6 +50,8 @@ const MEMOS = [
 ];
 const TITLES = MEMOS.map((m) => m.title);
 const IDS = MEMOS.map((m) => m.id);
+// 冷启追加后全集（夹具 + demo_mix），镜像/对账期望以此为准。
+const ALL_IDS = [...IDS, 'demo_mix'].sort();
 const STOCK = JSON.stringify({ version: 2, memos: MEMOS });
 const MANIFEST = JSON.stringify({
   version: 1,
@@ -157,9 +163,9 @@ ok('① 首启对账已落定', seg.some((l) => l.includes('reconcile ok') || l.
   seg.filter((l) => l.includes('reconcile')).join(' | ').slice(0, 160));
 await sleep(800);
 let text = await domTitles(page);
-ok('① DOM 四篇标题在场', TITLES.every((t) => text.includes(t)), text.slice(0, 160).replace(/\n/g, ' / '));
+ok('① DOM 四篇标题 + 追加种子篇在场', TITLES.every((t) => text.includes(t)) && text.includes('周末小旅行计划'), text.slice(0, 160).replace(/\n/g, ' / '));
 let mir = await readMirror(page);
-ok('① 镜像分条四行', !!mir && JSON.stringify(mir.memoIds) === JSON.stringify([...IDS].sort()),
+ok('① 镜像分条恰夹具四篇 + demo_mix', !!mir && JSON.stringify(mir.memoIds) === JSON.stringify(ALL_IDS),
   mir ? mir.memoIds.join(',') : 'null');
 ok('① 镜像附件两份在位', !!mir && mir.atts['att-keep'] === 'KEEP-BYTES' && mir.atts['att-missing'] === 'MISSING-BYTES',
   mir ? Object.keys(mir.atts).join(',') : 'null');
@@ -216,17 +222,17 @@ ok('③ 附件对账 missing=1 指名 att-missing、extra_removed=1',
   attLine.slice(-160));
 await sleep(800);
 text = await domTitles(page);
-ok('③ DOM 四篇真值标题在场', TITLES.every((t) => text.includes(t)), text.slice(0, 160).replace(/\n/g, ' / '));
+ok('③ DOM 四篇真值标题 + 种子篇在场', TITLES.every((t) => text.includes(t)) && text.includes('周末小旅行计划'), text.slice(0, 160).replace(/\n/g, ' / '));
 ok('③ DOM 无篡改/孤儿标题', !text.includes('篡改甲篇') && !text.includes('孤儿篇'));
 mir = await readMirror(page);
-ok('③ 镜像行集收敛回四篇（孤儿行已清）',
-  !!mir && JSON.stringify(mir.memoIds) === JSON.stringify([...IDS].sort()),
+ok('③ 镜像行集收敛回夹具四篇 + demo_mix（孤儿行已清）',
+  !!mir && JSON.stringify(mir.memoIds) === JSON.stringify(ALL_IDS),
   mir ? mir.memoIds.join(',') : 'null');
 ok('③ 甲篇镜像内容还原主写真值',
   !!mir && mir.memos.drift_a?.title === '漂移甲篇' && bodyOf(mir.memos.drift_a).includes('DRIFT-ALPHA'));
 ok('③ 乙篇镜像行已补回', !!mir && mir.memos.drift_b?.title === '漂移乙篇' && bodyOf(mir.memos.drift_b).includes('DRIFT-BETA'));
 ok('③ 顺序表与行集一致', !!mir && Array.isArray(mir.order)
-  && JSON.stringify([...mir.order].sort()) === JSON.stringify([...IDS].sort()),
+  && JSON.stringify([...mir.order].sort()) === JSON.stringify(ALL_IDS),
   mir ? JSON.stringify(mir.order) : 'null');
 ok('③ 孤儿附件已清、att-keep 字节无损',
   !!mir && !('att-orphan' in mir.atts) && mir.atts['att-keep'] === 'KEEP-BYTES',
@@ -244,8 +250,8 @@ ok('③ dualwatch 记 drift 且不计 equal',
 off = (await readDiag(page)).length;
 await page.reload({ waitUntil: 'load' }).catch(() => {});
 seg = await waitDiag(page, off, (ls) => ls.some((l) => l.includes('dualwatch total=')), 40000);
-ok('④ 再启 reconcile ok memos=4（主写=镜像）',
-  seg.some((l) => l.includes('reconcile ok memos=4')),
+ok(`④ 再启 reconcile ok memos=${ALL_IDS.length}（主写=镜像，含追加种子篇）`,
+  seg.some((l) => l.includes(`reconcile ok memos=${ALL_IDS.length}`)),
   seg.filter((l) => l.includes('reconcile')).join(' | ').slice(0, 200));
 ok('④ 再启无备忘 drift 行', !seg.some((l) => l.includes('SQLITE reconcile drift put=')));
 ok('④ 缺附件仍显式记账（不静默全等）',
@@ -253,10 +259,10 @@ ok('④ 缺附件仍显式记账（不静默全等）',
   seg.filter((l) => l.includes('attach reconcile')).join(' | ').slice(0, 200));
 await sleep(800);
 text = await domTitles(page);
-ok('④ DOM 仍四篇真值', TITLES.every((t) => text.includes(t)) && !text.includes('孤儿篇'));
+ok('④ DOM 仍四篇真值 + 种子篇', TITLES.every((t) => text.includes(t)) && text.includes('周末小旅行计划') && !text.includes('孤儿篇'));
 mir = await readMirror(page);
-ok('④ 镜像仍四行、attach_dirty 仍置位',
-  !!mir && JSON.stringify(mir.memoIds) === JSON.stringify([...IDS].sort()) && mir.attachDirty === '1');
+ok('④ 镜像仍夹具四篇 + demo_mix、attach_dirty 仍置位',
+  !!mir && JSON.stringify(mir.memoIds) === JSON.stringify(ALL_IDS) && mir.attachDirty === '1');
 const watchEqual = await readWatch(page);
 ok('④ dualwatch equal +1、last=equal',
   !!watchEqual && !!watchDrift && watchEqual.equal === watchDrift.equal + 1 && watchEqual.last_result === 'equal',
@@ -280,7 +286,7 @@ seg = await waitDiag(page, off, (ls) => ls.some((l) => l.includes('dualwatch tot
 ok('⑤ 附件对账 ok atts=2',
   seg.some((l) => l.includes('attach reconcile ok atts=2')),
   seg.filter((l) => l.includes('attach reconcile')).join(' | ').slice(0, 200));
-ok('⑤ 备忘对账仍 ok memos=4', seg.some((l) => l.includes('reconcile ok memos=4')));
+ok(`⑤ 备忘对账仍 ok memos=${ALL_IDS.length}`, seg.some((l) => l.includes(`reconcile ok memos=${ALL_IDS.length}`)));
 await sleep(800);
 mir = await readMirror(page);
 ok('⑤ attach_dirty 已清、附件集完整',
@@ -289,7 +295,7 @@ ok('⑤ attach_dirty 已清、附件集完整',
   && Object.keys(mir.atts).length === 2,
   mir ? `dirty=${mir.attachDirty} atts=${Object.keys(mir.atts).join(',')}` : 'null');
 text = await domTitles(page);
-ok('⑤ DOM 四篇真值终态', TITLES.every((t) => text.includes(t)));
+ok('⑤ DOM 四篇真值 + 种子篇终态', TITLES.every((t) => text.includes(t)) && text.includes('周末小旅行计划'));
 
 await ctx.close();
 server.close();

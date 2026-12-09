@@ -1,8 +1,11 @@
 // 专用探针：回收页全环（feat_web_recycle_bin）。
 // IDB 种子一篇存续（带附件 att-keep）+ 三篇待删（回收甲
 // 带附件 att-del、回收乙、回收丙，deletedAt 错开），断言：
-//  ① 启动零迁移：盘上 4 篇全在、3 篇标记在位（负对照：
-//     加载不得到期真删）；列表只见存续篇；
+//  ① 启动零迁移：盘上夹具 4 篇全在、3 篇标记在位（负
+//     对照：加载不得到期真删）；列表只见存续篇；
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：存量非空库冷启幂等追加 demo_mix 一篇，盘
+// 上/列表期望 = 夹具集 + demo_mix（集合断言，不锁计数）。
 // 用法：node probe_recycle_bin.mjs [distDir]
 import { webkit } from 'playwright-core';
 import path from 'node:path';
@@ -132,11 +135,14 @@ await page.waitForSelector('.list-item', { timeout: 15000 }).catch(() => {});
 await sleep(800);
 {
   const titles = await listTitles();
-  ok('① 列表只见存续篇', titles.includes('存续篇') && !titles.some((t) => t.startsWith('回收')), titles.join(','));
+  ok('① 列表只见存续篇 + 追加种子篇（待删三篇不露面）',
+    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '存续篇'].sort()), titles.join(','));
   const persisted = JSON.parse((await readPersisted()) || '{}');
   const byId = Object.fromEntries((persisted.memos || []).map((m) => [m.id, m]));
-  ok('① 负对照：盘上 4 篇全在、3 篇标记在位（加载不真删）',
-    Object.keys(byId).length === 4 && !!byId['bin-a']?.deletedAt && !!byId['bin-b']?.deletedAt && !!byId['bin-c']?.deletedAt && !byId['keep-1']?.deletedAt);
+  ok('① 负对照：盘上夹具 4 篇 + demo_mix 全在、3 篇标记在位（加载不真删）',
+    JSON.stringify(Object.keys(byId).sort()) === JSON.stringify(['bin-a', 'bin-b', 'bin-c', 'demo_mix', 'keep-1'])
+    && !!byId['bin-a']?.deletedAt && !!byId['bin-b']?.deletedAt && !!byId['bin-c']?.deletedAt
+    && !byId['keep-1']?.deletedAt && !byId['demo_mix']?.deletedAt);
   ok('① 附件店两种子都在', JSON.stringify((await attKeys()).sort()) === JSON.stringify(['att-del', 'att-keep']));
 }
 
@@ -204,7 +210,8 @@ await sleep(1000);
   ok('⑤ att-del 已回收、att-keep 保留', !keys.includes('att-del') && keys.includes('att-keep'), keys.join(','));
   ok('⑤ Diag ATTACH reclaim n=1 ids=att-del', await diagHas('ATTACH reclaim n=1 ids=att-del'));
   const titles = await listTitles();
-  ok('⑤ 列表见存续篇与回收丙', titles.includes('存续篇') && titles.includes('回收丙'), titles.join(','));
+  ok('⑤ 列表恰存续篇、回收丙与追加种子篇（定删篇不复活、种子不重追加）',
+    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '存续篇', '回收丙'].sort()), titles.join(','));
 }
 
 await ctx.close();

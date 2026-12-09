@@ -407,7 +407,14 @@ const imeCommitText = async (text) => {
     });
     for (const l of diag.slice(-20)) L('DIAG-INLINE', l);
   }
-  ok('斜杠 bold 保焦套用产出包裹', !!dom && dom.text === '文字' && /<(b|strong)[ >]/.test(dom.html),
+  // 血统改判（todobold 涂装派生）：斜杠 bold 现行产出
+  // 为编辑涂装 <strong>文字</strong>（非字面 **文字**
+  // 骨架），尾随 U+200B 为零宽光标锚（caretAnchor，
+  // 不入源码真值，md-session 剥除同口径）——断言剥锚
+  // 后文本恰「文字」、strong 恰包裹之、** 字面零残留。
+  const domText = (dom?.text || '').replace(/\u200b/g, '');
+  ok('斜杠 bold 保焦套用产出 <strong>文字</strong>（无 ** 字面）',
+    !!dom && domText === '文字' && /<strong>文字<\/strong>/.test(dom.html) && !domText.includes('**'),
     JSON.stringify(dom));
 }
 

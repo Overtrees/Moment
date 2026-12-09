@@ -1,6 +1,6 @@
 # 斜杠表格项补入 + 表格样式双端同值（2026-12-09）
 
-状态：收口。分支 `fix/slash-table-item`（基线 main e3333e0c，未合 main），卡块冻结未触。
+状态：证据 · 收口，分支 `fix/slash-table-item`（基线 main e3333e0c）已合 main（aa960541）；卡块冻结未触；真机终判未报。
 
 ## 定因
 

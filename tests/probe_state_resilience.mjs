@@ -7,6 +7,11 @@
 // matchMedia dark 命中（判据要点之一）。
 // 点 children 为对象。判据（用户口径）：单篇坏
 // 本探针如实判红、不放宽判据；S8 的失败态是设计口
+// 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
+// 子 6→7）：存量非空库冷启幂等追加 demo_mix 一篇且列
+// 表置首，loaded 篇数仍记追加前存量；tap 坐标旧口径
+// 在开屏退场前取、被追加篇顶移失效（24 红）——改开屏
+// 后新鲜取坐标 + 滚入视口 + 命中守卫，断言不变。
 // 用法：node probe_state_resilience.mjs [distDir]
 import { webkit} from 'playwright-core';
 import path from 'node:path';
@@ -130,6 +135,25 @@ const dark = await page.evaluate(() => window.matchMedia('(prefers-color-scheme:
 ok(`${tag} 深色口径在场（matchMedia dark）`, dark === true);
 }
 
+// 按标题取卡 tap 坐标：开屏退场后新鲜取、滚入视口中
+// 央、落点顶层元素须在目标卡内（坐标失效返回 null）。
+async function tapPoint(page, title) {
+await waitSplash(page, { staticEl: true });
+return page.evaluate(async (t) => {
+const els = [...document.querySelectorAll('.img-card,.list-item')];
+const el = els.find((e) => e.innerText && e.innerText.includes(t));
+if (!el) return null;
+el.scrollIntoView({ block: 'center' });
+await new Promise((r) => setTimeout(r, 300));
+const r = el.getBoundingClientRect();
+const x = r.x + r.width / 2;
+const y = r.y + Math.min(r.height / 2, 40);
+const hit = document.elementFromPoint(x, y);
+if (!hit || !el.contains(hit)) return null;
+return { x, y };
+}, title).catch(() => null);
+}
+
 // R 组主核验（恢复组）：加载成功 + 好篇可见 + 可打开
 async function checkRecovered(tag, b, { expectMemos = 3, tapTitle = '韧性甲篇', tapId = 'res_alpha'} = {}) {
 const { page, lines, bodyText} = b;
@@ -141,18 +165,11 @@ ok(`${tag} 页面无「备忘加载失败」`,!bodyText.includes('备忘加载�
 for (const t of ['韧性甲篇', '韧性乙篇', '韧性丙篇']) {
 ok(`${tag} 列表可见「${t}」`, bodyText.includes(t));
 }
-// 真实 tap 打开首篇（按标题锁定，避新建行误 tap）
-const pt = await page.evaluate((title) => {
-const els = [...document.querySelectorAll('.img-card,.list-item')];
-const el = els.find((e) => e.innerText && e.innerText.includes(title));
-if (!el) return null;
-const r = el.getBoundingClientRect();
-return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40)};
-}, tapTitle);
+// 真实 tap 打开首篇（按标题锁定，避新建行误 tap；
+// 坐标开屏后新鲜取，见 tapPoint 血统注）
+const pt = await tapPoint(page, tapTitle);
 ok(`${tag} 「${tapTitle}」卡可定位`,!!pt);
 if (pt) {
-// 开屏就绪门（同 click_dead 2026-12-06 分诊）：tap 落在 splash 覆盖窗内会被吞。
-await waitSplash(page, { staticEl: true });
 const off = (await b.readDiag()).length;
 if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
 const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);
@@ -320,17 +337,9 @@ for (const [name, mutate] of s7variants) {
   ok(`${name} 无 load-error 行`, !lines.some((l) => l.includes('load-error')));
   ok(`${name} 页面无「备忘加载失败」`, !bodyText.includes('备忘加载失败'));
   ok(`${name} 好篇甲/丙可见`, bodyText.includes('韧性甲篇') && bodyText.includes('韧性丙篇'));
-  const pt = await page.evaluate(() => {
-    const els = [...document.querySelectorAll('.img-card, .list-item')];
-    const el = els.find((e) => e.innerText && e.innerText.includes('韧性甲篇'));
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40) };
-  });
+  const pt = await tapPoint(page, '韧性甲篇');
   ok(`${name} 好篇卡可定位`, !!pt);
   if (pt) {
-    // 开屏就绪门（同 click_dead 2026-12-06 分诊）
-    await waitSplash(page, { staticEl: true });
     const off = (await b.readDiag()).length;
     if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
     const ls2 = await b.waitDiag((ls) => ls.slice(off).some((l) => l.includes('EDIT page enter')), 9000);
