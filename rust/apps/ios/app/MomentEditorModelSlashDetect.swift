@@ -553,11 +553,12 @@ extension EditorModel {
         if slashSelLen > 0 {
             // 选区罩满整段非空白区 = 整段转换
             // 意图，走 forge；部分选区包原子。
-            let sel = String(cs[
-                max(0, min(slashSelStart, cs.count))
-                ..<max(0, min(
-                    slashSelStart + slashSelLen,
-                    cs.count))])
+            let selLo = max(0, min(slashSelStart,
+                                   cs.count))
+            let selHi = max(selLo, min(
+                slashSelStart + slashSelLen,
+                cs.count))
+            let sel = String(cs[selLo..<selHi])
             return sel.trimmingCharacters(
                 in: .whitespacesAndNewlines)
                 != restTrimmed
