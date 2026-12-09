@@ -244,6 +244,68 @@ impl MomentLibrary {
         )
     }
 
+    /// 文件流式入店（任务36 真流式）：源文件
+    /// 分块读入 spool+增量指纹+去重双流复核+
+    /// zeroblob 增量写，不整文件驻留。结局行
+    /// 与 store_attachment 同形。文件选择器
+    /// 入口恒经本口（安全域内调用）。
+    pub fn store_attachment_file(
+        &self,
+        new_id: String,
+        path: String,
+        name: String,
+        mime: String,
+    ) -> Result<String, FfiError> {
+        use moment_storage::StoreAttachmentOutcome;
+        let mut file = std::fs::File::open(&path)
+            .map_err(|e| FfiError::Store {
+                message: e.to_string(),
+            })?;
+        let store = self.lock_store();
+        Ok(
+            match store.store_attachment_stream(
+                &new_id, &mut file, &name, &mime,
+            )? {
+                StoreAttachmentOutcome::New(fid) => {
+                    format!("new:{fid}")
+                }
+                StoreAttachmentOutcome::Reused(fid) => {
+                    format!("reused:{fid}")
+                }
+                StoreAttachmentOutcome::StorageFull => {
+                    "storage_full".to_string()
+                }
+            },
+        )
+    }
+
+    /// 附件流式落文件（分享/导出回读面）：
+    /// blob 增量写出，不整份驻留。附件不存在
+    /// 回 false 且不建文件。
+    pub fn attachment_to_file(
+        &self,
+        id: String,
+        path: String,
+    ) -> Result<bool, FfiError> {
+        let store = self.lock_store();
+        // 先探存在再建文件，缺失不留空文件尾巴。
+        if store.attachment_sizes()?.get(&id).is_none() {
+            return Ok(false);
+        }
+        let mut file =
+            std::fs::File::create(&path).map_err(|e| {
+                FfiError::Store {
+                    message: e.to_string(),
+                }
+            })?;
+        let ok = store.attachment_copy_to(&id, &mut file)?;
+        use std::io::Write as _;
+        file.flush().map_err(|e| FfiError::Store {
+            message: e.to_string(),
+        })?;
+        Ok(ok)
+    }
+
     /// 附件清单文件名表（fid → name）的 JSON 对象：
     /// 图片页标题等查名入口（Web 清单口径）。
     pub fn attachment_names_json(&self) -> Result<String, FfiError> {
@@ -2566,6 +2628,10 @@ mod tests {
         // 2026-12-08 导出整链合流：MD 整链
         // export_markdown_json +1、斜杠行/登记
         // slash_rows_json/slash_recent_record_json
+        // 2026-12-09 任务36 真流式：新增
+        // store_attachment_file/attachment_to_file
+        // 两条，90→92，其余逐值不变（bindgen
+        // 重生 diff 纯新增实证）。
         // +2 至 76（低风险线 ZIP 重复面
         // multi_export_zip 销账删除、统一 main
         // build_zip 形，core 取 STORED 确定性口
@@ -2635,6 +2701,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_join_md_document_json(), 59500);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_only_url(), 40097);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 25960);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_to_file(), 50541);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
@@ -2657,7 +2724,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 39728);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(), 6558);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(), 22771);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(), 27467);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment_file(), 25823);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 63050);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);

@@ -39,11 +39,47 @@ pub fn is_storage_full_msg(msg: &str) -> bool {
 /// 分块增量（64KiB/块）：大附件不另驻留副本、
 /// 峰值只一份字节本体，结果与整算逐值等。
 pub fn content_hash(bytes: &[u8]) -> String {
-    let mut h = crate::FNV1A_64_OFFSET;
-    for chunk in bytes.chunks(64 * 1024) {
-        h = crate::fnv1a_64_update(h, chunk);
+    let mut hasher = ContentHasher::new();
+    hasher.update(bytes);
+    hasher.finish()
+}
+
+/// 增量内容指纹（真流式入店）：字节分块喂入、
+/// 不驻留本体，结果与 content_hash 整算逐值等。
+/// 双端流式漏斗（storage spool / Web Blob
+/// stream）共用本单点。
+#[derive(Debug, Clone)]
+pub struct ContentHasher {
+    h: u64,
+    len: u64,
+}
+
+impl Default for ContentHasher {
+    fn default() -> Self {
+        Self::new()
     }
-    format!("{h:016x}")
+}
+
+impl ContentHasher {
+    pub fn new() -> Self {
+        Self {
+            h: crate::FNV1A_64_OFFSET,
+            len: 0,
+        }
+    }
+    pub fn update(&mut self, chunk: &[u8]) {
+        self.h = crate::fnv1a_64_update(self.h, chunk);
+        self.len += chunk.len() as u64;
+    }
+    pub fn len(&self) -> u64 {
+        self.len
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+    pub fn finish(&self) -> String {
+        format!("{:016x}", self.h)
+    }
 }
 
 /// 去重候选 fid 集（纯判定）：manifest 条目中

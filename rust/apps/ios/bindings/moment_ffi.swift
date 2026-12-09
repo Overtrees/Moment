@@ -569,6 +569,13 @@ public protocol MomentLibraryProtocol : AnyObject {
     func attachmentSizesJson() throws  -> String
     
     /**
+     * 附件流式落文件（分享/导出回读面）：
+     * blob 增量写出，不整份驻留。附件不存在
+     * 回 false 且不建文件。
+     */
+    func attachmentToFile(id: String, path: String) throws  -> Bool
+    
+    /**
      * 附件清单 MIME 表（fid → type）的 JSON 对象：
      * 条目 type 非空才入表。判图清单优先（Web
      * att_file_is_image_raw）：type 在位时 image/
@@ -715,6 +722,15 @@ public protocol MomentLibraryProtocol : AnyObject {
      * 据此投 attach.storage_full 用户面）。
      */
     func storeAttachment(newId: String, data: Data, name: String, mime: String) throws  -> String
+    
+    /**
+     * 文件流式入店（任务36 真流式）：源文件
+     * 分块读入 spool+增量指纹+去重双流复核+
+     * zeroblob 增量写，不整文件驻留。结局行
+     * 与 store_attachment 同形。文件选择器
+     * 入口恒经本口（安全域内调用）。
+     */
+    func storeAttachmentFile(newId: String, path: String, name: String, mime: String) throws  -> String
     
     /**
      * 写入一篇备忘（JSON 为 core 模型形，须已归一——原生
@@ -870,6 +886,20 @@ open func attachmentNamesJson()throws  -> String {
 open func attachmentSizesJson()throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_attachment_sizes_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * 附件流式落文件（分享/导出回读面）：
+     * blob 增量写出，不整份驻留。附件不存在
+     * 回 false 且不建文件。
+     */
+open func attachmentToFile(id: String, path: String)throws  -> Bool {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_attachment_to_file(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(path),$0
     )
 })
 }
@@ -1125,6 +1155,24 @@ open func storeAttachment(newId: String, data: Data, name: String, mime: String)
     uniffi_moment_ffi_fn_method_momentlibrary_store_attachment(self.uniffiClonePointer(),
         FfiConverterString.lower(newId),
         FfiConverterData.lower(data),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(mime),$0
+    )
+})
+}
+    
+    /**
+     * 文件流式入店（任务36 真流式）：源文件
+     * 分块读入 spool+增量指纹+去重双流复核+
+     * zeroblob 增量写，不整文件驻留。结局行
+     * 与 store_attachment 同形。文件选择器
+     * 入口恒经本口（安全域内调用）。
+     */
+open func storeAttachmentFile(newId: String, path: String, name: String, mime: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_store_attachment_file(self.uniffiClonePointer(),
+        FfiConverterString.lower(newId),
+        FfiConverterString.lower(path),
         FfiConverterString.lower(name),
         FfiConverterString.lower(mime),$0
     )
@@ -2498,6 +2546,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_sizes_json() != 48777) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_to_file() != 50541) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json() != 51632) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2552,7 +2603,10 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_meta() != 6558) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 22771) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 27467) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment_file() != 25823) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {

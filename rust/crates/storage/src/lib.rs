@@ -44,6 +44,7 @@ pub struct Store {
     pending_merge: Option<merge::PendingMerge>,
 }
 
+mod attach_stream;
 mod merge;
 
 pub use merge::MergeStats;
@@ -961,54 +962,14 @@ impl Store {
         data: &[u8],
         name: Option<&str>,
     ) -> Result<()> {
-        // 既有 mime 先读出待合并（audit_full_
-        // 20261129 E-8）：旧形态登记名时以空串覆
-        // 盖既有 mime——经导入带 mime 的附件被原
-        // 生端重存/改名后 mime 静默丢失，导出与
-        // 按类型呈现随之降级。读在事务外先行
-        // （本库单写者纪律下无并发写窗口）。
-        let named = name.filter(|n| !n.trim().is_empty());
-        let manifest_json = if let Some(name) = named {
-            let mut manifest = self
-                .meta("manifest_json")?
-                .and_then(|s| moment_core::manifest_parse_lenient(&s))
-                .unwrap_or_default();
-            // 既有条目整份保留只换名：mime 与去重
-            // 指纹（hash/size）同为条目真值，登记
-            // 新名不得顺手抹掉（E-8 口径扩至指纹）。
-            let mut entry = manifest
-                .attachments
-                .get(id)
-                .cloned()
-                .unwrap_or_default();
-            entry.name = name.to_string();
-            manifest
-                .attachments
-                .insert(id.to_string(), entry);
-            Some(serde_json::to_string(&manifest)?)
-        } else {
-            None
-        };
-        // 两写同事务（E-8）：旧形态附件行与
-        // manifest 登记两次独立 execute，中途失
-        // 败/被杀即字节与名册半态（有字节查无名
-        // 或反之）。unchecked_transaction 与本
-        // 库 &self 写口径相容（单写者、无嵌套）。
-        let tx = self.conn.unchecked_transaction()?;
-        tx.execute(
-            "INSERT INTO attachments (id, data) VALUES (?1, ?2)
-             ON CONFLICT(id) DO UPDATE SET data = excluded.data",
-            rusqlite::params![id, data],
-        )?;
-        if let Some(manifest_json) = manifest_json {
-            tx.execute(
-                "INSERT OR REPLACE INTO meta (key, value) \
-                 VALUES ('manifest_json', ?1)",
-                rusqlite::params![manifest_json],
-            )?;
-        }
-        tx.commit()?;
-        Ok(())
+        // 整字节面委托真流式本体（任务36）：
+        // spool+zeroblob 增量写+登记同事务，
+        // 行为与旧整写逐值等。
+        self.put_attachment_stream(
+            id,
+            &mut std::io::Cursor::new(data),
+            name,
+        )
     }
 
     /// 附件入店漏斗（ios_sync 双端同规）：策略判
@@ -1032,103 +993,13 @@ impl Store {
         name: &str,
         mime: &str,
     ) -> Result<StoreAttachmentOutcome> {
-        use moment_core::attach;
-        let hash = attach::content_hash(data);
-        let mut manifest = self
-            .meta("manifest_json")?
-            .and_then(|s| {
-                moment_core::manifest_parse_lenient(&s)
-            })
-            .unwrap_or_default();
-        for cand in attach::dedup_candidates(
-            &manifest.attachments,
+        // 整字节面委托真流式本体（任务36）。
+        self.store_attachment_stream(
+            new_id,
+            &mut std::io::Cursor::new(data),
             name,
             mime,
-            &hash,
-            data.len(),
-        ) {
-            // 逐字节复核：哈希只作索引，碰撞或清
-            // 单/字节漂移（候选字节已回收/被换）
-            // 时不等即跳过、照常新存。
-            // 长度先判：异长候选不整读旧字节
-            // （大附件去重复核内存守卫）。
-            let same_len = self
-                .conn
-                .query_row(
-                    "SELECT length(data) FROM \
-                     attachments WHERE id = ?1",
-                    params![cand],
-                    |r| r.get::<_, i64>(0),
-                )
-                .map(|n| n as usize == data.len())
-                .unwrap_or(false);
-            let hit = same_len
-                && self
-                    .attachment_data(&cand)?
-                    .map(|old| old == data)
-                    .unwrap_or(false);
-            if hit {
-                if let Some(e) =
-                    manifest.attachments.get_mut(&cand)
-                {
-                    e.hash = hash.clone();
-                    e.size = data.len() as u64;
-                }
-                let manifest_json =
-                    serde_json::to_string(&manifest)?;
-                self.conn.execute(
-                    "INSERT OR REPLACE INTO meta \
-                     (key, value) VALUES \
-                     ('manifest_json', ?1)",
-                    params![manifest_json],
-                )?;
-                return Ok(
-                    StoreAttachmentOutcome::Reused(cand),
-                );
-            }
-        }
-        manifest.attachments.insert(
-            new_id.to_string(),
-            moment_core::AttachmentMeta {
-                name: name.to_string(),
-                mime: mime.to_string(),
-                hash,
-                size: data.len() as u64,
-            },
-        );
-        let manifest_json = serde_json::to_string(&manifest)?;
-        // 写入同事务：介质满（SQLITE_FULL）归
-        // StorageFull 结局、事务回滚库零改动，
-        // 用户面明确报存储不足；余错照常上抛。
-        let write = (|| -> Result<()> {
-            let tx = self.conn.unchecked_transaction()?;
-            tx.execute(
-                "INSERT INTO attachments (id, data) \
-                 VALUES (?1, ?2) ON CONFLICT(id) \
-                 DO UPDATE SET data = excluded.data",
-                params![new_id, data],
-            )?;
-            tx.execute(
-                "INSERT OR REPLACE INTO meta (key, \
-                 value) VALUES ('manifest_json', ?1)",
-                params![manifest_json],
-            )?;
-            tx.commit()?;
-            Ok(())
-        })();
-        match write {
-            Ok(()) => Ok(StoreAttachmentOutcome::New(
-                new_id.to_string(),
-            )),
-            Err(e)
-                if attach::is_storage_full_msg(
-                    &e.to_string(),
-                ) =>
-            {
-                Ok(StoreAttachmentOutcome::StorageFull)
-            }
-            Err(e) => Err(e),
-        }
+        )
     }
 
     /// 附件清单中的文件名表（fid → name）：图片页标题

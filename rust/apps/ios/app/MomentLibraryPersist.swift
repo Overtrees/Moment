@@ -583,6 +583,66 @@ extension Library {
         }
     }
 
+    /// 文件流式入店（任务36）：文件选择器
+    /// 入口恒经本口——源文件分块读入不整文件
+    /// 驻留（大视频/大文件），结局/去重/存储
+    /// 不足口径与 storeAttachment 同。调用方
+    /// 须在安全域内调用。呈现预热只对小文件
+    /// 整读（图面首帧），大文件不驻留。
+    func storeAttachmentFile(
+        _ url: URL, name: String = ""
+    ) -> String? {
+        if writeBlocked("attach") { return nil }
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "附件写入失败（库未打开）")
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_db_closed"))
+            return nil
+        }
+        let displayName = name.isEmpty
+            ? url.lastPathComponent : name
+        let size = (try? url.resourceValues(
+            forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        let newId = "att-" + UUID().uuidString
+            .prefix(12).lowercased()
+        do {
+            let outcome = try lib.storeAttachmentFile(
+                newId: newId, path: url.path,
+                name: displayName, mime: "")
+            if outcome == "storage_full" {
+                DiagLog.shared.log(.warn,
+                    "ATTACH storage full: "
+                    + "\(displayName) \(size)B")
+                FailToast.shared.showWarn(
+                    Lang.t("attach.storage_full"))
+                return nil
+            }
+            let fid = outcome
+                .split(separator: ":", maxSplits: 1)
+                .last.map(String.init) ?? newId
+            if outcome.hasPrefix("reused:") {
+                DiagLog.shared.log(.info,
+                    "ATTACH dedup hit: reuse \(fid) "
+                    + "for \(displayName) \(size)B")
+            }
+            attachmentNames[fid] = displayName
+            touchManifest()
+            if size <= 8 * 1024 * 1024,
+               let data = try? Data(contentsOf: url) {
+                MediaDecode.prime(fileId: fid, data: data)
+            }
+            return fid
+        } catch {
+            DiagLog.shared.log(.error,
+                "附件写入失败: \(error)")
+            FailToast.shared.showError(
+                Lang.t("failtoast.attach_failed"),
+                detail: "\(error)")
+            return nil
+        }
+    }
+
     func attachmentCount() -> Int {
         guard let json = try? lib?.attachmentIdsJson(),
               let data = json.data(using: .utf8),
