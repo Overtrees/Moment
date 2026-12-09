@@ -2657,7 +2657,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 39728);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(), 6558);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(), 22771);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment(), 27467);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 63050);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);

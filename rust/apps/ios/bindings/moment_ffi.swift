@@ -2552,7 +2552,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_meta() != 6558) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 22771) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_store_attachment() != 27467) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {
