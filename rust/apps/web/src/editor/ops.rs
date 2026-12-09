@@ -1891,6 +1891,9 @@ pub(super) const MD_BISTATE_ACTS: &[&str] = &[
     // 入集；斜杠选中后先出骨架编辑态，回车后渲染。
     "divider",
     "mathBlock",
+    // 2026-12-09 表格项补入（双端原缺）：骨架双态
+    // 编辑、回车续行、空行提交转表格渲染。
+    "table",
 ];
 
 /// UTF-16 偏移在多行文本中的（行号, 行内偏移）定位
@@ -2138,6 +2141,24 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
                 prefixes[0] = prefix.to_string();
                 wrap_source_lines(&lines, &prefixes, caret)
             }
+        }
+        "table" => {
+            // 表格骨架构造单点 core：源已是表格时
+            // strip 返回原文、重套幂等不叠骨架。
+            if matches!(
+                crate::blocks::md_classify(text),
+                Some(crate::blocks::MdKind::Table { .. })
+            ) {
+                return (text.to_string(), tok_pos.min(text.encode_utf16().count()));
+            }
+            let (src, off, _sel) = moment_core::slash_table_source(
+                &body,
+                &crate::i18n::t(spec.seed_key),
+                &crate::i18n::t("editor.table_col2"),
+            );
+            // core 落点为字符偏移，桥侧 UTF-16：骨架
+            // 前缀恒 ASCII，字符偏移即 UTF-16 偏移。
+            (src, off)
         }
         // 分割线双态：骨架恒为规格恒定形，正文不保留
         // ——选分割线即整段换成骨架。
@@ -2927,6 +2948,24 @@ mod md_bistate_tests {
         assert_eq!(off, 2, "空占位落点在骨架后");
         let (src, _) = md_source_for("numberList", "", 0);
         assert_eq!(src, "1. 列表项");
+    }
+
+    /// 表格（2026-12-09 补项）：空正文双列种子骨架
+    /// 落点在首列种子起点；有正文首行表头；源已是
+    /// 表格重套幂等（负对照不叠骨架）。
+    #[test]
+    fn md_source_table_skeleton() {
+        let (src, off) = md_source_for("table", "", 0);
+        assert_eq!(src, "| **列一** | **列二** |\n| --- | --- |\n|  |  |");
+        assert_eq!(off, 4);
+        assert!(matches!(
+            crate::blocks::md_classify(&src),
+            Some(crate::blocks::MdKind::Table { .. })
+        ));
+        let (src, _) = md_source_for("table", "项目\n车票", 0);
+        assert_eq!(src, "| **项目** | **列二** |\n| --- | --- |\n| 车票 |  |");
+        let (again, _) = md_source_for("table", &src, 0);
+        assert_eq!(again, src);
     }
 
     /// 代码：围栏包裹、落点在围栏内（+4）；空正文落

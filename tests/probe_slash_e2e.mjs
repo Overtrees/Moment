@@ -1,4 +1,4 @@
-// 任务19 Web路：/ 菜单除卡片外 20 项（core slash_spec
+// 任务19 Web路：/ 菜单除卡片外 21 项（2026-12-09 表格补项）（core slash_spec
 // group0）全链路端到端验证。真按键（playwright keyboard/
 // mouse），每项两轮：
 //   R1 空段打 / → 选插入（插入态断言）→ 输入单行 →
@@ -68,6 +68,7 @@ const SPEC = {
   strikethrough: { kind: 'inline', sel: '.editor-body del, .editor-body s', style: { textDecorationLine: 'line-through' } },
   formula: { kind: 'formula', sel: '.editor-body .math-inline', style: {} },
   mathBlock: { kind: 'fence', sel: '.editor-body .math-block', style: {} },
+  table: { kind: 'fence', sel: '.editor-body table', style: { fontSize: '14px', borderRadius: '18px' } },
 };
 const ALL = Object.keys(SPEC);
 const ACTS = process.env.ACTS ? process.env.ACTS.split(',') : ALL;

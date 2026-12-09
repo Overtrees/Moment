@@ -107,6 +107,7 @@ enum SlashCmds {
         case "strikethrough": return Icons.strikethrough
         case "formula": return Icons.function
         case "mathBlock": return Icons.sum
+        case "table": return Icons.tablecells
         case "imgTextCard": return Icons.docRichtext
         case "imageTextRow": return Icons.rectangleSplit2x1
         case "musicCard": return Icons.musicNote

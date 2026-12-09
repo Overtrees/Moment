@@ -4126,7 +4126,7 @@ render = read("src/editor/render.rs")
 # C1 规格单源改判（2026-12-07）：规格表本体迁 core
 # slash_spec.rs SLASH_SPECS，render.rs 只消费 + 图标
 # 映射；本锁改读 core 表（计数/条目/落位判据不变，
-# 血统：23 → 24 formula → 25 mathBlock，见 core 测
+# 血统：23 → 24 formula → 25 mathBlock → 26 table（2026-12-09 表格补项），见 core 测
 if "pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;" not in render:
     bad("render.rs 未消费 core SLASH_SPECS 单源")
 if "pub(super) fn slash_icon" not in render or '"mathBlock" => "formula"' not in render:
@@ -4140,10 +4140,10 @@ else:
     acts = re.findall(r'act: "([^"]+)"', body)
     REG_ACTS = ("heading1 heading2 heading3 paragraph quote todo divider bold italic "
                 "highlight hashtag codeBlock bulletList numberList callout link code "
-                "strikethrough formula mathBlock imgTextCard imageTextRow musicCard "
+                "strikethrough formula mathBlock table imgTextCard imageTextRow musicCard "
                 "image gallery").split()
     if acts != REG_ACTS or body.count("SlashSpec {") != len(REG_ACTS):
-        bad("SLASH_SPECS act 序集 %s != 登记集（25 项）" % acts)
+        bad("SLASH_SPECS act 序集 %s != 登记集（26 项）" % acts)
     entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_SPECS hashtag 条目缺失或字段漂移")
@@ -4178,7 +4178,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：core SLASH_SPECS 25 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock，90d3294c 块级公式） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：core SLASH_SPECS 26 项（C1 单源，render 消费 + 图标映射）（23 + formula + mathBlock + table，2026-12-09 表格补项） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 69) 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204；

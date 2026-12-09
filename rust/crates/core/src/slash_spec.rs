@@ -30,6 +30,8 @@
 //! - `callout`：首行 `> [!NOTE] `、余行 `> `；
 //! - `fence`：围栏开/闭行（prefix = suffix）；
 //! - `constant`：整段恒为 prefix（分割线 `---`）；
+//! - `table`：GFM 表格骨架（表头种子双列 + 分隔行 +
+//!   空数据行，构造单点 [`slash_table_source`]）；
 //! - `inline_mark`/`inline_wrap`：选区两端标记
 //!   （prefix = suffix）；`inline_prefix`：仅首加前缀；
 //! - `link_form`：表单提交后挂链/插字面链接；
@@ -98,6 +100,7 @@ pub const SLASH_SPECS: &[SlashSpec] = &[
     SlashSpec { act: "strikethrough", oid: "strikethrough", ty: "inline_strike", title_key: "slash.strikethrough", sub_key: "slash.strikethrough_sub", shortcut: "~~ ~~", group: 0, kw: "s strike strikethrough 删除线", py: "scx" },
     SlashSpec { act: "formula", oid: "formula", ty: "inline_formula", title_key: "slash.formula", sub_key: "slash.formula_sub", shortcut: "$ $", group: 0, kw: "formula math tex 公式 数学", py: "gs" },
     SlashSpec { act: "mathBlock", oid: "mathBlock", ty: "math_block", title_key: "slash.math_block", sub_key: "slash.math_block_sub", shortcut: "$$", group: 0, kw: "math formula block 公式块 块级", py: "gsk" },
+    SlashSpec { act: "table", oid: "table", ty: "table", title_key: "slash.table", sub_key: "slash.table_sub", shortcut: "| |", group: 0, kw: "table grid 表格", py: "bg" },
     SlashSpec { act: "imgTextCard", oid: "imgTextCard", ty: "imgTextCard", title_key: "slash.img_text_card", sub_key: "slash.img_text_card_sub", shortcut: "", group: 1, kw: "image text card 图文 卡片", py: "twkp" },
     SlashSpec { act: "imageTextRow", oid: "imageTextRow", ty: "imageTextRow", title_key: "slash.image_text_row", sub_key: "slash.image_text_row_sub", shortcut: "", group: 1, kw: "image text row 图文 混排 左右", py: "twhp" },
     SlashSpec { act: "musicCard", oid: "musicCard", ty: "musicCard", title_key: "slash.music_card", sub_key: "slash.music_card_sub", shortcut: "", group: 1, kw: "m music 音乐 卡片", py: "yykp" },
@@ -129,7 +132,7 @@ pub struct SlashSourceSpec {
     pub seed_key: &'static str,
 }
 
-/// 源码构造规格表（与 SLASH_SPECS 同序 25 项）。
+/// 源码构造规格表（与 SLASH_SPECS 同序 26 项）。
 pub const SLASH_SOURCE_SPECS: &[SlashSourceSpec] = &[
     SlashSourceSpec { act: "heading1", kind: "md", source_shape: "heading", source_prefix: "# ", source_suffix: "", seed_key: "" },
     SlashSourceSpec { act: "heading2", kind: "md", source_shape: "heading", source_prefix: "## ", source_suffix: "", seed_key: "" },
@@ -151,6 +154,7 @@ pub const SLASH_SOURCE_SPECS: &[SlashSourceSpec] = &[
     SlashSourceSpec { act: "strikethrough", kind: "inline", source_shape: "inline_mark", source_prefix: "~~", source_suffix: "~~", seed_key: "editor.inline_seed" },
     SlashSourceSpec { act: "formula", kind: "inline", source_shape: "inline_wrap", source_prefix: "$", source_suffix: "$", seed_key: "" },
     SlashSourceSpec { act: "mathBlock", kind: "md", source_shape: "fence", source_prefix: "$$", source_suffix: "$$", seed_key: "" },
+    SlashSourceSpec { act: "table", kind: "md", source_shape: "table", source_prefix: "| **", source_suffix: "** |", seed_key: "editor.table_col1" },
     SlashSourceSpec { act: "imgTextCard", kind: "card", source_shape: "card_node", source_prefix: "", source_suffix: "", seed_key: "media.imgtext_seed" },
     SlashSourceSpec { act: "imageTextRow", kind: "card", source_shape: "card_node", source_prefix: "", source_suffix: "", seed_key: "media.imgtext_row_seed" },
     SlashSourceSpec { act: "musicCard", kind: "card", source_shape: "card_node", source_prefix: "", source_suffix: "", seed_key: "" },
@@ -296,6 +300,36 @@ pub fn slash_rows(
     rows
 }
 
+
+/// 表格骨架构造单点（双端共用）：空正文落双列种子
+/// 表头（粗体种子兼过 looks_like_markdown 门控——纯
+/// 表格无行内信号保持源码态，种子表头必须带信号才
+/// 渲染）；有正文首行作表头首格（粗体包裹保门控）、
+/// 余行逐行作数据行首格，竖线转义防破格。返回
+/// (源码, 落点字符偏移, 选中长)：空正文落点在首列
+/// 种子起点且选中种子（打字替换，与列表/callout
+/// 种子选中同口径）；有正文落点在表头首格起点、
+/// 不选中用户文本。
+pub fn slash_table_source(body: &str, seed1: &str, seed2: &str) -> (String, usize, usize) {
+    let esc = |t: &str| t.replace('|', "\\|");
+    if body.trim().is_empty() {
+        let src = format!("| **{seed1}** | **{seed2}** |\n| --- | --- |\n|  |  |");
+        return (src, 4, seed1.chars().count());
+    }
+    let mut lines = body.split('\n');
+    let head = esc(lines.next().unwrap_or("").trim());
+    let mut src = format!("| **{head}** | **{seed2}** |\n| --- | --- |");
+    let rest: Vec<&str> = lines.collect();
+    if rest.is_empty() {
+        src.push_str("\n|  |  |");
+    } else {
+        for l in rest {
+            src.push_str(&format!("\n| {} |  |", esc(l.trim())));
+        }
+    }
+    (src, 4, 0)
+}
+
 /// 最近使用登记单源（原 Web slash_record_recent +
 /// iOS SlashCmds.recordRecent 双实现退役）：按 act
 /// 查 oid，旧登记同 oid 全删、新登记置顶、截上限。
@@ -323,11 +357,11 @@ mod tests {
 
     #[test]
     fn slash_spec_table_shape() {
-        // 项数与分组基线（25 = 基础 20 + 媒体 5；
+        // 项数与分组基线（26 = 基础 21 + 媒体 5（2026-12-09 表格项补入）；
         // hashtag 恢复 + formula/mathBlock 补项的现行
         // 基线，增删项须同批改判本断言并注血统）。
-        assert_eq!(SLASH_SPECS.len(), 25);
-        assert_eq!(SLASH_SPECS.iter().filter(|s| s.group == 0).count(), 20);
+        assert_eq!(SLASH_SPECS.len(), 26);
+        assert_eq!(SLASH_SPECS.iter().filter(|s| s.group == 0).count(), 21);
         assert_eq!(SLASH_SPECS.iter().filter(|s| s.group == 1).count(), 5);
         // act/oid/title_key 全表唯一（最近使用按 oid
         // 持久化、文案键按 title_key 解析，重复即串项）。
@@ -355,7 +389,7 @@ mod tests {
                 "heading1", "heading2", "heading3", "paragraph", "quote",
                 "todo", "divider", "bold", "italic", "highlight", "hashtag",
                 "codeBlock", "bulletList", "numberList", "callout", "link",
-                "code", "strikethrough", "formula", "mathBlock", "imgTextCard",
+                "code", "strikethrough", "formula", "mathBlock", "table", "imgTextCard",
                 "imageTextRow", "musicCard", "image", "gallery",
             ]
         );
@@ -391,7 +425,7 @@ mod tests {
             assert!(
                 [
                     "heading", "strip", "per_line", "per_line_numbered",
-                    "callout", "fence", "constant", "inline_mark",
+                    "callout", "fence", "constant", "table", "inline_mark",
                     "inline_wrap", "inline_prefix", "link_form",
                     "card_node", "media_node",
                 ]
@@ -427,6 +461,16 @@ mod tests {
         assert_eq!(slash_source_spec("link").unwrap().seed_key, "editor.link_seed");
         assert_eq!(slash_source_spec("formula").unwrap().seed_key, "");
         assert_eq!(slash_source_spec("gallery").unwrap().seed_key, "");
+        // 表格骨架：空正文种子选中首列、表头粗体过
+        // 门控；有正文首行表头余行数据行、竖线转义；
+        // 负对照纯表格无信号不分类（门控在 md 层，
+        // 骨架带信号是构造责任）。
+        let (src, off, sel) = slash_table_source("", "列一", "列二");
+        assert_eq!(src, "| **列一** | **列二** |\n| --- | --- |\n|  |  |");
+        assert_eq!((off, sel), (4, 2));
+        let (src, off, sel) = slash_table_source("项目\n车票|320", "列一", "列二");
+        assert_eq!(src, "| **项目** | **列二** |\n| --- | --- |\n| 车票\\|320 |  |");
+        assert_eq!((off, sel), (4, 0));
     }
 
     /// 本地化标题表夹具：默认中文题，个别项给英文题
@@ -465,12 +509,12 @@ mod tests {
     #[test]
     fn slash_rows_empty_query_groups() {
         let titles = titles_fixture();
-        // 无最近：基础/媒体两组头，25 命令规格序。
+        // 无最近：基础/媒体两组头，26 命令规格序。
         let rows = slash_rows("", &[], &titles);
         assert_eq!(heads(&rows), ["slash.group_basic", "slash.group_media"]);
-        assert_eq!(acts(&rows).len(), 25);
+        assert_eq!(acts(&rows).len(), 26);
         assert_eq!(acts(&rows)[0], "heading1");
-        assert_eq!(acts(&rows)[24], "gallery");
+        assert_eq!(acts(&rows)[25], "gallery");
         // 纯空白查询同空查询（规范化 trim）。
         assert_eq!(slash_rows("  \t ", &[], &titles), rows);
         // 最近置顶：存储序、未知 oid 跳过、重复逐条

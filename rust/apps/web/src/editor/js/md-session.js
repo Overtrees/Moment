@@ -99,6 +99,13 @@
     if (kind === 'code' || kind === 'formula') {
       return mdCaretLine(el).line.trim() === '' ? 'commit' : 'newline';
     }
+    if (kind === 'table') {
+      // 表格续行（与代码同规）：数据行回车源码内续
+      // 行加行；空行/空单元格行回车提交转渲染。
+      const line = mdCaretLine(el).line;
+      const emptyCells = /^\|[\s|]*\|$/.test(line.trim());
+      return (line.trim() === '' || emptyCells) ? 'commit' : 'newline';
+    }
     if (kind === 'list') {
       const item = mdItemOf(mdCaretLine(el).line);
       if (!item) return 'newline';
@@ -202,7 +209,7 @@
       'next-item': '列表续下一项、不提交', newline: '源码内续行/软换行、不提交' }[route] || route;
     mdNote('md链 回车到达（via ' + via + '）→ 路由判定 ' + route + '（' + routeWhy + '）'
       + ' kind=' + (el.dataset.mdkind || 'none') + ' shift=' + !!shiftKey + ' bid=' + el.dataset.bid);
-    if (route !== 'newline' || ['code', 'formula'].includes(el.dataset.mdkind || '')) {
+    if (route !== 'newline' || ['code', 'formula', 'table'].includes(el.dataset.mdkind || '')) {
       mdEnterLast = { bid: el.dataset.bid, via, t: nowMs };
     }
     if (route === 'newline') {
@@ -211,7 +218,7 @@
       // 原生在围栏末行回车生成 <div><br>闭合围栏</div> 且
       // 光标停在原行尾，空行位置不可达、空行提交永不
       // 成立（fix_md_p0_fence_hr_20261207 实测）。
-      if (['code', 'formula'].includes(el.dataset.mdkind || '')) {
+      if (['code', 'formula', 'table'].includes(el.dataset.mdkind || '')) {
         ev.preventDefault();
         // 行内公式骨架光标居 $…$ 内、打字后停闭合 $ 前：
         // 续行直插 <br> 会把闭合标记劈到下一行、公式对

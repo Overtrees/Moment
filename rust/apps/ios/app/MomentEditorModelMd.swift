@@ -441,6 +441,25 @@ extension EditorModel {
                 name = "newline"
                 why = "code-line-nonempty"
             }
+        case "table":
+            // 表格续行（与 Web 同规）：数据行回车
+            // 原生续行加行；空行/空单元格行回车
+            // 提交转渲染。
+            let t = caretLine.trimmingCharacters(
+                in: .whitespaces)
+            let emptyCells = t.hasPrefix("|")
+                && t.hasSuffix("|")
+                && t.dropFirst().dropLast()
+                    .allSatisfy { $0 == "|" || $0 == " " }
+            if t.isEmpty || emptyCells {
+                route = .commit
+                name = "commit"
+                why = "table-row-empty"
+            } else {
+                route = .newline
+                name = "newline"
+                why = "table-row-nonempty"
+            }
         case "list":
             // 列表：非空项续项、空项删行提交；
             // 非项行（续行）原生续行。

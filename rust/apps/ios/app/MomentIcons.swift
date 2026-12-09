@@ -75,6 +75,7 @@ enum Icons {
     static let italic = "italic"
     static let highlighter = "highlighter"
     static let sum = "sum"
+    static let tablecells = "tablecells"
     static let listBullet = "list.bullet"
     static let listNumber = "list.number"
     static let function = "function"

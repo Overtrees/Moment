@@ -747,6 +747,7 @@ extension EditorModel {
         // 骨架模板单源（波次 2 斜杠双轨收口）：
         // 前缀/围栏/恒定形读 core 规格行，本层只留
         // 形态语义（保勾选/保头/保围栏原文/起始号）。
+        var tableSeedSel = 0
         let spec = SlashCmds.spec(act)
         let specPrefix = spec?.sourcePrefix ?? ""
         switch act {
@@ -809,6 +810,59 @@ extension EditorModel {
             for l in lines { wrap("", l.runs) }
             forged.append(([["text": close]],
                            close.count))
+        case "table":
+            // 表格骨架（2026-12-09 补项）：源已是
+            // 表格走源行原路幂等；空正文双列种子
+            // 表头（粗体过门控）+ 分隔行 + 空数据
+            // 行，首列种子选中打字替换；有正文首
+            // 行表头、余行数据行（与 core
+            // slash_table_source 同形，竖线转义）。
+            if mdKind(for: b) == "table" {
+                for l in lines { wrap("", l.runs) }
+            } else {
+                let seed1 = Lang.t(spec?.seedKey ?? "")
+                let seed2 = Lang.t("editor.table_col2")
+                let bodyLines = lines.map { l in
+                    l.runs.compactMap {
+                        $0["text"] as? String
+                    }.joined()
+                }
+                let esc = { (t: String) in
+                    t.replacingOccurrences(
+                        of: "|", with: "\\|")
+                }
+                if bodyLines.allSatisfy({
+                    $0.trimmingCharacters(
+                        in: .whitespaces).isEmpty
+                }) {
+                    forged = [
+                        ([["text":
+                            "| **\(seed1)** | **\(seed2)** |"]], 4),
+                        ([["text": "| --- | --- |"]], 0),
+                        ([["text": "|  |  |"]], 0),
+                    ]
+                    tableSeedSel = seed1.count
+                } else {
+                    let head = esc(bodyLines[0]
+                        .trimmingCharacters(
+                            in: .whitespaces))
+                    forged = [
+                        ([["text":
+                            "| **\(head)** | **\(seed2)** |"]], 4),
+                        ([["text": "| --- | --- |"]], 0),
+                    ]
+                    let rest = Array(bodyLines.dropFirst())
+                    if rest.isEmpty {
+                        forged.append(
+                            ([["text": "|  |  |"]], 0))
+                    } else {
+                        for l in rest {
+                            forged.append(([["text":
+                                "| \(esc(l.trimmingCharacters(in: .whitespaces))) |  |"]], 0))
+                        }
+                    }
+                }
+            }
         case "divider":
             forged = [([["text": specPrefix]],
                        specPrefix.count)]
@@ -876,6 +930,12 @@ extension EditorModel {
         focusBlockId = b.id
         focusCaretEnd = false
         pendingCaretOffset = caret
+        if tableSeedSel > 0 {
+            pendingSelectionLength = tableSeedSel
+            DiagLog.shared.log(.info,
+                "EDIT slash table seed selected "
+                + "len=\(tableSeedSel) \(b.id)")
+        }
         DiagLog.shared.log(.info,
             "EDIT md forge \(act) \(b.id) "
             + "kind=\(mdKind(for: b))")
