@@ -215,8 +215,8 @@ enum RunStyle {
         case "todo":
             // 行盒口径：行 leading 8 + 勾选钮 44 +
             // 文侧 leading 10 = 文起点 62；trail 8。
-            ps.headIndent = 62
-            ps.firstLineHeadIndent = 62
+            ps.headIndent = TodoGeom.textStart
+            ps.firstLineHeadIndent = TodoGeom.textStart
             ps.tailIndent = -8
         case "quote":
             ps.headIndent = 17

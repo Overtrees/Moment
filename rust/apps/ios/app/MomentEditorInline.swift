@@ -484,9 +484,24 @@ enum InlineDerive {
     static func applyDoneStyle(
         _ m: NSMutableAttributedString,
         block: BlockState) {
-        guard block.type == "todo", block.checked,
-              m.length > 0 else { return }
-        let full = NSRange(location: 0, length: m.length)
+        applyDoneStyle(m, done: block.type == "todo"
+            && block.checked)
+    }
+
+    /// 完成态涂装本体（真型 todo 与 MD 任务预览
+    /// 共用单点，fix_ios_todo_done_20261209：
+    /// MD 预览任务项此前只画勾选钮、文字无删除
+    /// 线/灰字，与 Web .todo-row.done 口径分叉）。
+    static func applyDoneStyle(
+        _ m: NSMutableAttributedString, done: Bool,
+        range: NSRange? = nil) {
+        guard done, m.length > 0 else { return }
+        let full = range ?? NSRange(
+            location: 0, length: m.length)
+        guard full.location >= 0,
+              full.length > 0,
+              full.location + full.length <= m.length
+        else { return }
         m.addAttribute(.strikethroughStyle, value: 1,
                        range: full)
         m.addAttribute(.foregroundColor,
@@ -577,6 +592,17 @@ enum InlineDerive {
             markedRange: markedRange)
         res.skeleton = skel.count
         res.skeletonWrote = skel.wrote
+        // 完成态收尾重申（fix_ios_todo_done_
+        // 20261209）：键入新字 typingAttributes
+        // 基准色/无删除线、行内 ~~ 清涂摘删除线
+        // 都会使已勾选段局部脱离完成态——与建
+        // 串遍同序在派生族之后整段覆写收敛。
+        if block.type == "todo", block.checked {
+            storage.beginEditing()
+            applyDoneStyle(storage, done: true,
+                           range: range)
+            storage.endEditing()
+        }
         return res
     }
 

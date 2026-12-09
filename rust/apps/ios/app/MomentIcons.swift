@@ -105,3 +105,17 @@ enum Icons {
     static let handTap = "hand.tap"
     static let personCropCircle = "person.crop.circle"
 }
+
+/// 待办几何单点（2026-12-09 双形态同构裁定）：
+/// 种子真型 todo 与 / 插入 MD 任务预览共用同一
+/// 账——行左 leading 8 + 勾选命中槽 44 + 文侧
+/// gap 10 = 文起点 62；圆框字形 22 封顶 30。
+/// 任一面改几何只改此处，禁止各面自带常数漂移。
+enum TodoGeom {
+    static let leading: CGFloat = 8
+    static let slot: CGFloat = 44
+    static let gap: CGFloat = 10
+    static let textStart: CGFloat = leading + slot + gap
+    static let icon: CGFloat = 22
+    static let iconCap: CGFloat = 30
+}

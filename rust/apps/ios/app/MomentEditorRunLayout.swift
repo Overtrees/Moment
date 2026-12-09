@@ -289,9 +289,10 @@ extension RunCoordinator {
                     ?? segmentFrames[b.id]?.midY
                     ?? (box.top + box.height / 2)
                 btn.frame = CGRect(
-                    x: 8,
-                    y: centerY - 22,
-                    width: 44, height: 44)
+                    x: TodoGeom.leading,
+                    y: centerY - TodoGeom.slot / 2,
+                    width: TodoGeom.slot,
+                    height: TodoGeom.slot)
                 refreshTodoButton(btn, block: b)
                 // 锚判读记行（首达帧每钮一行）：
                 // glyph = 钮中心的设计真值、
@@ -608,7 +609,8 @@ extension RunCoordinator {
     private func refreshTodoButton(
         _ btn: UIButton, block: BlockState) {
         let size = min(
-            FontFactory.scaledSize(22, style: .body), 30)
+            FontFactory.scaledSize(TodoGeom.icon, style: .body),
+            TodoGeom.iconCap)
         let cfg = UIImage.SymbolConfiguration(
             pointSize: size, weight: .regular)
         btn.setImage(UIImage(

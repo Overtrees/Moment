@@ -108,10 +108,28 @@ enum Marks {
         for block: BlockState,
         paragraphStyle: NSParagraphStyle
     ) -> [NSAttributedString.Key: Any] {
-        [.font: baseFont(for: block),
-         .foregroundColor:
-            BlockTextView.baseColorUI(for: block),
-         .paragraphStyle: paragraphStyle]
+        doneOverlay([
+            .font: baseFont(for: block),
+            .foregroundColor:
+                BlockTextView.baseColorUI(for: block),
+            .paragraphStyle: paragraphStyle,
+        ], block: block)
+    }
+
+    /// 已勾选待办键入属性完成态覆写
+    /// （fix_ios_todo_done_20261209）：新键入
+    /// 字与整段同灰同删除线，不待重建收敛；
+    /// 回读 suppressStrikethrough 扣除不落盘。
+    static func doneOverlay(
+        _ attrs: [NSAttributedString.Key: Any],
+        block: BlockState
+    ) -> [NSAttributedString.Key: Any] {
+        guard block.type == "todo", block.checked
+        else { return attrs }
+        var out = attrs
+        out[.foregroundColor] = T.doneTextUI
+        out[.strikethroughStyle] = 1
+        return out
     }
 
     /// 列表标记（• / N.）纵向偏移单点：正文行
@@ -588,10 +606,10 @@ enum Marks {
         let base = baseFont(for: block)
         let ps = paragraphStyle
             ?? rhythmStyle(for: block)
-        let plain: [NSAttributedString.Key: Any] = [
+        let plain = doneOverlay([
             .font: base, .foregroundColor: baseColor,
             .paragraphStyle: ps,
-        ]
+        ], block: block)
         let scope = NSIntersectionRange(
             segment,
             NSRange(location: 0, length: attr.length))
@@ -632,6 +650,6 @@ enum Marks {
         var out = built.attributes(
             at: 0, effectiveRange: nil)
         out[.paragraphStyle] = ps
-        return out
+        return doneOverlay(out, block: block)
     }
 }
