@@ -222,8 +222,15 @@
           if ((suffix === '$' || suffix === '$$')
               && cl.line.slice(0, cl.offInLine).includes('$')) {
             const sel = window.getSelection();
-            if (sel && sel.modify) {
-              for (let i = 0; i < suffix.length; i++) {
+            if (sel && sel.modify && sel.rangeCount) {
+              // 光标与闭合标记间可能隔零宽光标锚（空骨架
+              // 锚打字后仍在位）：跨越步数 = 锚数 + 标记长，
+              // 只跨标记长会停在锚与标记之间劈开公式对。
+              const tail = document.createRange();
+              tail.setStart(sel.anchorNode, sel.anchorOffset);
+              tail.setEnd(el, el.childNodes.length);
+              const anchors = (tail.toString().match(/^\u200b+/) || [''])[0].length;
+              for (let i = 0; i < anchors + suffix.length; i++) {
                 sel.modify('move', 'right', 'character');
               }
               mdNote('md链 公式续行光标紧贴闭合标记 → 先跨过 '
