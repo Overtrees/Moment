@@ -904,7 +904,8 @@ extension RunCoordinator {
     /// （勾选钮/提示标题）以其 layer 随后合
     /// 成（层序 = 片段 → 缘饰，与活视图同序）。
     func snapshot(forBlockId id: String)
-        -> (image: UIImage, box: CGRect, ink: Int)? {
+        -> (image: UIImage, box: CGRect, ink: Int,
+            inkRect: CGRect?)? {
         guard let tv = tvRef,
               let box = segmentBoxes[id],
               let lm = tv.textLayoutManager
@@ -951,18 +952,24 @@ extension RunCoordinator {
                 }
             }
         }
-        return (img, rect, Self.inkPixels(img))
+        let scan = Self.inkScan(img)
+        return (img, rect, scan.count, scan.rect)
     }
 
-    /// 内容墨量（快照内容断言的量测单点）：图
-    /// 按 1/4 步进降采样入位图、计 alpha > 8
-    /// 的采样点——字形/面饰/缘饰任一类内容在
-    /// 位即非零量级，纯透明图恒 0。
-    private static func inkPixels(
-        _ image: UIImage) -> Int {
+    /// 内容墨量 + 墨迹界（快照内容断言与拾起
+    /// 预览留白归一的量测单点）：图按 1/4 步
+    /// 进降采样入位图、计 alpha > 8 的采样点
+    /// 并求其包围盒（pt，盒坐标系）——字形/
+    /// 面饰/缘饰任一类内容在位即非零量级，
+    /// 纯透明图恒 0 且界 nil。墨迹界供
+    /// DragLift.frameInsets 把无面块拾起框四
+    /// 边归一到墨外恒定留白。
+    private static func inkScan(
+        _ image: UIImage)
+        -> (count: Int, rect: CGRect?) {
         guard let cg = image.cgImage,
               cg.width > 0, cg.height > 0
-        else { return 0 }
+        else { return (0, nil) }
         let sw = max(1, cg.width / 4)
         let sh = max(1, cg.height / 4)
         guard let ctx = CGContext(
@@ -971,16 +978,35 @@ extension RunCoordinator {
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo
                 .premultipliedLast.rawValue)
-        else { return 0 }
+        else { return (0, nil) }
         ctx.draw(cg, in: CGRect(
             x: 0, y: 0, width: sw, height: sh))
-        guard let data = ctx.data else { return 0 }
+        guard let data = ctx.data else {
+            return (0, nil)
+        }
         let px = data.bindMemory(
             to: UInt8.self, capacity: sw * sh * 4)
         var n = 0
-        for i in 0..<(sw * sh) where px[i * 4 + 3] > 8 {
-            n += 1
+        var minX = sw, minY = sh, maxX = -1, maxY = -1
+        for y in 0..<sh {
+            for x in 0..<sw
+            where px[(y * sw + x) * 4 + 3] > 8 {
+                n += 1
+                if x < minX { minX = x }
+                if x > maxX { maxX = x }
+                if y < minY { minY = y }
+                if y > maxY { maxY = y }
+            }
         }
-        return n
+        guard n > 0 else { return (0, nil) }
+        // 采样格 → pt：图 pt 尺寸 / 采样尺寸。
+        let sx = image.size.width / CGFloat(sw)
+        let sy = image.size.height / CGFloat(sh)
+        let rect = CGRect(
+            x: CGFloat(minX) * sx,
+            y: CGFloat(minY) * sy,
+            width: CGFloat(maxX - minX + 1) * sx,
+            height: CGFloat(maxY - minY + 1) * sy)
+        return (n, rect)
     }
 }

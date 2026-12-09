@@ -141,6 +141,81 @@ extension BlockRow {
         }
     }
 
+    /// 拾起框四边外扩量（留白归一，DragLift
+    /// 令牌单点）：有面块（liftFaceRadius > 0，
+    /// 含卡族）恒等距 liftInset 不变；无面块按
+    /// 墨迹界近似归一——MD 预览以子块内容界
+    /// 为墨迹界（收宽面框随内容收宽），真型
+    /// 按行盒几何表（待办圆左缘 19/文尾 8、
+    /// 分隔线上下 16、标题顶距+leading、列表
+    /// 标记左 0）。墨迹未量到回落等距。
+    var liftFrameInsets: EdgeInsets? {
+        guard liftFaceRadius == 0 else { return nil }
+        let box = CGSize(
+            width: block.rowW > 0
+                ? block.rowW : block.faceW,
+            height: block.height)
+        guard box.width > 0, box.height > 0 else {
+            return nil
+        }
+        if editor.mdBranch(for: block) == "preview",
+           block.mdContentW > 0 {
+            return DragLift.frameInsets(
+                ink: CGRect(
+                    x: 0, y: 0,
+                    width: block.mdContentW,
+                    height: block.mdContentH > 0
+                        ? block.mdContentH
+                        : box.height),
+                box: box)
+        }
+        let ink: CGRect
+        switch block.type {
+        case "divider":
+            ink = CGRect(x: 0, y: 16,
+                         width: box.width,
+                         height: max(1, box.height - 32))
+        case "todo":
+            ink = CGRect(x: 19, y: 8,
+                         width: max(1, box.width - 27),
+                         height: max(1, box.height - 16))
+        case "heading":
+            let top: CGFloat = block.level <= 1
+                ? 28 : block.level == 2 ? 24 : 22
+            ink = CGRect(x: 0, y: top,
+                         width: box.width,
+                         height: max(1,
+                             box.height - top - 2))
+        default:
+            // 文本/列表/公式等：墨顶含行 leading
+            // 约 6、墨底近贴盒底 2、左墨贴边。
+            ink = CGRect(x: 0, y: 6,
+                         width: box.width,
+                         height: max(1, box.height - 8))
+        }
+        return DragLift.frameInsets(ink: ink,
+                                    box: box)
+    }
+
+    /// 拾起框半径覆写：无面块 previewRadius；
+    /// MD 预览面型（代码/引用/callout/表格）
+    /// 内容界即面、半径随 MdFace 同心；有面块
+    /// nil 走面半径派生。
+    var liftFrameRadius: CGFloat? {
+        guard liftFaceRadius == 0 else { return nil }
+        if editor.mdBranch(for: block) == "preview" {
+            switch editor.mdKind(for: block) {
+            case "code", "quote", "callout",
+                 "table":
+                return T.mdFaceRadius
+                    + Radius.liftInset
+            default:
+                return DragLift.previewRadius
+            }
+        }
+        return DragLift.previewRadius
+    }
+
     /// 蓝框面半径派生（fix_card_edit_chrome_
     /// lifecycle，单点）：与呈现面同令牌同判据——
     /// 面即行盒的块型直读 liftFaceRadius（与拾起

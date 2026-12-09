@@ -918,6 +918,14 @@ struct MdPreviewView: View {
                             != frame {
                             frameStore.frames[idx] =
                                 frame
+                            // 内容界喂拾起留白归一
+                            // （BlockState 量测面）。
+                            block.mdContentW =
+                                frameStore.frames.values
+                                    .map(\.maxX).max() ?? 0
+                            block.mdContentH =
+                                frameStore.frames.values
+                                    .map(\.maxY).max() ?? 0
                         }
                     }
             }

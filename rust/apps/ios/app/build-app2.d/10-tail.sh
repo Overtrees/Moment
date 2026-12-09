@@ -362,6 +362,14 @@ struct MemoItem {
 }
 final class Library {
     var memos: [MemoItem] = []
+    func persist(_ item: MemoItem) {}
+}
+// extension ListView（系统面请求消费）单编桩：
+// 真身在 MomentHome.swift，抽取面只补签名。
+struct ListView {
+    var library: Library
+    func openMemo(_ memo: MemoItem) {}
+    func createAndOpen() {}
 }
 STUB
 $TC/usr/bin/swift-frontend -frontend -c \

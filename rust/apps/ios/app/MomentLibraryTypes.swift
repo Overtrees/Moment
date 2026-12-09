@@ -68,6 +68,13 @@ final class BlockState: ObservableObject, Identifiable {
     var faceW: CGFloat = 0
     var faceH: CGFloat = 0
     var faceRadius: CGFloat = -2
+    /// MD 预览内容界（子块帧并集，预览坐标系；
+    /// 非 Published 量测面）：拾起框留白归一的
+    /// 墨迹界近似——收宽面（代码/引用/callout/
+    /// 表格）框右缘随内容收、不再满行宽空悬。
+    /// 未回报判据：mdContentW == 0。
+    var mdContentW: CGFloat = 0
+    var mdContentH: CGFloat = 0
     @Published var nodeVersion = 0
     /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
     /// 全文编辑面板）。
