@@ -1062,7 +1062,7 @@ else:
         block = seg[f:f + 1500]
 if block:
     flat = re.sub(r"\s+", "", block)
-    if block.count("ui.route = .archive(idx)") != 1:
+    if block.count("ui.open(.archive(idx))") != 1:
         problems.append("route .archive(idx) count != 1")
     if flat.count("Fmt.count(arch.entries.count)") != 1:
         problems.append("Fmt.count(arch.entries.count) != 1")

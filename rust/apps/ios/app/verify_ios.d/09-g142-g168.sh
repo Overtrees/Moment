@@ -532,7 +532,7 @@ if "library.restorePendingDeletion(id: id)" \
 
 # RB151-4
 for needle in ("case .recycle:",
-               "nav.route = .recycle",
+               "nav.open(.recycle)",
                '"openRecycle"',
                'Lang.t("recycle.title")',
                "library.pendingDeletions.count"):

@@ -336,7 +336,7 @@ else
 fi
 # PC44-6 设置接线锁：权限子页在 Sub/导航/设置行三处接线齐备（设置族侧；case 字面 2 处= Sub.id 映射
 # + 导航目标分派）。route 赋值基数 1→2（U5 批增补：settings.view 注册面
-if census @f "$SETALL" 'case .permissions:' =2 'PermissionsView()' =1 'nav.route = .permissions' =2; then
+if census @f "$SETALL" 'case .permissions:' =2 'PermissionsView()' =1 'nav.open(.permissions)' =2; then
   ok "PC44-6 权限页设置族接线（枚举/导航/入口行）"
 else
   bad "PC44-6 权限页接线缺失"

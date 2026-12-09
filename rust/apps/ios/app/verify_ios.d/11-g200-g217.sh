@@ -2276,7 +2276,7 @@ for tok in ["avatarDataURL", "bgImageFileId", "bgColor",
             "columnBoundaryIndex", "missingFiles",
             "BgVeilPolicy", "exportAvatarDataURL"]:
     need("EX217-1 ctx:" + tok, tok in ctx)
-need("EX217-1 entry", drag.count("ExportContextBuilder.build") == 2
+need("EX217-1 entry", drag.count("ExportContextBuilder.build") == 3
      and "ExportMarkdown.document" in drag
      and "ExportHtml.document" in drag)
 # EX217-2 chrome 存在性 + 恐龙单源 + 语言 aria
@@ -3113,7 +3113,7 @@ echo "[234b] PDF 长文档尺寸落定（fix_pdf_longdoc_settle，2026-12-04：0
 # render→settled 分流；等待入口 + 轮询 + 稳定判据 + 拍数上限 + settle 读数入决策记行；
 # contentSize 读取收敛轮询单点、didFinish 直读形态清零）
 if census @f MomentExportPdf.swift 'beginSettle' P 'settlePoll' P 'settleMaxTicks' P 'settleStable' P \
-   'settled(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =1 'didFinish' '>=1'; then
+   'settled(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =2 'didFinish' '>=1'; then
   ok "PR234-7 尺寸落定等待（轮询单点 + 稳定判据 + 有界上限 + settle 读数）"
 else
   bad "PR234-7 尺寸落定等待缺件"

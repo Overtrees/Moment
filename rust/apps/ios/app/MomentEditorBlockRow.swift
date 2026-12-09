@@ -356,6 +356,11 @@ struct BlockRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // P-06：纯图标复选钮补标签 + 状态值
+                // （紧贴钮身，AX218 普查尾窗可达）。
+                .accessibilityLabel(Lang.t("a11y.todo"))
+                .accessibilityValue(Lang.t(block.checked
+                    ? "a11y.todo_done" : "a11y.todo_pending"))
                 .padding(.top, TodoGeom
                     .firstLineCenterOffset(
                         font: Marks.baseFont(for: block),
@@ -369,10 +374,6 @@ struct BlockRow: View {
                         multiple: Marks.rhythmMultiple(
                             for: block))
                        + 2 - TodoGeom.slot / 2))
-                // P-06：纯图标复选钮补标签 + 状态值。
-                .accessibilityLabel(Lang.t("a11y.todo"))
-                .accessibilityValue(Lang.t(block.checked
-                    ? "a11y.todo_done" : "a11y.todo_pending"))
                 // 文起点对齐 Web：行左 padding 8 + 点击
                 // 域 44 + gap 10 = 62（线 1 #13；原先
                 // trailing −22 压缩使文起点落在 30）。

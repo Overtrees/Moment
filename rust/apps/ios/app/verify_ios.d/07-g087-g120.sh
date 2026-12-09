@@ -673,9 +673,9 @@ echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker +
 # PdfMaker 迁 MomentExportPdf.swift 恰一、$SRC 恒零；新链生成器四点各恰
 if census @f "$SRC" 'final class PdfMaker' =0 'PDF make nav failed' =0 @f "$EXPORT" 'final class PdfMaker' \
    =1 @f "$EXCTX" 'enum ExportContextBuilder' =1 @f "$EXSTYLES" 'enum ExportTheme' =1 @f "$EXHTML" \
-   'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'ExportContextBuilder.build' =2 \
+   'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'ExportContextBuilder.build' =3 \
    && [ "$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')" = 0 ]; then
-  ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文两处）"
+  ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文三处（任务25 增 exportHTMLShare））"
 else
   bad "GS96-1 导出整链落位漂移（PdfMaker EXPORT=$(grep -c 'final class PdfMaker' "$EXPORT") ExportGen=$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')）"
 fi

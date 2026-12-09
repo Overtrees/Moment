@@ -1,5 +1,8 @@
 # 任务22 iOS 路：斜杠项多设备动态适配验证与根治（2026-12-09）
 
+> 状态：证据层历史记录 · 适用端 iOS · 最近核对 2026-12-09 ·
+> 基线 9df0522b · 分支 fix/ios-multidevice-slash（已合 main）
+
 设备（Revyl 模拟器，同一构建复用）：iPhone 18 Pro / iOS 27.0（402×874）、
 iPad Pro 13-inch (M4) / iOS 26.2（1032×1376）、iPhone Duo / iOS 27.1
 展开（951×669）。样本：长中文/长英文/长 URL/多行混排，覆盖 heading1/2/3、
