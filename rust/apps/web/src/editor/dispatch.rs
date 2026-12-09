@@ -906,14 +906,14 @@ pub(super) fn handle_bridge_msg(
                 .await
                 {
                     Ok(stored) => stored.fid().to_string(),
-                    Err(crate::attach::StoreErr::TooLarge) => {
+                    Err(crate::attach::StoreErr::StorageFull) => {
                         crate::failtoast::notice_warn(
-                            &crate::i18n::t("attach.too_large"),
+                            &crate::i18n::t("attach.storage_full"),
                             None,
                         );
                         diag::log_warn(
                             "EDIT",
-                            &format!("pasteImage too large rejected: {}B", bytes.len()),
+                            &format!("pasteImage storage full: {}B", bytes.len()),
                         );
                         return;
                     }

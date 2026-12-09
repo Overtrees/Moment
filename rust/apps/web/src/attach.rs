@@ -1,20 +1,18 @@
-//! 附件入店单点（fix1 附件超大拒绝 + 内容去重，依据
+//! 附件入店单点（内容去重，依据
 //! docs/reports/refactor_behavior_wc_20261207.md §2 缺陷
 //! 登记）：媒体路（handle_media_files）、附件路
 //! （attach_one）、粘贴图（pasteImage）三入口此前各自
-//! gen_id + put_attachment + manifest 登记，无大小拒绝面
-//! （12MiB 全量入 IDB、配额耗尽才呈现）、重复附件不去重
-//! （同字节线性膨胀）。本模块收口为唯一入店漏斗：
+//! gen_id + put_attachment + manifest 登记、重复附件
+//! 不去重（同字节线性膨胀）。本模块收口为唯一入店漏斗：
 //!
-//! · 上限：全仓无附件单件口径（导入包体积限额已于
-//!   2026-11-29 用户裁定全删，见 core backup_zip 头注；
-//!   DEVELOPMENT.md「导入包 50MB」为旧口径残留），故以
-//!   探针实证的 12MiB 为界立拒绝面——单件 > 12MiB 拒绝
-//!   入店（恰 12MiB 接受，上限含界），入口先以
-//!   File.size 预检免整读入内存，漏斗内再以字节长复检
-//!   （粘贴路字节已在手边、且防入口漏检）。拒绝的用户面
-//!   由调用方投失败 toast attach.too_large（与既有三支
-//!   同式），本模块记 Diag 决策行。
+//! · 无单文件门（用户 2026-12-09 裁定，Apple 备忘录
+//!   标准）：不设单文件上限，约束只来自实际存储介质
+//!   （本地存储；iCloud/其他云服务接入后同理）。
+//!   入店写失败按介质满归类——QuotaExceededError 投
+//!   attach.storage_full 明确报存储不足，余错沿既有
+//!   save_failed 支；本模块记 Diag 决策行。大文件内存
+//!   守卫：指纹分块增量（core）、去重复核先比清单
+//!   size 异长不整读旧字节。
 //! · 去重：manifest 条目增登内容指纹 {hash, size}
 //!   （hash = core fnv1a_64 十六进制，与对账哈希单源）。
 //!   同 (hash, size, name, type) 命中候选后回读既有字节
@@ -38,11 +36,10 @@ use std::collections::BTreeMap;
 use wasm_bindgen::JsValue;
 
 // 策略单源 core::attach（ios_sync 双端同规）：
-// 上限/指纹/候选判定不在本文件另持副本。
-pub(crate) use moment_core::attach::{
-    is_too_large, MAX_ATTACHMENT_BYTES,
+// 指纹/候选/存储不足判定不在本文件另持副本。
+use moment_core::attach::{
+    content_hash, dedup_candidates, is_storage_full_msg,
 };
-use moment_core::attach::{content_hash, dedup_candidates};
 use moment_core::AttachmentMeta;
 
 /// 入店结局：新存（fid 为调用方预生成的 new_fid）或
@@ -60,10 +57,11 @@ impl Stored {
     }
 }
 
-/// 入店失败：超大拒绝（用户面 attach.too_large）或
-/// IDB put 失败（用户面沿调用方既有 save_failed 支）。
+/// 入店失败：存储不足（介质满，用户面
+/// attach.storage_full）或 IDB put 一般失败
+/// （用户面沿调用方既有 save_failed 支）。
 pub(crate) enum StoreErr {
-    TooLarge,
+    StorageFull,
     Put(JsValue),
 }
 
@@ -134,7 +132,7 @@ async fn register_manifest(
     let _ = crate::persist::save_manifest(&man_str).await;
 }
 
-/// 附件入店漏斗：超大拒绝 → 内容去重（命中复用既有
+/// 附件入店漏斗：内容去重（命中复用既有
 /// fid、不入店）→ 新存字节（保序队列落地）+ manifest
 /// 登记 {name, type, hash, size}（register_manifest
 /// 新鲜重读收口，调用方不再持整表）。复用时回填指纹
@@ -148,17 +146,6 @@ pub(crate) async fn store_attachment(
     bytes: &[u8],
     new_fid: String,
 ) -> Result<Stored, StoreErr> {
-    if is_too_large(bytes.len()) {
-        crate::diag::log_warn(
-            "ATTACH",
-            &format!(
-                "attach too large rejected: {name} {mime} {}B > {}B cap",
-                bytes.len(),
-                MAX_ATTACHMENT_BYTES
-            ),
-        );
-        return Err(StoreErr::TooLarge);
-    }
     let man: Value = serde_json::from_str(&manifest.read())
         .unwrap_or_else(|_| json!({"version": 1}));
     let hash = content_hash(bytes);
@@ -204,7 +191,20 @@ pub(crate) async fn store_attachment(
     }
     crate::persist::put_attachment(&new_fid, bytes)
         .await
-        .map_err(StoreErr::Put)?;
+        .map_err(|e| {
+            if is_storage_full_msg(&format!("{e:?}")) {
+                crate::diag::log_warn(
+                    "ATTACH",
+                    &format!(
+                        "attach storage full: {name} {}B",
+                        bytes.len()
+                    ),
+                );
+                StoreErr::StorageFull
+            } else {
+                StoreErr::Put(e)
+            }
+        })?;
     register_manifest(
         manifest,
         &new_fid,

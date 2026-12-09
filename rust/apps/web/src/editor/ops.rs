@@ -2462,7 +2462,7 @@ pub(super) async fn handle_media_files(
     input.set_value("");
     let mut fids: Vec<String> = Vec::new();
     let mut rejected_non_image = false;
-    let mut rejected_too_large = false;
+    let mut rejected_storage_full = false;
     for file in &files {
         let name = file.name();
         let mime = file.type_();
@@ -2474,24 +2474,14 @@ pub(super) async fn handle_media_files(
             rejected_non_image = true;
             continue;
         }
-        // 超大预检（fix1）：File.size 先判、免整读入内存；
-        // 整批只提示一次（同 image_only 口径），有效图仍落。
-        if crate::attach::is_too_large(file.size() as usize) {
-            rejected_too_large = true;
-            diag::log_warn(
-                "EDIT",
-                &format!("media too large rejected: {name} {}B", file.size() as u64),
-            );
-            continue;
-        }
         let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
             crate::failtoast::notice_warn(&crate::i18n::t("attach.read_failed"), None);
             diag::log("EDIT", &format!("media read err: {name}"));
             continue;
         };
         let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-        // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同
-        // 名同型复用既有 fid）+ manifest 指纹登记单点。
+        // 入店漏斗：内容去重（同字节同名同型复用
+        // 既有 fid）+ manifest 指纹登记单点。
         let fid = match crate::attach::store_attachment(
             manifest,
             &name,
@@ -2502,8 +2492,8 @@ pub(super) async fn handle_media_files(
         .await
         {
             Ok(stored) => stored.fid().to_string(),
-            Err(crate::attach::StoreErr::TooLarge) => {
-                rejected_too_large = true;
+            Err(crate::attach::StoreErr::StorageFull) => {
+                rejected_storage_full = true;
                 continue;
             }
             Err(crate::attach::StoreErr::Put(e)) => {
@@ -2533,8 +2523,8 @@ pub(super) async fn handle_media_files(
     if rejected_non_image {
         crate::failtoast::notice_warn(&crate::i18n::t("attach.image_only"), None);
     }
-    if rejected_too_large {
-        crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
+    if rejected_storage_full {
+        crate::failtoast::notice_warn(&crate::i18n::t("attach.storage_full"), None);
     }
     if fids.is_empty() {
         diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
@@ -2719,16 +2709,6 @@ async fn attach_one(
 ) {
     let name = file.name();
     let mime = file.type_();
-    // 超大预检（fix1）：File.size 先判、免整读入内存；
-    // 拒绝不插块、失败 toast 提示（同失败支用户面）。
-    if crate::attach::is_too_large(file.size() as usize) {
-        crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
-        diag::log_warn(
-            "EDIT",
-            &format!("attach too large rejected: {name} {}B", file.size() as u64),
-        );
-        return;
-    }
     // 失败经失败 toast 提示（failtoast，审计 E-3）：
     // 读/写任一失败都不插块（原版为插入后回滚移除，用户
     // 可见终态一致——无块 + 一条 warn）。
@@ -2738,8 +2718,8 @@ async fn attach_one(
         return;
     };
     let bytes = js_sys::Uint8Array::new(&buf).to_vec();
-    // 入店漏斗（fix1）：超大复检 + 内容去重（同字节同名
-    // 同型复用既有 fid 跳过入店、块照插）+ manifest 登记
+    // 入店漏斗：内容去重（同字节同名同型复用
+    // 既有 fid 跳过入店、块照插）+ manifest 登记
     // {name, type, hash, size} 单点。
     let fid = match crate::attach::store_attachment(
         manifest,
@@ -2751,8 +2731,8 @@ async fn attach_one(
     .await
     {
         Ok(stored) => stored.fid().to_string(),
-        Err(crate::attach::StoreErr::TooLarge) => {
-            crate::failtoast::notice_warn(&crate::i18n::t("attach.too_large"), None);
+        Err(crate::attach::StoreErr::StorageFull) => {
+            crate::failtoast::notice_warn(&crate::i18n::t("attach.storage_full"), None);
             return;
         }
         Err(crate::attach::StoreErr::Put(e)) => {

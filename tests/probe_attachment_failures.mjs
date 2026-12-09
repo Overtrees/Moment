@@ -6,13 +6,13 @@
 // data-seq 投递序号增量，锁整批只投一次/新条顶替）/附件行
 // 与存储回读，不锁代码/日志。失败注入：Blob.arrayBuffer 按文件名
 // 拒、IDB attachments 店 put 按开关抛 QuotaExceededError。
-// 血统改判（fix1，2026-12-08）：原缺陷登记①无大小拒绝面
-// （⑦ 曾锁 12MiB 全量接受现状）、②重复不去重（⑥ 曾锁
-// fileId 相异各存一份）已根治——上限 12MiB 含界（>12MiB
-// 拒绝、失败 toast attach.too_large，附件路⑧/媒体路⑨锁
-// 拒绝、⑦锁界内接受），去重按内容哈希（同字节同名同型
-// 复用既有 fid、块照插，⑥锁同 fid 一份字节；同名异内容
-// 不误去重，⑥b 负对照）。断言改判锁拒绝与去重行为。
+// 血统改判（2026-12-09 用户裁定 Apple 备忘录标准）：
+// 无单文件上限、不设大小门（旧 12MiB 拒绝面退役），
+// 约束只来自实际存储介质——⑦锁 >12MiB 大附件全量
+// 接受，④⑤⑧锁配额满明确报存储不足且不落行/不落图。
+// 去重按内容哈希（同字节同名同型复用既有 fid、块照
+// 插，⑥锁同 fid 一份字节；同名异内容不误去重，⑥b
+// 负对照）。
 // 用法：node probe_attachment_failures.mjs [base]
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
@@ -141,12 +141,12 @@ ok('③ items 仍 1', (await galItems()).length === 1);
 // ④ card_save_failed：IDB put 失败 → toast+文案，不落图
 await page.evaluate(() => { window.__failAttPut = true; });
 ok('④ 选图器调起', await pickMedia([png('two.png')]));
-ok('④ 卡图保存失败 → toast seq 3→4 文案含卡片图片保存失败', await waitToast(3, '卡片图片保存失败'),
+ok('④ 媒体存储不足 → toast seq 3→4 文案含存储空间不足', await waitToast(3, '存储空间不足'),
   JSON.stringify(await toastState()));
 ok('④ items 仍 1', (await galItems()).length === 1);
 // ⑤ 附件路 save_failed：put 失败 → toast+文案，不插附件块
 await page.setInputFiles('#file-attach', txt('dup.txt'));
-ok('⑤ 附件保存失败 → toast seq 4→5 文案含附件保存失败', await waitToast(4, '附件保存失败'),
+ok('⑤ 附件存储不足 → toast seq 4→5 文案含存储空间不足', await waitToast(4, '存储空间不足'),
   JSON.stringify(await toastState()));
 ok('⑤ 无附件行、无附件块（DOM+存储）', (await page.locator('#editor-root .attachment-file').count()) === 0 && (await attBlocks()).length === 0);
 await page.evaluate(() => { window.__failAttPut = false; });
@@ -171,34 +171,36 @@ await page.waitForFunction(() => document.querySelectorAll('#editor-root .attach
 await page.waitForTimeout(800);
 const dupFids2 = (await attBlocks()).map((b) => b.attrs && b.attrs.fileId);
 ok('⑥b 同名异内容新存（fileId 相异、字节独立）', dupFids2.length === 3 && dupFids2[2] && dupFids2[2] !== dupFids2[0] && (await attBytes(dupFids2[2])) === 14, JSON.stringify(dupFids2));
-// ⑦ 上限含界：恰 12MiB 接受全量入 IDB、无拒绝提示
-const BIG = 12 * 1024 * 1024;
+// ⑦ 无单文件门：13MiB（旧界之上）接受全量入店、无拒绝提示
+const BIG = 13 * 1024 * 1024;
 await page.setInputFiles('#file-attach', { name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(BIG, 0x42) });
-const bigRow = await page.waitForFunction(() => [...document.querySelectorAll('#editor-root .attachment-file')].some((r) => r.innerText.includes('big.pdf')), null, { timeout: 20000, polling: 250 }).then(() => true).catch(() => false);
-ok('⑦ 恰 12MiB 界内接受落行', bigRow);
+const bigRow = await page.waitForFunction(() => [...document.querySelectorAll('#editor-root .attachment-file')].some((r) => r.innerText.includes('big.pdf')), null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
+ok('⑦ 13MiB 大附件接受落行（无上限）', bigRow);
 await page.waitForTimeout(800);
 const big = (await attBlocks()).find((b) => b.name === 'big.pdf');
-ok('⑦ 存储回读字节全量 12MiB 未截断', !!big && (await attBytes(big.attrs.fileId)) === BIG, big ? 'bytes=' + await attBytes(big.attrs.fileId) : 'no block');
-ok('⑦ 界内接受不投失败 toast', (await toastState()).count === 0,
+ok('⑦ 存储回读字节全量 13MiB 未截断', !!big && (await attBytes(big.attrs.fileId)) === BIG, big ? 'bytes=' + await attBytes(big.attrs.fileId) : 'no block');
+ok('⑦ 大附件接受不投失败 toast', (await toastState()).count === 0,
   JSON.stringify(await toastState()));
-// ⑧ 超大拒绝（附件路）：12MiB+1 → toast+文案、不落行不插块
-await page.setInputFiles('#file-attach', { name: 'huge.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(BIG + 1, 0x43) });
-ok('⑧ 超大拒绝 → toast seq 5→6 文案含文件过大与上限',
-  await waitToast(5, '文件过大') && (await toastState()).text.includes('12 MiB'),
+// ⑧ 存储不足（附件路）：配额满注入 → toast 存储空间不足、不落行不插块
+await page.evaluate(() => { window.__failAttPut = true; });
+await page.setInputFiles('#file-attach', { name: 'huge.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(1024, 0x43) });
+ok('⑧ 存储不足 → toast seq 5→6 文案含存储空间不足',
+  await waitToast(5, '存储空间不足'),
   JSON.stringify(await toastState()));
 await page.waitForTimeout(800);
-ok('⑧ 无 huge 行、无 huge 块（DOM+存储）',
+ok('⑧ 无 huge 行、无 huge 块（DOM+存储，不半截落盘）',
   !(await page.evaluate(() => [...document.querySelectorAll('#editor-root .attachment-file')].some((r) => r.innerText.includes('huge.pdf'))))
   && !(await attBlocks()).some((b) => b.name === 'huge.pdf'));
-// ⑨ 超大拒绝（媒体路）：>12MiB 图片整批拒绝、画廊不落图
+await page.evaluate(() => { window.__failAttPut = false; });
+// ⑨ 媒体路大图无门：>12MiB 图片照常落画廊
 ok('⑨ 选图器调起', await pickMedia([{ name: 'huge.png', mimeType: 'image/png', buffer: Buffer.concat([PNG, Buffer.alloc(BIG, 0x44)]) }]));
-ok('⑨ 媒体超大拒绝 → toast seq 6→7（同文顶替）', await waitToast(6, '文件过大'),
-  JSON.stringify(await toastState()));
-ok('⑨ 画廊 items 仍 1（未落图）', (await galItems()).length === 1);
-// ⑩ Diag 决策行：去重命中与超大拒绝可读断点
+let items9 = [];
+for (let i = 0; i < 60 && items9.length !== 2; i++) { items9 = await galItems(); if (items9.length !== 2) await page.waitForTimeout(500); }
+ok('⑨ >12MiB 媒体图落画廊 items=2（无上限）', items9.length === 2, JSON.stringify(items9));
+// ⑩ Diag 决策行：去重命中与存储不足可读断点
 const diagText = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
 ok('⑩ Diag 记去重命中决策行', diagText.includes('attach dedup hit'));
-ok('⑩ Diag 记超大拒绝决策行', diagText.includes('too large rejected'));
+ok('⑩ Diag 记存储不足决策行', diagText.includes('attach storage full'));
 await browser.close();
 L(`probe_attachment_failures: ${checker.total - checker.fails}/${checker.total} pass`);
 L(checker.fails === 0 ? 'ALL PASS' : `${checker.fails} FAIL`);

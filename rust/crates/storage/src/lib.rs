@@ -21,12 +21,13 @@ use moment_core::{BackupFile, Memo, Timestamp};
 use rusqlite::{params, Connection, OptionalExtension as _};
 
 /// 附件入店结局（store_attachment）：新存 /
-/// 去重复用既有 fid / 超大拒绝（库零改动）。
+/// 去重复用既有 fid / 存储不足（介质满，库
+/// 零改动——无单文件门，约束只来自存储）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreAttachmentOutcome {
     New(String),
     Reused(String),
-    TooLarge,
+    StorageFull,
 }
 
 pub struct Store {
@@ -1011,8 +1012,9 @@ impl Store {
     }
 
     /// 附件入店漏斗（ios_sync 双端同规）：策略判
-    /// 定单源 core::attach——超大拒绝（>12MiB，
-    /// 库零改动）→ 内容去重（同 hash/size/name/
+    /// 定单源 core::attach——无单文件门（Apple
+    /// 备忘录标准，用户 2026-12-09）→ 内容去重
+    /// （同 hash/size/name/
     /// type 候选回读逐字节复核，相等复用既有
     /// fid 并回填指纹）→ 新存字节 + manifest 登
     /// 记 {name, type, hash, size} 同事务。原生新
@@ -1031,9 +1033,6 @@ impl Store {
         mime: &str,
     ) -> Result<StoreAttachmentOutcome> {
         use moment_core::attach;
-        if attach::is_too_large(data.len()) {
-            return Ok(StoreAttachmentOutcome::TooLarge);
-        }
         let hash = attach::content_hash(data);
         let mut manifest = self
             .meta("manifest_json")?
@@ -1051,10 +1050,23 @@ impl Store {
             // 逐字节复核：哈希只作索引，碰撞或清
             // 单/字节漂移（候选字节已回收/被换）
             // 时不等即跳过、照常新存。
-            let hit = self
-                .attachment_data(&cand)?
-                .map(|old| old == data)
+            // 长度先判：异长候选不整读旧字节
+            // （大附件去重复核内存守卫）。
+            let same_len = self
+                .conn
+                .query_row(
+                    "SELECT length(data) FROM \
+                     attachments WHERE id = ?1",
+                    params![cand],
+                    |r| r.get::<_, i64>(0),
+                )
+                .map(|n| n as usize == data.len())
                 .unwrap_or(false);
+            let hit = same_len
+                && self
+                    .attachment_data(&cand)?
+                    .map(|old| old == data)
+                    .unwrap_or(false);
             if hit {
                 if let Some(e) =
                     manifest.attachments.get_mut(&cand)
@@ -1085,22 +1097,38 @@ impl Store {
             },
         );
         let manifest_json = serde_json::to_string(&manifest)?;
-        let tx = self.conn.unchecked_transaction()?;
-        tx.execute(
-            "INSERT INTO attachments (id, data) \
-             VALUES (?1, ?2) ON CONFLICT(id) DO \
-             UPDATE SET data = excluded.data",
-            params![new_id, data],
-        )?;
-        tx.execute(
-            "INSERT OR REPLACE INTO meta (key, value) \
-             VALUES ('manifest_json', ?1)",
-            params![manifest_json],
-        )?;
-        tx.commit()?;
-        Ok(StoreAttachmentOutcome::New(
-            new_id.to_string(),
-        ))
+        // 写入同事务：介质满（SQLITE_FULL）归
+        // StorageFull 结局、事务回滚库零改动，
+        // 用户面明确报存储不足；余错照常上抛。
+        let write = (|| -> Result<()> {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute(
+                "INSERT INTO attachments (id, data) \
+                 VALUES (?1, ?2) ON CONFLICT(id) \
+                 DO UPDATE SET data = excluded.data",
+                params![new_id, data],
+            )?;
+            tx.execute(
+                "INSERT OR REPLACE INTO meta (key, \
+                 value) VALUES ('manifest_json', ?1)",
+                params![manifest_json],
+            )?;
+            tx.commit()?;
+            Ok(())
+        })();
+        match write {
+            Ok(()) => Ok(StoreAttachmentOutcome::New(
+                new_id.to_string(),
+            )),
+            Err(e)
+                if attach::is_storage_full_msg(
+                    &e.to_string(),
+                ) =>
+            {
+                Ok(StoreAttachmentOutcome::StorageFull)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// 附件清单中的文件名表（fid → name）：图片页标题
@@ -3301,28 +3329,54 @@ mod audit_full_tests {
         assert_eq!(m2.attachments["att1"].name, "new.png");
     }
 
-    /// ios_sync 入店漏斗：超大拒绝零改动、恰界
-    /// 接受、同键同字节复用、异名各存、存量无
-    /// 指纹候选回读复核 + 回填、候选字节漂移
-    /// 不误复用（负对照）。
+    /// 大附件备份往返无门：13MiB 附件入店 →
+    /// 导出 zip → 新库导入，字节逐值等（导入
+    /// 流式暂存 + 单事务，不半截落盘）。
     #[test]
-    fn store_attachment_cap_dedup_and_backfill() {
-        use moment_core::attach::MAX_ATTACHMENT_BYTES;
+    fn large_attachment_backup_roundtrip() {
         let store = Store::open_in_memory().unwrap();
-        let big = vec![7u8; MAX_ATTACHMENT_BYTES + 1];
+        let big: Vec<u8> = (0..13 * 1024 * 1024 + 7)
+            .map(|i| (i % 251) as u8)
+            .collect();
+        store
+            .store_attachment("big", &big, "big.bin", "")
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "moment-large-att-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("snap.zip");
+        store.export_backup(&zip_path).unwrap();
+        let mut store2 = Store::open_in_memory().unwrap();
+        let (stats, _) =
+            store2.import_backup(&zip_path).unwrap();
+        assert_eq!(stats.attachments, 1);
+        assert_eq!(
+            store2.attachment_data("big").unwrap().unwrap(),
+            big
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// ios_sync 入店漏斗：无单文件门（>12MiB
+    /// 大附件照常入店，Apple 备忘录标准）、同键
+    /// 同字节复用、异名各存、存量无指纹候选回
+    /// 读复核 + 回填、候选字节漂移不误复用
+    /// （负对照）。
+    #[test]
+    fn store_attachment_large_dedup_and_backfill() {
+        let store = Store::open_in_memory().unwrap();
+        let big = vec![7u8; 13 * 1024 * 1024 + 1];
         assert_eq!(
             store
                 .store_attachment("big", &big, "b.bin", "")
                 .unwrap(),
-            StoreAttachmentOutcome::TooLarge
+            StoreAttachmentOutcome::New("big".into())
         );
-        assert_eq!(store.attachment_count().unwrap(), 0);
-        let exact = vec![7u8; MAX_ATTACHMENT_BYTES];
         assert_eq!(
-            store
-                .store_attachment("exact", &exact, "e.bin", "")
-                .unwrap(),
-            StoreAttachmentOutcome::New("exact".into())
+            store.attachment_data("big").unwrap().unwrap().len(),
+            big.len()
         );
         // 同 (name,type,字节) 复用既有 fid、不新增行。
         assert_eq!(

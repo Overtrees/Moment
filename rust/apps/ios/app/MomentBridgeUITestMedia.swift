@@ -834,7 +834,8 @@ enum UITestScenarioMediaConvergence {
 // ── 附件入店漏斗景：attach_store ──
 // ios_sync 双端同规：原生入口漏斗行为锁——同
 // (name,字节) 去重复用既有 fid、异名同字节各
-// 存、超 12MiB 拒绝回 nil 且不入店。驱动经
+// 存、超 12MiB 大附件照常入店（无单文件门）。
+// 驱动经
 // Library.storeAttachment 产品入口同体，用户
 // 面失败 toast 呈现不在证据面。
 enum UITestScenarioAttachStore {
@@ -875,15 +876,15 @@ enum UITestScenarioAttachStore {
                   renamed ?? "nil")
                 let countBefore =
                     lib.attachmentCount()
-                let tooBig = lib.storeAttachment(
+                let big = lib.storeAttachment(
                     Data(count: 12 * 1024 * 1024 + 1),
                     name: "\(token)-big.bin")
-                a("attach_too_large_rejected",
-                  tooBig == nil
+                a("attach_large_accepted",
+                  big != nil
                       && lib.attachmentCount()
-                          == countBefore,
-                  "nil + count unchanged",
-                  "fid=\(tooBig ?? "nil") count="
+                          == countBefore + 1,
+                  "fid + count +1",
+                  "fid=\(big ?? "nil") count="
                       + "\(lib.attachmentCount())"
                       + "/\(countBefore)")
                 out.ok = out.assertions
