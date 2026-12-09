@@ -5382,6 +5382,8 @@ for path, needles in checks:
 if fail:
     print("§91 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §91 旧端保真原子：core 占位往返+解析还原+JS 签名+只读递归+行为测在位")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 
 # --- 92) Web 拾起删除（合流顺延，原91）
 # --- 92) Web 文本/MD 族拾起删除 + 拾起单因子等比锁
