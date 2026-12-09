@@ -1418,7 +1418,7 @@ local_esc = []
 for f in core_rs + web_rs:
     if f == esc: continue
     for m in re.finditer(r"fn (escape\w*|esc_\w*)\s*\(", read(f)):
-        if m.group(1) != "escape_link_text":
+        if m.group(1) not in ("escape_link_text", "escape_atom_inner"):  # MD 域转义不计
             local_esc.append(f"{f.relative_to(root)}:{m.group(1)}")
 if local_esc: bad(f"B-1 本地转义 fn 残留（应全经 core 单点）：{local_esc}")
 n_chain = count(".replace('&', \"&amp;\")", core_rs + web_rs)
