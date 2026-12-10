@@ -257,6 +257,15 @@ enum RunStyle {
         }
     }
 
+    /// 空段落钳制行高单点：段内有字符时经
+    /// paragraphStyle maximumLineHeight 落地；
+    /// 整游程零长（MD 预览块间尾随空段独占一
+    /// 游程）时无字符承载样式，UITextView
+    /// sizeThatFits 按字体行高回报约 37.7pt，
+    /// 钳制失效（2026-12-10 真机标题三档间距
+    /// 巨大实证）——量测面共读本单点回钳制高。
+    static let emptyParagraphLineHeight: CGFloat = 10
+
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
     /// 与 Web 标题 margin-top .65em 折值同档；2026-12-10
@@ -318,7 +327,8 @@ enum RunStyle {
         // 空段光标随钳制行高，打字即展开。
         if b.type == "paragraph", b.text.isEmpty {
             ps.lineHeightMultiple = 1
-            ps.maximumLineHeight = 10
+            ps.maximumLineHeight =
+                Self.emptyParagraphLineHeight
         }
         var before = topPad(b) + (isFirst ? 0 : gap)
         if b.type == "callout" {
