@@ -2079,7 +2079,7 @@ if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
-if ".glass-search-input { width: calc(140px * var(--chrome-scale));" not in read("styles/base.css"):
+if ".glass-search-input { flex: 1;" not in read("styles/base.css"):
     bad("F-2 搜索输入全局规则缺失")
 
 if not fail:

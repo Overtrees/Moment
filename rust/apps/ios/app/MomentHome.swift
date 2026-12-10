@@ -715,6 +715,11 @@ struct ListView: View {
                         previewImage: item.previewImage)
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                HomeSearchKeyboardCapsule(
+                    nav: nav, library: library,
+                    searchFocused: $searchFocused)
+            }
             // 自检驱动注册（U5）：首页根面——状态
             // 读（搜索/命中/紧凑派生/目的地/空态/
             // 待删）与动作同体（focusSearch =
