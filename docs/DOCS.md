@@ -737,6 +737,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `infra_batch_20261208.md` — 基础设施批（2026-12-08）：选区 1 红改判 / census 常驻 / harness 共享
 - `inline_atom_core_20261209.md` — 行内原子一期 core 路（2026-12-09）
 - `inline_code_atom_core_20261210.md` — 行内原子二期短代码 core 路 + 止损门探针（2026-12-10）
+- `inline_code_atom_ios_20261210.md` — 行内原子二期短代码 iOS 路（2026-12-10）
 - `inline_atom_gate_20261209.md` — 行内原子旧版本降级止损门实测（任务 30，2026-12-09）
 - `inline_atom_gate_rerun_20261209.md` — 行内原子止损门复跑（尾巴5，2026-12-09）
 - `inline_atom_gate_web_rerun_20261209.md` — 行内原子止损门 Web 补跑回填（2026-12-09）
