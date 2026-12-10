@@ -275,6 +275,18 @@ enum RunStyle {
     /// 巨大实证）——量测面共读本单点回钳制高。
     static let emptyParagraphLineHeight: CGFloat = 10
 
+    /// 有面段行间账差（两态同账单点）：预览态
+    /// 有面块是独立行单元，面顶距上行 = 行间
+    /// 热区 6 + 热区底距 6 + 上行单元底内距 2
+    /// = 14（上行行盒底起算）；编辑态有面段并
+    /// 入游程，段间只有 gap 6，面顶距上行字
+    /// 形实测 9–10pt、预览 17pt，样式条贴上
+    /// 行（2026-12-10 模拟器 code-chain 两态
+    /// 量测）。差 = 14 − 6 = 8，非首段有面段
+    /// spacingBefore 补此差，面顶两态同账；首
+    /// 段行间账由容器热区承载、不补。
+    static let faceRowGapExtra: CGFloat = 8
+
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
     /// 与 Web 标题 margin-top .65em 折值同档；2026-12-10
@@ -342,6 +354,9 @@ enum RunStyle {
                 Self.emptyParagraphLineHeight
         }
         var before = topPad(b) + (isFirst ? 0 : gap)
+        if !isFirst, editFace(b) != nil {
+            before += Self.faceRowGapExtra
+        }
         if b.type == "callout" {
             before += calloutTitleHeight()
         }

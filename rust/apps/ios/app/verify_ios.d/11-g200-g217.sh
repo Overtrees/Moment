@@ -7489,6 +7489,10 @@ need("MD41-8 charge-face-rect",
      "RunStyle.editFace(b) != nil" in row
      and "target.width - width - leading" in row
      and "DragLift.frameInsets(" not in row.split("func chargeInsets")[1].split("func ")[0])
+need("MD41-9 face-topgap",
+     "faceRowGapExtra: CGFloat = 8" in runmap
+     and "before += Self.faceRowGapExtra" in runmap
+     and "if !isFirst, editFace(b) != nil" in runmap)
 if problems:
     print("MD41 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7496,7 +7500,7 @@ print("MD41 OK")
 PYEOF
 )
 if [ "$MD41OUT" = "MD41 OK" ]; then
-  ok "MD41-1..8 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
+  ok "MD41-1..9 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
 else
   bad "MD41 编辑面机制漂移：$MD41OUT"
 fi
