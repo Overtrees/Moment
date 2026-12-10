@@ -106,15 +106,13 @@ jobs:
           cat sim-targets.txt
           shot() { bounded 60 xcrun simctl io "$1" screenshot "$2" || true; }
           brew install facebook/fb/idb-companion 2>&1 | tail -2 || echo "idb-companion install failed"
-          python3 -m pip install --quiet fb-idb 2>&1 | tail -2 || echo "fb-idb pip failed"
+          python3 -m pip install --quiet --break-system-packages fb-idb 2>&1 | tail -2 || echo "fb-idb pip failed"
           idb --help 2>&1 | head -20 || true
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
             bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus timeout"; continue; }
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
-            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
-            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene home || true
             sleep 11; shot "$udid" sim-moment-home.png
             echo "-- launch SiriApp --"
