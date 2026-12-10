@@ -991,8 +991,213 @@ struct ListView: View {
                 } else {
                     WeatherService.shared.refreshIfNeeded()
                 }
+                #if MOMENT_SIM_SCREENSHOTS
+                simScreenshotScene()
+                #endif
             }
         }
     }
 
 }
+
+#if MOMENT_SIM_SCREENSHOTS
+/// 模拟器截图 harness（verify 支专属，sim 构建
+/// 定义 MOMENT_SIM_SCREENSHOTS 时编入，生产包
+/// 零残留）：plain-enter 两路场景——新建空段
+/// 首行 insertText 直打后同拍回车（未同步写入
+/// 在途形态）、二行同式回车、三行中文组字 /
+/// 直打，量测写回结果块供截图判读。
+enum SimScene {
+    static var current: String {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-momentScene"),
+              i + 1 < a.count else { return "home" }
+        return a[i + 1]
+    }
+}
+
+extension ListView {
+    func simScreenshotScene() {
+        let scene = SimScene.current
+        guard scene.hasPrefix("plain-enter") else {
+            return
+        }
+        func attempt(_ left: Int) {
+            guard left > 0 else { return }
+            if library.memos.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1) {
+                    attempt(left - 1)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.5) {
+                openPlainEnterScene(
+                    compose: scene
+                        == "plain-enter-compose")
+            }
+        }
+        attempt(15)
+    }
+
+    private func openPlainEnterScene(
+        compose: Bool
+    ) {
+        let first = BlockState(node: [
+            "id": "sim-pe-first",
+            "type": "paragraph",
+            "children": [["text": ""]],
+        ])
+        let result = BlockState(node: [
+            "id": "sim-pe-result",
+            "type": "paragraph",
+            "children": [["text": "SIM pending"]],
+        ])
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-plain-enter", title: "回车整序",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [first, result])
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        ed.editingBlockId = first.id
+        ed.focusBlockId = first.id
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        func enter(_ tv: UITextView) {
+            _ = tv.delegate?.textView?(
+                tv, shouldChangeTextIn:
+                    tv.selectedRange,
+                replacementText: "\n")
+        }
+        func finish(_ tv: UITextView,
+                    extra: String) {
+            let texts = ed.blocks
+                .filter { $0.id != result.id }
+                .map { $0.text }
+                .joined(separator: "|")
+            let rc = tv.delegate as? RunCoordinator
+            let tops = ed.blocks
+                .filter { $0.id != result.id }
+                .compactMap {
+                    rc?.segmentFrames[$0.id]?.minY
+                }
+            let gaps = zip(tops.dropFirst(), tops)
+                .map { String(format: "%.0f",
+                              $0.0 - $0.1) }
+                .joined(separator: "/")
+            let diag = DiagLog.shared.today
+                .map { $0.text }
+                .filter {
+                    $0.contains("flush-enter")
+                        || $0.contains("session land")
+                        || $0.contains("compose shift")
+                }
+            let ins = DragLift.frameInsets(
+                ink: CGRect(x: 0, y: 15, width: 60,
+                            height: 20),
+                box: CGSize(width: 337, height: 44))
+            result.text = "SIM route="
+                + (compose ? "compose" : "direct")
+                + " texts=" + texts
+                + " editing="
+                + (ed.editingBlockId ?? "nil")
+                + " third="
+                + (ed.blocks.count > 2
+                    ? ed.blocks[2].id : "none")
+                + " gaps=" + gaps
+                + " pickupTrail="
+                + String(format: "%.0f", ins.trailing)
+                + " pickupW="
+                + String(format: "%.0f",
+                         337 + ins.leading
+                             + ins.trailing)
+                + " " + extra
+                + " | " + diag.suffix(6)
+                    .joined(separator: " | ")
+            DiagLog.shared.log(.info, result.text)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3.5) {
+            guard let tv = ed.tvForBlock(first.id)
+            else { return }
+            if !tv.isFirstResponder {
+                _ = tv.becomeFirstResponder()
+            }
+            tv.selectedRange = NSRange(
+                location: 0, length: 0)
+            // 首行直打后同拍回车：insertText 落
+            // 活串、didChange 未必已到，分发前
+            // 冲刷须保字（第二行消失复刻面）。
+            tv.insertText("第一行")
+            enter(tv)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.9) {
+                tv.insertText("第二行")
+                enter(tv)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.9) {
+                    let ps = tv.typingAttributes[
+                        .paragraphStyle]
+                        as? NSParagraphStyle
+                    let typing = "typingMax="
+                        + String(format: "%.0f",
+                            ps?.maximumLineHeight
+                                ?? -1)
+                        + " typingMul="
+                        + String(format: "%.2f",
+                            ps?.lineHeightMultiple
+                                ?? -1)
+                    if compose {
+                        tv.setMarkedText(
+                            "zhongwen",
+                            selectedRange: NSRange(
+                                location: 8,
+                                length: 0))
+                        let rc = tv.delegate
+                            as? RunCoordinator
+                        let third = ed.blocks.count > 2
+                            ? ed.blocks[2] : nil
+                        let segLen = third.flatMap {
+                            rc?.runMap.segment(
+                                forBlockId: $0.id)?
+                                .range.length
+                        } ?? -1
+                        let extra = typing
+                            + " composeSegLen="
+                            + "\(segLen)"
+                            + " composeEditing="
+                            + (ed.editingBlockId
+                                ?? "nil")
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline: .now()
+                                    + 1.2) {
+                            tv.insertText("中文")
+                            DispatchQueue.main
+                                .asyncAfter(
+                                    deadline:
+                                        .now()
+                                        + 0.9) {
+                                finish(tv,
+                                       extra: extra)
+                            }
+                        }
+                    } else {
+                        tv.insertText("直打abc123")
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline: .now()
+                                    + 0.9) {
+                            finish(tv, extra: typing)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+#endif
