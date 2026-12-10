@@ -33,9 +33,23 @@ extension T {
     /// Web --md-face-pad-v 同值，预览/编辑/导出
     /// PDF 四面共引、不散写字面量）。
     static let mdFacePadV: CGFloat = 12
-    /// 引用文起点（左内距 14 + 引号标带 3，
-    /// 去左条后文位不变、零跳变）。
-    static let mdFaceQuoteTextX: CGFloat = 17
+    /// 引用文起点（fix/quote-mark-overlap：
+    /// 旧 17 = 左条时代文位，引号标 6 + 18pt
+    /// 粗体字形宽≈9 后间隙仅 2、宽屏 15 时
+    /// ≈0 且标随 Dynamic Type 缩放必压首字；
+    /// 现 21 = 标位 6 + 字形 9 + 间隙 6，宽屏
+    /// 19 同 -2 档（Web 34→32 同判据）。预览/
+    /// 编辑行/游程缩进/PDF/导出壳全引本族，
+    /// 不散写字面量。Web 对应
+    /// --md-face-quote-text-x（34/32，标
+    /// 13/20px）——双端预留带不变量同、绝对
+    /// 值按各自面内距档。）。
+    static let mdFaceQuoteTextX: CGFloat = 21
+    static let mdFaceQuoteTextXWide: CGFloat = 19
+    /// 引号标位/字号（面左上内距带）。
+    static let mdFaceQuoteMarkX: CGFloat = 6
+    static let mdFaceQuoteMarkY: CGFloat = 7
+    static let mdFaceQuoteMarkSize: CGFloat = 18
     /// 引用正文字号（去灰字降级、正文色
     /// 15px；callout 正文 14 不随）。
     static let mdFaceQuoteSize: CGFloat = 15
@@ -280,8 +294,9 @@ struct MdCalloutIconChip: View {
 struct MdQuoteMark: View {
     var body: some View {
         Text("\u{201C}")
-            .font(FontFactory.font(size: 18,
-                                   weight: .bold))
+            .font(FontFactory.font(
+                size: T.mdFaceQuoteMarkSize,
+                weight: .bold))
             .foregroundStyle(T.mdFaceQuoteMark)
             .frame(width: 10, alignment: .leading)
     }
@@ -482,7 +497,7 @@ enum InlineAtomFace {
                     string: "\u{201C}",
                     attributes: [
                         .font: Marks.dynFont(
-                            size: 18 * scale,
+                            size: T.mdFaceQuoteMarkSize * scale,
                             weight: .bold),
                         .foregroundColor:
                             T.mdFaceQuoteMarkUI])

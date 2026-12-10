@@ -259,8 +259,9 @@ enum RunStyle {
             ps.firstLineHeadIndent = TodoGeom.textStart
             ps.tailIndent = -8
         case "quote":
-            ps.headIndent = 17
-            ps.firstLineHeadIndent = 17
+            ps.headIndent = T.mdFaceQuoteTextX
+            ps.firstLineHeadIndent =
+                T.mdFaceQuoteTextX
             ps.tailIndent = -14
         case "callout":
             ps.headIndent = 14

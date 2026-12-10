@@ -5595,7 +5595,8 @@ for needle in ("--md-face-bg: var(--glass-content-bg)",
 for old in ("--md-quote-bg:", "--md-quote-border:", "--code-bg:", "--fill-highlight:", "--md-callout-code-bg:"):
     if old in tok:
         fail.append(f"tokens.css 旧令牌残留 {old}")
-for needle in ("padding: 12px 14px 12px 34px",
+for needle in ("padding: 12px 14px 12px var(--md-face-quote-text-x)",
+               "padding: 9px 12px 9px var(--md-face-quote-text-x-wide)",
                "font-size: var(--font-15); line-height: 1.6",
                "pre[data-lang]::after",
                "border-radius: var(--md-face-radius)",
@@ -5616,7 +5617,7 @@ if css.count("border-radius: var(--md-face-radius)") < 8:
 if '"data-lang": "{l}"' not in blk:
     fail.append("blocks.rs 语言 chip data-lang 注入缺失")
 for needle in ("--md-face-radius:18px", "border-radius:var(--md-face-radius)",
-               "padding:12px 14px 12px 34px", "--md-heading-h1:26px"):
+               "padding:12px 14px 12px var(--md-face-quote-text-x)", "--md-face-quote-text-x:34px", "--md-heading-h1:26px"):
     if needle not in exp:
         fail.append(f"export.rs 导出壳未同步 {needle}")
 if "border-left:3px" in exp:

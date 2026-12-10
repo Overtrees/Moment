@@ -211,7 +211,8 @@ final class RunDecorFragment:
                         string: "\u{201C}",
                         attributes: [
                             .font: FontFactory.uiFont(
-                                size: 18, weight: .bold,
+                                size: T.mdFaceQuoteMarkSize,
+                                weight: .bold,
                                 style: .body),
                             .foregroundColor: T
                                 .mdFaceQuoteMarkUI
@@ -219,8 +220,10 @@ final class RunDecorFragment:
                                     with: traits),
                         ])
                     mark.draw(at: CGPoint(
-                        x: face.minX + 6,
-                        y: face.minY + 7))
+                        x: face.minX
+                            + T.mdFaceQuoteMarkX,
+                        y: face.minY
+                            + T.mdFaceQuoteMarkY))
                 }
             case "callout":
                 drawFace(

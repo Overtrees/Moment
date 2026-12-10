@@ -83,13 +83,29 @@ for (const scheme of ['light', 'dark']) {
       math: pick('math'), editQuote: pick('edit-quote'), editCode: pick('edit-code'),
       editCallout: pick('edit-callout'), editH1: pick('edit-h1'),
       editH2: pick('edit-h2'), editH3: pick('edit-h3'), editMath: pick('edit-math'),
-      faceRadius: rootCs.getPropertyValue('--md-face-radius').trim() };
+      faceRadius: rootCs.getPropertyValue('--md-face-radius').trim(),
+      // 引号标预留带行为量测（fix/quote-mark-
+      // overlap）：标墨迹右缘（canvas 同字体
+      // measure）与首字左缘间隙，锁行为不锁
+      // 字面——宽屏旧覆写吃预留带时间隙 -9。
+      quoteGap: (() => { const e = document.getElementById('quote');
+        const b = getComputedStyle(e, '::before');
+        const cv = document.createElement('canvas').getContext('2d');
+        cv.font = b.font;
+        const inkR = parseFloat(b.left)
+          + cv.measureText('\u201C').actualBoundingBoxRight;
+        const r = document.createRange();
+        const n = e.querySelector('p').firstChild;
+        r.setStart(n, 0); r.setEnd(n, 1);
+        return Math.round((r.getBoundingClientRect().x
+          - e.getBoundingClientRect().x - inkR) * 10) / 10; })() };
   });
   const p = scheme + ' ';
   ok(p + '标题字阶 26/21/18', m.h1.fontSize === '26px' && m.h2.fontSize === '21px' && m.h3.fontSize === '18px', JSON.stringify([m.h1.fontSize, m.h2.fontSize, m.h3.fontSize]));
   ok(p + 'H1 无下划线', m.h1.borderTopWidth === '0px' && m.editH1.fontSize === '26px', m.h1.borderTopWidth);
   ok(p + '引用玻璃面18+正文色15+无左条', m.quote.radius === '18px' && m.quote.fontSize === '15px' && m.quote.borderLeftWidth === m.quote.borderTopWidth && m.quote.paddingLeft === '34px', JSON.stringify(m.quote));
   ok(p + '引用引号标', m.quote.before.includes('“') && m.editQuote.before.includes('“'), m.quote.before);
+  ok(p + '引用引号标与首字间隙>=6', m.quoteGap >= 6, String(m.quoteGap));
   ok(p + '嵌套引用面递进', m.nested.bgImage !== 'none' || m.nested.bg !== m.quote.bg, m.nested.bgImage);
   ok(p + '代码玻璃面18+语言chip', m.code.radius === '18px' && m.code.after.includes('rust'), JSON.stringify([m.code.radius, m.code.after]));
   ok(p + 'callout 去描边18+图标chip24', m.callout.radius === '18px' && m.callout.borderTopWidth === '0px' && m.icon.w === 24 && m.icon.h === 24 && m.icon.radius === '999px', JSON.stringify([m.callout, m.icon]));
@@ -136,17 +152,38 @@ for (const scheme of ['light', 'dark']) {
     <div class="md-table-wrap"><table id="s-table"><thead><tr><th id="s-th">顶层表头</th></tr></thead><tbody><tr><td id="s-td">顶层格</td></tr></tbody></table></div>
     <div class="md-preview block"><div class="md-table-wrap"><table><thead><tr><th id="p-th">预览表头</th></tr></thead><tbody><tr><td>预览格</td></tr></tbody></table></div></div>
     <blockquote><div class="md-table-wrap"><table><thead><tr><th id="n-th">嵌套表头</th></tr></thead><tbody><tr><td id="n-td">嵌套格</td></tr></tbody></table></div></blockquote>
+    <div class="md-preview block"><blockquote id="w-quote"><p>宽屏引用首字</p></blockquote></div>
+    <blockquote class="blk-quote" id="w-blk"><div>宽屏块引用首字</div></blockquote>
   </div></div>`;
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${spreadBody}</body></html>`);
   const m = await page.evaluate(() => {
     const pick = (id) => { const cs = getComputedStyle(document.getElementById(id));
       return { pt: cs.paddingTop, pl: cs.paddingLeft, minW: cs.minWidth }; };
+    // 宽屏引用预留带（fix/quote-mark-overlap
+    // 回归面）：spread 紧凑覆写只收纵/右，
+    // 左内距 32 保留、标墨迹与首字间隙>=6
+    // （旧 padding:9px 12px 间隙 -9 压首字）。
+    const gap = (id) => { const e = document.getElementById(id);
+      const cs = getComputedStyle(e);
+      const b = getComputedStyle(e, '::before');
+      const cv = document.createElement('canvas').getContext('2d');
+      cv.font = b.font;
+      const inkR = parseFloat(b.left)
+        + cv.measureText('\u201C').actualBoundingBoxRight;
+      const r = document.createRange();
+      const n = e.querySelector('p, div').firstChild;
+      r.setStart(n, 0); r.setEnd(n, 1);
+      return { padL: cs.paddingLeft, padT: cs.paddingTop,
+        gap: Math.round((r.getBoundingClientRect().x
+          - e.getBoundingClientRect().x - inkR) * 10) / 10 }; };
     return { sTh: pick('s-th'), sTd: pick('s-td'), pTh: pick('p-th'),
-      nTh: pick('n-th'), nTd: pick('n-td'), sTable: pick('s-table') };
+      nTh: pick('n-th'), nTd: pick('n-td'), sTable: pick('s-table'),
+      wQuote: gap('w-quote'), wBlk: gap('w-blk') };
   });
   ok('宽屏顶层cell 7x9/min80', m.sTh.pt === '7px' && m.sTh.pl === '9px' && m.sTh.minW === '80px' && m.sTd.pt === '7px' && m.pTh.pt === '7px' && m.pTh.minW === '80px', JSON.stringify(m));
   ok('宽屏嵌套表保持9x12', m.nTh.pt === '9px' && m.nTh.pl === '12px' && m.nTd.pt === '9px', JSON.stringify(m));
   ok('宽屏顶层表min宽归零', m.sTable.minW === '0px', JSON.stringify(m.sTable));
+  ok('宽屏引用预留带32+纵9+间隙>=6', m.wQuote.padL === '32px' && m.wQuote.padT === '9px' && m.wQuote.gap >= 6 && m.wBlk.padL === '32px' && m.wBlk.gap >= 6, JSON.stringify([m.wQuote, m.wBlk]));
   await page.screenshot({ path: path.join(SHOT, 'md-style-fusion-wide.png'), fullPage: true });
   await ctx.close();
 }

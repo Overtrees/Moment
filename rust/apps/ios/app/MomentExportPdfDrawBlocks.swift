@@ -188,13 +188,16 @@ extension PdfDrawFlow {
                 baseColor: theme.textMain)
         let attr = Marks.withRhythm(raw, block: b)
         let k = scaleK
-        let textW = colW - 31 * k
+        let textW = colW - (T.mdFaceQuoteTextX
+            + T.mdFacePadH) * k
         let h = measureText(attr, width: textW)
         keepTogether(height: h + 20)
         advance(10)
         // 玻璃面 + 引号标（任务39 去左条，与
-        // 编辑面同令牌同文位 17）。
-        flowText(attr, x: colX + 17 * k, width: textW) {
+        // 编辑面同令牌同文位 mdFaceQuoteTextX）。
+        flowText(attr,
+                 x: colX + T.mdFaceQuoteTextX * k,
+                 width: textW) {
             rect, isFirst, isLast in
             guard let c = self.pageCtx else { return }
             let top = rect.minY - (isFirst ? 10 : 0)
@@ -217,13 +220,15 @@ extension PdfDrawFlow {
                     string: "\u{201C}",
                     attributes: [
                         .font: FontFactory.uiFont(
-                            size: 18, weight: .bold,
+                            size: T.mdFaceQuoteMarkSize,
+                            weight: .bold,
                             style: .body),
                         .foregroundColor: self.theme
                             .mdFaceQuoteMark])
                 mark.draw(at: CGPoint(
-                    x: self.colX + 6 * k,
-                    y: top + 7))
+                    x: self.colX
+                        + T.mdFaceQuoteMarkX * k,
+                    y: top + T.mdFaceQuoteMarkY))
             }
         }
         advance(10 + 12)

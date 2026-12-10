@@ -54,6 +54,19 @@
   --md-face-math-bg: rgba(255, 255, 255, 0.45);
   --md-face-pad-v: 12px;
   --md-face-pad-h: 14px;
+  /* 引用引号标预留带（fix/quote-mark-overlap）：
+     文起点 = 标位 13 + 标字形宽（20px 粗体
+     “ advance≈10）+ 间隙，左内距即预留带本体、
+     不得被宽屏紧凑覆写吃掉（旧 spread
+     padding:9px 12px 把文起点压到 12、标
+     left:13 压首字 9px）。宽屏只收纵/右
+     （9/12，iOS wideTop 同判据），文起点
+     34→32（iOS 21→19 同 -2 档）；预览/
+     编辑/blk-quote/导出壳四面同引本族。 */
+  --md-face-quote-text-x: 34px;
+  --md-face-quote-text-x-wide: 32px;
+  --md-face-quote-mark-x: 13px;
+  --md-face-quote-mark-y: 9px;
   --md-face-border: var(--glass-content-border);
   --md-face-filter: var(--glass-content-filter);
   --md-face-radius: var(--radius-18);

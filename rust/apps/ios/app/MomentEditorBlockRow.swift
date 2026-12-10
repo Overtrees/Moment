@@ -599,7 +599,8 @@ struct BlockRow: View {
         // 与 MD 引用块同口径，fix_lift_spacing.md）；
         // 余型左右同值、与旧 .horizontal 等价。
         .padding(.leading,
-                 block.type == "quote" ? 17
+                 block.type == "quote"
+                    ? T.mdFaceQuoteTextX
                     : block.type == "callout"
                         || block.type == "codeBlock"
                         ? 14
@@ -644,11 +645,13 @@ struct BlockRow: View {
         }
         .overlay(alignment: .topLeading) {
             // 引用引号标（任务39 去左条）：落左
-            // 内距带、文内缩 17 不变。
+            // 内距带、文起点 mdFaceQuoteTextX。
             if block.type == "quote" {
                 MdQuoteMark()
-                    .padding(.leading, 6)
-                    .padding(.top, 7)
+                    .padding(.leading,
+                             T.mdFaceQuoteMarkX)
+                    .padding(.top,
+                             T.mdFaceQuoteMarkY)
                     .allowsHitTesting(false)
             }
         }
