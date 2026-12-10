@@ -62,48 +62,56 @@ jobs:
       - name: 构建 arm64-sim Moment.app
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
-      - name: 模拟器启动+截图
-        env:
-          DEVICE_SUBSTR: ${{ inputs.device }}
+      - name: 模拟器启动+多场景截图
         run: |
-          set -euo pipefail
+          set -uo pipefail
           xcrun simctl list devices available | tee sim-devices.txt
-          UDID="$(python3 - <<'PY'
-          import json, os, subprocess, sys
+          # 设备选取：首个非 Duo iPhone、首个 iPad、
+          # 全部 Duo（折叠/展开若为独立设备型各截）。
+          python3 - <<'PY' > sim-targets.txt
+          import json, subprocess
           data = json.loads(subprocess.check_output(
-              ['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))
-          want = os.environ.get('DEVICE_SUBSTR', '')
-          cands = []
+              ['xcrun','simctl','list','devices','available','-j']))
+          cands=[]
           for runtime, devs in data['devices'].items():
-              if 'iOS' not in runtime:
-                  continue
+              if 'iOS' not in runtime: continue
               for d in devs:
-                  if d.get('isAvailable') and 'iPhone' in d['name']:
-                      cands.append((runtime, d['name'], d['udid']))
-          cands.sort(reverse=True)  # 最高 runtime 优先
-          for runtime, name, udid in cands:
-              if not want or want in name:
-                  print(udid)
-                  print(f'# {runtime} {name}', file=sys.stderr)
-                  break
-          else:
-              sys.exit('no available iPhone simulator')
+                  if d.get('isAvailable'):
+                      cands.append((runtime,d['name'],d['udid']))
+          cands.sort(reverse=True)
+          picked=[]; seen=set()
+          def take(label, pred, limit=1):
+              n=0
+              for rt,name,udid in cands:
+                  if n>=limit: break
+                  if udid in seen or not pred(name): continue
+                  seen.add(udid); n+=1
+                  picked.append((label,name,udid))
+          take('iphone', lambda n:'iPhone' in n and 'Duo' not in n)
+          take('ipad', lambda n:'iPad' in n)
+          take('duo', lambda n:'Duo' in n, limit=2)
+          for label,name,udid in picked:
+              print(f"{label}\t{name}\t{udid}")
           PY
-          )"
-          echo "UDID=$UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build-sim/Moment.app
-          xcrun simctl launch "$UDID" com.canopies.moment | tee sim-launch.txt
-          sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home.png
-          # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
-          xcrun simctl terminate "$UDID" com.canopies.moment || true
-          xcrun simctl launch "$UDID" com.canopies.moment
-          sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home-2.png
-          ls -lh sim-home.png sim-home-2.png
-          xcrun simctl shutdown "$UDID" || true
+          cat sim-targets.txt
+          while IFS=$'\t' read -r label name udid; do
+            echo "== $label $name $udid =="
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b || continue
+            xcrun simctl install "$udid" build-sim/Moment.app || continue
+            scenes="home editor-mix recycle"
+            if [ "$label" = "iphone" ]; then
+              scenes="home faces-formula faces-code faces-quote faces-callout editor-mix recycle"
+            fi
+            for scene in $scenes; do
+              xcrun simctl terminate "$udid" com.canopies.moment || true
+              xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
+              sleep 11
+              xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
+            done
+            xcrun simctl shutdown "$udid" || true
+          done < sim-targets.txt
+          ls -lh sim-*.png || true
 
       - name: 上传产物（app+截图+日志）
         if: always()
@@ -112,11 +120,10 @@ jobs:
           name: ios-simulator-${{ github.sha }}
           path: |
             build-sim/Moment.app
-            sim-home.png
-            sim-home-2.png
+            sim-*.png
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
-            sim-launch.txt
+            sim-targets.txt
           if-no-files-found: warn
           retention-days: 14
