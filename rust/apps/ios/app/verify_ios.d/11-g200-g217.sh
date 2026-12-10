@@ -7084,6 +7084,7 @@ need("RD253-60 empty-para-caret-height",
      and ".lineHeight" in textview253
      and "Marks.rhythmMultiple(for: hit.block)" in textview253
      and "ceil(Marks.baseFont(for: hit.block)" in textview253
+     and "rounded(.down)" in textview253
      and "r.size.height = 20" not in textview253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
