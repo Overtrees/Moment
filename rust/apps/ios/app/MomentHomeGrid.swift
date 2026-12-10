@@ -125,22 +125,16 @@ extension ListView {
         let key = "\(group.id)-\(kind)"
         let (shown, folded) = shownInSublist(
             group: group, kind: kind, memos: memos)
-        // 折叠显满一行（capacity=列数）后，
-        // 叠卡幽灵与展开钮只挂首卡（与窄屏
-        // hint idx==0 同口径），防一行三枚
-        // 重复展开钮；收起钮仍末卡单枚。
-        ForEach(Array(shown.enumerated()),
-                id: \.element.id) { idx, memo in
+        ForEach(shown) { memo in
             squareCard(
                 memo,
                 isImage: kind == "img",
-                stacked: folded && idx == 0,
+                stacked: folded,
                 total: memos.count,
-                expand: folded && idx == 0
+                expand: folded
                     ? { expandSublist(key: key) }
                     : nil,
-                collapse: (!folded
-                    && memos.count > max(2, nav.homeCols)
+                collapse: (!folded && memos.count > 2
                     && memo.id == shown.last?.id)
                     ? { collapseSublist(key: key) }
                     : nil)

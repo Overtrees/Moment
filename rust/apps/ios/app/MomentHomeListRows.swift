@@ -234,15 +234,6 @@ extension ListView {
     /// 注册一套」的分叉（旧制注册随行视图走、
     /// 与折叠派生无关，是行面与模型脱钩的一半
     /// 根源）。
-    /// 折叠容量单点：宽屏网格 = 列数（显满
-    /// 一行），窄屏 = 1（旧口径）。渲染
-    /// （shownInSublist）与注册对账
-    /// （shownRows/foldedSublists）同消费，
-    /// 防呈现集与注册集分叉。
-    var homeFoldCapacity: Int {
-        nav.homeWide ? nav.homeCols : 1
-    }
-
     func shownInSublist(
         group: MemoGroup, kind: String,
         memos: [MemoItem]
@@ -254,8 +245,7 @@ extension ListView {
         // 不许再分叉出第二份 >2/首卡口径。
         let (shownCount, folded) = HomeRows.fold(
             total: memos.count,
-            expanded: nav.expandedKeys.contains(key),
-            capacity: homeFoldCapacity)
+            expanded: nav.expandedKeys.contains(key))
         return (Array(memos.prefix(shownCount)), folded)
     }
 
@@ -289,8 +279,7 @@ extension ListView {
         let byId = memosById
         return HomeRows.cardRows(
             groups: groupShapes,
-            expandedKeys: nav.expandedKeys,
-            capacity: homeFoldCapacity)
+            expandedKeys: nav.expandedKeys)
             .compactMap { row in
                 guard let mid = row.memoId,
                       let memo = byId[mid]
@@ -490,8 +479,7 @@ extension ListView {
                     HomeRows.fold(
                         total: ids.count,
                         expanded: nav.expandedKeys
-                            .contains(key),
-                        capacity: homeFoldCapacity)
+                            .contains(key))
                 if folded {
                     out.append((key: key,
                         hidden: Array(
