@@ -1118,6 +1118,7 @@ extension ListView {
                 + " " + extra
                 + " | " + diag.suffix(6)
                     .joined(separator: " | ")
+            result.nodeVersion += 1
             DiagLog.shared.log(.info, result.text)
         }
         DispatchQueue.main.asyncAfter(
