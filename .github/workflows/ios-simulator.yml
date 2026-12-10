@@ -100,7 +100,7 @@ jobs:
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             sleep 12
-            bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
+            bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
           xcrun simctl shutdown "$UDID" || true
