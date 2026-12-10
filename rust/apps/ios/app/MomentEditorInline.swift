@@ -73,7 +73,7 @@ enum InlineDerive {
         block: BlockState,
         paragraphStyle: NSParagraphStyle?
     ) -> (attr: NSAttributedString, tags: Int) {
-        let base = Marks.baseFont(for: block)
+        let base = RunStyle.editFont(block)
         let baseColor = BlockTextView.baseColorUI(
             for: block)
         let m = NSMutableAttributedString(

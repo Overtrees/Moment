@@ -257,6 +257,15 @@ enum RunStyle {
         }
     }
 
+    /// 编辑面字体单点：MD 代码段与预览/Web
+    /// md-edit-code 同 13 等宽（旧走段落 16 比例
+    /// 字、首次插入骨架与预览面跳变）；余型基字。
+    static func editFont(_ b: BlockState) -> UIFont {
+        editFace(b)?.kind == .code
+            ? Marks.dynFont(size: 13, mono: true)
+            : Marks.baseFont(for: b)
+    }
+
     /// 空段落钳制行高单点：段内有字符时经
     /// paragraphStyle maximumLineHeight 落地；
     /// 整游程零长（MD 预览块间尾随空段独占一
@@ -393,22 +402,43 @@ enum RunStyle {
         guard range.length > 0,
               range.location + range.length
                 <= storage.length else { return }
-        storage.addAttribute(
-            .paragraphStyle,
-            value: paragraphStyle(for: b,
-                                  isFirst: isFirst,
-                                  gap: gap),
-            range: range)
+        // 子段逐段落样式：spacingBefore 只首子段、
+        // paragraphSpacing（面底内距）只末子段——
+        // 旧形全段同式使代码/公式每内行叠 bottomPad
+        // 12pt 行间虚胖（首次插入空骨架三行尤显，
+        // 模拟器 faces 图实证），面内只应 1.6 行高。
         let text = (storage.string as NSString)
             .substring(with: range) as NSString
-        let nl = text.range(of: "\n").location
-        if nl != NSNotFound, nl + 1 < range.length {
-            storage.addAttribute(
-                .paragraphStyle,
-                value: styleWithoutBefore(for: b),
-                range: NSRange(
-                    location: range.location + nl + 1,
-                    length: range.length - nl - 1))
+        var starts = [0]
+        for i in 0..<text.length
+        where text.character(at: i) == 10 {
+            starts.append(i + 1)
+        }
+        for (idx, st) in starts.enumerated() {
+            let en = idx + 1 < starts.count
+                ? starts[idx + 1] : text.length
+            guard en > st else { continue }
+            let ps = idx == 0
+                ? paragraphStyle(for: b,
+                                 isFirst: isFirst,
+                                 gap: gap)
+                : styleWithoutBefore(for: b)
+            if idx + 1 < starts.count,
+               let m = ps.mutableCopy()
+                as? NSMutableParagraphStyle {
+                m.paragraphSpacing = 0
+                storage.addAttribute(
+                    .paragraphStyle, value: m,
+                    range: NSRange(
+                        location: range.location + st,
+                        length: en - st))
+            } else {
+                storage.addAttribute(
+                    .paragraphStyle, value: ps,
+                    range: NSRange(
+                        location: range.location + st,
+                        length: en - st))
+            }
         }
     }
 
