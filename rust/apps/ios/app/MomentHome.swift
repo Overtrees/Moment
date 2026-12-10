@@ -1119,6 +1119,8 @@ extension ListView {
                 + " | " + diag.suffix(6)
                     .joined(separator: " | ")
             result.nodeVersion += 1
+            ed.presentRun(anchorId: first.id,
+                          reason: "sim-result")
             DiagLog.shared.log(.info, result.text)
         }
         DispatchQueue.main.asyncAfter(
