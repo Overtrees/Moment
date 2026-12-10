@@ -33,6 +33,11 @@ extension T {
     /// Web --md-face-pad-v 同值，预览/编辑/导出
     /// PDF 四面共引、不散写字面量）。
     static let mdFacePadV: CGFloat = 12
+    /// 引用面纵内距（预览/编辑/真型行同值
+    /// 10，Web 12 与 iOS 预览分叉以预览为
+    /// 准保两态零跳变；宽屏预览 9 为宽档
+    /// 变体不在本令牌）。
+    static let mdFaceQuotePadV: CGFloat = 10
     /// 引用文起点（左内距 14 + 引号标带 3，
     /// 去左条后文位不变、零跳变）。
     static let mdFaceQuoteTextX: CGFloat = 17

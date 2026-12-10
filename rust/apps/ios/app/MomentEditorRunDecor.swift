@@ -1,19 +1,13 @@
 // ── 游程段面饰（文本层原生化重构 S2）──
-// 逐块行盒的面饰（引用/提示底 + 描边、引用引
-// 号标、列表标记）在游程内由布局片
-// 段按段绘制：RunDecorFragment（系统布局片
-// 段子类——段面饰先行、字形随后）按 RunDecor-
-// Context（RunMap 段表 + 列
-// 表标记账）在每片段内对相交段绘其面饰部分。
-// 几何逐值对表现行行盒：底面圆角统一
-// T.mdFaceRadius，纵向覆蓋 = 段文本上
-// 下各型别 padding（callout 含标题带）；横向收
-// 至段文本最大右缘 + 右内距（用户 2026-12-09
-// 编辑框 fit-content、待办整宽不在本面）；多片
-// 段段（块内软换行）仅首/末片段圆外角、中间片
-// 段方接（描边同理只绘左右边 + 首尾横边）。
+// 本片段只绘列表标记；编辑面（公式/代码/引
+// 用/callout 底面+描边+引号标）整段一层由
+// 布局面绘制（RunLayout.faceLayers，面规格
+// RunStyle.editFace 单源）——逐片段绘面被片
+// 段帧裁切（fix_ios_formula_edit_box 实证：
+// 顶角方、闭合行落在面外、面高随光标行变）。
 
 import Foundation
+import SwiftUI
 import UIKit
 
 /// 装饰上下文（reloadRun 整表刷新）：段表 +
@@ -107,8 +101,6 @@ final class RunDecorFragment:
             from: docStart, to: rangeInElement.endLocation)
         guard fragEnd > fragStart else { return }
         let traits = UITraitCollection.current
-        let containerW = lm.textContainer?.size.width
-            ?? layoutFragmentFrame.width
         // 容器坐标 → 绘制坐标的平移（胶囊绘制同
         // 式：point 为片段原点的绘制系位置）。
         let dx = point.x - layoutFragmentFrame.origin.x
@@ -137,14 +129,7 @@ final class RunDecorFragment:
                             == segRange.location)
             }
             guard !hit.isEmpty else { continue }
-            var union = hit[0].rect
-            for l in hit.dropFirst() {
-                union = union.union(l.rect)
-            }
             let isFirst = fragStart <= segRange.location
-            let isLast = fragEnd
-                >= segRange.location + segRange.length
-            let block = seg.block
             if decor.isList {
                 if isFirst {
                     drawMarker(
@@ -154,280 +139,12 @@ final class RunDecorFragment:
                 }
                 continue
             }
-            // 块公式编辑面（裁定落地 2026-12-09）：
-            // 整段 $$ 源码段绘 MdFace 极淡面（与
-            // 预览 MdMathView 同令牌：mathBg .45+
-            // 0.5 边+圆角 18+内距 12/14），面收宽
-            // 左锚（游程文本左排、预览居中，面宽
-            // 随源码/公式各自收宽）。
-            if RunStyle.isMathBlockSource(block) {
-                drawFace(
-                    rect: faceRect(
-                        union: union,
-                        textMaxX: segTextMaxX(
-                            lm, segRange: segRange,
-                            fallback: union.maxX),
-                        isFirst: isFirst,
-                        isLast: isLast,
-                        topPad: RunStyle.topPad(block),
-                        bottomPad: RunStyle
-                            .bottomPad(block),
-                        rightPad: T.mdFacePadH,
-                        containerW: containerW),
-                    radius: T.mdFaceRadius,
-                    isFirst: isFirst, isLast: isLast,
-                    fill: T.mdFaceMathBgUI
-                        .resolvedColor(with: traits),
-                    dx: dx, dy: dy, traits: traits,
-                    in: ctx)
-                continue
-            }
-            switch block.type {
-            case "quote":
-                drawFace(
-                    rect: faceRect(
-                        union: union,
-                        textMaxX: segTextMaxX(
-                            lm, segRange: segRange,
-                            fallback: union.maxX),
-                        isFirst: isFirst,
-                        isLast: isLast,
-                        topPad: RunStyle.topPad(block),
-                        bottomPad: RunStyle
-                            .bottomPad(block),
-                        rightPad: 14,
-                        containerW: containerW),
-                    radius: T.mdFaceRadius,
-                    isFirst: isFirst, isLast: isLast,
-                    fill: T.mdFaceBgUI.resolvedColor(
-                        with: traits),
-                    dx: dx, dy: dy, traits: traits,
-                    in: ctx)
-                // 引用引号标（任务39 去左条）：面
-                // 左上内距带绘 “ 字形，与预览/
-                // 行面 MdQuoteMark 同位同色。
-                if isFirst, let face = lastFaceRect {
-                    let mark = NSAttributedString(
-                        string: "\u{201C}",
-                        attributes: [
-                            .font: FontFactory.uiFont(
-                                size: 18, weight: .bold,
-                                style: .body),
-                            .foregroundColor: T
-                                .mdFaceQuoteMarkUI
-                                .resolvedColor(
-                                    with: traits),
-                        ])
-                    mark.draw(at: CGPoint(
-                        x: face.minX + 6,
-                        y: face.minY + 7))
-                }
-            case "callout":
-                drawFace(
-                    rect: faceRect(
-                        union: union,
-                        textMaxX: segTextMaxX(
-                            lm, segRange: segRange,
-                            fallback: union.maxX),
-                        isFirst: isFirst,
-                        isLast: isLast,
-                        topPad: RunStyle.topPad(block)
-                            + RunStyle
-                                .calloutTitleHeight(),
-                        bottomPad: RunStyle
-                            .bottomPad(block),
-                        rightPad: 14,
-                        containerW: containerW),
-                    radius: T.mdFaceRadius,
-                    isFirst: isFirst, isLast: isLast,
-                    fill: T.mdFaceCalloutBgUI(
-                        block.calloutVariant)
-                        .resolvedColor(with: traits),
-                    stroke: false,
-                    dx: dx, dy: dy, traits: traits,
-                    in: ctx)
-            // H1 下划线退役（任务39 融合）。
-            default:
-                break
-            }
+            // 编辑面（公式/代码/引用/callout）
+            // 整段一层由布局面绘制（RunLayout
+            // faceLayers）：逐片段绘面被片段帧裁
+            // 切（顶角方、闭合行落在面外，模拟器
+            // 实证），本片段只绘列表标记。
         }
-    }
-
-    /// 最近一次 drawFace 的绘制系矩形（左条定位
-    /// 消费；drawDecor 内同段顺序调用）。
-    private var lastFaceRect: CGRect?
-
-    /// 段面矩形（容器坐标系）：横向 = 段文本最大
-    /// 右缘 + 右内距（fit-content，封顶容器宽；左
-    /// 内距已含在段缩进里、面左缘恒 0）、纵向 =
-    /// 段行并集 ± 型别 padding（首/末片段才外
-    /// 扩，中间片段贴片段帧边无缝拼接）。
-    private func faceRect(
-        union: CGRect, textMaxX: CGFloat,
-        isFirst: Bool, isLast: Bool,
-        topPad: CGFloat, bottomPad: CGFloat,
-        rightPad: CGFloat,
-        containerW: CGFloat
-    ) -> CGRect {
-        let top = isFirst
-            ? union.minY - topPad
-            : layoutFragmentFrame.minY
-        let bottom = isLast
-            ? union.maxY + bottomPad
-            : layoutFragmentFrame.maxY
-        return CGRect(
-            x: 0, y: top,
-            width: min(containerW,
-                       textMaxX + rightPad),
-            height: bottom - top)
-    }
-
-    /// 段文本最大右缘（容器坐标）：跨片段枚举段
-    /// 内全部行取 typographicBounds 右缘最大值，
-    /// 使多片段段面宽恒定不阶梯；枚举无果回落本
-    /// 片段并集右缘。
-    private func segTextMaxX(
-        _ lm: NSTextLayoutManager,
-        segRange: NSRange, fallback: CGFloat
-    ) -> CGFloat {
-        let docStart = lm.documentRange.location
-        // 初值不得取 fallback（行并集右缘=容器满宽，
-        // 取之面宽恒满宽收不窄，模拟器判读实证）；
-        // 枚举无果才回落。
-        var maxX: CGFloat = 0
-        lm.enumerateTextLayoutFragments(
-            from: docStart, options: []
-        ) { frag in
-            let fs = lm.offset(
-                from: docStart,
-                to: frag.rangeInElement.location)
-            if fs >= segRange.location
-                + segRange.length {
-                return false
-            }
-            for line in frag.textLineFragments {
-                let r = NSRange(
-                    location: fs
-                        + line.characterRange.location,
-                    length: line.characterRange.length)
-                if NSIntersectionRange(r, segRange)
-                    .length > 0 {
-                    maxX = max(
-                        maxX,
-                        frag.layoutFragmentFrame.minX
-                            + line.typographicBounds.maxX)
-                }
-            }
-            return true
-        }
-        return maxX > 0 ? maxX : fallback
-    }
-
-    /// 面绘制：填充（外角圆、内接方）+ 描边（左
-    /// 右边恒绘、横边仅首/末片段——多片段段不在
-    /// 接缝处留横线）。
-    private func drawFace(
-        rect: CGRect,
-        radius: CGFloat, isFirst: Bool,
-        isLast: Bool, fill: UIColor,
-        stroke: Bool = true,
-        dx: CGFloat, dy: CGFloat,
-        traits: UITraitCollection, in ctx: CGContext
-    ) {
-        let r = rect.offsetBy(dx: dx, dy: dy)
-        lastFaceRect = r
-        let path = Self.facePath(
-            rect: r, radius: radius,
-            roundTop: isFirst, roundBottom: isLast)
-        fill.setFill()
-        path.fill()
-        // 描边（0.5 mdFaceBorder，任务39；callout
-        // 淡色面 stroke=false 去描边）：整路描会
-        // 给中间片段添横边——边段拼装。
-        guard stroke else { return }
-        if isFirst && isLast {
-            T.mdFaceBorderUI.resolvedColor(with: traits)
-                .setStroke()
-            path.lineWidth = 0.5
-            path.stroke()
-        } else {
-            T.mdFaceBorderUI.resolvedColor(
-                with: traits).setStroke()
-            let edges = UIBezierPath()
-            edges.move(to: CGPoint(x: r.minX + 0.5,
-                                   y: r.minY))
-            edges.addLine(to: CGPoint(x: r.minX + 0.5,
-                                      y: r.maxY))
-            edges.move(to: CGPoint(x: r.maxX - 0.5,
-                                   y: r.minY))
-            edges.addLine(to: CGPoint(x: r.maxX - 0.5,
-                                      y: r.maxY))
-            if isFirst {
-                edges.move(to: CGPoint(
-                    x: r.minX + radius, y: r.minY + 0.5))
-                edges.addLine(to: CGPoint(
-                    x: r.maxX - radius,
-                    y: r.minY + 0.5))
-            }
-            if isLast {
-                edges.move(to: CGPoint(
-                    x: r.minX + radius,
-                    y: r.maxY - 0.5))
-                edges.addLine(to: CGPoint(
-                    x: r.maxX - radius,
-                    y: r.maxY - 0.5))
-            }
-            edges.lineWidth = 0.5
-            edges.stroke()
-        }
-    }
-
-    /// 外角圆/内接方的圆角矩形路径（逐角半径）。
-    private static func facePath(
-        rect: CGRect, radius: CGFloat,
-        roundTop: Bool, roundBottom: Bool
-    ) -> UIBezierPath {
-        let p = UIBezierPath()
-        let tl = roundTop ? radius : 0
-        let tr = roundTop ? radius : 0
-        let bl = roundBottom ? radius : 0
-        let br = roundBottom ? radius : 0
-        p.move(to: CGPoint(x: rect.minX + tl,
-                           y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX - tr,
-                              y: rect.minY))
-        if tr > 0 {
-            p.addArc(withCenter: CGPoint(
-                x: rect.maxX - tr, y: rect.minY + tr),
-                radius: tr, startAngle: -.pi / 2,
-                endAngle: 0, clockwise: true)
-        }
-        p.addLine(to: CGPoint(x: rect.maxX,
-                              y: rect.maxY - br))
-        if br > 0 {
-            p.addArc(withCenter: CGPoint(
-                x: rect.maxX - br, y: rect.maxY - br),
-                radius: br, startAngle: 0,
-                endAngle: .pi / 2, clockwise: true)
-        }
-        p.addLine(to: CGPoint(x: rect.minX + bl,
-                              y: rect.maxY))
-        if bl > 0 {
-            p.addArc(withCenter: CGPoint(
-                x: rect.minX + bl, y: rect.maxY - bl),
-                radius: bl, startAngle: .pi / 2,
-                endAngle: .pi, clockwise: true)
-        }
-        p.addLine(to: CGPoint(x: rect.minX,
-                              y: rect.minY + tl))
-        if tl > 0 {
-            p.addArc(withCenter: CGPoint(
-                x: rect.minX + tl, y: rect.minY + tl),
-                radius: tl, startAngle: .pi,
-                endAngle: .pi * 1.5, clockwise: true)
-        }
-        p.close()
-        return p
     }
 
     /// 列表标记绘制（段面饰）：标记文右对齐于
@@ -467,4 +184,109 @@ final class RunDecorFragment:
             width: w, height: font.lineHeight)
         s.draw(in: rect)
     }
+}
+
+extension RunCoordinator {
+    /// 编辑面层定位（布局面，fix_ios_formula_
+    /// edit_box）：有面段整段一层（tv.layer 最
+    /// 底层、字形之下），几何自段帧 + 面规格
+    /// 单源派生——面左缘 0、宽随文本最大右缘
+    /// + 右内距封顶容器（fit-content 动态包
+    /// 裹）、纵向段帧 ± padV（真型 callout 含
+    /// 标题带）、圆角 mdFaceRadius 恒四角。
+    /// 旧逐片段绘面被片段帧裁切（顶角方、闭
+    /// 合行落在面外、面高随光标行变，模拟器
+    /// 实证）整替。引用引号标为面层子层同位
+    /// （预览 MdQuoteMark 左 6 上 7）。
+    func layoutFaceLayers(
+        _ tv: EditorTextView) {
+        var wanted: Set<String> = []
+        let traits = tv.traitCollection
+        for seg in runMap.segments {
+            let b = seg.block
+            guard let face = RunStyle.editFace(b),
+                  let frame = segmentFrames[b.id]
+            else { continue }
+            wanted.insert(b.id)
+            let layer = faceLayers[b.id] ?? {
+                let l = CALayer()
+                tv.layer.insertSublayer(l, at: 0)
+                faceLayers[b.id] = l
+                return l
+            }()
+            let titleH = b.type == "callout"
+                ? RunStyle.calloutTitleHeight() : 0
+            var width = frame.maxX + face.rightPad
+            if b.type == "callout" {
+                // 标题行保宽：正文短于标题时面须
+                // 包住 chip+间距+标题文（旧面宽只
+                // 随正文、标题溢出面外）。
+                let chip = FontFactory.scaledSize(
+                    T.mdFaceCalloutChip, style: .body)
+                let titleW = (b.calloutTitle as NSString)
+                    .size(withAttributes: [
+                        .font: FontFactory.uiFont(
+                            size: 15, weight: .bold,
+                            style: .subheadline),
+                    ]).width
+                width = max(width, face.textX + chip
+                    + 8 + titleW + face.rightPad)
+            }
+            let rect = CGRect(
+                x: 0,
+                y: frame.minY - face.padV - titleH,
+                width: min(tv.bounds.width, width),
+                height: frame.height
+                    + face.padV * 2 + titleH)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.frame = rect
+            layer.cornerRadius = T.mdFaceRadius
+            layer.backgroundColor = face.fill(traits)
+                .cgColor
+            layer.borderWidth = face.stroke ? 0.5 : 0
+            layer.borderColor = T.mdFaceBorderUI
+                .resolvedColor(with: traits).cgColor
+            // 引号标子层（仅引用面，差分增删）。
+            let mark = layer.sublayers?.first
+            if face.kind == .quote {
+                let m = (mark as? CATextLayer) ?? {
+                    let t = CATextLayer()
+                    t.string = "\u{201C}"
+                    t.contentsScale = tv.window?
+                        .screen.scale
+                        ?? UIScreen.main.scale
+                    layer.addSublayer(t)
+                    return t
+                }()
+                let font = FontFactory.uiFont(
+                    size: 18, weight: .bold,
+                    style: .body)
+                m.font = font
+                m.fontSize = font.pointSize
+                m.foregroundColor = T
+                    .mdFaceQuoteMarkUI
+                    .resolvedColor(with: traits)
+                    .cgColor
+                m.frame = CGRect(x: 6, y: 7,
+                                 width: 12, height: 22)
+            } else {
+                mark?.removeFromSuperlayer()
+            }
+            CATransaction.commit()
+            if !faceLayoutLogged {
+                faceLayoutLogged = true
+                DiagLog.shared.log(.info,
+                    "EDIT run face kind=\(face.kind) "
+                    + "w=\(Int(rect.width)) "
+                    + "h=\(Int(rect.height))")
+            }
+        }
+        for (id, layer) in faceLayers
+        where !wanted.contains(id) {
+            layer.removeFromSuperlayer()
+            faceLayers[id] = nil
+        }
+    }
+
 }

@@ -7333,8 +7333,10 @@ need("MD39-2 quote-no-bar", "quoteBar" not in allswift
      and "MdQuoteMark()" in md and "mdFaceQuoteMarkUI" in decor)
 need("MD39-3 heading-ladder",
      "level <= 1 ? 26 : level == 2 ? 21" in face)
+# MD39-4 改判（fix_ios_formula_edit_box）：编辑面
+# 填充经 editFace 规格单源（mdFaceBgUI 在 RunMap）。
 need("MD39-4 glass-face", "dynA(0xFFFFFF, 0.84, 0x202024, 0.84)" in face
-     and "T.mdFaceBg" in md and "T.mdFaceBgUI" in decor
+     and "T.mdFaceBg" in md and "mdFaceBgUI" in rd("MomentEditorRunMap.swift")
      and "--md-face-bg" in styles)
 need("MD39-5 callout-chip", "MdCalloutIconChip" in md
      and "mdFaceCalloutBg" in face)
@@ -7378,9 +7380,12 @@ def need(name, cond):
 need("MD40-1 pad-token", "mdFacePadV: CGFloat = 12" in face
      and "mdFacePadH: CGFloat = 14" in face
      and "T.mdFacePadV" in math and "T.mdFacePadH" in math)
+# MD40-2 改判（fix_ios_formula_edit_box）：编辑面
+# 整段一层布局面绘制，公式面填充经 editFace 规格
+# 单源（mdFaceMathBgUI 在 RunMap），片段面退役。
 need("MD40-2 edit-face", "isMathBlockSource" in runmap
-     and "mdFaceMathBgUI" in decor
-     and "RunStyle.isMathBlockSource(block)" in decor)
+     and "mdFaceMathBgUI" in runmap
+     and "drawFace" not in decor)
 need("MD40-3 pdf-face", "mdFaceMathBg" in theme
      and "theme.mdFaceMathBg.setFill()" in pdf
      and "T.mdFacePadV" in pdf)
@@ -7402,4 +7407,44 @@ if [ "$MD40OUT" = "MD40 OK" ]; then
   ok "MD40-1..5 块公式 MdFace 面四面同令牌 + 标题梯 26/21/18 导出同源"
 else
   bad "MD40 块公式面/标题核账机制漂移：$MD40OUT"
+fi
+
+# MD41 编辑面整段一层锁（fix_ios_formula_edit_
+# box）：面分类/几何单源 RunStyle.editFace（真型
+# + MD 公式/代码/引用/callout 四型同面）、布局面
+# faceLayers 整段一层随文本收宽、片段绘面零残留。
+MD41OUT=$(python3 - <<'PYEOF'
+import pathlib
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+runmap = rd("MomentEditorRunMap.swift")
+layout = rd("MomentEditorRunLayout.swift")
+decor = rd("MomentEditorRunDecor.swift")
+face = rd("MomentMdFace.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MD41-1 spec", "static func editFace" in runmap
+     and "mdFaceQuotePadV: CGFloat = 10" in face
+     and "case math, code, quote, callout" in runmap)
+need("MD41-2 layer", "layoutFaceLayers" in decor
+     and "insertSublayer(l, at: 0)" in decor
+     and "T.mdFaceRadius" in decor
+     and "layoutFaceLayers(tv)" in layout)
+need("MD41-3 no-frag-face", "drawFace" not in decor
+     and "faceRect" not in decor)
+need("MD41-4 indent-pad", "editFace(b)?.padV" in runmap
+     and "f.textX" in runmap
+     and "f.lineMultiple" in runmap)
+if problems:
+    print("MD41 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("MD41 OK")
+PYEOF
+)
+if [ "$MD41OUT" = "MD41 OK" ]; then
+  ok "MD41-1..4 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
+else
+  bad "MD41 编辑面机制漂移：$MD41OUT"
 fi

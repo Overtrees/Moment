@@ -98,6 +98,11 @@ final class RunCoordinator: NSObject,
     /// 按块 id 持有、布局面复位）。
     var edgeButtons: [String: UIButton] = [:]
     var edgeTitles: [String: UIView] = [:]
+    /// 编辑面层池（公式/代码/引用/callout 整
+    /// 段一层，布局面复位；fix_ios_formula_
+    /// edit_box 整替逐片段绘面）。
+    var faceLayers: [String: CALayer] = [:]
+    var faceLayoutLogged = false
     weak var tvRef: EditorTextView?
     /// 重载门 skip 记行去重签名（fix_run_decor_
     /// todo_hashtag：同因 skip 只记一行、新签名

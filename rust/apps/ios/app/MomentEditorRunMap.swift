@@ -167,39 +167,116 @@ enum RunStyle {
         return !t.dropFirst(2).contains("$$")
     }
 
+    /// 编辑面分类单点（fix_ios_formula_edit_
+    /// box）：真型引用/callout 与 MD 源码段
+    /// （公式/代码围栏/引用/callout）共用同一
+    /// MdFace 面语言——旧形态只有公式与真型
+    /// 有面，MD 代码/引用/callout 编辑态裸源码
+    /// 无框（模拟器逐型实证）、公式面逐片段绘
+    /// 制被片段帧裁切。MD 判定按源码前缀（与
+    /// Web md_edit_cls 呈现兜底同口径：空骨架
+    /// 打字中途面不跳变；data-mdkind 回车判定
+    /// 不动）。面几何/内距/缩进/行高/填充全
+    /// 经本规格单源，布局面整段一层绘制。
+    enum EditFaceKind {
+        case math, code, quote, callout
+    }
+
+    struct EditFace {
+        var kind: EditFaceKind
+        var variant: String = "note"
+        var padV: CGFloat {
+            kind == .quote
+                ? T.mdFaceQuotePadV : T.mdFacePadV
+        }
+        /// 文起点（面左缘→文）：引用 17（含引
+        /// 号标带）、余 mdFacePadH。
+        var textX: CGFloat {
+            kind == .quote
+                ? T.mdFaceQuoteTextX : T.mdFacePadH
+        }
+        var rightPad: CGFloat { T.mdFacePadH }
+        var lineMultiple: CGFloat { 1.6 }
+        var stroke: Bool { kind != .callout }
+        func fill(_ traits: UITraitCollection)
+            -> UIColor {
+            switch kind {
+            case .math:
+                return T.mdFaceMathBgUI
+                    .resolvedColor(with: traits)
+            case .code:
+                return T.mdFaceCodeBgUI
+                    .resolvedColor(with: traits)
+            case .quote:
+                return T.mdFaceBgUI
+                    .resolvedColor(with: traits)
+            case .callout:
+                return T.mdFaceCalloutBgUI(variant)
+                    .resolvedColor(with: traits)
+            }
+        }
+    }
+
+    static func editFace(_ b: BlockState)
+        -> EditFace? {
+        switch b.type {
+        case "quote":
+            return EditFace(kind: .quote)
+        case "callout":
+            return EditFace(kind: .callout,
+                            variant: b.calloutVariant)
+        case "paragraph":
+            if isMathBlockSource(b) {
+                return EditFace(kind: .math)
+            }
+            let t = b.text.drop(while: {
+                $0 == " " || $0 == "\t"
+            })
+            if t.hasPrefix("```")
+                || t.hasPrefix("~~~") {
+                return EditFace(kind: .code)
+            }
+            if t.hasPrefix("> [!") {
+                let v = t.dropFirst(4)
+                    .prefix(while: { $0 != "]" })
+                    .lowercased()
+                let known = ["note", "warning",
+                             "tip", "important",
+                             "caution"]
+                return EditFace(
+                    kind: .callout,
+                    variant: known.contains(v)
+                        ? v : "note")
+            }
+            if t.hasPrefix(">") {
+                return EditFace(kind: .quote)
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 25/19/16/13（+段间 gap 6 = 净顶距 31/25/22/19，
     /// 与 Web 标题 margin-top 1.1em 折值同档，节奏调
-    /// 优 2026-12-09）、引用 10、提示 12、余 0。
+    /// 优 2026-12-09）；有面型别 = 面纵内距单源。
     static func topPad(_ b: BlockState) -> CGFloat {
-        // 块公式编辑面纵内距（MdFace 同值，
-        // 面饰纵向外扩与预览 pad 逐值一致）。
-        if isMathBlockSource(b) {
-            return T.mdFacePadV
-        }
+        if let f = editFace(b) { return f.padV }
         switch b.type {
         case "heading":
             return b.level <= 1 ? 25
                 : b.level == 2 ? 19
                 : b.level == 3 ? 16 : 13
-        case "quote": return 10
-        case "callout": return 12
         default: return 0
         }
     }
 
     /// 型别下附加（现行行盒 padding.bottom）：
-    /// 引用 10、提示 12；H1 底线带随任务39
+    /// 有面型别 = 面纵内距；H1 底线带随任务39
     /// 融合退役、标题下附加归 0。
     static func bottomPad(_ b: BlockState) -> CGFloat {
-        if isMathBlockSource(b) {
-            return T.mdFacePadV
-        }
-        switch b.type {
-        case "quote": return 10
-        case "callout": return 12
-        default: return 0
-        }
+        editFace(b)?.padV ?? 0
     }
 
     /// 提示块标题行高（标题缘饰子视图的预留
@@ -226,6 +303,12 @@ enum RunStyle {
         gap: CGFloat = 6
     ) -> NSParagraphStyle {
         let ps = Marks.rhythmStyle(for: b)
+        // 有面段行高统一面内节奏 1.6（Web
+        // md-edit-* 同值；公式旧走正文 1.75、
+        // 面内上下留白虚胖）。
+        if let f = editFace(b) {
+            ps.lineHeightMultiple = f.lineMultiple
+        }
         var before = topPad(b) + (isFirst ? 0 : gap)
         if b.type == "callout" {
             before += calloutTitleHeight()
@@ -241,14 +324,14 @@ enum RunStyle {
     private static func applyIndents(
         _ ps: NSMutableParagraphStyle, for b: BlockState
     ) {
-        // 块公式编辑面横内距（文起点 = 面左缘 +
-        // mdFacePadH、右尾距同值，与预览面内距
-        // 逐值一致；面收宽左锚、预览居中——源码
-        // 宽≠公式宽，面语言同值）。
-        if isMathBlockSource(b) {
-            ps.headIndent = T.mdFacePadH
-            ps.firstLineHeadIndent = T.mdFacePadH
-            ps.tailIndent = -T.mdFacePadH
+        // 编辑面横内距（文起点/右尾距经面规格
+        // 单源，与预览面内距逐值一致；面收宽左
+        // 锚、公式预览居中——源码宽≠公式宽，
+        // 面语言同值）。
+        if let f = editFace(b) {
+            ps.headIndent = f.textX
+            ps.firstLineHeadIndent = f.textX
+            ps.tailIndent = -f.rightPad
             return
         }
         switch b.type {
@@ -258,14 +341,6 @@ enum RunStyle {
             ps.headIndent = TodoGeom.textStart
             ps.firstLineHeadIndent = TodoGeom.textStart
             ps.tailIndent = -8
-        case "quote":
-            ps.headIndent = 17
-            ps.firstLineHeadIndent = 17
-            ps.tailIndent = -14
-        case "callout":
-            ps.headIndent = 14
-            ps.firstLineHeadIndent = 14
-            ps.tailIndent = -14
         case "list-item":
             // 标记带 20（.callout 缩放，与 List-
             // BlockView 的 markerW 同源）+ 间距
@@ -323,6 +398,9 @@ enum RunStyle {
     static func styleWithoutBefore(
         for b: BlockState) -> NSParagraphStyle {
         let ps = Marks.rhythmStyle(for: b)
+        if let f = editFace(b) {
+            ps.lineHeightMultiple = f.lineMultiple
+        }
         ps.paragraphSpacingBefore = 0
         ps.paragraphSpacing = bottomPad(b)
         applyIndents(ps, for: b)

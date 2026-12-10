@@ -54,7 +54,8 @@ extension RunCoordinator {
               let lm = tv.textLayoutManager
         else { return }
         let sig = "L\(Int(tv.bounds.width))|"
-            + "\(tv.textStorage.string.hashValue)"
+            + "\(tv.textStorage.string.hashValue)|"
+            + "\(tv.traitCollection.userInterfaceStyle.rawValue)"
         if sig == laidOutSig && !segmentFrames.isEmpty {
             // 手势引擎未武装（首帧早于入窗）时
             // 签名命中也重试注册：入窗后首拍布
@@ -68,6 +69,7 @@ extension RunCoordinator {
         lm.ensureLayout(for: lm.documentRange)
         computeSegmentFrames(tv)
         computeSegmentBoxes(tv)
+        layoutFaceLayers(tv)
         feedMetrics(tv)
         layoutEdgeSubviews(tv)
         registerDragRows(tv)
@@ -923,6 +925,16 @@ extension RunCoordinator {
         let inset = tv.textContainerInset
         let img = renderer.image { ctx in
             let cg = ctx.cgContext
+            // 编辑面层先行（层序 = 面 → 片段字
+            // 形 → 缘饰，与活视图同序）。
+            for (_, layer) in faceLayers
+            where layer.frame.intersects(rect) {
+                cg.saveGState()
+                cg.translateBy(
+                    x: -rect.minX, y: -rect.minY)
+                layer.render(in: cg)
+                cg.restoreGState()
+            }
             let docStart = lm.documentRange.location
             lm.enumerateTextLayoutFragments(
                 from: docStart, options: [.ensuresLayout]

@@ -609,9 +609,11 @@ struct BlockRow: View {
                     || block.type == "codeBlock"
                     ? 14
                     : block.type == "todo" ? 8 : 0)
-        .padding(.vertical, block.type == "callout" ? 12
-                    : block.type == "quote" ? 10
-                    : block.type == "codeBlock" ? 12 : 0)
+        .padding(.vertical, block.type == "callout"
+                    || block.type == "codeBlock"
+                    ? T.mdFacePadV
+                    : block.type == "quote"
+                        ? T.mdFaceQuotePadV : 0)
         .background(rowBackground,
                     in: RoundedRectangle(
                         cornerRadius: T.mdFaceRadius))
