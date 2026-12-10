@@ -53,7 +53,6 @@ struct HomeFloatingHeader: View {
     private var groupFontSize: CGFloat {
         FontFactory.scaledSize(14, style: .body)
     }
-    private var searchIconIn: CGFloat { f15 }
     private var searchIconOut: CGFloat { groupFontSize }
 
     /// 紧凑进度：scrollY/30（Web 口径）；纯函数单
@@ -295,15 +294,17 @@ struct HomeSearchKeyboardCapsule: View {
     @ObservedObject var library: Library
     var searchFocused: FocusState<Bool>.Binding
     @ObservedObject private var duo = DuoChrome.shared
+    @EnvironmentObject private var langStore: LangStore
     private var f15: CGFloat {
         FontFactory.scaledSize(15, style: .subheadline)
     }
+    private var searchIconIn: CGFloat { f15 }
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: Icons.magnifyingglass)
-                .font(FontFactory.font(size: f15, weight: .bold))
+                .font(FontFactory.font(size: searchIconIn, weight: .bold))
                 .foregroundStyle(T.textMain)
-                .frame(width: f15, height: f15)
+                .frame(width: searchIconIn, height: searchIconIn)
             TextField(Lang.t("search.placeholder"),
                       text: Binding(
                 get: { nav.query },

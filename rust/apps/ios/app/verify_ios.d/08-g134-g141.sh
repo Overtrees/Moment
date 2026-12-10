@@ -231,11 +231,11 @@ problems = []
 # 迁 MomentHomeHeader.swift 且为其末位成
 # 员，段尾改文件尾；锁值/判据不变。
 app = open("MomentHomeHeader.swift", encoding="utf-8").read()
-i = app.find("private var searchCapsule")
+i = app.find("private var searchTrigger")
 j = len(app)
 seg = app[i:j] if i >= 0 and j > i else ""
 if not seg:
-    problems.append("searchCapsule segment missing")
+    problems.append("searchTrigger segment missing")
 else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
@@ -244,17 +244,17 @@ else:
         problems.append(
             f"capsule magnifier count {len(parts) - 1} != 2")
     else:
-        # CA133-1 展开面：字号喂点与定盒边同点。
-        if "size: searchIconIn," not in parts[1]:
+        # CA133-1 展开面（键盘胶囊，段内第二面）：字号喂点与定盒边同点。
+        if "size: searchIconIn," not in parts[2]:
             problems.append("expanded icon feed missing")
-        if parts[1].count(".frame(width: searchIconIn,"
+        if parts[2].count(".frame(width: searchIconIn,"
                           " height: searchIconIn)") != 1:
             problems.append(
                 "expanded icon fixed box != 1 in its block")
-        # CA133-2 触发面：字号喂点与定盒边同点。
-        if "size: searchIconOut," not in parts[2]:
+        # CA133-2 触发面（段内第一面）：字号喂点与定盒边同点。
+        if "size: searchIconOut," not in parts[1]:
             problems.append("trigger icon feed missing")
-        if parts[2].count(".frame(width: searchIconOut,"
+        if parts[1].count(".frame(width: searchIconOut,"
                            " height: searchIconOut)") != 1:
             problems.append(
                 "trigger icon fixed box != 1 in its block")
@@ -1549,11 +1549,11 @@ problems = []
 # 迁 MomentHomeHeader.swift 且为其末位成
 # 员，段尾改文件尾；锁值/判据不变。
 app = open("MomentHomeHeader.swift", encoding="utf-8").read()
-i = app.find("private var searchCapsule")
+i = app.find("private var searchTrigger")
 j = len(app)
 seg = app[i:j] if i >= 0 and j > i else ""
 if not seg:
-    problems.append("searchCapsule segment missing")
+    problems.append("searchTrigger segment missing")
 else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
@@ -1574,15 +1574,15 @@ else:
                 r": CGFloat \{\s*([A-Za-z0-9_]+)\s*\}",
                 app)
             return m.group(1) if m else None
-        # CP138-1 展开面：图标喂点 ≡ 字段文本喂点。
-        tin = text_feed(parts[1])
+        # CP138-1 展开面（键盘胶囊，第二面）：图标喂点 ≡ 字段文本喂点。
+        tin = text_feed(parts[2])
         if tin is None:
             problems.append("expanded text feed not found")
         elif icon_def("searchIconIn") != tin:
             problems.append(
                 "searchIconIn not identical to expanded text feed %s" % tin)
-        # CP138-2 触发面：图标喂点 ≡ 触发文本喂点。
-        tout = text_feed(parts[2])
+        # CP138-2 触发面（第一面）：图标喂点 ≡ 触发文本喂点。
+        tout = text_feed(parts[1])
         if tout is None:
             problems.append("trigger text feed not found")
         elif icon_def("searchIconOut") != tout:

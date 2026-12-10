@@ -790,7 +790,9 @@ echo "[30] 首页搜索胶囊同源派生 + 内容布局对齐（定案 fix_home
 LV=$(awk '/^struct ListView: View \{/,0' "$HOMEALL")
 # CAP30 改指（fix_home_scroll_perf）：搜索胶囊随页眉抽 HomeFloatingHeader 迁$HHDR（订阅粒度根治），
 # 段改读新文件至文件尾（胶囊为其末位成员）；锁值/判据
-CAP30=$(awk '/private var searchCapsule/,0' "$HHDR")
+# 改判（2026-12-10 搜索键盘胶囊）：页眉只留 searchTrigger，展开面迁
+# HomeSearchKeyboardCapsule（同文件其后）；段自触发钮至文件尾含两面。
+CAP30=$(awk '/private var searchTrigger/,0' "$HHDR")
 GH30=$(awk '/func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 # GRIDH30 提取终点改锚（fix_home_grid_land-scape）：组头已移出 LazyVGrid、
 # gridCellColumns在首页网格退役，原终点锚失效；改以组内首个gridSublist 调用为界（组头块恒在其前）。
@@ -999,11 +1001,12 @@ if census @f "$TOKENS" 'dyn(0x005BBB, 0x72B7FF)' PF @e LV "$LV" 'T.glassLabelAcc
 else
   bad "F30-8 chip 体系漂移"
 fi
-# F30-9 材质档：紧凑胶囊 overlay 档、搜索面板 overlay 档（pill）。
+# F30-9 材质档：紧凑胶囊 overlay 档；搜索触发钮+键盘胶囊走玻璃控件面
+# glassControl pill（控件玻璃、与项目调性同面，2026-12-10 改判，旧 overlay 退役）。
 # 头像恐龙构图原在本条的字面锁（size−8 底对齐）已改判——用户2026-11-28 参考图定案改比例常数构图，机
 if census @e CT30 "$CT30" '.overlayCard(radius: Radius.panelS)' PF '.glassCard(radius: 20)' AF @e CAP30 \
-   "$CAP30" '.overlayCard(radius: Radius.pill)' PF; then
-  ok "F30-9 紧凑/搜索 overlay 档"
+   "$CAP30" '.glassControl(radius: Radius.pill)' =2F '.overlayCard(radius: Radius.pill)' AF; then
+  ok "F30-9 紧凑 overlay 档 + 搜索双面 glassControl pill"
 else
   bad "F30-9 材质档漂移"
 fi
@@ -1038,11 +1041,16 @@ then
 else
   bad "F30-24 恐龙构图常数漂移或旧 size−8 残留"
 fi
-# F30-10 字段常驻机制（fix_search_tap_dead）：字段宽由焦点派生（收起 0 / 展开 140）而非分支插入；
+# F30-10 字段常驻机制（fix_search_tap_dead + 2026-12-10 键盘胶囊改判）：字段恒在
+# HomeSearchKeyboardCapsule 层级、高由焦点派生（收起 0 / 展开 52×scale）而非分支插入；
+# 贴键盘上方间距 1（bottom padding 焦点派生）、宽 maxWidth 560、挂点 safeAreaInset(.bottom)；
 # 常驻层命中与焦点同源；置焦字面全仓恰一处（具名入口内，见 F30-11）——任何第二
-if census @e CAP30 "$CAP30" '.frame(width: searchFocused.wrappedValue ? 140 : 0' PF \
-   '.allowsHitTesting(searchFocused.wrappedValue)' PF @f "$HOMEALL" 'searchFocused = true' =1F; then
-  ok "F30-10 字段常驻（宽派生/命中同源/置焦单点；字面随 Binding 拼写改判，fix_home_scroll_perf）"
+if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF \
+   '? 52 * duo.chromeScale : 0' PF '.frame(maxWidth: 560)' PF \
+   '.padding(.bottom, searchFocused.wrappedValue ? 1 : 0)' PF \
+   '.allowsHitTesting(searchFocused.wrappedValue)' PF @f "$HOMEALL" 'searchFocused = true' =1F \
+   '.safeAreaInset(edge: .bottom, spacing: 0)' PF 'HomeSearchKeyboardCapsule(nav: nav' PF; then
+  ok "F30-10 字段常驻键盘胶囊（高派生/贴键盘1/maxWidth560/safeAreaInset挂点/命中同源/置焦单点）"
 else
   bad "F30-10 字段常驻机制漂移"
 fi
@@ -1055,12 +1063,15 @@ if census @e ACT30 "$ACT30" 'APP search capsule tap' PF 'searchFocused = true' P
 else
   bad "F30-11 点按入口或打点缺失"
 fi
-# F30-12 字段层级结构锁：TextField 必须位于触发层分支（if !searchFocused）之前的常驻层内——F30-1
-# 的字面锁之外的顺序锁，防字段日后被挪进任一焦点键控分支而常驻前提静默破。
+# F30-12 字段层级结构锁（2026-12-10 改判）：TextField 必须位于
+# HomeSearchKeyboardCapsule 常驻体内、且段内无焦点键控分支插入字段
+# （if searchFocused / if !searchFocused 皆禁）——防常驻前提静默破。
 TF30L=$(echo "$CAP30" | grep -nF 'TextField(' | head -1 | cut -d: -f1)
-TR30L=$(echo "$CAP30" | grep -nF 'if !searchFocused.wrappedValue {' | head -1 | cut -d: -f1)
-if [ -n "$TF30L" ] && [ -n "$TR30L" ] && [ "$TF30L" -lt "$TR30L" ]; then
-  ok "F30-12 字段居常驻层（触发分支之前）"
+KB30L=$(echo "$CAP30" | grep -nF 'struct HomeSearchKeyboardCapsule' | head -1 | cut -d: -f1)
+if [ -n "$TF30L" ] && [ -n "$KB30L" ] && [ "$KB30L" -lt "$TF30L" ] \
+   && [[ "$CAP30" != *"if searchFocused"* ]] \
+   && [[ "$CAP30" != *"if !searchFocused"* ]]; then
+  ok "F30-12 字段居键盘胶囊常驻体（无焦点分支插入）"
 else
   bad "F30-12 字段层级漂移（疑落入焦点分支）"
 fi
@@ -1287,12 +1298,12 @@ if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 16（2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
+# R31-3 glassControl 只许令牌：pill 总锚 17（2026-12-10 搜索键盘胶囊 glassControl pill +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 16 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 16 / controlS 4）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
