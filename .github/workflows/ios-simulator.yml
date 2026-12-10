@@ -119,7 +119,7 @@ jobs:
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
               xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
-              sleep 11
+              sleep 20
               xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
             done
             xcrun simctl shutdown "$udid" || true
