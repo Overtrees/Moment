@@ -119,12 +119,15 @@ jobs:
           retry xcrun simctl install "$UDID" build-sim/Moment.app
           retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          retry xcrun simctl io "$UDID" screenshot sim-home.png
+          # Duo 双屏 screenshot 须 --display=1（主屏），否则 exit 22
+          # "Cannot choose between 2 displays"；单屏设备退无参形。
+          shot() { xcrun simctl io "$UDID" screenshot --display=1 "$1" || xcrun simctl io "$UDID" screenshot "$1"; }
+          retry shot sim-home.png
           # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
           xcrun simctl terminate "$UDID" com.canopies.moment || true
           retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          retry xcrun simctl io "$UDID" screenshot sim-home-2.png
+          retry shot sim-home-2.png
           ls -lh sim-home.png sim-home-2.png
           xcrun simctl shutdown "$UDID" || true
 
