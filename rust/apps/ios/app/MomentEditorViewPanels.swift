@@ -736,12 +736,15 @@ extension EditorView {
 }
 
 extension EditorView {
-    /// 行内原子子编辑面板（一期）：标题认原子
-    /// 型（引用/提示语言键同斜杠项）、callout
-    /// 变体 chip 行（五变体语言键单源）、正文
-    /// 多行编辑、取消/保存双钮与链接表单同规。
-    /// 草稿清空保存 = 整删原子（commit 单点语
-    /// 义，面板不另设删除钮）。
+    /// 行内原子子编辑面板（一期+二期短代码）：
+    /// 标题认原子型（引用/提示/代码块语言键同
+    /// 斜杠项）、callout 变体 chip 行（五变体
+    /// 语言键单源）、正文多行编辑（短代码等宽
+    /// 13 与原子面同档、输入换行即折空格守单
+    /// 行门，commit 面同归一兜底）、取消/保存
+    /// 双钮与链接表单同规。草稿清空保存 = 整删
+    /// 原子（commit 单点语义，面板不另设删除
+    /// 钮）。
     func atomEditPanel(maxH: CGFloat)
         -> some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -749,7 +752,10 @@ extension EditorView {
             Text(Lang.t(editor.atomEdit?.type
                         == "callout"
                         ? "slash.callout"
-                        : "slash.quote"))
+                        : editor.atomEdit?.type
+                            == "codeBlock"
+                            ? "slash.code_block"
+                            : "slash.quote"))
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
@@ -777,9 +783,26 @@ extension EditorView {
             }
             TextEditor(text: Binding(
                 get: { editor.atomEdit?.draft ?? "" },
-                set: { editor.atomEdit?.draft = $0 }))
+                set: { v in
+                    // 短代码单行门（输入面）：换行
+                    // 折空格，不进多行草稿。
+                    editor.atomEdit?.draft =
+                        editor.atomEdit?.type
+                            == "codeBlock"
+                        ? v.replacingOccurrences(
+                                of: "\r\n", with: " ")
+                            .replacingOccurrences(
+                                of: "\n", with: " ")
+                            .replacingOccurrences(
+                                of: "\r", with: " ")
+                        : v
+                }))
                 .font(FontFactory.font(
-                    size: f14, weight: .regular))
+                    size: editor.atomEdit?.type
+                        == "codeBlock" ? f13 : f14,
+                    weight: .regular,
+                    mono: editor.atomEdit?.type
+                        == "codeBlock"))
                 .frame(minHeight: 72)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)

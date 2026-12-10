@@ -142,11 +142,25 @@ enum ExportInlines {
                     + inner + "</a>"
         }
         if BlockState.isInlineAtom(n) {
-            // 行内原子真面（ 一期）：inline-block
-            // span 与编辑页同 MdFace（引用玻璃面+
-            // 引号标、callout 淡色面+标题），子递
-            // 归行内渲染保标记；CSS 单点
-            // .mn-atom-*（ExportStyles）。
+            // 行内原子真面（一期+二期短代码）：
+            // inline-block span 与编辑页同 MdFace
+            // （引用玻璃面+引号标、callout 淡色面
+            // +标题、短代码代码面+等宽 13），CSS
+            // 单点 .mn-atom-*（ExportStyles）。
+            if n["type"] as? String == "codeBlock" {
+                // 短代码内文是字面量（core
+                // inline_html 同构）：包 <code>
+                // 转义直出，不递归标记/标签涂装
+                // （**/<tag>/# 逐字保真）。
+                return "<span class=\"mn-atom "
+                    + "mn-atom-inline mn-atom-code\" "
+                    + "data-moment-atom=\"codeBlock\">"
+                    + "<code>"
+                    + escapeText(
+                        text: BlockState
+                            .atomPlainText(n))
+                    + "</code></span>"
+            }
             let inner = html(children: kids)
             if n["type"] as? String == "callout" {
                 let v = BlockState.atomVariant(n)

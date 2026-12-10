@@ -203,8 +203,8 @@ final class BlockState: ObservableObject, Identifiable {
         self.node = node
         id = node["id"] as? String ?? UUID().uuidString
         let kids = node["children"] as? [[String: Any]] ?? []
-        // joined 坐标账（行内原子一期）：quote/
-        // callout 行内原子在 text/runs/attributed
+        // joined 坐标账（行内原子）：quote/
+        // callout/codeBlock 行内原子在 text/runs/attributed
         // 三面恒占一格 U+FFFC（attachment 占位
         // 字），光标跨原子/删除/拆并/斜杠偏移全
         // 按一格计；原子正文只活在 _atom 原节点
@@ -277,14 +277,26 @@ final class BlockState: ObservableObject, Identifiable {
     /// （展开即偏移账分叉，见 init joined 注）。
     static let atomPlaceholder = "\u{FFFC}"
 
-    /// 行内原子判定（一期白名单）：quote/callout
-    /// 子节点升真渲染面（InlineAtomFace）；代码/
-    /// 标题/表格不做（评估结论），其余 typed 子
-    /// 节点维持不透明占位保真。
+    /// 行内原子判定（二期三型白名单，与 core
+    /// INLINE_ATOM_TYPES 同集）：quote/callout/
+    /// codeBlock 子节点升真渲染面
+    /// （InlineAtomFace）；标题/表格不做，其余
+    /// typed 子节点维持不透明占位保真。代码臂
+    /// 内容门：单行才升格（core validate 同判、
+    /// 无语言字段）——多行嵌段 codeBlock 维持
+    /// 不透明占位显纯文本保真，不冒充短代码面、
+    /// 不丢字；空内文升格（面可见可点删改，
+    /// 斜杠种子/子编辑恒非空、空只来自导入）。
     static func isInlineAtom(_ c: [String: Any])
         -> Bool {
         let t = c["type"] as? String
-        return t == "quote" || t == "callout"
+        if t == "quote" || t == "callout" {
+            return true
+        }
+        guard t == "codeBlock" else { return false }
+        let body = atomPlainText(c)
+        return !body.contains("\n")
+            && !body.contains("\r")
     }
 
     /// 原子 callout 变体（节点形单点：顶层

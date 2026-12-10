@@ -7007,14 +7007,19 @@ need("RD253-56 duo-rail-immersive",
          "MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentRecycleBin.swift")
      and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
-# RD253-57 行内原子一期 iOS（quote/callout 真面）：
-# 一格占位坐标账（atomPlaceholder 三面同账）+
-# attachment 面同 MdFace + 斜杠段内插入/整段
-# forge 分流 + 点按子编辑 + childrenFrom 占位
-# 还原 + HTML/PDF 原子面 + 复制展开/粘贴摘占
-# 位。负对照：标题/代码/表格不入白名单（is-
-# InlineAtom 恒 quote/callout 两型）、未知原
-# 子不透明占位保真面保留（RD253-51）。
+# RD253-57 行内原子 iOS（一期 quote/callout +
+# 二期短代码 codeBlock，2026-12-10 改判：旧
+# 「代码不入白名单」负对照随二期单行短代码
+# 落地退役）：一格占位坐标账（atomPlaceholder
+# 三面同账）+ attachment 面同 MdFace（代码臂
+# 等宽 13+代码面底）+ 斜杠段内插入/整段
+# forge 分流（代码选区多行内容门不升格）+
+# 点按子编辑（代码等宽+换行折空格）+
+# childrenFrom 占位还原 + HTML mn-atom-code/
+# PDF 原子面 + 复制展开/粘贴摘占位。负对照：
+# 标题/表格不入白名单、多行嵌段 codeBlock
+# 不升格（isInlineAtom 内容门）、未知原子不
+# 透明占位保真面保留（RD253-51）。
 atomface253 = rd("MomentMdFace.swift")
 slash253 = rd("MomentEditorModelSlashDetect.swift")
 textview253 = rd("MomentEditorTextView.swift")
@@ -7024,6 +7029,18 @@ need("RD253-57 inline-atom-ios",
      and "isInlineAtom" in libtypes253
      and 't == "quote" || t == "callout"'
          in libtypes253
+     and 't == "codeBlock"' in libtypes253
+     and 'body.contains("\\n")' in libtypes253
+     and "mdFaceCodeBgUI" in atomface253
+     and "13 * scale" in atomface253
+     and "mono: true" in atomface253
+     and "codeBlock multiline" in slash253
+     and "newline-fold" in slash253
+     and "mn-atom-code" in expinlines253
+     and ".mn-atom-code{" in rd(
+         "MomentExportStyles.swift")
+     and "slash.code_block" in rd(
+         "MomentEditorViewPanels.swift")
      and "makeInlineAtom" in libtypes253
      and "enum InlineAtomFace" in atomface253
      and "mdFaceCalloutBgUI" in atomface253

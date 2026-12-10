@@ -307,13 +307,15 @@ struct MdQuoteMark: View {
     }
 }
 
-/// 行内原子面渲染单点（行内原子一期）：quote/
-/// callout 原子以 NSTextAttachment 栅格面随文
-/// 排——面语言与块级同 MdFace 令牌（引用玻璃
-/// 面+0.5 边+引号标、callout 淡色面去描边+
-/// 图标 chip+标题），几何为行内紧凑档（内距
-/// 10/6、面宽封顶 320 超宽面内折行、圆角
-/// mdFaceRadius 钳半高）。栅格而非附件视图：
+/// 行内原子面渲染单点（行内原子一期+二期短
+/// 代码）：quote/callout/codeBlock 原子以
+/// NSTextAttachment 栅格面随文排——面语言与
+/// 块级同 MdFace 令牌（引用玻璃面+0.5 边+
+/// 引号标、callout 淡色面去描边+图标 chip+
+/// 标题、短代码代码面底+0.5 边+等宽 13 无
+/// 语言 chip、圆角 mdFaceInlineRadius），
+/// 几何为行内紧凑档（内距 10/6、面宽封顶
+/// 320 超宽面内折行、圆角钳半高）。栅格而非附件视图：
 /// 编辑游程/单块面/PDF 自绘三消费面共用同一
 /// 图与度量（PDF 经 CTRunDelegate 占位绘图），
 /// 无视图层级与拾起/选区手势面新耦合；深浅
@@ -368,10 +370,16 @@ enum InlineAtomFace {
                              scale: CGFloat,
                              dark: Bool) -> Render {
         let isCallout = type == "callout"
-        let bodyFont = Marks.dynFont(
-            size: (isCallout ? 14
-                   : T.mdFaceQuoteSize) * scale,
-            style: .subheadline)
+        let isCode = type == "codeBlock"
+        // 短代码等宽 13（导出 --font-code 同值
+        // 单源口径）；dynFont mono 臂经工厂单点。
+        let bodyFont = isCode
+            ? Marks.dynFont(size: 13 * scale,
+                            mono: true)
+            : Marks.dynFont(
+                size: (isCallout ? 14
+                       : T.mdFaceQuoteSize) * scale,
+                style: .subheadline)
         let titleFont = Marks.dynFont(
             size: 15 * scale, weight: .bold,
             style: .subheadline)
@@ -394,14 +402,24 @@ enum InlineAtomFace {
                             T.textMainUI]))
             }
         } else {
+            // 代码内文是字面量：纯文本直绘不解
+            // 标记（与 core 导出同口径）；长
+            // token 无空格可断时字符折行，面宽
+            // 封顶内不裁字（附件面无横滚通道）。
+            var attrs: [NSAttributedString.Key: Any] = [
+                .font: bodyFont,
+                .foregroundColor: T.textMainUI]
+            if isCode {
+                let ps = NSMutableParagraphStyle()
+                ps.lineBreakMode = .byCharWrapping
+                attrs[.paragraphStyle] = ps
+            }
             text.append(NSAttributedString(
-                string: body,
-                attributes: [
-                    .font: bodyFont,
-                    .foregroundColor: T.textMainUI]))
+                string: body, attributes: attrs))
         }
         let leadW: CGFloat = isCallout
-            ? T.mdFaceCalloutChip * scale + 6 : 14
+            ? T.mdFaceCalloutChip * scale + 6
+            : isCode ? 0 : 14
         let maxTextW = maxWidth - padH * 2 - leadW
         let measured = text.length == 0
             ? CGRect.zero
@@ -432,8 +450,10 @@ enum InlineAtomFace {
                 userInterfaceStyle: dark
                     ? .dark : .light).performAsCurrent {
             let rect = CGRect(origin: .zero, size: size)
-            let radius = min(T.mdFaceRadius,
-                             height / 2)
+            let radius = min(
+                isCode ? T.mdFaceInlineRadius
+                    : T.mdFaceRadius,
+                height / 2)
             let path = UIBezierPath(
                 roundedRect: rect.insetBy(dx: 0.25,
                                           dy: 0.25),
@@ -441,6 +461,12 @@ enum InlineAtomFace {
             if isCallout {
                 T.mdFaceCalloutBgUI(variant).setFill()
                 path.fill()
+            } else if isCode {
+                T.mdFaceCodeBgUI.setFill()
+                path.fill()
+                T.mdFaceBorderUI.setStroke()
+                path.lineWidth = 0.5
+                path.stroke()
             } else {
                 T.mdFaceBgUI.setFill()
                 path.fill()
@@ -496,8 +522,9 @@ enum InlineAtomFace {
                         width: isz.width,
                         height: isz.height))
                 }
-            } else {
-                // 引号标（MdQuoteMark 栅格等价）。
+            } else if !isCode {
+                // 引号标（MdQuoteMark 栅格等价）；
+                // 短代码无领标（无语言 chip）。
                 let mark = NSAttributedString(
                     string: "\u{201C}",
                     attributes: [
