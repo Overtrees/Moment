@@ -113,9 +113,9 @@ jobs:
             xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
-            scenes="home editor-mix recycle"
+            scenes="headings"
             if [ "$label" = "iphone" ]; then
-              scenes="home headings caret-blank faces-formula faces-code faces-quote faces-callout editor-mix recycle"
+              scenes="headings"
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true

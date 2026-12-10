@@ -45,7 +45,6 @@ extension EditorView {
                             editor.noteFirstBlockVisible()
                         }
                     gapHotZone(after: unit)
-                        .padding(.bottom, 6)
                 }
                 // 滚动跟随 1pt 底标记：锚对象恒为
                 // 本标记（旧形态锚 focusHotZone 弹
@@ -448,7 +447,6 @@ extension EditorView {
                 // 行间 6pt 可点带（与单列同体，见
                 // contentArea 注）。
                 gapHotZone(after: unit)
-                    .padding(.bottom, 6)
             }
             focusHotZone(slice: Array(editor.blocks[range]))
             if showBacklinks {
