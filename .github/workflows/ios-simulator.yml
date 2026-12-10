@@ -134,7 +134,7 @@ jobs:
           retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
           retry shot sim-home-2.png
-          # 三替身场景（sim 专属 harness，-momentScene 驱动）
+          # 三替身场景（sim 专属 harness，-momentScene substitutes 驱动，预览面）
           xcrun simctl terminate "$UDID" com.canopies.moment || true
           retry xcrun simctl launch "$UDID" com.canopies.moment -momentScene substitutes
           sleep 16
