@@ -1037,7 +1037,7 @@ extension ListView {
                         where: { $0.id == "demo_mix" }) {
                         openMemo(m)
                     }
-                case "headings", "caret-blank":
+                case "headings", "caret-blank", "caret-text":
                     openVerifyScene(scene)
                 case "recycle":
                     for m in library.memos.prefix(2) {
@@ -1057,11 +1057,15 @@ extension ListView {
 
     /// 验证场景（2026-12-10 严格27确认）：
     /// headings=标题三档渲染间距；caret-blank=
-    /// 首块空段落初始落焦看空行光标高。内存篇。
+    /// 首块空段落初始落焦看空行光标高；caret-
+    /// text=首块正文初始落焦看原生光标高对照。
+    /// 内存篇。
     private func openVerifyScene(_ scene: String) {
         let texts = scene == "headings"
             ? ["# the", "## the", "### The",
                "标题三档下方正文对照行。"]
+            : scene == "caret-text"
+            ? ["正文行原生光标对照。", "第二行。"]
             : ["", "空行光标对照正文行。"]
         let blocks = texts.enumerated().map { i, t in
             BlockState(node: [
@@ -1077,7 +1081,7 @@ extension ListView {
             updatedAt: now, blocks: blocks)
         let ed = EditorModel(item: item,
                              library: library)
-        ed.wantsInitialFocus = scene == "caret-blank"
+        ed.wantsInitialFocus = scene != "headings"
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
