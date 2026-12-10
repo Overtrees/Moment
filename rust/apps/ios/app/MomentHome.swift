@@ -119,6 +119,10 @@ struct ListView: View {
         var hits: Set<String>?
         var lang: String
         var day: String
+        /// 时区偏移（fix_timezone_list_detail）：
+        /// 分桶以本地日界定、跨时区本地日串可不变，
+        /// 无此分量归组恒停旧时区桶、与详情活算分叉。
+        var tz: Int
     }
 
     /// 本地日期键（归组缓存代际分量）：Calendar
@@ -159,6 +163,7 @@ struct ListView: View {
             var updatedAt: String
             var manifest: Int
             var dayKey: String
+            var tz: Int
             var bucket: String
         }
         var byId: [String: Facts] = [:]
@@ -397,7 +402,8 @@ struct ListView: View {
             manifest: library.manifestVersion,
             hits: library.searchHits,
             lang: langStore.code,
-            day: Self.localDayKey(Date()))
+            day: Self.localDayKey(Date()),
+            tz: Fmt.tzOffsetKey)
         if groupsCache.key == key {
             return groupsCache.value
         }
@@ -484,7 +490,8 @@ struct ListView: View {
                f.createdAt == m.createdAt,
                f.updatedAt == m.updatedAt,
                f.manifest == manifestV,
-               f.dayKey == dayKey {
+               f.dayKey == dayKey,
+               f.tz == Fmt.tzOffsetKey {
                 factsHit += 1
                 return f
             }
@@ -494,6 +501,7 @@ struct ListView: View {
                 updatedAt: m.updatedAt,
                 manifest: manifestV,
                 dayKey: dayKey,
+                tz: Fmt.tzOffsetKey,
                 bucket: groupBucketKey(m.bucketDate,
                                        now: now, cal: cal))
             groupFactsStore.byId[m.id] = f

@@ -90,7 +90,7 @@ enum ExportContextBuilder {
     /// 探针共用本点，保证检测面与用户面同链）。
     static func build(editor: EditorModel) -> ExportContext {
         build(input: Input(
-            item: editor.item,
+            item: editor.liveItem,
             title: editor.title,
             blocks: editor.blocks,
             bgColor: editor.bgColor,

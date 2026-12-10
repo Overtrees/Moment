@@ -15,12 +15,24 @@ enum Fmt {
         Locale(identifier: LangStore.shared.code)
     }
 
+    /// 时区偏移键（fix_timezone_list_detail）：
+    /// 时间派生（ago/归组）的全部输入含本地时区
+    /// 偏移——列表侧派生缓存键此前只含本地日，
+    /// 跨时区（旅行/系统改区）后本地日串不变时
+    /// 缓存命中旧时区标签、与详情活算差恰一个
+    /// 时区偏移。缓存键一律并入本键（同偏移换区
+    /// 显示同值、无需失效；DST 偏移变即失效重算）。
+    static var tzOffsetKey: Int {
+        TimeZone.current.secondsFromGMT()
+    }
+
     static func timeOfDay(_ d: Date) -> String {
         let tmpl = DateFormatter.dateFormat(
             fromTemplate: "j", options: 0,
             locale: locale) ?? ""
         let f = DateFormatter()
         f.locale = locale
+        f.timeZone = .current
         if tmpl.contains("a") {
             let h = Calendar.current.component(.hour, from: d)
             let ap = Lang.t(h < 12 ? "time.am" : "time.pm")
@@ -48,6 +60,7 @@ enum Fmt {
         }
         let f = DateFormatter()
         f.locale = locale
+        f.timeZone = .current
         f.dateFormat = "M/d"
         return "\(f.string(from: d)) \(timeOfDay(d))"
     }
@@ -55,6 +68,7 @@ enum Fmt {
     static func fullStamp(_ ts: Double) -> String {
         let f = DateFormatter()
         f.locale = locale
+        f.timeZone = .current
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.string(from: Date(timeIntervalSince1970: ts))
     }

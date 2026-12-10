@@ -407,6 +407,34 @@ final class EditorModel: ObservableObject {
     let library: Library
     var saveWork: DispatchWorkItem?
 
+    /// 详情 meta 时间活值（fix_timezone_list_
+    /// detail）：item 为打开时刻快照、其 ago 恒冻
+    /// 结在打开前 updatedAt——会话内编辑落盘后
+    /// 列表卡已是新时刻、详情 meta 仍旧时刻，两
+    /// 处差可达时区偏移量级（Web updated_sig 落
+    /// 盘即跟随、本端此前无镜像）。本值初值 =
+    /// item.updatedAt，每次 persist 后自库镜像
+    /// 回读（落盘成功才变、失败恒旧值与列表同
+    /// 真值），meta/导出副行经 liveAgo/liveItem
+    /// 消费，与列表卡同一 updatedAt 同一 agoLabel。
+    @Published var liveUpdatedAt: String
+    var liveAgo: String {
+        MemoItem.agoLabel(
+            for: Clock.parseISO(liveUpdatedAt)
+                ?? item.updatedDate)
+    }
+    var liveItem: MemoItem {
+        var it = item
+        it.updatedAt = liveUpdatedAt
+        return it
+    }
+    func refreshLiveUpdatedAt() {
+        if let m = library.memos.first(
+            where: { $0.id == item.id }) {
+            liveUpdatedAt = m.updatedAt
+        }
+    }
+
     // 撤销/重做历史（E2 根治，审计 F-10/F-11）：记
     // 账单点 UndoHistoryCore（MomentUndo.swift）——
     // 返回点记录（去重 + 上限 100）+ 文本爆发合并
@@ -496,6 +524,7 @@ final class EditorModel: ObservableObject {
         let initT0 = CFAbsoluteTimeGetCurrent()
         self.item = item
         self.library = library
+        self.liveUpdatedAt = item.updatedAt
         // 撤销引擎本体打点接线（AUD-E-05①）：引擎
         // 内部分支（去重/钳制逐出/空栈步进）经
         // eventSink 自记，Diag 词形在此单点承接；
