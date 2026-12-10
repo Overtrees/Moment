@@ -1060,7 +1060,8 @@ extension ListView {
     /// 首块空段落初始落焦看空行光标高。内存篇。
     private func openVerifyScene(_ scene: String) {
         let texts = scene == "headings"
-            ? ["# the", "## the", "### The",
+            ? ["# the", "", "## the", "",
+               "### The", "",
                "标题三档下方正文对照行。"]
             : ["", "空行光标对照正文行。"]
         let blocks = texts.enumerated().map { i, t in
