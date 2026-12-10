@@ -176,6 +176,155 @@ enum UITestScenarioEnterSplit {
                     done(out)
                 }
             },
+            // 步 3.4（fix_plain_text_enter_sync
+            // 行为锁）：尾段活串直写一字不发 did-
+            // Change（未同步原生写入在途形态）后
+            // 真发回车——分发前冲刷须保字拆段、
+            // 会话同拍落新段；新空段 typing 不携
+            // 空段钳制、组字平移认新段（源段段长
+            // 不涨）、提交入新段；拾起框短行内收
+            // 放开（框宽=墨宽+24、右内收越 -48）。
+            UITestStep(
+                kind: "invoke",
+                label: "unsynced enter compose land") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let tailId = ctx.store[
+                        "tailBlockId"] as? String,
+                      let tail = ed.blocks.first(
+                        where: { $0.id == tailId }),
+                      let tv = ed.tvForBlock(tailId),
+                      let rc = tv.delegate
+                        as? RunCoordinator
+                else {
+                    out.ok = false
+                    out.note = "tail tv unavailable"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                let caret = segOffset(tv, tailId)
+                    + (tail.text as NSString).length
+                tv.selectedRange = NSRange(
+                    location: caret, length: 0)
+                // 未同步写入：活串落字+光标前移，
+                // 不调 didChange、无 pendingEdit 账。
+                tv.textStorage.replaceCharacters(
+                    in: NSRange(location: caret,
+                                length: 0),
+                    with: "丙")
+                tv.selectedRange = NSRange(
+                    location: caret + 1, length: 0)
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
+                let idx = ed.blocks.firstIndex(
+                    where: { $0 === tail }) ?? -1
+                let nb = idx >= 0
+                    && idx + 1 < ed.blocks.count
+                    ? ed.blocks[idx + 1] : nil
+                out.assertions.append(a(
+                    "unsynced_char_kept",
+                    tail.text.hasSuffix("乙丙")
+                        && nb?.text == "",
+                    "…乙丙 | 空",
+                    "\(tail.text) | "
+                        + "\(nb?.text ?? "none")"))
+                out.assertions.append(a(
+                    "session_landed_on_new",
+                    nb != nil
+                        && ed.editingBlockId == nb?.id
+                        && ed.focusBlockId == nb?.id,
+                    nb?.id ?? "none",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"))
+                let diag = ctx.windowEntries()
+                    .map { $0.text }
+                out.assertions.append(a(
+                    "flush_enter_logged",
+                    diag.contains {
+                        $0.hasPrefix(
+                            "EDIT run flush-enter")
+                    }
+                        && diag.contains {
+                            $0.hasPrefix(
+                                "EDIT session land")
+                        },
+                    "flush-enter ∧ session land",
+                    diag.filter {
+                        $0.contains("flush")
+                            || $0.contains(
+                                "session land")
+                    }.joined(separator: " | ")))
+                if let nb {
+                    ctx.store["tailBlockId"] = nb.id
+                    let ps = tv.typingAttributes[
+                        .paragraphStyle]
+                        as? NSParagraphStyle
+                    out.assertions.append(a(
+                        "typing_no_empty_clamp",
+                        ps != nil
+                            && ps!.maximumLineHeight
+                                == 0
+                            && ps!.lineHeightMultiple
+                                > 1,
+                        "maxLine=0 multiple>1",
+                        "maxLine="
+                            + "\(ps?.maximumLineHeight ?? -1)"
+                            + " multiple="
+                            + "\(ps?.lineHeightMultiple ?? -1)"))
+                    let tailLenBefore = rc.runMap
+                        .segment(forBlockId: tailId)?
+                        .range.length ?? -1
+                    tv.setMarkedText(
+                        "zhong",
+                        selectedRange: NSRange(
+                            location: 5, length: 0))
+                    let nbLen = rc.runMap.segment(
+                        forBlockId: nb.id)?
+                        .range.length ?? -1
+                    let tailLenAfter = rc.runMap
+                        .segment(forBlockId: tailId)?
+                        .range.length ?? -1
+                    out.assertions.append(a(
+                        "compose_shift_cursor_seg",
+                        nbLen == 5
+                            && tailLenAfter
+                                == tailLenBefore
+                            && ed.editingBlockId
+                                == nb.id,
+                        "nbLen=5 tailLen不变",
+                        "nbLen=\(nbLen) tail="
+                            + "\(tailLenBefore)->"
+                            + "\(tailLenAfter)"))
+                    tv.insertText("中")
+                    out.assertions.append(a(
+                        "compose_commit_new_seg",
+                        nb.text == "中"
+                            && tail.text
+                                .hasSuffix("乙丙"),
+                        "中 | …乙丙",
+                        "\(nb.text) | \(tail.text)"))
+                }
+                let ins = DragLift.frameInsets(
+                    ink: CGRect(x: 0, y: 15,
+                                width: 60,
+                                height: 20),
+                    box: CGSize(width: 337,
+                                height: 44))
+                out.assertions.append(a(
+                    "pickup_short_line_inset_open",
+                    ins.trailing < -48
+                        && abs(337 + ins.leading
+                            + ins.trailing - 84) < 0.5,
+                    "trailing<-48 框宽=84",
+                    "trailing=\(ins.trailing) "
+                        + "w=\(337 + ins.leading + ins.trailing)"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
             // 步 3.5（双态负对照，fix_editor_md_
             // dual_state §6.2 补入）：尾块喂 MD
             // 源文本成 MD 段 → 入编辑态 → 委托链

@@ -260,6 +260,8 @@ extension EditorModel {
         }
         focusBlockId = nb.id
         focusCaretEnd = false
+        landEditingSession(from: b.id, to: nb.id,
+                           via: "split")
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split \(b.type) \(b.id) -> \(nb.id)")
@@ -828,6 +830,9 @@ extension EditorModel {
         }
         listParent?.nodeVersion += 1
         focusBlockId = lastBlock.id
+        landEditingSession(from: b.id,
+                           to: lastBlock.id,
+                           via: "insert-lines")
         focusCaretEnd = lines.count == 1
         if lines.count > 1 {
             pendingCaretOffset = nil
@@ -900,6 +905,8 @@ extension EditorModel {
         }
         list.nodeVersion += 1
         focusBlockId = p.id
+        landEditingSession(from: item.id, to: p.id,
+                           via: "exit-list")
         focusCaretEnd = false
         scheduleSave()
         DiagLog.shared.log(.info,

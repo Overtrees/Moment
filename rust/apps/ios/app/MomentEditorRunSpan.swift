@@ -227,6 +227,145 @@ extension RunCoordinator {
         return nb
     }
 
+
+    // ── 未同步原生写入冲刷单点（fix_plain_
+    // text_enter_sync）：didChange 同步体整
+    // 替为本点，分发前（shouldChange 回车/
+    // 结构键）与 didChange 共用——活串已变
+    // 而段账/模型未同步的窗口（pendingEdit
+    // 在途、insertText/听写缺账、组字提交
+    // 拍 wasComposing）在此对账收敛，分发
+    // 判据恒读已同步真值，不按陈旧 runMap
+    // 切分丢字。无未同步事实（三分证皆无）
+    // 且非 didChange 拍恒空转不记行；冲刷
+    // 决策行 EDIT run flush-<reason> 携目
+    // 标段/delta/pending 三值，断点可读：
+    // 回车前无 flush 行而二行消失 = 冲刷未
+    // 达位。组字期（marked 在位）不冲刷：
+    // 模型组字期冻结、段账归组字平移支。
+    @discardableResult
+    func flushUnsyncedEdit(
+        _ tv: UITextView, reason: String
+    ) -> Bool {
+        guard let ed = editor,
+              tv.markedTextRange == nil
+        else { return false }
+        let delta0 = unsyncedDelta(tv)
+        let hadPending = pendingEdit != nil
+        guard reason == "didChange" || hadPending
+            || delta0 != 0 || wasComposing
+        else { return false }
+        let commitTransition = wasComposing
+        wasComposing = false
+        inputMeter.noteChange(memoId: ed.item.id)
+        let storage = tv.textStorage
+        // 同步目标块：pendingEdit 优先（should-
+        // Change 放行支的记账）；缺账时以光标块
+        // 兜底（听写等不经 shouldChange 的原生写
+        // 入面），长度对账恒以游程总长差为据。
+        var targetId = pendingEdit?.blockId
+        if targetId == nil {
+            // 缺账同步目标单点（RunSpan）：插入
+            // 点归编辑段优先，光标 locate 兜底。
+            targetId = syncFallbackTarget(tv)
+            if targetId != nil {
+                DiagLog.shared.logOnce(
+                    "run-sync-fallback", .info,
+                    "EDIT run sync-fallback "
+                    + "\(targetId ?? "")")
+            }
+        }
+        pendingEdit = nil
+        if let targetId,
+           let seg = runMap.segment(forBlockId: targetId) {
+            let block = seg.block
+            let delta = storage.length - runMap.length
+            let newLen = seg.range.length + delta
+            if newLen >= 0 {
+                let newRange = NSRange(
+                    location: seg.range.location,
+                    length: newLen)
+                let segAttr = storage.attributedSubstring(
+                    from: newRange)
+                block.runs = Marks.runs(
+                    from: segAttr,
+                    base: Marks.baseFont(for: block),
+                    suppressStrikethrough:
+                        block.type == "todo" && block.checked)
+                block.text = (storage.string as NSString)
+                    .substring(with: newRange)
+                runMap.shift(afterBlockId: block.id,
+                             delta: delta)
+                // 段样式同步（RunStyle 单点注）：活
+                // 串段样式与重建串等价，空段首打字
+                // 即带段间基距、步长恒 39 不跳。
+                storage.beginEditing()
+                RunStyle.applySegmentStyle(
+                    to: storage, range: newRange,
+                    for: block,
+                    isFirst: members.first?.id
+                        == block.id,
+                    gap: runGap)
+                storage.endEditing()
+                parent.onChange()
+                refreshSlash(tv)
+                // 派生重涂：字面派生恒涂不分编辑态
+                // （轮4统一，F-2 编辑中标签抑制退
+                // 役）——行内标记内文/标签蓝/高亮
+                // 底键入同拍对账，种子替换后标记
+                // 仍在、样式即时重涂。记行只认分
+                // 账（tags/inlineMarks 各自真实变
+                // 更才记，高亮单变不冒充）。
+                let rp = InlineDerive.repaint(
+                    storage: storage, range: newRange,
+                    block: block)
+                if let n = rp.tags {
+                    DiagLog.shared.log(.info,
+                        "EDIT hashtag derive "
+                        + "\(block.id) n=\(n)")
+                }
+                if rp.changed {
+                    refreshTypingAttributes(
+                        tv, for: block,
+                        reason: "repaint")
+                }
+            } else {
+                // 长度对账失衡（理论不可达）：整游
+                // 程重建兜底（可靠性维，设计稿 §
+                // 三.2）——签名作废触发重载门整表
+                // 重建、决策行入账。
+                DiagLog.shared.log(.warn,
+                    "EDIT run rebuild sync-mismatch "
+                    + "\(block.id)")
+                lastSignature = ""
+            }
+        }
+        // 组字提交拍对账兜底：字面派生恒涂（轮
+        // 4），主拍 repaint 已成形，本拍只补漏
+        // 并保留 commit-form 记行名（桥景判读）。
+        if commitTransition,
+           let caret = runMap.locate(
+               tv.selectedRange.location),
+           let seg = runMap.segment(
+               forBlockId: caret.block.id) {
+            if let n = InlineDerive.repaint(
+                storage: storage, range: seg.range,
+                block: seg.block).tags {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag commit-form "
+                    + "\(seg.block.id) n=\(n)")
+            }
+        }
+        if reason != "didChange" {
+            DiagLog.shared.log(.info,
+                "EDIT run flush-\(reason) "
+                + "\(targetId ?? "none") "
+                + "delta=\(delta0) "
+                + "pending=\(hadPending ? 1 : 0)")
+        }
+        return targetId != nil
+    }
+
     // ── 未同步原生变更归属（fix_ios_quote_
     // edit_exit 二报，27.2 模拟器 Diag 实证
     // run 48498099922）：insertText/听写等
@@ -250,26 +389,40 @@ extension RunCoordinator {
     }
 
     /// didChange 缺 pendingEdit 账时的同步
-    /// 目标：插入点落在编辑段内（含段末界）
-    /// 即归编辑段，否则回光标 locate 兜底。
+    /// 目标：插入点（光标回退 delta）所在
+    /// 段为真值——段末追加插入点=本段末
+    /// locate 归本段、新空段首打插入点=新
+    /// 段首 locate 归新段；光标（插入后位）
+    /// locate 可越界落尾随段、恒不作首选。
+    /// 编辑段与插入点段一致时记 sync-
+    /// editing（引用二报判读名保留），不一
+    /// 致（split 落点会话陈旧等）记 sync-
+    /// point 并认插入点段，不认陈旧会话。
     func syncFallbackTarget(
         _ tv: UITextView
     ) -> String? {
         let delta = unsyncedDelta(tv)
-        if delta != 0,
-           let eid = editor?.editingBlockId,
-           let seg = runMap.segment(
-               forBlockId: eid) {
+        if delta != 0 {
             let sel = tv.selectedRange.location
             let point = delta > 0 ? sel - delta : sel
-            if point >= seg.range.location,
-               point <= seg.range.location
-                   + seg.range.length {
-                DiagLog.shared.logOnce(
-                    "run-sync-editing", .info,
-                    "EDIT run sync-editing \(eid) "
-                    + "delta=\(delta)")
-                return eid
+            if let hit = runMap.locate(point) {
+                if hit.block.id
+                    == editor?.editingBlockId {
+                    DiagLog.shared.logOnce(
+                        "run-sync-editing", .info,
+                        "EDIT run sync-editing "
+                        + "\(hit.block.id) "
+                        + "delta=\(delta)")
+                } else {
+                    DiagLog.shared.logOnce(
+                        "run-sync-point", .info,
+                        "EDIT run sync-point "
+                        + "\(hit.block.id) "
+                        + "delta=\(delta) "
+                        + "editing="
+                        + "\(editor?.editingBlockId ?? "nil")")
+                }
+                return hit.block.id
             }
         }
         return runMap.locate(

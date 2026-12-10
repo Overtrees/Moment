@@ -67,6 +67,37 @@ extension EditorModel {
             = CFAbsoluteTimeGetCurrent()
     }
 
+    /// 结构落点会话迁移单点（fix_plain_text_
+    /// enter_sync，用户 2026-12-10 新建首行
+    /// 回车二行回车组字/直打异常）：split/
+    /// headingEnter/insertLines/exitListItem
+    /// 只置 focusBlockId 意图、editingBlockId
+    /// 滞留源段——程序化落点不触发选区回调，
+    /// 会话不随落点迁移，后续组字平移/缺账
+    /// 同步按陈旧 editingBlockId 认错段。
+    /// 落点同拍迁移会话（不动会话起点戳：
+    /// 会话延续非开启，与选区跟踪写点同义）；
+    /// from 非 nil 时仅源段正是编辑段才迁
+    /// （结构 op 不劫持他段会话），deliver-
+    /// FocusCaret 落点面 from=nil 无条件随
+    /// 光标收敛。决策行 EDIT session land。
+    func landEditingSession(
+        from: String? = nil, to blockId: String,
+        via: String
+    ) {
+        if let from, editingBlockId != from {
+            return
+        }
+        guard editingBlockId != blockId else {
+            return
+        }
+        let prev = editingBlockId ?? "nil"
+        editingBlockId = blockId
+        DiagLog.shared.log(.info,
+            "EDIT session land \(blockId) "
+            + "from=\(prev) via=\(via)")
+    }
+
     /// 拾起收敛选区（0.9.49，Web pickup 的
     /// removeAllRanges 对应动作）：按压引擎与
     /// UITextView 选区长按现并行放开，文本块被拾起
