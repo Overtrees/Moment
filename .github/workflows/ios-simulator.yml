@@ -88,7 +88,9 @@ jobs:
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
           take('iphone', lambda n:'iPhone' in n and 'Duo' not in n)
-          take('ipad', lambda n:'iPad' in n)
+          take('ipad', lambda n:'iPad Pro 13' in n or 'iPad Pro (13' in n)
+          if not any(l=='ipad' for l,_,_ in picked): take('ipad', lambda n:'iPad Pro' in n)
+          if not any(l=='ipad' for l,_,_ in picked): take('ipad', lambda n:'iPad' in n)
           take('duo', lambda n:'Duo' in n, limit=2)
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
@@ -108,7 +110,7 @@ jobs:
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
               xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
-              sleep 11
+              sleep 16
               xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
             done
             xcrun simctl shutdown "$udid" || true

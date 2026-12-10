@@ -1101,6 +1101,8 @@ extension ListView {
         let ed = EditorModel(item: item,
                              library: library)
         ed.wantsInitialFocus = true
+        ed.editingBlockId = blocks.first?.id
+        ed.focusBlockId = blocks.first?.id
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
