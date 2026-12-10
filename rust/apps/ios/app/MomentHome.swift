@@ -1044,6 +1044,8 @@ extension ListView {
                     openVerifyScene(scene)
                 case "home-many":
                     openHomeManyScene()
+                case "home-search":
+                    openHomeManyScene(search: true)
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -1063,7 +1065,8 @@ extension ListView {
     /// 首页满笔记场景：内存注入 18 篇今日文本
     /// 笔记并展开子列，横屏 3 列网格填充判读。
     /// 不落库（直插 memos 不 persist）。
-    private func openHomeManyScene() {
+    private func openHomeManyScene(
+        search: Bool = false) {
         let titles = ["周末小旅行计划", "装修踩坑清单",
             "读书摘录", "会议纪要", "购物清单",
             "灵感碎片", "工作复盘", "旅行照片说明",
@@ -1093,6 +1096,15 @@ extension ListView {
         for g in groups {
             nav.expandedKeys.insert("\(g.id)-txt")
             nav.expandedKeys.insert("\(g.id)-img")
+        }
+        // 搜索展开场景：不滚动（胶囊在页眉顶），
+        // 走点按同一入口 activateSearch 展开。
+        if search {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                activateSearch()
+            }
+            return
         }
         // 横屏首屏新建方卡占高，滚至笔记网格区
         // 再截图（判读 3 列填充）。

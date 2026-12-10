@@ -112,7 +112,7 @@ jobs:
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
             sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"
           }
-          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home-many || true; sleep 11; }
+          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home-search || true; sleep 11; }
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
@@ -136,13 +136,9 @@ jobs:
               shot "$udid" "sim-duo-home-unfolded-rotateLeft-d3.png" 3
               hinge -d "$udid" close || true; sleep 3
             else
-              shot "$udid" "sim-${label}-home-portrait.png"
               hinge -d "$udid" orient landscape-left || echo "hinge orient failed $label"; sleep 5
               hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-orientLL.png"
-              hinge -d "$udid" rotate left || echo "hinge rotate failed $label"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-rotateLeft.png"
+              shot "$udid" "sim-${label}-home-search-landscape.png"
             fi
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
@@ -173,10 +169,10 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "grid forms shots ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
 
-      - name: 截图回仓 sim-shots-homemany 分支（量测取图）
+      - name: 截图回仓 sim-shots-searchland 分支（量测取图）
         if: always()
         run: |
           mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-homemany
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-searchland
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "sim shots ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-homemany
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-searchland
