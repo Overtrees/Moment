@@ -6974,7 +6974,13 @@ need("RD253-56 duo-rail-immersive",
      and "backButton" in rail253
      and "moreCapsule" in rail253
      and "railBody" in rd("MomentHomeHeader.swift")
-     and "DuoChrome.railTop + 56" in rd(
+     and rd("MomentHomeHeader.swift").count(
+         "railButtonSize") >= 5
+     and "46 * duo.chromeScale" not in rd(
+         "MomentHomeHeader.swift")
+     and "railSearchIcon" in rd(
+         "MomentHomeHeader.swift")
+     and "DuoChrome.railTop + railButtonSize" in rd(
          "MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentSettings.swift")

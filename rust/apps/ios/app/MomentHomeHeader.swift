@@ -63,10 +63,24 @@ struct HomeFloatingHeader: View {
         HomeHeaderMath.compactP(forOffset: scroll.offset)
     }
 
-    /// Duo 竖栏形态：头像（56）+ 搜索圆钮（46）
-    /// 竖排进侧边竖栏系统簇下方，玻璃面与顶栏同
-    /// 档；搜索展开时胶囊回内容区顶部居中（字段
-    /// 宽不进窄栏）；紧凑「此刻」胶囊同既有口径。
+    /// 竖栏圆钮边长单点：头像与搜索钮同值同喂
+    /// （用户 2026-12-10 实报搜索钮小于头像）；
+    /// 任一钮单独改尺寸即分叉，锁 RD253-56。
+    private var railButtonSize: CGFloat {
+        56 * duo.chromeScale
+    }
+    /// 搜索图标随钮径等比（56/46 原比例）：只放大
+    /// 圆面不放大字形会显空、与头像满面不融；
+    /// 图标/圆面留白比恒定才是同调性适配。
+    private var railSearchIcon: CGFloat {
+        searchIconOut * duo.chromeScale * 56 / 46
+    }
+
+    /// Duo 竖栏形态：头像 + 搜索圆钮（同
+    /// railButtonSize）竖排进侧边竖栏系统簇下
+    /// 方，玻璃面与顶栏同档；搜索展开时胶囊回
+    /// 内容区顶部居中（字段宽不进窄栏）；紧凑
+    /// 「此刻」胶囊同既有口径。
     private var railBody: some View {
         ZStack(alignment: .topTrailing) {
             if searchFocused.wrappedValue {
@@ -87,7 +101,7 @@ struct HomeFloatingHeader: View {
                 .transition(.opacity)
             }
             VStack(spacing: DuoChrome.railSpacing) {
-                HomeAvatarButton(size: 56 * duo.chromeScale) {
+                HomeAvatarButton(size: railButtonSize) {
                     onResignSearch()
                     nav.openSettings()
                 }
@@ -98,11 +112,11 @@ struct HomeFloatingHeader: View {
                 } label: {
                     Image(systemName: Icons.magnifyingglass)
                         .font(FontFactory.font(
-                            size: searchIconOut,
+                            size: railSearchIcon,
                             weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .frame(width: 46 * duo.chromeScale,
-                               height: 46 * duo.chromeScale)
+                        .frame(width: railButtonSize,
+                               height: railButtonSize)
                         .glassControl(radius: Radius.pill)
                 }
                 .accessibilityLabel(
@@ -117,12 +131,13 @@ struct HomeFloatingHeader: View {
                 !searchFocused.wrappedValue)
         }
         .frame(maxWidth: .infinity, alignment: .topTrailing)
-        // 竖栏列高 = 系统簇下顶距 188 + 头像 56 +
-        // 间距 14 + 搜索钮 46，与编辑页竖栏同口径
-        // 顶对齐；旧 82 高框居中溢出列，钮位上移
-        // 不在系统簇下方（用户 2026-12-09 实报）。
-        .frame(height: DuoChrome.railTop + 56 * duo.chromeScale
-               + DuoChrome.railSpacing + 46,
+        // 竖栏列高 = 系统簇下顶距 188 + 头像 +
+        // 间距 14 + 搜索钮（两钮同 railButtonSize
+        // 含大屏缩放），与编辑页竖栏同口径顶对
+        // 齐；旧 82 高框居中溢出列，钮位上移不在
+        // 系统簇下方（用户 2026-12-09 实报）。
+        .frame(height: DuoChrome.railTop + railButtonSize
+               + DuoChrome.railSpacing + railButtonSize,
                alignment: .top)
     }
 
