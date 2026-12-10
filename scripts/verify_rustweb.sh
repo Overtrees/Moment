@@ -4561,8 +4561,11 @@ PYEOF
 # --- §75 标签派生取材换全段拼接（fix_web_tag_derive_concat
 # _20261204：原生 hashtag 全链线登记的跨端同病——首子
 # §72/§73 已由手势头像条/打印内缩线、§74 已由背景线与
-# 按先例顺延、判据不变） ---
-echo "§75 标签派生取材全段拼接（fix_web_tag_derive_concat_20261204）"
+# 按先例顺延、判据不变；2026-12-10 列表预览修复改判：
+# 预览首子守恒退役，摘要/标签取材双走 core 单源
+# paragraph_summary_source/paragraph_tag_source、本地
+# para_inline_text 副本清零、段间换行拼接保行锚） ---
+echo "§75 摘要/标签取材 core 单源（fix/list-preview-md-atom）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -4570,31 +4573,40 @@ fail = False
 def bad(msg):
     global fail; fail = True; print("✗ §75 " + msg)
 src = (web / "src/list.rs").read_text(encoding="utf-8")
-if src.count("fn para_inline_text(") != 1:
-    bad("para_inline_text 取材单点定义应恰一")
+if "fn para_inline_text(" in src:
+    bad("para_inline_text 本地取材副本回潮（应只经 core 单源）")
 seg = src.split("fn summarize_uncached")[1].split("\nfn ")[0] \
     if "fn summarize_uncached" in src else ""
-if "para_inline_text(node)" not in seg:
-    bad("summarize_uncached 未消费拼接取材面")
-if "scan_tags(&full" not in seg:
-    bad("标签扫描未落在拼接全文上（scan_tags(&full 缺失）")
-if "scan_tags(text" in seg:
-    bad("首子取材扫描回潮（scan_tags(text 仍在 summarize_uncached 内）")
-if "c.first()" not in seg:
-    bad("预览首子取材缺失（行为等价面被误动）")
+if "moment_core::paragraph_summary_source(node)" not in seg:
+    bad("summarize_uncached 未消费 core 摘要取材单源")
+if "moment_core::paragraph_tag_source(node)" not in seg:
+    bad("summarize_uncached 未消费 core 标签取材单源")
+if "scan_tags(&tag_source" not in seg:
+    bad("标签扫描未落在 core 标签取材面上")
+if "c.first()" in seg:
+    bad("预览首子取材回潮（原子后截断病灶）")
+if 'paras.join("\\n")' not in seg:
+    bad("段间拼接未走换行（行首标记失锚露 Markdown）")
 for t in ("fn tag_derive_segmented_variants",
           "fn tag_derive_single_run_control",
           "fn tag_derive_multi_run_dedup_cap",
-          "fn tag_derive_negative_controls"):
+          "fn tag_derive_negative_controls",
+          "fn summary_preview_atom_mixed_not_truncated",
+          "fn summary_preview_md_source_no_leak"):
     if t not in src:
-        bad(f"分段形单测缺失：{t}")
+        bad(f"取材/预览单测缺失：{t}")
+core_preview = (root / "rust/crates/core/src/preview.rs").read_text(encoding="utf-8")
+for t in ("fn md_source_block_forms_stripped",
+          "fn inline_literal_forms_stripped"):
+    if t not in core_preview:
+        bad(f"core 剥除链单测缺失：{t}")
 if not (root / "tests/probe_tag_derive.mjs").exists():
     bad("探针 tests/probe_tag_derive.mjs 缺失")
 run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_tag_derive" not in run_all:
     bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §75 标签派生：para_inline_text 单点拼接取材 / 扫描只经拼接面+首子扫描清零 / 预览首子守恒 / 分段形四测+探针登记 l1_manifest")
+    print("✓ §75 摘要/标签取材：core 双单源消费+本地副本清零+首子清零+换行拼接 / 分段形四测+预览二测+core 剥除二测+探针登记 l1_manifest")
 sys.exit(1 if fail else 0)
 PYEOF
 

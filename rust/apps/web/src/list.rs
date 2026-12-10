@@ -72,49 +72,29 @@ pub(crate) fn summarize(memo: &Memo, max_len: usize) -> Summary {
     sum
 }
 
-/// 段落行内纯文本取材（标签派生专用，
-/// fix_web_tag_derive_concat_20261204）：直接子节点
-/// 的 text 顺序拼接——对 run 分段不敏感（斜杠插入
-/// 令 # 独立成 run、落盘不合并，分段形在往返中恒
-/// 定）；link 等容器子节点不下钻（其 text 不在直接
-/// 子节点上），与原生 paraPlainTexts 逐项同口径。
-/// 预览取材不走此面（仍首子，见 summarize_uncached）。
-fn para_inline_text(node: &moment_core::Node) -> String {
-    node.children
-        .as_ref()
-        .map(|kids| {
-            kids.iter()
-                .filter_map(|c| c.text.as_deref())
-                .collect::<String>()
-        })
-        .unwrap_or_default()
-}
-
-/// 原版 preview.js summarizeMemoDoc 口径分工（2026-12-04
-/// 标签取材修复后）：预览仍只看段落块首个子节点的文本
-/// （与原生 summary 同构、行为等价面不动）；标签改走
-/// para_inline_text 全段拼接——首子取材对 run 分段敏
-/// 感（漏检/截断错值），原生 hashtag 全链线已同病根
-/// 治（fix_hashtag_fullchain_20261204 §六登记本面）。
+/// 摘要/标签取材双走 core 单源（2026-12-10 列表
+/// 预览修复）：预览 = paragraph_summary_source 全
+/// 段递归纯文本（文本/link/行内原子按序全含——旧
+/// 首子取材在原子混排下截断原子后内容、段首原子
+/// 整段丢失）；标签 = paragraph_tag_source 直属文
+/// 本 + 原子下钻（link 不下钻，对 run 分段不敏感，
+/// 原子内 #标签可检）。本端旧 para_inline_text 直
+/// 属拼接副本退役，与 iOS 经 FFI paragraphSources
+/// Json 消费同两点、双端逐字同口径。
 fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
     let mut paras: Vec<String> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     for node in &memo.doc {
-        match node.node_type.as_deref() {
-            Some("paragraph") => {
-                let full = para_inline_text(node);
-                if !full.trim().is_empty() {
-                    scan_tags(&full, &mut tags);
-                }
-                if let Some(first) = node.children.as_ref().and_then(|c| c.first()) {
-                    let text = first.text.clone().unwrap_or_default();
-                    let text = text.trim();
-                    if !text.is_empty() {
-                        paras.push(text.to_string());
-                    }
-                }
+        if node.node_type.as_deref() == Some("paragraph") {
+            let tag_source = moment_core::paragraph_tag_source(node);
+            if !tag_source.trim().is_empty() {
+                scan_tags(&tag_source, &mut tags);
             }
-            _ => {}
+            let text = moment_core::paragraph_summary_source(node);
+            let text = text.trim();
+            if !text.is_empty() {
+                paras.push(text.to_string());
+            }
         }
     }
     let tags: Vec<String> = tags.into_iter().take(3).collect();
@@ -124,8 +104,11 @@ fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
     // 截断标量口径与缓存/消费面不变。段落全空时
     // joined 为空、cut 为空，与剥后为空同走 core
     // summary_fallback 回退序（首标签→空文案，双端
-    // 单源；标签集不随预览为空被弃）。
-    let joined = paras.join(" ");
+    // 单源；标签集不随预览为空被弃）。段间以换行拼
+    // 接（旧空格拼接令后续段落的行首标记失去行锚、
+    // 「## 标题」「> 引用」原样露在卡面；剥除链末
+    // 折叠换行为单空格，最终间距不变，iOS 同改）。
+    let joined = paras.join("\n");
     let cut = moment_core::strip_markdown_preview(
         &joined,
         &i18n::t("slash.code_block"),
@@ -2155,7 +2138,9 @@ mod tag_derive_segmented_tests {
     }
 
     /// 单 run 对照：既有命中形态不回归；预览取材
-    /// （首子）不随标签取材变——同篇 preview 逐字守恒。
+    /// 全段（2026-12-10 改判：旧首子口径分段形预览
+    /// 只剩首 run「#」，现全段拼接后标签令牌剥除、
+    /// 回退首标签）。
     #[test]
     fn tag_derive_single_run_control() {
         let m = memo_doc("ctl-single", serde_json::json!([
@@ -2166,14 +2151,75 @@ mod tag_derive_segmented_tests {
         // 基点实值钉死（标签令牌剥除后两侧空格并存，
         // 无二次折叠——行为等价的判据面）。
         assert_eq!(s.preview, "周末去爬山  好天气");
-        // 分段形同值对照：标签命中同值，预览仍按首子
-        // 口径（首子为「#」→ 预览即「#」剥标签令牌后
-        // 的原样，与基点逐字一致）。
         let m = memo_doc("ctl-seg-preview", serde_json::json!([
             para("p1", serde_json::json!([{ "text": "#" }, { "text": "旅行" }]))
         ]));
         let s = summarize_uncached(&m, 80);
-        assert_eq!(s.preview, "#");
+        assert_eq!(s.tags, vec!["#旅行".to_string()]);
+        assert_eq!(s.preview, "旅行");
+    }
+
+    /// 列表预览原子混排不截断（2026-12-10 修复锁）：
+    /// [文本, quote 原子, 文本] 与段首 callout 原子
+    /// 全段入预览；原子内标签可检。负对照：非段落
+    /// 块（todo）文本不入预览面（既有口径不变）。
+    #[test]
+    fn summary_preview_atom_mixed_not_truncated() {
+        let m = memo_doc("atom-mid", serde_json::json!([
+            para("p1", serde_json::json!([
+                { "text": "前文甲 " },
+                { "type": "quote", "children": [{ "text": "引用乙" }] },
+                { "text": " 后文丙 #尾签" }
+            ]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.preview, "前文甲 引用乙 后文丙");
+        assert_eq!(s.tags, vec!["#尾签".to_string()]);
+        let m = memo_doc("atom-head", serde_json::json!([
+            para("p1", serde_json::json!([
+                { "type": "callout", "calloutType": "warning",
+                  "children": [{ "text": "标注甲 #原子签" }] },
+                { "text": " 后文乙" }
+            ]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.preview, "标注甲  后文乙");
+        assert_eq!(s.tags, vec!["#原子签".to_string()]);
+        let m = memo_doc("atom-neg-todo", serde_json::json!([
+            { "id": "t1", "type": "todo",
+              "attrs": { "checked": false },
+              "children": [{ "text": "待办文本" }] },
+            para("p1", serde_json::json!([{ "text": "段落正文" }]))
+        ]));
+        assert_eq!(summarize_uncached(&m, 80).preview, "段落正文");
+    }
+
+    /// 列表预览 MD 源段不露语法（2026-12-10 修复
+    /// 锁）：多段拼接行锚保留（标题/引用/callout/
+    /// 表格/分隔线段），种子混搭篇同形。负对照：散
+    /// 文管道与行中分隔符保留字面。
+    #[test]
+    fn summary_preview_md_source_no_leak() {
+        let m = memo_doc("md-mix", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "把想去的地方写在同一页。#旅行" }])),
+            para("p2", serde_json::json!([{ "text": "## 出发前" }])),
+            para("p3", serde_json::json!([{ "text": "> 旅行不是赶路。" }])),
+            para("p4", serde_json::json!([{ "text": "> [!TIP] 提前装好行李" }])),
+            para("p5", serde_json::json!([{ "text": "| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |" }])),
+            para("p6", serde_json::json!([{ "text": "---" }])),
+            para("p7", serde_json::json!([{ "text": "回来补照片，==这一趟就完整了==。" }]))
+        ]));
+        let s = summarize_uncached(&m, 200);
+        assert_eq!(
+            s.preview,
+            "把想去的地方写在同一页。 出发前 旅行不是赶路。 \
+             提前装好行李 项目 预算 车票 320 回来补照片，这一趟就完整了。"
+        );
+        assert_eq!(s.tags, vec!["#旅行".to_string()]);
+        let m = memo_doc("md-neg", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "甲 | 乙 --- 丙" }]))
+        ]));
+        assert_eq!(summarize_uncached(&m, 80).preview, "甲 | 乙 --- 丙");
     }
 
     /// 跨 run 多标签 + 去重保序 + 上限 3（扫描本体
