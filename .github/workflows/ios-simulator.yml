@@ -90,7 +90,13 @@ jobs:
               for d in devs:
                   if d.get('isAvailable') and 'iPhone' in d['name']:
                       cands.append((runtime, d['name'], d['udid']))
-          cands.sort(reverse=True)  # 最高 runtime 优先
+          # 默认避开 Duo 双屏（截图须 --display 且 boot 慢），优先常规 iPhone；
+          # 显式 device 子串含 Duo 时仍可选 Duo。
+          def rank(c):
+              name = c[1]
+              return (0 if 'Duo' not in name else 1,
+                      0 if 'Pro' in name else 1, name)
+          cands.sort(key=rank)
           for runtime, name, udid in cands:
               if not want or want in name:
                   print(udid)
@@ -108,8 +114,6 @@ jobs:
               "$@" && return 0
               echo "::warning::simctl retry $i failed: $*"
               sleep 10
-              xcrun simctl boot "$UDID" || true
-              xcrun simctl bootstatus "$UDID" -b || true
             done
             echo "::error::simctl failed after 3 retries: $*"
             return 1
