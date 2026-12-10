@@ -991,8 +991,147 @@ struct ListView: View {
                 } else {
                     WeatherService.shared.refreshIfNeeded()
                 }
+                #if MOMENT_SIM_SCREENSHOTS
+                simScreenshotScene()
+                #endif
             }
         }
     }
 
 }
+
+#if MOMENT_SIM_SCREENSHOTS
+/// 模拟器截图 harness（Actions 优先级2机位出图，
+/// 2026-12-10）：仅 sim 构建定义 MOMENT_SIM_
+/// SCREENSHOTS 时编入，生产包零残留。启动参数
+/// -momentScene <name> 驱动既有导航漏斗落到目标
+/// 面，workflow 等待后 simctl screenshot。
+enum SimScene {
+    static var current: String {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-momentScene"),
+              i + 1 < a.count else { return "home" }
+        return a[i + 1]
+    }
+}
+
+extension ListView {
+    func simScreenshotScene() {
+        let scene = SimScene.current
+        guard scene != "home" else { return }
+        // 等开屏地板+开库种子落定再导航（有界重试）。
+        func attempt(_ left: Int) {
+            guard left > 0 else { return }
+            if library.memos.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1) {
+                    attempt(left - 1)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.5) {
+                switch scene {
+                case "editor-mix":
+                    if let m = library.memos.first(
+                        where: { $0.id == "demo_mix" }) {
+                        openMemo(m)
+                    }
+                case "recycle":
+                    for m in library.memos.prefix(2) {
+                        library.softRemove(m)
+                    }
+                    nav.openSettings()
+                case "quote-type":
+                    openFacesScene("quote", typeDigit: true)
+                default:
+                    if scene.hasPrefix("faces-") {
+                        openFacesScene(
+                            String(scene.dropFirst(6)))
+                    }
+                }
+            }
+        }
+        attempt(15)
+    }
+
+    /// 编辑面四型场景：目标型置首块并初始落焦进
+    /// 编辑面，其余三型+标题/正文在下作预览面与
+    /// 标题留白对照。内存构造篇，不落库。
+    private func openFacesScene(
+        _ target: String, typeDigit: Bool = false
+    ) {
+        let texts: [(String, String)] = [
+            ("formula", "$$\nE = mc^2 + 320\n$$"),
+            ("code",
+             "```swift\nlet total = 320 + 450\n"
+             + "print(total)\n```"),
+            ("quote",
+             "> 旅行不是赶路，是把日子过成"
+             + "值得回看的样子。"),
+            ("callout",
+             "> [!TIP] 提前一天把行李装好，"
+             + "身份证和充电器放随身包。"),
+        ]
+        var ordered = texts.filter { $0.0 == target }
+        ordered += texts.filter { $0.0 != target }
+        var blocks: [BlockState] = []
+        for (i, t) in ordered.enumerated() {
+            blocks.append(BlockState(node: [
+                "id": "sim-face-\(i)",
+                "type": "paragraph",
+                "children": [["text": t.1]],
+            ]))
+            if i == 0 {
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-h",
+                    "type": "paragraph",
+                    "children": [["text": "## 出发前"]],
+                ]))
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-p",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": "标题与正文之间的"
+                            + "留白对照行。"]],
+                ]))
+            }
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-faces", title: "编辑面四型",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        ed.editingBlockId = blocks.first?.id
+        ed.focusBlockId = blocks.first?.id
+        if typeDigit { ed.focusCaretEnd = true }
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        if typeDigit, let first = blocks.first {
+            // quote-type 验证景：引用编辑态段末
+            // insertText 直打一位（真 UITextView
+            // 路径），截图判仍 editing（源码面+
+            // 光标在引用内）vs 已转 preview。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 4) {
+                guard let tv = ed.tvForBlock(first.id)
+                else { return }
+                if !tv.isFirstResponder {
+                    _ = tv.becomeFirstResponder()
+                }
+                tv.insertText("1")
+                DiagLog.shared.log(.info,
+                    "SIM quote-type editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " branch="
+                    + ed.mdBranch(for: first)
+                    + " text=" + first.text)
+            }
+        }
+    }
+}
+#endif
