@@ -182,10 +182,9 @@ fn log_backend_mode_once() {
 /// false）。
 #[cfg(feature = "sqlite-backend")]
 static OCCUPIED: AtomicBool = AtomicBool::new(false);
-/// 提示态「立即重试」按钮的催促标记（独占等待循环据此
-/// 提前重试，不必等满轮询间隔）。
-#[cfg(feature = "sqlite-backend")]
-static NUDGE: AtomicBool = AtomicBool::new(false);
+/// 提示态「立即重试」催促经 tab_lock 唤醒通道直达独占
+/// 等待循环（事件唤醒、尝试在途时闩锁留存），不再有
+/// tick 轮询查标记的催促标记。
 /// dual 硬失败降级只读标记（本会话）：数据面为 IDB 镜
 /// 像，写路径一律拒绝，防与 SQLite 恢复后分叉。
 #[cfg(feature = "sqlite-backend")]
@@ -408,6 +407,7 @@ pub fn request_readonly_open() {
     {
         READONLY_OPEN_REQ.store(true, Ordering::Relaxed);
         crate::diag::log("SQLITE", "readonly_open requested while occupied");
+        crate::tab_lock::wake("readonly-open");
     }
 }
 
@@ -434,10 +434,14 @@ pub fn is_occupied() -> bool {
     }
 }
 
+/// 占用页「立即重试」催促：经 tab_lock 唤醒通道即刻打
+/// 断独占等待的兜底睡眠（尝试在途时闩锁留存、下一轮
+/// 等待立即消费），决策记行供 Diag 判读点击是否落地。
 pub fn nudge_retry() {
     #[cfg(feature = "sqlite-backend")]
     {
-        NUDGE.store(true, Ordering::Relaxed);
+        crate::diag::log("SQLITE", "occupied retry requested (nudge)");
+        crate::tab_lock::wake("nudge");
     }
 }
 
@@ -2419,23 +2423,34 @@ mod sqlite {
     }
 
     /// 就绪等待：分类在每次 init 尝试都重新评估。
+    /// 入口先经 tab_lock claim 持有者仲裁（Web Locks）：
+    /// 持有者关页/崩溃时浏览器自动释放锁，排队者 grant
+    /// 即事件唤醒——释放解除不再靠轮询探测（旧 tick 串
+    /// 行睡眠在后台节流下把探测推迟到分钟级、催促点击
+    /// 同样卡在 tick 之后，见 tab_lock 模块注）。
     /// Occupied（handle 步真锁冲突）置 OCCUPIED 呈现并等
     /// 待接管：每轮先重建 Worker 再试——同 Worker 实例反
     /// 复 install 在 WebKit 拿不到已释放句柄（2026-11-25
     /// 真机实证：等十几秒不接管、刷新换新 Worker 立即
-    /// 成功）；节拍前 8 轮 250ms×8（≈2s）一轮、其后转
-    /// 5s 一轮退避（每 250ms 查催促标记、随时提前唤醒），
-    /// 不再无界 2s churn。接管成功记结果行后返回。
+    /// 成功）；等待为单次兜底睡眠（前 8 轮 2s、其后 5s
+    /// 退避）与唤醒通道竞速——lock grant / 释放广播 /
+    /// 立即重试 / 只读打开 / 页面可见任一到达即刻重试，
+    /// 唤醒原因逐轮记 Diag。接管成功记结果行后返回，
+    /// 并装持有者释放广播（混版/无锁引擎的第二事件面）。
     /// Unavailable / Failed 的定案须过有界重探（见文件
     /// 头定案证据口径）：等待中签名变 Unavailable 不再
     /// 立即转轨——先按再探决策重探，重探中转 Occupied
     /// 即并入接管等待、转 Ready 即正常继续，连续失败达
-    /// 上限才退出分流。
+    /// 上限才退出分流；退出且不成为持有者时撤队/放锁，
+    /// 不挡后续标签的事件唤醒。
     async fn wait_ready() -> WaitOutcome {
-        // 陈旧只读打开请求先清：请求只在占用呈现期可发
-        // （钮在占用页上），进入本次等待前的滞留值无消费
-        // 语义，清后本轮请求从零起算。
+        // 陈旧只读打开请求与唤醒闩锁先清：请求只在占用
+        // 呈现期可发（钮在占用页上），进入本次等待前的
+        // 滞留值无消费语义，清后本轮从零起算。
         READONLY_OPEN_REQ.store(false, Ordering::Relaxed);
+        crate::tab_lock::clear_latch();
+        let pool = resolve_pool_id().await;
+        let claim = crate::tab_lock::claim(&pool).await;
         let mut announced = false;
         let mut retries = 0u32;
         // 回退定案的连续失败计数（分类变化即清零）：旧
@@ -2463,6 +2478,20 @@ mod sqlite {
                             ),
                         );
                     }
+                    // 本标签已实持 SAH：装 pagehide 释放广
+                    // 播；Web Lock 未在手（排队中抢先接管/
+                    // 混版 split）时记行明示，占用方靠广
+                    // 播+轮询兜底、grant 到达后自愈持有。
+                    crate::tab_lock::announce_release_on_pagehide(&pool);
+                    if !crate::tab_lock::is_held() {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "tab lock not held at ready claim={claim:?} (broadcast+poll fallback for waiters)"
+                            ),
+                        );
+                    }
+                    crate::tab_lock::clear_latch();
                     set_occupied(false);
                     return WaitOutcome::Ready;
                 }
@@ -2484,22 +2513,31 @@ mod sqlite {
                     }
                     // 终止旧 Worker，下一轮在全新实例里
                     // 重试（在途不变量由 reset_bridge 的机
-                    // 制守恒，见其注）。催促标记只缩短等
-                    // 待、不改这条路径。
+                    // 制守恒，见其注）。
                     reset_bridge();
-                    let ticks = if retries < 8 { 8 } else { 20 };
-                    for _ in 0..ticks {
-                        // 只读打开请求消费（B-5 续项）：在
-                        // 250ms 节拍内查标记，命中即以
-                        // ReadonlyOpen 结局退出等待——不
-                        // 改重试节拍与接管路径本身。
-                        if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
-                            return WaitOutcome::ReadonlyOpen;
-                        }
-                        if NUDGE.swap(false, Ordering::Relaxed) {
-                            break;
-                        }
-                        sleep_ms(250).await;
+                    // 只读打开请求可能在尝试在途时到达：
+                    // 先消费再等待，不让请求等满兜底节拍。
+                    if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
+                        crate::tab_lock::release_queue();
+                        return WaitOutcome::ReadonlyOpen;
+                    }
+                    // 事件等待：单次兜底睡眠与唤醒通道竞
+                    // 速（grant/广播/催促/只读打开/可见），
+                    // 唤醒原因逐轮记行——释放解除与重试落
+                    // 地都可判读，不再静默轮询。
+                    let reason = crate::tab_lock::wait_wake(
+                        crate::tab_lock::poll_interval_ms(retries),
+                    )
+                    .await;
+                    crate::diag::log(
+                        "SQLITE",
+                        &format!(
+                            "occupied wait wake reason={reason} retries={retries}"
+                        ),
+                    );
+                    if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
+                        crate::tab_lock::release_queue();
+                        return WaitOutcome::ReadonlyOpen;
                     }
                     retries += 1;
                 }
@@ -2524,6 +2562,9 @@ mod sqlite {
                         sleep_ms(400).await;
                         continue;
                     }
+                    // 会话降级不成为持有者：撤队/放锁，
+                    // 不挡后续标签的事件唤醒。
+                    crate::tab_lock::release_all();
                     set_occupied(false);
                     return WaitOutcome::Unavailable(info, unavail_strikes);
                 }
@@ -2542,6 +2583,7 @@ mod sqlite {
                         continue;
                     }
                     crate::diag::log("SQLITE", &format!("worker init failed: {e}"));
+                    crate::tab_lock::release_all();
                     set_occupied(false);
                     return WaitOutcome::Failed;
                 }
@@ -2717,24 +2759,32 @@ mod sqlite {
         Some((memos_json, manifest_raw))
     }
 
-    /// 接管看守（只读打开会话）：5s 节拍以全新 Worker
-    /// 探 init——持有标签关闭后 SAHPool 句柄释放，探针
-    /// init 成功即本标签已实得锁：记行 + 置接管可用标
-    /// 记（呈现横幅出重开钮，整页重载走正常可写加载）。
-    /// 占用未解（Occupied）与瞬时失败（Unavailable/
-    /// Failed）都继续看守（持有方状态未定、判读只认
-    /// Ready 一义）。探针口径与 wait_ready 的重建重试同
-    /// 源（reset_bridge + bridge_init），只读会话内桥无
-    /// 其他消费方（写面已被门面挡、读面为入场快照），看守
-    /// 独占桥不与业务 RPC 相争。会话退出（页卸载）随
-    /// JS 上下文消亡，无需显式停表。
+    /// 接管看守（只读打开会话）：先 claim 持有者仲裁排
+    /// 队，持有标签释放时 grant/广播事件即刻唤醒探
+    /// init，5s 单次睡眠只作混版/无锁兜底节拍——探针
+    /// init 成功即本标签已实得 SAH 锁：记行 + 置接管可
+    /// 用标记（呈现横幅出重开钮，整页重载走正常可写加
+    /// 载）。占用未解（Occupied）与瞬时失败
+    /// （Unavailable/Failed）都继续看守（持有方状态未
+    /// 定、判读只认 Ready 一义）。探针口径与 wait_ready
+    /// 的重建重试同源（reset_bridge + bridge_init），只
+    /// 读会话内桥无其他消费方（写面已被门面挡、读面为
+    /// 入场快照），看守独占桥不与业务 RPC 相争。会话退
+    /// 出（页卸载）随 JS 上下文消亡，Web Lock 由浏览器
+    /// 自动释放，无需显式停表。
     fn spawn_takeover_watcher() {
         wasm_bindgen_futures::spawn_local(async move {
+            let pool = resolve_pool_id().await;
+            let _ = crate::tab_lock::claim(&pool).await;
             loop {
-                sleep_ms(5000).await;
+                let reason = crate::tab_lock::wait_wake(5000).await;
                 if !READONLY_OPEN.load(Ordering::Relaxed) {
                     return;
                 }
+                crate::diag::log(
+                    "SQLITE",
+                    &format!("takeover watcher wake reason={reason}"),
+                );
                 reset_bridge();
                 if let InitOutcome::Ready = bridge_init().await {
                     crate::diag::log(

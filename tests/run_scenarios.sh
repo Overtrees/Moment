@@ -115,8 +115,9 @@ rust/apps/web/src/editor/hooks/mod.rs||probe_md_bistate smoke-rustweb-w2|wide|
 rust/apps/web/src/editor.rs||smoke-rustweb-w2 smoke-rustweb-editor2 probe_md_bistate probe_run_host probe_canvas_focus|wide|编辑页壳，紧默认
 rust/apps/web/src/wiki.rs||smoke-rustweb-wiki probe_tag_derive||
 rust/apps/web/src/list.rs||smoke-rustweb-list probe_list_cards probe_card_face_align probe_multiselect||
-rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_state_resilience smoke-rustweb|wide|持久化内核，含重开/种子联动
+rust/apps/web/src/persist.rs|-p moment-web seed_|probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_state_resilience probe_tab_lock_release smoke-rustweb|wide|持久化内核，含重开/种子联动
 rust/apps/web/src/idb.rs|-p moment-web seed_|probe_idb_split probe_storage_mode probe_sqlite_default probe_state_resilience||
+rust/apps/web/src/tab_lock.rs|-p moment-web tab_lock|probe_tab_lock_release probe_occupied_readonly||多标签持有者仲裁与释放唤醒（Web Locks+广播）
 rust/apps/web/src/occupied_snapshot.rs|-p moment-web occupied_snapshot|probe_occupied_readonly probe_occupied_snapshot_export||占用快照通道（持有者供 SQLite 真值）
 rust/apps/web/src/backup.rs||smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin||
 rust/apps/web/src/recycle.rs||probe_recycle_bin||
