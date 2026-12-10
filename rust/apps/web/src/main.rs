@@ -24,6 +24,8 @@ mod recycle;
 mod settings;
 mod share;
 mod splash;
+#[cfg(feature = "sqlite-backend")]
+mod tab_lock;
 mod timeutil;
 mod warmup;
 mod weather;
@@ -2620,6 +2622,11 @@ fn App() -> Element {
                 readonly_open_fail_seen.set(ro_fail_seq);
                 readonly_open_busy.set(false);
                 readonly_open_failed.set(true);
+            }
+            if !occ {
+                // 接管成功整层卸载：重试忙碌态同步复位，
+                // 不留陈旧忙碌给下一次占用集。
+                retry_busy.set(false);
             }
             if occ {
                 // 占用即启动终局（B-5 线实证）：SAHPool 独占未

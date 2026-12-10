@@ -126,7 +126,8 @@
    "probe_seed_web_parity",
    "probe_table_enter_chip",
    "probe_heading_gap",
-   "probe_quote_enter_cursor"
+   "probe_quote_enter_cursor",
+   "probe_tab_lock_release"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1499,6 +1500,16 @@
   {
    "name": "probe_quote_enter_cursor",
    "file": "tests/probe_quote_enter_cursor.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_tab_lock_release",
+   "file": "tests/probe_tab_lock_release.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,
