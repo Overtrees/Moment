@@ -53,7 +53,14 @@ extension RunCoordinator {
         guard let tv = tvRef, tv.bounds.width > 0,
               let lm = tv.textLayoutManager
         else { return }
-        let sig = "L\(Int(tv.bounds.width))|"
+        // 签名含 bounds 高：present 同拍在旧高
+        // 度量测（容器未扩、尾行片段未入帧），
+        // 高度落定后须重算——旧签名只认宽+文
+        // 本，面帧截断首行后缓存命中永不收敛
+        // （公式/代码首次插入面只裹首行、闭合
+        // 行落面外真机实证）。
+        let sig = "L\(Int(tv.bounds.width))"
+            + "x\(Int(tv.bounds.height))|"
             + "\(tv.textStorage.string.hashValue)|"
             + "\(tv.traitCollection.userInterfaceStyle.rawValue)"
         if sig == laidOutSig && !segmentFrames.isEmpty {
@@ -121,8 +128,31 @@ extension RunCoordinator {
             for line in frag.textLineFragments {
                 let s = fs
                     + line.characterRange.location
-                guard let loc = self.runMap.locate(s)
-                else { continue }
+                // 行归属按与段区间重叠取大（行首
+                // locate 在段界/分隔符位误归邻段，
+                // 多行面段尾行帧丢失）；零长行回
+                // locate 钳制。
+                let lineRange = NSRange(
+                    location: s,
+                    length: line.characterRange.length)
+                let owner = self.runMap.segments
+                    .max(by: {
+                        NSIntersectionRange(
+                            $0.range, lineRange).length
+                        < NSIntersectionRange(
+                            $1.range, lineRange).length
+                    })
+                let loc: (block: BlockState,
+                          local: Int)?
+                if let owner,
+                   NSIntersectionRange(
+                       owner.range, lineRange).length > 0 {
+                    loc = (owner.block,
+                           s - owner.range.location)
+                } else {
+                    loc = self.runMap.locate(s)
+                }
+                guard let loc else { continue }
                 var r = line.typographicBounds
                 r.origin.x += frag.layoutFragmentFrame
                     .origin.x + tv.textContainerInset.left
