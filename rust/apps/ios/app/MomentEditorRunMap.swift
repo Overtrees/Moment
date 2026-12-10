@@ -257,6 +257,15 @@ enum RunStyle {
         }
     }
 
+    /// 编辑面字体单点：MD 代码段与预览/Web
+    /// md-edit-code 同 13 等宽（旧走段落 16 比例
+    /// 字、首次插入骨架与预览面跳变）；余型基字。
+    static func editFont(_ b: BlockState) -> UIFont {
+        editFace(b)?.kind == .code
+            ? Marks.dynFont(size: 13, mono: true)
+            : Marks.baseFont(for: b)
+    }
+
     /// 空段落钳制行高单点：段内有字符时经
     /// paragraphStyle maximumLineHeight 落地；
     /// 整游程零长（MD 预览块间尾随空段独占一
@@ -265,6 +274,18 @@ enum RunStyle {
     /// 钳制失效（2026-12-10 真机标题三档间距
     /// 巨大实证）——量测面共读本单点回钳制高。
     static let emptyParagraphLineHeight: CGFloat = 10
+
+    /// 有面段行间账差（两态同账单点）：预览态
+    /// 有面块是独立行单元，面顶距上行 = 行间
+    /// 热区 6 + 热区底距 6 + 上行单元底内距 2
+    /// = 14（上行行盒底起算）；编辑态有面段并
+    /// 入游程，段间只有 gap 6，面顶距上行字
+    /// 形实测 8.3pt、预览 17.7pt，样式条贴上
+    /// 行（2026-12-10 模拟器 code-chain 两态
+    /// 像素量测，差 9.4 含边框像素取整）。非首段有面段
+    /// spacingBefore 补此差，面顶两态同账；首
+    /// 段行间账由容器热区承载、不补。
+    static let faceRowGapExtra: CGFloat = 9
 
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
@@ -333,6 +354,9 @@ enum RunStyle {
                 Self.emptyParagraphLineHeight
         }
         var before = topPad(b) + (isFirst ? 0 : gap)
+        if !isFirst, editFace(b) != nil {
+            before += Self.faceRowGapExtra
+        }
         if b.type == "callout" {
             before += calloutTitleHeight()
         }
@@ -395,22 +419,43 @@ enum RunStyle {
         guard range.length > 0,
               range.location + range.length
                 <= storage.length else { return }
-        storage.addAttribute(
-            .paragraphStyle,
-            value: paragraphStyle(for: b,
-                                  isFirst: isFirst,
-                                  gap: gap),
-            range: range)
+        // 子段逐段落样式：spacingBefore 只首子段、
+        // paragraphSpacing（面底内距）只末子段——
+        // 旧形全段同式使代码/公式每内行叠 bottomPad
+        // 12pt 行间虚胖（首次插入空骨架三行尤显，
+        // 模拟器 faces 图实证），面内只应 1.6 行高。
         let text = (storage.string as NSString)
             .substring(with: range) as NSString
-        let nl = text.range(of: "\n").location
-        if nl != NSNotFound, nl + 1 < range.length {
-            storage.addAttribute(
-                .paragraphStyle,
-                value: styleWithoutBefore(for: b),
-                range: NSRange(
-                    location: range.location + nl + 1,
-                    length: range.length - nl - 1))
+        var starts = [0]
+        for i in 0..<text.length
+        where text.character(at: i) == 10 {
+            starts.append(i + 1)
+        }
+        for (idx, st) in starts.enumerated() {
+            let en = idx + 1 < starts.count
+                ? starts[idx + 1] : text.length
+            guard en > st else { continue }
+            let ps = idx == 0
+                ? paragraphStyle(for: b,
+                                 isFirst: isFirst,
+                                 gap: gap)
+                : styleWithoutBefore(for: b)
+            if idx + 1 < starts.count,
+               let m = ps.mutableCopy()
+                as? NSMutableParagraphStyle {
+                m.paragraphSpacing = 0
+                storage.addAttribute(
+                    .paragraphStyle, value: m,
+                    range: NSRange(
+                        location: range.location + st,
+                        length: en - st))
+            } else {
+                storage.addAttribute(
+                    .paragraphStyle, value: ps,
+                    range: NSRange(
+                        location: range.location + st,
+                        length: en - st))
+            }
         }
     }
 

@@ -108,7 +108,7 @@ enum Marks {
         paragraphStyle: NSParagraphStyle
     ) -> [NSAttributedString.Key: Any] {
         doneOverlay([
-            .font: baseFont(for: block),
+            .font: RunStyle.editFont(block),
             .foregroundColor:
                 BlockTextView.baseColorUI(for: block),
             .paragraphStyle: paragraphStyle,

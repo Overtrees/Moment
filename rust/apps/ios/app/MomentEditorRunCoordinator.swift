@@ -53,6 +53,15 @@ final class RunCoordinator: NSObject,
     /// 已做全量布局的文本签名（量测去重，块协调
     /// 器 laidOutSig 同口径）。
     var laidOutSig = ""
+    /// sizeThatFits 全量布局去重签名（与布局面
+    /// laidOutSig 分账：旧共享一账两格式互覆，
+    /// present 同拍旧高度量测后签名命中、面帧
+    /// 截断不重算——公式/代码空骨架面只裹首行
+    /// 真机实证）。
+    var sizeLayoutSig = ""
+    /// 编辑面几何记行签名（面高变化才记，量测
+    /// 判读整段包裹）。
+    var faceLogSig = ""
     /// 游程映射（RunTextView.reloadRun 整表重
     /// 建、didChange 增量平移——双路维护见设计
     /// 稿 §三.2）。
@@ -102,7 +111,6 @@ final class RunCoordinator: NSObject,
     /// 段一层，布局面复位；fix_ios_formula_
     /// edit_box 整替逐片段绘面）。
     var faceLayers: [String: CALayer] = [:]
-    var faceLayoutLogged = false
     weak var tvRef: EditorTextView?
     /// 重载门 skip 记行去重签名（fix_run_decor_
     /// todo_hashtag：同因 skip 只记一行、新签名

@@ -1044,6 +1044,13 @@ extension ListView {
                     openVerifyScene(scene)
                 case "home-many":
                     openHomeManyScene()
+                case "empty-code", "empty-code-edit":
+                    openEmptyCodeScene(scene)
+                case "code-chain-insert",
+                     "code-chain-input",
+                     "code-chain-preview",
+                     "code-chain-reedit":
+                    openCodeChainScene(scene)
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -1195,6 +1202,212 @@ extension ListView {
         ed.wantsInitialFocus = true
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
+        }
+    }
+
+    /// 空代码再编辑场景（2026-12-10 真机圈红
+    /// 补量测）：空围栏渲染态置首段下，状态行
+    /// 写回 branch/editing/pressing 与段帧宽。
+    /// empty-code=预览态置 pressingId 显充能带
+    /// （判同宽无灰椭圆）；empty-code-edit=预览
+    /// 落定后经 beginMdEdit 点按入口进编辑态
+    /// （判不卡住、编辑面同宽）。内存篇。
+    private func openEmptyCodeScene(_ scene: String) {
+        let texts = [
+            "## SIM empty-code 待量测",
+            "```\n\n```",
+            "空代码下方正文对照行，充能带不得满宽罩面。",
+        ]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-emptycode-\(i)",
+                "type": "paragraph",
+                "children": [[ "text": t ]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-emptycode", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        let code = blocks[1]
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            if scene == "empty-code" {
+                ed.pressingId = code.id
+            } else {
+                ed.beginMdEdit(code)
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                var seg = "seg=nil"
+                if let tv = ed.tvForBlock(code.id),
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let f = rc.segmentFrames[code.id] {
+                    seg = "tvW=\(Int(tv.bounds.width))"
+                        + " segX=\(Int(f.minX))"
+                        + " segW=\(Int(f.width))"
+                        + " segH=\(Int(f.height))"
+                }
+                blocks[0].text = "## SIM branch="
+                    + ed.mdBranch(for: code)
+                    + " editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " pressing="
+                    + (ed.pressingId ?? "nil")
+                    + " " + seg
+                DiagLog.shared.log(.info,
+                    "SIM empty-code " + blocks[0].text)
+            }
+        }
+    }
+
+    /// 代码全链路场景（2026-12-10 用户令正常
+    /// 走一遍）：空段喂「/」→ applySlash 代码
+    /// 项插入空围栏编辑态 → 委托链键入两行
+    /// 代码 → commitMdEdit 完成渲染预览 →
+    /// beginMdEdit 再点进编辑。四场景各跑链
+    /// 至该阶段停住截图，状态行写回
+    /// branch/editing/文本/段帧。内存篇。
+    private func openCodeChainScene(_ scene: String) {
+        let stage = String(scene.dropFirst(11))
+        let texts = [
+            "## SIM code-chain 待量测",
+            "上行正文对照，面顶距量此行。",
+            "",
+            "代码下方正文对照行。",
+        ]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-chain-\(i)",
+                "type": "paragraph",
+                "children": [[ "text": t ]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-chain", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        let code = blocks[2]
+        func status() {
+            var seg = "seg=nil"
+            if let tv = ed.tvForBlock(code.id),
+               let rc = tv.delegate
+                   as? RunCoordinator,
+               let f = rc.segmentFrames[code.id] {
+                seg = "tvW=\(Int(tv.bounds.width))"
+                    + " segX=\(Int(f.minX))"
+                    + " segW=\(Int(f.width))"
+                    + " segH=\(Int(f.height))"
+            }
+            let flat = code.text.replacingOccurrences(
+                of: "\n", with: "⏎")
+            let sel = ed.tvForBlock(code.id)?
+                .selectedRange.location ?? -1
+            let st = "## SIM \(stage) branch="
+                + ed.mdBranch(for: code)
+                + " kind=" + ed.mdKind(for: code)
+                + " editing="
+                + (ed.editingBlockId ?? "nil")
+                + " slash="
+                + (ed.slashBlockId ?? "nil")
+                + " sel=\(sel) " + seg
+                + " text=" + flat
+            blocks[0].text = st
+            blocks[0].node = [
+                "id": blocks[0].id,
+                "type": "paragraph",
+                "children": [["text": st]],
+            ]
+            blocks[0].nodeVersion += 1
+            DiagLog.shared.log(.info,
+                "SIM code-chain " + blocks[0].text)
+        }
+        func type(_ s: String) {
+            guard let tv = ed.tvForBlock(code.id),
+                  let del = tv.delegate else { return }
+            _ = tv.becomeFirstResponder()
+            let range = tv.selectedRange
+            guard del.textView?(
+                tv, shouldChangeTextIn: range,
+                replacementText: s) ?? true
+            else { return }
+            if let sel = tv.selectedTextRange {
+                tv.replace(sel, withText: s)
+            }
+            del.textViewDidChange?(tv)
+        }
+        // 阶段1：喂「/」开斜杠会话 → 选代码项。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2.5) {
+            code.text = "/"
+            code.runs = BlockState.runsFrom(
+                children: [["text": "/"]])
+            ed.updateSlash(
+                for: code,
+                selUTF16: NSRange(location: 1,
+                                  length: 0),
+                caretX: nil)
+            ed.applySlash("codeBlock")
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.2) {
+                guard stage != "insert" else {
+                    status(); return
+                }
+                // 阶段2：光标落围栏中行，委托链
+                // 键入两行代码（回车续行同链）。
+                if let tv = ed.tvForBlock(code.id) {
+                    _ = tv.becomeFirstResponder()
+                    var off = 4
+                    if let rc = tv.delegate
+                        as? RunCoordinator,
+                       let s = rc.runMap.segment(
+                           forBlockId: code.id) {
+                        off += s.range.location
+                    }
+                    tv.selectedRange = NSRange(
+                        location: off, length: 0)
+                }
+                for ch in "let total = 320 + 450" {
+                    type(String(ch))
+                }
+                type("\n")
+                for ch in "print(total)" {
+                    type(String(ch))
+                }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.2) {
+                    guard stage != "input" else {
+                        status(); return
+                    }
+                    // 阶段3：完成提交渲染预览。
+                    ed.commitMdEdit(code)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.2) {
+                        guard stage != "preview"
+                        else { status(); return }
+                        // 阶段4：再点进编辑。
+                        ed.beginMdEdit(code)
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 1.2) {
+                            status()
+                        }
+                    }
+                }
+            }
         }
     }
 }
