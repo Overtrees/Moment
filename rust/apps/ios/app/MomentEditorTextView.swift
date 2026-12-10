@@ -70,7 +70,8 @@ final class EditorTextView: UITextView {
     // 光标高按该段行盒高展开居中：ceil(字体
     // 行高×段行高倍数)+2。确切量测（iPhone
     // 18 Pro/iOS 27.2 模拟器 3x，正文 16pt、
-    // 倍数 1.75）：非空段原生光标 108px=
+    // lineHeight 19.0938、倍数 1.75）：非空段
+    // 原生光标 108px=
     // 36.0pt；只取字体行高量得 60px=20.0pt、
     // 只取行盒量得 102px=34.0pt，均短于原
     // 生（2026-12-10 用户复核指认），+2 为
@@ -97,6 +98,10 @@ final class EditorTextView: UITextView {
             + 2
         guard r.height < h else { return r }
         r.origin.y -= (h - r.height) / 2
+        // 原点取整对齐像素格：不取整时 36pt 高
+        // 跨格渲染 111px=37.0pt（实测），取整后
+        // 与原生同为 108px=36.0pt。
+        r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
     }
