@@ -991,8 +991,207 @@ struct ListView: View {
                 } else {
                     WeatherService.shared.refreshIfNeeded()
                 }
+                #if MOMENT_SIM_SCREENSHOTS
+                simScreenshotScene()
+                #endif
             }
         }
     }
 
 }
+
+#if MOMENT_SIM_SCREENSHOTS
+/// 模拟器截图 harness（Actions 优先级2机位出图，
+/// 2026-12-10）：仅 sim 构建定义 MOMENT_SIM_
+/// SCREENSHOTS 时编入，生产包零残留。启动参数
+/// -momentScene <name> 驱动既有导航漏斗落到目标
+/// 面，workflow 等待后 simctl screenshot。
+enum SimScene {
+    static var current: String {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-momentScene"),
+              i + 1 < a.count else { return "home" }
+        return a[i + 1]
+    }
+}
+
+extension ListView {
+    func simScreenshotScene() {
+        let scene = SimScene.current
+        guard scene != "home" else { return }
+        // 等开屏地板+开库种子落定再导航（有界重试）。
+        func attempt(_ left: Int) {
+            guard left > 0 else { return }
+            if library.memos.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1) {
+                    attempt(left - 1)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.5) {
+                switch scene {
+                case "editor-mix":
+                    if let m = library.memos.first(
+                        where: { $0.id == "demo_mix" }) {
+                        openMemo(m)
+                    }
+                case "headings", "caret-blank":
+                    openVerifyScene(scene)
+                case "code-atom":
+                    openCodeAtomScene()
+                case "recycle":
+                    for m in library.memos.prefix(2) {
+                        library.softRemove(m)
+                    }
+                    nav.openSettings()
+                default:
+                    if scene.hasPrefix("faces-") {
+                        openFacesScene(
+                            String(scene.dropFirst(6)))
+                    }
+                }
+            }
+        }
+        attempt(15)
+    }
+
+    /// 验证场景（2026-12-10 严格27确认）：
+    /// headings=标题三档渲染间距；caret-blank=
+    /// 首块空段落初始落焦看空行光标高。内存篇。
+    private func openVerifyScene(_ scene: String) {
+        let texts = scene == "headings"
+            ? ["# the", "## the", "### The",
+               "标题三档下方正文对照行。"]
+            : ["", "空行光标对照正文行。"]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-verify-\(i)",
+                "type": "paragraph",
+                "children": [["text": t]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-verify", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = scene == "caret-blank"
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+    }
+
+    /// 二期短代码原子场景（严格27截图验证）：
+    /// 段内短代码原子+quote/callout 对照+长
+    /// token 字符折行，内存构造篇不落库。
+    private func openCodeAtomScene() {
+        func atom(_ id: String, _ type: String,
+                  _ text: String)
+            -> [String: Any] {
+            var n: [String: Any] = [
+                "id": id, "type": type,
+                "children": [["text": text]]]
+            if type == "callout" {
+                n["calloutType"] = "tip"
+            }
+            return n
+        }
+        let blocks: [BlockState] = [
+            BlockState(node: [
+                "id": "sim-ca-0", "type": "paragraph",
+                "children": [
+                    ["text": "前文甲 "],
+                    atom("ca1", "codeBlock",
+                         "let x = a + b;"),
+                    ["text": " 中段丙 "],
+                    atom("ca2", "quote", "引用对照"),
+                    ["text": " 尾文戊"]]]),
+            BlockState(node: [
+                "id": "sim-ca-1", "type": "paragraph",
+                "children": [
+                    ["text": "命令 "],
+                    atom("ca3", "codeBlock",
+                         "cargo test -p moment-core"),
+                    ["text": " 与 "],
+                    atom("ca4", "callout", "提示对照"),
+                    ["text": " 同行"]]]),
+            BlockState(node: [
+                "id": "sim-ca-2", "type": "paragraph",
+                "children": [
+                    ["text": "长代码 "],
+                    atom("ca5", "codeBlock",
+                         "let veryLongIdentifierName"
+                         + "ForWrappingCheck = "
+                         + "computeSomething(42)"),
+                    ["text": " 后文"]]]),
+        ]
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-code-atom", title: "短代码原子",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+    }
+
+    /// 编辑面四型场景：目标型置首块并初始落焦进
+    /// 编辑面，其余三型+标题/正文在下作预览面与
+    /// 标题留白对照。内存构造篇，不落库。
+    private func openFacesScene(_ target: String) {
+        let texts: [(String, String)] = [
+            ("formula", "$$\nE = mc^2 + 320\n$$"),
+            ("code",
+             "```swift\nlet total = 320 + 450\n"
+             + "print(total)\n```"),
+            ("quote",
+             "> 旅行不是赶路，是把日子过成"
+             + "值得回看的样子。"),
+            ("callout",
+             "> [!TIP] 提前一天把行李装好，"
+             + "身份证和充电器放随身包。"),
+        ]
+        var ordered = texts.filter { $0.0 == target }
+        ordered += texts.filter { $0.0 != target }
+        var blocks: [BlockState] = []
+        for (i, t) in ordered.enumerated() {
+            blocks.append(BlockState(node: [
+                "id": "sim-face-\(i)",
+                "type": "paragraph",
+                "children": [["text": t.1]],
+            ]))
+            if i == 0 {
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-h",
+                    "type": "paragraph",
+                    "children": [["text": "## 出发前"]],
+                ]))
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-p",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": "标题与正文之间的"
+                            + "留白对照行。"]],
+                ]))
+            }
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-faces", title: "编辑面四型",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+    }
+}
+#endif
