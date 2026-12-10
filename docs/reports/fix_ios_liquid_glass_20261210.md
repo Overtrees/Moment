@@ -1,0 +1,46 @@
+# iOS Liquid Glass 未显形排查与修复（2026-12-10）
+
+状态：证据 · 已修复待合入，分支 fix/ios-liquid-glass；卡块冻结未触；真机终判未报。
+
+用户真机实报「iOS 上没看到 glass 效果」。任务 37 已接 `glassEffect`，本线定因与修复。
+
+## 定因（分档证据）
+
+- 代码层：控件面（`glassControl`，约 28 处）与浮层面板（`overlayCard`）26+ 走
+  `Color.clear.glassEffect(.regular, in: shape)`；内容卡面保 Web parity 合成栈
+  （ultraThinMaterial + 罩层，透出 16% 定案），不走系统玻璃。
+- 产物层：1.0.1 ipa 二进制 `LC_BUILD_VERSION sdk=27.2.0`，非旧 SDK 兼容外观；
+  Info.plist 无 `UIDesignRequiresCompatibility`。降级守卫未误关。
+- 模拟器实景（Revyl iPhone 18 Pro Max / iOS 27.0，main 97d5bb87 云构建）：
+  胶囊/面板半透磨砂、底下文字透出模糊，但无折射/镜面感，读作描边白丸——
+  与用户感知一致。截图 `~/workspace/your_files/liquid-glass/`。
+- 机理：`.regular` 静置玻璃在平色底上本就弱；其上再叠 0.5pt 描边
+  （GlassCard/OverlayCard 无条件 overlay stroke），边缘高光被描边压平，
+  整体读作普通白胶囊。
+
+## 修复
+
+- 控件面改 `.regular.interactive()`：镜面高光 + 按压形变（系统按钮玻璃口径）。
+- 26+ 系统玻璃分支去描边（GlassCard 控件面、OverlayCard 浮层）；
+  旧系统合成栈描边保留。
+- 分支判定单点 `GlassFace.usesSystemGlass(control:)`（MomentTokens 内，
+  文件恰 1000 行体量锁内）。
+- 启动 Diag 决策行 `GLASS branch=system|composite os=… reduceTransparency=0|1`：
+  真机可判读分支与「降低透明度」辅助功能降级（开启时系统玻璃近实色，
+  非代码误关）；锚已登 DiagCoverage app 模块。
+- 静态锁 GL80-5（interactive + 去描边 + 分支单点 + Diag，负对照旧静置形清零）；
+  GL80-1 判据随改判注血统。
+
+## 验证
+
+- GL80-1..5 静态锁全绿（verify_ios 整档余红为 worktree 无 ipa 产物与存量项，
+  本线新红 B16/SK89/DC181 已对齐消除，待合流全量复核）。
+- verify_docs 全绿。
+- 修复版模拟器截图未取得：Revyl 免费额度触顶（构建被拒），合流/额度恢复后补。
+
+## 未验 / 待裁
+
+- 真机终判归用户：装新版后看胶囊/工具栏镜面高光与按压形变；
+  若仍无，查 Diag `GLASS` 行与系统「降低透明度/透明度滑杆」设置。
+- 内容卡面是否也上系统玻璃（破 Web parity 16% 定案）待用户裁定，本线未动。
+- 卡块冻结未碰。

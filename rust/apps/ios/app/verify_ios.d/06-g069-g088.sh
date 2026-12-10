@@ -997,7 +997,7 @@ echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层
 # GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处（GlassCard 与 OverlayCard 两修饰器本体），
 # 三档罩层只许经 GlassCard 的 control 三元分派消费。（取段沿革：拆分 B7 后 GlassCard/OverlayCard
 GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$TOKENS")
-if census @e GCSEG "$GCSEG" '? T.glassControlTint' PF '.glassEffect(.regular, in: shape)' PF ': T.glassTint)' PF \
+if census @e GCSEG "$GCSEG" '? T.glassControlTint' PF '.glassEffect(.regular.interactive(), in: shape)' PF ': T.glassTint)' PF \
    && [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ]; then
   ok "GL80-1 玻璃栈单点（Material 恰 2 处 + GlassCard 三元分派罩层）"
 else
@@ -1035,6 +1035,19 @@ if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d '
   ok "GL80-4 手写罩层填充清零（消费单点 = GlassCard）"
 else
   bad "GL80-4 手写罩层填充残留（glassControlTint 消费=$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' '))"
+fi
+
+# GL80-5 系统玻璃显形（fix_ios_liquid_glass，用户真机实报「没看到 glass」）：
+# 控件面 interactive 镜面高光 + 26+ 去描边（描边压平玻璃）+ 分支判定单点
+# GlassFace + 启动 Diag 决策行；负对照：旧 .regular 静置形清零。
+if census @e GCSEG "$GCSEG" 'GlassFace.usesSystemGlass(control: control)' PF \
+   '.glassEffect(.regular.interactive(), in: shape)' PF \
+   'if !GlassFace.usesSystemGlass(control: control)' PF \
+   '.glassEffect(.regular, in: shape)' AF \
+   && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF; then
+  ok "GL80-5 系统玻璃显形（interactive + 26+ 去描边 + 分支单点 + Diag）"
+else
+  bad "GL80-5 系统玻璃显形漂移"
 fi
 
 echo
@@ -1685,7 +1698,7 @@ face = body("GlassCompositeFace")
 gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
         and "? T.glassControlTint" in face
-        and ".glassEffect(.regular, in: shape)" in face
+        and ".glassEffect(.regular.interactive(), in: shape)" in face
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):
     problems.append("SK89-1 glass composite single point")

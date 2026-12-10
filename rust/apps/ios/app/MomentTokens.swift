@@ -675,10 +675,31 @@ struct GlassCard: ViewModifier {
                     control: control)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: radius)
-                    .strokeBorder(T.glassBorder, lineWidth: 0.5)
+                // 26+ 系统玻璃自带边缘高光，不叠描边
+                // （描边压平玻璃，fix_ios_liquid_glass）。
+                if !GlassFace.usesSystemGlass(control: control) {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(T.glassBorder, lineWidth: 0.5) }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+
+/// 系统玻璃分支单点（fix_ios_liquid_glass）：控件
+/// 面 26+ 系统玻璃、内容面 parity 合成栈；启动
+/// Diag 记分支与降低透明度守卫。
+enum GlassFace {
+    static func usesSystemGlass(control: Bool) -> Bool {
+        if control, #available(iOS 26.0, *) { return true }
+        return false
+    }
+    static func logDecision() {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        DiagLog.shared.log(.info, "GLASS branch="
+            + (usesSystemGlass(control: true) ? "system" : "composite")
+            + " os=\(v.majorVersion).\(v.minorVersion) reduceTransparency="
+            + "\(UIAccessibility.isReduceTransparencyEnabled ? 1 : 0)")
     }
 }
 
@@ -697,13 +718,13 @@ struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
     var body: some View {
-        // iOS27 Liquid Glass 融合（任务37）：控件
-        // 面（胶囊/工具栏）26+ 走系统 glassEffect，
-        // 继承用户透明度滑杆与精修材质；内容面保
-        // Web parity 合成栈（透出 16% 定案不回退）。
-        if control, #available(iOS 26.0, *) {
+        // 任务37：控件面 26+ 系统玻璃（继承透明度
+        // 滑杆），内容面保 parity 合成栈 16%。
+        if GlassFace.usesSystemGlass(control: control) {
+            // interactive 镜面高光+按压形变（静置
+            // .regular 在平色底只读作磨砂白丸）。
             Color.clear
-                .glassEffect(.regular, in: shape)
+                .glassEffect(.regular.interactive(), in: shape)
         } else {
             shape.fill(.ultraThinMaterial)
                 .overlay {
@@ -904,9 +925,7 @@ struct OverlayCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                // 浮层面板同控件面融合口径（任务37）：
-                // 26+ 系统 glassEffect 继承用户滑杆，
-                // 旧系统保 parity 合成栈。
+                // 浮层同控件面口径（任务37）。
                 if #available(iOS 26.0, *) {
                     Color.clear.glassEffect(
                         .regular,
@@ -924,9 +943,10 @@ struct OverlayCard: ViewModifier {
                 }
             }
             .overlay {
-                RoundedRectangle(cornerRadius: radius)
-                    .strokeBorder(T.overlayBorder,
-                                  lineWidth: 0.5)
+                // 26+ 不叠描边（同 GlassCard）。
+                if #available(iOS 26.0, *) { EmptyView() } else {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(T.overlayBorder, lineWidth: 0.5) }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
     }

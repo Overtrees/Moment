@@ -264,7 +264,13 @@ struct MomentApp: App {
             // 安全模式分流变化时把引擎底层对齐当
             // 前根面；承载面（editor/image）在其
             // 上成栈、不经此点。
-            .onAppear { refreshStatusBarBase() }
+            .onAppear {
+                refreshStatusBarBase()
+                // 玻璃分支决策行（fix_ios_liquid_
+                // glass）：启动一次记系统玻璃/合成
+                // 栈与降低透明度守卫，真机可判读。
+                GlassFace.logDecision()
+            }
             .onChange(of: splashState.exited) { _ in
                 refreshStatusBarBase()
             }
