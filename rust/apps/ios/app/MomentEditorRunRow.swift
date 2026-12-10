@@ -216,7 +216,7 @@ struct RunRow: View {
             $0.id == editor.focusBlockId
                 || $0.id == editor.editingBlockId
         }) ? 24
-            : RunStyle.emptyParagraphLineHeight + 4)
+            : RunStyle.emptyParagraphLineHeight)
             : nil)
         .background {
             // 成员 UITest 锚（editor.blockRow 面）：
