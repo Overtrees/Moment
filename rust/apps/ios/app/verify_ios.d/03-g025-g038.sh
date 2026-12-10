@@ -866,9 +866,9 @@ hcalls = [i for i, l in enumerate(hlines)
 compact_seen = 0
 for i in hcalls:
     fwd = "\n".join(hlines[max(0, i - 3):i + 6])
-    if "HomeAvatarButton(size: 56" in fwd:
+    if "HomeAvatarButton(size: railButtonSize" in fwd:
         found["rail avatar"] = i
-    elif "HomeAvatarButton(size: 72" in fwd:
+    elif "HomeAvatarButton(size: 72 * duo.chromeScale" in fwd:
         found["header avatar"] = i
     elif "CompactTitle(text:" in fwd:
         compact_seen += 1

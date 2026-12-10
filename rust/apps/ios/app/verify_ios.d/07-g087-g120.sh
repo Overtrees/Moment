@@ -185,7 +185,8 @@ if bold_outlets(both) != 23:
     problems.append("factory bold faces != 23")
 for anchor, want in (
         ("size: searchIconIn,", 1),
-        ("size: searchIconOut,", 2),
+        ("size: searchIconOut,", 1),
+        ("size: railSearchIcon,", 1),
         ("size: f16,", 7),
         ("size: f13,", 3),
         ("size: f14,", 3),
@@ -207,8 +208,10 @@ if not m or m.group(1) != "groupFontSize":
     problems.append("searchIconOut definition != groupFontSize identity")
 if src.count("size: searchIconIn,") != 1:
     problems.append("searchIconIn consumer != 1")
-if src.count("size: searchIconOut,") != 2:
-    problems.append("searchIconOut consumer != 2")
+if src.count("size: searchIconOut,") != 1:
+    problems.append("searchIconOut consumer != 1")
+if src.count("size: railSearchIcon,") != 1:
+    problems.append("railSearchIcon consumer != 1")
 a = src.find("private var searchCapsule")
 seg = src[a:a + 4200] if a >= 0 else ""
 if not seg:
