@@ -729,7 +729,27 @@ final class RunCoordinator: NSObject,
         // 转预览。段账已由 didChange 组字支平移，
         // 本守卫为第二道：组字期只刷光标量测，
         // 会话归属待提交拍选区回调收敛。
-        if tv.markedTextRange != nil {
+        // 原生变更在途同口径（fix_ios_quote_
+        // edit_exit，用户 2026-12-10 真机：引用
+        // 点进编辑态在段末输入数字/英文一位即
+        // 自动退出、中文正常）：直打字符不经组
+        // 字，选区回调可先于 didChange 到达——
+        // 此时段账尚未平移，光标已越本段旧界落
+        // 尾随段起点，locate 判归尾随段、会话
+        // 迁走、MD 段转预览（组字期有 marked
+        // 守卫故中文不犯）。pendingEdit 在位 =
+        // shouldChange 已放行、didChange 未消费
+        // 的在途变更，本拍选区非焦点转移事实，
+        // 只刷量测；didChange 同步段账清账后，
+        // 下一拍选区回调以新段账收敛归属。
+        if tv.markedTextRange != nil
+            || pendingEdit != nil {
+            if pendingEdit != nil {
+                DiagLog.shared.logOnce(
+                    "run-sel-pending-edit", .info,
+                    "EDIT sel pending-edit hold "
+                    + "\(pendingEdit?.blockId ?? "")")
+            }
             noteCaretWinBottom(tv)
             return
         }
