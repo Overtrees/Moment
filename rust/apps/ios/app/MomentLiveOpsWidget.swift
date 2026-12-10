@@ -25,6 +25,7 @@ struct MomentLiveOpsWidgetBundle: WidgetBundle {
         #if canImport(ActivityKit)
         MomentLiveOpsWidget()
         #endif
+        MomentHomeWidget()
     }
 }
 
@@ -278,3 +279,78 @@ struct MomentLiveOpsWidget: Widget {
     }
 }
 #endif
+
+
+// ── 主屏小组件（iOS 27 动态样式落点，2026-12-10）──
+// 扩展 target/编译面早已存在（Live Activity 同 appex）；
+// 真机交付阻因是签名 profile 双规则（diag_appex_
+// install.md：扩展 id 须以主程序 id 为前缀且被 profile
+// application-identifier 覆盖，现行卖家显式 id 下无合法
+// 排布，VEA/VEB 双败），BUNDLE_WIDGET_EXT=0 去捆绑
+// 过渡。代码先落地：个人 Developer 账号到位、一扩展一
+// profile + App Group 后置开关 1 即交付。无 App Group
+// 前不读笔记数据（不造假数据面），只做品牌/新建入口面；
+// 动态样式：accented 渲染模式适配、containerBackground
+// 系统面随透明度/着色动态适配。supportedMountingStyles
+// （26+ elevated/recessed）经实证与部署目标 17 的
+// WidgetBundleBuilder 无 availability 分支不兼容
+// （primary 编译 error），待部署目标抬升或个人账号
+// 阶段一并启用，不硬凑。
+struct MomentHomeEntry: TimelineEntry { let date: Date }
+
+struct MomentHomeProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MomentHomeEntry {
+        MomentHomeEntry(date: Date())
+    }
+    func getSnapshot(in context: Context,
+                     completion: @escaping (MomentHomeEntry) -> Void) {
+        completion(MomentHomeEntry(date: Date()))
+    }
+    func getTimeline(in context: Context,
+                     completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
+        completion(Timeline(entries: [MomentHomeEntry(date: Date())],
+                            policy: .never))
+    }
+}
+
+struct MomentHomeWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    var entry: MomentHomeEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: "note.text")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.blue)
+                .widgetAccentable()
+            Text("Moment")
+                .font(.headline)
+            if family != .systemSmall {
+                Text("此刻，记下来")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Label("新建笔记", systemImage: "square.and.pencil")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.blue)
+                .widgetAccentable()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity,
+               alignment: .topLeading)
+        .containerBackground(.background, for: .widget)
+    }
+}
+
+struct MomentHomeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(
+            kind: "MomentHomeWidget",
+            provider: MomentHomeProvider()) { entry in
+            MomentHomeWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Moment")
+        .description("快速新建笔记")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}

@@ -24,6 +24,17 @@ else
   bad "INS52-3 封包硬断言缺失"
 fi
 
+# INS52-4 主屏小组件代码落点（2026-12-10 iOS27 未验尾）：MomentHomeWidget 入同一
+# WidgetBundle + accented/containerBackground 动态面在位；真机交付仍受 INS52-1
+# 去捆绑门控（签名 profile 双规则，个人账号后置开关 1），代码先行防腐烂。
+if grep -q 'MomentHomeWidget()' MomentLiveOpsWidget.swift \
+   && grep -q 'widgetAccentable' MomentLiveOpsWidget.swift \
+   && grep -q 'containerBackground' MomentLiveOpsWidget.swift; then
+  ok "INS52-4 主屏小组件入束 + 动态样式面在位（交付仍去捆绑门控）"
+else
+  bad "INS52-4 主屏小组件落点缺失"
+fi
+
 echo "[53] 状态栏原生适应（impl_statusbar_native_adaptation：数据自答 + 像素保底 + 回答者唯一；SB-1/SB-2 改判延续旧采样退役锁）+ 开屏单承载序列（fix_splash_flash_sequence）+ 方向锁（SB-8 改判：委托掩码门）"
 # SB-1 旧采样家族零残留锁（改判，impl_statusbar_native_adaptation）：用户2026-11-28
 # 先裁定背景色采样整套去除（旧符号集退役），同日改判以纯原生新架构重开其唯一性），故本锁改判为：

@@ -70,3 +70,33 @@
 - Siri 实际唤起/Spotlight 系统搜索命中未实测（模拟器
   无 Siri 面）；Shortcuts 系统发现已实证（见上），
   实体/查询/索引代码层 + 编译实证。
+
+## 未验收尾收口（2026-12-10）
+
+- **WidgetKit**：扩展 target 早已存在（Live Activity 同
+  appex，`MomentLiveOpsWidget`，widgetkit-extension
+  入口、空 entitlements、交叉编译链照常编译+check-macho）。
+  主屏小组件 `MomentHomeWidget` 已落入同一 WidgetBundle
+  （small/medium、accented 渲染、containerBackground
+  动态面；primary 真编译过）。supportedMountingStyles
+  （26+）与部署目标 17 的 WidgetBundleBuilder 无
+  availability 分支实证不兼容，待抬目标/个人账号阶段启用。
+  无 App Group 前不读笔记数据，只做品牌/新建入口面。
+- **真机交付阻因（确切）**：不是 WidgetKit/交叉编译/
+  App Group 代码面，是签名 profile 双规则——扩展 id 须
+  以主程序 id 为前缀、且被 profile 的
+  application-identifier 覆盖；现行卖家 profile 为显式
+  自有 app id，两规则在本 app id 体系内无合法排布，
+  VEA（命名空间+后缀）/VEB（逐字同名）真机双败
+  （diag_appex_install.md）。卖家索 profile 路线用户
+  2026-11-28 已关闭。故 appex 维持 BUNDLE_WIDGET_EXT=0
+  去捆绑，**只能等个人 Developer 账号**（一扩展一
+  profile + App Group entitlement 一次办齐）后置开关 1。
+  App Group 本身也需 profile 内 entitlement，同一前置。
+- **模拟器严格 27 能验**：Shortcuts 三动作发现（已实证）、
+  玻璃控件面、SYS27 Diag（bridge/ai 可用性/spotlight
+  索引行，启动行新增 ai= 可用性记账）。
+- **真机清单（归用户，个人账号后）**：Siri 语音唤起三
+  意图、Shortcuts 真机发现、Foundation Models 可用性与
+  摘要质量、Spotlight 系统搜索命中、透明度滑杆全透档
+  玻璃可读、主屏小组件添加/挂载样式/App Group 数据面。
