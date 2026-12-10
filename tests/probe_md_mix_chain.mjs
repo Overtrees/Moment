@@ -105,9 +105,11 @@ const imeType = async (text) => {
 // ═══ A 同行混搭 ═══
 await openMemo('mix-inline');
 const html0 = await hitHtml('mi-a');
+// 三替身（run-in/kv-chip）后 strong/code 带 class 属性（可为空），
+// 断言锁标签行为不锁裸标签字面（2026-12-10 合流红定因改判）。
 ok('A1 行内渲染 strong/em/del/code/a 齐备',
-  !!html0 && /<strong>/.test(html0) && /<em>/.test(html0) && /<del/.test(html0)
-  && /<code>/.test(html0) && /<a href="https:\/\/example\.com">/.test(html0), html0?.slice(0, 200));
+  !!html0 && /<strong[\s>]/.test(html0) && /<em>/.test(html0) && /<del/.test(html0)
+  && /<code[\s>]/.test(html0) && /<a href="https:\/\/example\.com">/.test(html0), html0?.slice(0, 200));
 ok('A1 标签以文本呈现不吞字', !!html0 && html0.includes('#标签'), html0?.slice(0, 200));
 await clickBid('mi-a');
 let act = await active();
@@ -121,7 +123,7 @@ await page.waitForTimeout(400);
 await clickText('尾段');
 const html1 = await hitHtml('mi-a');
 ok('A3 续写提交后 strong 仍在且新字在位',
-  !!html1 && /<strong>/.test(html1) && html1.includes('续写中文'), html1?.slice(0, 300));
+  !!html1 && /<strong[\s>]/.test(html1) && html1.includes('续写中文'), html1?.slice(0, 300));
 // A4 标记内编辑：Home 后右移进 **粗** 内打字
 await clickBid('mi-a');
 await page.keyboard.press('Home');
@@ -130,7 +132,7 @@ await page.keyboard.type('字');
 await page.waitForTimeout(400);
 await clickText('尾段');
 const html2 = await hitHtml('mi-a');
-ok('A4 粗标记内打字落入 strong', !!html2 && /<strong><span>粗字<\/span><\/strong>/.test(html2),
+ok('A4 粗标记内打字落入 strong', !!html2 && /<strong[^>]*><span>粗字<\/span><\/strong>/.test(html2),
   html2?.slice(0, 300));
 // A5 破坏标记：删一个 * 后字面呈现不丢字不崩
 await clickBid('mi-a');
@@ -155,7 +157,7 @@ if (act?.btype === 'mdsrc' || act?.inEditor) {
   await clickText('尾段');
 }
 const html4 = await hitHtml('mi-a');
-ok('A5 补回标记后 strong 恢复', !!html4 && /<strong>/.test(html4), html4?.slice(0, 300));
+ok('A5 补回标记后 strong 恢复', !!html4 && /<strong[\s>]/.test(html4), html4?.slice(0, 300));
 // A6 链接 URL 编辑：源码内改 example→sample
 await clickBid('mi-a');
 await page.keyboard.press('ControlOrMeta+a');
@@ -171,7 +173,7 @@ await page.keyboard.type(' #新标签');
 await page.waitForTimeout(400);
 await clickText('尾段');
 const html6 = await hitHtml('mi-a');
-ok('A7 新标签续写在位且行内渲染不破', !!html6 && html6.includes('#新标签') && /<strong>/.test(html6),
+ok('A7 新标签续写在位且行内渲染不破', !!html6 && html6.includes('#新标签') && /<strong[\s>]/.test(html6),
   html6?.slice(0, 300));
 
 // ═══ B 换行混搭 ═══
@@ -254,7 +256,7 @@ ok('B6 重开往返块文一致', beforeReload === afterReload,
   `before=${beforeReload}\nafter=${afterReload}`);
 await openMemo('mix-inline');
 const inlineAfter = await hitHtml('mi-a');
-ok('B6 行内混搭重开渲染一致', !!inlineAfter && /<strong>/.test(inlineAfter)
+ok('B6 行内混搭重开渲染一致', !!inlineAfter && /<strong[\s>]/.test(inlineAfter)
   && inlineAfter.includes('#新标签') && inlineAfter.includes('sample.org'), inlineAfter?.slice(0, 300));
 // B7 Diag 决策行
 const diag = await page.evaluate(() => {

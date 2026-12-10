@@ -2297,6 +2297,10 @@ fn convert_list_whole(
 /// docs/reports/inline_atom_web_20261209.md）。空段/
 /// 纯令牌段返回 None，调用方走既有块级 MD 双态——整段
 /// 引用仍块级、短引混排走原子（评估方案 §6 分期）。
+/// 多行宿主段 /codeBlock 不承接原子：既有两行正文是
+/// 待转的块级代码本体，须整段包围栏双态（多行代码
+/// 维持块级；2026-12-10 合流 w3 红定因——二期分流
+/// 漏此门把两行正文晾成普通文本+短原子）。
 /// 返回（新 children, 原子后光标 UTF-16 偏移）；令牌位
 /// 落在既有原子内部时 split_inlines_at 把该原子整归尾
 /// 侧，新原子插其前、不拆原子。标题/表格不做；多行
@@ -2313,6 +2317,9 @@ pub(super) fn insert_inline_atom(
     }
     let plain: String = inlines.iter().map(|n| n.plain_text()).collect();
     if plain.trim().is_empty() {
+        return None;
+    }
+    if act == "codeBlock" && plain.contains('\n') {
         return None;
     }
     // MD 源码段（整段骨架）不承接原子：源码文本里嵌
@@ -3838,6 +3845,24 @@ mod merge_forward_tests {
         // 源码段（换骨架）、标题/表格（不做）恒 None。
         assert!(insert_inline_atom(&[text_node("")], "quote", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("")], "codeBlock", 0, "code", "a".into()).is_none());
+        // 多行宿主段代码维持块级围栏，不落短原子（w3 锁）；
+        // 同形多行引用仍走原子（分期口径只收代码）。
+        assert!(insert_inline_atom(
+            &[text_node("let a = 1;\nlet b = 2;")],
+            "codeBlock",
+            0,
+            "code",
+            "a".into()
+        )
+        .is_none());
+        assert!(insert_inline_atom(
+            &[text_node("甲\n乙")],
+            "quote",
+            0,
+            "引用文字",
+            "a".into()
+        )
+        .is_some());
         assert!(insert_inline_atom(&[text_node("  ")], "callout", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("> 旧引用")], "callout", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&kids, "heading1", 2, "x", "a".into()).is_none());
