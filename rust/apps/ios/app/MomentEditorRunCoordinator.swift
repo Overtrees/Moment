@@ -537,7 +537,9 @@ final class RunCoordinator: NSObject,
             .components(separatedBy: "\n")
         if text == "\n" && listHost == nil
             && (block.type == "heading"
-                || block.type == "callout") {
+                || block.type == "callout"
+                || (block.type == "quote"
+                    && !block.text.isEmpty)) {
             ed.headingEnter(block)
         } else if text == "\n" && listHost == nil
             && (block.type == "todo"

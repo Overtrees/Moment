@@ -417,12 +417,20 @@ pub(super) fn op_split(
         }
     }
 
-    // 标题/标注回车（编辑态审计 B1，原版 editor.js:2080-2114）：
-    // 不拆分文本——原块整段保留（空块亦然），只在其后插入一个
-    // 空段落并把光标放进去。桥已 preventDefault，DOM 仍是全文，
-    // 模型不动即与 DOM 一致，无需回写。标题口径与 Notion 一致，
-    // 调优评估（audit_tuning_report.md）结论为保留。
-    if matches!(ty.as_str(), "heading" | "callout") {
+    // 标题/标注/非空引用回车（编辑态审计 B1，原版
+    // editor.js:2080-2114；引用 2026-12-10 用户实报改判：
+    // 引用样式内输入后回车应落下一段、不再续新引用块，
+    // 与 MD 引用提交落下一段同口径）：不拆分文本——原块
+    // 整段保留（空块亦然），只在其后插入一个空段落并把
+    // 光标放进去。桥已 preventDefault，DOM 仍是全文，模型
+    // 不动即与 DOM 一致，无需回写。标题口径与 Notion 一
+    // 致，调优评估（audit_tuning_report.md）结论为保留；
+    // 空引用走下方退出臂、不在此留空引用垃圾块。
+    if matches!(ty.as_str(), "heading" | "callout")
+        || (ty == "quote"
+            && !(before_text.trim().is_empty()
+                && after_text.trim().is_empty()))
+    {
         if let Loc::Top(i) = loc {
             let para = new_block("paragraph");
             let para_id = para.id.clone().unwrap_or_default();
@@ -434,11 +442,11 @@ pub(super) fn op_split(
         }
     }
 
-    // 待办/引用回车（调优评估结论，偏离原版 B1 口径）：主流编辑器
-    // （Notion/Apple Notes/Obsidian/飞书/Word）无一例外做延续——
-    // 有内容按光标拆为同型新块（新待办未勾选）；空块回车则自身
-    // 转段落退出（与空列表项退出列表同构），避免留空待办垃圾块
-    // 与每条待办重走一遍斜杠的交互成本。拆分走下方通用路径。
+    // 待办回车延续（调优评估结论）：有内容按光标拆为同型
+    // 新块（新待办未勾选）；空待办/空引用回车则自身转段
+    // 落退出（与空列表项退出列表同构），避免留空垃圾块。
+    // 非空引用已在上方落下一段、不再延续（2026-12-10
+    // 用户实报改判，旧延续口径退役）。
     if matches!(ty.as_str(), "todo" | "quote")
         && before_text.trim().is_empty()
         && after_text.trim().is_empty()
@@ -458,7 +466,6 @@ pub(super) fn op_split(
     let new_ty = match ty.as_str() {
         "list-item" => "list-item",
         "todo" => "todo",
-        "quote" => "quote",
         _ => "paragraph",
     };
     let mut new_block = new_block(new_ty);

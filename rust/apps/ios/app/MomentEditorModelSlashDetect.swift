@@ -765,6 +765,9 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT styled-enter \(block.type) "
+            + "\(block.id) -> para \(p.id)")
         presentRun(anchorId: block.id,
                    reason: "heading-enter")
     }

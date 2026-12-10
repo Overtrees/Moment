@@ -242,7 +242,9 @@ extension EditorModel {
         var node: [String: Any] = [
             "id": "b-" + UUID().uuidString.prefix(8)
                 .lowercased(),
-            "type": b.type == "heading" ? "paragraph" : b.type,
+            "type": (b.type == "heading"
+                || b.type == "quote")
+                ? "paragraph" : b.type,
             "children": [["text": after.string]],
         ]
         if b.type == "todo" {

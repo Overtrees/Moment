@@ -124,7 +124,8 @@
    "probe_inline_atom_web",
    "probe_subpages_bigscreen",
    "probe_seed_web_parity",
-   "probe_table_enter_chip"
+   "probe_table_enter_chip",
+   "probe_quote_enter_cursor"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1477,6 +1478,16 @@
   {
    "name": "probe_table_enter_chip",
    "file": "tests/probe_table_enter_chip.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_quote_enter_cursor",
+   "file": "tests/probe_quote_enter_cursor.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,
