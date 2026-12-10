@@ -274,12 +274,16 @@ extension RunCoordinator {
                 mark?.removeFromSuperlayer()
             }
             CATransaction.commit()
-            if !faceLayoutLogged {
-                faceLayoutLogged = true
+            let logSig = "\(b.id)|\(face.kind)|"
+                + "\(Int(rect.width))x"
+                + "\(Int(rect.height))"
+            if faceLogSig != logSig {
+                faceLogSig = logSig
                 DiagLog.shared.log(.info,
                     "EDIT run face kind=\(face.kind) "
                     + "w=\(Int(rect.width)) "
-                    + "h=\(Int(rect.height))")
+                    + "h=\(Int(rect.height)) "
+                    + "segH=\(Int(frame.height))")
             }
         }
         for (id, layer) in faceLayers

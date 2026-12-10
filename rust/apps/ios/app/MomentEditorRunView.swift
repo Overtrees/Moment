@@ -93,8 +93,8 @@ struct RunTextView: UIViewRepresentable {
         if let lm = tv.textLayoutManager {
             let sig = "\(Int(w))|"
                 + "\(tv.textStorage.string.hashValue)"
-            if context.coordinator.laidOutSig != sig {
-                context.coordinator.laidOutSig = sig
+            if context.coordinator.sizeLayoutSig != sig {
+                context.coordinator.sizeLayoutSig = sig
                 lm.ensureLayout(for: lm.documentRange)
             }
         }

@@ -12,3 +12,6 @@
 - 子段逐段落样式：spacingBefore 只首子段、paragraphSpacing 只末子段，内行只走面行高 1.6。
 - `RunStyle.editFont` 单点：代码面 13 等宽，建串与 typingAttributes 同读，首次键入不跳字。
 - 锁 MD41-5/6。
+
+## 续修（真机圈红图）
+- 面只裹首行、闭合行落面外：present 同拍旧 bounds 高量测截断段帧，布局签名只认宽+文本、高度落定后缓存命中不重算；sizeThatFits 与布局面共享 laidOutSig 两格式互覆。修复签名含高度、双账分开、行归属按段区间重叠取大，Diag 面高变化记行（segH 对账）。锁 MD41-7。
