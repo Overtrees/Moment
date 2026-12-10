@@ -45,6 +45,13 @@ extension ListView {
                     openVerifyScene(scene)
                 case "home-many":
                     openHomeManyScene()
+                case "home-search":
+                    openHomeManyScene(search: "")
+                case "home-search-hit":
+                    openHomeManyScene(search: "旅行")
+                case "home-search-empty":
+                    openHomeManyScene(
+                        search: "不存在xyz")
                 case "substitutes":
                     openSubstitutesScene()
                 case "empty-code", "empty-code-edit":
@@ -73,7 +80,8 @@ extension ListView {
     /// 首页满笔记场景：内存注入 18 篇今日文本
     /// 笔记并展开子列，横屏 3 列网格填充判读。
     /// 不落库（直插 memos 不 persist）。
-    private func openHomeManyScene() {
+    private func openHomeManyScene(
+        search: String? = nil) {
         let titles = ["周末小旅行计划", "装修踩坑清单",
             "读书摘录", "会议纪要", "购物清单",
             "灵感碎片", "工作复盘", "旅行照片说明",
@@ -103,6 +111,30 @@ extension ListView {
         for g in groups {
             nav.expandedKeys.insert("\(g.id)-txt")
             nav.expandedKeys.insert("\(g.id)-img")
+        }
+        // 搜索展开场景：不滚动（胶囊在页眉顶），
+        // 走点按同一入口 activateSearch 展开；
+        // 查询词走字段 Binding 同式（nav.query +
+        // library.search），命中/空态为真搜索面。
+        // 注：2026-12-10 三设备实拍胶囊展开态未
+        // 保到截图（焦点回缩、查询已生效），展开
+        // 形态判读未取得，登记遗留。
+        if let q = search {
+            for i in 0..<14 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.5
+                        + Double(i) * 0.8) {
+                    activateSearch()
+                }
+            }
+            if !q.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.2) {
+                    nav.query = q
+                    library.search(q)
+                }
+            }
+            return
         }
         // 横屏首屏新建方卡占高，滚至笔记网格区
         // 再截图（判读 3 列填充）。
