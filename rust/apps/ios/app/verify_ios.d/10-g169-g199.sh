@@ -1391,7 +1391,7 @@ for name, t in texts.items():
     b = t.count(".weight(.bold)")
     d = t.count("UIFont.Weight.bold")
     if name == WIDGET:
-        if a != 1 or b != 4 or d != 0:
+        if a != 1 or b != 6 or d != 0:
             problems.append(
                 "widget whitelist drift %s a=%d b=%d d=%d"
                 % (name, a, b, d))

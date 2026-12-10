@@ -274,6 +274,7 @@ enum RunStyle {
     /// 钳制失效（2026-12-10 真机标题三档间距
     /// 巨大实证）——量测面共读本单点回钳制高。
     static let emptyParagraphLineHeight: CGFloat = 10
+    static let faceRowGapExtra: CGFloat = 9
 
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
@@ -368,7 +369,12 @@ enum RunStyle {
             ps.maximumLineHeight =
                 Self.emptyParagraphLineHeight
         }
-        var before = topPad(b) + (isFirst ? 0 : gap)
+        var before = topPad(b)
+            + (isFirst || (b.type == "paragraph"
+                && b.text.isEmpty) ? 0 : gap)
+        if !isFirst, editFace(b) != nil {
+            before += Self.faceRowGapExtra
+        }
         if b.type == "callout" {
             before += calloutTitleHeight()
         }

@@ -439,7 +439,7 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .mn-atom-callout{font-size:var(--font-callout);line-height:var(--line-callout);color:var(--text-main)}
 .mn-atom-title{font-weight:700;font-size:var(--font-callout-title)}
 .mn-atom-code{background:var(--code-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-inline);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--font-code);color:var(--text-main);white-space:pre-wrap}
-.mn-atom-code code{background:none;padding:0;font-size:1em}
+.mn-atom-code code{background:none;padding:0;font-size:inherit}
 .wiki-link{color:var(--color-accent);text-decoration:underline dotted}
 .md-tree h5{font-size:var(--font-h5)}
 .md-tree h6{font-size:var(--font-h6)}

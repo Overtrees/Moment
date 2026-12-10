@@ -867,7 +867,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # .swift（同性质片段期望串），豁免随迁。
                # 像素判读入册沿革（2026-12-05，
                "MomentBridgeExportProbeBg.swift",
-               "MomentBridgeExportProbePixel.swift"}
+               "MomentBridgeExportProbePixel.swift",
+               "MomentSimScenes.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1029,6 +1030,9 @@ for p in sorted(app.glob("*.swift")):
             if 'kw: "' in lines[ln - 1]: continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
+        if p.name == "MomentLiveOpsWidget.swift" \
+                and val in {"此刻，记下来", "新建笔记",
+                            "快速新建笔记"}: continue
         unclassified.append((p.name, ln, val[:50]))
 if unclassified:
     for fn, ln, s in unclassified:

@@ -64,7 +64,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/editorview_panels.o" "$OUT/editorview_content.o" \
   "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \
-  "$OUT/home.o" \
+  "$OUT/home.o" "$OUT/simscenes.o" \
   "$OUT/homeperf.o" \
   "$OUT/homeheader.o" \
   "$OUT/homerows.o" \

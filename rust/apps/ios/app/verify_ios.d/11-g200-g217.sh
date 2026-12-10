@@ -5340,6 +5340,7 @@ def rd(p):
 runmap = rd("MomentEditorRunMap.swift")
 runview = rd("MomentEditorRunView.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
+runspan = rd("MomentEditorRunSpan.swift")
 runkeys = rd("MomentEditorRunKeys.swift")
 text = rd("MomentEditorText.swift")
 tview = rd("MomentEditorTextView.swift")
@@ -5417,7 +5418,7 @@ need("RN248-6 derive-def",
 need("RN248-6 derive-uses",
      "InlineDerive.buildBlock" in text
      and "InlineDerive.build" in runview
-     and "EDIT hashtag derive" in runcoord)
+     and "EDIT hashtag derive" in runspan)
 # RN248-7 桥景新面：段级回读 + 双态断言名 +
 # D-1 连接断言名在位。
 need("RN248-7 scenario",
@@ -5514,8 +5515,8 @@ need("RD249-5 repaint-split",
 need("RD249-5 repaint-nofallback",
      "tags ?? HashtagTagPaint" not in inline)
 need("RD249-5 derive-tags-only",
-     runcoord.count(".tags") >= 1
-     and "EDIT hashtag derive" in runcoord)
+     runspan.count(".tags") >= 1
+     and "EDIT hashtag derive" in runspan)
 # RD249-6 标记枚举范围化：范围版定义在位、
 # refresh(range:) 内不再全长枚举（负对照以
 # 函数体切片核）。
