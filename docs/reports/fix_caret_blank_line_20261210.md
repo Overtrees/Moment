@@ -23,6 +23,9 @@
   RD253 组 SELECT PASS；RD253-37 caretRect 缺席锁改判注血统。
 - verify_docs 全绿；全模块 swift-frontend typecheck（211 文件，
   MOMENT_BRIDGE_TESTS）exit 0、零 error。
-- 分支已推远端触发 Actions 模拟器；截图量测未取得（通用截图
-  无空白行落焦场景，量测归 simshots harness/真机），真机终判
-  未报。
+- Actions 严格 27.2 模拟器量测（iPhone 18 Pro、3x，run
+  48503342182 success，Xcode/SDK 27.2）：字体 16pt、
+  lineHeight 19.0938、倍数 1.75；非空正文原生光标
+  108px=36.0pt，空行修复后同为 108px=36.0pt，逐像素
+  等高。原点不取整时跨格渲染 111px=37.0pt，已取整根治。
+  截图 ~/workspace/your_files/caret-verify/。真机终判未报。
