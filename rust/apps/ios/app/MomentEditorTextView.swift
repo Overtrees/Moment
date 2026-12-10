@@ -61,11 +61,36 @@ final class EditorTextView: UITextView {
     }
 
     // 光标原生直通（用户 2026-12-08 裁定）：
-    // 不覆写 caretRect——恒 20pt 高钳制已去
-    // 除，光标形态对齐 iOS 备忘录原生（空行
-    // extra line fragment 高随系统）。文本下
-    // 移根治（typingAttributes 段样式单点）
-    // 保留不变。
+    // 恒 20pt 高钳制已去除，光标形态对齐
+    // iOS 备忘录原生。唯一作用域例外：空段
+    // 段落行高被 RunStyle 钳至 10pt 收间距
+    // （标题留白根治），系统光标随行片段同
+    // 钳成短竖条（2026-12-10 用户真机实
+    // 报）——间距钳制与光标呈现解耦：空段
+    // 光标高按该段字体自然行高展开居中，
+    // 非空段恒原生直通、不设固定高。文本
+    // 下移根治（typingAttributes 段样式单
+    // 点）保留不变。
+    override func caretRect(
+        for position: UITextPosition) -> CGRect {
+        var r = super.caretRect(for: position)
+        guard let rc = runCoordinator else {
+            return r
+        }
+        let offset = self.offset(
+            from: beginningOfDocument, to: position)
+        guard let hit = rc.runMap.locate(offset),
+              hit.block.type == "paragraph",
+              hit.block.text.isEmpty else {
+            return r
+        }
+        let h = Marks.baseFont(for: hit.block)
+            .lineHeight
+        guard r.height < h else { return r }
+        r.origin.y -= (h - r.height) / 2
+        r.size.height = h
+        return r
+    }
     /// 入窗回调（补丁债偿还批一 A-1）：由
     /// BlockTextView 注入——新建篇初始落焦认领
     /// 的入窗单点。视图真入窗是认领的因果时刻

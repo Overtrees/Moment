@@ -44,8 +44,11 @@ extension ListView {
                 // 纯占位行（旧兼作基线探针的量测已
                 // 随基线制退役移交 HomeScrollProbe，
                 // fix_home_regressions_0957）。
+                // 手机横屏紧凑页眉：头像 48+顶距 4，
+                // 首卡顶 = 52 + 间距 20 = 72（原 135
+                // 占 402 高屏 34%，首行后组头压底）。
                 Color.clear
-                    .frame(height: 135)
+                    .frame(height: nav.homeCompact ? 72 : 135)
                 VStack(spacing: 14) {
                     if library.isReadOnly {
                         readonlyBannerContent
@@ -493,7 +496,7 @@ extension ListView {
                 // Web 的 20/18 是行高本体——默认
                 // 档文字行高小于此值、minHeight
                 // 托底恒 20/18 逐值不变；AX 档随
-                // 字生长，不再被 glassControl
+                // 字生长，不再被 glassTag
                 // 纵向裁字（旧定高在 AX5 行高
                 // ≈42/47 下必裁）。
                 // 胶囊文本 = 标签值本体、无 # 前缀
@@ -513,7 +516,7 @@ extension ListView {
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
                     .frame(minHeight: small ? 18 : 20)
-                    .glassControl(radius: Radius.pill)
+                    .glassTag(radius: Radius.pill)
             }
             if tags.count > 2 {
                 Text("+\(tags.count - 2)")
@@ -522,7 +525,7 @@ extension ListView {
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
                     .frame(minHeight: small ? 18 : 20)
-                    .glassControl(radius: Radius.pill)
+                    .glassTag(radius: Radius.pill)
             }
         }
     }
@@ -842,7 +845,7 @@ extension ListView {
                                 .padding(.horizontal,
                                           HomeTitleRowMath.chipPaddingH)
                                 .frame(minHeight: 18)
-                                .glassControl(radius: Radius.pill)
+                                .glassTag(radius: Radius.pill)
                                 .frame(width: chip.width)
                         }
                     }

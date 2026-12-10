@@ -44,3 +44,30 @@
   若仍无，查 Diag `GLASS` 行与系统「降低透明度/透明度滑杆」设置。
 - 内容卡面是否也上系统玻璃（破 Web parity 16% 定案）待用户裁定，本线未动。
 - 卡块冻结未碰。
+
+## 二报根治（2026-12-10 真机 1.0.2 仍无 glass）
+- 定因：系统玻璃挂在 background 的 Color.clear 层且外层 clipShape 裁切，
+  镜面边/折射/阴影被裁，平色底上读作白丸；内容卡面仍 parity 合成栈。
+- 修复：GlassCard 26+ 直挂 content.glassEffect（控件 interactive/内容
+  regular）不裁切；usesSystemGlass 全脸 26+（破 parity，用户两报即裁定）；
+  GlassCompositeFace 同口径。Diag GLASS 行不变（branch/reduceTransparency）。
+- 锁 GL80-1/5 改判直挂形+负对照旧 control 门清零。
+
+## 三报纠正（2026-12-10 用户：首页卡面为何玻璃/恐龙下半露出）
+- 定因：二报误扩全脸——usesSystemGlass 去 control 门，内容卡面
+  （glassCard）也上系统玻璃，破 parity 定案；控件玻璃直挂去
+  clipShape 后，头像恐龙底边越圆底 0.052D 的构图裁切随之丢失，
+  下半露出圆外。
+- 修复：usesSystemGlass 恢复仅控件面；内容面回 parity 合成栈
+  （Material+罩层+描边+圆角裁切）；控件面保留直挂 interactive
+  显形。头像内容本体加 clipShape(Circle())，裁切归内容不归玻璃层。
+- 锁 GL80-5/SK89 改判仅控件+负对照内容 .regular 清零；
+  F30-24 增圆裁切在位。
+
+## 四报纠正：卡片标签 chip 恢复 parity（2026-12-10 15:40）
+- 用户纠正：卡片的 /标签也要恢复（不是上玻璃）。
+- 定因：标签 chip 三落点（方卡两枚+行卡一枚）走 glassControl，
+  26+ 随控件上系统玻璃，与卡面 parity 口径分叉。
+- 修复：glassTag 单点（control 罩层合成+描边、systemGlass:false），
+  GlassCard/GlassCompositeFace 增 systemGlass 门；控件玻璃不变。
+- 锁 GL80-6（glassTag 三落点+HomeGrid 负对照 glassControl pill 清零）。

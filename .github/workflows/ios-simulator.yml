@@ -3,7 +3,8 @@ name: ios-simulator
 # iOS 模拟器构建+启动截图（优先级2机位，2026-12-10 Revyl 免费额度耗尽后建）。
 # 复用 scripts/revyl-sim-build.sh 同一构建面（arm64-sim、同源码集/Info.plist/
 # 资源/AppIntents 元数据断言），差异仅执行机：macos-26 runner + Xcode 27.2
-# （镜像无 27.2 时退最高 27.x/26.x 并在日志点名，Duo 全幅需 27.2 SDK）。
+# 严格 Xcode 27（用户 2026-12-10 裁定）：优先 27.2，无 27.2 退最高 27.x，
+# 无任何 27 硬失败，绝不退 26；模拟器 runtime 亦须 iOS 27，无则硬失败。
 # 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
 
@@ -23,7 +24,7 @@ on:
       - '.github/workflows/ios-simulator.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
@@ -31,24 +32,32 @@ concurrency:
 
 jobs:
   sim-build-launch:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: 选择 Xcode（优先 27.2）
+      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
           XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
           if [ -z "$XC" ]; then
-            XC="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
-            echo "::warning::镜像无 Xcode 27.2，退用 ${XC:-默认}（Duo 全幅/27.2 SDK 面未覆盖）"
+            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
+            exit 1
           fi
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
-          xcodebuild -version
-          xcrun --sdk iphonesimulator --show-sdk-path
+          echo "选中 Xcode: $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          {
+            echo "xcode_app=$XC"
+            echo "xcode_version=$(xcodebuild -version | head -1)"
+            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          } | tee sim-versions.txt
+          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
           xcrun simctl list runtimes | tee sim-runtimes.txt
+          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
 
       - name: 缓存 cargo（FFI 增量）
         uses: actions/cache@v4
@@ -62,48 +71,82 @@ jobs:
       - name: 构建 arm64-sim Moment.app
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
-      - name: 模拟器启动+截图
-        env:
-          DEVICE_SUBSTR: ${{ inputs.device }}
+      - name: 模拟器启动+多场景截图
+        timeout-minutes: 30
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
+          bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
+          exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
-          UDID="$(python3 - <<'PY'
-          import json, os, subprocess, sys
+          # grid-forms 核实：Duo展开竖/iPad横屏/手机横屏首页
+          python3 - <<'PYEOF' > sim-targets.txt
+          import json, subprocess
           data = json.loads(subprocess.check_output(
-              ['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))
-          want = os.environ.get('DEVICE_SUBSTR', '')
-          cands = []
+              ['xcrun','simctl','list','devices','available','-j']))
+          cands=[]
           for runtime, devs in data['devices'].items():
-              if 'iOS' not in runtime:
-                  continue
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
               for d in devs:
-                  if d.get('isAvailable') and 'iPhone' in d['name']:
-                      cands.append((runtime, d['name'], d['udid']))
-          cands.sort(reverse=True)  # 最高 runtime 优先
-          for runtime, name, udid in cands:
-              if not want or want in name:
-                  print(udid)
-                  print(f'# {runtime} {name}', file=sys.stderr)
-                  break
-          else:
-              sys.exit('no available iPhone simulator')
-          PY
-          )"
-          echo "UDID=$UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build-sim/Moment.app
-          xcrun simctl launch "$UDID" com.canopies.moment | tee sim-launch.txt
-          sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home.png
-          # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
-          xcrun simctl terminate "$UDID" com.canopies.moment || true
-          xcrun simctl launch "$UDID" com.canopies.moment
-          sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home-2.png
-          ls -lh sim-home.png sim-home-2.png
-          xcrun simctl shutdown "$UDID" || true
+                  if d.get('isAvailable'):
+                      cands.append((runtime,d['name'],d['udid']))
+          cands.sort(reverse=True)
+          picked=[]; seen=set()
+          def take(label, pred, limit=1):
+              n=0
+              for rt,name,udid in cands:
+                  if n>=limit: break
+                  if udid in seen or not pred(name): continue
+                  seen.add(udid); n+=1
+                  picked.append((label,name,udid))
+          take('iphone', lambda n:n=='iPhone 18 Pro')
+          for label,name,udid in picked:
+              print(f"{label}\t{name}\t{udid}")
+          PYEOF
+          cat sim-targets.txt
+          brew install artemnovichkov/tap/hinge 2>&1 | tail -3 || echo "hinge install failed"
+          hinge --help 2>&1 | head -30 || true
+          xcrun devicectl device orientation --help 2>&1 | head -30 || true
+          shot() { # udid file display
+            if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+            else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+            sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"
+          }
+          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home-many || true; sleep 11; }
+          while IFS=$'\t' read -r label name udid; do
+            echo "== $label $name $udid =="
+            bounded 60 xcrun simctl boot "$udid" || true
+            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            relaunch "$udid"
+            if [ "$label" = "duo" ]; then
+              hinge -d "$udid" open || echo "hinge open failed"; sleep 8
+              hinge -d "$udid" posture || true
+              shot "$udid" "sim-duo-home-unfolded-default-d3.png" 3
+              hinge -d "$udid" orient landscape-left || echo "orient LL failed"; sleep 5
+              hinge -d "$udid" posture || true; relaunch "$udid"
+              shot "$udid" "sim-duo-home-unfolded-orientLL-d3.png" 3
+              hinge -d "$udid" orient portrait || echo "orient portrait failed"; sleep 5
+              hinge -d "$udid" posture || true; relaunch "$udid"
+              shot "$udid" "sim-duo-home-unfolded-orientPortrait-d3.png" 3
+              hinge -d "$udid" rotate left || echo "rotate left failed"; sleep 5
+              hinge -d "$udid" posture || true; relaunch "$udid"
+              shot "$udid" "sim-duo-home-unfolded-rotateLeft-d3.png" 3
+              hinge -d "$udid" close || true; sleep 3
+            else
+              shot "$udid" "sim-${label}-home-portrait.png"
+              hinge -d "$udid" orient landscape-left || echo "hinge orient failed $label"; sleep 5
+              hinge -d "$udid" posture || true; relaunch "$udid"
+              shot "$udid" "sim-${label}-home-orientLL.png"
+              hinge -d "$udid" rotate left || echo "hinge rotate failed $label"; sleep 5
+              hinge -d "$udid" posture || true; relaunch "$udid"
+              shot "$udid" "sim-${label}-home-rotateLeft.png"
+            fi
+            xcrun simctl shutdown "$udid" || true
+          done < sim-targets.txt
+          ls -lh sim-*.png || true
 
       - name: 上传产物（app+截图+日志）
         if: always()
@@ -112,11 +155,28 @@ jobs:
           name: ios-simulator-${{ github.sha }}
           path: |
             build-sim/Moment.app
-            sim-home.png
-            sim-home-2.png
+            sim-*.png
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
-            sim-launch.txt
+            sim-versions.txt
+            sim-targets.txt
+            sim-shot.log
           if-no-files-found: warn
           retention-days: 14
+
+      - name: 截图回仓 sim-shots 分支（量测取图）
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "grid forms shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
+
+      - name: 截图回仓 sim-shots-homemany 分支（量测取图）
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-homemany
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "sim shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-homemany

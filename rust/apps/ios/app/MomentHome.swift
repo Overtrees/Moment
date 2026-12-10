@@ -307,6 +307,9 @@ struct ListView: View {
         /// 或横屏且高≤560，与编辑页宽屏判定不同）。
         @Published var homeWide = false
         @Published var homeCols = 3
+        /// 手机横屏紧凑页眉（高≤560 横屏）：页眉
+        /// 与网格顶占位同消费此单点，防两处分叉。
+        @Published var homeCompact = false
         /// 首页容器实测宽（≥1280 页眉同轴约束用，
         /// C-A4；0 = 未量测、页眉回退 20）。
         @Published var homeW: CGFloat = 0
@@ -918,7 +921,7 @@ struct ListView: View {
             // 内随滚动变化，钩挂点随迁、行文不变。
             .overlay {
                 // 首页宽屏判定量测（Web 口径）：宽≥768
-                // 或横屏且高≤560 进网格；列数 ≥1280 四列。
+                // 或横屏且高≤560 进网格；列数 ≥1100 四列。
                 GeometryReader { geo in
                     Color.clear
                         .onAppear { syncHomeSize(geo.size) }
@@ -991,8 +994,208 @@ struct ListView: View {
                 } else {
                     WeatherService.shared.refreshIfNeeded()
                 }
+                #if MOMENT_SIM_SCREENSHOTS
+                simScreenshotScene()
+                #endif
             }
         }
     }
 
 }
+
+#if MOMENT_SIM_SCREENSHOTS
+/// 模拟器截图 harness（Actions 优先级2机位出图，
+/// 2026-12-10）：仅 sim 构建定义 MOMENT_SIM_
+/// SCREENSHOTS 时编入，生产包零残留。启动参数
+/// -momentScene <name> 驱动既有导航漏斗落到目标
+/// 面，workflow 等待后 simctl screenshot。
+enum SimScene {
+    static var current: String {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-momentScene"),
+              i + 1 < a.count else { return "home" }
+        return a[i + 1]
+    }
+}
+
+extension ListView {
+    func simScreenshotScene() {
+        let scene = SimScene.current
+        guard scene != "home" else { return }
+        // 等开屏地板+开库种子落定再导航（有界重试）。
+        func attempt(_ left: Int) {
+            guard left > 0 else { return }
+            if library.memos.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1) {
+                    attempt(left - 1)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.5) {
+                switch scene {
+                case "editor-mix":
+                    if let m = library.memos.first(
+                        where: { $0.id == "demo_mix" }) {
+                        openMemo(m)
+                    }
+                case "headings", "caret-blank":
+                    openVerifyScene(scene)
+                case "home-many":
+                    openHomeManyScene()
+                case "recycle":
+                    for m in library.memos.prefix(2) {
+                        library.softRemove(m)
+                    }
+                    nav.openSettings()
+                default:
+                    if scene.hasPrefix("faces-") {
+                        openFacesScene(
+                            String(scene.dropFirst(6)))
+                    }
+                }
+            }
+        }
+        attempt(15)
+    }
+
+    /// 首页满笔记场景：内存注入 18 篇今日文本
+    /// 笔记并展开子列，横屏 3 列网格填充判读。
+    /// 不落库（直插 memos 不 persist）。
+    private func openHomeManyScene() {
+        let titles = ["周末小旅行计划", "装修踩坑清单",
+            "读书摘录", "会议纪要", "购物清单",
+            "灵感碎片", "工作复盘", "旅行照片说明",
+            "菜谱收藏", "健身计划", "学习笔记",
+            "项目想法", "生日提醒", "影评随记",
+            "城市漫步", "代码片段", "年度目标",
+            "随手记"]
+        let now = Date()
+        var items: [MemoItem] = []
+        for (i, t) in titles.enumerated() {
+            let ts = Clock.iso(now.addingTimeInterval(
+                -Double(i) * 600))
+            items.append(MemoItem(
+                id: "sim-many-\(i)", title: t,
+                pinned: true, createdAt: ts,
+                updatedAt: ts,
+                blocks: [BlockState(node: [
+                    "id": "sim-many-b-\(i)",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": t + "的正文摘要，"
+                            + "用于首页卡面填充判读。"]],
+                ])]))
+        }
+        library.memos = items + library.memos
+        library.touchMemos()
+        for g in groups {
+            nav.expandedKeys.insert("\(g.id)-txt")
+            nav.expandedKeys.insert("\(g.id)-img")
+        }
+        // 横屏首屏新建方卡占高，滚至笔记网格区
+        // 再截图（判读 3 列填充）。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView) { return sv }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
+            }
+            for w in UIApplication.shared.windows {
+                if let sv = find(w) {
+                    sv.setContentOffset(
+                        CGPoint(x: 0, y: 360),
+                        animated: false)
+                    break
+                }
+            }
+        }
+    }
+
+    /// 验证场景（2026-12-10 严格27确认）：
+    /// headings=标题三档渲染间距；caret-blank=
+    /// 首块空段落初始落焦看空行光标高。内存篇。
+    private func openVerifyScene(_ scene: String) {
+        let texts = scene == "headings"
+            ? ["# the", "## the", "### The",
+               "标题三档下方正文对照行。"]
+            : ["", "空行光标对照正文行。"]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-verify-\(i)",
+                "type": "paragraph",
+                "children": [["text": t]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-verify", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = scene == "caret-blank"
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+    }
+
+    /// 编辑面四型场景：目标型置首块并初始落焦进
+    /// 编辑面，其余三型+标题/正文在下作预览面与
+    /// 标题留白对照。内存构造篇，不落库。
+    private func openFacesScene(_ target: String) {
+        let texts: [(String, String)] = [
+            ("formula", "$$\nE = mc^2 + 320\n$$"),
+            ("code",
+             "```swift\nlet total = 320 + 450\n"
+             + "print(total)\n```"),
+            ("quote",
+             "> 旅行不是赶路，是把日子过成"
+             + "值得回看的样子。"),
+            ("callout",
+             "> [!TIP] 提前一天把行李装好，"
+             + "身份证和充电器放随身包。"),
+        ]
+        var ordered = texts.filter { $0.0 == target }
+        ordered += texts.filter { $0.0 != target }
+        var blocks: [BlockState] = []
+        for (i, t) in ordered.enumerated() {
+            blocks.append(BlockState(node: [
+                "id": "sim-face-\(i)",
+                "type": "paragraph",
+                "children": [["text": t.1]],
+            ]))
+            if i == 0 {
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-h",
+                    "type": "paragraph",
+                    "children": [["text": "## 出发前"]],
+                ]))
+                blocks.append(BlockState(node: [
+                    "id": "sim-face-p",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": "标题与正文之间的"
+                            + "留白对照行。"]],
+                ]))
+            }
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-faces", title: "编辑面四型",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+    }
+}
+#endif

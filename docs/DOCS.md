@@ -89,13 +89,14 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（640 份）与 docs/archive/（147 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（643 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（251 份）
+### fix_* — 修复线（253 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -139,6 +140,7 @@
 - `fix_card_radius.md` — 卡片圆角全面排查与根治 + 动态圆角适配机制（0.9.52，未提交）
 - `fix_card_skeleton_face_color.md` — 卡骨架/占位面颜色统一（fix_card_skeleton_face_color）
 - `fix_card_zone_divider.md` — 复合卡图/文接缝分割线（fix_card_zone_divider）
+- `fix_caret_blank_line_20261210.md` — 空白行光标变短修复（2026-12-10）
 - `fix_carryover_adjudicate.md` — fix_carryover_adjudicate — 0.9.92 结转格两项首跑红裁定
 - `fix_ci_red_101_20261210.md` — CI 红修复：1.0.1 修复批（2026-12-10）
 - `fix_consecutive_delete_crash.md` — 连删闪退全面排查 + 根治（fix_consecutive_delete_crash）
@@ -164,6 +166,7 @@
 - `fix_duo_rail_center_ipad_top_20261209.md` — Duo 竖栏钮心对齐系统簇 + iPad 顶距（2026-12-09）
 - `fix_duo_search_avatar_size_20261210.md` — Duo 首页搜索钮尺寸对齐头像（2026-12-10）
 - `fix_duo_title_avatar_restore_20261209.md` — Duo 标题坞恢复原布局 + 首页竖栏对齐（2026-12-09）
+- `fix_duo_unfolded_grid3_20261210.md` — Duo 展开首页 3 列逻辑核实（2026-12-10）
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
 - `fix_editor_body_tap_focus_20261204.md` — 编辑页正文点击无反应根治（fix_editor_body_tap_focus，2026-12-04）
@@ -572,7 +575,7 @@
 - `release_1.0.2.md` — 1.0.2 出包账（2026-12-10）
 - `release_1.0.3.md` — 1.0.3 出包账（2026-12-10）
 
-### feat_* — 功能线（24 份）
+### feat_* — 功能线（25 份）
 
 新功能的方案与落地记录。
 
@@ -587,6 +590,7 @@
 - `feat_gesture_avatar_web_row_20261204.md` — 手势页补头像条（Web 面，2026-12-04）
 - `feat_guide_refresh.md` — feat_guide_refresh —— 使用指南更新 + 老用户一次性刷新落地报告
 - `feat_home_b_tuning_coverimg.md` — 首页线 B 调优三项 + 封面 CoverImg 同形异步根治（feat/home-b-tuning-coverimg，2026-11-29）
+- `feat_home_grid_opt_20261210.md` — 首页网格优化（2026-12-10）
 - `feat_math_gate_loosen.md` — 公式内容门控放宽（feat_math_gate_loosen）
 - `feat_media_scheduling.md` — feat_media_scheduling — 原生媒体读/写调度根治
 - `feat_media_scheduling_4dim.md` — 媒体调度四维保障硬化（feat_media_scheduling_4dim）

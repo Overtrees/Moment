@@ -28,6 +28,8 @@ extension ListView {
         if s.width != nav.homeW { nav.homeW = s.width }
         let wide = s.width >= 768
             || (s.width > s.height && s.height <= 560)
+        let prevWide = nav.homeWide
+        let prevCols = nav.homeCols
         if wide != nav.homeWide {
             nav.homeWide = wide
             // 形态切换 = 承载滚动视图整体替换：距顶
@@ -36,8 +38,36 @@ extension ListView {
             // regressions_0957）。
             nav.scroll.offset = 0
         }
-        let cols = s.width >= 1280 ? 4 : 3
-        if cols != nav.homeCols { nav.homeCols = cols }
+        // 4 列阈值 1100（2026-12-10 网格优化）：
+        // 1280 才切时容器 1240 封顶令 1240–1279
+        // 卡宽恒 388、1280 单步跳 287.5（−26%）；
+        // 1100 切入后卡宽全程 245.8–287.5 窄带，
+        // 无巨卡无跳变。Web base.css 同值。
+        let cols = s.width >= 1100 ? 4 : 3
+        let compact = s.width > s.height
+            && s.height <= 560
+        // 列数/形态切换走布局动画自然过渡（旋转/
+        // 展开折叠时卡片重排不硬跳）；首帧量测
+        // prev 与新值同为初值时无动画副作用。
+        if cols != nav.homeCols
+            || compact != nav.homeCompact {
+            withAnimation(.spring(
+                response: 0.42,
+                dampingFraction: 0.86)) {
+                nav.homeCols = cols
+                nav.homeCompact = compact
+            }
+        }
+        // 形态/列数决策记账（Duo 展开 3 列判读
+        // 面）：只在宽窄或列数真变时记一行，
+        // 展开/折叠重排可由 Diag 读出断点。
+        if wide != prevWide || cols != prevCols {
+            DiagLog.shared.log(.info,
+                "HOME grid wide=\(wide ? 1 : 0) "
+                + "cols=\(cols) "
+                + "w=\(Int(s.width)) "
+                + "h=\(Int(s.height))")
+        }
     }
 
     /// 离开首页前的搜索辞焦（Web input 失焦即收
