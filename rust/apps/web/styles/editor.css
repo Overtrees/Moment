@@ -145,7 +145,12 @@
 .editor-body [data-type="musicCard"] > :first-child { flex: 0 0 auto; }
 .editor-body [data-music-url="pending"] { min-width: 0; max-width: 100%; }
 
-/* Shared reading rhythm: preview and contentEditable use the same Markdown scale. */
+/* Shared reading rhythm: preview and contentEditable use the same Markdown scale.
+   标题距（2026-12-10 用户真机判读：渲染后上下留行过大、以表格
+   parity 图节奏为基准）：顶 .65em（净 16.9/13.7/11.7）底 .3em，
+   真型 blk-h/MD h/编辑 md-edit-heading/导出壳四面同值零跳变；
+   旧 1.1em 顶距（净 28.6/23.1/19.8≈整空行）退役，iOS topPad
+   11/8/6（+段间 6 同净距）对表。 */
 .markdown-render, .editor-body {
     color: var(--text-main); font-size: var(--md-font-body); line-height: var(--md-line-height);
     overflow-wrap: anywhere; word-break: normal;
@@ -155,7 +160,7 @@
 .markdown-render h3, .editor-body h3,
 .markdown-render h4, .editor-body h4 {
     color: var(--text-main); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em;
-    margin: 1.1em 0 0.35em;
+    margin: 0.65em 0 0.3em;
 }
 .markdown-render h1, .editor-body h1 { font-size: var(--md-heading-h1); line-height: 1.2; }
 .markdown-render h2, .editor-body h2 { font-size: var(--md-heading-h2); }
@@ -676,7 +681,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        与渲染态文字 x 逐值一致）；列表/待办/代码保持
        骨架可见（续项口径），内距/字体对齐渲染态。
        编辑态分界保留极弱内嵌环（不入布局）。 */
-    .editor-body .md-src.md-edit-heading { background: transparent; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border-color); font-weight: var(--font-weight-bold); letter-spacing: -0.02em; padding: 0 8px; margin: 4px 0 calc(2px + 0.35em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); }
+    .editor-body .md-src.md-edit-heading { background: transparent; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border-color); font-weight: var(--font-weight-bold); letter-spacing: -0.02em; padding: 0 8px; margin: 0.65em 0 0.3em calc((100% - min(100%, var(--mn-measure, 72ch))) / 2 - 8px); }
     .editor-body .md-src.md-edit-h1 { font-size: var(--md-heading-h1); line-height: 1.2; box-shadow: none; }
     .editor-body .md-src.md-edit-h2 { font-size: var(--md-heading-h2); line-height: 1.28; }
     .editor-body .md-src.md-edit-h3 { font-size: var(--md-heading-h3); line-height: 1.28; }
@@ -1567,10 +1572,10 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .md-hit:has(> .md-preview-inline) { margin-bottom: 0.5em; }
 .ed-line:empty::before { content: attr(data-ph); color: var(--color-placeholder); pointer-events: none; }
 .blk-p { margin: 0 0 0.5em; }
-.blk-h1 { font-size: var(--md-heading-h1); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -0.02em; margin: 1.1em 0 0.35em; }
-.blk-h2 { font-size: var(--md-heading-h2); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
-.blk-h3 { font-size: var(--md-heading-h3); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
-.blk-h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 4px 0 calc(4px + 0.3em); }
+.blk-h1 { font-size: var(--md-heading-h1); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
+.blk-h2 { font-size: var(--md-heading-h2); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
+.blk-h3 { font-size: var(--md-heading-h3); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
+.blk-h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
 .blk-quote { position: relative; margin: 0.65em 0; padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
 .blk-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
 .blk-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); white-space: pre-wrap; }

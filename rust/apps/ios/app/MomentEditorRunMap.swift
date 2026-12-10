@@ -168,9 +168,10 @@ enum RunStyle {
     }
 
     /// 型别上附加（现行行盒 padding.top）：标题
-    /// 25/19/16/13（+段间 gap 6 = 净顶距 31/25/22/19，
-    /// 与 Web 标题 margin-top 1.1em 折值同档，节奏调
-    /// 优 2026-12-09）、引用 10、提示 12、余 0。
+    /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
+    /// 与 Web 标题 margin-top .65em 折值同档；2026-12-10
+    /// 用户真机判读旧 1.1em 档留行过大收紧）、引用 10、
+    /// 提示 12、余 0。
     static func topPad(_ b: BlockState) -> CGFloat {
         // 块公式编辑面纵内距（MdFace 同值，
         // 面饰纵向外扩与预览 pad 逐值一致）。
@@ -179,9 +180,9 @@ enum RunStyle {
         }
         switch b.type {
         case "heading":
-            return b.level <= 1 ? 25
-                : b.level == 2 ? 19
-                : b.level == 3 ? 16 : 13
+            return b.level <= 1 ? 11
+                : b.level == 2 ? 8
+                : b.level == 3 ? 6 : 5
         case "quote": return 10
         case "callout": return 12
         default: return 0
@@ -226,6 +227,17 @@ enum RunStyle {
         gap: CGFloat = 6
     ) -> NSParagraphStyle {
         let ps = Marks.rhythmStyle(for: b)
+        // 空段落行高钳制（2026-12-10 标题留白定因）：
+        // MD 预览块后物化的尾随空段在 Web 空 <p> 高
+        // ≈0（仅段距），iOS 空段行高 1.75 倍撑 37.7pt
+        // 成整空行，标题上下各叠一空行。空段钳至
+        // 10pt（段间 gap 另计），首字落入后 b.text
+        // 非空、didChange 同步即恢复正常行高；落焦
+        // 空段光标随钳制行高，打字即展开。
+        if b.type == "paragraph", b.text.isEmpty {
+            ps.lineHeightMultiple = 1
+            ps.maximumLineHeight = 10
+        }
         var before = topPad(b) + (isFirst ? 0 : gap)
         if b.type == "callout" {
             before += calloutTitleHeight()

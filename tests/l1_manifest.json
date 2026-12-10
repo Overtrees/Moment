@@ -124,7 +124,8 @@
    "probe_inline_atom_web",
    "probe_subpages_bigscreen",
    "probe_seed_web_parity",
-   "probe_table_enter_chip"
+   "probe_table_enter_chip",
+   "probe_heading_gap"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1480,6 +1481,16 @@
    "level": "L1",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_heading_gap",
+   "file": "tests/probe_heading_gap.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"

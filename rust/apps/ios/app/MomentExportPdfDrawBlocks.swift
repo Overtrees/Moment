@@ -70,7 +70,7 @@ extension PdfDrawFlow {
     func drawHeading(_ b: BlockState) {
         let base = Marks.baseFont(for: b)
         if !firstBlock {
-            advance(base.pointSize * 1.25)
+            advance(base.pointSize * 0.65) // 标题顶距 .65em 与编辑面同档
         }
         let attr = Marks.withRhythm(
             Marks.attributed(
@@ -78,7 +78,7 @@ extension PdfDrawFlow {
                 base: base),
             block: b)
         flowText(attr, x: colX, width: colW)
-        advance(base.pointSize * 0.4)
+        advance(base.pointSize * 0.3) // 标题底距 .3em 同档
     }
 
     func drawParagraph(_ b: BlockState) {
