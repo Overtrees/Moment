@@ -202,7 +202,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4636698
+WASM_BUDGET=4648524
+# 2026-12-10 十三支合流 CI 实测 4,645,524 B（tab-lock/
+# wide-seed/list-preview/tz/quote-mark 等功能增量），
+# 预算实测+3,000。
 # 2026-12-09 行内原子一期 Web 路续更：分支构建实测
 # 4,597,425 B，增量归因原子插入/子编辑/面装饰桥 JS
 # 与导出面入链；预算取实测 +3,000 B，合流后按合流
