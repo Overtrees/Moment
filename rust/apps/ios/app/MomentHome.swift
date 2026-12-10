@@ -1126,7 +1126,23 @@ extension ListView {
                 tv.selectedRange = NSRange(
                     location: (first.text as NSString)
                         .length, length: 0)
+                let preFR = tv.isFirstResponder
+                let preSel = tv.selectedRange.location
                 tv.insertText("1")
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1) {
+                    if let h = ed.blocks.first(
+                        where: { $0.id == "sim-face-h" }) {
+                        h.text = "## SIM fr=\(preFR)"
+                            + " sel=\(preSel)"
+                            + " branch="
+                            + ed.mdBranch(for: first)
+                            + " editing="
+                            + (ed.editingBlockId ?? "nil")
+                            + " qtail="
+                            + String(first.text.suffix(4))
+                    }
+                }
                 DiagLog.shared.log(.info,
                     "SIM quote-type editing="
                     + (ed.editingBlockId ?? "nil")
