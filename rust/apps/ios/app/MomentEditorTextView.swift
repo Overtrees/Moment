@@ -67,8 +67,16 @@ final class EditorTextView: UITextView {
     // （标题留白根治），系统光标随行片段同
     // 钳成短竖条（2026-12-10 用户真机实
     // 报）——间距钳制与光标呈现解耦：空段
-    // 光标高按该段字体自然行高展开居中，
-    // 非空段恒原生直通、不设固定高。文本
+    // 光标高按该段行盒高展开居中：ceil(字体
+    // 行高×段行高倍数)+2。确切量测（iPhone
+    // 18 Pro/iOS 27.2 模拟器 3x，正文 16pt、
+    // lineHeight 19.0938、倍数 1.75）：非空段
+    // 原生光标 108px=
+    // 36.0pt；只取字体行高量得 60px=20.0pt、
+    // 只取行盒量得 102px=34.0pt，均短于原
+    // 生（2026-12-10 用户复核指认），+2 为
+    // 原生光标超出取整行盒的实测差。非空段恒
+    // 原生直通、不设固定高。文本
     // 下移根治（typingAttributes 段样式单
     // 点）保留不变。
     override func caretRect(
@@ -84,10 +92,16 @@ final class EditorTextView: UITextView {
               hit.block.text.isEmpty else {
             return r
         }
-        let h = Marks.baseFont(for: hit.block)
+        let h = ceil(Marks.baseFont(for: hit.block)
             .lineHeight
+            * Marks.rhythmMultiple(for: hit.block))
+            + 2
         guard r.height < h else { return r }
         r.origin.y -= (h - r.height) / 2
+        // 原点取整对齐像素格：不取整时 36pt 高
+        // 跨格渲染 111px=37.0pt（实测），取整后
+        // 与原生同为 108px=36.0pt。
+        r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
     }
