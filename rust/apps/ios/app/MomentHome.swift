@@ -1123,7 +1123,16 @@ extension ListView {
                 if !tv.isFirstResponder {
                     _ = tv.becomeFirstResponder()
                 }
+                tv.selectedRange = NSRange(
+                    location: (first.text as NSString)
+                        .length, length: 0)
                 tv.insertText("1")
+                item.title = "SIMRESULT branch="
+                    + ed.mdBranch(for: first)
+                    + " editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " tail="
+                    + String(first.text.suffix(3))
                 DiagLog.shared.log(.info,
                     "SIM quote-type editing="
                     + (ed.editingBlockId ?? "nil")
