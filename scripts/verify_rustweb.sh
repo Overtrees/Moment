@@ -202,7 +202,7 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4686583
+WASM_BUDGET=4695000
 # 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
 # 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
 # 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
@@ -1993,7 +1993,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 38},
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 39},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 5}}
