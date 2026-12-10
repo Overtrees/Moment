@@ -7072,9 +7072,9 @@ need("RD253-59 undo-bar-glass-reuse",
      and "UIBlurEffect(style:" not in drag253)
 # RD253-60 空段光标高解耦（2026-12-10 用户真机
 # 实报空白行蓝色竖条变短）：空段行高钳制只收
-# 间距，光标呈现按行盒高展开居中（字体行高×
-# 段行高倍数，正文约34pt；只取字体行高约20pt
-# 仍短于原生，用户复核指认）；非空段原生直通。
+# 间距，光标呈现按 ceil(字体行高×段行高倍数)
+# +2 展开居中（确切量测：原生36.0pt、行盒
+# 34.0pt、字体行高20.0pt）；非空段原生直通。
 # 负对照：恒高钳制字面零残留。
 need("RD253-60 empty-para-caret-height",
      "override func caretRect(" in textview253
@@ -7083,6 +7083,7 @@ need("RD253-60 empty-para-caret-height",
      and "Marks.baseFont(for: hit.block)" in textview253
      and ".lineHeight" in textview253
      and "Marks.rhythmMultiple(for: hit.block)" in textview253
+     and "ceil(Marks.baseFont(for: hit.block)" in textview253
      and "r.size.height = 20" not in textview253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
