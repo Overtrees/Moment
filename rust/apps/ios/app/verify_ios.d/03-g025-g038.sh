@@ -868,7 +868,7 @@ for i in hcalls:
     fwd = "\n".join(hlines[max(0, i - 3):i + 6])
     if "HomeAvatarButton(size: railButtonSize" in fwd:
         found["rail avatar"] = i
-    elif "HomeAvatarButton(size: 72 * duo.chromeScale" in fwd:
+    elif "HomeAvatarButton(size: (nav.homeCompact ? 48 : 72) * duo.chromeScale" in fwd:
         found["header avatar"] = i
     elif "CompactTitle(text:" in fwd:
         compact_seen += 1
@@ -964,7 +964,7 @@ fi
 # 135（无行 inset、同账）；页眉框 82 不动。
 # 改判（2026-12-09 大屏铬面批）：页眉框高 max(82, 头像 72×chromeScale
 # + 顶距令牌)，82 基准守恒、放大档框随头像长高防顶距被溢出吃掉。
-if census @e LV "$LV" '.frame(height: 132)' PF '.frame(height: 135)' PF @f "$HHDR" '.frame(height: max(82, 72 * duo.chromeScale' PF; then
+if census @e LV "$LV" '.frame(height: 132)' PF '.frame(height: nav.homeCompact ? 72 : 135)' PF @f "$HHDR" 'max(82, 72 * duo.chromeScale' PF; then
   ok "F30-4 首卡顶距占位账（132/135、页眉框 max(82,72×scale+顶距)；页眉框改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-4 顶占位值漂移"
@@ -1213,9 +1213,9 @@ else
   bad "F30-18 网格结构漂移（标题入网格或 gridCellColumns 回潮）"
 fi
 # F30-19 列数推导逐档锁（fix_home_grid_land-scape）：列数与宽屏谓词只许出自 syncHome-Size
-# 一处（≥1280 四列、余三列；宽屏 = 宽≥768 或横屏且高 ≤560，与 base.css:371/
+# 一处（≥1100 四列、余三列；宽屏 = 宽≥768 或横屏且高 ≤560，与 base.css:371/
 SHS30=$(awk '/func syncHomeSize/,/^    }/' "$HOMEALL")
-if census @e SHS30 "$SHS30" 's.width >= 1280 ? 4 : 3' PF 's.width >= 768' PF 's.height <= 560' PF @f \
+if census @e SHS30 "$SHS30" 's.width >= 1100 ? 4 : 3' PF 's.width >= 768' PF 's.height <= 560' PF @f \
    "$HOMEALL" 'count: nav.homeCols' =1F @e LV "$LV" 'nav.homeCols = ' =1F; then
   ok "F30-19 列数推导单点（逐档公式 + 写点/消费点各 1）"
 else
@@ -1227,6 +1227,14 @@ if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF; then
   ok "F30-19b 网格形态 Diag（wide/cols/w/h 判读行）"
 else
   bad "F30-19b 网格 Diag 缺失（展开列数无判读面）"
+fi
+# F30-19c 横屏紧凑页眉锁（feat_home_grid_opt）：homeCompact 单点派生
+# （横屏且高≤560），页眉头像/搜索/占位同消费，列切换动画在 syncHomeSize。
+if census @e SHS30 "$SHS30" 'nav.homeCompact = compact' PF 'withAnimation' PF @f \
+   "$HOMEALL" 'nav.homeCompact ? 72 : 135' =1F @f "$HHDR" 'nav.homeCompact ? 48 : 72' =1F; then
+  ok "F30-19c 横屏紧凑页眉单点 + 列切换动画"
+else
+  bad "F30-19c 紧凑页眉分叉或动画缺失"
 fi
 # F30-20 紧凑进度纯函数单源（fix_home_header_vanish）：compactP 只许经 HomeHeaderMath
 # 纯函数派生（硬不变量：距顶量 ≤0 恒 0、≥30 恒1，逐档期望表在其定义注释）；LV 内旧内联公

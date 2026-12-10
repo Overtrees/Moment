@@ -307,6 +307,9 @@ struct ListView: View {
         /// 或横屏且高≤560，与编辑页宽屏判定不同）。
         @Published var homeWide = false
         @Published var homeCols = 3
+        /// 手机横屏紧凑页眉（高≤560 横屏）：页眉
+        /// 与网格顶占位同消费此单点，防两处分叉。
+        @Published var homeCompact = false
         /// 首页容器实测宽（≥1280 页眉同轴约束用，
         /// C-A4；0 = 未量测、页眉回退 20）。
         @Published var homeW: CGFloat = 0
@@ -918,7 +921,7 @@ struct ListView: View {
             // 内随滚动变化，钩挂点随迁、行文不变。
             .overlay {
                 // 首页宽屏判定量测（Web 口径）：宽≥768
-                // 或横屏且高≤560 进网格；列数 ≥1280 四列。
+                // 或横屏且高≤560 进网格；列数 ≥1100 四列。
                 GeometryReader { geo in
                     Color.clear
                         .onAppear { syncHomeSize(geo.size) }

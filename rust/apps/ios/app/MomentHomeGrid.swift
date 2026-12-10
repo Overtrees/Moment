@@ -44,8 +44,11 @@ extension ListView {
                 // 纯占位行（旧兼作基线探针的量测已
                 // 随基线制退役移交 HomeScrollProbe，
                 // fix_home_regressions_0957）。
+                // 手机横屏紧凑页眉：头像 48+顶距 4，
+                // 首卡顶 = 52 + 间距 20 = 72（原 135
+                // 占 402 高屏 34%，首行后组头压底）。
                 Color.clear
-                    .frame(height: 135)
+                    .frame(height: nav.homeCompact ? 72 : 135)
                 VStack(spacing: 14) {
                     if library.isReadOnly {
                         readonlyBannerContent

@@ -153,7 +153,7 @@ struct HomeFloatingHeader: View {
                 // （长按门禁换图）收编 HomeAvatar
                 // Button；常态点按仍进设置（回调即
                 // 旧钮 action 逐字）。
-                HomeAvatarButton(size: 72 * duo.chromeScale) {
+                HomeAvatarButton(size: (nav.homeCompact ? 48 : 72) * duo.chromeScale) {
                     onResignSearch()
                     nav.openSettings()
                 }
@@ -210,11 +210,13 @@ struct HomeFloatingHeader: View {
         // 或未量测时 20（1280 时恰 20、无缝衔接）。
         .padding(.horizontal, nav.homeW >= 1280
             ? (nav.homeW - 1240) / 2 : 20)
-        .padding(.top, duo.chromeTopPad)
+        .padding(.top, nav.homeCompact
+            ? 4 : duo.chromeTopPad)
         // 框高随大屏令牌：82 基准框装不下放大后
         // 头像+顶距（iPad 93.6+22）会居中溢出吃
         // 掉顶距增量，框高取两者大者。
-        .frame(height: max(82, 72 * duo.chromeScale
+        .frame(height: nav.homeCompact
+            ? 56 : max(82, 72 * duo.chromeScale
                            + duo.chromeTopPad))
         // 页眉紧凑态迁移打点（fix_home_regres-
         // sions_0957，与编辑页 dockflip 同式）：
@@ -336,7 +338,7 @@ struct HomeFloatingHeader: View {
                 }
             }
             .padding(.horizontal, 14)
-            .frame(height: 66 * duo.chromeScale)
+            .frame(height: (nav.homeCompact ? 48 : 66) * duo.chromeScale)
             .overlayCard(radius: Radius.pill)
             .opacity(searchFocused.wrappedValue ? 1 : 0)
             .allowsHitTesting(searchFocused.wrappedValue)
@@ -386,7 +388,7 @@ struct HomeFloatingHeader: View {
                     }
                     .foregroundStyle(T.textSecondary)
                     .padding(.horizontal, 18)
-                    .frame(height: 66 * duo.chromeScale)
+                    .frame(height: (nav.homeCompact ? 48 : 66) * duo.chromeScale)
                     .glassControl(radius: Radius.pill)
                 }
                 .buttonStyle(CardPressStyle())
