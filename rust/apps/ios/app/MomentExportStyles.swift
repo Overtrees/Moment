@@ -378,7 +378,7 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body h3{font-size:var(--font-h3)}
 .editor-body h4,.editor-body h5,.editor-body h6{font-size:var(--font-h4)}
 .editor-body a{color:var(--color-accent);text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em;text-decoration-color:color-mix(in srgb,var(--color-accent) 35%,transparent)}
-.editor-body blockquote{position:relative;margin:.75em 0;padding:10px 3.8781% 10px 4.3272%;font-size:var(--font-quote);line-height:var(--line-quote);background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);color:var(--text-main)}
+.editor-body blockquote{position:relative;margin:.75em 0;padding:10px 3.8781% 10px 5.3435%;font-size:var(--font-quote);line-height:var(--line-quote);background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);color:var(--text-main)}
 .editor-body blockquote::before{content:"“";position:absolute;left:1.5267%;top:7px;font-size:var(--font-quote-mark);font-weight:700;color:var(--label-accent)}
 .note-todo{display:flex;gap:2.7701%;align-items:center;margin:0 0 .65em;padding:0 2.2161%}
 .todo-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}

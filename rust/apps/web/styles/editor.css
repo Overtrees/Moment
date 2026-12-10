@@ -173,14 +173,14 @@
    同标（零跳变）；嵌套引用面色递进一档。 */
 .markdown-render blockquote, .editor-body blockquote {
     position: relative;
-    width: fit-content; max-width: 100%; margin: 0.65em 0; padding: 12px 14px 12px 34px;
+    width: fit-content; max-width: 100%; margin: 0.65em 0; padding: 12px 14px 12px var(--md-face-quote-text-x);
     background: var(--md-face-bg); border-radius: var(--md-face-radius);
     border: 0.5px solid var(--md-face-border);
     backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
     color: var(--text-main); font-size: var(--font-15); line-height: 1.6;
 }
 .markdown-render blockquote::before, .editor-body blockquote::before {
-    content: "\201C"; position: absolute; left: 13px; top: 9px;
+    content: "\201C"; position: absolute; left: var(--md-face-quote-mark-x); top: var(--md-face-quote-mark-y);
     color: var(--glass-label-accent); font-size: var(--font-20);
     font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none;
 }
@@ -713,8 +713,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-src .md-heading-h5 { font-size: var(--font-13); }
     .editor-body .md-src .md-heading-h6 { font-size: var(--font-11); }
     .editor-body .md-src .md-heading-line .md-skel { font-size: 0; letter-spacing: 0; }
-    .editor-body .md-src.md-edit-quote { position: relative; margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
-    .editor-body .md-src.md-edit-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
+    .editor-body .md-src.md-edit-quote { position: relative; margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px 12px var(--md-face-quote-text-x); background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
+    .editor-body .md-src.md-edit-quote::before { content: "\201C"; position: absolute; left: var(--md-face-quote-mark-x); top: var(--md-face-quote-mark-y); color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
     .editor-body .md-src.md-edit-list { margin: 4px 0 calc(4px + 0.3em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 3px 8px 3px 1.2em; background: transparent; box-shadow: inset 0 0 0 1px var(--border-color); line-height: var(--md-line-height); }
     .editor-body .md-src.md-edit-code { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); box-shadow: none; font-family: var(--font-family-mono); font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; }
     .editor-body .md-src.md-edit-callout { margin: 4px 0 calc(4px + 0.65em) calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); padding: 12px 14px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: none; box-shadow: none; font-size: var(--font-14); line-height: 1.6; }
@@ -1073,11 +1073,17 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     padding: var(--md-table-cell-pad-v-wide) var(--md-table-cell-pad-h-wide);
   }
 
+  /* 宽屏引用紧凑只收纵/右（9/12）：左内距是
+     引号标预留带（--md-face-quote-text-x-wide
+     32），旧 padding:9px 12px 吃掉预留带、
+     标 left:13 压首字（fix/quote-mark-
+     overlap，与 pre[data-lang] chip 尾距
+     预留同机制）。 */
   .editor-spread > .editor-body blockquote,
   .editor-spread > .editor-body .md-preview.block > blockquote {
     box-sizing: border-box;
     min-width: 0;
-    padding: 9px 12px;
+    padding: 9px 12px 9px var(--md-face-quote-text-x-wide);
   }
 }
 
@@ -1590,8 +1596,8 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .blk-h2 { font-size: var(--md-heading-h2); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
 .blk-h3 { font-size: var(--md-heading-h3); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
 .blk-h4 { font-size: var(--md-heading-h4); font-weight: var(--font-weight-bold); line-height: 1.28; letter-spacing: -0.02em; margin: 0.65em 0 0.3em; }
-.blk-quote { position: relative; margin: 0.65em 0; padding: 12px 14px 12px 34px; background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
-.blk-quote::before { content: "\201C"; position: absolute; left: 13px; top: 9px; color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
+.blk-quote { position: relative; margin: 0.65em 0; padding: 12px 14px 12px var(--md-face-quote-text-x); background: var(--md-face-bg); border-radius: var(--md-face-radius); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); color: var(--text-main); font-size: var(--font-15); line-height: 1.6; }
+.blk-quote::before { content: "\201C"; position: absolute; left: var(--md-face-quote-mark-x); top: var(--md-face-quote-mark-y); color: var(--glass-label-accent); font-size: var(--font-20); font-weight: var(--font-weight-bold); line-height: 1; pointer-events: none; }
 .blk-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); white-space: pre-wrap; }
 .blk-hr { border: none; height: 1px; background: linear-gradient(to right, transparent, var(--border-color), transparent); margin: 0.85em 0; width: 100%; }
 /* 待办：圆形勾选（原版 .todo-checkbox 的按钮化实现） */

@@ -242,7 +242,8 @@ struct MdBlockView: View {
             // 融合口径（任务39，去左条）：玻璃面
             // mdFaceBg（嵌套递进）+0.5 边+圆角
             // 18、正文色 15px、引号标落左内距带、
-            // 文距左缘 17 不变；宽屏纵 9 左 15。
+            // 文起点 mdFaceQuoteTextX 21（宽屏
+            // 19，fix/quote-mark-overlap 预留带）。
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(
                     (lv["blocks"] as? [Any] ?? [])
@@ -266,7 +267,9 @@ struct MdBlockView: View {
                 }
             }
             .padding(.vertical, wideTop ? 9 : 10)
-            .padding(.leading, wideTop ? 15 : 17)
+            .padding(.leading, wideTop
+                        ? T.mdFaceQuoteTextXWide
+                        : T.mdFaceQuoteTextX)
             .padding(.trailing, wideTop ? 12 : 14)
             .background(quoteDepth > 0
                             ? T.mdFaceBgNested
@@ -280,8 +283,10 @@ struct MdBlockView: View {
             }
             .overlay(alignment: .topLeading) {
                 MdQuoteMark()
-                    .padding(.leading, 6)
-                    .padding(.top, 7)
+                    .padding(.leading,
+                             T.mdFaceQuoteMarkX)
+                    .padding(.top,
+                             T.mdFaceQuoteMarkY)
             }
         case "Callout":
             // 标题键化（core P3-3）：默认标题是
