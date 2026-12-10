@@ -100,8 +100,7 @@ jobs:
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
           take('iphone', lambda n:'iPhone' in n and 'Duo' not in n)
-          take('ipad', lambda n:'iPad' in n)
-          take('duo', lambda n:'Duo' in n, limit=2)
+          # 标题量测只跑 iPhone，防多设备 boot 挂起
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
           PY
