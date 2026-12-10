@@ -388,6 +388,15 @@ struct SettingsView: View {
     }
 
     final class SettingsNav: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        // 模拟器截图 harness（sim 构建专属旗，生产包
+        // 不编入）：scene=recycle 时预置回收子页路由。
+        init() {
+            if SimScene.current == "recycle" {
+                route = .recycle
+            }
+        }
+        #endif
         /// 子页打开单点（fix_nav_push_animation，
         /// 与 NavState.openSettings 同因）：行点按/
         /// 自检动作全经本点包 withAnimation，
@@ -644,7 +653,7 @@ struct SettingsView: View {
                                 .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
-                            Text("1.0.2")
+                            Text("1.0.3")
                                 .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }

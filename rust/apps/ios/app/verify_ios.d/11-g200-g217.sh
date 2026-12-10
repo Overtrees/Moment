@@ -6626,7 +6626,10 @@ need("RD253-36 hashtag-preview-scenario",
 # Attributes 单点带段落样式（七赋值面全走
 # Marks.typingAttributes、无裸字典残留）/ caret
 # 高钳制已按用户 2026-12-08 裁定去除（原生
-# 光标直通、锁缺席）/ present 单次落点记行。
+# 光标直通；改判 2026-12-10 RD253-60：空段
+# 间距钳制致光标短竖条，caretRect 仅空段作
+# 用域按字体行高展开、非空直通，缺席锁退役）
+# / present 单次落点记行。
 marks253 = rd("MomentMarks.swift")
 runview253 = rd("MomentEditorRunView.swift")
 runlayout253 = rd("MomentEditorRunLayout.swift")
@@ -6639,7 +6642,7 @@ need("RD253-37 caret-enter",
      and "typingAttributes = [" not in runcoord253
      and "typingAttributes = [" not in text253
      and "typingAttributes = [" not in textcoord253
-     and "override func caretRect(" not in textview253
+     and "r.size.height = 20" not in textview253
      and "willMigrate" in runlayout253
      and "EDIT caret present" in runlayout253)
 # RD253-38 行距/滚动锚根治（合并并集：清单批占用 16..37，本锁顺延）（2026-12-08）：
@@ -7067,6 +7070,17 @@ need("RD253-59 undo-bar-glass-reuse",
      "glassControl(" in drag253
      and "T.textMainUI" in drag253
      and "UIBlurEffect(style:" not in drag253)
+# RD253-60 空段光标高解耦（2026-12-10 用户真机
+# 实报空白行蓝色竖条变短）：空段行高钳制只收
+# 间距，光标呈现按字体自然行高展开居中；非空
+# 段原生直通。负对照：恒高钳制字面零残留。
+need("RD253-60 empty-para-caret-height",
+     "override func caretRect(" in textview253
+     and 'hit.block.type == "paragraph"' in textview253
+     and "hit.block.text.isEmpty" in textview253
+     and "Marks.baseFont(for: hit.block)" in textview253
+     and ".lineHeight" in textview253
+     and "r.size.height = 20" not in textview253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -7074,7 +7088,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..59 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..60 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
