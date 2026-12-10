@@ -568,13 +568,18 @@ extension EditorModel {
                 "EDIT slash \(act) \(target.id)")
             return
         }
-        // 行内原子插入（一期）：quote/callout 在
-        // 段内有其他内容或有选区时落行内原子
-        // （同行混排），空段/整段选区维持块级
-        // forge（整段引用阅读节奏不变）。列表项/
-        // 待办内不升格、原子入本段 runs。
-        if act == "quote" || act == "callout",
-           shouldInsertInlineAtom(target) {
+        // 行内原子插入（一期 quote/callout +
+        // 二期短代码 codeBlock）：段内有其他内
+        // 容或有选区时落行内原子（同行混排），
+        // 空段/整段选区维持块级 forge（整段阅
+        // 读节奏不变）；代码另过内容门——选区
+        // 多行不升格、回围栏 forge（单行短代
+        // 码才原子，shouldInsertInlineAtom 内
+        // 判）。列表项/待办内不升格、原子入本
+        // 段 runs。
+        if act == "quote" || act == "callout"
+            || act == "codeBlock",
+           shouldInsertInlineAtom(target, act: act) {
             applyInlineAtomSlash(act, on: target,
                                  via: via)
             scheduleSave()

@@ -533,9 +533,14 @@ extension EditorModel {
     /// 尚有非空白内容、或选区非空且未罩满整段
     /// 非空白区——有同行伙伴才混排；空段/整段
     /// 选区回块级 forge。坐标全字符口径（原子
-    /// 占位一格，text 与 runs 同账）。
+    /// 占位一格，text 与 runs 同账）。代码内容
+    /// 门（二期）：选区展开文（既有原子压平同
+    /// plainRunSubstring 口径）去首尾空白后含
+    /// 换行 = 多行代码，不升格回围栏 forge；
+    /// 无选区种子恒单行、不受门。否决记 Diag
+    /// 决策行（去向可稽）。
     func shouldInsertInlineAtom(
-        _ b: BlockState) -> Bool {
+        _ b: BlockState, act: String) -> Bool {
         guard b.type == "paragraph"
                 || b.type == "todo"
                 || b.type == "list-item"
@@ -559,6 +564,21 @@ extension EditorModel {
                 slashSelStart + slashSelLen,
                 cs.count))
             let sel = String(cs[selLo..<selHi])
+            if act == "codeBlock" {
+                let body = plainRunSubstring(
+                    b, start: selLo,
+                    len: selHi - selLo)
+                    .trimmingCharacters(
+                        in: .whitespacesAndNewlines)
+                if body.contains("\n")
+                    || body.contains("\r") {
+                    DiagLog.shared.log(.info,
+                        "EDIT atom insert veto "
+                        + "codeBlock multiline "
+                        + "\(b.id) via=slash")
+                    return false
+                }
+            }
             return sel.trimmingCharacters(
                 in: .whitespacesAndNewlines)
                 != restTrimmed
@@ -615,6 +635,9 @@ extension EditorModel {
         // quote 走引用种子键（Web ops.rs 行内原子
         // 分流同键；旧 iOS 误用行内种子键使引用
         // 原子种子文与 Web 分叉，锁对齐批根治）。
+        // 短代码无种子键（core 规格 seed 为空、
+        // 围栏空行口径）：种子恒字面 code（公式
+        // 种子 x 同式，语言中性、点按子编辑改）。
         let seedKey = act == "callout"
             ? (SlashCmds.spec(act)?.seedKey
                ?? "editor.callout_seed")
@@ -627,7 +650,8 @@ extension EditorModel {
             removeRunRange(b, start: s, len: l)
             at = s
         } else {
-            body = Lang.t(seedKey)
+            body = act == "codeBlock"
+                ? "code" : Lang.t(seedKey)
             at = slashTokenStart
         }
         let node = BlockState.makeInlineAtom(
@@ -711,7 +735,24 @@ extension EditorModel {
             return
         }
         pushHistory()
-        let draft = st.draft
+        // 短代码单行门（提交面同 isInlineAtom 内
+        // 容门）：草稿换行归一为空格，不产多行
+        // 代码原子（多行归块级围栏）；归一记行。
+        var draft = st.draft
+        if st.type == "codeBlock",
+           draft.contains("\n")
+            || draft.contains("\r") {
+            draft = draft
+                .replacingOccurrences(
+                    of: "\r\n", with: " ")
+                .replacingOccurrences(
+                    of: "\n", with: " ")
+                .replacingOccurrences(
+                    of: "\r", with: " ")
+            DiagLog.shared.log(.info,
+                "EDIT atom edit code newline-fold "
+                + "\(b.id) atom=\(st.atomId)")
+        }
         if draft.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty {
             removeRunRange(b, start: hit.offset,
