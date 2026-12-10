@@ -51,6 +51,10 @@ const g = await page.evaluate(() => {
 });
 ok('替身面上下左右内距同账', g.kv.pt === g.fm.pt && g.kv.pb === g.fm.pb && g.kv.pl === g.fm.pl && g.kv.pr === g.fm.pr, JSON.stringify(g));
 ok('替身面不继承正文行高撑面', parseFloat(g.kv.lh) < 24 && g.kv.h < 30 && g.fm.h < 30, JSON.stringify(g));
+// 光学居中：字形墨迹偏 em 盒上部，对称内距贴顶（旧账墨迹顶3.5/底8.9px）；
+// 上内距须大于下内距，像素量测新账顶6.5/底6.7、左右约10px。
+ok('替身面内距光学居中不贴顶', g.kv.pt === '6px' && g.kv.pb === '1px' && g.kv.pl === '8px' && g.kv.pr === '8px'
+  && g.kv.h > 25 && g.kv.h < 28, JSON.stringify(g));
 ok('替身面左右外距对称', g.kv.ml === g.kv.mr && g.fm.ml === g.fm.mr, JSON.stringify(g));
 await browser.close();
 server?.close();
