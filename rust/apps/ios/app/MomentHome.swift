@@ -1079,9 +1079,7 @@ extension ListView {
         // 确切值：点数/lineHeight/asc/desc。
         let f = Marks.baseFont(for: blocks[0])
         let title = scene.hasPrefix("caret")
-            ? String(format: "%.2f/%.2f/%.2f/%.2f",
-                     f.pointSize, f.lineHeight,
-                     f.ascender, f.descender)
+            ? String(format: "lh%.4f", f.lineHeight)
             : scene
         let item = MemoItem(
             id: "sim-verify", title: title,
