@@ -99,6 +99,8 @@ jobs:
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b || continue
             xcrun simctl install "$udid" build-sim/Moment.app || continue
+            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             scenes="home editor-mix recycle"
             if [ "$label" = "iphone" ]; then
               scenes="home faces-formula faces-code faces-quote faces-callout editor-mix recycle"
