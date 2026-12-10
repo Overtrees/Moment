@@ -92,7 +92,21 @@ enum Marks {
     static func rhythmStyle(for block: BlockState)
         -> NSMutableParagraphStyle {
         let ps = NSMutableParagraphStyle()
-        ps.lineHeightMultiple = rhythmMultiple(for: block)
+        if block.type == "heading" {
+            // Web line-height 乘字号（26×1.2=31.2）；
+            // lineHeightMultiple 乘字体自然行高
+            // （约31×1.2=37）双重放大，标题上下
+            // 留白过大根因（2026-12-10 严格27截图
+            // 量测三档顶距74/66pt）。标题行高定值
+            // = 字号×倍数，与 Web 同口径。
+            let h = baseFont(for: block).pointSize
+                * rhythmMultiple(for: block)
+            ps.minimumLineHeight = h
+            ps.maximumLineHeight = h
+        } else {
+            ps.lineHeightMultiple =
+                rhythmMultiple(for: block)
+        }
         return ps
     }
 
