@@ -24,7 +24,7 @@ on:
       - '.github/workflows/ios-simulator.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
@@ -142,3 +142,11 @@ jobs:
             sim-targets.txt
           if-no-files-found: warn
           retention-days: 14
+
+      - name: 截图回仓 sim-shots 分支（量测取图）
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "sim shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
