@@ -988,9 +988,10 @@ struct ListView: View {
                         "ops-skip-weather", .info,
                         "OPS skip step="
                         + OpsStep.weatherRefresh)
-                } else {
-                    WeatherService.shared.refreshIfNeeded()
-                }
+                } else { WeatherService.shared.refreshIfNeeded() }
+                #if MOMENT_SIM_SCREENSHOTS
+                simScreenshotScene()
+                #endif
             }
         }
     }

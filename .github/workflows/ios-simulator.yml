@@ -2,8 +2,10 @@ name: ios-simulator
 
 # iOS 模拟器构建+启动截图（优先级2机位，2026-12-10 Revyl 免费额度耗尽后建）。
 # 复用 scripts/revyl-sim-build.sh 同一构建面（arm64-sim、同源码集/Info.plist/
-# 资源/AppIntents 元数据断言），差异仅执行机：macos-26 runner + Xcode 27.2
-# （镜像无 27.2 时退最高 27.x/26.x 并在日志点名，Duo 全幅需 27.2 SDK）。
+# 资源/AppIntents 元数据断言），差异仅执行机：xcode-27 runner（含 Xcode
+# 27.0/27.1/27.2；macos-26 镜像无 Xcode 27）。严格选 Xcode 27.2
+# （用户 2026-12-10 裁定）：无 27.2 硬失败，不退 27.0/27.1/26；
+# iphonesimulator SDK 与模拟器 runtime 亦须 27.2，无则硬失败。
 # 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
 
@@ -31,24 +33,32 @@ concurrency:
 
 jobs:
   sim-build-launch:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: 选择 Xcode（优先 27.2）
+      - name: 选择 Xcode（严格 27.2，无 27.2 硬失败）
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
           XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
           if [ -z "$XC" ]; then
-            XC="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
-            echo "::warning::镜像无 Xcode 27.2，退用 ${XC:-默认}（Duo 全幅/27.2 SDK 面未覆盖）"
+            echo "::error::xcode-27 镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
+            exit 1
           fi
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
-          xcodebuild -version
-          xcrun --sdk iphonesimulator --show-sdk-path
+          echo "选中 Xcode: $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          {
+            echo "xcode_app=$XC"
+            echo "xcode_version=$(xcodebuild -version | head -1)"
+            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          } | tee sim-versions.txt
+          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27.2"; exit 1; }
+          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27.2"; exit 1; }
           xcrun simctl list runtimes | tee sim-runtimes.txt
+          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27.2 模拟器 runtime"; exit 1; }
 
       - name: 缓存 cargo（FFI 增量）
         uses: actions/cache@v4
@@ -75,34 +85,61 @@ jobs:
           want = os.environ.get('DEVICE_SUBSTR', '')
           cands = []
           for runtime, devs in data['devices'].items():
-              if 'iOS' not in runtime:
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime:
                   continue
               for d in devs:
                   if d.get('isAvailable') and 'iPhone' in d['name']:
                       cands.append((runtime, d['name'], d['udid']))
-          cands.sort(reverse=True)  # 最高 runtime 优先
+          # 默认避开 Duo 双屏（截图须 --display 且 boot 慢），优先常规 iPhone；
+          # 显式 device 子串含 Duo 时仍可选 Duo。
+          def rank(c):
+              name = c[1]
+              return (0 if 'Duo' not in name else 1,
+                      0 if 'Pro' in name else 1, name)
+          cands.sort(key=rank)
           for runtime, name, udid in cands:
               if not want or want in name:
                   print(udid)
                   print(f'# {runtime} {name}', file=sys.stderr)
                   break
           else:
-              sys.exit('no available iPhone simulator')
+              sys.exit('no available iPhone simulator on iOS 27.2 runtime (strict 27.2)')
           PY
           )"
-          echo "UDID=$UDID"
+          echo "UDID=$UDID" | tee -a sim-versions.txt
+          # simctl 偶发 exit 22（设备状态竞态）：关键命令重试+重 boot，
+          # 终败以 ::error 注解点名命令（日志下载需鉴权，注解公开可读）。
+          retry() {
+            for i in 1 2 3; do
+              "$@" && return 0
+              echo "::warning::simctl retry $i failed: $*"
+              sleep 10
+            done
+            echo "::error::simctl failed after 3 retries: $*"
+            return 1
+          }
           xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build-sim/Moment.app
-          xcrun simctl launch "$UDID" com.canopies.moment | tee sim-launch.txt
+          retry xcrun simctl bootstatus "$UDID" -b
+          retry xcrun simctl install "$UDID" build-sim/Moment.app
+          xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
+          xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
+          retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home.png
+          # Duo 双屏 screenshot 须 --display=1（主屏），否则 exit 22
+          # "Cannot choose between 2 displays"；单屏设备退无参形。
+          shot() { xcrun simctl io "$UDID" screenshot --display=1 "$1" || xcrun simctl io "$UDID" screenshot "$1"; }
+          retry shot sim-home.png
           # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
           xcrun simctl terminate "$UDID" com.canopies.moment || true
-          xcrun simctl launch "$UDID" com.canopies.moment
+          retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home-2.png
-          ls -lh sim-home.png sim-home-2.png
+          retry shot sim-home-2.png
+          # 三替身场景（sim 专属 harness，-momentScene 驱动）
+          xcrun simctl terminate "$UDID" com.canopies.moment || true
+          retry xcrun simctl launch "$UDID" com.canopies.moment -momentScene substitutes
+          sleep 16
+          retry shot sim-substitutes.png
+          ls -lh sim-home.png sim-home-2.png sim-substitutes.png
           xcrun simctl shutdown "$UDID" || true
 
       - name: 上传产物（app+截图+日志）
@@ -114,9 +151,10 @@ jobs:
             build-sim/Moment.app
             sim-home.png
             sim-home-2.png
+            sim-substitutes.png
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
-            sim-launch.txt
+            sim-versions.txt
           if-no-files-found: warn
           retention-days: 14
