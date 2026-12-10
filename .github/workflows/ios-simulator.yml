@@ -113,9 +113,9 @@ jobs:
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
-            scenes="empty-code empty-code-edit"
+            scenes="code-chain-insert code-chain-input code-chain-preview code-chain-reedit"
             if [ "$label" = "iphone" ]; then
-              scenes="empty-code empty-code-edit"
+              scenes="code-chain-insert code-chain-input code-chain-preview code-chain-reedit"
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
@@ -144,10 +144,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: 截图回仓 sim-shots-emptycode 分支（量测取图）
+      - name: 截图回仓 sim-shots-codechain 分支（量测取图）
         if: always()
         run: |
           mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-emptycode
-          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "empty-code shots ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-emptycode
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-codechain
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "code-chain shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-codechain
