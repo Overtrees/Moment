@@ -44,3 +44,11 @@
   若仍无，查 Diag `GLASS` 行与系统「降低透明度/透明度滑杆」设置。
 - 内容卡面是否也上系统玻璃（破 Web parity 16% 定案）待用户裁定，本线未动。
 - 卡块冻结未碰。
+
+## 二报根治（2026-12-10 真机 1.0.2 仍无 glass）
+- 定因：系统玻璃挂在 background 的 Color.clear 层且外层 clipShape 裁切，
+  镜面边/折射/阴影被裁，平色底上读作白丸；内容卡面仍 parity 合成栈。
+- 修复：GlassCard 26+ 直挂 content.glassEffect（控件 interactive/内容
+  regular）不裁切；usesSystemGlass 全脸 26+（破 parity，用户两报即裁定）；
+  GlassCompositeFace 同口径。Diag GLASS 行不变（branch/reduceTransparency）。
+- 锁 GL80-1/5 改判直挂形+负对照旧 control 门清零。

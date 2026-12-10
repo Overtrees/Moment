@@ -631,37 +631,33 @@ extension View {
     }
 }
 
-/// 玻璃面单点（三档共用）：Material 采样层 + 罩层
-/// + 0.5 边 + 圆角裁切，全 App 玻璃面只许经此
-/// （glassCard/glassControl/OverlayCard 三入口同
-/// 栈，GL80 锁）。
-/// 合成口径（fix_glass_blur_census 定因 + 用户
-/// 2026-11-28 透出两轮改判）：Web 玻璃 = 纯背
-/// 板模糊（blur+saturate、无面纱）之上叠罩层，
-/// 合成透出 = 1 − 罩层。原生 Material 自带面
-/// 纱（ultraThin 浅档等效不透明度 m 约 0.6、暗
-/// 档约 0.65，平台实现值、非规范值），合成透
-/// 出 = (1−m)(1−t)：罩层照抄 Web 数时透出
-/// ≤3%、真机读作实色（首轮定因，用户实报
-/// 「跟没有一样」）；按 parity 目标反推罩层
-/// （t = 1 − 透出/(1−m)，T 玻璃三令牌）曾得
-/// 合成透出 26/10/16。初改判目标 50/40/45 时
-/// 三档 t 反推均为负——面纱自身即透出上限
-/// （1−m = 40% / 35%）、罩层钳 0、三档合成
-/// 透出同为上限值。再改判废止分档：三档统一
-/// 目标透出 16%，t 浅 0.60 / 暗 ≈0.543（三
-/// 档同式同值），合成透出 16% 在上限内、构
-/// 造可达（逐档账见 T 玻璃三令牌注释与报告
-/// 再改判节）；越上限的候选构造（分数强度模
-/// 糊 / 材质层稀释）仅在目标透出超过上限时才
-/// 需要、本批不需要。终判 = 装机像素格（深色
-/// 图压钮、钮面应明显透出图色，见自检矩阵玻
-/// 璃格）；若装机实测透出偏离 16%（即真机 m
-/// 与标称不符），按实测 m 重算 t（三档同式）。
+/// 玻璃面单点：26+ 系统玻璃直挂内容（控件 interactive/内容 regular，
+/// 用户两报无 glass 破 parity 定案）；旧系统 Material+罩层合成透出 16%
+/// （补偿式 t=1-0.16/(1-m)，GL80 锁，详见 fix_glass_blur_census 报告）。
 struct GlassCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
     var control: Bool = false
     func body(content: Content) -> some View {
+        // 26+ 系统玻璃直挂内容（fix_ios_glass2）：
+        // 旧 background Color.clear 层 + clipShape
+        // 裁掉镜面边/折射，真机读作白丸；直挂且
+        // 不裁切，系统自带高光/阴影才显形。内容
+        // 面同上系统玻璃（用户两报无 glass，破
+        // parity 定案、控件 interactive/内容 regular）。
+        if #available(iOS 26.0, *),
+           GlassFace.usesSystemGlass(control: control) {
+            if control {
+                content.glassEffect(
+                    .regular.interactive(),
+                    in: RoundedRectangle(
+                        cornerRadius: radius))
+            } else {
+                content.glassEffect(
+                    .regular,
+                    in: RoundedRectangle(
+                        cornerRadius: radius))
+            }
+        } else {
         content
             .background {
                 // 合成式本体在 GlassCompositeFace
@@ -682,6 +678,7 @@ struct GlassCard: ViewModifier {
                         .strokeBorder(T.glassBorder, lineWidth: 0.5) }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
+        }
     }
 }
 
@@ -691,7 +688,7 @@ struct GlassCard: ViewModifier {
 /// Diag 记分支与降低透明度守卫。
 enum GlassFace {
     static func usesSystemGlass(control: Bool) -> Bool {
-        if control, #available(iOS 26.0, *) { return true }
+        if #available(iOS 26.0, *) { return true }
         return false
     }
     static func logDecision() {
@@ -723,8 +720,10 @@ struct GlassCompositeFace<S: Shape>: View {
         if #available(iOS 26.0, *), GlassFace.usesSystemGlass(control: control) {
             // interactive 镜面高光+按压形变（静置
             // .regular 在平色底只读作磨砂白丸）。
-            Color.clear
-                .glassEffect(.regular.interactive(), in: shape)
+            shape.fill(Color.clear)
+                .glassEffect(control
+                    ? .regular.interactive() : .regular,
+                    in: shape)
         } else {
             shape.fill(.ultraThinMaterial)
                 .overlay {
