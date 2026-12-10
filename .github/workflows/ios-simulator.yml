@@ -104,50 +104,35 @@ jobs:
               print(f"{label}\t{name}\t{udid}")
           PYEOF
           cat sim-targets.txt
-          brew install artemnovichkov/tap/hinge 2>&1 | tail -3 || echo "hinge install failed"
-          hinge --help 2>&1 | head -30 || true
-          xcrun devicectl device orientation --help 2>&1 | head -30 || true
-          shot() { # udid file display
-            if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
-            else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
-            sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"
-          }
-          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home || true; sleep 11; }
+          shot() { bounded 60 xcrun simctl io "$1" screenshot "$2" || true; }
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus timeout"; continue; }
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
-            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
-            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
-            relaunch "$udid"
-            if [ "$label" = "duo" ]; then
-              hinge -d "$udid" open || echo "hinge open failed"; sleep 8
-              hinge -d "$udid" posture || true
-              shot "$udid" "sim-duo-home-unfolded-default-d3.png" 3
-              hinge -d "$udid" orient landscape-left || echo "orient LL failed"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-duo-home-unfolded-orientLL-d3.png" 3
-              hinge -d "$udid" orient portrait || echo "orient portrait failed"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-duo-home-unfolded-orientPortrait-d3.png" 3
-              hinge -d "$udid" rotate left || echo "rotate left failed"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-duo-home-unfolded-rotateLeft-d3.png" 3
-              hinge -d "$udid" close || true; sleep 3
-            else
-              shot "$udid" "sim-${label}-home-portrait.png"
-              hinge -d "$udid" orient landscape-left || echo "hinge orient failed $label"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-orientLL.png"
-              hinge -d "$udid" rotate left || echo "hinge rotate failed $label"; sleep 5
-              hinge -d "$udid" posture || true; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-rotateLeft.png"
-              xcrun devicectl device orientation set --device "$udid" landscapeLeft 2>&1 | head -5 || true
-              xcrun devicectl device orientation set -d "$udid" landscape-left 2>&1 | head -5 || true
-              sleep 5; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-devicectl.png"
-            fi
+            echo "-- listapps shortcuts/siri/moment --"
+            bounded 60 xcrun simctl listapps "$udid" > sim-apps.txt 2>&1 || echo "listapps rc=$?"
+            grep -iE "shortcut|siri|assistant|canopies" sim-apps.txt || echo "NO MATCH in listapps"
+            echo "-- metadata actions --"
+            find build-sim/Moment.app -name "extract.actionsdata" -exec ls -lh {} \;
+            strings build-sim/Moment.app/Metadata.appintents/extract.actionsdata 2>/dev/null | grep -E "Create Note|Open Note|Summarize Note|CreateNoteIntent|OpenNoteIntent|SummarizeNoteIntent" | sort -u || echo "NO ACTIONS STRINGS"
+            bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene home || true
+            sleep 11; shot "$udid" sim-moment-home.png
+            echo "-- launch Shortcuts com.apple.shortcuts --"
+            bounded 60 xcrun simctl launch "$udid" com.apple.shortcuts; echo "launch shortcuts rc=$?"
+            sleep 8; shot "$udid" sim-shortcuts-home.png
+            bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -iE "shortcut|siri|assistant" || echo "NO shortcut/siri process"
+            echo "-- openurl shortcuts://create-shortcut --"
+            bounded 60 xcrun simctl openurl "$udid" "shortcuts://create-shortcut"; echo "openurl create rc=$?"
+            sleep 8; shot "$udid" sim-shortcuts-create.png
+            echo "-- openurl run-shortcut Create Note --"
+            bounded 60 xcrun simctl openurl "$udid" "shortcuts://run-shortcut?name=Create%20Note"; echo "openurl run rc=$?"
+            sleep 8; shot "$udid" sim-shortcuts-run-create.png
+            for bid in com.apple.Siri com.apple.siri com.apple.assistant com.apple.SiriViewService; do
+              echo "-- launch $bid --"
+              bounded 30 xcrun simctl launch "$udid" "$bid"; echo "launch $bid rc=$?"
+              sleep 4; shot "$udid" "sim-launch-$(echo $bid | tr . -).png"
+            done
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
           ls -lh sim-*.png || true
@@ -172,7 +157,7 @@ jobs:
       - name: 截图回仓 sim-shots 分支（量测取图）
         if: always()
         run: |
-          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log sim-apps.txt /tmp/shots/ 2>/dev/null || true
           cd /tmp/shots && git init -q && git checkout -q -b sim-shots
-          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "grid forms shots ${{ github.sha }}" || exit 0
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "siri shortcuts probe shots ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
