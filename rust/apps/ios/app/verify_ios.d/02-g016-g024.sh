@@ -950,6 +950,16 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
 else
   bad "SPB-1 子页大屏令牌漂移"
 fi
+# SPB-2 回收页空态入双列网格（fix_recycle_empty_grid）：空分支须先判 recycleColumns
+# 再走网格（管理卡+空卡并排），列定义/空卡单点共用；负对照=空态全宽旧形态
+# （entries.isEmpty 直出 Text) 零残留。
+if census @f MomentRecycleBin.swift 'recycleGridColumns' =3 'emptyCard' =3 \
+   'columns: recycleGridColumns' =2 \
+   'Text(Lang.t("recycle.empty"))' =1; then
+  ok "SPB-2 回收空态双列网格（列/空卡单点，空分支先判列数）"
+else
+  bad "SPB-2 回收空态未入双列网格"
+fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
 if census @e WV "$WV" 'invalidateAfterKeyChange()' =2 'weatherCacheV1' =0; then
