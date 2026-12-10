@@ -116,7 +116,7 @@ jobs:
             bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene home || true
             sleep 11; shot "$udid" sim-moment-home.png
             echo "-- launch SiriApp --"
-            bounded 30 xcrun simctl launch "$udid" com.apple.SiriApp; echo "launch SiriApp rc=$?"
+            bounded 30 xcrun simctl launch "$udid" com.apple.SiriApp || true; echo "launch SiriApp rc=$?"
             sleep 6; shot "$udid" sim-siriapp.png
             bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -iE "siri|assistant" || true
             echo "-- Shortcuts + idb tap Continue --"
