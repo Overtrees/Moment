@@ -48,7 +48,7 @@ pub use migrate::{
 };
 pub use inline_atom::{
     atom_callout_variant, atom_to_md, is_inline_atom, is_inline_atom_type,
-    make_callout_atom, make_quote_atom, md_line_to_children,
+    make_callout_atom, make_code_atom, make_quote_atom, md_line_to_children,
     normalize_callout_variant, paragraph_summary_source,
     paragraph_tag_source, scan_atom_md_at, validate_inline_atoms,
     CALLOUT_VARIANTS, INLINE_ATOM_TYPES,

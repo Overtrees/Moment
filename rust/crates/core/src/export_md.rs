@@ -523,14 +523,20 @@ fn block_inline_md(node: &Value) -> String {
 /// 文本段带 `_link` 私有键（iOS runs 形）同按
 /// 链接包裹。
 fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
-    // 行内原子（quote/callout 嵌段落 children）：出 MD
-    // 扩展语法保真（core::inline_atom 单源），不再压平
-    // 为纯文本。块级 quote/callout 不经此臂（block_md
-    // 分发在先）；heading/todo/列表项内原子同此形。
+    // 行内原子（quote/callout/codeBlock 嵌段落
+    // children）：出 MD 扩展语法保真（core::inline_atom
+    // 单源），不再压平为纯文本。块级 quote/callout/
+    // codeBlock 不经此臂（block_md 分发在先，代码仍
+    // 围栏）；heading/todo/列表项内原子同此形。代码
+    // 内文是字面量，取纯文本不折标记（** 逐字保真）。
     if node.get("type").is_some()
         && crate::inline_atom::is_inline_atom_type(block_type(node))
     {
-        let inner = block_inline_md(node);
+        let inner = if block_type(node) == "codeBlock" {
+            plain_text(node)
+        } else {
+            block_inline_md(node)
+        };
         let variant = top_str(node, "calloutType")
             .or_else(|| attr_str(node, "calloutType"));
         out.push_str(&crate::inline_atom::atom_to_md(

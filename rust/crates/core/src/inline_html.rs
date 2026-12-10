@@ -205,6 +205,20 @@ fn write_node(node: &Node, out: &mut String) {
     // 行内 HTML；未知 typed 节点仍走下方压平显字。
     if crate::inline_atom::is_inline_atom(node) {
         let ty = node.block_type().unwrap_or("quote");
+        if ty == "codeBlock" {
+            // 短代码原子：内文是字面量，包 <code> 转义
+            // 直出，不递归标记（**/<tag> 逐字保真）。
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-code\" \
+                 data-moment-atom=\"codeBlock\"><code>",
+            );
+            out.push_str(
+                &crate::escape::escape_text(&node.plain_text())
+                    .replace('\n', "<br>"),
+            );
+            out.push_str("</code></span>");
+            return;
+        }
         if ty == "callout" {
             let variant =
                 crate::inline_atom::atom_callout_variant(node);

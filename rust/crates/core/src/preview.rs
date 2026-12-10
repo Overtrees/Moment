@@ -86,7 +86,8 @@ pub fn strip_markdown(text: &str, fence_label: &str) -> String {
 }
 
 /// 行内原子扩展语法展开：`[[moment-quote:内文]]` /
-/// `[[moment-callout:变体:内文]]` → 内文 MD 原文（续
+/// `[[moment-callout:变体:内文]]` /
+/// `[[moment-code:代码]]` → 内文原文（续
 /// 走全链剥标记）。扫描单源 = inline_atom::
 /// scan_atom_md_at（转义/闭合口径与导入一致）；不
 /// 成立的形（未闭合/普通 wiki）原样透传、由后续
