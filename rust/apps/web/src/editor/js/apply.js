@@ -359,7 +359,7 @@
     };
     attempt();
   };
-  // 行内原子面装饰（引用+callout 一期）：core 编辑对只
+  // 行内原子面装饰（引用+callout+二期短代码）：core 编辑对只
   // 出 span.mn-atom + data-mn-atom 原节点 JSON（形状单
   // 源在 core），面类名由本桥按 type/calloutType 派生
   // ——与只读面 blocks::atom_face_class 同名同口径，
@@ -372,6 +372,7 @@
       try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (e) { mnErr('atom-decorate', e); }
       if (!node) { sp.dataset.mnAtomFace = 'base'; return; }
       if (node.type === 'quote') sp.classList.add('mn-atom-quote');
+      else if (node.type === 'codeBlock') sp.classList.add('mn-atom-code');
       else if (node.type === 'callout') {
         const v = ['note', 'warning', 'tip', 'important', 'caution']
           .includes(node.calloutType) ? node.calloutType : 'note';
@@ -410,7 +411,7 @@
     if (!host) return;
     let node = null;
     try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (err) { mnErr('atom-edit-parse', err); }
-    if (!node || (node.type !== 'quote' && node.type !== 'callout')) return;
+    if (!node || (node.type !== 'quote' && node.type !== 'callout' && node.type !== 'codeBlock')) return;
     e.preventDefault();
     closeAtomEditor();
     if (!node.id) {
@@ -420,7 +421,11 @@
     const ta = document.createElement('textarea');
     ta.className = 'mn-atom-editor';
     ta.value = sp.textContent;
-    ta.rows = Math.min(6, Math.max(1, ta.value.split('\n').length));
+    // 短代码单行：浮层恒一行 + 等宽字，Enter（含 Shift）
+    // 恒提交不换行；粘入换行由 Rust atomEdit 单点折空格。
+    const isCode = node.type === 'codeBlock';
+    ta.rows = isCode ? 1 : Math.min(6, Math.max(1, ta.value.split('\n').length));
+    if (isCode) ta.style.fontFamily = 'var(--font-family-mono)';
     const rect = sp.getBoundingClientRect();
     ta.style.left = Math.max(8, rect.left) + 'px';
     ta.style.top = (rect.bottom + 6) + 'px';
@@ -445,7 +450,7 @@
     };
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
-      if (ke.key === 'Enter' && !ke.shiftKey && !ke.isComposing) {
+      if (ke.key === 'Enter' && (!ke.shiftKey || isCode) && !ke.isComposing) {
         ke.preventDefault();
         commit(true);
       } else if (ke.key === 'Escape') {

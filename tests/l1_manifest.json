@@ -123,6 +123,7 @@
    "probe_md_style_fusion",
    "probe_web_bigscreen_chrome",
    "probe_inline_atom_web",
+   "probe_inline_code_atom_web",
    "probe_subpages_bigscreen",
    "probe_seed_web_parity",
    "probe_table_enter_chip",
@@ -1473,6 +1474,16 @@
   {
    "name": "probe_substitute",
    "file": "tests/probe_substitute.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_inline_code_atom_web",
+   "file": "tests/probe_inline_code_atom_web.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

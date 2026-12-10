@@ -942,11 +942,15 @@ pub enum InlineSeg {
         ref_id: String,
         number: usize,
     },
-    /// 行内原子（引用/callout 一期，core::inline_atom）：
-    /// MD 扩展语法 `[[moment-quote:…]]` /
-    /// `[[moment-callout:<variant>:…]]` 的解析形。kind
-    /// 为 "quote"/"callout"，callout_type 仅 callout
-    /// 在位（已白名单归一），children 为内文行内段。
+    /// 行内原子（一期引用/callout、二期短代码，
+    /// core::inline_atom）：MD 扩展语法
+    /// `[[moment-quote:…]]` /
+    /// `[[moment-callout:<variant>:…]]` /
+    /// `[[moment-code:…]]` 的解析形。kind 为
+    /// "quote"/"callout"/"codeBlock"，callout_type 仅
+    /// callout 在位（已白名单归一），children 为内文
+    /// 行内段；codeBlock 内文是字面量，children 恒
+    /// 单个 Text 段（不作 MD 解析）。
     /// 序列化形 `{"Atom":{kind,callout_type,children}}`
     /// （serde 外部标签同族），双端预览据此出原子面。
     Atom {
@@ -1938,23 +1942,30 @@ fn parse_inline_chars_raw(
         }
         if c == '[' {
             // 行内原子扩展语法 [[moment-quote:…]] /
-            // [[moment-callout:variant:…]]（先于 wiki：
-            // 前缀 moment- 为保留族，见 inline_atom）。
-            // 内文递归行内解析（标记/链接/公式同面）；
-            // 内文再现原子形会成嵌套段——模型校验报账
-            // （原子不嵌原子），读面不拒、不吞字。
+            // [[moment-callout:variant:…]] /
+            // [[moment-code:…]]（先于 wiki：前缀
+            // moment- 为保留族，见 inline_atom）。
+            // quote/callout 内文递归行内解析（标记/
+            // 链接/公式同面）；code 内文是字面量、恒
+            // 单个 Text 段。内文再现原子形会成嵌套
+            // 段——模型校验报账（原子不嵌原子），读
+            // 面不拒、不吞字。
             if i + 1 < n && chars[i + 1] == '[' {
                 if let Some((kind, variant, inner, end)) =
                     crate::inline_atom::scan_atom_md_at(chars, i)
                 {
                     flush(&mut buf, &mut out);
-                    let inner_chars: Vec<char> =
-                        inner.chars().collect();
-                    let children = parse_inline_chars(
-                        &inner_chars,
-                        base + i,
-                        ctx,
-                    );
+                    let children = if kind == "codeBlock" {
+                        vec![InlineSeg::Text(inner)]
+                    } else {
+                        let inner_chars: Vec<char> =
+                            inner.chars().collect();
+                        parse_inline_chars(
+                            &inner_chars,
+                            base + i,
+                            ctx,
+                        )
+                    };
                     out.push(InlineSeg::Atom {
                         kind: kind.to_string(),
                         callout_type: variant.map(str::to_string),
