@@ -7470,6 +7470,11 @@ need("MD41-7 face-frame-converge",
      and "sizeLayoutSig" in view
      and "sizeLayoutSig" in coord
      and "NSIntersectionRange" in layout)
+row = rd("MomentEditorRunRow.swift")
+need("MD41-8 charge-face-rect",
+     "RunStyle.editFace(b) != nil" in row
+     and "target.width - width - leading" in row
+     and "DragLift.frameInsets(" not in row.split("func chargeInsets")[1].split("func ")[0])
 if problems:
     print("MD41 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7477,7 +7482,7 @@ print("MD41 OK")
 PYEOF
 )
 if [ "$MD41OUT" = "MD41 OK" ]; then
-  ok "MD41-1..7 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
+  ok "MD41-1..8 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
 else
   bad "MD41 编辑面机制漂移：$MD41OUT"
 fi
