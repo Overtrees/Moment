@@ -2284,12 +2284,14 @@ fn convert_list_whole(
     Some(count)
 }
 
-/// 行内原子一期（引用+callout，用户 2026-12-09 批准，
-/// Web 止损门补跑过门 11/11）：段内已有他文时斜杠引用/
-/// callout 不再整段转 MD 源码，而在令牌位插入行内原子
+/// 行内原子（引用+callout 一期 2026-12-09 批准、二期
+/// 短代码 codeBlock 2026-12-10 core 7d610d66）：段内
+/// 已有他文时斜杠引用/callout/代码不再整段转 MD 源码，
+/// 而在令牌位插入行内原子
 /// 子节点与文本同行混排。节点形状沿用既有不透明原子
-/// （type=quote/callout、id、children=[文本]、callout
-/// 带 calloutType=note），零新字段；旧端 ≥0.9.133-fix
+/// （type=quote/callout/codeBlock、id、children=[文本]、
+/// callout 带 calloutType=note、codeBlock 无语言字段且
+/// 内文恒单行字面），零新字段；旧端 ≥0.9.133-fix
 /// （iOS）/第五合流生产戳起（Web）以不透明占位保真，
 /// 更旧版本编辑含原子段仍损毁（覆盖前提，见
 /// docs/reports/inline_atom_web_20261209.md）。空段/
@@ -2297,7 +2299,8 @@ fn convert_list_whole(
 /// 引用仍块级、短引混排走原子（评估方案 §6 分期）。
 /// 返回（新 children, 原子后光标 UTF-16 偏移）；令牌位
 /// 落在既有原子内部时 split_inlines_at 把该原子整归尾
-/// 侧，新原子插其前、不拆原子。代码/标题/表格不做。
+/// 侧，新原子插其前、不拆原子。标题/表格不做；多行
+/// 代码维持块级（空段 /codeBlock 走围栏双态）。
 pub(super) fn insert_inline_atom(
     inlines: &[Node],
     act: &str,
@@ -2305,7 +2308,7 @@ pub(super) fn insert_inline_atom(
     seed: &str,
     id: String,
 ) -> Option<(Vec<Node>, usize)> {
-    if !matches!(act, "quote" | "callout") {
+    if !matches!(act, "quote" | "callout" | "codeBlock") {
         return None;
     }
     let plain: String = inlines.iter().map(|n| n.plain_text()).collect();
@@ -2402,22 +2405,24 @@ pub(super) fn op_convert(
         return None;
     }
 
-    // 行内原子分流（一期引用+callout）：宿主为普通段落
+    // 行内原子分流（引用+callout+二期短代码）：宿主为普通段落
     // 或列表项且段内已有他文 → 令牌位插入原子混排，
     // 不进 MD 双态、不改宿主类型。活 DOM 非受控，按
     // dom_set 回写涂装 HTML（含原子占位面）并落光标于
     // 原子后；回收走既有 editor_html_to_inlines 不透明
     // 原子还原，保存往返保真（任务 32 机制）。
-    if matches!(act, "quote" | "callout") {
+    if matches!(act, "quote" | "callout" | "codeBlock") {
         let host_ok = match loc {
             Loc::Top(i) => d[i].block_type() == Some("paragraph"),
             Loc::Item(..) => true,
         };
         if host_ok {
-            let seed = if act == "callout" {
-                crate::i18n::t("editor.callout_seed")
-            } else {
-                crate::i18n::t("editor.quote_seed")
+            // 短代码种子与块级围栏种子同字面 code（单行、
+            // 无语言字段，core make_code_atom 同形）。
+            let seed = match act {
+                "callout" => crate::i18n::t("editor.callout_seed"),
+                "codeBlock" => "code".to_string(),
+                _ => crate::i18n::t("editor.quote_seed"),
             };
             if let Some((children, caret)) =
                 insert_inline_atom(&inlines, act, tok_pos, &seed, gen_id())
@@ -3798,7 +3803,7 @@ mod merge_forward_tests {
         assert_eq!(src, "1. 列表项");
     }
 
-    /// 行内原子一期插入（引用+callout）：段内他文在场
+    /// 行内原子插入（引用+callout+二期短代码）：段内他文在场
     /// 时令牌位落原子混排、形状沿用不透明原子（type/
     /// id/children/calloutType）、光标落原子后；负对照
     /// 空段/MD 源码段/非一期 act 全回 None 走既有路，
@@ -3820,13 +3825,23 @@ mod merge_forward_tests {
             insert_inline_atom(&kids, "callout", 4, "提示内容", "a2".into()).unwrap();
         assert_eq!(out[1].node_type.as_deref(), Some("callout"));
         assert_eq!(out[1].callout_type.as_deref(), Some("note"));
-        // 负对照：空段（块级双态）、MD 源码段（换骨架）、
-        // 代码/标题（一期不做）恒 None。
+        // 二期短代码：同位落 codeBlock 原子、无 calloutType
+        // （无语言字段）、单行字面 seed、光标落原子后。
+        let (out, caret) =
+            insert_inline_atom(&kids, "codeBlock", 2, "code", "k1".into()).unwrap();
+        assert_eq!(out[1].node_type.as_deref(), Some("codeBlock"));
+        assert_eq!(out[1].id.as_deref(), Some("k1"));
+        assert_eq!(out[1].plain_text(), "code");
+        assert_eq!(out[1].callout_type, None);
+        assert_eq!(caret, 2 + 4);
+        // 负对照：空段（块级双态，含空段代码走围栏）、MD
+        // 源码段（换骨架）、标题/表格（不做）恒 None。
         assert!(insert_inline_atom(&[text_node("")], "quote", 0, "x", "a".into()).is_none());
+        assert!(insert_inline_atom(&[text_node("")], "codeBlock", 0, "code", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("  ")], "callout", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("> 旧引用")], "callout", 0, "x", "a".into()).is_none());
-        assert!(insert_inline_atom(&kids, "codeBlock", 2, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&kids, "heading1", 2, "x", "a".into()).is_none());
+        assert!(insert_inline_atom(&kids, "table", 2, "x", "a".into()).is_none());
         // 既有原子在场：令牌位落其内部 → 新原子插其前、
         // 旧原子整保不拆（混排段不再被 MD 分类门拦）。
         let mixed = vec![

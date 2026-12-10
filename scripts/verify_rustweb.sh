@@ -202,7 +202,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4648524
+WASM_BUDGET=4686583
+# 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
+# 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
+# 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
+# 插入/子编辑/面装饰入链），预算实测+3,000，合流后
+# 按合流构建实测再续更。
 # 2026-12-10 十三支合流 CI 实测 4,645,524 B（tab-lock/
 # wide-seed/list-preview/tz/quote-mark 等功能增量），
 # 预算实测+3,000。
@@ -5748,16 +5753,17 @@ for path, needles in checks:
     for n in needles:
         if n not in src:
             fail.append(f"{path} 缺 {n}")
-# 负对照：代码/标题/表格一期不做——插入纯函数 act 集
-# 恒只 quote/callout（扩集须同批改判本节注血统）。
+# 负对照血统：原锁 act 集恒 quote/callout（一期代码不
+# 做）；二期短代码 2026-12-10 扩集 codeBlock 同批改判
+# （§100 锁二期面），标题/表格仍不入由行为测锁。
 ops = rd("rust/apps/web/src/editor/ops.rs")
-if 'matches!(act, "quote" | "callout")' not in ops:
-    fail.append("ops.rs 原子 act 集漂移（应恒 quote|callout）")
+if 'matches!(act, "quote" | "callout" | "codeBlock")' not in ops:
+    fail.append("ops.rs 原子 act 集漂移（应恒 quote|callout|codeBlock）")
 if not (root / "tests/probe_inline_atom_web.mjs").exists():
     fail.append("探针 tests/probe_inline_atom_web.mjs 缺失")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §97 行内原子一期 core+Web：段中插入混排+面令牌+桥装饰/点选/子编辑+光标钳+MD分类门+导出面+探针在位、act 集恒 quote/callout")
+print("✓ §97 行内原子 core+Web：段中插入混排+面令牌+桥装饰/点选/子编辑+光标钳+MD分类门+导出面+探针在位、act 集恒 quote/callout/codeBlock（二期改判）")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "§97 种子 Web 同构（fix_seed_web_parity）"
@@ -5942,6 +5948,48 @@ if fail:
     print("§99 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §99 引用回车：非空引用插入段落落焦、续引用口径退役、探针在位")
 PYEOF99
+[ $? -ne 0 ] && FAIL=1
+
+echo "§100 行内原子二期短代码 Web（feat/inline-code-atom-web，core 7d610d66）"
+python3 - <<'PYEOF100'
+import pathlib, sys
+root = pathlib.Path(".")
+def rd(p): return (root / p).read_text(encoding="utf-8")
+fail = []
+checks = [
+    ("rust/apps/web/src/blocks.rs",
+     ("mn-atom mn-atom-code", "mn-atom-inline mn-atom-code",
+      'match kind.as_str()')),
+    ("rust/apps/web/src/editor/ops.rs",
+     ('"quote" | "callout" | "codeBlock"',)),
+    ("rust/apps/web/src/editor/dispatch.rs",
+     ("inline code atom edit newline folded",)),
+    ("rust/apps/web/src/editor/js/apply.js",
+     ("mn-atom-code", "isCode")),
+    ("rust/apps/web/styles/editor.css",
+     (".mn-atom-code", "var(--md-face-code-bg)")),
+    ("rust/apps/web/src/editor/export.rs",
+     ("mn-atom-code",)),
+    ("rust/crates/core/tests/inline_code_atom_gate_probe.rs",
+     ("moment-code",)),
+]
+for path, needles in checks:
+    src = rd(path)
+    for n in needles:
+        if n not in src:
+            fail.append(f"{path} 缺 {n}")
+# 负对照：预览分发不得回退 callout_type 有无猜型
+blocks = rd("rust/apps/web/src/blocks.rs")
+if "let cls = match callout_type" in blocks:
+    fail.append("blocks.rs 预览仍按 callout_type 猜型（code 误落 quote）")
+if not (root / "tests/probe_inline_code_atom_web.mjs").exists():
+    fail.append("探针 tests/probe_inline_code_atom_web.mjs 缺失")
+if "probe_inline_code_atom_web" not in rd("tests/l1_manifest.json"):
+    fail.append("l1_manifest 未登记 probe_inline_code_atom_web")
+if fail:
+    print("§100 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §100 二期短代码 Web：atom_face_class mn-atom-code+预览 kind 分发+段中 /codeBlock 插入/子编辑单行折行+导出面+探针入册、callout_type 猜型零残留")
+PYEOF100
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

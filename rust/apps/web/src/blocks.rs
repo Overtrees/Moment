@@ -324,11 +324,14 @@ pub fn Inlines(nodes: Vec<Node>) -> Element {
 /// 行内原子面类名（只读面与编辑面 JS 装饰共用口径）：
 /// quote → mn-atom mn-atom-quote；callout → mn-atom
 /// mn-atom-callout mn-atom-callout-{variant}（变体白
-/// 名单外回落 note，与块级 callout 同口径）；其余
-/// typed 原子恒 mn-atom 基面。
+/// 名单外回落 note，与块级 callout 同口径）；二期
+/// 短代码 codeBlock → mn-atom mn-atom-code（无语言
+/// 字段，与 core HTML 保真面同名）；其余 typed 原子
+/// 恒 mn-atom 基面。
 pub fn atom_face_class(node: &Node) -> String {
     match node.node_type.as_deref() {
         Some("quote") => "mn-atom mn-atom-quote".to_string(),
+        Some("codeBlock") => "mn-atom mn-atom-code".to_string(),
         Some("callout") => {
             let v = match node.callout_type.as_deref() {
                 Some(v @ ("note" | "warning" | "tip" | "important" | "caution")) => v,
@@ -1741,16 +1744,29 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 InlineSeg::Math { tex, display, .. } => rsx! {
                     MathSpan { key: "m{i}", tex: tex.clone(), display: *display }
                 },
-                // 行内原子预览面（core InlineSeg::Atom）：类名
-                // 与 HTML 导出保真面同源（mn-atom-inline…），
-                // 呈现细化/子编辑归 Web 原子路，本臂只保
-                // 内容在位与编译完整。
+                // 行内原子预览面（core InlineSeg::Atom）：按
+                // kind 分发（quote/callout/codeBlock），不以
+                // callout_type 有无猜型——二期短代码
+                // callout_type=None，旧口径会误落 quote 面。
+                // 类名与 HTML 导出保真面同源（mn-atom-
+                // inline…）；未知 kind 恒基面不隐字。
                 InlineSeg::Atom { kind, callout_type, children } => {
-                    let cls = match callout_type {
-                        Some(v) => format!(
-                            "mn-atom-inline mn-atom-callout mn-atom-callout-{v}"
-                        ),
-                        None => "mn-atom-inline mn-atom-quote".to_string(),
+                    let cls = match kind.as_str() {
+                        "callout" => {
+                            let v = match callout_type.as_deref() {
+                                Some(v @ ("note" | "warning" | "tip"
+                                    | "important" | "caution")) => v,
+                                _ => "note",
+                            };
+                            format!(
+                                "mn-atom-inline mn-atom-callout mn-atom-callout-{v}"
+                            )
+                        }
+                        "codeBlock" => {
+                            "mn-atom-inline mn-atom-code".to_string()
+                        }
+                        "quote" => "mn-atom-inline mn-atom-quote".to_string(),
+                        _ => "mn-atom-inline".to_string(),
                     };
                     let kind = kind.clone();
                     rsx! {

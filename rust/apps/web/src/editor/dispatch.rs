@@ -661,9 +661,30 @@ pub(super) fn handle_bridge_msg(
                 let mut out: Vec<Node> = Vec::new();
                 for k in &kids {
                     let is_target = k.id.as_deref() == Some(atom_id)
-                        && matches!(k.node_type.as_deref(), Some("quote" | "callout"));
+                        && matches!(
+                            k.node_type.as_deref(),
+                            Some("quote" | "callout" | "codeBlock")
+                        );
                     if is_target {
                         applied = true;
+                        // 二期短代码单行不变式（core validate
+                        // 同口径）：子编辑粘入换行在此单点
+                        // 折空格，不产多行原子（多行维持块级）。
+                        let text_owned;
+                        let text = if k.node_type.as_deref() == Some("codeBlock")
+                            && (text.contains('\n') || text.contains('\r'))
+                        {
+                            text_owned = text
+                                .replace("\r\n", " ")
+                                .replace(['\n', '\r'], " ");
+                            diag::log(
+                                "EDIT",
+                                "inline code atom edit newline folded to space",
+                            );
+                            &text_owned
+                        } else {
+                            text
+                        };
                         if !text.is_empty() {
                             let mut a = k.clone();
                             a.children = Some(vec![text_node(text)]);
