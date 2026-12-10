@@ -1,0 +1,122 @@
+name: ios-simulator
+
+# iOS 模拟器构建+启动截图（优先级2机位，2026-12-10 Revyl 免费额度耗尽后建）。
+# 复用 scripts/revyl-sim-build.sh 同一构建面（arm64-sim、同源码集/Info.plist/
+# 资源/AppIntents 元数据断言），差异仅执行机：macos-26 runner + Xcode 27.2
+# （镜像无 27.2 时退最高 27.x/26.x 并在日志点名，Duo 全幅需 27.2 SDK）。
+# 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
+# 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: '模拟器设备名子串（空=首个可用 iPhone）'
+        required: false
+        default: ''
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+    paths:
+      - 'rust/apps/ios/**'
+      - 'rust/crates/**'
+      - 'scripts/revyl-sim-build.sh'
+      - '.github/workflows/ios-simulator.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sim-build-launch:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择 Xcode（优先 27.2）
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app || true
+          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -z "$XC" ]; then
+            XC="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+            echo "::warning::镜像无 Xcode 27.2，退用 ${XC:-默认}（Duo 全幅/27.2 SDK 面未覆盖）"
+          fi
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-path
+          xcrun simctl list runtimes | tee sim-runtimes.txt
+
+      - name: 缓存 cargo（FFI 增量）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target/aarch64-apple-ios-sim
+          key: ios-sim-cargo-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: ios-sim-cargo-
+
+      - name: 构建 arm64-sim Moment.app
+        run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
+
+      - name: 模拟器启动+截图
+        env:
+          DEVICE_SUBSTR: ${{ inputs.device }}
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available | tee sim-devices.txt
+          UDID="$(python3 - <<'PY'
+          import json, os, subprocess, sys
+          data = json.loads(subprocess.check_output(
+              ['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))
+          want = os.environ.get('DEVICE_SUBSTR', '')
+          cands = []
+          for runtime, devs in data['devices'].items():
+              if 'iOS' not in runtime:
+                  continue
+              for d in devs:
+                  if d.get('isAvailable') and 'iPhone' in d['name']:
+                      cands.append((runtime, d['name'], d['udid']))
+          cands.sort(reverse=True)  # 最高 runtime 优先
+          for runtime, name, udid in cands:
+              if not want or want in name:
+                  print(udid)
+                  print(f'# {runtime} {name}', file=sys.stderr)
+                  break
+          else:
+              sys.exit('no available iPhone simulator')
+          PY
+          )"
+          echo "UDID=$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build-sim/Moment.app
+          xcrun simctl launch "$UDID" com.canopies.moment | tee sim-launch.txt
+          sleep 8
+          xcrun simctl io "$UDID" screenshot sim-home.png
+          # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
+          xcrun simctl terminate "$UDID" com.canopies.moment || true
+          xcrun simctl launch "$UDID" com.canopies.moment
+          sleep 8
+          xcrun simctl io "$UDID" screenshot sim-home-2.png
+          ls -lh sim-home.png sim-home-2.png
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: 上传产物（app+截图+日志）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-${{ github.sha }}
+          path: |
+            build-sim/Moment.app
+            sim-home.png
+            sim-home-2.png
+            sim-build.log
+            sim-devices.txt
+            sim-runtimes.txt
+            sim-launch.txt
+          if-no-files-found: warn
+          retention-days: 14
