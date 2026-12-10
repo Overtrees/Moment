@@ -125,10 +125,22 @@ jobs:
             idb connect "$udid" 2>&1 | tail -2 || true
             idb ui describe-all --udid "$udid" > sim-ui-onboard.txt 2>&1 || echo "describe failed"
             head -c 3000 sim-ui-onboard.txt; echo
-            idb ui tap --udid "$udid" 201 852 2>&1 | tail -2 || echo "tap continue failed"
+            idb ui tap --udid "$udid" 201 564 2>&1 | tail -2 || echo "tap dontallow failed"
+            sleep 3; shot "$udid" sim-shortcuts-after-dontallow.png
+            idb ui tap --udid "$udid" 201 820 2>&1 | tail -2 || echo "tap continue failed"
             sleep 6; shot "$udid" sim-shortcuts-after-continue.png
             idb ui describe-all --udid "$udid" > sim-ui-home.txt 2>&1 || true
-            head -c 4000 sim-ui-home.txt; echo
+            head -c 6000 sim-ui-home.txt; echo
+            idb ui tap --udid "$udid" 370 70 2>&1 | tail -2 || echo "tap plus failed"
+            sleep 6; shot "$udid" sim-shortcuts-new.png
+            idb ui describe-all --udid "$udid" > sim-ui-new.txt 2>&1 || true
+            head -c 6000 sim-ui-new.txt; echo
+            idb ui tap --udid "$udid" 201 120 2>&1 | tail -2 || echo "tap search failed"
+            sleep 3
+            idb ui text --udid "$udid" "Moment" 2>&1 | tail -2 || echo "type failed"
+            sleep 6; shot "$udid" sim-shortcuts-search-moment.png
+            idb ui describe-all --udid "$udid" > sim-ui-search.txt 2>&1 || true
+            grep -oE "Create Note|Open Note|Summarize Note|Moment" sim-ui-search.txt | sort | uniq -c || true
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
           ls -lh sim-*.png || true
@@ -153,7 +165,7 @@ jobs:
       - name: 截图回仓 sim-shots 分支（量测取图）
         if: always()
         run: |
-          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log sim-ui-onboard.txt sim-ui-home.txt /tmp/shots/ 2>/dev/null || true
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log sim-ui-onboard.txt sim-ui-home.txt sim-ui-new.txt sim-ui-search.txt /tmp/shots/ 2>/dev/null || true
           cd /tmp/shots && git init -q && git checkout -q -b sim-shots
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "siri shortcuts probe shots ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
