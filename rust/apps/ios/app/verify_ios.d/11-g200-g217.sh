@@ -7490,7 +7490,7 @@ need("MD41-8 charge-face-rect",
      and "target.width - width - leading" in row
      and "DragLift.frameInsets(" not in row.split("func chargeInsets")[1].split("func ")[0])
 need("MD41-9 face-topgap",
-     "faceRowGapExtra: CGFloat = 8" in runmap
+     "faceRowGapExtra: CGFloat = 9" in runmap
      and "before += Self.faceRowGapExtra" in runmap
      and "if !isFirst, editFace(b) != nil" in runmap)
 if problems:
