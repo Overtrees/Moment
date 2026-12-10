@@ -951,7 +951,13 @@ struct MdPreviewView: View {
                     }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // 空骨架预览（空标题/待办/列表）最小命中
+        // 高 44，非空预览几何不变。
+        .frame(maxWidth: .infinity,
+               minHeight: EditorModel
+                   .mdSkeletonShaped(block.text)
+                   ? 44 : nil,
+               alignment: .topLeading)
         // 整盒高（含内边距）：过半判据的分母，与下方
         // gesture 同一坐标系（.local 于本 contentShape）。
         .onGeometryChange(for: CGFloat.self) { proxy in

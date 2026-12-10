@@ -279,8 +279,28 @@ enum RunStyle {
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
     /// 与 Web 标题 margin-top .65em 折值同档；2026-12-10
     /// 用户真机判读旧 1.1em 档留行过大收紧）、有面型别走面纵内距、
+    /// MD 标题段级（空骨架 "# " 亦认）：编辑态
+    /// 行高/顶距与预览标题同账，首次插入不跳变
+    /// （旧走正文 1.75/顶距 0，提交才收标题距）。
+    static func mdHeadingLevel(
+        _ b: BlockState) -> Int? {
+        guard b.type == "paragraph" else { return nil }
+        let t = b.text.drop(while: {
+            $0 == " " || $0 == "\t"
+        })
+        let n = t.prefix(while: { $0 == "#" }).count
+        guard (1...6).contains(n),
+              t.dropFirst(n).first == " "
+        else { return nil }
+        return n
+    }
+
     static func topPad(_ b: BlockState) -> CGFloat {
         if let f = editFace(b) { return f.padV }
+        if let lv = mdHeadingLevel(b) {
+            return lv <= 1 ? 11 : lv == 2 ? 8
+                : lv == 3 ? 6 : 5
+        }
         switch b.type {
         case "heading":
             return b.level <= 1 ? 11
@@ -326,6 +346,8 @@ enum RunStyle {
         // 面内上下留白虚胖）。
         if let f = editFace(b) {
             ps.lineHeightMultiple = f.lineMultiple
+        } else if let lv = mdHeadingLevel(b) {
+            ps.lineHeightMultiple = lv <= 1 ? 1.2 : 1.28
         }
         // 空段落行高钳制（2026-12-10 标题留白定因）：
         // MD 预览块后物化的尾随空段在 Web 空 <p> 高
@@ -414,16 +436,23 @@ enum RunStyle {
         where text.character(at: i) == 10 {
             starts.append(i + 1)
         }
-        for (idx, st) in starts.enumerated() {
-            let en = idx + 1 < starts.count
-                ? starts[idx + 1] : text.length
-            guard en > st else { continue }
+        // 末非空子段承 paragraphSpacing：文本尾
+        // 换行时尾子段零长被跳，旧账把底距清在
+        // 前子段、面底内距整段丢失（各面型同病）。
+        let spans: [(Int, Int)] = starts.enumerated()
+            .compactMap { idx, st in
+                let en = idx + 1 < starts.count
+                    ? starts[idx + 1] : text.length
+                return en > st ? (st, en) : nil
+            }
+        for (idx, span) in spans.enumerated() {
+            let (st, en) = span
             let ps = idx == 0
                 ? paragraphStyle(for: b,
                                  isFirst: isFirst,
                                  gap: gap)
                 : styleWithoutBefore(for: b)
-            if idx + 1 < starts.count,
+            if idx + 1 < spans.count,
                let m = ps.mutableCopy()
                 as? NSMutableParagraphStyle {
                 m.paragraphSpacing = 0
@@ -451,6 +480,8 @@ enum RunStyle {
         let ps = Marks.rhythmStyle(for: b)
         if let f = editFace(b) {
             ps.lineHeightMultiple = f.lineMultiple
+        } else if let lv = mdHeadingLevel(b) {
+            ps.lineHeightMultiple = lv <= 1 ? 1.2 : 1.28
         }
         ps.paragraphSpacingBefore = 0
         ps.paragraphSpacing = bottomPad(b)

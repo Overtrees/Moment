@@ -7470,6 +7470,21 @@ need("MD41-7 face-frame-converge",
      and "sizeLayoutSig" in view
      and "sizeLayoutSig" in coord
      and "NSIntersectionRange" in layout)
+# MD41-8..11 全 Md 块同类异常统一（空骨架/空预览）
+mdviews = rd("MomentMdViews.swift")
+mdblocks = rd("MomentMdBlockViews.swift")
+need("MD41-8 empty-preview-height",
+     "groups.isEmpty" in mdviews
+     and "base.lineHeight" in mdviews
+     and "mdSkeletonShaped(block.text)" in mdblocks)
+need("MD41-9 trailing-newline-pad",
+     "let spans: [(Int, Int)]" in runmap
+     and "idx + 1 < spans.count" in runmap)
+need("MD41-10 empty-skeleton-paint",
+     inline.count("mdSkeletonShaped") >= 2)
+need("MD41-11 md-heading-rhythm",
+     "static func mdHeadingLevel" in runmap
+     and runmap.count("mdHeadingLevel(b)") >= 3)
 if problems:
     print("MD41 FAIL: " + "; ".join(problems))
     raise SystemExit(1)

@@ -170,7 +170,12 @@ enum InlineDerive {
                         <= m.length
             }
         let kind = mdKindString(block)
-        guard kind != "none",
+        // 空骨架（"> "/"```\n\n```"/"$$\n\n$$"）分类
+        // guard 判 none，旧账不涂骨架、标记原样
+        // 裸露面内；骨架形（pasteStaysLiteral 同
+        // 单点）同入涂装，与非空同形。
+        guard kind != "none"
+                || EditorModel.mdSkeletonShaped(m.string),
               !ranges.isEmpty
                 || !mdBodyPaints(m.string,
                                  kind: kind).isEmpty
@@ -904,7 +909,8 @@ enum InlineDerive {
             .map { NSIntersectionRange($0, scope) }
             .filter { $0.length > 0 }
         let kind = mdKindString(block)
-        if kind == "none" {
+        if kind == "none",
+           !EditorModel.mdSkeletonShaped(block.text) {
             want = []
         }
         want = want.flatMap {
