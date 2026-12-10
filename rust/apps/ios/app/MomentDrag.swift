@@ -660,6 +660,8 @@ final class UndoGestureBar: NSObject,
     private var tapGesture: UITapGestureRecognizer!
     /// 提示条本体（恒至多一枚；在席 = 非 nil）。
     private var barView: UIView?
+    /// 玻璃面托管控制器（在席期间持有，防面被回收）。
+    private var faceHost: UIHostingController<AnyView>?
     private var buttons: [UIButton] = []
     private var outsideTap: UITapGestureRecognizer?
     /// 计时世代：每次呈现/刷新自增，过期回调比
@@ -763,15 +765,20 @@ final class UndoGestureBar: NSObject,
         host.layer.shadowRadius = 12
         host.layer.shadowOffset = CGSize(
             width: 0, height: 4)
-        let effect = UIVisualEffectView(effect:
-            UIBlurEffect(style: .systemChromeMaterial))
-        effect.frame = CGRect(
+        // 面复用标题胶囊同栈 glassControl 单点
+        // （GL80）：26+ 系统 glassEffect 继承透明度
+        // 滑杆、旧系统 ultraThin+控件罩层+0.5 边，
+        // 不再手写 systemChromeMaterial 异栈。
+        let face = UIHostingController(rootView:
+            AnyView(Color.clear.glassControl(
+                radius: Self.barHeight / 2)))
+        face.view.backgroundColor = .clear
+        face.view.frame = CGRect(
             x: 0, y: 0, width: Self.barWidth,
             height: Self.barHeight)
-        effect.layer.cornerRadius =
-            Self.barHeight / 2
-        effect.clipsToBounds = true
-        host.addSubview(effect)
+        face.view.isUserInteractionEnabled = false
+        host.addSubview(face.view)
+        faceHost = face
         // 五钮同系统条序：撤销/剪切/复制/粘贴/重做。
         // 标签在此以 Lang.t 字面量解析（i18n 深检
         // 7b 的引用面口径：键须以字面量出现在
@@ -798,13 +805,13 @@ final class UndoGestureBar: NSObject,
                 systemName: spec.icon,
                 withConfiguration: cfg),
                        for: .normal)
-            b.tintColor = .label
+            b.tintColor = T.textMainUI
             b.accessibilityLabel = spec.label
             b.tag = i
             b.addTarget(self,
                         action: #selector(barAction(_:)),
                         for: .touchUpInside)
-            effect.contentView.addSubview(b)
+            host.addSubview(b)
             made.append(b)
         }
         buttons = made
@@ -930,8 +937,11 @@ final class UndoGestureBar: NSObject,
         }
         UIView.animate(withDuration: 0.15,
             animations: { bar.alpha = 0 },
-            completion: { _ in
+            completion: { [weak self] _ in
                 bar.removeFromSuperview()
+                if self?.barView == nil {
+                    self?.faceHost = nil
+                }
             })
         DiagLog.shared.log(.trace,
             "EDIT gesture bar hide reason=" + reason)
