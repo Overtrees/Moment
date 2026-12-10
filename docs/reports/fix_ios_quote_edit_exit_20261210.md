@@ -28,3 +28,26 @@ preview，即自动退出。中文组字期有 marked 守卫（任务28），故
 - Actions 严格 Xcode/iOS 27 模拟器场景验证（引用进编辑态 insertText
   直打一位后仍 editing）见合流回报；真机终判归用户。
 - 卡块冻结零触碰。
+
+## 二报：27.2 模拟器证伪与真机制（run 48498099922）
+
+严格 Xcode/iOS 27.2 单景 quote-type 截图 Diag 尾行：
+`imm branch=preview editing=b-1a5029d6 qtail=的样子。 sel=24`，
+决策链 `EDIT md leave sim-face-0 via=commit-other-block
+to=b-1a5029d6` → `EDIT run sync-fallback b-1a5029d6` →
+`EDIT md handoff b-1a5029d6`。
+
+真机制（非失焦清会话、非插入回滚）：`insertText`/听写等
+不经 `shouldChangeTextIn` 的原生写入无 `pendingEdit` 账，
+一报守卫不触发；选区回调先于 `textViewDidChange` 到达，
+段末插入一位后光标越界落尾随空段起点，会话先迁尾随段
+（引用转 preview），didChange 再以光标 locate 误归尾随段
+同步，字符不入引用。
+
+根治：活串与段账长度差即未同步原生变更见证——差非零时
+选区回调不迁移会话（`EDIT sel unsynced hold`，与
+pendingEdit 在途同口径）；didChange 缺账同步目标按插入点
+（光标回退 delta）归属编辑段（`EDIT run sync-editing`，
+单点 `RunCoordinator.syncFallbackTarget`，RunSpan 面）。
+静态锁 RD253-62。判据：同一 27.2 单景
+`branch=editing` 且 qtail 含 `1`。

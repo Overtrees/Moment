@@ -6421,6 +6421,7 @@ need("RD253-12 strip-nil-diag",
 nav253 = rd("MomentEditorModelNav.swift")
 runkeys253 = rd("MomentEditorRunKeys.swift")
 runcoord253 = rd("MomentEditorRunCoordinator.swift")
+runspan253 = rd("MomentEditorRunSpan.swift")
 textview253 = rd("MomentEditorTextView.swift")
 inline253 = rd("MomentEditorInline.swift")
 blocks253 = rd("MomentEditorModelBlocks.swift")
@@ -7077,6 +7078,19 @@ need("RD253-61 pending-edit-session-hold",
      "pendingEdit != nil" in runcoord253
      and "EDIT sel pending-edit hold" in runcoord253
      and "原生变更在途同口径" in runcoord253)
+# RD253-62 引用直打二报根治（27.2 模拟器
+# Diag 实证 run 48498099922）：不经
+# shouldChange 的原生写入无 pendingEdit
+# 账，选区先迁尾随段、同步误归尾随段。
+# 长度差非零即在途：选区不迁移，didChange
+# 按插入点归编辑段。Diag EDIT sel
+# unsynced hold / EDIT run sync-editing。
+need("RD253-62 unsynced-session-hold",
+     "unsyncedDelta(tv) != 0" in runcoord253
+     and "EDIT sel unsynced hold" in runcoord253
+     and "syncFallbackTarget(tv)" in runcoord253
+     and "func syncFallbackTarget" in runspan253
+     and "EDIT run sync-editing" in runspan253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -7084,7 +7098,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..61 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..62 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
