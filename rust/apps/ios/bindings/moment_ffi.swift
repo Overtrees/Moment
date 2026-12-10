@@ -1791,6 +1791,25 @@ public func inlineAtomMdLineChildrenJson(line: String) -> String {
     )
 })
 }
+public func isKvChip(text: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_is_kv_chip(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * 三替身判定单源直出（core::substitute）：段首
+ * run-in 与键值 chip，iOS 呈现消费同一规则。
+ */
+public func isRuninLeadText(lead: String, next: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_is_runin_lead_text(
+        FfiConverterString.lower(lead),
+        FfiConverterString.lower(next),$0
+    )
+})
+}
 /**
  * MD 文档拼装尾规单源直出（A6 导出整链评估）：
  * 入参为逐块 JSON 数组字符串，core
@@ -2476,6 +2495,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json() != 54084) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_is_kv_chip() != 60130) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_is_runin_lead_text() != 42556) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_join_md_document_json() != 59500) {

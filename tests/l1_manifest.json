@@ -1470,6 +1470,16 @@
    "lock_contract": "behavior"
   },
   {
+   "name": "probe_substitute",
+   "file": "tests/probe_substitute.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_subpages_bigscreen",
    "file": "tests/probe_subpages_bigscreen.mjs",
    "level": "L3",
