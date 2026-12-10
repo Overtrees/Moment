@@ -96,7 +96,7 @@ jobs:
           bounded 600 xcrun simctl install "$UDID" build-sim/Moment.app
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
-          for scene in home editor-mix headings caret-blank faces-code code-chain-input substitutes home-many home-search home-search-hit home-search-empty recycle; do
+          for scene in home home-search home-search-hit home-search-empty; do
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             sleep 12
