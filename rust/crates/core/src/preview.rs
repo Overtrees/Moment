@@ -31,14 +31,29 @@ pub fn strip_tag_tokens(text: &str) -> String {
     out.trim().to_string()
 }
 
-/// 原版 editor.md.js stripMarkdownForPreview 的逐条移植（替换顺序
-/// 与原版严格一致）。旧实现只是近似（只剥少数行首标记），md 源
-/// 段落（Callout/代码/列表）会在卡面露出「> [!NOTE]…」「```」原文。
-/// 全部替换用手工扫描器实现（scan_replace + 各 try_* 匹配器），
-/// 与原版正则逐条等价——不引入 regex 引擎（体积账：+1.4MB wasm，
-/// 且其不支持预查，原版个别表达式照样要手写，如 ~x~ 下标）。
+/// 原版 editor.md.js stripMarkdownForPreview 的逐条移植为基底，
+/// 2026-12-10 列表预览露 Markdown 修复补齐本应用自身产生/
+/// 分类的全部形态（md_classify 认的 MD 源段落：callout 标记/
+/// 任务勾选/嵌套列表/表格/分隔线/setext/波浪围栏/未闭合围栏，
+/// 与字面行内形：原子扩展语法/引用式链接/自动链接/双反引号/
+/// 嵌套强调/转义）——凡编辑面渲染为格式者，卡面摘要不得露
+/// 语法原文；字面文本（无分隔行的管道、行中 ---、未闭合单行
+/// 围栏等）负对照保留。全部替换用手工扫描器实现
+/// （scan_replace + 各 try_* 匹配器 + 行级 pass），不引入
+/// regex 引擎（体积账：+1.4MB wasm，且其不支持预查）。
+/// 链序要点：原子语法最先展开（内文 MD 续走全链）；围栏先于
+/// 行级 pass（代码内容里的表格/分隔行随围栏整段换占位词，
+/// 不被行级规则误剥）；callout 标记先于引用剥除；转义还原
+/// 最后（\$ 不被公式规则误剥、还原后显字面 $）。
 pub fn strip_markdown(text: &str, fence_label: &str) -> String {
-    let s = scan_replace(text, try_footnote_def, |_| String::new());
+    let s = strip_atom_syntax(text);
+    let s = scan_replace(&s, try_footnote_def, |_| String::new());
+    let fence_text = format!(" {fence_label} ");
+    let s = scan_replace(&s, try_fence, |_| fence_text.clone());
+    let s = strip_tables(&s);
+    let s = strip_divider_lines(&s);
+    let s = strip_atx_closing(&s);
+    let s = strip_link_def_lines(&s);
     let s = scan_replace(&s, try_wiki_pipe, emit_cap);
     let s = scan_replace(&s, try_wiki, emit_cap);
     let s = scan_replace(&s, try_footnote_ref, |_| String::new());
@@ -48,11 +63,12 @@ pub fn strip_markdown(text: &str, fence_label: &str) -> String {
     let s = scan_replace(&s, try_sub_paren, emit_cap);
     let s = strip_single_tilde_sub(&s);
     let s = scan_replace(&s, try_highlight, emit_cap);
-    let fence_text = format!(" {fence_label} ");
-    let s = scan_replace(&s, try_fence, |_| fence_text.clone());
     let s = scan_replace(&s, try_code_span, emit_cap);
     let s = scan_replace(&s, try_image, emit_cap);
     let s = scan_replace(&s, try_link, emit_cap);
+    let s = scan_replace(&s, try_link_ref, emit_cap);
+    let s = scan_replace(&s, try_autolink, emit_cap);
+    let s = scan_replace(&s, try_callout_marker, emit_cap);
     let s = scan_replace(&s, try_heading, emit_cap);
     let s = scan_replace(&s, try_quote, emit_cap);
     let s = scan_replace(&s, try_bullet, emit_cap);
@@ -63,9 +79,40 @@ pub fn strip_markdown(text: &str, fence_label: &str) -> String {
     let s = paired(&s, "_", '_');
     let s = paired(&s, "~~", '~');
     let s = strip_math_inline(&s);
+    let s = strip_escapes(&s);
     let s = collapse_newlines(&s);
     let s = collapse_spaces(&s);
     s.trim().to_string()
+}
+
+/// 行内原子扩展语法展开：`[[moment-quote:内文]]` /
+/// `[[moment-callout:变体:内文]]` → 内文 MD 原文（续
+/// 走全链剥标记）。扫描单源 = inline_atom::
+/// scan_atom_md_at（转义/闭合口径与导入一致）；不
+/// 成立的形（未闭合/普通 wiki）原样透传、由后续
+/// wiki 规则处置。字面文本里写出该形即保留语法，
+/// 与导入识别同口径（登记在案）。
+fn strip_atom_syntax(s: &str) -> String {
+    if !s.contains("[[moment-") {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0usize;
+    while i < chars.len() {
+        if chars[i] == '[' {
+            if let Some((_, _, inner, consumed)) =
+                crate::scan_atom_md_at(&chars, i)
+            {
+                out.push_str(&inner);
+                i += consumed;
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 /// 替换文本 = 捕获组内容（原版的 "$1"）。
@@ -115,6 +162,229 @@ fn starts(chars: &[char], i: usize, lit: &str) -> bool {
     lit.chars()
         .enumerate()
         .all(|(k, c)| chars.get(i + k) == Some(&c))
+}
+
+/// 表格行级剥除：仅当存在分隔行（`|---|---|` 形，
+/// 含 `|` 且各单元格为 `:?-+:?`）时，其上下连续含
+/// `|` 的行作表格块——分隔行整行删除、数据行拆格
+/// 以空格拼接（`\|` 还原字面管道、边缘管道不产空
+/// 格）。无分隔行的管道文本（散文「甲 | 乙」）原样
+/// 保留（负对照）。行数守恒（删行以空行占位），行
+/// 锚规则的坐标不漂移。
+fn strip_tables(s: &str) -> String {
+    if !s.contains('|') {
+        return s.to_string();
+    }
+    let lines: Vec<&str> = s.split('\n').collect();
+    let is_sep = |line: &str| -> bool {
+        let t = line.trim();
+        if !t.contains('|') || !t.contains('-') {
+            return false;
+        }
+        let cells = split_table_cells(t);
+        !cells.is_empty()
+            && cells.iter().all(|c| {
+                let c = c.trim();
+                !c.is_empty()
+                    && c.chars().all(|ch| ch == '-' || ch == ':')
+                    && c.contains('-')
+            })
+    };
+    let mut in_table = vec![false; lines.len()];
+    let mut sep_row = vec![false; lines.len()];
+    for i in 0..lines.len() {
+        if is_sep(lines[i]) {
+            sep_row[i] = true;
+            in_table[i] = true;
+            let mut j = i;
+            while j > 0 && lines[j - 1].contains('|') && !lines[j - 1].trim().is_empty() {
+                j -= 1;
+                in_table[j] = true;
+            }
+            let mut k = i;
+            while k + 1 < lines.len()
+                && lines[k + 1].contains('|')
+                && !lines[k + 1].trim().is_empty()
+            {
+                k += 1;
+                in_table[k] = true;
+            }
+        }
+    }
+    if !sep_row.iter().any(|b| *b) {
+        return s.to_string();
+    }
+    lines
+        .iter()
+        .enumerate()
+        .map(|(i, line)| {
+            if sep_row[i] {
+                String::new()
+            } else if in_table[i] {
+                split_table_cells(line.trim())
+                    .iter()
+                    .map(|c| c.trim().replace("\\|", "|"))
+                    .filter(|c| !c.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 表格行拆格：未转义 `|` 为界，首尾边缘管道产的
+/// 空格丢弃（`| 甲 | 乙 |` → [甲, 乙]）。
+fn split_table_cells(line: &str) -> Vec<String> {
+    let mut cells: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' && chars.peek() == Some(&'|') {
+            cur.push('\\');
+            cur.push(chars.next().unwrap());
+        } else if c == '|' {
+            cells.push(std::mem::take(&mut cur));
+        } else {
+            cur.push(c);
+        }
+    }
+    cells.push(cur);
+    if cells.first().is_some_and(|c| c.trim().is_empty()) {
+        cells.remove(0);
+    }
+    if cells.last().is_some_and(|c| c.trim().is_empty()) {
+        cells.pop();
+    }
+    cells
+}
+
+/// 分隔线/setext 下划线整行删除：行内仅 ≥3 个同字
+/// 符 `-`/`*`/`_`（可带空格，含 `---` 分隔与 setext
+/// 二级下划线），或 ≥2 个 `=`（setext 一级下划线）。
+/// 行中出现的 `---`（散文破折）与 `--`/`=` 单符不
+/// 动（负对照）。行数守恒同 strip_tables。
+fn strip_divider_lines(s: &str) -> String {
+    s.split('\n')
+        .map(|line| {
+            let t = line.trim();
+            let solid: Vec<char> =
+                t.chars().filter(|c| *c != ' ' && *c != '\t').collect();
+            let divider = solid.len() >= 3
+                && matches!(solid[0], '-' | '*' | '_')
+                && solid.iter().all(|c| *c == solid[0]);
+            let setext =
+                solid.len() >= 2 && solid.iter().all(|c| *c == '=');
+            if divider || setext {
+                String::new()
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// ATX 标题收尾井号剥除：`## 标题 ##` → `## 标题`
+/// （收尾须空格+井号串+行尾，且行首确为标题形；
+/// 散文行尾的 `##` 不动，负对照）。
+fn strip_atx_closing(s: &str) -> String {
+    s.split('\n')
+        .map(|line| {
+            let body = line.trim_start_matches([' ', '\t']);
+            if line.len() - body.len() > 3 {
+                return line.to_string();
+            }
+            let hashes = body.chars().take_while(|c| *c == '#').count();
+            if hashes == 0
+                || hashes > 6
+                || !matches!(body[hashes..].chars().next(), Some(' ' | '\t'))
+            {
+                return line.to_string();
+            }
+            let trimmed = line.trim_end();
+            let tail = trimmed.chars().rev().take_while(|c| *c == '#').count();
+            if tail == 0 || tail >= trimmed.len() {
+                return line.to_string();
+            }
+            let before = &trimmed[..trimmed.len() - tail];
+            if before.ends_with([' ', '\t'])
+                && !before.trim_end().is_empty()
+                && before.trim().chars().any(|c| c != '#')
+            {
+                before.trim_end().to_string()
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 引用式链接定义行删除：`[id]: https://…`（可带
+/// 尖角 URL 与引号标题）。URL 形门控（协议/ www./
+/// mailto:/站内路径/锚点）——`[注]: 这是说明` 的散
+/// 文冒号行不误删（负对照）；脚注定义另有专则先行。
+fn strip_link_def_lines(s: &str) -> String {
+    s.split('\n')
+        .map(|line| {
+            let t = line.trim_start_matches([' ', '\t']);
+            if line.len() - t.len() > 3 || !t.starts_with('[') {
+                return line.to_string();
+            }
+            let Some(close) = t.find("]:") else {
+                return line.to_string();
+            };
+            if close <= 1 || t[1..close].starts_with('^') {
+                return line.to_string();
+            }
+            let rest = t[close + 2..].trim();
+            let url = rest
+                .strip_prefix('<')
+                .and_then(|r| r.split('>').next())
+                .unwrap_or_else(|| rest.split_whitespace().next().unwrap_or(""));
+            let url_like = url.contains("://")
+                || url.starts_with("www.")
+                || url.starts_with("mailto:")
+                || url.starts_with('/')
+                || url.starts_with('#');
+            if url_like {
+                String::new()
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 反斜杠转义还原：`\` + ASCII 标点 → 标点本身
+/// （字面显字）；`\` + 其他字符原样保留（Windows
+/// 路径/公式命令不误伤）。链尾执行：\$ 先经公式
+/// 规则判转义保留、此处还原为字面 $。
+fn strip_escapes(s: &str) -> String {
+    if !s.contains('\\') {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some(n) if n.is_ascii_punctuation() => out.push(n),
+                Some(n) => {
+                    out.push('\\');
+                    out.push(n);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// 脚注定义 ^\[\^[^\]]+\]:.*(?:\n[ \t]+.*)*$（仅行首）：整段删除。
@@ -256,33 +526,68 @@ fn try_highlight(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usiz
     Some((body_end + 2 - i, Some((2, body_end - i))))
 }
 
-/// ```.*?```（惰性）→ 「 代码块 」。
+/// ```.*?``` / ~~~.*?~~~（惰性，同字符闭合）→
+/// 「 代码块 」。未闭合但多行（开围栏后有换行，
+/// md_classify 同认代码块到段尾）整段换占位词；
+/// 单行未闭合（```未闭合 字面）不匹配、原文保留
+/// （负对照）。
 fn try_fence(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
-    if !starts(chars, i, "```") {
+    let fence = if starts(chars, i, "```") {
+        "```"
+    } else if starts(chars, i, "~~~") {
+        "~~~"
+    } else {
         return None;
-    }
+    };
     let mut k = i + 3;
     loop {
-        if starts(chars, k, "```") {
+        if starts(chars, k, fence) {
             return Some((k + 3 - i, None));
         }
         if k >= chars.len() {
+            // 未闭合：开围栏行之后仍有行才作代码块
+            // （取到文末）；单行字面保留。
+            if chars[i + 3..].contains(&'\n') {
+                return Some((chars.len() - i, None));
+            }
             return None;
         }
         k += 1;
     }
 }
 
-/// `([^`]+)` → $1。
+/// 反引号串定界代码跨度：开串 n 个、闭串同长
+/// （``双反引号 ` 内`` 形，编辑面折字面产出）→
+/// 内文；内文首尾各一空格且非全空格时剥一层
+/// （CommonMark 内衬口径）。无同长闭串不匹配。
 fn try_code_span(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
     if chars.get(i) != Some(&'`') {
         return None;
     }
-    let body_end = eat(chars, i + 1, |c| c != '`');
-    if body_end == i + 1 || chars.get(body_end) != Some(&'`') {
-        return None;
+    let open_end = eat(chars, i, |c| c == '`');
+    let n = open_end - i;
+    let mut k = open_end;
+    while k < chars.len() {
+        if chars[k] == '`' {
+            let run_end = eat(chars, k, |c| c == '`');
+            if run_end - k == n && k > open_end {
+                let (mut a, mut b) = (open_end, k);
+                if b - a >= 2
+                    && chars[a] == ' '
+                    && chars[b - 1] == ' '
+                    && chars[a..b].iter().any(|c| *c != ' ')
+                {
+                    a += 1;
+                    b -= 1;
+                }
+                return Some((run_end - i, Some((a - i, b - i))));
+            }
+            k = run_end;
+        } else {
+            k += 1;
+        }
     }
-    Some((body_end + 1 - i, Some((1, body_end - i))))
+    None
 }
 
 /// !\[([^\]]*)\]\(([^\)]+)\) → $1。
@@ -317,6 +622,89 @@ fn try_link(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)>
     Some((url_end + 1 - i, Some((1, text_end - i))))
 }
 
+/// 引用式链接 \[([^\]]+)\]\[[^\]]*\] → $1（含折叠
+/// 形 [文字][]）。图片引用形 ![图][id] 由 try_image
+/// 不命中后落此：! 保留、括号剥除（图注显字）。
+fn try_link_ref(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
+    if chars.get(i) != Some(&'[') {
+        return None;
+    }
+    let text_end = eat(chars, i + 1, |c| c != ']');
+    if text_end == i + 1 || !starts(chars, text_end, "][") {
+        return None;
+    }
+    let label_end = eat(chars, text_end + 2, |c| c != ']');
+    if chars.get(label_end) != Some(&']') {
+        return None;
+    }
+    Some((label_end + 1 - i, Some((1, text_end - i))))
+}
+
+/// 自动链接 <scheme:…> / <邮箱> → 内文。无冒号无
+/// @ 的尖角形（<u>、散文 a<b>c）不匹配（负对照）。
+fn try_autolink(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
+    if chars.get(i) != Some(&'<') {
+        return None;
+    }
+    let end = eat(chars, i + 1, |c| !matches!(c, '>' | '<' | ' ' | '\t' | '\n'));
+    if end == i + 1 || chars.get(end) != Some(&'>') {
+        return None;
+    }
+    let inner: String = chars[i + 1..end].iter().collect();
+    let scheme = inner.split_once(':').is_some_and(|(sch, rest)| {
+        !rest.is_empty()
+            && sch.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            && sch
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    });
+    let email = inner.split_once('@').is_some_and(|(user, host)| {
+        !user.is_empty() && host.contains('.') && !host.starts_with('.')
+    });
+    if scheme || email {
+        Some((end + 1 - i, Some((1, end - i))))
+    } else {
+        None
+    }
+}
+
+/// Callout 标记行首剥除：(^|\n)[ \t]{0,3}(>[ \t]?)+
+/// \[!\w+\][+-]?[ \t]? → $1（标题/正文保留、标记
+/// 与折叠符不露）。行中 [!NOTE] 字面不动（负对照）。
+fn try_callout_marker(
+    chars: &[char],
+    i: usize,
+) -> Option<(usize, Option<(usize, usize)>)> {
+    let (alen, body) = line_anchor(chars, i)?;
+    let mut j = eat(chars, body, |c| c == ' ' || c == '\t');
+    if j - body > 3 {
+        return None;
+    }
+    let mut quotes = 0usize;
+    while chars.get(j) == Some(&'>') {
+        quotes += 1;
+        j += 1;
+        if matches!(chars.get(j), Some(' ' | '\t')) {
+            j += 1;
+        }
+    }
+    if quotes == 0 || !starts(chars, j, "[!") {
+        return None;
+    }
+    let word_end = eat(chars, j + 2, |c| c.is_ascii_alphanumeric() || c == '_');
+    if word_end == j + 2 || chars.get(word_end) != Some(&']') {
+        return None;
+    }
+    let mut end = word_end + 1;
+    if matches!(chars.get(end), Some('+' | '-')) {
+        end += 1;
+    }
+    if matches!(chars.get(end), Some(' ' | '\t')) {
+        end += 1;
+    }
+    Some((end - i, Some((0, alen))))
+}
+
 /// 行首锚点：返回 (锚点长度, 正文起始)。锚点本身即原版的 $1
 ///（起始处为空、行间为那个 \n，替换时原样保留）。
 fn line_anchor(chars: &[char], i: usize) -> Option<(usize, usize)> {
@@ -329,69 +717,121 @@ fn line_anchor(chars: &[char], i: usize) -> Option<(usize, usize)> {
     }
 }
 
-/// (^|\n)#{1,6}\s+ → $1。
+/// 行首缩进跳过（空格/制表）：cap 为 Some(n) 时超
+/// n 不成立（标题/引用 CommonMark ≤3，≥4 为代码
+/// 缩进不剥标记）；None 不限（嵌套列表任意深度）。
+fn line_indent(chars: &[char], body: usize, cap: Option<usize>) -> Option<usize> {
+    let end = eat(chars, body, |c| c == ' ' || c == '\t');
+    if cap.is_some_and(|n| end - body > n) {
+        None
+    } else {
+        Some(end)
+    }
+}
+
+/// 列表项后可选任务勾选 [ ]/[x]/[X] + 空格一并剥
+/// 除；无勾选原样回 after。`[链接]` 形不误剥（勾
+/// 选内须恰一空格/x/X，负对照）。
+fn eat_task_checkbox(chars: &[char], after: usize) -> usize {
+    if starts(chars, after, "[ ]")
+        || starts(chars, after, "[x]")
+        || starts(chars, after, "[X]")
+    {
+        let end = eat(chars, after + 3, |c| c == ' ' || c == '\t');
+        if end > after + 3 || end == chars.len() || chars.get(end) == Some(&'\n') {
+            return end;
+        }
+    }
+    after
+}
+
+/// (^|\n)[ \t]{0,3}#{1,6}[ \t]+ → $1。空白只吃空格/
+/// 制表不跨行（标记独占行时不吞下一行行锚）。
 fn try_heading(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
     let (alen, body) = line_anchor(chars, i)?;
+    let body = line_indent(chars, body, Some(3))?;
     let hashes = eat(chars, body, |c| c == '#') - body;
     if hashes == 0 || hashes > 6 {
         return None;
     }
-    let after = eat(chars, body + hashes, |c| c.is_whitespace());
+    let after = eat(chars, body + hashes, |c| c == ' ' || c == '\t');
     if after == body + hashes {
         return None;
     }
     Some((after - i, Some((0, alen))))
 }
 
-/// (^|\n)>\s? → $1。
+/// (^|\n)[ \t]{0,3}(>[ \t]?)+ → $1（嵌套引用多层
+/// 一并剥；空引用行 `>` 不吞换行、下一行锚保留）。
 fn try_quote(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
     let (alen, body) = line_anchor(chars, i)?;
-    if chars.get(body) != Some(&'>') {
+    let mut end = line_indent(chars, body, Some(3))?;
+    if chars.get(end) != Some(&'>') {
         return None;
     }
-    let mut end = body + 1;
-    if chars.get(end).is_some_and(|c| c.is_whitespace()) {
+    while chars.get(end) == Some(&'>') {
         end += 1;
+        if matches!(chars.get(end), Some(' ' | '\t')) {
+            end += 1;
+        }
     }
     Some((end - i, Some((0, alen))))
 }
 
-/// (^|\n)[-*+]\s+ → $1。
+/// (^|\n)[ \t]*[-*+][ \t]+(\[[ xX]\][ \t]+)? → $1
+/// （嵌套缩进不限、任务勾选同剥）。
 fn try_bullet(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
     let (alen, body) = line_anchor(chars, i)?;
+    let body = line_indent(chars, body, None)?;
     if !matches!(chars.get(body), Some('-' | '*' | '+')) {
         return None;
     }
-    let after = eat(chars, body + 1, |c| c.is_whitespace());
+    let after = eat(chars, body + 1, |c| c == ' ' || c == '\t');
     if after == body + 1 {
         return None;
     }
-    Some((after - i, Some((0, alen))))
+    Some((eat_task_checkbox(chars, after) - i, Some((0, alen))))
 }
 
-/// (^|\n)\d+\.\s+ → $1。
+/// (^|\n)[ \t]*\d+[.)][ \t]+(\[[ xX]\][ \t]+)? → $1。
 fn try_numbered(chars: &[char], i: usize) -> Option<(usize, Option<(usize, usize)>)> {
     let (alen, body) = line_anchor(chars, i)?;
+    let body = line_indent(chars, body, None)?;
     let digits = eat(chars, body, |c| c.is_ascii_digit()) - body;
-    if digits == 0 || chars.get(body + digits) != Some(&'.') {
+    if digits == 0 || !matches!(chars.get(body + digits), Some('.' | ')')) {
         return None;
     }
-    let after = eat(chars, body + digits + 1, |c| c.is_whitespace());
+    let after = eat(chars, body + digits + 1, |c| c == ' ' || c == '\t');
     if after == body + digits + 1 {
         return None;
     }
-    Some((after - i, Some((0, alen))))
+    Some((eat_task_checkbox(chars, after) - i, Some((0, alen))))
 }
 
-/// 成对定界符替换：delim + (非 excl 字符 ≥1) + delim → 内容。
-/// 覆盖 \*\*([^*]+)\*\*、__([^_]+)__、\*([^*]+)\*、_([^_]+)_、
-/// ~~([^~]+)~~ 五条原版规则。
+/// 成对定界符替换：delim + 内容 + delim → 内容，覆
+/// 盖 **/__/*/ _/~~ 五条。双字符定界的内容可含单
+/// 个同字（**粗 *斜* 粗** 嵌套强调、***粗斜***）——
+/// 找首个同形闭定界、内容非空即成立；单字符定界
+/// 内容仍不含同字。无闭定界不匹配、原文保留。
 fn paired(s: &str, delim: &str, excl: char) -> String {
     let dlen = delim.chars().count();
     scan_replace(
         s,
         move |chars, i| {
             if !starts(chars, i, delim) {
+                return None;
+            }
+            if dlen == 2 {
+                let mut k = i + dlen;
+                while k < chars.len() {
+                    if starts(chars, k, delim) {
+                        if k == i + dlen {
+                            return None;
+                        }
+                        return Some((k + dlen - i, Some((dlen, k - i))));
+                    }
+                    k += 1;
+                }
                 return None;
             }
             let body_end = eat(chars, i + dlen, |c| c != excl);
@@ -620,7 +1060,9 @@ mod tests {
         assert_eq!(prev("$$E=mc^2$$尾"), "E=mc^2尾");
         assert_eq!(prev("公式 $x$ 尾"), "公式 x 尾");
         assert_eq!(prev("价格 $5 和 $6 元"), "价格 $5 和 $6 元");
-        assert_eq!(prev("\\$x$ 尾"), "\\$x$ 尾");
+        // 转义 \$ 不作公式剥、链尾还原字面 $（旧口径
+        // 连反斜杠一并露出，2026-12-10 改判）。
+        assert_eq!(prev("\\$x$ 尾"), "$x$ 尾");
         // 换行与多空格折叠、两端 trim。
         assert_eq!(prev("甲\n\n乙   丙"), "甲 乙 丙");
         assert_eq!(prev("  甲  "), "甲");
@@ -646,6 +1088,72 @@ mod tests {
         );
         // 未闭合围栏不匹配、原文保留（负对照）。
         assert_eq!(prev("```未闭合"), "```未闭合");
+        // 波浪围栏同换占位词；未闭合多行围栏整段换
+        // 占位词（md_classify 同认代码块到段尾）。
+        assert_eq!(prev("前 ~~~rust\nlet x = 1;\n~~~ 后"), "前 代码块 后");
+        assert_eq!(prev("```rust\nlet x = 1;"), "代码块");
+        // 围栏内表格/分隔行随围栏整段消失、不被行级
+        // 规则先行误剥出残文。
+        assert_eq!(prev("```\n| 甲 |\n|---|\n---\n```"), "代码块");
+    }
+
+    #[test]
+    fn md_source_block_forms_stripped() {
+        // MD 源段落形态（md_classify 认的块形）卡面不
+        // 露语法：callout 标记/折叠符、嵌套引用、任务
+        // 勾选、嵌套列表、编号括号形、表格、分隔线、
+        // setext、ATX 收尾井号。
+        assert_eq!(prev("> [!NOTE] 标题\n> 正文甲"), "标题 正文甲");
+        assert_eq!(prev("> [!warning]- 折叠题\n> 正文乙"), "折叠题 正文乙");
+        assert_eq!(prev("> [!TIP] 提前装好行李"), "提前装好行李");
+        assert_eq!(prev("> > 嵌套引用文"), "嵌套引用文");
+        assert_eq!(prev("> 引用甲\n>\n> 引用乙"), "引用甲 引用乙");
+        assert_eq!(prev("- [ ] 待办甲\n- [x] 待办乙"), "待办甲 待办乙");
+        assert_eq!(prev("- 列表甲\n  - 子项乙\n    - 孙项丙"), "列表甲 子项乙 孙项丙");
+        assert_eq!(prev("1) 编号甲\n2) 编号乙"), "编号甲 编号乙");
+        assert_eq!(
+            prev("| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |\n| **总计** | **1070** |"),
+            "项目 预算 车票 320 总计 1070"
+        );
+        assert_eq!(prev("甲\n\n---\n\n乙"), "甲 乙");
+        assert_eq!(prev("标题甲\n===\n正文乙"), "标题甲 正文乙");
+        assert_eq!(prev("## 标题 ##"), "标题");
+        // 负对照：散文管道/行中分隔/行中 callout 形/
+        // 列表后方括号文本原样保留。
+        assert_eq!(prev("甲 | 乙"), "甲 | 乙");
+        assert_eq!(prev("甲 --- 乙"), "甲 --- 乙");
+        assert_eq!(prev("甲 [!NOTE] 乙"), "甲 [!NOTE] 乙");
+        assert_eq!(prev("- [链接] 文"), "[链接] 文");
+        assert_eq!(prev("价格 -- 优惠 = 划算"), "价格 -- 优惠 = 划算");
+    }
+
+    #[test]
+    fn inline_literal_forms_stripped() {
+        // 字面行内形：原子扩展语法展开内文（内文标记
+        // 续剥）、引用式链接+定义行、自动链接、双反
+        // 引号代码、嵌套强调、转义还原。
+        assert_eq!(prev("前 [[moment-quote:引用内文]] 后"), "前 引用内文 后");
+        assert_eq!(
+            prev("前 [[moment-callout:warning:**标注**内文]] 后"),
+            "前 标注内文 后"
+        );
+        assert_eq!(prev("[[moment-quote:含\\]转义]]尾"), "含]转义尾");
+        assert_eq!(
+            prev("[文字][1]尾\n\n[1]: https://x.y"),
+            "文字尾"
+        );
+        assert_eq!(prev("<https://example.com>尾"), "https://example.com尾");
+        assert_eq!(prev("联系 <a@b.co> 尾"), "联系 a@b.co 尾");
+        assert_eq!(prev("``双反引号 ` 内``尾"), "双反引号 ` 内尾");
+        assert_eq!(prev("**粗 *斜* 粗**尾"), "粗 斜 粗尾");
+        assert_eq!(prev("***粗斜***尾"), "粗斜尾");
+        assert_eq!(prev("转义 \\# 井号"), "转义 # 井号");
+        // 负对照：未闭合原子语法/普通 wiki/尖角散文/
+        // 非 URL 定义行保留字面。
+        assert_eq!(prev("[[moment-quote:未闭合"), "[[moment-quote:未闭合");
+        assert_eq!(prev("[[目标页]]尾"), "目标页尾");
+        assert_eq!(prev("a<b>c 与 <u>文</u>"), "a<b>c 与 <u>文</u>");
+        assert_eq!(prev("[注]: 这是说明"), "[注]: 这是说明");
     }
 
     #[test]

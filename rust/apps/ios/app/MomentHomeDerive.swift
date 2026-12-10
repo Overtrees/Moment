@@ -119,14 +119,14 @@ extension MemoItem {
 
     /// 段落摘要/标签取材单源（行内原子一期 core
     /// 路）：逐段落节点喂 core paragraph_sources
-    /// （FFI paragraphSourcesJson）——摘要首子递归
-    /// 下钻（段首 quote/callout 原子不空摘要）、
-    /// 标签直属文本+原子下钻（原子内 #标签可检、
-    /// link 不下钻）。本端不再自算首子/直属拼接
-    /// （双口径漂移面退役）；节点取 flushedNode
-    /// 当下真值（编辑未落盘的原子改动同账）。
-    /// FFI 入参非法回双空/解析失败时走旧取材回
-    /// 退（首子 text / 直属拼接），不静默丢摘要。
+    /// （FFI paragraphSourcesJson）——摘要全段递归
+    /// 纯文本（文本/link/原子按序全含，2026-12-10
+    /// 原子后截断修复）、标签直属文本+原子下钻
+    /// （原子内 #标签可检、link 不下钻）。本端不再
+    /// 自算取材（双口径漂移面退役）；节点取
+    /// flushedNode 当下真值（编辑未落盘的原子改动
+    /// 同账）。FFI 解析失败时走同口径本地回退
+    /// （全段递归 / 直属+原子），不静默丢摘要。
     private var paraSources: [(summary: String,
                                tags: String)] {
         var out: [(String, String)] = []
@@ -149,22 +149,32 @@ extension MemoItem {
                 }
             }
             if pair == nil {
+                func plain(_ n: [String: Any]) -> String {
+                    let kids = n["children"]
+                        as? [[String: Any]] ?? []
+                    return (n["text"] as? String ?? "")
+                        + kids.map(plain).joined()
+                }
                 let kids = node["children"]
                     as? [[String: Any]] ?? []
-                pair = (kids.first?["text"] as? String
-                            ?? "",
-                        kids.compactMap {
-                            $0["text"] as? String
-                        }.joined())
+                let tagSource = kids.map { kid -> String in
+                    if let t = kid["text"] as? String {
+                        return t
+                    }
+                    let ty = kid["type"] as? String ?? ""
+                    return (ty == "quote" || ty == "callout")
+                        ? plain(kid) : ""
+                }.joined()
+                pair = (plain(node), tagSource)
             }
             out.append(pair!)
         }
         return out
     }
 
-    /// 全部段落块各自的摘要取材（core 首子递归
+    /// 全部段落块各自的摘要取材（core 全段递归
     /// 口径，trim 非空才计入）。
-    var paraFirstTexts: [String] {
+    var paraSummaryTexts: [String] {
         paraSources.compactMap {
             let t = $0.summary.trimmingCharacters(
                 in: .whitespacesAndNewlines)
@@ -173,7 +183,7 @@ extension MemoItem {
     }
 
     var firstParaText: String {
-        paraFirstTexts.first ?? ""
+        paraSummaryTexts.first ?? ""
     }
 
     /// 段落标签扫描取材面（core 直属+原子下钻
@@ -218,7 +228,8 @@ extension MemoItem {
     }
 
     /// Web summarize：全部段落摘要取材（core
-    /// 首子递归，段首原子下钻）空格拼接 →
+    /// 全段递归）换行拼接（段间行锚保留，后续段
+    /// 行首标记不露语法；剥除链末折叠为单空格）→
     /// core strip_markdown_preview 单源剥除（Phase 3
     /// A2：strip 全链 + 标签剥除 + 标量截断，围栏占
     /// 位词传 slash.code_block 本地化词）；回退序单
@@ -226,7 +237,7 @@ extension MemoItem {
     /// 路：首标签→空文案，旧段落全空直回空文案的
     /// 双端分叉已收敛）。
     func summary(isImage: Bool) -> String {
-        let joined = paraFirstTexts.joined(separator: " ")
+        let joined = paraSummaryTexts.joined(separator: "\n")
         let stripped = stripMarkdownPreview(
             text: joined,
             fenceLabel: Lang.t("slash.code_block"),

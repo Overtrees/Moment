@@ -54,8 +54,10 @@
 //!   消费同一类名；未知 typed 节点仍压平显字）。
 //! - plain_text/搜索：递归已通（Node::plain_text /
 //!   search haystack），原子文本在序、可跨边界命中。
-//! - 摘要/标签取材：[`paragraph_summary_source`] 首子
-//!   递归下钻（段首原子不再空摘要；其余首子口径不变）、
+//! - 摘要/标签取材：[`paragraph_summary_source`] 全段
+//!   递归纯文本（文本/link/原子按序全含——首子口径在
+//!   原子混排下截断原子后内容、段首原子 Web 侧空摘
+//!   要，2026-12-10 列表预览修复整替）、
 //!   [`paragraph_tag_source`] 直属文本 + 原子下钻（原
 //!   子内标签可检；link 仍不下钻，旧口径不变）。双端
 //!   路改消费这两点，不再各持首子/直属取材。
@@ -171,16 +173,18 @@ fn validate_children(node: &Node, block_idx: usize, inside_atom: bool, issues: &
     }
 }
 
-/// 摘要取材（段落）：首个子节点的递归纯文本——段首
-/// 即原子时下钻原子文本（止损门登记的空摘要收口）；
-/// 首子为普通文本时与旧首子口径逐字一致。无子节点
-/// 回空串。调用方 trim/判空口径不变。
+/// 摘要取材（段落）：全段递归纯文本——直属文本、
+/// link 子文本、行内原子（quote/callout）内文与未
+/// 知 typed 子节点文本按文档序全含，与 plain_text/
+/// 搜索 haystack 同面（显字不吞字）。旧首子口径
+/// （含一期「首子递归下钻」）在混排段落截断首子之
+/// 后全部内容：[文本, 原子, 文本] 只剩原子前文本、
+/// 段首原子在 Web 首子 text 取材下整段丢失——列表
+/// 预览原子后截断即此。字面 MD 标记仍在文本内，
+/// 由 preview::strip_markdown_preview 剥除；调用方
+/// trim/判空口径不变。
 pub fn paragraph_summary_source(node: &Node) -> String {
-    node.children
-        .as_ref()
-        .and_then(|kids| kids.first())
-        .map(|first| first.plain_text())
-        .unwrap_or_default()
+    node.plain_text()
 }
 
 /// 标签扫描取材（段落）：直属文本顺序拼接 + 原子
@@ -528,19 +532,35 @@ mod tests {
         assert_eq!(issues.len(), 4, "{issues:?}");
     }
 
-    /// 摘要/标签下钻：段首原子摘要非空、原子内标签
-    /// 可检；负对照：link 内标签仍不下钻、首子普通
-    /// 文本摘要与旧口径一致。
+    /// 摘要/标签下钻：摘要全段按序（段首原子非空、
+    /// 原子后文本不截断、多 run 全含——旧首子口径
+    /// 改判，2026-12-10 列表预览原子后截断修复）；
+    /// 负对照：link 内标签仍不下钻（标签面），但
+    /// link 文本入摘要面（显字不吞字）。
     #[test]
     fn summary_and_tag_sources_drill_into_atoms() {
         let head_atom = para(vec![
             make_quote_atom(None, vec![text("引首 #原子签")]),
             text("尾 #尾签"),
         ]);
-        assert_eq!(paragraph_summary_source(&head_atom), "引首 #原子签");
+        assert_eq!(
+            paragraph_summary_source(&head_atom),
+            "引首 #原子签尾 #尾签"
+        );
         assert_eq!(paragraph_tag_source(&head_atom), "引首 #原子签尾 #尾签");
+        // 原子居中：原子前后文本与原子内文全含（旧
+        // 首子口径只剩「前文甲」）。
+        let mid_atom = para(vec![
+            text("前文甲"),
+            make_callout_atom(None, "note", vec![text("标注乙")]),
+            text("后文丙"),
+        ]);
+        assert_eq!(
+            paragraph_summary_source(&mid_atom),
+            "前文甲标注乙后文丙"
+        );
         let plain = para(vec![text("首 run"), text("次 run")]);
-        assert_eq!(paragraph_summary_source(&plain), "首 run");
+        assert_eq!(paragraph_summary_source(&plain), "首 run次 run");
         let with_link = para(vec![
             text("甲"),
             Node {
@@ -551,6 +571,7 @@ mod tests {
             },
         ]);
         assert_eq!(paragraph_tag_source(&with_link), "甲");
+        assert_eq!(paragraph_summary_source(&with_link), "甲#链签");
         assert_eq!(paragraph_summary_source(&para(vec![])), "");
     }
 
