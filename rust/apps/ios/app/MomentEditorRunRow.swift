@@ -222,49 +222,82 @@ struct RunRow: View {
         }
     }
 
-    /// 拾起面半径（游程成员型表，与 BlockRow.
-    /// liftFaceRadius 的文本族子集同值）：引用
-    /// quote、提示 block、余 0（纯文本面）。
+    /// 拾起面半径：有编辑面段（真型引用/
+    /// callout 与 MD 代码/公式/引用/callout
+    /// 源码段，RunStyle.editFace 单源）恒
+    /// mdFaceRadius，余 0（纯文本面）。旧型表
+    /// 只认 quote/callout，空代码骨架段被当无
+    /// 面段：充能带满宽灰框罩住窄面、拾起框
+    /// 墨迹归一错位（2026-12-10 真机圈红）。
     private func faceRadius(for id: String)
         -> CGFloat {
         guard let b = members.first(
             where: { $0.id == id }) else { return 0 }
-        switch b.type {
-        case "quote", "callout": return T.mdFaceRadius
-        default: return 0
-        }
+        return RunStyle.editFace(b) != nil
+            ? T.mdFaceRadius : 0
     }
 
-    /// 充能带四边外扩量：无面段按段文本帧 ∪
-    /// 缘饰钮帧的墨迹界近似归一（与拾起框同
-    /// 令牌）；有面段/帧未量到恒 0（段盒原样）。
+    /// 充能带四边外扩量：目标矩形派生——有
+    /// 面段 = 编辑面矩形（与 layoutFaceLayers
+    /// 同几何单源：段帧 ± padV、宽随文本右缘
+    /// +右内距封顶容器）；无面段 = 墨迹界外扩
+    /// previewPadH/V。旧形态把拾起框 insets
+    /// （框四边距墨归一、trailing 钳 -48）直
+    /// 套充能带宽公式 tvW+leading+trailing，
+    /// 短段恒满宽灰椭圆罩住窄面、点按视觉区
+    /// 与编辑面脱钩（空代码骨架真机实证）。
     private func chargeInsets(
         pid: String, rc: RunCoordinator,
         box: (top: CGFloat, height: CGFloat),
         width: CGFloat) -> EdgeInsets {
-        guard faceRadius(for: pid) == 0,
-              var ink = rc.segmentFrames[pid]
+        guard let frame = rc.segmentFrames[pid],
+              let b = members.first(
+                where: { $0.id == pid })
         else {
             return EdgeInsets(top: 0, leading: 0,
                               bottom: 0, trailing: 0)
         }
-        ink.origin.y -= box.top
-        // 字形框含行 leading（墨顶约在框顶 +6、
-        // 墨底约框底 −2），收紧到墨迹近似；
-        // 缘饰钮帧是 44 命中槽、图标 22 居中，
-        // 内收 11 到图标墨迹。
-        ink = CGRect(x: ink.minX, y: ink.minY + 6,
-                     width: ink.width,
-                     height: max(1, ink.height - 8))
-        if let btn = rc.edgeButtons[pid] {
-            var bf = btn.frame.insetBy(dx: 11, dy: 11)
-            bf.origin.y -= box.top
-            ink = ink.union(bf)
+        let target: CGRect
+        if let face = RunStyle.editFace(b) {
+            let titleH = b.type == "callout"
+                ? RunStyle.calloutTitleHeight() : 0
+            target = CGRect(
+                x: 0,
+                y: frame.minY - face.padV - titleH,
+                width: min(width,
+                           frame.maxX + face.rightPad),
+                height: frame.height
+                    + face.padV * 2 + titleH)
+        } else {
+            var ink = frame
+            ink.origin.y -= box.top
+            ink = CGRect(x: ink.minX,
+                         y: ink.minY + 6,
+                         width: ink.width,
+                         height: max(1, ink.height - 8))
+            if let btn = rc.edgeButtons[pid] {
+                var bf = btn.frame.insetBy(dx: 11, dy: 11)
+                bf.origin.y -= box.top
+                ink = ink.union(bf)
+            }
+            target = CGRect(
+                x: ink.minX - DragLift.previewPadH,
+                y: box.top + ink.minY
+                    - DragLift.previewPadV,
+                width: ink.width
+                    + DragLift.previewPadH * 2,
+                height: ink.height
+                    + DragLift.previewPadV * 2)
         }
-        return DragLift.frameInsets(
-            ink: ink,
-            box: CGSize(width: width,
-                        height: box.height))
+        // 充能带帧公式：w=tvW+leading+trailing、
+        // x=-leading、y=box.top-top、
+        // h=box.height+top+bottom，反解四边。
+        let leading = -target.minX
+        let top = box.top - target.minY
+        return EdgeInsets(
+            top: top, leading: leading,
+            bottom: target.height - box.height - top,
+            trailing: target.width - width - leading)
     }
 
     /// 跨栏横移（P-08，BlockRow.rowDragOffsetX
