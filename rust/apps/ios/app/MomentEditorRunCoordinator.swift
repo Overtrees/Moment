@@ -149,8 +149,11 @@ final class RunCoordinator: NSObject,
         reason: String = "selection"
     ) {
         let isFirst = members.first?.id == block.id
+        // 空段钳制不入 typing（RunStyle 注）：
+        // 键入/组字恒未钳节奏样式。
         let style = RunStyle.paragraphStyle(
-            for: block, isFirst: isFirst, gap: runGap)
+            for: block, isFirst: isFirst, gap: runGap,
+            clampEmpty: false)
         // 并集：持焦且光标归属本段时按标记继承
         // 派生（清单批轮3，种子替换续打保标记）；
         // 其余回段基准。段落样式恒 rhythm 单点
@@ -312,6 +315,21 @@ final class RunCoordinator: NSObject,
               tv.markedTextRange == nil,
               !runMap.isEmpty
         else { return true }
+        // 分发前冲刷未同步原生写入（fix_plain_
+        // text_enter_sync，用户 2026-12-10 新建
+        // 首行回车二行消失）：直打/insertText/
+        // 听写/组字提交的变更可先落活串、did-
+        // Change 未到（pendingEdit 在途或长度
+        // 差非零或组字提交拍），回车分发按陈旧
+        // runMap 段长切 before/after——段末未
+        // 同步字符被切出段外、split 后第二行
+        // 消失；block.text 陈旧亦误判空段支。
+        // 冲刷单点 flushUnsyncedEdit 先对账
+        // （段账/模型/pending 同步清账），再按
+        // 活坐标 range 分发；普通键入同口径，
+        // 分发判据恒读已同步真值。
+        flushUnsyncedEdit(tv, reason: text.contains("\n")
+            ? "enter" : "dispatch")
         let idxs = runMap.segmentIndices(
             intersecting: range)
         guard !idxs.isEmpty else { return true }
@@ -582,30 +600,38 @@ final class RunCoordinator: NSObject,
             // 差增量平移（与提交拍 didChange 的
             // delta 对账同账：提交/取消拍 delta 只
             // 剩终态差，段长终值恒 = 块文本长）。
-            // 目标段认会话块（editingBlockId），不
-            // 认光标 locate（其正是陈旧段账的受害
-            // 面）；会话块不在本游程时以 marked 起
-            // 点 locate 兜底。
+            // 目标段认 marked 起点段（光标段，
+            // fix_plain_text_enter_sync）：marked
+            // 起点恒为组字插入点——段末追加时起
+            // 点=本段末 locate 归本段、新空段组
+            // 字起点=新段首 locate 归新段（分隔
+            // 符位差一、两界不混）；光标（marked
+            // 末）locate 才是陈旧段账受害面。旧
+            // 形态先认 editingBlockId，split 落
+            // 点会话未迁移时组字平移认错源段、
+            // 新段段长不涨、提交同步串段。会话
+            // 块只作 marked 起点不可达时兜底。
             let delta = tv.textStorage.length
                 - runMap.length
             if delta != 0 {
-                let targetId = ed.editingBlockId
+                let targetId = tv.markedTextRange
                     .flatMap {
-                        runMap.contains(blockId: $0)
-                            ? $0 : nil
-                    } ?? tv.markedTextRange.map {
                         runMap.locate(
                             tv.offset(
                                 from: tv
                                     .beginningOfDocument,
                                 to: $0.start))?.block.id
-                    } ?? nil
+                    } ?? ed.editingBlockId.flatMap {
+                        runMap.contains(blockId: $0)
+                            ? $0 : nil
+                    }
                 if let targetId {
                     if !wasComposing {
                         DiagLog.shared.log(.info,
                             "EDIT compose shift "
                             + "\(targetId) "
-                            + "delta=\(delta)")
+                            + "delta=\(delta) "
+                            + "via=marked-start")
                     }
                     runMap.shift(
                         afterBlockId: targetId,
@@ -615,109 +641,11 @@ final class RunCoordinator: NSObject,
             wasComposing = true
         }
         guard tv.markedTextRange == nil else { return }
-        let commitTransition = wasComposing
-        wasComposing = false
-        inputMeter.noteChange(memoId: ed.item.id)
-        let storage = tv.textStorage
-        // 同步目标块：pendingEdit 优先（should-
-        // Change 放行支的记账）；缺账时以光标块
-        // 兜底（听写等不经 shouldChange 的原生写
-        // 入面），长度对账恒以游程总长差为据。
-        var targetId = pendingEdit?.blockId
-        if targetId == nil {
-            // 缺账同步目标单点（RunSpan）：插入
-            // 点归编辑段优先，光标 locate 兜底。
-            targetId = syncFallbackTarget(tv)
-            if targetId != nil {
-                DiagLog.shared.logOnce(
-                    "run-sync-fallback", .info,
-                    "EDIT run sync-fallback "
-                    + "\(targetId ?? "")")
-            }
-        }
-        pendingEdit = nil
-        if let targetId,
-           let seg = runMap.segment(forBlockId: targetId) {
-            let block = seg.block
-            let delta = storage.length - runMap.length
-            let newLen = seg.range.length + delta
-            if newLen >= 0 {
-                let newRange = NSRange(
-                    location: seg.range.location,
-                    length: newLen)
-                let segAttr = storage.attributedSubstring(
-                    from: newRange)
-                block.runs = Marks.runs(
-                    from: segAttr,
-                    base: Marks.baseFont(for: block),
-                    suppressStrikethrough:
-                        block.type == "todo" && block.checked)
-                block.text = (storage.string as NSString)
-                    .substring(with: newRange)
-                runMap.shift(afterBlockId: block.id,
-                             delta: delta)
-                // 段样式同步（RunStyle 单点注）：活
-                // 串段样式与重建串等价，空段首打字
-                // 即带段间基距、步长恒 39 不跳。
-                storage.beginEditing()
-                RunStyle.applySegmentStyle(
-                    to: storage, range: newRange,
-                    for: block,
-                    isFirst: members.first?.id
-                        == block.id,
-                    gap: runGap)
-                storage.endEditing()
-                parent.onChange()
-                refreshSlash(tv)
-                // 派生重涂：字面派生恒涂不分编辑态
-                // （轮4统一，F-2 编辑中标签抑制退
-                // 役）——行内标记内文/标签蓝/高亮
-                // 底键入同拍对账，种子替换后标记
-                // 仍在、样式即时重涂。记行只认分
-                // 账（tags/inlineMarks 各自真实变
-                // 更才记，高亮单变不冒充）。
-                let rp = InlineDerive.repaint(
-                    storage: storage, range: newRange,
-                    block: block)
-                if let n = rp.tags {
-                    DiagLog.shared.log(.info,
-                        "EDIT hashtag derive "
-                        + "\(block.id) n=\(n)")
-                }
-                if rp.changed {
-                    refreshTypingAttributes(
-                        tv, for: block,
-                        reason: "repaint")
-                }
-            } else {
-                // 长度对账失衡（理论不可达）：整游
-                // 程重建兜底（可靠性维，设计稿 §
-                // 三.2）——签名作废触发重载门整表
-                // 重建、决策行入账。
-                DiagLog.shared.log(.warn,
-                    "EDIT run rebuild sync-mismatch "
-                    + "\(block.id)")
-                lastSignature = ""
-            }
-        }
-        // 组字提交拍对账兜底：字面派生恒涂（轮
-        // 4），主拍 repaint 已成形，本拍只补漏
-        // 并保留 commit-form 记行名（桥景判读）。
-        if commitTransition,
-           let caret = runMap.locate(
-               tv.selectedRange.location),
-           let seg = runMap.segment(
-               forBlockId: caret.block.id) {
-            if let n = InlineDerive.repaint(
-                storage: storage, range: seg.range,
-                block: seg.block).tags {
-                DiagLog.shared.log(.info,
-                    "EDIT hashtag commit-form "
-                    + "\(seg.block.id) n=\(n)")
-            }
-        }
+        // 同步单点 flushUnsyncedEdit（RunSpan）：
+        // didChange 与分发前冲刷共用同一对账体，
+        // 不再各持一份同步逻辑。
+        flushUnsyncedEdit(tv, reason: "didChange")
     }
-
     // ── 选区面 ─────────────────────────────────
 
     func textViewDidChangeSelection(_ tv: UITextView) {

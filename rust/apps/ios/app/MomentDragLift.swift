@@ -59,10 +59,17 @@ enum DragLift {
     /// 拾起框四边外扩量（正 = 框在盒外、负 =
     /// 框内收进盒内空白带）。ink = 墨迹界（盒
     /// 坐标系）；nil（有面块/墨迹未量到）回落
-    /// 恒外扩 liftInset。钳制：外扩不超留白令
-    /// 牌、内收不吃进墨迹（框边恒在墨外
-    /// pad 处由构造保证，钳只防墨迹界异常时
-    /// 框翻转）。
+    /// 恒外扩 liftInset。内收恒放开（fix_
+    /// plain_text_enter_sync，用户短行右留
+    /// 白 177px 椭圆长条）：旧钳制内收下限
+    /// -pad*4（横 -48），短行右空白 225 时
+    /// trailing 只内收 48、框右缘距墨 177，
+    /// 框随墨收宽失效。墨迹先裁进盒内（异常
+    /// 界防翻转的真守卫），其后四边恒 pad-
+    /// 空白带精确值：框宽恒 = 墨宽+2*padH、
+    /// 框高恒 = 墨高+2*padV，由构造保证不
+    /// 翻转；外扩上钳 pad 保留（墨贴边时框
+    /// 边恒在墨外 pad）。Web drag.js 同式。
     static func frameInsets(ink: CGRect?,
                             box: CGSize)
         -> EdgeInsets {
@@ -73,20 +80,27 @@ enum DragLift {
             return EdgeInsets(top: d, leading: d,
                               bottom: d, trailing: d)
         }
-        func clampPad(_ v: CGFloat,
-                      _ pad: CGFloat) -> CGFloat {
-            min(max(v, -pad * 4), pad)
+        let clipped = ink.intersection(CGRect(
+            origin: .zero, size: box))
+        guard !clipped.isNull,
+              clipped.width > 0,
+              clipped.height > 0 else {
+            return EdgeInsets(top: d, leading: d,
+                              bottom: d, trailing: d)
         }
         return EdgeInsets(
-            top: clampPad(previewPadV - ink.minY,
-                          previewPadV),
-            leading: clampPad(
-                previewPadH - ink.minX, previewPadH),
-            bottom: clampPad(
-                previewPadV - (box.height - ink.maxY),
+            top: min(previewPadV - clipped.minY,
+                     previewPadV),
+            leading: min(
+                previewPadH - clipped.minX,
+                previewPadH),
+            bottom: min(
+                previewPadV
+                    - (box.height - clipped.maxY),
                 previewPadV),
-            trailing: clampPad(
-                previewPadH - (box.width - ink.maxX),
+            trailing: min(
+                previewPadH
+                    - (box.width - clipped.maxX),
                 previewPadH))
     }
 

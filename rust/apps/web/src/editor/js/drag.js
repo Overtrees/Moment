@@ -320,15 +320,23 @@
     return { x: x0 - ur.left, y: y0 - ur.top, w: x1 - x0, h: y1 - y0 };
   }
   // 墨迹界 → 框四边外扩量（正外扩/负内收进空白带，
-  // 钳制同 iOS frameInsets）。
+  // 同 iOS frameInsets）：内收恒放开——旧钳制下限
+  // -pad*4（横 -48）使短行右空白 225 只内收 48、
+  // 框右缘距墨 177px 成椭圆长条（2026-12-10 实报）。
+  // 墨迹先裁进面盒防异常界翻转，其后四边恒 pad-空白
+  // 带精确值，框宽恒 = 墨宽+2*PAD_H 由构造保证。
   function frameInsetsOf(surf, ink) {
     if (!surf.faceless || !ink) return null;
-    const clamp = (v, pad) => Math.min(Math.max(v, -pad * 4), pad);
+    const x0 = Math.max(0, ink.x), y0 = Math.max(0, ink.y);
+    const x1 = Math.min(surf.w, ink.x + ink.w);
+    const y1 = Math.min(surf.h, ink.y + ink.h);
+    if (x1 <= x0 || y1 <= y0) return null;
     return {
-      top: clamp(PREVIEW_PAD_V - ink.y, PREVIEW_PAD_V),
-      left: clamp(PREVIEW_PAD_H - ink.x, PREVIEW_PAD_H),
-      bottom: clamp(PREVIEW_PAD_V - (surf.h - (ink.y + ink.h)), PREVIEW_PAD_V),
-      right: clamp(PREVIEW_PAD_H - (surf.w - (ink.x + ink.w)), PREVIEW_PAD_H),
+      top: Math.min(PREVIEW_PAD_V - y0, PREVIEW_PAD_V),
+      left: Math.min(PREVIEW_PAD_H - x0, PREVIEW_PAD_H),
+      bottom: Math.min(PREVIEW_PAD_V - (surf.h - y1), PREVIEW_PAD_V),
+      right: Math.min(PREVIEW_PAD_H - (surf.w - x1), PREVIEW_PAD_H),
+      ink: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
     };
   }
   const liftScaleFor = (dim) => dim > 0
@@ -436,10 +444,29 @@
       : surf.vs.map((v) => v + d / sy);
     const rad = hs.map((v) => v.toFixed(2) + 'px').join(' ')
       + ' / ' + vs.map((v) => v.toFixed(2) + 'px').join(' ');
-    unit.style.setProperty('--mn-lift-x', (surf.x - il / sx - cl).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-y', (surf.y - it / sy - ct).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-w', (surf.w + (il + ir) / sx).toFixed(2) + 'px');
-    unit.style.setProperty('--mn-lift-h', (surf.h + (it + ib) / sy).toFixed(2) + 'px');
+    if (ins) {
+      // 无面块框几何按墨迹界逆映射（fix_plain_text_
+      // enter_sync）：渲染框恒墨渲染界 ⊕ PAD，局部
+      // 框 = 墨界 - PAD/s、宽 = 墨宽 + 2*PAD/s。
+      // 旧式 surf.w+(il+ir)/s 把盒内空白带也除以
+      // s，内收放开后短行局部框宽被空白/s 吃穿
+      // （337+(12-265)/0.9≈56 < 墨宽），框右缘
+      // 落进墨内；空白带是局部量恒不缩放、只有
+      // PAD 是渲染量须逆映射，两者不可同除。
+      unit.style.setProperty('--mn-lift-x',
+        (ins.ink.x - PREVIEW_PAD_H / sx - cl).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-y',
+        (ins.ink.y - PREVIEW_PAD_V / sy - ct).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-w',
+        (ins.ink.w + 2 * PREVIEW_PAD_H / sx).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-h',
+        (ins.ink.h + 2 * PREVIEW_PAD_V / sy).toFixed(2) + 'px');
+    } else {
+      unit.style.setProperty('--mn-lift-x', (surf.x - il / sx - cl).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-y', (surf.y - it / sy - ct).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-w', (surf.w + (il + ir) / sx).toFixed(2) + 'px');
+      unit.style.setProperty('--mn-lift-h', (surf.h + (it + ib) / sy).toFixed(2) + 'px');
+    }
     unit.style.setProperty('--mn-lift-r', rad);
   }
   function pickup(unit, pointerId, x, y) {

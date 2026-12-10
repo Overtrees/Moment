@@ -6563,7 +6563,11 @@ need("RD253-28 typing-inherit-surfaces",
 need("RD253-29 hashtag-commit-form-run",
      "via=endEditing" in runcoord253
      and "via=commit-other-block" in runcoord253
-     and runcoord253.count("EDIT hashtag commit-form") >= 3)
+     # 同步体迁 flushUnsyncedEdit（RunSpan，
+     # fix_plain_text_enter_sync 血统）：提交
+     # 拍 commit-form 随迁，三面合计计数。
+     and runcoord253.count("EDIT hashtag commit-form")
+         + runspan253.count("EDIT hashtag commit-form") >= 3)
 # RD253-30..33 行内残留轮4（Revyl fix2 复测：
 # Bold/Italic 种子替换无标记无样式、Code 灰
 # 底消失、Hashtag #ZZ 黑；Strike/Highlight/
@@ -6654,7 +6658,9 @@ need("RD253-38 rhythm-scroll-anchor",
      and 'reason: "deliver"' in runlayout253
      and 'reason: "deliver"' in runview253
      and "typingAttributes = Marks" not in runview253
-     and "applySegmentStyle" in runcoord253
+     # 同步面 applySegmentStyle 随 flush 单点
+     # 迁 RunSpan（fix_plain_text_enter_sync）。
+     and "applySegmentStyle" in runspan253
      and "applySegmentStyle" in runview253
      and '.id("caret-scroll-bottom")' in content253
      and "caretMarkerWinY" in content253
@@ -7088,9 +7094,69 @@ need("RD253-61 pending-edit-session-hold",
 need("RD253-62 unsynced-session-hold",
      "unsyncedDelta(tv) != 0" in runcoord253
      and "EDIT sel unsynced hold" in runcoord253
-     and "syncFallbackTarget(tv)" in runcoord253
+     # 缺账同步调用随 flush 单点迁 RunSpan
+     # （fix_plain_text_enter_sync 血统）。
+     and "syncFallbackTarget(tv)" in runspan253
      and "func syncFallbackTarget" in runspan253
      and "EDIT run sync-editing" in runspan253)
+
+# RD253-63 回车前冲刷（fix_plain_text_enter_
+# sync，2026-12-10 新建首行回车二行消失）：
+# shouldChange 分发前 flushUnsyncedEdit 对账
+# 未同步原生写入（pending/长度差/组字提交
+# 三分证），同步体单点在 RunSpan、didChange
+# 同点消费；Diag EDIT run flush-enter。
+# 负对照：分发前无冲刷的旧序零残留（段账
+# 切分前必经 flush，顺序锁）。
+need("RD253-63 enter-flush-unsynced",
+     "func flushUnsyncedEdit" in runspan253
+     and "EDIT run flush-" in runspan253
+     and 'flushUnsyncedEdit(tv, reason: "didChange")'
+         in runcoord253
+     and runcoord253.index("flushUnsyncedEdit(tv, reason:")
+         < runcoord253.index("let idxs = runMap.segmentIndices")
+     and "分发前冲刷未同步原生写入" in runcoord253)
+# RD253-64 split 落点同拍迁移会话 + 组字认
+# 光标段：landEditingSession 单点（模型 op
+# 源段守卫 + deliverFocusCaret 兜底），组字
+# 平移认 marked 起点段、缺账同步认插入点段；
+# Diag EDIT session land / compose shift
+# via=marked-start / run sync-point。负对照
+# 组字先认 editingBlockId 旧序零残留。
+modelblocks253 = rd("MomentEditorModelBlocks.swift")
+modelnav253 = rd("MomentEditorModelNav.swift")
+need("RD253-64 session-land-compose-cursor-seg",
+     "func landEditingSession" in modelnav253
+     and "EDIT session land" in modelnav253
+     and 'via: "split"' in modelblocks253
+     and 'via: "deliver"' in runlayout253
+     and "via=marked-start" in runcoord253
+     and "EDIT run sync-point" in runspan253
+     and "目标段认 marked 起点段" in runcoord253)
+# RD253-65 空段钳制不入 typing：paragraph-
+# Style clampEmpty 参数、refreshTyping-
+# Attributes 恒传 false；呈现/量测钳制保留
+# （emptyParagraphLineHeight 单点仍在）。
+need("RD253-65 typing-no-empty-clamp",
+     "clampEmpty: Bool = true" in runmap253
+     and "clampEmpty: false" in runcoord253
+     and "emptyParagraphLineHeight" in runmap253
+     and "钳制只归空段呈现/量测" in runmap253)
+# RD253-66 拾起内收放开双端：iOS frameInsets
+# 与 Web frameInsetsOf 旧 -pad*4 钳制零残留、
+# 墨迹裁盒后精确内收；Web 框几何按墨迹界逆
+# 映射（空白带不除缩放因子）。卡面等距外扩
+# 负对照：liftInset 回落支保留。
+dragjs253 = rd("../../web/src/editor/js/drag.js")
+draglift253 = rd("MomentDragLift.swift")
+need("RD253-66 pickup-inset-open",
+     "min(max(v, -pad * 4), pad)" not in draglift253
+     and "Math.max(v, -pad * 4)" not in dragjs253
+     and "ink.intersection" in draglift253
+     and "内收恒放开" in draglift253
+     and "ins.ink.w + 2 * PREVIEW_PAD_H / sx"
+         in dragjs253
+     and "Radius.liftInset" in draglift253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -7098,7 +7164,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..62 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..66 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

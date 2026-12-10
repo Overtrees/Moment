@@ -764,6 +764,8 @@ extension EditorModel {
         }
         focusBlockId = p.id
         focusCaretEnd = false
+        landEditingSession(from: block.id, to: p.id,
+                           via: "heading-enter")
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT styled-enter \(block.type) "

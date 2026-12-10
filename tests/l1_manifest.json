@@ -1520,6 +1520,16 @@
    "lock_contract": "behavior"
   },
   {
+   "name": "probe_plain_enter_pickup",
+   "file": "tests/probe_plain_enter_pickup.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_tab_lock_release",
    "file": "tests/probe_tab_lock_release.mjs",
    "level": "L1",

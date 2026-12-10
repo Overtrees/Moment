@@ -309,7 +309,7 @@ enum RunStyle {
     /// 表项间 VStack spacing，逐值对表）。
     static func paragraphStyle(
         for b: BlockState, isFirst: Bool,
-        gap: CGFloat = 6
+        gap: CGFloat = 6, clampEmpty: Bool = true
     ) -> NSParagraphStyle {
         let ps = Marks.rhythmStyle(for: b)
         // 有面段行高统一面内节奏 1.6（Web
@@ -323,9 +323,16 @@ enum RunStyle {
         // ≈0（仅段距），iOS 空段行高 1.75 倍撑 37.7pt
         // 成整空行，标题上下各叠一空行。空段钳至
         // 10pt（段间 gap 另计），首字落入后 b.text
-        // 非空、didChange 同步即恢复正常行高；落焦
-        // 空段光标随钳制行高，打字即展开。
-        if b.type == "paragraph", b.text.isEmpty {
+        // 非空、didChange 同步即恢复正常行高。
+        // 钳制只归空段呈现/量测，恒不入 typing-
+        // Attributes（clampEmpty=false，fix_
+        // plain_text_enter_sync）：键入/组字字符
+        // 携 10pt maximumLineHeight + 倍数 1，
+        // 新行行距贴死、组字行高塌陷，didChange
+        // 迟到或同步认错段时不自愈。typing 面
+        // 恒取未钳节奏样式，首字即正常行高。
+        if clampEmpty, b.type == "paragraph",
+           b.text.isEmpty {
             ps.lineHeightMultiple = 1
             ps.maximumLineHeight =
                 Self.emptyParagraphLineHeight
