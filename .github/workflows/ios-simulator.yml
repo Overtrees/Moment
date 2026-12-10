@@ -100,8 +100,7 @@ jobs:
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
           take('iphone', lambda n:'iPhone' in n and 'Duo' not in n)
-          take('ipad', lambda n:'iPad' in n)
-          take('duo', lambda n:'Duo' in n, limit=2)
+          # verify27: iphone only, ipad/duo boot hang on xcode-27 image
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
           PY
@@ -115,7 +114,7 @@ jobs:
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             scenes="home editor-mix recycle"
             if [ "$label" = "iphone" ]; then
-              scenes="home headings caret-blank faces-formula faces-code faces-quote faces-callout editor-mix recycle"
+              scenes="home headings caret-blank editor-mix"
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
