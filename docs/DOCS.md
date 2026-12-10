@@ -274,6 +274,7 @@
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
+- `fix_recycle_empty_grid_20261210.md` — Moment iOS 回收页空态双列（2026-12-10）
 - `fix_recycle_footprint_20261203.md` — 回收页占用算入内容载荷（fix_recycle_footprint_content）
 - `fix_redo_caret_real_path.md` — 重做落点真实路径根治（fix_redo_caret_real_path）
 - `fix_registered_batch1_20261208.md` — 登记遗留批一（2026-12-08）：搜索分叉 / 附件口径 / relay 五项

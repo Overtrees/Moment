@@ -295,29 +295,32 @@ struct RecycleBinView: View {
                        column: .wide) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        if entries.isEmpty
+                            && SubpageLayout.tier
+                                .recycleColumns > 1 {
+                            // 大屏空态同入双列网格：管理
+                            // 卡与空态卡并排（此前空分支
+                            // 在网格判定前走全宽，iPad
+                            // 空集看不到双列适配）。
+                            LazyVGrid(
+                                columns: recycleGridColumns,
+                                alignment: .leading,
+                                spacing: 20) {
+                                summaryCard
+                                emptyCard
+                            }
+                        } else {
                         summaryCard
                             .padding(.bottom, 12)
                         if entries.isEmpty {
-                            Text(Lang.t("recycle.empty"))
-                                .font(FontFactory.font(
-                                    size: f14, weight: .regular))
-                                .foregroundStyle(T.glassLabel)
-                                .frame(maxWidth: .infinity,
-                                       alignment: .center)
-                                .padding(.vertical, 28)
-                                .glassCard(radius: Radius.panel)
+                            emptyCard
                         } else if SubpageLayout.tier
                             .recycleColumns > 1 {
                             // 大屏双列卡网格：条目独立
                             // 卡语义，玻璃面/圆角同族，
                             // 行本体零改动。
                             LazyVGrid(
-                                columns: [
-                                    GridItem(.flexible(),
-                                             spacing: 20),
-                                    GridItem(.flexible(),
-                                             spacing: 20),
-                                ],
+                                columns: recycleGridColumns,
                                 spacing: 20) {
                                 ForEach(entries,
                                         id: \.item.id) {
@@ -325,6 +328,10 @@ struct RecycleBinView: View {
                                     recycleRow(
                                         entry.item,
                                         atMs: entry.atMs)
+                                        .frame(
+                                            maxWidth: .infinity,
+                                            maxHeight: .infinity,
+                                            alignment: .topLeading)
                                         .glassCard(
                                             radius:
                                                 Radius.panel)
@@ -348,6 +355,7 @@ struct RecycleBinView: View {
                                 }
                             }
                             .glassCard(radius: Radius.panel)
+                        }
                         }
                     }
                     .settingsContentFrame(.wide)
@@ -428,6 +436,27 @@ struct RecycleBinView: View {
             library.recycleFootprint().bytes
     }
 
+    /// 大屏双列列定义单点：空态（管理卡+空卡）
+    /// 与条目网格共用，列距同值。
+    private var recycleGridColumns: [GridItem] {
+        [GridItem(.flexible(), spacing: 20),
+         GridItem(.flexible(), spacing: 20)]
+    }
+
+    /// 空态卡单点：compact 全宽、大屏入网格一格，
+    /// 本体逐值不变。
+    private var emptyCard: some View {
+        Text(Lang.t("recycle.empty"))
+            .font(FontFactory.font(
+                size: f14, weight: .regular))
+            .foregroundStyle(T.glassLabel)
+            .frame(maxWidth: .infinity,
+                   maxHeight: .infinity,
+                   alignment: .center)
+            .padding(.vertical, 28)
+            .glassCard(radius: Radius.panel)
+    }
+
     /// 管理卡（P-11）：容量行 + 自动清理开关 +
     /// 说明行，恒设于列表上方（集空亦在——开关
     /// 须在有到期篇出现前可关）。形态沿诊断页
@@ -486,6 +515,8 @@ struct RecycleBinView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
         }
+        .frame(maxHeight: .infinity,
+               alignment: .top)
         .glassCard(radius: Radius.panel)
     }
 
