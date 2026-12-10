@@ -1129,6 +1129,14 @@ extension ListView {
                 let preFR = tv.isFirstResponder
                 let preSel = tv.selectedRange.location
                 tv.insertText("1")
+                let imm = "imm branch="
+                    + ed.mdBranch(for: first)
+                    + " editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " qtail="
+                    + String(first.text.suffix(4))
+                    + " sel=\(tv.selectedRange.location)"
+                    + " fr=\(tv.isFirstResponder)"
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1) {
                     if let h = ed.blocks.first(
@@ -1141,6 +1149,13 @@ extension ListView {
                             + (ed.editingBlockId ?? "nil")
                             + " qtail="
                             + String(first.text.suffix(4))
+                    }
+                    if let pp = ed.blocks.first(
+                        where: { $0.id == "sim-face-p" }) {
+                        let lines = DiagLog.shared.today
+                            .suffix(14).map { $0.text }
+                        pp.text = imm + "\n"
+                            + lines.joined(separator: "\n")
                     }
                 }
                 DiagLog.shared.log(.info,
