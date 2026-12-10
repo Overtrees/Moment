@@ -79,7 +79,8 @@ jobs:
         run: |
           set -uo pipefail
           # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
-          bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; echo "rc=$?"; }
+          bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
+          exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
           # 设备选取：首个非 Duo iPhone、首个 iPad、
           # 全部 Duo（折叠/展开若为独立设备型各截）。
@@ -102,7 +103,7 @@ jobs:
                   if udid in seen or not pred(name): continue
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
-          take('iphone', lambda n:'iPhone' in n and 'Duo' not in n)
+          take('iphone', lambda n:n=='iPhone 18 Pro')
           # verify27: iphone only, ipad/duo boot hang on xcode-27 image
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
@@ -122,7 +123,7 @@ jobs:
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
               bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
-              sleep 11
+              sleep 11; bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -i moment || echo "MOMENT NOT RUNNING scene=$scene"
               bounded 60 xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
             done
             xcrun simctl shutdown "$udid" || true
@@ -142,5 +143,6 @@ jobs:
             sim-runtimes.txt
             sim-versions.txt
             sim-targets.txt
+            sim-shot.log
           if-no-files-found: warn
           retention-days: 14
