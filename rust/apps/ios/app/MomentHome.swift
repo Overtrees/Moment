@@ -1078,7 +1078,7 @@ extension ListView {
                 -Double(i) * 600))
             items.append(MemoItem(
                 id: "sim-many-\(i)", title: t,
-                pinned: i == 0, createdAt: ts,
+                pinned: true, createdAt: ts,
                 updatedAt: ts,
                 blocks: [BlockState(node: [
                     "id": "sim-many-b-\(i)",
@@ -1093,6 +1093,27 @@ extension ListView {
         for g in groups {
             nav.expandedKeys.insert("\(g.id)-txt")
             nav.expandedKeys.insert("\(g.id)-img")
+        }
+        // 横屏首屏新建方卡占高，滚至笔记网格区
+        // 再截图（判读 3 列填充）。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView) { return sv }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
+            }
+            for w in UIApplication.shared.windows {
+                if let sv = find(w) {
+                    sv.setContentOffset(
+                        CGPoint(x: 0, y: 360),
+                        animated: false)
+                    break
+                }
+            }
         }
     }
 
