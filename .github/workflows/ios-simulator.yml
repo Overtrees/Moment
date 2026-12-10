@@ -75,8 +75,11 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
+        timeout-minutes: 15
         run: |
           set -uo pipefail
+          # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
+          bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; echo "rc=$?"; }
           xcrun simctl list devices available | tee sim-devices.txt
           # 设备选取：首个非 Duo iPhone、首个 iPad、
           # 全部 Duo（折叠/展开若为独立设备型各截）。
@@ -107,9 +110,9 @@ jobs:
           cat sim-targets.txt
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
-            xcrun simctl boot "$udid" || true
-            xcrun simctl bootstatus "$udid" -b || continue
-            xcrun simctl install "$udid" build-sim/Moment.app || continue
+            bounded 60 xcrun simctl boot "$udid" || true
+            bounded 240 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时240s $name"; continue; }
+            bounded 120 xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             scenes="home editor-mix recycle"
@@ -118,9 +121,9 @@ jobs:
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
-              xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
+              bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
               sleep 11
-              xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
+              bounded 60 xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
             done
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
