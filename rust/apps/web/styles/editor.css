@@ -662,8 +662,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .editor-column > .md-hit:first-child > .md-preview.block:not(:has(> hr)) { margin-top: 0; }
     /* 编辑态首块同口径：md-src 首块上距归零与渲染态
        首块对齐（标题 .65em/引用 4px 不再致两态 y 跳变）。 */
-    .editor-body > .md-src:first-child,
-    .editor-body .editor-column > .md-src:first-child { margin-top: 0; }
+    .editor-body > .md-src.md-src:first-child,
+    .editor-body .editor-column > .md-src.md-src:first-child { margin-top: 0; }
     /* MD 双态呈现（web-md-bistate-view）：渲染态 .md-hit
        （data-mdstate="render"）整块为回编辑热区，键盘聚焦
        环与 .md-preview 的 focus-visible 同口径；源码编辑
