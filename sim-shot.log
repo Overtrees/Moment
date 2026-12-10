@@ -1,0 +1,126 @@
+== Devices ==
+-- iOS 27.0 --
+    iPhone 18 Pro (D8C46219-5918-4014-8FFC-0AE6238FEE4C) (Shutdown) 
+    iPhone 18 Pro Max (98FC5FCF-D160-4A65-83C1-68FAE9EE4993) (Shutdown) 
+    iPhone 17e (53B6E918-6BCD-4BCF-B628-0DB5CE03D24D) (Shutdown) 
+    iPhone Air (029100D5-9699-4D3D-BB77-B97DFB632952) (Shutdown) 
+    iPhone 17 (623CC97B-0DB6-461D-9179-0D746018F7D4) (Shutdown) 
+    iPad Pro 13-inch (M5) (CC3D2001-70C3-4C2D-98C8-57FB05A96649) (Shutdown) 
+    iPad Pro 11-inch (M5) (DE6F481D-D07C-49A7-B2E0-E71FEB6BF2D6) (Shutdown) 
+    iPad mini (A17 Pro) (D8C199AD-8F35-42DC-94FB-2010D9B1F6CC) (Shutdown) 
+    iPad Air 13-inch (M4) (D72D2415-B113-4BD2-9685-4FB3EF73BACD) (Shutdown) 
+    iPad Air 11-inch (M4) (C2B50E71-D3DF-45A8-B435-0DC0C35F01DA) (Shutdown) 
+    iPad (A16) (62A351D5-374C-4828-A24D-D01E95A66997) (Shutdown) 
+-- iOS 27.1 --
+    iPhone Duo (A066455E-73D3-4E69-85D5-B2B8E1F1A434) (Shutdown) 
+-- iOS 27.2 --
+    iPhone 18 Pro (252B2C52-E5D1-484E-A7C5-86F3F5537547) (Shutdown) 
+    iPhone 18 Pro Max (96A06F97-7CE0-486F-90CB-FA8FB9CA6491) (Shutdown) 
+    iPhone 17e (B2EF9EFC-E6B4-4853-80A3-695F0DD6CF12) (Shutdown) 
+    iPhone Air (D76922A7-7B8E-4F85-83CC-ACCCABE64EB5) (Shutdown) 
+    iPhone 17 (82EFEE2A-7197-4F51-9C6D-BB8988475772) (Shutdown) 
+    iPad mini (A20 Pro) (2B24B2DB-5851-4E3A-B46E-1500F12EBDD3) (Shutdown) 
+    iPad Pro 13-inch (M5) (CA4E247A-F28B-44B4-BD8F-CE7BAC9B0F1B) (Shutdown) 
+    iPad Pro 11-inch (M5) (4D3D23B8-6FBF-495B-950D-192179E41FD3) (Shutdown) 
+    iPad Air 13-inch (M4) (9ED1ED2B-0FE3-4E33-BF57-28720D64AEB5) (Shutdown) 
+    iPad Air 11-inch (M4) (0CE88864-371B-4E1F-9AA6-926DC5F8A14D) (Shutdown) 
+    iPad (A16) (5E74AD5C-F1C8-4C27-93A1-75E8B41C7597) (Shutdown) 
+-- iOS 27.2 --
+    iPhone Duo (BA9228F3-575D-495B-9503-90FD4006DC87) (Shutdown) 
+-- tvOS 27.0 --
+    Apple TV 4K (3rd generation) (34E231CD-E2AF-4375-B469-35F313F72DFD) (Shutdown) 
+    Apple TV 4K (3rd generation) (at 1080p) (0DA083EC-4DD8-4F07-83BE-EFCB1E6875BF) (Shutdown) 
+-- tvOS 27.2 --
+    Apple TV 4K (4th generation) (6F2910BF-6146-4E53-950F-FE0A734B78BF) (Shutdown) 
+    Apple TV 4K (4th generation) (at 1080p) (365CE313-B87F-4B46-A122-3A7481B99C3D) (Shutdown) 
+-- watchOS 27.0 --
+    Apple Watch Series 12 (46mm) (7D5D0399-3826-47A1-A7E5-1DEC79FD6F50) (Shutdown) 
+    Apple Watch Series 12 (42mm) (BD6F5B15-1539-43C5-90CC-629DC2D3BC6C) (Shutdown) 
+    Apple Watch Ultra 4 (49mm) (0645E2FA-6088-46BD-BCE1-A8F06CA9BB57) (Shutdown) 
+    Apple Watch SE 3 (44mm) (FCE8C55A-93C5-430D-B7D6-35B8CA4FCA79) (Shutdown) 
+    Apple Watch SE 3 (40mm) (7CFF783F-6D71-4548-A450-BA9C15C02E19) (Shutdown) 
+-- watchOS 27.2 --
+    Apple Watch Series 12 (46mm) (402EB0F8-64ED-453F-8402-101B1A078EC1) (Shutdown) 
+    Apple Watch Series 12 (42mm) (77E2D2B4-82E9-441A-A607-3A39CEAFA313) (Shutdown) 
+    Apple Watch Ultra 4 (49mm) (131C1A57-0730-4A6D-92EB-00C83B19DF67) (Shutdown) 
+    Apple Watch SE 3 (44mm) (E60ED513-57BE-4934-91C7-7B53F10511BB) (Shutdown) 
+    Apple Watch SE 3 (40mm) (99BE2029-36F0-41F3-826C-382846809131) (Shutdown) 
+-- visionOS 27.0 --
+    Apple Vision Pro (EBE7E21F-691B-4AE0-8DD1-C689FFC06A8F) (Shutdown) 
+-- visionOS 27.2 --
+    Apple Vision Pro (C7F6A93D-6341-4500-99A1-1D1558CF6CEA) (Shutdown) 
+iphone	iPhone 18 Pro	252B2C52-E5D1-484E-A7C5-86F3F5537547
+== iphone iPhone 18 Pro 252B2C52-E5D1-484E-A7C5-86F3F5537547 ==
++ bounded 60s xcrun simctl boot 252B2C52-E5D1-484E-A7C5-86F3F5537547
+rc=0
++ bounded 600s xcrun simctl bootstatus 252B2C52-E5D1-484E-A7C5-86F3F5537547 -b
+Monitoring boot status for iPhone 18 Pro (252B2C52-E5D1-484E-A7C5-86F3F5537547).
+Device already booted, nothing to do.
+
+rc=0
++ bounded 600s xcrun simctl install 252B2C52-E5D1-484E-A7C5-86F3F5537547 build-sim/Moment.app
+rc=0
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=1):
+Simulator device failed to complete the requested operation.
+Operation not permitted
+Underlying error (domain=NSPOSIXErrorDomain, code=1):
+	Failed to create TCC authorization record
+	Operation not permitted
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.canopies.moment.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.canopies.moment" failed. found nothing to terminate
+	found nothing to terminate
++ bounded 60s xcrun simctl get_app_container 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment
+/Users/runner/Library/Developer/CoreSimulator/Devices/252B2C52-E5D1-484E-A7C5-86F3F5537547/data/Containers/Bundle/Application/3EAB0B46-00F5-4D49-8D29-6EFCCADBC5AE/Moment.app
+rc=0
++ bounded 60s xcrun simctl launch 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment -momentScene code-chain-insert
+com.canopies.moment: 15335
+rc=0
+MOMENT NOT RUNNING scene=code-chain-insert
++ bounded 60s xcrun simctl io 252B2C52-E5D1-484E-A7C5-86F3F5537547 screenshot sim-iphone-code-chain-insert.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 30E4B698-DF15-4D68-8F12-5EC27A6B71D4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Moment/Moment/sim-iphone-code-chain-insert.png
+rc=0
++ bounded 60s xcrun simctl get_app_container 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment
+/Users/runner/Library/Developer/CoreSimulator/Devices/252B2C52-E5D1-484E-A7C5-86F3F5537547/data/Containers/Bundle/Application/3EAB0B46-00F5-4D49-8D29-6EFCCADBC5AE/Moment.app
+rc=0
++ bounded 60s xcrun simctl launch 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment -momentScene code-chain-input
+com.canopies.moment: 16793
+rc=0
+16793	0	UIKitApplication:com.canopies.moment[9657][rb-legacy]
++ bounded 60s xcrun simctl io 252B2C52-E5D1-484E-A7C5-86F3F5537547 screenshot sim-iphone-code-chain-input.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 30E4B698-DF15-4D68-8F12-5EC27A6B71D4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Moment/Moment/sim-iphone-code-chain-input.png
+rc=0
++ bounded 60s xcrun simctl get_app_container 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment
+/Users/runner/Library/Developer/CoreSimulator/Devices/252B2C52-E5D1-484E-A7C5-86F3F5537547/data/Containers/Bundle/Application/3EAB0B46-00F5-4D49-8D29-6EFCCADBC5AE/Moment.app
+rc=0
++ bounded 60s xcrun simctl launch 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment -momentScene code-chain-preview
+com.canopies.moment: 17952
+rc=0
+17952	0	UIKitApplication:com.canopies.moment[2a11][rb-legacy]
++ bounded 60s xcrun simctl io 252B2C52-E5D1-484E-A7C5-86F3F5537547 screenshot sim-iphone-code-chain-preview.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 30E4B698-DF15-4D68-8F12-5EC27A6B71D4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Moment/Moment/sim-iphone-code-chain-preview.png
+rc=0
++ bounded 60s xcrun simctl get_app_container 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment
+/Users/runner/Library/Developer/CoreSimulator/Devices/252B2C52-E5D1-484E-A7C5-86F3F5537547/data/Containers/Bundle/Application/3EAB0B46-00F5-4D49-8D29-6EFCCADBC5AE/Moment.app
+rc=0
++ bounded 60s xcrun simctl launch 252B2C52-E5D1-484E-A7C5-86F3F5537547 com.canopies.moment -momentScene code-chain-reedit
+com.canopies.moment: 18234
+rc=0
+18234	0	UIKitApplication:com.canopies.moment[dafb][rb-legacy]
++ bounded 60s xcrun simctl io 252B2C52-E5D1-484E-A7C5-86F3F5537547 screenshot sim-iphone-code-chain-reedit.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 30E4B698-DF15-4D68-8F12-5EC27A6B71D4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Moment/Moment/sim-iphone-code-chain-reedit.png
+rc=0
+-rw-r--r--@ 1 runner  staff   304K Dec 10 11:47 sim-iphone-code-chain-input.png
+-rw-r--r--@ 1 runner  staff   341K Dec 10 11:46 sim-iphone-code-chain-insert.png
+-rw-r--r--@ 1 runner  staff   218K Dec 10 11:48 sim-iphone-code-chain-preview.png
+-rw-r--r--@ 1 runner  staff   301K Dec 10 11:48 sim-iphone-code-chain-reedit.png
