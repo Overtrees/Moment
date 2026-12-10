@@ -720,8 +720,7 @@ struct GlassCompositeFace<S: Shape>: View {
     var body: some View {
         // 任务37：控件面 26+ 系统玻璃（继承透明度
         // 滑杆），内容面保 parity 合成栈 16%。
-        if #available(iOS 26.0, *),
-           GlassFace.usesSystemGlass(control: control) {
+        if #available(iOS 26.0, *), GlassFace.usesSystemGlass(control: control) {
             // interactive 镜面高光+按压形变（静置
             // .regular 在平色底只读作磨砂白丸）。
             Color.clear
