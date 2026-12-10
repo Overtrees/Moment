@@ -317,7 +317,12 @@ extension EditorView {
     func gapHotZone(after unit: RunFormation.Unit)
         -> some View {
         Color.clear
-            .frame(height: 6)
+            // 空段行本身即行间留白，其后不再叠
+            // 6pt 热区（标题间双份留白根因之一）。
+            .frame(height: unit.lastBlock.map({
+                $0.type == "paragraph"
+                    && $0.text.isEmpty
+            }) == true ? 0 : 6)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
