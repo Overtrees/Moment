@@ -1217,6 +1217,7 @@ extension ListView {
         let stage = String(scene.dropFirst(11))
         let texts = [
             "## SIM code-chain 待量测",
+            "上行正文对照，面顶距量此行。",
             "",
             "代码下方正文对照行。",
         ]
@@ -1238,7 +1239,7 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
-        let code = blocks[1]
+        let code = blocks[2]
         func status() {
             var seg = "seg=nil"
             if let tv = ed.tvForBlock(code.id),
@@ -1252,11 +1253,24 @@ extension ListView {
             }
             let flat = code.text.replacingOccurrences(
                 of: "\n", with: "⏎")
-            blocks[0].text = "## SIM \(stage) branch="
+            let sel = ed.tvForBlock(code.id)?
+                .selectedRange.location ?? -1
+            let st = "## SIM \(stage) branch="
                 + ed.mdBranch(for: code)
+                + " kind=" + ed.mdKind(for: code)
                 + " editing="
                 + (ed.editingBlockId ?? "nil")
-                + " " + seg + " text=" + flat
+                + " slash="
+                + (ed.slashBlockId ?? "nil")
+                + " sel=\(sel) " + seg
+                + " text=" + flat
+            blocks[0].text = st
+            blocks[0].node = [
+                "id": blocks[0].id,
+                "type": "paragraph",
+                "children": [["text": st]],
+            ]
+            blocks[0].nodeVersion += 1
             DiagLog.shared.log(.info,
                 "SIM code-chain " + blocks[0].text)
         }
@@ -1305,9 +1319,13 @@ extension ListView {
                     tv.selectedRange = NSRange(
                         location: off, length: 0)
                 }
-                type("let total = 320 + 450")
+                for ch in "let total = 320 + 450" {
+                    type(String(ch))
+                }
                 type("\n")
-                type("print(total)")
+                for ch in "print(total)" {
+                    type(String(ch))
+                }
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1.2) {
                     guard stage != "input" else {
