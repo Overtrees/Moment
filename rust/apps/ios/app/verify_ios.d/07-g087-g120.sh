@@ -655,8 +655,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
 # 2026-12-09 合流三新文件入册各增一遍：201→204；第五合流 DragLift primary 补登 +
 # SZ216 拆两文件入册各增一遍：204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流 MomentIOS27 入册：208→209；子页大屏批 SubpageLayout 入册 + DuoRail 补登：209→211。
-if sh.count("MomentTextSize.swift") != 212:
-    problems.append("build passes != 212")
+if sh.count("MomentTextSize.swift") != 213:
+    problems.append("build passes != 213")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -668,7 +668,7 @@ print("TS95 OK")
 PYEOF
 )
 if [ "$TS95OUT" = "TS95 OK" ]; then
-  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 212 遍"
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 213 遍"
 else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
@@ -690,7 +690,7 @@ fi
 # GS96-2 十八文件全遍登记/.o 恰 2/primary 在位归
 # B16-1b 构建名单集合恒等普查（[16]）；此处只留旧文件与其 .o 零残留。
 if census @f "$SH" 'MomentExport.swift' =0 '"$OUT/export.o"' =0; then
-  ok "GS96-2 导出新链构建接线（十八文件 ×212 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
+  ok "GS96-2 导出新链构建接线（十八文件 ×213 遍 + 十八 .o ×2 + primary 全在位 + 旧件零残留）"
 else
   bad "GS96-2 导出新链构建接线漂移"
 fi

@@ -2604,7 +2604,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 212)
+     build.count("MomentGestureHint.swift") == 213)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4874,7 +4874,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 215)
+     sh.count("swift-frontend -frontend -c") == 216)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5449,6 +5449,7 @@ def rd(p):
         return ""
 runview = rd("MomentEditorRunView.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
+runspan = rd("MomentEditorRunSpan.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 runrow = rd("MomentEditorRunRow.swift")
 inline = rd("MomentEditorInline.swift")
@@ -5732,6 +5733,7 @@ runview = rd("MomentEditorRunView.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 runrow = rd("MomentEditorRunRow.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
+runspan = rd("MomentEditorRunSpan.swift")
 runmap = rd("MomentEditorRunMap.swift")
 inline = rd("MomentEditorInline.swift")
 hashtag = rd("MomentEditorHashtag.swift")
@@ -5787,11 +5789,11 @@ need("RD251-2 forming-switch-gone",
      and "formTags" not in inline
      and "formTags" not in runcoord)
 need("RD251-2 didchange-always-forms",
-     "InlineDerive.repaint(" in runcoord
-     and "isFirstResponder)" not in runcoord.split(
+     "InlineDerive.repaint(" in runspan
+     and "isFirstResponder)" not in runspan.split(
          "let rp = InlineDerive.repaint(")[1][:200])
 need("RD251-2 commit-form-kept",
-     "EDIT hashtag commit-form " in runcoord
+     "EDIT hashtag commit-form " in runspan
      and "commit-literal" not in appall)
 # RD251-3 改判（fix_native_123_verdicts_
 # 20261205 件 2，R51）：本项原锁胶囊几何
