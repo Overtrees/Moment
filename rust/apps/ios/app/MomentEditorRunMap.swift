@@ -325,7 +325,7 @@ enum RunStyle {
         // 10pt（段间 gap 另计），首字落入后 b.text
         // 非空、didChange 同步即恢复正常行高；落焦
         // 空段光标呈现与钳制解耦（EditorTextView
-        // caretRect 空段按字体行高展开），打字即
+        // caretRect 空段按行盒高展开），打字即
         // 展开。
         if b.type == "paragraph", b.text.isEmpty {
             ps.lineHeightMultiple = 1

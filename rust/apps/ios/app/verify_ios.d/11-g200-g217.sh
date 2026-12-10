@@ -6628,7 +6628,7 @@ need("RD253-36 hashtag-preview-scenario",
 # 高钳制已按用户 2026-12-08 裁定去除（原生
 # 光标直通；改判 2026-12-10 RD253-60：空段
 # 间距钳制致光标短竖条，caretRect 仅空段作
-# 用域按字体行高展开、非空直通，缺席锁退役）
+# 用域按行盒高展开、非空直通，缺席锁退役）
 # / present 单次落点记行。
 marks253 = rd("MomentMarks.swift")
 runview253 = rd("MomentEditorRunView.swift")
@@ -7072,14 +7072,17 @@ need("RD253-59 undo-bar-glass-reuse",
      and "UIBlurEffect(style:" not in drag253)
 # RD253-60 空段光标高解耦（2026-12-10 用户真机
 # 实报空白行蓝色竖条变短）：空段行高钳制只收
-# 间距，光标呈现按字体自然行高展开居中；非空
-# 段原生直通。负对照：恒高钳制字面零残留。
+# 间距，光标呈现按行盒高展开居中（字体行高×
+# 段行高倍数，正文约34pt；只取字体行高约20pt
+# 仍短于原生，用户复核指认）；非空段原生直通。
+# 负对照：恒高钳制字面零残留。
 need("RD253-60 empty-para-caret-height",
      "override func caretRect(" in textview253
      and 'hit.block.type == "paragraph"' in textview253
      and "hit.block.text.isEmpty" in textview253
      and "Marks.baseFont(for: hit.block)" in textview253
      and ".lineHeight" in textview253
+     and "Marks.rhythmMultiple(for: hit.block)" in textview253
      and "r.size.height = 20" not in textview253)
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
