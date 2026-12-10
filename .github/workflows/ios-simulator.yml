@@ -101,17 +101,30 @@ jobs:
           PY
           )"
           echo "UDID=$UDID" | tee -a sim-versions.txt
+          # simctl 偶发 exit 22（设备状态竞态）：关键命令重试+重 boot，
+          # 终败以 ::error 注解点名命令（日志下载需鉴权，注解公开可读）。
+          retry() {
+            for i in 1 2 3; do
+              "$@" && return 0
+              echo "::warning::simctl retry $i failed: $*"
+              sleep 10
+              xcrun simctl boot "$UDID" || true
+              xcrun simctl bootstatus "$UDID" -b || true
+            done
+            echo "::error::simctl failed after 3 retries: $*"
+            return 1
+          }
           xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build-sim/Moment.app
-          xcrun simctl launch "$UDID" com.canopies.moment | tee sim-launch.txt
+          retry xcrun simctl bootstatus "$UDID" -b
+          retry xcrun simctl install "$UDID" build-sim/Moment.app
+          retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home.png
+          retry xcrun simctl io "$UDID" screenshot sim-home.png
           # 二次启动（覆盖/冷启面）：terminate 后再 launch 再截
           xcrun simctl terminate "$UDID" com.canopies.moment || true
-          xcrun simctl launch "$UDID" com.canopies.moment
+          retry xcrun simctl launch "$UDID" com.canopies.moment
           sleep 8
-          xcrun simctl io "$UDID" screenshot sim-home-2.png
+          retry xcrun simctl io "$UDID" screenshot sim-home-2.png
           ls -lh sim-home.png sim-home-2.png
           xcrun simctl shutdown "$UDID" || true
 
@@ -128,6 +141,5 @@ jobs:
             sim-devices.txt
             sim-runtimes.txt
             sim-versions.txt
-            sim-launch.txt
           if-no-files-found: warn
           retention-days: 14
