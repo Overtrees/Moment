@@ -1010,7 +1010,7 @@ fi
 # F30-24 头像恐龙圆内构图（用户 2026-11-28参考图定案，fix_avatar_dino_position）：构图常数单点在位
 # + 旧 size−8 字面零残留 +数值复算——描边外接框（viewBox 口径
 if echo "$AV30" | grep -qF 'DinoView(size: size * Self.dinoCanvasScale)' \
-   && echo "$AV30" | grep -qF '.clipShape(Circle())' \
+   && census @f "$HOMEALL" '.clipShape(Circle())' PF \
    && ! grep -qF 'DinoView(size: size - 8)' "$SRC" "$HOMEALL" \
    && python3 - "$HOMEALL" <<'PYEOF'
 import re, sys
@@ -1291,7 +1291,7 @@ fi
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") ))" = 16 ]; then
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 16 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 16 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
@@ -1329,9 +1329,9 @@ fi
 # 退役（toast 为 overlayCard 全宽条、无 Capsule），Capsule 9→8；Circle 9 不变。
 # 改判（2026-12-09 行内原子批）：原子子编辑面板 Capsule ×4（变体
 # chip/取消钮底/取消描边/保存钮底），Capsule 8→12；Circle 9 不变。
-if census @+ =12 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =9 \
+if census @+ =12 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =10 \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
-  ok "R31-8 Capsule 12 / Circle 9 计数锚"
+  ok "R31-8 Capsule 12 / Circle 10 计数锚（头像圆裁切+1）"
 else
   bad "R31-8 隐式形状计数漂移"
 fi

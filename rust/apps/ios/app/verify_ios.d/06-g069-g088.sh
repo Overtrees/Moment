@@ -1053,10 +1053,9 @@ fi
 # GL80-6 卡片标签 chip 恢复 parity（用户 2026-12-10 纠正：标签也要恢复、
 # 不是上玻璃）：方卡两枚+行卡一枚恒 glassTag（control 罩层合成+描边、
 # systemGlass:false），负对照 glassControl pill 零残留。
-if [ "$(grep -rh '\.glassTag(radius: Radius\.pill)' --include='*.swift' . | wc -l | tr -d ' ')" = 3 ] \
-   && ! grep -qF '.glassControl(radius: Radius.pill)' MomentHomeGrid.swift \
-   && grep -qF 'func glassTag(radius: CGFloat)' "$TOKENS" \
-   && grep -qF 'systemGlass: false' "$TOKENS"; then
+if census @+ =3F '.glassTag(radius: Radius.pill)' @f './*.swift' @. \
+   && census @f MomentHomeGrid.swift '.glassControl(radius: Radius.pill)' AF \
+   && census @f "$TOKENS" 'func glassTag(radius: CGFloat)' PF 'systemGlass: false' PF; then
   ok "GL80-6 卡片标签 chip parity 合成不上系统玻璃"
 else
   bad "GL80-6 卡片标签 chip 面漂移"

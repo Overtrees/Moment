@@ -3,7 +3,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 extension ListView {
     // ── 首页宽屏网格（Web 口径）──────────────────
     /// 网格形态：ScrollView + 组块纵排（3/4 列、gap
@@ -250,7 +249,6 @@ extension ListView {
         }
         .buttonStyle(CardPressStyle())
     }
-
     /// 方卡（Web 宽屏口径）：aspect 1/1、radius 26、
     /// 内边距 14；折叠组首卡带两层幽灵叠卡、整卡点按
     /// 展开；长按菜单补网格无左滑的删除/置顶。
@@ -561,7 +559,6 @@ extension ListView {
                 .buttonStyle(.plain)
         }
     }
-
     var newCardRow: some View {
         Button {
             createAndOpen()

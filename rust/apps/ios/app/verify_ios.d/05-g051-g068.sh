@@ -27,9 +27,7 @@ fi
 # INS52-4 主屏小组件代码落点（2026-12-10 iOS27 未验尾）：MomentHomeWidget 入同一
 # WidgetBundle + accented/containerBackground 动态面在位；真机交付仍受 INS52-1
 # 去捆绑门控（签名 profile 双规则，个人账号后置开关 1），代码先行防腐烂。
-if grep -q 'MomentHomeWidget()' MomentLiveOpsWidget.swift \
-   && grep -q 'widgetAccentable' MomentLiveOpsWidget.swift \
-   && grep -q 'containerBackground' MomentLiveOpsWidget.swift; then
+if census @f MomentLiveOpsWidget.swift 'MomentHomeWidget()' PF 'widgetAccentable' PF 'containerBackground' PF; then
   ok "INS52-4 主屏小组件入束 + 动态样式面在位（交付仍去捆绑门控）"
 else
   bad "INS52-4 主屏小组件落点缺失"

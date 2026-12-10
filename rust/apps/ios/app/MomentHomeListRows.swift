@@ -3,7 +3,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 extension ListView {
     /// 首页滚动送达（HomeScrollProbe 出口单点）：
     /// 距顶量喂页眉紧凑派生；同点送状态栏引擎重
@@ -23,7 +22,6 @@ extension ListView {
         }
         StatusBarEngine.shared.inputChanged()
     }
-
     func syncHomeSize(_ s: CGSize) {
         if s.width != nav.homeW { nav.homeW = s.width }
         let wide = s.width >= 768
@@ -69,7 +67,6 @@ extension ListView {
                 + "h=\(Int(s.height))")
         }
     }
-
     /// 离开首页前的搜索辞焦（Web input 失焦即收
     /// 起胶囊的同构点）：打开/新建备忘、进设置都经
     /// 此收敛——辞焦后胶囊由焦点派生自动回缩、查
@@ -87,7 +84,6 @@ extension ListView {
             searchFocused = false
         }
     }
-
     /// 搜索展开具名入口（手指点按与 U5 驱动共用
     /// 同一闭包）：点按到达即记 tap 行——与 body
     /// onChange 的 open/close 行构成三段定位（无
@@ -100,7 +96,6 @@ extension ListView {
             "APP search capsule tap")
         searchFocused = true
     }
-
     /// 新建入口收敛（0.9.50）：四处新建（窄屏空态/新
     /// 建行/宽屏新建卡/宽屏空态）原为同形态五步散写，
     /// 收敛于此——建篇 → 模型 → 落焦意图 → 宿主呈现。
@@ -126,7 +121,6 @@ extension ListView {
             }
         }
     }
-
     /// 打开既有篇（行/卡点按与右键菜单同路）。
     func openMemo(_ memo: MemoItem) {
         // 只读入口守卫（救援完整性批，P2-5）：列表
@@ -141,7 +135,6 @@ extension ListView {
             openLinkedMemo(item)
         }
     }
-
     /// 编辑器内关联打开（反链/wiki）：宿主以无动画替
     /// 换栈顶承载（旧同层换 dest 的等价形态）。
     func openLinkedMemo(_ item: MemoItem) {
@@ -150,7 +143,6 @@ extension ListView {
             next in openLinkedMemo(next)
         }
     }
-
     /// 列表首行占位（悬浮页眉的高度补偿）：纯占
     /// 位行——旧版兼作滚动探针本体（几何首读定基
     /// 线）的职责已随基线制退役移交 HomeScroll-
@@ -167,7 +159,6 @@ extension ListView {
     /// 浮结构本身是 0.9.23 定案、保留，吃掉的纯间
     /// 距段在此补回。网格态占位行同账、值 135
     /// （网格无首行 inset，见 gridHome 注记）。
-
     /// 首组头紧邻行 bottom inset（AUD-A-08 动态
     /// 规则的唯一输入）：按 body 行序自组头向上
     /// 穷尽——新建卡在位（条件与 body 字面同
@@ -185,7 +176,6 @@ extension ListView {
         if library.isReadOnly { return 6 }
         return 0
     }
-
     private var spacerRow: some View {
         Color.clear
             .frame(height: 132)
@@ -193,7 +183,6 @@ extension ListView {
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
     }
-
     private var noticeRow: some View {
         Text(library.notice)
             .font(FontFactory.font(size: f12, weight: .regular))
@@ -204,7 +193,6 @@ extension ListView {
             .listRowInsets(EdgeInsets(top: 0, leading: 20,
                                       bottom: 6, trailing: 20))
     }
-
     /// 只读横幅内容（S4，列表/宽屏共用）：常驻告知
     /// + 回安全模式页出口。退出只读的唯一路径 =
     /// 回页后点「尝试正常启动」（prepareNormalStart
@@ -226,7 +214,6 @@ extension ListView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
     private var readonlyBannerRow: some View {
         readonlyBannerContent
             .listRowBackground(Color.clear)
@@ -234,13 +221,11 @@ extension ListView {
             .listRowInsets(EdgeInsets(top: 0, leading: 20,
                                       bottom: 6, trailing: 20))
     }
-
     // 页眉已抽为独立子视图 HomeFloatingHeader
     // （MomentHomeHeader.swift，fix_home_scroll_
     // perf）：只观察 HomeScrollOffset，滚动帧不再
     // 重演本视图 body。紧凑进度纯函数单源仍为
     // HomeHeaderMath。
-
     /// 组内子列（先图后文）：>2 折叠——首卡 meta 带
     /// 「▼ 展开 N 条」、展开后末卡带「▲ 收起」（Web 口径）。
     /// 子列折叠派生（fix_home_row_registry 立、
@@ -266,7 +251,6 @@ extension ListView {
             expanded: nav.expandedKeys.contains(key))
         return (Array(memos.prefix(shownCount)), folded)
     }
-
     /// 组形（行集派生输入）：组装分区在
     /// MemoGroup 单点算清，本形只搬 id 序。
     private var groupShapes: [HomeGroupShape] {
@@ -277,14 +261,12 @@ extension ListView {
                 textIds: $0.texts.map { $0.id })
         }
     }
-
     /// 可见备忘 id → 本体（行渲染回查：行阵
     /// 只带 id，渲染按 id 取现行项）。
     private var memosById: [String: MemoItem] {
         Dictionary(uniqueKeysWithValues:
             visibleMemos.map { ($0.id, $0) })
     }
-
     /// 呈现行集：派生核心 cardRows 单点（组
     /// 序 → 组内图子列 → 文子列，折叠经
     /// HomeRows.fold 同点收窄）；注册对账的唯
@@ -305,7 +287,6 @@ extension ListView {
                 return (memo, row.isImageCard, form)
             }
     }
-
     /// 窄屏 List 行阵（派生核心单点）：结构
     /// 行开关与旧 body 条件逐项同义（横幅 =
     /// isReadOnly、notice = 非空、新建卡 =
@@ -320,7 +301,6 @@ extension ListView {
             listRowsDerived
         }
     }
-
     private var listRowsDerived: [HomeListRow] {
         // 转场冻结（fix_create_transition_
         // flicker）：在飞期间恒回上次行阵快照
@@ -371,7 +351,6 @@ extension ListView {
         }
         return rows
     }
-
     /// 行阵渲染单点：行视图本体逐项复用既有
     /// 构造件（spacerRow/groupHeader/memoRow
     /// 等一字未动），本点只做行种分发 + 卡行
@@ -435,7 +414,6 @@ extension ListView {
             emptyRow
         }
     }
-
     /// 子列展开单点（fix_scenario_row_lookup）：
     /// 手指路径（列表提示/网格钮）与桥
     /// home.sublist 展开动作同体——机制只此
@@ -445,14 +423,12 @@ extension ListView {
         DiagLog.shared.log(.trace,
             "APP row expand tap \(key)")
     }
-
     /// 子列收起单点（与展开单点成对）。
     func collapseSublist(key: String) {
         nav.expandedKeys.remove(key)
         DiagLog.shared.log(.trace,
             "APP row collapse tap \(key)")
     }
-
     /// 展开提示重建（派生数据 → 旧同体闭包）：
     /// 仅 .expand 携带（计数、组键）；闭包体走
     /// expandSublist 单点。
@@ -465,7 +441,6 @@ extension ListView {
             expandSublist(key: key)
         })
     }
-
     /// 收起提示重建：仅 .collapse 携带组键；
     /// 闭包体走 collapseSublist 单点。
     private func hintCollapse(
@@ -476,7 +451,6 @@ extension ListView {
             collapseSublist(key: key)
         }
     }
-
     /// 折叠子列集（fix_scenario_row_lookup）：
     /// 与 cardRows 同派生同规则（HomeRows.fold
     /// 单点）——折叠中子列的键 + 被折去的 id
@@ -507,7 +481,6 @@ extension ListView {
         }
         return out
     }
-
     /// 图/文子列间隔行（C-A3，账面 2026-11-27
     /// 二次核正，fix_home_regressions_0957）：
     /// Web 交界逐项 = .img-card margin-bottom
@@ -547,7 +520,6 @@ extension ListView {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
     }
-
     /// 列表底部留白行（C-A8）：末卡 inset 3 +
     /// 本行 17 = 20（Web .container padding-
     /// bottom）。自 List 内联块抽为构造件，

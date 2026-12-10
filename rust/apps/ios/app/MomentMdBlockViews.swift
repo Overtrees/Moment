@@ -1,6 +1,5 @@
 // MD 视图·块级族（自 MomentMdViews.swift 按作用拆分迁出，
 // 纯搬移零行为变更）。MdBlockView + MdCalloutView + MdPreviewView。
-
 import Combine
 import Foundation
 import SwiftUI
@@ -39,7 +38,6 @@ struct MdBlockView: View {
     /// 引用罩层加深一档 mdFaceBgNested）。
     var quoteDepth: Int = 0
     var taskBase: Int = 0
-
     /// 解析树子树内的任务项数（先序）：List
     /// 项自身（带 checked 键）+ 一切嵌套子块
     /// 递归。呈现面序号派生单源。
@@ -116,7 +114,6 @@ struct MdBlockView: View {
     @ScaledMetric(relativeTo: .title2)
     private var f22: CGFloat = 22
     @Environment(\.openURL) private var openURL
-
     var body: some View {
         if let name = raw as? String {
             // 单元变体（serde 外部标签为纯字符串）。
@@ -674,7 +671,6 @@ struct MdBlockView: View {
             EmptyView()
         }
     }
-
     private func tableAlign(_ aligns: [Int], _ ci: Int)
         -> Alignment {
         switch aligns.indices.contains(ci) ? aligns[ci] : 0 {
@@ -695,7 +691,6 @@ struct MdTableSeparator: View {
             .gridCellColumns(max(1, columns))
     }
 }
-
 /// 表格单元格（表头/表体共用，几何全出
 /// T.mdTable*）：frame 在 padding 外侧 = Web
 /// border-box 总宽（max 288/宽屏 min 80 含
@@ -778,7 +773,6 @@ struct MdCalloutView: View {
     private var f11: CGFloat = 11
     @ScaledMetric(relativeTo: .subheadline)
     private var f15: CGFloat = 15
-
     private final class CalloutState: ObservableObject {
         @Published var open: Bool?
     }
@@ -786,7 +780,6 @@ struct MdCalloutView: View {
     private var isOpen: Bool {
         state.open ?? (folding != "-")
     }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Button {

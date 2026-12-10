@@ -12,7 +12,6 @@ import Combine
 import Foundation
 import SwiftUI
 import UIKit
-
 /// MD 预览渲染（E16）：core 解析树（serde 外部标签
 /// JSON）→ SwiftUI。行内段先转 runs 字典走 Marks 既有
 /// 标记管线（粗/斜/下划线/删除/行内码/链接）；高亮
@@ -230,7 +229,6 @@ enum MdRender {
             (s as? [String: Any])?["Math"] != nil
         }
     }
-
     /// 链接打开单点（P2 协议白名单，2026-12-07）：
     /// Web 对每个 href 过 core::safe_http_url（blocks.rs
     /// 六处消费），原生此前把 URL 直交 openURL——两端
@@ -272,7 +270,6 @@ final class MdDisplayRegistry {
             byBlock[k]?.removeValue(forKey: token)
         }
     }
-
     /// 块的活承载附件合计；无活承载回 nil。
     func attachTotal(blockId: String) -> Int? {
         guard let m = byBlock[blockId], !m.isEmpty
@@ -344,7 +341,6 @@ final class MdAnchorRegistry {
     private var refDef: [String: String] = [:]
     /// 承载 → 其串内 ref id 集（解绑用）。
     private var owned: [ObjectIdentifier: [String]] = [:]
-
     /// 脚注定义 li 几何登记（MdBlockView 的 Footnotes
     /// 支每次几何变化调用；window 坐标跨栏唯一）。
     func setDefFrame(_ id: String, _ frame: CGRect) {
@@ -364,7 +360,6 @@ final class MdAnchorRegistry {
         unbind(tv)
         bind(tv, blockId: blockId)
     }
-
     func bind(_ tv: UITextView, blockId: String?) {
         guard let s = tv.attributedText, s.length > 0
         else { return }
@@ -461,7 +456,6 @@ final class MdAnchorRegistry {
             windowRect: tv.convert(rect, to: nil), from: tv)
     }
 }
-
 /// MD 文本组承载（deepdive_inline_math 定性）：
 /// SwiftUI Text 无 NSTextAttachment 渲染路径，
 /// 行内公式附件穿 Text 必空白——只换承载不动
@@ -565,7 +559,6 @@ struct MdTextGroupView: UIViewRepresentable {
             attach: Self.attachmentCount(
                 tv.attributedText))
     }
-
     static func dismantleUIView(_ tv: UITextView,
                                 coordinator: Coordinator) {
         coordinator.detach()
@@ -630,7 +623,6 @@ struct MdTextGroupView: UIViewRepresentable {
         return CGSize(width: w.isFinite ? w : fit.width,
                       height: fit.height)
     }
-
     final class Coordinator: NSObject,
         UITextViewDelegate {
         var parent: MdTextGroupView

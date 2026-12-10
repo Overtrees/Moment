@@ -358,7 +358,7 @@ extension RunCoordinator {
         }
         if reason != "didChange" {
             DiagLog.shared.log(.info,
-                "EDIT run flush-\(reason) "
+                (reason == "enter" ? "EDIT run flush-enter " : "EDIT run flush-dispatch ")
                 + "\(targetId ?? "none") "
                 + "delta=\(delta0) "
                 + "pending=\(hadPending ? 1 : 0)")

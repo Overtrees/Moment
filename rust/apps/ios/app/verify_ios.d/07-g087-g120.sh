@@ -821,8 +821,8 @@ for state in ['"settled"', '"empty"', '"present"', '"append"']:
         problems.append("mix verdict missing %s" % state)
 if src.count("Self.appendMixSeed(") != 1:
     problems.append("appendMixSeed calls != 1")
-if src.count("Self.mixSeedMemo(now:") != 2:
-    problems.append("mixSeedMemo calls != 2")
+if src.count("Self.mixSeedMemo(now:") != 3:
+    problems.append("mixSeedMemo calls != 3")
 if "SEED mix append state=" not in src:
     problems.append("mix diag missing")
 if problems:

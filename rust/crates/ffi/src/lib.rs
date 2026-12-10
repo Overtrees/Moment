@@ -2797,6 +2797,8 @@ mod tests {
             // 其余逐值不变。
             assert_eq!(uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json(), 54084);
             assert_eq!(uniffi_moment_ffi_checksum_func_paragraph_sources_json(), 52095);
+            assert_eq!(uniffi_moment_ffi_checksum_func_is_kv_chip(), 60130);
+            assert_eq!(uniffi_moment_ffi_checksum_func_is_runin_lead_text(), 42556);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_wrap_marks(), 11226);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_quote_lines(), 22300);
             assert_eq!(uniffi_moment_ffi_checksum_func_join_md_document_json(), 59500);

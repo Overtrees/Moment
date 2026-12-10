@@ -13,13 +13,10 @@
 //   · 拾起锚注册：成员块逐个向 DragPress-
 //     Engine 注册（宿主 = 游程视图、命中帧 =
 //     段盒），回调走 EditorModel 拖拽核心单点。
-
 import Foundation
 import SwiftUI
 import UIKit
-
 extension RunCoordinator {
-
     /// 装饰上下文刷新（reloadRun 尾段）：段表 +
     /// 列表标记账与 RunMap 同拍更新。
     func refreshDecorContext() {
@@ -44,7 +41,6 @@ extension RunCoordinator {
         }
         layoutDelegate.context = ctx
     }
-
     /// 布局主入口（layoutSubviews 钩）：签名未
     /// 变（宽 + 文本哈希）则跳过全量量测（滚动
     /// 期零扰，与 sizeThatFits 的 laidOutSig 同
@@ -108,7 +104,6 @@ extension RunCoordinator {
                 + "\(segmentFrames.count)")
         }
     }
-
     /// 段帧量测：行片段的字符区间归属段（RunMap
     /// locate 单点）、typographicBounds 并集为段
     /// 文本矩形（视图坐标 = 容器坐标 + 内距）。
@@ -207,7 +202,6 @@ extension RunCoordinator {
         segmentFrames = frames
         segmentFirstLineCenters = centers
     }
-
     /// 段盒换算：boxTop₀ = 0（行盒顶 = 视图
     /// 顶）；boxTop_k = 段帧顶 − 型别上附加 −
     /// 标题带（callout）；height_k 由相邻盒顶差
@@ -251,7 +245,6 @@ extension RunCoordinator {
         }
         segmentBoxes = boxes
     }
-
     /// BlockState 量测回写（BlockRow 的 Geo-
     /// metryReader 回报口径）：frameMin* 经祖先
     /// 滚动视图 convert（内容坐标系）、winMin*
@@ -295,9 +288,7 @@ extension RunCoordinator {
             b.faceH = box.height
         }
     }
-
     // ── 缘饰子视图 ─────────────────────────────
-
     /// 缘饰子视图定位（布局面）：待办勾选钮池 +
     /// 提示标题行池按段盒复位；成员/型别变更时
     /// 差分回收（视图随 RunTextView 生命周期、
@@ -388,9 +379,7 @@ extension RunCoordinator {
             edgeTitles[id] = nil
         }
     }
-
     // ── 模型驱动呈现单点 ─────────────────────
-
     /// 游程呈现收敛的唯一执行体（fix_run_decor_
     /// carrier_20261205，普查 P-1/P-2 整替）：
     /// 模型侧结构/状态 op（splitBlock/insert-
@@ -459,7 +448,6 @@ extension RunCoordinator {
             "EDIT run present \(reason) "
             + "members=\(runMap.segments.count)")
     }
-
     /// 成员集自模型真值解析（fix_run_present_
     /// residuals_20261205 F-1）：op 在委托回调
     /// 内同步直达 presentFromModel 时，协调器
@@ -521,7 +509,6 @@ extension RunCoordinator {
             + "\(current.count)->\(resolved.count)")
         parent.blocks = resolved
     }
-
     /// 重建前选区锚捕获（块身份 + 块内偏移）：
     /// RunTextView 私有本下沉至此为单点（P-7），
     /// 语义逐字同旧（重建后按新映射还原、成员
@@ -538,7 +525,6 @@ extension RunCoordinator {
         else { return nil }
         return (s.block.id, s.local, e.block.id, e.local)
     }
-
     private func restoreAnchorRun(
         _ tv: UITextView,
         anchor: (startId: String, startLocal: Int,
@@ -554,7 +540,6 @@ extension RunCoordinator {
             location: start,
             length: max(0, end - start))
     }
-
     /// 落点投递（focus 意图消费，RunTextView.
     /// deliverCaret 的协调器形态）：持焦才投；
     /// pendingCaretOffset 在位恒优先按其投递；
@@ -635,7 +620,6 @@ extension RunCoordinator {
                 + "pending block=\(fid)")
         }
     }
-
     /// 缘饰呈现刷新（与布局量测分离，fix_run_
     /// decor_todo_hashtag）：池内既有缘饰子视图
     /// 的呈现（勾选图标/色、提示标题文/图）按模
@@ -655,7 +639,6 @@ extension RunCoordinator {
             }
         }
     }
-
     private func makeTodoButton(
         id: String, tv: EditorTextView) -> UIButton {
         let btn = UIButton(type: .custom)
@@ -666,7 +649,6 @@ extension RunCoordinator {
         tv.addSubview(btn)
         return btn
     }
-
     /// 勾选钮呈现刷新（BlockRow 待办钮同值）：
     /// 图标 = checked ? checkmark.circle.fill :
     /// circle、字号 = min(scaled 22, 30)、色 =
@@ -689,7 +671,6 @@ extension RunCoordinator {
         btn.accessibilityValue = Lang.t(block.checked
             ? "a11y.todo_done" : "a11y.todo_pending")
     }
-
     @objc private func todoTapped(_ btn: UIButton) {
         guard let id = btn.accessibilityIdentifier,
               let ed = editor,
@@ -697,7 +678,6 @@ extension RunCoordinator {
         else { return }
         ed.toggleTodoChecked(seg.block)
     }
-
     private func makeCalloutTitle(
         id: String, tv: EditorTextView) -> UIView {
         let v = UIView()

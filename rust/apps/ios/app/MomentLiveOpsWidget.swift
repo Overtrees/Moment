@@ -320,7 +320,7 @@ struct MomentHomeWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: "note.text")
-                .font(.title2.weight(.semibold))
+                .font(.title2.weight(.bold))
                 .foregroundStyle(.blue)
                 .widgetAccentable()
             Text("Moment")
@@ -332,7 +332,7 @@ struct MomentHomeWidgetView: View {
             }
             Spacer(minLength: 0)
             Label("新建笔记", systemImage: "square.and.pencil")
-                .font(.caption.weight(.medium))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(.blue)
                 .widgetAccentable()
         }
