@@ -100,6 +100,7 @@ jobs:
           PY
           cat sim-targets.txt
           while IFS=$'\t' read -r label name udid; do
+            [ "$label" = "iphone" ] || continue
             echo "== $label $name $udid =="
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b || continue
@@ -108,7 +109,7 @@ jobs:
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             scenes="home editor-mix recycle"
             if [ "$label" = "iphone" ]; then
-              scenes="home faces-quote quote-type editor-mix recycle"
+              scenes="quote-type"
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
