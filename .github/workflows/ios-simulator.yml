@@ -100,7 +100,6 @@ jobs:
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
           take('iphone', lambda n:n=='iPhone 18 Pro')
-          take('ipad', lambda n:'iPad' in n and '13' in n)
           take('ipad11', lambda n:'iPad' in n and '11' in n)
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
@@ -145,10 +144,6 @@ jobs:
               hinge -d "$udid" rotate left || echo "hinge rotate failed $label"; sleep 5
               hinge -d "$udid" posture || true; relaunch "$udid"
               shot "$udid" "sim-${label}-home-rotateLeft.png"
-              xcrun devicectl device orientation set --device "$udid" landscapeLeft 2>&1 | head -5 || true
-              xcrun devicectl device orientation set -d "$udid" landscape-left 2>&1 | head -5 || true
-              sleep 5; relaunch "$udid"
-              shot "$udid" "sim-${label}-home-devicectl.png"
             fi
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
