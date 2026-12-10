@@ -219,7 +219,7 @@ final class ScrollFrameMeter: NSObject {
 }
 
 /// 卡面派生有界缓存（键 = 篇 id + updatedAt + 清单版
-/// 本 + 语言 + 本地日）：封面探针（块树递归）、摘要
+/// 本 + 语言 + 本地日 + 时区偏移）：封面探针（块树递归）、摘要
 /// （core 摘要剥除全链）、标签（core 扫描）、时间戳
 /// （DateFormatter 新建）原本在卡 body 每次求值重算，
 /// 滚动中随 cell 物化反复触发；缓存命中后为字典读。
@@ -258,6 +258,7 @@ final class HomeCardDerivations {
             + "|\(library.manifestVersion)"
             + "|\(LangStore.shared.code)"
             + "|\(Self.dayKey())"
+            + "|\(Fmt.tzOffsetKey)"
         if let hit = entries[key] { return hit }
         let made = ScrollPerfBuckets.measure("card") {
             // 取材口径（fix_persist_premutation_

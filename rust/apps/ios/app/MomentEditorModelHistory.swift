@@ -555,6 +555,7 @@ extension EditorModel {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.library.persist(self.preparedItem())
+            self.refreshLiveUpdatedAt()
         }
         saveWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6,
@@ -564,6 +565,7 @@ extension EditorModel {
     func saveNow() {
         saveWork?.cancel()
         library.persist(preparedItem())
+        refreshLiveUpdatedAt()
     }
 
     /// 背景底表颜色面生效单点（唯一调用点 = 底表

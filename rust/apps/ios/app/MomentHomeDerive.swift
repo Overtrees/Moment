@@ -252,7 +252,15 @@ extension MemoItem {
     /// 12/24 时制与上午/下午词随 app 内语言）、昨天→
     /// 「昨天」（group.yesterday）、同年→M/D、跨年→Y/M/D。
     var ago: String {
-        let d = updatedDate
+        Self.agoLabel(for: updatedDate)
+    }
+
+    /// ago 派生单点（fix_timezone_list_detail）：
+    /// 列表卡（缓存派生）与详情 meta（活值派生）
+    /// 共用本函数、同一 updatedAt 必同标签；时区
+    /// 恒本地（formatter 显式 .current，不靠默认
+    /// 值与 locale 副作用）。
+    static func agoLabel(for d: Date) -> String {
         let cal = Calendar.current
         if cal.isDateInToday(d) {
             return Fmt.timeOfDay(d)
@@ -262,6 +270,7 @@ extension MemoItem {
         }
         let f = DateFormatter()
         f.locale = Fmt.locale
+        f.timeZone = .current
         if cal.component(.year, from: d)
             == cal.component(.year, from: Date()) {
             f.dateFormat = "M/d"

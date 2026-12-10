@@ -878,7 +878,7 @@ private var capsuleWidth: CGFloat {
 /// meta（Web 口径）：相对更新时间 · 正文字数。
 private var metaLine: String {
     Lang.tf("editor.meta_line",
-            ["ago": editor.item.ago,
+            ["ago": editor.liveAgo,
              "n": String(editor.wordCount)])
 }
 

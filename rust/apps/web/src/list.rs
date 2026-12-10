@@ -156,24 +156,29 @@ fn local_ymd(ms: i64) -> (i64, i64, i64) {
 }
 
 thread_local! {
-    static TODAY_CACHE: std::cell::Cell<Option<(i64, i64, i64)>> =
+    static TODAY_CACHE: std::cell::Cell<Option<(i64, i32, i64, i64)>> =
         std::cell::Cell::new(None);
 }
 
 /// 今日 (days_from_civil 日序数, 年)：按分钟分桶缓存——旧实现每行/每备忘都新建
 /// 多个 JS Date 对象重算今日，列表一渲染就是数百次跨界调用；
 /// 分桶键取 Date::now() 本身，跨分钟自动失效，标签口径不变。
+/// 键并入时区偏移（fix_timezone_list_detail）：今日的全部
+/// 输入含本地时区，跨时区后分钟桶可不变、旧键命中旧时区
+/// 日界，列表分组/ago 分支与详情时刻分叉一个时区偏移；
+/// 偏移变即失效重算（同偏移换区显示同值）。
 fn today_info() -> (i64, i64) {
     let bucket = (js_sys::Date::now() / 60_000.0) as i64;
+    let tz = js_sys::Date::new_0().get_timezone_offset() as i32;
     TODAY_CACHE.with(|c| {
-        if let Some((b, day, year)) = c.get() {
-            if b == bucket {
+        if let Some((b, t, day, year)) = c.get() {
+            if b == bucket && t == tz {
                 return (day, year);
             }
         }
         let (y, m, d) = local_ymd(js_sys::Date::now() as i64);
         let day = crate::timeutil::days_from_civil(y, m, d);
-        c.set(Some((bucket, day, y)));
+        c.set(Some((bucket, tz, day, y)));
         (day, y)
     })
 }
