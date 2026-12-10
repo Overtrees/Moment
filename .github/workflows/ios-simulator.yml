@@ -99,8 +99,6 @@ jobs:
                   if udid in seen or not pred(name): continue
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
-          take('duo', lambda n:'Duo' in n)
-          take('ipad', lambda n:n.startswith('iPad Pro 13'))
           take('iphone', lambda n:n=='iPhone 18 Pro')
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
