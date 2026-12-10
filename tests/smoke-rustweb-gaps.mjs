@@ -242,7 +242,7 @@ await page.keyboard.press('Escape');
 await backToList();
 
 // 双栏独立滚动（宽屏）
-await page.setViewportSize({ width: 1280, height: 800 });
+await page.setViewportSize({ width: 1280, height: 420 });
 await openMemoByTitle('表格笔记');
 // fab 已改 onpointerdown 触发（批 6 E-9），el.click() 不再
 // 触发，改真实指针派发（与 probe_pages_editor_rust 同法）
