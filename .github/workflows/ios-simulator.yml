@@ -105,34 +105,32 @@ jobs:
           PYEOF
           cat sim-targets.txt
           shot() { bounded 60 xcrun simctl io "$1" screenshot "$2" || true; }
+          brew install facebook/fb/idb-companion 2>&1 | tail -2 || echo "idb-companion install failed"
+          python3 -m pip install --quiet fb-idb 2>&1 | tail -2 || echo "fb-idb pip failed"
+          idb --help 2>&1 | head -20 || true
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
             bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus timeout"; continue; }
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
-            echo "-- listapps shortcuts/siri/moment --"
-            bounded 60 xcrun simctl listapps "$udid" > sim-apps.txt 2>&1 || echo "listapps rc=$?"
-            grep -iE "shortcut|siri|assistant|canopies" sim-apps.txt || echo "NO MATCH in listapps"
-            echo "-- metadata actions --"
-            find build-sim/Moment.app -name "extract.actionsdata" -exec ls -lh {} \;
-            strings build-sim/Moment.app/Metadata.appintents/extract.actionsdata 2>/dev/null | grep -E "Create Note|Open Note|Summarize Note|CreateNoteIntent|OpenNoteIntent|SummarizeNoteIntent" | sort -u || echo "NO ACTIONS STRINGS"
+            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene home || true
             sleep 11; shot "$udid" sim-moment-home.png
-            echo "-- launch Shortcuts com.apple.shortcuts --"
-            bounded 60 xcrun simctl launch "$udid" com.apple.shortcuts; echo "launch shortcuts rc=$?"
-            sleep 8; shot "$udid" sim-shortcuts-home.png
-            bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -iE "shortcut|siri|assistant" || echo "NO shortcut/siri process"
-            echo "-- openurl shortcuts://create-shortcut --"
-            bounded 60 xcrun simctl openurl "$udid" "shortcuts://create-shortcut"; echo "openurl create rc=$?"
-            sleep 8; shot "$udid" sim-shortcuts-create.png
-            echo "-- openurl run-shortcut Create Note --"
-            bounded 60 xcrun simctl openurl "$udid" "shortcuts://run-shortcut?name=Create%20Note"; echo "openurl run rc=$?"
-            sleep 8; shot "$udid" sim-shortcuts-run-create.png
-            for bid in com.apple.Siri com.apple.siri com.apple.assistant com.apple.SiriViewService; do
-              echo "-- launch $bid --"
-              bounded 30 xcrun simctl launch "$udid" "$bid"; echo "launch $bid rc=$?"
-              sleep 4; shot "$udid" "sim-launch-$(echo $bid | tr . -).png"
-            done
+            echo "-- launch SiriApp --"
+            bounded 30 xcrun simctl launch "$udid" com.apple.SiriApp; echo "launch SiriApp rc=$?"
+            sleep 6; shot "$udid" sim-siriapp.png
+            bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -iE "siri|assistant" || true
+            echo "-- Shortcuts + idb tap Continue --"
+            bounded 60 xcrun simctl launch "$udid" com.apple.shortcuts || true
+            sleep 8; shot "$udid" sim-shortcuts-onboard.png
+            idb connect "$udid" 2>&1 | tail -2 || true
+            idb ui describe-all --udid "$udid" > sim-ui-onboard.txt 2>&1 || echo "describe failed"
+            head -c 3000 sim-ui-onboard.txt; echo
+            idb ui tap --udid "$udid" 201 852 2>&1 | tail -2 || echo "tap continue failed"
+            sleep 6; shot "$udid" sim-shortcuts-after-continue.png
+            idb ui describe-all --udid "$udid" > sim-ui-home.txt 2>&1 || true
+            head -c 4000 sim-ui-home.txt; echo
             xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
           ls -lh sim-*.png || true
@@ -157,7 +155,7 @@ jobs:
       - name: 截图回仓 sim-shots 分支（量测取图）
         if: always()
         run: |
-          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log sim-apps.txt /tmp/shots/ 2>/dev/null || true
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log sim-ui-onboard.txt sim-ui-home.txt /tmp/shots/ 2>/dev/null || true
           cd /tmp/shots && git init -q && git checkout -q -b sim-shots
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "siri shortcuts probe shots ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
