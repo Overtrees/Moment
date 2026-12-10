@@ -93,13 +93,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（647 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（648 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（257 份）
+### fix_* — 修复线（258 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -232,7 +232,6 @@
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_quote_edit_exit_20261210.md` — iOS 引用编辑态直打自动退出修复（2026-12-10）
-- `fix_plain_text_enter_sync_20261210.md` — 纯文本回车同步/落点会话/空段钳制/拾起内收修复（2026-12-10）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
 - `fix_l1_final_reds_20261208.md` — deploy 档 6 红修复（2026-12-08）
@@ -283,6 +282,7 @@
 - `fix_persist_premutation_leak_20261202.md` — persist 前变异残余根治——落盘态账本单点收口
 - `fix_pickup_preview_padding_20261209.md` — 拾起预览四边留白归一（2026-12-09）
 - `fix_pill_no_hash_20261205.md` — 胶囊去 #（原生面）：渲染态只显标签文字
+- `fix_plain_text_enter_sync_20261210.md` — 纯文本回车同步/落点会话/空段钳制/拾起内收修复（2026-12-10）
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
