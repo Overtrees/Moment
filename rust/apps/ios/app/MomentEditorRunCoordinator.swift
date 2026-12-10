@@ -625,8 +625,9 @@ final class RunCoordinator: NSObject,
         // 入面），长度对账恒以游程总长差为据。
         var targetId = pendingEdit?.blockId
         if targetId == nil {
-            targetId = runMap.locate(
-                tv.selectedRange.location)?.block.id
+            // 缺账同步目标单点（RunSpan）：插入
+            // 点归编辑段优先，光标 locate 兜底。
+            targetId = syncFallbackTarget(tv)
             if targetId != nil {
                 DiagLog.shared.logOnce(
                     "run-sync-fallback", .info,
@@ -743,12 +744,21 @@ final class RunCoordinator: NSObject,
         // 只刷量测；didChange 同步段账清账后，
         // 下一拍选区回调以新段账收敛归属。
         if tv.markedTextRange != nil
-            || pendingEdit != nil {
+            || pendingEdit != nil
+            || unsyncedDelta(tv) != 0 {
             if pendingEdit != nil {
                 DiagLog.shared.logOnce(
                     "run-sel-pending-edit", .info,
                     "EDIT sel pending-edit hold "
                     + "\(pendingEdit?.blockId ?? "")")
+            } else if unsyncedDelta(tv) != 0 {
+                // 不经 shouldChange 的原生写入
+                // 在途（RunSpan 二报注）：长度差
+                // 非零即未同步变更，本拍不迁移。
+                DiagLog.shared.logOnce(
+                    "run-sel-unsynced", .info,
+                    "EDIT sel unsynced hold "
+                    + "delta=\(unsyncedDelta(tv))")
             }
             noteCaretWinBottom(tv)
             return
