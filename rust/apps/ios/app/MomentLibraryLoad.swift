@@ -157,6 +157,9 @@ extension Library {
                                 lib: lib)
                             Self.setSeedMarker(
                                 Self.mixAppendKey, lib: lib)
+                            Self.setSeedMarker(
+                                Self.mixTodoRefreshKey,
+                                lib: lib)
                             let plantedCount =
                                 Self.seedMemos.count
                                 + 1
@@ -252,6 +255,20 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED mix append failed:"
+                            + " \(error)")
+                    }
+                }
+                if memoCount > 0,
+                   !Self.seedMarker(
+                    Self.mixTodoRefreshKey, lib: lib),
+                   !self.writeBlocked("seed") {
+                    do {
+                        try Self.refreshMixSeed(lib: lib)
+                        Self.setSeedMarker(
+                            Self.mixTodoRefreshKey, lib: lib)
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "SEED mix refresh failed:"
                             + " \(error)")
                     }
                 }

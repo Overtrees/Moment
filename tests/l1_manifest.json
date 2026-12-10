@@ -129,7 +129,8 @@
    "probe_heading_gap",
    "probe_quote_enter_cursor",
    "probe_tab_lock_release",
-   "probe_tz_list_detail"
+   "probe_tz_list_detail",
+   "probe_seed_todo_edit"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1492,6 +1493,16 @@
   {
    "name": "probe_table_enter_chip",
    "file": "tests/probe_table_enter_chip.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_seed_todo_edit",
+   "file": "tests/probe_seed_todo_edit.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,
