@@ -1039,6 +1039,8 @@ extension ListView {
                     }
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
+                case "empty-code", "empty-code-edit":
+                    openEmptyCodeScene(scene)
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -1133,6 +1135,69 @@ extension ListView {
         ed.wantsInitialFocus = true
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
+        }
+    }
+
+    /// 空代码再编辑场景（2026-12-10 真机圈红
+    /// 补量测）：空围栏渲染态置首段下，状态行
+    /// 写回 branch/editing/pressing 与段帧宽。
+    /// empty-code=预览态置 pressingId 显充能带
+    /// （判同宽无灰椭圆）；empty-code-edit=预览
+    /// 落定后经 beginMdEdit 点按入口进编辑态
+    /// （判不卡住、编辑面同宽）。内存篇。
+    private func openEmptyCodeScene(_ scene: String) {
+        let texts = [
+            "## SIM empty-code 待量测",
+            "```\n\n```",
+            "空代码下方正文对照行，充能带不得满宽罩面。",
+        ]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-emptycode-\(i)",
+                "type": "paragraph",
+                "children": [[ "text": t ]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-emptycode", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        let code = blocks[1]
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            if scene == "empty-code" {
+                ed.pressingId = code.id
+            } else {
+                ed.beginMdEdit(code)
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                var seg = "seg=nil"
+                if let tv = ed.tvForBlock(code.id),
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let f = rc.segmentFrames[code.id] {
+                    seg = "tvW=\(Int(tv.bounds.width))"
+                        + " segX=\(Int(f.minX))"
+                        + " segW=\(Int(f.width))"
+                        + " segH=\(Int(f.height))"
+                }
+                blocks[0].text = "## SIM branch="
+                    + ed.mdBranch(for: code)
+                    + " editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " pressing="
+                    + (ed.pressingId ?? "nil")
+                    + " " + seg
+                DiagLog.shared.log(.info,
+                    "SIM empty-code " + blocks[0].text)
+            }
         }
     }
 }

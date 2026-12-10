@@ -24,7 +24,7 @@ on:
       - '.github/workflows/ios-simulator.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
@@ -43,10 +43,7 @@ jobs:
           ls -d /Applications/Xcode*.app || true
           XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
           if [ -z "$XC" ]; then
-            XC="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
-          fi
-          if [ -z "$XC" ]; then
-            echo "::error::镜像无 Xcode 27（严格 27，不退 26），硬失败"
+            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
             exit 1
           fi
           echo "选中 Xcode: $XC"
@@ -57,10 +54,10 @@ jobs:
             echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
             echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
           } | tee sim-versions.txt
-          grep -Eq '^xcode_version=Xcode 27\.' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
-          grep -Eq '^sdk_version=27\.' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
+          grep -Eq '^xcode_version=Xcode 27\.2' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+          grep -Eq '^sdk_version=27\.2' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
           xcrun simctl list runtimes | tee sim-runtimes.txt
-          grep -Eq 'iOS 27\.' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
+          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
 
       - name: 缓存 cargo（FFI 增量）
         uses: actions/cache@v4
@@ -90,7 +87,7 @@ jobs:
               ['xcrun','simctl','list','devices','available','-j']))
           cands=[]
           for runtime, devs in data['devices'].items():
-              if 'iOS-27' not in runtime and 'iOS 27' not in runtime: continue  # 严格27
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue  # 严格27
               for d in devs:
                   if d.get('isAvailable'):
                       cands.append((runtime,d['name'],d['udid']))
@@ -116,9 +113,9 @@ jobs:
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
-            scenes="home editor-mix recycle"
+            scenes="empty-code empty-code-edit"
             if [ "$label" = "iphone" ]; then
-              scenes="home headings caret-blank editor-mix"
+              scenes="empty-code empty-code-edit"
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
@@ -146,3 +143,11 @@ jobs:
             sim-shot.log
           if-no-files-found: warn
           retention-days: 14
+
+      - name: 截图回仓 sim-shots-emptycode 分支（量测取图）
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-emptycode
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "empty-code shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-emptycode
