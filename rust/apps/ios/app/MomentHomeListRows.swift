@@ -28,6 +28,8 @@ extension ListView {
         if s.width != nav.homeW { nav.homeW = s.width }
         let wide = s.width >= 768
             || (s.width > s.height && s.height <= 560)
+        let prevWide = nav.homeWide
+        let prevCols = nav.homeCols
         if wide != nav.homeWide {
             nav.homeWide = wide
             // 形态切换 = 承载滚动视图整体替换：距顶
@@ -38,6 +40,16 @@ extension ListView {
         }
         let cols = s.width >= 1280 ? 4 : 3
         if cols != nav.homeCols { nav.homeCols = cols }
+        // 形态/列数决策记账（Duo 展开 3 列判读
+        // 面）：只在宽窄或列数真变时记一行，
+        // 展开/折叠重排可由 Diag 读出断点。
+        if wide != prevWide || cols != prevCols {
+            DiagLog.shared.log(.info,
+                "HOME grid wide=\(wide ? 1 : 0) "
+                + "cols=\(cols) "
+                + "w=\(Int(s.width)) "
+                + "h=\(Int(s.height))")
+        }
     }
 
     /// 离开首页前的搜索辞焦（Web input 失焦即收
@@ -222,6 +234,15 @@ extension ListView {
     /// 注册一套」的分叉（旧制注册随行视图走、
     /// 与折叠派生无关，是行面与模型脱钩的一半
     /// 根源）。
+    /// 折叠容量单点：宽屏网格 = 列数（显满
+    /// 一行），窄屏 = 1（旧口径）。渲染
+    /// （shownInSublist）与注册对账
+    /// （shownRows/foldedSublists）同消费，
+    /// 防呈现集与注册集分叉。
+    var homeFoldCapacity: Int {
+        nav.homeWide ? nav.homeCols : 1
+    }
+
     func shownInSublist(
         group: MemoGroup, kind: String,
         memos: [MemoItem]
@@ -233,7 +254,8 @@ extension ListView {
         // 不许再分叉出第二份 >2/首卡口径。
         let (shownCount, folded) = HomeRows.fold(
             total: memos.count,
-            expanded: nav.expandedKeys.contains(key))
+            expanded: nav.expandedKeys.contains(key),
+            capacity: homeFoldCapacity)
         return (Array(memos.prefix(shownCount)), folded)
     }
 
@@ -267,7 +289,8 @@ extension ListView {
         let byId = memosById
         return HomeRows.cardRows(
             groups: groupShapes,
-            expandedKeys: nav.expandedKeys)
+            expandedKeys: nav.expandedKeys,
+            capacity: homeFoldCapacity)
             .compactMap { row in
                 guard let mid = row.memoId,
                       let memo = byId[mid]
@@ -467,7 +490,8 @@ extension ListView {
                     HomeRows.fold(
                         total: ids.count,
                         expanded: nav.expandedKeys
-                            .contains(key))
+                            .contains(key),
+                        capacity: homeFoldCapacity)
                 if folded {
                     out.append((key: key,
                         hidden: Array(

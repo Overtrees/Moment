@@ -118,13 +118,21 @@ struct HomeListFlags: Equatable {
 
 enum HomeRows {
 
-    /// 子列折叠规则单点：>2 且未展开 ⇒ 折叠
-    /// （只显首卡）；否则全显。shown = 折叠
-    /// 时 1、否则 total。
-    static func fold(total: Int, expanded: Bool)
+    /// 子列折叠规则单点：窄屏（capacity=1）
+    /// >2 且未展开 ⇒ 折叠只显首卡；宽屏网格
+    /// capacity=列数（Duo 展开/iPad 3、≥1280
+    /// 为 4），折叠显满一行、>capacity 才折
+    /// ——旧口径宽屏也只显首卡，3 列网格恒只
+    /// 占左列、右两列空（2026-12-10 Duo 展
+    /// 开截图实证，用户裁定跟 iPad 一样 3
+    /// 列）。阈值 = max(2, capacity)：窄屏
+    /// total=2 全显的旧行为逐值不变。
+    static func fold(total: Int, expanded: Bool,
+                     capacity: Int = 1)
         -> (shown: Int, folded: Bool) {
-        let folded = total > 2 && !expanded
-        return (folded ? 1 : total, folded)
+        let cap = max(1, capacity)
+        let folded = total > max(2, cap) && !expanded
+        return (folded ? cap : total, folded)
     }
 
     /// 单子列的卡行（折叠/提示口径与旧 sublist
@@ -132,18 +140,20 @@ enum HomeRows {
     /// 收起提示 = 展开态（total > 2）末卡）。
     private static func sublistCards(
         groupId: String, isImage: Bool,
-        ids: [String], expandedKeys: Set<String>
+        ids: [String], expandedKeys: Set<String>,
+        capacity: Int = 1
     ) -> [HomeListRow] {
         let key = "\(groupId)-\(isImage ? "img" : "txt")"
         let (shown, folded) = fold(
             total: ids.count,
-            expanded: expandedKeys.contains(key))
+            expanded: expandedKeys.contains(key),
+            capacity: capacity)
         return ids.prefix(shown).enumerated().map {
             idx, mid in
             let hint: HomeRowHint
             if folded && idx == 0 {
                 hint = .expand(count: ids.count)
-            } else if !folded && ids.count > 2
+            } else if !folded && ids.count > max(2, capacity)
                         && idx == shown - 1 {
                 hint = .collapse
             } else {
@@ -159,17 +169,20 @@ enum HomeRows {
     /// 唯一出处）。
     static func cardRows(
         groups: [HomeGroupShape],
-        expandedKeys: Set<String>) -> [HomeListRow] {
+        expandedKeys: Set<String>,
+        capacity: Int = 1) -> [HomeListRow] {
         var out: [HomeListRow] = []
         for g in groups {
             out += sublistCards(
                 groupId: g.id, isImage: true,
                 ids: g.imageIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                capacity: capacity)
             out += sublistCards(
                 groupId: g.id, isImage: false,
                 ids: g.textIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                capacity: capacity)
         }
         return out
     }

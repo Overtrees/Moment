@@ -1221,6 +1221,17 @@ if census @e SHS30 "$SHS30" 's.width >= 1280 ? 4 : 3' PF 's.width >= 768' PF 's.
 else
   bad "F30-19 列数推导分叉（公式漂移或第二写点/消费点）"
 fi
+# F30-19b 宽屏折叠容量锁（fix_duo_unfolded_grid3）：折叠容量单点 homeFoldCapacity
+# （宽屏=列数显满一行、窄屏=1 旧口径），渲染/注册/折叠集三消费同源；fold 阈值
+# max(2,cap) 保窄屏 total=2 全显；负对照：旧只显首卡公式 folded ? 1 : 零残留。
+if census @e LV "$LV" 'var homeFoldCapacity: Int' =1F 'nav.homeWide ? nav.homeCols : 1' =1F \
+   'capacity: homeFoldCapacity' =3F 'HOME grid wide=' PF \
+   @f MomentHomeRows.swift 'max(2, cap)' PF \
+   'folded ? cap : total' PF 'folded ? 1 :' =0F; then
+  ok "F30-19b 宽屏折叠显满一行（容量单点三消费 + 旧首卡公式清零）"
+else
+  bad "F30-19b 折叠容量分叉（Duo展开/iPad网格只占左列回潮）"
+fi
 # F30-20 紧凑进度纯函数单源（fix_home_header_vanish）：compactP 只许经 HomeHeaderMath
 # 纯函数派生（硬不变量：距顶量 ≤0 恒 0、≥30 恒1，逐档期望表在其定义注释）；LV 内旧内联公
 if census @e LV "$LV" 'HomeHeaderMath.compactP(' PF 'min(max(nav.scrollOffset / 30, 0), 1)' =0F @f \
