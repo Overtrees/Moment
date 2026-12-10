@@ -75,7 +75,7 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
           set -uo pipefail
           # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
@@ -112,7 +112,7 @@ jobs:
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 240 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时240s $name"; continue; }
+            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时600s $name"; continue; }
             bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
