@@ -1042,6 +1042,8 @@ extension ListView {
                     }
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
+                case "home-many":
+                    openHomeManyScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -1056,6 +1058,42 @@ extension ListView {
             }
         }
         attempt(15)
+    }
+
+    /// 首页满笔记场景：内存注入 18 篇今日文本
+    /// 笔记并展开子列，横屏 3 列网格填充判读。
+    /// 不落库（直插 memos 不 persist）。
+    private func openHomeManyScene() {
+        let titles = ["周末小旅行计划", "装修踩坑清单",
+            "读书摘录", "会议纪要", "购物清单",
+            "灵感碎片", "工作复盘", "旅行照片说明",
+            "菜谱收藏", "健身计划", "学习笔记",
+            "项目想法", "生日提醒", "影评随记",
+            "城市漫步", "代码片段", "年度目标",
+            "随手记"]
+        let now = Date()
+        var items: [MemoItem] = []
+        for (i, t) in titles.enumerated() {
+            let ts = Clock.iso(now.addingTimeInterval(
+                -Double(i) * 600))
+            items.append(MemoItem(
+                id: "sim-many-\(i)", title: t,
+                pinned: i == 0, createdAt: ts,
+                updatedAt: ts,
+                blocks: [BlockState(node: [
+                    "id": "sim-many-b-\(i)",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": t + "的正文摘要，"
+                            + "用于首页卡面填充判读。"]],
+                ])]))
+        }
+        library.memos = items + library.memos
+        library.touchMemos()
+        for g in groups {
+            nav.expandedKeys.insert("\(g.id)-txt")
+            nav.expandedKeys.insert("\(g.id)-img")
+        }
     }
 
     /// 验证场景（2026-12-10 严格27确认）：

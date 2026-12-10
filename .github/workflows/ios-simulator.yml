@@ -100,7 +100,6 @@ jobs:
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
           take('iphone', lambda n:n=='iPhone 18 Pro')
-          take('ipad11', lambda n:'iPad' in n and '11' in n)
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
           PYEOF
@@ -113,7 +112,7 @@ jobs:
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
             sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"
           }
-          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home || true; sleep 11; }
+          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene home-many || true; sleep 11; }
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
@@ -174,10 +173,10 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "grid forms shots ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots
 
-      - name: 截图回仓 sim-shots-gridopt 分支（量测取图）
+      - name: 截图回仓 sim-shots-homemany 分支（量测取图）
         if: always()
         run: |
           mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-gridopt
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-homemany
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "sim shots ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-gridopt
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-homemany
