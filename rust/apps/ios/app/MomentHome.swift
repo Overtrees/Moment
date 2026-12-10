@@ -1037,6 +1037,8 @@ extension ListView {
                         where: { $0.id == "demo_mix" }) {
                         openMemo(m)
                     }
+                case "headings", "caret-blank":
+                    openVerifyScene(scene)
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -1051,6 +1053,34 @@ extension ListView {
             }
         }
         attempt(15)
+    }
+
+    /// 验证场景（2026-12-10 严格27确认）：
+    /// headings=标题三档渲染间距；caret-blank=
+    /// 首块空段落初始落焦看空行光标高。内存篇。
+    private func openVerifyScene(_ scene: String) {
+        let texts = scene == "headings"
+            ? ["# the", "## the", "### The",
+               "标题三档下方正文对照行。"]
+            : ["", "空行光标对照正文行。"]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-verify-\(i)",
+                "type": "paragraph",
+                "children": [["text": t]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-verify", title: scene,
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = scene == "caret-blank"
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
     }
 
     /// 编辑面四型场景：目标型置首块并初始落焦进

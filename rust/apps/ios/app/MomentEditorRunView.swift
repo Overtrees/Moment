@@ -98,6 +98,19 @@ struct RunTextView: UIViewRepresentable {
                 lm.ensureLayout(for: lm.documentRange)
             }
         }
+        // 整游程皆空段落（零长串无字符承载段
+        // 样式）：量测回钳制行高+内距，不认
+        // UITextView 按字体行高的约 37.7pt
+        // （RunStyle.emptyParagraphLineHeight
+        // 单点，首字落入即恢复正常量测）。
+        if memberBlocks.allSatisfy({
+            $0.type == "paragraph" && $0.text.isEmpty
+        }) {
+            let h = RunStyle.emptyParagraphLineHeight
+                + tv.textContainerInset.top
+                + tv.textContainerInset.bottom
+            return CGSize(width: w, height: h)
+        }
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height

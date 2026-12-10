@@ -6769,7 +6769,10 @@ need("RD253-45 md-rhythm-tune",
      "spacing: 6) {\n            if raws.isEmpty" in mdviews253
      and "level <= 1 ? 11 : level == 2 ? 8" in mdviews253
      and "22.6" not in mdviews253 and "18.75" not in mdviews253
-     and "b.level == 3 ? 6 : 5" in runmap253)
+     and "b.level == 3 ? 6 : 5" in runmap253
+     and "emptyParagraphLineHeight" in runmap253
+     and "RunStyle.emptyParagraphLineHeight" in runview253
+     and "maximumLineHeight = 10" not in runmap253)
 # RD253-46 引用/callout 预览面收宽（任务21，
 # 用户 2026-12-09 评估矩阵：有面块随文本自适
 # 配、编辑预览同宽）：子块 fitWidth 全程传播、
