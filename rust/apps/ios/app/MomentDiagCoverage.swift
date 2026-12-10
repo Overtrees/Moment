@@ -837,7 +837,7 @@ enum DiagCoverage {
             anchors: ["GLASS branch"],
             readout: [],
             failNote: "玻璃分支启动记行 GLASS branch（系统/合成+降低透明度），无失败面",
-            exempt: "",
+            exempt: "", cover: "",
             decision: ["GLASS branch"],
             decisionNote: "启动记玻璃分支裁决（system/composite+OS+降低透明度），真机无 glass 时 Diag 直接读出分支",
             mcp: "diag:GLASS"),
