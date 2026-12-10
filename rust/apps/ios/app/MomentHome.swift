@@ -1075,8 +1075,16 @@ extension ListView {
             ])
         }
         let now = Clock.isoNow()
+        // caret 场景标题编码字体度量供截图量测
+        // 确切值：点数/lineHeight/asc/desc。
+        let f = Marks.baseFont(for: blocks[0])
+        let title = scene.hasPrefix("caret")
+            ? String(format: "%.2f/%.2f/%.2f/%.2f",
+                     f.pointSize, f.lineHeight,
+                     f.ascender, f.descender)
+            : scene
         let item = MemoItem(
-            id: "sim-verify", title: scene,
+            id: "sim-verify", title: title,
             pinned: false, createdAt: now,
             updatedAt: now, blocks: blocks)
         let ed = EditorModel(item: item,
