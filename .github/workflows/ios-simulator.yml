@@ -3,7 +3,8 @@ name: ios-simulator
 # iOS 模拟器构建+启动截图（优先级2机位，2026-12-10 Revyl 免费额度耗尽后建）。
 # 复用 scripts/revyl-sim-build.sh 同一构建面（arm64-sim、同源码集/Info.plist/
 # 资源/AppIntents 元数据断言），差异仅执行机：macos-26 runner + Xcode 27.2
-# （镜像无 27.2 时退最高 27.x/26.x 并在日志点名，Duo 全幅需 27.2 SDK）。
+# 严格 Xcode 27（用户 2026-12-10 裁定）：优先 27.2，无 27.2 退最高 27.x，
+# 无任何 27 硬失败，绝不退 26；模拟器 runtime 亦须 iOS 27，无则硬失败。
 # 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
 
@@ -36,19 +37,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 选择 Xcode（优先 27.2）
+      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
           XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
           if [ -z "$XC" ]; then
-            XC="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
-            echo "::warning::镜像无 Xcode 27.2，退用 ${XC:-默认}（Duo 全幅/27.2 SDK 面未覆盖）"
+            XC="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
           fi
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
-          xcodebuild -version
-          xcrun --sdk iphonesimulator --show-sdk-path
+          if [ -z "$XC" ]; then
+            echo "::error::镜像无 Xcode 27（严格 27，不退 26），硬失败"
+            exit 1
+          fi
+          echo "选中 Xcode: $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          {
+            echo "xcode_app=$XC"
+            echo "xcode_version=$(xcodebuild -version | head -1)"
+            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          } | tee sim-versions.txt
+          grep -Eq '^xcode_version=Xcode 27\.' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+          grep -Eq '^sdk_version=27\.' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
           xcrun simctl list runtimes | tee sim-runtimes.txt
+          grep -Eq 'iOS 27\.' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
 
       - name: 缓存 cargo（FFI 增量）
         uses: actions/cache@v4
@@ -75,7 +87,7 @@ jobs:
           want = os.environ.get('DEVICE_SUBSTR', '')
           cands = []
           for runtime, devs in data['devices'].items():
-              if 'iOS' not in runtime:
+              if 'iOS-27' not in runtime and 'iOS 27' not in runtime:
                   continue
               for d in devs:
                   if d.get('isAvailable') and 'iPhone' in d['name']:
@@ -87,10 +99,10 @@ jobs:
                   print(f'# {runtime} {name}', file=sys.stderr)
                   break
           else:
-              sys.exit('no available iPhone simulator')
+              sys.exit('no available iPhone simulator on iOS 27 runtime (strict 27)')
           PY
           )"
-          echo "UDID=$UDID"
+          echo "UDID=$UDID" | tee -a sim-versions.txt
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build-sim/Moment.app
@@ -117,6 +129,7 @@ jobs:
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
+            sim-versions.txt
             sim-launch.txt
           if-no-files-found: warn
           retention-days: 14
