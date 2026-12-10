@@ -221,6 +221,11 @@ fn SearchCapsule(
                         }
                     },
                     onmounted: move |e| {
+                        // 键盘跟随（用户 2026-12-10）：visualViewport
+                        // 量键盘占高写 --search-kb，胶囊 bottom=
+                        // kb+1px 贴键盘上方；监听单点幂等装配。
+                        let _ = document::eval(
+                            "if(!window.__mnSearchKb){window.__mnSearchKb=1;const f=()=>{const vv=window.visualViewport;const kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;document.documentElement.style.setProperty('--search-kb',kb+'px');};if(window.visualViewport){visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f);}f();}");
                         spawn(async move {
                             let _ = e.set_focus(true).await;
                         });

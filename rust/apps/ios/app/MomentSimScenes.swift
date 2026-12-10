@@ -120,10 +120,10 @@ extension ListView {
         // 保到截图（焦点回缩、查询已生效），展开
         // 形态判读未取得，登记遗留。
         if let q = search {
-            for i in 0..<14 {
+            for i in 0..<30 {
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1.5
-                        + Double(i) * 0.8) {
+                        + Double(i) * 0.5) {
                     activateSearch()
                 }
             }

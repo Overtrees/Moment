@@ -83,12 +83,7 @@ struct HomeFloatingHeader: View {
     /// 「此刻」胶囊同既有口径。
     private var railBody: some View {
         ZStack(alignment: .topTrailing) {
-            if searchFocused.wrappedValue {
-                searchCapsule
-                    .frame(maxWidth: .infinity,
-                           alignment: .center)
-                    .padding(.top, duo.chromeTopPad)
-            } else if compactP >= 1 {
+            if compactP >= 1 && !searchFocused.wrappedValue {
                 Button {
                     onResignSearch()
                     nav.openSettings()
@@ -177,7 +172,7 @@ struct HomeFloatingHeader: View {
                 // （两处同值联动，见彼处注）。
                 .allowsHitTesting(compactP < 1)
                 Spacer()
-                searchCapsule
+                searchTrigger
                     .opacity(1 - compactP)
                     .allowsHitTesting(compactP < 1)
                     // 搜索展开/收起交叉淡入（M5）：动
@@ -254,146 +249,99 @@ struct HomeFloatingHeader: View {
       }
     }
 
-    /// 搜索胶囊二态（展开 ⟺ 搜索字段持焦，单一真
-    /// 相派生）：展开态 = Web .glass-search-panel
-    /// （overlay 档、高 66、padding 0/14、gap 8、
-    /// 图标随正文色）；回车经 onSubmit 辞焦收起、
-    /// 查询词保留续滤（Web onblur 同口径）；清除
-    /// 钮为原生增强（清词 + 辞焦同收）。
-    /// 结构（fix_search_tap_dead 根治）：常驻层
-    /// （字段恒在层级）+ 触发层（收起态真 Button
-    /// 覆盖）——分支条件不得是焦点本身：点按同
-    /// 事务置焦并条件插入字段时，焦点请求因目标
-    /// 缺席被吞、FocusState 回滚、分支随之塌回，
-    /// 点按净效果为零（0.9.56 真机实报；与标题
-    /// 胶囊 0.9.54 已 proven 的同型故障同构，其
-    /// 根治同为字段常驻）。常驻层字段宽由焦点派
-    /// 生（0↔140），层命中与焦点同源（收起不可
-    /// 命中、展开才可命中）。
-    private var searchCapsule: some View {
-        ZStack(alignment: .leading) {
-            // 常驻层（展开面）：字段恒在层级，置焦
-            // 请求永远有活目标。
-            HStack(spacing: 0) {
+    /// 搜索触发钮（页眉原位）：点按后展开面不在
+    /// 页眉横向展开，改由 HomeSearchKeyboardCapsule
+    /// 贴键盘上方呈现（用户 2026-12-10 裁定，横屏/
+    /// Duo 原位展开突兀割裂）。聚焦时触发钮淡出占位
+    /// 保页眉布局不跳，键盘收起/辞焦即回。
+    private var searchTrigger: some View {
+        Button {
+            onActivateSearch()
+        } label: {
+            HStack(spacing: 6) {
                 Image(systemName: Icons.magnifyingglass)
-                    // 搜索图标描边字重：字重两档待裁
-                    // 项终裁（用户 2026-11-29）归粗
-                    // 体，经工厂单点出口（legibility
-                    // 随系统派生，不写死 .bold 直
-                    // 填；锁 FW94-3）。
                     .font(FontFactory.font(
-                        size: searchIconIn,
+                        size: searchIconOut,
                         weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    // 图标定高正方盒（fix_search_
-                    // capsule_align）：与触发面同
-                    // 病同口径——SF 符号裸排的盒是
-                    // 字体排版盒、不等名义边长且字
-                    // 形在盒内偏置；盒边与字号同喂
-                    // 点 searchIconIn（字形尺寸
-                    // 改判后与字段文字同值，见
-                    // 喂点注），定盒后居
-                    // 40 高字段盒中心；锁 CA133
-                    // （0.9.78 合流自 CA123 改判、
-                    // 本段自 MomentApp 对位迁入）。
-                    .frame(width: searchIconIn,
-                           height: searchIconIn)
-                    .padding(.trailing, 8)
-                TextField(Lang.t("search.placeholder"),
-                          text: Binding(
-                    get: { nav.query },
-                    set: { nav.query = $0
-                           library.search($0) }))
-                    // 字段文字走工厂常规档出口
-                    // （fix_search_text_font_
-                    // factory）：旧裸 .system
-                    // (size:) 不响应系统粗体开关、
-                    // 与同胶囊图标分叉；字号 f15
-                    // 已缩放喂点、工厂出口不二次
-                    // 缩放，呈现只多 legibility
-                    // 字重响应一维。
-                    .font(FontFactory.font(size: f15, weight: .regular))
-                    .frame(width: searchFocused.wrappedValue ? 140 : 0,
-                           height: 40)
-                    .focused(searchFocused)
-                    .onSubmit {
-                        nav.searchCloseSrc = "submit"
-                        searchFocused.wrappedValue = false
-                    }
-                    .accessibilityHidden(!searchFocused.wrappedValue)
-                if !nav.query.isEmpty {
-                    Button {
-                        nav.query = ""
-                        library.search("")
-                        nav.searchCloseSrc = "clear"
-                        searchFocused.wrappedValue = false
-                    } label: {
-                        Image(systemName: Icons.xmarkCircleFill)
-                            .foregroundStyle(T.textSecondary)
-                    }
-                    // P-06：清除搜索图标钮补标签。
-                    .accessibilityLabel(
-                        Lang.t("empty.clear_search"))
-                    .padding(.leading, 8)
-                }
+                    .frame(width: searchIconOut,
+                           height: searchIconOut)
+                Text(Lang.t("search.trigger"))
+                    .font(FontFactory.font(size: groupFontSize, weight: .regular))
+                    .tracking(-0.1)
+                    .foregroundStyle(T.glassLabel)
             }
-            .padding(.horizontal, 14)
+            .foregroundStyle(T.textSecondary)
+            .padding(.horizontal, 18)
             .frame(height: (nav.homeCompact ? 48 : 66) * duo.chromeScale)
-            .overlayCard(radius: Radius.pill)
-            .opacity(searchFocused.wrappedValue ? 1 : 0)
-            .allowsHitTesting(searchFocused.wrappedValue)
-            // 触发层（收起面）：点按走具名入口
-            // activateSearch（手指与驱动共用同一
-            // 闭包），字段不在此分支内。
-            if !searchFocused.wrappedValue {
-                Button {
-                    onActivateSearch()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: Icons.magnifyingglass)
-                            .font(FontFactory.font(
-                                size: searchIconOut,
-                                weight: .bold))
-                            // 图标定高正方盒（fix_
-                            // search_capsule_align）：
-                            // SF 符号裸排的盒是字体排
-                            // 版盒——高不等名义字号、
-                            // 字形在盒内按基线排布偏
-                            // 置，与文本行盒（汉字满
-                            // 格、视觉中心≈盒中心）按
-                            // HStack 盒中心对齐后字
-                            // 形错位、呈现高度不一
-                            // （用户 2026-11-29 实
-                            // 报）。改与设置行同口径
-                            // 定盒（SetRow 24 槽 /
-                            // BackupRow 28 槽）：盒边
-                            // 与图标字号同喂点
-                            // searchIconOut（字形尺寸
-                            // 改判后与触发文字同值，
-                            // 见喂点注），符号居盒中
-                            // 心、HStack 盒中心对齐与
-                            // Web flex align-items:
-                            // center 逐项等价；锁
-                            // CA133（0.9.78 合流自
-                            // CA123 改判、本段自
-                            // MomentApp 对位迁入）。
-                            .frame(width: searchIconOut,
-                                   height: searchIconOut)
-                        Text(Lang.t("search.trigger"))
-                            // 触发文字同字段面口径走
-                            // 工厂常规档（同上注）。
-                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
-                            .tracking(-0.1)
-                            .foregroundStyle(T.glassLabel)
-                    }
-                    .foregroundStyle(T.textSecondary)
-                    .padding(.horizontal, 18)
-                    .frame(height: (nav.homeCompact ? 48 : 66) * duo.chromeScale)
-                    .glassControl(radius: Radius.pill)
+            .glassControl(radius: Radius.pill)
+        }
+        .buttonStyle(CardPressStyle())
+        .opacity(searchFocused.wrappedValue ? 0 : 1)
+        .allowsHitTesting(!searchFocused.wrappedValue)
+    }
+}
+
+/// 搜索键盘胶囊（用户 2026-12-10 裁定）：点击搜索后
+/// 胶囊跟随键盘出现/消失，贴键盘上方间距约 1pt，
+/// 形态复用项目玻璃控件面（glassControl pill）与既有
+/// 搜索图标/字号令牌，不新造样式。挂点 = 首页
+/// safeAreaInset(.bottom)：键盘升起压缩安全区，胶囊
+/// 随之贴键盘顶；辞焦高度归零不占列表 inset。
+/// 字段常驻层级（fix_search_tap_dead 同纪律：分支
+/// 条件不得是焦点本身），宽随胶囊 maxWidth 560 居中，
+/// 横屏/iPad/Duo 不满宽拉长、手机近满宽。
+struct HomeSearchKeyboardCapsule: View {
+    @ObservedObject var nav: ListView.NavState
+    @ObservedObject var library: Library
+    var searchFocused: FocusState<Bool>.Binding
+    @ObservedObject private var duo = DuoChrome.shared
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: Icons.magnifyingglass)
+                .font(FontFactory.font(size: f15, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .frame(width: f15, height: f15)
+            TextField(Lang.t("search.placeholder"),
+                      text: Binding(
+                get: { nav.query },
+                set: { nav.query = $0
+                       library.search($0) }))
+                .font(FontFactory.font(size: f15, weight: .regular))
+                .frame(height: 40)
+                .focused(searchFocused)
+                .submitLabel(.search)
+                .onSubmit {
+                    nav.searchCloseSrc = "submit"
+                    searchFocused.wrappedValue = false
                 }
-                .buttonStyle(CardPressStyle())
-                .transition(.opacity)
+                .accessibilityHidden(!searchFocused.wrappedValue)
+            if !nav.query.isEmpty {
+                Button {
+                    nav.query = ""
+                    library.search("")
+                    nav.searchCloseSrc = "clear"
+                    searchFocused.wrappedValue = false
+                } label: {
+                    Image(systemName: Icons.xmarkCircleFill)
+                        .foregroundStyle(T.textSecondary)
+                }
+                .accessibilityLabel(
+                    Lang.t("empty.clear_search"))
             }
         }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: 560)
+        .frame(height: searchFocused.wrappedValue
+               ? 52 * duo.chromeScale : 0)
+        .glassControl(radius: Radius.pill)
+        .padding(.horizontal, 16)
+        .padding(.bottom, searchFocused.wrappedValue ? 1 : 0)
+        .opacity(searchFocused.wrappedValue ? 1 : 0)
+        .allowsHitTesting(searchFocused.wrappedValue)
+        .animation(.easeInOut(duration: 0.2),
+                   value: searchFocused.wrappedValue)
     }
 }

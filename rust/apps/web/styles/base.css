@@ -340,13 +340,17 @@
    同类丢失风险。静态部分全部落类规则，内联只留 opacity/
    visibility 两个动态量，computed 与原内联口径逐值一致。 */
 .glass-search-panel {
-    position: absolute; right: 20px; top: 7px; height: var(--chrome-capsule-h);
-    display: flex; align-items: center; gap: 8px; padding: 0 calc(14px * var(--chrome-scale));
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--search-kb, 0px) + 1px); z-index: 2600;
+    width: min(560px, calc(100vw - 32px));
+    height: calc(52px * var(--chrome-scale));
+    display: flex; align-items: center; gap: 8px; padding: 0 calc(16px * var(--chrome-scale));
     border-radius: var(--radius-999);
-    background: var(--glass-overlay-bg);
-    backdrop-filter: var(--glass-overlay-filter);
-    -webkit-backdrop-filter: var(--glass-overlay-filter);
-    border: 0.5px solid var(--glass-overlay-border);
+    background: var(--glass-control-bg);
+    backdrop-filter: var(--glass-control-filter);
+    -webkit-backdrop-filter: var(--glass-control-filter);
+    border: 0.5px solid var(--glass-control-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     transition: opacity var(--motion-page-transition) ease;
 }
 .glass-search-trigger {
@@ -393,7 +397,7 @@
 /* 搜索输入本体（audit_full_20261129 F-2）：
    原 main.rs 内联整串迁全局表（单消费点、
    逐值不变），遵样式立规。 */
-.glass-search-input { width: calc(140px * var(--chrome-scale)); height: calc(40px * var(--chrome-scale)); border: none; background: transparent; font-size: calc(var(--font-15) * var(--chrome-scale)); color: var(--text-main); outline: none; font-family: inherit; }
+.glass-search-input { flex: 1; min-width: 0; height: calc(40px * var(--chrome-scale)); font-size: calc(var(--font-15) * var(--chrome-scale)); font-family: inherit; background: transparent; border: none; outline: none; color: var(--text-main); font: inherit; }
 .glass-search-input:focus-visible { outline: none; }
 /* 占位符色单点收敛（fix_web_placeholder_aa，2026-12-01）：
    UA 默认 ::placeholder 跨引擎不一（Chromium #757575
