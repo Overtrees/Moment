@@ -52,3 +52,14 @@
   regular）不裁切；usesSystemGlass 全脸 26+（破 parity，用户两报即裁定）；
   GlassCompositeFace 同口径。Diag GLASS 行不变（branch/reduceTransparency）。
 - 锁 GL80-1/5 改判直挂形+负对照旧 control 门清零。
+
+## 三报纠正（2026-12-10 用户：首页卡面为何玻璃/恐龙下半露出）
+- 定因：二报误扩全脸——usesSystemGlass 去 control 门，内容卡面
+  （glassCard）也上系统玻璃，破 parity 定案；控件玻璃直挂去
+  clipShape 后，头像恐龙底边越圆底 0.052D 的构图裁切随之丢失，
+  下半露出圆外。
+- 修复：usesSystemGlass 恢复仅控件面；内容面回 parity 合成栈
+  （Material+罩层+描边+圆角裁切）；控件面保留直挂 interactive
+  显形。头像内容本体加 clipShape(Circle())，裁切归内容不归玻璃层。
+- 锁 GL80-5/SK89 改判仅控件+负对照内容 .regular 清零；
+  F30-24 增圆裁切在位。

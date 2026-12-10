@@ -1043,9 +1043,10 @@ fi
 if census @e GCSEG "$GCSEG" 'GlassFace.usesSystemGlass(control: control)' PF \
    'content.glassEffect(' PF '.regular.interactive(),' PF \
    'if !GlassFace.usesSystemGlass(control: control)' PF \
-   'shape.fill(Color.clear)' PF 'if control, #available' AF \
+   'shape.fill(Color.clear)' PF 'if control, #available' PF \
+   '.regular,' AF \
    && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF; then
-  ok "GL80-5 系统玻璃显形（直挂内容+全脸26+ + 去描边 + 分支单点 + Diag）"
+  ok "GL80-5 系统玻璃显形（仅控件直挂+内容面parity合成 + 去描边 + Diag）"
 else
   bad "GL80-5 系统玻璃显形漂移"
 fi
@@ -1698,7 +1699,7 @@ face = body("GlassCompositeFace")
 gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
         and "? T.glassControlTint" in face
-        and "? .regular.interactive() : .regular" in face
+        and ".glassEffect(.regular.interactive(), in: shape)" in face
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):
     problems.append("SK89-1 glass composite single point")

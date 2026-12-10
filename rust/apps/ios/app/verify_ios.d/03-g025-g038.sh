@@ -1010,6 +1010,7 @@ fi
 # F30-24 头像恐龙圆内构图（用户 2026-11-28参考图定案，fix_avatar_dino_position）：构图常数单点在位
 # + 旧 size−8 字面零残留 +数值复算——描边外接框（viewBox 口径
 if echo "$AV30" | grep -qF 'DinoView(size: size * Self.dinoCanvasScale)' \
+   && echo "$AV30" | grep -qF '.clipShape(Circle())' \
    && ! grep -qF 'DinoView(size: size - 8)' "$SRC" "$HOMEALL" \
    && python3 - "$HOMEALL" <<'PYEOF'
 import re, sys
@@ -1033,7 +1034,7 @@ ok = (abs(w - 0.698) <= 0.02 and abs(left - 0.191) <= 0.02
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "F30-24 恐龙圆内构图（宽 .698/左 .191/顶 .337/底越圆裁切，±.02）"
+  ok "F30-24 恐龙圆内构图（宽 .698/左 .191/顶 .337/底越圆+圆裁切，±.02）"
 else
   bad "F30-24 恐龙构图常数漂移或旧 size−8 残留"
 fi

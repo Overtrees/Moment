@@ -151,6 +151,11 @@ struct AvatarView: View {
                             y: size * Self.dinoOffsetY)
                     .frame(width: size, height: size,
                            alignment: .topLeading)
+                    // 恐龙底边按构图越圆底 0.052D，
+                    // 须圆裁切（fix_ios_glass_avatar_
+                    // clip）：控件玻璃直挂不裁切后
+                    // 下半露出，裁切归内容本体。
+                    .clipShape(Circle())
                     .glassControl(radius: Radius.pill)
             }
         }

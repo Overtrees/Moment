@@ -631,48 +631,33 @@ extension View {
     }
 }
 
-/// 玻璃面单点：26+ 系统玻璃直挂内容（控件 interactive/内容 regular，
-/// 用户两报无 glass 破 parity 定案）；旧系统 Material+罩层合成透出 16%
-/// （补偿式 t=1-0.16/(1-m)，GL80 锁，详见 fix_glass_blur_census 报告）。
+/// 玻璃面单点：仅控件面 26+ 系统玻璃直挂内容
+/// （interactive，用户 2026-12-10 纠正：首页内容
+/// 卡面不得上系统玻璃）；内容面恒 parity 合成栈
+/// （Material+罩层透出 16%，GL80 锁）。旧系统
+/// 控件面同走合成栈。
 struct GlassCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
     var control: Bool = false
     func body(content: Content) -> some View {
-        // 26+ 系统玻璃直挂内容（fix_ios_glass2）：
-        // 旧 background Color.clear 层 + clipShape
-        // 裁掉镜面边/折射，真机读作白丸；直挂且
-        // 不裁切，系统自带高光/阴影才显形。内容
-        // 面同上系统玻璃（用户两报无 glass，破
-        // parity 定案、控件 interactive/内容 regular）。
+        // 控件直挂不裁切：旧 background Color.clear
+        // 层 + clipShape 裁掉镜面边/折射读作白丸
+        // （fix_ios_glass2）；内容面不进此支。
         if #available(iOS 26.0, *),
            GlassFace.usesSystemGlass(control: control) {
-            if control {
-                content.glassEffect(
-                    .regular.interactive(),
-                    in: RoundedRectangle(
-                        cornerRadius: radius))
-            } else {
-                content.glassEffect(
-                    .regular,
-                    in: RoundedRectangle(
-                        cornerRadius: radius))
-            }
+            content.glassEffect(
+                .regular.interactive(),
+                in: RoundedRectangle(
+                    cornerRadius: radius))
         } else {
         content
             .background {
-                // 合成式本体在 GlassCompositeFace
-                // 单点（fix_card_skeleton_face_
-                // color 抽出：本修饰器与首页封面
-                // 占位共用同一合成、杜绝手写栈
-                // 回潮，GL80 单点纪律随迁该件）。
                 GlassCompositeFace(
                     shape: RoundedRectangle(
                         cornerRadius: radius),
                     control: control)
             }
             .overlay {
-                // 26+ 系统玻璃自带边缘高光，不叠描边
-                // （描边压平玻璃，fix_ios_liquid_glass）。
                 if !GlassFace.usesSystemGlass(control: control) {
                     RoundedRectangle(cornerRadius: radius)
                         .strokeBorder(T.glassBorder, lineWidth: 0.5) }
@@ -682,13 +667,11 @@ struct GlassCard: ViewModifier {
     }
 }
 
-
-/// 系统玻璃分支单点（fix_ios_liquid_glass）：控件
-/// 面 26+ 系统玻璃、内容面 parity 合成栈；启动
-/// Diag 记分支与降低透明度守卫。
+/// 系统玻璃分支单点：仅控件面 26+ 系统玻璃、
+/// 内容面 parity 合成栈；Diag 记分支/降低透明度。
 enum GlassFace {
     static func usesSystemGlass(control: Bool) -> Bool {
-        if #available(iOS 26.0, *) { return true }
+        if control, #available(iOS 26.0, *) { return true }
         return false
     }
     static func logDecision() {
@@ -700,30 +683,17 @@ enum GlassFace {
     }
 }
 
-/// 玻璃合成面单点（fix_card_skeleton_face_color
-/// 抽出）：「面纱 + 罩层」的合成式只此一处定义
-/// ——GlassCard 本体与首页封面占位（ItemImageView
-/// 的 glassFace 支）共用同一合成，占位面不另起
-/// 一色、也不手写第二份栈（GL80 玻璃栈单点纪
-/// 律的落点随迁本件：全 App Material 采样层仍
-/// 恰本件 + OverlayCard 两处）。形态与旧
-/// GlassCard 内联式逐项等价：材质形 + 罩层形
-/// 作其 overlay；罩层档位由 control 分派（内
-/// 容面走内容罩层令牌、控件面走控件罩层令牌，
-/// 与 GlassCard 旧三元同义）。
+/// 玻璃合成面单点：面纱+罩层合成只此一处，
+/// GlassCard 与首页封面占位共用；罩层档位由
+/// control 分派。控件面 26+ 在此亦系统玻璃
+/// （占位面 control=false 恒合成）。
 struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
     var body: some View {
-        // 任务37：控件面 26+ 系统玻璃（继承透明度
-        // 滑杆），内容面保 parity 合成栈 16%。
         if #available(iOS 26.0, *), GlassFace.usesSystemGlass(control: control) {
-            // interactive 镜面高光+按压形变（静置
-            // .regular 在平色底只读作磨砂白丸）。
             shape.fill(Color.clear)
-                .glassEffect(control
-                    ? .regular.interactive() : .regular,
-                    in: shape)
+                .glassEffect(.regular.interactive(), in: shape)
         } else {
             shape.fill(.ultraThinMaterial)
                 .overlay {
