@@ -76,3 +76,22 @@ MdTrails，落盘真实空段落）在 Web 空 <p> 高 ≈0（仅段距），iOS
 ## 续：真机三档仍巨大（2026-12-10 12:57 图）
 
 定因：MD 预览标题块间的尾随空段独占一游程，零长串无字符承载段样式，UITextView sizeThatFits 按字体行高回报约 37.7pt，段内钳制（maximumLineHeight）失效。修复：空段钳制行高单点 `RunStyle.emptyParagraphLineHeight`，整游程皆空段落时量测回钳制高+内距（14pt）；首字落入恢复正常量测。锁 RD253-45 扩腿。
+
+## 三期（1.0.3 真机依旧过大，2026-12-10）
+
+逐层定因（严格 27.2 模拟器 headings 场景镜像斜杠真结构
+`# the`/空/`## the`/空/`### The`/空/正文，字形顶距量测）：
+
+1. gapHotZone 双计：热区 6pt + `.padding(.bottom,6)` = 每行尾
+   12pt，注释口径 6。单列+双栏两处同病，删 padding。
+2. 标题行高双重放大：Web line-height 乘字号（26×1.2=31.2），
+   iOS lineHeightMultiple 乘字体自然行高（约31×1.2=37）。
+   标题改定值行高 = 字号×倍数（min/max 同值）。
+3. 空段双份留白：钳制行高 10→6、空段不叠段间 gap、整游程
+   皆空段行盒定高（落焦展开 24 保光标）、空段与 MD 标题后
+   不再叠 6pt 行间热区。
+
+量测（字形顶距 pt，Actions Xcode 27.2 / SDK 27.2）：
+基线 H1→H2 74.0、H2→H3 66.3、H3→正文 58.7；
+终局 50.0、42.3、48.7。截图 sim-iphone-headings7.png。
+真机终判归用户。
