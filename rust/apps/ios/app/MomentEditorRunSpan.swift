@@ -226,4 +226,53 @@ extension RunCoordinator {
         nb.runs = [["text": text]]
         return nb
     }
+
+    // ── 未同步原生变更归属（fix_ios_quote_
+    // edit_exit 二报，27.2 模拟器 Diag 实证
+    // run 48498099922）：insertText/听写等
+    // 不经 shouldChange 的原生写入无
+    // pendingEdit 账，选区回调先于 didChange
+    // 到达——段末插入一位光标越界落尾随段
+    // 起点，旧形态会话先迁尾随段（EDIT md
+    // leave via=commit-other-block）、
+    // didChange 再以光标 locate 误归尾随段
+    // 同步（EDIT run sync-fallback），引用
+    // 转 preview 且字符不入引用。真机制非
+    // 失焦清会话、非插入回滚：活串与段账的
+    // 长度差即在途变更的见证——差非零时选
+    // 区非焦点转移事实（与 pendingEdit 在
+    // 途同口径），didChange 同步目标按插入
+    // 点（光标回退 delta）归属编辑段。
+
+    /// 活串与段账长度差（未同步原生变更量）。
+    func unsyncedDelta(_ tv: UITextView) -> Int {
+        tv.textStorage.length - runMap.length
+    }
+
+    /// didChange 缺 pendingEdit 账时的同步
+    /// 目标：插入点落在编辑段内（含段末界）
+    /// 即归编辑段，否则回光标 locate 兜底。
+    func syncFallbackTarget(
+        _ tv: UITextView
+    ) -> String? {
+        let delta = unsyncedDelta(tv)
+        if delta != 0,
+           let eid = editor?.editingBlockId,
+           let seg = runMap.segment(
+               forBlockId: eid) {
+            let sel = tv.selectedRange.location
+            let point = delta > 0 ? sel - delta : sel
+            if point >= seg.range.location,
+               point <= seg.range.location
+                   + seg.range.length {
+                DiagLog.shared.logOnce(
+                    "run-sync-editing", .info,
+                    "EDIT run sync-editing \(eid) "
+                    + "delta=\(delta)")
+                return eid
+            }
+        }
+        return runMap.locate(
+            tv.selectedRange.location)?.block.id
+    }
 }
