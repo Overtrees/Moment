@@ -1150,12 +1150,16 @@ extension ListView {
                             + " qtail="
                             + String(first.text.suffix(4))
                     }
-                    if let pp = ed.blocks.first(
-                        where: { $0.id == "sim-face-p" }) {
+                    if let h = ed.blocks.first(
+                        where: { $0.id == "sim-face-h" }) {
                         let lines = DiagLog.shared.today
-                            .suffix(14).map { $0.text }
-                        pp.text = imm + "\n"
-                            + lines.joined(separator: "\n")
+                            .map { $0.text }
+                            .filter {
+                                $0.hasPrefix("EDIT") }
+                            .suffix(8)
+                        h.text = "## " + imm + " | "
+                            + lines.joined(
+                                separator: " | ")
                     }
                 }
                 DiagLog.shared.log(.info,
