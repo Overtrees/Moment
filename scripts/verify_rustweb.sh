@@ -5910,6 +5910,24 @@ print("✓ §98 表格/chip：.md-src pre-wrap 保源码空格 + spread/导出�
 PYEOF98
 [ $? -ne 0 ] && FAIL=1
 
+echo "§99 引用回车落下一段（fix/web-quote-enter-cursor）"
+python3 - << 'PYEOF99'
+import pathlib, sys
+root = pathlib.Path(".")
+ops = (root/"rust/apps/web/src/editor/ops.rs").read_text()
+fail = []
+if '|| (ty == "quote"' not in ops:
+    fail.append("op_split 非空引用落下一段臂缺失")
+if '"quote" => "quote"' in ops:
+    fail.append("op_split 仍续新引用块（旧延续口径未退役）")
+if not (root/"tests/probe_quote_enter_cursor.mjs").exists():
+    fail.append("探针 tests/probe_quote_enter_cursor.mjs 缺失")
+if fail:
+    print("§99 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §99 引用回车：非空引用插入段落落焦、续引用口径退役、探针在位")
+PYEOF99
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -240,7 +240,9 @@ extension BlockTextView {
                     .components(separatedBy: "\n")
                 if text == "\n" && parent.listParent == nil
                     && (parent.block.type == "heading"
-                        || parent.block.type == "callout") {
+                        || parent.block.type == "callout"
+                        || (parent.block.type == "quote"
+                            && !parent.block.text.isEmpty)) {
                     // 标题/Callout 回车不拆文本（Web 口径）：
                     // 整段保留、其后插空段落。
                     ed.headingEnter(parent.block)

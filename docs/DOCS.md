@@ -333,6 +333,7 @@
 - `fix_web_pickup_delete_20261209.md` — 任务33：Web 文本/MD 族拾起删除接入 + 拾起单因子等比（2026-12-09）
 - `fix_web_placeholder_aa.md` — 占位符色可读性根治（fix_web_placeholder_aa，2026-12-01）
 - `fix_web_popup_safearea.md` — Web 撤销提示弹窗底部实心栏 — 安全区全面排查 + 根治
+- `fix_web_quote_enter_cursor_20261210.md` — Web 引用回车光标落点修复（2026-12-10）
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）
 - `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
