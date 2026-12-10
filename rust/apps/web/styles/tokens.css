@@ -54,6 +54,11 @@
   --md-face-math-bg: rgba(255, 255, 255, 0.45);
   --md-face-pad-v: 12px;
   --md-face-pad-h: 14px;
+  /* 行内面内距（替身 chip/公式面）：纵2横9、行高1.35，
+     不继承正文1.75撑面；双面同高同账。 */
+  --md-face-inline-pad-v: 2px;
+  --md-face-inline-pad-h: 9px;
+  --md-face-inline-line-height: 1.35;
   /* 引用引号标预留带（fix/quote-mark-overlap）：
      文起点 = 标位 13 + 标字形宽（20px 粗体
      “ advance≈10）+ 间隙，左内距即预留带本体、

@@ -42,6 +42,16 @@ ok('run-in 段首标题一枚', r.runin === 1 && r.runinText.includes('结论'),
 ok('键值 chip 一枚', r.kv === 1, JSON.stringify(r));
 ok('行内公式加面一枚', r.formula === 1, JSON.stringify(r));
 ok('负对照普通粗体/代码不命中', r.strongs >= 2 && r.codes >= 2, JSON.stringify(r));
+const g = await page.evaluate(() => {
+  const box = (el) => { const b = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+    return { h: b.height, w: b.width, lh: cs.lineHeight, pt: cs.paddingTop, pb: cs.paddingBottom,
+             pl: cs.paddingLeft, pr: cs.paddingRight, ml: cs.marginLeft, mr: cs.marginRight }; };
+  return { kv: box(document.querySelector('code.mn-kv-chip')),
+           fm: box(document.querySelector('.math-inline.mn-formula-face')) };
+});
+ok('替身面上下左右内距同账', g.kv.pt === g.fm.pt && g.kv.pb === g.fm.pb && g.kv.pl === g.fm.pl && g.kv.pr === g.fm.pr, JSON.stringify(g));
+ok('替身面不继承正文行高撑面', parseFloat(g.kv.lh) < 24 && g.kv.h < 30 && g.fm.h < 30, JSON.stringify(g));
+ok('替身面左右外距对称', g.kv.ml === g.kv.mr && g.fm.ml === g.fm.mr, JSON.stringify(g));
 await browser.close();
 server?.close();
 done();
