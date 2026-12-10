@@ -42,7 +42,8 @@ final class SystemNoteBridge {
         self.library = library
         DiagLog.shared.log(.info,
             "SYS27 bridge registered memos="
-            + "\(library.memos.count)")
+            + "\(library.memos.count)"
+            + " ai=" + NoteAI.availabilityNote())
         SpotlightIndexer.shared.scheduleIndex(
             memos: library.memos)
     }
