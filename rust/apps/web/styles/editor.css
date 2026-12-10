@@ -641,6 +641,20 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-preview.block > *:hover { cursor: pointer; }
     .editor-body .md-preview.block > *:last-child { margin-bottom: 0; }
     .editor-body .md-preview > *:first-child { margin-top: 0; }
+    /* 分隔线块间距归容器：hr 是预览块唯一子元素，上两
+       条首/末清零把 hr 自身 0.85em 上下距全吃掉，容器
+       只剩 4px——线压结尾段（种子篇实测线下距正文
+       4px、线与字顶同高）。hr 无文本盒、间距本就该由
+       块容器承担：容器 margin 取 hr 原口径 0.85em，
+       与相邻块 margin 折叠取大，上下各得 13.6px。 */
+    .editor-body .md-preview.block:has(> hr) { margin: 0.85em 0; }
+    /* 栏首/文首的 MD 面块不带上距：容器 4px margin 在
+       栏内不与栏外折叠，右栏以表格起头时整栏比左栏
+       低 4px（两列错位残差）；首块上距本无相邻块可
+       分隔，归零与正文首块（margin-top 0）对齐。分
+       隔线首块除外——其 0.85em 是线本身的呼吸距。 */
+    .editor-body > .md-hit:first-child > .md-preview.block:not(:has(> hr)),
+    .editor-body .editor-column > .md-hit:first-child > .md-preview.block:not(:has(> hr)) { margin-top: 0; }
     /* MD 双态呈现（web-md-bistate-view）：渲染态 .md-hit
        （data-mdstate="render"）整块为回编辑热区，键盘聚焦
        环与 .md-preview 的 focus-visible 同口径；源码编辑

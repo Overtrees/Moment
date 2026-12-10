@@ -101,6 +101,7 @@
    "probe_title_dock",
    "probe_title_geom",
    "probe_twocol_flow_span",
+   "probe_wide_seed_layout",
    "probe_undo_toast_safearea",
    "probe_weather",
    "smoke-rustweb",
@@ -1060,6 +1061,16 @@
    "level": "L3",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_wide_seed_layout",
+   "file": "tests/probe_wide_seed_layout.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
