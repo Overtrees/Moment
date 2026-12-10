@@ -1042,13 +1042,24 @@ fi
 # GlassFace + 启动 Diag 决策行；负对照：旧 .regular 静置形清零。
 if census @e GCSEG "$GCSEG" 'GlassFace.usesSystemGlass(control: control)' PF \
    'content.glassEffect(' PF '.regular.interactive(),' PF \
-   'if !GlassFace.usesSystemGlass(control: control)' PF \
+   'systemGlass: systemGlass' PF 'var systemGlass: Bool = true' PF \
    'shape.fill(Color.clear)' PF 'if control, #available' PF \
    '.regular,' AF \
    && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF; then
   ok "GL80-5 系统玻璃显形（仅控件直挂+内容面parity合成 + 去描边 + Diag）"
 else
   bad "GL80-5 系统玻璃显形漂移"
+fi
+# GL80-6 卡片标签 chip 恢复 parity（用户 2026-12-10 纠正：标签也要恢复、
+# 不是上玻璃）：方卡两枚+行卡一枚恒 glassTag（control 罩层合成+描边、
+# systemGlass:false），负对照 glassControl pill 零残留。
+if [ "$(grep -rh '\.glassTag(radius: Radius\.pill)' --include='*.swift' . | wc -l | tr -d ' ')" = 3 ] \
+   && ! grep -qF '.glassControl(radius: Radius.pill)' MomentHomeGrid.swift \
+   && grep -qF 'func glassTag(radius: CGFloat)' "$TOKENS" \
+   && grep -qF 'systemGlass: false' "$TOKENS"; then
+  ok "GL80-6 卡片标签 chip parity 合成不上系统玻璃"
+else
+  bad "GL80-6 卡片标签 chip 面漂移"
 fi
 
 echo

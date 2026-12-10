@@ -63,3 +63,11 @@
   显形。头像内容本体加 clipShape(Circle())，裁切归内容不归玻璃层。
 - 锁 GL80-5/SK89 改判仅控件+负对照内容 .regular 清零；
   F30-24 增圆裁切在位。
+
+## 四报纠正：卡片标签 chip 恢复 parity（2026-12-10 15:40）
+- 用户纠正：卡片的 /标签也要恢复（不是上玻璃）。
+- 定因：标签 chip 三落点（方卡两枚+行卡一枚）走 glassControl，
+  26+ 随控件上系统玻璃，与卡面 parity 口径分叉。
+- 修复：glassTag 单点（control 罩层合成+描边、systemGlass:false），
+  GlassCard/GlassCompositeFace 增 systemGlass 门；控件玻璃不变。
+- 锁 GL80-6（glassTag 三落点+HomeGrid 负对照 glassControl pill 清零）。

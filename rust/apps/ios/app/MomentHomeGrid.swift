@@ -493,7 +493,7 @@ extension ListView {
                 // Web 的 20/18 是行高本体——默认
                 // 档文字行高小于此值、minHeight
                 // 托底恒 20/18 逐值不变；AX 档随
-                // 字生长，不再被 glassControl
+                // 字生长，不再被 glassTag
                 // 纵向裁字（旧定高在 AX5 行高
                 // ≈42/47 下必裁）。
                 // 胶囊文本 = 标签值本体、无 # 前缀
@@ -513,7 +513,7 @@ extension ListView {
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
                     .frame(minHeight: small ? 18 : 20)
-                    .glassControl(radius: Radius.pill)
+                    .glassTag(radius: Radius.pill)
             }
             if tags.count > 2 {
                 Text("+\(tags.count - 2)")
@@ -522,7 +522,7 @@ extension ListView {
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
                     .frame(minHeight: small ? 18 : 20)
-                    .glassControl(radius: Radius.pill)
+                    .glassTag(radius: Radius.pill)
             }
         }
     }
@@ -842,7 +842,7 @@ extension ListView {
                                 .padding(.horizontal,
                                           HomeTitleRowMath.chipPaddingH)
                                 .frame(minHeight: 18)
-                                .glassControl(radius: Radius.pill)
+                                .glassTag(radius: Radius.pill)
                                 .frame(width: chip.width)
                         }
                     }

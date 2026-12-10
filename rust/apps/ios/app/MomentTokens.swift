@@ -639,11 +639,15 @@ extension View {
 struct GlassCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
     var control: Bool = false
+    // systemGlass=false：control 罩层 parity 合成面
+    // 不上系统玻璃（卡片标签 chip，用户 2026-12-10
+    // 纠正恢复原样式、与卡面同口径）。
+    var systemGlass: Bool = true
     func body(content: Content) -> some View {
         // 控件直挂不裁切：旧 background Color.clear
         // 层 + clipShape 裁掉镜面边/折射读作白丸
         // （fix_ios_glass2）；内容面不进此支。
-        if #available(iOS 26.0, *),
+        if #available(iOS 26.0, *), systemGlass,
            GlassFace.usesSystemGlass(control: control) {
             content.glassEffect(
                 .regular.interactive(),
@@ -655,10 +659,12 @@ struct GlassCard: ViewModifier {
                 GlassCompositeFace(
                     shape: RoundedRectangle(
                         cornerRadius: radius),
-                    control: control)
+                    control: control,
+                    systemGlass: systemGlass)
             }
             .overlay {
-                if !GlassFace.usesSystemGlass(control: control) {
+                if !systemGlass
+                    || !GlassFace.usesSystemGlass(control: control) {
                     RoundedRectangle(cornerRadius: radius)
                         .strokeBorder(T.glassBorder, lineWidth: 0.5) }
             }
@@ -690,8 +696,10 @@ enum GlassFace {
 struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
+    var systemGlass: Bool = true
     var body: some View {
-        if #available(iOS 26.0, *), GlassFace.usesSystemGlass(control: control) {
+        if #available(iOS 26.0, *), systemGlass,
+           GlassFace.usesSystemGlass(control: control) {
             shape.fill(Color.clear)
                 .glassEffect(.regular.interactive(), in: shape)
         } else {
@@ -933,6 +941,12 @@ extension View {
     }
     func glassControl(radius: CGFloat) -> some View {
         modifier(GlassCard(radius: radius, control: true))
+    }
+    /// 卡片标签 chip 面：parity 合成（control 罩层
+    /// +描边），不上系统玻璃（用户 2026-12-10）。
+    func glassTag(radius: CGFloat) -> some View {
+        modifier(GlassCard(radius: radius, control: true,
+                           systemGlass: false))
     }
     func selectionTint(_ selected: Bool,
                        radius: CGFloat) -> some View {
