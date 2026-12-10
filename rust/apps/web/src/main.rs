@@ -1142,13 +1142,9 @@ fn sample_data_at(now: i64) -> BackupFile {
         child.bold = Some(true);
         block(id, "paragraph", vec![child])
     };
-    let todo = |id: &str, checked: bool, text: &str| {
-        let mut child = text_node(text);
-        child.bold = Some(true);
-        let mut n = block(id, "todo", vec![child]);
-        n.attrs.checked = Some(checked);
-        n
-    };
+    // 待办种子与 /待办同构（2026-12-10 用户裁定）：
+    // MD 源码段 "- [ ] "/"- [x] "，点击进 Md 编辑态；
+    // 真型 todo 块点击只打勾、进不了编辑，种子禁用。
     // MD 源码段（块混搭种子篇，feat_seed_mix_note）：
     // 与 / 插入同构——段落 children 单文本节点承载
     // MD 源码（标题/引用/代码/callout/公式/表格/
@@ -1198,14 +1194,14 @@ fn sample_data_at(now: i64) -> BackupFile {
                 p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
                 bold_p("dg4", "长按拖拽排序"),
                 p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
-                todo("dg6", false, "试一试：长按这行，把它拖到最上面"),
+                md("dg6", "- [ ] 试一试：长按这行，把它拖到最上面"),
                 bold_p("dg7", "斜杠插入"),
                 p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
                 bold_p("dg9", "双栏"),
                 p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                 bold_p("dg11", "搜索与备份"),
                 p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
-                todo("dg13", false, "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
+                md("dg13", "- [ ] 试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
             ]),
             // 块混搭种子篇（feat_seed_mix_note，用户
             // 2026-12-09 裁定纳入种子集）：标题/引用/
@@ -1219,9 +1215,9 @@ fn sample_data_at(now: i64) -> BackupFile {
                 p("mx1", "把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行"),
                 md("mx2", "## 出发前"),
                 md("mx3", "> 旅行不是赶路，是把日子过成值得回看的样子。"),
-                todo("mx4", true, "订好往返车票，靠窗座"),
-                todo("mx5", false, "相机电池充满，存储卡清空"),
-                todo("mx6", false, "查好目的地周末天气，决定带不带伞"),
+                md("mx4", "- [x] 订好往返车票，靠窗座"),
+                md("mx5", "- [ ] 相机电池充满，存储卡清空"),
+                md("mx6", "- [ ] 查好目的地周末天气，决定带不带伞"),
                 md("mx7", "> [!TIP] 提前一天把行李装好，第二天早上只管出门。"),
                 md("mx8", "### 预算"),
                 md("mx9", "| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |\n| 住宿 | 450 |\n| 吃喝 | 300 |\n| **总计** | **1070** |"),
@@ -1237,10 +1233,10 @@ fn sample_data_at(now: i64) -> BackupFile {
                 p("de4", "地址：798 艺术区 UCCA。票价 100 元。"),
             ]),
             memo("demo_home", "装修踩坑清单", false, now - day, vec![
-                todo("dh1", true, "厨房插座至少留 6 个，台面要带开关"),
-                todo("dh2", true, "卫生间防水刷到 1.8m，闭水试验做满 48h"),
-                todo("dh3", false, "地板和瓷砖之间用极窄收边条，不要过门石"),
-                todo("dh4", false, "衣柜做到顶，不要成品柜，顶部积灰严重"),
+                md("dh1", "- [x] 厨房插座至少留 6 个，台面要带开关"),
+                md("dh2", "- [x] 卫生间防水刷到 1.8m，闭水试验做满 48h"),
+                md("dh3", "- [ ] 地板和瓷砖之间用极窄收边条，不要过门石"),
+                md("dh4", "- [ ] 衣柜做到顶，不要成品柜，顶部积灰严重"),
             ]),
             memo("demo_tools", "好用的工具网站", false, now - 3 * day, vec![
                 p("dt1", "几个日常高频用到的小工具，免费无广告。"),
@@ -1305,14 +1301,14 @@ mod seed_tests {
                     p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
                     { "id": "dg4", "type": "paragraph", "children": [{ "text": "长按拖拽排序", "bold": true }] },
                     p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
-                    { "id": "dg6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按这行，把它拖到最上面" , "bold": true }] },
+                    { "id": "dg6", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按这行，把它拖到最上面" }] },
                     { "id": "dg7", "type": "paragraph", "children": [{ "text": "斜杠插入", "bold": true }] },
                     p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
                     { "id": "dg9", "type": "paragraph", "children": [{ "text": "双栏", "bold": true }] },
                     p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                     { "id": "dg11", "type": "paragraph", "children": [{ "text": "搜索与备份", "bold": true }] },
                     p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
-                    { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" , "bold": true }] }
+                    { "id": "dg13", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" }] }
                   ] },
                                 { "id": "demo_mix", "title": "周末小旅行计划", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1320,9 +1316,9 @@ mod seed_tests {
                     p("mx1", "把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行"),
                     { "id": "mx2", "type": "paragraph", "children": [{ "text": "## 出发前" }] },
                     { "id": "mx3", "type": "paragraph", "children": [{ "text": "> 旅行不是赶路，是把日子过成值得回看的样子。" }] },
-                    { "id": "mx4", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "订好往返车票，靠窗座", "bold": true }] },
-                    { "id": "mx5", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "相机电池充满，存储卡清空", "bold": true }] },
-                    { "id": "mx6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "查好目的地周末天气，决定带不带伞", "bold": true }] },
+                    { "id": "mx4", "type": "paragraph", "children": [{ "text": "- [x] 订好往返车票，靠窗座" }] },
+                    { "id": "mx5", "type": "paragraph", "children": [{ "text": "- [ ] 相机电池充满，存储卡清空" }] },
+                    { "id": "mx6", "type": "paragraph", "children": [{ "text": "- [ ] 查好目的地周末天气，决定带不带伞" }] },
                     { "id": "mx7", "type": "paragraph", "children": [{ "text": "> [!TIP] 提前一天把行李装好，第二天早上只管出门。" }] },
                     { "id": "mx8", "type": "paragraph", "children": [{ "text": "### 预算" }] },
                     { "id": "mx9", "type": "paragraph", "children": [{ "text": "| 项目 | 预算 |\n| --- | ---: |\n| 车票 | 320 |\n| 住宿 | 450 |\n| 吃喝 | 300 |\n| **总计** | **1070** |" }] },
@@ -1342,10 +1338,10 @@ mod seed_tests {
                 { "id": "demo_home", "title": "装修踩坑清单", "pinned": false,
                   "createdAt": iso(now - day), "updatedAt": iso(now - day),
                   "doc": [
-                    { "id": "dh1", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "厨房插座至少留 6 个，台面要带开关" , "bold": true }] },
-                    { "id": "dh2", "type": "todo", "attrs": { "checked": true }, "children": [{ "text": "卫生间防水刷到 1.8m，闭水试验做满 48h" , "bold": true }] },
-                    { "id": "dh3", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "地板和瓷砖之间用极窄收边条，不要过门石" , "bold": true }] },
-                    { "id": "dh4", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "衣柜做到顶，不要成品柜，顶部积灰严重" , "bold": true }] }
+                    { "id": "dh1", "type": "paragraph", "children": [{ "text": "- [x] 厨房插座至少留 6 个，台面要带开关" }] },
+                    { "id": "dh2", "type": "paragraph", "children": [{ "text": "- [x] 卫生间防水刷到 1.8m，闭水试验做满 48h" }] },
+                    { "id": "dh3", "type": "paragraph", "children": [{ "text": "- [ ] 地板和瓷砖之间用极窄收边条，不要过门石" }] },
+                    { "id": "dh4", "type": "paragraph", "children": [{ "text": "- [ ] 衣柜做到顶，不要成品柜，顶部积灰严重" }] }
                   ] },
                 { "id": "demo_tools", "title": "好用的工具网站", "pinned": false,
                   "createdAt": iso(now - 3 * day), "updatedAt": iso(now - 3 * day),
@@ -1603,11 +1599,83 @@ fn seed_demo_bold_refresh(data: &mut BackupFile) -> usize {
                 }
             }
         }
+        if legacy_doc == seed.doc {
+            continue;
+        }
         for m in data.memos.iter_mut() {
             if m.id == seed.id
                 && m.deleted_at.is_none()
                 && m.title == seed.title
                 && m.doc == legacy_doc
+            {
+                m.doc = seed.doc.clone();
+                changed += 1;
+            }
+        }
+    }
+    changed
+}
+
+/// 种子待办 MD 化刷新（2026-12-10 用户裁定）：
+/// 种子待办原为真型 todo 块，点击只打勾/取消、
+/// 进不了 Md 编辑态；现行种子改与 /待办同构的
+/// MD 源码段。存量 guide/mix/home 未被改动（doc
+/// 与旧原形逐值一致，旧原形 = 新种子 doc 把 MD
+/// 待办段回退真型 todo，含粗体/无粗体两形）才
+/// 原地换新 doc；改过/待删不碰。状态自止幂等。
+fn seed_todo_md_refresh(data: &mut BackupFile) -> usize {
+    let reference = sample_data_at(1_700_000_000_000);
+    let mut changed = 0;
+    for seed in reference.memos.iter().filter(|m| {
+        matches!(
+            m.id.to_string().as_str(),
+            "demo_guide" | "demo_mix" | "demo_home"
+        )
+    }) {
+        let legacy = |bold: bool| {
+            let mut doc = seed.doc.clone();
+            for n in doc.iter_mut() {
+                let Some(child) =
+                    n.children.as_mut().and_then(|c| c.first_mut())
+                else { continue };
+                let Some(text) = child.text.clone() else { continue };
+                let (checked, rest) =
+                    if let Some(r) = text.strip_prefix("- [x] ") {
+                        (true, r)
+                    } else if let Some(r) = text.strip_prefix("- [ ] ") {
+                        (false, r)
+                    } else { continue };
+                n.node_type = Some("todo".to_string());
+                n.attrs.checked = Some(checked);
+                child.text = Some(rest.to_string());
+                child.bold = if bold { Some(true) } else { None };
+            }
+            doc
+        };
+        let (legacy_bold, legacy_plain) = (legacy(true), legacy(false));
+        // 指南更早旧形：小节 H2 标题块 + 真型待办。
+        let mut legacy_guide = legacy_bold.clone();
+        for n in legacy_guide.iter_mut() {
+            if matches!(
+                n.id.as_deref(),
+                Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
+            ) {
+                n.node_type = Some("heading".to_string());
+                n.attrs.level = Some(2);
+                if let Some(c) =
+                    n.children.as_mut().and_then(|c| c.first_mut())
+                {
+                    c.bold = None;
+                }
+            }
+        }
+        for m in data.memos.iter_mut() {
+            if m.id == seed.id
+                && m.deleted_at.is_none()
+                && m.title == seed.title
+                && (m.doc == legacy_bold
+                    || m.doc == legacy_plain
+                    || m.doc == legacy_guide)
             {
                 m.doc = seed.doc.clone();
                 changed += 1;
@@ -1961,7 +2029,13 @@ mod seed_plant_tests {
                 .iter()
                 .find(|n| n.id.as_deref() == Some(id))
                 .unwrap();
-            assert_eq!(n.node_type.as_deref(), Some("todo"));
+            // /待办同构 MD 源码段（2026-12-10 改判，
+            // 真型 todo 点击进不了 Md 编辑态）。
+            assert_eq!(n.node_type.as_deref(), Some("paragraph"));
+            assert!(matches!(
+                moment_core::md_classify(&text_of(id)),
+                Some(MdKind::List { .. })
+            ));
         }
         assert!(text_of("mx1").contains("#旅行"));
         assert!(text_of("mx13").contains("==这一趟就完整了=="));
@@ -2256,7 +2330,8 @@ mod seed_pin_tests {
                 }
             }
         }
-        assert_eq!(seed_demo_bold_refresh(&mut stock), 5);
+        // demo_home 待办已 MD 化无粗体可剥，余四篇。
+        assert_eq!(seed_demo_bold_refresh(&mut stock), 4);
         assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
         assert_eq!(seed_demo_bold_refresh(&mut stock), 0);
         // 改过一篇：该篇不换、余篇照换。
@@ -2276,7 +2351,45 @@ mod seed_pin_tests {
                     Some("改过".to_string());
             }
         }
-        assert_eq!(seed_demo_bold_refresh(&mut edited), 4);
+        assert_eq!(seed_demo_bold_refresh(&mut edited), 3);
+    }
+
+#[test]
+    fn seed_todo_md_refresh_pristine_and_edited() {
+        // 旧形存量：guide/mix/home 待办回退真型。
+        let mut stock = sample_data_at(NOW);
+        for m in stock.memos.iter_mut() {
+            if matches!(m.id.to_string().as_str(),
+                "demo_guide" | "demo_mix" | "demo_home") {
+                for n in m.doc.iter_mut() {
+                    let c = &mut n.children.as_mut().unwrap()[0];
+                    let t = c.text.clone().unwrap();
+                    if let Some(r) = t.strip_prefix("- [x] ") {
+                        n.node_type = Some("todo".into());
+                        n.attrs.checked = Some(true);
+                        c.text = Some(r.into()); c.bold = Some(true);
+                    } else if let Some(r) = t.strip_prefix("- [ ] ") {
+                        n.node_type = Some("todo".into());
+                        n.attrs.checked = Some(false);
+                        c.text = Some(r.into()); c.bold = Some(true);
+                    }
+                }
+            }
+        }
+        assert_eq!(seed_todo_md_refresh(&mut stock), 3);
+        assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
+        assert_eq!(seed_todo_md_refresh(&mut stock), 0);
+        // 改过 home 一字：该篇不换。
+        let mut edited = stock.clone();
+        for m in edited.memos.iter_mut() {
+            if m.id.to_string() == "demo_home" {
+                m.doc[0].node_type = Some("todo".into());
+                m.doc[0].attrs.checked = Some(true);
+                let c = &mut m.doc[0].children.as_mut().unwrap()[0];
+                c.text = Some("改过".into()); c.bold = Some(true);
+            }
+        }
+        assert_eq!(seed_todo_md_refresh(&mut edited), 0);
     }
 
     #[test]
@@ -2932,6 +3045,16 @@ fn App() -> Element {
                                     ),
                                 );
                             }
+                            let seed_todo_md_refreshed =
+                                seed_todo_md_refresh(&mut parsed);
+                            if seed_todo_md_refreshed > 0 {
+                                diag::log(
+                                    "APP",
+                                    &format!(
+                                        "seed todo md refreshed n={seed_todo_md_refreshed}"
+                                    ),
+                                );
+                            }
                             let pin_swapped = seed_pin_swap(&mut parsed);
                             if pin_swapped {
                                 diag::log(
@@ -3083,6 +3206,7 @@ fn App() -> Element {
                                     || recovered > 0
                                     || guide_refreshed
                                     || demo_bold_refreshed > 0
+                                    || seed_todo_md_refreshed > 0
                                     || pin_swapped
                                     || seed_stamp_stock
                                     || seed_planted

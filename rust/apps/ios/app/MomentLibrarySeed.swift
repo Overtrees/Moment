@@ -71,7 +71,7 @@ extension Library {
     static func adoptSeedMarkers(lib: MomentLibrary) {
         for key in [demoBackfillKey, seedIncompleteKey,
                     guideRefreshKey, demoBoldRefreshKey,
-                    mixAppendKey] {
+                    mixAppendKey, mixTodoRefreshKey] {
             let inMeta = (try? lib.getMeta(key: key)) ?? nil
             if inMeta != nil { continue }
             guard UserDefaults.standard.bool(forKey: key)
@@ -171,14 +171,14 @@ extension Library {
             {"id":"demo_home","title":"装修踩坑清单","pinned":false,
              "createdAt":"\(t1)","updatedAt":"\(t1)",
              "doc":[
-              {"id":"dh1","type":"todo","attrs":{"checked":true},
-               "children":[{"text":"厨房插座至少留 6 个，台面要带开关","bold":true}]},
-              {"id":"dh2","type":"todo","attrs":{"checked":true},
-               "children":[{"text":"卫生间防水刷到 1.8m，闭水试验做满 48h","bold":true}]},
-              {"id":"dh3","type":"todo","attrs":{"checked":false},
-               "children":[{"text":"地板和瓷砖之间用极窄收边条，不要过门石","bold":true}]},
-              {"id":"dh4","type":"todo","attrs":{"checked":false},
-               "children":[{"text":"衣柜做到顶，不要成品柜，顶部积灰严重","bold":true}]}]}
+              {"id":"dh1","type":"paragraph",
+               "children":[{"text":"- [x] 厨房插座至少留 6 个，台面要带开关"}]},
+              {"id":"dh2","type":"paragraph",
+               "children":[{"text":"- [x] 卫生间防水刷到 1.8m，闭水试验做满 48h"}]},
+              {"id":"dh3","type":"paragraph",
+               "children":[{"text":"- [ ] 地板和瓷砖之间用极窄收边条，不要过门石"}]},
+              {"id":"dh4","type":"paragraph",
+               "children":[{"text":"- [ ] 衣柜做到顶，不要成品柜，顶部积灰严重"}]}]}
             """,
             """
             {"id":"demo_tools","title":"好用的工具网站","pinned":false,
@@ -241,7 +241,7 @@ extension Library {
     /// 小节标题改常规粗体）：v1 已落的存量库须再跑
     /// 一趟刷新把未改动的 H2 形指南换新，故升键；
     /// 判定参照系扩为旧形集（见 prevGuideSeedJson）。
-    static let guideRefreshKey = "moment_guide_refresh_v2"
+    static let guideRefreshKey = "moment_guide_refresh_v3"
 
     // GUIDE-REFRESH-PURE-BEGIN（verify [161] GR161-1
     // 表驱动抽段面：本段只许 Foundation 依赖——判
@@ -356,6 +356,34 @@ extension Library {
     }
     // GUIDE-REFRESH-PURE-END
 
+    /// MD 待办段 → 真型 todo 旧形派生（2026-12-10
+    /// 种子待办 MD 化刷新判据参照系单源派生）。
+    static func legacyTodoDoc(_ doc: Any?) -> Any? {
+        guard var nodes = doc as? [[String: Any]]
+        else { return nil }
+        for i in nodes.indices {
+            guard var children = nodes[i]["children"]
+                as? [[String: Any]],
+                  let text = children.first?["text"]
+                    as? String else { continue }
+            let checked: Bool
+            let rest: String
+            if text.hasPrefix("- [x] ") {
+                checked = true
+                rest = String(text.dropFirst(6))
+            } else if text.hasPrefix("- [ ] ") {
+                checked = false
+                rest = String(text.dropFirst(6))
+            } else { continue }
+            nodes[i]["type"] = "todo"
+            nodes[i]["attrs"] = ["checked": checked]
+            children[0]["text"] = rest
+            children[0]["bold"] = true
+            nodes[i]["children"] = children
+        }
+        return nodes
+    }
+
     /// 现行种子 guide 的 doc 值（自 seedMemos 同源
     /// 解析，与 baseSeedIds 同法、防两处手写漂移）。
     static func currentGuideDocValue() -> Any? {
@@ -398,6 +426,8 @@ extension Library {
                 in: Self.legacyGuideSeedJson),
             Self.seedDocValue(
                 in: Self.prevGuideSeedJson),
+            Self.legacyTodoDoc(
+                Self.currentGuideDocValue()),
         ]
         let currentDoc = Self.currentGuideDocValue()
         let verdict = Self.guideRefreshVerdict(
@@ -432,13 +462,14 @@ extension Library {
     /// 所/同口径，首灌自带现行版同落、存量刷新后
     /// 落、失败不落重试。
     static let demoBoldRefreshKey =
-        "moment_seed_demo_bold_v1"
+        "moment_seed_demo_bold_v2"
 
     /// 旧形派生：现行种子 doc 剥除段落/待办粗体
     /// 标记 = 改判前旧原形（判据参照系单源派生，
     /// 不另存一份旧 JSON 防漂移）。
     static func legacyDemoDoc(_ doc: Any?) -> Any? {
-        guard var nodes = doc as? [[String: Any]]
+        guard var nodes = Self.legacyTodoDoc(doc)
+            as? [[String: Any]]
         else { return nil }
         for i in nodes.indices {
             let t = nodes[i]["type"] as? String
@@ -486,6 +517,8 @@ extension Library {
                     item.raw["doc"] as Any),
                   canon == Self.canonicalJSONData(
                     legacyDoc)
+                    || canon == Self.canonicalJSONData(
+                        Self.legacyTodoDoc(seedDoc))
             else { continue }
             var memo = item.raw
             memo["id"] = item.id
@@ -515,6 +548,8 @@ extension Library {
     /// moment_seed_mix_v1，与 Web 模型字段
     /// seedMixAppended 双桥同行）。
     static let mixAppendKey = "moment_seed_mix_v1"
+    static let mixTodoRefreshKey =
+        "moment_seed_mix_todo_md_v1"
     static let mixSeedId = "demo_mix"
 
     /// 块混搭种子篇（2026-12-09 用户裁定纳入种子
@@ -536,12 +571,12 @@ extension Library {
            "children":[{"text":"## 出发前"}]},
           {"id":"mx3","type":"paragraph",
            "children":[{"text":"> 旅行不是赶路，是把日子过成值得回看的样子。"}]},
-          {"id":"mx4","type":"todo","attrs":{"checked":true},
-           "children":[{"text":"订好往返车票，靠窗座","bold":true}]},
-          {"id":"mx5","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"相机电池充满，存储卡清空","bold":true}]},
-          {"id":"mx6","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"查好目的地周末天气，决定带不带伞","bold":true}]},
+          {"id":"mx4","type":"paragraph",
+           "children":[{"text":"- [x] 订好往返车票，靠窗座"}]},
+          {"id":"mx5","type":"paragraph",
+           "children":[{"text":"- [ ] 相机电池充满，存储卡清空"}]},
+          {"id":"mx6","type":"paragraph",
+           "children":[{"text":"- [ ] 查好目的地周末天气，决定带不带伞"}]},
           {"id":"mx7","type":"paragraph",
            "children":[{"text":"> [!TIP] 提前一天把行李装好，第二天早上只管出门。"}]},
           {"id":"mx8","type":"paragraph",
@@ -608,5 +643,51 @@ extension Library {
         }
         DiagLog.shared.log(.info,
             "SEED mix append state=\(verdict)")
+    }
+
+    /// 混搭篇待办 MD 化存量刷新：未改动（doc 与
+    /// 真型待办旧形规范等价）才换新 doc，口径同
+    /// refreshDemoSeeds。
+    static func refreshMixSeed(
+        lib: MomentLibrary
+    ) throws {
+        guard let (items, _) = Self.parseStrict(
+            try lib.listMemosJson()) else {
+            throw NSError(
+                domain: "MomentLibrary", code: 7,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "mix refresh aborted: "
+                    + "memo list parse failed"])
+        }
+        let seedDoc = Self.seedDocValue(
+            in: Self.mixSeedMemo(now: Date()))
+        var verdict = "skipped"
+        if let seedDoc,
+           let item = items.first(
+               where: { $0.id == Self.mixSeedId }),
+           item.deletedAtMs == nil,
+           let canon = Self.canonicalJSONData(
+               item.raw["doc"] as Any),
+           canon == Self.canonicalJSONData(
+               Self.legacyTodoDoc(seedDoc)) {
+            var memo = item.raw
+            memo["id"] = item.id
+            memo["doc"] = seedDoc
+            memo["updatedAt"] = Clock.isoNow()
+            guard let data = try? JSONSerialization
+                    .data(withJSONObject: memo),
+                  let str = String(data: data,
+                                   encoding: .utf8)
+            else {
+                throw NSError(
+                    domain: "MomentLibrary", code: 7,
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "mix refresh serialize failed"])
+            }
+            try lib.upsertMemoJson(json: str)
+            verdict = "refreshed"
+        }
+        DiagLog.shared.log(.info,
+            "SEED mix todo md refresh state=\(verdict)")
     }
 }

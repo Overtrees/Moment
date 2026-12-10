@@ -866,8 +866,8 @@ final class Library: ObservableObject {
            "children":[{"text":"这篇指南可以边看边试，下面的操作都能直接在本篇上练，试完删掉也没关系。所有修改自动保存，数据只存在这台设备上。","bold":true}]},
           {"id":"g3","type":"paragraph",
            "children":[{"text":"写字与排版","bold":true}]},
-          {"id":"g4","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：点开任意一篇，用拼音打一行字","bold":true}]},
+          {"id":"g4","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：点开任意一篇，用拼音打一行字"}]},
           {"id":"g5","type":"paragraph",
            "children":[{"text":"在空段落输入 / ，可以插入标题、待办、图片、音乐卡片等各种块；长按任意一块约半秒把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。","bold":true}]},
           {"id":"g6","type":"paragraph",
@@ -878,8 +878,8 @@ final class Library: ObservableObject {
            "children":[{"text":"图片与卡片","bold":true}]},
           {"id":"g9","type":"paragraph",
            "children":[{"text":"给卡片添加图片，要先长按卡片进入编辑态，再点按添加（防误触）；空卡片上会提示「长按编辑添加」。点开图片进入图片页，双击或双指捏合可以缩放查看，GIF 会自动播放。","bold":true}]},
-          {"id":"g16","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：长按任意一张图片卡进入编辑态，再点按它添加一张图片；标题旁的头像也是先长按进入编辑态、再点按更换","bold":true}]},
+          {"id":"g16","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按任意一张图片卡进入编辑态，再点按它添加一张图片；标题旁的头像也是先长按进入编辑态、再点按更换"}]},
           {"id":"g10","type":"paragraph",
            "children":[{"text":"删除与回收页","bold":true}]},
           {"id":"g11","type":"paragraph",
@@ -888,12 +888,12 @@ final class Library: ObservableObject {
            "children":[{"text":"在回收页点右上角的编辑按钮进入多选，可以勾选多篇一起恢复或彻底删除，也可以用左上角的全选一次全勾上。","bold":true}]},
           {"id":"g13","type":"paragraph",
            "children":[{"text":"首页与设置","bold":true}]},
-          {"id":"g14","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像","bold":true}]},
+          {"id":"g14","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像"}]},
           {"id":"g15","type":"paragraph",
            "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。","bold":true}]},
-          {"id":"g17","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除","bold":true}]}]}
+          {"id":"g17","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"}]}]}
         """,
     ]
 }

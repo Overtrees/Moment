@@ -1657,7 +1657,7 @@ def arr_seg(text, name):
     return seg(text[eq:], "[", "[", "]")
 
 if src.count('static let guideRefreshKey = '
-             '"moment_guide_refresh_v2"') != 1:
+             '"moment_guide_refresh_v3" # v3: 种子待办 MD 化刷新（2026-12-10 改判）') != 1:
     problems.append("refresh key def != 1")
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
