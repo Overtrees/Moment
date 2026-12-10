@@ -6542,6 +6542,7 @@ need("RD253-25 link-slash-suppress",
 # 形（游程失焦 via=endEditing + 转移 via=
 # commit-other-block 两提交点）。
 runview253 = rd("MomentEditorRunView.swift")
+viewcontent253 = rd("MomentEditorViewContent.swift")
 text253 = rd("MomentEditorText.swift")
 need("RD253-26 marker-lineheight",
      "font.lineHeight" in marks253
@@ -6775,7 +6776,10 @@ need("RD253-45 md-rhythm-tune",
      and "b.level == 3 ? 6 : 5" in runmap253
      and "emptyParagraphLineHeight" in runmap253
      and "RunStyle.emptyParagraphLineHeight" in runview253
-     and "maximumLineHeight = 10" not in runmap253)
+     and "maximumLineHeight = 10" not in runmap253
+     and viewcontent253.count("gapHotZone(after: unit)") == 2
+     and "gapHotZone(after: unit)\n                        .padding(.bottom, 6)" not in viewcontent253
+     and "gapHotZone(after: unit)\n                    .padding(.bottom, 6)" not in viewcontent253)
 # RD253-46 引用/callout 预览面收宽（任务21，
 # 用户 2026-12-09 评估矩阵：有面块随文本自适
 # 配、编辑预览同宽）：子块 fitWidth 全程传播、

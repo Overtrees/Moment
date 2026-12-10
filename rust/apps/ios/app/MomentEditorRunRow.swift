@@ -205,6 +205,19 @@ struct RunRow: View {
                     .allowsHitTesting(false)
             }
         }
+        // 整游程皆空段：量测钳制在 SwiftUI 布局
+        // 面未生效（2026-12-10 严格27截图量测空
+        // 段仍撑约31pt，标题三档顶距74/66pt），
+        // 行盒定高单点兑现钳制；落焦时展开至正
+        // 文行高保光标完整呈现。
+        .frame(height: slice.allSatisfy({
+            $0.type == "paragraph" && $0.text.isEmpty
+        }) ? (slice.contains(where: {
+            $0.id == editor.focusBlockId
+                || $0.id == editor.editingBlockId
+        }) ? 24
+            : 2)
+            : nil)
         .background {
             // 成员 UITest 锚（editor.blockRow 面）：
             // 零尺寸背景层逐成员注册（与 BlockRow

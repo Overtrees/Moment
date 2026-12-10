@@ -45,7 +45,6 @@ extension EditorView {
                             editor.noteFirstBlockVisible()
                         }
                     gapHotZone(after: unit)
-                        .padding(.bottom, 6)
                 }
                 // 滚动跟随 1pt 底标记：锚对象恒为
                 // 本标记（旧形态锚 focusHotZone 弹
@@ -318,7 +317,14 @@ extension EditorView {
     func gapHotZone(after unit: RunFormation.Unit)
         -> some View {
         Color.clear
-            .frame(height: 6)
+            // 空段行本身即行间留白，其后不再叠
+            // 6pt 热区（标题间双份留白根因之一）。
+            .frame(height: unit.lastBlock.map({
+                ($0.type == "paragraph"
+                    && $0.text.isEmpty)
+                    || editor.mdKind(for: $0)
+                        == "heading"
+            }) == true ? 0 : 6)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
@@ -448,7 +454,6 @@ extension EditorView {
                 // 行间 6pt 可点带（与单列同体，见
                 // contentArea 注）。
                 gapHotZone(after: unit)
-                    .padding(.bottom, 6)
             }
             focusHotZone(slice: Array(editor.blocks[range]))
             if showBacklinks {

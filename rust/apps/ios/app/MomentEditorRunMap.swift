@@ -273,7 +273,7 @@ enum RunStyle {
     /// sizeThatFits 按字体行高回报约 37.7pt，
     /// 钳制失效（2026-12-10 真机标题三档间距
     /// 巨大实证）——量测面共读本单点回钳制高。
-    static let emptyParagraphLineHeight: CGFloat = 10
+    static let emptyParagraphLineHeight: CGFloat = 6
 
     /// 有面段行间账差（两态同账单点）：预览态
     /// 有面块是独立行单元，面顶距上行 = 行间
@@ -353,7 +353,11 @@ enum RunStyle {
             ps.maximumLineHeight =
                 Self.emptyParagraphLineHeight
         }
-        var before = topPad(b) + (isFirst ? 0 : gap)
+        // 空段不叠段间 gap：空行本身即间距，
+        // 再叠 gap 与钳制行高成双份留白。
+        var before = topPad(b)
+            + (isFirst || (b.type == "paragraph"
+                && b.text.isEmpty) ? 0 : gap)
         if !isFirst, editFace(b) != nil {
             before += Self.faceRowGapExtra
         }
