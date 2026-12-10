@@ -6761,15 +6761,15 @@ need("RD253-44 todo-geometry-single-source",
 # RD253-45 MD 节奏调优（2026-12-09 用户裁定双端
 # 按交互/UIUX 调优）：MD 预览子块 spacing 与游
 # 程段间 gap 同源 6（编辑↔渲染零跳变），标题净
-# 顶距与 Web margin-top 1.1em 同档（预览补差
-# 22.6/17.1/13.8/12.7（任务39 融合梯）、游程 topPad 25/19/16/13），
+# 顶距与 Web margin-top .65em 同档（2026-12-10 收紧：
+# 预览补差 11/8/6/5、游程 topPad 11/8/6/5），
 # 列表项距 2 与列表游程同源。负对照：旧 spacing
 # 10 与旧补差 25/18.75 零残留。
 need("RD253-45 md-rhythm-tune",
      "spacing: 6) {\n            if raws.isEmpty" in mdviews253
-     and "22.6" in mdviews253 and "17.1" in mdviews253
-     and "18.75" not in mdviews253
-     and "b.level == 3 ? 16 : 13" in runmap253)
+     and "level <= 1 ? 11 : level == 2 ? 8" in mdviews253
+     and "22.6" not in mdviews253 and "18.75" not in mdviews253
+     and "b.level == 3 ? 6 : 5" in runmap253)
 # RD253-46 引用/callout 预览面收宽（任务21，
 # 用户 2026-12-09 评估矩阵：有面块随文本自适
 # 配、编辑预览同宽）：子块 fitWidth 全程传播、

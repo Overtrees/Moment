@@ -1030,11 +1030,11 @@ if census @e CA "$CA" '0x8436AA' P '0x75E29A' P '0x8250DF' A; then
 else
   bad "J20-7 calloutAccent 仍非令牌值"
 fi
-# J20-8 标题前距补满（M07；任务39 融合梯 26/21/18 改判 22.6/17.1/13.8/12.7/8.3）：沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
+# J20-8 标题前距补满（M07；2026-12-10 收紧改判 11/8/6/5/3）：沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
 # MomentMdViews.swift，两腿改指 $MDVIEWS；节奏调优改判（2026-12-09，bc1795e0：标题 margin-top
-# 1.25→1.1em、段距 .65→.5em、预览 spacing 6 之上按级补差，旧值 25/18.75/15/11.25/7 退役）。
-if census @f "$MDVIEWSALL" 'level <= 1 ? 22.6 : level == 2 ? 17.1' P \
-   ': level == 3 ? 13.8 : level == 4 ? 12.7 : 8.3' P; then
+# 1.25→1.1→.65em、段距 .65→.5em、预览 spacing 6 之上按级补差，旧值退役）。
+if census @f "$MDVIEWSALL" 'level <= 1 ? 11 : level == 2 ? 8' P \
+   ': level == 3 ? 6 : level == 4 ? 5 : 3' P; then
   ok "J20-8 headingExtraTop 补满值在位"
 else
   bad "J20-8 标题前距未补满"

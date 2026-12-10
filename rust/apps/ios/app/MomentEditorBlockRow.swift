@@ -537,9 +537,11 @@ struct BlockRow: View {
                            alignment: .leading)
                     // H1 下划线退役（任务39 融合）。
                 }
+                // 标题顶距与 RunStyle.topPad 同值
+                // （11/8/6，净顶距 17/14/12）。
                 .padding(.top, block.type == "heading"
-                    ? (block.level == 1 ? 24
-                        : block.level == 2 ? 20 : 18) : 0)
+                    ? (block.level == 1 ? 11
+                        : block.level == 2 ? 8 : 6) : 0)
                 // todo 勾选钮与文的间隙 10 就地挂文侧
                 // （旧 HStack spacing 10 兼充尾随幻影
                 // 间距，已随 spacing 恒 0 退役；文起点

@@ -5392,7 +5392,7 @@ PYEOF
 
 # --- 90) MD 节奏调优锁（2026-12-09 用户裁定双端按
 # 交互/UIUX 调优）：段距 .5em（pitch 36）、标题
-# 1.1em/.35em、引用/代码/callout .65em、列表 .3em、
+# .65em/.3em（2026-12-10 真机判读收紧，旧 1.1em 退役）、引用/代码/callout .65em、列表 .3em、
 # 分隔线 .85em；编辑态补偿式同值跟随（零跳变），
 # 导出壳同步。负对照：旧 .65em 段距/1.25em 标题
 # 零残留。
@@ -5403,19 +5403,18 @@ root = pathlib.Path.cwd()
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
 exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
 fail = []
-for needle in ("margin: 1.1em 0 0.35em;",
+for needle in ("margin: 0.65em 0 0.3em;",
                "margin: 0 0 0.5em;",
                "calc(0.5em - 3px)",
-               "calc(2px + 0.35em)",
                "calc(4px + 0.65em)",
                "calc(4px + 0.3em)"):
     if needle not in css:
         fail.append(f"editor.css 缺 {needle}")
-for old in ("margin: 1.25em", "margin: 0 0 0.65em"):
+for old in ("margin: 1.25em", "margin: 0 0 0.65em", "margin: 1.1em"):
     if old in css:
         fail.append(f"editor.css 旧节奏残留 {old}")
 for needle in (".editor-body p{margin:0 0 .5em}",
-               "margin:1.1em 0 .35em"):
+               "margin:.65em 0 .3em"):
     if needle not in exp:
         fail.append(f"export.rs 缺 {needle}")
 if fail:

@@ -372,7 +372,7 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body ul ul,.editor-body ol ul{padding-left:4.8346cqw}
 .editor-body ul ol,.editor-body ol ol{padding-left:5.5979cqw}
 .editor-body li{padding:2px 0}
-.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:var(--line-h);margin:1.1em 0 .35em;font-weight:700}
+.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:var(--line-h);margin:.65em 0 .3em;font-weight:700}
 .editor-body h1{font-size:var(--font-h1);line-height:var(--line-h1)}
 .editor-body h2{font-size:var(--font-h2)}
 .editor-body h3{font-size:var(--font-h3)}

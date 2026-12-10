@@ -193,6 +193,7 @@
 - `fix_hashtag_enter_form_20261205.md` — 编辑面回车成形跟进线（fix_hashtag_enter_form_20261205）
 - `fix_hashtag_fullchain_20261204.md` — hashtag 卡面映射全链根治线（fix_hashtag_fullchain_20261204）
 - `fix_hashtag_list_surface_20261204.md` — 列表面 hashtag 根治线（fix_hashtag_list_surface_20261204）
+- `fix_heading_gap_20261210.md` — 三档标题上下留白过大修复（2026-12-10）
 - `fix_home_card_spacing.md` — 首页竖屏卡片间距调优：图/文子列交界间距放大根治 + 同族排查（2026-11-27）
 - `fix_home_grid_landscape.md` — 首页网格横屏根治（标题占列 / 卡不满 3 列）+ iPad 同查 + 列表卡间距改判 12
 - `fix_home_header_gap_adaptive.md` — fix_home_header_gap_adaptive — AUD-A-08 首组头顶距动态适应

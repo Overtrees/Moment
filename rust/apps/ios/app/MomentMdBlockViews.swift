@@ -865,20 +865,20 @@ struct MdPreviewView: View {
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
 
-    /// 标题块的额外顶距（#46，J2-M07 补满；节奏调优
-    /// 2026-12-09）：标题 margin-top 1.1em 按各级字号
-    /// （26/21/18/17）折净距 28.6/23.1/19.8/18.7，段下
-    /// 距 0.5em=8 被其压过；预览统一 spacing 6（与游
-    /// 程段间 gap 同源，编辑↔渲染零跳变）之上按级补
-    /// 差 22.6/17.1/13.8/12.7（首块不补）。
+    /// 标题块的额外顶距（#46，J2-M07 补满；2026-12-10
+    /// 收紧）：标题 margin-top .65em 按各级字号
+    /// （26/21/18/17）折净距 16.9/13.7/11.7/11.1；预览
+    /// 统一 spacing 6（与游程段间 gap 同源，编辑↔渲染
+    /// 零跳变）之上按级补差 11/8/6/5（首块不补，与
+    /// RunStyle.topPad 同值）。
     private func headingExtraTop(_ raw: Any, _ idx: Int)
         -> CGFloat {
         guard idx > 0, let d = raw as? [String: Any],
               let hv = d["Heading"] as? [String: Any]
         else { return 0 }
         let level = hv["level"] as? Int ?? 2
-        return level <= 1 ? 22.6 : level == 2 ? 17.1
-            : level == 3 ? 13.8 : level == 4 ? 12.7 : 8.3
+        return level <= 1 ? 11 : level == 2 ? 8
+            : level == 3 ? 6 : level == 4 ? 5 : 3
     }
 
     /// 顶层子块帧账（预览坐标系）：点按分工的
