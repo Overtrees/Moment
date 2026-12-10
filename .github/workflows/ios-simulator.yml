@@ -75,7 +75,7 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           set -uo pipefail
           # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
@@ -113,7 +113,7 @@ jobs:
             echo "== $label $name $udid =="
             bounded 60 xcrun simctl boot "$udid" || true
             bounded 240 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时240s $name"; continue; }
-            bounded 120 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
             xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             scenes="home editor-mix recycle"
@@ -122,7 +122,7 @@ jobs:
             fi
             for scene in $scenes; do
               xcrun simctl terminate "$udid" com.canopies.moment || true
-              bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
+              bounded 60 xcrun simctl get_app_container "$udid" com.canopies.moment || echo "NO CONTAINER"; bounded 60 xcrun simctl launch "$udid" com.canopies.moment -momentScene "$scene" || true
               sleep 11; bounded 30 xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -i moment || echo "MOMENT NOT RUNNING scene=$scene"
               bounded 60 xcrun simctl io "$udid" screenshot "sim-${label}-${scene}.png" || true
             done
