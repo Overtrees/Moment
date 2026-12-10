@@ -1398,8 +1398,8 @@ else
 fi
 # S23-3 引用文内缩单源：行 leading 17（引号标带 3 +padding 14）、引号标挂面左上 overlay
 # （任务39 去左条，quoteBar 零残留）。
-if census @e BR "$BR" 'block.type == "quote" ? 17' P '.overlay(alignment: .topLeading)' P 'MdQuoteMark()' P 'T.quoteBar' =0; then
-  ok "S23-3 引用引号标面缘化（任务39 去左条）、文内缩 17/14 与 MD 同口径"
+if census @e BR "$BR" 'T.mdFaceQuoteTextX' P '.overlay(alignment: .topLeading)' P 'MdQuoteMark()' P 'T.quoteBar' =0; then
+  ok "S23-3 引用引号标面缘化（任务39 去左条）、文内缩令牌 21/14 与 MD 同口径"
 else
   bad "S23-3 引用行内条回潮或文内缩漂移"
 fi

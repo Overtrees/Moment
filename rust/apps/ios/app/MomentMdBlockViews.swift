@@ -267,9 +267,7 @@ struct MdBlockView: View {
                 }
             }
             .padding(.vertical, wideTop ? 9 : 10)
-            .padding(.leading, wideTop
-                        ? T.mdFaceQuoteTextXWide
-                        : T.mdFaceQuoteTextX)
+            .padding(.leading, wideTop ? T.mdFaceQuoteTextXWide : T.mdFaceQuoteTextX)
             .padding(.trailing, wideTop ? 12 : 14)
             .background(quoteDepth > 0
                             ? T.mdFaceBgNested
@@ -283,10 +281,8 @@ struct MdBlockView: View {
             }
             .overlay(alignment: .topLeading) {
                 MdQuoteMark()
-                    .padding(.leading,
-                             T.mdFaceQuoteMarkX)
-                    .padding(.top,
-                             T.mdFaceQuoteMarkY)
+                    .padding(.leading, T.mdFaceQuoteMarkX)
+                    .padding(.top, T.mdFaceQuoteMarkY)
             }
         case "Callout":
             // 标题键化（core P3-3）：默认标题是

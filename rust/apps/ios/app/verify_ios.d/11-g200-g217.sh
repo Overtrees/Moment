@@ -7424,7 +7424,6 @@ else
   bad "MD40 块公式面/标题核账机制漂移：$MD40OUT"
 fi
 
-<<<<<<< HEAD
 # MD41 编辑面整段一层锁（fix_ios_formula_edit_
 # box）：面分类/几何单源 RunStyle.editFace（真型
 # + MD 公式/代码/引用/callout 四型同面）、布局面
@@ -7437,32 +7436,10 @@ runmap = rd("MomentEditorRunMap.swift")
 layout = rd("MomentEditorRunLayout.swift")
 decor = rd("MomentEditorRunDecor.swift")
 face = rd("MomentMdFace.swift")
-=======
-# TZ41 列表/详情时间时区一致（fix_timezone_list_
-# detail）：ago 派生单点 agoLabel（列表卡缓存派生
-# 与详情 meta 活值派生共用、formatter 显式本地
-# 时区）；列表侧三缓存键（卡派生/归组/桶事实）
-# 并入时区偏移分量，跨时区不命中旧时区标签；
-# 详情 meta/导出副行读 liveAgo/liveItem 活值
-# （persist 后自库镜像回读），不冻结打开快照。
-TZ41OUT=$(python3 - <<'PYEOF'
-import pathlib
-def rd(n):
-    return pathlib.Path(n).read_text(encoding="utf-8")
-diag = rd("MomentDiag.swift")
-derive = rd("MomentHomeDerive.swift")
-perf = rd("MomentHomePerf.swift")
-home = rd("MomentHome.swift")
-model = rd("MomentEditorModel.swift")
-hist = rd("MomentEditorModelHistory.swift")
-header = rd("MomentEditorHeader.swift")
-export = rd("MomentExportContext.swift")
->>>>>>> fix/timezone-list-detail
 problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-<<<<<<< HEAD
 need("MD41-1 spec", "static func editFace" in runmap
      and "mdFaceQuotePadV: CGFloat = 10" in face
      and "case math, code, quote, callout" in runmap)
@@ -7485,7 +7462,31 @@ if [ "$MD41OUT" = "MD41 OK" ]; then
   ok "MD41-1..4 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
 else
   bad "MD41 编辑面机制漂移：$MD41OUT"
-=======
+fi
+
+# TZ41 列表/详情时间时区一致（fix_timezone_list_
+# detail）：ago 派生单点 agoLabel（列表卡缓存派生
+# 与详情 meta 活值派生共用、formatter 显式本地
+# 时区）；列表侧三缓存键（卡派生/归组/桶事实）
+# 并入时区偏移分量，跨时区不命中旧时区标签；
+# 详情 meta/导出副行读 liveAgo/liveItem 活值
+# （persist 后自库镜像回读），不冻结打开快照。
+TZ41OUT=$(python3 - <<'PYEOF'
+import pathlib
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+diag = rd("MomentDiag.swift")
+derive = rd("MomentHomeDerive.swift")
+perf = rd("MomentHomePerf.swift")
+home = rd("MomentHome.swift")
+model = rd("MomentEditorModel.swift")
+hist = rd("MomentEditorModelHistory.swift")
+header = rd("MomentEditorHeader.swift")
+export = rd("MomentExportContext.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
 need("TZ41-1 tz-key", "static var tzOffsetKey" in diag
      and "secondsFromGMT()" in diag)
 need("TZ41-2 ago-single", "static func agoLabel(for d: Date)" in derive
@@ -7510,5 +7511,4 @@ if [ "$TZ41OUT" = "TZ41 OK" ]; then
   ok "TZ41-1..6 列表/详情时间时区一致（ago单点+缓存键时区+详情活值）"
 else
   bad "TZ41 列表/详情时间时区机制漂移：$TZ41OUT"
->>>>>>> fix/timezone-list-detail
 fi
