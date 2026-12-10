@@ -5,3 +5,5 @@
 修复：RunStyle.faceRowGapExtra = 9 单点，非首段有面段（公式/代码/引用/callout 四型同面）paragraphStyle spacingBefore 补差；首段行间账由容器热区承载不补。锁 MD41-9。
 
 验证：verify_ios_select 264 组 MD41-1..9 PASS；Actions 严格 27.2 code-chain 四景截图量测（面顶距上行字形两态对照）见提交后 run。
+
+终局量测（run 48535864963 success，Xcode/SDK 27.2，code-chain 两景像素量测）：预览面顶距上行字形底 17.7pt，编辑态 17.3pt，差 0.4pt（边框像素取整内）；修复前编辑态 8.3pt。截图 ~/workspace/your_files/face-topgap/。
