@@ -161,6 +161,7 @@
 - `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
 - `fix_duo_folded_immersive_20261209.md` — Duo 折叠态侧边竖栏沉浸适配（2026-12-09）
 - `fix_duo_rail_center_ipad_top_20261209.md` — Duo 竖栏钮心对齐系统簇 + iPad 顶距（2026-12-09）
+- `fix_duo_search_avatar_size_20261210.md` — Duo 首页搜索钮尺寸对齐头像（2026-12-10）
 - `fix_duo_title_avatar_restore_20261209.md` — Duo 标题坞恢复原布局 + 首页竖栏对齐（2026-12-09）
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
