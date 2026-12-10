@@ -777,6 +777,14 @@ struct MdSegsView: View {
     // 观察链退役删除。
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // 空正文（空标题/空列表项/空待办）组集
+            // 为空、旧高 0：预览不可见且点按无命中
+            // 面、再编辑卡住。占一基字行高，命中与
+            // 视觉行同账。
+            if groups.isEmpty {
+                Color.clear
+                    .frame(height: base.lineHeight)
+            }
             ForEach(Array(groups.enumerated()),
                     id: \.offset) { _, g in
                 if let src = g.image {

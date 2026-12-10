@@ -273,26 +273,34 @@ enum RunStyle {
     /// sizeThatFits 按字体行高回报约 37.7pt，
     /// 钳制失效（2026-12-10 真机标题三档间距
     /// 巨大实证）——量测面共读本单点回钳制高。
-    static let emptyParagraphLineHeight: CGFloat = 6
-
-    /// 有面段行间账差（两态同账单点）：预览态
-    /// 有面块是独立行单元，面顶距上行 = 行间
-    /// 热区 6 + 热区底距 6 + 上行单元底内距 2
-    /// = 14（上行行盒底起算）；编辑态有面段并
-    /// 入游程，段间只有 gap 6，面顶距上行字
-    /// 形实测 8.3pt、预览 17.7pt，样式条贴上
-    /// 行（2026-12-10 模拟器 code-chain 两态
-    /// 像素量测，差 9.4 含边框像素取整）。非首段有面段
-    /// spacingBefore 补此差，面顶两态同账；首
-    /// 段行间账由容器热区承载、不补。
-    static let faceRowGapExtra: CGFloat = 9
+    static let emptyParagraphLineHeight: CGFloat = 10
 
     /// 型别上附加（现行行盒 padding.top）：标题
     /// 11/8/6/5（+段间 gap 6 = 净顶距 17/14/12/11，
     /// 与 Web 标题 margin-top .65em 折值同档；2026-12-10
     /// 用户真机判读旧 1.1em 档留行过大收紧）、有面型别走面纵内距、
+    /// MD 标题段级（空骨架 "# " 亦认）：编辑态
+    /// 行高/顶距与预览标题同账，首次插入不跳变
+    /// （旧走正文 1.75/顶距 0，提交才收标题距）。
+    static func mdHeadingLevel(
+        _ b: BlockState) -> Int? {
+        guard b.type == "paragraph" else { return nil }
+        let t = b.text.drop(while: {
+            $0 == " " || $0 == "\t"
+        })
+        let n = t.prefix(while: { $0 == "#" }).count
+        guard (1...6).contains(n),
+              t.dropFirst(n).first == " "
+        else { return nil }
+        return n
+    }
+
     static func topPad(_ b: BlockState) -> CGFloat {
         if let f = editFace(b) { return f.padV }
+        if let lv = mdHeadingLevel(b) {
+            return lv <= 1 ? 11 : lv == 2 ? 8
+                : lv == 3 ? 6 : 5
+        }
         switch b.type {
         case "heading":
             return b.level <= 1 ? 11
@@ -338,6 +346,8 @@ enum RunStyle {
         // 面内上下留白虚胖）。
         if let f = editFace(b) {
             ps.lineHeightMultiple = f.lineMultiple
+        } else if let lv = mdHeadingLevel(b) {
+            ps.lineHeightMultiple = lv <= 1 ? 1.2 : 1.28
         }
         // 空段落行高钳制（2026-12-10 标题留白定因）：
         // MD 预览块后物化的尾随空段在 Web 空 <p> 高
@@ -345,22 +355,13 @@ enum RunStyle {
         // 成整空行，标题上下各叠一空行。空段钳至
         // 10pt（段间 gap 另计），首字落入后 b.text
         // 非空、didChange 同步即恢复正常行高；落焦
-        // 空段光标呈现与钳制解耦（EditorTextView
-        // caretRect 空段按行盒高展开），打字即
-        // 展开。
+        // 空段光标随钳制行高，打字即展开。
         if b.type == "paragraph", b.text.isEmpty {
             ps.lineHeightMultiple = 1
             ps.maximumLineHeight =
                 Self.emptyParagraphLineHeight
         }
-        // 空段不叠段间 gap：空行本身即间距，
-        // 再叠 gap 与钳制行高成双份留白。
-        var before = topPad(b)
-            + (isFirst || (b.type == "paragraph"
-                && b.text.isEmpty) ? 0 : gap)
-        if !isFirst, editFace(b) != nil {
-            before += Self.faceRowGapExtra
-        }
+        var before = topPad(b) + (isFirst ? 0 : gap)
         if b.type == "callout" {
             before += calloutTitleHeight()
         }
@@ -435,16 +436,23 @@ enum RunStyle {
         where text.character(at: i) == 10 {
             starts.append(i + 1)
         }
-        for (idx, st) in starts.enumerated() {
-            let en = idx + 1 < starts.count
-                ? starts[idx + 1] : text.length
-            guard en > st else { continue }
+        // 末非空子段承 paragraphSpacing：文本尾
+        // 换行时尾子段零长被跳，旧账把底距清在
+        // 前子段、面底内距整段丢失（各面型同病）。
+        let spans: [(Int, Int)] = starts.enumerated()
+            .compactMap { idx, st in
+                let en = idx + 1 < starts.count
+                    ? starts[idx + 1] : text.length
+                return en > st ? (st, en) : nil
+            }
+        for (idx, span) in spans.enumerated() {
+            let (st, en) = span
             let ps = idx == 0
                 ? paragraphStyle(for: b,
                                  isFirst: isFirst,
                                  gap: gap)
                 : styleWithoutBefore(for: b)
-            if idx + 1 < starts.count,
+            if idx + 1 < spans.count,
                let m = ps.mutableCopy()
                 as? NSMutableParagraphStyle {
                 m.paragraphSpacing = 0
@@ -472,6 +480,8 @@ enum RunStyle {
         let ps = Marks.rhythmStyle(for: b)
         if let f = editFace(b) {
             ps.lineHeightMultiple = f.lineMultiple
+        } else if let lv = mdHeadingLevel(b) {
+            ps.lineHeightMultiple = lv <= 1 ? 1.2 : 1.28
         }
         ps.paragraphSpacingBefore = 0
         ps.paragraphSpacing = bottomPad(b)

@@ -7519,6 +7519,21 @@ need("MD41-9 face-topgap",
      "faceRowGapExtra: CGFloat = 9" in runmap
      and "before += Self.faceRowGapExtra" in runmap
      and "if !isFirst, editFace(b) != nil" in runmap)
+# MD41-12..13（合流顺延，原8..11） 全 Md 块同类异常统一（空骨架/空预览）
+mdviews = rd("MomentMdViews.swift")
+mdblocks = rd("MomentMdBlockViews.swift")
+need("MD41-10 empty-preview-height",
+     "groups.isEmpty" in mdviews
+     and "base.lineHeight" in mdviews
+     and "mdSkeletonShaped(block.text)" in mdblocks)
+need("MD41-11 trailing-newline-pad",
+     "let spans: [(Int, Int)]" in runmap
+     and "idx + 1 < spans.count" in runmap)
+need("MD41-12 empty-skeleton-paint",
+     inline.count("mdSkeletonShaped") >= 2)
+need("MD41-13 md-heading-rhythm",
+     "static func mdHeadingLevel" in runmap
+     and runmap.count("mdHeadingLevel(b)") >= 3)
 if problems:
     print("MD41 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7526,7 +7541,7 @@ print("MD41 OK")
 PYEOF
 )
 if [ "$MD41OUT" = "MD41 OK" ]; then
-  ok "MD41-1..9 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
+  ok "MD41-1..13 编辑面整段一层+全Md空骨架（四型同面/随文本收宽/片段绘面退役）"
 else
   bad "MD41 编辑面机制漂移：$MD41OUT"
 fi
