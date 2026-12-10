@@ -54,6 +54,15 @@
   --md-face-math-bg: rgba(255, 255, 255, 0.45);
   --md-face-pad-v: 12px;
   --md-face-pad-h: 14px;
+  /* 行内面内距（替身 chip/公式面）：上6下1横8、行高1.2。
+     字形墨迹在 em 盒内偏上（基线下预留降部、CJK 字底
+     贴基线），对称内距读作贴顶——像素量测旧账墨迹顶距
+     3.5/底距8.9px；非对称内距光学居中后顶6.5/底6.7、
+     左右约10px，面高26.7（旧25.9）。双面同账。 */
+  --md-face-inline-pad-top: 6px;
+  --md-face-inline-pad-bottom: 1px;
+  --md-face-inline-pad-h: 8px;
+  --md-face-inline-line-height: 1.2;
   /* 引用引号标预留带（fix/quote-mark-overlap）：
      文起点 = 标位 13 + 标字形宽（20px 粗体
      “ advance≈10）+ 间隙，左内距即预留带本体、

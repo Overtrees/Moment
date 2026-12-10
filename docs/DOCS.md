@@ -571,7 +571,7 @@
 - `release_1.0.2.md` — 1.0.2 出包账（2026-12-10）
 - `release_1.0.3.md` — 1.0.3 出包账（2026-12-10）
 
-### feat_* — 功能线（23 份）
+### feat_* — 功能线（24 份）
 
 新功能的方案与落地记录。
 
@@ -593,6 +593,7 @@
 - `feat_recycle_bin.md` — feat_recycle_bin —— 回收页立项落地报告
 - `feat_recycle_multiselect.md` — feat_recycle_multiselect —— 回收页多选模式落地报告
 - `feat_seed_mix_note_20261209.md` — 块混搭种子篇纳入种子集（2026-12-09）
+- `feat_substitutes_20261210.md` — 三替身双端落地（2026-12-10）
 - `feat_text_size_sheet.md` — 文字大小行内展开 + App 自定义档（feat/text-size-sheet）
 - `feat_web_diag_decision_coverage.md` — Web 诊断决策覆盖：全量普查 + 补齐 + 普查锁（feat_web_diag_decision_coverage）
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）

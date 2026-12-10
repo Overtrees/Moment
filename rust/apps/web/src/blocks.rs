@@ -1645,13 +1645,26 @@ fn PaintedText(text: String) -> Element {
 #[component]
 fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
     let nav = try_use_context::<WikiNav>();
+    // 三替身判定单源（core::substitute）：段首 run-in
+    // 只认本段列首位；键值 chip 认行内代码文本形。
+    let runin = moment_core::substitute::is_runin_lead(&segs);
     rsx! {
         for (i, seg) in segs.iter().enumerate() {
             match seg {
                 InlineSeg::Text(t) => rsx! { span { key: "t{i}", PaintedText { text: t.clone() } } },
-                InlineSeg::Code(t) => rsx! { code { key: "c{i}", "{t}" } },
-                InlineSeg::Strong(children) => rsx! {
-                    strong { key: "s{i}", InlineSegs { segs: children.clone() } }
+                InlineSeg::Code(t) => {
+                    let cls = if moment_core::substitute::is_kv_chip(t) {
+                        "mn-kv-chip"
+                    } else {
+                        ""
+                    };
+                    rsx! { code { key: "c{i}", class: "{cls}", "{t}" } }
+                },
+                InlineSeg::Strong(children) => {
+                    let cls = if i == 0 && runin { "mn-runin" } else { "" };
+                    rsx! {
+                        strong { key: "s{i}", class: "{cls}", InlineSegs { segs: children.clone() } }
+                    }
                 },
                 InlineSeg::Em(children) => rsx! {
                     em { key: "e{i}", InlineSegs { segs: children.clone() } }
@@ -1837,7 +1850,7 @@ fn MathSpan(tex: String, display: bool) -> Element {
     match mathml_cached(&tex, display) {
         Ok(ml) => {
             crate::diag::log_once("math-render-ok", "MATH", "mathml render ok");
-            let class = if display { "math-block" } else { "math-inline" };
+            let class = if display { "math-block" } else { "math-inline mn-formula-face" };
             let html = format!("<span class=\"{class}\" role=\"math\">{ml}</span>");
             rsx! { span { dangerous_inner_html: "{html}" } }
         }
@@ -1855,7 +1868,7 @@ fn MathSpan(tex: String, display: bool) -> Element {
                 // C-27：行内错误态与成功态同构——补 .math-inline
                 // 包裹层（此前只剩裸 code.math-source）。
                 rsx! {
-                    span { class: "math-inline", role: "math",
+                    span { class: "math-inline mn-formula-face", role: "math",
                         code { class: "math-source", "{tex}" }
                     }
                 }

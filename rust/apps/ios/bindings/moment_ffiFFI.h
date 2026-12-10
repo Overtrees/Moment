@@ -536,6 +536,16 @@ RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t bytes, RustCallStatus
 RustBuffer uniffi_moment_ffi_fn_func_inline_atom_md_line_children_json(RustBuffer line, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_KV_CHIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_KV_CHIP
+int8_t uniffi_moment_ffi_fn_func_is_kv_chip(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_RUNIN_LEAD_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_RUNIN_LEAD_TEXT
+int8_t uniffi_moment_ffi_fn_func_is_runin_lead_text(RustBuffer lead, RustBuffer next, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_JOIN_MD_DOCUMENT_JSON
 RustBuffer uniffi_moment_ffi_fn_func_join_md_document_json(RustBuffer parts_json, RustCallStatus *_Nonnull out_status
@@ -1169,6 +1179,18 @@ uint16_t uniffi_moment_ffi_checksum_func_format_bytes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_ATOM_MD_LINE_CHILDREN_JSON
 uint16_t uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_KV_CHIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_KV_CHIP
+uint16_t uniffi_moment_ffi_checksum_func_is_kv_chip(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_RUNIN_LEAD_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_RUNIN_LEAD_TEXT
+uint16_t uniffi_moment_ffi_checksum_func_is_runin_lead_text(void
     
 );
 #endif

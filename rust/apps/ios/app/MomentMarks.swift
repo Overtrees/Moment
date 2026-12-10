@@ -391,6 +391,20 @@ enum Marks {
                 // radius 在属性串无对应面，登记近似）。
                 attrs[.backgroundColor] = inlineCodeBg
             }
+            // 三替身面（core::substitute 判定，Web
+            // .mn-runin/.mn-kv-chip 同口径）：run-in
+            // accent 领起；键值 chip 面底（padding/
+            // radius 属性串无对应面，登记近似）。
+            if r["runin"] as? Bool ?? false {
+                attrs[.foregroundColor]
+                    = T.glassLabelAccentUI
+                attrs[.kern] = base.pointSize * 0.02
+            }
+            if r["kvChip"] as? Bool ?? false {
+                attrs[.backgroundColor] = T.mdFaceBgUI
+                attrs[.foregroundColor]
+                    = T.glassLabelAccentUI
+            }
             if r["highlight"] as? Bool ?? false {
                 // 高亮：只加 --fill-highlight 底、不
                 // 改字重（2026-12-08 模拟器清单裁定：
@@ -491,6 +505,9 @@ enum Marks {
             // 产生，编辑面 runs 无此键、不受影响。
             var text = t
             if let tex = r["mathTex"] as? String {
+                // 行内公式加面（Web .mn-formula-face）：
+                // 面底随附件占位字呈现，近似登记。
+                attrs[.backgroundColor] = T.mdFaceMathBgUI
                 attrs[mathTapIndexKey] = mathOrdinal
                 mathOrdinal += 1
                 switch MathImageStore.shared.entry(

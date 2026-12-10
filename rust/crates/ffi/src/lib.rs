@@ -595,6 +595,18 @@ pub fn looks_like_math_expression(expr: String) -> bool {
     moment_core::looks_like_math_expression(&expr)
 }
 
+/// 三替身判定单源直出（core::substitute）：段首
+/// run-in 与键值 chip，iOS 呈现消费同一规则。
+#[uniffi::export]
+pub fn is_runin_lead_text(lead: String, next: String) -> bool {
+    moment_core::substitute::is_runin_lead_text(&lead, &next)
+}
+
+#[uniffi::export]
+pub fn is_kv_chip(text: String) -> bool {
+    moment_core::substitute::is_kv_chip(&text)
+}
+
 /// 斜杠规格表单源直出（重构 C1）：core `SLASH_SPECS`
 /// 逐项序列化为 JSON 数组（字段 act/oid/ty/titleKey/
 /// subKey/shortcut/group/kw/py/kind/sourceShape/

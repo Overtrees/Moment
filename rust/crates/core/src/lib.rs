@@ -25,6 +25,7 @@ pub mod recycle;
 pub mod save_gen;
 pub mod search;
 pub mod slash_spec;
+pub mod substitute;
 pub mod text_rules;
 pub mod wiki;
 pub mod weather;

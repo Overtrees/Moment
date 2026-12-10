@@ -37,15 +37,43 @@ enum MdRender {
                 out.append(r)
             }
         }
-        for s in segs {
+        // 三替身判定（core::substitute 经 FFI 单源）：
+        // 首段 Strong 短领起 + 次段文本分隔 = run-in。
+        var runinLead = false
+        if segs.count >= 2,
+           let d0 = segs[0] as? [String: Any],
+           let strong = d0["Strong"] as? [Any],
+           let d1 = segs[1] as? [String: Any],
+           let next = d1["Text"] as? String {
+            let lead = runs(strong).map {
+                $0["text"] as? String ?? ""
+            }.joined()
+            runinLead = isRuninLeadText(lead: lead,
+                                        next: next)
+        }
+        for (segIdx, s) in segs.enumerated() {
             guard let d = s as? [String: Any],
                   let k = d.keys.first, let v = d[k]
             else { continue }
             switch k {
             case "Text": push(v as? String ?? "")
-            case "Code": push(v as? String ?? "",
-                              ["code": true])
-            case "Strong": styled(v, key: "bold")
+            case "Code":
+                let codeText = v as? String ?? ""
+                push(codeText,
+                     isKvChip(text: codeText)
+                        ? ["code": true, "kvChip": true]
+                        : ["code": true])
+            case "Strong":
+                if segIdx == 0 && runinLead {
+                    for r in runs(v as? [Any] ?? []) {
+                        var r = r
+                        r["bold"] = true
+                        r["runin"] = true
+                        out.append(r)
+                    }
+                } else {
+                    styled(v, key: "bold")
+                }
             case "Em": styled(v, key: "italic")
             case "Underline": styled(v, key: "underline")
             case "Del": push(v as? String ?? "",
