@@ -7469,6 +7469,14 @@ need("MD41-3 no-frag-face", "drawFace" not in decor
 need("MD41-4 indent-pad", "editFace(b)?.padV" in runmap
      and "f.textX" in runmap
      and "f.lineMultiple" in runmap)
+need("MD41-5 inner-spacing", "m.paragraphSpacing = 0" in runmap
+     and "starts.append(i + 1)" in runmap)
+inline = rd("MomentEditorInline.swift")
+marks = rd("MomentMarks.swift")
+need("MD41-6 code-font", "static func editFont" in runmap
+     and "dynFont(size: 13, mono: true)" in runmap
+     and "RunStyle.editFont(block)" in inline
+     and "RunStyle.editFont(block)" in marks)
 if problems:
     print("MD41 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7476,7 +7484,7 @@ print("MD41 OK")
 PYEOF
 )
 if [ "$MD41OUT" = "MD41 OK" ]; then
-  ok "MD41-1..4 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
+  ok "MD41-1..6 编辑面整段一层（四型同面/随文本收宽/片段绘面退役）"
 else
   bad "MD41 编辑面机制漂移：$MD41OUT"
 fi
