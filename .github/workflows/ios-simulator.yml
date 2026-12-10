@@ -33,7 +33,7 @@ concurrency:
 jobs:
   sim-build-launch:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -72,7 +72,7 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
           set -uo pipefail
           # 有界 simctl：超时杀掉不无期限挂（bootstatus 卡点）
@@ -99,9 +99,9 @@ jobs:
                   if udid in seen or not pred(name): continue
                   seen.add(udid); n+=1
                   picked.append((label,name,udid))
+          take('duo', lambda n:n=='iPhone Duo')
           take('iphone', lambda n:n=='iPhone 18 Pro')
           take('ipad', lambda n:n=='iPad Pro 13-inch (M5)')
-          take('duo', lambda n:n=='iPhone Duo')
           for label,name,udid in picked:
               print(f"{label}\t{name}\t{udid}")
           PYEOF
@@ -154,7 +154,6 @@ jobs:
         with:
           name: ios-simulator-${{ github.sha }}
           path: |
-            build-sim/Moment.app
             sim-*.png
             sim-build.log
             sim-devices.txt

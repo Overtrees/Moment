@@ -1107,15 +1107,21 @@ extension ListView {
         // 查询词走字段 Binding 同式（nav.query +
         // library.search），命中/空态为真搜索面。
         if let q = search {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 1.5) {
-                activateSearch()
-                if !q.isEmpty {
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 0.7) {
-                        nav.query = q
-                        library.search(q)
-                    }
+            // 焦点单次置位未保持到截图（首轮实证
+            // 胶囊回缩、查询已生效），周期重激活
+            // 保展开态至截图窗（仅 sim harness）。
+            for i in 0..<14 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.5
+                        + Double(i) * 0.8) {
+                    activateSearch()
+                }
+            }
+            if !q.isEmpty {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.2) {
+                    nav.query = q
+                    library.search(q)
                 }
             }
             return
