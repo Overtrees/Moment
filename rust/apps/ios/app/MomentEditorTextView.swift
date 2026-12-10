@@ -67,8 +67,12 @@ final class EditorTextView: UITextView {
     // （标题留白根治），系统光标随行片段同
     // 钳成短竖条（2026-12-10 用户真机实
     // 报）——间距钳制与光标呈现解耦：空段
-    // 光标高按该段字体自然行高展开居中，
-    // 非空段恒原生直通、不设固定高。文本
+    // 光标高按该段行盒高展开居中（字体自然
+    // 行高×段行高倍数，正文 16pt 约
+    // 20×1.75≈35pt，与非空段原生光标同
+    // 高；只取字体行高约 20pt 仍短于原生，
+    // 2026-12-10 用户复核指认），非空段恒
+    // 原生直通、不设固定高。文本
     // 下移根治（typingAttributes 段样式单
     // 点）保留不变。
     override func caretRect(
@@ -86,6 +90,7 @@ final class EditorTextView: UITextView {
         }
         let h = Marks.baseFont(for: hit.block)
             .lineHeight
+            * Marks.rhythmMultiple(for: hit.block)
         guard r.height < h else { return r }
         r.origin.y -= (h - r.height) / 2
         r.size.height = h
