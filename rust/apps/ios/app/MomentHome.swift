@@ -23,8 +23,7 @@ struct ListView: View {
     // 由 hub 显式 traits 派生、与环境穿透脱钩。
     @ObservedObject private var fontHub = FontHub.shared
     @StateObject var nav = NavState()
-    // 首页形态观察（DuoChrome.homeForm 单点，
-    // 旋转/折叠切形态时网格随之重演）。
+    // 首页形态观察（DuoChrome.homeForm 单点）。
     @ObservedObject var duo = DuoChrome.shared
     /// 列表多选会话（impl_list_multiselect）：
     /// 模式/勾选集/呈现态住 MultiSelectStore，
@@ -286,10 +285,8 @@ struct ListView: View {
         @Published var query = ""
         /// 搜索胶囊收起来源（Diag 归因，纯记账不发
         /// 布）：程序化辞焦前由发起方写明（submit/
-        /// clear/nav），系统侧辞焦（滚动收起等）走
-        /// 默认 system；胶囊状态本体不存于此——由
-        /// ListView 的 @FocusState 单一派生（见
-        /// searchCapsule 与 fix_home_search_layout）。
+        /// clear/nav），系统侧辞焦走默认 system；
+        /// 胶囊状态本体由 @FocusState 单一派生。
         var searchCloseSrc = "system"
         @Published var expandedKeys: Set<String> = []
         /// 距顶滚动量（页眉紧凑进度 compactP 的唯一
@@ -655,6 +652,9 @@ struct ListView: View {
                     searchFocused: $searchFocused,
                     onResignSearch: { resignSearch() },
                     onActivateSearch: { activateSearch() })
+                HomeSearchKeyboardCapsule(
+                    nav: nav, library: library,
+                    searchFocused: $searchFocused)
                 // 撤销 toast 呈现面（feat_recycle_
                 // bin）：绑 undoToastId 呈现态而非待
                 // 删集——集是持久状态（回收页），
@@ -715,7 +715,6 @@ struct ListView: View {
                         previewImage: item.previewImage)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { HomeSearchKeyboardCapsule(nav: nav, library: library, searchFocused: $searchFocused) }
             // 自检驱动注册（U5）：首页根面——状态
             // 读（搜索/命中/紧凑派生/目的地/空态/
             // 待删）与动作同体（focusSearch =

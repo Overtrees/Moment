@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 // ── 首页浮动页眉（fix_home_scroll_perf 结构根治）──
 // 页眉（头像 + 搜索胶囊 + 紧凑小标题）原为 ListView
@@ -374,16 +375,19 @@ struct HomeSearchFieldRow: View {
 /// 2026-12-11 分流；inline 形态本面不入层级，
 /// 字段只在页眉原地展开面一份）：点击搜索后
 /// 胶囊跟随键盘出现/消失，贴键盘上方间距约
-/// 1pt，形态复用玻璃控件面与字段行单点。挂
-/// 点 = 首页 safeAreaInset(.bottom)：键盘升起
-/// 压缩安全区，胶囊随之贴键盘顶；辞焦高度归
-/// 零不占列表 inset。字段常驻层级（分支条件
-/// 是形态非焦点），宽 maxWidth 560 居中。
+/// 1pt。挂点 = 首页 ZStack 底对齐 overlay +
+/// UIKit 键盘帧单点量测（keyboardWillChange-
+/// Frame）：safeAreaInset 在手机横屏紧凑高下
+/// 键盘安全区不收缩、胶囊落键盘后（2026-12-11
+/// 模拟器实证），帧量测双形态同账。字段常驻
+/// 层级（分支条件是形态非焦点），宽 maxWidth
+/// 560 居中；辞焦高度归零、键盘落下帧归零。
 struct HomeSearchKeyboardCapsule: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
     var searchFocused: FocusState<Bool>.Binding
     @ObservedObject private var duo = DuoChrome.shared
+    @State private var kbBottom: CGFloat = 0
     var body: some View {
         if duo.searchUsesKeyboardCapsule {
             HomeSearchFieldRow(
@@ -396,11 +400,33 @@ struct HomeSearchKeyboardCapsule: View {
                        ? 52 * duo.chromeScale : 0)
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
-                .padding(.bottom, searchFocused.wrappedValue ? 1 : 0)
+                .padding(.bottom, searchFocused.wrappedValue
+                         ? kbBottom + 1 : 0)
                 .opacity(searchFocused.wrappedValue ? 1 : 0)
                 .allowsHitTesting(searchFocused.wrappedValue)
                 .animation(.easeInOut(duration: 0.2),
                            value: searchFocused.wrappedValue)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .bottom)
+                .onReceive(NotificationCenter.default
+                    .publisher(for: UIResponder
+                        .keyboardWillChangeFrameNotification)) { n in
+                    guard let f = n.userInfo?[
+                        UIResponder
+                            .keyboardFrameEndUserInfoKey]
+                        as? CGRect else { return }
+                    let h = UIScreen.main.bounds.height
+                    kbBottom = max(0, h - f.minY)
+                    DiagLog.shared.log(.trace,
+                        "APP search kb frame bottom="
+                        + "\(Int(kbBottom))")
+                }
+                .onReceive(NotificationCenter.default
+                    .publisher(for: UIResponder
+                        .keyboardWillHideNotification)) { _ in
+                    kbBottom = 0
+                }
         }
     }
 }

@@ -35,12 +35,17 @@ final class DuoChrome: ObservableObject {
         case inline, phoneLandscapeRail, duoRail
     }
     var homeForm: HomeForm {
-        if hasRail { return .duoRail }
+        // 手机横屏先判：横屏 trailing 安全区
+        // （灵动岛侧）可达 ≥60，hasRail 单判会
+        // 误认 Duo 竖栏（2026-12-11 模拟器实证
+        // 钮列落 railTop 188）；Duo 折叠/展开高
+        // 恒 >560，不与本档冲突。
         if winSize.height > 0
             && winSize.width > winSize.height
             && winSize.height <= 560 {
             return .phoneLandscapeRail
         }
+        if hasRail { return .duoRail }
         return .inline
     }
     /// 搜索呈现模式单点：inline 原地展开，其

@@ -29,8 +29,12 @@
   抽 `HomeSearchFieldRow` 单点与键盘胶囊共用（TextField 全仓首页恰一处，
   防双字段同绑 FocusState；锁 F30-12）。
 - 键盘胶囊只限横屏/Duo：`HomeSearchKeyboardCapsule` 以形态为分支门
-  （非焦点），inline 时不入层级；贴键盘间距 1/maxWidth 560/高 52×scale
-  既有已验证机制不变。
+  （非焦点），inline 时不入层级；贴键盘间距 1/maxWidth 560/高 52×scale。
+  模拟器首轮实证两处机制错并根治：①手机横屏 trailing 安全区≥60 令
+  `hasRail` 误认 Duo（钮列落 railTop 188、占位 135），形态判定改手机
+  横屏先判（Duo 高恒>560 不冲突）；②safeAreaInset 在横屏紧凑高下键盘
+  安全区不收缩、胶囊落键盘后，改 ZStack 底对齐 overlay + UIKit 键盘帧
+  单点量测（keyboardWillChangeFrame，Diag 记 bottom 值）。
 - 手机横屏右侧竖栏：与 Duo 共用 `railBody`（头像+搜索圆钮 56 竖排右侧），
   Duo 钮列进系统簇下安全区（railTop 188），手机横屏钮列安全区内顶距
   20/右距 20（令牌单点）；网格顶占位 135→20 内容用全高、右内距预留
