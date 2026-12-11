@@ -7200,6 +7200,47 @@ need("RD253-66 pickup-inset-open",
      and "ins.ink.w + 2 * PREVIEW_PAD_H / sx"
          in dragjs253
      and "Radius.liftInset" in draglift253)
+# RD253-67 滚动手势仲裁单点（fix_ios_scroll_
+# jank_press_state）：充能 arm 延迟静止证明、
+# pan 始取消按压会话、窗口位移守卫拾起；负
+# 对照 touch-down 即 arm 旧形零残留。短篇/
+# 长篇同机制（与篇长无关），模拟器双景在册。
+drag253 = rd("MomentDrag.swift")
+need("RD253-67 scroll-press-arbitration",
+     "pressArmDelay: TimeInterval = 0.15" in draglift253
+     and "pressChargeDuration" in draglift253
+     and "scheduleArm(id: id)" in drag253
+     and "scrollPanChanged" in drag253
+     and "cancelPressSession" in drag253
+     and "verdict=cancel-press" in drag253
+     and "verdict=cancel-pickup" in drag253
+     and "pressOriginWindow" in drag253
+     and "row.onPressArm?()" in drag253
+     and drag253.count("onPressArm?()") == 1
+     and "scroll-short" in rd("MomentSimScenes.swift")
+     and "scroll-long" in rd("MomentSimScenes.swift"))
+# RD253-68 状态栏滚动评估节流：滚动三触发点
+# 全走 inputChangedFromScroll、引擎节流+尾随
+# 单点；负对照编辑页/首页滚动直达 input-
+# Changed 零残留（非滚动通道保留）。
+sbeng253 = rd("MomentStatusBarEngine.swift")
+need("RD253-68 statusbar-scroll-throttle",
+     "func inputChangedFromScroll()" in sbeng253
+     and "scrollEvalWork" in sbeng253
+     and rd("MomentEditorViewContent.swift").count(
+         "inputChangedFromScroll()") == 2
+     and "inputChangedFromScroll()" in rd(
+         "MomentHomeListRows.swift")
+     and "StatusBarEngine.shared.inputChanged()"
+         not in rd("MomentEditorViewContent.swift")
+     and "StatusBarEngine.shared.inputChanged()"
+         not in rd("MomentHomeListRows.swift"))
+# RD253-69 列表宿主高同值不发布：帧位 onChange
+# 每滚动帧触发 feedHostMetrics，@Published
+# height 同值写抑制。
+need("RD253-69 host-height-same-value-no-publish",
+     "if host.height != geo.size.height" in rd(
+         "MomentEditorRunRow.swift"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -7207,7 +7248,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..66 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..69 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

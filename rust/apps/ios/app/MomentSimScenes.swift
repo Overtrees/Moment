@@ -61,6 +61,9 @@ extension ListView {
                      "code-chain-preview",
                      "code-chain-reedit":
                     openCodeChainScene(scene)
+                case "scroll-short", "scroll-long":
+                    openScrollScene(
+                        long: scene == "scroll-long")
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -155,6 +158,68 @@ extension ListView {
                         animated: false)
                     break
                 }
+            }
+        }
+    }
+
+    /// 滚动场景（fix_ios_scroll_jank_press_
+    /// state）：短篇 6 块/长篇 48 块，未编辑态
+    /// 程序化滚动至中段后截图——判读无点按充
+    /// 能椭圆、无缩放漂移、pressing/dragging
+    /// 恒 nil（Diag 记行）。合成滚动不冒充真
+    /// 手势仲裁，真机终判归用户。
+    private func openScrollScene(long: Bool) {
+        let n = long ? 48 : 6
+        let blocks = (0..<n).map { i in
+            BlockState(node: [
+                "id": "sim-scroll-\(i)",
+                "type": "paragraph",
+                "children": [[
+                    "text": "滚动对照第 \(i + 1) 段："
+                        + "未编辑态上下滚动不应出现"
+                        + "点按态灰色椭圆，文字不应"
+                        + "放大或左右漂移。"]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-scroll",
+            title: long ? "scroll-long" : "scroll-short",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView) { return sv }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
+            }
+            for w in UIApplication.shared.windows {
+                if let sv = find(w) {
+                    let maxY = max(0,
+                        sv.contentSize.height
+                            - sv.bounds.height)
+                    sv.setContentOffset(
+                        CGPoint(x: 0,
+                                y: min(600, maxY)),
+                        animated: true)
+                    break
+                }
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                DiagLog.shared.log(.info,
+                    "SIM scroll long=\(long ? 1 : 0) "
+                    + "pressing=\(ed.pressingId ?? "nil") "
+                    + "dragging=\(ed.draggingId ?? "nil")")
             }
         }
     }

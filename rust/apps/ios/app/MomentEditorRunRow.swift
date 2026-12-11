@@ -130,7 +130,7 @@ struct RunRow: View {
                                    ? nil
                                    : .linear(duration:
                                        DragLift
-                                           .pressDuration),
+                                           .pressChargeDuration),
                                value: editor.pressingId)
                     .allowsHitTesting(false)
             }
@@ -549,7 +549,14 @@ struct RunRow: View {
 
     private func feedHostMetrics(
         _ host: BlockState, geo: GeometryProxy) {
-        host.height = geo.size.height
+        // 同值不发布：本面由帧位 onChange 每滚动
+        // 帧触发，height 是 @Published——同值写
+        // 亦发射、连带观察者重演算（fix_ios_
+        // scroll_jank_press_state）。其余量测字段
+        // 非 Published，照常刷新。
+        if host.height != geo.size.height {
+            host.height = geo.size.height
+        }
         host.rowW = geo.size.width
         host.frameMinY = geo.frame(
             in: .named("editorScroll")).minY

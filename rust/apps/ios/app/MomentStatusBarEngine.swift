@@ -286,6 +286,35 @@ final class StatusBarEngine {
     // AppearanceChanged（确定性通道，见下）。
 
     func inputChanged() { evaluate() }
+
+    /// 滚动驱动评估节流（fix_ios_scroll_jank_
+    /// press_state）：滚动每帧 inputChanged 直达
+    /// evaluate，带区条带 layer.render 离屏采样
+    /// 以采样器 40ms 节流仍达 25 次/秒、全层树
+    /// 遍历压主线程（短篇长篇同病）。滚动通道
+    /// 改节流+尾随：至多 4 次/秒评估，滚动停
+    /// 后 250ms 内必补一次落定评估；非滚动触
+    /// 发（外观/内容切换）仍走 inputChanged 即
+    /// 时通道，判定语义不变。
+    private var scrollEvalWork: DispatchWorkItem?
+    private var lastScrollEvalAt: CFAbsoluteTime = 0
+    func inputChangedFromScroll() {
+        let now = CFAbsoluteTimeGetCurrent()
+        if now - lastScrollEvalAt >= 0.25 {
+            lastScrollEvalAt = now
+            evaluate()
+        }
+        scrollEvalWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.lastScrollEvalAt =
+                CFAbsoluteTimeGetCurrent()
+            self.evaluate()
+        }
+        scrollEvalWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.25, execute: work)
+    }
     func noteLayout() { evaluate() }
     func noteTrait() { evaluate() }
 

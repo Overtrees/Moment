@@ -782,7 +782,7 @@ struct BlockRow: View {
                        ? nil
                        : .linear(
                            duration:
-                               DragLift.pressDuration),
+                               DragLift.pressChargeDuration),
                    value: editor.pressingId == block.id)
         .offset(x: rowDragOffsetX, y: rowDragOffset)
         // M20：兄弟让位以 Web 曲线 260ms 跟随（shift 为

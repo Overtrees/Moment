@@ -20,7 +20,7 @@ extension ListView {
         ScrollPerfBuckets.measure("publish") {
             nav.scroll.offset = d
         }
-        StatusBarEngine.shared.inputChanged()
+        StatusBarEngine.shared.inputChangedFromScroll()
     }
     func syncHomeSize(_ s: CGSize) {
         if s.width != nav.homeW { nav.homeW = s.width }

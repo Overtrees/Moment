@@ -77,7 +77,8 @@ final class DragPressEngine: NSObject,
         /// 123_verdicts_20261205 件 3a）；既有行只
         /// 用纵向位移时忽略此二值即可。
         /// 按压武装/终局（任务34 充能反馈）：
-        /// shouldReceive 认领即 arm，began/ended/
+        /// 静止证明后 arm（pressArmDelay + pan
+        /// 仲裁，滚动触点零 arm），began/ended/
         /// cancelled/failed 任一终局先 end 再走
         /// 既有路——充能面与拾起面同拍交接、无
         /// 双显。缺省 nil 的行不消费。
@@ -108,6 +109,21 @@ final class DragPressEngine: NSObject,
     private var pressOrigin: CGPoint = .zero
     private var changedLoggedFirst = false
     private var changedLoggedOver = false
+    // 手势仲裁账（fix_ios_scroll_jank_press_
+    // state）：充能 arm 延迟任务 + 已 arm 旗 +
+    // 触点窗口坐标原点。旧形态 shouldReceive
+    // touch-down 即 arm——每次滚动触点先亮灰椭
+    // 圆、pressingId 发布连带整页重演算；且长
+    // 按识别器挂滚动视图，allowableMovement 以
+    // 内容坐标计、手指跟内容同移时位移恒近零，
+    // 滚动满 480ms 即误拾起（锁滚动/快照缩放/
+    // 跟手漂移），短篇长篇同病。仲裁单点：pan
+    // 始 = 滚动意图，取消按压会话；arm 只在静
+    // 止证明后（延迟满 + pan 未始 + 窗口位移
+    // 未越 10pt）。
+    private var armWork: DispatchWorkItem?
+    private var armed = false
+    private var pressOriginWindow: CGPoint = .zero
 
     /// 取（或建）某滚动视图的引擎：全程恰一枚识别器。
     static func engine(for sv: UIScrollView)
@@ -134,6 +150,11 @@ final class DragPressEngine: NSObject,
         lp.delegate = self
         recognizer = lp
         sv.addGestureRecognizer(lp)
+        // 滚动仲裁监听：宿主 pan 始即滚动意图定
+        // 案，按压会话在同点取消（见 scrollPan-
+        // Changed）。pan 本体不改配置、不吞触点。
+        sv.panGestureRecognizer.addTarget(
+            self, action: #selector(scrollPanChanged(_:)))
         DiagLog.shared.log(.trace, "DRAG engine attached")
     }
 
@@ -144,6 +165,13 @@ final class DragPressEngine: NSObject,
     func unregister(id: String) {
         guard let row = rows.removeValue(forKey: id)
         else { return }
+        if targetId == id, !picked {
+            armWork?.cancel()
+            armWork = nil
+            if armed { row.onPressEnd?() }
+            armed = false
+            targetId = nil
+        }
         if picked, targetId == id {
             // 拾起中行被卸载：按取消收尾并恢复滚动
             // （与行 onDisappear 的状态复位互补）。
@@ -193,12 +221,14 @@ final class DragPressEngine: NSObject,
                 targetId = id
                 pressStart = CFAbsoluteTimeGetCurrent()
                 pressOrigin = pt
+                pressOriginWindow = touch.location(in: nil)
                 changedLoggedFirst = false
                 changedLoggedOver = false
+                armed = false
                 DiagLog.shared.log(.trace,
                     "DRAG press target id=\(id) "
                     + "x=\(Int(pt.x)) y=\(Int(pt.y))")
-                row.onPressArm?()
+                scheduleArm(id: id)
                 return true
             }
             disarmedId = id
@@ -215,6 +245,80 @@ final class DragPressEngine: NSObject,
         }
         targetId = nil
         return false
+    }
+
+    /// 充能 arm 延迟排程：静止满 pressArmDelay
+    /// 且 pan 未始、窗口位移未越 10pt 才呈现充
+    /// 能。滚动/点按触点在延迟内被 pan 仲裁或
+    /// 终局取消，零点按态、零 pressingId 发布。
+    private func scheduleArm(id: String) {
+        armWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.targetId == id,
+                  !self.picked, !self.armed,
+                  let row = self.rows[id] else { return }
+            let panState = self.scrollView?
+                .panGestureRecognizer.state
+            if panState == .began || panState == .changed {
+                self.cancelPressSession(
+                    reason: "pan-began")
+                return
+            }
+            let p = self.recognizer.location(in: nil)
+            let disp = hypot(
+                p.x - self.pressOriginWindow.x,
+                p.y - self.pressOriginWindow.y)
+            if disp > 10 {
+                self.cancelPressSession(
+                    reason: "window-disp")
+                return
+            }
+            self.armed = true
+            DiagLog.shared.log(.trace,
+                "DRAG gesture=press verdict=arm id=\(id) "
+                + "reason=stationary disp=\(Int(disp))")
+            row.onPressArm?()
+        }
+        armWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + DragLift.pressArmDelay,
+            execute: work)
+    }
+
+    /// 滚动 pan 仲裁：pan 始/变 = 滚动意图定
+    /// 案，未拾起的按压会话同点取消（充能收、
+    /// 长按识别器失败复位），滚动全程零点按态
+    /// 且不再误拾起。已拾起时滚动已被锁、本面
+    /// 不干预跟手拖动。
+    @objc private func scrollPanChanged(
+        _ pan: UIPanGestureRecognizer) {
+        guard pan.state == .began
+                || pan.state == .changed,
+              !picked, targetId != nil else { return }
+        cancelPressSession(reason: "pan-began")
+    }
+
+    /// 按压会话取消单点：撤 arm 排程、已 arm
+    /// 者同拍 pressEnd、识别器失败复位（isEn-
+    /// abled 翻转）、目标清账。handle 的 failed
+    /// 回调因 targetId 已清只记状态行、不重复
+    /// end。
+    private func cancelPressSession(reason: String) {
+        guard let id = targetId, !picked else { return }
+        armWork?.cancel()
+        armWork = nil
+        let wasArmed = armed
+        armed = false
+        targetId = nil
+        DiagLog.shared.log(.trace,
+            "DRAG gesture=scroll verdict=cancel-press "
+            + "id=\(id) reason=\(reason) "
+            + "armed=\(wasArmed ? 1 : 0)")
+        if wasArmed {
+            rows[id]?.onPressEnd?()
+        }
+        recognizer.isEnabled = false
+        recognizer.isEnabled = true
     }
 
     /// 并行姿态全放开（0.9.49 第三轮根治）：对全部
@@ -291,13 +395,38 @@ final class DragPressEngine: NSObject,
         }
         switch r.state {
         case .began, .ended, .cancelled, .failed:
-            if let id = targetId {
+            armWork?.cancel()
+            armWork = nil
+            if armed, let id = targetId {
                 rows[id]?.onPressEnd?()
             }
+            armed = false
         default: break
         }
         switch r.state {
         case .began:
+            // 窗口位移守卫（仲裁兜底）：pan 未始而
+            // 手指已在窗口坐标越 10pt（短篇不可滚/
+            // 横移等 pan 不始的形态）不拾起——内容
+            // 坐标 allowableMovement 对跟内容同移
+            // 的手指恒近零，不作判据。
+            if targetId != nil {
+                let p = r.location(in: nil)
+                let disp = hypot(
+                    p.x - pressOriginWindow.x,
+                    p.y - pressOriginWindow.y)
+                if disp > 10 {
+                    DiagLog.shared.log(.trace,
+                        "DRAG gesture=scroll "
+                        + "verdict=cancel-pickup "
+                        + "reason=window-disp "
+                        + "disp=\(Int(disp))")
+                    targetId = nil
+                    recognizer.isEnabled = false
+                    recognizer.isEnabled = true
+                    return
+                }
+            }
             guard let id = targetId, let row = rows[id]
             else {
                 // began 却无目标/行缺失：显式留痕，
@@ -340,128 +469,6 @@ final class DragPressEngine: NSObject,
             scrollView?.isScrollEnabled = true
         default: break
         }
-    }
-}
-
-/// 三指滑动撤销/重做引擎（fix_undo_view_sync_
-/// step7）：每编辑器滚动视图一个，与 DragPress-
-/// Engine 同挂载点（行锚点找祖先滚动视图时一并
-/// 把在席 EditorModel 绑定进来）。职责单一：三
-/// 指左滑 = 撤销、右滑 = 重做，识别即直达
-/// EditorModel 漏斗并落路线行留痕。
-///
-/// 沿革（两代死路，定因见 fix_undo_view_sync_
-/// step7.md）：E2 的自加识别器装在单块文本视图
-/// 小条上——三指触点大多落在条外、识别器收不
-/// 齐三指，且触发点零打点、死活不可证；0.9.76
-/// 的 EngineUndoManager 转发面接线无误，但真机
-/// 全天 Diag 路线行零命中——系统编辑手势在本
-/// 应用层级（SwiftUI 滚动视图内嵌小块文本视
-/// 图）从未把 undo() 投到该管理器。本引擎把识
-/// 别面提到整页滚动视图：编辑面内任意落点的触
-/// 点都在祖先识别器的追踪内，投递不经 undo-
-/// Manager 解析、与焦点落在哪个块无关；系统面
-/// 由 EditorTextView.editingInteractionConfig-
-/// uration = .none 退场防双投（单主口径）。
-final class UndoSwipeEngine: NSObject,
-    UIGestureRecognizerDelegate {
-
-    private static var engineKey: UInt8 = 0
-
-    private weak var scrollView: UIScrollView?
-    private weak var editor: EditorModel?
-    private var swipeUndo: UISwipeGestureRecognizer!
-    private var swipeRedo: UISwipeGestureRecognizer!
-
-    /// 取（或建）某滚动视图的引擎：全程恰一对
-    /// 识别器（与 DragPressEngine 同关联对象式）。
-    static func engine(for sv: UIScrollView)
-        -> UndoSwipeEngine {
-        if let e = objc_getAssociatedObject(
-            sv, &engineKey) as? UndoSwipeEngine {
-            return e
-        }
-        let e = UndoSwipeEngine(scrollView: sv)
-        objc_setAssociatedObject(sv, &engineKey, e,
-                                 .OBJC_ASSOCIATION_RETAIN)
-        return e
-    }
-
-    private init(scrollView sv: UIScrollView) {
-        super.init()
-        scrollView = sv
-        let l = UISwipeGestureRecognizer(
-            target: self, action: #selector(fired(_:)))
-        l.direction = .left
-        l.numberOfTouchesRequired = 3
-        l.cancelsTouchesInView = false
-        l.delegate = self
-        sv.addGestureRecognizer(l)
-        swipeUndo = l
-        let r = UISwipeGestureRecognizer(
-            target: self, action: #selector(fired(_:)))
-        r.direction = .right
-        r.numberOfTouchesRequired = 3
-        r.cancelsTouchesInView = false
-        r.delegate = self
-        sv.addGestureRecognizer(r)
-        swipeRedo = r
-        // 三指序列的滚动仲裁（单点收口）：宿主
-        // pan 触点上限钳 1——三指滑动不再被 pan
-        // 抢成滚动（单指滚动口径不变；双指滚动
-        // 在编辑面无消费方）。与 DragPress-
-        // Engine 拾起锁 isScrollEnabled 同属滚
-        // 动让行面。
-        sv.panGestureRecognizer
-            .maximumNumberOfTouches = 1
-        DiagLog.shared.log(.trace,
-            "EDIT gesture swipe armed")
-    }
-
-    /// 在席编辑器绑定（行锚点每次 attach 以最新
-    /// anchor 刷新；同体重复绑定无副作用）。
-    func bind(editor ed: EditorModel?) {
-        if editor !== ed { editor = ed }
-    }
-
-    @objc private func fired(
-        _ r: UISwipeGestureRecognizer) {
-        guard let ed = editor else { return }
-        if r === swipeUndo {
-            DiagLog.shared.log(.info,
-                "EDIT undo route system-gesture")
-            ed.undo()
-            promptFlash(source: .flashUndo, editor: ed)
-        } else if r === swipeRedo {
-            DiagLog.shared.log(.info,
-                "EDIT redo route system-gesture")
-            ed.redo()
-            promptFlash(source: .flashRedo, editor: ed)
-        }
-    }
-
-    /// 步进后提示闪现（fix_undo_system_ui_feed-
-    /// back）：与漏斗步进同点触发——提示条呈步
-    /// 进后可用态（UndoGestureBar 段）；无滚动
-    /// 视图（已离树）则无呈现面、静默跳过。
-    private func promptFlash(
-        source: UndoGestureBar.Source,
-        editor ed: EditorModel) {
-        guard let sv = scrollView else { return }
-        UndoGestureBar.bar(for: sv)
-            .flash(source: source, editor: ed)
-    }
-
-    /// 与宿主 pan/长按并行放行（与 DragPress-
-    /// Engine 的并行姿态同口径）：三指滑动是离
-    /// 散 flick、与连续手势的共存由 pan 触点钳
-    /// 制兜底，本面不参与互斥仲裁。
-    func gestureRecognizer(
-        _ gr: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith
-            other: UIGestureRecognizer
-    ) -> Bool {
-        return gr === swipeUndo || gr === swipeRedo
     }
 }
 
