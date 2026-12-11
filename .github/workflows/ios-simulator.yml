@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
   push:
-    branches: [main, 'feat/**', 'fix/**']
+    branches: [main, 'feat/**', 'fix/**', 'audit/**']
     paths:
       - 'rust/apps/ios/**'
       - 'rust/crates/**'
@@ -122,11 +122,11 @@ jobs:
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip; do
+          for scene in audit-plain; do
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             # scroll 双景含开篇+程序化滚动+落定，等待加长防截到首页
-            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; *) sleep 8 ;; esac
+            case "$scene" in audit-plain) sleep 16 ;; *) sleep 8 ;; esac
             bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
@@ -193,10 +193,10 @@ jobs:
           retention-days: 14
 
 
-      - name: 截图回仓 sim-shots-searchform（量测取图，harness）
-        if: always() && inputs.targets != ''
+      - name: 截图回仓 sim-shots-audit-plain（量测取图，harness）
+        if: always()
         run: |
           mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-searchform
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-audit-plain
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "search form shots ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-searchform
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-audit-plain

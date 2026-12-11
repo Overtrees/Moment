@@ -66,6 +66,8 @@ extension ListView {
                         long: scene == "scroll-long")
                 case "statusbar-flip":
                     openStatusBarFlipScene()
+                case "audit-plain":
+                    openAuditPlainScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -302,6 +304,218 @@ extension ListView {
                 ]
                 blocks[0].nodeVersion += 1
                 DiagLog.shared.log(.info, "SIM " + st)
+            }
+        }
+    }
+
+    /// 分面1体检场景（audit/editor-ios-plain，
+    /// harness only）：后续行光标高/行距步长/空段
+    /// 方向键行判定/后续行回车拆分+退格合并/MD
+    /// 回车路由表/选中态工具栏。合成 insertText
+    /// 走 shouldChange 真分发，不冒充真触摸/真键。
+    private func openAuditPlainScene() {
+        let texts = ["后续行对照甲行文字", "",
+                     "后续行对照乙行文字",
+                     "AUDIT 待量测"]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-audit-\(i)",
+                "type": "paragraph",
+                "children": [["text": t]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-audit", title: "audit-plain",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        var lines: [String] = []
+        func fmt(_ v: CGFloat) -> String {
+            String(format: "%.1f", Double(v))
+        }
+        func caret(_ tv: UITextView, _ off: Int)
+            -> CGRect {
+            guard let pos = tv.position(
+                from: tv.beginningOfDocument,
+                offset: off) else { return .zero }
+            return tv.convert(
+                tv.caretRect(for: pos), to: nil)
+        }
+        func after(_ t: Double,
+                   _ body: @escaping () -> Void) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + t, execute: body)
+        }
+        after(2.5) {
+            guard let tv = ed.tvForBlock(blocks[0].id),
+                  let rc = tv.delegate
+                    as? RunCoordinator else {
+                lines.append("notv"); return
+            }
+            _ = tv.becomeFirstResponder()
+            let segs = rc.runMap.segments
+            lines.append("segs=" + segs.map {
+                "\($0.range.location)+\($0.range.length)"
+            }.joined(separator: ","))
+            for (i, b) in blocks.prefix(3).enumerated() {
+                let f = rc.segmentFrames[b.id] ?? .zero
+                lines.append("seg\(i)Y=\(fmt(f.minY))"
+                    + "H=\(fmt(f.height))")
+            }
+            // 非空段末光标 vs 空段光标（原生高对账）。
+            if let s2 = rc.runMap.segment(
+                forBlockId: blocks[2].id) {
+                let end = s2.range.location
+                    + s2.range.length
+                tv.selectedRange = NSRange(
+                    location: end, length: 0)
+                let r = caret(tv, end)
+                lines.append("caretFullH=\(fmt(r.height))"
+                    + "Y=\(fmt(r.minY))")
+            }
+            if let s1 = rc.runMap.segment(
+                forBlockId: blocks[1].id) {
+                let off = s1.range.location
+                tv.selectedRange = NSRange(
+                    location: off, length: 0)
+                let r = caret(tv, off)
+                lines.append("caretEmptyH=\(fmt(r.height))"
+                    + "Y=\(fmt(r.minY))")
+                // runEdgeArrow 同式行判定复刻量测：
+                // caretWin.minY 落 lineBoxes 哪一行。
+                let boxes = ed.lineBoxes(tv)
+                var li = boxes.count - 1
+                for (i, l) in boxes.enumerated()
+                where r.minY >= l.rect.minY - 1
+                    && r.minY < l.rect.maxY + 1 {
+                    li = i; break
+                }
+                lines.append("lines=" + boxes.map {
+                    "\(fmt($0.rect.minY))-\(fmt($0.rect.maxY))"
+                }.joined(separator: ",")
+                    + " emptyLi=\(li)/\(boxes.count)")
+            }
+            // MD 回车路由表（模型单点直调）。
+            func route(_ t: String, _ line: String)
+                -> String {
+                let b = BlockState(node: [
+                    "id": "sim-audit-md",
+                    "type": "paragraph",
+                    "children": [["text": t]],
+                ])
+                switch ed.mdEnterRoute(
+                    for: b, caretLine: line,
+                    via: "audit") {
+                case .commit: return "commit"
+                case .newline: return "newline"
+                case .nextItem(let p):
+                    return "next[\(p)]"
+                case .dropItem: return "drop"
+                case .tableRow: return "table"
+                }
+            }
+            lines.append("todo=" + route(
+                "- [ ] 买菜", "- [ ] 买菜"))
+            lines.append("todoEmpty=" + route(
+                "- [ ] ", "- [ ] "))
+            lines.append("nest=" + route(
+                "- 甲\n  - [x] 乙", "  - [x] 乙"))
+            lines.append("star=" + route(
+                "* 甲\n* 乙", "* 乙"))
+            lines.append("ord=" + route(
+                "1. 甲\n2. 乙", "2. 乙"))
+            lines.append("code=" + route(
+                "```\nlet a=1\n```", "let a=1"))
+            lines.append("codeEmpty=" + route(
+                "```\n\n```", ""))
+            lines.append("formula=" + route(
+                "$$\nx=1\n$$", "x=1"))
+            lines.append("quote=" + route(
+                "> 引用行", "> 引用行"))
+            after(0.8) {
+                // 后续行（乙行段末）回车拆分+新行输入。
+                guard let tv2 = ed.tvForBlock(
+                    blocks[2].id),
+                      let rc2 = tv2.delegate
+                        as? RunCoordinator,
+                      let s2 = rc2.runMap.segment(
+                        forBlockId: blocks[2].id)
+                else { return }
+                _ = tv2.becomeFirstResponder()
+                tv2.selectedRange = NSRange(
+                    location: s2.range.location
+                        + s2.range.length, length: 0)
+                let before = ed.blocks.count
+                tv2.insertText("\n")
+                lines.append("enterBlocks="
+                    + "\(before)->\(ed.blocks.count)"
+                    + " edit=\(ed.editingBlockId ?? "nil")")
+                after(0.8) {
+                    tv2.insertText("新行文字")
+                    after(0.8) {
+                        let textsNow = ed.blocks.map {
+                            $0.text
+                        }.joined(separator: "|")
+                        lines.append("afterType="
+                            + textsNow)
+                        // 新行段首退格合并回乙行。
+                        if let nb = ed.blocks.first(
+                            where: {
+                                $0.text == "新行文字"
+                            }),
+                           let rc3 = tv2.delegate
+                            as? RunCoordinator,
+                           let sn = rc3.runMap.segment(
+                            forBlockId: nb.id) {
+                            tv2.selectedRange = NSRange(
+                                location: sn.range
+                                    .location, length: 0)
+                            tv2.deleteBackward()
+                        }
+                        after(0.8) {
+                            lines.append("afterMerge="
+                                + ed.blocks.map {
+                                    $0.text
+                                }.joined(separator: "|")
+                                + " n=\(ed.blocks.count)")
+                            // 选中态：甲行整选刷选区回调，
+                            // 工具栏居中显 4 截图判读。
+                            if let rc4 = tv2.delegate
+                                as? RunCoordinator,
+                               let s0 = rc4.runMap
+                                .segment(
+                                    forBlockId:
+                                        blocks[0].id) {
+                                tv2.selectedRange =
+                                    s0.range
+                                rc4.textViewDidChangeSelection(tv2)
+                            }
+                            lines.append("selRange="
+                                + "\(ed.liveSelHasRange)")
+                            let st = lines.joined(
+                                separator: " / ")
+                            DiagLog.shared.log(.info,
+                                "SIM audit-plain " + st)
+                            if let last = ed.blocks
+                                .last {
+                                last.text = st
+                                last.node = [
+                                    "id": last.id,
+                                    "type": "paragraph",
+                                    "children": [[
+                                        "text": st]],
+                                ]
+                                last.nodeVersion += 1
+                            }
+                        }
+                    }
+                }
             }
         }
     }
