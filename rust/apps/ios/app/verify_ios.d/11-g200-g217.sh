@@ -2604,7 +2604,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 213)
+     build.count("MomentGestureHint.swift") == 215)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4874,7 +4874,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 216)
+     sh.count("swift-frontend -frontend -c") == 218)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -6782,7 +6782,9 @@ need("RD253-44 todo-geometry-single-source",
 # 10 与旧补差 25/18.75 零残留。
 need("RD253-45 md-rhythm-tune",
      "spacing: 6) {\n            if raws.isEmpty" in mdviews253
-     and "level <= 1 ? 11 : level == 2 ? 8" in mdviews253
+     # 2026-12-11 合流改判：headingExtraTop 随体量锁迁
+     # MomentMdWidthCappedLayout（mid4），判据指新址。
+     and "level <= 1 ? 11 : level == 2 ? 8" in rd("MomentMdWidthCappedLayout.swift")
      and "22.6" not in mdviews253 and "18.75" not in mdviews253
      and "b.level == 3 ? 6 : 5" in runmap253
      and "emptyParagraphLineHeight" in runmap253
@@ -7697,7 +7699,7 @@ mdblocks = rd("MomentMdBlockViews.swift")
 need("MD41-10 empty-preview-height",
      "groups.isEmpty" in mdviews
      and "base.lineHeight" in mdviews
-     and "mdSkeletonShaped(block.text)" in mdblocks)
+     and "mdSkeletonEmpty(block.text)" in mdblocks)  # 2026-12-11 合流改判：空骨架最小高收口改名
 need("MD41-11 trailing-newline-pad",
      "let spans: [(Int, Int)]" in runmap
      and "idx + 1 < spans.count" in runmap)
