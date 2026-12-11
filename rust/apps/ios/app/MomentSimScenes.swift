@@ -81,6 +81,15 @@ extension ListView {
                     openFirstLineEnterScene()
                 case "audit-mid4":
                     openAuditMid4Scene()
+                case "measure-kb":
+                    openMeasureKbScene()
+                case "measure-formula-light",
+                     "measure-formula-dark":
+                    openMeasureFormulaScene(scene)
+                case "measure-formula-pending":
+                    openMeasurePendingScene()
+                case "measure-plain-tap":
+                    openMeasurePlainTapScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
