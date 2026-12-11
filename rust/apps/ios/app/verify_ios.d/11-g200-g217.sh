@@ -4587,9 +4587,10 @@ need("TF239-1 recognizer-gone",
      and "focusTapFired" not in tview
      and "handleFocusTap" not in tview)
 # 改判（fix_ios_plain_tap_edit）：点按落焦单点恢复，QTP 锁新形态。
+# 改判（fix_ios_caret_tap_position）：已聚焦亦显式移光标。
 need("TF239-1 tap-focus-single-point",
      "handleEditTap" in tview
-     and "guard !isFirstResponder" in tview)
+     and "verdict=move" in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
 # 改判（文本层原生化重构 S4，2026-12-05，
@@ -7974,8 +7975,14 @@ def need(name, cond):
         problems.append(name)
 need("QTP-1 tap-focus-unfocused",
      "handleEditTap" in tv
-     and "guard !isFirstResponder" in tv
      and "becomeFirstResponder()" in tv)
+# 改判（fix_ios_caret_tap_position，用户 2026-12-11
+# 21:24 光标不能跟随点按）：已聚焦不干预旧口径退
+# 役，点按恒显式落光标、组字期守卫。
+need("QTP-5 tap-move-focused",
+     "verdict=move" in tv
+     and "markedTextRange == nil" in tv
+     and "verdict=already" not in tv)
 need("QTP-2 caret-at-tap",
      "closestPosition(to: point)" in tv)
 need("QTP-3 diag-decision",
@@ -7989,7 +7996,7 @@ print("QTP OK")
 PYEOF
 )
 if [ "$QTPOUT" = "QTP OK" ]; then
-  ok "QTP-1..4 点按进编辑/长按拾起分工"
+  ok "QTP-1..5 点按进编辑/已聚焦移光标/长按拾起分工"
 else
   bad "QTP 点按进编辑机制漂移：$QTPOUT"
 fi
