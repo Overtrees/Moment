@@ -144,6 +144,22 @@ async function gotoNewBoot(page, url, pred, timeout = 45000) {
   return waitSeg(page, pred, Math.max(5000, timeout - (Date.now() - t0)));
 }
 const bodyText = (page) => page.evaluate(() => document.body.innerText).catch(() => '');
+// 血统改判（2026-12-12 种子 8 篇）：存量冷启幂等追加
+// demo_mix+demo_studio（日期=now），与纯库甲篇同落
+// 「今天」组，组内 3 篇 >2 触发既有折叠只显首卡，甲篇
+// 被藏——纯 SQLite 面无恙（迁移/分段/对账行全绿实测）。
+// 标题断言/点按前先点折叠首卡展开（同 smoke 口径），
+// 不改产品折叠语义。
+async function expandFolded(page, title) {
+  for (let i = 0; i < 6; i++) {
+    if ((await bodyText(page)).includes(title)) return true;
+    const wrap = page.locator('.card-expand-wrapper .item-title-text').first();
+    if ((await wrap.count().catch(() => 0)) === 0) return false;
+    await wrap.click().catch(() => {});
+    await sleep(400);
+  }
+  return (await bodyText(page)).includes(title);
+}
 const readMirrorText = (page) => page.evaluate(() => new Promise((resolve) => {
   const req = indexedDB.open('moment-web');
   req.onsuccess = () => {
@@ -188,7 +204,7 @@ const readMirrorText = (page) => page.evaluate(() => new Promise((resolve) => {
   ok('S1 附件集对账仍异步跑', seg.some((l) => l.includes('reconcile attachments-only')));
   const watch = await page.evaluate(() => localStorage.getItem('moment_dualwatch_v1')).catch(() => null);
   ok('S1 dualwatch 不计数（键缺席）', watch === null, String(watch));
-  ok('S1 两篇标题在场', (await bodyText(page)).includes('纯库甲篇'));
+  ok('S1 两篇标题在场（展开折叠组后）', await expandFolded(page, '纯库甲篇'));
 
   // S2 编辑保存：镜像冻结、冷启稳态跳 IDB 全读。
   await page.waitForSelector('.list-item', { timeout: 20000 });
@@ -211,6 +227,7 @@ const readMirrorText = (page) => page.evaluate(() => new Promise((resolve) => {
   ok('S2 冷启无备忘全对账', !seg.some((l) => l.includes('reconcile ok memos=')));
   await page.waitForSelector('.list-item', { timeout: 20000 }).catch(() => {});
   await sleep(2000);
+  await expandFolded(page, '纯库甲篇');
   await page.click('.list-item:has-text("纯库甲篇")').catch(() => page.click('.list-item').catch(() => {}));
   await sleep(1500);
   ok('S2 编辑内容自 SQLite 回读在场', await page.evaluate((m) => document.body.innerHTML.includes(m), EDIT_MARK),
@@ -222,9 +239,9 @@ const readMirrorText = (page) => page.evaluate(() => new Promise((resolve) => {
     seg.some((l) => l.includes('backend mode=idb source=url')),
     seg.filter((l) => l.includes('backend mode')).join(' | ').slice(0, 140));
   await sleep(1500);
-  ok('S3 旧镜像两篇在场', (await bodyText(page)).includes('纯库甲篇'));
+  ok('S3 旧镜像两篇在场（展开折叠组后）', await expandFolded(page, '纯库甲篇'));
   await page.waitForSelector('.list-item', { timeout: 20000 }).catch(() => {});
-  await page.click('.list-item').catch(() => {});
+  await page.click('.list-item:has-text("纯库甲篇")').catch(() => page.click('.list-item').catch(() => {}));
   await sleep(1200);
   ok('S3 镜像为编辑前形态（标记缺席）', !(await bodyText(page)).includes(EDIT_MARK));
 
@@ -248,7 +265,7 @@ const readMirrorText = (page) => page.evaluate(() => new Promise((resolve) => {
   await sleep(1200);
   const blocked = await page.evaluate(() => !!document.querySelector('.storage-blocked')).catch(() => true);
   ok('S5 无阻断层（降级续跑）', !blocked);
-  ok('S5 数据面 IDB 两篇在场', (await bodyText(page)).includes('纯库甲篇'));
+  ok('S5 数据面 IDB 两篇在场（展开折叠组后）', await expandFolded(page, '纯库甲篇'));
   await ctx.close();
 }
 

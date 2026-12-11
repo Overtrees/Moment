@@ -5,9 +5,10 @@
 //     以不同延迟多次整页关闭（杀页），每次重开后状态必须
 // 用法：node probe_idb_split.mjs [newDist] [oldDist]
 // 血统改判（2026-12-09 demo_mix 种子追加，用户裁定种
-// 子 6→7）：存量非空库冷启幂等追加 demo_mix 一篇。拆
+// 子 6→7；2026-12-11 demo_studio 追加，种子 7→8）：
+// 存量非空库冷启幂等追加 demo_mix+demo_studio 两篇。拆
 // 条迁移/首启 loaded 的 Diag 篇数记追加前存量，盘上分
-// 条集 = 夹具集 + demo_mix；断言一律集合/相对口径。
+// 条集 = 夹具集 + 两种子；断言一律集合/相对口径。
 // 后端钉选：本探针主题即 IDB 分条存储（split-migrate /
 // 多店单事务），纯 SQLite 默认下该迁移不发生，故按主题
 // 探针口径在 launch() 首启前钉 moment_backend_v1='idb'
@@ -99,7 +100,7 @@ function makeMemo(id, title, text, i) {
   ok('① loaded persisted memos=40', lines.some((l) => l.includes('loaded persisted memos=40')));
   const st = await readStore(page);
   ok('① 盘上旧全量键已删', st && st.legacy === false);
-  ok('① 信封在位、memos 店恰夹具 40 篇 + demo_mix 追加篇',
+  ok('① 信封在位、memos 店恰夹具 40 篇 + 两种子追加篇',
     st && st.meta === true
       && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...memos.map((m) => m.id), 'demo_mix', 'demo_studio'].sort()),
     st ? `meta=${st.meta} n=${st.memoIds.length}` : 'readStore null');
@@ -150,11 +151,11 @@ function makeMemo(id, title, text, i) {
     const st0 = await readStore(page);
     if (st0 && st0.assembled) beforeMemos = st0.assembled.memos;
   }
-  // 同版降级时首启已追加 demo_mix（快照 4 篇），真旧版
-  // 快照 3 篇：夹具三篇必在、增量至多 demo_mix 一篇。
+  // 同版降级时首启已追加两种子（快照 5 篇），真旧版
+  // 快照 3 篇：夹具三篇必在、增量至多两种子各一篇。
   const migIds = memos.map((m) => m.id);
   const snapIds = Array.isArray(beforeMemos) ? beforeMemos.map((m) => String(m.id)) : [];
-  ok('② 旧版落盘快照取得（夹具三篇在位、增量至多 demo_mix）',
+  ok('② 旧版落盘快照取得（夹具三篇在位、增量至多两种子）',
     migIds.every((id) => snapIds.includes(id))
       && snapIds.every((id) => migIds.includes(id) || id === 'demo_mix' || id === 'demo_studio')
       && snapIds.filter((id) => id === 'demo_mix' || id === 'demo_studio').length <= 2,
@@ -175,7 +176,7 @@ function makeMemo(id, title, text, i) {
     seg.some((l) => l.includes(`loaded persisted memos=${snapIds.length}`)),
     seg.filter((l) => l.includes('loaded persisted')).join(' | '));
   const st = await readStore(page);
-  ok('② 旧键已清、分条恰夹具三篇 + demo_mix',
+  ok('② 旧键已清、分条恰夹具三篇 + 两种子',
     st && st.legacy === false
       && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...migIds, 'demo_mix', 'demo_studio'].sort()),
     st ? `legacy=${st.legacy} n=${st.memoIds.length}` : 'null');
@@ -185,12 +186,13 @@ function makeMemo(id, title, text, i) {
     // 不保证键序，键序差不算内容差；值/结构差才算）。
     const canon = (v) => Array.isArray(v) ? v.map(canon) : (v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
     const byId = (arr) => Object.fromEntries(arr.map((x) => [String(x.id), JSON.stringify(canon(x))]));
-    // 迁移无损锁夹具篇：demo_mix 为加载期追加（非迁移
-    // 产物），两边剥除后深相等；追加恰一篇另行断言。
-    const stripMix = (arr) => arr.filter((x) => String(x.id) !== 'demo_mix');
+    // 迁移无损锁夹具篇：两种子为加载期追加（非迁移
+    // 产物），两边剥除后深相等；追加各恰一篇另行断言。
+    const stripMix = (arr) => arr.filter((x) => String(x.id) !== 'demo_mix' && String(x.id) !== 'demo_studio');
     const a = byId(stripMix(beforeMemos)), b = byId(stripMix(st.assembled.memos || []));
     same = JSON.stringify(Object.keys(a).sort()) === JSON.stringify(Object.keys(b).sort()) && Object.keys(a).every((k) => a[k] === b[k])
-      && (st.assembled.memos || []).filter((x) => String(x.id) === 'demo_mix').length === 1;
+      && (st.assembled.memos || []).filter((x) => String(x.id) === 'demo_mix').length === 1
+      && (st.assembled.memos || []).filter((x) => String(x.id) === 'demo_studio').length === 1;
     if (!same) {
       const k = Object.keys(a).find((key) => a[key] !== b[key]);
       diffInfo = k ? `id=${k} old=${(a[k] || '').slice(0, 160)} new=${(b[k] || 'MISSING').slice(0, 160)}` : `keys old=${Object.keys(a)} new=${Object.keys(b)}`;
@@ -212,8 +214,8 @@ function makeMemo(id, title, text, i) {
   await page.goto(BASE, { waitUntil: 'load' }).catch(() => {});
   lines = await waitDiag(page, (ls) => ls.slice(off2).some((l) => l.includes('persisted state applied')), 20000);
   const seg2 = lines.slice(off2);
-  ok(`② 再启 loaded memos=${migIds.length + 1}（追加已落盘、不重追加）`,
-    seg2.some((l) => l.includes(`loaded persisted memos=${migIds.length + 1}`)),
+  ok(`② 再启 loaded memos=${migIds.length + 2}（两种子追加已落盘、不重追加）`,
+    seg2.some((l) => l.includes(`loaded persisted memos=${migIds.length + 2}`)),
     seg2.filter((l) => l.includes('loaded persisted')).join(' | '));
   ok('② 再启无 split-migrate 行（幂等）', !seg2.some((l) => l.includes('split-migrate')), seg2.find((l) => l.includes('split-migrate')) || '');
   await ctx.close();
@@ -245,15 +247,18 @@ function makeMemo(id, title, text, i) {
     if (!st || !st.assembled) return null;
     return { n: st.memoIds.length, atts: st.attCount, titles: (st.assembled.memos || []).map((x) => x.title), ids: (st.assembled.memos || []).map((x) => String(x.id)) };
   };
-  // 基线态 = 基线三篇（+ 冷启追加的 demo_mix 至多一篇，
-  // 追加落盘时机不定故可有可无）；其余任何篇目/附件
+  // 基线态 = 基线三篇（+ 冷启追加的两种子各至多一篇，
+  // 追加落盘时机不定故可有可无；2026-12-12 实测杀页
+  // 后 n=5=基线3+两种子、标题基线三篇在首，非混合态）；
+  // 其余任何篇目/附件
   // 混入即混合态。完整导入态仍恰 NM/NH 篇（替换导入
   // 整库覆盖、标记随库走，不再追加）严格锁。
   const baseIds = baseMemos.map((m) => m.id);
   const isBase = (s) => s && s.atts === 0
     && baseIds.every((id) => s.ids.includes(id))
-    && s.ids.every((id) => baseIds.includes(id) || id === 'demo_mix')
-    && s.ids.filter((id) => id === 'demo_mix').length <= 1;
+    && s.ids.every((id) => baseIds.includes(id) || id === 'demo_mix' || id === 'demo_studio')
+    && s.ids.filter((id) => id === 'demo_mix').length <= 1
+    && s.ids.filter((id) => id === 'demo_studio').length <= 1;
   const isFull = (s) => s && s.n === NM && s.atts === NM && s.titles.filter((t) => String(t).startsWith('导入篇')).length === NM;
   // 巨型 ZIP（45 篇 + 45 个 1MB 附件，约 45MB）：应用有
   // zip 炸弹防护 MAX_ZIP_BYTES=50MB（core::backup_zip），
