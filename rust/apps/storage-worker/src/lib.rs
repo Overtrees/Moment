@@ -78,11 +78,28 @@ const DB_NAME: &str = "moment.db";
 /// 搬运来源，搬运校验通过即从旧池删除（见 migrate_pool）。
 const LEGACY_DB_NAME: &str = "mynote.db";
 
+/// install 失败分流（纯函数）：occupied 只认 handle 步 +
+/// 锁冲突错误名双条件——Chromium/Firefox 规范名
+/// NoModificationAllowedError、WebKit 实证名
+/// InvalidStateError（probe_storage_mode S4）。handle 步
+/// 其余错误名（引擎不支持同步句柄/状态拒绝等）是本上下
+/// 文存储不可用，判 unavailable 走重探+会话降级；旧口径
+/// 只认步位把这类失败误报「另一标签打开」且无限等待
+/// （2026-12-11 fir 浏览器单标签实报）。
+pub fn install_status(step: &str, err_name: &str) -> &'static str {
+    if step == "handle"
+        && matches!(err_name, "NoModificationAllowedError" | "InvalidStateError")
+    {
+        "occupied"
+    } else {
+        "unavailable"
+    }
+}
+
 /// install 失败的结构化分类（步位 + DOMException 名/原文）：
-/// 步位是主线程分流的唯一判据——handle 步（createSyncAccess
-/// Handle）= 真锁冲突（另一标签持有同池句柄）；其余步位 =
-/// 本上下文存储不可用（无痕/易失会话在 directory 步被
-/// WebKit 政策性拒绝为其典型形态）。分类直接按
+/// 步位+错误名是主线程分流判据（见 install_status）；其
+/// 余步位 = 本上下文存储不可用（无痕/易失会话在
+/// directory 步被 WebKit 政策性拒绝为其典型形态）。分类直接按
 /// OpfsSAHError 变体取步位，不经 Display 文案匹配（Display
 /// 是固定话术、且会丢弃内含 DOMException 的 name/message，
 /// 此处从 JsValue 本体提取）。
@@ -146,13 +163,8 @@ fn classify_install_error(
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
 impl InstallFailure {
-    /// 分流状态：handle 步 → occupied；其余步 → unavailable。
     fn status(&self) -> &'static str {
-        if self.step == "handle" {
-            "occupied"
-        } else {
-            "unavailable"
-        }
+        install_status(self.step, &self.err_name)
     }
 
     fn to_json(&self) -> Value {
@@ -1157,5 +1169,23 @@ pub async fn rpc(cmd: String, payload: JsValue) -> Result<JsValue, JsValue> {
     {
         let _ = (cmd, payload);
         Err(JsValue::from_str("storage worker is wasm-only"))
+    }
+}
+
+#[cfg(test)]
+mod install_status_tests {
+    use super::install_status;
+
+    #[test]
+    fn install_status_lock_names() {
+        // 真锁冲突双引擎名 → occupied。
+        assert_eq!(install_status("handle", "NoModificationAllowedError"), "occupied");
+        assert_eq!(install_status("handle", "InvalidStateError"), "occupied");
+        // 负对照：handle 步非锁名 = 本上下文不可用，不误报占用。
+        assert_eq!(install_status("handle", "NotSupportedError"), "unavailable");
+        assert_eq!(install_status("handle", "SecurityError"), "unavailable");
+        assert_eq!(install_status("handle", ""), "unavailable");
+        // 非 handle 步即使同名也不判占用。
+        assert_eq!(install_status("directory", "InvalidStateError"), "unavailable");
     }
 }

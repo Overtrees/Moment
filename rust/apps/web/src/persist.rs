@@ -1501,6 +1501,21 @@ pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool {
     !ephemeral && strikes <= UNAVAILABLE_REPROBES
 }
 
+/// 占用矛盾探活判据（纯函数）：本标签已持 Web Lock
+/// （无现行版本持有者）却 SAH 持续占用达 3 轮——持
+/// 有者只可能是旧版本标签或残留/引擎拒绝。探活一
+/// 次：快照有应答 = 旧版持有者真在位，自动进只读；
+/// 无应答 = 假占用嫌疑，记 Diag 并保留占用页即时出
+/// 口（只读/导出钮不再等 120s），不冒充真值降级。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn occupied_contradiction_probe(
+    claim_held: bool,
+    retries: u32,
+    probed: bool,
+) -> bool {
+    claim_held && retries >= 3 && !probed
+}
+
 /// 桥层 Failed 再探决策（纯函数，可单测）：首次失败
 /// 先以全新 Worker 再探一次（部署切换期资产不一致、
 /// spawn 瞬时失败等只坏一次的形态），连续两次失败才
@@ -1726,6 +1741,16 @@ mod tests {
         assert!(unavailable_should_reprobe(false, 1));
         assert!(unavailable_should_reprobe(false, UNAVAILABLE_REPROBES));
         assert!(!unavailable_should_reprobe(false, UNAVAILABLE_REPROBES + 1));
+    }
+
+    #[test]
+    fn occupied_contradiction_probe_decision() {
+        assert!(occupied_contradiction_probe(true, 3, false));
+        assert!(occupied_contradiction_probe(true, 9, false));
+        // 负对照：排队中（真持有者）/未达轮数/已探过不探。
+        assert!(!occupied_contradiction_probe(false, 9, false));
+        assert!(!occupied_contradiction_probe(true, 2, false));
+        assert!(!occupied_contradiction_probe(true, 9, true));
     }
 
     #[test]
@@ -2610,6 +2635,7 @@ mod sqlite {
         // 层 Failed 在定案前先以全新 Worker 重探——同实
         // 例重试在 WebKit 拿不到已释放状态，重建口径与
         // 接管路径一致（reset_bridge）。
+        let mut contradiction_probed = false;
         let mut unavail_strikes = 0u32;
         let mut failed_strikes = 0u32;
         loop {
@@ -2666,6 +2692,32 @@ mod sqlite {
                     // 重试（在途不变量由 reset_bridge 的机
                     // 制守恒，见其注）。
                     reset_bridge();
+                    if occupied_contradiction_probe(
+                        claim == crate::tab_lock::Claim::Held,
+                        retries,
+                        contradiction_probed,
+                    ) {
+                        contradiction_probed = true;
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            "occupied but web lock held (no current holder); probing holder snapshot",
+                        );
+                        let snap = crate::occupied_snapshot::request_with_timeout(
+                            &pool, 3_000,
+                        )
+                        .await;
+                        if snap.is_some() {
+                            crate::diag::log(
+                                "SQLITE",
+                                "contradiction probe: legacy holder alive, entering readonly",
+                            );
+                            return WaitOutcome::ReadonlyOpen;
+                        }
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            "contradiction probe: no holder response, false-occupied suspected (stale handle or engine refusal); exits shown immediately",
+                        );
+                    }
                     // 只读打开请求可能在尝试在途时到达：
                     // 先消费再等待，不让请求等满兜底节拍。
                     if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {

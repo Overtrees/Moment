@@ -928,7 +928,7 @@ grep -q 'fn reset_bridge' "$WEB/src/persist.rs" || bad "persist 缺 Worker 重�
 # handle 步）、主线程删文案子串匹配、Unavailable 在
 # wait_ready 立即转轨、dual 会话 IDB 降级标记在位、
 grep -q 'fn classify_install_error' "$SWK/src/lib.rs" || bad "storage-worker 缺 install 结构化分类入口 classify_install_error"
-grep -q 'self.step == "handle"' "$SWK/src/lib.rs" || bad "storage-worker occupied 判定未收口到 handle 步"
+grep -q 'install_status' "$SWK/src/lib.rs" || bad "storage-worker occupied 判定未收口到 install_status（步位+锁错误名）"
 grep -q 'fn resolve_default_pool' "$SWK/src/lib.rs" || bad "storage-worker 缺默认池探用解析 resolve_default_pool"
 grep -q 'opfs-sahpool-default' "$SWK/src/lib.rs" || bad "storage-worker 缺现网默认池候选目录 opfs-sahpool-default"
 # 改名批 2（2026-11-26）：新名池 opfs-moment 为现行默认、
@@ -3750,8 +3750,8 @@ for name, text in srcs.items():
 if "pub async fn export_occupied_snapshot" not in settings \
    or "request_holder_snapshot" not in settings:
     bad("settings::export_occupied_snapshot 缺失或未走持有者快照")
-for anchor in ("OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000",
-               "occupied_long_wait",
+for anchor in ("storage-readonly-open-btn",
+               "storage-snapshot-export-btn",
                "crate::settings::export_occupied_snapshot()",
                "storage.occupied_export",
                "storage.occupied_export_empty"):

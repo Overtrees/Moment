@@ -152,16 +152,16 @@ await p2.waitForSelector('.storage-blocked', { timeout: 60000 });
 ok('R1 页2 出占用页', true, `after=${Date.now() - t0}ms`);
 await p2.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
 await p2.waitForTimeout(4000);
-ok('R1 阈值前只读打开钮缺席', (await p2.$('.storage-readonly-open-btn')) === null);
+ok('R1 只读打开钮占用即在场（无120s阈值）', (await p2.$('.storage-readonly-open-btn')) !== null);
 const fpBefore = fullFingerprint(await mirrorRead(p2));
-const btnDeadline = t0 + 185000;
+const btnDeadline = t0 + 30000;
 let roBtn = null;
 while (Date.now() < btnDeadline) {
   roBtn = await p2.$('.storage-readonly-open-btn');
   if (roBtn) break;
   await sleep(3000);
 }
-ok('R1 阈值后只读打开钮在场', !!roBtn, `shown_at≈${Date.now() - t0}ms`);
+ok('R1 只读打开钮在场', !!roBtn, `shown_at≈${Date.now() - t0}ms`);
 ok('R1 只读打开钮文案', !!roBtn && (await roBtn.innerText()).includes('只读打开'),
   roBtn ? (await roBtn.innerText()).trim() : 'none');
 await roBtn.click();
