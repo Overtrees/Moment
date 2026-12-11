@@ -117,6 +117,14 @@ jobs:
             done
             echo "::error::量测 $1 DONE 超时 $2s"; return 1
           }
+          # install 实测可超 180s（run 48773610107：
+          # 35MB app 首次 install 被 180s 杀）——300s
+          # 有界 + 失败重试一次（二次多为已装/快装）。
+          install_app() { # udid
+            bounded 300 xcrun simctl install "$1" build-sim/Moment.app && return 0
+            echo "install retry $1"
+            bounded 300 xcrun simctl install "$1" build-sim/Moment.app
+          }
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
           # 形态矩阵（2026-12-11 搜索分流验证，harness）：
@@ -155,7 +163,7 @@ jobs:
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
           bounded 180 xcrun simctl bootstatus "$UDID" -b
-          bounded 180 xcrun simctl install "$UDID" build-sim/Moment.app
+          install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
@@ -187,7 +195,7 @@ jobs:
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
           bounded 180 xcrun simctl bootstatus "$UDID" -b
-          bounded 180 xcrun simctl install "$UDID" build-sim/Moment.app
+          install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
@@ -196,7 +204,7 @@ jobs:
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
             bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
-            wait_ready "$UDID" "$scene" 25
+            wait_ready "$UDID" "$scene" 25 || exit 1
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
@@ -219,7 +227,7 @@ jobs:
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
             bounded 180 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
-            bounded 180 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            install_app "$udid" || continue
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ "$label" = "iphone" ]; then

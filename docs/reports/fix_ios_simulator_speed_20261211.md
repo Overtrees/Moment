@@ -74,7 +74,13 @@
 
 - workflow YAML 解析 + 截图步脚本 bash -n 过；
   build 脚本 bash -n 过。
-- 实跑一轮（push 本支触发核心精简景）量测
-  前后对比见提交后 run 账（PHASE 行）。
+- 实跑一轮 run 48773610107（核心精简景）：
+  构建步 421s（cargo 缓存未命中、66 crate 全编，
+  -num-threads 未见收益）；截图步 358s failure——
+  boot 秒回、install 35MB app 超 180s 被杀，
+  证 install 是隐藏大头（旧 600s 有界掩盖）。
+  处置：install 300s 有界+重试一次、ready 失败
+  即停整步，复跑量测见后续 run 账。对比基线
+  核心截图步 613s（success，含 iPad 段）。
 - 未验：矩阵/audit 两 dispatch 面实跑，
   合流后按需各跑一轮判读。
