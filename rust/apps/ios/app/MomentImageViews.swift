@@ -918,6 +918,7 @@ final class AttachImportJob: ObservableObject,
 /// 导入占位面：视频同尺寸面 + 封面/进度环 +
 /// 文件名体积 + 取消；失败转重试/移除面。
 struct AttachImportPlaceholder: View {
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject var job: AttachImportJob
     var onCancel: () -> Void
     var onRetry: () -> Void

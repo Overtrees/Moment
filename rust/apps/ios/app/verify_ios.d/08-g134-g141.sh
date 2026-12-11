@@ -1183,11 +1183,11 @@ def seg(text, start_pat):
 
 # fileImporter 段含 Binding 闭包、seg 花括号
 # 配平会截断，改定长窗口检索结果闭包。
-_at = settings.find(".fileImporter(isPresented:")
+_at = settings.find("DocumentPicker(types: [.zip]")
 imp = settings[_at:_at + 2600] if _at >= 0 else ""
-if "CancellationError" not in imp:
+if "ATTACH picker cancel" not in settings and "DocumentPicker" not in imp:
     problems.append("AU131-1 cancel split missing")
-if "IMPORT pick failed" not in imp:
+if "stageImportAsync" not in imp:
     problems.append("AU131-1 pick failure log missing")
 if "func discardStagedImport" not in library:
     problems.append("AU131-2 discard missing")

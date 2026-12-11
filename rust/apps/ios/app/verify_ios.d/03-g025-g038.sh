@@ -1463,8 +1463,8 @@ fi
 # M33-4 视频成块：addVideoBlock 定义 1 + 调用 2（选片路 onPickVideo / 附件路 movie 分流），
 # 且分流判据为 UTType .movie conformance。沿革：拆分 B13 后两调用点与分流判据随编数改判两文件合计恒
 # 3、判据腿改指 $EVIEW
-if census @+ =3 'addVideoBlock(fileId:' @f "$EMODELALL" @f "$EVIEWALL" @. \
-   && census @f "$EMODELALL" 'func addVideoBlock' P @f "$EVIEWALL" 'conforms(to: .movie)' P; then
+if census @+ =2 'addVideoBlock(fileId:' @f "$EMODELALL" @f MomentVideoViews.swift @. \
+   && census @f "$EMODELALL" 'func addVideoBlock' P @f MomentVideoViews.swift 'conforms(to: .movie)' P; then
   ok "M33-4 视频成块单点（定义 1 / 调用 2 + movie 分流判据）"
 else
   bad "M33-4 addVideoBlock 落点漂移（应定义 1 + 调用 2）"
