@@ -124,6 +124,8 @@ struct StatusBarRootContainer<Content: View>:
         /// 引擎显式重估，不再靠布局回调的偶发
         /// 评估被动纠正。
         private var foregroundToken: NSObjectProtocol?
+        private var keyboardTokens:
+            [NSObjectProtocol] = []
 
         override func viewDidLoad() {
             super.viewDidLoad()
@@ -158,12 +160,66 @@ struct StatusBarRootContainer<Content: View>:
                     object: nil, queue: .main) { _ in
                     StatusBarEngine.shared.noteForeground()
                 }
+            // 线 S 定因（fix_ios_keyboard_white_
+            // search，2026-12-11 模拟器量测 proven）：
+            // 应用窗全链已是页底色 (218,227,240)，
+            // 白角在键盘容器内——UITextEffectsWindow
+            // 的 UIKeyboardItemContainerView/
+            // _UIRemoteKeyboardPlaceholderView 底色
+            // nil 且 opaque，远程键盘玻璃圆角外由
+            // 系统填纯白 (255,255,255)，与标题/搜索
+            // 路径无关。键盘升起时把键盘窗链同认
+            // T.bgUI 单源，圆角外露页底色。
+            for name in [UIResponder
+                            .keyboardWillShowNotification,
+                         UIResponder
+                            .keyboardDidShowNotification,
+                         UIResponder
+                            .keyboardWillChangeFrameNotification] {
+                keyboardTokens.append(
+                    NotificationCenter.default
+                        .addObserver(
+                            forName: name, object: nil,
+                            queue: .main) { [weak self] _ in
+                            self?.paintKeyboardWindow()
+                        })
+            }
+        }
+
+        private var kbPaintLogged = false
+        private func paintKeyboardWindow() {
+            var painted = 0
+            for w in UIApplication.shared.windows
+            where w.windowLevel.rawValue > 0 {
+                w.backgroundColor = T.bgUI
+                func walk(_ v: UIView) {
+                    let n = String(
+                        describing: type(of: v))
+                    if n.contains("Keyboard")
+                        || n.contains("TrackingWindow") {
+                        v.backgroundColor = T.bgUI
+                        painted += 1
+                    }
+                    v.subviews.forEach(walk)
+                }
+                walk(w)
+            }
+            if !kbPaintLogged, painted > 0 {
+                kbPaintLogged = true
+                DiagLog.shared.log(.trace,
+                    "APP keyboard backdrop page painted="
+                    + "\(painted)")
+            }
         }
 
         deinit {
             if let foregroundToken {
                 NotificationCenter.default
                     .removeObserver(foregroundToken)
+            }
+            keyboardTokens.forEach {
+                NotificationCenter.default
+                    .removeObserver($0)
             }
         }
 

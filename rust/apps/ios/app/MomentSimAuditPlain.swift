@@ -447,13 +447,9 @@ extension ListView {
     }
     func measurePeek(_ tex: String, dark: Bool)
         -> MathImageStore.Entry? {
-        var out: MathImageStore.Entry?
-        UITraitCollection(userInterfaceStyle:
-            dark ? .dark : .light).performAsCurrent {
-            out = MathImageStore.shared.peek(
-                tex: tex, fontSize: 16, display: true)
-        }
-        return out
+        MathImageStore.shared.peek(
+            tex: tex, fontSize: 16,
+            display: true, dark: dark)
     }
     func measureBlocks(_ scene: String,
                        _ texts: [String])
@@ -839,8 +835,8 @@ extension SimScene {
         case "scroll-short", "scroll-long",
              "statusbar-flip":
             return 5
-        case "audit-mid4":
-            return 9
+        case "audit-mid4", "home-search-kb":
+            return 10
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
             return 6

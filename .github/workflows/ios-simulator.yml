@@ -207,7 +207,7 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
-              audit-md-a|audit-md-b)
+              audit-md-a|audit-md-b|home-search-kb)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
