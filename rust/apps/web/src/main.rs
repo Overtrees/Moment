@@ -225,6 +225,49 @@ fn search_kb_watch(on: bool) {
     });
 }
 
+/// 搜索面板外轻点收起（线 N，2026-12-11 内置浏览器
+/// 竖屏实测：Esc 可收、点空白不收）。原收起只靠
+/// input onblur——Chromium 点空白移焦触发 blur，
+/// iOS Safari/WebKit 点非可聚焦空白不移焦、无 blur，
+/// 两环境不一致。收起判定改指针落点单源：面板外
+/// pointerdown→up 位移 ≤10px 的轻点即收起（拖动
+/// 滚动位移超阈不收、不抢滚动手势；面板内交互
+/// 不误伤；卡片点按的 click 照常到达）。onblur
+/// 保留作键盘移焦路，两路同收口 search_open。
+fn spawn_search_outside_dismiss(mut search_open: Signal<bool>) {
+    spawn(async move {
+        let mut eval = document::eval(
+            "if (window.__mnSearchDismissCleanup) window.__mnSearchDismissCleanup();\
+             let down = null;\
+             const outside = (e) => { const p = document.querySelector('.glass-search-panel');\
+               return !!p && !(e.target instanceof Element && e.target.closest('.glass-search-panel')); };\
+             const onDown = (e) => { down = outside(e)\
+               ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null; };\
+             const onUp = (e) => { if (!down || e.pointerId !== down.id) return;\
+               const tap = Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 10\
+                 && performance.now() - down.t <= 600 && outside(e);\
+               down = null; if (tap) dioxus.send('outside-tap'); };\
+             const onCancel = () => { down = null; };\
+             document.addEventListener('pointerdown', onDown, true);\
+             document.addEventListener('pointerup', onUp, true);\
+             document.addEventListener('pointercancel', onCancel, true);\
+             window.__mnSearchDismissCleanup = () => {\
+               document.removeEventListener('pointerdown', onDown, true);\
+               document.removeEventListener('pointerup', onUp, true);\
+               document.removeEventListener('pointercancel', onCancel, true);\
+               window.__mnSearchDismissCleanup = null;\
+             };",
+        );
+        while let Ok(msg) = eval.recv::<String>().await {
+            if msg == "outside-tap" && *search_open.read() {
+                search_kb_watch(false);
+                search_open.set(false);
+                diag::trace("HOME", "search dismiss=outside-tap (web)");
+            }
+        }
+    });
+}
+
 /// 搜索胶囊边界（面板/触发二态）：根节点以代际为键重挂。
 /// 静态声明已归 .glass-search-panel/.glass-search-trigger 类
 /// 规则（base.css），内联只留随滚动折叠态变化的
@@ -236,6 +279,7 @@ fn SearchCapsule(
     mut query: Signal<String>,
     compact: bool,
 ) -> Element {
+    use_hook(move || spawn_search_outside_dismiss(search_open));
     let gen = *scheme_tick.read();
     let open = *search_open.read();
     let vis_h = if compact { "hidden" } else { "visible" };
