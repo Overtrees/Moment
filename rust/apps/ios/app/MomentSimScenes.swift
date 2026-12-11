@@ -343,6 +343,14 @@ extension ListView {
                 ?? .zero
             let winY = tv.convert(
                 CGPoint(x: 0, y: f.minY), to: nil).y
+            var sv: UIView? = tv.superview
+            while let c = sv,
+                  !(c is UIScrollView)
+                    || c is UITextView {
+                sv = c.superview
+            }
+            let scrollY = (sv as? UIScrollView)?
+                .contentOffset.y ?? -1
             let s = phase
                 + " segY=\(Int(f.minY))"
                 + " segH=\(Int(f.height))"
@@ -351,6 +359,7 @@ extension ListView {
                 + " offY=\(Int(tv.contentOffset.y))"
                 + " press=\(ed.pressingId ?? "nil")"
                 + " blocks=\(ed.blocks.count)"
+                + " scrollY=\(Int(scrollY))"
             lines.append(s)
             DiagLog.shared.log(.info,
                 "SIM firstline " + s)
@@ -384,6 +393,7 @@ extension ListView {
                                 measure("enter2-settled")
                                 let tail = lines.joined(
                                     separator: " / ")
+                                tv.resignFirstResponder()
                                 if let last = ed.blocks
                                     .last {
                                     last.text = tail
@@ -395,6 +405,7 @@ extension ListView {
                                     ]
                                     last.nodeVersion += 1
                                 }
+                                ed.blocks = ed.blocks
                             }
                         }
                     }
