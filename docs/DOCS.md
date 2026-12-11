@@ -232,6 +232,7 @@
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_quote_edit_exit_20261210.md` — iOS 引用编辑态直打自动退出修复（2026-12-10）
+- `fix_ios_first_line_enter_jitter_20261211.md` — iOS 首行回车抖动量测 + 按压充能灰面孤儿根治（2026-12-11）
 - `fix_ios_scroll_jank_press_state_20261211.md` — iOS 滚动卡顿/放大漂移/点按态乱触发根治（2026-12-11）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
