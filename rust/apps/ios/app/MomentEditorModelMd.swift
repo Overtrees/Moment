@@ -161,6 +161,26 @@ extension EditorModel {
         }
     }
 
+    /// 空骨架判定（预览最小命中高口径）：骨架形
+    /// 且每非空行整行即骨架前缀、无正文——空标
+    /// 题/空待办/空列表/空围栏/分隔线。旧口径直
+    /// 用 mdSkeletonShaped，有正文的单行标题/待
+    /// 办/列表亦被 44pt 最小高罩住（H3 预览盒
+    /// 44 vs 内容 37.7、编辑↔渲染跳变 10.5pt，
+    /// audit_editor_ios_md_20261211 实测）。
+    static func mdSkeletonEmpty(_ text: String)
+        -> Bool {
+        let lines = text.components(
+            separatedBy: "\n").filter {
+                !$0.trimmingCharacters(
+                    in: .whitespaces).isEmpty
+            }
+        return !lines.isEmpty && lines.allSatisfy {
+            skeletonPrefixLen($0)
+                == ($0 as NSString).length
+        }
+    }
+
     /// 活选区长读面（字符口径，MD 回车删选区
     /// 用）：两协调器回车臂只传 caretChar（选
     /// 区起点）、选区长不入参数链——选区真值在
@@ -325,10 +345,21 @@ extension EditorModel {
         let why: String
         switch kind {
         case "code", "formula":
-            // 代码/公式（2026-12-08 公式改判双端
+            // 代码/块公式（2026-12-08 公式改判双端
             // 同规）：空行回车 = 提交转渲染；
-            // 非空行回车 = 原生续行。
-            if caretLine.trimmingCharacters(
+            // 非空行回车 = 原生续行。行内公式段
+            // （$…$ 独占段、分类同为 formula）不在
+            // 此列：续行把闭合 $ 劈到下一行、公式
+            // 破对降级源码（audit_editor_ios_md
+            // 20261211 实测 $x^2+1$ 回车→kind=none），
+            // 与其余行内 rich 同走整块提交。块公式
+            // 判据走 RunStyle.isMathBlockSource 单点。
+            if kind == "formula",
+               !RunStyle.isMathBlockSource(block) {
+                route = .commit
+                name = "commit"
+                why = "inline-formula-commit"
+            } else if caretLine.trimmingCharacters(
                 in: .whitespaces).isEmpty {
                 route = .commit
                 name = "commit"

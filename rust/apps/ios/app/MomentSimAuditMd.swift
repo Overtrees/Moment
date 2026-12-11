@@ -248,7 +248,7 @@ final class AuditMdRunner {
                     + " text=[\(self.target().text.replacingOccurrences(of: "\n", with: "⏎"))]")
             }
         }
-        step(0.6) {
+        step(1.4) {
             self.measure("\(act) input", self.target())
         }
         // 回车完成链：至多 3 次回车（续项/空行提交/
@@ -313,7 +313,7 @@ final class AuditMdRunner {
                 + " editing=\(self.ed.editingBlockId ?? "nil")"
                 + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
         }
-        step(0.6) {
+        step(1.4) {
             self.measure("\(act) reedit-input",
                          self.target())
         }
@@ -361,7 +361,7 @@ final class AuditMdRunner {
                 + " editing=\(self.ed.editingBlockId ?? "nil")"
                 + " text=[\(self.target().text)]")
         }
-        step(0.6) {
+        step(1.4) {
             self.measure("\(act) input", self.target())
         }
         step(0.5) {
@@ -423,7 +423,12 @@ final class AuditMdRunner {
                 ("mix-code",
                  "```swift\nlet a = 1\nprint(a)\n```"),
                 ("mix-math", "$$\nE = mc^2\n$$"),
+                ("mix-h3", "### 混排三级标题"),
+                ("mix-todo1", "- [ ] 单项待办甲"),
                 ("mix-table",
+                 "| **甲列** | **乙列** |\n"
+                 + "| --- | --- |\n| 一 | 二 |"),
+                ("mix-table-plain",
                  "| 甲列 | 乙列 |\n| --- | --- |\n"
                  + "| 一 | 二 |"),
                 ("mix-todo", "- [ ] 待办甲\n- [x] 待办乙"),

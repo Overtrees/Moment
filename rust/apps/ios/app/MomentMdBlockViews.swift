@@ -948,7 +948,7 @@ struct MdPreviewView: View {
         // 高 44，非空预览几何不变。
         .frame(maxWidth: .infinity,
                minHeight: EditorModel
-                   .mdSkeletonShaped(block.text)
+                   .mdSkeletonEmpty(block.text)
                    ? 44 : nil,
                alignment: .topLeading)
         // 整盒高（含内边距）：过半判据的分母，与下方

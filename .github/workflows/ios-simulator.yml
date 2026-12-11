@@ -132,8 +132,8 @@ jobs:
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
-              audit-md-a) sleep 150 ;;
-              audit-md-b) sleep 120 ;;
+              audit-md-a) sleep 175 ;;
+              audit-md-b) sleep 140 ;;
               *) sleep 25 ;;
             esac
             bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
