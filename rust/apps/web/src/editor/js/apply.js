@@ -388,7 +388,15 @@
   // 原子点选/子编辑：单击整选原子（一格语义，退格整
   // 删、打字替换、方向键收拢均走原生选区）；双击开
   // 子编辑浮层改子文本，提交经 atomEdit op 回 Rust
-  // 只换 children 文本、身份全保（空文本删原子）。
+  // 只换 children 文本（callout 另可换变体）、身份
+  // 全保（空文本删原子）。浮层形态与 iOS
+  // atomEditPanel 同序同规（体检线2 用户裁定最优
+  // 形态）：标题认型→callout 五变体 chip→编辑区→
+  // 取消/保存双钮（76×44 胶囊、语言键同源、桥装载
+  // 时 Rust 注入 window.__mnAtomLabels）；确认路 =
+  // 保存钮/Enter/失焦离开浮层，取消路 = 取消钮/Esc
+  // （触屏无 Esc 亦可取消）；几何钳入视口（宽封顶
+  // vw-16、left 右界钳制、底溢翻至原子上方）。
   let atomEditorEl = null;
   const closeAtomEditor = () => {
     if (atomEditorEl) { atomEditorEl.remove(); atomEditorEl = null; }
@@ -418,24 +426,88 @@
       node.id = 'atom' + Math.random().toString(36).slice(2, 10);
       sp.setAttribute('data-mn-atom', JSON.stringify(node));
     }
+    const labels = window.__mnAtomLabels || {};
+    const isCode = node.type === 'codeBlock';
+    const variants = ['note', 'tip', 'warning', 'important', 'caution'];
+    let variant = variants.includes(node.calloutType) ? node.calloutType : 'note';
+    const wrap = document.createElement('div');
+    wrap.className = 'mn-atom-editor-wrap';
+    wrap.setAttribute('role', 'dialog');
+    const form = document.createElement('div');
+    form.className = 'slash-link-form';
+    const title = document.createElement('div');
+    title.className = 'slash-link-title';
+    title.textContent = labels[node.type] || '';
+    wrap.setAttribute('aria-label', title.textContent);
+    form.appendChild(title);
+    const chipRow = document.createElement('div');
+    chipRow.className = 'mn-atom-variants';
+    if (node.type === 'callout') {
+      variants.forEach((v) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = (labels.variants || {})[v] || v;
+        chip.className = v === variant ? 'sel' : '';
+        chip.setAttribute('aria-pressed', v === variant ? 'true' : 'false');
+        // pointerdown 压焦点转移：点 chip 不触发 textarea
+        // 失焦提交（触屏 tap 同），草稿与焦点全程在浮层内。
+        chip.addEventListener('pointerdown', (pe) => pe.preventDefault());
+        chip.addEventListener('click', () => {
+          variant = v;
+          chipRow.querySelectorAll('button').forEach((b) => {
+            const on = b === chip;
+            b.className = on ? 'sel' : '';
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          mnNote('inline atom edit variant=' + v);
+        });
+        chipRow.appendChild(chip);
+      });
+      form.appendChild(chipRow);
+    }
     const ta = document.createElement('textarea');
     ta.className = 'mn-atom-editor';
     ta.value = sp.textContent;
-    // 短代码单行：浮层恒一行 + 等宽字，Enter（含 Shift）
-    // 恒提交不换行；粘入换行由 Rust atomEdit 单点折空格。
-    const isCode = node.type === 'codeBlock';
+    ta.setAttribute('aria-label', title.textContent);
+    // 短代码单行：等宽字，Enter（含 Shift）恒提交不
+    // 换行；粘入换行由 Rust atomEdit 单点折空格。
     ta.rows = isCode ? 1 : Math.min(6, Math.max(1, ta.value.split('\n').length));
     if (isCode) ta.style.fontFamily = 'var(--font-family-mono)';
+    form.appendChild(ta);
+    const actions = document.createElement('div');
+    actions.className = 'slash-link-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = labels.cancel || '';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'slash-link-submit';
+    saveBtn.textContent = labels.save || '';
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+    form.appendChild(actions);
+    wrap.appendChild(form);
+    // 几何封顶：宽取原子宽夹 [220,420] 再钳视口，
+    // left 钳 [8, vw-宽-8]（旧口径无右界钳制、行中
+    // 右部原子浮层右溢裁切）；top 先落原子下方，底
+    // 溢翻上方、再钳 [8, vh-高-8]。
     const rect = sp.getBoundingClientRect();
-    ta.style.left = Math.max(8, rect.left) + 'px';
-    ta.style.top = (rect.bottom + 6) + 'px';
-    ta.style.width = Math.min(420, Math.max(220, rect.width)) + 'px';
-    document.body.appendChild(ta);
-    atomEditorEl = ta;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(420, Math.max(220, rect.width), vw - 16);
+    wrap.style.width = width + 'px';
+    wrap.style.left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8)) + 'px';
+    wrap.style.top = (rect.bottom + 6) + 'px';
+    document.body.appendChild(wrap);
+    atomEditorEl = wrap;
+    const wrapH = wrap.getBoundingClientRect().height;
+    if (rect.bottom + 6 + wrapH > vh - 8) {
+      wrap.style.top = Math.max(8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
+    }
     ta.focus();
     ta.select();
     let done = false;
-    const commit = (save) => {
+    const commit = (save, via) => {
       if (done) return;
       done = true;
       const text = ta.value;
@@ -443,22 +515,37 @@
       if (save) {
         dioxus.send(JSON.stringify({
           op: 'atomEdit', id: host.dataset.bid, atomId: node.id, text,
+          ...(node.type === 'callout' ? { calloutType: variant } : {}),
         }));
+        mnNote('inline atom edit save via=' + via + ' type=' + node.type
+          + (node.type === 'callout' ? ' variant=' + variant : ''));
       } else {
-        mnNote('inline atom edit cancelled');
+        mnNote('inline atom edit cancelled via=' + via);
       }
     };
+    // 双钮 pointerdown 压焦点转移，同 chip：取消钮
+    // 点击不得先被 textarea 失焦提交抢走（触屏按钮
+    // tap 不落焦、relatedTarget 为空的竞速同压）。
+    [cancelBtn, saveBtn].forEach((b) => b.addEventListener(
+      'pointerdown', (pe) => pe.preventDefault()));
+    cancelBtn.addEventListener('click', () => commit(false, 'button'));
+    saveBtn.addEventListener('click', () => commit(true, 'button'));
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
       if (ke.key === 'Enter' && (!ke.shiftKey || isCode) && !ke.isComposing) {
         ke.preventDefault();
-        commit(true);
+        commit(true, 'enter');
       } else if (ke.key === 'Escape') {
         ke.preventDefault();
-        commit(false);
+        commit(false, 'esc');
       }
     });
-    ta.addEventListener('blur', () => commit(true));
+    // 失焦离开浮层即提交（旧口径保留）；焦点在浮层
+    // 内（双钮/chip 键盘落焦）不提交。
+    ta.addEventListener('blur', (be) => {
+      if (be.relatedTarget && wrap.contains(be.relatedTarget)) return;
+      commit(true, 'blur');
+    });
     mnNote('inline atom edit open type=' + node.type);
   });
   window.__mnSetHtml = (bid, html, offset) => {

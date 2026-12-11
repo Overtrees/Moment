@@ -646,8 +646,10 @@ pub(super) fn handle_bridge_msg(
         }
         "atomEdit" => {
             // 行内原子子编辑提交（双击原子面浮层，桥
-            // apply.js）：只换原子子文本，type/id/
-            // calloutType 身份全保；空文本 = 删原子
+            // apply.js）：换原子子文本，callout 另可
+            // 换变体（与 iOS 子编辑同集五变体、白名单
+            // 外忽略保原变体），type/id 身份全保；
+            // 空文本 = 删原子
             // （显式删除语义，与占位整删同口径）。
             // 活 DOM 按 dom_set 回写涂装面、光标落
             // 原子后（删时落原位）。
@@ -687,6 +689,21 @@ pub(super) fn handle_bridge_msg(
                         };
                         if !text.is_empty() {
                             let mut a = k.clone();
+                            if k.node_type.as_deref() == Some("callout") {
+                                if let Some(v) = v
+                                    .get("calloutType")
+                                    .and_then(|x| x.as_str())
+                                    .filter(|v| {
+                                        matches!(
+                                            *v,
+                                            "note" | "tip" | "warning"
+                                                | "important" | "caution"
+                                        )
+                                    })
+                                {
+                                    a.callout_type = Some(v.to_string());
+                                }
+                            }
                             a.children = Some(vec![text_node(text)]);
                             caret += text.encode_utf16().count();
                             out.push(a);

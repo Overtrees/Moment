@@ -207,8 +207,26 @@ pub(in crate::editor) fn use_bridge_loop(
                     .map(|s| s.seed_key)
                     .unwrap_or("")
             };
+            // 原子子编辑浮层文案同批注入（体检线2）：
+            // 标题认型/变体/取消/保存语言键与 iOS
+            // atomEditPanel 同源（slash.*/callout.*/
+            // action.*），桥内不手写第二份文案。
+            let atom_labels = serde_json::json!({
+                "cancel": crate::i18n::t("action.cancel"),
+                "save": crate::i18n::t("action.save"),
+                "quote": crate::i18n::t("slash.quote"),
+                "callout": crate::i18n::t("slash.callout"),
+                "codeBlock": crate::i18n::t("slash.code_block"),
+                "variants": {
+                    "note": crate::i18n::t("callout.note"),
+                    "tip": crate::i18n::t("callout.tip"),
+                    "warning": crate::i18n::t("callout.warning"),
+                    "important": crate::i18n::t("callout.important"),
+                    "caution": crate::i18n::t("callout.caution"),
+                },
+            });
             let js = format!(
-                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {}; window.__mnInlineActs = {};\n{}",
+                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {}; window.__mnInlineActs = {}; window.__mnAtomLabels = {};\n{}",
                 serde_json::to_string(&crate::i18n::t(seed_key("bold")))
                     .unwrap_or_default(),
                 serde_json::to_string(&crate::i18n::t(seed_key("link")))
@@ -216,6 +234,7 @@ pub(in crate::editor) fn use_bridge_loop(
                 serde_json::to_string(&src_marks).unwrap_or_default(),
                 serde_json::to_string(super::super::session::INLINE_ACTS)
                     .unwrap_or_default(),
+                serde_json::to_string(&atom_labels).unwrap_or_default(),
                 EDITOR_JS,
             );
             let mut eval = document::eval(&js);

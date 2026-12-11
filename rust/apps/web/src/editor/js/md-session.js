@@ -191,6 +191,27 @@
       bubbles: true, inputType: 'insertText', data: text,
     }));
   }
+  // 留编辑态回车（table-row/next-item/围栏续行）的
+  // 焦点存续守卫（体检线2 A1）：插入派发 input 同步
+  // 模型后重渲在宽屏 spread+前置代码块时把焦点元
+  // 素摘除/移位，activeElement 落 BODY，focusout
+  // commit-leave 延后复核误判真离开而提前提交
+  // （1440 前置代码块确定性实证，移动视口不现）。
+  // 整替口径复用既有落点守卫 __mnFocusAtMount
+  // （M9/批七站立机制）：以回车后光标源码偏移武
+  // 装，目标被重挂载即对新节点重落焦点+光标，用户
+  // 按键/点按/组字/焦点转他块即撤防——不与用户抢
+  // 焦点，延后复核见焦点回本块自然取消提交。
+  function mdArmStayFocus(el, route) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !el.contains(sel.anchorNode)) return;
+    const off = mdTextUpto(el, sel.anchorNode, sel.anchorOffset).length;
+    if (typeof window.__mnFocusAtMount === 'function') {
+      window.__mnFocusAtMount(el.dataset.bid, off);
+      mdNote('md链 回车留编辑态（' + route + '）→ 武装落点守卫防重渲摘焦误提交 bid='
+        + el.dataset.bid + ' off=' + off);
+    }
+  }
   function mdEnterKey(el, shiftKey, via, ev) {
     if (mdEnterBusy) {
       ev.preventDefault();
@@ -249,6 +270,7 @@
         }
         mdEnterBusy = true;
         try { document.execCommand('insertLineBreak'); } finally { mdEnterBusy = false; }
+        mdArmStayFocus(el, 'newline');
         return true;
       }
       return false;
@@ -288,6 +310,7 @@
       } finally { mdEnterBusy = false; }
       mdNote('md链 表格回车行进 li=' + cl.li
         + ' cols=' + cols + ' bid=' + el.dataset.bid);
+      mdArmStayFocus(el, route);
       return true;
     }
     // next-item：Range 直插 <br> + 下一项目骨架（其后
@@ -304,6 +327,7 @@
     mdEnterBusy = true;
     try { mdInsertTextRange(el, '\n' + item.nextPrefix); }
     finally { mdEnterBusy = false; }
+    mdArmStayFocus(el, route);
     return true;
   }
 

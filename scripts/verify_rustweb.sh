@@ -202,7 +202,13 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4695000
+WASM_BUDGET=4706559
+# 2026-12-11 体检线2 Web 中三项分支构建实测
+# 4,703,559 B（基线审计 dist 4,693,388 B，+10,171，
+# 归因原子子编辑浮层桥 JS/CSS/语言键注入与变体
+# dispatch、表格回车落点守卫武装、kv chip 封顶
+# CSS 入链），预算实测+3,000，合流后按合流构建
+# 实测再续更。
 # 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
 # 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
 # 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
@@ -5744,9 +5750,11 @@ checks = [
      ("atom_face_class", "has_inline_atom", "mn-atom-callout-")),
     ("rust/apps/web/styles/editor.css",
      (".mn-atom-quote", ".mn-atom-callout-warning",
-      "var(--md-callout-warning-bg)", ".mn-atom-editor")),
+      "var(--md-callout-warning-bg)", ".mn-atom-editor",
+      ".mn-atom-editor-wrap", ".mn-atom-variants")),
     ("rust/apps/web/src/editor/js/apply.js",
-     ("decorateAtoms", "atomEdit", "mn-atom-editor")),
+     ("decorateAtoms", "atomEdit", "mn-atom-editor",
+      "mn-atom-editor-wrap", "__mnAtomLabels")),
     ("rust/apps/web/src/editor/js/selection.js",
      ("span.mn-atom",)),
     ("rust/apps/web/src/editor/export.rs",

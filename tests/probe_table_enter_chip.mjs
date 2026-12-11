@@ -111,6 +111,17 @@ t = await srcText();
 console.log('SRC:', JSON.stringify(t));
 chk.ok('原行第二格保留', !!t && /\| 甲 \|  \|/.test(t), JSON.stringify(t));
 chk.ok('新空行已加', !!t && (t.match(/\|  \|  \|/g) || []).length >= 1, JSON.stringify(t));
+// 焦点存续（体检线2 A1）：加行重渲不得摘焦落 BODY
+// 触发失焦提前提交——焦点/光标恒回本块源码态。
+const focusIn = await page.evaluate(() => {
+  const src = document.querySelector('.editor-body [data-btype="mdsrc"]');
+  const sel = window.getSelection();
+  return { ae: document.activeElement?.dataset?.bid || document.activeElement?.tagName,
+    srcBid: src?.dataset?.bid || null,
+    anchorIn: !!(src && sel && sel.anchorNode && src.contains(sel.anchorNode)) };
+});
+chk.ok('加行后焦点回本块不落 BODY', !!focusIn.srcBid
+  && (focusIn.ae === focusIn.srcBid || focusIn.anchorIn), JSON.stringify(focusIn));
 await page.keyboard.press('Enter'); // 空行提交渲染
 await page.waitForTimeout(600);
 const rendered = await page.evaluate(() => {
