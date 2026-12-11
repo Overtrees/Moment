@@ -610,7 +610,8 @@ extension ListView {
                     }
                 } else {
                     lines.append("light TIMEOUT")
-                    finish()
+                    if dark { switchDark() }
+                    else { finish() }
                 }
             }
         }
