@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（661 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（676 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（267 份）
+### fix_* — 修复线（277 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -221,8 +221,10 @@
 - `fix_imgtextcard_fill_corners.md` — 图文卡满宽 + 图区收口（fix_imgtextcard_fill_corners，2026-11-28）
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
+- `fix_ios_audit_mid4_20261211.md` — 编辑页体检修复线3（iOS 中四项，2026-12-11）
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
 - `fix_ios_edit_face_topgap_20261210.md` — 编辑面顶距两态同账（2026-12-10）
+- `fix_ios_first_line_enter_jitter_20261211.md` — 首行回车抖动/移位 + 偶发块式灰面（2026-12-11）
 - `fix_ios_formula_edit_box_20261210.md` — iOS 公式块类编辑框样式根治（2026-12-10）
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
@@ -281,6 +283,7 @@
 - `fix_pill_no_hash_20261205.md` — 胶囊去 #（原生面）：渲染态只显标签文字
 - `fix_plain_text_enter_sync_20261210.md` — 纯文本回车同步/落点会话/空段钳制/拾起内收修复（2026-12-10）
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
+- `fix_probe_expired7_20261211.md` — 探针过期/自坏 7 支改锁行为（体检修复线5，2026-12-11）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
 - `fix_recycle_empty_grid_20261210.md` — Moment iOS 回收页空态双列（2026-12-10）
@@ -293,11 +296,13 @@
 - `fix_run_decor_todo_hashtag_20261205.md` — 游程呈现层合并根治线报告（fix_run_decor_todo_hashtag_20261205）
 - `fix_run_present_residuals_20261205.md` — 122 根治线：121 装机四残件 + 桥验三红 代码层故障清单与根治
 - `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
+- `fix_savegen_cancel_guard_20261211.md` — Web 保存世代队列取消守卫修复（体检 A3，2026-12-11）
 - `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
 - `fix_scenario_row_lookup_20261204.md` — fix_scenario_row_lookup — 桥场景行查找折叠口径补齐（多选两景折叠盲区根治）
 - `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
 - `fix_search_capsule_align.md` — 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
 - `fix_search_capsule_glyph_size.md` — 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）
+- `fix_search_focus_occasional_20261211.md` — iOS 首页搜索偶发点击弹不出键盘（2026-12-11）
 - `fix_search_form_split_landscape_rail_20261211.md` — 搜索形态分流 + 手机横屏右侧竖栏（2026-12-11）
 - `fix_search_hits_stale.md` — 搜索命中集陈旧根治（P3）——设计与落码清单（停门稿）
 - `fix_search_tap_dead.md` — 首页搜索胶囊点按无反应根治：字段常驻（2026-11-27）
@@ -328,6 +333,7 @@
 - `fix_transition_refactor.md` — 新建→编辑页过渡卡顿：呈现机制重构（0.9.50 暂记，版本未 bump）
 - `fix_verify_lock_drift_20261206.md` — verify 锁漂移四项根治（fix_verify_lock_drift_20261206）
 - `fix_wave2_l1_reds_20261207.md` — 波次 2 部署后 L1 deploy 档 14 红逐红修复（2026-12-07）
+- `fix_web_audit_mid3_20261211.md` — 体检修复线2 Web 中三项（2026-12-11）
 - `fix_web_avatar_align_ios_20261211.md` — Web 首页/编辑页头像恐龙位置对齐 iOS（2026-12-11）
 - `fix_web_batch7_reds_20261205.md` — 批七新红修复线报告（2026-12-05）
 - `fix_web_bg_root_single_20261205.md` — Web 编辑页背景根单源根治（fix_web_bg_root_single_20261205）
@@ -337,14 +343,17 @@
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
+- `fix_web_edge_blur_style_20261211.md` — Web 卡片/按钮边缘发糊核实修复（2026-12-11）
 - `fix_web_editor_scroll_bg_seam_20261204.md` — Web 编辑页滚动背景分割根治（.detail 整页高去 dvh、收敛 100vh）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
 - `fix_web_export_todo_align_20261204.md` — Web 导出待办行对齐（fix_web_export_todo_align_20261204）
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
+- `fix_web_flush_window_20261211.md` — Web 落盘窗取最优（体检线7 · 裁定5，2026-12-11）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
 - `fix_web_import_render_20261203.md` — Web 导入后首渲停滞——定因与根治（2026-12-03）
 - `fix_web_landscape_rail_20261211.md` — Web 手机横屏右侧竖栏（2026-12-11）
+- `fix_web_language_card_gap_20261211.md` — Web 语言页卡片上下间距（2026-12-11）
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
 - `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
 - `fix_web_pickup_delete_20261209.md` — 任务33：Web 文本/MD 族拾起删除接入 + 拾起单因子等比（2026-12-09）
@@ -353,6 +362,7 @@
 - `fix_web_quote_enter_cursor_20261210.md` — Web 引用回车光标落点修复（2026-12-10）
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）
 - `fix_web_scroll_fling_jitter_20261211.md` — Web 滚动松手抖动根治（线 K，2026-12-11）
+- `fix_web_search_blank_dismiss_20261211.md` — Web 首页搜索点空白不收起（2026-12-11，线 N）
 - `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_search_restore_original_20261211.md` — Web 首页搜索恢复原有形态（2026-12-11）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
@@ -366,7 +376,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（66 份）
+### audit_* / audit2_* — 审计线（70 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -389,8 +399,12 @@
 - `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）
 - `audit_editor_deep.md` — 编辑页全面深挖审计（原生 iOS vs Web 规格）
 - `audit_editor_full.md` — 编辑页与菜单全面 1:1 审计报告（原版 vs Rust Web）
+- `audit_editor_inline_20261211.md` — 编辑页全面体检分面 4：同行混排 + 衔接流畅 + 代码层对账（双端，2026-12-11）
+- `audit_editor_ios_md_20261211.md` — 编辑页全面体检分面 2：iOS MD 块 26 项 + 同页混排（2026-12-11）
+- `audit_editor_ios_plain_20261211.md` — 分面 1 体检：iOS 普通文本 + 光标 + 焦点（2026-12-11）
 - `audit_editor_menu_uiux.md` — 审计线 A：编辑页与菜单 UIUX 全面差异排查（2026-11-26）
 - `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
+- `audit_editor_web_20261211.md` — Web 编辑页全矩阵体检（分面 3，2026-12-11）
 - `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
 - `audit_export_fidelity_20261203.md` — 排查报告：原生导出三格式（MD / HTML / PDF）与编辑页复刻一致性
 - `audit_export_md_fidelity_20261205.md` — 导出 MD 保真度全面排查（audit_export_md_fidelity_20261205）
@@ -705,9 +719,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（100 份）
+### 其他单件 / 小组（101 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 28、inline 10、merge 6、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 28、inline 10、merge 6、chore 3、eval 3、verify 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、attach 1、block 1、bootok 1、deepdive 1、design 1、doc 1、duo 1、editor 1、engineering-notes 1、export 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、proposals 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -749,6 +763,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
 - `doc_text_audit_20261207.md` — 文档文本审计（2026-12-07）
 - `duo_folded_verify_20261209.md` — iPhone Duo 折叠态适配验证（2026-12-09，任务22遗留销项）
+- `editor_full_audit_20261211.md` — 编辑页全面体检汇总（2026-12-11）
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
 - `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
