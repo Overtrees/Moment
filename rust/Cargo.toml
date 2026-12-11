@@ -23,3 +23,15 @@ strip = true
 inherits = "release"
 lto = false
 codegen-units = 16
+
+# 模拟器截图专用（2026-12-11 瓶颈根治）：sim 只做视觉/交互
+# 验证，swift 侧本就 -Onone；FFI 用 opt1+无调试信息代
+# ios profile 的 opt3 全优化，冷编显著更快、二进制更小
+# （install 慢因之一）。生产真机包仍 profile.ios 不变。
+[profile.sim]
+inherits = "dev"
+opt-level = 1
+debug = 0
+strip = true
+codegen-units = 16
+incremental = false

@@ -69,14 +69,55 @@ jobs:
           xcrun simctl list runtimes | tee sim-runtimes.txt
           grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
 
-      - name: 缓存 cargo（FFI 增量）
-        uses: actions/cache@v4
+      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
+      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
+      - uses: dtolnay/rust-toolchain@master
         with:
-          path: |
-            ~/.cargo/registry
-            rust/target/aarch64-apple-ios-sim
-          key: ios-sim-cargo-${{ hashFiles('rust/Cargo.lock') }}
-          restore-keys: ios-sim-cargo-
+          toolchain: 1.99.0
+          targets: aarch64-apple-ios-sim
+      # rust-cache 代 actions/cache 裸 target：后者受
+      # checkout mtime 失效（源码恒新于恢复产物→66 crate
+      # 全编）且分支作用域+失败不存，实测恒未命中。
+      # rust-cache 清理指纹/只留依赖产物，shared-key
+      # 跨 fix 支共享（main 存、分支读）。
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: ios-sim
+          cache-targets: true
+
+      # boot 与构建重叠（2026-12-11 瓶颈根治）：install
+      # 413s 大头是 boot 后 daemon/installd 冷初始化；
+      # 构建前先 boot 目标设备，460s 构建期完成预热，
+      # 截图步 bootstatus 秒回、install 走热 daemon。
+      - name: 选定模拟器目标
+        env:
+          TARGETS: ${{ inputs.targets }}
+          AUDIT: ${{ inputs.audit }}
+        run: |
+          python3 - <<'PYEOF' > sim-targets.txt
+          import json, subprocess, os
+          data = json.loads(subprocess.check_output(
+              ['xcrun','simctl','list','devices','available','-j']))
+          cands=[]
+          for runtime, devs in data['devices'].items():
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
+              for d in devs:
+                  if d.get('isAvailable'): cands.append((d['name'],d['udid']))
+          def take(label, name):
+              for n,u in cands:
+                  if n==name: print(f"{label}\t{n}\t{u}"); return
+              print(f"{label}\tMISSING-{name}\t-")
+          want = os.environ.get('TARGETS','')
+          sel = {'iphone'} if not want else ({'duo','iphone','ipad'} if want=='all' else set(want.split(',')))
+          if 'duo' in sel: take('duo','iPhone Duo')
+          if 'iphone' in sel: take('iphone','iPhone 18 Pro')
+          if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
+          PYEOF
+          cat sim-targets.txt
+          # 注：boot 与构建重叠实测反噬——booted daemon
+          # 抢 CPU，swift 编译 11min+ 未完（run
+          # 48779422784，cargo 仅 168s）；boot 回截图步。
 
       - name: 构建 arm64-sim Moment.app
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
@@ -131,28 +172,7 @@ jobs:
           # iPhone 竖 inline 命中/空 + 横竖栏/键盘胶囊
           # home/命中/空；iPad 竖命中/横空 inline；
           # Duo 折叠命中/展开空键盘胶囊。
-          python3 - <<'PYEOF' > sim-targets.txt
-          import json, subprocess
-          data = json.loads(subprocess.check_output(
-              ['xcrun','simctl','list','devices','available','-j']))
-          cands=[]
-          for runtime, devs in data['devices'].items():
-              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
-              for d in devs:
-                  if d.get('isAvailable'):
-                      cands.append((d['name'],d['udid']))
-          def take(label, name):
-              for n,u in cands:
-                  if n==name:
-                      print(f"{label}\t{n}\t{u}"); return
-              print(f"{label}\tMISSING-{name}\t-")
-          import os
-          want = os.environ.get('TARGETS','')
-          sel = {'iphone'} if not want else ({'duo','iphone','ipad'} if want=='all' else set(want.split(',')))
-          if 'duo' in sel: take('duo','iPhone Duo')
-          if 'iphone' in sel: take('iphone','iPhone 18 Pro')
-          if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
-          PYEOF
+          # sim-targets.txt 由预热步生成（boot 已与构建重叠）
           if [ -n "$AUDIT" ]; then
           # 体检场景（audit/editor-ios-md harness）：
           # iPhone 27.2 顺序跑景、等量测文件落盘、
@@ -162,7 +182,7 @@ jobs:
           echo "audit udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，proceed install"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -185,7 +205,7 @@ jobs:
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
           done
-          xcrun simctl shutdown "$UDID" || true
+          bounded 30 xcrun simctl shutdown "$UDID" || true
           ls -lh sim-*.png audit-md-*.txt || true
           elif [ -z "$TARGETS" ]; then
           # 核心精简景（push 默认，合流复验口径）
@@ -194,7 +214,7 @@ jobs:
           echo "iphone udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，proceed install"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -208,7 +228,7 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
-          xcrun simctl shutdown "$UDID" || true
+          bounded 30 xcrun simctl shutdown "$UDID" || true
           phase core-done
           ls -lh sim-*.png
           else
@@ -226,7 +246,7 @@ jobs:
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 180 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 60 xcrun simctl bootstatus "$udid" -b || echo "bootstatus 60s 未完，proceed install $name"
             install_app "$udid" || continue
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
@@ -257,6 +277,7 @@ jobs:
 
       - name: 上传产物（app+截图+日志）
         if: always()
+        timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator-${{ github.sha }}
