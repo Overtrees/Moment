@@ -23,15 +23,28 @@ self.addEventListener('install', (e) => {
   );
 });
 
+// 更新提示「点击更新」先发此消息令 waiting 代激活、
+// 页面等 controllerchange 后再 reload（fix_web_e2e_sw_
+// update_layout）：install 期 skipWaiting 在有受控
+// Dedicated Worker（存储 Worker）等客户端时可能停在
+// waiting，此时直接 reload 的导航会与激活交接互等
+// （云浏览器实测约 2 分钟无响应、关标签才恢复；
+// 本机探针复现导航 30s+ 不完成）。消息激活是标准
+// 接管链，激活完成 claim 后 controllerchange 必达。
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((ks) => Promise.all(
-        ks.filter((k) => k.indexOf('moment-') === 0 && k !== CACHE)
-          .map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
+  // claim 不串行等旧缓存删除：删代与接管并行，导航
+  // 不被大缓存删除拖住（同上互等面）。
+  e.waitUntil(Promise.all([
+    caches.keys().then((ks) => Promise.all(
+      ks.filter((k) => k.indexOf('moment-') === 0 && k !== CACHE)
+        .map((k) => caches.delete(k))
+    )),
+    self.clients.claim(),
+  ]));
 });
 
 // 导航/枢轴网络优先的等待上限（fix_web_boot_perf）：
