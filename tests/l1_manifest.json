@@ -150,7 +150,8 @@
    "probe_safearea",
    "probe_scroll_perf",
    "probe_splash_anim_webkit",
-   "probe_splash_swupdate"
+   "probe_splash_swupdate",
+   "probe_editor_web_matrix"
   ]
  },
  "retired_20261207": [
@@ -1589,6 +1590,16 @@
    "file": "tests/probe_tz_list_detail.mjs",
    "level": "L2",
    "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_editor_web_matrix",
+   "file": "tests/probe_editor_web_matrix.mjs",
+   "level": "L2",
+   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
