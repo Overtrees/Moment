@@ -311,6 +311,13 @@
   --subpage-col-wide: 100vw;
   --chrome-fab: calc(46px * var(--chrome-scale));
   --chrome-avatar: calc(72px * var(--chrome-scale));
+  /* 首页头像圆径单源：竖屏同编辑页 72×scale，手机
+     横屏竖栏在 base.css 横屏媒体内改 56px。圆与
+     恐龙构图（dino_avatar_markup）同消费此变量派生，
+     禁止再以 CSS 覆写圆径/svg 尺寸——内联 calc 按
+     72 派生压过样式表，横屏 56 圆内恐龙放大裁切
+     （用户 2026-12-11 真机指图）。 */
+  --home-avatar: calc(72px * var(--chrome-scale));
   --chrome-capsule-h: calc(66px * var(--chrome-scale));
   --page-padding-x: 20px;
   /* 媒体卡几何单一令牌（用户 2026-11-28 改判）：画廊瓦间缝唯一出处
