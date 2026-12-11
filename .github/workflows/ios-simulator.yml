@@ -15,6 +15,10 @@ on:
         description: '模拟器设备名子串（空=首个可用 iPhone）'
         required: false
         default: ''
+      targets:
+        description: '形态矩阵子集 csv（duo,iphone,ipad；all=全矩阵）'
+        required: false
+        default: 'duo,iphone'
   push:
     branches: [main, 'feat/**', 'fix/**']
     paths:
@@ -72,7 +76,9 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 38
+        timeout-minutes: 25
+        env:
+          TARGETS: ${{ inputs.targets || 'duo,iphone' }}
         run: |
           set -uo pipefail
           bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
@@ -97,9 +103,12 @@ jobs:
                   if n==name:
                       print(f"{label}\t{n}\t{u}"); return
               print(f"{label}\tMISSING-{name}\t-")
-          take('duo','iPhone Duo')
-          take('iphone','iPhone 18 Pro')
-          take('ipad','iPad Pro 13-inch (M5)')
+          import os
+          want = os.environ.get('TARGETS','duo,iphone')
+          sel = {'duo','iphone','ipad'} if want=='all' else set(want.split(','))
+          if 'duo' in sel: take('duo','iPhone Duo')
+          if 'iphone' in sel: take('iphone','iPhone 18 Pro')
+          if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
           PYEOF
           cat sim-targets.txt
           brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed"
