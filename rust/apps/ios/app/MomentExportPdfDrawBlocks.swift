@@ -58,7 +58,7 @@ extension PdfDrawFlow {
                             theme.textMain])
                 : Marks.attributed(
                     runs: cutHighlight(b.runs),
-                    base: base)
+                    base: base, dark: theme.dark)
             let attr = Marks.withRhythm(raw, block: b)
             if attr.length > 0 {
                 flowText(attr, x: colX, width: colW)
@@ -75,7 +75,7 @@ extension PdfDrawFlow {
         let attr = Marks.withRhythm(
             Marks.attributed(
                 runs: cutHighlight(b.runs),
-                base: base),
+                base: base, dark: theme.dark),
             block: b)
         flowText(attr, x: colX, width: colW)
         advance(base.pointSize * 0.3) // 标题底距 .3em 同档
@@ -122,7 +122,7 @@ extension PdfDrawFlow {
         guard plain.contains("$") else {
             return Marks.attributed(
                 runs: cutHighlight(b.runs),
-                base: base)
+                base: base, dark: theme.dark)
         }
         let out = NSMutableAttributedString()
         for seg in ExportMathSplit.split(plain) {
@@ -184,7 +184,7 @@ extension PdfDrawFlow {
                     .foregroundColor: theme.textMain])
             : Marks.attributed(
                 runs: cutHighlight(b.runs),
-                base: base,
+                base: base, dark: theme.dark,
                 baseColor: theme.textMain)
         let attr = Marks.withRhythm(raw, block: b)
         let k = scaleK
@@ -240,7 +240,7 @@ extension PdfDrawFlow {
         if !b.runs.isEmpty {
             raw = Marks.attributed(
                 runs: cutHighlight(b.runs),
-                base: base)
+                base: base, dark: theme.dark)
         } else {
             raw = NSAttributedString(
                 string: b.expandedText,
@@ -337,7 +337,7 @@ extension PdfDrawFlow {
         let bodyAttr = Marks.withRhythm(
             Marks.attributed(
                 runs: cutHighlight(b.runs),
-                base: base),
+                base: base, dark: theme.dark),
             block: b)
         let titleH = b.calloutTitle.isEmpty ? 0
             : measureText(titleAttr, width: innerW)

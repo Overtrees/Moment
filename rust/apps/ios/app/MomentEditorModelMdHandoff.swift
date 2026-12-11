@@ -30,11 +30,17 @@ extension EditorModel {
                 mdBlocks(for: block), into: &maths)
             let size = Marks.dynFont(size: 16)
                 .pointSize
+            // 明暗认 key window trait（呈现面真
+            // 值），不认 ambient current。
+            let dark = UIApplication.shared.windows
+                .first(where: { $0.isKeyWindow })?
+                .traitCollection.userInterfaceStyle
+                == .dark
             for m in maths {
                 _ = MathImageStore.shared.entry(
                     tex: m.tex,
                     fontSize: m.display ? 16 : size,
-                    display: m.display)
+                    display: m.display, dark: dark)
             }
             if !maths.isEmpty {
                 DiagLog.shared.log(.trace,
@@ -126,12 +132,16 @@ extension EditorModel {
                                 into: &maths)
         if maths.isEmpty { return "-" }
         let size = Marks.dynFont(size: 16).pointSize
+        let dark = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow })?
+            .traitCollection.userInterfaceStyle
+            == .dark
         return maths.map { m in
             let st: String
             if m.display {
                 switch MathImageStore.shared.peek(
                     tex: m.tex, fontSize: 16,
-                    display: true) {
+                    display: true, dark: dark) {
                 case .ready: st = "ready"
                 case .failed: st = "failed"
                 case .pending: st = "pending"
@@ -139,7 +149,8 @@ extension EditorModel {
                 }
             } else {
                 switch MathImageStore.shared.peek(
-                    tex: m.tex, fontSize: size) {
+                    tex: m.tex, fontSize: size,
+                    dark: dark) {
                 case .ready: st = "ready"
                 case .failed: st = "failed"
                 case .pending: st = "pending"

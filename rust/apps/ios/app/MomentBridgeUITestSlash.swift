@@ -77,7 +77,12 @@ enum UITestScenarioMathProbe {
             let size: CGFloat = 17
             let store = MathImageStore.shared
             let before = windowCensus()
-            _ = store.entry(tex: tex, fontSize: size)
+            let dark = UIApplication.shared.windows
+                .first(where: { $0.isKeyWindow })?
+                .traitCollection.userInterfaceStyle
+                == .dark
+            _ = store.entry(tex: tex, fontSize: size,
+                            dark: dark)
             var waited = 0.0
             func finish(
                 _ ready: (UIImage, CGFloat)?) {
@@ -145,7 +150,8 @@ enum UITestScenarioMathProbe {
             }
             func poll() {
                 switch store.peek(tex: tex,
-                                  fontSize: size) {
+                                  fontSize: size,
+                                  dark: dark) {
                 case .ready(let img, let descent):
                     finish((img, descent))
                 case .failed:

@@ -469,6 +469,7 @@ extension BlockTextView {
                                     .length),
                             block: parent.block,
                             baseColor: baseColor,
+                            dark: tv.traitCollection.userInterfaceStyle == .dark,
                             paragraphStyle: Marks
                                 .rhythmStyle(
                                     for: parent.block))
@@ -493,7 +494,8 @@ extension BlockTextView {
                         block: parent.block,
                         baseColor: BlockTextView
                             .baseColorUI(
-                                for: parent.block))
+                                for: parent.block),
+                        dark: tv.traitCollection.userInterfaceStyle == .dark)
             }
             // 选区条分流源回写（MD 菜单入口②③）：
             // 选区所在块 + 非零选区位单点回写

@@ -663,7 +663,7 @@ extension PdfDrawFlow {
             let a = Marks.withRhythm(
                 Marks.attributed(
                     runs: cutHighlight(item.runs),
-                    base: base),
+                    base: base, dark: theme.dark),
                 block: item)
             let h = max(measureText(a, width: textW),
                         base.lineHeight)

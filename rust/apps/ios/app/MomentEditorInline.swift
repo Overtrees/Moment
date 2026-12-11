@@ -71,7 +71,8 @@ enum InlineDerive {
     /// 距账与缩进账）；返回 (派生串, 标签段数)。
     static func build(
         block: BlockState,
-        paragraphStyle: NSParagraphStyle?
+        paragraphStyle: NSParagraphStyle?,
+        dark: Bool
     ) -> (attr: NSAttributedString, tags: Int) {
         let base = RunStyle.editFont(block)
         let baseColor = BlockTextView.baseColorUI(
@@ -79,7 +80,7 @@ enum InlineDerive {
         let m = NSMutableAttributedString(
             attributedString: Marks.attributed(
                 runs: block.runs, base: base,
-                baseColor: baseColor))
+                dark: dark, baseColor: baseColor))
         // 字面派生（高亮）：与 withRhythm 建串遍同
         // 位同遍——== 字面在派生遍内涂底。
         Marks.applyHighlightTint(m)
@@ -494,11 +495,11 @@ enum InlineDerive {
     /// 逐项等价——attributed + 节奏 + 字距 + 高
     /// 亮 + 标签 + 完成态）。
     static func buildBlock(
-        _ block: BlockState
+        _ block: BlockState, dark: Bool
     ) -> (attr: NSAttributedString, tags: Int) {
         build(block: block,
               paragraphStyle: Marks.rhythmStyle(
-                for: block))
+                for: block), dark: dark)
     }
 
     /// 待办完成态（Web 口径）：文字删除线 + 变

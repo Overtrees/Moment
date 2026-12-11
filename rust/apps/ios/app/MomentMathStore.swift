@@ -69,16 +69,22 @@ final class MathImageStore: ObservableObject {
             + "|\(display ? 1 : 0)|\(tex)"
     }
 
-    func entry(tex: String, fontSize: CGFloat)
-        -> Entry {
+    // 明暗显式入参（fix_ios_formula_dark_glyph）：
+    // 旧形态读 UITraitCollection.current——SwiftUI
+    // body 求值不在视图 trait 上下文内，窗口
+    // override/系统切换后 ambient 值不随呈现面
+    // 更新，键恒落旧明暗、命中旧图（深色面黑字
+    // 形量测证伪）。呈现面以自身 colorScheme/
+    // traitCollection 为真值显式传入，store 不
+    // 再猜外观。
+    func entry(tex: String, fontSize: CGFloat,
+               dark: Bool) -> Entry {
         entry(tex: tex, fontSize: fontSize,
-              display: false)
+              display: false, dark: dark)
     }
 
     func entry(tex: String, fontSize: CGFloat,
-               display: Bool) -> Entry {
-        let dark = UITraitCollection.current
-            .userInterfaceStyle == .dark
+               display: Bool, dark: Bool) -> Entry {
         let norm = MathTexNormalize.normalize(tex)
         let key = Self.cacheKey(
             tex: norm, fontSize: fontSize,
@@ -94,7 +100,8 @@ final class MathImageStore: ObservableObject {
             // 队分支唯一），与 ready/failed 行
             // 成链判读。
             DiagLog.shared.log(.trace,
-                "MATH inline queued '\(norm)'")
+                "MATH inline queued '\(norm)' "
+                + "dark=\(dark ? 1 : 0)")
             pump()
         }
         return .pending
@@ -128,16 +135,14 @@ final class MathImageStore: ObservableObject {
     /// 无副作用判读：只读缓存/在飞态，绝不入
     /// 队——行面 math 状态与场景据此读态而不
     /// 改态。未请求过回 nil。
-    func peek(tex: String, fontSize: CGFloat)
-        -> Entry? {
+    func peek(tex: String, fontSize: CGFloat,
+              dark: Bool) -> Entry? {
         peek(tex: tex, fontSize: fontSize,
-             display: false)
+             display: false, dark: dark)
     }
 
     func peek(tex: String, fontSize: CGFloat,
-              display: Bool) -> Entry? {
-        let dark = UITraitCollection.current
-            .userInterfaceStyle == .dark
+              display: Bool, dark: Bool) -> Entry? {
         let norm = MathTexNormalize.normalize(tex)
         let key = Self.cacheKey(
             tex: norm, fontSize: fontSize,

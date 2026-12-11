@@ -386,6 +386,7 @@ enum Marks {
 
     static func attributed(runs: [[String: Any]],
                            base: UIFont,
+                           dark: Bool,
                            baseColor: UIColor = T.textMainUI)
         -> NSAttributedString {
         let out = NSMutableAttributedString()
@@ -504,7 +505,8 @@ enum Marks {
                 attrs[atomKey] = json
                 if BlockState.isInlineAtom(atom) {
                     atomFace = InlineAtomFace.render(
-                        node: atom, baseFont: base)
+                        node: atom, baseFont: base,
+                        dark: dark)
                 } else {
                     attrs[.backgroundColor]
                         = T.fillHoverUI
@@ -526,7 +528,8 @@ enum Marks {
                 attrs[mathTapIndexKey] = mathOrdinal
                 mathOrdinal += 1
                 switch MathImageStore.shared.entry(
-                    tex: tex, fontSize: base.pointSize) {
+                    tex: tex, fontSize: base.pointSize,
+                    dark: dark) {
                 case .ready(let img, let descent):
                     attrs[.backgroundColor]
                         = T.mdFaceMathBgUI
@@ -689,6 +692,7 @@ enum Marks {
         selection: NSRange, segment: NSRange,
         block: BlockState,
         baseColor: UIColor,
+        dark: Bool,
         paragraphStyle: NSParagraphStyle? = nil
     ) -> [NSAttributedString.Key: Any] {
         let base = baseFont(for: block)
@@ -737,6 +741,7 @@ enum Marks {
                     + "sel=\(selection.length > 0 ? 1 : 0)")
         }
         let built = attributed(runs: [run], base: base,
+                               dark: dark,
                                baseColor: baseColor)
         guard built.length > 0 else { return plain }
         var out = built.attributes(

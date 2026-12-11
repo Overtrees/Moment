@@ -555,6 +555,11 @@ enum UITestScenarioMathRender {
                 let before = Marks.withRhythm(
                     Marks.attributed(
                         runs: block.runs, base: base,
+                        dark: UIApplication.shared.windows
+                            .first(where: {
+                                $0.isKeyWindow })?
+                            .traitCollection
+                            .userInterfaceStyle == .dark,
                         baseColor: BlockTextView
                             .baseColorUI(for: block)),
                     block: block)

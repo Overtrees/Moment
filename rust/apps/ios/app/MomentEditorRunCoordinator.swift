@@ -178,6 +178,7 @@ final class RunCoordinator: NSObject,
                     segment: seg.range, block: block,
                     baseColor: BlockTextView
                         .baseColorUI(for: block),
+                    dark: tv.traitCollection.userInterfaceStyle == .dark,
                     paragraphStyle: style)
         } else {
             tv.typingAttributes = Marks
@@ -487,7 +488,8 @@ final class RunCoordinator: NSObject,
     private func enterDispatch(
         tv: UITextView, block: BlockState,
         caretChar: Int, text: String) -> Bool {
-        let built = InlineDerive.buildBlock(block).attr
+        let built = InlineDerive.buildBlock(
+            block, dark: tv.traitCollection.userInterfaceStyle == .dark).attr
         let off = EditorModel.utf16Offset(
             text: block.text,
             charOffset: max(0, min(caretChar,
