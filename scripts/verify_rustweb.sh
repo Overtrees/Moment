@@ -5326,16 +5326,21 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 # --- 88) C2 保存世代接线锁（refactor_c2，2026-12-07；
-# attachq 2026-12-08 扩六写面） ---
+# attachq 2026-12-08 扩六写面；A3 2026-12-11 扩取消守卫） ---
 # 世代语义单源 core::save_gen（转移测试锁行为），Web 门面六
 # 写面必须全经 seq_acquire 排队（memo/manifest 普通键、
 # full/import 屏障、附件 put/delete 保序笔），保存失败必须
 # 投失败 toast 用户面（put 归调用方 attach.*_save_failed 文
 # 案锁、delete 归门面 save_write）。任一写面绕队列直写即旧
 # 竞速回潮（旧笔覆盖新笔/导入后旧会话复活/附件导入后复
-# 活或误删）。行为证据：cargo save_gen 12 测 +
+# 活或误删）。取消面（A3）：六写面票据须由 SeqGuard 持
+# 有、正常落地 guard.finish() 恰六处、Drop 取消推进 +
+# Diag cancel-advance 在位，登记凭据 RegistrationGuard
+# 同守——任一写面回裸票据/裸 seq_finish 即取消堵死回潮
+# （卸载取消整会话静默不落盘）。行为证据：cargo
+# save_gen 17 测（堵死负对照 + cancel 四测）+
 # probe_bridge_kill K3 合并/K5 回读 + probe_attach_queue。
-echo "§88 C2 保存世代接线锁（六写面经队列+失败用户面）"
+echo "§88 C2 保存世代接线锁（六写面经队列+取消守卫+失败用户面）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
@@ -5353,7 +5358,10 @@ for needle in ('seq_acquire(&key, SeqKind::Normal)',
                'report_save_failure("memo_delta"',
                'report_save_failure("attach_delete"',
                'failtoast.save_write',
-               'savegen coalesce', 'savegen invalidate'):
+               'savegen coalesce', 'savegen invalidate',
+               'savegen cancel-advance', 'impl Drop for SeqGuard',
+               'impl Drop for RegistrationGuard',
+               'session registration released (cancelled)'):
     if needle not in persist:
         bad(f"persist 缺 {needle}")
 core = (web / "../../crates/core/src/save_gen.rs")
@@ -5365,11 +5373,20 @@ else:
                    "barrier_invalidates_queued_old_epoch",
                    "different_keys_fifo_no_overtake",
                    "ordered_survives_barrier_and_lands_before_it",
-                   "ordered_same_key_never_coalesces"):
+                   "ordered_same_key_never_coalesces",
+                   "cancelled_write_future_without_cancel_advance_stalls_queue",
+                   "cancel_running_advances_next_and_session_recovers",
+                   "cancel_queued_removes_without_disturbing_fifo",
+                   "cancel_absent_is_noop_negative_control",
+                   "cancel_queued_barrier_and_ordered_keep_semantics"):
         if needle not in text:
             bad(f"save_gen 转移测试缺 {needle}")
+if persist.count("    guard.finish();") != 6:
+    bad(f"guard.finish(); 应恰六写面，实测 {persist.count('    guard.finish();')}")
+if "seq_finish(&ticket)" in persist:
+    bad("裸 seq_finish(&ticket) 回潮（取消堵死面）")
 if not fail:
-    print("✓ §88 六写面经世代队列、失败投失败 toast、core 转移测试在位")
+    print("✓ §88 六写面经世代队列+取消守卫、失败投失败 toast、core 转移测试在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

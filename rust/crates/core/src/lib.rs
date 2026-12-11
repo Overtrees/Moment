@@ -66,7 +66,7 @@ pub use md::{
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
 };
-pub use save_gen::{SaveGenMachine, SaveTicket, SubmitDecision, SubmitOutcome};
+pub use save_gen::{CancelOutcome, SaveGenMachine, SaveTicket, SubmitDecision, SubmitOutcome};
 pub use search::{
     normalize_search_query, search_haystack, search_matches, SearchHaystack,
 };

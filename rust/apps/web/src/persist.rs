@@ -678,6 +678,15 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
 // 等待方以 Promise 挂起，推进/作废由状态机裁决唤醒；
 // 作废笔按 Ok 收口（已被更新笔/屏障覆盖，非失败）；
 // 保序笔永不作废，等待即真实落地。
+// 取消守卫（A3，2026-12-11）：票据自提交起由 SeqGuard
+// 持有跨全部 await（排队等待 + 落盘写），写面 future
+// 被组件卸载取消（Dioxus spawn 随卸载 drop，editor.rs
+// 出场注已实证此形态）时守卫 Drop 以 core cancel 推进
+// /摘除本笔并记 Diag cancel-advance 断点——旧形态六
+// 写面只靠正常路径 seq_finish 推进，取消即运行位永久
+// 占用、后续保存整会话静默不落盘且 Diag 无断点。正常
+// 落地经 guard.finish() 解除武装后推进，不记取消行；
+// 已作废笔守卫 Drop 为 Absent 无-op，不误推队列。
 #[cfg(not(feature = "sqlite-backend"))]
 use std::collections::HashMap;
 
@@ -694,8 +703,33 @@ thread_local! {
 }
 
 enum Turn {
-    Run(moment_core::SaveTicket),
+    Run(SeqGuard),
     Superseded,
+}
+
+/// 票据取消守卫：持票跨排队/落盘全部 await，正常落
+/// 地 finish() 解除武装并推进队列；future 被卸载取消
+/// 时 Drop 以 cancel 推进/摘除本笔（见适配层头注）。
+struct SeqGuard {
+    ticket: moment_core::SaveTicket,
+    armed: bool,
+}
+
+impl SeqGuard {
+    /// 正常落地收口：解除武装后推进队首（不记取消
+    /// 行）；本守卫随即 Drop 为无-op。
+    fn finish(mut self) {
+        self.armed = false;
+        seq_finish(&self.ticket);
+    }
+}
+
+impl Drop for SeqGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            seq_cancel(&self.ticket);
+        }
+    }
 }
 
 /// 队列笔类（core::save_gen 三提交面单点映射）。
@@ -765,17 +799,26 @@ async fn seq_acquire(key: &str, kind: SeqKind) -> Turn {
         let run_now = matches!(outcome.decision, moment_core::SubmitDecision::Run);
         (outcome.ticket, run_now)
     });
+    // 守卫自提交起武装：排队等待 await 点被取消时
+    // Drop 摘除本笔，落盘 await 点被取消时 Drop 推进
+    // 队首，两取消面同守卫收口。
+    let guard = SeqGuard {
+        ticket,
+        armed: true,
+    };
     if run_now {
-        return Turn::Run(ticket);
+        return Turn::Run(guard);
     }
-    let id = ticket.id;
+    let id = guard.ticket.id;
     let promise = js_sys::Promise::new(&mut |resolve, _reject| {
         SEQ.with(|s| {
             s.borrow_mut().waiters.insert(id, resolve);
         });
     });
     match wasm_bindgen_futures::JsFuture::from(promise).await {
-        Ok(v) if v.as_bool() == Some(true) => Turn::Run(ticket),
+        Ok(v) if v.as_bool() == Some(true) => Turn::Run(guard),
+        // 已被合并/屏障作废：守卫在此 Drop，cancel 为
+        // Absent 无-op（作废裁决已记行，不重复记取消）。
         _ => Turn::Superseded,
     }
 }
@@ -785,6 +828,59 @@ fn seq_finish(ticket: &moment_core::SaveTicket) {
         let mut state = s.borrow_mut();
         if let Some(next) = state.machine.complete(ticket.id) {
             seq_wake(&mut state, next.id, true);
+        }
+    });
+}
+
+/// 取消推进（SeqGuard Drop 单点）：运行笔取消推进队
+/// 首并唤醒、排队笔取消摘除并清等待方，Diag 常开记
+/// cancel-advance 决策行（堵死断点可读：key/gen/state/
+/// next_gen）；Absent（已作废/已完成）静默无-op。
+/// try_borrow 防 Drop 重入 panic（panic=abort 下守卫
+/// Drop 本不执行，本守卫只覆盖 future 取消面）；借用
+/// 冲突理论不可达（唤醒只 resolve Promise、回调走微
+/// 任务不重入），真发生时记 warn 断点不静默堵死。
+fn seq_cancel(ticket: &moment_core::SaveTicket) {
+    SEQ.with(|s| {
+        let Ok(mut state) = s.try_borrow_mut() else {
+            crate::diag::log_warn(
+                "SAVE",
+                &format!(
+                    "savegen cancel-advance borrow-conflict key={} gen={}",
+                    ticket.key, ticket.gen
+                ),
+            );
+            return;
+        };
+        match state.machine.cancel(ticket.id) {
+            moment_core::CancelOutcome::Advanced(next) => {
+                crate::diag::log(
+                    "SAVE",
+                    &format!(
+                        "savegen cancel-advance key={} gen={} epoch={} state=running next_gen={}",
+                        ticket.key,
+                        ticket.gen,
+                        ticket.epoch,
+                        next.as_ref()
+                            .map(|t| t.gen.to_string())
+                            .unwrap_or_else(|| "-".to_string())
+                    ),
+                );
+                if let Some(next) = next {
+                    seq_wake(&mut state, next.id, true);
+                }
+            }
+            moment_core::CancelOutcome::RemovedQueued => {
+                state.waiters.remove(&ticket.id);
+                crate::diag::log(
+                    "SAVE",
+                    &format!(
+                        "savegen cancel-advance key={} gen={} epoch={} state=queued",
+                        ticket.key, ticket.gen, ticket.epoch
+                    ),
+                );
+            }
+            moment_core::CancelOutcome::Absent => {}
         }
     });
 }
@@ -830,7 +926,7 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
         .map(|m| m.id.to_string())
         .or_else(|| delta.delete.clone())
         .unwrap_or_else(|| "envelope".to_string());
-    let Turn::Run(ticket) = seq_acquire(&key, SeqKind::Normal).await else {
+    let Turn::Run(guard) = seq_acquire(&key, SeqKind::Normal).await else {
         return Ok(());
     };
     let result = match route_backend() {
@@ -852,7 +948,7 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
         .await
         .map(|_| ()),
     };
-    seq_finish(&ticket);
+    guard.finish();
     if let Err(e) = &result {
         report_save_failure("memo_delta", e);
     }
@@ -871,7 +967,7 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
     }
     // C2 屏障：全量写回作废排队旧笔（其内容已被全量
     // 快照覆盖），运行笔后落地。
-    let Turn::Run(ticket) = seq_acquire("full", SeqKind::Barrier).await else {
+    let Turn::Run(guard) = seq_acquire("full", SeqKind::Barrier).await else {
         return Ok(());
     };
     let result = match route_backend() {
@@ -881,7 +977,7 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_backup_full(backup).await.map(|_| ()),
     };
-    seq_finish(&ticket);
+    guard.finish();
     if let Err(e) = &result {
         report_save_failure("backup_full", e);
     }
@@ -1022,8 +1118,9 @@ thread_local! {
 /// 在途登记单点（put_attachment_blob / save_all / save_manifest
 /// 提交时调用）：返回凭据，C2 作废时凭据全释放（见
 /// release_session_registration），落地时凭据收口（见
-/// settle_session_registration）；put 保序笔永不作废、
-/// 凭据丢弃会话内保留。
+/// settle_session_registration），save_all/save_manifest
+/// 凭据由 RegistrationGuard 持有、取消时 Drop 收口；
+/// put 保序笔永不作废、凭据丢弃会话内保留。
 fn note_session_registration(
     ids: &[String],
     manifest_touch: bool,
@@ -1057,6 +1154,54 @@ fn settle_session_registration(reg: SessionRegistration, what: &str) {
             "session registration released (landed) what={what} manifest_touch={touch}"
         ),
     );
+}
+
+/// 取消笔登记收口 + Diag 决策行：写面 future 被卸载
+/// 取消时本笔可能已部分落地（与作废笔确定未落地不
+/// 同），按落地口径只释放清单在途计数——不回滚在途
+/// id 与已回收集摘除（保守顺延回收至下次冷启），但
+/// manifest_touches 不得残留整会话误顺延对账（A3 登
+/// 记面同洞）。
+fn cancel_session_registration(reg: SessionRegistration, what: &str) {
+    let touch = reg.manifest_touch;
+    SESSION_REGISTRY.with(|s| s.borrow_mut().release_landed(reg));
+    crate::diag::log(
+        "SAVE",
+        &format!(
+            "session registration released (cancelled) what={what} manifest_touch={touch}"
+        ),
+    );
+}
+
+/// 登记凭据守卫（save_all / save_manifest）：持凭据跨
+/// 排队/落盘 await，作废/落地显式收口解除武装；future
+/// 被卸载取消时 Drop 按取消口径收口（见上），与
+/// SeqGuard 同批解堵、不留登记残账。
+struct RegistrationGuard {
+    reg: Option<SessionRegistration>,
+    what: &'static str,
+}
+
+impl RegistrationGuard {
+    fn superseded(mut self) {
+        if let Some(reg) = self.reg.take() {
+            release_session_registration(reg, self.what);
+        }
+    }
+
+    fn landed(mut self) {
+        if let Some(reg) = self.reg.take() {
+            settle_session_registration(reg, self.what);
+        }
+    }
+}
+
+impl Drop for RegistrationGuard {
+    fn drop(&mut self) {
+        if let Some(reg) = self.reg.take() {
+            cancel_session_registration(reg, self.what);
+        }
+    }
 }
 
 #[cfg(feature = "sqlite-backend")]
@@ -1105,14 +1250,17 @@ pub async fn save_all(
     // 途面，冷启对账并发时不得回收/覆盖（判据见
     // SessionRegistry）；本笔若被后续屏障作废永不落地，
     // 登记随作废释放、不误顺延回收。
-    let registration = note_session_registration(
-        &attachments.keys().cloned().collect::<Vec<_>>(),
-        true,
-    );
+    let registration = RegistrationGuard {
+        reg: Some(note_session_registration(
+            &attachments.keys().cloned().collect::<Vec<_>>(),
+            true,
+        )),
+        what: "import",
+    };
     // C2 屏障：导入替换作废排队旧会话笔（旧篇不复
     // 活），运行笔后落地。失败用户面归调用方 toast。
-    let Turn::Run(ticket) = seq_acquire("import", SeqKind::Barrier).await else {
-        release_session_registration(registration, "import");
+    let Turn::Run(guard) = seq_acquire("import", SeqKind::Barrier).await else {
+        registration.superseded();
         return Ok(());
     };
     let result = match route_backend() {
@@ -1124,8 +1272,8 @@ pub async fn save_all(
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
     };
-    seq_finish(&ticket);
-    settle_session_registration(registration, "import");
+    guard.finish();
+    registration.landed();
     result
 }
 
@@ -1140,10 +1288,13 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
     // 清单在途登记（提交时）+ 已回收条目过滤（判据见
     // SessionRegistry）；本笔若被同键合并/屏障作废永不
     // 落地，登记随作废释放、不误顺延回收。
-    let registration = note_session_registration(&[], true);
+    let registration = RegistrationGuard {
+        reg: Some(note_session_registration(&[], true)),
+        what: "manifest",
+    };
     let manifest_raw = strip_session_pruned(manifest_raw);
-    let Turn::Run(ticket) = seq_acquire("manifest", SeqKind::Normal).await else {
-        release_session_registration(registration, "manifest");
+    let Turn::Run(guard) = seq_acquire("manifest", SeqKind::Normal).await else {
+        registration.superseded();
         return Ok(());
     };
     let result = match route_backend() {
@@ -1153,8 +1304,8 @@ pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
         #[cfg(not(feature = "sqlite-backend"))]
         _ => crate::idb::save_manifest(&manifest_raw).await,
     };
-    seq_finish(&ticket);
-    settle_session_registration(registration, "manifest");
+    guard.finish();
+    registration.landed();
     if let Err(e) = &result {
         report_save_failure("manifest", e);
     }
@@ -1182,7 +1333,7 @@ pub async fn put_attachment_blob(id: &str, blob: &web_sys::Blob) -> Result<(), J
     // 支按失败收口不撒谎）。失败用户面归调用方既有
     // attach.*_save_failed toast（文案行为锁在位），本
     // 门面只记 Diag 决策行不重复投 toast。
-    let Turn::Run(ticket) =
+    let Turn::Run(guard) =
         seq_acquire(&format!("attach:{id}"), SeqKind::Ordered).await
     else {
         crate::diag::log_warn(
@@ -1192,7 +1343,7 @@ pub async fn put_attachment_blob(id: &str, blob: &web_sys::Blob) -> Result<(), J
         return Err(JsValue::from_str("attach put superseded"));
     };
     let result = crate::idb::put_attachment_blob(id, blob).await;
-    seq_finish(&ticket);
+    guard.finish();
     if let Err(e) = &result {
         crate::diag::log(
             "SAVE",
@@ -1229,7 +1380,7 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
         return Ok(());
     }
     let key = format!("attach-del:{}+{}", ids[0], ids.len());
-    let Turn::Run(ticket) = seq_acquire(&key, SeqKind::Ordered).await else {
+    let Turn::Run(guard) = seq_acquire(&key, SeqKind::Ordered).await else {
         crate::diag::log_warn(
             "SAVE",
             &format!("attach delete superseded (mechanism violation) n={}", ids.len()),
@@ -1237,7 +1388,7 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
         return Err(JsValue::from_str("attach delete superseded"));
     };
     let result = crate::idb::delete_attachments(ids).await;
-    seq_finish(&ticket);
+    guard.finish();
     if let Err(e) = &result {
         report_save_failure("attach_delete", e);
     }
