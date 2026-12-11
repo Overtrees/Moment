@@ -186,6 +186,16 @@ final class AuditMdRunner {
     /// shouldChangeTextIn 先行（回车路由在此），
     /// 放行才 replace + didChange。
     func type(_ s: String, into b: BlockState) {
+        // 逐字键入（真键盘同序）：整串 replace 时
+        // 段帧/面层量测滞后不收敛（第二轮实测
+        // mathBlock 面宽停在骨架宽），逐字走委托链
+        // 与真实打字同拍、定因 harness/product。
+        for ch in s {
+            typeOne(String(ch), into: b)
+        }
+    }
+
+    func typeOne(_ s: String, into b: BlockState) {
         guard let tv = ed.tvForBlock(b.id),
               let del = tv.delegate else {
             log("TYPE-NOTV \(b.id) [\(s)]")
