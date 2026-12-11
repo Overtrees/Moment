@@ -62,3 +62,32 @@ CA133/CP138 段锚 searchTrigger→searchCapsule，计数口径不变。
 见分支提交与 Actions run（严格 xcode-27/Xcode 27.2/iOS 27.2）：iPhone
 竖命中/空、横 home/命中/空，iPad 竖命中/横空，Duo 折叠命中/展开空。
 真机终判归用户（旋转中搜索态迁移手感、横屏竖栏体感）。
+
+## 验证判读与慢根因（2026-12-11 接手收口）
+
+run 48692670439（99a9aa74，严格 Xcode/SDK 27.2）：截图步 1846s 超时
+failure，7/9 图回仓（sim-shots-searchform b1347efb，存
+~/workspace/your_files/search-form/）。逐项判读：
+- iPhone 竖空态 ✓ 原地向左展开、查询词+空态+键盘同屏；竖命中图未展开
+  （首景时序：截图时场景激活未落定，harness 时序非产品证据，待复跑）。
+- iPad 竖命中 ✓ inline 展开「旅行」仅命中卡；横空态 ✓ inline 展开，
+  空态面被键盘遮（未判读空态文案）。
+- iPhone 横 home ✓ 右侧竖栏头像+搜索钮、内容顶距正常不贴顶；
+  横命中/空 ✗ 键盘胶囊顶出屏顶被裁——证伪定因：kb.bottom 以
+  UIScreen.main.bounds.height（恒竖屏高）−键盘帧 minY 计算，横屏
+  得约 700pt 把胶囊顶出。修复 fa63de2f：帧高 f.height（同编辑页
+  kbHeight 口径）−容器底安全区+1，锁 F30-10 改判+UIScreen 负对照。
+- Duo 折叠/展开未取得（boot/install 后步超时）；harness 改 Duo 先跑、
+  privacy/terminate/shutdown 有界、矩阵拆 targets 子集（默认
+  duo,iphone，all 全矩阵），run 48701414495 复跑中。
+- 本地门禁：verify_docs 全绿、verify_ios_static STATIC ALL PASS。
+
+Actions 慢根因账（API 步耗时）：排队非主因（今日各 run created→job
+started 25–40s；12-10 main attempt1 曾排队 15min 取消为例外）。
+构建步 310–391s；截图步形态矩阵 1487s（48687652017 success）–
+1846s（超时）vs 玻璃线 546s、滚动线 660s——差在 3 设备×boot/
+install/privacy + 9 景 relaunch（terminate+launch+sleep11）+ hinge
+brew 安装与 orient sleep；日志证 iPhone/iPad 已 booted 仍耗时，
+单景 launch/seed 落定慢为大头，Duo bootstatus 数据迁移约 94s。
+上传产物步曾 125s、回仓 4–8s。结论：xcode-27 runner 本身不慢，
+矩阵场景数×每景冷启动等待是主因，拆子集+有界即处置。
