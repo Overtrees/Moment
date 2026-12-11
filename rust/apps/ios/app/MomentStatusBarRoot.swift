@@ -141,6 +141,16 @@ struct StatusBarRootContainer<Content: View>:
             view?.backgroundColor = T.bgUI
             DiagLog.shared.log(.trace,
                 "APP root backdrop bg=page")
+            // P2 续修（fix_ios_keyboard_white_
+            // corners2，用户 2026-12-11 1.0.8 真机
+            // 依旧）：P 只涂容器层未除白——容器是
+            // WindowGroup 根视图的子控制器，键盘升
+            // 起时 SwiftUI 按键盘安全区收缩容器帧，
+            // 容器底根本不延展到键盘之后；键盘玻
+            // 璃圆角外露的是祖先层 WindowGroup 宿
+            // 主视图的系统白（窗口底色 T.bgUI 被其
+            // 不透明面盖住）。祖先链逐层同认 T.bgUI
+            // 单源，任一层露底皆页底色。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
@@ -196,8 +206,37 @@ struct StatusBarRootContainer<Content: View>:
         /// 与 viewDidLayoutSubviews 节流口径等价
         /// ——evaluate 幂等且廉价，翻转另有去抖与
         /// 驻留门把关，不会因布局频次抖动）。
+        /// 祖先链底色单源（P2）：容器→WindowGroup
+        /// 宿主视图→窗口逐层认 T.bgUI。布局期调用
+        /// （入窗/键盘升起收缩/旋转皆触发布局），
+        /// 幂等廉价；动态色浅深自适应不需重涂，
+        /// 重涂只防框架复位宿主底色。Diag 首记祖
+        /// 先类名供真机对账层账。
+        private var backdropLogged = false
+        private func applyBackdrop() {
+            guard let view else { return }
+            view.backgroundColor = T.bgUI
+            var ancestor = view.superview
+            while let layer = ancestor,
+                  !(layer is UIWindow) {
+                layer.backgroundColor = T.bgUI
+                ancestor = layer.superview
+            }
+            // 窗口底色归 LaunchChromeProbe 单点
+            // （开屏同源色→退出后 T.bgUI），此处不
+            // 抢写免开屏间隙帧色冲突。
+            if !backdropLogged, view.window != nil {
+                backdropLogged = true
+                DiagLog.shared.log(.trace,
+                    "APP backdrop chain page ancestor="
+                    + String(describing:
+                        type(of: view.superview as Any)))
+            }
+        }
+
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
+            applyBackdrop()
             StatusBarEngine.shared.noteLayout()
         }
 

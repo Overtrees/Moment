@@ -228,6 +228,7 @@
 - `fix_ios_formula_edit_box_20261210.md` — iOS 公式块类编辑框样式根治（2026-12-10）
 - `fix_ios_formula_trait_flash_20261211.md` — 公式闪面与浅深切换不即时根治（2026-12-11）
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
+- `fix_ios_keyboard_white_corners2_20261211.md` — iOS 键盘四角白色直角续修（线 P2，2026-12-11）
 - `fix_ios_keyboard_white_corners_20261211.md` — iOS 键盘四角白色直角根治（线 P，2026-12-11）
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）

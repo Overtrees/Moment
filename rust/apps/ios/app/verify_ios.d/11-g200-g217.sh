@@ -7884,6 +7884,10 @@ need("KBW-1 container-backdrop",
      and "APP root backdrop bg=page" in root)
 need("KBW-2 root-bg-keyboard-region",
      "[.container, .keyboard]" in app)
+need("KBW-4 ancestor-chain-backdrop",
+     "applyBackdrop()" in root
+     and "layer.backgroundColor = T.bgUI" in root
+     and "APP backdrop chain page" in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -7895,7 +7899,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..3 键盘圆角露白根治（根底单源/键盘区延展/承载透底）"
+  ok "KBW-1..4 键盘圆角露白根治（根底单源/键盘区延展/承载透底/祖先链同源）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
