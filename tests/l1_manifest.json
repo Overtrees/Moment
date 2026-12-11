@@ -137,7 +137,8 @@
    "probe_web_search_restore",
    "probe_web_landscape_rail",
    "probe_web_avatar_align",
-   "probe_web_boot_budget"
+   "probe_web_boot_budget",
+   "probe_web_audit_mid3"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1511,6 +1512,16 @@
   {
    "name": "probe_substitute",
    "file": "tests/probe_substitute.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_audit_mid3",
+   "file": "tests/probe_web_audit_mid3.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,
