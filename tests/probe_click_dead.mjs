@@ -74,6 +74,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applica
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
 // PW WebKit 无 navigator.storage：钉 idb 避开 dual→OPFS getDirectory 环境通道噪声。
 localStorage.setItem('moment_backend_v1', 'idb');
+// EDIT page enter 为 trace 档流水行（Diag 分级后默认关，
+// 2026-12-11 定因）：探针显式开 trace 才有行可断言。
+localStorage.setItem('moment_diag_trace_v1', '1');
 const memos = ${JSON.stringify(JSON.stringify(FIXTURE))};
 const manifest = ${JSON.stringify(MANIFEST)};
 const req = indexedDB.open('moment-web', 1);
@@ -175,13 +178,19 @@ async function bootAndProbe(tag, { navigate, expectMigrate, off }) {
       // 内，结构口径无法区分——实测教训）；另核五篇标题
       // 逐篇在场（身份口径，不只计数）。
       const wraps = [...document.querySelectorAll('.swipe-wrapper')];
-      const cards = wraps.filter((e) => !(e.innerText || '').trimStart().startsWith('新建笔记'));
-      const titles = ['本周待办与生活备忘', '周末看展记录', '在读的书', '最近在听', '工具清单'];
-      const allText = wraps.map((e) => e.innerText || '').join('\n');
-      return { weekHeads: heads.filter((h) => h === '过去7天').length, heads, cards: cards.length, missing: titles.filter((t) => !allText.includes(t)) };
+      // 标题集口径（2026-12-11 改判）：种子回填会追加
+      // demo_mix「周末小旅行计划」（probe_dualwrite_drift
+      // 同口径），总卡数不再等于夹具篇数；锁行为=五篇
+      // 夹具标题各恰一张 + 追加种子篇恰一张、无重复卡。
+      const cardTitles = wraps
+        .map((e) => (e.querySelector('.item-title-text, .img-card-title-text')?.textContent || '').trim())
+        .filter((t) => t && t !== '新建笔记');
+      const titles = ['本周待办与生活备忘', '周末看展记录', '在读的书', '最近在听', '工具清单', '周末小旅行计划'];
+      const countOf = (t) => cardTitles.filter((x) => x === t).length;
+      return { weekHeads: heads.filter((h) => h === '过去7天').length, heads, cards: cardTitles.length, cardTitles, missing: titles.filter((t) => countOf(t) !== 1) };
     }).catch(() => ({ weekHeads: -1, heads: [], cards: -1, missing: ['?'] }));
     ok(tag + ' 「过去7天」分组头恰一个（同标签已归并）', dom.weekHeads === 1, JSON.stringify(dom.heads));
-    ok(tag + ' 五篇卡齐全', dom.cards === 5 && dom.missing.length === 0, `cards=${dom.cards} missing=${dom.missing.join(',')}`);
+    ok(tag + ' 五篇夹具卡各恰一张（+追加种子篇）', dom.missing.length === 0 && dom.cards === 6, `cards=${dom.cards} titles=${JSON.stringify(dom.cardTitles)} bad=${dom.missing.join(',')}`);
   }
   ok(tag + ' 无 elem trap / PANIC 行', trapLines(lines).length === 0, trapLines(lines).join(' | ').slice(0, 160));
   ok(tag + ' moment_panic_v1 为空', !(await panicKey()));
@@ -198,7 +207,9 @@ async function bootAndProbe(tag, { navigate, expectMigrate, off }) {
     const off2 = (await readDiag()).length;
     if (page.touchscreen) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y);
     lines = await waitDiag((ls) => ls.slice(off2).some((l) => l.includes('EDIT page enter')), 9000);
-    ok(tag + ' tap 后 EDIT page enter 出现', lines.slice(off2).some((l) => l.includes('EDIT page enter')));
+    ok(tag + ' tap 后 EDIT page enter 出现（trace 档）', lines.slice(off2).some((l) => l.includes('EDIT page enter')));
+    const entered = await page.evaluate(() => !!document.querySelector('#editor-root .editor-body, .editor-body')).catch(() => false);
+    ok(tag + ' tap 后编辑页已进入（行为）', entered);
     ok(tag + ' tap 后仍无 trap', trapLines(lines).length === 0);
   }
   ok(tag + ' pageerror 无 Unreachable', !pageErrors.some((e) => e.includes('Unreachable')), pageErrors.join(' | ').slice(0, 160));
