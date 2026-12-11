@@ -388,6 +388,422 @@ extension ListView {
     /// headings=标题三档渲染间距；caret-blank=
     /// 首块空段落初始落焦看空行光标高。内存篇。
 
+    // ── 测量补图五景（2026-12-11，P2/公式/Q
+    // 截图量测终判）：量测写 Documents/
+    // audit-md-<scene>.txt（workflow audit 通道
+    // 取回），DONE 收口；合成点按不冒充真触摸。
+    func measureWrite(_ scene: String,
+                      _ lines: [String]) {
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").write(
+            to: dir.appendingPathComponent(
+                "audit-md-\(scene).txt"),
+            atomically: true, encoding: .utf8)
+    }
+    func measureRGB(_ c: UIColor?) -> String {
+        guard let c else { return "nil" }
+        let r = c.resolvedColor(with:
+            UITraitCollection(
+                userInterfaceStyle: .light))
+        var R: CGFloat = 0, G: CGFloat = 0
+        var B: CGFloat = 0, A: CGFloat = 0
+        r.getRed(&R, green: &G, blue: &B, alpha: &A)
+        let a = String(format: "%.2f", Double(A))
+        return "(\(Int(R * 255)),\(Int(G * 255)),"
+            + "\(Int(B * 255)),a\(a))"
+    }
+    func measureLum(_ img: UIImage) -> String {
+        let s = CGSize(width: 16, height: 16)
+        let r = UIGraphicsImageRenderer(size: s)
+        let small = r.image { _ in
+            img.draw(in: CGRect(origin: .zero,
+                                size: s))
+        }
+        guard let cg = small.cgImage else {
+            return "lum=?"
+        }
+        var px = [UInt8](repeating: 0,
+                         count: 16 * 16 * 4)
+        let ctx = CGContext(
+            data: &px, width: 16, height: 16,
+            bitsPerComponent: 8, bytesPerRow: 64,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        ctx?.draw(cg, in: CGRect(x: 0, y: 0,
+                                 width: 16, height: 16))
+        var sum = 0.0, n = 0
+        for i in stride(from: 0, to: px.count,
+                        by: 4) where px[i + 3] > 200 {
+            sum += (Double(px[i]) + Double(px[i + 1])
+                + Double(px[i + 2])) / 3
+            n += 1
+        }
+        return n > 0
+            ? "lum=\(Int(sum / Double(n))) n=\(n)"
+            : "lum=none"
+    }
+    func measurePeek(_ tex: String, dark: Bool)
+        -> MathImageStore.Entry? {
+        var out: MathImageStore.Entry?
+        UITraitCollection(userInterfaceStyle:
+            dark ? .dark : .light).performAsCurrent {
+            out = MathImageStore.shared.peek(
+                tex: tex, fontSize: 16, display: true)
+        }
+        return out
+    }
+    func measureBlocks(_ scene: String,
+                       _ texts: [String])
+        -> (EditorModel, [BlockState]) {
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-\(scene)-\(i)",
+                "type": "paragraph",
+                "children": [["text": t]],
+            ])
+        }
+        let item = MemoItem(
+            id: "sim-\(scene)", title: scene,
+            pinned: false, createdAt: Clock.isoNow(),
+            updatedAt: Clock.isoNow(), blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        return (ed, blocks)
+    }
+
+    /// 景1 真键盘四角：普通段落焦升键盘（教程
+    /// sheet 由 workflow 预置 defaults 消），
+    /// 量测键盘帧+祖先链逐层底色+窗口清单写回，
+    /// 截图供四角像素采样 vs 页底 (218,227,240)。
+    func openMeasureKbScene() {
+        let (ed, blocks) = measureBlocks(
+            "measure-kb", [
+                "## SIM measure-kb 真键盘四角",
+                "普通文本段落，点按落焦升起真键盘，"
+                + "键盘玻璃圆角外四角应露页底色。",
+                "对照段二：祖先链底色同认 T.bgUI。",
+            ])
+        ed.wantsInitialFocus = true
+        var lines: [String] = []
+        var kbFrame = "kb=nil"
+        let obs = NotificationCenter.default
+            .addObserver(
+                forName: UIResponder
+                    .keyboardDidChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let v = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? NSValue {
+                    let f = v.cgRectValue
+                    kbFrame = "kb x=\(Int(f.minX)) "
+                        + "y=\(Int(f.minY)) "
+                        + "w=\(Int(f.width)) "
+                        + "h=\(Int(f.height))"
+                }
+            }
+        func arm(_ left: Int) {
+            guard left > 0 else { return }
+            if let tv = ed.tvForBlock(blocks[1].id),
+               !tv.isFirstResponder {
+                _ = tv.becomeFirstResponder()
+            }
+            // 教程 sheet 若在 app 窗口内呈现，
+            // 找 Continue/继续钮直发（日志记账）。
+            func hunt(_ v: UIView) {
+                if let b = v as? UIButton {
+                    let t = b.title(for: .normal) ?? ""
+                    if t.contains("Continue")
+                        || t.contains("继续") {
+                        lines.append(
+                            "tutorial-btn=\(t) tapped")
+                        b.sendActions(
+                            for: .touchUpInside)
+                    }
+                }
+                v.subviews.forEach(hunt)
+            }
+            UIApplication.shared.windows
+                .forEach(hunt)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.6) {
+                arm(left - 1)
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) { arm(8) }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 7) {
+            NotificationCenter.default
+                .removeObserver(obs)
+            lines.append(kbFrame)
+            let tv = ed.tvForBlock(blocks[1].id)
+            lines.append("firstResponder="
+                + "\(tv?.isFirstResponder == true ? 1 : 0)"
+                + " editing="
+                + (ed.editingBlockId ?? "nil"))
+            for w in UIApplication.shared.windows {
+                lines.append("win "
+                    + "\(type(of: w)) "
+                    + "\(Int(w.bounds.width))x"
+                    + "\(Int(w.bounds.height)) bg="
+                    + measureRGB(w.backgroundColor))
+            }
+            var v: UIView? = tv
+            var depth = 0
+            while let cur = v, depth < 14 {
+                lines.append("anc\(depth) "
+                    + "\(type(of: cur)) bg="
+                    + measureRGB(cur.backgroundColor))
+                v = cur.superview
+                depth += 1
+            }
+            lines.append("pageRGB=(218,227,240)")
+            lines.append("DONE")
+            measureWrite("measure-kb", lines)
+        }
+    }
+
+    /// 景2/3 公式浅/深：预览态块公式+行内公式，
+    /// 深景落定后切 override 深色，轮询 peek
+    /// 明暗键 ready 时序+成图亮度写回。
+    func openMeasureFormulaScene(_ scene: String) {
+        let dark = scene == "measure-formula-dark"
+        let tex = dark
+            ? "\\sum_{k=1}^{n} k^2 = "
+              + "\\frac{n(n+1)(2n+1)}{6}"
+            : "\\int_0^1 x^2 dx = \\frac{1}{3}"
+        let (_, blocks) = measureBlocks(scene, [
+            "## SIM \(scene) 待量测",
+            "$$\n\(tex)\n$$",
+            "由 $E = mc^2 + 320$ 可得行内公式"
+            + "与正文同行呈现。",
+            "> 引文对照行，浅深切换同拍。",
+        ])
+        var lines: [String] = []
+        let t0 = Date()
+        func ms(_ d: Date) -> Int {
+            Int(d.timeIntervalSince(t0) * 1000)
+        }
+        func pollLight(_ left: Int) {
+            switch measurePeek(tex, dark: false) {
+            case .ready(let img, _):
+                lines.append("light readyMs=\(ms(Date()))"
+                    + " \(measureLum(img)) "
+                    + "size=\(Int(img.size.width))x"
+                    + "\(Int(img.size.height))")
+                if dark { switchDark() }
+                else { finish() }
+            case .failed:
+                lines.append("light FAILED")
+                finish()
+            default:
+                if left > 0 {
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.1) {
+                        pollLight(left - 1)
+                    }
+                } else {
+                    lines.append("light TIMEOUT")
+                    if dark { switchDark() }
+                    else { finish() }
+                }
+            }
+        }
+        func switchDark() {
+            let ts = Date()
+            let win = UIApplication.shared.windows
+                .first(where: { $0.isKeyWindow })
+                ?? UIApplication.shared.windows.first
+            win?.overrideUserInterfaceStyle = .dark
+            lines.append("switchDark atMs=\(ms(ts))")
+            func pollDark(_ left: Int) {
+                switch measurePeek(tex, dark: true) {
+                case .ready(let img, _):
+                    lines.append("dark readyMs="
+                        + "\(ms(Date())) switchToReadyMs="
+                        + "\(Int(Date().timeIntervalSince(ts) * 1000))"
+                        + " \(measureLum(img))")
+                    finish()
+                case .failed:
+                    lines.append("dark FAILED")
+                    finish()
+                default:
+                    if left > 0 {
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.05) {
+                            pollDark(left - 1)
+                        }
+                    } else {
+                        lines.append("dark TIMEOUT")
+                        finish()
+                    }
+                }
+            }
+            pollDark(160)
+        }
+        func finish() {
+            blocks[0].text = "## SIM \(scene) "
+                + lines.joined(separator: " / ")
+            blocks[0].nodeVersion += 1
+            lines.append("DONE")
+            measureWrite(scene, lines)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1) { pollLight(100) }
+    }
+
+    /// 景4 公式 pending 时序：编辑态提交公式，
+    /// 提交即 markReady 截图（pending 窗），
+    /// 轮询 peek 记 pending 持续与预取记行。
+    func openMeasurePendingScene() {
+        let tex = "\\prod_{i=1}^{m} (1 + x_i)^{i}"
+        let (ed, blocks) = measureBlocks(
+            "measure-formula-pending", [
+                "## SIM measure-formula-pending",
+                "$$\n\(tex)\n$$",
+                "提交后 pending 不上面，面随图同拍。",
+            ])
+        var lines: [String] = []
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            ed.beginMdEdit(blocks[1])
+            if let tv = ed.tvForBlock(blocks[1].id) {
+                _ = tv.becomeFirstResponder()
+            }
+            lines.append("editingBefore="
+                + (ed.editingBlockId ?? "nil"))
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                let t0 = Date()
+                ed.commitMdEdit(blocks[1])
+                SimScene.markReady(
+                    "measure-formula-pending",
+                    after: 0.05)
+                lines.append("branchAfterCommit="
+                    + ed.mdBranch(for: blocks[1]))
+                func poll(_ left: Int) {
+                    let el = Int(Date()
+                        .timeIntervalSince(t0) * 1000)
+                    switch measurePeek(tex, dark: false) {
+                    case .ready(let img, _):
+                        lines.append("readyMs=\(el) "
+                            + measureLum(img))
+                        done()
+                    case .failed:
+                        lines.append("FAILED ms=\(el)")
+                        done()
+                    default:
+                        if left > 0 {
+                            DispatchQueue.main
+                                .asyncAfter(
+                                    deadline: .now()
+                                        + 0.05) {
+                                    poll(left - 1)
+                                }
+                        } else {
+                            lines.append(
+                                "TIMEOUT ms=\(el)")
+                            done()
+                        }
+                    }
+                }
+                func done() {
+                    let pre = DiagLog.shared.today
+                        .contains {
+                            $0.text.contains(
+                                "EDIT md math prefetch")
+                        }
+                    lines.append("prefetchDiag="
+                        + "\(pre ? 1 : 0)")
+                    lines.append("DONE")
+                    measureWrite(
+                        "measure-formula-pending",
+                        lines)
+                }
+                poll(160)
+            }
+        }
+    }
+
+    /// 景5 Q 普通文本点按进编辑（混排）：未聚焦
+    /// 态向普通段发点按落焦处理（合成识别器，
+    /// 不冒充真触摸仲裁），记落焦/选区/拾起
+    /// 不误触发，截图判编辑态与混排预览。
+    func openMeasurePlainTapScene() {
+        let (ed, blocks) = measureBlocks(
+            "measure-plain-tap", [
+                "## SIM measure-plain-tap 混排",
+                "普通文本段落点按即进编辑，不必长按，"
+                + "光标应落在点按位置附近继续输入。",
+                "参数 `宽 466 · 高 678` 由 "
+                + "$E = mc^2$ 可得，原子同行混排。",
+                "> 引文块对照，点按普通段不扰预览。",
+                "尾段普通文本对照行。",
+            ])
+        var lines: [String] = []
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            lines.append("before editing="
+                + (ed.editingBlockId ?? "nil"))
+            guard let tv = ed.tvForBlock(blocks[1].id)
+            else {
+                lines.append("tv=nil")
+                lines.append("DONE")
+                measureWrite("measure-plain-tap", lines)
+                return
+            }
+            lines.append("before firstResponder="
+                + "\(tv.isFirstResponder ? 1 : 0) "
+                + "tv=\(Int(tv.bounds.width))x"
+                + "\(Int(tv.bounds.height))")
+            let g = SimTapGesture()
+            g.pt = CGPoint(
+                x: tv.bounds.width * 0.55, y: 14)
+            tv.perform(
+                Selector(("handleEditTap:")), with: g)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                let sel = tv.selectedRange
+                let tapDiag = DiagLog.shared.today
+                    .filter {
+                        $0.text.contains(
+                            "EDIT gesture=tap")
+                    }.last?.text ?? "none"
+                lines.append("after firstResponder="
+                    + "\(tv.isFirstResponder ? 1 : 0) "
+                    + "sel=\(sel.location)+\(sel.length) "
+                    + "editing="
+                    + (ed.editingBlockId ?? "nil")
+                    + " branch="
+                    + ed.mdBranch(for: blocks[1])
+                    + " pressing="
+                    + (ed.pressingId ?? "nil")
+                    + " dragging="
+                    + (ed.draggingId ?? "nil"))
+                lines.append("atomBranch="
+                    + ed.mdBranch(for: blocks[2])
+                    + " quoteBranch="
+                    + ed.mdBranch(for: blocks[3]))
+                lines.append("diag \(tapDiag)")
+                lines.append("DONE")
+                measureWrite("measure-plain-tap", lines)
+            }
+        }
+    }
+}
+
+/// 合成点按识别器（量测景专用）：location 回
+/// 预置点位，驱动 handleEditTap 真处理链。
+final class SimTapGesture: UITapGestureRecognizer {
+    var pt: CGPoint = .zero
+    override func location(in view: UIView?)
+        -> CGPoint { pt }
 }
 
 extension SimScene {
@@ -428,6 +844,16 @@ extension SimScene {
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
             return 6
+        case "measure-kb":
+            return 9
+        case "measure-formula-light":
+            return 8
+        case "measure-formula-dark":
+            return 12
+        case "measure-formula-pending":
+            return 25
+        case "measure-plain-tap":
+            return 7
         default:
             return 2
         }
