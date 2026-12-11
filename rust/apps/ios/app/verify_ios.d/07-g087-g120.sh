@@ -212,10 +212,10 @@ if src.count("size: searchIconOut,") != 1:
     problems.append("searchIconOut consumer != 1")
 if src.count("size: railSearchIcon,") != 1:
     problems.append("railSearchIcon consumer != 1")
-a = src.find("private var searchTrigger")
+a = src.find("private var searchCapsule")
 seg = src[a:a + 4200] if a >= 0 else ""
 if not seg:
-    problems.append("searchTrigger segment missing")
+    problems.append("searchCapsule segment missing")
 else:
     if "size: f15, weight: .medium" in seg:
         problems.append("expanded search icon still borrows f15")
@@ -489,11 +489,11 @@ if a < 0 or factory_bold_faces(aseg) != 1 \
         or aseg.count("weight:") != 3:
     problems.append("att-name factory bold outlet drift (AttachmentRow)")
 hsrc = texts.get("MomentHomeHeader.swift", "")
-b = hsrc.find("private var searchTrigger")
+b = hsrc.find("private var searchCapsule")
 bseg = hsrc[b:b + 6000] if b >= 0 else ""
 if b < 0 or factory_bold_faces(bseg) != 2 \
         or bseg.count("weight:") != 4:
-    problems.append("search-icon factory bold outlets drift (searchTrigger)")
+    problems.append("search-icon factory bold outlets drift (searchCapsule)")
 ff = texts.get("MomentFontFactory.swift", "")
 # FW94-2 改指（fix_search_capsule_align）：委
 # 托派生退役——preferredFont 全仓零残留、旧派
@@ -1389,15 +1389,15 @@ app = open("MomentHomeHeader.swift", encoding="utf-8").read()
 # 锁值/判据不变，段改读 $HOMEF 同文件）
 # 再改指（fix_home_scroll_perf）：胶囊随页眉迁
 # 改文件尾；锁值/判据不变。
-i = app.find("private var searchTrigger")
+i = app.find("private var searchCapsule")
 j = len(app)
 seg = app[i:j] if i >= 0 and j > i else ""
 if not seg:
-    problems.append("searchTrigger segment missing")
+    problems.append("searchCapsule segment missing")
 else:
     if ".system(size:" in seg:
         problems.append(
-            "searchTrigger bare .system(size:) residue")
+            "searchCapsule bare .system(size:) residue")
     if seg.count("FontFactory.font(size: f15, "
                  "weight: .regular)") != 1:
         problems.append(

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 // ── 首页浮动页眉（fix_home_scroll_perf 结构根治）──
 // 页眉（头像 + 搜索胶囊 + 紧凑小标题）原为 ListView
@@ -75,11 +76,14 @@ struct HomeFloatingHeader: View {
         searchIconOut * duo.chromeScale * 56 / 46
     }
 
-    /// Duo 竖栏形态：头像 + 搜索圆钮（同
-    /// railButtonSize）竖排进侧边竖栏系统簇下
-    /// 方，玻璃面与顶栏同档；搜索展开时胶囊回
-    /// 内容区顶部居中（字段宽不进窄栏）；紧凑
-    /// 「此刻」胶囊同既有口径。
+    /// 竖栏形态（Duo 系统竖栏 / 手机横屏右侧
+    /// 竖栏，用户 2026-12-11 分流）：头像 + 搜
+    /// 索圆钮（同 railButtonSize）竖排于右侧，
+    /// 玻璃面与顶栏同档；Duo 钮列进系统簇下
+    /// 方安全区，手机横屏钮列在安全区内右距
+    /// 20、顶距 20（旧紧凑顶栏横排缩小+顶距
+    /// 4 贴顶退役）；搜索展开走贴键盘胶囊，
+    /// 钮列淡出；紧凑「此刻」胶囊同既有口径。
     private var railBody: some View {
         ZStack(alignment: .topTrailing) {
             if compactP >= 1 && !searchFocused.wrappedValue {
@@ -116,10 +120,18 @@ struct HomeFloatingHeader: View {
                 .accessibilityLabel(
                     Lang.t("search.trigger"))
             }
-            .frame(width: duo.barTrailing)
-            .padding(.top, DuoChrome.railTop)
-            .offset(x: duo.barTrailing
-                    + duo.railCenterOffsetX)
+            .frame(width: duo.homeForm == .duoRail
+                   ? duo.barTrailing : railButtonSize)
+            .padding(.top, duo.homeForm == .duoRail
+                     ? DuoChrome.railTop
+                     : DuoChrome.landscapeRailTopPad)
+            .padding(.trailing,
+                     duo.homeForm == .duoRail ? 0
+                     : DuoChrome
+                        .landscapeRailTrailingPad)
+            .offset(x: duo.homeForm == .duoRail
+                    ? duo.barTrailing
+                        + duo.railCenterOffsetX : 0)
             .opacity(searchFocused.wrappedValue ? 0 : 1)
             .allowsHitTesting(
                 !searchFocused.wrappedValue)
@@ -130,14 +142,18 @@ struct HomeFloatingHeader: View {
         // 含大屏缩放），与编辑页竖栏同口径顶对
         // 齐；旧 82 高框居中溢出列，钮位上移不在
         // 系统簇下方（用户 2026-12-09 实报）。
-        .frame(height: DuoChrome.railTop + railButtonSize
+        .frame(height: (duo.homeForm == .duoRail
+                        ? DuoChrome.railTop
+                        : DuoChrome
+                            .landscapeRailTopPad)
+               + railButtonSize
                + DuoChrome.railSpacing + railButtonSize,
                alignment: .top)
     }
 
     @ViewBuilder
     var body: some View {
-      if duo.hasRail {
+      if duo.homeForm != .inline {
         railBody
       } else {
         ZStack {
@@ -147,7 +163,7 @@ struct HomeFloatingHeader: View {
                 // （长按门禁换图）收编 HomeAvatar
                 // Button；常态点按仍进设置（回调即
                 // 旧钮 action 逐字）。
-                HomeAvatarButton(size: (nav.homeCompact ? 48 : 72) * duo.chromeScale) {
+                HomeAvatarButton(size: 72 * duo.chromeScale) {
                     onResignSearch()
                     nav.openSettings()
                 }
@@ -171,7 +187,7 @@ struct HomeFloatingHeader: View {
                 // （两处同值联动，见彼处注）。
                 .allowsHitTesting(compactP < 1)
                 Spacer()
-                searchTrigger
+                searchCapsule
                     .opacity(1 - compactP)
                     .allowsHitTesting(compactP < 1)
                     // 搜索展开/收起交叉淡入（M5）：动
@@ -204,13 +220,11 @@ struct HomeFloatingHeader: View {
         // 或未量测时 20（1280 时恰 20、无缝衔接）。
         .padding(.horizontal, nav.homeW >= 1280
             ? (nav.homeW - 1240) / 2 : 20)
-        .padding(.top, nav.homeCompact
-            ? 4 : duo.chromeTopPad)
+        .padding(.top, duo.chromeTopPad)
         // 框高随大屏令牌：82 基准框装不下放大后
         // 头像+顶距（iPad 93.6+22）会居中溢出吃
         // 掉顶距增量，框高取两者大者。
-        .frame(height: nav.homeCompact
-            ? 56 : max(82, 72 * duo.chromeScale
+        .frame(height: max(82, 72 * duo.chromeScale
                            + duo.chromeTopPad))
         // 页眉紧凑态迁移打点（fix_home_regres-
         // sions_0957，与编辑页 dockflip 同式）：
@@ -248,52 +262,73 @@ struct HomeFloatingHeader: View {
       }
     }
 
-    /// 搜索触发钮（页眉原位）：点按后展开面不在
-    /// 页眉横向展开，改由 HomeSearchKeyboardCapsule
-    /// 贴键盘上方呈现（用户 2026-12-10 裁定，横屏/
-    /// Duo 原位展开突兀割裂）。聚焦时触发钮淡出占位
-    /// 保页眉布局不跳，键盘收起/辞焦即回。
-    private var searchTrigger: some View {
-        Button {
-            onActivateSearch()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: Icons.magnifyingglass)
-                    .font(FontFactory.font(
-                        size: searchIconOut,
-                        weight: .bold))
-                    .frame(width: searchIconOut,
-                           height: searchIconOut)
-                Text(Lang.t("search.trigger"))
-                    .font(FontFactory.font(size: groupFontSize, weight: .regular))
-                    .tracking(-0.1)
-                    .foregroundStyle(T.glassLabel)
+    /// 搜索胶囊二态（inline 形态：手机竖屏/
+    /// iPad，用户 2026-12-11 分流恢复原有原地
+    /// 向左展开）：展开 ⟺ 字段持焦单一真相派
+    /// 生，字段宽 0↔140 向左长、头像不动、命
+    /// 中/空态同屏；回车辞焦收起查询词保留、
+    /// 清除钮清词+辞焦（1.0.4 前原交互，字段
+    /// 行抽 HomeSearchFieldRow 与键盘胶囊共用
+    /// 一份，防两面字段/图标/清除分叉）。结构
+    /// 纪律（fix_search_tap_dead）：常驻层字段
+    /// 恒在层级 + 触发层真 Button 覆盖，分支
+    /// 条件不得是焦点本身；形态分支在 body 层
+    /// （inline 才入本面），旋转切形态时字段随
+    /// 面迁移、查询词在 nav 不丢、FocusState
+    /// 真值施加于新面字段。
+    private var searchCapsule: some View {
+        ZStack(alignment: .leading) {
+            HomeSearchFieldRow(
+                nav: nav, library: library,
+                searchFocused: searchFocused,
+                fieldWidth: searchFocused.wrappedValue
+                    ? 140 : 0)
+                .padding(.horizontal, 14)
+                .frame(height: 66 * duo.chromeScale)
+                .glassControl(radius: Radius.pill)
+                .opacity(searchFocused.wrappedValue
+                         ? 1 : 0)
+                .allowsHitTesting(
+                    searchFocused.wrappedValue)
+            if !searchFocused.wrappedValue {
+                Button {
+                    onActivateSearch()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: Icons.magnifyingglass)
+                            .font(FontFactory.font(
+                                size: searchIconOut,
+                                weight: .bold))
+                            .frame(width: searchIconOut,
+                                   height: searchIconOut)
+                        Text(Lang.t("search.trigger"))
+                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
+                            .tracking(-0.1)
+                            .foregroundStyle(T.glassLabel)
+                    }
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.horizontal, 18)
+                    .frame(height: 66 * duo.chromeScale)
+                    .glassControl(radius: Radius.pill)
+                }
+                .buttonStyle(CardPressStyle())
+                .transition(.opacity)
             }
-            .foregroundStyle(T.textSecondary)
-            .padding(.horizontal, 18)
-            .frame(height: (nav.homeCompact ? 48 : 66) * duo.chromeScale)
-            .glassControl(radius: Radius.pill)
         }
-        .buttonStyle(CardPressStyle())
-        .opacity(searchFocused.wrappedValue ? 0 : 1)
-        .allowsHitTesting(!searchFocused.wrappedValue)
     }
 }
 
-/// 搜索键盘胶囊（用户 2026-12-10 裁定）：点击搜索后
-/// 胶囊跟随键盘出现/消失，贴键盘上方间距约 1pt，
-/// 形态复用项目玻璃控件面（glassControl pill）与既有
-/// 搜索图标/字号令牌，不新造样式。挂点 = 首页
-/// safeAreaInset(.bottom)：键盘升起压缩安全区，胶囊
-/// 随之贴键盘顶；辞焦高度归零不占列表 inset。
-/// 字段常驻层级（fix_search_tap_dead 同纪律：分支
-/// 条件不得是焦点本身），宽随胶囊 maxWidth 560 居中，
-/// 横屏/iPad/Duo 不满宽拉长、手机近满宽。
-struct HomeSearchKeyboardCapsule: View {
+/// 搜索字段行单点（inline 展开面与键盘胶囊共
+/// 用）：图标/字段/清除钮一份实现，字段恒在所
+/// 属面层级（fix_search_tap_dead 常驻纪律），
+/// 宽由调用面派生（inline 焦点派生 0↔140 向左
+/// 展开、键盘胶囊弹性满胶囊）。清除 = 清词 +
+/// 辞焦同收；回车辞焦查询词保留续滤。
+struct HomeSearchFieldRow: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
     var searchFocused: FocusState<Bool>.Binding
-    @ObservedObject private var duo = DuoChrome.shared
+    var fieldWidth: CGFloat?
     @EnvironmentObject private var langStore: LangStore
     private var f15: CGFloat {
         FontFactory.scaledSize(15, style: .subheadline)
@@ -311,7 +346,7 @@ struct HomeSearchKeyboardCapsule: View {
                 set: { nav.query = $0
                        library.search($0) }))
                 .font(FontFactory.font(size: f15, weight: .regular))
-                .frame(height: 40)
+                .frame(width: fieldWidth, height: 40)
                 .focused(searchFocused)
                 .submitLabel(.search)
                 .onSubmit {
@@ -333,16 +368,79 @@ struct HomeSearchKeyboardCapsule: View {
                     Lang.t("empty.clear_search"))
             }
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: 560)
-        .frame(height: searchFocused.wrappedValue
-               ? 52 * duo.chromeScale : 0)
-        .glassControl(radius: Radius.pill)
-        .padding(.horizontal, 16)
-        .padding(.bottom, searchFocused.wrappedValue ? 1 : 0)
-        .opacity(searchFocused.wrappedValue ? 1 : 0)
-        .allowsHitTesting(searchFocused.wrappedValue)
-        .animation(.easeInOut(duration: 0.2),
-                   value: searchFocused.wrappedValue)
+    }
+}
+
+/// 搜索键盘胶囊（手机横屏/Duo 形态，用户
+/// 2026-12-11 分流；inline 形态本面不入层级，
+/// 字段只在页眉原地展开面一份）：点击搜索后
+/// 胶囊跟随键盘出现/消失，贴键盘上方间距约
+/// 1pt。挂点 = 首页 ZStack 底对齐 overlay +
+/// UIKit 键盘帧单点量测（keyboardWillChange-
+/// Frame）：safeAreaInset 在手机横屏紧凑高下
+/// 键盘安全区不收缩、胶囊落键盘后（2026-12-11
+/// 模拟器实证），帧量测双形态同账。字段常驻
+/// 层级（分支条件是形态非焦点），宽 maxWidth
+/// 560 居中；辞焦高度归零、键盘落下帧归零。
+/// 键盘帧量测盒（@State 宏插件缺失，须
+/// ObservableObject 持有，同 HomeScrollOffset 例）。
+final class KeyboardFrameBox: ObservableObject {
+    @Published var bottom: CGFloat = 0
+}
+struct HomeSearchKeyboardCapsule: View {
+    @ObservedObject var nav: ListView.NavState
+    @ObservedObject var library: Library
+    var searchFocused: FocusState<Bool>.Binding
+    @ObservedObject private var duo = DuoChrome.shared
+    @StateObject private var kb = KeyboardFrameBox()
+    var body: some View {
+        if duo.searchUsesKeyboardCapsule {
+            GeometryReader { geo in
+            HomeSearchFieldRow(
+                nav: nav, library: library,
+                searchFocused: searchFocused,
+                fieldWidth: nil)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: 560)
+                .frame(height: searchFocused.wrappedValue
+                       ? 52 * duo.chromeScale : 0)
+                .glassControl(radius: Radius.pill)
+                .padding(.horizontal, 16)
+                // 贴键盘间距 1：kb.bottom 为键盘帧高
+                // （含底安全区），容器在安全区内，
+                // 扣除底安全区后 +1（2026-12-11 横
+                // 屏实证 UIScreen bounds 恒竖屏高、
+                // h−minY 把胶囊顶出屏顶，帧高同编
+                // 辑页 kbHeight 口径）。
+                .padding(.bottom, searchFocused.wrappedValue
+                         ? max(0, kb.bottom
+                               - geo.safeAreaInsets.bottom)
+                           + 1 : 0)
+                .opacity(searchFocused.wrappedValue ? 1 : 0)
+                .allowsHitTesting(searchFocused.wrappedValue)
+                .animation(.easeInOut(duration: 0.2),
+                           value: searchFocused.wrappedValue)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .bottom)
+                .onReceive(NotificationCenter.default
+                    .publisher(for: UIResponder
+                        .keyboardWillChangeFrameNotification)) { n in
+                    guard let f = n.userInfo?[
+                        UIResponder
+                            .keyboardFrameEndUserInfoKey]
+                        as? CGRect else { return }
+                    kb.bottom = f.height
+                    DiagLog.shared.log(.trace,
+                        "APP search kb frame bottom="
+                        + "\(Int(kb.bottom))")
+                }
+                .onReceive(NotificationCenter.default
+                    .publisher(for: UIResponder
+                        .keyboardWillHideNotification)) { _ in
+                    kb.bottom = 0
+                }
+            }
+        }
     }
 }

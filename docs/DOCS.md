@@ -302,6 +302,7 @@
 - `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
 - `fix_search_capsule_align.md` — 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
 - `fix_search_capsule_glyph_size.md` — 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）
+- `fix_search_form_split_landscape_rail_20261211.md` — 搜索形态分流 + 手机横屏右侧竖栏（2026-12-11）
 - `fix_search_hits_stale.md` — 搜索命中集陈旧根治（P3）——设计与落码清单（停门稿）
 - `fix_search_tap_dead.md` — 首页搜索胶囊点按无反应根治：字段常驻（2026-11-27）
 - `fix_search_text_font_factory.md` — 搜索文本字重跟随系统 + 全仓同症普查（fix_search_text_font_factory）

@@ -35,19 +35,15 @@ extension ListView {
     var gridHome: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // 顶占位与窄屏同账不同值：不变量 =
-                // 首卡顶 = 头像底 79 + Web 间距 56
-                // = 135；窄屏有首行 top inset 3 故
-                // 占位 132，网格无行 inset 故占位
-                // 135（见 fix_home_search_layout）。
-                // 纯占位行（旧兼作基线探针的量测已
-                // 随基线制退役移交 HomeScrollProbe，
-                // fix_home_regressions_0957）。
-                // 手机横屏紧凑页眉：头像 48+顶距 4，
-                // 首卡顶 = 52 + 间距 20 = 72（原 135
-                // 占 402 高屏 34%，首行后组头压底）。
-                Color.clear
-                    .frame(height: nav.homeCompact ? 72 : 135)
+                // 顶占位不变量：首卡顶 = 头像底 79
+                // + Web 间距 56 = 135（窄屏行
+                // inset 3 故占位 132，网格无 inset
+                // 故 135；fix_home_search_layout）。
+                // 手机横屏右侧竖栏：内容用全高、
+                // 顶占位 20，右预留见容器内距。
+                Color.clear.frame(height:
+                    duo.homeForm == .phoneLandscapeRail
+                    ? 20 : 135)
                 VStack(spacing: 14) {
                     if library.isReadOnly {
                         readonlyBannerContent
@@ -107,7 +103,11 @@ extension ListView {
                         gridEmpty
                     }
                 }
-                .padding(.horizontal, 24)
+                .padding(.leading, 24)
+                .padding(.trailing, duo.homeForm
+                    == .phoneLandscapeRail
+                    ? DuoChrome.landscapeRailReserve
+                    : 24)
                 .frame(maxWidth: 1240)
                 .padding(.bottom, 20)
             }

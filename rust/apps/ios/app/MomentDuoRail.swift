@@ -23,6 +23,44 @@ final class DuoChrome: ObservableObject {
 
     var hasRail: Bool { barTrailing >= 60 }
 
+    /// 首页形态单点（用户 2026-12-11 真机终判
+    /// 分流，取代 12-10 全形态键盘胶囊）：手机
+    /// 竖屏/iPad = inline（页眉原地向左展开）；
+    /// 手机横屏（宽>高且高≤560，iPad 横屏高
+    /// 恒 >560 不入）= 右侧竖栏页眉 + 键盘胶
+    /// 囊；Duo 折叠/展开（竖栏安全区在位）=
+    /// 系统竖栏页眉 + 键盘胶囊。消费方只读本
+    /// 派生，禁散布宽高/安全区谓词。
+    enum HomeForm: String {
+        case inline, phoneLandscapeRail, duoRail
+    }
+    var homeForm: HomeForm {
+        // 手机横屏先判：横屏 trailing 安全区
+        // （灵动岛侧）可达 ≥60，hasRail 单判会
+        // 误认 Duo 竖栏（2026-12-11 模拟器实证
+        // 钮列落 railTop 188）；Duo 折叠/展开高
+        // 恒 >560，不与本档冲突。
+        if winSize.height > 0
+            && winSize.width > winSize.height
+            && winSize.height <= 560 {
+            return .phoneLandscapeRail
+        }
+        if hasRail { return .duoRail }
+        return .inline
+    }
+    /// 搜索呈现模式单点：inline 原地展开，其
+    /// 余贴键盘上方胶囊（间距 1）。
+    var searchUsesKeyboardCapsule: Bool {
+        homeForm != .inline
+    }
+    /// 手机横屏右侧竖栏几何单点：顶距 20（旧
+    /// 紧凑顶栏顶距 4 贴顶，用户实报）、右距
+    /// 20；内容区右预留 = 右距+钮径 56+间隙
+    /// 14，网格右内距同消费防卡面钻栏下。
+    static let landscapeRailTopPad: CGFloat = 20
+    static let landscapeRailTrailingPad: CGFloat = 20
+    static let landscapeRailReserve: CGFloat = 90
+
     /// 大屏铬面缩放令牌（用户 2026-12-09 裁定）：
     /// 按窗口宽分档——iPhone/折叠单列基准 1.0，
     /// Duo 展开/小平板 1.18，iPad 大屏 1.3。头像/
@@ -76,8 +114,20 @@ final class DuoChrome: ObservableObject {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5
             || size != winSize else { return }
+        let prevForm = homeForm
         barTrailing = bar
         winSize = size
+        if homeForm != prevForm {
+            DiagLog.shared.log(.info,
+                "HOME form=\(homeForm.rawValue) "
+                + "searchMode="
+                + (searchUsesKeyboardCapsule
+                   ? "keyboardCapsule" : "inline")
+                + " reason=win"
+                + "\(Int(size.width))x"
+                + "\(Int(size.height))"
+                + " rail=\(hasRail ? 1 : 0)")
+        }
         DiagLog.shared.log(.info,
             "DUO chrome win=\(Int(size.width))x"
             + "\(Int(size.height)) safeT="

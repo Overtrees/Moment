@@ -790,9 +790,9 @@ echo "[30] 首页搜索胶囊同源派生 + 内容布局对齐（定案 fix_home
 LV=$(awk '/^struct ListView: View \{/,0' "$HOMEALL")
 # CAP30 改指（fix_home_scroll_perf）：搜索胶囊随页眉抽 HomeFloatingHeader 迁$HHDR（订阅粒度根治），
 # 段改读新文件至文件尾（胶囊为其末位成员）；锁值/判据
-# 改判（2026-12-10 搜索键盘胶囊）：页眉只留 searchTrigger，展开面迁
-# HomeSearchKeyboardCapsule（同文件其后）；段自触发钮至文件尾含两面。
-CAP30=$(awk '/private var searchTrigger/,0' "$HHDR")
+# 改判（2026-12-11 搜索形态分流）：inline 原地展开 searchCapsule +
+# 字段行单点 HomeSearchFieldRow + 键盘胶囊（同文件其后）；段含三面。
+CAP30=$(awk '/private var searchCapsule/,0' "$HHDR")
 GH30=$(awk '/func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 # GRIDH30 提取终点改锚（fix_home_grid_land-scape）：组头已移出 LazyVGrid、
 # gridCellColumns在首页网格退役，原终点锚失效；改以组内首个gridSublist 调用为界（组头块恒在其前）。
@@ -870,7 +870,7 @@ for i in hcalls:
     fwd = "\n".join(hlines[max(0, i - 3):i + 6])
     if "HomeAvatarButton(size: railButtonSize" in fwd:
         found["rail avatar"] = i
-    elif "HomeAvatarButton(size: (nav.homeCompact ? 48 : 72) * duo.chromeScale" in fwd:
+    elif "HomeAvatarButton(size: 72 * duo.chromeScale" in fwd:
         found["header avatar"] = i
     elif "CompactTitle(text:" in fwd:
         compact_seen += 1
@@ -966,7 +966,7 @@ fi
 # 135（无行 inset、同账）；页眉框 82 不动。
 # 改判（2026-12-09 大屏铬面批）：页眉框高 max(82, 头像 72×chromeScale
 # + 顶距令牌)，82 基准守恒、放大档框随头像长高防顶距被溢出吃掉。
-if census @e LV "$LV" '.frame(height: 132)' PF '.frame(height: nav.homeCompact ? 72 : 135)' PF @f "$HHDR" 'max(82, 72 * duo.chromeScale' PF; then
+if census @e LV "$LV" '.frame(height: 132)' PF 'duo.homeForm == .phoneLandscapeRail' PF '? 20 : 135' PF @f "$HHDR" 'max(82, 72 * duo.chromeScale' PF; then
   ok "F30-4 首卡顶距占位账（132/135、页眉框 max(82,72×scale+顶距)；页眉框改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-4 顶占位值漂移"
@@ -1005,8 +1005,8 @@ fi
 # glassControl pill（控件玻璃、与项目调性同面，2026-12-10 改判，旧 overlay 退役）。
 # 头像恐龙构图原在本条的字面锁（size−8 底对齐）已改判——用户2026-11-28 参考图定案改比例常数构图，机
 if census @e CT30 "$CT30" '.overlayCard(radius: Radius.panelS)' PF '.glassCard(radius: 20)' AF @e CAP30 \
-   "$CAP30" '.glassControl(radius: Radius.pill)' =2F '.overlayCard(radius: Radius.pill)' AF; then
-  ok "F30-9 紧凑 overlay 档 + 搜索双面 glassControl pill"
+   "$CAP30" '.glassControl(radius: Radius.pill)' =3F '.overlayCard(radius: Radius.pill)' AF; then
+  ok "F30-9 紧凑 overlay 档 + 搜索三面 glassControl pill（inline展开/触发/键盘胶囊）"
 else
   bad "F30-9 材质档漂移"
 fi
@@ -1045,12 +1045,13 @@ fi
 # HomeSearchKeyboardCapsule 层级、高由焦点派生（收起 0 / 展开 52×scale）而非分支插入；
 # 贴键盘上方间距 1（bottom padding 焦点派生）、宽 maxWidth 560、挂点 safeAreaInset(.bottom)；
 # 常驻层命中与焦点同源；置焦字面全仓恰一处（具名入口内，见 F30-11）——任何第二
-if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF \
+if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF 'if duo.searchUsesKeyboardCapsule' PF \
    '? 52 * duo.chromeScale : 0' PF '.frame(maxWidth: 560)' PF \
-   '.padding(.bottom, searchFocused.wrappedValue ? 1 : 0)' PF \
+   'kb.bottom = f.height' PF 'geo.safeAreaInsets.bottom' PF \
+   'UIScreen.main.bounds' =0F 'keyboardWillChangeFrameNotification' PF \
    '.allowsHitTesting(searchFocused.wrappedValue)' PF @f "$HOMEALL" 'searchFocused = true' =1F \
-   '.safeAreaInset(edge: .bottom, spacing: 0)' PF 'HomeSearchKeyboardCapsule(nav: nav' PF; then
-  ok "F30-10 字段常驻键盘胶囊（高派生/贴键盘1/maxWidth560/safeAreaInset挂点/命中同源/置焦单点）"
+   'safeAreaInset(edge: .bottom' =0F 'HomeSearchKeyboardCapsule(' PF; then
+  ok "F30-10 字段常驻键盘胶囊（高派生/键盘帧贴键盘1/maxWidth560/overlay挂点/命中同源/置焦单点）"
 else
   bad "F30-10 字段常驻机制漂移"
 fi
@@ -1063,17 +1064,21 @@ if census @e ACT30 "$ACT30" 'APP search capsule tap' PF 'searchFocused = true' P
 else
   bad "F30-11 点按入口或打点缺失"
 fi
-# F30-12 字段层级结构锁（2026-12-10 改判）：TextField 必须位于
-# HomeSearchKeyboardCapsule 常驻体内、且段内无焦点键控分支插入字段
-# （if searchFocused / if !searchFocused 皆禁）——防常驻前提静默破。
+# F30-12 字段层级结构锁（2026-12-11 分流改判）：TextField 恰一处居
+# HomeSearchFieldRow 常驻体，inline 展开面与键盘胶囊两消费点共用；
+# 键盘胶囊以形态（非焦点）为分支门，inline 时字段只在页眉一份——
+# 防双字段同绑 FocusState 与常驻前提静默破。
 TF30L=$(echo "$CAP30" | grep -nF 'TextField(' | head -1 | cut -d: -f1)
+FR30L=$(echo "$CAP30" | grep -nF 'struct HomeSearchFieldRow' | head -1 | cut -d: -f1)
 KB30L=$(echo "$CAP30" | grep -nF 'struct HomeSearchKeyboardCapsule' | head -1 | cut -d: -f1)
-if [ -n "$TF30L" ] && [ -n "$KB30L" ] && [ "$KB30L" -lt "$TF30L" ] \
-   && [[ "$CAP30" != *"if searchFocused"* ]] \
-   && [[ "$CAP30" != *"if !searchFocused"* ]]; then
-  ok "F30-12 字段居键盘胶囊常驻体（无焦点分支插入）"
+if [ -n "$TF30L" ] && [ -n "$FR30L" ] && [ -n "$KB30L" ] \
+   && [ "$FR30L" -lt "$TF30L" ] && [ "$TF30L" -lt "$KB30L" ] \
+   && [ "$(echo "$CAP30" | grep -cF 'HomeSearchFieldRow(')" = "2" ] \
+   && [[ "$CAP30" == *"if duo.searchUsesKeyboardCapsule"* ]] \
+   && [[ "$CAP30" != *"if searchFocused"* ]]; then
+  ok "F30-12 字段居字段行单点（两面共用/形态门/无焦点分支插入）"
 else
-  bad "F30-12 字段层级漂移（疑落入焦点分支）"
+  bad "F30-12 字段层级漂移（疑双字段或落入焦点分支）"
 fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
@@ -1150,10 +1155,10 @@ if [ "$F30MR25CODE" = 0 ]; then
 else
   bad "F30-25 最小行高归零缺失/漂移（见上 F30-25 行）"
 fi
-# F30-15 网格框序（审计 L-1）：gridHome 段内左右内距 24 必须先于 1240 框（1240 含内距、内容宽 1192、
+# F30-15 网格框序（审计 L-1）：gridHome 段内左内距 24/右内距（24 或横屏竖栏预留）必须先于 1240 框（1240 含内距、
 # 框缘与页眉收轴同轴）；框在内距前即内外反、≥1288 档卡宽与同轴同偏。
 GH30=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL")
-p30=$(echo "$GH30" | grep -n 'padding(.horizontal, 24)' | head -1 | cut -d: -f1)
+p30=$(echo "$GH30" | grep -n 'padding(.leading, 24)' | head -1 | cut -d: -f1)
 f30=$(echo "$GH30" | grep -n 'frame(maxWidth: 1240)' | head -1 | cut -d: -f1)
 if [ -n "$p30" ] && [ -n "$f30" ] && [ "$p30" -lt "$f30" ]; then
   ok "F30-15 网格框序内距先于框（1240 含内距）"
@@ -1239,13 +1244,31 @@ if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF; then
 else
   bad "F30-19b 网格 Diag 缺失（展开列数无判读面）"
 fi
-# F30-19c 横屏紧凑页眉锁（feat_home_grid_opt）：homeCompact 单点派生
-# （横屏且高≤560），页眉头像/搜索/占位同消费，列切换动画在 syncHomeSize。
-if census @e SHS30 "$SHS30" 'nav.homeCompact = compact' PF 'withAnimation' PF @f \
-   "$HOMEALL" 'nav.homeCompact ? 72 : 135' =1F @f "$HHDR" 'nav.homeCompact ? 48 : 72' =1F; then
-  ok "F30-19c 横屏紧凑页眉单点 + 列切换动画"
+# F30-19c 手机横屏右侧竖栏锁（2026-12-11 分流，取代横屏紧凑顶栏）：
+# homeCompact 谓词退役零残留；网格顶占位横屏 20/余 135、右预留竖栏
+# reserve 单点；页眉竖栏顶距/右距令牌单点。负对照：homeCompact 复活
+# 或占位回 72 任一即红。
+if census @f "$HOMEALL" 'homeCompact' =0F @f "$HHDR" 'homeCompact' =0F \
+   @e LV "$LV" 'landscapeRailReserve' PF '? 20 : 135' PF \
+   @f "$HHDR" 'landscapeRailTopPad' PF 'landscapeRailTrailingPad' PF; then
+  ok "F30-19c 横屏右侧竖栏（homeCompact 退役/占位20/右预留/顶右距令牌）"
 else
-  bad "F30-19c 紧凑页眉分叉或动画缺失"
+  bad "F30-19c 横屏竖栏分叉或紧凑顶栏回潮"
+fi
+# F30-26 搜索形态分流锁（2026-12-11 用户真机终判）：形态判定单点
+# DuoChrome.homeForm（Duo 竖栏 > 手机横屏高≤560 > inline），消费方
+# 只读 homeForm/searchUsesKeyboardCapsule；inline 字段宽焦点派生
+# 140 向左展开、键盘胶囊形态门；Diag 记 form/searchMode 决策。
+# 负对照：消费方散布高≤560 谓词、键盘胶囊去形态门、inline 宽改
+# 常量任一即红。
+if census @f MomentDuoRail.swift 'enum HomeForm' PF 'case inline, phoneLandscapeRail, duoRail' PF \
+   'winSize.height <= 560' =1F 'HOME form=' PF 'searchMode=' PF \
+   @f "$HHDR" 'height <= 560' =0F 'duo.homeForm != .inline' PF \
+   '? 140 : 0' PF 'if duo.searchUsesKeyboardCapsule' PF \
+   @f "$HOMEALL" 'height <= 560' =1F; then
+  ok "F30-26 形态分流单点（判定/双模式/Diag 决策/消费方零散布谓词）"
+else
+  bad "F30-26 形态分流漂移"
 fi
 # F30-20 紧凑进度纯函数单源（fix_home_header_vanish）：compactP 只许经 HomeHeaderMath
 # 纯函数派生（硬不变量：距顶量 ≤0 恒 0、≥30 恒1，逐档期望表在其定义注释）；LV 内旧内联公
@@ -1298,12 +1321,12 @@ if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 17（2026-12-10 搜索键盘胶囊 glassControl pill +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
+# R31-3 glassControl 只许令牌：pill 总锚 18（2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 18 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 18 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
