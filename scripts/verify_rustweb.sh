@@ -2943,13 +2943,19 @@ for token in (
     "<!-- MN-ROOT-GEN:BEGIN -->",
     '<div id="main"></div>',
     '<div id="mn-splash-static">',
-    '#mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }',
+    '#mn-splash-static, #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }',
+    # 图标竞态锁（fix_web_splash_icon_race）：外壳 CSS 双罩
+    # 静态/应用两容器，应用 CSS queue_effect 延迟到达前
+    # 竞态帧即按 scheme 显隐 logo（浅藏深/深藏浅）。
+    '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }',
+    '#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }',
+    '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }',
     # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板
     # 与应用件同参同播（静态 CSS 同值复刻）、锚点脚本在位。
     # 承载改判（fix_web_splash_anim_root）：呼吸挂 svg 元
     # 素本体 .mn-splash-art-*（组上动画 WebKit 吞帧）。
-    '#mn-splash-static .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
-    '#mn-splash-static .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }',
+    '#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
+    '#mn-splash-static .mn-splash-art-tag, #mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }',
     'window.__mnSplashT0 = performance.now();',
     'body { background-color: #1462C4; }',
     'body { background-color: #131315; }',

@@ -249,9 +249,24 @@ fn main() {
                 println!("✗ index 缺节奏锚点脚本（__mnSplashT0：驻留/呼吸自背板首帧起算的单点）");
                 ok = false;
             }
-            if !index.contains("#mn-splash-static .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }") {
+            if !index.contains("#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }") {
                 println!("✗ 静态开屏 CSS 缺背板呼吸规则（呼吸须挂 svg 元素本体 .mn-splash-art-logo、与应用件同参同播、相位由锚点接续）");
                 ok = false;
+            }
+            // 图标竞态锁（fix_web_splash_icon_race）：外壳
+            // CSS 须双罩静态与应用两容器——应用 CSS 经
+            // queue_effect 延迟插入，竞态帧只靠外壳规则
+            // 按 scheme 显隐 logo（浅藏深、深藏浅），缺一
+            // 即偶发错图标（浅色深图标实报）。
+            for token in [
+                "#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }",
+                "#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }",
+                "#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }",
+            ] {
+                if !index.contains(token) {
+                    println!("✗ 外壳开屏 CSS 未双罩两容器（图标竞态锁）: {token}");
+                    ok = false;
+                }
             }
             if index.contains("mn-splash-breath-") {
                 println!("✗ 静态片段/CSS 回潮组上呼吸类 mn-splash-breath-*（呼吸承载已迁 svg 元素本体、组上动画在 WebKit 主线程吞帧）");
