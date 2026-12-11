@@ -89,13 +89,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（686 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（687 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（285 份）
+### fix_* — 修复线（286 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -226,6 +226,7 @@
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
 - `fix_ios_edit_face_topgap_20261210.md` — 编辑面顶距两态同账（2026-12-10）
 - `fix_ios_first_line_enter_jitter_20261211.md` — 首行回车抖动/移位 + 偶发块式灰面（2026-12-11）
+- `fix_ios_formula_dark_glyph_20261211.md` — 公式深色字形仍黑根治（2026-12-11）
 - `fix_ios_formula_edit_box_20261210.md` — iOS 公式块类编辑框样式根治（2026-12-10）
 - `fix_ios_formula_trait_flash_20261211.md` — 公式闪面与浅深切换不即时根治（2026-12-11）
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）

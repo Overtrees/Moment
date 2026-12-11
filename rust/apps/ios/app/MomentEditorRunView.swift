@@ -172,7 +172,8 @@ struct RunTextView: UIViewRepresentable {
             let style = RunStyle.paragraphStyle(
                 for: b, isFirst: i == 0, gap: gap)
             let (seg, n) = InlineDerive.build(
-                block: b, paragraphStyle: style)
+                block: b, paragraphStyle: style,
+                dark: colorScheme == .dark)
             if b.type != "codeBlock",
                n != (marksBefore[b.id] ?? 0) {
                 DiagLog.shared.log(.info,

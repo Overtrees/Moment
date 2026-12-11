@@ -69,9 +69,10 @@ struct MdMathView: View {
     // ToPreview）使常态直达 ready。
     private var content: some View {
         let _ = colorScheme
-        let state = store.entry(tex: tex,
-                                fontSize: 16,
-                                display: true)
+        let state = store.entry(
+            tex: tex, fontSize: 16,
+            display: true,
+            dark: colorScheme == .dark)
         let faced: Bool
         if case .pending = state {
             faced = false

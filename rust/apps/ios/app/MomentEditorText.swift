@@ -248,7 +248,8 @@ struct BlockTextView: UIViewRepresentable {
         let before = HashtagTagPaint
             .markedRanges(in: tv.attributedText)
             .count
-        let (built, n) = InlineDerive.buildBlock(block)
+        let (built, n) = InlineDerive.buildBlock(
+            block, dark: tv.traitCollection.userInterfaceStyle == .dark)
         if block.type != "codeBlock", n != before {
             DiagLog.shared.log(.info,
                 "EDIT hashtag form \(block.id) "
@@ -265,7 +266,8 @@ struct BlockTextView: UIViewRepresentable {
             segment: NSRange(
                 location: 0,
                 length: tv.textStorage.length),
-            block: block, baseColor: baseColor)
+            block: block, baseColor: baseColor,
+            dark: tv.traitCollection.userInterfaceStyle == .dark)
         // MD 编辑态骨架弱化不在本面涂装：旧尾巴
         // （isMdEditing 门 + mdSkeletonRanges 逐
         // 区间次级色/0.85）已下沉 InlineDerive
@@ -400,6 +402,7 @@ struct BlockTextView: UIViewRepresentable {
                     block: block,
                     baseColor: Self.baseColorUI(
                         for: block),
+                    dark: tv.traitCollection.userInterfaceStyle == .dark,
                      paragraphStyle:
                          Marks.rhythmStyle(
                              for: block))

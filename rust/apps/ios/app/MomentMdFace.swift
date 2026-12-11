@@ -344,13 +344,11 @@ enum InlineAtomFace {
 
     static func render(node: [String: Any],
                        baseFont: UIFont,
-                       dark: Bool? = nil) -> Render {
+                       dark: Bool) -> Render {
         let type = node["type"] as? String ?? "quote"
         let variant = BlockState.atomVariant(node)
         let body = BlockState.atomPlainText(node)
         let scale = baseFont.pointSize / 16
-        let dark = dark ?? (UITraitCollection.current
-            .userInterfaceStyle == .dark)
         let key = "\(type)|\(variant)|\(body)|"
             + "\(scale)|\(dark ? 1 : 0)|"
             + Lang.t("callout.\(variant)") as NSString

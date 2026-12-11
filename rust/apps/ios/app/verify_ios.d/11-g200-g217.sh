@@ -7934,6 +7934,13 @@ need("FML-3 run-signature-appearance",
 need("FML-4 handoff-prefetch",
      "EDIT md math prefetch" in hand
      and "MathImageStore.shared.entry" in hand)
+store = rd("MomentMathStore.swift")
+segs = rd("MomentMdViews.swift")
+need("FML-6 explicit-dark-no-ambient",
+     "display: Bool, dark: Bool" in store
+     and "UITraitCollection.current" not in store
+     and "dark: colorScheme == .dark" in math
+     and "dark: colorScheme == .dark" in segs)
 need("FML-5 inline-pending-faceless",
      marks.count("attrs[.backgroundColor]\n                        = T.mdFaceMathBgUI") == 1)
 if problems:
@@ -7943,7 +7950,7 @@ print("FML OK")
 PYEOF
 )
 if [ "$FMLOUT" = "FML OK" ]; then
-  ok "FML-1..5 公式闪面/外观失效单点（预览/块公式/游程/预取/行内 pending）"
+  ok "FML-1..6 公式闪面/外观失效单点+明暗显式传参（预览/块公式/游程/预取/行内 pending/ambient 退役）"
 else
   bad "FML 公式机制漂移：$FMLOUT"
 fi
