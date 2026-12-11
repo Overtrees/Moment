@@ -4586,8 +4586,10 @@ need("TF239-1 recognizer-gone",
      "installFocusTap" not in tview
      and "focusTapFired" not in tview
      and "handleFocusTap" not in tview)
-need("TF239-1 no-focus-code",
-     "becomeFirstResponder" not in tview)
+# 改判（fix_ios_plain_tap_edit）：点按落焦单点恢复，QTP 锁新形态。
+need("TF239-1 tap-focus-single-point",
+     "handleEditTap" in tview
+     and "guard !isFirstResponder" in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
 # 改判（文本层原生化重构 S4，2026-12-05，
