@@ -21,10 +21,14 @@ if ! command -v cargo >/dev/null 2>&1; then
   export PATH="$HOME/.cargo/bin:$PATH"
 fi
 rustc --version; cargo --version
-rustup target add aarch64-apple-ios-sim
+# target 已装不重复 rustup 网络检查（CI 预装钉版工具链）
+rustup target list --installed 2>/dev/null | grep -qx aarch64-apple-ios-sim \
+  || rustup target add aarch64-apple-ios-sim
+T_CARGO=$SECONDS
 cargo build --manifest-path "$ROOT/rust/Cargo.toml" -p moment-ffi \
-  --target aarch64-apple-ios-sim --profile ios
-FFI="$ROOT/rust/target/aarch64-apple-ios-sim/ios/libmoment_ffi.a"
+  --target aarch64-apple-ios-sim --profile sim
+echo "PHASE cargo elapsed=$((SECONDS-T_CARGO))s"
+FFI="$ROOT/rust/target/aarch64-apple-ios-sim/sim/libmoment_ffi.a"
 test -f "$FFI"; ls -lh "$FFI"
 
 echo "== swift compile+link =="
@@ -53,6 +57,11 @@ xcrun swiftc \
   -lc++ -liconv \
   -o "$APP/Moment"
 chmod 755 "$APP/Moment"
+# strip 本地符号（-Onone swift 符号表是大头）：install
+# 拷贝/签名校验量随体积降；截图判读不需符号。
+ls -lh "$APP/Moment"
+xcrun strip -x "$APP/Moment" || strip -x "$APP/Moment"
+ls -lh "$APP/Moment"
 
 echo "== AppIntents metadata =="
 # 系统发现 Intents 需 Metadata.appintents（任务37 尾巴）：
@@ -170,6 +179,8 @@ mkdir -p "$APP/lang" "$APP/mathjax"
 cp "$ROOT/rust/apps/web/lang"/*.json "$APP/lang/"
 cp "$APP_DIR/assets/mathjax/mathjax-svg.js" "$APP_DIR/assets/mathjax/VERSION" "$APP/mathjax/"
 
+echo "== app size breakdown =="
+du -sh "$APP"; du -sh "$APP"/* | sort -rh | head -12
 echo "== adhoc sign with entitlements =="
 codesign --force --sign - "$APP"
 codesign --verify --verbose=2 "$APP"
