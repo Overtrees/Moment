@@ -423,8 +423,8 @@ extension SimScene {
         case "scroll-short", "scroll-long",
              "statusbar-flip":
             return 5
-        case "audit-mid4":
-            return 9
+        case "audit-mid4", "home-search-kb":
+            return 10
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
             return 6

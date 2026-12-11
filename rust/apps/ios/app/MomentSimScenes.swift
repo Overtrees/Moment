@@ -56,6 +56,8 @@ extension ListView {
                 case "home-search-empty":
                     openHomeManyScene(
                         search: "不存在xyz")
+                case "home-search-kb":
+                    openHomeSearchKbScene()
                 case "substitutes":
                     openSubstitutesScene()
                 case "table-heading":
@@ -180,6 +182,66 @@ extension ListView {
                     break
                 }
             }
+        }
+    }
+
+    /// 线 S 量测景：首页点搜索胶囊升真键盘，
+    /// dump 全部窗口及顶层子视图类名/帧/底色
+    /// （键盘圆角外白层归属判读），截图采样
+    /// 四角像素 vs 页底 (218,227,240)。
+    private func openHomeSearchKbScene() {
+        for i in 0..<12 {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.0
+                    + Double(i) * 0.5) {
+                activateSearch()
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8) {
+            func rgb(_ c: UIColor?) -> String {
+                guard let c else { return "nil" }
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                let tc = UITraitCollection(
+                    userInterfaceStyle: .light)
+                c.resolvedColor(with: tc)
+                    .getRed(&r, green: &g, blue: &b,
+                            alpha: &a)
+                return "(\(Int(r * 255)),"
+                    + "\(Int(g * 255)),"
+                    + "\(Int(b * 255)),"
+                    + "\(String(format: "%.2f", a)))"
+            }
+            var lines: [String] = []
+            func dump(_ v: UIView, _ d: Int) {
+                guard d <= 3 else { return }
+                let f = v.frame
+                lines.append(
+                    String(repeating: "  ", count: d)
+                    + "\(type(of: v)) "
+                    + "x=\(Int(f.minX)) y=\(Int(f.minY)) "
+                    + "w=\(Int(f.width)) "
+                    + "h=\(Int(f.height)) bg="
+                    + rgb(v.backgroundColor)
+                    + " opaque=\(v.isOpaque ? 1 : 0)")
+                v.subviews.forEach { dump($0, d + 1) }
+            }
+            for w in UIApplication.shared.windows {
+                lines.append("WIN \(type(of: w)) "
+                    + "level=\(w.windowLevel.rawValue) "
+                    + "bg=" + rgb(w.backgroundColor))
+                dump(w, 0)
+            }
+            lines.append("pageRGB=(218,227,240)")
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-home-search-kb.txt"),
+                atomically: true, encoding: .utf8)
         }
     }
 
