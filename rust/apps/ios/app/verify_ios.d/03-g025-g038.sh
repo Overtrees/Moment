@@ -1080,6 +1080,17 @@ if [ -n "$TF30L" ] && [ -n "$FR30L" ] && [ -n "$KB30L" ] \
 else
   bad "F30-12 字段层级漂移（疑双字段或落入焦点分支）"
 fi
+# F30-27 置焦验证门（fix_search_focus_occasional）：置焦单发无验证时系统吞请求即死点——
+# arm 后 0.5s 验键盘 willShow 见证，未升起辞焦→再置焦重试一次，用户主动收起不重试，
+# 辞焦路径 cancel 作废在途验证，字段重挂 onAppear 同路 arm。负对照：无验证门/无 cancel 即红。
+if census @e CAP30 "$CAP30" 'final class SearchFocusGate' PF 'verdict=ok' PF \
+   'verdict=retry' PF 'verdict=userDismiss' PF 'keyboardWillShowNotification' PF \
+   'SearchFocusGate.shared.cancel()' PF 'SearchFocusGate.shared.arm' PF \
+   @e ACT30 "$ACT30" 'SearchFocusGate.shared.arm' PF 'form=' PF; then
+  ok "F30-27 置焦验证门（arm 验键盘/吞焦重试/主动收起不抢/辞焦 cancel/重挂 arm）"
+else
+  bad "F30-27 置焦验证门漂移（疑退回单发无验证）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9
