@@ -194,7 +194,7 @@ pub fn Editor(
         // 用内卸载场景在此兜底）——与下方三项归一同位、
         // 赶在初始快照与撤销基线之前，恢复内容是打开态
         // 的一部分、不另记撤销步。
-        let n_tail = recover_pending_input(&mut d);
+        let n_tail = recover_pending_input(&mut d, &memo.updated_at.0);
         if n_tail > 0 {
             tail_cell.set(n_tail);
             diag::log("EDIT", &format!("pending input recovered x{n_tail} (open)"));

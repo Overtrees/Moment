@@ -3014,7 +3014,7 @@ fn App() -> Element {
                             let mut recovered = 0usize;
                             for m in parsed.memos.iter_mut() {
                                 recovered +=
-                                    crate::editor::recover_pending_input(&mut m.doc);
+                                    crate::editor::recover_pending_input(&mut m.doc, &m.updated_at.0.clone());
                             }
                             // 回收集再水化（两态模型）：盘上
                             // deletedAt 标记集即回收集本体——
