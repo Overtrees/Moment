@@ -2632,17 +2632,10 @@ fn App() -> Element {
     // 碌期按钮变暗且不重复触发——点击从此有可见回应，
     // 不再是点了没反应。
     let mut retry_busy = use_signal(|| false);
-    // 占用长等待出口（B-5，fix_b5_b8 报告）：被独占等待
-    // 超过阈值后，阻断页在重试钮之外追加「导出数据副
-    // 本」出口（导出持有标签 SQLite 真值快照，用户
-    // 2026-12-09 裁定占用改读 SQLite）；接管成功整层卸
-    // 载时随 storage_blocked 清
-    // 除而复位。gen 为集次守卫（peek 读写不订阅本
-    // effect）：反复独占/接管时旧计时任务不得给新一集
-    // 提前点亮出口。阈值 120s 与复核建议的 2 分钟同值。
-    const OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000;
-    let mut occupied_long_wait = use_signal(|| false);
-    let mut occupied_gen = use_signal(|| 0u32);
+    // 占用出口（B-5）：导出/只读打开钮占用即呈现——旧
+    // 120s 长等待阈值使单标签假占用/持有者无应答时只
+    // 剩重试钮（2026-12-11 fir 单标签实报），出口即时
+    // 在场不改变等待/接管主链。
     // 快照导出反馈态：0 待导出 / 1 导出中 / 2 已导出 /
     // 3 失败 / 4 空库（文案随态切换，阻断页无 toast 槽
     // 位，就地呈现于按钮本身）。
@@ -2656,18 +2649,7 @@ fn App() -> Element {
     // 载（进入只读呈现即整层消失），防重复点与无反馈。
     let mut readonly_open_busy = use_signal(|| false);
     use_effect(move || {
-        let blocked = *storage_blocked.read();
-        let gen = *occupied_gen.peek() + 1;
-        occupied_gen.set(gen);
-        if blocked {
-            spawn(async move {
-                sleep_ms(OCCUPIED_EXPORT_DELAY_MS).await;
-                if *storage_blocked.read() && *occupied_gen.peek() == gen {
-                    occupied_long_wait.set(true);
-                }
-            });
-        } else {
-            occupied_long_wait.set(false);
+        if !*storage_blocked.read() {
             snapshot_export_state.set(0);
             readonly_open_busy.set(false);
             readonly_open_failed.set(false);
@@ -3843,7 +3825,7 @@ fn App() -> Element {
                             });
                         },
                     }
-                    // 长等待出口（B-5）：等待超阈值才出现；
+                    // 占用出口（B-5）：占用即出现；
                     // 导出持有标签 SQLite 真值快照留底，不
                     // 打开应用、不改等待/重试主链。只读打开
                     // 已于 B-5 续项经用户裁定（2026-12-03）
@@ -3851,7 +3833,6 @@ fn App() -> Element {
                     // 者真值快照为数据面进入只读呈现（明示
                     // 横幅 + 门面零写；数据面 2026-12-09 裁
                     // 定由旧 IDB 镜像改读 SQLite 真值）。
-                    if *occupied_long_wait.read() {
                         button {
                             class: "empty-state-btn storage-snapshot-export-btn",
                             disabled: *snapshot_export_state.read() == 1,
@@ -3884,8 +3865,8 @@ fn App() -> Element {
                                 }
                             }
                         }
-                        // 只读打开出口（B-5 续项）：与导出同
-                        // 阈值出现；点后只向 persist 发请求
+                        // 只读打开出口（B-5 续项）：占用即
+                        // 出现；点后只向 persist 发请求
                         // 标记，等待循环消费后整层卸载、进
                         // 入只读呈现（数据面、写门与接管看
                         // 守全在 persist 侧，本层不碰存储）。
@@ -3910,7 +3891,6 @@ fn App() -> Element {
                                 }
                             }
                         }
-                    }
                 }
             }
             // sqlite 形态硬失败阻断（阶段三姿态）：镜像已

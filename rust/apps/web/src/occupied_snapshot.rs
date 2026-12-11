@@ -236,6 +236,15 @@ where
 /// 持有者拒绝一律 None，调用方记 Diag 并回落——不回
 /// 退旧镜像。请求 id 随机防陈旧应答串话。
 pub async fn request(pool: &str) -> Option<(String, String)> {
+    request_with_timeout(pool, REQUEST_TIMEOUT_MS).await
+}
+
+/// 带超时参数的快照请求：占用矛盾探活（claim 已持锁却
+/// SAH 占用）用短超时判持有者是否真在位，不等满 20s。
+pub async fn request_with_timeout(
+    pool: &str,
+    timeout_ms: i32,
+) -> Option<(String, String)> {
     let id = format!(
         "{:.0}-{:08x}",
         js_sys::Date::now(),
@@ -266,7 +275,7 @@ pub async fn request(pool: &str) -> Option<(String, String)> {
     if let Some(w) = web_sys::window() {
         let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
             on_timeout.unchecked_ref(),
-            REQUEST_TIMEOUT_MS,
+            timeout_ms,
         );
     }
     let raw = wasm_bindgen_futures::JsFuture::from(promise)
