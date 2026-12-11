@@ -62,6 +62,65 @@ async fn await_req(req: &IdbRequest) -> Result<JsValue, JsValue> {
     JsFuture::from(request_promise(req)).await
 }
 
+/// 开库有界等待（fix_web_boot_slow_hang）：IDB open 在
+/// Safari 上可无 success/error/blocked 任一事件永久挂起
+/// （登记项「IDB open 无超时」），且启动链每启必经
+/// （降级标记读）——无界即开屏动效走完后无限卡死。
+/// open/delete 请求统一 4s 上限 + onblocked 即刻拒绝：
+/// 超时只判「本次开库不可达」走既有降级/跳过面，不判
+/// 数据不存在（调用方口径不变）；写事务不设超时（超时
+/// ≠ 回滚，误报失败比慢更伤数据面）。
+const OPEN_TIMEOUT_MS: i32 = 4000;
+
+async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, JsValue> {
+    let req_js: &IdbRequest = req.as_ref();
+    let inner = request_promise(req_js);
+    let what = what.to_string();
+    let raced = js_sys::Promise::new(&mut |resolve, reject| {
+        let r = resolve.clone();
+        let on_ok = Closure::once(move |v: JsValue| {
+            let _ = r.call1(&JsValue::UNDEFINED, &v);
+        });
+        let rj = reject.clone();
+        let on_err = Closure::once(move |v: JsValue| {
+            let _ = rj.call1(&JsValue::UNDEFINED, &v);
+        });
+        let _ = inner.then2(&on_ok, &on_err);
+        // then2 只借用闭包注册回调，须泄漏保活至回调触发
+        // （once 语义触发后自释放）；不泄漏则回调时闭包
+        // 已 drop、承诺永不落定（探针实证）。
+        std::mem::forget(on_ok);
+        std::mem::forget(on_err);
+        if let Some(w) = web_sys::window() {
+            let rj2 = reject.clone();
+            let what2 = what.clone();
+            let on_timeout = Closure::once_into_js(move || {
+                crate::diag::log_warn(
+                    "IDB",
+                    &format!("open timeout what={what2} after {OPEN_TIMEOUT_MS}ms"),
+                );
+                let _ = rj2.call1(
+                    &JsValue::UNDEFINED,
+                    &JsValue::from_str("idb open timeout"),
+                );
+            });
+            let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
+                on_timeout.unchecked_ref(),
+                OPEN_TIMEOUT_MS,
+            );
+        }
+    });
+    // blocked = 另一连接持旧版本不放：即刻拒绝并记行，
+    // 不等满超时（连接复用后本页不再自堵，见 open_db）。
+    let req_b = req.clone();
+    let on_blocked = Closure::once_into_js(move |_: JsValue| {
+        crate::diag::log_warn("IDB", "open blocked by another connection");
+        let _ = req_b;
+    });
+    req.set_onblocked(Some(on_blocked.unchecked_ref()));
+    JsFuture::from(raced).await
+}
+
 /// 事务完成承诺：complete resolve、abort/error reject。多店
 /// 单事务的落盘点以此为准（单个 request 成功不等于已提交）。
 fn tx_promise(tx: &IdbTransaction) -> js_sys::Promise {
@@ -105,16 +164,75 @@ async fn await_tx(tx: &IdbTransaction) -> Result<(), JsValue> {
 /// 用新名，搬运失败回退旧名、下次启动重试。
 static RESOLVED_NAME: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
+thread_local! {
+    /// 连接复用单点（fix_web_boot_slow_hang）：此前每次
+    /// 操作新开连接且从不 close，启动链一启串行开 3 次
+    /// （旧库探针 + 标记读 + 后续操作各开），悬空连接还
+    /// 会堵版本升级（blocked）。现全会话共用一条连接，
+    /// versionchange 时主动关并清槽（下次操作重开）。
+    static CONN: std::cell::RefCell<Option<IdbDatabase>> =
+        const { std::cell::RefCell::new(None) };
+    /// 开库失败冷却（负缓存）：IDB 挂起面下启动链多处
+    /// 操作各自 open_db，无冷却则每处串行付满 4s 超时
+    /// 叠加成数十秒（探针挂起注入实证）。失败后 30s 内
+    /// 直接回错走既有降级面，冷却后允许重试自愈。
+    static OPEN_FAIL_AT: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+}
+
+/// 旧库搬运已定案标记（localStorage）：定案后每启不再
+/// 探开旧库（探开会建空库再删，白付两轮 IDB 往返且在
+/// Safari 挂起面内）。搬运失败不置标记、下启重试。
+const LEGACY_CHECKED_KEY: &str = "moment_idb_legacy_checked_v1";
+
+fn legacy_checked() -> bool {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(LEGACY_CHECKED_KEY).ok().flatten())
+        .is_some()
+}
+
+fn mark_legacy_checked() {
+    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = s.set_item(LEGACY_CHECKED_KEY, "1");
+    }
+}
+
 async fn open_db() -> Result<IdbDatabase, JsValue> {
+    if let Some(db) = CONN.with(|c| c.borrow().clone()) {
+        return Ok(db);
+    }
+    let fail_at = OPEN_FAIL_AT.with(|c| c.get());
+    if fail_at > 0.0 && js_sys::Date::now() - fail_at < 30_000.0 {
+        return Err(JsValue::from_str("idb open cooldown"));
+    }
     let name = match RESOLVED_NAME.get() {
         Some(n) => *n,
         None => {
-            let n = migrate_legacy_db().await;
+            let n = if legacy_checked() {
+                DB_NAME
+            } else {
+                migrate_legacy_db().await
+            };
             let _ = RESOLVED_NAME.set(n);
             n
         }
     };
-    open_named(name).await
+    let db = match open_named(name).await {
+        Ok(db) => db,
+        Err(e) => {
+            OPEN_FAIL_AT.with(|c| c.set(js_sys::Date::now()));
+            return Err(e);
+        }
+    };
+    let db_vc = db.clone();
+    let on_vc = Closure::once_into_js(move |_: JsValue| {
+        db_vc.close();
+        CONN.with(|c| *c.borrow_mut() = None);
+        crate::diag::log("IDB", "connection closed on versionchange");
+    });
+    db.set_onversionchange(Some(on_vc.unchecked_ref()));
+    CONN.with(|c| *c.borrow_mut() = Some(db.clone()));
+    Ok(db)
 }
 
 fn idb_factory() -> Result<web_sys::IdbFactory, JsValue> {
@@ -140,15 +258,31 @@ async fn migrate_legacy_db() -> &'static str {
                     "rename migrated {LEGACY_DB_NAME} -> {DB_NAME} kv={kv} memos={memos} att={att}"
                 ),
             );
+            mark_legacy_checked();
             DB_NAME
         }
-        Ok(None) => DB_NAME,
+        Ok(None) => {
+            mark_legacy_checked();
+            DB_NAME
+        }
         Err(e) => {
+            // 开库超时 ≠ 旧库有存量：回退旧名只会让后续
+            // 每处操作再付一轮挂起超时。本会话按新库名
+            // 走（定案标记不置、下启重试搬运判读）。
+            let timed_out = e.as_string().as_deref() == Some("idb open timeout");
             crate::diag::log(
                 "IDB",
-                &format!("rename migration failed, keep legacy db this session: {e:?}"),
+                &format!(
+                    "rename migration failed, {} this session: {e:?}",
+                    if timed_out { "use new db name" } else { "keep legacy db" }
+                ),
             );
-            LEGACY_DB_NAME
+            if timed_out {
+                OPEN_FAIL_AT.with(|c| c.set(js_sys::Date::now()));
+                DB_NAME
+            } else {
+                LEGACY_DB_NAME
+            }
         }
     }
 }
@@ -158,7 +292,7 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
     // 探旧库：不带版本打开。不存在时会被建成无店空库，
     // 据此判无存量并删掉这个探针空库。
     let probe_req: IdbOpenDbRequest = factory.open(LEGACY_DB_NAME)?.unchecked_into();
-    let legacy: IdbDatabase = await_req(probe_req.as_ref()).await?.unchecked_into();
+    let legacy: IdbDatabase = await_open_req(&probe_req, "legacy-probe").await?.unchecked_into();
     let store_names = legacy.object_store_names();
     let has_stores = [KV, MEMOS, ATT].iter().any(|s| store_names.contains(*s));
     if !has_stores {
@@ -233,7 +367,8 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
 
 async fn delete_db(factory: &web_sys::IdbFactory, name: &str) -> Result<(), JsValue> {
     let req = factory.delete_database(name)?;
-    await_req(req.as_ref()).await?;
+    let req: IdbOpenDbRequest = req.unchecked_into();
+    await_open_req(&req, "delete").await?;
     Ok(())
 }
 
@@ -251,7 +386,7 @@ async fn open_named(name: &str) -> Result<IdbDatabase, JsValue> {
         }
     });
     req.set_onupgradeneeded(Some(onup.unchecked_ref()));
-    let result = await_req(req.as_ref()).await?;
+    let result = await_open_req(&req, name).await?;
     Ok(result.unchecked_into())
 }
 

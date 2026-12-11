@@ -2935,6 +2935,20 @@ mod sqlite {
         // Diag Info 行，真机开屏慢可直接读段定因（trace
         // 默认关、SPLASH pace 行常态不可见）。
         let t_boot = js_sys::Date::now();
+        // 降级标记读与 Worker init 并行（fix_web_boot_
+        // slow_hang）：标记读只依赖 IDB、与桥无关，此前
+        // 串行排在 init+status 之后，IDB 慢/挂整段叠加
+        // 在开屏门前。现入口即起、消费点有界等（标记读
+        // 本身经 idb open 4s 超时封顶）。
+        let marker_cell: std::rc::Rc<std::cell::RefCell<Option<Option<i64>>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(None));
+        {
+            let cell = marker_cell.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                let v = crate::idb::load_fallback_marker().await;
+                *cell.borrow_mut() = Some(v);
+            });
+        }
         loop {
             match wait_ready().await {
                 WaitOutcome::Ready => break,
@@ -2976,7 +2990,26 @@ mod sqlite {
         // replace 式再迁移回 SQLite 再直读（否则那些写
         // 入被孤儿）；标记不新于库戳 = 已被更新的库覆
         // 盖，过期即清。
-        let marker = crate::idb::load_fallback_marker().await;
+        let marker = {
+            // 有界等并行标记读（open 超时 4s 封顶，此处
+            // 5s 兜底防 spawn 异常永挂；超时按无标记判读
+            // 并记行——标记真在而读不到时下启 IDB 恢复后
+            // 仍可再迁移，不在本启冒充已判读）。
+            let t_wait = js_sys::Date::now();
+            loop {
+                if let Some(v) = *marker_cell.borrow() {
+                    break v;
+                }
+                if js_sys::Date::now() - t_wait > 5000.0 {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        "fallback marker read timeout, treating as none this boot",
+                    );
+                    break None;
+                }
+                sleep_ms(10).await;
+            }
+        };
         let mut force_migrate = false;
         let mut marker_forced = false;
         if let Some(marker_ts) = marker {
