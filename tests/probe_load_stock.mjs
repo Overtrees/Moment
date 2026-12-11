@@ -166,8 +166,8 @@ lines = await waitDiag((ls) => {
 }, 15000);
 const startIdx = lines.map((l, i) => (l.includes('APP start') ? i : -1)).filter((i) => i >= 0);
 const seg2 = lines.slice(startIdx[startIdx.length - 1] ?? 0);
-ok(`boot2 loaded persisted memos=${fixtureIds.length + 1}（追加已落盘、不重追加）`,
-  seg2.some((l) => l.includes(`loaded persisted memos=${fixtureIds.length + 1}`)),
+ok(`boot2 loaded persisted memos=${fixtureIds.length + 2}（追加已落盘、不重追加）`,
+  seg2.some((l) => l.includes(`loaded persisted memos=${fixtureIds.length + 2}`)),
   seg2.filter((l) => l.includes('loaded persisted')).join(' | '));
 ok('boot2 persisted state applied', seg2.some((l) => l.includes('persisted state applied')));
 ok('boot2 无 parse err', !seg2.some((l) => l.includes('persisted memos_json parse err')));

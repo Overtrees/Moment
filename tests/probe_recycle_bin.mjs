@@ -136,7 +136,7 @@ await sleep(800);
 {
   const titles = await listTitles();
   ok('① 列表只见存续篇 + 追加种子篇（待删三篇不露面）',
-    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '存续篇'].sort()), titles.join(','));
+    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '阳台小花园手记', '存续篇'].sort()), titles.join(','));
   const persisted = JSON.parse((await readPersisted()) || '{}');
   const byId = Object.fromEntries((persisted.memos || []).map((m) => [m.id, m]));
   ok('① 负对照：盘上夹具 4 篇 + demo_mix 全在、3 篇标记在位（加载不真删）',
@@ -211,7 +211,7 @@ await sleep(1000);
   ok('⑤ Diag ATTACH reclaim n=1 ids=att-del', await diagHas('ATTACH reclaim n=1 ids=att-del'));
   const titles = await listTitles();
   ok('⑤ 列表恰存续篇、回收丙与追加种子篇（定删篇不复活、种子不重追加）',
-    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '存续篇', '回收丙'].sort()), titles.join(','));
+    JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '阳台小花园手记', '存续篇', '回收丙'].sort()), titles.join(','));
 }
 
 await ctx.close();
