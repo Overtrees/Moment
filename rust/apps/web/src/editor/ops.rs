@@ -2798,20 +2798,66 @@ pub(super) async fn handle_media_files(
 }
 
 /// 待发输入保险丝的 localStorage 键（与桥侧
-/// stashPendingInput 同名同格式：{bid: innerHTML}，
-/// MD 源码块条目为 MD_SRC_SYNC_PREFIX + 源码纯文本）。
+/// stashPendingInput 同名同格式：{bid: {h, t}}，h 为
+/// innerHTML（MD 源码块为 MD_SRC_SYNC_PREFIX + 源码
+/// 纯文本），t 为暂存时刻 ISO 串；旧格式 {bid: 字符串}
+/// 存量条目按无戳尾巴兼容应用）。
 const PENDING_INPUT_KEY: &str = "moment_pending_input_v1";
 
-/// 待发输入尾巴恢复（批 4 链尾产品红根治）：打字后
-/// <80ms 内整页卸载 / 桥拆除 / 切后台时，80ms 防抖
-/// inputSync 未及发火、消息通道与异步落盘又赶不上卸
-/// 载，桥侧把脏块当前内容同步存入 localStorage
-/// 保险丝。本函数把属于 doc 的条目经 apply_sync_map
-/// 落回模型并摘除已消费条目，未命中的（他篇尾巴）原
-/// 样写回等其本篇恢复；返回实际应用的条数。调用点：
-/// 启动逐篇（main.rs，赶在列表/深链打开前回写落盘）
-/// 与打开备忘的 doc 初始化（应用内卸载场景兜底）。
-pub(crate) fn recover_pending_input(doc: &mut Vec<Node>) -> usize {
+/// 保险丝条目分区（纯逻辑，单测锁行为）：属于本篇
+/// 的条目按暂存戳与本篇落盘 updated_at 对账——戳
+/// 不晚于 updated_at 说明该尾巴已被一笔更新的落盘
+/// 覆盖（flush 后保留保险丝、落盘在途崩溃靠它恢复，
+/// 落盘已成则条目陈旧），只摘除不应用，防删字复活；
+/// 戳晚于 updated_at 才是未落盘尾巴，应用之。无戳
+/// 旧格式条目恒应用（存量兼容）。他篇条目原样保留
+/// 等其本篇对账。ISO 串同为 toISOString 形态，字典
+/// 序即时序。返回 (应用 map, 保留 map)。
+fn partition_pending_input(
+    map: Map<String, Value>,
+    ids: &std::collections::HashSet<String>,
+    updated_at: &str,
+) -> (Map<String, Value>, Map<String, Value>) {
+    let mut apply = Map::new();
+    let mut rest = Map::new();
+    for (bid, entry) in map {
+        if !ids.contains(&bid) {
+            rest.insert(bid, entry);
+            continue;
+        }
+        match &entry {
+            Value::String(_) => {
+                apply.insert(bid, entry);
+            }
+            Value::Object(o) => {
+                let fresh = o
+                    .get("t")
+                    .and_then(|t| t.as_str())
+                    .is_some_and(|t| t > updated_at);
+                if fresh {
+                    if let Some(h) = o.get("h") {
+                        apply.insert(bid, h.clone());
+                    }
+                }
+                // 陈旧条目：不应用、不保留（本篇对账已毕）
+            }
+            _ => {}
+        }
+    }
+    (apply, rest)
+}
+
+/// 待发输入尾巴恢复（批 4 链尾产品红根治 + 体检线7
+/// 裁定5）：桥侧逐键把脏块同步存入 localStorage
+/// 保险丝（连打防抖未发火、flush 后落盘在途、整页
+/// 卸载/切后台/渲染进程崩溃三面共用），本函数把
+/// 属于 doc 且暂存戳晚于本篇落盘 updated_at 的
+/// 条目经 apply_sync_map 落回模型，陈旧条目只摘除
+/// 不应用，未命中的（他篇尾巴）原样写回等其本篇
+/// 恢复；返回实际应用的条数。调用点：启动逐篇
+/// （main.rs，赶在列表/深链打开前回写落盘）与打开
+/// 备忘的 doc 初始化（应用内卸载场景兜底）。
+pub(crate) fn recover_pending_input(doc: &mut Vec<Node>, updated_at: &str) -> usize {
     let Some(st) = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
     else {
@@ -2842,19 +2888,73 @@ pub(crate) fn recover_pending_input(doc: &mut Vec<Node>) -> usize {
     }
     let mut ids = std::collections::HashSet::new();
     collect_ids(doc, &mut ids);
-    let (mine, rest): (Map<String, Value>, Map<String, Value>) =
-        map.into_iter().partition(|(k, _)| ids.contains(k));
-    if mine.is_empty() {
-        return 0;
-    }
-    let n = mine.len();
-    apply_sync_map(doc, &Value::Object(mine).to_string());
+    let (apply, rest) = partition_pending_input(map, &ids, updated_at);
     if rest.is_empty() {
         let _ = st.remove_item(PENDING_INPUT_KEY);
     } else {
         let _ = st.set_item(PENDING_INPUT_KEY, &Value::Object(rest).to_string());
     }
+    if apply.is_empty() {
+        return 0;
+    }
+    let n = apply.len();
+    apply_sync_map(doc, &Value::Object(apply).to_string());
+    diag::log(
+        "EDIT",
+        &format!("pending input tail applied x{n} (stash newer than persisted)"),
+    );
     n
+}
+
+#[cfg(test)]
+mod pending_input_tests {
+    use super::partition_pending_input;
+    use serde_json::{json, Map, Value};
+    use std::collections::HashSet;
+
+    fn ids(list: &[&str]) -> HashSet<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+    fn map_of(v: Value) -> Map<String, Value> {
+        v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn fresh_tail_applies_stale_dropped_other_memo_kept() {
+        // 落盘在途崩溃：暂存戳晚于落盘 updated_at → 应用
+        let (apply, rest) = partition_pending_input(
+            map_of(json!({
+                "a": {"h": "新尾巴", "t": "2026-12-11T05:00:01.000Z"},
+                "b": {"h": "已删字", "t": "2026-12-11T04:59:59.000Z"},
+                "c": {"h": "他篇尾巴", "t": "2026-12-11T04:59:59.000Z"},
+                "d": "旧格式无戳"
+            })),
+            &ids(&["a", "b", "d"]),
+            "2026-12-11T05:00:00.000Z",
+        );
+        assert_eq!(apply.get("a"), Some(&json!("新尾巴")));
+        // 负对照：更新落盘已覆盖的陈旧条目不应用不保留，
+        // 删字不得复活
+        assert!(!apply.contains_key("b"));
+        assert!(!rest.contains_key("b"));
+        // 他篇条目原样保留等其本篇对账（戳旧也不在此判）
+        assert_eq!(rest.get("c").and_then(|e| e.get("h")), Some(&json!("他篇尾巴")));
+        // 旧格式无戳条目兼容应用
+        assert_eq!(apply.get("d"), Some(&json!("旧格式无戳")));
+    }
+
+    #[test]
+    fn equal_stamp_is_stale() {
+        // flush 落盘笔的 updated_at 与暂存同毫秒：落盘已成
+        // 的证据成立，按陈旧摘除（在途未成时盘上 updated_at
+        // 恒为更早值，不受此判影响）
+        let (apply, rest) = partition_pending_input(
+            map_of(json!({"a": {"h": "x", "t": "2026-12-11T05:00:00.000Z"}})),
+            &ids(&["a"]),
+            "2026-12-11T05:00:00.000Z",
+        );
+        assert!(apply.is_empty() && rest.is_empty());
+    }
 }
 
 /// 添加附件：读 #file-attach 选中的文件 → 写 IDB 附件库 →

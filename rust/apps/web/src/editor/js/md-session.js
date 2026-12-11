@@ -548,13 +548,24 @@
   // sync 对齐模型，脏块迟发只会恒等 no-op。
   const inputDirty = new Set();
   let inputSyncTimer = null;
-  // 待发尾巴的卸载保险丝（批 4 链尾产品红根治）：整页卸
-  // 载（刷新/导航/关页）时消息通道与异步落盘都赶不上卸
-  // 载，最后 <80ms 的键入只能同步落 localStorage，等下
-  // 次启动 / 打开备忘时由 Rust 侧 recover_pending_input
-  // 按块 id 落回模型并落盘（editor.rs，键名/格式两端同
-  // 约定：{bid: innerHTML} 的 JSON 对象，MD 源码块条目
-  // 为 MD_SRC_SYNC_PREFIX + 源码纯文本）。
+  // 首脏时刻（最大等待封顶，体检线7 裁定5）：80ms 防抖
+  // 连打恒重置、flush 可无限顺延，落盘真值与编辑态的
+  // 差距无上界。封顶 600ms：首脏后至多 600ms 必发一
+  // 笔，连续输入时落盘滞后有界（与 iOS scheduleSave
+  // 0.6s 防抖同量级），停顿 80ms 的常规发火不变。
+  let inputFirstDirtyAt = 0;
+  // 待发尾巴保险丝（批 4 链尾产品红根治 + 体检线7
+  // 裁定5 前移）：原仅 pagehide/hidden 同步暂存，覆盖
+  // 关页/切后台；渲染进程崩溃/被杀无 pagehide，连打
+  // 尾巴全丢。现逐键同步暂存（大块分档节流见
+  // scheduleInputSync），flush 后不摘除——落盘在途崩
+  // 溃同样靠它恢复；条目带暂存戳 t，Rust 侧
+  // recover_pending_input 以本篇落盘 updated_at
+  // 对账，戳不晚于落盘的陈旧条目只摘除不应用（删字
+  // 不复活），戳晚于落盘的才是未落盘尾巴。格式
+  // {bid: {h, t}}，h 为 innerHTML（MD 源码块为
+  // MD_SRC_SYNC_PREFIX + 源码纯文本），t 为 ISO 串，
+  // 两端同约定（ops.rs）。
   const PENDING_INPUT_KEY = 'moment_pending_input_v1';
   // 与 Rust ops.rs MD_SRC_SYNC_PREFIX 同名同格式。
   const MD_SRC_SYNC_PREFIX = '\u0000mdsrc\u0000';
@@ -573,79 +584,112 @@
     return map;
   }
   // 保险丝按块 id 分条持有（多篇备忘可各存其尾）：本代
-  // 只动自己脏块的条目——送达即摘除、暂存即合并，他篇
-  // 条目原样保留，等其本篇打开 / 下次启动时恢复。
-  function dropStashedBids(bids) {
-    try {
-      const raw = localStorage.getItem(PENDING_INPUT_KEY);
-      if (!raw) return;
-      const stash = JSON.parse(raw) || {};
-      let changed = false;
-      for (const b of bids) {
-        if (b in stash) { delete stash[b]; changed = true; }
-      }
-      if (!changed) return;
-      if (Object.keys(stash).length) {
-        localStorage.setItem(PENDING_INPUT_KEY, JSON.stringify(stash));
-      } else {
-        localStorage.removeItem(PENDING_INPUT_KEY);
-      }
-    } catch (_) {}
-  }
-  function flushInputSync() {
-    if (inputSyncTimer) clearTimeout(inputSyncTimer);
-    inputSyncTimer = null;
-    if (!inputDirty.size) return;
-    const bids = [...inputDirty];
-    const map = collectInputSyncMap();
-    inputDirty.clear();
-    // 正常通道已送达（含元素已消失的删除尾）：本代条目
-    // 同步作废，防下次恢复旧尾巴
-    dropStashedBids(bids);
-    if (Object.keys(map).length) {
-      dioxus.send(JSON.stringify({ op: 'inputSync', map }));
-    }
-  }
+  // 只动自己脏块的条目——暂存即合并，他篇条目原样保
+  // 留，等其本篇打开 / 下次启动时按戳对账恢复或摘除。
+  // 内存镜像免逐键 parse 全表（大条目时 parse 与写同
+  // 量级）；Rust 恢复侧对 localStorage 的摘除与镜像的
+  // 差只会让陈旧条目多留一轮，恢复对账按戳判陈旧，
+  // 不复活。
+  let stashMirror = null;
+  let lastStashAt = 0;
+  let stashTrailTimer = null;
   function stashPendingInput() {
     if (!inputDirty.size) return;
     const map = collectInputSyncMap();
     try {
-      let stash = {};
-      try { stash = JSON.parse(localStorage.getItem(PENDING_INPUT_KEY) || '{}') || {}; } catch (_) {}
+      if (!stashMirror) {
+        try { stashMirror = JSON.parse(localStorage.getItem(PENDING_INPUT_KEY) || '{}') || {}; }
+        catch (_) { stashMirror = {}; }
+      }
+      const nowIso = new Date().toISOString();
       inputDirty.forEach((dbid) => {
-        if (dbid in map) stash[dbid] = map[dbid];
-        else delete stash[dbid];
+        if (dbid in map) stashMirror[dbid] = { h: map[dbid], t: nowIso };
+        // 组字块不在 map 内（collect 排除）：保留其组字
+        // 前尾巴条目，崩溃恢复到组字前态（组字未上屏
+        // 本不落模型）；块已消失的删除尾才摘条目。
+        else if (!(composing && dbid === composingBid)) delete stashMirror[dbid];
       });
-      if (Object.keys(stash).length) {
-        localStorage.setItem(PENDING_INPUT_KEY, JSON.stringify(stash));
+      if (Object.keys(stashMirror).length) {
+        localStorage.setItem(PENDING_INPUT_KEY, JSON.stringify(stashMirror));
       } else {
         localStorage.removeItem(PENDING_INPUT_KEY);
       }
+      lastStashAt = Date.now();
     } catch (_) {}
+  }
+  // 逐键暂存的节流档（量测：localStorage setItem
+  // 100B≈0.07ms、10KB≈1.0ms、50KB≈4.9ms/次，探针
+  // probe_flush_window ⑥）：小块逐键零窗；大块逐键写
+  // 占帧比过高，按脏块内容量分档节流，尾随定时器保
+  // 证最后一次键入至多迟一档入保险丝（崩溃丢失面
+  // ≤档宽，仅大块），失焦/hidden/pagehide/桥拆除
+  // 恒立即暂存不走节流。
+  function stashThrottled() {
+    let bytes = 0;
+    inputDirty.forEach((dbid) => {
+      const cur = root.querySelector('[data-bid="' + dbid + '"]');
+      if (cur) bytes += (cur.innerHTML || '').length;
+    });
+    const gap = bytes > 16384 ? 100 : bytes > 2048 ? 50 : 0;
+    const wait = gap - (Date.now() - lastStashAt);
+    if (wait <= 0) { stashPendingInput(); return; }
+    if (!stashTrailTimer) {
+      stashTrailTimer = setTimeout(() => {
+        stashTrailTimer = null;
+        stashPendingInput();
+      }, wait);
+    }
+  }
+  function flushInputSync() {
+    if (inputSyncTimer) clearTimeout(inputSyncTimer);
+    inputSyncTimer = null;
+    inputFirstDirtyAt = 0;
+    if (!inputDirty.size) return;
+    const map = collectInputSyncMap();
+    inputDirty.clear();
+    // 保险丝不随发送摘除（裁定5）：发送≠落盘，落盘在
+    // 途崩溃靠保留条目恢复；落盘已成后条目按戳判陈
+    // 旧摘除（ops.rs partition_pending_input）。
+    if (Object.keys(map).length) {
+      dioxus.send(JSON.stringify({ op: 'inputSync', map }));
+    }
   }
   bridgeDisposers.push(() => {
     // 桥拆除时仍有未发尾巴 → 落保险丝（go_back 已先行
     // __mnSyncAll 全量落盘，此处同内容重写无害，恢复时
-    // apply 恒等）。
+    // 按戳对账：落盘已成则陈旧摘除）。
     stashPendingInput();
     if (inputSyncTimer) clearTimeout(inputSyncTimer);
     inputSyncTimer = null;
+    if (stashTrailTimer) clearTimeout(stashTrailTimer);
+    stashTrailTimer = null;
+    inputFirstDirtyAt = 0;
     inputDirty.clear();
   });
   // 离页保险丝：pagehide 是整页卸载的同步最后时机；
-  // hidden 同写一份（部分浏览器卸载前只给
-  // visibilitychange，且移动端切后台后页面可能被回收、
-  // 不再给 pagehide）。
+  // hidden 同写一份并即时 flush（部分浏览器卸载前只
+  // 给 visibilitychange，且移动端切后台后页面可能被
+  // 回收、不再给 pagehide；flush 发送若赶上冻结前落
+  // 盘则真值即新，赶不上保险丝兜底）。
   onGlobal(window, 'pagehide', stashPendingInput);
   onGlobal(document, 'visibilitychange', () => {
-    if (document.visibilityState === 'hidden') stashPendingInput();
+    if (document.visibilityState === 'hidden') {
+      stashPendingInput();
+      flushInputSync();
+    }
   });
   function scheduleInputSync(el) {
     const bid = el.dataset.bid;
     if (!bid) return;
+    if (!inputDirty.size) inputFirstDirtyAt = Date.now();
     inputDirty.add(bid);
+    // 逐键同步保险丝（大块分档节流）：崩溃/被杀无
+    // pagehide 时尾巴已在 localStorage。
+    stashThrottled();
     if (inputSyncTimer) clearTimeout(inputSyncTimer);
-    inputSyncTimer = setTimeout(flushInputSync, 80);
+    // 80ms 防抖与 600ms 最大等待取早者。
+    const capWait = inputFirstDirtyAt + 600 - Date.now();
+    inputSyncTimer = setTimeout(flushInputSync, Math.max(0, Math.min(80, capWait)));
   }
 
   root.addEventListener('input', (e) => {
@@ -867,6 +911,11 @@
       // 组字标志随失焦强制复位（iOS 失焦可能不补发
       // compositionend，卡 true 会吞后续全链）。
       resetComposing('focusout', el.dataset.bid);
+      // 失焦即时 flush（裁定5 关键节点）：不等 80ms 防
+      // 抖，脏尾巴当拍落模型并发起落盘；保险丝同步刷
+      // 新戳（组字已复位，collect 不再排除本块）。
+      stashPendingInput();
+      flushInputSync();
       // AL-5 改判（用户 2026-12-07）：焦点转移即提交。
       // 桥侧判定面：relatedTarget 明确落不同 bid / 他块
       // md-hit / 离开编辑面（null、标题 input 等）→ 提
