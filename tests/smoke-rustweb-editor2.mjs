@@ -30,7 +30,7 @@ const closeMenu = async () => {
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 

@@ -13,7 +13,7 @@ const { ok } = makeChecker('plain');
 
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 // 等编辑器进场动画落定再量位置：进场 slideIn 期间根节点带
@@ -109,7 +109,7 @@ await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 8000 });
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 // 判据改判（任务27）：手打高亮落在首个 ed-line（现行种子

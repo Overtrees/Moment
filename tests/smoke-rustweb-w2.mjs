@@ -11,7 +11,7 @@ await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 
 // 打开「周末看展记录」（段落多）
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 const blocks0 = await page.$$eval('.detail [data-bid]', (els) => els.length);
@@ -155,7 +155,7 @@ ok('todo checks via source', true);
 // 返回 → 重开 → 内容在
 await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 8000 });
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 await page.waitForFunction(
@@ -167,7 +167,7 @@ ok('reopen keeps edits', true);
 // 刷新 → IDB 持久（不是内存态）
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.locator('text=/展开 \d+ 条/').first().click().catch(() => {});
+await page.locator('.card-expand-wrapper .item-title-text').first().click().catch(() => {});
 await page.click('.list-item:has-text("周末看展记录") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 await page.waitForFunction(
