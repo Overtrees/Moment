@@ -302,9 +302,9 @@ pub fn slash_rows(
 
 
 /// 表格骨架构造单点（双端共用）：空正文落双列种子
-/// 表头（粗体种子兼过 looks_like_markdown 门控——纯
-/// 表格无行内信号保持源码态，种子表头必须带信号才
-/// 渲染）；有正文首行作表头首格（粗体包裹保门控）、
+/// 表头（粗体种子作表头强调呈现；2026-12-11 裁定1
+/// 后完整表格不再靠行内信号过门控，粗体只留呈现
+/// 义）；有正文首行作表头首格（粗体包裹同呈现义）、
 /// 余行逐行作数据行首格，竖线转义防破格。返回
 /// (源码, 落点字符偏移, 选中长)：空正文落点在首列
 /// 种子起点且选中种子（打字替换，与列表/callout
@@ -461,10 +461,9 @@ mod tests {
         assert_eq!(slash_source_spec("link").unwrap().seed_key, "editor.link_seed");
         assert_eq!(slash_source_spec("formula").unwrap().seed_key, "");
         assert_eq!(slash_source_spec("gallery").unwrap().seed_key, "");
-        // 表格骨架：空正文种子选中首列、表头粗体过
-        // 门控；有正文首行表头余行数据行、竖线转义；
-        // 负对照纯表格无信号不分类（门控在 md 层，
-        // 骨架带信号是构造责任）。
+        // 表格骨架：空正文种子选中首列、表头粗体
+        // 呈现；有正文首行表头余行数据行、竖线转义
+        // （完整性门控在 md 层 table_aligns）。
         let (src, off, sel) = slash_table_source("", "列一", "列二");
         assert_eq!(src, "| **列一** | **列二** |\n| --- | --- |\n|  |  |");
         assert_eq!((off, sel), (4, 2));

@@ -826,9 +826,23 @@ extension EditorView {
                                         } label: {
                                             HStack(
                                                 spacing: 4) {
+                                                // 标题三项图标
+                                                // 乘 iconScale
+                                                // 字号梯度（与
+                                                // 斜杠行同单源，
+                                                // 2026-12-11
+                                                // 裁定4：此前三
+                                                // 项同呈 AA 同
+                                                // 号无别）；其余
+                                                // 项 iconScale
+                                                // 恒1不变。
                                                 Image(
                                                     systemName:
                                                         cmd.icon)
+                                                    .font(FontFactory
+                                                        .font(
+                                                            size: f13 * duoChrome.chromeScale * cmd.iconScale,
+                                                            weight: .regular))
                                                 Text(cmd
                                                     .title)
                                                     .lineLimit(1)

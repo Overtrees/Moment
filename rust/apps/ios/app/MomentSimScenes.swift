@@ -54,6 +54,8 @@ extension ListView {
                         search: "不存在xyz")
                 case "substitutes":
                     openSubstitutesScene()
+                case "table-heading":
+                    openTableHeadingScene()
                 case "empty-code", "empty-code-edit":
                     openEmptyCodeScene(scene)
                 case "code-chain-insert",
@@ -591,6 +593,66 @@ extension ListView {
                     }
                 }
             }
+        }
+    }
+    /// 裁定1+4 量测景（2026-12-11）：纯表格（无
+    /// 行内信号）渲染成表、含 | 普通文本负对照保
+    /// 持源码、首段选中唤出选中工具栏判读标题三
+    /// 项 AA 字号梯度。状态行写回两段 mdKind。
+    private func openTableHeadingScene() {
+        let texts = [
+            "选中这段文字看工具栏标题梯度",
+            "| 城市 | 天数 | 花费 |\n| --- | --- | --- |\n| 京都 | 3 | 3200 |\n| 奈良 | 1 | 800 |",
+            "选项 a | b 二选一\n就这么定，不成表。",
+            "## SIM table-heading 待量测",
+        ]
+        let blocks = texts.enumerated().map { i, t in
+            BlockState(node: [
+                "id": "sim-table-\(i)",
+                "type": "paragraph",
+                "children": [[ "text": t ]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-table", title: "table-heading",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            if let tv = ed.tvForBlock(blocks[0].id) {
+                _ = tv.becomeFirstResponder()
+                var off = 0
+                if let rc = tv.delegate
+                    as? RunCoordinator,
+                   let seg = rc.runMap.segment(
+                       forBlockId: blocks[0].id) {
+                    off = seg.range.location
+                }
+                tv.selectedRange = NSRange(
+                    location: off,
+                    length: (texts[0] as NSString).length)
+            }
+            ed.liveSelHasRange = true
+            let st = "## SIM table kind="
+                + ed.mdKind(for: blocks[1])
+                + " pipe kind="
+                + ed.mdKind(for: blocks[2])
+            blocks[3].text = st
+            blocks[3].node = [
+                "id": blocks[3].id,
+                "type": "paragraph",
+                "children": [[ "text": st ]],
+            ]
+            blocks[3].nodeVersion += 1
+            DiagLog.shared.log(.info,
+                "SIM table-heading " + st)
         }
     }
     private func openSubstitutesScene() {
