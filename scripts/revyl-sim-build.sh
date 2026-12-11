@@ -39,7 +39,7 @@ done
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -D MOMENT_SIM_SCREENSHOTS \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -num-threads 4 -D MOMENT_SIM_SCREENSHOTS \
   -I "$ROOT/rust/apps/ios/bindings" \
   -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
   "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \

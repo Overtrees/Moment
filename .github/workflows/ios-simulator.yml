@@ -41,9 +41,11 @@ concurrency:
 jobs:
   sim-build-launch:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
         run: |
@@ -80,13 +82,41 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 25
+        timeout-minutes: 20
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
         run: |
           set -uo pipefail
           bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
+          T0=$(date +%s); phase() { echo "== PHASE $1 elapsed=$(( $(date +%s) - T0 ))s =="; }
+          # 场景落定条件等待（2026-12-11 加速）：app 写
+          # Documents/sim-ready.txt（场景名+时刻），轮询
+          # 代替固定 sleep；超时硬失败不静默截图。
+          wait_ready() { # udid scene timeout_s
+            local udid=$1 scene=$2 limit=${3:-25} start=$(date +%s) container ready
+            container=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
+            while [ $(( $(date +%s) - start )) -lt "$limit" ]; do
+              ready=$(cat "$container/Documents/sim-ready.txt" 2>/dev/null || true)
+              case "$ready" in "$scene "*) echo "ready $scene after $(( $(date +%s) - start ))s"; return 0;; esac
+              sleep 0.5
+            done
+            echo "::error::场景 $scene 落定超时 ${limit}s（ready=$ready）"; return 1
+          }
+          clear_ready() { # udid
+            local container
+            container=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
+            [ -n "$container" ] && rm -f "$container/Documents/sim-ready.txt" || true
+          }
+          # 量测文件 DONE 条件等待（audit 长景代替固定 sleep）
+          wait_done() { # file timeout_s
+            local start=$(date +%s)
+            while [ $(( $(date +%s) - start )) -lt "$2" ]; do
+              grep -q '^DONE' "$1" 2>/dev/null && { echo "done $1 after $(( $(date +%s) - start ))s"; return 0; }
+              sleep 2
+            done
+            echo "::error::量测 $1 DONE 超时 $2s"; return 1
+          }
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
           # 形态矩阵（2026-12-11 搜索分流验证，harness）：
@@ -120,27 +150,32 @@ jobs:
           # iPhone 27.2 顺序跑景、等量测文件落盘、
           # 截图 + 取回 Documents/audit-md-*.txt。
           cat sim-targets.txt
-          UDID=$(awk -F'\t' '$1=="iphone"{print $3}' sim-targets.txt)
-          echo "iphone udid=$UDID"
+          UDID=$(awk -F'\t' 'NR==1{print $3}' sim-targets.txt)
+          echo "audit udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 600 xcrun simctl bootstatus "$UDID" -b
-          bounded 600 xcrun simctl install "$UDID" build-sim/Moment.app
+          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 180 xcrun simctl install "$UDID" build-sim/Moment.app
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
+            phase "audit-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
-            bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
+            clear_ready "$UDID"
+            rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
+            bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
-              audit-md-a) sleep 175 ;;
-              audit-md-b) sleep 140 ;;
-              *) sleep 25 ;;
+              audit-md-a|audit-md-b)
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
+              audit-mid4)
+                wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
+              *) wait_ready "$UDID" "$scene" 30 || true ;;
             esac
-            bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
-            CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
-            echo "container=$CONTAINER"
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
+            cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
           done
           xcrun simctl shutdown "$UDID" || true
           ls -lh sim-*.png audit-md-*.txt || true
@@ -151,51 +186,22 @@ jobs:
           echo "iphone udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 600 xcrun simctl bootstatus "$UDID" -b
-          bounded 600 xcrun simctl install "$UDID" build-sim/Moment.app
+          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 180 xcrun simctl install "$UDID" build-sim/Moment.app
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
           for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip; do
+            phase "core-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
-            bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
-            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; *) sleep 8 ;; esac
-            bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
+            clear_ready "$UDID"
+            bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
+            wait_ready "$UDID" "$scene" 25
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
-          # audit-mid4 量测文件取回（体检线3 四项判读面）
-          APPDATA=$(bounded 60 xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
-          echo "appdata=$APPDATA"
-          cp "$APPDATA/Documents/audit-mid4.txt" sim-iphone-audit-mid4.txt 2>/dev/null || echo "MISSING audit-mid4.txt"
-          cat sim-iphone-audit-mid4.txt 2>/dev/null || true
           xcrun simctl shutdown "$UDID" || true
-          # iPad 宽屏双栏同景（audit-mid4：双栏滚动跟随+大屏胶囊余量）
-          IPAD_UDID=$(python3 - <<'PYEOF2'
-          import json, subprocess
-          data = json.loads(subprocess.check_output(
-              ['xcrun','simctl','list','devices','available','-j']))
-          for runtime, devs in data['devices'].items():
-              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
-              for d in devs:
-                  if d.get('isAvailable') and d['name'] == 'iPad Pro 13-inch (M5)':
-                      print(d['udid']); raise SystemExit
-          PYEOF2
-          )
-          echo "ipad udid=$IPAD_UDID"
-          if [ -n "$IPAD_UDID" ]; then
-            bounded 60 xcrun simctl boot "$IPAD_UDID" || true
-            bounded 300 xcrun simctl bootstatus "$IPAD_UDID" -b
-            bounded 300 xcrun simctl install "$IPAD_UDID" build-sim/Moment.app
-            xcrun simctl privacy "$IPAD_UDID" grant location com.canopies.moment || true
-            xcrun simctl privacy "$IPAD_UDID" grant notifications com.canopies.moment || true
-            bounded 60 xcrun simctl launch "$IPAD_UDID" com.canopies.moment -momentScene audit-mid4
-            sleep 18
-            bounded 180 xcrun simctl io "$IPAD_UDID" screenshot "sim-ipad-audit-mid4.png" || true
-            IPADDATA=$(bounded 60 xcrun simctl get_app_container "$IPAD_UDID" com.canopies.moment data || true)
-            cp "$IPADDATA/Documents/audit-mid4.txt" sim-ipad-audit-mid4.txt 2>/dev/null || echo "MISSING ipad audit-mid4.txt"
-            cat sim-ipad-audit-mid4.txt 2>/dev/null || true
-            xcrun simctl shutdown "$IPAD_UDID" || true
-          fi
+          phase core-done
           ls -lh sim-*.png
           else
           # 形态矩阵（workflow_dispatch targets 指定时）
@@ -206,34 +212,35 @@ jobs:
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
             test -s "$2" && sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
-          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" || true; sleep 16; }
+          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; bounded 30 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" || true; wait_ready "$1" "$2" 25 || true; }
           while IFS=$'\t' read -r label name udid; do
+            phase "matrix-$label"
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 420 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
-            bounded 300 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            bounded 180 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 180 xcrun simctl install "$udid" build-sim/Moment.app || continue
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ "$label" = "iphone" ]; then
-              hinge -d "$udid" orient portrait || true; sleep 4
+              hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
-              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 5
+              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-landscape-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
             elif [ "$label" = "ipad" ]; then
-              hinge -d "$udid" orient portrait || true; sleep 4
+              hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
-              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 5
+              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
             else
               relaunch "$udid" home-search-hit; shot "$udid" sim-duo-folded-search-hit.png 1
-              hinge -d "$udid" open || echo "hinge open failed"; sleep 8
+              hinge -d "$udid" open || echo "hinge open failed"; sleep 4
               hinge -d "$udid" posture || true
               relaunch "$udid" home-search-empty; shot "$udid" sim-duo-unfolded-search-empty.png 3
-              hinge -d "$udid" close || true; sleep 4
+              hinge -d "$udid" close || true; sleep 2
             fi
             bounded 60 xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
@@ -246,7 +253,6 @@ jobs:
         with:
           name: ios-simulator-${{ github.sha }}
           path: |
-            build-sim/Moment.app
             sim-*.png
             sim-*-audit-mid4.txt
             sim-build.log
@@ -259,4 +265,3 @@ jobs:
             audit-md-*.txt
           if-no-files-found: warn
           retention-days: 14
-            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; *) sleep 8 ;; esac

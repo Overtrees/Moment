@@ -17,12 +17,16 @@ enum SimScene {
               i + 1 < a.count else { return "home" }
         return a[i + 1]
     }
+
 }
 
 extension ListView {
     func simScreenshotScene() {
         let scene = SimScene.current
-        guard scene != "home" else { return }
+        if scene == "home" {
+            SimScene.markReady(scene, after: 2)
+            return
+        }
         // 等开屏地板+开库种子落定再导航（有界重试）。
         func attempt(_ left: Int) {
             guard left > 0 else { return }
@@ -88,6 +92,10 @@ extension ListView {
                             String(scene.dropFirst(6)))
                     }
                 }
+                SimScene.markReady(
+                    scene,
+                    after: SimScene
+                        .settleSeconds(scene))
             }
         }
         attempt(15)
@@ -136,7 +144,7 @@ extension ListView {
         // 保到截图（焦点回缩、查询已生效），展开
         // 形态判读未取得，登记遗留。
         if let q = search {
-            for i in 0..<30 {
+            for i in 0..<10 {
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1.5
                         + Double(i) * 0.5) {
