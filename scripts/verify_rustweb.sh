@@ -2530,7 +2530,7 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 
-echo "§45 斜杠菜单标题图标梯度锁（fix_slash_menu_new_items，2026-11-30 用户裁定：标题 1/2/3 图标按编辑器标题字号梯度 28/23/20 绕 viewBox 中心成比例缩放、单调递减肉眼可辨；原生同口径见 verify_ios [166] SL166）"
+echo "§45 斜杠菜单标题图标梯度锁（fix_slash_menu_new_items，2026-11-30 用户裁定：标题 1/2/3 图标按编辑器标题字号梯度 26/21/18 绕 viewBox 中心成比例缩放（2026-12-11 裁定4随现行字阶改判，旧 28/23/20）、单调递减肉眼可辨；原生同口径见 verify_ios [166] SL166）"
 gate python3 - <<'PYEOF'
 import re, sys
 src = open("rust/apps/web/src/icons.rs", encoding="utf-8").read()
@@ -2575,14 +2575,14 @@ else:
         for i, (a, b) in enumerate([(b1, b2), (b2, b3)]):
             if not (a[0] > b[0] and a[1] > b[1]):
                 bad("包围盒非单调递减（第 %d 步）" % (i + 1))
-        for got, want, tag in [(b2[0] / b1[0], 23 / 28, "H2 宽比"),
-                               (b3[0] / b1[0], 20 / 28, "H3 宽比"),
-                               (b2[1] / b1[1], 23 / 28, "H2 高比"),
-                               (b3[1] / b1[1], 20 / 28, "H3 高比")]:
+        for got, want, tag in [(b2[0] / b1[0], 21 / 26, "H2 宽比"),
+                               (b3[0] / b1[0], 18 / 26, "H3 宽比"),
+                               (b2[1] / b1[1], 21 / 26, "H2 高比"),
+                               (b3[1] / b1[1], 18 / 26, "H3 高比")]:
             if abs(got - want) > 0.02:
                 bad("%s %0.3f 与梯度比 %0.3f 不符" % (tag, got, want))
 if not fail:
-    print("✓ §45 标题图标梯度（H1 原形锚定 + 包围盒单调递减 + 宽高比合 23/28、20/28）")
+    print("✓ §45 标题图标梯度（H1 原形锚定 + 包围盒单调递减 + 宽高比合 21/26、18/26）")
 sys.exit(1 if fail else 0)
 PYEOF
 

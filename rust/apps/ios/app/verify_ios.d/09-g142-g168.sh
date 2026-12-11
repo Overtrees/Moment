@@ -2094,6 +2094,14 @@ row_seg = row_seg[:row_seg.index("\n    }\n") + 6] \
     if "\n    }\n" in row_seg else row_seg
 if "min(f20, 24) * cmd.iconScale" not in row_seg:
     problems.append("slashRow not scaled")
+# 裁定4（2026-12-11）：选中工具栏同乘 iconScale，
+# 三项 AA 不再同号；工具栏基准 f13 步差实算单调。
+if "f13 * duoChrome.chromeScale * cmd.iconScale" not in view:
+    problems.append("selection toolbar not scaled")
+if len(ladder) == 4:
+    teff = [13 * x for x in scales]
+    if not (teff[0] > teff[1] > teff[2]):
+        problems.append("toolbar eff not decreasing %s" % teff)
 if "size: min(f20, 24), weight: .regular" in row_seg:
     problems.append("unscaled slashRow font residue")
 # C1 规格单源改判：标题三项图标映射收 iconName 单
@@ -2110,7 +2118,7 @@ PYEOF
 )
 if [ "$SL166OUT" = "SL166 OK" ]; then
   ok "SL166-1 行内公式占位契约（\$x\$ + 种子选中 + 旧 CJK 占位零残留）"
-  ok "SL166-2 标题图标梯度机制（梯度单点 28/23/20 + iconScale 三档实算单调递减/步差 ≥2pt + slashRow 乘值接线 + 单字形源不分叉）"
+  ok "SL166-2 标题图标梯度机制（梯度单点 26/21/18 + iconScale 三档实算单调递减/步差 ≥2pt + slashRow/选中工具栏乘值接线（裁定4） + 单字形源不分叉）"
 else
   bad "SL166 静态锁漂移：$SL166OUT"
 fi

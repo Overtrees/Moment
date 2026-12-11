@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
       audit:
-        description: '体检/量测场景 csv（audit-plain,audit-md-a,audit-md-b,audit-md-mix,audit-md-lift,first-line-enter,audit-mid4；空=不跑）'
+        description: '体检/量测场景 csv（audit-plain,audit-md-a,audit-md-b,audit-md-mix,audit-md-lift,first-line-enter,audit-mid4,table-heading；空=不跑）'
         required: false
         default: ''
   push:

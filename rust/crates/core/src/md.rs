@@ -368,36 +368,16 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
             });
         }
     }
-    // 表格：首行含 |、次行是 |---|---| 分隔行。另须全文过
-    // looksLikeMarkdown 门控：原版没有表格分组通道，表格段
-    // 只经单段落通道转换，门控与其它段相同——单元格无任何
-    // 行内 md 信号的纯表格在原版保持源码态（审计 e08 的表格
-    // 是靠单元格里的 **粗** 与 `代码` 过门控的）。这是与 M8
-    // 同类的反向差：Rust 曾无条件转表格，现收窄对齐原版。
-    if lines.len() >= 2 && lines[0].contains('|') && looks_like_markdown(text) {
-        let sep = lines[1].trim();
-        let cells: Vec<String> = split_table_row(sep);
-        let is_sep = !cells.is_empty()
-            && cells.iter().all(|c| {
-                let c = c.trim();
-                !c.is_empty()
-                    && c.chars().all(|ch| ch == '-' || ch == ':')
-                    && c.contains('-')
-            });
-        if is_sep {
-            let align: Vec<u8> = cells
-                .iter()
-                .map(|c| {
-                    let c = c.trim();
-                    if c.starts_with(':') && c.ends_with(':') {
-                        1
-                    } else if c.ends_with(':') {
-                        2
-                    } else {
-                        0
-                    }
-                })
-                .collect();
+    // 表格：语法完整性即门控（2026-12-11 用户裁定
+    // 裁定1取最优、自然衔接优先，取代原版
+    // looksLikeMarkdown 行内信号门控）：表头含 |、
+    // 分隔行每格严格 :?-+:?、表头与分隔行列数相等、
+    // 表头至少一格非空——完整性判定单源
+    // table_aligns（解析层同判据）。普通文本含 |
+    // 而无对齐分隔行不误判；单元格无行内信号的纯
+    // 表格照常渲染成表，不再裸源码。
+    if lines.len() >= 2 {
+        if let Some(align) = table_aligns(lines[0], lines[1]) {
             return Some(MdKind::Table {
                 head: split_table_row(lines[0])
                     .iter()
@@ -487,6 +467,18 @@ pub fn looks_like_markdown(text: &str) -> bool {
         }
         if line.len() >= 3 && line.chars().all(|c| c == '-') {
             return true;
+        }
+    }
+    // 完整表格（表头+对齐分隔行，table_aligns 单
+    // 源判定）本身即 Markdown 信号：混排段（前/后
+    // 文夹纯表格）经 Rich 通道进解析层渲染成表，
+    // 与纯表格段同口径（2026-12-11 裁定1）。
+    {
+        let ls: Vec<&str> = s.split('\n').collect();
+        for w in ls.windows(2) {
+            if table_aligns(w[0], w[1]).is_some() {
+                return true;
+            }
         }
     }
     let chars: Vec<char> = s.chars().collect();
@@ -2703,20 +2695,31 @@ fn interrupts_paragraph(line: &str) -> bool {
     }
 }
 
-/// 表头行 + 分隔行 → 对齐表（列数须相等，marked 口径）。
+/// 表格语法完整性判定单源（分类门控、解析层、
+/// looks_like_markdown 混排信号共用）：表头含 |、
+/// 表头至少一格非空、分隔行列数与表头相等、每格
+/// 严格 :?-+:?（冒号至多首尾各一、连字符至少一；
+/// `-:-`/`-::` 等伪分隔不认）。完整即表格意图，
+/// 不再要求单元格带行内信号（2026-12-11 裁定1）；
+/// 普通文本含 | 而缺对齐分隔行恒不命中。
 fn table_aligns(header: &str, sep: &str) -> Option<Vec<u8>> {
+    if !header.contains('|') {
+        return None;
+    }
     let head = split_table_row(header);
     let cells = split_table_row(sep);
-    if head.is_empty() || head.len() != cells.len() {
+    if head.is_empty()
+        || head.len() != cells.len()
+        || head.iter().all(|c| c.trim().is_empty())
+    {
         return None;
     }
     let mut aligns = Vec::new();
     for c in &cells {
         let c = c.trim();
-        if c.is_empty()
-            || !c.chars().all(|ch| ch == '-' || ch == ':')
-            || !c.contains('-')
-        {
+        let core = c.strip_prefix(':').unwrap_or(c);
+        let core = core.strip_suffix(':').unwrap_or(core);
+        if core.is_empty() || !core.chars().all(|ch| ch == '-') {
             return None;
         }
         aligns.push(if c.starts_with(':') && c.ends_with(':') {
@@ -4638,15 +4641,46 @@ mod md_render_tests {
         assert_eq!(gate("---"), "Divider");
         // setext === 独占信号：原版门控不转
         assert_eq!(gate("标题文\n==="), "None");
-        // 纯表格（单元格无行内信号）：原版门控不转
-        assert_eq!(gate("| a | b |\n| - | - |\n| 1 | 2 |"), "None");
-        // 单元格带信号的表格（审计 e08 形）两边都转
+        // 纯表格（单元格无行内信号）：2026-12-11
+        // 裁定1改判——语法完整即渲染成表（旧断言锁
+        // 原版门控不转，血统：editor_full_audit
+        // 裁定1取最优、自然衔接优先）。
+        assert_eq!(gate("| a | b |\n| - | - |\n| 1 | 2 |"), "Table");
+        // 单元格带信号的表格（审计 e08 形）照转
         assert_eq!(gate("| 列一 | 列二 |\n| --- | --- |\n| **粗** | `代码` |"), "Table");
-        // 混排表格（前文无信号）：原版门控不转
-        assert_eq!(gate("前文说明\n| a | b |\n| - | - |\n| 1 | 2 |\n后文行"), "None");
+        // 混排完整表格（前/后文无信号）：经 Rich
+        // 通道渲染成表，不裸源码（同裁定改判）。
+        assert_eq!(gate("前文说明\n| a | b |\n| - | - |\n| 1 | 2 |\n后文行"), "Rich");
         // 硬换行/有序括号形：原版门控不转
         assert_eq!(gate("行一  \n行二"), "None");
         assert_eq!(gate("1) 第一\n2) 第二"), "None");
+    }
+
+    /// 裁定1 表格完整性门控行为锁：完整表格无行
+    /// 内信号照转；普通文本含 | 的各伪表格形恒不
+    /// 误判（列数不等/伪分隔格/空表头/无分隔行）。
+    #[test]
+    fn pure_table_completeness_gate() {
+        // 正例：对齐三式、单列、无数据行、无首尾竖线
+        assert_eq!(gate("| 名 | 值 | 备注 |\n| :--- | :-: | ---: |\n| 甲 | 1 | x |"), "Table");
+        assert_eq!(gate("| 名 |\n| --- |\n| 甲 |"), "Table");
+        assert_eq!(gate("| 名 | 值 |\n| --- | --- |"), "Table");
+        assert_eq!(gate("名 | 值\n--- | ---\n甲 | 1"), "Table");
+        // 负对照：含 | 普通文本、无分隔行
+        assert_eq!(gate("选项 a | b 二选一\n就这么定"), "None");
+        assert_eq!(gate("a | b\nc | d"), "None");
+        // 负对照：列数不等（表头2/分隔1、表头1/分隔2）
+        assert_eq!(gate("| a | b |\n| --- |\n| 1 | 2 |"), "None");
+        assert_eq!(gate("| a |\n| --- | --- |\n| 1 | 2 |"), "None");
+        // 负对照：伪分隔格 -:- / -:: / 纯冒号
+        assert_eq!(gate("| a | b |\n| -:- | --- |\n| 1 | 2 |"), "None");
+        assert_eq!(gate("| a | b |\n| -:: | --- |\n| 1 | 2 |"), "None");
+        assert_eq!(gate("| a | b |\n| : | --- |\n| 1 | 2 |"), "None");
+        // 负对照：表头全空、分隔行是普通文本
+        assert_eq!(gate("|  |  |\n| --- | --- |\n| 1 | 2 |"), "None");
+        assert_eq!(gate("| a | b |\n| 甲 | 乙 |\n| 1 | 2 |"), "None");
+        // 混排负对照：前文 + 列数不等伪表格不转
+        assert_eq!(gate("前文\n| a | b |\n| --- |\n| 1 | 2 |"), "None");
     }
 
     #[test]
