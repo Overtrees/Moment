@@ -132,7 +132,13 @@ for (const scheme of ['light', 'dark']) {
   // 12/14 + 0.5 边 + 极淡面 alpha .45（iOS
   // mdFaceMathBg 同值），编辑面同令牌零跳变。
   ok(p + '公式面内距12/14+0.5边', m.math.paddingTop === '12px' && m.math.paddingLeft === '14px' && ['0.5px', '1px'].includes(m.math.borderTopWidth), JSON.stringify(m.math));
-  ok(p + '公式面 alpha .45', /0\.45\)$/.test(m.math.bg), m.math.bg);
+  // 改判（fix_editor_scroll_perf 2026-12-11）：公式面等价实色化——
+  // alpha .45 玻璃面 over 均匀根色的复合色逐值锁（浅根 #DAE3F0
+  // →232/240/252、深根 #000→14/14/16），像素等价由
+  // probe_editor_scroll_perf 并排采样锁；旧浏览器回落 alpha .45。
+  ok(p + '公式面等价实色', p.startsWith('light')
+    ? m.math.bg === 'color(srgb 0.908089 0.941089 0.988756)'
+    : m.math.bg === 'color(srgb 0.0564706 0.0564706 0.0635294)', m.math.bg);
   ok(p + '编辑/预览公式面零跳变', m.editMath.radius === m.math.radius && m.editMath.paddingTop === m.math.paddingTop && m.editMath.paddingLeft === m.math.paddingLeft && m.editMath.borderTopWidth === m.math.borderTopWidth && m.editMath.bg === m.math.bg && m.editMath.textAlign === 'center', JSON.stringify([m.editMath, m.math]));
   ok(p + '编辑态标题字阶 26/21/18', m.editH1.fontSize === '26px' && m.editH2.fontSize === '21px' && m.editH3.fontSize === '18px', JSON.stringify([m.editH1.fontSize, m.editH2.fontSize, m.editH3.fontSize]));
   ok(p + '编辑/预览引用零跳变', m.editQuote.fontSize === m.quote.fontSize && m.editQuote.paddingLeft === m.quote.paddingLeft && m.editQuote.radius === m.quote.radius, JSON.stringify([m.editQuote, m.quote]));
