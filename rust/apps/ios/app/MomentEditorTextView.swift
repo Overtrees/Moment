@@ -72,20 +72,44 @@ final class EditorTextView: UITextView {
 
     @objc private func handleEditTap(
         _ g: UITapGestureRecognizer) {
-        guard !isFirstResponder else {
+        // 点按落光标单点（fix_ios_caret_tap_
+        // position，用户 2026-12-11 21:24：编辑
+        // 页正文光标不能跟随手指点按落任意位
+        // 置）：已聚焦恒不干预靠原生移光标的旧
+        // 口径在真机未达（与未聚焦原生点按未达
+        // 同族——SwiftUI 滚动容器内 UITextView
+        // 原生点按投递不可靠），整替为点按恒显
+        // 式 closestPosition 落光标：未聚焦落点
+        // +落焦、已聚焦只移光标。组字期不干预
+        // （marked 中间态非落点事实）；双击选词
+        // 由原生面在第二击后接管（本识别器单
+        // 击先落点、选词随后覆盖，不冲突）。
+        guard markedTextRange == nil else {
             DiagLog.shared.log(.trace,
-                "EDIT gesture=tap verdict=already")
+                "EDIT gesture=tap verdict=composing")
             return
         }
         let point = g.location(in: self)
+        var caretOff = -1
         if let pos = closestPosition(to: point) {
             selectedTextRange = textRange(
                 from: pos, to: pos)
+            caretOff = offset(
+                from: beginningOfDocument, to: pos)
+        }
+        if isFirstResponder {
+            DiagLog.shared.log(.info,
+                "EDIT gesture=tap verdict=move"
+                + " caret=\(caretOff)"
+                + " x=\(Int(point.x))"
+                + " y=\(Int(point.y))")
+            return
         }
         let ok = becomeFirstResponder()
         DiagLog.shared.log(.info,
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")
+            + " caret=\(caretOff)"
             + " x=\(Int(point.x)) y=\(Int(point.y))")
     }
 
