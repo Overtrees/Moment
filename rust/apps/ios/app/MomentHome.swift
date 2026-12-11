@@ -25,7 +25,7 @@ struct ListView: View {
     @StateObject var nav = NavState()
     // 首页形态观察（DuoChrome.homeForm 单点，
     // 旋转/折叠切形态时网格随之重演）。
-    @ObservedObject private var duo = DuoChrome.shared
+    @ObservedObject var duo = DuoChrome.shared
     /// 列表多选会话（impl_list_multiselect）：
     /// 模式/勾选集/呈现态住 MultiSelectStore，
     /// 行修饰器与操作栏同读一份。

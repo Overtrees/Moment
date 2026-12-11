@@ -1320,12 +1320,12 @@ if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 17（2026-12-10 搜索键盘胶囊 glassControl pill +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
+# R31-3 glassControl 只许令牌：pill 总锚 18（2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 18 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 18 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
