@@ -7264,6 +7264,18 @@ need("RD253-70 statusbar-band-gate",
 need("RD253-69 host-height-same-value-no-publish",
      "if host.height != geo.size.height" in rd(
          "MomentEditorRunRow.swift"))
+# RD253-71 按压会话孤儿根治（fix_ios_first_
+# line_enter_jitter）：新触点认领前终局旧会话
+# （已 arm 必 pressEnd）、arm 延迟任务只在识
+# 别器 possible（触点仍在）时点亮；负对照旧
+# 形 armed=false 直覆写零残留。首行场景在册。
+need("RD253-71 press-session-no-orphan",
+     "verdict=end-superseded" in drag253
+     and "self.recognizer.state == .possible"
+         in drag253
+     and drag253.count("armed = false") >= 3
+     and "first-line-enter" in rd(
+         "MomentSimScenes.swift"))
 if problems:
     print("RD253 FAIL: " + "; ".join(problems))
     sys.exit(1)
