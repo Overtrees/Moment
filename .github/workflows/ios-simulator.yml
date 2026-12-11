@@ -205,7 +205,7 @@ jobs:
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
           done
-          xcrun simctl shutdown "$UDID" || true
+          bounded 30 xcrun simctl shutdown "$UDID" || true
           ls -lh sim-*.png audit-md-*.txt || true
           elif [ -z "$TARGETS" ]; then
           # 核心精简景（push 默认，合流复验口径）
@@ -228,7 +228,7 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
-          xcrun simctl shutdown "$UDID" || true
+          bounded 30 xcrun simctl shutdown "$UDID" || true
           phase core-done
           ls -lh sim-*.png
           else
