@@ -140,7 +140,8 @@
    "probe_web_avatar_align",
    "probe_web_boot_budget",
    "probe_web_audit_mid3",
-   "probe_web_scroll_fling"
+   "probe_web_scroll_fling",
+   "probe_web_edge_blur_style"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1395,6 +1396,16 @@
   {
    "name": "probe_web_avatar_align",
    "file": "tests/probe_web_avatar_align.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_edge_blur_style",
+   "file": "tests/probe_web_edge_blur_style.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

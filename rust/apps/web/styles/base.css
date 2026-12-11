@@ -336,6 +336,18 @@
     }
 }
 
+/* 玻璃面边缘定界（fix_web_edge_blur_style）：卡片/
+   按钮/胶囊统一走 --glass-shadow 单源（顶缘高光+
+   底缘暗线+内描边+极淡卡影），与 0.5px border
+   双定界；多选描边/菜单浮层等自有 box-shadow 规则
+   在后覆写不受影响。 */
+.list-item, .img-card, .action-btn, .page-title.compact,
+.glass-search-panel, .glass-search-trigger, .expand-btn,
+.editor-fab, .editor-avatar-button, .editor-title-capsule,
+.export-back, .seg-btn, .recycle-head-capsule,
+.recycle-action-btn, .diag-export-btn, .multi-bar, .multi-sheet {
+    box-shadow: var(--glass-shadow);
+}
 /* 焦点和标签对比度不依赖背景模糊效果。 */
 .list-item:focus-visible,
 .img-card:focus-visible,
