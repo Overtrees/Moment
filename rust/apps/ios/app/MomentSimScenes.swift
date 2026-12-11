@@ -352,6 +352,21 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + t, execute: body)
         }
+        // 委托链真发（insertText 绕 shouldChange，
+        // 245c 前科）：shouldChange 分发→原生替换
+        // →didChange，与 code-chain type 同式。
+        func type(_ tv: UITextView, _ str: String) {
+            guard let del = tv.delegate else { return }
+            let range = tv.selectedRange
+            guard del.textView?(
+                tv, shouldChangeTextIn: range,
+                replacementText: str) ?? true
+            else { return }
+            if let sel = tv.selectedTextRange {
+                tv.replace(sel, withText: str)
+            }
+            del.textViewDidChange?(tv)
+        }
         after(2.5) {
             guard let tv = ed.tvForBlock(blocks[0].id),
                   let rc = tv.delegate
@@ -452,12 +467,12 @@ extension ListView {
                     location: s2.range.location
                         + s2.range.length, length: 0)
                 let before = ed.blocks.count
-                tv2.insertText("\n")
+                type(tv2, "\n")
                 lines.append("enterBlocks="
                     + "\(before)->\(ed.blocks.count)"
                     + " edit=\(ed.editingBlockId ?? "nil")")
                 after(0.8) {
-                    tv2.insertText("新行文字")
+                    type(tv2, "新行文字")
                     after(0.8) {
                         let textsNow = ed.blocks.map {
                             $0.text
@@ -476,7 +491,20 @@ extension ListView {
                             tv2.selectedRange = NSRange(
                                 location: sn.range
                                     .location, length: 0)
-                            tv2.deleteBackward()
+                            // 段首退格委托链形态：
+                            // (loc-1,1) 分隔符删除。
+                            if let del = tv2.delegate {
+                                _ = del.textView?(
+                                    tv2,
+                                    shouldChangeTextIn:
+                                        NSRange(
+                                            location: sn
+                                                .range
+                                                .location
+                                                - 1,
+                                            length: 1),
+                                    replacementText: "")
+                            }
                         }
                         after(0.8) {
                             lines.append("afterMerge="
