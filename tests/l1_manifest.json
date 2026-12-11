@@ -137,7 +137,8 @@
    "probe_web_search_restore",
    "probe_web_landscape_rail",
    "probe_web_avatar_align",
-   "probe_web_boot_budget"
+   "probe_web_boot_budget",
+   "probe_web_language_card_gap"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1620,6 +1621,16 @@
   {
    "name": "probe_web_boot_budget",
    "file": "tests/probe_web_boot_budget.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_language_card_gap",
+   "file": "tests/probe_web_language_card_gap.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,
