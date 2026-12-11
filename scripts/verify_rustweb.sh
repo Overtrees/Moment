@@ -2098,7 +2098,7 @@ if len(_land) < 2 or "bottom: calc(max(var(--search-kb, 0px), var(--rail-safe-bo
         or "var(--search-kb" in _land[0]:
     bad("横屏贴键盘胶囊未收敛于横屏媒体")
 for frag in (".glass-search-trigger {\n        position: fixed; top: 90px;\n        right: calc(20px + var(--rail-safe-right));",
-             ".home-avatar-wrap > div, .home-avatar-wrap > img {",
+             "--home-avatar: 56px;",
              "padding-right: calc(90px + var(--rail-safe-right));",
              "--rail-safe-right: env(safe-area-inset-right, 0px);",
              "left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);",
@@ -2109,9 +2109,10 @@ for frag in (".glass-search-trigger {\n        position: fixed; top: 90px;\n    
         bad("横屏竖栏几何缺失: %s" % frag)
 if "\n    .page-title {" in _land[1].split("@media (min-width: 1280px)")[0]:
     bad("横屏竖栏规则误罩紧凑胶囊")
-if ".home-avatar-wrap svg { width: 44px; }" in _base \
+if ".home-avatar-wrap svg" in _base \
+        or ".home-avatar-wrap > div" in _base \
         or "手机横屏紧凑页眉" in _base:
-    bad("旧紧凑页眉残留")
+    bad("旧紧凑页眉/横屏头像 CSS 覆写残留（圆径须走 --home-avatar 单源）")
 _main = read("src/main.rs")
 if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
         or _main.count("--search-kb") != 3:
@@ -4380,6 +4381,15 @@ for tok in ("DINO_CANVAS_SCALE: f64 = 0.8891",
         bad("icons.rs 恐龙构图常数/断言缺失: %s" % tok)
 if "dino_avatar_markup" not in list_rs or "dino_avatar_markup" not in layers:
     bad("首页/编辑页头像未共用 dino_avatar_markup 单点")
+# 横屏恐龙放大裁切根治（用户 2026-12-11 真机指图）：
+# 首页圆径 --home-avatar 单源，横屏只改变量 56，
+# 圆与恐龙同消费；CSS 覆写圆径/svg 负对照零残留。
+tokens = read("styles/tokens.css")
+if "--home-avatar: calc(72px * var(--chrome-scale));" not in tokens \
+        or "--home-avatar: 56px;" not in base \
+        or 'dino_avatar_markup("var(--home-avatar)")' not in list_rs \
+        or "width:var(--home-avatar);height:var(--home-avatar)" not in list_rs:
+    bad("首页头像圆径未收敛 --home-avatar 单源（横屏构图漂移）")
 for src, name in ((icons, "icons.rs"), (list_rs, "list.rs"),
                   (layers, "layers.rs"), (base, "base.css")):
     if "dino_markup(" in src or "translateY(10px)" in src \

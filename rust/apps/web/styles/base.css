@@ -745,6 +745,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         --rail-safe-left: env(safe-area-inset-left, 0px);
         --rail-safe-right: env(safe-area-inset-right, 0px);
         --rail-safe-bottom: env(safe-area-inset-bottom, 0px);
+        /* 竖栏头像径 56 只改圆径变量，恐龙构图随
+           变量同派生（见 tokens --home-avatar 注）。 */
+        --home-avatar: 56px;
     }
     .main-header { display: none; }
     .page-title.compact {
@@ -757,10 +760,6 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         opacity: 1 !important; visibility: visible !important;
         transform: none !important;
     }
-    .home-avatar-wrap > div, .home-avatar-wrap > img {
-        width: 56px !important; height: 56px !important;
-    }
-    .home-avatar-wrap svg { width: 48px; height: 48px; }
     .home-avatar-menu { left: auto; right: 0; }
     .glass-search-trigger {
         position: fixed; top: 90px;

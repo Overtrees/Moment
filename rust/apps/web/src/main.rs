@@ -177,13 +177,12 @@ fn CompactTitle(
 #[component]
 fn KeyedAvatar(
     scheme_tick: Signal<u32>,
-    size: u32,
     avatar_gen: Signal<u32>,
 ) -> Element {
     let gen = *scheme_tick.read();
     let src_gen = *avatar_gen.read();
     rsx! {
-        list::AvatarContent { size, remount_gen: gen, src_gen }
+        list::AvatarContent { remount_gen: gen, src_gen }
     }
 }
 
@@ -4045,7 +4044,7 @@ fn App() -> Element {
                                         });
                                     }
                                 },
-                                KeyedAvatar { scheme_tick, size: 72, avatar_gen: profile_avatar_gen }
+                                KeyedAvatar { scheme_tick, avatar_gen: profile_avatar_gen }
                                 if *profile_menu.read() {
                                     div { class: "home-avatar-menu",
                                         button {

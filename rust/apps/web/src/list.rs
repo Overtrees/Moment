@@ -1394,7 +1394,7 @@ pub(crate) fn set_local_storage_item(key: &str, value: Option<&str>) {
 /// src_gen = 头像代际（编辑写入/清除时由 App 递增）：本组件
 /// 订阅其变化重读 localStorage 派生（编辑即时收敛）。
 #[component]
-pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Element {
+pub(crate) fn AvatarContent(remount_gen: u32, src_gen: u32) -> Element {
     let _ = src_gen;
     let source = home_avatar_source(
         local_storage_item("profile_avatar"),
@@ -1406,21 +1406,22 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Elemen
         }
         HomeAvatarSource::Dino => None,
     };
-    let dino = icons::dino_avatar_markup(&format!(
-        "calc({size}px * var(--chrome-scale))"
-    ));
+    // 圆径单源 --home-avatar（竖屏 72×scale、横屏
+    // 竖栏 56，tokens/base 两处定义）：圆与恐龙构图
+    // 同消费，横竖比例恒一致。
+    let dino = icons::dino_avatar_markup("var(--home-avatar)");
     rsx! {
         if let Some(src) = google {
             img {
                 key: "{remount_gen}",
                 src: "{src}",
                 alt: "",
-                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));border-radius:var(--radius-circle);display:block;object-fit:cover;",
+                style: "width:var(--home-avatar);height:var(--home-avatar);border-radius:var(--radius-circle);display:block;object-fit:cover;",
             }
         } else {
             div {
                 key: "{remount_gen}",
-                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:block;overflow:hidden;",
+                style: "width:var(--home-avatar);height:var(--home-avatar);backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:block;overflow:hidden;",
                 span {
                     class: "dino-avatar-face",
                     dangerous_inner_html: "{dino}"
