@@ -1,6 +1,6 @@
 # 分面 1 体检：iOS 普通文本 + 光标 + 焦点（2026-12-11）
 
-状态：体检报告 · 基线 main `4a3e1b01` · 分支 `audit/editor-ios-plain`
+状态：证据 · 体检报告 · 基线 main `4a3e1b01` · 分支 `audit/editor-ios-plain`
 （harness 场景 `audit-plain` + 本报告，不改产品码）· 卡块冻结只验不改 ·
 线 E 首行回车（`Moment-firstline` `0178509d`）只读对账、不重复修。
 证据分级：代码通读（文件:行）/ 定向静态门 / Actions 严格 Xcode 27.2

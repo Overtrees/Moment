@@ -1,6 +1,6 @@
 # 体检修复线2 Web 中三项（2026-12-11）
 
-> 状态：分支 `fix/web-audit-mid3`（基线 main `4a3e1b01`，独立 worktree 未合 main）
+> 状态：证据 · 分支 `fix/web-audit-mid3`（基线 main `4a3e1b01`，独立 worktree 未合 main）
 > 来源：`editor_full_audit_20261211.md` 中三项 + 分面3 `audit_editor_web_20261211.md` A1
 > + 分面行内 A1/A2；用户 12:54 裁定原子子编辑取最优形态与 iOS 连贯一致。
 > 验证层级：本机真浏览器 Chromium（+表格 WebKit）跑本地 dist
