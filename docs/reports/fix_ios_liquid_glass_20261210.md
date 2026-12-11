@@ -71,3 +71,48 @@
 - 修复：glassTag 单点（control 罩层合成+描边、systemGlass:false），
   GlassCard/GlassCompositeFace 增 systemGlass 门；控件玻璃不变。
 - 锁 GL80-6（glassTag 三落点+HomeGrid 负对照 glassControl pill 清零）。
+
+## 五报根治：真机顶栏控件实心白（2026-12-11，分支 fix/ios-glass-realdevice）
+
+用户真机照片（横屏首页）：头像圆/搜索胶囊实心白、无透光折射镜面边。
+
+### 定因（分档证据）
+
+- 产物层（1.0.6 ipa 实测）：`LC_BUILD_VERSION platform=ios minos=17.0 sdk=27.2`；
+  Info.plist 无 `UIDesignRequiresCompatibility`，MinimumOSVersion 17.0；
+  `glassEffect` 符号在包（GlassCard Content/Color 特化）；`usesSystemGlass`
+  指令字解码为 `__isOSVersionAtLeast(26,0,0)`，守卫逻辑无误。构建分叉排除。
+- 像素层：真机照片背景 (218,228,240) 与模拟器背景 (218,227,240) 逐值一致，
+  但真机搜索胶囊内 (242,246,249) 与卡面内同 RGB；模拟器搜索胶囊
+  (233,241,254) 蓝透、与卡面异色。结论：真机未呈现系统玻璃面——走的是
+  合成回退栈（或系统玻璃被降低透明度压实），非截图压缩/背景差异；
+  既有模拟器「边缘高光可见」判读只证系统分支，不证真机分支。
+- 代码层：回退栈复用控件罩层 0.60（透出 16% 定案本为 parity 口径），
+  ultraThinMaterial + 白罩 60% 在浅蓝底上必然读作与卡面同色实心白；
+  且无镜面边/投影。浮层 OverlayCard 仍是旧 background Color.clear +
+  clipShape 裁切机制（控件面已整替、浮层漏替）。pill 形玻璃形为
+  RoundedRectangle(cornerRadius: 999) 形路径越界。
+- 顶栏逐项走面：首页头像（MomentHomeAvatar:159）/搜索触发与键盘胶囊
+  （MomentHomeHeader:275/340）/编辑返回（MomentEditorHeader:232）/标题
+  胶囊（:738）/完成胶囊（MomentEditorHeaderCapsule:128）/键盘文本与选中
+  工具栏（MomentEditorMenus:850/884）/三指横幅（MomentDrag:773）全走
+  glassControl 单点，无一漏挂；卡面 glassCard、蓝标签 glassTag 恒 parity。
+
+### 修复（机制整替，判定单点不变）
+
+- 控件回退档：`glassControlFallbackTint` 0.10/0.18（透出约 36%/23%），
+  仅 `control && systemGlass` 面消费；镜面渐变边（白 0.95→0.25→黑 0.10，
+  1pt）+ 投影 0.14/12/4。内容卡面/标签 chip 罩层值与描边零改动。
+- 系统分支 pill 形改 Capsule 本体，其余连续圆角。
+- OverlayCard 26+ 直挂 content.glassEffect 不裁切，旧系统合成栈保留。
+- Diag 决策行增 `reason=ok|osBelow26|reduceTransparency` + 全 OS 版本：
+  降低透明度开启时系统玻璃近实色属用户设置、代码不可越过，靠本行判读。
+- 锁 GL80-7（回退显形 + 负对照 Color.clear.glassEffect 清零）；GL80-1
+  三元判据随回退档改判注血统。MomentTokens 恰 1000 行。
+
+### 验证 / 未验
+
+- GL80-1..7 静态锁全绿；Actions 严格 27.2 模拟器截图见本线收口报告
+  （系统分支蓝透判读；回退分支模拟器 27.2 不可达，靠静态锁 + 透出账）。
+- 真机终判归用户：若 Diag `GLASS reason=reduceTransparency`，须关系统
+  降低透明度才见玻璃；`reason=osBelow26` 则看回退档透光/镜面边。

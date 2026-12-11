@@ -995,9 +995,9 @@ fi
 
 echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层补偿值 / 浮层入栈 / 手写填充清零；组号沿革：本线自带 [79] GL80，0.9.69 合并时 IT79 先到留 [79]、本组改号 [80] GL80）"
 # GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处（GlassCard 与 OverlayCard 两修饰器本体），
-# 三档罩层只许经 GlassCard 的 control 三元分派消费。（取段沿革：拆分 B7 后 GlassCard/OverlayCard
+# 三档罩层只许经 GlassCard 的 control 三元分派消费（改判 2026-12-11：控件回退低罩层档入三元，标签 parity 档保留）。（取段沿革：拆分 B7 后 GlassCard/OverlayCard
 GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$TOKENS")
-if census @e GCSEG "$GCSEG" '? T.glassControlTint' PF 'content.glassEffect(' PF '.regular.interactive(),' PF ': T.glassTint)' PF \
+if census @e GCSEG "$GCSEG" '? T.glassControlFallbackTint' PF ': T.glassControlTint)' PF 'content.glassEffect(' PF '.regular.interactive(),' PF ': T.glassTint)' PF \
    && [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ]; then
   ok "GL80-1 玻璃栈单点（Material 恰 2 处 + GlassCard 三元分派罩层）"
 else
@@ -1059,6 +1059,23 @@ if census @+ =3F '.glassTag(radius: Radius.pill)' @f './*.swift' @. \
   ok "GL80-6 卡片标签 chip parity 合成不上系统玻璃"
 else
   bad "GL80-6 卡片标签 chip 面漂移"
+fi
+
+# GL80-7 真机玻璃不见效根治（fix_ios_glass_realdevice，用户 2026-12-11 真机照片：控件与卡面
+# 同 RGB 实心白、模拟器系统玻璃蓝透）：①控件回退档低罩层 0.10/0.18 + 镜面渐变边 + 投影，
+# 只许 control&&systemGlass 面；②pill 玻璃形 Capsule 本体；③浮层 26+ 直挂不裁切（负对照
+# Color.clear.glassEffect 清零）；④Diag reason 分型。负对照：内容/标签 parity 罩层值不变
+# （GL80-2 锁值）、glassTag systemGlass:false（GL80-6）。
+OCSEG7=$(awk '/^struct OverlayCard/,/^extension View/' "$TOKENS")
+if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
+   'T.glassControlFallbackTint' PF 'LinearGradient(' PF 'in: Capsule()' PF \
+   'reason=' PF 'osBelow26' PF \
+   && census @f "$TOKENS" 'dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)' PF \
+   && census @e OCSEG7 "$OCSEG7" 'content.glassEffect(.regular,' PF \
+        'Color.clear.glassEffect' AF; then
+  ok "GL80-7 真机玻璃回退显形（低罩层+镜面边+Capsule形+浮层直挂+Diag分型）"
+else
+  bad "GL80-7 真机玻璃回退显形漂移"
 fi
 
 echo
@@ -1708,7 +1725,8 @@ if not ("var glassFace: Bool = false" in item
 face = body("GlassCompositeFace")
 gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
-        and "? T.glassControlTint" in face
+        and "? T.glassControlFallbackTint" in face
+        and ": T.glassControlTint)" in face
         and ".glassEffect(.regular.interactive(), in: shape)" in face
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):

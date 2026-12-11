@@ -112,31 +112,24 @@ enum T {
     /// 单点定义、明暗同值）：备份 toast 成功图标专用——
     /// 此前误用 accent 蓝（审计二轮 S4）。
     static var success: Color { dyn(0x34C759, 0x34C759) }
-    /// 玻璃罩层（内容档）：本 alpha 是「Material 面纱
-    /// 之上的罩层」而非合成透出——合成口径与补偿式
-    /// 见 GlassCard 注释（fix_glass_blur_census 及
-    /// 其改判节）。用户 2026-11-28 再改判：三档统
-    /// 一目标透出 16%（废止初改判 50/40/45 分档与
-    /// parity 26/10/16）：按 t = 1 − 0.16 / (1−m)
-    /// （m 浅 0.60 / 暗 0.65）反推——浅 1 −
-    /// 0.16/0.40 = 0.60、暗 1 − 0.16/0.35 ≈
-    /// 0.543；合成透出 16% 在面纱上限（1−m =
-    /// 40% / 35%）内、构造可达、无钳制。沿革：初
-    /// 代照抄 Web 罩层数叠面纱、合成 ≥0.92 读作实
-    /// 色；parity 补偿代曾为 0.35 / 0.55；初改判代
-    /// （目标 50%）反推 −0.25 / −0.43 钳 0。数值
-    /// 只许在此处与 GlassCard 注释的补偿式同步
-    /// 改，GL80 锁。
+    /// 玻璃罩层（内容档）：alpha 是面纱之上的罩层
+    /// 而非合成透出；三档统一目标透出 16%（用户
+    /// 2026-11-28 再改判），t = 1 − 0.16/(1−m)
+    /// （m 浅 0.60/暗 0.65）反推 0.60/0.543，GL80 锁。
     static var glassTint: Color {
         dynA(0xFFFFFF, 0.60, 0x202024, 0.543)
     }
-    /// 玻璃罩层（控件档）：同 glassTint 补偿口径。
-    /// 再改判三档统一透出 16%：t 浅 0.60 / 暗
-    /// 0.543（与内容档同式同值）；初改判代（目标
-    /// 40%）反推 0 / −0.14 钳 0，parity 补偿代曾
-    /// 为 0.75 / 0.88。
+    /// 玻璃罩层（控件档）：同补偿口径透出 16%
+    /// （标签 chip parity 面消费；控件回退另档）。
     static var glassControlTint: Color {
         dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)
+    }
+    /// 控件回退罩层（fix_ios_glass_realdevice）：
+    /// 旧回退 0.60 罩层透出 16% 真机与卡面同色实心
+    /// 白（12-11 像素实证）；压至 0.10/0.18 透出约
+    /// 36%/23% + 镜面边显形。卡面/标签不走本档。
+    static var glassControlFallbackTint: Color {
+        dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)
     }
     /// 玻璃罩层（浮层档）：同补偿口径。再改判三
     /// 档统一透出 16%：t 浅 0.60 / 暗 0.543（同
@@ -649,11 +642,20 @@ struct GlassCard: ViewModifier {
         // （fix_ios_glass2）；内容面不进此支。
         if #available(iOS 26.0, *), systemGlass,
            GlassFace.usesSystemGlass(control: control) {
-            content.glassEffect(
-                .regular.interactive(),
-                in: RoundedRectangle(
-                    cornerRadius: radius))
+            // pill 用 Capsule 本体（999 圆角形路径
+            // 越界）；其余连续圆角。
+            if radius >= Radius.pill {
+                content.glassEffect(
+                    .regular.interactive(), in: Capsule())
+            } else {
+                content.glassEffect(.regular.interactive(),
+                    in: RoundedRectangle(cornerRadius: radius,
+                                         style: .continuous))
+            }
         } else {
+        // 回退玻璃档：控件面旧系统低罩层+镜面边+
+        // 投影显形；内容/标签恒 parity 合成。
+        let fallbackGlass = control && systemGlass
         content
             .background {
                 GlassCompositeFace(
@@ -663,12 +665,22 @@ struct GlassCard: ViewModifier {
                     systemGlass: systemGlass)
             }
             .overlay {
-                if !systemGlass
-                    || !GlassFace.usesSystemGlass(control: control) {
+                if fallbackGlass {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(LinearGradient(
+                            colors: [.white.opacity(0.95),
+                                     .white.opacity(0.25),
+                                     .black.opacity(0.10)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing),
+                            lineWidth: 1)
+                } else {
                     RoundedRectangle(cornerRadius: radius)
                         .strokeBorder(T.glassBorder, lineWidth: 0.5) }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
+            .shadow(color: .black.opacity(fallbackGlass ? 0.14 : 0),
+                    radius: 12, y: 4)
         }
     }
 }
@@ -682,10 +694,16 @@ enum GlassFace {
     }
     static func logDecision() {
         let v = ProcessInfo.processInfo.operatingSystemVersion
+        let system = usesSystemGlass(control: true)
+        let reduce = UIAccessibility.isReduceTransparencyEnabled
+        // 原因单点：辅助功能压实色与旧系统回退
+        // 分开记（前者不可越过用户设置）。
+        let reason = !system ? "osBelow26" : (reduce ? "reduceTransparency" : "ok")
         DiagLog.shared.log(.info, "GLASS branch="
-            + (usesSystemGlass(control: true) ? "system" : "composite")
-            + " os=\(v.majorVersion).\(v.minorVersion) reduceTransparency="
-            + "\(UIAccessibility.isReduceTransparencyEnabled ? 1 : 0)")
+            + (system ? "system" : "composite")
+            + " reason=" + reason
+            + " os=\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+            + " reduceTransparency=\(reduce ? 1 : 0)")
     }
 }
 
@@ -706,7 +724,9 @@ struct GlassCompositeFace<S: Shape>: View {
             shape.fill(.ultraThinMaterial)
                 .overlay {
                     shape.fill(control
-                        ? T.glassControlTint
+                        ? (systemGlass
+                            ? T.glassControlFallbackTint
+                            : T.glassControlTint)
                         : T.glassTint)
                 }
         }
@@ -900,34 +920,31 @@ struct ContentCard: ViewModifier {
 struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     func body(content: Content) -> some View {
-        content
-            .background {
-                // 浮层同控件面口径（任务37）。
-                if #available(iOS 26.0, *) {
-                    Color.clear.glassEffect(
-                        .regular,
-                        in: RoundedRectangle(
-                            cornerRadius: radius))
-                } else {
-                    RoundedRectangle(
-                        cornerRadius: radius)
+        // 浮层同控件面：26+ 直挂不裁切（旧
+        // background+clipShape 裁镜面边整替）。
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular,
+                in: RoundedRectangle(cornerRadius: radius,
+                                     style: .continuous))
+        } else {
+            content
+                .background {
+                    RoundedRectangle(cornerRadius: radius)
                         .fill(.ultraThinMaterial)
                         .overlay {
-                            RoundedRectangle(
-                                cornerRadius: radius)
-                                .fill(T.glassOverlayTint)
-                        }
+                            RoundedRectangle(cornerRadius: radius)
+                                .fill(T.glassOverlayTint) }
                 }
-            }
-            .overlay {
-                // 26+ 不叠描边（同 GlassCard）。
-                if #available(iOS 26.0, *) { EmptyView() } else {
+                .overlay {
                     RoundedRectangle(cornerRadius: radius)
-                        .strokeBorder(T.overlayBorder, lineWidth: 0.5) }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: radius))
+                        .strokeBorder(T.overlayBorder,
+                                      lineWidth: 0.5)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: radius))
+        }
     }
 }
+
 
 extension View {
     func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
