@@ -90,7 +90,10 @@ pub(super) fn TitleDock(
                     if let Some(u) = &avatar_state {
                         img { src: "{u}", style: "width:100%;height:100%;object-fit:cover;border-radius:50%;display:block" }
                     } else {
-                        span { dangerous_inner_html: "{crate::icons::dino_markup(60, 10)}" }
+                        span {
+                            class: "dino-avatar-face",
+                            dangerous_inner_html: "{crate::icons::dino_avatar_markup(\"var(--chrome-avatar)\")}"
+                        }
                     }
                 }
                 input {

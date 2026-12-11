@@ -4332,6 +4332,25 @@ for line in ('"avatar edit enter (web)"', '"avatar edited set (web)"',
         bad("main.rs Diag 记行缺失: %s" % line)
 if ".home-avatar-wrap.editing" not in base or ".home-avatar-menu" not in base:
     bad("base.css 头像编辑态/选择面样式缺失")
+# 恐龙构图对齐 iOS（fix_web_avatar_align_ios）：常数单源
+# icons.rs 三值与 iOS AvatarView 逐值同值，首页/编辑页
+# 双落点共用 dino_avatar_markup，旧 size-8/translateY/
+# 64px CSS 尺寸负对照零残留。
+icons = read("src/icons.rs")
+layers = read("src/editor/layers.rs")
+for tok in ("DINO_CANVAS_SCALE: f64 = 0.8891",
+            "DINO_OFFSET_X: f64 = 0.0538",
+            "DINO_OFFSET_Y: f64 = 0.2346",
+            "fn composition_matches_ios_constants"):
+    if tok not in icons:
+        bad("icons.rs 恐龙构图常数/断言缺失: %s" % tok)
+if "dino_avatar_markup" not in list_rs or "dino_avatar_markup" not in layers:
+    bad("首页/编辑页头像未共用 dino_avatar_markup 单点")
+for src, name in ((icons, "icons.rs"), (list_rs, "list.rs"),
+                  (layers, "layers.rs"), (base, "base.css")):
+    if "dino_markup(" in src or "translateY(10px)" in src \
+            or "64px * var(--chrome-scale)" in src:
+        bad("%s 旧恐龙构图口径残留" % name)
 if not fail:
     print("✓ §71 首页个人头像：三级派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行")
 sys.exit(1 if fail else 0)

@@ -93,7 +93,8 @@
     .home-avatar-wrap {
         position: relative; border-radius: var(--radius-circle);
     }
-    .home-avatar-wrap svg { width: calc(64px * var(--chrome-scale)); height: auto; }
+    /* 恐龙构图单源 icons::dino_avatar_markup（对齐 iOS 常数），此处不另定 svg 尺寸；面占满父圆、svg 自左上原点摆 */
+    .dino-avatar-face { display: block; width: 100%; height: 100%; }
     .glass-search-trigger svg, .glass-search-panel svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
     .home-avatar-wrap.editing {
         outline: 2px solid var(--color-accent); outline-offset: 3px;
