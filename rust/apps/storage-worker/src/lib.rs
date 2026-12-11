@@ -75,7 +75,7 @@ pub fn bench_import_allowed(established: bool, memo_count: usize) -> bool {
 
 const DB_NAME: &str = "moment.db";
 /// 改名前旧库文件名（2026-11-26 改名批 2）：仅作存量池
-/// 搬运来源，搬运校验通过即从旧池删除（见 migrate_pool）。
+/// 搬运来源，搬运校验通过即从旧池删除（见 migrate_into）。
 const LEGACY_DB_NAME: &str = "mynote.db";
 
 /// install 失败分流（纯函数）：occupied 只认 handle 步 +
@@ -221,7 +221,7 @@ mod imp {
     /// 默认目录；② crate 默认 `.opfs-sahpool`：指纹机制
     /// 上线前（阶段三窗口期）的库所在。改名解析依次探
     /// 两池、先探到的有库者整池搬运到新名池（见
-    /// resolve_default_pool / migrate_pool）。
+    /// resolve_pool / migrate_into）。
     const LEGACY_DEFAULT_CANDIDATES: [(&str, &str); 2] = [
         ("opfs-sahpool-default", ".opfs-sahpool-default"),
         ("opfs-sahpool", ".opfs-sahpool"),
@@ -252,43 +252,86 @@ mod imp {
         });
     }
 
-    /// 以默认 VFS 身份安装选定池并置 POOL/POOL_META。
-    async fn install_chosen(
-        cfg: &OpfsSAHPoolCfg,
+    /// 池解析单装口径（线 O2 根治自占用）：选定新名池
+    /// 只 install 一次（默认 VFS 身份）并全程持有 util——
+    /// 探库、旧池搬运落点、最终 POOL 同一 util。旧形态
+    /// probe_pool 装池读毕 pause 释放、install_chosen 同
+    /// Worker 重装同池：WebKit pause 后同步句柄释放滞后
+    /// （同 Worker 拿不到已释放句柄，wait_ready 注有真机
+    /// 实证），重装即 handle 步锁冲突名误判「另一标签
+    /// 占用」，reset_bridge 换新 Worker 后探-停-重装同序
+    /// 复演、单标签永卡占用页（用户 2026-12-11 fir 真机
+    /// 两报）。旧池只装探/搬运、毕 pause，不再重装，故
+    /// 不入此环。任一 install 失败按分类收口（handle 步
+    /// 锁冲突名 = 该池真被他标签持有）。
+    async fn resolve_pool(
+        new_cfg: &OpfsSAHPoolCfg,
         pool: &str,
-        pool_dir: &str,
-        renamed_from: Option<String>,
+        new_dir: &str,
+        legacy_candidates: &[(String, String)],
     ) -> PoolInstall {
-        match install_opfs_sahpool::<ffi::WasmOsCallback>(cfg, true).await {
-            Ok(util) => {
-                set_pool(util, pool, pool_dir);
-                PoolInstall::Ready {
-                    pool: pool.to_string(),
-                    pool_dir: pool_dir.to_string(),
-                    renamed_from,
-                }
+        let util = match install_opfs_sahpool::<ffi::WasmOsCallback>(new_cfg, true).await {
+            Ok(u) => u,
+            Err(e) => return PoolInstall::Failed(classify_install_error(&e)),
+        };
+        let has = match pool_has_library(&util, new_cfg, DB_NAME) {
+            Ok(h) => h,
+            Err(f) => {
+                let _ = util.pause_vfs();
+                return PoolInstall::Failed(f);
             }
-            Err(e) => PoolInstall::Failed(classify_install_error(&e)),
+        };
+        if has {
+            // 改名已完成态：顺手清理仍带库的旧名池残留。
+            cleanup_legacy(legacy_candidates).await;
+            set_pool(util, pool, new_dir);
+            return PoolInstall::Ready {
+                pool: pool.to_string(),
+                pool_dir: new_dir.to_string(),
+                renamed_from: None,
+            };
         }
-    }
-
-    /// 探池（指定库文件名）：以非默认 VFS 安装候选池、
-    /// 读 has_library 后 pause 释放全部句柄（不留占用）。
-    /// 只读 meta——Store 打开仅走 SCHEMA 的 IF NOT EXISTS
-    /// 幂等建表，不重归一、不写任何戳，探池不污染对账/
-    /// 迁移状态。Ok(true) = 有库（迁移戳在位或
-    /// has_library=1，与 cmd_load_all 的 has_library 同
-    /// 口径）；池内从未开过库（无 db 文件）直接判无库，
-    /// 不打开免凭空建文件。
-    async fn probe_pool(cfg: &OpfsSAHPoolCfg, db_name: &str) -> Result<bool, InstallFailure> {
-        let util = install_opfs_sahpool::<ffi::WasmOsCallback>(cfg, false)
-            .await
-            .map_err(|e| classify_install_error(&e))?;
-        let has = pool_has_library(&util, cfg, db_name);
-        // 探毕释放：pause 注销 VFS 并放掉全部同步句柄，
-        // 未选中的池不留占用、选中者随后以默认身份重装。
-        let _ = util.pause_vfs();
-        has
+        for (legacy_vfs, legacy_dir) in legacy_candidates {
+            let legacy_cfg = cfg_for(legacy_vfs, legacy_dir);
+            let legacy_util =
+                match install_opfs_sahpool::<ffi::WasmOsCallback>(&legacy_cfg, false).await {
+                    Ok(u) => u,
+                    Err(e) => {
+                        let _ = util.pause_vfs();
+                        return PoolInstall::Failed(classify_install_error(&e));
+                    }
+                };
+            let legacy_has = pool_has_library(&legacy_util, &legacy_cfg, LEGACY_DB_NAME);
+            let outcome = match legacy_has {
+                Ok(true) => Some(
+                    migrate_into(&legacy_util, &legacy_cfg, &util, new_cfg).await,
+                ),
+                Ok(false) => None,
+                Err(f) => Some(Err(f)),
+            };
+            let _ = legacy_util.pause_vfs();
+            match outcome {
+                Some(Ok(())) => {
+                    set_pool(util, pool, new_dir);
+                    return PoolInstall::Ready {
+                        pool: pool.to_string(),
+                        pool_dir: new_dir.to_string(),
+                        renamed_from: Some(legacy_dir.clone()),
+                    };
+                }
+                Some(Err(f)) => {
+                    let _ = util.pause_vfs();
+                    return PoolInstall::Failed(f);
+                }
+                None => {}
+            }
+        }
+        set_pool(util, pool, new_dir);
+        PoolInstall::Ready {
+            pool: pool.to_string(),
+            pool_dir: new_dir.to_string(),
+            renamed_from: None,
+        }
     }
 
     fn pool_has_library(
@@ -319,27 +362,17 @@ mod imp {
         Ok(has)
     }
 
-    /// 整池改名搬运：旧池 mynote.db 的原始文件字节经
-    /// export_db 搬到新池、改名 moment.db 落盘（import_db）
-    /// ——字节级搬运，库内容/迁移戳/has_library 逐字不变。
-    /// 校验 = 两池篇数与 memo_hashes 聚合哈希逐项相等；
-    /// 通过才删旧池的库文件。任一步失败回 Err（旧池原样
-    /// 保留、下次启动重试），两池 util 均 pause 释放。
-    async fn migrate_pool(
-        legacy_cfg: &OpfsSAHPoolCfg,
-        new_cfg: &OpfsSAHPoolCfg,
-    ) -> Result<(), InstallFailure> {
-        let legacy_util = install_opfs_sahpool::<ffi::WasmOsCallback>(legacy_cfg, false)
-            .await
-            .map_err(|e| classify_install_error(&e))?;
-        let outcome = migrate_pool_with(&legacy_util, legacy_cfg, new_cfg).await;
-        let _ = legacy_util.pause_vfs();
-        outcome
-    }
-
-    async fn migrate_pool_with(
+    /// 整池改名搬运：旧池 mynote.db 原始字节 export 后
+    /// import 进已持有的新池 util、改名 moment.db 落盘
+    /// ——字节级搬运，库内容/迁移戳/has_library 逐字不
+    /// 变。校验 = 两池篇数与 memo_hashes 聚合哈希逐项相
+    /// 等；通过才删旧池库文件。任一步失败回 Err（旧池
+    /// 原样保留、下次启动重试）；两 util 的 pause 归调用
+    /// 方（新池成功后转 POOL 持有、不 pause）。
+    async fn migrate_into(
         legacy_util: &OpfsSAHPoolUtil,
         legacy_cfg: &OpfsSAHPoolCfg,
+        new_util: &OpfsSAHPoolUtil,
         new_cfg: &OpfsSAHPoolCfg,
     ) -> Result<(), InstallFailure> {
         let open_err = |e: moment_storage::StoreError| InstallFailure {
@@ -356,93 +389,42 @@ mod imp {
         let bytes = legacy_util
             .export_db(LEGACY_DB_NAME)
             .map_err(|e| classify_install_error(&e))?;
-        let new_util = install_opfs_sahpool::<ffi::WasmOsCallback>(new_cfg, false)
-            .await
-            .map_err(|e| classify_install_error(&e))?;
-        let result = (|| -> Result<(), InstallFailure> {
-            if new_util
-                .exists(DB_NAME)
-                .map_err(|e| classify_install_error(&e))?
-            {
-                // 新池已有同名文件（中断残留的空库等）：先删再导入。
-                new_util
-                    .delete_db(DB_NAME)
-                    .map_err(|e| classify_install_error(&e))?;
-            }
+        if new_util
+            .exists(DB_NAME)
+            .map_err(|e| classify_install_error(&e))?
+        {
+            // 新池已有同名文件（中断残留的空库等）：先删再导入。
             new_util
-                .import_db(DB_NAME, &bytes)
+                .delete_db(DB_NAME)
                 .map_err(|e| classify_install_error(&e))?;
-            let new_store =
-                Store::open_with_vfs(Path::new(DB_NAME), &new_cfg.vfs_name).map_err(open_err)?;
-            let new_count = new_store.memo_count().map_err(open_err)?;
-            let new_hash = library_hash(&new_store.memo_hashes().map_err(open_err)?);
-            if new_count != legacy_count || new_hash != legacy_hash {
-                return Err(InstallFailure {
-                    step: "open",
-                    err_name: String::new(),
-                    err_msg: "rename migration verify mismatch".to_string(),
-                });
-            }
-            Ok(())
-        })();
-        let _ = new_util.pause_vfs();
-        result?;
+        }
+        new_util
+            .import_db(DB_NAME, &bytes)
+            .map_err(|e| classify_install_error(&e))?;
+        let new_store =
+            Store::open_with_vfs(Path::new(DB_NAME), &new_cfg.vfs_name).map_err(open_err)?;
+        let new_count = new_store.memo_count().map_err(open_err)?;
+        let new_hash = library_hash(&new_store.memo_hashes().map_err(open_err)?);
+        if new_count != legacy_count || new_hash != legacy_hash {
+            return Err(InstallFailure {
+                step: "open",
+                err_name: String::new(),
+                err_msg: "rename migration verify mismatch".to_string(),
+            });
+        }
+        drop(new_store);
         legacy_util
             .delete_db(LEGACY_DB_NAME)
             .map_err(|e| classify_install_error(&e))?;
         Ok(())
     }
 
-    /// 默认池解析（pool="default"/缺失/非法指纹的落点，
-    /// "default" 在此显式特判、不再当指纹拼后缀）：
-    /// ① 先探新名池——有库即用（改名已完成态），并顺手
-    /// 清理仍带库的旧名池（上次搬运删尾失败的残留）；
-    /// ② 新名无库 → 依次探旧名候选，先探到的有库者整池
-    /// 搬运到新名池（migrate_pool）后用新名池；
-    /// ③ 皆无库 → 新名池开新库。
-    /// 任一 install 失败即按分类收口（handle 步 = 该池正
-    /// 被另一标签持有，被持有即占用正解；directory 步 =
-    /// OPFS 整体不可用），不继续探。
-    async fn resolve_default_pool() -> PoolInstall {
-        let new_cfg = cfg_for(NEW_DEFAULT.0, NEW_DEFAULT.1);
-        match probe_pool(&new_cfg, DB_NAME).await {
-            Ok(true) => {
-                cleanup_legacy_defaults().await;
-                return install_chosen(&new_cfg, "default", NEW_DEFAULT.1, None).await;
-            }
-            Ok(false) => {}
-            Err(f) => return PoolInstall::Failed(f),
-        }
-        for (vfs, dir) in LEGACY_DEFAULT_CANDIDATES {
-            let legacy_cfg = cfg_for(vfs, dir);
-            match probe_pool(&legacy_cfg, LEGACY_DB_NAME).await {
-                Ok(true) => {
-                    return match migrate_pool(&legacy_cfg, &new_cfg).await {
-                        Ok(()) => {
-                            install_chosen(
-                                &new_cfg,
-                                "default",
-                                NEW_DEFAULT.1,
-                                Some(dir.to_string()),
-                            )
-                            .await
-                        }
-                        Err(f) => PoolInstall::Failed(f),
-                    };
-                }
-                Ok(false) => {}
-                Err(f) => return PoolInstall::Failed(f),
-            }
-        }
-        install_chosen(&new_cfg, "default", NEW_DEFAULT.1, None).await
-    }
-
-    /// 旧名默认池残留清理（新名池已探得有库后调用）：旧
-    /// 候选池若仍带 mynote.db（搬运删尾失败等），装池删
-    /// 其库文件。全程尽力而为——装池失败（被他标签持有
-    /// 等）即跳过，不影响已就绪的新名池。
-    async fn cleanup_legacy_defaults() {
-        for (vfs, dir) in LEGACY_DEFAULT_CANDIDATES {
+    /// 旧名池残留清理（新名池已探得有库后调用）：旧候选
+    /// 池若仍带 mynote.db（搬运删尾失败等），装池删其库
+    /// 文件。全程尽力而为——装池失败（被他标签持有等）
+    /// 即跳过，不影响已就绪的新名池。
+    async fn cleanup_legacy(candidates: &[(String, String)]) {
+        for (vfs, dir) in candidates {
             let cfg = cfg_for(vfs, dir);
             if let Ok(util) = install_opfs_sahpool::<ffi::WasmOsCallback>(&cfg, false).await {
                 if util.exists(LEGACY_DB_NAME).unwrap_or(false) {
@@ -453,9 +435,10 @@ mod imp {
         }
     }
 
-    /// 池安装总入口：指纹池直接以默认身份安装；默认池走
-    /// resolve_default_pool 探用。本 Worker 生命周期内池
-    /// 身份只定一次（POOL 在位即短路回既定身份）。
+    /// 池安装总入口：默认池与指纹池同走 resolve_pool 单
+    /// 装解析（新名有库即用、旧名有库整池搬运、皆无库
+    /// 新名开新库）。本 Worker 生命周期内池身份只定一次
+    /// （POOL 在位即短路回既定身份）。
     async fn ensure_pool(raw: Option<&str>) -> PoolInstall {
         if POOL.with(|p| p.borrow().is_some()) {
             let (pool, pool_dir) = POOL_META
@@ -472,37 +455,22 @@ mod imp {
             .filter(|s| pool_fp_valid(s));
         match fp {
             Some(fp) => {
-                // 指纹池同走改名解析：新名池有库即用；旧名
-                // 池有库则整池搬运；皆无库新名池开新库。
                 let new_dir = format!(".opfs-moment-{fp}");
                 let new_cfg = cfg_for(&format!("opfs-moment-{fp}"), &new_dir);
-                match probe_pool(&new_cfg, DB_NAME).await {
-                    Ok(true) => install_chosen(&new_cfg, fp, &new_dir, None).await,
-                    Ok(false) => {
-                        let legacy_dir = format!(".opfs-sahpool-{fp}");
-                        let legacy_cfg =
-                            cfg_for(&format!("opfs-sahpool-{fp}"), &legacy_dir);
-                        match probe_pool(&legacy_cfg, LEGACY_DB_NAME).await {
-                            Ok(true) => match migrate_pool(&legacy_cfg, &new_cfg).await {
-                                Ok(()) => {
-                                    install_chosen(
-                                        &new_cfg,
-                                        fp,
-                                        &new_dir,
-                                        Some(legacy_dir),
-                                    )
-                                    .await
-                                }
-                                Err(f) => PoolInstall::Failed(f),
-                            },
-                            Ok(false) => install_chosen(&new_cfg, fp, &new_dir, None).await,
-                            Err(f) => PoolInstall::Failed(f),
-                        }
-                    }
-                    Err(f) => PoolInstall::Failed(f),
-                }
+                let legacy = vec![(
+                    format!("opfs-sahpool-{fp}"),
+                    format!(".opfs-sahpool-{fp}"),
+                )];
+                resolve_pool(&new_cfg, fp, &new_dir, &legacy).await
             }
-            None => resolve_default_pool().await,
+            None => {
+                let new_cfg = cfg_for(NEW_DEFAULT.0, NEW_DEFAULT.1);
+                let legacy: Vec<(String, String)> = LEGACY_DEFAULT_CANDIDATES
+                    .iter()
+                    .map(|(v, d)| (v.to_string(), d.to_string()))
+                    .collect();
+                resolve_pool(&new_cfg, "default", NEW_DEFAULT.1, &legacy).await
+            }
         }
     }
 
@@ -515,7 +483,7 @@ mod imp {
     /// 主线程据此分流会话降级/阻断，不再无限等待接管）。
     /// 池分区（payload.pool）：合法指纹用后缀目录的独立
     /// 池（浏览器分区边界对齐）；"default"/缺失/非法走默
-    /// 认池探用解析（存量连续性，见 resolve_default_pool）。
+    /// 认池探用解析（存量连续性，见 resolve_pool）。
     async fn cmd_init(payload: &JsValue) -> Result<Value, String> {
         if STORE.with(|s| s.borrow().is_some()) {
             let (pool, pool_dir) = POOL_META

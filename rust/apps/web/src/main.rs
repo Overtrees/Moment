@@ -417,6 +417,16 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
     }
 }
 
+/// 根页面色令牌双值（tokens.css --primary-bg 浅/深，
+/// verify_rustweb 锁逐值对账）：根色 None（回落根页面
+/// 色）时 theme-color 按 media 分值写入——浏览器按当前
+/// scheme 取生效者，scheme 翻转即时生效、不靠 change
+/// 事件重分发（fir 等 WebKit 壳 change 事件不达时旧双
+/// meta 同值形态顶/底栏停旧色、刷新才正，用户
+/// 2026-12-11 真机占用页实报）。
+const ROOT_BG_LIGHT: &str = "#DAE3F0";
+const ROOT_BG_DARK: &str = "#000000";
+
 /// theme-color 分发（feat_web_splash_rust_page 收编，原外壳
 /// __mnChrome.claim 的分发职责）：apply_root_bg 落地同拍在
 /// 此创建/写入 theme-color meta——index 已无静态 meta（开屏
@@ -430,7 +440,7 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
 /// 完备）。双 meta 按 media 分工（light/dark 同值写入，与
 /// 旧 claim 的双 meta 形态同），浏览器按当前 scheme 取生
 /// 效者；scheme 翻转经 scheme_tick 重派生再分发。
-fn distribute_theme_color() {
+fn distribute_theme_color(color: Option<&str>) {
     let Some(w) = web_sys::window() else { return };
     let Some(d) = w.document() else { return };
     let Some(body) = d.body() else { return };
@@ -442,11 +452,20 @@ fn distribute_theme_color() {
         return;
     };
     let Some(hex) = rgb_str_to_hex(&bgc) else { return };
+    // None（根页面色）双 meta 分值；Some（单值根色，
+    // 已按当前 scheme 派生）双 meta 同值（既有口径）。
+    let pair: [(&str, &str); 2] = match color {
+        None => [
+            ("(prefers-color-scheme: light)", ROOT_BG_LIGHT),
+            ("(prefers-color-scheme: dark)", ROOT_BG_DARK),
+        ],
+        Some(_) => [
+            ("(prefers-color-scheme: light)", hex.as_str()),
+            ("(prefers-color-scheme: dark)", hex.as_str()),
+        ],
+    };
     let Some(head) = d.head() else { return };
-    for media in [
-        "(prefers-color-scheme: light)",
-        "(prefers-color-scheme: dark)",
-    ] {
+    for (media, value) in pair {
         let found = d
             .query_selector_all("meta[name=\"theme-color\"]")
             .ok()
@@ -472,7 +491,7 @@ fn distribute_theme_color() {
                 el
             }
         };
-        let _ = el.set_attribute("content", &hex);
+        let _ = el.set_attribute("content", value);
     }
 }
 
@@ -564,7 +583,7 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
     }
     // 落地同拍分发 theme-color（值 = 本次落地真值回读，
     // 见 distribute_theme_color 注）。
-    distribute_theme_color();
+    distribute_theme_color(color);
 }
 
 /// 根色模型（现行，2026-11-24 收口）：根背景 = 页面

@@ -929,13 +929,14 @@ grep -q 'fn reset_bridge' "$WEB/src/persist.rs" || bad "persist 缺 Worker 重�
 # wait_ready 立即转轨、dual 会话 IDB 降级标记在位、
 grep -q 'fn classify_install_error' "$SWK/src/lib.rs" || bad "storage-worker 缺 install 结构化分类入口 classify_install_error"
 grep -q 'install_status' "$SWK/src/lib.rs" || bad "storage-worker occupied 判定未收口到 install_status（步位+锁错误名）"
-grep -q 'fn resolve_default_pool' "$SWK/src/lib.rs" || bad "storage-worker 缺默认池探用解析 resolve_default_pool"
+grep -q 'fn resolve_pool' "$SWK/src/lib.rs" || bad "storage-worker 缺池单装解析 resolve_pool（线O2：选定池只装一次持有，探-停-重装自占用退役）"
+if grep -q 'fn probe_pool\|fn install_chosen\|fn resolve_default_pool' "$SWK/src/lib.rs"; then bad "storage-worker 残留探-停-重装形态（probe_pool/install_chosen/resolve_default_pool 应退役，WebKit pause 释放滞后自占用）"; fi
 grep -q 'opfs-sahpool-default' "$SWK/src/lib.rs" || bad "storage-worker 缺现网默认池候选目录 opfs-sahpool-default"
 # 改名批 2（2026-11-26）：新名池 opfs-moment 为现行默认、
 # 旧名池/旧库文件仅作搬运来源（migrate_pool 整池搬运、
-# 校验后删旧），现行库文件名 moment.db。
+# 校验后删旧，线O2 改 migrate_into 落已持有 util），现行库文件名 moment.db。
 grep -q '"opfs-moment"' "$SWK/src/lib.rs" || bad "storage-worker 缺新名默认池 opfs-moment"
-grep -q 'fn migrate_pool' "$SWK/src/lib.rs" || bad "storage-worker 缺整池改名搬运 migrate_pool"
+grep -q 'fn migrate_into' "$SWK/src/lib.rs" || bad "storage-worker 缺整池改名搬运 migrate_into（落点为已持有新池 util）"
 grep -q 'const DB_NAME: &str = "moment.db"' "$SWK/src/lib.rs" || bad "storage-worker 现行库文件名不是 moment.db"
 grep -q 'LEGACY_DB_NAME' "$SWK/src/lib.rs" || bad "storage-worker 缺旧库文件搬运来源 LEGACY_DB_NAME"
 grep -q 'step={} name={}' "$WEB/src/persist.rs" || bad "persist Diag 行缺结构化分类字段（step/name）"
@@ -3116,7 +3117,9 @@ for token in (
     # 开屏专属段已迁 splash.rs（fix_web_splash_single_
     # file）：main.rs 派生 effect 只留调用点。
     "splash::apply_root_splash()",
-    "fn distribute_theme_color()",
+    "fn distribute_theme_color(color: Option<&str>)",
+    "ROOT_BG_LIGHT",
+    "ROOT_BG_DARK",
     'set_property("background-image", "none")',
     '"phase takeover t={} claimed=1"',
     "boot_ready.set(true);",
@@ -3127,6 +3130,17 @@ for token in (
 ):
     if token not in main_rs:
         bad(f"main.rs 根机制/开屏接通要素缺失: {token[:60]}")
+# 线O2 theme 双值对账：ROOT_BG_LIGHT/DARK 须与 tokens.css
+# --primary-bg 浅/深逐值相等（根色 None 双 meta 分值，
+# scheme 翻转不靠 change 事件重分发）。
+import re as _re
+_tok = (web / "styles/tokens.css").read_text(encoding="utf-8")
+_light = _re.search(r"--primary-bg:\s*(#[0-9A-Fa-f]{6})", _tok)
+_darkm = _re.search(r"prefers-color-scheme: dark\)[\s\S]*?--primary-bg:\s*(#[0-9A-Fa-f]{6})", _tok)
+for _name, _m in (("ROOT_BG_LIGHT", _light), ("ROOT_BG_DARK", _darkm)):
+    _cm = _re.search(rf'const {_name}: &str = "(#[0-9A-Fa-f]{{6}})"', main_rs)
+    if not _m or not _cm or _m.group(1).upper() != _cm.group(1).upper():
+        bad(f"{_name} 与 tokens.css --primary-bg 不对账（theme 双值漂移）")
 if '"__mnChrome"' in main_rs or "fn notify_chrome_claim" in main_rs or "notify_chrome_claim(color);" in main_rs:
     bad("main.rs 外壳 claim 通道代码形态残留（__mnChrome 反射调用/notify_chrome_claim 应已退役；散文提及不在此列）")
 if "mod splash_art" in main_rs or "splash_art::" in main_rs or "splash_art::" in splash:
