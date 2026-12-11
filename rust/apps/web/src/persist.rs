@@ -613,6 +613,7 @@ pub struct Envelope {
     pub avatars: Option<serde_json::Value>,
     pub seed_demo_backfilled: bool,
     pub seed_mix_appended: bool,
+    pub seed_studio_appended: bool,
 }
 
 impl Envelope {
@@ -623,6 +624,7 @@ impl Envelope {
             avatars: backup.avatars.clone(),
             seed_demo_backfilled: backup.seed_demo_backfilled,
             seed_mix_appended: backup.seed_mix_appended,
+            seed_studio_appended: backup.seed_studio_appended,
         }
     }
 
@@ -633,6 +635,7 @@ impl Envelope {
             self.exported_at.as_ref(),
             self.seed_demo_backfilled,
             self.seed_mix_appended,
+            self.seed_studio_appended,
             self.avatars.as_ref(),
         )
     }
@@ -3543,6 +3546,10 @@ mod sqlite {
         pairs.push((
             "seed_mix_appended",
             JsValue::from_bool(delta.envelope.seed_mix_appended),
+        ));
+        pairs.push((
+            "seed_studio_appended",
+            JsValue::from_bool(delta.envelope.seed_studio_appended),
         ));
         let rep = rpc("save_memo", obj_payload(&pairs))
             .await

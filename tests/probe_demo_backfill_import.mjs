@@ -25,9 +25,9 @@ const memoOf = (id, title, text) => ({
 });
 const FIXTURE = [memoOf('fx-alpha', '回填探针甲', '甲篇正文'), memoOf('fx-beta', '回填探针乙', '乙篇正文')];
 const FIXTURE_IDS = FIXTURE.map((m) => m.id).sort();
-const SEED_IDS = ['demo_book', 'demo_exhibit', 'demo_guide', 'demo_home', 'demo_mix', 'demo_music', 'demo_tools'];
+const SEED_IDS = ['demo_book', 'demo_exhibit', 'demo_guide', 'demo_home', 'demo_mix', 'demo_music', 'demo_studio', 'demo_tools'];
 // 混搭篇存量追加后篇集（feat_seed_mix_note）：旧存量/旧备份非空库冷启恰追加 demo_mix 一篇。
-const FIXTURE_PLUS_MIX = [...FIXTURE_IDS, 'demo_mix'].sort();
+const FIXTURE_PLUS_MIX = [...FIXTURE_IDS, 'demo_mix', 'demo_studio'].sort();
 // 夹具包刻意不带 seedDemoBackfilled 键（最旧形态备份）。
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -168,7 +168,7 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, e
 {
   const { ctx, page } = await bootLegacyStock(false, []);
   const lib = await readSettled(page);
-  ok('D 空库播种：冷启篇集恰为种子 7 篇', sameSet(lib.ids, SEED_IDS), JSON.stringify(lib.ids));
+  ok('D 空库播种：冷启篇集恰为种子 8 篇', sameSet(lib.ids, SEED_IDS), JSON.stringify(lib.ids));
   ok('D 播种后信封带收口记账', lib.stamped === true);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });

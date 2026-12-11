@@ -60,6 +60,22 @@ pub struct BackupFile {
         skip_serializing_if = "is_false"
     )]
     pub seed_mix_appended: bool,
+    /// 同行混排种子篇一次性追加收口标记
+    /// （feat_seed_studio_note，2026-12-11 用户
+    /// 裁定新增）：demo_studio 随本版纳入种子
+    /// 集——首灌自带、存量库加载期幂等追加一
+    /// 次（id 在册含待删即只盖戳不覆盖、不复
+    /// 活）。标记随库同生共死（导出携带、
+    /// SQLite meta moment_seed_studio_v1、IDB
+    /// 信封），删篇后导出再导入不重播；旧备份
+    /// 无此键 → 未收口，存量非空库追加一次。
+    /// false 不产出（存量字节不变）。
+    #[serde(
+        rename = "seedStudioAppended",
+        default,
+        skip_serializing_if = "is_false"
+    )]
+    pub seed_studio_appended: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -113,6 +129,7 @@ mod seed_flag_tests {
             avatars: None,
             seed_demo_backfilled: true,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         let s = serde_json::to_string(&b).unwrap();
         assert!(s.contains(r#""seedDemoBackfilled":true"#), "{s}");
@@ -129,6 +146,13 @@ mod seed_flag_tests {
         assert!(s.contains(r#""seedMixAppended":true"#), "{s}");
         let back: BackupFile = serde_json::from_str(&s).unwrap();
         assert!(back.seed_mix_appended);
+        // 同行混排追加标记同口径。
+        assert!(!s.contains("seedStudioAppended"), "{s}");
+        b.seed_studio_appended = true;
+        let s = serde_json::to_string(&b).unwrap();
+        assert!(s.contains(r#""seedStudioAppended":true"#), "{s}");
+        let back: BackupFile = serde_json::from_str(&s).unwrap();
+        assert!(back.seed_studio_appended);
     }
 }
 

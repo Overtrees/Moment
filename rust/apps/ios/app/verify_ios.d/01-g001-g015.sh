@@ -877,8 +877,9 @@ FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "demoSeedMemos",
               # 块混搭种子篇（2026-12-09 demo_mix）：
               # mixSeedMemo 与 demoSeedMemos 同为种子
-              # 数据字面量面，整函数归类。
-              "mixSeedMemo"}
+              # 数据字面量面，整函数归类；同行混排篇
+              # （2026-12-11 demo_studio）同口径。
+              "mixSeedMemo", "studioSeedMemo"}
 TEMPLATE_VALUES = {"==文字==", "$文字$", "文字"}
 PH_TEMPLATES = {"点击输入文字", "点击输入说明文字"}
 AUTONYMS = {"繁體中文", "日本語", "简体中文"}

@@ -277,10 +277,10 @@ lib = await readSettled(page);
 {
   const beforeIds = new Set(libAfterMerge.memos.map((m) => m.id));
   const added = lib.memos.map((m) => m.id).filter((id) => !beforeIds.has(id));
-  const restSame = fingerprint({ ...lib, memos: lib.memos.filter((m) => m.id !== 'demo_mix') })
+  const restSame = fingerprint({ ...lib, memos: lib.memos.filter((m) => m.id !== 'demo_mix' && m.id !== 'demo_studio') })
     === fingerprint(libAfterMerge);
   ok('② 冷启增量恰 demo_mix 追加一篇、余库不变',
-    JSON.stringify(added) === JSON.stringify(['demo_mix']) && restSame,
+    JSON.stringify([...added].sort()) === JSON.stringify(['demo_mix', 'demo_studio']) && restSame,
     JSON.stringify(added));
 }
 const fpAfterMerge = fingerprint(lib);

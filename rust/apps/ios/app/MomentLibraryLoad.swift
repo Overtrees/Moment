@@ -132,7 +132,8 @@ extension Library {
                                     + " \(error)")
                             }
                         }
-                        for m in [Self.mixSeedMemo(now: Date())]
+                        for m in [Self.mixSeedMemo(now: Date()),
+                                  Self.studioSeedMemo(now: Date())]
                             + Self.demoSeedMemos(now: Date()) {
                             do {
                                 try lib.upsertMemoJson(json: m)
@@ -160,9 +161,11 @@ extension Library {
                             Self.setSeedMarker(
                                 Self.mixTodoRefreshKey,
                                 lib: lib)
+                            Self.setSeedMarker(
+                                Self.studioAppendKey, lib: lib)
                             let plantedCount =
                                 Self.seedMemos.count
-                                + 1
+                                + 2
                                 + Self.demoSeedIds.count
                             DiagLog.shared.log(.info,
                                 "SEED plant empty library"
@@ -269,6 +272,22 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED mix refresh failed:"
+                            + " \(error)")
+                    }
+                }
+                // 同行混排种子篇存量一次性追加
+                // （feat_seed_studio_note）：口径同
+                // 混搭篇追加。
+                if memoCount > 0,
+                   !Self.seedMarker(
+                    Self.studioAppendKey, lib: lib),
+                   !self.writeBlocked("seed") {
+                    do {
+                        try Self.appendStudioSeed(
+                            lib: lib, memoCount: Int(memoCount))
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "SEED studio append failed:"
                             + " \(error)")
                     }
                 }

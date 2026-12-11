@@ -4505,6 +4505,35 @@ print("✓ §101 边缘定界：高光/内描边/卡影令牌单源+玻璃面分
 PYEOF101
 [ $? -ne 0 ] && FAIL=1
 
+echo "§104 同行混排种子篇（feat_seed_studio_note）"
+python3 - <<'PYEOF104'
+import pathlib, sys
+root = pathlib.Path.cwd()
+main = (root / "rust/apps/web/src/main.rs").read_text(encoding="utf-8")
+backup = (root / "rust/crates/core/src/backup.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ('memo("demo_studio", "阳台小花园手记"',
+               "fn seed_studio_append(",
+               "seed studio append changed=",
+               "seed_studio_blocks_classify_and_atoms_same_line",
+               "seed_studio_append_stock_once_and_negative_controls",
+               "make_quote_atom", "make_callout_atom", "make_code_atom"):
+    if needle not in main:
+        fail.append(f"main.rs 缺 {needle}")
+if 'rename = "seedStudioAppended"' not in backup:
+    fail.append("backup.rs seedStudioAppended 字段缺失")
+if main.count('memo("demo_studio"') != 1:
+    fail.append("demo_studio 种子构造 != 1")
+if not (root / "tests/probe_web_seed_studio.mjs").exists():
+    fail.append("探针 tests/probe_web_seed_studio.mjs 缺失")
+if "probe_web_seed_studio" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
+    fail.append("l1_manifest 未登记 probe_web_seed_studio")
+if fail:
+    print("§104 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §104 同行混排种子篇：demo_studio 同页/同行/文本混排同构块集 + 存量一次性追加/负对照测 + seedStudioAppended 标记随库 + 探针入册")
+PYEOF104
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web

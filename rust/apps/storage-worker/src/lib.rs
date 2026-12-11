@@ -686,6 +686,11 @@ mod imp {
                 .map_err(|e| format!("seed mix flag: {e}"))?
                 .as_deref()
                 == Some("1");
+            let seed_studio_appended = store
+                .get_meta(moment_storage::SEED_STUDIO_KEY)
+                .map_err(|e| format!("seed studio flag: {e}"))?
+                .as_deref()
+                == Some("1");
             let backup = BackupFile {
                 version: 2,
                 exported_at: None,
@@ -693,6 +698,7 @@ mod imp {
                 avatars,
                 seed_demo_backfilled,
                 seed_mix_appended,
+                seed_studio_appended,
             };
             let memos_json =
                 serde_json::to_string(&backup).map_err(|e| format!("ser: {e}"))?;
@@ -783,6 +789,13 @@ mod imp {
         .ok()
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+        let seed_studio_appended = js_sys::Reflect::get(
+            payload,
+            &JsValue::from_str("seed_studio_appended"),
+        )
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
         with_store(|store| {
             let reclaim = store
                 .apply_memo_delta(
@@ -798,6 +811,12 @@ mod imp {
                         if seed_mix_appended {
                             extra.push((
                                 moment_storage::SEED_MIX_KEY,
+                                "1",
+                            ));
+                        }
+                        if seed_studio_appended {
+                            extra.push((
+                                moment_storage::SEED_STUDIO_KEY,
                                 "1",
                             ));
                         }
@@ -999,6 +1018,7 @@ mod caliber_epoch_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         }
     }
 

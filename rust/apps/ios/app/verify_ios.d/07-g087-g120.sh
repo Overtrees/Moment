@@ -825,6 +825,36 @@ if src.count("Self.mixSeedMemo(now:") != 3:
     problems.append("mixSeedMemo calls != 3")
 if "SEED mix append state=" not in src:
     problems.append("mix diag missing")
+# SD97-6 同行混排种子篇（feat_seed_studio_note，
+# 2026-12-11 纳入种子集）：studioSeedMemo 恰一
+# 篇 demo_studio/标题/st1..st17 全集、恒不置
+# 顶；同行原子三型（quote/callout/codeBlock）
+# 在位；追加执行面/加载接线/Diag 在位，标记
+# 键与 Web seedStudioAppended 双桥同名族。
+studio = seg(src, "static func studioSeedMemo")
+if studio.count('"id":"demo_studio"') != 1:
+    problems.append("studio id != 1")
+if studio.count("阳台小花园手记") != 1:
+    problems.append("studio title != 1")
+for i in range(1, 18):
+    if studio.count('"id":"st%d"' % i) != 1:
+        problems.append("studio block st%d != 1" % i)
+for atom in ['"id":"st3q","type":"quote"',
+             '"id":"st4c","type":"callout"',
+             '"id":"st4k","type":"codeBlock"']:
+    if atom not in studio:
+        problems.append("studio atom missing %s" % atom)
+if studio.count('"pinned":false') != 1 \
+        or studio.count('"pinned":true') != 0:
+    problems.append("studio pinned drift")
+if src.count('studioAppendKey = "moment_seed_studio_v1"') != 1:
+    problems.append("studioAppendKey != 1")
+if src.count("Self.appendStudioSeed(") != 1:
+    problems.append("appendStudioSeed calls != 1")
+if src.count("Self.studioSeedMemo(now:") != 2:
+    problems.append("studioSeedMemo calls != 2")
+if "SEED studio append state=" not in src:
+    problems.append("studio diag missing")
 if problems:
     print("SD97 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -832,7 +862,7 @@ print("SD97 OK")
 PYEOF
 )
 if [ "$SD97OUT" = "SD97 OK" ]; then
-  ok "SD97-1..5 混搭篇集锁/追加四态接线 + 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 标记双落点（播种+盖戳）/补入退役零残留/Diag 接线"
+  ok "SD97-1..6 混搭篇集锁/追加四态接线 + 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 标记双落点（播种+盖戳）/补入退役零残留/Diag 接线"
 else
   bad "SD97 种子 demo 补齐漂移：$SD97OUT"
 fi

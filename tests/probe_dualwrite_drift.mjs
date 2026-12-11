@@ -51,7 +51,7 @@ const MEMOS = [
 const TITLES = MEMOS.map((m) => m.title);
 const IDS = MEMOS.map((m) => m.id);
 // 冷启追加后全集（夹具 + demo_mix），镜像/对账期望以此为准。
-const ALL_IDS = [...IDS, 'demo_mix'].sort();
+const ALL_IDS = [...IDS, 'demo_mix', 'demo_studio'].sort();
 const STOCK = JSON.stringify({ version: 2, memos: MEMOS });
 const MANIFEST = JSON.stringify({
   version: 1,

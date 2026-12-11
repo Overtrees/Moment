@@ -110,7 +110,7 @@ try {
   const v = JSON.parse(persisted);
   converged = Array.isArray(v.memos)
     && JSON.stringify(v.memos.map((m) => String(m.id)).sort())
-      === JSON.stringify([...fixtureIds, 'demo_mix'].sort())
+      === JSON.stringify([...fixtureIds, 'demo_mix', 'demo_studio'].sort())
     && v.memos.every((m) =>
       typeof m.id === 'string' && typeof m.createdAt === 'string' && typeof m.updatedAt === 'string');
 } catch { converged = false; }

@@ -2008,10 +2008,14 @@ if n_demo != 5:
 # 改直查门条件全式（行为判据不变）。
 if "if memoCount == 0 && !seedGateMarker" not in lib:
     problems.append("native empty trigger not marker-gated")
-# 种子集 6→7：块混搭篇 demo_mix（mixSeedId 单点 + 种子体）。
+# 种子集 6→7：块混搭篇 demo_mix（mixSeedId 单点 + 种子体）；
+# 7→8（2026-12-11）：同行混排篇 demo_studio。
 if 'static let mixSeedId = "demo_mix"' not in lib \
         or "func mixSeedMemo" not in lib:
     problems.append("native mix seed missing")
+if 'static let studioSeedId = "demo_studio"' not in lib \
+        or "func studioSeedMemo" not in lib:
+    problems.append("native studio seed missing")
 if "if memoCount > 0 && !seedGateMarker" not in lib:
     problems.append("native stock stamp branch missing")
 if "SEED gate count=" not in lib:
@@ -2022,9 +2026,9 @@ if "SEED plant empty library" not in lib:
     problems.append("native plant diag missing")
 
 j = web.find("fn sample_data_at")
-seg6 = web[j:j + 12000] if j >= 0 else ""
-if seg6.count('memo("demo_') != 7:
-    problems.append("web seed set != 7")
+seg6 = web[j:j + 20000] if j >= 0 else ""
+if seg6.count('memo("demo_') != 8:
+    problems.append("web seed set != 8")
 if "fn plant_seed_if_empty" not in web:
     problems.append("web plant fn missing")
 k = web.find("fn plant_seed_if_empty")
@@ -2036,7 +2040,7 @@ if "plant_seed_if_empty(&mut parsed" not in web:
 if "seed_demo_backfill(" in web:
     problems.append("web legacy backfill residue")
 if "seed gate memos=" not in web \
-        or "seed planted (empty library, 7 memos)" not in web:
+        or "seed planted (empty library, 8 memos)" not in web:
     problems.append("web seed diag missing")
 if "seed gate stamped stock library" not in web:
     problems.append("web stock stamp diag missing")
@@ -2053,7 +2057,7 @@ print("SEED214 OK")
 PYEOF
 )
 if [ "$SEED214OUT" = "SEED214 OK" ]; then
-  ok "SEED214-1..4 双端种子集恰 7（去《第一篇备忘》+ 块混搭 demo_mix）+ 播种门形态（记录为零且标记缺失、双端同门 + 存量盖戳）+ Web plant 单点/旧补入零残留 + 探针六例锚"
+  ok "SEED214-1..4 双端种子集恰 8（去《第一篇备忘》+ 块混搭 demo_mix + 同行混排 demo_studio）+ 播种门形态（记录为零且标记缺失、双端同门 + 存量盖戳）+ Web plant 单点/旧补入零残留 + 探针六例锚"
 else
   bad "SEED214 种子改判漂移：$SEED214OUT"
 fi

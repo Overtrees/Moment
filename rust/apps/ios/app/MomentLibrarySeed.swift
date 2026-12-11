@@ -9,9 +9,11 @@ import UIKit
 extension Library {
     // 种子集改判（2026-12-02 用户裁定）：《第一篇
     // 备忘》（welcome）退出种子集，基础种子只余
-    // guide；全集 = guide + 混搭 1 篇 + demo 5
-    // 条 = 7 篇，与 Web sample_data_at 同集
-    // （混搭篇 2026-12-09 纳入，见 mixSeedMemo）。
+    // guide；全集 = guide + 混搭 1 篇 + 同行混
+    // 排 1 篇 + demo 5 条 = 8 篇，与 Web
+    // sample_data_at 同集（混搭篇 2026-12-09
+    // 纳入见 mixSeedMemo，同行混排篇
+    // 2026-12-11 纳入见 studioSeedMemo）。
     // 存量库中已有的
     // welcome 篇是普通备忘、不动（非空零播种）。
 
@@ -71,7 +73,8 @@ extension Library {
     static func adoptSeedMarkers(lib: MomentLibrary) {
         for key in [demoBackfillKey, seedIncompleteKey,
                     guideRefreshKey, demoBoldRefreshKey,
-                    mixAppendKey, mixTodoRefreshKey] {
+                    mixAppendKey, mixTodoRefreshKey,
+                    studioAppendKey] {
             let inMeta = (try? lib.getMeta(key: key)) ?? nil
             if inMeta != nil { continue }
             guard UserDefaults.standard.bool(forKey: key)
@@ -689,5 +692,102 @@ extension Library {
         }
         DiagLog.shared.log(.info,
             "SEED mix todo md refresh state=\(verdict)")
+    }
+
+    /// 同行混排种子篇一次性追加标记
+    /// （feat_seed_studio_note）：居所同
+    /// demoBackfillKey（库内 meta
+    /// moment_seed_studio_v1，与 Web 模型字段
+    /// seedStudioAppended 双桥同行）。
+    static let studioAppendKey = "moment_seed_studio_v1"
+    static let studioSeedId = "demo_studio"
+
+    /// 同行混排种子篇（2026-12-11 用户裁定新
+    /// 增）：同页块与块、块与块同行（callout+
+    /// 短代码原子同段）、普通文本与块混排（文
+    /// 本节点与引用原子同段），块形态与 / 功能
+    /// 产物同构（MD 源码段 + 行内原子规范
+    /// 形）。双端同 id 同文（Web sample_data_at
+    /// demo_studio，逐字对账见报告）。
+    static func studioSeedMemo(now: Date) -> String {
+        let t = Clock.iso(now)
+        return """
+        {"id":"demo_studio","title":"阳台小花园手记","pinned":false,
+         "createdAt":"\(t)","updatedAt":"\(t)",
+         "doc":[
+          {"id":"st1","type":"paragraph",
+           "children":[{"text":"阳台上这几盆是今年春天开始养的，照料的节奏和踩过的坑都记在这一页。#阳台","bold":true}]},
+          {"id":"st2","type":"paragraph",
+           "children":[{"text":"## 本周照料"}]},
+          {"id":"st3","type":"paragraph",
+           "children":[{"text":"早上先摸土，干了再浇；记住 "},{"id":"st3q","type":"quote","children":[{"text":"见干见湿"}]},{"text":"，别一高兴就浇透。"}]},
+          {"id":"st4","type":"paragraph",
+           "children":[{"id":"st4c","type":"callout","calloutType":"tip","children":[{"text":"新芽怕晒"}]},{"text":"，"},{"id":"st4k","type":"codeBlock","children":[{"text":"dry?water:wait"}]},{"text":"贴盆边"}]},
+          {"id":"st5","type":"paragraph",
+           "children":[{"text":"- [x] 薄荷掐了顶，侧芽已经冒出来"}]},
+          {"id":"st6","type":"paragraph",
+           "children":[{"text":"- [ ] 给番茄搭架子，绑的时候别勒太紧"}]},
+          {"id":"st7","type":"paragraph",
+           "children":[{"text":"> 植物不会说话，但叶子会把答案写在脸上。"}]},
+          {"id":"st8","type":"paragraph",
+           "children":[{"text":"> [!WARNING] 连着阴雨就停肥，盆底积水先倒掉。"}]},
+          {"id":"st9","type":"paragraph",
+           "children":[{"text":"### 浇水记录"}]},
+          {"id":"st10","type":"paragraph",
+           "children":[{"text":"| 植物 | 频率 |\\n| --- | ---: |\\n| 薄荷 | 2 天 |\\n| 番茄 | 3 天 |\\n| 多肉 | **10 天** |"}]},
+          {"id":"st11","type":"paragraph",
+           "children":[{"text":"$$\\n2 + 3 + 10 = 15\\n$$"}]},
+          {"id":"st12","type":"paragraph",
+           "children":[{"text":"```text\\n周一 浇水 + 转盆\\n周四 查虫 + 掐顶\\n周日 拍照记长势\\n```"}]},
+          {"id":"st13","type":"paragraph",
+           "children":[{"text":"- 工具：小铲、喷壶、园艺剪\\n- 肥料：缓释肥一小把\\n- 备用：陶粒垫盆底"}]},
+          {"id":"st14","type":"paragraph",
+           "children":[{"text":"1. 先看土\\n2. 再看叶\\n3. 最后才动手"}]},
+          {"id":"st15","type":"paragraph",
+           "children":[{"text":"这周的重点是**控水**和*通风*，==新芽长势不错==，~~天天浇~~的习惯改掉，行内公式 $h = 12\\\\,cm$ 记一下。"}]},
+          {"id":"st16","type":"paragraph",
+           "children":[{"text":"---"}]},
+          {"id":"st17","type":"paragraph",
+           "children":[{"text":"等番茄红了，把第一颗果子的照片补进这一页，==这个夏天就完整了==。","bold":true}]}]}
+        """
+    }
+
+    /// 同行混排篇存量追加执行面：判定走
+    /// mixAppendVerdict 同口径；append 才插入
+    /// 种子原形，present/append 均盖戳，
+    /// settled/empty 零动作。失败抛错（调用方
+    /// 不盖戳、下次启动重试）。Diag 逐趟落。
+    static func appendStudioSeed(
+        lib: MomentLibrary, memoCount: Int
+    ) throws {
+        let settled = Self.seedMarker(
+            Self.studioAppendKey, lib: lib)
+        var present = false
+        if !settled, memoCount > 0 {
+            guard let (items, _) = Self.parseStrict(
+                try lib.listMemosJson()) else {
+                throw NSError(
+                    domain: "MomentLibrary", code: 7,
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "studio append aborted: "
+                        + "memo list parse failed"])
+            }
+            present = items.contains {
+                $0.id == Self.studioSeedId
+            }
+        }
+        let verdict = Self.mixAppendVerdict(
+            settled: settled, memoCount: memoCount,
+            present: present)
+        if verdict == "append" {
+            try lib.upsertMemoJson(
+                json: Self.studioSeedMemo(now: Date()))
+        }
+        if verdict == "append" || verdict == "present" {
+            Self.setSeedMarker(
+                Self.studioAppendKey, lib: lib)
+        }
+        DiagLog.shared.log(.info,
+            "SEED studio append state=\(verdict)")
     }
 }
