@@ -647,6 +647,43 @@ extension Library {
         }
     }
 
+    /// 后台流式入店（附件异步管线）：只跑 FFI
+    /// 入店，不碰 @Published 面；名字登记回主
+    /// 线程 registerAttachmentName 单点。
+    func storeAttachmentFileBackground(
+        _ url: URL, name: String
+    ) -> String? {
+        if writeBlocked("attach") { return nil }
+        guard let lib else { return nil }
+        let newId = "att-" + UUID().uuidString
+            .prefix(12).lowercased()
+        do {
+            let outcome = try lib.storeAttachmentFile(
+                newId: newId, path: url.path,
+                name: name, mime: "")
+            if outcome == "storage_full" {
+                DispatchQueue.main.async {
+                    FailToast.shared.showWarn(
+                        Lang.t("attach.storage_full"))
+                }
+                return nil
+            }
+            return outcome.split(separator: ":",
+                maxSplits: 1).last.map(String.init)
+                ?? newId
+        } catch {
+            DiagLog.shared.log(.error,
+                "附件后台入店失败: \(error)")
+            return nil
+        }
+    }
+
+    func registerAttachmentName(_ fid: String,
+                                _ name: String) {
+        attachmentNames[fid] = name
+        touchManifest()
+    }
+
     func attachmentCount() -> Int {
         guard let json = try? lib?.attachmentIdsJson(),
               let data = json.data(using: .utf8),

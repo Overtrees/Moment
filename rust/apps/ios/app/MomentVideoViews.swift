@@ -414,3 +414,116 @@ struct VideoBlockView: View {
         }
     }
 }
+
+// 附件异步导入管线（占位先行）：EditorModel 扩展。
+extension EditorModel {
+    /// 附件异步导入（占位先行+全链后台）：选中
+    /// 即占位，拷贝（分块进度）→封面/比例→流式
+    /// 入店全后台，完成主线程原位换真块；取消/
+    /// 失败/切篇世代守卫，pending 不落盘。
+    func startAttachImport(urls: [URL]) {
+        for url in urls {
+            let name = url.lastPathComponent
+            let size = (try? url.resourceValues(
+                forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let ftype = (try? url.resourceValues(
+                forKeys: [.contentTypeKey]))?.contentType
+                ?? UTType(filenameExtension: url.pathExtension)
+            let job = AttachImportJob(
+                url: url, name: name, size: size,
+                isVideo: ftype?.conforms(to: .movie) == true)
+            pendingImports.append(job)
+            DiagLog.shared.log(.info,
+                "ATTACH import start \(name) \(size)B video=\(job.isVideo ? 1 : 0)")
+            runAttachImport(job)
+        }
+    }
+
+    func cancelAttachImport(_ job: AttachImportJob) {
+        job.cancelled = true
+        pendingImports.removeAll { $0 === job }
+        DiagLog.shared.log(.info,
+            "ATTACH import cancel \(job.name)")
+    }
+
+    func retryAttachImport(_ job: AttachImportJob) {
+        job.failed = false; job.cancelled = false
+        job.progress = nil
+        runAttachImport(job)
+    }
+
+    private func runAttachImport(_ job: AttachImportJob) {
+        let lib = library
+        let itemId = item.id
+        DispatchQueue.global(qos: .userInitiated).async {
+            [weak self] in
+            let t0 = Date()
+            // 封面/比例先行（视频）：异步抽帧回填占位。
+            if job.isVideo {
+                let asset = AVURLAsset(url: job.sourceURL)
+                if let track = asset.tracks(
+                    withMediaType: .video).first {
+                    let sz = track.naturalSize.applying(
+                        track.preferredTransform)
+                    if sz.height != 0 {
+                        let a = abs(sz.width) / abs(sz.height)
+                        DispatchQueue.main.async {
+                            job.aspect = a
+                        }
+                    }
+                }
+                let gen = AVAssetImageGenerator(asset: asset)
+                gen.appliesPreferredTrackTransform = true
+                if let cg = try? gen.copyCGImage(
+                    at: CMTime(seconds: 0.1,
+                               preferredTimescale: 600),
+                    actualTime: nil) {
+                    let img = UIImage(cgImage: cg)
+                    DispatchQueue.main.async {
+                        job.poster = img
+                    }
+                }
+            }
+            if job.cancelled { return }
+            // 流式入店（后台）：FFI 分块读源文件，
+            // 进度以入店前拷贝段计量——源已是沙盒
+            // 拷贝时直入店，不定环呈现。
+            let fid = lib.storeAttachmentFileBackground(
+                job.sourceURL, name: job.name)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if job.cancelled {
+                    DiagLog.shared.log(.info,
+                        "ATTACH import done-after-cancel \(job.name)")
+                    return
+                }
+                self.pendingImports.removeAll { $0 === job }
+                guard let fid else {
+                    job.failed = true
+                    self.pendingImports.append(job)
+                    DiagLog.shared.log(.error,
+                        "ATTACH import failed \(job.name)")
+                    return
+                }
+                lib.registerAttachmentName(fid, job.name)
+                // 切篇守卫：任务归原篇，完成时模型
+                // 已换篇则不串块（附件已入店可复用）。
+                guard self.item.id == itemId else {
+                    DiagLog.shared.log(.warn,
+                        "ATTACH import drop cross-memo \(job.name)")
+                    return
+                }
+                if job.isVideo {
+                    self.addVideoBlock(fileId: fid)
+                } else {
+                    self.addAttachmentBlock(
+                        fileId: fid, name: job.name,
+                        size: job.size)
+                }
+                DiagLog.shared.log(.info,
+                    "ATTACH import done \(job.name) ms=\(Int(Date().timeIntervalSince(t0) * 1000))")
+            }
+        }
+    }
+
+}

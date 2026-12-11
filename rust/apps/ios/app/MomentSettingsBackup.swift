@@ -291,26 +291,18 @@ struct BackupView: View {
             ui.toast = nil
         }
 
-        .fileImporter(isPresented: Binding(
+        .sheet(isPresented: Binding(
             get: { ui.showImporter },
-            set: { ui.showImporter = $0 }),
-            allowedContentTypes: [.zip]) { result in
-            if case .success(let url) = result {
+            set: { ui.showImporter = $0 })) {
+            DocumentPicker(types: [.zip], multi: false) {
+                urls in
+                ui.showImporter = false
+                guard let url = urls.first else { return }
                 library.pickedImportName =
                     url.lastPathComponent
-                // 整包校验走后台（audit_perf_data
-                // F5）：旧形态 fileImporter 回调里
-                // 主线程同步拷贝 + 整包解析，大包
-                // 冻结数秒；成败分支与收口不变、
-                // 回主线程执行。
                 ui.backupBusy = true
                 library.stageImportAsync(from: url) { ok in
                     if ok {
-                        // 差异预览（P-05）：校验通过
-                        // 后先与现库对账，预览随确认
-                        // 底表同呈（合并/替换双钮）；
-                        // 预览失败回落替换单钮（门面
-                        // 已记 Diag/FailToast）。
                         library.previewStagedMergeAsync { info in
                             ui.backupBusy = false
                             ui.mergePreview = info
@@ -325,26 +317,8 @@ struct BackupView: View {
                             isError: true)
                     }
                 }
-            } else if case .failure(let error) = result {
-                // 选包失败收口（audit_full_20261129
-                // C-1）：旧形态 .failure 完全静默——
-                // 系统层选包失败（文件提供方错误/
-                // 权限）时用户点完毫无反应、无从排
-                // 障。取消静默，其余与校验失败同形
-                // 收口（记账 + toast + Diag）。
-                if error is CancellationError {
-                    DiagLog.shared.log(.info,
-                        "IMPORT pick cancelled")
-                } else {
-                    library.recordOp(kind: "import",
-                                     ok: false, detail: "")
-                    DiagLog.shared.log(.error,
-                        "IMPORT pick failed: \(error)")
-                    showToast(
-                        Lang.t("status.import_invalid"),
-                        isError: true)
-                }
             }
+            .ignoresSafeArea()
         }
         .sheet(isPresented: Binding(
             get: { ui.shareURL != nil },
