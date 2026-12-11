@@ -29,6 +29,11 @@ struct MdMathView: View {
     var srcOpenLen: Int = 2
     @ObservedObject private var store =
         MathImageStore.shared
+    // 外观失效（fix_ios_formula_trait_flash）：
+    // 图色烘焙、键含明暗，读 colorScheme 使切
+    // 换即以新键请图（MdBlockView 单点之外的
+    // 直挂面同口径）。
+    @Environment(\.colorScheme) private var colorScheme
     // 失败文案字号（旧形态同值：body 相对
     // ScaledMetric 14）。
     @ScaledMetric(relativeTo: .body)
@@ -56,18 +61,37 @@ struct MdMathView: View {
     // 块公式极淡玻璃面（任务39 融合默认开）：
     // mdFaceMathBg + 0.5 mdFaceBorder + 圆角
     // 18、内距 12/14，面随内容收宽居中。
+    // pending 不上面（fix_ios_formula_trait_
+    // flash）：旧形态空面（面底+描边+28 高）
+    // 在提交渲染期闪成编辑态胶囊长条约 1 秒
+    // （用户实报）——未就绪只留高、面随图同
+    // 拍出现；提交交接另有预取（endEditing
+    // ToPreview）使常态直达 ready。
     private var content: some View {
-        faceContent
+        let _ = colorScheme
+        let state = store.entry(tex: tex,
+                                fontSize: 16,
+                                display: true)
+        let faced: Bool
+        if case .pending = state {
+            faced = false
+        } else {
+            faced = true
+        }
+        return faceContent(state)
             .padding(.vertical, T.mdFacePadV)
             .padding(.horizontal, T.mdFacePadH)
-            .background(T.mdFaceMathBg,
-                        in: RoundedRectangle(
-                            cornerRadius: T.mdFaceRadius))
+            .background(
+                faced ? T.mdFaceMathBg : Color.clear,
+                in: RoundedRectangle(
+                    cornerRadius: T.mdFaceRadius))
             .overlay {
                 RoundedRectangle(
                     cornerRadius: T.mdFaceRadius)
-                    .strokeBorder(T.mdFaceBorder,
-                                  lineWidth: 0.5)
+                    .strokeBorder(
+                        faced ? T.mdFaceBorder
+                            : Color.clear,
+                        lineWidth: 0.5)
             }
             // 面帧入墨迹账（体检线3 A6）：面本体
             // 居中收宽、宿主帧满宽，拾起框认面帧
@@ -87,9 +111,9 @@ struct MdMathView: View {
     }
 
     @ViewBuilder
-    private var faceContent: some View {
-        switch store.entry(tex: tex, fontSize: 16,
-                           display: true) {
+    private func faceContent(
+        _ state: MathImageStore.Entry) -> some View {
+        switch state {
         case .ready(let img, _):
             // 面随图宽收窄封顶（WidthCappedLayout
             // 与代码面同口径），超宽横滚。
