@@ -29,6 +29,9 @@
 // 子 6→7）：替换导入的存量库无追加标记，② 后冷启幂
 // 等追加 demo_mix 一篇——指纹基线改取追加落定后（增
 // 量恰 demo_mix 一篇单独断言），③ 幂等锁不变。
+// 血统再改判（2026-12-12 fix_web_seed_import_toast）：
+// 替换导入 mix/studio 二旗无条件盖戳，冷启零追加——
+// 增量断言改锁零增量+指纹逐字不变，③ 幂等锁不变。
 //   ④ 缺附件包（manifest 声明 att-missing、ZIP 无条
 //      目，另带一篇新增篇）：无确认弹窗、toast 报附件
 //      不完整、库指纹零变化、新增篇不落库。
@@ -271,16 +274,15 @@ for (const t of ['合并相同篇', '合并保留篇', '合并新增篇', '合�
 }
 ok('② 冷启列表冲突原篇与副本并列（原篇标题独立成行）',
   texts2.filter((x) => x.includes('合并冲突篇')).length === 2);
-// 冷启追加落定后取指纹基线：相对合并后库增量恰
-// demo_mix 一篇，其余篇目/附件/manifest 逐字不变。
+// 冷启落定后取指纹基线：替换导入已无条件盖 mix/studio
+// 种子旗（2026-12-12 fix_web_seed_import_toast），冷启零
+// 追加、库指纹与合并后逐字不变。
 lib = await readSettled(page);
 {
   const beforeIds = new Set(libAfterMerge.memos.map((m) => m.id));
   const added = lib.memos.map((m) => m.id).filter((id) => !beforeIds.has(id));
-  const restSame = fingerprint({ ...lib, memos: lib.memos.filter((m) => m.id !== 'demo_mix' && m.id !== 'demo_studio') })
-    === fingerprint(libAfterMerge);
-  ok('② 冷启增量恰 demo_mix 追加一篇、余库不变',
-    JSON.stringify([...added].sort()) === JSON.stringify(['demo_mix', 'demo_studio']) && restSame,
+  ok('② 冷启零种子追加、余库不变',
+    added.length === 0 && fingerprint(lib) === fingerprint(libAfterMerge),
     JSON.stringify(added));
 }
 const fpAfterMerge = fingerprint(lib);
