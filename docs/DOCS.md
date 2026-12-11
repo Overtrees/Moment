@@ -89,13 +89,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（692 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（693 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（290 份）
+### fix_* — 修复线（291 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -380,6 +380,7 @@
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
 - `fix_web_splash_icon_race_20261211.md` — Web 浅色开屏偶发深图标根治（2026-12-11）
 - `fix_web_storage_mode.md` — Web 存储模式判定根治（fix_web_storage_mode，2026-12-01）
+- `fix_web_storage_probes_red_20261212.md` — 存储三支探针红定因（2026-12-12）
 - `fix_web_swupd_frame.md` — Web 更新条黄色描边框根治 — 底部槽位让位（fix/web-swupd-frame）
 - `fix_web_tab_lock_false_occupied_20261211.md` — Web 多标签锁定误报（2026-12-11，线 O）
 - `fix_web_tab_lock_occupied2_20261211.md` — Web 多标签占用仍误报 + 占用页页面色（2026-12-11，线 O2）

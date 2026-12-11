@@ -94,7 +94,21 @@ const bannerText = (page) => page.evaluate(() => {
   return el ? el.textContent.trim() : null;
 }).catch(() => null);
 
+// 血统改判（2026-12-12 种子 8 篇）：存量冷启幂等追加
+// demo_mix+demo_studio（日期=now），与模式甲篇同落
+// 「今天」组，组内 3 篇 >2 触发既有折叠只显首卡，甲篇
+// 标题被藏——存储面无恙（迁移/降级/占用行全绿实测）。
+// 标题在场断言改锁行为：先点折叠首卡展开各组再断言
+// （同 smoke 展开口径），不改产品折叠语义。
 const titlesPresent = async (page) => {
+  for (let i = 0; i < 6; i++) {
+    const text = await page.evaluate(() => document.body.innerText).catch(() => '');
+    if (TITLES.every((t) => text.includes(t))) return true;
+    const wrap = page.locator('.card-expand-wrapper .item-title-text').first();
+    if ((await wrap.count().catch(() => 0)) === 0) return false;
+    await wrap.click().catch(() => {});
+    await sleep(400);
+  }
   const text = await page.evaluate(() => document.body.innerText).catch(() => '');
   return TITLES.every((t) => text.includes(t));
 };
