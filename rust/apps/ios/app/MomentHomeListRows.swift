@@ -42,18 +42,16 @@ extension ListView {
         // 1100 切入后卡宽全程 245.8–287.5 窄带，
         // 无巨卡无跳变。Web base.css 同值。
         let cols = s.width >= 1100 ? 4 : 3
-        let compact = s.width > s.height
-            && s.height <= 560
-        // 列数/形态切换走布局动画自然过渡（旋转/
-        // 展开折叠时卡片重排不硬跳）；首帧量测
+        // 列数切换走布局动画自然过渡（旋转/展
+        // 开折叠时卡片重排不硬跳）；首帧量测
         // prev 与新值同为初值时无动画副作用。
-        if cols != nav.homeCols
-            || compact != nav.homeCompact {
+        // 形态（页眉/搜索分流）单点在 DuoChrome
+        // .homeForm，本处不再派生紧凑谓词。
+        if cols != nav.homeCols {
             withAnimation(.spring(
                 response: 0.42,
                 dampingFraction: 0.86)) {
                 nav.homeCols = cols
-                nav.homeCompact = compact
             }
         }
         // 形态/列数决策记账（Duo 展开 3 列判读

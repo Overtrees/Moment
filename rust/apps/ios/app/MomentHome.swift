@@ -23,6 +23,9 @@ struct ListView: View {
     // 由 hub 显式 traits 派生、与环境穿透脱钩。
     @ObservedObject private var fontHub = FontHub.shared
     @StateObject var nav = NavState()
+    // 首页形态观察（DuoChrome.homeForm 单点，
+    // 旋转/折叠切形态时网格随之重演）。
+    @ObservedObject private var duo = DuoChrome.shared
     /// 列表多选会话（impl_list_multiselect）：
     /// 模式/勾选集/呈现态住 MultiSelectStore，
     /// 行修饰器与操作栏同读一份。
@@ -304,9 +307,6 @@ struct ListView: View {
         /// 或横屏且高≤560，与编辑页宽屏判定不同）。
         @Published var homeWide = false
         @Published var homeCols = 3
-        /// 手机横屏紧凑页眉（高≤560 横屏）：页眉
-        /// 与网格顶占位同消费此单点，防两处分叉。
-        @Published var homeCompact = false
         /// 首页容器实测宽（≥1280 页眉同轴约束用，
         /// C-A4；0 = 未量测、页眉回退 20）。
         @Published var homeW: CGFloat = 0

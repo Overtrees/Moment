@@ -231,11 +231,11 @@ problems = []
 # 迁 MomentHomeHeader.swift 且为其末位成
 # 员，段尾改文件尾；锁值/判据不变。
 app = open("MomentHomeHeader.swift", encoding="utf-8").read()
-i = app.find("private var searchTrigger")
+i = app.find("private var searchCapsule")
 j = len(app)
 seg = app[i:j] if i >= 0 and j > i else ""
 if not seg:
-    problems.append("searchTrigger segment missing")
+    problems.append("searchCapsule segment missing")
 else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
@@ -1549,11 +1549,11 @@ problems = []
 # 迁 MomentHomeHeader.swift 且为其末位成
 # 员，段尾改文件尾；锁值/判据不变。
 app = open("MomentHomeHeader.swift", encoding="utf-8").read()
-i = app.find("private var searchTrigger")
+i = app.find("private var searchCapsule")
 j = len(app)
 seg = app[i:j] if i >= 0 and j > i else ""
 if not seg:
-    problems.append("searchTrigger segment missing")
+    problems.append("searchCapsule segment missing")
 else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
