@@ -752,9 +752,10 @@ def seg(text, start, end=None):
     j = text.find(end, i + len(start))
     return text[i:j] if j >= 0 else text[i:]
 bar = seg(drag, "final class UndoGestureBar")
-eng = seg(drag, "final class UndoSwipeEngine",
-          "/// 行级注册锚点")
-fired = seg(drag, "@objc private func fired(",
+# UndoSwipeEngine 迁 MomentDragLift.swift（体量锁）
+lift = open("MomentDragLift.swift", encoding="utf-8").read()
+eng = seg(lift, "final class UndoSwipeEngine")
+fired = seg(lift, "@objc private func fired(",
             "/// 步进后提示闪现")
 # UB156-1 提示条单点 + 三指点按识别器（条段内
 # 三指点按恰一；引擎段三指计数恒 2 不受扰）。
@@ -770,7 +771,7 @@ if eng.count("numberOfTouchesRequired = 3") != 2:
 if fired.count("promptFlash(source: .flashUndo") != 1 \
         or fired.count("promptFlash(source: .flashRedo") != 1:
     problems.append("UB156-2 flash calls drift")
-if ".flash(source: source, editor: ed)" not in drag \
+if ".flash(source: source, editor: ed)" not in lift \
         or "present(source: .tap, sticky: true)" not in bar:
     problems.append("UB156-2 present entries missing")
 # UB156-3 单实例不叠层（在席刷新分支 + 世代计
@@ -811,7 +812,7 @@ for ic in ('static let scissors = "scissors"',
            '"doc.on.clipboard"'):
     if ic not in icons:
         problems.append("UB156-5 icon missing: " + ic)
-if drag.count("UndoGestureBar.bar(for: sv)") != 2 \
+if (drag + lift).count("UndoGestureBar.bar(for: sv)") != 2 \
         or drag.count(
             ".bind(editor: anchor.editor)") != 2:
     problems.append("UB156-5 wiring count drift")

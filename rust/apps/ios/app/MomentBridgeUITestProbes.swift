@@ -345,6 +345,8 @@ enum UITestProbes {
                         .luminanceThreshold
                     ? "dark" : "light"
             }
+        case .knownData:
+            out["outcome"] = "knownData"
         case .notReady:
             out["outcome"] = "notReady"
         case .notCovered:

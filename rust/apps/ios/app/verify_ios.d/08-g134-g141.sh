@@ -324,7 +324,8 @@ echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量�
 UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXTALL" "$EVIEWALL" "$EMODELALL" "$UITESTALL" MomentEditorRunLayout.swift <<'PYEOF'
 import sys
 undo = open(sys.argv[1], encoding="utf-8").read()
-drag = open(sys.argv[2], encoding="utf-8").read()
+# UndoSwipeEngine 迁 MomentDragLift.swift（体量锁），合读
+drag = open(sys.argv[2], encoding="utf-8").read() + open("MomentDragLift.swift", encoding="utf-8").read()
 etext = open(sys.argv[3], encoding="utf-8").read()
 eview = open(sys.argv[4], encoding="utf-8").read()
 emodel = open(sys.argv[5], encoding="utf-8").read()

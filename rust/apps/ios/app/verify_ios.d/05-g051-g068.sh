@@ -228,7 +228,7 @@ if census @e SBPIX "$SBPIX" 'func bandStrip(' =1 'class StatusBarBandSampler' =1
    '\.background(bandTriggerProbe)' =1 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
    'noteHomeScrolled(d)' =1 \
    && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(grep -v '^[[:space:]]*//' "$IMGVALL" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ]; then
-  ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线 + inputChanged 普查 8）"
+  ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线即时评估 + inputChanged 普查 8）"
 else
   bad "SB-19 带下内容采样漂移（strip=$(echo "$SBPIX" | grep -c 'func bandStrip(') reg=$(echo "$SBROOT" | grep -c 'setBandContentSource') consume=$(echo "$SBENG" | grep -c 'func consumeBandOutcome(') trig=$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()'))"
 fi

@@ -94,7 +94,9 @@ struct StatusBarRootContainer<Content: View>:
             else { return .notReady }
             return vc.bandSampler.sample(
                 layer: view.layer, bandH: ctx.bandH,
-                style: ctx.trait.userInterfaceStyle)
+                style: ctx.trait.userInterfaceStyle,
+                dataLuminance: ctx.dataLuminance,
+                flipThreshold: ctx.flipThreshold)
         }
         return vc
     }
