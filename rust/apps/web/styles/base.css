@@ -146,7 +146,17 @@
         line-height: 1.2;
         width: fit-content;
     }
-    .container { 
+    .container {
+        /* 宽/居中/封顶单源基类（fix_web_e2e_sw_update_
+           layout）：此前只在 ≥768 媒体内声明，媒体判定
+           与页面交接/刷新时序不一致时容器退回左窄列+
+           右大留白（云浏览器 1920 实测初入居中、设置
+           返回/刷新后左窄）。基类恒 width:100%+1240
+           封顶+margin auto，媒体只管网格列数；窄屏
+           100%<1240 逐值不变。 */
+        width: 100%;
+        max-width: 1240px;
+        margin-inline: auto;
         padding: 46px 16px calc(20px + env(safe-area-inset-bottom));
     }
     /* 卡组间距单源（fix_web_language_card_gap）：组内
@@ -482,9 +492,6 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: start;
         gap: 14px;
-        width: 100%;
-        max-width: 1240px;
-        margin: 0 auto;
         padding-left: 24px;
         padding-right: 24px;
     }

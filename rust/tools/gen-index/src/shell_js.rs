@@ -141,7 +141,28 @@ pub const SWUPD_JS: &str = r#"
       btn.textContent = s.btn;
       btn.addEventListener('click', function () {
         stage('clicked', ver);
-        location.reload();
+        // 接管链（fix_web_e2e_sw_update_layout）：waiting
+        // 代先消息激活、等 controllerchange 再 reload；
+        // 直接 reload 在 waiting 未激活时导航与激活交接
+        // 互等（实测约 2 分钟无响应）。5s 有界兜底：
+        // 无 waiting/已激活/事件不达也照常 reload，
+        // 不把用户困在提示条上。只触发一次。
+        var done = false;
+        function go() {
+          if (done) return;
+          done = true;
+          location.reload();
+        }
+        var timer = setTimeout(go, 5000);
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          clearTimeout(timer);
+          go();
+        });
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          var w = reg && (reg.waiting || reg.installing);
+          if (w) w.postMessage({ type: 'SKIP_WAITING' });
+          else { clearTimeout(timer); go(); }
+        }).catch(function () { clearTimeout(timer); go(); });
       });
       var close = document.createElement('button');
       close.className = 'mn-swupd-close';
