@@ -2079,8 +2079,15 @@ if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
-if ".glass-search-input { flex: 1;" not in read("styles/base.css"):
+if ".glass-search-input { width: calc(140px * var(--chrome-scale));" not in read("styles/base.css"):
     bad("F-2 搜索输入全局规则缺失")
+# 首页搜索恢复原有（用户 2026-12-11）：右上原地展开，
+# 底部键盘胶囊符号负对照零残留。
+if ".glass-search-panel {\n    position: absolute; right: 20px; top: 7px;" not in read("styles/base.css"):
+    bad("搜索面板未恢复右上原地展开")
+for sym in ("--search-kb", "__mnSearchKb"):
+    if sym in read("styles/base.css") or sym in read("src/main.rs"):
+        bad("底部键盘胶囊符号残留: %s" % sym)
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
