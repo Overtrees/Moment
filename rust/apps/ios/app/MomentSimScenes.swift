@@ -378,7 +378,14 @@ extension ListView {
             measure("typed1")
             after(0.6) {
                 measure("typed1-settled")
-                tv.insertText("\n")
+                if let rc = tv.delegate
+                    as? RunCoordinator {
+                    _ = rc.textView(
+                        tv,
+                        shouldChangeTextIn:
+                            tv.selectedRange,
+                        replacementText: "\n")
+                }
                 measure("enter1")
                 after(0.15) {
                     measure("enter1+150ms")
@@ -387,7 +394,15 @@ extension ListView {
                         tv.insertText("第二行文本")
                         measure("typed2")
                         after(0.6) {
-                            tv.insertText("\n")
+                            if let rc = tv.delegate
+                                as? RunCoordinator {
+                                _ = rc.textView(
+                                    tv,
+                                    shouldChangeTextIn:
+                                        tv.selectedRange,
+                                    replacementText:
+                                        "\n")
+                            }
                             measure("enter2")
                             after(0.75) {
                                 measure("enter2-settled")
