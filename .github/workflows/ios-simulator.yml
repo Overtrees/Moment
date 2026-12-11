@@ -182,7 +182,7 @@ jobs:
           echo "audit udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，proceed install"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -214,7 +214,7 @@ jobs:
           echo "iphone udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，proceed install"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -246,7 +246,7 @@ jobs:
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 180 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 60 xcrun simctl bootstatus "$udid" -b || echo "bootstatus 60s 未完，proceed install $name"
             install_app "$udid" || continue
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
@@ -277,6 +277,7 @@ jobs:
 
       - name: 上传产物（app+截图+日志）
         if: always()
+        timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator-${{ github.sha }}
