@@ -378,6 +378,7 @@
 - `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_search_restore_original_20261211.md` — Web 首页搜索恢复原有形态（2026-12-11）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
+- `fix_web_seed_import_toast_20261212.md` — Web 替换导入后种子篇复活根治 + iOS 模拟器 CI 连红定因（2026-12-12）
 - `fix_web_splash_icon_race_20261211.md` — Web 浅色开屏偶发深图标根治（2026-12-11）
 - `fix_web_storage_mode.md` — Web 存储模式判定根治（fix_web_storage_mode，2026-12-01）
 - `fix_web_storage_probes_red_20261212.md` — 存储三支探针红定因（2026-12-12）

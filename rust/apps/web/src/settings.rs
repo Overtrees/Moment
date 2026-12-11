@@ -1077,13 +1077,16 @@ async fn apply_import(
             // 永不在导入库上回填演示篇（与导入包自带旗
             // 无关：旧备份无此键同样收口）。
             pkg.backup.seed_demo_backfilled = true;
-            // 混搭追加标记随备份同行；换入空库属用
-            // 户主动清空语义、盖戳不单独追加
-            // （feat_seed_mix_note）。
-            if pkg.backup.memos.is_empty() {
-                pkg.backup.seed_mix_appended = true;
-                pkg.backup.seed_studio_appended = true;
-            }
+            // 混搭/同行追加同口径收口（fix_web_seed_
+            // import_toast）：替换导入换入的库恰为备份
+            // 内容，mix/studio 追加问题由导入动作本身
+            // 终结——旧备份无此二键（旗恒假）时若只在
+            // 空库盖戳，非空旧备份冷启会被追加两篇种
+            // 子、把导入篇顶进折叠组（probe_seed_
+            // placeholder 实测）。与 demo 旗同为无条
+            // 件盖戳；存量库（非导入）追加路不变。
+            pkg.backup.seed_mix_appended = true;
+            pkg.backup.seed_studio_appended = true;
             // 导入经一次性迁移通道归一（去兼容第三步 D2、
             // 第四步收紧）：read_backup_zip_migrated_from 在
             // 模型解析前以原始 JSON 过 core::migrate，旧备

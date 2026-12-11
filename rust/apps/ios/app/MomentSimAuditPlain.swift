@@ -854,9 +854,9 @@ extension SimScene {
             return 2
         }
     }
+}
 
-
-
+extension ListView {
     /// 滚动场景（fix_ios_scroll_jank_press_state）：短篇 6 块/长篇 48 块，未编辑态
     /// 程序化滚动至中段后截图——判读无点按充能椭圆、无缩放漂移、pressing/dragging
     /// 恒 nil（Diag 记行）。合成滚动不冒充真
