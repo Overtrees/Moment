@@ -71,6 +71,8 @@ extension ListView {
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift":
                     openAuditMdScene(scene)
+                case "first-line-enter":
+                    openFirstLineEnterScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -564,6 +566,131 @@ extension ListView {
     /// 验证场景（2026-12-10 严格27确认）：
     /// headings=标题三档渲染间距；caret-blank=
     /// 首块空段落初始落焦看空行光标高。内存篇。
+    /// 首行回车场景（fix_ios_first_line_enter_
+    /// jitter）：新建空篇初始落焦，首行输入→回车
+    /// →二行输入→回车，逐拍量测首段帧 y/高、tv
+    /// 帧高、tv contentOffset、pressingId，记
+    /// Diag 并写末行供截图判读。合成 insertText
+    /// 走 shouldChange 分发真路径，不冒充真触摸。
+    private func openFirstLineEnterScene() {
+        let first = BlockState(node: [
+            "id": "sim-firstline-0",
+            "type": "paragraph",
+            "children": [["text": ""]],
+        ])
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-firstline", title: "",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [first])
+        let ed = EditorModel(item: item,
+                             library: library)
+        ed.wantsInitialFocus = true
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        var lines: [String] = []
+        func measure(_ phase: String) {
+            guard let tv = ed.tvForBlock(first.id),
+                  let rc = tv.delegate
+                    as? RunCoordinator else {
+                lines.append(phase + " notv")
+                return
+            }
+            let f = rc.segmentFrames[first.id]
+                ?? .zero
+            let winY = tv.convert(
+                CGPoint(x: 0, y: f.minY), to: nil).y
+            var sv: UIView? = tv.superview
+            while let c = sv,
+                  !(c is UIScrollView)
+                    || c is UITextView {
+                sv = c.superview
+            }
+            let scrollY = (sv as? UIScrollView)?
+                .contentOffset.y ?? -1
+            let s = phase
+                + " segY=\(Int(f.minY))"
+                + " segH=\(Int(f.height))"
+                + " winY=\(Int(winY))"
+                + " tvH=\(Int(tv.bounds.height))"
+                + " offY=\(Int(tv.contentOffset.y))"
+                + " press=\(ed.pressingId ?? "nil")"
+                + " blocks=\(ed.blocks.count)"
+                + " scrollY=\(Int(scrollY))"
+            lines.append(s)
+            DiagLog.shared.log(.info,
+                "SIM firstline " + s)
+        }
+        func after(_ t: Double,
+                   _ body: @escaping () -> Void) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + t, execute: body)
+        }
+        after(2.0) {
+            guard let tv = ed.tvForBlock(first.id)
+            else { return }
+            tv.becomeFirstResponder()
+            measure("focus")
+            tv.insertText("首行文本输入对照行")
+            measure("typed1")
+            after(0.6) {
+                measure("typed1-settled")
+                if let rc = tv.delegate
+                    as? RunCoordinator {
+                    _ = rc.textView(
+                        tv,
+                        shouldChangeTextIn:
+                            tv.selectedRange,
+                        replacementText: "\n")
+                }
+                measure("enter1")
+                after(0.15) {
+                    measure("enter1+150ms")
+                    after(0.6) {
+                        measure("enter1-settled")
+                        tv.insertText("第二行文本")
+                        measure("typed2")
+                        after(0.6) {
+                            if let rc = tv.delegate
+                                as? RunCoordinator {
+                                _ = rc.textView(
+                                    tv,
+                                    shouldChangeTextIn:
+                                        tv.selectedRange,
+                                    replacementText:
+                                        "\n")
+                            }
+                            measure("enter2")
+                            after(0.75) {
+                                measure("enter2-settled")
+                                let tail = lines.joined(
+                                    separator: " / ")
+                                tv.resignFirstResponder()
+                                if let last = ed.blocks
+                                    .last {
+                                    last.text = tail
+                                    last.node = [
+                                        "id": last.id,
+                                        "type": "paragraph",
+                                        "children": [[
+                                            "text": tail]],
+                                    ]
+                                    last.nodeVersion += 1
+                                }
+                                ed.blocks = ed.blocks
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 验证场景（2026-12-10 严格27确认）：
+    /// headings=标题三档渲染间距；caret-blank=
+    /// 首块空段落初始落焦看空行光标高。内存篇。
+
     private func openVerifyScene(_ scene: String) {
         let texts = scene == "headings"
             ? ["# the", "", "## the", "",

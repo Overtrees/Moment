@@ -196,6 +196,28 @@ final class DragPressEngine: NSObject,
     ) -> Bool {
         guard gr === recognizer, let sv = scrollView
         else { return false }
+        // 新触点认领前终局旧按压会话（fix_ios_
+        // first_line_enter_jitter）：旧形态直接
+        // 覆写 targetId/armed——已 arm 的旧会话
+        // pressingId 无人 pressEnd，充能灰面孤儿
+        // 残留（首行偶发块式面真机实证）；未命中
+        // 路 targetId=nil 同病。拾起中不干预（跟
+        // 手会话归 handle 终局）。不翻 recognizer
+        // isEnabled：本拍正为新触点认领，翻转会
+        // 复位新触点识别。
+        if !picked, targetId != nil {
+            armWork?.cancel()
+            armWork = nil
+            if armed, let old = targetId {
+                DiagLog.shared.log(.trace,
+                    "DRAG gesture=press "
+                    + "verdict=end-superseded "
+                    + "id=\(old)")
+                rows[old]?.onPressEnd?()
+            }
+            armed = false
+            targetId = nil
+        }
         let pt = touch.location(in: sv)
         if let hit = sv.hitTest(pt, with: nil),
            hit is UIButton {
@@ -254,8 +276,13 @@ final class DragPressEngine: NSObject,
     private func scheduleArm(id: String) {
         armWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
+            // 触点仍在才 arm：识别器已终局（failed/
+            // ended/cancelled）而终局回调未达本面时，
+            // 延迟任务不得在无手指时点亮充能面
+            // （pressingId 孤儿第二路）。
             guard let self, self.targetId == id,
                   !self.picked, !self.armed,
+                  self.recognizer.state == .possible,
                   let row = self.rows[id] else { return }
             let panState = self.scrollView?
                 .panGestureRecognizer.state
