@@ -68,6 +68,9 @@ extension ListView {
                     openStatusBarFlipScene()
                 case "audit-plain":
                     openAuditPlainScene()
+                case "audit-md-a", "audit-md-b",
+                     "audit-md-mix", "audit-md-lift":
+                    openAuditMdScene(scene)
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
