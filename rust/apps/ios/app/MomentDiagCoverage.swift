@@ -522,7 +522,7 @@ enum DiagCoverage {
                       "SET textsize",
                       "LANG applied",
                       "FONT override",
-                      "IMPORT pick",
+                      "BACKUP backup enter",
                       "SUBPAGE tier=",
                       "DUO chrome win="],
             readout: ["settings.view#route",

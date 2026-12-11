@@ -619,5 +619,6 @@
   "aria.note_open": "{title}，按 Enter 或空白鍵開啟",
   "aria.image_note_open": "{title}，圖片筆記，按 Enter 或空白鍵開啟",
   "aria.new_note_open": "新增筆記，按 Enter 或空白鍵開啟",
-  "export.filename_fallback": "筆記"
+  "export.filename_fallback": "筆記",
+  "attach.import_failed": "附件匯入失敗，請重試。"
 }

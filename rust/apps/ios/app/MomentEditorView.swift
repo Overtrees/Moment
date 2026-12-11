@@ -836,18 +836,10 @@ struct EditorView: View {
                     editor.addImageBlock(fileId: fid)
                 },
                 allowVideo: true,
-                onPickVideo: { data, pname in
-                    // 选片路视频分流（F-15）：成 video
-                    // 块而非图片/附件块。
-                    guard let fid = editor.library
-                        .storeAttachment(
-                            data, name: pname)
-                    else {
-                        DiagLog.shared.log(.error,
-                            "选视频未成块（附件入店失败）")
-                        return
-                    }
-                    editor.addVideoBlock(fileId: fid)
+                onPickVideo: { url, _ in
+                    // 选片路视频：占位先行+异步入店，
+                    // 不再主线程整读冻结页面。
+                    editor.startAttachImport(urls: [url])
                 })
             .ignoresSafeArea()
         }
@@ -914,52 +906,24 @@ struct EditorView: View {
                 set: { ui.showAttachChoice = $0 }),
             titleVisibility: .visible) {
             Button(Lang.t("attach.pick_media")) { ui.showPhotoPicker = true }
-            Button(Lang.t("attach.pick_file")) { ui.showFilePicker = true }
-            Button(Lang.t("action.cancel"), role: .cancel) {}
-        }
-        .fileImporter(isPresented: Binding(
-            get: { ui.showFilePicker },
-            set: { ui.showFilePicker = $0 }),
-            allowedContentTypes: [.item]) { result in
-            if case .success(let url) = result {
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer {
-                    if scoped {
-                        url.stopAccessingSecurityScopedResource()
-                    }
-                }
-                // 无单文件门（Apple 备忘录标准）：
-                // 不预检体积，约束只来自实际存储
-                // 介质，存储不足由入店漏斗明确报错。
-                // 真流式入店（任务36）：源文件分
-                // 块读入，不整文件驻留。
-                guard let fid = editor.library
-                    .storeAttachmentFile(
-                        url,
-                        name: url.lastPathComponent)
-                else {
-                    DiagLog.shared.log(.error,
-                        "附件未成块（入店失败）")
-                    return
-                }
-                // 视频分流（F-15）：系统内容类型
-                // （资源值优先、扩展名兜底）合
-                // .movie 者成 video 块，不再降为
-                // 附件文件行；余皆维持附件块。
-                let ftype = (try? url.resourceValues(
-                    forKeys: [.contentTypeKey]))?
-                    .contentType
-                    ?? UTType(filenameExtension:
-                        url.pathExtension)
-                if ftype?.conforms(to: .movie) == true {
-                    editor.addVideoBlock(fileId: fid)
-                } else {
-                    editor.addAttachmentBlock(
-                        fileId: fid,
-                        name: url.lastPathComponent,
-                        size: (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            Button(Lang.t("attach.pick_file")) {
+                // dialog 退场完成后再呈现，杜绝竞态吞点按。
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.4) {
+                    ui.showFilePicker = true
                 }
             }
+            Button(Lang.t("action.cancel"), role: .cancel) {}
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showFilePicker },
+            set: { ui.showFilePicker = $0 })) {
+            DocumentPicker(types: [.item], multi: true) {
+                urls in
+                ui.showFilePicker = false
+                editor.startAttachImport(urls: urls)
+            }
+            .ignoresSafeArea()
         }
     }
 

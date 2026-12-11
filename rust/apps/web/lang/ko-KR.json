@@ -619,5 +619,6 @@
   "aria.note_open": "{title}, Enter 또는 스페이스 키를 눌러 열기",
   "aria.image_note_open": "{title}, 이미지 메모, Enter 또는 스페이스 키를 눌러 열기",
   "aria.new_note_open": "새 메모, Enter 또는 스페이스 키를 눌러 열기",
-  "export.filename_fallback": "메모"
+  "export.filename_fallback": "메모",
+  "attach.import_failed": "첨부 가져오기에 실패했습니다. 다시 시도하세요."
 }

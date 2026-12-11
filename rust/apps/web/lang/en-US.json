@@ -619,5 +619,6 @@
   "aria.note_open": "{title}, press Enter or Space to open",
   "aria.image_note_open": "{title}, image note, press Enter or Space to open",
   "aria.new_note_open": "New note, press Enter or Space to open",
-  "export.filename_fallback": "Note"
+  "export.filename_fallback": "Note",
+  "attach.import_failed": "Attachment import failed. Please retry."
 }

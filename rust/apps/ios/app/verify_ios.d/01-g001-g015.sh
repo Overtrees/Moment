@@ -2085,7 +2085,7 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # 写点全集计数锁定（touchMemos = 定义 1 + 写点 6（R2/R3 批新增prepareNormalStart 清列表复位一处，
 # 见impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
 if census @f "$HOMEALL" 'private func assembleGroups' P 'groupsCache.key == key' P @f "$LIBALL" \
-   'var memosVersion' P 'touchMemos()' =8 'touchManifest()' =7; then
+   'var memosVersion' P 'touchMemos()' =8 'touchManifest()' =8; then
   ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 5，ios_sync 入店漏斗登记 +1）"
 else
   bad "T15-1 归组缓存缺失或 bump 计数漂移"

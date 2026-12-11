@@ -51,7 +51,7 @@ else
 fi
 # IPAD39-7 系统呈现面：选图走 PHPicker 两个representable、文件走 fileImporter、
 # 分享走UIActivityViewController——iPad 上均为系统居中卡形态，App 侧不自绘弹窗几何（禁区 Photos-
-if census @+ '>=2' 'fileImporter(isPresented' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
+if census @+ '>=2' 'DocumentPicker(types:' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
    && census @f "$IMGVALL" 'PHPickerViewController(configuration' =2 @f "$SRC" 'UIActivityViewController('  '>=1'; then
   ok "IPAD39-7 系统 sheet/PHPicker 呈现面守恒（系统居中卡）"
 else

@@ -40,6 +40,8 @@ final class EditorModel: ObservableObject {
     let scrollState = EditorScrollState()
     @Published var title: String
     @Published var blocks: [BlockState]
+    /// 附件异步导入占位队列（不落盘）。
+    @Published var pendingImports: [AttachImportJob] = []
     @Published var draggingId: String?
     /// 按压充能块（任务34）：长按武装期（认领
     /// →480ms 拾起/失败/松手）呈现充能反馈的

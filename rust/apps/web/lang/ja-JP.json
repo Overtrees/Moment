@@ -619,5 +619,6 @@
   "aria.note_open": "{title}、Enterキーまたはスペースキーで開く",
   "aria.image_note_open": "{title}、画像メモ、Enterキーまたはスペースキーで開く",
   "aria.new_note_open": "新規メモ、Enterキーまたはスペースキーで開く",
-  "export.filename_fallback": "メモ"
+  "export.filename_fallback": "メモ",
+  "attach.import_failed": "添付の取り込みに失敗しました。再試行してください。"
 }

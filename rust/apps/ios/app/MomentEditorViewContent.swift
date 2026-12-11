@@ -52,6 +52,16 @@ extension EditorView {
                 // 区内部、最新行被顶至距胶囊约
                 // 279pt 空白，模拟器量测）。标记窗
                 // 位回写供位移锚换算。
+                ForEach(editor.pendingImports) { job in
+                    AttachImportPlaceholder(
+                        job: job,
+                        onCancel: {
+                            editor.cancelAttachImport(job)
+                        },
+                        onRetry: {
+                            editor.retryAttachImport(job)
+                        })
+                }
                 caretScrollMarker("single")
                 focusHotZone(slice: editor.blocks)
                 backlinksSection
@@ -483,6 +493,18 @@ extension EditorView {
                 // 行间 6pt 可点带（与单列同体，见
                 // contentArea 注）。
                 gapHotZone(after: unit)
+            }
+            if showBacklinks {
+                ForEach(editor.pendingImports) { job in
+                    AttachImportPlaceholder(
+                        job: job,
+                        onCancel: {
+                            editor.cancelAttachImport(job)
+                        },
+                        onRetry: {
+                            editor.retryAttachImport(job)
+                        })
+                }
             }
             focusHotZone(slice: Array(editor.blocks[range]))
             if showBacklinks {

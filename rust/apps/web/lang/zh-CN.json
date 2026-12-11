@@ -619,5 +619,6 @@
   "aria.note_open": "{title}，按回车或空格打开",
   "aria.image_note_open": "{title}，图片笔记，按回车或空格打开",
   "aria.new_note_open": "新建笔记，按回车或空格打开",
-  "export.filename_fallback": "笔记"
+  "export.filename_fallback": "笔记",
+  "attach.import_failed": "附件导入失败，请重试。"
 }

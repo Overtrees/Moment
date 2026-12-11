@@ -719,7 +719,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
     /// 件 · 图片/视频」一路开启，选中视频时经文件
     /// 表示读字节走 onPickVideo（成 video 块）。
     var allowVideo = false
-    var onPickVideo: ((Data, String) -> Void)? = nil
+    var onPickVideo: ((URL, String) -> Void)? = nil
 
     func makeUIViewController(
         context: Context) -> PHPickerViewController {
@@ -756,11 +756,25 @@ struct PhotoPicker: UIViewControllerRepresentable {
                 provider.loadFileRepresentation(
                     forTypeIdentifier: UTType.movie.identifier
                 ) { url, _ in
-                    guard let url,
-                          let data = try? Data(
-                            contentsOf: url) else { return }
+                    // 回调内先拷贝到自有临时文件
+                    // （系统临时 URL 回调后回收），
+                    // 不整文件读入内存；入店走编辑
+                    // 模型异步管线（占位先行）。
+                    guard let url else { return }
+                    let dst = FileManager.default
+                        .temporaryDirectory
+                        .appendingPathComponent(
+                            "attach-\(UUID().uuidString)-\(name)")
+                    do {
+                        try FileManager.default.copyItem(
+                            at: url, to: dst)
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "ATTACH video fetch copy failed: \(error)")
+                        return
+                    }
                     DispatchQueue.main.async {
-                        onPickVideo(data, name)
+                        onPickVideo(dst, name)
                     }
                 }
                 return
@@ -827,3 +841,129 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 }
 
 
+
+
+/// 文档选择器 UIKit 桥（fix_attach_picker_video
+/// _async）：整替 SwiftUI .fileImporter——单选
+/// 配置无圆标 + confirmationDialog 退场竞态吞
+/// 点按（真机实报点文件无反应）。多选形态圆标
+/// 勾选、asCopy 拷贝入沙盒（回调 URL 自有、
+/// 无安全域时序），与 PhotoPicker 同构。
+struct DocumentPicker: UIViewControllerRepresentable {
+    var types: [UTType]
+    var multi = true
+    var onPick: ([URL]) -> Void
+    var onCancel: () -> Void = {}
+
+    func makeUIViewController(context: Context)
+        -> UIDocumentPickerViewController {
+        let vc = UIDocumentPickerViewController(
+            forOpeningContentTypes: types, asCopy: true)
+        vc.allowsMultipleSelection = multi
+        vc.delegate = context.coordinator
+        DiagLog.shared.log(.info,
+            "ATTACH picker present multi=\(multi ? 1 : 0)")
+        return vc
+    }
+    func updateUIViewController(
+        _ vc: UIDocumentPickerViewController,
+        context: Context) {}
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    final class Coordinator: NSObject,
+        UIDocumentPickerDelegate {
+        var parent: DocumentPicker
+        init(_ p: DocumentPicker) { parent = p }
+        func documentPicker(
+            _ c: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]) {
+            DiagLog.shared.log(.info,
+                "ATTACH picker pick count=\(urls.count)")
+            parent.onPick(urls)
+        }
+        func documentPickerWasCancelled(
+            _ c: UIDocumentPickerViewController) {
+            DiagLog.shared.log(.info,
+                "ATTACH picker cancel")
+            parent.onCancel()
+        }
+    }
+}
+
+/// 附件异步导入任务（占位先行）：选中即入编辑
+/// 模型 pending 队列呈占位面，拷贝/入店/封面
+/// 全后台，主线程只翻状态；pending 不落盘
+/// （被杀无死块），完成原位换真块。
+final class AttachImportJob: ObservableObject,
+    Identifiable {
+    let id = UUID().uuidString
+    let name: String
+    let size: Int
+    let isVideo: Bool
+    var sourceURL: URL
+    @Published var stage = "importing"
+    @Published var progress: Double? = nil
+    @Published var failed = false
+    @Published var poster: UIImage? = nil
+    @Published var aspect: CGFloat = 16 / 9
+    var cancelled = false
+    init(url: URL, name: String, size: Int,
+         isVideo: Bool) {
+        sourceURL = url; self.name = name
+        self.size = size; self.isVideo = isVideo
+    }
+}
+
+/// 导入占位面：视频同尺寸面 + 封面/进度环 +
+/// 文件名体积 + 取消；失败转重试/移除面。
+struct AttachImportPlaceholder: View {
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject var job: AttachImportJob
+    var onCancel: () -> Void
+    var onRetry: () -> Void
+    var body: some View {
+        RoundedRectangle(cornerRadius: Radius.cardS)
+            .fill(T.contentBg)
+            .aspectRatio(job.isVideo ? job.aspect : 4,
+                         contentMode: .fit)
+            .overlay {
+                if let poster = job.poster {
+                    Image(uiImage: poster)
+                        .resizable().scaledToFill()
+                        .clipped()
+                }
+            }
+            .overlay {
+                VStack(spacing: 6) {
+                    if job.failed {
+                        Text(Lang.t("attach.import_failed"))
+                        HStack(spacing: 16) {
+                            Button(Lang.t("media.retry"),
+                                   action: onRetry)
+                            Button(Lang.t("action.cancel"),
+                                   action: onCancel)
+                        }
+                    } else {
+                        if let p = job.progress {
+                            ProgressView(value: p)
+                                .frame(width: 160)
+                            Text("\(Int(p * 100))%")
+                        } else {
+                            ProgressView()
+                        }
+                        Text("\(job.name) · \(job.size) B")
+                            .lineLimit(1)
+                        Button(Lang.t("action.cancel"),
+                               action: onCancel)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(T.textSecondary)
+                .padding(12)
+            }
+            .clipShape(RoundedRectangle(
+                cornerRadius: Radius.cardS))
+            .padding(.vertical, 4)
+    }
+}

@@ -8000,3 +8000,26 @@ if [ "$QTPOUT" = "QTP OK" ]; then
 else
   bad "QTP 点按进编辑机制漂移：$QTPOUT"
 fi
+
+echo "[ATT] 附件选择/视频异步机制锁（fix_attach_picker_video_async）：DocumentPicker 多选桥整替 fileImporter 零残留、视频 URL 通道不整读、占位队列不落盘、后台入店"
+ATTOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_s = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("ATT-1 no-fileImporter", ".fileImporter(" not in all_s)
+need("ATT-2 docpicker-multi", "allowsMultipleSelection = multi" in all_s and "asCopy: true" in all_s)
+need("ATT-3 video-url-channel", "onPickVideo: ((URL, String) -> Void)?" in all_s)
+need("ATT-4 placeholder-queue", "pendingImports" in all_s and "AttachImportPlaceholder" in all_s)
+need("ATT-5 bg-store", "storeAttachmentFileBackground" in all_s)
+need("ATT-6 diag", "ATTACH picker pick count=" in all_s and "ATTACH import done" in all_s)
+print("ATT FAIL: " + "; ".join(problems) if problems else "ATT OK")
+PYEOF
+)
+if [ "$ATTOUT" = "ATT OK" ]; then
+  ok "ATT-1..6 附件桥/视频异步占位"
+else
+  bad "ATT 附件机制漂移：$ATTOUT"
+fi
