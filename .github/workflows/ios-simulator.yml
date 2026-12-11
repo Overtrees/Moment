@@ -162,7 +162,7 @@ jobs:
           echo "audit udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 180 xcrun simctl bootstatus "$UDID" -b
+          bounded 300 xcrun simctl bootstatus "$UDID" -b
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
