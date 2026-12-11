@@ -525,6 +525,14 @@ extension ListView {
                                 rc4.textViewDidChangeSelection(tv2)
                             }
                             lines.append("selRange="
+                                + "\(ed.liveSelHasRange)"
+                                + " delta="
+                                + "\(tv2.textStorage.length)")
+                            if let rc5 = tv2.delegate
+                                as? RunCoordinator {
+                                rc5.textViewDidChangeSelection(tv2)
+                            }
+                            lines.append("selRange2="
                                 + "\(ed.liveSelHasRange)")
                             let st = lines.joined(
                                 separator: " / ")
@@ -533,6 +541,8 @@ extension ListView {
                             if let last = ed.blocks
                                 .last {
                                 last.text = st
+                                last.runs = [[
+                                    "text": st]]
                                 last.node = [
                                     "id": last.id,
                                     "type": "paragraph",
