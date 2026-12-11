@@ -7945,3 +7945,38 @@ if [ "$FMLOUT" = "FML OK" ]; then
 else
   bad "FML 公式机制漂移：$FMLOUT"
 fi
+
+echo "[QTP] 普通文本点按进编辑机制锁（fix_ios_plain_tap_edit，用户 2026-12-11 实报须长按进编辑与拾起删除冲突）：点按未聚焦显式落焦落光标、已聚焦不干预、长按拾起时长不变；Diag 记手势决策）"
+QTPOUT=$(python3 - <<'PYEOF'
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+tv = rd("MomentEditorTextView.swift")
+lift = rd("MomentDragLift.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("QTP-1 tap-focus-unfocused",
+     "handleEditTap" in tv
+     and "guard !isFirstResponder" in tv
+     and "becomeFirstResponder()" in tv)
+need("QTP-2 caret-at-tap",
+     "closestPosition(to: point)" in tv)
+need("QTP-3 diag-decision",
+     "EDIT gesture=tap verdict=" in tv)
+need("QTP-4 pickup-duration-unchanged",
+     "pressDuration: TimeInterval = 0.48" in lift)
+if problems:
+    print("QTP FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("QTP OK")
+PYEOF
+)
+if [ "$QTPOUT" = "QTP OK" ]; then
+  ok "QTP-1..4 点按进编辑/长按拾起分工"
+else
+  bad "QTP 点按进编辑机制漂移：$QTPOUT"
+fi

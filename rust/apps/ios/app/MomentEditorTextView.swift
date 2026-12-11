@@ -53,6 +53,40 @@ final class EditorTextView: UITextView {
             action: #selector(handleAtomTap(_:)))
         g.cancelsTouchesInView = false
         addGestureRecognizer(g)
+        // 点按进编辑单点（fix_ios_plain_tap_edit，
+        // 用户 2026-12-11 实报普通文本须长按才进
+        // 编辑、与长按拾起删除冲突）：未聚焦时点
+        // 按显式落焦并按点位落光标，不再只靠
+        // SwiftUI 滚动容器内 UITextView 原生点按
+        // 投递（真机该路未达、长按选区路才接合
+        // 会话）。时序分工：点按（<长按时长）进
+        // 编辑、长按 480ms 拾起删除（DragPress-
+        // Engine 不变），位移滚动由 pan 仲裁；
+        // 已聚焦恒不干预（原生移光标/选词不变）。
+        let t = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleEditTap(_:)))
+        t.cancelsTouchesInView = false
+        addGestureRecognizer(t)
+    }
+
+    @objc private func handleEditTap(
+        _ g: UITapGestureRecognizer) {
+        guard !isFirstResponder else {
+            DiagLog.shared.log(.trace,
+                "EDIT gesture=tap verdict=already")
+            return
+        }
+        let point = g.location(in: self)
+        if let pos = closestPosition(to: point) {
+            selectedTextRange = textRange(
+                from: pos, to: pos)
+        }
+        let ok = becomeFirstResponder()
+        DiagLog.shared.log(.info,
+            "EDIT gesture=tap verdict="
+            + (ok ? "focus" : "failed")
+            + " x=\(Int(point.x)) y=\(Int(point.y))")
     }
 
     override func layoutSubviews() {
