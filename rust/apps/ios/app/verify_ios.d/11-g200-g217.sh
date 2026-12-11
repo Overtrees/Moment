@@ -4586,8 +4586,14 @@ need("TF239-1 recognizer-gone",
      "installFocusTap" not in tview
      and "focusTapFired" not in tview
      and "handleFocusTap" not in tview)
-need("TF239-1 no-focus-code",
-     "becomeFirstResponder" not in tview)
+# 改判（fix_ios_plain_tap_edit，2026-12-11 真机
+# 实报普通文本须长按进编辑、与拾起冲突）：
+# 原生点按投递在现行滚动容器内未达会话，点按
+# 落焦单点恢复（未聚焦才接管、已聚焦不干预），
+# 旧「无落焦码」形态退役，QTP 锁新形态。
+need("TF239-1 tap-focus-single-point",
+     "handleEditTap" in tview
+     and "guard !isFirstResponder" in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
 # 改判（文本层原生化重构 S4，2026-12-05，
@@ -7898,4 +7904,39 @@ if [ "$KBWOUT" = "KBW OK" ]; then
   ok "KBW-1..3 键盘圆角露白根治（根底单源/键盘区延展/承载透底）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
+fi
+
+echo "[QTP] 普通文本点按进编辑机制锁（fix_ios_plain_tap_edit，用户 2026-12-11 实报须长按进编辑与拾起删除冲突）：点按未聚焦显式落焦落光标、已聚焦不干预、长按拾起时长不变；Diag 记手势决策）"
+QTPOUT=$(python3 - <<'PYEOF'
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+tv = rd("MomentEditorTextView.swift")
+lift = rd("MomentDragLift.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("QTP-1 tap-focus-unfocused",
+     "handleEditTap" in tv
+     and "guard !isFirstResponder" in tv
+     and "becomeFirstResponder()" in tv)
+need("QTP-2 caret-at-tap",
+     "closestPosition(to: point)" in tv)
+need("QTP-3 diag-decision",
+     "EDIT gesture=tap verdict=" in tv)
+need("QTP-4 pickup-duration-unchanged",
+     "pressDuration: TimeInterval = 0.48" in lift)
+if problems:
+    print("QTP FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("QTP OK")
+PYEOF
+)
+if [ "$QTPOUT" = "QTP OK" ]; then
+  ok "QTP-1..4 点按进编辑/长按拾起分工"
+else
+  bad "QTP 点按进编辑机制漂移：$QTPOUT"
 fi
