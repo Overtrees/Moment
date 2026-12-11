@@ -47,8 +47,12 @@ core `md_classify` 表格分支此前须全文过 `looks_like_markdown` 行内�
 
 ### 模拟器量测（严格 27.2）
 
-待填（Actions ios-simulator，场景 `table-heading`：纯表格段 + 含 `|` 普通文本负对照
-+ 状态行 mdKind 写回）。
+Actions ios-simulator run 48720412143（head 4ad0003c，Xcode 27.2 / iPhoneSimulator
+27.2 SDK，严格 27.2 门过）场景 `table-heading` 截图判读：纯表格（城市/天数/花费，
+单元格无行内信号）渲染成表（表头面+两数据行+分隔线），含 `|` 普通文本
+「选项 a | b 二选一」保持正文不成表，状态行写回 `SIM table kind=table pipe
+kind=none`。首轮 run 48718288883 同景已证表格渲染与负对照，工具栏未唤出，
+harness 保活重试后第二轮同屏取得。
 
 ## ② 工具栏 H1/H2/H3 AA 字号梯度（裁定4，双端核）
 
@@ -81,8 +85,22 @@ core `md_classify` 表格分支此前须全文过 `looks_like_markdown` 行内�
 
 ### 模拟器量测（严格 27.2）
 
-待填（同场景 `table-heading` 首段选中唤出工具栏截图判读）。
+同 run 同截图：首段选中态下键盘上方选中工具栏四槽（Heading 1/2/3 + Text），
+三项 AA 字形肉眼梯度递减。像素量测（截图 1206×2622，@3x，AA 字形暗像素包围盒）：
+宽 43/35/30px（14.3/11.7/10.0pt）、高 28/23/19px（9.3/7.7/6.3pt），
+宽比 0.81/0.70 与理论 iconScale 0.808/0.692 吻合（字形墨迹口径）。
 
 ## 验证账
 
-待填（core 测、静态门、Actions 运行号与截图判读、未验面）。
+- core：`cargo test -p moment-core --lib` 198 过（含新增
+  `pure_table_completeness_gate`、改判 `m8_and_gate_parity`）。
+- iOS 静态：`verify_ios_select.sh 166` SL166-1/2 过（工具栏乘值接线入锁）。
+- Web 静态：`verify_rustweb.sh` §45 过（21/26、18/26）；整门红仅因新 worktree
+  dist 未构建（dist 缺失类），非 dist 红 0、✓ 219。
+- 文档：`verify_docs.sh` 全过（报告入册、状态标注齐）。
+- 模拟器：Actions ios-simulator run 48720412143 success（严格 Xcode 27.2 /
+  SDK 27.2），`table-heading` 截图双判读如上；非真机终判。
+- 未验面：真机手写纯表格失焦渲染、工具栏梯度真机观感、Web 线上纯表格渲染
+  （core 同分类、静态门过，部署后线上实测归合流线）；Duo 大屏 chromeScale
+  下梯度等比放大为公式推论，未单独出图。
+- 分支 `fix/audit-line6-table-heading` 已推远端，未合 main；卡块冻结未触。
