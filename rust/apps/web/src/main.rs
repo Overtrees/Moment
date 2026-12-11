@@ -187,6 +187,37 @@ fn KeyedAvatar(
     }
 }
 
+/// 横屏贴键盘胶囊的键盘高监听（用户 2026-12-11
+/// 按 iOS 手机横屏同款）：仅手机横屏媒体命中且
+/// 面板展开时装 visualViewport 监听写 --search-kb，
+/// 收起即卸监听清变量；竖屏原地展开恒不写入
+/// （线 D 负对照口径保留）。软键盘在 Web 无原生
+/// 键盘帧事件，visualViewport 是能力边界内同款
+/// 语义（胶囊底距键盘顶 1px）。
+fn search_kb_watch(on: bool) {
+    let js = if on {
+        "const mq = matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)'); \
+         if (mq.matches && window.visualViewport && !window.__mnSearchKb) { \
+           const vv = window.visualViewport; \
+           const f = () => document.documentElement.style.setProperty('--search-kb', \
+             Math.max(0, innerHeight - (vv.height + vv.offsetTop)) + 'px'); \
+           f(); vv.addEventListener('resize', f); vv.addEventListener('scroll', f); \
+           window.__mnSearchKb = () => { vv.removeEventListener('resize', f); \
+             vv.removeEventListener('scroll', f); \
+             document.documentElement.style.removeProperty('--search-kb'); \
+             window.__mnSearchKb = null; }; \
+           dioxus.send('landscape'); } else { dioxus.send('inline'); }"
+    } else {
+        "if (window.__mnSearchKb) window.__mnSearchKb(); dioxus.send(null);"
+    };
+    spawn(async move {
+        let mut eval = document::eval(js);
+        if let Ok(form) = eval.recv::<String>().await {
+            diag::trace("HOME", &format!("search form={form} (web)"));
+        }
+    });
+}
+
 /// 搜索胶囊边界（面板/触发二态）：根节点以代际为键重挂。
 /// 静态声明已归 .glass-search-panel/.glass-search-trigger 类
 /// 规则（base.css），内联只留随滚动折叠态变化的
@@ -214,13 +245,18 @@ fn SearchCapsule(
                     placeholder: "{i18n::t(\"search.placeholder\")}",
                     value: "{query}",
                     oninput: move |e| query.set(e.value()),
-                    onblur: move |_| search_open.set(false),
+                    onblur: move |_| {
+                        search_kb_watch(false);
+                        search_open.set(false);
+                    },
                     onkeydown: move |e| {
                         if e.key() == Key::Escape {
+                            search_kb_watch(false);
                             search_open.set(false);
                         }
                     },
                     onmounted: move |e| {
+                        search_kb_watch(true);
                         spawn(async move {
                             let _ = e.set_focus(true).await;
                         });
