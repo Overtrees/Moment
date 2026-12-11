@@ -33,7 +33,7 @@ concurrency:
 jobs:
   sim-build-launch:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -72,7 +72,7 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 30
+        timeout-minutes: 38
         run: |
           set -uo pipefail
           bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
@@ -97,9 +97,9 @@ jobs:
                   if n==name:
                       print(f"{label}\t{n}\t{u}"); return
               print(f"{label}\tMISSING-{name}\t-")
+          take('duo','iPhone Duo')
           take('iphone','iPhone 18 Pro')
           take('ipad','iPad Pro 13-inch (M5)')
-          take('duo','iPhone Duo')
           PYEOF
           cat sim-targets.txt
           brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed"
@@ -108,15 +108,15 @@ jobs:
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
             test -s "$2" && sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
-          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" || true; sleep 11; }
+          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" || true; sleep 16; }
           while IFS=$'\t' read -r label name udid; do
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
-            bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
-            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
-            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            bounded 420 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 300 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ "$label" = "iphone" ]; then
               hinge -d "$udid" orient portrait || true; sleep 4
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
@@ -137,7 +137,7 @@ jobs:
               relaunch "$udid" home-search-empty; shot "$udid" sim-duo-unfolded-search-empty.png 3
               hinge -d "$udid" close || true; sleep 4
             fi
-            xcrun simctl shutdown "$udid" || true
+            bounded 60 xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
           ls -lh sim-*.png || true
 

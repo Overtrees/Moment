@@ -395,6 +395,7 @@ struct HomeSearchKeyboardCapsule: View {
     @StateObject private var kb = KeyboardFrameBox()
     var body: some View {
         if duo.searchUsesKeyboardCapsule {
+            GeometryReader { geo in
             HomeSearchFieldRow(
                 nav: nav, library: library,
                 searchFocused: searchFocused,
@@ -405,8 +406,16 @@ struct HomeSearchKeyboardCapsule: View {
                        ? 52 * duo.chromeScale : 0)
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
+                // 贴键盘间距 1：kb.bottom 为键盘帧高
+                // （含底安全区），容器在安全区内，
+                // 扣除底安全区后 +1（2026-12-11 横
+                // 屏实证 UIScreen bounds 恒竖屏高、
+                // h−minY 把胶囊顶出屏顶，帧高同编
+                // 辑页 kbHeight 口径）。
                 .padding(.bottom, searchFocused.wrappedValue
-                         ? kb.bottom + 1 : 0)
+                         ? max(0, kb.bottom
+                               - geo.safeAreaInsets.bottom)
+                           + 1 : 0)
                 .opacity(searchFocused.wrappedValue ? 1 : 0)
                 .allowsHitTesting(searchFocused.wrappedValue)
                 .animation(.easeInOut(duration: 0.2),
@@ -421,8 +430,7 @@ struct HomeSearchKeyboardCapsule: View {
                         UIResponder
                             .keyboardFrameEndUserInfoKey]
                         as? CGRect else { return }
-                    let h = UIScreen.main.bounds.height
-                    kb.bottom = max(0, h - f.minY)
+                    kb.bottom = f.height
                     DiagLog.shared.log(.trace,
                         "APP search kb frame bottom="
                         + "\(Int(kb.bottom))")
@@ -432,6 +440,7 @@ struct HomeSearchKeyboardCapsule: View {
                         .keyboardWillHideNotification)) { _ in
                     kb.bottom = 0
                 }
+            }
         }
     }
 }

@@ -1047,7 +1047,8 @@ fi
 # 常驻层命中与焦点同源；置焦字面全仓恰一处（具名入口内，见 F30-11）——任何第二
 if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF 'if duo.searchUsesKeyboardCapsule' PF \
    '? 52 * duo.chromeScale : 0' PF '.frame(maxWidth: 560)' PF \
-   'kb.bottom + 1' PF 'keyboardWillChangeFrameNotification' PF \
+   'kb.bottom = f.height' PF 'geo.safeAreaInsets.bottom' PF \
+   'UIScreen.main.bounds' =0F 'keyboardWillChangeFrameNotification' PF \
    '.allowsHitTesting(searchFocused.wrappedValue)' PF @f "$HOMEALL" 'searchFocused = true' =1F \
    'safeAreaInset(edge: .bottom' =0F 'HomeSearchKeyboardCapsule(' PF; then
   ok "F30-10 字段常驻键盘胶囊（高派生/键盘帧贴键盘1/maxWidth560/overlay挂点/命中同源/置焦单点）"
