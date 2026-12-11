@@ -35,7 +35,7 @@
 ## 根治（本支）
 
 - 场景落定信号单源：app 写 Documents/sim-ready.txt
-  （场景名+时刻，`MomentSimReady.swift`，sim 专属
+  （场景名+时刻，`MomentSimAuditPlain.swift（markReady）`，sim 专属
   编入、生产零残留），workflow `wait_ready` 0.5s
   轮询条件等待代替全部固定 sleep，超时硬失败
   （::error）不静默截图。audit 长景改等量测文件
