@@ -382,12 +382,17 @@ struct HomeSearchFieldRow: View {
 /// 模拟器实证），帧量测双形态同账。字段常驻
 /// 层级（分支条件是形态非焦点），宽 maxWidth
 /// 560 居中；辞焦高度归零、键盘落下帧归零。
+/// 键盘帧量测盒（@State 宏插件缺失，须
+/// ObservableObject 持有，同 HomeScrollOffset 例）。
+final class KeyboardFrameBox: ObservableObject {
+    @Published var bottom: CGFloat = 0
+}
 struct HomeSearchKeyboardCapsule: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
     var searchFocused: FocusState<Bool>.Binding
     @ObservedObject private var duo = DuoChrome.shared
-    @State private var kbBottom: CGFloat = 0
+    @StateObject private var kb = KeyboardFrameBox()
     var body: some View {
         if duo.searchUsesKeyboardCapsule {
             HomeSearchFieldRow(
@@ -401,7 +406,7 @@ struct HomeSearchKeyboardCapsule: View {
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
                 .padding(.bottom, searchFocused.wrappedValue
-                         ? kbBottom + 1 : 0)
+                         ? kb.bottom + 1 : 0)
                 .opacity(searchFocused.wrappedValue ? 1 : 0)
                 .allowsHitTesting(searchFocused.wrappedValue)
                 .animation(.easeInOut(duration: 0.2),
@@ -417,15 +422,15 @@ struct HomeSearchKeyboardCapsule: View {
                             .keyboardFrameEndUserInfoKey]
                         as? CGRect else { return }
                     let h = UIScreen.main.bounds.height
-                    kbBottom = max(0, h - f.minY)
+                    kb.bottom = max(0, h - f.minY)
                     DiagLog.shared.log(.trace,
                         "APP search kb frame bottom="
-                        + "\(Int(kbBottom))")
+                        + "\(Int(kb.bottom))")
                 }
                 .onReceive(NotificationCenter.default
                     .publisher(for: UIResponder
                         .keyboardWillHideNotification)) { _ in
-                    kbBottom = 0
+                    kb.bottom = 0
                 }
         }
     }
