@@ -100,7 +100,8 @@ jobs:
           for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long; do
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
-            sleep 8
+            # scroll 双景含开篇+程序化滚动+落定，等待加长防截到首页
+            case "$scene" in scroll-*) sleep 16 ;; *) sleep 8 ;; esac
             bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
