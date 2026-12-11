@@ -709,15 +709,55 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     transition: transform var(--motion-pop) var(--motion-spring),
                 opacity var(--motion-fade) ease;
 }
-/* 手机横屏紧凑页眉（与 iOS homeCompact 同谓词
-   高≤560 横屏）：头像 64→44、容器顶距 46→12，
-   首行方卡后组头不再压屏底。 */
-@media (orientation: landscape) and (max-height: 560px) {
-    .page-title { padding-top: 2px; padding-bottom: 2px; }
-    .home-avatar-wrap svg { width: 44px; }
-    .container { padding-top: 12px; }
-    .glass-search-trigger,
-    .glass-search-panel { height: 48px; }
+/* 手机横屏右侧竖栏（用户 2026-12-11 裁定按 iOS
+   手机横屏同款，整替旧紧凑页眉横排缩小贴顶）：
+   头像+搜索圆钮同径 56 竖排右栏，顶距/右距 20、
+   钮间距 14（iOS DuoChrome.landscapeRail* 同值）；
+   内容全高、右预留 90（右距+钮径+间隙）防卡面
+   钻栏下，网格 3 列卡宽与 iOS 同式。搜索展开
+   同 iOS 横屏贴键盘胶囊：fixed 底部居中、底距
+   键盘高+1（--search-kb 仅本媒体展开时由
+   visualViewport 监听写入，竖屏原地展开不消费）。
+   滚动折叠内联 opacity/visibility 在竖栏形态
+   不适用（iOS 竖栏常驻、紧凑标题居中另显），
+   本媒体内以 !important 整替该呈现口径。粗指针
+   门：桌面低高窗口无软键盘，退回原地展开形态
+   不进竖栏（Web 特性适配，不硬搬 iOS）。 */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    .main-header { display: none; }
+    .page-title {
+        position: fixed; top: 20px; right: 20px; left: auto;
+        padding: 0; z-index: 1000; font-size: 0; line-height: 0;
+        opacity: 1 !important; visibility: visible !important;
+        transform: none !important;
+    }
+    .home-avatar-wrap > div, .home-avatar-wrap > img {
+        width: 56px !important; height: 56px !important;
+    }
+    .home-avatar-wrap svg { width: 48px; height: 48px; }
+    .home-avatar-menu { left: auto; right: 0; }
+    .glass-search-trigger {
+        position: fixed; top: 90px; right: 20px;
+        width: 56px; height: 56px; padding: 0;
+        opacity: 1 !important; visibility: visible !important;
+    }
+    .glass-search-trigger > span:last-child { display: none; }
+    .glass-search-panel {
+        position: fixed; left: 50%; right: auto; top: auto;
+        bottom: calc(var(--search-kb, 0px) + 1px);
+        transform: translateX(-50%);
+        width: min(560px, calc(100vw - 32px)); height: 52px;
+        opacity: 1 !important; visibility: visible !important;
+        z-index: 2500;
+    }
+    .glass-search-panel .glass-search-input {
+        flex: 1 1 auto; width: auto; min-width: 0; height: 44px;
+        /* iOS Safari 聚焦字号 <16 自动缩放页面，横屏胶囊输入定 16 防缩放漂移 */
+        font-size: 16px;
+    }
+    .container {
+        padding-top: 20px; padding-right: 90px;
+    }
 }
 @media (min-width: 1280px) {
     /* W-4（按优执行，有意偏离原版）：超宽下头部同受 1240 居中

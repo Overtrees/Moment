@@ -134,7 +134,8 @@
    "probe_seed_todo_edit",
    "probe_substitute",
    "probe_plain_enter_pickup",
-   "probe_web_search_restore"
+   "probe_web_search_restore",
+   "probe_web_landscape_rail"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1337,6 +1338,16 @@
   {
    "name": "probe_web_search_restore",
    "file": "tests/probe_web_search_restore.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_landscape_rail",
+   "file": "tests/probe_web_landscape_rail.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

@@ -202,7 +202,9 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4695000
+WASM_BUDGET=4699720
+# 2026-12-11 横屏竖栏线构建实测 4,696,720 B，增量
+# 归因竖栏 CSS+visualViewport 键盘监听入链，预算实测+3,000。
 # 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
 # 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
 # 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
@@ -2081,13 +2083,29 @@ if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
 if ".glass-search-input { width: calc(140px * var(--chrome-scale));" not in read("styles/base.css"):
     bad("F-2 搜索输入全局规则缺失")
-# 首页搜索恢复原有（用户 2026-12-11）：右上原地展开，
-# 底部键盘胶囊符号负对照零残留。
-if ".glass-search-panel {\n    position: absolute; right: 20px; top: 7px;" not in read("styles/base.css"):
+# 首页搜索恢复原有（用户 2026-12-11）：竖屏右上原地
+# 展开；同日横屏按 iOS 同款改判——手机横屏右侧竖栏
+# +贴键盘胶囊，--search-kb 只许出现在横屏媒体与
+# matchMedia 守卫监听内，旧紧凑页眉负对照零残留。
+_base = read("styles/base.css")
+if ".glass-search-panel {\n    position: absolute; right: 20px; top: 7px;" not in _base:
     bad("搜索面板未恢复右上原地展开")
-for sym in ("--search-kb", "__mnSearchKb"):
-    if sym in read("styles/base.css") or sym in read("src/main.rs"):
-        bad("底部键盘胶囊符号残留: %s" % sym)
+_land = _base.split("@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {", 1)
+if len(_land) < 2 or "bottom: calc(var(--search-kb, 0px) + 1px);" not in _land[1] \
+        or "var(--search-kb" in _land[0]:
+    bad("横屏贴键盘胶囊未收敛于横屏媒体")
+for frag in (".glass-search-trigger {\n        position: fixed; top: 90px; right: 20px;",
+             ".home-avatar-wrap > div, .home-avatar-wrap > img {",
+             "padding-top: 20px; padding-right: 90px;"):
+    if frag not in _land[1]:
+        bad("横屏竖栏几何缺失: %s" % frag)
+if ".home-avatar-wrap svg { width: 44px; }" in _base \
+        or "手机横屏紧凑页眉" in _base:
+    bad("旧紧凑页眉残留")
+_main = read("src/main.rs")
+if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
+        or _main.count("--search-kb") != 3:
+    bad("键盘高监听未守卫于横屏媒体")
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
