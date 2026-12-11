@@ -27,6 +27,14 @@
 //!   方误以为已存/已删）；普通笔亦不合并保序笔。
 //! - 串行单飞：任一时刻至多一笔 Running，complete
 //!   推进下一笔；作废笔永不进入 Running。
+//! - 取消推进（A3，2026-12-11）：写面 future 在 await
+//!   点被卸载取消时 complete 永不执行，运行位永久占
+//!   用、后续保存整会话静默不落盘。适配层票据守卫
+//!   Drop 时 cancel 本笔：运行笔取消即推进队首、排
+//!   队笔取消即摘除出队，已作废/已完成笔 cancel 为
+//!   Absent 无-op（不误推队列）。取消笔可能已部分落
+//!   地，推进只解堵不回滚——底层写序由平台串行面
+//!   （IDB 事务创建序 / SQLite Worker 队列）保持。
 //!
 //! 消费方：Web persist 门面串行适配（save_memo_delta /
 //! save_backup_full / save_all / save_manifest 普通/屏障
@@ -70,6 +78,19 @@ pub struct SubmitOutcome {
     /// 通笔全集；普通/保序提交恒空）。适配层逐笔唤醒
     /// 按 Superseded 收口。
     pub invalidated: Vec<SaveTicket>,
+}
+
+/// 取消裁决：Advanced 运行笔被取消、队首已推进为
+/// Running（适配层唤醒之，None = 队列排空回空闲）；
+/// RemovedQueued 排队笔被取消摘除、其余 FIFO 不动；
+/// Absent 票据不在机内（已被合并/屏障作废或已完成），
+/// 无-op 不误推队列——守卫 Drop 与作废收口竞速时靠
+/// 此收敛。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CancelOutcome {
+    Advanced(Option<SaveTicket>),
+    RemovedQueued,
+    Absent,
 }
 
 /// 保存世代状态机（纯逻辑，无 IO）。
@@ -203,6 +224,22 @@ impl SaveGenMachine {
         }
         self.running = self.queue.pop_front();
         self.running.clone()
+    }
+
+    /// 取消一笔（写面 future 被卸载取消，适配层守卫
+    /// Drop 调用）：运行笔取消等同 complete 推进队首
+    /// （解堵，取消笔不回滚）；排队笔取消摘除出队、
+    /// 永不进入 Running；不在机内返回 Absent 无-op。
+    pub fn cancel(&mut self, id: u64) -> CancelOutcome {
+        if self.running.as_ref().map(|t| t.id) == Some(id) {
+            self.running = self.queue.pop_front();
+            return CancelOutcome::Advanced(self.running.clone());
+        }
+        if let Some(pos) = self.queue.iter().position(|t| t.id == id) {
+            self.queue.remove(pos);
+            return CancelOutcome::RemovedQueued;
+        }
+        CancelOutcome::Absent
     }
 
     /// 票据是否仍可落地（适配层落地前自检）：必须是
@@ -386,6 +423,142 @@ mod tests {
         let n1 = m.submit("attach:f1");
         assert_eq!(n1.decision, SubmitDecision::Queued);
         assert_eq!(run_ids(&mut m, &first), vec![first.id, put.id, n1.ticket.id]);
+    }
+
+    #[test]
+    fn cancelled_write_future_without_cancel_advance_stalls_queue() {
+        // A3 复现（负对照前提）：写面 future 持票跨 await
+        // 落盘、正常路径才 complete 推进；组件卸载取消
+        // = drop future，complete 永不执行。运行位永久
+        // 占用，其后异键笔排队永不落地，同键新笔合并
+        // 作废排队旧笔按 Ok 收口——调用方误以为已存，
+        // 整会话静默不落盘。守卫修复路径见 cancel_* 测：
+        // 同场景 drop 时 cancel 推进则队列恢复。
+        use std::future::Future;
+        use std::pin::Pin;
+        use std::sync::Arc;
+        use std::task::{Context, Poll, Wake};
+        struct Noop;
+        impl Wake for Noop {
+            fn wake(self: Arc<Self>) {}
+        }
+        let mut m = SaveGenMachine::new();
+        let a = m.submit("a").ticket;
+        let a_id = a.id;
+        let b = m.submit("b").ticket;
+        // 写面 future：持票跨落盘 await，complete 在
+        // await 之后（旧适配层 seq_finish 形态）。
+        let mut write_face = Box::pin(async move {
+            let _ticket = a;
+            std::future::pending::<()>().await;
+        });
+        let waker = Arc::new(Noop).into();
+        let mut cx = Context::from_waker(&waker);
+        assert_eq!(Pin::as_mut(&mut write_face).poll(&mut cx), Poll::Pending);
+        // 卸载取消：future 被 drop，complete 永不执行。
+        drop(write_face);
+        // 后续保存全堵死：异键 c 排队不落地。
+        let c = m.submit("c");
+        assert_eq!(c.decision, SubmitDecision::Queued);
+        assert!(!m.is_runnable(&b));
+        assert!(!m.is_runnable(&c.ticket));
+        // 同键新笔合并作废排队旧笔（适配层按 Ok 收口
+        // 的假象），队列仍堵死不恢复。
+        let b2 = m.submit("b");
+        match &b2.decision {
+            SubmitDecision::Coalesced { replaced } => {
+                assert_eq!(replaced.id, b.id);
+            }
+            d => panic!("expected coalesced, got {d:?}"),
+        }
+        assert_eq!(m.running().map(|t| t.id), Some(a_id));
+        assert_eq!(m.queued_len(), 2);
+        assert!(!m.is_runnable(&b2.ticket));
+    }
+
+    #[test]
+    fn cancel_running_advances_next_and_session_recovers() {
+        // A3 修复行为：运行笔取消（守卫 Drop）推进队
+        // 首落地，其后新笔正常排队/直跑，整会话恢复
+        // ——与负对照堵死场景同构、只差 cancel 推进。
+        let mut m = SaveGenMachine::new();
+        let a = m.submit("a").ticket;
+        let b = m.submit("b").ticket;
+        assert_eq!(m.cancel(a.id), CancelOutcome::Advanced(Some(b.clone())));
+        assert!(m.is_runnable(&b));
+        let c = m.submit("c").ticket;
+        assert_eq!(run_ids(&mut m, &b), vec![b.id, c.id]);
+        assert!(m.running().is_none() && m.queued_len() == 0);
+        // 排空后取消运行笔回空闲，下一笔直跑不堵。
+        let d = m.submit("d").ticket;
+        assert_eq!(m.cancel(d.id), CancelOutcome::Advanced(None));
+        let e = m.submit("e");
+        assert_eq!(e.decision, SubmitDecision::Run);
+        assert!(m.is_runnable(&e.ticket));
+    }
+
+    #[test]
+    fn cancel_queued_removes_without_disturbing_fifo() {
+        // 排队笔取消摘除、永不落地，其余笔 FIFO 序
+        // 不动；同键新笔不再合并已摘除的取消笔。
+        let mut m = SaveGenMachine::new();
+        let a = m.submit("a").ticket;
+        let b = m.submit("b").ticket;
+        let c = m.submit("c").ticket;
+        assert_eq!(m.cancel(b.id), CancelOutcome::RemovedQueued);
+        assert_eq!(m.queued_len(), 1);
+        let b2 = m.submit("b");
+        assert_eq!(b2.decision, SubmitDecision::Queued);
+        assert_eq!(run_ids(&mut m, &a), vec![a.id, c.id, b2.ticket.id]);
+    }
+
+    #[test]
+    fn cancel_absent_is_noop_negative_control() {
+        // 负对照：已作废（合并/屏障）、已完成、未知 id
+        // 的 cancel 一律 Absent，运行位与队列纹丝不动
+        // ——守卫 Drop 迟到不得误推队列或误杀运行笔。
+        let mut m = SaveGenMachine::new();
+        let a = m.submit("a").ticket;
+        let b = m.submit("b").ticket;
+        let b2 = m.submit("b").ticket;
+        assert_eq!(m.cancel(b.id), CancelOutcome::Absent);
+        assert_eq!(m.cancel(9999), CancelOutcome::Absent);
+        assert_eq!(m.running().map(|t| t.id), Some(a.id));
+        assert_eq!(m.queued_len(), 1);
+        assert_eq!(m.complete(a.id).map(|t| t.id), Some(b2.id));
+        assert_eq!(m.cancel(a.id), CancelOutcome::Absent);
+        assert_eq!(m.running().map(|t| t.id), Some(b2.id));
+        // 屏障作废笔同理。
+        let stale = m.submit("stale").ticket;
+        let bar = m.submit_barrier("import").ticket;
+        assert_eq!(m.cancel(stale.id), CancelOutcome::Absent);
+        assert_eq!(run_ids(&mut m, &b2), vec![b2.id, bar.id]);
+    }
+
+    #[test]
+    fn cancel_queued_barrier_and_ordered_keep_semantics() {
+        // 排队屏障取消：epoch 已推进不回退、已作废旧
+        // 笔不复活，运行笔完成后后续笔正常落地。排队
+        // 保序笔取消同摘除（附件写面卸载取消不堵队）。
+        let mut m = SaveGenMachine::new();
+        let a = m.submit("a").ticket;
+        let stale = m.submit("stale").ticket;
+        let put = m.submit_ordered("attach:f1").ticket;
+        let bar = m.submit_barrier("import");
+        assert_eq!(
+            bar.invalidated.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![stale.id]
+        );
+        assert_eq!(m.cancel(bar.ticket.id), CancelOutcome::RemovedQueued);
+        assert_eq!(m.epoch(), 1);
+        let after = m.submit("after").ticket;
+        assert_eq!(after.epoch, 1);
+        assert_eq!(run_ids(&mut m, &a), vec![a.id, put.id, after.id]);
+        // 保序笔运行中取消同样推进。
+        let p1 = m.submit_ordered("attach:f2").ticket;
+        let p2 = m.submit_ordered("attach:f2").ticket;
+        assert_eq!(m.cancel(p1.id), CancelOutcome::Advanced(Some(p2.clone())));
+        assert!(m.is_runnable(&p2));
     }
 
     #[test]
