@@ -859,22 +859,6 @@ struct MdPreviewView: View {
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
 
-    /// 标题块的额外顶距（#46，J2-M07 补满；2026-12-10
-    /// 收紧）：标题 margin-top .65em 按各级字号
-    /// （26/21/18/17）折净距 16.9/13.7/11.7/11.1；预览
-    /// 统一 spacing 6（与游程段间 gap 同源，编辑↔渲染
-    /// 零跳变）之上按级补差 11/8/6/5（首块不补，与
-    /// RunStyle.topPad 同值）。
-    private func headingExtraTop(_ raw: Any, _ idx: Int)
-        -> CGFloat {
-        guard idx > 0, let d = raw as? [String: Any],
-              let hv = d["Heading"] as? [String: Any]
-        else { return 0 }
-        let level = hv["level"] as? Int ?? 2
-        return level <= 1 ? 11 : level == 2 ? 8
-            : level == 3 ? 6 : level == 4 ? 5 : 3
-    }
-
     /// 顶层子块帧账（预览坐标系）：点按分工的
     /// 几何单点——整盒高 boxH 与各子帧 maxY
     /// （内容底缘）。判据（任务28 改判，用户真机
@@ -915,6 +899,8 @@ struct MdPreviewView: View {
                             library: editor.library,
                             topLevel: true,
                             editor: editor,
+                            fitWidth: MdInk
+                                .topFitWidth(raw),
                             taskBase: raws.prefix(idx)
                                 .reduce(0) {
                                     $0 + MdBlockView
@@ -932,14 +918,15 @@ struct MdPreviewView: View {
                             != frame {
                             frameStore.frames[idx] =
                                 frame
-                            // 内容界喂拾起留白归一
-                            // （BlockState 量测面）。
-                            block.mdContentW =
-                                frameStore.frames.values
-                                    .map(\.maxX).max() ?? 0
-                            block.mdContentH =
-                                frameStore.frames.values
-                                    .map(\.maxY).max() ?? 0
+                            // 墨迹界喂拾起留白归一
+                            // （MdInk 单点入账）。
+                            MdInk.noteInk(
+                                block: block,
+                                raws: raws,
+                                frames: frameStore
+                                    .frames,
+                                kind: editor.mdKind(
+                                    for: block))
                         }
                     }
             }
@@ -961,6 +948,15 @@ struct MdPreviewView: View {
             }
         }
         .coordinateSpace(name: "mdPreview")
+        // 公式面帧到达重入墨迹账（面帧与子块帧
+        // 到达序不定，noteInk 缺席暂缓）。
+        .onChange(of: block.mdMathFaceFrames) {
+            _ in
+            MdInk.noteInk(
+                block: block, raws: raws,
+                frames: frameStore.frames,
+                kind: editor.mdKind(for: block))
+        }
         // P-06：预览内容保留子元素朗读、补「编辑」
         // 自定义动作（点按进编辑的无障碍等价路）。
         .accessibilityElement(children: .contain)

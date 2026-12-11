@@ -208,17 +208,9 @@ final class RunCoordinator: NSObject,
         else { return }
         let rect = tv.convert(
             tv.caretRect(for: end), to: nil)
-        // 同值不发布（fix_ios_panel129_freeze）：
-        // caretWinBottom 为 @Published，updateUIView
-        // 内无条件写同值会自激 body 环（发布→重渲
-        // →再投递→再发布，pending 的 async 清除
-        // 被更新环饿死，整页卡死实证：面板点项/
-        // 选中条/空笔记同机制）。量测通道只在真
-        // 变化时发布。
-        if rect.maxY > 0,
-           abs(rect.maxY - ed.caretWinBottom) > 0.5 {
-            ed.caretWinBottom = rect.maxY
-        }
+        // 单点喂入（同值不发布防 body 环，见
+        // EditorModel.noteCaretRect 注）。
+        ed.noteCaretRect(rect)
     }
 
     // ── 会话面 ─────────────────────────────────
@@ -773,6 +765,13 @@ final class RunCoordinator: NSObject,
                 ed.liveSelHasRange = hasRange
             }
         }
+        // 纯选区移动刷光标行底（体检线3 A3①）：
+        // 点按/方向键下移到键盘下行、caretScroll-
+        // Sig 随行底变化触发滚动跟随；旧形态仅
+        // 斜杠在位时经 refreshSlash 更新、无面板
+        // 时行底陈旧不滚。组字/在途支已在上方同
+        // 点刷新后早退，本处恒非组字。
+        noteCaretWinBottom(tv)
         // 面板在位即刷（块面同口径）：属光标段重
         // 判 token、属他段焦点转移整关（旧门限本
         // 段使点他段永不达关闭判定）。

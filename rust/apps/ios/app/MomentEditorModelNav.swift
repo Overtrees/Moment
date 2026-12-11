@@ -328,15 +328,11 @@ extension EditorModel {
                 arrowGoalX = caretWin.minX
             }
             let goalX = arrowGoalX ?? caretWin.minX
-            // 当前视觉行（caretRect.minY 落行区间）。
-            var li = lines.count - 1
-            for (i, l) in lines.enumerated()
-            where caretWin.minY >= l.rect.minY - 1
-                && caretWin.minY < l.rect.maxY + 1 {
-                li = i
-                break
-            }
-            if lines.isEmpty { li = 0 }
+            // 当前视觉行（caretLineIndex 单点认
+            // midY，空段展开光标不误认上一行）。
+            let li = caretLineIndex(
+                lines: lines, caretWin: caretWin,
+                dir: dir)
             let inBlock = up ? li > 0 : li < lines.count - 1
             if inBlock {
                 // 块内：未跳跃过放行原生默认移动。
@@ -449,6 +445,40 @@ extension EditorModel {
     struct LineBox {
         var range: NSRange
         var rect: CGRect
+    }
+
+    /// 光标所在视觉行序单点（游程边缘/块面跨
+    /// 块方向键共用，体检线3 A2）：认光标矩形
+    /// 中心 midY 落行区间，不认 minY——空段光
+    /// 标被展开至 36pt 并居中于钳制 10pt 行
+    /// （TextView caretRect），minY 上移约 13pt
+    /// 落入上一行行盒：空段为游程末段时 ↓ 误判
+    /// 倒数第二行、非边缘放行原生永不跨块；空
+    /// 段为首段时 ↑ 无行命中退化末行同样不跨。
+    /// midY 恒落光标所在行（展开居中、非空段
+    /// 原生光标与行盒同心）。无命中退化：midY
+    /// 在首行之上取 0、末行之下取末行（不旧退
+    /// 化恒末行）。决策记行：li/n/midY 一行可
+    /// 判边缘判定断在哪段。
+    func caretLineIndex(lines: [LineBox],
+                        caretWin: CGRect,
+                        dir: String) -> Int {
+        guard !lines.isEmpty else { return 0 }
+        let midY = caretWin.midY
+        var li = midY < lines[0].rect.minY
+            ? 0 : lines.count - 1
+        for (i, l) in lines.enumerated()
+        where midY >= l.rect.minY - 1
+            && midY < l.rect.maxY + 1 {
+            li = i
+            break
+        }
+        DiagLog.shared.log(.trace,
+            "EDIT caret line dir=\(dir) "
+            + "li=\(li) n=\(lines.count) "
+            + "midY=\(Int(midY)) "
+            + "caretH=\(Int(caretWin.height))")
+        return li
     }
 
     func lineBoxes(_ tv: EditorTextView)

@@ -122,15 +122,48 @@ jobs:
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip; do
+          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip audit-mid4; do
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             # scroll 双景含开篇+程序化滚动+落定，等待加长防截到首页
-            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; *) sleep 8 ;; esac
+            # audit-mid4 含四项量测时序（墨迹/方向键/选区滚动/键盘帧）约 9s
+            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; audit-mid4) sleep 18 ;; *) sleep 8 ;; esac
             bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
+          # audit-mid4 量测文件取回（体检线3 四项判读面）
+          APPDATA=$(bounded 60 xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
+          echo "appdata=$APPDATA"
+          cp "$APPDATA/Documents/audit-mid4.txt" sim-iphone-audit-mid4.txt 2>/dev/null || echo "MISSING audit-mid4.txt"
+          cat sim-iphone-audit-mid4.txt 2>/dev/null || true
           xcrun simctl shutdown "$UDID" || true
+          # iPad 宽屏双栏同景（audit-mid4：双栏滚动跟随+大屏胶囊余量）
+          IPAD_UDID=$(python3 - <<'PYEOF2'
+          import json, subprocess
+          data = json.loads(subprocess.check_output(
+              ['xcrun','simctl','list','devices','available','-j']))
+          for runtime, devs in data['devices'].items():
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
+              for d in devs:
+                  if d.get('isAvailable') and d['name'] == 'iPad Pro 13-inch (M5)':
+                      print(d['udid']); raise SystemExit
+          PYEOF2
+          )
+          echo "ipad udid=$IPAD_UDID"
+          if [ -n "$IPAD_UDID" ]; then
+            bounded 60 xcrun simctl boot "$IPAD_UDID" || true
+            bounded 300 xcrun simctl bootstatus "$IPAD_UDID" -b
+            bounded 300 xcrun simctl install "$IPAD_UDID" build-sim/Moment.app
+            xcrun simctl privacy "$IPAD_UDID" grant location com.canopies.moment || true
+            xcrun simctl privacy "$IPAD_UDID" grant notifications com.canopies.moment || true
+            bounded 60 xcrun simctl launch "$IPAD_UDID" com.canopies.moment -momentScene audit-mid4
+            sleep 18
+            bounded 180 xcrun simctl io "$IPAD_UDID" screenshot "sim-ipad-audit-mid4.png" || true
+            IPADDATA=$(bounded 60 xcrun simctl get_app_container "$IPAD_UDID" com.canopies.moment data || true)
+            cp "$IPADDATA/Documents/audit-mid4.txt" sim-ipad-audit-mid4.txt 2>/dev/null || echo "MISSING ipad audit-mid4.txt"
+            cat sim-ipad-audit-mid4.txt 2>/dev/null || true
+            xcrun simctl shutdown "$IPAD_UDID" || true
+          fi
           ls -lh sim-*.png
           else
           # 形态矩阵（workflow_dispatch targets 指定时）
@@ -183,6 +216,7 @@ jobs:
           path: |
             build-sim/Moment.app
             sim-*.png
+            sim-*-audit-mid4.txt
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
@@ -192,6 +226,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+
+      - name: 量测回仓 sim-shots-mid4（audit-mid4 判读，harness）
+        if: always() && inputs.targets == ''
+        run: |
+          mkdir -p /tmp/mid4 && cp sim-*-audit-mid4.txt sim-*-audit-mid4.png sim-versions.txt sim-shot.log /tmp/mid4/ 2>/dev/null || true
+          cd /tmp/mid4 && git init -q && git checkout -q -b sim-shots-mid4
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "audit-mid4 shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-mid4
 
       - name: 截图回仓 sim-shots-searchform（量测取图，harness）
         if: always() && inputs.targets != ''

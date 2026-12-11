@@ -66,6 +66,8 @@ extension ListView {
                         long: scene == "scroll-long")
                 case "statusbar-flip":
                     openStatusBarFlipScene()
+                case "audit-mid4":
+                    openAuditMid4Scene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -626,6 +628,266 @@ extension ListView {
             item in openLinkedMemo(item)
         }
     }
+
+    /// 体检线3 四项量测场景（audit-mid4，Actions
+    /// 严格 27.2 精简景）：①键盘帧 ChangeFrame
+    /// 跟随+hide 甄别（合成通知，Diag 决策行判
+    /// 读）②空段首/末方向键行判定（caretLine-
+    /// Index 对旧 minY 法负对照）③纯选区移动滚
+    /// 动跟随（单列/双栏同景，iPad 宽屏走双
+    /// 栏）+胶囊高令牌 ④拾起墨迹账（heading/
+    /// rich/list/math/divider 收宽、todo 例外满
+    /// 宽负对照、quote 收宽对照）。量测写
+    /// Documents/audit-mid4.txt，workflow 取回；
+    /// 合成通知/选区不冒充真机键盘与触摸。
+    private func openAuditMid4Scene() {
+        DiagLog.shared.setTraceEnabled(true)
+        var lines: [String] = []
+        func log(_ s: String) {
+            lines.append(s)
+            DiagLog.shared.log(.info, "MID4 " + s)
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n")
+                .write(
+                    to: dir.appendingPathComponent(
+                        "audit-mid4.txt"),
+                    atomically: true,
+                    encoding: .utf8)
+        }
+        func para(_ id: String, _ text: String)
+            -> BlockState {
+            BlockState(node: [
+                "id": id, "type": "paragraph",
+                "children": [["text": text]],
+            ])
+        }
+        var blocks: [BlockState] = [
+            para("m4-empty-first", ""),
+            para("m4-after-empty", "首空下行对照"),
+            para("m4-heading", "# 短题"),
+            para("m4-rich",
+                 "这是 **粗体** 与 *斜体* 短行"),
+            para("m4-list", "- 甲项\n- 乙项长一点"),
+            para("m4-math", "$$\nx^2+1\n$$"),
+            para("m4-divider", "---"),
+            para("m4-todo",
+                 "- [ ] 待办项\n- [ ] 第二项"),
+            para("m4-quote", "> 引文短"),
+        ]
+        for i in 0..<36 {
+            blocks.append(para(
+                "m4-long-\(i)",
+                "滚动跟随对照第 \(i + 1) 段："
+                    + "纯选区移动下移到键盘下行"
+                    + "应触发跟随滚动。"))
+        }
+        blocks.append(para("m4-tail", "末行对照甲"))
+        blocks.append(para("m4-empty-last", ""))
+        let item = MemoItem(
+            id: "sim-audit-mid4", title: "audit-mid4",
+            pinned: false, createdAt: Clock.isoNow(),
+            updatedAt: Clock.isoNow(), blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        func fmt(_ v: CGFloat) -> String {
+            String(format: "%.1f", Double(v))
+        }
+        func scrollOffset() -> CGFloat {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView),
+                   sv.contentSize.height
+                       > sv.bounds.height + 50 {
+                    return sv
+                }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
+            }
+            for w in UIApplication.shared.windows {
+                if let sv = find(w) {
+                    return sv.contentOffset.y
+                }
+            }
+            return -1
+        }
+        func diagHas(_ s: String) -> Bool {
+            DiagLog.shared.today.contains {
+                $0.text.contains(s)
+            }
+        }
+        // ④ 墨迹账（落定后量测）。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            let duo = DuoChrome.shared
+            log("win=\(fmt(duo.winSize.width))x"
+                + "\(fmt(duo.winSize.height)) "
+                + "scale=\(duo.chromeScale) "
+                + "capsuleH=\(fmt(duo.mdBarCapsuleH))")
+            for id in ["m4-heading", "m4-rich",
+                       "m4-list", "m4-math",
+                       "m4-divider", "m4-todo",
+                       "m4-quote"] {
+                guard let b = blocks.first(
+                    where: { $0.id == id })
+                else { continue }
+                let rowW = b.rowW > 0 ? b.rowW
+                    : duo.winSize.width - 32
+                let ratio = rowW > 0
+                    ? b.mdContentW / rowW : 0
+                log("ink \(id) kind="
+                    + "\(ed.mdKind(for: b)) "
+                    + "branch=\(ed.mdBranch(for: b)) "
+                    + "x=\(fmt(b.mdContentMinX)) "
+                    + "y=\(fmt(b.mdContentMinY)) "
+                    + "w=\(fmt(b.mdContentW)) "
+                    + "h=\(fmt(b.mdContentH)) "
+                    + "rowW=\(fmt(rowW)) "
+                    + "ratio=\(fmt(ratio))")
+            }
+            // ② 空段首：caret 落游程首空段。
+            if let tv = ed.tvForBlock(
+                "m4-empty-first") {
+                _ = tv.becomeFirstResponder()
+                tv.selectedRange = NSRange(
+                    location: 0, length: 0)
+                let lines = ed.lineBoxes(tv)
+                if let pos = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: 0) {
+                    let cw = tv.convert(
+                        tv.caretRect(for: pos),
+                        to: nil)
+                    let li = ed.caretLineIndex(
+                        lines: lines, caretWin: cw,
+                        dir: "↑")
+                    var oldLi = lines.count - 1
+                    for (i, l) in lines.enumerated()
+                    where cw.minY >= l.rect.minY - 1
+                        && cw.minY < l.rect.maxY + 1 {
+                        oldLi = i
+                        break
+                    }
+                    log("arrow empty-first li=\(li) "
+                        + "n=\(lines.count) "
+                        + "oldLi=\(oldLi) "
+                        + "caretH=\(fmt(cw.height)) "
+                        + "pass=\(li == 0 ? 1 : 0) "
+                        + "neg=\(oldLi != 0 ? 1 : 0)")
+                }
+            }
+        }
+        // ③ 纯选区移动跟随：合成键盘帧置可见，
+        // 选区直移游程末（空段末）触发跟随。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5) {
+            let winH = UIApplication.shared.windows
+                .first(where: { $0.isKeyWindow })?
+                .bounds.height ?? 874
+            func postKb(_ name: Notification.Name,
+                        h: CGFloat, top: CGFloat) {
+                NotificationCenter.default.post(
+                    name: name, object: nil,
+                    userInfo: [
+                        UIResponder
+                            .keyboardFrameEndUserInfoKey:
+                            CGRect(x: 0, y: top,
+                                   width: 402,
+                                   height: h),
+                        UIResponder
+                            .keyboardAnimationDurationUserInfoKey:
+                            NSNumber(value: 0.25),
+                    ])
+            }
+            postKb(UIResponder
+                .keyboardWillShowNotification,
+                   h: 336, top: winH - 336)
+            let off0 = scrollOffset()
+            let bottom0 = ed.caretWinBottom
+            if let tv = ed.tvForBlock("m4-tail") {
+                _ = tv.becomeFirstResponder()
+                let len = (tv.text as NSString).length
+                tv.selectedRange = NSRange(
+                    location: len, length: 0)
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                let off1 = scrollOffset()
+                // ② 空段末行判定（选区已落游程末
+                // 空段）。
+                if let tv = ed.tvForBlock(
+                    "m4-empty-last") {
+                    let len = (tv.text as NSString)
+                        .length
+                    let lines = ed.lineBoxes(tv)
+                    if let pos = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: len) {
+                        let cw = tv.convert(
+                            tv.caretRect(for: pos),
+                            to: nil)
+                        let li = ed.caretLineIndex(
+                            lines: lines,
+                            caretWin: cw, dir: "↓")
+                        var oldLi = lines.count - 1
+                        for (i, l) in lines
+                            .enumerated()
+                        where cw.minY
+                            >= l.rect.minY - 1
+                            && cw.minY
+                            < l.rect.maxY + 1 {
+                            oldLi = i
+                            break
+                        }
+                        log("arrow empty-last "
+                            + "li=\(li) "
+                            + "n=\(lines.count) "
+                            + "oldLi=\(oldLi) "
+                            + "caretH="
+                            + "\(fmt(cw.height)) "
+                            + "pass="
+                            + "\(li == lines.count - 1 ? 1 : 0) "
+                            + "neg="
+                            + "\(oldLi != li ? 1 : 0)")
+                    }
+                }
+                log("scroll off0=\(fmt(off0)) "
+                    + "off1=\(fmt(off1)) "
+                    + "bottom0=\(fmt(bottom0)) "
+                    + "bottom1="
+                    + "\(fmt(ed.caretWinBottom)) "
+                    + "diagScroll="
+                    + "\(diagHas("EDIT caret scroll") ? 1 : 0) "
+                    + "pass="
+                    + "\(off1 > off0 + 50 ? 1 : 0)")
+                // ① 帧变化跟随 + hide 甄别。
+                postKb(UIResponder
+                    .keyboardWillChangeFrameNotification,
+                       h: 240, top: winH - 240)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.6) {
+                    log("kb change240 diag="
+                        + "\(diagHas("EDIT kb frame src=change visible=1 h=240") ? 1 : 0)")
+                    postKb(UIResponder
+                        .keyboardWillChangeFrameNotification,
+                           h: 240, top: winH)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.6) {
+                        log("kb hideform diag="
+                            + "\(diagHas("EDIT kb frame src=change visible=0 h=0") ? 1 : 0)")
+                        log("DONE")
+                    }
+                }
+            }
+        }
+    }
+
 
 }
 #endif

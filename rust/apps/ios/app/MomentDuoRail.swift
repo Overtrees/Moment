@@ -72,6 +72,18 @@ final class DuoChrome: ObservableObject {
         return 1.0
     }
 
+    /// 贴键盘 MD 胶囊高单源（体检线3 A3③）：
+    /// 呈现面（Menus 样式钮高）与滚动跟随余量
+    /// （ViewContent targetBottom）同消费本值，
+    /// 禁再写死 32——大屏 1.18/1.3 档胶囊高
+    /// 37.8/41.6，写死余量令光标行底被胶囊
+    /// 压 5.8/9.6pt。选中工具栏高（13 档字 +
+    /// 上下 6 内距，随同一令牌缩放）不超本值，
+    /// 余量按本值预留双态恒不压行。
+    var mdBarCapsuleH: CGFloat {
+        32 * chromeScale
+    }
+
     /// 标题截断位数随档放大：10 / 14 / 18。
     var titleLimit: Int {
         if winSize.width >= 1000 { return 18 }

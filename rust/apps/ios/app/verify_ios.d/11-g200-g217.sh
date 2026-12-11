@@ -6669,8 +6669,8 @@ need("RD253-38 rhythm-scroll-anchor",
      # 迁 RunSpan（fix_plain_text_enter_sync）。
      and "applySegmentStyle" in runspan253
      and "applySegmentStyle" in runview253
-     and '.id("caret-scroll-bottom")' in content253
-     and "caretMarkerWinY" in content253
+     and 'caret-scroll-bottom-' in content253
+     and "caretMarkerWinYByKey" in content253
      and "kbTopWinY" in content253
      and "noteCaretWinBottom" in runlayout253
      and "EDIT caret scroll" in content253
@@ -6685,7 +6685,8 @@ menus253 = rd("MomentEditorMenus.swift")
 slashdetect253 = rd("MomentEditorModelSlashDetect.swift")
 diagview253 = rd("MomentDiagView.swift")
 need("RD253-39 panel129-freeze",
-     "abs(rect.maxY - ed.caretWinBottom) > 0.5" in runcoord253
+     "abs(rect.maxY - caretWinBottom) > 0.5"
+         in rd("MomentEditorModel.swift")
      and "ed.liveSelHasRange != hasRange" in runcoord253
      and "ed.liveSelHasRange != hasRange" in textcoord253
      and "abs(b.height - box.height) > 0.5" in runlayout253
@@ -6949,7 +6950,9 @@ need("RD253-54 ffi-checksum-parity",
 # 图证：待办预览贴底/顶大/右空，扩围 / 全项）：
 # DragLift 留白令牌单点（padH12/padV10/radius14）、
 # 游程快照墨迹界扫描、BlockRow 按型墨迹表 + MD
-# 内容界喂点、LiftFrame 四边内距；Web drag.js 同
+# 内容界喂点（2026-12-11 体检线3 墨迹账迁
+# MdInk 单点，锁随迁）、LiftFrame 四边
+# 内距；Web drag.js 同
 # 值同式。负对照：令牌/墨迹扫描/双端消费任一缺
 # 失即红；有面块恒等距（insets nil 路）在场。
 need("RD253-55 pickup-preview-padding",
@@ -6959,7 +6962,7 @@ need("RD253-55 pickup-preview-padding",
      and "inkScan" in runlayout253
      and "snapInsets" in runrow253
      and "liftFrameInsets" in blockdrag253
-     and "mdContentW" in rd("MomentMdBlockViews.swift")
+     and "mdContentW" in rd("MomentMdWidthCappedLayout.swift")
      and "var insets: EdgeInsets?" in rd("MomentTokens.swift")
      and "PREVIEW_PAD_H = 12" in rd(
          "../../web/src/editor/js/drag.js")
@@ -7750,4 +7753,95 @@ if [ "$TZ41OUT" = "TZ41 OK" ]; then
   ok "TZ41-1..6 列表/详情时间时区一致（ago单点+缓存键时区+详情活值）"
 else
   bad "TZ41 列表/详情时间时区机制漂移：$TZ41OUT"
+fi
+
+# MID4 编辑页体检线3 四项（2026-12-11，报告
+# editor_full_audit_20261211 分面1 A1/A2/A3 +
+# 分面2 A6）：①键盘帧 ChangeFrame 跟随+hide
+# 甄别+动画同步 ②空段方向键行判定认 midY
+# 单点 ③纯选区移动刷行底+双栏跟随单点+胶囊
+# 高令牌余量 ④拾起墨迹账收宽（heading/rich/
+# list/math/divider，todo 例外、卡冻结）。行为
+# 面由 Actions 严格 27.2 audit-mid4 景量测
+# （含旧 minY 法/todo 满宽负对照），本锁守机制
+# 单点与零残留：任一面回退旧形态即红。
+MID4OUT=$(python3 - <<'PYEOF'
+import pathlib
+def rd(n):
+    return pathlib.Path(n).read_text(encoding="utf-8")
+eview = rd("MomentEditorView.swift")
+menus = rd("MomentEditorMenus.swift")
+duo = rd("MomentDuoRail.swift")
+nav = rd("MomentEditorModelNav.swift")
+runkeys = rd("MomentEditorRunKeys.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+textcoord = rd("MomentEditorTextCoordinator.swift")
+content = rd("MomentEditorViewContent.swift")
+model = rd("MomentEditorModel.swift")
+ink = rd("MomentMdWidthCappedLayout.swift")
+mathv = rd("MomentMathViews.swift")
+drag = rd("MomentEditorBlockRowDrag.swift")
+sim = rd("MomentSimScenes.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MID4-1 kb-changeframe",
+     "keyboardWillChangeFrameNotification" in eview
+     and "noteKbFrame" in eview
+     and "EDIT kb frame src=" in eview
+     and "frame?.minY ?? 0) < winH - 1" in eview)
+need("MID4-2 kb-anim-sync",
+     "kbAnimDuration" in eview
+     and "keyboardAnimationDurationUserInfoKey"
+         in eview
+     and "value: ui.kbHeight" in menus)
+need("MID4-3 caret-line-midy",
+     "func caretLineIndex" in nav
+     and "caretWin.midY" in nav
+     and "caretLineIndex(" in runkeys
+     and "caretWin.minY" not in nav
+     and "caretWin.minY" not in runkeys)
+need("MID4-4 sel-note-caret",
+     "func noteCaretRect" in model
+     and runcoord.count("noteCaretWinBottom(tv)")
+         >= 2
+     and "ed.noteCaretRect" in textcoord)
+need("MID4-5 wide-follow-single",
+     content.count("followCaret(proxy") == 4
+     and 'surface: "col0"' in content
+     and 'surface: "col1"' in content
+     and 'surface: "flow"' in content
+     and 'surface: "single"' in content
+     and "kbTop - 41" not in content)
+need("MID4-6 capsule-h-token",
+     "var mdBarCapsuleH" in duo
+     and "32 * chromeScale" in duo
+     and "duoChrome.mdBarCapsuleH" in menus
+     and "duoChrome.mdBarCapsuleH" in content)
+need("MID4-7 ink-fitwidth",
+     "static func topFitWidth" in ink
+     and '"Heading", "Para"' in ink
+     and '"checked"' in ink
+     and ".topFitWidth(raw)"
+         in rd("MomentMdBlockViews.swift"))
+need("MID4-8 ink-math-divider",
+     "mdMathFaceFrames" in mathv
+     and 'name == "Divider"' in ink
+     and "height: 1" in ink
+     and "block.mdContentMinX" in drag)
+need("MID4-9 sim-scene",
+     "audit-mid4" in sim
+     and "empty-first" in sim
+     and "empty-last" in sim)
+if problems:
+    print("MID4 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("MID4 OK")
+PYEOF
+)
+if [ "$MID4OUT" = "MID4 OK" ]; then
+  ok "MID4-1..9 体检线3四项机制单点（键盘帧/空段行判定/滚动跟随/墨迹账）"
+else
+  bad "MID4 体检线3机制漂移：$MID4OUT"
 fi

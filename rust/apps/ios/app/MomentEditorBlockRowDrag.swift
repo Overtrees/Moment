@@ -162,7 +162,8 @@ extension BlockRow {
            block.mdContentW > 0 {
             return DragLift.frameInsets(
                 ink: CGRect(
-                    x: 0, y: 0,
+                    x: block.mdContentMinX,
+                    y: block.mdContentMinY,
                     width: block.mdContentW,
                     height: block.mdContentH > 0
                         ? block.mdContentH

@@ -99,3 +99,124 @@ struct MdImageView: View {
     }
 }
 
+// ── MD 预览墨迹账单点（体检线3 A6）────────
+// 拾起框留白归一认墨迹界不认子块帧——无面型
+// （heading/rich/list）顶层 fitWidth 随文本收
+// 宽，math 认居中面帧，divider 认线本体；有面
+// 型（quote/callout/code/table）面帧即墨迹界
+// 不变。待办列表为例外口径恒满宽（文起点 62
+// 账），不收。卡块冻结面零触碰（只入 MD 预览
+// 段）。与 WidthCappedLayout 同属 MD 预览收宽
+// 面，同文件承载（新文件登记成本，B16-1b）。
+enum MdInk {
+    /// 顶层子块是否 fit-content 收宽：heading/
+    /// Para（rich）恒收；List 无任务项才收（任
+    /// 一项带 checked = 待办列表，例外满宽）；
+    /// 余型自有面/居中/满宽线几何，不经此路。
+    static func topFitWidth(_ raw: Any) -> Bool {
+        guard let d = raw as? [String: Any],
+              let k = d.keys.first,
+              let v = d[k] else { return false }
+        switch k {
+        case "Heading", "Para":
+            return true
+        case "List":
+            let lv = v as? [String: Any] ?? [:]
+            let items = lv["items"] as? [Any] ?? []
+            return !items.contains {
+                ($0 as? [String: Any])?["checked"]
+                    != nil
+            }
+        default:
+            return false
+        }
+    }
+
+    /// 单子块墨迹帧：Math 以面帧替满宽居中帧
+    /// （面帧未到回 nil，入账暂缓不拿满宽充
+    /// 数）；Divider 认线本体（帧含上下 6 内
+    /// 距，线高 1 居中）；余型帧即墨迹界
+    /// （fitWidth/面型已收宽）。
+    static func inkFrame(
+        _ raw: Any, frame: CGRect,
+        mathFaces: [String: CGRect]) -> CGRect? {
+        if let name = raw as? String,
+           name == "Divider" {
+            return CGRect(
+                x: frame.minX,
+                y: frame.minY + 6,
+                width: frame.width, height: 1)
+        }
+        if let d = raw as? [String: Any],
+           let lv = d["Math"] as? [String: Any] {
+            let tex = lv["tex"] as? String ?? ""
+            return mathFaces["\(tex)|-1"]
+        }
+        return frame
+    }
+
+    /// 墨迹并集入账（MdPreviewView 单点调用）：
+    /// 任一子块墨迹未到（math 面帧缺席）整账
+    /// 暂缓、保留旧账，面帧到达经 onChange
+    /// 重入。账变记决策行（kind/界/行宽一行
+    /// 可判框罩面断在哪段）。
+    static func noteInk(
+        block: BlockState, raws: [Any],
+        frames: [Int: CGRect], kind: String) {
+        var union: CGRect? = nil
+        for (idx, raw) in raws.enumerated() {
+            guard let frame = frames[idx],
+                  let ink = inkFrame(
+                    raw, frame: frame,
+                    mathFaces: block.mdMathFaceFrames)
+            else { return }
+            union = union.map { $0.union(ink) }
+                ?? ink
+        }
+        guard let union, union.width > 0 else {
+            return
+        }
+        let changed =
+            abs(union.minX - block.mdContentMinX)
+                > 0.5
+            || abs(union.minY
+                   - block.mdContentMinY) > 0.5
+            || abs(union.width
+                   - block.mdContentW) > 0.5
+            || abs(union.height
+                   - block.mdContentH) > 0.5
+        guard changed else { return }
+        block.mdContentMinX = union.minX
+        block.mdContentMinY = union.minY
+        block.mdContentW = union.width
+        block.mdContentH = union.height
+        DiagLog.shared.log(.trace,
+            "EDIT md ink \(block.id) "
+            + "kind=\(kind) "
+            + "x=\(Int(union.minX)) "
+            + "y=\(Int(union.minY)) "
+            + "w=\(Int(union.width)) "
+            + "h=\(Int(union.height)) "
+            + "rowW=\(Int(block.rowW))")
+    }
+}
+
+extension MdPreviewView {
+    /// 标题块的额外顶距（#46，J2-M07 补满；
+    /// 2026-12-10 收紧）：标题 margin-top .65em
+    /// 按各级字号（26/21/18/17）折净距 16.9/
+    /// 13.7/11.7/11.1；预览统一 spacing 6（与
+    /// 游程段间 gap 同源，编辑↔渲染零跳变）之
+    /// 上按级补差 11/8/6/5（首块不补，与
+    /// RunStyle.topPad 同值）。自 MdBlockViews
+    /// 迁入（体量锁 [216]，纯搬移）。
+    func headingExtraTop(_ raw: Any, _ idx: Int)
+        -> CGFloat {
+        guard idx > 0, let d = raw as? [String: Any],
+              let hv = d["Heading"] as? [String: Any]
+        else { return 0 }
+        let level = hv["level"] as? Int ?? 2
+        return level <= 1 ? 11 : level == 2 ? 8
+            : level == 3 ? 6 : level == 4 ? 5 : 3
+    }
+}

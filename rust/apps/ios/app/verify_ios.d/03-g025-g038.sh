@@ -737,8 +737,11 @@ fi
 # F29-2 触发源 = 键盘通知事实源（0.9.56 真机回归根治，定案 fix_donecapsule_retract.md）：
 # 声明恰一处、写点收敛 setKbVisible 一处、通知两名各一处、旧 safeBottom 边沿喂入零残留、展开sb > 0
 # 在落下边沿永不回假，拓扑再单源也闩锁。本条改锁「源的种类」：键盘可见性只许平台通知
+# F29-2 改判（2026-12-11 体检线3 A1）：通知面补
+# WillChangeFrame（可见期帧高变化跟随），三通知
+# 各一处同点喂入；hide 甄别与帧决策行归 MID4 锁。
 if census @+ =0F 'ui.kbVisible = kbVis' @f "$SRC" @f "$EVIEWALL" @. \
-   && census @f "$EVIEWALL" '@Published var kbVisible' =1F 'keyboardWillShowNotification' =1F  'keyboardWillHideNotification' =1F 'kbVisible = visible' =1F @e EXP29 "$EXP29" 'ui.kbVisible' PF; then
+   && census @f "$EVIEWALL" '@Published var kbVisible' =1F 'keyboardWillShowNotification' =1F 'keyboardWillChangeFrameNotification' =1F 'keyboardWillHideNotification' =1F 'kbVisible = visible' =1F @e EXP29 "$EXP29" 'ui.kbVisible' PF; then
   ok "F29-2 键盘触发事实源（通知单点喂入、旧几何派生零残留）"
 else
   bad "F29-2 键盘触发源不符（须通知单点、禁几何派生）"
@@ -776,8 +779,9 @@ else
   bad "F29-6 完成动作链不符"
 fi
 # F29-7 事实链可判读 + 喂入生命周期 + 派生全输入基数：kbVisible 翻转 Diag 行恰一处（src=notify
-# 带键盘高，桥侧可逐段判读）；通知观察token 四点（声明/两注册/ deinit 遍历注销）在
-if census @f "$EVIEWALL" 'EDIT kb visible=' =1F 'kbTokens' =4F 'removeObserver' =1F @e EXP29 "$EXP29" '&&' \
+# 带键盘高，桥侧可逐段判读）；通知观察token 三点（声明/三通知循环注册/deinit
+# 遍历注销，2026-12-11 体检线3 A1 循环注册改判，旧四点=两注册展开形态退役）在
+if census @f "$EVIEWALL" 'EDIT kb visible=' =1F 'kbTokens' =3F 'removeObserver' =1F @e EXP29 "$EXP29" '&&' \
    =4F; then
   ok "F29-7 kb 翻转行/观察注销/派生基数在位"
 else

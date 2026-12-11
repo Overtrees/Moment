@@ -52,15 +52,7 @@ extension EditorView {
                 // 区内部、最新行被顶至距胶囊约
                 // 279pt 空白，模拟器量测）。标记窗
                 // 位回写供位移锚换算。
-                Color.clear
-                    .frame(height: 1)
-                    .id("caret-scroll-bottom")
-                    .onGeometryChange(
-                        for: CGFloat.self) { geo in
-                        geo.frame(in: .global).minY
-                    } action: { y in
-                        ui.caretMarkerWinY = y
-                    }
+                caretScrollMarker("single")
                 focusHotZone(slice: editor.blocks)
                 backlinksSection
                     .padding(.top, 6)
@@ -95,59 +87,12 @@ extension EditorView {
         .onGeometryChange(for: CGRect.self) { geo in
             geo.frame(in: .global)
         } action: { frame in
-            ui.scrollWinMinY = frame.minY
-            ui.scrollWinH = frame.height
+            ui.scrollWinByKey["single"] = frame
         }
         .scrollDismissesKeyboard(.interactively)
-        // 滚动跟随光标（模拟器对比实证缺失：连续
-        // 回车新行沉到胶囊/键盘后、视图不滚）：
-        // 焦点块/编辑块/总字数变化即最小滚动使
-        // 光标所在行可见（anchor nil = 仅不可见
-        // 时滚，kbPad 底距保证可见区在键盘上）。
         .onChange(of: caretScrollSig) { _ in
-            guard ui.kbVisible,
-                  let key = caretRowKey,
-                  let bid = editor.editingBlockId
-                    ?? editor.focusBlockId,
-                  let blk = editor.blocks.first(where: {
-                      $0.id == bid
-                  }) else { return }
-            // 视口对键盘免疫、满高：anchor nil 按满
-            // 高判可见会误判被键盘遮挡行为可见
-            // （模拟器复验仍不滚）。仅当光标行底越
-            // 过胶囊顶上方余量（键盘顶 − 胶囊高
-            // 32 − 间距 1 − 余量 8）才滚；滚动量
-            // = 行底超出量，锚位以 1pt 底标记现窗
-            // 位减超出量换算——行底恰停胶囊上方
-            // 8pt（备忘录式贴近），不整页跳锚。旧
-            // 形态锚弹性热区分数点，最新行固定高
-            // 悬、距胶囊约 279pt 空白。
-            let kbTop = ui.kbTopWinY
-            let targetBottom = kbTop - 41
-            guard kbTop > 0,
-                  editor.caretWinBottom > targetBottom,
-                  ui.scrollWinH > 0,
-                  ui.caretMarkerWinY > 0
-            else { return }
-            let delta = editor.caretWinBottom
-                - targetBottom
-            let anchorY = min(0.95, max(0.05,
-                (ui.caretMarkerWinY - delta
-                    - ui.scrollWinMinY)
-                    / ui.scrollWinH))
-            DiagLog.shared.log(.trace,
-                "EDIT caret scroll key=\(key) "
-                + "rowBottom=\(Int(editor.caretWinBottom)) "
-                + "kbTop=\(Int(kbTop)) "
-                + "delta=\(Int(delta)) "
-                + "markerY=\(Int(ui.caretMarkerWinY)) "
-                + "viewH=\(Int(ui.viewH)) "
-                + "scrollH=\(Int(ui.scrollWinH))")
-            withAnimation(.easeOut(duration: 0.2)) {
-                proxy.scrollTo(
-                    "caret-scroll-bottom",
-                    anchor: UnitPoint(x: 0.5, y: anchorY))
-            }
+            followCaret(proxy, surface: "single",
+                        scope: nil)
         }
         }
         }
@@ -164,6 +109,90 @@ extension EditorView {
         // 现（量测逐值同为照片止于 825.7pt），整
         // 层下沉 UIKit 后退役，见 docs/reports/
         // fix_bg_bottom_band_5.md。
+    }
+
+    /// 滚动跟随 1pt 底标记（各滚动面一份，id
+    /// 按面名区分防 scrollTo 串面）：锚对象恒为
+    /// 本标记（旧形态锚 focusHotZone 弹性热区，
+    /// 分数锚点落在热区内部、最新行被顶至距胶
+    /// 囊约 279pt 空白，模拟器量测）。标记窗位
+    /// 回写供位移锚换算。
+    func caretScrollMarker(_ surface: String)
+        -> some View {
+        Color.clear
+            .frame(height: 1)
+            .id("caret-scroll-bottom-\(surface)")
+            .onGeometryChange(
+                for: CGFloat.self) { geo in
+                geo.frame(in: .global).minY
+            } action: { y in
+                ui.caretMarkerWinYByKey[surface] = y
+            }
+    }
+
+    /// 滚动跟随光标单点（单列/flow 双栏/
+    /// independent 双栏共用，体检线3 A3②：旧
+    /// 形态只挂单列，宽屏编辑下行沉键盘后不
+    /// 滚）。scope = 本滚动面承载的块序区间
+    /// （independent 栏），光标不在本栏不滚；
+    /// nil = 整页单面。触发签名含 caretWin-
+    /// Bottom，纯选区移动经选区回调刷新该量
+    /// 后同路触发（A3①）。
+    /// 视口对键盘免疫、满高：anchor nil 按满高
+    /// 判可见会误判被键盘遮挡行为可见（模拟器
+    /// 复验仍不滚）。仅当光标行底越过胶囊顶上
+    /// 方余量才滚：余量 = 胶囊高（DuoChrome
+    /// mdBarCapsuleH 单源随大屏档缩放，A3③
+    /// 禁写死 32）+ 间距 1 + 余量 8。滚动量 =
+    /// 行底超出量，锚位以 1pt 底标记现窗位减
+    /// 超出量换算——行底恰停胶囊上方 8pt（备
+    /// 忘录式贴近），不整页跳锚。
+    func followCaret(_ proxy: ScrollViewProxy,
+                     surface: String,
+                     scope: Range<Int>?) {
+        guard ui.kbVisible,
+              let key = caretRowKey,
+              let bid = editor.editingBlockId
+                ?? editor.focusBlockId,
+              let idx = editor.blocks.firstIndex(
+                where: { $0.id == bid })
+        else { return }
+        if let scope, !scope.contains(idx) {
+            return
+        }
+        let kbTop = ui.kbTopWinY
+        let capsuleH = duoChrome.mdBarCapsuleH
+        let targetBottom = kbTop
+            - (capsuleH + 1 + 8)
+        guard kbTop > 0,
+              editor.caretWinBottom > targetBottom,
+              let win = ui.scrollWinByKey[surface],
+              win.height > 0,
+              let markerY =
+                ui.caretMarkerWinYByKey[surface],
+              markerY > 0
+        else { return }
+        let delta = editor.caretWinBottom
+            - targetBottom
+        let anchorY = min(0.95, max(0.05,
+            (markerY - delta - win.minY)
+                / win.height))
+        DiagLog.shared.log(.trace,
+            "EDIT caret scroll key=\(key) "
+            + "surface=\(surface) "
+            + "rowBottom=\(Int(editor.caretWinBottom)) "
+            + "kbTop=\(Int(kbTop)) "
+            + "capsuleH=\(Int(capsuleH)) "
+            + "target=\(Int(targetBottom)) "
+            + "delta=\(Int(delta)) "
+            + "markerY=\(Int(markerY)) "
+            + "viewH=\(Int(ui.viewH)) "
+            + "scrollH=\(Int(win.height))")
+        withAnimation(.easeOut(duration: 0.2)) {
+            proxy.scrollTo(
+                "caret-scroll-bottom-\(surface)",
+                anchor: UnitPoint(x: 0.5, y: anchorY))
+        }
     }
 
     // ── 行单元装配（文本层原生化重构）──────────
@@ -520,6 +549,7 @@ extension EditorView {
             // 两栏热区各自吸收本栏余高。
             let colMinH = max(0, ui.viewH - 187)
             HStack(alignment: .top, spacing: 0) {
+                ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         scrollProbe
@@ -528,12 +558,24 @@ extension EditorView {
                         blockColumn(0..<b,
                                     minH: max(0, colMinH - 7),
                                     showBacklinks: b >= n)
+                        caretScrollMarker("col0")
                     }
                     .padding(.trailing, 16)
                     .padding(.bottom, 24 + ui.kbPad)
                 }
                 .coordinateSpace(name: "editorScroll")
+                .onGeometryChange(for: CGRect.self) {
+                    geo in
+                    geo.frame(in: .global)
+                } action: { frame in
+                    ui.scrollWinByKey["col0"] = frame
+                }
                 .scrollDismissesKeyboard(.interactively)
+                .onChange(of: caretScrollSig) { _ in
+                    followCaret(proxy, surface: "col0",
+                                scope: 0..<b)
+                }
+                }
                 // 拖拽期放行裁剪（P-08 跨栏）：被
                 // 拖行横移越栏时不被本栏滚动视口
                 // 裁掉；静止期口径不变。
@@ -543,14 +585,31 @@ extension EditorView {
                 Rectangle()
                     .fill(T.borderSoft)
                     .frame(width: 1)
+                ScrollViewReader { proxy in
                 ScrollView {
-                    blockColumn(b..<n, minH: colMinH,
-                                showBacklinks: b < n)
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        blockColumn(b..<n,
+                                    minH: colMinH,
+                                    showBacklinks: b < n)
+                        caretScrollMarker("col1")
+                    }
                         .padding(.leading, gap + 15)
                         .padding(.bottom, 24 + ui.kbPad)
                         .background(bandTriggerProbe)
                 }
+                .onGeometryChange(for: CGRect.self) {
+                    geo in
+                    geo.frame(in: .global)
+                } action: { frame in
+                    ui.scrollWinByKey["col1"] = frame
+                }
                 .scrollDismissesKeyboard(.interactively)
+                .onChange(of: caretScrollSig) { _ in
+                    followCaret(proxy, surface: "col1",
+                                scope: b..<n)
+                }
+                }
                 .scrollClipDisabled(
                     editor.draggingId != nil)
                 .frame(maxHeight: .infinity)
@@ -561,6 +620,7 @@ extension EditorView {
             .padding(.bottom, 8)
             .frame(maxWidth: 1440)
         } else {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     scrollProbe
@@ -593,6 +653,7 @@ extension EditorView {
                             .frame(maxWidth: .infinity)
                     }
                     backlinksSection
+                    caretScrollMarker("flow")
                 }
                 // 整页落焦占位账（flow）：上 padding
                 // 155 + 下 24 → 内容高至少 viewH − 179。
@@ -605,7 +666,18 @@ extension EditorView {
                 .frame(maxWidth: 1440)
             }
             .coordinateSpace(name: "editorScroll")
+            .onGeometryChange(for: CGRect.self) {
+                geo in
+                geo.frame(in: .global)
+            } action: { frame in
+                ui.scrollWinByKey["flow"] = frame
+            }
             .scrollDismissesKeyboard(.interactively)
+            .onChange(of: caretScrollSig) { _ in
+                followCaret(proxy, surface: "flow",
+                            scope: nil)
+            }
+            }
         }
     }
 
