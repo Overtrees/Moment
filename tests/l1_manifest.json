@@ -137,7 +137,8 @@
    "probe_web_search_restore",
    "probe_web_landscape_rail",
    "probe_web_avatar_align",
-   "probe_web_boot_budget"
+   "probe_web_boot_budget",
+   "probe_web_scroll_fling"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -903,6 +904,16 @@
    "file": "tests/probe_editor_scroll_perf.mjs",
    "level": "L3",
    "tier": "ondemand",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_scroll_fling",
+   "file": "tests/probe_web_scroll_fling.mjs",
+   "level": "L2",
+   "tier": "nightly",
    "live": false,
    "ios_slice": null,
    "contract": "probe",

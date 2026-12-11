@@ -1,6 +1,7 @@
 # Web 编辑页滚动性能归因与修复（体检线4，2026-12-11）
 
-分支 `fix/editor-scroll-perf`（独立 worktree，未合 main）。
+> 状态：证据 · 修复报告。分支 `fix/editor-scroll-perf`
+> （独立 worktree，未合 main；线 K 已 cherry-pick 并入）。
 依据：`editor_full_audit_20261211` 中级异常「Web 200 段混排
 滚动 p95 83–133ms，逐面 backdrop-filter 主成本（headless
 口径）」+ 分面3 `audit_editor_web_20261211`（其

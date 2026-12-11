@@ -6055,6 +6055,34 @@ print("✓ §100 二期短代码 Web：atom_face_class mn-atom-code+预览 kind 
 PYEOF100
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- §101 滚动机制单源（线 K fix_web_scroll_fling_jitter）---
+# 全部页面 window 滚动同机制：信号翻转门+内容面等价实色
+# （fix_editor_scroll_perf 并入）之外，编辑页 scroll 回送
+# rAF 合并（与列表监听同式）、根 overscroll-behavior-y
+# contain 收敛到界动量链。负对照：编辑页监听不得回退
+# scroll 事件直发 dioxus.send。
+echo "§101 滚动机制单源 rAF 合并+overscroll（线 K）"
+python3 - <<'PYEOF101'
+import pathlib, sys
+root = pathlib.Path.cwd()
+fail = []
+scroll = (root / "rust/apps/web/src/editor/hooks/scroll.rs").read_text()
+if "requestAnimationFrame(send)" not in scroll:
+    fail.append("editor scroll 回送缺 rAF 合并")
+if "const f = () => { const y = window.scrollY" in scroll:
+    fail.append("editor scroll 仍事件直发（负对照）")
+base = (root / "rust/apps/web/styles/base.css").read_text()
+if "overscroll-behavior-y: contain" not in base:
+    fail.append("base.css 根 overscroll-behavior-y contain 缺失")
+if "probe_web_scroll_fling" not in (root / "tests/l1_manifest.json").read_text():
+    fail.append("l1_manifest 未登记 probe_web_scroll_fling")
+if fail:
+    print("§101 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §101 滚动机制单源：编辑页 rAF 合并回送+根 overscroll contain+fling 探针入册、事件直发零残留")
+PYEOF101
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

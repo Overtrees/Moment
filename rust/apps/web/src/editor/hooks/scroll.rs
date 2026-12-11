@@ -26,7 +26,12 @@ pub(in crate::editor) fn use_scroll_watch(
 use_effect(move || {
     spawn(async move {
         let mut eval = document::eval(
-            "if (window.__mnEdScroll) window.removeEventListener('scroll', window.__mnEdScroll); let last = -1; const f = () => { const y = window.scrollY || 0; if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); f();",
+            // 线 K：rAF 合并（与列表监听同机制单源）——惯性
+            // 滚动 scroll 事件可超帧频逐条回送，逐条进 Rust
+            // 侧联动（关菜单判定/斜杠锚索取）是松手抖动期
+            // 主线程重活之一；每帧至多回送最新 y 一次，联动
+            // 语义逐值不变（>2px 去重保留）。
+            "if (window.__mnEdScroll) window.removeEventListener('scroll', window.__mnEdScroll); let last = -1; let raf = 0; const send = () => { raf = 0; const y = window.scrollY || 0; if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; const f = () => { if (!raf) raf = requestAnimationFrame(send); }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); send();",
         );
         while let Ok(v) = eval.recv::<Vec<f64>>().await {
             let y = v.first().copied().unwrap_or(0.0);

@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（659 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（661 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（265 份）
+### fix_* — 修复线（267 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -172,6 +172,7 @@
 - `fix_editor_hashtag_pill_20261204.md` — 正文行内 hashtag 胶囊根治（HT236）
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
 - `fix_editor_md_dual_state_20261205.md` — 原生 MD 双态模型落码账（fix_editor_md_dual_state_20261205）
+- `fix_editor_scroll_perf.md` — Web 编辑页滚动性能归因与修复（体检线4，2026-12-11）
 - `fix_editor_selection_drag_arbitration_20261204.md` — 编辑页正文跨行选择依旧不行——实现存在性定性与拖动相首次实现（fix_editor_selection_drag_arbitration，2026-12-04）
 - `fix_editor_tap_session_20261204.md` — 正文点按不立编辑会话根治（0.9.115 装机续证 → 机制替换）
 - `fix_ephemeral_banner_20261207.md` — Web 无痕横幅近实底 + 编辑页底部避让（fix_ephemeral_banner_20261207）
@@ -351,6 +352,7 @@
 - `fix_web_popup_safearea.md` — Web 撤销提示弹窗底部实心栏 — 安全区全面排查 + 根治
 - `fix_web_quote_enter_cursor_20261210.md` — Web 引用回车光标落点修复（2026-12-10）
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）
+- `fix_web_scroll_fling_jitter_20261211.md` — Web 滚动松手抖动根治（线 K，2026-12-11）
 - `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_search_restore_original_20261211.md` — Web 首页搜索恢复原有形态（2026-12-11）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
