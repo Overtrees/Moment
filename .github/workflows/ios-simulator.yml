@@ -78,34 +78,68 @@ jobs:
           bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
-          UDID=$(python3 - <<'PYEOF'
+          # 形态矩阵（2026-12-11 搜索分流验证，harness）：
+          # iPhone 竖 inline 命中/空 + 横竖栏/键盘胶囊
+          # home/命中/空；iPad 竖命中/横空 inline；
+          # Duo 折叠命中/展开空键盘胶囊。
+          python3 - <<'PYEOF' > sim-targets.txt
           import json, subprocess
           data = json.loads(subprocess.check_output(
               ['xcrun','simctl','list','devices','available','-j']))
+          cands=[]
           for runtime, devs in data['devices'].items():
               if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
               for d in devs:
-                  if d.get('isAvailable') and d['name'] == 'iPhone 18 Pro':
-                      print(d['udid']); raise SystemExit
+                  if d.get('isAvailable'):
+                      cands.append((d['name'],d['udid']))
+          def take(label, name):
+              for n,u in cands:
+                  if n==name:
+                      print(f"{label}\t{n}\t{u}"); return
+              print(f"{label}\tMISSING-{name}\t-")
+          take('iphone','iPhone 18 Pro')
+          take('ipad','iPad Pro 13-inch (M5)')
+          take('duo','iPhone Duo')
           PYEOF
-          )
-          echo "iphone udid=$UDID"
-          test -n "$UDID"
-          bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 600 xcrun simctl bootstatus "$UDID" -b
-          bounded 600 xcrun simctl install "$UDID" build-sim/Moment.app
-          xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
-          xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
-          # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle; do
-            xcrun simctl terminate "$UDID" com.canopies.moment || true
-            bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
-            sleep 8
-            bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
-            test -s "sim-iphone-${scene}.png"
-          done
-          xcrun simctl shutdown "$UDID" || true
-          ls -lh sim-*.png
+          cat sim-targets.txt
+          brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed"
+          shot() { # udid file display?
+            if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+            else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+            test -s "$2" && sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
+          }
+          relaunch() { xcrun simctl terminate "$1" com.canopies.moment || true; bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" || true; sleep 11; }
+          while IFS=$'\t' read -r label name udid; do
+            echo "== $label $name $udid =="
+            [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
+            bounded 60 xcrun simctl boot "$udid" || true
+            bounded 600 xcrun simctl bootstatus "$udid" -b || { echo "::error::bootstatus 超时 $name"; continue; }
+            bounded 600 xcrun simctl install "$udid" build-sim/Moment.app || continue
+            xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            if [ "$label" = "iphone" ]; then
+              hinge -d "$udid" orient portrait || true; sleep 4
+              relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
+              relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
+              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 5
+              relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
+              relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-landscape-search-hit.png
+              relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
+            elif [ "$label" = "ipad" ]; then
+              hinge -d "$udid" orient portrait || true; sleep 4
+              relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
+              hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 5
+              relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
+            else
+              relaunch "$udid" home-search-hit; shot "$udid" sim-duo-folded-search-hit.png 1
+              hinge -d "$udid" open || echo "hinge open failed"; sleep 8
+              hinge -d "$udid" posture || true
+              relaunch "$udid" home-search-empty; shot "$udid" sim-duo-unfolded-search-empty.png 3
+              hinge -d "$udid" close || true; sleep 4
+            fi
+            xcrun simctl shutdown "$udid" || true
+          done < sim-targets.txt
+          ls -lh sim-*.png || true
 
       - name: 上传产物（app+截图+日志）
         if: always()
@@ -120,6 +154,15 @@ jobs:
             sim-runtimes.txt
             sim-versions.txt
             sim-shot.log
+            sim-targets.txt
           if-no-files-found: warn
           retention-days: 14
 
+
+      - name: 截图回仓 sim-shots-searchform（量测取图，harness）
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp sim-*.png sim-versions.txt sim-targets.txt sim-shot.log /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b sim-shots-searchform
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "search form shots ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sim-shots-searchform
