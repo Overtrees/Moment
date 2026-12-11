@@ -202,12 +202,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4708490
-# 2026-12-11 四支合流续更：横屏竖栏线实测 4,696,720 B
-# （竖栏 CSS+visualViewport 键盘监听入链）与线 J 启动
-# 有界分支实测 4,701,233 B（IDB open 有界等待/连接
-# 复用/失败冷却入链）并集，合流重构建实测 4,705,490 B，
-# 预算取实测+3,000。
+WASM_BUDGET=4711318
+# 2026-12-11 线 K 并集续更：四支合流实测 4,705,490 B +
+# fix_editor_scroll_perf 增量 2,828 B（内容面等价实色
+# CSS+翻转 Diag），预算取并集估算+3,000，本线构建实测
+# 后再校准。
 # 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
 # 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
 # 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
@@ -1216,13 +1215,17 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 # 测（原 probe_glass_blur，波次2 退役，结论存报告：Chromium 与
 TOK="$WEB/styles/tokens.css"
 CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
-[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.84)|rgba(32, 32, 36, 0.84)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
+# 改判（fix_editor_scroll_perf 2026-12-11）：内容面等价实色化——
+# 相对色段（@supports rgb(from …)）以 saturate 矩阵等价式对根色
+# 求值、静止像素逐值相等（probe_editor_scroll_perf 像素锁），
+# 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联前四值不变。
+[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.84)|rgba(32, 32, 36, 0.84)|rgb(from var(--mn-root-bg, var(--primary-bg))|rgb(from var(--mn-root-bg, var(--primary-bg))" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
 KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
 [ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.84)|rgba(56, 56, 60, 0.84)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
 OBG=$(grep -oE '\--glass-overlay-bg: [^;]+' "$TOK" | sed 's/--glass-overlay-bg: //' | paste -sd'|')
 [ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.84)|rgba(28, 28, 30, 0.84)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
 CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
-[ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
+[ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)|none" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
 KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
 [ "$KFT" = "blur(12px) saturate(1.5)|blur(12px) saturate(1.25)" ] || bad "§24 --glass-control-filter 级联漂移（现 $KFT）"
 grep -qF '@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))' "$TOK" || bad "§24 tokens.css @supports 半透段守卫行缺失"

@@ -49,12 +49,24 @@ use_effect(move || {
                         "scrolled flip suppressed while editing title (S7)",
                     );
                 }
-            } else if *ed_scroll.peek() != y {
-                // PERF（第八批 T2）：桥装载即回送 y=0（初始
-                // 值同为 0），同值 set 会无条件通知订阅者、
-                // 让 Editor 挂载后多渲一遍；仅值真变化时
-                // set，下方滚动联动逻辑不受影响（仍逐条
-                // 消息执行）。
+            } else if (y > 30.0) != (*ed_scroll.peek() > 30.0) {
+                // PERF（fix_editor_scroll_perf，2026-12-11）：
+                // ed_scroll 的渲染消费方只有 scrolled 布尔
+                // （editor.rs 标题坞两态），精确 y 无其他读
+                // 者（dispatch 复位/标题会话回放走 peek 与
+                // 直写）。旧口径逐滚动事件 set 精确值，信号
+                // 订阅在 Editor 组件体、每帧全组件重渲染
+                // （200 段篇 VDOM 构造+diff），与逐面
+                // backdrop-filter 同为滚动主成本。现仅
+                // >30 翻转时 set，scrolled 行为逐值等价；
+                // 下方滚动联动（关菜单/斜杠跟随）仍逐条
+                // 消息执行、不受影响。桥装载回送 y=0 与初
+                // 始同侧、不触发（第八批 T2 口径并入）。
+                diag::log_once(
+                    if y > 30.0 { "scroll-flip-on" } else { "scroll-flip-off" },
+                    "EDIT",
+                    &format!("scrolled flip y={y:.0}"),
+                );
                 ed_scroll.set(y);
             }
             // 滚动即关菜单/导出面板（滚动审计 S2，原版

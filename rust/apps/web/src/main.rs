@@ -94,8 +94,16 @@ fn spawn_list_scroll_listener(mut scroll_y: Signal<f64>) {
              dioxus.send(window.scrollY);",
         );
         while let Ok(v) = eval.recv::<f64>().await {
-            if (v - *scroll_y.read()).abs() > 0.5 {
-                scroll_y.set(v.max(0.0));
+            // PERF（fix_editor_scroll_perf，2026-12-11）：
+            // scroll_y 唯一渲染消费是标题收缩进度
+            // (y/30).clamp(0,1)，30px 后恒饱和；旧口径
+            // 逐帧 set 精确值使 App 全组件随滚动重渲染。
+            // 只存钳制值、仅变化时 set，进度逐值等价；
+            // 滚动位恢复走 window_scroll() 直读、不经
+            // 本信号。
+            let eff = v.clamp(0.0, 30.0);
+            if (eff - *scroll_y.peek()).abs() > 0.5 {
+                scroll_y.set(eff);
             }
         }
     });

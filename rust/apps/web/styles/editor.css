@@ -284,14 +284,16 @@
     left: var(--mn-lift-x, 0px); top: var(--mn-lift-y, 0px);
     width: var(--mn-lift-w, 100%); height: var(--mn-lift-h, 100%);
     border-radius: var(--mn-lift-r, 0px);
-    background: var(--glass-content-bg);
+    /* 拾起面背板为下方内容、非均匀根色：走真玻璃 -live 令牌，
+       不随内容面等价实色化（fix_editor_scroll_perf）。 */
+    background: var(--glass-content-bg-live);
     /* 玻璃边走 inset box-shadow 而非 border：纯绘制、不
        入布局（边距折叠前科见 git 史 b311293）。 */
     /* 升起投影（任务34 参数表：black .16/r14/y6）与玻璃
        边同框叠加，纯绘制不入布局。 */
     box-shadow: inset 0 0 0 0.5px var(--glass-content-border), 0 6px 14px rgba(0, 0, 0, 0.16);
-    -webkit-backdrop-filter: var(--glass-content-filter);
-    backdrop-filter: var(--glass-content-filter);
+    -webkit-backdrop-filter: var(--glass-content-filter-live);
+    backdrop-filter: var(--glass-content-filter-live);
 }
 .editor-body .mn-shift { transition: transform var(--motion-reorder); }
 /* 长按武装呈现（tune_longpress_feel）：按下进入武

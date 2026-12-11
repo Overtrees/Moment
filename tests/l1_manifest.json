@@ -152,6 +152,7 @@
    "probe_inline_geometry",
    "probe_safearea",
    "probe_scroll_perf",
+   "probe_editor_scroll_perf",
    "probe_splash_anim_webkit",
    "probe_splash_swupdate"
   ]
@@ -893,6 +894,16 @@
    "level": "L3",
    "tier": "ondemand",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_editor_scroll_perf",
+   "file": "tests/probe_editor_scroll_perf.mjs",
+   "level": "L3",
+   "tier": "ondemand",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
