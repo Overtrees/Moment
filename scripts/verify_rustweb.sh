@@ -4444,6 +4444,34 @@ if not fail:
     print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 l1_manifest / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
 sys.exit(1 if fail else 0)
 PYEOF
+echo "§101 Web 边缘定界（fix_web_edge_blur_style）"
+python3 - <<'PYEOF101'
+import pathlib, sys
+root = pathlib.Path(".")
+def rd(p): return (root / p).read_text(encoding="utf-8")
+fail = []
+tok = rd("rust/apps/web/styles/tokens.css")
+for n in ("--inset-glass: inset 0 1px 1px rgba(255, 255, 255, 0.5)",
+          "--glass-inner-border: inset 0 0 0 0.5px var(--glass-content-border)",
+          "--glass-shadow: var(--inset-glass), var(--glass-inner-border)"):
+    if n not in tok: fail.append(f"tokens 缺 {n}")
+if "--glass-shadow: none" in tok or "--inset-glass: none" in tok:
+    fail.append("边缘令牌回退恒 none（负对照）")
+base = rd("rust/apps/web/styles/base.css")
+if ".list-item, .img-card, .action-btn" not in base or "box-shadow: var(--glass-shadow);" not in base:
+    fail.append("base 玻璃面分组消费缺失")
+if "var(--glass-overlay-shadow)" in rd("rust/apps/web/styles/editor.css"):
+    fail.append("editor 仍引未定义 --glass-overlay-shadow")
+if not (root / "tests/probe_web_edge_blur_style.mjs").exists():
+    fail.append("探针缺失")
+if "probe_web_edge_blur_style" not in rd("tests/l1_manifest.json"):
+    fail.append("l1_manifest 未登记")
+if fail:
+    print("§101 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §101 边缘定界：高光/内描边/卡影令牌单源+玻璃面分组消费+未定义令牌清零+探针入册")
+PYEOF101
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web

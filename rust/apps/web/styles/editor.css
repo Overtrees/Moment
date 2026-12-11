@@ -1647,7 +1647,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    与宽度——菜单贴卡弹出（长按锚卡、桌面锚点），坐标由
    渲染侧按视口钳制后内联给出。 */
 .card-menu-scrim { position: fixed; inset: 0; z-index: 3001; }
-.card-menu-panel { position: fixed; z-index: 3002; width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-overlay-shadow); overflow: hidden; transform-origin: 24px 0; animation: cardMenuIn 280ms var(--motion-spring) both; transition: opacity 150ms ease; }
+.card-menu-panel { position: fixed; z-index: 3002; width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-shadow), 0 12px 32px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: 24px 0; animation: cardMenuIn 280ms var(--motion-spring) both; transition: opacity 150ms ease; }
 /* 菜单入场（任务34 参数表：scale .92→1 + 淡入，response
    .28/damping .86 以 280ms 弹簧令牌等效）；转拖动淡出
    150ms（桥挂 .mn-menu-fading 后延时发 hide）。减弱动态

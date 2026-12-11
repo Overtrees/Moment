@@ -147,10 +147,18 @@
   --glass-border: var(--glass-content-border);
   --glass-filter: var(--glass-content-filter);
   --glass-filter-soft: blur(16px);
-  --inset-glass: none;
-  --glass-shadow: none;
-  --glass-highlight: none;
-  --glass-inner-border: none;
+  /* 边缘高光/内黑线（fix_web_edge_blur_style，用户
+     2026-12-11 实报卡片按钮边缘发糊）：原机制
+     2026-11-17 e8977ef0 分档模糊+兜底同批，51989a86
+     整批移除高光与卡影后令牌恒 none、消费面清零，
+     只剩 0.5px 描边定界，浅底 #DAE3F0 上读作发糊。
+     恢复历史值单源：顶缘白高光+底缘暗线+内描边
+     （内黑线）+极淡卡影，消费面 base.css 玻璃面
+     分组规则一处。 */
+  --inset-glass: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(0, 0, 0, 0.06);
+  --glass-inner-border: inset 0 0 0 0.5px var(--glass-content-border);
+  --glass-highlight: var(--inset-glass);
+  --glass-shadow: var(--inset-glass), var(--glass-inner-border), 0 1px 3px rgba(0, 0, 0, 0.04);
 
   /* 语义色 */
   --color-accent: #007aff;
@@ -409,9 +417,9 @@
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;
     --glass-brightness: 1;
-    --inset-glass: none;
-    --glass-shadow: none;
-    --glass-highlight: none;
+    --inset-glass: inset 0 1px 1px rgba(255, 255, 255, 0.14), inset 0 -1px 2px rgba(0, 0, 0, 0.45);
+    --glass-highlight: var(--inset-glass);
+    --glass-shadow: var(--inset-glass), var(--glass-inner-border), 0 1px 3px rgba(0, 0, 0, 0.3);
     --fill-subtle: rgba(255, 255, 255, 0.04);
   }
 }
