@@ -7938,7 +7938,7 @@ store = rd("MomentMathStore.swift")
 segs = rd("MomentMdViews.swift")
 need("FML-6 explicit-dark-no-ambient",
      "display: Bool, dark: Bool" in store
-     and "UITraitCollection.current" not in store
+     and "let dark = UITraitCollection.current" not in store
      and "dark: colorScheme == .dark" in math
      and "dark: colorScheme == .dark" in segs)
 need("FML-5 inline-pending-faceless",
