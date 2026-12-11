@@ -518,6 +518,21 @@ extension BlockTextView {
             if tv.markedTextRange == nil {
                 noteSelSpan(tv)
             }
+            // 纯选区移动刷光标行底（体检线3 A3①，
+            // 游程面同点同式）：块面点按/方向键下
+            // 移到键盘下行触发滚动跟随，旧形态选
+            // 区回调不更新行底、仅斜杠在位时经
+            // refreshSlash 顺带更新。组字期不刷
+            // （中间态非光标事实）。
+            if tv.markedTextRange == nil,
+               let ed = parent.editor,
+               let end = tv.position(
+                   from: tv.beginningOfDocument,
+                   offset: tv.selectedRange.location
+                       + tv.selectedRange.length) {
+                ed.noteCaretRect(tv.convert(
+                    tv.caretRect(for: end), to: nil))
+            }
             // 纯选区移动同路刷斜杠（A-2）：面板在位
             // 即刷（不限会话属本块）——属本块 token
             // 区间随光标重判，属他块 = 焦点转移整关

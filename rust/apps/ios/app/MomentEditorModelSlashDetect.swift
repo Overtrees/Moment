@@ -21,12 +21,14 @@ extension EditorModel {
                      caretLineTop: CGFloat? = nil,
                      caretLineBottom: CGFloat? = nil,
                      selectionOnly: Bool = false) {
-        // 同值不发布（fix_ios_panel129_freeze）：
-        // 量测通道 @Published 无条件写同值自激
-        // body 环，见 noteCaretWinBottom 注。
-        if let caretLineBottom,
-           abs(caretLineBottom - caretWinBottom) > 0.5 {
-            caretWinBottom = caretLineBottom
+        // 光标行窗位单点喂入（noteCaretRect，
+        // 同值不发布防 body 环）。
+        if let caretLineTop, let caretLineBottom {
+            noteCaretRect(CGRect(
+                x: caretX ?? 0, y: caretLineTop,
+                width: 0,
+                height: caretLineBottom
+                    - caretLineTop))
         }
         // 纯选区移动（点按他段/方向键跨段）且会话
         // 属他块 = 焦点已转移：整关不接管——audit/

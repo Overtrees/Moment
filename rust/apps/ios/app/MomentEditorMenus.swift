@@ -880,7 +880,7 @@ extension EditorView {
                                         .foregroundStyle(
                                             T.textMain)
                                         .frame(width: 40 * duoChrome.chromeScale,
-                                               height: 32 * duoChrome.chromeScale)
+                                               height: duoChrome.mdBarCapsuleH)
                                         .glassControl(
                                             radius:
                                                 Radius.pill)
@@ -903,6 +903,14 @@ extension EditorView {
             }
         }
         .ignoresSafeArea(.all, edges: .bottom)
+        // 键盘帧动画同步（体检线3 A1）：kbHeight
+        // 在 WillShow/ChangeFrame 瞬时置终值，无
+        // 动画事务则胶囊先于键盘到位、升降过程
+        // 间距不恒 ≤1。按通知自带时长动画停靠
+        // 底距，与键盘同拍落定（稳态间距仍 1）。
+        .animation(.easeOut(
+            duration: ui.kbAnimDuration),
+            value: ui.kbHeight)
     }
 
 }

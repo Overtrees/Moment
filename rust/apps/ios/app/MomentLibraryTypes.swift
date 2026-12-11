@@ -68,13 +68,24 @@ final class BlockState: ObservableObject, Identifiable {
     var faceW: CGFloat = 0
     var faceH: CGFloat = 0
     var faceRadius: CGFloat = -2
-    /// MD 预览内容界（子块帧并集，预览坐标系；
-    /// 非 Published 量测面）：拾起框留白归一的
-    /// 墨迹界近似——收宽面（代码/引用/callout/
-    /// 表格）框右缘随内容收、不再满行宽空悬。
-    /// 未回报判据：mdContentW == 0。
+    /// MD 预览墨迹界（预览坐标系，非 Published
+    /// 量测面）：拾起框留白归一的墨迹界——子块
+    /// 墨迹并集（MdPreviewView 单点入账：无面
+    /// 型 heading/rich/list 经 fitWidth 随文本
+    /// 收宽、math 认居中面帧、divider 认线本
+    /// 体，体检线3 A6；旧账以子块满宽帧 maxX
+    /// 入账，满宽型框满宽罩面）。未回报判据：
+    /// mdContentW == 0。
+    var mdContentMinX: CGFloat = 0
+    var mdContentMinY: CGFloat = 0
     var mdContentW: CGFloat = 0
     var mdContentH: CGFloat = 0
+    /// 公式面帧账（mdPreview 坐标系，键 =
+    /// tex+源起点）：MdMathView 面本体几何回
+    /// 写，MdPreviewView 入账时以面帧替满宽
+    /// 居中帧。非 Published 量测面。
+    @Published var mdMathFaceFrames:
+        [String: CGRect] = [:]
     @Published var nodeVersion = 0
     /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
     /// 全文编辑面板）。

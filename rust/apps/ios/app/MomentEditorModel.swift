@@ -889,6 +889,30 @@ final class EditorModel: ObservableObject {
     /// 光标行底窗口 Y（滚动跟随判遮挡单源，
     /// updateSlash 入口无条件喂入）。
     @Published var caretWinBottom: CGFloat = 0
+    /// 光标行顶窗口 Y（与行底同点喂入，判读
+    /// 面：滚动跟随决策行与空段展开光标行判
+    /// 定对账）。
+    @Published var caretWinTop: CGFloat = 0
+
+    /// 光标窗矩形喂入单点（体检线3 A3①）：
+    /// 游程/块面选区回调、落点面、present 尾
+    /// 与 updateSlash 共用——纯选区移动（点按/
+    /// 方向键，无文本变更）亦刷新行底，滚动
+    /// 跟随签名随之变化触发跟随；旧形态选区
+    /// 回调仅斜杠在位时经 refreshSlash 更新，
+    /// 同块下移到键盘下行不滚。同值不发布
+    /// （fix_ios_panel129_freeze：@Published
+    /// 无条件写同值自激 body 环）。
+    func noteCaretRect(_ rect: CGRect) {
+        if rect.maxY > 0,
+           abs(rect.maxY - caretWinBottom) > 0.5 {
+            caretWinBottom = rect.maxY
+        }
+        if rect.minY > 0,
+           abs(rect.minY - caretWinTop) > 0.5 {
+            caretWinTop = rect.minY
+        }
+    }
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }
         set { slashSession.anchorBottomY = newValue }

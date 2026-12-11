@@ -154,33 +154,92 @@ struct EditorView: View {
         /// 双扣键盘、锚位高悬（模拟器量测目标行底
         /// 383 vs 胶囊顶 605）。
         var kbTopWinY: CGFloat = 0
-        /// 滚动视口窗帧（ScrollView 几何回写、非
+        /// 键盘动画时长（通知自带、非 Published）：
+        /// MD 胶囊停靠底距按此动画，与键盘同拍
+        /// 落定（体检线3 A1，Menus mdBarLayer
+        /// 消费）。缺省 0.25 = 系统键盘常用档。
+        var kbAnimDuration: Double = 0.25
+        /// 滚动视口窗帧（各滚动面几何回写、非
         /// Published）：scrollTo 分数锚的换算分母
-        /// 与原点，不以 viewH 代替。
-        var scrollWinMinY: CGFloat = 0
-        var scrollWinH: CGFloat = 0
+        /// 与原点，不以 viewH 代替。键 = 滚动面
+        /// 名（single/flow/col0/col1，体检线3
+        /// A3②双栏跟随与单列共用单点换算）。
+        var scrollWinByKey: [String: CGRect] = [:]
+        /// 滚动跟随 1pt 底标记窗位（按滚动面
+        /// 名，标记 onGeometryChange 回写、非
+        /// Published 防滚动期重构）。
+        var caretMarkerWinYByKey: [String: CGFloat] = [:]
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
             let nc = NotificationCenter.default
-            kbTokens.append(nc.addObserver(
-                forName: UIResponder
+            // 三通知同点喂入（体检线3 A1）：旧形态
+            // 只听 WillShow/Hide，可见期切输入法/
+            // 表情/听写条/旋转致帧高变化而 WillShow
+            // 不重发时 kbHeight/kbTopWinY 陈旧、胶
+            // 囊间距 ≠1。WillChangeFrame 补齐帧变
+            // 化面（首页搜索胶囊同口径）；hide 时
+            // ChangeFrame 的 end 帧整帧滑出屏底
+            // （minY ≥ 窗高、帧高不归零），须甄别
+            // 为不可见，见 noteKbFrame。
+            for (name, src) in [
+                (UIResponder
                     .keyboardWillShowNotification,
-                object: nil, queue: .main) { [weak self] n in
-                let frame = n.userInfo?[
-                    UIResponder
-                        .keyboardFrameEndUserInfoKey]
-                    as? CGRect
-                self?.kbTopWinY = frame?.minY ?? 0
-                self?.setKbVisible(
-                    true, height: frame?.height ?? 0)
-            })
-            kbTokens.append(nc.addObserver(
-                forName: UIResponder
+                 "show"),
+                (UIResponder
+                    .keyboardWillChangeFrameNotification,
+                 "change"),
+                (UIResponder
                     .keyboardWillHideNotification,
-                object: nil, queue: .main) { [weak self] _ in
-                self?.setKbVisible(false, height: 0)
-            })
+                 "hide"),
+            ] {
+                kbTokens.append(nc.addObserver(
+                    forName: name,
+                    object: nil, queue: .main) {
+                    [weak self] n in
+                    self?.noteKbFrame(n, src: src)
+                })
+            }
+        }
+
+        /// 键盘通知单点收口：帧事实 → 可见位/真
+        /// 高/顶窗位/动画时长。可见判定认 end 帧
+        /// 与窗口的交叠（minY < 窗高）：hide 的
+        /// ChangeFrame end 帧在屏外、判不可见；
+        /// WillHide 无帧亦不可见。窗高认 key
+        /// window bounds（旋转后即新朝向高，
+        /// UIScreen bounds 横屏恒竖屏高不可用，
+        /// 首页搜索胶囊同证）。
+        private func noteKbFrame(
+            _ n: Notification, src: String) {
+            let frame = n.userInfo?[
+                UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                as? CGRect
+            if let d = n.userInfo?[
+                UIResponder
+                    .keyboardAnimationDurationUserInfoKey]
+                as? NSNumber, d.doubleValue > 0 {
+                kbAnimDuration = d.doubleValue
+            }
+            let winH = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)?
+                .bounds.height ?? 0
+            let visible = src != "hide"
+                && frame != nil
+                && (winH <= 0
+                    || (frame?.minY ?? 0) < winH - 1)
+                && (frame?.height ?? 0) > 0
+            kbTopWinY = visible
+                ? (frame?.minY ?? 0) : 0
+            setKbVisible(
+                visible,
+                height: visible
+                    ? (frame?.height ?? 0) : 0,
+                src: src)
         }
 
         deinit {
@@ -195,11 +254,19 @@ struct EditorView: View {
         /// 行对读，可判「键盘事实 → 状态位 → 派
         /// 生 → 呈现」断在哪段。
         private func setKbVisible(_ visible: Bool,
-                                  height: CGFloat) {
+                                  height: CGFloat,
+                                  src: String) {
             // 真高随写（可见期换输入法等帧高变化
-            // 同步更新、停靠随之移位）；可见位翻
-            // 转才记行（记账口径不变）。
+            // 经 ChangeFrame 同步更新、停靠随之移
+            // 位）；帧决策恒记行（src/h/top/visible
+            // 一行可判胶囊间距断在哪段），可见位
+            // 翻转另记既有行（桥侧对读口径不变）。
             kbHeight = visible ? height : 0
+            DiagLog.shared.log(.trace,
+                "EDIT kb frame src=\(src) "
+                + "visible=\(visible ? 1 : 0) "
+                + "h=\(Int(kbHeight)) "
+                + "top=\(Int(kbTopWinY))")
             guard kbVisible != visible else { return }
             kbVisible = visible
             DiagLog.shared.log(.trace,
@@ -225,11 +292,6 @@ struct EditorView: View {
         @Published var linkError = false
         var viewW: CGFloat = 0
         var viewH: CGFloat = 0
-        /// 滚动跟随 1pt 底标记的窗口 y（标记
-        /// onGeometryChange 回写、非 Published 防
-        /// 滚动期重构）：跟随锚位移量以标记现位
-        /// 与光标行底同系换算（contentArea 注）。
-        var caretMarkerWinY: CGFloat = 0
         /// 标题编辑会话起点快照（Esc 还原源）。
         @Published var titleBase = ""
         @Published var shareURL: URL?

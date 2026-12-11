@@ -69,6 +69,19 @@ struct MdMathView: View {
                     .strokeBorder(T.mdFaceBorder,
                                   lineWidth: 0.5)
             }
+            // 面帧入墨迹账（体检线3 A6）：面本体
+            // 居中收宽、宿主帧满宽，拾起框认面帧
+            // 不认满宽帧。坐标系 mdPreview 由
+            // MdPreviewView 定义（本面唯一宿主面）。
+            .onGeometryChange(for: CGRect.self) {
+                geo in
+                geo.frame(in: .named("mdPreview"))
+            } action: { frame in
+                guard let block,
+                      frame.width > 0 else { return }
+                block.mdMathFaceFrames[
+                    "\(tex)|\(srcStart ?? -1)"] = frame
+            }
             .frame(maxWidth: .infinity,
                    alignment: .center)
     }

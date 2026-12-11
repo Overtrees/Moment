@@ -153,14 +153,11 @@ extension RunCoordinator {
                 ed.arrowGoalX = caretWin.minX
             }
             let goalX = ed.arrowGoalX ?? caretWin.minX
-            var li = lines.count - 1
-            for (i, l) in lines.enumerated()
-            where caretWin.minY >= l.rect.minY - 1
-                && caretWin.minY < l.rect.maxY + 1 {
-                li = i
-                break
-            }
-            if lines.isEmpty { li = 0 }
+            // 当前视觉行（caretLineIndex 单点认
+            // midY，空段首/末 ↑↓ 边缘判定不误认）。
+            let li = ed.caretLineIndex(
+                lines: lines, caretWin: caretWin,
+                dir: dir)
             let atEdge = up ? li == 0
                 : li >= lines.count - 1
             guard atEdge else { return false }
