@@ -151,8 +151,7 @@ enum MdRender {
     /// 等高内容仍可撑高行盒，与 Web line-height
     /// 的 strut 语义同构。
     static func attributed(_ segs: [Any], base: UIFont,
-                           block: BlockState,
-                           dark: Bool,
+                           block: BlockState, dark: Bool,
                            baseColor: UIColor = T.textMainUI,
                            lineHeightFactor: CGFloat? = nil,
                            textAlignment: NSTextAlignment
@@ -763,11 +762,8 @@ struct MdSegsView: View {
     var done: Bool = false
     var fitWidth: Bool = false // 任务21 收宽传播
     @Environment(\.wikiTap) private var wikiTap
-    @Environment(\.openURL) private var openURL
-    // 明暗真值（fix_ios_formula_dark_glyph）：
-    // 行内公式/原子烘焙图键认 env，不认 ambient
-    // trait；切换即 body 重演算以新键请图。
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL // 明暗下行
+    @Environment(\.colorScheme) private var colorScheme // 明暗认env
     // 行内公式就绪交付已下沉承载（Coordinator
     // 直订 store，fix_math_display_link）——本
     // 视图不再观察 store，旧 @ObservedObject
@@ -915,8 +911,7 @@ struct MdSegsView: View {
         -> NSAttributedString {
         let attr = NSMutableAttributedString(
             attributedString: MdRender.attributed(
-                segs, base: base, block: block,
-                dark: colorScheme == .dark))
+                segs, base: base, block: block, dark: colorScheme == .dark))
         InlineDerive.applyDoneStyle(attr, done: done)
         logBuildIfMath(segs, attr: attr)
         return attr
@@ -942,8 +937,7 @@ struct MdSegsView: View {
         let states = texs.map { tex -> String in
             let st: String
             switch MathImageStore.shared.peek(
-                tex: tex, fontSize: base.pointSize,
-                dark: colorScheme == .dark) {
+                tex: tex, fontSize: base.pointSize, dark: colorScheme == .dark) {
             case .ready: st = "ready"
             case .failed: st = "failed"
             case .pending: st = "pending"

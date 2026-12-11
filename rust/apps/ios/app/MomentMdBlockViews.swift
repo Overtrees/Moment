@@ -713,7 +713,7 @@ struct MdTableCellView: View {
         align == .center ? .center
             : align == .trailing ? .right : .left }
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme) private var cs
     var body: some View {
         let font = Marks.dynFont(
             size: isHead ? T.mdTableHeadSize
@@ -722,8 +722,7 @@ struct MdTableCellView: View {
             style: .subheadline)
         MdTextGroupView(
             attr: MdRender.attributed(
-                cell, base: font, block: block,
-                dark: colorScheme == .dark,
+                cell, base: font, block: block, dark: cs == .dark,
                 baseColor: T.textMainUI,
                 lineHeightFactor: T.mdTableLineHeight,
                 textAlignment: textAlignment),
@@ -732,8 +731,7 @@ struct MdTableCellView: View {
             displayBlockId: block.id,
             mathRebuild: MdRender.hasInlineMath(cell)
                 ? { MdRender.attributed(
-                    cell, base: font, block: block,
-                    dark: colorScheme == .dark,
+                    cell, base: font, block: block, dark: cs == .dark,
                     baseColor: T.textMainUI,
                     lineHeightFactor:
                         T.mdTableLineHeight,
