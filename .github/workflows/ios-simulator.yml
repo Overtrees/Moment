@@ -90,7 +90,7 @@ jobs:
       # 413s 大头是 boot 后 daemon/installd 冷初始化；
       # 构建前先 boot 目标设备，460s 构建期完成预热，
       # 截图步 bootstatus 秒回、install 走热 daemon。
-      - name: 预热模拟器（与构建重叠）
+      - name: 选定模拟器目标
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
@@ -115,11 +115,9 @@ jobs:
           if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
           PYEOF
           cat sim-targets.txt
-          while IFS=$'\t' read -r label name udid; do
-            [ "$udid" = "-" ] && continue
-            echo "preboot $label $udid"
-            xcrun simctl boot "$udid" || true
-          done < sim-targets.txt
+          # 注：boot 与构建重叠实测反噬——booted daemon
+          # 抢 CPU，swift 编译 11min+ 未完（run
+          # 48779422784，cargo 仅 168s）；boot 回截图步。
 
       - name: 构建 arm64-sim Moment.app
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log

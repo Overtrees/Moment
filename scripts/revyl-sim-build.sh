@@ -40,6 +40,7 @@ for f in "$APP_DIR"/*.swift; do
     *) SOURCES+=("$f") ;;
   esac
 done
+T_SWIFT=$SECONDS
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
@@ -56,6 +57,7 @@ xcrun swiftc \
   -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
   -lc++ -liconv \
   -o "$APP/Moment"
+echo "PHASE swift elapsed=$((SECONDS-T_SWIFT))s"
 chmod 755 "$APP/Moment"
 # strip 本地符号（-Onone swift 符号表是大头）：install
 # 拷贝/签名校验量随体积降；截图判读不需符号。
