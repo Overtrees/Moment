@@ -410,9 +410,9 @@ extension ListView {
         var R: CGFloat = 0, G: CGFloat = 0
         var B: CGFloat = 0, A: CGFloat = 0
         r.getRed(&R, green: &G, blue: &B, alpha: &A)
+        let a = String(format: "%.2f", Double(A))
         return "(\(Int(R * 255)),\(Int(G * 255)),"
-            + "\(Int(B * 255)),a\(String(
-                format: "%.2f", Double(A))))"
+            + "\(Int(B * 255)),a\(a))"
     }
     func measureLum(_ img: UIImage) -> String {
         let s = CGSize(width: 16, height: 16)
