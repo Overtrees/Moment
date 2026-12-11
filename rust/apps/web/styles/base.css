@@ -720,13 +720,38 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    visualViewport 监听写入，竖屏原地展开不消费）。
    滚动折叠内联 opacity/visibility 在竖栏形态
    不适用（iOS 竖栏常驻、紧凑标题居中另显），
-   本媒体内以 !important 整替该呈现口径。粗指针
-   门：桌面低高窗口无软键盘，退回原地展开形态
-   不进竖栏（Web 特性适配，不硬搬 iOS）。 */
+   本媒体内以 !important 整替该呈现口径；选择器
+   须排除 .compact——紧凑「此刻」胶囊同挂
+   .page-title 类，误罩则 !important 覆盖其
+   translateX(-50%) 居中与内联隐藏态、right 与
+   left:50%+margin:auto 过约束把胶囊推至竖栏旁
+   且静止于顶即显（用户 2026-12-11 指图续修）。
+   胶囊口径同 iOS：滚动紧凑后才出现、安全区内
+   居中（railBody 在安全区内 maxWidth 居中，竖栏
+   预留 90 不计入，刘海侧 inset 计入中心偏移）。
+   安全区：viewport-fit=cover 在位（index.html），
+   横屏刘海/灵动岛在左右一侧，竖栏右距与内容
+   右预留叠加 env(safe-area-inset-right)、内容
+   左距叠加 inset-left，同 iOS 安全区内 20/90/24；
+   贴键盘胶囊底距取键盘高与 home indicator
+   inset-bottom 大者+1（键盘升起时键盘高已含
+   指示条区，不双计）。inset 经 --rail-safe-*
+   变量间接，探针可模拟刘海侧断言。粗指针门：
+   桌面低高窗口无软键盘，退回原地展开形态不进
+   竖栏（Web 特性适配，不硬搬 iOS）。 */
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    :root {
+        --rail-safe-left: env(safe-area-inset-left, 0px);
+        --rail-safe-right: env(safe-area-inset-right, 0px);
+        --rail-safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
     .main-header { display: none; }
-    .page-title {
-        position: fixed; top: 20px; right: 20px; left: auto;
+    .page-title.compact {
+        left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);
+    }
+    .page-title:not(.compact) {
+        position: fixed; top: 20px;
+        right: calc(20px + var(--rail-safe-right)); left: auto;
         padding: 0; z-index: 1000; font-size: 0; line-height: 0;
         opacity: 1 !important; visibility: visible !important;
         transform: none !important;
@@ -737,16 +762,20 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .home-avatar-wrap svg { width: 48px; height: 48px; }
     .home-avatar-menu { left: auto; right: 0; }
     .glass-search-trigger {
-        position: fixed; top: 90px; right: 20px;
+        position: fixed; top: 90px;
+        right: calc(20px + var(--rail-safe-right));
         width: 56px; height: 56px; padding: 0;
         opacity: 1 !important; visibility: visible !important;
     }
     .glass-search-trigger > span:last-child { display: none; }
     .glass-search-panel {
-        position: fixed; left: 50%; right: auto; top: auto;
-        bottom: calc(var(--search-kb, 0px) + 1px);
+        position: fixed;
+        left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);
+        right: auto; top: auto;
+        bottom: calc(max(var(--search-kb, 0px), var(--rail-safe-bottom)) + 1px);
         transform: translateX(-50%);
-        width: min(560px, calc(100vw - 32px)); height: 52px;
+        width: min(560px, calc(100vw - 32px
+            - var(--rail-safe-left) - var(--rail-safe-right))); height: 52px;
         opacity: 1 !important; visibility: visible !important;
         z-index: 2500;
     }
@@ -756,7 +785,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         font-size: 16px;
     }
     .container {
-        padding-top: 20px; padding-right: 90px;
+        padding-top: 20px;
+        padding-left: calc(24px + var(--rail-safe-left));
+        padding-right: calc(90px + var(--rail-safe-right));
     }
 }
 @media (min-width: 1280px) {

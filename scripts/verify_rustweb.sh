@@ -2091,14 +2091,21 @@ _base = read("styles/base.css")
 if ".glass-search-panel {\n    position: absolute; right: 20px; top: 7px;" not in _base:
     bad("搜索面板未恢复右上原地展开")
 _land = _base.split("@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {", 1)
-if len(_land) < 2 or "bottom: calc(var(--search-kb, 0px) + 1px);" not in _land[1] \
+if len(_land) < 2 or "bottom: calc(max(var(--search-kb, 0px), var(--rail-safe-bottom)) + 1px);" not in _land[1] \
         or "var(--search-kb" in _land[0]:
     bad("横屏贴键盘胶囊未收敛于横屏媒体")
-for frag in (".glass-search-trigger {\n        position: fixed; top: 90px; right: 20px;",
+for frag in (".glass-search-trigger {\n        position: fixed; top: 90px;\n        right: calc(20px + var(--rail-safe-right));",
              ".home-avatar-wrap > div, .home-avatar-wrap > img {",
-             "padding-top: 20px; padding-right: 90px;"):
+             "padding-right: calc(90px + var(--rail-safe-right));",
+             "--rail-safe-right: env(safe-area-inset-right, 0px);",
+             "left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);",
+             # 紧凑胶囊排除负对照：误罩 .compact 曾把
+             # 「此刻」胶囊推至竖栏旁且静止即显。
+             ".page-title:not(.compact) {"):
     if frag not in _land[1]:
         bad("横屏竖栏几何缺失: %s" % frag)
+if "\n    .page-title {" in _land[1].split("@media (min-width: 1280px)")[0]:
+    bad("横屏竖栏规则误罩紧凑胶囊")
 if ".home-avatar-wrap svg { width: 44px; }" in _base \
         or "手机横屏紧凑页眉" in _base:
     bad("旧紧凑页眉残留")

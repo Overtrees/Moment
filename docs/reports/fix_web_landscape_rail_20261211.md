@@ -38,3 +38,30 @@
 - 静态锁 verify_rustweb §39 改判注血统：`--search-kb` 只许
   横屏媒体+matchMedia 守卫、竖栏几何在位、旧紧凑页眉负对照。
 - 未验：合入部署后线上端到端、真机 Safari/Chrome 横屏观感。
+
+## 续修：胶囊居中 + 网格判读（2026-12-11 14:04 用户指图）
+
+- 定因：横屏媒体 `.page-title` 规则误罩同挂该类的紧凑
+  「此刻」胶囊（`.page-title.compact`）：`transform:none
+  !important` 覆盖 `translateX(-50%)`、opacity/visibility
+  !important 覆盖内联隐藏态，`right:20` 与 `left:50%`+
+  `margin:auto` 过约束把胶囊推至 x≈613 贴竖栏且静止于顶
+  即显。修复选择器收窄 `.page-title:not(.compact)`。
+- 居中口径同 iOS：胶囊滚动紧凑（compactP≥1）后才出现、
+  屏幕全宽居中（railBody `frame(maxWidth:.infinity,
+  alignment:.center)`，竖栏预留 90 不计入）；竖屏同口径
+  逐值不动。探针加静止不显+滚动后中心=屏宽/2 双向断言
+  （横 437、竖 196.5），静态锁 §39 加排除负对照。
+- 网格判读：874 宽三列列宽逐列≈卡宽 244（探针断言），
+  截图只显左列大卡是种子分组少条（新建单独显示、置顶
+  1 条）右空，与 iOS 时间流分组同语义，非列数未生效。
+- 安全区核查（2026-12-11 14:09 追问）：`viewport-fit=cover`
+  原已在位；横屏竖栏/内容/胶囊此前未叠加刘海侧 inset，
+  本续修补齐——竖栏右距 20+inset-right、内容左距
+  24+inset-left、右预留 90+inset-right（同 iOS 安全区内
+  同值），标题胶囊与贴键盘胶囊中心随安全区偏移
+  (inset-left-inset-right)/2，贴键盘底距取键盘高与
+  home indicator inset-bottom 大者+1 不双计。inset 经
+  `--rail-safe-*` 变量间接，探针模拟 inset-right 47/
+  bottom 21 断言右距 67、预留 137、中心 413.5、底距 22。
+  真机 Safari 刘海侧实景归用户终判。

@@ -44,11 +44,15 @@ const geo = (page) => page.evaluate(() => {
   const cont = document.querySelector('.container');
   const cs = getComputedStyle(cont);
   const card = document.querySelector('.container .swipe-wrapper, .container .img-card');
+  const cap = document.querySelector('.page-title.compact');
   return {
     avatar: r('.home-avatar-wrap > div, .home-avatar-wrap > img'), trig: r('.glass-search-trigger'),
     panel: r('.glass-search-panel'),
+    capsule: cap ? { ...r('.page-title.compact'),
+      vis: getComputedStyle(cap).visibility } : null,
     padTop: parseFloat(cs.paddingTop), padRight: parseFloat(cs.paddingRight),
     cols: cs.gridTemplateColumns.split(' ').length,
+    colWidths: cs.gridTemplateColumns.split(' ').map((v) => parseFloat(v)),
     cardW: card ? card.getBoundingClientRect().width : 0,
     cardRight: card ? innerWidth - card.getBoundingClientRect().right : 0,
     kbVar: document.documentElement.style.getPropertyValue('--search-kb'),
@@ -70,7 +74,44 @@ ok('① 搜索圆钮同径 56、头像下间距 14、右距 20',
 ok('① 内容全高顶距 20、右预留 90、网格 3 列',
   Math.abs(g.padTop - 20) <= 2 && Math.abs(g.padRight - 90) <= 2 && g.cols === 3,
   JSON.stringify(g));
+// 网格判读：三列列宽逐列同值≈卡宽，截图只显左列
+// 是种子分组少条（新建单独/置顶 1 条）右空，非列数
+// 未生效（用户 2026-12-11 指图核账）。
+ok('① 三列列宽逐列≈卡宽 244（左列独显为分组少条）',
+  g.colWidths.length === 3
+    && g.colWidths.every((w) => Math.abs(w - g.cardW) <= 2 && w > 200),
+  JSON.stringify({ colWidths: g.colWidths, cardW: g.cardW }));
+// 「此刻」胶囊同 iOS：静止于顶不显，滚动紧凑后
+// 屏幕全宽居中（竖栏预留 90 不计入，中心=874/2）。
+ok('① 静止于顶胶囊不显', g.capsule && g.capsule.vis === 'hidden',
+  JSON.stringify(g.capsule));
 await shot(page, 'web-landscape-home');
+await page.evaluate(() => window.scrollTo(0, 160));
+await page.waitForTimeout(600);
+g = await geo(page);
+ok('① 滚动紧凑胶囊屏幕居中（中心=437）',
+  g.capsule && g.capsule.vis === 'visible'
+    && Math.abs(g.capsule.x + g.capsule.w / 2 - 874 / 2) <= 2,
+  JSON.stringify(g.capsule));
+await shot(page, 'web-landscape-compact');
+// 安全区模拟（刘海在右：inset-right 47、bottom 21）：
+// 竖栏右距=20+47、内容右预留=90+47、胶囊中心随
+// 安全区偏移至 (874-47)/2。变量间接模拟 env()。
+await page.evaluate(() => {
+  const s = document.documentElement.style;
+  s.setProperty('--rail-safe-right', '47px');
+  s.setProperty('--rail-safe-bottom', '21px');
+});
+await page.waitForTimeout(300);
+g = await geo(page);
+ok('① 安全区竖栏右距/内容预留叠加 inset-right',
+  Math.abs(g.avatar.right - 67) <= 2 && Math.abs(g.trig.right - 67) <= 2
+    && Math.abs(g.padRight - 137) <= 2, JSON.stringify(g));
+ok('① 安全区胶囊中心偏移至安全区中心 413.5',
+  Math.abs(g.capsule.x + g.capsule.w / 2 - (874 - 47) / 2) <= 2,
+  JSON.stringify(g.capsule));
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(600);
 
 // ② 横屏搜索贴键盘胶囊：无键盘时底距 1，模拟
 // visualViewport 收缩（软键盘升起）后底距随键盘高
@@ -78,9 +119,9 @@ await page.click('.glass-search-trigger');
 await page.waitForSelector('.glass-search-panel', { timeout: 8000 });
 await page.waitForTimeout(300);
 g = await geo(page);
-ok('② 胶囊 fixed 底部居中、底距约 1、宽≤560',
-  g.panel.pos === 'fixed' && Math.abs(402 - (g.panel.y + g.panel.h) - 1) <= 2
-    && Math.abs(g.panel.x + g.panel.w / 2 - 874 / 2) <= 2 && g.panel.w <= 560,
+ok('② 胶囊 fixed 底部安全区居中、底距=inset-bottom 21+1、宽≤560',
+  g.panel.pos === 'fixed' && Math.abs(402 - (g.panel.y + g.panel.h) - 22) <= 2
+    && Math.abs(g.panel.x + g.panel.w / 2 - (874 - 47) / 2) <= 2 && g.panel.w <= 560,
   JSON.stringify(g.panel));
 await page.evaluate(() => {
   // 模拟软键盘升起：visualViewport 高收缩 180 并派发 resize
@@ -121,6 +162,17 @@ ok('④ 竖屏头像左上原位、触发钮右上、容器原内距',
   g.avatar.x < 60 && g.avatar.y < 60 && g.trig.y < 100
     && Math.abs(g.padTop - 46) <= 2 && Math.abs(g.padRight - 16) <= 2,
   JSON.stringify(g));
+ok('④ 竖屏静止于顶胶囊不显', g.capsule && g.capsule.vis === 'hidden',
+  JSON.stringify(g.capsule));
+await page.evaluate(() => window.scrollTo(0, 160));
+await page.waitForTimeout(600);
+g = await geo(page);
+ok('④ 竖屏滚动紧凑胶囊屏幕居中（中心=196.5）',
+  g.capsule && g.capsule.vis === 'visible'
+    && Math.abs(g.capsule.x + g.capsule.w / 2 - 393 / 2) <= 2,
+  JSON.stringify(g.capsule));
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(600);
 await page.click('.glass-search-trigger');
 await page.waitForSelector('.glass-search-panel', { timeout: 8000 });
 await page.waitForTimeout(300);
