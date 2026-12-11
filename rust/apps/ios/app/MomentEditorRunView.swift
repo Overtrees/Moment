@@ -22,6 +22,11 @@ struct RunTextView: UIViewRepresentable {
     var editor: EditorModel?
     var onChange: () -> Void
     var reduceMotion: Bool = false
+    // 外观失效（fix_ios_formula_trait_flash）：
+    // 游程串内原子面为烘焙色图，colorScheme 入
+    // 重载签名使切换经既有重载门整串重建（组字
+    // 守卫/落点保全同门），不另设 trait 通道。
+    @Environment(\.colorScheme) private var colorScheme
 
     /// 成员恒为 blocks（列表游程由 RunRow 按嵌
     /// 套切分逐片传入 item 切片、listHost 只作
@@ -126,7 +131,8 @@ struct RunTextView: UIViewRepresentable {
     /// 键入自触发重建；项结构变更经项自身 id/
     /// 版本集变化入签名（同口径覆盖）。
     func signature() -> String {
-        memberBlocks.map {
+        (colorScheme == .dark ? "dark;" : "light;")
+            + memberBlocks.map {
             "\($0.id)|\($0.type)|\($0.level)"
                 + "|\($0.nodeVersion)"
                 + "|\($0.checked ? 1 : 0)"

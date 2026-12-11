@@ -7899,3 +7899,45 @@ if [ "$KBWOUT" = "KBW OK" ]; then
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
+
+echo "[FML] 公式闪面/外观不即时根治机制锁（fix_ios_formula_trait_flash，用户 2026-12-11 实报公式块提交闪编辑胶囊长条约1秒、公式浅深切换须退出重进；同类烘焙面行内原子/表格格/代码 chip/callout 一并收敛）：预览 MdBlockView 单点读 colorScheme 重演算子树、块公式直挂面同读、编辑游程签名入外观经重载门重建、pending 不上面、交接预取；负对照 pending 空面形态零残留。本组归静态段，形态判读归严格 27.2 模拟器截图与真机终判）"
+FMLOUT=$(python3 - <<'PYEOF'
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+block = rd("MomentMdBlockViews.swift")
+math = rd("MomentMathViews.swift")
+run = rd("MomentEditorRunView.swift")
+hand = rd("MomentEditorModelMdHandoff.swift")
+marks = rd("MomentMarks.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("FML-1 preview-trait-single-point",
+     "@Environment(\\.colorScheme)" in block
+     and "let _ = colorScheme" in block)
+need("FML-2 mathview-trait+pending-faceless",
+     "@Environment(\\.colorScheme)" in math
+     and "faced ? T.mdFaceMathBg : Color.clear"
+         in math)
+need("FML-3 run-signature-appearance",
+     'colorScheme == .dark ? "dark;"' in run)
+need("FML-4 handoff-prefetch",
+     "EDIT md math prefetch" in hand
+     and "MathImageStore.shared.entry" in hand)
+need("FML-5 inline-pending-faceless",
+     marks.count("attrs[.backgroundColor]\n                        = T.mdFaceMathBgUI") == 1)
+if problems:
+    print("FML FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("FML OK")
+PYEOF
+)
+if [ "$FMLOUT" = "FML OK" ]; then
+  ok "FML-1..5 公式闪面/外观失效单点（预览/块公式/游程/预取/行内 pending）"
+else
+  bad "FML 公式机制漂移：$FMLOUT"
+fi

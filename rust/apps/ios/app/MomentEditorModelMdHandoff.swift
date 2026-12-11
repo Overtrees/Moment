@@ -17,6 +17,31 @@ extension EditorModel {
     /// handoff 行在而 branch preview 不至 =
     /// 行重评断，trails 增量与物化行互证。
     func endEditingToPreview(_ blockId: String) {
+        // 公式预取（fix_ios_formula_trait_flash）：
+        // 交接前按预览同键请图（块级 16/display、
+        // 行内正文档），渲染与辞焦/行换面并行，
+        // 预览挂载常态直达 ready、不闪 pending
+        // 空面。entry 幂等（在飞/已落定零重发）。
+        if let block = blocks.first(
+            where: { $0.id == blockId }) {
+            var maths: [(tex: String,
+                         display: Bool)] = []
+            Self.mdCollectMathPairs(
+                mdBlocks(for: block), into: &maths)
+            let size = Marks.dynFont(size: 16)
+                .pointSize
+            for m in maths {
+                _ = MathImageStore.shared.entry(
+                    tex: m.tex,
+                    fontSize: m.display ? 16 : size,
+                    display: m.display)
+            }
+            if !maths.isEmpty {
+                DiagLog.shared.log(.trace,
+                    "EDIT md math prefetch "
+                    + "\(blockId) n=\(maths.count)")
+            }
+        }
         var trails = 0
         var txn = Transaction()
         txn.disablesAnimations = true

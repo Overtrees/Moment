@@ -520,13 +520,16 @@ enum Marks {
             var text = t
             if let tex = r["mathTex"] as? String {
                 // 行内公式加面（Web .mn-formula-face）：
-                // 面底随附件占位字呈现，近似登记。
-                attrs[.backgroundColor] = T.mdFaceMathBgUI
+                // 面底只随就绪附件呈现（pending/failed
+                // 原码不上面，防提交渲染期胶囊条闪现，
+                // fix_ios_formula_trait_flash）。
                 attrs[mathTapIndexKey] = mathOrdinal
                 mathOrdinal += 1
                 switch MathImageStore.shared.entry(
                     tex: tex, fontSize: base.pointSize) {
                 case .ready(let img, let descent):
+                    attrs[.backgroundColor]
+                        = T.mdFaceMathBgUI
                     let att = NSTextAttachment()
                     att.image = img
                     att.bounds = CGRect(

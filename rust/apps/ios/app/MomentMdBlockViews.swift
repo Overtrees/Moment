@@ -103,6 +103,15 @@ struct MdBlockView: View {
     // 制；与同文件 MdPreviewView 同式，环境对
     // 象由 App 根注入）。
     @EnvironmentObject private var langStore: LangStore
+    // 外观失效单点（fix_ios_formula_trait_flash）：
+    // 公式图/行内原子面/表格格串均为烘焙色图面，
+    // 缓存键虽含明暗、无人重建则切换不即时（须退
+    // 出重进实报）。本视图读 colorScheme 使 trait
+    // 变化重演算整子树：MdSegsView 重建串（行内公
+    // 式/原子/表格格）、MdMathView 以新明暗键请
+    // 图、代码 chip/callout 面 SwiftUI 动态色同拍
+    // 收敛。编辑游程面由 RunTextView 签名同口径。
+    @Environment(\.colorScheme) private var colorScheme
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .footnote)
     private var f13: CGFloat = 13
@@ -115,6 +124,9 @@ struct MdBlockView: View {
     private var f22: CGFloat = 22
     @Environment(\.openURL) private var openURL
     var body: some View {
+        // colorScheme 依赖登记（见声明注）：值本
+        // 身不入呈现、只作 trait 失效触发。
+        let _ = colorScheme
         if let name = raw as? String {
             // 单元变体（serde 外部标签为纯字符串）。
             if name == "Divider" {
