@@ -77,22 +77,23 @@ extension ListView {
     /// 敛本体，不另立第二套辞焦（fix_home_regres-
     /// sions_0957）。
     func resignSearch(src: String = "nav") {
+        SearchFocusGate.shared.cancel()
         if searchFocused {
             nav.searchCloseSrc = src
             searchFocused = false
         }
     }
-    /// 搜索展开具名入口（手指点按与 U5 驱动共用
-    /// 同一闭包）：点按到达即记 tap 行——与 body
-    /// onChange 的 open/close 行构成三段定位（无
-    /// tap = 命中未达；有 tap 无 open = 置焦未立；
-    /// 有 open 无 close = 辞焦链断）。置焦的目标
-    /// 字段恒在层级（searchCapsule 常驻层），请
-    /// 求不因目标缺席被吞（fix_search_tap_dead）。
+    /// 搜索展开具名入口：tap 行带 form 与 open/
+    /// close 行构成定位链（无 tap=命中未达；有
+    /// tap 无 verdict=ok 见 SearchFocusGate）。
     func activateSearch() {
         DiagLog.shared.log(.trace,
-            "APP search capsule tap")
+            "APP search capsule tap form="
+            + DuoChrome.shared.homeForm.rawValue)
         searchFocused = true
+        SearchFocusGate.shared.arm {
+            searchFocused = $0
+        }
     }
     /// 新建入口收敛（0.9.50）：四处新建（窄屏空态/新
     /// 建行/宽屏新建卡/宽屏空态）原为同形态五步散写，

@@ -349,8 +349,19 @@ struct HomeSearchFieldRow: View {
                 .frame(width: fieldWidth, height: 40)
                 .focused(searchFocused)
                 .submitLabel(.search)
+                // 字段重挂验证（旋转/折展形态迁移新
+                // 面字段入层）：焦点意图在而键盘被迁移
+                // 吞掉时同路自愈，见 SearchFocusGate。
+                .onAppear {
+                    guard searchFocused.wrappedValue
+                    else { return }
+                    SearchFocusGate.shared.arm {
+                        searchFocused.wrappedValue = $0
+                    }
+                }
                 .onSubmit {
                     nav.searchCloseSrc = "submit"
+                    SearchFocusGate.shared.cancel()
                     searchFocused.wrappedValue = false
                 }
                 .accessibilityHidden(!searchFocused.wrappedValue)
@@ -359,6 +370,7 @@ struct HomeSearchFieldRow: View {
                     nav.query = ""
                     library.search("")
                     nav.searchCloseSrc = "clear"
+                    SearchFocusGate.shared.cancel()
                     searchFocused.wrappedValue = false
                 } label: {
                     Image(systemName: Icons.xmarkCircleFill)
@@ -366,6 +378,93 @@ struct HomeSearchFieldRow: View {
                 }
                 .accessibilityLabel(
                     Lang.t("empty.clear_search"))
+            }
+        }
+    }
+}
+
+/// 搜索置焦验证门（fix_search_focus_occasional，
+/// 用户 2026-12-11 真机偶发点搜索弹不出键盘）：
+/// 旧机制置焦单发无验证——FocusState=true 发出后
+/// 若系统在转场/动画/字段重挂窗内吞掉 first
+/// Responder 请求（或状态与实际第一响应者脱钩），
+/// 无任何回读纠正，点按即死、且展开态由焦点派生
+/// 连触发钮都可能不回来。根治 = 置焦后有界验证：
+/// 0.5s 内键盘真升起（willShow 见证）判 ok；从未
+/// 升起判请求被吞，自动辞焦→再置焦重试一次并记
+/// verdict；升起后又落下是用户主动收起（滚动/
+/// 回车），不重试不与用户抢键盘。字段重挂（旋转/
+/// 折展形态迁移新面字段 onAppear 且焦点意图在）
+/// 同样 arm 验证，迁移吞焦同路自愈。代际计数使
+/// 连点/辞焦后的旧验证自动失效。
+final class SearchFocusGate {
+    static let shared = SearchFocusGate()
+    private var generation = 0
+    private var keyboardVisible = false
+    private var keyboardSeen = false
+    private init() {
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: UIResponder
+            .keyboardWillShowNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            self?.keyboardVisible = true
+            self?.keyboardSeen = true
+        }
+        nc.addObserver(forName: UIResponder
+            .keyboardWillHideNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            self?.keyboardVisible = false
+        }
+    }
+    /// 置焦后调用（activateSearch 与字段重挂）：
+    /// setFocused 为焦点真值写入口单点注入。
+    func arm(setFocused: @escaping (Bool) -> Void) {
+        generation += 1
+        let gen = generation
+        keyboardSeen = keyboardVisible
+        verify(gen: gen, attempt: 1,
+               setFocused: setFocused)
+    }
+    /// 辞焦路径调用：作废在途验证，防收起后重试
+    /// 把键盘抢回来。
+    func cancel() { generation += 1 }
+    private func verify(gen: Int, attempt: Int,
+                        setFocused: @escaping (Bool) -> Void) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.5) { [weak self] in
+            guard let self, gen == self.generation
+            else { return }
+            if self.keyboardVisible {
+                DiagLog.shared.log(.trace,
+                    "APP search focus verdict=ok"
+                    + " attempt=\(attempt)")
+                return
+            }
+            if self.keyboardSeen {
+                DiagLog.shared.log(.trace,
+                    "APP search focus "
+                    + "verdict=userDismiss")
+                return
+            }
+            if attempt >= 2 {
+                DiagLog.shared.log(.trace,
+                    "APP search focus verdict=failed"
+                    + " reason=noKeyboard")
+                return
+            }
+            DiagLog.shared.log(.trace,
+                "APP search focus verdict=retry"
+                + " reason=noKeyboard")
+            // 同值再置 true 可能被焦点系统当无变化
+            // 吞掉；先辞后置跨 runloop 强制重施加。
+            setFocused(false)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.05) { [weak self] in
+                guard let self, gen == self.generation
+                else { return }
+                setFocused(true)
+                self.verify(gen: gen, attempt: 2,
+                            setFocused: setFocused)
             }
         }
     }
