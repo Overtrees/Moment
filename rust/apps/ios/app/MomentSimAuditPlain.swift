@@ -855,69 +855,66 @@ extension SimScene {
         }
     }
 
-    /// 线 S 量测景：首页点搜索胶囊升真键盘，
-    /// dump 全部窗口及顶层子视图类名/帧/底色
-    /// （键盘圆角外白层归属判读），截图采样
-    /// 四角像素 vs 页底 (218,227,240)。
-    func openHomeSearchKbScene() {
-        for i in 0..<12 {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 1.0
-                    + Double(i) * 0.5) {
-                activateSearch()
-            }
+
+
+    /// 滚动场景（fix_ios_scroll_jank_press_state）：短篇 6 块/长篇 48 块，未编辑态
+    /// 程序化滚动至中段后截图——判读无点按充能椭圆、无缩放漂移、pressing/dragging
+    /// 恒 nil（Diag 记行）。合成滚动不冒充真
+    /// 手势仲裁，真机终判归用户。
+    func openScrollScene(long: Bool) {
+        let n = long ? 48 : 6
+        let blocks = (0..<n).map { i in
+            BlockState(node: [
+                "id": "sim-scroll-\(i)",
+                "type": "paragraph",
+                "children": [[
+                    "text": "滚动对照第 \(i + 1) 段："
+                        + "未编辑态上下滚动不应出现"
+                        + "点按态灰色椭圆，文字不应"
+                        + "放大或左右漂移。"]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-scroll",
+            title: long ? "scroll-long" : "scroll-short",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 8) {
-            func rgb(_ c: UIColor?) -> String {
-                guard let c else { return "nil" }
-                var r: CGFloat = 0, g: CGFloat = 0
-                var b: CGFloat = 0, a: CGFloat = 0
-                let tc = UITraitCollection(
-                    userInterfaceStyle: .light)
-                c.resolvedColor(with: tc)
-                    .getRed(&r, green: &g, blue: &b,
-                            alpha: &a)
-                return "(\(Int(r * 255)),"
-                    + "\(Int(g * 255)),"
-                    + "\(Int(b * 255)),"
-                    + "\(String(format: "%.2f", a)))"
-            }
-            var lines: [String] = []
-            func dump(_ v: UIView, _ d: Int) {
-                guard d <= 3 else { return }
-                let f = v.frame
-                lines.append(
-                    String(repeating: "  ", count: d)
-                    + "\(type(of: v)) "
-                    + "x=\(Int(f.minX)) y=\(Int(f.minY)) "
-                    + "w=\(Int(f.width)) "
-                    + "h=\(Int(f.height)) bg="
-                    + rgb(v.backgroundColor)
-                    + " opaque=\(v.isOpaque ? 1 : 0)")
-                v.subviews.forEach { dump($0, d + 1) }
+            deadline: .now() + 2) {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView) { return sv }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
             }
             for w in UIApplication.shared.windows {
-                lines.append("WIN \(type(of: w)) "
-                    + "level=\(w.windowLevel.rawValue) "
-                    + "bg=" + rgb(w.backgroundColor))
-                dump(w, 0)
+                if let sv = find(w) {
+                    let maxY = max(0,
+                        sv.contentSize.height
+                            - sv.bounds.height)
+                    sv.setContentOffset(
+                        CGPoint(x: 0,
+                                y: min(600, maxY)),
+                        animated: true)
+                    break
+                }
             }
-            lines.append("pageRGB=(218,227,240)")
-            lines.append("DONE")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? lines.joined(separator: "\n").write(
-                to: dir.appendingPathComponent(
-                    "audit-md-home-search-kb.txt"),
-                atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                DiagLog.shared.log(.info,
+                    "SIM scroll long=\(long ? 1 : 0) "
+                    + "pressing=\(ed.pressingId ?? "nil") "
+                    + "dragging=\(ed.draggingId ?? "nil")")
+            }
         }
     }
-
-    /// 滚动场景（fix_ios_scroll_jank_press_
-    /// state）：短篇 6 块/长篇 48 块，未编辑态
-    /// 程序化滚动至中段后截图——判读无点按充
-    /// 能椭圆、无缩放漂移、pressing/dragging
 }
 #endif
