@@ -200,8 +200,13 @@ struct MomentApp: App {
                 // Duo 竖栏沉浸（fix_duo_folded_
                 // immersive）：根背景延展进侧边竖栏
                 // 安全区，竖栏不再露系统黑底；非竖
-                // 栏设备与既有页底同色零变化。
-                T.bg.ignoresSafeArea()
+                // 栏设备与既有页底同色零变化。键盘
+                // 安全区显式同延（fix_ios_keyboard_
+                // white_corners）：背景须延展到键盘
+                // 玻璃圆角之后，不靠默认 regions
+                // 口径，升起/收起动画期不露白。
+                T.bg.ignoresSafeArea(
+                    [.container, .keyboard])
                 // S2 分流：安全模式先渲染 RescueView、
                 // 不构建 ListView（判定已在 Library
                 // .init 完成）；开屏宿主只在正常模式

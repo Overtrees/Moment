@@ -6986,7 +6986,11 @@ need("RD253-56 duo-rail-immersive",
      and ".ignoresSafeArea()" not in rd(
          "MomentDuoRail.swift")
      and "DUO chrome win=" in rd("MomentDuoRail.swift")
-     and "T.bg.ignoresSafeArea()" in rd("MomentApp.swift")
+     # 根背景延展形态改判（fix_ios_keyboard_
+     # white_corners）：默认 regions 改显式
+     # [.container, .keyboard]，竖栏延展不变。
+     and "[.container, .keyboard]" in rd(
+         "MomentApp.swift")
      and "railHeaderOverlay" in eh253
      and eh253.count("titleDock") >= 3
      and "AvatarView(size: 72 * duo.chromeScale," in eh253
@@ -7858,4 +7862,40 @@ if [ "$MID4OUT" = "MID4 OK" ]; then
   ok "MID4-1..9 体检线3四项机制单点（键盘帧/空段行判定/滚动跟随/墨迹账）"
 else
   bad "MID4 体检线3机制漂移：$MID4OUT"
+fi
+
+echo "[KBW] 键盘圆角露白根治机制锁（fix_ios_keyboard_white_corners，用户 2026-12-11 真机实报首页搜索键盘四角白色直角、收起白块跟随）：根容器底色认 T.bgUI 单源、根背景显式延展键盘安全区、宿主/编辑承载 clear 透出根底；负对照容器底色未设形态零残留。本组归静态段，形态判读归严格 27.2 模拟器搜索景截图与真机终判）"
+KBWOUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+root = rd("MomentStatusBarRoot.swift")
+app = rd("MomentApp.swift")
+trans = rd("MomentEditorTransition.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("KBW-1 container-backdrop",
+     "view?.backgroundColor = T.bgUI" in root
+     and "APP root backdrop bg=page" in root)
+need("KBW-2 root-bg-keyboard-region",
+     "[.container, .keyboard]" in app)
+need("KBW-3 hosts-clear-over-root",
+     "host.view.backgroundColor = .clear" in root
+     and "editorHost.view.backgroundColor = .clear"
+         in trans)
+if problems:
+    print("KBW FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("KBW OK")
+PYEOF
+)
+if [ "$KBWOUT" = "KBW OK" ]; then
+  ok "KBW-1..3 键盘圆角露白根治（根底单源/键盘区延展/承载透底）"
+else
+  bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
