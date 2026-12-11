@@ -95,6 +95,16 @@ struct StatusBarEvalContext {
     let trait: UITraitCollection
     let viewSize: CGSize
     let bandH: CGFloat
+    /// 带内容身份门输入（引擎在带内容支填）：
+    /// 该面数据色明度 + 翻转阈值（参数单源仍在
+    /// StatusBarParams，此处只传值）。采样器据
+    /// 此判带下图层是否可能把判定推过阈值——不
+    /// 可能则零采样回数据判定（knownData），可
+    /// 能则即时条带采样。nil/0 = 无门输入，保
+    /// 守采样（fix_ios_scroll_jank_press_
+    /// state 续修：节流打折退役）。
+    var dataLuminance: CGFloat? = nil
+    var flipThreshold: CGFloat = 0
 }
 
 /// 面输入：给定上下文回（底色, 是否像素来源,
@@ -285,36 +295,16 @@ final class StatusBarEngine {
     // 切换（userInterfaceStyle 变）→ note
     // AppearanceChanged（确定性通道，见下）。
 
+    /// 内容/滚动触发即时评估：滚动三触发点与内
+    /// 容切换同走本入口、每帧直达——翻转检出时
+    /// 延恒为去抖/驻留/淡变原参数，不设滚动节
+    /// 流（节流至 4 次/秒曾使检出最坏延迟 +约
+    /// 250ms，用户 2026-12-11 追问「效果不是
+    /// 打折？」后退役）。滚动期采样成本改由采
+    /// 样器带下身份门根治：带下已知纯色/文本零
+    /// 采样，媒体/未知入带当帧采样（采样器文
+    /// 件 bandGate）。
     func inputChanged() { evaluate() }
-
-    /// 滚动驱动评估节流（fix_ios_scroll_jank_
-    /// press_state）：滚动每帧 inputChanged 直达
-    /// evaluate，带区条带 layer.render 离屏采样
-    /// 以采样器 40ms 节流仍达 25 次/秒、全层树
-    /// 遍历压主线程（短篇长篇同病）。滚动通道
-    /// 改节流+尾随：至多 4 次/秒评估，滚动停
-    /// 后 250ms 内必补一次落定评估；非滚动触
-    /// 发（外观/内容切换）仍走 inputChanged 即
-    /// 时通道，判定语义不变。
-    private var scrollEvalWork: DispatchWorkItem?
-    private var lastScrollEvalAt: CFAbsoluteTime = 0
-    func inputChangedFromScroll() {
-        let now = CFAbsoluteTimeGetCurrent()
-        if now - lastScrollEvalAt >= 0.25 {
-            lastScrollEvalAt = now
-            evaluate()
-        }
-        scrollEvalWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.lastScrollEvalAt =
-                CFAbsoluteTimeGetCurrent()
-            self.evaluate()
-        }
-        scrollEvalWork = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.25, execute: work)
-    }
     func noteLayout() { evaluate() }
     func noteTrait() { evaluate() }
 
@@ -470,7 +460,7 @@ final class StatusBarEngine {
         // 本轮不答（后续布局触发会再送达）。
         answerer.loadViewIfNeeded()
         guard let view = answerer.view else { return }
-        let ctx = StatusBarEvalContext(
+        var ctx = StatusBarEvalContext(
             trait: answerer.traitCollection,
             viewSize: view.bounds.size,
             bandH: view.safeAreaInsets.top)
@@ -484,7 +474,14 @@ final class StatusBarEngine {
             // 带内容优先：带区条带实测驱动判定，
             // 该面数据色只作未覆盖/失败/未就绪超
             // 时的兜底（consumeBandOutcome 单点；
-            // fix_statusbar_band_content）。
+            // fix_statusbar_band_content）。身份
+            // 门输入同点填：数据明度 + 阈值传值，
+            // 采样器判带下不可能翻转时零采样回
+            // knownData（数据判定即带下判定）。
+            ctx.dataLuminance = Self.luminance(
+                of: fb.color)
+            ctx.flipThreshold = StatusBarParams
+                .luminanceThreshold
             out = consumeBandOutcome(
                 band(ctx), surface: entry.surface,
                 fallback: fb.color)
@@ -722,6 +719,12 @@ final class StatusBarEngine {
         case .measured(let color):
             clearPixelDefer()
             return (color, true, nil)
+        case .knownData:
+            // 身份门证明带下不可能把判定推过阈
+            // 值：数据色即判定、无 px 分账（非兜
+            // 底、非未覆盖——带下身份已知）。
+            clearPixelDefer()
+            return (fallback, false, nil)
         case .notCovered:
             clearPixelDefer()
             return (fallback, false, "notcovered")

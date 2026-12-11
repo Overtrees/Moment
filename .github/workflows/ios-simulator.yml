@@ -97,11 +97,11 @@ jobs:
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long; do
+          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip; do
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             bounded 60 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             # scroll 双景含开篇+程序化滚动+落定，等待加长防截到首页
-            case "$scene" in scroll-*) sleep 16 ;; *) sleep 8 ;; esac
+            case "$scene" in scroll-*|statusbar-flip) sleep 16 ;; *) sleep 8 ;; esac
             bounded 180 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done

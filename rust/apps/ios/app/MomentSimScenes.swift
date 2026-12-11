@@ -64,6 +64,8 @@ extension ListView {
                 case "scroll-short", "scroll-long":
                     openScrollScene(
                         long: scene == "scroll-long")
+                case "statusbar-flip":
+                    openStatusBarFlipScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)
@@ -220,6 +222,86 @@ extension ListView {
                     "SIM scroll long=\(long ? 1 : 0) "
                     + "pressing=\(ed.pressingId ?? "nil") "
                     + "dragging=\(ed.draggingId ?? "nil")")
+            }
+        }
+    }
+
+    /// 状态栏翻转场景（身份门续修）：编辑页
+    /// 纯文本带下已知（零采样）后，深色面入带
+    /// 须当帧采样翻转 lightContent——根视图加
+    /// 深色覆盖面（sim harness 专用、生产零编
+    /// 入），触发即时评估，状态行写回判定与门
+    /// 账，截图判读状态栏字形转白。
+    private func openStatusBarFlipScene() {
+        let blocks = (0..<12).map { i in
+            BlockState(node: [
+                "id": "sim-sbflip-\(i)",
+                "type": "paragraph",
+                "children": [[
+                    "text": i == 0
+                        ? "## SIM statusbar-flip 待量测"
+                        : "纯文本带下已知零采样对照段"
+                            + " \(i)。"]],
+            ])
+        }
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-sbflip", title: "statusbar-flip",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2.5) {
+            let before = StatusBarEngine.name(
+                StatusBarEngine.shared.currentStyle)
+            guard let win = UIApplication.shared
+                .windows.first(where: { $0.isKeyWindow })
+                ?? UIApplication.shared.windows.first,
+                  let root = win.rootViewController
+            else { return }
+            // 覆盖面须入带采样图层树（根容器视
+            // 图子树），挂窗口/框架根不在采样面。
+            func findContainer(
+                _ vc: UIViewController)
+                -> UIViewController? {
+                if String(describing: type(of: vc))
+                    .contains("ContainerViewController") {
+                    return vc
+                }
+                for c in vc.children {
+                    if let r = findContainer(c) {
+                        return r
+                    }
+                }
+                return nil
+            }
+            let host = findContainer(root) ?? root
+            let cover = UIView(frame: CGRect(
+                x: 0, y: 0,
+                width: host.view.bounds.width,
+                height: 140))
+            cover.backgroundColor = .black
+            cover.isUserInteractionEnabled = false
+            host.view.addSubview(cover)
+            StatusBarEngine.shared.inputChanged()
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                let after = StatusBarEngine.name(
+                    StatusBarEngine.shared.currentStyle)
+                let st = "## SIM statusbar-flip before="
+                    + before + " after=" + after
+                blocks[0].text = st
+                blocks[0].node = [
+                    "id": blocks[0].id,
+                    "type": "paragraph",
+                    "children": [["text": st]],
+                ]
+                blocks[0].nodeVersion += 1
+                DiagLog.shared.log(.info, "SIM " + st)
             }
         }
     }

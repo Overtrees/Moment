@@ -51,6 +51,11 @@ enum StatusBarPixelFailure: String {
 /// 读数写明）。
 enum StatusBarPixelOutcome {
     case measured(UIColor)
+    /// 带下身份已知（身份门证明带下图层不可能
+    /// 把判定推过阈值）：零采样，引擎以数据色
+    /// 判定——非兜底、非未覆盖（fix_ios_
+    /// scroll_jank_press_state 续修）。
+    case knownData
     case notCovered
     case notReady
     case failed(StatusBarPixelFailure)
@@ -443,16 +448,33 @@ enum StatusBarPixel {
 }
 
 /// 带区条带采样器（持有式，根容器在位期间存
-/// 续）：对内容图层的带区条带采样做节流与缓存
-/// ——滚动高频重估下 40ms 内同几何复用上次结果
-/// （与引擎去抖 48ms 同量级，渲染开销不随滚动
-/// 帧率放大）；带高/层宽变化即重采。节流窗是
-/// 采样层内部量、非手感参数（手感四值仍单源
-/// 于引擎 StatusBarParams）。缓存键含外观
-/// （style）：旧形态只以几何为键，外观切换后
-/// 40ms 内会把旧外观的采样结果喂给新外观的
-/// 评估——外观入键后构造上不可复用（fix_
-/// statusbar_appearance_toggle）。
+/// 续）：带下身份门 + 条带采样缓存。
+///
+/// 身份门（fix_ios_scroll_jank_press_state
+/// 续修，用户 2026-12-11「效果不是打折？」）：
+/// 旧形态滚动每帧评估、条带 layer.render 全
+/// 层树离屏采样以 40ms 缓存仍 25 次/秒（实测
+/// 单次均值约 3ms、max 24–27ms 程序化口径、
+/// 真手指 max 168ms，audit_dev_dimensions_
+/// 20261203）；节流评估至 4 次/秒虽降成本却
+/// 使翻转检出最坏延迟 +约 250ms，属打折退
+/// 役。根治改判采样必要性本身：评估仍每帧即
+/// 时，采样前先走带下图层身份判定——只遍历
+/// 与带区相交的子树（不相交子树整枝剪掉），
+/// 累计「可能把带明度推过阈值」的图层权重
+/// （不透明媒体/视频/未知 contents、跨阈值纯
+/// 色/渐变/形状填充、跨阈值位图覆盖；同侧纯
+/// 色与文本字形覆盖按界计），权重上界推不
+/// 过阈值即证明数据判定 = 带下判定，零采样
+/// 回 knownData；媒体/未知入带权重越界当帧
+/// 走原条带采样（40ms 缓存不变）。翻转检出
+/// 时延恒为原去抖/驻留/淡变，滚动期主线程
+/// 采样成本只在媒体真在带下时发生。
+///
+/// 缓存键含外观（style）：外观切换后 40ms 内
+/// 不复用旧外观采样（fix_statusbar_
+/// appearance_toggle）。节流窗是采样层内部
+/// 量、非手感参数（手感四值单源于引擎）。
 final class StatusBarBandSampler {
     private var cached: StatusBarPixelOutcome?
     private var cachedAt: CFAbsoluteTime = 0
@@ -461,10 +483,32 @@ final class StatusBarBandSampler {
     private var cachedStyle: UIUserInterfaceStyle
         = .unspecified
     private let minInterval: TimeInterval = 0.04
+    /// 身份门判定翻转记账（known↔sample 转换
+    /// 记一行，逐帧同判不记——Diag 决策账）。
+    private var lastGateKnown: Bool?
 
     func sample(layer: CALayer, bandH: CGFloat,
-                style: UIUserInterfaceStyle)
+                style: UIUserInterfaceStyle,
+                dataLuminance: CGFloat? = nil,
+                flipThreshold: CGFloat = 0)
         -> StatusBarPixelOutcome {
+        if let dataLuminance, flipThreshold > 0 {
+            let gate = bandGate(
+                layer: layer, bandH: bandH,
+                dataLum: dataLuminance,
+                threshold: flipThreshold)
+            if lastGateKnown != gate.known {
+                lastGateKnown = gate.known
+                let wText = String(
+                    format: "%.3f", gate.weight)
+                DiagLog.shared.log(.trace,
+                    "STATUSBAR band gate="
+                    + (gate.known ? "known" : "sample")
+                    + " w=\(wText)"
+                    + " reason=\(gate.reason)")
+            }
+            if gate.known { return .knownData }
+        }
         let width = layer.bounds.width
         let now = CFAbsoluteTimeGetCurrent()
         if let cached,
@@ -481,5 +525,273 @@ final class StatusBarBandSampler {
         cachedWidth = width
         cachedStyle = style
         return out
+    }
+
+    // ── 带下身份门 ────────────────────────────
+    // 权重口径：每个可能跨阈值的图层按其带内
+    // 面积比 × alpha × 有效不透明度计权（位图
+    // 按跨阈值格覆盖计），权重和 W 为带明度被
+    // 未知内容改写的上界份额；带明度必落在
+    // [(1−W)·data, (1−W)·data+W]，区间不跨阈
+    // 值即已知。重叠图层重复计权只使上界更保
+    // 守（更易采样），不产生误判已知。
+
+    private func bandGate(layer: CALayer,
+                          bandH: CGFloat,
+                          dataLum: CGFloat,
+                          threshold: CGFloat)
+        -> (known: Bool, weight: CGFloat,
+            reason: String) {
+        let band = CGRect(x: layer.bounds.origin.x,
+                          y: layer.bounds.origin.y,
+                          width: layer.bounds.width,
+                          height: bandH)
+        let bandArea = max(band.width * band.height, 1)
+        var weight: CGFloat = 0
+        var topW: CGFloat = 0
+        var reason = "none"
+        var hard = false
+        func addW(_ w: CGFloat, _ why: String) {
+            guard w > 0 else { return }
+            weight += w
+            if w > topW { topW = w; reason = why }
+        }
+        func crossing(_ lum: CGFloat) -> Bool {
+            (lum > threshold) != (dataLum > threshold)
+        }
+        func visit(_ l: CALayer,
+                   _ toRoot: CGAffineTransform,
+                   _ effOpacity: CGFloat) {
+            let opacity = effOpacity * CGFloat(l.opacity)
+            if l.isHidden || opacity < 0.02 { return }
+            let frame = l.bounds.applying(toRoot)
+            var reach = frame
+            if l.shadowOpacity > 0.01 {
+                let m = min(l.shadowRadius
+                    + abs(l.shadowOffset.width)
+                    + abs(l.shadowOffset.height), 40)
+                reach = frame.insetBy(dx: -m, dy: -m)
+            }
+            guard reach.intersects(band) else { return }
+            let inter = frame.intersection(band)
+            let areaFrac = inter.isNull ? 0
+                : inter.width * inter.height / bandArea
+            if areaFrac > 0 {
+                let cls = NSStringFromClass(type(of: l))
+                if cls.contains("PlayerLayer") {
+                    addW(areaFrac * opacity, "video")
+                }
+                if let bg = l.backgroundColor,
+                   bg.alpha > 0.03,
+                   let lum = Self.cgLuminance(bg),
+                   crossing(lum) {
+                    addW(areaFrac * bg.alpha * opacity,
+                         "solid")
+                }
+                if let grad = l as? CAGradientLayer {
+                    let stops = (grad.colors as? [CGColor])
+                        ?? []
+                    if stops.isEmpty
+                        || stops.contains(where: {
+                            Self.cgLuminance($0)
+                                .map(crossing) ?? true
+                        }) {
+                        addW(areaFrac * opacity,
+                             "gradient")
+                    }
+                }
+                if let shape = l as? CAShapeLayer,
+                   let fill = shape.fillColor,
+                   fill.alpha > 0.03,
+                   let lum = Self.cgLuminance(fill),
+                   crossing(lum) {
+                    addW(areaFrac * fill.alpha * opacity,
+                         "shape")
+                }
+                if let contents = l.contents {
+                    if CFGetTypeID(contents as CFTypeRef)
+                        == CGImage.typeID {
+                        let cg = contents as! CGImage
+                        let opaque: Bool
+                        switch cg.alphaInfo {
+                        case .none, .noneSkipFirst,
+                             .noneSkipLast:
+                            opaque = true
+                        default:
+                            opaque = false
+                        }
+                        if opaque {
+                            // 媒体面：带内局部色与整图
+                            // 平均可异侧，不做平均豁免。
+                            addW(areaFrac * opacity,
+                                 "media")
+                        } else if areaFrac > 0.02 {
+                            // 绘制位图（文本/矢量栅格）：
+                            // 按跨阈值格覆盖计权，字形
+                            // 覆盖小恒推不过阈值。
+                            // 带内切片行段（层帧内相对
+                            // 位置）：只计切片实际覆盖，
+                            // 长文本块不因整块字形误触。
+                            let y0 = frame.height > 0
+                                ? (inter.minY - frame.minY)
+                                    / frame.height : 0
+                            let y1 = frame.height > 0
+                                ? (inter.maxY - frame.minY)
+                                    / frame.height : 1
+                            let cw = Self.bitmapCrossing(
+                                cg, threshold: threshold,
+                                dataLum: dataLum,
+                                sliceY0: y0, sliceY1: y1)
+                            addW(areaFrac * opacity * cw,
+                                "bitmap")
+                        }
+                    } else {
+                        addW(areaFrac * opacity,
+                             "contents")
+                    }
+                }
+            }
+            guard let subs = l.sublayers,
+                  !subs.isEmpty else { return }
+            if !CATransform3DIsIdentity(
+                l.sublayerTransform) {
+                hard = true
+                reason = "sublayerTransform"
+                return
+            }
+            for sub in subs {
+                guard let m = Self.affine(
+                    of: sub.transform) else {
+                    hard = true
+                    reason = "transform3d"
+                    continue
+                }
+                let anchor = CGPoint(
+                    x: sub.bounds.origin.x
+                        + sub.anchorPoint.x
+                            * sub.bounds.width,
+                    y: sub.bounds.origin.y
+                        + sub.anchorPoint.y
+                            * sub.bounds.height)
+                let local = CGAffineTransform(
+                    translationX: -anchor.x,
+                    y: -anchor.y)
+                    .concatenating(m)
+                    .concatenating(CGAffineTransform(
+                        translationX: sub.position.x,
+                        y: sub.position.y))
+                visit(sub, local.concatenating(toRoot),
+                      opacity)
+            }
+        }
+        visit(layer, .identity, 1)
+        let w = min(weight, 1)
+        if hard { return (false, w, reason) }
+        if abs(dataLum - threshold) < 0.03 {
+            return (false, w, "nearThreshold")
+        }
+        let lo = (1 - w) * dataLum
+        let hi = lo + w
+        let known = dataLum > threshold
+            ? lo > threshold : hi <= threshold
+        return (known, w, reason)
+    }
+
+    /// CATransform3D 的仿射面；含透视/三维分量
+    /// 回 nil（身份门保守采样，不近似几何）。
+    private static func affine(of t: CATransform3D)
+        -> CGAffineTransform? {
+        let eps: CGFloat = 0.0001
+        guard abs(t.m13) < eps, abs(t.m14) < eps,
+              abs(t.m23) < eps, abs(t.m24) < eps,
+              abs(t.m31) < eps, abs(t.m32) < eps,
+              abs(t.m34) < eps,
+              abs(t.m33 - 1) < eps,
+              abs(t.m44 - 1) < eps
+        else { return nil }
+        return CGAffineTransform(
+            a: t.m11, b: t.m12, c: t.m21, d: t.m22,
+            tx: t.m41, ty: t.m42)
+    }
+
+    /// CGColor 相对明度（与引擎同一 sRGB 线性
+    /// 化曲线；非 RGB/灰度色回 nil 按未知计）。
+    private static func cgLuminance(_ c: CGColor)
+        -> CGFloat? {
+        func lin(_ v: CGFloat) -> CGFloat {
+            v <= 0.03928 ? v / 12.92
+                : pow((v + 0.055) / 1.055, 2.4)
+        }
+        let comps = c.components ?? []
+        switch c.colorSpace?.model {
+        case .rgb where comps.count >= 3:
+            return 0.2126 * lin(comps[0])
+                + 0.7152 * lin(comps[1])
+                + 0.0722 * lin(comps[2])
+        case .monochrome where comps.count >= 1:
+            return lin(comps[0])
+        default:
+            return nil
+        }
+    }
+
+    /// 绘制位图跨阈值覆盖：下采样 8×8 格，只
+    /// 计带内切片行段，逐格 alpha 加权明度判
+    /// 侧，跨侧格 alpha 份额和即权重因子
+    /// （0–1）。回读失败回 1 保守。
+    private static func bitmapCrossing(
+        _ cg: CGImage, threshold: CGFloat,
+        dataLum: CGFloat, sliceY0: CGFloat,
+        sliceY1: CGFloat) -> CGFloat {
+        let cols = 8
+        let rows = 8
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return 1 }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                width: CGFloat(cols),
+                                height: CGFloat(rows)))
+        func lin(_ v: CGFloat) -> CGFloat {
+            v <= 0.03928 ? v / 12.92
+                : pow((v + 0.055) / 1.055, 2.4)
+        }
+        // 切片行段（上下各扩一行容 contents
+        // Gravity 映射近似）：只计带内实际行。
+        // 行序正反不认（同 bandStrip 口径）：切片
+        // 行段与镜像行段取并集，保守不漏。
+        let s0 = max(0, Int(sliceY0 * CGFloat(rows)) - 1)
+        let s1 = min(rows - 1,
+                     Int(sliceY1 * CGFloat(rows)) + 1)
+        let r0 = min(s0, rows - 1 - s1)
+        let r1 = max(s1, rows - 1 - s0)
+        guard r1 >= r0 else { return 1 }
+        var cross: CGFloat = 0
+        for row in r0 ... r1 {
+        for col in 0 ..< cols {
+            let i = row * cols + col
+            let a = CGFloat(px[i * 4 + 3]) / 255
+            guard a > 0 else { continue }
+            let lum = 0.2126
+                * lin(CGFloat(px[i * 4]) / 255 / a)
+                + 0.7152
+                * lin(CGFloat(px[i * 4 + 1]) / 255 / a)
+                + 0.0722
+                * lin(CGFloat(px[i * 4 + 2]) / 255 / a)
+            if (lum > threshold) != (dataLum > threshold) {
+                cross += a
+            }
+        }
+        }
+        return cross
+            / CGFloat(cols * (r1 - r0 + 1))
     }
 }

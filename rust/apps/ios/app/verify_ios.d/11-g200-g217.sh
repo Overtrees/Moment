@@ -7219,22 +7219,43 @@ need("RD253-67 scroll-press-arbitration",
      and drag253.count("onPressArm?()") == 1
      and "scroll-short" in rd("MomentSimScenes.swift")
      and "scroll-long" in rd("MomentSimScenes.swift"))
-# RD253-68 状态栏滚动评估节流：滚动三触发点
-# 全走 inputChangedFromScroll、引擎节流+尾随
-# 单点；负对照编辑页/首页滚动直达 input-
-# Changed 零残留（非滚动通道保留）。
+# RD253-68 状态栏滚动即时评估（续修改判，
+# 血统：节流版使翻转检出最坏延迟 +约250ms
+# 属打折，用户 2026-12-11 追问后退役）：滚动
+# 三触发点恢复 inputChanged 每帧直达；负对
+# 照节流通道符号全仓零残留。
 sbeng253 = rd("MomentStatusBarEngine.swift")
-need("RD253-68 statusbar-scroll-throttle",
-     "func inputChangedFromScroll()" in sbeng253
-     and "scrollEvalWork" in sbeng253
-     and rd("MomentEditorViewContent.swift").count(
-         "inputChangedFromScroll()") == 2
-     and "inputChangedFromScroll()" in rd(
-         "MomentHomeListRows.swift")
+sbpix253 = rd("MomentStatusBarPixel.swift")
+need("RD253-68 statusbar-scroll-immediate",
+     rd("MomentEditorViewContent.swift").count(
+         "StatusBarEngine.shared.inputChanged()") == 2
      and "StatusBarEngine.shared.inputChanged()"
-         not in rd("MomentEditorViewContent.swift")
-     and "StatusBarEngine.shared.inputChanged()"
-         not in rd("MomentHomeListRows.swift"))
+         in rd("MomentHomeListRows.swift")
+     and "inputChangedFromScroll" not in sbeng253
+     and "scrollEvalWork" not in sbeng253
+     and "inputChangedFromScroll" not in rd(
+         "MomentEditorViewContent.swift")
+     and "inputChangedFromScroll" not in rd(
+         "MomentHomeListRows.swift"))
+# RD253-70 带下身份门（续修）：已知纯色/文本
+# 零采样回 knownData、媒体/未知入带当帧采
+# 样、门输入由引擎传值（阈值名不入像素文
+# 件，SB-13 单源）、手感四值逐字不变；负对
+# 照无门直采旧形（sample 无 dataLuminance
+# 参）零残留，翻转场景在册。
+need("RD253-70 statusbar-band-gate",
+     "case knownData" in sbpix253
+     and "func bandGate(" in sbpix253
+     and "return .knownData" in sbpix253
+     and "STATUSBAR band gate=" in sbpix253
+     and "dataLuminance: ctx.dataLuminance" in rd(
+         "MomentStatusBarRoot.swift")
+     and "ctx.flipThreshold" in sbeng253
+     and "case .knownData:" in sbeng253
+     and "debounce: TimeInterval = 0.048" in sbeng253
+     and "minDwell: TimeInterval = 0.120" in sbeng253
+     and "fade: TimeInterval = 0.160" in sbeng253
+     and "statusbar-flip" in rd("MomentSimScenes.swift"))
 # RD253-69 列表宿主高同值不发布：帧位 onChange
 # 每滚动帧触发 feedHostMetrics，@Published
 # height 同值写抑制。
@@ -7248,7 +7269,7 @@ print("RD253 OK")
 PYEOF
 )
 if [ "$RD253OUT" = "RD253 OK" ]; then
-  ok "RD253-1..69 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
+  ok "RD253-1..70 普查根治（strip 整替 / toggle core 单源 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线 / 双端表契约 / divider 即渲染 / 跨块关闭 / 未知否决 / strip 记行 / 模拟器清单：焦点转移关面板 / 空骨架粘贴 / 正文混合渲染 / 标记基线 / 斜杠行内：种子选中 / 源码字面标记 / 行内标记弱化 / 高亮不加粗 / 预览标签蓝字 / 链接斜杠抑制 / 复测轮3：标记 lineHeight 推导 / 种子替换标记继承 / hashtag 提交成形 / 轮4：统一字面标记 derive 恒涂 / runs 种子退役 / hashtag 恒蓝 / 单块 repaint / fix3：hashtag 失焦转预览分类单点 / 预览涂装 Diag 成链 / 桥景提交转预览 / 光标回车段落样式单点 / 行距步长恒定+滚动锚+标记继承并集单点）"
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

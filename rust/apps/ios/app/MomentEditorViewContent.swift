@@ -266,7 +266,7 @@ extension EditorView {
             // 探针覆盖形态）：同点送引擎重估，答
             // 案跟带下实景（fix_statusbar_band_
             // content）。
-            StatusBarEngine.shared.inputChangedFromScroll()
+            StatusBarEngine.shared.inputChanged()
         }
     }
 
@@ -299,7 +299,7 @@ extension EditorView {
             .onGeometryChange(for: CGFloat.self) { geo in
                 geo.frame(in: .global).minY
             } action: { _ in
-                StatusBarEngine.shared.inputChangedFromScroll()
+                StatusBarEngine.shared.inputChanged()
             }
     }
 
