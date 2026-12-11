@@ -1,6 +1,7 @@
 # Moment 体检修复线6（裁定1+4）报告
 
-日期：2026-12-11。分支 `fix/audit-line6-table-heading`（独立 worktree，未合 main）。
+状态：证据 · 分支 fix/audit-line6-table-heading，基线 main 4a3e1b01，未合 main；真机终判未报。
+日期：2026-12-11。
 范围：①iOS 纯表格无行内信号不渲染裸源码；②工具栏 H1/H2/H3 同呈 AA 改字号梯度（双端核）。
 卡块冻结未触。
 

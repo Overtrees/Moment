@@ -624,8 +624,13 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 3) {
+        // 首段进编辑态并选中（工具栏层条件
+        // editing/focus + liveSelHasRange）；协调器
+        // 选区回调可能复位 liveSelHasRange，harness
+        // 有界重试保到截图（同 home-search 口径）。
+        func arm(_ left: Int) {
+            guard left > 0 else { return }
+            ed.beginMdEdit(blocks[0])
             if let tv = ed.tvForBlock(blocks[0].id) {
                 _ = tv.becomeFirstResponder()
                 var off = 0
@@ -640,11 +645,21 @@ extension ListView {
                     length: (texts[0] as NSString).length)
             }
             ed.liveSelHasRange = true
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.4) {
+                arm(left - 1)
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            arm(24)
             let st = "## SIM table kind="
                 + ed.mdKind(for: blocks[1])
                 + " pipe kind="
                 + ed.mdKind(for: blocks[2])
             blocks[3].text = st
+            blocks[3].runs = BlockState.runsFrom(
+                children: [[ "text": st ]])
             blocks[3].node = [
                 "id": blocks[3].id,
                 "type": "paragraph",
