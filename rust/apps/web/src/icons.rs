@@ -27,7 +27,7 @@
 //! - 手势页：swipe 左滑 / press 长按 / keyboard 键盘（斜杠命令）/
 //!   avatar 头像（长按换头像）/ columns 双栏 / search 快速搜索
 //!   （与通用 search 同名复用）。
-//! - 专用函数（非 paths 表）：dino_markup 恐龙头像（DINO_PATHS 与
+//! - 专用函数（非 paths 表）：dino_avatar_markup 恐龙头像（DINO_PATHS 与
 //!   导出文档共用同一份 path 数据）/ search_markup 搜索胶囊 /
 //!   dots_markup ••• 菜单 / back_markup 返回箭头 /
 //!   export_icon_markup / import_icon_markup 备份行 /
@@ -155,16 +155,54 @@ pub(crate) const DINO_PATHS: [&str; 10] = [
         "M 250,323 L 255,305 L 263,326 M 273,329 L 280,308 L 288,333 M 298,336 L 306,313 L 314,340 M 324,343 L 333,318 L 341,346 M 351,348 L 361,323 L 369,351 M 379,352 L 389,328 L 396,353 M 404,351 L 413,330 L 418,348",
 ];
 
-/// 恐龙线稿（原版头像/编辑器头像共用，viewBox 512，stroke 图标弱色）。
-pub(crate) fn dino_markup(size: u32, translate_y: i32) -> String {
+/// 圆内恐龙构图常数（相对圆径 D，与 iOS AvatarView
+/// dinoCanvasScale/dinoOffsetX/dinoOffsetY 同值同源，
+/// 用户 2026-11-28 参考图定案、2026-12-11 裁定 Web
+/// 首页/编辑页对齐 iOS）：画布 0.8891D、偏移
+/// (0.0538D, 0.2346D)，描边外接框宽 0.698D、左距
+/// 0.191D、顶距 0.337D、底边越圆底 0.052D 由圆
+/// 裁切。旧口径（size-8 底对齐+translateY 10）顶距
+/// 仅约 0.214D、底悬空，与 iOS 分叉，整替退役。
+pub(crate) const DINO_CANVAS_SCALE: f64 = 0.8891;
+pub(crate) const DINO_OFFSET_X: f64 = 0.0538;
+pub(crate) const DINO_OFFSET_Y: f64 = 0.2346;
+
+/// 恐龙线稿头像（首页/编辑页共用单点，viewBox 512，
+/// stroke 图标弱色）：diameter 为圆径 CSS 表达式
+/// （含 chrome-scale），画布尺寸与偏移按上方常数以
+/// calc 派生，父圆 overflow:hidden+圆角裁切。svg
+/// display:block 自父圆左上原点起摆，不靠 flex 对齐；
+/// 偏移减 1px 抵父圆玻璃边框占位（0.5px 边框布局取整
+/// 1px，内容原点内移），使构图原点与圆外框左上重合，
+/// 同 iOS frame 原点口径。
+pub(crate) fn dino_avatar_markup(diameter: &str) -> String {
     let mut out = format!(
-        "<svg viewBox=\"0 0 512 512\" width=\"{size}\" height=\"{size}\" fill=\"none\" stroke=\"var(--color-icon-muted)\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"transform: translateY({translate_y}px)\">"
+        "<svg viewBox=\"0 0 512 512\" fill=\"none\" stroke=\"var(--color-icon-muted)\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:calc({diameter} * {DINO_CANVAS_SCALE});height:calc({diameter} * {DINO_CANVAS_SCALE});transform:translate(calc({diameter} * {DINO_OFFSET_X} - 1px),calc({diameter} * {DINO_OFFSET_Y} - 1px))\">"
     );
     for p in DINO_PATHS {
         out.push_str(&format!("<path d=\"{p}\"/>"));
     }
     out.push_str("</svg>");
     out
+}
+
+#[cfg(test)]
+mod dino_avatar_tests {
+    use super::{dino_avatar_markup, DINO_CANVAS_SCALE, DINO_OFFSET_X, DINO_OFFSET_Y};
+
+    #[test]
+    fn composition_matches_ios_constants() {
+        // 与 iOS AvatarView 三常数逐值同值（负对照：
+        // 旧 size-8/translateY 口径不得回归）。
+        assert_eq!(DINO_CANVAS_SCALE, 0.8891);
+        assert_eq!(DINO_OFFSET_X, 0.0538);
+        assert_eq!(DINO_OFFSET_Y, 0.2346);
+        let m = dino_avatar_markup("72px");
+        assert!(m.contains("calc(72px * 0.8891)"));
+        assert!(m.contains("calc(72px * 0.0538 - 1px)"));
+        assert!(m.contains("calc(72px * 0.2346 - 1px)"));
+        assert!(!m.contains("translateY"));
+    }
 }
 
 /// 搜索放大镜（原版 memo-list 内联 SVG：circle + line，stroke 次级色）。

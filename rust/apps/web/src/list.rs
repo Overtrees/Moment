@@ -1406,6 +1406,9 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Elemen
         }
         HomeAvatarSource::Dino => None,
     };
+    let dino = icons::dino_avatar_markup(&format!(
+        "calc({size}px * var(--chrome-scale))"
+    ));
     rsx! {
         if let Some(src) = google {
             img {
@@ -1417,8 +1420,11 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Elemen
         } else {
             div {
                 key: "{remount_gen}",
-                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;",
-                span { dangerous_inner_html: "{icons::dino_markup(size - 8, 10)}" }
+                style: "width:calc({size}px * var(--chrome-scale));height:calc({size}px * var(--chrome-scale));backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:block;overflow:hidden;",
+                span {
+                    class: "dino-avatar-face",
+                    dangerous_inner_html: "{dino}"
+                }
             }
         }
     }
