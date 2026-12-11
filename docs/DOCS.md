@@ -89,19 +89,20 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（687 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（692 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（286 份）
+### fix_* — 修复线（290 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
 - `fix_adjudicate_0993_cells.md` — fix_adjudicate_0993_cells — 0.9.93 装机判读三格未决项裁定 + 场景前提根治 + 聚焦 G3 补格
 - `fix_adjudicate_0994_cells.md` — 0.9.94 装机判读三格未决项裁定（fix/adjudicate-0994-cells）
 - `fix_adjudicate_0995_cells.md` — fix_adjudicate_0995_cells — 0.9.95 装机判读两格未决裁定
+- `fix_attach_picker_video_async_20261211.md` — 附件选择/视频异步落地（2026-12-11）
 - `fix_attachment_radius_wide.md` — 附件行宽屏圆角恢复 22——小批根治报告
 - `fix_audit_0962_b127.md` — 审计 0.9.62 批 1+2+7 落码报告（fix_audit_0962_b127）
 - `fix_avatar_dino_position.md` — 头像恐龙圆内构图调整（fix_avatar_dino_position）
@@ -223,6 +224,7 @@
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
 - `fix_ios_audit_mid4_20261211.md` — 编辑页体检修复线3（iOS 中四项，2026-12-11）
+- `fix_ios_caret_tap_position_20261211.md` — iOS 光标点按落位（2026-12-11 21:24 用户实报）
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
 - `fix_ios_edit_face_topgap_20261210.md` — 编辑面顶距两态同账（2026-12-10）
 - `fix_ios_first_line_enter_jitter_20261211.md` — 首行回车抖动/移位 + 偶发块式灰面（2026-12-11）
@@ -232,11 +234,13 @@
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_ios_keyboard_white_corners2_20261211.md` — iOS 键盘四角白色直角续修（线 P2，2026-12-11）
 - `fix_ios_keyboard_white_corners_20261211.md` — iOS 键盘四角白色直角根治（线 P，2026-12-11）
+- `fix_ios_keyboard_white_search_20261211.md` — 线 S：浅色首页搜索键盘左右两角白色（2026-12-11）
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_plain_tap_edit_20261211.md` — iOS 普通文本点按进编辑（线 Q，2026-12-11）
 - `fix_ios_quote_edit_exit_20261210.md` — iOS 引用编辑态直打自动退出修复（2026-12-10）
 - `fix_ios_scroll_jank_press_state_20261211.md` — iOS 滚动卡顿/放大漂移/点按态乱触发根治（2026-12-11）
+- `fix_ios_sim_bottleneck_20261211.md` — Actions ios-simulator 瓶颈根治（install+cargo，2026-12-11）
 - `fix_ios_simulator_speed_20261211.md` — Actions ios-simulator 加速盘点（2026-12-11）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）

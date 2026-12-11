@@ -1,5 +1,7 @@
 # 附件选择/视频异步落地（2026-12-11）
 
+
+状态：证据 · 已合入 main；真机终判未报。
 分支 fix/ios-attach-picker-video-async，基线 9bc49131。
 
 ## 1 DocumentPicker 桥
