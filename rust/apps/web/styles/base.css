@@ -149,14 +149,20 @@
     .container { 
         padding: 46px 16px calc(20px + env(safe-area-inset-bottom));
     }
+    /* 卡组间距单源（fix_web_language_card_gap）：组内
+       卡距只认 --card-gap 的 flex gap，首页/设置/语言
+       页同口径；旧 overflow:hidden+radius32 是贴连
+       时代的整组裁切，卡各有 radius 后退役（否则组
+       裁切吃卡影/边缘）。宽屏 .container .list-group
+       display:contents、间距归容器 grid gap 14 不变。 */
     .list-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--card-gap);
         background: transparent;
-        border-radius: var(--radius-32);
-        corner-shape: round;
-        overflow: hidden;
         margin-bottom: 24px;
     }
-    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; margin-bottom: 6px; box-sizing: border-box; transition: padding-left var(--motion-pop) var(--motion-spring); }
+    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; box-sizing: border-box; transition: padding-left var(--motion-pop) var(--motion-spring); }
     .swipe-actions {
         position: absolute; right: 0; top: 0; bottom: 0;
         border-radius: var(--radius-32); overflow: hidden;
@@ -251,8 +257,7 @@
 /* 文本选择三件套同 .list-item（fix_multiselect_text_selection_
    conflict，§66 锁）：图文卡同为列表长按面，原本连标准属性都没
    写、整卡可被系统选区抓走。 */
-.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    .img-card:last-child { margin-bottom: 0; }
+.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--glass-content-bg); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
     .img-body { padding: 10px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .img-text { flex: 1; min-width: 0; }

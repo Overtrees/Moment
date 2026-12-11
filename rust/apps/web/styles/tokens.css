@@ -337,6 +337,15 @@
      （image/gallery）卡缘侧边距归零、与图文/链接卡同口径 margin 8px 0，
      原 36px 缩进（原版度量）就此退役，见 fix_web_gallery_add.md。 */
   --media-gap: 4px;
+  /* 卡面纵向间距单点（fix_web_language_card_gap，
+     用户 2026-12-11 真机图：语言页五卡上下贴连）：
+     与 iOS 语言页 E1「每语言独立卡、卡间隔 6」及
+     首页卡面既有 6px 同值。消费面单点 base.css
+     .list-group 的 flex gap——首页时间流/设置外观组/
+     语言页同组卡距只认此令牌，各卡不再自持
+     margin-bottom（旧 .swipe-wrapper/.img-card 各写
+     6px、语言页裸 .list-item 无人写即贴连，就此收敛）。 */
+  --card-gap: 6px;
   --editor-menu-icon-size: 20px;
   --editor-menu-icon-slot-size: 24px;
   --editor-menu-icon-color: var(--color-accent);

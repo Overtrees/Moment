@@ -4085,8 +4085,9 @@ else:
     for t in trio:
         if t not in li[0]:
             bad(".list-item 主规则缺 %s" % t)
-# ② .img-card 主规则（以 margin-bottom 锚定位）三件齐备
-ic = [b for (s, b) in blocks(base) if s.strip() == ".img-card" and "margin-bottom: 6px" in b]
+# ② .img-card 主规则（以 border-radius 锚定位；原 margin-bottom
+# 锚随 fix_web_language_card_gap 卡距收敛 .list-group gap 退役）三件齐备
+ic = [b for (s, b) in blocks(base) if s.strip() == ".img-card" and "border-radius: var(--radius-32)" in b]
 if len(ic) != 1:
     bad(".img-card 主规则定位失败（命中 %d）" % len(ic))
 else:
@@ -6113,14 +6114,14 @@ PYEOF100
 [ $? -ne 0 ] && FAIL=1
 
 
-# --- §101 滚动机制单源（线 K fix_web_scroll_fling_jitter）---
+# --- §102 滚动机制单源（线 K fix_web_scroll_fling_jitter）---
 # 全部页面 window 滚动同机制：信号翻转门+内容面等价实色
 # （fix_editor_scroll_perf 并入）之外，编辑页 scroll 回送
 # rAF 合并（与列表监听同式）、根 overscroll-behavior-y
 # contain 收敛到界动量链。负对照：编辑页监听不得回退
 # scroll 事件直发 dioxus.send。
-echo "§101 滚动机制单源 rAF 合并+overscroll（线 K）"
-python3 - <<'PYEOF101'
+echo "§102 滚动机制单源 rAF 合并+overscroll（线 K）"
+python3 - <<'PYEOF102'
 import pathlib, sys
 root = pathlib.Path.cwd()
 fail = []
@@ -6135,9 +6136,41 @@ if "overscroll-behavior-y: contain" not in base:
 if "probe_web_scroll_fling" not in (root / "tests/l1_manifest.json").read_text():
     fail.append("l1_manifest 未登记 probe_web_scroll_fling")
 if fail:
-    print("§101 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §101 滚动机制单源：编辑页 rAF 合并回送+根 overscroll contain+fling 探针入册、事件直发零残留")
-PYEOF101
+    print("§102 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §102 滚动机制单源：编辑页 rAF 合并回送+根 overscroll contain+fling 探针入册、事件直发零残留")
+PYEOF102
+[ $? -ne 0 ] && FAIL=1
+
+# --- 103) 卡面纵向间距单源锁（fix_web_language_card_gap，
+# 用户 2026-12-11 真机图语言页五卡贴连）---
+# 判据：--card-gap 令牌 6px 单点（iOS E1 卡间隔同值）；
+# .list-group flex column gap 消费之；各卡 margin-bottom
+# 旧口径零残留（负对照）；探针登记。
+echo "§103 卡面间距单源（fix_web_language_card_gap）"
+gate python3 - "$WEB" "$ROOT" <<'PYEOF103'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); root = pathlib.Path(sys.argv[2])
+fail = []
+def rd(p): return (web / p).read_text(encoding="utf-8") if (web / p).exists() else (root / p).read_text(encoding="utf-8")
+tokens = rd("styles/tokens.css"); base = rd("styles/base.css")
+base_nc = re.sub(r"/\*.*?\*/", " ", base, flags=re.S)
+if tokens.count("--card-gap: 6px") != 1:
+    fail.append("--card-gap 令牌非单点 6px")
+m = re.search(r"\.list-group\s*\{([^}]*)\}", base_nc)
+if not m or "flex-direction: column" not in m.group(1) or "gap: var(--card-gap)" not in m.group(1):
+    fail.append(".list-group 未以 flex column gap 消费 --card-gap")
+for sel in (r"\.swipe-wrapper\s*\{([^}]*)\}", r"\.img-card\s*\{([^}]*)\}"):
+    mm = re.search(sel, base_nc)
+    if mm and "margin-bottom" in mm.group(1):
+        fail.append(sel + " 仍自持 margin-bottom（卡距双源）")
+if not (root / "tests/probe_web_language_card_gap.mjs").exists():
+    fail.append("探针 tests/probe_web_language_card_gap.mjs 缺失")
+if "probe_web_language_card_gap" not in rd("tests/l1_manifest.json"):
+    fail.append("l1_manifest 未登记 probe_web_language_card_gap")
+if fail:
+    print("§103 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §103 卡距单源：--card-gap 6px 令牌+.list-group gap 消费+各卡 margin 零残留+探针入册")
+PYEOF103
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
