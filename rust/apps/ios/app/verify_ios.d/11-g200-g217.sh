@@ -7000,7 +7000,9 @@ need("RD253-56 duo-rail-immersive",
          "MomentHomeHeader.swift")
      and "railSearchIcon" in rd(
          "MomentHomeHeader.swift")
-     and "DuoChrome.railTop + railButtonSize" in rd(
+     and "DuoChrome.railTop" in rd(
+         "MomentHomeHeader.swift")
+     and "landscapeRailTopPad" in rd(
          "MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentSettings.swift")

@@ -24,7 +24,7 @@ on:
       - '.github/workflows/ios-simulator.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
