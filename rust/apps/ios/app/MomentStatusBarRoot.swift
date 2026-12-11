@@ -127,6 +127,20 @@ struct StatusBarRootContainer<Content: View>:
 
         override func viewDidLoad() {
             super.viewDidLoad()
+            // 根底色单源（fix_ios_keyboard_white_
+            // corners，用户 2026-12-11 真机实报）：
+            // 键盘升起时 SwiftUI 内容面随键盘安全区
+            // 收缩，键盘玻璃圆角外露出的即本容器
+            // 视图底——此前未设底色呈系统白，键盘
+            // 四角白色直角、收起动画期白块跟随。
+            // 底色认 T.bgUI（与根 T.bg/窗口底色同
+            // 源、动态色浅深自适应），宿主 clear
+            // 透出本底；编辑/图片承载 clear 同受
+            // 本底覆盖，键盘胶囊/工具栏同类面一并
+            // 收敛，不逐面补底。
+            view?.backgroundColor = T.bgUI
+            DiagLog.shared.log(.trace,
+                "APP root backdrop bg=page")
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
