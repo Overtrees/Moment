@@ -140,7 +140,7 @@ await sleep(800);
   const persisted = JSON.parse((await readPersisted()) || '{}');
   const byId = Object.fromEntries((persisted.memos || []).map((m) => [m.id, m]));
   ok('① 负对照：盘上夹具 4 篇 + demo_mix 全在、3 篇标记在位（加载不真删）',
-    JSON.stringify(Object.keys(byId).sort()) === JSON.stringify(['bin-a', 'bin-b', 'bin-c', 'demo_mix', 'keep-1'])
+    JSON.stringify(Object.keys(byId).sort()) === JSON.stringify(['bin-a', 'bin-b', 'bin-c', 'demo_mix', 'demo_studio', 'keep-1'])
     && !!byId['bin-a']?.deletedAt && !!byId['bin-b']?.deletedAt && !!byId['bin-c']?.deletedAt
     && !byId['keep-1']?.deletedAt && !byId['demo_mix']?.deletedAt);
   ok('① 附件店两种子都在', JSON.stringify((await attKeys()).sort()) === JSON.stringify(['att-del', 'att-keep']));

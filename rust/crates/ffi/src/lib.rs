@@ -2868,6 +2868,7 @@ mod tests {
                 avatars: None,
                 seed_demo_backfilled: false,
                 seed_mix_appended: false,
+                seed_studio_appended: false,
             };
             let manifest = moment_core::Manifest {
                 version: 1,

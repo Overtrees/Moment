@@ -3,6 +3,8 @@
 //! → 列表/搜索 → 块编辑器 → 备份 ZIP 导出。
 //! 首次打开以真实样本数据播种，导入后全量替换（原版恢复语义）。
 //! 页面结构与度量对原版逐项复刻（见各模块注释）。
+// 种子金标 json! 全集（8 篇）宏展开深度超默认限。
+#![recursion_limit = "256"]
 
 mod attach;
 mod backup;
@@ -1259,6 +1261,32 @@ fn sample_data_at(now: i64) -> BackupFile {
     let md = |id: &str, text: &str| {
         block(id, "paragraph", vec![text_node(text)])
     };
+    // 行内原子（同行混排种子篇，feat_seed_studio_
+    // note）：与 / 引用、callout、短代码落同行时
+    // 的产物同构——core make_*_atom 规范形嵌段落
+    // children，与普通文本节点同行混排；原子内文
+    // 常规粗体与正文段同口径。
+    let bold_text = |text: &str| {
+        let mut child = text_node(text);
+        child.bold = Some(true);
+        child
+    };
+    let quote_atom = |id: &str, text: &str| {
+        moment_core::make_quote_atom(
+            Some(id.to_string()),
+            vec![text_node(text)],
+        )
+    };
+    let callout_atom = |id: &str, variant: &str, text: &str| {
+        moment_core::make_callout_atom(
+            Some(id.to_string()),
+            variant,
+            vec![text_node(text)],
+        )
+    };
+    let code_atom = |id: &str, text: &str| {
+        moment_core::make_code_atom(Some(id.to_string()), text)
+    };
     // musicCard 无 children 键（旧形态即如此），单独构造。
     let music = |id: &str, url: &str| Node {
         node_type: Some("musicCard".to_string()),
@@ -1287,6 +1315,8 @@ fn sample_data_at(now: i64) -> BackupFile {
         seed_demo_backfilled: true,
         // 混搭篇出生即在集内、追加已收口。
         seed_mix_appended: true,
+        // 同行混排篇出生即在集内、追加已收口。
+        seed_studio_appended: true,
         memos: vec![
             // 使用指南（批 12 P-U1 手势可发现性）：图文演示
             // 左滑/长按/斜杠/双栏，用户可直接在本篇上试手
@@ -1331,6 +1361,44 @@ fn sample_data_at(now: i64) -> BackupFile {
                 md("mx11", "```text\n周六 09:12 出发 → 11:40 到达\n周日 17:05 返程 → 19:33 到家\n```"),
                 md("mx12", "---"),
                 p("mx13", "回来之后把照片和票根补进这一页，==这一趟就完整了==。"),
+            ]),
+            // 同行混排种子篇（feat_seed_studio_note，
+            // 用户 2026-12-11 裁定新增）：同页块与块
+            // （标题/待办/引用/callout/表格/公式/
+            // 代码/列表/分隔线）、块与块同行（引用+
+            // callout+短代码原子同段）、普通文本与块
+            // 混排（文本节点与原子同行、普通段夹块
+            // 间），块形态与 / 功能产物同构（MD 源码
+            // 段 + 行内原子规范形），不另造呈现。存
+            // 量库经 seed_studio_append 一次性追加，
+            // 双端同 id 同文（iOS studioSeedMemo）。
+            memo("demo_studio", "阳台小花园手记", false, now, vec![
+                p("st1", "阳台上这几盆是今年春天开始养的，照料的节奏和踩过的坑都记在这一页。#阳台"),
+                md("st2", "## 本周照料"),
+                block("st3", "paragraph", vec![
+                    text_node("早上先摸土，干了再浇；记住 "),
+                    quote_atom("st3q", "见干见湿"),
+                    text_node("，别一高兴就浇透。"),
+                ]),
+                block("st4", "paragraph", vec![
+                    callout_atom("st4c", "tip", "新芽怕晒"),
+                    text_node("，"),
+                    code_atom("st4k", "dry?water:wait"),
+                    text_node("贴盆边"),
+                ]),
+                md("st5", "- [x] 薄荷掐了顶，侧芽已经冒出来"),
+                md("st6", "- [ ] 给番茄搭架子，绑的时候别勒太紧"),
+                md("st7", "> 植物不会说话，但叶子会把答案写在脸上。"),
+                md("st8", "> [!WARNING] 连着阴雨就停肥，盆底积水先倒掉。"),
+                md("st9", "### 浇水记录"),
+                md("st10", "| 植物 | 频率 |\n| --- | ---: |\n| 薄荷 | 2 天 |\n| 番茄 | 3 天 |\n| 多肉 | **10 天** |"),
+                md("st11", "$$\n2 + 3 + 10 = 15\n$$"),
+                md("st12", "```text\n周一 浇水 + 转盆\n周四 查虫 + 掐顶\n周日 拍照记长势\n```"),
+                md("st13", "- 工具：小铲、喷壶、园艺剪\n- 肥料：缓释肥一小把\n- 备用：陶粒垫盆底"),
+                md("st14", "1. 先看土\n2. 再看叶\n3. 最后才动手"),
+                md("st15", "这周的重点是**控水**和*通风*，==新芽长势不错==，~~天天浇~~的习惯改掉，行内公式 $h = 12\\,cm$ 记一下。"),
+                md("st16", "---"),
+                p("st17", "等番茄红了，把第一颗果子的照片补进这一页，==这个夏天就完整了==。"),
             ]),
             memo("demo_exhibit", "周末看展记录", false, now, vec![
                 p("de1", "今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"),
@@ -1398,6 +1466,7 @@ mod seed_tests {
             // tests 锁）。
             "seedDemoBackfilled": true,
             "seedMixAppended": true,
+            "seedStudioAppended": true,
             "memos": [
                 { "id": "demo_guide", "title": "使用指南", "pinned": true,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1432,6 +1501,34 @@ mod seed_tests {
                     { "id": "mx11", "type": "paragraph", "children": [{ "text": "```text\n周六 09:12 出发 → 11:40 到达\n周日 17:05 返程 → 19:33 到家\n```" }] },
                     { "id": "mx12", "type": "paragraph", "children": [{ "text": "---" }] },
                     p("mx13", "回来之后把照片和票根补进这一页，==这一趟就完整了==。")
+                  ] },
+                { "id": "demo_studio", "title": "阳台小花园手记", "pinned": false,
+                  "createdAt": iso(now), "updatedAt": iso(now),
+                  "doc": [
+                    p("st1", "阳台上这几盆是今年春天开始养的，照料的节奏和踩过的坑都记在这一页。#阳台"),
+                    { "id": "st2", "type": "paragraph", "children": [{ "text": "## 本周照料" }] },
+                    { "id": "st3", "type": "paragraph", "children": [
+                        { "text": "早上先摸土，干了再浇；记住 " },
+                        { "id": "st3q", "type": "quote", "children": [{ "text": "见干见湿" }] },
+                        { "text": "，别一高兴就浇透。" } ] },
+                    { "id": "st4", "type": "paragraph", "children": [
+                        { "id": "st4c", "type": "callout", "calloutType": "tip", "children": [{ "text": "新芽怕晒" }] },
+                        { "text": "，" },
+                        { "id": "st4k", "type": "codeBlock", "children": [{ "text": "dry?water:wait" }] },
+                        { "text": "贴盆边" } ] },
+                    { "id": "st5", "type": "paragraph", "children": [{ "text": "- [x] 薄荷掐了顶，侧芽已经冒出来" }] },
+                    { "id": "st6", "type": "paragraph", "children": [{ "text": "- [ ] 给番茄搭架子，绑的时候别勒太紧" }] },
+                    { "id": "st7", "type": "paragraph", "children": [{ "text": "> 植物不会说话，但叶子会把答案写在脸上。" }] },
+                    { "id": "st8", "type": "paragraph", "children": [{ "text": "> [!WARNING] 连着阴雨就停肥，盆底积水先倒掉。" }] },
+                    { "id": "st9", "type": "paragraph", "children": [{ "text": "### 浇水记录" }] },
+                    { "id": "st10", "type": "paragraph", "children": [{ "text": "| 植物 | 频率 |\n| --- | ---: |\n| 薄荷 | 2 天 |\n| 番茄 | 3 天 |\n| 多肉 | **10 天** |" }] },
+                    { "id": "st11", "type": "paragraph", "children": [{ "text": "$$\n2 + 3 + 10 = 15\n$$" }] },
+                    { "id": "st12", "type": "paragraph", "children": [{ "text": "```text\n周一 浇水 + 转盆\n周四 查虫 + 掐顶\n周日 拍照记长势\n```" }] },
+                    { "id": "st13", "type": "paragraph", "children": [{ "text": "- 工具：小铲、喷壶、园艺剪\n- 肥料：缓释肥一小把\n- 备用：陶粒垫盆底" }] },
+                    { "id": "st14", "type": "paragraph", "children": [{ "text": "1. 先看土\n2. 再看叶\n3. 最后才动手" }] },
+                    { "id": "st15", "type": "paragraph", "children": [{ "text": "这周的重点是**控水**和*通风*，==新芽长势不错==，~~天天浇~~的习惯改掉，行内公式 $h = 12\\,cm$ 记一下。" }] },
+                    { "id": "st16", "type": "paragraph", "children": [{ "text": "---" }] },
+                    p("st17", "等番茄红了，把第一颗果子的照片补进这一页，==这个夏天就完整了==。")
                   ] },
                 { "id": "demo_exhibit", "title": "周末看展记录", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1850,8 +1947,8 @@ fn seed_pin_swap(data: &mut BackupFile) -> bool {
 /// 制置真、存量非空加载盖戳四路同归（[208] 居
 /// 所机制不变——IDB 信封 / SQLite meta 双桥同
 /// 行）。故：真首启/全新数据（标记缺失）才整集
-/// 播种（种子集 = sample_data_at 的 7 篇：使用
-/// 指南 + 块混搭 + 原版示例 5 条；《第一篇备忘》从未入
+/// 播种（种子集 = sample_data_at 的 8 篇：使用
+/// 指南 + 块混搭 + 同行混排 + 原版示例 5 条；《第一篇备忘》从未入
 /// Web 种子集、原生侧同批退出，双端同集）；
 /// 删光后逐篇定删、导入空备份替换全库等「空库
 /// + 标记在位」情形零重播；清站点数据后标记随
@@ -1870,6 +1967,7 @@ fn plant_seed_if_empty(data: &mut BackupFile, now: i64) -> bool {
     data.memos = seed.memos;
     data.seed_demo_backfilled = true;
     data.seed_mix_appended = true;
+    data.seed_studio_appended = true;
     true
 }
 
@@ -1902,6 +2000,31 @@ fn seed_mix_append(data: &mut BackupFile, now: i64) -> bool {
         .find(|m| m.id.to_string() == "demo_mix")
     {
         data.memos.push(mix);
+    }
+    true
+}
+
+/// 同行混排种子篇存量一次性追加
+/// （feat_seed_studio_note，用户 2026-12-11
+/// 裁定新增）：口径同 seed_mix_append——标记
+/// 在位/空库零动作，id 在册（含待删/改过）
+/// 只盖戳，缺失追加种子原形并盖戳。返回是
+/// 否有变更，供调用方并入写回收敛并记 Diag。
+fn seed_studio_append(data: &mut BackupFile, now: i64) -> bool {
+    if data.seed_studio_appended || data.memos.is_empty() {
+        return false;
+    }
+    data.seed_studio_appended = true;
+    if data.memos.iter().any(|m| m.id.to_string() == "demo_studio") {
+        return true;
+    }
+    let seed = sample_data_at(now);
+    if let Some(studio) = seed
+        .memos
+        .into_iter()
+        .find(|m| m.id.to_string() == "demo_studio")
+    {
+        data.memos.push(studio);
     }
     true
 }
@@ -1945,17 +2068,18 @@ mod seed_plant_tests {
         b.memos.iter().map(|m| m.id.to_string()).collect()
     }
 
-    /// 种子集恰 7 篇（2026-12-09 混搭篇纳入）：id 与标题
+    /// 种子集恰 8 篇（2026-12-11 同行混排篇纳入）：id 与标题
     /// 逐项锁，且全集无《第一篇备忘》/welcome（退
     /// 出面负对照——任一回潮恰红）。
     #[test]
-    fn seed_set_is_exactly_seven_without_first_memo() {
+    fn seed_set_is_exactly_eight_without_first_memo() {
         let seed = sample_data_at(NOW);
         assert_eq!(
             ids(&seed),
             vec![
                 "demo_guide".to_string(),
                 "demo_mix".to_string(),
+                "demo_studio".to_string(),
                 "demo_exhibit".to_string(),
                 "demo_home".to_string(),
                 "demo_tools".to_string(),
@@ -1973,6 +2097,7 @@ mod seed_plant_tests {
             vec![
                 "使用指南".to_string(),
                 "周末小旅行计划".to_string(),
+                "阳台小花园手记".to_string(),
                 "周末看展记录".to_string(),
                 "装修踩坑清单".to_string(),
                 "好用的工具网站".to_string(),
@@ -2199,6 +2324,166 @@ mod seed_plant_tests {
             .is_some());
     }
 
+    /// 同行混排篇存量追加（feat_seed_studio_note）：
+    /// 非空未收口库追加恰一篇种子原形并盖戳、再跑
+    /// 幂等；负对照：标记在位删篇不复活、空库不
+    /// 单独追加、id 在册改过只盖戳不覆盖、待删在
+    /// 册只盖戳不复活。
+    #[test]
+    fn seed_studio_append_stock_once_and_negative_controls() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.retain(|m| m.id.to_string() != "demo_studio");
+        stock.seed_studio_appended = false;
+        assert!(seed_studio_append(&mut stock, NOW));
+        assert!(stock.seed_studio_appended);
+        let studio: Vec<_> = stock
+            .memos
+            .iter()
+            .filter(|m| m.id.to_string() == "demo_studio")
+            .collect();
+        assert_eq!(studio.len(), 1);
+        let reference = sample_data_at(NOW);
+        let seed_studio = reference
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_studio")
+            .unwrap();
+        assert_eq!(studio[0].doc, seed_studio.doc);
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!seed_studio_append(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+        // 标记在位且篇已删净：不复活。
+        let mut gone = sample_data_at(NOW);
+        gone.memos.retain(|m| m.id.to_string() != "demo_studio");
+        assert!(gone.seed_studio_appended);
+        let before = serde_json::to_value(&gone).unwrap();
+        assert!(!seed_studio_append(&mut gone, NOW));
+        assert_eq!(serde_json::to_value(&gone).unwrap(), before);
+        // 空库未收口：不单独追加。
+        let mut empty = sample_data_at(NOW);
+        empty.memos.clear();
+        empty.seed_studio_appended = false;
+        assert!(!seed_studio_append(&mut empty, NOW));
+        assert!(empty.memos.is_empty() && !empty.seed_studio_appended);
+        // id 在册改过 / 待删：只盖戳不覆盖不复活。
+        for deleted in [false, true] {
+            let mut stock = sample_data_at(NOW);
+            stock.seed_studio_appended = false;
+            for m in stock.memos.iter_mut() {
+                if m.id.to_string() == "demo_studio" {
+                    m.title = Some("我改过的标题".to_string());
+                    if deleted {
+                        m.deleted_at = Some(NOW);
+                    }
+                }
+            }
+            let n = stock.memos.len();
+            assert!(seed_studio_append(&mut stock, NOW));
+            assert!(stock.seed_studio_appended);
+            assert_eq!(stock.memos.len(), n);
+            let m = stock
+                .memos
+                .iter()
+                .find(|m| m.id.to_string() == "demo_studio")
+                .unwrap();
+            assert_eq!(m.title.as_deref(), Some("我改过的标题"));
+            assert_eq!(m.deleted_at.is_some(), deleted);
+        }
+    }
+
+    /// 同行混排篇块形态锁（feat_seed_studio_note）：
+    /// 同页块与块（MD 源码段经 md_classify 认预期
+    /// 型）、块与块同行（callout+短代码原子同段）、
+    /// 普通文本与块混排（文本节点与引用原子同
+    /// 段）；原子合规 validate 零报账。
+    #[test]
+    fn seed_studio_blocks_classify_and_atoms_same_line() {
+        use moment_core::MdKind;
+        let seed = sample_data_at(NOW);
+        let studio = seed
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_studio")
+            .unwrap();
+        assert_eq!(studio.doc.len(), 17);
+        assert!(moment_core::validate_inline_atoms(&studio.doc).is_empty());
+        let node = |id: &str| {
+            studio
+                .doc
+                .iter()
+                .find(|n| n.id.as_deref() == Some(id))
+                .unwrap()
+        };
+        let text_of = |id: &str| {
+            node(id).children.as_ref().unwrap()[0]
+                .text
+                .clone()
+                .unwrap()
+        };
+        // 同页块与块：/ 产物 MD 源码段逐型认账。
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st2")),
+            Some(MdKind::Heading { level: 2, .. })
+        ));
+        for id in ["st5", "st6", "st13", "st14"] {
+            assert!(matches!(
+                moment_core::md_classify(&text_of(id)),
+                Some(MdKind::List { .. })
+            ), "{id}");
+        }
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st7")),
+            Some(MdKind::Quote(_))
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st8")),
+            Some(MdKind::Callout { .. })
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st9")),
+            Some(MdKind::Heading { level: 3, .. })
+        ));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st10")),
+            Some(MdKind::Table { .. })
+        ));
+        assert!(text_of("st11").starts_with("$$\n"));
+        assert!(text_of("st12").starts_with("```text\n"));
+        assert!(matches!(
+            moment_core::md_classify(&text_of("st16")),
+            Some(MdKind::Divider)
+        ));
+        // 普通文本与块同行：文本-引用原子-文本。
+        let kinds = |id: &str| {
+            node(id)
+                .children
+                .as_ref()
+                .unwrap()
+                .iter()
+                .map(|c| {
+                    c.node_type
+                        .clone()
+                        .unwrap_or_else(|| "text".to_string())
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(kinds("st3"), vec!["text", "quote", "text"]);
+        // 块与块同行：callout 原子-文本-短代码原子-文本。
+        assert_eq!(
+            kinds("st4"),
+            vec!["callout", "text", "codeBlock", "text"]
+        );
+        let st4 = node("st4").children.as_ref().unwrap();
+        assert_eq!(st4[0].callout_type.as_deref(), Some("tip"));
+        assert_eq!(
+            st4[2].children.as_ref().unwrap()[0].text.as_deref(),
+            Some("dry?water:wait")
+        );
+        assert!(text_of("st1").contains("#阳台"));
+        assert!(text_of("st15").contains("**控水**"));
+        assert!(text_of("st17").contains("==这个夏天就完整了=="));
+    }
+
     /// guide 刷新旧形变体（2026-12-06 分诊）：dg13
     /// 加入前且 dg3 为旧文案的存量 guide 须被刷新到
     /// 新种子原形，且随后 pin 互换前提成立；用户改过
@@ -2266,7 +2551,7 @@ mod seed_plant_tests {
         stock.seed_demo_backfilled = false;
         assert!(plant_seed_if_empty(&mut stock, NOW));
         assert!(stock.seed_demo_backfilled);
-        assert_eq!(stock.memos.len(), 7);
+        assert_eq!(stock.memos.len(), 8);
     }
 }
 
@@ -2426,7 +2711,7 @@ mod seed_pin_tests {
         // 旧形存量：demo 五篇剥粗体、指南不动。
         let mut stock = sample_data_at(NOW);
         for m in stock.memos.iter_mut() {
-            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix") {
+            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix" | "demo_studio") {
                 for n in m.doc.iter_mut() {
                     if let Some(children) = n.children.as_mut() {
                         for c in children.iter_mut() {
@@ -2443,7 +2728,7 @@ mod seed_pin_tests {
         // 改过一篇：该篇不换、余篇照换。
         let mut edited = sample_data_at(NOW);
         for m in edited.memos.iter_mut() {
-            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix") {
+            if !matches!(m.id.to_string().as_str(), "demo_guide" | "demo_mix" | "demo_studio") {
                 for n in m.doc.iter_mut() {
                     if let Some(children) = n.children.as_mut() {
                         for c in children.iter_mut() {
@@ -3203,7 +3488,7 @@ fn App() -> Element {
                             if seed_planted {
                                 diag::log(
                                     "APP",
-                                    "seed planted (empty library, 7 memos)",
+                                    "seed planted (empty library, 8 memos)",
                                 );
                             }
                             // 块混搭种子篇存量一次性追加
@@ -3223,6 +3508,21 @@ fn App() -> Element {
                                     seed_mix_changed,
                                     mix_present,
                                     parsed.seed_mix_appended
+                                ),
+                            );
+                            let studio_present = parsed
+                                .memos
+                                .iter()
+                                .any(|m| m.id.to_string() == "demo_studio");
+                            let seed_studio_changed =
+                                seed_studio_append(&mut parsed, now_ms);
+                            diag::log(
+                                "APP",
+                                &format!(
+                                    "seed studio append changed={} present={} settled={}",
+                                    seed_studio_changed,
+                                    studio_present,
+                                    parsed.seed_studio_appended
                                 ),
                             );
                             data.set(parsed.clone());

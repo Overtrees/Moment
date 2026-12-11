@@ -101,7 +101,7 @@ function makeMemo(id, title, text, i) {
   ok('① 盘上旧全量键已删', st && st.legacy === false);
   ok('① 信封在位、memos 店恰夹具 40 篇 + demo_mix 追加篇',
     st && st.meta === true
-      && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...memos.map((m) => m.id), 'demo_mix'].sort()),
+      && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...memos.map((m) => m.id), 'demo_mix', 'demo_studio'].sort()),
     st ? `meta=${st.meta} n=${st.memoIds.length}` : 'readStore null');
   // 深链打开一篇并真实键入
   const off = (await readDiag(page)).length;
@@ -156,8 +156,8 @@ function makeMemo(id, title, text, i) {
   const snapIds = Array.isArray(beforeMemos) ? beforeMemos.map((m) => String(m.id)) : [];
   ok('② 旧版落盘快照取得（夹具三篇在位、增量至多 demo_mix）',
     migIds.every((id) => snapIds.includes(id))
-      && snapIds.every((id) => migIds.includes(id) || id === 'demo_mix')
-      && snapIds.filter((id) => id === 'demo_mix').length <= 1,
+      && snapIds.every((id) => migIds.includes(id) || id === 'demo_mix' || id === 'demo_studio')
+      && snapIds.filter((id) => id === 'demo_mix' || id === 'demo_studio').length <= 2,
     snapIds.join(','));
   // 注销 SW + 清缓存，切新版 dist（IDB 不动）
   await page.evaluate(async () => {
@@ -177,7 +177,7 @@ function makeMemo(id, title, text, i) {
   const st = await readStore(page);
   ok('② 旧键已清、分条恰夹具三篇 + demo_mix',
     st && st.legacy === false
-      && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...migIds, 'demo_mix'].sort()),
+      && JSON.stringify([...st.memoIds].sort()) === JSON.stringify([...migIds, 'demo_mix', 'demo_studio'].sort()),
     st ? `legacy=${st.legacy} n=${st.memoIds.length}` : 'null');
   let same = false, orderSame = false, diffInfo = '';
   if (st && st.assembled && beforeMemos) {

@@ -1082,6 +1082,7 @@ async fn apply_import(
             // （feat_seed_mix_note）。
             if pkg.backup.memos.is_empty() {
                 pkg.backup.seed_mix_appended = true;
+                pkg.backup.seed_studio_appended = true;
             }
             // 导入经一次性迁移通道归一（去兼容第三步 D2、
             // 第四步收紧）：read_backup_zip_migrated_from 在
@@ -1252,6 +1253,8 @@ async fn apply_merge_import(
     }
     merged.seed_mix_appended =
         cur.seed_mix_appended || pkg.backup.seed_mix_appended;
+    merged.seed_studio_appended =
+        cur.seed_studio_appended || pkg.backup.seed_studio_appended;
     merged.avatars = moment_core::merged_avatars(
         cur.avatars.as_ref(),
         pkg.backup.avatars.as_ref(),

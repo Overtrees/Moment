@@ -38,6 +38,7 @@ fn package(
         avatars: None,
         seed_demo_backfilled: false,
         seed_mix_appended: false,
+        seed_studio_appended: false,
     };
     let mut meta = BTreeMap::new();
     let mut files = BTreeMap::new();
@@ -282,6 +283,7 @@ fn merge_preview_rejects_incomplete_attachment_package() {
         avatars: None,
         seed_demo_backfilled: false,
         seed_mix_appended: false,
+        seed_studio_appended: false,
     };
     let mut meta = BTreeMap::new();
     meta.insert(

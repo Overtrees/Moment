@@ -616,7 +616,7 @@
 - `release_1.0.8.md` — 1.0.8 出包账（2026-12-11）
 - `release_1.0.9.md` — 1.0.9 出包账（2026-12-11）
 
-### feat_* — 功能线（26 份）
+### feat_* — 功能线（27 份）
 
 新功能的方案与落地记录。
 
@@ -640,6 +640,7 @@
 - `feat_recycle_multiselect.md` — feat_recycle_multiselect —— 回收页多选模式落地报告
 - `feat_search_keyboard_capsule_20261210.md` — 搜索框键盘胶囊 UX（2026-12-10 用户裁定）
 - `feat_seed_mix_note_20261209.md` — 块混搭种子篇纳入种子集（2026-12-09）
+- `feat_seed_studio_note_20261211.md` — 同行混排种子篇纳入种子集（2026-12-11）
 - `feat_substitutes_20261210.md` — 三替身双端落地（2026-12-10）
 - `feat_text_size_sheet.md` — 文字大小行内展开 + App 自定义档（feat/text-size-sheet）
 - `feat_web_diag_decision_coverage.md` — Web 诊断决策覆盖：全量普查 + 补齐 + 普查锁（feat_web_diag_decision_coverage）

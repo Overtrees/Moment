@@ -505,7 +505,8 @@ fn assemble_backup_json(meta: &str, ordered_entries: &[String]) -> String {
 /// 信封 meta JSON（BackupFile 去 memos 的根对象）：逐
 /// 字段手工组装（不走整包序列化，保存路径的序列化量只
 /// 剩信封 + 变更篇）；字段次序在此定死（version →
-/// exportedAt → seedDemoBackfilled → seedMixAppended
+/// exportedAt → seedDemoBackfilled → seedMixAppended →
+/// seedStudioAppended
 /// → avatars），全量写
 /// 与单篇写共用此单点、字节口径不分叉。BackupFile 新
 /// 增信封字段时须同步本函数（envelope_of 的穷举解构
@@ -515,6 +516,7 @@ pub fn envelope_meta(
     exported_at: Option<&moment_core::model::Timestamp>,
     seed_demo_backfilled: bool,
     seed_mix_appended: bool,
+    seed_studio_appended: bool,
     avatars: Option<&serde_json::Value>,
 ) -> String {
     let mut map = serde_json::Map::new();
@@ -538,6 +540,12 @@ pub fn envelope_meta(
             serde_json::json!(true),
         );
     }
+    if seed_studio_appended {
+        map.insert(
+            "seedStudioAppended".to_string(),
+            serde_json::json!(true),
+        );
+    }
     if let Some(a) = avatars {
         map.insert("avatars".to_string(), a.clone());
     }
@@ -555,12 +563,14 @@ fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
         avatars,
         seed_demo_backfilled,
         seed_mix_appended,
+        seed_studio_appended,
     } = backup;
     let meta = envelope_meta(
         *version,
         exported_at.as_ref(),
         *seed_demo_backfilled,
         *seed_mix_appended,
+        *seed_studio_appended,
         avatars.as_ref(),
     );
     let order = memos.iter().map(|m| m.id.to_string()).collect();

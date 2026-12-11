@@ -302,6 +302,10 @@ pub const GUIDE_REFRESH_KEY: &str = "moment_guide_refresh_v1";
 /// feat_seed_mix_note）：与模型字段
 /// seed_mix_appended 双桥同行。
 pub const SEED_MIX_KEY: &str = "moment_seed_mix_v1";
+/// 同行混排种子篇一次性追加收口标记（库内形，
+/// feat_seed_studio_note）：与模型字段
+/// seed_studio_appended 双桥同行。
+pub const SEED_STUDIO_KEY: &str = "moment_seed_studio_v1";
 
 /// 对账哈希（fnv1a_64 / library_hash）真源在
 /// moment_core::hash（补丁债 B-9 收口），此处保名再
@@ -770,6 +774,14 @@ impl Store {
             tx.execute(
                 "DELETE FROM meta WHERE key = ?1",
                 params![SEED_MIX_KEY],
+            )?;
+        }
+        if backup.seed_studio_appended || backup.memos.is_empty() {
+            Self::set_meta_tx(&tx, SEED_STUDIO_KEY, "1")?;
+        } else {
+            tx.execute(
+                "DELETE FROM meta WHERE key = ?1",
+                params![SEED_STUDIO_KEY],
             )?;
         }
         for memo in &backup.memos {
@@ -1316,6 +1328,8 @@ impl Store {
             self.meta(SEED_DEMO_BACKFILL_KEY)?.as_deref() == Some("1");
         let seed_mix_appended =
             self.meta(SEED_MIX_KEY)?.as_deref() == Some("1");
+        let seed_studio_appended =
+            self.meta(SEED_STUDIO_KEY)?.as_deref() == Some("1");
         let backup = BackupFile {
             version: 2,
             exported_at: Some(Timestamp(
@@ -1325,6 +1339,7 @@ impl Store {
             avatars,
             seed_demo_backfilled,
             seed_mix_appended,
+            seed_studio_appended,
         };
         // manifest 存量是导入时落下的模型序列化（原生形）；
         // 旧版本写下的原文存量经迁移通道宽容解析兜底。无存
@@ -1855,6 +1870,9 @@ impl Store {
         if backup.seed_mix_appended {
             Self::set_meta_tx(&tx, SEED_MIX_KEY, "1")?;
         }
+        if backup.seed_studio_appended {
+            Self::set_meta_tx(&tx, SEED_STUDIO_KEY, "1")?;
+        }
         tx.commit()?;
         Ok(stats)
     }
@@ -1947,6 +1965,14 @@ impl Store {
             tx.execute(
                 "DELETE FROM meta WHERE key = ?1",
                 params![SEED_MIX_KEY],
+            )?;
+        }
+        if backup.seed_studio_appended || backup.memos.is_empty() {
+            Self::set_meta_tx(&tx, SEED_STUDIO_KEY, "1")?;
+        } else {
+            tx.execute(
+                "DELETE FROM meta WHERE key = ?1",
+                params![SEED_STUDIO_KEY],
             )?;
         }
         tx.commit()?;
@@ -2172,6 +2198,7 @@ mod avatar_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         let mut meta = BTreeMap::new();
         meta.insert(
@@ -3358,6 +3385,7 @@ mod audit_full_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         let manifest = moment_core::Manifest::default();
         store
@@ -3389,6 +3417,7 @@ mod audit_full_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         let manifest = moment_core::Manifest::default();
         store
@@ -3426,6 +3455,7 @@ mod audit_full_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         store.set_meta(SEED_MIX_KEY, "1").unwrap();
         store
@@ -3484,6 +3514,7 @@ mod audit_full_tests {
             avatars: None,
             seed_demo_backfilled: false,
             seed_mix_appended: false,
+            seed_studio_appended: false,
         };
         store.sync_library(&backup, &[]).unwrap();
         assert!(store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().is_none());
