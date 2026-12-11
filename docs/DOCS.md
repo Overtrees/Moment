@@ -93,13 +93,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（655 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（656 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（261 份）
+### fix_* — 修复线（262 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -285,6 +285,7 @@
 - `fix_pill_no_hash_20261205.md` — 胶囊去 #（原生面）：渲染态只显标签文字
 - `fix_plain_text_enter_sync_20261210.md` — 纯文本回车同步/落点会话/空段钳制/拾起内收修复（2026-12-10）
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
+- `fix_probe_expired7_20261211.md` — 探针过期/自坏 7 支改锁行为（体检修复线5，2026-12-11）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
 - `fix_recycle_empty_grid_20261210.md` — Moment iOS 回收页空态双列（2026-12-10）

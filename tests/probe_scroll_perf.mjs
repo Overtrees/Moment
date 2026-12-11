@@ -7,7 +7,7 @@
 // 用法：node probe_scroll_perf.mjs [base] [count]
 // 出、不静默换引擎——引擎口径必须如实）。
 import { chromium, webkit } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, crc32 } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import zlib from 'node:zlib';
 

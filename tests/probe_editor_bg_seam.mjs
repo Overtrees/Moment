@@ -66,6 +66,9 @@ const MANIFEST = '{"version":1,"attachments":{}}';
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const SEED_HTML = `<!doctype html><meta charset="utf-8"><script>
+// ROOTSET/SCROLLTRACE 为 trace 档行（Diag 分级后默认关，
+// 2026-12-11 定因）：探针显式开 trace 才有行可断言。
+localStorage.setItem('moment_diag_trace_v1', '1');
 const memos = ${JSON.stringify(JSON.stringify(FIXTURE))};
 const manifest = ${JSON.stringify(MANIFEST)};
 const req = indexedDB.open('moment-web', 1);
@@ -111,7 +114,10 @@ const readDiag = async () => page.evaluate(() => localStorage.getItem('moment_di
 
 await page.goto(BASE + '__seed.html', { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 60000 });
-await page.waitForTimeout(1200);
+// 开屏就绪门（2026-12-11 定因）：#mn-splash 覆盖窗未退时
+// tap 被 #main 拦截至 30s 超时；等覆盖窗退场再点按。
+await page.waitForFunction(() => !document.getElementById('mn-splash') && !document.getElementById('mn-splash-static'), null, { timeout: 30000, polling: 100 }).catch(() => {});
+await page.waitForTimeout(600);
 
 const openMemo = async (title) => {
   // 列表多篇时分段渲染：等 .list-item 计数稳定后再 tap，
@@ -124,9 +130,18 @@ const openMemo = async (title) => {
     last = n;
     if (stable < 3) await page.waitForTimeout(200);
   }
+  // 时间流分组折叠（2026-12-11 定因）：今日组只显首篇+
+  // 「展开 N 条」，夹具篇在折叠内未渲染；先点展开再 tap
+  // （真实用户路径，不直达 ?open=）。
+  const expand = page.locator('text=/展开 \\d+ 条/').first();
+  if (await expand.count()) {
+    await expand.tap({ timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(800);
+  }
   const item = page.locator('.list-item', { hasText: title }).first();
   for (let attempt = 1; attempt <= 3; attempt++) {
-    await item.tap();
+    // tap 有界（默认 30s 会吞掉重试拍）：6s 未成进重试。
+    await item.tap({ timeout: 6000 }).catch(() => {});
     try {
       await page.waitForSelector('#editor-root', { timeout: 6000 });
       break;
@@ -138,7 +153,7 @@ const openMemo = async (title) => {
   await page.waitForTimeout(900);
 };
 const goBackToList = async () => {
-  await page.locator('.editor-fab.left').tap();
+  await page.locator('.editor-fab.left').tap({ timeout: 8000 });
   await page.waitForSelector('.list-item', { timeout: 20000 });
   await page.waitForTimeout(700);
 };
@@ -325,7 +340,11 @@ const bannerCollect = async (tag) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   const first = await bannerRect();
-  ok(`横幅静止锚 ${tag}`, !!first && Math.abs(first.gap - 16) <= 2 && first.lift === '',
+  // 底槽堆叠（2026-12-11 改判）：编辑页手势提示条占槽时
+  // lift=提示条高+8，横幅按设计让至其上，gap=16+lift；
+  // 旧「gap 恒16/lift 恒空」为提示条入协调清单前口径。
+  const liftPx = first && first.lift ? parseFloat(first.lift) || 0 : 0;
+  ok(`横幅静止锚 ${tag}（gap=16+lift 堆叠公式）`, !!first && Math.abs(first.gap - (16 + liftPx)) <= 2,
     `first=${JSON.stringify(first)}`);
   bannerRest[tag] = first;
   return first;
@@ -342,8 +361,11 @@ await bannerCollect('列表对照');
   const ref = bannerRest['列表对照'];
   for (const tag of ['长篇', '短篇']) {
     const a = bannerRest[tag];
-    ok(`横幅静止几何与列表对照等值 ${tag}`,
-      !!a && !!ref && Math.abs(a.gap - ref.gap) <= 2 && Math.abs(a.bottom - ref.bottom) <= 3 && a.lift === ref.lift,
+    // 跨面等值扣除底槽 lift 后比较（编辑页提示条占槽、
+    // 列表无占用，绝对底距本就不等；堆叠公式同源即等值）。
+    const liftOf = (x) => (x && x.lift ? parseFloat(x.lift) || 0 : 0);
+    ok(`横幅静止几何与列表对照等值 ${tag}（扣 lift）`,
+      !!a && !!ref && Math.abs((a.gap - liftOf(a)) - (ref.gap - liftOf(ref))) <= 2,
       `${JSON.stringify(a)} vs ${JSON.stringify(ref)}`);
   }
 }

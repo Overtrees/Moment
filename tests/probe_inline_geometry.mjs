@@ -89,11 +89,6 @@ const raw = await page.evaluate(() => {
         verticalAlign: s.verticalAlign,
       };
     });
-    // 相邻盒的水平间隙
-    const gaps = [];
-    for (let i = 0; i + 1 < items.length; i++) {
-      gaps.push({ a: items[i].tag, b: items[i + 1].tag, gap: +(items[i + 1].boxTop !== null ? 0 : 0) });
-    }
     const boxes = [...h.querySelectorAll(inlineSel)].map((e) => e.getBoundingClientRect());
     const realGaps = [];
     for (let i = 0; i + 1 < boxes.length; i++) realGaps.push(+(boxes[i + 1].left - boxes[i].right).toFixed(2));
@@ -123,22 +118,30 @@ for (const [bid, seg] of Object.entries(raw)) {
   }
 }
 
-// 契约期望（与方案 §5.1 同值；core::md::metrics 落地后改读 FFI）
-const CONTRACT = { boxH: 22.4, padX: 4.48, radius: 4, centerDelta: 0 };
+// 行为契约（2026-12-11 改判，分面3 §三）：旧 §5.1 精确值
+// （radius4/padX4.48/boxH22.4）已被任务39 样式融合有意
+// 取代（highlight radius6/pad3、code radius8/pad5.63），
+// 精确令牌由 probe_md_style_fusion 单源锁；本探针只锁
+// 行为不变量：带底色盒与正文同中心、内距左右对称且 >0、
+// 圆角 >0、盒高不撑行（≤28px 行高）不塌陷（≥字号）。
+// 公式面 centerDelta（A3）与相邻同类粘连（A4）为真异常，
+// 保持红锁行为，修复后转绿，不得在此放宽。
 const TOL = 1.0;
-// 只有「带底色的行内盒」适用 padX/radius/boxH 契约；
-// 粗体/斜体/链接只是字形属性，公式走 attachment，各按各自规则。
+const LINE_H = 28;
 const DECORATED = /moment-highlight|^CODE$|^DEL$|^S$/;
-const MATH = /math/i;
 const fails = [];
 for (const [kind, r] of Object.entries(kinds)) {
   if (r.centerDelta !== null && Math.abs(r.centerDelta) > TOL) {
     fails.push(`${kind}: centerDelta=${r.centerDelta} (|Δ|>${TOL})`);
   }
   if (!DECORATED.test(kind)) continue;
-  if (Math.abs(r.radius - CONTRACT.radius) > 0.5) fails.push(`${kind}: radius=${r.radius} (期望 ${CONTRACT.radius})`);
-  if (Math.abs(r.padX - CONTRACT.padX) > 0.5) fails.push(`${kind}: padX=${r.padX} (期望 ${CONTRACT.padX})`);
-  if (Math.abs(r.boxH - CONTRACT.boxH) > TOL) fails.push(`${kind}: boxH=${r.boxH} (期望 ${CONTRACT.boxH})`);
+  if (!(r.radius > 0)) fails.push(`${kind}: radius=${r.radius} (期望 >0)`);
+  if (!(r.padX > 0) || Math.abs(r.padXl - r.padXr) > 0.5) {
+    fails.push(`${kind}: padX=${r.padXl}/${r.padXr} (期望 >0 且左右对称)`);
+  }
+  if (!(r.boxH >= r.fontSize && r.boxH <= LINE_H)) {
+    fails.push(`${kind}: boxH=${r.boxH} (期望 [字号${r.fontSize}, 行高${LINE_H}])`);
+  }
 }
 // 相邻同类粘连
 const h2h = raw['geo-h2h'];
@@ -155,7 +158,7 @@ if (asJson) {
     );
   }
   if (fails.length) { console.log('\nFAIL:'); for (const f of fails) console.log('  ✗ ' + f); }
-  else console.log('\nALL PASS (vs 方案 §5.1 契约)');
+  else console.log('\nALL PASS (行为不变量；精确令牌归 probe_md_style_fusion)');
 }
 
 await browser.close();

@@ -128,6 +128,9 @@ const waitDiag = async (page, pred, timeoutMs = 6000) => {
 
 // ---------- 桌面 ----------
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+// drag pickup/drop/cancel 为 trace 档行（Diag 分级后默认
+// 关，2026-12-11 定因）：探针显式开 trace 才有行可断言。
+await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 await enableTruth(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
@@ -179,6 +182,7 @@ await page.mouse.move(t3.cx, t3.cy);
 await page.mouse.down();
 await page.waitForTimeout(430);
 ok('⑥ 文本块 hold 拾起', (await liftedBid(page)) === 'tc03');
+await page.waitForTimeout(500); // 弹簧落定后量（几何只认落定值）
 const t3radius = await page.evaluate(() => {
   const el = document.querySelector('.mn-lifted');
   if (!el) return null;
@@ -187,7 +191,9 @@ const t3radius = await page.evaluate(() => {
   const kx = el.getBoundingClientRect().width / el.offsetWidth;
   return parseFloat(cs.borderTopLeftRadius) * kx;
 });
-ok('⑧ 文本块拾起框半径 = 4（面即单元、半径 0 同心外扩）', t3radius !== null && Math.abs(t3radius - 4) <= 1,
+// 无面文本拾起框走墨界预览形（PREVIEW_RADIUS=14，任务33
+// 打磨有意改判，2026-12-11）：旧「半径4=面0+4」过期。
+ok('⑧ 文本块拾起框半径 = 14（无面墨界预览形）', t3radius !== null && Math.abs(t3radius - 14) <= 1.5,
   'r=' + (t3radius !== null ? t3radius.toFixed(2) : 'null'));
 await page.mouse.up();
 await page.waitForTimeout(900);
@@ -289,6 +295,7 @@ await ctx.close();
 
 // ---------- 触屏 ----------
 const ctx2 = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+await ctx2.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
 await enableTruth(ctx2);
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => console.log('PAGEERROR(m)', String(e).slice(0, 200)));
@@ -417,13 +424,19 @@ for (let i = 1; i <= 5; i++) {
   const px = a1.cx + i * 8;
   const py = a1.cy + dir * i * 20;
   await touch('touchMove', px, py);
-  await p2.waitForTimeout(170);
-  const rr = await unitRect(p2, 'tc01');
-  const ex = a1.cx + (px - a1.cx);
-  const ey = a1.cy + (py - a1.cy);
-  followMax = Math.max(followMax, Math.abs(rr.cx - ex), Math.abs(rr.cy - ey));
+  // 落定口径（2026-12-11 量法复审）：固定 170ms 采样落在
+  // 弹簧跟随途中、负载下假红（实测 13.67）；轮询至中心
+  // 落定（≤2px 或 1.2s 超时）再记误差，锁最终跟指行为。
+  let err = Infinity;
+  for (let t = 0; t < 12; t++) {
+    await p2.waitForTimeout(100);
+    const rr = await unitRect(p2, 'tc01');
+    err = Math.max(Math.abs(rr.cx - px), Math.abs(rr.cy - py));
+    if (err <= 2) break;
+  }
+  followMax = Math.max(followMax, err);
 }
-ok('② 浮块跟指误差 ≤2px（5 点）', followMax <= 2, 'max=' + followMax.toFixed(2));
+ok('② 浮块跟指落定误差 ≤2px（5 点）', followMax <= 2, 'max=' + followMax.toFixed(2));
 await touch('touchEnd');
 await p2.waitForTimeout(900);
 const diag2 = await waitDiag(p2, (t) => t.includes('drag pickup') && t.includes('drag drop'));

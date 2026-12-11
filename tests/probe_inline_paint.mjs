@@ -86,10 +86,12 @@ const paintState = (bid) => page.evaluate((b) => {
     tags: [...el.querySelectorAll('span.mn-tag-text')].map((e) => e.textContent),
     marks: [...el.querySelectorAll('mark.moment-highlight')].map((e) => e.textContent),
     text: el.textContent,
-    // 蓝字无胶囊几何（2026-12-05 改判负对照）：无内距/
-    // 无描边/无底色；字色为 accent 蓝（非正文色）。
+    // 标签胶囊（任务39 样式融合有意改判，2026-12-11 改锁
+    // 行为）：内距左右对称 >0、圆角 >0、底色在、字色异于
+    // 正文；精确令牌归 probe_md_style_fusion 单源锁。
     tagStyle: cs ? {
-      paddingLeft: cs.paddingLeft, borderTopWidth: cs.borderTopWidth,
+      paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight,
+      borderRadius: cs.borderTopLeftRadius,
       backgroundColor: cs.backgroundColor, color: cs.color,
       bodyColor: getComputedStyle(el).color,
     } : null,
@@ -118,9 +120,12 @@ await page.waitForFunction(() => {
 }, null, { timeout: 8000 }).catch(() => {});
 st = await paintState('ip-type-p1');
 ok('键入 #旅行+空格 → 蓝字成形', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
-ok('蓝字无胶囊几何（无内距/无描边/无底色，字色异于正文）',
-  !!st?.tagStyle && st.tagStyle.paddingLeft === '0px' && st.tagStyle.borderTopWidth === '0px'
-    && (st.tagStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || st.tagStyle.backgroundColor === 'transparent')
+ok('标签胶囊成形（内距对称>0/圆角>0/底色在/字色异于正文）',
+  !!st?.tagStyle && parseFloat(st.tagStyle.paddingLeft) > 0
+    && st.tagStyle.paddingLeft === st.tagStyle.paddingRight
+    && parseFloat(st.tagStyle.borderRadius) > 0
+    && st.tagStyle.backgroundColor !== 'rgba(0, 0, 0, 0)'
+    && st.tagStyle.backgroundColor !== 'transparent'
     && st.tagStyle.color !== st.tagStyle.bodyColor,
   JSON.stringify(st?.tagStyle));
 
@@ -143,23 +148,34 @@ ok('模型字面恒等（#旅行 与 ==重点== 字面在）',
 // ---------- 重进再派生（经列表 UI 往返，用户真实路径） ----------
 await page.click('.editor-fab.left');
 await page.waitForSelector('.list-item', { timeout: 10000 });
-await page.click('.list-item:has-text("涂装键入篇")');
-// 该段含 == 字面 → 按 MD 分型呈现为预览面（.md-hit，
-// 既有分型行为）：重进断言对预览面——高亮渲染在、
-// 文本字面不变。普通段的编辑面再派生由分段存量段
-// 的初始涂装断言覆盖。
-await page.waitForSelector('.md-hit[data-bids="ip-type-p1"]', { timeout: 15000 });
+await page.waitForFunction(() => !document.getElementById('mn-splash'), null, { timeout: 15000, polling: 100 }).catch(() => {});
+// 点标题文本进篇（点卡中心易落标签 chip/展开钮，2026-12-11
+// 定因：旧 .list-item 中心点击未进编辑页）；未进则重试一拍。
+for (let attempt = 1; attempt <= 3; attempt++) {
+  await page.locator('.swipe-wrapper', { hasText: '涂装键入篇' }).first()
+    .locator('.item-title-text').click({ timeout: 8000 }).catch(() => {});
+  const entered = await page.waitForSelector('.editor-body [data-bid], .editor-body .md-hit', { timeout: 6000 })
+    .then(() => true).catch(() => false);
+  if (entered) break;
+  if (attempt === 3) throw new Error('reentry failed: 涂装键入篇');
+  await page.waitForTimeout(600);
+}
 await page.waitForTimeout(700);
+// 重进面形态（预览 .md-hit / 编辑 .ed-line）随分型演进，
+// 不锁面：只锁高亮再派生 + 标签与正文在、模型字面已由
+// 上方 readDoc 断言恒等。
 st = await page.evaluate(() => {
-  const el = document.querySelector('.md-hit[data-bids="ip-type-p1"]');
+  const el = document.querySelector('.md-hit[data-bids="ip-type-p1"], [data-bid="ip-type-p1"]');
   if (!el) return null;
   return {
     marks: [...el.querySelectorAll('.moment-highlight')].map((e) => e.textContent),
+    tags: [...el.querySelectorAll('span.mn-tag-text')].map((e) => e.textContent),
     text: el.textContent,
   };
 });
-ok('重进高亮再派生（MD 预览面）', JSON.stringify(st?.marks) === JSON.stringify(['重点']), JSON.stringify(st));
-ok('重进文本字面不变', st?.text === '记：#旅行 再 重点 好', JSON.stringify(st));
+ok('重进高亮再派生（不锁呈现面）', JSON.stringify(st?.marks) === JSON.stringify(['重点']), JSON.stringify(st));
+ok('重进标签与正文在', JSON.stringify(st?.tags) === JSON.stringify(['#旅行'])
+  && !!st?.text.includes('重点') && st.text.includes('好'), JSON.stringify(st));
 
 // ---------- 真型待办粗体：派生 strong、不显字面 ----------
 await openMemo('ip-todo');

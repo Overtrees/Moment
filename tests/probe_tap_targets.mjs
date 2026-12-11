@@ -26,7 +26,7 @@ const EXCEPTIONS = [
 ];
 
 const MEASURE_JS = `(() => {
-  const SEL = 'button, a, input, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"], [tabindex="0"], .set-row, .about-row, .lang-row, .menu-item, .seg-btn, .bg-dot, .slash-item, .gesture-row';
+  const SEL = 'button, a, input, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"], [tabindex="0"], .set-row, .about-row, .lang-row, .menu-item, .seg-btn, .bg-dot, .slash-row, .gesture-row';
   const out = [];
   const seen = new Set();
   const cand = new Set(document.querySelectorAll(SEL));
@@ -42,6 +42,12 @@ const MEASURE_JS = `(() => {
     if (!nested) cand.add(el);
   }
   for (const el of cand) {
+    // 正文内容行（.md-hit 预览面，含 tabindex 命中）非
+    // 控件：行高由排版定（28px），点按进编辑的命中由
+    // 整块+段距承接，不套 40px 控件点击域（2026-12-11
+    // 改判；旧形态 ed-line 本就以 contentEditable 排除，
+    // 种子 MD 化后同口径）。
+    if (el.closest('.md-hit')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     const cs = getComputedStyle(el);
@@ -155,9 +161,35 @@ await page.waitForSelector('.editor-stage', { timeout: 10000 });
 await page.waitForTimeout(1000);
 await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await page.waitForTimeout(400);
-await page.locator('.blk-p.ed-line').last().click();
+// 使用指南种子已 MD 化、全块 .md-hit 无常驻 .ed-line
+// （2026-12-11 定因）：关手势提示（遮挡点击）→ 点尾块进
+// 编辑 → 光标落段末 → 回车至空段（续项类两拍）→ 输 /。
+if (await page.locator('.gesture-hint button').count()) {
+  await page.locator('.gesture-hint button').click();
+  await page.waitForTimeout(300);
+}
+await page.locator('.md-hit').last().click();
+await page.waitForSelector('.ed-line', { timeout: 8000 });
+await page.evaluate(() => {
+  const el = document.querySelector('.ed-line');
+  el.focus();
+  const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+  const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+});
+for (let i = 0; i < 3; i++) {
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  const empty = await page.evaluate(() => {
+    const el = document.querySelector('.ed-line');
+    return !!el && el.textContent.replace(/[\u200b\s]/g, '') === '';
+  });
+  if (empty) break;
+}
 await page.keyboard.type('/');
-await page.waitForTimeout(900);
+await page.waitForSelector('#slash-panel .slash-row', { timeout: 8000 });
+await page.waitForTimeout(600);
+const slashRows = await page.locator('#slash-panel .slash-row').count();
+ok('斜杠面板打开且行数齐全（≥20）', slashRows >= 20, 'rows=' + slashRows);
 await sweep(page, 'slash-panel');
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
@@ -171,12 +203,19 @@ await page.waitForTimeout(400);
     await touch('touchEnd', box.x + 60, box.y + box.height / 2);
     await page.waitForTimeout(800);
     await sweep(page, 'block-menu');
-    await page.locator('.sheet-scrim, .menu-scrim').first().click({ force: true }).catch(() => {});
+    // 块菜单 scrim 现行类名 .card-menu-scrim（2026-12-11
+    // 定因：旧选择器未命中、scrim 拦截返回钮至超时）。
+    await page.locator('.sheet-scrim, .menu-scrim, .card-menu-scrim').first().click({ force: true }).catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('.card-menu-scrim'), null, { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(400);
   }
 }
 await page.click('.editor-fab.left');
-await page.waitForTimeout(1000);
+// 返回落定门：等列表标题出现再进设置（固定 1s 在负载下
+// 不足，2026-12-11 实测 h1 未就绪）。
+await page.waitForSelector('h1.page-title', { timeout: 15000 });
+await page.waitForTimeout(600);
 
 // 设置与子页
 await page.$eval('h1.page-title', (e) => e.click());
