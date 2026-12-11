@@ -93,7 +93,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（655 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（656 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -365,7 +365,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（66 份）
+### audit_* / audit2_* — 审计线（67 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -388,6 +388,7 @@
 - `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）
 - `audit_editor_deep.md` — 编辑页全面深挖审计（原生 iOS vs Web 规格）
 - `audit_editor_full.md` — 编辑页与菜单全面 1:1 审计报告（原版 vs Rust Web）
+- `audit_editor_inline_20261211.md` — 编辑页全面体检分面 4：同行混排 + 衔接流畅 + 代码层对账（双端，2026-12-11）
 - `audit_editor_menu_uiux.md` — 审计线 A：编辑页与菜单 UIUX 全面差异排查（2026-11-26）
 - `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
 - `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
