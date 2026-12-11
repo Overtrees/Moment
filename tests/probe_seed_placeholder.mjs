@@ -51,6 +51,17 @@ async function importFixture(page) {
   // 具篇可见 + 镜像宽限后再进语言轮。
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForFunction(() => [...document.querySelectorAll('.swipe-wrapper')].some((e) => e.textContent.includes('种子占位探针')), null, { timeout: 15000 });
+  // 替换导入即收口（fix_web_seed_import_toast）：
+  // 夹具备份无 mix/studio 追加旗，冷启不得回填两篇
+  // 种子（此前只空库盖戳，非空旧备份 reload 后种子
+  // 复活并把夹具篇顶进折叠组，本探针整支超时）。
+  { const truth = await readTruth(page);
+    const titles = truth && truth.memos ? truth.memos.map((m) => m.title) : [];
+    ok('替换导入后种子篇不复活（mix/studio）',
+      titles.includes('种子占位探针')
+        && !titles.includes('周末小旅行计划')
+        && !titles.includes('阳台小花园手记'),
+      JSON.stringify(titles)); }
   await page.waitForTimeout(3000);
 }
 
