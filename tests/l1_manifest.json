@@ -134,7 +134,8 @@
    "probe_seed_todo_edit",
    "probe_substitute",
    "probe_plain_enter_pickup",
-   "probe_web_search_restore"
+   "probe_web_search_restore",
+   "probe_web_boot_budget"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1587,6 +1588,16 @@
   {
    "name": "probe_tz_list_detail",
    "file": "tests/probe_tz_list_detail.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_boot_budget",
+   "file": "tests/probe_web_boot_budget.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

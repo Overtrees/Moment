@@ -202,7 +202,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4695000
+WASM_BUDGET=4704233
+# 2026-12-11 线 J 启动有界批续更：分支构建实测
+# 4,701,233 B，增量归因 IDB open 有界等待/连接复用/
+# 失败冷却与降级标记并行读入链；预算取实测 +3,000 B。
 # 2026-12-10 二期短代码原子 core(7d610d66)+Web 分支
 # 构建实测 4,683,583 B（+35,059 对十三支合流预算基线，
 # 归因 core code 原子白名单/MD 扩展语法/HTML 面与 Web
