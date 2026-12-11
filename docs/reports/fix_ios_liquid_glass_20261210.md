@@ -116,3 +116,38 @@
   （系统分支蓝透判读；回退分支模拟器 27.2 不可达，靠静态锁 + 透出账）。
 - 真机终判归用户：若 Diag `GLASS reason=reduceTransparency`，须关系统
   降低透明度才见玻璃；`reason=osBelow26` 则看回退档透光/镜面边。
+
+## 六报真根因：可用性判定阈值桩（2026-12-11 续查，取代五报定因）
+
+用户确认真机 iOS 27.2.1、降低透明度关，并提供真机日志：四次启动
+`GLASS branch=composite os=27.2 reduceTransparency=0`，且
+`SYS27 bridge registered ai=os<26`。五报「回退显形」只是症状层，
+真根因在判定层：
+
+- 反汇编 1.0.6 产物：`usesSystemGlass` 传参 (26,0,0) 正确，经
+  `_stdlib_isOSVersionAtLeast` 转调 `__isPlatformVersionAtLeast(2,26,0,0)`
+  （2=dyld 平台 id iOS）；该符号在产物内**本地定义**，函数体即
+  `rust/apps/ios/src/stub.c` 旧阈值桩 `return major <= 17 ? 1 : 0`。
+  Linux 交叉链无 libclang_rt，链接期以部署目标阈值冒充判定，
+  遮蔽系统真实现——一切 `#available(iOS 26)` 在真机恒假，
+  与系统版本无关。模拟器走 Xcode 原生链、真判定，故蓝透显形；
+  两产物差异不在渲染、不在 pill 形、不在浅底。
+- 同族受影响面普查（全仓 `#available` 消费点恰 7 处，全部 iOS 26）：
+  MomentTokens 玻璃三处（:643/:692/:719）+ OverlayCard（:925）、
+  MomentIOS27 Foundation Models 三守卫（:328/:338/:393，日志
+  ai=os<26 佐证）。Spotlight/App Intents 无 26 守卫、不受影响
+  （日志 spotlight index 正常佐证）。
+- 根治（Linux 链内，不依赖 Mac 云机构建）：stub.c 整替为
+  compiler-rt `os_version_check.c` 同语义真实现——转调 libSystem
+  `_availability_version_check`（iOS 13+，部署目标 17 恒在位），
+  版本打包 (major&0xffff)<<16|(minor&0xff)<<8|(patch&0xff)。
+  主二进制与 widget appex 共用同一 stub.o，一处修复全覆盖。
+  运行时 OS 版本直读判定不采用：那只绕过玻璃一处，余 6 处仍假。
+- 产物层验证：新 stub.o 以 build-app2 同口径编译
+  （-target arm64-apple-ios17.0、SDK 27.2）并链接 arm64 iOS
+  Mach-O 成功；`__availability_version_check` 为 weak undefined、
+  lib ordinal 指向 libSystem.B.dylib；反汇编 stub 打包版本并
+  转调真符号，阈值比较清零。锁 GL80-8（真实现 + 阈值桩负对照）。
+- 五报回退显形/Capsule 形/浮层直挂保留：回退档服务 iOS<26
+  真旧系统，Capsule 为 pill 正形。真机 `branch=system` 与
+  `ai=` 非 os<26 归用户终判；合流出包后 Diag 一行可判。

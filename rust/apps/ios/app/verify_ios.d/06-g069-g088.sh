@@ -1077,6 +1077,18 @@ if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
 else
   bad "GL80-7 真机玻璃回退显形漂移"
 fi
+# GL80-8 可用性判定真实现（fix_ios_glass_realdevice 真根因，用户 2026-12-11 真机日志
+# GLASS branch=composite os=27.2 + ai=os<26）：Linux 链 stub.c 旧阈值桩（major<=17 恒真、
+# 其余恒假）遮蔽 compiler-rt __isPlatformVersionAtLeast，致一切 #available(iOS 26) 真机恒假。
+# 锁：stub.c 转调 libSystem _availability_version_check（compiler-rt 同语义）；负对照：
+# 部署目标阈值冒充判定（major <= 17）零残留。作用域 = ../src/stub.c（app 目录上一级）。
+STUBC="../src/stub.c"
+if census @f "$STUBC" '_availability_version_check(1, &v)' PF \
+        'weak_import' PF 'major <= 17' AF; then
+  ok "GL80-8 可用性判定真实现（stub 转调 _availability_version_check + 阈值桩清零）"
+else
+  bad "GL80-8 可用性判定漂移（stub.c 阈值桩复活或真实现缺位）"
+fi
 
 echo
 
