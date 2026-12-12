@@ -207,6 +207,21 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
+              atom-tap-real)
+                # 真触摸驱动（idb HID tap）：等面中心坐标落盘后真 tap，
+                # 合成 handleAtomTap 直调绕仲裁不作证据。
+                for i in $(seq 1 60); do grep -q "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -m1 "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -m1 "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap $TX $TY"
+                brew install facebook/fb/idb-companion 2>&1 | tail -2
+                pip3 install --quiet fb-idb 2>&1 | tail -2
+                idb connect "$UDID" || true
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 60 || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|home-search-kb|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
