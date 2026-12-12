@@ -382,18 +382,18 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body blockquote::before{content:"“";position:absolute;left:1.5267%;top:7px;font-size:var(--font-quote-mark);font-weight:700;color:var(--label-accent)}
 .note-todo{display:flex;gap:2.7701%;align-items:center;margin:0 0 .65em;padding:0 2.2161%}
 .todo-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
-.todo-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--text-secondary);border-radius:50%}
-.todo-checkbox.is-checked::before{background:var(--color-accent);border-color:var(--color-accent)}
+.todo-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:50%}
+.todo-checkbox.is-checked::before{background:var(--check-checked);border-color:var(--check-checked)}
 .todo-check{grid-area:1/1;position:relative}
 .note-todo.is-checked .todo-text{color:var(--text-muted);text-decoration:line-through}
 .note-callout{margin:.75em 0;padding:12px 3.8781%;font-size:var(--font-callout);line-height:var(--line-callout);border-radius:var(--radius-md-face)}
 .note-callout .callout-title{font-weight:700;font-size:var(--font-callout-title);color:var(--text-main);margin-bottom:4px}
 .editor-body pre{max-width:100%;overflow:auto;padding:12px 3.8781%;border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--md-face-inline-code-bg);padding:1px 5px;border-radius:var(--radius-md-inline)}
-.editor-body pre code{background:transparent;padding:0}
+.editor-body pre{margin:.65em 0}.editor-body pre code{background:transparent;padding:0;font-size:inherit}
 mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);border-radius:var(--radius-md-highlight);padding:1px 3px}
 .editor-body s,.editor-body del{background:var(--fill-hover);padding:0 2px}
-.math-inline{display:inline-block;vertical-align:middle}
+.math-inline{display:inline-block;vertical-align:middle;background:var(--md-face-math-bg);border-radius:var(--radius-md-inline);padding:1px 4px}
 .math-inline svg{display:block}
 .math-display{display:block;width:fit-content;max-width:100%;text-align:center;margin:.75em auto;padding:12px 14px;overflow-x:auto;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face)}
 .math-source{color:var(--math-fail);font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -455,7 +455,7 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .md-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
 .md-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:50%}
 .md-checkbox.is-checked::before{background:var(--check-checked);border-color:var(--check-checked)}
-.md-task-body{flex:1;min-width:0}
+.md-task-body{flex:1;min-width:0}.md-task:has(.md-checkbox.is-checked) .md-task-body{color:var(--text-muted);text-decoration:line-through}.editor-body sup{color:var(--color-accent);text-decoration:underline}
 .md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);font-size:var(--font-table);line-height:var(--md-table-line-height)}
 .md-table{width:max-content;min-width:var(--md-table-min-w);border-collapse:separate;border-spacing:0;font-size:var(--font-table);line-height:var(--md-table-line-height)}
 .md-table thead tr th:first-child{border-top-left-radius:var(--radius-md-face)}
