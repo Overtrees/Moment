@@ -59,8 +59,21 @@
           return rem * 2 <= n.textContent.length
             ? [atom.parentNode, idx] : [atom.parentNode, idx + 1];
         }
-        if (rem < n.textContent.length) return [n, rem];
-        if (rem === n.textContent.length) {
+        // 零宽光标锚不入源码坐标（mdTextUpto 剥除口径）：
+        // 本映射须同口径跳锚计数、落点换回原始下标——
+        // 旧口径计锚，骨架段斜杠剥离区间错位一格只删锚、
+        // '/' 与组字尾末字残留（首行混排矩阵 E/J/K/A 实证）。
+        const visLen = n.textContent.replace(/\u200b/g, '').length;
+        if (rem < visLen) {
+          let raw = 0;
+          let seen = 0;
+          while (raw < n.textContent.length && seen < rem) {
+            if (n.textContent[raw] !== '\u200b') seen++;
+            raw++;
+          }
+          return [n, raw];
+        }
+        if (rem === visLen) {
           // 空文原子（divider/image/gallery）占一格但文本
           // 长 0：其前文本末尾偏移与原子后偏移同值，规范
           // 落点取原子后（插入后光标在原子后、续打不落
@@ -69,7 +82,7 @@
           while (sib && sib.nodeType === 3 && sib.textContent === '') sib = sib.nextSibling;
           if (sib && sib.nodeType === 1 && sib.classList
               && sib.classList.contains('mn-atom') && sib.textContent === '') {
-            rem -= n.textContent.length;
+            rem = 0;
             continue;
           }
           // 落点恰在骨架 span 文本末尾（标题/引用空骨架
@@ -101,9 +114,9 @@
               return [outer.parentNode, idx + 1];
             }
           }
-          return [n, rem];
+          return [n, n.textContent.length];
         }
-        rem -= n.textContent.length;
+        rem -= visLen;
       } else if (n.classList && n.classList.contains('mn-atom')
           && n.textContent === '' && rem === 0 && n.parentNode) {
         const idx = Array.prototype.indexOf.call(n.parentNode.childNodes, n);

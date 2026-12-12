@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（711 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（712 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（301 份）
+### fix_* — 修复线（302 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -185,6 +185,7 @@
 - `fix_export_md_style_parity_20261212.md` — 导出 MD 样式 parity（2026-12-12）
 - `fix_export_todo_check_20261205.md` — 导出三面根治：待办已办勾被蓝圆盖住 + 打印面图形量尺分家 + 探针量面缺口
 - `fix_export_todo_inset_20261204.md` — 导出待办行左间距根治（fix_export_todo_inset_20261204）
+- `fix_first_line_mix_20261212.md` — 首行混排 + 混排链路系统性加固（2026-12-12）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
 - `fix_font_weight_two_bold_spots.md` — 字重两档收尾两笔（fix_font_weight_two_bold_spots）
 - `fix_formula_src_range_20261205.md` — 公式源区间精度缺口补齐线报告（fix/formula-src-range-20261205）

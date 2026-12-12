@@ -243,29 +243,24 @@ const skel = await page.evaluate(() => {
 ok('MB-D 骨架弱化：标题骨架 # 包 .md-skel、正文逐字不变',
   !!skel && skel.spans.includes('# ') && skel.text === '# 双态标题行', JSON.stringify(skel));
 
-// ---------- MB-C 编辑态内再套用：换骨架（标题→引用）→ 脱骨架 ----------
+// ---------- MB-C 编辑态内再套用：骨架升格混排（标题+引用） ----------
+// 2026-12-12 首行混排根治改判：骨架段斜杠异型不再整行
+// 换骨架，骨架升格原子与新原子同行并存（用户真机：
+// 引用开头混不了）。脱骨架 paragraph 路由单测/其他探针守。
 await page.keyboard.type('/yy');
 await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
 ok('MB-C 编辑态内打 / 开菜单（mdsrc 侦测放行）', !!(await page.$('#slash-panel')));
 await page.click('#slash-panel [data-act="quote"]');
-await page.waitForFunction(() => {
-  const el = document.querySelector('[data-btype="mdsrc"]');
-  return el && el.dataset.bid === 'mb-head' && el.textContent.includes('> 双态标题行');
-}, null, { timeout: 8000 }).catch(() => {});
-es = await editState();
-ok('MB-C 换项=换骨架：标题源码 → 引用源码（正文逐字、# 不残留）',
-  es?.bid === 'mb-head' && es.text.includes('> 双态标题行') && !es.text.includes('#'), JSON.stringify(es?.text));
-await page.keyboard.type('/wb');
-await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
-await page.click('#slash-panel [data-act="paragraph"]');
-await page.waitForFunction(() => {
-  if (document.querySelector('[data-btype="mdsrc"]')) return false;
-  const el = document.querySelector('[data-bid="mb-head"]');
-  return !!el && el.textContent === '双态标题行' && !document.querySelector('.md-hit[data-bids="mb-head"]');
-}, null, { timeout: 8000 }).catch(() => {});
-es = await editState();
-ok('MB-C 脱骨架：paragraph 剥引用骨架回普通段（退出编辑态、正文逐字）',
-  es === null && !!(await page.$('[data-bid="mb-head"]')));
+await page.waitForTimeout(700);
+const mbc = await page.evaluate(() => ({
+  atoms: [...document.querySelectorAll('.editor-body span.mn-atom')]
+    .map((e) => e.className + ':' + e.textContent),
+  text: document.querySelector('.editor-body')?.innerText || '',
+  mdsrc: !!document.querySelector('[data-btype="mdsrc"]'),
+}));
+ok('MB-C 骨架升格混排：标题原子+引用原子同行、正文保真、无源码接管',
+  mbc.atoms.some((a) => a.includes('heading')) && mbc.atoms.some((a) => a.includes('quote'))
+    && mbc.text.includes('双态标题行') && !mbc.mdsrc, JSON.stringify(mbc));
 
 // ---------- MB-A/F/NC 改判（2026-12-09 用户裁定删选区
 // 浮条、只保留 / 菜单）：多段选区不弹菜单、选区不毁、

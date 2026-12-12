@@ -2345,6 +2345,74 @@ pub(super) fn make_atom_node(act: &str, seed: &str, id: String) -> Node {
     }
 }
 
+/// MD 骨架段升格原子（首行混排根治 2026-12-12）：
+/// 新建笔记空段斜杠落块级骨架（`> 引用文字` 源码段、
+/// 无原子节点），此后同段斜杠异型此前被分类门挡回
+/// strip-then-wrap 整行换型——以块开头即混不了、文本
+/// 开头才有效。骨架本身即同行伙伴：升格为对应原子
+/// （内容逐字保真）再与新原子混排。表格恒块级不升
+/// 格（op_convert 拆段路承接）；多行代码/4..6 级标题
+/// 无对应原子形不升格、回既有换项路。
+fn promote_skeleton_atom(plain: &str, id: String) -> Option<Node> {
+    use crate::blocks::MdKind;
+    let id = Some(id);
+    let kids = |t: &str| vec![text_node(t)];
+    // 短引用骨架（> 甲）被分类守卫（正文 <2 字不转预览）
+    // 判 None——骨架意图仍在，原始形升格不回字面文本。
+    if crate::blocks::md_classify(plain).is_none() {
+        let t = plain.trim();
+        if let Some(rest) = t.strip_prefix('>') {
+            let body = rest.strip_prefix(' ').unwrap_or(rest);
+            if !body.trim().is_empty() && !body.trim_start().starts_with("[!") {
+                return Some(moment_core::make_quote_atom(id, kids(body)));
+            }
+        }
+        return None;
+    }
+    match crate::blocks::md_classify(plain)? {
+        MdKind::Quote(paras) => Some(moment_core::make_quote_atom(
+            id,
+            kids(&paras.join("\n")),
+        )),
+        MdKind::Callout { style, body, .. } => Some(
+            moment_core::make_callout_atom(id, style, kids(&body.join("\n"))),
+        ),
+        MdKind::Heading { level, text } if level <= 3 => Some(
+            moment_core::make_heading_atom(id, level as i64, kids(&text)),
+        ),
+        MdKind::List { ordered, items } => {
+            // 单项待办骨架（- [ ]/- [x]）升格 todo 原子
+            // 保勾选态；其余升格列表原子逐项保真。
+            if !ordered && items.len() == 1 {
+                let (mark, rest) = strip_todo_marker(&items[0]);
+                if let Some(checked) = mark {
+                    return Some(moment_core::make_todo_atom(
+                        id,
+                        checked,
+                        kids(rest),
+                    ));
+                }
+            }
+            let items = items
+                .iter()
+                .enumerate()
+                .map(|(k, t)| {
+                    moment_core::make_list_item(
+                        id.as_ref().map(|i| format!("{i}-item{k}")),
+                        kids(t),
+                    )
+                })
+                .collect();
+            Some(moment_core::make_list_atom(id, ordered, 1, items))
+        }
+        MdKind::Code(code) if !code.contains('\n') => {
+            Some(moment_core::make_code_atom(id, &code))
+        }
+        MdKind::Divider => Some(moment_core::make_divider_atom(id)),
+        _ => None,
+    }
+}
+
 /// 行内原子插入：段内已有他文时斜杠全型（除表格/卡块）
 /// 不再整段转 MD 源码/占位块，而在令牌位插入原子子节
 /// 点与文本同行混排（2026-12-12 裁定扩集；一期引用+
@@ -2353,8 +2421,11 @@ pub(super) fn make_atom_node(act: &str, seed: &str, id: String) -> Node {
 /// 维持块级、段中有他文才原子化。多行宿主段 /codeBlock
 /// 不承接原子（既有两行正文是待转块级代码本体，须整段
 /// 包围栏双态；2026-12-10 w3 红锁）。MD 源码段（整段
-/// 骨架、无既有原子）不承接：换项走 strip-then-wrap，
-/// 表格源码段的 B 插入由 op_convert 拆段路承接。
+/// 骨架、无既有原子）先升格骨架为原子再混排（首行
+/// 混排根治，promote_skeleton_atom）；无原子形的骨架
+/// （表格/多行代码/4..6 级标题）仍不承接、换项走
+/// strip-then-wrap，表格源码段的 B 插入由 op_convert
+/// 拆段路承接。
 /// 返回（新 children, 原子后光标 UTF-16 偏移）；令牌位
 /// 落在既有原子内部时 split_inlines_at 把该原子整归尾
 /// 侧，新原子插其前、不拆原子。
@@ -2378,21 +2449,6 @@ pub(super) fn insert_inline_atom(
     let has_atom = inlines
         .iter()
         .any(|n| matches!(n.node_type.as_deref(), Some(t) if t != "link"));
-    // Rich 为行内富文本段（粗/码/高亮/链接字面混排），
-    // 不是块级 MD 源码骨架：原子可同行插入（code×formula
-    // 实证 plain 含反引号被误判源码段、落 $$ 骨架吞段）。
-    // 其余块级分类（标题/列表/引用/代码围栏/表格等）
-    // 仍不承接、走 strip-then-wrap 换项。
-    if !has_atom
-        && matches!(
-            crate::blocks::md_classify(&plain),
-            Some(k) if !matches!(k, crate::blocks::MdKind::Rich(_))
-        )
-    {
-        return None;
-    }
-    let (head, tail) = split_inlines_at(inlines, tok_pos);
-    let atom = make_atom_node(act, seed, id);
     // caret 为可见坐标（dom_set/focus_req 经 rangePoint
     // 落涂装 DOM）：head 折字面源码长含定界符（`A文`），
     // 涂装面可见长不含——以涂装 HTML 去标签量可见长，
@@ -2418,6 +2474,49 @@ pub(super) fn insert_inline_atom(
             .replace('\u{200b}', "");
         text.encode_utf16().count()
     };
+    // Rich 为行内富文本段（粗/码/高亮/链接字面混排），
+    // 不是块级 MD 源码骨架：原子可同行插入（code×formula
+    // 实证 plain 含反引号被误判源码段、落 $$ 骨架吞段）。
+    // 其余块级骨架（引用/标题/列表/callout 等）升格为
+    // 原子作同行伙伴：令牌在段首新原子居前、其余居后
+    // （骨架内容整保不拆，与既有原子内部令牌同口径）。
+    // 无原子形骨架返回 None 回换项路。
+    let host_atom = if has_atom
+        || matches!(
+            crate::blocks::md_classify(&plain),
+            Some(crate::blocks::MdKind::Rich(_))
+        ) {
+        None
+    } else {
+        promote_skeleton_atom(&plain, format!("{id}-host"))
+    };
+    if let Some(host) = host_atom {
+        let atom = make_atom_node(act, seed, id);
+        let out = if tok_pos == 0 {
+            vec![atom, host]
+        } else {
+            vec![host, atom]
+        };
+        // 光标落新原子后：居后即全长；居前只计新原子面。
+        let caret = if tok_pos == 0 {
+            visible_len(&out[..1])
+        } else {
+            visible_len(&out)
+        };
+        // 决策行由调用方 inline atom insert 记（本函数
+        // 原生单测可达，不触 diag wasm 面）。
+        return Some((out, caret));
+    }
+    if !has_atom
+        && matches!(
+            crate::blocks::md_classify(&plain),
+            Some(k) if !matches!(k, crate::blocks::MdKind::Rich(_))
+        )
+    {
+        return None;
+    }
+    let (head, tail) = split_inlines_at(inlines, tok_pos);
+    let atom = make_atom_node(act, seed, id);
     let caret = visible_len(&head) + visible_len(std::slice::from_ref(&atom));
     let mut out = head;
     out.push(atom);
@@ -4205,8 +4304,8 @@ mod merge_forward_tests {
         assert_eq!(out[1].node_type.as_deref(), Some("formula"));
         assert_eq!(out[2].text.as_deref(), Some("后文乙"));
         assert_eq!(caret, 5 + 1);
-        // 负对照：空段（块级双态，含空段代码走围栏）、MD
-        // 源码段（换骨架）、标题/表格（不做）恒 None。
+        // 负对照：空段（块级双态，含空段代码走围栏）恒
+        // None；MD 骨架段升格混排（下）。
         assert!(insert_inline_atom(&[text_node("")], "quote", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("")], "codeBlock", 0, "code", "a".into()).is_none());
         // 多行宿主段代码维持块级围栏，不落短原子（w3 锁）；
@@ -4228,7 +4327,45 @@ mod merge_forward_tests {
         )
         .is_some());
         assert!(insert_inline_atom(&[text_node("  ")], "callout", 0, "x", "a".into()).is_none());
-        assert!(insert_inline_atom(&[text_node("> 旧引用")], "callout", 0, "x", "a".into()).is_none());
+        // 首行混排：骨架段升格原子作伙伴（旧负对照改判，
+        // 2026-12-12 用户真机：引用开头混不了）。令牌段首
+        // 新原子居前、段尾居后，骨架内容逐字保真。
+        let (out, _) =
+            insert_inline_atom(&[text_node("> 旧引用")], "callout", 0, "提示内容", "a".into())
+                .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("callout"));
+        assert_eq!(out[1].node_type.as_deref(), Some("quote"));
+        assert_eq!(out[1].plain_text(), "旧引用");
+        let (out, _) = insert_inline_atom(
+            &[text_node("> 甲引用文字")],
+            "heading1",
+            7,
+            "标题 1",
+            "h".into(),
+        )
+        .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("quote"));
+        assert_eq!(out[0].plain_text(), "甲引用文字");
+        assert_eq!(out[1].node_type.as_deref(), Some("heading"));
+        // 标题/待办骨架同升格；表格骨架恒 None（拆段路）。
+        let (out, _) =
+            insert_inline_atom(&[text_node("# 旧题")], "quote", 4, "引用文字", "q".into())
+                .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("heading"));
+        assert_eq!(out[0].attrs.level, Some(1));
+        let (out, _) =
+            insert_inline_atom(&[text_node("- [x] 已办")], "quote", 7, "引用文字", "q".into())
+                .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("todo"));
+        assert_eq!(out[0].attrs.checked, Some(true));
+        assert!(insert_inline_atom(
+            &[text_node("| 甲 | 乙 |\n| --- | --- |\n| 1 | 2 |")],
+            "quote",
+            0,
+            "引用文字",
+            "q".into()
+        )
+        .is_none());
         // 表格/卡块恒 None（table 拆段、卡块冻结）；
         // 标题已入原子集（2026-12-12 裁定改判旧负对照）。
         assert!(insert_inline_atom(&kids, "table", 2, "x", "a".into()).is_none());
