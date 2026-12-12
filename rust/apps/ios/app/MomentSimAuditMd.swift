@@ -107,6 +107,8 @@ final class AuditMdRunner {
             }
         case "audit-md-matrix":
             planMatrix()
+        case "audit-md-slashseq":
+            planSlashSeq()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
@@ -763,6 +765,67 @@ final class AuditMdRunner {
                 }
                 self.measure("matrix \(first)-x-\(second) render", b)
                 self.snap("matrix-\(first)-x-\(second)", "render")
+            }
+        }
+    }
+
+    // ── 真斜杠序列（fix/slash-insert-atom-mix）──
+    // 已有文本段委托链逐字键入「测试文本/」开面板
+    // 选标题、续打甲/选引用、乙/选待办、丙：三原子
+    // 同行并存、块数不变、无 / 残留。第二轮同序列
+    // 以 marked 组字查询（拼音未上屏）选单，判组字
+    // 尾不整行接管、查询不落正文。
+    func slashSeqLog(_ tag: String) {
+        let b = target()
+        let atoms = b.runs.compactMap {
+            ($0["_atom"] as? [String: Any])
+                .flatMap { BlockKind
+                    .canonicalAtomType($0) }
+        }
+        log("slashseq \(tag) type=\(b.type)"
+            + " blocks=\(ed.blocks.count)"
+            + " atoms=\(atoms.joined(separator: ","))"
+            + " slashOpen=\(ed.slashBlockId ?? "nil")"
+            + " query=[\(ed.slashQuery)]"
+            + " text=[\(b.text)]")
+    }
+    func planSlashSeq() {
+        for marked in [false, true] {
+            let tag = marked ? "marked" : "plain"
+            step(0.9) { self.reset() }
+            for (act, after) in [("heading1", "甲"),
+                                 ("quote", "乙"),
+                                 ("todo", "丙")] {
+                step(0.9) {
+                    let b = self.target()
+                    if b.text.isEmpty {
+                        self.type("测试文本", into: b)
+                    }
+                    self.type("/", into: b)
+                    if marked,
+                       let tv = self.ed.tvForBlock(b.id) {
+                        tv.setMarkedText(
+                            "biaoti",
+                            selectedRange: NSRange(
+                                location: 6, length: 0))
+                    }
+                    self.slashSeqLog(
+                        "\(tag) before-\(act)")
+                    self.ed.applySlash(act)
+                    self.slashSeqLog(
+                        "\(tag) after-\(act)")
+                }
+                step(0.9) {
+                    let b = self.target()
+                    self.type(after, into: b)
+                    self.slashSeqLog(
+                        "\(tag) typed-\(after)")
+                }
+            }
+            step(0.9) {
+                let b = self.target()
+                self.measure("slashseq \(tag) final", b)
+                self.snap("slashseq-\(tag)", "final")
             }
         }
     }
