@@ -296,15 +296,37 @@
       mnNote('link apply fallback caret bid=' + bid + ' pos=' + pos);
     }
     const sel = window.getSelection();
+    let linkLiteral = false;
     if (had && sel.rangeCount && !sel.getRangeAt(0).collapsed) {
       document.execCommand('createLink', false, url);
     } else {
+      linkLiteral = true;
       // 无选区（斜杠审计 S8，原版口径）：插入字面 Markdown
       // 链接（文本取种子文，语言包键 editor.link_seed，
       // 桥装载时注入 window.__mnSeedLink，同 applyInline
       // 注记），不造以 URL 为文本的 <a>
-      document.execCommand('insertText', false, '[' + (window.__mnSeedLink || '') + '](' + url + ')');
+      // insertNode 而非 execCommand insertText：落点在行内
+      // 标记元素尾边界时 insertText 被浏览器吸入标记元素
+      // （strikethrough×link 链接字面进 <s>、涂装不成形），
+      // insertNode 恒落边界外同级。
+      const lit = document.createTextNode(
+        '[' + (window.__mnSeedLink || '') + '](' + url + ')');
+      const r = sel.getRangeAt(0);
+      r.insertNode(lit);
+      r.setStartAfter(lit);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
     }
+    // 落点回传（link×B 菜单无行根治）：写回重渲染换 DOM
+    // 后光标丢失、续打 / 无处落。按源码坐标量出链接后
+    // 光标供 Rust focus_req 复位（与 __mnInlineCaret 同路）。
+    try {
+      const sel2 = window.getSelection();
+      if (sel2.rangeCount && el.contains(sel2.getRangeAt(0).startContainer)) {
+        window.__mnLinkCaret = { bid, off: rangeOffsets(el, sel2.getRangeAt(0)).start, literal: linkLiteral };
+      }
+    } catch (_) { window.__mnLinkCaret = null; }
     return el.innerHTML;
   };
   window.__mnFocus = (bid, offset, len) => {
@@ -371,13 +393,31 @@
       let node = null;
       try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (e) { mnErr('atom-decorate', e); }
       if (!node) { sp.dataset.mnAtomFace = 'base'; return; }
+      const labels = window.__mnAtomLabels || {};
       if (node.type === 'quote') sp.classList.add('mn-atom-quote');
       else if (node.type === 'codeBlock') sp.classList.add('mn-atom-code');
       else if (node.type === 'callout') {
         const v = ['note', 'warning', 'tip', 'important', 'caution']
           .includes(node.calloutType) ? node.calloutType : 'note';
         sp.classList.add('mn-atom-callout', 'mn-atom-callout-' + v);
-      }
+      } else if (node.type === 'heading' || /^heading[123]$/.test(node.type || '')) {
+        const lv = node.attrs && node.attrs.level ? node.attrs.level
+          : (node.type.slice(-1) || '2');
+        sp.classList.add('mn-atom-heading', 'mn-atom-heading' + Math.min(3, Math.max(1, lv)));
+      } else if (node.type === 'todo') {
+        sp.classList.add('mn-atom-todo');
+        if (node.attrs && node.attrs.checked) sp.classList.add('mn-atom-todo-done');
+      } else if (['bulleted-list', 'bulletList', 'bullet'].includes(node.type)) sp.classList.add('mn-atom-bullet');
+      else if (['numbered-list', 'numberList', 'number'].includes(node.type)) sp.classList.add('mn-atom-number');
+      else if (node.type === 'divider') sp.classList.add('mn-atom-divider');
+      else if (node.type === 'mathBlock') sp.classList.add('mn-atom-math');
+      else if (node.type === 'formula') sp.classList.add('mn-atom-formula');
+      else if (node.type === 'image' || node.type === 'gallery') {
+        sp.classList.add(node.type === 'image' ? 'mn-atom-image' : 'mn-atom-gallery');
+        sp.setAttribute('data-label', labels[node.type] || '');
+        sp.setAttribute('role', 'img');
+        sp.setAttribute('aria-label', labels[node.type] || '');
+      } else if (node.type === 'imageTextRow') sp.classList.add('mn-atom-imagetextrow');
       sp.dataset.mnAtomFace = node.type || 'base';
     });
   }
@@ -386,7 +426,9 @@
   atomObserver.observe(root, { childList: true, subtree: true });
   bridgeDisposers.push(() => atomObserver.disconnect());
   // 原子点选/子编辑：单击整选原子（一格语义，退格整
-  // 删、打字替换、方向键收拢均走原生选区）；双击开
+  // 删、方向键收拢走原生选区；整选打字/组字/粘贴进
+  // 子编辑不替换销毁——2026-12-12 云浏览器实测根治，
+  // 见下方 selectedAtom 拦截）；双击开
   // 子编辑浮层改子文本，提交经 atomEdit op 回 Rust
   // 只换 children 文本（callout 另可换变体）、身份
   // 全保（空文本删原子）。浮层形态与 iOS
@@ -402,16 +444,32 @@
     if (atomEditorEl) { atomEditorEl.remove(); atomEditorEl = null; }
   };
   bridgeDisposers.push(closeAtomEditor);
+  // 首点整选状态：原生 click 前浏览器可能已把 ce=false
+  // 原子整选（选区形态与再点无异），只认本 handler 上
+  // 一点设下的整选标记判再点，防首点直开子编辑
+  // （整选打字/粘贴/退格探针实证）。
+  let atomClickSelected = null;
+  const atomClickKey = (sp) => {
+    const node = atomNodeOf(sp);
+    const host = sp.closest('[data-bid]');
+    return (host ? host.dataset.bid : '') + ':'
+      + (node && node.id ? node.id : sp.textContent);
+  };
+  document.addEventListener('selectionchange', () => {
+    if (!atomClickSelected) return;
+    const sp = selectedAtom();
+    if (!sp || atomClickKey(sp) !== atomClickSelected) {
+      atomClickSelected = null;
+    }
+  });
   root.addEventListener('click', (e) => {
     const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
     if (!sp || !root.contains(sp)) return;
     // 已整选再点开子编辑（触屏无 dblclick 可达性，
     // 2026-12-12 混排矩阵定因）：首点整选、再点编辑，
     // 与 iOS 点按入口对齐；桌面双击同路（open 守卫防重开）。
-    const cur = window.getSelection();
-    if (cur && cur.rangeCount && String(cur) === sp.textContent
-        && cur.getRangeAt(0).commonAncestorContainer.parentNode === sp.parentNode
-        && cur.anchorNode && sp.parentNode.contains(cur.anchorNode)) {
+    if (atomClickSelected === atomClickKey(sp) && selectedAtom() === sp) {
+      atomClickSelected = null;
       openAtomEditor(e);
       return;
     }
@@ -420,10 +478,11 @@
     r.selectNode(sp);
     sel.removeAllRanges();
     sel.addRange(r);
+    atomClickSelected = atomClickKey(sp);
     mnNote('inline atom selected');
   });
-  const openAtomEditor = (e) => {
-    const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
+  const openAtomEditor = (e, initialText) => {
+    const sp = (e && e.target && e.target.closest ? e.target.closest('span.mn-atom') : null) || (e && e.classList && e.classList.contains('mn-atom') ? e : null);
     if (!sp || !root.contains(sp)) return;
     if (atomEditorEl && atomEditorEl.dataset.atomId
         && sp.getAttribute('data-mn-atom')
@@ -432,15 +491,15 @@
     if (!host) return;
     let node = null;
     try { node = JSON.parse(sp.getAttribute('data-mn-atom')); } catch (err) { mnErr('atom-edit-parse', err); }
-    if (!node || (node.type !== 'quote' && node.type !== 'callout' && node.type !== 'codeBlock')) return;
-    e.preventDefault();
+    if (!node || !['quote','callout','codeBlock','heading','heading1','heading2','heading3','todo','bulleted-list','numbered-list','bulletList','numberList','formula','mathBlock','imageTextRow'].includes(node.type)) return;
+    if (e && e.preventDefault) e.preventDefault();
     closeAtomEditor();
     if (!node.id) {
       node.id = 'atom' + Math.random().toString(36).slice(2, 10);
       sp.setAttribute('data-mn-atom', JSON.stringify(node));
     }
     const labels = window.__mnAtomLabels || {};
-    const isCode = node.type === 'codeBlock';
+    const isCode = ['codeBlock','heading','heading1','heading2','heading3','formula'].includes(node.type);
     const variants = ['note', 'tip', 'warning', 'important', 'caution'];
     let variant = variants.includes(node.calloutType) ? node.calloutType : 'note';
     const wrap = document.createElement('div');
@@ -480,7 +539,7 @@
     }
     const ta = document.createElement('textarea');
     ta.className = 'mn-atom-editor';
-    ta.value = sp.textContent;
+    ta.value = initialText !== undefined ? initialText : sp.textContent;
     ta.setAttribute('aria-label', title.textContent);
     // 短代码单行：等宽字，Enter（含 Shift）恒提交不
     // 换行；粘入换行由 Rust atomEdit 单点折空格。
@@ -519,7 +578,9 @@
       wrap.style.top = Math.max(8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
     }
     ta.focus();
-    ta.select();
+    if (initialText !== undefined) {
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    } else ta.select();
     let done = false;
     const commit = (save, via) => {
       if (done) return;
@@ -563,6 +624,186 @@
     mnNote('inline atom edit open type=' + node.type);
   };
   root.addEventListener('dblclick', openAtomEditor);
+  // 编辑面链接点按落光标不导航（混排矩阵点不进根治）：
+  // contenteditable 内 <a> 点击各引擎默认不一（Chromium
+  // 导航），preventDefault 只压导航、mousedown 已落光标；
+  // Ctrl/Cmd+点保留打开。只读预览面（无 data-bid 宿主）
+  // 不干预。
+  root.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const a = e.target && e.target.closest ? e.target.closest('a') : null;
+    if (!a || !root.contains(a)) return;
+    // 编辑页正文内链接恒落光标/进源码不导航（含 md-hit
+    // 预览面：点击本就进源码编辑，导航是竞速误跳）。
+    if (!a.closest('.editor-body')) return;
+    e.preventDefault();
+    mnNote('editor link click caret (no navigate)');
+  }, true);
+  // 整选输入拦截（2026-12-12 云浏览器实测：点引用整选
+  // 后打 Q9，选区被原生替换、胶囊销毁变纯文本不恢复）。
+  // 语义：整选 + 打字/组字/粘贴 = 进子编辑（型保真、
+  // 输入为子编辑初值、提交才落 children）；整选 + 退格/
+  // Delete = 整删原子（显式删除、邻文保真、光标落原
+  // 位）；整选 + Enter = 开子编辑。无文型（divider/
+  // image/gallery）无子编辑：打字落原子后文本、不销毁。
+  const ATOM_EDIT_TYPES = ['quote','callout','codeBlock','heading','heading1','heading2','heading3','todo','bulleted-list','numbered-list','bulletList','numberList','formula','mathBlock','imageTextRow'];
+  function selectedAtom() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    const r = sel.getRangeAt(0);
+    for (const sp of root.querySelectorAll('span.mn-atom')) {
+      const parent = sp.parentNode;
+      const host = sp.closest('[data-bid]');
+      if (!parent || !host || !host.contains(r.startContainer)) continue;
+      const idx = Array.prototype.indexOf.call(parent.childNodes, sp);
+      // 选区形态不一（selectNode 的元素边界 / 重涂恢复的
+      // 文本端点）：以源码坐标相等判整选——选区起止恰为
+      // 原子文本起止即整选，多一字少一字都不算。
+      const atomStart = posFromNode(host, parent, idx);
+      const atomEnd = atomStart + sp.textContent.length;
+      if (posFromNode(host, r.startContainer, r.startOffset) === atomStart
+          && posFromNode(host, r.endContainer, r.endOffset) === atomEnd) return sp;
+    }
+    return null;
+  }
+  function atomNodeOf(sp) {
+    try { return JSON.parse(sp.getAttribute('data-mn-atom')); } catch (_) { return null; }
+  }
+  function deleteSelectedAtom(sp, via) {
+    // 整删单点：不走原生选区删除（跨 ce=false 边界各
+    // 引擎行为不一），删 span 后光标落原位、同步落模型。
+    const node = atomNodeOf(sp);
+    const parent = sp.parentNode;
+    const idx = Array.prototype.indexOf.call(parent.childNodes, sp);
+    const host = sp.closest('[data-bid]');
+    sp.remove();
+    const r = document.createRange();
+    r.setStart(parent, Math.min(idx, parent.childNodes.length));
+    r.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    if (host) scheduleInputSync(host);
+    mnNote('inline atom deleted via ' + via + ' type=' + (node && node.type));
+  }
+  root.addEventListener('keydown', (e) => {
+    if (atomEditorEl) return;
+    const sp = selectedAtom();
+    if (!sp) return;
+    const node = atomNodeOf(sp);
+    const editable = node && ATOM_EDIT_TYPES.includes(node.type);
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteSelectedAtom(sp, e.key);
+      return;
+    }
+    if (e.key === 'Enter' && editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAtomEditor(sp);
+      mnNote('inline atom edit open via enter-selected type=' + node.type);
+      return;
+    }
+    const composingKey = e.key === 'Process' || e.keyCode === 229;
+    if (editable && (composingKey || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey))) {
+      e.preventDefault();
+      e.stopPropagation();
+      // 组字键：子编辑种子选中态承接 IME，后续组字落
+      // textarea 替换种子；普通打字：输入字为初值。
+      openAtomEditor(sp, composingKey ? undefined : e.key);
+      mnNote('inline atom edit open via ' + (composingKey ? 'composition' : 'typing')
+        + '-selected type=' + node.type);
+      return;
+    }
+    if (!editable && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // 无文型整选打字：字手工落原子后邻文（原生插入在
+      // ce=false 边界各引擎会替换原子/吸入面内，实测
+      // Chromium 把整选空原子替换成带面样式的文本）。
+      e.preventDefault();
+      e.stopPropagation();
+      insertTextAfterAtom(sp, e.key);
+      mnNote('inline atom typing-after type=' + (node && node.type));
+    }
+  }, true);
+  // beforeinput 路（insertText 无 keydown 的引擎/自动
+  // 化输入、移动端软键盘）：与 keydown 同语义拦截，
+  // 整选输入不走原生选区替换。
+  root.addEventListener('beforeinput', (e) => {
+    if (atomEditorEl) return;
+    const sp = selectedAtom();
+    if (!sp) return;
+    const node = atomNodeOf(sp);
+    const editable = node && ATOM_EDIT_TYPES.includes(node.type);
+    if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteSelectedAtom(sp, e.inputType);
+      return;
+    }
+    if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+      if (editable) {
+        e.preventDefault();
+        e.stopPropagation();
+        openAtomEditor(sp);
+        mnNote('inline atom edit open via beforeinput-enter type=' + node.type);
+      }
+      return;
+    }
+    if ((e.inputType === 'insertText' || e.inputType === 'insertCompositionText')
+        && e.data) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (editable) {
+        openAtomEditor(sp, e.data);
+        mnNote('inline atom edit open via beforeinput-' + e.inputType + ' type=' + node.type);
+      } else {
+        insertTextAfterAtom(sp, e.data);
+        mnNote('inline atom beforeinput-after type=' + (node && node.type));
+      }
+    }
+  }, true);
+  root.addEventListener('compositionstart', (e) => {
+    if (atomEditorEl) return;
+    const sp = selectedAtom();
+    if (!sp) return;
+    const node = atomNodeOf(sp);
+    if (!node || !ATOM_EDIT_TYPES.includes(node.type)) return;
+    // keydown 229 未先行拦截的引擎兜底：开子编辑承接，
+    // 不 preventDefault（组字已在宿主起、取消即丢字；
+    // 焦点移 textarea 后 IME 续组字落编辑区）。
+    openAtomEditor(sp);
+    mnNote('inline atom edit open via compositionstart-selected type=' + node.type);
+  }, true);
+  function insertTextAfterAtom(sp, text) {
+    const host = sp.closest('[data-bid]');
+    const tn = document.createTextNode(text);
+    sp.parentNode.insertBefore(tn, sp.nextSibling);
+    const r = document.createRange();
+    r.setStart(tn, text.length);
+    r.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    if (host) scheduleInputSync(host);
+  }
+  root.addEventListener('paste', (e) => {
+    if (atomEditorEl) return;
+    const sp = selectedAtom();
+    if (!sp) return;
+    const node = atomNodeOf(sp);
+    if (!node) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    e.preventDefault();
+    e.stopPropagation();
+    if (!ATOM_EDIT_TYPES.includes(node.type)) {
+      insertTextAfterAtom(sp, text);
+      mnNote('inline atom paste-after type=' + node.type + ' len=' + text.length);
+      return;
+    }
+    openAtomEditor(sp, text);
+    mnNote('inline atom edit open via paste-selected type=' + node.type + ' len=' + text.length);
+  }, true);
   window.__mnSetHtml = (bid, html, offset) => {
     resetComposing('slash-apply-set-html', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
@@ -603,7 +844,9 @@
           if (c.nodeType === 3) out += c.textContent;
           else if (c.nodeType === 1) {
             if (c.tagName === 'BR') out += '\n';
-            else if (c.tagName === 'MARK' && c.classList.contains('moment-highlight')) {
+            else if (c.tagName === 'A') {
+              out += '['; walk(c); out += '](' + (c.getAttribute('href') || '') + ')';
+            } else if (c.tagName === 'MARK' && c.classList.contains('moment-highlight')) {
               out += '=='; walk(c); out += '==';
             } else if (WRAP[c.tagName]) {
               out += WRAP[c.tagName]; walk(c); out += WRAP[c.tagName];
@@ -622,8 +865,8 @@
         ' dom=' + JSON.stringify(domText.slice(-16)));
       return;
     }
-    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom, strong, em, s, code, b, i')]
-      .map((e) => e.tagName + ':' + e.textContent + ':' + (e.getAttribute('data-mn-atom') || '')).join('|');
+    const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom, strong, em, s, code, b, i, a')]
+      .map((e) => e.tagName + ':' + e.textContent + ':' + (e.getAttribute('data-mn-atom') || e.getAttribute('href') || '')).join('|');
     if (sig(tpl.content) === sig(el)) {
       mnNote('inline paint skip same bid=' + bid);
       return;

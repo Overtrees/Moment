@@ -61,6 +61,17 @@
         }
         if (rem < n.textContent.length) return [n, rem];
         if (rem === n.textContent.length) {
+          // 空文原子（divider/image/gallery）占一格但文本
+          // 长 0：其前文本末尾偏移与原子后偏移同值，规范
+          // 落点取原子后（插入后光标在原子后、续打不落
+          // 原子前）——继续游走到原子元素分支落其后边界。
+          let sib = n.nextSibling;
+          while (sib && sib.nodeType === 3 && sib.textContent === '') sib = sib.nextSibling;
+          if (sib && sib.nodeType === 1 && sib.classList
+              && sib.classList.contains('mn-atom') && sib.textContent === '') {
+            rem -= n.textContent.length;
+            continue;
+          }
           // 落点恰在骨架 span 文本末尾（标题/引用空骨架
           // 光标居标记后）：端点须落 span 外边界——落
           // span 内打字会继承骨架样式，标题/引用骨架
@@ -71,9 +82,32 @@
               && p.parentNode) {
             return caretAnchorAfterSkel(p);
           }
+          // 行内标记元素尾偏移落元素外边界（混排矩阵样式
+          // 丢根治）：偏移恰在 mark/code/strong/em/s 等面
+          // 尾时，落面内会让续插的 B 嵌套进 A 面、涂装派
+          // 生不成形。逐层上行到仍是标记且为父末子的面，
+          // 落其后边界；面后无兄弟亦落父边界（续打不吸入）。
+          if (p && /^(MARK|CODE|STRONG|EM|S|B|I|U|A)$/.test(p.tagName)
+              && n === p.lastChild) {
+            let outer = p;
+            while (outer.parentElement && outer.parentElement !== el
+                && /^(MARK|CODE|STRONG|EM|S|B|I|U|A)$/.test(outer.parentElement.tagName)
+                && outer === outer.parentElement.lastChild) {
+              outer = outer.parentElement;
+            }
+            if (outer.parentNode) {
+              const idx = Array.prototype.indexOf.call(
+                outer.parentNode.childNodes, outer);
+              return [outer.parentNode, idx + 1];
+            }
+          }
           return [n, rem];
         }
         rem -= n.textContent.length;
+      } else if (n.classList && n.classList.contains('mn-atom')
+          && n.textContent === '' && rem === 0 && n.parentNode) {
+        const idx = Array.prototype.indexOf.call(n.parentNode.childNodes, n);
+        return [n.parentNode, idx + 1];
       } else if (n.tagName === 'BR') {
         const parent = n.parentNode;
         const idx = Array.prototype.indexOf.call(parent.childNodes, n);

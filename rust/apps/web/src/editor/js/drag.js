@@ -899,7 +899,7 @@
     // D-11：除剥离后 HTML 外带回令牌起点 pos（点击路径的
     // 转换落点用）；只用副作用的调用方（链接提交）忽略
     // 返回值，形状变更无碍。
-    return JSON.stringify({ html: el.innerHTML, pos: el.__mnStrip ? el.__mnStrip.pos : 0 });
+    return JSON.stringify({ html: el.innerHTML, pos: el.__mnStrip ? (el.__mnStrip.srcPos ?? el.__mnStrip.pos) : 0 });
   };
   // 斜杠面板滚动跟随（滚动审计 S3）：返回光标当前视口 rect。
   // 与 slashPos 跟随同守卫：选区不在调用块内返回 null（消费

@@ -478,3 +478,20 @@ fn opaque_atom_roundtrip_fidelity() {
     );
     assert_eq!(back, vec![plain("保字")]);
 }
+
+#[test]
+fn painted_link_literal_derives_anchor_and_roundtrips() {
+    // link×formula 混排：链接字面涂装派生 <a> 面，读回
+    // 折字面恒等；非链接方括号字面不派生（负对照）。
+    let kids = vec![plain("前文甲[链接文字](https://example.com)后文乙")];
+    let html = inlines_to_editor_html_painted(&kids);
+    assert!(
+        html.contains("<a href=\"https://example.com\">链接文字</a>"),
+        "{html}"
+    );
+    assert_eq!(editor_html_to_inlines(&html), kids);
+    let plain_brackets = vec![plain("前文[注]后文")];
+    let html = inlines_to_editor_html_painted(&plain_brackets);
+    assert!(!html.contains("<a "), "{html}");
+    assert_eq!(editor_html_to_inlines(&html), plain_brackets);
+}

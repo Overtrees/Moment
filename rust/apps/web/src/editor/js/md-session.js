@@ -762,6 +762,9 @@
   // 签单字母）不抑制、命令触发照常——判据锁行为
   // 边界由 probe_long_url_typing 正负对照守。
   function isUrlSlashToken(tok) {
+    // 闭合链接字面后的新斜杠是命令令牌（link×B 菜单无
+    // 行根治）：[文](url)/ 的末斜杠在 ) 之后，不属 URL。
+    if (/\]\([^)]*\)\/[^/]*$/.test(tok)) return false;
     if (tok.includes('://') || tok.includes('](')) return true;
     if (/(?:^|[^\w-])(?:https?:\/{0,2}|www\.)/i.test(tok)) return true;
     const firstSlash = tok.indexOf('/');
@@ -780,6 +783,43 @@
     // 真实打字上下文恒清入口③的无令牌标记（防残留
     // 标记压掉真令牌的剥离）。
     delete el.dataset.slashNone;
+    // 令牌出标记元素（混排矩阵样式丢根治）：行内种子
+    // 选中打字后光标仍在 mark/code/strong/em/s 元素内，
+    // 续打 /令牌 落元素内——B 套用嵌套进 A 面、涂装派生
+    // 不成形（highlight×strikethrough/code×formula 实
+    // 证）。令牌在元素尾时把令牌文本节点移到最外标记
+    // 元素之后、光标随之，B 与 A 成同级混排。令牌不在
+    // 元素尾（标记中段打 /）不搬、保持原语义。
+    {
+      const sel0 = window.getSelection();
+      if (sel0 && sel0.rangeCount && sel0.isCollapsed) {
+        const anchor = sel0.anchorNode;
+        const markEl = anchor && anchor.parentElement
+          ? anchor.parentElement.closest('mark,code,strong,em,s,b,i,u,a') : null;
+        if (markEl && el.contains(markEl) && anchor.nodeType === 3) {
+          const upto = anchor.textContent.slice(0, sel0.anchorOffset);
+          const slashIx = upto.lastIndexOf('/');
+          const tail = slashIx >= 0 ? upto.slice(slashIx) : '';
+          if (tail && !/\s/.test(tail)
+              && markEl.textContent.endsWith(tail)
+              && sel0.anchorOffset === anchor.textContent.length) {
+            let outer = markEl;
+            while (outer.parentElement && outer.parentElement !== el
+                && /^(MARK|CODE|STRONG|EM|S|B|I|U|A)$/.test(outer.parentElement.tagName)) {
+              outer = outer.parentElement;
+            }
+            const tokenNode = anchor.splitText(slashIx);
+            outer.parentNode.insertBefore(tokenNode, outer.nextSibling);
+            const r = document.createRange();
+            r.setStart(tokenNode, tokenNode.textContent.length);
+            r.collapse(true);
+            sel0.removeAllRanges();
+            sel0.addRange(r);
+            mnNote('slash token lifted out of mark bid=' + el.dataset.bid);
+          }
+        }
+      }
+    }
     // 零宽光标锚剥除与 caretInfo 偏移坐标同口径，
     // 否则标题尾打 / 时 query 混入锚、面板过滤无项。
     const t = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');

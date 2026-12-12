@@ -626,20 +626,19 @@ pub(super) fn handle_bridge_msg(
             // D-11：桥随消息带回的令牌起点（转换落点用）
             let pos = v.get("pos").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
             panel.set(None);
-            if act == "image" || act == "gallery" {
-                // 占位块路径（S4）：桥已 strip 掉令牌，但整块将被
-                // 占位块替换，html 不再使用
-                op_insert_media_placeholder(&mut doc, bid, act == "gallery", &mut focus_req);
-            } else if let Some((src, off)) =
+            // 媒体同走 op_convert：段中有他文落原子混排、
+            // 空段落占位块本体（2026-12-12 原子化裁定）。
+            if let Some((target, src, off)) =
                 op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit, &mut dom_set)
             {
                 // MD 双态应用（甲线 §2.5）：源码编辑态块是
                 // 非受控 EditableDiv（use_hook 锁初始 HTML），
                 // 同块换骨架必须 dom_set → __mnSetHtml 回写；
                 // 仅 sync_arm_md_focus_at 不够（MB-C 根因）。
-                sync_arm_md_focus_sel(bid, off, md_seed_sel_len(act, &src, off));
-                if md_edit.read().as_deref() == Some(bid) {
-                    push_md_src_dom(&mut dom_set, bid, &src, off);
+                // target 为源码段 id（表格拆段时非触发 bid）。
+                sync_arm_md_focus_sel(&target, off, md_seed_sel_len(act, &src, off));
+                if md_edit.read().as_deref() == Some(target.as_str()) {
+                    push_md_src_dom(&mut dom_set, &target, &src, off);
                 }
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
@@ -665,7 +664,11 @@ pub(super) fn handle_bridge_msg(
                     let is_target = k.id.as_deref() == Some(atom_id)
                         && matches!(
                             k.node_type.as_deref(),
-                            Some("quote" | "callout" | "codeBlock")
+                            Some(
+                                "quote" | "callout" | "codeBlock" | "heading"
+                                    | "todo" | "bulleted-list" | "numbered-list"
+                                    | "formula" | "mathBlock" | "imageTextRow"
+                            )
                         );
                     if is_target {
                         applied = true;
@@ -673,7 +676,11 @@ pub(super) fn handle_bridge_msg(
                         // 同口径）：子编辑粘入换行在此单点
                         // 折空格，不产多行原子（多行维持块级）。
                         let text_owned;
-                        let text = if k.node_type.as_deref() == Some("codeBlock")
+                        let single_line = matches!(
+                            k.node_type.as_deref(),
+                            Some("codeBlock" | "heading" | "formula")
+                        );
+                        let text = if single_line
                             && (text.contains('\n') || text.contains('\r'))
                         {
                             text_owned = text
@@ -704,7 +711,25 @@ pub(super) fn handle_bridge_msg(
                                     a.callout_type = Some(v.to_string());
                                 }
                             }
-                            a.children = Some(vec![text_node(text)]);
+                            // 列表原子子编辑只换单项文本、项 id 保真
+                            if matches!(
+                                k.node_type.as_deref(),
+                                Some("bulleted-list" | "numbered-list")
+                            ) {
+                                let item_id = k
+                                    .children
+                                    .as_deref()
+                                    .and_then(|c| c.first())
+                                    .and_then(|it| it.id.clone());
+                                a.children = Some(vec![Node {
+                                    node_type: Some("list-item".into()),
+                                    id: item_id,
+                                    children: Some(vec![text_node(text)]),
+                                    ..Default::default()
+                                }]);
+                            } else {
+                                a.children = Some(vec![text_node(text)]);
+                            }
                             caret += text.encode_utf16().count();
                             out.push(a);
                         }
@@ -852,7 +877,19 @@ pub(super) fn handle_bridge_msg(
             }
         }
         "blurBlock" => {
-            if active_edit.read().as_deref() == Some(bid) {
+            // 链接表单获焦的 blur 不清 active_edit
+            // （strikethrough×link 吞段根治）：Rich 段失活
+            // 转 md 预览、无 data-bid 可编辑面，提交时
+            // __mnApplyLink 找不到 el 回空、写回清空正文。
+            // 表单为该 bid 开着期间保持编辑态，提交/取消
+            // 后由后续焦点事件自然收口。
+            if link_for.read().as_deref() == Some(bid) {
+                diag::log_once(
+                    &format!("blur-linkform-{bid}"),
+                    "EDIT",
+                    &format!("blur kept active for link form {bid}"),
+                );
+            } else if active_edit.read().as_deref() == Some(bid) {
                 active_edit.set(None);
                 diag::log_once(
                     &format!("blur-block-{bid}"),

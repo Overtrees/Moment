@@ -143,13 +143,6 @@ pub(in crate::editor) fn use_slash_click(
                         );
                     }
                 });
-            } else if act == "image" || act == "gallery" {
-                // 占位块路径（S4）：落占位块 + 尾随空段，不在
-                // 应用瞬间弹文件选择器
-                let mut doc2 = doc;
-                let mut focus_req2 = focus_req;
-                op_insert_media_placeholder(&mut doc2, &bid, act == "gallery", &mut focus_req2);
-                persist.call(doc2.read().clone(), title.read().clone(), data);
             } else {
                 spawn_forever(async move {
                     let js = format!(
@@ -171,13 +164,14 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit, &mut dom_set) {
+                    if let Some((target, src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit, &mut dom_set) {
                         // MD 双态：非受控 mdsrc 换骨架须
                         // dom_set 回写（与 dispatch slashApply
                         // 同口径；仅 focus arm 不够，MB-C）。
-                        sync_arm_md_focus_sel(&bid, off, md_seed_sel_len(&act, &src, off));
-                        if md_edit.read().as_deref() == Some(bid.as_str()) {
-                            push_md_src_dom(&mut dom_set, &bid, &src, off);
+                        // target 为源码段 id（表格拆段时非触发 bid）。
+                        sync_arm_md_focus_sel(&target, off, md_seed_sel_len(&act, &src, off));
+                        if md_edit.read().as_deref() == Some(target.as_str()) {
+                            push_md_src_dom(&mut dom_set, &target, &src, off);
                         }
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
@@ -195,6 +189,9 @@ pub(in crate::editor) fn use_link_submit(
     mut link_click: Signal<Option<(String, String)>>,
     mut link_for: Signal<Option<String>>,
     persist: PersistHandle,
+    focus_req: Signal<Option<(String, usize)>>,
+    mut active_edit: Signal<Option<String>>,
+    mut panel: Signal<Option<(String, String, f64, f64, f64)>>,
 ) {
 // 链接表单提交：__mnStripSlash 后 __mnApplyLink（桥内恢复
 // 打开表单前保存的选区），返回的 HTML 对齐模型
@@ -205,23 +202,70 @@ pub(in crate::editor) fn use_link_submit(
         if let Some((bid, url)) = click {
             link_click.set(None);
             link_for.set(None);
+            // 提交恒关斜杠面板（hashtag×link 面板残留根
+            // 治）：表单输入/落点恢复期间 slash op 可能把
+            // 面板重开，残留面板挡完成点按、段落不转预览。
+            panel.set(None);
             slash_record_recent("link");
             let persist = persist.clone();
             spawn(async move {
                 let js = format!(
-                    "if (window.__mnStripSlash) window.__mnStripSlash({0}); dioxus.send(window.__mnApplyLink ? window.__mnApplyLink({1}, {0}) : '');",
+                    "if (window.__mnStripSlash) window.__mnStripSlash({0}); const h = window.__mnApplyLink ? window.__mnApplyLink({1}, {0}) : ''; dioxus.send(JSON.stringify({{ html: h, caret: window.__mnLinkCaret || null }}));",
                     serde_json::to_string(&bid).unwrap_or_default(),
                     serde_json::to_string(&url).unwrap_or_default()
                 );
                 let mut eval = document::eval(&js);
-                let html = eval.recv::<String>().await.unwrap_or_default();
+                let raw = eval.recv::<String>().await.unwrap_or_default();
+                let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+                let html = parsed
+                    .get("html")
+                    .and_then(|h| h.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let caret = parsed
+                    .get("caret")
+                    .and_then(|c| c.get("off"))
+                    .and_then(|o| o.as_u64())
+                    .map(|o| o as usize)
+                    .map(|off| {
+                        // 字面链接落点源码坐标→可见坐标
+                        // （link×italic 根治）：涂装面 <a>
+                        // 只显链接文字，focus rangePoint 按
+                        // 可见长落点；字面定界开销 = url+4
+                        // （[ ]( )），createLink 路已是可见
+                        // 坐标不扣。
+                        let literal = parsed
+                            .get("caret")
+                            .and_then(|c| c.get("literal"))
+                            .and_then(|l| l.as_bool())
+                            .unwrap_or(false);
+                        if literal {
+                            off.saturating_sub(url.len() + 4)
+                        } else {
+                            off
+                        }
+                    });
                 let mut d = doc.read().clone();
                 if let Some(loc) = find_loc(&d, &bid) {
                     node_at_mut(&mut d, loc).children =
                         Some(editor_html_to_inlines(&html));
+                    // 链接落段后保持编辑态并复位光标（link×B
+                    // 菜单无行根治）：表单获焦已 blur 清
+                    // active_edit，写回后段落转 md 预览、无
+                    // 可编辑面续打。caret 为源码坐标，涂装
+                    // DOM 字面长同口径，rangePoint 钳制落点。
+                    active_edit.set(Some(bid.clone()));
+                    queue_inline_paints(&d, std::slice::from_ref(&bid));
                     doc.set(d.clone());
                     persist.call(d, title.read().clone(), data);
-                    diag::log("EDIT", &format!("slash link {bid}"));
+                    if let Some(off) = caret {
+                        let mut focus_req = focus_req;
+                        focus_req.set(Some((bid.clone(), off)));
+                    }
+                    diag::log(
+                        "EDIT",
+                        &format!("slash link {bid} caret={caret:?}"),
+                    );
                 } else {
                     diag::log_warn(
                         "EDIT",

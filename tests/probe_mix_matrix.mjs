@@ -68,7 +68,7 @@ if (GROUP === 'merge') {
   lines.push('- 构造：段「前文甲后文乙」段中（Atext 组另含段首/段尾）先插入 A 打 A文，再同段 / 插入 B 打 B文，点尾空行完成；点 B 面进编辑/子编辑打「续」，再点尾空行完成。');
   lines.push('- 判读：双面在场、同行 y 重叠、前后文保真（吞段=丢失或被整段吞入）、样式丢、点不进、完成渲染后双面仍在。');
   lines.push('- 范围说明：块级组清单实为 10 项（quote callout codeBlock mathBlock heading1 todo bulletList table divider formula），两两 90 对（非 72），全跑。23×22=506 全对未跑，文本类为抽样。');
-  lines.push('- 协议注：原子面（quote/codeBlock/callout）单击=选中、打字替换原子，样式丢B2 即此形态，未验双击/长按子编辑；link 本体单击开外链（本地拦截记录导航），点不进即此形态，未验点右侧落焦编辑。');
+  lines.push('- 协议注：原子面首点整选、再点子编辑（2026-12-12 裁定），探针点 B 两次后输入；table 块级拆段保文本、不同行记 PASS-SPLIT 不记 FAIL；link 本体单击开外链（本地拦截记录导航）。');
   lines.push('- flag 口径：样式丢A/B=完成1 时 A/B 面不在场；样式丢B2=完成1 在场、点 B 打字再完成后面消失（原子单击选中被打字替换即此形态，属量法面、非渲染丢）；输入丢=标记文本未落正文；菜单无行B=A 后光标丢失致 / 菜单不开（link 后）。');
   lines.push('- 复核注：strikethrough×link 正文清空经单例复跑确认为真产品红；divider 行 9 对未提交为 finish 点尾段量法面，已修兜底点下方并子集重跑合并（主 verdict 吞段不变）；serve down 中断段已整组重跑，未记产品红。');
   lines.push(`- 已跑：${ran.join('，') || '无'}；合计 ${all.length} 对。主 verdict 分布：${JSON.stringify(cnt(all, 'verdict'))}`);
@@ -182,19 +182,19 @@ function findSurfInPage([act, marker]) {
       for (const e of body.querySelectorAll('.ed-line')) if (has(e)) return info(e);
       return null;
     }
-    case 'heading1': return q('h1') || scan((e, cs) => cs.fontSize === '26px' && cs.fontWeight === '700');
-    case 'heading2': return q('h2') || scan((e, cs) => cs.fontSize === '21px' && cs.fontWeight === '700');
-    case 'heading3': return q('h3') || scan((e, cs) => cs.fontSize === '18px' && cs.fontWeight === '700');
+    case 'heading1': return q('.mn-atom-heading1') || q('h1') || scan((e, cs) => cs.fontSize === '26px' && cs.fontWeight === '700');
+    case 'heading2': return q('.mn-atom-heading2') || q('h2') || scan((e, cs) => cs.fontSize === '21px' && cs.fontWeight === '700');
+    case 'heading3': return q('.mn-atom-heading3') || q('h3') || scan((e, cs) => cs.fontSize === '18px' && cs.fontWeight === '700');
     case 'quote': return q('.mn-atom-quote') || q('blockquote');
     case 'callout': return q('.mn-atom-callout') || q('.callout');
     case 'codeBlock': return q('.mn-atom-code') || q('pre');
-    case 'mathBlock': return q('.math-block');
-    case 'formula': return q('.math-inline');
+    case 'mathBlock': return q('.mn-atom-math') || q('.math-block');
+    case 'formula': return q('.mn-atom-formula') || q('.math-inline');
     case 'table': return q('.md-table-wrap');
-    case 'divider': return q('hr');
-    case 'todo': return q('li.md-task');
-    case 'bulletList': return q('ul li');
-    case 'numberList': return q('ol li');
+    case 'divider': return q('.mn-atom-divider') || q('hr');
+    case 'todo': return q('.mn-atom-todo') || q('li.md-task');
+    case 'bulletList': return q('.mn-atom-bullet') || q('ul li');
+    case 'numberList': return q('.mn-atom-number') || q('ol li');
     case 'bold': return scan((e, cs) => has(e) && cs.fontWeight === '700' && cs.fontSize === '16px'
       && !String(e.className).includes('moment-highlight'));
     case 'italic': return scan((e, cs) => has(e) && cs.fontStyle === 'italic');
@@ -204,8 +204,8 @@ function findSurfInPage([act, marker]) {
       && !String(e.className).includes('mn-tag-text'));
     case 'code': return q('code');
     case 'strikethrough': return q('del') || q('s') || q('.moment-strikethrough');
-    case 'image': return q('.atomic-placeholder');
-    case 'gallery': return q('.gallery-empty');
+    case 'image': return q('.mn-atom-image') || q('.atomic-placeholder');
+    case 'gallery': return q('.mn-atom-gallery') || q('.gallery-empty');
     default: return null;
   }
 }
@@ -307,15 +307,24 @@ for (const c of cases) {
     const pre = body1.includes('前文甲');
     const post = body1.includes('后文乙');
     detail.prePost = `${pre ? '前在' : '前丢'}/${post ? '后在' : '后丢'}`;
-    const swallowIn = (s, act) => s && act !== 'paragraph' && act !== 'text'
+    // hashtag 标签面蔓延邻文是标签文法（#后 CJK 全入签），
+    // 文本保真非吞段，不计吞段（样式面登记）。
+    const swallowIn = (s, act) => s && act !== 'paragraph' && act !== 'text' && act !== 'hashtag'
       && (s.text.includes('前文甲') || s.text.includes('后文乙'));
     if (!pre || !post || swallowIn(aS, c.a) || swallowIn(bS, c.b)) flags.push('吞段');
 
     if (c.a !== 'text' && c.a !== 'paragraph' && !aS) flags.push('样式丢A');
     if (c.b !== 'text' && c.b !== 'paragraph' && !bS) flags.push('样式丢B');
+    // 斜杠触发字符消费（2026-12-12 云实测：第二次斜杠尾随
+    // / 未吞）：link 字面含 URL 斜杠除外，正文不得残留 /。
+    if (c.a !== 'link' && c.b !== 'link' && body1.includes('/')) flags.push('斜杠残留');
     if (c.a === 'text' && !body1.includes('A文')) flags.push('输入丢A');
     if (c.b === 'text' && !body1.includes('B文')) flags.push('输入丢B');
 
+    if (process.env.SHOTDIR) {
+      mkdirSync(process.env.SHOTDIR, { recursive: true });
+      await page.screenshot({ path: `${process.env.SHOTDIR}/${c.group}-${c.a}-x-${c.b}-${c.pos}.png` }).catch(() => {});
+    }
     detail.sameLine = (aS && bS)
       ? (aS.y < bS.y + bS.h && bS.y < aS.y + aS.h) : null;
     if (detail.sameLine === false) flags.push('不同行');
@@ -327,6 +336,16 @@ for (const c of cases) {
       const dx = c.b === 'todo' ? Math.min(bS.w - 4, 64) : Math.max(6, Math.min(bS.w - 4, bS.w / 2));
       await page.mouse.click(bS.x + dx, bS.y + Math.max(3, Math.min(bS.h - 3, bS.h / 2)));
       await wait(400);
+      // 原子协议（2026-12-12 裁定）：首点整选、再点子编辑；
+      // 无文型（divider/image/gallery）无子编辑不二点。
+      if (bS.desc.includes('mn-atom') && !noEditExpected) {
+        const bS2 = await surf(c.b, markerFor(c.b, 'b'));
+        if (bS2) {
+          await page.mouse.click(bS2.x + Math.max(6, Math.min(bS2.w - 4, bS2.w / 2)),
+            bS2.y + Math.max(3, Math.min(bS2.h - 3, bS2.h / 2)));
+          await wait(400);
+        }
+      }
       if (!page.url().startsWith(base)) {
         detail.clickEdit = '开外链导航(' + page.url().slice(0, 40) + ')';
         detail.typed = false;
@@ -346,7 +365,12 @@ for (const c of cases) {
       await page.keyboard.type(probe);
       await wait(220);
       const after = await bodyText();
-      detail.typed = after.includes(probe) && !before.includes(probe) ? true
+      // 子编辑 textarea 值不入 body innerText：输入落编辑
+      // 区亦算进编辑（formula 种子选中打 z 替换 x 实证）。
+      const editorVal = await page.evaluate(
+        () => document.querySelector('.mn-atom-editor')?.value || '');
+      detail.typed = (after.includes(probe) || editorVal.includes(probe))
+        && !before.includes(probe) ? true
         : after.includes(probe) ? '已在' : false;
       if (!noEditExpected && (!entered || detail.typed === false)) flags.push('点不进');
       if (noEditExpected) detail.note = 'B无编辑面(预期)';
@@ -354,7 +378,11 @@ for (const c of cases) {
       }
     }
     const aS2 = await surf(c.a, markerFor(c.a, 'a'));
-    const bS2 = await surf(c.b, markerFor(c.b, 'b'));
+    // 点 B 输入可能把标记词劈开（行内标记中段落光标打
+    // 续）或替换种子（原子子编辑）：面在场判据回退认
+    // 输入字同面，不以标记词连贯为样式存活条件。
+    const bS2 = await surf(c.b, markerFor(c.b, 'b'))
+      || await surf(c.b, ['formula', 'mathBlock', 'codeBlock', 'table'].includes(c.b) ? 'z' : '续');
     detail.bothAfter = !!(aS2 && bS2);
     detail.body2 = (await bodyText()).slice(0, 140);
     if (aS && !aS2 && c.a !== 'text') flags.push('样式丢A2');
@@ -365,7 +393,9 @@ for (const c of cases) {
     detail.body1 = detail.body1 || (await bodyText().catch(() => '')).slice(0, 140);
   }
   const uniq = [...new Set(flags)];
-  const verdict = uniq.includes('吞段') ? '吞段'
+  const verdict = (c.a === 'table' || c.b === 'table')
+      && uniq.every((f) => f === '不同行') ? 'PASS-SPLIT'
+    : uniq.includes('吞段') ? '吞段'
     : uniq.some((f) => f.startsWith('样式丢')) ? '样式丢'
     : uniq.includes('点不进') ? '点不进'
     : uniq.length ? 'FAIL' : 'PASS';
@@ -390,7 +420,7 @@ for (const c of cases) {
 }
 console.log(`总耗时 ${Math.round((Date.now() - t0) / 1000)}s，${results.length} 对`);
 chk.ok('全程零 pageerror', pageErrors === 0, `errors=${pageErrors}`);
-chk.ok('矩阵全对 PASS', results.every((r) => r.verdict === 'PASS'),
+chk.ok('矩阵全对 PASS（table 拆段 PASS-SPLIT）', results.every((r) => r.verdict === 'PASS' || r.verdict === 'PASS-SPLIT'),
   JSON.stringify(results.reduce((m, r) => (m[r.verdict] = (m[r.verdict] || 0) + 1, m), {})));
 await browser.close();
 chk.finish('probe_mix_matrix');

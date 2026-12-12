@@ -523,7 +523,28 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-callout-caution { background: var(--md-callout-caution-bg); }
 .mn-atom-callout-caution::before { content: "\2715"; color: var(--md-callout-caution-icon); }
 .mn-atom-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: var(--font-family-mono); font-size: 0.88em; white-space: pre-wrap; }
-.mn-atom-inline.mn-atom-code { font-family: var(--font-family-mono); font-size: 0.88em; background: var(--fill-subtle); border-radius: var(--md-face-inline-radius); padding: 1px 8px; margin: 0 2px; }
+/* 原子化扩集逐型面（2026-12-12 除表格外全型）：面宽随
+   文、inline-block 同行混排、命中只认面本身；标题字号
+   走 MD 标题令牌、待办/列表带标记位、公式走数学面、
+   无文型（divider/image/gallery）以线/标签 chip 承载。 */
+.mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 2px; -webkit-user-select: all; user-select: all; }
+.mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: transparent; padding: 0 2px; }
+.mn-atom-heading1 { font-size: var(--md-heading-h1); line-height: 1.2; }
+.mn-atom-heading2 { font-size: var(--md-heading-h2); }
+.mn-atom-heading3 { font-size: var(--md-heading-h3); }
+.mn-atom-todo, .mn-atom-bullet, .mn-atom-number { position: relative; padding: 1px 8px 1px 26px; border-radius: var(--md-face-inline-radius); background: var(--fill-subtle); }
+.mn-atom-todo::before { content: ""; position: absolute; left: 7px; top: 0.32em; width: 13px; height: 13px; border: 1.5px solid var(--text-secondary); border-radius: 50%; box-sizing: border-box; }
+.mn-atom-todo-done { color: var(--text-secondary); text-decoration: line-through; }
+.mn-atom-todo-done::before { background: var(--color-accent); border-color: var(--color-accent); }
+.mn-atom-bullet::before { content: "\2022"; position: absolute; left: 10px; top: 0; font-weight: var(--font-weight-bold); }
+.mn-atom-number::before { content: "1."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
+.mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 1px 8px; font-style: italic; }
+.mn-atom-math { padding: 4px 12px; border-radius: var(--md-face-radius); text-align: center; }
+.mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }
+.mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 2px; padding: 10px 14px; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
+.mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }
+.mn-atom-imagetextrow { padding: 6px 12px 6px 30px; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
+.mn-atom-imagetextrow::before { content: ""; position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 1.5px solid var(--text-secondary); border-radius: 4px; box-sizing: border-box; }
 .mn-atom::selection { background: var(--fill-accent-10); }
 /* 原子子编辑浮层（体检线2 与 iOS atomEditPanel 同序
    同规：标题认型→callout 变体 chip→编辑区→取消/
@@ -661,7 +682,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-preview { margin: 0.2em 0; cursor: pointer; border-radius: var(--radius-999); padding: 2px 12px; transition: background 0.15s; user-select: none; -webkit-user-select: none; display: inline-block; background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); }
     .editor-body .md-preview-inline { cursor: pointer; }
     .editor-body .md-preview:hover { background: var(--fill-hover); }
-    .editor-body .md-preview.block { display: block; width: 100%; max-width: 100%; border-radius: 0; padding: 0; background: transparent; border: none; overflow: visible; margin: 4px 0; min-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; cursor: pointer; }
+    .editor-body .md-preview.block { display: block; width: fit-content; max-width: 100%; border-radius: 0; padding: 0; background: transparent; border: none; overflow: visible; margin: 4px 0; min-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; cursor: pointer; }
     .editor-body .md-preview.block:hover { background: transparent; cursor: pointer; }
     .editor-body .md-preview.block > *:hover { cursor: pointer; }
     .editor-body .md-preview.block > *:last-child { margin-bottom: 0; }
@@ -698,6 +719,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        渲染复用既有 .math-* 口径（core MathML），在热
        区内光标与整块同为指针（点击公式即点整块、同
        入源码编辑）。 */
+    /* 命中收窄至面本身（2026-12-12 原子化裁定）：行热区
+       随内容宽、不再整行占宽；左缘对齐 72ch 正文列，
+       面外空白点击由 canvas 侧空白路由落该段文本光标、
+       不串邻段。 */
+    .editor-body .md-hit { box-sizing: border-box; width: fit-content; max-width: min(100%, var(--mn-measure, 72ch)); margin-left: calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); }
     .editor-body .md-hit:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     /* 编辑框收至文本宽（用户 2026-12-09）：fit-content
        不占满行（待办除外，见 .md-edit-todo）；框内留白
@@ -858,7 +884,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
       .editor-body > .blk-h4,
       .editor-body > .blk-quote,
       .editor-body > .todo-row,
-      .editor-body > .md-hit,
       /* 游程宿主（S2）：段落不再是 body 直子，宿主本体纳
          入同一 72ch 居中（段落填满宿主、盒宽与旧制逐块
          居中一致） */
@@ -1411,7 +1436,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, var(--mn-measure, 72ch));
@@ -1441,7 +1465,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, var(--mn-measure, 72ch));

@@ -2284,27 +2284,80 @@ fn convert_list_whole(
     Some(count)
 }
 
-/// 行内原子（引用+callout 一期 2026-12-09 批准、二期
-/// 短代码 codeBlock 2026-12-10 core 7d610d66）：段内
-/// 已有他文时斜杠引用/callout/代码不再整段转 MD 源码，
-/// 而在令牌位插入行内原子
-/// 子节点与文本同行混排。节点形状沿用既有不透明原子
-/// （type=quote/callout/codeBlock、id、children=[文本]、
-/// callout 带 calloutType=note、codeBlock 无语言字段且
-/// 内文恒单行字面），零新字段；旧端 ≥0.9.133-fix
-/// （iOS）/第五合流生产戳起（Web）以不透明占位保真，
-/// 更旧版本编辑含原子段仍损毁（覆盖前提，见
-/// docs/reports/inline_atom_web_20261209.md）。空段/
-/// 纯令牌段返回 None，调用方走既有块级 MD 双态——整段
-/// 引用仍块级、短引混排走原子（评估方案 §6 分期）。
-/// 多行宿主段 /codeBlock 不承接原子：既有两行正文是
-/// 待转的块级代码本体，须整段包围栏双态（多行代码
-/// 维持块级；2026-12-10 合流 w3 红定因——二期分流
-/// 漏此门把两行正文晾成普通文本+短原子）。
+/// 原子化混排 act 集（用户裁定 2026-12-12：除表格外
+/// 全型原子化同行混排；卡块 imgTextCard/musicCard 冻结
+/// 不入，imageTextRow 入集）。core 白名单并行扩集
+/// （heading/todo/bullet/number/mathBlock/divider/
+/// image/imageTextRow/gallery/formula + 既有 quote/
+/// callout/codeBlock），Web 面按扩集落码、不改 core。
+pub(super) const ATOM_ACTS: &[&str] = &[
+    "heading1", "heading2", "heading3", "quote", "todo", "divider",
+    "codeBlock", "bulletList", "numberList", "callout", "formula",
+    "mathBlock", "image", "gallery", "imageTextRow",
+];
+
+/// 原子节点构造单点：形状沿用既有块节点形嵌段落
+/// children（零新字段）——heading 带 attrs.level、todo
+/// 带 attrs.checked、列表为 bulleted/numbered-list 包单
+/// list-item、callout 带 calloutType、image/gallery 带
+/// 空 fileId/items 占位、divider 无 children、formula/
+/// mathBlock children 为 TeX 文本、imageTextRow 带空
+/// fileId + 种子文。seed 为空的无文型（divider/image/
+/// gallery）plain_text 为空、面由 CSS/装饰标签承载。
+pub(super) fn make_atom_node(act: &str, seed: &str, id: String) -> Node {
+    // 逐型构造器走 core 单源（63c8487c 扩集）：形状/
+    // attrs 落键口径不在 Web 面手写第二份。
+    let id = Some(id);
+    let kids = || vec![text_node(seed)];
+    match act {
+        "heading1" | "heading2" | "heading3" => moment_core::make_heading_atom(
+            id,
+            act[7..].parse::<i64>().unwrap_or(2),
+            kids(),
+        ),
+        "todo" => moment_core::make_todo_atom(id, false, kids()),
+        "bulletList" | "numberList" => {
+            let item_id = id.as_ref().map(|i| format!("{i}-item"));
+            moment_core::make_list_atom(
+                id,
+                act == "numberList",
+                1,
+                vec![moment_core::make_list_item(item_id, kids())],
+            )
+        }
+        "divider" => moment_core::make_divider_atom(id),
+        "image" => moment_core::make_image_atom(id, None, None),
+        "gallery" => moment_core::make_gallery_atom(id, Vec::new()),
+        "imageTextRow" => {
+            moment_core::make_image_text_row_atom(id, None, kids())
+        }
+        "callout" => moment_core::make_callout_atom(id, "note", kids()),
+        "quote" => moment_core::make_quote_atom(id, kids()),
+        "codeBlock" => moment_core::make_code_atom(id, seed),
+        "mathBlock" => moment_core::make_math_block_atom(id, seed),
+        "formula" => moment_core::make_formula_atom(id, seed),
+        _ => Node {
+            node_type: Some(act.to_string()),
+            id,
+            children: Some(kids()),
+            ..Default::default()
+        },
+    }
+}
+
+/// 行内原子插入：段内已有他文时斜杠全型（除表格/卡块）
+/// 不再整段转 MD 源码/占位块，而在令牌位插入原子子节
+/// 点与文本同行混排（2026-12-12 裁定扩集；一期引用+
+/// callout、二期短代码同路）。空段/纯令牌段返回 None，
+/// 调用方走既有块级本体（MD 双态/占位块/卡块）——空段
+/// 维持块级、段中有他文才原子化。多行宿主段 /codeBlock
+/// 不承接原子（既有两行正文是待转块级代码本体，须整段
+/// 包围栏双态；2026-12-10 w3 红锁）。MD 源码段（整段
+/// 骨架、无既有原子）不承接：换项走 strip-then-wrap，
+/// 表格源码段的 B 插入由 op_convert 拆段路承接。
 /// 返回（新 children, 原子后光标 UTF-16 偏移）；令牌位
 /// 落在既有原子内部时 split_inlines_at 把该原子整归尾
-/// 侧，新原子插其前、不拆原子。标题/表格不做；多行
-/// 代码维持块级（空段 /codeBlock 走围栏双态）。
+/// 侧，新原子插其前、不拆原子。
 pub(super) fn insert_inline_atom(
     inlines: &[Node],
     act: &str,
@@ -2312,7 +2365,7 @@ pub(super) fn insert_inline_atom(
     seed: &str,
     id: String,
 ) -> Option<(Vec<Node>, usize)> {
-    if !matches!(act, "quote" | "callout" | "codeBlock") {
+    if !ATOM_ACTS.contains(&act) {
         return None;
     }
     let plain: String = inlines.iter().map(|n| n.plain_text()).collect();
@@ -2322,28 +2375,50 @@ pub(super) fn insert_inline_atom(
     if act == "codeBlock" && plain.contains('\n') {
         return None;
     }
-    // MD 源码段（整段骨架）不承接原子：源码文本里嵌
-    // 原子会腐蚀双态形态，换项走既有 strip-then-wrap。
-    // 含既有原子的段 plain 是混排文本、非源码，不受此门。
     let has_atom = inlines
         .iter()
         .any(|n| matches!(n.node_type.as_deref(), Some(t) if t != "link"));
-    if !has_atom && crate::blocks::md_classify(&plain).is_some() {
+    // Rich 为行内富文本段（粗/码/高亮/链接字面混排），
+    // 不是块级 MD 源码骨架：原子可同行插入（code×formula
+    // 实证 plain 含反引号被误判源码段、落 $$ 骨架吞段）。
+    // 其余块级分类（标题/列表/引用/代码围栏/表格等）
+    // 仍不承接、走 strip-then-wrap 换项。
+    if !has_atom
+        && matches!(
+            crate::blocks::md_classify(&plain),
+            Some(k) if !matches!(k, crate::blocks::MdKind::Rich(_))
+        )
+    {
         return None;
     }
     let (head, tail) = split_inlines_at(inlines, tok_pos);
-    let head_len: usize = head
-        .iter()
-        .map(|n| n.plain_text().encode_utf16().count())
-        .sum();
-    let atom = Node {
-        node_type: Some(act.to_string()),
-        id: Some(id),
-        children: Some(vec![text_node(seed)]),
-        callout_type: (act == "callout").then(|| "note".to_string()),
-        ..Default::default()
+    let atom = make_atom_node(act, seed, id);
+    // caret 为可见坐标（dom_set/focus_req 经 rangePoint
+    // 落涂装 DOM）：head 折字面源码长含定界符（`A文`），
+    // 涂装面可见长不含——以涂装 HTML 去标签量可见长，
+    // 原子面同口径（code×formula 输入落邻文根治）。
+    let visible_len = |nodes: &[Node]| -> usize {
+        let html = inlines_to_editor_html_painted(nodes);
+        let mut text = String::new();
+        let mut in_tag = false;
+        for ch in html.chars() {
+            match ch {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => text.push(ch),
+                _ => {}
+            }
+        }
+        let text = text
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace('\u{200b}', "");
+        text.encode_utf16().count()
     };
-    let caret = head_len + seed.encode_utf16().count();
+    let caret = visible_len(&head) + visible_len(std::slice::from_ref(&atom));
     let mut out = head;
     out.push(atom);
     out.extend(tail);
@@ -2359,13 +2434,162 @@ pub(super) fn op_convert(
     focus_req: &mut Signal<Option<(String, usize)>>,
     md_edit: &mut Signal<Option<String>>,
     dom_set: &mut Signal<Option<(String, String, usize)>>,
-) -> Option<(String, usize)> {
+) -> Option<(String, String, usize)> {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
         diag::log("EDIT", &format!("convert: block not found {bid}"));
         return None;
     };
     let inlines = editor_html_to_inlines(html);
+    let plain: String = inlines.iter().map(|n| n.plain_text()).collect();
+    let host_para = match loc {
+        Loc::Top(i) => d[i].block_type() == Some("paragraph"),
+        Loc::Item(..) => true,
+    };
+
+    // 原子化混排分流（2026-12-12 裁定：除表格外全型）：
+    // 段内已有他文 → 令牌位落原子同行混排，不整段转 MD
+    // 源码/占位块/卡块，前后文保真。空段 insert 返回
+    // None 落下方块级本体（双态/占位/卡块冻结形态）。
+    // 活 DOM 非受控，dom_set 回写涂装 HTML（含原子面）
+    // 并落光标于原子后；回收走不透明原子还原往返保真。
+    if ATOM_ACTS.contains(&act) && host_para {
+        let seed = match act {
+            "callout" => crate::i18n::t("editor.callout_seed"),
+            "quote" => crate::i18n::t("editor.quote_seed"),
+            "codeBlock" => "code".to_string(),
+            "bulletList" | "numberList" | "todo" => {
+                crate::i18n::t("editor.list_seed")
+            }
+            "heading1" => crate::i18n::t("slash.heading1"),
+            "heading2" => crate::i18n::t("slash.heading2"),
+            "heading3" => crate::i18n::t("slash.heading3"),
+            "formula" | "mathBlock" => "x".to_string(),
+            "imageTextRow" => {
+                let key = moment_core::slash_source_spec(act)
+                    .map(|sp| sp.seed_key)
+                    .unwrap_or("");
+                crate::i18n::t(key)
+            }
+            _ => String::new(),
+        };
+        if let Some((children, caret)) =
+            insert_inline_atom(&inlines, act, tok_pos, &seed, gen_id())
+        {
+            let html = inlines_to_editor_html_painted(&children);
+            node_at_mut(&mut d, loc).children = Some(children);
+            if md_edit.read().as_deref() == Some(bid) {
+                md_edit.set(None);
+            }
+            doc.set(d);
+            dom_set.set(Some((bid.to_string(), html, caret)));
+            diag::log(
+                "EDIT",
+                &format!("inline atom insert {act} {bid} caret={caret}"),
+            );
+            return None;
+        }
+        // 表格源码段内插 B：表格维持块级不被 B 吞，B 原子
+        // 落表格后一段段首（无后段则新建），表格源码逐字
+        // 保真、后文不串。落点光标在 B 原子后。
+        if matches!(loc, Loc::Top(_))
+            && matches!(
+                crate::blocks::md_classify(&plain),
+                Some(crate::blocks::MdKind::Table { .. })
+            )
+        {
+            let Loc::Top(i) = loc else { unreachable!() };
+            // 表格源码以剥令牌后 html 为准写回（table×B
+            // 斜杠残留根治）：模型里是打字同步的含令牌
+            // 源码，不写回则 / 留在表头单元格。
+            d[i].children = Some(inlines.clone());
+            let atom = make_atom_node(act, &seed, gen_id());
+            let caret = atom.plain_text().encode_utf16().count();
+            let next_is_para = d
+                .get(i + 1)
+                .is_some_and(|n| n.block_type() == Some("paragraph"));
+            let target_id = if next_is_para {
+                let t = &mut d[i + 1];
+                let mut kids = vec![atom];
+                kids.extend(t.children.clone().unwrap_or_default());
+                t.children = Some(kids.clone());
+                let tid = t.id.clone().unwrap_or_default();
+                let html = inlines_to_editor_html_painted(&kids);
+                dom_set.set(Some((tid.clone(), html, caret)));
+                tid
+            } else {
+                let mut para = new_block("paragraph");
+                para.children = Some(vec![atom]);
+                let tid = para.id.clone().unwrap_or_default();
+                d.insert(i + 1, para);
+                focus_req.set(Some((tid.clone(), caret)));
+                tid
+            };
+            if md_edit.read().as_deref() == Some(bid) {
+                md_edit.set(None);
+            }
+            doc.set(d);
+            diag::log(
+                "EDIT",
+                &format!("atom after table {act} {bid} -> {target_id}"),
+            );
+            return None;
+        }
+        // 媒体空段/源码段：既有占位块本体（S4）。
+        if act == "image" || act == "gallery" {
+            op_insert_media_placeholder(doc, bid, act == "gallery", focus_req);
+            return None;
+        }
+    }
+
+    // 表格段中插入拆段保文本（2026-12-12 裁定：table 块
+    // 级）：段内有他文时在令牌位拆 head/table/tail 三段，
+    // 前后文各自成段保真、表格落 MD 源码段进编辑态；
+    // 空段走下方双态本体。head 空则表格承 bid、tail 空
+    // 补空段承接完成点按。
+    if act == "table" && host_para && !plain.trim().is_empty() {
+        if let Loc::Top(i) = loc {
+            let already_table = matches!(
+                crate::blocks::md_classify(&plain),
+                Some(crate::blocks::MdKind::Table { .. })
+            );
+            if !already_table {
+                let (head, tail) = split_inlines_at(&inlines, tok_pos);
+                let head_empty = head
+                    .iter()
+                    .all(|n| n.plain_text().trim().is_empty());
+                let (src, off) = md_source_for(act, "", 0);
+                let mut table_para = new_block("paragraph");
+                table_para.children = Some(vec![text_node(&src)]);
+                let table_id = if head_empty {
+                    table_para.id = Some(bid.to_string());
+                    bid.to_string()
+                } else {
+                    table_para.id.clone().unwrap_or_default()
+                };
+                let mut tail_para = new_block("paragraph");
+                if !tail.is_empty() {
+                    tail_para.children = Some(tail);
+                }
+                let mut replacement: Vec<Node> = Vec::new();
+                if !head_empty {
+                    let mut head_para = d[i].clone();
+                    head_para.children = Some(head);
+                    replacement.push(head_para);
+                }
+                replacement.push(table_para);
+                replacement.push(tail_para);
+                d.splice(i..=i, replacement);
+                doc.set(d);
+                md_edit.set(Some(table_id.clone()));
+                diag::log(
+                    "EDIT",
+                    &format!("table split insert {bid} -> {table_id}"),
+                );
+                return Some((table_id, src, off));
+            }
+        }
+    }
 
     // 分隔线无内容项（斜杠混合批）：选即渲染——落源码
     // 形态但不进编辑态（渲染态 hr），尾随空段承接光标；
@@ -2395,6 +2619,23 @@ pub(super) fn op_convert(
     }
 
     // 列表项 × 列表命令整表换型早路（F-04）：须在
+    // MD 双态分流之前——双态路会把该项 lift 拆表成
+    // 单项 MD 源码段，与 iOS 整表换型分叉。落点回
+    // 触发项令牌起点（D-11；iOS 同位），不进源码
+    // 编辑态（md_edit 若悬指本项一并清）。
+    if let Some(items) = convert_list_whole(&mut d, loc, act, inlines.clone()) {
+        if md_edit.read().as_deref() == Some(bid) {
+            md_edit.set(None);
+        }
+        doc.set(d);
+        focus_req.set(Some((bid.to_string(), tok_pos)));
+        diag::log(
+            "EDIT",
+            &format!("list convert whole {act} {bid} items={items}"),
+        );
+        return None;
+    }
+
     // MD 双态分流之前——双态路会把该项 lift 拆表成
     // 单项 MD 源码段，与 iOS 整表换型分叉。落点回
     // 触发项令牌起点（D-11；iOS 同位），不进源码
@@ -2454,7 +2695,8 @@ pub(super) fn op_convert(
     // + 编辑态，不再走下方真型转换。返回值 Some 即本
     // 次为 MD 应用（调用方据此武装挂载落焦）。
     if MD_BISTATE_ACTS.contains(&act) {
-        return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit);
+        return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
+            .map(|(src, off)| (bid.to_string(), src, off));
     }
 
     // 行内公式套用（双态套用批 §2.8②）：段落宿主在令
@@ -2475,7 +2717,7 @@ pub(super) fn op_convert(
                 doc.set(d);
                 md_edit.set(Some(bid.to_string()));
                 diag::log("EDIT", &format!("md formula insert {bid}"));
-                return Some((src, pos + 1));
+                return Some((bid.to_string(), src, pos + 1));
             }
         }
         diag::log("EDIT", &format!("md formula skipped: host not paragraph {bid}"));
@@ -2505,7 +2747,7 @@ pub(super) fn op_convert(
                         md_edit.set(None);
                     }
                     diag::log("EDIT", &format!("md strip to plain {bid}"));
-                    return Some((stripped, off));
+                    return Some((bid.to_string(), stripped, off));
                 }
             }
         }
@@ -2539,7 +2781,8 @@ pub(super) fn op_convert(
         // 入 MD_BISTATE_ACTS，上方分流应已返回。漏网兜底
         // 走双态源码形态，避免再产真型 divider 块。
         if act == "divider" {
-            return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit);
+            return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
+                .map(|(src, off)| (bid.to_string(), src, off));
         }
         {
             converted.children = Some(inlines);
@@ -2572,7 +2815,8 @@ pub(super) fn op_convert(
     // 真型 divider 插入路已退役（2026-12-06）：divider 入
     // MD_BISTATE_ACTS，上方分流应已返回。漏网兜底走双态。
     if act == "divider" {
-        return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit);
+        return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
+            .map(|(src, off)| (bid.to_string(), src, off));
     }
 
     let n = node_at_mut(&mut d, loc);
@@ -3941,6 +4185,16 @@ mod merge_forward_tests {
         assert_eq!(out[1].plain_text(), "code");
         assert_eq!(out[1].callout_type, None);
         assert_eq!(caret, 2 + 4);
+        // Rich 段（行内标记折字面）：tok_pos 为源码坐标
+        // （含反引号定界），原子落标记后不劈标记内部；
+        // caret 回可见坐标（不含定界符）供 rangePoint。
+        let rich = vec![text_node("前文甲`A文`后文乙")];
+        let (out, caret) =
+            insert_inline_atom(&rich, "formula", 7, "x", "f1".into()).unwrap();
+        assert_eq!(out[0].text.as_deref(), Some("前文甲`A文`"));
+        assert_eq!(out[1].node_type.as_deref(), Some("formula"));
+        assert_eq!(out[2].text.as_deref(), Some("后文乙"));
+        assert_eq!(caret, 5 + 1);
         // 负对照：空段（块级双态，含空段代码走围栏）、MD
         // 源码段（换骨架）、标题/表格（不做）恒 None。
         assert!(insert_inline_atom(&[text_node("")], "quote", 0, "x", "a".into()).is_none());
@@ -3965,8 +4219,53 @@ mod merge_forward_tests {
         .is_some());
         assert!(insert_inline_atom(&[text_node("  ")], "callout", 0, "x", "a".into()).is_none());
         assert!(insert_inline_atom(&[text_node("> 旧引用")], "callout", 0, "x", "a".into()).is_none());
-        assert!(insert_inline_atom(&kids, "heading1", 2, "x", "a".into()).is_none());
+        // 表格/卡块恒 None（table 拆段、卡块冻结）；
+        // 标题已入原子集（2026-12-12 裁定改判旧负对照）。
         assert!(insert_inline_atom(&kids, "table", 2, "x", "a".into()).is_none());
+        assert!(insert_inline_atom(&kids, "imgTextCard", 2, "x", "a".into()).is_none());
+        assert!(insert_inline_atom(&kids, "musicCard", 2, "x", "a".into()).is_none());
+        // 扩集逐型形状：heading level/todo checked/列表单项/
+        // divider·image·gallery 无文面/formula·math TeX 文。
+        for (act, ty, seed) in [
+            ("heading1", "heading", "标题 1"),
+            ("heading3", "heading", "标题 3"),
+            ("todo", "todo", "列表项"),
+            ("bulletList", "bulleted-list", "列表项"),
+            ("numberList", "numbered-list", "列表项"),
+            ("divider", "divider", ""),
+            ("formula", "formula", "x"),
+            ("mathBlock", "mathBlock", "x"),
+            ("image", "image", ""),
+            ("gallery", "gallery", ""),
+            ("imageTextRow", "imageTextRow", "图文"),
+        ] {
+            let (out, caret) =
+                insert_inline_atom(&kids, act, 2, seed, "ax".into()).unwrap();
+            assert_eq!(out.len(), 3, "{act}");
+            assert_eq!(out[1].node_type.as_deref(), Some(ty), "{act}");
+            assert_eq!(out[0].plain_text(), "前文", "{act} 前文保真");
+            assert_eq!(out[2].plain_text(), "后文", "{act} 后文保真");
+            assert_eq!(caret, 2 + seed.encode_utf16().count(), "{act}");
+        }
+        let (out, _) =
+            insert_inline_atom(&kids, "heading2", 2, "标题 2", "h".into()).unwrap();
+        assert_eq!(out[1].attrs.level, Some(2));
+        let (out, _) =
+            insert_inline_atom(&kids, "todo", 2, "列表项", "t".into()).unwrap();
+        assert_eq!(out[1].attrs.checked, Some(false));
+        let (out, _) =
+            insert_inline_atom(&kids, "bulletList", 2, "列表项", "b".into()).unwrap();
+        assert_eq!(
+            out[1].children.as_deref().unwrap()[0].node_type.as_deref(),
+            Some("list-item")
+        );
+        // 空段扩集恒 None（块级本体）。
+        for act in ATOM_ACTS {
+            assert!(
+                insert_inline_atom(&[text_node("")], act, 0, "x", "a".into()).is_none(),
+                "{act} 空段块级"
+            );
+        }
         // 既有原子在场：令牌位落其内部 → 新原子插其前、
         // 旧原子整保不拆（混排段不再被 MD 分类门拦）。
         let mixed = vec![

@@ -267,6 +267,40 @@
       scope = t;
     }
     if (!scope) return false;
+    // 面外侧空白（2026-12-12 命中收窄）：热区随内容宽
+    // 后，点面左右空白落该行文本光标（右→行末、左→行
+    // 首），不串邻段/文末。md-hit 渲染段经 focusBlock
+    // 标活动段翻可编辑面再挂载落点；可编辑单元按 y 找
+    // 段落落边。空行（空段）同路落其光标、不新建。
+    for (const u of unitEls(scope)) {
+      const r = u.getBoundingClientRect();
+      if (r.height <= 0 || e.clientY < r.top || e.clientY > r.bottom) continue;
+      if (e.clientX <= r.right + 2 && e.clientX >= r.left - 2) break;
+      const toEnd = e.clientX > r.right + 2;
+      const bids = gapUnitBids(u);
+      if (!bids.length) break;
+      if (u.classList.contains('md-hit')) {
+        dioxus.send(JSON.stringify({ op: 'focusBlock', id: bids[0] }));
+        if (typeof window.__mnFocusAtMount === 'function') {
+          window.__mnFocusAtMount(bids[0], toEnd ? 1000000000 : 0);
+        }
+        mdNote('md side-blank ' + bids[0] + ' -> ' + (toEnd ? 'end' : 'head'));
+        return true;
+      }
+      const paras = Array.from(u.querySelectorAll('[data-bid]'))
+        .filter((n) => n.isContentEditable);
+      const para = paras.find((n) => {
+        const pr = n.getBoundingClientRect();
+        return e.clientY >= pr.top && e.clientY <= pr.bottom;
+      }) || (toEnd ? paras[paras.length - 1] : paras[0]);
+      if (para) {
+        setCaretEdge(para, toEnd);
+        dioxus.send(JSON.stringify({ op: 'focusBlock', id: para.dataset.bid }));
+        mdNote('side-blank ' + para.dataset.bid + ' -> ' + (toEnd ? 'end' : 'head'));
+        return true;
+      }
+      break;
+    }
     // AL-7 块间空白：落在某 .md-hit 底缘与下一单元顶缘之间
     // → 下方一行行首（不再误走文末末单元）。
     const gapHit = unitGapAt(scope, e.clientY);
