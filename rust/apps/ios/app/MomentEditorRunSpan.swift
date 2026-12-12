@@ -305,7 +305,11 @@ extension RunCoordinator {
                     for: block,
                     isFirst: members.first?.id
                         == block.id,
-                    gap: runGap)
+                    gap: runGap,
+                    hasPrev: editor.map {
+                        $0.blocks.first?.id
+                            != members.first?.id
+                    } ?? false)
                 storage.endEditing()
                 parent.onChange()
                 refreshSlash(tv)

@@ -547,6 +547,21 @@ extension EditorModel {
                 + "via=\(via) \(target.id)")
             return
         }
+        // 组字查询清除（fix/slash-insert-atom-mix
+        // 模拟器 marked 轮实证）：面板点选时拼音
+        // 查询仍 marked，套用后 marked 提交回文本
+        // 致 /+查询复活、后续斜杠整行接管。套用
+        // 前清 marked（查询非正文），同步回模型
+        // 后 token 坐标不变。
+        if let tv = tvForBlock(target.id),
+           tv.markedTextRange != nil {
+            tv.setMarkedText(
+                "", selectedRange: NSRange(
+                    location: 0, length: 0))
+            DiagLog.shared.log(.info,
+                "EDIT slash marked query cleared"
+                + " act=\(act) \(target.id)")
+        }
         // 触发字符消费守卫：零长 token 而落点
         // 前有词界 / 时并入剥离（尾随 / 不残留）。
         consumeSlashTriggerIfNeeded(target)

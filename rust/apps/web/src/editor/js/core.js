@@ -475,17 +475,31 @@
     // 只记已上屏过滤词，未上屏组字文本（marked text）滞
     // 在令牌末与光标之间且不计入令牌长。已上屏过滤词恒
     // 经 slashDetect 计入 slashLen，故「令牌末→光标间无
-    // 空白尾巴」即组字尾——它不是段内他文，套用须落块
-    // 级骨架保其为正文（旧口径），不得触发原子混排分流
-    // （原子 dom_set 换 DOM 毁组字会话、后续上屏全丢）。
-    // 尾巴长度记 __mnStrip.compTail 随套用消息透传 Rust。
+    // 空白尾巴」即组字尾——它不是段内他文。分流按令牌
+    // 外真内容判（fix/slash-insert-atom-mix）：段内已有
+    // 他文/原子时组字尾只是过滤词，随令牌一并剥离、套
+    // 用走原子同行混排（旧口径恒落块级骨架整行接管，
+    // 真机/云端「文本/标题→引用→待办逐次整行替换」即
+    // 此）；段内除令牌+组字尾无他文时维持旧口径落块级
+    // 骨架保尾巴为正文。尾巴长度记 __mnStrip.compTail
+    // 随套用消息透传 Rust（已剥离时记 0）。
     const compText = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
     const compTailText = compText.slice(start + len, caretInfo(el).offset);
-    const compTail = compTailText && !/\s/.test(compTailText)
+    let compTail = compTailText && !/\s/.test(compTailText)
       ? compTailText.length : 0;
+    let stripLen = len;
     if (compTail > 0) {
-      mdNote('md链 组字尾在场（令牌后未上屏文本 tail=' + compTail
-        + '）→ 套用落块级骨架不走原子 bid=' + el.dataset.bid);
+      const outside = compText.slice(0, start)
+        + compText.slice(start + len + compTail);
+      if (outside.trim()) {
+        stripLen = len + compTail;
+        mdNote('md链 组字尾随令牌剥离（段内有他文 tail=' + compTail
+          + '）→ 套用走原子混排 bid=' + el.dataset.bid);
+        compTail = 0;
+      } else {
+        mdNote('md链 组字尾在场（令牌后未上屏文本 tail=' + compTail
+          + '）→ 套用落块级骨架不走原子 bid=' + el.dataset.bid);
+      }
     }
     // start/len 为源码坐标（slashDetect 以 innerText 计）：
     // 经 rangePoint 单点换算端点再删区间——旧文本游走不
@@ -493,7 +507,7 @@
     // （fix_md_p0_fence_hr_20261207 同机制）。
     const srcPos = srcOffsetOf(el, start);
     const total = (el.innerText || '').replace(/\n$/, '').length;
-    const deleted = Math.max(0, Math.min(len, total - start));
+    const deleted = Math.max(0, Math.min(stripLen, total - start));
     if (deleted > 0) {
       const [sn, so] = rangePoint(el, start);
       const [en, eo] = rangePoint(el, start + deleted);

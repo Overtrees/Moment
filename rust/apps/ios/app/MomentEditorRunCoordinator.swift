@@ -161,7 +161,11 @@ final class RunCoordinator: NSObject,
         // 键入/组字恒未钳节奏样式。
         let style = RunStyle.paragraphStyle(
             for: block, isFirst: isFirst, gap: runGap,
-            clampEmpty: false)
+            clampEmpty: false,
+            hasPrev: editor.map {
+                $0.blocks.first?.id
+                    != members.first?.id
+            } ?? false)
         // 并集：持焦且光标归属本段时按标记继承
         // 派生（清单批轮3，种子替换续打保标记）；
         // 其余回段基准。段落样式恒 rhythm 单点

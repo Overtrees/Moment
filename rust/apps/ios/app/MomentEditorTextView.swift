@@ -155,10 +155,17 @@ final class EditorTextView: UITextView {
             * Marks.rhythmMultiple(for: hit.block))
             + 2
         guard r.height < h else { return r }
-        r.origin.y -= (h - r.height) / 2
-        // 原点取整对齐像素格：不取整时 36pt 高
-        // 跨格渲染 111px=37.0pt（实测），取整后
-        // 与原生同为 108px=36.0pt。
+        // 顶锚不居中（2026-12-12 真机：回车第二
+        // 行首光标顶到上行）：居中展开使顶端上伸
+        // 约 13pt 入上行行盒。空段钳制片段顶比
+        // 首字落入后光标顶高约 7.7pt（slashseq
+        // 量测 enter caretY=72.0/typed=79.7）——
+        // 按行高差半距下移对齐首字光标顶，高度
+        // 仍原生 36pt 不恒 20，首字零跳变。
+        let font = Marks.baseFont(for: hit.block)
+        r.origin.y += ceil(font.lineHeight
+            * (Marks.rhythmMultiple(for: hit.block)
+                - 1) / 2) - 1
         r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
@@ -391,9 +398,32 @@ final class EditorTextView: UITextView {
     @objc private func handleAtomTap(
         _ g: UITapGestureRecognizer) {
         guard let ed = navEditor,
-              ed.atomEdit == nil else { return }
+              ed.atomEdit == nil else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap veto nav="
+                + "\(navEditor == nil ? 0 : 1)"
+                + " atomEdit="
+                + "\(navEditor?.atomEdit == nil ? 0 : 1)")
+            return
+        }
         let point = g.location(in: self)
         var hit: (Int, [String: Any])? = nil
+        // 字符索引命中为主（fix/slash-insert-atom-
+        // mix 种子同行块点不进）：面帧 boundingRect
+        // 在 TK2/附件格上可陈旧或只及行高，真机点
+        // 面中心仍 miss；点位落哪一格由 layout 单
+        // 点裁决，落原子格即命中，面帧 contains 作
+        // 辅（面上下内距区字符索引落邻格时兜底）。
+        let containerPoint = CGPoint(
+            x: point.x - textContainerInset.left,
+            y: point.y - textContainerInset.top)
+        var frac: CGFloat = 0
+        let charIndex = layoutManager
+            .characterIndex(
+                for: containerPoint,
+                in: textContainer,
+                fractionOfDistanceBetweenInsertionPoints:
+                    &frac)
         let full = NSRange(
             location: 0, length: textStorage.length)
         textStorage.enumerateAttribute(
@@ -428,13 +458,13 @@ final class EditorTextView: UITextView {
                 forGlyphRange: glyphs,
                 in: textContainer)
             rect.origin.x += textContainerInset.left
-                - textContainer.lineFragmentPadding
             rect.origin.y += textContainerInset.top
             // 热区随面收敛（2026-12-12 裁定）：
             // 命中只认面实际帧、不扩边——面外空
             // 白点按恒落文本/空行，不进原子编辑
             // （旧 -2/-4 扩边吞邻字落点，退役）。
-            if rect.contains(point) {
+            if NSLocationInRange(charIndex, range)
+                || rect.contains(point) {
                 hit = (range.location, atom)
                 stop.pointee = true
             }
@@ -458,7 +488,12 @@ final class EditorTextView: UITextView {
         } else {
             block = nil
         }
-        guard let block else { return }
+        guard let block else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap veto block=nil"
+                + " hit=\(hitIndex)")
+            return
+        }
         ed.openAtomEdit(block: block, atom: atom)
     }
 

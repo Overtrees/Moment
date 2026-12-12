@@ -147,6 +147,26 @@ struct RunTextView: UIViewRepresentable {
     func reloadRun(_ tv: UITextView) {
         let coord = tv.delegate as? RunCoordinator
         let members = memberBlocks
+        // 游程首段文档上行账（胶囊首插盖上行根
+        // 治）：首成员非文档首块即有上行，有面段
+        // 顶距按非首段补齐。
+        let runHasPrev = editor.map {
+            $0.blocks.first?.id != members.first?.id
+        } ?? false
+        // TK2 首段 paragraphSpacingBefore 被吞
+        // （slashseq 量测 segY=2、面顶盖上行实
+        // 证）：游程首段有面且有上行时，顶距账
+        // 改落 textContainerInset.top（topPad+
+        // faceRowGapExtra，容器 gap 另计），面顶
+        // 距上行与非首段/预览同量级；其余恒 2。
+        if runHasPrev, let first = members.first,
+           RunStyle.editFace(first) != nil {
+            tv.textContainerInset.top = 2
+                + RunStyle.topPad(first)
+                + RunStyle.faceRowGapExtra
+        } else {
+            tv.textContainerInset.top = 2
+        }
         let gap: CGFloat = listHost != nil ? 2 : 6
         coord?.runGap = gap
         // 成形记行基线（与块面 reloadContent 同
@@ -169,8 +189,17 @@ struct RunTextView: UIViewRepresentable {
         }
         let joined = NSMutableAttributedString()
         for (i, b) in members.enumerated() {
+            // 聚焦空段不钳行高（2026-12-12 真机
+            // 回车第二行输入抖动）：钳 10pt 的空段
+            // 首字落入即跳 33pt 行盒、字形下移；
+            // 聚焦段恒正常行盒，首字零跳变。非聚
+            // 焦空段钳制口径不变（标题留白根治）。
+            let clampE = editor?.focusBlockId != b.id
+                && editor?.editingBlockId != b.id
             let style = RunStyle.paragraphStyle(
-                for: b, isFirst: i == 0, gap: gap)
+                for: b, isFirst: i == 0, gap: gap,
+                clampEmpty: clampE,
+                hasPrev: runHasPrev)
             let (seg, n) = InlineDerive.build(
                 block: b, paragraphStyle: style,
                 dark: colorScheme == .dark)
@@ -188,7 +217,9 @@ struct RunTextView: UIViewRepresentable {
                 to: segM,
                 range: NSRange(location: 0,
                                length: segM.length),
-                for: b, isFirst: i == 0, gap: gap)
+                for: b, isFirst: i == 0, gap: gap,
+                hasPrev: runHasPrev,
+                clampEmpty: clampE)
             joined.append(segM)
             if i < members.count - 1 {
                 joined.append(NSAttributedString(
