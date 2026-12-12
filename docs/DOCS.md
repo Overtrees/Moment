@@ -359,6 +359,7 @@
 - `fix_web_editor_scroll_bg_seam_20261204.md` — Web 编辑页滚动背景分割根治（.detail 整页高去 dvh、收敛 100vh）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
 - `fix_web_export_todo_align_20261204.md` — Web 导出待办行对齐（fix_web_export_todo_align_20261204）
+- `fix_web_fir_normal_2notes_20261212.md` — fir 正常模式只显 2 篇定因修复（2026-12-12）
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 - `fix_web_flush_window_20261211.md` — Web 落盘窗取最优（体检线7 · 裁定5，2026-12-11）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）

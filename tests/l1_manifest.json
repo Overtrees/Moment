@@ -87,6 +87,7 @@
    "probe_recycle_card",
    "probe_rescue",
    "probe_e2e_banner_slash",
+   "probe_web_fir_2notes",
    "probe_root_dim",
    "probe_search_cache",
    "probe_search_hits",
@@ -880,6 +881,16 @@
   {
    "name": "probe_e2e_banner_slash",
    "file": "tests/probe_e2e_banner_slash.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_fir_2notes",
+   "file": "tests/probe_web_fir_2notes.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,
