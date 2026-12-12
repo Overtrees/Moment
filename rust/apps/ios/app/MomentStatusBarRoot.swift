@@ -168,8 +168,18 @@ struct StatusBarRootContainer<Content: View>:
             // _UIRemoteKeyboardPlaceholderView 底色
             // nil 且 opaque，远程键盘玻璃圆角外由
             // 系统填纯白 (255,255,255)，与标题/搜索
-            // 路径无关。键盘升起时把键盘窗链同认
-            // T.bgUI 单源，圆角外露页底色。
+            // 路径无关。只涂键盘区容器/占位两类
+            // （帧高小于窗高守卫），圆角外露页底色。
+            // 紧急续修（fix_ios_keyboard_content_
+            // blank，用户 2026-12-12 真机 1.1.0 实报
+            // 任一键盘升起内容全消失）：原实现给所有
+            // level>0 窗口及含 Keyboard/TrackingWindow
+            // 字样的视图刷不透明页底色——键盘窗与
+            // UITrackingWindowView 皆全屏透明层，刷
+            // 实色即整屏盖住应用内容，只剩键盘+背景
+            // （严格 27.2 两景复现：键盘上方像素唯一
+            // 色、窗账全屏 bg 不透明）。窗口与全屏层
+            // 永不涂，涂面收敛到键盘帧内两类。
             for name in [UIResponder
                             .keyboardWillShowNotification,
                          UIResponder
@@ -191,12 +201,17 @@ struct StatusBarRootContainer<Content: View>:
             var painted = 0
             for w in UIApplication.shared.windows
             where w.windowLevel.rawValue > 0 {
-                w.backgroundColor = T.bgUI
                 func walk(_ v: UIView) {
                     let n = String(
                         describing: type(of: v))
-                    if n.contains("Keyboard")
-                        || n.contains("TrackingWindow") {
+                    // 只涂键盘帧内的容器/占位两类：
+                    // 精确类名 + 帧高小于窗高（全屏
+                    // 透明层涂实色会盖住应用内容）。
+                    if (n == "UIKeyboardItemContainerView"
+                        || n == "_UIRemoteKeyboard"
+                            + "PlaceholderView")
+                        && v.frame.height
+                            < w.bounds.height {
                         v.backgroundColor = T.bgUI
                         painted += 1
                     }
