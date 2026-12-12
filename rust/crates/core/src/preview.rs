@@ -85,14 +85,15 @@ pub fn strip_markdown(text: &str, fence_label: &str) -> String {
     s.trim().to_string()
 }
 
-/// 行内原子扩展语法展开：`[[moment-quote:内文]]` /
-/// `[[moment-callout:变体:内文]]` /
-/// `[[moment-code:代码]]` → 内文原文（续
-/// 走全链剥标记）。扫描单源 = inline_atom::
-/// scan_atom_md_at（转义/闭合口径与导入一致）；不
-/// 成立的形（未闭合/普通 wiki）原样透传、由后续
-/// wiki 规则处置。字面文本里写出该形即保留语法，
-/// 与导入识别同口径（登记在案）。
+/// 行内原子扩展语法展开：`[[moment-<slug>:…]]` →
+/// 内文原文（续走全链剥标记；列表内文含 list-item
+/// 子语法递归展开、头 JSON 不入预览；无内文型
+/// divider/image/gallery 展开为空、与 plain_text
+/// 同面）。扫描单源 = inline_atom::scan_atom_md_at
+/// （转义/闭合口径与导入一致）；不成立的形（未闭
+/// 合/普通 wiki）原样透传、由后续 wiki 规则处置。
+/// 字面文本里写出该形即保留语法，与导入识别同口
+/// 径（登记在案）。
 fn strip_atom_syntax(s: &str) -> String {
     if !s.contains("[[moment-") {
         return s.to_string();
@@ -105,7 +106,7 @@ fn strip_atom_syntax(s: &str) -> String {
             if let Some((_, _, inner, consumed)) =
                 crate::scan_atom_md_at(&chars, i)
             {
-                out.push_str(&inner);
+                out.push_str(&strip_atom_syntax(&inner));
                 i += consumed;
                 continue;
             }

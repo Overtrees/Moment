@@ -1,5 +1,9 @@
 //! 行内原子 core 单源（一期引用 + callout；二期短代码
-//! codeBlock，限单行；标题/表格不做，维持块级）。
+//! codeBlock，限单行；三期用户 2026-12-12 裁定除表格外
+//! 全型同行混排：heading/todo/列表/mathBlock/divider/
+//! image/imageTextRow/gallery/formula 入集，table 维持
+//! 块级、段中插入由编辑端拆段保文本；卡块 imgTextCard/
+//! musicCard 冻结不入集）。
 //! 用户批准开三路的前提：
 //! Web 止损门补跑过门 11/11（报告分支
 //! docs/atom-gate-web-report 22774b7f）；旧端覆盖前提
@@ -27,6 +31,20 @@
 //!   空/带标记子节点的代码原子报账，读面仍保真不拒读
 //!   （同「报账不改写」口径），插入面（双端路）只产
 //!   单行。
+//! - 三期扩集（存储型名认既有块名，不新造模型）：
+//!   heading（attrs.level 1..3）/ todo（attrs.checked）/
+//!   bulleted-list / numbered-list（attrs.start，children
+//!   为 list-item，项内可嵌子列表——结构嵌套非原子嵌
+//!   原子）/ divider（无内文）/ image（attrs.fileId|url）/
+//!   gallery（attrs.items）/ imageTextRow（attrs.fileId +
+//!   children 文本）与块级同形嵌段 children。mathBlock/
+//!   formula 存量无 typed 块形（段内 `$$…$$`/`$…$` MD
+//!   源形双读保留、不强制迁移），原子形取斜杠 act 名
+//!   为 type、children 单个纯文本 tex（单行，字面不解
+//!   析，同 codeBlock 口径）。存量块级与新原子双读并
+//!   存；旧端对新 typed 子节点走不透明占位保真（任务
+//!   32，inline_editor::is_opaque_atom 泛型判定已覆盖
+//!   全型，含附件 fileId 原样往返）。
 //! - 宿主：`{"type":"paragraph","children":[文本, 原子,
 //!   文本…]}`。原子内不再嵌原子（validate 报账）；未知
 //!   typed 子节点仍走任务 32 不透明占位保真，不在本白
@@ -43,6 +61,17 @@
 //! - `[[moment-callout:<variant>:<内文 MD>]]`
 //! - `[[moment-code:<单行代码字面>]]`（映射 codeBlock
 //!   原子；内文字面不作 MD 解析）
+//! - 三期型：`[[moment-<slug>:<头 JSON>\n<内文>]]`
+//!   （内文空时无 `\n` 与内文段），slug = heading/
+//!   todo/bullet-list/number-list/math-block/formula/
+//!   divider/image/gallery/image-text-row；头 JSON 为
+//!   节点字段面（attrs 及 url/caption/name 等顶层键，
+//!   不含 type/id/children/text），内文为行内 MD 源形
+//!   （math/formula 为 tex 字面、divider/image/gallery
+//!   恒空、列表为逐项 `[[moment-list-item:<头>\n<项
+//!   内文>]]` 拼接、项内子列表同形递归）。头 JSON 非
+//!   对象形不成立原子、按字面处理。id 不入 MD（同一
+//!   期口径，导入方补 id）。
 //! quote/callout 内文为行内 MD 源形（标记折回同导出
 //! 面），code 内文为代码字面；内文中的
 //! `\`、`]`、换行、回车以 `\\`、`\]`、`\n`、`\r` 转义，
@@ -58,32 +87,57 @@
 //!
 //! ## 导出压平/保真口径
 //! - MD 导出：原子出扩展语法（保真），不再压平。
-//! - HTML 导出（inlines_to_html）：原子出
-//!   `<span class="mn-atom-inline mn-atom-quote"
-//!   data-moment-atom="quote">内文 HTML</span>` /
-//!   callout 加 `mn-atom-callout-<variant>` 类与
-//!   `data-callout-type="<variant>"` / codeBlock 出
-//!   `mn-atom-code` 类、`data-moment-atom="codeBlock"`
-//!   且内文包 `<code>` 字面转义（保真面，双端样式消费
-//!   同一类名；未知 typed 节点仍压平显字）。
+//! - HTML 导出（inlines_to_html）：逐型 span 面
+//!   `mn-atom-inline mn-atom-<型>` +
+//!   `data-moment-atom="<type>"` 与关键字段 data 属
+//!   性（callout variant / heading level / todo
+//!   checked / 列表 start 语义 ul-ol / 公式 MathML +
+//!   data-tex / 媒体 file-id 占位或直链 img / divider
+//!   separator 空面；保真面，双端样式消费同一类名；
+//!   未知 typed 节点仍压平显字）。
 //! - plain_text/搜索：递归已通（Node::plain_text /
 //!   search haystack），原子文本在序、可跨边界命中。
 //! - 摘要/标签取材：[`paragraph_summary_source`] 全段
 //!   递归纯文本（文本/link/原子按序全含——首子口径在
 //!   原子混排下截断原子后内容、段首原子 Web 侧空摘
 //!   要，2026-12-10 列表预览修复整替）、
-//!   [`paragraph_tag_source`] 直属文本 + quote/callout
-//!   原子下钻（原子内标签可检；codeBlock 内文是代码
-//!   字面、`#` 不成标签，不下钻；link 仍不下钻，旧
-//!   口径不变）。双端
+//!   [`paragraph_tag_source`] 直属文本 + 文本型原子
+//!   下钻（原子内标签可检；字面型/无内文型不下钻，
+//!   `#` 不成标签；link 仍不下钻，旧口径不变）。双端
 //!   路改消费这两点，不再各持首子/直属取材。
 
 use crate::md::InlineSeg;
-use crate::model::Node;
+use crate::model::{Attrs, GalleryEntry, Node};
 
-/// 行内原子白名单（一期引用 + callout，二期短代码
-/// codeBlock 限单行；标题/表格明确不做）。
-pub const INLINE_ATOM_TYPES: [&str; 3] = ["quote", "callout", "codeBlock"];
+/// 行内原子白名单（一期 quote/callout、二期 codeBlock
+/// 限单行、三期除表格外全型：heading/todo/双列表/
+/// mathBlock/divider/image/imageTextRow/gallery/
+/// formula）。负集：table 维持块级；imgTextCard/
+/// musicCard 卡块冻结；video/attachment/link-card 等
+/// 未入扩集清单者维持块级（段内出现走不透明占位保
+/// 真，不损毁）。list-item 是列表原子结构子型、非独
+/// 立行内原子，不入本表。
+pub const INLINE_ATOM_TYPES: [&str; 13] = [
+    "quote",
+    "callout",
+    "codeBlock",
+    "heading",
+    "todo",
+    "bulleted-list",
+    "numbered-list",
+    "mathBlock",
+    "divider",
+    "image",
+    "imageTextRow",
+    "gallery",
+    "formula",
+];
+
+/// 内文字面型（children 单个纯文本、不作 MD 解析、
+/// 标签不下钻）：codeBlock/mathBlock/formula。
+pub fn is_literal_atom_type(ty: &str) -> bool {
+    matches!(ty, "codeBlock" | "mathBlock" | "formula")
+}
 
 /// callout 变体白名单（与块级 callout 同集）。
 pub const CALLOUT_VARIANTS: [&str; 5] = ["note", "tip", "important", "warning", "caution"];
@@ -92,7 +146,7 @@ pub fn is_inline_atom_type(ty: &str) -> bool {
     INLINE_ATOM_TYPES.contains(&ty)
 }
 
-/// 该节点是否为已知行内原子（quote/callout/codeBlock）。
+/// 该节点是否为已知行内原子（白名单全集）。
 /// 与 `inline_editor::is_opaque_atom`（任意 typed 非
 /// link，含未知型）分工：本判定是语义白名单，彼判定
 /// 是保真占位面——已知原子在编辑面仍可走占位往返，
@@ -156,10 +210,163 @@ pub fn make_code_atom(id: Option<String>, code: &str) -> Node {
     }
 }
 
-/// 模型校验（报账不改写）：原子嵌原子、原子带 text、
-/// callout 变体非白名单原值、原子 children 缺失/为空、
-/// codeBlock 原子多行/空内文/子节点非纯文本。
-/// 未知 typed 子节点不报（不透明保真面，任务 32）。
+fn atom_node(ty: &str, id: Option<String>, attrs: Attrs, children: Option<Vec<Node>>) -> Node {
+    Node {
+        node_type: Some(ty.into()),
+        id,
+        attrs,
+        children,
+        ..Default::default()
+    }
+}
+
+fn literal_atom(ty: &str, id: Option<String>, text: &str) -> Node {
+    atom_node(
+        ty,
+        id,
+        Attrs::default(),
+        Some(vec![Node {
+            text: Some(text.into()),
+            ..Default::default()
+        }]),
+    )
+}
+
+/// 构造标题原子（level 钳 1..3，插入面三档；存量
+/// 4..6 级块级标题不经此构造、双读保留）。
+pub fn make_heading_atom(id: Option<String>, level: i64, children: Vec<Node>) -> Node {
+    atom_node(
+        "heading",
+        id,
+        Attrs {
+            level: Some(level.clamp(1, 3)),
+            ..Default::default()
+        },
+        Some(children),
+    )
+}
+
+/// 构造待办原子（checked 恒落 attrs，含 false）。
+pub fn make_todo_atom(id: Option<String>, checked: bool, children: Vec<Node>) -> Node {
+    atom_node(
+        "todo",
+        id,
+        Attrs {
+            checked: Some(checked),
+            ..Default::default()
+        },
+        Some(children),
+    )
+}
+
+/// 构造列表项（列表原子结构子型；children 为行内节
+/// 点 + 可选嵌套列表原子，顺序即呈现序）。
+pub fn make_list_item(id: Option<String>, children: Vec<Node>) -> Node {
+    atom_node("list-item", id, Attrs::default(), Some(children))
+}
+
+/// 构造列表原子（ordered 决定型名；start 仅有序且
+/// >1 时落 attrs，start<=1 为缺省形不落键——与块级
+/// 列表写口径同源）。items 须为 list-item 节点。
+pub fn make_list_atom(
+    id: Option<String>,
+    ordered: bool,
+    start: u64,
+    items: Vec<Node>,
+) -> Node {
+    atom_node(
+        if ordered {
+            "numbered-list"
+        } else {
+            "bulleted-list"
+        },
+        id,
+        Attrs {
+            start: (ordered && start > 1).then_some(start),
+            ..Default::default()
+        },
+        Some(items),
+    )
+}
+
+/// 构造块级公式原子（tex 单行字面，约束见 validate）。
+pub fn make_math_block_atom(id: Option<String>, tex: &str) -> Node {
+    literal_atom("mathBlock", id, tex)
+}
+
+/// 构造行内公式原子（$x$ 种子选中形态的 typed 形；
+/// 存量 $…$ 文本段双读保留）。
+pub fn make_formula_atom(id: Option<String>, tex: &str) -> Node {
+    literal_atom("formula", id, tex)
+}
+
+/// 构造分割线原子（无内文、无 children 键）。
+pub fn make_divider_atom(id: Option<String>) -> Node {
+    atom_node("divider", id, Attrs::default(), None)
+}
+
+/// 构造图片原子（附件引用认 attrs.fileId、直链认
+/// attrs.url，与块级 image 同形；空串不落键）。
+pub fn make_image_atom(
+    id: Option<String>,
+    file_id: Option<String>,
+    url: Option<String>,
+) -> Node {
+    atom_node(
+        "image",
+        id,
+        Attrs {
+            file_id: file_id.filter(|s| !s.is_empty()),
+            url: url.filter(|s| !s.is_empty()),
+            ..Default::default()
+        },
+        None,
+    )
+}
+
+/// 构造画廊原子（items 条目 {fileId}|{url}，与块级
+/// gallery 同形；附件引用普查全树递归认段内嵌套）。
+pub fn make_gallery_atom(id: Option<String>, items: Vec<GalleryEntry>) -> Node {
+    atom_node(
+        "gallery",
+        id,
+        Attrs {
+            items: Some(items),
+            ..Default::default()
+        },
+        None,
+    )
+}
+
+/// 构造图文行原子（attrs.fileId + children 文本，与
+/// 块级 imageTextRow 同形；fileId 可空为占位态）。
+pub fn make_image_text_row_atom(
+    id: Option<String>,
+    file_id: Option<String>,
+    children: Vec<Node>,
+) -> Node {
+    atom_node(
+        "imageTextRow",
+        id,
+        Attrs {
+            file_id: file_id.filter(|s| !s.is_empty()),
+            ..Default::default()
+        },
+        Some(children),
+    )
+}
+
+/// 模型校验（报账不改写）：逐型 inner 约束——
+/// 原子嵌原子（列表项为行宿主、项内原子与子列表
+/// 结构嵌套除外）、原子带 text、children 缺失/为空
+/// （divider/image/gallery 无内文型除外、反报多余
+/// children）、callout 变体、字面型（codeBlock/
+/// mathBlock/formula）单行非空纯文本、heading level
+/// 1..3、todo checked 在位、列表项型与 start、媒体
+/// 引用在位（image/gallery；imageTextRow 占位可空）。
+/// 块级同型节点本身不报（双读存量），只报其 children
+/// 内的原子；未知 typed 子节点不报（不透明保真面，
+/// 任务 32，含 table/imgTextCard/musicCard 段内出现）。
 /// 返回问题描述列，空 = 合规。双端落盘前/导入后可
 /// 消费作 Diag 账，core 不据此拒读（读面恒保真）。
 pub fn validate_inline_atoms(doc: &[Node]) -> Vec<String> {
@@ -170,67 +377,228 @@ pub fn validate_inline_atoms(doc: &[Node]) -> Vec<String> {
     issues
 }
 
-fn validate_children(node: &Node, block_idx: usize, inside_atom: bool, issues: &mut Vec<String>) {
+/// 文本宿主型：其 children 内的白名单型节点即行内
+/// 原子（段落为正宿主，标题/待办/引用/callout/列
+/// 表项/图文行同为行宿主）。
+fn is_text_host(ty: Option<&str>) -> bool {
+    matches!(
+        ty,
+        Some(
+            "paragraph"
+                | "heading"
+                | "todo"
+                | "quote"
+                | "callout"
+                | "list-item"
+                | "imageTextRow"
+        )
+    )
+}
+
+fn validate_children(
+    node: &Node,
+    block_idx: usize,
+    inside_atom: bool,
+    issues: &mut Vec<String>,
+) {
     let Some(kids) = &node.children else { return };
+    let host = is_text_host(node.block_type());
     for kid in kids {
-        if is_inline_atom(kid) {
-            let ty = kid.block_type().unwrap_or("");
-            if inside_atom {
-                issues.push(format!("block {block_idx}: {ty} atom nested inside atom"));
-            }
-            if kid.text.is_some() {
-                issues.push(format!("block {block_idx}: {ty} atom carries text field"));
-            }
-            match &kid.children {
-                None => issues.push(format!("block {block_idx}: {ty} atom missing children")),
-                Some(c) if c.is_empty() => {
-                    issues.push(format!("block {block_idx}: {ty} atom empty children"))
-                }
-                _ => {}
-            }
-            if ty == "codeBlock" {
-                let plain = kid.plain_text();
-                if plain.is_empty() {
-                    issues.push(format!(
-                        "block {block_idx}: codeBlock atom empty code"
-                    ));
-                } else if plain.contains(['\n', '\r']) {
-                    issues.push(format!(
-                        "block {block_idx}: codeBlock atom not single-line \
-                         (multiline code stays block-level)"
-                    ));
-                }
-                if let Some(c) = &kid.children {
-                    let marked = c.iter().any(|n| {
-                        n.node_type.is_some()
-                            || n.bold == Some(true)
-                            || n.italic == Some(true)
-                            || n.underline == Some(true)
-                            || n.strikethrough == Some(true)
-                            || n.code == Some(true)
-                    });
-                    if marked {
-                        issues.push(format!(
-                            "block {block_idx}: codeBlock atom children \
-                             must be plain text (code is literal)"
-                        ));
-                    }
-                }
-            }
-            if ty == "callout" {
-                if let Some(raw) = &kid.callout_type {
-                    if !CALLOUT_VARIANTS.contains(&raw.as_str()) {
-                        issues.push(format!(
-                            "block {block_idx}: callout variant {raw:?} \
-                             outside whitelist (reads as note)"
-                        ));
-                    }
-                }
-            }
-            validate_children(kid, block_idx, true, issues);
+        if host && is_inline_atom(kid) {
+            // 列表项是行宿主：项内原子不算原子嵌原子
+            // （列表原子结构为 list > item > 行内混排）。
+            let nested = inside_atom && node.block_type() != Some("list-item");
+            validate_atom(kid, block_idx, nested, issues);
         } else {
             validate_children(kid, block_idx, inside_atom, issues);
         }
+    }
+}
+
+fn validate_atom(
+    kid: &Node,
+    block_idx: usize,
+    nested: bool,
+    issues: &mut Vec<String>,
+) {
+    let ty = kid.block_type().unwrap_or("");
+    if nested {
+        issues.push(format!(
+            "block {block_idx}: {ty} atom nested inside atom"
+        ));
+    }
+    if kid.text.is_some() {
+        issues.push(format!(
+            "block {block_idx}: {ty} atom carries text field"
+        ));
+    }
+    let no_inner = matches!(ty, "divider" | "image" | "gallery");
+    match &kid.children {
+        None if !no_inner => issues.push(format!(
+            "block {block_idx}: {ty} atom missing children"
+        )),
+        Some(c) if c.is_empty() && !no_inner => issues.push(format!(
+            "block {block_idx}: {ty} atom empty children"
+        )),
+        Some(c) if !c.is_empty() && no_inner => issues.push(format!(
+            "block {block_idx}: {ty} atom must not carry children"
+        )),
+        _ => {}
+    }
+    match ty {
+        "callout" => {
+            if let Some(raw) = &kid.callout_type {
+                if !CALLOUT_VARIANTS.contains(&raw.as_str()) {
+                    issues.push(format!(
+                        "block {block_idx}: callout variant {raw:?} \
+                         outside whitelist (reads as note)"
+                    ));
+                }
+            }
+        }
+        "heading" => match kid.attrs.level {
+            Some(1..=3) => {}
+            other => issues.push(format!(
+                "block {block_idx}: heading atom level {other:?} \
+                 outside 1..=3"
+            )),
+        },
+        "todo" => {
+            if kid.attrs.checked.is_none() {
+                issues.push(format!(
+                    "block {block_idx}: todo atom missing attrs.checked"
+                ));
+            }
+        }
+        "bulleted-list" | "numbered-list" => {
+            if ty == "bulleted-list" && kid.attrs.start.is_some() {
+                issues.push(format!(
+                    "block {block_idx}: bulleted-list atom carries attrs.start"
+                ));
+            }
+            if kid.attrs.start == Some(0) {
+                issues.push(format!(
+                    "block {block_idx}: numbered-list atom start 0"
+                ));
+            }
+            if let Some(items) = &kid.children {
+                for item in items {
+                    if !matches!(
+                        item.block_type(),
+                        Some("list-item" | "paragraph")
+                    ) {
+                        issues.push(format!(
+                            "block {block_idx}: {ty} atom item type {:?} \
+                             is not list-item",
+                            item.block_type()
+                        ));
+                    }
+                }
+            }
+        }
+        "divider" => {
+            if kid.attrs.text.is_some() {
+                issues.push(format!(
+                    "block {block_idx}: divider atom carries attrs.text \
+                     (decorative_divider stays block-level)"
+                ));
+            }
+        }
+        "image" => {
+            let has_ref = kid
+                .attrs
+                .file_id
+                .as_deref()
+                .is_some_and(|s| !s.is_empty())
+                || kid
+                    .attrs
+                    .url
+                    .as_deref()
+                    .is_some_and(|s| !s.is_empty())
+                || kid.url.as_deref().is_some_and(|s| !s.is_empty());
+            if !has_ref {
+                issues.push(format!(
+                    "block {block_idx}: image atom missing fileId/url ref"
+                ));
+            }
+        }
+        "gallery" => match &kid.attrs.items {
+            None => issues.push(format!(
+                "block {block_idx}: gallery atom missing attrs.items"
+            )),
+            Some(items) if items.is_empty() => issues.push(format!(
+                "block {block_idx}: gallery atom empty attrs.items"
+            )),
+            Some(items) => {
+                for e in items {
+                    let ok = e
+                        .file_id
+                        .as_deref()
+                        .is_some_and(|s| !s.is_empty())
+                        || e.url.as_deref().is_some_and(|s| !s.is_empty());
+                    if !ok {
+                        issues.push(format!(
+                            "block {block_idx}: gallery atom item \
+                             missing fileId/url ref"
+                        ));
+                    }
+                }
+            }
+        },
+        "imageTextRow" => {
+            if kid.attrs.file_id.as_deref() == Some("") {
+                issues.push(format!(
+                    "block {block_idx}: imageTextRow atom empty fileId"
+                ));
+            }
+        }
+        _ if is_literal_atom_type(ty) => {
+            let plain = kid.plain_text();
+            if plain.is_empty() {
+                issues.push(format!(
+                    "block {block_idx}: {ty} atom empty inner"
+                ));
+            } else if plain.contains(['\n', '\r']) {
+                issues.push(format!(
+                    "block {block_idx}: {ty} atom not single-line \
+                     (multiline stays block-level)"
+                ));
+            }
+            if let Some(c) = &kid.children {
+                let marked = c.iter().any(|n| {
+                    n.node_type.is_some()
+                        || n.bold == Some(true)
+                        || n.italic == Some(true)
+                        || n.underline == Some(true)
+                        || n.strikethrough == Some(true)
+                        || n.code == Some(true)
+                });
+                if marked {
+                    issues.push(format!(
+                        "block {block_idx}: {ty} atom children \
+                         must be plain text (inner is literal)"
+                    ));
+                }
+            }
+        }
+        _ => {}
+    }
+    // 原子内再查：列表原子经 list-item 行宿主重置嵌
+    // 套判定（validate_children 内处理），其余原子
+    // 内白名单型即嵌套报账；子列表在项内为结构形，
+    // 经 host=list-item 走 validate_atom 全约束但不
+    // 报嵌套。
+    if matches!(ty, "bulleted-list" | "numbered-list") {
+        // 项为行宿主（list-item/paragraph 双读）：项内
+        // 混排原子与子列表不报嵌套，项内原子再嵌原子
+        // 仍报（validate_atom 递归 inside=true）。
+        if let Some(items) = &kid.children {
+            for item in items {
+                validate_children(item, block_idx, false, issues);
+            }
+        }
+    } else {
+        validate_children(kid, block_idx, true, issues);
     }
 }
 
@@ -248,10 +616,12 @@ pub fn paragraph_summary_source(node: &Node) -> String {
     node.plain_text()
 }
 
-/// 标签扫描取材（段落）：直属文本顺序拼接 + quote/
-/// callout 原子树下钻（原子内 #标签 可检）；codeBlock
-/// 内文是代码字面（`#` 不成标签）与 link 等其他容器
-/// 不下钻（旧口径不变，避免误检标签）。
+/// 标签扫描取材（段落）：直属文本顺序拼接 + 文本型
+/// 原子树下钻（quote/callout/heading/todo/双列表/
+/// imageTextRow 内 #标签 可检，列表含子项与子列表）；
+/// 字面型（codeBlock/mathBlock/formula，`#` 不成标
+/// 签）、无内文型（divider/image/gallery）与 link 等
+/// 其他容器不下钻（旧口径不变，避免误检标签）。
 pub fn paragraph_tag_source(node: &Node) -> String {
     let mut out = String::new();
     if let Some(kids) = &node.children {
@@ -259,7 +629,11 @@ pub fn paragraph_tag_source(node: &Node) -> String {
             if let Some(t) = &kid.text {
                 out.push_str(t);
             } else if is_inline_atom(kid)
-                && kid.block_type() != Some("codeBlock")
+                && !is_literal_atom_type(kid.block_type().unwrap_or(""))
+                && !matches!(
+                    kid.block_type(),
+                    Some("divider" | "image" | "gallery")
+                )
             {
                 out.push_str(&kid.plain_text());
             }
@@ -307,61 +681,105 @@ fn unescape_atom_inner(escaped: &str) -> String {
     out
 }
 
-/// 原子 → MD 扩展语法串。`inner_md` 为内文行内 MD
-/// 源形（导出层折回后传入）；variant 先归一。
-pub fn atom_to_md(ty: &str, variant: Option<&str>, inner_md: &str) -> String {
-    let body = escape_atom_inner(inner_md);
+/// MD slug ↔ 存储型名（list-item 为列表结构子语法，
+/// 非独立原子）。quote/callout/code 为一二期旧形
+/// （无头 JSON），三期型走头 JSON 形。
+const ATOM_MD_SLUGS: &[(&str, &str)] = &[
+    ("quote", "quote"),
+    ("callout", "callout"),
+    ("code", "codeBlock"),
+    ("heading", "heading"),
+    ("todo", "todo"),
+    ("bullet-list", "bulleted-list"),
+    ("number-list", "numbered-list"),
+    ("math-block", "mathBlock"),
+    ("formula", "formula"),
+    ("divider", "divider"),
+    ("image", "image"),
+    ("gallery", "gallery"),
+    ("image-text-row", "imageTextRow"),
+    ("list-item", "list-item"),
+];
+
+fn atom_md_slug(ty: &str) -> Option<&'static str> {
+    ATOM_MD_SLUGS
+        .iter()
+        .find(|(_, t)| *t == ty)
+        .map(|(s, _)| *s)
+}
+
+/// 该型 MD 形是否带头 JSON（三期型 + list-item）。
+pub fn atom_md_has_header(ty: &str) -> bool {
+    !matches!(ty, "quote" | "callout" | "codeBlock")
+        && atom_md_slug(ty).is_some()
+}
+
+/// 原子 → MD 扩展语法串。`header`：callout 为变体
+/// （先归一）、三期型为头 JSON 串（节点字段面，缺省
+/// `{}`）、quote/codeBlock 忽略。`inner_md` 为内文行
+/// 内 MD 源形（字面型为字面原文、列表为 list-item
+/// 子语法拼接，导出层折回后传入）。未知型回落 quote
+/// 旧形（调用方只传白名单型 + list-item）。
+pub fn atom_to_md(ty: &str, header: Option<&str>, inner_md: &str) -> String {
     match ty {
-        "codeBlock" => format!("[[moment-code:{body}]]"),
+        "codeBlock" => format!("[[moment-code:{}]]", escape_atom_inner(inner_md)),
         "callout" => format!(
-            "[[moment-callout:{}:{body}]]",
-            normalize_callout_variant(variant)
+            "[[moment-callout:{}:{}]]",
+            normalize_callout_variant(header),
+            escape_atom_inner(inner_md)
         ),
-        _ => format!("[[moment-quote:{body}]]"),
+        _ if atom_md_has_header(ty) => {
+            let head = header.unwrap_or("{}");
+            let payload = if inner_md.is_empty() {
+                head.to_string()
+            } else {
+                format!("{head}\n{inner_md}")
+            };
+            format!(
+                "[[moment-{}:{}]]",
+                atom_md_slug(ty).unwrap_or("quote"),
+                escape_atom_inner(&payload)
+            )
+        }
+        _ => format!("[[moment-quote:{}]]", escape_atom_inner(inner_md)),
     }
 }
 
 /// chars[i..] 处解析原子扩展语法：成立回
-/// (type, variant, 内文 MD 原文[已反转义], 消费字符数)；
-/// 不成立回 None（调用方按字面处理）。md 行内解析与
-/// 落节点导入共用此扫描单源。
+/// (type, header, 内文原文[已反转义], 消费字符数)，
+/// header 为 callout 变体（已归一）/三期型头 JSON 串/
+/// quote 与 codeBlock 为 None；不成立回 None（调用方
+/// 按字面处理）。头 JSON 非对象形不成立。md 行内解
+/// 析与落节点导入共用此扫描单源。
 pub fn scan_atom_md_at(
     chars: &[char],
     i: usize,
-) -> Option<(&'static str, Option<&'static str>, String, usize)> {
+) -> Option<(&'static str, Option<String>, String, usize)> {
     let rest: String = chars[i..].iter().collect();
-    let (ty, variant, head_len) = if rest.starts_with("[[moment-code:") {
-        ("codeBlock", None, "[[moment-code:".len())
-    } else if let Some(tail) = rest.strip_prefix("[[moment-quote:") {
-        let _ = tail;
-        ("quote", None, "[[moment-quote:".len())
-    } else if let Some(tail) = rest.strip_prefix("[[moment-callout:") {
-        // 变体段：小写字母串 + ':'；白名单外归一 note
-        // 仍成立（与块级 callout 读面同口径），形态
-        // 非法（空/含非字母）不成立。
-        let vlen = tail
+    let tail = rest.strip_prefix("[[moment-")?;
+    let colon = tail.find(':')?;
+    let slug = &tail[..colon];
+    if slug.is_empty()
+        || !slug
             .chars()
-            .take_while(|c| c.is_ascii_lowercase())
-            .map(|c| c.len_utf8())
-            .sum::<usize>();
-        if vlen == 0 || !tail[vlen..].starts_with(':') {
-            return None;
-        }
-        let variant = normalize_callout_variant(Some(&tail[..vlen]));
-        (
-            "callout",
-            Some(variant),
-            "[[moment-callout:".len() + vlen + 1,
-        )
-    } else {
+            .all(|c| c.is_ascii_lowercase() || c == '-')
+    {
         return None;
-    };
-    // 内文扫描：转义对整对跳过，未转义 `]]` 收口；
+    }
+    let ty = ATOM_MD_SLUGS
+        .iter()
+        .find(|(s, _)| *s == slug)
+        .map(|(_, t)| *t)?;
+    let head_len = "[[moment-".len() + colon + 1;
+    // 载荷扫描：转义对整对跳过，未转义 `]]` 收口；
     // 裸换行不成立（导出恒转义，裸形按字面保字）。
     let body_chars: Vec<char> = rest[head_len..].chars().collect();
     let mut j = 0;
     let mut escaped = String::new();
-    while j < body_chars.len() {
+    let payload = loop {
+        if j >= body_chars.len() {
+            return None;
+        }
         let c = body_chars[j];
         if c == '\\' && j + 1 < body_chars.len() {
             escaped.push(c);
@@ -373,13 +791,45 @@ pub fn scan_atom_md_at(
             return None;
         }
         if c == ']' && body_chars.get(j + 1) == Some(&']') {
-            let consumed = rest[..head_len].chars().count() + j + 2;
-            return Some((ty, variant, unescape_atom_inner(&escaped), consumed));
+            break unescape_atom_inner(&escaped);
         }
         escaped.push(c);
         j += 1;
+    };
+    let consumed = rest[..head_len].chars().count() + j + 2;
+    match ty {
+        "quote" | "codeBlock" => Some((ty, None, payload, consumed)),
+        "callout" => {
+            // 变体段：小写字母串 + ':'；白名单外归一
+            // note 仍成立（与块级 callout 读面同口
+            // 径），形态非法（空/含非字母）不成立。
+            let (variant, inner) = payload.split_once(':')?;
+            if variant.is_empty()
+                || !variant.chars().all(|c| c.is_ascii_lowercase())
+            {
+                return None;
+            }
+            Some((
+                ty,
+                Some(normalize_callout_variant(Some(variant)).to_string()),
+                inner.to_string(),
+                consumed,
+            ))
+        }
+        _ => {
+            let (head, inner) = match payload.split_once('\n') {
+                Some((h, rest)) => (h, rest.to_string()),
+                None => (payload.as_str(), String::new()),
+            };
+            // 头须为 JSON 对象（节点字段面）；坏形不
+            // 成立、按字面保字不吞。
+            match serde_json::from_str::<serde_json::Value>(head) {
+                Ok(serde_json::Value::Object(_)) => {}
+                _ => return None,
+            }
+            Some((ty, Some(head.to_string()), inner, consumed))
+        }
     }
-    None
 }
 
 /// 整行 MD → 段落 children（导入落节点）：原子语法
@@ -417,6 +867,88 @@ fn text_node(text: String, marks: &Marks) -> Node {
         code: marks.code.then_some(true),
         ..Default::default()
     }
+}
+
+/// 原子段 → 原子节点：头 JSON 字段面落节点（剥
+/// type/id/children/text，id 不入 MD 同一期口径），
+/// children 按型转换——字面型恒单个纯文本子节点、
+/// 列表型逐项 list-item（手写内文非项段组入一项保
+/// 字不吞）、无内文型空段不落 children 键、其余行
+/// 内段递归转换。头字段类型不合模型时回落空节点骨
+/// 架 + children（读面保字不拒）。
+fn atom_seg_to_node(
+    kind: &str,
+    callout_type: Option<&str>,
+    attrs: &serde_json::Value,
+    children: &[InlineSeg],
+) -> Node {
+    if is_literal_atom_type(kind) {
+        let literal: String = children
+            .iter()
+            .map(|c| match c {
+                InlineSeg::Text(t) => t.as_str(),
+                _ => "",
+            })
+            .collect();
+        return literal_atom(kind, None, &literal);
+    }
+    let mut kids = Vec::new();
+    segs_to_nodes(children, &mut kids, &Marks::default());
+    if kind == "quote" {
+        return make_quote_atom(None, kids);
+    }
+    if kind == "callout" {
+        return make_callout_atom(None, callout_type.unwrap_or("note"), kids);
+    }
+    if matches!(kind, "bulleted-list" | "numbered-list") {
+        // 项规范化：list-item/paragraph 项原样，非项
+        // 节点（手写内文）组入单个 list-item 保字。
+        let mut items: Vec<Node> = Vec::new();
+        let mut loose: Vec<Node> = Vec::new();
+        for kid in kids {
+            if matches!(kid.block_type(), Some("list-item" | "paragraph")) {
+                if !loose.is_empty() {
+                    items.push(make_list_item(
+                        None,
+                        std::mem::take(&mut loose),
+                    ));
+                }
+                items.push(kid);
+            } else {
+                loose.push(kid);
+            }
+        }
+        if !loose.is_empty() {
+            items.push(make_list_item(None, loose));
+        }
+        kids = items;
+    }
+    let mut fields = attrs.clone();
+    if let Some(obj) = fields.as_object_mut() {
+        for k in ["type", "id", "children", "text"] {
+            obj.remove(k);
+        }
+        obj.insert(
+            "type".into(),
+            serde_json::Value::String(kind.to_string()),
+        );
+    }
+    let mut node: Node =
+        serde_json::from_value(fields).unwrap_or_else(|_| Node {
+            node_type: Some(kind.to_string()),
+            ..Default::default()
+        });
+    node.node_type = Some(kind.to_string());
+    node.id = None;
+    node.text = None;
+    node.children = if matches!(kind, "divider" | "image" | "gallery")
+        && kids.is_empty()
+    {
+        None
+    } else {
+        Some(kids)
+    };
+    node
 }
 
 /// InlineSeg 列 → 行内节点列（标记下推到文本节点，
@@ -499,32 +1031,15 @@ fn segs_to_nodes(segs: &[InlineSeg], out: &mut Vec<Node>, marks: &Marks) {
             InlineSeg::Atom {
                 kind,
                 callout_type,
+                attrs,
                 children,
             } => {
-                if kind == "codeBlock" {
-                    // 代码内文是字面：预览段恒单个 Text，
-                    // 直落纯文本子节点、不经标记转换。
-                    let code: String = children
-                        .iter()
-                        .map(|c| match c {
-                            InlineSeg::Text(t) => t.as_str(),
-                            _ => "",
-                        })
-                        .collect();
-                    out.push(make_code_atom(None, &code));
-                } else {
-                    let mut kids = Vec::new();
-                    segs_to_nodes(children, &mut kids, &Marks::default());
-                    out.push(if kind == "callout" {
-                        make_callout_atom(
-                            None,
-                            callout_type.as_deref().unwrap_or("note"),
-                            kids,
-                        )
-                    } else {
-                        make_quote_atom(None, kids)
-                    });
-                }
+                out.push(atom_seg_to_node(
+                    kind,
+                    callout_type.as_deref(),
+                    attrs,
+                    children,
+                ));
             }
         }
     }
@@ -552,7 +1067,8 @@ mod tests {
 
     /// 模型形状：构造器产规范 JSON（顶层 calloutType、
     /// 无 text、无新字段），序列化往返逐节点恒等；
-    /// 二期 codeBlock 入白名单；负对照 heading/table 不入。
+    /// 二期 codeBlock 入白名单；负对照 table/卡块不入
+    /// （三期 heading/todo 已入集，2026-12-12 改判）。
     #[test]
     fn atom_node_shape_zero_migration() {
         let doc = vec![para(vec![
@@ -582,7 +1098,15 @@ mod tests {
             json!({"type":"codeBlock","id":"k1",
                    "children":[{"text":"let x = 1;"}]})
         );
-        for ty in ["heading", "table", "todo", "link"] {
+        for ty in [
+            "table",
+            "imgTextCard",
+            "musicCard",
+            "video",
+            "attachment",
+            "link",
+            "list-item",
+        ] {
             assert!(!is_inline_atom_type(ty), "{ty} must stay block-level");
         }
         // 变体归一：白名单外/大小写 → note/小写。

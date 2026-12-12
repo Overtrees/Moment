@@ -179,6 +179,204 @@ pub fn inlines_to_html(nodes: &[Node]) -> String {
     out
 }
 
+/// 行内原子 HTML 面（逐型）：类名 mn-atom-<型> 与
+/// data-moment-atom 标型，关键字段入 data 属性
+/// （level/checked/start/file-id），内文递归。列表
+/// 出 ul/ol+li 语义（子列表在 li 内递归原子面）；
+/// 公式出 MathML（render_mathml 单源，硬错误回退
+/// code 原码面，tex 入 data-tex 保真）；分割线出
+/// role=separator 空面（线形由样式承担）。
+fn write_atom_html(node: &Node, out: &mut String) {
+    let ty = node.block_type().unwrap_or("quote");
+    let esc = crate::escape::escape_attr;
+    let inner = |node: &Node, out: &mut String| {
+        if let Some(kids) = &node.children {
+            for k in kids {
+                write_node(k, out);
+            }
+        }
+    };
+    match ty {
+        "codeBlock" => {
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-code\" \
+                 data-moment-atom=\"codeBlock\"><code>",
+            );
+            out.push_str(
+                &crate::escape::escape_text(&node.plain_text())
+                    .replace('\n', "<br>"),
+            );
+            out.push_str("</code></span>");
+        }
+        "mathBlock" | "formula" => {
+            let tex = node.plain_text();
+            let display = ty == "mathBlock";
+            let cls = if display {
+                "mn-atom-math-block"
+            } else {
+                "mn-atom-formula"
+            };
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline {cls}\" \
+                 data-moment-atom=\"{ty}\" data-tex=\"{}\" \
+                 role=\"math\">",
+                esc(&tex)
+            ));
+            match crate::mathml::render_mathml(&tex, display) {
+                Ok(ml) => out.push_str(&ml),
+                Err(_) => {
+                    out.push_str("<code class=\"math-source\">");
+                    out.push_str(&crate::escape::escape_text(&tex));
+                    out.push_str("</code>");
+                }
+            }
+            out.push_str("</span>");
+        }
+        "callout" => {
+            let variant =
+                crate::inline_atom::atom_callout_variant(node);
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-callout \
+                 mn-atom-callout-{variant}\" \
+                 data-moment-atom=\"callout\" \
+                 data-callout-type=\"{variant}\">"
+            ));
+            inner(node, out);
+            out.push_str("</span>");
+        }
+        "heading" => {
+            let level = node.attrs.level.unwrap_or(2).clamp(1, 6);
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-heading \
+                 mn-atom-heading-{level}\" \
+                 data-moment-atom=\"heading\" \
+                 data-level=\"{level}\">"
+            ));
+            inner(node, out);
+            out.push_str("</span>");
+        }
+        "todo" => {
+            let checked = node.attrs.checked.unwrap_or(false);
+            let c = if checked { " is-checked" } else { "" };
+            let mark = if checked { "✓" } else { "" };
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-todo{c}\" \
+                 data-moment-atom=\"todo\" \
+                 data-checked=\"{checked}\">\
+                 <span class=\"todo-checkbox{c}\" \
+                 aria-hidden=\"true\">{mark}</span>\
+                 <span class=\"todo-text\">"
+            ));
+            inner(node, out);
+            out.push_str("</span></span>");
+        }
+        "bulleted-list" | "numbered-list" => {
+            let ordered = ty == "numbered-list";
+            let start = node.attrs.start.unwrap_or(1);
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-list\" \
+                 data-moment-atom=\"{ty}\">"
+            ));
+            if ordered && start > 1 {
+                out.push_str(&format!("<ol start=\"{start}\">"));
+            } else if ordered {
+                out.push_str("<ol>");
+            } else {
+                out.push_str("<ul>");
+            }
+            if let Some(items) = &node.children {
+                for item in items {
+                    out.push_str("<li>");
+                    inner(item, out);
+                    out.push_str("</li>");
+                }
+            }
+            out.push_str(if ordered { "</ol>" } else { "</ul>" });
+            out.push_str("</span>");
+        }
+        "divider" => {
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-divider\" \
+                 data-moment-atom=\"divider\" \
+                 role=\"separator\"></span>",
+            );
+        }
+        "image" => {
+            let fid = node.attrs.file_id.as_deref().unwrap_or("");
+            let url = node
+                .attrs
+                .url
+                .as_deref()
+                .or(node.url.as_deref())
+                .unwrap_or("");
+            let safe = safe_image_url(url);
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline mn-atom-image\" \
+                 data-moment-atom=\"image\" \
+                 data-file-id=\"{}\">",
+                esc(fid)
+            ));
+            if !safe.is_empty() {
+                out.push_str(&format!(
+                    "<img src=\"{}\" alt=\"{}\">",
+                    esc(&safe),
+                    esc(node.caption.as_deref().unwrap_or(""))
+                ));
+            }
+            out.push_str("</span>");
+        }
+        "gallery" => {
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-gallery\" \
+                 data-moment-atom=\"gallery\">",
+            );
+            if let Some(items) = &node.attrs.items {
+                for e in items {
+                    let fid = e.file_id.as_deref().unwrap_or("");
+                    let safe =
+                        safe_image_url(e.url.as_deref().unwrap_or(""));
+                    if !safe.is_empty() {
+                        out.push_str(&format!(
+                            "<img src=\"{}\" alt=\"\" \
+                             data-file-id=\"{}\">",
+                            esc(&safe),
+                            esc(fid)
+                        ));
+                    } else {
+                        out.push_str(&format!(
+                            "<span class=\"mn-atom-gallery-item\" \
+                             data-file-id=\"{}\"></span>",
+                            esc(fid)
+                        ));
+                    }
+                }
+            }
+            out.push_str("</span>");
+        }
+        "imageTextRow" => {
+            let fid = node.attrs.file_id.as_deref().unwrap_or("");
+            out.push_str(&format!(
+                "<span class=\"mn-atom-inline \
+                 mn-atom-image-text-row\" \
+                 data-moment-atom=\"imageTextRow\" \
+                 data-file-id=\"{}\">",
+                esc(fid)
+            ));
+            inner(node, out);
+            out.push_str("</span>");
+        }
+        _ => {
+            // quote 及兜底。
+            out.push_str(
+                "<span class=\"mn-atom-inline mn-atom-quote\" \
+                 data-moment-atom=\"quote\">",
+            );
+            inner(node, out);
+            out.push_str("</span>");
+        }
+    }
+}
+
 fn write_node(node: &Node, out: &mut String) {
     if node.block_type() == Some("link") {
         let url = node.url.as_deref().unwrap_or("");
@@ -201,45 +399,14 @@ fn write_node(node: &Node, out: &mut String) {
         return;
     }
     // 行内原子 HTML 保真面（inline_atom 口径）：span
-    // inline-block 面 + data 属性标型/变体，内文递归
-    // 行内 HTML；未知 typed 节点仍走下方压平显字。
+    // inline-block 面 + data 属性标型/关键字段，内文
+    // 递归行内 HTML；未知 typed 节点仍走下方压平显
+    // 字。媒体无文件表可达（core 行内面不持字节）：
+    // 直链 url 过图片白名单出 img、fileId 出带
+    // data-file-id 的占位面，平台导出层据此解析字节
+    // （引用不丢、不冒充已解析图）。
     if crate::inline_atom::is_inline_atom(node) {
-        let ty = node.block_type().unwrap_or("quote");
-        if ty == "codeBlock" {
-            // 短代码原子：内文是字面量，包 <code> 转义
-            // 直出，不递归标记（**/<tag> 逐字保真）。
-            out.push_str(
-                "<span class=\"mn-atom-inline mn-atom-code\" \
-                 data-moment-atom=\"codeBlock\"><code>",
-            );
-            out.push_str(
-                &crate::escape::escape_text(&node.plain_text())
-                    .replace('\n', "<br>"),
-            );
-            out.push_str("</code></span>");
-            return;
-        }
-        if ty == "callout" {
-            let variant =
-                crate::inline_atom::atom_callout_variant(node);
-            out.push_str(&format!(
-                "<span class=\"mn-atom-inline mn-atom-callout \
-                 mn-atom-callout-{variant}\" \
-                 data-moment-atom=\"callout\" \
-                 data-callout-type=\"{variant}\">"
-            ));
-        } else {
-            out.push_str(
-                "<span class=\"mn-atom-inline mn-atom-quote\" \
-                 data-moment-atom=\"quote\">",
-            );
-        }
-        if let Some(kids) = &node.children {
-            for k in kids {
-                write_node(k, out);
-            }
-        }
-        out.push_str("</span>");
+        write_atom_html(node, out);
         return;
     }
     if let Some(text) = &node.text {

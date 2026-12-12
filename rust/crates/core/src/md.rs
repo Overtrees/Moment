@@ -934,20 +934,25 @@ pub enum InlineSeg {
         ref_id: String,
         number: usize,
     },
-    /// 行内原子（一期引用/callout、二期短代码，
-    /// core::inline_atom）：MD 扩展语法
-    /// `[[moment-quote:…]]` /
-    /// `[[moment-callout:<variant>:…]]` /
-    /// `[[moment-code:…]]` 的解析形。kind 为
-    /// "quote"/"callout"/"codeBlock"，callout_type 仅
-    /// callout 在位（已白名单归一），children 为内文
-    /// 行内段；codeBlock 内文是字面量，children 恒
-    /// 单个 Text 段（不作 MD 解析）。
-    /// 序列化形 `{"Atom":{kind,callout_type,children}}`
-    /// （serde 外部标签同族），双端预览据此出原子面。
+    /// 行内原子（core::inline_atom 全集）：MD 扩展语
+    /// 法 `[[moment-<slug>:…]]` 的解析形。kind 为存储
+    /// 型名（quote/callout/codeBlock/heading/todo/
+    /// bulleted-list/numbered-list/mathBlock/divider/
+    /// image/imageTextRow/gallery/formula，及列表结
+    /// 构子型 list-item），callout_type 仅 callout 在
+    /// 位（已白名单归一），attrs 为三期型头 JSON 对象
+    /// （节点字段面：attrs/url/caption 等；一二期型恒
+    /// 空对象），children 为内文行内段；字面型
+    /// （codeBlock/mathBlock/formula）内文是字面量，
+    /// children 恒单个 Text 段（不作 MD 解析）；列表
+    /// 型 children 为 list-item 原子段列。
+    /// 序列化形 `{"Atom":{kind,callout_type,attrs,
+    /// children}}`（serde 外部标签同族），双端预览据
+    /// 此出原子面。
     Atom {
         kind: String,
         callout_type: Option<String>,
+        attrs: serde_json::Value,
         children: Vec<InlineSeg>,
     },
     /// 数学公式（$…$ / $$…$$）：预览层经 core::mathml 渲染
@@ -1933,34 +1938,53 @@ fn parse_inline_chars_raw(
             }
         }
         if c == '[' {
-            // 行内原子扩展语法 [[moment-quote:…]] /
-            // [[moment-callout:variant:…]] /
-            // [[moment-code:…]]（先于 wiki：前缀
-            // moment- 为保留族，见 inline_atom）。
-            // quote/callout 内文递归行内解析（标记/
-            // 链接/公式同面）；code 内文是字面量、恒
-            // 单个 Text 段。内文再现原子形会成嵌套
-            // 段——模型校验报账（原子不嵌原子），读
-            // 面不拒、不吞字。
+            // 行内原子扩展语法 [[moment-<slug>:…]]
+            // （先于 wiki：前缀 moment- 为保留族，见
+            // inline_atom）。文本型内文递归行内解析
+            // （标记/链接/公式同面，列表内文为
+            // list-item 子语法同路递归）；字面型
+            // （codeBlock/mathBlock/formula）内文是字
+            // 面量、恒单个 Text 段。内文再现原子形会
+            // 成嵌套段——模型校验报账（原子不嵌原
+            // 子，列表项结构除外），读面不拒、不吞字。
             if i + 1 < n && chars[i + 1] == '[' {
-                if let Some((kind, variant, inner, end)) =
+                if let Some((kind, header, inner, end)) =
                     crate::inline_atom::scan_atom_md_at(chars, i)
                 {
                     flush(&mut buf, &mut out);
-                    let children = if kind == "codeBlock" {
-                        vec![InlineSeg::Text(inner)]
+                    let children =
+                        if crate::inline_atom::is_literal_atom_type(kind) {
+                            vec![InlineSeg::Text(inner)]
+                        } else {
+                            let inner_chars: Vec<char> =
+                                inner.chars().collect();
+                            parse_inline_chars(
+                                &inner_chars,
+                                base + i,
+                                ctx,
+                            )
+                        };
+                    let (callout_type, attrs) = if kind == "callout" {
+                        (header, serde_json::json!({}))
+                    } else if crate::inline_atom::atom_md_has_header(kind)
+                    {
+                        let attrs = header
+                            .as_deref()
+                            .and_then(|h| {
+                                serde_json::from_str::<
+                                    serde_json::Value,
+                                >(h)
+                                .ok()
+                            })
+                            .unwrap_or_else(|| serde_json::json!({}));
+                        (None, attrs)
                     } else {
-                        let inner_chars: Vec<char> =
-                            inner.chars().collect();
-                        parse_inline_chars(
-                            &inner_chars,
-                            base + i,
-                            ctx,
-                        )
+                        (None, serde_json::json!({}))
                     };
                     out.push(InlineSeg::Atom {
                         kind: kind.to_string(),
-                        callout_type: variant.map(str::to_string),
+                        callout_type,
+                        attrs,
                         children,
                     });
                     i += end;
@@ -3950,7 +3974,7 @@ mod md_render_tests {
                     format!("Fn({id},{ref_id},{number})")
                 }
                 InlineSeg::Math { tex, display, .. } => format!("M({tex},{display})"),
-                InlineSeg::Atom { kind, callout_type, children } => format!(
+                InlineSeg::Atom { kind, callout_type, children, .. } => format!(
                     "Atom({kind},{})[{}]",
                     callout_type.as_deref().unwrap_or("-"),
                     seg_dump(children)
