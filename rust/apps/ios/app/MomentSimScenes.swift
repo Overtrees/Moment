@@ -92,6 +92,14 @@ extension ListView {
                     openMeasurePendingScene()
                 case "measure-plain-tap":
                     openMeasurePlainTapScene()
+                case "next-attach":
+                    openNextAttachScene()
+                case "next-picker":
+                    openNextPickerScene()
+                case "next-caret":
+                    openNextCaretScene()
+                case "next-search-kb":
+                    openNextSearchKbScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)

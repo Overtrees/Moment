@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
       audit:
-        description: '体检/量测场景 csv（audit-plain,audit-md-a,audit-md-b,audit-md-mix,audit-md-lift,first-line-enter,audit-mid4,table-heading；空=不跑）'
+        description: '体检/量测场景 csv（audit-plain,audit-md-a,audit-md-b,audit-md-mix,audit-md-lift,first-line-enter,audit-mid4,table-heading,next-attach,next-picker,next-caret,next-search-kb；空=不跑）'
         required: false
         default: ''
   push:
@@ -207,7 +207,7 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
-              audit-md-a|audit-md-b|home-search-kb)
+              audit-md-a|audit-md-b|home-search-kb|next-*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
@@ -272,7 +272,8 @@ jobs:
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
               hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
-              relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-landscape-search-hit.png
+              relaunch "$udid" next-search-kb; shot "$udid" sim-iphone-landscape-search-kb.png
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-iphone-landscape-search-kb.txt 2>/dev/null || echo "MISSING landscape kb audit"
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
             elif [ "$label" = "ipad" ]; then
               hinge -d "$udid" orient portrait || true; sleep 2
@@ -280,10 +281,12 @@ jobs:
               hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
             else
-              relaunch "$udid" home-search-hit; shot "$udid" sim-duo-folded-search-hit.png 1
+              relaunch "$udid" next-search-kb; shot "$udid" sim-duo-folded-search-kb.png 1
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-folded-search-kb.txt 2>/dev/null || echo "MISSING duo folded kb audit"
               hinge -d "$udid" open || echo "hinge open failed"; sleep 4
               hinge -d "$udid" posture || true
-              relaunch "$udid" home-search-empty; shot "$udid" sim-duo-unfolded-search-empty.png 3
+              relaunch "$udid" next-search-kb; shot "$udid" sim-duo-unfolded-search-kb.png 3
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-unfolded-search-kb.txt 2>/dev/null || echo "MISSING duo unfolded kb audit"
               hinge -d "$udid" close || true; sleep 2
             fi
             bounded 60 xcrun simctl shutdown "$udid" || true
