@@ -391,7 +391,8 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body pre{max-width:100%;overflow:auto;padding:12px 3.8781%;border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--md-face-inline-code-bg);padding:1px 5px;border-radius:var(--radius-md-inline)}
 .editor-body pre code{background:transparent;padding:0}
-mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radius-md-highlight);padding:1px 3px}
+mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);border-radius:var(--radius-md-highlight);padding:1px 3px}
+.editor-body s,.editor-body del{background:var(--fill-hover);padding:0 2px}
 .math-inline{display:inline-block;vertical-align:middle}
 .math-inline svg{display:block}
 .math-display{display:block;width:fit-content;max-width:100%;text-align:center;margin:.75em auto;padding:12px 14px;overflow-x:auto;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face)}
