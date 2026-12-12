@@ -398,7 +398,14 @@ final class EditorTextView: UITextView {
     @objc private func handleAtomTap(
         _ g: UITapGestureRecognizer) {
         guard let ed = navEditor,
-              ed.atomEdit == nil else { return }
+              ed.atomEdit == nil else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap veto nav="
+                + "\(navEditor == nil ? 0 : 1)"
+                + " atomEdit="
+                + "\(navEditor?.atomEdit == nil ? 0 : 1)")
+            return
+        }
         let point = g.location(in: self)
         var hit: (Int, [String: Any])? = nil
         // 字符索引命中为主（fix/slash-insert-atom-
@@ -481,7 +488,12 @@ final class EditorTextView: UITextView {
         } else {
             block = nil
         }
-        guard let block else { return }
+        guard let block else {
+            DiagLog.shared.log(.info,
+                "EDIT atom tap veto block=nil"
+                + " hit=\(hitIndex)")
+            return
+        }
         ed.openAtomEdit(block: block, atom: atom)
     }
 
