@@ -216,10 +216,10 @@ jobs:
               atom-tap-real|caret-feel)
                 # 真触摸驱动（idb HID tap）：等面中心坐标落盘后真 tap，
                 # 合成 handleAtomTap 直调绕仲裁不作证据。
-                for i in $(seq 1 60); do grep -qE "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 60); do grep -qaE "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                TX=$(grep -m1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -m1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                TX=$(grep -am1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -am1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
