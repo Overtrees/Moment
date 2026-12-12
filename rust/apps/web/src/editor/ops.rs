@@ -2431,6 +2431,10 @@ pub(super) fn op_convert(
     act: &str,
     html: &str,
     tok_pos: usize,
+    // 组字尾在场（桥 stripSlash 识别：令牌后未上屏文本）：
+    // 该文本不是段内他文，套用落块级骨架保其为正文，不
+    // 走原子混排/表格拆段（fix/web-atomize-2red）。
+    comp_tail: bool,
     focus_req: &mut Signal<Option<(String, usize)>>,
     md_edit: &mut Signal<Option<String>>,
     dom_set: &mut Signal<Option<(String, String, usize)>>,
@@ -2453,7 +2457,13 @@ pub(super) fn op_convert(
     // None 落下方块级本体（双态/占位/卡块冻结形态）。
     // 活 DOM 非受控，dom_set 回写涂装 HTML（含原子面）
     // 并落光标于原子后；回收走不透明原子还原往返保真。
-    if ATOM_ACTS.contains(&act) && host_para {
+    if comp_tail {
+        diag::log(
+            "EDIT",
+            &format!("slash apply comp-tail block route {act} {bid}"),
+        );
+    }
+    if ATOM_ACTS.contains(&act) && host_para && !comp_tail {
         let seed = match act {
             "callout" => crate::i18n::t("editor.callout_seed"),
             "quote" => crate::i18n::t("editor.quote_seed"),
@@ -2547,7 +2557,7 @@ pub(super) fn op_convert(
     // 前后文各自成段保真、表格落 MD 源码段进编辑态；
     // 空段走下方双态本体。head 空则表格承 bid、tail 空
     // 补空段承接完成点按。
-    if act == "table" && host_para && !plain.trim().is_empty() {
+    if act == "table" && host_para && !plain.trim().is_empty() && !comp_tail {
         if let Loc::Top(i) = loc {
             let already_table = matches!(
                 crate::blocks::md_classify(&plain),
@@ -2659,7 +2669,7 @@ pub(super) fn op_convert(
     // dom_set 回写涂装 HTML（含原子占位面）并落光标于
     // 原子后；回收走既有 editor_html_to_inlines 不透明
     // 原子还原，保存往返保真（任务 32 机制）。
-    if matches!(act, "quote" | "callout" | "codeBlock") {
+    if matches!(act, "quote" | "callout" | "codeBlock") && !comp_tail {
         let host_ok = match loc {
             Loc::Top(i) => d[i].block_type() == Some("paragraph"),
             Loc::Item(..) => true,

@@ -625,11 +625,13 @@ pub(super) fn handle_bridge_msg(
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
             // D-11：桥随消息带回的令牌起点（转换落点用）
             let pos = v.get("pos").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            // 组字尾标志（桥 stripSlash 识别，键盘路同透传）
+            let comp = v.get("comp").and_then(|x| x.as_u64()).unwrap_or(0) != 0;
             panel.set(None);
             // 媒体同走 op_convert：段中有他文落原子混排、
             // 空段落占位块本体（2026-12-12 原子化裁定）。
             if let Some((target, src, off)) =
-                op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit, &mut dom_set)
+                op_convert(&mut doc, bid, act, html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set)
             {
                 // MD 双态应用（甲线 §2.5）：源码编辑态块是
                 // 非受控 EditableDiv（use_hook 锁初始 HTML），

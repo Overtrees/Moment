@@ -397,7 +397,7 @@
             //（原版 commandCaretOffset = tokenStart），不再
             // 恒落全文末尾。__mnStrip.pos 是剥离切分点。
             const spos = el.__mnStrip ? el.__mnStrip.pos : 0;
-            dioxus.send(JSON.stringify({ op: 'slashApply', id: el.dataset.bid, act, html: el.innerHTML, pos: spos }));
+            dioxus.send(JSON.stringify({ op: 'slashApply', id: el.dataset.bid, act, html: el.innerHTML, pos: spos, comp: el.__mnStrip && el.__mnStrip.compTail > 0 ? 1 : 0 }));
           }
         }
         return;

@@ -345,6 +345,9 @@ const imeCommitText = async (text) => {
   ok('Diag 链含提交去向', has('mdDone 发出'));
   ok('Diag 链含 focusout 判定与原因', has('focusout → 判定'));
   ok('Diag 链含组字标志复位', has('组字标志复位'));
+  // 组字尾分流锁（fix/web-atomize-2red）：组字中点选套
+  // 用须记组字尾在场、落块级骨架不走原子混排。
+  ok('Diag 链含组字尾落块级判定', has('组字尾在场') && has('不走原子'));
 }
 
 // 5) 单槽移交：编辑态点他块渲染热区 → 他块进编辑、
