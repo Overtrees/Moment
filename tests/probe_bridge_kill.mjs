@@ -113,9 +113,22 @@ try {
   await sleep(2000);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.page-current .container .list-item, .page-current .container .img-card', { timeout: 60000 });
-  // 按预览文本定位被编辑篇（首项可能是新建入口/空篇）。
+  // 量法改判（fix_web_live_2red）：fir 种子整集落盘后
+  // 「今天」组 >2 篇折叠，YQR 篇为组首卡——首点只展开
+  // 分组不开编辑器（实测 expanders 消失、editor 不现，
+  // 二点才开）。先等开屏退场（样本首绘换存量真值后
+  // 定位才稳），有折叠展开条先点开，再按预览文本定位
+  // 被编辑篇点开（锁展开语义，不放宽超时冒充）。
+  await page.waitForFunction(() => !document.querySelector('#mn-splash'),
+    null, { timeout: 60000, polling: 250 });
+  const expander = page.locator('.card-expand-wrapper').first();
+  if ((await expander.count().catch(() => 0)) > 0) {
+    await expander.click({ timeout: 15000 }).catch(() => {});
+    await sleep(600);
+  }
   const target = page.locator('.page-current .container .list-item, .page-current .container .img-card')
     .filter({ hasText: 'YQR' }).first();
+  await target.scrollIntoViewIfNeeded({ timeout: 15000 }).catch(() => {});
   await target.click({ timeout: 30000 });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 });
   await page.waitForFunction(() =>

@@ -110,7 +110,16 @@ self.addEventListener('fetch', (e) => {
     // 后台更新缓存下启生效，省 300ms 竞速白等与回源
     // 抢带宽；新版感知走 sw.js 更新检查+提示条（不变），
     // 无缓存（首装）仍等网络。枢轴子资源保留竞速。
-    if (req.mode === 'navigate') {
+    // 入口限定（fix_web_live_2red）：index 回退只供应用
+    // 入口导航（scope 根 / index.html，query 不计）——
+    // 任意路径导航都回 index 会吞掉同源其他页面（探针
+    // 暂存页 __stage.html 永不执行、OPFS 失败面注入失效
+    // 致 storage_mode S1 定案行缺席）；非入口导航走网络
+    // 优先竞速、只认精确缓存命中，不回退 index。
+    const scopePath = new URL(self.registration.scope).pathname;
+    const isEntry = url.pathname === scopePath
+      || url.pathname === scopePath + 'index.html';
+    if (req.mode === 'navigate' && isEntry) {
       e.respondWith(
         caches.match(req, { ignoreSearch: true })
           .then((hit) => hit || caches.match('./index.html'))
@@ -126,7 +135,7 @@ self.addEventListener('fetch', (e) => {
           .then(() => caches.match(req, { ignoreSearch: true }))
           .then((hit) => hit || net),
       ]).catch(() => caches.match(req, { ignoreSearch: true })
-        .then((hit) => hit || caches.match('./index.html')))
+        .then((hit) => hit || (isEntry ? caches.match('./index.html') : net)))
     );
     return;
   }
