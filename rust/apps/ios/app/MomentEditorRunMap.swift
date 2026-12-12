@@ -339,7 +339,8 @@ enum RunStyle {
     /// 表项间 VStack spacing，逐值对表）。
     static func paragraphStyle(
         for b: BlockState, isFirst: Bool,
-        gap: CGFloat = 6, clampEmpty: Bool = true
+        gap: CGFloat = 6, clampEmpty: Bool = true,
+        hasPrev: Bool = false
     ) -> NSParagraphStyle {
         let ps = Marks.rhythmStyle(for: b)
         // 有面段行高统一面内节奏 1.6（Web
@@ -369,10 +370,20 @@ enum RunStyle {
             ps.maximumLineHeight =
                 Self.emptyParagraphLineHeight
         }
+        // 有面段顶距账（fix/slash-insert-atom-mix
+        // 胶囊首插盖上行）：游程首段但文档有上行
+        // （上行预览胶囊/卡块断游程）时，段间 gap
+        // 与 faceRowGapExtra 无人补、面顶距上行只
+        // 剩容器热区约 8pt 甚至盖行——hasPrev 时
+        // 与非首段同账补齐；文档真首段不补、预览
+        // 态不动。
+        let facePrev = editFace(b) != nil
+            && (!isFirst || hasPrev)
         var before = topPad(b)
-            + (isFirst || (b.type == "paragraph"
+            + ((isFirst && !facePrev)
+                || (b.type == "paragraph"
                 && b.text.isEmpty) ? 0 : gap)
-        if !isFirst, editFace(b) != nil {
+        if facePrev {
             before += Self.faceRowGapExtra
         }
         if b.type == "callout" {
@@ -432,7 +443,8 @@ enum RunStyle {
     static func applySegmentStyle(
         to storage: NSMutableAttributedString,
         range: NSRange, for b: BlockState,
-        isFirst: Bool, gap: CGFloat = 6
+        isFirst: Bool, gap: CGFloat = 6,
+        hasPrev: Bool = false
     ) {
         guard range.length > 0,
               range.location + range.length
@@ -463,7 +475,8 @@ enum RunStyle {
             let ps = idx == 0
                 ? paragraphStyle(for: b,
                                  isFirst: isFirst,
-                                 gap: gap)
+                                 gap: gap,
+                                 hasPrev: hasPrev)
                 : styleWithoutBefore(for: b)
             if idx + 1 < spans.count,
                let m = ps.mutableCopy()

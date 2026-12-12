@@ -828,6 +828,38 @@ final class AuditMdRunner {
                 self.snap("slashseq-\(tag)", "final")
             }
         }
+        // 胶囊首插间距三态：上行预览胶囊 + 空段
+        // 首插 callout（编辑态）→ 提交预览 → 二次
+        // 进入，逐态量 seg/faceLayer 顶距账。
+        step(0.9) {
+            self.ed.blocks = [
+                self.para("am-anchor",
+                          "> [!NOTE] 上行预览胶囊"),
+                self.para("am-target", ""),
+                self.para("am-below", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = "am-target"
+        }
+        step(0.9) {
+            let b = self.target()
+            self.type("/", into: b)
+            self.ed.applySlash("callout")
+            self.measure("capsule first-insert", b)
+            self.snap("capsule", "first")
+        }
+        step(0.9) {
+            let b = self.target()
+            self.ed.commitMdEdit(b)
+            self.measure("capsule preview", b)
+            self.snap("capsule", "preview")
+        }
+        step(0.9) {
+            let b = self.target()
+            self.ed.beginMdEdit(b)
+            self.measure("capsule reedit", b)
+            self.snap("capsule", "reedit")
+        }
     }
 }
 #endif

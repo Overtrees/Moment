@@ -147,6 +147,12 @@ struct RunTextView: UIViewRepresentable {
     func reloadRun(_ tv: UITextView) {
         let coord = tv.delegate as? RunCoordinator
         let members = memberBlocks
+        // 游程首段文档上行账（胶囊首插盖上行根
+        // 治）：首成员非文档首块即有上行，有面段
+        // 顶距按非首段补齐。
+        let runHasPrev = editor.map {
+            $0.blocks.first?.id != members.first?.id
+        } ?? false
         let gap: CGFloat = listHost != nil ? 2 : 6
         coord?.runGap = gap
         // 成形记行基线（与块面 reloadContent 同
@@ -170,7 +176,8 @@ struct RunTextView: UIViewRepresentable {
         let joined = NSMutableAttributedString()
         for (i, b) in members.enumerated() {
             let style = RunStyle.paragraphStyle(
-                for: b, isFirst: i == 0, gap: gap)
+                for: b, isFirst: i == 0, gap: gap,
+                hasPrev: runHasPrev)
             let (seg, n) = InlineDerive.build(
                 block: b, paragraphStyle: style,
                 dark: colorScheme == .dark)
@@ -188,7 +195,8 @@ struct RunTextView: UIViewRepresentable {
                 to: segM,
                 range: NSRange(location: 0,
                                length: segM.length),
-                for: b, isFirst: i == 0, gap: gap)
+                for: b, isFirst: i == 0, gap: gap,
+                hasPrev: runHasPrev)
             joined.append(segM)
             if i < members.count - 1 {
                 joined.append(NSAttributedString(
