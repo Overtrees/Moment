@@ -351,7 +351,7 @@ extension ListView {
     /// 交/点按面内命中面外 miss/回车拆段空行
     /// 完成），合成点按不冒充真触摸、真机终判
     /// 另记。
-    func openAtomAllScene() {
+    func openAtomAllScene(partB: Bool = false) {
         let acts: [(String, String)] = [
             ("quote", "引用文"), ("callout", "提示文"),
             ("codeBlock", "let x = 1"),
@@ -366,7 +366,9 @@ extension ListView {
             ("imageTextRow", "图文说明"),
         ]
         var blocks: [BlockState] = []
-        for (i, pair) in acts.enumerated() {
+        let shown = partB ? Array(acts[8...])
+            : Array(acts[..<8])
+        for (i, pair) in shown.enumerated() {
             let atom = BlockState.makeInlineAtom(
                 type: pair.0, text: pair.1,
                 id: "sim-atom-\(i)")
@@ -398,6 +400,13 @@ extension ListView {
                              library: library)
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
+        }
+        if partB {
+            nextWrite("atom-all-b",
+                      ["render partB types="
+                       + shown.map { $0.0 }
+                           .joined(separator: ",")])
+            return
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 3) {
