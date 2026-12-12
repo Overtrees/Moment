@@ -646,7 +646,7 @@ final class AuditMdRunner {
                 let b = self.target()
                 self.measure("atommix \(act) insert", b)
                 self.snap("atommix-\(act)", "insert")
-                self.type("续打丙", into: b)
+                self.type(act == "formula" ? "y^2" : "续打丙", into: b)
                 self.log("atommix \(act) typed editing="
                     + (self.ed.editingBlockId ?? "nil")
                     + " text=[\(b.text)]")
@@ -711,7 +711,7 @@ final class AuditMdRunner {
                 let b = self.target()
                 self.measure("matrix text-x-\(act) insert", b)
                 self.snap("matrix-\(act)", "insert")
-                self.type("续丙", into: b)
+                self.type(act == "formula" ? "y^2" : "续丙", into: b)
             }
             step(0.9) {
                 let b = self.target()
