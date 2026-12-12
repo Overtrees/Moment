@@ -136,10 +136,7 @@ extension PdfDrawFlow {
                 where !seg.isEmpty {
                     var at: [NSAttributedString
                         .Key: Any] = [
-                        .font: hi
-                            ? FontFactory
-                                .boldVariant(of: base)
-                            : base,
+                        .font: base,
                         .foregroundColor:
                             theme.textMain]
                     if hi {
