@@ -131,11 +131,19 @@ struct RunTextView: UIViewRepresentable {
     /// 键入自触发重建；项结构变更经项自身 id/
     /// 版本集变化入签名（同口径覆盖）。
     func signature() -> String {
+        // 空段钳制是焦点的函数（光标手感线）：
+        // 签名不含焦点致点按进空段永不重建、
+        // clampE 不重演算。空段成员附焦点命中
+        // 标记，进/出空段 sig 变触发重建。
         (colorScheme == .dark ? "dark;" : "light;")
-            + memberBlocks.map {
-            "\($0.id)|\($0.type)|\($0.level)"
-                + "|\($0.nodeVersion)"
-                + "|\($0.checked ? 1 : 0)"
+            + memberBlocks.map { b in
+            "\(b.id)|\(b.type)|\(b.level)"
+                + "|\(b.nodeVersion)"
+                + "|\(b.checked ? 1 : 0)"
+                + (b.type == "paragraph"
+                   && b.text.isEmpty
+                   ? "|f\(editor?.focusBlockId == b.id || editor?.editingBlockId == b.id ? 1 : 0)"
+                   : "")
         }.joined(separator: ";")
     }
 

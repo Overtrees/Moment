@@ -906,14 +906,14 @@ final class EditorModel: ObservableObject {
     /// （fix_ios_panel129_freeze：@Published
     /// 无条件写同值自激 body 环）。
     func noteCaretRect(_ rect: CGRect) {
-        if rect.maxY > 0,
-           abs(rect.maxY - caretWinBottom) > 0.5 {
-            caretWinBottom = rect.maxY
-        }
-        if rect.minY > 0,
-           abs(rect.minY - caretWinTop) > 0.5 {
-            caretWinTop = rect.minY
-        }
+        // 负坐标不丢弃（光标手感线）：整行在窗
+        // 上方旧守卫留陈旧值不触发上行跟随。
+        guard rect.height > 0, rect.minY.isFinite,
+              rect.maxY.isFinite else { return }
+        if abs(rect.maxY - caretWinBottom) > 0.5
+            { caretWinBottom = rect.maxY }
+        if abs(rect.minY - caretWinTop) > 0.5
+            { caretWinTop = rect.minY }
     }
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }

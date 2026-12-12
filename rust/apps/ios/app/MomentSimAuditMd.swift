@@ -109,6 +109,10 @@ final class AuditMdRunner {
             planMatrix()
         case "audit-md-slashseq":
             planSlashSeq()
+        case "atom-tap-real":
+            planAtomTapReal()
+        case "caret-feel":
+            planCaretFeel()
         default:
             planMix(lift: scene == "audit-md-lift")
         }

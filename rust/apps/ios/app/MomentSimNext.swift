@@ -643,4 +643,221 @@ extension ListView {
         }
     }
 }
+extension AuditMdRunner {
+    func planAtomTapReal() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                BlockState(node: [
+                    "id": "st3", "type": "paragraph",
+                    "children": [
+                        ["text": "早上先摸土，记住 "],
+                        ["id": "st3q", "type": "quote",
+                         "children": [["text": "见干见湿"]]],
+                        ["text": "，别浇透。"],
+                    ]]),
+                BlockState(node: [
+                    "id": "st4", "type": "paragraph",
+                    "children": [
+                        ["id": "st4c", "type": "callout",
+                         "calloutType": "tip",
+                         "children": [["text": "新芽怕晒"]]],
+                        ["text": "，"],
+                        ["id": "st4k", "type": "codeBlock",
+                         "children": [["text": "dry?water:wait"]]],
+                        ["text": "贴盆边"],
+                    ]]),
+                self.para("am-below", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        step(1.5) {
+            for bid in ["st3", "st4"] {
+                guard let tv = self.ed.tvForBlock(bid)
+                else {
+                    self.log("realtap \(bid) tv=nil")
+                    continue
+                }
+                let recs = (tv.gestureRecognizers ?? [])
+                    .map { String(describing: Swift.type(of: $0)) }
+                    .joined(separator: ",")
+                self.log("realtap \(bid) focused="
+                    + "\(tv.isFirstResponder ? 1 : 0)"
+                    + " recs=[\(recs)]")
+                let full = NSRange(
+                    location: 0,
+                    length: tv.textStorage.length)
+                tv.textStorage.enumerateAttribute(
+                    Marks.atomKey, in: full
+                ) { value, range, _ in
+                    guard value != nil else { return }
+                    let glyphs = tv.layoutManager
+                        .glyphRange(
+                            forCharacterRange: range,
+                            actualCharacterRange: nil)
+                    var r = tv.layoutManager
+                        .boundingRect(
+                            forGlyphRange: glyphs,
+                            in: tv.textContainer)
+                    r.origin.x += tv.textContainerInset.left
+                    r.origin.y += tv.textContainerInset.top
+                    let win = tv.convert(r, to: nil)
+                    let hit = tv.hitTest(
+                        CGPoint(x: r.midX, y: r.midY),
+                        with: nil)
+                    self.log("realtap \(bid) target"
+                        + " x=\(Int(win.midX))"
+                        + " y=\(Int(win.midY))"
+                        + " face=\(self.fmt(win.minX)),"
+                        + "\(self.fmt(win.minY)),"
+                        + "\(self.fmt(win.width))x"
+                        + "\(self.fmt(win.height))"
+                        + " hit="
+                        + (hit.map {
+                            String(describing: Swift.type(of: $0))
+                        } ?? "nil"))
+                }
+            }
+            self.snap("realtap", "before")
+            // 坐标先行落盘（DONE 在真 tap 后状态
+            // 步才 flush，workflow 读 target 行 tap）
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        // workflow 真 tap 后状态落账（tap 窗口约
+        // 10s 内完成）：atomEdit 型别 + 聚焦态。
+        step(45) {
+            self.log("realtap after edit="
+                + (self.ed.atomEdit?.type ?? "nil")
+                + " editing="
+                + (self.ed.editingBlockId ?? "nil"))
+            self.snap("realtap", "after")
+        }
+    }
+    /// 光标手感四态量测（fix/ios-caret-feel）：
+    /// idb HID 真点进中段空段（点按态）→组字
+    /// marked→落字→回车新空段，逐态记 caret
+    /// 顶/底与所在行片段底差（底−片段底≤2、
+    /// 顶差对首字=0）。
+    func planCaretFeel() {
+        func caretLog(_ tag: String) {
+            let fid = ed.focusBlockId
+                ?? ed.editingBlockId ?? "nil"
+            guard let tv = ed.tvForBlock(fid),
+                  let pos = tv.selectedTextRange?.start
+            else {
+                log("caretfeel \(tag) tv=nil focus=\(fid)")
+                return
+            }
+            let r = tv.caretRect(for: pos)
+            let off = tv.offset(
+                from: tv.beginningOfDocument, to: pos)
+            var fragBottom: CGFloat = -1
+            if tv.textStorage.length > 0 {
+                let g = tv.layoutManager
+                    .glyphIndexForCharacter(
+                        at: min(off,
+                                tv.textStorage.length - 1))
+                var er = NSRange()
+                let fr = tv.layoutManager
+                    .lineFragmentRect(
+                        forGlyphAt: g,
+                        effectiveRange: &er)
+                fragBottom = fr.maxY
+                    + tv.textContainerInset.top
+            }
+            log("caretfeel \(tag) focus=\(fid)"
+                + " caretY=\(fmt(r.minY))"
+                + " caretH=\(fmt(r.height))"
+                + " caretBottom=\(fmt(r.maxY))"
+                + " fragBottom=\(fmt(fragBottom))"
+                + " bottomDelta="
+                + "\(fmt(r.maxY - fragBottom))"
+                + " aff="
+                + "\(tv.selectionAffinity == .backward ? "b" : "f")"
+                + " marked="
+                + "\(tv.markedTextRange == nil ? 0 : 1)")
+            flush()
+        }
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                self.para("cf-a", "第一行文本"),
+                self.para("cf-empty", ""),
+                self.para("cf-b", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        step(1.5) {
+            guard let tv = self.ed.tvForBlock("cf-empty")
+            else {
+                self.log("caretfeel target tv=nil")
+                return
+            }
+            // 空段行片段窗位：段帧中心真点。
+            let rc = tv.delegate as? RunCoordinator
+            let f = rc?.segmentFrames["cf-empty"]
+                ?? CGRect(x: 20, y: 40, width: 60,
+                          height: 20)
+            let win = tv.convert(f, to: nil)
+            self.log("caretfeel target"
+                + " x=\(Int(win.minX + 30))"
+                + " y=\(Int(win.midY))"
+                + " seg=\(self.fmt(win.minX)),"
+                + "\(self.fmt(win.minY)),"
+                + "\(self.fmt(win.width))x"
+                + "\(self.fmt(win.height))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        // workflow idb 真点窗口后量点按态。
+        step(25) { caretLog("tap") }
+        step(0.9) {
+            if let tv = self.ed.tvForBlock(
+                self.ed.focusBlockId ?? "cf-empty") {
+                tv.setMarkedText(
+                    "ming",
+                    selectedRange: NSRange(
+                        location: 4, length: 0))
+            }
+        }
+        step(0.9) { caretLog("composing") }
+        step(0.9) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "cf-empty" }) {
+                self.type("明", into: b)
+            }
+        }
+        step(0.9) { caretLog("typed") }
+        step(0.9) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "cf-empty" }) {
+                self.type("\n", into: b)
+            }
+        }
+        step(0.9) {
+            caretLog("enter")
+            self.snap("caretfeel", "final")
+        }
+    }
+
+}
 #endif

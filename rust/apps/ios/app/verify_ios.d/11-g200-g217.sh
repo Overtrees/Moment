@@ -8061,7 +8061,8 @@ def need(name, cond):
     if not cond: problems.append(name)
 need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "BlockState.isInlineAtom" in src.get("MomentEditorModelMd.swift",""))
 need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
-need("MIX-3 atom-tap-attachment-rect", "boundingRect(\n                forGlyphRange: glyphs" in src.get("MomentEditorTextView.swift",""))
+need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
+need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
 need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("MomentEditorTextView.swift","") and "热区随面收敛" in src.get("MomentEditorTextView.swift",""))
 need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))
 need("MIX-6 atom-table-split", "EDIT atom table split" in all_s and "atomSlashActs" in all_s)
@@ -8071,7 +8072,7 @@ print("MIX FAIL: " + "; ".join(problems) if problems else "MIX OK")
 PYEOF
 )
 if [ "$MIXOUT" = "MIX OK" ]; then
-  ok "MIX-1..8 混排原子面/点按机制"
+  ok "MIX-1..9 混排原子面/点按机制"
 else
   bad "MIX 混排机制漂移：$MIXOUT"
 fi

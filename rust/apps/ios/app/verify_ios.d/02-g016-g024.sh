@@ -578,11 +578,11 @@ fi
 # 占位账 195/187/179 各一，旧168 在编辑几何面零残留。
 if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
    @. \
-   && census @f "$EVIEWALL" 'padding(.top, 155)' =3 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
-   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? 155 : 0')" = 2 ]; then
-  ok "T17-12 正文顶 155 三形态 + 浮层偏移 + 占位账全同步"
+   && census @f "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' =3 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
+   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? duoChrome.editorTopPad : 0')" = 2 ]; then
+  ok "T17-12 正文顶 editorTopPad 三形态 + 浮层偏移 + 占位账全同步"
 else
-  bad "T17-12 正文顶 155 落点不齐或 168 残留"
+  bad "T17-12 正文顶 editorTopPad 落点不齐或 168 残留"
 fi
 
 echo "[19] 自救机制 R2+R3（规格 plan_native_rescue.md S4/S5/S7/S8 + Diag guard 真隔离）"
