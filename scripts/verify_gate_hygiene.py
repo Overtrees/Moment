@@ -11,9 +11,9 @@
    只在登记作用域内按词边界扫，禁全域裸词 sweep
    （MG167 全域误伤教训）。新增退役符号登记一行；
    复审期满一个大版本且有行为覆盖后可删行。
-3. iOS 模拟器冷 daemon 不变量（2026-12-13）：boot
-   必须 boot_ready 等满才 install，禁超时强行推进
-   回潮；launch 必须 launch_app 重试面。
+3. iOS 模拟器冷 daemon 不变量（2026-12-13）：
+   launch 必须 launch_app（60s+重试），禁 30s alarm
+   直调整步 142 回潮；bootstatus 恒 142 不作硬门。
 4. CI 去重不变量（Phase2/W-d）：i18n 深检开关
    MOMENT_I18N_DEEP_DONE 必须在 verify_rustweb 步之后、
    verify_ios_static 步之前置位（顺序反了即深检双跑或
@@ -137,20 +137,18 @@ def scan_workflow_dedup(text):
 
 
 def scan_ios_sim_boot(text):
-    """冷 daemon 不变量：boot_ready/launch_app 单源，
-    禁 bootstatus 超时强行 install 回潮（run
-    48999938224：launch alarm 142 整步红）。"""
+    """冷 daemon 不变量：launch_app 单源重试面，
+    禁 launch 30s alarm 直调（run 48999938224 整步
+    142）；bootstatus -b 恒 142 不得作 booted 硬门。"""
     bad = []
-    if "proceed install" in text:
-        bad.append("bootstatus 超时强行 install 回潮")
-    if text.count("boot_ready()") != 1:
-        bad.append("boot_ready 定义缺失/重复")
-    if text.count('boot_ready "$UDID"') != 2:
-        bad.append("audit/core 分支未走 boot_ready")
-    if text.count('boot_ready "$udid"') != 1:
-        bad.append("matrix 分支未走 boot_ready")
+    if text.count("launch_app()") != 1:
+        bad.append("launch_app 定义缺失/重复")
+    if text.count('launch_app "$UDID"') != 2:
+        bad.append("audit/core 分支未走 launch_app")
     if "bounded 30 xcrun simctl launch" in text:
         bad.append("launch 30s alarm 直调回潮（须 launch_app）")
+    if "boot_ready" in text:
+        bad.append("bootstatus 硬门回潮（恒 142，误杀）")
     return bad
 
 
@@ -193,8 +191,8 @@ def main():
         for s in sim_boot:
             print("  " + s)
     else:
-        print("✓ iOS 模拟器冷 daemon 不变量：boot_ready "
-              "等满才 install、launch_app 重试面在场")
+        print("✓ iOS 模拟器冷 daemon 不变量：launch_app "
+              "重试面在场、bootstatus 不作硬门")
     return fail
 
 
