@@ -850,6 +850,12 @@ extension SimScene {
             return 25
         case "measure-plain-tap":
             return 7
+        case "next-attach", "next-picker":
+            return 12
+        case "next-caret":
+            return 22
+        case "next-search-kb":
+            return 11
         default:
             return 2
         }
