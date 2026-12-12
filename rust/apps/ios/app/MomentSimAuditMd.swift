@@ -105,6 +105,8 @@ final class AuditMdRunner {
                         "image", "gallery"] {
                 planCard(act)
             }
+        case "audit-md-matrix":
+            planMatrix()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
@@ -664,6 +666,103 @@ final class AuditMdRunner {
                 self.measure("atommix \(act) reedit", b)
                 self.snap("atommix-\(act)", "reedit")
                 self.ed.commitMdEdit(b)
+            }
+        }
+    }
+
+    // ── 全对混排矩阵（2026-12-12 用户定规）──
+    // 文本×24 项中段插入 + 块×块二次插入代表对
+    // （原子×原子/行内×原子/原子×forge 压平面/
+    // 公式×原子），逐对量测+快照，kind/branch/
+    // text 入账判样式面与编辑入口。
+    func matrixReset(_ text: String) {
+        ed.blocks = [para("am-anchor", "上行对照甲"),
+                     para("am-target", text),
+                     para("am-below", "下行对照乙")]
+        ed.editingBlockId = nil
+        ed.focusBlockId = "am-target"
+        ed.pressingId = nil
+        ed.draggingId = nil
+    }
+    func matrixInsert(_ act: String, at: Int) {
+        let b = target()
+        ed.updateSlash(for: b,
+            selUTF16: NSRange(location: at, length: 0),
+            caretX: nil)
+        log("matrix \(act) slashOpen="
+            + (ed.slashBlockId ?? "nil"))
+        ed.applySlash(act)
+        if act == "link" {
+            _ = ed.applyLink(url: "https://example.com/a")
+        }
+    }
+    func planMatrix() {
+        let acts = ["heading1", "heading2", "heading3",
+            "paragraph", "quote", "callout", "todo",
+            "bulletList", "numberList", "codeBlock",
+            "mathBlock", "table", "divider", "bold",
+            "italic", "highlight", "hashtag", "code",
+            "strikethrough", "formula", "link",
+            "imageTextRow", "image", "gallery"]
+        for act in acts {
+            step(0.7) { self.matrixReset("前文甲/后文乙") }
+            step(0.7) { self.matrixInsert(act, at: 4) }
+            step(0.9) {
+                let b = self.target()
+                self.measure("matrix text-x-\(act) insert", b)
+                self.snap("matrix-\(act)", "insert")
+                self.type("续丙", into: b)
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("matrix text-x-\(act) render", b)
+                self.snap("matrix-\(act)", "render")
+                self.log("matrix text-x-\(act) blocks="
+                    + self.ed.blocks.map { $0.type }
+                        .joined(separator: ","))
+            }
+            step(0.6) {
+                let b = self.target()
+                self.ed.beginMdEdit(b)
+                self.measure("matrix text-x-\(act) reedit", b)
+                self.snap("matrix-\(act)", "reedit")
+                self.ed.commitMdEdit(b)
+            }
+        }
+        // 块×块：先插 first 于中段，再于段首二次
+        // 斜杠插 second（段首加 /），判既有面保真。
+        let pairs: [(String, String)] = [
+            ("quote", "callout"), ("callout", "codeBlock"),
+            ("codeBlock", "quote"), ("bold", "quote"),
+            ("quote", "bold"), ("formula", "quote"),
+            ("quote", "formula"), ("quote", "heading1"),
+            ("quote", "todo"), ("callout", "table"),
+            ("codeBlock", "mathBlock"), ("hashtag", "callout"),
+        ]
+        for (first, second) in pairs {
+            step(0.7) { self.matrixReset("前文甲/后文乙") }
+            step(0.7) { self.matrixInsert(first, at: 4) }
+            step(0.9) {
+                let b = self.target()
+                // 段首二次插入：前置 / 后开会话。
+                b.text = "/" + b.text
+                b.runs = [["text": "/"]] + b.runs
+                self.matrixInsert(second, at: 1)
+                self.measure("matrix \(first)-x-\(second) insert", b)
+                self.snap("matrix-\(first)-x-\(second)", "insert")
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("matrix \(first)-x-\(second) render", b)
+                self.snap("matrix-\(first)-x-\(second)", "render")
             }
         }
     }

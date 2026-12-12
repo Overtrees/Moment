@@ -8032,3 +8032,23 @@ if [ "$ATTOUT" = "ATT OK" ]; then
 else
   bad "ATT 附件机制漂移：$ATTOUT"
 fi
+
+echo "[MIX] 混排原子机制锁（2026-12-12 混排矩阵真机定因）：含原子段不进 rich 预览（Web has_inline_atom 同门）、预览交互组普通点按回编辑、原子点按矩形认附件帧"
+MIXOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_s = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "BlockState.isInlineAtom" in src.get("MomentEditorModelMd.swift",""))
+need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
+need("MIX-3 atom-tap-attachment-rect", "boundingRect(\n                forGlyphRange: glyphs" in src.get("MomentEditorTextView.swift",""))
+print("MIX FAIL: " + "; ".join(problems) if problems else "MIX OK")
+PYEOF
+)
+if [ "$MIXOUT" = "MIX OK" ]; then
+  ok "MIX-1..3 混排原子面/点按机制"
+else
+  bad "MIX 混排机制漂移：$MIXOUT"
+fi

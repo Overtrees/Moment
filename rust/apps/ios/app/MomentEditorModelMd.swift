@@ -11,6 +11,24 @@ extension EditorModel {
     /// 仅 paragraph 入判据，缓存即有效分类。
     func mdKind(for block: BlockState) -> String {
         guard block.type == "paragraph" else { return "none" }
+        // 含行内原子段恒不进 MD 预览（Web
+        // has_inline_atom 门同口径，2026-12-12
+        // 混排矩阵真机定因）：预览管线只吃 text
+        // 解析、runs/_atom 无通道，同段再有 MD
+        // 信号（公式/粗体/标签）翻 rich 预览即
+        // 原子面消失只剩隐形占位格，点进编辑才
+        // 恢复。含原子段恒留游程编辑面，面与
+        // 点按子编辑恒在场；分类缓存不回填本判
+        // （runs 变化不改 text 时缓存会陈旧）。
+        if block.runs.contains(where: {
+            ($0["_atom"] as? [String: Any])
+                .map(BlockState.isInlineAtom) == true
+        }) {
+            DiagLog.shared.logOnce(
+                "atom-kind-gate-\(block.id)", .info,
+                "EDIT atom kind-gate none \(block.id)")
+            return "none"
+        }
         if block.mdCacheText == block.text { return block.mdCacheKind }
         let kind = Self.effectiveMdKind(
             ffiKind: mdClassify(text: block.text),
