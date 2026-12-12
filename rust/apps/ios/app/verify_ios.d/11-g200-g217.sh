@@ -7898,7 +7898,12 @@ need("KBW-4 ancestor-chain-backdrop",
 need("KBW-5 keyboard-window-backdrop",
      "paintKeyboardWindow()" in root
      and "APP keyboard backdrop page" in root
-     and "windowLevel.rawValue > 0" in root)
+     and "windowLevel.rawValue > 0" in root
+     and 'n == "UIKeyboardItemContainerView"' in root
+     and "v.frame.height" in root
+     and "\n                w.backgroundColor = T.bgUI" not in root
+     and 'contains("TrackingWindow")' not in root
+     and 'contains("Keyboard")' not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
