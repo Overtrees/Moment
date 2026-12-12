@@ -8064,11 +8064,13 @@ need("MIX-3 atom-tap-attachment-rect", "boundingRect(\n                forGlyphR
 need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("MomentEditorTextView.swift","") and "热区随面收敛" in src.get("MomentEditorTextView.swift",""))
 need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))
 need("MIX-6 atom-table-split", "EDIT atom table split" in all_s and "atomSlashActs" in all_s)
+need("MIX-7 atom-select-type", "interceptAtomSelectionEdit" in src.get("MomentAtomKind.swift","") and "interceptAtomSelectionEdit" in src.get("MomentEditorRunCoordinator.swift","") and "interceptAtomSelectionEdit" in src.get("MomentEditorTextCoordinator.swift","") and "EDIT atom select-type intercept" in all_s)
+need("MIX-8 slash-trigger-consume", "consumeSlashTriggerIfNeeded" in all_s and "EDIT slash trigger consume" in all_s)
 print("MIX FAIL: " + "; ".join(problems) if problems else "MIX OK")
 PYEOF
 )
 if [ "$MIXOUT" = "MIX OK" ]; then
-  ok "MIX-1..6 混排原子面/点按机制"
+  ok "MIX-1..8 混排原子面/点按机制"
 else
   bad "MIX 混排机制漂移：$MIXOUT"
 fi

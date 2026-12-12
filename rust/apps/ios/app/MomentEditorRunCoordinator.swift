@@ -313,8 +313,29 @@ final class RunCoordinator: NSObject,
                   shouldChangeTextIn range: NSRange,
                   replacementText text: String) -> Bool {
         guard let ed = editor,
-              tv.markedTextRange == nil,
               !runMap.isEmpty
+        else { return true }
+        // 原子整选打字/组字/粘贴进子编辑不替
+        // 换销毁（拦截单点，组字期亦先判；段
+        // 内坐标换算后同判）。
+        if range.length == 1 {
+            let idxs0 = runMap.segmentIndices(
+                intersecting: range)
+            if idxs0.count == 1 {
+                let seg = runMap.segments[
+                    idxs0.lowerBound]
+                let local = NSRange(
+                    location: range.location
+                        - seg.range.location,
+                    length: 1)
+                if ed.interceptAtomSelectionEdit(
+                    block: seg.block, range: local,
+                    replacement: text) {
+                    return false
+                }
+            }
+        }
+        guard tv.markedTextRange == nil
         else { return true }
         // 分发前冲刷未同步原生写入（fix_plain_
         // text_enter_sync，用户 2026-12-10 新建

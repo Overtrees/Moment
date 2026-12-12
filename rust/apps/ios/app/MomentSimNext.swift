@@ -543,6 +543,93 @@ extension ListView {
                     + "\(ed.blocks.count - before)"
                     + " expanded=" + b.expandedText)
             }
+            // 整选矩阵（Web 生产域实测同查）：
+            // 打字/组字首字/粘贴进子编辑不销毁、
+            // 退格整删净、取消恢复原文。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-b-1" }) {
+                // callout 原子格在字符偏移 9
+                // （"前callout " 长 9）。
+                let cell = NSRange(location: 9,
+                                   length: 1)
+                let hitType = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "新")
+                lines.append("selType hit="
+                    + "\(hitType ? 1 : 0) edit="
+                    + "\(ed.atomEdit != nil ? 1 : 0)"
+                    + " draft="
+                    + (ed.atomEdit?.draft ?? "nil")
+                    + " atomKept="
+                    + "\(b.runs.contains { $0["_atom"] != nil } ? 1 : 0)")
+                ed.atomEdit = nil
+                let hitComp = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "ni")
+                lines.append("selCompose hit="
+                    + "\(hitComp ? 1 : 0) draft="
+                    + (ed.atomEdit?.draft ?? "nil"))
+                ed.atomEdit = nil
+                let hitPaste = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "粘贴文")
+                lines.append("selPaste hit="
+                    + "\(hitPaste ? 1 : 0) draft="
+                    + (ed.atomEdit?.draft ?? "nil")
+                    + " bodyKept=" + b.expandedText)
+                ed.atomEdit = nil
+                // 退格：不拦、整删后前后文净。
+                let hitDel = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "")
+                ed.removeRunRange(b, start: 9, len: 1)
+                lines.append("selBackspace hit="
+                    + "\(hitDel ? 1 : 0) text="
+                    + b.expandedText
+                    + " placeholder="
+                    + "\(b.text.contains(BlockState.atomPlaceholder) ? 1 : 0)")
+            }
+            // 第二次斜杠插入：零长 token+尾随 /
+            // （浏览形）与 token 形各一，/ 恒被吞。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-slash" }) {
+                ed.insertRun(
+                    b, at: b.text.count,
+                    run: ["text": " /"])
+                ed.slashTokenStart = b.text.count
+                ed.slashTokenLen = 0
+                ed.slashSelStart = b.text.count
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "todo", target: b,
+                    parentList: nil, via: "sim")
+                let atoms1 = b.runs.filter {
+                    $0["_atom"] != nil }.count
+                lines.append("slash2Browse atoms="
+                    + "\(atoms1) trailingSlash="
+                    + "\(b.expandedText.contains("/") ? 1 : 0)"
+                    + " text=" + b.expandedText)
+                ed.insertRun(
+                    b, at: b.text.count,
+                    run: ["text": " /quote"])
+                ed.slashTokenStart = b.text.count - 6
+                ed.slashTokenLen = 6
+                ed.slashSelStart = b.text.count - 6
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "quote", target: b,
+                    parentList: nil, via: "sim")
+                let atoms2 = b.runs.filter {
+                    $0["_atom"] != nil }.count
+                lines.append("slash2Token atoms="
+                    + "\(atoms2) trailingSlash="
+                    + "\(b.expandedText.contains("/") ? 1 : 0)"
+                    + " text=" + b.expandedText)
+            }
             nextWrite("atom-all", lines)
         }
     }

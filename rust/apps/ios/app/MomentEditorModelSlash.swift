@@ -547,6 +547,9 @@ extension EditorModel {
                 + "via=\(via) \(target.id)")
             return
         }
+        // 触发字符消费守卫：零长 token 而落点
+        // 前有词界 / 时并入剥离（尾随 / 不残留）。
+        consumeSlashTriggerIfNeeded(target)
         // link 例外：表单在斜杠面板内原地替换列表，
         // 会话保留到表单收口；最近使用也改到提交成功
         // 时记录（Web 口径）。F-13：开表单不压历史、

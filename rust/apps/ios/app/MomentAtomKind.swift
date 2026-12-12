@@ -431,3 +431,81 @@ extension EditorModel {
         return true
     }
 }
+
+extension EditorModel {
+    /// 原子整选打字拦截（2026-12-12 Web 生产
+    /// 域实测同查对齐）：选区恰罩一枚原子格
+    /// （一格占位）时打字/组字首字/粘贴不得
+    /// 替换销毁胶囊变纯文本——消费本次变更、
+    /// 进子编辑，输入文作草稿（取消即恢复原
+    /// 正文，保存写回同身份原子）。回车不拦
+    /// （拆段语义）、退格不拦（整删语义）、
+    /// 选区罩原子+他文不拦（标准替换）。双协
+    /// 调器 shouldChange 共用本单点，组字期
+    /// （marked 在位）亦先判本面再放行。
+    func interceptAtomSelectionEdit(
+        block: BlockState, range: NSRange,
+        replacement: String) -> Bool {
+        guard range.length == 1,
+              !replacement.isEmpty,
+              replacement != "\n",
+              atomEdit == nil
+        else { return false }
+        let ns = block.text as NSString
+        guard range.location >= 0,
+              range.location < ns.length,
+              ns.substring(with: range)
+                  == BlockState.atomPlaceholder
+        else { return false }
+        let charOff = ns.substring(
+            to: range.location).count
+        var pos = 0
+        var atom: [String: Any]?
+        for r in block.runs {
+            let rl = (r["text"] as? String ?? "").count
+            if pos == charOff,
+               let a = r["_atom"] as? [String: Any],
+               BlockState.isInlineAtom(a) {
+                atom = a
+                break
+            }
+            pos += rl
+        }
+        guard let atom else { return false }
+        openAtomEdit(block: block, atom: atom)
+        guard atomEdit != nil else { return false }
+        atomEdit?.draft = replacement
+        DiagLog.shared.log(.info,
+            "EDIT atom select-type intercept "
+            + "\(block.id) type=\(atomEdit?.type ?? "")"
+            + " len=\(replacement.count)")
+        return true
+    }
+
+    /// 斜杠触发字符消费守卫（第二次插入尾随
+    /// / 未被吞同查）：token 快照零长（浏览/
+    /// 选区入口）而落点前恰有词界 /（前字空
+    /// 白/原子格/段首）时，该 / 是触发字符、
+    /// 并入 token 剥离；词中 /（a/b）不吞。
+    /// executeSlash 分发前单点调用。
+    func consumeSlashTriggerIfNeeded(
+        _ b: BlockState) {
+        guard slashTokenLen == 0, slashSelLen == 0,
+              slashTokenStart > 0
+        else { return }
+        let chars = Array(b.text)
+        let i = slashTokenStart - 1
+        guard i < chars.count, chars[i] == "/"
+        else { return }
+        let prevOK = i == 0
+            || chars[i - 1].isWhitespace
+            || String(chars[i - 1])
+                == BlockState.atomPlaceholder
+        guard prevOK else { return }
+        slashTokenStart = i
+        slashTokenLen = 1
+        DiagLog.shared.log(.info,
+            "EDIT slash trigger consume \(b.id) "
+            + "at=\(i)")
+    }
+}
