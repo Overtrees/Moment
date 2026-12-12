@@ -157,10 +157,15 @@ final class EditorTextView: UITextView {
         guard r.height < h else { return r }
         // 顶锚不居中（2026-12-12 真机：回车第二
         // 行首光标顶到上行）：居中展开使顶端上伸
-        // 约 13pt 入上行行盒。原生非空段光标顶
-        // 仅超行盒约 1pt——空段同口径顶锚下伸，
-        // 高度仍原生 36pt 不恒 20。
-        r.origin.y -= 1
+        // 约 13pt 入上行行盒。空段钳制片段顶比
+        // 首字落入后光标顶高约 7.7pt（slashseq
+        // 量测 enter caretY=72.0/typed=79.7）——
+        // 按行高差半距下移对齐首字光标顶，高度
+        // 仍原生 36pt 不恒 20，首字零跳变。
+        let font = Marks.baseFont(for: hit.block)
+        r.origin.y += ceil(font.lineHeight
+            * (Marks.rhythmMultiple(for: hit.block)
+                - 1) / 2) - 1
         r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
