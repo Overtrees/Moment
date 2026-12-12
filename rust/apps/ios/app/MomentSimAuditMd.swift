@@ -945,6 +945,49 @@ final class AuditMdRunner {
             }
             self.snap("seedtap", "final")
         }
+        // 回车第二行光标/抖动量测：普通文本回车
+        // 后空段 caretRect 顶/高、首字落入段帧
+        // 位移（帧差）。
+        step(0.9) { self.reset() }
+        step(0.9) {
+            let b = self.target()
+            _ = self.ed.tvForBlock(b.id)?
+                .becomeFirstResponder()
+            self.type("第一行文本", into: b)
+            self.type("\n", into: b)
+        }
+        step(0.9) {
+            let fid = self.ed.focusBlockId ?? "nil"
+            if let tv = self.ed.tvForBlock(fid),
+               let pos = tv.selectedTextRange?.start {
+                let r = tv.caretRect(for: pos)
+                self.log("caret enter focus=\(fid)"
+                    + " caretY=\(self.fmt(r.minY))"
+                    + " caretH=\(self.fmt(r.height))"
+                    + " tvH=\(self.fmt(tv.bounds.height))")
+            } else {
+                self.log("caret enter tv=nil focus=\(fid)")
+            }
+            self.snap("caret", "enter")
+        }
+        step(0.9) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == self.ed.focusBlockId }) {
+                self.type("第", into: b)
+            }
+        }
+        step(0.9) {
+            let fid = self.ed.focusBlockId ?? "nil"
+            if let tv = self.ed.tvForBlock(fid),
+               let pos = tv.selectedTextRange?.start {
+                let r = tv.caretRect(for: pos)
+                self.log("caret typed focus=\(fid)"
+                    + " caretY=\(self.fmt(r.minY))"
+                    + " caretH=\(self.fmt(r.height))"
+                    + " tvH=\(self.fmt(tv.bounds.height))")
+            }
+            self.snap("caret", "typed")
+        }
     }
 }
 #endif

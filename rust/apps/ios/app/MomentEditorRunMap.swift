@@ -444,7 +444,8 @@ enum RunStyle {
         to storage: NSMutableAttributedString,
         range: NSRange, for b: BlockState,
         isFirst: Bool, gap: CGFloat = 6,
-        hasPrev: Bool = false
+        hasPrev: Bool = false,
+        clampEmpty: Bool = true
     ) {
         guard range.length > 0,
               range.location + range.length
@@ -476,6 +477,7 @@ enum RunStyle {
                 ? paragraphStyle(for: b,
                                  isFirst: isFirst,
                                  gap: gap,
+                                 clampEmpty: clampEmpty,
                                  hasPrev: hasPrev)
                 : styleWithoutBefore(for: b)
             if idx + 1 < spans.count,

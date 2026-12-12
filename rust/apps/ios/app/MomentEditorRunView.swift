@@ -189,8 +189,16 @@ struct RunTextView: UIViewRepresentable {
         }
         let joined = NSMutableAttributedString()
         for (i, b) in members.enumerated() {
+            // 聚焦空段不钳行高（2026-12-12 真机
+            // 回车第二行输入抖动）：钳 10pt 的空段
+            // 首字落入即跳 33pt 行盒、字形下移；
+            // 聚焦段恒正常行盒，首字零跳变。非聚
+            // 焦空段钳制口径不变（标题留白根治）。
+            let clampE = editor?.focusBlockId != b.id
+                && editor?.editingBlockId != b.id
             let style = RunStyle.paragraphStyle(
                 for: b, isFirst: i == 0, gap: gap,
+                clampEmpty: clampE,
                 hasPrev: runHasPrev)
             let (seg, n) = InlineDerive.build(
                 block: b, paragraphStyle: style,
@@ -210,7 +218,8 @@ struct RunTextView: UIViewRepresentable {
                 range: NSRange(location: 0,
                                length: segM.length),
                 for: b, isFirst: i == 0, gap: gap,
-                hasPrev: runHasPrev)
+                hasPrev: runHasPrev,
+                clampEmpty: clampE)
             joined.append(segM)
             if i < members.count - 1 {
                 joined.append(NSAttributedString(

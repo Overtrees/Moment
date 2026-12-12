@@ -155,10 +155,12 @@ final class EditorTextView: UITextView {
             * Marks.rhythmMultiple(for: hit.block))
             + 2
         guard r.height < h else { return r }
-        r.origin.y -= (h - r.height) / 2
-        // 原点取整对齐像素格：不取整时 36pt 高
-        // 跨格渲染 111px=37.0pt（实测），取整后
-        // 与原生同为 108px=36.0pt。
+        // 顶锚不居中（2026-12-12 真机：回车第二
+        // 行首光标顶到上行）：居中展开使顶端上伸
+        // 约 13pt 入上行行盒。原生非空段光标顶
+        // 仅超行盒约 1pt——空段同口径顶锚下伸，
+        // 高度仍原生 36pt 不恒 20。
+        r.origin.y -= 1
         r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
