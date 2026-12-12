@@ -101,7 +101,7 @@ extension AuditMdRunner {
         }
         // workflow 真 tap 后状态落账（tap 窗口约
         // 10s 内完成）：atomEdit 型别 + 聚焦态。
-        step(14) {
+        step(45) {
             self.log("realtap after edit="
                 + (self.ed.atomEdit?.type ?? "nil")
                 + " editing="

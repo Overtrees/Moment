@@ -48,26 +48,27 @@ final class EditorTextView: UITextView {
     /// 器两轮点按均只落焦不开面板），整替为识
     /// 别器面、不在 touches 层打补丁。
     private func installAtomTap() {
+        // 单识别器分流（fix/ios-atom-tap-edit 真
+        // 触摸复现定根因）：旧形态 atom/edit 两枚
+        // tap 识别器同挂一视图无 simultaneous 声
+        // 明，平台互斥仲裁只活一枚——真 tap 引用
+        // 面只升键盘落焦、子编辑面板永不开（idb
+        // HID tap 模拟器严格 27.2 实证，合成直调
+        // handleAtomTap 绕仲裁假绿）。整替为单枚
+        // 识别器内分流：原子命中开子编辑、未命中
+        // 落焦移光标，仲裁面只剩与系统识别器共存
+        // （cancels=false 不变）。
         let g = UITapGestureRecognizer(
             target: self,
-            action: #selector(handleAtomTap(_:)))
+            action: #selector(handleTap(_:)))
         g.cancelsTouchesInView = false
         addGestureRecognizer(g)
-        // 点按进编辑单点（fix_ios_plain_tap_edit，
-        // 用户 2026-12-11 实报普通文本须长按才进
-        // 编辑、与长按拾起删除冲突）：未聚焦时点
-        // 按显式落焦并按点位落光标，不再只靠
-        // SwiftUI 滚动容器内 UITextView 原生点按
-        // 投递（真机该路未达、长按选区路才接合
-        // 会话）。时序分工：点按（<长按时长）进
-        // 编辑、长按 480ms 拾起删除（DragPress-
-        // Engine 不变），位移滚动由 pan 仲裁；
-        // 已聚焦恒不干预（原生移光标/选词不变）。
-        let t = UITapGestureRecognizer(
-            target: self,
-            action: #selector(handleEditTap(_:)))
-        t.cancelsTouchesInView = false
-        addGestureRecognizer(t)
+    }
+
+    @objc private func handleTap(
+        _ g: UITapGestureRecognizer) {
+        if handleAtomTap(g) { return }
+        handleEditTap(g)
     }
 
     @objc private func handleEditTap(
@@ -395,8 +396,9 @@ final class EditorTextView: UITextView {
     /// 别器 cancels=false，落焦已由原生面兑现）。
     /// 决策记行：命中/未命中（含原子数与点位）
     /// 均入 Diag，非事件可读断点。
+    @discardableResult
     @objc private func handleAtomTap(
-        _ g: UITapGestureRecognizer) {
+        _ g: UITapGestureRecognizer) -> Bool {
         guard let ed = navEditor,
               ed.atomEdit == nil else {
             DiagLog.shared.log(.info,
@@ -404,10 +406,10 @@ final class EditorTextView: UITextView {
                 + "\(navEditor == nil ? 0 : 1)"
                 + " atomEdit="
                 + "\(navEditor?.atomEdit == nil ? 0 : 1)")
-            return
+            return false
         }
         let point = g.location(in: self)
-        var hit: (Int, [String: Any])? = nil
+        var hit: (Int, [String: Any], CGRect)? = nil
         // 字符索引命中为主（fix/slash-insert-atom-
         // mix 种子同行块点不进）：面帧 boundingRect
         // 在 TK2/附件格上可陈旧或只及行高，真机点
@@ -450,31 +452,36 @@ final class EditorTextView: UITextView {
             // 尾 caret 回行首宽塌缩。改 layout
             // 字形包围盒（附件 bounds 全高入账）
             // + 容器内距回正，与绘制同几何。
-            _ = (p0, p1)
-            let glyphs = layoutManager.glyphRange(
-                forCharacterRange: range,
-                actualCharacterRange: nil)
-            var rect = layoutManager.boundingRect(
-                forGlyphRange: glyphs,
-                in: textContainer)
-            rect.origin.x += textContainerInset.left
-            rect.origin.y += textContainerInset.top
+            // 面帧认 selectionRects（TK2 原生几何，
+            // 与绘制同源）：旧 TK1 layoutManager
+            // boundingRect 在 TK2 视图上可陈旧；
+            // selectionRects 附件格全高入账。
+            let rect = selectionRects(
+                for: textRange(from: p0, to: p1)!)
+                .map(\.rect)
+                .reduce(CGRect.null) { $0.union($1) }
             // 热区随面收敛（2026-12-12 裁定）：
             // 命中只认面实际帧、不扩边——面外空
             // 白点按恒落文本/空行，不进原子编辑
             // （旧 -2/-4 扩边吞邻字落点，退役）。
-            if NSLocationInRange(charIndex, range)
-                || rect.contains(point) {
-                hit = (range.location, atom)
+            // charIndex 插入点语义：宽面中心偏右
+            // 返回 loc+1，frac>0 时前格亦算命中。
+            let charHit = NSLocationInRange(
+                    charIndex, range)
+                || (frac > 0 && charIndex > 0
+                    && NSLocationInRange(
+                        charIndex - 1, range))
+            if charHit || rect.contains(point) {
+                hit = (range.location, atom, rect)
                 stop.pointee = true
             }
         }
-        guard let (hitIndex, atom) = hit
+        guard let (hitIndex, atom, hitRect) = hit
         else {
             DiagLog.shared.log(.info,
                 "EDIT atom tap miss "
                 + "x=\(Int(point.x)) y=\(Int(point.y))")
-            return
+            return false
         }
         let block: BlockState?
         if let rc = runCoordinator {
@@ -492,9 +499,18 @@ final class EditorTextView: UITextView {
             DiagLog.shared.log(.info,
                 "EDIT atom tap veto block=nil"
                 + " hit=\(hitIndex)")
-            return
+            return false
         }
+        // 面板锚认被点面窗帧（滚动后 winMinY 陈
+        // 旧、面板沉键盘区防线）：与斜杠锚同字段
+        // 单源，slashLayer anchored 支消费。
+        let win = convert(hitRect, to: nil)
+        ed.slashAnchorX = win.minX
+        ed.slashAnchorTopY = win.minY
+        ed.slashAnchorBottomY = win.maxY
+        ed.slashAnchorBlockId = block.id
         ed.openAtomEdit(block: block, atom: atom)
+        return true
     }
 
     override func pressesEnded(_ presses: Set<UIPress>,
