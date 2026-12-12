@@ -132,6 +132,8 @@ final class EditorTextView: UITextView {
               off < textStorage.length else {
             return off == 0 ? .forward : .backward
         }
+        guard off < layoutManager.numberOfGlyphs
+        else { return .forward }
         let glyph = layoutManager.glyphIndexForCharacter(
             at: off)
         var range = NSRange()

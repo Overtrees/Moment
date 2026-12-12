@@ -786,6 +786,7 @@ extension AuditMdRunner {
                 + "\(tv.selectionAffinity == .backward ? "b" : "f")"
                 + " marked="
                 + "\(tv.markedTextRange == nil ? 0 : 1)")
+            flush()
         }
         step(0.9) {
             self.ed.wantsInitialFocus = false
