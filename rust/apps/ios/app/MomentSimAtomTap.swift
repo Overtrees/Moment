@@ -49,7 +49,7 @@ extension AuditMdRunner {
                     continue
                 }
                 let recs = (tv.gestureRecognizers ?? [])
-                    .map { String(describing: type(of: $0)) }
+                    .map { String(describing: Swift.type(of: $0)) }
                     .joined(separator: ",")
                 self.log("realtap \(bid) focused="
                     + "\(tv.isFirstResponder ? 1 : 0)"
@@ -84,7 +84,7 @@ extension AuditMdRunner {
                         + "\(self.fmt(win.height))"
                         + " hit="
                         + (hit.map {
-                            String(describing: type(of: $0))
+                            String(describing: Swift.type(of: $0))
                         } ?? "nil"))
                 }
             }
