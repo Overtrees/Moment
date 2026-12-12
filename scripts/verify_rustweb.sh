@@ -2010,11 +2010,12 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
 # editor.css bold 39→42、export.rs 5→8：原子化三期全型面标题/todo/数学粗体三面各 +3（2026-12-12 合流改判）
+# export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 8}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 10}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
