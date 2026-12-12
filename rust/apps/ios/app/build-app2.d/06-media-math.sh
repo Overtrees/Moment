@@ -68,7 +68,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -142,7 +142,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -216,7 +216,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -287,7 +287,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -362,7 +362,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -437,7 +437,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -511,7 +511,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -585,7 +585,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLang.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -661,7 +661,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentGestureHint.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -735,7 +735,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -809,7 +809,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -883,7 +883,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -957,7 +957,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1031,7 +1031,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1105,7 +1105,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1179,7 +1179,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1253,7 +1253,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1327,7 +1327,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMdFace.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1400,7 +1400,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1477,7 +1477,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1552,7 +1552,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1625,7 +1625,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1699,7 +1699,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1773,7 +1773,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1847,7 +1847,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -1921,7 +1921,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
