@@ -111,15 +111,35 @@ for (let i = 1; i <= boots; i++) {
     await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 });
     await page.click('.editor-body [data-bid]');
     await page.keyboard.type('双写观察探针落盘');
+    // 量法竞态修复（2026-12-12）：首个 save_memo Diag
+    // 行是建篇笔（空正文），打字笔排在其后（保险丝 +
+    // C2 队列 + Worker RPC）；以任一 save 行为落定信号
+    // 会在打字笔镜像落盘前导航卸载，SQLite 已落打字
+    // 内容、IDB 镜像被截断，boot2 对账真 drift put=1
+    // （高负载整档确定性红、低负载单跑绿同因；内容
+    // 实证 IDB 空正文 vs SQLite 打字正文）。落定信号
+    // 改锁行为：镜像 memos 店含打字内容（双写两面
+    // 皆落盘）才冷启，断言 settled 态全等不变。
     const d3 = Date.now() + 30000;
     while (Date.now() < d3) {
-      const saved = await page.evaluate(() => {
+      const mirrored = await page.evaluate(async () => {
         try {
-          return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]')
-            .some((l) => l.includes('save_memo ok') || l.includes('save_memo upserted'));
+          const db = await new Promise((resolve) => {
+            const q = indexedDB.open('moment-web');
+            q.onsuccess = () => resolve(q.result);
+            q.onerror = () => resolve(null);
+          });
+          if (!db) return false;
+          const vals = await new Promise((resolve) => {
+            const q = db.transaction('memos', 'readonly').objectStore('memos').getAll();
+            q.onsuccess = () => resolve(q.result);
+            q.onerror = () => resolve([]);
+          });
+          db.close();
+          return vals.some((v) => String(v).includes('双写观察探针落盘'));
         } catch { return false; }
       }).catch(() => false);
-      if (saved) break;
+      if (mirrored) break;
       await sleep(300);
     }
     await page.goto(base, { waitUntil: 'commit', timeout: 120000 });
