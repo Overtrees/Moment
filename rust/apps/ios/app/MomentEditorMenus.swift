@@ -884,15 +884,20 @@ extension EditorView {
                                     editor
                                         .openSlashBrowse()
                                 } label: {
-                                    Image(systemName:
-                                        Icons
-                                        .textformatSize)
-                                        .font(FontFactory
-                                            .font(
-                                                size: f15 * duoChrome.chromeScale,
-                                                weight: .regular))
-                                        .foregroundStyle(
-                                            T.textMain)
+                                    // / 菜单入口字形
+                                    // （斜杠+双块，
+                                    // SlashMenuGlyph
+                                    // 单源；胶囊尺寸/
+                                    // 贴键盘间距不动）。
+                                    SlashMenuGlyph()
+                                        .stroke(
+                                            T.textMain,
+                                            style: StrokeStyle(
+                                                lineWidth: 1.6 * duoChrome.chromeScale,
+                                                lineCap: .round,
+                                                lineJoin: .round))
+                                        .frame(width: 22 * duoChrome.chromeScale,
+                                               height: 22 * duoChrome.chromeScale)
                                         .frame(width: 40 * duoChrome.chromeScale,
                                                height: duoChrome.mdBarCapsuleH)
                                         .glassControl(

@@ -107,6 +107,37 @@ enum Icons {
     static let personCropCircle = "person.crop.circle"
 }
 
+/// 斜杠菜单入口字形（2026-12-12 用户裁定）：
+/// 键盘上方胶囊是 / 菜单另一入口，旧 textformat
+/// .size（Aa 大小）只传字号。字形 = 左斜杠 +
+/// 右三条菜单项横条（长短错落如块菜单行），传
+/// 达「/ 插入块菜单」；描边圆头与 SF 线性图标
+/// 同风格，frame 等比缩放（PermGuideGlyph 同
+/// 规范）。初版斜杠+双块形似百分号，已弃。
+struct SlashMenuGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        // 左斜杠。
+        p.move(to: CGPoint(x: rect.minX + w * 0.30,
+                           y: rect.minY + h * 0.12))
+        p.addLine(to: CGPoint(x: rect.minX + w * 0.08,
+                              y: rect.minY + h * 0.88))
+        // 右菜单项横条三行。
+        for (y, len) in [(0.24, 0.52),
+                         (0.50, 0.40),
+                         (0.76, 0.46)] {
+            p.move(to: CGPoint(
+                x: rect.minX + w * 0.42,
+                y: rect.minY + h * y))
+            p.addLine(to: CGPoint(
+                x: rect.minX + w * (0.42 + len),
+                y: rect.minY + h * y))
+        }
+        return p
+    }
+}
+
 /// 待办几何单点（2026-12-09 双形态同构裁定）：
 /// 种子真型 todo 与 / 插入 MD 任务预览共用同一
 /// 账——行左 leading 8 + 勾选命中槽 44 + 文侧
