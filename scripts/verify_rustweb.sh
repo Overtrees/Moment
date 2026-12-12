@@ -6224,6 +6224,28 @@ print("✓ §103 卡距单源：--card-gap 6px 令牌+.list-group gap 消费+各
 PYEOF103
 [ $? -ne 0 ] && FAIL=1
 
+# --- 106) SW 导航 index 回退入口限定锁（fix_web_live_2red：
+# 导航缓存优先只供 scope 根/index.html，任意路径回 index
+# 吞同源页面致 storage_mode 暂存页失效；非入口只认精确
+# 缓存命中）---
+gate python3 - "$WEB" <<'PYEOF106'
+import re, sys
+from pathlib import Path
+web = Path(sys.argv[1])
+sw = (web / "sw.js").read_text(encoding="utf-8")
+fail = []
+if "const isEntry = url.pathname === scopePath" not in sw:
+    fail.append("sw.js 缺入口判定 isEntry")
+if "req.mode === 'navigate' && isEntry" not in sw:
+    fail.append("导航缓存优先未限定入口")
+if re.search(r"req\.mode === 'navigate'\) \{\s*\n\s*e\.respondWith\(\s*\n\s*caches\.match\(req", sw):
+    fail.append("任意路径导航回 index 旧形态残留")
+if fail:
+    print("§106 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §106 SW 导航入口限定：缓存优先只供入口、任意路径回 index 零残留")
+PYEOF106
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
