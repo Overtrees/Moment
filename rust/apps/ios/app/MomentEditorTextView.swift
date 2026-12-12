@@ -104,7 +104,7 @@ final class EditorTextView: UITextView {
                 offset: caretOff, point: point)
         }
         if isFirstResponder {
-            refreshTypingAfterTap()
+            // bisect refreshTypingAfterTap()
             DiagLog.shared.log(.info,
                 "EDIT gesture=tap verdict=move"
                 + " caret=\(caretOff)"
@@ -114,7 +114,7 @@ final class EditorTextView: UITextView {
             return
         }
         let ok = becomeFirstResponder()
-        if ok { refreshTypingAfterTap() }
+        if ok { // bisect refreshTypingAfterTap() }
         DiagLog.shared.log(.info,
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")
@@ -145,7 +145,7 @@ final class EditorTextView: UITextView {
     /// 点按落点同拍刷 typing（程序化选区不触发
     /// 回调，旧靠原生竞态）：游程面走协调器单
     /// 点，单块面同式派生。
-    private func refreshTypingAfterTap() {
+    private func // bisect refreshTypingAfterTap() {
         if let rc = runCoordinator,
            let hit = rc.runMap.locate(
                selectedRange.location) {
