@@ -14,7 +14,7 @@ extension EditorView {
             let menuBid = editor.cardMenuBlockId ?? ""
             let blk = editor.blocks.first { $0.id == menuBid }
             let top = (blk?.frameMinY ?? 160)
-                + (editor.twoPaneIndependent ? 155 : 0)
+                + (editor.twoPaneIndependent ? duoChrome.editorTopPad : 0)
             let bh = blk?.height ?? 24
             let hasEdit = blk.map {
                 EditorModel.editCardTypes.contains($0.type)
@@ -222,7 +222,7 @@ extension EditorView {
                 // 未回报判据与行宽同点：rowW==0。
                 if b.rowW > 0 { return b.winMinY }
                 return b.frameMinY
-                    + (editor.twoPaneIndependent ? 155 : 0)
+                    + (editor.twoPaneIndependent ? duoChrome.editorTopPad : 0)
             }()
             let bh = blk?.height ?? 24
             let panelW = slashPanelWidth(

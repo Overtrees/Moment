@@ -296,6 +296,7 @@ jobs:
               relaunch "$udid" next-search-kb; shot "$udid" sim-iphone-landscape-search-kb.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-iphone-landscape-search-kb.txt 2>/dev/null || echo "MISSING landscape kb audit"
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
+              relaunch "$udid" editor-mix; shot "$udid" sim-iphone-landscape-editor.png
             elif [ "$label" = "ipad" ]; then
               hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png

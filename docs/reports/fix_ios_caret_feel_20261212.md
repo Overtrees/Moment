@@ -16,3 +16,7 @@
 - `verify_ios_static.sh`：体量锁修正后复跑（见提交账）。
 - 模拟器景 `caret-feel`（严格 27.2，idb HID 真点进中段空段）：点按/组字/落字/回车四态记 caretY/caretH/caretBottom/fragBottom/bottomDelta/aff/marked，判据 bottomDelta≤2、回车顶与首字顶差=0。结果见合流 run 账。
 - 未验：真机终判（光标下沉消失、点按跟随、换行手感）归用户。
+
+## 横屏首行被标题胶囊盖住（追加）
+
+定因：正文顶距写死 155，横屏宽≥700 chromeScale 1.18、页眉坞底约 16+(72+6+66)×1.18≈186，首行钻胶囊下约 31pt。修复：`DuoChrome.editorTopPad = max(155, chromeTopPad+144×chromeScale+8)` 单点，三形态 padding+浮层偏移+followCaret 顶界同消费；竖屏 159（+4）、Duo 折叠同竖屏、展开/横屏约 194。矩阵加横屏 editor-mix 截图量测首行顶距。静态锁 T17-12 改判 editorTopPad。

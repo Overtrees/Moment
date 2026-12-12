@@ -90,7 +90,7 @@ extension EditorView {
             .frame(minHeight: max(0, ui.viewH - 195),
                    alignment: .top)
             .padding(.horizontal, 16)
-            .padding(.top, 155)
+            .padding(.top, duoChrome.editorTopPad)
             .padding(.bottom, 40 + ui.kbPad)
         }
         .coordinateSpace(name: "editorScroll")
@@ -189,7 +189,8 @@ extension EditorView {
         let targetBottom = kbTop
             - (capsuleH + 1 + 8)
         let targetTop = win.minY
-            + (surface.hasPrefix("col") ? 8 : 155 + 8)
+            + (surface.hasPrefix("col")
+               ? 8 : duoChrome.editorTopPad + 8)
         let delta: CGFloat
         if ui.kbVisible, kbTop > 0,
            editor.caretWinBottom > targetBottom {
@@ -652,7 +653,7 @@ extension EditorView {
             }
             .frame(maxHeight: .infinity)
             .padding(.horizontal, 16)
-            .padding(.top, 155)
+            .padding(.top, duoChrome.editorTopPad)
             .padding(.bottom, 8)
             .frame(maxWidth: 1440)
         } else {
@@ -697,7 +698,7 @@ extension EditorView {
                 .frame(minHeight: max(0, ui.viewH - 179),
                        alignment: .top)
                 .padding(.horizontal, 16)
-                .padding(.top, 155)
+                .padding(.top, duoChrome.editorTopPad)
                 .padding(.bottom, 24 + ui.kbPad)
                 .frame(maxWidth: 1440)
             }

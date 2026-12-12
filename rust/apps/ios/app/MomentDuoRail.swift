@@ -122,6 +122,18 @@ final class DuoChrome: ObservableObject {
         return 7
     }
 
+    /// 编辑正文顶距单点（横屏首行被标题胶囊
+    /// 盖住根治）：页眉坞高=顶距+(头像72+距6
+    /// +胶囊66)×chromeScale，横屏宽≥700 档
+    /// 1.18 坞底约185、旧写死155 首行钻胶囊
+    /// 下约30。顶距=max(155, 坞底+8)，竖屏
+    /// 151+8=159→取159 微增4保间距、Duo 折叠
+    /// 同竖屏，展开/横屏随坞高走。
+    var editorTopPad: CGFloat {
+        max(155, chromeTopPad
+            + 144 * chromeScale + 8)
+    }
+
     func update(size: CGSize, insets: EdgeInsets) {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5
