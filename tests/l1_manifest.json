@@ -149,7 +149,8 @@
    "probe_web_seed_studio",
    "probe_mix_matrix",
    "probe_mix_adjacent_extra",
-   "probe_slash_all_extra"
+   "probe_slash_all_extra",
+   "probe_atom_selected"
   ],
   "baseline": [
    "probe_char_md_transitions",

@@ -2009,11 +2009,12 @@ def census(t): return dict(collections.Counter(re.findall(r'font-weight\s*:\s*([
 B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→14：.eb-* 浮点样式删除带走 4 处（2026-12-08）；editor.css 31→32 混合渲染
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
+# editor.css bold 39→42、export.rs 5→8：原子化三期全型面标题/todo/数学粗体三面各 +3（2026-12-12 合流改判）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 39},
+REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 5}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 8}}
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -5164,9 +5165,9 @@ if "_md_edit" in ops:
 if "apply_true_block_form" in ops:
     bad("apply_true_block_form 应随 MD 分流整段退役（ops.rs 零残留）")
 # 选入落焦：两调用方同走挂载武装、源码构造落点变体在位
-if "sync_arm_md_focus_sel(bid, off, md_seed_sel_len(act, &src, off))" not in disp:
+if "sync_arm_md_focus_sel(&target, off, md_seed_sel_len(act, &src, off))" not in disp:
     bad("dispatch slashApply 臂未走 sync_arm_md_focus_sel 落焦")
-if "sync_arm_md_focus_sel(&bid, off, md_seed_sel_len(&act, &src, off))" not in slash:
+if "sync_arm_md_focus_sel(&target, off, md_seed_sel_len(&act, &src, off))" not in slash:
     bad("hooks/slash 面板路未走 sync_arm_md_focus_sel 落焦")
 if "pub(super) fn sync_arm_md_focus_at(" not in render:
     bad("render sync_arm_md_focus_at 未定义/未 pub(super)")
@@ -6130,7 +6131,8 @@ def rd(p): return (root / p).read_text(encoding="utf-8")
 fail = []
 checks = [
     ("rust/apps/web/src/blocks.rs",
-     ("mn-atom mn-atom-code", "mn-atom-inline mn-atom-code",
+     ("mn-atom mn-atom-code", "mn-atom mn-atom-heading",
+      "mn-atom mn-atom-todo", "mn-atom mn-atom-math",
       'match kind.as_str()')),
     ("rust/apps/web/src/editor/ops.rs",
      ('"quote" | "callout" | "codeBlock"',)),
@@ -6152,6 +6154,8 @@ for path, needles in checks:
             fail.append(f"{path} 缺 {n}")
 # 负对照：预览分发不得回退 callout_type 有无猜型
 blocks = rd("rust/apps/web/src/blocks.rs")
+if '"mn-atom-inline' in blocks:
+    fail.append("blocks.rs mn-atom-inline 旧类名分叉未退役（三期单集 mn-atom）")
 if "let cls = match callout_type" in blocks:
     fail.append("blocks.rs 预览仍按 callout_type 猜型（code 误落 quote）")
 if not (root / "tests/probe_inline_code_atom_web.mjs").exists():
