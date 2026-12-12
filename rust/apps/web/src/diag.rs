@@ -688,17 +688,22 @@ fn drain_rescue_log() {
     }
 }
 
-/// 写「应用已活」标记（init 后 2s 的存活闭包调）：写标记
-/// 这一动作本身即存活证明——闭包能被调到，说明 wasm 实
-/// 例活到了这一刻；若此前已 panic=abort，闭包随实例死
-/// 亡、标记停留在上一会话的值，外壳看门狗据此判死。
-fn mark_boot_ok() {
+/// 写启动进度标记（救援层看门狗两段判据，fix_web_e2e_
+/// banner_slash_click）：init 段在 init 收尾即写——wasm
+/// 已实例化、main 已走到 init，是「在推进」的证据，外壳
+/// 据此把判死截止锚到 init 时刻而非页面解析时刻（慢网
+/// wasm 11s 才到、应用健康却被 12s 固定截止误报救援条，
+/// 2026-12-12 生产域端到端实报 + 本地慢启复现）；ready
+/// 段由 init 后 2s 存活闭包写——闭包能被调到说明实例
+/// 活到了这一刻，若此前 panic=abort，标记停在 init 段、
+/// 外壳在 init 后 12s 仍出救援条，真死不被掩盖。
+fn mark_boot_ok(stage: &str) {
     if let Some(storage) = web_sys::window()
         .and_then(|w| w.local_storage().ok())
         .flatten()
     {
         let t = js_sys::Date::now() as i64;
-        let _ = storage.set_item(BOOT_OK_KEY, &format!("{{\"t\":{t}}}"));
+        let _ = storage.set_item(BOOT_OK_KEY, &format!("{{\"t\":{t},\"s\":\"{stage}\"}}"));
     }
 }
 
@@ -760,12 +765,12 @@ pub fn init() {
     drain_splash_events();
     drain_rescue_log();
     drain_panic_log();
-    // boot-ok 存活证明（救援层看门狗）：init 后 2s 写标记
-    // （与节流落盘同款 once 闭包 + set_timeout）。数据加
-    // 载与首帧正常都在此窗口内完成；应用若在此前死掉，
-    // 标记不更新、外壳 12s 后出救援条。
+    // boot 进度标记两段（救援层看门狗）：init 段即时写
+    // （推进证据、截止锚点），ready 段 init 后 2s 存活闭
+    // 包写（与节流落盘同款 once 闭包 + set_timeout）。
+    mark_boot_ok("init");
     if let Some(w) = web_sys::window() {
-        let cb = wasm_bindgen::closure::Closure::once_into_js(mark_boot_ok);
+        let cb = wasm_bindgen::closure::Closure::once_into_js(|| mark_boot_ok("ready"));
         let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
             cb.unchecked_ref(),
             2000,

@@ -366,14 +366,51 @@
   // pointerdown preventDefault 压掉焦点转移，套用全程
   // 焦点留在原编辑块（mdsrc）、iOS 键盘不收——旧口径
   // 点选先 blur、套用后异步 __mnFocus 不在手势链内，
-  // iOS 不拉键盘且组字标志卡死。click 照常派发（套用
-  // 入口不变）；同拍强制复位组字标志。链接表单 input
-  // 不在 .slash-row 内、不受影响。
+  // iOS 不拉键盘且组字标志卡死。同拍强制复位组字标志。
+  // 链接表单 input 不在 .slash-row 内、不受影响。
+  // 激活单点在 pointerup（fix_web_e2e_banner_slash_
+  // click）：pointerdown 已 preventDefault，兼容 click
+  // 是否派发随引擎而异（生产域端到端实报点「待办」只
+  // 高亮不插入、回车才插入；本地 Chromium/WebKit 合成
+  // 点按 click 均到达未复现）——菜单激活不押在 click
+  // 上：同行按下抬起、位移 ≤10px、时长 ≤600ms 即在
+  // pointerup 合成 click 套用（Dioxus onclick 入口不
+  // 变），紧随的原生 click 同行同窗去重防二次套用；
+  // 面板内拖滚（位移超限/pointercancel）不激活，键盘
+  // Enter 路不变，程序化 click（探针）直达不变。
+  let slashPress = null;
+  let slashApplied = null;
   root.addEventListener('pointerdown', (e) => {
     const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
-    if (!row || !document.getElementById('slash-panel')) return;
+    if (!row || !document.getElementById('slash-panel')) { slashPress = null; return; }
     e.preventDefault();
     resetComposing('slash-row-pointerdown', slashFollowBid);
+    slashPress = { row, x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+  }, true);
+  root.addEventListener('pointerup', (e) => {
+    const p = slashPress;
+    slashPress = null;
+    if (!p || e.pointerId !== p.id) return;
+    const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
+    if (row !== p.row || !document.getElementById('slash-panel')) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dx * dx + dy * dy > 100 || Date.now() - p.t > 600) return;
+    slashApplied = { row, t: Date.now() };
+    mnNote('slash row pointerup apply act=' + (row.dataset.act || ''));
+    row.click();
+  }, true);
+  root.addEventListener('pointercancel', () => { slashPress = null; }, true);
+  root.addEventListener('click', (e) => {
+    // pointerup 已套用的同行原生 click 去重：合成 click
+    // （isTrusted=false）放行、原生 click（isTrusted）在
+    // 套用后 500ms 内同行到达即吞，防二次套用。
+    if (!e.isTrusted || !slashApplied) return;
+    const row = e.target && e.target.closest ? e.target.closest('.slash-row') : null;
+    if (row === slashApplied.row && Date.now() - slashApplied.t <= 500) {
+      slashApplied = null;
+      e.stopPropagation();
+      e.preventDefault();
+    }
   }, true);
 
   // 斜杠行悬停同步选中（D-7，原版 onPointerEnter/onMouseEnter
