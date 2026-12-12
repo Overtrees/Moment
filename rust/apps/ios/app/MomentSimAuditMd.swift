@@ -793,10 +793,13 @@ final class AuditMdRunner {
         for marked in [false, true] {
             let tag = marked ? "marked" : "plain"
             step(0.9) { self.reset() }
-            step(0.9) {
+            step(1.5) {
                 let b = self.target()
                 _ = self.ed.tvForBlock(b.id)?
                     .becomeFirstResponder()
+            }
+            step(0.9) {
+                let b = self.target()
                 self.type("测试文本", into: b)
                 self.slashSeqLog("\(tag) seed-text")
             }
