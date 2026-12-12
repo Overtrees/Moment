@@ -151,7 +151,8 @@
    "probe_mix_adjacent_extra",
    "probe_slash_all_extra",
    "probe_atom_selected",
-   "probe_slash_atom_ime"
+   "probe_slash_atom_ime",
+   "probe_seed_atom_tap"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1796,6 +1797,16 @@
   {
    "name": "probe_slash_atom_ime",
    "file": "tests/probe_slash_atom_ime.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_seed_atom_tap",
+   "file": "tests/probe_seed_atom_tap.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,

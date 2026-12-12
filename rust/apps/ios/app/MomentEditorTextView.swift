@@ -394,6 +394,22 @@ final class EditorTextView: UITextView {
               ed.atomEdit == nil else { return }
         let point = g.location(in: self)
         var hit: (Int, [String: Any])? = nil
+        // 字符索引命中为主（fix/slash-insert-atom-
+        // mix 种子同行块点不进）：面帧 boundingRect
+        // 在 TK2/附件格上可陈旧或只及行高，真机点
+        // 面中心仍 miss；点位落哪一格由 layout 单
+        // 点裁决，落原子格即命中，面帧 contains 作
+        // 辅（面上下内距区字符索引落邻格时兜底）。
+        let containerPoint = CGPoint(
+            x: point.x - textContainerInset.left,
+            y: point.y - textContainerInset.top)
+        var frac: CGFloat = 0
+        let charIndex = layoutManager
+            .characterIndex(
+                for: containerPoint,
+                in: textContainer,
+                fractionOfDistanceBetweenInsertionPoints:
+                    &frac)
         let full = NSRange(
             location: 0, length: textStorage.length)
         textStorage.enumerateAttribute(
@@ -428,13 +444,13 @@ final class EditorTextView: UITextView {
                 forGlyphRange: glyphs,
                 in: textContainer)
             rect.origin.x += textContainerInset.left
-                - textContainer.lineFragmentPadding
             rect.origin.y += textContainerInset.top
             // 热区随面收敛（2026-12-12 裁定）：
             // 命中只认面实际帧、不扩边——面外空
             // 白点按恒落文本/空行，不进原子编辑
             // （旧 -2/-4 扩边吞邻字落点，退役）。
-            if rect.contains(point) {
+            if NSLocationInRange(charIndex, range)
+                || rect.contains(point) {
                 hit = (range.location, atom)
                 stop.pointee = true
             }

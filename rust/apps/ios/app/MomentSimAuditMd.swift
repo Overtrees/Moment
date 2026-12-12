@@ -860,6 +860,81 @@ final class AuditMdRunner {
             self.measure("capsule reedit", b)
             self.snap("capsule", "reedit")
         }
+        // 种子同行原子逐型点按进子编辑（demo_
+        // studio st3/st4 同形载入节点）：面中心
+        // 合成点按 handleAtomTap，逐原子断言
+        // atomEdit 开启型别（真触摸归真机）。
+        step(0.9) {
+            self.ed.blocks = [
+                BlockState(node: [
+                    "id": "st3", "type": "paragraph",
+                    "children": [
+                        ["text": "早上先摸土，记住 "],
+                        ["id": "st3q", "type": "quote",
+                         "children": [["text": "见干见湿"]]],
+                        ["text": "，别浇透。"],
+                    ]]),
+                BlockState(node: [
+                    "id": "st4", "type": "paragraph",
+                    "children": [
+                        ["id": "st4c", "type": "callout",
+                         "calloutType": "tip",
+                         "children": [["text": "新芽怕晒"]]],
+                        ["text": "，"],
+                        ["id": "st4k", "type": "codeBlock",
+                         "children": [["text": "dry?water:wait"]]],
+                        ["text": "贴盆边"],
+                    ]]),
+                self.para("am-below", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = "st3"
+        }
+        step(1.2) {
+            for bid in ["st3", "st4"] {
+                guard let tv = self.ed.tvForBlock(bid)
+                else {
+                    self.log("seedtap \(bid) tv=nil")
+                    continue
+                }
+                var rects: [CGRect] = []
+                let full = NSRange(
+                    location: 0,
+                    length: tv.textStorage.length)
+                tv.textStorage.enumerateAttribute(
+                    Marks.atomKey, in: full
+                ) { value, range, _ in
+                    guard value != nil else { return }
+                    let glyphs = tv.layoutManager
+                        .glyphRange(
+                            forCharacterRange: range,
+                            actualCharacterRange: nil)
+                    var r = tv.layoutManager
+                        .boundingRect(
+                            forGlyphRange: glyphs,
+                            in: tv.textContainer)
+                    r.origin.x += tv.textContainerInset.left
+                    r.origin.y += tv.textContainerInset.top
+                    rects.append(r)
+                }
+                for r in rects {
+                    let g = SimTapGesture()
+                    g.pt = CGPoint(x: r.midX, y: r.midY)
+                    tv.perform(
+                        Selector(("handleAtomTap:")),
+                        with: g)
+                    self.log("seedtap \(bid)"
+                        + " face=\(self.fmt(r.minX)),"
+                        + "\(self.fmt(r.minY)),"
+                        + "\(self.fmt(r.width))x"
+                        + "\(self.fmt(r.height))"
+                        + " edit="
+                        + (self.ed.atomEdit?.type ?? "nil"))
+                    self.ed.atomEdit = nil
+                }
+            }
+            self.snap("seedtap", "final")
+        }
     }
 }
 #endif
