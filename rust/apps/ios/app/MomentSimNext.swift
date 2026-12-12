@@ -743,5 +743,120 @@ extension AuditMdRunner {
             self.snap("realtap", "after")
         }
     }
+    /// 光标手感四态量测（fix/ios-caret-feel）：
+    /// idb HID 真点进中段空段（点按态）→组字
+    /// marked→落字→回车新空段，逐态记 caret
+    /// 顶/底与所在行片段底差（底−片段底≤2、
+    /// 顶差对首字=0）。
+    func planCaretFeel() {
+        func caretLog(_ tag: String) {
+            let fid = ed.focusBlockId
+                ?? ed.editingBlockId ?? "nil"
+            guard let tv = ed.tvForBlock(fid),
+                  let pos = tv.selectedTextRange?.start
+            else {
+                log("caretfeel \(tag) tv=nil focus=\(fid)")
+                return
+            }
+            let r = tv.caretRect(for: pos)
+            let off = tv.offset(
+                from: tv.beginningOfDocument, to: pos)
+            var fragBottom: CGFloat = -1
+            if tv.textStorage.length > 0 {
+                let g = tv.layoutManager
+                    .glyphIndexForCharacter(
+                        at: min(off,
+                                tv.textStorage.length - 1))
+                var er = NSRange()
+                let fr = tv.layoutManager
+                    .lineFragmentRect(
+                        forGlyphAt: g,
+                        effectiveRange: &er)
+                fragBottom = fr.maxY
+                    + tv.textContainerInset.top
+            }
+            log("caretfeel \(tag) focus=\(fid)"
+                + " caretY=\(fmt(r.minY))"
+                + " caretH=\(fmt(r.height))"
+                + " caretBottom=\(fmt(r.maxY))"
+                + " fragBottom=\(fmt(fragBottom))"
+                + " bottomDelta="
+                + "\(fmt(r.maxY - fragBottom))"
+                + " aff="
+                + "\(tv.selectionAffinity == .backward ? "b" : "f")"
+                + " marked="
+                + "\(tv.markedTextRange == nil ? 0 : 1)")
+        }
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                self.para("cf-a", "第一行文本"),
+                self.para("cf-empty", ""),
+                self.para("cf-b", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        step(1.5) {
+            guard let tv = self.ed.tvForBlock("cf-empty")
+            else {
+                self.log("caretfeel target tv=nil")
+                return
+            }
+            // 空段行片段窗位：段帧中心真点。
+            let rc = tv.delegate as? RunCoordinator
+            let f = rc?.segmentFrames["cf-empty"]
+                ?? CGRect(x: 20, y: 40, width: 60,
+                          height: 20)
+            let win = tv.convert(f, to: nil)
+            self.log("caretfeel target"
+                + " x=\(Int(win.minX + 30))"
+                + " y=\(Int(win.midY))"
+                + " seg=\(self.fmt(win.minX)),"
+                + "\(self.fmt(win.minY)),"
+                + "\(self.fmt(win.width))x"
+                + "\(self.fmt(win.height))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        // workflow idb 真点窗口后量点按态。
+        step(45) { caretLog("tap") }
+        step(0.9) {
+            if let tv = self.ed.tvForBlock(
+                self.ed.focusBlockId ?? "cf-empty") {
+                tv.setMarkedText(
+                    "ming",
+                    selectedRange: NSRange(
+                        location: 4, length: 0))
+            }
+        }
+        step(0.9) { caretLog("composing") }
+        step(0.9) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "cf-empty" }) {
+                self.type("明", into: b)
+            }
+        }
+        step(0.9) { caretLog("typed") }
+        step(0.9) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "cf-empty" }) {
+                self.type("\n", into: b)
+            }
+        }
+        step(0.9) {
+            caretLog("enter")
+            self.snap("caretfeel", "final")
+        }
+    }
+
 }
 #endif

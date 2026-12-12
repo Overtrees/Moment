@@ -160,44 +160,57 @@ extension EditorView {
     func followCaret(_ proxy: ScrollViewProxy,
                      surface: String,
                      scope: Range<Int>?) {
-        guard ui.kbVisible,
-              let key = caretRowKey,
+        // 双向跟随（光标手感线）：旧只判行底越
+        // 胶囊线向下滚，光标上移出顶/钻页眉下
+        // 永不跟随。有符号 delta：底越线正滚、
+        // 顶越顶界负滚，顶界=滚动框顶+页眉占
+        // 位 155（单列/flow 内容上 padding 同
+        // 值；双栏框已在页眉下、win.minY 更低
+        // 时取框顶+8 由 max 收口近似）。
+        guard let key = caretRowKey,
               let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
-                where: { $0.id == bid })
+                where: { $0.id == bid }),
+              editor.caretWinBottom
+                > editor.caretWinTop
         else { return }
         if let scope, !scope.contains(idx) {
             return
         }
-        let kbTop = ui.kbTopWinY
-        let capsuleH = duoChrome.mdBarCapsuleH
-        let targetBottom = kbTop
-            - (capsuleH + 1 + 8)
-        guard kbTop > 0,
-              editor.caretWinBottom > targetBottom,
-              let win = ui.scrollWinByKey[surface],
+        guard let win = ui.scrollWinByKey[surface],
               win.height > 0,
               let markerY =
                 ui.caretMarkerWinYByKey[surface],
               markerY > 0
         else { return }
-        let delta = editor.caretWinBottom
-            - targetBottom
+        let kbTop = ui.kbTopWinY
+        let capsuleH = duoChrome.mdBarCapsuleH
+        let targetBottom = kbTop
+            - (capsuleH + 1 + 8)
+        let targetTop = win.minY
+            + (surface.hasPrefix("col") ? 8 : 155 + 8)
+        let delta: CGFloat
+        if ui.kbVisible, kbTop > 0,
+           editor.caretWinBottom > targetBottom {
+            delta = editor.caretWinBottom
+                - targetBottom
+        } else if editor.caretWinTop < targetTop {
+            delta = editor.caretWinTop - targetTop
+        } else { return }
         let anchorY = min(0.95, max(0.05,
             (markerY - delta - win.minY)
                 / win.height))
         DiagLog.shared.log(.trace,
             "EDIT caret scroll key=\(key) "
             + "surface=\(surface) "
+            + "dir=\(delta > 0 ? "down" : "up") "
+            + "rowTop=\(Int(editor.caretWinTop)) "
             + "rowBottom=\(Int(editor.caretWinBottom)) "
-            + "kbTop=\(Int(kbTop)) "
-            + "capsuleH=\(Int(capsuleH)) "
+            + "targetTop=\(Int(targetTop)) "
             + "target=\(Int(targetBottom)) "
             + "delta=\(Int(delta)) "
-            + "markerY=\(Int(markerY)) "
-            + "viewH=\(Int(ui.viewH)) "
-            + "scrollH=\(Int(win.height))")
+            + "markerY=\(Int(markerY))")
         withAnimation(.easeOut(duration: 0.2)) {
             proxy.scrollTo(
                 "caret-scroll-bottom-\(surface)",
@@ -226,6 +239,7 @@ extension EditorView {
         return "\(editor.focusBlockId ?? "")|"
             + "\(editor.editingBlockId ?? "")|"
             + "\(editor.blocks.count)|\(chars)|"
+            + "\(Int(editor.caretWinTop))|"
             + "\(Int(editor.caretWinBottom))"
     }
 

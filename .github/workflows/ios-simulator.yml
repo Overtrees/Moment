@@ -199,7 +199,7 @@ jobs:
             xcrun simctl spawn "$UDID" defaults write "$dom" AutomaticMinimizationEnabled -bool false || true
             echo "defaults $dom ContinuousPath=$(xcrun simctl spawn "$UDID" defaults read "$dom" KeyboardContinuousPathEnabled 2>/dev/null || echo '?')"
           done
-          case "$AUDIT" in *atom-tap-real*)
+          case "$AUDIT" in *atom-tap-real*|*caret-feel*)
             brew install facebook/fb/idb-companion 2>&1 | tail -1
             python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1
             export PATH=/tmp/idbvenv/bin:$PATH
@@ -213,13 +213,13 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             bounded 30 xcrun simctl launch "$UDID" com.canopies.moment -momentScene "$scene"
             case "$scene" in
-              atom-tap-real)
+              atom-tap-real|caret-feel)
                 # 真触摸驱动（idb HID tap）：等面中心坐标落盘后真 tap，
                 # 合成 handleAtomTap 直调绕仲裁不作证据。
-                for i in $(seq 1 60); do grep -q "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 60); do grep -qE "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                TX=$(grep -m1 "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -m1 "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                TX=$(grep -m1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -m1E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"

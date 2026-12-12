@@ -695,7 +695,10 @@ enum Marks {
         dark: Bool,
         paragraphStyle: NSParagraphStyle? = nil
     ) -> [NSAttributedString.Key: Any] {
-        let base = baseFont(for: block)
+        // typing 字体单源（光标手感线）：继承版
+        // 与基准版同认 editFont，MD 围栏 13 等宽
+        // 不再误判 code 标记出 14.08+底色。
+        let base = RunStyle.editFont(block)
         let ps = paragraphStyle
             ?? rhythmStyle(for: block)
         let plain = doneOverlay([

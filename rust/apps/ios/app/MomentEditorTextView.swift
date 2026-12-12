@@ -97,21 +97,81 @@ final class EditorTextView: UITextView {
                 from: pos, to: pos)
             caretOff = offset(
                 from: beginningOfDocument, to: pos)
+            // 行末 affinity（光标手感线）：软折行
+            // 边界同 offset 两义，触点所在视觉行
+            // 定 backward/forward，防光标画到邻行。
+            selectionAffinity = tapAffinity(
+                offset: caretOff, point: point)
         }
         if isFirstResponder {
+            refreshTypingAfterTap()
             DiagLog.shared.log(.info,
                 "EDIT gesture=tap verdict=move"
                 + " caret=\(caretOff)"
+                + " aff=\(selectionAffinity == .backward ? "b" : "f")"
                 + " x=\(Int(point.x))"
                 + " y=\(Int(point.y))")
             return
         }
         let ok = becomeFirstResponder()
+        if ok { refreshTypingAfterTap() }
         DiagLog.shared.log(.info,
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")
             + " caret=\(caretOff)"
             + " x=\(Int(point.x)) y=\(Int(point.y))")
+    }
+
+    /// 触点视觉行 affinity：offset 落行片段首
+    /// 且触点在上一片段内=backward（上行末），
+    /// 余 forward。行片段认 layoutManager 几何。
+    private func tapAffinity(
+        offset off: Int, point: CGPoint
+    ) -> UITextStorageDirection {
+        guard off > 0,
+              off < textStorage.length else {
+            return off == 0 ? .forward : .backward
+        }
+        let glyph = layoutManager.glyphIndexForCharacter(
+            at: off)
+        var range = NSRange()
+        let frag = layoutManager.lineFragmentRect(
+            forGlyphAt: glyph, effectiveRange: &range)
+        let y = point.y - textContainerInset.top
+        // 本片段首字形且触点在片段顶之上：上行末。
+        if range.location == glyph, y < frag.minY {
+            return .backward
+        }
+        return .forward
+    }
+
+    /// 点按落点同拍刷 typing（程序化选区不触发
+    /// 回调，旧靠原生竞态）：游程面走协调器单
+    /// 点，单块面同式派生。
+    private func refreshTypingAfterTap() {
+        if let rc = runCoordinator,
+           let hit = rc.runMap.locate(
+               selectedRange.location) {
+            rc.refreshTypingAttributes(
+                self, for: hit.block, reason: "tap")
+            return
+        }
+        guard let ed = navEditor,
+              let bid = navBlockId,
+              let block = ed.blocks.first(
+                  where: { $0.id == bid })
+        else { return }
+        typingAttributes = Marks.typingAttributes(
+            in: textStorage, selection: selectedRange,
+            segment: NSRange(location: 0,
+                             length: textStorage.length),
+            block: block,
+            baseColor: BlockTextView.baseColorUI(
+                for: block),
+            dark: traitCollection.userInterfaceStyle
+                == .dark,
+            paragraphStyle: Marks.rhythmStyle(
+                for: block))
     }
 
     override func layoutSubviews() {
@@ -146,9 +206,17 @@ final class EditorTextView: UITextView {
         }
         let offset = self.offset(
             from: beginningOfDocument, to: position)
-        guard let hit = rc.runMap.locate(offset),
+        // 判据认存储真值（光标手感线）：组字期
+        // 模型文本冻结为空、段长已被 shift 涨过，
+        // 只认 block.text 致组字全程展开底探约
+        // 9.6pt 入下行。marked/段长非零恒原生。
+        guard markedTextRange == nil,
+              let hit = rc.runMap.locate(offset),
               hit.block.type == "paragraph",
-              hit.block.text.isEmpty else {
+              hit.block.text.isEmpty,
+              rc.runMap.segment(
+                  forBlockId: hit.block.id)?
+                  .range.length == 0 else {
             return r
         }
         let h = ceil(Marks.baseFont(for: hit.block)
