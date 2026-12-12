@@ -1763,7 +1763,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 // callout_type=None，旧口径会误落 quote 面。
                 // 类名与 HTML 导出保真面同源（mn-atom-
                 // inline…）；未知 kind 恒基面不隐字。
-                InlineSeg::Atom { kind, callout_type, children } => {
+                InlineSeg::Atom { kind, callout_type, children, .. } => {
                     let cls = match kind.as_str() {
                         "callout" => {
                             let v = match callout_type.as_deref() {

@@ -518,30 +518,86 @@ fn block_inline_md(node: &Value) -> String {
     out
 }
 
+/// 原子头 JSON：节点字段面（剥 type/id/children/
+/// text），键序由 serde_json Map 字典序定值、导出
+/// 幂等。非对象节点回 `{}`。
+fn atom_header_json(node: &Value) -> String {
+    let mut obj = node.as_object().cloned().unwrap_or_default();
+    for k in ["type", "id", "children", "text"] {
+        obj.remove(k);
+    }
+    Value::Object(obj).to_string()
+}
+
+/// 列表原子内文：逐项 `[[moment-list-item:…]]` 拼
+/// 接。项内文按 children 序折回——行内节点走
+/// inline_node_md、子列表走原子臂递归（序守恒，
+/// 不似块级 list_md 子列表另行）；项自身 text 在首。
+fn list_atom_inner_md(node: &Value) -> String {
+    let mut out = String::new();
+    if let Some(items) = node.get("children").and_then(Value::as_array) {
+        for item in items {
+            let mut inner = String::new();
+            if item.get("text").is_some() {
+                inline_node_md(item, false, &mut inner);
+            }
+            if let Some(kids) =
+                item.get("children").and_then(Value::as_array)
+            {
+                for k in kids {
+                    inline_node_md(k, false, &mut inner);
+                }
+            }
+            out.push_str(&crate::inline_atom::atom_to_md(
+                "list-item",
+                Some(&atom_header_json(item)),
+                &inner,
+            ));
+        }
+    }
+    out
+}
+
 /// 行内节点 → MD 源形（`in_link` 时文本按链接
 /// 文字口径转义）。链接节点三面 URL 来源全认；
 /// 文本段带 `_link` 私有键（iOS runs 形）同按
 /// 链接包裹。
 fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
-    // 行内原子（quote/callout/codeBlock 嵌段落
-    // children）：出 MD 扩展语法保真（core::inline_atom
-    // 单源），不再压平为纯文本。块级 quote/callout/
-    // codeBlock 不经此臂（block_md 分发在先，代码仍
-    // 围栏）；heading/todo/列表项内原子同此形。代码
-    // 内文是字面量，取纯文本不折标记（** 逐字保真）。
+    // 行内原子（白名单全型嵌段落 children）：出 MD
+    // 扩展语法保真（core::inline_atom 单源），不再压
+    // 平为纯文本。块级同型不经此臂（block_md 分发在
+    // 先，代码仍围栏、列表仍逐行、媒体仍文件表臂）；
+    // heading/todo/列表项内原子同此形。字面型内文取
+    // 纯文本不折标记（**/tex 逐字保真）；列表型内文
+    // 逐项 list-item 子语法（子列表递归同形、项序与
+    // 项内序守恒）；三期型头 JSON 为节点字段面（剥
+    // type/id/children/text，attrs 与顶层键全保，附件
+    // fileId/items 引用随头往返不丢）。
     if node.get("type").is_some()
         && crate::inline_atom::is_inline_atom_type(block_type(node))
     {
-        let inner = if block_type(node) == "codeBlock" {
+        let ty = block_type(node);
+        let inner = if crate::inline_atom::is_literal_atom_type(ty) {
             plain_text(node)
+        } else if matches!(ty, "bulleted-list" | "numbered-list") {
+            list_atom_inner_md(node)
         } else {
+            // 文本型与无内文型（divider/image/gallery
+            // 规范形内文恒空、存量带 children 折回保字）。
             block_inline_md(node)
         };
-        let variant = top_str(node, "calloutType")
-            .or_else(|| attr_str(node, "calloutType"));
+        let header = if ty == "callout" {
+            top_str(node, "calloutType")
+                .or_else(|| attr_str(node, "calloutType"))
+                .map(str::to_string)
+        } else if crate::inline_atom::atom_md_has_header(ty) {
+            Some(atom_header_json(node))
+        } else {
+            None
+        };
         out.push_str(&crate::inline_atom::atom_to_md(
-            block_type(node),
-            variant,
+            ty,
+            header.as_deref(),
             &inner,
         ));
         return;

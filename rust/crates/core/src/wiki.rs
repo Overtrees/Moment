@@ -28,8 +28,11 @@
 //!   同名篇口径一致）。反链键仍剥 `#`（标题 `A#B` 的
 //!   反链键为 `a`）——两键分工为存量 Web 定义单源化，
 //!   非新分叉。
-//! - 源文本收集只走 `children` + `text` 叶、code 系子
-//!   树整棵跳过（Web typed 口径）；iOS 旧另递归
+//! - 源文本收集只走 `children` + `text` 叶、字面型
+//!   （code 系 + mathBlock/formula 原子，tex 内
+//!   `[[…]]` 非链接）子树整棵跳过（Web typed 口
+//!   径）；文本型原子（heading/todo/列表等）下钻收
+//!   集。iOS 旧另递归
 //!   `attrs.items`，其条目 text/children 曾计入源文本，
 //!   新判不计（typed `GalleryEntry` 无 text 面）。
 //! - 候选集口径（2026-12-08 收敛）：导航与反链候选
@@ -73,7 +76,8 @@ pub(crate) fn wiki_nav_title_key(title: &str) -> String {
     title.trim().to_lowercase()
 }
 
-/// code 类节点判定（收集与指纹走查共用同一口径，两处
+/// 字面类节点判定（code 系 + 公式原子；收集与指纹
+/// 走查共用同一口径，两处
 /// 跳过的子树集合必须逐字一致，指纹才与源文本同义）。
 /// PERF：ASCII 类型走 eq_ignore_ascii_case 免分配（与
 /// to_lowercase 对 ASCII 输入结果 identical），非
@@ -82,18 +86,30 @@ pub(crate) fn wiki_nav_title_key(title: &str) -> String {
 /// 每次渲染）。
 pub(crate) fn is_code_node_type(t: &str) -> bool {
     if t.is_ascii() {
-        ["code", "codeblock", "fencedcode", "inlinecode"]
+        [
+            "code",
+            "codeblock",
+            "fencedcode",
+            "inlinecode",
+            "mathblock",
+            "formula",
+        ]
             .iter()
             .any(|k| t.eq_ignore_ascii_case(k))
     } else {
         matches!(
             t.to_lowercase().as_str(),
-            "code" | "codeblock" | "fencedcode" | "inlinecode"
+            "code"
+                | "codeblock"
+                | "fencedcode"
+                | "inlinecode"
+                | "mathblock"
+                | "formula"
         )
     }
 }
 
-/// wiki 源文本走查单点：递归收 text 叶，code 系子树整
+/// wiki 源文本走查单点：递归收 text 叶，字面型子树整
 /// 棵跳过。收集（拼源）与指纹（流式哈希）共用本走
 /// 查，跳过集合恒同口径。
 fn walk_wiki_text_leaves(node: &Node, visit: &mut impl FnMut(&str)) {
@@ -112,7 +128,7 @@ fn walk_wiki_text_leaves(node: &Node, visit: &mut impl FnMut(&str)) {
     }
 }
 
-/// doc → wiki 源文本：全部 text 叶（code 子树跳过）以
+/// doc → wiki 源文本：全部 text 叶（字面型子树跳过）以
 /// '\n' 拼接。PERF：直接拼进单个 String（与先收集
 /// Vec<String> 再 join("\n") 逐字等价），省去逐叶克隆
 /// 与 join 的二次拷贝。
