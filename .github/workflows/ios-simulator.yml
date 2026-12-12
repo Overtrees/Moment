@@ -216,7 +216,7 @@ jobs:
                 TY=$(grep -m1 "realtap st3 target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 brew install facebook/fb/idb-companion 2>&1 | tail -2
-                pip3 install --quiet fb-idb 2>&1 | tail -2
+                python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -2 && export PATH=/tmp/idbvenv/bin:$PATH
                 idb connect "$UDID" || true
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
