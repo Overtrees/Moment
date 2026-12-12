@@ -98,8 +98,8 @@ extension ListView {
                     openNextPickerScene()
                 case "next-caret":
                     openNextCaretScene()
-                case "next-search-kb":
-                    openNextSearchKbScene()
+                case "next-search-kb": openNextSearchKbScene()
+                case "atom-all": openAtomAllScene()
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)

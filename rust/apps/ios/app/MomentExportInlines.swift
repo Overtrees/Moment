@@ -176,12 +176,62 @@ enum ExportInlines {
                     + escapeText(text: title)
                     + "</span> " + inner + "</span>"
             }
+            if n["type"] as? String == "quote" {
+                return "<span class=\"mn-atom "
+                    + "mn-atom-inline mn-atom-quote\" "
+                    + "data-moment-atom=\"quote\">"
+                    + "<span class=\"mn-atom-mark\">"
+                    + "\u{201C}</span>" + inner
+                    + "</span>"
+            }
+            // 全型原子导出（除表格外）：逐型
+            // mn-atom-<型> span + 标记前缀（H 级/
+            // 勾选框/•/N./∑/ƒx/媒体型名），正文
+            // 走 atomBodyText 转义（tex/说明字面
+            // 量不递归标记），CSS 单点同族。
+            let ty = BlockKind.canonicalAtomType(n)
+                ?? "quote"
+            let body = escapeText(
+                text: BlockState.atomBodyText(n))
+            let mark: String
+            switch ty {
+            case "heading":
+                mark = "H\(BlockState.atomLevel(n)) "
+            case "todo":
+                mark = BlockState.atomChecked(n)
+                    ? "\u{2611} " : "\u{2610} "
+            case "bulleted-list": mark = "\u{2022} "
+            case "numbered-list":
+                mark = "\(BlockState.atomStart(n)). "
+            case "mathBlock": mark = "\u{2211} "
+            case "formula": mark = "\u{0192}x "
+            case "divider":
+                mark = body.isEmpty
+                    ? "\u{2014}\u{2014}\u{2014}"
+                    : "\u{2014} "
+                return "<span class=\"mn-atom "
+                    + "mn-atom-inline mn-atom-divider\" "
+                    + "data-moment-atom=\"divider\">"
+                    + mark
+                    + (body.isEmpty ? ""
+                       : body + " \u{2014}")
+                    + "</span>"
+            case "image", "gallery", "imageTextRow":
+                var label = Lang.t(
+                    BlockState.atomTitleKey(n))
+                let count = BlockState
+                    .atomMediaCount(n)
+                if ty == "gallery", count > 0 {
+                    label += " \u{00B7} \(count)"
+                }
+                mark = escapeText(text: label)
+                    + (body.isEmpty ? "" : " ")
+            default: mark = ""
+            }
             return "<span class=\"mn-atom "
-                + "mn-atom-inline mn-atom-quote\" "
-                + "data-moment-atom=\"quote\">"
-                + "<span class=\"mn-atom-mark\">"
-                + "\u{201C}</span>" + inner
-                + "</span>"
+                + "mn-atom-inline mn-atom-\(ty)\" "
+                + "data-moment-atom=\"\(ty)\">"
+                + mark + body + "</span>"
         }
         if BlockState.isOpaqueAtom(n) {
             // 未知原子压平：自身 text（若有）+

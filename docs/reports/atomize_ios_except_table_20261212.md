@@ -1,0 +1,74 @@
+# 原子化混排 iOS 面（除表格外全型，2026-12-12）
+
+基线 main `716aadb2`，分支 `feat/atomize-ios-except-table`，
+不合 main。卡块冻结未动，table 恒块级。core 白名单
+并行扩集未合入：本线不改 core 文件，iOS 型集先行，
+合流以 core 定形对账（依赖红项见末节）。
+
+## 逐型清单
+
+型集单源 `BlockKind.inlineAtomTypes`（规范型 =
+块级既有节点形）+ 别名读面（heading1/bulletList/
+math_block 等兼容 core 可能 act 形，写面恒规范型）：
+
+| 型 | 节点形 | 面 | 子编辑 |
+|---|---|---|---|
+| quote/callout/codeBlock | 既有 | 既有面不变 | 变体 chip（callout） |
+| heading | attrs.level 1-3 | H 级标 + 级别字阶 26/21/18 | 级别 chip |
+| todo | attrs.checked | 勾选框，勾选灰+删除线 | 勾选 chip |
+| bulleted-list | list-item 子 | • 标记 | 正文 |
+| numbered-list | attrs.start + list-item | N. 标记 | 起始号步进 |
+| mathBlock | children tex | ∑ + tex 等宽 + 公式面底 | tex 等宽（允多行） |
+| formula | children tex | ƒx + tex 等宽 | tex 等宽单行门 |
+| divider | attrs.text 装饰 | 线—装饰—线，宽随装饰 | 装饰字（空=去装饰保留） |
+| image | attrs fileId/url/caption | 图标 chip 型名+说明 | 说明（空保留） |
+| gallery | attrs.items/caption | chip 型名·件数+说明 | 说明（空保留） |
+| imageTextRow | text + attrs | chip 型名+说明 | 说明（空保留） |
+
+负对照：table/imgTextCard/musicCard/link-card/
+attachment/video/embedCard 不入集（块级/冻结/
+不透明保真）；多行 codeBlock 不升格（内容门）。
+
+## 机制
+
+- 面随文宽：`InlineAtomFace` 逐型测量、封顶 320
+  面内折行；缓存键含级别/勾选/起始号/件数。
+- 热区随面收敛：点按矩形认附件实际帧、去 -2/-4
+  扩边，面外空白落文本/空行不进子编辑。
+- forge 分流（`atomSlashActs` 单源）：段内有他文/
+  部分选区走原子，空段/整段选区回块级本体
+  （forge/媒体块/formula 字面包裹）；列表项内
+  bullet/number 整表换型优先。
+- table 段中拆段保文本：前后段 runs 逐字保（原子
+  身份随段）、中间插表格骨架段、选区文入表头。
+- mdKind 含原子恒 none 门经 isInlineAtom 自动覆
+  盖新集（逐型场景账）。
+- 写回单点 `atomWithBody`：子编辑提交与占位合并
+  回收共用，身份/媒体 items 等未编辑字段全保。
+- 导出 HTML 逐型 `mn-atom-<型>` + CSS 同族；
+  PDF 经 InlineAtomFace 通用面自动承接。
+- 新文件 `MomentAtomKind.swift`（433 行）：全遍
+  输入登记 + 自有 primary 遍 + 链接清单
+  `atom_kind.o`（SZ216-2/3 绿）。
+
+## 验证（分层）
+
+- 本地 primary 真编译（构建同款参数）：AtomKind/
+  SimNext（MOMENT_SIM_SCREENSHOTS）/MdFace/
+  ViewPanels/ExportInlines 零 error。
+- 定向锁：verify select 253 PASS、216 PASS；
+  MIX-1..6 同段 python OK（select 不收 MIX 名）。
+- Actions 严格 27.2：atom-all 场景（逐型混排截
+  图 + 合成账 mdKind/分流/table 拆段/子编辑/
+  点按面内外面外/回车拆段），run 号见终报回填。
+- 未验：真实触摸点按/组字邻接/真机终判（合成
+  点按不冒充）；core 合入后型形对账、MD 扩展
+  语法/导出压平归 core 线。
+
+## core 依赖红项（未合入前）
+
+- core `INLINE_ATOM_TYPES` 仍三型：新原子落盘后
+  core 摘要/标签/MD 往返/validate 按不透明保真
+  处理（不丢字），真语义待 core 扩集合入。
+- 节点形若 core 定形与本线规范型不同（别名读面
+  已兼容 act 形），合流时写面单点对齐。

@@ -7051,10 +7051,13 @@ need("RD253-56 duo-rail-immersive",
 # forge 分流（代码选区多行内容门不升格）+
 # 点按子编辑（代码等宽+换行折空格）+
 # childrenFrom 占位还原 + HTML mn-atom-code/
-# PDF 原子面 + 复制展开/粘贴摘占位。负对照：
-# 标题/表格不入白名单、多行嵌段 codeBlock
-# 不升格（isInlineAtom 内容门）、未知原子不
-# 透明占位保真面保留（RD253-51）。
+# PDF 原子面 + 复制展开/粘贴摘占位。改判
+# （2026-12-12 用户裁定除表格外全型原子化）：
+# 型集单源 BlockKind.inlineAtomTypes（标题/
+# 待办/列表/公式/分隔/媒体入集）、逐型面+
+# 子编辑 chip、table 拆段保文本；负对照只留
+# 表格/卡块不入集、多行嵌段 codeBlock 不升
+# 格（内容门）、未知原子不透明保真（RD253-51）。
 atomface253 = rd("MomentMdFace.swift")
 slash253 = rd("MomentEditorModelSlashDetect.swift")
 textview253 = rd("MomentEditorTextView.swift")
@@ -7062,9 +7065,21 @@ pdf253 = rd("MomentExportPdf.swift")
 need("RD253-57 inline-atom-ios",
      "atomPlaceholder" in libtypes253
      and "isInlineAtom" in libtypes253
-     and 't == "quote" || t == "callout"'
-         in libtypes253
-     and 't == "codeBlock"' in libtypes253
+     and "canonicalAtomType" in libtypes253
+     and "inlineAtomTypes" in rd(
+         "MomentBlockKind.swift")
+     and '"heading", "todo"' in rd(
+         "MomentBlockKind.swift")
+     and '"image", "imageTextRow", "gallery"'
+         in rd("MomentBlockKind.swift")
+     and "atomSlashActs" in rd(
+         "MomentAtomKind.swift")
+     and "splitSegmentForTable" in rd(
+         "MomentAtomKind.swift")
+     and "atomWithBody" in rd(
+         "MomentAtomKind.swift")
+     and "MomentAtomKind.swift" in rd(
+         "build-app2.d/06-media-math.sh")
      and 'body.contains("\\n")' in libtypes253
      and "mdFaceCodeBgUI" in atomface253
      and "13 * scale" in atomface253
@@ -7074,8 +7089,10 @@ need("RD253-57 inline-atom-ios",
      and "mn-atom-code" in expinlines253
      and ".mn-atom-code{" in rd(
          "MomentExportStyles.swift")
-     and "slash.code_block" in rd(
+     and "atomTitleKey" in rd(
          "MomentEditorViewPanels.swift")
+     and "slash.code_block" in rd(
+         "MomentAtomKind.swift")
      and "makeInlineAtom" in libtypes253
      and "enum InlineAtomFace" in atomface253
      and "mdFaceCalloutBgUI" in atomface253
@@ -8044,11 +8061,14 @@ def need(name, cond):
 need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "BlockState.isInlineAtom" in src.get("MomentEditorModelMd.swift",""))
 need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
 need("MIX-3 atom-tap-attachment-rect", "boundingRect(\n                forGlyphRange: glyphs" in src.get("MomentEditorTextView.swift",""))
+need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("MomentEditorTextView.swift","") and "热区随面收敛" in src.get("MomentEditorTextView.swift",""))
+need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))
+need("MIX-6 atom-table-split", "EDIT atom table split" in all_s and "atomSlashActs" in all_s)
 print("MIX FAIL: " + "; ".join(problems) if problems else "MIX OK")
 PYEOF
 )
 if [ "$MIXOUT" = "MIX OK" ]; then
-  ok "MIX-1..3 混排原子面/点按机制"
+  ok "MIX-1..6 混排原子面/点按机制"
 else
   bad "MIX 混排机制漂移：$MIXOUT"
 fi

@@ -633,17 +633,30 @@ extension EditorModel {
             tokenStart: slashTokenStart,
             tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
-        // 种子键双端同值：callout 走规格 seedKey、
-        // quote 走引用种子键（Web ops.rs 行内原子
-        // 分流同键；旧 iOS 误用行内种子键使引用
-        // 原子种子文与 Web 分叉，锁对齐批根治）。
-        // 短代码无种子键（core 规格 seed 为空、
-        // 围栏空行口径）：种子恒字面 code（公式
-        // 种子 x 同式，语言中性、点按子编辑改）。
-        let seedKey = act == "callout"
-            ? (SlashCmds.spec(act)?.seedKey
-               ?? "editor.callout_seed")
-            : "editor.quote_seed"
+        // 种子逐型：callout/列表/imageTextRow
+        // 走规格 seedKey、quote 走引用种子键
+        // （Web ops.rs 行内原子分流同键）；代码/
+        // 公式无种子键恒字面 code/x；标题/待办
+        // 以斜杠项名为种子（面可见可点改）；分
+        // 隔线/图片/画廊种子为空（装饰/说明空
+        // 面本体在场，子编辑补）。
+        let seed: String
+        switch act {
+        case "codeBlock": seed = "code"
+        case "formula", "mathBlock": seed = "x"
+        case "divider", "image", "gallery":
+            seed = ""
+        case "quote":
+            seed = Lang.t("editor.quote_seed")
+        case "heading1", "heading2", "heading3",
+             "todo":
+            seed = Lang.t("slash.\(act)")
+        default:
+            let k = SlashCmds.spec(act)?.seedKey ?? ""
+            seed = k.isEmpty
+                ? Lang.t("editor.inline_seed")
+                : Lang.t(k)
+        }
         let body: String
         let at: Int
         if l > 0 {
@@ -652,8 +665,7 @@ extension EditorModel {
             removeRunRange(b, start: s, len: l)
             at = s
         } else {
-            body = act == "codeBlock"
-                ? "code" : Lang.t(seedKey)
+            body = seed
             at = slashTokenStart
         }
         let node = BlockState.makeInlineAtom(
@@ -682,9 +694,13 @@ extension EditorModel {
         atomEdit = AtomEditState(
             blockId: block.id,
             atomId: atom["id"] as? String ?? "",
-            type: atom["type"] as? String ?? "quote",
+            type: BlockKind.canonicalAtomType(atom)
+                ?? "quote",
             variant: BlockState.atomVariant(atom),
-            draft: BlockState.atomPlainText(atom))
+            draft: BlockState.atomBodyText(atom),
+            level: BlockState.atomLevel(atom),
+            checked: BlockState.atomChecked(atom),
+            start: BlockState.atomStart(atom))
         DiagLog.shared.log(.info,
             "EDIT atom edit open \(block.id) "
             + "type=\(atomEdit?.type ?? "") "
@@ -737,11 +753,13 @@ extension EditorModel {
             return
         }
         pushHistory()
-        // 短代码单行门（提交面同 isInlineAtom 内
-        // 容门）：草稿换行归一为空格，不产多行
-        // 代码原子（多行归块级围栏）；归一记行。
+        // 单行门（短代码同 isInlineAtom 内容门、
+        // 行内公式同理）：草稿换行归一为空格，
+        // 不产多行代码/公式原子；归一记行。
+        // mathBlock tex 允多行（块级围栏同语义）。
         var draft = st.draft
-        if st.type == "codeBlock",
+        if st.type == "codeBlock"
+            || st.type == "formula",
            draft.contains("\n")
             || draft.contains("\r") {
             draft = draft
@@ -755,8 +773,11 @@ extension EditorModel {
                 "EDIT atom edit code newline-fold "
                 + "\(b.id) atom=\(st.atomId)")
         }
+        let orig = b.runs[hit.index]["_atom"]
+            as? [String: Any] ?? [:]
         if draft.trimmingCharacters(
-            in: .whitespacesAndNewlines).isEmpty {
+            in: .whitespacesAndNewlines).isEmpty,
+           BlockState.atomEmptyDeletes(orig) {
             removeRunRange(b, start: hit.offset,
                            len: 1)
             pendingCaretOffset = hit.offset
@@ -764,13 +785,15 @@ extension EditorModel {
                 "EDIT atom edit delete \(b.id) "
                 + "atom=\(st.atomId)")
         } else {
-            var node = b.runs[hit.index]["_atom"]
-                as? [String: Any] ?? [:]
-            node["children"] = [["text": draft]]
-            node.removeValue(forKey: "text")
-            if st.type == "callout" {
-                node["calloutType"] = st.variant
-            }
+            // 写回单点：逐型正文位 + 级别/勾选/
+            // 起始号/变体，身份与媒体字段全保；
+            // divider/媒体空草稿只去装饰/说明。
+            let node = BlockState.atomWithBody(
+                orig, body: draft,
+                level: st.level,
+                checked: st.checked,
+                start: st.start,
+                variant: st.variant)
             b.runs[hit.index] =
                 BlockState.inlineAtomRun(node)
             b.nodeVersion += 1
@@ -779,6 +802,8 @@ extension EditorModel {
                 "EDIT atom edit commit \(b.id) "
                 + "type=\(st.type) "
                 + "variant=\(st.variant) "
+                + "level=\(st.level) "
+                + "checked=\(st.checked ? 1 : 0) "
                 + "len=\(draft.count)")
         }
         focusBlockId = b.id
