@@ -458,7 +458,7 @@ final class AuditMdRunner {
         // 尾随承接段输入+回车（媒体项全链后半：
         // 插入占位→焦点尾随段→输入→回车新段）。
         step(0.5) {
-            if let fid = self.ed.focusBlockId,
+            if let fid = self.ed.focusBlockId ?? self.ed.editingBlockId,
                let fb = self.ed.blocks.first(
                    where: { $0.id == fid }) {
                 self.type("媒体下正文甲", into: fb)
