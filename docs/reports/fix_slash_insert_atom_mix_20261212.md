@@ -1,6 +1,8 @@
 # 斜杠插入同行原子整行接管 + 胶囊首插间距 + 种子同行点按（2026-12-12）
 
-分支 `fix/slash-insert-atom-mix`，基线 main `a9537a3a`，不合 main。卡块冻结未碰。
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+分支 `fix/slash-insert-atom-mix`，基线 main `a9537a3a`，已合 main。卡块冻结未碰。
 
 ## 1. 整行接管定因与根治
 
@@ -32,5 +34,5 @@
 ## 6. 验证账
 
 - Web 本地 dist：`probe_slash_atom_ime`、`probe_seed_atom_tap`、`probe_md_blur_commit`、`probe_atom_selected` 全过，零 pageerror。
-- iOS 严格 27.2 模拟器：`audit-md-slashseq` dispatch（结果见合流时 run 账；合成点按不冒充真触摸）。
+- iOS 严格 27.2 模拟器：`audit-md-slashseq` dispatch run 48966400231（HEAD `f6152d0e`）success，Xcode/SDK 27.2 三面账在 artifact `sim-versions.txt`。marked 轮三原子（heading/quote/todo）同行并存前后文保真；plain 轮空段标题落 `# ` 骨架、quote/todo 原子并存。胶囊首插/预览同几何（faceY=216 h=61）不盖上行、二次进入 h=48。种子 st3/st4 quote/callout/code 合成点按全进对应编辑（不冒充真触摸）。回车 caretY=80.0/首字 79.7 差 0.3pt、caretH 36.0 原生。截图 artifact 内 `slash-*.png`，胶囊字形 `/≡` 在场。
 - 未验：生产域部署后 e2e（合流后父线）、真机终判（整行替换消失、胶囊间距、种子点按）归用户；附带症状（引用点空行显原始、待办 `]` 后空格、点待办光标落行尾）疑源码态路径后果，修复后生产域复验逐项销账，不预记已修。

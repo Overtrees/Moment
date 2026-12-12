@@ -7720,7 +7720,8 @@ need("MD41-8 charge-face-rect",
 need("MD41-9 face-topgap",
      "faceRowGapExtra: CGFloat = 9" in runmap
      and "before += Self.faceRowGapExtra" in runmap
-     and "if !isFirst, editFace(b) != nil" in runmap)
+     and "editFace(b) != nil" in runmap
+     and "(!isFirst || hasPrev)" in runmap)
 # MD41-12..13（合流顺延，原8..11） 全 Md 块同类异常统一（空骨架/空预览）
 mdviews = rd("MomentMdViews.swift")
 mdblocks = rd("MomentMdBlockViews.swift")
