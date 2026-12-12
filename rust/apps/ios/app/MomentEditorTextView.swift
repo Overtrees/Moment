@@ -132,19 +132,14 @@ final class EditorTextView: UITextView {
               off < textStorage.length else {
             return off == 0 ? .forward : .backward
         }
-        guard off < layoutManager.numberOfGlyphs
+        // 触点在光标行盒顶之上=上行末 backward。
+        // 不走 layoutManager 字形几何（TK2 垫片
+        // 点按空段闪退嫌疑面），caretRect 同源。
+        guard let pos = position(
+            from: beginningOfDocument, offset: off)
         else { return .forward }
-        let glyph = layoutManager.glyphIndexForCharacter(
-            at: off)
-        var range = NSRange()
-        let frag = layoutManager.lineFragmentRect(
-            forGlyphAt: glyph, effectiveRange: &range)
-        let y = point.y - textContainerInset.top
-        // 本片段首字形且触点在片段顶之上：上行末。
-        if range.location == glyph, y < frag.minY {
-            return .backward
-        }
-        return .forward
+        let r = caretRect(for: pos)
+        return point.y < r.minY ? .backward : .forward
     }
 
     /// 点按落点同拍刷 typing（程序化选区不触发
