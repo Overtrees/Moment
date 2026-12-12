@@ -68,9 +68,20 @@ attachment/video/embedCard 不入集（块级/冻结/
   ViewPanels/ExportInlines 零 error。
 - 定向锁：verify select 253 PASS、216 PASS；
   MIX-1..6 同段 python OK（select 不收 MIX 名）。
-- Actions 严格 27.2：atom-all 场景（逐型混排截
-  图 + 合成账 mdKind/分流/table 拆段/子编辑/
-  点按面内外面外/回车拆段），run 号见终报回填。
+- Actions 严格 27.2（Xcode/SDK 27.2，iPhone
+  18 Pro）：run 48939301876 success，atom-all +
+  atom-all-b 两景。合成账全过：mdKindAllNone=1、
+  slashAtom=1、tableSplitDelta=2 前后文保、
+  todoEdit checked=1、tapIn edit=1/tapOut edit=0、
+  enterSplitDelta=1、selType/selCompose/selPaste
+  hit=1 进子编辑原子保留、selBackspace 整删占位
+  零残留、slash2Browse/slash2Token trailingSlash=0。
+  截图判读：A 景 quote/code/H1/H2 面在场（callout
+  行因场景退格案已整删、heading3/todo/bullet 在
+  键盘下折，前 run 48937146777 截图同面在场）；
+  B 景 number/math/formula/divider/image/gallery/
+  imageTextRow 七面全在场同行混排。截图
+  ~/workspace/your_files/moment-atom-ios-sim27-{a,b}.png。
 - 未验：真实触摸点按/组字邻接/真机终判（合成
   点按不冒充）；core 合入后型形对账、MD 扩展
   语法/导出压平归 core 线。
