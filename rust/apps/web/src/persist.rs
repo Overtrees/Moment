@@ -2499,6 +2499,17 @@ mod sqlite {
                     }
                     log_pool_renamed(&v);
                     log_renormalize_outcome(&v);
+                    // 预 init 命中记行（fix_web_boot_under_3s）：
+                    // Worker 解析期已 install+开库+预载，本次
+                    // init 取缓存回复——真机 Diag 凭此行与
+                    // boot load segments 的 init_ms 对账尾段
+                    // 是否已并行吃掉。
+                    if v.get("preloaded").and_then(|b| b.as_bool()) == Some(true) {
+                        crate::diag::log(
+                            "SQLITE",
+                            "storage worker preinit hit (install+preload parallel)",
+                        );
+                    }
                     InitOutcome::Ready
                 }
                 Some("occupied") => InitOutcome::Occupied(InstallInfo::from_reply(&v)),

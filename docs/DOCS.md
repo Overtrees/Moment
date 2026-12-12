@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（695 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（696 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（293 份）
+### fix_* — 修复线（294 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -352,6 +352,7 @@
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
+- `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_e2e_banner_slash_click_20261212.md` — Web 端到端双横幅 + 斜杠点按定因修复（2026-12-12）
 - `fix_web_e2e_sw_update_layout_20261211.md` — 线 R：生产域端到端异常两项（2026-12-11）

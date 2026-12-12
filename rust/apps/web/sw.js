@@ -52,7 +52,11 @@ self.addEventListener('activate', (e) => {
 // 缓存里明明有整包也卡在开屏前。超时即回缓存供本启，
 // 回源在后台继续并更新缓存（新版感知仍走 sw.js 更新
 // 检查 + 提示条，语义不变）；无缓存时继续等网络。
-const NAV_TIMEOUT_MS = 1000;
+// 300ms（fix_web_boot_under_3s）：1000ms 竞速在慢链路
+// 下每启白等近 1s 才回缓存（fir 真机 6s+ 的一段）；
+// 快链路 300ms 内回源仍拿新 index，慢链路回缓存本启、
+// 后台回源更新缓存下启生效，更新提示链不变。
+const NAV_TIMEOUT_MS = 300;
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
