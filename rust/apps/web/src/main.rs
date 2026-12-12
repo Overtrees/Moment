@@ -3598,7 +3598,8 @@ fn App() -> Element {
                                     || pin_swapped
                                     || seed_stamp_stock
                                     || seed_planted
-                                    || seed_mix_changed)
+                                    || seed_mix_changed
+                                    || seed_studio_changed)
                             {
                                 let _saved = persist::save_backup_full(
                                     &parsed)
@@ -3648,7 +3649,28 @@ fn App() -> Element {
                         }
                     }
                 }
-                None => diag::log("APP", "no persisted state, seed sample"),
+                None => {
+                    diag::log("APP", "no persisted state, seed sample");
+                    // 种子样本整集落盘（fir 正常模式只显
+                    // 2 篇定因）：旧形态样本只在内存呈现、
+                    // 永不落盘，首笔单篇 delta（新建/编辑/
+                    // 置顶/删除任一）即在空库上造出只含被
+                    // 触篇的部分库，冷启后未触种子全消失、
+                    // 只剩被触篇与追加篇。样本即本库初始
+                    // 真值，呈现同趟全量落盘收口；写门拒
+                    // 绝（只读/不可用）时记行不冒充已落。
+                    let seed = data.read().clone();
+                    match persist::save_backup_full(&seed).await {
+                        Ok(()) => diag::log(
+                            "APP",
+                            &format!("seed sample persisted memos={}", seed.memos.len()),
+                        ),
+                        Err(e) => diag::log_warn(
+                            "APP",
+                            &format!("seed sample persist failed: {e:?}"),
+                        ),
+                    }
+                }
             }
             // [218] 回收自动清理：持久态已应用后检查
             // （计划/执行/记行收敛在 recycle 单点，

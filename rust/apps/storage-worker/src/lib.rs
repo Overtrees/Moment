@@ -234,6 +234,19 @@ mod imp {
             .build()
     }
 
+    /// 旧池/异池候选：db_name 为池内库文件名；
+    /// delete_source=搬运校验后删源（改名旧池）；
+    /// merge_recovery=当前池已有库时仍探此池、把缺失
+    /// 篇并回（指纹池孤儿化默认池的恢复面，源池保留
+    /// 不删）。默认池候选恒 merge_recovery 且不删源。
+    struct PoolCandidate {
+        vfs: String,
+        dir: String,
+        db_name: &'static str,
+        delete_source: bool,
+        merge_recovery: bool,
+    }
+
     enum PoolInstall {
         Ready {
             pool: String,
@@ -268,7 +281,7 @@ mod imp {
         new_cfg: &OpfsSAHPoolCfg,
         pool: &str,
         new_dir: &str,
-        legacy_candidates: &[(String, String)],
+        legacy_candidates: &[PoolCandidate],
     ) -> PoolInstall {
         let util = match install_opfs_sahpool::<ffi::WasmOsCallback>(new_cfg, true).await {
             Ok(u) => u,
@@ -282,17 +295,33 @@ mod imp {
             }
         };
         if has {
-            // 改名已完成态：顺手清理仍带库的旧名池残留。
+            // 恢复合并（fir 只显 2 篇定因）：指纹池已
+            // 有部分库（样本未落盘期单篇 delta 造的
+            // 部分库/追加篇）而默认池仍存完整存量时，
+            // 把默认池缺失篇并回当前池，源池保留不删。
+            let mut recovered_from = None;
+            for cand in legacy_candidates.iter().filter(|c| c.merge_recovery) {
+                match recover_merge(&util, new_cfg, cand).await {
+                    Ok(true) => recovered_from = Some(cand.dir.clone()),
+                    Ok(false) => {}
+                    Err(f) => {
+                        let _ = util.pause_vfs();
+                        return PoolInstall::Failed(f);
+                    }
+                }
+            }
+            // 改名已完成态：顺手清理仍带库的旧名池残留
+            // （只清 delete_source 候选，默认池永不删）。
             cleanup_legacy(legacy_candidates).await;
             set_pool(util, pool, new_dir);
             return PoolInstall::Ready {
                 pool: pool.to_string(),
                 pool_dir: new_dir.to_string(),
-                renamed_from: None,
+                renamed_from: recovered_from,
             };
         }
-        for (legacy_vfs, legacy_dir) in legacy_candidates {
-            let legacy_cfg = cfg_for(legacy_vfs, legacy_dir);
+        for cand in legacy_candidates {
+            let legacy_cfg = cfg_for(&cand.vfs, &cand.dir);
             let legacy_util =
                 match install_opfs_sahpool::<ffi::WasmOsCallback>(&legacy_cfg, false).await {
                     Ok(u) => u,
@@ -301,10 +330,10 @@ mod imp {
                         return PoolInstall::Failed(classify_install_error(&e));
                     }
                 };
-            let legacy_has = pool_has_library(&legacy_util, &legacy_cfg, LEGACY_DB_NAME);
+            let legacy_has = pool_has_library(&legacy_util, &legacy_cfg, cand.db_name);
             let outcome = match legacy_has {
                 Ok(true) => Some(
-                    migrate_into(&legacy_util, &legacy_cfg, &util, new_cfg).await,
+                    migrate_into(&legacy_util, &legacy_cfg, cand.db_name, cand.delete_source, &util, new_cfg).await,
                 ),
                 Ok(false) => None,
                 Err(f) => Some(Err(f)),
@@ -316,7 +345,7 @@ mod imp {
                     return PoolInstall::Ready {
                         pool: pool.to_string(),
                         pool_dir: new_dir.to_string(),
-                        renamed_from: Some(legacy_dir.clone()),
+                        renamed_from: Some(cand.dir.clone()),
                     };
                 }
                 Some(Err(f)) => {
@@ -372,6 +401,8 @@ mod imp {
     async fn migrate_into(
         legacy_util: &OpfsSAHPoolUtil,
         legacy_cfg: &OpfsSAHPoolCfg,
+        legacy_db: &str,
+        delete_source: bool,
         new_util: &OpfsSAHPoolUtil,
         new_cfg: &OpfsSAHPoolCfg,
     ) -> Result<(), InstallFailure> {
@@ -381,13 +412,13 @@ mod imp {
             err_msg: format!("{e}"),
         };
         let legacy_store =
-            Store::open_with_vfs(Path::new(LEGACY_DB_NAME), &legacy_cfg.vfs_name)
+            Store::open_with_vfs(Path::new(legacy_db), &legacy_cfg.vfs_name)
                 .map_err(open_err)?;
         let legacy_count = legacy_store.memo_count().map_err(open_err)?;
         let legacy_hash = library_hash(&legacy_store.memo_hashes().map_err(open_err)?);
         drop(legacy_store);
         let bytes = legacy_util
-            .export_db(LEGACY_DB_NAME)
+            .export_db(legacy_db)
             .map_err(|e| classify_install_error(&e))?;
         if new_util
             .exists(DB_NAME)
@@ -413,9 +444,11 @@ mod imp {
             });
         }
         drop(new_store);
-        legacy_util
-            .delete_db(LEGACY_DB_NAME)
-            .map_err(|e| classify_install_error(&e))?;
+        if delete_source {
+            legacy_util
+                .delete_db(legacy_db)
+                .map_err(|e| classify_install_error(&e))?;
+        }
         Ok(())
     }
 
@@ -423,16 +456,138 @@ mod imp {
     /// 池若仍带 mynote.db（搬运删尾失败等），装池删其库
     /// 文件。全程尽力而为——装池失败（被他标签持有等）
     /// 即跳过，不影响已就绪的新名池。
-    async fn cleanup_legacy(candidates: &[(String, String)]) {
-        for (vfs, dir) in candidates {
-            let cfg = cfg_for(vfs, dir);
+    async fn cleanup_legacy(candidates: &[PoolCandidate]) {
+        for cand in candidates.iter().filter(|c| c.delete_source) {
+            let cfg = cfg_for(&cand.vfs, &cand.dir);
             if let Ok(util) = install_opfs_sahpool::<ffi::WasmOsCallback>(&cfg, false).await {
-                if util.exists(LEGACY_DB_NAME).unwrap_or(false) {
-                    let _ = util.delete_db(LEGACY_DB_NAME);
+                if util.exists(cand.db_name).unwrap_or(false) {
+                    let _ = util.delete_db(cand.db_name);
                 }
                 let _ = util.pause_vfs();
             }
         }
+    }
+
+    /// 默认池恢复候选集：新名默认池（moment.db，
+    /// 保留源）+ 改名前旧名池（mynote.db，搬运删源）。
+    fn default_pool_candidates() -> Vec<PoolCandidate> {
+        let mut v = vec![PoolCandidate {
+            vfs: NEW_DEFAULT.0.to_string(),
+            dir: NEW_DEFAULT.1.to_string(),
+            db_name: DB_NAME,
+            delete_source: false,
+            merge_recovery: true,
+        }];
+        v.extend(LEGACY_DEFAULT_CANDIDATES.iter().map(|(vfs, dir)| {
+            PoolCandidate {
+                vfs: vfs.to_string(),
+                dir: dir.to_string(),
+                db_name: LEGACY_DB_NAME,
+                delete_source: true,
+                merge_recovery: false,
+            }
+        }));
+        v
+    }
+
+    /// 恢复合并：当前池已有库时探恢复候选池，候选有
+    /// 库且含当前池缺失篇 → 并集写回当前池（同 id 以
+    /// 当前池为准、种子旗 OR、manifest/avatars 当前
+    /// 优先），源池保留不删。无缺失篇零动作回 false。
+    /// 候选装池失败（被他标签持有等）零动作回 false
+    /// ——恢复是增益面，不阻断当前池就绪。
+    async fn recover_merge(
+        util: &OpfsSAHPoolUtil,
+        cfg: &OpfsSAHPoolCfg,
+        cand: &PoolCandidate,
+    ) -> Result<bool, InstallFailure> {
+        let cand_cfg = cfg_for(&cand.vfs, &cand.dir);
+        let cand_util =
+            match install_opfs_sahpool::<ffi::WasmOsCallback>(&cand_cfg, false).await {
+                Ok(u) => u,
+                Err(_) => return Ok(false),
+            };
+        let outcome = (|| -> Result<bool, InstallFailure> {
+            if !pool_has_library(&cand_util, &cand_cfg, cand.db_name)? {
+                return Ok(false);
+            }
+            let open_err = |e: moment_storage::StoreError| InstallFailure {
+                step: "open",
+                err_name: String::new(),
+                err_msg: format!("{e}"),
+            };
+            let cand_store =
+                Store::open_with_vfs(Path::new(cand.db_name), &cand_cfg.vfs_name)
+                    .map_err(open_err)?;
+            let (cand_memos, _) =
+                cand_store.list_memos_tolerant().map_err(open_err)?;
+            let cand_manifest = cand_store
+                .get_meta("manifest_json")
+                .map_err(open_err)?
+                .unwrap_or_default();
+            let flag = |s: &Store, k: &str| {
+                s.get_meta(k).ok().flatten().as_deref() == Some("1")
+            };
+            let cand_flags = (
+                flag(&cand_store, moment_storage::SEED_DEMO_BACKFILL_KEY),
+                flag(&cand_store, moment_storage::SEED_MIX_KEY),
+                flag(&cand_store, moment_storage::SEED_STUDIO_KEY),
+            );
+            drop(cand_store);
+            let mut cur_store =
+                Store::open_with_vfs(Path::new(DB_NAME), &cfg.vfs_name)
+                    .map_err(open_err)?;
+            let (cur_memos, _) =
+                cur_store.list_memos_tolerant().map_err(open_err)?;
+            let cur_ids: std::collections::HashSet<String> =
+                cur_memos.iter().map(|m| m.id.to_string()).collect();
+            let missing: Vec<_> = cand_memos
+                .into_iter()
+                .filter(|m| !cur_ids.contains(&m.id.to_string()))
+                .collect();
+            if missing.is_empty() {
+                return Ok(false);
+            }
+            let cur_manifest = cur_store
+                .get_meta("manifest_json")
+                .map_err(open_err)?
+                .unwrap_or_default();
+            let avatars: Option<Value> = cur_store
+                .get_meta("avatars_json")
+                .map_err(open_err)?
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .filter(|v: &Value| !v.is_null());
+            let mut memos = cur_memos;
+            memos.extend(missing);
+            let backup = BackupFile {
+                version: 2,
+                exported_at: None,
+                memos,
+                avatars,
+                seed_demo_backfilled: cand_flags.0
+                    || flag(&cur_store, moment_storage::SEED_DEMO_BACKFILL_KEY),
+                seed_mix_appended: cand_flags.1
+                    || flag(&cur_store, moment_storage::SEED_MIX_KEY),
+                seed_studio_appended: cand_flags.2
+                    || flag(&cur_store, moment_storage::SEED_STUDIO_KEY),
+            };
+            let manifest = if cur_manifest.is_empty() {
+                cand_manifest
+            } else {
+                cur_manifest
+            };
+            cur_store
+                .replace_library(
+                    &backup,
+                    Some(manifest.as_str()),
+                    &[("has_library", "1"), (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)],
+                )
+                .map_err(open_err)?;
+            Ok(true)
+        })();
+        let _ = cand_util.pause_vfs();
+        let _ = util;
+        outcome
     }
 
     /// 池安装总入口：默认池与指纹池同走 resolve_pool 单
@@ -457,17 +612,31 @@ mod imp {
             Some(fp) => {
                 let new_dir = format!(".opfs-moment-{fp}");
                 let new_cfg = cfg_for(&format!("opfs-moment-{fp}"), &new_dir);
-                let legacy = vec![(
-                    format!("opfs-sahpool-{fp}"),
-                    format!(".opfs-sahpool-{fp}"),
-                )];
+                // 指纹池候选：同指纹旧名池（改名搬运）
+                // + 默认池全候选（恢复面：LS/IDB 分家
+                // 铸指纹孤儿化默认池存量时，空池整池
+                // 搬运、部分库缺失篇并回，源池保留）。
+                let mut legacy = vec![PoolCandidate {
+                    vfs: format!("opfs-sahpool-{fp}"),
+                    dir: format!(".opfs-sahpool-{fp}"),
+                    db_name: LEGACY_DB_NAME,
+                    delete_source: true,
+                    merge_recovery: false,
+                }];
+                legacy.extend(default_pool_candidates());
                 resolve_pool(&new_cfg, fp, &new_dir, &legacy).await
             }
             None => {
                 let new_cfg = cfg_for(NEW_DEFAULT.0, NEW_DEFAULT.1);
-                let legacy: Vec<(String, String)> = LEGACY_DEFAULT_CANDIDATES
+                let legacy: Vec<PoolCandidate> = LEGACY_DEFAULT_CANDIDATES
                     .iter()
-                    .map(|(v, d)| (v.to_string(), d.to_string()))
+                    .map(|(v, d)| PoolCandidate {
+                        vfs: v.to_string(),
+                        dir: d.to_string(),
+                        db_name: LEGACY_DB_NAME,
+                        delete_source: true,
+                        merge_recovery: false,
+                    })
                     .collect();
                 resolve_pool(&new_cfg, "default", NEW_DEFAULT.1, &legacy).await
             }
