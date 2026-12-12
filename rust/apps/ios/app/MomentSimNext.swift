@@ -361,7 +361,7 @@ extension ListView {
             ("numberList", "有序项"),
             ("mathBlock", "E = mc^2"),
             ("formula", "a^2+b^2"),
-            ("divider", "✿"),
+            ("divider", ""),
             ("image", "图说明"), ("gallery", "画廊说明"),
             ("imageTextRow", "图文说明"),
         ]

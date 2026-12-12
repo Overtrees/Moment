@@ -68,13 +68,20 @@ extension BlockState {
                 "text"] as? String
                 ?? c["text"] as? String ?? ""
         case "image", "gallery":
-            let cap = (c["attrs"] as? [String: Any])?[
-                "caption"] as? String ?? ""
+            // 说明认顶层 caption（core 头 JSON
+            // 字段面），attrs.caption 旧形兼容读。
+            let cap = (c["caption"] as? String)
+                ?? (c["attrs"] as? [String: Any])?[
+                    "caption"] as? String ?? ""
             return cap.isEmpty ? atomPlainText(c) : cap
         case "imageTextRow":
-            return (c["text"] as? String)
-                ?? (c["caption"] as? String)
-                ?? atomPlainText(c)
+            // 正文认 children 文本（core 同形），
+            // 顶层 text/caption 存量兼容读。
+            let inner = atomPlainText(c)
+            return inner.isEmpty
+                ? ((c["text"] as? String)
+                   ?? (c["caption"] as? String) ?? "")
+                : inner
         default:
             return atomPlainText(c)
         }
@@ -152,7 +159,8 @@ extension BlockState {
             ]]
         case "numberList", "numbered-list":
             n["type"] = "numbered-list"
-            n["attrs"] = ["start": 1]
+            // start=1 缺省形不落键（core 同口径）。
+            n["attrs"] = [String: Any]()
             n["children"] = [[
                 "type": "list-item",
                 "children": [["text": body]],
@@ -161,25 +169,22 @@ extension BlockState {
             n["type"] = act
             kids()
         case "divider":
+            // 无内文型（core 定形）：装饰分割线
+            // 维持块级，原子不带 attrs.text。
             n["type"] = "divider"
-            if !body.isEmpty {
-                n["attrs"] = ["text": body]
-            }
         case "image":
             n["type"] = "image"
-            n["attrs"] = body.isEmpty
-                ? [String: Any]()
-                : ["caption": body]
+            n["attrs"] = [String: Any]()
+            if !body.isEmpty { n["caption"] = body }
         case "gallery":
             n["type"] = "gallery"
-            var attrs: [String: Any] = [
+            n["attrs"] = [
                 "items": [[String: Any]]()]
-            if !body.isEmpty { attrs["caption"] = body }
-            n["attrs"] = attrs
+            if !body.isEmpty { n["caption"] = body }
         case "imageTextRow":
             n["type"] = "imageTextRow"
-            n["text"] = body
             n["attrs"] = [String: Any]()
+            n["children"] = [["text": body]]
         case "callout":
             n["type"] = "callout"
             n["calloutType"] = variant
@@ -233,29 +238,30 @@ extension BlockState {
             n.removeValue(forKey: "text")
             if BlockKind.canonicalAtomType(atom)
                 == "numbered-list" {
-                attrs["start"] = max(
-                    1, start ?? atomStart(atom))
+                let st = max(1, start ?? atomStart(atom))
+                if st > 1 { attrs["start"] = st }
+                else { attrs.removeValue(forKey: "start") }
                 n["attrs"] = attrs
             }
         case "divider":
+            // 无内文型：写回恒剥装饰位（core
+            // validate 口径，装饰维持块级）。
             n["type"] = "divider"
-            if body.isEmpty {
-                attrs.removeValue(forKey: "text")
-            } else {
-                attrs["text"] = body
-            }
+            attrs.removeValue(forKey: "text")
             n["attrs"] = attrs.isEmpty ? nil : attrs
             n.removeValue(forKey: "children")
             n.removeValue(forKey: "text")
         case "image", "gallery":
-            if body.isEmpty {
-                attrs.removeValue(forKey: "caption")
-            } else {
-                attrs["caption"] = body
-            }
+            attrs.removeValue(forKey: "caption")
             n["attrs"] = attrs
+            if body.isEmpty {
+                n.removeValue(forKey: "caption")
+            } else {
+                n["caption"] = body
+            }
         case "imageTextRow":
-            n["text"] = body
+            n["children"] = [["text": body]]
+            n.removeValue(forKey: "text")
         case "callout":
             if let variant { n["calloutType"] = variant }
             n["children"] = [["text": body]]

@@ -1,9 +1,11 @@
 # 原子化混排 iOS 面（除表格外全型，2026-12-12）
 
 基线 main `716aadb2`，分支 `feat/atomize-ios-except-table`，
-不合 main。卡块冻结未动，table 恒块级。core 白名单
-并行扩集未合入：本线不改 core 文件，iOS 型集先行，
-合流以 core 定形对账（依赖红项见末节）。
+不合 main。卡块冻结未动，table 恒块级。core 提交
+63c8487c 已 cherry-pick 入本支（705eefe2，零冲突），
+节点形已按 core 定形对齐（divider 无内文、媒体说明
+顶层 caption、imageTextRow children 正文、字面型
+单行门、numbered start=1 不落键）。
 
 ## 逐型清单
 
@@ -73,10 +75,10 @@ attachment/video/embedCard 不入集（块级/冻结/
   点按不冒充）；core 合入后型形对账、MD 扩展
   语法/导出压平归 core 线。
 
-## core 依赖红项（未合入前）
+## core 对账
 
-- core `INLINE_ATOM_TYPES` 仍三型：新原子落盘后
-  core 摘要/标签/MD 往返/validate 按不透明保真
-  处理（不丢字），真语义待 core 扩集合入。
-- 节点形若 core 定形与本线规范型不同（别名读面
-  已兼容 act 形），合流时写面单点对齐。
+- `INLINE_ATOM_TYPES` 13 型与 iOS 型集逐型同集；
+  scan_atom_md_at 新签名/InlineSeg::Atom attrs 头
+  为 core 内部面，iOS 经 FFI 消费面无签名变更。
+- divider 装饰子编辑按 core 定形退役（装饰维持
+  块级），面仍兼容读存量 attrs.text 显示。

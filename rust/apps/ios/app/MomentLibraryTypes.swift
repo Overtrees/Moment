@@ -305,7 +305,12 @@ final class BlockState: ObservableObject, Identifiable {
         -> Bool {
         guard let t = BlockKind.canonicalAtomType(c)
         else { return false }
-        guard t == "codeBlock" else { return true }
+        // 字面型单行门（core validate 同判）：
+        // codeBlock/mathBlock/formula 多行不升
+        // 格、不透明保真（多行归块级）。
+        guard t == "codeBlock" || t == "mathBlock"
+                || t == "formula"
+        else { return true }
         let body = atomPlainText(c)
         return !body.contains("\n")
             && !body.contains("\r")

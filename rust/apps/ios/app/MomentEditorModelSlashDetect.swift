@@ -759,7 +759,8 @@ extension EditorModel {
         // mathBlock tex 允多行（块级围栏同语义）。
         var draft = st.draft
         if st.type == "codeBlock"
-            || st.type == "formula",
+            || st.type == "formula"
+            || st.type == "mathBlock",
            draft.contains("\n")
             || draft.contains("\r") {
             draft = draft

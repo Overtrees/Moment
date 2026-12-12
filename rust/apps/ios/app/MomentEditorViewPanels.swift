@@ -842,6 +842,8 @@ extension EditorView {
                             == "codeBlock"
                             || editor.atomEdit?.type
                                 == "formula"
+                            || editor.atomEdit?.type
+                                == "mathBlock"
                         ? v.replacingOccurrences(
                                 of: "\r\n", with: " ")
                             .replacingOccurrences(
