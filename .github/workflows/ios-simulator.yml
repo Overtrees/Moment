@@ -142,7 +142,7 @@ jobs:
               case "$ready" in "$scene "*) echo "ready $scene after $(( $(date +%s) - start ))s"; return 0;; esac
               sleep 0.5
             done
-            echo "::error::场景 $scene 落定超时 ${limit}s（ready=$ready）"; return 1
+            echo "::error::场景 $scene 落定超时 ${limit}s（ready=${ready}）"; return 1
           }
           clear_ready() { # udid
             local container
