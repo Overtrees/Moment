@@ -104,7 +104,7 @@ final class EditorTextView: UITextView {
                 offset: caretOff, point: point)
         }
         if isFirstResponder {
-            // bisect refreshTypingAfterTap()
+            refreshTypingAfterTap()
             DiagLog.shared.log(.info,
                 "EDIT gesture=tap verdict=move"
                 + " caret=\(caretOff)"
@@ -114,6 +114,7 @@ final class EditorTextView: UITextView {
             return
         }
         let ok = becomeFirstResponder()
+        if ok { refreshTypingAfterTap() }
         DiagLog.shared.log(.info,
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")

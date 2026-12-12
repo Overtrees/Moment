@@ -196,7 +196,7 @@ extension EditorView {
            editor.caretWinBottom > targetBottom {
             delta = editor.caretWinBottom
                 - targetBottom
-        } else if editor.caretWinTop < targetTop {
+        } else if false, editor.caretWinTop < targetTop {
             delta = editor.caretWinTop - targetTop
         } else { return }
         let anchorY = min(0.95, max(0.05,
