@@ -140,10 +140,7 @@ struct RunTextView: UIViewRepresentable {
             "\(b.id)|\(b.type)|\(b.level)"
                 + "|\(b.nodeVersion)"
                 + "|\(b.checked ? 1 : 0)"
-                + (b.type == "paragraph"
-                   && b.text.isEmpty
-                   ? "|f\(editor?.focusBlockId == b.id || editor?.editingBlockId == b.id ? 1 : 0)"
-                   : "")
+
         }.joined(separator: ";")
     }
 
