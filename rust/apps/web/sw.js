@@ -105,6 +105,20 @@ self.addEventListener('fetch', (e) => {
     });
     // 后台回源保活：超时回缓存后 fetch 仍须跑完更新缓存。
     e.waitUntil(net.catch(() => {}));
+    // 导航缓存优先（冷启压 3s，B 态 SW 已装）：缓存代
+    // index 与同代指纹资产自洽，命中即供本启、回源在
+    // 后台更新缓存下启生效，省 300ms 竞速白等与回源
+    // 抢带宽；新版感知走 sw.js 更新检查+提示条（不变），
+    // 无缓存（首装）仍等网络。枢轴子资源保留竞速。
+    if (req.mode === 'navigate') {
+      e.respondWith(
+        caches.match(req, { ignoreSearch: true })
+          .then((hit) => hit || caches.match('./index.html'))
+          .then((hit) => hit || net)
+          .catch(() => net)
+      );
+      return;
+    }
     e.respondWith(
       Promise.race([
         net,

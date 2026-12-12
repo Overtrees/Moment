@@ -108,10 +108,31 @@ const IDLE_JS: &str = "if (typeof window.requestIdleCallback === 'function') {\
     window.requestIdleCallback(() => dioxus.send('idle-ric'), { timeout: 4000 });\
   } else { setTimeout(() => dioxus.send('idle-timeout'), 2500); }";
 
-/// App 挂载时注册一次（use_hook 调用）：逐阶段等空闲片，
-/// 每片先确认仍在列表页，否则中止并记一行 PERF。
+/// 开屏退场门（冷启压 3s）：非关键初始化（观察器/预热/
+/// 天气/自动清理）一律等开屏层卸载后再装，不与 wasm
+/// 编译后挂载、数据应用、首渲染抢主线程。轮询 DOM
+/// #mn-splash 在场（splash phase 2 卸载即消失），15s
+/// 封顶防开屏异常常驻时非关键面永不装。
+pub async fn wait_splash_gone() {
+    for _ in 0..150 {
+        let present = web_sys::window()
+            .and_then(|w| w.document())
+            .map(|d| d.get_element_by_id("mn-splash").is_some())
+            .unwrap_or(false);
+        if !present {
+            return;
+        }
+        crate::weather::sleep_ms(100).await;
+    }
+    diag::log("PERF", "deferred init gate timeout, proceeding");
+}
+
+/// App 挂载时注册一次（use_hook 调用）：先等开屏退场，
+/// 再逐阶段等空闲片，每片先确认仍在列表页，否则中止
+/// 并记一行 PERF。
 pub fn spawn_idle_warmup(page: Signal<&'static str>, selected: Signal<Option<String>>) {
     spawn(async move {
+        wait_splash_gone().await;
         for stage in 0..3u32 {
             let mut eval = document::eval(IDLE_JS);
             // 回落支记行（feat_web_diag_decision_coverage）：

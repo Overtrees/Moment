@@ -21,9 +21,9 @@ cd "$WEB_DIR/../.."
 cargo run --quiet -p moment-gen-index -- --check
 SQLITE_BUILD="${MOMENT_SQLITE:-1}"
 if [ "$SQLITE_BUILD" = "1" ]; then
-  cargo build -p moment-web --target wasm32-unknown-unknown --release --features sqlite-backend
+  cargo build -p moment-web --target wasm32-unknown-unknown --profile web --features sqlite-backend
 else
-  cargo build -p moment-web --target wasm32-unknown-unknown --release
+  cargo build -p moment-web --target wasm32-unknown-unknown --profile web
 fi
 cd "$WEB_DIR"
 # wasm-opt 后优化（2026-12-04 体积根治 govern_wasm_size：
@@ -56,7 +56,7 @@ optimize_wasm() {
   mv "$1.opt" "$1"
 }
 rm -rf dist
-wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/release/moment-web.wasm
+wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/web/moment-web.wasm
 optimize_wasm dist/moment-web_bg.wasm
 cp index.html dist/index.html
 cp manifest.json dist/manifest.json

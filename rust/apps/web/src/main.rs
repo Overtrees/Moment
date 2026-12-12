@@ -3005,7 +3005,11 @@ fn App() -> Element {
         let list_visible_now = page.read().is_empty() && selected.read().is_none();
         if list_visible_now {
             spawn(async move {
-                weather::sleep_ms(1500).await;
+                // 冷启压 3s：天气拉取等开屏退场（原挂载后
+                // 1500ms 恰落开屏退出/首渲染窗，与首帧抢
+                // 主线程与网络）；缓存初值照常首帧呈现。
+                warmup::wait_splash_gone().await;
+                weather::sleep_ms(300).await;
                 if let Some(w) = weather::fetch_weather().await {
                     weather.set(Some(w));
                 }
@@ -3045,15 +3049,19 @@ fn App() -> Element {
     let mut profile_press_gen = use_signal(|| 0u32);
     let mut profile_edit_at = use_signal(|| 0f64);
     let mut search_open = use_signal(|| false);
-    use_hook(spawn_safe_probe);
-    // 根色变量变更监视（VARMUT）：App 生命周期内只装一次、
-    // 常驻——抓任何绕过派生的晚到根色写入（见函数注）。
-    use_hook(spawn_varmut_observer);
-    // 常驻横幅在场量测（fix_ephemeral_banner）：App 生命周期
-    // 内只装一次、常驻——横幅出现/撤场/高度与槽位 lift 变
-    // 化即更新 body 类 + --mn-banner-h 并记 BANNER 决策行
-    // （见 spawn_banner_avoid_observer）。
-    use_hook(spawn_banner_avoid_observer);
+    // 非关键观察器延开屏退场后装（冷启压 3s）：SAFE 探针、
+    // VARMUT 根色监视、横幅在场量测均非常驻首帧必需——
+    // 横幅避让只影响编辑页尾距，开屏期无编辑面；三者
+    // MutationObserver/eval 片段在挂载期与首渲染抢主线程。
+    use_hook(|| {
+        spawn(async move {
+            warmup::wait_splash_gone().await;
+            spawn_safe_probe();
+            spawn_varmut_observer();
+            spawn_banner_avoid_observer();
+            diag::trace("PERF", "deferred observers installed after splash");
+        });
+    });
     // 列表滚动监听：App 生命周期内只注册一次、常驻（原版
     // memo-list.js:190-211 的监听随 MemoList 组件常驻——该组件
     // 渲染 Editor 时自身不卸载，监听跨编辑器往返存活；JS 侧
@@ -3652,8 +3660,13 @@ fn App() -> Element {
             }
             // [218] 回收自动清理：持久态已应用后检查
             // （计划/执行/记行收敛在 recycle 单点，
-            // 与原生启动挂点同位）。
-            recycle::autopurge_at_launch(data, manifest, undo_toast);
+            // 与原生启动挂点同位）。冷启压 3s：延开屏
+            // 退场后异步跑，不占 boot_ready 前的主线程；
+            // 定删裁定值键控，延后不改变计划语义。
+            spawn(async move {
+                warmup::wait_splash_gone().await;
+                recycle::autopurge_at_launch(data, manifest, undo_toast);
+            });
             // ?open= 深链（原版 tryOpenNote）：id 精确或标题
             // 包含匹配，第一篇命中即打开
             if let Some(open) = web_sys::window()

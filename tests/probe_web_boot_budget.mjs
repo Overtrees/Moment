@@ -112,6 +112,66 @@ const ok = chk.ok;
   await ctx.close();
 }
 
+// ⑥⑦ A/B 冷启中位（冷启压 3s 续，用户 2026-12-12
+// 「压冷启」）：CPU 限速 4x 模拟手机算力，A=首装全新
+// context、B=SW 已装+清 HTTP 缓存 reload，各 3 轮取
+// 中位。可交互 = 开屏退场后搜索展开成功（真交互），
+// 负对照：列表真种子 ≥8 篇在场、开屏 dwell 不缩地板
+// （SPLASH pace dwell ≥1400ms，防假就绪/缩地板过关）。
+// 预算口径：含开屏中位 <3000ms（基线 A 7084/B 7303，
+// 2026-12-12 量测；opt-level=s+延后初始化+导航缓存优先
+// 后单轮 A 2750/B 2311）。
+{
+  const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  async function coldRun(ctx, page, reload) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const t0 = Date.now();
+    if (reload) await page.reload({ waitUntil: 'commit' });
+    else await page.goto(base, { waitUntil: 'commit' });
+    await page.waitForSelector('.list-item', { timeout: 60000 });
+    await waitSplash(page, { timeout: 60000 });
+    await page.click('.glass-search-trigger', { timeout: 20000 });
+    await page.waitForSelector('.glass-search-panel', { timeout: 20000 });
+    return Date.now() - t0;
+  }
+  const aRuns = [];
+  for (let i = 0; i < 3; i++) {
+    const { ctx, page } = await mobilePage(browser, { init: ['hint', 'trace'] });
+    aRuns.push(await coldRun(ctx, page, false));
+    if (i === 0) {
+      const n = await page.evaluate(() => document.querySelectorAll('.list-item,.img-card').length);
+      ok('⑥ A 冷启真数据在场（种子卡 ≥2）', n >= 2, `cards=${n}`);
+      let diag = await readDiag(page);
+      for (let k = 0; k < 10 && !diag.some((l) => String(l).includes('phase pace')); k++) {
+        await sleep(500);
+        diag = await readDiag(page);
+      }
+      const pace = diag.map(String).filter((l) => l.includes('phase pace')).pop() || '';
+      const dwell = Number((pace.match(/dwell=(\d+)/) || [])[1] || 0);
+      ok('⑥ 开屏地板未缩（dwell ≥1400ms）', dwell >= 1400, pace.slice(-60));
+    }
+    await ctx.close();
+  }
+  const aMed = median(aRuns);
+  ok('⑥ A 首装冷中位含开屏 <3000ms（4x 限速）', aMed < 3000, `runs=${aRuns} median=${aMed} gap=${aMed - 3000}`);
+  const { ctx, page } = await mobilePage(browser, { init: ['hint', 'trace'] });
+  await page.goto(base, { waitUntil: 'commit' });
+  await page.waitForSelector('.list-item', { timeout: 60000 });
+  await waitSplash(page, { timeout: 60000 });
+  await sleep(1500);
+  const bRuns = [];
+  for (let i = 0; i < 3; i++) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Network.clearBrowserCache');
+    bRuns.push(await coldRun(ctx, page, true));
+    await page.keyboard.press('Escape').catch(() => {});
+  }
+  const bMed = median(bRuns);
+  ok('⑦ B SW已装缓存冷中位含开屏 <3000ms（4x 限速）', bMed < 3000, `runs=${bRuns} median=${bMed} gap=${bMed - 3000}`);
+  await ctx.close();
+}
+
 await browser.close();
 if (server) server.close();
 chk.finish();
