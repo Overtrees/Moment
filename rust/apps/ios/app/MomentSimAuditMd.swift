@@ -555,6 +555,116 @@ final class AuditMdRunner {
                     self.measure("mix-state \(id)", b)
                 }
             }
+            self.snap("mix", "page")
+            self.ed.pressingId = nil
+            self.ed.draggingId = nil
+        }
+        // 混排全链（用户 2026-12-12 追加）：块级
+        // 相邻逐块点进编辑（beginMdEdit 与预览
+        // 点按同入口）→输入→回车/commit 完成
+        // 渲染，逐块量测+快照；卡块 mix-card 除外。
+        for id in ["mix-p1", "mix-h", "mix-quote",
+                   "mix-callout", "mix-code",
+                   "mix-math", "mix-todo",
+                   "mix-table", "mix-bullet",
+                   "mix-number", "mix-divider"] {
+            step(0.5) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id })
+                else { self.log("mixchain \(id) missing"); return }
+                self.ed.beginMdEdit(b)
+                self.log("mixchain \(id) begin branch="
+                    + self.ed.mdBranch(for: b)
+                    + " editing="
+                    + (self.ed.editingBlockId ?? "nil"))
+            }
+            step(0.7) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                self.measure("mixchain \(id) edit", b)
+                self.snap("mix-\(id)", "edit")
+                if id != "mix-divider" {
+                    self.type("丙", into: b)
+                }
+                self.log("mixchain \(id) typed editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+            }
+            step(0.9) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                // 单行型回车完成，多行型点空行
+                // commit 同收口。
+                switch id {
+                case "mix-p1", "mix-h", "mix-quote",
+                     "mix-callout", "mix-divider":
+                    self.type("\n", into: b)
+                default:
+                    self.ed.commitMdEdit(b)
+                }
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.log("mixchain \(id) commit editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " branch=" + self.ed.mdBranch(for: b))
+            }
+            step(0.8) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                self.measure("mixchain \(id) render", b)
+                self.snap("mix-\(id)", "render")
+            }
+        }
+        // 行内原子同行混排：普通文本中段 / 插入
+        // quote/callout/短代码/公式，续打普通
+        // 文本、回车完成渲染，逐型快照。
+        for act in ["quote", "callout",
+                    "codeBlock", "formula"] {
+            step(0.8) {
+                self.ed.blocks = [
+                    self.para("am-anchor", "上行对照甲"),
+                    self.para("am-target",
+                              "前文甲/后文乙"),
+                    self.para("am-below", "下行对照乙"),
+                ]
+                self.ed.editingBlockId = nil
+                self.ed.focusBlockId = "am-target"
+                let b = self.target()
+                self.ed.updateSlash(
+                    for: b,
+                    selUTF16: NSRange(location: 4,
+                                      length: 0),
+                    caretX: nil)
+                self.log("atommix \(act) slashOpen="
+                    + (self.ed.slashBlockId ?? "nil"))
+                self.ed.applySlash(act)
+            }
+            step(0.9) {
+                let b = self.target()
+                self.measure("atommix \(act) insert", b)
+                self.snap("atommix-\(act)", "insert")
+                self.type("续打丙", into: b)
+                self.log("atommix \(act) typed editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " text=[\(b.text)]")
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("atommix \(act) render", b)
+                self.snap("atommix-\(act)", "render")
+            }
+            step(0.6) {
+                let b = self.target()
+                self.ed.beginMdEdit(b)
+                self.measure("atommix \(act) reedit", b)
+                self.snap("atommix-\(act)", "reedit")
+                self.ed.commitMdEdit(b)
+            }
         }
     }
 }
