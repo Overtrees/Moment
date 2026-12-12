@@ -24,7 +24,12 @@
 
 - 旧 `textformat.size`（Aa 大小）只传字号；新 `SlashMenuGlyph`（`MomentIcons.swift` 单源）左斜杠+右三条菜单项横条，传达「/ 插入块菜单」，描边圆头与 SF 线性风格一致。胶囊尺寸 40×mdBarCapsuleH、贴键盘间距 kbHeight+1 不动。初版斜杠+双块形似百分号已弃。预览图 `~/workspace/your_files/atom-web-shots/slash-menu-glyph-preview.png`，模拟器截图判读见 §5。
 
-## 5. 验证账
+## 5. 回车第二行光标顶上行/输入抖动（仅 iOS）
+
+- 定因：空段光标居中展开（钳制行高 10→原生 36pt）顶端上伸约 13pt 入上行；聚焦空段钳行高使首字落入跳行盒。与胶囊间距同源于行高/段间距账，机制不同（caretRect 展开 vs spacingBefore 被吞）。
+- 修复 `6d596c9e`+`e98a04eb`：光标顶按行高差半距下移对齐首字光标顶（量测 enter caretY=72.0→typed 79.7，差 7.7），高度仍原生 36pt 不恒 20；聚焦空段不钳行高。`slashseq` 景加回车/首字 caret 量测与截图。
+
+## 6. 验证账
 
 - Web 本地 dist：`probe_slash_atom_ime`、`probe_seed_atom_tap`、`probe_md_blur_commit`、`probe_atom_selected` 全过，零 pageerror。
 - iOS 严格 27.2 模拟器：`audit-md-slashseq` dispatch（结果见合流时 run 账；合成点按不冒充真触摸）。
