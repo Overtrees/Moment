@@ -405,6 +405,16 @@
   root.addEventListener('click', (e) => {
     const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
     if (!sp || !root.contains(sp)) return;
+    // 已整选再点开子编辑（触屏无 dblclick 可达性，
+    // 2026-12-12 混排矩阵定因）：首点整选、再点编辑，
+    // 与 iOS 点按入口对齐；桌面双击同路（open 守卫防重开）。
+    const cur = window.getSelection();
+    if (cur && cur.rangeCount && String(cur) === sp.textContent
+        && cur.getRangeAt(0).commonAncestorContainer.parentNode === sp.parentNode
+        && cur.anchorNode && sp.parentNode.contains(cur.anchorNode)) {
+      openAtomEditor(e);
+      return;
+    }
     const sel = window.getSelection();
     const r = document.createRange();
     r.selectNode(sp);
@@ -412,9 +422,12 @@
     sel.addRange(r);
     mnNote('inline atom selected');
   });
-  root.addEventListener('dblclick', (e) => {
+  const openAtomEditor = (e) => {
     const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
     if (!sp || !root.contains(sp)) return;
+    if (atomEditorEl && atomEditorEl.dataset.atomId
+        && sp.getAttribute('data-mn-atom')
+        && atomEditorEl.dataset.atomId === (JSON.parse(sp.getAttribute('data-mn-atom')) || {}).id) return;
     const host = sp.closest('[data-bid]');
     if (!host) return;
     let node = null;
@@ -498,6 +511,7 @@
     wrap.style.width = width + 'px';
     wrap.style.left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8)) + 'px';
     wrap.style.top = (rect.bottom + 6) + 'px';
+    wrap.dataset.atomId = node.id || '';
     document.body.appendChild(wrap);
     atomEditorEl = wrap;
     const wrapH = wrap.getBoundingClientRect().height;
@@ -547,7 +561,8 @@
       commit(true, 'blur');
     });
     mnNote('inline atom edit open type=' + node.type);
-  });
+  };
+  root.addEventListener('dblclick', openAtomEditor);
   window.__mnSetHtml = (bid, html, offset) => {
     resetComposing('slash-apply-set-html', bid);
     const el = root.querySelector('[data-bid="' + bid + '"]');
