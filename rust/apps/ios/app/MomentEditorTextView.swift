@@ -114,7 +114,6 @@ final class EditorTextView: UITextView {
             return
         }
         let ok = becomeFirstResponder()
-        if ok { // bisect refreshTypingAfterTap() }
         DiagLog.shared.log(.info,
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")
