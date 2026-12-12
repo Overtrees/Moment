@@ -220,6 +220,8 @@ jobs:
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
+            cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
+            ls slash-*.png 2>/dev/null | wc -l
           done
           bounded 30 xcrun simctl shutdown "$UDID" || true
           ls -lh sim-*.png audit-md-*.txt || true
@@ -308,5 +310,6 @@ jobs:
             sim-diag.json
             sim-targets.txt
             audit-md-*.txt
+            slash-*.png
           if-no-files-found: warn
           retention-days: 14

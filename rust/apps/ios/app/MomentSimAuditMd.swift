@@ -98,8 +98,10 @@ final class AuditMdRunner {
                         "formula", "link"] {
                 planInline(act)
             }
-            for act in ["imgTextCard",
-                        "imageTextRow", "musicCard",
+            // 卡片块（imgTextCard/musicCard）冻结
+            // 除外（用户 2026-12-12 斜杠全项令）；
+            // 媒体/混排三项保留全链。
+            for act in ["imageTextRow",
                         "image", "gallery"] {
                 planCard(act)
             }
@@ -167,6 +169,35 @@ final class AuditMdRunner {
         String(format: "%.1f", Double(v))
     }
 
+    /// 逐项阶段快照（2026-12-12 斜杠全项令）：
+    /// 键窗口整面栅格写 Documents/slash-<act>-
+    /// <stage>.png，workflow 取回逐图判读形态
+    /// 样式；量测行同步记 snap 账。
+    func snap(_ act: String, _ stage: String) {
+        guard let win = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow })
+            ?? UIApplication.shared.windows.first
+        else { log("\(act) snap \(stage) nowin"); return }
+        let fmtImg = UIGraphicsImageRendererFormat()
+        fmtImg.scale = 2
+        let img = UIGraphicsImageRenderer(
+            bounds: win.bounds, format: fmtImg).image {
+            _ in win.drawHierarchy(
+                in: win.bounds, afterScreenUpdates: true)
+        }
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        let name = "slash-\(act)-\(stage).png"
+        if let png = img.pngData() {
+            try? png.write(
+                to: dir.appendingPathComponent(name))
+            log("\(act) snap \(stage) bytes=\(png.count)")
+        } else {
+            log("\(act) snap \(stage) pngfail")
+        }
+    }
+
     func target() -> BlockState {
         ed.blocks.first { $0.id == "am-target" }
             ?? ed.blocks[1]
@@ -231,6 +262,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(0.8) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
         }
         // 输入单/多行（型别内容表）。
         let content: [String] = {
@@ -289,6 +321,7 @@ final class AuditMdRunner {
         }
         step(0.8) {
             self.measure("\(act) render", self.target())
+            self.snap(act, "render")
             let below = self.ed.blocks.first {
                 $0.id == "am-below" }
             if let below {
@@ -300,6 +333,7 @@ final class AuditMdRunner {
         step(0.3) { self.ed.beginMdEdit(self.target()) }
         step(0.8) {
             self.measure("\(act) reedit", self.target())
+            self.snap(act, "reedit")
         }
         // 编辑态再输入一字（代码/公式落闭合符前）。
         step(0.3) {
@@ -352,6 +386,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(0.8) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
             self.log("\(act) linkForm="
                 + "\(self.ed.linkFormBlockId ?? "nil")"
                 + " selLen=\(self.ed.pendingSelectionLength)")
@@ -387,10 +422,12 @@ final class AuditMdRunner {
                 self.ed.commitMdEdit(self.target())
             }
             self.measure("\(act) render", self.target())
+            self.snap(act, "render")
         }
         step(0.3) { self.ed.beginMdEdit(self.target()) }
         step(0.8) {
             self.measure("\(act) reedit", self.target())
+            self.snap(act, "reedit")
         }
         step(0.3) {
             self.ed.commitMdEdit(self.target())
@@ -406,6 +443,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(1.0) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
             self.log("\(act) focusMusic="
                 + "\(self.ed.focusMusicId ?? "nil")"
                 + " blocks=\(self.ed.blocks.map { $0.type }.joined(separator: ","))")
@@ -416,6 +454,28 @@ final class AuditMdRunner {
             self.measure("\(act) pressing",
                          self.target())
             self.ed.pressingId = nil
+        }
+        // 尾随承接段输入+回车（媒体项全链后半：
+        // 插入占位→焦点尾随段→输入→回车新段）。
+        step(0.5) {
+            if let fid = self.ed.focusBlockId,
+               let fb = self.ed.blocks.first(
+                   where: { $0.id == fid }) {
+                self.type("媒体下正文甲", into: fb)
+                self.type("\n", into: fb)
+                self.log("\(act) trail-typed focus="
+                    + "\(self.ed.focusBlockId ?? "nil")"
+                    + " blocks=\(self.ed.blocks.count)"
+                    + " types="
+                    + self.ed.blocks.map { $0.type }
+                        .joined(separator: ","))
+            } else {
+                self.log("\(act) trail-typed nofocus")
+            }
+        }
+        step(0.8) {
+            self.measure("\(act) render", self.target())
+            self.snap(act, "render")
         }
     }
 
