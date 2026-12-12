@@ -153,6 +153,20 @@ struct RunTextView: UIViewRepresentable {
         let runHasPrev = editor.map {
             $0.blocks.first?.id != members.first?.id
         } ?? false
+        // TK2 首段 paragraphSpacingBefore 被吞
+        // （slashseq 量测 segY=2、面顶盖上行实
+        // 证）：游程首段有面且有上行时，顶距账
+        // 改落 textContainerInset.top（topPad+
+        // faceRowGapExtra，容器 gap 另计），面顶
+        // 距上行与非首段/预览同量级；其余恒 2。
+        if runHasPrev, let first = members.first,
+           RunStyle.editFace(first) != nil {
+            tv.textContainerInset.top = 2
+                + RunStyle.topPad(first)
+                + RunStyle.faceRowGapExtra
+        } else {
+            tv.textContainerInset.top = 2
+        }
         let gap: CGFloat = listHost != nil ? 2 : 6
         coord?.runGap = gap
         // 成形记行基线（与块面 reloadContent 同
