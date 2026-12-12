@@ -139,9 +139,12 @@ extension ListView {
                 top = p
             }
             let host = UIHostingController(
-                rootView: DocumentPicker(
-                    types: [.item], multi: true,
-                    onPick: { _ in }))
+                rootView: Color.clear.sheet(
+                    isPresented: .constant(true)) {
+                    DocumentPicker(
+                        types: [.item], multi: true,
+                        onPick: { _ in })
+                })
             top.present(host, animated: true)
             nextWrite("next-picker",
                       ["picker presented multi=1"])
@@ -186,7 +189,7 @@ extension ListView {
             if let rc = tv.delegate
                 as? RunCoordinator,
                let f = rc.segmentFrames[b.id] {
-                segY = f.minY + 14
+                segY = f.minY + f.height / 2
                 segX = f.minX
                 segW = f.width
             }
@@ -218,8 +221,7 @@ extension ListView {
             }
             let b = blocks[idx]
             let kind = ed.mdKind(for: b)
-            if kind != "plain" && kind != "rich"
-                && kind != "heading" {
+            if kind != "plain" && kind != "rich" {
                 ed.beginMdEdit(b)
             }
             DispatchQueue.main.asyncAfter(
