@@ -1,13 +1,7 @@
-// MD 渲染族（上帝文件拆分 B8 自 MomentApp.swift 迁出，
-// 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。MdRender（core 解析树
-// → 行内 runs/分段）+ MdImageView + MdTextGroupView
-// + MdSegsView + MdBlockView + MdCalloutView +
-// MdPreviewView 整段迁出。公式成像族已再拆出
-// （refactor_math_jsc_svg §3.3）：store 在
-// MomentMathStore.swift、块级呈现在
-// MomentMathViews.swift、引擎/栅格在
-// MomentMathEngine/MomentMathSvgRaster.swift。
+// MD 渲染族（B8 拆分迁出）：MdRender+MdImageView+
+// MdTextGroupView+MdSegsView+MdBlockView+
+// MdCalloutView+MdPreviewView。公式成像族在
+// MomentMathStore/Views/Engine/SvgRaster。
 import Combine
 import Foundation
 import SwiftUI
@@ -501,6 +495,9 @@ struct MdTextGroupView: UIViewRepresentable {
     /// 既有调用点（表头/表体不传此参）零影响。
     var fitWidth: Bool = false // 任务21 预览面收宽
     var onMathTap: ((Int) -> Void)? = nil
+    /// 交互组普通点按回编辑（混排矩阵）：链接优先、
+    /// 公式走 onMathTap、其余落点经本回调回编辑。
+    var onPlainTap: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -647,7 +644,7 @@ struct MdTextGroupView: UIViewRepresentable {
             UITapGestureRecognizer?
 
         func syncMathTap(_ tv: UITextView) {
-            if parent.onMathTap != nil {
+            if parent.onMathTap != nil || parent.onPlainTap != nil {
                 guard mathTapRecognizer == nil
                 else { return }
                 let g = UITapGestureRecognizer(
@@ -669,9 +666,7 @@ struct MdTextGroupView: UIViewRepresentable {
         /// 符）静默不动作。
         @objc func handleMathTap(
             _ g: UITapGestureRecognizer) {
-            guard let tv = textView,
-                  let onMathTap = parent.onMathTap
-            else { return }
+            guard let tv = textView else { return }
             var p = g.location(in: tv)
             p.x -= tv.textContainerInset.left
                 - tv.textContainer.lineFragmentPadding
@@ -687,8 +682,11 @@ struct MdTextGroupView: UIViewRepresentable {
             }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
-                effectiveRange: nil) as? Int {
+                effectiveRange: nil) as? Int,
+               let onMathTap = parent.onMathTap {
                 onMathTap(n)
+            } else {
+                parent.onPlainTap?()
             }
         }
         func attach(to tv: UITextView,
@@ -848,7 +846,8 @@ struct MdSegsView: View {
                                     openLen: t.openLen,
                                     tex: t.tex)
                             }
-                            : nil)
+                            : nil,
+                        onPlainTap: editor != nil ? { editor?.beginMdEdit(block) } : nil)
                         .frame(maxWidth: fitWidth ? nil : .infinity,
                                alignment: .leading)
                 }

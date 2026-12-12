@@ -98,11 +98,15 @@ final class AuditMdRunner {
                         "formula", "link"] {
                 planInline(act)
             }
-            for act in ["imgTextCard",
-                        "imageTextRow", "musicCard",
+            // 卡片块（imgTextCard/musicCard）冻结
+            // 除外（用户 2026-12-12 斜杠全项令）；
+            // 媒体/混排三项保留全链。
+            for act in ["imageTextRow",
                         "image", "gallery"] {
                 planCard(act)
             }
+        case "audit-md-matrix":
+            planMatrix()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
@@ -165,6 +169,35 @@ final class AuditMdRunner {
 
     func fmt(_ v: CGFloat) -> String {
         String(format: "%.1f", Double(v))
+    }
+
+    /// 逐项阶段快照（2026-12-12 斜杠全项令）：
+    /// 键窗口整面栅格写 Documents/slash-<act>-
+    /// <stage>.png，workflow 取回逐图判读形态
+    /// 样式；量测行同步记 snap 账。
+    func snap(_ act: String, _ stage: String) {
+        guard let win = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow })
+            ?? UIApplication.shared.windows.first
+        else { log("\(act) snap \(stage) nowin"); return }
+        let fmtImg = UIGraphicsImageRendererFormat()
+        fmtImg.scale = 2
+        let img = UIGraphicsImageRenderer(
+            bounds: win.bounds, format: fmtImg).image {
+            _ in win.drawHierarchy(
+                in: win.bounds, afterScreenUpdates: true)
+        }
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        let name = "slash-\(act)-\(stage).png"
+        if let png = img.pngData() {
+            try? png.write(
+                to: dir.appendingPathComponent(name))
+            log("\(act) snap \(stage) bytes=\(png.count)")
+        } else {
+            log("\(act) snap \(stage) pngfail")
+        }
     }
 
     func target() -> BlockState {
@@ -231,6 +264,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(0.8) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
         }
         // 输入单/多行（型别内容表）。
         let content: [String] = {
@@ -289,6 +323,7 @@ final class AuditMdRunner {
         }
         step(0.8) {
             self.measure("\(act) render", self.target())
+            self.snap(act, "render")
             let below = self.ed.blocks.first {
                 $0.id == "am-below" }
             if let below {
@@ -300,6 +335,7 @@ final class AuditMdRunner {
         step(0.3) { self.ed.beginMdEdit(self.target()) }
         step(0.8) {
             self.measure("\(act) reedit", self.target())
+            self.snap(act, "reedit")
         }
         // 编辑态再输入一字（代码/公式落闭合符前）。
         step(0.3) {
@@ -352,6 +388,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(0.8) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
             self.log("\(act) linkForm="
                 + "\(self.ed.linkFormBlockId ?? "nil")"
                 + " selLen=\(self.ed.pendingSelectionLength)")
@@ -387,10 +424,12 @@ final class AuditMdRunner {
                 self.ed.commitMdEdit(self.target())
             }
             self.measure("\(act) render", self.target())
+            self.snap(act, "render")
         }
         step(0.3) { self.ed.beginMdEdit(self.target()) }
         step(0.8) {
             self.measure("\(act) reedit", self.target())
+            self.snap(act, "reedit")
         }
         step(0.3) {
             self.ed.commitMdEdit(self.target())
@@ -406,6 +445,7 @@ final class AuditMdRunner {
         step(0.8) { self.slashInsert(act) }
         step(1.0) {
             self.measure("\(act) insert", self.target())
+            self.snap(act, "insert")
             self.log("\(act) focusMusic="
                 + "\(self.ed.focusMusicId ?? "nil")"
                 + " blocks=\(self.ed.blocks.map { $0.type }.joined(separator: ","))")
@@ -416,6 +456,28 @@ final class AuditMdRunner {
             self.measure("\(act) pressing",
                          self.target())
             self.ed.pressingId = nil
+        }
+        // 尾随承接段输入+回车（媒体项全链后半：
+        // 插入占位→焦点尾随段→输入→回车新段）。
+        step(0.5) {
+            if let fid = self.ed.focusBlockId ?? self.ed.editingBlockId,
+               let fb = self.ed.blocks.first(
+                   where: { $0.id == fid }) {
+                self.type("媒体下正文甲", into: fb)
+                self.type("\n", into: fb)
+                self.log("\(act) trail-typed focus="
+                    + "\(self.ed.focusBlockId ?? "nil")"
+                    + " blocks=\(self.ed.blocks.count)"
+                    + " types="
+                    + self.ed.blocks.map { $0.type }
+                        .joined(separator: ","))
+            } else {
+                self.log("\(act) trail-typed nofocus")
+            }
+        }
+        step(0.8) {
+            self.measure("\(act) render", self.target())
+            self.snap(act, "render")
         }
     }
 
@@ -494,6 +556,213 @@ final class AuditMdRunner {
                     where: { $0.id == id }) {
                     self.measure("mix-state \(id)", b)
                 }
+            }
+            self.snap("mix", "page")
+            self.ed.pressingId = nil
+            self.ed.draggingId = nil
+        }
+        // 混排全链（用户 2026-12-12 追加）：块级
+        // 相邻逐块点进编辑（beginMdEdit 与预览
+        // 点按同入口）→输入→回车/commit 完成
+        // 渲染，逐块量测+快照；卡块 mix-card 除外。
+        for id in ["mix-p1", "mix-h", "mix-quote",
+                   "mix-callout", "mix-code",
+                   "mix-math", "mix-todo",
+                   "mix-table", "mix-bullet",
+                   "mix-number", "mix-divider"] {
+            step(0.5) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id })
+                else { self.log("mixchain \(id) missing"); return }
+                self.ed.beginMdEdit(b)
+                self.log("mixchain \(id) begin branch="
+                    + self.ed.mdBranch(for: b)
+                    + " editing="
+                    + (self.ed.editingBlockId ?? "nil"))
+            }
+            step(0.7) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                self.measure("mixchain \(id) edit", b)
+                self.snap("mix-\(id)", "edit")
+                if id != "mix-divider" {
+                    self.type("丙", into: b)
+                }
+                self.log("mixchain \(id) typed editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+            }
+            step(0.9) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                // 单行型回车完成，多行型点空行
+                // commit 同收口。
+                switch id {
+                case "mix-p1", "mix-h", "mix-quote",
+                     "mix-callout", "mix-divider":
+                    self.type("\n", into: b)
+                default:
+                    self.ed.commitMdEdit(b)
+                }
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.log("mixchain \(id) commit editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " branch=" + self.ed.mdBranch(for: b))
+            }
+            step(0.8) {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == id }) else { return }
+                self.measure("mixchain \(id) render", b)
+                self.snap("mix-\(id)", "render")
+            }
+        }
+        // 行内原子同行混排：普通文本中段 / 插入
+        // quote/callout/短代码/公式，续打普通
+        // 文本、回车完成渲染，逐型快照。
+        for act in ["quote", "callout",
+                    "codeBlock", "formula"] {
+            step(0.8) {
+                self.ed.blocks = [
+                    self.para("am-anchor", "上行对照甲"),
+                    self.para("am-target",
+                              "前文甲/后文乙"),
+                    self.para("am-below", "下行对照乙"),
+                ]
+                self.ed.editingBlockId = nil
+                self.ed.focusBlockId = "am-target"
+                let b = self.target()
+                self.ed.updateSlash(
+                    for: b,
+                    selUTF16: NSRange(location: 4,
+                                      length: 0),
+                    caretX: nil)
+                self.log("atommix \(act) slashOpen="
+                    + (self.ed.slashBlockId ?? "nil"))
+                self.ed.applySlash(act)
+            }
+            step(0.9) {
+                let b = self.target()
+                self.measure("atommix \(act) insert", b)
+                self.snap("atommix-\(act)", "insert")
+                self.type(act == "formula" ? "y^2" : "续打丙", into: b)
+                self.log("atommix \(act) typed editing="
+                    + (self.ed.editingBlockId ?? "nil")
+                    + " text=[\(b.text)]")
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("atommix \(act) render", b)
+                self.snap("atommix-\(act)", "render")
+            }
+            step(0.6) {
+                let b = self.target()
+                self.ed.beginMdEdit(b)
+                self.measure("atommix \(act) reedit", b)
+                self.snap("atommix-\(act)", "reedit")
+                self.ed.commitMdEdit(b)
+            }
+        }
+    }
+
+    // ── 全对混排矩阵（2026-12-12 用户定规）──
+    // 文本×24 项中段插入 + 块×块二次插入代表对
+    // （原子×原子/行内×原子/原子×forge 压平面/
+    // 公式×原子），逐对量测+快照，kind/branch/
+    // text 入账判样式面与编辑入口。
+    func matrixReset(_ text: String) {
+        ed.blocks = [para("am-anchor", "上行对照甲"),
+                     para("am-target", text),
+                     para("am-below", "下行对照乙")]
+        ed.editingBlockId = nil
+        ed.focusBlockId = "am-target"
+        ed.pressingId = nil
+        ed.draggingId = nil
+    }
+    func matrixInsert(_ act: String, at: Int) {
+        let b = target()
+        ed.updateSlash(for: b,
+            selUTF16: NSRange(location: at, length: 0),
+            caretX: nil)
+        log("matrix \(act) slashOpen="
+            + (ed.slashBlockId ?? "nil"))
+        ed.applySlash(act)
+        if act == "link" {
+            _ = ed.applyLink(url: "https://example.com/a")
+        }
+    }
+    func planMatrix() {
+        let acts = ["heading1", "heading2", "heading3",
+            "paragraph", "quote", "callout", "todo",
+            "bulletList", "numberList", "codeBlock",
+            "mathBlock", "table", "divider", "bold",
+            "italic", "highlight", "hashtag", "code",
+            "strikethrough", "formula", "link",
+            "imageTextRow", "image", "gallery"]
+        for act in acts {
+            step(0.7) { self.matrixReset("前文甲/后文乙") }
+            step(0.7) { self.matrixInsert(act, at: 4) }
+            step(0.9) {
+                let b = self.target()
+                self.measure("matrix text-x-\(act) insert", b)
+                self.snap("matrix-\(act)", "insert")
+                self.type(act == "formula" ? "y^2" : "续丙", into: b)
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("matrix text-x-\(act) render", b)
+                self.snap("matrix-\(act)", "render")
+                self.log("matrix text-x-\(act) blocks="
+                    + self.ed.blocks.map { $0.type }
+                        .joined(separator: ","))
+            }
+            step(0.6) {
+                let b = self.target()
+                self.ed.beginMdEdit(b)
+                self.measure("matrix text-x-\(act) reedit", b)
+                self.snap("matrix-\(act)", "reedit")
+                self.ed.commitMdEdit(b)
+            }
+        }
+        // 块×块：先插 first 于中段，再于段首二次
+        // 斜杠插 second（段首加 /），判既有面保真。
+        let pairs: [(String, String)] = [
+            ("quote", "callout"), ("callout", "codeBlock"),
+            ("codeBlock", "quote"), ("bold", "quote"),
+            ("quote", "bold"), ("formula", "quote"),
+            ("quote", "formula"), ("quote", "heading1"),
+            ("quote", "todo"), ("callout", "table"),
+            ("codeBlock", "mathBlock"), ("hashtag", "callout"),
+        ]
+        for (first, second) in pairs {
+            step(0.7) { self.matrixReset("前文甲/后文乙") }
+            step(0.7) { self.matrixInsert(first, at: 4) }
+            step(0.9) {
+                let b = self.target()
+                // 段首二次插入：前置 / 后开会话。
+                b.text = "/" + b.text
+                b.runs = [["text": "/"]] + b.runs
+                self.matrixInsert(second, at: 1)
+                self.measure("matrix \(first)-x-\(second) insert", b)
+                self.snap("matrix-\(first)-x-\(second)", "insert")
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type("\n", into: b)
+                if self.ed.editingBlockId == b.id {
+                    self.ed.commitMdEdit(b)
+                }
+                self.measure("matrix \(first)-x-\(second) render", b)
+                self.snap("matrix-\(first)-x-\(second)", "render")
             }
         }
     }

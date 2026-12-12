@@ -414,14 +414,23 @@ final class EditorTextView: UITextView {
                     offset: range.location
                         + range.length)
             else { return }
-            let r0 = caretRect(for: p0)
-            let r1 = caretRect(for: p1)
-            let rect = CGRect(
-                x: min(r0.minX, r1.minX),
-                y: min(r0.minY, r1.minY),
-                width: abs(r1.minX - r0.minX),
-                height: max(r0.height, r1.height))
-                .insetBy(dx: -2, dy: -4)
+            // 命中矩形认附件实际帧（2026-12-12
+            // 混排矩阵）：旧 caret 首尾差高只及
+            // caret 高、面上下部必 miss，折行时
+            // 尾 caret 回行首宽塌缩。改 layout
+            // 字形包围盒（附件 bounds 全高入账）
+            // + 容器内距回正，与绘制同几何。
+            _ = (p0, p1)
+            let glyphs = layoutManager.glyphRange(
+                forCharacterRange: range,
+                actualCharacterRange: nil)
+            var rect = layoutManager.boundingRect(
+                forGlyphRange: glyphs,
+                in: textContainer)
+            rect.origin.x += textContainerInset.left
+                - textContainer.lineFragmentPadding
+            rect.origin.y += textContainerInset.top
+            rect = rect.insetBy(dx: -2, dy: -4)
             if rect.contains(point) {
                 hit = (range.location, atom)
                 stop.pointee = true
