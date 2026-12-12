@@ -3,7 +3,7 @@
 //! quote 原子（一期共存）+ 文本，逐面断言保真。
 //! 代码内文是字面量：含 `]]`、`**`、`<` 均不得被
 //! MD/HTML 解析改写。负对照：块级 codeBlock 仍出
-//! 围栏、heading/table 不入白名单、多行代码原子
+//! 围栏、table/卡块不入白名单、多行代码原子
 //! validate 报账、未知 typed 节点 HTML 仍压平。
 
 use std::collections::HashMap;
@@ -62,11 +62,21 @@ fn code_atom_gate_core_five_segments() {
     }))
     .unwrap();
 
-    // 白名单：codeBlock 入二期，heading/table 仍块级。
+    // 白名单：codeBlock 入二期，table/卡块仍块级
+    // （heading/todo 三期已入集，扩集锁见
+    // inline_atom_expand.rs）。
     assert!(is_inline_atom_type("codeBlock"));
     assert!(is_inline_atom_type("quote"));
     assert!(is_inline_atom_type("callout"));
-    for ty in ["heading", "table", "todo", "link"] {
+    for ty in [
+            "table",
+            "imgTextCard",
+            "musicCard",
+            "video",
+            "attachment",
+            "link",
+            "list-item",
+        ] {
         assert!(!is_inline_atom_type(ty), "{ty} must stay block-level");
     }
     assert!(validate_inline_atoms(&memo.doc).is_empty());
@@ -125,7 +135,7 @@ fn code_atom_gate_core_five_segments() {
     assert!(
         segs.iter().any(|s| matches!(
             s,
-            InlineSeg::Atom { kind, callout_type, children }
+            InlineSeg::Atom { kind, callout_type, children, .. }
             if kind == "codeBlock"
                 && callout_type.is_none()
                 && matches!(&children[..],

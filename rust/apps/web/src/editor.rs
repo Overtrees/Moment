@@ -334,7 +334,7 @@ pub fn Editor(
     hooks::use_focus_requests(focus_req, dom_set);
 
     hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit);
-    hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone());
+    hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone(), focus_req, active_edit, panel);
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
 

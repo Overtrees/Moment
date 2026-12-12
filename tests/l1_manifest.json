@@ -1762,6 +1762,16 @@
    "lock_contract": "behavior"
   },
   {
+   "name": "probe_atom_selected",
+   "file": "tests/probe_atom_selected.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_mix_adjacent_extra",
    "file": "tests/probe_mix_adjacent_extra.mjs",
    "level": "L1",

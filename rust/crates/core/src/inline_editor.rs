@@ -385,6 +385,50 @@ fn emit_painted_range(chars: &[char], out: &mut String, after_el: &mut bool) {
             plain_start = i;
             continue;
         }
+        // 链接字面 [文](url) 派生 <a> 面（link×formula
+        // 混排根治）：原子混排段不走 MD Rich 预览，涂装
+        // 不派生则链接恒字面泄漏编辑面。读回 fold_parsed
+        // 把 <a> 折回字面，模型零迁移；href 属性转义。
+        if chars[i] == '[' {
+            let close_bracket = (i + 1..chars.len()).find(|&j| chars[j] == ']');
+            if let Some(cb) = close_bracket {
+                if cb > i + 1
+                    && chars.get(cb + 1) == Some(&'(')
+                    && !chars[i + 1..cb].iter().any(|c| *c == '\n' || *c == '[')
+                {
+                    let close_paren =
+                        (cb + 2..chars.len()).find(|&j| chars[j] == ')');
+                    if let Some(cp) = close_paren {
+                        let url: String = chars[cb + 2..cp].iter().collect();
+                        if !url.is_empty()
+                            && !url.chars().any(|c| c.is_whitespace())
+                        {
+                            push_painted_text(
+                                out,
+                                &chars[plain_start..i],
+                                after_el,
+                            );
+                            out.push_str("<a href=\"");
+                            out.push_str(
+                                &crate::escape::escape_attr(&url),
+                            );
+                            out.push_str("\">");
+                            *after_el = false;
+                            emit_painted_range(
+                                &chars[i + 1..cb],
+                                out,
+                                after_el,
+                            );
+                            out.push_str("</a>");
+                            *after_el = true;
+                            i = cp + 1;
+                            plain_start = i;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
         // #标签：tag_spans 文法单点（对剩余文本求跨度，
         // 首跨度起于当前位置才命中）。
         if chars[i] == '#' {

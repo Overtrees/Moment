@@ -321,13 +321,11 @@ pub fn Inlines(nodes: Vec<Node>) -> Element {
     }
 }
 
-/// 行内原子面类名（只读面与编辑面 JS 装饰共用口径）：
-/// quote → mn-atom mn-atom-quote；callout → mn-atom
-/// mn-atom-callout mn-atom-callout-{variant}（变体白
-/// 名单外回落 note，与块级 callout 同口径）；二期
-/// 短代码 codeBlock → mn-atom mn-atom-code（无语言
-/// 字段，与 core HTML 保真面同名）；其余 typed 原子
-/// 恒 mn-atom 基面。
+/// 行内原子面类名单集（只读/编辑装饰/导出共用口径，
+/// 2026-12-12 统一 mn-atom 消 mn-atom-inline 分叉）：
+/// 逐型 mn-atom-{型} 随文宽面，heading 带级、todo 带
+/// 勾选态、callout 带变体（白名单外回落 note）；别名
+/// heading1/bullet/number 等 core 扩集形同归一面。
 pub fn atom_face_class(node: &Node) -> String {
     match node.node_type.as_deref() {
         Some("quote") => "mn-atom mn-atom-quote".to_string(),
@@ -339,6 +337,32 @@ pub fn atom_face_class(node: &Node) -> String {
             };
             format!("mn-atom mn-atom-callout mn-atom-callout-{v}")
         }
+        Some("heading") => {
+            let lv = node.attrs.level.unwrap_or(2).clamp(1, 3);
+            format!("mn-atom mn-atom-heading mn-atom-heading{lv}")
+        }
+        Some(t @ ("heading1" | "heading2" | "heading3")) => {
+            format!("mn-atom mn-atom-heading mn-atom-{t}")
+        }
+        Some("todo") => {
+            if node.attrs.checked == Some(true) {
+                "mn-atom mn-atom-todo mn-atom-todo-done".to_string()
+            } else {
+                "mn-atom mn-atom-todo".to_string()
+            }
+        }
+        Some("bulleted-list" | "bulletList" | "bullet") => {
+            "mn-atom mn-atom-bullet".to_string()
+        }
+        Some("numbered-list" | "numberList" | "number") => {
+            "mn-atom mn-atom-number".to_string()
+        }
+        Some("divider") => "mn-atom mn-atom-divider".to_string(),
+        Some("mathBlock") => "mn-atom mn-atom-math".to_string(),
+        Some("formula") => "mn-atom mn-atom-formula".to_string(),
+        Some("image") => "mn-atom mn-atom-image".to_string(),
+        Some("gallery") => "mn-atom mn-atom-gallery".to_string(),
+        Some("imageTextRow") => "mn-atom mn-atom-imagetextrow".to_string(),
         _ => "mn-atom".to_string(),
     }
 }
@@ -382,6 +406,39 @@ fn InlineNode(node: Node) -> Element {
         let kids = node.children.clone().unwrap_or_default();
         let own = node.text.clone().unwrap_or_default();
         let cls = atom_face_class(&node);
+        let ty = node.node_type.as_deref().unwrap_or("");
+        // 公式原子只读面走 MathML（编辑面为 TeX 字面面）；
+        // 列表原子面显单项文本（项节点不嵌面）；无文型
+        // （divider/image/gallery）面由 CSS 标签承载、
+        // data-label 走语言包不写死文案。
+        if ty == "formula" || ty == "mathBlock" {
+            let tex = node.plain_text();
+            return rsx! {
+                span { class: "{cls}", MathSpan { tex, display: false } }
+            };
+        }
+        if ty == "bulleted-list" || ty == "numbered-list" {
+            let item_kids = kids
+                .first()
+                .map(|it| it.children.clone().unwrap_or_default())
+                .unwrap_or_default();
+            return rsx! {
+                span { class: "{cls}", Inlines { nodes: item_kids } }
+            };
+        }
+        if ty == "divider" {
+            return rsx! { span { class: "{cls}", "aria-hidden": "true" } };
+        }
+        if ty == "image" || ty == "gallery" {
+            let label = crate::i18n::t(if ty == "image" {
+                "slash.image"
+            } else {
+                "slash.gallery"
+            });
+            return rsx! {
+                span { class: "{cls}", "data-label": "{label}", role: "img", "aria-label": "{label}" }
+            };
+        }
         return rsx! {
             span { class: "{cls}", "{own}" Inlines { nodes: kids } }
         };
@@ -1763,7 +1820,9 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 // callout_type=None，旧口径会误落 quote 面。
                 // 类名与 HTML 导出保真面同源（mn-atom-
                 // inline…）；未知 kind 恒基面不隐字。
-                InlineSeg::Atom { kind, callout_type, children } => {
+                InlineSeg::Atom { kind, callout_type, children, .. } => {
+                    // 类名单集 mn-atom（消 mn-atom-inline 分叉），
+                    // 与 atom_face_class 同名同口径逐型分发。
                     let cls = match kind.as_str() {
                         "callout" => {
                             let v = match callout_type.as_deref() {
@@ -1771,15 +1830,28 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                                     | "important" | "caution")) => v,
                                 _ => "note",
                             };
-                            format!(
-                                "mn-atom-inline mn-atom-callout mn-atom-callout-{v}"
-                            )
+                            format!("mn-atom mn-atom-callout mn-atom-callout-{v}")
                         }
-                        "codeBlock" => {
-                            "mn-atom-inline mn-atom-code".to_string()
+                        "codeBlock" => "mn-atom mn-atom-code".to_string(),
+                        "quote" => "mn-atom mn-atom-quote".to_string(),
+                        "heading" => "mn-atom mn-atom-heading mn-atom-heading2".to_string(),
+                        "heading1" | "heading2" | "heading3" => {
+                            format!("mn-atom mn-atom-heading mn-atom-{kind}")
                         }
-                        "quote" => "mn-atom-inline mn-atom-quote".to_string(),
-                        _ => "mn-atom-inline".to_string(),
+                        "todo" => "mn-atom mn-atom-todo".to_string(),
+                        "bulleted-list" | "bulletList" | "bullet" => {
+                            "mn-atom mn-atom-bullet".to_string()
+                        }
+                        "numbered-list" | "numberList" | "number" => {
+                            "mn-atom mn-atom-number".to_string()
+                        }
+                        "divider" => "mn-atom mn-atom-divider".to_string(),
+                        "mathBlock" => "mn-atom mn-atom-math".to_string(),
+                        "formula" => "mn-atom mn-atom-formula".to_string(),
+                        "image" => "mn-atom mn-atom-image".to_string(),
+                        "gallery" => "mn-atom mn-atom-gallery".to_string(),
+                        "imageTextRow" => "mn-atom mn-atom-imagetextrow".to_string(),
+                        _ => "mn-atom".to_string(),
                     };
                     let kind = kind.clone();
                     rsx! {

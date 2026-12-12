@@ -134,7 +134,7 @@ fn md_preview_seg_atom_and_wiki_untouched() {
     assert!(
         segs.iter().any(|s| matches!(
             s,
-            InlineSeg::Atom { kind, callout_type, children }
+            InlineSeg::Atom { kind, callout_type, children, .. }
             if kind == "callout"
                 && callout_type.as_deref() == Some("tip")
                 && matches!(&children[..],

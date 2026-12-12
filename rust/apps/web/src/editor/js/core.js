@@ -377,6 +377,68 @@
     dioxus.send(JSON.stringify({ op: 'caretMove', dir: up ? 'up' : 'down', id: el.dataset.bid }));
     return true;
   }
+  // 可见偏移 → 源码偏移（混排矩阵 code×formula 根治）：
+  // slashPos 以 innerText 可见文本计，Rust op_convert 以
+  // 折字面源码 plain 计（code 元素折 `A文`、高亮折
+  // ==A文==、链接折 [文](url)）。不换算时原子劈进标记
+  // 内部（`A<atom>文`）。按 DOM 元素逐段建可见/源码双
+  // 坐标段表：标记开闭定界只进源码坐标，原子面可见长
+  // 对 children 纯文本长。边界恰在标记尾时取后段起点
+  // （含闭定界），与 rangePoint 标记尾落面外同口径。
+  function srcOffsetOf(el, visPos) {
+    const segs = [];
+    let vis = 0;
+    let src = 0;
+    const atomPlainLen = (node) => {
+      try {
+        const data = JSON.parse(node.getAttribute('data-mn-atom') || '{}');
+        const lenOf = (n) => (n.text ? n.text.length : 0)
+          + (n.children || []).reduce((a, c) => a + lenOf(c), 0);
+        return lenOf(data);
+      } catch (_) { return node.textContent.length; }
+    };
+    const walk = (node) => {
+      if (node.nodeType === 3) {
+        const len = node.textContent.replace(/\u200b/g, '').length;
+        segs.push({ v0: vis, v1: vis + len, s0: src, s1: src + len });
+        vis += len; src += len;
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node.classList && node.classList.contains('mn-atom')) {
+        const vlen = node.textContent.length;
+        const slen = atomPlainLen(node);
+        segs.push({ v0: vis, v1: vis + vlen, s0: src, s1: src + slen, atom: true });
+        vis += vlen; src += slen;
+        return;
+      }
+      if (node.tagName === 'BR') {
+        segs.push({ v0: vis, v1: vis + 1, s0: src, s1: src + 1 });
+        vis += 1; src += 1;
+        return;
+      }
+      const wrap = { CODE: '`', STRONG: '**', B: '**', EM: '*', I: '*', S: '~~', MARK: '==' }[node.tagName];
+      if (node.tagName === 'A') {
+        src += 1;
+        for (const ch of node.childNodes) walk(ch);
+        src += 2 + (node.getAttribute('href') || '').length + 1;
+        return;
+      }
+      if (wrap) src += wrap.length;
+      for (const ch of node.childNodes) walk(ch);
+      if (wrap) src += wrap.length;
+    };
+    for (const ch of el.childNodes) walk(ch);
+    let best = null;
+    for (const seg of segs) {
+      if (visPos >= seg.v0 && visPos <= seg.v1) best = seg;
+    }
+    if (!best) return src;
+    if (best.atom) {
+      return visPos * 2 <= best.v0 + best.v1 ? best.s0 : best.s1;
+    }
+    return best.s0 + (visPos - best.v0);
+  }
   function stripSlash(el) {
     // 剥离整个斜杠令牌：从 '/' 所在位置起、令牌长度内的全部
     // 文字（斜杠审计 S1/S2：原版 token 模型整体剥离；只删 '/'
@@ -389,7 +451,7 @@
     // 会把正文里手打的 '/'（如日期 12/05）误作令牌吃掉。
     if (el.dataset.slashNone) {
       delete el.dataset.slashNone;
-      el.__mnStrip = { pos: 0, len: 0 };
+      el.__mnStrip = { pos: 0, len: 0, srcPos: 0 };
       return;
     }
     let start = parseInt(el.dataset.slashPos || 'NaN', 10);
@@ -402,7 +464,7 @@
       const before = (el.innerText || '').replace(/\n$/, '').slice(0, c.offset);
       const at = before.lastIndexOf('/');
       if (at < 0 || /\s/.test(before.slice(at + 1))) {
-        el.__mnStrip = { pos: 0, len: 0 };
+        el.__mnStrip = { pos: 0, len: 0, srcPos: 0 };
         return;
       }
       start = at;
@@ -412,6 +474,7 @@
     // 经 rangePoint 单点换算端点再删区间——旧文本游走不
     // 计 <br>，多行源码态内令牌在换行之后时删错位
     // （fix_md_p0_fence_hr_20261207 同机制）。
+    const srcPos = srcOffsetOf(el, start);
     const total = (el.innerText || '').replace(/\n$/, '').length;
     const deleted = Math.max(0, Math.min(len, total - start));
     if (deleted > 0) {
@@ -422,7 +485,7 @@
       range.setEnd(en, eo);
       range.deleteContents();
     }
-    el.__mnStrip = { pos: start, len: deleted };
+    el.__mnStrip = { pos: start, len: deleted, srcPos };
     delete el.dataset.slashPos;
     delete el.dataset.slashLen;
   }
