@@ -828,7 +828,7 @@ extension AuditMdRunner {
                     atomically: true, encoding: .utf8)
         }
         // workflow idb 真点窗口后量点按态。
-        step(45) { caretLog("tap") }
+        step(25) { caretLog("tap") }
         step(0.9) {
             if let tv = self.ed.tvForBlock(
                 self.ed.focusBlockId ?? "cf-empty") {
