@@ -709,9 +709,10 @@
     if (editable && (composingKey || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey))) {
       e.preventDefault();
       e.stopPropagation();
-      // 组字键：子编辑种子选中态承接 IME，后续组字落
-      // textarea 替换种子；普通打字：输入字为初值。
-      openAtomEditor(sp, composingKey ? undefined : e.key);
+      // 整选打字/组字/粘贴不销毁原内容（2026-12-12 生产域
+      // 实测改判）：初值=原内文+输入、光标落尾追加；显式
+      // 双击/Enter 进子编辑才全选种子。
+      openAtomEditor(sp, sp.textContent + (composingKey ? '' : e.key));
       mnNote('inline atom edit open via ' + (composingKey ? 'composition' : 'typing')
         + '-selected type=' + node.type);
       return;
@@ -755,7 +756,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (editable) {
-        openAtomEditor(sp, e.data);
+        openAtomEditor(sp, sp.textContent + e.data);
         mnNote('inline atom edit open via beforeinput-' + e.inputType + ' type=' + node.type);
       } else {
         insertTextAfterAtom(sp, e.data);
@@ -772,7 +773,7 @@
     // keydown 229 未先行拦截的引擎兜底：开子编辑承接，
     // 不 preventDefault（组字已在宿主起、取消即丢字；
     // 焦点移 textarea 后 IME 续组字落编辑区）。
-    openAtomEditor(sp);
+    openAtomEditor(sp, sp.textContent);
     mnNote('inline atom edit open via compositionstart-selected type=' + node.type);
   }, true);
   function insertTextAfterAtom(sp, text) {
@@ -801,7 +802,7 @@
       mnNote('inline atom paste-after type=' + node.type + ' len=' + text.length);
       return;
     }
-    openAtomEditor(sp, text);
+    openAtomEditor(sp, sp.textContent + text);
     mnNote('inline atom edit open via paste-selected type=' + node.type + ' len=' + text.length);
   }, true);
   window.__mnSetHtml = (bid, html, offset) => {

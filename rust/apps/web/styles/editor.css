@@ -545,7 +545,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }
 .mn-atom-imagetextrow { padding: 6px 12px 6px 30px; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
 .mn-atom-imagetextrow::before { content: ""; position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 1.5px solid var(--text-secondary); border-radius: 4px; box-sizing: border-box; }
-.mn-atom::selection { background: var(--fill-accent-10); }
+.mn-atom::selection { background: var(--fill-accent-35); }
 /* 原子子编辑浮层（体检线2 与 iOS atomEditPanel 同序
    同规：标题认型→callout 变体 chip→编辑区→取消/
    保存双钮；容器走斜杠面板玻璃面、内距 12 与 iOS

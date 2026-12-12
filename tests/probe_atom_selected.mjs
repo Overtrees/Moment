@@ -100,12 +100,12 @@ chk.ok('夹具导入', true);
   await page.keyboard.type('Q9');
   await wait(400);
   const st = await atomInfo();
-  chk.ok('typing 进子编辑初值 Q9', st.editor === 'Q9', JSON.stringify(st));
+  chk.ok('typing 进子编辑初值保原内容', st.editor === '引用文字Q9', JSON.stringify(st));
   await page.screenshot({ path: `${SHOTDIR}/selected-typing.png` });
   await finish(id);
   const after = await atomInfo();
   const body = await bodyText();
-  chk.ok('typing 提交胶囊保真内文 Q9', after.atom === 'Q9' && body.includes('前文甲') && body.includes('后文乙'),
+  chk.ok('typing 提交胶囊保真内文追加', after.atom === '引用文字Q9' && body.includes('前文甲') && body.includes('后文乙'),
     JSON.stringify({ after, body }));
 }
 // paste：整选后粘贴进子编辑
@@ -119,10 +119,10 @@ chk.ok('夹具导入', true);
   });
   await wait(400);
   const st = await atomInfo();
-  chk.ok('paste 进子编辑初值', st.editor === '粘贴文', JSON.stringify(st));
+  chk.ok('paste 进子编辑初值保原内容', st.editor === '引用文字粘贴文', JSON.stringify(st));
   await finish(id);
   const after = await atomInfo();
-  chk.ok('paste 提交胶囊保真', after.atom === '粘贴文', JSON.stringify(after));
+  chk.ok('paste 提交胶囊保真', after.atom === '引用文字粘贴文', JSON.stringify(after));
 }
 // composition：整选后组字进子编辑（CDP IME）
 {
@@ -139,7 +139,7 @@ chk.ok('夹具导入', true);
   await finish(id);
   const after = await atomInfo();
   const body = await bodyText();
-  chk.ok('composition 提交胶囊保真', !!after.atom && after.atom.includes('组字文')
+  chk.ok('composition 提交胶囊保真', !!after.atom && after.atom.includes('引用文字') && after.atom.includes('组字文')
     && body.includes('前文甲') && body.includes('后文乙'), JSON.stringify({ after, body }));
 }
 // backspace：整选退格整删、邻文保真
