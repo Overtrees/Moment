@@ -354,17 +354,32 @@ init();
     function onUpdateReady() {
       fetchVersion().then(showPrompt);
     }
+    // 首装竞态（fix_web_e2e_banner_slash_click）：旧判据
+    // 「installed 时 controller 非空 = 更新」在 claim 先
+    // 于 installed 状态事件到达时误判首装为更新（WebKit
+    // 新档实测出「新版本可用」）。判据改加载时证据：本
+    // 页加载时已被旧代控制，或 register 落定时已有与新
+    // worker 不同的 active 旧代，才是真更新；两者皆无
+    // = 首装，installed 不出提示。长开页面首装 claim 后
+    // 再遇新代：active 已是首装代、与新 worker 不同，
+    // 照常出提示。
+    var hadControllerAtLoad = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('./sw.js').then(function (reg) {
+      var activeAtRegister = reg.active;
+      function isUpdate(nw) {
+        return hadControllerAtLoad || (!!activeAtRegister && activeAtRegister !== nw);
+      }
       // 页面打开时新代可能已在 waiting（上个会话装好）：
       // 同样出提示（skipWaiting 下窗口很短，兜底无害）。
-      if (reg.waiting && navigator.serviceWorker.controller) onUpdateReady();
+      if (reg.waiting && isUpdate(reg.waiting)) onUpdateReady();
       reg.addEventListener('updatefound', function () {
         var nw = reg.installing;
         if (!nw) return;
+        // updatefound 时 active 仍是旧代（新代未激活）：
+        // 逐次刷新证据，长开页面第二代更新不漏。
+        if (reg.active && reg.active !== nw) activeAtRegister = reg.active;
         nw.addEventListener('statechange', function () {
-          // controller 非空 = 本页跑的是旧代，本次是更新；
-          // 首装时 controller 为空，绝不出提示。
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          if (nw.state === 'installed' && isUpdate(nw)) {
             onUpdateReady();
           }
         });
@@ -388,9 +403,16 @@ init();
   //   （环形 20 条）：SW 注册、Cache Storage 键名、IDB
   //   库与表清单、localStorage 键名与长度——只记元数
   //   据、绝不记值（Diag 键只记行数）。
-  // ② 看门狗：加载 12s 后「应用已活」标记（moment_boot_ok，
-  //   应用 diag::init 后 2s 由存活闭包写）未更新 → 底部
-  //   出救援小条；应用随后活过来则小条自行撤下。
+  // ② 看门狗（进度锚定截止，fix_web_e2e_banner_slash_
+  //   click）：moment_boot_ok 两段——init 段（diag::init
+  //   收尾即写）为推进证据，判死截止锚到 init 时刻 +12s；
+  //   ready 段（init 后 2s 存活闭包写）为已活。无 init
+  //   段（wasm 未到/实例死在 init 前）截止为加载 +12s。
+  //   旧口径固定加载 +12s 查 ready，慢网 wasm 11s 才到
+  //   的健康启动被误报「没有响应」（2026-12-12 生产域
+  //   实报，本地慢启复现 12.1s 出条、搜索可用）。真死
+  //   两路仍出条：init 前死加载 +12s、init 后死 init
+  //   +12s；应用随后活过来小条自行撤下。
   //   ?rescue=1 直达全屏救援面板。
   // ③ 面板三动作：导出诊断（Diag 全文 + 救援日志打包
   //   成文本走系统分享/下载）、修复启动（只注销 SW +
@@ -695,19 +717,30 @@ init();
     // ── 救援小条 + 看门狗 ───────────────────────────
     var bar = null;
     var watchPoll = null;
+    var loadAt = Date.now();
+    // 本启 boot 段读数：值与加载时相同 = 上一会话残留、
+    // 本启无进度；变化后解析段名与时刻。旧版应用只写
+    // {t} 无段名——变化即 ready（旧口径兼容，SW 更新
+    // 交接期旧页跑旧码、新外壳判读不误报）。
+    function bootStage() {
+      var v = bootVal();
+      if (v === bootAtLoad || !v) return null;
+      try {
+        var o = JSON.parse(v);
+        if (o && typeof o.t === 'number') return { s: o.s || 'ready', t: o.t };
+      } catch (e) {}
+      return { s: 'ready', t: loadAt };
+    }
     function booted() {
-      // 启动完成信号单点 = boot_ok 变化（2026-12-01
-      // 开屏迁外壳覆盖层后改判）：旧旁证「启动页消
-      // 失」在应用挂载后、boot_ok 落盘前的窗口会误
-      // 判已活；覆盖层退出本身由同一 boot_ok 信号
-      // 驱动（开屏退出管理器），信号单点后该误判
-      // 面结构性消除。
-      return bootVal() !== bootAtLoad;
+      var st = bootStage();
+      return !!st && st.s === 'ready';
     }
     function removeBar() {
-      if (watchPoll) { clearInterval(watchPoll); watchPoll = null; }
       if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
       bar = null;
+    }
+    function stopWatch() {
+      if (watchPoll) { clearInterval(watchPoll); watchPoll = null; }
     }
     function showBar() {
       if (bar || panel) return;
@@ -736,27 +769,44 @@ init();
       close.setAttribute('aria-label', s.close);
       close.addEventListener('click', function () {
         pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'dismissed' });
+        dismissed = true;
         removeBar();
       });
       bar.appendChild(text);
       bar.appendChild(btn);
       bar.appendChild(close);
       document.body.appendChild(bar);
-      // 慢网/慢设备下应用可能晚于看门狗才活：活过来即撤条。
-      watchPoll = setInterval(function () {
-        if (booted()) {
-          pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'recovered' });
-          removeBar();
-        }
-      }, 2000);
     }
     if (/[?&]rescue=1(&|$)/.test(location.search)) {
       pushEntry({ kind: 'panel', t: new Date().toISOString(), v: 'query' });
       openPanel();
     }
-    setTimeout(function () {
-      if (!booted()) showBar();
-    }, 12000);
+    // 看门狗轮询（1s）：ready 即停表撤条；截止 = init 段
+    // 时刻 +12s（无 init 段为加载 +12s），越截止未 ready
+    // 出条。条已出后 init 段才到（wasm 迟到 >12s）且截
+    // 止随之延后到未来 → 撤条记 progress、继续轮询到
+    // ready 或新截止，不把推进中的应用留在误报条下。
+    var dismissed = false;
+    watchPoll = setInterval(function () {
+      var st = bootStage();
+      if (st && st.s === 'ready') {
+        if (bar) {
+          pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'recovered' });
+          removeBar();
+        }
+        stopWatch();
+        return;
+      }
+      var deadline = (st ? st.t : loadAt) + 12000;
+      if (Date.now() < deadline) {
+        if (bar) {
+          pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'progress' });
+          removeBar();
+        }
+        return;
+      }
+      if (!bar && !dismissed && !panel) showBar();
+    }, 1000);
   })();
 </script>
 <script>
