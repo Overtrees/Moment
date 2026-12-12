@@ -11,7 +11,10 @@
    只在登记作用域内按词边界扫，禁全域裸词 sweep
    （MG167 全域误伤教训）。新增退役符号登记一行；
    复审期满一个大版本且有行为覆盖后可删行。
-3. CI 去重不变量（Phase2/W-d）：i18n 深检开关
+3. iOS 模拟器冷 daemon 不变量（2026-12-13）：boot
+   必须 boot_ready 等满才 install，禁超时强行推进
+   回潮；launch 必须 launch_app 重试面。
+4. CI 去重不变量（Phase2/W-d）：i18n 深检开关
    MOMENT_I18N_DEEP_DONE 必须在 verify_rustweb 步之后、
    verify_ios_static 步之前置位（顺序反了即深检双跑或
    两门都跳）；桥清单对账 CI 只跑 ios_static [16]
@@ -133,12 +136,32 @@ def scan_workflow_dedup(text):
     return bad
 
 
+def scan_ios_sim_boot(text):
+    """冷 daemon 不变量：boot_ready/launch_app 单源，
+    禁 bootstatus 超时强行 install 回潮（run
+    48999938224：launch alarm 142 整步红）。"""
+    bad = []
+    if "proceed install" in text:
+        bad.append("bootstatus 超时强行 install 回潮")
+    if text.count("boot_ready()") != 1:
+        bad.append("boot_ready 定义缺失/重复")
+    if text.count('boot_ready "$UDID"') != 2:
+        bad.append("audit/core 分支未走 boot_ready")
+    if text.count('boot_ready "$udid"') != 1:
+        bad.append("matrix 分支未走 boot_ready")
+    if "bounded 30 xcrun simctl launch" in text:
+        bad.append("launch 30s alarm 直调回潮（须 launch_app）")
+    return bad
+
+
 def main():
     files = tracked_files()
     secrets = scan_secrets(files)
     residue = scan_residue()
     wf = ROOT / ".github/workflows/moment-rust-web.yml"
     dedup = scan_workflow_dedup(wf.read_text(encoding="utf-8"))
+    ios_wf = ROOT / ".github/workflows/ios-simulator.yml"
+    sim_boot = scan_ios_sim_boot(ios_wf.read_text(encoding="utf-8"))
     fail = 0
     if secrets:
         fail = 1
@@ -164,6 +187,14 @@ def main():
     else:
         print("✓ CI 去重不变量：i18n 深检单跑顺序合规、"
               "桥清单无独立步双跑")
+    if sim_boot:
+        fail = 1
+        print("✗ iOS 模拟器冷 daemon 不变量违规：")
+        for s in sim_boot:
+            print("  " + s)
+    else:
+        print("✓ iOS 模拟器冷 daemon 不变量：boot_ready "
+              "等满才 install、launch_app 重试面在场")
     return fail
 
 
