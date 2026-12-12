@@ -151,20 +151,21 @@ pub(in crate::editor) fn use_slash_click(
                     );
                     let mut eval = document::eval(&js);
                     let raw = eval.recv::<String>().await.unwrap_or_default();
-                    // __mnStripSlash 返回 {html, pos} JSON
-                    //（D-11）；解析失败时整串作 html、pos=0
-                    let (html, pos) = serde_json::from_str::<Value>(&raw)
+                    // __mnStripSlash 返回 {html, pos, comp} JSON
+                    //（D-11 + 组字尾标志）；解析失败时整串作
+                    // html、pos=0、comp=false
+                    let (html, pos, comp) = serde_json::from_str::<Value>(&raw)
                         .ok()
                         .and_then(|v| {
                             v.get("html")
                                 .and_then(|h| h.as_str())
-                                .map(|h| (h.to_string(), v.get("pos").and_then(|p| p.as_u64()).unwrap_or(0) as usize))
+                                .map(|h| (h.to_string(), v.get("pos").and_then(|p| p.as_u64()).unwrap_or(0) as usize, v.get("comp").and_then(|c| c.as_u64()).unwrap_or(0) != 0))
                         })
-                        .unwrap_or((raw, 0));
+                        .unwrap_or((raw, 0, false));
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    if let Some((target, src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit, &mut dom_set) {
+                    if let Some((target, src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set) {
                         // MD 双态：非受控 mdsrc 换骨架须
                         // dom_set 回写（与 dispatch slashApply
                         // 同口径；仅 focus arm 不够，MB-C）。

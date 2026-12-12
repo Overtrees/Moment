@@ -102,8 +102,9 @@ async function slashDo(page, bid, act) {
   await page.waitForTimeout(150);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForTimeout(250);
-  // 落点守卫：选区须落在目标块内才键入（前一步的表
-  // 单/面板态未清时点击可能不落焦）。
+  // 落点锁（fix/web-atomize-2red）：单点须落本段——活
+  // 动段翻渲染重渲吞首点、同坐标重点串邻段即此红。
+  // 重点兜底保留供后续断言继续，但单点落点逐次断言。
   const inBlock = await page.evaluate((b) => {
     const s = window.getSelection();
     if (!s.rangeCount) return false;
@@ -111,6 +112,7 @@ async function slashDo(page, bid, act) {
     const el = n.nodeType === 1 ? n.closest('[data-bid]') : n.parentElement.closest('[data-bid]');
     return !!el && el.getAttribute('data-bid') === b;
   }, bid);
+  ok('单点落本段 ' + bid + '（' + act + ' 前）', inBlock);
   if (!inBlock) {
     await page.mouse.click(pt.x, pt.y);
     await page.waitForTimeout(250);

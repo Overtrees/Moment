@@ -401,6 +401,63 @@
   }, { capture: true, passive: false });
   root.addEventListener('touchcancel', () => { canvasEcho = null; }, true);
 
+  // 点按落焦守卫（fix/web-atomize-2red）：点可编辑段时
+  // 原生落焦先行，选区跟踪器随即发 focusBlock 换活动段
+  // ——原活动段翻 md-hit 渲染态、游程宿主拆分重渲，被
+  // 点段节点被替换，选区随旧节点丢失、焦点落 BODY（首
+  // 点被吞；原段编辑/渲染高差一档时同坐标重点还会串到
+  // 邻段，probe_seed_placeholder 八红实证）。机制整替：
+  // pointerdown（重排前几何）记点按意图（bid + 源码偏
+  // 移），pointerup 判为点按（位移 ≤10px、时长 ≤600ms，
+  // 与斜杠行激活同阈值）即武装既有落点守卫
+  // __mnFocusAtMount——目标节点被重挂载即对新节点重落
+  // 焦点+光标，用户按键/点按/组字/焦点转他块即撤防，
+  // 不与用户抢光标。拖选（位移超限或抬起时非折叠选
+  // 区）、长按拾起（超时长）、原子面整选、checkbox/按
+  // 钮不武装，各走既有路。空段点按同路落本段（偏移 0），
+  // 面外空白不串邻段。
+  let tapLand = null;
+  root.addEventListener('pointerdown', (e) => {
+    tapLand = null;
+    if ((e.isPrimary !== undefined && !e.isPrimary)
+      || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.mn-atom, button, input, .todo-checkbox, [role="checkbox"], #slash-panel')) return;
+    const el = t.closest('[data-bid]');
+    if (!el || !el.isContentEditable || !root.contains(el)) return;
+    let off = null;
+    if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+      if (r && el.contains(r.startContainer)) {
+        off = posFromNode(el, r.startContainer, r.startOffset);
+      }
+    }
+    if (off === null && (el.innerText || '').replace(/\u200b/g, '').trim() === '') off = 0;
+    tapLand = {
+      id: e.pointerId, bid: el.dataset.bid, off,
+      x: e.clientX, y: e.clientY, t: Date.now(),
+    };
+  }, true);
+  root.addEventListener('pointerup', (e) => {
+    const p = tapLand;
+    tapLand = null;
+    if (!p || e.pointerId !== p.id) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dx * dx + dy * dy > 100 || Date.now() - p.t > 600) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && !sel.isCollapsed) return;
+    let off = p.off;
+    const el = root.querySelector('[data-bid="' + p.bid + '"]');
+    if (el && sel && sel.rangeCount && el.contains(sel.anchorNode)) {
+      off = caretInfo(el).offset;
+    }
+    if (off === null || typeof window.__mnFocusAtMount !== 'function') return;
+    window.__mnFocusAtMount(p.bid, off);
+    mnNote('tap land guard armed bid=' + p.bid + ' off=' + off);
+  }, true);
+  root.addEventListener('pointercancel', () => { tapLand = null; }, true);
+
   // 原子块点击（原版 use-editor-dom.js 的边缘区语义）：插段
   // 边带按块型分档（卡片类右 15%、附件/链接卡左右 28px，
   // 见处理内 B-13 注）；点中央 = 选中该块（块操作钮只在

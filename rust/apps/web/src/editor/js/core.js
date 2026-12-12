@@ -451,7 +451,7 @@
     // 会把正文里手打的 '/'（如日期 12/05）误作令牌吃掉。
     if (el.dataset.slashNone) {
       delete el.dataset.slashNone;
-      el.__mnStrip = { pos: 0, len: 0, srcPos: 0 };
+      el.__mnStrip = { pos: 0, len: 0, srcPos: 0, compTail: 0 };
       return;
     }
     let start = parseInt(el.dataset.slashPos || 'NaN', 10);
@@ -464,11 +464,28 @@
       const before = (el.innerText || '').replace(/\n$/, '').slice(0, c.offset);
       const at = before.lastIndexOf('/');
       if (at < 0 || /\s/.test(before.slice(at + 1))) {
-        el.__mnStrip = { pos: 0, len: 0, srcPos: 0 };
+        el.__mnStrip = { pos: 0, len: 0, srcPos: 0, compTail: 0 };
         return;
       }
       start = at;
       len = c.offset - at;
+    }
+    // 组字尾识别（fix/web-atomize-2red）：组字期间 input
+    // 被 composing 守卫挡下、slashDetect 不跑，slashLen
+    // 只记已上屏过滤词，未上屏组字文本（marked text）滞
+    // 在令牌末与光标之间且不计入令牌长。已上屏过滤词恒
+    // 经 slashDetect 计入 slashLen，故「令牌末→光标间无
+    // 空白尾巴」即组字尾——它不是段内他文，套用须落块
+    // 级骨架保其为正文（旧口径），不得触发原子混排分流
+    // （原子 dom_set 换 DOM 毁组字会话、后续上屏全丢）。
+    // 尾巴长度记 __mnStrip.compTail 随套用消息透传 Rust。
+    const compText = (el.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
+    const compTailText = compText.slice(start + len, caretInfo(el).offset);
+    const compTail = compTailText && !/\s/.test(compTailText)
+      ? compTailText.length : 0;
+    if (compTail > 0) {
+      mdNote('md链 组字尾在场（令牌后未上屏文本 tail=' + compTail
+        + '）→ 套用落块级骨架不走原子 bid=' + el.dataset.bid);
     }
     // start/len 为源码坐标（slashDetect 以 innerText 计）：
     // 经 rangePoint 单点换算端点再删区间——旧文本游走不
@@ -485,7 +502,7 @@
       range.setEnd(en, eo);
       range.deleteContents();
     }
-    el.__mnStrip = { pos: start, len: deleted, srcPos };
+    el.__mnStrip = { pos: start, len: deleted, srcPos, compTail };
     delete el.dataset.slashPos;
     delete el.dataset.slashLen;
   }
