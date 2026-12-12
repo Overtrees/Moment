@@ -444,7 +444,7 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .mn-atom-todo,.mn-atom-bulleted-list,.mn-atom-numbered-list{background:var(--md-face-bg);border:.5px solid var(--md-face-border);color:var(--text-main)}
 .mn-atom-mathBlock,.mn-atom-formula{background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text-main)}
 .mn-atom-divider{background:var(--md-face-bg);border:.5px solid var(--md-face-border);color:var(--text-secondary)}
-.mn-atom-image,.mn-atom-gallery,.mn-atom-imageTextRow{background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:999px;font-size:var(--font-small);font-weight:600;color:var(--text-main)}
+.mn-atom-image,.mn-atom-gallery,.mn-atom-imageTextRow{background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:999px;font-size:var(--font-small);font-weight:700;color:var(--text-main)}
 .wiki-link{color:var(--color-accent);text-decoration:underline dotted}
 .md-tree h5{font-size:var(--font-h5)}
 .md-tree h6{font-size:var(--font-h6)}

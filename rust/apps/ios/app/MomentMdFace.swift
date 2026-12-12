@@ -407,7 +407,7 @@ enum InlineAtomFace {
                 weight: .bold, style: .title2)
         case "image", "gallery", "imageTextRow":
             bodyFont = Marks.dynFont(
-                size: 13 * scale, weight: .semibold,
+                size: 13 * scale, weight: .bold,
                 style: .subheadline)
         default:
             bodyFont = Marks.dynFont(

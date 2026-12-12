@@ -746,6 +746,7 @@ extension EditorView {
         HStack(spacing: 6) {
             ForEach(items, id: \.0) { item in
                 Button(item.1) { pick(item.0) }
+                    .accessibilityLabel(item.1)
                     .font(FontFactory.font(
                         size: f12, weight: .bold))
                     .foregroundStyle(

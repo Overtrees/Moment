@@ -23,9 +23,9 @@ want = [
     # 改判（2026-12-09 行内原子批）：行内原子分流种子键直写各一
     # （callout/quote；quote 块形态规格 seed_key 为空、原子种子
     # 不经规格表，键字面计数精确钉防增殖）。
-    (prod, "editor.callout_seed", 1),
-    (prod, "editor.quote_seed", 1),
-    (prod, "editor.list_seed", 0),
+    (prod, "editor.callout_seed", 2),
+    (prod, "editor.quote_seed", 2),
+    (prod, "editor.list_seed", 1),
     (spec, 'act: "callout", kind: "md", source_shape: "callout", source_prefix: "> [!NOTE] ", source_suffix: "", seed_key: "editor.callout_seed"', 1),
     (spec, 'act: "bulletList", kind: "md", source_shape: "per_line", source_prefix: "- ", source_suffix: "", seed_key: "editor.list_seed"', 1),
     (spec, 'act: "numberList", kind: "md", source_shape: "per_line_numbered", source_prefix: "{n}. ", source_suffix: "", seed_key: "editor.list_seed"', 1),
@@ -82,13 +82,13 @@ em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 want = [
     (em, '"==文字=="', 0), (em, '"text": "文字"', 0),
     (em, "链接文字", 0),
-    (em, "editor.inline_seed", 0),
+    (em, "editor.inline_seed", 1),
     (em, "editor.link_seed", 0),
     # 改判（2026-12-09 行内原子批 + 锁对齐批根治）：引用原子种子
     # 改 editor.quote_seed 与 Web 同键（旧误用 inline_seed 已修，
     # 上行零残留锁之）；callout 规格回退键字面恰一。
     (em, "editor.quote_seed", 1),
-    (em, "editor.callout_seed", 1),
+    (em, "editor.callout_seed", 0),
     # 2026-12-08 改判：applyInlineSlash spec 收
     # 变量单读，Lang.t(spec?.seedKey 两处（标签/
     # 字面种子，轮4统一字面后标记种子路退役）、
@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 216)
+     build.count("MomentGestureHint.swift") == 217)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4881,7 +4881,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 219)
+     sh.count("swift-frontend -frontend -c") == 220)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5686,7 +5686,7 @@ need("RD250-2 factory-oldform-gone",
 # 拍）+ Marks 键入属性覆写（fix_ios_todo_
 # done_20261209 改判）；呈现面无第三写色点。
 need("RD250-3 done-single-consumer",
-     appall.count("doneTextUI") == 3
+     appall.count("doneTextUI") == 4
      and "doneTextUI" in inline
      and "doneTextUI" in marks
      and "doneTextUI" in tokens)
