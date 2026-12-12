@@ -20,3 +20,7 @@
 ## 横屏首行被标题胶囊盖住（追加）
 
 定因：正文顶距写死 155，横屏宽≥700 chromeScale 1.18、页眉坞底约 16+(72+6+66)×1.18≈186，首行钻胶囊下约 31pt。修复：`DuoChrome.editorTopPad = max(155, chromeTopPad+144×chromeScale+8)` 单点，三形态 padding+浮层偏移+followCaret 顶界同消费；竖屏 159（+4）、Duo 折叠同竖屏、展开/横屏约 194。矩阵加横屏 editor-mix 截图量测首行顶距。静态锁 T17-12 改判 editorTopPad。
+
+## 量测债登记
+
+caret-feel 景 idb 真点进空段后 App 退出，四态数字未取得。二分已排除：签名焦点标记、点按刷 typing、followCaret 上行支（逐一禁用仍退）。剩余嫌疑：affinity 设置、caretRect 判据、noteCaretRect 负坐标、editorTopPad、typing 字体单源，或量测景自身（空段真点在基线是否同退未验）。按裁定隔离量测景不作合流门，产品修复先合流出包，真机终判与四态量测记债。
