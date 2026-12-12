@@ -547,6 +547,9 @@ extension EditorModel {
                 + "via=\(via) \(target.id)")
             return
         }
+        // 触发字符消费守卫：零长 token 而落点
+        // 前有词界 / 时并入剥离（尾随 / 不残留）。
+        consumeSlashTriggerIfNeeded(target)
         // link 例外：表单在斜杠面板内原地替换列表，
         // 会话保留到表单收口；最近使用也改到提交成功
         // 时记录（Web 口径）。F-13：开表单不压历史、
@@ -561,28 +564,43 @@ extension EditorModel {
         }
         DiagLog.shared.log(.info,
             "EDIT md apply \(act) via=\(via)")
-        if Self.slashInlineActs.contains(act) {
-            applyInlineSlash(act, on: target)
-            if act != "link" { scheduleSave() }
-            DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
-            return
-        }
-        // 行内原子插入（一期 quote/callout +
-        // 二期短代码 codeBlock）：段内有其他内
-        // 容或有选区时落行内原子（同行混排），
-        // 空段/整段选区维持块级 forge（整段阅
-        // 读节奏不变）；代码另过内容门——选区
-        // 多行不升格、回围栏 forge（单行短代
-        // 码才原子，shouldInsertInlineAtom 内
-        // 判）。列表项/待办内不升格、原子入本
-        // 段 runs。
-        if act == "quote" || act == "callout"
-            || act == "codeBlock",
+        // 行内原子插入（除表格外全型，2026-12-
+        // 12 裁定，项集 atomSlashActs 单源）：
+        // 段内有其他内容或部分选区时落行内原
+        // 子（同行混排），空段/整段选区维持块
+        // 级本体（forge/媒体块/formula 字面包
+        // 裹）；代码另过单行内容门（选区多行回
+        // 围栏 forge，shouldInsertInlineAtom 内
+        // 判）。列表项内 bullet/number 恒整表
+        // 换型优先（下方既有路），不升原子。
+        // formula 在行内集内，原子分流先于行内
+        // 包裹判定。
+        if Self.atomSlashActs.contains(act),
+           !(parentList != nil
+             && (act == "bulletList"
+                 || act == "numberList")),
            shouldInsertInlineAtom(target, act: act) {
             applyInlineAtomSlash(act, on: target,
                                  via: via)
             scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT slash \(act) \(target.id)")
+            return
+        }
+        // table 恒块级：段中有他文拆段保文本
+        // （前后段原文保留、中间插表格段），
+        // 空段/整段选区走下方 forge 本体。
+        if act == "table",
+           shouldInsertInlineAtom(target, act: act),
+           splitSegmentForTable(target) {
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT slash \(act) \(target.id)")
+            return
+        }
+        if Self.slashInlineActs.contains(act) {
+            applyInlineSlash(act, on: target)
+            if act != "link" { scheduleSave() }
             DiagLog.shared.log(.info,
                 "EDIT slash \(act) \(target.id)")
             return

@@ -430,7 +430,10 @@ final class EditorTextView: UITextView {
             rect.origin.x += textContainerInset.left
                 - textContainer.lineFragmentPadding
             rect.origin.y += textContainerInset.top
-            rect = rect.insetBy(dx: -2, dy: -4)
+            // 热区随面收敛（2026-12-12 裁定）：
+            // 命中只认面实际帧、不扩边——面外空
+            // 白点按恒落文本/空行，不进原子编辑
+            // （旧 -2/-4 扩边吞邻字落点，退役）。
             if rect.contains(point) {
                 hit = (range.location, atom)
                 stop.pointee = true

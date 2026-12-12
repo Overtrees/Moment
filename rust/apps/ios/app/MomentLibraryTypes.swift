@@ -288,23 +288,29 @@ final class BlockState: ObservableObject, Identifiable {
     /// （展开即偏移账分叉，见 init joined 注）。
     static let atomPlaceholder = "\u{FFFC}"
 
-    /// 行内原子判定（二期三型白名单，与 core
-    /// INLINE_ATOM_TYPES 同集）：quote/callout/
-    /// codeBlock 子节点升真渲染面
-    /// （InlineAtomFace）；标题/表格不做，其余
-    /// typed 子节点维持不透明占位保真。代码臂
-    /// 内容门：单行才升格（core validate 同判、
-    /// 无语言字段）——多行嵌段 codeBlock 维持
-    /// 不透明占位显纯文本保真，不冒充短代码面、
-    /// 不丢字；空内文升格（面可见可点删改，
-    /// 斜杠种子/子编辑恒非空、空只来自导入）。
+    /// 行内原子判定（2026-12-12 用户裁定除表
+    /// 格外全型原子化，型集单源 BlockKind.
+    /// inlineAtomTypes + 别名读面）：集内子节
+    /// 点升真渲染面（InlineAtomFace 逐型）；
+    /// table 恒块级、卡块冻结、其余 typed 子
+    /// 节点维持不透明占位保真。代码臂内容门：
+    /// 单行才升格（core validate 同判、无语言
+    /// 字段）——多行嵌段 codeBlock 维持不透明
+    /// 占位显纯文本保真，不冒充短代码面、不
+    /// 丢字；空内文升格（面可见可点删改，斜
+    /// 杠种子/子编辑恒非空、空只来自导入）。
+    /// core 白名单并行扩集未合入前，本判定即
+    /// iOS 面型集，合流以 core 定形对账。
     static func isInlineAtom(_ c: [String: Any])
         -> Bool {
-        let t = c["type"] as? String
-        if t == "quote" || t == "callout" {
-            return true
-        }
-        guard t == "codeBlock" else { return false }
+        guard let t = BlockKind.canonicalAtomType(c)
+        else { return false }
+        // 字面型单行门（core validate 同判）：
+        // codeBlock/mathBlock/formula 多行不升
+        // 格、不透明保真（多行归块级）。
+        guard t == "codeBlock" || t == "mathBlock"
+                || t == "formula"
+        else { return true }
         let body = atomPlainText(c)
         return !body.contains("\n")
             && !body.contains("\r")
@@ -326,27 +332,19 @@ final class BlockState: ObservableObject, Identifiable {
             ? l : "note"
     }
 
-    /// 行内原子节点构造单点（斜杠插入/子编辑
-    /// 共用）：形状沿既有不透明原子（type/id/
-    /// children[{text}]，callout 带顶层
-    /// calloutType），零新字段——旧端 ≥133-fix
-    /// 以不透明占位保真读之（覆盖前提见
-    /// docs/reports/inline_atom_ios_20261209.md）。
+    /// 行内原子节点构造单点（斜杠插入共用）：
+    /// act → 规范节点形逐型映射在
+    /// MomentAtomKind.makeAtomNode（heading
+    /// attrs.level/todo attrs.checked/列表
+    /// list-item/媒体空源/divider 装饰字），
+    /// 零新字段——旧端以不透明占位保真读之。
     static func makeInlineAtom(type: String,
                                text: String,
                                variant: String = "note",
                                id: String? = nil)
         -> [String: Any] {
-        var n: [String: Any] = [
-            "id": id ?? "a-" + UUID().uuidString
-                .prefix(8).lowercased(),
-            "type": type,
-            "children": [["text": text]],
-        ]
-        if type == "callout" {
-            n["calloutType"] = variant
-        }
-        return n
+        makeAtomNode(act: type, body: text,
+                     variant: variant, id: id)
     }
 
     /// 原子 run 构造单点：text 恒一格占位字、
@@ -368,7 +366,7 @@ final class BlockState: ObservableObject, Identifiable {
         }
         return runs.map { r in
             if let a = r["_atom"] as? [String: Any] {
-                return Self.atomPlainText(a)
+                return Self.atomBodyText(a)
             }
             return (r["text"] as? String ?? "")
                 .replacingOccurrences(
@@ -586,11 +584,11 @@ final class BlockState: ObservableObject, Identifiable {
                         out.append(atom)
                     } else {
                         // 改过占位文本：身份字段全保，
-                        // 子文本换编辑后文本。
-                        var n = atom
-                        n["children"] = [["text": text]]
-                        n.removeValue(forKey: "text")
-                        out.append(n)
+                        // 正文位逐型写回单点（媒体
+                        // items/divider 装饰位不被
+                        // children 覆写冲掉）。
+                        out.append(atomWithBody(
+                            atom, body: text))
                     }
                 }
                 // 占位文本删空 = 用户整删原子，节点

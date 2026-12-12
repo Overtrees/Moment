@@ -89,6 +89,51 @@ enum BlockKind {
     static func isTrailEndAtomic(_ t: String) -> Bool {
         trailEndAtomic.contains(t)
     }
+
+    // ── 行内原子型集（2026-12-12 用户裁定：除
+    // 表格外全型原子化同行混排）────────────
+    // 规范型 = 块级既有节点型（heading+attrs.
+    // level、todo+attrs.checked、bulleted/
+    // numbered-list、mathBlock、formula、
+    // divider、image/imageTextRow/gallery +
+    // 既有 quote/callout/codeBlock）；table
+    // 恒块级（段中走拆段保文本，不入本集），
+    // 卡块（imgTextCard/musicCard/link-card/
+    // attachment/video/embedCard）冻结不入。
+    // core 白名单并行扩集（本线不改 core 文
+    // 件）；读面别名兼容 core 可能的 act 形
+    // （heading1/bulletList/math_block 等），
+    // 写面恒产规范型，合流时以 core 定形对账。
+    static let inlineAtomTypes: Set<String> = [
+        "quote", "callout", "codeBlock",
+        "heading", "todo",
+        "bulleted-list", "numbered-list",
+        "mathBlock", "formula", "divider",
+        "image", "imageTextRow", "gallery",
+    ]
+
+    /// 别名 → 规范型（读面兼容，写面不产）。
+    static let inlineAtomAliases: [String: String] = [
+        "heading1": "heading", "heading2": "heading",
+        "heading3": "heading",
+        "bulletList": "bulleted-list",
+        "bullet": "bulleted-list",
+        "numberList": "numbered-list",
+        "number": "numbered-list",
+        "math_block": "mathBlock",
+        "inline_formula": "formula",
+        "decorative_divider": "divider",
+    ]
+
+    /// 节点规范原子型（非原子回 nil；table/
+    /// 卡块/未知型恒 nil，走不透明保真或块级）。
+    static func canonicalAtomType(
+        _ node: [String: Any]) -> String? {
+        guard let t = node["type"] as? String
+        else { return nil }
+        if inlineAtomTypes.contains(t) { return t }
+        return inlineAtomAliases[t]
+    }
 }
 
 // ── 卡片面型派生（补丁债偿还批二 A-2）─────────

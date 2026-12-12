@@ -344,5 +344,303 @@ extension ListView {
             nextWrite("next-search-kb", lines)
         }
     }
+    /// 全型原子矩阵景（2026-12-12 除表格外全
+    /// 型）：逐型前文+原子+后文同行混排渲染截
+    /// 图判读 + 合成验证账（mdKind 恒 none/
+    /// 斜杠分流/table 拆段保文本/子编辑勾选提
+    /// 交/点按面内命中面外 miss/回车拆段空行
+    /// 完成），合成点按不冒充真触摸、真机终判
+    /// 另记。
+    func openAtomAllScene(partB: Bool = false) {
+        let acts: [(String, String)] = [
+            ("quote", "引用文"), ("callout", "提示文"),
+            ("codeBlock", "let x = 1"),
+            ("heading1", "一级题"), ("heading2", "二级题"),
+            ("heading3", "三级题"), ("todo", "待办项"),
+            ("bulletList", "无序项"),
+            ("numberList", "有序项"),
+            ("mathBlock", "E = mc^2"),
+            ("formula", "a^2+b^2"),
+            ("divider", ""),
+            ("image", "图说明"), ("gallery", "画廊说明"),
+            ("imageTextRow", "图文说明"),
+        ]
+        var blocks: [BlockState] = []
+        let shown = partB ? Array(acts[8...])
+            : Array(acts[..<8])
+        for (i, pair) in shown.enumerated() {
+            let atom = BlockState.makeInlineAtom(
+                type: pair.0, text: pair.1,
+                id: "sim-atom-\(i)")
+            blocks.append(BlockState(node: [
+                "id": "sim-atom-b-\(i)",
+                "type": "paragraph",
+                "children": [
+                    ["text": "前\(pair.0) "],
+                    atom,
+                    ["text": " 后文"],
+                ],
+            ]))
+        }
+        // 分流/拆段靶段（合成执行后账面判读）。
+        blocks.append(BlockState(node: [
+            "id": "sim-atom-slash", "type": "paragraph",
+            "children": [["text": "甲文 /heading1 乙文"]],
+        ]))
+        blocks.append(BlockState(node: [
+            "id": "sim-atom-table", "type": "paragraph",
+            "children": [["text": "表前文 /table 表后文"]],
+        ]))
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-atom-all", title: "atom-all",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: blocks)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        if partB {
+            nextWrite("atom-all-b",
+                      ["render partB types="
+                       + shown.map { $0.0 }
+                           .joined(separator: ",")])
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            var lines: [String] = []
+            // mdKind 含原子恒 none（逐型）。
+            let kinds = blocks.prefix(acts.count).map {
+                ed.mdKind(for: $0)
+            }
+            lines.append("mdKindAllNone="
+                + "\(kinds.allSatisfy { $0 == "none" } ? 1 : 0)")
+            // 斜杠分流：段内有他文 heading1 走原子。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-slash" }) {
+                ed.slashTokenStart = 3
+                ed.slashTokenLen = 9
+                ed.slashSelStart = 3
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "heading1", target: b,
+                    parentList: nil, via: "sim")
+                let hasAtom = b.runs.contains {
+                    ($0["_atom"] as? [String: Any])
+                        .map(BlockState.isInlineAtom)
+                        == true
+                }
+                lines.append("slashAtom=\(hasAtom ? 1 : 0)"
+                    + " text=\(b.expandedText)")
+            }
+            // table 段中拆段保文本。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-table" }) {
+                let before = ed.blocks.count
+                ed.slashTokenStart = 4
+                ed.slashTokenLen = 6
+                ed.slashSelStart = 4
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "table", target: b,
+                    parentList: nil, via: "sim")
+                let texts = ed.blocks.suffix(3).map {
+                    $0.expandedText
+                        .replacingOccurrences(
+                            of: "\n", with: "/")
+                }
+                lines.append(
+                    "tableSplitDelta="
+                    + "\(ed.blocks.count - before)"
+                    + " tail=" + texts.joined(
+                        separator: " | "))
+            }
+            // 子编辑：todo 勾选+改文提交。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-b-6" }),
+               let atom = b.runs.compactMap({
+                   $0["_atom"] as? [String: Any]
+               }).first {
+                ed.openAtomEdit(block: b, atom: atom)
+                ed.atomEdit?.checked = true
+                ed.atomEdit?.draft = "待办已改"
+                ed.commitAtomEdit()
+                let after = b.runs.compactMap {
+                    $0["_atom"] as? [String: Any]
+                }.first
+                lines.append("todoEdit checked="
+                    + "\(after.map(BlockState.atomChecked) == true ? 1 : 0)"
+                    + " body="
+                    + (after.map(BlockState.atomBodyText)
+                       ?? "nil"))
+            }
+            // 点按合成：面内命中开子编辑、面外空
+            // 白 miss 不进（真实触摸归真机）。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-b-3" }),
+               let tv = ed.tvForBlock(b.id) {
+                let full = NSRange(
+                    location: 0,
+                    length: tv.textStorage.length)
+                var faceRect: CGRect?
+                tv.textStorage.enumerateAttribute(
+                    Marks.atomKey, in: full
+                ) { value, range, stop in
+                    guard value != nil else { return }
+                    let glyphs = tv.layoutManager
+                        .glyphRange(
+                            forCharacterRange: range,
+                            actualCharacterRange: nil)
+                    var r = tv.layoutManager
+                        .boundingRect(
+                            forGlyphRange: glyphs,
+                            in: tv.textContainer)
+                    r.origin.x += tv.textContainerInset
+                        .left
+                        - tv.textContainer
+                            .lineFragmentPadding
+                    r.origin.y += tv.textContainerInset
+                        .top
+                    faceRect = r
+                    stop.pointee = true
+                }
+                if let r = faceRect {
+                    let gIn = SimTapGesture()
+                    gIn.pt = CGPoint(x: r.midX,
+                                     y: r.midY)
+                    tv.perform(
+                        Selector(("handleAtomTap:")),
+                        with: gIn)
+                    lines.append("tapIn edit="
+                        + "\(ed.atomEdit != nil ? 1 : 0)"
+                        + " type="
+                        + (ed.atomEdit?.type ?? "nil")
+                        + " faceW=\(Int(r.width))"
+                        + " faceH=\(Int(r.height))")
+                    ed.atomEdit = nil
+                    let gOut = SimTapGesture()
+                    gOut.pt = CGPoint(
+                        x: r.maxX + 24, y: r.midY)
+                    tv.perform(
+                        Selector(("handleAtomTap:")),
+                        with: gOut)
+                    lines.append("tapOut edit="
+                        + "\(ed.atomEdit != nil ? 1 : 0)")
+                } else {
+                    lines.append("tap faceRect=nil")
+                }
+            } else {
+                lines.append("tap tv=nil")
+            }
+            // 回车拆段：原子后回车出空行段、原
+            // 子与前后文保全（空行完成面）。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-b-0" }) {
+                let before = ed.blocks.count
+                let base = Marks.baseFont(for: b)
+                ed.splitBlock(
+                    b,
+                    before: Marks.attributed(
+                        runs: b.runs, base: base,
+                        dark: false),
+                    after: NSAttributedString(
+                        string: "",
+                        attributes: [.font: base]))
+                lines.append("enterSplitDelta="
+                    + "\(ed.blocks.count - before)"
+                    + " expanded=" + b.expandedText)
+            }
+            // 整选矩阵（Web 生产域实测同查）：
+            // 打字/组字首字/粘贴进子编辑不销毁、
+            // 退格整删净、取消恢复原文。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-b-1" }) {
+                // callout 原子格在字符偏移 9
+                // （"前callout " 长 9）。
+                let cell = NSRange(location: 9,
+                                   length: 1)
+                let hitType = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "新")
+                lines.append("selType hit="
+                    + "\(hitType ? 1 : 0) edit="
+                    + "\(ed.atomEdit != nil ? 1 : 0)"
+                    + " draft="
+                    + (ed.atomEdit?.draft ?? "nil")
+                    + " atomKept="
+                    + "\(b.runs.contains { $0["_atom"] != nil } ? 1 : 0)")
+                ed.atomEdit = nil
+                let hitComp = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "ni")
+                lines.append("selCompose hit="
+                    + "\(hitComp ? 1 : 0) draft="
+                    + (ed.atomEdit?.draft ?? "nil"))
+                ed.atomEdit = nil
+                let hitPaste = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "粘贴文")
+                lines.append("selPaste hit="
+                    + "\(hitPaste ? 1 : 0) draft="
+                    + (ed.atomEdit?.draft ?? "nil")
+                    + " bodyKept=" + b.expandedText)
+                ed.atomEdit = nil
+                // 退格：不拦、整删后前后文净。
+                let hitDel = ed
+                    .interceptAtomSelectionEdit(
+                        block: b, range: cell,
+                        replacement: "")
+                ed.removeRunRange(b, start: 9, len: 1)
+                lines.append("selBackspace hit="
+                    + "\(hitDel ? 1 : 0) text="
+                    + b.expandedText
+                    + " placeholder="
+                    + "\(b.text.contains(BlockState.atomPlaceholder) ? 1 : 0)")
+            }
+            // 第二次斜杠插入：零长 token+尾随 /
+            // （浏览形）与 token 形各一，/ 恒被吞。
+            if let b = ed.blocks.first(
+                where: { $0.id == "sim-atom-slash" }) {
+                ed.insertRun(
+                    b, at: b.text.count,
+                    run: ["text": " /"])
+                ed.slashTokenStart = b.text.count
+                ed.slashTokenLen = 0
+                ed.slashSelStart = b.text.count
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "todo", target: b,
+                    parentList: nil, via: "sim")
+                let atoms1 = b.runs.filter {
+                    $0["_atom"] != nil }.count
+                lines.append("slash2Browse atoms="
+                    + "\(atoms1) trailingSlash="
+                    + "\(b.expandedText.contains("/") ? 1 : 0)"
+                    + " text=" + b.expandedText)
+                ed.insertRun(
+                    b, at: b.text.count,
+                    run: ["text": " /quote"])
+                ed.slashTokenStart = b.text.count - 6
+                ed.slashTokenLen = 6
+                ed.slashSelStart = b.text.count - 6
+                ed.slashSelLen = 0
+                ed.executeSlash(
+                    "quote", target: b,
+                    parentList: nil, via: "sim")
+                let atoms2 = b.runs.filter {
+                    $0["_atom"] != nil }.count
+                lines.append("slash2Token atoms="
+                    + "\(atoms2) trailingSlash="
+                    + "\(b.expandedText.contains("/") ? 1 : 0)"
+                    + " text=" + b.expandedText)
+            }
+            nextWrite("atom-all", lines)
+        }
+    }
 }
 #endif

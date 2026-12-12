@@ -307,15 +307,19 @@ struct MdQuoteMark: View {
     }
 }
 
-/// 行内原子面渲染单点（行内原子一期+二期短
-/// 代码）：quote/callout/codeBlock 原子以
-/// NSTextAttachment 栅格面随文排——面语言与
-/// 块级同 MdFace 令牌（引用玻璃面+0.5 边+
-/// 引号标、callout 淡色面去描边+图标 chip+
-/// 标题、短代码代码面底+0.5 边+等宽 13 无
-/// 语言 chip、圆角 mdFaceInlineRadius），
-/// 几何为行内紧凑档（内距 10/6、面宽封顶
-/// 320 超宽面内折行、圆角钳半高）。栅格而非附件视图：
+/// 行内原子面渲染单点（除表格外全型，
+/// 2026-12-12 裁定）：原子以 NSTextAttachment
+/// 栅格面随文排、逐型面语言与块级同 MdFace
+/// 令牌——引用玻璃面+引号标、callout 淡色面
+/// +图标 chip+标题、短代码代码面+等宽 13、
+/// 标题 H 级标+级别字阶、待办勾选框（勾选
+/// 灰+删除线）、列表 •/N. 标记、公式 ∑/ƒx+
+/// tex 等宽+公式面底、divider 线—装饰—线、
+/// 媒体图标 chip（型名+件数+说明）。几何行
+/// 内紧凑档（内距 10/6、面宽随文测量封顶
+/// 320 超宽面内折行、圆角钳半高）；面帧即
+/// 点按热区（面外空白落文本，见 TextView
+/// handleAtomTap 认实际帧不扩边）。栅格而非附件视图：
 /// 编辑游程/单块面/PDF 自绘三消费面共用同一
 /// 图与度量（PDF 经 CTRunDelegate 占位绘图），
 /// 无视图层级与拾起/选区手势面新耦合；深浅
@@ -345,79 +349,141 @@ enum InlineAtomFace {
     static func render(node: [String: Any],
                        baseFont: UIFont,
                        dark: Bool) -> Render {
-        let type = node["type"] as? String ?? "quote"
+        let type = BlockKind.canonicalAtomType(node)
+            ?? "quote"
         let variant = BlockState.atomVariant(node)
-        let body = BlockState.atomPlainText(node)
+        let body = BlockState.atomBodyText(node)
         let scale = baseFont.pointSize / 16
-        let key = "\(type)|\(variant)|\(body)|"
-            + "\(scale)|\(dark ? 1 : 0)|"
-            + Lang.t("callout.\(variant)") as NSString
+        // 缓存键含逐型面决定字段（级别/勾选/起
+        // 始号/媒体件数/说明），任一变即重渲。
+        let keyParts: [String] = [
+            type, variant, body,
+            "\(BlockState.atomLevel(node))",
+            BlockState.atomChecked(node) ? "1" : "0",
+            "\(BlockState.atomStart(node))",
+            "\(BlockState.atomMediaCount(node))",
+            "\(scale)", dark ? "1" : "0",
+            Lang.t(BlockState.atomTitleKey(node)),
+        ]
+        let key = keyParts.joined(separator: "|")
+            as NSString
         if let hit = cache.object(forKey: key) {
             return hit.render
         }
-        let out = draw(type: type, variant: variant,
-                       body: body, scale: scale,
-                       dark: dark)
+        let out = draw(node: node, type: type,
+                       variant: variant, body: body,
+                       scale: scale, dark: dark)
         cache.setObject(Box(out), forKey: key)
         return out
     }
 
-    private static func draw(type: String,
+    private static func draw(node: [String: Any],
+                             type: String,
                              variant: String,
                              body: String,
                              scale: CGFloat,
                              dark: Bool) -> Render {
         let isCallout = type == "callout"
         let isCode = type == "codeBlock"
-        // 短代码等宽 13（导出 --font-code 同值
-        // 单源口径）；dynFont mono 臂经工厂单点。
-        let bodyFont = isCode
-            ? Marks.dynFont(size: 13 * scale,
-                            mono: true)
-            : Marks.dynFont(
+        let isMedia = type == "image"
+            || type == "gallery"
+            || type == "imageTextRow"
+        let checked = BlockState.atomChecked(node)
+        // 逐型正文字体：标题认级别字阶、代码/
+        // 公式等宽、媒体 chip 小字、余正文档。
+        let bodyFont: UIFont
+        switch type {
+        case "codeBlock", "formula":
+            bodyFont = Marks.dynFont(
+                size: 13 * scale, mono: true)
+        case "mathBlock":
+            bodyFont = Marks.dynFont(
+                size: 15 * scale, mono: true)
+        case "heading":
+            bodyFont = Marks.dynFont(
+                size: T.mdFaceHeadingSize(
+                    level: BlockState.atomLevel(node))
+                    * scale,
+                weight: .bold, style: .title2)
+        case "image", "gallery", "imageTextRow":
+            bodyFont = Marks.dynFont(
+                size: 13 * scale, weight: .semibold,
+                style: .subheadline)
+        default:
+            bodyFont = Marks.dynFont(
                 size: (isCallout ? 14
                        : T.mdFaceQuoteSize) * scale,
                 style: .subheadline)
+        }
         let titleFont = Marks.dynFont(
             size: 15 * scale, weight: .bold,
             style: .subheadline)
-        // 面内文：callout 标题粗体领起 + 正文同
-        // 流折行（块级标题行+正文两段的行内等
-        // 价形）；quote 纯正文、引号标独立绘制。
+        // 面内文：callout 标题领起、媒体 chip
+        // 型名+件数+说明、divider 装饰字、余正
+        // 文直绘（代码/tex 字面量不解标记）。
         let text = NSMutableAttributedString()
-        if isCallout {
-            text.append(NSAttributedString(
-                string: Lang.t("callout.\(variant)"),
-                attributes: [
-                    .font: titleFont,
-                    .foregroundColor: T.textMainUI]))
-            if !body.isEmpty {
-                text.append(NSAttributedString(
-                    string: " " + body,
-                    attributes: [
-                        .font: bodyFont,
-                        .foregroundColor:
-                            T.textMainUI]))
-            }
-        } else {
-            // 代码内文是字面量：纯文本直绘不解
-            // 标记（与 core 导出同口径）；长
-            // token 无空格可断时字符折行，面宽
-            // 封顶内不裁字（附件面无横滚通道）。
+        func append(_ s: String, _ f: UIFont,
+                    _ c: UIColor = T.textMainUI,
+                    strike: Bool = false,
+                    charWrap: Bool = false) {
             var attrs: [NSAttributedString.Key: Any] = [
-                .font: bodyFont,
-                .foregroundColor: T.textMainUI]
-            if isCode {
+                .font: f, .foregroundColor: c]
+            if strike {
+                attrs[.strikethroughStyle] = 1
+            }
+            if charWrap {
                 let ps = NSMutableParagraphStyle()
                 ps.lineBreakMode = .byCharWrapping
                 attrs[.paragraphStyle] = ps
             }
             text.append(NSAttributedString(
-                string: body, attributes: attrs))
+                string: s, attributes: attrs))
         }
-        let leadW: CGFloat = isCallout
-            ? T.mdFaceCalloutChip * scale + 6
-            : isCode ? 0 : 14
+        if isCallout {
+            append(Lang.t("callout.\(variant)"),
+                   titleFont)
+            if !body.isEmpty {
+                append(" " + body, bodyFont)
+            }
+        } else if isMedia {
+            var label = Lang.t(
+                BlockState.atomTitleKey(node))
+            let count = BlockState.atomMediaCount(node)
+            if type == "gallery", count > 0 {
+                label += " · \(count)"
+            }
+            append(label, bodyFont)
+            if !body.isEmpty {
+                append(" " + body, bodyFont,
+                       T.textSecondaryUI)
+            }
+        } else {
+            append(body, bodyFont,
+                   type == "todo" && checked
+                       ? T.doneTextUI : T.textMainUI,
+                   strike: type == "todo" && checked,
+                   charWrap: isCode
+                       || type == "formula"
+                       || type == "mathBlock")
+        }
+        // 领标宽：callout chip/quote 引号/逐型
+        // 标记（H 级/勾选框/•/N./∑/ƒx/媒体图
+        // 标）独立绘制，文随其后；面宽随文测
+        // 量、封顶 maxWidth 面内折行不裁字。
+        let leadW: CGFloat
+        switch type {
+        case "callout":
+            leadW = T.mdFaceCalloutChip * scale + 6
+        case "quote": leadW = 14
+        case "heading": leadW = 30 * scale
+        case "todo": leadW = 26 * scale
+        case "bulleted-list": leadW = 16 * scale
+        case "numbered-list": leadW = 24 * scale
+        case "mathBlock", "formula": leadW = 22 * scale
+        case "image", "gallery", "imageTextRow":
+            leadW = 24 * scale
+        default: leadW = 0
+        }
         let maxTextW = maxWidth - padH * 2 - leadW
         let measured = text.length == 0
             ? CGRect.zero
@@ -432,24 +498,32 @@ enum InlineAtomFace {
                              maxTextW))
         let textH = ceil(measured.height)
         let chip = T.mdFaceCalloutChip * scale
-        let width = padH * 2 + leadW + textW
-        let height = max(textH,
-                         isCallout ? chip : 0)
-            + padV * 2
+        // divider 面：线—装饰—线，宽随装饰字
+        // （下限 120 保证线段在场），高定档。
+        let isDivider = type == "divider"
+        let width = isDivider
+            ? max(120 * scale,
+                  padH * 2 + textW + 56 * scale)
+            : padH * 2 + leadW + textW
+        let height = isDivider
+            ? max(28 * scale, textH + padV * 2)
+            : max(textH, isCallout ? chip : 0)
+                + padV * 2
         let size = CGSize(width: width, height: height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = UIScreen.main.scale
         format.opaque = false
         let image = UIGraphicsImageRenderer(
             size: size, format: format).image { ctx in
-            // 外观单点：动态色按指定外观解析
-            // （编辑面随系统、PDF 随导出主题）。
             UITraitCollection(
                 userInterfaceStyle: dark
                     ? .dark : .light).performAsCurrent {
             let rect = CGRect(origin: .zero, size: size)
             let radius = min(
-                isCode ? T.mdFaceInlineRadius
+                isCode || type == "formula"
+                    || isDivider
+                    ? T.mdFaceInlineRadius
+                    : isMedia ? height / 2
                     : T.mdFaceRadius,
                 height / 2)
             let path = UIBezierPath(
@@ -465,6 +539,13 @@ enum InlineAtomFace {
                 T.mdFaceBorderUI.setStroke()
                 path.lineWidth = 0.5
                 path.stroke()
+            } else if type == "mathBlock"
+                        || type == "formula" {
+                T.mdFaceMathBgUI.setFill()
+                path.fill()
+                T.mdFaceBorderUI.setStroke()
+                path.lineWidth = 0.5
+                path.stroke()
             } else {
                 T.mdFaceBgUI.setFill()
                 path.fill()
@@ -472,10 +553,38 @@ enum InlineAtomFace {
                 path.lineWidth = 0.5
                 path.stroke()
             }
-            if isCallout {
-                // 图标玻璃 chip（块级 MdCallout-
-                // IconChip 的栅格等价：玻璃面圆 +
-                // 0.5 边 + 语义色图标）。
+            func symbol(_ name: String,
+                        atX x: CGFloat,
+                        pointSize: CGFloat,
+                        color: UIColor) {
+                let conf = UIImage.SymbolConfiguration(
+                    pointSize: pointSize, weight: .bold)
+                guard let icon = UIImage(
+                    systemName: name,
+                    withConfiguration: conf)?
+                    .withTintColor(
+                        color, renderingMode:
+                            .alwaysOriginal)
+                else { return }
+                let isz = icon.size
+                icon.draw(in: CGRect(
+                    x: x, y: (height - isz.height) / 2,
+                    width: isz.width,
+                    height: isz.height))
+            }
+            func leadText(_ s: String,
+                          _ f: UIFont,
+                          _ c: UIColor) {
+                let a = NSAttributedString(
+                    string: s, attributes: [
+                        .font: f, .foregroundColor: c])
+                let sz = a.size()
+                a.draw(at: CGPoint(
+                    x: padH,
+                    y: (height - sz.height) / 2))
+            }
+            switch type {
+            case "callout":
                 let chipRect = CGRect(
                     x: padH,
                     y: (height - chip) / 2,
@@ -504,37 +613,115 @@ enum InlineAtomFace {
                 default:
                     iconName = Icons.infoCircleFill
                 }
-                let conf = UIImage.SymbolConfiguration(
-                    pointSize: 12 * scale,
-                    weight: .bold)
-                if let icon = UIImage(
-                    systemName: iconName,
-                    withConfiguration: conf)?
-                    .withTintColor(
-                        T.calloutAccentUI(variant),
-                        renderingMode: .alwaysOriginal) {
-                    let isz = icon.size
-                    icon.draw(in: CGRect(
-                        x: chipRect.midX - isz.width / 2,
-                        y: chipRect.midY - isz.height / 2,
-                        width: isz.width,
-                        height: isz.height))
-                }
-            } else if !isCode {
-                // 引号标（MdQuoteMark 栅格等价）；
-                // 短代码无领标（无语言 chip）。
+                symbol(iconName,
+                       atX: chipRect.midX - 6 * scale,
+                       pointSize: 12 * scale,
+                       color: T.calloutAccentUI(variant))
+            case "quote":
                 let mark = NSAttributedString(
                     string: "\u{201C}",
                     attributes: [
                         .font: Marks.dynFont(
-                            size: T.mdFaceQuoteMarkSize * scale,
+                            size: T.mdFaceQuoteMarkSize
+                                * scale,
                             weight: .bold),
                         .foregroundColor:
                             T.mdFaceQuoteMarkUI])
                 mark.draw(at: CGPoint(
                     x: padH - 2, y: padV - 4))
+            case "heading":
+                leadText(
+                    "H\(BlockState.atomLevel(node))",
+                    Marks.dynFont(
+                        size: 11 * scale,
+                        weight: .bold,
+                        style: .caption1),
+                    T.glassLabelAccentUI)
+            case "todo":
+                let box = CGRect(
+                    x: padH, y: (height - 18 * scale) / 2,
+                    width: 18 * scale,
+                    height: 18 * scale)
+                let bp = UIBezierPath(
+                    roundedRect: box,
+                    cornerRadius: 5 * scale)
+                if checked {
+                    T.glassLabelAccentUI.setFill()
+                    bp.fill()
+                    symbol("checkmark",
+                           atX: box.minX + 3 * scale,
+                           pointSize: 11 * scale,
+                           color: .white)
+                } else {
+                    T.mdFaceBorderUI.setStroke()
+                    bp.lineWidth = 1.2
+                    bp.stroke()
+                }
+            case "bulleted-list":
+                leadText("•", bodyFont,
+                         T.glassLabelAccentUI)
+            case "numbered-list":
+                leadText(
+                    "\(BlockState.atomStart(node)).",
+                    bodyFont, T.glassLabelAccentUI)
+            case "mathBlock":
+                symbol(Icons.sum, atX: padH,
+                       pointSize: 14 * scale,
+                       color: T.glassLabelAccentUI)
+            case "formula":
+                symbol(Icons.function, atX: padH,
+                       pointSize: 13 * scale,
+                       color: T.glassLabelAccentUI)
+            case "image":
+                symbol(Icons.photo, atX: padH,
+                       pointSize: 14 * scale,
+                       color: T.glassLabelAccentUI)
+            case "gallery":
+                symbol(Icons.photoOnRectangleAngled,
+                       atX: padH,
+                       pointSize: 14 * scale,
+                       color: T.glassLabelAccentUI)
+            case "imageTextRow":
+                symbol(Icons.rectangleSplit2x1,
+                       atX: padH,
+                       pointSize: 14 * scale,
+                       color: T.glassLabelAccentUI)
+            case "divider":
+                // 线—装饰—线：装饰居中、两侧线段
+                // 随面宽伸缩（面外无热区，命中认
+                // 本帧）。
+                let midY = height / 2
+                let gap: CGFloat = textW > 0
+                    ? textW + 16 * scale : 0
+                T.mdFaceBorderUI.setStroke()
+                for seg in [
+                    CGRect(x: padH, y: midY,
+                           width: (width - gap) / 2
+                               - padH, height: 0),
+                    CGRect(x: (width + gap) / 2,
+                           y: midY,
+                           width: width - padH
+                               - (width + gap) / 2,
+                           height: 0),
+                ] where seg.width > 4 {
+                    let lp = UIBezierPath()
+                    lp.move(to: CGPoint(
+                        x: seg.minX, y: midY))
+                    lp.addLine(to: CGPoint(
+                        x: seg.maxX, y: midY))
+                    lp.lineWidth = 1
+                    lp.stroke()
+                }
+                if text.length > 0 {
+                    text.draw(in: CGRect(
+                        x: (width - textW) / 2,
+                        y: (height - textH) / 2,
+                        width: textW, height: textH))
+                }
+            default:
+                break
             }
-            if text.length > 0 {
+            if text.length > 0, !isDivider {
                 text.draw(in: CGRect(
                     x: padH + leadW, y: padV,
                     width: textW,

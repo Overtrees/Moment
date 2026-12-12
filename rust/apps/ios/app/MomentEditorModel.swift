@@ -934,6 +934,9 @@ final class EditorModel: ObservableObject {
         var type: String
         var variant: String
         var draft: String
+        /// 逐型子编辑位：级别/勾选/起始号。
+        var level: Int = 2
+        var checked: Bool = false; var start: Int = 1
     }
     @Published var atomEdit: AtomEditState?
     /// 文本视图弱注册表（block.id → EditorTextView）：

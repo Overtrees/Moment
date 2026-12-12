@@ -440,6 +440,11 @@ mark.moment-highlight{background:var(--fill-highlight);border-radius:var(--radiu
 .mn-atom-title{font-weight:700;font-size:var(--font-callout-title)}
 .mn-atom-code{background:var(--code-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-inline);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--font-code);color:var(--text-main);white-space:pre-wrap}
 .mn-atom-code code{background:none;padding:0;font-size:inherit}
+.mn-atom-heading{background:var(--md-face-bg);border:.5px solid var(--md-face-border);font-weight:700;color:var(--text-main)}
+.mn-atom-todo,.mn-atom-bulleted-list,.mn-atom-numbered-list{background:var(--md-face-bg);border:.5px solid var(--md-face-border);color:var(--text-main)}
+.mn-atom-mathBlock,.mn-atom-formula{background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text-main)}
+.mn-atom-divider{background:var(--md-face-bg);border:.5px solid var(--md-face-border);color:var(--text-secondary)}
+.mn-atom-image,.mn-atom-gallery,.mn-atom-imageTextRow{background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:999px;font-size:var(--font-small);font-weight:600;color:var(--text-main)}
 .wiki-link{color:var(--color-accent);text-decoration:underline dotted}
 .md-tree h5{font-size:var(--font-h5)}
 .md-tree h6{font-size:var(--font-h6)}

@@ -736,49 +736,100 @@ extension EditorView {
 }
 
 extension EditorView {
-    /// 行内原子子编辑面板（一期+二期短代码）：
-    /// 标题认原子型（引用/提示/代码块语言键同
-    /// 斜杠项）、callout 变体 chip 行（五变体
-    /// 语言键单源）、正文多行编辑（短代码等宽
-    /// 13 与原子面同档、输入换行即折空格守单
-    /// 行门，commit 面同归一兜底）、取消/保存
-    /// 双钮与链接表单同规。草稿清空保存 = 整删
-    /// 原子（commit 单点语义，面板不另设删除
-    /// 钮）。
+    /// 原子子编辑 chip 行单点（变体/级别/勾
+    /// 选/步进共用面语言）。
+    func atomChipRow(
+        _ items: [(String, String)],
+        selected: String,
+        pick: @escaping (String) -> Void)
+        -> some View {
+        HStack(spacing: 6) {
+            ForEach(items, id: \.0) { item in
+                Button(item.1) { pick(item.0) }
+                    .font(FontFactory.font(
+                        size: f12, weight: .bold))
+                    .foregroundStyle(
+                        selected == item.0
+                        ? T.onAccent : T.textMain)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .background(
+                        selected == item.0
+                        ? T.accent : T.fillHover,
+                        in: Capsule())
+            }
+        }
+    }
+
+    /// 行内原子子编辑面板（除表格外全型）：
+    /// 标题认原子型（atomTitleKey 斜杠项键单
+    /// 源）、逐型 chip（callout 变体/heading
+    /// 级别/todo 勾选/numbered 起始号）、正文
+    /// 多行编辑（代码/tex 等宽 13、单行门输
+    /// 入折空格 commit 同归一）、取消/保存双
+    /// 钮。草稿清空：正文型整删、divider/媒
+    /// 体只去装饰/说明（commit 单点语义）。
     func atomEditPanel(maxH: CGFloat)
         -> some View {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Lang.t(editor.atomEdit?.type
-                        == "callout"
-                        ? "slash.callout"
-                        : editor.atomEdit?.type
-                            == "codeBlock"
-                            ? "slash.code_block"
-                            : "slash.quote"))
+            Text(Lang.t(BlockState.atomTitleKey([
+                "type": editor.atomEdit?.type ?? "quote",
+                "attrs": ["level":
+                    editor.atomEdit?.level ?? 2],
+            ])))
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
+            // 逐型 chip 行：callout 变体 / heading
+            // 级别 / todo 勾选 / numbered 起始号
+            // 步进；媒体/divider 无 chip，草稿即
+            // 说明/装饰字。
             if editor.atomEdit?.type == "callout" {
+                atomChipRow(
+                    ["note", "tip", "warning",
+                     "important", "caution"].map {
+                        ($0, Lang.t("callout.\($0)"))
+                    },
+                    selected: editor.atomEdit?.variant
+                        ?? "note") { v in
+                    editor.atomEdit?.variant = v
+                }
+            }
+            if editor.atomEdit?.type == "heading" {
+                atomChipRow(
+                    [1, 2, 3].map {
+                        ("\($0)", "H\($0)")
+                    },
+                    selected: "\(editor.atomEdit?.level ?? 2)") { v in
+                    editor.atomEdit?.level = Int(v) ?? 2
+                }
+            }
+            if editor.atomEdit?.type == "todo" {
+                atomChipRow(
+                    [("0", Lang.t("slash.todo")),
+                     ("1", "\u{2713} "
+                        + Lang.t("slash.todo"))],
+                    selected: editor.atomEdit?.checked
+                        == true ? "1" : "0") { v in
+                    editor.atomEdit?.checked = v == "1"
+                }
+            }
+            if editor.atomEdit?.type
+                == "numbered-list" {
                 HStack(spacing: 6) {
-                    ForEach(["note", "tip", "warning",
-                             "important", "caution"],
-                            id: \.self) { v in
-                        Button(Lang.t("callout.\(v)")) {
-                            editor.atomEdit?.variant = v
-                        }
-                        .font(FontFactory.font(
-                            size: f12, weight: .bold))
-                        .foregroundStyle(
-                            editor.atomEdit?.variant == v
-                            ? T.onAccent : T.textMain)
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 32)
-                        .background(
-                            editor.atomEdit?.variant == v
-                            ? T.accent : T.fillHover,
-                            in: Capsule())
+                    atomChipRow(
+                        [("-1", "-"), ("1", "+")],
+                        selected: "") { v in
+                        let cur = editor.atomEdit?.start
+                            ?? 1
+                        editor.atomEdit?.start = max(
+                            1, cur + (Int(v) ?? 0))
                     }
+                    Text("\(editor.atomEdit?.start ?? 1).")
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(T.textMain)
                 }
             }
             TextEditor(text: Binding(
@@ -789,6 +840,10 @@ extension EditorView {
                     editor.atomEdit?.draft =
                         editor.atomEdit?.type
                             == "codeBlock"
+                            || editor.atomEdit?.type
+                                == "formula"
+                            || editor.atomEdit?.type
+                                == "mathBlock"
                         ? v.replacingOccurrences(
                                 of: "\r\n", with: " ")
                             .replacingOccurrences(
@@ -798,11 +853,14 @@ extension EditorView {
                         : v
                 }))
                 .font(FontFactory.font(
-                    size: editor.atomEdit?.type
-                        == "codeBlock" ? f13 : f14,
+                    size: ["codeBlock", "formula",
+                           "mathBlock"].contains(
+                            editor.atomEdit?.type ?? "")
+                        ? f13 : f14,
                     weight: .regular,
-                    mono: editor.atomEdit?.type
-                        == "codeBlock"))
+                    mono: ["codeBlock", "formula",
+                           "mathBlock"].contains(
+                            editor.atomEdit?.type ?? "")))
                 .frame(minHeight: 72)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)

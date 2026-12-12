@@ -96,10 +96,10 @@ extension ListView {
                     openNextAttachScene()
                 case "next-picker":
                     openNextPickerScene()
-                case "next-caret":
-                    openNextCaretScene()
-                case "next-search-kb":
-                    openNextSearchKbScene()
+                case "next-caret": openNextCaretScene()
+                case "next-search-kb": openNextSearchKbScene()
+                case "atom-all", "atom-all-b":
+                    openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":
                     for m in library.memos.prefix(2) {
                         library.softRemove(m)

@@ -164,8 +164,16 @@ extension BlockTextView {
         func textView(_ tv: UITextView,
                       shouldChangeTextIn range: NSRange,
                       replacementText text: String) -> Bool {
-            guard let ed = parent.editor,
-                  tv.markedTextRange == nil,
+            guard let ed = parent.editor
+            else { return true }
+            // 原子整选打字/组字/粘贴进子编辑不
+            // 替换销毁（拦截单点，组字期亦先判）。
+            if ed.interceptAtomSelectionEdit(
+                block: parent.block, range: range,
+                replacement: text) {
+                return false
+            }
+            guard tv.markedTextRange == nil,
                   parent.block.isText
                     || parent.block.type == "list-item"
             else { return true }
