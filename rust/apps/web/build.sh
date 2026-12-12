@@ -21,9 +21,9 @@ cd "$WEB_DIR/../.."
 cargo run --quiet -p moment-gen-index -- --check
 SQLITE_BUILD="${MOMENT_SQLITE:-1}"
 if [ "$SQLITE_BUILD" = "1" ]; then
-  cargo build -p moment-web --target wasm32-unknown-unknown --release --features sqlite-backend
+  cargo build -p moment-web --target wasm32-unknown-unknown --profile web --features sqlite-backend
 else
-  cargo build -p moment-web --target wasm32-unknown-unknown --release
+  cargo build -p moment-web --target wasm32-unknown-unknown --profile web
 fi
 cd "$WEB_DIR"
 # wasm-opt 后优化（2026-12-04 体积根治 govern_wasm_size：
@@ -56,7 +56,7 @@ optimize_wasm() {
   mv "$1.opt" "$1"
 }
 rm -rf dist
-wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/release/moment-web.wasm
+wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/web/moment-web.wasm
 optimize_wasm dist/moment-web_bg.wasm
 cp index.html dist/index.html
 cp manifest.json dist/manifest.json
@@ -90,7 +90,14 @@ sed -i "s|from './moment-web.js'|from './moment-web.$AF.js'|" dist/index.html
 # index→胶水→wasm）；带旗标构建另注入存储 Worker 预
 # 热脚本——解析期即 spawn（其 wasm 下载/编译与主 wasm
 # 并行），persist 桥认领句柄（__mnStorageWorker），
-# 显式 backend=idb（URL/stored）不预热。注入点 =
+# 显式 backend=idb（URL/stored）不预热。预 init
+# （fix_web_boot_under_3s）：spawn 后立即带存量池 id
+# （localStorage moment_pool_v1，判据与主线程
+# resolve_pool_id 存量分支同形：default 或合法指纹）
+# 发 preinit，Worker 解析期即 SAHPool install+开库+
+# 预载 status/load_all，与主 wasm 编译并行；无存量
+# 池 id（首启/已清）不预 init，主线程解析后照常
+# init——池选择语义零改动。注入点 =
 # MN-APP-CONFIG:INJECT 标记后（天气 key 部署注入同
 # 标记、互不干扰）。
 AF="$AF" SQLITE_BUILD="$SQLITE_BUILD" python3 - <<'PYEOF'
@@ -109,6 +116,9 @@ if os.environ.get("SQLITE_BUILD") == "1":
         "var w=new Worker('./storage-worker/worker.js',{type:'module'});"
         "w.onerror=function(){window.__mnStorageWorkerError=1;};"
         "window.__mnStorageWorker=w;"
+        "var pool=null;try{pool=localStorage.getItem('moment_pool_v1');}catch(e){}"
+        "if(pool==='default'||(pool&&/^[A-Za-z0-9-]{1,32}$/.test(pool)))"
+        "w.postMessage({id:0,cmd:'preinit',payload:{pool:pool}});"
         "}catch(e){window.__mnStorageWorkerError=1;}})();</script>"
     )
 idx = pathlib.Path("dist/index.html")
