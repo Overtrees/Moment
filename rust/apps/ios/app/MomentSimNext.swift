@@ -734,7 +734,7 @@ extension AuditMdRunner {
                     atomically: true, encoding: .utf8)
         }
         // 轮询 opened 并关面板供下一点真 tap。
-        for _ in 0..<30 {
+        for _ in 0..<90 {
             step(1) {
                 if let st = self.ed.atomEdit {
                     self.log("realtap opened"
