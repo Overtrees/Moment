@@ -279,6 +279,7 @@ jobs:
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; exit 1; }
                 ;;
               caret-feel)
