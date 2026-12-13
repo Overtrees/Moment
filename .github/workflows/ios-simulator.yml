@@ -41,7 +41,7 @@ concurrency:
 jobs:
   sim-build-launch:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 20
+        timeout-minutes: 35
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
@@ -162,9 +162,16 @@ jobs:
           # 35MB app 首次 install 被 180s 杀）——300s
           # 有界 + 失败重试一次（二次多为已装/快装）。
           install_app() { # udid
-            bounded 300 xcrun simctl install "$1" build-sim/Moment.app && return 0
-            echo "install retry $1"
-            bounded 300 xcrun simctl install "$1" build-sim/Moment.app
+            # 冷 daemon 未 booted 时 install 报 Missing bundle ID
+            # （plist 本身已构建步核过）：等 bootstatus 落定再装，
+            # 失败间隔重试，终败硬失败不假绿（2026-12-13 矩阵实证）。
+            bounded 240 xcrun simctl bootstatus "$1" -b || echo "bootstatus 240s 未完，install 重试推进"
+            local i
+            for i in 1 2 3; do
+              bounded 300 xcrun simctl install "$1" build-sim/Moment.app && return 0
+              echo "install retry $i $1"; sleep 15
+            done
+            echo "::error::install 三次失败 $1"; return 1
           }
           # 冷 daemon 根治（2026-12-13，run 48999938224）：
           # bootstatus -b 在此 runner 恒 alarm 142（成功轮
@@ -307,7 +314,7 @@ jobs:
           shot() { # udid file display?
             if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
-            test -s "$2" && sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
+            test -s "$2" || { echo "::error::截图缺失 $2"; exit 1; }; sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
           relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" 25 || true; }
           while IFS=$'\t' read -r label name udid; do
@@ -345,7 +352,7 @@ jobs:
             fi
             bounded 60 xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
-          ls -lh sim-*.png || true
+          ls -lh sim-*.png
           fi
 
       - name: 上传产物（app+截图+日志）
