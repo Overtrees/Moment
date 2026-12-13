@@ -1568,7 +1568,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    派生化（fix_web_editor_toprow_safearea）：right 引顶行
    inset 变量 --editor-top-inset-right、与右 fab 同源同移，
    竖屏恒 16 与原值逐值相同，上文「右 16」为原版出处沿革。 */
-.editor-menu-panel, .editor-export-panel { position: fixed; z-index: 3002; right: var(--editor-top-inset-right); top: calc(env(safe-area-inset-top) + 7px + var(--chrome-fab) + 6px); width: 246px; max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
+.editor-menu-panel, .editor-export-panel { position: fixed; z-index: 3002; right: var(--editor-top-inset-right); top: calc(env(safe-area-inset-top) + 7px + var(--chrome-fab) + 6px); width: calc(246px * var(--chrome-scale)); max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
 /* 菜单进出场（原版 openEditorMenu/closeEditorMenu 的
    closing 态 + transition 口径，与导出面板同机制）：挂载
    即 closing 态、双 rAF 撤下入场；关闭置 closing 态播到
@@ -1578,8 +1578,8 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .editor-menu-panel { transition: opacity var(--motion-fade) ease, transform var(--motion-pop) var(--motion-spring); }
 .editor-menu-panel.is-closing { opacity: 0; transform: translateY(-10px) scale(0.92); pointer-events: none; }
 .editor-export-panel { max-height: calc(100dvh - env(safe-area-inset-top) - 7px - var(--chrome-fab) - 6px - 8px); }
-.menu-inner { padding: 7px; }
-.menu-item { width: 100%; min-height: 50px; border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }
+.menu-inner { padding: calc(7px * var(--chrome-scale)); }
+.menu-item { width: 100%; min-height: calc(50px * var(--chrome-scale)); border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: calc(11px * var(--chrome-scale)); padding: calc(8px * var(--chrome-scale)) calc(10px * var(--chrome-scale)); color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }
 /* 菜单项上距修饰（audit_full_20261129 F-2）：
    layers.rs 两项原挂内联 margin-top:4px，迁
    全局表修饰类、遵样式立规。 */
@@ -1587,12 +1587,12 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .menu-item:hover { background: var(--fill-hover); }
 .menu-item:active { background: var(--fill-hover-strong); }
 .menu-item.dis { opacity: 0.3; cursor: default; }
-.menu-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; color: var(--color-accent); }
-.menu-icon svg { display: block; width: 20px; height: 20px; }
+.menu-icon { width: calc(24px * var(--chrome-scale)); height: calc(24px * var(--chrome-scale)); display: flex; align-items: center; justify-content: center; flex: none; color: var(--color-accent); }
+.menu-icon svg { display: block; width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
 .menu-copy { min-width: 0; flex: 1; }
-.menu-title { display: block; font-size: var(--font-15); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; }
-.menu-sub { display: block; font-size: var(--font-11); color: var(--text-secondary); margin-top: 2px; }
-.menu-chevron { color: var(--text-secondary); font-size: var(--font-18); opacity: 0.45; flex: none; }
+.menu-title { display: block; font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; }
+.menu-sub { display: block; font-size: calc(var(--font-11) * var(--chrome-scale)); color: var(--text-secondary); margin-top: 2px; }
+.menu-chevron { color: var(--text-secondary); font-size: calc(var(--font-18) * var(--chrome-scale)); opacity: 0.45; flex: none; }
 /* 双栏开关行已按原版实例化为 .editor-column-mode-toggle +
    .editor-column-toggle-track/-knob（见上方专属规则，含
    display:none !important 基础态与宽屏媒体 display:flex，
@@ -1603,7 +1603,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .export-back { position: relative; width: var(--chrome-fab); height: var(--chrome-fab); flex: none; border-radius: 50%; background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
 .export-title { flex: 1; text-align: center; padding-right: var(--chrome-fab); color: var(--text-main); font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); }
 .export-choices { display: grid; gap: 3px; padding-top: 6px; }
-.editor-export-choice { box-sizing: border-box; width: 100%; min-height: 56px; border: 0; border-radius: var(--radius-17); background: transparent; display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease, background-color 150ms ease; }
+.editor-export-choice { box-sizing: border-box; width: 100%; min-height: calc(56px * var(--chrome-scale)); border: 0; border-radius: var(--radius-17); background: transparent; display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease, background-color 150ms ease; }
 .editor-export-choice:hover { background: var(--fill-hover); }
 .editor-export-choice:active { transform: scale(0.975); background: var(--fill-hover-strong); }
 .export-badge { flex: 0 0 40px; height: 40px; border-radius: var(--radius-12); background: var(--fill-accent-10); color: var(--color-accent); display: flex; align-items: center; justify-content: center; font-size: var(--font-12); font-weight: var(--font-weight-bold); font-family: var(--font-family-mono); }

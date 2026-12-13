@@ -42,6 +42,8 @@ const body = `
 <div class="editor-pad" id="epad"></div>
 <div class="export-head" id="ehead" style="position:absolute;top:600px;left:20px;width:300px"><button class="export-back" id="eback"></button><div class="export-title" id="etitle">导出</div></div>
 <div class="home-avatar-menu" id="amenu" style="top:700px"><button id="amenubtn">菜单</button></div>
+<div class="editor-menu-panel" id="mpanel" style="top:800px"><div class="menu-inner"><button class="menu-item" id="mitem"><span class="menu-icon"><svg viewBox="0 0 24 24"></svg></span><span class="menu-copy"><span class="menu-title" id="mtitle">分享</span><span class="menu-sub">副</span></span></button></div></div>
+<button class="diag-export-btn" id="diagbtn" style="top:900px"><svg id="diagsvg" viewBox="0 0 24 24"></svg></button>
 </div>`;
 
 const tiers = [
@@ -68,7 +70,7 @@ for (const t of tiers) {
       fab: r('fab-l'), avatar: r('avatar'), capsule: r('capsule'), tinput: r('tinput'),
       compact: r('compact'), search: r('search'), homeAvatar: r('home-avatar'),
       recycleHead: r('recycle-head'), seg: r('seg'), backup: r('backup'),
-      raction: r('raction'), pcontent: r('pcontent'), epad: r('epad'), eback: r('eback'), etitle: r('etitle'), amenu: r('amenu'), amenubtn: r('amenubtn'),
+      raction: r('raction'), pcontent: r('pcontent'), epad: r('epad'), eback: r('eback'), etitle: r('etitle'), amenu: r('amenu'), amenubtn: r('amenubtn'), mpanel: r('mpanel'), mitem: r('mitem'), mtitle: r('mtitle'), diagsvg: r('diagsvg'),
     };
   });
   const s = t.scale, p = `${t.name}(${t.w}x${t.h}) `;
@@ -80,6 +82,9 @@ for (const t of tiers) {
   ok(p + '搜索标签字 15×scale', near(m.search.font, 15 * s), String(m.search.font));
   ok(p + '导出返回 46×scale', near(m.eback.w, 46 * s) && near(m.etitle.font, 15 * s), JSON.stringify(m.eback));
   ok(p + '头像菜单 176×scale', near(m.amenu.w, 176 * s) && near(m.amenubtn.font, 15 * s), JSON.stringify(m.amenu));
+  ok(p + '编辑菜单 246×scale', near(m.mpanel.w, 246 * s) && near(m.mtitle.font, 15 * s), JSON.stringify(m.mpanel));
+  ok(p + '回收动作字 14×scale', near(m.raction.font, 14 * s), String(m.raction.font));
+  ok(p + '日志导出图标 20×scale', near(m.diagsvg.w, 20 * s), JSON.stringify(m.diagsvg));
   ok(p + '搜索胶囊 66×scale', near(m.search.h, 66 * s), JSON.stringify(m.search));
   ok(p + '首页头像 72×scale', near(m.homeAvatar.w, 72 * s), JSON.stringify(m.homeAvatar));
   ok(p + '回收页头 46×scale', near(m.recycleHead.h, 46 * s), JSON.stringify(m.recycleHead));

@@ -327,7 +327,7 @@
    本体承接；左右与页头钮镜像（横距 16、底距 7），胶
    囊横内距 18/纵内距 12、字 14 粗体，不写死宽高。 */
 .recycle-actions { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 7px); z-index: 3001; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; box-sizing: border-box; }
-.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-action-btn.restore { color: var(--color-accent); }
 .recycle-action-btn.purge { color: var(--color-danger); }
 .recycle-action-btn[disabled] { color: var(--text-secondary); cursor: default; }
@@ -430,6 +430,7 @@
    无位移）；③ 消失端即时移除——条件渲染随标记清除即卸
    载，与救援层关闭即 removeChild 的外壳口径一致，不设
    淡出。 */
+.diag-export-btn svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
 .storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 
 /* 占用长等待出口钮（B-5）：次级形态（描边、透明底，
