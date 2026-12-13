@@ -963,13 +963,14 @@ extension AuditMdRunner {
                                       ("em-code", 0, "quote", ["quote", "codeBlock"])] {
             step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
-            stepWait(5, { self.ed.editingBlockId == nil }) { _ in
+            stepWait(15, { self.ed.editingBlockId == nil
+                && (self.ed.tvForBlock("em-quote")?.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? -1) >= (bid == "em-quote" ? 0 : 1) }) { _ in
                 guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.ed.beginMdEdit(b) }
             // 条件等待编辑落定（editing 转移+tv 挂载），
             // 不再固定延时猜时序。
             stepWait(15, { self.ed.editingBlockId == bid
-                && self.ed.tvForBlock(bid) != nil }) { ok in
+                && (self.ed.tvForBlock(bid)?.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? -1) >= (bid == "em-quote" ? 0 : 1) }) { ok in
                 guard ok, let b = self.ed.blocks.first(where: { $0.id == bid }),
                       let tv = self.ed.tvForBlock(b.id) else {
                     self.log("existingmix \(bid) FAIL wait-edit timeout edit=\(self.ed.editingBlockId ?? "nil")")
