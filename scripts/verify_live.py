@@ -313,20 +313,39 @@ def run_l1(args):
                 print(f"MISSING tests/{name}")
                 unexpected.append(name)
                 continue
-            try:
-                r = subprocess.run(
-                    node_cmd(probe) + [base], cwd=REPO,
-                    capture_output=True, text=True,
-                    timeout=args.probe_timeout)
-                out = r.stdout + r.stderr
-                # 成功判据与 run_all 同口径：smoke-* 退出码 0
-                # 且无 ✗ 行；probe_* 退出码 0 且 ALL PASS。
-                if name.startswith("smoke-"):
-                    passed = r.returncode == 0 and "✗" not in out
-                else:
-                    passed = r.returncode == 0 and "ALL PASS" in out
-            except subprocess.TimeoutExpired:
-                passed, out = False, f"timeout after {args.probe_timeout}s"
+            # 自服务探针（distArg）忽略 http BASE、回落树内
+            # dist：传归档目录使测的正是部署包（2026-12-13
+            # 红4支定因：树内 dist 与归档同字节时假红源于
+            # 并行抢 CPU，但口径本身须锁归档、防陈旧 dist）。
+            self_serving = "distArg" in probe.read_text(
+                encoding="utf-8", errors="ignore")
+            arg = (str(Path(args.archive).expanduser())
+                   if self_serving and args.probe_base != "live"
+                   else base)
+            passed, out = False, ""
+            for attempt in range(2):
+                try:
+                    r = subprocess.run(
+                        node_cmd(probe) + [arg], cwd=REPO,
+                        capture_output=True, text=True,
+                        timeout=args.probe_timeout)
+                    out = r.stdout + r.stderr
+                    # 成功判据与 run_all 同口径：smoke-* 退出码 0
+                    # 且无 ✗ 行；probe_* 退出码 0 且 ALL PASS。
+                    if name.startswith("smoke-"):
+                        passed = r.returncode == 0 and "✗" not in out
+                    else:
+                        passed = r.returncode == 0 and "ALL PASS" in out
+                except subprocess.TimeoutExpired:
+                    passed, out = False, f"timeout after {args.probe_timeout}s"
+                if passed:
+                    if attempt:
+                        print(f"FLAKY-PASS {name} (retry 1, 首跑红尾: {first_tail})")
+                    break
+                if attempt == 0:
+                    first_tail = out.splitlines()[-1] if out.splitlines() else ""
+                    print(f"RETRY {name} (首跑红，串行复跑一次定性)")
+            # FLAKY-PASS 已明示，不冒充首跑绿；二跑仍红才计红。
             if passed and name in known_red:
                 drift.append(name)
                 print(f"BASELINE-DRIFT {name} (known-red turned green)")
