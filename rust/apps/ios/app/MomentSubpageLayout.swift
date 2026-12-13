@@ -13,9 +13,10 @@ import SwiftUI
 // 线 chromeScale 的 700 阈值恰漏展开态，故
 // regular 阈值取 600（折叠 466/iPhone 竖屏
 // ≤430 仍 compact，展开/小平板入 regular），
-// large ≥1000 不变。合流取并集时建议 chrome
-// Scale 同步 600 阈值，本处改读该令牌、删本地
-// 派生。判定输入单点 =
+// large ≥1000 不变。2026-12-13 全页顶栏审计
+// 已同步：chromeScale 阈值统一 600+高<560
+// 不放大，本处改读该令牌、本地派生已删。
+// 判定输入单点 =
 // DuoChrome.shared.winSize（根探针量测），各子页
 // 只消费令牌、不自写常数；档位变化记 Diag
 // SUBPAGE 行（设备档/栏宽/缩放），非事件可读断点。
@@ -42,13 +43,14 @@ enum SubpageTier: Equatable {
         }
     }
 
-    /// 铬面缩放：与编辑页 chromeScale 同档同值。
+    /// 铬面缩放单源（2026-12-13 全页顶栏审
+    /// 计）：直读 DuoChrome.chromeScale，本地
+    /// 派生整删——旧本地 600 阈值与编辑页 700
+    /// 分叉，Duo 展开回收页头返回钮 1.18、
+    /// 编辑钮 1.0 同排不等径。档位本体只管
+    /// 列数/栏宽/底 sheet 等布局面。
     var chromeScale: CGFloat {
-        switch self {
-        case .compact: return 1.0
-        case .regular: return 1.18
-        case .large: return 1.3
-        }
+        DuoChrome.shared.chromeScale
     }
 
     /// 内容列横内距（compact 20 为既有设置族约定）。

@@ -61,14 +61,25 @@ final class DuoChrome: ObservableObject {
     static let landscapeRailTrailingPad: CGFloat = 20
     static let landscapeRailReserve: CGFloat = 90
 
-    /// 大屏铬面缩放令牌（用户 2026-12-09 裁定）：
-    /// 按窗口宽分档——iPhone/折叠单列基准 1.0，
-    /// Duo 展开/小平板 1.18，iPad 大屏 1.3。头像/
-    /// 标题胶囊/返回/更多/完成/贴键盘胶囊/选中
-    /// 工具栏同乘此令牌，单点派生防散写。
+    /// 大屏铬面缩放令牌（用户 2026-12-09 裁定，
+    /// 2026-12-13 全页顶栏审计统一）：全页面顶
+    /// 栏控件唯一缩放源——首页头像/搜索、编辑
+    /// 返回/更多/完成/头像/标题胶囊、子页页头
+    /// （SubpageTier.chromeScale 改读本令牌）、
+    /// 贴键盘胶囊/选中工具栏同乘。分档与 Web
+    /// --chrome-scale 同谓词：高 <560 横屏手机
+    /// 竖向空间先行恒 1.0（旧纯宽判定令横屏
+    /// 852×393 误入 1.18、坞高 185 占屏高近
+    /// 半）；宽 ≥600 入 1.18（旧 700 阈值漏
+    /// Duo 展开 669 与 iPad 分屏 2/3，子页已
+    /// 600 分档致同页头两钮一放大一不放大）；
+    /// 宽 ≥1000 入 1.3。iPhone 竖屏/Duo 折叠
+    /// 466 恒 1.0 逐值不变。
     var chromeScale: CGFloat {
+        if winSize.height > 0
+            && winSize.height < 560 { return 1.0 }
         if winSize.width >= 1000 { return 1.3 }
-        if winSize.width >= 700 { return 1.18 }
+        if winSize.width >= 600 { return 1.18 }
         return 1.0
     }
 
@@ -84,10 +95,14 @@ final class DuoChrome: ObservableObject {
         32 * chromeScale
     }
 
-    /// 标题截断位数随档放大：10 / 14 / 18。
+    /// 标题截断位数随档放大：10 / 14 / 18，
+    /// 与 chromeScale 同谓词（横屏手机 10、
+    /// Duo 展开 14）。
     var titleLimit: Int {
+        if winSize.height > 0
+            && winSize.height < 560 { return 10 }
         if winSize.width >= 1000 { return 18 }
-        if winSize.width >= 700 { return 14 }
+        if winSize.width >= 600 { return 14 }
         return 10
     }
 
@@ -117,18 +132,20 @@ final class DuoChrome: ObservableObject {
     /// 2026-12-09 实报 iPad 截图量测）。首页/
     /// 编辑/子页页头同消费。
     var chromeTopPad: CGFloat {
+        if winSize.height > 0
+            && winSize.height < 560 { return 7 }
         if winSize.width >= 1000 { return 22 }
-        if winSize.width >= 700 { return 16 }
+        if winSize.width >= 600 { return 16 }
         return 7
     }
 
     /// 编辑正文顶距单点（横屏首行被标题胶囊
     /// 盖住根治）：页眉坞高=顶距+(头像72+距6
-    /// +胶囊66)×chromeScale，横屏宽≥700 档
-    /// 1.18 坞底约185、旧写死155 首行钻胶囊
-    /// 下约30。顶距=max(155, 坞底+8)，竖屏
-    /// 151+8=159→取159 微增4保间距、Duo 折叠
-    /// 同竖屏，展开/横屏随坞高走。
+    /// +胶囊66)×chromeScale。顶距=max(155,
+    /// 坞底+8)：竖屏/横屏手机/Duo 折叠档 1.0
+    /// 坞底 151→159，Duo 展开/iPad 随坞高走
+    /// （展开 16+170+8=194、iPad 大屏
+    /// 22+187+8=217），首行恒在坞下 8。
     var editorTopPad: CGFloat {
         max(155, chromeTopPad
             + 144 * chromeScale + 8)

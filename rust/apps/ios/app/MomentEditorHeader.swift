@@ -225,7 +225,9 @@ private var backButton: some View {
         closeEditor()
     } label: {
         Image(systemName: Icons.chevronLeft)
-            .font(FontFactory.font(size: f22, weight: .bold))
+            .font(FontFactory.font(
+                size: f22 * duo.chromeScale,
+                weight: .bold))
             .foregroundStyle(T.textMain)
             .frame(width: 46 * duo.chromeScale,
                    height: 46 * duo.chromeScale)
@@ -464,7 +466,8 @@ private func activateTitleFromCapsule(
 private func titlePrefixWidths(
     _ disp: String) -> [Double] {
     let attrs: [NSAttributedString.Key: Any] = [
-        .font: TitleTextField.fieldFont(),
+        .font: TitleTextField.fieldFont(
+            scale: duo.chromeScale),
         .kern: -0.2,
     ]
     var out: [Double] = []
@@ -656,6 +659,7 @@ private func titleCapsule(compact: Bool) -> some View {
                         "EDIT title session end")
                     commitTitle()
                 },
+                chromeScale: duo.chromeScale,
                 onUndoKey: { isRedo in
                     // E2/F-12：标题字段 Cmd+Z 与正文
                     // 同走模型撤销漏斗。
@@ -710,7 +714,9 @@ private func titleCapsule(compact: Bool) -> some View {
                 // 手势坐标系（行左缘原点）不变，
                 // 落点映射守恒。
                 Text(scalarPrefix(ui.titleDraft, duo.titleLimit) + "…")
-                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .font(FontFactory.font(
+                        size: f14 * duo.chromeScale,
+                        weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
@@ -728,7 +734,9 @@ private func titleCapsule(compact: Bool) -> some View {
         // display:none 的等价），不留占位、不外漏。
         if !compact {
             Text(metaLine)
-                .font(FontFactory.font(size: f10, weight: .regular))
+                .font(FontFactory.font(
+                        size: f10 * duo.chromeScale,
+                        weight: .regular))
                 .foregroundStyle(T.textSecondary)
                 .lineLimit(1)
         }
@@ -808,14 +816,18 @@ private func titleCapsule(compact: Bool) -> some View {
 /// 不渲染、只计标题行增量），默认档恒 66、
 /// 与旧定高逐值一致。
 private var capsuleHeight: CGFloat {
-    let t = TitleTextField.fieldFont().lineHeight
+    let t = TitleTextField.fieldFont(
+        scale: duo.chromeScale).lineHeight
     let t0 = UIFont.systemFont(
-        ofSize: 14, weight: .bold).lineHeight
+        ofSize: 14 * duo.chromeScale,
+        weight: .bold).lineHeight
     var delta = t - t0
     if !dockCompact {
         let m = Marks.dynFont(
-            size: 10, style: .caption2).lineHeight
-        let m0 = UIFont.systemFont(ofSize: 10)
+            size: 10 * duo.chromeScale,
+            style: .caption2).lineHeight
+        let m0 = UIFont.systemFont(
+            ofSize: 10 * duo.chromeScale)
             .lineHeight
         delta += m - m0
     }
@@ -823,7 +835,8 @@ private var capsuleHeight: CGFloat {
 }
 
 private var capsuleWidth: CGFloat {
-    let font = TitleTextField.fieldFont()
+    let font = TitleTextField.fieldFont(
+        scale: duo.chromeScale)
     // 量测串口径 = Web display_title_of（title.
     // rs）：空 →「无标题」；非编辑态超 10 标量 →
     // 前 10 标量 +「…」；编辑态恒全文（AUD-B-02，
@@ -844,8 +857,9 @@ private var capsuleWidth: CGFloat {
     // 被截断成「2026年1...」，真机截图实证）；紧凑
     // 态 meta 不渲染、不计宽（Web display:none）。
     let compact = dockCompact
-    let metaFont = Marks.dynFont(size: 10,
-                                 style: .caption2)
+    let metaFont = Marks.dynFont(
+        size: 10 * duo.chromeScale,
+        style: .caption2)
     let metaW = compact ? 0 : metaLine.size(
         withAttributes: [.font: metaFont]).width
     // 最大宽按 Web 坞口径（线 2 #6）：坞左右各内缩

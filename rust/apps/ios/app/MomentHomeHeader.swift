@@ -54,7 +54,9 @@ struct HomeFloatingHeader: View {
     private var groupFontSize: CGFloat {
         FontFactory.scaledSize(14, style: .body)
     }
-    private var searchIconOut: CGFloat { groupFontSize }
+    private var searchIconOut: CGFloat {
+        groupFontSize * duo.chromeScale
+    }
 
     /// 紧凑进度：scrollY/30（Web 口径）；纯函数单
     /// 源 HomeHeaderMath（fix_home_header_vanish：
@@ -73,7 +75,7 @@ struct HomeFloatingHeader: View {
     /// 圆面不放大字形会显空、与头像满面不融；
     /// 图标/圆面留白比恒定才是同调性适配。
     private var railSearchIcon: CGFloat {
-        searchIconOut * duo.chromeScale * 56 / 46
+        searchIconOut * 56 / 46
     }
 
     /// 竖栏形态（Duo 系统竖栏 / 手机横屏右侧
@@ -282,7 +284,7 @@ struct HomeFloatingHeader: View {
                 nav: nav, library: library,
                 searchFocused: searchFocused,
                 fieldWidth: searchFocused.wrappedValue
-                    ? 140 : 0)
+                    ? 140 * duo.chromeScale : 0)
                 .padding(.horizontal, 14)
                 .frame(height: 66 * duo.chromeScale)
                 .glassControl(radius: Radius.pill)
@@ -302,7 +304,7 @@ struct HomeFloatingHeader: View {
                             .frame(width: searchIconOut,
                                    height: searchIconOut)
                         Text(Lang.t("search.trigger"))
-                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
+                            .font(FontFactory.font(size: searchIconOut, weight: .regular))
                             .tracking(-0.1)
                             .foregroundStyle(T.glassLabel)
                     }
@@ -330,8 +332,10 @@ struct HomeSearchFieldRow: View {
     var searchFocused: FocusState<Bool>.Binding
     var fieldWidth: CGFloat?
     @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var duo = DuoChrome.shared
     private var f15: CGFloat {
         FontFactory.scaledSize(15, style: .subheadline)
+            * duo.chromeScale
     }
     private var searchIconIn: CGFloat { f15 }
     var body: some View {
@@ -346,7 +350,8 @@ struct HomeSearchFieldRow: View {
                 set: { nav.query = $0
                        library.search($0) }))
                 .font(FontFactory.font(size: f15, weight: .regular))
-                .frame(width: fieldWidth, height: 40)
+                .frame(width: fieldWidth,
+                       height: 40 * duo.chromeScale)
                 .focused(searchFocused)
                 .submitLabel(.search)
                 // 字段重挂验证（旋转/折展形态迁移新

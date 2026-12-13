@@ -704,8 +704,11 @@ struct DiagLogPage: View {
         FontFactory.scaledSize(11, style: .caption2)
             * SubpageLayout.tier.chromeScale
     }
+    // 页头图标随顶栏令牌（与 ChromeView 返回
+    // 钮同口径，2026-12-13 全页审计）。
     private var f17: CGFloat {
         FontFactory.scaledSize(17, style: .body)
+            * SubpageLayout.tier.chromeScale
     }
 
     final class PageUI: ObservableObject {
@@ -827,7 +830,8 @@ struct DiagLogPage: View {
                 .accessibilityLabel(Lang.t("diag.export"))
             }
             .padding(.horizontal, 16)
-            .padding(.top, 7)
+            .padding(.top,
+                     DuoChrome.shared.chromeTopPad)
             .frame(maxWidth: SubpageColumn.terminal
                 .cap(SubpageLayout.tier))
         }

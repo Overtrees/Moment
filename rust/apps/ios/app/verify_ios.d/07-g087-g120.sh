@@ -203,13 +203,13 @@ if src.count("FontFactory.scaledSize(20, style: .body)") != 0:
 m = re.search(r"private var searchIconIn: CGFloat \{\s*([A-Za-z0-9_]+)\s*\}", src)
 if not m or m.group(1) != "f15":
     problems.append("searchIconIn definition != f15 identity")
-m = re.search(r"private var searchIconOut: CGFloat \{\s*([A-Za-z0-9_]+)\s*\}", src)
-if not m or m.group(1) != "groupFontSize":
-    problems.append("searchIconOut definition != groupFontSize identity")
+# 改判（2026-12-13 全页顶栏审计）：searchIconOut = groupFontSize×chromeScale 单点缩放。
+if "groupFontSize * duo.chromeScale" not in src:
+    problems.append("searchIconOut definition != groupFontSize*chromeScale")
 if src.count("size: searchIconIn,") != 1:
     problems.append("searchIconIn consumer != 1")
-if src.count("size: searchIconOut,") != 1:
-    problems.append("searchIconOut consumer != 1")
+if src.count("size: searchIconOut,") != 2:
+    problems.append("searchIconOut consumer != 2")
 if src.count("size: railSearchIcon,") != 1:
     problems.append("railSearchIcon consumer != 1")
 a = src.find("private var searchCapsule")
@@ -1433,7 +1433,7 @@ else:
         problems.append(
             "search field factory regular outlet != 1")
     if seg.count("FontFactory.font(size: "
-                 "groupFontSize, weight: .regular)") != 1:
+                 "searchIconOut, weight: .regular)") != 1:
         problems.append(
             "search trigger factory regular outlet != 1")
 

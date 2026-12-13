@@ -718,7 +718,7 @@ EDHDR=$(cat "$EHEADER")
 # EDHDR 双形态（竖栏/普通）×2；81 锚改定串（BRE 下 * 为量词误红）。
 if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    @f MomentSubpageLayout.swift '81 * chromeScale' =1F 'contentPadH' '>=1' \
-   @f MomentDuoRail.swift 'return 7' =1 \
+   @f MomentDuoRail.swift 'return 7' =2 \
    @e IMGPAGE "$IMGPAGE" 'geo.size.height - 126' =1 's.height - 126' =1 'padding(.top, 126)' =1 @e CHROME \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 @e EDHDR "$EDHDR" 'padding(.top, duo.chromeTopPad)' =2 \
    && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 10 ]; then
