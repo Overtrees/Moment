@@ -941,7 +941,8 @@ extension AuditMdRunner {
             step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }),
                       let tv = self.ed.tvForBlock(b.id) else { self.log("existingmix \(bid) tv=nil"); return }
                 _ = tv.becomeFirstResponder()
-                if let pos = tv.position(from: tv.beginningOfDocument, offset: off) {
+                let base = tv.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? 0
+                if let pos = tv.position(from: tv.beginningOfDocument, offset: base + off) {
                     tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
                 self.type("/", into: b)
                 self.log("existingmix \(bid) menu=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")

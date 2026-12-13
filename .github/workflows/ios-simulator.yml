@@ -270,7 +270,7 @@ jobs:
                   echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 done < /tmp/existing-targets.txt
                 find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" -name "*.ips" -newermt "-30 minutes" 2>/dev/null | head -10
-                CRASH=$(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" -name "*.ips" -newermt "-30 minutes" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1); [ -n "$CRASH" ] && head -c 20000 "$CRASH" || echo "no crash ips"
+                CRASH=$(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" -name "Moment*.ips" -newermt "-30 minutes" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1); [ -n "$CRASH" ] && head -c 30000 "$CRASH" || echo "no Moment crash ips"
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
