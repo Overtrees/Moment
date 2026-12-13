@@ -48,3 +48,7 @@
     .mn-splash-tagline { fill: #F5F5F7; }
   }
   #mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }
+  /* 窄屏横屏锁竖屏呈现（fix_splash_portrait_narrow，用户 2026-12-13）：手机横屏（与全站手机横屏谓词同值：landscape + 高≤560 + coarse）开屏不跟随旋转成横屏画幅——art 收成竖屏画幅（宽=视口高、等比高裁切）居中，余幅露根单色；fg 脚本测 art 盒比 0.461≤0.62 走窄屏锚点。大屏（高>560）不受影响。静态背板同规则在 gen-index shell_css 双罩。 */
+  @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    #mn-splash .mn-splash-art { width: 100dvh; height: calc(100dvh * 2556 / 1179); left: calc(50% - 50dvh); right: auto; top: calc(50dvh - 100dvh * 2556 / 2358); bottom: auto; }
+  }

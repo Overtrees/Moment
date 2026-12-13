@@ -64,11 +64,25 @@ import Combine
 enum LaunchOrientationGate {
     static var splashActive = true
 
-    static var mask: UIInterfaceOrientationMask {
+    /// 窄屏判定（fix_splash_portrait_narrow，用户
+    /// 2026-12-13）：phone 恒窄；pad idiom 的折叠
+    /// 窄窗（Duo 折叠 466）按窗口短边 <600 亦窄，
+    /// 大屏（iPad 短边 ≥744、Duo 展开 ≥669）不受
+    /// 影响。窗口缺席回落 idiom 判定。
+    static func isNarrow(_ window: UIWindow?) -> Bool {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            return true
+        }
+        guard let window else { return false }
+        return min(window.bounds.width,
+                   window.bounds.height) < 600
+    }
+
+    static func mask(for window: UIWindow?)
+        -> UIInterfaceOrientationMask {
         let full: UIInterfaceOrientationMask =
             [.portrait, .landscapeLeft, .landscapeRight]
-        if splashActive,
-           UIDevice.current.userInterfaceIdiom == .phone {
+        if splashActive, isNarrow(window) {
             return .portrait
         }
         return full
@@ -76,10 +90,20 @@ enum LaunchOrientationGate {
 
     /// 触发系统按当前门值重估窗口方向掩码（iOS
     /// 16+ 的根控制器重估入口；部署目标 17.0）。
+    /// 开屏在位且窄屏时另请求几何回竖屏：掩码只
+    /// 挡后续旋转，横屏冷启/开屏期已横的窗口须
+    /// 主动 requestGeometryUpdate 拉回竖屏呈现。
     static func refreshOrientations(
         in window: UIWindow?) {
         window?.rootViewController?
             .setNeedsUpdateOfSupportedInterfaceOrientations()
+        if splashActive, isNarrow(window),
+           let scene = window?.windowScene {
+            scene.requestGeometryUpdate(
+                .iOS(interfaceOrientations: .portrait))
+            DiagLog.shared.log(.trace,
+                "SPLASH orient lock portrait narrow")
+        }
     }
 }
 
@@ -93,7 +117,7 @@ final class MomentAppDelegate: NSObject,
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?)
         -> UIInterfaceOrientationMask {
-        LaunchOrientationGate.mask
+        LaunchOrientationGate.mask(for: window)
     }
 }
 
@@ -375,6 +399,15 @@ struct LaunchChromeProbe: UIViewRepresentable {
                 .splashActive {
                 LaunchOrientationGate.splashActive =
                     splashMounted
+                LaunchOrientationGate
+                    .refreshOrientations(in: window)
+            } else if splashMounted,
+                      LaunchOrientationGate
+                        .isNarrow(window),
+                      window.bounds.width
+                        > window.bounds.height {
+                // 横屏冷启：门值无变化但窗口已横，
+                // 主动请求几何回竖（掩码不拉回）。
                 LaunchOrientationGate
                     .refreshOrientations(in: window)
             }
