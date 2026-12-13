@@ -101,15 +101,13 @@ final class EditorTextView: UITextView {
             // （2026-12-13 已有笔记点普通段）。
             DiagLog.shared.crumb(
                 "EDIT tap-step pre caret=\(caretOff)")
-            let aff = tapAffinity(
-                offset: caretOff, point: point)
-            DiagLog.shared.crumb("EDIT tap-step aff done")
+            // selectionAffinity 写已整删（2026-12-13
+            // 面包屑断点 proven：sel done 后 affinity
+            // done 永不到达，逐tap普通段闪退；affinity
+            // 回原生默认，tapAffinity 一并退役）。
             selectedTextRange = textRange(
                 from: pos, to: pos)
             DiagLog.shared.crumb("EDIT tap-step sel done")
-            selectionAffinity = aff
-            DiagLog.shared.crumb(
-                "EDIT tap-step affinity done")
         }
         DiagLog.shared.crumb(
             "EDIT tap-step typing fr=\(isFirstResponder ? 1 : 0)")
@@ -130,26 +128,6 @@ final class EditorTextView: UITextView {
             + (ok ? "focus" : "failed")
             + " caret=\(caretOff)"
             + " x=\(Int(point.x)) y=\(Int(point.y))")
-    }
-
-    /// 触点视觉行 affinity：offset 落行片段首
-    /// 且触点在上一片段内=backward（上行末），
-    /// 余 forward。行片段认 layoutManager 几何。
-    private func tapAffinity(
-        offset off: Int, point: CGPoint
-    ) -> UITextStorageDirection {
-        guard off > 0,
-              off < textStorage.length else {
-            return off == 0 ? .forward : .backward
-        }
-        // 触点在光标行盒顶之上=上行末 backward。
-        // 不走 layoutManager 字形几何（TK2 垫片
-        // 点按空段闪退嫌疑面），caretRect 同源。
-        guard let pos = position(
-            from: beginningOfDocument, offset: off)
-        else { return .forward }
-        let r = caretRect(for: pos)
-        return point.y < r.minY ? .backward : .forward
     }
 
     /// 点按落点同拍刷 typing（程序化选区不触发

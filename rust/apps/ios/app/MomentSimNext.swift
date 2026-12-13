@@ -985,7 +985,7 @@ extension AuditMdRunner {
                 self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
             self.snap("existing", "before"); dump() }
         var plain2Sent = false
-        for _ in 0..<100 { step(1) { if let st = self.ed.atomEdit {
+        for _ in 0..<70 { step(1) { if let st = self.ed.atomEdit {
                 self.log("existing opened \(st.type):\(st.atomId)"); self.ed.atomEdit = nil }
             self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")")
             if !plain2Sent, self.ed.editingBlockId == "ex-code",
