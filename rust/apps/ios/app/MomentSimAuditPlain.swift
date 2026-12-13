@@ -979,7 +979,7 @@ extension AuditMdRunner {
                 if let pos = tv.position(from: tv.beginningOfDocument, offset: base + off) {
                     tv.selectedTextRange = tv.textRange(from: pos, to: pos)
                     let cr = tv.caretRect(for: pos)
-                    self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=\(self.fmt(MdFace.gapH))") }
+                    self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=4.0") }
                 self.snap("existingmix-\(bid)", "caret")
                 self.type("/", into: b) }
             stepWait(10, { self.ed.slashBlockId == bid }) { ok in
