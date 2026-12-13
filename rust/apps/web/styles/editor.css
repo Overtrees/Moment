@@ -507,7 +507,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    文本自折；基线对齐同行文本。编辑面类名由桥装饰
    （apply.js decorateAtoms 按 data-mn-atom 派生）、只读
    面由 blocks::atom_face_class 出同名类，单口径。 */
-.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-radius); padding: 1px 8px; margin: 0 2px; -webkit-user-select: all; user-select: all; }
+.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-radius); padding: 1px 8px; margin: 0 4px; -webkit-user-select: all; user-select: all; }
 .mn-atom-quote { background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding-left: 20px; position: relative; }
 .mn-atom-quote::before { content: "\201C"; position: absolute; left: 7px; top: 0; color: var(--glass-label-accent); font-weight: var(--font-weight-bold); line-height: inherit; }
 .mn-atom-callout { padding-left: 22px; position: relative; }
@@ -527,7 +527,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    文、inline-block 同行混排、命中只认面本身；标题字号
    走 MD 标题令牌、待办/列表带标记位、公式走数学面、
    无文型（divider/image/gallery）以线/标签 chip 承载。 */
-.mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 2px; -webkit-user-select: all; user-select: all; }
+.mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 4px; -webkit-user-select: all; user-select: all; }
 .mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: transparent; padding: 0 2px; }
 .mn-atom-heading1 { font-size: var(--md-heading-h1); line-height: 1.2; }
 .mn-atom-heading2 { font-size: var(--md-heading-h2); }
@@ -541,7 +541,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 1px 8px; font-style: italic; }
 .mn-atom-math { padding: 4px 12px; border-radius: var(--md-face-radius); text-align: center; }
 .mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }
-.mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 2px; padding: 10px 14px; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
+.mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 4px; padding: 10px 14px; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
 .mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }
 .mn-atom-imagetextrow { padding: 6px 12px 6px 30px; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
 .mn-atom-imagetextrow::before { content: ""; position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 1.5px solid var(--text-secondary); border-radius: 4px; box-sizing: border-box; }
@@ -828,7 +828,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .slash-empty-state { padding: 24px 12px 20px; color: var(--text-secondary); font-size: var(--font-13); line-height: 1.5; text-align: center; }
     .slash-empty-state > svg { display: block; margin: 0 auto 8px; opacity: 0.45; }
     .slash-empty-hint { margin-top: 8px; font-size: var(--font-11); line-height: 1.7; opacity: 0.75; }
-    .slash-empty-hint kbd { margin: 0 2px; padding: 1px 5px; border-radius: var(--radius-4); background: var(--fill-hover); font: var(--font-10)/1.4 var(--font-family-mono); }
+    .slash-empty-hint kbd { margin: 0 4px; padding: 1px 5px; border-radius: var(--radius-4); background: var(--fill-hover); font: var(--font-10)/1.4 var(--font-family-mono); }
     .slash-link-form { display: flex; flex-direction: column; gap: 10px; padding: 5px 4px 3px; }
     .slash-link-title { color: var(--text-main); font-size: var(--font-14); font-weight: var(--font-weight-bold); }
     .slash-link-input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: var(--radius-10); outline: none; background: var(--fill-subtle); color: var(--text-main); font: var(--font-14)/1.4 var(--font-family-base); }
@@ -1812,5 +1812,5 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    +overflow-wrap:anywhere 同口径，短 chip 不折）。 */
 .mn-runin { color: var(--glass-label-accent); font-weight: var(--font-weight-bold); letter-spacing: 0.02em; }
 .mn-runin::after { content: ""; }
-code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc(100% - 4px); vertical-align: baseline; line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); margin: 0 2px; border-radius: var(--md-face-chip-radius); background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: inherit; font-size: 0.92em; white-space: normal; overflow-wrap: anywhere; }
-.math-inline.mn-formula-face { box-sizing: border-box; min-height: calc(var(--md-face-inline-line-height) * 1em + var(--md-face-inline-pad-top) + var(--md-face-inline-pad-bottom) + 1px); line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); border-radius: var(--md-face-inline-radius); font-size: 0.92em; background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); margin: 0 2px; }
+code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc(100% - 4px); vertical-align: baseline; line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); margin: 0 4px; border-radius: var(--md-face-chip-radius); background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: inherit; font-size: 0.92em; white-space: normal; overflow-wrap: anywhere; }
+.math-inline.mn-formula-face { box-sizing: border-box; min-height: calc(var(--md-face-inline-line-height) * 1em + var(--md-face-inline-pad-top) + var(--md-face-inline-pad-bottom) + 1px); line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); border-radius: var(--md-face-inline-radius); font-size: 0.92em; background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); margin: 0 4px; }

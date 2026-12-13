@@ -343,6 +343,10 @@ enum InlineAtomFace {
         NSCache<NSString, Box>()
 
     static let padH: CGFloat = 10
+    /// 块间外距/侧（双端同值令牌，Web
+    /// .mn-atom margin 同 4）：相邻块间 8，
+    /// 光标落位在外距内不贴面边。
+    static let gapH: CGFloat = 4
     static let padV: CGFloat = 6
     static let maxWidth: CGFloat = 320
 
@@ -509,7 +513,8 @@ enum InlineAtomFace {
             ? max(28 * scale, textH + padV * 2)
             : max(textH, isCallout ? chip : 0)
                 + padV * 2
-        let size = CGSize(width: width, height: height)
+        let size = CGSize(
+            width: width + gapH * 2, height: height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = UIScreen.main.scale
         format.opaque = false
@@ -518,7 +523,11 @@ enum InlineAtomFace {
             UITraitCollection(
                 userInterfaceStyle: dark
                     ? .dark : .light).performAsCurrent {
-            let rect = CGRect(origin: .zero, size: size)
+            ctx.cgContext.translateBy(
+                x: gapH, y: 0)
+            let rect = CGRect(
+                x: 0, y: 0, width: width,
+                height: height)
             let radius = min(
                 isCode || type == "formula"
                     || isDivider
