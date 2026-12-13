@@ -762,6 +762,13 @@ final class DiagLog: ObservableObject {
     /// 记完后经本出口同步落盘；语义与
     /// schedulePersist(immediate:) 恒等（结构脏
     /// 未清时并入结构 flush、受其 guard 辖制）。
+    /// 崩溃面包屑（2026-12-13 逐tap闪退）：
+    /// info常开+同步刷盘，断点可读（trace默认关
+    /// +1s节流崩溃即丢，旧tap-step恒缺席）。
+    func crumb(_ text: String) {
+        log(.info, text); flushNow()
+    }
+
     func flushNow() {
         let work = { [weak self] in
             guard let self else { return }

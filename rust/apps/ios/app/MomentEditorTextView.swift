@@ -99,20 +99,20 @@ final class EditorTextView: UITextView {
             // 触发选区回调换面（骨架/预览迁移），
             // 其后 caretRect 读陈旧面重入闪退
             // （2026-12-13 已有笔记点普通段）。
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.crumb(
                 "EDIT tap-step pre caret=\(caretOff)")
             let aff = tapAffinity(
                 offset: caretOff, point: point)
-            DiagLog.shared.log(.trace,
-                "EDIT tap-step aff done")
+            DiagLog.shared.crumb("EDIT tap-step aff done")
             selectedTextRange = textRange(
                 from: pos, to: pos)
-            DiagLog.shared.log(.trace,
-                "EDIT tap-step sel done")
+            DiagLog.shared.crumb("EDIT tap-step sel done")
             selectionAffinity = aff
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.crumb(
                 "EDIT tap-step affinity done")
         }
+        DiagLog.shared.crumb(
+            "EDIT tap-step typing fr=\(isFirstResponder ? 1 : 0)")
         if isFirstResponder {
             refreshTypingAfterTap()
             DiagLog.shared.log(.info,

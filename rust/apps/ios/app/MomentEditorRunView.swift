@@ -520,7 +520,11 @@ struct RunTextView: UIViewRepresentable {
             coordinator.focusClaimAttempts = 0
         }
         guard tv.window != nil else { return }
+        DiagLog.shared.crumb(
+            "EDIT focus claim-step \(targetId) pre")
         let ok = tv.becomeFirstResponder()
+        DiagLog.shared.crumb(
+            "EDIT focus claim-step \(targetId) ok=\(ok ? 1 : 0)")
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
         DiagLog.shared.log(.trace,
@@ -588,8 +592,11 @@ struct RunTextView: UIViewRepresentable {
                 charOffset: min(
                     caretChar + ed.pendingSelectionLength,
                     text.count))
+        DiagLog.shared.crumb(
+            "EDIT deliver-step \(target.id) caret=\(caret)")
         tv.selectedRange = NSRange(
             location: caret, length: selEnd - caret)
+        DiagLog.shared.crumb("EDIT deliver-step done")
         // 程序化落点同拍刷输入属性（单点注见
         // RunCoordinator.refreshTypingAttributes）。
         coord.refreshTypingAttributes(

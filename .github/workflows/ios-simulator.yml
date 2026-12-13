@@ -268,6 +268,7 @@ jobs:
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   sleep 3
                   echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                  echo "--- diag crumbs"; grep -a -o "EDIT [^\"]*" "$CONTAINER"/Library/Application\ Support/diag/today.json 2>/dev/null | tail -30 || find "$CONTAINER" -name today.json -exec grep -a -o "EDIT [^\"]*" {} \; | tail -30
                 done < /tmp/existing-targets.txt
                 for d in ~/Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports/Retired "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/var/mobile/Library/Logs/CrashReporter"; do echo "ips-dir $d"; ls -lt "$d" 2>/dev/null | head -5; done
                 CRASH=$(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID" \( -name "*.ips" -o -name "*.crash" \) -newermt "-60 minutes" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1); echo "crash-file $CRASH"; [ -n "$CRASH" ] && head -c 40000 "$CRASH" || echo "no crash ips/crash"

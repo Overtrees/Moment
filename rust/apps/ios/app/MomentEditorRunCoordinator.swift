@@ -679,6 +679,7 @@ final class RunCoordinator: NSObject,
     // ── 选区面 ─────────────────────────────────
 
     func textViewDidChangeSelection(_ tv: UITextView) {
+        DiagLog.shared.crumb("EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }
         // 组字期选区不迁移会话（任务28）：marked
         // 中间态非焦点转移事实（与下方 commit-
@@ -799,9 +800,11 @@ final class RunCoordinator: NSObject,
                         "EDIT md transfer defer "
                         + "\(prev) to=\(to)")
                     DispatchQueue.main.async {
+                        DiagLog.shared.crumb("EDIT md transfer fire to=\(to) focus=\(ed.focusBlockId ?? "nil")")
                         if ed.focusBlockId == to {
                             ed.editingBlockId = to
                         }
+                        DiagLog.shared.crumb("EDIT md transfer fired")
                     }
                 } else {
                     ed.editingBlockId = caret.block.id
