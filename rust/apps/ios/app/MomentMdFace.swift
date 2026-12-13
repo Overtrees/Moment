@@ -347,7 +347,7 @@ enum InlineAtomFace {
     /// .mn-atom margin 同 4）：相邻块间 8，
     /// 光标落位在外距内不贴面边。
     static let gapH: CGFloat = 4
-    static let padV: CGFloat = 6
+    static let padV: CGFloat = 3
     static let maxWidth: CGFloat = 320
 
     static func render(node: [String: Any],
@@ -420,7 +420,7 @@ enum InlineAtomFace {
                 style: .subheadline)
         }
         let titleFont = Marks.dynFont(
-            size: 15 * scale, weight: .bold,
+            size: 14 * scale, weight: .bold,
             style: .subheadline)
         // 面内文：callout 标题领起、媒体 chip
         // 型名+件数+说明、divider 装饰字、余正
@@ -477,7 +477,7 @@ enum InlineAtomFace {
         let leadW: CGFloat
         switch type {
         case "callout":
-            leadW = T.mdFaceCalloutChip * scale + 6
+            leadW = 18 * scale + 6
         case "quote": leadW = 14
         case "heading": leadW = 30 * scale
         case "todo": leadW = 26 * scale
@@ -501,7 +501,7 @@ enum InlineAtomFace {
         let textW = ceil(min(measured.width,
                              maxTextW))
         let textH = ceil(measured.height)
-        let chip = T.mdFaceCalloutChip * scale
+        let chip = 18 * scale
         // divider 面：线—装饰—线，宽随装饰字
         // （下限 120 保证线段在场），高定档。
         let isDivider = type == "divider"
@@ -623,8 +623,8 @@ enum InlineAtomFace {
                     iconName = Icons.infoCircleFill
                 }
                 symbol(iconName,
-                       atX: chipRect.midX - 6 * scale,
-                       pointSize: 12 * scale,
+                       atX: chipRect.midX - 5 * scale,
+                       pointSize: 10 * scale,
                        color: T.calloutAccentUI(variant))
             case "quote":
                 let mark = NSAttributedString(
@@ -637,7 +637,7 @@ enum InlineAtomFace {
                         .foregroundColor:
                             T.mdFaceQuoteMarkUI])
                 mark.draw(at: CGPoint(
-                    x: padH - 2, y: padV - 4))
+                    x: padH - 2, y: max(0, padV - 2)))
             case "heading":
                 leadText(
                     "H\(BlockState.atomLevel(node))",

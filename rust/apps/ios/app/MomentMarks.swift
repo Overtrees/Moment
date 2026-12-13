@@ -171,6 +171,26 @@ enum Marks {
                            block: BlockState)
         -> NSAttributedString {
         let ps = rhythmStyle(for: block)
+        // 同行原子面高入行高下限：面高>节奏行高
+        // 时下行胶囊盖上行下缘（真机图），行盒
+        // 随最高面+6 行间留白撑开。
+        var maxFace: CGFloat = 0
+        attr.enumerateAttribute(
+            .attachment,
+            in: NSRange(location: 0,
+                        length: attr.length)) { v, _, _ in
+            if let a = v as? NSTextAttachment {
+                maxFace = max(maxFace, a.bounds.height)
+            }
+        }
+        if maxFace > 0 {
+            ps.minimumLineHeight = max(
+                ps.minimumLineHeight, maxFace + 6)
+            if ps.maximumLineHeight > 0 {
+                ps.maximumLineHeight = max(
+                    ps.maximumLineHeight, maxFace + 6)
+            }
+        }
         let out = NSMutableAttributedString(attributedString: attr)
         let full = NSRange(location: 0, length: out.length)
         out.addAttribute(.paragraphStyle, value: ps, range: full)

@@ -389,6 +389,29 @@ enum RunStyle {
         if b.type == "callout" {
             before += calloutTitleHeight()
         }
+        // 同行原子面高入行高下限（与预览
+        // withRhythm 同账）：面高>节奏行高时
+        // 下行胶囊盖上行，行盒随最高面+6。
+        var maxFace: CGFloat = 0
+        for r in b.runs {
+            if let atom = r["_atom"] as? [String: Any],
+               BlockState.isInlineAtom(atom) {
+                maxFace = max(maxFace, InlineAtomFace
+                    .render(node: atom,
+                            baseFont: Marks.baseFont(for: b),
+                            dark: false).size.height)
+            }
+        }
+        if maxFace > 0 {
+            ps.minimumLineHeight = max(
+                ps.minimumLineHeight, maxFace + 6)
+            if ps.maximumLineHeight > 0,
+               !(clampEmpty && b.type == "paragraph"
+                 && b.text.isEmpty) {
+                ps.maximumLineHeight = max(
+                    ps.maximumLineHeight, maxFace + 6)
+            }
+        }
         ps.paragraphSpacingBefore = before
         ps.paragraphSpacing = bottomPad(b)
         applyIndents(ps, for: b)
