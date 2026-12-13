@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（720 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（721 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（308 份）
+### fix_* — 修复线（309 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -352,6 +352,7 @@
 - `fix_verify_lock_drift_20261206.md` — verify 锁漂移四项根治（fix_verify_lock_drift_20261206）
 - `fix_verify_reds_20261213.md` — verify_live 红4支定因（fix_verify_reds，2026-12-13）
 - `fix_wave2_l1_reds_20261207.md` — 波次 2 部署后 L1 deploy 档 14 红逐红修复（2026-12-07）
+- `fix_web_atom_panel_e2e_20261213.md` — Web 原子单击面板生产 e2e 未闭核查（2026-12-13）
 - `fix_web_atom_tap_panel_20261213.md` — Web 原子点面直开面板（2026-12-13）
 - `fix_web_audit_mid3_20261211.md` — 体检修复线2 Web 中三项（2026-12-11）
 - `fix_web_avatar_align_ios_20261211.md` — Web 首页/编辑页头像恐龙位置对齐 iOS（2026-12-11）
