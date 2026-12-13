@@ -954,7 +954,6 @@ extension AuditMdRunner {
         }
     }
 }
-#endif
 extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码骨架+普通段逐段真 tap，末段段首斜杠断言。
     func planExistingBlock() {
         func dump() { let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]; try? lines.joined(separator: "\n").write(to: d.appendingPathComponent("audit-md-\(scene).txt"), atomically: true, encoding: .utf8) }
@@ -998,3 +997,4 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
             self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
     }
 }
+#endif
