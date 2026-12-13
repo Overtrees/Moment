@@ -1,6 +1,6 @@
 // 种子同行原子逐型点按探针（fix/slash-insert-atom-mix）：
 // demo_studio st3/st4 同形载入节点（quote/callout/code），
-// 首点整选、再点开子编辑浮层，逐型断言。用法同其他探针。
+// 单击直开子编辑浮层（不整选文本），逐型断言。用法同其他探针。
 import { chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
@@ -39,19 +39,19 @@ await page.$eval('.backup-modal .backup-btn.secondary', (e) => e.click());
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
 await page.goto(base + '?open=seed1', { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-bid="st3"]', { timeout: 20000 });
-await page.waitForTimeout(800);
+await page.waitForTimeout(2000);
 for (const sel of ['.mn-atom-quote', '.mn-atom-callout', '.mn-atom-code']) {
   const el = await page.$(sel);
   chk.ok(`${sel} 在场`, !!el);
   if (!el) continue;
-  await el.click();
-  await page.waitForTimeout(400);
-  const selText = await page.evaluate(() => window.getSelection()?.toString() || '');
-  chk.ok(`${sel} 首点整选`, selText.length > 0, selText);
-  await el.click();
+  const box = await el.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(500);
-  const open = await page.evaluate(() => !!document.querySelector('.mn-atom-editor'));
-  chk.ok(`${sel} 再点开子编辑`, open);
+  const st = await page.evaluate(() => ({
+    open: !!document.querySelector('.mn-atom-editor'),
+    bodySel: window.getSelection()?.toString() || '',
+  }));
+  chk.ok(`${sel} 单击直开子编辑不整选`, st.open && st.bodySel === '', JSON.stringify(st));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.mouse.click(60, 760);
