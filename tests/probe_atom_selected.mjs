@@ -1,5 +1,5 @@
 // 原子整选输入探针（2026-12-12 云浏览器实测根治）：
-// 点引用原子整选后打字/组字/粘贴须进子编辑（型保真、
+// 单击原子直开面板不整选（2026-12-13 裁定）；键盘整选后打字/组字/粘贴须进子编辑（型保真、
 // 不替换销毁），退格整删保邻文；第二次斜杠插入触发
 // 字符 / 须被消费不残留。真按键 chromium。
 // 用法：node tests/probe_atom_selected.mjs [base]
@@ -20,10 +20,16 @@ const atomPara = (id) => para(id + '-p', [
   { id: id + '-atom', type: 'quote', children: [{ text: '引用文字' }] },
   { text: '后文乙' },
 ]);
-const CASES = ['typing', 'paste', 'composition', 'backspace', 'second-slash'];
+const CASES = ['typing', 'paste', 'composition', 'backspace', 'multi', 'second-slash'];
 const FIXTURE = CASES.map((c) => ({
   id: 'as-' + c, title: 'as-' + c, pinned: false, createdAt: TS, updatedAt: TS,
-  doc: [atomPara('as-' + c), para('as-' + c + '-tail', [{ text: '' }])],
+  doc: c === 'multi' ? [para('as-multi-p', [
+    { text: '红顶你顶哦' },
+    { id: 'as-multi-code', type: 'codeBlock', children: [{ text: 'The' }] },
+    { id: 'as-multi-callout', type: 'callout', calloutType: 'note', children: [{ text: 'The' }] },
+    { id: 'as-multi-quote', type: 'quote', children: [{ text: 'The' }] },
+  ]), para('as-multi-tail', [{ text: '' }])]
+    : [atomPara('as-' + c), para('as-' + c + '-tail', [{ text: '' }])],
 }));
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -56,27 +62,28 @@ async function finish(id) {
 async function openCase(c) {
   const id = 'as-' + c;
   await page.goto(base + '?open=' + id, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector(`[data-bid="${id}-p"] span.mn-atom-quote`, { timeout: 20000 });
+  await page.waitForSelector(`[data-bid="${id}-p"] span.mn-atom`, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
   await wait(300);
   return id;
 }
 async function selectAtom() {
-  // 跨用例焦点守卫可能预选原子：此时再点按协议进子编
-  // 辑（产品语义），探针须先关编辑/认既有整选，不盲点。
-  let st = await atomInfo();
-  if (st.editor !== null) {
-    await page.keyboard.press('Escape');
-    await wait(300);
-    st = await atomInfo();
-  }
-  if (st.sel === '引用文字' && st.editor === null) return st;
-  const box = await page.locator('.editor-body span.mn-atom-quote').boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await wait(350);
-  const st2 = await atomInfo();
-  console.log('selectAtom', JSON.stringify(st2));
-  return st2;
+  // 单击已直开面板；整选语义经键盘/拖选到达，探针以
+  // Range 整选同形构造后真按键（selectedAtom 身份判据）。
+  await page.evaluate(() => {
+    const sp = document.querySelector('.editor-body span.mn-atom-quote');
+    const host = sp.closest('[contenteditable="true"]') || sp.closest('[data-bid]');
+    if (host && host.focus) host.focus();
+    const r = document.createRange();
+    r.selectNode(sp);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  });
+  await wait(200);
+  const st = await atomInfo();
+  console.log('selectAtom', JSON.stringify(st));
+  return st;
 }
 
 await page.goto(base, { waitUntil: 'load' });
@@ -155,6 +162,28 @@ chk.ok('夹具导入', true);
   await finish(id);
   const body2 = await bodyText();
   chk.ok('backspace 完成不复活', !body2.includes('引用文字') && body2.includes('前文甲后文乙'), body2);
+}
+// multi：同文三原子逐面真点击（中心+左缘）直开对应面板，不串相邻、不整选
+{
+  const id = await openCase('multi');
+  const types = ['codeBlock', 'callout', 'quote'];
+  for (let i = 0; i < 3; i++) {
+    for (const edge of [0.5, 0.06]) {
+      const box = await page.locator('.editor-body span.mn-atom').nth(i).boundingBox();
+      await page.mouse.click(box.x + box.width * edge, box.y + box.height / 2);
+      await wait(400);
+      const st = await page.evaluate(() => ({
+        title: document.querySelector('.slash-link-title')?.textContent || null,
+        editor: document.querySelector('.mn-atom-editor')?.value ?? null,
+        labels: window.__mnAtomLabels || {},
+      }));
+      chk.ok(`multi ${types[i]}@${edge} 直开对应面板`,
+        st.title === st.labels[types[i]] && st.editor === 'The', JSON.stringify(st));
+      await page.keyboard.press('Escape');
+      await wait(300);
+    }
+  }
+  await page.screenshot({ path: `${SHOTDIR}/multi-tap-panel.png` });
 }
 // second-slash：原子后第二次斜杠插入 callout，/ 不残留
 {

@@ -425,10 +425,9 @@
   const atomObserver = new MutationObserver(() => decorateAtoms(root));
   atomObserver.observe(root, { childList: true, subtree: true });
   bridgeDisposers.push(() => atomObserver.disconnect());
-  // 原子点选/子编辑：单击整选原子（一格语义，退格整
-  // 删、方向键收拢走原生选区；整选打字/组字/粘贴进
-  // 子编辑不替换销毁——2026-12-12 云浏览器实测根治，
-  // 见下方 selectedAtom 拦截）；双击开
+  // 原子点选/子编辑：单击直开子编辑（2026-12-13 裁定）；键盘/拖选整选
+  // 仍一格语义（退格整删、整选打字/组字/粘贴进子编
+  // 辑不替换销毁，见下方 selectedAtom 拦截）；双击同路开
   // 子编辑浮层改子文本，提交经 atomEdit op 回 Rust
   // 只换 children 文本（callout 另可换变体）、身份
   // 全保（空文本删原子）。浮层形态与 iOS
@@ -444,33 +443,24 @@
     if (atomEditorEl) { atomEditorEl.remove(); atomEditorEl = null; }
   };
   bridgeDisposers.push(closeAtomEditor);
-  // 首点整选状态：原生 click 前浏览器可能已把 ce=false
-  // 原子整选（选区形态与再点无异），只认本 handler 上
-  // 一点设下的整选标记判再点，防首点直开子编辑
-  // （整选打字/粘贴/退格探针实证）。
-  let atomClickSelected = null;
-  const atomClickKey = (sp) => {
-    const node = atomNodeOf(sp);
-    const host = sp.closest('[data-bid]');
-    return (host ? host.dataset.bid : '') + ':'
-      + (node && node.id ? node.id : sp.textContent);
-  };
-  document.addEventListener('selectionchange', () => {
-    if (!atomClickSelected) return;
-    const sp = selectedAtom();
-    if (!sp || atomClickKey(sp) !== atomClickSelected) {
-      atomClickSelected = null;
-    }
-  });
+  // 点面直开子编辑（2026-12-13 用户裁定，统一 iOS
+  // 口径）：可编辑原子单击即开对应面板，不先整选文本
+  // （旧首点整选/再点编辑致用户见选中块上文本、且同文
+  // 相邻原子键以 textContent 兜底会串键）；命中认
+  // e.target.closest 的 DOM 身份，不经坐标/文本反查，
+  // 点哪面开哪面。无文型（divider/image/gallery）无
+  // 面板，保留整选供退格整删/打字落邻文。
   root.addEventListener('click', (e) => {
     const sp = e.target && e.target.closest ? e.target.closest('span.mn-atom') : null;
     if (!sp || !root.contains(sp)) return;
-    // 已整选再点开子编辑（触屏无 dblclick 可达性，
-    // 2026-12-12 混排矩阵定因）：首点整选、再点编辑，
-    // 与 iOS 点按入口对齐；桌面双击同路（open 守卫防重开）。
-    if (atomClickSelected === atomClickKey(sp) && selectedAtom() === sp) {
-      atomClickSelected = null;
+    const node = atomNodeOf(sp);
+    if (node && ATOM_EDIT_TYPES.includes(node.type)) {
+      e.preventDefault();
       openAtomEditor(e);
+      // mousedown 原生整选（user-select:all）须清掉，
+      // 面板后不留选中文本（2026-12-13 用户实报形态）。
+      const sel = window.getSelection();
+      if (sel) sel.removeAllRanges();
       return;
     }
     const sel = window.getSelection();
@@ -478,8 +468,7 @@
     r.selectNode(sp);
     sel.removeAllRanges();
     sel.addRange(r);
-    atomClickSelected = atomClickKey(sp);
-    mnNote('inline atom selected');
+    mnNote('inline atom selected type=' + (node && node.type));
   });
   const openAtomEditor = (e, initialText) => {
     const sp = (e && e.target && e.target.closest ? e.target.closest('span.mn-atom') : null) || (e && e.classList && e.classList.contains('mn-atom') ? e : null);
@@ -652,17 +641,16 @@
     if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
     const r = sel.getRangeAt(0);
     for (const sp of root.querySelectorAll('span.mn-atom')) {
-      const parent = sp.parentNode;
-      const host = sp.closest('[data-bid]');
-      if (!parent || !host || !host.contains(r.startContainer)) continue;
-      const idx = Array.prototype.indexOf.call(parent.childNodes, sp);
-      // 选区形态不一（selectNode 的元素边界 / 重涂恢复的
-      // 文本端点）：以源码坐标相等判整选——选区起止恰为
-      // 原子文本起止即整选，多一字少一字都不算。
-      const atomStart = posFromNode(host, parent, idx);
-      const atomEnd = atomStart + sp.textContent.length;
-      if (posFromNode(host, r.startContainer, r.startOffset) === atomStart
-          && posFromNode(host, r.endContainer, r.endOffset) === atomEnd) return sp;
+      if (!sp.parentNode) continue;
+      // 整选判据认 DOM 身份：选区两端与 selectNode(sp)
+      // 两端逐点相等才算整选该面。旧源码坐标相等口径在
+      // 同文/空文相邻原子间坐标可重合、反查串面（点错
+      // 相邻同病）；边界点比较无坐标换算、多一字少一字
+      // 亦不算。重涂恢复的文本端点与元素边界同点等价。
+      const ar = document.createRange();
+      ar.selectNode(sp);
+      if (r.compareBoundaryPoints(Range.START_TO_START, ar) === 0
+          && r.compareBoundaryPoints(Range.END_TO_END, ar) === 0) return sp;
     }
     return null;
   }
