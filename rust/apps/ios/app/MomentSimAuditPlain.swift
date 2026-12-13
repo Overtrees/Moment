@@ -925,6 +925,34 @@ extension ListView {
 }
 #endif
 extension AuditMdRunner {
+    /// 逐项阶段快照（2026-12-12 斜杠全项令）：
+    /// 键窗口整面栅格写 Documents/slash-<act>-
+    /// <stage>.png，workflow 取回逐图判读形态
+    /// 样式；量测行同步记 snap 账。
+    func snap(_ act: String, _ stage: String) {
+        guard let win = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow })
+            ?? UIApplication.shared.windows.first
+        else { log("\(act) snap \(stage) nowin"); return }
+        let fmtImg = UIGraphicsImageRendererFormat()
+        fmtImg.scale = 2
+        let img = UIGraphicsImageRenderer(
+            bounds: win.bounds, format: fmtImg).image {
+            _ in win.drawHierarchy(
+                in: win.bounds, afterScreenUpdates: true)
+        }
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        let name = "slash-\(act)-\(stage).png"
+        if let png = img.pngData() {
+            try? png.write(
+                to: dir.appendingPathComponent(name))
+            log("\(act) snap \(stage) bytes=\(png.count)")
+        } else {
+            log("\(act) snap \(stage) pngfail")
+        }
+    }
     // 已有骨架段混排（2026-12-13 真机）：存量
     // 引用/代码骨架段点进编辑、段首/段内斜杠
     // 异型同行，断言双原子（新建矩阵不覆盖）。
@@ -936,16 +964,30 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
         for (bid, off, act, want) in [("em-quote", 0, "heading1", ["heading", "quote"]),
                                       ("em-code", 0, "quote", ["quote", "codeBlock"])] {
-            step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
+            step(0.3) { guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.ed.beginMdEdit(b) }
-            step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }),
-                      let tv = self.ed.tvForBlock(b.id) else { self.log("existingmix \(bid) tv=nil"); return }
+            // 条件等待编辑落定（editing 转移+tv 挂载），
+            // 不再固定延时猜时序。
+            stepWait(15, { self.ed.editingBlockId == bid
+                && self.ed.tvForBlock(bid) != nil }) { ok in
+                guard ok, let b = self.ed.blocks.first(where: { $0.id == bid }),
+                      let tv = self.ed.tvForBlock(b.id) else {
+                    self.log("existingmix \(bid) FAIL wait-edit timeout edit=\(self.ed.editingBlockId ?? "nil")")
+                    return }
                 _ = tv.becomeFirstResponder()
                 let base = tv.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? 0
                 if let pos = tv.position(from: tv.beginningOfDocument, offset: base + off) {
-                    tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
-                self.type("/", into: b)
+                    tv.selectedTextRange = tv.textRange(from: pos, to: pos)
+                    let cr = tv.caretRect(for: pos)
+                    self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=\(self.fmt(MdFace.gapH))") }
+                self.snap("existingmix-\(bid)", "caret")
+                self.type("/", into: b) }
+            stepWait(10, { self.ed.slashBlockId == bid }) { ok in
+                guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.log("existingmix \(bid) menu=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
+                guard ok else {
+                    self.log("existingmix \(bid) FAIL wait-menu timeout")
+                    self.snap("existingmix-\(bid)", "final"); return }
                 self.ed.applySlash(act)
                 let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
                 self.log("existingmix \(bid) \(atoms == want ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]")

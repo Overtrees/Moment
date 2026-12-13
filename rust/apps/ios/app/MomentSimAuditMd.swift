@@ -35,7 +35,7 @@ final class AuditMdRunner {
     let library: Library
     var ed: EditorModel!
     var lines: [String] = []
-    var steps: [(Double, () -> Void)] = []
+    var steps: [(Double, () -> Bool)] = []
 
     init(scene: String, library: Library) {
         self.scene = scene
@@ -122,7 +122,23 @@ final class AuditMdRunner {
 
     func step(_ delay: Double,
               _ body: @escaping () -> Void) {
-        steps.append((delay, body))
+        steps.append((delay, { body(); return true }))
+    }
+
+    /// 条件等待步（2026-12-13 existing-mix 时序）：
+    /// 固定延时在冷 daemon/焦点延后一拍下竞态，
+    /// 改轮询条件落定才执行并阻塞队列，超时以
+    /// ok=false 执行收尾（FAIL 记账不静默跳过）。
+    func stepWait(_ timeout: Double,
+                  _ cond: @escaping () -> Bool,
+                  _ body: @escaping (Bool) -> Void) {
+        var left = max(1, Int(timeout / 0.25))
+        steps.append((0.25, {
+            if cond() { body(true); return true }
+            left -= 1
+            if left <= 0 { body(false); return true }
+            return false
+        }))
     }
 
     func runNext() {
@@ -130,7 +146,9 @@ final class AuditMdRunner {
         let (delay, body) = steps.removeFirst()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + delay) {
-            body()
+            if !body() {
+                self.steps.insert((0.25, body), at: 0)
+            }
             self.runNext()
         }
     }
@@ -177,34 +195,6 @@ final class AuditMdRunner {
         String(format: "%.1f", Double(v))
     }
 
-    /// 逐项阶段快照（2026-12-12 斜杠全项令）：
-    /// 键窗口整面栅格写 Documents/slash-<act>-
-    /// <stage>.png，workflow 取回逐图判读形态
-    /// 样式；量测行同步记 snap 账。
-    func snap(_ act: String, _ stage: String) {
-        guard let win = UIApplication.shared.windows
-            .first(where: { $0.isKeyWindow })
-            ?? UIApplication.shared.windows.first
-        else { log("\(act) snap \(stage) nowin"); return }
-        let fmtImg = UIGraphicsImageRendererFormat()
-        fmtImg.scale = 2
-        let img = UIGraphicsImageRenderer(
-            bounds: win.bounds, format: fmtImg).image {
-            _ in win.drawHierarchy(
-                in: win.bounds, afterScreenUpdates: true)
-        }
-        let dir = FileManager.default.urls(
-            for: .documentDirectory,
-            in: .userDomainMask)[0]
-        let name = "slash-\(act)-\(stage).png"
-        if let png = img.pngData() {
-            try? png.write(
-                to: dir.appendingPathComponent(name))
-            log("\(act) snap \(stage) bytes=\(png.count)")
-        } else {
-            log("\(act) snap \(stage) pngfail")
-        }
-    }
 
     func target() -> BlockState {
         ed.blocks.first { $0.id == "am-target" }
