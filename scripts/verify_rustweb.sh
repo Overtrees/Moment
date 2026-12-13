@@ -2991,6 +2991,7 @@ for token in (
     # 静态/应用两容器，应用 CSS queue_effect 延迟到达前
     # 竞态帧即按 scheme 显隐 logo（浅藏深/深藏浅）。
     '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }',
+    '#mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { width: 100dvh; height: calc(100dvh * 2556 / 1179); left: calc(50% - 50dvh); right: auto; top: calc(50dvh - 100dvh * 2556 / 2358); bottom: auto; }',
     '#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }',
     '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }',
     # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板

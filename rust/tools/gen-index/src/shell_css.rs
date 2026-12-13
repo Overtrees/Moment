@@ -56,6 +56,10 @@ pub const STATIC_SPLASH_CSS: &str = r#"  /* 静态开屏（背板首帧，应用
     #mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }
     #mn-splash-static .mn-splash-tagline, #mn-splash .mn-splash-tagline { fill: #F5F5F7; }
   }
+  /* 窄屏横屏锁竖屏呈现双罩（fix_splash_portrait_narrow）：与 styles/splash.css 同值同谓词，背板首帧即竖屏画幅居中，不等应用 CSS。 */
+  @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    #mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { width: 100dvh; height: calc(100dvh * 2556 / 1179); left: calc(50% - 50dvh); right: auto; top: calc(50dvh - 100dvh * 2556 / 2358); bottom: auto; }
+  }
 "#;
 
 pub const SHELL_CSS: &str = r#"  /* 新版本提示条（外壳脚本独立渲染，与 Dioxus 应用解耦：

@@ -69,7 +69,7 @@ fi
 # SB-8 开屏方向锁 + iPad 守卫（改判，fix_splash_flash_sequence）：单承载重构后承载override 退役，
 # 方向决定面迁至应用委托掩码门——委托方法（supportedInterface
 if census @f "$SPLASH" 'supportedInterfaceOrientationsFor' =1 'LaunchOrientationGate' P \
-   'userInterfaceIdiom == .phone' P 'return .portrait' P 'setNeedsUpdateOfSupportedInterfaceOrientations' P \
+   'userInterfaceIdiom == .phone' P 'isNarrow' P 'requestGeometryUpdate' P 'return .portrait' P 'setNeedsUpdateOfSupportedInterfaceOrientations' P \
    @f "$SRC" 'UIApplicationDelegateAdaptor(MomentAppDelegate.self)' P @f "$SH" \
    'UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>' \
    PF 'UISupportedInterfaceOrientations</key>' =0 @f MomentSplash.swift 'min(0.72, size.width / 1200)' P \
