@@ -923,7 +923,6 @@ extension ListView {
         }
     }
 }
-#endif
 extension AuditMdRunner {
     /// 阶段快照写 Documents/slash-<act>-<stage>.png。
     func snap(_ act: String, _ stage: String) {
@@ -994,3 +993,4 @@ extension AuditMdRunner {
         }
     }
 }
+#endif
