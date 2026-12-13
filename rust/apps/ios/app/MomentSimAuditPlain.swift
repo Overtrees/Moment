@@ -936,9 +936,11 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
         for (bid, off, act, want) in [("em-quote", 2, "heading1", ["quote", "heading"]),
                                       ("em-code", 4, "quote", ["codeBlock", "quote"])] {
+            step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
+                self.ed.beginMdEdit(b) }
             step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }),
                       let tv = self.ed.tvForBlock(b.id) else { self.log("existingmix \(bid) tv=nil"); return }
-                self.ed.beginMdEdit(b); _ = tv.becomeFirstResponder()
+                _ = tv.becomeFirstResponder()
                 if let pos = tv.position(from: tv.beginningOfDocument, offset: off) {
                     tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
                 self.type("/", into: b)
