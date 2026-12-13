@@ -984,9 +984,18 @@ extension AuditMdRunner {
                 let w = tv.convert(f, to: nil)
                 self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
             self.snap("existing", "before"); dump() }
-        for _ in 0..<45 { step(1) { if let st = self.ed.atomEdit {
+        var plain2Sent = false
+        for _ in 0..<100 { step(1) { if let st = self.ed.atomEdit {
                 self.log("existing opened \(st.type):\(st.atomId)"); self.ed.atomEdit = nil }
-            self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")"); dump() } }
+            self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")")
+            if !plain2Sent, self.ed.editingBlockId == "ex-code",
+               let tv = self.ed.tvForBlock("ex-plain"),
+               let rc = tv.delegate as? RunCoordinator,
+               let f = rc.segmentFrames["ex-plain"] {
+                plain2Sent = true
+                let w = tv.convert(f, to: nil)
+                self.log("existing target ex-plain2 x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
+            dump() } }
         step(1) { guard let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }),
                   let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix tv=nil"); return }
             self.ed.beginMdEdit(b); _ = tv.becomeFirstResponder()

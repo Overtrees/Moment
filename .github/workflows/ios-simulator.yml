@@ -258,7 +258,7 @@ jobs:
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
-                grep -a "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" | grep -v tv=nil > /tmp/existing-targets.txt
+                grep -a "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" | grep -v tv=nil | grep -v ex-plain > /tmp/existing-targets.txt
                 idb ui describe-all --udid "$UDID" > /tmp/existing-ax.txt 2>&1 || true
                 grep -a -E "引用甲乙丙|code甲|普通文本" /tmp/existing-ax.txt | head -10 || true
                 while read -r line; do
@@ -270,7 +270,10 @@ jobs:
                   echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   echo "--- diag crumbs"; grep -a -o "EDIT [^\"]*" "$CONTAINER"/Library/Application\ Support/diag/today.json 2>/dev/null | tail -30 || find "$CONTAINER" -name today.json -exec grep -a -o "EDIT [^\"]*" {} \; | tail -30
                 done < /tmp/existing-targets.txt
-                for d in ~/Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports/Retired "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/var/mobile/Library/Logs/CrashReporter"; do echo "ips-dir $d"; ls -lt "$d" 2>/dev/null | head -5; done
+                for i in $(seq 1 30); do grep -q -a "existing target ex-plain2" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                PL=$(grep -a -m1 "existing target ex-plain2" "$CONTAINER/Documents/audit-md-${scene}.txt" || true); echo "plain2 $PL"
+                if [ -n "$PL" ]; then TX=$(echo "$PL" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$PL" | sed -E 's/.* y=([0-9]+).*/\1/'); idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"; sleep 3; echo "--- after plain2"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true; grep -a -o "EDIT [^\"]*" "$CONTAINER"/Library/Application\ Support/diag/today.json 2>/dev/null | tail -30 || true; fi
+                for d in ~/Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports/Retired "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/var/mobile/Library/Logs/CrashReporter"; do echo "ips-dir $d"; ls -lt "$d" 2>/dev/null | head -5 || true; done
                 CRASH=$(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID" \( -name "*.ips" -o -name "*.crash" \) -newermt "-60 minutes" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1); echo "crash-file $CRASH"; [ -n "$CRASH" ] && head -c 40000 "$CRASH" || echo "no crash ips/crash"
                 echo "--- diag today tail"; find "$CONTAINER" -name "today.json" -exec tail -c 20000 {} \; 2>/dev/null | tail -c 20000; echo
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
