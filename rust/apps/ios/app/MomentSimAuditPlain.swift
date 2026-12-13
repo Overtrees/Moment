@@ -966,7 +966,7 @@ extension AuditMdRunner {
             stepWait(15, { self.ed.editingBlockId == nil
                 && (self.ed.tvForBlock("em-quote")?.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? -1) >= (bid == "em-quote" ? 0 : 1) }) { _ in
                 guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
-                self.ed.beginMdEdit(b) }
+                self.ed.beginMdEdit(b); self.ed.focusCaretEnd = false; self.ed.pendingCaretOffset = off }
             // 条件等待编辑落定（editing 转移+tv 挂载），
             // 不再固定延时猜时序。
             stepWait(15, { self.ed.editingBlockId == bid
