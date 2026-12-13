@@ -515,3 +515,155 @@ extension EditorModel {
             + "at=\(i)")
     }
 }
+
+extension EditorModel {
+    /// MD 骨架升格混排（首行引用根治 2026-12-13，
+    /// Web promote_skeleton_atom 同口径）：空段斜杠
+    /// 落骨架源码段（`> 引用文字`，无原子节点），
+    /// 此后同段斜杠旧形态把新原子直接插进骨架
+    /// 源码——段分类翻转/面宽量测在骨架宽上算、
+    /// 引用样式吞同行且菜单后页面卡死（真机
+    /// 1.1.6）。骨架本身即同行伙伴：先升格为对应
+    /// 原子（内容逐字保真，stripMdContent 全树
+    /// 走查取正文行）再与新原子混排；令牌段首新
+    /// 原子居前、其余居后。表格/多行代码/4..6
+    /// 级标题无原子形回 false，调用方走既有路
+    /// （shouldInsertInlineAtom 已先行否决）。
+    /// 仅无选区：选区包裹语义不变。
+    func promoteSkeletonAtom(
+        _ act: String, on b: BlockState,
+        seed: String, via: String) -> Bool {
+        guard b.type == "paragraph",
+              slashSelLen == 0,
+              !b.runs.contains(where: {
+                  ($0["_atom"] as? [String: Any])
+                      .map(BlockState.isInlineAtom)
+                      == true
+              })
+        else { return false }
+        let kind = mdKind(for: b)
+        // 短引用骨架（> 甲）分类守卫判 none——
+        // 骨架意图仍在，原始形升格不回字面。
+        let trimmed = b.text.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        let shortQuote = kind == "none"
+            && trimmed.hasPrefix(">")
+            && !trimmed.hasPrefix("> [!")
+        guard ["quote", "callout", "heading",
+               "list", "code", "divider"]
+                .contains(kind) || shortQuote
+        else { return false }
+        // token 已由 applyInlineAtomSlash 预剥，
+        // slashTokenStart 为剥前落点。
+        let tokAt = slashTokenStart
+        // 剥 token 后重判：骨架正文行集（token
+        // 不入正文）；短引用走原始形。
+        let hostAct: String
+        var body = ""
+        var variant = "note"
+        var checked = false
+        if shortQuote {
+            hostAct = "quote"
+            let t = b.text.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            body = String(t.dropFirst())
+                .trimmingCharacters(
+                    in: .whitespaces)
+            guard !body.isEmpty else { return false }
+        } else {
+            guard let strip = stripMdContent(b)
+            else { return false }
+            let lineText = { (lr: [[String: Any]]) in
+                lr.compactMap {
+                    $0["text"] as? String
+                }.joined()
+            }
+            switch kind {
+            case "quote":
+                hostAct = "quote"
+                body = strip.lines.map {
+                    lineText($0.runs)
+                }.joined(separator: "\n")
+            case "callout":
+                hostAct = "callout"
+                body = strip.lines.map {
+                    lineText($0.runs)
+                }.joined(separator: "\n")
+                if let h = strip.calloutHeader,
+                   let s = h.range(of: "[!"),
+                   let e = h.range(
+                       of: "]",
+                       range: s.upperBound..<h.endIndex) {
+                    variant = String(
+                        h[s.upperBound..<e.lowerBound])
+                        .lowercased()
+                }
+            case "heading":
+                let hashes = b.text.prefix(
+                    while: { $0 == "#" }).count
+                guard (1...3).contains(hashes)
+                else { return false }
+                hostAct = "heading\(hashes)"
+                body = strip.lines.first.map {
+                    lineText($0.runs) } ?? ""
+            case "list":
+                if strip.lines.count == 1,
+                   let c = strip.lines[0].checked {
+                    hostAct = "todo"
+                    checked = c
+                    body = lineText(
+                        strip.lines[0].runs)
+                } else {
+                    hostAct = strip.listStart != nil
+                        ? "numberList" : "bulletList"
+                    body = strip.lines.map {
+                        lineText($0.runs)
+                    }.joined(separator: "\n")
+                }
+            case "code":
+                body = strip.lines.map {
+                    lineText($0.runs)
+                }.joined(separator: "\n")
+                guard !body.contains("\n")
+                else { return false }
+                hostAct = "codeBlock"
+            default:
+                hostAct = "divider"
+            }
+        }
+        var host = BlockState.makeInlineAtom(
+            type: hostAct, text: body,
+            variant: variant)
+        if hostAct == "todo", checked {
+            var attrs = host["attrs"]
+                as? [String: Any] ?? [:]
+            attrs["checked"] = true
+            host["attrs"] = attrs
+        }
+        let node = BlockState.makeInlineAtom(
+            type: act, text: seed)
+        let hostRun = BlockState.inlineAtomRun(host)
+        let newRun = BlockState.inlineAtomRun(node)
+        b.runs = tokAt == 0
+            ? [newRun, hostRun] : [hostRun, newRun]
+        b.text = b.runs.compactMap {
+            $0["text"] as? String }.joined()
+        b.node = ["id": b.id, "type": "paragraph",
+                  "children": BlockState
+                    .childrenFrom(runs: b.runs)]
+        b.checked = false
+        b.nodeVersion += 1
+        if editingBlockId == b.id {
+            editingBlockId = nil
+        }
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingCaretOffset = tokAt == 0 ? 1 : 2
+        pendingSelectionLength = 0
+        DiagLog.shared.log(.info,
+            "EDIT atom skeleton-promote \(hostAct)"
+            + "+\(act) \(b.id) via=\(via)"
+            + " tokAt=\(tokAt)")
+        return true
+    }
+}

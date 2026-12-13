@@ -587,6 +587,29 @@ extension EditorModel {
                 || restTrimmed.isEmpty == false
                     && sel.count < rest.count
         }
+        // 无原子形骨架不承接混排（表格/多行代码/
+        // 4..6 级标题）：回 forge 换项，不把原子
+        // 插进骨架源码（首行根治同门）。
+        if b.type == "paragraph",
+           !b.runs.contains(where: {
+               ($0["_atom"] as? [String: Any])
+                   .map(BlockState.isInlineAtom)
+                   == true
+           }) {
+            let kind = mdKind(for: b)
+            if kind == "table" { return false }
+            if kind == "heading",
+               b.text.prefix(while: { $0 == "#" })
+                   .count > 3 { return false }
+            if kind == "code",
+               rest.contains("\n") {
+                // 围栏两行本身含换行不算多行正文：
+                // 剥首尾围栏行后仍含换行才否决。
+                let ls = rest.components(
+                    separatedBy: "\n")
+                if ls.count > 3 { return false }
+            }
+        }
         return !restTrimmed.isEmpty
     }
 
@@ -656,6 +679,12 @@ extension EditorModel {
             seed = k.isEmpty
                 ? Lang.t("editor.inline_seed")
                 : Lang.t(k)
+        }
+        // 骨架升格优先（首行引用根治）：骨架段
+        // 不把新原子插进源码，先升格骨架作伙伴。
+        if l == 0, promoteSkeletonAtom(
+            act, on: b, seed: seed, via: via) {
+            return
         }
         let body: String
         let at: Int

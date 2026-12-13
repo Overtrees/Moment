@@ -8067,6 +8067,7 @@ need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("Momen
 need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))
 need("MIX-6 atom-table-split", "EDIT atom table split" in all_s and "atomSlashActs" in all_s)
 need("MIX-7 atom-select-type", "interceptAtomSelectionEdit" in src.get("MomentAtomKind.swift","") and "interceptAtomSelectionEdit" in src.get("MomentEditorRunCoordinator.swift","") and "interceptAtomSelectionEdit" in src.get("MomentEditorTextCoordinator.swift","") and "EDIT atom select-type intercept" in all_s)
+need("FIRST-1 skeleton-promote", "promoteSkeletonAtom" in src.get("MomentAtomKind.swift","") and "EDIT atom skeleton-promote" in all_s and "promoteSkeletonAtom(" in src.get("MomentEditorModelSlashDetect.swift",""))
 need("MIX-8 slash-trigger-consume", "consumeSlashTriggerIfNeeded" in all_s and "EDIT slash trigger consume" in all_s)
 print("MIX FAIL: " + "; ".join(problems) if problems else "MIX OK")
 PYEOF

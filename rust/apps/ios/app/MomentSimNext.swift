@@ -860,4 +860,59 @@ extension AuditMdRunner {
     }
 
 }
+
+extension AuditMdRunner {
+    /// 首行引用真序列（2026-12-13 真机）：空段
+    /// /选引用落骨架→骨架内打字→/开菜单（不
+    /// 卡死、步骤续行即证）→选标题同行混排，
+    /// 断言双原子并存且骨架前缀零残留。
+    func planFirstLineQuote() {
+        step(0.9) { self.reset() }
+        step(1.2) {
+            let b = self.target()
+            _ = self.ed.tvForBlock(b.id)?
+                .becomeFirstResponder()
+            self.type("/", into: b)
+            self.log("firstline menu1 open="
+                + (self.ed.slashBlockId ?? "nil"))
+            self.ed.applySlash("quote")
+            self.slashSeqLog("firstline quote")
+        }
+        step(0.9) {
+            let b = self.target()
+            self.type("甲", into: b)
+            self.slashSeqLog("firstline typed")
+        }
+        step(0.9) {
+            let b = self.target()
+            self.type("/", into: b)
+            self.log("firstline menu2 open="
+                + (self.ed.slashBlockId ?? "nil")
+                + " query=[\(self.ed.slashQuery)]")
+            self.snap("firstline", "menu")
+        }
+        step(0.9) {
+            self.ed.applySlash("heading1")
+            self.slashSeqLog("firstline heading")
+        }
+        step(0.9) {
+            let b = self.target()
+            self.type("乙", into: b)
+            let atoms = b.runs.compactMap {
+                ($0["_atom"] as? [String: Any])
+                    .flatMap { BlockKind
+                        .canonicalAtomType($0) }
+            }
+            let pass = atoms == ["quote", "heading"]
+                && !b.text.contains("> ")
+            self.log("firstline "
+                + (pass ? "PASS" : "FAIL")
+                + " atoms="
+                + atoms.joined(separator: ",")
+                + " text=[\(b.text)]")
+            self.measure("firstline final", b)
+            self.snap("firstline", "final")
+        }
+    }
+}
 #endif

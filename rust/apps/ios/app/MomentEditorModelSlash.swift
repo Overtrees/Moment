@@ -208,7 +208,7 @@ extension EditorModel {
     /// Divider 字面行）；混合块不丢尾/嵌套。树含
     /// Table/Footnotes/未知回 nil 走源 runs 原路
     /// （保内容优先）；非 MD 段回 nil。
-    private func stripMdContent(_ b: BlockState)
+    func stripMdContent(_ b: BlockState)
         -> MdStrip? {
         // 回 nil 原因记行（决策可读：forge 走源
         // runs 原路的断点不再静默）。
