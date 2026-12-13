@@ -258,7 +258,9 @@ jobs:
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
-                grep -a "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/existing-targets.txt
+                grep -a "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" | grep -v tv=nil > /tmp/existing-targets.txt
+                idb ui describe-all --udid "$UDID" > /tmp/existing-ax.txt 2>&1 || true
+                grep -a -E "引用甲乙丙|code甲|普通文本" /tmp/existing-ax.txt | head -10 || true
                 while read -r line; do
                   TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
