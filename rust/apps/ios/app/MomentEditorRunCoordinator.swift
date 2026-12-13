@@ -789,8 +789,9 @@ final class RunCoordinator: NSObject,
                         caret.local,
                         caret.block.text.utf16.count))
                     ed.pendingCaretOffset = String(
-                        caret.block.text.utf16.prefix(
-                            local)).count
+                        decoding: caret.block.text.utf16
+                            .prefix(local),
+                        as: UTF16.self).count
                     ed.focusCaretEnd = false
                     ed.focusBlockId = caret.block.id
                     let to = caret.block.id
