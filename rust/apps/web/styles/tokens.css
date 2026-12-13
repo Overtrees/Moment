@@ -27,7 +27,7 @@
 
   /* Markdown reading and interaction tokens */
   --md-font-body: 1rem;
-  --md-line-height: 1.75;
+  --md-line-height: 1.625;
   /* 标题字阶（任务39 融合：与标题胶囊呼应下调
      28/23/20 → 26/21/18，方案默认经裁定） */
   --md-heading-h1: 1.625rem;

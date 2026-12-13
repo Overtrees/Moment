@@ -186,6 +186,13 @@ final class EditorTextView: UITextView {
     override func caretRect(
         for position: UITextPosition) -> CGRect {
         var r = super.caretRect(for: position)
+        // 光标高定值 26（用户 2026-12-13，双端
+        // 同值：Web 行高 16×1.625=26）：原生
+        // 36 过高贴样式边缘，居中收至 26。
+        if r.height > 26 {
+            r.origin.y += (r.height - 26) / 2
+            r.size.height = 26
+        }
         guard let rc = runCoordinator else {
             return r
         }
@@ -204,10 +211,10 @@ final class EditorTextView: UITextView {
                   .range.length == 0 else {
             return r
         }
-        let h = ceil(Marks.baseFont(for: hit.block)
+        let h = min(26, ceil(Marks.baseFont(for: hit.block)
             .lineHeight
             * Marks.rhythmMultiple(for: hit.block))
-            + 2
+            + 2)
         guard r.height < h else { return r }
         // 顶锚不居中（2026-12-12 真机：回车第二
         // 行首光标顶到上行）：居中展开使顶端上伸
