@@ -981,8 +981,7 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
                let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["ex-plain"] {
                 plain2Sent = true; let w = tv.convert(f, to: nil)
                 self.log("existing target ex-plain2 x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
-            dump() } }; step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            dump() } }; step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         step(0.9) { self.ed.blocks = [self.para("ex-quote", "> 引用甲乙丙"), self.para("ex-plain", "普通文本段落甲")]; self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
         stepWait(5, { self.ed.editingBlockId == nil }) { _ in
             if let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) { self.ed.beginMdEdit(b); self.ed.focusCaretEnd = false; self.ed.pendingCaretOffset = 2 } }
