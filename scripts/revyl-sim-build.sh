@@ -31,40 +31,7 @@ echo "PHASE cargo elapsed=$((SECONDS-T_CARGO))s"
 FFI="$ROOT/rust/target/aarch64-apple-ios-sim/sim/libmoment_ffi.a"
 test -f "$FFI"; ls -lh "$FFI"
 
-echo "== swift compile+link =="
-rm -rf "$OUT"; mkdir -p "$APP"
-SOURCES=()
-for f in "$APP_DIR"/*.swift; do
-  case "$(basename "$f")" in
-    MomentLiveOpsWidget.swift) echo "skip appex-only: $f" ;;
-    *) SOURCES+=("$f") ;;
-  esac
-done
-T_SWIFT=$SECONDS
-echo "swift sources: ${#SOURCES[@]} + bindings"
-xcrun swiftc \
-  -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -num-threads 4 -D MOMENT_SIM_SCREENSHOTS \
-  -I "$ROOT/rust/apps/ios/bindings" \
-  -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
-  "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
-  "$FFI" \
-  -framework SwiftUI -framework WebKit -framework UIKit \
-  -framework Foundation -framework CoreLocation -framework PDFKit \
-  -framework Vision -framework CoreFoundation -framework Security \
-  -framework AVKit -framework PhotosUI -framework ImageIO \
-  -framework UniformTypeIdentifiers -framework UserNotifications \
-  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
-  -lc++ -liconv \
-  -o "$APP/Moment"
-echo "PHASE swift elapsed=$((SECONDS-T_SWIFT))s"
-chmod 755 "$APP/Moment"
-# strip 本地符号（-Onone swift 符号表是大头）：install
-# 拷贝/签名校验量随体积降；截图判读不需符号。
-ls -lh "$APP/Moment"
-xcrun strip -x "$APP/Moment" || strip -x "$APP/Moment"
-ls -lh "$APP/Moment"
-
+build_appintents_metadata() {
 echo "== AppIntents metadata =="
 # 系统发现 Intents 需 Metadata.appintents（任务37 尾巴）：
 # swift-frontend const 抽取 + appintentsmetadataprocessor。
@@ -144,14 +111,8 @@ ls -la "$APP/Metadata.appintents"
 grep -rl 'CreateNoteIntent' "$APP/Metadata.appintents" \
   || { echo "FATAL: Metadata.appintents 缺 CreateNoteIntent" >&2; exit 1; }
 echo "APPINTENTS METADATA OK"
-
-echo "== Info.plist (single-source from 10-tail.sh) =="
-awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f" \
-  "$APP_DIR/build-app2.d/10-tail.sh" > "$APP/Info.plist"
-test -s "$APP/Info.plist"
-plutil -lint "$APP/Info.plist"
-python3 "$ROOT/scripts/gen_infoplist_strings.py" "$APP"
-
+}
+build_assets_car() {
 echo "== Assets.car via actool =="
 CARWORK="$OUT/carbuild"; mkdir -p "$CARWORK/out"
 cp -R "$APP_DIR/icon-src/moment.icon" "$CARWORK/AppIcon.icon"
@@ -173,6 +134,57 @@ xcrun actool --compile "$CARWORK/out" \
   --output-format human-readable-text \
   "$CARWORK/AppIcon.icon" "$CARWORK/Assets.xcassets"
 cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
+}
+echo "== swift compile+link =="
+rm -rf "$OUT"; mkdir -p "$APP"
+SOURCES=()
+for f in "$APP_DIR"/*.swift; do
+  case "$(basename "$f")" in
+    MomentLiveOpsWidget.swift) echo "skip appex-only: $f" ;;
+    *) SOURCES+=("$f") ;;
+  esac
+done
+# actool/AppIntents 与 swift 编译无依赖(distinct 输出面),并行;
+# 须在 rm -rf "$OUT" 之后起,防竞态删 carbuild
+build_assets_car > "$OUT-actool.log" 2>&1 & ACTOOL_PID=$!
+build_appintents_metadata > "$OUT-metadata.log" 2>&1 & META_PID=$!
+T_SWIFT=$SECONDS
+echo "swift sources: ${#SOURCES[@]} + bindings"
+xcrun swiftc \
+  -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
+  -I "$ROOT/rust/apps/ios/bindings" \
+  -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
+  "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
+  "$FFI" \
+  -framework SwiftUI -framework WebKit -framework UIKit \
+  -framework Foundation -framework CoreLocation -framework PDFKit \
+  -framework Vision -framework CoreFoundation -framework Security \
+  -framework AVKit -framework PhotosUI -framework ImageIO \
+  -framework UniformTypeIdentifiers -framework UserNotifications \
+  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
+  -lc++ -liconv \
+  -o "$APP/Moment"
+echo "PHASE swift elapsed=$((SECONDS-T_SWIFT))s"
+chmod 755 "$APP/Moment"
+# strip 本地符号（-Onone swift 符号表是大头）：install
+# 拷贝/签名校验量随体积降；截图判读不需符号。
+ls -lh "$APP/Moment"
+xcrun strip -x "$APP/Moment" || strip -x "$APP/Moment"
+ls -lh "$APP/Moment"
+T_WAIT=$SECONDS
+wait "$ACTOOL_PID" || { cat "$OUT-actool.log"; echo "FATAL actool" >&2; exit 1; }
+wait "$META_PID" || { cat "$OUT-metadata.log"; echo "FATAL appintents metadata" >&2; exit 1; }
+cat "$OUT-actool.log" "$OUT-metadata.log"
+echo "PHASE parallel-wait elapsed=$((SECONDS-T_WAIT))s"
+
+echo "== Info.plist (single-source from 10-tail.sh) =="
+awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f" \
+  "$APP_DIR/build-app2.d/10-tail.sh" > "$APP/Info.plist"
+test -s "$APP/Info.plist"
+plutil -lint "$APP/Info.plist"
+python3 "$ROOT/scripts/gen_infoplist_strings.py" "$APP"
+
 
 echo "== resources =="
 cp "$APP_DIR/assets/native-splash/MomentSplash-light-vector.json" "$APP/"

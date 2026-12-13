@@ -165,11 +165,14 @@ jobs:
             # 冷 daemon 未 booted 时 install 报 Missing bundle ID
             # （plist 本身已构建步核过）：等 bootstatus 落定再装，
             # 失败间隔重试，终败硬失败不假绿（2026-12-13 矩阵实证）。
-            bounded 240 xcrun simctl bootstatus "$1" -b || echo "bootstatus 240s 未完，install 重试推进"
+            # bootstatus -b 此 runner 恒 alarm 142（成功轮亦然）：
+            # 等它=每设备纯烧 240s，整删；install 本身即 daemon
+            # 预热，未 booted 的 Missing bundle 由重试面吸收。
+            phase "install-start"
             local i
             for i in 1 2 3; do
-              bounded 300 xcrun simctl install "$1" build-sim/Moment.app && return 0
-              echo "install retry $i $1"; sleep 15
+              bounded 300 xcrun simctl install "$1" build-sim/Moment.app && { phase "install-done"; return 0; }
+              echo "install retry $i $1"; sleep 5
             done
             echo "::error::install 三次失败 $1"; return 1
           }
@@ -200,15 +203,20 @@ jobs:
           UDID=$(awk -F'\t' 'NR==1{print $3}' sim-targets.txt)
           echo "audit udid=$UDID"
           test -n "$UDID"
+          # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
+          IDB_PID=""
+          case "$AUDIT" in *atom-tap-real*|*caret-feel*|*existing-block*)
+            ( brew install facebook/fb/idb-companion 2>&1 | tail -1; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1 ) &
+            IDB_PID=$! ;;
+          esac
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，install 预热推进"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 消 QuickPath 教程 sheet（2026-12-11 测量补图）：
           # 关 Slide to Type + 教程已看键散写候选域，
           # 真键盘玻璃/四角不受影响；读回记账。
-          for dom in com.apple.keyboard.preferences com.apple.keyboard com.apple.Preferences; do
+          for dom in com.apple.keyboard.preferences com.apple.keyboard com.apple.Preferences; do (
             xcrun simctl spawn "$UDID" defaults write "$dom" KeyboardContinuousPathEnabled -bool false || true
             xcrun simctl spawn "$UDID" defaults write "$dom" DidShowContinuousPathIntroduction -bool true || true
             xcrun simctl spawn "$UDID" defaults write "$dom" KeyboardDidShowContinuousPathIntroduction -bool true || true
@@ -217,13 +225,8 @@ jobs:
             xcrun simctl spawn "$UDID" defaults write "$dom" GestureKeyboardIntroductionShown -bool true || true
             xcrun simctl spawn "$UDID" defaults write "$dom" AutomaticMinimizationEnabled -bool false || true
             echo "defaults $dom ContinuousPath=$(xcrun simctl spawn "$UDID" defaults read "$dom" KeyboardContinuousPathEnabled 2>/dev/null || echo '?')"
-          done
-          case "$AUDIT" in *atom-tap-real*|*caret-feel*|*existing-block*)
-            brew install facebook/fb/idb-companion 2>&1 | tail -1
-            python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1
-            export PATH=/tmp/idbvenv/bin:$PATH
-            idb connect "$UDID" || true ;;
-          esac
+          ) & done; wait
+          if [ -n "${IDB_PID:-}" ]; then wait "$IDB_PID" || echo "idb install failed"; export PATH=/tmp/idbvenv/bin:$PATH; idb connect "$UDID" || true; phase idb-ready; fi
           CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
@@ -309,7 +312,6 @@ jobs:
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
           done
-          bounded 30 xcrun simctl shutdown "$UDID" || true
           ls -lh sim-*.png audit-md-*.txt || true
           elif [ -z "$TARGETS" ]; then
           # 核心精简景（push 默认，合流复验口径）
@@ -318,7 +320,6 @@ jobs:
           echo "iphone udid=$UDID"
           test -n "$UDID"
           bounded 60 xcrun simctl boot "$UDID" || true
-          bounded 60 xcrun simctl bootstatus "$UDID" -b || echo "bootstatus 60s 未完，install 预热推进"
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -332,13 +333,13 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
-          bounded 30 xcrun simctl shutdown "$UDID" || true
           phase core-done
           ls -lh sim-*.png
           else
           # 形态矩阵（workflow_dispatch targets 指定时）
           cat sim-targets.txt
-          brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed"
+          ( brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed" ) &
+          HINGE_PID=$!
           shot() { # udid file display?
             if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
@@ -350,10 +351,10 @@ jobs:
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; continue; }
             bounded 60 xcrun simctl boot "$udid" || true
-            bounded 60 xcrun simctl bootstatus "$udid" -b || echo "bootstatus 60s 未完，install 预热推进 $name"
             install_app "$udid" || continue
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; phase hinge-ready; fi
             if [ "$label" = "iphone" ]; then
               hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
@@ -378,7 +379,6 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-unfolded-search-kb.txt 2>/dev/null || echo "MISSING duo unfolded kb audit"
               hinge -d "$udid" close || true; sleep 2
             fi
-            bounded 60 xcrun simctl shutdown "$udid" || true
           done < sim-targets.txt
           ls -lh sim-*.png
           fi

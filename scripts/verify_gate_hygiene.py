@@ -149,6 +149,16 @@ def scan_ios_sim_boot(text):
         bad.append("launch 30s alarm 直调回潮（须 launch_app）")
     if "boot_ready" in text:
         bad.append("bootstatus 硬门回潮（恒 142，误杀）")
+    # 提速锁（2026-12-13）：bootstatus -b 恒 alarm 142，
+    # 非注释行出现=每设备纯烧 60/240s；shutdown 在一次性
+    # runner 上纯烧至多 30/60s/设备。两者禁回潮。
+    for ln in text.splitlines():
+        if ln.lstrip().startswith("#"):
+            continue
+        if "simctl bootstatus" in ln:
+            bad.append("bootstatus 纯等待回潮（恒 142，install 重试面已吸收）")
+        if "simctl shutdown" in ln:
+            bad.append("shutdown 纯等待回潮（runner 一次性）")
     return bad
 
 
