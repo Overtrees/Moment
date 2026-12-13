@@ -645,27 +645,26 @@ extension ListView {
 }
 extension AuditMdRunner {
     func planAtomTapReal() {
+        // 多原子相邻逐面真触摸（fix/ios-atom-
+        // tap-accuracy）：文本+代码+提示+引用同
+        // 行（用户真机形态），每面中心/左缘+3/
+        // 右缘-3 共 9 点，workflow idb 逐点真
+        // tap，opened 型/id 须与 expect 逐一对
+        // 应（旧 frac 前格抢答在此必红）。
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
                 BlockState(node: [
-                    "id": "st3", "type": "paragraph",
+                    "id": "st9", "type": "paragraph",
                     "children": [
-                        ["text": "早上先摸土，记住 "],
-                        ["id": "st3q", "type": "quote",
-                         "children": [["text": "见干见湿"]]],
-                        ["text": "，别浇透。"],
-                    ]]),
-                BlockState(node: [
-                    "id": "st4", "type": "paragraph",
-                    "children": [
-                        ["id": "st4c", "type": "callout",
-                         "calloutType": "tip",
-                         "children": [["text": "新芽怕晒"]]],
-                        ["text": "，"],
-                        ["id": "st4k", "type": "codeBlock",
-                         "children": [["text": "dry?water:wait"]]],
-                        ["text": "贴盆边"],
+                        ["text": "红顶你顶哦"],
+                        ["id": "st9k", "type": "codeBlock",
+                         "children": [["text": "The"]]],
+                        ["id": "st9c", "type": "callout",
+                         "calloutType": "info",
+                         "children": [["text": "注意 The"]]],
+                        ["id": "st9q", "type": "quote",
+                         "children": [["text": "The"]]],
                     ]]),
                 self.para("am-below", "下行对照乙"),
             ]
@@ -676,55 +675,56 @@ extension AuditMdRunner {
                 to: nil, from: nil, for: nil)
         }
         step(1.5) {
-            for bid in ["st3", "st4"] {
-                guard let tv = self.ed.tvForBlock(bid)
-                else {
-                    self.log("realtap \(bid) tv=nil")
-                    continue
-                }
-                let recs = (tv.gestureRecognizers ?? [])
-                    .map { String(describing: Swift.type(of: $0)) }
-                    .joined(separator: ",")
-                self.log("realtap \(bid) focused="
-                    + "\(tv.isFirstResponder ? 1 : 0)"
-                    + " recs=[\(recs)]")
-                let full = NSRange(
-                    location: 0,
-                    length: tv.textStorage.length)
-                tv.textStorage.enumerateAttribute(
-                    Marks.atomKey, in: full
-                ) { value, range, _ in
-                    guard value != nil else { return }
-                    let glyphs = tv.layoutManager
-                        .glyphRange(
-                            forCharacterRange: range,
-                            actualCharacterRange: nil)
-                    var r = tv.layoutManager
-                        .boundingRect(
-                            forGlyphRange: glyphs,
-                            in: tv.textContainer)
-                    r.origin.x += tv.textContainerInset.left
-                    r.origin.y += tv.textContainerInset.top
-                    let win = tv.convert(r, to: nil)
-                    let hit = tv.hitTest(
-                        CGPoint(x: r.midX, y: r.midY),
-                        with: nil)
-                    self.log("realtap \(bid) target"
-                        + " x=\(Int(win.midX))"
+            guard let tv = self.ed.tvForBlock("st9")
+            else {
+                self.log("realtap st9 tv=nil")
+                return
+            }
+            let full = NSRange(
+                location: 0,
+                length: tv.textStorage.length)
+            tv.textStorage.enumerateAttribute(
+                Marks.atomKey, in: full
+            ) { value, range, _ in
+                guard let json = value as? String,
+                      let data = json.data(using: .utf8),
+                      let atom = try? JSONSerialization
+                        .jsonObject(with: data)
+                        as? [String: Any],
+                      let p0 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: range.location),
+                      let p1 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: range.location
+                            + range.length)
+                else { return }
+                let r = tv.selectionRects(
+                    for: tv.textRange(
+                        from: p0, to: p1)!)
+                    .map(\.rect)
+                    .reduce(CGRect.null) {
+                        $0.union($1) }
+                let win = tv.convert(r, to: nil)
+                let type = BlockKind
+                    .canonicalAtomType(atom) ?? "?"
+                let aid = atom["id"] as? String ?? "?"
+                for (tag, x) in [
+                    ("center", win.midX),
+                    ("left", win.minX + 3),
+                    ("right", win.maxX - 3)] {
+                    self.log("realtap target"
+                        + " expect=\(type):\(aid)"
+                        + " at=\(tag)"
+                        + " x=\(Int(x))"
                         + " y=\(Int(win.midY))"
                         + " face=\(self.fmt(win.minX)),"
                         + "\(self.fmt(win.minY)),"
                         + "\(self.fmt(win.width))x"
-                        + "\(self.fmt(win.height))"
-                        + " hit="
-                        + (hit.map {
-                            String(describing: Swift.type(of: $0))
-                        } ?? "nil"))
+                        + "\(self.fmt(win.height))")
                 }
             }
             self.snap("realtap", "before")
-            // 坐标先行落盘（DONE 在真 tap 后状态
-            // 步才 flush，workflow 读 target 行 tap）
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
@@ -733,13 +733,35 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        // workflow 真 tap 后状态落账（tap 窗口约
-        // 10s 内完成）：atomEdit 型别 + 聚焦态。
-        step(45) {
+        // 轮询 opened 并关面板供下一点真 tap。
+        for _ in 0..<30 {
+            step(1) {
+                if let st = self.ed.atomEdit {
+                    self.log("realtap opened"
+                        + " \(st.type):\(st.atomId)")
+                    self.ed.atomEdit = nil
+                    UIApplication.shared.sendAction(
+                        #selector(
+                            UIResponder
+                                .resignFirstResponder),
+                        to: nil, from: nil, for: nil)
+                    let dir = FileManager.default.urls(
+                        for: .documentDirectory,
+                        in: .userDomainMask)[0]
+                    try? self.lines
+                        .joined(separator: "\n")
+                        .write(
+                            to: dir.appendingPathComponent(
+                                "audit-md-"
+                                + "\(self.scene).txt"),
+                            atomically: true,
+                            encoding: .utf8)
+                }
+            }
+        }
+        step(1) {
             self.log("realtap after edit="
-                + (self.ed.atomEdit?.type ?? "nil")
-                + " editing="
-                + (self.ed.editingBlockId ?? "nil"))
+                + (self.ed.atomEdit?.type ?? "nil"))
             self.snap("realtap", "after")
         }
     }

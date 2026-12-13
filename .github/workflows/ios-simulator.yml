@@ -225,13 +225,33 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             launch_app "$UDID" "$scene"
             case "$scene" in
-              atom-tap-real|caret-feel)
-                # 真触摸驱动（idb HID tap）：等面中心坐标落盘后真 tap，
-                # 合成 handleAtomTap 直调绕仲裁不作证据。
-                for i in $(seq 1 60); do grep -q -a -E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+              atom-tap-real)
+                # 多原子逐面真触摸：9 点逐一 idb tap，
+                # opened 型/id 与 expect 逐一对应断言。
+                for i in $(seq 1 60); do [ "$(grep -a -c "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 9 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                TX=$(grep -a -m 1 -E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -a -m 1 -E "realtap st3 target|caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                export PATH=/tmp/idbvenv/bin:$PATH
+                grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/realtap-targets.txt
+                while read -r line; do
+                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+                  TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  echo "idb tap $TX $TY $line"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+                  sleep 2
+                done < /tmp/realtap-targets.txt
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                EXP=$(grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
+                GOT=$(grep -a "realtap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*realtap opened //' | tr '\n' ' ')
+                echo "realtap expect $EXP"
+                echo "realtap opened $GOT"
+                [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 9 ] && echo "ATOM TAP ALL MATCH 9/9" || { echo "ATOM TAP MISMATCH"; exit 1; }
+                ;;
+              caret-feel)
+                for i in $(seq 1 60); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"

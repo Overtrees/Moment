@@ -474,30 +474,22 @@ final class EditorTextView: UITextView {
             return false
         }
         let point = g.location(in: self)
-        var hit: (Int, [String: Any], CGRect)? = nil
-        // 字符索引命中为主（fix/slash-insert-atom-
-        // mix 种子同行块点不进）：面帧 boundingRect
-        // 在 TK2/附件格上可陈旧或只及行高，真机点
-        // 面中心仍 miss；点位落哪一格由 layout 单
-        // 点裁决，落原子格即命中，面帧 contains 作
-        // 辅（面上下内距区字符索引落邻格时兜底）。
-        let containerPoint = CGPoint(
-            x: point.x - textContainerInset.left,
-            y: point.y - textContainerInset.top)
-        var frac: CGFloat = 0
-        let charIndex = layoutManager
-            .characterIndex(
-                for: containerPoint,
-                in: textContainer,
-                fractionOfDistanceBetweenInsertionPoints:
-                    &frac)
+        // 命中只认面实际帧（fix/ios-atom-tap-
+        // accuracy 真机定因）：旧 charIndex 插入
+        // 点语义 frac>0 时前格亦算命中——点提示
+        // 左半 charIndex=提示格、frac>0，前格代
+        // 码枚举先到抢答；点引用同理开提示，极
+        // 少自身。插入点不是字形归属，整删该路；
+        // selectionRects 面帧 contains 单判据，
+        // 多面重叠取中心最近者。
+        var candidates:
+            [(Int, [String: Any], CGRect, CGFloat)] = []
         let full = NSRange(
             location: 0, length: textStorage.length)
         textStorage.enumerateAttribute(
             Marks.atomKey, in: full, options: []
-        ) { value, range, stop in
-            guard hit == nil,
-                  let json = value as? String,
+        ) { value, range, _ in
+            guard let json = value as? String,
                   let data = json.data(using: .utf8),
                   let atom = try? JSONSerialization
                     .jsonObject(with: data)
@@ -511,36 +503,20 @@ final class EditorTextView: UITextView {
                     offset: range.location
                         + range.length)
             else { return }
-            // 命中矩形认附件实际帧（2026-12-12
-            // 混排矩阵）：旧 caret 首尾差高只及
-            // caret 高、面上下部必 miss，折行时
-            // 尾 caret 回行首宽塌缩。改 layout
-            // 字形包围盒（附件 bounds 全高入账）
-            // + 容器内距回正，与绘制同几何。
-            // 面帧认 selectionRects（TK2 原生几何，
-            // 与绘制同源）：旧 TK1 layoutManager
-            // boundingRect 在 TK2 视图上可陈旧；
-            // selectionRects 附件格全高入账。
             let rect = selectionRects(
                 for: textRange(from: p0, to: p1)!)
                 .map(\.rect)
                 .reduce(CGRect.null) { $0.union($1) }
-            // 热区随面收敛（2026-12-12 裁定）：
-            // 命中只认面实际帧、不扩边——面外空
-            // 白点按恒落文本/空行，不进原子编辑
-            // （旧 -2/-4 扩边吞邻字落点，退役）。
-            // charIndex 插入点语义：宽面中心偏右
-            // 返回 loc+1，frac>0 时前格亦算命中。
-            let charHit = NSLocationInRange(
-                    charIndex, range)
-                || (frac > 0 && charIndex > 0
-                    && NSLocationInRange(
-                        charIndex - 1, range))
-            if charHit || rect.contains(point) {
-                hit = (range.location, atom, rect)
-                stop.pointee = true
-            }
+            // 热区随面收敛：只认面实际帧不扩边。
+            guard rect.contains(point) else { return }
+            let dx = point.x - rect.midX
+            let dy = point.y - rect.midY
+            candidates.append(
+                (range.location, atom, rect,
+                 dx * dx + dy * dy))
         }
+        let hit = candidates.min { $0.3 < $1.3 }
+            .map { ($0.0, $0.1, $0.2) }
         guard let (hitIndex, atom, hitRect) = hit
         else {
             DiagLog.shared.log(.info,
