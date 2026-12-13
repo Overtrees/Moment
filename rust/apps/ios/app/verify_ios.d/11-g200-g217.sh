@@ -8078,3 +8078,27 @@ if [ "$MIXOUT" = "MIX OK" ]; then
 else
   bad "MIX 混排机制漂移：$MIXOUT"
 fi
+
+echo "[TOPBAR] 全页顶栏令牌锁（2026-12-13 审计）：chromeScale 单源谓词（高<560 恒1/宽>=600 入1.18/>=1000 入1.3）、子页直读单源、逐页顶栏控件图标/字随档"
+TOPBAROUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+src.update({p: open(p, encoding="utf-8").read() for p in glob.glob("Title*.swift")})
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+duo = src.get("MomentDuoRail.swift","")
+need("TOPBAR-1 predicate", duo.count("winSize.height < 560") >= 3 and "winSize.width >= 600" in duo and "winSize.width >= 700" not in duo)
+need("TOPBAR-2 subpage-single-source", "DuoChrome.shared.chromeScale" in src.get("MomentSubpageLayout.swift","") and "case .regular: return 1.18" not in src.get("MomentSubpageLayout.swift",""))
+need("TOPBAR-3 editor-icons", "f22 * duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "22 * duo.chromeScale" in src.get("MomentEditorHeaderCapsule.swift",""))
+need("TOPBAR-4 home-search", "140 * duo.chromeScale" in src.get("MomentHomeHeader.swift","") and "groupFontSize * duo.chromeScale" in src.get("MomentHomeHeader.swift",""))
+need("TOPBAR-5 subpage-icons", "f17\n                                    * tier.chromeScale" in src.get("MomentSettings.swift","") and "f17 * duo.chromeScale" in src.get("MomentRecycleBin.swift",""))
+need("TOPBAR-6 title-font", "chromeScale: duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "14 * scale" in src.get("TitleTextField.swift",""))
+print("TOPBAR FAIL: " + "; ".join(problems) if problems else "TOPBAR OK")
+PYEOF
+)
+if [ "$TOPBAROUT" = "TOPBAR OK" ]; then
+  ok "TOPBAR-1..6 全页顶栏令牌单源/逐页随档"
+else
+  bad "TOPBAR 全页顶栏令牌漂移：$TOPBAROUT"
+fi

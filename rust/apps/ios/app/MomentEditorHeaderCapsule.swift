@@ -71,7 +71,9 @@ var moreCapsule: some View {
                 // 两侧圆点——封顶 34（字形 ≈34 宽、槽
                 // 内余量 6/侧），帧公式 46↔92 不动、
                 // 默认档逐值不变（22 < 34 不触发）。
-                .font(FontFactory.font(size: min(f22, 34),
+                .font(FontFactory.font(
+                              size: min(f22, 34)
+                                  * duo.chromeScale,
                               weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46 * duo.chromeScale,
@@ -83,9 +85,11 @@ var moreCapsule: some View {
         } label: {
             CheckmarkGlyph()
                 .stroke(T.textMain, style: StrokeStyle(
-                    lineWidth: 2.8, lineCap: .round,
+                    lineWidth: 2.8 * duo.chromeScale,
+                    lineCap: .round,
                     lineJoin: .round))
-                .frame(width: 22, height: 22)
+                .frame(width: 22 * duo.chromeScale,
+                       height: 22 * duo.chromeScale)
                 .frame(width: 46 * duo.chromeScale,
                        height: 46 * duo.chromeScale)
                 .contentShape(Rectangle())

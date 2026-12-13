@@ -222,6 +222,10 @@ final class TitleFieldControl: ObservableObject {
 /// 截、经 onUndoKey 回到模型漏斗并消费（不调
 /// super、不触发系统撤销）。
 final class TitleField: UITextField {
+    /// 顶栏铬面缩放（大屏档标题字随胶囊同
+    /// 放，Web 标题字 14→16.5→18.2 同口径；
+    /// 导出等非顶栏消费恒缺省 1.0 基准档）。
+    var chromeScale: CGFloat = 1.0
     var onUndoKey: ((Bool) -> Void)?
 
     override var undoManager: UndoManager? { nil }
@@ -284,16 +288,19 @@ struct TitleTextField: UIViewRepresentable {
     /// PrefixWidths 的量测字体同为 Marks.
     /// dynFont(size: 14, weight: .bold)，三方
     /// 恒同源（T26-6 耦合钉子）。
-    static func fieldFont() -> UIFont {
-        Marks.dynFont(size: 14, weight: .bold)
+    static func fieldFont(
+        scale: CGFloat = 1.0) -> UIFont {
+        Marks.dynFont(size: 14 * scale,
+                      weight: .bold)
     }
 
     /// 字体三面（本体/缺省属性/占位）在建场与每
     /// 次 updateUIView 同步刷新：系统字号变更时
     /// 宿主因 @ScaledMetric 重演算、representable
     /// 随之 update，字段字体在此跟上新档。
-    static func applyFont(_ f: UITextField) {
-        let font = fieldFont()
+    static func applyFont(_ f: UITextField,
+                          scale: CGFloat = 1.0) {
+        let font = fieldFont(scale: scale)
         f.font = font
         // 居中段落样式构造单点（占位三修 + 文本
         // 本体五修共用同一份构造，防两呈现者再
@@ -355,7 +362,7 @@ struct TitleTextField: UIViewRepresentable {
         // 14 粗体（经 fieldFont 随系统字号缩
         // 放）、字距 −0.2（经 typing 属性与缺省属
         // 性）、占位「无标题」同字体。
-        Self.applyFont(f)
+        Self.applyFont(f, scale: chromeScale)
         f.textAlignment = .center
         f.textColor = T.textMainUI
         f.returnKeyType = .done
@@ -374,7 +381,7 @@ struct TitleTextField: UIViewRepresentable {
                       context: Context) {
         // 系统字号变更经宿主重演算传到此处，字
         // 体三面随之刷新到新档（applyFont 注释）。
-        Self.applyFont(f)
+        Self.applyFont(f, scale: chromeScale)
         (f as? TitleField)?.onUndoKey = onUndoKey
         let coord = context.coordinator
         coord.control = control

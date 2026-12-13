@@ -55,6 +55,8 @@ struct RecycleBinView: View {
     // 字体代次观察 + hub 派生喂点（设置族同宿面，
     // 与 BackupView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
+    // 顶栏令牌观察：折展/旋转即时重排页头钮径。
+    @ObservedObject private var duo = DuoChrome.shared
     private var f18: CGFloat {
         FontFactory.scaledSize(18, style: .body)
     }
@@ -225,10 +227,12 @@ struct RecycleBinView: View {
     /// glassControl pill），编辑/确认两钮共用。
     private func headerIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(FontFactory.font(size: f17, weight: .bold))
+            .font(FontFactory.font(
+                size: f17 * duo.chromeScale,
+                weight: .bold))
             .foregroundStyle(T.textMain)
-            .frame(width: 46 * DuoChrome.shared.chromeScale,
-                               height: 46 * DuoChrome.shared.chromeScale)
+            .frame(width: 46 * duo.chromeScale,
+                   height: 46 * duo.chromeScale)
             .glassControl(radius: Radius.pill)
     }
 

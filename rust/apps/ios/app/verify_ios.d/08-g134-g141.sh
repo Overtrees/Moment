@@ -1586,9 +1586,10 @@ else:
         tout = text_feed(parts[1])
         if tout is None:
             problems.append("trigger text feed not found")
-        elif icon_def("searchIconOut") != tout:
+        elif tout != "searchIconOut":
+            # 改判（2026-12-13）：触发文本直读 searchIconOut 喂点（已含 chromeScale）。
             problems.append(
-                "searchIconOut not identical to trigger text feed %s" % tout)
+                "trigger text feed != searchIconOut %s" % tout)
     # CP138-3 旧盒边字面恒零残留。
     if app.count("FontFactory.scaledSize(18, style: .subheadline)") != 0:
         problems.append("capsule icon 18 literal != 0")

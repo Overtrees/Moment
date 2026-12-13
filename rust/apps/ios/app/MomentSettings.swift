@@ -95,7 +95,10 @@ struct ChromeView<Content: View>: View {
                 } else {
                     Button(action: onBack) {
                         Image(systemName: Icons.chevronLeft)
-                            .font(FontFactory.font(size: f17, weight: .bold))
+                            .font(FontFactory.font(
+                                size: f17
+                                    * tier.chromeScale,
+                                weight: .bold))
                             .foregroundStyle(T.textMain)
                             .frame(
                                 width: 46 * tier.chromeScale,

@@ -757,7 +757,7 @@ fi
 # F29-4 勾形在位：CheckmarkGlyph 为纯 Path 折线（三点 = move + 两段 addLine）、
 # 描边圆头在使用点（线宽 2.8），且无 Text 形态的完成字样被渲染（accessibilityLabel 不在此列）。
 if census @e GLY29 "$GLY29" 'struct CheckmarkGlyph: Shape' PF 'var p = Path()' PF 'addLine' =2F @e HDR29 \
-   "$HDR29" 'lineWidth: 2.8, lineCap: .round' PF @f "$SRC" 'Text("完成")' =0F; then
+   "$HDR29" 'lineWidth: 2.8 * duo.chromeScale,' PF @f "$SRC" 'Text("完成")' =0F; then
   ok "F29-4 打勾矢量形在位（纯 Path、无文字形）"
 else
   bad "F29-4 勾形缺失或混入文字"
@@ -1279,7 +1279,7 @@ fi
 if census @f MomentDuoRail.swift 'enum HomeForm' PF 'case inline, phoneLandscapeRail, duoRail' PF \
    'winSize.height <= 560' =1F 'HOME form=' PF 'searchMode=' PF \
    @f "$HHDR" 'height <= 560' =0F 'duo.homeForm != .inline' PF \
-   '? 140 : 0' PF 'if duo.searchUsesKeyboardCapsule' PF \
+   '? 140 * duo.chromeScale : 0' PF 'if duo.searchUsesKeyboardCapsule' PF \
    @f "$HOMEALL" 'height <= 560' =1F; then
   ok "F30-26 形态分流单点（判定/双模式/Diag 决策/消费方零散布谓词）"
 else
