@@ -107,7 +107,7 @@
     }
     .home-avatar-menu {
         position: absolute; top: calc(100% + 10px); left: 0; z-index: 1200;
-        min-width: 176px; padding: 6px; border-radius: var(--radius-20);
+        min-width: calc(176px * var(--chrome-scale)); padding: calc(6px * var(--chrome-scale)); border-radius: calc(var(--radius-20) * var(--chrome-scale));
         background: var(--glass-control-bg);
         border: 0.5px solid var(--glass-control-border);
         backdrop-filter: var(--glass-control-filter);
@@ -115,9 +115,9 @@
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     }
     .home-avatar-menu button {
-        display: block; width: 100%; padding: 10px 12px; border: none;
+        display: block; width: 100%; padding: calc(10px * var(--chrome-scale)) calc(12px * var(--chrome-scale)); border: none;
         background: transparent; color: var(--text-main);
-        font-size: 15px; font-weight: var(--font-weight-normal);
+        font-size: calc(15px * var(--chrome-scale)); font-weight: var(--font-weight-normal);
         text-align: left; border-radius: 12px; cursor: pointer;
     }
     .home-avatar-menu button.danger {
@@ -402,7 +402,7 @@
     border: 0.5px solid var(--glass-control-border);
     cursor: pointer; pointer-events: auto;
     transition: opacity var(--motion-page-transition) ease;
-    color: var(--glass-label-color); font-family: inherit;
+    color: var(--glass-label-color); font-family: inherit; font-size: calc(var(--font-15) * var(--chrome-scale));
 }
 .glass-search-panel:focus-within {
     outline: 3px solid var(--glass-focus-ring);

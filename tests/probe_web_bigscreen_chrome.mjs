@@ -40,6 +40,8 @@ const body = `
 </div>
 <div class="page-content" id="pcontent"></div>
 <div class="editor-pad" id="epad"></div>
+<div class="export-head" id="ehead" style="position:absolute;top:600px;left:20px;width:300px"><button class="export-back" id="eback"></button><div class="export-title" id="etitle">导出</div></div>
+<div class="home-avatar-menu" id="amenu" style="top:700px"><button id="amenubtn">菜单</button></div>
 </div>`;
 
 const tiers = [
@@ -66,7 +68,7 @@ for (const t of tiers) {
       fab: r('fab-l'), avatar: r('avatar'), capsule: r('capsule'), tinput: r('tinput'),
       compact: r('compact'), search: r('search'), homeAvatar: r('home-avatar'),
       recycleHead: r('recycle-head'), seg: r('seg'), backup: r('backup'),
-      raction: r('raction'), pcontent: r('pcontent'), epad: r('epad'),
+      raction: r('raction'), pcontent: r('pcontent'), epad: r('epad'), eback: r('eback'), etitle: r('etitle'), amenu: r('amenu'), amenubtn: r('amenubtn'),
     };
   });
   const s = t.scale, p = `${t.name}(${t.w}x${t.h}) `;
@@ -75,6 +77,9 @@ for (const t of tiers) {
   ok(p + '头像 72×scale', near(m.avatar.w, 72 * s), JSON.stringify(m.avatar));
   ok(p + '胶囊高 66×scale', near(m.capsule.h, 66 * s), JSON.stringify(m.capsule));
   ok(p + '标题字 14×scale', near(m.tinput.font, 14 * s), String(m.tinput.font));
+  ok(p + '搜索标签字 15×scale', near(m.search.font, 15 * s), String(m.search.font));
+  ok(p + '导出返回 46×scale', near(m.eback.w, 46 * s) && near(m.etitle.font, 15 * s), JSON.stringify(m.eback));
+  ok(p + '头像菜单 176×scale', near(m.amenu.w, 176 * s) && near(m.amenubtn.font, 15 * s), JSON.stringify(m.amenu));
   ok(p + '搜索胶囊 66×scale', near(m.search.h, 66 * s), JSON.stringify(m.search));
   ok(p + '首页头像 72×scale', near(m.homeAvatar.w, 72 * s), JSON.stringify(m.homeAvatar));
   ok(p + '回收页头 46×scale', near(m.recycleHead.h, 46 * s), JSON.stringify(m.recycleHead));

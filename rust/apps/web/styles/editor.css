@@ -1599,9 +1599,9 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    可见性与双栏生效同门槛）；旧 .switch/.twopane-row 复用
    规则随之删除。 */
 /* 导出面板 */
-.export-head { min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 4px 5px; border-bottom: 0.5px solid var(--border-color); }
-.export-back { position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
-.export-title { flex: 1; text-align: center; padding-right: 46px; color: var(--text-main); font-size: var(--font-15); font-weight: var(--font-weight-bold); }
+.export-head { min-height: var(--chrome-fab); display: flex; align-items: center; gap: 8px; padding: 0 4px 5px; border-bottom: 0.5px solid var(--border-color); }
+.export-back { position: relative; width: var(--chrome-fab); height: var(--chrome-fab); flex: none; border-radius: 50%; background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
+.export-title { flex: 1; text-align: center; padding-right: var(--chrome-fab); color: var(--text-main); font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); }
 .export-choices { display: grid; gap: 3px; padding-top: 6px; }
 .editor-export-choice { box-sizing: border-box; width: 100%; min-height: 56px; border: 0; border-radius: var(--radius-17); background: transparent; display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease, background-color 150ms ease; }
 .editor-export-choice:hover { background: var(--fill-hover); }
