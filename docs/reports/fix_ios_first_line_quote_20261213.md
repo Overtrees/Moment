@@ -17,5 +17,6 @@ iOS 缺 Web 已落的骨架升格（`promote_skeleton_atom`，fix_first_line_mix
 ## 验证
 
 - 真序列场景 `first-line-quote`（workflow audit 入册）：全块型矩阵 10 型（引用/callout/标题1-3/待办/无序/有序/代码/分隔线，用户扩围块开头都混不了）逐型空段 `/` 落骨架→骨架内打字甲→`/` 开菜单（步骤续行即不卡死）→异型同行→断言双原子型别对应→续打乙、截图。
-- 结果见合流账（Actions 严格 27.2 run 号回填）。
+- Actions 严格 27.2 run 49052791284 success，矩阵 10/10 PASS（quote/callout/heading1-3/todo/bulletList/numberList/codeBlock/divider 双原子并存、菜单开启不卡死、续打乙落原子后），量测 `audit-md-first-line-quote.txt` 60 行。
+- verify_ios_static STATIC ALL PASS（含 FIRST-1）。
 - 未验：真机终判归用户（新建引用开头混排、菜单不卡死）。
