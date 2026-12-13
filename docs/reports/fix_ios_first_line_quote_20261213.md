@@ -16,6 +16,6 @@ iOS 缺 Web 已落的骨架升格（`promote_skeleton_atom`，fix_first_line_mix
 
 ## 验证
 
-- 真序列场景 `first-line-quote`（workflow audit 入册）：空段 `/` 选引用落骨架→骨架内打字甲→`/` 开菜单（步骤续行即不卡死）→选标题1→断言 atoms=[quote,heading] 且骨架前缀 `> ` 零残留→续打乙、截图。
+- 真序列场景 `first-line-quote`（workflow audit 入册）：全块型矩阵 10 型（引用/callout/标题1-3/待办/无序/有序/代码/分隔线，用户扩围块开头都混不了）逐型空段 `/` 落骨架→骨架内打字甲→`/` 开菜单（步骤续行即不卡死）→异型同行→断言双原子型别对应→续打乙、截图。
 - 结果见合流账（Actions 严格 27.2 run 号回填）。
 - 未验：真机终判归用户（新建引用开头混排、菜单不卡死）。
