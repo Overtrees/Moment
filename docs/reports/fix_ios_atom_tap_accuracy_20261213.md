@@ -18,4 +18,5 @@
 
 - `verify_ios_static` STATIC ALL PASS（含 MIX-1..10）。
 - 真触摸景 `atom-tap-real` 扩为用户形态三原子相邻，每面中心/左缘+3/右缘-3 共 9 点，workflow idb HID 逐点真 tap，断言 opened 型/id 与 expect 逐一对应 9/9（旧判据在此必红）。
-- 模拟器结果与真机终判分开记，见合流终账。
+- 严格 27.2 run 49052766798 success：opened 与 expect 逐一对应 9/9（代码/提示/引用各中心+左右缘）。首轮 run 49051171740 opened 前 5 点全对、轮询窗 30s 过期漏后 4 点，扩至 90s 重跑全过，非产品红。
+- 真机终判未报，模拟器绿不等于真机通过。
