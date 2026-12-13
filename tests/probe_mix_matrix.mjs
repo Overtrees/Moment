@@ -68,7 +68,7 @@ if (GROUP === 'merge') {
   lines.push('- 构造：段「前文甲后文乙」段中（Atext 组另含段首/段尾）先插入 A 打 A文，再同段 / 插入 B 打 B文，点尾空行完成；点 B 面进编辑/子编辑打「续」，再点尾空行完成。');
   lines.push('- 判读：双面在场、同行 y 重叠、前后文保真（吞段=丢失或被整段吞入）、样式丢、点不进、完成渲染后双面仍在。');
   lines.push('- 范围说明：块级组清单实为 10 项（quote callout codeBlock mathBlock heading1 todo bulletList table divider formula），两两 90 对（非 72），全跑。23×22=506 全对未跑，文本类为抽样。');
-  lines.push('- 协议注：原子面首点整选、再点子编辑（2026-12-12 裁定），探针点 B 两次后输入；table 块级拆段保文本、不同行记 PASS-SPLIT 不记 FAIL；link 本体单击开外链（本地拦截记录导航）。');
+  lines.push('- 协议注：原子面单击直开子编辑（2026-12-13 裁定），探针点 B 一次后输入；table 块级拆段保文本、不同行记 PASS-SPLIT 不记 FAIL；link 本体单击开外链（本地拦截记录导航）。');
   lines.push('- flag 口径：样式丢A/B=完成1 时 A/B 面不在场；样式丢B2=完成1 在场、点 B 打字再完成后面消失（原子单击选中被打字替换即此形态，属量法面、非渲染丢）；输入丢=标记文本未落正文；菜单无行B=A 后光标丢失致 / 菜单不开（link 后）。');
   lines.push('- 复核注：strikethrough×link 正文清空经单例复跑确认为真产品红；divider 行 9 对未提交为 finish 点尾段量法面，已修兜底点下方并子集重跑合并（主 verdict 吞段不变）；serve down 中断段已整组重跑，未记产品红。');
   lines.push(`- 已跑：${ran.join('，') || '无'}；合计 ${all.length} 对。主 verdict 分布：${JSON.stringify(cnt(all, 'verdict'))}`);
@@ -336,16 +336,7 @@ for (const c of cases) {
       const dx = c.b === 'todo' ? Math.min(bS.w - 4, 64) : Math.max(6, Math.min(bS.w - 4, bS.w / 2));
       await page.mouse.click(bS.x + dx, bS.y + Math.max(3, Math.min(bS.h - 3, bS.h / 2)));
       await wait(400);
-      // 原子协议（2026-12-12 裁定）：首点整选、再点子编辑；
-      // 无文型（divider/image/gallery）无子编辑不二点。
-      if (bS.desc.includes('mn-atom') && !noEditExpected) {
-        const bS2 = await surf(c.b, markerFor(c.b, 'b'));
-        if (bS2) {
-          await page.mouse.click(bS2.x + Math.max(6, Math.min(bS2.w - 4, bS2.w / 2)),
-            bS2.y + Math.max(3, Math.min(bS2.h - 3, bS2.h / 2)));
-          await wait(400);
-        }
-      }
+      // 原子协议（2026-12-13 裁定）：单击直开子编辑面板，不二点。
       if (!page.url().startsWith(base)) {
         detail.clickEdit = '开外链导航(' + page.url().slice(0, 40) + ')';
         detail.typed = false;

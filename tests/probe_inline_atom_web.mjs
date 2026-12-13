@@ -194,12 +194,24 @@ const selText = await page.evaluate(
 L('[selection across atom]', JSON.stringify(selText));
 await page.keyboard.press('ArrowRight');
 
-// 5) 单击原子整选 + 退格整删
+// 5) 单击原子直开面板（2026-12-13 口径）+ 键盘整选退格整删
 await page.locator('[data-bid="p1"] .mn-atom-quote').first().click();
 await sleep(400);
+const panelOpen = await page.locator('.mn-atom-editor').first()
+  .isVisible().catch(() => false);
+const selAfterClick = await page.evaluate(
+  () => String(window.getSelection() || ''));
+L('[click open panel]', panelOpen, JSON.stringify(selAfterClick));
+await page.keyboard.press('Escape');
+await sleep(400);
+await page.evaluate(() => {
+  const sp = document.querySelector('[data-bid="p1"] .mn-atom-quote');
+  const r = document.createRange(); r.selectNode(sp);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+});
 const selAtom = await page.evaluate(
   () => String(window.getSelection() || ''));
-L('[click select atom]', JSON.stringify(selAtom));
+L('[keyboard select atom]', JSON.stringify(selAtom));
 await page.keyboard.press('Backspace');
 await sleep(2500);
 const kids4 = await storedChildren();
@@ -314,6 +326,7 @@ const checks = {
   caretCrossAtom: plainOf(kids3) === '前文甲Y引用文字X后文乙',
   selectionAcross: selText.includes('引用文字')
     && selText.includes('前文甲'),
+  clickOpenPanel: panelOpen && selAfterClick === '',
   clickSelectAtom: selAtom === '引用文字',
   deleteAtomWhole: Array.isArray(kids4)
     && !kids4.some((k) => k.type === 'quote')
