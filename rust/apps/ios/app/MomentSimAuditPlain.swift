@@ -954,23 +954,21 @@ extension AuditMdRunner {
     // 引用/代码骨架段点进编辑、段首/段内斜杠
     // 异型同行，断言双原子（新建矩阵不覆盖）。
     func planExistingMix() {
-        step(0.9) { self.ed.wantsInitialFocus = false
-            self.ed.blocks = [self.para("em-quote", "> 引用甲乙丙"),
-                self.para("em-code", "```\ncode甲\n```"),
-                self.para("em-plain", "普通文本段落甲")]
-            self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
         for (bid, off, act, want) in [("em-quote", 0, "heading1", ["heading", "quote"]),
                                       ("em-code", 0, "quote", ["quote", "codeBlock"])] {
+            step(0.9) { self.ed.wantsInitialFocus = false
+                self.ed.blocks = [self.para("em-quote", "> 引用甲乙丙"),
+                    self.para("em-code", "```\ncode甲\n```"), self.para("em-plain", "普通文本段落甲")]
+                self.ed.editingBlockId = nil; self.ed.focusBlockId = nil
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
             step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
-            stepWait(15, { self.ed.editingBlockId == nil
-                && (self.ed.tvForBlock("em-quote")?.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? -1) >= (bid == "em-quote" ? 0 : 1) }) { _ in
+            stepWait(5, { self.ed.editingBlockId == nil }) { _ in
                 guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.ed.beginMdEdit(b); self.ed.focusCaretEnd = false; self.ed.pendingCaretOffset = off }
             // 条件等待编辑落定（editing 转移+tv 挂载），
             // 不再固定延时猜时序。
-            stepWait(15, { self.ed.editingBlockId == bid
-                && (self.ed.tvForBlock(bid)?.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? -1) >= (bid == "em-quote" ? 0 : 1) }) { ok in
+            stepWait(15, { self.ed.editingBlockId == bid && self.ed.tvForBlock(bid) != nil }) { ok in
                 guard ok, let b = self.ed.blocks.first(where: { $0.id == bid }),
                       let tv = self.ed.tvForBlock(b.id) else {
                     self.log("existingmix \(bid) FAIL wait-edit timeout edit=\(self.ed.editingBlockId ?? "nil")")
