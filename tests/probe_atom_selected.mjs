@@ -20,10 +20,14 @@ const atomPara = (id) => para(id + '-p', [
   { id: id + '-atom', type: 'quote', children: [{ text: '引用文字' }] },
   { text: '后文乙' },
 ]);
-const CASES = ['typing', 'paste', 'composition', 'backspace', 'multi', 'second-slash'];
+const CASES = ['typing', 'paste', 'composition', 'backspace', 'multi', 'second-slash', 'realslash', 'blocksrc'];
 const FIXTURE = CASES.map((c) => ({
   id: 'as-' + c, title: 'as-' + c, pinned: false, createdAt: TS, updatedAt: TS,
-  doc: c === 'multi' ? [para('as-multi-p', [
+  doc: c === 'realslash' ? [para('as-realslash-p', [{ text: '红顶你顶哦' }]),
+      para('as-realslash-tail', [{ text: '' }])]
+    : c === 'blocksrc' ? [para('as-blocksrc-p', [{ text: '' }]),
+      para('as-blocksrc-tail', [{ text: '' }])]
+    : c === 'multi' ? [para('as-multi-p', [
     { text: '红顶你顶哦' },
     { id: 'as-multi-code', type: 'codeBlock', children: [{ text: 'The' }] },
     { id: 'as-multi-callout', type: 'callout', calloutType: 'note', children: [{ text: 'The' }] },
@@ -62,7 +66,7 @@ async function finish(id) {
 async function openCase(c) {
   const id = 'as-' + c;
   await page.goto(base + '?open=' + id, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector(`[data-bid="${id}-p"] span.mn-atom`, { timeout: 20000 });
+  await page.waitForSelector(`[data-bid="${id}-p"]`, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
   await wait(300);
   return id;
@@ -184,6 +188,90 @@ chk.ok('夹具导入', true);
     }
   }
   await page.screenshot({ path: `${SHOTDIR}/multi-tap-panel.png` });
+}
+// realslash：真斜杠序列建同行三原子（非导入夹具，
+// 2026-12-13 生产 e2e 误判根治：夹具原子绿不证明真
+// 用户路径）。逐面单击直开对应面板、改同文 The 提交，
+// 再逐面单击标题/内文对应、不整选；末面另走真触摸 tap。
+{
+  const id = await openCase('realslash');
+  await page.click(`[data-bid="${id}-p"]`);
+  await wait(250);
+  await page.keyboard.press('End');
+  const acts = ['codeBlock', 'callout', 'quote'];
+  for (const act of acts) {
+    await page.keyboard.type('/');
+    await wait(350);
+    await page.click(`#slash-panel .slash-row[data-act="${act}"]`);
+    await wait(550);
+    await page.keyboard.press('End');
+    await wait(200);
+  }
+  const built = await page.evaluate(() => [...document.querySelectorAll('.editor-body span.mn-atom')]
+    .map((e) => e.className + ':' + e.textContent));
+  chk.ok('realslash 真斜杠三原子同行', built.length === 3, JSON.stringify(built));
+  for (let i = 0; i < 3; i++) {
+    const box = await page.locator('.editor-body span.mn-atom').nth(i).boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await wait(450);
+    const st = await page.evaluate(() => ({
+      title: document.querySelector('.slash-link-title')?.textContent || null,
+      labels: window.__mnAtomLabels || {},
+    }));
+    chk.ok(`realslash ${acts[i]} 单击直开面板`, st.title === st.labels[acts[i]], JSON.stringify(st));
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('The');
+    await page.keyboard.press('Enter');
+    await wait(450);
+  }
+  for (let i = 0; i < 3; i++) {
+    const box = await page.locator('.editor-body span.mn-atom').nth(i).boundingBox();
+    if (i === 2) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await wait(450);
+    const st = await page.evaluate(() => ({
+      title: document.querySelector('.slash-link-title')?.textContent || null,
+      editor: document.querySelector('.mn-atom-editor')?.value ?? null,
+      sel: String(window.getSelection()),
+      labels: window.__mnAtomLabels || {},
+    }));
+    chk.ok(`realslash 同文 ${acts[i]} 面板对应不串面`,
+      st.title === st.labels[acts[i]] && st.editor === 'The' && st.sel === '', JSON.stringify(st));
+    await page.keyboard.press('Escape');
+    await wait(300);
+  }
+  await page.screenshot({ path: `${SHOTDIR}/realslash-tap-panel.png` });
+}
+// blocksrc：块级 MD 骨架（空段斜杠引用）渲染态单击进
+// 源码双态、不开原子面板——应然分流（面板只属行内
+// 原子，iOS atomEditPanel 同口径；生产 e2e 三面实为
+// 块级骨架/源码内嵌标记，非同行原子）。
+{
+  const id = await openCase('blocksrc');
+  await page.click(`[data-bid="${id}-p"]`);
+  await wait(250);
+  await page.keyboard.type('/');
+  await wait(350);
+  await page.click('#slash-panel .slash-row[data-act="quote"]');
+  await wait(550);
+  await page.keyboard.type('同文测');
+  await page.mouse.click(60, 760);
+  await wait(700);
+  const rendered = await page.evaluate(() => ({
+    mdhit: [...document.querySelectorAll('.editor-body .md-hit')].map((e) => e.textContent),
+    atoms: document.querySelectorAll('.editor-body span.mn-atom').length,
+  }));
+  chk.ok('blocksrc 块级引用渲染态无原子', rendered.mdhit.length === 1 && rendered.atoms === 0,
+    JSON.stringify(rendered));
+  const box = await page.locator('.editor-body .md-hit').first().boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await wait(600);
+  const st = await page.evaluate(() => ({
+    mdsrc: [...document.querySelectorAll('.editor-body [data-btype="mdsrc"]')].map((e) => e.textContent),
+    panel: document.querySelector('.mn-atom-editor-wrap')?.textContent || null,
+  }));
+  chk.ok('blocksrc 单击进源码双态不开面板',
+    st.mdsrc.some((t) => t.includes('同文测')) && st.panel === null, JSON.stringify(st));
 }
 // second-slash：原子后第二次斜杠插入 callout，/ 不残留
 {
