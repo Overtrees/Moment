@@ -285,7 +285,10 @@ final class RunCoordinator: NSObject,
                     + "via=endEditing")
             }
         }
-        if let eid {
+        if let eid, ed.focusBlockId == eid {
+            DiagLog.shared.log(.info,
+                "EDIT md transfer hold \(eid)")
+        } else if let eid {
             // 仅 MD 段记（常态段落不入账、噪音
             // 有界，块面同守卫）；物化不分型别
             // （块面同：editing 属本面即补一趟、
@@ -770,7 +773,38 @@ final class RunCoordinator: NSObject,
                             + "to=\(caret.block.id)")
                     }
                 }
-                ed.editingBlockId = caret.block.id
+                // MD段→他段转移延后一拍+落焦意图
+                // （2026-12-13点普通段闪退）：同拍
+                // 改editing使MD段断游程、持焦点按
+                // 宿主tv在点按栈内被拆除。先给去向
+                // 段置focus+块内落点，下一拍再切
+                // editing，新宿主认领落焦。
+                if let prev = ed.editingBlockId,
+                   prev != caret.block.id,
+                   let prevSeg = runMap.segment(
+                       forBlockId: prev),
+                   ed.mdKind(for: prevSeg.block)
+                       != "none" {
+                    let local = max(0, min(
+                        caret.local,
+                        caret.block.text.utf16.count))
+                    ed.pendingCaretOffset = String(
+                        caret.block.text.utf16.prefix(
+                            local)).count
+                    ed.focusCaretEnd = false
+                    ed.focusBlockId = caret.block.id
+                    let to = caret.block.id
+                    DiagLog.shared.log(.info,
+                        "EDIT md transfer defer "
+                        + "\(prev) to=\(to)")
+                    DispatchQueue.main.async {
+                        if ed.focusBlockId == to {
+                            ed.editingBlockId = to
+                        }
+                    }
+                } else {
+                    ed.editingBlockId = caret.block.id
+                }
             }
         }
         if tv.markedTextRange == nil {
