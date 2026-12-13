@@ -100,7 +100,7 @@
    阴影不入布局；成图态无线（与图文卡横线同式）。 */
 .editor-body .img-text-row .itr-img:not(:has(> img.blk-media[src])) { box-shadow: inset -1px 0 var(--border-color); }
 .editor-body .img-text-row .itr-placeholder { font-size: var(--font-24); opacity: 0.3; }
-.editor-body .img-text-row .itr-text { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding: 10px 14px; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
+.editor-body .img-text-row .itr-text { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding: 3px 14px; line-height: 1.35; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
 .editor-body .img-text-row .itr-text:empty::before { content: '点击查看完整文本'; color: var(--color-placeholder); }
 .editor-body .itc-text:focus-visible, .editor-body .itr-text:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: -3px; }
 
@@ -373,7 +373,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body .callout-collapsible { padding: 0; overflow: hidden; }
 .markdown-render .callout-collapsible > summary,
 .editor-body .callout-collapsible > summary {
-    display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 3px 14px; line-height: 1.35;
     cursor: pointer; list-style: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .markdown-render .callout-collapsible > summary::-webkit-details-marker,
@@ -507,7 +507,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    文本自折；基线对齐同行文本。编辑面类名由桥装饰
    （apply.js decorateAtoms 按 data-mn-atom 派生）、只读
    面由 blocks::atom_face_class 出同名类，单口径。 */
-.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-radius); padding: 1px 8px; margin: 0 4px; -webkit-user-select: all; user-select: all; }
+.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-radius); padding: 3px 8px; margin: 0 4px; line-height: 1.35; -webkit-user-select: all; user-select: all; }
 .mn-atom-quote { background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding-left: 20px; position: relative; }
 .mn-atom-quote::before { content: "\201C"; position: absolute; left: 7px; top: 0; color: var(--glass-label-accent); font-weight: var(--font-weight-bold); line-height: inherit; }
 .mn-atom-callout { padding-left: 22px; position: relative; }
@@ -528,22 +528,22 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    走 MD 标题令牌、待办/列表带标记位、公式走数学面、
    无文型（divider/image/gallery）以线/标签 chip 承载。 */
 .mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 4px; -webkit-user-select: all; user-select: all; }
-.mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: transparent; padding: 0 2px; }
+.mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); padding: 3px 10px; }
 .mn-atom-heading1 { font-size: var(--md-heading-h1); line-height: 1.2; }
 .mn-atom-heading2 { font-size: var(--md-heading-h2); }
 .mn-atom-heading3 { font-size: var(--md-heading-h3); }
-.mn-atom-todo, .mn-atom-bullet, .mn-atom-number { position: relative; padding: 1px 8px 1px 26px; border-radius: var(--md-face-inline-radius); background: var(--fill-subtle); }
+.mn-atom-todo, .mn-atom-bullet, .mn-atom-number { position: relative; padding: 3px 8px 3px 26px; line-height: 1.35; border-radius: var(--md-face-inline-radius); background: var(--fill-subtle); }
 .mn-atom-todo::before { content: ""; position: absolute; left: 7px; top: 0.32em; width: 13px; height: 13px; border: 1.5px solid var(--text-secondary); border-radius: 50%; box-sizing: border-box; }
 .mn-atom-todo-done { color: var(--text-secondary); text-decoration: line-through; }
 .mn-atom-todo-done::before { background: var(--color-accent); border-color: var(--color-accent); }
 .mn-atom-bullet::before { content: "\2022"; position: absolute; left: 10px; top: 0; font-weight: var(--font-weight-bold); }
 .mn-atom-number::before { content: "1."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
-.mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 1px 8px; font-style: italic; }
-.mn-atom-math { padding: 4px 12px; border-radius: var(--md-face-radius); text-align: center; }
+.mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 3px 8px; line-height: 1.35; font-style: italic; }
+.mn-atom-math { padding: 3px 12px; border-radius: var(--md-face-radius); text-align: center; }
 .mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }
-.mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 4px; padding: 10px 14px; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
+.mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 4px; padding: 3px 14px; line-height: 1.35; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
 .mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }
-.mn-atom-imagetextrow { padding: 6px 12px 6px 30px; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
+.mn-atom-imagetextrow { padding: 3px 12px 3px 30px; line-height: 1.35; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
 .mn-atom-imagetextrow::before { content: ""; position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 1.5px solid var(--text-secondary); border-radius: 4px; box-sizing: border-box; }
 .mn-atom::selection { background: var(--fill-accent-35); }
 /* 原子子编辑浮层（体检线2 与 iOS atomEditPanel 同序
