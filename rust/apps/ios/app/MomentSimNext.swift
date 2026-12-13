@@ -984,17 +984,17 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
             dump() } }; step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         stepWait(5, { self.ed.editingBlockId == nil }) { _ in
-            if let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) { self.ed.beginMdEdit(b) } }
+            if let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) { self.ed.beginMdEdit(b); self.ed.focusCaretEnd = false; self.ed.pendingCaretOffset = 2 } }
         stepWait(15, { self.ed.editingBlockId == "ex-quote" && self.ed.tvForBlock("ex-quote") != nil }) { ok in
             guard ok, let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }),
-                  let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix FAIL wait-edit"); return }
+                  let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix FAIL wait-edit"); dump(); return }
             _ = tv.becomeFirstResponder()
             if let pos = tv.position(from: tv.beginningOfDocument, offset: 2) { tv.selectedTextRange = tv.textRange(from: pos, to: pos) }; self.type("/", into: b) }
         stepWait(10, { self.ed.slashBlockId == "ex-quote" }) { ok in
             guard let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) else { return }
             self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
-            guard ok else { self.log("existing mix FAIL wait-menu"); return }; self.ed.applySlash("heading1")
+            guard ok else { self.log("existing mix FAIL wait-menu"); dump(); return }; self.ed.applySlash("heading1")
             let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
-            self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.snap("existing", "after") }
+            self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
     }
 }
