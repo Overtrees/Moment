@@ -93,15 +93,17 @@ final class EditorTextView: UITextView {
         let point = g.location(in: self)
         var caretOff = -1
         if let pos = closestPosition(to: point) {
-            selectedTextRange = textRange(
-                from: pos, to: pos)
             caretOff = offset(
                 from: beginningOfDocument, to: pos)
-            // 行末 affinity（光标手感线）：软折行
-            // 边界同 offset 两义，触点所在视觉行
-            // 定 backward/forward，防光标画到邻行。
-            selectionAffinity = tapAffinity(
+            // 先算 affinity 后写选区：写选区同步
+            // 触发选区回调换面（骨架/预览迁移），
+            // 其后 caretRect 读陈旧面重入闪退
+            // （2026-12-13 已有笔记点普通段）。
+            let aff = tapAffinity(
                 offset: caretOff, point: point)
+            selectedTextRange = textRange(
+                from: pos, to: pos)
+            selectionAffinity = aff
         }
         if isFirstResponder {
             refreshTypingAfterTap()

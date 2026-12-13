@@ -989,11 +989,9 @@ struct MdPreviewView: View {
                 + "y=\(Int(value.location.y)) "
                 + "bottom=\(Int(contentBottom)) "
                 + "-> \(below ? "below" : "edit")")
-            if below {
-                editor.focusBelowMd(block)
-            } else {
-                editor.beginMdEdit(block)
-            }
+            if below { editor.focusBelowMd(block) }
+            else if value.location.x < 48 { editor.beginMdEdit(block, mathStart: 0, openLen: 0, tex: "") }
+            else { editor.beginMdEdit(block) }
         })
     }
 }
