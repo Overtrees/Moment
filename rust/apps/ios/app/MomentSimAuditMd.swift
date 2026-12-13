@@ -105,14 +105,14 @@ final class AuditMdRunner {
                         "image", "gallery"] {
                 planCard(act)
             }
-        case "audit-md-matrix":
-            planMatrix()
+        case "audit-md-matrix": planMatrix()
         case "audit-md-slashseq":
             planSlashSeq()
         case "atom-tap-real": planAtomTapReal()
         case "caret-feel": planCaretFeel()
         case "first-line-quote": planFirstLineQuote()
         case "existing-block": planExistingBlock()
+        case "existing-mix": planExistingMix()
         default:
             planMix(lift: scene == "audit-md-lift")
         }

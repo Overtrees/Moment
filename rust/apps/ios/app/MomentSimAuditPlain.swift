@@ -924,3 +924,29 @@ extension ListView {
     }
 }
 #endif
+extension AuditMdRunner {
+    // 已有骨架段混排（2026-12-13 真机）：存量
+    // 引用/代码骨架段点进编辑、段首/段内斜杠
+    // 异型同行，断言双原子（新建矩阵不覆盖）。
+    func planExistingMix() {
+        step(0.9) { self.ed.wantsInitialFocus = false
+            self.ed.blocks = [self.para("em-quote", "> 引用甲乙丙"),
+                self.para("em-code", "```\ncode甲\n```"),
+                self.para("em-plain", "普通文本段落甲")]
+            self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
+        for (bid, off, act, want) in [("em-quote", 2, "heading1", ["quote", "heading"]),
+                                      ("em-code", 4, "quote", ["codeBlock", "quote"])] {
+            step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }),
+                      let tv = self.ed.tvForBlock(b.id) else { self.log("existingmix \(bid) tv=nil"); return }
+                self.ed.beginMdEdit(b); _ = tv.becomeFirstResponder()
+                if let pos = tv.position(from: tv.beginningOfDocument, offset: off) {
+                    tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
+                self.type("/", into: b)
+                self.log("existingmix \(bid) menu=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
+                self.ed.applySlash(act)
+                let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
+                self.log("existingmix \(bid) \(atoms == want ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]")
+                self.snap("existingmix-\(bid)", "final") }
+        }
+    }
+}

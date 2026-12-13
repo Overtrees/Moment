@@ -270,7 +270,9 @@ jobs:
                   echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 done < /tmp/existing-targets.txt
                 ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5 || true
-                CRASH=$(ls -t ~/Library/Logs/DiagnosticReports/Moment*.ips 2>/dev/null | head -1); [ -n "$CRASH" ] && head -c 6000 "$CRASH" || echo "no crash ips"
+                find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" -name "*.ips" -newermt "-30 minutes" 2>/dev/null | head -5
+                CRASH=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" -name "*.ips" -newermt "-30 minutes" 2>/dev/null | head -1); [ -n "$CRASH" ] && head -c 9000 "$CRASH" || echo "no crash ips"
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; exit 1; }
@@ -286,7 +288,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|home-search-kb|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|home-search-kb|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
