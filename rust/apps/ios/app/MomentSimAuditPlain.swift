@@ -925,10 +925,7 @@ extension ListView {
 }
 #endif
 extension AuditMdRunner {
-    /// 逐项阶段快照（2026-12-12 斜杠全项令）：
-    /// 键窗口整面栅格写 Documents/slash-<act>-
-    /// <stage>.png，workflow 取回逐图判读形态
-    /// 样式；量测行同步记 snap 账。
+    /// 阶段快照写 Documents/slash-<act>-<stage>.png。
     func snap(_ act: String, _ stage: String) {
         guard let win = UIApplication.shared.windows
             .first(where: { $0.isKeyWindow })
@@ -964,7 +961,10 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
         for (bid, off, act, want) in [("em-quote", 0, "heading1", ["heading", "quote"]),
                                       ("em-code", 0, "quote", ["quote", "codeBlock"])] {
-            step(0.3) { guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
+            step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            stepWait(5, { self.ed.editingBlockId == nil }) { _ in
+                guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.ed.beginMdEdit(b) }
             // 条件等待编辑落定（editing 转移+tv 挂载），
             // 不再固定延时猜时序。

@@ -1,7 +1,4 @@
-// 下期模拟器补验三景（2026-12-12 用户裁定排
-// 下期）：附件多选/视频占位、光标全块型落位、
-// 搜索横屏/Duo 胶囊贴合。仅 sim 构建编入，
-// 生产包零残留（build-app2 不登记本文件）。
+// 模拟器补验景，仅 sim 构建编入。
 import Foundation
 import SwiftUI
 import UIKit
@@ -967,33 +964,36 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
                 ["id": "ex-q", "type": "quote", "children": [["text": "引用"]]],
                 ["id": "ex-k", "type": "codeBlock", "children": [["text": "The"]]]]]),
                 self.para("ex-quote", "> 引用甲乙丙"), self.para("ex-code", "```\ncode甲\n```"),
-                self.para("ex-plain", "普通文本段落甲"), self.para("ex-plain2", "普通文本段落乙")]
-            self.ed.editingBlockId = nil; self.ed.focusBlockId = nil; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                self.para("ex-plain", "普通文本段落甲"), self.para("ex-plain2", "普通文本段落乙")]; self.ed.editingBlockId = nil; self.ed.focusBlockId = nil; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         step(1.5) { for bid in ["ex-mix", "ex-quote", "ex-code", "ex-plain"] {
                 guard let tv = self.ed.tvForBlock(bid), let rc = tv.delegate as? RunCoordinator,
                       let f = rc.segmentFrames[bid] else {
-                    // 骨架预览行无 tv：混排段帧锚定行序估位，poll 断言 editing 转移，估错即 FAIL。
                     if let mtv = self.ed.tvForBlock("ex-mix"), let mrc = mtv.delegate as? RunCoordinator, let mf = mrc.segmentFrames["ex-mix"] {
                         let w = mtv.convert(mf, to: nil); let dy: CGFloat = bid == "ex-quote" ? 54 : 104
                         self.log("existing target \(bid) x=60 y=\(Int(w.midY + dy))") }
                     continue }
                 let w = tv.convert(f, to: nil); self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
             self.snap("existing", "before"); dump() }
-        var plain2Sent = false
-        for _ in 0..<70 { step(1) { if let st = self.ed.atomEdit {
+        var plain2Sent = false; for _ in 0..<70 { step(1) { if let st = self.ed.atomEdit {
                 self.log("existing opened \(st.type):\(st.atomId)"); self.ed.atomEdit = nil }
             self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")")
             if !plain2Sent, self.ed.editingBlockId == "ex-code", let tv = self.ed.tvForBlock("ex-plain"),
                let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["ex-plain"] {
                 plain2Sent = true; let w = tv.convert(f, to: nil)
                 self.log("existing target ex-plain2 x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
-            dump() } }
-        step(1) { guard let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }),
-                  let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix tv=nil"); return }
-            self.ed.beginMdEdit(b); _ = tv.becomeFirstResponder()
-            if let pos = tv.position(from: tv.beginningOfDocument, offset: 2) { tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
-            self.type("/", into: b); self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
-            self.ed.applySlash("heading1")
+            dump() } }; step(0.3) { if let e = self.ed.editingBlockId { self.ed.endEditingToPreview(e) }
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        stepWait(5, { self.ed.editingBlockId == nil }) { _ in
+            if let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) { self.ed.beginMdEdit(b) } }
+        stepWait(15, { self.ed.editingBlockId == "ex-quote" && self.ed.tvForBlock("ex-quote") != nil }) { ok in
+            guard ok, let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }),
+                  let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix FAIL wait-edit"); return }
+            _ = tv.becomeFirstResponder()
+            if let pos = tv.position(from: tv.beginningOfDocument, offset: 2) { tv.selectedTextRange = tv.textRange(from: pos, to: pos) }; self.type("/", into: b) }
+        stepWait(10, { self.ed.slashBlockId == "ex-quote" }) { ok in
+            guard let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }) else { return }
+            self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
+            guard ok else { self.log("existing mix FAIL wait-menu"); return }; self.ed.applySlash("heading1")
             let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
             self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.snap("existing", "after") }
     }
