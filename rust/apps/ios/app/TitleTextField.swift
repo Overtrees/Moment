@@ -274,6 +274,8 @@ struct TitleTextField: UIViewRepresentable {
     /// 撤销键回调（E2/F-12）：true = 重做
     /// （Cmd+Shift+Z）；构造点接 EditorModel 的
     /// undo/redo 漏斗。
+    /// 顶栏铬面缩放（构造点传 duo.chromeScale）。
+    var chromeScale: CGFloat = 1.0
     var onUndoKey: ((Bool) -> Void)?
 
     func makeCoordinator() -> Coordinator {
@@ -352,6 +354,7 @@ struct TitleTextField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextField {
         let f = TitleField()
+        f.chromeScale = chromeScale
         f.onUndoKey = onUndoKey
         // 字体类别自适应（fix_dynamic_type_follow）：
         // 与 applyFont 的每次 update 刷新双保险——
@@ -382,6 +385,7 @@ struct TitleTextField: UIViewRepresentable {
         // 系统字号变更经宿主重演算传到此处，字
         // 体三面随之刷新到新档（applyFont 注释）。
         Self.applyFont(f, scale: chromeScale)
+        (f as? TitleField)?.chromeScale = chromeScale
         (f as? TitleField)?.onUndoKey = onUndoKey
         let coord = context.coordinator
         coord.control = control
