@@ -153,7 +153,8 @@
    "probe_atom_selected",
    "probe_slash_atom_ime",
    "probe_seed_atom_tap",
-   "probe_first_line_mix"
+   "probe_first_line_mix",
+   "probe_splash_portrait_narrow"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1821,6 +1822,16 @@
    "level": "L1",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_splash_portrait_narrow",
+   "file": "tests/probe_splash_portrait_narrow.mjs",
+   "level": "L3",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"

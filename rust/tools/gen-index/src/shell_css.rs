@@ -58,7 +58,7 @@ pub const STATIC_SPLASH_CSS: &str = r#"  /* 静态开屏（背板首帧，应用
   }
   /* 窄屏横屏锁竖屏呈现双罩（fix_splash_portrait_narrow）：与 styles/splash.css 同值同谓词，背板首帧即竖屏画幅居中，不等应用 CSS。 */
   @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
-    #mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { width: 100dvh; height: calc(100dvh * 2556 / 1179); left: calc(50% - 50dvh); right: auto; top: calc(50dvh - 100dvh * 2556 / 2358); bottom: auto; }
+    #mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { aspect-ratio: 1179 / 2556; width: auto; height: calc(100% * 2556 / 1179); left: 50%; right: auto; transform: translateX(-50%); top: calc(50% - 100% * 2556 / 2358); bottom: auto; }
   }
 "#;
 
