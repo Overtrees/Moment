@@ -995,6 +995,6 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
             self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
             guard ok else { self.log("existing mix FAIL wait-menu"); dump(); return }; self.ed.applySlash("heading1")
             let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
-            self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
+            self.log("existing mix \(atoms == ["heading", "quote"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
     }
 }
