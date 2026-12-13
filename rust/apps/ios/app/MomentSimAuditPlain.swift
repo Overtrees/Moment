@@ -934,8 +934,8 @@ extension AuditMdRunner {
                 self.para("em-code", "```\ncode甲\n```"),
                 self.para("em-plain", "普通文本段落甲")]
             self.ed.editingBlockId = nil; self.ed.focusBlockId = nil }
-        for (bid, off, act, want) in [("em-quote", 2, "heading1", ["quote", "heading"]),
-                                      ("em-code", 4, "quote", ["codeBlock", "quote"])] {
+        for (bid, off, act, want) in [("em-quote", 0, "heading1", ["heading", "quote"]),
+                                      ("em-code", 0, "quote", ["quote", "codeBlock"])] {
             step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }) else { return }
                 self.ed.beginMdEdit(b) }
             step(1.2) { guard let b = self.ed.blocks.first(where: { $0.id == bid }),
