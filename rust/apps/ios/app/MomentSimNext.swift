@@ -958,3 +958,42 @@ extension AuditMdRunner {
     }
 }
 #endif
+
+extension AuditMdRunner {
+    // 已有笔记真机形态（2026-12-13 1.1.8）：
+    // 混排段+引用/代码骨架+普通段 idb 逐段
+    // 真 tap，末段骨架段首斜杠异型同行断言。
+    func planExistingBlock() {
+        func dump() { let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(to: d.appendingPathComponent("audit-md-\(scene).txt"), atomically: true, encoding: .utf8) }
+        step(0.9) { self.ed.wantsInitialFocus = false
+            self.ed.blocks = [BlockState(node: ["id": "ex-mix", "type": "paragraph", "children": [
+                ["id": "ex-c", "type": "callout", "calloutType": "info", "children": [["text": "注意"]]],
+                ["id": "ex-q", "type": "quote", "children": [["text": "引用"]]],
+                ["id": "ex-k", "type": "codeBlock", "children": [["text": "The"]]]]]),
+                self.para("ex-quote", "> 引用甲乙丙"), self.para("ex-code", "```\ncode甲\n```"),
+                self.para("ex-plain", "普通文本段落甲"), self.para("ex-plain2", "普通文本段落乙")]
+            self.ed.editingBlockId = nil; self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        step(1.5) { for bid in ["ex-mix", "ex-quote", "ex-code", "ex-plain"] {
+                guard let tv = self.ed.tvForBlock(bid), let rc = tv.delegate as? RunCoordinator,
+                      let f = rc.segmentFrames[bid] else { self.log("existing target \(bid) tv=nil"); continue }
+                let w = tv.convert(f, to: nil)
+                self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
+            self.snap("existing", "before"); dump() }
+        for _ in 0..<45 { step(1) { if let st = self.ed.atomEdit {
+                self.log("existing opened \(st.type):\(st.atomId)"); self.ed.atomEdit = nil }
+            self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")"); dump() } }
+        step(1) { guard let b = self.ed.blocks.first(where: { $0.id == "ex-quote" }),
+                  let tv = self.ed.tvForBlock(b.id) else { self.log("existing mix tv=nil"); return }
+            self.ed.beginMdEdit(b); _ = tv.becomeFirstResponder()
+            if let pos = tv.position(from: tv.beginningOfDocument, offset: 2) {
+                tv.selectedTextRange = tv.textRange(from: pos, to: pos) }
+            self.type("/", into: b)
+            self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
+            self.ed.applySlash("heading1")
+            let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
+            self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]")
+            self.snap("existing", "after") }
+    }
+}
