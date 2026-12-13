@@ -267,7 +267,10 @@ jobs:
                   echo "idb tap $TX $TY $line"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   sleep 3
+                  echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 done < /tmp/existing-targets.txt
+                ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5 || true
+                CRASH=$(ls -t ~/Library/Logs/DiagnosticReports/Moment*.ips 2>/dev/null | head -1); [ -n "$CRASH" ] && head -c 6000 "$CRASH" || echo "no crash ips"
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; exit 1; }
