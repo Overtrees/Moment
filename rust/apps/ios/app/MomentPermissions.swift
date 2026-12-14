@@ -659,26 +659,24 @@ struct PermissionsView: View {
                    column: .wide) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Lang.t("perm.intro"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        // 长文行距（手势页 12pt 说明
-                        // 6.6 口径 = 0.55 倍字号，写成
-                        // 喂点倍数随 DT 缩放）。
-                        .lineSpacing(f12 * 0.55)
-                        .foregroundStyle(T.textSecondary)
-                        .padding(.horizontal, 4)
+                    // 无页首说明（用户 2026-12-14
+                    // 存废审计删）：申请时机/状态/
+                    // 未用标注均由单项行注明（整行
+                    // 请求动作+状态词+行注），页首
+                    // 总述属重复。首组顶距随之收敛
+                    // 至设置页首组口径 4。
                     // 两组权限独立：大屏左右两栏，
                     // compact 上下逐值不变。
                     if SubpageLayout.tier.settingsTwoColumn {
                         HStack(alignment: .top, spacing: 28) {
                             permSection("perm.section_grant",
-                                        PermKind.grantKinds, 24)
+                                        PermKind.grantKinds, 4)
                             permSection("perm.section_declared",
-                                        PermKind.declaredKinds, 24)
+                                        PermKind.declaredKinds, 4)
                         }
                     } else {
                         permSection("perm.section_grant",
-                                    PermKind.grantKinds, 24)
+                                    PermKind.grantKinds, 4)
                         permSection("perm.section_declared",
                                     PermKind.declaredKinds, 32)
                     }

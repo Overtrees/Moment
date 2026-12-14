@@ -557,7 +557,6 @@
   "rescue.check_ops": "Check for Hotfix",
   "perm.title": "Permissions",
   "perm.settings_sub": "System authorizations and capability states",
-  "perm.intro": "Requested from the system only when you tap Request. Statuses are read live from the system. Unused permissions are labeled as such after requesting.",
   "perm.section_grant": "Needs authorization",
   "perm.section_declared": "Declared capabilities",
   "perm.request": "Request",

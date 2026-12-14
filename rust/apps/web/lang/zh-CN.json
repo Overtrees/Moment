@@ -557,7 +557,6 @@
   "rescue.check_ops": "检查热修复",
   "perm.title": "权限",
   "perm.settings_sub": "系统授权与能力状态",
-  "perm.intro": "仅在你点「请求」时向系统申请；状态均为系统真读。暂无功能使用的授权，请求后如实标注。",
   "perm.section_grant": "需要授权",
   "perm.section_declared": "已声明的能力",
   "perm.request": "请求",

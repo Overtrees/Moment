@@ -557,7 +557,6 @@
   "rescue.check_ops": "핫픽스 확인",
   "perm.title": "권한",
   "perm.settings_sub": "시스템 권한 및 기능 상태",
-  "perm.intro": "'요청'을 누를 때만 시스템에 요청합니다. 상태는 시스템에서 실제로 읽습니다. 사용하지 않는 권한은 요청 후 그대로 표시합니다.",
   "perm.section_grant": "권한 필요",
   "perm.section_declared": "선언된 기능",
   "perm.request": "요청",
