@@ -824,17 +824,30 @@ final class PdfDrawFlow {
         let ox = avRect.midX - box / 2
         let oy = avRect.maxY - box
             + avRect.width * 10 / 72
-        theme.iconMuted.setStroke()
-        c.setLineWidth(DinoView.strokeWidth(
-            dark: theme.dark) * scale)
         c.setLineCap(.round)
         c.setLineJoin(.round)
-        for d in DinoView.paths {
-            if let p = Self.cgPath(
-                fromSVGPath: d, scale: scale,
-                origin: CGPoint(x: ox, y: oy)) {
-                c.addPath(p)
-                c.strokePath()
+        let line = DinoView.strokeWidth(
+            dark: theme.dark)
+        let outline = DinoView.whiteOutlineWidth(
+            dark: theme.dark)
+        // 白边层（仅浅色 outline=4）：白线
+        // 22+2×4=30 先画，原色层覆上，与
+        // DinoView 头像面同单点同形。
+        let layers: [(UIColor, CGFloat)] =
+            outline > 0
+            ? [(UIColor.white, line + 2 * outline),
+               (theme.iconMuted, line)]
+            : [(theme.iconMuted, line)]
+        for (color, width) in layers {
+            color.setStroke()
+            c.setLineWidth(width * scale)
+            for d in DinoView.paths {
+                if let p = Self.cgPath(
+                    fromSVGPath: d, scale: scale,
+                    origin: CGPoint(x: ox, y: oy)) {
+                    c.addPath(p)
+                    c.strokePath()
+                }
             }
         }
     }

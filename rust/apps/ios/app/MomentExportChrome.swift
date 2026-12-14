@@ -36,19 +36,31 @@ enum ExportChrome {
     /// 下移 = 线稿高 16.667%（原 10px 同值）、
     /// 描边 icon-muted 令牌色；比例改判同
     /// backMarkup）。
-    static func dinoFallback() -> String {
+    static func dinoFallback(dark: Bool) -> String {
         let paths = DinoView.paths.map {
             "<path d=\"\($0)\"></path>"
         }.joined()
+        // 线宽/白边读 DinoView 令牌单源（深12/
+        // 浅22+白边4），与头像面/PDF 同形，勿
+        // 硬编码。白边层白线 30 先画、原色覆上。
+        let line = Int(DinoView.strokeWidth(dark: dark))
+        let outline = Int(
+            DinoView.whiteOutlineWidth(dark: dark))
+        let under = outline > 0
+            ? "<g stroke=\"#ffffff\" stroke-width=\""
+                + "\(line + 2 * outline)\">" + paths
+                + "</g>"
+            : ""
         return "<span class=\"moment-export-avatar-fallback\""
             + " aria-hidden=\"true\">"
             + "<svg viewBox=\"0 0 512 512\""
             + " width=\"83.333%\" fill=\"none\""
             + " stroke=\"var(--color-icon-muted)\""
-            + " stroke-width=\"22\" stroke-linecap=\"round\""
+            + " stroke-width=\"\(line)\""
+            + " stroke-linecap=\"round\""
             + " stroke-linejoin=\"round\""
             + " style=\"transform:translateY(16.667%)\">"
-            + paths + "</svg></span>"
+            + under + paths + "</svg></span>"
     }
 
     /// 头像面：自定义头像过图片白名单（Web 页眉
@@ -63,7 +75,7 @@ enum ExportChrome {
                     + " alt=\"avatar\">"
             }
         }
-        return dinoFallback()
+        return dinoFallback(dark: ctx.dark)
     }
 
     /// 页眉全量（高 = --header-h 变量：坞栈

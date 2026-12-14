@@ -6,7 +6,7 @@ import UIKit
 
 // ── 恐龙线稿头像（与 Web icons.rs DINO_PATHS 同一份
 // path 数据，viewBox 512，描边 icon-muted/圆头；线宽
-// 深12/浅22 见 strokeWidth 单源） ──
+// 深12/浅22、白边浅4/深0 见 DinoView 令牌单源） ──
 struct DinoView: View {
     var size: CGFloat
     @Environment(\.colorScheme) private var colorScheme
@@ -20,6 +20,17 @@ struct DinoView: View {
     /// 消费本单点，勿逐处硬编码。
     static func strokeWidth(dark: Bool) -> CGFloat {
         dark ? 12 : 22
+    }
+
+    /// 白色描边宽单源（viewBox 512 单位，用户
+    /// 2026-12-14 18:54 定版浅色 white 4）：浅色
+    /// 原灰蓝 #8A9BB0/22 外加白边 4（白线先画
+    /// 22+2×4=30、原色覆上，照片底上分离轮廓/
+    /// 牙列）；深色已定近白/12 不变、白边 0。
+    /// 头像面与导出 PDF drawDino 同消费本单点。
+    static func whiteOutlineWidth(dark: Bool)
+        -> CGFloat {
+        dark ? 0 : 4
     }
 
     static let paths: [String] = [
@@ -80,13 +91,28 @@ struct DinoView: View {
 
     var body: some View {
         let s = size / 512
+        let dark = colorScheme == .dark
+        let line = Self.strokeWidth(dark: dark)
+        let outline = Self.whiteOutlineWidth(dark: dark)
         ZStack {
+            // 白边层（仅浅色 outline=4）：白线
+            // 22+2×4=30 先画，原色层覆上留 4 边。
+            if outline > 0 {
+                ForEach(0..<Self.paths.count,
+                        id: \.self) { i in
+                    Self.parse(Self.paths[i], scale: s)
+                        .stroke(Color.white,
+                                style: StrokeStyle(
+                                    lineWidth: (line + 2 * outline) * s,
+                                    lineCap: .round,
+                                    lineJoin: .round))
+                }
+            }
             ForEach(0..<Self.paths.count, id: \.self) { i in
                 Self.parse(Self.paths[i], scale: s)
                     .stroke(T.iconMuted,
                             style: StrokeStyle(
-                                lineWidth: Self.strokeWidth(
-                                    dark: colorScheme == .dark) * s,
+                                lineWidth: line * s,
                                 lineCap: .round,
                                 lineJoin: .round))
             }
