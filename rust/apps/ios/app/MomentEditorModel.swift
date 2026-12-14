@@ -933,7 +933,7 @@ final class EditorModel: ObservableObject {
         var atomId: String
         var type: String
         var variant: String
-        var draft: String
+        var draft: String; var origDraft: String = ""
         /// 逐型子编辑位：级别/勾选/起始号。
         var level: Int = 2
         var checked: Bool = false; var start: Int = 1

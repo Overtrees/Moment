@@ -64,6 +64,38 @@
     sel.addRange(r);
     return true;
   }
+  // 选区含既有原子保身份（I4）：标记/链接包裹前
+  // 把与原子面部分重叠的选区扩至整原子——半罩
+  // extractContents 会克隆半枚 data-mn-atom span，
+  // 回收成双原子/压平；整罩时 core 解析分段保身
+  // 份（mark/link 不吞原子）。折叠选区不动。
+  function expandRangeToAtoms(el) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.getRangeAt(0).collapsed) return;
+    let r = sel.getRangeAt(0);
+    if (!el.contains(r.startContainer)) return;
+    let changed = true;
+    let expanded = false;
+    while (changed) {
+      changed = false;
+      for (const sp of el.querySelectorAll('span.mn-atom')) {
+        const ar = document.createRange();
+        ar.selectNode(sp);
+        const intersects = r.compareBoundaryPoints(Range.START_TO_END, ar) > 0
+          && r.compareBoundaryPoints(Range.END_TO_START, ar) < 0;
+        if (!intersects) continue;
+        if (r.compareBoundaryPoints(Range.START_TO_START, ar) > 0) {
+          r.setStartBefore(sp); changed = true; expanded = true;
+        }
+        if (r.compareBoundaryPoints(Range.END_TO_END, ar) < 0) {
+          r.setEndAfter(sp); changed = true; expanded = true;
+        }
+      }
+    }
+    sel.removeAllRanges();
+    sel.addRange(r);
+    if (expanded) mnNote('inline sel expand-to-atom');
+  }
   function applyInline(act, el) {
     // 行内命令（斜杠审计 S3）：旧实现先 strip 再靠 execCommand
     // + savedRange 包裹——strip 改了文本节点后选区失效，包裹
@@ -110,6 +142,7 @@
         }
       }
     }
+    expandRangeToAtoms(el);
     if (act === 'hashtag') {
       // 标签（2026-12-04 用户裁定恢复，原版 inline_hashtag
       // ['#','']）：字面前缀族——不造元素，只在选区首插
@@ -298,6 +331,7 @@
     const sel = window.getSelection();
     let linkLiteral = false;
     if (had && sel.rangeCount && !sel.getRangeAt(0).collapsed) {
+      expandRangeToAtoms(el);
       document.execCommand('createLink', false, url);
     } else {
       linkLiteral = true;
@@ -528,7 +562,8 @@
     }
     const ta = document.createElement('textarea');
     ta.className = 'mn-atom-editor';
-    ta.value = initialText !== undefined ? initialText : sp.textContent;
+    ta.value = initialText !== undefined ? initialText
+      : (sp.getAttribute('data-mn-atom-draft') ?? sp.textContent);
     ta.setAttribute('aria-label', title.textContent);
     // 短代码单行：等宽字，Enter（含 Shift）恒提交不
     // 换行；粘入换行由 Rust atomEdit 单点折空格。

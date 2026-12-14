@@ -2414,27 +2414,6 @@ fn literal_mark_spans(line: &str) -> Vec<(&'static str, usize, usize, usize, usi
     out
 }
 
-fn strip_literal_delims(s: &str) -> String {
-    let spans = literal_mark_spans(s);
-    if spans.is_empty() {
-        return s.to_string();
-    }
-    let cs: Vec<char> = s.chars().collect();
-    let mut out = String::new();
-    let mut cur = 0;
-    for (_, fs, fe, is_, ie) in spans {
-        out.extend(&cs[cur..fs]);
-        out.push_str(&strip_literal_delims(
-            &cs[is_..ie].iter().collect::<String>(),
-        ));
-        cur = fe;
-    }
-    out.extend(&cs[cur..]);
-    out
-}
-
-/// 段内是否含真原子（link 不算：链接是行内标记形，
-/// 物化/forge 口径均按文本面处理）。
 fn inlines_have_atom(inlines: &[Node]) -> bool {
     inlines
         .iter()
@@ -2720,7 +2699,7 @@ fn materialize_mix_inner(
             let mut body: Vec<String> = Vec::new();
             let head_rest = trimmed[close + 1..].trim();
             if !head_rest.is_empty() {
-                body.push(strip_literal_delims(head_rest));
+                body.push(head_rest.to_string());
             }
             let mut j = i + 1;
             while j < lines.len()
@@ -2730,22 +2709,24 @@ fn materialize_mix_inner(
                 let p = line_plain(&lines[j]);
                 let t = p.trim();
                 let t = t[1..].strip_prefix(' ').unwrap_or(&t[1..]);
-                body.push(strip_literal_delims(t));
+                body.push(t.to_string());
                 j += 1;
             }
             let group_len: usize = (i..j)
                 .map(|k| u16len(&line_plain(&lines[k])) + 1)
                 .sum::<usize>()
                 - 1;
+            // 正文标记经草稿物化落标记 children
+            // （I4，旧 strip 剥定界丢标记语义）。
             let body_text = body.join("\n");
             seq += 1;
             let atom = moment_core::make_callout_atom(
                 Some(format!("{id}-mat{seq}")),
                 &variant,
-                vec![text_node(&body_text)],
+                moment_core::draft_to_atom_children(&body_text),
             );
-            map_group!(group_len, u16len(&body_text));
-            new_off += u16len(&body_text);
+            map_group!(group_len, u16len(&atom.plain_text()));
+            new_off += u16len(&atom.plain_text());
             out.push(atom);
             changed = true;
             old_off += group_len;
@@ -2764,15 +2745,15 @@ fn materialize_mix_inner(
                 Some(moment_core::make_heading_atom(
                     mid,
                     hashes as i64,
-                    vec![text_node(&strip_literal_delims(
+                    moment_core::draft_to_atom_children(
                         &plain[hashes + 1..],
-                    ))],
+                    ),
                 ))
             } else if trimmed.starts_with("> ") && !trimmed.starts_with("> [!")
             {
                 Some(moment_core::make_quote_atom(
                     mid,
-                    vec![text_node(&strip_literal_delims(&trimmed[2..]))],
+                    moment_core::draft_to_atom_children(&trimmed[2..]),
                 ))
             } else if trimmed.starts_with("- [ ] ")
                 || trimmed.starts_with("- [x] ")
@@ -2781,7 +2762,7 @@ fn materialize_mix_inner(
                 Some(moment_core::make_todo_atom(
                     mid,
                     !trimmed.starts_with("- [ ]"),
-                    vec![text_node(&strip_literal_delims(&trimmed[6..]))],
+                    moment_core::draft_to_atom_children(&trimmed[6..]),
                 ))
             } else if trimmed.starts_with("- ") || trimmed.starts_with("+ ") {
                 Some(moment_core::make_list_atom(
@@ -2790,7 +2771,7 @@ fn materialize_mix_inner(
                     1,
                     vec![moment_core::make_list_item(
                         Some(format!("{id}-mat{seq}-item")),
-                        vec![text_node(&strip_literal_delims(&trimmed[2..]))],
+                        moment_core::draft_to_atom_children(&trimmed[2..]),
                     )],
                 ))
             } else if let Some(dot) = trimmed.find('.') {
@@ -2805,7 +2786,7 @@ fn materialize_mix_inner(
                         1,
                         vec![moment_core::make_list_item(
                             Some(format!("{id}-mat{seq}-item")),
-                            vec![text_node(&strip_literal_delims(&rest[2..]))],
+                            moment_core::draft_to_atom_children(&rest[2..]),
                         )],
                     ))
                 } else {

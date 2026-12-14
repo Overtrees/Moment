@@ -8150,7 +8150,7 @@ need("MIXHEAD-5 mark-kinds", all(k in handoff for k in ['"bold"', '"italic"', '"
 need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
 need("MIXHEAD-7 commit-boundary", "func commitMaterializeMixSegment(" in handoff and "commitMaterializeMixSegment(" in handoff and "via: \"handoff\"" in handoff and "via: \"mdcommit\"" in modelmd and "via: \"transfer\"" in nav and "EDIT mix commit skip marked" in handoff and "undo=fold" in handoff and "landEditingSession(" in runcoord and "sel-transfer" in runcoord)
 need("MIXHEAD-8 slash-gaps-materialize", "materializeAtomSegment(b)" in slash and "materializeAtomSegment(b)" in detect and "\"_link\": trimmed" in detect and "atom-materialize" in handoff and "materializeAtomSegment(b)" in atom and "sel-atom-preserve" in atom)
-need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "EDIT md forge atomize" in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)
+need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)  # I4 血统：整段原子化压平已退役，含原子 forge 改否决保身份
 need("MIXHEAD-10 card-split", "func splitSegmentForCard(" in handoff and "EDIT card split" in handoff and slash.count("splitSegmentForCard(act, on: b)") == 2)
 need("MIXHEAD-11 exempt-unclosed-fence", "未闭合围栏按" in atom and "段尾闭合" in atom and "table_aligns" in atom)
 need("MIXHEAD-12 toolbar-applied-interval", "appliedStart" in nav and "slashSession.appliedStart = s" in slash + handoff and "src=applied" in detect and "sourcePrefix.count" not in detect)
@@ -8182,7 +8182,7 @@ need("MIXHEAD-13 highlight-roundtrip", "momentRunMarks" in inline and "attrs[.mo
 need("MIXHEAD-14 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] for k in ['"highlight"','"wiki"','"sup"','"sub"','"underline"']))
 need("MIXHEAD-15 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
 need("MIXHEAD-16 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
-need("MIXHEAD-17 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
+need("MIXHEAD-17 callout-head-body", "tail.isEmpty ? [] : [tail]" in atom and 'atomFromDraft(type: "callout"' in atom and "stripDelims(" not in atom)  # I4 血统：头行 raw 入 body 经草稿物化，不再剥定界
 need("MIXHEAD-18 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
 print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
 PYEOF
@@ -8191,4 +8191,52 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
   ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
+fi
+
+
+echo "[MIXHEAD-I4] 原子身份/children 标记保真锁（登记项 I4 2026-12-14）：草稿字面标记往返、未改不回写、面渲染、选区套用保原子身份、forge 否决、Web/core 同口径；占号 MIXHEAD-23 起，合流与 I1/I2/I3 协调重编"
+MIXHEAD_I4_OUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(path):
+    try:
+        return open(path, encoding="utf-8").read()
+    except OSError:
+        return ""
+atom = src.get("MomentAtomKind.swift", "")
+detect = src.get("MomentEditorModelSlashDetect.swift", "")
+slash = src.get("MomentEditorModelSlash.swift", "")
+handoff = src.get("MomentEditorModelMdHandoff.swift", "")
+face = src.get("MomentMdFace.swift", "")
+model = src.get("MomentEditorModel.swift", "")
+core_atom = rd("../../../crates/core/src/inline_atom.rs")
+core_editor = rd("../../../crates/core/src/inline_editor.rs")
+core_html = rd("../../../crates/core/src/inline_html.rs")
+core_test = rd("../../../crates/core/tests/inline_editor.rs")
+web_dispatch = rd("../../web/src/editor/dispatch.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_js = rd("../../web/src/editor/js/apply.js")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("MIXHEAD-23 ios-draft-encode", "static func atomDraftText(" in handoff and "draftFromChildren(" in handoff and 'marks.append(("==", "=="))' in handoff and '("`` ", " ``")' in handoff and "origDraft" in model and "origDraft: BlockState.atomDraftText(atom)" in detect)
+need("MIXHEAD-24 ios-draft-parse-veto", "static func atomChildrenFromDraft(" in handoff and "inlineAtomMdLineChildrenJson(" in handoff and "if nested || parsed.isEmpty" in handoff and 't != "link"' in handoff)
+need("MIXHEAD-25 unchanged-shortcut", "let unchanged = draft == origDraft" in handoff and "EDIT atom draft commit" in handoff and "atomEditNode(" in detect and "text == moment_core::atom_body_draft(k)" in web_dispatch and "if !unchanged" in web_dispatch)
+need("MIXHEAD-26 ios-face-marks-cache", "BlockState.atomDraftText(node)" in face and "func appendBody(" in face and "BlockState.isTextAtom(node)" in face and "T.mdFaceHighlightUI" in face and "Marks.inlineCodeBg" in face)
+need("MIXHEAD-27 mark-skips-atom", 'r["_atom"] != nil' in slash and "EDIT mark sel-atom-preserve" in slash and "atoms=\\(atomSkipped)" in slash)
+need("MIXHEAD-28 formula-atom-insert-preserve", "EDIT slash formula veto" in handoff and "selContainsAtom(b, start: selStart" in handoff and "EDIT atom insert sel-atom-preserve" in detect and "at0 = s; l = 0" in detect)
+need("MIXHEAD-29 forge-veto-span", "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and 'act != "paragraph"' in detect and "atom-identity \\(b.id) via=span" in detect and "atomSkipped=\\(atomSkipped)" in detect)
+need("MIXHEAD-30 materialize-from-draft", "static func atomFromDraft(" in handoff and atom.count("BlockState.atomFromDraft(") >= 6 and "func stripDelims" not in atom and "stripDelims(" not in atom)
+need("MIXHEAD-31 web-draft-expand-range", "data-mn-atom-draft" in core_editor and "getAttribute('data-mn-atom-draft')" in web_js and web_js.count("expandRangeToAtoms(el);") >= 2 and "function expandRangeToAtoms(el)" in web_js)
+need("MIXHEAD-32 core-draft-roundtrip", "pub fn is_text_atom_type(" in core_atom and "pub fn atom_children_to_draft(" in core_atom and "pub fn atom_body_draft(" in core_atom and "pub fn draft_to_atom_children(" in core_atom and "fn atom_draft_marks_roundtrip()" in core_atom)
+need("MIXHEAD-33 core-wrap-identity", "fn is_atom_node(" in core_html and "fn mark_to_literal(" in core_html and "is_atom_node(&kid)" in core_html and "fn mark_wrap_over_atom_preserves_identity()" in core_test)
+need("MIXHEAD-34 web-materialize-identity", web_ops.count("draft_to_atom_children(") >= 6 and "strip_literal_delims" not in web_ops and "inline atom draft" in web_dispatch and "a.plain_text().encode_utf16().count()" in web_dispatch)
+print("MIXHEAD-I4 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I4 OK")
+PYEOF
+)
+if [ "$MIXHEAD_I4_OUT" = "MIXHEAD-I4 OK" ]; then
+  ok "MIXHEAD-23..34 原子草稿往返/未改保真/面渲染/选区保身份/forge否决/Web-core同口径"
+else
+  bad "MIXHEAD-I4 原子身份机制漂移：$MIXHEAD_I4_OUT"
 fi

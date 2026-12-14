@@ -499,15 +499,15 @@ extension EditorModel {
             "EDIT md apply \(act) via=span")
         var atomSkipped = 0
         for b in targets.reversed() {
-            // 多段 table/divider 入含原子段跳过
-            // （F2-3）：骨架压平丢原子禁行，余段
-            // 照常套用；其余项 forge 守卫原子化。
-            if (act == "table" || act == "divider"),
+            // 多段非 paragraph forge 入含原子段跳过
+            // （F2-3/I4）：压平内层原子身份禁行，余
+            // 段照常；paragraph 物化脱骨架不跳。
+            if act != "paragraph",
                segmentHasInlineAtom(b) {
                 atomSkipped += 1
                 DiagLog.shared.log(.info,
                     "EDIT md forge veto \(act) "
-                    + "atom-segment \(b.id) via=span")
+                    + "atom-identity \(b.id) via=span")
                 continue
             }
             slashTokenStart = b === from
@@ -647,13 +647,9 @@ extension EditorModel {
             tokenStart: slashTokenStart,
             tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
-        // 种子逐型：callout/列表/imageTextRow
-        // 走规格 seedKey、quote 走引用种子键
-        // （Web ops.rs 行内原子分流同键）；代码/
-        // 公式无种子键恒字面 code/x；标题/待办
-        // 以斜杠项名为种子（面可见可点改）；分
-        // 隔线/图片/画廊种子为空（装饰/说明空
-        // 面本体在场，子编辑补）。
+        // 种子逐型（Web ops.rs 同键）：代码/公式
+        // 恒 code/x，标题/待办以项名为种子，分
+        // 隔线/媒体空种子，余走规格 seedKey。
         let seed: String
         switch act {
         case "codeBlock": seed = "code"
@@ -671,16 +667,12 @@ extension EditorModel {
                 ? Lang.t("editor.inline_seed")
                 : Lang.t(k)
         }
-        // 骨架升格优先（首行引用根治）：骨架段
-        // 不把新原子插进源码，先升格骨架作伙伴。
+        // 骨架升格优先（首行引用根治）。
         if l == 0, promoteSkeletonAtom(
             act, on: b, seed: seed, via: via) {
             return
         }
-        // 混排物化（Rich/多行混合/已含原子段）：
-        // 原子落段前字面 MD 转真混排形态，落点/
-        // 选区按映射表换算（行首落点居升格原子
-        // 前、行尾居后）；无可物化零改动。
+        // 混排物化：落点/选区按映射表换算。
         var at0 = slashTokenStart
         if let map = materializeMixSegment(b) {
             func m(_ x: Int) -> Int {
@@ -692,6 +684,14 @@ extension EditorModel {
                 l = max(0, e - s)
             }
             at0 = m(at0)
+        }
+        // 选区含原子保身份（I4）：不压平入正文，
+        // 种子原子落选区首、选区全保。
+        if selContainsAtom(b, start: s, len: l) {
+            DiagLog.shared.log(.info,
+                "EDIT atom insert sel-atom-preserve "
+                + "\(act) \(b.id)")
+            at0 = s; l = 0
         }
         let body: String
         let at: Int
@@ -733,7 +733,8 @@ extension EditorModel {
             type: BlockKind.canonicalAtomType(atom)
                 ?? "quote",
             variant: BlockState.atomVariant(atom),
-            draft: BlockState.atomBodyText(atom),
+            draft: BlockState.atomDraftText(atom),
+            origDraft: BlockState.atomDraftText(atom),
             level: BlockState.atomLevel(atom),
             checked: BlockState.atomChecked(atom),
             start: BlockState.atomStart(atom))
@@ -825,8 +826,9 @@ extension EditorModel {
             // 写回单点：逐型正文位 + 级别/勾选/
             // 起始号/变体，身份与媒体字段全保；
             // divider/媒体空草稿只去装饰/说明。
-            let node = BlockState.atomWithBody(
-                orig, body: draft,
+            let node = atomEditNode(
+                orig: orig, draft: draft,
+                origDraft: st.origDraft,
                 level: st.level,
                 checked: st.checked,
                 start: st.start,

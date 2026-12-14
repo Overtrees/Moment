@@ -201,8 +201,10 @@ extension BlockState {
     static func atomWithBody(
         _ atom: [String: Any], body: String,
         level: Int? = nil, checked: Bool? = nil,
-        start: Int? = nil,
-        variant: String? = nil) -> [String: Any] {
+        start: Int? = nil, variant: String? = nil,
+        children: [[String: Any]]? = nil) -> [String: Any] {
+        // children 非 nil = 草稿物化标记节点（I4）。
+        let kids = children ?? [["text": body]]
         var n = atom
         var attrs = n["attrs"] as? [String: Any] ?? [:]
         switch BlockKind.canonicalAtomType(atom) {
@@ -211,13 +213,13 @@ extension BlockState {
             attrs["level"] = min(
                 3, max(1, level ?? atomLevel(atom)))
             n["attrs"] = attrs
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "todo":
             attrs["checked"] = checked
                 ?? atomChecked(atom)
             n["attrs"] = attrs
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "bulleted-list", "numbered-list":
             // 保 list-item 形：首子为 list-item
@@ -226,10 +228,10 @@ extension BlockState {
                 as? [[String: Any]])?.first,
                first["type"] as? String
                    == "list-item" {
-                first["children"] = [["text": body]]
+                first["children"] = kids
                 n["children"] = [first]
             } else {
-                n["children"] = [["text": body]]
+                n["children"] = kids
             }
             n.removeValue(forKey: "text")
             if BlockKind.canonicalAtomType(atom)
@@ -256,14 +258,14 @@ extension BlockState {
                 n["caption"] = body
             }
         case "imageTextRow":
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "callout":
             if let variant { n["calloutType"] = variant }
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         default:
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         }
         return n
@@ -717,23 +719,6 @@ extension EditorModel {
                     == true
             }
         }
-        // 字面标记剥定界符（原子正文取材）：内文
-        // 递归同剥，散标记不成对原样保留。
-        func stripDelims(_ s: String) -> String {
-            let spans = Self.inlineMarkSpans(s)
-            guard !spans.isEmpty else { return s }
-            let ns = s as NSString
-            var out = ""
-            var cur = 0
-            for sp in spans {
-                out += ns.substring(with: NSRange( location: cur, length: sp.full.location - cur))
-                out += stripDelims( ns.substring(with: sp.inner))
-                cur = sp.full.location
-                    + sp.full.length
-            }
-            out += ns.substring(from: cur)
-            return out
-        }
         var outCells: [Cell] = []
         var map = [Int](repeating: -1, count: oldLen + 1)
         var changed = false
@@ -909,7 +894,7 @@ extension EditorModel {
                 var tail = String(trimmed[trimmed.index(after: close)...])
                 if tail.hasPrefix("+") || tail.hasPrefix("-") { tail = String(tail.dropFirst()) }
                 tail = tail.trimmingCharacters(in: .whitespaces)
-                var body: [String] = tail.isEmpty ? [] : [stripDelims(tail)]
+                var body: [String] = tail.isEmpty ? [] : [tail]
                 var j = i + 1
                 while j < lines.count, lineText(lines[j]) .trimmingCharacters( in: .whitespaces) .hasPrefix(">") {
                     group += [breaks[j - 1]]
@@ -919,10 +904,10 @@ extension EditorModel {
                     if t.hasPrefix(" ") {
                         t = String(t.dropFirst())
                     }
-                    body.append(stripDelims(t))
+                    body.append(t)
                     j += 1
                 }
-                emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", text: body.joined( separator: "\n"), variant: variant))
+                emitAtom(group, node: BlockState.atomFromDraft(type: "callout", raw: body.joined(separator: "\n"), variant: variant))
                 i = j - 1
                 if i < breaks.count { emit(breaks[i]) }
                 i += 1; continue
@@ -932,13 +917,13 @@ extension EditorModel {
             if mdLines, !hasAtom(l) {
                 let hashes = text.prefix( while: { $0 == "#" }).count
                 if (1...3).contains(hashes), text.dropFirst(hashes) .hasPrefix(" ") {
-                    node = BlockState.makeInlineAtom( type: "heading\(hashes)", text: stripDelims(String( text.dropFirst( hashes + 1))))
+                    node = BlockState.atomFromDraft(type: "heading\(hashes)", raw: String( text.dropFirst( hashes + 1)))
                 } else if trimmed.hasPrefix("> "), !trimmed.hasPrefix( "> [!") {
-                    node = BlockState.makeInlineAtom( type: "quote", text: stripDelims(String( trimmed.dropFirst(2))))
+                    node = BlockState.atomFromDraft(type: "quote", raw: String( trimmed.dropFirst(2)))
                 } else if trimmed.hasPrefix( "- [ ] ")
                     || trimmed.hasPrefix( "- [x] ")
                     || trimmed.hasPrefix( "- [X] ") {
-                    var n = BlockState.makeInlineAtom( type: "todo", text: stripDelims(String( trimmed.dropFirst(6))))
+                    var n = BlockState.atomFromDraft(type: "todo", raw: String( trimmed.dropFirst(6)))
                     if !trimmed.hasPrefix("- [ ]") {
                         var attrs = n["attrs"]
                             as? [String: Any] ?? [:]
@@ -948,9 +933,9 @@ extension EditorModel {
                     node = n
                 } else if trimmed.hasPrefix("- ")
                     || trimmed.hasPrefix("+ ") {
-                    node = BlockState.makeInlineAtom( type: "bulletList", text: stripDelims(String( trimmed.dropFirst(2))))
+                    node = BlockState.atomFromDraft(type: "bulletList", raw: String( trimmed.dropFirst(2)))
                 } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" ") {
-                    var n = BlockState.makeInlineAtom( type: "numberList", text: stripDelims(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
+                    var n = BlockState.atomFromDraft(type: "numberList", raw: String( trimmed[trimmed.index( dot, offsetBy: 2)...]))
                     let start = Int(trimmed[..<dot]) ?? 1 // 起始号入 attrs.start 保真（F1，>1 才落键同 core/atomWithBody）
                     if start > 1 { var a = n["attrs"] as? [String: Any] ?? [:]; a["start"] = start; n["attrs"] = a }
                     node = n

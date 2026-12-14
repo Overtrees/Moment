@@ -620,13 +620,32 @@ impl Parser {
                             extend_merging(&mut out, mark_to_literal(kids));
                         }
                         "a" => {
+                            // 选区含既有原子套链接（I4）：
+                            // 原子不入 link children（嵌套
+                            // 后 fold 字面压平身份），文本
+                            // 段分段成链、原子原样作同级。
                             let kids = self.parse_until(marks, Some("a"));
-                            out.push(Node {
-                                node_type: Some("link".into()),
-                                children: Some(kids),
-                                url: href,
-                                ..Default::default()
-                            });
+                            let mut group: Vec<Node> = Vec::new();
+                            let flush = |group: &mut Vec<Node>,
+                                             out: &mut Vec<Node>| {
+                                if !group.is_empty() {
+                                    out.push(Node {
+                                        node_type: Some("link".into()),
+                                        children: Some(std::mem::take(group)),
+                                        url: href.clone(),
+                                        ..Default::default()
+                                    });
+                                }
+                            };
+                            for kid in kids {
+                                if is_atom_node(&kid) {
+                                    flush(&mut group, &mut out);
+                                    out.push(kid);
+                                } else {
+                                    group.push(kid);
+                                }
+                            }
+                            flush(&mut group, &mut out);
                         }
                         _ => {
                             // 未知标签（span/div/font…）：剥壳保字
@@ -641,9 +660,32 @@ impl Parser {
     }
 }
 
+/// 原子节点判据（typed 非 link，与 is_opaque_atom
+/// 同口径）：选区标记套用保身份的分段点。
+fn is_atom_node(node: &Node) -> bool {
+    matches!(node.block_type(), Some(t) if t != "link")
+}
+
 /// <mark> 内容 → 字面 ==…==：去掉编辑占位用的零宽空格，首个
 /// 文本节点加前缀 ==、末个加后缀 ==；无文本则整体消失。
+/// 选区含既有原子（I4）：原子分段原样保留、只对文
+/// 本段加 ==——旧口径 first_text 下钻原子 children
+/// 改其子文本，无文原子（divider/媒体）整枚被吞。
 fn mark_to_literal(kids: Vec<Node>) -> Vec<Node> {
+    if kids.iter().any(is_atom_node) {
+        let mut out: Vec<Node> = Vec::new();
+        let mut group: Vec<Node> = Vec::new();
+        for kid in kids {
+            if is_atom_node(&kid) {
+                out.extend(mark_to_literal(std::mem::take(&mut group)));
+                out.push(kid);
+            } else {
+                group.push(kid);
+            }
+        }
+        out.extend(mark_to_literal(group));
+        return out;
+    }
     fn strip_zwsp(nodes: &mut [Node]) {
         for n in nodes.iter_mut() {
             if let Some(t) = &mut n.text {
