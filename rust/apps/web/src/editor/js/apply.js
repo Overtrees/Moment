@@ -218,7 +218,8 @@
       r.selectNodeContents(node);
       mnNote('slash inline seed selected act=' + act + ' len=' + node.textContent.length);
     } else {
-      r.setStartAfter(node);
+      const [an, ao] = caretAnchorAfterEl(node);
+      r.setStart(an, ao);
       r.collapse(true);
     }
     sel2.removeAllRanges();

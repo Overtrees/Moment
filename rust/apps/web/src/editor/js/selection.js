@@ -30,37 +30,30 @@
   // 零宽空格不入源码真值：mdTextUpto 偏移剥除、Rust 侧
   // normalize_md_src_text 落模型剥除，打字落其前、落点
   // 全程连续。
-  function caretAnchorAfterSkel(span) {
-    let n = span.nextSibling;
-    while (n && n.nodeType !== 3 && n.tagName !== 'BR') n = n.nextSibling;
+  // 元素后光标锚（fix_web_caret_cover_text 扩围同机制）：
+  // 原子/标记面尾落点同骨架——停元素边界无几何锚，真机
+  // Safari 按含原子面的行盒绘光标（约两倍行高、压续打
+  // 首字，用户 2026-12-14 图）；锚恒落紧邻文本节点起点
+  // （涂装尾锚 ZWSP/续打正文在场即用），紧邻是元素或无
+  // 兄弟则建 ZWSP 锚——不越过相邻元素找文本（位置错位）。
+  function caretAnchorAfterEl(elm) {
+    let n = elm.nextSibling;
+    while (n && n.nodeType === 3 && n.textContent === '') n = n.nextSibling;
     if (n && n.nodeType === 3) return [n, 0];
     const t = document.createTextNode('\u200b');
-    span.parentNode.insertBefore(t, span.nextSibling);
+    elm.parentNode.insertBefore(t, elm.nextSibling);
     return [t, 0];
   }
-  // 原子/标记面后光标锚（线 T，2026-12-14 真机报插入
-  // 样式/原子块后光标跳上行行首）：落点停在 ce=false
-  // 原子 span 后的元素边界同样无几何锚（range rect
-  // 0,0、WebKit 绘到上行/上两行行首），逻辑偏移与续
-  // 打落点虽对、视觉光标错位。与骨架锚同机制：紧邻
-  // 文本节点起点即锚（涂装尾锚零宽空格在场时正是它）；
-  // 紧邻为元素/无兄弟则就地建零宽锚，绝不越过相邻面
-  // 找文本（会串到下一原子后）。零宽锚不入坐标真值
-  // （mdTextUpto/normalize 剥除口径同骨架锚）。
-  function caretAnchorAfterEl(el) {
-    const n = el.nextSibling;
-    if (n && n.nodeType === 3) return [n, 0];
-    const t = document.createTextNode('\u200b');
-    el.parentNode.insertBefore(t, el.nextSibling);
-    return [t, 0];
-  }
-  // 面前落点同理：紧邻文本尾即锚；无则面前建零宽锚、
-  // 落其后（视觉在面左缘，续打入锚后仍在面前）。
-  function caretAnchorBeforeEl(el) {
-    const n = el.previousSibling;
+  // 线 T 同根（插入后光标跳行首）与上同机制单源。
+  function caretAnchorAfterSkel(span) { return caretAnchorAfterEl(span); }
+  // 元素前光标锚：紧邻文本节点末尾；紧邻元素/无兄弟建
+  // ZWSP 锚落其末（打字落锚后、原子前，偏移剥锚同口径）。
+  function caretAnchorBeforeEl(elm) {
+    let n = elm.previousSibling;
+    while (n && n.nodeType === 3 && n.textContent === '') n = n.previousSibling;
     if (n && n.nodeType === 3) return [n, n.textContent.length];
     const t = document.createTextNode('\u200b');
-    el.parentNode.insertBefore(t, el);
+    elm.parentNode.insertBefore(t, elm);
     return [t, 1];
   }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
@@ -138,11 +131,13 @@
         }
         rem -= visLen;
       } else if (n.classList && n.classList.contains('mn-atom')
-          && n.textContent === '' && rem === 0 && n.parentNode) {
-        return caretAnchorAfterEl(n);
+          && n.textContent === '' && n.parentNode) {
+        // 空文原子占一格：偏移 0（规范落原子后）/1 均锚
+        // 原子后文本；更后偏移扣一格继续游走。
+        if (rem <= 1) return caretAnchorAfterEl(n);
+        rem -= 1;
       } else if (n.tagName === 'BR') {
-        // BR 两侧同为元素边界无几何锚（扩大审计同族）：
-        // 前落紧邻文本尾/零宽锚，后落紧邻文本首/零宽锚。
+        // BR 两侧同为元素边界无几何锚（扩大审计同族）。
         if (rem === 0) return caretAnchorBeforeEl(n);
         rem -= 1;
         if (rem === 0) return caretAnchorAfterEl(n);

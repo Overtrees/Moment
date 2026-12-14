@@ -390,6 +390,7 @@
 - `fix_web_boot_perf_sqlite_default_20261208.md` — Web 开屏慢根治 + 纯 SQLite 默认切换（2026-12-08）
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
 - `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
+- `fix_web_caret_cover_text_20261214.md` — fix_web_caret_cover_text（2026-12-14 线 V）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）
 - `fix_web_dualwatch_drift_20261212.md` — probe_dualwatch drift=1 定因修复（2026-12-12）

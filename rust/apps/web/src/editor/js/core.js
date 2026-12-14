@@ -318,6 +318,16 @@
       const [an, ao] = caretAnchorAfterSkel(skel);
       r.setStart(an, ao);
       r.collapse(true);
+    } else if (toEnd && el.lastChild && el.lastChild.nodeType === 1) {
+      // 段尾是原子/标记面：锚面后文本（元素边界无几何
+      // 锚、真机光标过高，fix_web_caret_cover_text）。
+      const [an, ao] = caretAnchorAfterEl(el.lastChild);
+      r.setStart(an, ao);
+      r.collapse(true);
+    } else if (!toEnd && el.firstChild && el.firstChild.nodeType === 1) {
+      const [an, ao] = caretAnchorBeforeEl(el.firstChild);
+      r.setStart(an, ao);
+      r.collapse(true);
     } else {
       // 段首/段尾落点走 rangePoint 文本锚单点（扩大审
       // 计同族）：selectNodeContents 折叠在段尾原子后/
