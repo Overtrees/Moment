@@ -8420,3 +8420,31 @@ if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
 else
   bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
 fi
+
+echo "[SLASHHEAD] iOS 空段斜杠首插同行混排锁（线G 2026-12-14，Web EMPTY_HEAD_ATOM_ACTS 同口径）：胶囊五型+标题/列表/待办空段产原子+开面板+提交落原子后，表格/分隔线/媒体负对照不入集，待办/列表回车续项，模拟器 slash-head 真序列景登记"
+SLASHHEADOUT=$(python3 - <<'PYEOF'
+import glob, re
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+atom = src.get("MomentAtomKind.swift","")
+detect = src.get("MomentEditorModelSlashDetect.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+m = re.search(r"emptyHeadAtomActs: Set<String> \{\s*\[(.*?)\]\s*\}", atom, re.S)
+acts = set(re.findall(r'"(\w+)"', m.group(1))) if m else set()
+need("SLASHHEAD-1 acts-exact", acts == {"quote","callout","codeBlock","formula","mathBlock","heading1","heading2","heading3","todo","bulletList","numberList"})
+need("SLASHHEAD-2 negative-acts", not acts & {"table","divider","image","gallery","imageTextRow","paragraph","imgTextCard","musicCard"})
+need("SLASHHEAD-3 empty-gate", "return !restTrimmed.isEmpty" in detect and "|| Self.emptyHeadAtomActs.contains(act)" in detect)
+need("SLASHHEAD-4 panel-open-diag", "let emptyHead = l == 0" in detect and "EDIT slash head atom insert" in detect and "form=atom panel=open" in detect and "openAtomEdit(block: b, atom: node)" in detect)
+blocks = src.get("MomentEditorModelBlocks.swift","")
+need("SLASHHEAD-5 continue-item", "EDIT atom continue" in blocks and "contAct" in blocks and "openAtomEdit(block: nb, atom: node)" in blocks)
+need("SLASHHEAD-6 sim-scene", '"slash-head"' in scenes and "func planSlashHead()" in scenes and "slash-head \\(act)" in scenes)
+print("SLASHHEAD FAIL: " + "; ".join(problems) if problems else "SLASHHEAD OK")
+PYEOF
+)
+if [ "$SLASHHEADOUT" = "SLASHHEAD OK" ]; then
+  ok "SLASHHEAD-1..6 空段产原子开面板/负对照不入集/续项/真序列景登记"
+else
+  bad "SLASHHEAD 空段首插机制漂移：$SLASHHEADOUT"
+fi

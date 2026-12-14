@@ -234,6 +234,24 @@ extension EditorModel {
     func splitBlock(_ b: BlockState,
                     before: NSAttributedString,
                     after: NSAttributedString) {
+        // 待办/列表原子续项（线G）：段内仅一枚
+        // 待办/列表原子且回车在段末（after 空）
+        // 时，新段产下一同型原子并开面板续编，
+        // 续行语义不因原子化丢失；标题原子回车
+        // 落普通段（headingEnter 同口径）。
+        let contAct: String? = {
+            guard after.string.isEmpty,
+                  b.runs.count == 1,
+                  let a = b.runs[0]["_atom"]
+                      as? [String: Any]
+            else { return nil }
+            switch BlockKind.canonicalAtomType(a) {
+            case "todo": return "todo"
+            case "bulleted-list": return "bulletList"
+            case "numbered-list": return "numberList"
+            default: return nil
+            }
+        }()
         pushHistory()
         let base = Marks.baseFont(for: b)
         b.runs = Marks.runs(from: before, base: base)
@@ -276,6 +294,28 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT split \(b.type) \(b.id) -> \(nb.id)")
         presentRun(anchorId: b.id, reason: "split")
+        if let contAct {
+            let seed = contAct == "todo"
+                ? Lang.t("slash.todo")
+                : Lang.t(SlashCmds.spec(contAct)?
+                    .seedKey ?? "editor.inline_seed")
+            let node = BlockState.makeInlineAtom(
+                type: contAct, text: seed)
+            nb.runs = [BlockState.inlineAtomRun(node)]
+            nb.text = nb.runs.compactMap {
+                $0["text"] as? String }.joined()
+            nb.node = ["id": nb.id,
+                       "type": "paragraph",
+                       "children": BlockState
+                           .childrenFrom(runs: nb.runs)]
+            nb.nodeVersion += 1
+            pendingCaretOffset = 1
+            DiagLog.shared.log(.info,
+                "EDIT atom continue \(contAct) "
+                + "\(nb.id) form=atom panel=open")
+            openAtomEdit(block: nb, atom: node)
+            scheduleSave()
+        }
     }
 
     /// T-4：空待办/空引用回车——自身转段落退出该类

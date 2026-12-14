@@ -301,5 +301,88 @@ extension AuditMdRunner {
             + " new=\(newIds.joined(separator: ","))")
         snap("ce", tag); ceDump()
     }
+
+    // ── slash-head：空段斜杠首插产原子+面板+
+    // 同行追加（2026-12-14 线 G，Web 同口径，
+    // 含标题/待办/列表）；表格负对照恒块级。真序
+    // 列：空段真键入 / → applySlash 选单 →
+    // 面板改种子提交 → 同行续打 → 再斜杠。
+    func planSlashHead() {
+        for act in ["quote", "callout",
+                    "codeBlock", "formula",
+                    "mathBlock", "heading1",
+                    "todo", "bulletList",
+                    "table"] {
+            slashHeadCase(act)
+        }
+    }
+
+    func slashHeadCase(_ act: String) {
+        let want = act == "heading1" ? "heading"
+            : act == "bulletList"
+                ? "bulleted-list" : act
+        step(0.8) { self.reset() }
+        step(0.8) {
+            self.type("/", into: self.target())
+        }
+        step(0.6) { self.ed.applySlash(act) }
+        step(0.8) {
+            let b = self.target()
+            let atoms = b.runs.compactMap {
+                ($0["_atom"] as? [String: Any])
+                    .flatMap { BlockKind
+                        .canonicalAtomType($0) }
+            }
+            let panel = self.ed.atomEdit != nil
+            let headPass = act == "table"
+                ? atoms.isEmpty && !panel
+                : atoms == [want] && panel
+            self.log("slash-head \(act) head"
+                + " \(headPass ? "PASS" : "FAIL")"
+                + " atoms=\(atoms.joined(separator: ","))"
+                + " panel=\(panel ? 1 : 0)"
+                + " kind=\(self.ed.mdKind(for: b))"
+                + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+            if panel {
+                self.ed.atomEdit?.draft = "甲"
+                self.ed.commitAtomEdit()
+            }
+            self.ceDump()
+        }
+        step(0.8) {
+            if act != "table" {
+                self.type("乙", into: self.target())
+            }
+        }
+        step(0.6) {
+            if act != "table" {
+                self.type("/", into: self.target())
+                self.ed.applySlash("quote")
+                if self.ed.atomEdit != nil {
+                    self.ed.atomEdit?.draft = "丙"
+                    self.ed.commitAtomEdit()
+                }
+            }
+        }
+        step(0.8) {
+            let b = self.target()
+            let atoms = b.runs.compactMap {
+                ($0["_atom"] as? [String: Any])
+                    .flatMap { BlockKind
+                        .canonicalAtomType($0) }
+            }
+            let pass = act == "table"
+                ? atoms.isEmpty
+                : atoms == [want, "quote"]
+                    && b.text.contains("乙")
+                    && self.ed.atomEdit == nil
+            self.log("slash-head \(act)"
+                + " \(pass ? "PASS" : "FAIL")"
+                + " atoms=\(atoms.joined(separator: ","))"
+                + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+            self.snap("slash-head", act)
+            self.ceDump()
+        }
+    }
 }
 #endif

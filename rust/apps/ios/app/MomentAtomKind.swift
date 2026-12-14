@@ -285,13 +285,33 @@ extension EditorModel {
     /// 定）：段内有他文走行内原子、空段/整段选区回
     /// 块级本体（forge/媒体块/公式字面包裹），分流
     /// 判据 shouldInsertInlineAtom 单点。table 不入
-    /// 集（段中拆段保文本）；卡块冻结不入。
+    /// 集（段中拆段保文本）；卡块冻结不入。空段首
+    /// 插例外见 emptyHeadAtomActs。
     static var atomSlashActs: Set<String> {
         ["quote", "callout", "codeBlock",
          "heading1", "heading2", "heading3",
          "todo", "bulletList", "numberList",
          "mathBlock", "formula", "divider",
          "image", "gallery", "imageTextRow"]
+    }
+
+    /// 空段行首首插直接产原子的 act 集（Web
+    /// EMPTY_HEAD_ATOM_ACTS 同口径，2026-12-14）：
+    /// 空段斜杠此前落 forge 骨架占整行（日志
+    /// 14:28:30 空段 /callout md forge），后续
+    /// 打字恒进骨架内无同行槽。判据：形态不按
+    /// 插入位置分叉（段内有文已产原子面，空段
+    /// 同形）、面板单源承接编辑、续行语义由
+    /// splitBlock 续项承接（待办/列表回车产下
+    /// 一同型原子开面板，标题回车落普通段同
+    /// headingEnter）——标题/列表/待办同入集
+    /// （用户 15:59 裁定最优+UIUX 调性）。表格
+    /// 恒块级、分隔线即渲染、媒体占位不入。
+    static var emptyHeadAtomActs: Set<String> {
+        ["quote", "callout", "codeBlock",
+         "formula", "mathBlock",
+         "heading1", "heading2", "heading3",
+         "todo", "bulletList", "numberList"]
     }
 
     /// runs 字符区间切片（拆段保文本：标记/_atom
