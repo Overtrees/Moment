@@ -89,12 +89,13 @@
    同源同值、深浅两态同跟随）。 */
 .editor-body .img-text-card .itc-placeholder { height: 160px; background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; color: var(--color-placeholder); font-size: var(--font-13); line-height: 1.4; }
 .itc-placeholder-icon { display: inline-flex; margin-right: 6px; }
-.editor-body .img-text-card .itc-img-wrap img { width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover; }
+/* 拼接边直角+铺满（fix_web_imgtext_corner）：通用 .editor-body img 的 radius-10 与 margin .4em 曾漏入图区——上下卡图顶露白边、左右行图右缘圆角露底。图区 img 恒 margin:0/border-radius:0 贴齐四边，外角由卡 radius-22+overflow:hidden 裁切（与 iOS CornerRect 只裁外角同口径）。 */
+.editor-body .img-text-card .itc-img-wrap img { width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover; margin: 0; border-radius: 0; }
 .editor-body .img-text-card .itc-text { box-sizing: border-box; width: 100%; min-width: 0; padding: 12px 14px; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; max-width: 100%; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
 .editor-body .img-text-card .itc-text:empty::before { content: '点击查看完整文本'; color: var(--color-placeholder); }
 .editor-body .img-text-row { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; display: flex; gap: 10px; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); min-height: 181px; max-height: 196px; backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-row .itr-img { flex: 0 0 50%; min-width: 0; background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; }
-.editor-body .img-text-row .itr-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.editor-body .img-text-row .itr-img img { width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0; }
 /* 接缝分割线（fix_card_zone_divider）：无图态图半右缘（既
    有接缝裁切点）恒绘发丝竖线、--border-color 单点、inset
    阴影不入布局；成图态无线（与图文卡横线同式）。 */
