@@ -1501,10 +1501,13 @@ else
   bad "T24-6 胶囊构造点分裂（分支内另起构造）"
 fi
 # T24-7 口径对齐锁（AUD-B-02，用户 2026-11-28裁定）：标题胶囊以 Web title.rs / title_controller.rs
-# 现行码为准绳——非编辑态超 10标量截断（前 10 +「…」）为正口径，旧 MEMORY
-if census @e HDR "$HDR" 'unicodeScalars.count > 10 && !titleFocused' P 'scalarPrefix(' '>=3' \
+# 现行码为准绳——非编辑态超限截断（前 N +「…」）为正口径，旧 MEMORY
+# W5 改判：限额随大屏档 duo.titleLimit（10/14/18，MomentDuoRail 单源）放大，
+# 截断分流（非编辑态才截、量测与呈现同限额）语义不变，锚改认单源令牌。
+if census @e HDR "$HDR" 'unicodeScalars.count > duo.titleLimit && !titleFocused' P \
+   'scalarPrefix(ui.titleDraft, duo.titleLimit)' P 'scalarPrefix(' '>=3' \
    'TitleCapsuleLayout.capsuleWidth(' P 'max(titleW, metaW) + 4' A @f "$TCARET" 'max(titleW, metaW) + 41' P; then
-  ok "T24-7 标题口径对齐 Web（非编辑态 10 标量截断 + 定宽 +41 含边框）"
+  ok "T24-7 标题口径对齐 Web（非编辑态 duo.titleLimit 截断 + 定宽 +41 含边框）"
 else
   bad "T24-7 标题口径漂移（截断分流/呈现构造/定宽边框项任一缺失）"
 fi

@@ -442,10 +442,12 @@ else
   bad "DM45-5 令牌值或归令消费计数漂移"
 fi
 # DM45-6 斜杠菜单逐项同面：24 命令恒经 slashRow单点渲染（SlashCmds.all 定义在位、rows 引用在位）；
-# slashRow 段内前景/底恒令牌（accent/textMain/textSecondary/fillHover 四锚齐）且无
+# slashRow 段内前景/底恒令牌（accent/textMain/glassSubtitle/fillHover 四锚齐）且无
+# W5 改判：斜杠面板为浮动玻璃面，副标题随线 K 切 glassSubtitle 单源（浅同
+# textSecondary/深提亮），锚改认新令牌、旧令牌回潮即红（GLASSSUB 同账）。
 SLASHROW=$(awk '/private func slashRow/,/private func linkFormPanel/' "$EVIEWALL")
 if census @f "$EMODELALL" 'static let all' P @e SLASHROW "$SLASHROW" 'T\.accent' P 'T\.textMain' P \
-   'T\.textSecondary' P 'T\.fillHover' P 'Color(red:' A @f "$EVIEWALL" '.overlayCard()' P; then
+   'T\.glassSubtitle' P 'T\.textSecondary' A 'T\.fillHover' P 'Color(red:' A @f "$EVIEWALL" '.overlayCard()' P; then
   ok "DM45-6 斜杠 24 项单点 slashRow 全令牌 + 面板 overlayCard"
 else
   bad "DM45-6 斜杠行令牌锚缺失或裸字面回潮"
@@ -813,8 +815,13 @@ want = Counter({"gesture.undo": 1, "gesture.redo": 1,
                 "menu.undo": 1, "menu.redo": 1})
 if members != want:
     fails.append(f"members {dict(members)}")
-if [k for k, _ in bare] != ["redo", "undo", "redo"] \
-        or not all(s for _, s in bare):
+# W5 改判：handleKey 内 Cmd+Y 与 Cmd+Shift+Z 已合并单 redo 支（条件
+# keyboardY || shift），裸序列 redo/undo 两点即全集；条件两锚同锁防合并支退化。
+hk_seg = "\n".join(SRC[hk_a:hk_b])
+if [k for k, _ in bare] != ["redo", "undo"] \
+        or not all(s for _, s in bare) \
+        or ".keyboardY" not in hk_seg \
+        or ".contains(.shift)" not in hk_seg:
     fails.append(f"bare {bare}")
 for f in fails:
     print("E47-1:", f)
@@ -1184,8 +1191,22 @@ ENTOOL="$HOME/workspace/ios-tools/macho_entitle.py"
 # SG49-1 工具面：validate 全量校验存在、embed 收尾自调 validate、__LINKEDIT 同步逻辑在位。
 # 沿革（2026-12-06，R52）：工具实现重构后函数名与签名已变——旧断言 find_linkedit / validate(path,
 # info_path)
-if census @f "$ENTOOL" 'def validate(path' P 'validate(bin_path, info_path)' P '_linkedit_fields' P \
-   'not inside __LINKEDIT' P && [ -f "$ENTOOL" ]; then
+# W5 改判：工具双版并存（本机 workspace 版 embed 自调 validate(path, info_path)
+# + find_linkedit；tree 部署版 validate(bin_path, info_path) + _linkedit_fields），
+# 锚改认语义三件：validate 定义、embed 段内自调 validate(*, info_path)、
+# __LINKEDIT 定位 helper 定义 + 签名区内含判据，任一版缺件即红。
+if [ -f "$ENTOOL" ] && python3 - "$ENTOOL" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+emb = src[src.find("def embed("):]
+emb = emb[:emb.find("\ndef ", 1)] if "\ndef " in emb[1:] else emb
+ok = ("def validate(path" in src
+      and re.search(r"validate\(\w+, info_path\)", emb)
+      and re.search(r"def (find_linkedit|_linkedit_fields)\(", src)
+      and "not inside __LINKEDIT" in src)
+sys.exit(0 if ok else 1)
+PYEOF
+then
   ok "SG49-1 macho-entitle validate 在位且 embed 自调（AMFI 口径非自读）"
 else
   bad "SG49-1 macho-entitle validate/embed 自调缺失"

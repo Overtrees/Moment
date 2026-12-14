@@ -1558,16 +1558,26 @@ check(guideRefreshVerdict(present: true, doc: prevEdited,
       legacyDocs: [legacyDoc, prevDoc],
       currentDoc: currentDoc)
       == "skipped-edited", "prev-edited->skipped")
-// 现行指南形态锁：零标题块、正文/待办全粗体段落
-// （2026-12-09 常规粗体裁定）。
+// 现行指南形态锁：零标题块、正文全粗体段落
+// （2026-12-09 常规粗体裁定）；W5 改判：四条
+// 试行项随种子待办 MD 化（2026-12-10）为
+// 「- [ ] 」MD 段、无 bold 字段，豁免且计数恰 4，
+// 其余 children 恒 bold，防粗体口径整体退化。
+var mdTodoCount = 0
 for n in (currentDoc as? [[String: Any]]) ?? [] {
     check((n["type"] as? String) != "heading",
           "current guide no heading")
     for c in (n["children"] as? [[String: Any]]) ?? [] {
-        check((c["bold"] as? Bool) == true,
-              "current guide body bold")
+        let t = (c["text"] as? String) ?? ""
+        if t.hasPrefix("- [ ] ") || t.hasPrefix("- [x] ") {
+            mdTodoCount += 1
+        } else {
+            check((c["bold"] as? Bool) == true,
+                  "current guide body bold")
+        }
     }
 }
+check(mdTodoCount == 4, "current guide md todo 4")
 check(guideRefreshVerdict(present: true, doc: legacyDoc,
       legacyDocs: [legacyDoc, prevDoc],
       currentDoc: currentDoc)
@@ -1657,8 +1667,9 @@ def arr_seg(text, name):
         return ""
     return seg(text[eq:], "[", "[", "]")
 
+# W5 改判：键定义行无尾注（v3 沿革在定义上方 doc 注），锚认定义本体恰一。
 if src.count('static let guideRefreshKey = '
-             '"moment_guide_refresh_v3" # v3: 种子待办 MD 化刷新（2026-12-10 改判）') != 1:
+             '"moment_guide_refresh_v3"') != 1:
     problems.append("refresh key def != 1")
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，

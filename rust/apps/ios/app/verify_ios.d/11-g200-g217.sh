@@ -2921,7 +2921,7 @@ fi
 # searchIdsJson、结果按 memos 序。
 SEG218C2=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
 if census @e SEG218C2 "$SEG218C2" 'lib.searchIdsJson(query: query)' PF \
-   'memos.map(\\.id).filter' PF 'contains(needle)' =0F; then
+   'memos.map(\.id).filter' PF 'contains(needle)' =0F; then
   ok "SI218-2 计算单点只走 FFI core 单源（memos 序）"
 else
   bad "SI218-2 计算单点接线漂移"
@@ -3074,9 +3074,13 @@ else
   bad "XC218-5 模型跨栏面缺件"
 fi
 # XC218-6 commitDrag 两路分流：主路指针规则在位 + 回退路钳制保留（负对照同锁）。
+# W5 改判：回退账收口 dragFallbackTarget 单点（任务34，与跟手刻度同源），
+# commitDrag 段认单点调用、钳制双锚改在单点段内锁，判据强度不变。
 XC218SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if census @e XC218SEG_CD "$XC218SEG_CD" 'let target = dragTargetIndex()' P 'to = min(to, b - 1)' P \
-   'crossFlag' P; then
+XC218SEG_FB=$(awk '/func dragFallbackTarget/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if census @e XC218SEG_CD "$XC218SEG_CD" 'let target = dragTargetIndex()' P \
+   'to = dragFallbackTarget(from: from)' P 'crossFlag' P \
+   @e XC218SEG_FB "$XC218SEG_FB" 'to = min(to, b - 1)' P 'to = max(to, b)' P; then
   ok "XC218-6 落位主路（指针规则）+ 回退钳制并存"
 else
   bad "XC218-6 落位两路分流漂移"
@@ -3910,11 +3914,12 @@ key_hits = [p for p in glob.glob("*.swift")
 if key_hits != ["MomentHomeAvatar.swift"] \
         or home.count("moment_profile_avatar_v1") != 1:
     bad.append("key-not-single:%s" % ",".join(key_hits))
-if "HomeAvatarButton(size: 72)" not in hdr:
+# W5 改判：头像径随大屏档 72 * duo.chromeScale（TOPBAR 同账），锚认缩放形。
+if "HomeAvatarButton(size: 72 * duo.chromeScale)" not in hdr:
     bad.append("header-not-wired")
 if "AvatarView(size: 72)" in hdr:
     bad.append("header-old-avatar-remains")
-if "AvatarView(size: 72," not in ehdr:
+if "AvatarView(size: 72 * duo.chromeScale," not in ehdr:
     bad.append("editor-avatar-moved")
 if press.count('var tag: String = "EDIT"') != 2:
     bad.append("press-tag-default")

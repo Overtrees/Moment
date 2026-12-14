@@ -373,9 +373,12 @@ if "UndoSwipeEngine.engine(for: sv)" not in drag \
     problems.append("UR125-4 swipe bind not wired in anchor")
 if "var editor: EditorModel?" not in drag:
     problems.append("UR125-4 anchor editor field missing")
-if "editor: editor" not in eview[eview.find(
-        "DragPressAnchor("):eview.find(
-        "DragPressAnchor(") + 400]:
+# W5 改判：调用点增 onPressArm/onPressEnd 两回调后 editor: editor 超出旧
+# 400 字窗口，改认整调用段（DragPressAnchor( 至首个 ))）且调用点恰一。
+_cs = eview.find("DragPressAnchor(")
+_ce = eview.find("))", _cs)
+if eview.count("DragPressAnchor(") != 1 \
+        or "editor: editor" not in eview[_cs:_ce]:
     problems.append("UR125-4 call site does not pass editor")
 # UR125-5 系统编辑手势面退场（文本视图 .none
 # 单处 + 转发面保留：摇一摇/菜单面不误伤）。
