@@ -308,6 +308,8 @@ jobs:
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
+                cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 PING=$(python3 -c "
                 import re
                 t=open('sim-diag.json',errors='ignore').read() if __import__('os').path.exists('sim-diag.json') else ''

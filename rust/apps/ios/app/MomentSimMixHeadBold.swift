@@ -137,15 +137,15 @@ extension AuditMdRunner {
         return acc
     }
 
-    func mhbReset() {
+    func mhbReset(_ text: String? = nil) {
         ed.wantsInitialFocus = false
         if let e = ed.editingBlockId {
             ed.endEditingToPreview(e)
         }
         ed.blocks = [
             para("mhb-anchor", "上行对照甲"),
-            para("mhb-target",
-                 "已有长段正文甲乙丙丁戊己庚辛壬癸"
+            para("mhb-target", text
+                 ?? "已有长段正文甲乙丙丁戊己庚辛壬癸"
                  + "子丑寅卯辰巳午未申酉戌亥天地玄黄"
                  + "宇宙洪荒日月盈昃辰宿列张"),
             para("mhb-below", "下行对照乙"),
@@ -164,8 +164,9 @@ extension AuditMdRunner {
     /// 入口）并落 caret 至段内 offset，条件
     /// 等待编辑落定后执行 body(ok)。
     func mhbEnter(_ offset: Int,
+                  text: String? = nil,
                   _ body: @escaping (Bool) -> Void) {
-        step(0.9) { self.mhbReset() }
+        step(0.9) { self.mhbReset(text) }
         stepWait(5, { self.ed.editingBlockId == nil }) { _ in
             guard let b = self.mhbTarget() else {
                 body(false); return
@@ -426,6 +427,106 @@ extension AuditMdRunner {
         }
     }
 
+
+    // ── 对照：纯加粗无原子 ──
+    func mhbControlBold() {
+        let tag = "control-bold-only"
+        var menuOk = true
+        mhbEnter(10) { ok in
+            if !ok { menuOk = false }
+            self.mhbState("\(tag) entered")
+        }
+        mhbSlash("bold", tag) { ok in
+            if !ok { menuOk = false }
+        }
+        step(0.7) {
+            if let b = self.mhbTarget() {
+                self.type("粗体甲", into: b)
+            }
+            self.mhbState("\(tag) typed")
+        }
+        mhbCommit(tag)
+        step(0.6) {
+            let acc = self.mhbMarks(tag)
+            let lit = acc["lit2star"] ?? 0
+            let painted = (acc["markBold"] ?? 0) > 0
+                || (acc["traitBold"] ?? 0) > 0
+            let verdict = !menuOk
+                ? "INCONCLUSIVE"
+                : (lit == 0 && painted
+                    ? "PASS" : "REPRODUCED")
+            self.log("mhb \(tag) \(verdict)"
+                + " lit=\(lit) painted=\(painted)")
+            self.snap("mhb-\(tag)", "final")
+            self.mhbDump()
+        }
+    }
+
+    // ── 行首变体：原子后紧跟续打+异型 ──
+    func mhbHeadAfterCase(_ act: String,
+                          _ want: String,
+                          skeleton: Bool) {
+        let second = act == "quote"
+            ? "heading1" : "quote"
+        let secondWant = act == "quote"
+            ? "heading" : "quote"
+        let tag = "head"
+            + (skeleton ? "skel" : "after")
+            + "-\(act)"
+        var menuOk = true
+        let text = skeleton
+            ? "# 标题甲\n正文乙丙丁戊己庚辛壬癸"
+                + "\n- 列表甲\n> 引用乙"
+                + "\n正文丙丁戊己庚辛"
+            : nil
+        mhbEnter(0, text: text) { ok in
+            if !ok { menuOk = false }
+            self.mhbState("\(tag) entered")
+        }
+        mhbSlash(act, tag) { ok in
+            if !ok { menuOk = false }
+        }
+        step(0.7) {
+            self.mhbCaret(1)
+            if let b = self.mhbTarget() {
+                self.type("续文", into: b)
+            }
+            self.mhbState("\(tag) after-typed")
+        }
+        mhbSlash(second, tag) { ok in
+            if !ok { menuOk = false }
+        }
+        step(0.7) {
+            if let b = self.mhbTarget() {
+                self.type("尾", into: b)
+            }
+            self.mhbState("\(tag) second-typed")
+        }
+        mhbCommit(tag)
+        step(0.6) {
+            guard let b = self.mhbTarget() else {
+                self.log("mhb \(tag) INCONCLUSIVE"
+                    + " target-missing")
+                return
+            }
+            let atoms = self.mhbAtoms(b)
+            _ = self.mhbMarks(tag)
+            let pass = atoms == [want, secondWant]
+                && b.text.contains("续文")
+                && self.ed.blocks.count == 3
+            let verdict = !menuOk
+                ? "INCONCLUSIVE"
+                : (pass ? "PASS" : "REPRODUCED")
+            self.log("mhb \(tag) \(verdict)"
+                + " atoms=\(atoms.joined(separator: ","))"
+                + " want=\(want),\(secondWant)"
+                + " blocks=\(self.ed.blocks.count)"
+                + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+            self.snap("mhb-\(tag)", "final")
+            self.mhbDump()
+        }
+    }
+
     func planMixHeadBold() {
         // ①行首逐型（除表格全型代表：代码/提示/
         // 引用/标题/待办/列表/公式块/分隔线）。
@@ -457,6 +558,23 @@ extension AuditMdRunner {
         for mark in ["italic", "code", "highlight"] {
             mhbMarkCase(mark, "quote", "quote",
                         markFirst: true)
+        }
+        mhbControlBold()
+        for (act, want) in [
+            ("codeBlock", "codeBlock"),
+            ("callout", "callout"),
+            ("quote", "quote"),
+            ("heading1", "heading"),
+        ] {
+            mhbHeadAfterCase(act, want,
+                             skeleton: false)
+        }
+        for (act, want) in [
+            ("codeBlock", "codeBlock"),
+            ("callout", "callout"),
+        ] {
+            mhbHeadAfterCase(act, want,
+                             skeleton: true)
         }
         step(0.5) {
             self.log("mhb MATRIX-DONE")
