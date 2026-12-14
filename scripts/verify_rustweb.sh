@@ -6408,8 +6408,8 @@ gate python3 - "$WEB" <<'PYEOF111'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 sel = (web / "src/editor/js/selection.js").read_text(encoding="utf-8")
-for needle in ("function caretAnchorAfterEl(el)",
-               "function caretAnchorBeforeEl(el)",
+for needle in ("function caretAnchorAfterEl(elm)",
+               "function caretAnchorBeforeEl(elm)",
                "? caretAnchorBeforeEl(atom) : caretAnchorAfterEl(atom)",
                "if (outer.parentNode) return caretAnchorAfterEl(outer);",
                "return caretAnchorAfterEl(n);",
@@ -6459,7 +6459,7 @@ for bad in ("[atom.parentNode, idx", "[outer.parentNode, idx",
             "return [parent, idx"):
     if bad in js["selection.js"]:
         fail.append("selection 元素边界落点残留 " + bad)
-for name, needle in (("apply.js", "caretAnchorBeforeEl(at)"),
+for name, needle in (("apply.js", "caretAnchorBeforeEl(next)"),
                      ("apply.js", "caretAnchorAfterEl(node)"),
                      ("core.js", "caretAnchorAfterEl(el.lastChild)"),
                      ("core.js", "caretAnchorBeforeEl(el.firstChild)")):
