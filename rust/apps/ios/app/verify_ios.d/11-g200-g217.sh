@@ -8102,3 +8102,27 @@ if [ "$TOPBAROUT" = "TOPBAR OK" ]; then
 else
   bad "TOPBAR 全页顶栏令牌漂移：$TOPBAROUT"
 fi
+
+echo "[SELPP] 选区乒乓环机制锁（fix_ios_sel_pingpong 2026-12-14 真机：md below 新空行后点普通文本 sel 13/14 两块交替刷屏卡死）：呈现期选区回调不派生会话、sel-step 去重记行不刷盘刷屏"
+SELPPOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+coord = src.get("MomentEditorRunCoordinator.swift","")
+layout = src.get("MomentEditorRunLayout.swift","")
+view = src.get("MomentEditorRunView.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("SELPP-1 presenting-flag", "var presentingFromModel = false" in coord)
+need("SELPP-2 present-sets-flag", "presentingFromModel = true" in layout and "defer { presentingFromModel = false }" in layout and "coord.presentingFromModel = true" in view)
+# 守卫须在 editing 派生之前（机制序）：presenting hold 早退在 editingBlockId 写点之前
+need("SELPP-3 guard-before-derive", 0 < coord.find("EDIT sel presenting hold") < coord.find("ed.editingBlockId = caret.block.id"))
+need("SELPP-4 selstep-dedup", 'logOnce("sel-step-' in coord and 'crumb("EDIT sel-step' not in coord)
+print("SELPP FAIL: " + "; ".join(problems) if problems else "SELPP OK")
+PYEOF
+)
+if [ "$SELPPOUT" = "SELPP OK" ]; then
+  ok "SELPP-1..4 呈现期选区守卫/sel-step 去重"
+else
+  bad "SELPP 选区乒乓机制漂移：$SELPPOUT"
+fi

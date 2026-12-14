@@ -116,6 +116,7 @@ final class RunCoordinator: NSObject,
     /// todo_hashtag：同因 skip 只记一行、新签名
     /// 再记）。
     var reloadSkipSig = ""
+    var presentingFromModel = false // 呈现期选区扰动不派生会话（fix_ios_sel_pingpong，断乒乓环）
     /// 布局面 Diag 闩（首帧记行 / 空帧记行，
     /// fix_run_decor_todo_hashtag）。
     var layoutFirstLogged = false
@@ -679,8 +680,9 @@ final class RunCoordinator: NSObject,
     // ── 选区面 ─────────────────────────────────
 
     func textViewDidChangeSelection(_ tv: UITextView) {
-        DiagLog.shared.crumb("EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
+        DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }
+        if presentingFromModel { DiagLog.shared.logOnce("sel-presenting-hold", .info, "EDIT sel presenting hold sel=\(tv.selectedRange.location)"); return }
         // 组字期选区不迁移会话（任务28）：marked
         // 中间态非焦点转移事实（与下方 commit-
         // other-block 的组字守卫同口径）——旧形
