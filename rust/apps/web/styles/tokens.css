@@ -201,9 +201,11 @@
   --color-icon-muted: #8A9BB0;
   /* 恐龙头像双档（线 N 同步 iOS 定版 2026-12-14）：
      浅灰蓝/22+白边4（白线 30 先画原色覆上），深近白/12
-     无白边；线宽为 512 viewBox 单位，icons 单点消费。 */
-  --dino-stroke-width: 22;
-  --dino-outline-width: 30;
+     无白边；线宽为 512 viewBox 单位且带 px（线 U：
+     无单位数经 var 替代在真机 Safari 解析与桌面 WebKit
+     分叉、深档 12 未生效糊团，px=用户单位恒等）。 */
+  --dino-stroke-width: 22px;
+  --dino-outline-width: 30px;
   --dino-outline-color: #fff;
   --color-white: #fff;
   --color-black: #000;
@@ -411,8 +413,8 @@
     --text-main: #ffffff;
     --text-secondary: #98989d;
     --color-icon-muted: #E5E7EB;
-    --dino-stroke-width: 12;
-    --dino-outline-width: 12;
+    --dino-stroke-width: 12px;
+    --dino-outline-width: 12px;
     --dino-outline-color: transparent;
     --card-bg: #1c1c1e;
     --btn-bg: rgba(44, 44, 46, 0.7);
