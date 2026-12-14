@@ -2239,6 +2239,18 @@ pub(super) fn op_md_apply(
     tok_pos: usize,
     md_edit: &mut Signal<Option<String>>,
 ) -> Option<(String, usize)> {
+    // forge 守卫（F3）：含原子段禁压平——plain_text 拼
+    // 接 + 单文本节点回写会销毁原子节点（codeBlock 插
+    // 多行原子段曾由此路丢原子）。原子段斜杠应由
+    // insert_inline_atom 物化后原子化承接；漏网到此恒
+    // 否决记 Diag、零改动，不静默压平（iOS 同口径）。
+    if inlines_have_atom(inlines) {
+        diag::log(
+            "EDIT",
+            &format!("md forge veto atom segment {bid} -> {act}"),
+        );
+        return None;
+    }
     let mut d = doc.read().clone();
     let raw_text: String = inlines.iter().map(|n| n.plain_text()).collect();
     let (src, off) = md_source_for(act, &raw_text, tok_pos);
@@ -2421,51 +2433,144 @@ fn strip_literal_delims(s: &str) -> String {
     out
 }
 
+/// 段内是否含真原子（link 不算：链接是行内标记形，
+/// 物化/forge 口径均按文本面处理）。
+fn inlines_have_atom(inlines: &[Node]) -> bool {
+    inlines
+        .iter()
+        .any(|n| matches!(n.node_type.as_deref(), Some(t) if t != "link"))
+}
+
 /// 混排物化（Web 同病双修，iOS materializeMixSegment
-/// 同口径）：原子入段后段永不进 MD 预览，段内字面
-/// MD（块骨架行/行内标记定界符）恒源码面——落原子
-/// 前转真混排：骨架行逐行升格原子、标记定界符剥除
-/// 落 Node 标记、formula 升公式原子。仅全纯文本段
-/// 做行升格；含既有原子/标记节点只物化文本节点内
-/// 字面标记。表格行/多行代码围栏整段回 None。
-/// 返回 (新 inlines, 换算后 tok_pos UTF-16)。
+/// 同口径；F3 扩大根治 2026-12-14 去 plain_all 升格
+/// 门改逐行判）：原子入段后段永不进 MD 预览，段内
+/// 字面 MD（块骨架行/行内标记定界符）恒源码面——落
+/// 原子前/失焦提交时转真混排。逐行口径：
+/// - 纯无标记文本行：骨架行升格原子（heading/quote/
+///   callout 组/单行代码围栏/todo/bullet/number/
+///   divider/单行 $$），普通行标记定界符剥除落 Node
+///   标记、formula 升公式原子；
+/// - 含既有原子/标记/link 的行：豁免骨架升格（原子
+///   面不拆），文本片段内字面标记仍物化且继承原节点
+///   标记全集（bold/italic/code/strike/underline 叠
+///   加不丢），link 内字面同物化、链接壳保留；
+/// - 否决逐行（与 iOS F2 同口径）：表格行、多行/未
+///   闭合代码围栏组逐字保留，余行照常物化，不再整
+///   段回 None 拖死全段；
+/// - highlight 无 Node 字段维持字面 == 存储口径（双
+///   读：涂装/只读/导出 split_highlight 同源），物
+///   化恒不剥 ==、不丢字（完整字段落地清单见报告）。
+/// tok_pos 按全程偏移映射换算（逐单位累计旧→新，
+/// 此前行物化位移全计）：组首落原子前、组内余位落
+/// 原子后，普通片段按标记断点平移。无可物化回 None
+/// 零改动。返回 (新 inlines, 换算后 tok_pos UTF-16)。
 fn materialize_mix_inlines(
     inlines: &[Node],
     tok_pos: usize,
     id: &str,
 ) -> Option<(Vec<Node>, usize)> {
-    let plain_all = inlines.iter().all(|n| {
-        n.node_type.is_none()
-            && n.bold.is_none()
-            && n.italic.is_none()
-            && n.code.is_none()
-            && n.strikethrough.is_none()
-    });
+    materialize_mix_inner(inlines, tok_pos, id, true)
+}
+
+fn materialize_mix_inner(
+    inlines: &[Node],
+    tok_pos: usize,
+    id: &str,
+    allow_skeleton: bool,
+) -> Option<(Vec<Node>, usize)> {
     let u16len = |s: &str| s.encode_utf16().count();
-    // 普通行标记物化：产出节点 + 旧→新偏移映射闭包
-    // 以 (旧行内 UTF-16, 新行内 UTF-16) 断点表承载。
-    fn plain_line_nodes(
-        line: &str,
+    // 行切分：文本节点按 \n 切片段（模板保标记），
+    // link/原子为不透明片段（link 内递归物化标记）。
+    #[derive(Clone)]
+    enum Seg {
+        Text(Node, String),
+        Opaque(Node),
+    }
+    impl Seg {
+        fn plain(&self) -> String {
+            match self {
+                Seg::Text(_, t) => t.clone(),
+                Seg::Opaque(n) => n.plain_text(),
+            }
+        }
+        fn is_pure_text(&self) -> bool {
+            match self {
+                Seg::Text(n, _) => {
+                    n.bold.is_none()
+                        && n.italic.is_none()
+                        && n.code.is_none()
+                        && n.strikethrough.is_none()
+                        && n.underline.is_none()
+                }
+                Seg::Opaque(_) => false,
+            }
+        }
+    }
+    let mut lines: Vec<Vec<Seg>> = vec![Vec::new()];
+    for n in inlines {
+        if n.node_type.is_none() && n.text.is_some() {
+            let t = n.text.as_deref().unwrap_or("");
+            for (k, frag) in t.split('\n').enumerate() {
+                if k > 0 {
+                    lines.push(Vec::new());
+                }
+                if !frag.is_empty() {
+                    lines
+                        .last_mut()
+                        .unwrap()
+                        .push(Seg::Text(n.clone(), frag.to_string()));
+                }
+            }
+        } else {
+            lines.last_mut().unwrap().push(Seg::Opaque(n.clone()));
+        }
+    }
+    let line_plain = |line: &[Seg]| -> String {
+        line.iter().map(|s| s.plain()).collect()
+    };
+    let line_pure = |line: &[Seg]| line.iter().all(|s| s.is_pure_text());
+
+    // 文本片段标记物化：产出节点继承模板标记全集，
+    // 内文叠加新标记；断点表 (旧片段内 UTF-16, 新片
+    // 段内 UTF-16) 供 tok 换算。
+    fn frag_nodes(
+        base: &Node,
+        frag: &str,
         id: &str,
         seq: &mut usize,
     ) -> (Vec<Node>, Vec<(usize, usize)>, bool) {
-        let spans = literal_mark_spans(line);
-        let cs: Vec<char> = line.chars().collect();
+        let spans = literal_mark_spans(frag);
+        if spans.is_empty() {
+            let mut n = base.clone();
+            n.text = Some(frag.to_string());
+            return (vec![n], Vec::new(), false);
+        }
+        let cs: Vec<char> = frag.chars().collect();
         let u16of = |ci: usize| -> usize {
             cs[..ci].iter().collect::<String>().encode_utf16().count()
         };
-        if spans.is_empty() {
-            return (vec![text_node(line)], Vec::new(), false);
-        }
         let mut nodes = Vec::new();
         let mut breaks = Vec::new();
         let mut new_off = 0usize;
         let mut cur = 0usize;
+        let mut push_text = |nodes: &mut Vec<Node>, t: &str, kind: Option<&str>| {
+            let mut n = base.clone();
+            n.id = None;
+            n.text = Some(t.to_string());
+            match kind {
+                Some("bold") => n.bold = Some(true),
+                Some("italic") => n.italic = Some(true),
+                Some("code") => n.code = Some(true),
+                Some("strikethrough") => n.strikethrough = Some(true),
+                _ => {}
+            }
+            nodes.push(n);
+        };
         for (kind, fs, fe, is_, ie) in spans {
             if fs > cur {
                 let t: String = cs[cur..fs].iter().collect();
                 new_off += t.encode_utf16().count();
-                nodes.push(text_node(&t));
+                push_text(&mut nodes, &t, None);
             }
             breaks.push((u16of(fs), new_off));
             let inner: String = cs[is_..ie].iter().collect();
@@ -2476,289 +2581,364 @@ fn materialize_mix_inlines(
                     &inner,
                 ));
             } else {
-                let mut n = text_node(&inner);
-                match kind {
-                    "bold" => n.bold = Some(true),
-                    "italic" => n.italic = Some(true),
-                    "code" => n.code = Some(true),
-                    _ => n.strikethrough = Some(true),
-                }
-                nodes.push(n);
+                push_text(&mut nodes, &inner, Some(kind));
             }
             new_off += inner.encode_utf16().count();
             breaks.push((u16of(fe), new_off));
             cur = fe;
         }
         if cur < cs.len() {
-            nodes.push(text_node(&cs[cur..].iter().collect::<String>()));
+            let t: String = cs[cur..].iter().collect();
+            push_text(&mut nodes, &t, None);
         }
         (nodes, breaks, true)
     }
-    if !plain_all {
-        // 既有原子/标记段：逐文本节点物化字面标记。
-        let mut out = Vec::new();
-        let mut old_off = 0usize;
-        let mut new_tok = tok_pos;
-        let mut changed = false;
-        let mut seq = 0usize;
-        for n in inlines {
-            let t = n.plain_text();
-            if n.node_type.is_none() && n.text.is_some() {
-                let mut line_nodes = Vec::new();
-                let mut line_changed = false;
-                for (li, line) in t.split('\n').enumerate() {
-                    if li > 0 {
-                        line_nodes.push(text_node("\n"));
-                    }
-                    let (ns, breaks, ch) =
-                        plain_line_nodes(line, id, &mut seq);
-                    if ch {
-                        line_changed = true;
-                        // tok 落本行内按断点换算。
-                        let line_old = old_off
-                            + t.split('\n')
-                                .take(li)
-                                .map(|l| u16len(l) + 1)
-                                .sum::<usize>();
-                        if tok_pos >= line_old
-                            && tok_pos <= line_old + u16len(line)
-                        {
-                            let rel = tok_pos - line_old;
-                            let mut shift = 0isize;
-                            for (o, nw) in &breaks {
-                                if rel >= *o {
-                                    shift = *nw as isize - *o as isize;
-                                }
-                            }
-                            new_tok = (tok_pos as isize + shift) as usize;
-                        }
-                    }
-                    line_nodes.extend(ns);
-                }
-                if line_changed {
-                    changed = true;
-                    out.extend(line_nodes);
-                } else {
-                    out.push(n.clone());
-                }
-            } else {
-                out.push(n.clone());
-            }
-            old_off += u16len(&t);
-        }
-        return changed.then_some((out, new_tok));
-    }
-    let plain: String = inlines.iter().map(|n| n.plain_text()).collect();
-    let lines: Vec<&str> = plain.split('\n').collect();
+
     let mut out: Vec<Node> = Vec::new();
     let mut seq = 0usize;
     let mut changed = false;
     let mut old_off = 0usize;
     let mut new_off = 0usize;
     let mut new_tok = tok_pos;
-    let mut i = 0usize;
-    // tok 换算：组首落原子前、组内余位落原子后；
-    // 普通行按标记断点平移。
+    let mut tok_mapped = false;
+    // 组单位 tok 换算：组首落原子前、组内余位落原子后。
     macro_rules! map_group {
         ($group_old_len:expr, $atom_plain_len:expr) => {
-            if tok_pos >= old_off && tok_pos <= old_off + $group_old_len {
+            if !tok_mapped
+                && tok_pos >= old_off
+                && tok_pos <= old_off + $group_old_len
+            {
                 new_tok = if tok_pos == old_off {
                     new_off
                 } else {
                     new_off + $atom_plain_len
                 };
+                tok_mapped = true;
             }
         };
     }
-    while i < lines.len() {
-        let line = lines[i];
-        let trimmed = line.trim();
-        if trimmed.starts_with('|') && trimmed[1..].contains('|') {
-            return None;
-        }
-        // 代码围栏组：单行正文升代码原子，多行回 None。
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            let mut j = i + 1;
-            let mut body: Vec<&str> = Vec::new();
-            while j < lines.len() {
-                let t = lines[j].trim();
-                if t.starts_with("```") || t.starts_with("~~~") {
-                    break;
+    // 逐字保留单位（否决行/组）：原片段原样落位，tok
+    // 按累计位移线性平移。
+    macro_rules! emit_verbatim {
+        ($segs:expr) => {{
+            for seg in $segs {
+                let plen = u16len(&seg.plain());
+                if !tok_mapped
+                    && tok_pos >= old_off
+                    && tok_pos <= old_off + plen
+                {
+                    new_tok = new_off + (tok_pos - old_off);
+                    tok_mapped = true;
                 }
-                body.push(lines[j]);
-                j += 1;
-            }
-            if j >= lines.len() || body.len() != 1 {
-                return None;
-            }
-            let group_len: usize = lines[i..=j]
-                .iter()
-                .map(|l| u16len(l) + 1)
-                .sum::<usize>()
-                - 1;
-            seq += 1;
-            let atom = moment_core::make_code_atom(
-                Some(format!("{id}-mat{seq}")),
-                body[0],
-            );
-            map_group!(group_len, u16len(body[0]));
-            new_off += u16len(body[0]);
-            out.push(atom);
-            changed = true;
-            old_off += group_len;
-            i = j;
-            if i + 1 < lines.len() {
-                out.push(text_node("\n"));
-                old_off += 1;
-                new_off += 1;
-            }
-            i += 1;
-            continue;
-        }
-        // callout 组。
-        if trimmed.starts_with("> [!") {
-            if let Some(close) = trimmed.find(']') {
-                let variant = trimmed[4..close].to_lowercase();
-                let mut j = i + 1;
-                let mut body: Vec<String> = Vec::new();
-                while j < lines.len() && lines[j].trim().starts_with('>') {
-                    let t = lines[j].trim();
-                    let t = t[1..].strip_prefix(' ').unwrap_or(&t[1..]);
-                    body.push(strip_literal_delims(t));
-                    j += 1;
-                }
-                let group_len: usize = lines[i..j]
-                    .iter()
-                    .map(|l| u16len(l) + 1)
-                    .sum::<usize>()
-                    - 1;
-                let body_text = body.join("\n");
-                seq += 1;
-                let atom = moment_core::make_callout_atom(
-                    Some(format!("{id}-mat{seq}")),
-                    &variant,
-                    vec![text_node(&body_text)],
-                );
-                map_group!(group_len, u16len(&body_text));
-                new_off += u16len(&body_text);
-                out.push(atom);
-                changed = true;
-                old_off += group_len;
-                i = j - 1;
-                if i + 1 < lines.len() {
-                    out.push(text_node("\n"));
-                    old_off += 1;
-                    new_off += 1;
-                }
-                i += 1;
-                continue;
-            }
-        }
-        // 单行骨架升格。
-        seq += 1;
-        let mid = Some(format!("{id}-mat{seq}"));
-        let hashes = line.chars().take_while(|c| *c == '#').count();
-        let atom: Option<Node> = if (1..=3).contains(&hashes)
-            && line[hashes..].starts_with(' ')
-        {
-            Some(moment_core::make_heading_atom(
-                mid,
-                hashes as i64,
-                vec![text_node(&strip_literal_delims(&line[hashes + 1..]))],
-            ))
-        } else if trimmed.starts_with("> ") && !trimmed.starts_with("> [!") {
-            Some(moment_core::make_quote_atom(
-                mid,
-                vec![text_node(&strip_literal_delims(&trimmed[2..]))],
-            ))
-        } else if trimmed.starts_with("- [ ] ")
-            || trimmed.starts_with("- [x] ")
-            || trimmed.starts_with("- [X] ")
-        {
-            Some(moment_core::make_todo_atom(
-                mid,
-                !trimmed.starts_with("- [ ]"),
-                vec![text_node(&strip_literal_delims(&trimmed[6..]))],
-            ))
-        } else if trimmed.starts_with("- ") || trimmed.starts_with("+ ") {
-            Some(moment_core::make_list_atom(
-                mid,
-                false,
-                1,
-                vec![moment_core::make_list_item(
-                    Some(format!("{id}-mat{seq}-item")),
-                    vec![text_node(&strip_literal_delims(&trimmed[2..]))],
-                )],
-            ))
-        } else if let Some(dot) = trimmed.find('.') {
-            let (num, rest) = trimmed.split_at(dot);
-            if !num.is_empty()
-                && num.chars().all(|c| c.is_ascii_digit())
-                && rest.starts_with(". ")
-            {
-                Some(moment_core::make_list_atom(
-                    mid,
-                    true,
-                    1,
-                    vec![moment_core::make_list_item(
-                        Some(format!("{id}-mat{seq}-item")),
-                        vec![text_node(&strip_literal_delims(&rest[2..]))],
-                    )],
-                ))
-            } else {
-                None
-            }
-        } else if ["---", "***", "___"].contains(&trimmed) {
-            Some(moment_core::make_divider_atom(mid))
-        } else if trimmed.starts_with("$$")
-            && trimmed.ends_with("$$")
-            && trimmed.len() > 4
-        {
-            Some(moment_core::make_math_block_atom(
-                mid,
-                &trimmed[2..trimmed.len() - 2],
-            ))
-        } else {
-            None
-        };
-        if let Some(atom) = atom {
-            let plen = u16len(&atom.plain_text());
-            map_group!(u16len(line), plen);
-            new_off += plen;
-            out.push(atom);
-            changed = true;
-        } else {
-            let (ns, breaks, ch) = plain_line_nodes(line, id, &mut seq);
-            if ch {
-                changed = true;
-                if tok_pos >= old_off && tok_pos <= old_off + u16len(line) {
-                    let rel = tok_pos - old_off;
-                    let mut shift = 0isize;
-                    for (o, nw) in &breaks {
-                        if rel >= *o {
-                            shift = *nw as isize - *o as isize;
-                        }
+                match seg {
+                    Seg::Text(base, frag) => {
+                        let mut n = base.clone();
+                        n.text = Some(frag.clone());
+                        out.push(n);
                     }
-                    new_tok = (new_off as isize + rel as isize + shift) as usize;
+                    Seg::Opaque(n) => out.push(n.clone()),
                 }
-            } else if tok_pos >= old_off && tok_pos <= old_off + u16len(line) {
-                new_tok = new_off + (tok_pos - old_off);
+                old_off += plen;
+                new_off += plen;
             }
-            let added: usize = ns.iter().map(|n| u16len(&n.plain_text())).sum();
-            new_off += added;
-            out.extend(ns);
-        }
-        old_off += u16len(line);
-        if i + 1 < lines.len() {
+        }};
+    }
+    macro_rules! emit_newline {
+        () => {{
+            if !tok_mapped && tok_pos == old_off {
+                new_tok = new_off;
+                tok_mapped = true;
+            }
             out.push(text_node("\n"));
             old_off += 1;
             new_off += 1;
+        }};
+    }
+
+    let mut i = 0usize;
+    while i < lines.len() {
+        let line = &lines[i];
+        let plain = line_plain(line);
+        let trimmed = plain.trim();
+        // 表格行逐行否决：逐字保留、余行照常物化。
+        if trimmed.starts_with('|') && trimmed[1..].contains('|') {
+            emit_verbatim!(line);
+        } else if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            // 代码围栏组：单行正文且全组纯文本升代码原
+            // 子；多行/未闭合/含原子标记组逐字保留。
+            let mut j = i + 1;
+            while j < lines.len() {
+                let t = line_plain(&lines[j]);
+                let t = t.trim();
+                if t.starts_with("```") || t.starts_with("~~~") {
+                    break;
+                }
+                j += 1;
+            }
+            let closed = j < lines.len();
+            let body_lines = if closed { j - i - 1 } else { 0 };
+            if closed
+                && body_lines == 1
+                && allow_skeleton
+                && (i..=j).all(|k| line_pure(&lines[k]))
+            {
+                let body = line_plain(&lines[i + 1]);
+                let group_len: usize = (i..=j)
+                    .map(|k| u16len(&line_plain(&lines[k])) + 1)
+                    .sum::<usize>()
+                    - 1;
+                seq += 1;
+                let atom = moment_core::make_code_atom(
+                    Some(format!("{id}-mat{seq}")),
+                    &body,
+                );
+                map_group!(group_len, u16len(&body));
+                new_off += u16len(&body);
+                out.push(atom);
+                changed = true;
+                old_off += group_len;
+                i = j;
+            } else {
+                let end = if closed { j } else { lines.len() - 1 };
+                for k in i..=end {
+                    if k > i {
+                        emit_newline!();
+                    }
+                    emit_verbatim!(&lines[k]);
+                }
+                i = end;
+            }
+        } else if allow_skeleton
+            && line_pure(line)
+            && trimmed.starts_with("> [!")
+            && trimmed.find(']').is_some()
+        {
+            // callout 组：头行 variant + 头行尾随正文 +
+            // 后续纯文本引用行正文，逐行升格一原子。
+            let close = trimmed.find(']').unwrap();
+            let variant = trimmed[4..close].to_lowercase();
+            let mut body: Vec<String> = Vec::new();
+            let head_rest = trimmed[close + 1..].trim();
+            if !head_rest.is_empty() {
+                body.push(strip_literal_delims(head_rest));
+            }
+            let mut j = i + 1;
+            while j < lines.len()
+                && line_pure(&lines[j])
+                && line_plain(&lines[j]).trim().starts_with('>')
+            {
+                let p = line_plain(&lines[j]);
+                let t = p.trim();
+                let t = t[1..].strip_prefix(' ').unwrap_or(&t[1..]);
+                body.push(strip_literal_delims(t));
+                j += 1;
+            }
+            let group_len: usize = (i..j)
+                .map(|k| u16len(&line_plain(&lines[k])) + 1)
+                .sum::<usize>()
+                - 1;
+            let body_text = body.join("\n");
+            seq += 1;
+            let atom = moment_core::make_callout_atom(
+                Some(format!("{id}-mat{seq}")),
+                &variant,
+                vec![text_node(&body_text)],
+            );
+            map_group!(group_len, u16len(&body_text));
+            new_off += u16len(&body_text);
+            out.push(atom);
+            changed = true;
+            old_off += group_len;
+            i = j - 1;
+        } else {
+            // 单行骨架升格仅纯无标记文本行；含原子/标
+            // 记/link 行豁免升格、片段标记照常物化。
+            seq += 1;
+            let mid = Some(format!("{id}-mat{seq}"));
+            let hashes = plain.chars().take_while(|c| *c == '#').count();
+            let atom: Option<Node> = if !allow_skeleton || !line_pure(line) {
+                None
+            } else if (1..=3).contains(&hashes)
+                && plain[hashes..].starts_with(' ')
+            {
+                Some(moment_core::make_heading_atom(
+                    mid,
+                    hashes as i64,
+                    vec![text_node(&strip_literal_delims(
+                        &plain[hashes + 1..],
+                    ))],
+                ))
+            } else if trimmed.starts_with("> ") && !trimmed.starts_with("> [!")
+            {
+                Some(moment_core::make_quote_atom(
+                    mid,
+                    vec![text_node(&strip_literal_delims(&trimmed[2..]))],
+                ))
+            } else if trimmed.starts_with("- [ ] ")
+                || trimmed.starts_with("- [x] ")
+                || trimmed.starts_with("- [X] ")
+            {
+                Some(moment_core::make_todo_atom(
+                    mid,
+                    !trimmed.starts_with("- [ ]"),
+                    vec![text_node(&strip_literal_delims(&trimmed[6..]))],
+                ))
+            } else if trimmed.starts_with("- ") || trimmed.starts_with("+ ") {
+                Some(moment_core::make_list_atom(
+                    mid,
+                    false,
+                    1,
+                    vec![moment_core::make_list_item(
+                        Some(format!("{id}-mat{seq}-item")),
+                        vec![text_node(&strip_literal_delims(&trimmed[2..]))],
+                    )],
+                ))
+            } else if let Some(dot) = trimmed.find('.') {
+                let (num, rest) = trimmed.split_at(dot);
+                if !num.is_empty()
+                    && num.chars().all(|c| c.is_ascii_digit())
+                    && rest.starts_with(". ")
+                {
+                    Some(moment_core::make_list_atom(
+                        mid,
+                        true,
+                        1,
+                        vec![moment_core::make_list_item(
+                            Some(format!("{id}-mat{seq}-item")),
+                            vec![text_node(&strip_literal_delims(&rest[2..]))],
+                        )],
+                    ))
+                } else {
+                    None
+                }
+            } else if ["---", "***", "___"].contains(&trimmed) {
+                Some(moment_core::make_divider_atom(mid))
+            } else if trimmed.starts_with("$$")
+                && trimmed.ends_with("$$")
+                && trimmed.len() > 4
+            {
+                Some(moment_core::make_math_block_atom(
+                    mid,
+                    &trimmed[2..trimmed.len() - 2],
+                ))
+            } else {
+                None
+            };
+            if let Some(atom) = atom {
+                let plen = u16len(&atom.plain_text());
+                map_group!(u16len(&plain), plen);
+                new_off += plen;
+                out.push(atom);
+                changed = true;
+                old_off += u16len(&plain);
+            } else {
+                // 普通行：逐片段物化，tok 按全程累计
+                // new_off + 片段内断点换算（此前行位移
+                // 全计，不再只按所在行平移）。
+                for seg in line {
+                    match seg {
+                        Seg::Text(base, frag) => {
+                            let (ns, breaks, ch) =
+                                frag_nodes(base, frag, id, &mut seq);
+                            if ch {
+                                changed = true;
+                            }
+                            if !tok_mapped
+                                && tok_pos >= old_off
+                                && tok_pos <= old_off + u16len(frag)
+                            {
+                                let rel = tok_pos - old_off;
+                                let mut shift = 0isize;
+                                for (o, nw) in &breaks {
+                                    if rel >= *o {
+                                        shift =
+                                            *nw as isize - *o as isize;
+                                    }
+                                }
+                                new_tok = (new_off as isize
+                                    + rel as isize
+                                    + shift)
+                                    as usize;
+                                tok_mapped = true;
+                            }
+                            new_off += ns
+                                .iter()
+                                .map(|n| u16len(&n.plain_text()))
+                                .sum::<usize>();
+                            old_off += u16len(frag);
+                            out.extend(ns);
+                        }
+                        Seg::Opaque(n) => {
+                            let plen = u16len(&n.plain_text());
+                            // link 内字面物化（壳保留、不升
+                            // 骨架）；真原子整保不拆。
+                            let mut node = n.clone();
+                            if n.node_type.as_deref() == Some("link") {
+                                if let Some(kids) = &n.children {
+                                    let rel_tok = if tok_pos >= old_off
+                                        && tok_pos <= old_off + plen
+                                    {
+                                        tok_pos - old_off
+                                    } else {
+                                        usize::MAX / 2
+                                    };
+                                    if let Some((new_kids, new_rel)) =
+                                        materialize_mix_inner(
+                                            kids,
+                                            rel_tok,
+                                            &format!("{id}-link{old_off}"),
+                                            false,
+                                        )
+                                    {
+                                        changed = true;
+                                        node.children = Some(new_kids);
+                                        if !tok_mapped
+                                            && rel_tok != usize::MAX / 2
+                                        {
+                                            new_tok = new_off + new_rel;
+                                            tok_mapped = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if !tok_mapped
+                                && tok_pos >= old_off
+                                && tok_pos <= old_off + plen
+                            {
+                                // 原子内落点整归原子后（与
+                                // split_inlines_at 同口径）；
+                                // link 内未物化时线性平移。
+                                new_tok = if n.node_type.as_deref()
+                                    == Some("link")
+                                {
+                                    new_off + (tok_pos - old_off)
+                                } else if tok_pos == old_off {
+                                    new_off
+                                } else {
+                                    new_off + plen
+                                };
+                                tok_mapped = true;
+                            }
+                            let new_plen = u16len(&node.plain_text());
+                            new_off += new_plen;
+                            old_off += plen;
+                            out.push(node);
+                        }
+                    }
+                }
+            }
+        }
+        if i + 1 < lines.len() {
+            emit_newline!();
         }
         i += 1;
     }
+    if !tok_mapped {
+        // tok 在段尾之后：按全程累计位移钳到新段尾。
+        new_tok = new_off + tok_pos.saturating_sub(old_off);
+    }
     changed.then_some((out, new_tok))
 }
-
 /// MD 骨架段升格原子（首行混排根治 2026-12-12）：
 /// 新建笔记空段斜杠落块级骨架（`> 引用文字` 源码段、
 /// 无原子节点），此后同段斜杠异型此前被分类门挡回
@@ -2832,9 +3012,11 @@ fn promote_skeleton_atom(plain: &str, id: String) -> Option<Node> {
 /// 点与文本同行混排（2026-12-12 裁定扩集；一期引用+
 /// callout、二期短代码同路）。空段/纯令牌段返回 None，
 /// 调用方走既有块级本体（MD 双态/占位块/卡块）——空段
-/// 维持块级、段中有他文才原子化。多行宿主段 /codeBlock
-/// 不承接原子（既有两行正文是待转块级代码本体，须整段
-/// 包围栏双态；2026-12-10 w3 红锁）。MD 源码段（整段
+/// 维持块级、段中有他文才原子化。多行宿主段 /codeBlock：
+/// 纯代码文本多行不承接原子（既有两行正文是待转块级
+/// 代码本体，须整段包围栏双态；2026-12-10 w3 红锁），
+/// 含原子/可物化混排形态则物化后原子化（F3，禁 forge
+/// 压平）。MD 源码段（整段
 /// 骨架、无既有原子）先升格骨架为原子再混排（首行
 /// 混排根治，promote_skeleton_atom）；无原子形的骨架
 /// （表格/多行代码/4..6 级标题）仍不承接、换项走
@@ -2857,12 +3039,18 @@ pub(super) fn insert_inline_atom(
     if plain.trim().is_empty() {
         return None;
     }
-    if act == "codeBlock" && plain.contains('\n') {
+    let has_atom = inlines_have_atom(inlines);
+    // 多行宿主段 codeBlock 分流（F3）：纯代码文本多行
+    // （无原子/骨架/标记可物化）维持块级围栏 forge
+    // （w3 锁）；含原子或可物化混排形态则物化后落代
+    // 码原子同行混排，禁回 forge 压平销毁原子。
+    if act == "codeBlock"
+        && plain.contains('\n')
+        && !has_atom
+        && materialize_mix_inlines(inlines, tok_pos, &id).is_none()
+    {
         return None;
     }
-    let has_atom = inlines
-        .iter()
-        .any(|n| matches!(n.node_type.as_deref(), Some(t) if t != "link"));
     // caret 为可见坐标（dom_set/focus_req 经 rangePoint
     // 落涂装 DOM）：head 折字面源码长含定界符（`A文`），
     // 涂装面可见长不含——以涂装 HTML 去标签量可见长，
@@ -2944,6 +3132,41 @@ pub(super) fn insert_inline_atom(
     out.push(atom);
     out.extend(tail);
     Some((out, caret))
+}
+
+/// 手打定界符入原子段的提交边界物化（F3 item6）：
+/// 含原子段永不进 MD 预览，手打 **粗**/> 骨架行在编
+/// 辑涂装面隐藏定界符、只读面与导出兜底却显字面，
+/// 三面不一致——失焦提交（blurBlock 清 active_edit、
+/// 模型已由 inputSync 同步）时物化该段字面 MD 为真
+/// 混排，只读/导出随模型同账。纯文本段维持 MD 双态
+/// 字面（预览渲染承接）不动；表格/围栏行逐行否决保
+/// 字面。返回是否改动（调用方据此 persist）。
+pub(super) fn materialize_atom_segment_on_blur(
+    doc: &mut Signal<Vec<Node>>,
+    bid: &str,
+) -> bool {
+    let mut d = doc.read().clone();
+    let Some(loc) = find_loc(&d, bid) else {
+        return false;
+    };
+    let children = node_at(&d, loc).children.clone().unwrap_or_default();
+    if !inlines_have_atom(&children) {
+        return false;
+    }
+    let total: usize = children
+        .iter()
+        .map(|n| n.plain_text().encode_utf16().count())
+        .sum();
+    let Some((new_children, _)) =
+        materialize_mix_inlines(&children, total, &gen_id())
+    else {
+        return false;
+    };
+    node_at_mut(&mut d, loc).children = Some(new_children);
+    doc.set(d);
+    diag::log("EDIT", &format!("mix materialize on blur {bid}"));
+    true
 }
 
 pub(super) fn op_convert(
@@ -3126,6 +3349,15 @@ pub(super) fn op_convert(
     // 形态但不进编辑态（渲染态 hr），尾随空段承接光标；
     // 双态数据形态不变（仍 paragraph 承载 ---）。
     if act == "divider" {
+        // forge 守卫同 op_md_apply：含原子段禁压平
+        // （原子路漏网如 comp_tail 时否决记 Diag）。
+        if inlines_have_atom(&inlines) {
+            diag::log(
+                "EDIT",
+                &format!("divider forge veto atom segment {bid}"),
+            );
+            return None;
+        }
         let (src, _) = md_source_for(act, "", 0);
         apply_source_to_loc(&mut d, loc, &src);
         let idx = d.iter().position(|n| n.id.as_deref() == Some(bid));
@@ -3235,6 +3467,15 @@ pub(super) fn op_convert(
     // 在两 $ 之间（无选区套用形态）。非段落宿主不承
     // 接、记行无操作（代码块内 $ 是字面文本）。
     if act == "formula" {
+        // forge 守卫同 op_md_apply：含原子段禁压平拼
+        // $$ 骨架（原子路漏网时否决记 Diag）。
+        if inlines_have_atom(&inlines) {
+            diag::log(
+                "EDIT",
+                &format!("formula forge veto atom segment {bid}"),
+            );
+            return None;
+        }
         if let Loc::Top(i) = loc {
             if d[i].block_type() == Some("paragraph") {
                 let text: String = inlines.iter().map(|n| n.plain_text()).collect();
@@ -4884,5 +5125,157 @@ mod merge_forward_tests {
         assert_eq!(types, [None, Some("callout"), Some("quote"), None]);
         assert_eq!(out[2].id.as_deref(), Some("q1"));
         assert_eq!(caret, 1 + 4);
+    }
+    /// F3 物化扩大：逐行判去 plain_all 门——含原子段
+    /// 骨架行升格、标记保真叠加、tok 全程累计、表格/
+    /// 围栏逐行否决、codeBlock 多行原子段原子化、
+    /// highlight 字面 == 双读不丢。
+    #[test]
+    fn mix_materialize_expand_f3() {
+        let quote_atom = |id: &str, t: &str| Node {
+            node_type: Some("quote".into()),
+            id: Some(id.into()),
+            children: Some(vec![text_node(t)]),
+            ..Default::default()
+        };
+        // 1. 含原子段：骨架行逐行升格（旧 plain_all 门
+        // 只物化标记、标题行不升格），标记行落 Node 标记。
+        let seg = vec![
+            quote_atom("q1", "旧引"),
+            text_node("\n# 标题行\n**粗字**尾"),
+        ];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        let types: Vec<Option<&str>> =
+            out.iter().map(|n| n.node_type.as_deref()).collect();
+        assert_eq!(
+            types,
+            [Some("quote"), None, Some("heading"), None, None, None]
+        );
+        assert_eq!(out[2].plain_text(), "标题行");
+        assert_eq!(out[4].text.as_deref(), Some("粗字"));
+        assert_eq!(out[4].bold, Some(true));
+        // 含标记节点段骨架行同样升格（标记行本身豁免
+        // 升格、保标记）。
+        let mut bold_node = text_node("已粗");
+        bold_node.bold = Some(true);
+        let seg = vec![bold_node, text_node("\n> 引文行")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[0].bold, Some(true));
+        assert_eq!(out[2].node_type.as_deref(), Some("quote"));
+        assert_eq!(out[2].plain_text(), "引文行");
+
+        // 2. 标记保真：既有 bold/underline 节点内字面
+        // 标记物化继承全集叠加（旧 !plain 分支丢既有
+        // 标记、plain_all 不查 underline 丢下划线）。
+        let mut u_node = text_node("甲**乙**丙");
+        u_node.underline = Some(true);
+        let seg = vec![quote_atom("q1", "引"), u_node];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[1].text.as_deref(), Some("甲"));
+        assert_eq!(out[1].underline, Some(true));
+        assert_eq!(out[2].text.as_deref(), Some("乙"));
+        assert_eq!(out[2].bold, Some(true));
+        assert_eq!(out[2].underline, Some(true));
+        assert_eq!(out[3].underline, Some(true));
+        // 纯 underline 段骨架升格路不丢下划线：升格行
+        // 外的 underline 文本原样保留。
+        let mut u2 = text_node("下划文");
+        u2.underline = Some(true);
+        let seg = vec![u2, text_node("\n# 题")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[0].underline, Some(true));
+        assert_eq!(out[2].node_type.as_deref(), Some("heading"));
+        // link 节点内字面物化、链接壳与 url 保留。
+        let link = Node {
+            node_type: Some("link".into()),
+            url: Some("https://example.com".into()),
+            children: Some(vec![text_node("**链字**")]),
+            ..Default::default()
+        };
+        let seg = vec![quote_atom("q1", "引"), link];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[1].node_type.as_deref(), Some("link"));
+        assert_eq!(out[1].url.as_deref(), Some("https://example.com"));
+        let kids = out[1].children.as_deref().unwrap();
+        assert_eq!(kids[0].text.as_deref(), Some("链字"));
+        assert_eq!(kids[0].bold, Some(true));
+
+        // 3. tok 全程累计：两行各物化一处，tok 落第二
+        // 行标记后——旧 !plain 分支只按所在行平移、漏
+        // 第一行位移落点偏后 4。
+        // 旧文 "**甲**\n**乙**尾"（含原子前缀 1 字）：
+        // tok=1+5+1+5=12（乙后定界符末）；新文
+        // "引甲\n乙尾"，落点应为 1+1+1+1=4。
+        let seg = vec![
+            quote_atom("q1", "引"),
+            text_node("**甲**\n**乙**尾"),
+        ];
+        let (out, tok) = materialize_mix_inlines(&seg, 12, "m").unwrap();
+        assert_eq!(
+            out.iter().map(|n| n.plain_text()).collect::<String>(),
+            "引甲\n乙尾"
+        );
+        assert_eq!(tok, 4);
+
+        // 4. 否决逐行：表格行/多行围栏组逐字保留（含
+        // ** 字面），余行照常物化（旧 !plain 分支围栏
+        // 内 ** 照常物化残留、plain 分支整段回 None）。
+        let seg = vec![
+            quote_atom("q1", "引"),
+            text_node("\n| 甲 | 乙 |\n**粗**"),
+        ];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        let plain: String = out.iter().map(|n| n.plain_text()).collect();
+        assert_eq!(plain, "引\n| 甲 | 乙 |\n粗");
+        assert!(out.iter().any(|n| n.bold == Some(true)));
+        let seg = vec![
+            quote_atom("q1", "引"),
+            text_node("\n```\n**码**\nlet x;\n```\n**粗**"),
+        ];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        let plain: String = out.iter().map(|n| n.plain_text()).collect();
+        assert_eq!(plain, "引\n```\n**码**\nlet x;\n```\n粗");
+        // 纯文本段表格+正文行：表格行否决、正文行物化，
+        // 不再整段 None。
+        let seg = vec![text_node("| 甲 | 乙 |\n**粗**")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        let plain: String = out.iter().map(|n| n.plain_text()).collect();
+        assert_eq!(plain, "| 甲 | 乙 |\n粗");
+
+        // 5. codeBlock 插多行含原子段：物化后原子化，
+        // 既有原子不被 forge 压平销毁；纯代码多行无
+        // 原子仍 None 走围栏（w3 锁，见上测）。
+        let seg = vec![
+            quote_atom("q1", "旧引"),
+            text_node("\n正文行"),
+        ];
+        let (out, _) =
+            insert_inline_atom(&seg, "codeBlock", 6, "code", "k".into())
+                .unwrap();
+        assert!(out.iter().any(|n| n.id.as_deref() == Some("q1")));
+        assert!(out
+            .iter()
+            .any(|n| n.node_type.as_deref() == Some("codeBlock")));
+
+        // 6. highlight 字面 == 双读不丢：标记行与骨架
+        // 升格行内 == 恒逐字保留（涂装/只读/导出
+        // split_highlight 同源读）。
+        let seg = vec![
+            quote_atom("q1", "引"),
+            text_node("==高亮==与**粗**\n# ==题高=="),
+        ];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        let plain: String = out.iter().map(|n| n.plain_text()).collect();
+        assert_eq!(plain, "引==高亮==与粗\n==题高==");
+        assert_eq!(
+            out.last().unwrap().node_type.as_deref(),
+            Some("heading")
+        );
+
+        // callout 组头行尾随正文保真（旧实现丢弃）。
+        let seg = vec![text_node("> [!NOTE] 头行文\n> 次行文")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("callout"));
+        assert_eq!(out[0].plain_text(), "头行文\n次行文");
     }
 }

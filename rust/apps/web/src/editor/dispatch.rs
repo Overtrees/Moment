@@ -898,6 +898,18 @@ pub(super) fn handle_bridge_msg(
                     "EDIT",
                     &format!("blur block {bid}"),
                 );
+                // 提交边界物化（F3）：含原子段手打定界
+                // 符/骨架行失焦转真混排，三面同账；纯
+                // 文本段双态字面不动。
+                if super::ops::materialize_atom_segment_on_blur(
+                    &mut doc, bid,
+                ) {
+                    persist.call(
+                        doc.read().clone(),
+                        title.read().clone(),
+                        data,
+                    );
+                }
             }
         }
         "pasteSync" => {
