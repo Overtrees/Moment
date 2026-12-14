@@ -10,8 +10,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// 图区高钳布局（fix_imgtextcard_fill_corners
-/// 高度核查改判）：子视图以「宽 = 提议宽、高
+/// 图区高钳布局（fix_imgtextcard_fill_corners 高度核查改判）：子视图以「宽 = 提议宽、高
 /// 不限」量自然尺寸，容器高 = min(自然高,
 /// cap)，子视图按自然高垂直居中置入、超出
 /// 部分由容器 clipShape 裁去——Web .itc-
@@ -899,13 +898,10 @@ struct ContentCard: ViewModifier {
     }
 }
 
-/// 浮层面（Web --glass-overlay）：菜单/导出/斜杠/
-/// 卡菜单/确认底表专用，无阴影。26+ 系统玻璃直挂
-/// （tint 染调性、interactive 供钮面，
-/// fix_backup_dialog_glass：确认钮蓝调/定删钮红调
-/// tinted glass、取消钮中性玻璃）；旧系统 Material
-/// +罩层回退（tint 钮 0.78 染层保白字对比、中性
-/// 钮 glassOverlayTint，降低透明度系统自适应压实）。
+/// 浮层面（Web --glass-overlay）：菜单/导出/斜杠/卡菜单/确认底表专用，无阴影。
+/// 26+ 系统玻璃直挂（tint 染调性、interactive 供钮面，fix_backup_dialog_glass：
+/// 确认钮蓝调/定删钮红调 tinted glass、取消钮中性玻璃）；旧系统 Material+罩层
+/// 回退（tint 钮 0.78 染层保白字对比、中性钮 glassOverlayTint，降低透明度自适应）。
 struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     var tint: Color? = nil

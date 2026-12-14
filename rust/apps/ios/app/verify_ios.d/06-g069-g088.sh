@@ -1061,6 +1061,7 @@ else
   bad "GL80-6 卡片标签 chip 面漂移"
 fi
 
+# GL80-7 改判（2026-12-14 合流：OverlayCard 玻璃构造抽计算属性 body 单表达式，变量 glass→g，锁行为不变）。
 # GL80-7 真机玻璃不见效根治（fix_ios_glass_realdevice，用户 2026-12-11 真机照片：控件与卡面
 # 同 RGB 实心白、模拟器系统玻璃蓝透）：①控件回退档低罩层 0.10/0.18 + 镜面渐变边 + 投影，
 # 只许 control&&systemGlass 面；②pill 玻璃形 Capsule 本体；③浮层 26+ 直挂不裁切（负对照
@@ -1071,8 +1072,8 @@ if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
    'T.glassControlFallbackTint' PF 'LinearGradient(' PF 'in: Capsule()' PF \
    'reason=' PF 'osBelow26' PF \
    && census @f "$TOKENS" 'dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)' PF \
-   && census @e OCSEG7 "$OCSEG7" 'var glass = Glass.regular' PF \
-        'glass.tint(tint)' PF 'glass.interactive()' PF \
+   && census @e OCSEG7 "$OCSEG7" 'var g = Glass.regular' PF \
+        'g = g.tint(tint)' PF 'g = g.interactive()' PF \
         'Color.clear.glassEffect' AF; then
   ok "GL80-7 真机玻璃回退显形（低罩层+镜面边+Capsule形+浮层直挂+Diag分型）"
 else
