@@ -190,41 +190,211 @@ struct StatusBarRootContainer<Content: View>:
                     NotificationCenter.default
                         .addObserver(
                             forName: name, object: nil,
-                            queue: .main) { [weak self] _ in
-                            self?.paintKeyboardWindow()
+                            queue: .main) { [weak self] note in
+                            let frame = (note.userInfo?[
+                                UIResponder
+                                    .keyboardFrameEndUserInfoKey]
+                                as? NSValue)?.cgRectValue
+                            self?.paintKeyboardWindow(
+                                frame: frame,
+                                force: name == UIResponder
+                                    .keyboardDidShowNotification)
+                            // sheet 与键盘同升时动画期
+                            // 条带可能采到压暗面：落定
+                            // 后强刷一次（帧顶未变才涂，
+                            // 键盘已收/已移位不误涂）。
+                            if name == UIResponder
+                                .keyboardDidShowNotification,
+                               let frame {
+                                DispatchQueue.main
+                                    .asyncAfter(
+                                        deadline: .now()
+                                            + 0.45) {
+                                        [weak self] in
+                                        guard let self,
+                                              abs(frame.minY
+                                                - kbLastFrameTop)
+                                                < 1
+                                        else { return }
+                                        paintKeyboardWindow(
+                                            frame: frame,
+                                            force: true)
+                                    }
+                            }
                         })
             }
+            keyboardTokens.append(
+                NotificationCenter.default.addObserver(
+                    forName: UIResponder
+                        .keyboardWillHideNotification,
+                    object: nil, queue: .main
+                ) { [weak self] _ in
+                    self?.kbLastFrameTop = -1
+                })
         }
 
-        private var kbPaintLogged = false
-        private func paintKeyboardWindow() {
+        // 键盘圆角底色跟随当前呈现面单源
+        // （fix_ios_keyboard_corner_surface，
+        // 用户 2026-12-14 真机图）：旧机制恒涂
+        // 页底色 T.bgUI——正文/搜索面正确，但
+        // 图文文本 sheet（系统白面）升键盘时
+        // 圆角外露灰蓝页色，与 sheet 面断层；
+        // 系统 picker/分享 sheet 内搜索、alert
+        // 压暗面、备忘自定义底色同病。根治不
+        // 逐面登记色值：采样应用窗在键盘顶角
+        // 正上方相邻条带的实际渲染色（状态栏
+        // 带区采样同族，条带仅 14×7×2 非整屏），
+        // 涂回键盘容器/占位两类——圆角外恒与
+        // 相邻面同色，未来新呈现面自动跟随。
+        // 采样失败回落 T.bgUI 并记账，不静默。
+        // 涂面范围不变（线 S/172 血统）：精确
+        // 两类 + 帧高小于窗高，窗口与全屏透明
+        // 层永不涂，防宽涂盖键盘内容复发。
+        private var kbLastPaintAt: TimeInterval = 0
+        private var kbLastFrameTop: CGFloat = -1
+        private var kbLastLogKey = ""
+        private func paintKeyboardWindow(
+            frame: CGRect?, force: Bool) {
+            let now = CFAbsoluteTimeGetCurrent()
+            // changeFrame 动画期高频：120ms 节流
+            // （didShow 强刷落定色）；帧顶未动且
+            // 非强刷不重采样。
+            if !force {
+                if now - kbLastPaintAt < 0.12 { return }
+                if let frame,
+                   abs(frame.minY - kbLastFrameTop) < 1 {
+                    return
+                }
+            }
+            kbLastPaintAt = now
+            if let frame { kbLastFrameTop = frame.minY }
+            let (color, source) = keyboardSurfaceColor(
+                frame: frame)
             var painted = 0
             for w in UIApplication.shared.windows
             where w.windowLevel.rawValue > 0 {
                 func walk(_ v: UIView) {
                     let n = String(
                         describing: type(of: v))
-                    // 只涂键盘帧内的容器/占位两类：
-                    // 精确类名 + 帧高小于窗高（全屏
-                    // 透明层涂实色会盖住应用内容）。
                     if (n == "UIKeyboardItemContainerView"
                         || n == "_UIRemoteKeyboard"
                             + "PlaceholderView")
                         && v.frame.height
                             < w.bounds.height {
-                        v.backgroundColor = T.bgUI
+                        v.backgroundColor = color
                         painted += 1
                     }
                     v.subviews.forEach(walk)
                 }
                 walk(w)
             }
-            if !kbPaintLogged, painted > 0 {
-                kbPaintLogged = true
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b,
+                         alpha: &a)
+            let key = "\(source)|\(Int(r * 255)),"
+                + "\(Int(g * 255)),\(Int(b * 255))"
+                + "|\(painted)"
+            if painted > 0, key != kbLastLogKey {
+                kbLastLogKey = key
                 DiagLog.shared.log(.trace,
-                    "APP keyboard backdrop page painted="
-                    + "\(painted)")
+                    "APP keyboard backdrop surface="
+                    + "\(source) rgb=(\(Int(r * 255)),"
+                    + "\(Int(g * 255)),\(Int(b * 255)))"
+                    + " painted=\(painted)")
             }
+        }
+
+        /// 当前呈现面色：应用窗键盘顶角上方两
+        /// 条带采样平均；面分类（presented 类名
+        /// /page）只入 Diag 账，色值只认采样。
+        private func keyboardSurfaceColor(
+            frame: CGRect?) -> (UIColor, String) {
+            let appWin = UIApplication.shared.windows
+                .first { $0.windowLevel.rawValue == 0
+                    && !$0.isHidden }
+            var surface = "page"
+            if let root = appWin?.rootViewController {
+                var top = root
+                while let p = top.presentedViewController {
+                    top = p
+                }
+                if top !== root {
+                    surface = "presented:"
+                        + String(describing: type(of: top))
+                }
+            }
+            guard let appWin, let frame,
+                  frame.minY > 16,
+                  frame.minY < appWin.bounds.height
+            else { return (T.bgUI, surface + "/fallback") }
+            let y = frame.minY - 9
+            let strips = [
+                CGRect(x: 2, y: y, width: 14, height: 7),
+                CGRect(x: appWin.bounds.width - 16,
+                       y: y, width: 14, height: 7),
+            ]
+            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0.0
+            for rect in strips {
+                guard let c = sampleStrip(
+                    layer: appWin.layer, rect: rect)
+                else { continue }
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                c.getRed(&r, green: &g, blue: &b,
+                         alpha: &a)
+                sr += Double(r); sg += Double(g)
+                sb += Double(b); n += 1
+            }
+            guard n > 0 else {
+                return (T.bgUI, surface + "/fallback")
+            }
+            return (UIColor(red: CGFloat(sr / n),
+                            green: CGFloat(sg / n),
+                            blue: CGFloat(sb / n),
+                            alpha: 1),
+                    surface + "/sample")
+        }
+
+        /// 条带平均色：离屏渲染应用窗图层在
+        /// rect 内的实际像素（预乘 alpha 加权，
+        /// 透明像素不计覆盖；覆盖过半才成色）。
+        private func sampleStrip(layer: CALayer,
+                                 rect: CGRect) -> UIColor? {
+            let cols = 14, rows = 7
+            let px = UnsafeMutablePointer<UInt8>
+                .allocate(capacity: cols * rows * 4)
+            defer { px.deallocate() }
+            px.initialize(repeating: 0,
+                          count: cols * rows * 4)
+            guard let ctx = CGContext(
+                data: px, width: cols, height: rows,
+                bitsPerComponent: 8,
+                bytesPerRow: cols * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo
+                    .premultipliedLast.rawValue)
+            else { return nil }
+            ctx.translateBy(x: 0, y: CGFloat(rows))
+            ctx.scaleBy(x: CGFloat(cols) / rect.width,
+                        y: -CGFloat(rows) / rect.height)
+            ctx.translateBy(x: -rect.minX, y: -rect.minY)
+            layer.render(in: ctx)
+            var sr = 0.0, sg = 0.0, sb = 0.0, sa = 0.0
+            for i in 0..<(cols * rows) {
+                let a = Double(px[i * 4 + 3]) / 255
+                guard a > 0.5 else { continue }
+                sr += Double(px[i * 4]) / 255
+                sg += Double(px[i * 4 + 1]) / 255
+                sb += Double(px[i * 4 + 2]) / 255
+                sa += a
+            }
+            guard sa > Double(cols * rows) / 2
+            else { return nil }
+            return UIColor(red: CGFloat(sr / sa),
+                           green: CGFloat(sg / sa),
+                           blue: CGFloat(sb / sa),
+                           alpha: 1)
         }
 
         deinit {
@@ -326,6 +496,17 @@ struct StatusBarRootContainer<Content: View>:
                 != traitCollection.userInterfaceStyle {
                 StatusBarEngine.shared
                     .noteAppearanceChanged()
+                // 采样色为已解析静态色：键盘在位
+                // 时外观切换须按新外观重采样涂回
+                // （动态色旧机制自动跟随，采样机
+                // 制显式补此触发）。
+                if kbLastFrameTop > 0 {
+                    paintKeyboardWindow(
+                        frame: CGRect(
+                            x: 0, y: kbLastFrameTop,
+                            width: 0, height: 0),
+                        force: true)
+                }
             } else {
                 StatusBarEngine.shared.noteTrait()
             }

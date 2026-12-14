@@ -302,4 +302,103 @@ extension AuditMdRunner {
         snap("ce", tag); ceDump()
     }
 }
+
+// 图文文本 sheet 键盘圆角景（fix_ios_keyboard_
+// corner_surface）：开图文卡编辑 sheet 并置焦
+// 升键盘，dump 窗链底色账供量测圆角外像素 vs
+// sheet 相邻面色；浅/深两景，截图归 workflow。
+extension ListView {
+    func openImgTextSheetKbScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-imgtext",
+            "type": "imgTextCard",
+            "text": "点击输入文字",
+        ])
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-imgtext-kb", title: "imgtext-kb",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [blk])
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        // 块视图落定后触发图文编辑 sheet，再
+        // 周期置焦 sheet 内 TextEditor 升键盘。
+        for i in 0..<6 {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5
+                    + Double(i) * 0.7) {
+                blk.imgTextEditSignal += 1
+            }
+        }
+        for i in 0..<10 {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.2
+                    + Double(i) * 0.6) {
+                func find(_ v: UIView) -> UITextView? {
+                    if let tv = v as? UITextView,
+                       tv.isEditable { return tv }
+                    for c in v.subviews {
+                        if let r = find(c) { return r }
+                    }
+                    return nil
+                }
+                for w in UIApplication.shared.windows
+                where w.windowLevel.rawValue == 0 {
+                    if let tv = find(w),
+                       !tv.isFirstResponder {
+                        tv.becomeFirstResponder()
+                    }
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8.5) {
+            func rgb(_ c: UIColor?) -> String {
+                guard let c else { return "nil" }
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                c.getRed(&r, green: &g, blue: &b,
+                         alpha: &a)
+                return "(\(Int(r * 255)),"
+                    + "\(Int(g * 255)),"
+                    + "\(Int(b * 255)))"
+            }
+            var lines = ["scene=imgtext-sheet-kb"
+                + (dark ? "-dark" : "")]
+            func dump(_ v: UIView, _ d: Int) {
+                guard d <= 3 else { return }
+                let f = v.frame
+                lines.append(
+                    String(repeating: "  ", count: d)
+                    + "\(type(of: v)) "
+                    + "y=\(Int(f.minY)) "
+                    + "h=\(Int(f.height)) bg="
+                    + rgb(v.backgroundColor))
+                v.subviews.forEach { dump($0, d + 1) }
+            }
+            for w in UIApplication.shared.windows {
+                lines.append("WIN \(type(of: w)) "
+                    + "level=\(w.windowLevel.rawValue)")
+                dump(w, 0)
+            }
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-imgtext-sheet-kb"
+                    + (dark ? "-dark" : "") + ".txt"),
+                atomically: true, encoding: .utf8)
+        }
+    }
+}
 #endif
