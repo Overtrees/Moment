@@ -5,9 +5,22 @@ import SwiftUI
 import UIKit
 
 // ── 恐龙线稿头像（与 Web icons.rs DINO_PATHS 同一份
-// path 数据，viewBox 512，描边 icon-muted/22/圆头） ──
+// path 数据，viewBox 512，描边 icon-muted/圆头；线宽
+// 深12/浅22 见 strokeWidth 单源） ──
 struct DinoView: View {
     var size: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// 描边线宽单源（viewBox 512 单位，用户
+    /// 2026-12-14 选模拟④）：深色现状色 #E5E7EB
+    /// 不变、线宽 22→12（近白高对比光晕下牙列/
+    /// 眼部糊并，收线救细节）；浅色灰蓝/22 完全
+    /// 不动。各尺寸档（首页/编辑页/Duo/大屏）皆
+    /// 按画布比例缩放本值，导出 PDF drawDino 同
+    /// 消费本单点，勿逐处硬编码。
+    static func strokeWidth(dark: Bool) -> CGFloat {
+        dark ? 12 : 22
+    }
 
     static let paths: [String] = [
         "M 90,460 L 90,170 C 90,110 140,70 210,70 L 380,95 C 440,95 470,130 470,185 C 470,225 450,240 410,245 C 350,250 280,230 210,265 C 190,275 190,295 210,310 C 270,350 350,380 410,360 C 435,350 440,325 410,315",
@@ -72,7 +85,8 @@ struct DinoView: View {
                 Self.parse(Self.paths[i], scale: s)
                     .stroke(T.iconMuted,
                             style: StrokeStyle(
-                                lineWidth: 22 * s,
+                                lineWidth: Self.strokeWidth(
+                                    dark: colorScheme == .dark) * s,
                                 lineCap: .round,
                                 lineJoin: .round))
             }

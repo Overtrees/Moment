@@ -70,6 +70,7 @@ extension ListView {
                 case "audit-plain": openAuditPlainScene()
                 case "undo-blocks": openUndoBlocksScene()
                 case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
+                case "dino-dark-line12", "dino-light-line22": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "md-mark-preview", "slash-head":
@@ -201,7 +202,6 @@ extension ListView {
             }
         }
     }
-
 
     /// 状态栏翻转场景（身份门续修）：编辑页
     /// 纯文本带下已知（零采样）后，深色面入带

@@ -528,5 +528,33 @@ extension ListView {
                 + " slash=open")
         }
     }
+
+    // 恐龙头像深线宽12/浅22景（线L）：编辑页
+    // 头像面判读深色细线牙列/眼部、浅色不回归。
+    func openDinoLineScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-dino",
+            "type": "paragraph",
+            "children": [[
+                "text": "恐龙头像线宽深浅对照正文。"]],
+        ])
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-dino-line", title: "无标题",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [blk])
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DiagLog.shared.log(.info,
+            "SIM dino-line dark=\(dark ? 1 : 0)")
+    }
 }
 #endif

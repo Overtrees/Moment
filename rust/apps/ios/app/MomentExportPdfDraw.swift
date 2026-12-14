@@ -825,7 +825,8 @@ final class PdfDrawFlow {
         let oy = avRect.maxY - box
             + avRect.width * 10 / 72
         theme.iconMuted.setStroke()
-        c.setLineWidth(22 * scale)
+        c.setLineWidth(DinoView.strokeWidth(
+            dark: theme.dark) * scale)
         c.setLineCap(.round)
         c.setLineJoin(.round)
         for d in DinoView.paths {
