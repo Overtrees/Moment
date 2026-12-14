@@ -540,7 +540,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-todo-done { color: var(--text-secondary); text-decoration: line-through; }
 .mn-atom-todo-done::before { background: var(--color-accent); border-color: var(--color-accent); }
 .mn-atom-bullet::before { content: "\2022"; position: absolute; left: 10px; top: 0; font-weight: var(--font-weight-bold); }
-.mn-atom-number::before { content: "1."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
+.mn-atom-number::before { content: attr(data-num) "."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
 .mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 3px 8px; line-height: 1.35; font-style: italic; }
 .mn-atom-math { padding: 3px 12px; border-radius: var(--md-face-radius); text-align: center; }
 .mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }

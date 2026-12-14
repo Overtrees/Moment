@@ -447,7 +447,11 @@
         sp.classList.add('mn-atom-todo');
         if (node.attrs && node.attrs.checked) sp.classList.add('mn-atom-todo-done');
       } else if (['bulleted-list', 'bulletList', 'bullet'].includes(node.type)) sp.classList.add('mn-atom-bullet');
-      else if (['numbered-list', 'numberList', 'number'].includes(node.type)) sp.classList.add('mn-atom-number');
+      else if (['numbered-list', 'numberList', 'number'].includes(node.type)) {
+        sp.classList.add('mn-atom-number');
+        // 编号面认 attrs.start（多项升格逐项递增，缺省 1）
+        sp.setAttribute('data-num', String((node.attrs && node.attrs.start) || 1));
+      }
       else if (node.type === 'divider') sp.classList.add('mn-atom-divider');
       else if (node.type === 'mathBlock') sp.classList.add('mn-atom-math');
       else if (node.type === 'formula') sp.classList.add('mn-atom-formula');

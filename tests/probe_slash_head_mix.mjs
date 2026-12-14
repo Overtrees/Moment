@@ -19,7 +19,7 @@ const mk = (id) => ({
   id, title: id, pinned: false, createdAt: TS, updatedAt: TS,
   doc: [para(`${id}-p`, ''), para(`${id}-tail`, '')],
 });
-const FIXTURE = ['sh-quote', 'sh-callout', 'sh-code', 'sh-formula', 'sh-math', 'sh-heading']
+const FIXTURE = ['sh-quote', 'sh-callout', 'sh-code', 'sh-formula', 'sh-math', 'sh-heading', 'sh-bullet', 'sh-number', 'sh-todo']
   .map(mk);
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -116,13 +116,58 @@ for (const [id, act, ty] of [
   await wait(300);
 }
 
-// 负对照：标题空段维持骨架双态（块续行型不入原子集）
+// 三型形态（2026-12-14 裁定续作）：标题/列表/待办空段
+// 保留块级骨架（结构/续行/勾选），回车续行/下行，
+// 第二斜杠升格逐项原子全保+同行追加（旧多项吞项）。
 {
   await openCase('sh-heading');
   await slash('heading1');
-  const st = await state();
+  let st = await state();
   chk.ok('标题空段维持骨架', st.blocks[0].btype === 'mdsrc',
     JSON.stringify(st.blocks[0]));
+  await page.keyboard.type('甲');
+  await wait(300);
+  await page.keyboard.press('End');
+  await slash('quote');
+  st = await state();
+  chk.ok('标题骨架升格+引用同行',
+    st.blocks[0].atoms.some((a) => a.includes('heading') && a.includes('甲'))
+      && st.blocks[0].atoms.some((a) => a.includes('quote')),
+    JSON.stringify(st.blocks[0]));
+}
+for (const [id, act, ty] of [
+  ['sh-bullet', 'bulletList', 'bullet'],
+  ['sh-number', 'numberList', 'number'],
+  ['sh-todo', 'todo', 'todo'],
+]) {
+  await openCase(id);
+  await slash(act);
+  let st = await state();
+  chk.ok(`${act} 空段维持骨架续行型`, st.blocks[0].btype === 'mdsrc',
+    JSON.stringify(st.blocks[0]));
+  await page.keyboard.type('甲');
+  await wait(300);
+  await page.keyboard.press('Enter');
+  await wait(500);
+  await page.keyboard.type('乙');
+  await wait(400);
+  st = await state();
+  chk.ok(`${act} 回车续项`, st.blocks[0].text.includes('甲') && st.blocks[0].text.includes('乙'),
+    JSON.stringify(st.blocks[0]));
+  await page.keyboard.press('End');
+  await slash('quote');
+  st = await state();
+  const itemAtoms = st.blocks[0].atoms.filter((a) => a.includes(ty));
+  chk.ok(`${act} 第二斜杠逐项升格全保`,
+    itemAtoms.some((a) => a.includes('甲')) && itemAtoms.some((a) => a.includes('乙'))
+      && st.blocks[0].atoms.some((a) => a.includes('quote')),
+    JSON.stringify(st.blocks[0]));
+  await page.keyboard.type('丙追加');
+  await wait(400);
+  st = await state();
+  chk.ok(`${act} 升格后同行追加`, st.blocks[0].text.includes('丙追加'),
+    JSON.stringify(st.blocks[0]));
+  await page.screenshot({ path: `${SHOTDIR}/probe-${act}.png` });
 }
 
 await browser.close();
