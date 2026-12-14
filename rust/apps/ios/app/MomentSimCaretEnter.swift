@@ -1,0 +1,305 @@
+// 光标对齐/回车跳段首复现景（2026-12-14 真机
+// 178 两图+09-44 日志），仅 sim 编入，不改产品。
+// 景一 caret-align：普通行行尾 caretRect 顶/底
+// vs 行片段/字面顶底量测落账。
+// 景二 enter-caret：代码+引用胶囊+普通段，
+// 真 tap 段末→组字递增→回车 split→组字→
+// 再回车 split（真机第二次 split sel 67→54→53
+// 回退跳首行行首），断言每次 split 后 sel 不
+// 回退、editing 落新段、caret 在新段首+已输入。
+import Foundation
+import SwiftUI
+import UIKit
+
+#if MOMENT_SIM_SCREENSHOTS
+extension AuditMdRunner {
+    func ceDump() {
+        let d = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").write(
+            to: d.appendingPathComponent(
+                "audit-md-\(scene).txt"),
+            atomically: true, encoding: .utf8)
+    }
+
+    func ceAtomPara(_ id: String, _ type: String,
+                    _ text: String) -> BlockState {
+        BlockState(node: [
+            "id": id, "type": "paragraph",
+            "children": [[
+                "id": id + "-a", "type": type,
+                "children": [["text": text]]]]])
+    }
+
+    /// 目标段窗坐标落账，workflow idb 真 tap。
+    func ceTarget(_ bid: String, _ tag: String) {
+        guard let tv = ed.tvForBlock(bid),
+              let rc = tv.delegate as? RunCoordinator,
+              let f = rc.segmentFrames[bid] else {
+            log("ce target \(tag) tv=nil"); ceDump()
+            return
+        }
+        let w = tv.convert(f, to: nil)
+        // 段末字后真点：末字 caret 窗位左移 6
+        // （图1 行尾光标位；段帧宽为文本宽非行宽）。
+        var tx = w.maxX - 30, ty = w.maxY - 14
+        if let pos = tv.position(
+            from: tv.beginningOfDocument,
+            offset: tv.textStorage.length) {
+            let cw = tv.convert(
+                tv.caretRect(for: pos), to: nil)
+            tx = cw.minX - 6; ty = cw.midY
+        }
+        log("ce target \(tag)"
+            + " x=\(Int(tx))"
+            + " y=\(Int(ty))"
+            + " seg=\(fmt(w.minX)),\(fmt(w.minY)),"
+            + "\(fmt(w.width))x\(fmt(w.height))")
+        snap("ce", tag + "-before"); ceDump()
+    }
+
+    func ceSel(_ tag: String) {
+        let fid = ed.editingBlockId ?? "nil"
+        let tv = ed.tvForBlock(fid)
+        log("ce \(tag) edit=\(fid)"
+            + " focus=\(ed.focusBlockId ?? "nil")"
+            + " sel=\(tv?.selectedRange.location ?? -1)"
+            + " blocks="
+            + ed.blocks.map(\.id).joined(separator: ","))
+        ceDump()
+    }
+
+    // ── 景一：光标垂直对齐量测 ──
+    func planCaretAlign() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [self.para(
+                "ca-plain", "Huddle明明你定个地名")]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder
+                    .resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        stepWait(10, {
+            guard let tv = self.ed.tvForBlock("ca-plain"),
+                  let rc = tv.delegate
+                    as? RunCoordinator
+            else { return false }
+            return rc.segmentFrames["ca-plain"] != nil
+                && tv.window != nil
+        }) { ok in
+            if ok { self.ceTarget("ca-plain", "align") }
+            else { self.log("ce align FAIL no-tv") }
+        }
+        // 等 workflow 真 tap 落编辑态（最长 40s）。
+        stepWait(40, {
+            self.ed.editingBlockId == "ca-plain"
+        }) { ok in
+            self.log("ce align tapped ok=\(ok ? 1 : 0)")
+            self.ceMeasure()
+        }
+        step(1.2) { self.ceMeasure(); self.snap("ce", "align-after"); self.ceDump() }
+    }
+
+    func ceMeasure() {
+        guard let tv = ed.tvForBlock("ca-plain"),
+              let rc = tv.delegate as? RunCoordinator
+        else { log("ce measure tv=nil"); return }
+        // 行尾位（图1 光标在行尾）与行首位双量。
+        for off in [0, tv.textStorage.length] {
+            guard let pos = tv.position(
+                from: tv.beginningOfDocument,
+                offset: off) else { continue }
+            let caret = tv.caretRect(for: pos)
+            let g = tv.layoutManager
+                .glyphIndexForCharacter(
+                    at: min(off,
+                            max(0, tv.textStorage
+                                .length - 1)))
+            var er = NSRange()
+            let frag = tv.layoutManager
+                .lineFragmentRect(forGlyphAt: g,
+                                  effectiveRange: &er)
+            let used = tv.layoutManager
+                .lineFragmentUsedRect(
+                    forGlyphAt: g, effectiveRange: &er)
+            let inset = tv.textContainerInset.top
+            let font = tv.font ?? UIFont
+                .systemFont(ofSize: 16)
+            // 基线：片段顶+inset+ascender 近似，
+            // 字面顶=基线-capHeight（拉丁）/
+            // 基线-ascender（CJK 全字面）。
+            let base = frag.minY + inset
+                + font.ascender
+            let capTop = base - font.capHeight
+            let ascTop = base - font.ascender
+            log("ce measure off=\(off)"
+                + " caretY=\(fmt(caret.minY))"
+                + " caretH=\(fmt(caret.height))"
+                + " caretBottom=\(fmt(caret.maxY))"
+                + " fragY=\(fmt(frag.minY + inset))"
+                + " fragH=\(fmt(frag.height))"
+                + " usedY=\(fmt(used.minY + inset))"
+                + " usedH=\(fmt(used.height))"
+                + " base=\(fmt(base))"
+                + " capTop=\(fmt(capTop))"
+                + " ascTop=\(fmt(ascTop))"
+                + " caretTop-capTop="
+                + fmt(caret.minY - capTop)
+                + " caretTop-ascTop="
+                + fmt(caret.minY - ascTop)
+                + " caretBottom-base="
+                + fmt(caret.maxY - base)
+                + " fontSize=\(fmt(font.pointSize))"
+                + " lineHeight=\(fmt(font.lineHeight))"
+                + " segH="
+                + fmt(rc.segmentFrames["ca-plain"]?
+                    .height ?? -1)
+                + " glyphY="
+                + fmt(tv.layoutManager.boundingRect(
+                    forGlyphRange: NSRange(
+                        location: g, length: 1),
+                    in: tv.textContainer).minY + inset)
+                + " glyphH="
+                + fmt(tv.layoutManager.boundingRect(
+                    forGlyphRange: NSRange(
+                        location: g, length: 1),
+                    in: tv.textContainer).height))
+        }
+        ceDump()
+    }
+
+    // ── 景二：连续两次回车 split ──
+    func planEnterCaret() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            // 真机 members 2->3：胶囊为 MD 骨架段
+            // 独立游程，普通段游程成员=2（首轮原子
+            // 同游程 3->4 未复现，v4 对齐骨架形）。
+            self.ed.blocks = [
+                self.para("ce-code", "```\nThe\n```"),
+                self.para("ce-quote", "> The"),
+                self.para("ce-plain",
+                          "Huddle明明你定个地名"
+                          + "明给你打给你打，魔，"
+                          + "nidingnidino后公民"
+                          + "哦哦哦公民命名"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder
+                    .resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        stepWait(10, {
+            guard let tv = self.ed.tvForBlock("ce-plain"),
+                  let rc = tv.delegate
+                    as? RunCoordinator
+            else { return false }
+            return rc.segmentFrames["ce-plain"] != nil
+                && tv.window != nil
+        }) { ok in
+            if ok { self.ceTarget("ce-plain", "enter") }
+            else { self.log("ce enter FAIL no-tv") }
+        }
+        stepWait(40, {
+            self.ed.editingBlockId == "ce-plain"
+        }) { ok in
+            self.log("ce enter tapped ok=\(ok ? 1 : 0)")
+            self.ceSel("tap")
+        }
+        // 组字递增至折行（对齐真机 sel 递增段）：
+        // marked 拼音→落字，逐字记 sel。
+        for ch in "明给打魔后公民哦命" {
+            step(0.55) { self.ceCompose(String(ch)) }
+        }
+        step(0.8) { self.ceSel("pre-split1") }
+        step(0.8) { self.ceEnter("split1") }
+        step(0.9) { self.ceVerdict("split1") }
+        for ch in "工农明明哦哦公民命名明明哦哦公民命名明" {
+            step(0.55) { self.ceCompose(String(ch)) }
+        }
+        step(0.8) { self.ceSel("pre-split2") }
+        step(0.8) { self.ceEnter("split2") }
+        step(0.9) { self.ceVerdict("split2") }
+        for ch in "哦哦" {
+            step(0.55) { self.ceCompose(String(ch)) }
+        }
+        step(1.2) {
+            self.ceSel("final")
+            self.snap("ce", "enter-after"); self.ceDump()
+        }
+        for _ in 0..<8 {
+            step(1) { self.ceSel("poll") }
+        }
+    }
+
+    /// 组字一字：marked 拼音后落字（真 IME 序），
+    /// 落字走 insertText 委托链；失败回退 type()。
+    func ceCompose(_ ch: String) {
+        let fid = ed.editingBlockId ?? "ce-plain"
+        guard let tv = ed.tvForBlock(fid),
+              let b = ed.blocks.first(
+                where: { $0.id == fid }) else {
+            log("ce compose tv=nil edit=\(fid)")
+            return
+        }
+        _ = tv.becomeFirstResponder()
+        tv.setMarkedText(
+            "pin", selectedRange:
+                NSRange(location: 3, length: 0))
+        log("ce marked edit=\(fid)"
+            + " sel=\(tv.selectedRange.location)")
+        tv.insertText(ch)
+        if tv.markedTextRange != nil {
+            tv.unmarkText()
+        }
+        ceSel("typed-\(ch)")
+        _ = b
+    }
+
+    static var ceBefore = -1
+    static var ceIdsBefore: Set<String> = []
+
+    /// 回车 split：记 before 后真回车；断言步
+    /// 在 plan 队列中紧随（嵌套 step 会排到队尾，
+    /// 首轮实证 verdict 迟到全程末）。
+    func ceEnter(_ tag: String) {
+        let fid = ed.editingBlockId ?? "ce-plain"
+        Self.ceBefore = ed.tvForBlock(fid)?
+            .selectedRange.location ?? -1
+        Self.ceIdsBefore = Set(ed.blocks.map(\.id))
+        if let b = ed.blocks.first(
+            where: { $0.id == fid }) {
+            type("\n", into: b)
+        }
+        ceSel(tag + "-immediate")
+    }
+
+    func ceVerdict(_ tag: String) {
+        let now = ed.editingBlockId ?? "nil"
+        let sel = ed.tvForBlock(now)?
+            .selectedRange.location ?? -1
+        let newIds = ed.blocks.map(\.id)
+            .filter { !Self.ceIdsBefore.contains($0) }
+        let back = Self.ceBefore - sel
+        let verdict: String
+        if now == "ce-plain" || back > 1 {
+            verdict = "REPRODUCED"
+        } else if newIds.contains(now) && back <= 1 {
+            verdict = "PASS"
+        } else {
+            verdict = "INCONCLUSIVE"
+        }
+        log("ce \(tag) \(verdict)"
+            + " selBefore=\(Self.ceBefore) selAfter=\(sel)"
+            + " back=\(back) edit=\(now)"
+            + " new=\(newIds.joined(separator: ","))")
+        snap("ce", tag); ceDump()
+    }
+}
+#endif
