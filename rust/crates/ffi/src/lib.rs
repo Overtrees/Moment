@@ -531,7 +531,7 @@ impl MomentLibrary {
 pub fn md_classify(text: String) -> String {
     match moment_core::md::md_classify(&text) {
         None => "none",
-        Some(moment_core::md::MdKind::Code(_)) => "code",
+        Some(moment_core::md::MdKind::Code { .. }) => "code",
         Some(moment_core::md::MdKind::Rich(_)) => {
             // 公式段回车续行、空行提交（2026-12-08
             // 改判，双端同规）：含公式语法归 formula，
@@ -1235,7 +1235,10 @@ pub fn export_code_block_html(
     text: String,
     nested_code: bool,
 ) -> String {
-    moment_core::export_code_block_html(&text, nested_code)
+    // lang 暂不入 FFI 签名（改签名须 bindgen 重生
+    // bindings + checksum 表，登记 I2 报告 FFI 账；
+    // iOS 导出侧有界注入 data-lang 同形）。
+    moment_core::export_code_block_html(&text, nested_code, None)
 }
 
 /// HTML 导出分隔线臂单源直出（导出分臂批）：core
@@ -2309,7 +2312,7 @@ mod tests {
         );
         assert_eq!(
             super::export_code_block_html("a<b".into(), true),
-            moment_core::export_code_block_html("a<b", true)
+            moment_core::export_code_block_html("a<b", true, None)
         );
         assert_eq!(
             super::export_divider_html(true, false),

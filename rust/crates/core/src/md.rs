@@ -69,7 +69,13 @@ pub fn tag_spans(plain: &str) -> Vec<(usize, usize)> {
 /// 这里是与原版 editor.md.js 等价的分类器（只覆盖块级三类）。
 #[derive(Clone, PartialEq)]
 pub enum MdKind {
-    Code(String),
+    /// 代码围栏/缩进代码：lang 为围栏 info 首词归一
+    /// （normalize_code_lang 单源，缩进形恒 None），
+    /// 升格/forge 收语言不丢（I2）。
+    Code {
+        lang: Option<String>,
+        code: String,
+    },
     /// 含合法 wiki 链接的普通段落（原版 looksLikeMarkdown 含
     /// [[…]] 模式，此类段落进 md 预览、链接成锚点可点）。
     Rich(String),
@@ -227,7 +233,10 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
                 Some(k) => lines[1..k].join("\n"),
                 None => lines[1..].join("\n"),
             };
-            return Some(MdKind::Code(inner));
+            let lang = crate::inline_atom::normalize_code_lang(Some(
+                f0[open_len..].trim(),
+            ));
+            return Some(MdKind::Code { lang, code: inner });
         }
     }
     // C-23 失焦 guards（原版 md-blocks.js renderSingleParagraph
@@ -318,7 +327,10 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
                 .join("\n")
                 .trim_end()
                 .to_string();
-            return Some(MdKind::Code(text));
+            return Some(MdKind::Code {
+                lang: None,
+                code: text,
+            });
         }
     }
     // 列表：全部非空行同为 - 或 N. 前缀
@@ -941,8 +953,9 @@ pub enum InlineSeg {
     /// image/imageTextRow/gallery/formula，及列表结
     /// 构子型 list-item），callout_type 仅 callout 在
     /// 位（已白名单归一），attrs 为三期型头 JSON 对象
-    /// （节点字段面：attrs/url/caption 等；一二期型恒
-    /// 空对象），children 为内文行内段；字面型
+    /// （节点字段面：attrs/url/caption 等；quote 恒空对
+    /// 象、codeBlock 带语言时为 {"attrs":{"lang":…}} 头
+    /// 形），children 为内文行内段；字面型
     /// （codeBlock/mathBlock/formula）内文是字面量，
     /// children 恒单个 Text 段（不作 MD 解析）；列表
     /// 型 children 为 list-item 原子段列。
@@ -1967,6 +1980,7 @@ fn parse_inline_chars_raw(
                     let (callout_type, attrs) = if kind == "callout" {
                         (header, serde_json::json!({}))
                     } else if crate::inline_atom::atom_md_has_header(kind)
+                        || (kind == "codeBlock" && header.is_some())
                     {
                         let attrs = header
                             .as_deref()
@@ -3349,11 +3363,8 @@ fn parse_md_blocks(
                 code_lines.push(lines[j]);
                 j += 1;
             }
-            let lang = info
-                .split_whitespace()
-                .next()
-                .map(|s| s.to_string())
-                .filter(|s| !s.is_empty());
+            let lang =
+                crate::inline_atom::normalize_code_lang(Some(&info));
             blocks.push(MdBlock::Code {
                 lang,
                 code: code_lines.join("\n"),
@@ -4238,7 +4249,7 @@ mod md_render_tests {
 
     fn gate(text: &str) -> &'static str {
         match md_classify(text) {
-            Some(MdKind::Code(_)) => "Code",
+            Some(MdKind::Code { .. }) => "Code",
             Some(MdKind::Rich(_)) => "Rich",
             Some(MdKind::Callout { .. }) => "Callout",
             Some(MdKind::List { .. }) => "List",
