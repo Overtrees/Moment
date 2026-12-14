@@ -8,4 +8,6 @@
 
 包（线X光标锚修复同版重编译）：Moment-1.3.0.ipa 15,135,257 B，sha256 060a54d58ceb936bb12980f6b36660c18de4aa6d2c9b4f50aa154f97a43b581b，Info.plist 1.3.0/180，BridgeScenario 87，FFI parity OK。GitHub Release v1.3.0 附包 digest 与本地一致。
 
+交付收尾（2026-12-14 23:58 核）：IPA Info.plist 1.3.0/180、15,135,257 B、sha256 060a54d5…b581b；GitHub Release v1.3.0 附包 Moment-1.3.0.ipa size/digest 与本地逐字一致（asset 880098107）。Web 生产戳 a0954564ce（sw.js 实测），verify 32/36 四红环境退化非回归（旧戳同红）；生产 e2e 本机 WebKit 直达生产域复验 PASS：空行行首 /引用→面板保存→同行续打 hh，选区锚文本节点、光标高 22、left 118→137 同行（probe_caret_cover_seq，截图 your_files/merge-20261214-pm/prod-e2e-2330）。文叔叔链接待云浏览器上传现 IPA 后补记。
+
 未验项：audit 逐景（上）、真机终判全部（面板手感/链接改面板、行首混排、键盘圆角四面、撤销三指、玻璃副标题、恐龙双档、输入态溢出、光标对齐/回车跳段首等遗留）。
