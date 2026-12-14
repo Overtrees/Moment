@@ -426,6 +426,14 @@ fn InlineNode(node: Node) -> Element {
                 span { class: "{cls}", Inlines { nodes: item_kids } }
             };
         }
+        if ty == "codeBlock" {
+            // 语言 chip 面（I2）：data-lang 供 CSS
+            // ::after 同 MD 预览 pre[data-lang] 口径。
+            let lang = moment_core::code_lang(&node).unwrap_or_default();
+            return rsx! {
+                span { class: "{cls}", "data-lang": "{lang}", "{own}" Inlines { nodes: kids } }
+            };
+        }
         if ty == "divider" {
             return rsx! { span { class: "{cls}", "aria-hidden": "true" } };
         }
@@ -1067,7 +1075,17 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
         }
         "codeBlock" => {
             let text = node.plain_text();
-            rsx! { pre { class: "blk-code", "{text}" } }
+            // 块级语言 chip（I2）：data-lang + language-
+            // 类与 MD 预览 Code 面同形；无语言空值 CSS
+            // 守卫不出 chip。
+            match moment_core::code_lang(&node) {
+                Some(lang) => rsx! {
+                    pre { class: "blk-code", "data-lang": "{lang}",
+                        code { class: "language-{lang}", "{text}" }
+                    }
+                },
+                None => rsx! { pre { class: "blk-code", "{text}" } },
+            }
         }
         "bulleted-list" | "numbered-list" => {
             let ordered = ty == "numbered-list";
@@ -1820,7 +1838,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 // callout_type=None，旧口径会误落 quote 面。
                 // 类名与 HTML 导出保真面同源（mn-atom-
                 // inline…）；未知 kind 恒基面不隐字。
-                InlineSeg::Atom { kind, callout_type, children, .. } => {
+                InlineSeg::Atom { kind, callout_type, attrs, children } => {
                     // 类名单集 mn-atom（消 mn-atom-inline 分叉），
                     // 与 atom_face_class 同名同口径逐型分发。
                     let cls = match kind.as_str() {
@@ -1854,11 +1872,22 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         _ => "mn-atom".to_string(),
                     };
                     let kind = kind.clone();
+                    // 代码原子语言 chip 面（I2）：头 JSON
+                    // attrs.lang → data-lang，余型恒空。
+                    let lang = attrs
+                        .get("attrs")
+                        .and_then(|a| a.get("lang"))
+                        .and_then(|l| l.as_str())
+                        .and_then(|l| {
+                            moment_core::normalize_code_lang(Some(l))
+                        })
+                        .unwrap_or_default();
                     rsx! {
                         span {
                             key: "a{i}",
                             class: "{cls}",
                             "data-moment-atom": "{kind}",
+                            "data-lang": "{lang}",
                             InlineSegs { segs: children.clone() }
                         }
                     }

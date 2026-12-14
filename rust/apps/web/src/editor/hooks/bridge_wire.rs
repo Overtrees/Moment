@@ -229,6 +229,10 @@ pub(in crate::editor) fn use_bridge_loop(
                 "image": crate::i18n::t("slash.image"),
                 "gallery": crate::i18n::t("slash.gallery"),
                 "imageTextRow": crate::i18n::t("slash.image_text_row"),
+                // 代码语言 chip 集（I2，core 单源序）+
+                // 无语言 chip 文案，桥不手写第二份。
+                "codeLangs": moment_core::CODE_LANG_CHIPS,
+                "codeLangNone": crate::i18n::t("editor.code_lang_none"),
                 "variants": {
                     "note": crate::i18n::t("callout.note"),
                     "tip": crate::i18n::t("callout.tip"),

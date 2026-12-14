@@ -172,6 +172,7 @@
   "editor.callout_seed": "ヒントの内容",
   "editor.quote_seed": "引用テキスト",
   "editor.inline_seed": "テキスト",
+  "editor.code_lang_none": "言語なし",
   "editor.link_seed": "リンクテキスト",
   "editor.list_seed": "リスト項目",
   "editor.table_col1": "列1",

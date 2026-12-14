@@ -1547,7 +1547,7 @@ pub(super) fn op_paste_text(
 /// md 源段落 → 纯文本（去围栏/引用/列表前缀），转换出口径。
 pub(super) fn strip_md_prefixes(text: &str) -> String {
     match crate::blocks::md_classify(text) {
-        Some(crate::blocks::MdKind::Code(code)) => code,
+        Some(crate::blocks::MdKind::Code { code, .. }) => code,
         Some(crate::blocks::MdKind::Callout { body, .. }) => body.join("\n"),
         Some(crate::blocks::MdKind::List { items, .. }) => items.join("\n"),
         Some(crate::blocks::MdKind::Rich(src)) => src,
@@ -2124,8 +2124,18 @@ pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, u
             (format!("{prefix}\n{inner}\n{}", spec.source_suffix), off)
         }
         "fence" => {
-            let off = prefix.encode_utf16().count() + 1 + tok_pos.min(body_len);
-            (format!("{prefix}\n{body}\n{}", spec.source_suffix), off)
+            // 源为代码围栏时语言保真重套（I2，iOS
+            // forge 保开行原文同口径）：lang 随开行，
+            // 落点按开行长平移。
+            let lang = match crate::blocks::md_classify(text) {
+                Some(crate::blocks::MdKind::Code { lang, .. }) => {
+                    lang.unwrap_or_default()
+                }
+                _ => String::new(),
+            };
+            let open = format!("{prefix}{lang}");
+            let off = open.encode_utf16().count() + 1 + tok_pos.min(body_len);
+            (format!("{open}\n{body}\n{}", spec.source_suffix), off)
         }
         "callout" => {
             // 续行前缀 = quote 规格逐行前缀（同源派生，
@@ -2345,7 +2355,8 @@ pub(super) fn make_atom_node(act: &str, seed: &str, id: String) -> Node {
         }
         "callout" => moment_core::make_callout_atom(id, "note", kids()),
         "quote" => moment_core::make_quote_atom(id, kids()),
-        "codeBlock" => moment_core::make_code_atom(id, seed),
+        // 斜杠插入种子无语言（子编辑 chip/围栏收）。
+        "codeBlock" => moment_core::make_code_atom(id, seed, None),
         "mathBlock" => moment_core::make_math_block_atom(id, seed),
         "formula" => moment_core::make_formula_atom(id, seed),
         _ => Node {
@@ -2688,9 +2699,21 @@ fn materialize_mix_inner(
                     .sum::<usize>()
                     - 1;
                 seq += 1;
+                // 围栏语言收字段（I2）：开行 info 首词
+                // 归一单源入 attrs.lang，不再物化丢失。
+                let lang = moment_core::normalize_code_lang(Some(
+                    trimmed.trim_start_matches(['`', '~']),
+                ));
+                if let Some(l) = &lang {
+                    diag::log(
+                        "EDIT",
+                        &format!("mix materialize code lang={l}"),
+                    );
+                }
                 let atom = moment_core::make_code_atom(
                     Some(format!("{id}-mat{seq}")),
                     &body,
+                    lang.as_deref(),
                 );
                 map_group!(group_len, u16len(&body));
                 new_off += u16len(&body);
@@ -2999,9 +3022,9 @@ fn promote_skeleton_atom(plain: &str, id: String) -> Option<Node> {
                 .collect();
             Some(moment_core::make_list_atom(id, ordered, 1, items))
         }
-        MdKind::Code(code) if !code.contains('\n') => {
-            Some(moment_core::make_code_atom(id, &code))
-        }
+        MdKind::Code { lang, code } if !code.contains('\n') => Some(
+            moment_core::make_code_atom(id, &code, lang.as_deref()),
+        ),
         MdKind::Divider => Some(moment_core::make_divider_atom(id)),
         _ => None,
     }
@@ -3429,7 +3452,7 @@ pub(super) fn op_convert(
         };
         if host_ok {
             // 短代码种子与块级围栏种子同字面 code（单行、
-            // 无语言字段，core make_code_atom 同形）。
+            // 种子无语言，语言经子编辑 chip/围栏收）。
             let seed = match act {
                 "callout" => crate::i18n::t("editor.callout_seed"),
                 "codeBlock" => "code".to_string(),
@@ -4214,6 +4237,11 @@ mod md_bistate_tests {
         let (src, off) = md_source_for("codeBlock", "", 0);
         assert_eq!(src, "```\n\n```");
         assert_eq!(off, 4);
+        // 源围栏语言重套保真（I2 forge）：lang 随开行。
+        let (src, off) =
+            md_source_for("codeBlock", "```rust\nlet a = 1;\n```", 0);
+        assert_eq!(src, "```rust\nlet a = 1;\n```");
+        assert_eq!(off, 8);
     }
 
     /// Callout：首行 [!NOTE] + 余行引用前缀；空正文
@@ -5277,5 +5305,23 @@ mod merge_forward_tests {
         let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
         assert_eq!(out[0].node_type.as_deref(), Some("callout"));
         assert_eq!(out[0].plain_text(), "头行文\n次行文");
+
+        // 7. 围栏语言收字段（I2）：单行围栏升格 lang
+        // 入 attrs.lang；无语言恒无键（负对照）；骨架
+        // 升格同收。
+        let seg = vec![text_node("```rust\nlet x = 1;\n```\n尾")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("codeBlock"));
+        assert_eq!(out[0].attrs.lang.as_deref(), Some("rust"));
+        assert_eq!(out[0].plain_text(), "let x = 1;");
+        let seg = vec![text_node("```\nlet x = 1;\n```\n尾")];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[0].attrs.lang, None);
+        let host = promote_skeleton_atom(
+            "```swift\nlet a = 1\n```",
+            "h".into(),
+        )
+        .unwrap();
+        assert_eq!(host.attrs.lang.as_deref(), Some("swift"));
     }
 }

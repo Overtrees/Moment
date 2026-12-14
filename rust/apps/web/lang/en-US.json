@@ -172,6 +172,7 @@
   "editor.callout_seed": "Tip content",
   "editor.quote_seed": "Quote text",
   "editor.inline_seed": "Text",
+  "editor.code_lang_none": "Plain",
   "editor.link_seed": "Link text",
   "editor.list_seed": "List item",
   "editor.table_col1": "Column 1",
