@@ -6,9 +6,15 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     private func snapshot() -> [String: Any] {
+        // 快照全集（fix_ios_undo_blocks）：背景色/图
+        // 此前不在快照内，applyBgSheetColor/
+        // setBgImage 虽 pushHistory，撤销步进同态
+        // 跳步恒无事发生——背景撤销无效即此因。
         ["title": title,
          "doc": blocks.map { $0.flushedNode() },
-         "layout": layout ?? NSNull()]
+         "layout": layout ?? NSNull(),
+         "bgColor": bgColor ?? NSNull(),
+         "bgImage": bgImageFileId ?? NSNull()]
     }
 
     /// 快照规范键（去重判等）：JSONSerialization
@@ -209,6 +215,11 @@ extension EditorModel {
     /// 身给出，粒度不缺，焦点面零历史副作用。
     func pushHistory() {
         let s = snapshot()
+        // 基线随显式事务推进（fix_ios_undo_blocks）：
+        // 漏斗捕获以本快照为差分起点，不与先行文本
+        // 爆发合并成一步。
+        history.baseline = s
+        history.baselineKey = snapshotKey(s)
         let r = history.recordOpBoundary(
             payload: s, key: snapshotKey(s),
             sel: currentSel())
@@ -250,6 +261,8 @@ extension EditorModel {
         // 再依赖撤销时刻的实时选区抓取（无抓取时
         // 旧形态走兜底 @0，真机实证重做后光标落
         // 开头）。
+        history.lastTextFeedAt =
+            ProcessInfo.processInfo.systemUptime
         let r = history.noteTextWillChange(
             entry: { let s = snapshot()
                      return (s, snapshotKey(s)) },
@@ -290,6 +303,108 @@ extension EditorModel {
     private func syncHistoryFlags() {
         canUndo = history.canUndo
         canRedo = history.canRedo
+    }
+
+    /// 良性差分（不设撤销步、基线直接认领）：
+    /// ①尾随空段物化（打开/原子收尾补段）；
+    /// ②卡片解析 status/meta 异步回填（非用户
+    /// 编辑，记账会清重做尾且撤销回 loading 态）。
+    private func historyDiffBenign(
+        _ base: [String: Any],
+        _ cur: [String: Any]) -> Bool {
+        func strip(_ v: Any) -> Any {
+            if var d = v as? [String: Any] {
+                d.removeValue(forKey: "status")
+                d.removeValue(forKey: "meta")
+                return d.mapValues { strip($0) }
+            }
+            if let a = v as? [Any] {
+                return a.map { strip($0) }
+            }
+            return v
+        }
+        if snapshotKey(strip(base) as? [String: Any]
+                       ?? [:])
+            == snapshotKey(strip(cur) as? [String: Any]
+                           ?? [:]) {
+            return true
+        }
+        guard (base["title"] as? String)
+                == (cur["title"] as? String),
+              snapshotKey(["l": base["layout"]
+                           ?? NSNull()])
+                == snapshotKey(["l": cur["layout"]
+                                ?? NSNull()]),
+              let bd = base["doc"] as? [[String: Any]],
+              let cd = cur["doc"] as? [[String: Any]],
+              cd.count == bd.count + 1,
+              let last = cd.last,
+              last["type"] as? String == "paragraph"
+        else { return false }
+        let kids = last["children"]
+            as? [[String: Any]] ?? []
+        let empty = kids.allSatisfy {
+            ($0["text"] as? String ?? "").isEmpty
+                && $0["type"] == nil
+        }
+        return empty && snapshotKey(["d": bd])
+            == snapshotKey(["d": Array(cd.dropLast())])
+    }
+
+    /// 统一事务捕获（fix_ios_undo_blocks 根治单
+    /// 源）：全部模型变更最终经 scheduleSave/
+    /// saveNow 落盘漏斗。漏斗以基线差分记账——
+    /// 显式 pushHistory 的 op 其基线即栈顶同键、
+    /// 核心去重不双步；未显式注册的变更（图文
+    /// sheet 直改 node、物化承接、卡片子编辑等）
+    /// 在此补记变更前基线为返回点。纯单单元文
+    /// 本差分归文本爆发馈入（noteTextWillChange）
+    /// 所有，不在此重复记步、只推进基线。
+    func captureHistoryBaseline(via: String) {
+        // 爆发窗内逐键 scheduleSave 不付全量快照
+        // 成本：文本馈入已记返回点，基线在窗后
+        // 首个漏斗调用以文本差分认领推进。
+        if via == "scheduleSave",
+           history.baseline != nil,
+           ProcessInfo.processInfo.systemUptime
+            - history.lastTextFeedAt < undoBurstWindow {
+            return
+        }
+        let cur = snapshot()
+        let key = snapshotKey(cur)
+        guard let base = history.baseline,
+              let baseKey = history.baselineKey else {
+            history.baseline = cur
+            history.baselineKey = key
+            return
+        }
+        if key == baseKey { return }
+        defer {
+            history.baseline = cur
+            history.baselineKey = key
+        }
+        if history.captureSuppress { return }
+        if Self.deriveAfterSel(before: base,
+                               after: cur) != nil {
+            DiagLog.shared.log(.trace,
+                "EDIT undo capture adopt text via="
+                + via)
+            return
+        }
+        if historyDiffBenign(base, cur) {
+            DiagLog.shared.log(.trace,
+                "EDIT undo capture adopt benign via="
+                + via)
+            return
+        }
+        let r = history.recordOpBoundary(
+            payload: base, key: baseKey,
+            sel: currentSel())
+        DiagLog.shared.log(.info,
+            "EDIT undo capture via=" + via
+            + " r=\(r == .pushed ? "push" : "dedup")"
+            + " depth=\(history.undoDepth)")
+        syncHistoryFlags()
     }
 
     /// 快照应用的版本承接（fix_undo_redo_apply）：
@@ -335,7 +450,23 @@ extension EditorModel {
         // 历史与 doc+layout 成对回退（Web 口径）：锚随
         // 快照恢复；模式开关状态本身不入历史。
         layout = s["layout"] as? [String: Any]
+        if s["bgColor"] != nil {
+            bgColor = s["bgColor"] as? String
+        }
+        if s["bgImage"] != nil {
+            bgImageFileId = s["bgImage"] as? String
+        }
+        // 步进自身不捕获（fix_ios_undo_blocks）：
+        // applySnapshot 的 scheduleSave 若走基线差分
+        // 会把撤销当新变更记账并清重做尾。抑制一拍
+        // 并把基线重置为步进后态。
+        history.captureSuppress = true
         scheduleSave()
+        history.captureSuppress = false
+        history.baseline = snapshot()
+        history.baselineKey = history.baseline.map {
+            snapshotKey($0)
+        }
     }
 
     /// 按 id 找文本单元（顶层文本块或列表项）：返
@@ -445,6 +576,7 @@ extension EditorModel {
     /// 撤销漏斗单点（F-12）：菜单 / Cmd+Z / 三指
     /// 手势 / 标题字段 Cmd+Z 四入口只经此二函数。
     func undo() {
+        captureHistoryBaseline(via: "undo")
         let cur = snapshot()
         guard let target = history.performUndo(
             currentPayload: cur,
@@ -452,6 +584,14 @@ extension EditorModel {
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
+        // 步进呈现直达（fix_ios_undo_blocks）：
+        // 原子/MD/卡片面不靠签名门被动收敛，撤销
+        // 后整游程同步重建，模型与呈现同拍一致。
+        if let anchor = focusBlockId
+            ?? blocks.first?.id {
+            presentRun(anchorId: anchor,
+                       reason: "undo")
+        }
         syncHistoryFlags()
         DiagLog.shared.log(.trace,
             "EDIT undo 余栈 undo=\(history.undoDepth) "
@@ -462,6 +602,7 @@ extension EditorModel {
     }
 
     func redo() {
+        captureHistoryBaseline(via: "redo")
         let cur = snapshot()
         guard let target = history.performRedo(
             currentPayload: cur,
@@ -469,6 +610,11 @@ extension EditorModel {
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
+        if let anchor = focusBlockId
+            ?? blocks.first?.id {
+            presentRun(anchorId: anchor,
+                       reason: "redo")
+        }
         syncHistoryFlags()
         DiagLog.shared.log(.trace,
             "EDIT redo 余栈 undo=\(history.undoDepth) "
@@ -551,6 +697,7 @@ extension EditorModel {
     }
 
     func scheduleSave() {
+        captureHistoryBaseline(via: "scheduleSave")
         saveWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
@@ -563,6 +710,7 @@ extension EditorModel {
     }
 
     func saveNow() {
+        captureHistoryBaseline(via: "saveNow")
         saveWork?.cancel()
         library.persist(preparedItem())
         refreshLiveUpdatedAt()
