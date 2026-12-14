@@ -85,7 +85,10 @@ extension PdfDrawFlow {
         // 独占块级公式：SVG 栅格居中真绘 + TeX
         // 透明衬底（裁定 (a)）；失败回 mono 原码
         // 面（theme.mathFail，快照 .math-source）。
-        if let tex = ExportMathSplit.displayTex(
+        // 含原子段不入独占公式判（F1 同门）：
+        // text 含占位格，整段公式面会吞原子。
+        if !b.hasAtomRun,
+           let tex = ExportMathSplit.displayTex(
             of: b.text) {
             if drawMathBlock(tex: tex) { return }
             let base = Marks.baseFont(for: b)
@@ -109,65 +112,59 @@ extension PdfDrawFlow {
         advance(base.pointSize * 0.65)
     }
 
-    /// 段落 runs 的 $…$ 切分（快照 ExportMath-
-    /// Split 同语义的自绘形态）：公式段以 mono
-    /// 原码绘制（真形态归公式线）、余段走
-    /// Marks.attributed；== 高亮经 cutHigh-
-    /// light 切 mark 与快照同口径（缺口 5，
-    /// 旧字面保留口径退役）。
+    /// 段落 runs 逐 run 重建（F1 根治）：旧形
+    /// 含 $ 即整段 plain 展开重建——原子面压
+    /// 成纯文本、runs 标记全丢、字面标记恒原
+    /// 始骨架。现逐 run：原子/mathTex run 直
+    /// 走 Marks.attributed 保面，文本 run 内
+    /// $…$ 切公式（栅格占位+TeX 衬底、失败
+    /// mono 原码），余段经 cutHighlight 剥字
+    /// 面标记定界涂装后 attributed（原 runs
+    /// 标记随 run 保）。
     func attributedWithMathSplit(
         _ b: BlockState, base: UIFont
     ) -> NSAttributedString {
-        let plain = ExportInlines.plain(runs: b.runs)
-        guard plain.contains("$") else {
-            return Marks.attributed(
-                runs: cutHighlight(b.runs),
-                base: base, dark: theme.dark)
-        }
         let out = NSMutableAttributedString()
-        for seg in ExportMathSplit.split(plain) {
-            switch seg {
-            case .text(let t):
-                // == 切 mark（快照 markedText 同
-                // 口径）：定界切除、高亮段底色 +
-                // 粗体（mark.moment-highlight）。
-                for (hi, seg) in ExportInlines
-                    .highlightSegments(t)
-                where !seg.isEmpty {
-                    var at: [NSAttributedString
-                        .Key: Any] = [
-                        .font: base,
-                        .foregroundColor:
-                            theme.textMain]
-                    if hi {
-                        at[.backgroundColor] =
-                            highlightBg
+        for r in b.runs {
+            if r["_atom"] != nil || r["mathTex"] != nil
+                || r["code"] as? Bool == true {
+                out.append(Marks.attributed(
+                    runs: [r], base: base,
+                    dark: theme.dark))
+                continue
+            }
+            let text = r["text"] as? String ?? ""
+            for seg in ExportMathSplit.split(text) {
+                switch seg {
+                case .text(let t):
+                    var m = r; m["text"] = t
+                    out.append(Marks.attributed(
+                        runs: cutHighlight([m]),
+                        base: base, dark: theme.dark))
+                case .math(let tex, _):
+                    if let m = mathInlineString(
+                        tex: tex, base: base) {
+                        out.append(m)
+                    } else {
+                        out.append(NSAttributedString(
+                            string: tex,
+                            attributes: [
+                                .font: FontFactory
+                                    .derivedMono(
+                                        pointSize: base
+                                            .pointSize
+                                            * 0.85,
+                                        weight: .regular),
+                                .foregroundColor:
+                                    theme.mathFail]))
                     }
-                    out.append(NSAttributedString(
-                        string: seg, attributes: at))
-                }
-            case .math(let tex, _):
-                // 行内公式真形态：栅格占位 run +
-                // TeX 衬底；失败回 mono 原码面。
-                if let m = mathInlineString(
-                    tex: tex, base: base) {
-                    out.append(m)
-                } else {
-                    out.append(NSAttributedString(
-                        string: tex,
-                        attributes: [
-                            .font: FontFactory
-                                .derivedMono(
-                                    pointSize: base
-                                        .pointSize
-                                        * 0.85,
-                                    weight: .regular),
-                            .foregroundColor:
-                                theme.mathFail]))
                 }
             }
         }
-        return out
+        return out.length > 0 ? out
+            : Marks.attributed(
+                runs: cutHighlight(b.runs),
+                base: base, dark: theme.dark)
     }
 
     func drawQuote(_ b: BlockState) {
@@ -788,48 +785,108 @@ extension PdfDrawFlow {
         return prefetchedImage(url: safe)
     }
 
-    /// == 高亮切 mark（缺口 5）：与快照
-    /// ExportInlines.markedText 同口径——逐
-    /// run、先公式切分、文本段经 splitHigh-
-    /// light 切除 == 定界、高亮段打 highlight
-    /// 键由 Marks.attributed 出底色（不加粗，
-    /// 2026-12-08 裁定与编辑/预览面同口径）；
-    /// highlight 键 / mathTex run 不切（快照
-    /// 同）；未闭合 == 原样保留。切后串无配
-    /// 对 ==，withRhythm 的编辑面字面底色
-    /// （applyHighlightTint）不再触发。
+    /// PDF runs 预处理单点（各文本臂共用）：
+    /// ①字面行内标记剥定界落 runs 标记（F1：
+    /// **/* /~~/` 经 inlineMarkSpans 单点文法
+    /// 递归剥、内文涂装，旧形 PDF 恒显原始骨
+    /// 架；code run/代码跨度内文是字面量不剥
+    /// 不递归，原子 run 直通保面）；②== 高亮
+    /// 切 mark（缺口 5，快照 markedText 同口
+    /// 径：公式切分后文本段经 splitHighlight
+    /// 切除 == 定界、高亮段打 highlight 键由
+    /// Marks.attributed 出底色不加粗）；high-
+    /// light 键/mathTex run 不切 ==，未闭合
+    /// == 原样保留。切后串无配对 ==，with-
+    /// Rhythm 字面底色不再触发。
     func cutHighlight(
         _ runs: [[String: Any]]
     ) -> [[String: Any]] {
         var out: [[String: Any]] = []
         for r in runs {
             let text = r["text"] as? String ?? ""
-            if text.isEmpty
-                || r["highlight"] as? Bool == true
+            if text.isEmpty || r["_atom"] != nil
                 || r["mathTex"] != nil {
                 out.append(r); continue
             }
-            for seg in ExportMathSplit.split(text) {
-                switch seg {
-                case .math(let tex, let display):
-                    var m = r
-                    m["text"] = display
-                        ? "$$\(tex)$$" : "$\(tex)$"
-                    out.append(m)
-                case .text(let t):
-                    for (hi, s) in ExportInlines
-                        .highlightSegments(t)
-                    where !s.isEmpty {
-                        var m = r; m["text"] = s
-                        if hi {
-                            m["highlight"] = true
-                        }
+            if r["code"] as? Bool == true {
+                out.append(r); continue // 代码字面量：$ / == 皆不切
+            }
+            let stripped = stripLiteralMarks(text, run: r)
+            for sr in stripped {
+                if sr["highlight"] as? Bool == true {
+                    out.append(sr); continue
+                }
+                let st = sr["text"] as? String ?? ""
+                for seg in ExportMathSplit.split(st) {
+                    switch seg {
+                    case .math(let tex, let display):
+                        var m = sr
+                        m["text"] = display
+                            ? "$$\(tex)$$" : "$\(tex)$"
                         out.append(m)
+                    case .text(let t):
+                        for (hi, seg2) in ExportInlines
+                            .highlightSegments(t)
+                        where !seg2.isEmpty {
+                            var m = sr; m["text"] = seg2
+                            if hi {
+                                m["highlight"] = true
+                            }
+                            out.append(m)
+                        }
                     }
                 }
             }
         }
         return out
+    }
+
+    /// 字面标记剥定界（递归内文）：跨度文法
+    /// 单点 EditorModel.inlineMarkSpans，只剥
+    /// bold/italic/strikethrough/code（== 归
+    /// 高亮切分、$ 归公式切分）；散标记不成对
+    /// 原样保留，含占位字跨度不剥。
+    func stripLiteralMarks(
+        _ text: String, run: [String: Any]
+    ) -> [[String: Any]] {
+        let spans = EditorModel.inlineMarkSpans(text)
+            .filter {
+                ["bold", "italic", "strikethrough",
+                 "code"].contains($0.kind)
+            }
+        guard !spans.isEmpty else {
+            var r = run; r["text"] = text; return [r]
+        }
+        let ns = text as NSString
+        var out: [[String: Any]] = []
+        var cur = 0
+        for sp in spans {
+            if sp.full.location > cur {
+                var r = run
+                r["text"] = ns.substring(with: NSRange(
+                    location: cur,
+                    length: sp.full.location - cur))
+                out.append(r)
+            }
+            var inner = run; inner[sp.kind] = true
+            let innerText = ns.substring(with: sp.inner)
+            if sp.kind == "code" {
+                inner["text"] = innerText
+                out.append(inner)
+            } else {
+                out += stripLiteralMarks(
+                    innerText, run: inner)
+            }
+            cur = sp.full.location + sp.full.length
+        }
+        if cur < ns.length {
+            var r = run
+            r["text"] = ns.substring(from: cur)
+            out.append(r)
+        }
+        return out.filter {
+            !($0["text"] as? String ?? "").isEmpty
+        }
     }
 
 }

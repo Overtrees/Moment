@@ -61,6 +61,17 @@ extension NSAttributedString.Key {
     /// 行内标记记账键：值 = kind，打在全跨度
     /// 供 repaint 对账清旧；显示层专用。
     static let momentInlineMark = NSAttributedString.Key("momentInlineMark")
+    /// runs 标记回读键（混排扩大 F1 数据丢失根
+    /// 治）：值 = 逗号连标记名集（highlight/
+    /// wiki/sup/sub），Marks.attributed 打标、
+    /// runs(from:) 回读——四标记在属性串无可
+    /// 逆通道（高亮底与 code/strike 底同键冲
+    /// 突、wiki 虚线与下划线同键、上下标只剩
+    /// 字号/基线），旧形态物化/斜杠落 runs 后
+    /// 下次打字同步即丢。与 momentInlineMark
+    /// 分键：字面标记 repaint 对账不得清本键。
+    static let momentRunMarks =
+        NSAttributedString.Key("momentRunMarks")
 }
 
 enum InlineDerive {

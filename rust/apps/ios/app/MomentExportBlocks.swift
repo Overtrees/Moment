@@ -134,7 +134,7 @@ enum ExportBlocks {
             // 段落独占块级公式（mathBlock 落盘形
             // 态；classify 未判 MD 的纯公式段落
             // 仍走本路，与旧口径同值）。
-            if b.type == "paragraph",
+            if b.type == "paragraph", !b.hasAtomRun,
                let tex = ExportMathSplit.displayTex(
                    of: b.text) {
                 return "<div class=\"note-text\">"
@@ -412,10 +412,13 @@ enum ExportBlocks {
 // 物，与 Web 快照同缺。
 enum ExportMdTree {
     /// MD 源段落判据（与编辑页 EditorModel.
-    /// mdKind 同门：paragraph 且 FFI mdClassify
-    /// != "none"；派生单点、不另立分类口径）。
+    /// mdKind 同门同判据单点 hasAtomRun，F1：
+    /// paragraph ∧ 无原子 run ∧ FFI mdClassify
+    /// != "none"；旧判据缺原子门，含原子+字面
+    /// MD 段走 MD 树、原子正文丢只剩 U+FFFC。
+    /// 含原子恒回落 innerHtml 原子真面）。
     static func isMdSource(_ b: BlockState) -> Bool {
-        b.type == "paragraph"
+        b.type == "paragraph" && !b.hasAtomRun
             && mdClassify(text: b.text) != "none"
     }
 

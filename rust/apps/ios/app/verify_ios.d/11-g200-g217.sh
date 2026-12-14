@@ -8059,7 +8059,7 @@ all_s = "\n".join(src.values())
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "BlockState.isInlineAtom" in src.get("MomentEditorModelMd.swift",""))
+need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasAtomRun" in src.get("MomentEditorModelMd.swift","")) # F1 改判：判据收口 hasAtomRun 单点（真+不透明原子同门，Web has_inline_atom 同口径），旧 isInlineAtom 窄门退役
 need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
 need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
@@ -8147,7 +8147,37 @@ print("MIXHEAD FAIL: " + "; ".join(problems) if problems else "MIXHEAD OK")
 PYEOF
 )
 if [ "$MIXHEADOUT" = "MIXHEAD OK" ]; then
-  ok "MIXHEAD-1..6 混排物化/原子段标记/否决面"
+  ok "MIXHEAD-1..12 混排物化/原子段标记/否决面/数据丢失三项"
 else
   bad "MIXHEAD 混排物化机制漂移：$MIXHEADOUT"
+fi
+
+echo "[MIXHEAD-F1] 数据丢失三项锁（混排扩大 F1 审计实证）：highlight 回读专用键、导出 HTML/PDF 原子门与字面剥定界、callout 头行正文/numberList 起始号保真"
+MIXHEADF1OUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+marks = src.get("MomentMarks.swift","")
+inline = src.get("MomentEditorInline.swift","")
+hl = src.get("MomentEditorInlineHighlight.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+md = src.get("MomentEditorModelMd.swift","")
+blocks = src.get("MomentExportBlocks.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+atom = src.get("MomentAtomKind.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-7 highlight-roundtrip", "momentRunMarks" in inline and "attrs[.momentRunMarks]" in marks and "attrs[.momentRunMarks]" in marks.split("func runs(from")[-1] and ".momentRunMarks" in hl)
+need("MIXHEAD-8 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] for k in ['"highlight"','"wiki"','"sup"','"sub"','"underline"']))
+need("MIXHEAD-9 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
+need("MIXHEAD-10 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
+need("MIXHEAD-11 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
+need("MIXHEAD-12 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
+print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
+PYEOF
+)
+if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
+  ok "MIXHEAD-7..12 highlight回读/导出原子门/PDF剥定界/callout头行"
+else
+  bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
 fi

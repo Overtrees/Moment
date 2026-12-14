@@ -853,19 +853,21 @@ extension EditorModel {
                         + "\(b.id)")
                     return nil
                 }
+                // 围栏语言登记（F1）：codeBlock 节点无 lang 字段（core Attrs 无此位），语言不入原子、只保正文。
                 emitAtom(group, node: BlockState .makeInlineAtom( type: "codeBlock", text: body[0]))
                 i = j
-                if i < breaks.count {
-                    emit(breaks[i])
-                }
-                i += 1
-                continue
+                if i < breaks.count { emit(breaks[i]) }
+                i += 1; continue
             }
             // callout 组：头行 + 续引用行升一原子。
             if mdLines, !hasAtom(l), trimmed.hasPrefix("> [!"), let close = trimmed.firstIndex( of: "]") {
                 let variant = String(trimmed[ trimmed.index( trimmed.startIndex, offsetBy: 4)..<close]) .lowercased()
                 var group = l
-                var body: [String] = []
+                // 头行正文入 body 首行（F1）：core 头行尾巴=自定义标题，callout 节点无标题字段（calloutTitle 只回变体默认）不入 attrs 冒充，首行保真不丢字（种子 mx7/st8 单行形）；折叠符 +/- 同 core 剥。
+                var tail = String(trimmed[trimmed.index(after: close)...])
+                if tail.hasPrefix("+") || tail.hasPrefix("-") { tail = String(tail.dropFirst()) }
+                tail = tail.trimmingCharacters(in: .whitespaces)
+                var body: [String] = tail.isEmpty ? [] : [stripDelims(tail)]
                 var j = i + 1
                 while j < lines.count, lineText(lines[j]) .trimmingCharacters( in: .whitespaces) .hasPrefix(">") {
                     group += [breaks[j - 1]]
@@ -880,11 +882,8 @@ extension EditorModel {
                 }
                 emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", text: body.joined( separator: "\n"), variant: variant))
                 i = j - 1
-                if i < breaks.count {
-                    emit(breaks[i])
-                }
-                i += 1
-                continue
+                if i < breaks.count { emit(breaks[i]) }
+                i += 1; continue
             }
             // 单行骨架升格（逐型）。
             var node: [String: Any]?
@@ -909,21 +908,18 @@ extension EditorModel {
                     || trimmed.hasPrefix("+ ") {
                     node = BlockState.makeInlineAtom( type: "bulletList", text: stripDelims(String( trimmed.dropFirst(2))))
                 } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" ") {
-                    node = BlockState.makeInlineAtom( type: "numberList", text: stripDelims(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
+                    var n = BlockState.makeInlineAtom( type: "numberList", text: stripDelims(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
+                    let start = Int(trimmed[..<dot]) ?? 1 // 起始号入 attrs.start 保真（F1，>1 才落键同 core/atomWithBody）
+                    if start > 1 { var a = n["attrs"] as? [String: Any] ?? [:]; a["start"] = start; n["attrs"] = a }
+                    node = n
                 } else if ["---", "***", "___"] .contains(trimmed) {
                     node = BlockState.makeInlineAtom( type: "divider", text: "")
                 } else if trimmed.hasPrefix("$$"), trimmed.hasSuffix("$$"), trimmed.count > 4 {
                     node = BlockState.makeInlineAtom( type: "mathBlock", text: String(trimmed .dropFirst(2) .dropLast(2)))
                 }
             }
-            if let node, !l.isEmpty {
-                emitAtom(l, node: node)
-            } else {
-                emitPlain(l)
-            }
-            if i < breaks.count {
-                emit(breaks[i])
-            }
+            if let node, !l.isEmpty { emitAtom(l, node: node) } else { emitPlain(l) }
+            if i < breaks.count { emit(breaks[i]) }
             i += 1
         }
         guard changed else { return nil }
