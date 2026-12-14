@@ -72,7 +72,7 @@ pub use md::{
 };
 pub use mark_children::marked_children;
 pub use mark_grammar::{
-    inline_mark_spans, inline_mark_spans_line, MarkKind, MarkSpan,
+    inline_mark_spans, inline_mark_spans_line, replace_inline_face, MarkKind, MarkSpan,
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,

@@ -673,6 +673,151 @@ impl Parser {
     }
 }
 
+/// 行内面编辑回写单源（2026-12-14 面板统一裁定）：
+/// 预览面单击开编辑框面板，保存按「型 + 同型序位 +
+/// 旧内文」三重身份定位源码跨度，只换内文、定界符/
+/// 头/变体/url 全保。型集：bold/italic/boldItalic/
+/// strikethrough/highlight/code/formula/link/
+/// footnote/hashtag/wiki/atom:<type>。定位不到或旧
+/// 文对不上回 None（消费方不落盘、记 Diag），绝不
+/// 猜测改写。空新文 = 删该面全跨度（与原子子编辑
+/// 空删同口径；脚注空删只删引用、定义留存）。
+/// 脚注改标签时引用与定义行同步换标。
+pub fn replace_inline_face(
+    text: &str,
+    kind: &str,
+    occurrence: usize,
+    old_inner: &str,
+    new_inner: &str,
+) -> Option<String> {
+    let cs: Vec<char> = text.chars().collect();
+    let slice = |a: usize, b: usize| -> String { cs[a..b].iter().collect() };
+    let splice = |a: usize, b: usize, mid: &str| -> String {
+        let mut out = slice(0, a);
+        out.push_str(mid);
+        out.push_str(&slice(b, cs.len()));
+        out
+    };
+    if let Some(ty) = kind.strip_prefix("atom:") {
+        let mut seen = 0usize;
+        let mut i = 0usize;
+        while i < cs.len() {
+            if cs[i] == '[' {
+                if let Some((t, header, inner, consumed)) =
+                    crate::inline_atom::scan_atom_md_at(&cs, i)
+                {
+                    if t == ty {
+                        if seen == occurrence {
+                            if inner != old_inner {
+                                return None;
+                            }
+                            if new_inner.is_empty() {
+                                return Some(splice(i, i + consumed, ""));
+                            }
+                            let rebuilt = crate::inline_atom::atom_to_md(
+                                ty,
+                                header.as_deref(),
+                                new_inner,
+                            );
+                            return Some(splice(i, i + consumed, &rebuilt));
+                        }
+                        seen += 1;
+                    }
+                    i += consumed;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        return None;
+    }
+    if kind == "hashtag" {
+        let spans = crate::md::tag_spans(text);
+        let &(a, b) = spans.get(occurrence)?;
+        if slice(a, b) != old_inner {
+            return None;
+        }
+        return Some(splice(a, b, new_inner));
+    }
+    if kind == "wiki" {
+        // [[目标|标签]] / [[目标]]：内文 = 显示标签
+        // （无标签时为目标本身）；改标签保目标。
+        let mut seen = 0usize;
+        let mut i = 0usize;
+        while i + 1 < cs.len() {
+            if cs[i] == '[' && cs[i + 1] == '['
+                && crate::inline_atom::scan_atom_md_at(&cs, i).is_none()
+            {
+                if let Some(rel) = cs[i + 2..]
+                    .windows(2)
+                    .position(|w| w == [']', ']'])
+                {
+                    let inner = slice(i + 2, i + 2 + rel);
+                    let label = inner
+                        .split_once('|')
+                        .map(|(_, l)| l.to_string())
+                        .unwrap_or_else(|| inner.clone());
+                    if seen == occurrence {
+                        if label != old_inner {
+                            return None;
+                        }
+                        if new_inner.is_empty() {
+                            return Some(splice(i, i + 2 + rel + 2, ""));
+                        }
+                        let target = inner
+                            .split_once('|')
+                            .map(|(t, _)| t.to_string())
+                            .unwrap_or_else(|| inner.clone());
+                        let rebuilt = if target == new_inner {
+                            format!("[[{target}]]")
+                        } else {
+                            format!("[[{target}|{new_inner}]]")
+                        };
+                        return Some(splice(i, i + 2 + rel + 2, &rebuilt));
+                    }
+                    seen += 1;
+                    i += 2 + rel + 2;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        return None;
+    }
+    let spans: Vec<MarkSpan> = inline_mark_spans(text)
+        .into_iter()
+        .filter(|sp| sp.kind.as_str() == kind)
+        .collect();
+    let sp = spans.get(occurrence)?;
+    let inner = slice(sp.inner_start, sp.inner_end);
+    if kind == "footnote" {
+        let label = sp.label.clone().unwrap_or_else(|| inner.clone());
+        if label != old_inner && inner != old_inner {
+            return None;
+        }
+        if new_inner.is_empty() {
+            return Some(splice(sp.start, sp.end, ""));
+        }
+        // 引用与定义行同步换标（定义形 [^label]:）。
+        let mut out = splice(sp.inner_start, sp.inner_end, new_inner);
+        let def_old = format!("[^{label}]:");
+        if let Some(pos) = out.find(&def_old) {
+            out.replace_range(
+                pos..pos + def_old.len(),
+                &format!("[^{new_inner}]:"),
+            );
+        }
+        return Some(out);
+    }
+    if inner != old_inner {
+        return None;
+    }
+    if new_inner.is_empty() {
+        return Some(splice(sp.start, sp.end, ""));
+    }
+    Some(splice(sp.inner_start, sp.inner_end, new_inner))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -782,5 +927,77 @@ mod tests {
             u.push_str("** ");
         }
         assert!(inline_mark_spans_line(&u).is_empty());
+    }
+    #[test]
+    fn replace_inline_face_marks() {
+        let t = "Ttt **文字**==文字== #标签 [^7]\n\n[^7]: 注";
+        assert_eq!(
+            replace_inline_face(t, "bold", 0, "文字", "粗文").unwrap(),
+            "Ttt **粗文**==文字== #标签 [^7]\n\n[^7]: 注"
+        );
+        assert_eq!(
+            replace_inline_face(t, "highlight", 0, "文字", "亮文").unwrap(),
+            "Ttt **文字**==亮文== #标签 [^7]\n\n[^7]: 注"
+        );
+        assert_eq!(
+            replace_inline_face(t, "hashtag", 0, "#标签", "#新标").unwrap(),
+            "Ttt **文字**==文字== #新标 [^7]\n\n[^7]: 注"
+        );
+        assert_eq!(
+            replace_inline_face(t, "footnote", 0, "7", "9").unwrap(),
+            "Ttt **文字**==文字== #标签 [^9]\n\n[^9]: 注"
+        );
+        // 旧文对不上 / 序位越界 / 型不存在：不改写。
+        assert!(replace_inline_face(t, "bold", 0, "别文", "x").is_none());
+        assert!(replace_inline_face(t, "bold", 1, "文字", "x").is_none());
+        assert!(replace_inline_face(t, "italic", 0, "文字", "x").is_none());
+        // 空新文删面保邻文。
+        assert_eq!(
+            replace_inline_face(t, "bold", 0, "文字", "").unwrap(),
+            "Ttt ==文字== #标签 [^7]\n\n[^7]: 注"
+        );
+        // 同文同型序位定位第二处，不串第一处。
+        let t2 = "**同** 与 **同**";
+        assert_eq!(
+            replace_inline_face(t2, "bold", 1, "同", "异").unwrap(),
+            "**同** 与 **异**"
+        );
+        // 链接保 url、代码/公式保定界。
+        assert_eq!(
+            replace_inline_face("[文](https://e.com) `7` $x$", "link", 0, "文", "新")
+                .unwrap(),
+            "[新](https://e.com) `7` $x$"
+        );
+        assert_eq!(
+            replace_inline_face("[文](https://e.com) `7` $x$", "code", 0, "7", "8")
+                .unwrap(),
+            "[文](https://e.com) `8` $x$"
+        );
+        assert_eq!(
+            replace_inline_face("[文](https://e.com) `7` $x$", "formula", 0, "x", "y")
+                .unwrap(),
+            "[文](https://e.com) `7` $y$"
+        );
+    }
+
+    #[test]
+    fn replace_inline_face_atoms() {
+        let t = "前 [[moment-quote:The most]] [[moment-callout:warning:提示]] 后";
+        assert_eq!(
+            replace_inline_face(t, "atom:quote", 0, "The most", "引文").unwrap(),
+            "前 [[moment-quote:引文]] [[moment-callout:warning:提示]] 后"
+        );
+        // callout 变体保真。
+        assert_eq!(
+            replace_inline_face(t, "atom:callout", 0, "提示", "警示").unwrap(),
+            "前 [[moment-quote:The most]] [[moment-callout:warning:警示]] 后"
+        );
+        assert!(replace_inline_face(t, "atom:quote", 0, "别文", "x").is_none());
+        // wiki 改标签保目标。
+        assert_eq!(
+            replace_inline_face("见 [[目标页|旧标]]", "wiki", 0, "旧标", "新标")
+                .unwrap(),
+            "见 [[目标页|新标]]"
+        );
     }
 }

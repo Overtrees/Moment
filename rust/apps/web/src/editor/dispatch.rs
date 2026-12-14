@@ -665,6 +665,79 @@ pub(super) fn handle_bridge_msg(
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
+        "mdEnter" => {
+            // 预览面普通文本 pointerup 手势内进源码
+            // （2026-12-14 面板统一同批：iOS click 合成
+            // 事件非可信激活、Dioxus onclick 进入链未达
+            // 同族根治，与画布落焦 pointerup 主路同口
+            // 径）。与 enter_md_source 同单点语义：置
+            // MdEdit + 同步武装落点守卫，落点源码末尾；
+            // 同 bid 已在编辑恒幂等（click 兜底随后到达
+            // 不重置）。checkbox 翻勾/面面板/wiki 导航
+            // 由桥侧分流不发本 op。
+            if md_edit.read().as_deref() != Some(bid) {
+                let off = doc
+                    .read()
+                    .iter()
+                    .find(|n| n.id.as_deref() == Some(bid))
+                    .map(|n| n.plain_text().encode_utf16().count())
+                    .unwrap_or(0);
+                md_edit.set(Some(bid.to_string()));
+                diag::log(
+                    "EDIT",
+                    &format!(
+                        "md preview -> source edit {bid} form=single caret=end offset={off} via=pointerup"
+                    ),
+                );
+                sync_arm_md_focus_at(bid, usize::MAX);
+            }
+        }
+        "markEdit" => {
+            // 行内面面板回写（预览面，2026-12-14 裁
+            // 定）：按型+同型序位+旧文定位源码跨度只换
+            // 内文（core replace_inline_face 单源，定界
+            // 符/头/变体/url 全保，脚注引用与定义同步
+            // 换标）；定位不到不落盘记 Diag，绝不猜测
+            // 改写。编辑面标记回写走 DOM input 同步，
+            // 不经本 op。
+            let kind = v.get("kind").and_then(|x| x.as_str()).unwrap_or("");
+            let occurrence = v
+                .get("occurrence")
+                .and_then(|x| x.as_u64())
+                .unwrap_or(0) as usize;
+            let old = v.get("old").and_then(|x| x.as_str()).unwrap_or("");
+            let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("");
+            let mut d = doc.read().clone();
+            let mut applied = false;
+            if let Some(loc) = find_loc(&d, bid) {
+                let src = node_at(&d, loc).plain_text();
+                if let Some(new_src) = moment_core::replace_inline_face(
+                    &src, kind, occurrence, old, text,
+                ) {
+                    node_at_mut(&mut d, loc).children =
+                        Some(vec![text_node(&new_src)]);
+                    applied = true;
+                }
+            }
+            if applied {
+                doc.set(d);
+                persist.call(doc.read().clone(), title.read().clone(), data);
+                diag::log(
+                    "EDIT",
+                    &format!(
+                        "inline face edit {bid} kind={kind} occ={occurrence} len={}",
+                        text.len()
+                    ),
+                );
+            } else {
+                diag::log(
+                    "EDIT",
+                    &format!(
+                        "inline face edit miss {bid} kind={kind} occ={occurrence}"
+                    ),
+                );
+            }
+        }
         "atomEdit" => {
             // 行内原子子编辑提交（双击原子面浮层，桥
             // apply.js）：换原子子文本，callout 另可
