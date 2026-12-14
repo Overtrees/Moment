@@ -572,6 +572,7 @@ fn validate_atom(
                         || n.underline == Some(true)
                         || n.strikethrough == Some(true)
                         || n.code == Some(true)
+                        || n.highlight == Some(true)
                 });
                 if marked {
                     issues.push(format!(
@@ -855,6 +856,7 @@ struct Marks {
     underline: bool,
     strikethrough: bool,
     code: bool,
+    highlight: bool,
 }
 
 fn text_node(text: String, marks: &Marks) -> Node {
@@ -865,6 +867,7 @@ fn text_node(text: String, marks: &Marks) -> Node {
         underline: marks.underline.then_some(true),
         strikethrough: marks.strikethrough.then_some(true),
         code: marks.code.then_some(true),
+        highlight: marks.highlight.then_some(true),
         ..Default::default()
     }
 }
@@ -952,7 +955,7 @@ fn atom_seg_to_node(
 }
 
 /// InlineSeg 列 → 行内节点列（标记下推到文本节点，
-/// 与落盘标记形同构；高亮回 `==…==` 字面形、公式回
+/// 与落盘标记形同构；高亮落 highlight 字段（I1）、公式回
 /// `$…$` 源形、wiki 回 `[[…]]` 源形——均为既有行内
 /// 源形约定，往返恒等）。
 fn segs_to_nodes(segs: &[InlineSeg], out: &mut Vec<Node>, marks: &Marks) {
@@ -989,7 +992,9 @@ fn segs_to_nodes(segs: &[InlineSeg], out: &mut Vec<Node>, marks: &Marks) {
                 out.push(text_node(t.clone(), &m));
             }
             InlineSeg::Highlight(t) => {
-                out.push(text_node(format!("=={t}=="), marks));
+                let mut m = marks.clone();
+                m.highlight = true;
+                out.push(text_node(t.clone(), &m));
             }
             InlineSeg::Sup(t) => {
                 out.push(text_node(format!("^({t})^"), marks));

@@ -15,6 +15,7 @@ fn text(s: &str, marks: &[&str]) -> Node {
             "underline" => n.underline = Some(true),
             "strikethrough" => n.strikethrough = Some(true),
             "code" => n.code = Some(true),
+            "highlight" => n.highlight = Some(true),
             other => panic!("unknown mark {other}"),
         }
     }
@@ -78,24 +79,50 @@ fn browser_style_input() {
 
 #[test]
 fn highlight_writes_mark_and_roundtrips() {
+    // 存量字面 == 双读成 mark；回读归一为字段形
+    // （I1 规范形，语义恒等、定界符不入文本）。
     let nodes = vec![text("前==重点==后", &[])];
     let html = inlines_to_html(&nodes);
     assert!(
         html.contains("<mark class=\"moment-highlight\">重点</mark>"),
         "html: {html}"
     );
-    assert_eq!(html_to_inlines(&html), nodes);
+    assert_eq!(
+        html_to_inlines(&html),
+        vec![
+            text("前", &[]),
+            text("重点", &["highlight"]),
+            text("后", &[]),
+        ]
+    );
 }
 
 #[test]
-fn mark_parses_back_to_literal() {
+fn mark_parses_to_highlight_field() {
     let nodes = html_to_inlines("前<mark class=\"moment-highlight\">重点</mark>后");
-    assert_eq!(nodes, vec![text("前==重点==后", &[])]);
+    assert_eq!(
+        nodes,
+        vec![
+            text("前", &[]),
+            text("重点", &["highlight"]),
+            text("后", &[]),
+        ]
+    );
 }
 
 #[test]
 fn highlight_with_marks_roundtrip() {
-    roundtrip(vec![text("==粗亮==", &["bold"]), text("尾", &[])]);
+    roundtrip(vec![
+        text("粗亮", &["bold", "highlight"]),
+        text("尾", &[]),
+    ]);
+    // 字段与字面同在双读取或：只出一层 mark、
+    // 定界符不泄漏（旧整段直出会显 ==）。
+    let html = inlines_to_html(&[text("==重点==", &["highlight"])]);
+    assert_eq!(
+        html,
+        "<mark class=\"moment-highlight\">重点</mark>"
+    );
 }
 
 #[test]
@@ -110,7 +137,10 @@ fn unclosed_highlight_stays_literal() {
 fn zwsp_caret_anchors_are_stripped() {
     // 实时高亮在 mark 后放零宽空格做光标锚点，回写时不能进模型
     let nodes = html_to_inlines("前\u{200b}后<mark>亮\u{200b}</mark>");
-    assert_eq!(nodes, vec![text("前后==亮==", &[])]);
+    assert_eq!(
+        nodes,
+        vec![text("前后", &[]), text("亮", &["highlight"])]
+    );
 }
 
 #[test]

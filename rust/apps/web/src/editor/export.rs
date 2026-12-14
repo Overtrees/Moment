@@ -1214,14 +1214,34 @@ fn inlines_to_html_atoms(nodes: &[Node]) -> String {
             )
         ) {
             let cls = crate::blocks::atom_face_class(n);
-            let text = moment_core::escape_text(&n.plain_text()).replace('\n', "<br>");
             // 短代码内文是字面：包 <code> 与 core HTML 保真
-            // 面同形，标记形逐字不解析。
+            // 面同形，标记形逐字不解析。文本型原子内文
+            // 递归行内渲染（highlight 字段/字面双读与
+            // bold 等标记不被 plain_text 压平，I1）；
+            // 列表/媒体/公式等维持纯文本面。
             if n.node_type.as_deref() == Some("codeBlock") {
+                let text = moment_core::escape_text(&n.plain_text())
+                    .replace('\n', "<br>");
                 out.push_str(&format!(
                     "<span class=\"{cls}\"><code>{text}</code></span>"
                 ));
+            } else if matches!(
+                n.node_type.as_deref(),
+                Some("quote" | "callout" | "heading" | "todo")
+            ) {
+                let inner = inlines_to_html_atoms(
+                    n.children.as_deref().unwrap_or(&[]),
+                );
+                let inner = if inner.is_empty() {
+                    moment_core::escape_text(&n.plain_text())
+                        .replace('\n', "<br>")
+                } else {
+                    inner
+                };
+                out.push_str(&format!("<span class=\"{cls}\">{inner}</span>"));
             } else {
+                let text = moment_core::escape_text(&n.plain_text())
+                    .replace('\n', "<br>");
                 out.push_str(&format!("<span class=\"{cls}\">{text}</span>"));
             }
         } else {

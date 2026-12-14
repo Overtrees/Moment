@@ -737,8 +737,8 @@ extension EditorModel {
     /// 标记 children 构造（线 I3）：字面 MD 正文
     /// 经 core marked_children 落带标记 children，
     /// 升格正文标记不丢（整替 stripDelims）。
-    /// highlight 落键（iOS children 已有位，Web
-    /// 字段归 I1）。解析失败回单文本节点保字。
+    /// highlight 落键（双端字段面同名，I1 合流）。
+    /// 解析失败回单文本节点保字。
     static func markedChildren(_ text: String)
         -> [[String: Any]] {
         guard let arr = (try? JSONSerialization

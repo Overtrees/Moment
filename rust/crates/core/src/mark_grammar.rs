@@ -17,9 +17,9 @@
 //! 坐标：字符偏移（Unicode scalar），半开区间。
 //! 跨度含嵌套（depth 记层级，外层在前、同层位置序）；
 //! 消费方按断点切分叠加标记，不假设互不重叠。
-//! highlight 只产跨度：字段落位归 I1（Web Node 无
-//! highlight 字段时消费方维持字面 `==` 双读不丢，
-//! iOS runs 键已有位）。
+//! highlight 只产跨度：字段落位归消费方
+//! （I1 合流后 Web Node.highlight 与 iOS runs
+//! 键同名落位，存量字面 `==` 双读不丢）。
 
 use serde::Serialize;
 use std::collections::HashMap;

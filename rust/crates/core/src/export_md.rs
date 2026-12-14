@@ -8,7 +8,7 @@
 //!
 //! 输入面取原始块 JSON（`serde_json::Value` 数组）：
 //! 双端存储形同源，原始面保住类型化模型未承载的
-//! 键（行内 `highlight`/`mathTex`、`attrs.calloutType`
+//! 键（行内 `mathTex`、`attrs.calloutType`
 //! /`attrs.name` 等），FFI 亦以 JSON 过界、绑定层
 //! 不另立模型。文件表/附件名表/本地化文案由平台
 //! 注入（字节解析与语言包是平台面）；文案模板
@@ -690,14 +690,16 @@ fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
                 });
             }
             MathSegment::Text(t) => {
-                let segs: Vec<(bool, String)> =
-                    if node.get("highlight").and_then(Value::as_bool)
-                        == Some(true)
-                    {
-                        vec![(true, t)]
-                    } else {
-                        split_highlight(&t)
-                    };
+                // 双读取或（I1）：字段整段与字面 ==
+                // 切分同面，两者同在只包一层 ==。
+                let field_hi = node
+                    .get("highlight")
+                    .and_then(Value::as_bool)
+                    == Some(true);
+                let segs: Vec<(bool, String)> = split_highlight(&t)
+                    .into_iter()
+                    .map(|(hi, s)| (hi || field_hi, s))
+                    .collect();
                 for (hi, s) in segs {
                     if s.is_empty() {
                         continue;
@@ -801,6 +803,7 @@ mod tests {
             {"type":"paragraph","children":[
                 {"text":"高","highlight":true},
                 {"text":"==字面=="},
+                {"text":"==双读==","highlight":true},
                 {"text":"式 $x^2$ 尾","bold":true},
                 {"text":"","bold":true},
                 {"type":"link","attrs":{"url":"https://a.b/c d"},
@@ -816,7 +819,7 @@ mod tests {
         ]);
         let md = export("", doc);
         assert!(md.contains("## **粗题**"), "{md}");
-        assert!(md.contains("==高====字面=="), "{md}");
+        assert!(md.contains("==高====字面====双读=="), "{md}");
         // 公式段原样、标记只包普通段。
         assert!(md.contains("**式 **$x^2$** 尾**"), "{md}");
         assert!(!md.contains("****"), "empty mark wraps: {md}");

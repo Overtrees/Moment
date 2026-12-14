@@ -681,7 +681,7 @@ fn normalize_node_fields(
             stats.fields_normalized += 1;
         }
     }
-    for key in ["image", "bold", "italic", "underline", "strikethrough", "code"] {
+    for key in ["image", "bold", "italic", "underline", "strikethrough", "code", "highlight"] {
         if obj.get(key).map(|v| !v.is_boolean()).unwrap_or(false) {
             obj.remove(key);
             stats.fields_normalized += 1;

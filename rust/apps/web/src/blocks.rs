@@ -308,8 +308,8 @@ pub fn file_id(node: &Node) -> Option<String> {
         .map(|s| s.to_string())
 }
 
-/// 行内高亮切分与 core 共用一份（split_highlight）：高亮以字面
-/// == 存在文本里，渲染时成 mark。
+/// 行内高亮双读（I1）：Node.highlight 字段整段与存量
+/// 字面 == 切分（core split_highlight 单源）取或成 mark。
 
 /// 行内节点渲染：语义标签（strong/em/u/s/code/a）+ 高亮 mark。
 #[component]
@@ -449,9 +449,11 @@ fn InlineNode(node: Node) -> Element {
     let u = node.underline.unwrap_or(false);
     let s = node.strikethrough.unwrap_or(false);
     let code = node.code.unwrap_or(false);
+    let field_hi = node.highlight.unwrap_or(false);
     rsx! {
         for (idx, (hi, seg)) in split_highlight(&text).into_iter().enumerate() {
             {
+                let hi = hi || field_hi;
                 let inner = rsx! { "{seg}" };
                 let inner = if code { rsx! { code { {inner} } } } else { inner };
                 let inner = if s { rsx! { s { {inner} } } } else { inner };

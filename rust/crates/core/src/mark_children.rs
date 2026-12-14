@@ -9,9 +9,8 @@
 //! - bold/italic/boldItalic/strikethrough/code 落
 //!   同名布尔键（Node 既有字段）；
 //! - highlight 落键与否由调用方字段面决定
-//!   （iOS runs/children 已有 highlight 键=true；
-//!   Web Node 字段归 I1、未落前=false 维持字面
-//!   `==` 双读不丢，I1 落地后翻开关即同源）；
+//!   （I1 合流后双端均有字段面、恒 true 落键；
+//!   false 维持字面 `==` 双读，仅作开关语义保留）；
 //! - link 落 {type:link, url, attrs.url, children}
 //!   （双写 url 位：Web 读顶层、iOS runsFrom 读
 //!   attrs，两面既有分叉在此收敛不扩散）；

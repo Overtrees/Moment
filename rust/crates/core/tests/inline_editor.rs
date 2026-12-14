@@ -19,6 +19,7 @@ fn text(s: &str, marks: &[&str]) -> Node {
             "underline" => n.underline = Some(true),
             "strikethrough" => n.strikethrough = Some(true),
             "code" => n.code = Some(true),
+            "highlight" => n.highlight = Some(true),
             other => panic!("unknown mark {other}"),
         }
     }
@@ -80,6 +81,33 @@ fn literal_markers_stay_literal() {
     let html = inlines_to_editor_html(&nodes);
     assert_eq!(html, "前**粗**中*斜*与`码`、~~删~~、==亮==尾");
     literal_identity(nodes);
+}
+
+#[test]
+fn highlight_field_folds_to_literal_and_paints_mark() {
+    // I1：字段节点编辑态折字面 ==（源码态同 bold
+    // 折 **），涂装派生 <mark>，读回字面恒等；
+    // 字段+粗最外层 == 包裹序与导出 MD 同序。
+    let nodes = vec![
+        plain("前"),
+        text("重点", &["highlight"]),
+        plain("后"),
+    ];
+    assert_eq!(inlines_to_editor_html(&nodes), "前==重点==后");
+    let painted = inlines_to_editor_html_painted(&nodes);
+    assert!(
+        painted.contains("<mark class=\"moment-highlight\">重点</mark>"),
+        "painted: {painted}"
+    );
+    assert_eq!(
+        editor_html_to_inlines(&painted),
+        vec![plain("前==重点==后")]
+    );
+    assert_eq!(
+        inlines_to_editor_html(&[text("粗亮", &["bold", "highlight"])]),
+        "==**粗亮**=="
+    );
+    fixed_point(nodes);
 }
 
 #[test]
