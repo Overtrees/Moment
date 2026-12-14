@@ -5,7 +5,8 @@
 // 主跑（真机同核），Chromium 同断言回归。
 // 覆盖：列表非空项回车恰续一项、再续、空项回车删行提交
 // 转渲染；斜杠标题1 骨架打字回车转渲染；源码态多行粘贴
-// 不爆栈逐行落；全程零 pageerror。
+// 不爆栈逐行落；斜杠公式块空段原子+面板 Enter 提交（④
+// 改判，见节内血统）；全程零 pageerror。
 // 用法：node probe_slash_enter_webkit.mjs [base] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
 import { makeChecker, zipStore } from './lib/harness.mjs';
@@ -131,8 +132,12 @@ await page.waitForTimeout(1000);
 t = await srcText();
 ok('多行粘贴逐行落', t === '- 甲乙\n- 丙', JSON.stringify(t));
 
-// ④ 公式改判（2026-12-08）：斜杠公式块输入→回车
-// 续行→空行回车渲染；行内公式段同规。
+// ④ 公式改判（2026-12-14 D 空段原子化，注血统）：空段
+// 斜杠公式块不再落 $$ 围栏源码态（旧口径输入→回车续
+// 行→空行回车渲染），改产块公式原子+开面板改种子；
+// 等价断言：产原子、面板种子、改字未提交、Enter 提交
+// 渲染面、提交后同行续打+回车下行不爆栈。行内公式段
+// 源码态同规不变（下）。
 await openMemo('se-head');
 await page.click('[data-bid="se-head-label"]');
 await page.waitForTimeout(400);
@@ -143,18 +148,44 @@ await page.keyboard.type('/');
 await page.waitForSelector('#slash-panel .slash-row[data-act="mathBlock"]', { timeout: 10000 });
 await page.click('#slash-panel .slash-row[data-act="mathBlock"]');
 await page.waitForTimeout(800);
-t = await srcText();
-ok('选公式块落围栏源码态', t !== null && t.includes('$$'), JSON.stringify(t));
+const atomState = () => page.evaluate(() => ({
+  atoms: [...document.querySelectorAll('.editor-body span.mn-atom')]
+    .map((a) => a.className.replace('mn-atom ', '') + ':' + a.textContent),
+  panel: document.querySelector('.mn-atom-editor')?.value ?? null,
+  mdsrc: !!document.querySelector('.editor-body [data-btype="mdsrc"]'),
+  body: document.querySelector('.editor-body')?.innerText || '',
+}));
+let st = await atomState();
+ok('选公式块空段产块公式原子+面板种子 x、无围栏源码态',
+  st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.endsWith(':x'))
+    && st.panel === 'x' && !st.mdsrc,
+  JSON.stringify(st));
 await page.keyboard.type('E=mc^2');
 await page.waitForTimeout(500);
+st = await atomState();
+ok('公式面板改字未提交：草稿在面板、原子仍种子',
+  st.panel === 'E=mc^2'
+    && st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.endsWith(':x')),
+  JSON.stringify(st));
 await page.keyboard.press('Enter');
 await page.waitForTimeout(800);
-t = await srcText();
-ok('公式非空行回车续行留编辑态', t !== null && t.includes('E=mc^2'), JSON.stringify(t));
+st = await atomState();
+ok('公式 Enter 提交：渲染面含公式、面板关闭、无源码接管',
+  st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.includes('E=mc^2'))
+    && st.panel === null && !st.mdsrc,
+  JSON.stringify(st));
+// 提交后光标落原子后：同行续打、回车下行续打不爆栈
+await page.keyboard.type('续打');
+await page.waitForTimeout(500);
 await page.keyboard.press('Enter');
-await page.waitForTimeout(1000);
-t = await srcText();
-ok('公式空行回车提交转渲染', t === null, JSON.stringify(t));
+await page.waitForTimeout(600);
+await page.keyboard.type('下行');
+await page.waitForTimeout(500);
+st = await atomState();
+ok('公式提交后同行续打+回车下行、公式保真',
+  st.body.includes('续打') && st.body.includes('下行')
+    && st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.includes('E=mc^2') && !a.includes('续打')),
+  JSON.stringify(st));
 await openMemo('se-formula');
 await enterSource('se-formula-a');
 await page.keyboard.press('Enter');

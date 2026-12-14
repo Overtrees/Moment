@@ -1,6 +1,11 @@
 // 探针（fix_web_undo_blocks_20261214）：块/原子操作撤销
-// 统一注册——斜杠原子插入、MD 骨架、分隔线、粗体标记、
-// 卡片菜单删除逐型真路径插入→撤销→重做往返对账。
+// 统一注册——斜杠原子插入、空段提示原子面板提交、分隔
+// 线、粗体标记、卡片菜单删除逐型真路径插入→撤销→重做
+// 往返对账。② 改判（2026-12-14 D 空段原子化，注血统）：
+// 空段斜杠提示不再落 MD 骨架，产 callout 原子+开面板改
+// 种子；旧探针打字进面板 textarea 未提交，Ctrl+Z 只原生
+// 撤销面板文本、种子不变。改真路径：面板改字→Enter 提
+// 交→撤销回种子→重做恢复，锁提交粒度。
 // 旧行为：斜杠面板点击/卡片菜单等 Dioxus 侧操作绕过桥
 // 消息循环压栈，撤销一步跨过操作连带回退其后文本，首
 // 个操作即此类时菜单撤销禁用。
@@ -65,17 +70,38 @@ await redo();
 f = await flat();
 ok('① 重做恢复原子插入', f.includes('mn-atom-quote'), f);
 
-// ② 空段斜杠提示骨架：撤销粒度同上
+// ② 空段斜杠提示原子+面板（D 改判）：面板改种子提交
+// 后撤销只回退提交（回种子、原子仍在），重做恢复提示文
 await newNote();
 await slash('callout');
+const panelSeed = await page.evaluate(() =>
+  document.querySelector('.mn-atom-editor')?.value ?? null);
+f = await flat();
+ok('② 前置：提示原子+面板种子在场、无骨架接管',
+  f.includes('mn-atom-callout') && f.includes('提示内容') && panelSeed === '提示内容',
+  f + ' panel=' + panelSeed);
 await page.keyboard.type('提示文');
+await wait(400);
+const panelDraft = await page.evaluate(() =>
+  document.querySelector('.mn-atom-editor')?.value ?? null);
+f = await flat();
+ok('② 面板改字未提交：草稿在面板、原子仍种子',
+  panelDraft === '提示文' && f.includes('提示内容') && !f.includes('提示文'),
+  f + ' panel=' + panelDraft);
+await page.keyboard.press('Enter');
 await wait(900);
-ok('② 前置：提示骨架在场', (await flat()).includes('提示文'), await flat());
+f = await flat();
+ok('② Enter 提交：原子提示文、面板关闭',
+  f.includes('mn-atom-callout') && f.includes('提示文')
+    && !(await page.$('.mn-atom-editor')),
+  f);
 await undo();
 f = await flat();
-ok('② 撤销回退打字不连带骨架形态丢失外文本', !f.includes('提示文'), f);
+ok('② 撤销只回退提交、回种子原子仍在',
+  f.includes('mn-atom-callout') && f.includes('提示内容') && !f.includes('提示文'), f);
 await redo();
-ok('② 重做恢复提示文', (await flat()).includes('提示文'), await flat());
+f = await flat();
+ok('② 重做恢复提示文', f.includes('mn-atom-callout') && f.includes('提示文'), f);
 
 // ③ 首个操作即斜杠插入：菜单撤销可用（旧行为禁用）
 await newNote();

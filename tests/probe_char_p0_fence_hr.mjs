@@ -1,8 +1,14 @@
 // MD 交互链 P0 两件回归探针（fix_md_p0_fence_hr_20261207）。
 //
-// P0-1：/code 点选后光标须落在围栏之间空行，首字输入不
-//   破坏围栏；空行回车提交后渲染面含代码正文。
-// 负对照：-- 不触发分割线（保持文本）；/heading 落点在
+// P0-1 改判（2026-12-14 D 空段原子化，注血统）：空段
+//   /code、/mathBlock 不再落围栏骨架源码态（旧口径光标
+//   落围栏间空行、首字入围栏、空行回车提交渲染），改产
+//   代码/块公式原子+开面板改种子；等价断言：产原子、面
+//   板种子、改字未提交不串原子、Enter 提交渲染面、提交
+//   后同行续打。手打 ``` 逐行回车拆段、多行粘贴亦拆段
+//   （2026-12-14 实测），不成围栏，多行围栏覆盖由存量
+//   文档路径守（probe_md_bistate mb-code）。
+// 负对照：-- 不触发分割线（保持文本）。
 
 import { baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 
@@ -67,36 +73,15 @@ const clickBid = async (bid) => {
   throw new Error('点击未落焦: ' + bid);
 };
 
-// 光标在 mdsrc 内的源码坐标：光标前文本（<br> 折 \n，
-// 与桥 mdTextUpto 同口径）+ 所在行文本。
-const caretInSrc = () => page.evaluate(() => {
-  const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
-  const sel = getSelection();
-  if (!el || !sel.rangeCount) return null;
-  let upto = '';
-  let done = false;
-  const walk = (n) => {
-    if (done) return;
-    if (n === sel.anchorNode) {
-      if (n.nodeType === 3) upto += n.data.slice(0, sel.anchorOffset);
-      else for (let i = 0; i < sel.anchorOffset && i < n.childNodes.length; i++) walk(n.childNodes[i]);
-      done = true;
-      return;
-    }
-    if (n.nodeType === 3) { upto += n.data; return; }
-    if (n.nodeName === 'BR') { upto += '\n'; return; }
-    for (const ch of n.childNodes) { walk(ch); if (done) break; }
-  };
-  if (sel.anchorNode === el) {
-    for (let i = 0; i < sel.anchorOffset && i < el.childNodes.length; i++) walk(el.childNodes[i]);
-  } else {
-    for (const ch of el.childNodes) { walk(ch); if (done) break; }
-  }
-  const text = (el.innerText || '').replace(/\n$/, '');
-  const lines = text.split('\n');
-  const li = upto.split('\n').length - 1;
-  return { bid: el.dataset.bid, text, upto, li, line: lines[li] ?? null, html: el.innerHTML };
-});
+// 原子+面板形态状态（D 改判）：原子面清单、面板草稿、
+// 是否有源码接管、编辑区全文。
+const atomState = () => page.evaluate(() => ({
+  atoms: [...document.querySelectorAll('.editor-body span.mn-atom')]
+    .map((a) => a.className.replace('mn-atom ', '') + ':' + a.textContent),
+  panel: document.querySelector('.mn-atom-editor')?.value ?? null,
+  mdsrc: !!document.querySelector('.editor-body [data-btype="mdsrc"]'),
+  body: document.querySelector('.editor-body')?.innerText || '',
+}));
 
 // 斜杠面板开启偶发竞态（面板重渲夺焦）：逐字输入并
 // 等待行出现，失败时倾倒状态再抛（量法定罪留证）。
@@ -131,40 +116,70 @@ const bodyDump = () => page.evaluate(() => ({
   diag: (() => { try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]').slice(-6); } catch { return []; } })(),
 }));
 
-// ---------- P0-1：/code 落点与首字 ----------
+// ---------- P0-1：/code 空段原子+面板（D 改判） ----------
 await openMemo('p0-code');
 await clickBid('pc-empty');
 await slashPick('code', 'codeBlock');
 {
-  const c = await caretInSrc();
-  ok('P0-1 /code 后源码为 ```\\n\\n```', !!c && c.text === '```\n\n```', JSON.stringify(c));
-  ok('P0-1 光标在围栏间空行（行号 1、行空）', !!c && c.li === 1 && c.line === '', JSON.stringify(c && { li: c.li, line: c.line, upto: c.upto }));
+  let st = await atomState();
+  ok('P0-1 /code 空段产代码原子+面板种子 code、无围栏骨架',
+    st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.endsWith(':code'))
+      && st.panel === 'code' && !st.mdsrc,
+    JSON.stringify(st));
   await page.keyboard.type('let z = 9;');
   await page.waitForTimeout(500);
-  const c2 = await caretInSrc();
-  ok('P0-1 首字入围栏内正文行、围栏完整', !!c2 && c2.text === '```\nlet z = 9;\n```', JSON.stringify(c2 && c2.text));
-  // 非空行回车换行、空行回车提交渲染
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
+  st = await atomState();
+  ok('P0-1 面板改字未提交：草稿在面板、原子仍种子',
+    st.panel === 'let z = 9;'
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.endsWith(':code')),
+    JSON.stringify(st));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(700);
-  const rendered = await page.evaluate(() => {
-    const pre = document.querySelector('.editor-body pre');
-    return { pre: pre ? pre.textContent : null, mdsrc: !!document.querySelector('.editor-body [data-btype="mdsrc"]') };
-  });
-  ok('P0-1 空行回车提交、渲染面含代码正文', !!rendered.pre && rendered.pre.includes('let z = 9;') && !rendered.mdsrc, JSON.stringify(rendered));
-  // 同机制泛化：/mathBlock 围栏落点同规（$$ 内空行）
+  st = await atomState();
+  ok('P0-1 Enter 提交：渲染面代码原子含正文、面板关闭、无源码接管',
+    st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.includes('let z = 9;'))
+      && st.panel === null && !st.mdsrc,
+    JSON.stringify(st));
+  // 提交后光标落原子后：同行续打不串入原子、不丢字
+  await page.keyboard.type('续打');
+  await page.waitForTimeout(600);
+  st = await atomState();
+  ok('P0-1 提交后同行续打、原子正文保真',
+    st.body.includes('续打')
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.includes('let z = 9;') && !a.includes('续打')),
+    JSON.stringify(st));
+  // 同机制泛化：/mathBlock 空段同产块公式原子+面板
   await clickBid('pc-tail');
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(500);
   await slashPick('math', 'mathBlock');
-  const m = await caretInSrc();
-  ok('P0-1 同机制：/mathBlock 光标在 $$ 间空行', !!m && m.text === '$$\n\n$$' && m.li === 1 && m.line === '', JSON.stringify(m && { text: m.text, li: m.li, upto: m.upto }));
+  st = await atomState();
+  ok('P0-1 同机制：/mathBlock 空段产块公式原子+面板种子 x、无 $$ 骨架',
+    st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.endsWith(':x'))
+      && st.panel === 'x' && !st.mdsrc,
+    JSON.stringify(st));
   await page.keyboard.type('E=mc^2');
   await page.waitForTimeout(500);
-  const m2 = await caretInSrc();
-  ok('P0-1 同机制：公式首字入围栏内、围栏完整', !!m2 && m2.text === '$$\nE=mc^2\n$$', JSON.stringify(m2 && m2.text));
+  st = await atomState();
+  ok('P0-1 同机制：面板改字未提交、原子仍种子',
+    st.panel === 'E=mc^2'
+      && st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.endsWith(':x')),
+    JSON.stringify(st));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(700);
+  st = await atomState();
+  ok('P0-1 同机制：Enter 提交渲染面含公式、面板关闭',
+    st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.includes('E=mc^2'))
+      && st.panel === null && !st.mdsrc,
+    JSON.stringify(st));
+  await page.keyboard.type('续打');
+  await page.waitForTimeout(600);
+  st = await atomState();
+  ok('P0-1 同机制：提交后同行续打、公式保真',
+    st.body.includes('续打')
+      && st.atoms.some((a) => a.startsWith('mn-atom-math:') && a.includes('E=mc^2') && !a.includes('续打')),
+    JSON.stringify(st));
 }
 
 // ---------- P0-2：输入 --- 出分割线 ----------
