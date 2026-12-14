@@ -347,6 +347,10 @@ pub fn Editor(
 
     hooks::use_trail_materialize(doc, active_edit, md_edit);
 
+    // 撤销统一注册守望：桥外直改 doc 的块/原子操作在此
+    // 统一入历史栈（fix_web_undo_blocks_20261214）。
+    hooks::use_history_watch(doc, hist, hist_idx, hist_clock, layout_sig);
+
     hooks::use_focus_requests(focus_req, dom_set);
 
     hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit);

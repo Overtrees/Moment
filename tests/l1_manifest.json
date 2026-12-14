@@ -17,6 +17,7 @@
    "probe_run_host",
    "probe_slash_anchor",
    "probe_undo_granularity",
+   "probe_web_undo_blocks",
    "probe_drag_sort",
    "probe_card_menu",
    "probe_b_group",
@@ -1161,6 +1162,16 @@
   {
    "name": "probe_undo_granularity",
    "file": "tests/probe_undo_granularity.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_undo_blocks",
+   "file": "tests/probe_web_undo_blocks.mjs",
    "level": "L1",
    "tier": "deploy",
    "live": true,
