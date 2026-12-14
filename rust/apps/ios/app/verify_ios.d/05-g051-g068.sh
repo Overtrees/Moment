@@ -811,9 +811,9 @@ if census @f "$PERMF" 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(
 else
   bad "PU60-4 整行命中形态漂移"
 fi
-# PU60-5 行距与过渡锁：长文行距（intro + 行注）两处同式、状态切换 0.15 easeOut 一处、
+# PU60-5 行距与过渡锁：长文行距（行注一处，intro 2026-12-14 存废审计删除后由两处收敛）同式、状态切换 0.15 easeOut 一处、
 # 图标字形封顶（min(f16, 24)）一处。
-if census @f "$PERMF" 'lineSpacing(f12 \* 0.55)' =2 'easeOut(duration: 0.15)' =1 'min(f16, 24)' =1; then
+if census @f "$PERMF" 'lineSpacing(f12 \* 0.55)' =1 'easeOut(duration: 0.15)' =1 'min(f16, 24)' =1; then
   ok "PU60-5 行距/切换过渡/字形封顶在位"
 else
   bad "PU60-5 行距或过渡缺失"

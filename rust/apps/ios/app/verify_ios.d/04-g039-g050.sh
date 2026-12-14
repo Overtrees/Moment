@@ -335,9 +335,10 @@ else
   bad "PC44-4 深链越界（非 (c) 类不得用深链代替请求）"
 fi
 # PC44-5 Diag 单点锁：请求结果行同式三处（通用收口 / 定位委托回调 / 本地网络探针收口），进页行恰 1；
+# 字号喂点计数 5→4（2026-12-14 页首 intro 存废审计删除，intro 字号喂点随删，余行标题/行注/状态/图标四处）；
 # 字号无裸字面（DT 口径：fix_dynamic_type_follow 改判——原「.system(size:
 if census @f "$PERMF" 'SET perm request kind=' =3 'SET permissions enter' =1 '\.system\(size: [0-9]' =0E \
-   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 5 ]; then
+   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 4 ]; then
   ok "PC44-5 权限 Diag 单点（请求结果行 + 进页行）"
 else
   bad "PC44-5 权限 Diag 打点漂移"
@@ -361,7 +362,7 @@ if census @f "$SH" 'NSCalendars' =2 'NSReminders' =2 'NSBonjourServices' P '_mom
 else
   bad "PC44-7 声明增补或探针常量漂移"
 fi
-# PC44-8 文案键锁：perm.* 48 键五包齐全，且新文件内 Lang.t 引用的每个键五包都在（[9]
+# PC44-8 文案键锁：perm.* 47 键五包齐全（48→47，2026-12-14 perm.intro 退役清零），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
 if python3 - "$LANGDIR" "$PERMF" <<'PYEOF'
 import json, re, sys
@@ -372,7 +373,7 @@ for c in codes:
               encoding="utf-8") as f:
         packs.append(json.load(f))
 perm = [k for k in packs[0] if k.startswith("perm.")]
-if len(perm) != 48:
+if len(perm) != 47 or 'perm.intro' in packs[0]:
     sys.exit(1)
 if any(set(p) != set(packs[0]) for p in packs):
     sys.exit(1)
@@ -381,7 +382,7 @@ used = set(re.findall(r'Lang\.t\(\s*"([^"]+)"', src))
 sys.exit(0 if all(k in packs[0] for k in used) else 1)
 PYEOF
 then
-  ok "PC44-8 perm.* 48 键五包齐 + 新文件引用键齐全"
+  ok "PC44-8 perm.* 47 键五包齐 + 新文件引用键齐全"
 else
   bad "PC44-8 perm.* 键缺失或引用键无包"
 fi
