@@ -848,6 +848,10 @@
   }
   root.addEventListener('paste', (e) => {
     if (atomEditorEl) return;
+    // 结构化载荷粘贴（I5）不进原子子编辑草稿，
+    // 放行 canvas paste splice 恢复身份（选区罩
+    // 原子时 before/after 切分即替换该原子）。
+    if (clipReadPayload(e.clipboardData)) return;
     const sp = selectedAtom();
     if (!sp) return;
     const node = atomNodeOf(sp);

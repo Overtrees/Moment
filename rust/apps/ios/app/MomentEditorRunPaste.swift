@@ -1,6 +1,8 @@
 // ── 游程协调器粘贴面（自 MomentEditorRun-
 // Coordinator.swift 按作用拆出，SZ216 体量
-// 锁；纯搬移零行为变更）──
+// 锁）+ 剪贴板原子身份/未聚焦物化（I5 登记
+// 线：ClipboardInlines 编解码与 EditorModel
+// 粘贴 splice/打开物化同册，粘贴面单点）──
 
 import Foundation
 import UIKit
@@ -57,5 +59,445 @@ extension RunCoordinator {
             afterRuns: Marks.runs(
                 from: afterAttr, base: base,
                 suppressStrikethrough: suppress))
+    }
+
+    /// 复制选区 runs 提取（I5）：逐段按段基准字
+    /// 体回读（跨段选区标题粗体不误入 bold），
+    /// 段间单 \n 文本 run（与原生跨段复制纯文本
+    /// 口径 D-1 同账，粘回单段成段内换行）。
+    func copyRuns(
+        _ attr: NSAttributedString,
+        range: NSRange) -> [[String: Any]]? {
+        let idx = runMap.segmentIndices(
+            intersecting: range)
+        guard !idx.isEmpty else { return nil }
+        var out: [[String: Any]] = []
+        for (n, i) in idx.enumerated() {
+            let seg = runMap.segments[i]
+            let s = max(range.location,
+                        seg.range.location)
+            let e = min(
+                range.location + range.length,
+                seg.range.location
+                    + seg.range.length)
+            guard e > s else { continue }
+            if n > 0, !out.isEmpty {
+                out.append(["text": "\n"])
+            }
+            let piece = attr.attributedSubstring(
+                from: NSRange(
+                    location: s - range.location,
+                    length: e - s))
+            out += Marks.runs(
+                from: piece,
+                base: Marks.baseFont(
+                    for: seg.block),
+                suppressStrikethrough:
+                    seg.block.type == "todo"
+                    && seg.block.checked)
+        }
+        return out
+    }
+
+    /// 结构化粘贴（I5）：光标段切 before/after
+    /// 交模型 splice；列表游程项内同承接（成卡
+    /// 分流的顶层限制不适用身份恢复）。
+    func handlePasteInlines(
+        children: [[String: Any]],
+        tv: UITextView) -> Bool {
+        guard let ed = editor,
+              let caret = runMap.locate(
+                tv.selectedRange.location),
+              let seg = runMap.segment(
+                forBlockId: caret.block.id)
+        else { return false }
+        let block = caret.block
+        let base = Marks.baseFont(for: block)
+        let suppress = block.type == "todo"
+            && block.checked
+        let segAttr = tv.textStorage
+            .attributedSubstring(from: seg.range)
+        let selLocal = NSRange(
+            location: caret.local,
+            length: max(0, min(
+                tv.selectedRange.length,
+                seg.range.length - caret.local)))
+        let beforeAttr = segAttr
+            .attributedSubstring(from: NSRange(
+                location: 0,
+                length: selLocal.location))
+        let afterStart = selLocal.location
+            + selLocal.length
+        let afterAttr = segAttr
+            .attributedSubstring(from: NSRange(
+                location: afterStart,
+                length: segAttr.length
+                    - afterStart))
+        return ed.insertPastedInlines(
+            block: block,
+            beforeRuns: Marks.runs(
+                from: beforeAttr, base: base,
+                suppressStrikethrough: suppress),
+            afterRuns: Marks.runs(
+                from: afterAttr, base: base,
+                suppressStrikethrough: suppress),
+            children: children)
+    }
+}
+
+enum ClipboardInlines {
+    /// 私有 pasteboard 类型（UTI）：他 App 不识
+    /// 别、只读同 item 的 public.utf8-plain-text
+    /// 展开面，跨 App 粘贴不损毁不带占位字。
+    static let uti = "com.canopies.moment.inlines"
+    /// Web 同 schema 的 MIME 名（双端载荷互通账：
+    /// v/kind/plain/inlines 四键逐字同形）。
+    static let mime =
+        "application/x-moment-inlines+json"
+    static let maxBytes = 1_000_000
+    static let maxInlines = 512
+    static let maxNodes = 2048
+    static let maxPlain = 200_000
+
+    /// 载荷纯文本面：文本节点取 text、link 递归
+    /// children、原子取 atomBodyText（divider 装
+    /// 饰字/媒体说明同账）——与复制展开面、Web
+    /// 提取面、Rust sanitize 面四处同口径，粘贴
+    /// 校验以本面与载荷 plain/剪贴板 plain 三方
+    /// 对账，不一致即拒结构化回落纯文本（防陈旧
+    /// 或伪造载荷与可见文本分叉）。
+    static func plainText(
+        _ inlines: [[String: Any]]) -> String {
+        inlines.map { n in
+            if n["type"] as? String == "link" {
+                return plainText(
+                    n["children"]
+                        as? [[String: Any]] ?? [])
+            }
+            if n["type"] != nil {
+                return BlockState.atomBodyText(n)
+            }
+            return n["text"] as? String ?? ""
+        }.joined()
+    }
+
+    /// 选区 runs → 载荷（children 形与落盘同
+    /// 源：childrenFrom 还原原子原节点/link/标
+    /// 记）。无原子回 nil，调用方走系统原生复制
+    /// （富文本面不变）。
+    static func payload(
+        runs: [[String: Any]])
+        -> (data: Data, plain: String, atoms: Int)? {
+        let atoms = runs.filter {
+            $0["_atom"] != nil
+        }.count
+        guard atoms > 0 else { return nil }
+        let inlines = BlockState.childrenFrom(
+            runs: runs)
+        let plain = plainText(inlines)
+        let obj: [String: Any] = [
+            "v": 1, "kind": "moment-inlines",
+            "plain": plain, "inlines": inlines,
+        ]
+        guard let data = try? JSONSerialization
+            .data(withJSONObject: obj),
+            data.count <= maxBytes else { return nil }
+        return (data, plain, atoms)
+    }
+
+    /// 写剪贴板双面：私有载荷 + 展开纯文本同
+    /// item（setItems 整替旧内容，防旧载荷与新
+    /// 纯文本错配）。回原子数，nil = 未写。
+    @discardableResult
+    static func write(
+        runs: [[String: Any]]) -> Int? {
+        guard let p = payload(runs: runs)
+        else { return nil }
+        UIPasteboard.general.setItems([[
+            uti: p.data,
+            "public.utf8-plain-text": p.plain,
+        ]])
+        DiagLog.shared.log(.info,
+            "EDIT clip copy structured atoms="
+            + "\(p.atoms) plainLen=\(p.plain.count)"
+            + " bytes=\(p.data.count)")
+        return p.atoms
+    }
+
+    /// 块级/卡块型黑名单：载荷只承载行内列，表
+    /// 格恒块级、卡块冻结——此类 typed 节点入载
+    /// 荷即整载拒绝回落纯文本（保真不损毁，不把
+    /// 块级结构压进行内）。未知 typed 型走不透明
+    /// 原子保真（任务32 同口径，未来原子型身份
+    /// 不丢）。
+    static let blockOnlyTypes: Set<String> = [
+        "paragraph", "table", "musicCard",
+        "link-card", "imgTextCard", "embedCard",
+        "attachment", "video", "audio",
+        "list-item",
+    ]
+
+    /// 载荷解码校验：schema/界限/型别/plain 三
+    /// 方对账全过才回 children（实例 id 全续号：
+    /// 同篇粘贴复制原子不得与原原子同 id，否则
+    /// childrenFrom 同身份预合并会把相邻两枚并
+    /// 成一枚丢一枚）。任一不过回 nil，调用方回
+    /// 落剪贴板纯文本，决策记 Diag 可读断点。
+    static func decode(
+        _ data: Data,
+        clipboardPlain: String?)
+        -> [[String: Any]]? {
+        func reject(_ why: String)
+            -> [[String: Any]]? {
+            DiagLog.shared.log(.info,
+                "EDIT clip paste reject why=\(why)"
+                + " bytes=\(data.count)")
+            return nil
+        }
+        guard data.count <= maxBytes else {
+            return reject("oversize")
+        }
+        guard let obj = try? JSONSerialization
+            .jsonObject(with: data)
+            as? [String: Any],
+            (obj["v"] as? Int) == 1,
+            (obj["kind"] as? String)
+                == "moment-inlines",
+            let plain = obj["plain"] as? String,
+            plain.count <= maxPlain,
+            let inlines = obj["inlines"]
+                as? [[String: Any]],
+            !inlines.isEmpty,
+            inlines.count <= maxInlines
+        else { return reject("schema") }
+        var nodes = 0
+        func valid(_ n: [String: Any],
+                   depth: Int) -> Bool {
+            nodes += 1
+            guard nodes <= maxNodes, depth <= 6
+            else { return false }
+            if let t = n["type"] as? String {
+                if blockOnlyTypes.contains(t)
+                    && depth == 0 {
+                    return false
+                }
+                // list-item 只许作列表原子子节点。
+                if t == "list-item", depth == 0 {
+                    return false
+                }
+            } else if n["text"] as? String == nil {
+                return false
+            }
+            for c in n["children"]
+                as? [[String: Any]] ?? [] {
+                if !valid(c, depth: depth + 1) {
+                    return false
+                }
+            }
+            return true
+        }
+        guard inlines.allSatisfy({
+            valid($0, depth: 0)
+        }) else { return reject("nodes") }
+        guard plainText(inlines) == plain else {
+            return reject("plain-mismatch")
+        }
+        if let clipboardPlain,
+           clipboardPlain != plain {
+            return reject("clipboard-mismatch")
+        }
+        func renew(_ n: [String: Any])
+            -> [String: Any] {
+            var out = n
+            if out["id"] != nil {
+                out["id"] = "a-" + UUID()
+                    .uuidString.prefix(8)
+                    .lowercased()
+            }
+            if let kids = out["children"]
+                as? [[String: Any]] {
+                out["children"] = kids.map(renew)
+            }
+            return out
+        }
+        return inlines.map(renew)
+    }
+
+    /// 读剪贴板结构化载荷（私有 UTI 在场才判，
+    /// 无载荷回 nil 走既有纯文本/图片分流）。
+    static func readPasteboard()
+        -> [[String: Any]]? {
+        let pb = UIPasteboard.general
+        guard let data = pb.data(
+            forPasteboardType: uti)
+        else { return nil }
+        return decode(data,
+                      clipboardPlain: pb.string)
+    }
+}
+
+extension EditorModel {
+    /// 结构化粘贴落模型：before+载荷 runs+after
+    /// splice（选区已由协调器切分、含选区替换语
+    /// 义），原子身份随 _atom 恢复。代码块恒字
+    /// 面回 false 回落纯文本粘贴（与 handlePaste
+    /// 成卡守卫同口径）；splice 后段含原子即物化
+    /// 字面 MD（载荷/宿主既有字面标记同承接，只
+    /// 读面不留 **），落点按物化映射换算。撤销
+    /// 压一步（结构 op 同口径）。
+    func insertPastedInlines(
+        block b: BlockState,
+        beforeRuns: [[String: Any]],
+        afterRuns: [[String: Any]],
+        children: [[String: Any]]) -> Bool {
+        guard !pasteStaysLiteral(b) else {
+            DiagLog.shared.log(.info,
+                "EDIT clip paste literal-host "
+                + "\(b.id) type=\(b.type)")
+            return false
+        }
+        let payloadRuns = BlockState.runsFrom(
+            children: children)
+        let atoms = payloadRuns.filter {
+            $0["_atom"] != nil
+        }.count
+        guard atoms > 0 else { return false }
+        pushHistory()
+        b.runs = beforeRuns + payloadRuns
+            + afterRuns
+        b.text = b.runs.compactMap {
+            $0["text"] as? String
+        }.joined()
+        var caret = beforeRuns.reduce(0) {
+            $0 + ($1["text"] as? String ?? "")
+                .count
+        } + payloadRuns.reduce(0) {
+            $0 + ($1["text"] as? String ?? "")
+                .count
+        }
+        if let map = materializeMixSegment(b) {
+            caret = mapMixOffset(map, caret)
+        }
+        // node 原地换 children：attrs（标题 level/
+        // todo checked 等）与未建模键全保。
+        var node = b.node
+        node["children"] = BlockState
+            .childrenFrom(runs: b.runs)
+        b.node = node
+        b.nodeVersion += 1
+        noteFocusSessionBegan(b.id)
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingCaretOffset = caret
+        pendingSelectionLength = 0
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT clip paste structured \(b.id)"
+            + " atoms=\(atoms) caret=\(caret)")
+        return true
+    }
+
+    /// 未聚焦存量打开物化（登记②根治）：含原子
+    /// 段字面 MD 此前只在聚焦交接（handoff/
+    /// mdcommit/transfer）承接，导入/存量未聚焦
+    /// 只读面恒字面。打开单点（EditorModel.init，
+    /// 尾随段物化前）批量承接顶层 paragraph/
+    /// todo 与列表项含原子段，物化本体仍单点
+    /// materializeMixSegment。有界：段数/字符双
+    /// 预算，超限段不物化、留提交边界懒物化承
+    /// 接（Diag 记 deferred 账，不静默）；廉价预
+    /// 筛（原子在场 + 字面标记/骨架行迹象）使无
+    /// 字面段零扫描。语义等价归一不设撤销步
+    /// （与尾随段物化/提交边界 undo=fold 同口
+    /// 径）；有改动才 scheduleSave，落盘走既有
+    /// writeBlocked 闸。
+    func materializeImportedSegmentsOnOpen() {
+        let maxSegments = 200
+        let maxChars = 200_000
+        var segments: [BlockState] = []
+        for b in blocks {
+            if b.type == "paragraph"
+                || b.type == "todo" {
+                segments.append(b)
+            } else if b.isList {
+                segments += b.itemStates
+            }
+        }
+        var scanned = 0
+        var changed = 0
+        var chars = 0
+        var deferred = 0
+        for b in segments {
+            guard segmentHasInlineAtom(b),
+                  Self.hasLiteralMdTrace(b.text)
+            else { continue }
+            if scanned >= maxSegments
+                || chars + b.text.count
+                    > maxChars {
+                deferred += 1
+                continue
+            }
+            scanned += 1
+            chars += b.text.count
+            if materializeMixSegment(b) != nil {
+                changed += 1
+            }
+        }
+        if changed > 0 {
+            scheduleSave()
+        }
+        if scanned > 0 || deferred > 0 {
+            DiagLog.shared.log(.info,
+                "EDIT mix open materialize"
+                + " scanned=\(scanned)"
+                + " changed=\(changed)"
+                + " chars=\(chars)"
+                + " deferred=\(deferred)"
+                + " cap=\(maxSegments)/\(maxChars)")
+        }
+    }
+
+    /// 字面 MD 痕迹预筛：行内定界符或行首骨架前
+    /// 缀任一在场才值得物化扫描。宁宽勿漏（漏筛
+    /// = 未聚焦字面残留复发），误筛只多一趟物化
+    /// 扫描回 nil 零改动。
+    static func hasLiteralMdTrace(
+        _ text: String) -> Bool {
+        if text.contains("**")
+            || text.contains("~~")
+            || text.contains("==")
+            || text.contains("`")
+            || text.contains("$")
+            || text.contains("*")
+            || text.contains("_") {
+            return true
+        }
+        for line in text.split(
+            separator: "\n",
+            omittingEmptySubsequences: false) {
+            let t = line.drop(while: {
+                $0 == " " || $0 == "\t"
+            })
+            if t.hasPrefix("#")
+                || t.hasPrefix(">")
+                || t.hasPrefix("- ")
+                || t.hasPrefix("+ ")
+                || t.hasPrefix("---")
+                || t.hasPrefix("```")
+                || t.hasPrefix("~~~") {
+                return true
+            }
+            var digits = 0
+            for ch in t {
+                if ch.isNumber { digits += 1 }
+                else { break }
+            }
+            if digits > 0,
+               t.dropFirst(digits)
+                .hasPrefix(". ") {
+                return true
+            }
+        }
+        return false
     }
 }

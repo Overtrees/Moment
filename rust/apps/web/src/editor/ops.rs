@@ -1000,6 +1000,7 @@ pub(super) fn op_replace_range(
     f_bid: &str,
     f_off: usize,
     text: &str,
+    insert_inlines: Option<Vec<Node>>,
     enter: bool,
     from_start: bool,
     to_end: bool,
@@ -1033,6 +1034,23 @@ pub(super) fn op_replace_range(
     let e_kids = node_at(&d, e_loc).children.clone().unwrap_or_default();
     let (_, tail) = split_inlines_at(&e_kids, e_off);
     let head_len = inlines_len(&head);
+    // 插入列单点（I5）：纯文本按行切列与结构化载
+    // 荷按 \n 切列同账——跨段选区粘贴含原子载荷
+    // 时原子身份随列恢复，不再压平纯文本。无载荷
+    // 时与旧逐行行为逐字不变。
+    let insert_cols: Vec<Vec<Node>> = match &insert_inlines {
+        Some(nodes) => super::clipmat::split_inlines_cols(nodes),
+        None => text
+            .split('\n')
+            .map(|l| {
+                if l.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![text_node(l)]
+                }
+            })
+            .collect(),
+    };
 
     // K5 分段路径：选区内有原子块存活时按原子边界分段重
     // 组（无原子时走下方原路径，行为逐字不变）。
@@ -1059,25 +1077,18 @@ pub(super) fn op_replace_range(
             caret_col = 0;
             caret_off = 0;
         } else {
-            let lines: Vec<&str> = text.split('\n').collect();
             let mut first = head;
-            if !lines[0].is_empty() {
-                first.push(text_node(lines[0]));
-            }
+            first.extend(insert_cols[0].iter().cloned());
             seg_cols.push(first);
-            for mid in &lines[1..] {
-                seg_cols.push(if mid.is_empty() {
-                    Vec::new()
-                } else {
-                    vec![text_node(mid)]
-                });
+            for mid in &insert_cols[1..] {
+                seg_cols.push(mid.clone());
             }
             caret_in_tail = false;
             caret_col = seg_cols.len() - 1;
-            caret_off = if lines.len() > 1 {
-                lines[lines.len() - 1].encode_utf16().count()
+            caret_off = if insert_cols.len() > 1 {
+                inlines_len(insert_cols.last().unwrap())
             } else {
-                head_len + text.encode_utf16().count()
+                head_len + inlines_len(&insert_cols[0])
             };
         }
         // 末段承接列：尾行内成新块落末段首位（原尾单元随选
@@ -1233,33 +1244,23 @@ pub(super) fn op_replace_range(
         caret_unit = 1;
         caret_off = 0;
     } else {
-        let lines: Vec<&str> = text.split('\n').collect();
         let mut first = head;
-        if !lines[0].is_empty() {
-            first.push(text_node(lines[0]));
-        }
+        first.extend(insert_cols[0].iter().cloned());
         result.push(first);
-        if lines.len() > 2 {
-            for mid in &lines[1..lines.len() - 1] {
-                result.push(if mid.is_empty() {
-                    Vec::new()
-                } else {
-                    vec![text_node(mid)]
-                });
+        if insert_cols.len() > 2 {
+            for mid in &insert_cols[1..insert_cols.len() - 1] {
+                result.push(mid.clone());
             }
         }
-        if lines.len() > 1 {
-            let last = lines[lines.len() - 1];
-            let mut last_kids: Vec<Node> = Vec::new();
-            if !last.is_empty() {
-                last_kids.push(text_node(last));
-            }
+        if insert_cols.len() > 1 {
+            let last = insert_cols.last().unwrap();
+            let mut last_kids: Vec<Node> = last.clone();
             last_kids.extend(tail);
             result.push(last_kids);
             caret_unit = result.len() - 1;
-            caret_off = last.encode_utf16().count();
+            caret_off = inlines_len(last);
         } else {
-            let tl = text.encode_utf16().count();
+            let tl = inlines_len(&insert_cols[0]);
             result[0].extend(tail);
             caret_unit = 0;
             caret_off = head_len + tl;
@@ -2397,7 +2398,7 @@ fn marked_lines_nodes(lines: &[String]) -> Vec<Node> {
 
 /// 段内是否含真原子（link 不算：链接是行内标记形，
 /// 物化/forge 口径均按文本面处理）。
-fn inlines_have_atom(inlines: &[Node]) -> bool {
+pub(super) fn inlines_have_atom(inlines: &[Node]) -> bool {
     inlines
         .iter()
         .any(|n| matches!(n.node_type.as_deref(), Some(t) if t != "link"))
@@ -2426,7 +2427,7 @@ fn inlines_have_atom(inlines: &[Node]) -> bool {
 /// 此前行物化位移全计）：组首落原子前、组内余位落
 /// 原子后，普通片段按标记断点平移。无可物化回 None
 /// 零改动。返回 (新 inlines, 换算后 tok_pos UTF-16)。
-fn materialize_mix_inlines(
+pub(super) fn materialize_mix_inlines(
     inlines: &[Node],
     tok_pos: usize,
     id: &str,
