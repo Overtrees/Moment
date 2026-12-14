@@ -8183,7 +8183,7 @@ need("MIXHEAD-14 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].
 need("MIXHEAD-15 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
 need("MIXHEAD-16 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
 need("MIXHEAD-17 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
-need("MIXHEAD-18 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
+need("MIXHEAD-18 number-start-lang-field", 'a["start"] = start' in atom and "围栏语言收字段（I2" in atom and "无 lang 字段" not in atom)
 print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
 PYEOF
 )
@@ -8191,4 +8191,54 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
   ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
+fi
+
+echo "[FENLANG] 围栏语言 lang 字段全链锁（I2 2026-12-14）：core Attrs 位/归一单源/MD 头形/物化升格 forge 收 lang/子编辑 chip/面与导出消费/FFI 账"
+FENLANGOUT=$(python3 - <<'PYEOF'
+
+import glob, re
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(p):
+    try: return open(p, encoding="utf-8").read()
+    except OSError: return ""
+core_atom = rd("../../../crates/core/src/inline_atom.rs")
+core_model = rd("../../../crates/core/src/model.rs")
+core_md = rd("../../../crates/core/src/md.rs")
+core_emd = rd("../../../crates/core/src/export_md.rs")
+core_ehtml = rd("../../../crates/core/src/export_html.rs")
+ffi = rd("../../../crates/ffi/src/lib.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_apply = rd("../../web/src/editor/js/apply.js")
+web_dispatch = rd("../../web/src/editor/dispatch.rs")
+atom = src.get("MomentAtomKind.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+panels = src.get("MomentEditorViewPanels.swift","")
+detect = src.get("MomentEditorModelSlashDetect.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","")
+face = src.get("MomentMdFace.swift","")
+eblocks = src.get("MomentExportBlocks.swift","")
+einlines = src.get("MomentExportInlines.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("FENLANG-1 core-field-normalize", "pub lang: Option<String>" in core_model and "pub fn normalize_code_lang" in core_atom and "pub fn code_lang" in core_atom and "CODE_LANG_CHIPS" in core_atom and "make_code_atom(id: Option<String>, code: &str, lang: Option<&str>)" in core_atom)
+need("FENLANG-2 md-head-roundtrip", '"attrs": {"lang": lang}' in core_emd and "lang_ok" in core_atom and "code_lang_field_roundtrip_and_stock_dual_read" in core_atom and "code_lang_export_roundtrip" in core_emd)
+need("FENLANG-3 classify-lang", "Code {\n        lang: Option<String>," in core_md and "normalize_code_lang(Some(&info))" in core_md)
+need("FENLANG-4 ios-materialize-promote-forge", "langs=\\(codeLangs)" in atom and "codeLang = BlockState.normalizeCodeLang" in atom and "keepLang" in handoff and "normalizeCodeLang" in lib and "atomLang" in lib)
+need("FENLANG-5 subedit-chip-both", "codeLangChips" in panels and "editor.code_lang_none" in panels and "lang: st.type == \"codeBlock\"" in detect and "codeLangs" in web_apply and "lang: codeLang" in web_apply and '"lang"' in web_dispatch)
+need("FENLANG-6 face-export-consume", "atomLang(node)" in face and "data-lang" in eblocks and "data-lang" in einlines and "b.codeLang" in pdf and "data-lang" in core_ehtml)
+need("FENLANG-7 web-materialize-forge", "mix materialize code lang=" in web_ops and "MdKind::Code { lang, code }" in web_ops and "源围栏语言重套保真" in web_ops)
+# chip 集双端同序对账：core 表 vs iOS 镜像逐字同集同序。
+core_chips = re.findall(r'"([a-z]+)"', core_atom.split("CODE_LANG_CHIPS")[1].split("];")[0]) if "CODE_LANG_CHIPS" in core_atom else []
+ios_chips = re.findall(r'"([a-z]+)"', lib.split("codeLangChips")[1].split("]")[0]) if "codeLangChips" in lib else []
+need("FENLANG-8 chip-set-parity", core_chips == ios_chips and len(core_chips) == 16)
+need("FENLANG-9 ffi-account", "export_code_block_html(&text, nested_code, None)" in ffi and "bindgen" in ffi)
+print("FENLANG FAIL: " + "; ".join(problems) if problems else "FENLANG OK")
+PYEOF
+)
+if [ "$FENLANGOUT" = "FENLANG OK" ]; then
+  ok "FENLANG-1..9 lang字段/归一/MD头形/物化forge/chip双端/面导出/chip集对账/FFI账"
+else
+  bad "FENLANG lang 全链机制漂移：$FENLANGOUT"
 fi

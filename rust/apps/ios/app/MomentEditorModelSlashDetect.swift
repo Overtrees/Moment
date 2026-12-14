@@ -832,8 +832,7 @@ extension EditorModel {
                 checked: st.checked,
                 start: st.start,
                 variant: st.variant,
-                lang: st.type == "codeBlock"
-                    ? st.lang : nil)
+                lang: st.type == "codeBlock" ? st.lang : nil)
             b.runs[hit.index] =
                 BlockState.inlineAtomRun(node)
             b.nodeVersion += 1
@@ -844,8 +843,7 @@ extension EditorModel {
                 + "variant=\(st.variant) "
                 + "level=\(st.level) "
                 + "checked=\(st.checked ? 1 : 0) "
-                + "lang=\(st.lang.isEmpty ? "-" : st.lang) "
-                + "len=\(draft.count)")
+                + "lang=\(st.lang.isEmpty ? "-" : st.lang) len=\(draft.count)")
         }
         focusBlockId = b.id
         focusCaretEnd = false

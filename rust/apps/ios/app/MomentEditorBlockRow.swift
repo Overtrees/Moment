@@ -644,7 +644,7 @@ struct BlockRow: View {
                     .font(FontFactory.font(
                         size: 11, weight: .regular))
                     .foregroundStyle(T.textSecondary)
-                    .padding(.horizontal, 8)
+                    .padding([.leading, .trailing], 8)
                     .padding(.vertical, 3)
                     .glassControl(
                         radius: T.mdFaceChipRadius)

@@ -442,8 +442,8 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .mn-atom-code{background:var(--code-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-inline);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--font-code);color:var(--text-main);white-space:pre-wrap}
 .mn-atom-code code{background:none;padding:0;font-size:inherit}
 .editor-body pre[data-lang]{position:relative;padding-right:76px}
-.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:999px;color:var(--text-secondary);font-size:11px;pointer-events:none}
-.mn-atom-code[data-lang]::after{content:attr(data-lang);margin-left:6px;padding:0 6px;border-radius:999px;color:var(--text-secondary);font-size:11px;pointer-events:none}
+.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:999px;color:var(--text-secondary);font-size:var(--font-small);pointer-events:none}
+.mn-atom-code[data-lang]::after{content:attr(data-lang);margin-left:6px;padding:0 6px;border-radius:999px;color:var(--text-secondary);font-size:var(--font-small);pointer-events:none}
 .mn-atom-heading{background:var(--md-face-bg);border:.5px solid var(--md-face-border);font-weight:700;color:var(--text-main)}
 .mn-atom-todo,.mn-atom-bulleted-list,.mn-atom-numbered-list{background:var(--md-face-bg);border:.5px solid var(--md-face-border);color:var(--text-main)}
 .mn-atom-mathBlock,.mn-atom-formula{background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text-main)}

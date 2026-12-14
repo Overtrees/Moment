@@ -924,21 +924,18 @@ final class EditorModel: ObservableObject {
         set { slashSession.anchorBlockId = newValue }
     }
     @Published var linkFormBlockId: String?
-    /// 行内原子子编辑会话（行内原子一期）：点
-    /// 按原子面开启、面板锚触发块（slashLayer
-    /// 同层），草稿/变体提交时按 atomId 写回
-    /// runs 原节点（commitAtomEdit 单点）。
+    /// 行内原子子编辑会话（行内原子一期）：点按原子
+    /// 面开启、面板锚触发块（slashLayer 同层），草
+    /// 稿/变体提交时按 atomId 写回 runs 原节点
+    /// （commitAtomEdit 单点）。
     struct AtomEditState {
-        var blockId: String
-        var atomId: String
-        var type: String
-        var variant: String
+        var blockId: String; var atomId: String
+        var type: String; var variant: String
         var draft: String
         /// 逐型子编辑位：级别/勾选/起始号/代码语言
         /// （lang 空串 = 无语言，chip 清除同义）。
-        var level: Int = 2
+        var level: Int = 2; var lang: String = ""
         var checked: Bool = false; var start: Int = 1
-        var lang: String = ""
     }
     @Published var atomEdit: AtomEditState?
     /// 文本视图弱注册表（block.id → EditorTextView）：
