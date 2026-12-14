@@ -6313,7 +6313,9 @@ PYEOF107
 
 # --- 108) 玻璃胶囊边缘单档锁（fix_web_fold_button_edge：
 # 展开钮/标签/备份钮原 1px border 叠 --glass-shadow 内描边
-# 0.5px 双层定界黑边显厚；全玻璃面统一 0.5px）---
+# 0.5px 双层定界黑边显厚；全玻璃面统一 0.5px。线W：展开钮
+# 在白卡底上 border+shadow 内描边仍合成暗带，移出 shadow 组
+# 与标签胶囊单层同栈）---
 echo "§108 玻璃胶囊边缘单档（fix_web_fold_button_edge）"
 gate python3 - "$WEB" <<'PYEOF108'
 import pathlib, sys
@@ -6324,9 +6326,13 @@ for css in (web / "styles").glob("*.css"):
 base = (web / "styles/base.css").read_text(encoding="utf-8")
 if ".expand-btn" not in base or "border: 0.5px solid var(--glass-control-border)" not in base:
     fail.append("expand-btn 未对齐 0.5px")
+import re
+grp = re.search(r"\.list-item, \.img-card[^}]*box-shadow: var\(--glass-shadow\)", base, re.S)
+if not grp or ".expand-btn" in grp.group(0):
+    fail.append("expand-btn 仍在 glass-shadow 组（与标签胶囊非同栈）")
 if fail:
     print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §108 玻璃胶囊边缘单档：1px 玻璃边零残留、展开钮与卡面同 0.5px")
+print("✓ §108 玻璃胶囊边缘单档：1px 零残留、展开钮 0.5px 单层与标签同栈")
 PYEOF108
 [ $? -ne 0 ] && FAIL=1
 

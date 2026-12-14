@@ -289,9 +289,12 @@
        宽恒定、与原生 titleRow 的 mainW 对半口径一致。 */
     .img-card-title-text { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .img-text .m { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
-    /* 边缘与卡面同档 0.5px（fix_web_fold_button_edge：原 1px border
-       叠 --glass-shadow 内描边 0.5px 双层定界，黑边显厚；玻璃面
-       边缘统一 0.5px border + shadow 内描边，胶囊/标签/备份钮同） */
+    /* 边缘与标签胶囊同栈（fix_web_fold_edge_device：线 P 改 0.5px
+       后真机仍厚——展开钮在卡面白底上，0.5px border（control
+       alpha .20）再叠 --glass-shadow 内描边 0.5px（content .16）
+       +底缘暗线+卡影，DSF3 下合成约 3 设备像素暗带；标签胶囊
+       .glass-tag 只有同值 border、无 shadow，故细。展开钮移出
+       shadow 组（见下分组规则），与标签逐值同栈单层定界） */
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
         background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); padding: 4px 10px; border-radius: var(--radius-14);
@@ -363,9 +366,11 @@
    按钮/胶囊统一走 --glass-shadow 单源（顶缘高光+
    底缘暗线+内描边+极淡卡影），与 0.5px border
    双定界；多选描边/菜单浮层等自有 box-shadow 规则
-   在后覆写不受影响。 */
+   在后覆写不受影响。卡内小胶囊 .expand-btn 不入组
+   （fix_web_fold_edge_device：白卡底上双定界合成暗带
+   显厚，与 .glass-tag 单层 border 同栈）。 */
 .list-item, .img-card, .action-btn, .page-title.compact,
-.glass-search-panel, .glass-search-trigger, .expand-btn,
+.glass-search-panel, .glass-search-trigger,
 .editor-fab, .editor-avatar-button, .editor-title-capsule,
 .export-back, .seg-btn, .recycle-head-capsule,
 .recycle-action-btn, .diag-export-btn, .multi-bar, .multi-sheet {

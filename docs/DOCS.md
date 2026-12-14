@@ -404,6 +404,7 @@
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 - `fix_web_flush_window_20261211.md` — Web 落盘窗取最优（体检线7 · 裁定5，2026-12-11）
 - `fix_web_fold_button_edge_20261214.md` — Web 首页折叠/展开按钮边缘过厚根治（2026-12-14 线 P）
+- `fix_web_fold_edge_device_20261214.md` — Web 首页折叠钮真机黑边仍厚根治（2026-12-14 线 W）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
 - `fix_web_glass_tiers_20261214.md` — Web 毛玻璃分档恢复（线 Q，2026-12-14）
 - `fix_web_imgtext_corner_20261214.md` — Web 图文卡拼接边直角+图片铺满（2026-12-14）
