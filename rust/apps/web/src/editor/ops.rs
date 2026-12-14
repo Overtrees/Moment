@@ -3305,6 +3305,28 @@ pub(super) fn materialize_atom_segment_on_blur(
     true
 }
 
+/// 空段行首首插直接产原子的 act 集（fix/web-slash-head-mix
+/// 2026-12-14）：引用/提示/短代码/公式/块公式在空段斜杠
+/// 此前落块级 MD 骨架占整行，后续打字恒进骨架内、无同行
+/// 伙伴槽，只有再斜杠靠骨架升格才混排——用户真机报「行
+/// 开头插入依旧无法同行混排」。根治为形态不按插入位置
+/// 分叉：空段与段内同产原子，插入即开子编辑面板改种子
+/// （与原子点按统一面板口径），提交后光标落原子后、同行
+/// 继续打字/再斜杠。标题/列表/待办是块续行型（回车续
+/// 项/整行语义），空段维持骨架双态，不入本集；表格恒块
+/// 级、分隔线即渲染、媒体占位，均不入。
+pub(super) const EMPTY_HEAD_ATOM_ACTS: &[&str] = &[
+    "quote", "callout", "codeBlock", "formula", "mathBlock",
+];
+
+/// op_convert 收尾形态：Md = 源码双态（目标段/源码/落点，
+/// 调用方武装挂载落焦）；AtomPanel = 空段首插原子（宿主
+/// 段/原子 id，调用方开子编辑面板改种子）。
+pub(super) enum ConvertOutcome {
+    Md(String, String, usize),
+    AtomPanel(String, String),
+}
+
 pub(super) fn op_convert(
     doc: &mut Signal<Vec<Node>>,
     bid: &str,
@@ -3318,7 +3340,7 @@ pub(super) fn op_convert(
     focus_req: &mut Signal<Option<(String, usize)>>,
     md_edit: &mut Signal<Option<String>>,
     dom_set: &mut Signal<Option<(String, String, usize)>>,
-) -> Option<(String, String, usize)> {
+) -> Option<ConvertOutcome> {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
         diag::log("EDIT", &format!("convert: block not found {bid}"));
@@ -3363,6 +3385,32 @@ pub(super) fn op_convert(
             }
             _ => String::new(),
         };
+        // 空段行首首插（fix/web-slash-head-mix）：胶囊型
+        // 不落块级骨架占整行，与段内插入同产原子——插入
+        // 即开子编辑面板改种子，提交光标落原子后同行续
+        // 打/再斜杠混排。comp_tail 已在外层门挡下（组字
+        // 尾保正文骨架口径不变）。
+        if plain.trim().is_empty() && EMPTY_HEAD_ATOM_ACTS.contains(&act) {
+            let atom_id = gen_id();
+            let atom = make_atom_node(act, &seed, atom_id.clone());
+            let caret = seed.encode_utf16().count();
+            let children = vec![atom];
+            let html = inlines_to_editor_html_painted(&children);
+            node_at_mut(&mut d, loc).children = Some(children);
+            if md_edit.read().as_deref() == Some(bid) {
+                md_edit.set(None);
+            }
+            doc.set(d);
+            dom_set.set(Some((bid.to_string(), html, caret)));
+            diag::log(
+                "EDIT",
+                &format!("slash head atom insert {act} {bid} form=atom panel=open"),
+            );
+            return Some(ConvertOutcome::AtomPanel(
+                bid.to_string(),
+                atom_id,
+            ));
+        }
         if let Some((children, caret)) =
             insert_inline_atom(&inlines, act, tok_pos, &seed, gen_id())
         {
@@ -3476,7 +3524,7 @@ pub(super) fn op_convert(
                     "EDIT",
                     &format!("table split insert {bid} -> {table_id}"),
                 );
-                return Some((table_id, src, off));
+                return Some(ConvertOutcome::Md(table_id, src, off));
             }
         }
     }
@@ -3595,7 +3643,7 @@ pub(super) fn op_convert(
     // 次为 MD 应用（调用方据此武装挂载落焦）。
     if MD_BISTATE_ACTS.contains(&act) {
         return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
-            .map(|(src, off)| (bid.to_string(), src, off));
+            .map(|(src, off)| ConvertOutcome::Md(bid.to_string(), src, off));
     }
 
     // 行内公式套用（双态套用批 §2.8②）：段落宿主在令
@@ -3625,7 +3673,7 @@ pub(super) fn op_convert(
                 doc.set(d);
                 md_edit.set(Some(bid.to_string()));
                 diag::log("EDIT", &format!("md formula insert {bid}"));
-                return Some((bid.to_string(), src, pos + 1));
+                return Some(ConvertOutcome::Md(bid.to_string(), src, pos + 1));
             }
         }
         diag::log("EDIT", &format!("md formula skipped: host not paragraph {bid}"));
@@ -3655,7 +3703,7 @@ pub(super) fn op_convert(
                         md_edit.set(None);
                     }
                     diag::log("EDIT", &format!("md strip to plain {bid}"));
-                    return Some((bid.to_string(), stripped, off));
+                    return Some(ConvertOutcome::Md(bid.to_string(), stripped, off));
                 }
             }
         }
@@ -3690,7 +3738,7 @@ pub(super) fn op_convert(
         // 走双态源码形态，避免再产真型 divider 块。
         if act == "divider" {
             return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
-                .map(|(src, off)| (bid.to_string(), src, off));
+                .map(|(src, off)| ConvertOutcome::Md(bid.to_string(), src, off));
         }
         {
             converted.children = Some(inlines);
@@ -3724,7 +3772,7 @@ pub(super) fn op_convert(
     // MD_BISTATE_ACTS，上方分流应已返回。漏网兜底走双态。
     if act == "divider" {
         return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)
-            .map(|(src, off)| (bid.to_string(), src, off));
+            .map(|(src, off)| ConvertOutcome::Md(bid.to_string(), src, off));
     }
 
     let n = node_at_mut(&mut d, loc);
@@ -5240,11 +5288,14 @@ mod merge_forward_tests {
             out[1].children.as_deref().unwrap()[0].node_type.as_deref(),
             Some("list-item")
         );
-        // 空段扩集恒 None（块级本体）。
+        // 空段 insert_inline_atom 恒 None：空段首插由
+        // op_convert 的 EMPTY_HEAD_ATOM_ACTS 分支承接
+        // （胶囊型产原子）或块级骨架（续行型），不在本
+        // 函数内分叉（2026-12-14 改判旧「空段块级」注）。
         for act in ATOM_ACTS {
             assert!(
                 insert_inline_atom(&[text_node("")], act, 0, "x", "a".into()).is_none(),
-                "{act} 空段块级"
+                "{act} 空段不在 insert_inline_atom 承接"
             );
         }
         // 既有原子在场：令牌位落其内部 → 新原子插其前、
@@ -5266,6 +5317,33 @@ mod merge_forward_tests {
         assert_eq!(types, [None, Some("callout"), Some("quote"), None]);
         assert_eq!(out[2].id.as_deref(), Some("q1"));
         assert_eq!(caret, 1 + 4);
+    }
+    /// 空段行首首插原子集（fix/web-slash-head-mix）：
+    /// 胶囊五型空段产原子（形态与段内插入同源
+    /// make_atom_node），续行型/表格/分隔线/媒体负对照
+    /// 不入集、维持骨架/占位/即渲染。
+    #[test]
+    fn empty_head_atom_acts() {
+        for (act, ty, seed) in [
+            ("quote", "quote", "引用文字"),
+            ("callout", "callout", "提示内容"),
+            ("codeBlock", "codeBlock", "code"),
+            ("formula", "formula", "x"),
+            ("mathBlock", "mathBlock", "x"),
+        ] {
+            assert!(EMPTY_HEAD_ATOM_ACTS.contains(&act), "{act} 入集");
+            let atom = make_atom_node(act, seed, "h1".into());
+            assert_eq!(atom.node_type.as_deref(), Some(ty), "{act}");
+            assert_eq!(atom.plain_text(), seed, "{act} 种子保真");
+            assert!(inlines_have_atom(std::slice::from_ref(&atom)), "{act} 真原子");
+        }
+        for act in [
+            "heading1", "heading2", "heading3", "todo", "bulletList",
+            "numberList", "table", "divider", "image", "gallery",
+            "imageTextRow", "imgTextCard", "musicCard",
+        ] {
+            assert!(!EMPTY_HEAD_ATOM_ACTS.contains(&act), "{act} 不入集");
+        }
     }
     /// F3 物化扩大：逐行判去 plain_all 门——含原子段
     /// 骨架行升格、标记保真叠加、tok 全程累计、表格/

@@ -154,6 +154,7 @@
    "probe_slash_atom_ime",
    "probe_seed_atom_tap",
    "probe_first_line_mix",
+   "probe_slash_head_mix",
    "probe_splash_portrait_narrow"
   ],
   "baseline": [
@@ -1809,6 +1810,16 @@
   {
    "name": "probe_first_line_mix",
    "file": "tests/probe_first_line_mix.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_slash_head_mix",
+   "file": "tests/probe_slash_head_mix.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,

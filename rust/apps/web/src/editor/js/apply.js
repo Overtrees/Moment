@@ -683,6 +683,28 @@
     mnNote('inline atom edit open type=' + node.type);
   };
   root.addEventListener('dblclick', openAtomEditor);
+  // 空段首插原子开面板（fix/web-slash-head-mix）：Rust
+  // op_convert 产原子后经 dom_set 回写活 DOM，面板须等
+  // 原子面落地再开——rAF 有界重试认 data-mn-atom id 身
+  // 份，不按文本/坐标反查（同文相邻不串面）。
+  window.__mnOpenAtomEditorById = (bid, atomId) => {
+    let tries = 0;
+    const attempt = () => {
+      const host = root.querySelector('[data-bid="' + bid + '"]');
+      const sp = host ? [...host.querySelectorAll('span.mn-atom')].find((s) => {
+        try { return JSON.parse(s.getAttribute('data-mn-atom')).id === atomId; }
+        catch (_) { return false; }
+      }) : null;
+      if (sp) {
+        openAtomEditor(sp);
+        mnNote('inline atom edit open via slash-head-insert id=' + atomId);
+        return;
+      }
+      if (++tries < 90) requestAnimationFrame(attempt);
+      else mnNote('inline atom edit open via slash-head-insert missed id=' + atomId);
+    };
+    attempt();
+  };
   // 编辑面链接点按落光标不导航（混排矩阵点不进根治）：
   // contenteditable 内 <a> 点击各引擎默认不一（Chromium
   // 导航），preventDefault 只压导航、mousedown 已落光标；
