@@ -186,9 +186,40 @@ final class EditorTextView: UITextView {
     override func caretRect(
         for position: UITextPosition) -> CGRect {
         var r = super.caretRect(for: position)
+        let offset = self.offset(
+            from: beginningOfDocument, to: position)
         // 光标高定值 26（用户 2026-12-13，双端
-        // 同值：Web 行高 16×1.625=26）：原生
-        // 36 过高贴样式边缘，居中收至 26。
+        // 同值：Web 行高 16×1.625=26），垂直锚
+        // 定认字形中心（2026-12-14 真机图量测：
+        // 旧居中收高使光标中心恒高于字形中心约
+        // 7.7pt——TextKit 把行高倍数放大的整行
+        // 高差全量加在基线之上，原生 caret 顶锚
+        // 行片段顶、字形沉行盒下部，居中收高不
+        // 随字形下移）。整替为基线单源：行片段
+        // glyphOrigin 派生基线（与段帧首行字形
+        // 中心同式），26 高居中于字形中心
+        // baseline-(ascender+descender)/2，四态
+        // （普通行/空段/组字/行末）同账；x/宽仍
+        // 认原生。空段新行 caret 亦由此派生 y，
+        // 不认 super 对尾随空行片段的回落矩形
+        // （回车后光标显示跳首行行首同根）。
+        if let base = caretBaseline(offset: offset) {
+            let center = base.baseline
+                - (base.font.ascender
+                   + base.font.descender) / 2
+            r.origin.y = center - 13
+            r.size.height = 26
+            DiagLog.shared.logOnce(
+                "caret-align-\(offset / 64)",
+                .info,
+                "EDIT caret align off=\(offset) "
+                + "y=\(Int(r.origin.y.rounded())) "
+                + "base=\(Int(base.baseline.rounded())) "
+                + "h=26")
+            return r
+        }
+        // 基线不可达回落：原生矩形居中收 26 并
+        // 按行高差半距下移（与基线口径同量级）。
         if r.height > 26 {
             r.origin.y += (r.height - 26) / 2
             r.size.height = 26
@@ -196,8 +227,6 @@ final class EditorTextView: UITextView {
         guard let rc = runCoordinator else {
             return r
         }
-        let offset = self.offset(
-            from: beginningOfDocument, to: position)
         // 判据认存储真值（光标手感线）：组字期
         // 模型文本冻结为空、段长已被 shift 涨过，
         // 只认 block.text 致组字全程展开底探约
@@ -217,19 +246,92 @@ final class EditorTextView: UITextView {
             + 2)
         guard r.height < h else { return r }
         // 顶锚不居中（2026-12-12 真机：回车第二
-        // 行首光标顶到上行）：居中展开使顶端上伸
-        // 约 13pt 入上行行盒。空段钳制片段顶比
+        // 行首光标顶到上行）：空段钳制片段顶比
         // 首字落入后光标顶高约 7.7pt（slashseq
         // 量测 enter caretY=72.0/typed=79.7）——
-        // 按行高差半距下移对齐首字光标顶，高度
-        // 仍原生 36pt 不恒 20，首字零跳变。
+        // 按行高差半距下移对齐首字光标顶；首字
+        // 光标已改基线居中（顶再下移行高差半
+        // 距），空段同量补齐、首字零跳变。
         let font = Marks.baseFont(for: hit.block)
         r.origin.y += ceil(font.lineHeight
             * (Marks.rhythmMultiple(for: hit.block)
                 - 1) / 2) - 1
+            + font.lineHeight
+            * (Marks.rhythmMultiple(for: hit.block)
+                - 1) / 2
         r.origin.y = r.origin.y.rounded(.down)
         r.size.height = h
         return r
+    }
+
+    /// 光标行基线单源：offset 所在行片段的
+    /// glyphOrigin 派生（段帧首行字形中心同式：
+    /// 片段帧原点 + 容器顶内距 + typographic-
+    /// Bounds 原点 + glyphOrigin.y）。行归属
+    /// 优先认行首恰为 offset 的行（段界/空行
+    /// caret 归新行，不归前行行尾），其次认
+    /// 包含 offset 的行，末行兜底。字体认
+    /// offset 处存储字体（段末回退前一字），
+    /// 空串认 typingAttributes 字体。
+    private func caretBaseline(
+        offset: Int
+    ) -> (baseline: CGFloat, font: UIFont)? {
+        guard let lm = textLayoutManager,
+              bounds.width > 0 else { return nil }
+        let docStart = lm.documentRange.location
+        guard let loc = lm.location(
+            docStart, offsetBy: max(0, offset))
+        else { return nil }
+        // offset 所在片段（段界 offset 归新段片
+        // 段、空行 caret 归新行，不归前段行
+        // 尾）；ensureLayout 使尾随空行片段帧落
+        // 定，不读未布局回落矩形。offset 在文档
+        // 末尾无片段时回落末片段。
+        var frag = lm.textLayoutFragment(for: loc)
+        if let f = frag {
+            lm.ensureLayout(for: f.rangeInElement)
+        }
+        if frag == nil {
+            lm.enumerateTextLayoutFragments(
+                from: docStart,
+                options: [.ensuresLayout]
+            ) { f in
+                frag = f
+                return true
+            }
+        }
+        guard let frag else { return nil }
+        let fragStart = lm.offset(
+            from: docStart,
+            to: frag.rangeInElement.location)
+        let lines = frag.textLineFragments
+        guard !lines.isEmpty else { return nil }
+        let line = lines.first {
+            fragStart + $0.characterRange.location
+                == offset
+        } ?? lines.first {
+            let s = fragStart
+                + $0.characterRange.location
+            return offset >= s
+                && offset <= s
+                    + $0.characterRange.length
+        } ?? lines[lines.count - 1]
+        let baseline = frag.layoutFragmentFrame.origin.y
+            + textContainerInset.top
+            + line.typographicBounds.origin.y
+            + line.glyphOrigin.y
+        let font: UIFont?
+        if textStorage.length > 0 {
+            let at = min(max(0, offset),
+                         textStorage.length - 1)
+            font = textStorage.attribute(
+                .font, at: at,
+                effectiveRange: nil) as? UIFont
+        } else {
+            font = typingAttributes[.font] as? UIFont
+        }
+        guard let font else { return nil }
+        return (baseline, font)
     }
     /// 入窗回调（补丁债偿还批一 A-1）：由
     /// BlockTextView 注入——新建篇初始落焦认领

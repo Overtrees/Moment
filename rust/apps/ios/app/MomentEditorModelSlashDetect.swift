@@ -862,6 +862,11 @@ extension EditorModel {
         }
         focusBlockId = p.id
         focusCaretEnd = false
+        // 落点意图显式单源（splitBlock 同口径，
+        // 2026-12-14）：新段首经 pending 投递，
+        // 不被 deliver 已在段守卫吞校正。
+        pendingCaretOffset = 0
+        pendingSelectionLength = 0
         landEditingSession(from: block.id, to: p.id,
                            via: "heading-enter")
         scheduleSave()
