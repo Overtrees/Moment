@@ -3,8 +3,7 @@
 // plan_godfile_split.md）。ImageTarget + EditorScrollState
 // + EditorModel（编辑器状态共享最密的模型单点：块状态/
 // 选区/撤销接线/斜杠命令/导出动作）整段迁出；斜杠命令表
-// SlashCmd + SlashCmds 第二轮迁
-// MomentEditorModelSlashCmds.swift。
+// SlashCmd + SlashCmds 第二轮迁 MomentEditorModelSlashCmds.swift。
 import Foundation
 import SwiftUI
 import UIKit

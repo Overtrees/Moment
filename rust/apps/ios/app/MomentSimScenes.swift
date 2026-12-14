@@ -1,5 +1,4 @@
-// 模拟器截图 harness 场景注册表（Actions 严格 27.2 机位出图）：仅 sim 构建
-// 定义 MOMENT_SIM_SCREENSHOTS 时编入，生产包零残留（build-app2 不登记本文件）。
+// 模拟器截图 harness 场景注册表（Actions 严格 27.2）：仅 sim 构建编入，生产包零残留。
 import Foundation
 import SwiftUI
 

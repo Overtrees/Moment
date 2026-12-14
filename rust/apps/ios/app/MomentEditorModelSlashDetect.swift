@@ -257,12 +257,8 @@ extension EditorModel {
         slashSelStart = selStart
         slashSelLen = selLen
     }
-    /// 斜杠面板·浏览入口（入口③，17:12 增补）：
-    /// 仅光标无选区时由工具栏钮开面板——快照以
-    /// 零长 token + 当前选区（或光标位）预置、
-    /// slashBrowse 置位，面板行仍走 applySlash
-    /// token 入口（tokenLen=0 使剥离为空操作）；
-    /// 段级项套当前段、行内项按快照选区包裹。
+    /// 斜杠面板·浏览入口（入口③）：工具栏钮开面板，零长 token 快照预置、
+    /// slashBrowse 置位，面板行走 applySlash token 入口（剥离为空操作）。
     func openSlashBrowse() {
         guard let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
