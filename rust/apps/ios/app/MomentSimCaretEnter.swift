@@ -41,10 +41,19 @@ extension AuditMdRunner {
             return
         }
         let w = tv.convert(f, to: nil)
-        // 段末行尾附近真点（图1 行尾光标位）。
+        // 段末字后真点：末字 caret 窗位左移 6
+        // （图1 行尾光标位；段帧宽为文本宽非行宽）。
+        var tx = w.maxX - 30, ty = w.maxY - 14
+        if let pos = tv.position(
+            from: tv.beginningOfDocument,
+            offset: tv.textStorage.length) {
+            let cw = tv.convert(
+                tv.caretRect(for: pos), to: nil)
+            tx = cw.minX - 6; ty = cw.midY
+        }
         log("ce target \(tag)"
-            + " x=\(Int(w.maxX - 30))"
-            + " y=\(Int(w.maxY - 14))"
+            + " x=\(Int(tx))"
+            + " y=\(Int(ty))"
             + " seg=\(fmt(w.minX)),\(fmt(w.minY)),"
             + "\(fmt(w.width))x\(fmt(w.height))")
         snap("ce", tag + "-before"); ceDump()
@@ -148,7 +157,17 @@ extension AuditMdRunner {
                 + " lineHeight=\(fmt(font.lineHeight))"
                 + " segH="
                 + fmt(rc.segmentFrames["ca-plain"]?
-                    .height ?? -1))
+                    .height ?? -1)
+                + " glyphY="
+                + fmt(tv.layoutManager.boundingRect(
+                    forGlyphRange: NSRange(
+                        location: g, length: 1),
+                    in: tv.textContainer).minY + inset)
+                + " glyphH="
+                + fmt(tv.layoutManager.boundingRect(
+                    forGlyphRange: NSRange(
+                        location: g, length: 1),
+                    in: tv.textContainer).height))
         }
         ceDump()
     }
@@ -163,7 +182,10 @@ extension AuditMdRunner {
                 self.ceAtomPara("ce-quote",
                                 "quote", "The"),
                 self.para("ce-plain",
-                          "Huddle明明你定个地名"),
+                          "Huddle明明你定个地名"
+                          + "明给你打给你打，魔，"
+                          + "nidingnidino后公民"
+                          + "哦哦哦公民命名"),
             ]
             self.ed.editingBlockId = nil
             self.ed.focusBlockId = nil
@@ -196,11 +218,13 @@ extension AuditMdRunner {
         }
         step(0.8) { self.ceSel("pre-split1") }
         step(0.8) { self.ceEnter("split1") }
-        for ch in "工农明明" {
+        step(0.9) { self.ceVerdict("split1") }
+        for ch in "工农明明哦哦公民命名明明哦哦公民命名明" {
             step(0.55) { self.ceCompose(String(ch)) }
         }
         step(0.8) { self.ceSel("pre-split2") }
         step(0.8) { self.ceEnter("split2") }
+        step(0.9) { self.ceVerdict("split2") }
         for ch in "哦哦" {
             step(0.55) { self.ceCompose(String(ch)) }
         }
@@ -237,40 +261,44 @@ extension AuditMdRunner {
         _ = b
     }
 
-    /// 回车 split 并断言：sel 不回退（容忍
-    /// 分隔符 -1，真机第一次 47→46）、editing
-    /// 落新段（非 ce-plain 本体回跳）。
+    var ceBefore = -1
+    var ceIdsBefore: Set<String> = []
+
+    /// 回车 split：记 before 后真回车；断言步
+    /// 在 plan 队列中紧随（嵌套 step 会排到队尾，
+    /// 首轮实证 verdict 迟到全程末）。
     func ceEnter(_ tag: String) {
         let fid = ed.editingBlockId ?? "ce-plain"
-        let before = ed.tvForBlock(fid)?
+        ceBefore = ed.tvForBlock(fid)?
             .selectedRange.location ?? -1
-        let idsBefore = Set(ed.blocks.map(\.id))
+        ceIdsBefore = Set(ed.blocks.map(\.id))
         if let b = ed.blocks.first(
             where: { $0.id == fid }) {
             type("\n", into: b)
         }
-        step(0.9) {
-            let now = self.ed.editingBlockId ?? "nil"
-            let sel = self.ed.tvForBlock(now)?
-                .selectedRange.location ?? -1
-            let newIds = self.ed.blocks.map(\.id)
-                .filter { !idsBefore.contains($0) }
-            let back = before - sel
-            let verdict: String
-            if now == "ce-plain" || back > 1 {
-                verdict = "REPRODUCED"
-            } else if newIds.contains(now)
-                        && back <= 1 {
-                verdict = "PASS"
-            } else {
-                verdict = "INCONCLUSIVE"
-            }
-            self.log("ce \(tag) \(verdict)"
-                + " selBefore=\(before) selAfter=\(sel)"
-                + " back=\(back) edit=\(now)"
-                + " new=\(newIds.joined(separator: ","))")
-            self.snap("ce", tag); self.ceDump()
+        ceSel(tag + "-immediate")
+    }
+
+    func ceVerdict(_ tag: String) {
+        let now = ed.editingBlockId ?? "nil"
+        let sel = ed.tvForBlock(now)?
+            .selectedRange.location ?? -1
+        let newIds = ed.blocks.map(\.id)
+            .filter { !ceIdsBefore.contains($0) }
+        let back = ceBefore - sel
+        let verdict: String
+        if now == "ce-plain" || back > 1 {
+            verdict = "REPRODUCED"
+        } else if newIds.contains(now) && back <= 1 {
+            verdict = "PASS"
+        } else {
+            verdict = "INCONCLUSIVE"
         }
+        log("ce \(tag) \(verdict)"
+            + " selBefore=\(ceBefore) selAfter=\(sel)"
+            + " back=\(back) edit=\(now)"
+            + " new=\(newIds.joined(separator: ","))")
+        snap("ce", tag); ceDump()
     }
 }
 #endif
