@@ -8126,3 +8126,33 @@ if [ "$SELPPOUT" = "SELPP OK" ]; then
 else
   bad "SELPP 选区乒乓机制漂移：$SELPPOUT"
 fi
+
+echo "[CARETALIGN] 光标对齐/回车落点机制锁（fix_ios_caret_align_enter 2026-12-14 真机：光标中心恒高字形约7.7pt、回车后光标显示跳首行行首）：caret 26高基线居中单源、split/headingEnter 落点 pending 显式投递"
+CARETALIGNOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+tv = src.get("MomentEditorTextView.swift","")
+blocks = src.get("MomentEditorModelBlocks.swift","")
+slash = src.get("MomentEditorModelSlashDetect.swift","")
+layout = src.get("MomentEditorRunLayout.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+# 基线派生单源：glyphOrigin 基线 + 字形中心居中 26
+need("CARETALIGN-1 baseline-center", "func caretBaseline(" in tv and "line.glyphOrigin.y" in tv and "base.font.ascender" in tv and "r.origin.y = center - 13" in tv and "r.size.height = 26" in tv)
+# 行归属优先行首恰为 offset（空行 caret 归新行不归前行尾）
+need("CARETALIGN-2 line-start-first", "fragStart + $0.characterRange.location" in tv and "textLayoutFragment(for: loc)" in tv)
+# split/headingEnter 落点 pending 显式（不被 deliver 已在段守卫吞）
+need("CARETALIGN-3 split-pending", "pendingCaretOffset = 0" in blocks.split("func splitBlock")[1].split("func exitEmptyBlock")[0] and "pendingCaretOffset = 0" in slash.split("func headingEnter")[1].split("func ")[0])
+# deliver 落点记账 + 守卫命中记行（断点可读）
+need("CARETALIGN-4 deliver-diag", "EDIT deliver-step \\(fid) caret=" in layout and "EDIT deliver hold" in layout)
+# 旧居中收高为唯一口径的形态退役：基线支在回落支之前
+need("CARETALIGN-5 baseline-before-fallback", 0 < tv.find("caretBaseline(offset: offset)") < tv.find("基线不可达回落"))
+print("CARETALIGN FAIL: " + "; ".join(problems) if problems else "CARETALIGN OK")
+PYEOF
+)
+if [ "$CARETALIGNOUT" = "CARETALIGN OK" ]; then
+  ok "CARETALIGN-1..5 光标基线居中/split落点pending"
+else
+  bad "CARETALIGN 光标对齐机制漂移：$CARETALIGNOUT"
+fi

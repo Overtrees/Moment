@@ -260,6 +260,16 @@ extension EditorModel {
         }
         focusBlockId = nb.id
         focusCaretEnd = false
+        // 落点意图显式单源（2026-12-14 回车光
+        // 标跳首行）：split 落点恒新段首，经
+        // pendingCaretOffset 投递（insertLines
+        // 同口径）——旧形态只置 focus 意图，
+        // deliverFocusCaret「光标已在落点段不
+        // 扰」守卫在重建扰动选区落入新段界时
+        // 吞掉落点校正，caret 停扰动位。pending
+        // 在位恒优先投递、不经守卫。
+        pendingCaretOffset = 0
+        pendingSelectionLength = 0
         landEditingSession(from: b.id, to: nb.id,
                            via: "split")
         scheduleSave()

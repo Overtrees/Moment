@@ -567,13 +567,13 @@ extension RunCoordinator {
             let caretBlockId = runMap.locate(
                 tv.selectedRange.location)?.block.id
             guard caretBlockId != fid else {
+                DiagLog.shared.logOnce("deliver-hold-\(fid)", .info, "EDIT deliver hold \(fid) sel=\(tv.selectedRange.location)")
                 // 光标已在落点段（重建选区复位
                 // 入新段）亦须同拍迁移会话：
                 // 程序化落点无选区回调、editing-
                 // BlockId 不自随光标（fix_plain_
                 // text_enter_sync）。
-                ed.landEditingSession(to: fid,
-                                      via: "deliver")
+                ed.landEditingSession(to: fid, via: "deliver")
                 return
             }
             caretChar = ed.focusCaretEnd
@@ -589,23 +589,22 @@ extension RunCoordinator {
                 charOffset: min(
                     caretChar + ed.pendingSelectionLength,
                     block.text.count))
-        tv.selectedRange = NSRange(
-            location: loc, length: endLoc - loc)
+        DiagLog.shared.crumb("EDIT deliver-step \(fid) caret=\(loc) pending=\(ed.pendingCaretOffset ?? -1)")
+        tv.selectedRange = NSRange(location: loc, length: endLoc - loc)
+        DiagLog.shared.crumb("EDIT deliver-step done")
         // 落点同拍迁移会话（fix_plain_text_
         // enter_sync）：split 等结构 op 已在
         // 模型面迁移，本面兜其余 focus 意图
         // 落点（桥 focus/插图/斜杠锻造），
         // 会话恒随光标段、不滞留源段认错
         // 组字/同步目标。
-        ed.landEditingSession(to: fid,
-                              via: "deliver")
+        ed.landEditingSession(to: fid, via: "deliver")
         (tv as? EditorTextView)?.navBlockId = fid
         // 程序化落点不触发选区回调：输入属性随落
         // 点同拍刷新（refreshTypingAttributes 单
         // 点注），防上一段 spacingBefore 残留致新
         // 行步长 33/45 不均。
-        refreshTypingAttributes(tv, for: block,
-                                reason: "deliver")
+        refreshTypingAttributes(tv, for: block, reason: "deliver")
         noteCaretWinBottom(tv)
         // pending 同拍消费清零（fix_ios_panel129_
         // freeze）：旧 async 清除在 body 更新环内
