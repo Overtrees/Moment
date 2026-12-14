@@ -91,6 +91,16 @@ extension EditorModel {
         guard editingBlockId != blockId else {
             return
         }
+        // 提交边界物化（F2-1）：会话转移即提交，
+        // 源段含原子+字面先物化（拆块/落点/选区
+        // 转移统一承接）；他段落点按块身份锚还
+        // 原，源段长度变化不扰。
+        if let prevId = editingBlockId,
+           let prevBlock = blocks.first(
+               where: { $0.id == prevId }) {
+            commitMaterializeMixSegment(
+                prevBlock, via: "transfer")
+        }
         let prev = editingBlockId ?? "nil"
         editingBlockId = blockId
         DiagLog.shared.log(.info,
@@ -556,6 +566,12 @@ struct SlashSession {
     var tokenLen = 0
     var selStart = 0
     var selLen = 0
+    // 执行体真实套用区间（F2-6）：行内套用落定
+    // 后由执行体回写（物化剥定界/前缀位移已含
+    // 在内），选区入口回投只读本面、不再按规格
+    // sourcePrefix 推算错移；-1 = 本次未回写。
+    var appliedStart = -1
+    var appliedLen = 0
     var anchorX: CGFloat = 0
     var anchorTopY: CGFloat = 0
     var anchorBottomY: CGFloat = 0

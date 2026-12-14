@@ -244,6 +244,11 @@ extension EditorModel {
     /// leave + 物化同点）；无活承载时（驱动/模
     /// 型路直调）同点收敛兜底，防会话悬空。
     func commitMdEdit(_ block: BlockState) {
+        // 提交边界物化（F2-1）：含原子段字面 MD
+        // 交接时物化；辞焦链 endEditingToPreview
+        // 同点兜底、二度调用无可物化零改动。
+        commitMaterializeMixSegment(
+            block, via: "mdcommit")
         DiagLog.shared.log(.info,
             "EDIT md commit \(block.id) "
             + "kind=\(mdKind(for: block))")

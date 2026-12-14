@@ -1,12 +1,8 @@
-// 行内原子全型助手（2026-12-12 用户裁定：除
-// 表格外全型原子化同行混排）：逐型节点形读/
-// 写单点——构造（斜杠 act → 规范节点）、正文
-// 取材（子编辑草稿/面文）、写回（子编辑提交/
-// 占位合并回收共用，身份与未编辑字段全保）、
-// 子编辑标题键。型集登记在 MomentBlockKind
-// （inlineAtomTypes/别名），面渲染在
-// MomentMdFace InlineAtomFace，分流在
-// MomentEditorModelSlash*。
+// 行内原子全型助手（除表格外全型原子化）：
+// 逐型节点形读/写单点（构造/取材/写回/标题
+// 键）+ 混排物化本体。型集 MomentBlockKind、
+// 面渲染 MomentMdFace、分流 Slash*、物化接入
+// 面 MomentEditorModelMdHandoff。
 import Foundation
 
 extension BlockState {
@@ -337,9 +333,31 @@ extension EditorModel {
             tokenStart: slashTokenStart,
             tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
+        // 选区含原子不压平入表头（F2-3）：选区
+        // 文随前后段保全、表格按落点拆段插入。
+        if l > 0, sliceRuns(b.runs, from: s,
+                            to: s + l).contains(
+                where: { $0["_atom"] != nil }) {
+            DiagLog.shared.log(.info,
+                "EDIT atom table split "
+                + "sel-atom-preserve \(b.id)")
+            l = 0
+            s = slashTokenStart
+        }
+        // 前后段含原子+字面先物化（F2-2），选区/
+        // 落点按映射表换算。
+        var tokAt = slashTokenStart
+        if let map = materializeAtomSegment(b) {
+            if l > 0 {
+                let e = mapMixOffset(map, s + l)
+                s = mapMixOffset(map, s)
+                l = max(0, e - s)
+            }
+            tokAt = mapMixOffset(map, tokAt)
+        }
         let total = b.text.count
         let cut = l > 0 ? s
-            : max(0, min(slashTokenStart, total))
+            : max(0, min(tokAt, total))
         let before = sliceRuns(b.runs, from: 0,
                                to: cut)
         let after = sliceRuns(
@@ -439,16 +457,10 @@ extension EditorModel {
 }
 
 extension EditorModel {
-    /// 原子整选打字拦截（2026-12-12 Web 生产
-    /// 域实测同查对齐）：选区恰罩一枚原子格
-    /// （一格占位）时打字/组字首字/粘贴不得
-    /// 替换销毁胶囊变纯文本——消费本次变更、
-    /// 进子编辑，输入文作草稿（取消即恢复原
-    /// 正文，保存写回同身份原子）。回车不拦
-    /// （拆段语义）、退格不拦（整删语义）、
-    /// 选区罩原子+他文不拦（标准替换）。双协
-    /// 调器 shouldChange 共用本单点，组字期
-    /// （marked 在位）亦先判本面再放行。
+    /// 原子整选打字拦截：选区恰罩一枚原子格时
+    /// 打字/组字/粘贴进子编辑作草稿，不替换销
+    /// 毁胶囊。回车/退格/罩原子+他文不拦。双协
+    /// 调器 shouldChange 共用，组字期亦先判。
     func interceptAtomSelectionEdit(
         block: BlockState, range: NSRange,
         replacement: String) -> Bool {
@@ -488,12 +500,8 @@ extension EditorModel {
         return true
     }
 
-    /// 斜杠触发字符消费守卫（第二次插入尾随
-    /// / 未被吞同查）：token 快照零长（浏览/
-    /// 选区入口）而落点前恰有词界 /（前字空
-    /// 白/原子格/段首）时，该 / 是触发字符、
-    /// 并入 token 剥离；词中 /（a/b）不吞。
-    /// executeSlash 分发前单点调用。
+    /// 斜杠触发字符消费守卫：零长 token 而落点
+    /// 前恰有词界 / 时并入剥离；词中 / 不吞。
     func consumeSlashTriggerIfNeeded(
         _ b: BlockState) {
         guard slashTokenLen == 0, slashSelLen == 0,
@@ -518,18 +526,12 @@ extension EditorModel {
 
 extension EditorModel {
     /// MD 骨架升格混排（首行引用根治 2026-12-13，
-    /// Web promote_skeleton_atom 同口径）：空段斜杠
-    /// 落骨架源码段（`> 引用文字`，无原子节点），
-    /// 此后同段斜杠旧形态把新原子直接插进骨架
-    /// 源码——段分类翻转/面宽量测在骨架宽上算、
-    /// 引用样式吞同行且菜单后页面卡死（真机
-    /// 1.1.6）。骨架本身即同行伙伴：先升格为对应
-    /// 原子（内容逐字保真，stripMdContent 全树
-    /// 走查取正文行）再与新原子混排；令牌段首新
-    /// 原子居前、其余居后。表格/多行代码/4..6
-    /// 级标题无原子形回 false，调用方走既有路
-    /// （shouldInsertInlineAtom 已先行否决）。
-    /// 仅无选区：选区包裹语义不变。
+    /// Web promote_skeleton_atom 同口径）：骨架段
+    /// 先升格为对应原子（stripMdContent 取正文
+    /// 行、逐字保真）再与新原子混排，不把新原子
+    /// 插进骨架源码；令牌段首新原子居前、其余居
+    /// 后。表格/多行代码/4..6 级标题回 false 走
+    /// 既有路。仅无选区。
     func promoteSkeletonAtom(
         _ act: String, on b: BlockState,
         seed: String, via: String) -> Bool {
@@ -669,25 +671,16 @@ extension EditorModel {
 }
 
 extension EditorModel {
-    /// 混排物化（fix_ios_mix_head_bold 2026-12-14
-    /// 真机：已有 MD 长段行首插原子后整段退回骨架
-    /// 源码态、加粗等字面标记同行混排显原始骨架）：
-    /// 原子入段后 mdKind 含原子门恒 none，段永不进
-    /// MD 预览，段内字面 MD（块骨架行/行内标记定
-    /// 界符）恒以源码面渲染——promoteSkeletonAtom
-    /// 只承接单型骨架整段，Rich/多行混合段与已含
-    /// 原子段无人承接。物化单点：原子/行内标记落
-    /// 段前把字面 MD 转真混排形态——块骨架行逐行
-    /// 升格对应原子（标题/引用/callout/单行代码
-    /// 围栏/待办/列表/分隔线/单行 $$ 公式）、行内
-    /// 标记定界符剥除落 runs 标记（bold/italic/
-    /// strikethrough/code/highlight，formula 升
-    /// 公式原子），既有原子与 runs 标记原样保留。
-    /// 表格行/多行代码围栏无原子形整段回 nil 不
-    /// 物化（表格恒块级、多行代码维持围栏双态，
-    /// 调用方走既有路）。返回旧字符偏移→新偏移
-    /// 映射表（长度旧长+1），无可物化内容回 nil
-    /// 零改动。Diag 记物化账（行升格/标记数）。
+    /// 混排物化单点（fix_ios_mix_head_bold）：含
+    /// 原子段永不进 MD 预览，字面 MD 转真混排——
+    /// 块骨架行逐行升格原子（标题/引用/callout/
+    /// 单行围栏/待办/列表/分隔线/单行 $$）、行内
+    /// 标记剥定界符落 runs 标记（formula 升原子），
+    /// 既有原子/runs 标记原样保留。表格组/多行围
+    /// 栏逐行豁免逐字保留（F2-5）、余行照常；表
+    /// 格判据 core 同源 mdClassify 双行验分隔行
+    /// （table_aligns），未闭合围栏按段尾闭合。
+    /// 回旧→新偏移表，无可物化回 nil 零改动。
     func materializeMixSegment( _ b: BlockState) -> [Int]? {
         struct Cell {
             var ch: Character
@@ -746,6 +739,7 @@ extension EditorModel {
         var changed = false
         var lineAtoms = 0
         var markCount = 0
+        var exemptLines = 0
         // 发射一格：旧偏移映射落新位。
         func emit(_ c: Cell) {
             map[c.old] = outCells.count
@@ -762,6 +756,15 @@ extension EditorModel {
             outCells.append(Cell( ch: Character( BlockState.atomPlaceholder), run: BlockState.inlineAtomRun(node), old: group.first?.old ?? oldLen))
             changed = true
             lineAtoms += 1
+        }
+        // 豁免行逐字发射（表格组/多行围栏，含行
+        // 后换行格；组内标记不物化）。
+        func emitVerbatim(_ idx: Int) {
+            lines[idx].forEach(emit)
+            if idx < breaks.count {
+                emit(breaks[idx])
+            }
+            exemptLines += 1
         }
         // 普通行：字面标记物化（定界符格映射落
         // 内文首/尾，内文格加 runs 标记；formula
@@ -822,43 +825,79 @@ extension EditorModel {
             let l = lines[i]
             let text = lineText(l)
             let trimmed = text.trimmingCharacters( in: .whitespaces)
-            // 表格行恒块级：整段不物化。
-            if mdLines, !hasAtom(l), trimmed.hasPrefix("|"), trimmed.dropFirst().contains("|") {
-                DiagLog.shared.log(.info, "EDIT mix materialize veto "
-                    + "table \(b.id)")
-                return nil
+            // 表格组逐行豁免（F2-5）：表头+分隔
+            // 行经 core 同源 mdClassify 双行判
+            // table（table_aligns 验分隔行/列数，
+            // 无分隔行 | 行非表格照常物化）；组行
+            // （表头/分隔/含 | 数据行）逐字保留。
+            if mdLines, !hasAtom(l),
+               i + 1 < lines.count,
+               !hasAtom(lines[i + 1]),
+               text.contains("|"),
+               mdClassify(text: text + "\n"
+                   + lineText(lines[i + 1]))
+                   == "table" {
+                var j = i
+                while j < lines.count,
+                      !hasAtom(lines[j]),
+                      lineText(lines[j])
+                          .contains("|") {
+                    emitVerbatim(j)
+                    j += 1
+                }
+                i = j
+                continue
             }
-            // 代码围栏组：单行正文升代码原子，
-            // 多行无原子形整段不物化。
-            if mdLines, !hasAtom(l), trimmed.hasPrefix("```")
+            // 代码围栏组：单行正文升代码原子；多
+            // 行/空围栏逐行豁免逐字保留（围栏内不
+            // 物化标记）、余行照常；未闭合围栏按
+            // 段尾闭合（组至段尾）。
+            if mdLines, !hasAtom(l),
+               trimmed.hasPrefix("```")
                 || trimmed.hasPrefix("~~~") {
                 var j = i + 1
                 var body: [String] = []
                 var group = l
+                var closed = false
                 while j < lines.count {
                     group += [breaks[j - 1]]
                         + lines[j]
-                    let t = lineText(lines[j]) .trimmingCharacters( in: .whitespaces)
+                    let t = lineText(lines[j])
+                        .trimmingCharacters(
+                            in: .whitespaces)
                     if t.hasPrefix("```")
                         || t.hasPrefix("~~~") {
+                        closed = true
                         break
                     }
                     body.append(lineText(lines[j]))
                     j += 1
                 }
-                guard j < lines.count, body.count == 1
-                else {
-                    DiagLog.shared.log(.info, "EDIT mix materialize "
-                        + "veto code-multiline "
-                        + "\(b.id)")
-                    return nil
+                let last = closed
+                    ? j : lines.count - 1
+                var eff = body
+                // 未闭合尾随空行是段尾换行伪影，
+                // 不计正文行；闭合围栏空行是正文。
+                while !closed,
+                      eff.last?.trimmingCharacters(
+                        in: .whitespaces).isEmpty
+                        == true {
+                    eff.removeLast()
                 }
-                emitAtom(group, node: BlockState .makeInlineAtom( type: "codeBlock", text: body[0]))
-                i = j
-                if i < breaks.count {
-                    emit(breaks[i])
+                if eff.count == 1 {
+                    emitAtom(group, node: BlockState
+                        .makeInlineAtom(
+                            type: "codeBlock",
+                            text: eff[0]))
+                    if last < breaks.count {
+                        emit(breaks[last])
+                    }
+                } else {
+                    for k in i...last {
+                        emitVerbatim(k)
+                    }
                 }
-                i += 1
+                i = last + 1
                 continue
             }
             // callout 组：头行 + 续引用行升一原子。
@@ -953,47 +992,8 @@ extension EditorModel {
         DiagLog.shared.log(.info, "EDIT mix materialize \(b.id) "
             + "lineAtoms=\(lineAtoms) "
             + "marks=\(markCount) "
+            + "exempt=\(exemptLines) "
             + "len=\(oldLen)->\(outCells.count)")
         return map
-    }
-}
-extension EditorModel {
-    /// 原子段行内标记落 runs 标记（混排加粗显原始
-    /// 骨架根治）：含原子段永不进 MD 预览、字面定
-    /// 界符恒源码面——五标记型改落 runs 标记（选
-    /// 区 markRunRange、无选区标记种子选中），段
-    /// 内既有字面 MD 先物化；余回 false 走字面双态。
-    func applyInlineMarkInAtomSegment( _ act: String, on b: BlockState, selStart: Int, selLen: Int) -> Bool {
-        let markKeys: Set<String> = ["bold", "italic", "code", "strikethrough", "highlight"]
-        guard markKeys.contains(act), b.runs.contains(where: {
-            ($0["_atom"] as? [String: Any]).map(BlockState.isInlineAtom) == true
-        }) else { return false }
-        var s = selStart, l = selLen
-        var at = slashTokenStart
-        if let map = materializeMixSegment(b) {
-            func m(_ x: Int) -> Int {
-                map[max(0, min(x, map.count - 1))]
-            }
-            if l > 0 {
-                let e = m(s + l)
-                s = m(s)
-                l = max(0, e - s)
-            }
-            at = m(at)
-        }
-        if l > 0 {
-            pendingSelectionLength = 0
-            markRunRange(b, start: s, len: l, key: act)
-            pendingCaretOffset = s + l
-        } else {
-            let seed = Lang.t(SlashCmds.spec(act)? .seedKey ?? "")
-            insertRun(b, at: at, run: ["text": seed, act: true])
-            pendingCaretOffset = at
-            pendingSelectionLength = seed.count
-            DiagLog.shared.log(.info, "EDIT slash inline seed selected act=\(act) len=\(seed.count) src=0 \(b.id)")
-        }
-        focusBlockId = b.id
-        focusCaretEnd = false
-        return true
     }
 }

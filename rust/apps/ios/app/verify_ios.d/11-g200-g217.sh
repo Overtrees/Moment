@@ -95,8 +95,8 @@ want = [
     # spec(act)?.seedKey 余图文卡一处。
     # 改判（2026-12-10 CI 红修复）：斜杠表格项 table 臂种子读点增一，2→3。
     (em, "Lang.t(spec?.seedKey", 3),
-    # 原子分流 callout 规格读 + 图文卡一处，合计 2。
-    (em, "SlashCmds.spec(act)?.seedKey", 2),
+    # 原子分流 callout 规格读 + 图文卡一处 + F2 卡拆段占位一处，合计 3。
+    (em, "SlashCmds.spec(act)?.seedKey", 3),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
@@ -6519,14 +6519,15 @@ need("RD253-20 seed-selected",
      and "pendingCaretOffset = at + mark.count"
          in slash
      and "act=link" in slash + detect)
-# RD253-21 改判（轮4统一字面，血统：普通段
-# runs 标记种子替换丢样式）：分流判据退役
-# 零残留（负对照），选区入口前缀位移同源。
+# RD253-21 改判（轮4统一字面 + F2-6）：分流
+# 判据退役零残留（负对照）；选区入口回投改
+# 读执行体真实区间，sourcePrefix 推算退役。
 need("RD253-21 inline-source-literal",
      "literalWrap" not in slash
      and "literalWrap" not in detect
      and "pasteStaysLiteral(b)" not in slash
-     and "sourcePrefix.count" in detect
+     and "sourcePrefix.count" not in detect
+     and "appliedStart" in detect
      and "pre + seed + suf" in slash)
 need("RD253-22 inline-marker-weaken",
      "inlineMarkSpans" in modelmd
@@ -8127,27 +8128,37 @@ else
   bad "SELPP 选区乒乓机制漂移：$SELPPOUT"
 fi
 
-echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold 2026-12-14 真机：已有 MD 长段行首插原子后整段退回骨架源码态、加粗同行混排显原始骨架）：原子/标记落段前字面 MD 物化单点、原子段标记落 runs 标记、表格/多行代码否决"
+echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold + F2 扩大根治 2026-12-14）：物化单点、原子段标记落 runs、表格/多行围栏逐行豁免、提交边界物化、斜杠缺口先物化、forge 守卫、卡拆段保文本、工具栏真实区间回投"
 MIXHEADOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 atom = src.get("MomentAtomKind.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
 slash = src.get("MomentEditorModelSlash.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","")
+modelmd = src.get("MomentEditorModelMd.swift","")
+nav = src.get("MomentEditorModelNav.swift","")
+runcoord = src.get("MomentEditorRunCoordinator.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 need("MIXHEAD-1 materialize-single-point", "func materializeMixSegment(" in atom and "EDIT mix materialize " in atom)
 need("MIXHEAD-2 atom-insert-materializes", "materializeMixSegment(b)" in detect and detect.find("promoteSkeletonAtom(") < detect.find("materializeMixSegment(b)"))
-need("MIXHEAD-3 inline-mark-atom-segment", "func applyInlineMarkInAtomSegment(" in atom and "applyInlineMarkInAtomSegment(act, on: b," in slash and "markRunRange(b, start: s, len: l, key: act)" in atom)
-need("MIXHEAD-4 veto-table-code", "EDIT mix materialize veto " in atom and "veto code-multiline" in atom)
-need("MIXHEAD-5 mark-kinds", all(k in atom for k in ['"bold"', '"italic"', '"code"', '"strikethrough"', '"highlight"']) and 'type: "formula"' in atom)
+need("MIXHEAD-3 inline-mark-atom-segment", "func applyInlineMarkInAtomSegment(" in handoff and "applyInlineMarkInAtomSegment(act, on: b," in slash and "markRunRange(b, start: s, len: l, key: act)" in handoff)
+need("MIXHEAD-4 exempt-table-code", "exempt=" in atom and "emitVerbatim" in atom and "veto code-multiline" not in atom and "materialize veto" not in atom and "mdClassify(text: text" in atom)
+need("MIXHEAD-5 mark-kinds", all(k in handoff for k in ['"bold"', '"italic"', '"code"', '"strikethrough"', '"highlight"']) and 'type: "formula"' in atom)
 need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
+need("MIXHEAD-7 commit-boundary", "func commitMaterializeMixSegment(" in handoff and "commitMaterializeMixSegment(" in handoff and "via: \"handoff\"" in handoff and "via: \"mdcommit\"" in modelmd and "via: \"transfer\"" in nav and "EDIT mix commit skip marked" in handoff and "undo=fold" in handoff and "landEditingSession(" in runcoord and "sel-transfer" in runcoord)
+need("MIXHEAD-8 slash-gaps-materialize", "materializeAtomSegment(b)" in slash and "materializeAtomSegment(b)" in detect and "\"_link\": trimmed" in detect and "atom-materialize" in handoff and "materializeAtomSegment(b)" in atom and "sel-atom-preserve" in atom)
+need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "EDIT md forge atomize" in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)
+need("MIXHEAD-10 card-split", "func splitSegmentForCard(" in handoff and "EDIT card split" in handoff and slash.count("splitSegmentForCard(act, on: b)") == 2)
+need("MIXHEAD-11 exempt-unclosed-fence", "未闭合围栏按" in atom and "段尾闭合" in atom and "table_aligns" in atom)
+need("MIXHEAD-12 toolbar-applied-interval", "appliedStart" in nav and "slashSession.appliedStart = s" in slash + handoff and "src=applied" in detect and "sourcePrefix.count" not in detect)
 print("MIXHEAD FAIL: " + "; ".join(problems) if problems else "MIXHEAD OK")
 PYEOF
 )
 if [ "$MIXHEADOUT" = "MIXHEAD OK" ]; then
-  ok "MIXHEAD-1..6 混排物化/原子段标记/否决面"
+  ok "MIXHEAD-1..12 混排物化/提交边界/forge守卫/卡拆段/豁免/真实区间"
 else
   bad "MIXHEAD 混排物化机制漂移：$MIXHEADOUT"
 fi
