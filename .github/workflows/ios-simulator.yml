@@ -206,7 +206,7 @@ jobs:
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
           case "$AUDIT" in *atom-tap-real*|*mark-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
-            ( brew install facebook/fb/idb-companion 2>&1 | tail -1; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1 ) &
+            ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
           bounded 60 xcrun simctl boot "$UDID" || true
@@ -225,8 +225,9 @@ jobs:
             xcrun simctl spawn "$UDID" defaults write "$dom" GestureKeyboardIntroductionShown -bool true || true
             xcrun simctl spawn "$UDID" defaults write "$dom" AutomaticMinimizationEnabled -bool false || true
             echo "defaults $dom ContinuousPath=$(xcrun simctl spawn "$UDID" defaults read "$dom" KeyboardContinuousPathEnabled 2>/dev/null || echo '?')"
-          ) & done; wait
-          if [ -n "${IDB_PID:-}" ]; then wait "$IDB_PID" || echo "idb install failed"; export PATH=/tmp/idbvenv/bin:$PATH; idb connect "$UDID" || true; phase idb-ready; fi
+          ) & done
+          if [ -n "${IDB_PID:-}" ]; then wait "$IDB_PID" || echo "idb install failed"; export PATH=/tmp/idbvenv/bin:$PATH; command -v idb || { python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install fb-idb 2>&1 | tail -3; }; idb connect "$UDID" || true; phase idb-ready; fi
+          wait
           CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
