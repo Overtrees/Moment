@@ -1971,7 +1971,18 @@ fn MathSpan(tex: String, display: bool) -> Element {
         Ok(ml) => {
             crate::diag::log_once("math-render-ok", "MATH", "mathml render ok");
             let class = if display { "math-block" } else { "math-inline mn-formula-face" };
-            let html = format!("<span class=\"{class}\" role=\"math\">{ml}</span>");
+            // data-tex 保真（2026-12-14 面板统一）：公式
+            // 面开面板认 tex 原文，MathML textContent
+            // 丢 ^/_ 等结构符（x^2 读成 x2），缺此属性
+            // 面板初值即损、回写定位不到旧文。
+            let html = if display {
+                format!("<span class=\"{class}\" role=\"math\">{ml}</span>")
+            } else {
+                format!(
+                    "<span class=\"{class}\" role=\"math\" data-tex=\"{}\">{ml}</span>",
+                    moment_core::escape_attr(&tex)
+                )
+            };
             rsx! { span { dangerous_inner_html: "{html}" } }
         }
         Err(e) => {
@@ -1989,6 +2000,7 @@ fn MathSpan(tex: String, display: bool) -> Element {
                 // 包裹层（此前只剩裸 code.math-source）。
                 rsx! {
                     span { class: "math-inline mn-formula-face", role: "math",
+                        "data-tex": "{tex}",
                         code { class: "math-source", "{tex}" }
                     }
                 }

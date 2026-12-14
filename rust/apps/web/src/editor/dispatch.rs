@@ -685,8 +685,33 @@ pub(super) fn handle_bridge_msg(
             // MdEdit + 同步武装落点守卫，落点源码末尾；
             // 同 bid 已在编辑恒幂等（click 兜底随后到达
             // 不重置）。checkbox 翻勾/面面板/wiki 导航
-            // 由桥侧分流不发本 op。
-            if md_edit.read().as_deref() != Some(bid) {
+            // 由桥侧分流不发本 op。列表组（bids≥2）同走
+            // merged_list_enter 合并单点：只置首块
+            // MdEdit 会单行进源码、组员留预览，且本路先
+            // 于 click 卸载 md-hit，onclick 合并永不达
+            // （2026-12-14 合流红定因）。
+            let bids: Vec<String> = v
+                .get("bids")
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if bids.len() >= 2 && bids[0] == bid {
+                if md_edit.read().as_deref() != Some(bid) {
+                    super::render::merged_list_enter(
+                        Some(crate::blocks::MdEdit(md_edit)),
+                        doc,
+                        title,
+                        data,
+                        persist,
+                        &bids,
+                        "pointerup",
+                    );
+                }
+            } else if md_edit.read().as_deref() != Some(bid) {
                 let off = doc
                     .read()
                     .iter()

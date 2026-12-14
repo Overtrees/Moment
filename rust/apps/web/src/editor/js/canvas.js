@@ -511,10 +511,18 @@
     }
     if (contentBottom <= rect.top) contentBottom = rect.bottom;
     if (e.clientY > contentBottom) return;
-    const bid = (p.hit.dataset.bids || '').split(',')[0];
-    if (!bid) return;
-    dioxus.send(JSON.stringify({ op: 'mdEnter', id: bid }));
-    mdNote('md preview pointerup enter bid=' + bid);
+    const bids = (p.hit.dataset.bids || '').split(',')
+      .filter(Boolean);
+    if (!bids.length) return;
+    // 组身份随 op 下传：列表组（多 bid）须经 Rust
+    // merged_list_enter 合并回首块再进源码，只置首块
+    // MdEdit 会单行进源码、组员留预览（2026-12-14 合
+    // 流红定因：pointerup 先于 click 卸载 md-hit，
+    // onclick 合并路永不达）。
+    dioxus.send(JSON.stringify(
+      { op: 'mdEnter', id: bids[0], bids }));
+    mdNote('md preview pointerup enter bid=' + bids[0]
+      + ' group=' + bids.length);
   }, true);
   root.addEventListener('pointercancel', () => { mdHitPress = null; }, true);
 

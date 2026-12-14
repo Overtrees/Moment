@@ -205,13 +205,28 @@ ok('点标题预览 → 源码编辑态（标记 edit + .md-src 分界类）',
   es?.bid === 'mb-head' && es?.state === 'edit' && es.cls.includes('md-src'), JSON.stringify(es));
 ok('编辑态骨架完整（# 与标题文本在）', !!es && es.text.includes('# 双态标题行'), JSON.stringify(es?.text));
 
-// ---------- 公式同规：点公式本体 → 同入源码编辑 ----------
+// ---------- 公式面分流（2026-12-14 面板统一裁定改判，
+// 注血统）：点公式面开编辑面板（旧口径点公式本体同入
+// 源码已废）；点同段普通文本才进源码、$…$ 字面完整。
 const hasMath = await page.evaluate(() => !!document.querySelector('.md-hit[data-bids="mb-math"] .math-inline math'));
 ok('公式渲染态在位（.math-inline 内 MathML）', hasMath);
 await page.click('.md-hit[data-bids="mb-math"] .math-inline');
+await page.waitForSelector('.mn-atom-editor-wrap[data-face-kind="formula"]', { timeout: 8000 }).catch(() => {});
+const faceVal = await page.evaluate(() =>
+  document.querySelector('.mn-atom-editor-wrap[data-face-kind="formula"] textarea')?.value ?? null);
+ok('点公式面 → 开公式面板且 tex 在位', faceVal === 'x^2+y^2', JSON.stringify(faceVal));
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => !document.querySelector('.mn-atom-editor-wrap'), null, { timeout: 8000 }).catch(() => {});
+const mathBox = await page.evaluate(() => {
+  const h = document.querySelector('.md-hit[data-bids="mb-math"]');
+  if (!h) return null;
+  const r = h.getBoundingClientRect();
+  return { x: r.x + 20, y: r.y + r.height / 2 };
+});
+await page.mouse.click(mathBox.x, mathBox.y);
 await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-math', null, { timeout: 8000 }).catch(() => {});
 es = await editState();
-ok('点公式 → 源码编辑态且 $…$ 字面完整', es?.bid === 'mb-math' && es.text.includes('$x^2+y^2$'), JSON.stringify(es?.text));
+ok('点公式段普通文本 → 源码编辑态且 $…$ 字面完整', es?.bid === 'mb-math' && es.text.includes('$x^2+y^2$'), JSON.stringify(es?.text));
 
 // ---------- 列表组：点击合并进入（双成员源码同归首块） ----------
 await page.click('.md-hit[data-bids="mb-l1,mb-l2"]');

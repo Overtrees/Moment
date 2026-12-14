@@ -136,7 +136,7 @@ pub(super) fn MergedListPreview(
                     );
                     return;
                 }
-                merged_list_enter(md_ctx, doc, title, data, persist_click.clone(), &bids_click);
+                merged_list_enter(md_ctx, doc, title, data, &persist_click, &bids_click, "click");
             },
             onkeydown: move |e: Event<KeyboardData>| {
                 if let Some(ord) = focused_checkbox_ordinal(&bids_attr_key) {
@@ -148,7 +148,7 @@ pub(super) fn MergedListPreview(
                     return;
                 }
                 if md_enter_key(&e) {
-                    merged_list_enter(md_ctx, doc, title, data, persist_key.clone(), &bids_key);
+                    merged_list_enter(md_ctx, doc, title, data, &persist_key, &bids_key, "key");
                 }
             },
             crate::blocks::MdPreview { text }
@@ -156,18 +156,23 @@ pub(super) fn MergedListPreview(
     }
 }
 
-/// 列表组渲染态 → 源码编辑态的进入单点（点击与键盘共用，
-/// 自 MergedListPreview 的 onclick 原样抽出，行为不变）：
-/// 成员仍紧邻同序时先合并回首块（存储形态不变、首块 id
-/// 与位置保留），再置 MdEdit 进源码编辑、落点合并源码末
-/// 尾；成员对不上就只进首块源码编辑。
-fn merged_list_enter(
+/// 列表组渲染态 → 源码编辑态的进入单点（点击/键盘/
+/// pointerup 桥 op 共用，自 MergedListPreview 的
+/// onclick 原样抽出，行为不变）：成员仍紧邻同序时先
+/// 合并回首块（存储形态不变、首块 id 与位置保留），
+/// 再置 MdEdit 进源码编辑、落点合并源码末尾；成员对
+/// 不上就只进首块源码编辑。pointerup 主路（canvas
+/// mdEnter）必须同走此单点：它先于 click 卸载
+/// md-hit，只置首块 MdEdit 会单行进源码、组员留预览，
+/// onclick 合并路永不达（2026-12-14 合流红定因）。
+pub(super) fn merged_list_enter(
     ctx: Option<crate::blocks::MdEdit>,
     mut doc: Signal<Vec<Node>>,
     title: Signal<String>,
     data: Signal<BackupFile>,
-    persist: PersistHandle,
+    persist: &PersistHandle,
     bids: &[String],
+    via: &str,
 ) {
     let Some(c) = ctx else { return };
     let first = bids.first().cloned().unwrap_or_default();
@@ -211,7 +216,7 @@ fn merged_list_enter(
     diag::log(
         "EDIT",
         &format!(
-            "md preview -> source edit {first} form=list-group caret=end offset={} (merged={ok}, {} blocks)",
+            "md preview -> source edit {first} form=list-group caret=end offset={} (merged={ok}, {} blocks) via={via}",
             doc.read()
                 .iter()
                 .find(|n| n.id.as_deref() == Some(first.as_str()))

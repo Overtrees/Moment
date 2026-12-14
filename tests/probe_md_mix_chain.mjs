@@ -64,15 +64,20 @@ const active = () => page.evaluate(() => {
   return ae ? { cls: ae.className, bid: ae.dataset?.bid || '', btype: ae.dataset?.btype || '',
     text: (ae.textContent || '').slice(0, 80), inEditor: !!ae.closest?.('.editor-body') } : null;
 });
-const clickBid = async (bid, dx = 40) => {
+// 血统（2026-12-14 面板统一裁定后改判）：点行内面
+// （粗/斜/链等）开编辑面板、点普通文本才进源码，
+// 本探针进源码走真用户路径点行首普通文本。旧落点
+// x+40 在 A4 后 strong 变宽（粗→粗字）时落入面内
+// 开面板，后续按键改面板文本致 A5-A7 假红。
+const clickBid = async (bid, dx = 8) => {
   const box = await page.evaluate((b) => {
     const h = [...document.querySelectorAll('.md-hit')]
       .find((e) => (e.dataset.bids || '').split(',').includes(b));
     if (!h) return null;
-    const r = h.getBoundingClientRect(); return { x: r.x + 40, y: r.y + r.height / 2 };
+    const r = h.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2 };
   }, bid);
   if (!box) throw new Error('no md-hit ' + bid);
-  await page.mouse.click(box.x + (dx - 40), box.y);
+  await page.mouse.click(box.x + dx, box.y);
   await page.waitForTimeout(700);
 };
 const clickText = async (txt) => {
@@ -192,7 +197,9 @@ ok('B1 回车后打字落入文档', bl.some((b) => b.text.includes('标题下�
 // B2 列表续项 + 待办续项 + 空项退出落焦
 await clickBid('mb-list');
 act = await active();
-ok('B2 列表组点入合并源码态', act?.btype === 'mdsrc' && act.text.replace(/\u00a0/g,' ').includes('- 项一'), JSON.stringify(act));
+ok('B2 列表组点入合并源码态（组员全并入首块）', act?.btype === 'mdsrc'
+  && ['- 项一', '- 项二', '- [ ] 待办'].every((s) => act.text.replace(/\u00a0/g, ' ').includes(s)),
+  JSON.stringify(act));
 await page.keyboard.press('ControlOrMeta+End');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(600);
