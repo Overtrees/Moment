@@ -886,12 +886,7 @@ extension EditorView {
                 .foregroundStyle(T.textMain)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
-                .background(T.fillHover,
-                            in: Capsule())
-                .overlay {
-                    Capsule().strokeBorder(
-                        T.borderSoft, lineWidth: 1)
-                }
+                .dialogButtonGlass()
                 Button(Lang.t("action.save")) {
                     editor.commitAtomEdit()
                 }
@@ -900,7 +895,7 @@ extension EditorView {
                 .foregroundStyle(T.onAccent)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
-                .background(T.accent, in: Capsule())
+                .dialogButtonGlass(tint: T.accent)
             }
         }
         .padding(12)

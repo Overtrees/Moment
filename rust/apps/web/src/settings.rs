@@ -423,11 +423,11 @@ pub(crate) fn SettingsView(
 }
 
 /// 备份页（原版 BackupView 复刻）：状态总览 hero + 本地备份
-/// 卡（导出/导入，带确认弹窗）+ iCloud 说明一行 + 最近操作。
-/// 谷歌云备份入口已按用户拍板（2026-11-22）移除；iCloud 不
-/// 另设机制——现有导出（分享面板「存储到文件」）与导入
-/// （文件选择器）本就可达 iCloud Drive，只以一行静态说明
-/// 把路径讲清，不加按钮/管线。
+/// 卡（导出/导入，带确认弹窗）+ 最近操作。谷歌云备份入口已按
+/// 用户拍板（2026-11-22）移除；iCloud 不另设机制——现有导出
+/// （分享面板「存储到文件」）与导入（文件选择器）本就可达
+/// iCloud Drive；静态说明行 2026-12-14 用户裁定去除（导出弹窗
+/// 描述已覆盖），不加按钮/管线。
 /// 手势预览页（批 12 P-U1）：设置页入口进入的只读说明页，
 /// 核心手势各一行（图标 + 名称 + 说明），文案走语言
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
@@ -842,9 +842,9 @@ pub(crate) fn BackupView(
                 // P-04 常驻数据风险提示：站点数据即全部
                 // 笔记，此前该警示只在救援层边界文案里、
                 // 故障时才可见；现常驻于导出/导入区下方，
-                // 与 icloud_note 并列（警示色走 .warn 变体）。
+                // 警示色走 .warn 变体（iCloud 说明段 2026-12-14
+                // 用户裁定去除，导出弹窗描述已覆盖）。
                 div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
-                div { class: "backup-note", "{i18n::t(\"backup.icloud_note\")}" }
                 if !history.is_empty() {
                     div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
                     div { class: "backup-card", style: "padding:2px 0;",

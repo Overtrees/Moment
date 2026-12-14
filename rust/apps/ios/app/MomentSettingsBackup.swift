@@ -202,16 +202,6 @@ struct BackupView: View {
                             .padding(.horizontal, 4)
                             .padding(.top, 10)
 
-                        Text(Lang.t("backup.icloud_note"))
-                            .font(FontFactory.font(size: f13, weight: .regular))
-                            // 行高/顶距（M5）：Web
-                            // .backup-note 13px/1.55、
-                            // margin-top 10。
-                            .lineSpacing(7)
-                            .foregroundStyle(T.glassLabel)
-                            .padding(.horizontal, 4)
-                            .padding(.top, 10)
-
                         if !ops.isEmpty {
                             // 节标题（S3）：Web 专用
                             // .backup-section-title 形态，
@@ -369,7 +359,7 @@ struct BackupView: View {
     /// 消；卡左右 14、底距 safe+14、max-width 600、
     /// radius 28；标题 18/700 居中、消息 13/1.45 次
     /// 级居中；按钮纵列 gap 10、高 44、radius 999，
-    /// 主钮 accent 0.86 底白字、取消钮内容档。进场
+    /// 主钮 accent tinted glass 白字、取消钮中性玻璃（fix_backup_dialog_glass）；面走 overlay 浮层玻璃。进场
     /// 250ms 弹簧仅淡入无位移（定案）。
     /// padding 静态账（Web panels.css:213-224，J1 结
     /// 转项以源码定案）：scrim padding 0 14px、
@@ -514,10 +504,7 @@ struct BackupView: View {
                                 // 形溢出钮面——底表为流式布局，
                                 // 钮随行高生长、默认档恒 44。
                                 .frame(minHeight: 44)
-                                .background(
-                                    T.accent.opacity(0.86),
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.pill))
+                                .dialogButtonGlass(tint: T.accent)
                         }
                         .buttonStyle(.plain)
                         // 合并态副钮（P-05）：两模式在
@@ -538,10 +525,7 @@ struct BackupView: View {
                                     .foregroundStyle(T.textMain)
                                     .frame(maxWidth: .infinity)
                                     .frame(minHeight: 44)
-                                    .background(
-                                        T.contentBg,
-                                        in: RoundedRectangle(
-                                            cornerRadius: Radius.pill))
+                                    .dialogButtonGlass()
                             }
                             .buttonStyle(.plain)
                         }
@@ -569,10 +553,7 @@ struct BackupView: View {
                                 // 定高改最小高（布局韧性批）：
                                 // 同确认钮口径，默认档恒 44。
                                 .frame(minHeight: 44)
-                                .background(
-                                    T.contentBg,
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.pill))
+                                .dialogButtonGlass()
                         }
                         .buttonStyle(.plain)
                     }
@@ -584,7 +565,7 @@ struct BackupView: View {
                          14 + geo.safeAreaInsets.bottom)
                 .frame(maxWidth:
                     SubpageLayout.tier.sheetCap)
-                .glassCard(radius: Radius.panel)
+                .overlayCard(radius: Radius.panel)
                 .padding(.horizontal, 14)
                 .padding(.bottom,
                          geo.safeAreaInsets.bottom + 14)

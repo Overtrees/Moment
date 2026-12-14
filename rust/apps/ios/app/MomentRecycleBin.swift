@@ -594,9 +594,9 @@ struct RecycleBinView: View {
     /// 明遮罩点按取消；卡左右 14、底距 safe+14、
     /// max-width 600、radius 28；标题 18 bold
     /// 居中、消息 13 次级居中；按钮纵列 gap 10、
-    /// minHeight 44、radius pill，主钮 danger
-    /// 实色白字（破坏性定案色，与备份 accent 主
-    /// 钮分工）、取消钮内容档。进场 250ms 弹簧
+    /// minHeight 44、radius pill，主钮 danger tinted glass 白字（破坏性定案色，
+    /// 与备份 accent 主钮分工）、取消钮中性玻璃；
+    /// 面走 overlay 浮层玻璃（fix_backup_dialog_glass）。进场 250ms 弹簧
     /// 仅淡入无位移由外层 transition/animation
     /// 承接（同备份面）。
     private var confirmSheet: some View {
@@ -644,10 +644,7 @@ struct RecycleBinView: View {
                                 .foregroundStyle(T.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 44)
-                                .background(
-                                    T.danger,
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.pill))
+                                .dialogButtonGlass(tint: T.danger)
                         }
                         .buttonStyle(.plain)
                         Button {
@@ -660,10 +657,7 @@ struct RecycleBinView: View {
                                 .foregroundStyle(T.textMain)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 44)
-                                .background(
-                                    T.contentBg,
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.pill))
+                                .dialogButtonGlass()
                         }
                         .buttonStyle(.plain)
                     }
@@ -675,7 +669,7 @@ struct RecycleBinView: View {
                          14 + geo.safeAreaInsets.bottom)
                 .frame(maxWidth:
                     SubpageLayout.tier.sheetCap)
-                .glassCard(radius: Radius.panel)
+                .overlayCard(radius: Radius.panel)
                 .padding(.horizontal, 14)
                 .padding(.bottom,
                          geo.safeAreaInsets.bottom + 14)

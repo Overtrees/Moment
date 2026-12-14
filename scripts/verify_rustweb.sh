@@ -75,12 +75,13 @@ fi
 
 # --- 5) 已移除概念残留扫描 ---
 # 词表维护处：概念被移除时把特征词加进 RESIDUE_WORDS。
-# 注意：裸词 "Drive" 不入表——backup.icloud_note 里的
-# "iCloud Drive" 是现行有效文案（用户拍板保留的静态说明行），
+# iCloud 说明行 2026-12-14 用户裁定去除（导出弹窗描述已覆盖），
+# 键名入词表锁退役；裸词 "Drive"/"iCloud" 不入表（源码注释与
+# 机制说明仍可提及云服务可达性，非用户文案面）。
 gate python3 - "$WEB" <<'PYEOF'
 import json, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
-RESIDUE_WORDS = ["谷歌", "Google", "谷歌云", "云端同步", "云同步"]
+RESIDUE_WORDS = ["谷歌", "Google", "谷歌云", "云端同步", "云同步", "icloud_note"]
 hits = []
 
 # 5a) 五包全部「值」逐包扫（键名不扫：键是内部标识）。
