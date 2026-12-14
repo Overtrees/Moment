@@ -8521,3 +8521,29 @@ if [ "$GLASSSUBOUT" = "GLASSSUB OK" ]; then
 else
   bad "GLASSSUB 玻璃副标题机制漂移：$GLASSSUBOUT"
 fi
+
+echo "[DINODARK] 恐龙头像深色线宽12锁（线L 2026-12-14 用户选模拟④）：现状色不变、深12/浅22 单源令牌，头像面+导出同消费，模拟器深/浅景登记"
+DINODARKOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+av = src.get("MomentHomeAvatar.swift", "")
+tok = src.get("MomentTokens.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("DINODARK-1 token", "static func strokeWidth(dark: Bool)" in av and "dark ? 12 : 22" in av)
+need("DINODARK-2 color-unchanged", "dyn(0x8A9BB0, 0xE5E7EB)" in tok and "T.iconMuted" in av)
+need("DINODARK-3 avatar-consume", "Self.strokeWidth(" in av and "colorScheme == .dark" in av and "lineWidth: 22" not in av)
+need("DINODARK-4 export-consume", "DinoView.strokeWidth(" in src.get("MomentExportPdfDraw.swift", "")
+     and "setLineWidth(22" not in src.get("MomentExportPdfDraw.swift", ""))
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+need("DINODARK-5 sim-scenes", '"dino-dark-line12"' in scenes and '"dino-light-line22"' in scenes
+     and "func openDinoLineScene" in scenes)
+print("DINODARK FAIL: " + "; ".join(problems) if problems else "DINODARK OK")
+PYEOF
+)
+if [ "$DINODARKOUT" = "DINODARK OK" ]; then
+  ok "DINODARK-1..5 深12/浅22单源/色不变/头像+导出消费/深浅景"
+else
+  bad "DINODARK 恐龙深色线宽机制漂移：$DINODARKOUT"
+fi

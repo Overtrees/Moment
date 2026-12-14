@@ -835,7 +835,7 @@ extension SimScene {
         case "scroll-short", "scroll-long",
              "statusbar-flip":
             return 5
-        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "glass-subtitle-dark", "glass-subtitle-light":
+        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "glass-subtitle-dark", "glass-subtitle-light", "dino-dark-line12", "dino-light-line22":
             return 10
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
