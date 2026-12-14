@@ -409,7 +409,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|home-search-kb|imgtext-sheet-kb*|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|slash-head|home-search-kb|imgtext-sheet-kb*|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
