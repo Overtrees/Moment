@@ -157,8 +157,8 @@ final class UndoBlocksRunner {
 extension AuditMdRunner {
     func planAtomInputOverflow() {
         let cases: [(String, String)] = [
-            ("quote", "> 短"),
-            ("callout", "> [!note] 短"),
+            ("quote", "> short"),
+            ("callout", "> [!note] short"),
             ("code", "```\nlet a"),
             ("math", "$$x"),
         ]
@@ -168,9 +168,9 @@ extension AuditMdRunner {
         for (kind, seed) in cases {
             step(0.9) {
                 self.ed.blocks = [
-                    self.para("am-anchor", "上行对照甲"),
+                    self.para("am-anchor", "anchor above"),
                     self.para("am-target", seed),
-                    self.para("am-below", "下行对照乙"),
+                    self.para("am-below", "below line"),
                 ]
                 self.ed.beginMdEdit(self.target())
             }
