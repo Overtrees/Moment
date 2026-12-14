@@ -4,7 +4,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 extension EditorModel {
     /// 文本变化时跟随（Web 桥 processInput 口径）：光标
     /// 前最后一个「/」起、无空白至光标为 token（块内任意
@@ -258,7 +257,6 @@ extension EditorModel {
         slashSelStart = selStart
         slashSelLen = selLen
     }
-
     /// 斜杠面板·浏览入口（入口③，17:12 增补）：
     /// 仅光标无选区时由工具栏钮开面板——快照以
     /// 零长 token + 当前选区（或光标位）预置、
@@ -714,10 +712,8 @@ extension EditorModel {
             + "atom=\(node["id"] as? String ?? "")")
     }
 
-    /// 原子子编辑开启（点按原子面入口，视图层
-    /// 命中后调用）：草稿 = 原子正文、变体随
-    /// 节点；会话状态单点 atomEdit，面板锚触
-    /// 发块（slashLayer 同层呈现）。
+    /// 原子子编辑开启：草稿=正文、变体随节
+    /// 点；会话单点 atomEdit，面板锚触发块。
     func openAtomEdit(block: BlockState,
                       atom: [String: Any]) {
         guard BlockState.isInlineAtom(atom) else {
@@ -741,14 +737,17 @@ extension EditorModel {
             + "atom=\(atomEdit?.atomId ?? "")")
     }
 
-    /// 原子子编辑提交：按 atomId 在触发块 runs
-    /// 内定位原子段（顶层块/列表项同查），正
-    /// 文/变体写回原节点（id/type 身份保、其
-    /// 余字段原样）；草稿清空 = 整删原子（与
-    /// 键盘整删同语义）。落点回原子之后。
+    /// 原子子编辑提交：按 atomId 定位写回原
+    /// 节点（身份保）；草稿空=整删。落点回后。
     func commitAtomEdit() {
         guard let st = atomEdit else { return }
         atomEdit = nil
+        // 标记面分流写回单点 commitMarkEdit。
+        if st.srcFullLen > 0 { commitMdMarkEdit(st); return }
+        if !st.markKind.isEmpty {
+            commitMarkEdit(st)
+            return
+        }
         var found: BlockState?
         if let b = blocks.first(
             where: { $0.id == st.blockId }) {

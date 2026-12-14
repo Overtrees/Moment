@@ -6,6 +6,8 @@
 #   ja-JP = 日汉同形词（该串为成立的日语汉字词、与中文同形）
 # 格式：<pack>:<key>，一行一条，字典序。
 ja-JP:action.save
+ja-JP:aria.footnote
+ja-JP:aria.footnotes
 ja-JP:bg.title
 ja-JP:bridge.notify
 ja-JP:callout.important
@@ -23,6 +25,7 @@ ja-JP:settings.font_max_label
 ja-JP:settings.font_medium
 ja-JP:settings.font_min_label
 ja-JP:settings.font_small
+ja-JP:slash.footnote
 ja-JP:slash.italic
 ja-JP:slash.quote
 ja-JP:slash.recent
@@ -124,5 +127,3 @@ zh-TW:weather.cond.moderate_rain
 zh-TW:weather.cond.moderate_snow
 zh-TW:weather.cond.storm_rain
 zh-TW:weather.cond.storm_snow
-ja-JP:aria.footnote
-ja-JP:aria.footnotes

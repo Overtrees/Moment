@@ -317,3 +317,679 @@ extension EditorModel {
         return ("rich", tags)
     }
 }
+
+// ── 行内点按命中账单源（fix_ios_inline_tap_
+// panel，用户 2026-12-14 裁定：同行混排原子
+// 块含标题/标签/粗体等，点击预览态统一编辑
+// 框面板）──
+// 定因（真机日志 2026-12-14_15-21，14:24-
+// 14:26 数十次 atom tap miss）：旧命中账只认
+// Marks.atomKey 原子面，标记 run（粗体/高亮/
+// 斜体/链接等）与标签字面段不在账内——点之
+// miss 后落焦移光标（caret=17/18 等标记偏移
+// 即证），无面板入口。审计线 B「编辑面标记
+// run 无死区」与日志冲突：落焦不等于进编辑
+// 面板，标记面是面板死区。
+// 整替：命中账认模型 runs 单源（不认涂装属
+// 性，骨架字面 **文字** 无标记键恒不入账、
+// 块级进源码口径不变）：原子 run、标记 run、
+// 纯文本 run 内标签段三族同账，面帧仍认
+// selectionRects 实际帧、热区随面收敛。
+struct InlineTapFace {
+    var block: BlockState
+    /// 原子型或标记型（bold/highlight/hashtag/
+    /// link/italic/code/strikethrough/underline/
+    /// sup/sub/wiki）。
+    var type: String
+    var isAtom: Bool
+    /// 存储串 UTF-16 区间（面帧换算）。
+    var storageRange: NSRange
+    /// 块内字符区间（标记写回定位）。
+    var charStart: Int
+    var charLen: Int
+    var draft: String
+    var atom: [String: Any] = [:]
+    var run: [String: Any] = [:]
+    var url: String = ""
+}
+
+enum InlineTapFaces {
+    /// 标记键 → 面型（优先序：链接>代码>高亮>
+    /// 粗>斜>删>下划>上下标>wiki；多标记 run
+    /// 一面一型，写回保全标记集）。
+    static let markKeys: [(String, String)] = [
+        ("_link", "link"), ("code", "code"),
+        ("highlight", "highlight"),
+        ("bold", "bold"), ("italic", "italic"),
+        ("strikethrough", "strikethrough"),
+        ("underline", "underline"),
+        ("sup", "sup"), ("sub", "sub"),
+        ("wiki", "wiki"),
+    ]
+
+    static func markType(
+        of run: [String: Any]) -> String? {
+        for (k, t) in markKeys {
+            if k == "_link" {
+                if let u = run[k] as? String,
+                   !u.isEmpty { return t }
+            } else if run[k] as? Bool == true {
+                return t
+            }
+        }
+        return nil
+    }
+
+    /// 逐块枚举命中面：base = 块在存储串的
+    /// UTF-16 起点（游程段 range.location，
+    /// 单块面 0）。
+    static func faces(
+        blocks: [(BlockState, Int)]
+    ) -> [InlineTapFace] {
+        var out: [InlineTapFace] = []
+        for (b, base) in blocks {
+            var charPos = 0
+            var utf16Pos = base
+            for r in b.runs {
+                let t = r["text"] as? String ?? ""
+                let cl = t.count
+                let ul = (t as NSString).length
+                defer {
+                    charPos += cl
+                    utf16Pos += ul
+                }
+                if cl == 0 { continue }
+                if let a = r["_atom"]
+                    as? [String: Any] {
+                    if BlockState.isInlineAtom(a),
+                       let ty = BlockKind
+                        .canonicalAtomType(a) {
+                        out.append(InlineTapFace(
+                            block: b, type: ty,
+                            isAtom: true,
+                            storageRange: NSRange(
+                                location: utf16Pos,
+                                length: ul),
+                            charStart: charPos,
+                            charLen: cl,
+                            draft: BlockState
+                                .atomDraftText(a),
+                            atom: a, run: r))
+                    }
+                    continue
+                }
+                if let mt = markType(of: r) {
+                    out.append(InlineTapFace(
+                        block: b, type: mt,
+                        isAtom: false,
+                        storageRange: NSRange(
+                            location: utf16Pos,
+                            length: ul),
+                        charStart: charPos,
+                        charLen: cl, draft: t,
+                        run: r,
+                        url: r["_link"] as? String
+                            ?? ""))
+                    continue
+                }
+                // 纯文本 run 内标签段（字面派生，
+                // HashtagScan 文法单源）。
+                for hr in HashtagScan.ranges(in: t) {
+                    let pre = (t as NSString)
+                        .substring(to: hr.location)
+                    let seg = (t as NSString)
+                        .substring(with: hr)
+                    out.append(InlineTapFace(
+                        block: b, type: "hashtag",
+                        isAtom: false,
+                        storageRange: NSRange(
+                            location: utf16Pos
+                                + hr.location,
+                            length: hr.length),
+                        charStart: charPos
+                            + pre.count,
+                        charLen: seg.count,
+                        draft: seg, run: r))
+                }
+            }
+        }
+        return out
+    }
+}
+
+extension EditorModel {
+    /// 标记面子编辑开启（与原子同面板单源
+    /// atomEdit 会话）：草稿 = 标记正文，链接
+    /// 附 URL 位。
+    func openMarkEdit(face: InlineTapFace) {
+        atomEdit = AtomEditState(
+            blockId: face.block.id, atomId: "",
+            type: face.type, variant: "",
+            draft: face.draft,
+            origDraft: face.draft,
+            markKind: face.type, url: face.url,
+            markStart: face.charStart,
+            markLen: face.charLen,
+            markRun: face.run)
+        DiagLog.shared.log(.info,
+            "EDIT mark edit open \(face.block.id) "
+            + "type=\(face.type) "
+            + "at=\(face.charStart)+\(face.charLen)")
+    }
+
+    /// 标记面提交：原区间整替为保标记集的新
+    /// run（链接 URL 同写、空 URL 摘链、标签
+    /// 去 # 即回纯文本）；草稿空 = 整删区间。
+    /// 定位先验原文对账，漂移则弃写记行（不
+    /// 盲写错位）。
+    func commitMarkEdit(_ st: AtomEditState) {
+        var found: BlockState?
+        if let b = blocks.first(
+            where: { $0.id == st.blockId }) {
+            found = b
+        } else {
+            for l in blocks where l.isList {
+                if let it = l.itemStates.first(
+                    where: { $0.id == st.blockId }) {
+                    found = it
+                    break
+                }
+            }
+        }
+        guard let b = found else {
+            DiagLog.shared.log(.warn,
+                "EDIT mark edit commit miss "
+                + "\(st.blockId)")
+            return
+        }
+        let chars = Array(b.text)
+        let lo = st.markStart
+        let hi = lo + st.markLen
+        guard lo >= 0, hi <= chars.count,
+              String(chars[lo..<hi]) == st.origDraft
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT mark edit commit drift "
+                + "\(b.id) type=\(st.markKind) "
+                + "at=\(lo)+\(st.markLen)")
+            return
+        }
+        pushHistory()
+        let draft = st.draft
+            .replacingOccurrences(of: "\r\n",
+                                  with: " ")
+            .replacingOccurrences(of: "\n",
+                                  with: " ")
+        removeRunRange(b, start: lo, len: st.markLen)
+        if !draft.isEmpty {
+            var nr = st.markRun
+            nr.removeValue(forKey: "_atom")
+            nr["text"] = draft
+            if st.markKind == "link" {
+                let u = st.url.trimmingCharacters(
+                    in: .whitespaces)
+                if u.isEmpty {
+                    nr.removeValue(forKey: "_link")
+                } else {
+                    nr["_link"] = u
+                }
+            }
+            if st.markKind == "hashtag",
+               !draft.hasPrefix("#") {
+                // 去 # 回纯文本：原 run 本无标记
+                // 键，nr 即纯文本 run。
+                nr = ["text": draft]
+            }
+            insertRun(b, at: lo, run: nr)
+        }
+        pendingCaretOffset = lo + draft.count
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingSelectionLength = 0
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT mark edit commit \(b.id) "
+            + "type=\(st.markKind) "
+            + "len=\(draft.count)")
+        presentRun(anchorId: b.id,
+                   reason: "mark-edit")
+    }
+}
+// ── 纯标记 MD 预览段统一面板保源码（线 E 续作，用户
+// 2026-12-14 16:03 裁定）：点按以 mark_grammar 跨度
+// +渲染 runs 对账派生源码 span 身份，开同一面板；
+// 提交按 span 回写字面不物化。普通文进编辑，对账
+// 失败回落进源码；wiki 保跳转，脚注草稿=定义文。
+struct MdSrcSpan {
+    var kind: String
+    var fullStart: Int; var fullLen: Int
+    var innerStart: Int; var innerLen: Int
+    var href: String?; var label: String? }
+extension EditorModel {
+    /// mark_grammar 跨度折字符口径（full/inner
+    /// UTF16 → 字符偏移，与 markStart 同口径）。
+    static func mdSrcSpans(
+        _ text: String) -> [MdSrcSpan] {
+        let chars = Array(text)
+        var u16ToChar: [Int: Int] = [0: 0]
+        var acc = 0
+        for (i, c) in chars.enumerated() {
+            acc += String(c).utf16.count
+            u16ToChar[acc] = i + 1
+        }
+        func ch(_ u: Int) -> Int { u16ToChar[u] ?? chars.count }
+        return inlineMarkSpans(text).map { s in
+            let fs = ch(s.full.location)
+            let fe = ch(s.full.location
+                + s.full.length)
+            let is_ = ch(s.inner.location)
+            let ie = ch(s.inner.location
+                + s.inner.length)
+            return MdSrcSpan(
+                kind: s.kind, fullStart: fs,
+                fullLen: fe - fs, innerStart: is_,
+                innerLen: ie - is_, href: s.href,
+                label: s.label)
+        }
+    }
+    /// 预览组字符点按分流：标记面开面板、普通
+    /// 文本进编辑、对账失败回落进源码。charIdx
+    /// 为组渲染串 UTF16 下标（承载 TextKit 折
+    /// 算），attr 供公式附件长对账。
+    func handleMdPreviewCharTap(
+        _ block: BlockState, segs: [Any],
+        charIdx: Int, attr: NSAttributedString) {
+        let runs = MdRender.runs(segs)
+        // 渲染偏移走 runs：公式附件在串内占 1 格、
+        // 未就绪原码占 tex 长，按 attr 实态折算。
+        var off = 0
+        var target = -1
+        var tapInRun = 0
+        for (i, r) in runs.enumerated() {
+            let t = r["text"] as? String ?? ""
+            var len = (t as NSString).length
+            if r["mathTex"] != nil, off < attr.length,
+               attr.attribute(.attachment, at: off,
+                              effectiveRange: nil)
+                   != nil {
+                len = 1
+            }
+            if charIdx >= off, charIdx < off + len {
+                target = i
+                tapInRun = charIdx - off
+                break
+            }
+            off += len
+        }
+        guard target >= 0 else {
+            beginMdEdit(block); return
+        }
+        if let face = mdPreviewFace(
+            block, runs: runs, target: target,
+            tapInRun: tapInRun) {
+            openMdMarkEdit(block, face: face)
+        } else {
+            DiagLog.shared.log(.info,
+                "EDIT md mark tap fallback "
+                + "\(block.id) run=\(target)")
+            beginMdEdit(block)
+        }
+    }
+    /// 渲染 runs 顺序对账源码 span：cursor 随
+    /// run 推进（普通文找字面、标记认 span 内
+    /// 文前缀），被点 run 派生身份；任一环对
+    /// 不上回 nil（调用方回落进源码）。
+    private func mdPreviewFace(
+        _ block: BlockState,
+        runs: [[String: Any]], target: Int,
+        tapInRun: Int)
+        -> (kind: String, span: MdSrcSpan,
+            draft: String, url: String)? {
+        let chars = Array(block.text)
+        let spans = Self.mdSrcSpans(block.text)
+        func sub(_ a: Int, _ b: Int) -> String {
+            guard a >= 0, b <= chars.count, a <= b
+            else { return "" }
+            return String(chars[a..<b])
+        }
+        func findText(_ t: String, from: Int)
+            -> Int? {
+            let tc = Array(t)
+            guard !tc.isEmpty,
+                  from + tc.count <= chars.count
+            else { return nil }
+            var i = max(0, from)
+            while i + tc.count <= chars.count {
+                if Array(chars[i..<(i + tc.count)])
+                    == tc { return i }
+                i += 1
+            }
+            return nil
+        }
+        var cursor = 0
+        for i in 0...target {
+            let r = runs[i]
+            let t = r["text"] as? String ?? ""
+            let isTarget = i == target
+            if r["wiki"] as? Bool == true {
+                // wiki 保留跳转语义，不入面板账。
+                return nil
+            }
+            var kind: String? = nil
+            if r["footRef"] != nil {
+                kind = "footnote"
+            } else if r["mathTex"] != nil {
+                kind = "formula"
+            } else {
+                kind = InlineTapFaces.markType(of: r)
+            }
+            guard let kind else {
+                // 普通文本 run：字面定位推进；被点
+                // 且落标签段内 → 标签身份。
+                guard let at = findText(t, from: cursor)
+                else { return nil }
+                if isTarget {
+                    for hr in HashtagScan.ranges(in: t) {
+                        if tapInRun >= hr.location,
+                           tapInRun < hr.location
+                               + hr.length {
+                            let pre = (t as NSString)
+                                .substring(
+                                    to: hr.location)
+                            let seg = (t as NSString)
+                                .substring(with: hr)
+                            let s = at + pre.count
+                            return ("hashtag", MdSrcSpan(
+                                kind: "hashtag",
+                                fullStart: s,
+                                fullLen: seg.count,
+                                innerStart: s,
+                                innerLen: seg.count,
+                                href: nil, label: nil),
+                                seg, "")
+                        }
+                    }
+                    return nil
+                }
+                cursor = at + t.count
+                continue
+            }
+            if kind == "underline" || kind == "sup"
+                || kind == "sub" {
+                // HTML 通道形态、mark_grammar 无跨
+                // 度：回落进源码（登记）。
+                return nil
+            }
+            let accept: [String] = kind == "bold"
+                ? ["bold", "boldItalic"]
+                : kind == "italic"
+                    ? ["italic", "boldItalic"]
+                    : [kind]
+            var best: (MdSrcSpan, Int)? = nil
+            for sp in spans where accept.contains(sp.kind)
+                && sp.fullStart + sp.fullLen > cursor {
+                let inner = sub(sp.innerStart,
+                                sp.innerStart
+                                    + sp.innerLen)
+                var matchPos: Int? = nil
+                if kind == "footnote" {
+                    let defId = r["footDef"]
+                        as? String ?? ""
+                    if let lb = sp.label,
+                       "fn-" + lb == defId
+                           || defId.isEmpty {
+                        matchPos = sp.innerStart
+                    }
+                } else if kind == "link",
+                          let href = sp.href,
+                          let url = r["_link"]
+                              as? String,
+                          href != url {
+                    continue
+                } else if cursor >= sp.innerStart,
+                          cursor < sp.innerStart
+                              + sp.innerLen,
+                          sub(cursor,
+                              min(chars.count,
+                                  cursor + t.count))
+                              == t {
+                    // 嵌套外层后段（粗体内斜体后
+                    // 的粗体尾段）：cursor 已在内
+                    // 文中、字面续接。
+                    matchPos = cursor
+                } else if sp.fullStart >= cursor,
+                          inner.hasPrefix(t) {
+                    matchPos = sp.innerStart
+                }
+                guard let mp = matchPos else {
+                    continue
+                }
+                // 最近且最内层优先（嵌套叶面）。
+                let score = (sp.fullStart
+                    - cursor) * 100000
+                    + sp.innerLen
+                if best == nil || score < best!.1 {
+                    best = (sp, score); _ = mp }
+            }
+            guard let (sp, _) = best else {
+                return nil
+            }
+            if isTarget {
+                if kind == "formula" {
+                    // 公式点按由 onMathTap 承接，
+                    // 本路不重复开面板。
+                    return nil
+                }
+                if kind == "footnote" {
+                    guard let def = Self.mdFootnoteDef(
+                        label: sp.label ?? innerLabel(
+                            chars, sp),
+                        in: block.text)
+                    else { return nil }
+                    return (kind, MdSrcSpan(
+                        kind: kind,
+                        fullStart: sp.fullStart,
+                        fullLen: sp.fullLen,
+                        innerStart: def.start,
+                        innerLen: def.len,
+                        href: nil, label: sp.label),
+                        def.text, "")
+                }
+                let inner = sub(sp.innerStart,
+                                sp.innerStart
+                                    + sp.innerLen)
+                return (kind, sp, inner,
+                        sp.href ?? (r["_link"]
+                            as? String ?? ""))
+            }
+            cursor = kind == "footnote"
+                ? sp.fullStart + sp.fullLen
+                : max(cursor, sp.innerStart)
+                    + t.count
+            if cursor > sp.innerStart + sp.innerLen {
+                cursor = sp.fullStart + sp.fullLen
+            }
+        }
+        return nil
+    }
+    private func innerLabel(
+        _ chars: [Character], _ sp: MdSrcSpan)
+        -> String {
+        String(chars[sp.innerStart..<min(
+            chars.count,
+            sp.innerStart + sp.innerLen)])
+    }
+    /// 脚注定义区间：行首 [^label]: 后定义文
+    /// （至行尾，trim 首空格）；无定义回 nil。
+    static func mdFootnoteDef(
+        label: String, in text: String)
+        -> (start: Int, len: Int, text: String)? {
+        let chars = Array(text)
+        let head = Array("[^" + label + "]:")
+        var i = 0
+        while i + head.count <= chars.count {
+            let lineStart = i == 0
+                || chars[i - 1] == "\n"
+            if lineStart,
+               Array(chars[i..<(i + head.count)])
+                   == head {
+                var s = i + head.count
+                while s < chars.count,
+                      chars[s] == " " { s += 1 }
+                var e = s
+                while e < chars.count,
+                      chars[e] != "\n" { e += 1 }
+                return (s, e - s,
+                        String(chars[s..<e]))
+            }
+            i += 1
+        }
+        return nil
+    }
+    /// 预览标记面板开启（同 atomEdit 会话单
+    /// 源）：草稿 = span 内文字面（脚注 = 定义
+    /// 文），身份记 full 原字面供提交对账。
+    func openMdMarkEdit(
+        _ block: BlockState,
+        face: (kind: String, span: MdSrcSpan,
+               draft: String, url: String)) {
+        let chars = Array(block.text)
+        let sp = face.span
+        let origFull = String(chars[
+            sp.fullStart..<min(
+                chars.count,
+                sp.fullStart + sp.fullLen)])
+        atomEdit = AtomEditState(
+            blockId: block.id, atomId: "",
+            type: face.kind, variant: "",
+            draft: face.draft,
+            origDraft: face.draft,
+            markKind: face.kind, url: face.url,
+            markStart: sp.innerStart,
+            markLen: sp.innerLen,
+            srcFullStart: sp.fullStart,
+            srcFullLen: sp.fullLen,
+            srcOrigFull: origFull,
+            srcOrigUrl: face.url)
+        DiagLog.shared.log(.info,
+            "EDIT md mark edit open \(block.id) "
+            + "type=\(face.kind) "
+            + "span=\(sp.fullStart)+\(sp.fullLen) "
+            + "inner=\(sp.innerStart)+\(sp.innerLen)")
+    }
+    /// 预览标记提交：full 原字面对账防漂移，
+    /// 定界符原样拼回（链接 URL 改动才重构
+    /// [文](url)、空 URL 摘链保文、标签去 #
+    /// 回纯文本、空草稿整删标记、脚注回写定
+    /// 义区间/空草稿删引用芯片）。写回走
+    /// removeRunRange+insertRun 纯文本 run，
+    /// 源码形态不变、不物化；保持预览态不落
+    /// 焦。
+    func commitMdMarkEdit(_ st: AtomEditState) {
+        var found: BlockState?
+        if let b = blocks.first(
+            where: { $0.id == st.blockId }) {
+            found = b
+        } else {
+            for l in blocks where l.isList {
+                if let it = l.itemStates.first(
+                    where: { $0.id == st.blockId }) {
+                    found = it
+                    break
+                }
+            }
+        }
+        guard let b = found else {
+            DiagLog.shared.log(.warn,
+                "EDIT md mark edit commit miss "
+                + "\(st.blockId)")
+            return
+        }
+        let chars = Array(b.text)
+        let fs = st.srcFullStart
+        let fe = fs + st.srcFullLen
+        guard fs >= 0, fe <= chars.count,
+              String(chars[fs..<fe]) == st.srcOrigFull
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT md mark edit commit drift "
+                + "\(b.id) type=\(st.markKind) "
+                + "span=\(fs)+\(st.srcFullLen)")
+            return
+        }
+        let draft = st.draft
+            .replacingOccurrences(of: "\r\n",
+                                  with: " ")
+            .replacingOccurrences(of: "\n",
+                                  with: " ")
+            .replacingOccurrences(of: "\r",
+                                  with: " ")
+        pushHistory()
+        if st.markKind == "footnote" {
+            if draft.isEmpty {
+                removeRunRange(b, start: fs,
+                               len: st.srcFullLen)
+            } else {
+                guard st.markStart >= 0,
+                      st.markStart + st.markLen
+                          <= chars.count,
+                      String(chars[st.markStart..<(
+                          st.markStart + st.markLen)])
+                          == st.origDraft
+                else {
+                    DiagLog.shared.log(.warn,
+                        "EDIT md mark edit commit "
+                        + "drift \(b.id) "
+                        + "type=footnote def")
+                    return
+                }
+                removeRunRange(b, start: st.markStart,
+                               len: st.markLen)
+                insertRun(b, at: st.markStart,
+                          run: ["text": draft])
+            }
+        } else {
+            let innerOff = st.markStart - fs
+            let prefix = String(
+                Array(st.srcOrigFull)
+                    .prefix(max(0, innerOff)))
+            let suffix = String(
+                Array(st.srcOrigFull).dropFirst(
+                    max(0, innerOff + st.markLen)))
+            var newFull: String
+            if draft.isEmpty {
+                newFull = ""
+            } else if st.markKind == "hashtag" {
+                newFull = draft
+            } else if st.markKind == "link" {
+                let u = st.url.trimmingCharacters(
+                    in: .whitespaces)
+                if u.isEmpty {
+                    newFull = draft
+                } else if u == st.srcOrigUrl {
+                    newFull = prefix + draft + suffix
+                } else {
+                    newFull = "[" + draft + "]("
+                        + u + ")"
+                }
+            } else {
+                newFull = prefix + draft + suffix
+            }
+            removeRunRange(b, start: fs,
+                           len: st.srcFullLen)
+            if !newFull.isEmpty {
+                insertRun(b, at: fs,
+                          run: ["text": newFull])
+            }
+        }
+        b.invalidateMdCache()
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT md mark edit commit \(b.id) "
+            + "type=\(st.markKind) "
+            + "span=\(fs)+\(st.srcFullLen) "
+            + "len=\(draft.count) src-preserved")
+        presentRun(anchorId: b.id,
+                   reason: "md-mark-edit")
+    }
+}

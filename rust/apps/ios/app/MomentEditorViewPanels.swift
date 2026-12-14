@@ -774,11 +774,18 @@ extension EditorView {
         -> some View {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Lang.t(BlockState.atomTitleKey([
-                "type": editor.atomEdit?.type ?? "quote",
-                "attrs": ["level":
-                    editor.atomEdit?.level ?? 2],
-            ])))
+            Text(Lang.t(
+                editor.atomEdit?.type == "footnote"
+                ? "slash.footnote"
+                : editor.atomEdit?.markKind.isEmpty
+                    == false
+                ? "slash.\(editor.atomEdit?.type ?? "bold")"
+                : BlockState.atomTitleKey([
+                    "type": editor.atomEdit?.type
+                        ?? "quote",
+                    "attrs": ["level":
+                        editor.atomEdit?.level ?? 2],
+                ])))
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
@@ -855,6 +862,29 @@ extension EditorView {
                             size: f13, weight: .bold))
                         .foregroundStyle(T.textMain)
                 }
+            }
+            if editor.atomEdit?.type == "link" {
+                TextField("https://", text: Binding(
+                    get: { editor.atomEdit?.url ?? "" },
+                    set: { editor.atomEdit?.url = $0 }))
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular,
+                        mono: true))
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 40)
+                    .background(T.fillSubtle,
+                        in: RoundedRectangle(
+                            cornerRadius: 10))
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 10)
+                            .strokeBorder(
+                                T.borderSoft,
+                                lineWidth: 1)
+                    }
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(
+                        .never)
             }
             TextEditor(text: Binding(
                 get: { editor.atomEdit?.draft ?? "" },

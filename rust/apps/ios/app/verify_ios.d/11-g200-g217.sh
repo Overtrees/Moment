@@ -8063,7 +8063,7 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasAtomRun" in src.get("MomentEditorModelMd.swift","")) # F1 改判：判据收口 hasAtomRun 单点（真+不透明原子同门，Web has_inline_atom 同口径），旧 isInlineAtom 窄门退役
-need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
+need("MIX-2 plain-tap-fallback", "onCharTap" in src.get("MomentMdViews.swift","") and "handleMdPreviewCharTap" in all_s and "md mark tap fallback" in all_s) # 线E续改判：普通点按回编辑并入字符点按分流（标记开面板/普通进编辑），旧 onPlainTap 退役
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
 need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
 need("MIX-10 atom-tap-face-only", "characterIndex(" not in src.get("MomentEditorTextView.swift","") and "candidates.min" in src.get("MomentEditorTextView.swift","") and "rect.contains(point)" in src.get("MomentEditorTextView.swift",""))
@@ -8419,4 +8419,34 @@ if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
   ok "CLIPMAT-1..8 剪贴板身份/校验续号/splice/打开有界物化/双端同schema"
 else
   bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
+fi
+
+echo "[TAPFACE] 行内点按命中账单源锁（线E 2026-12-14）：原子+标记+标签三族同账认模型 runs、统一编辑框面板、miss 记面数/最近面；旧只认 atomKey 账零残留"
+TAPFACEOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+tv = src.get("MomentEditorTextView.swift","")
+hashf = src.get("MomentEditorHashtag.swift","")
+panels = src.get("MomentEditorViewPanels.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("TAPFACE-1 faces-single-source", "enum InlineTapFaces" in hashf and "InlineTapFaces.faces(" in tv and "Marks.atomKey" not in tv.split("func handleAtomTap")[-1])
+need("TAPFACE-2 mark-kinds-account", all(k in hashf for k in ['"_link", "link"','"highlight", "highlight"','"bold", "bold"','"strikethrough", "strikethrough"','"hashtag"']) and "HashtagScan.ranges(in: t)" in hashf)
+need("TAPFACE-3 unified-panel", "func openMarkEdit" in hashf and "func commitMarkEdit" in hashf and "ed.openMarkEdit(face: face)" in tv and "ed.openAtomEdit(block: face.block" in tv)
+need("TAPFACE-4 miss-diag-decision", "faces=" in tv and "nearest=" in tv and "EDIT inline tap hit" in tv)
+need("TAPFACE-5 writeback-drift-guard", "mark edit commit drift" in hashf and "st.origDraft" in hashf and "removeRunRange(b, start: lo" in hashf)
+need("TAPFACE-6 link-url-field", 'editor.atomEdit?.type == "link"' in panels and "editor.atomEdit?.url" in panels)
+mdv = src.get("MomentMdViews.swift","")
+need("TAPFACE-7 md-preview-span-single-source", "func mdSrcSpans" in hashf and "inlineMarkSpans(text)" in hashf and "handleMdPreviewCharTap" in hashf and "onCharTap" in mdv)
+need("TAPFACE-8 md-preview-no-materialize", "func commitMdMarkEdit" in hashf and "src-preserved" in hashf and "materialize" not in hashf.split("func commitMdMarkEdit")[-1] and "markedChildren" not in hashf.split("func commitMdMarkEdit")[-1])
+need("TAPFACE-9 md-preview-drift-guard", "md mark edit commit drift" in hashf and "st.srcOrigFull" in hashf and "prefix + draft + suffix" in hashf)
+need("TAPFACE-10 md-preview-footnote-def", "mdFootnoteDef" in hashf and '"footnote"' in hashf)
+print("TAPFACE FAIL: " + "; ".join(problems) if problems else "TAPFACE OK")
+PYEOF
+)
+if [ "$TAPFACEOUT" = "TAPFACE OK" ]; then
+  ok "TAPFACE-1..10 命中账三族/统一面板/miss决策/写回对账/链接URL/预览span保源码"
+else
+  bad "TAPFACE 行内点按机制漂移：$TAPFACEOUT"
 fi
