@@ -84,3 +84,35 @@ switch +1 行并压头注释）、SimScenes（同 case 行各加一景
   双端一致预判，合流与 D 对账。
 - 待办/列表续项仅段内单原子段末回车；混排段（原子+
   他文）回车仍普通 split，不续项。
+
+## 续作对账：三型与 Web 定案对齐（2026-12-14）
+
+Web D 续作实测定案（1ad6bacf）：空段标题/列表/待办
+保留块级骨架续行——原子单项+面板 Enter 提交破坏标题
+层级/列表多项编号递增/待办多项勾选，多项升格余项
+丢失。iOS 首轮选原子化与之冲突，本续作改判对齐。
+
+iOS 原子化三型实测（代码层，本机无模拟器）：空段三型
+产单项原子+面板，续项靠 splitBlock contAct 单原子段末
+回车产下一同型原子开面板——每项必经面板、Enter 即
+提交，无原生续行手感；标题原子无整行层级渲染；
+promoteSkeletonAtom 多项列表塞一原子 body 以 \n  joined、
+草稿 atomDraftText 只取首项 children，余项提交即丢；
+多项待办 checked 只单项承接、多项串 bullet 且字面
+[ ] 入正文；编号 start 升格不落 attrs 恒 1。与 Web
+实测同病同机制，定案成立。
+
+改判落码：emptyHeadAtomActs 只留胶囊五型，三型空段
+恢复 forge 块级续行（回车续项/标题下行原生）；
+splitBlock contAct 原子续项整删；promoteSkeletonAtom
+列表逐项单项原子（待办逐项保 checked、编号逐项
+start=首号+序、普通项不串型），物化逐行升格本已
+逐项保 checked/start 不变。五型原子化保留。
+
+断言 SLASHHEAD 改判注血统：-1 集精确五型、-2 负对照
+扩三型、-5 改锁升格逐项+contAct 零残留。静态
+verify_ios_static.sh STATIC ALL PASS。模拟器景
+slash-head 更新：五型产原子+面板，三型 forge 无原子
+无面板、打字后再斜杠升格混排，表格负对照；合流
+整档跑 Actions，本线未单独 dispatch。Swift 编译
+本机无工具链，靠合流 CI。真机终判未报。

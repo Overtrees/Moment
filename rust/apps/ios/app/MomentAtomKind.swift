@@ -295,23 +295,17 @@ extension EditorModel {
          "image", "gallery", "imageTextRow"]
     }
 
-    /// 空段行首首插直接产原子的 act 集（Web
-    /// EMPTY_HEAD_ATOM_ACTS 同口径，2026-12-14）：
-    /// 空段斜杠此前落 forge 骨架占整行（日志
-    /// 14:28:30 空段 /callout md forge），后续
-    /// 打字恒进骨架内无同行槽。判据：形态不按
-    /// 插入位置分叉（段内有文已产原子面，空段
-    /// 同形）、面板单源承接编辑、续行语义由
-    /// splitBlock 续项承接（待办/列表回车产下
-    /// 一同型原子开面板，标题回车落普通段同
-    /// headingEnter）——标题/列表/待办同入集
-    /// （用户 15:59 裁定最优+UIUX 调性）。表格
-    /// 恒块级、分隔线即渲染、媒体占位不入。
+    /// 空段首插产原子集（Web EMPTY_HEAD_ATOM_
+    /// ACTS 同口径）：空段落 forge 骨架占整行
+    /// 无同行槽（日志 14:28:30）。标题/列表/
+    /// 待办不入集（Web 三型定案 1ad6bacf，
+    /// SLASHHEAD 改判）：层级/多项续行编号/
+    /// 勾选即身份，原子+面板破坏之；空段保
+    /// forge 续行，混排靠再斜杠逐项升格保
+    /// checked/start。表格/分隔/媒体不入。
     static var emptyHeadAtomActs: Set<String> {
         ["quote", "callout", "codeBlock",
-         "formula", "mathBlock",
-         "heading1", "heading2", "heading3",
-         "todo", "bulletList", "numberList"]
+         "formula", "mathBlock"]
     }
 
     /// runs 字符区间切片（拆段保文本：标记/_atom
@@ -544,13 +538,10 @@ extension EditorModel {
 }
 
 extension EditorModel {
-    /// MD 骨架升格混排（首行引用根治 2026-12-13，
-    /// Web promote_skeleton_atom 同口径）：骨架段
-    /// 先升格为对应原子（stripMdContent 取正文
-    /// 行、逐字保真）再与新原子混排，不把新原子
-    /// 插进骨架源码；令牌段首新原子居前、其余居
-    /// 后。表格/多行代码/4..6 级标题回 false 走
-    /// 既有路。仅无选区。
+    /// MD 骨架升格混排（Web promote_skeleton_
+    /// atoms 同口径）：骨架先逐项升格原子再与
+    /// 新原子混排；令牌段首新原子居前、其余
+    /// 居后。表格/多行代码/H4-6 回 false。
     func promoteSkeletonAtom(
         _ act: String, on b: BlockState,
         seed: String, via: String) -> Bool {
@@ -587,7 +578,7 @@ extension EditorModel {
         // 字面/无文型恒 nil。
         var bodyChildren: [[String: Any]]? = nil
         var variant = "note"
-        var checked = false
+        var hosts: [[String: Any]] = []
         var codeLang: String? = nil
         if shortQuote {
             hostAct = "quote"
@@ -669,21 +660,36 @@ extension EditorModel {
                 bodyChildren = strip.lines.first.map {
                     lineKids($0.runs) }
             case "list":
-                if strip.lines.count == 1,
-                   let c = strip.lines[0].checked {
-                    hostAct = "todo"
-                    checked = c
-                    body = lineText(
-                        strip.lines[0].runs)
-                    bodyChildren = lineKids(
-                        strip.lines[0].runs)
-                } else {
-                    hostAct = strip.listStart != nil
-                        ? "numberList" : "bulletList"
-                    body = strip.lines.map {
-                        lineText($0.runs)
-                    }.joined(separator: "\n")
-                    bodyChildren = linesKids(strip.lines)
+                // 逐项单项原子（Web 定案）：多项
+                // 塞一原子丢余项/待办串型；逐项
+                // 保 checked、编号 start 递增。
+                hostAct = "list"
+                for (i, line) in
+                    strip.lines.enumerated() {
+                    let act = line.checked != nil
+                        ? "todo"
+                        : strip.listStart != nil
+                            ? "numberList"
+                            : "bulletList"
+                    var n = BlockState.makeInlineAtom(
+                        type: act,
+                        children: lineKids(line.runs))
+                    var attrs = n["attrs"]
+                        as? [String: Any] ?? [:]
+                    if let c = line.checked {
+                        attrs["checked"] = c
+                    }
+                    if act == "numberList" {
+                        let st = (strip.listStart
+                            ?? 1) + i
+                        if st > 1 {
+                            attrs["start"] = st
+                        }
+                    }
+                    if !attrs.isEmpty {
+                        n["attrs"] = attrs
+                    }
+                    hosts.append(n)
                 }
             case "code":
                 body = strip.lines.map {
@@ -707,18 +713,15 @@ extension EditorModel {
             type: hostAct, text: body,
             variant: variant, children: bodyChildren,
             lang: codeLang)
-        if hostAct == "todo", checked {
-            var attrs = host["attrs"]
-                as? [String: Any] ?? [:]
-            attrs["checked"] = true
-            host["attrs"] = attrs
-        }
         let node = BlockState.makeInlineAtom(
             type: act, text: seed)
-        let hostRun = BlockState.inlineAtomRun(host)
+        let hostRuns = (hosts.isEmpty
+            ? [host] : hosts).map {
+            BlockState.inlineAtomRun($0) }
         let newRun = BlockState.inlineAtomRun(node)
         b.runs = tokAt == 0
-            ? [newRun, hostRun] : [hostRun, newRun]
+            ? [newRun] + hostRuns
+            : hostRuns + [newRun]
         b.text = b.runs.compactMap {
             $0["text"] as? String }.joined()
         b.node = ["id": b.id, "type": "paragraph",
@@ -731,7 +734,8 @@ extension EditorModel {
         }
         focusBlockId = b.id
         focusCaretEnd = false
-        pendingCaretOffset = tokAt == 0 ? 1 : 2
+        pendingCaretOffset =
+            tokAt == 0 ? 1 : hostRuns.count + 1
         pendingSelectionLength = 0
         DiagLog.shared.log(.info,
             "EDIT atom skeleton-promote \(hostAct)"

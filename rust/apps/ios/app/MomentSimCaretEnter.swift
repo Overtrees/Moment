@@ -302,11 +302,10 @@ extension AuditMdRunner {
         snap("ce", tag); ceDump()
     }
 
-    // ── slash-head：空段斜杠首插产原子+面板+
-    // 同行追加（2026-12-14 线 G，Web 同口径，
-    // 含标题/待办/列表）；表格负对照恒块级。真序
-    // 列：空段真键入 / → applySlash 选单 →
-    // 面板改种子提交 → 同行续打 → 再斜杠。
+    // ── slash-head：空段首插（线 G 续作，Web
+    // 三型定案对齐）：胶囊五型产原子+面板+
+    // 同行追加；标题/待办/列表保留块级 forge
+    // 续行，再斜杠逐项升格混排；表格恒块级。
     func planSlashHead() {
         for act in ["quote", "callout",
                     "codeBlock", "formula",
@@ -334,7 +333,10 @@ extension AuditMdRunner {
                         .canonicalAtomType($0) }
             }
             let panel = self.ed.atomEdit != nil
-            let headPass = act == "table"
+            let forge = ["table", "heading1",
+                         "todo", "bulletList"]
+                .contains(act)
+            let headPass = forge
                 ? atoms.isEmpty && !panel
                 : atoms == [want] && panel
             self.log("slash-head \(act) head"
