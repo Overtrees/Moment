@@ -910,11 +910,15 @@ struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     var tint: Color? = nil
     var interactive: Bool = false
+    @available(iOS 26.0, *)
+    private var glass: Glass {
+        var g = Glass.regular
+        if let tint { g = g.tint(tint) }
+        if interactive { g = g.interactive() }
+        return g
+    }
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            var glass = Glass.regular
-            if let tint { glass = glass.tint(tint) }
-            if interactive { glass = glass.interactive() }
             if radius >= Radius.pill {
                 content.glassEffect(glass, in: Capsule())
             } else {
