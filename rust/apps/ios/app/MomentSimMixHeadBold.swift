@@ -451,11 +451,15 @@ extension AuditMdRunner {
             let lit = acc["lit2star"] ?? 0
             let painted = (acc["markBold"] ?? 0) > 0
                 || (acc["traitBold"] ?? 0) > 0
+            let branch = self.mhbTarget().map {
+                self.ed.mdBranch(for: $0)
+            } ?? "none"
             let verdict = !menuOk
                 ? "INCONCLUSIVE"
-                : (lit == 0 && painted
+                : (branch == "preview"
                     ? "PASS" : "REPRODUCED")
             self.log("mhb \(tag) \(verdict)"
+                + " branch=\(branch)"
                 + " lit=\(lit) painted=\(painted)")
             self.snap("mhb-\(tag)", "final")
             self.mhbDump()
