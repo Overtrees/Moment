@@ -1332,14 +1332,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 98),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 100),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 98（run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 100（线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -6529,10 +6529,12 @@ need("RD253-21 inline-source-literal",
      and "sourcePrefix.count" not in detect
      and "appliedStart" in detect
      and "pre + seed + suf" in slash)
+# RD253-22 改判（线 I3）：文法表退役、跨度经
+# FFI core mark_grammar 单源，弱化面不变。
 need("RD253-22 inline-marker-weaken",
      "inlineMarkSpans" in modelmd
-     and '("**", "bold")' in modelmd
-     and '("~~", "strikethrough")' in modelmd
+     and "inlineMarkSpansJson(text: text)" in modelmd
+     and '("**", "bold")' not in modelmd
      and inline253.index("paintBody(m, paints: body)")
          < inline253.index(
              "paintSkeleton(m, ranges: ranges)"))
@@ -8162,7 +8164,7 @@ echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold + F2 扩大根治 
 MIXHEADOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-atom = src.get("MomentAtomKind.swift","")
+atom = src.get("MomentAtomKind.swift","") + src.get("MomentEditorModelMdHandoff.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
 slash = src.get("MomentEditorModelSlash.swift","")
 handoff = src.get("MomentEditorModelMdHandoff.swift","")
@@ -8180,7 +8182,7 @@ need("MIXHEAD-5 mark-kinds", all(k in handoff for k in ['"bold"', '"italic"', '"
 need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
 need("MIXHEAD-7 commit-boundary", "func commitMaterializeMixSegment(" in handoff and "commitMaterializeMixSegment(" in handoff and "via: \"handoff\"" in handoff and "via: \"mdcommit\"" in modelmd and "via: \"transfer\"" in nav and "EDIT mix commit skip marked" in handoff and "undo=fold" in handoff and "landEditingSession(" in runcoord and "sel-transfer" in runcoord)
 need("MIXHEAD-8 slash-gaps-materialize", "materializeAtomSegment(b)" in slash and "materializeAtomSegment(b)" in detect and "\"_link\": trimmed" in detect and "atom-materialize" in handoff and "materializeAtomSegment(b)" in atom and "sel-atom-preserve" in atom)
-need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "EDIT md forge atomize" in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)
+need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)  # I4 血统：整段原子化压平已退役，含原子 forge 改否决保身份
 need("MIXHEAD-10 card-split", "func splitSegmentForCard(" in handoff and "EDIT card split" in handoff and slash.count("splitSegmentForCard(act, on: b)") == 2)
 need("MIXHEAD-11 exempt-unclosed-fence", "未闭合围栏按" in atom and "段尾闭合" in atom and "table_aligns" in atom)
 need("MIXHEAD-12 toolbar-applied-interval", "appliedStart" in nav and "slashSession.appliedStart = s" in slash + handoff and "src=applied" in detect and "sourcePrefix.count" not in detect)
@@ -8204,7 +8206,7 @@ lib = src.get("MomentLibraryTypes.swift","")
 md = src.get("MomentEditorModelMd.swift","")
 blocks = src.get("MomentExportBlocks.swift","")
 pdf = src.get("MomentExportPdfDrawBlocks.swift","")
-atom = src.get("MomentAtomKind.swift","")
+atom = src.get("MomentAtomKind.swift","") + src.get("MomentEditorModelMdHandoff.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8212,8 +8214,8 @@ need("MIXHEAD-13 highlight-roundtrip", "momentRunMarks" in inline and "attrs[.mo
 need("MIXHEAD-14 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] for k in ['"highlight"','"wiki"','"sup"','"sub"','"underline"']))
 need("MIXHEAD-15 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
 need("MIXHEAD-16 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
-need("MIXHEAD-17 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
-need("MIXHEAD-18 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
+need("MIXHEAD-17 callout-head-body", "markedLinesKids(body)" in atom and "tail.isEmpty ? []" in atom and "stripDelims(" not in atom)
+need("MIXHEAD-18 number-start-lang-field", 'a["start"] = start' in atom and "围栏语言收字段（I2" in atom and "无 lang 字段" not in atom)
 print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
 PYEOF
 )
@@ -8221,4 +8223,200 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
   ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
+fi
+
+echo "[MARKGRAM] 标记文法 core 单源锁（线 I3 2026-12-14）：inlineMarkSpans 委托 FFI core mark_grammar、升格正文 markedChildren 构造、涂装 boldItalic、PDF 顶层剥定界、Diag 文法记行；旧 Swift 文法表与 stripDelims 零残留"
+MARKGRAMOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_s = "\n".join(src.values())
+md = src.get("MomentEditorModelMd.swift","")
+mat = src.get("MomentEditorModelMdHandoff.swift","")
+inline = src.get("MomentEditorInline.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MARKGRAM-1 ffi-grammar-single-source", "inlineMarkSpansJson(text: text)" in md and "markedChildrenJson(" in md and '("**", "bold")' not in md)
+need("MARKGRAM-2 marked-children-constructor", "func markedChildren(" in md and "markedKids(" in mat and "markedLinesKids(body)" in mat and "stripDelims(" not in all_s)
+need("MARKGRAM-3 paint-bolditalic", '"boldItalic"' in inline and 'paintInlineInner(m, kind: "bold"' in inline)
+need("MARKGRAM-4 pdf-top-level-strip", "$0.depth == 0" in pdf and '"boldItalic"' in pdf and '"escape"' in pdf)
+need("MARKGRAM-5 diag-grammar", "grammar=core-mark" in mat)
+need("MARKGRAM-6 promote-children", "bodyChildren" in src.get("MomentAtomKind.swift","") and "children: bodyChildren" in src.get("MomentAtomKind.swift",""))
+print("MARKGRAM FAIL: " + "; ".join(problems) if problems else "MARKGRAM OK")
+PYEOF
+)
+if [ "$MARKGRAMOUT" = "MARKGRAM OK" ]; then
+  ok "MARKGRAM-1..6 文法core单源/标记children/涂装粗斜/PDF顶层/Diag/升格children"
+else
+  bad "MARKGRAM 文法单源机制漂移：$MARKGRAMOUT"
+fi
+echo "[MIXHEAD-I1] highlight core 字段双端同批锁（登记线 I1 2026-12-14）：Node 字段/双读取或/物化落字段/iOS runs 同名对账/导出三面"
+MIXHEADIOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(p):
+    try: return open(p, encoding="utf-8").read()
+    except OSError: return ""
+model = rd("../../../crates/core/src/model.rs")
+ihtml = rd("../../../crates/core/src/inline_html.rs")
+ied = rd("../../../crates/core/src/inline_editor.rs")
+iatom = rd("../../../crates/core/src/inline_atom.rs")
+emd = rd("../../../crates/core/src/export_md.rs")
+mig = rd("../../../crates/core/src/migrate.rs")
+ops = rd("../../web/src/editor/ops.rs")
+blocks = rd("../../web/src/blocks.rs")
+exp = src.get("MomentExportInlines.swift","")
+expmd = src.get("MomentExportMarkdown.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-19 core-field", "pub highlight: Option<bool>" in model and '"highlight"' in mig and "highlight_field_roundtrip_and_dual_read" in model)
+need("MIXHEAD-20 dual-read-or", "let hi = hi || marks.highlight" in ihtml and "m.highlight = true" in ihtml and "mark_to_literal" not in ihtml and "hi || field_hi" in emd and "hi || field_hi" in blocks)
+need("MIXHEAD-21 materialize-field", "marked_children(text, true)" in ops and "MarkKind::Highlight" in ops and "n.highlight = Some(true)" in ops and "highlight_field=" in ops and "m.highlight = true" in iatom and '"highlight" => node.highlight' in ied and "fn literal_mark_spans" not in ops)  # 合流改判注血统：I1 旧字面扫描退役，文法归 I3 core 单源、字段落位归 I1
+need("MIXHEAD-22 ios-runs-export-dual", '"highlight"' in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] and "segHi || fieldHi" in exp and "$0.0 || fieldHi" in expmd and "segHi || fieldHi" in pdf)
+print("MIXHEAD-I1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I1 OK")
+PYEOF
+)
+if [ "$MIXHEADIOUT" = "MIXHEAD-I1 OK" ]; then
+  ok "MIXHEAD-19..22 highlight字段/双读/物化/iOS对账导出"
+else
+  bad "MIXHEAD-I1 highlight字段机制漂移：$MIXHEADIOUT"
+fi
+echo "[FENLANG] 围栏语言 lang 字段全链锁（I2 2026-12-14）：core Attrs 位/归一单源/MD 头形/物化升格 forge 收 lang/子编辑 chip/面与导出消费/FFI 账"
+FENLANGOUT=$(python3 - <<'PYEOF'
+
+import glob, re
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(p):
+    try: return open(p, encoding="utf-8").read()
+    except OSError: return ""
+core_atom = rd("../../../crates/core/src/inline_atom.rs")
+core_model = rd("../../../crates/core/src/model.rs")
+core_md = rd("../../../crates/core/src/md.rs")
+core_emd = rd("../../../crates/core/src/export_md.rs")
+core_ehtml = rd("../../../crates/core/src/export_html.rs")
+ffi = rd("../../../crates/ffi/src/lib.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_apply = rd("../../web/src/editor/js/apply.js")
+web_dispatch = rd("../../web/src/editor/dispatch.rs")
+atom = src.get("MomentAtomKind.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+panels = src.get("MomentEditorViewPanels.swift","")
+detect = src.get("MomentEditorModelSlashDetect.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","")
+face = src.get("MomentMdFace.swift","")
+eblocks = src.get("MomentExportBlocks.swift","")
+einlines = src.get("MomentExportInlines.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("FENLANG-1 core-field-normalize", "pub lang: Option<String>" in core_model and "pub fn normalize_code_lang" in core_atom and "pub fn code_lang" in core_atom and "CODE_LANG_CHIPS" in core_atom and "make_code_atom(id: Option<String>, code: &str, lang: Option<&str>)" in core_atom)
+need("FENLANG-2 md-head-roundtrip", '"attrs": {"lang": lang}' in core_emd and "lang_ok" in core_atom and "code_lang_field_roundtrip_and_stock_dual_read" in core_atom and "code_lang_export_roundtrip" in core_emd)
+need("FENLANG-3 classify-lang", "Code {\n        lang: Option<String>," in core_md and "normalize_code_lang(Some(&info))" in core_md)
+# 合流改判注血统：物化本体 I3 迁 Handoff、lang 收字段随迁；I4 forge 含原子否决保原原子（lang 随原节点保），keepLang 原子化路退役
+need("FENLANG-4 ios-materialize-promote-forge", "langs=\\(codeLangs)" in handoff and "codeLang = BlockState.normalizeCodeLang" in atom and "atom-identity" in handoff and "normalizeCodeLang" in lib and "atomLang" in lib)
+need("FENLANG-5 subedit-chip-both", "codeLangChips" in panels and "editor.code_lang_none" in panels and "lang: st.type == \"codeBlock\"" in detect and "codeLangs" in web_apply and "lang: codeLang" in web_apply and '"lang"' in web_dispatch)
+need("FENLANG-6 face-export-consume", "atomLang(node)" in face and "data-lang" in eblocks and "data-lang" in einlines and "b.codeLang" in pdf and "data-lang" in core_ehtml)
+need("FENLANG-7 web-materialize-forge", "mix materialize code lang=" in web_ops and "MdKind::Code { lang, code }" in web_ops and "源围栏语言重套保真" in web_ops)
+# chip 集双端同序对账：core 表 vs iOS 镜像逐字同集同序。
+core_chips = re.findall(r'"([a-z]+)"', core_atom.split("CODE_LANG_CHIPS")[1].split("];")[0]) if "CODE_LANG_CHIPS" in core_atom else []
+ios_chips = re.findall(r'"([a-z]+)"', lib.split("codeLangChips")[1].split("]")[0]) if "codeLangChips" in lib else []
+need("FENLANG-8 chip-set-parity", core_chips == ios_chips and len(core_chips) == 16)
+need("FENLANG-9 ffi-account", "export_code_block_html(&text, nested_code, None)" in ffi and "bindgen" in ffi)
+print("FENLANG FAIL: " + "; ".join(problems) if problems else "FENLANG OK")
+PYEOF
+)
+if [ "$FENLANGOUT" = "FENLANG OK" ]; then
+  ok "FENLANG-1..9 lang字段/归一/MD头形/物化forge/chip双端/面导出/chip集对账/FFI账"
+else
+  bad "FENLANG lang 全链机制漂移：$FENLANGOUT"
+fi
+
+echo "[MIXHEAD-I4] 原子身份/children 标记保真锁（登记项 I4 2026-12-14）：草稿字面标记往返、未改不回写、面渲染、选区套用保原子身份、forge 否决、Web/core 同口径；占号 MIXHEAD-23 起，合流与 I1/I2/I3 协调重编"
+MIXHEAD_I4_OUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(path):
+    try:
+        return open(path, encoding="utf-8").read()
+    except OSError:
+        return ""
+atom = src.get("MomentAtomKind.swift", "")
+detect = src.get("MomentEditorModelSlashDetect.swift", "")
+slash = src.get("MomentEditorModelSlash.swift", "")
+handoff = src.get("MomentEditorModelMdHandoff.swift", "")
+face = src.get("MomentMdFace.swift", "")
+model = src.get("MomentEditorModel.swift", "")
+core_atom = rd("../../../crates/core/src/inline_atom.rs")
+core_editor = rd("../../../crates/core/src/inline_editor.rs")
+core_html = rd("../../../crates/core/src/inline_html.rs")
+core_test = rd("../../../crates/core/tests/inline_editor.rs")
+web_dispatch = rd("../../web/src/editor/dispatch.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_js = rd("../../web/src/editor/js/apply.js")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# 合流改判注血统：草稿扩展迁 MomentAtomKind（体量锁）；升格构造归 I3 markedChildren、<mark> 字段归 I1、Web 物化归 marked_child_nodes，I4 草稿往返/身份语义不变
+need("MIXHEAD-23 ios-draft-encode", "static func atomDraftText(" in atom and "draftFromChildren(" in atom and 'marks.append(("==", "=="))' in atom and '("`` ", " ``")' in atom and "origDraft" in model and "origDraft: BlockState.atomDraftText(atom)" in detect)
+need("MIXHEAD-24 ios-draft-parse-veto", "static func atomChildrenFromDraft(" in atom and "inlineAtomMdLineChildrenJson(" in atom and "if nested || parsed.isEmpty" in atom and 't != "link"' in atom)
+need("MIXHEAD-25 unchanged-shortcut", "let unchanged = draft == origDraft" in atom and "EDIT atom draft commit" in atom and "atomEditNode(" in detect and "text == moment_core::atom_body_draft(k)" in web_dispatch and "if !unchanged" in web_dispatch)
+need("MIXHEAD-26 ios-face-marks-cache", "BlockState.atomDraftText(node)" in face and "func appendBody(" in face and "BlockState.isTextAtom(node)" in face and "T.mdFaceHighlightUI" in face and "Marks.inlineCodeBg" in face)
+need("MIXHEAD-27 mark-skips-atom", 'r["_atom"] != nil' in slash and "EDIT mark sel-atom-preserve" in slash and "atoms=\\(atomSkipped)" in slash)
+need("MIXHEAD-28 formula-atom-insert-preserve", "EDIT slash formula veto" in handoff and "selContainsAtom(b, start: selStart" in handoff and "EDIT atom insert sel-atom-preserve" in detect and "at0 = s; l = 0" in detect)
+need("MIXHEAD-29 forge-veto-span", "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and 'act != "paragraph"' in detect and "atom-identity \\(b.id) via=span" in detect and "atomSkipped=\\(atomSkipped)" in detect)
+need("MIXHEAD-30 materialize-marked-children", "markedKids(" in handoff and "markedLinesKids(body)" in handoff and "func stripDelims" not in atom and "stripDelims(" not in atom and "atomFromDraft" not in atom)
+need("MIXHEAD-31 web-draft-expand-range", "data-mn-atom-draft" in core_editor and "getAttribute('data-mn-atom-draft')" in web_js and web_js.count("expandRangeToAtoms(el);") >= 2 and "function expandRangeToAtoms(el)" in web_js)
+need("MIXHEAD-32 core-draft-roundtrip", "pub fn is_text_atom_type(" in core_atom and "pub fn atom_children_to_draft(" in core_atom and "pub fn atom_body_draft(" in core_atom and "pub fn draft_to_atom_children(" in core_atom and "fn atom_draft_marks_roundtrip()" in core_atom)
+need("MIXHEAD-33 core-wrap-identity", "fn is_atom_node(" in core_html and "fn mark_to_literal(" not in core_html and "is_atom_node(&kid)" in core_html and "fn mark_wrap_over_atom_preserves_identity()" in core_test)
+need("MIXHEAD-34 web-materialize-identity", web_ops.count("marked_child_nodes(") >= 6 and "draft_to_atom_children(" in web_dispatch and "strip_literal_delims" not in web_ops and "inline atom draft" in web_dispatch and "a.plain_text().encode_utf16().count()" in web_dispatch)
+print("MIXHEAD-I4 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I4 OK")
+PYEOF
+)
+if [ "$MIXHEAD_I4_OUT" = "MIXHEAD-I4 OK" ]; then
+  ok "MIXHEAD-23..34 原子草稿往返/未改保真/面渲染/选区保身份/forge否决/Web-core同口径"
+else
+  bad "MIXHEAD-I4 原子身份机制漂移：$MIXHEAD_I4_OUT"
+fi
+echo "[CLIPMAT] 剪贴板原子身份+未聚焦物化锁（登记线 I5 2026-12-14）：私有载荷双写/校验对账/续号/粘贴 splice/打开有界物化/双端同 schema"
+CLIPMATOUT=$(python3 - <<'PYEOF'
+import glob, os
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+clip = src.get("MomentEditorRunPaste.swift","")
+tv = src.get("MomentEditorTextView.swift","")
+model = src.get("MomentEditorModel.swift","")
+runpaste = src.get("MomentEditorRunPaste.swift","")
+coord = src.get("MomentEditorTextCoordinator.swift","")
+web = ""
+for p in ["../../web/src/editor/clipmat.rs",
+          "../../web/src/editor/js/core.js",
+          "../../web/src/editor/js/canvas.js",
+          "../../web/src/editor/js/selection.js",
+          "../../web/src/editor/dispatch.rs",
+          "../../web/src/editor.rs"]:
+    if os.path.exists(p):
+        web += open(p, encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("CLIPMAT-1 payload-dual-write", "com.canopies.moment.inlines" in clip and "public.utf8-plain-text" in clip and "setItems" in clip and "moment-inlines" in clip)
+need("CLIPMAT-2 copy-cut-structured", "writeAtomSelection" in tv and "override func cut" in tv and "deleteBackward()" in tv)
+need("CLIPMAT-3 paste-validate-renew", "plain-mismatch" in clip and "clipboard-mismatch" in clip and "blockOnlyTypes" in clip and "func renew" in clip and "readPasteboard" in tv)
+need("CLIPMAT-4 paste-splice-materialize", "func insertPastedInlines(" in clip and "materializeMixSegment(b)" in clip and "pasteStaysLiteral" in clip and "handlePasteInlines" in runpaste and "handlePasteInlines" in coord)
+need("CLIPMAT-5 open-bounded-materialize", "func materializeImportedSegmentsOnOpen(" in clip and "materializeImportedSegmentsOnOpen()" in model and "deferred=" in clip and "maxSegments = 200" in clip and "hasLiteralMdTrace" in clip)
+need("CLIPMAT-6 web-same-schema", "application/x-moment-inlines+json" in clip and "application/x-moment-inlines+json" in web and "data-moment-inlines" in web and "pasteInlines" in web and "sanitize_clipboard_inlines" in web)
+need("CLIPMAT-7 web-open-materialize", "materialize_atom_segments_on_open" in web and "mix open materialize" in web and "clipmat_open_materialize_bounded" in web)
+need("CLIPMAT-8 diag-decisions", "EDIT clip copy structured" in clip and "EDIT clip paste structured" in clip and "EDIT clip paste reject" in clip and "EDIT mix open materialize" in clip)
+print("CLIPMAT FAIL: " + "; ".join(problems) if problems else "CLIPMAT OK")
+PYEOF
+)
+if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
+  ok "CLIPMAT-1..8 剪贴板身份/校验续号/splice/打开有界物化/双端同schema"
+else
+  bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
 fi

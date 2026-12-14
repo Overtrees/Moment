@@ -372,14 +372,36 @@ extension PdfDrawFlow {
             block: b)
         let k = scaleK
         let innerW = colW - 28 * k
+        // 语言尾标行（I2 chip 面）：右对齐小字行
+        // 入框高账，跨页分帧同先绘。
+        let langAttr: NSAttributedString? =
+            b.codeLang.map { lang in
+                let ps = NSMutableParagraphStyle()
+                ps.alignment = .right
+                return NSAttributedString(
+                    string: lang,
+                    attributes: [
+                        .font: FontFactory.baseFont(
+                            size: 11 * k),
+                        .foregroundColor:
+                            theme.textSecondary,
+                        .paragraphStyle: ps])
+            }
+        let langH = langAttr.map {
+            measureText($0, width: innerW)
+        } ?? 0
         let h = measureText(attr, width: innerW)
-        let total = h + 24
+        let total = h + langH + 24
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         // 跨页超高代码回落分帧绘（底随段）。
         if total > PdfDrawEngine.contentBottom
             - PdfDrawEngine.margin {
             let bg = theme.codeBg
+            if let langAttr {
+                flowText(langAttr, x: colX + 14 * k,
+                         width: innerW)
+            }
             flowText(attr, x: colX + 14 * k,
                      width: innerW) {
                 rect, isFirst, isLast in
@@ -415,6 +437,10 @@ extension PdfDrawFlow {
         c.setLineWidth(0.5)
         c.strokePath()
         advance(12)
+        if let langAttr {
+            flowText(langAttr, x: colX + 14 * k,
+                     width: innerW)
+        }
         flowText(attr, x: colX + 14 * k, width: innerW)
         advance(12 + 12)
     }
@@ -794,8 +820,9 @@ extension PdfDrawFlow {
     /// 切 mark（缺口 5，快照 markedText 同口
     /// 径：公式切分后文本段经 splitHighlight
     /// 切除 == 定界、高亮段打 highlight 键由
-    /// Marks.attributed 出底色不加粗）；high-
-    /// light 键/mathTex run 不切 ==，未闭合
+    /// Marks.attributed 出底色不加粗）；字段与
+    /// 字面双读取或（I1），mathTex run 不切 ==，
+    /// 未闭合
     /// == 原样保留。切后串无配对 ==，with-
     /// Rhythm 字面底色不再触发。
     func cutHighlight(
@@ -813,9 +840,9 @@ extension PdfDrawFlow {
             }
             let stripped = stripLiteralMarks(text, run: r)
             for sr in stripped {
-                if sr["highlight"] as? Bool == true {
-                    out.append(sr); continue
-                }
+                // 双读取或（I1）：highlight 字段段内
+                // 残留字面 == 同样切除定界、不泄漏。
+                let fieldHi = sr["highlight"] as? Bool == true
                 let st = sr["text"] as? String ?? ""
                 for seg in ExportMathSplit.split(st) {
                     switch seg {
@@ -825,11 +852,11 @@ extension PdfDrawFlow {
                             ? "$$\(tex)$$" : "$\(tex)$"
                         out.append(m)
                     case .text(let t):
-                        for (hi, seg2) in ExportInlines
+                        for (segHi, seg2) in ExportInlines
                             .highlightSegments(t)
                         where !seg2.isEmpty {
                             var m = sr; m["text"] = seg2
-                            if hi {
+                            if segHi || fieldHi {
                                 m["highlight"] = true
                             }
                             out.append(m)
@@ -842,17 +869,23 @@ extension PdfDrawFlow {
     }
 
     /// 字面标记剥定界（递归内文）：跨度文法
-    /// 单点 EditorModel.inlineMarkSpans，只剥
-    /// bold/italic/strikethrough/code（== 归
-    /// 高亮切分、$ 归公式切分）；散标记不成对
-    /// 原样保留，含占位字跨度不剥。
+    /// core 单源 EditorModel.inlineMarkSpans
+    /// （线 I3），只剥顶层 bold/italic/
+    /// boldItalic/strikethrough/code/link/
+    /// escape（== 归高亮切分、$ 归公式切分、
+    /// 脚注/图片保字面）；散标记不成对原样
+    /// 保留，含占位字跨度不剥。
     func stripLiteralMarks(
         _ text: String, run: [String: Any]
     ) -> [[String: Any]] {
         let spans = EditorModel.inlineMarkSpans(text)
             .filter {
-                ["bold", "italic", "strikethrough",
-                 "code"].contains($0.kind)
+                $0.depth == 0
+                    && (["bold", "italic", "boldItalic",
+                         "strikethrough", "code",
+                         "escape"].contains($0.kind)
+                        || ($0.kind == "link"
+                            && $0.href != nil))
             }
         guard !spans.isEmpty else {
             var r = run; r["text"] = text; return [r]
@@ -868,9 +901,18 @@ extension PdfDrawFlow {
                     length: sp.full.location - cur))
                 out.append(r)
             }
-            var inner = run; inner[sp.kind] = true
+            var inner = run
+            if sp.kind == "boldItalic" {
+                inner["bold"] = true
+                inner["italic"] = true
+            } else if sp.kind == "link" {
+                inner["_link"] = sp.href
+                inner["underline"] = true
+            } else if sp.kind != "escape" {
+                inner[sp.kind] = true
+            }
             let innerText = ns.substring(with: sp.inner)
-            if sp.kind == "code" {
+            if sp.kind == "code" || sp.kind == "escape" {
                 inner["text"] = innerText
                 out.append(inner)
             } else {

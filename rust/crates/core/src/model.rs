@@ -133,7 +133,8 @@ pub struct MemoLayout {
 
 /// 节点 attrs（原版节点工厂的字段位）：heading 的 level、
 /// todo 的 checked、媒体的 fileId、gallery 的 items、有序
-/// 列表的 start、行内链接的 href、图片直链的 url。§2.2 类
+/// 列表的 start、行内链接的 href、图片直链的 url、代码块
+/// （块级与行内原子同形）的 lang。§2.2 类
 /// 型化：主线只认本结构；未知键解析时忽略、不再往返，
 /// 类型不合值只在迁移通道归一。空 attrs 不落键（与编辑器
 /// 既有「attrs 删空整键移除」口径一致）。
@@ -157,6 +158,14 @@ pub struct Attrs {
     /// 原版形态；导出侧读取，本应用编辑器无此块的写路径）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// 代码语言（codeBlock 的 attrs.lang，块级与短代码原
+    /// 子同位；围栏 info 首词归一形，归一单源
+    /// inline_atom::normalize_code_lang）。存量无此键双读
+    /// 不迁移、缺失恒无语言；旧端不识此键时经不透明占位/
+    /// 原节点往返保真（iOS _atom 字典、Web Node 字段面），
+    /// 不落键时序列化与存量逐字一致。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
 }
 
 impl Attrs {
@@ -169,6 +178,7 @@ impl Attrs {
             && self.href.is_none()
             && self.url.is_none()
             && self.text.is_none()
+            && self.lang.is_none()
     }
 }
 
@@ -231,6 +241,15 @@ pub struct Node {
     pub strikethrough: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<bool>,
+    /// 行内高亮标记（I1 双端同批，2026-12-14）：与
+    /// bold 等同族的类型化标记字段，JSON 键与 iOS
+    /// runs 键同名 `highlight`（单源对账）。存量字面
+    /// `==重点==` 双读不迁移：渲染/导出面字段与字面
+    /// 任一为真即高亮，物化/斜杠新形态落字段。旧端
+    /// （无字段 Web）解析丢键、文本不丢——双端同批
+    /// 上线承接，见 I1 报告登记。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<bool>,
 }
 
 impl Node {
@@ -301,6 +320,11 @@ impl Node {
         }
         if let Some(t) = &self.attrs.text {
             n += t.len() as i64;
+        }
+        // 代码语言是内容元数据（同 href/url 面计），
+        // 非层级/勾选/序号类结构位。
+        if let Some(l) = &self.attrs.lang {
+            n += l.len() as i64;
         }
         if let Some(items) = &self.attrs.items {
             for e in items {
@@ -473,6 +497,41 @@ mod payload_tests {
         );
         // url 19B + meta 序列化 {"k":"v"} 9B。
         assert_eq!(card.content_payload_bytes(), 19 + 9);
+    }
+
+    /// I1 highlight 字段：JSON 往返不丢、缺省不落
+    /// 键（存量字节不变）、存量字面 == 原样保留
+    /// 双读、不透明原子内 highlight 随节点保真。
+    #[test]
+    fn highlight_field_roundtrip_and_dual_read() {
+        let m = memo_of(
+            r#"{"id":"m-h","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph","children":[
+                    {"text":"重点","highlight":true},
+                    {"text":"==字面=="},
+                    {"type":"futureAtom","children":[
+                        {"text":"内","highlight":true}]}]}]}"#,
+        );
+        let kids = m.doc[0].children.as_deref().unwrap();
+        assert_eq!(kids[0].highlight, Some(true));
+        assert_eq!(kids[1].highlight, None);
+        assert_eq!(kids[1].text.as_deref(), Some("==字面=="));
+        assert_eq!(
+            kids[2].children.as_deref().unwrap()[0].highlight,
+            Some(true)
+        );
+        let back = serde_json::to_string(&m).unwrap();
+        assert_eq!(back.matches("\"highlight\":true").count(), 2);
+        let plain = memo_of(
+            r#"{"id":"m-p","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"文"}]}]}"#,
+        );
+        assert!(!serde_json::to_string(&plain)
+            .unwrap()
+            .contains("highlight"));
     }
 
     /// 代码块文本与 gallery url 条目同计入；

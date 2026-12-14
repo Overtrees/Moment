@@ -39,22 +39,22 @@ extension EditorModel {
         b.nodeVersion += 1
     }
 
-    /// runs 区间打标记（必要时在边界切分 run）。
+    /// runs 区间打标记（边界切分；原子 run 跳过
+    /// 保身份 I4，标记只落文本段）。
     func markRunRange(_ b: BlockState, start: Int,
                               len: Int, key: String,
                               value: Any = true) {
         guard len > 0 else { return }
         var out: [[String: Any]] = []
-        var pos = 0
+        var pos = 0; var atomSkipped = 0
         for r in b.runs {
             let t = r["text"] as? String ?? ""
             let rl = t.count
             let segS = max(pos, start)
             let segE = min(pos + rl, start + len)
-            if segS >= segE {
-                out.append(r)
-                pos += rl
-                continue
+            if segS >= segE || r["_atom"] != nil {
+                if segS < segE { atomSkipped += 1 }
+                out.append(r); pos += rl; continue
             }
             let l = segS - pos
             let rr = segE - pos
@@ -64,8 +64,7 @@ extension EditorModel {
                 out.append(a)
             }
             var mid = r
-            mid["text"] = String(t.dropFirst(l)
-                .prefix(rr - l))
+            mid["text"] = String(t.dropFirst(l).prefix(rr - l))
             mid[key] = value
             out.append(mid)
             if rr < rl {
@@ -75,8 +74,12 @@ extension EditorModel {
             }
             pos += rl
         }
-        b.runs = out
-        b.nodeVersion += 1
+        b.runs = out; b.nodeVersion += 1
+        if atomSkipped > 0 {
+            DiagLog.shared.log(.info,
+                "EDIT mark sel-atom-preserve \(b.id) "
+                + "key=\(key) atoms=\(atomSkipped)")
+        }
     }
 
     /// runs 指定字符偏移插入一个 run，同步 text。

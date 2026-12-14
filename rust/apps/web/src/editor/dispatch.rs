@@ -523,6 +523,25 @@ pub(super) fn handle_bridge_msg(
             let from_start = v.get("fromStart").and_then(|x| x.as_bool()).unwrap_or(false);
             let to_end = v.get("toEnd").and_then(|x| x.as_bool()).unwrap_or(false);
             let sync = v.get("sync").map(|s| s.to_string());
+            // 结构化载荷（I5）：跨段选区粘贴含原子
+            // 载荷时校验后随列恢复身份；校验不过回
+            // 落纯文本 text（桥同供展开面）。
+            let insert_inlines = v.get("payload").and_then(|p| {
+                match super::clipmat::sanitize_clipboard_inlines(
+                    p,
+                    Some(text),
+                    &gen_id(),
+                ) {
+                    Ok(nodes) => Some(nodes),
+                    Err(why) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("clip paste reject why={why}"),
+                        );
+                        None
+                    }
+                }
+            });
             op_replace_range(
                 &mut doc,
                 a_bid,
@@ -530,6 +549,7 @@ pub(super) fn handle_bridge_msg(
                 f_bid,
                 f_off,
                 text,
+                insert_inlines,
                 enter,
                 from_start,
                 to_end,
@@ -698,6 +718,26 @@ pub(super) fn handle_bridge_msg(
                         };
                         if !text.is_empty() {
                             let mut a = k.clone();
+                            // 代码语言 chip 落字段（I2）：桥
+                            // 随 atomEdit 带 lang（空串=清
+                            // 除），归一单源；未带恒保原值。
+                            if k.node_type.as_deref() == Some("codeBlock") {
+                                if let Some(raw) =
+                                    v.get("lang").and_then(|x| x.as_str())
+                                {
+                                    a.attrs.lang =
+                                        moment_core::normalize_code_lang(
+                                            Some(raw),
+                                        );
+                                    diag::log(
+                                        "EDIT",
+                                        &format!(
+                                            "inline code atom lang={}",
+                                            a.attrs.lang.as_deref().unwrap_or("-")
+                                        ),
+                                    );
+                                }
+                            }
                             if k.node_type.as_deref() == Some("callout") {
                                 if let Some(v) = v
                                     .get("calloutType")
@@ -713,26 +753,53 @@ pub(super) fn handle_bridge_msg(
                                     a.callout_type = Some(v.to_string());
                                 }
                             }
-                            // 列表原子子编辑只换单项文本、项 id 保真
+                            // 草稿标记保真（I4）：草稿为字面
+                            // 标记形（data-mn-atom-draft 单
+                            // 源），文本型提交物化回标记
+                            // children、手打标记同路成形；
+                            // 未改草稿不回写 children（原
+                            // 节点逐字保，含未知 typed 子
+                            // 节点/链接 id）；字面型维持单
+                            // 文本节点不解标记。
+                            let ty = k.node_type.as_deref().unwrap_or("");
+                            let unchanged =
+                                text == moment_core::atom_body_draft(k);
+                            let new_kids: Vec<Node> = if unchanged {
+                                Vec::new()
+                            } else if moment_core::is_text_atom_type(ty) {
+                                moment_core::draft_to_atom_children(text)
+                            } else {
+                                vec![text_node(text)]
+                            };
                             if matches!(
                                 k.node_type.as_deref(),
                                 Some("bulleted-list" | "numbered-list")
                             ) {
-                                let item_id = k
-                                    .children
-                                    .as_deref()
-                                    .and_then(|c| c.first())
-                                    .and_then(|it| it.id.clone());
-                                a.children = Some(vec![Node {
-                                    node_type: Some("list-item".into()),
-                                    id: item_id,
-                                    children: Some(vec![text_node(text)]),
-                                    ..Default::default()
-                                }]);
-                            } else {
-                                a.children = Some(vec![text_node(text)]);
+                                if !unchanged {
+                                    // 列表原子只换单项、项 id 保真
+                                    let item_id = k
+                                        .children
+                                        .as_deref()
+                                        .and_then(|c| c.first())
+                                        .and_then(|it| it.id.clone());
+                                    a.children = Some(vec![Node {
+                                        node_type: Some("list-item".into()),
+                                        id: item_id,
+                                        children: Some(new_kids),
+                                        ..Default::default()
+                                    }]);
+                                }
+                            } else if !unchanged {
+                                a.children = Some(new_kids);
                             }
-                            caret += text.encode_utf16().count();
+                            caret += a.plain_text().encode_utf16().count();
+                            diag::log(
+                                "EDIT",
+                                &format!(
+                                    "inline atom draft {bid} type={ty} unchanged={}",
+                                    unchanged as u8
+                                ),
+                            );
                             out.push(a);
                         }
                     } else {
@@ -946,6 +1013,45 @@ pub(super) fn handle_bridge_msg(
                 .unwrap_or_default();
             op_paste_text(&mut doc, bid, before, after, &lines, &mut focus_req, &mut dom_set);
             persist.call(doc.read().clone(), title.read().clone(), data);
+        }
+        "pasteInlines" => {
+            // 结构化粘贴（I5）：载荷校验（plain 与
+            // 桥同供纯文本对账）过才 splice 恢复原
+            // 子身份；不过/字面宿主不落模型，桥已按
+            // 纯文本回落分流（本 op 只在校验预判过
+            // 时发，Rust 侧复验为真值门）。
+            let before = v.get("before").and_then(|x| x.as_str()).unwrap_or("");
+            let after = v.get("after").and_then(|x| x.as_str()).unwrap_or("");
+            let plain = v.get("plain").and_then(|x| x.as_str());
+            let payload = v.get("payload").and_then(|p| {
+                match super::clipmat::sanitize_clipboard_inlines(
+                    p,
+                    plain,
+                    &gen_id(),
+                ) {
+                    Ok(nodes) => Some(nodes),
+                    Err(why) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("clip paste reject why={why}"),
+                        );
+                        None
+                    }
+                }
+            });
+            if let Some(payload) = payload {
+                if super::clipmat::op_paste_inlines(
+                    &mut doc,
+                    bid,
+                    before,
+                    after,
+                    payload,
+                    &mut focus_req,
+                    &mut dom_set,
+                ) {
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                }
+            }
         }
         "pasteCard" => {
             let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("");

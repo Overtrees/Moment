@@ -308,8 +308,8 @@ pub fn file_id(node: &Node) -> Option<String> {
         .map(|s| s.to_string())
 }
 
-/// 行内高亮切分与 core 共用一份（split_highlight）：高亮以字面
-/// == 存在文本里，渲染时成 mark。
+/// 行内高亮双读（I1）：Node.highlight 字段整段与存量
+/// 字面 == 切分（core split_highlight 单源）取或成 mark。
 
 /// 行内节点渲染：语义标签（strong/em/u/s/code/a）+ 高亮 mark。
 #[component]
@@ -426,6 +426,14 @@ fn InlineNode(node: Node) -> Element {
                 span { class: "{cls}", Inlines { nodes: item_kids } }
             };
         }
+        if ty == "codeBlock" {
+            // 语言 chip 面（I2）：data-lang 供 CSS
+            // ::after 同 MD 预览 pre[data-lang] 口径。
+            let lang = moment_core::code_lang(&node).unwrap_or_default();
+            return rsx! {
+                span { class: "{cls}", "data-lang": "{lang}", "{own}" Inlines { nodes: kids } }
+            };
+        }
         if ty == "divider" {
             return rsx! { span { class: "{cls}", "aria-hidden": "true" } };
         }
@@ -449,9 +457,11 @@ fn InlineNode(node: Node) -> Element {
     let u = node.underline.unwrap_or(false);
     let s = node.strikethrough.unwrap_or(false);
     let code = node.code.unwrap_or(false);
+    let field_hi = node.highlight.unwrap_or(false);
     rsx! {
         for (idx, (hi, seg)) in split_highlight(&text).into_iter().enumerate() {
             {
+                let hi = hi || field_hi;
                 let inner = rsx! { "{seg}" };
                 let inner = if code { rsx! { code { {inner} } } } else { inner };
                 let inner = if s { rsx! { s { {inner} } } } else { inner };
@@ -1067,7 +1077,17 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
         }
         "codeBlock" => {
             let text = node.plain_text();
-            rsx! { pre { class: "blk-code", "{text}" } }
+            // 块级语言 chip（I2）：data-lang + language-
+            // 类与 MD 预览 Code 面同形；无语言空值 CSS
+            // 守卫不出 chip。
+            match moment_core::code_lang(&node) {
+                Some(lang) => rsx! {
+                    pre { class: "blk-code", "data-lang": "{lang}",
+                        code { class: "language-{lang}", "{text}" }
+                    }
+                },
+                None => rsx! { pre { class: "blk-code", "{text}" } },
+            }
         }
         "bulleted-list" | "numbered-list" => {
             let ordered = ty == "numbered-list";
@@ -1820,7 +1840,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 // callout_type=None，旧口径会误落 quote 面。
                 // 类名与 HTML 导出保真面同源（mn-atom-
                 // inline…）；未知 kind 恒基面不隐字。
-                InlineSeg::Atom { kind, callout_type, children, .. } => {
+                InlineSeg::Atom { kind, callout_type, attrs, children } => {
                     // 类名单集 mn-atom（消 mn-atom-inline 分叉），
                     // 与 atom_face_class 同名同口径逐型分发。
                     let cls = match kind.as_str() {
@@ -1854,11 +1874,22 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         _ => "mn-atom".to_string(),
                     };
                     let kind = kind.clone();
+                    // 代码原子语言 chip 面（I2）：头 JSON
+                    // attrs.lang → data-lang，余型恒空。
+                    let lang = attrs
+                        .get("attrs")
+                        .and_then(|a| a.get("lang"))
+                        .and_then(|l| l.as_str())
+                        .and_then(|l| {
+                            moment_core::normalize_code_lang(Some(l))
+                        })
+                        .unwrap_or_default();
                     rsx! {
                         span {
                             key: "a{i}",
                             class: "{cls}",
                             "data-moment-atom": "{kind}",
+                            "data-lang": "{lang}",
                             InlineSegs { segs: children.clone() }
                         }
                     }

@@ -152,10 +152,19 @@ enum ExportInlines {
                 // inline_html 同构）：包 <code>
                 // 转义直出，不递归标记/标签涂装
                 // （**/<tag>/# 逐字保真）。
+                // 语言 data-lang chip 面（I2，core
+                // inline_html 同形）；无语言恒旧形。
+                let lang = BlockState.atomLang(n)
                 return "<span class=\"mn-atom "
                     + "mn-atom-inline mn-atom-code\" "
-                    + "data-moment-atom=\"codeBlock\">"
-                    + "<code>"
+                    + "data-moment-atom=\"codeBlock\""
+                    + (lang.map {
+                        " data-lang=\"\($0)\""
+                    } ?? "")
+                    + ">"
+                    + (lang.map {
+                        "<code class=\"language-\($0)\">"
+                    } ?? "<code>")
                     + escapeText(
                         text: BlockState
                             .atomPlainText(n))
@@ -385,16 +394,15 @@ enum ExportInlines {
                 : escapeText(text: s).replacingOccurrences(
                     of: "\n", with: "<br>")
         }
-        // 高亮：runs 键为真时整段成 mark；否则按
-        // 字面 == 切分（core split_highlight 单源
-        // 口径：未闭合不算高亮、原样保留）。
-        if r["highlight"] as? Bool == true {
-            return "<mark class=\"moment-highlight\">"
-                + open + body(text)
-                + close + "</mark>"
-        }
+        // 高亮双读取或（I1：core Node.highlight 字段
+        // 与 iOS runs 键同名同源）：字段整段与字面
+        // == 切分（core split_highlight 单源口径：
+        // 未闭合不算高亮、原样保留）任一为真成
+        // mark，两者同在不嵌套、定界符不泄漏。
+        let fieldHi = r["highlight"] as? Bool == true
         var out = ""
-        for (hi, seg) in highlightSegments(text) {
+        for (segHi, seg) in highlightSegments(text) {
+            let hi = segHi || fieldHi
             if hi { out += "<mark class=\"moment-highlight\">" }
             out += open
             out += body(seg)

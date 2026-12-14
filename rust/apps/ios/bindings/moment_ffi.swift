@@ -1791,6 +1791,20 @@ public func inlineAtomMdLineChildrenJson(line: String) -> String {
     )
 })
 }
+/**
+ * 行内标记跨度 JSON（线 I3 文法单源）：core
+ * mark_grammar 跨度列（kind/start/end/inner_start/
+ * inner_end/depth/href/label，字符偏移），物化/
+ * 涂装/骨架弱化/导出剥定界共读，整替原生
+ * inlineMarkSpans 第二份文法。序列化失败回 "[]"。
+ */
+public func inlineMarkSpansJson(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_inline_mark_spans_json(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
 public func isKvChip(text: String) -> Bool {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_is_kv_chip(
@@ -1836,6 +1850,21 @@ public func looksLikeMathExpression(expr: String) -> Bool {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_looks_like_math_expression(
         FfiConverterString.lower(expr),$0
+    )
+})
+}
+/**
+ * 标记 children JSON（线 I3）：字面 MD 正文经
+ * core marked_children 落带标记 children 节点列，
+ * 升格正文标记不丢（整替 stripDelims 剥定界）。
+ * highlight_field=true 时 == 落 highlight 键
+ * （iOS children 已有位；Web 字段归 I1）。
+ */
+public func markedChildrenJson(text: String, highlightField: Bool) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_marked_children_json(
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(highlightField),$0
     )
 })
 }
@@ -2497,6 +2526,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json() != 54084) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_inline_mark_spans_json() != 42690) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_is_kv_chip() != 60130) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2507,6 +2539,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_looks_like_math_expression() != 21206) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_marked_children_json() != 51582) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_alt() != 20066) {

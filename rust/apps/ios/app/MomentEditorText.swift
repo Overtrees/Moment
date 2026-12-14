@@ -129,6 +129,14 @@ struct BlockTextView: UIViewRepresentable {
             guard tv != nil else { return false }
             return coord.handlePasteImage(data: data)
         }
+        tv.onCopyRuns = { attr, range in
+            coord.copyRuns(attr, range: range)
+        }
+        tv.onPasteInlines = { [weak tv] children in
+            guard let tv else { return false }
+            return coord.handlePasteInlines(
+                children: children, tv: tv)
+        }
         return tv
     }
 

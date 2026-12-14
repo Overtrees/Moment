@@ -15,6 +15,8 @@ pub mod hash;
 pub mod inline_atom;
 pub mod inline_editor;
 pub mod inline_html;
+pub mod mark_children;
+pub mod mark_grammar;
 pub mod mathml;
 pub mod md;
 pub mod merge;
@@ -48,15 +50,16 @@ pub use migrate::{
     normalize_stock_value, normalize_value, MigrationStats, StockNormalization,
 };
 pub use inline_atom::{
-    atom_callout_variant, atom_md_has_header, atom_to_md, is_inline_atom,
-    is_inline_atom_type, is_literal_atom_type, make_callout_atom,
+    atom_body_draft, atom_callout_variant, atom_children_to_draft, atom_md_has_header,
+    atom_to_md, code_lang, draft_to_atom_children, is_inline_atom, is_inline_atom_type,
+    is_literal_atom_type, is_text_atom_type, make_callout_atom,
     make_code_atom, make_divider_atom, make_formula_atom,
     make_gallery_atom, make_heading_atom, make_image_atom,
     make_image_text_row_atom, make_list_atom, make_list_item,
     make_math_block_atom, make_quote_atom, make_todo_atom,
-    md_line_to_children, normalize_callout_variant,
+    md_line_to_children, normalize_callout_variant, normalize_code_lang,
     paragraph_summary_source, paragraph_tag_source, scan_atom_md_at,
-    validate_inline_atoms, CALLOUT_VARIANTS, INLINE_ATOM_TYPES,
+    validate_inline_atoms, CALLOUT_VARIANTS, CODE_LANG_CHIPS, INLINE_ATOM_TYPES,
 };
 pub use inline_editor::{
     editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
@@ -66,6 +69,10 @@ pub use md::{
     looks_like_markdown, md_classify, md_is_block_preview, md_toggle_task, parse_md_document,
     parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
     MdParseOutcome, MdTaskToggle,
+};
+pub use mark_children::marked_children;
+pub use mark_grammar::{
+    inline_mark_spans, inline_mark_spans_line, MarkKind, MarkSpan,
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,

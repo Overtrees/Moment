@@ -619,8 +619,8 @@ final class EditorModel: ObservableObject {
                 }
             }
         }
-        // MD 块级预览段的尾随空段物化（打开时先行一趟，
-        // 与 Web init 口径一致）。
+        // I5 未聚焦存量物化后尾随空段物化（打开先行）。
+        materializeImportedSegmentsOnOpen()
         materializeMdTrails()
         // 开篇预解码（fix_image_first_entry_flash）：
         // 本篇全部附件图 fid 在打开单点呈 Media-
@@ -924,18 +924,17 @@ final class EditorModel: ObservableObject {
         set { slashSession.anchorBlockId = newValue }
     }
     @Published var linkFormBlockId: String?
-    /// 行内原子子编辑会话（行内原子一期）：点
-    /// 按原子面开启、面板锚触发块（slashLayer
-    /// 同层），草稿/变体提交时按 atomId 写回
-    /// runs 原节点（commitAtomEdit 单点）。
+    /// 行内原子子编辑会话（行内原子一期）：点按原子
+    /// 面开启、面板锚触发块（slashLayer 同层），草
+    /// 稿/变体提交时按 atomId 写回 runs 原节点
+    /// （commitAtomEdit 单点）。
     struct AtomEditState {
-        var blockId: String
-        var atomId: String
-        var type: String
-        var variant: String
-        var draft: String
-        /// 逐型子编辑位：级别/勾选/起始号。
-        var level: Int = 2
+        var blockId: String; var atomId: String
+        var type: String; var variant: String
+        var draft: String; var origDraft: String = ""
+        /// 逐型子编辑位：级别/勾选/起始号/代码语言
+        /// （lang 空串 = 无语言，chip 清除同义）。
+        var level: Int = 2; var lang: String = ""
         var checked: Bool = false; var start: Int = 1
     }
     @Published var atomEdit: AtomEditState?

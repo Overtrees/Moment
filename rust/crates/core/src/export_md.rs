@@ -8,7 +8,7 @@
 //!
 //! 输入面取原始块 JSON（`serde_json::Value` 数组）：
 //! 双端存储形同源，原始面保住类型化模型未承载的
-//! 键（行内 `highlight`/`mathTex`、`attrs.calloutType`
+//! 键（行内 `mathTex`、`attrs.calloutType`
 //! /`attrs.name` 等），FFI 亦以 JSON 过界、绑定层
 //! 不另立模型。文件表/附件名表/本地化文案由平台
 //! 注入（字节解析与语言包是平台面）；文案模板
@@ -303,7 +303,13 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
         "codeBlock" => {
             let text = plain_text(node);
             let fence = md_fence(&text);
-            format!("{fence}\n{text}\n{fence}")
+            // 语言随围栏开行（attrs.lang 归一单源；
+            // 无语言恒旧形，导入 parse 回字段往返）。
+            let lang = crate::inline_atom::normalize_code_lang(
+                attr_str(node, "lang"),
+            )
+            .unwrap_or_default();
+            format!("{fence}{lang}\n{text}\n{fence}")
         }
         "callout" => {
             let variant = callout_variant(node).to_uppercase();
@@ -592,6 +598,13 @@ fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
                 .map(str::to_string)
         } else if crate::inline_atom::atom_md_has_header(ty) {
             Some(atom_header_json(node))
+        } else if ty == "codeBlock" {
+            // 带语言走头 JSON 形（只载归一 lang 位，
+            // 余字段不入头）；无语言恒旧形逐字不变。
+            crate::inline_atom::normalize_code_lang(attr_str(node, "lang"))
+                .map(|lang| {
+                    serde_json::json!({"attrs": {"lang": lang}}).to_string()
+                })
         } else {
             None
         };
@@ -690,14 +703,16 @@ fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
                 });
             }
             MathSegment::Text(t) => {
-                let segs: Vec<(bool, String)> =
-                    if node.get("highlight").and_then(Value::as_bool)
-                        == Some(true)
-                    {
-                        vec![(true, t)]
-                    } else {
-                        split_highlight(&t)
-                    };
+                // 双读取或（I1）：字段整段与字面 ==
+                // 切分同面，两者同在只包一层 ==。
+                let field_hi = node
+                    .get("highlight")
+                    .and_then(Value::as_bool)
+                    == Some(true);
+                let segs: Vec<(bool, String)> = split_highlight(&t)
+                    .into_iter()
+                    .map(|(hi, s)| (hi || field_hi, s))
+                    .collect();
                 for (hi, s) in segs {
                     if s.is_empty() {
                         continue;
@@ -801,6 +816,7 @@ mod tests {
             {"type":"paragraph","children":[
                 {"text":"高","highlight":true},
                 {"text":"==字面=="},
+                {"text":"==双读==","highlight":true},
                 {"text":"式 $x^2$ 尾","bold":true},
                 {"text":"","bold":true},
                 {"type":"link","attrs":{"url":"https://a.b/c d"},
@@ -816,7 +832,7 @@ mod tests {
         ]);
         let md = export("", doc);
         assert!(md.contains("## **粗题**"), "{md}");
-        assert!(md.contains("==高====字面=="), "{md}");
+        assert!(md.contains("==高====字面====双读=="), "{md}");
         // 公式段原样、标记只包普通段。
         assert!(md.contains("**式 **$x^2$** 尾**"), "{md}");
         assert!(!md.contains("****"), "empty mark wraps: {md}");
@@ -1011,5 +1027,57 @@ mod tests {
             json!([{"type":"paragraph","children":[{"text": md.trim_end()}]}]),
         );
         assert_eq!(again, md);
+    }
+
+    /// 围栏语言往返（I2 止损）：块级 attrs.lang 随围
+    /// 栏开行导出、core 解析回 lang；原子带 lang 出头
+    /// 形、md_line_to_children 回字段；无语言双形逐字
+    /// 同存量（负对照）。
+    #[test]
+    fn code_lang_export_roundtrip() {
+        let doc = json!([
+            {"type":"codeBlock","attrs":{"lang":"rust"},
+             "children":[{"text":"let x = 1;\nlet y = 2;"}]},
+            {"type":"paragraph","children":[
+                {"text":"前 "},
+                {"type":"codeBlock","id":"k1","attrs":{"lang":"swift"},
+                 "children":[{"text":"let a = 1"}]},
+                {"text":" 后"}]}
+        ]);
+        let md = export("", doc);
+        assert!(md.contains("```rust\nlet x = 1;"), "{md}");
+        assert!(
+            md.contains(
+                "[[moment-code:{\"attrs\":{\"lang\":\"swift\"}}\\nlet a = 1]]"
+            ),
+            "{md}"
+        );
+        let blocks = crate::md::parse_md_document(&md);
+        assert!(blocks.iter().any(|b| matches!(
+            b,
+            crate::md::MdBlock::Code { lang: Some(l), .. } if l == "rust"
+        )));
+        let kids = crate::inline_atom::md_line_to_children(
+            "前 [[moment-code:{\"attrs\":{\"lang\":\"swift\"}}\\nlet a = 1]] 后",
+        );
+        let atom = kids
+            .iter()
+            .find(|n| n.block_type() == Some("codeBlock"))
+            .expect("atom");
+        assert_eq!(
+            crate::inline_atom::code_lang(atom).as_deref(),
+            Some("swift")
+        );
+        // 负对照：无语言块/原子导出逐字同存量形。
+        let plain = export(
+            "",
+            json!([
+                {"type":"codeBlock","children":[{"text":"x"}]},
+                {"type":"paragraph","children":[
+                    {"type":"codeBlock","children":[{"text":"y"}]}]}
+            ]),
+        );
+        assert!(plain.contains("```\nx\n```"), "{plain}");
+        assert!(plain.contains("[[moment-code:y]]"), "{plain}");
     }
 }

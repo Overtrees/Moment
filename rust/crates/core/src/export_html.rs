@@ -164,15 +164,30 @@ pub fn export_callout_html(
 }
 
 /// 代码块臂：text 在此转义；nested_code 承接
-/// 双端分叉（见模块头）。
+/// 双端分叉（见模块头）。lang 归一后落 pre
+/// data-lang（CSS chip 单源 pre[data-lang]::after）
+/// + language- 类（高亮器面）；无语言恒旧形逐字
+/// 不变。FFI 旧签名暂传 None（bindgen 批加参，
+/// iOS 侧有界注入同形、登记见 I2 报告）。
 pub fn export_code_block_html(
     text: &str,
     nested_code: bool,
+    lang: Option<&str>,
 ) -> String {
-    if nested_code {
-        format!("<pre><code>{}</code></pre>", escape_text(text))
-    } else {
-        format!("<pre>{}</pre>", escape_text(text))
+    let lang = crate::inline_atom::normalize_code_lang(lang);
+    match (nested_code, lang) {
+        (true, Some(l)) => format!(
+            "<pre data-lang=\"{l}\"><code class=\"language-{l}\">{}</code></pre>",
+            escape_text(text)
+        ),
+        (false, Some(l)) => format!(
+            "<pre data-lang=\"{l}\" class=\"language-{l}\">{}</pre>",
+            escape_text(text)
+        ),
+        (true, None) => {
+            format!("<pre><code>{}</code></pre>", escape_text(text))
+        }
+        (false, None) => format!("<pre>{}</pre>", escape_text(text)),
     }
 }
 
@@ -361,13 +376,26 @@ mod tests {
             export_callout_html("warning", "警告", "正文"),
             "<div class=\"note-callout\" style=\"background:var(--callout-warning-bg)\"><div class=\"callout-title\">警告</div><div>正文</div></div>"
         );
-        // code / divider 分叉双形。
+        // code / divider 分叉双形；lang 落 data-lang
+        // chip + language- 类，无语言/非法恒旧形。
         assert_eq!(
-            export_code_block_html("a<b", false),
+            export_code_block_html("a<b", false, None),
             "<pre>a&lt;b</pre>"
         );
         assert_eq!(
-            export_code_block_html("a<b", true),
+            export_code_block_html("a<b", true, None),
+            "<pre><code>a&lt;b</code></pre>"
+        );
+        assert_eq!(
+            export_code_block_html("a<b", true, Some("rust")),
+            "<pre data-lang=\"rust\"><code class=\"language-rust\">a&lt;b</code></pre>"
+        );
+        assert_eq!(
+            export_code_block_html("a<b", false, Some("rust ignore")),
+            "<pre data-lang=\"rust\" class=\"language-rust\">a&lt;b</pre>"
+        );
+        assert_eq!(
+            export_code_block_html("a<b", true, Some("`x`")),
             "<pre><code>a&lt;b</code></pre>"
         );
         assert_eq!(

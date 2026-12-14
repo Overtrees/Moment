@@ -15,6 +15,15 @@ import UIKit
 final class EditorTextView: UITextView {
     var onPasteText: ((String) -> Bool)?
     var onPasteImage: ((Data) -> Bool)?
+    /// 结构化剪贴板（I5）：选区 runs 提取（协调
+    /// 器按段基准字体回读标记）与载荷粘贴落模型
+    /// 两回调，makeUIView 注入；nil 时复制回落展
+    /// 开纯文本、粘贴回落纯文本分流。
+    var onCopyRuns:
+        ((NSAttributedString, NSRange)
+            -> [[String: Any]]?)?
+    var onPasteInlines:
+        (([[String: Any]]) -> Bool)?
     /// 游程协调器路由（文本层原生化重构）：非空
     /// = 本视图是游程视图——按键面走 RunCoordi-
     /// nator.handleRunKey、长按否决走段级裁决、
@@ -416,26 +425,35 @@ final class EditorTextView: UITextView {
     override var editingInteractionConfiguration:
         UIEditingInteractionConfiguration { .none }
 
-    /// 复制展开（行内原子一期）：选区含原子占
-    /// 位字时剪贴板写展开纯文本（原子正文代占
-    /// 位、面图不入剪贴板）——否则系统复制把
-    /// attachment 图 + FFFC 带出，粘回本应用
-    /// 被图片分流成图片块、粘去他处留占位字。
-    /// 无原子选区走系统原生（富文本复制不变）。
-    override func copy(_ sender: Any?) {
+    /// 含原子选区写剪贴板单点（复制/剪切共
+    /// 用）：结构化载荷 + 展开纯文本双写（I5，
+    /// ClipboardInlines.write）——粘回本应用恢
+    /// 复原子身份、粘去他处只见展开正文。载荷
+    /// 超限/提取失败回落展开纯文本（原子正文代
+    /// 占位、面图不入剪贴板，否则系统复制把
+    /// attachment 图 + FFFC 带出）。无原子选区
+    /// 回 false 走系统原生（富文本复制不变）。
+    private func writeAtomSelection() -> Bool {
         let r = selectedRange
         guard r.length > 0,
               r.location + r.length
                 <= textStorage.length else {
-            super.copy(sender)
-            return
+            return false
         }
         let sub = textStorage.attributedSubstring(
             from: r)
         guard sub.string.contains(
             BlockState.atomPlaceholder) else {
-            super.copy(sender)
-            return
+            return false
+        }
+        let runs = onCopyRuns?(sub, r)
+            ?? Marks.runs(
+                from: sub,
+                base: font
+                    ?? Marks.dynFont(size: 16))
+        if ClipboardInlines.write(runs: runs)
+            != nil {
+            return true
         }
         var out = ""
         sub.enumerateAttribute(
@@ -460,10 +478,40 @@ final class EditorTextView: UITextView {
         UIPasteboard.general.string = out
         DiagLog.shared.log(.info,
             "EDIT atom copy expand len=\(out.count)")
+        return true
+    }
+
+    override func copy(_ sender: Any?) {
+        if !writeAtomSelection() {
+            super.copy(sender)
+        }
+    }
+
+    /// 剪切含原子选区：同复制双写后删选区（删
+    /// 除走原生 deleteBackward 的 shouldChange
+    /// 漏斗，撤销/同步同口径）；无原子走系统原
+    /// 生。此前无覆写，系统剪切带 attachment +
+    /// FFFC 入剪贴板、粘回被图片分流或摘占位。
+    override func cut(_ sender: Any?) {
+        if writeAtomSelection() {
+            deleteBackward()
+        } else {
+            super.cut(sender)
+        }
     }
 
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
+        // 结构化载荷优先（I5）：私有 UTI 在场且校
+        // 验过（plain 三方对账）即恢复原子身份落
+        // 模型；宿主字面（代码块/MD 源码态）回
+        // false 落下方纯文本分流，展开正文不丢。
+        if let children = ClipboardInlines
+            .readPasteboard(),
+           let onPasteInlines,
+           onPasteInlines(children) {
+            return
+        }
         // 占位字防线：剪贴板文本含 FFFC（原子面
         // 剪切/他处复制）时摘占位字按纯文本粘
         // 贴，不走图片分流、不把占位字落盘。

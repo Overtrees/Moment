@@ -40,6 +40,7 @@ use crate::persist;
 
 mod bridge;
 mod cards;
+mod clipmat;
 mod columns;
 mod dispatch;
 pub(crate) mod export;
@@ -221,6 +222,21 @@ pub fn Editor(
         let nf = crate::blocks::merge_split_fences(&mut d);
         if nf > 0 {
             diag::log("EDIT", &format!("fence merge x{nf} (open)"));
+        }
+        // 未聚焦存量物化（I5 登记②）：含原子段字
+        // 面 MD 打开即承接，未聚焦只读面不留字面
+        // **；有界批量、超限留失焦提交（deferred
+        // 账随行）。normalize 之后跑（bool 标记折
+        // 字面后同承接）、赶在初始快照前。
+        let (ms, mc, md) =
+            clipmat::materialize_atom_segments_on_open(&mut d, &gen_id());
+        if ms > 0 || md > 0 {
+            diag::log(
+                "EDIT",
+                &format!(
+                    "mix open materialize scanned={ms} changed={mc} deferred={md} (open)"
+                ),
+            );
         }
         d
     });

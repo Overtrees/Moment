@@ -681,94 +681,73 @@ extension EditorModel {
         return nil
     }
 
-    /// 行内标记跨度（定界符 + 内文，UTF16）：
-    /// 骨架弱化与 InlineDerive 内文涂装共读
-    /// 本扫描单点，不另立第二份文法。
+    /// 行内标记跨度（定界符 + 内文，UTF16）：core
+    /// mark_grammar 文法单源（线 I3，FFI
+    /// inlineMarkSpansJson），骨架弱化/内文涂装/
+    /// 物化/导出剥定界共读，不另立第二份文法。
+    /// kind 集：bold/italic/boldItalic/
+    /// strikethrough/highlight/code/formula/link/
+    /// image/footnote/escape；href 仅 link/image，
+    /// label 仅 footnote/引用式 link。跨度含嵌套
+    /// （depth 记层级），消费方断点叠加不假设
+    /// 互不重叠。
     struct InlineMarkSpan: Equatable {
         var kind: String; var full: NSRange
         var inner: NSRange
+        var depth: Int = 0
+        var href: String? = nil
+        var label: String? = nil
     }
 
-    /// 全文行内标记跨度：逐行扫描，围栏/$$ 块
-    /// 内跳过；成对（长者优先）且内容非空、
-    /// 首尾非空白才成对，散星不成标记。
+    /// 全文行内标记跨度：core 逐行扫描、围栏/$$
+    /// 块内跳过；字符偏移换算 UTF16。
     static func inlineMarkSpans(_ text: String)
         -> [InlineMarkSpan] {
-        var out: [InlineMarkSpan] = []
-        var offset = 0; var inFence = false
-        var mathBlockOpen = false
-        for line in text.components(separatedBy: "\n") {
-            let len = (line as NSString).length
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```")
-                || trimmed.hasPrefix("~~~") {
-                inFence.toggle()
-            } else if trimmed == "$$" {
-                mathBlockOpen.toggle()
-            } else if !inFence && !mathBlockOpen {
-                out += Self.inlineMarkSpans(line, lineOffset: offset)
-            }
-            offset += len + 1
+        guard let arr = (try? JSONSerialization
+            .jsonObject(with: Data(
+                inlineMarkSpansJson(text: text).utf8)))
+            as? [[String: Any]], !arr.isEmpty
+        else { return [] }
+        let chars = Array(text); var u16 = [0]
+        for c in chars {
+            u16.append(u16.last! + String(c).utf16.count)
         }
-        return out
+        func range(_ a: Int, _ b: Int) -> NSRange {
+            let lo = max(0, min(a, chars.count))
+            let hi = max(lo, min(b, chars.count))
+            return NSRange(location: u16[lo],
+                           length: u16[hi] - u16[lo])
+        }
+        return arr.compactMap { d in
+            guard let kind = d["kind"] as? String,
+                  let s = d["start"] as? Int,
+                  let e = d["end"] as? Int,
+                  let is_ = d["inner_start"] as? Int,
+                  let ie = d["inner_end"] as? Int
+            else { return nil }
+            return InlineMarkSpan(
+                kind: kind, full: range(s, e),
+                inner: range(is_, ie),
+                depth: d["depth"] as? Int ?? 0,
+                href: d["href"] as? String,
+                label: d["label"] as? String)
+        }
     }
 
-    static func inlineMarkSpans(
-        _ line: String, lineOffset: Int
-    ) -> [InlineMarkSpan] {
-        let delims: [(String, String)] = [
-            ("**", "bold"), ("~~", "strikethrough"),
-            ("==", "highlight"), ("*", "italic"),
-            ("`", "code"), ("$", "formula"),
-        ]
-        let cs = Array(line)
-        func utf16Len(_ r: Range<Int>) -> Int {
-            (String(cs[r]) as NSString).length
-        }
-        var out: [InlineMarkSpan] = []
-        var i = 0
-        while i < cs.count {
-            var matched = false
-            for (d, kind) in delims {
-                let dc = Array(d)
-                guard i + dc.count <= cs.count,
-                      Array(cs[i..<(i + dc.count)])
-                        == dc
-                else { continue }
-                if d == "$", i + 1 < cs.count,
-                   cs[i + 1] == "$" { continue }
-                // 闭合：内容不含定界符首字
-                // （looks_like_markdown 同规）。
-                var j = i + dc.count
-                var close: Int? = nil
-                while j + dc.count <= cs.count {
-                    if Array(cs[j..<(j + dc.count)])
-                        == dc {
-                        if j > i + dc.count,
-                           !cs[i + dc.count].isWhitespace,
-                           !cs[j - 1].isWhitespace {
-                            close = j
-                        }
-                        break
-                    }
-                    if cs[j] == dc[0] { break }
-                    j += 1
-                }
-                guard let c = close else { continue }
-                let fl = lineOffset + utf16Len(0..<i)
-                let il = lineOffset + utf16Len(0..<(i + dc.count))
-                let ie = lineOffset + utf16Len(0..<c)
-                let fe = lineOffset + utf16Len(0..<(c + dc.count))
-                out.append(InlineMarkSpan(kind: kind,
-                    full: NSRange(location: fl, length: fe - fl),
-                    inner: NSRange(location: il, length: ie - il)))
-                i = c + dc.count
-                matched = true
-                break
-            }
-            if !matched { i += 1 }
-        }
-        return out
+    /// 标记 children 构造（线 I3）：字面 MD 正文
+    /// 经 core marked_children 落带标记 children，
+    /// 升格正文标记不丢（整替 stripDelims）。
+    /// highlight 落键（双端字段面同名，I1 合流）。
+    /// 解析失败回单文本节点保字。
+    static func markedChildren(_ text: String)
+        -> [[String: Any]] {
+        guard let arr = (try? JSONSerialization
+            .jsonObject(with: Data(markedChildrenJson(
+                text: text,
+                highlightField: true).utf8)))
+            as? [[String: Any]], !arr.isEmpty
+        else { return [["text": text]] }
+        return arr
     }
 
     /// 标题源区间（解析树真值，UTF16）：多行混合段 classify 只给

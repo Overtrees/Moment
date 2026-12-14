@@ -180,14 +180,11 @@ enum ExportMarkdown {
 
     private static func mdText(_ text: String,
                                run r: [String: Any]) -> String {
-        // 高亮：键为真整段包 ==；否则字面 == 切
-        // 分后高亮段包 ==（与字面存储同形）。
-        var segs: [(Bool, String)]
-        if r["highlight"] as? Bool == true {
-            segs = [(true, text)]
-        } else {
-            segs = ExportInlines.highlightSegments(text)
-        }
+        // 高亮双读取或（I1）：字段整段与字面 ==
+        // 切分任一为真包一层 ==，同在不双包。
+        let fieldHi = r["highlight"] as? Bool == true
+        let segs = ExportInlines.highlightSegments(text)
+            .map { ($0.0 || fieldHi, $0.1) }
         return segs.map { hi, seg in
             var s = wrapMarks(seg, run: r)
             if hi { s = "==\(s)==" }

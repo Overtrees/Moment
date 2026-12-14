@@ -3,10 +3,12 @@
 //! 接受浏览器会产生的同义标签（strong/em）与未知标签（剥壳
 //! 保字），并解码实体。往返保真是验收线（tests/inline_html.rs）。
 //!
-//! 高亮口径（与原版一致）：模型文本里以字面 ==重点== 存储；
-//! 写 HTML 时切段包 <mark class="moment-highlight">（编辑器与
-//! 只读渲染同源，见 split_highlight）；解析时 <mark> 还原为
-//! 字面 ==，往返无损。
+//! 高亮口径（I1 双端同批）：Node.highlight 字段为规范形
+//! （与 bold 等同族、iOS runs 键同名）；存量字面 ==重点==
+//! 双读不迁移——写 HTML 时字段与字面任一为真即包
+//! <mark class="moment-highlight">（split_highlight 切字面、
+//! 字段整段），解析 <mark> 落字段。字面形经本对往返归一
+//! 为字段形（语义恒等、定界符不入文本）。
 
 
 use crate::model::Node;
@@ -18,6 +20,7 @@ struct Marks {
     underline: bool,
     strike: bool,
     code: bool,
+    highlight: bool,
 }
 
 impl Marks {
@@ -38,6 +41,9 @@ impl Marks {
         }
         if self.code {
             node.code = Some(true);
+        }
+        if self.highlight {
+            node.highlight = Some(true);
         }
     }
 }
@@ -133,6 +139,7 @@ fn marks_of(node: &Node) -> Marks {
         underline: node.underline.unwrap_or(false),
         strike: node.strikethrough.unwrap_or(false),
         code: node.code.unwrap_or(false),
+        highlight: node.highlight.unwrap_or(false),
     }
 }
 
@@ -198,10 +205,19 @@ fn write_atom_html(node: &Node, out: &mut String) {
     };
     match ty {
         "codeBlock" => {
-            out.push_str(
-                "<span class=\"mn-atom-inline mn-atom-code\" \
-                 data-moment-atom=\"codeBlock\"><code>",
-            );
+            // 语言落 data-lang（chip CSS 单源）+
+            // language- 类；无语言恒旧形。
+            match crate::inline_atom::code_lang(node) {
+                Some(l) => out.push_str(&format!(
+                    "<span class=\"mn-atom-inline mn-atom-code\" \
+                     data-moment-atom=\"codeBlock\" data-lang=\"{l}\">\
+                     <code class=\"language-{l}\">"
+                )),
+                None => out.push_str(
+                    "<span class=\"mn-atom-inline mn-atom-code\" \
+                     data-moment-atom=\"codeBlock\"><code>",
+                ),
+            }
             out.push_str(
                 &crate::escape::escape_text(&node.plain_text())
                     .replace('\n', "<br>"),
@@ -426,7 +442,10 @@ fn write_node(node: &Node, out: &mut String) {
         wrap("u", marks.underline);
         wrap("s", marks.strike);
         wrap("code", marks.code);
+        // 双读：字段整段高亮与字面 == 切分取或，
+        // 两者同在不嵌套双 mark、定界符不泄漏。
         for (hi, seg) in split_highlight(text) {
+            let hi = hi || marks.highlight;
             if hi {
                 out.push_str("<mark class=\"moment-highlight\">");
             }
@@ -615,18 +634,42 @@ impl Parser {
                             extend_merging(&mut out, kids);
                         }
                         "mark" => {
-                            // 高亮元素还原为字面 ==…==（存储口径）
-                            let kids = self.parse_until(marks, Some("mark"));
-                            extend_merging(&mut out, mark_to_literal(kids));
+                            // 高亮元素落 Node.highlight 字段
+                            // （I1；编辑对 fold_parsed 再折
+                            // 字面 == 入源码态模型，与 bold
+                            // 元素折 ** 同口径）。
+                            let mut m = marks;
+                            m.highlight = true;
+                            let kids = self.parse_until(m, Some("mark"));
+                            extend_merging(&mut out, kids);
                         }
                         "a" => {
+                            // 选区含既有原子套链接（I4）：
+                            // 原子不入 link children（嵌套
+                            // 后 fold 字面压平身份），文本
+                            // 段分段成链、原子原样作同级。
                             let kids = self.parse_until(marks, Some("a"));
-                            out.push(Node {
-                                node_type: Some("link".into()),
-                                children: Some(kids),
-                                url: href,
-                                ..Default::default()
-                            });
+                            let mut group: Vec<Node> = Vec::new();
+                            let flush = |group: &mut Vec<Node>,
+                                             out: &mut Vec<Node>| {
+                                if !group.is_empty() {
+                                    out.push(Node {
+                                        node_type: Some("link".into()),
+                                        children: Some(std::mem::take(group)),
+                                        url: href.clone(),
+                                        ..Default::default()
+                                    });
+                                }
+                            };
+                            for kid in kids {
+                                if is_atom_node(&kid) {
+                                    flush(&mut group, &mut out);
+                                    out.push(kid);
+                                } else {
+                                    group.push(kid);
+                                }
+                            }
+                            flush(&mut group, &mut out);
                         }
                         _ => {
                             // 未知标签（span/div/font…）：剥壳保字
@@ -641,59 +684,11 @@ impl Parser {
     }
 }
 
-/// <mark> 内容 → 字面 ==…==：去掉编辑占位用的零宽空格，首个
-/// 文本节点加前缀 ==、末个加后缀 ==；无文本则整体消失。
-fn mark_to_literal(kids: Vec<Node>) -> Vec<Node> {
-    fn strip_zwsp(nodes: &mut [Node]) {
-        for n in nodes.iter_mut() {
-            if let Some(t) = &mut n.text {
-                *t = t.replace('\u{200b}', "");
-            }
-            if let Some(kids) = &mut n.children {
-                strip_zwsp(kids);
-            }
-        }
-    }
-    fn first_text(nodes: &mut [Node]) -> Option<&mut Node> {
-        for n in nodes.iter_mut() {
-            if n.text.is_some() {
-                return Some(n);
-            }
-            if let Some(kids) = &mut n.children {
-                if let Some(f) = first_text(kids) {
-                    return Some(f);
-                }
-            }
-        }
-        None
-    }
-    fn last_text(nodes: &mut [Node]) -> Option<&mut Node> {
-        for n in nodes.iter_mut().rev() {
-            if n.text.is_some() {
-                return Some(n);
-            }
-            if let Some(kids) = &mut n.children {
-                if let Some(f) = last_text(kids) {
-                    return Some(f);
-                }
-            }
-        }
-        None
-    }
-    let mut kids = kids;
-    strip_zwsp(&mut kids);
-    kids.retain(|n| n.text.as_deref() != Some(""));
-    let Some(first) = first_text(&mut kids) else {
-        return Vec::new();
-    };
-    if let Some(t) = &mut first.text {
-        t.insert_str(0, "==");
-    }
-    let last = last_text(&mut kids).expect("first text exists");
-    if let Some(t) = &mut last.text {
-        t.push_str("==");
-    }
-    kids
+/// 原子节点判据（typed 非 link，与 is_opaque_atom
+/// 同口径）：选区标记套用保身份的分段点（I4；
+/// <mark> 落 highlight 字段归 I1，字面路退役）。
+fn is_atom_node(node: &Node) -> bool {
+    matches!(node.block_type(), Some(t) if t != "link")
 }
 
 /// 拼接子解析结果：边界上相邻的同标记文本节点合并。

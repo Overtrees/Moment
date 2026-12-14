@@ -985,43 +985,61 @@ fn push_skel_span_locked(out: &mut String, s: &str, locked: bool) {
     out.push_str("</span>");
 }
 
-/// 正文行装饰追加：$…$ 定界符与表格竖线包骨架
-/// span，其余逐字转义。只加包裹、正文逐字不变；$
-/// 无同行闭合对时按普通字符处理。
+/// 正文行装饰追加（线 I3 文法单源）：core
+/// mark_grammar 跨度定界符段包骨架 span（与 iOS
+/// mdSkeletonRanges 同文法：**/__/~~/==/`/$/链接
+/// 括号/脚注括号/转义反斜杠弱化、内文逐字），
+/// 表格竖线（代码/公式跨度外）同包骨架。只加
+/// 包裹、正文逐字不变（innerText 透明）。
 fn push_source_body(out: &mut String, s: &str) {
-    let bytes = s.as_bytes();
-    let mut i = 0usize;
-    let mut plain_start = 0usize;
-    while i < bytes.len() {
-        let ch = s[i..].chars().next().unwrap_or(' ');
-        if ch == '$' {
-            if let Some(rel) = s[i + 1..].find('$') {
-                if plain_start < i {
-                    out.push_str(&moment_core::escape_text(&s[plain_start..i]));
-                }
-                push_skel_span(out, "$");
-                if rel > 0 {
-                    out.push_str(&moment_core::escape_text(&s[i + 1..i + 1 + rel]));
-                }
-                push_skel_span(out, "$");
-                i = i + 1 + rel + 1;
-                plain_start = i;
-                continue;
-            }
+    let cs: Vec<char> = s.chars().collect();
+    let spans = moment_core::inline_mark_spans_line(s);
+    let mut points: Vec<usize> = vec![0, cs.len()];
+    for sp in &spans {
+        points.extend([
+            sp.start,
+            sp.end,
+            sp.inner_start,
+            sp.inner_end,
+        ]);
+    }
+    // 竖线断点（不透明跨度内文除外）。
+    for (i, c) in cs.iter().enumerate() {
+        if *c == '|'
+            && !spans.iter().any(|sp| {
+                sp.kind.is_opaque()
+                    && i >= sp.inner_start
+                    && i < sp.inner_end
+            })
+        {
+            points.extend([i, i + 1]);
         }
-        if ch == '|' {
-            if plain_start < i {
-                out.push_str(&moment_core::escape_text(&s[plain_start..i]));
-            }
-            push_skel_span(out, "|");
-            i += 1;
-            plain_start = i;
+    }
+    points.sort_unstable();
+    points.dedup();
+    for w in points.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        if a >= b {
             continue;
         }
-        i += ch.len_utf8();
-    }
-    if plain_start < s.len() {
-        out.push_str(&moment_core::escape_text(&s[plain_start..]));
+        let t: String = cs[a..b].iter().collect();
+        let delim = spans.iter().any(|sp| {
+            a >= sp.start
+                && b <= sp.end
+                && (a < sp.inner_start
+                    || b > sp.inner_end)
+        });
+        let pipe = t == "|"
+            && !spans.iter().any(|sp| {
+                sp.kind.is_opaque()
+                    && a >= sp.inner_start
+                    && a < sp.inner_end
+            });
+        if delim || pipe {
+            push_skel_span(out, &t);
+        } else {
+            out.push_str(&moment_core::escape_text(&t));
+        }
     }
 }
 
@@ -1836,7 +1854,7 @@ fn is_todo_list_source(plain: &str) -> bool {
 
 pub(super) fn md_kind_name(plain: &str) -> &'static str {
     match crate::blocks::md_classify(plain) {
-        Some(crate::blocks::MdKind::Code(_)) => "code",
+        Some(crate::blocks::MdKind::Code { .. }) => "code",
         Some(crate::blocks::MdKind::List { .. }) => "list",
         Some(crate::blocks::MdKind::Callout { .. }) => "callout",
         Some(crate::blocks::MdKind::Heading { .. }) => "heading",
@@ -1926,5 +1944,22 @@ mod heading_paint_tests {
             !md_source_painted_html("甲题\n===")
                 .contains("md-heading-line")
         );
+    }
+
+    /// I3 涂装文法单源：标记定界符入骨架 span、
+    /// 内文逐字；转义反斜杠弱化、散星不弱化。
+    #[test]
+    fn mark_delims_painted_i3() {
+        let html = md_source_painted_html("**粗**与__粗2__");
+        assert!(
+            html.contains(
+                "<span class=\"md-skel\">**</span>粗<span class=\"md-skel\">**</span>"
+            ),
+            "{html}"
+        );
+        assert!(html.contains("__</span>粗2"), "{html}");
+        let html = md_source_painted_html("\\*星与 a * b");
+        assert!(html.contains("md-skel\">\\</span>*星"), "{html}");
+        assert!(!html.contains("md-skel\">*</span> b"), "{html}");
     }
 }

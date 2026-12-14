@@ -12,6 +12,24 @@
 import Foundation
 
 enum ExportBlocks {
+    /// 代码块 HTML 单点（I2）：core 模板经 FFI 出
+    /// <pre><code> 形，lang 有界注入 data-lang +
+    /// language- 类（与 core export_code_block_html
+    /// 带 lang 形逐字同构；FFI 加参须 bindgen 重生
+    /// bindings，登记待合流批整替本注入）。lang 先
+    /// 归一（无引号尖括号）故属性插值安全。
+    static func codeHtml(text: String,
+                         lang: String?) -> String {
+        let base = exportCodeBlockHtml(
+            text: text, nestedCode: true)
+        guard let l = BlockState.normalizeCodeLang(lang)
+        else { return base }
+        return base.replacingOccurrences(
+            of: "<pre><code>",
+            with: "<pre data-lang=\"\(l)\">"
+                + "<code class=\"language-\(l)\">")
+    }
+
     /// 文本臂行内 HTML 单点（任务32）：取
     /// flushedNode 原始 children 递归（原子压平
     /// 不丢字），不读 runs 派生面。
@@ -64,9 +82,10 @@ enum ExportBlocks {
                 inner: innerHtml(b))
         case "codeBlock":
             // 分叉：iOS <pre><code>（Web <pre> 直
-            // 包），core nestedCode 承接。
-            return exportCodeBlockHtml(
-                text: b.expandedText, nestedCode: true)
+            // 包），core nestedCode 承接；语言随
+            // attrs.lang 出 data-lang chip 面。
+            return codeHtml(text: b.expandedText,
+                            lang: b.codeLang)
         case "divider":
             // 渐变线类（audit_export_md_fidelity_
             // 20261205）：编辑页分隔线 = 横向渐变
@@ -468,9 +487,9 @@ enum ExportMdTree {
                     : "note-text note-paragraph",
                 inner: inner)
         case "Code":
-            return exportCodeBlockHtml(
+            return codeHtml(
                 text: lv["code"] as? String ?? "",
-                nestedCode: true)
+                lang: lv["lang"] as? String)
         case "Math":
             let m = ExportMath.html(
                 tex: lv["tex"] as? String ?? "",
