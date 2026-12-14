@@ -931,7 +931,7 @@ final class EditorModel: ObservableObject {
     struct AtomEditState {
         var blockId: String; var atomId: String
         var type: String; var variant: String
-        var draft: String
+        var draft: String; var origDraft: String = ""
         /// 逐型子编辑位：级别/勾选/起始号/代码语言
         /// （lang 空串 = 无语言，chip 清除同义）。
         var level: Int = 2; var lang: String = ""

@@ -299,19 +299,14 @@ extension EditorModel {
         return true
     }
 
-    /// forge 含原子段守卫（F2-3，forgeMd 首判单
-    /// 点）：整段选区/多段套用入含原子段时骨架
-    /// 包原子恒字面残留、table/divider forge 压
-    /// 平丢原子。裁决：paragraph 先物化即脱骨架
-    /// （不套骨架）；heading/quote/callout/todo/
-    /// 列表先物化再整段原子化套用（内层原子压平
-    /// 入正文、文本全保，与选区包原子同口径）；
-    /// codeBlock/mathBlock 多行无原子形明确否决
-    /// 保原文；table/divider 否决骨架路（单段入
-    /// 口先行分流拆段/原子插入保内容，本守卫兜
-    /// 多段套用与直调）。回 true = 已处理/已否
-    /// 决，forgeMd 不再套骨架。token 已由调用方
-    /// 剥离，落点按物化映射换算。
+    /// forge 含原子段守卫（F2-3/I4，forgeMd 首
+    /// 判单点）：整段选区/多段套用入含原子段时
+    /// 骨架包原子恒字面残留、整段原子化压平内
+    /// 层原子身份。裁决：paragraph 先物化即脱
+    /// 骨架；余项一律否决保原文与原子身份（Web
+    /// op_md_apply veto 同口径，table/divider 单
+    /// 段入口先行分流拆段/原子插入）。回 true =
+    /// 已处理/已否决。token 已剥离、落点映射。
     func forgeAtomSegmentGuard(
         _ act: String, on b: BlockState) -> Bool {
         guard segmentHasInlineAtom(b)
@@ -335,49 +330,12 @@ extension EditorModel {
                 "EDIT md forge paragraph "
                 + "atom-materialize \(b.id)")
             return true
-        case "table", "divider":
+        default:
+            focusAtomSegment(
+                at: max(0, min(caret, b.text.count)))
             DiagLog.shared.log(.info,
                 "EDIT md forge veto \(act) "
-                + "atom-segment \(b.id)")
-            return true
-        default:
-            let body = b.expandedText
-                .trimmingCharacters(
-                    in: .whitespacesAndNewlines)
-            if (act == "codeBlock"
-                    || act == "mathBlock"),
-               body.contains("\n") {
-                DiagLog.shared.log(.info,
-                    "EDIT md forge veto \(act) "
-                    + "atom-multiline \(b.id)")
-                return true
-            }
-            // forge codeBlock 保既有代码原子语言
-            // （I2：expandedText 压平不丢 lang）。
-            let keepLang = act == "codeBlock"
-                ? b.runs.compactMap {
-                    ($0["_atom"] as? [String: Any])
-                        .flatMap(BlockState.atomLang)
-                }.first : nil
-            var node = BlockState.makeInlineAtom(
-                type: act, text: body, lang: keepLang)
-            if act == "todo", b.checked {
-                var attrs = node["attrs"]
-                    as? [String: Any] ?? [:]
-                attrs["checked"] = true
-                node["attrs"] = attrs
-            }
-            b.runs = [BlockState.inlineAtomRun(node)]
-            b.text = BlockState.atomPlaceholder
-            b.node = ["id": b.id, "type": "paragraph",
-                      "children": BlockState
-                        .childrenFrom(runs: b.runs)]
-            b.checked = false
-            b.nodeVersion += 1
-            focusAtomSegment(at: 1)
-            DiagLog.shared.log(.info,
-                "EDIT md forge atomize \(act) "
-                + "\(b.id) bodyLen=\(body.count)")
+                + "atom-identity \(b.id)")
             return true
         }
     }
@@ -511,6 +469,20 @@ extension EditorModel {
     /// 内既有字面 MD 先物化；余回 false 走字面双态。
     func applyInlineMarkInAtomSegment( _ act: String, on b: BlockState, selStart: Int, selLen: Int) -> Bool {
         let markKeys: Set<String> = ["bold", "italic", "code", "strikethrough", "highlight"]
+        // formula 选区含原子否决保身份（I4）：字面
+        // $…$ 包原子占位恒骨架残留，选区原文全保、
+        // 落点回选区首（Web formula veto 同口径）。
+        if act == "formula",
+           selContainsAtom(b, start: selStart,
+                           len: selLen) {
+            focusBlockId = b.id; focusCaretEnd = false
+            pendingCaretOffset = selStart
+            pendingSelectionLength = selLen
+            DiagLog.shared.log(.info,
+                "EDIT slash formula veto "
+                + "sel-atom-preserve \(b.id)")
+            return true
+        }
         guard markKeys.contains(act), b.runs.contains(where: {
             ($0["_atom"] as? [String: Any]).map(BlockState.isInlineAtom) == true
         }) else { return false }

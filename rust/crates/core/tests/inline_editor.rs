@@ -523,3 +523,48 @@ fn painted_link_literal_derives_anchor_and_roundtrips() {
     assert!(!html.contains("<a "), "{html}");
     assert_eq!(editor_html_to_inlines(&html), plain_brackets);
 }
+
+/// 选区含既有原子套标记保身份（I4）：高亮/链接/
+/// 粗体元素罩住原子面时回收——原子节点逐字保留
+/// （id/type/children 不改、不吞），文本段照常套
+/// 标记；无文原子（divider）罩高亮不消失。
+#[test]
+fn mark_wrap_over_atom_preserves_identity() {
+    let mut quote = Node {
+        node_type: Some("quote".into()),
+        id: Some("q1".into()),
+        children: Some(vec![text("引粗", &["bold"])]),
+        ..Default::default()
+    };
+    quote.callout_type = None;
+    let divider = Node {
+        node_type: Some("divider".into()),
+        id: Some("d1".into()),
+        ..Default::default()
+    };
+    let kids = vec![plain("甲"), quote.clone(), plain("丙"), divider.clone()];
+    let html = inlines_to_editor_html(&kids);
+    // 面内标记渲染 + 草稿属性（子编辑字面草稿单源）。
+    assert!(html.contains("<b>引粗</b>"), "{html}");
+    assert!(html.contains("data-mn-atom-draft=\"**引粗**\""), "{html}");
+    for wrap in [
+        format!("<mark>{html}</mark>"),
+        format!("<b>{html}</b>"),
+        format!("<a href=\"https://example.com\">{html}</a>"),
+    ] {
+        let back = editor_html_to_inlines(&wrap);
+        let atoms: Vec<&Node> = back
+            .iter()
+            .filter(|n| matches!(n.block_type(), Some(t) if t != "link"))
+            .collect();
+        assert_eq!(atoms.len(), 2, "{wrap} -> {back:?}");
+        assert_eq!(atoms[0], &quote, "quote 身份/children 不改");
+        assert_eq!(atoms[1], &divider, "divider 不吞");
+    }
+    // 高亮文本段 == 落字面、原子子文本不被改写。
+    let back = editor_html_to_inlines(&format!("<mark>{html}</mark>"));
+    let joined: String = back.iter().map(|n| n.plain_text()).collect();
+    assert!(joined.contains("==甲=="), "{back:?}");
+    assert!(joined.contains("==丙=="), "{back:?}");
+    assert_eq!(back[1].children.as_deref(), quote.children.as_deref());
+}

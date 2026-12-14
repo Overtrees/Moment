@@ -50,8 +50,9 @@ pub use migrate::{
     normalize_stock_value, normalize_value, MigrationStats, StockNormalization,
 };
 pub use inline_atom::{
-    atom_callout_variant, atom_md_has_header, atom_to_md, code_lang, is_inline_atom,
-    is_inline_atom_type, is_literal_atom_type, make_callout_atom,
+    atom_body_draft, atom_callout_variant, atom_children_to_draft, atom_md_has_header,
+    atom_to_md, code_lang, draft_to_atom_children, is_inline_atom, is_inline_atom_type,
+    is_literal_atom_type, is_text_atom_type, make_callout_atom,
     make_code_atom, make_divider_atom, make_formula_atom,
     make_gallery_atom, make_heading_atom, make_image_atom,
     make_image_text_row_atom, make_list_atom, make_list_item,

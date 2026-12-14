@@ -733,26 +733,53 @@ pub(super) fn handle_bridge_msg(
                                     a.callout_type = Some(v.to_string());
                                 }
                             }
-                            // 列表原子子编辑只换单项文本、项 id 保真
+                            // 草稿标记保真（I4）：草稿为字面
+                            // 标记形（data-mn-atom-draft 单
+                            // 源），文本型提交物化回标记
+                            // children、手打标记同路成形；
+                            // 未改草稿不回写 children（原
+                            // 节点逐字保，含未知 typed 子
+                            // 节点/链接 id）；字面型维持单
+                            // 文本节点不解标记。
+                            let ty = k.node_type.as_deref().unwrap_or("");
+                            let unchanged =
+                                text == moment_core::atom_body_draft(k);
+                            let new_kids: Vec<Node> = if unchanged {
+                                Vec::new()
+                            } else if moment_core::is_text_atom_type(ty) {
+                                moment_core::draft_to_atom_children(text)
+                            } else {
+                                vec![text_node(text)]
+                            };
                             if matches!(
                                 k.node_type.as_deref(),
                                 Some("bulleted-list" | "numbered-list")
                             ) {
-                                let item_id = k
-                                    .children
-                                    .as_deref()
-                                    .and_then(|c| c.first())
-                                    .and_then(|it| it.id.clone());
-                                a.children = Some(vec![Node {
-                                    node_type: Some("list-item".into()),
-                                    id: item_id,
-                                    children: Some(vec![text_node(text)]),
-                                    ..Default::default()
-                                }]);
-                            } else {
-                                a.children = Some(vec![text_node(text)]);
+                                if !unchanged {
+                                    // 列表原子只换单项、项 id 保真
+                                    let item_id = k
+                                        .children
+                                        .as_deref()
+                                        .and_then(|c| c.first())
+                                        .and_then(|it| it.id.clone());
+                                    a.children = Some(vec![Node {
+                                        node_type: Some("list-item".into()),
+                                        id: item_id,
+                                        children: Some(new_kids),
+                                        ..Default::default()
+                                    }]);
+                                }
+                            } else if !unchanged {
+                                a.children = Some(new_kids);
                             }
-                            caret += text.encode_utf16().count();
+                            caret += a.plain_text().encode_utf16().count();
+                            diag::log(
+                                "EDIT",
+                                &format!(
+                                    "inline atom draft {bid} type={ty} unchanged={}",
+                                    unchanged as u8
+                                ),
+                            );
                             out.push(a);
                         }
                     } else {

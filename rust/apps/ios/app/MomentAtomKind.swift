@@ -199,7 +199,10 @@ extension BlockState {
         _ atom: [String: Any], body: String,
         level: Int? = nil, checked: Bool? = nil,
         start: Int? = nil, variant: String? = nil,
-        lang: String? = nil) -> [String: Any] {
+        lang: String? = nil,
+        children: [[String: Any]]? = nil) -> [String: Any] {
+        // children 非 nil = 草稿物化标记节点（I4）。
+        let kids = children ?? [["text": body]]
         var n = atom
         var attrs = n["attrs"] as? [String: Any] ?? [:]
         switch BlockKind.canonicalAtomType(atom) {
@@ -207,22 +210,24 @@ extension BlockState {
             n["type"] = "heading"
             attrs["level"] = min(3, max(1, level ?? atomLevel(atom)))
             n["attrs"] = attrs
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "todo":
             attrs["checked"] = checked ?? atomChecked(atom)
             n["attrs"] = attrs
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "bulleted-list", "numbered-list":
-            // 保 list-item 形：首子为 list-item 时只换
-            // 其 children，余形直换。
-            if var first = (n["children"] as? [[String: Any]])?.first,
-               first["type"] as? String == "list-item" {
-                first["children"] = [["text": body]]
+            // 保 list-item 形：首子为 list-item
+            // 时只换其 children，余形直换。
+            if var first = (n["children"]
+                as? [[String: Any]])?.first,
+               first["type"] as? String
+                   == "list-item" {
+                first["children"] = kids
                 n["children"] = [first]
             } else {
-                n["children"] = [["text": body]]
+                n["children"] = kids
             }
             n.removeValue(forKey: "text")
             if BlockKind.canonicalAtomType(atom) == "numbered-list" {
@@ -248,11 +253,11 @@ extension BlockState {
                 n["caption"] = body
             }
         case "imageTextRow":
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "callout":
             if let variant { n["calloutType"] = variant }
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         case "codeBlock":
             // lang nil=保原值、空串=清除、值=归一落
@@ -268,7 +273,7 @@ extension BlockState {
             n["children"] = [["text": body]]
             n.removeValue(forKey: "text")
         default:
-            n["children"] = [["text": body]]
+            n["children"] = kids
             n.removeValue(forKey: "text")
         }
         return n
@@ -715,3 +720,248 @@ extension EditorModel {
         return true
     }
 }
+
+// 原子草稿/身份扩展（线 I4，合流自 Handoff 迁入
+// 本文件按作用归位：Handoff 已载 I3 物化本体，
+// 体量锁 1000 无豁免）。
+extension BlockState {
+    /// 文本型原子集（core is_text_atom_type 同
+    /// 口径）：children 为行内标记节点、子编辑
+    /// 草稿走字面标记形；字面型/无内文型草稿
+    /// 恒纯文本不解标记。
+    static func isTextAtom(_ c: [String: Any]) -> Bool {
+        ["quote", "callout", "heading", "todo",
+         "bulleted-list", "numbered-list",
+         "imageTextRow"].contains(
+            BlockKind.canonicalAtomType(c) ?? "")
+    }
+
+    /// 原子子编辑草稿单点（I4，core atom_body_
+    /// draft 同口径）：文本型 children 标记折字
+    /// 面形（**粗**/*斜*/~~删~~/`码`/<u>线</u>/
+    /// [链](url)，高亮 == 原样），旧口径草稿 =
+    /// 纯文本、提交单文本节点回写压平标记。列
+    /// 表取首项 children，余型回 atomBodyText。
+    static func atomDraftText(_ c: [String: Any])
+        -> String {
+        let ty = BlockKind.canonicalAtomType(c) ?? ""
+        if ty == "bulleted-list"
+            || ty == "numbered-list",
+           let first = (c["children"]
+               as? [[String: Any]])?.first,
+           first["type"] as? String == "list-item" {
+            return draftFromChildren(
+                first["children"]
+                    as? [[String: Any]] ?? [])
+        }
+        if isTextAtom(c),
+           let kids = c["children"]
+               as? [[String: Any]], !kids.isEmpty {
+            return draftFromChildren(kids)
+        }
+        return atomBodyText(c)
+    }
+
+    private static func draftFromChildren(
+        _ kids: [[String: Any]]) -> String {
+        var out = ""
+        for n in kids { draftNode(n, into: &out) }
+        return out
+    }
+
+    private static func draftNode(
+        _ n: [String: Any], into out: inout String) {
+        if n["type"] as? String == "link" {
+            var inner = ""
+            for k in n["children"]
+                as? [[String: Any]] ?? [] {
+                draftNode(k, into: &inner)
+            }
+            if inner.isEmpty {
+                inner = atomPlainText(n)
+            }
+            let url = n["url"] as? String
+                ?? (n["attrs"] as? [String: Any])?[
+                    "url"] as? String ?? ""
+            let wrapped = url.contains(
+                where: { ") \t\n".contains($0) })
+                ? "<\(url)>" : url
+            out += "[\(inner)](\(wrapped))"
+            return
+        }
+        if let text = n["text"] as? String {
+            if text.isEmpty { return }
+            // highlight 字段键折 == 字面草稿（I1
+            // 字段规范形，提交经 MD 解析回字段）。
+            var marks: [(String, String)] = []
+            if n["underline"] as? Bool == true {
+                marks.append(("<u>", "</u>"))
+            }
+            if n["bold"] as? Bool == true {
+                marks.append(("**", "**"))
+            }
+            if n["italic"] as? Bool == true {
+                marks.append(("*", "*"))
+            }
+            if n["strikethrough"] as? Bool == true {
+                marks.append(("~~", "~~"))
+            }
+            if n["highlight"] as? Bool == true {
+                marks.append(("==", "=="))
+            }
+            let isCode = n["code"] as? Bool == true
+            for (i, line) in text.split(
+                separator: "\n",
+                omittingEmptySubsequences: false
+            ).enumerated() {
+                if i > 0 { out += "\n" }
+                let s = String(line)
+                let core = s.trimmingCharacters(
+                    in: .whitespaces)
+                if core.isEmpty
+                    || (marks.isEmpty && !isCode) {
+                    out += s
+                    continue
+                }
+                let lead = String(s.prefix(
+                    while: { $0.isWhitespace }))
+                let trail = String(s.reversed().prefix(
+                    while: { $0.isWhitespace })
+                    .reversed())
+                // code 逐行定界（core draft_wrapped
+                // 同口径）：含反引号双定界，core 以
+                // 反引号起止再加空格 padding。
+                var lineMarks = marks
+                if isCode {
+                    if core.contains("`") {
+                        let pad = core.hasPrefix("`")
+                            || core.hasSuffix("`")
+                        lineMarks.append(pad
+                            ? ("`` ", " ``")
+                            : ("``", "``"))
+                    } else {
+                        lineMarks.append(("`", "`"))
+                    }
+                }
+                out += lead
+                    + lineMarks.map { $0.0 }.joined()
+                    + core
+                    + lineMarks.reversed()
+                        .map { $0.1 }.joined()
+                    + trail
+            }
+            return
+        }
+        for k in n["children"]
+            as? [[String: Any]] ?? [] {
+            draftNode(k, into: &out)
+        }
+    }
+
+    /// 草稿 → 原子 children（core draft_to_atom_
+    /// children 同口径）：逐行经 core MD 行内解
+    /// 析 FFI 物化标记/link，手打标记同路成形；
+    /// 解析出嵌套 typed 节点（[[moment-…]] 不
+    /// 许嵌套）或整行被骨架吞没（# 题/> 引）
+    /// 时该行回字面文本，不吞字不嵌套。
+    static func atomChildrenFromDraft(
+        _ draft: String) -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        func pushText(_ t: String) {
+            if t.isEmpty { return }
+            if var last = out.last,
+               last["type"] == nil,
+               last.count == 1,
+               let lt = last["text"] as? String {
+                last["text"] = lt + t
+                out[out.count - 1] = last
+            } else {
+                out.append(["text": t])
+            }
+        }
+        for (i, line) in draft.split(
+            separator: "\n",
+            omittingEmptySubsequences: false
+        ).enumerated() {
+            if i > 0 { pushText("\n") }
+            let s = String(line)
+            if s.isEmpty { continue }
+            let json = inlineAtomMdLineChildrenJson(
+                line: s)
+            let parsed = (try? JSONSerialization
+                .jsonObject(with: Data(json.utf8)))
+                as? [[String: Any]] ?? []
+            let nested = parsed.contains {
+                let t = $0["type"] as? String
+                return t != nil && t != "link"
+            }
+            if nested || parsed.isEmpty {
+                pushText(s)
+            } else {
+                for n in parsed {
+                    if n["type"] == nil,
+                       n.count == 1,
+                       let t = n["text"] as? String {
+                        pushText(t)
+                    } else {
+                        out.append(n)
+                    }
+                }
+            }
+        }
+        return out.isEmpty ? [["text": ""]] : out
+    }
+}
+
+extension EditorModel {
+    /// 选区含既有原子判据（I4 套用保身份单点）：
+    /// 字符区间内任一 _atom run 即真。
+    func selContainsAtom(_ b: BlockState,
+                         start: Int, len: Int) -> Bool {
+        len > 0 && sliceRuns(b.runs, from: start,
+                             to: start + len)
+            .contains { $0["_atom"] != nil }
+    }
+
+    /// 子编辑写回节点（I4）：未改草稿原 children
+    /// 逐字保（只换变体/级别/勾选/起始号），改
+    /// 过的文本型草稿物化标记 children，字面型
+    /// 纯文本回写。决策记行供 Diag 对账。
+    func atomEditNode(orig: [String: Any],
+                      draft: String, origDraft: String,
+                      level: Int, checked: Bool,
+                      start: Int, variant: String,
+                      lang: String? = nil)
+        -> [String: Any] {
+        let unchanged = draft == origDraft
+        let kids: [[String: Any]]? = unchanged
+            ? (orig["children"] as? [[String: Any]])
+            : (BlockState.isTextAtom(orig)
+               ? BlockState.atomChildrenFromDraft(draft)
+               : nil)
+        DiagLog.shared.log(.info,
+            "EDIT atom draft commit type="
+            + "\(BlockKind.canonicalAtomType(orig) ?? "")"
+            + " unchanged=\(unchanged ? 1 : 0)"
+            + " kids=\(kids?.count ?? -1)")
+        // 列表未改：children 为 list-item 集，
+        // atomWithBody 会把 kids 落首项内——未改
+        // 时传首项 children 保形。
+        var effKids = kids
+        let ty = BlockKind.canonicalAtomType(orig)
+        if unchanged,
+           ty == "bulleted-list"
+               || ty == "numbered-list",
+           let first = kids?.first,
+           first["type"] as? String == "list-item" {
+            effKids = first["children"]
+                as? [[String: Any]]
+        }
+        return BlockState.atomWithBody(
+            orig, body: draft, level: level,
+            checked: checked, start: start,
+            variant: variant, lang: lang,
+            children: effKids)
+    }
+}
+

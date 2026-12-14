@@ -948,6 +948,259 @@ pub fn md_line_to_children(line: &str) -> Vec<Node> {
     out
 }
 
+/// 文本型原子（children 为行内标记节点、子编辑草稿
+/// 走字面标记口径）：字面型（codeBlock/mathBlock/
+/// formula）与无内文型（divider/image/gallery）不入
+/// ——其草稿恒纯文本/说明，不解标记。别名型同入
+/// （双端 canonical 前的存量形）。
+pub fn is_text_atom_type(ty: &str) -> bool {
+    matches!(
+        ty,
+        "quote"
+            | "callout"
+            | "heading"
+            | "heading1"
+            | "heading2"
+            | "heading3"
+            | "todo"
+            | "bulleted-list"
+            | "numbered-list"
+            | "bulletList"
+            | "numberList"
+            | "imageTextRow"
+    )
+}
+
+/// 原子 children → 子编辑草稿（字面标记口径，与
+/// inline_editor 折字面同字母表：粗 **、斜 *、删
+/// ~~、码 `、下划线 <u>、链接 [文](url)、高亮
+/// 字段折 ==（I1 合流对账））。旧口径草稿 =
+/// plain_text、提交整段单文本节点回写——children
+/// 标记（粗/斜/链接…）开一次子编辑即压平丢失，
+/// 面内手打 ** 亦恒字面（登记项 I4）。草稿改字面
+/// 形后标记可见可改，提交经 draft_to_atom_children
+/// 物化回标记节点，手打标记同路成形。首尾空白移
+/// 出包裹（** x ** 解析不认）、多行逐行包裹（草稿
+/// 解析逐行），往返语义恒等。未知 typed 子节点只
+/// 出纯文本（身份保真靠调用方未改草稿捷径，见
+/// 双端 commitAtomEdit/atomEdit 未改不回写 children）。
+pub fn atom_children_to_draft(children: &[Node]) -> String {
+    let mut out = String::new();
+    for n in children {
+        draft_node(n, &mut out);
+    }
+    out
+}
+
+fn draft_node(node: &Node, out: &mut String) {
+    if node.block_type() == Some("link") {
+        let url = node.url.as_deref().unwrap_or("");
+        let mut inner = String::new();
+        for k in node.children.as_deref().unwrap_or(&[]) {
+            draft_node(k, &mut inner);
+        }
+        if inner.is_empty() {
+            inner = node.plain_text();
+        }
+        out.push('[');
+        out.push_str(&inner);
+        out.push_str("](");
+        if url.contains([')', ' ', '\t', '\n']) {
+            out.push('<');
+            out.push_str(url);
+            out.push('>');
+        } else {
+            out.push_str(url);
+        }
+        out.push(')');
+        return;
+    }
+    if let Some(text) = &node.text {
+        if text.is_empty() {
+            return;
+        }
+        let marks = Marks {
+            bold: node.bold.unwrap_or(false),
+            italic: node.italic.unwrap_or(false),
+            underline: node.underline.unwrap_or(false),
+            strikethrough: node.strikethrough.unwrap_or(false),
+            code: node.code.unwrap_or(false),
+            highlight: node.highlight.unwrap_or(false),
+        };
+        // 逐行包裹：草稿解析逐行，跨行包裹定界符
+        // 在行界断裂不成对。
+        for (i, line) in text.split('\n').enumerate() {
+            if i > 0 {
+                out.push('\n');
+            }
+            draft_wrapped(line, &marks, out);
+        }
+        return;
+    }
+    if let Some(kids) = &node.children {
+        for k in kids {
+            draft_node(k, out);
+        }
+    }
+}
+
+fn draft_wrapped(line: &str, marks: &Marks, out: &mut String) {
+    let core = line.trim();
+    if core.is_empty() {
+        out.push_str(line);
+        return;
+    }
+    let lead = &line[..line.len() - line.trim_start().len()];
+    let trail = &line[line.trim_end().len()..];
+    out.push_str(lead);
+    let mut open = String::new();
+    let mut close = String::new();
+    if marks.underline {
+        open.push_str("<u>");
+        close.insert_str(0, "</u>");
+    }
+    if marks.bold {
+        open.push_str("**");
+        close.insert_str(0, "**");
+    }
+    if marks.italic {
+        open.push('*');
+        close.insert(0, '*');
+    }
+    if marks.strikethrough {
+        open.push_str("~~");
+        close.insert_str(0, "~~");
+    }
+    if marks.highlight {
+        open.push_str("==");
+        close.insert_str(0, "==");
+    }
+    if marks.code {
+        if core.contains('`') {
+            let pad = core.starts_with(['`', ' ']) || core.ends_with(['`', ' ']);
+            if pad {
+                open.push_str("`` ");
+                close.insert_str(0, " ``");
+            } else {
+                open.push_str("``");
+                close.insert_str(0, "``");
+            }
+        } else {
+            open.push('`');
+            close.insert(0, '`');
+        }
+    }
+    out.push_str(&open);
+    out.push_str(core);
+    out.push_str(&close);
+    out.push_str(trail);
+}
+
+/// 原子正文草稿单点：文本型折 children 字面标记
+/// （列表取首项 children，与双端子编辑单项口径
+/// 同），字面型/无内文型回纯文本/说明（caption
+/// 优先，与 iOS atomBodyText 同读法）。
+pub fn atom_body_draft(node: &Node) -> String {
+    let ty = node.block_type().unwrap_or("");
+    if matches!(ty, "bulleted-list" | "numbered-list" | "bulletList" | "numberList") {
+        if let Some(item) = node
+            .children
+            .as_deref()
+            .and_then(|c| c.first())
+            .filter(|it| it.block_type() == Some("list-item"))
+        {
+            return atom_children_to_draft(item.children.as_deref().unwrap_or(&[]));
+        }
+    }
+    if is_text_atom_type(ty) {
+        let kids = node.children.as_deref().unwrap_or(&[]);
+        if !kids.is_empty() {
+            return atom_children_to_draft(kids);
+        }
+    }
+    if matches!(ty, "image" | "gallery") {
+        if let Some(cap) = node.caption.as_deref().filter(|c| !c.is_empty()) {
+            return cap.to_string();
+        }
+    }
+    node.plain_text()
+}
+
+/// 子编辑草稿 → 原子 children（atom_children_to_draft
+/// 逆路）：逐行经 core MD 行内解析（md_line_to_
+/// children 单源，不另写文法）物化标记/link 节点，
+/// 手打 **粗**/`码`/~~删~~/==高亮==/[链](url) 同
+/// 路成形（== 经 MD 解析落 highlight 字段，I1）。
+/// 否决逐行保字：解析出嵌套 typed 节点（草稿手打
+/// [[moment-…]] 原子语法不许嵌套入原子）或整行
+/// 被块骨架吞没（# 题/> 引/- 项解析为空）时该行
+/// 回字面文本节点，不吞字不嵌套。行间 \n 落文本
+/// 节点、相邻同标记合并。
+pub fn draft_to_atom_children(draft: &str) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
+    for (i, line) in draft.split('\n').enumerate() {
+        if i > 0 {
+            push_draft_text(&mut out, "\n", &Marks::default());
+        }
+        if line.is_empty() {
+            continue;
+        }
+        let parsed = md_line_to_children(line);
+        let nested = parsed
+            .iter()
+            .any(|n| matches!(n.block_type(), Some(t) if t != "link"));
+        if nested || parsed.is_empty() {
+            push_draft_text(&mut out, line, &Marks::default());
+        } else {
+            for n in parsed {
+                push_draft_node(&mut out, n);
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push(text_node(String::new(), &Marks::default()));
+    }
+    out
+}
+
+fn push_draft_text(out: &mut Vec<Node>, text: &str, marks: &Marks) {
+    if text.is_empty() {
+        return;
+    }
+    if let Some(last) = out.last_mut() {
+        if last.is_text()
+            && last.bold.unwrap_or(false) == marks.bold
+            && last.italic.unwrap_or(false) == marks.italic
+            && last.underline.unwrap_or(false) == marks.underline
+            && last.strikethrough.unwrap_or(false) == marks.strikethrough
+            && last.code.unwrap_or(false) == marks.code
+            && last.highlight.unwrap_or(false) == marks.highlight
+        {
+            if let Some(t) = &mut last.text {
+                t.push_str(text);
+                return;
+            }
+        }
+    }
+    out.push(text_node(text.to_string(), marks));
+}
+
+fn push_draft_node(out: &mut Vec<Node>, node: Node) {
+    if node.is_text() {
+        let marks = Marks {
+            bold: node.bold.unwrap_or(false),
+            italic: node.italic.unwrap_or(false),
+            underline: node.underline.unwrap_or(false),
+            strikethrough: node.strikethrough.unwrap_or(false),
+            code: node.code.unwrap_or(false),
+            highlight: node.highlight.unwrap_or(false),
+        };
+        push_draft_text(out, node.text.as_deref().unwrap_or(""), &marks);
+    } else {
+        out.push(node);
+    }
+}
+
 #[derive(Clone, Default)]
 struct Marks {
     bold: bool,
@@ -1402,5 +1655,104 @@ mod tests {
         bad_atom.attrs.lang = Some("rust ignore".into());
         let issues = validate_inline_atoms(&[para(vec![bad_atom])]);
         assert_eq!(issues.len(), 1, "{issues:?}");
+    }
+
+    /// 子编辑草稿往返（I4）：children 标记折字面草
+    /// 稿、提交物化回标记节点，逐标记型语义恒等；
+    /// 手打标记同路成形；骨架行/嵌套原子语法逐行
+    /// 否决保字；字面型草稿不解标记。
+    #[test]
+    fn atom_draft_marks_roundtrip() {
+        let marked = |t: &str, f: fn(&mut Node)| {
+            let mut n = text(t);
+            f(&mut n);
+            n
+        };
+        let kids = vec![
+            text("甲"),
+            marked("粗", |n| n.bold = Some(true)),
+            marked("斜", |n| n.italic = Some(true)),
+            marked("删", |n| n.strikethrough = Some(true)),
+            marked("码", |n| n.code = Some(true)),
+            marked("下划", |n| n.underline = Some(true)),
+            marked("亮", |n| n.highlight = Some(true)),
+            Node {
+                node_type: Some("link".into()),
+                url: Some("https://example.com".into()),
+                children: Some(vec![text("链")]),
+                ..Default::default()
+            },
+            text("尾"),
+        ];
+        let draft = atom_children_to_draft(&kids);
+        assert_eq!(
+            draft,
+            "甲**粗***斜*~~删~~`码`<u>下划</u>==亮==[链](https://example.com)尾"
+        );
+        let back = draft_to_atom_children(&draft);
+        assert_eq!(back, kids, "草稿往返标记语义恒等: {back:?}");
+        // 手打标记物化（面内手打不再字面）。
+        let hand = draft_to_atom_children("前**粗**后 `码` ==亮==");
+        assert!(hand.iter().any(|n| n.bold == Some(true)
+            && n.text.as_deref() == Some("粗")));
+        assert!(hand.iter().any(|n| n.code == Some(true)
+            && n.text.as_deref() == Some("码")));
+        assert!(hand.iter().any(|n| n.highlight == Some(true)
+            && n.text.as_deref() == Some("亮")));
+        // 多行 + 首尾空白标记往返。
+        let multi = vec![
+            marked("甲\n乙", |n| n.bold = Some(true)),
+            text(" 丙 "),
+        ];
+        assert_eq!(
+            draft_to_atom_children(&atom_children_to_draft(&multi)),
+            vec![
+                marked("甲", |n| n.bold = Some(true)),
+                text("\n"),
+                marked("乙", |n| n.bold = Some(true)),
+                text(" 丙 "),
+            ]
+        );
+        // 否决保字：骨架行不吞、原子语法不嵌套。
+        for line in ["# 标题行", "> 引用行", "- 列表行", "[[moment-quote:嵌]]"] {
+            let out = draft_to_atom_children(line);
+            assert_eq!(out.len(), 1, "{line}: {out:?}");
+            assert_eq!(out[0].text.as_deref(), Some(line));
+            assert!(out[0].node_type.is_none());
+        }
+        // 组合标记往返（粗斜/粗码/下划粗）。
+        for combo in [
+            marked("粗斜", |n| {
+                n.bold = Some(true);
+                n.italic = Some(true);
+            }),
+            marked("粗码", |n| {
+                n.bold = Some(true);
+                n.code = Some(true);
+            }),
+            marked("线粗", |n| {
+                n.underline = Some(true);
+                n.bold = Some(true);
+            }),
+        ] {
+            let d = atom_children_to_draft(std::slice::from_ref(&combo));
+            assert_eq!(draft_to_atom_children(&d), vec![combo], "{d}");
+        }
+        // 型别口径：文本型草稿带标记、字面型纯文本、
+        // 列表取首项。
+        let quote = make_quote_atom(None, kids.clone());
+        assert_eq!(atom_body_draft(&quote), draft);
+        let code = make_code_atom(None, "**非粗**", None);
+        assert_eq!(atom_body_draft(&code), "**非粗**");
+        assert!(is_text_atom_type("quote") && !is_text_atom_type("codeBlock"));
+        let list = make_list_atom(
+            None,
+            false,
+            1,
+            vec![make_list_item(None, vec![marked("项粗", |n| {
+                n.bold = Some(true)
+            })])],
+        );
+        assert_eq!(atom_body_draft(&list), "**项粗**");
     }
 }

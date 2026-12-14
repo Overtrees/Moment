@@ -99,14 +99,43 @@ pub fn is_opaque_atom(node: &Node) -> bool {
 /// iOS 占位 run 同口径）；呈现文本 = 原子纯文本
 /// （显字不吞字），节点本体 JSON 进 data-mn-atom
 /// 属性，回收侧 inline_html 解析器原样还原。
+/// 文本型原子内文按 children 标记出元素面（I4：
+/// 旧口径纯文本面、children 粗/斜/链接不渲染）；
+/// 子编辑草稿（字面标记形，atom_body_draft 单源）
+/// 进 data-mn-atom-draft 供浮层取材，草稿不再取
+/// 面 textContent 压平标记。字面型/无内文型维持
+/// 纯文本面。
 fn atom_html(node: &Node) -> String {
     let json = serde_json::to_string(node).unwrap_or_default();
+    let ty = node.block_type().unwrap_or("");
+    let inner = if crate::inline_atom::is_text_atom_type(ty) {
+        let kids: &[Node] = if matches!(
+            ty,
+            "bulleted-list" | "numbered-list" | "bulletList" | "numberList"
+        ) {
+            node.children
+                .as_deref()
+                .and_then(|c| c.first())
+                .filter(|it| it.block_type() == Some("list-item"))
+                .and_then(|it| it.children.as_deref())
+                .unwrap_or(&[])
+        } else {
+            node.children.as_deref().unwrap_or(&[])
+        };
+        if kids.is_empty() {
+            crate::escape::escape_text(&node.plain_text()).replace('\n', "<br>")
+        } else {
+            crate::inline_html::inlines_to_html(kids)
+        }
+    } else {
+        crate::escape::escape_text(&node.plain_text()).replace('\n', "<br>")
+    };
     format!(
         "<span class=\"mn-atom\" contenteditable=\"false\" \
-         data-mn-atom=\"{}\">{}</span>",
+         data-mn-atom=\"{}\" data-mn-atom-draft=\"{}\">{}</span>",
         crate::escape::escape_attr(&json),
-        crate::escape::escape_text(&node.plain_text())
-            .replace('\n', "<br>")
+        crate::escape::escape_attr(&crate::inline_atom::atom_body_draft(node)),
+        inner
     )
 }
 

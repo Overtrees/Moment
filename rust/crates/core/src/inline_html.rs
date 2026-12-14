@@ -644,13 +644,32 @@ impl Parser {
                             extend_merging(&mut out, kids);
                         }
                         "a" => {
+                            // 选区含既有原子套链接（I4）：
+                            // 原子不入 link children（嵌套
+                            // 后 fold 字面压平身份），文本
+                            // 段分段成链、原子原样作同级。
                             let kids = self.parse_until(marks, Some("a"));
-                            out.push(Node {
-                                node_type: Some("link".into()),
-                                children: Some(kids),
-                                url: href,
-                                ..Default::default()
-                            });
+                            let mut group: Vec<Node> = Vec::new();
+                            let flush = |group: &mut Vec<Node>,
+                                             out: &mut Vec<Node>| {
+                                if !group.is_empty() {
+                                    out.push(Node {
+                                        node_type: Some("link".into()),
+                                        children: Some(std::mem::take(group)),
+                                        url: href.clone(),
+                                        ..Default::default()
+                                    });
+                                }
+                            };
+                            for kid in kids {
+                                if is_atom_node(&kid) {
+                                    flush(&mut group, &mut out);
+                                    out.push(kid);
+                                } else {
+                                    group.push(kid);
+                                }
+                            }
+                            flush(&mut group, &mut out);
                         }
                         _ => {
                             // 未知标签（span/div/font…）：剥壳保字
@@ -663,6 +682,13 @@ impl Parser {
         }
         out
     }
+}
+
+/// 原子节点判据（typed 非 link，与 is_opaque_atom
+/// 同口径）：选区标记套用保身份的分段点（I4；
+/// <mark> 落 highlight 字段归 I1，字面路退役）。
+fn is_atom_node(node: &Node) -> bool {
+    matches!(node.block_type(), Some(t) if t != "link")
 }
 
 /// 拼接子解析结果：边界上相邻的同标记文本节点合并。

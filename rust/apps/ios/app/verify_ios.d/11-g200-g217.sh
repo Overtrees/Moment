@@ -8152,7 +8152,7 @@ need("MIXHEAD-5 mark-kinds", all(k in handoff for k in ['"bold"', '"italic"', '"
 need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
 need("MIXHEAD-7 commit-boundary", "func commitMaterializeMixSegment(" in handoff and "commitMaterializeMixSegment(" in handoff and "via: \"handoff\"" in handoff and "via: \"mdcommit\"" in modelmd and "via: \"transfer\"" in nav and "EDIT mix commit skip marked" in handoff and "undo=fold" in handoff and "landEditingSession(" in runcoord and "sel-transfer" in runcoord)
 need("MIXHEAD-8 slash-gaps-materialize", "materializeAtomSegment(b)" in slash and "materializeAtomSegment(b)" in detect and "\"_link\": trimmed" in detect and "atom-materialize" in handoff and "materializeAtomSegment(b)" in atom and "sel-atom-preserve" in atom)
-need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "EDIT md forge atomize" in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)
+need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)  # I4 血统：整段原子化压平已退役，含原子 forge 改否决保身份
 need("MIXHEAD-10 card-split", "func splitSegmentForCard(" in handoff and "EDIT card split" in handoff and slash.count("splitSegmentForCard(act, on: b)") == 2)
 need("MIXHEAD-11 exempt-unclosed-fence", "未闭合围栏按" in atom and "段尾闭合" in atom and "table_aligns" in atom)
 need("MIXHEAD-12 toolbar-applied-interval", "appliedStart" in nav and "slashSession.appliedStart = s" in slash + handoff and "src=applied" in detect and "sourcePrefix.count" not in detect)
@@ -8287,8 +8287,8 @@ def need(name, cond):
 need("FENLANG-1 core-field-normalize", "pub lang: Option<String>" in core_model and "pub fn normalize_code_lang" in core_atom and "pub fn code_lang" in core_atom and "CODE_LANG_CHIPS" in core_atom and "make_code_atom(id: Option<String>, code: &str, lang: Option<&str>)" in core_atom)
 need("FENLANG-2 md-head-roundtrip", '"attrs": {"lang": lang}' in core_emd and "lang_ok" in core_atom and "code_lang_field_roundtrip_and_stock_dual_read" in core_atom and "code_lang_export_roundtrip" in core_emd)
 need("FENLANG-3 classify-lang", "Code {\n        lang: Option<String>," in core_md and "normalize_code_lang(Some(&info))" in core_md)
-# 合流改判注血统：物化本体 I3 迁 Handoff，lang 收字段随迁
-need("FENLANG-4 ios-materialize-promote-forge", "langs=\\(codeLangs)" in handoff and "codeLang = BlockState.normalizeCodeLang" in atom and "keepLang" in handoff and "normalizeCodeLang" in lib and "atomLang" in lib)
+# 合流改判注血统：物化本体 I3 迁 Handoff、lang 收字段随迁；I4 forge 含原子否决保原原子（lang 随原节点保），keepLang 原子化路退役
+need("FENLANG-4 ios-materialize-promote-forge", "langs=\\(codeLangs)" in handoff and "codeLang = BlockState.normalizeCodeLang" in atom and "atom-identity" in handoff and "normalizeCodeLang" in lib and "atomLang" in lib)
 need("FENLANG-5 subedit-chip-both", "codeLangChips" in panels and "editor.code_lang_none" in panels and "lang: st.type == \"codeBlock\"" in detect and "codeLangs" in web_apply and "lang: codeLang" in web_apply and '"lang"' in web_dispatch)
 need("FENLANG-6 face-export-consume", "atomLang(node)" in face and "data-lang" in eblocks and "data-lang" in einlines and "b.codeLang" in pdf and "data-lang" in core_ehtml)
 need("FENLANG-7 web-materialize-forge", "mix materialize code lang=" in web_ops and "MdKind::Code { lang, code }" in web_ops and "源围栏语言重套保真" in web_ops)
@@ -8304,4 +8304,52 @@ if [ "$FENLANGOUT" = "FENLANG OK" ]; then
   ok "FENLANG-1..9 lang字段/归一/MD头形/物化forge/chip双端/面导出/chip集对账/FFI账"
 else
   bad "FENLANG lang 全链机制漂移：$FENLANGOUT"
+fi
+
+echo "[MIXHEAD-I4] 原子身份/children 标记保真锁（登记项 I4 2026-12-14）：草稿字面标记往返、未改不回写、面渲染、选区套用保原子身份、forge 否决、Web/core 同口径；占号 MIXHEAD-23 起，合流与 I1/I2/I3 协调重编"
+MIXHEAD_I4_OUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(path):
+    try:
+        return open(path, encoding="utf-8").read()
+    except OSError:
+        return ""
+atom = src.get("MomentAtomKind.swift", "")
+detect = src.get("MomentEditorModelSlashDetect.swift", "")
+slash = src.get("MomentEditorModelSlash.swift", "")
+handoff = src.get("MomentEditorModelMdHandoff.swift", "")
+face = src.get("MomentMdFace.swift", "")
+model = src.get("MomentEditorModel.swift", "")
+core_atom = rd("../../../crates/core/src/inline_atom.rs")
+core_editor = rd("../../../crates/core/src/inline_editor.rs")
+core_html = rd("../../../crates/core/src/inline_html.rs")
+core_test = rd("../../../crates/core/tests/inline_editor.rs")
+web_dispatch = rd("../../web/src/editor/dispatch.rs")
+web_ops = rd("../../web/src/editor/ops.rs")
+web_js = rd("../../web/src/editor/js/apply.js")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# 合流改判注血统：草稿扩展迁 MomentAtomKind（体量锁）；升格构造归 I3 markedChildren、<mark> 字段归 I1、Web 物化归 marked_child_nodes，I4 草稿往返/身份语义不变
+need("MIXHEAD-23 ios-draft-encode", "static func atomDraftText(" in atom and "draftFromChildren(" in atom and 'marks.append(("==", "=="))' in atom and '("`` ", " ``")' in atom and "origDraft" in model and "origDraft: BlockState.atomDraftText(atom)" in detect)
+need("MIXHEAD-24 ios-draft-parse-veto", "static func atomChildrenFromDraft(" in atom and "inlineAtomMdLineChildrenJson(" in atom and "if nested || parsed.isEmpty" in atom and 't != "link"' in atom)
+need("MIXHEAD-25 unchanged-shortcut", "let unchanged = draft == origDraft" in atom and "EDIT atom draft commit" in atom and "atomEditNode(" in detect and "text == moment_core::atom_body_draft(k)" in web_dispatch and "if !unchanged" in web_dispatch)
+need("MIXHEAD-26 ios-face-marks-cache", "BlockState.atomDraftText(node)" in face and "func appendBody(" in face and "BlockState.isTextAtom(node)" in face and "T.mdFaceHighlightUI" in face and "Marks.inlineCodeBg" in face)
+need("MIXHEAD-27 mark-skips-atom", 'r["_atom"] != nil' in slash and "EDIT mark sel-atom-preserve" in slash and "atoms=\\(atomSkipped)" in slash)
+need("MIXHEAD-28 formula-atom-insert-preserve", "EDIT slash formula veto" in handoff and "selContainsAtom(b, start: selStart" in handoff and "EDIT atom insert sel-atom-preserve" in detect and "at0 = s; l = 0" in detect)
+need("MIXHEAD-29 forge-veto-span", "atom-identity" in handoff and "EDIT md forge atomize" not in handoff and 'act != "paragraph"' in detect and "atom-identity \\(b.id) via=span" in detect and "atomSkipped=\\(atomSkipped)" in detect)
+need("MIXHEAD-30 materialize-marked-children", "markedKids(" in handoff and "markedLinesKids(body)" in handoff and "func stripDelims" not in atom and "stripDelims(" not in atom and "atomFromDraft" not in atom)
+need("MIXHEAD-31 web-draft-expand-range", "data-mn-atom-draft" in core_editor and "getAttribute('data-mn-atom-draft')" in web_js and web_js.count("expandRangeToAtoms(el);") >= 2 and "function expandRangeToAtoms(el)" in web_js)
+need("MIXHEAD-32 core-draft-roundtrip", "pub fn is_text_atom_type(" in core_atom and "pub fn atom_children_to_draft(" in core_atom and "pub fn atom_body_draft(" in core_atom and "pub fn draft_to_atom_children(" in core_atom and "fn atom_draft_marks_roundtrip()" in core_atom)
+need("MIXHEAD-33 core-wrap-identity", "fn is_atom_node(" in core_html and "fn mark_to_literal(" not in core_html and "is_atom_node(&kid)" in core_html and "fn mark_wrap_over_atom_preserves_identity()" in core_test)
+need("MIXHEAD-34 web-materialize-identity", web_ops.count("marked_child_nodes(") >= 6 and "draft_to_atom_children(" in web_dispatch and "strip_literal_delims" not in web_ops and "inline atom draft" in web_dispatch and "a.plain_text().encode_utf16().count()" in web_dispatch)
+print("MIXHEAD-I4 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I4 OK")
+PYEOF
+)
+if [ "$MIXHEAD_I4_OUT" = "MIXHEAD-I4 OK" ]; then
+  ok "MIXHEAD-23..34 原子草稿往返/未改保真/面渲染/选区保身份/forge否决/Web-core同口径"
+else
+  bad "MIXHEAD-I4 原子身份机制漂移：$MIXHEAD_I4_OUT"
 fi

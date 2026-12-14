@@ -364,6 +364,7 @@ enum InlineAtomFace {
         let keyParts: [String] = [
             type, variant, body,
             BlockState.atomLang(node) ?? "",
+            BlockState.atomDraftText(node),
             "\(BlockState.atomLevel(node))",
             BlockState.atomChecked(node) ? "1" : "0",
             "\(BlockState.atomStart(node))",
@@ -431,12 +432,18 @@ enum InlineAtomFace {
         func append(_ s: String, _ f: UIFont,
                     _ c: UIColor = T.textMainUI,
                     strike: Bool = false,
-                    charWrap: Bool = false) {
+                    charWrap: Bool = false,
+                    underline: Bool = false,
+                    bg: UIColor? = nil) {
             var attrs: [NSAttributedString.Key: Any] = [
                 .font: f, .foregroundColor: c]
             if strike {
                 attrs[.strikethroughStyle] = 1
             }
+            if underline {
+                attrs[.underlineStyle] = 1
+            }
+            if let bg { attrs[.backgroundColor] = bg }
             if charWrap {
                 let ps = NSMutableParagraphStyle()
                 ps.lineBreakMode = .byCharWrapping
@@ -445,11 +452,95 @@ enum InlineAtomFace {
             text.append(NSAttributedString(
                 string: s, attributes: attrs))
         }
+        // 文本型内文按 children 标记分段绘（I4：
+        // 旧口径纯文本面、粗/斜/码/链/高亮不渲
+        // 染）；字面型不经此面。== 高亮字面段剥
+        // 定界涂底，与 Web mark 面同口径。
+        func appendBody(_ color: UIColor,
+                        strikeAll: Bool = false) {
+            let ty = type
+            var kids = node["children"]
+                as? [[String: Any]] ?? []
+            if ty == "bulleted-list"
+                || ty == "numbered-list",
+               let first = kids.first,
+               first["type"] as? String
+                   == "list-item" {
+                kids = first["children"]
+                    as? [[String: Any]] ?? []
+            }
+            if kids.isEmpty {
+                append(body, bodyFont, color,
+                       strike: strikeAll)
+                return
+            }
+            func seg(_ n: [String: Any],
+                     link: Bool) {
+                if n["type"] as? String == "link" {
+                    for k in n["children"]
+                        as? [[String: Any]] ?? [] {
+                        seg(k, link: true)
+                    }
+                    return
+                }
+                guard let t = n["text"] as? String
+                else {
+                    for k in n["children"]
+                        as? [[String: Any]] ?? [] {
+                        seg(k, link: link)
+                    }
+                    return
+                }
+                let f = Marks.font(
+                    base: bodyFont,
+                    bold: n["bold"] as? Bool ?? false,
+                    italic: n["italic"] as? Bool
+                        ?? false,
+                    code: n["code"] as? Bool ?? false)
+                let strike = strikeAll
+                    || n["strikethrough"] as? Bool
+                        == true
+                let under = link
+                    || n["underline"] as? Bool == true
+                let c = link ? T.linkBlueUI : color
+                let codeBg = n["code"] as? Bool
+                    == true ? Marks.inlineCodeBg : nil
+                if n["highlight"] as? Bool == true {
+                    append(t, f, c, strike: strike,
+                           underline: under,
+                           bg: T.mdFaceHighlightUI)
+                    return
+                }
+                // ==…== 字面高亮切段（split_
+                // highlight 同口径，未闭合原样）。
+                var rest = t
+                while let a = rest.range(of: "=="),
+                      let b = rest.range(
+                        of: "==",
+                        range: a.upperBound..<rest.endIndex) {
+                    append(String(rest[..<a.lowerBound]),
+                           f, c, strike: strike,
+                           underline: under, bg: codeBg)
+                    append(String(rest[
+                        a.upperBound..<b.lowerBound]),
+                        f, c, strike: strike,
+                        underline: under,
+                        bg: T.mdFaceHighlightUI)
+                    rest = String(rest[b.upperBound...])
+                }
+                append(rest, f, c, strike: strike,
+                       underline: under, bg: codeBg)
+            }
+            for k in kids { seg(k, link: false) }
+        }
+        let bodyColor = type == "todo" && checked
+            ? T.doneTextUI : T.textMainUI
         if isCallout {
             append(Lang.t("callout.\(variant)"),
                    titleFont)
             if !body.isEmpty {
-                append(" " + body, bodyFont)
+                append(" ", bodyFont)
+                appendBody(T.textMainUI)
             }
         } else if isMedia {
             var label = Lang.t(
@@ -460,13 +551,20 @@ enum InlineAtomFace {
             }
             append(label, bodyFont)
             if !body.isEmpty {
-                append(" " + body, bodyFont,
+                append(" ", bodyFont,
                        T.textSecondaryUI)
+                if type == "imageTextRow" {
+                    appendBody(T.textSecondaryUI)
+                } else {
+                    append(body, bodyFont,
+                           T.textSecondaryUI)
+                }
             }
+        } else if BlockState.isTextAtom(node) {
+            appendBody(bodyColor,
+                strikeAll: type == "todo" && checked)
         } else {
-            append(body, bodyFont,
-                   type == "todo" && checked
-                       ? T.doneTextUI : T.textMainUI,
+            append(body, bodyFont, bodyColor,
                    strike: type == "todo" && checked,
                    charWrap: isCode
                        || type == "formula"
