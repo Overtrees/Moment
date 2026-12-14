@@ -261,17 +261,17 @@ extension AuditMdRunner {
         _ = b
     }
 
-    var ceBefore = -1
-    var ceIdsBefore: Set<String> = []
+    static var ceBefore = -1
+    static var ceIdsBefore: Set<String> = []
 
     /// 回车 split：记 before 后真回车；断言步
     /// 在 plan 队列中紧随（嵌套 step 会排到队尾，
     /// 首轮实证 verdict 迟到全程末）。
     func ceEnter(_ tag: String) {
         let fid = ed.editingBlockId ?? "ce-plain"
-        ceBefore = ed.tvForBlock(fid)?
+        Self.ceBefore = ed.tvForBlock(fid)?
             .selectedRange.location ?? -1
-        ceIdsBefore = Set(ed.blocks.map(\.id))
+        Self.ceIdsBefore = Set(ed.blocks.map(\.id))
         if let b = ed.blocks.first(
             where: { $0.id == fid }) {
             type("\n", into: b)
@@ -284,8 +284,8 @@ extension AuditMdRunner {
         let sel = ed.tvForBlock(now)?
             .selectedRange.location ?? -1
         let newIds = ed.blocks.map(\.id)
-            .filter { !ceIdsBefore.contains($0) }
-        let back = ceBefore - sel
+            .filter { !Self.ceIdsBefore.contains($0) }
+        let back = Self.ceBefore - sel
         let verdict: String
         if now == "ce-plain" || back > 1 {
             verdict = "REPRODUCED"
@@ -295,7 +295,7 @@ extension AuditMdRunner {
             verdict = "INCONCLUSIVE"
         }
         log("ce \(tag) \(verdict)"
-            + " selBefore=\(ceBefore) selAfter=\(sel)"
+            + " selBefore=\(Self.ceBefore) selAfter=\(sel)"
             + " back=\(back) edit=\(now)"
             + " new=\(newIds.joined(separator: ","))")
         snap("ce", tag); ceDump()
