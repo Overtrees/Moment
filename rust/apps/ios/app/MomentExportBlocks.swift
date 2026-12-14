@@ -487,7 +487,7 @@ enum ExportMdTree {
                     : "note-text note-paragraph",
                 inner: inner)
         case "Code":
-            return codeHtml(
+            return ExportBlocks.codeHtml(
                 text: lv["code"] as? String ?? "",
                 lang: lv["lang"] as? String)
         case "Math":
