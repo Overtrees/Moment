@@ -1332,14 +1332,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 98),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 100),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 98（run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 100（线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -6529,10 +6529,12 @@ need("RD253-21 inline-source-literal",
      and "sourcePrefix.count" not in detect
      and "appliedStart" in detect
      and "pre + seed + suf" in slash)
+# RD253-22 改判（线 I3）：文法表退役、跨度经
+# FFI core mark_grammar 单源，弱化面不变。
 need("RD253-22 inline-marker-weaken",
      "inlineMarkSpans" in modelmd
-     and '("**", "bold")' in modelmd
-     and '("~~", "strikethrough")' in modelmd
+     and "inlineMarkSpansJson(text: text)" in modelmd
+     and '("**", "bold")' not in modelmd
      and inline253.index("paintBody(m, paints: body)")
          < inline253.index(
              "paintSkeleton(m, ranges: ranges)"))
@@ -8132,7 +8134,7 @@ echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold + F2 扩大根治 
 MIXHEADOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-atom = src.get("MomentAtomKind.swift","")
+atom = src.get("MomentAtomKind.swift","") + src.get("MomentEditorModelMdHandoff.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
 slash = src.get("MomentEditorModelSlash.swift","")
 handoff = src.get("MomentEditorModelMdHandoff.swift","")
@@ -8174,7 +8176,7 @@ lib = src.get("MomentLibraryTypes.swift","")
 md = src.get("MomentEditorModelMd.swift","")
 blocks = src.get("MomentExportBlocks.swift","")
 pdf = src.get("MomentExportPdfDrawBlocks.swift","")
-atom = src.get("MomentAtomKind.swift","")
+atom = src.get("MomentAtomKind.swift","") + src.get("MomentEditorModelMdHandoff.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8182,7 +8184,7 @@ need("MIXHEAD-13 highlight-roundtrip", "momentRunMarks" in inline and "attrs[.mo
 need("MIXHEAD-14 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] for k in ['"highlight"','"wiki"','"sup"','"sub"','"underline"']))
 need("MIXHEAD-15 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
 need("MIXHEAD-16 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
-need("MIXHEAD-17 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
+need("MIXHEAD-17 callout-head-body", "markedLinesKids(body)" in atom and "tail.isEmpty ? []" in atom and "stripDelims(" not in atom)
 need("MIXHEAD-18 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
 print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
 PYEOF
@@ -8191,4 +8193,31 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
   ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
+fi
+
+echo "[MARKGRAM] 标记文法 core 单源锁（线 I3 2026-12-14）：inlineMarkSpans 委托 FFI core mark_grammar、升格正文 markedChildren 构造、涂装 boldItalic、PDF 顶层剥定界、Diag 文法记行；旧 Swift 文法表与 stripDelims 零残留"
+MARKGRAMOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_s = "\n".join(src.values())
+md = src.get("MomentEditorModelMd.swift","")
+mat = src.get("MomentEditorModelMdHandoff.swift","")
+inline = src.get("MomentEditorInline.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MARKGRAM-1 ffi-grammar-single-source", "inlineMarkSpansJson(text: text)" in md and "markedChildrenJson(" in md and '("**", "bold")' not in md)
+need("MARKGRAM-2 marked-children-constructor", "func markedChildren(" in md and "markedKids(" in mat and "markedLinesKids(body)" in mat and "stripDelims(" not in all_s)
+need("MARKGRAM-3 paint-bolditalic", '"boldItalic"' in inline and 'paintInlineInner(m, kind: "bold"' in inline)
+need("MARKGRAM-4 pdf-top-level-strip", "$0.depth == 0" in pdf and '"boldItalic"' in pdf and '"escape"' in pdf)
+need("MARKGRAM-5 diag-grammar", "grammar=core-mark" in mat)
+need("MARKGRAM-6 promote-children", "bodyChildren" in src.get("MomentAtomKind.swift","") and "children: bodyChildren" in src.get("MomentAtomKind.swift",""))
+print("MARKGRAM FAIL: " + "; ".join(problems) if problems else "MARKGRAM OK")
+PYEOF
+)
+if [ "$MARKGRAMOUT" = "MARKGRAM OK" ]; then
+  ok "MARKGRAM-1..6 文法core单源/标记children/涂装粗斜/PDF顶层/Diag/升格children"
+else
+  bad "MARKGRAM 文法单源机制漂移：$MARKGRAMOUT"
 fi

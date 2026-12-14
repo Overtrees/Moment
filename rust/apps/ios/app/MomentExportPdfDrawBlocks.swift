@@ -842,17 +842,23 @@ extension PdfDrawFlow {
     }
 
     /// 字面标记剥定界（递归内文）：跨度文法
-    /// 单点 EditorModel.inlineMarkSpans，只剥
-    /// bold/italic/strikethrough/code（== 归
-    /// 高亮切分、$ 归公式切分）；散标记不成对
-    /// 原样保留，含占位字跨度不剥。
+    /// core 单源 EditorModel.inlineMarkSpans
+    /// （线 I3），只剥顶层 bold/italic/
+    /// boldItalic/strikethrough/code/link/
+    /// escape（== 归高亮切分、$ 归公式切分、
+    /// 脚注/图片保字面）；散标记不成对原样
+    /// 保留，含占位字跨度不剥。
     func stripLiteralMarks(
         _ text: String, run: [String: Any]
     ) -> [[String: Any]] {
         let spans = EditorModel.inlineMarkSpans(text)
             .filter {
-                ["bold", "italic", "strikethrough",
-                 "code"].contains($0.kind)
+                $0.depth == 0
+                    && (["bold", "italic", "boldItalic",
+                         "strikethrough", "code",
+                         "escape"].contains($0.kind)
+                        || ($0.kind == "link"
+                            && $0.href != nil))
             }
         guard !spans.isEmpty else {
             var r = run; r["text"] = text; return [r]
@@ -868,9 +874,18 @@ extension PdfDrawFlow {
                     length: sp.full.location - cur))
                 out.append(r)
             }
-            var inner = run; inner[sp.kind] = true
+            var inner = run
+            if sp.kind == "boldItalic" {
+                inner["bold"] = true
+                inner["italic"] = true
+            } else if sp.kind == "link" {
+                inner["_link"] = sp.href
+                inner["underline"] = true
+            } else if sp.kind != "escape" {
+                inner[sp.kind] = true
+            }
             let innerText = ns.substring(with: sp.inner)
-            if sp.kind == "code" {
+            if sp.kind == "code" || sp.kind == "escape" {
                 inner["text"] = innerText
                 out.append(inner)
             } else {

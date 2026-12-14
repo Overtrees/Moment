@@ -653,7 +653,8 @@ enum InlineDerive {
         text: String, offset: Int) -> Int {
         var n = 0
         for span in EditorModel.inlineMarkSpans(text)
-        where ["bold", "italic", "strikethrough",
+        where ["bold", "italic", "boldItalic",
+               "strikethrough",
                "code"].contains(span.kind) {
             let full = NSRange(
                 location: span.full.location + offset,
@@ -666,8 +667,15 @@ enum InlineDerive {
             else { continue }
             m.addAttribute(.momentInlineMark,
                            value: span.kind, range: full)
-            paintInlineInner(m, kind: span.kind,
-                             range: inner)
+            if span.kind == "boldItalic" {
+                paintInlineInner(m, kind: "bold",
+                                 range: inner)
+                paintInlineInner(m, kind: "italic",
+                                 range: inner)
+            } else {
+                paintInlineInner(m, kind: span.kind,
+                                 range: inner)
+            }
             n += 1
         }
         return n
@@ -747,6 +755,9 @@ enum InlineDerive {
                 switch kind {
                 case "bold": t.remove(.traitBold)
                 case "italic": t.remove(.traitItalic)
+                case "boldItalic":
+                    t.remove(.traitBold)
+                    t.remove(.traitItalic)
                 case "code"
                     where t.contains(.traitMonoSpace):
                     t.remove(.traitMonoSpace)
@@ -754,7 +765,7 @@ enum InlineDerive {
                 default: break
                 }
                 // code 还原走基准 descriptor（等宽摘 trait 不可靠）。
-                let src = kind == "code" ? base.fontDescriptor : kind == "italic" ? f.fontDescriptor.addingAttributes([.matrix: NSValue(cgAffineTransform: .identity)]) : f.fontDescriptor
+                let src = kind == "code" ? base.fontDescriptor : (kind == "italic" || kind == "boldItalic") ? f.fontDescriptor.addingAttributes([.matrix: NSValue(cgAffineTransform: .identity)]) : f.fontDescriptor
                 if let d = src.withSymbolicTraits(t) {
                     m.addAttribute(.font, value: UIFont(
                         descriptor: d, size: size),
@@ -765,7 +776,7 @@ enum InlineDerive {
                 m.removeAttribute(.strikethroughStyle,
                                   range: r)
             }
-            if kind == "bold" { m.removeAttribute(.strokeWidth, range: r) }
+            if kind == "bold" || kind == "boldItalic" { m.removeAttribute(.strokeWidth, range: r) }
             let bg = kind == "code"
                 ? Marks.inlineCodeBg
                 : kind == "strikethrough"
@@ -822,7 +833,8 @@ enum InlineDerive {
         let want = EditorModel
             .inlineMarkSpans(block.text)
             .filter {
-                ["bold", "italic", "strikethrough",
+                ["bold", "italic", "boldItalic",
+                 "strikethrough",
                  "code"].contains($0.kind)
             }
             .map {

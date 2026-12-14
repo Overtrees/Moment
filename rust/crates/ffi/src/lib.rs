@@ -573,6 +573,28 @@ pub fn md_parse_json(text: String) -> String {
     serde_json::to_string(&blocks).unwrap_or_else(|_| "[]".to_string())
 }
 
+/// 行内标记跨度 JSON（线 I3 文法单源）：core
+/// mark_grammar 跨度列（kind/start/end/inner_start/
+/// inner_end/depth/href/label，字符偏移），物化/
+/// 涂装/骨架弱化/导出剥定界共读，整替原生
+/// inlineMarkSpans 第二份文法。序列化失败回 "[]"。
+#[uniffi::export]
+pub fn inline_mark_spans_json(text: String) -> String {
+    let spans = moment_core::inline_mark_spans(&text);
+    serde_json::to_string(&spans).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// 标记 children JSON（线 I3）：字面 MD 正文经
+/// core marked_children 落带标记 children 节点列，
+/// 升格正文标记不丢（整替 stripDelims 剥定界）。
+/// highlight_field=true 时 == 落 highlight 键
+/// （iOS children 已有位；Web 字段归 I1）。
+#[uniffi::export]
+pub fn marked_children_json(text: String, highlight_field: bool) -> String {
+    let kids = moment_core::marked_children(&text, highlight_field);
+    serde_json::to_string(&kids).unwrap_or_else(|_| "[]".to_string())
+}
+
 /// 链接协议白名单（C-30 单源直出）：Web 渲染层对每个
 /// href 过 moment_core::safe_http_url（blocks.rs 六处消费），
 /// 原生长按/点按链接此前直接交 UIApplication.open——协议
@@ -2725,6 +2747,10 @@ mod tests {
         // export_music_skeleton_html（23514）两
         // 条，92→94，其余逐值不变（bindgen 重生
         // diff 纯新增实证）。
+        // 2026-12-14 线 I3 标记文法单源：新增
+        // inline_mark_spans_json（42690）/
+        // marked_children_json（51582）两条，94→96，
+        // 其余逐值不变（bindgen 重生 diff 纯新增实证）。
         // +2 至 76（低风险线 ZIP 重复面
         // multi_export_zip 销账删除、统一 main
         // build_zip 形，core 取 STORED 确定性口
@@ -2734,6 +2760,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_is_block_preview(), 52026);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
+            assert_eq!(uniffi_moment_ffi_checksum_func_inline_mark_spans_json(), 42690);
+            assert_eq!(uniffi_moment_ffi_checksum_func_marked_children_json(), 51582);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_toggle_task_json(), 8607);
             assert_eq!(uniffi_moment_ffi_checksum_func_safe_http_url(), 60498);
             assert_eq!(uniffi_moment_ffi_checksum_func_looks_like_math_expression(), 21206);

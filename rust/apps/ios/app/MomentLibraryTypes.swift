@@ -351,12 +351,14 @@ final class BlockState: ObservableObject, Identifiable {
     /// list-item/媒体空源/divider 装饰字），
     /// 零新字段——旧端以不透明占位保真读之。
     static func makeInlineAtom(type: String,
-                               text: String,
+                               text: String = "",
                                variant: String = "note",
-                               id: String? = nil)
+                               id: String? = nil,
+                               children: [[String: Any]]? = nil)
         -> [String: Any] {
         makeAtomNode(act: type, body: text,
-                     variant: variant, id: id)
+                     variant: variant, id: id,
+                     children: children)
     }
 
     /// 原子 run 构造单点：text 恒一格占位字、

@@ -15,6 +15,8 @@ pub mod hash;
 pub mod inline_atom;
 pub mod inline_editor;
 pub mod inline_html;
+pub mod mark_children;
+pub mod mark_grammar;
 pub mod mathml;
 pub mod md;
 pub mod merge;
@@ -66,6 +68,10 @@ pub use md::{
     looks_like_markdown, md_classify, md_is_block_preview, md_toggle_task, parse_md_document,
     parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
     MdParseOutcome, MdTaskToggle,
+};
+pub use mark_children::marked_children;
+pub use mark_grammar::{
+    inline_mark_spans, inline_mark_spans_line, MarkKind, MarkSpan,
 };
 pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
