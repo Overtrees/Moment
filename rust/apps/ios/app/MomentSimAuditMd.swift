@@ -1,5 +1,4 @@
-// 编辑页体检 harness（2026-12-11）：斜杠全链+混排量测，仅 sim 编入。
-// 量测行写 Documents/audit-md-<scene>.txt，workflow 取回判读。
+// 编辑页体检 harness：斜杠全链+混排量测，仅 sim 编入，量测写 audit-md-<scene>.txt。
 import Foundation
 import SwiftUI
 import UIKit
@@ -106,6 +105,7 @@ final class AuditMdRunner {
         case "mix-head-bold": planMixHeadBold()
         case "mark-tap-real": planMarkTapReal()
         case "md-mark-preview": planMdMarkPreview() // 线E+续
+        case "slash-head": planSlashHead() // 线G
         default:
             planMix(lift: scene == "audit-md-lift")
         }

@@ -299,9 +299,8 @@ extension EditorModel {
             + "anchorY=\(Int(slashAnchorTopY))")
     }
 
-    /// 活选区现取：字符口径 (块, 父表, 起点, 长
-    /// 度, 终点块)；行内套用终点钳制起始块内，
-    /// 终点块供多段套用。无活视图回 nil。
+    /// 活选区现取：字符口径 (块, 父表, 起点,
+    /// 长度, 终点块)；无活视图回 nil。
     func liveTextSelection() -> (block: BlockState,
         parentList: BlockState?, start: Int,
         len: Int, endBlock: BlockState?)? {
@@ -363,8 +362,7 @@ extension EditorModel {
     // [216] 拆分）：与 liveTextSelection 同文件，
     // 入口②③ 的数据与执行同处。
     /// MD 段级项集（forge 路项集单源）：执行
-    /// 体分流与选区多段套用判据共读本集，不另
-    /// 立第二份。
+    /// 体分流与多段套用共读本集。
     static var mdForgeActs: Set<String> {
         [
             "heading1", "heading2", "heading3",
@@ -374,9 +372,8 @@ extension EditorModel {
         ]
     }
 
-    /// 行内项集（执行体分流单源，与 mdForgeActs
-    /// 同处）：link 亦在此集、表单例外在执行体
-    /// 首判。
+    /// 行内项集（执行体分流单源）：link 亦在
+    /// 此集、表单例外在执行体首判。
     static var slashInlineActs: Set<String> {
         [
             "bold", "italic", "code",
@@ -397,10 +394,8 @@ extension EditorModel {
         ])
     }
 
-    /// 分隔线尾随承接段（Web ops.rs divider 特
-    /// 例 next_is_empty_para 口径）：下一块是现
-    /// 成空段则复用之，否则新插空段；返回承接
-    /// 段与是否复用（Diag 去向记行消费）。
+    /// 分隔线尾随承接段：下一块现成空段复用，
+    /// 否则新插；返回承接段与是否复用。
     func dividerTrail(after b: BlockState)
         -> (block: BlockState, reused: Bool) {
         if let i = blocks.firstIndex(
@@ -413,9 +408,8 @@ extension EditorModel {
         return (trailingParagraph(after: b), false)
     }
 
-    /// 斜杠选区入口（入口②）：活选区现取现算、
-    /// 零长 token 快照，执行体同路；段级跨段走
-    /// applyMdSpan，行内项钳制起始块内。
+    /// 斜杠选区入口（入口②）：活选区现取、
+    /// 零长 token 快照，执行体同路。
     func applySlashFromSelection(_ act: String) {
         guard let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
@@ -468,9 +462,8 @@ extension EditorModel {
         }
     }
 
-    /// 多段选区逐段套用（Web op_md_apply_span
-    /// 同口径）：逆序逐段 forge、落点归首段，
-    /// 历史/最近只记一次；不足两段回 false。
+    /// 多段选区逐段套用：逆序 forge、落点归
+    /// 首段；不足两段回 false。
     @discardableResult
     private func applyMdSpan(_ act: String,
                              from: BlockState,
@@ -523,9 +516,9 @@ extension EditorModel {
         return true
     }
 
-    /// 行内原子落点判定：有同行伙伴（token 外
-    /// 非空白/部分选区）才混排，空段/整段选区
-    /// 回 forge；代码选区多行不升格。
+    /// 行内原子落点判定：有同行伙伴才混排，
+    /// 整段选区回 forge；空段胶囊五型
+    /// （emptyHeadAtomActs）同产原子不落骨架。
     func shouldInsertInlineAtom(
         _ b: BlockState, act: String) -> Bool {
         guard b.type == "paragraph"
@@ -595,7 +588,9 @@ extension EditorModel {
                 if ls.count > 3 { return false }
             }
         }
+        // 空段首插：胶囊五型产原子，余 forge。
         return !restTrimmed.isEmpty
+            || Self.emptyHeadAtomActs.contains(act)
     }
 
     /// runs 字符区间纯文本展开（原子段展开正
@@ -698,6 +693,10 @@ extension EditorModel {
             body = seed
             at = at0
         }
+        // 空段首插：插入即开面板改种子（Web 同口径）。
+        let emptyHead = l == 0
+            && Self.emptyHeadAtomActs.contains(act)
+            && b.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let node = BlockState.makeInlineAtom(
             type: act, text: body)
         insertRun(b, at: at,
@@ -710,6 +709,10 @@ extension EditorModel {
             "EDIT atom insert \(act) \(b.id) "
             + "via=\(via) sel=\(l > 0 ? 1 : 0) "
             + "atom=\(node["id"] as? String ?? "")")
+        if emptyHead {
+            DiagLog.shared.log(.info, "EDIT slash head atom insert \(act) \(b.id) form=atom panel=open")
+            openAtomEdit(block: b, atom: node)
+        }
     }
 
     /// 原子子编辑开启：草稿=正文、变体随节
