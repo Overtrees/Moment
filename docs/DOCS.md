@@ -236,6 +236,7 @@
 - `fix_ios_caret_tap_position_20261211.md` — iOS 光标点按落位（2026-12-11 21:24 用户实报）
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
 - `fix_ios_dino_dark_line12_20261214.md` — 线 L 恐龙头像深色线宽 12（2026-12-14）
+- `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）
 - `fix_ios_edit_face_topgap_20261210.md` — 编辑面顶距两态同账（2026-12-10）
 - `fix_ios_first_line_enter_jitter_20261211.md` — 首行回车抖动/移位 + 偶发块式灰面（2026-12-11）
 - `fix_ios_first_line_quote_20261213.md` — iOS 首行引用混排根治（2026-12-13）

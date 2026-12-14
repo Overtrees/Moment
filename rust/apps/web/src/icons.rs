@@ -179,15 +179,26 @@ pub(crate) const DINO_OFFSET_Y: f64 = 0.2346;
 /// 偏移减 1px 抵父圆玻璃边框占位（0.5px 边框布局取整
 /// 1px，内容原点内移），使构图原点与圆外框左上重合，
 /// 同 iOS frame 原点口径。
-pub(crate) fn dino_avatar_markup(diameter: &str) -> String {
-    let mut out = format!(
-        "<svg viewBox=\"0 0 512 512\" fill=\"none\" stroke=\"var(--color-icon-muted)\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:calc({diameter} * {DINO_CANVAS_SCALE});height:calc({diameter} * {DINO_CANVAS_SCALE});transform:translate(calc({diameter} * {DINO_OFFSET_X} - 1px),calc({diameter} * {DINO_OFFSET_Y} - 1px))\">"
-    );
+/// 恐龙双层描边组（线 N 同步 iOS 定版）：白边组先画、
+/// 主线组覆上，色/线宽全走 tokens 双档令牌（浅灰蓝
+/// #8A9BB0/22+白边 4 即白线 30，深近白 #E5E7EB/12
+/// 白边透明同宽）；var 回退值即浅档，导出独立文档无
+/// 钉死变量时亦成立。应用内头像与导出兜底共用单点。
+pub(crate) fn dino_stroke_groups() -> String {
+    let mut paths = String::new();
     for p in DINO_PATHS {
-        out.push_str(&format!("<path d=\"{p}\"/>"));
+        paths.push_str(&format!("<path d=\"{p}\"/>"));
     }
-    out.push_str("</svg>");
-    out
+    format!(
+        "<g style=\"stroke:var(--dino-outline-color,#fff);stroke-width:var(--dino-outline-width,30)\">{paths}</g><g style=\"stroke:var(--color-icon-muted,#8A9BB0);stroke-width:var(--dino-stroke-width,22)\">{paths}</g>"
+    )
+}
+
+pub(crate) fn dino_avatar_markup(diameter: &str) -> String {
+    format!(
+        "<svg viewBox=\"0 0 512 512\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block;width:calc({diameter} * {DINO_CANVAS_SCALE});height:calc({diameter} * {DINO_CANVAS_SCALE});transform:translate(calc({diameter} * {DINO_OFFSET_X} - 1px),calc({diameter} * {DINO_OFFSET_Y} - 1px))\">{}",
+        dino_stroke_groups()
+    ) + "</svg>"
 }
 
 #[cfg(test)]
@@ -206,6 +217,14 @@ mod dino_avatar_tests {
         assert!(m.contains("calc(72px * 0.0538 - 1px)"));
         assert!(m.contains("calc(72px * 0.2346 - 1px)"));
         assert!(!m.contains("translateY"));
+        // 双档令牌消费（线 N）：白边组在主线组之前，
+        // 线宽不硬编码 22 属性（深档须 12）。
+        let outline = m.find("--dino-outline-width,30").unwrap();
+        let main = m.find("--dino-stroke-width,22").unwrap();
+        assert!(outline < main);
+        assert!(m.contains("--dino-outline-color,#fff"));
+        assert!(m.contains("--color-icon-muted,#8A9BB0"));
+        assert!(!m.contains("stroke-width=\"22\""));
     }
 }
 

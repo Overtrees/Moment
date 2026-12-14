@@ -4418,6 +4418,26 @@ for tok in ("DINO_CANVAS_SCALE: f64 = 0.8891",
         bad("icons.rs 恐龙构图常数/断言缺失: %s" % tok)
 if "dino_avatar_markup" not in list_rs or "dino_avatar_markup" not in layers:
     bad("首页/编辑页头像未共用 dino_avatar_markup 单点")
+# 恐龙双档同步 iOS 定版（线 N 2026-12-14）：深近白/12、
+# 浅灰蓝/22+白边4（白线30先画），令牌双档+双层组单点，
+# 导出兜底同消费，硬编码 stroke-width=22 负对照。
+tokens = read("styles/tokens.css")
+export_rs = read("src/editor/export.rs")
+for tok in ("--dino-stroke-width: 22", "--dino-outline-width: 30",
+            "--dino-outline-color: #fff", "--dino-stroke-width: 12",
+            "--dino-outline-width: 12", "--dino-outline-color: transparent",
+            "--color-icon-muted: #8A9BB0", "--color-icon-muted: #E5E7EB"):
+    if tok not in tokens:
+        bad("tokens.css 恐龙双档令牌缺失: %s" % tok)
+for tok in ("fn dino_stroke_groups", "--dino-outline-width,30",
+            "--dino-stroke-width,22"):
+    if tok not in icons:
+        bad("icons.rs 恐龙双层组缺失: %s" % tok)
+if "dino_stroke_groups" not in export_rs:
+    bad("导出兜底未共用 dino_stroke_groups 单点")
+for src, name in ((icons, "icons.rs"), (export_rs, "export.rs")):
+    if 'stroke-width="22"' in src:
+        bad("%s 恐龙线宽硬编码 22 残留（深档须 12）" % name)
 # 横屏恐龙放大裁切根治（用户 2026-12-11 真机指图）：
 # 首页圆径 --home-avatar 单源，横屏只改变量 56，
 # 圆与恐龙同消费；CSS 覆写圆径/svg 负对照零残留。
