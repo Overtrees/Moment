@@ -73,7 +73,9 @@ struct RunTextView: UIViewRepresentable {
         tv.onLayoutSubviews = { [weak coord] in
             coord?.handleLayout()
         }
+        coord.presentingFromModel = true
         reloadRun(tv)
+        coord.presentingFromModel = false
         coord.lastSignature = signature()
         coord.fontEpoch = FontHub.shared.epoch
         tv.onPasteText = { [weak tv] text in

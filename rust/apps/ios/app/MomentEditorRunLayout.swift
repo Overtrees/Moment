@@ -412,6 +412,7 @@ extension RunCoordinator {
                 + "deferred=composing")
             return
         }
+        presentingFromModel = true; defer { presentingFromModel = false }
         let anchor = captureAnchorRun(tv)
         resolveMembersFromModel()
         parent.reloadRun(tv)
