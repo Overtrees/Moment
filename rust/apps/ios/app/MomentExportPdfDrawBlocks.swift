@@ -794,8 +794,9 @@ extension PdfDrawFlow {
     /// 切 mark（缺口 5，快照 markedText 同口
     /// 径：公式切分后文本段经 splitHighlight
     /// 切除 == 定界、高亮段打 highlight 键由
-    /// Marks.attributed 出底色不加粗）；high-
-    /// light 键/mathTex run 不切 ==，未闭合
+    /// Marks.attributed 出底色不加粗）；字段与
+    /// 字面双读取或（I1），mathTex run 不切 ==，
+    /// 未闭合
     /// == 原样保留。切后串无配对 ==，with-
     /// Rhythm 字面底色不再触发。
     func cutHighlight(
@@ -813,9 +814,9 @@ extension PdfDrawFlow {
             }
             let stripped = stripLiteralMarks(text, run: r)
             for sr in stripped {
-                if sr["highlight"] as? Bool == true {
-                    out.append(sr); continue
-                }
+                // 双读取或（I1）：highlight 字段段内
+                // 残留字面 == 同样切除定界、不泄漏。
+                let fieldHi = sr["highlight"] as? Bool == true
                 let st = sr["text"] as? String ?? ""
                 for seg in ExportMathSplit.split(st) {
                     switch seg {
@@ -825,11 +826,11 @@ extension PdfDrawFlow {
                             ? "$$\(tex)$$" : "$\(tex)$"
                         out.append(m)
                     case .text(let t):
-                        for (hi, seg2) in ExportInlines
+                        for (segHi, seg2) in ExportInlines
                             .highlightSegments(t)
                         where !seg2.isEmpty {
                             var m = sr; m["text"] = seg2
-                            if hi {
+                            if segHi || fieldHi {
                                 m["highlight"] = true
                             }
                             out.append(m)

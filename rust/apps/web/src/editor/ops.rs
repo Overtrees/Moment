@@ -2359,13 +2359,13 @@ pub(super) fn make_atom_node(act: &str, seed: &str, id: String) -> Node {
 
 /// 字面行内标记跨度扫描（物化用，iOS inlineMarkSpans
 /// 同文法：长定界符优先、内容非空首尾非空白、内容不
-/// 含定界符首字；highlight 无 Node 标记字段维持字面
-/// 涂装不物化）。返回 (kind, full 字符区间, inner
-/// 字符区间)。
+/// 含定界符首字；== 落 highlight 字段，I1）。返回
+/// (kind, full 字符区间, inner 字符区间)。
 fn literal_mark_spans(line: &str) -> Vec<(&'static str, usize, usize, usize, usize)> {
-    let delims: [(&str, &str); 5] = [
+    let delims: [(&str, &str); 6] = [
         ("**", "bold"),
         ("~~", "strikethrough"),
+        ("==", "highlight"),
         ("*", "italic"),
         ("`", "code"),
         ("$", "formula"),
@@ -2414,8 +2414,16 @@ fn literal_mark_spans(line: &str) -> Vec<(&'static str, usize, usize, usize, usi
     out
 }
 
+/// 骨架升格正文剥定界：highlight 不剥——升格原子
+/// children 暂无标记构造面（stripDelims 登记面），
+/// == 字面随 children 双读保语义，剥掉即静默丢
+/// 高亮（I1）；其余标记内文递归剥（==**粗**==
+/// 剥粗留 ==粗== 双读）。
 fn strip_literal_delims(s: &str) -> String {
-    let spans = literal_mark_spans(s);
+    let spans: Vec<_> = literal_mark_spans(s)
+        .into_iter()
+        .filter(|(kind, ..)| *kind != "highlight")
+        .collect();
     if spans.is_empty() {
         return s.to_string();
     }
@@ -2457,9 +2465,9 @@ fn inlines_have_atom(inlines: &[Node]) -> bool {
 /// - 否决逐行（与 iOS F2 同口径）：表格行、多行/未
 ///   闭合代码围栏组逐字保留，余行照常物化，不再整
 ///   段回 None 拖死全段；
-/// - highlight 无 Node 字段维持字面 == 存储口径（双
-///   读：涂装/只读/导出 split_highlight 同源），物
-///   化恒不剥 ==、不丢字（完整字段落地清单见报告）。
+/// - highlight 字面 == 物化落 Node.highlight 字段
+///   （I1 双端同批）；存量未物化字面与字段双读
+///   （涂装/只读/导出同源取或），不迁移不丢字。
 /// tok_pos 按全程偏移映射换算（逐单位累计旧→新，
 /// 此前行物化位移全计）：组首落原子前、组内余位落
 /// 原子后，普通片段按标记断点平移。无可物化回 None
@@ -2501,6 +2509,7 @@ fn materialize_mix_inner(
                         && n.code.is_none()
                         && n.strikethrough.is_none()
                         && n.underline.is_none()
+                        && n.highlight.is_none()
                 }
                 Seg::Opaque(_) => false,
             }
@@ -2562,6 +2571,7 @@ fn materialize_mix_inner(
                 Some("italic") => n.italic = Some(true),
                 Some("code") => n.code = Some(true),
                 Some("strikethrough") => n.strikethrough = Some(true),
+                Some("highlight") => n.highlight = Some(true),
                 _ => {}
             }
             nodes.push(n);
@@ -2580,8 +2590,23 @@ fn materialize_mix_inner(
                     Some(format!("{id}-mat{seq}")),
                     &inner,
                 ));
-            } else {
+            } else if kind == "code" {
+                // 代码内文是字面量：不递归剥标记。
                 push_text(&mut nodes, &inner, Some(kind));
+            } else {
+                // 内文递归物化（==**粗亮**== 双标记叠加，
+                // 与 iOS stripDelims 递归同口径）：模板
+                // 先叠本层标记，内层跨度再叠加。
+                let mut tmpl = base.clone();
+                match kind {
+                    "bold" => tmpl.bold = Some(true),
+                    "italic" => tmpl.italic = Some(true),
+                    "strikethrough" => tmpl.strikethrough = Some(true),
+                    "highlight" => tmpl.highlight = Some(true),
+                    _ => {}
+                }
+                let (inner_nodes, _, _) = frag_nodes(&tmpl, &inner, id, seq);
+                nodes.extend(inner_nodes);
             }
             new_off += inner.encode_utf16().count();
             breaks.push((u16of(fe), new_off));
@@ -3142,6 +3167,21 @@ pub(super) fn insert_inline_atom(
 /// 混排，只读/导出随模型同账。纯文本段维持 MD 双态
 /// 字面（预览渲染承接）不动；表格/围栏行逐行否决保
 /// 字面。返回是否改动（调用方据此 persist）。
+/// 段内 highlight 字段节点计数（Diag 决策账：物化
+/// 落字段数与双读命中面可读，I1）。
+fn count_highlight_nodes(nodes: &[Node]) -> usize {
+    nodes
+        .iter()
+        .map(|n| {
+            usize::from(n.highlight == Some(true))
+                + n.children
+                    .as_deref()
+                    .map(count_highlight_nodes)
+                    .unwrap_or(0)
+        })
+        .sum()
+}
+
 pub(super) fn materialize_atom_segment_on_blur(
     doc: &mut Signal<Vec<Node>>,
     bid: &str,
@@ -3163,9 +3203,13 @@ pub(super) fn materialize_atom_segment_on_blur(
     else {
         return false;
     };
+    let hi = count_highlight_nodes(&new_children);
     node_at_mut(&mut d, loc).children = Some(new_children);
     doc.set(d);
-    diag::log("EDIT", &format!("mix materialize on blur {bid}"));
+    diag::log(
+        "EDIT",
+        &format!("mix materialize on blur {bid} highlight_field={hi}"),
+    );
     true
 }
 
@@ -5257,20 +5301,41 @@ mod merge_forward_tests {
             .iter()
             .any(|n| n.node_type.as_deref() == Some("codeBlock")));
 
-        // 6. highlight 字面 == 双读不丢：标记行与骨架
-        // 升格行内 == 恒逐字保留（涂装/只读/导出
-        // split_highlight 同源读）。
+        // 6. highlight 物化落字段（I1）：标记行 == 剥
+        // 定界落 highlight 节点；骨架升格行内 == 随
+        // 原子 children 字面双读保留（stripDelims
+        // 标记语义登记面），渲染/导出取或不丢。
         let seg = vec![
             quote_atom("q1", "引"),
             text_node("==高亮==与**粗**\n# ==题高=="),
         ];
         let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
         let plain: String = out.iter().map(|n| n.plain_text()).collect();
-        assert_eq!(plain, "引==高亮==与粗\n==题高==");
+        assert_eq!(plain, "引高亮与粗\n==题高==");
+        assert_eq!(out[1].text.as_deref(), Some("高亮"));
+        assert_eq!(out[1].highlight, Some(true));
         assert_eq!(
             out.last().unwrap().node_type.as_deref(),
             Some("heading")
         );
+        // 嵌套双标记递归叠加：==**粗亮**== 一节点
+        // 双字段（旧非递归内文 ** 字面泄漏）。
+        let seg = vec![
+            quote_atom("q1", "引"),
+            text_node("==**粗亮**=="),
+        ];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert_eq!(out[1].text.as_deref(), Some("粗亮"));
+        assert_eq!(out[1].highlight, Some(true));
+        assert_eq!(out[1].bold, Some(true));
+        // 既有 highlight 模板继承：字段节点内字面
+        // 粗物化叠加不丢高亮。
+        let mut hi_node = text_node("甲**乙**");
+        hi_node.highlight = Some(true);
+        let seg = vec![quote_atom("q1", "引"), hi_node];
+        let (out, _) = materialize_mix_inlines(&seg, 0, "m").unwrap();
+        assert!(out[1..].iter().all(|n| n.highlight == Some(true)));
+        assert_eq!(out[2].bold, Some(true));
 
         // callout 组头行尾随正文保真（旧实现丢弃）。
         let seg = vec![text_node("> [!NOTE] 头行文\n> 次行文")];

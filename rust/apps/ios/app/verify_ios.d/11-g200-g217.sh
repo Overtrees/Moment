@@ -8192,3 +8192,38 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
 fi
+
+echo "[MIXHEAD-I1] highlight core 字段双端同批锁（登记线 I1 2026-12-14）：Node 字段/双读取或/物化落字段/iOS runs 同名对账/导出三面"
+MIXHEADIOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+def rd(p):
+    try: return open(p, encoding="utf-8").read()
+    except OSError: return ""
+model = rd("../../../crates/core/src/model.rs")
+ihtml = rd("../../../crates/core/src/inline_html.rs")
+ied = rd("../../../crates/core/src/inline_editor.rs")
+iatom = rd("../../../crates/core/src/inline_atom.rs")
+emd = rd("../../../crates/core/src/export_md.rs")
+mig = rd("../../../crates/core/src/migrate.rs")
+ops = rd("../../web/src/editor/ops.rs")
+blocks = rd("../../web/src/blocks.rs")
+exp = src.get("MomentExportInlines.swift","")
+expmd = src.get("MomentExportMarkdown.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-19 core-field", "pub highlight: Option<bool>" in model and '"highlight"' in mig and "highlight_field_roundtrip_and_dual_read" in model)
+need("MIXHEAD-20 dual-read-or", "let hi = hi || marks.highlight" in ihtml and "m.highlight = true" in ihtml and "mark_to_literal" not in ihtml and "hi || field_hi" in emd and "hi || field_hi" in blocks)
+need("MIXHEAD-21 materialize-field", '("==", "highlight")' in ops and "n.highlight = Some(true)" in ops and "highlight_field=" in ops and "m.highlight = true" in iatom and '"highlight" => node.highlight' in ied)
+need("MIXHEAD-22 ios-runs-export-dual", '"highlight"' in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] and "segHi || fieldHi" in exp and "$0.0 || fieldHi" in expmd and "segHi || fieldHi" in pdf)
+print("MIXHEAD-I1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I1 OK")
+PYEOF
+)
+if [ "$MIXHEADIOUT" = "MIXHEAD-I1 OK" ]; then
+  ok "MIXHEAD-19..22 highlight字段/双读/物化/iOS对账导出"
+else
+  bad "MIXHEAD-I1 highlight字段机制漂移：$MIXHEADIOUT"
+fi

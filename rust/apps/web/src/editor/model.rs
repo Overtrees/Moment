@@ -309,6 +309,7 @@ pub(super) fn normalize_inline_forms(doc: &mut Vec<Node>) -> usize {
                 || c.underline.unwrap_or(false)
                 || c.strikethrough.unwrap_or(false)
                 || c.code.unwrap_or(false)
+                || c.highlight.unwrap_or(false)
         })
     }
     fn walk(nodes: &mut [Node]) -> usize {

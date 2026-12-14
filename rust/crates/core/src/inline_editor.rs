@@ -26,7 +26,7 @@
 //!   删、码；关闭序镜像），链接节点折成 `[文字](url)`（文字内
 //!   `\`/`[`/`]` 反斜杠转义、换行折空格，与原版 inline_link
 //!   插入口径一致；url 含 `)` 或空白时用 `[文字](<url>)` 尖角
-//!   形），高亮本就以字面 == 存在于文本中、原样透传；然后整段
+//!   形），高亮字段同折字面 ==（存量字面原样透传）；然后整段
 //!   HTML 转义、\n 写成 <br>。
 //! - 例外（唯一非字面）：下划线在原版没有字面包裹对（斜杠命令
 //!   与 md 预处理均无），故编辑态 HTML 里以下划线段落 `<u>…</u>`
@@ -74,6 +74,7 @@ fn mark_of(node: &Node, key: &str) -> bool {
         "underline" => node.underline,
         "strikethrough" => node.strikethrough,
         "code" => node.code,
+        "highlight" => node.highlight,
         _ => None,
     };
     v.unwrap_or(false)
@@ -110,11 +111,18 @@ fn atom_html(node: &Node) -> String {
 }
 
 /// 标记折字面的规范包裹对（下划线除外，它走 <u> 元素）。
-/// 返回 (开, 闭)；顺序 粗→斜→删→码，闭序镜像，相邻拼接
-/// （粗+斜即 ***…***）。
+/// 返回 (开, 闭)；顺序 高亮→粗→斜→删→码（高亮最外，
+/// 与导出 MD ==**…**== 同序），闭序镜像，相邻拼接
+/// （粗+斜即 ***…***）。highlight 字段经此折字面 ==
+/// 入源码态、涂装 emit_painted 再派生 <mark>，读回
+/// <mark>→字段→折字面恒等（I1 双读单源）。
 fn literal_wraps(node: &Node, text: &str) -> (String, String) {
     let mut open = String::new();
     let mut close = String::new();
+    if mark_of(node, "highlight") {
+        open.push_str("==");
+        close.push_str("==");
+    }
     if mark_of(node, "bold") {
         open.push_str("**");
         close.insert_str(0, "**");
@@ -560,7 +568,7 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
 /// 让占位伪影以 "\n" 入模型落盘。带其它文本的 <br>（含首
 /// 尾软换行与双 <br> 空行）照常保留为 \n。
 pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
-    let parsed = html_to_inlines(html);
+    let parsed = highlight_to_literal_merging(html_to_inlines(html));
     let mut out: Vec<Node> = Vec::new();
     let mut buf = String::new();
     for n in &parsed {
@@ -572,6 +580,55 @@ pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
     }
     if out.is_empty() {
         out.push(empty_text());
+    }
+    out
+}
+
+/// 编辑对读侧高亮归一（I1）：解析器 <mark> 落
+/// highlight 字段，源码态模型恒字面形——字段转
+/// ==…== 字面并与相邻同（其余）标记文本段合并，
+/// 使嵌套形 **#旅行 ==重点==** 涂装往返逐字恒等
+/// （不合并则粗段被高亮段切成两对 ** 定界、模型
+/// 文本无故增字）。不透明原子内字段不碰（节点
+/// 身份保真）；link/容器子列递归同口径。
+fn highlight_to_literal_merging(nodes: Vec<Node>) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
+    for mut n in nodes {
+        if is_opaque_atom(&n) {
+            out.push(n);
+            continue;
+        }
+        if let Some(kids) = n.children.take() {
+            n.children = Some(highlight_to_literal_merging(kids));
+            out.push(n);
+            continue;
+        }
+        if n.highlight == Some(true) {
+            if let Some(t) = &n.text {
+                n.text = Some(format!("=={t}=="));
+            }
+            n.highlight = None;
+        }
+        if n.is_text() {
+            if let Some(last) = out.last_mut() {
+                let same_marks = last.is_text()
+                    && last.bold == n.bold
+                    && last.italic == n.italic
+                    && last.underline == n.underline
+                    && last.strikethrough == n.strikethrough
+                    && last.code == n.code
+                    && last.highlight == n.highlight;
+                if same_marks {
+                    if let (Some(a), Some(b)) =
+                        (&mut last.text, &n.text)
+                    {
+                        a.push_str(b);
+                        continue;
+                    }
+                }
+            }
+        }
+        out.push(n);
     }
     out
 }
