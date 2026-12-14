@@ -8126,3 +8126,28 @@ if [ "$SELPPOUT" = "SELPP OK" ]; then
 else
   bad "SELPP 选区乒乓机制漂移：$SELPPOUT"
 fi
+
+echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold 2026-12-14 真机：已有 MD 长段行首插原子后整段退回骨架源码态、加粗同行混排显原始骨架）：原子/标记落段前字面 MD 物化单点、原子段标记落 runs 标记、表格/多行代码否决"
+MIXHEADOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+atom = src.get("MomentAtomKind.swift","")
+detect = src.get("MomentEditorModelSlashDetect.swift","")
+slash = src.get("MomentEditorModelSlash.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-1 materialize-single-point", "func materializeMixSegment(" in atom and "EDIT mix materialize " in atom)
+need("MIXHEAD-2 atom-insert-materializes", "materializeMixSegment(b)" in detect and detect.find("promoteSkeletonAtom(") < detect.find("materializeMixSegment(b)"))
+need("MIXHEAD-3 inline-mark-atom-segment", "func applyInlineMarkInAtomSegment(" in atom and "applyInlineMarkInAtomSegment(act, on: b," in slash and "markRunRange(b, start: s, len: l, key: act)" in atom)
+need("MIXHEAD-4 veto-table-code", "EDIT mix materialize veto " in atom and "veto code-multiline" in atom)
+need("MIXHEAD-5 mark-kinds", all(k in atom for k in ['"bold"', '"italic"', '"code"', '"strikethrough"', '"highlight"']) and 'type: "formula"' in atom)
+need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
+print("MIXHEAD FAIL: " + "; ".join(problems) if problems else "MIXHEAD OK")
+PYEOF
+)
+if [ "$MIXHEADOUT" = "MIXHEAD OK" ]; then
+  ok "MIXHEAD-1..6 混排物化/原子段标记/否决面"
+else
+  bad "MIXHEAD 混排物化机制漂移：$MIXHEADOUT"
+fi

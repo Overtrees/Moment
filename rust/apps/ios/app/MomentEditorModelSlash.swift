@@ -441,6 +441,9 @@ extension EditorModel {
                                  tokenStart: slashTokenStart,
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
+        // 原子段行内标记物化（助手单点 AtomKind）。
+        if applyInlineMarkInAtomSegment(act, on: b,
+            selStart: s, selLen: l) { return }
         let spec = SlashCmds.spec(act)
         if l > 0 {
             pendingSelectionLength = 0

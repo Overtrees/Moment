@@ -667,3 +667,333 @@ extension EditorModel {
         return true
     }
 }
+
+extension EditorModel {
+    /// 混排物化（fix_ios_mix_head_bold 2026-12-14
+    /// 真机：已有 MD 长段行首插原子后整段退回骨架
+    /// 源码态、加粗等字面标记同行混排显原始骨架）：
+    /// 原子入段后 mdKind 含原子门恒 none，段永不进
+    /// MD 预览，段内字面 MD（块骨架行/行内标记定
+    /// 界符）恒以源码面渲染——promoteSkeletonAtom
+    /// 只承接单型骨架整段，Rich/多行混合段与已含
+    /// 原子段无人承接。物化单点：原子/行内标记落
+    /// 段前把字面 MD 转真混排形态——块骨架行逐行
+    /// 升格对应原子（标题/引用/callout/单行代码
+    /// 围栏/待办/列表/分隔线/单行 $$ 公式）、行内
+    /// 标记定界符剥除落 runs 标记（bold/italic/
+    /// strikethrough/code/highlight，formula 升
+    /// 公式原子），既有原子与 runs 标记原样保留。
+    /// 表格行/多行代码围栏无原子形整段回 nil 不
+    /// 物化（表格恒块级、多行代码维持围栏双态，
+    /// 调用方走既有路）。返回旧字符偏移→新偏移
+    /// 映射表（长度旧长+1），无可物化内容回 nil
+    /// 零改动。Diag 记物化账（行升格/标记数）。
+    func materializeMixSegment( _ b: BlockState) -> [Int]? {
+        struct Cell {
+            var ch: Character
+            var run: [String: Any]
+            var old: Int
+        }
+        var cells: [Cell] = []
+        var pos = 0
+        for r in b.runs {
+            for ch in (r["text"] as? String ?? "") {
+                cells.append(Cell(ch: ch, run: r, old: pos))
+                pos += 1
+            }
+        }
+        guard !cells.isEmpty else { return nil }
+        let oldLen = pos
+        // 按行切（换行格独立保留）。
+        var lines: [[Cell]] = [[]]
+        var breaks: [Cell] = []
+        for c in cells {
+            if c.ch == "\n" {
+                breaks.append(c)
+                lines.append([])
+            } else {
+                lines[lines.count - 1].append(c)
+            }
+        }
+        func lineText(_ l: [Cell]) -> String {
+            String(l.map { $0.ch })
+        }
+        func hasAtom(_ l: [Cell]) -> Bool {
+            l.contains {
+                ($0.run["_atom"] as? [String: Any]) .map(BlockState.isInlineAtom)
+                    == true
+            }
+        }
+        // 字面标记剥定界符（原子正文取材）：内文
+        // 递归同剥，散标记不成对原样保留。
+        func stripDelims(_ s: String) -> String {
+            let spans = Self.inlineMarkSpans(s)
+            guard !spans.isEmpty else { return s }
+            let ns = s as NSString
+            var out = ""
+            var cur = 0
+            for sp in spans {
+                out += ns.substring(with: NSRange( location: cur, length: sp.full.location - cur))
+                out += stripDelims( ns.substring(with: sp.inner))
+                cur = sp.full.location
+                    + sp.full.length
+            }
+            out += ns.substring(from: cur)
+            return out
+        }
+        var outCells: [Cell] = []
+        var map = [Int](repeating: -1, count: oldLen + 1)
+        var changed = false
+        var lineAtoms = 0
+        var markCount = 0
+        // 发射一格：旧偏移映射落新位。
+        func emit(_ c: Cell) {
+            map[c.old] = outCells.count
+            outCells.append(c)
+        }
+        // 整组升格原子：组首旧偏移落原子前、余
+        // 旧偏移落原子后（行首插入新原子居前、
+        // 行尾居后，与骨架升格同口径）。
+        func emitAtom(_ group: [Cell], node: [String: Any]) {
+            let at = outCells.count
+            for (i, c) in group.enumerated() {
+                map[c.old] = i == 0 ? at : at + 1
+            }
+            outCells.append(Cell( ch: Character( BlockState.atomPlaceholder), run: BlockState.inlineAtomRun(node), old: group.first?.old ?? oldLen))
+            changed = true
+            lineAtoms += 1
+        }
+        // 普通行：字面标记物化（定界符格映射落
+        // 内文首/尾，内文格加 runs 标记；formula
+        // 升公式原子；含原子占位的跨度不物化）。
+        func emitPlain(_ l: [Cell]) {
+            let text = lineText(l)
+            let ns = text as NSString
+            let spans = Self.inlineMarkSpans(text) .filter { sp in
+                    !ns.substring(with: sp.full) .contains( BlockState .atomPlaceholder)
+                }
+            guard !spans.isEmpty else {
+                l.forEach(emit)
+                return
+            }
+            // UTF16 偏移→行内格序。
+            func cellIdx(_ u: Int) -> Int {
+                ns.substring(to: u).count
+            }
+            var cur = 0
+            for sp in spans {
+                let fs = cellIdx(sp.full.location)
+                let fe = cellIdx(sp.full.location
+                                 + sp.full.length)
+                let is_ = cellIdx(sp.inner.location)
+                let ie = cellIdx(sp.inner.location
+                                 + sp.inner.length)
+                for i in cur..<fs { emit(l[i]) }
+                if sp.kind == "formula" {
+                    let tex = ns.substring( with: sp.inner)
+                    emitAtom( Array(l[fs..<fe]), node: BlockState .makeInlineAtom( type: "formula", text: tex))
+                    markCount += 1
+                } else {
+                    for i in fs..<is_ {
+                        map[l[i].old]
+                            = outCells.count
+                    }
+                    for i in is_..<ie {
+                        var c = l[i]
+                        var r = c.run
+                        r[sp.kind] = true
+                        c.run = r
+                        emit(c)
+                    }
+                    for i in ie..<fe {
+                        map[l[i].old]
+                            = outCells.count
+                    }
+                    changed = true
+                    markCount += 1
+                }
+                cur = fe
+            }
+            for i in cur..<l.count { emit(l[i]) }
+        }
+        let mdLines = b.type == "paragraph"
+        var i = 0
+        while i < lines.count {
+            let l = lines[i]
+            let text = lineText(l)
+            let trimmed = text.trimmingCharacters( in: .whitespaces)
+            // 表格行恒块级：整段不物化。
+            if mdLines, !hasAtom(l), trimmed.hasPrefix("|"), trimmed.dropFirst().contains("|") {
+                DiagLog.shared.log(.info, "EDIT mix materialize veto "
+                    + "table \(b.id)")
+                return nil
+            }
+            // 代码围栏组：单行正文升代码原子，
+            // 多行无原子形整段不物化。
+            if mdLines, !hasAtom(l), trimmed.hasPrefix("```")
+                || trimmed.hasPrefix("~~~") {
+                var j = i + 1
+                var body: [String] = []
+                var group = l
+                while j < lines.count {
+                    group += [breaks[j - 1]]
+                        + lines[j]
+                    let t = lineText(lines[j]) .trimmingCharacters( in: .whitespaces)
+                    if t.hasPrefix("```")
+                        || t.hasPrefix("~~~") {
+                        break
+                    }
+                    body.append(lineText(lines[j]))
+                    j += 1
+                }
+                guard j < lines.count, body.count == 1
+                else {
+                    DiagLog.shared.log(.info, "EDIT mix materialize "
+                        + "veto code-multiline "
+                        + "\(b.id)")
+                    return nil
+                }
+                emitAtom(group, node: BlockState .makeInlineAtom( type: "codeBlock", text: body[0]))
+                i = j
+                if i < breaks.count {
+                    emit(breaks[i])
+                }
+                i += 1
+                continue
+            }
+            // callout 组：头行 + 续引用行升一原子。
+            if mdLines, !hasAtom(l), trimmed.hasPrefix("> [!"), let close = trimmed.firstIndex( of: "]") {
+                let variant = String(trimmed[ trimmed.index( trimmed.startIndex, offsetBy: 4)..<close]) .lowercased()
+                var group = l
+                var body: [String] = []
+                var j = i + 1
+                while j < lines.count, lineText(lines[j]) .trimmingCharacters( in: .whitespaces) .hasPrefix(">") {
+                    group += [breaks[j - 1]]
+                        + lines[j]
+                    var t = lineText(lines[j]) .trimmingCharacters( in: .whitespaces)
+                    t = String(t.dropFirst())
+                    if t.hasPrefix(" ") {
+                        t = String(t.dropFirst())
+                    }
+                    body.append(stripDelims(t))
+                    j += 1
+                }
+                emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", text: body.joined( separator: "\n"), variant: variant))
+                i = j - 1
+                if i < breaks.count {
+                    emit(breaks[i])
+                }
+                i += 1
+                continue
+            }
+            // 单行骨架升格（逐型）。
+            var node: [String: Any]?
+            if mdLines, !hasAtom(l) {
+                let hashes = text.prefix( while: { $0 == "#" }).count
+                if (1...3).contains(hashes), text.dropFirst(hashes) .hasPrefix(" ") {
+                    node = BlockState.makeInlineAtom( type: "heading\(hashes)", text: stripDelims(String( text.dropFirst( hashes + 1))))
+                } else if trimmed.hasPrefix("> "), !trimmed.hasPrefix( "> [!") {
+                    node = BlockState.makeInlineAtom( type: "quote", text: stripDelims(String( trimmed.dropFirst(2))))
+                } else if trimmed.hasPrefix( "- [ ] ")
+                    || trimmed.hasPrefix( "- [x] ")
+                    || trimmed.hasPrefix( "- [X] ") {
+                    var n = BlockState.makeInlineAtom( type: "todo", text: stripDelims(String( trimmed.dropFirst(6))))
+                    if !trimmed.hasPrefix("- [ ]") {
+                        var attrs = n["attrs"]
+                            as? [String: Any] ?? [:]
+                        attrs["checked"] = true
+                        n["attrs"] = attrs
+                    }
+                    node = n
+                } else if trimmed.hasPrefix("- ")
+                    || trimmed.hasPrefix("+ ") {
+                    node = BlockState.makeInlineAtom( type: "bulletList", text: stripDelims(String( trimmed.dropFirst(2))))
+                } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" ") {
+                    node = BlockState.makeInlineAtom( type: "numberList", text: stripDelims(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
+                } else if ["---", "***", "___"] .contains(trimmed) {
+                    node = BlockState.makeInlineAtom( type: "divider", text: "")
+                } else if trimmed.hasPrefix("$$"), trimmed.hasSuffix("$$"), trimmed.count > 4 {
+                    node = BlockState.makeInlineAtom( type: "mathBlock", text: String(trimmed .dropFirst(2) .dropLast(2)))
+                }
+            }
+            if let node, !l.isEmpty {
+                emitAtom(l, node: node)
+            } else {
+                emitPlain(l)
+            }
+            if i < breaks.count {
+                emit(breaks[i])
+            }
+            i += 1
+        }
+        guard changed else { return nil }
+        map[oldLen] = outCells.count
+        // 相邻同属性格合并 runs（原子格恒独立）。
+        var runs: [[String: Any]] = []
+        for c in outCells {
+            if var last = runs.last, last["_atom"] == nil, c.run["_atom"] == nil, NSDictionary(dictionary: last) .isEqual(to: {
+                       var r = c.run
+                       r["text"] = last["text"]
+                       return r
+                   }()) {
+                last["text"] = (last["text"]
+                    as? String ?? "")
+                    + String(c.ch)
+                runs[runs.count - 1] = last
+            } else {
+                var r = c.run
+                r["text"] = String(c.ch)
+                runs.append(r)
+            }
+        }
+        b.runs = runs
+        b.text = String(outCells.map { $0.ch })
+        b.node = ["id": b.id, "type": b.type, "children": BlockState .childrenFrom(runs: runs)]
+        b.nodeVersion += 1
+        DiagLog.shared.log(.info, "EDIT mix materialize \(b.id) "
+            + "lineAtoms=\(lineAtoms) "
+            + "marks=\(markCount) "
+            + "len=\(oldLen)->\(outCells.count)")
+        return map
+    }
+}
+extension EditorModel {
+    /// 原子段行内标记落 runs 标记（混排加粗显原始
+    /// 骨架根治）：含原子段永不进 MD 预览、字面定
+    /// 界符恒源码面——五标记型改落 runs 标记（选
+    /// 区 markRunRange、无选区标记种子选中），段
+    /// 内既有字面 MD 先物化；余回 false 走字面双态。
+    func applyInlineMarkInAtomSegment( _ act: String, on b: BlockState, selStart: Int, selLen: Int) -> Bool {
+        let markKeys: Set<String> = ["bold", "italic", "code", "strikethrough", "highlight"]
+        guard markKeys.contains(act), b.runs.contains(where: {
+            ($0["_atom"] as? [String: Any]).map(BlockState.isInlineAtom) == true
+        }) else { return false }
+        var s = selStart, l = selLen
+        var at = slashTokenStart
+        if let map = materializeMixSegment(b) {
+            func m(_ x: Int) -> Int {
+                map[max(0, min(x, map.count - 1))]
+            }
+            if l > 0 {
+                let e = m(s + l)
+                s = m(s)
+                l = max(0, e - s)
+            }
+            at = m(at)
+        }
+        if l > 0 {
+            pendingSelectionLength = 0
+            markRunRange(b, start: s, len: l, key: act)
+            pendingCaretOffset = s + l
+        } else {
+            let seed = Lang.t(SlashCmds.spec(act)? .seedKey ?? "")
+            insertRun(b, at: at, run: ["text": seed, act: true])
+            pendingCaretOffset = at
+            pendingSelectionLength = seed.count
+            DiagLog.shared.log(.info, "EDIT slash inline seed selected act=\(act) len=\(seed.count) src=0 \(b.id)")
+        }
+        focusBlockId = b.id
+        focusCaretEnd = false
+        return true
+    }
+}

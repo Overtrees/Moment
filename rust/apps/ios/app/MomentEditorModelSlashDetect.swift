@@ -686,6 +686,22 @@ extension EditorModel {
             act, on: b, seed: seed, via: via) {
             return
         }
+        // 混排物化（Rich/多行混合/已含原子段）：
+        // 原子落段前字面 MD 转真混排形态，落点/
+        // 选区按映射表换算（行首落点居升格原子
+        // 前、行尾居后）；无可物化零改动。
+        var at0 = slashTokenStart
+        if let map = materializeMixSegment(b) {
+            func m(_ x: Int) -> Int {
+                map[max(0, min(x, map.count - 1))]
+            }
+            if l > 0 {
+                let e = m(s + l)
+                s = m(s)
+                l = max(0, e - s)
+            }
+            at0 = m(at0)
+        }
         let body: String
         let at: Int
         if l > 0 {
@@ -695,7 +711,7 @@ extension EditorModel {
             at = s
         } else {
             body = seed
-            at = slashTokenStart
+            at = at0
         }
         let node = BlockState.makeInlineAtom(
             type: act, text: body)
