@@ -46,12 +46,22 @@
   }
   // 线 T 同根（插入后光标跳行首）与上同机制单源。
   function caretAnchorAfterSkel(span) { return caretAnchorAfterEl(span); }
-  // 元素前光标锚：紧邻文本节点末尾；紧邻元素/无兄弟建
-  // ZWSP 锚落其末（打字落锚后、原子前，偏移剥锚同口径）。
+  // 文本节点可见末尾的原始下标（尾随 ZWSP 锚之前）：
+  // 可见偏移映射的规范落点恒在锚前——落锚后则空段落焦
+  // 停锚后、打字把锚留在段首吃一次方向键（Home+→→ 只
+  // 过一字），选区尾重建越锚把锚包进标记面（highlight
+  // WRAPPED 实证，verify_live 3e24b7449e 五红定因）。
+  function visEndOfTextNode(n) {
+    let e = n.textContent.length;
+    while (e > 0 && n.textContent[e - 1] === '\u200b') e--;
+    return e;
+  }
+  // 元素前光标锚：紧邻文本节点可见末尾；紧邻元素/无兄弟
+  // 建 ZWSP 锚落其末（打字落锚后、原子前，偏移剥锚同口径）。
   function caretAnchorBeforeEl(elm) {
     let n = elm.previousSibling;
     while (n && n.nodeType === 3 && n.textContent === '') n = n.previousSibling;
-    if (n && n.nodeType === 3) return [n, n.textContent.length];
+    if (n && n.nodeType === 3) return [n, visEndOfTextNode(n)];
     const t = document.createTextNode('\u200b');
     elm.parentNode.insertBefore(t, elm);
     return [t, 1];
@@ -127,7 +137,7 @@
             }
             if (outer.parentNode) return caretAnchorAfterEl(outer);
           }
-          return [n, n.textContent.length];
+          return [n, visEndOfTextNode(n)];
         }
         rem -= visLen;
       } else if (n.classList && n.classList.contains('mn-atom')
@@ -147,7 +157,7 @@
       const atom = lastText.parentElement && lastText.parentElement.closest
         ? lastText.parentElement.closest('span.mn-atom') : null;
       if (atom && atom.parentNode) return caretAnchorAfterEl(atom);
-      return [lastText, lastText.textContent.length];
+      return [lastText, visEndOfTextNode(lastText)];
     }
     // 空段无文本节点：元素边界 [el,0] 无几何锚（日志
     // focus boundary off=0 实证），建零宽锚落其首。

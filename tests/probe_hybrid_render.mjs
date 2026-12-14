@@ -195,15 +195,27 @@ await page.keyboard.type('/');
 await page.waitForSelector('#slash-panel .slash-row[data-act="divider"]', { timeout: 10000 });
 await page.click('#slash-panel .slash-row[data-act="divider"]');
 await page.waitForTimeout(900);
-const div = await page.evaluate(() => ({
-  src: !!document.querySelector('[data-btype="mdsrc"]'),
-  hr: !!document.querySelector('.editor-body .md-hit hr, .editor-body hr'),
-  activeBid: document.activeElement?.dataset?.bid || null,
-  activeText: document.activeElement?.textContent ?? null,
-}));
+const div = await page.evaluate(() => {
+  // 光标所在段剥 ZWSP 光标锚判空：尾随空段落焦恒带锚，
+  // activeElement 为宿主、其 textContent 非段真值——改锁
+  // 选区锚点段行为（verify_live 3e24b7449e 改判注血统）。
+  const sel = window.getSelection();
+  const anchorEl = sel && sel.rangeCount && sel.anchorNode
+    ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)
+    : null;
+  const caretBlock = anchorEl?.closest?.('[data-bid]') || null;
+  return {
+    src: !!document.querySelector('[data-btype="mdsrc"]'),
+    hr: !!document.querySelector('.editor-body .md-hit hr, .editor-body hr'),
+    activeBid: document.activeElement?.dataset?.bid || null,
+    activeText: (document.activeElement?.textContent ?? '').replace(/\u200b/g, ''),
+    caretBid: caretBlock?.dataset?.bid || null,
+    caretText: caretBlock ? caretBlock.textContent.replace(/\u200b/g, '') : null,
+  };
+});
 console.log('DIVIDER', JSON.stringify(div));
 ok('分隔线选即渲染不进源码态', !div.src && div.hr, JSON.stringify(div));
-ok('分隔线后光标落尾随空段', div.activeText === '' || div.activeText === '\n', JSON.stringify(div));
+ok('分隔线后光标落尾随空段', div.caretText === '' || div.caretText === '\n', JSON.stringify(div));
 
 ok('全程零 pageerror', pageErrors === 0, `errors=${pageErrors}`);
 await browser.close();

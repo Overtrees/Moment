@@ -6474,6 +6474,41 @@ print("✓ §112 原子续打光标锚：落点恒文本/ZWSP 锚+元素边界�
 PYEOF112
 [ $? -ne 0 ] && FAIL=1
 
+# --- 113) 可见偏移落点恒在尾锚前锁
+# （fix_web_verify_zwsp：rangePoint 尾偏移旧口径落尾随
+# ZWSP 锚后——空段落焦停锚后打字锚留段首吃方向键、选
+# 区尾重建越锚把锚包进 mark。规范落点 visEndOfTextNode
+# 单源，rangePoint 两出口+元素前锚+删原子落点同走；
+# oracle 侧五支剥锚口径在各探针注血统）---
+echo "§113 可见偏移落点恒在尾锚前（fix_web_verify_zwsp）"
+gate python3 - "$WEB" <<'PYEOF113'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
+      for n in ("selection.js", "apply.js")}
+for needle in ("function visEndOfTextNode(n)",
+               "return [n, visEndOfTextNode(n)];",
+               "return [lastText, visEndOfTextNode(lastText)];",
+               "if (n && n.nodeType === 3) return [n, visEndOfTextNode(n)];"):
+    if needle not in js["selection.js"]:
+        fail.append("selection 缺 " + needle[:50])
+if "po = visEndOfTextNode(prev);" not in js["apply.js"]:
+    fail.append("apply 缺删原子落点 visEndOfTextNode")
+for bad in ("return [n, n.textContent.length];",
+            "return [lastText, lastText.textContent.length];"):
+    if bad in js["selection.js"]:
+        fail.append("selection 越锚落点残留 " + bad)
+for probe_name in ("smoke-rustweb-highlight", "probe_web_undo_blocks",
+                   "probe_undo_granularity", "probe_hybrid_render",
+                   "smoke-rustweb-w3"):
+    if not (web.parent.parent.parent / f"tests/{probe_name}.mjs").exists():
+        fail.append(f"探针 {probe_name} 未入册")
+if fail:
+    print("§113 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §113 可见偏移落点恒在尾锚前：visEndOfTextNode 单源+越锚残留零+五支探针入册")
+PYEOF113
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -111,12 +111,15 @@ async function caretOffsetIn(bid) {
     const r = s.getRangeAt(0);
     if (!el.contains(r.startContainer)) return -1;
     const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
-    return pre.toString().length;
+    return pre.toString().replace(/\u200b/g, '').length;
   }, bid);
 }
 const blockText = (bid) => page.evaluate((b) => {
   const el = document.querySelector('[data-bid="' + b + '"]');
-  return el ? el.textContent : null;
+  // DOM 文本剥 ZWSP 光标锚再对账模型真值：空段落焦恒带
+  // 锚、撤销回空段亦然，锚不入文本真值（verify_live
+  // 3e24b7449e 改判注血统，与 probe_md_blur_commit 同口径）。
+  return el ? el.textContent.replace(/\u200b/g, '') : null;
 }, bid);
 const wordsShown = () => page.evaluate(() => {
   const el = document.querySelector('.editor-title-meta');

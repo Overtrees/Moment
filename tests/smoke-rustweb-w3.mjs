@@ -159,7 +159,10 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 let emptyBid = await page.evaluate(() => {
   const els = [...document.querySelectorAll('.detail [data-bid]')];
-  return els.find((el) => (el.innerText || '').trim() === '')?.dataset.bid || null;
+  // 空段 DOM 恒带 ZWSP 光标锚（caretAnchor），trim 不去
+  // U+200B——剥锚后判空（与 probe_md_blur_commit 同口径，
+  // verify_live 3e24b7449e 改判注血统）。
+  return els.find((el) => (el.innerText || '').replace(/\u200b/g, '').trim() === '')?.dataset.bid || null;
 });
 if (!emptyBid) throw new Error('empty para for code slash missing');
 await caretToBlockEnd(emptyBid);

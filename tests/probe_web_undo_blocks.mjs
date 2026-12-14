@@ -18,14 +18,17 @@ const { ok, done } = makeChecker();
 const { ctx, page } = await mobilePage(browser, { pageerror: 'log200' });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
 const wait = (ms) => page.waitForTimeout(ms);
+// DOM 文本剥 ZWSP 光标锚再做包含对账：锚不入文本真值，
+// 不剥则锚插进字间时 contiguity 断言假红/假绿（verify_live
+// 3e24b7449e 改判注血统）。
 const state = () => page.evaluate(() => ({
   blocks: [...document.querySelectorAll('[data-bid]')].map((e) => ({
     btype: e.dataset.btype || '',
-    text: (e.textContent || '').replace(/\n/g, '/').slice(0, 60),
+    text: (e.textContent || '').replace(/\u200b/g, '').replace(/\n/g, '/').slice(0, 60),
     atoms: [...e.querySelectorAll('span.mn-atom')].map((a) => a.className.replace('mn-atom ', '') + ':' + a.textContent),
   })).filter((b) => b.text || b.atoms.length),
 }));
-const flat = async () => { const b = (await state()).blocks.map((x) => x.text + '|' + x.atoms.join(',')).join('¶'); const body = await page.evaluate(() => document.querySelector('.editor-body')?.textContent || ''); return b + '¶' + body; };
+const flat = async () => { const b = (await state()).blocks.map((x) => x.text + '|' + x.atoms.join(',')).join('¶'); const body = await page.evaluate(() => (document.querySelector('.editor-body')?.textContent || '').replace(/\u200b/g, '')); return b + '¶' + body; };
 async function slash(act) {
   await page.keyboard.type('/');
   await wait(500);

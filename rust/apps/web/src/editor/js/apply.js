@@ -1057,7 +1057,7 @@
     let pn, po;
     if (next && next.nodeType === 3) { pn = next; po = 0; }
     else if (next) { [pn, po] = caretAnchorBeforeEl(next); }
-    else if (prev && prev.nodeType === 3) { pn = prev; po = prev.textContent.length; }
+    else if (prev && prev.nodeType === 3) { pn = prev; po = visEndOfTextNode(prev); }
     else if (prev) { [pn, po] = caretAnchorAfterEl(prev); }
     else {
       const t = document.createTextNode('\u200b');
