@@ -49,6 +49,13 @@ extension EditorModel {
                     as? [[String: Any]] ?? [] {
                 if let t = c["text"] as? String {
                     s += t
+                } else if c["id"] != nil,
+                          !["list-item", "bulleted-list",
+                            "numbered-list"].contains(
+                                c["type"] as? String ?? "") {
+                    // 行内原子在块文本占 1 格占位符，
+                    // 派生落点同账（线X B3）。
+                    s += "\u{FFFC}"
                 } else if c["type"] as? String
                             == "link" {
                     for k in c["children"]
@@ -67,7 +74,9 @@ extension EditorModel {
             }
             for c in node["children"]
                     as? [[String: Any]] ?? []
-            where c["id"] != nil {
+            where ["list-item", "bulleted-list",
+                   "numbered-list"].contains(
+                    c["type"] as? String ?? "") {
                 walk(c)
             }
         }
@@ -473,14 +482,21 @@ extension EditorModel {
     /// 回 id + 字符数（选区恢复的钳制口径）。
     private func textUnit(
         id: String) -> (id: String, chars: Int)? {
-        for b in blocks {
+        func find(_ b: BlockState)
+            -> (id: String, chars: Int)? {
             if b.id == id, b.isText {
                 return (b.id, b.text.count)
             }
-            for item in b.itemStates
-            where item.id == id {
-                return (item.id, item.text.count)
+            for item in b.itemStates {
+                if let r = find(item) { return r }
+                if let n = item.nestedList,
+                   let r = find(n) { return r }
             }
+            if let n = b.nestedList { return find(n) }
+            return nil
+        }
+        for b in blocks {
+            if let r = find(b) { return r }
         }
         return nil
     }

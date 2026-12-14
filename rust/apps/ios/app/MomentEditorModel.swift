@@ -846,21 +846,21 @@ final class EditorModel: ObservableObject {
             "EDIT column anchor captured boundary=\(b)")
     }
 
-    /// 并块后光标落点（字符偏移），BlockTextView 消费。
-    var pendingCaretOffset: Int?
-    // E2/F-11：待投递选区长度（字符口径）——撤销/
-    // 重做恢复非零选区时与 pendingCaretOffset 配
-    // 对投递（updateUIView 两支消费后随落点一并
-    // 异步清零），其余路径恒 0。
-    var pendingSelectionLength = 0
+    /// 光标意图单槽+代次（线X）：任一写入 bump
+    /// 代次，异步清账只清同代意图，防误清新落点
+    /// 致回车/插入后跳段首（D4 实证机制）。
+    var pendingCaretOffset: Int? { didSet { caretIntentGen &+= 1 } }
+    var pendingSelectionLength = 0 { didSet { caretIntentGen &+= 1 } }
+    private(set) var caretIntentGen = 0
+    /// 异步清账单点：代次已变（新意图在位）不碰。
+    func clearCaretIntent(ifGen gen: Int) {
+        guard caretIntentGen == gen else { return }
+        pendingCaretOffset = nil
+        pendingSelectionLength = 0
+    }
     // ── 斜杠菜单（E14/I1 会话显式化） ─────────────
-    /// 斜杠会话单源（I1）：触发块/查询/选中/浏览/
-    /// token 与选区快照/面板锚全收 SlashSession
-    /// 一值（定义与失效单点在 MomentEditorModel-
-    /// Nav.swift）；下方 slash* 为同名计算面，消费
-    /// 方读写逐字不变，发布由本 @Published 承接。
-    /// blockId=nil 即面板关闭，其余字段保留末值
-    /// （与旧散字段关闭后残留口径等价）。
+    /// 斜杠会话单源（I1）：全字段收 SlashSession
+    /// 一值（定义在 ModelNav）；slash* 为同名计算面。
     @Published var slashSession = SlashSession()
     var slashBlockId: String? {
         get { slashSession.blockId }

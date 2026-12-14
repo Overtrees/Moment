@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（756 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（760 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（341 份）
+### fix_* — 修复线（345 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -233,6 +233,7 @@
 - `fix_ios_atom_tap_accuracy_20261213.md` — iOS 同行原子点错相邻样式根治（2026-12-13）
 - `fix_ios_audit_mid4_20261211.md` — 编辑页体检修复线3（iOS 中四项，2026-12-11）
 - `fix_ios_caret_align_enter_20261214.md` — iOS 光标垂直对齐与回车落点根治（2026-12-14）
+- `fix_ios_caret_anchor_audit_20261214.md` — fix_ios_caret_anchor_audit（线 X，2026-12-14）
 - `fix_ios_caret_feel_20261212.md` — iOS 光标手感六项根治（2026-12-12）
 - `fix_ios_caret_tap_position_20261211.md` — iOS 光标点按落位（2026-12-11 21:24 用户实报）
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
@@ -392,6 +393,7 @@
 - `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
 - `fix_web_caret_cover_text_20261214.md` — fix_web_caret_cover_text（2026-12-14 线 V）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
+- `fix_web_dino_blur_20261214.md` — 线 U Web 恐龙深色糊团（2026-12-14）
 - `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）
 - `fix_web_dualwatch_drift_20261212.md` — probe_dualwatch drift=1 定因修复（2026-12-12）
 - `fix_web_e2e_banner_slash_click_20261212.md` — Web 端到端双横幅 + 斜杠点按定因修复（2026-12-12）

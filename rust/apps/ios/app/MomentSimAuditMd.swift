@@ -98,15 +98,15 @@ final class AuditMdRunner {
         case "atom-tap-real": planAtomTapReal()
         case "caret-feel": planCaretFeel()
         case "first-line-quote": planFirstLineQuote()
-        case "existing-block": planExistingBlock()
-        case "existing-mix": planExistingMix()
+        case "existing-block": planExistingBlock(); case "existing-mix": planExistingMix()
         case "sel-pingpong": planSelPingpong()
         case "caret-align": planCaretAlign(); case "enter-caret": planEnterCaret()
         case "mix-head-bold": planMixHeadBold()
         case "mark-tap-real": planMarkTapReal()
-        case "md-mark-preview": planMdMarkPreview() // 线E+续
-        case "slash-head": planSlashHead() // 线G
+        case "md-mark-preview": planMdMarkPreview()
+        case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow() // 线R
+        case "caret-anchor": planCaretAnchor() // 线X
         default:
             planMix(lift: scene == "audit-md-lift")
         }

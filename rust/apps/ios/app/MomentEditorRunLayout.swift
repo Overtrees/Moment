@@ -555,6 +555,7 @@ extension RunCoordinator {
     /// 意图在已持焦时的无消费方洞）。
     func deliverFocusCaret(_ tv: UITextView) {
         guard let ed = editor,
+              tv.markedTextRange == nil,
               tv.isFirstResponder,
               let fid = ed.focusBlockId,
               let seg = runMap.segment(forBlockId: fid)
@@ -590,7 +591,7 @@ extension RunCoordinator {
                     caretChar + ed.pendingSelectionLength,
                     block.text.count))
         DiagLog.shared.crumb("EDIT deliver-step \(fid) caret=\(loc) pending=\(ed.pendingCaretOffset ?? -1)")
-        tv.selectedRange = NSRange(location: loc, length: endLoc - loc)
+        tv.selectedRange = NSRange(location: loc, length: max(0, endLoc - loc))
         DiagLog.shared.crumb("EDIT deliver-step done")
         // 落点同拍迁移会话（fix_plain_text_
         // enter_sync）：split 等结构 op 已在

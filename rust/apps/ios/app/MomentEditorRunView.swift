@@ -564,9 +564,6 @@ struct RunTextView: UIViewRepresentable {
         coordinator.focusClaimAttempts = 0
         deliverCaret(tv, ed: ed, target: target,
                      clearPending: true)
-        DispatchQueue.main.async {
-            ed.pendingSelectionLength = 0
-        }
     }
 
     /// 落点投递（块内字符口径 → 游程偏移换算单
@@ -584,8 +581,9 @@ struct RunTextView: UIViewRepresentable {
         if let off = ed.pendingCaretOffset {
             caretChar = min(off, text.count)
             if clearPending {
+                let gen = ed.caretIntentGen
                 DispatchQueue.main.async {
-                    ed.pendingCaretOffset = nil
+                    ed.clearCaretIntent(ifGen: gen)
                 }
             }
         } else if ed.focusCaretEnd {
@@ -605,7 +603,7 @@ struct RunTextView: UIViewRepresentable {
         DiagLog.shared.crumb(
             "EDIT deliver-step \(target.id) caret=\(caret)")
         tv.selectedRange = NSRange(
-            location: caret, length: selEnd - caret)
+            location: caret, length: max(0, selEnd - caret))
         DiagLog.shared.crumb("EDIT deliver-step done")
         // 程序化落点同拍刷输入属性（单点注见
         // RunCoordinator.refreshTypingAttributes）。

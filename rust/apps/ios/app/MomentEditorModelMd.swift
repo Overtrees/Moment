@@ -637,6 +637,7 @@ extension EditorModel {
         focusBlockId = block.id
         focusCaretEnd = false
         pendingCaretOffset = mathStart + openLen
+        pendingSelectionLength = 0
     }
 
     /// 渲染态点公式图回编辑态（§5.9②）：光标

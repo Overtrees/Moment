@@ -440,6 +440,7 @@ struct BlockTextView: UIViewRepresentable {
         // 落 token 起点）：视图已持焦点时直接落选区。
         if let ed = editor, ed.focusBlockId == block.id,
            let off = ed.pendingCaretOffset,
+           tv.markedTextRange == nil,
            tv.isFirstResponder {
             // 落点/选长经字符→UTF-16 换算单点投递
             // （audit_full_20261129 A-1）。
@@ -453,7 +454,7 @@ struct BlockTextView: UIViewRepresentable {
                     caretChar + ed.pendingSelectionLength,
                     text.count))
             tv.selectedRange = NSRange(
-                location: caretNow, length: selEnd - caretNow)
+                location: caretNow, length: max(0, selEnd - caretNow))
             // 意图不清账（fix_editor_tap_session）：
             // isFirstResponder 只证响应者受理、非
             // 会话已建立——本支与认领支同点清账是
@@ -463,9 +464,9 @@ struct BlockTextView: UIViewRepresentable {
             // 服务的已编辑块（begin 先于意图发生）
             // 其残留意图由 didEndEditing 的撤销单
             // 点收口，有界不悬空。
+            let gen = ed.caretIntentGen
             DispatchQueue.main.async {
-                ed.pendingCaretOffset = nil
-                ed.pendingSelectionLength = 0
+                ed.clearCaretIntent(ifGen: gen)
             }
         }
         // 行内标签的非编辑态刷新（HT236）：
@@ -553,8 +554,9 @@ struct BlockTextView: UIViewRepresentable {
             let caretChar: Int
             if let off = ed.pendingCaretOffset {
                 caretChar = min(off, text.count)
+                let gen = ed.caretIntentGen
                 DispatchQueue.main.async {
-                    ed.pendingCaretOffset = nil
+                    ed.clearCaretIntent(ifGen: gen)
                 }
             } else if ed.focusCaretEnd {
                 caretChar = text.count
@@ -665,8 +667,9 @@ struct BlockTextView: UIViewRepresentable {
         let caretChar: Int
         if let off = ed.pendingCaretOffset {
             caretChar = min(off, text.count)
+            let gen = ed.caretIntentGen
             DispatchQueue.main.async {
-                ed.pendingCaretOffset = nil
+                ed.clearCaretIntent(ifGen: gen)
             }
         } else if ed.focusCaretEnd {
             caretChar = text.count
@@ -685,7 +688,7 @@ struct BlockTextView: UIViewRepresentable {
                 caretChar + ed.pendingSelectionLength,
                 text.count))
         tv.selectedRange = NSRange(
-            location: caret, length: selEnd - caret)
+            location: caret, length: max(0, selEnd - caret))
         // 意图退役不在此处（fix_editor_tap_
         // session 更正）：旧形态在 claim 回 true
         // 的下一周期即清 focusBlockId——但回 true
@@ -698,7 +701,7 @@ struct BlockTextView: UIViewRepresentable {
         // 产物、与会话存亡无关）。失败耗尽与撤
         // 销面（endEditing/done/删块）的清账不
         // 在此列、逐字不变。
-        DispatchQueue.main.async {
+        if ed.pendingCaretOffset == nil {
             ed.pendingSelectionLength = 0
         }
     }

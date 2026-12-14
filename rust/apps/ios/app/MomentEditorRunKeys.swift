@@ -174,7 +174,10 @@ extension RunCoordinator {
             guard let tv2 = ed.tvForBlock(unit.block.id)
             else {
                 ed.focusBlockId = unit.block.id
-                ed.focusCaretEnd = false
+                ed.focusCaretEnd = up
+                ed.pendingCaretOffset = up
+                    ? unit.block.text.count : 0
+                ed.pendingSelectionLength = 0
                 DiagLog.shared.log(.trace,
                     "EDIT caret cross-block \(dir) "
                     + "from \(anchor.id)")

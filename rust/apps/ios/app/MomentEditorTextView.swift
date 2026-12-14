@@ -315,7 +315,18 @@ final class EditorTextView: UITextView {
             to: frag.rangeInElement.location)
         let lines = frag.textLineFragments
         guard !lines.isEmpty else { return nil }
-        let line = lines.first {
+        // affinity 上游（行尾落点）：归前行，与原生
+        // x 同行，防 y 落下行斜跨盖字（线X C3）。
+        let upstream = offset > 0
+            && offset == selectedRange.location
+            && selectionAffinity == .upstream
+        let line = (upstream ? lines.last {
+            let s = fragStart
+                + $0.characterRange.location
+            return offset > s
+                && offset <= s
+                    + $0.characterRange.length
+        } : nil) ?? lines.first {
             fragStart + $0.characterRange.location
                 == offset
         } ?? lines.first {

@@ -290,6 +290,8 @@ extension EditorModel {
         b.nodeVersion += 1
         focusBlockId = b.id
         focusCaretEnd = true
+        pendingCaretOffset = 0
+        pendingSelectionLength = 0
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split-exit-styled \(b.id)")
@@ -844,11 +846,13 @@ extension EditorModel {
                            to: lastBlock.id,
                            via: "insert-lines")
         focusCaretEnd = lines.count == 1
+        pendingSelectionLength = 0
         if lines.count > 1 {
-            pendingCaretOffset = nil
             focusCaretEnd = false
             // 光标落末块 = 末行文本长度（不含 after 时为行末）
             pendingCaretOffset = lines[lines.count - 1].count
+        } else {
+            pendingCaretOffset = lastBlock.text.count
         }
         scheduleSave()
         DiagLog.shared.log(.info,
@@ -918,6 +922,8 @@ extension EditorModel {
         landEditingSession(from: item.id, to: p.id,
                            via: "exit-list")
         focusCaretEnd = false
+        pendingCaretOffset = 0
+        pendingSelectionLength = 0
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT exit list-item \(item.id) "

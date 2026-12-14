@@ -8605,3 +8605,28 @@ if [ "$ATOMOVERFLOWOUT" = "ATOMOVERFLOW OK" ]; then
 else
   bad "ATOMOVERFLOW 原子输入态面层机制漂移：$ATOMOVERFLOWOUT"
 fi
+
+echo "[CARETANCHOR] 光标锚统一锁（线X 2026-12-14）：意图代次防异步误清、投递负选长钳制+组字守卫、forge内容坐标、空项退出显式意图、affinity行归属、撤销原子占位+嵌套单元、caret-anchor景登记"
+CARETANCHOROUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("CARETANCHOR-1 intent-gen", "caretIntentGen" in src.get("MomentEditorModel.swift","") and "clearCaretIntent(ifGen" in all_src)
+need("CARETANCHOR-2 no-unguarded-async-clear", "DispatchQueue.main.async {\n                ed.pendingCaretOffset = nil" not in all_src and "DispatchQueue.main.async {\n                    ed.pendingCaretOffset = nil" not in all_src)
+need("CARETANCHOR-3 delivery-clamp", all_src.count("max(0, endLoc - loc)") >= 1 and all_src.count("max(0, selEnd - caret") >= 2)
+need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorModelSlash.swift","") and "tokCol, lineLen" not in src.get("MomentEditorModelSlash.swift",""))
+need("CARETANCHOR-5 affinity", "selectionAffinity == .upstream" in src.get("MomentEditorTextView.swift",""))
+need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
+print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
+PYEOF
+)
+if [ "$CARETANCHOROUT" = "CARETANCHOR OK" ]; then
+  ok "CARETANCHOR-1..7 意图代次/投递钳制/forge坐标/affinity/撤销单元/景登记"
+else
+  bad "CARETANCHOR 光标锚机制漂移：$CARETANCHOROUT"
+fi

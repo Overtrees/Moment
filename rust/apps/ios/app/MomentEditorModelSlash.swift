@@ -693,6 +693,7 @@ extension EditorModel {
                 focusBlockId = p.id
             }
             focusCaretEnd = false
+            pendingCaretOffset = 0; pendingSelectionLength = 0
         case "imgTextCard", "imageTextRow":
             // imgTextCard 段内有文拆段保文本
             // （F2-4），不整段换卡吞文。
@@ -700,13 +701,8 @@ extension EditorModel {
                splitSegmentForCard(act, on: b) {
                 break
             }
-            // 占位文案落数据（原版口径），尾随空段承接
-            // 焦点（原子卡本身无文本面可落）。文案走
-            // 语言包键（fix_seed_placeholder_i18n，
-            // 双端同改）：写入时按当前语言解析、落盘
-            // 仍为纯文本（与标题回退 editor.untitled
-            // 落盘同式），存量文档已落盘字面量是用户
-            // 内容、不迁移不改写。
+            // 占位文案语言包键解析落盘纯文本（存量不迁移），
+            // 尾随空段承接焦点。
             let ph = Lang.t(
                 SlashCmds.spec(act)?.seedKey ?? "")
             b.node = ["id": b.id, "type": act, "text": ph]
@@ -715,6 +711,7 @@ extension EditorModel {
             let p = trailingParagraph(after: b)
             focusBlockId = p.id
             focusCaretEnd = false
+            pendingCaretOffset = 0; pendingSelectionLength = 0
         case "musicCard":
             // musicCard 段内有文拆段保文本（F2-4）。
             if splitSegmentForCard(act, on: b) {
@@ -726,6 +723,7 @@ extension EditorModel {
             _ = trailingParagraph(after: b)
             // 焦点落输入胶囊本身（Web 口径）。
             focusMusicId = b.id
+            focusBlockId = nil; pendingCaretOffset = nil; pendingSelectionLength = 0
         default:
             break
         }
@@ -800,9 +798,7 @@ extension EditorModel {
                     : [["text": prefix]] + lr,
                 prefix.count))
         }
-        // 骨架模板单源（波次 2 斜杠双轨收口）：
-        // 前缀/围栏/恒定形读 core 规格行，本层只留
-        // 形态语义（保勾选/保头/保围栏原文/起始号）。
+        // 骨架模板单源：前缀/围栏读 core 规格行。
         var tableSeedSel = 0
         let spec = SlashCmds.spec(act)
         let specPrefix = spec?.sourcePrefix ?? ""
@@ -850,10 +846,7 @@ extension EditorModel {
                     l.runs)
             }
         case "codeBlock", "mathBlock":
-            // 源为代码块时围栏开行原文保留（语
-            // 言标记不丢），闭行取开行围栏符列
-            // （```lang → ```、~~~ → ~~~）；规格
-            // 围栏为无原文保留时的规范形。
+            // 源代码块围栏开行原文保留，闭行取围栏符列。
             let open = act == "codeBlock"
                 ? (strip?.codeFence ?? specPrefix)
                 : specPrefix
@@ -943,12 +936,16 @@ extension EditorModel {
         }.joined()
         b.checked = false
         b.nodeVersion += 1
-        // 落点：骨架行（围栏项 +1 行）的内容起
-        // 点 + 行内列（钳到该行内容长）。
-        let caretLine = act == "codeBlock"
-            || act == "mathBlock"
-            ? min(tokLine + 1, forged.count - 1)
-            : min(tokLine, forged.count - 1)
+        // 落点内容坐标（线X）：源行/列先剥旧骨架
+        // （围栏/callout头占首行、前缀占列）再套新行偏移。
+        let srcHead = (strip?.codeFence != nil || strip?.calloutHeader != nil) ? 1 : 0
+        let contentLine = max(0, min(tokLine - srcHead, lines.count - 1))
+        let srcLines = srcText.split(separator: "\n", omittingEmptySubsequences: false)
+        let contentLen = lines[contentLine].runs.compactMap { $0["text"] as? String }.joined().count
+        let oldPre = strip == nil ? 0 : max(0, (srcLines.indices.contains(tokLine) ? srcLines[tokLine].count : 0) - contentLen)
+        let contentCol = max(0, tokCol - oldPre)
+        let newHead = (act == "codeBlock" || act == "mathBlock" || (act == "callout" && strip?.calloutHeader != nil)) ? 1 : 0
+        let caretLine = min(contentLine + newHead, forged.count - 1)
         var caret = 0
         var acc = 0
         for (i, f) in forged.enumerated() {
@@ -957,7 +954,7 @@ extension EditorModel {
             }.joined().count
             if i == caretLine {
                 caret = acc + f.pre + min(
-                    tokCol, lineLen - f.pre)
+                    contentCol, lineLen - f.pre)
             }
             acc += lineLen + 1
         }
@@ -986,6 +983,7 @@ extension EditorModel {
         focusBlockId = b.id
         focusCaretEnd = false
         pendingCaretOffset = caret
+        pendingSelectionLength = tableSeedSel
         if tableSeedSel > 0 {
             pendingSelectionLength = tableSeedSel
             DiagLog.shared.log(.info,

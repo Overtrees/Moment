@@ -416,6 +416,81 @@ extension AuditMdRunner {
             self.ceDump()
         }
     }
+
+    /// 线X 光标锚审计景：forge 行列映射/空项退出
+    /// 意图/意图代次防误清/caret 几何高，逐项 PASS。
+    func planCaretAnchor() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            let h = self.para("ca-head", "# abc")
+            self.ed.blocks = [h,
+                self.para("ca-plain", "plain line")]
+            self.ed.slashTokenStart = 3
+            self.ed.forgeMd("quote", on: h)
+            let ok1 = h.text == "> abc"
+                && self.ed.pendingCaretOffset == 3
+            self.log("caret-anchor forge-col "
+                + "\(ok1 ? "PASS" : "FAIL") text=\(h.text) "
+                + "pending=\(self.ed.pendingCaretOffset ?? -1)")
+            let c = self.para("ca-code", "```\nabc\n```")
+            self.ed.blocks = [c]
+            self.ed.slashTokenStart = 5
+            self.ed.forgeMd("codeBlock", on: c)
+            let ok2 = self.ed.pendingCaretOffset == 5
+            self.log("caret-anchor forge-fence "
+                + "\(ok2 ? "PASS" : "FAIL") "
+                + "pending=\(self.ed.pendingCaretOffset ?? -1)")
+            let item = BlockState(node: [
+                "id": "ca-i1", "type": "list-item",
+                "children": [["text": ""]]])
+            let item2 = BlockState(node: [
+                "id": "ca-i2", "type": "list-item",
+                "children": [["text": "two"]]])
+            let list = BlockState(node: [
+                "id": "ca-list", "type": "bulleted-list",
+                "children": []])
+            list.itemStates = [item, item2]
+            self.ed.blocks = [list]
+            self.ed.pendingSelectionLength = 3
+            self.ed.exitListItem(list: list, item: item)
+            let ok3 = self.ed.pendingCaretOffset == 0
+                && self.ed.pendingSelectionLength == 0
+                && self.ed.focusBlockId != "ca-list"
+            self.log("caret-anchor exit-list "
+                + "\(ok3 ? "PASS" : "FAIL") "
+                + "focus=\(self.ed.focusBlockId ?? "nil")")
+            self.ed.pendingCaretOffset = 5
+            let gen = self.ed.caretIntentGen
+            self.ed.pendingCaretOffset = 2
+            self.ed.clearCaretIntent(ifGen: gen)
+            let ok4 = self.ed.pendingCaretOffset == 2
+            self.log("caret-anchor intent-gen "
+                + "\(ok4 ? "PASS" : "FAIL") "
+                + "pending=\(self.ed.pendingCaretOffset ?? -1)")
+            self.ed.blocks = [
+                self.para("ca-geo", "geometry line")]
+            self.ed.editingBlockId = "ca-geo"
+            self.ed.focusBlockId = "ca-geo"
+            self.ed.pendingCaretOffset = 8
+        }
+        stepWait(10, {
+            self.ed.tvForBlock("ca-geo")?.window != nil
+        }) { ok in
+            var hgt = -1
+            if ok, let tv = self.ed.tvForBlock("ca-geo"),
+               let pos = tv.position(
+                   from: tv.beginningOfDocument,
+                   offset: 8) {
+                hgt = Int(tv.caretRect(for: pos)
+                    .height.rounded())
+            }
+            self.log("caret-anchor caret-height "
+                + "\(hgt == 26 ? "PASS" : "FAIL") h=\(hgt)")
+            self.snap("ca", "caret-anchor")
+            self.ceDump()
+        }
+    }
+
 }
 
 // 图文文本 sheet 键盘圆角景（fix_ios_keyboard_
