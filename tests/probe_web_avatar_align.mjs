@@ -108,7 +108,31 @@ if (process.env.MOMENT_SHOT_DIR) {
 }
 await land.close();
 
+// ⑤ 深/浅双档线宽 computed（线 U 2026-12-14 真机
+// 深色糊团：令牌须带 px 单位的长度值，computed
+// 主线深 12px/浅 22px、白边深透明同宽 12px/浅
+// 白 30px，锁真渲染值不锁源码字面）。
+for (const [scheme, mainW, outW, outC] of [['dark','12px','12px','rgba(0, 0, 0, 0)'],['light','22px','30px','rgb(255, 255, 255)']]) {
+  const { page: pg } = await mobilePage(browser, { init: ['hint'], ctx: { colorScheme: scheme } });
+  await pg.goto(base, { waitUntil: 'load' });
+  await pg.waitForSelector('.home-avatar-wrap svg', { timeout: 30000 });
+  await waitSplash(pg).catch(() => {});
+  const m = await pg.evaluate(() => {
+    const gs = document.querySelectorAll('.home-avatar-wrap svg g');
+    return [...gs].map(g => { const s = getComputedStyle(g); return { w: s.strokeWidth, c: s.stroke }; });
+  });
+  ok(`⑤ ${scheme} 白边组 ${outW}/${outC}`, m[0] && m[0].w === outW && m[0].c === outC, JSON.stringify(m));
+  ok(`⑤ ${scheme} 主线组 ${mainW}`, m[1] && m[1].w === mainW, JSON.stringify(m));
+  if (process.env.MOMENT_SHOT_DIR) {
+    fs.mkdirSync(process.env.MOMENT_SHOT_DIR, { recursive: true });
+    await pg.waitForTimeout(7000);
+    await pg.locator('.home-avatar-wrap').screenshot({ path: `${process.env.MOMENT_SHOT_DIR}/web-dino-${scheme}.png` });
+  }
+  await pg.close();
+}
+
 await browser.close();
+
 if (server) server.close();
 console.log(chk.fails === 0 ? 'ALL PASS' : `WEBAVATARALIGN FAIL ${chk.fails}`);
 process.exit(chk.fails ? 1 : 0);

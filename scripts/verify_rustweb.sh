@@ -4423,14 +4423,14 @@ if "dino_avatar_markup" not in list_rs or "dino_avatar_markup" not in layers:
 # 导出兜底同消费，硬编码 stroke-width=22 负对照。
 tokens = read("styles/tokens.css")
 export_rs = read("src/editor/export.rs")
-for tok in ("--dino-stroke-width: 22", "--dino-outline-width: 30",
-            "--dino-outline-color: #fff", "--dino-stroke-width: 12",
-            "--dino-outline-width: 12", "--dino-outline-color: transparent",
+for tok in ("--dino-stroke-width: 22px", "--dino-outline-width: 30px",
+            "--dino-outline-color: #fff", "--dino-stroke-width: 12px",
+            "--dino-outline-width: 12px", "--dino-outline-color: transparent",
             "--color-icon-muted: #8A9BB0", "--color-icon-muted: #E5E7EB"):
     if tok not in tokens:
         bad("tokens.css 恐龙双档令牌缺失: %s" % tok)
-for tok in ("fn dino_stroke_groups", "--dino-outline-width,30",
-            "--dino-stroke-width,22"):
+for tok in ("fn dino_stroke_groups", "--dino-outline-width,30px",
+            "--dino-stroke-width,22px"):
     if tok not in icons:
         bad("icons.rs 恐龙双层组缺失: %s" % tok)
 if "dino_stroke_groups" not in export_rs:

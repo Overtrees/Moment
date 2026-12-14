@@ -190,7 +190,7 @@ pub(crate) fn dino_stroke_groups() -> String {
         paths.push_str(&format!("<path d=\"{p}\"/>"));
     }
     format!(
-        "<g style=\"stroke:var(--dino-outline-color,#fff);stroke-width:var(--dino-outline-width,30)\">{paths}</g><g style=\"stroke:var(--color-icon-muted,#8A9BB0);stroke-width:var(--dino-stroke-width,22)\">{paths}</g>"
+        "<g style=\"stroke:var(--dino-outline-color,#fff);stroke-width:var(--dino-outline-width,30px)\">{paths}</g><g style=\"stroke:var(--color-icon-muted,#8A9BB0);stroke-width:var(--dino-stroke-width,22px)\">{paths}</g>"
     )
 }
 
@@ -219,8 +219,8 @@ mod dino_avatar_tests {
         assert!(!m.contains("translateY"));
         // 双档令牌消费（线 N）：白边组在主线组之前，
         // 线宽不硬编码 22 属性（深档须 12）。
-        let outline = m.find("--dino-outline-width,30").unwrap();
-        let main = m.find("--dino-stroke-width,22").unwrap();
+        let outline = m.find("--dino-outline-width,30px").unwrap();
+        let main = m.find("--dino-stroke-width,22px").unwrap();
         assert!(outline < main);
         assert!(m.contains("--dino-outline-color,#fff"));
         assert!(m.contains("--color-icon-muted,#8A9BB0"));
