@@ -6366,6 +6366,32 @@ print("✓ §109 玻璃控件前景：令牌单源+button inherit+三消费面+�
 PYEOF109
 [ $? -ne 0 ] && FAIL=1
 
+# --- 110) 原子输入态长文本不溢出锁（fix_web_atom_input_overflow：
+# iOS 引用单行输入态文本溢出胶囊面，Web 同步排查全型。
+# md-src 骨架 pre-wrap+anywhere+max-width 封顶、原子面
+# inline-block max-width:100% 面内自折、面板 textarea
+# width:100% 折行，探针逐型长文本量测锁）---
+echo "§110 原子输入态不溢出（fix_web_atom_input_overflow）"
+gate python3 - "$WEB" <<'PYEOF110'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+ed = (web / "styles/editor.css").read_text(encoding="utf-8")
+for needle in (".editor-body .md-src { white-space: pre-wrap; overflow-wrap: anywhere;",
+               "max-width: min(100%, var(--mn-measure, 72ch))",
+               ".mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%;",
+               ".mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%;",
+               ".mn-atom-editor { box-sizing: border-box; width: 100%;"):
+    if needle not in ed:
+        fail.append("缺 " + needle[:60])
+probe = web.parent.parent.parent / "tests/probe_atom_input_overflow.mjs"
+if not probe.exists():
+    fail.append("探针 probe_atom_input_overflow 未入册")
+if fail:
+    print("§110 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §110 原子输入态不溢出：骨架/原子面/面板三面封顶折行+探针入册")
+PYEOF110
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
