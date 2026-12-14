@@ -97,8 +97,7 @@ final class AuditMdRunner {
                 planCard(act)
             }
         case "audit-md-matrix": planMatrix()
-        case "audit-md-slashseq":
-            planSlashSeq()
+        case "audit-md-slashseq": planSlashSeq()
         case "atom-tap-real": planAtomTapReal()
         case "caret-feel": planCaretFeel()
         case "first-line-quote": planFirstLineQuote()
