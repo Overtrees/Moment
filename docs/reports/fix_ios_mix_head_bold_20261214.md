@@ -38,3 +38,42 @@
 - iOS 静态门禁 `verify_ios_static.sh` STATIC ALL PASS，新增 MIXHEAD-1..6 锁（物化单点/原子插入物化序/原子段标记/否决面/标记型集/行升格型集）；负对照 main 旧代码 MIXHEAD-1..4 全红。
 - Web ops.rs 单测改判 Rich 物化断言并新增加粗行首插引用、多行混合标题行升格两例（本地内存低未跑 cargo，CI 验）；rustfmt 解析通过（未全文件格式化，仓库非 fmt 干净口径）。
 - 未验：Swift 编译/模拟器真路径（Actions 严格 27.2 待合流整档测：已有长段行首插 code/callout/heading 后同行追加文本/异型、加粗+引用/提示/标题同行预览渲染、修复前后同景截图）、Web 探针真斜杠序列、真机终判。直接手打 `**` 入已含原子段仍字面涂装（斜杠路已物化），登记未闭。
+
+## 扩大排查（线 F，用户 2026-12-14 10:05 裁定）
+
+双路只读审计（iOS 入口面 / 渲染四面+Web）逐项定性，统一根治分 F1/F2/F3 三子线合入本分支。
+
+### 定性账（有异常项）
+
+| 面 | 异常 | 处置 |
+|---|---|---|
+| 手打定界符/粘贴/导入存量入含原子段 | 字面残留（** 定界可见、$ 公式不渲染、链接/脚注纯字面、骨架行不升格） | F2 提交边界物化（handoff/mdcommit/transfer，marked 跳过、undo=fold）；Web F3 blurBlock 同口径 |
+| highlight 回读 | 物化剥 == 落 runs 键后 runs(from:) 不认、runsEqual 不含键，下次编辑静默丢失且可能不落盘 | F1 momentRunMarks 专用键回读+runsEqual 补全集+repaint 对账并入 |
+| 导出 HTML | isMdSource 无原子门，含原子+字面 MD 走 MD 树、原子正文丢只剩 U+FFFC | F1 hasAtomRun 单点判据 mdKind/导出共用（含不透明原子，与 Web 同口径） |
+| 导出 PDF | 字面标记原样绘制；段内任意 $ 整段 plain 重建丢原子面 | F1 逐 run 重建+stripLiteralMarks 剥定界涂装 |
+| callout 头行正文 | 物化只收续行、头行尾巴吞掉（种子 mx7/st8 形态） | F1/F3 头行入 body 首行保真；numberList 起始号入 attrs.start |
+| 物化否决 | 表格/多行围栏整段否决过宽（散文管道行/未闭合围栏陪绑） | F2/F3 逐行豁免+表格验分隔行+未闭合按段尾闭合 |
+| 斜杠缺口 | hashtag/link/paragraph/table 前后段不物化；link 无选区字面 [种子](url) | F2 先物化、link 落 _link runs 种子 |
+| forge 整段套用 | 骨架包原子占位、table/divider 压平丢原子 | F2 forgeAtomSegmentGuard（原子化套用/明确否决）；Web F3 op_md_apply 等三处否决 |
+| imgTextCard/musicCard | 段内有文整段换卡吞文 | F2 比照 table 拆段保文本 |
+| 工具栏选区回投 | 按 sourcePrefix 推算、原子段错移罩后续文本 | F2 执行体回写真实区间 appliedStart/Len |
+| Web plain_all 门 | 含原子段骨架行不升格、物化丢既有标记/underline、tok 累计位移偏后、codeBlock 多行 forge 压平原子 | F3 统一逐行判定+标记继承叠加+全程偏移映射+forge 守卫 |
+| 不透明原子段 | mdKind 原子门只认 isInlineAtom，不透明段可进预览面消失；物化 hasAtom 不认不透明可吞身份 | F1 hasAtomRun 任意 _atom 同门（预览面）；物化吞身份风险随提交边界/forge 守卫收敛，存量不透明段物化升格面登记观察 |
+
+### 无异常（审计确认）
+
+种子段本身、粘贴富文本属性回读、拾起拖放（无原子拖入路）、撤销跨物化（整文档快照一步同回）、导出 MD、首页卡面（全剥掩盖未物化）、hashtag 字面形态（设计）、组字 marked 物化隔离（双端无直达路）。
+
+### 登记未闭（止损/另线）
+
+- highlight core Node 字段双端同批另线（Web 维持字面 == 双读不丢，iOS runs 键+专用属性键往返；完整消费点清单见 F3 报告）。
+- 围栏语言 lang 无字段（core Attrs 无位）物化丢失登记；callout 自定义标题无字段入 body 首行保真。
+- stripDelims 升格正文标记语义丢失（原子 children 标记构造器另线）；inlineMarkSpans 文法盲区（__/_/***、嵌套、转义、链接/脚注跨度）换 core 解析器另线。
+- 原子子编辑草稿压平 children 标记、面内手打标记字面；选区含既有原子压平身份；剪贴板 FFFC 原子身份不恢复。
+- 表格/多行代码行豁免字面渲染（拆段渲染另线）；未聚焦导入存量不物化（聚焦进出承接）；list-item 内 table 斜杠 forge 否决保原文。
+- Web 只读面字面 ** 与编辑涂装三面账随提交边界物化收敛，存量未聚焦段只读面仍字面登记。
+
+### 验证
+
+- F1/F2 静态门禁 STATIC ALL PASS（MIXHEAD-1..18，负对照基线旧代码新锁全红）；F3 Web 单测 mix_materialize_expand_f3+ops 33/33+session 2/2。
+- 未验：Swift 全量编译、Actions 严格 27.2 模拟器整档（手打失焦物化/forge/卡拆段/豁免/回投/导出含原子/同景截图）、Web 探针真序列、真机终判——统一合并后整档测。

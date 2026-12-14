@@ -8188,7 +8188,7 @@ print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK"
 PYEOF
 )
 if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
-  ok "MIXHEAD-13..12 highlight回读/导出原子门/PDF剥定界/callout头行"
+  ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
 fi
