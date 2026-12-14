@@ -8552,3 +8552,28 @@ if [ "$DINODARKOUT" = "DINODARK OK" ]; then
 else
   bad "DINODARK 恐龙深色线宽机制漂移：$DINODARKOUT"
 fi
+
+echo "[DINOWHITE] 恐龙浅色白边4锁（线M 2026-12-14 用户定版 white 4）：浅原灰蓝/22+白边4（白线30先画）、深近白/12白边0，头像+PDF+HTML导出同单点，模拟器景登记"
+DINOWHITEOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+av = src.get("MomentHomeAvatar.swift", "")
+pdf = src.get("MomentExportPdfDraw.swift", "")
+chrome = src.get("MomentExportChrome.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("DINOWHITE-1 token", "static func whiteOutlineWidth(dark: Bool)" in av and "dark ? 0 : 4" in av and "dark ? 12 : 22" in av)
+need("DINOWHITE-2 avatar-consume", "Self.whiteOutlineWidth(" in av and "Color.white" in av and "line + 2 * outline" in av)
+need("DINOWHITE-3 pdf-consume", "DinoView.whiteOutlineWidth(" in pdf and "UIColor.white" in pdf and "line + 2 * outline" in pdf)
+need("DINOWHITE-4 html-consume", "DinoView.whiteOutlineWidth(" in chrome and "DinoView.strokeWidth(" in chrome and 'stroke-width=\\"22\\"' not in chrome)
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimAuditPlain.swift", "")
+need("DINOWHITE-5 sim-scene", '"dino-light-white4"' in scenes and '"dino-dark-line12"' in scenes)
+print("DINOWHITE FAIL: " + "; ".join(problems) if problems else "DINOWHITE OK")
+PYEOF
+)
+if [ "$DINOWHITEOUT" = "DINOWHITE OK" ]; then
+  ok "DINOWHITE-1..5 浅白边4/深0单源/头像+PDF+HTML消费/景登记"
+else
+  bad "DINOWHITE 恐龙浅色白边机制漂移：$DINOWHITEOUT"
+fi
