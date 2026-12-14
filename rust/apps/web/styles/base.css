@@ -294,7 +294,7 @@
        边缘统一 0.5px border + shadow 内描边，胶囊/标签/备份钮同） */
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
-        background: var(--glass-control-bg); padding: 4px 10px; border-radius: var(--radius-14);
+        background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); padding: 4px 10px; border-radius: var(--radius-14);
         font-size: 0.6875rem; color: var(--glass-label-color); font-family: inherit; flex-shrink: 0; white-space: nowrap; cursor: pointer;
         border: 0.5px solid var(--glass-control-border);
     }
@@ -481,7 +481,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    （与原版一致）。玻璃构造与本注释的根治口径不变。 */
 .glass-tag {
     color: var(--glass-label-accent) !important;
-    background: var(--glass-control-bg) !important;
+    background: var(--glass-control-bg) !important; backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter);
     border: 0.5px solid var(--glass-control-border) !important;
 }
 .glass-label,

@@ -136,7 +136,7 @@
   --glass-content-filter: blur(24px) saturate(1.7);
   /* 真玻璃内容面（背板为内容而非根色：拾起面）：恒半透+滤镜，
      不随下方等价实色化段翻转（fix_editor_scroll_perf）。 */
-  --glass-content-bg-live: rgba(255, 255, 255, 0.84);
+  --glass-content-bg-live: rgba(255, 255, 255, 0.62);
   --glass-content-filter-live: blur(24px) saturate(1.7);
   --glass-control-bg: #ffffff;
   --glass-control-border: rgba(0, 0, 0, 0.2);
@@ -441,7 +441,7 @@
     --glass-content-bg: #202024;
     --glass-content-border: rgba(255, 255, 255, 0.16);
     --glass-content-filter: blur(24px) saturate(1.35);
-    --glass-content-bg-live: rgba(32, 32, 36, 0.84);
+    --glass-content-bg-live: rgba(32, 32, 36, 0.68);
     --glass-content-filter-live: blur(24px) saturate(1.35);
     --glass-control-bg: #38383c;
     --glass-control-border: rgba(255, 255, 255, 0.24);
@@ -465,18 +465,24 @@
   }
 }
 
-/* 半透明只在浏览器实际支持背景模糊时启用；不支持时前面的实色默认值即为回退。 */
+/* 半透明只在浏览器实际支持背景模糊时启用；不支持时前面的实色默认值即为回退。
+   玻璃分档恢复（线Q，用户 2026-12-14 实报几乎实心）：历史初分档
+   透出 content50/control40/overlay45（alpha .5/.6/.55），同日统一
+   压平 16%（alpha .84 三档）后毛玻璃感消失。现按场景分档、介于
+   两代之间保可读：卡面最透（浅 .62/深 .68）、控件中档（.72/.76）、
+   浮层较实（.80/.84）；blur 分档 24/12/28 不变。内容面等价实色化
+   公式随 content alpha 同步（浅 158.1+.38·sat、深 21.76/24.48+.32·sat）。 */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
-    --glass-overlay-bg: rgba(255, 255, 255, 0.84);
-    --glass-content-bg: rgba(255, 255, 255, 0.84);
-    --glass-control-bg: rgba(255, 255, 255, 0.84);
+    --glass-overlay-bg: rgba(255, 255, 255, 0.80);
+    --glass-content-bg: rgba(255, 255, 255, 0.62);
+    --glass-control-bg: rgba(255, 255, 255, 0.72);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --glass-overlay-bg: rgba(28, 28, 30, 0.84);
-      --glass-content-bg: rgba(32, 32, 36, 0.84);
-      --glass-control-bg: rgba(56, 56, 60, 0.84);
+      --glass-content-bg: rgba(32, 32, 36, 0.68);
+      --glass-control-bg: rgba(56, 56, 60, 0.76);
     }
   }
 }
@@ -499,9 +505,9 @@
 @supports (color: rgb(from red r g b)) {
   :root {
     --glass-content-bg: rgb(from var(--mn-root-bg, var(--primary-bg))
-      calc(214.2 + 0.16 * clamp(0, 1.5509 * r - 0.5005 * g - 0.0504 * b, 255))
-      calc(214.2 + 0.16 * clamp(0, -0.1491 * r + 1.1995 * g - 0.0504 * b, 255))
-      calc(214.2 + 0.16 * clamp(0, -0.1491 * r - 0.5005 * g + 1.6496 * b, 255)));
+      calc(158.1 + 0.38 * clamp(0, 1.5509 * r - 0.5005 * g - 0.0504 * b, 255))
+      calc(158.1 + 0.38 * clamp(0, -0.1491 * r + 1.1995 * g - 0.0504 * b, 255))
+      calc(158.1 + 0.38 * clamp(0, -0.1491 * r - 0.5005 * g + 1.6496 * b, 255)));
     --glass-content-filter: none;
     --md-face-math-bg: rgb(from var(--mn-root-bg, var(--primary-bg))
       calc(114.75 + 0.55 * clamp(0, 1.5509 * r - 0.5005 * g - 0.0504 * b, 255))
@@ -510,25 +516,25 @@
     /* 嵌套引用背板 = 外层引用面（已实色化），同式对面色求值 */
     --md-face-nested-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)),
       rgb(from var(--glass-content-bg)
-        calc(214.2 + 0.16 * clamp(0, 1.5509 * r - 0.5005 * g - 0.0504 * b, 255))
-        calc(214.2 + 0.16 * clamp(0, -0.1491 * r + 1.1995 * g - 0.0504 * b, 255))
-        calc(214.2 + 0.16 * clamp(0, -0.1491 * r - 0.5005 * g + 1.6496 * b, 255)));
+        calc(158.1 + 0.38 * clamp(0, 1.5509 * r - 0.5005 * g - 0.0504 * b, 255))
+        calc(158.1 + 0.38 * clamp(0, -0.1491 * r + 1.1995 * g - 0.0504 * b, 255))
+        calc(158.1 + 0.38 * clamp(0, -0.1491 * r - 0.5005 * g + 1.6496 * b, 255)));
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --glass-content-bg: rgb(from var(--mn-root-bg, var(--primary-bg))
-        calc(26.88 + 0.16 * clamp(0, 1.27545 * r - 0.25025 * g - 0.0252 * b, 255))
-        calc(26.88 + 0.16 * clamp(0, -0.07455 * r + 1.09975 * g - 0.0252 * b, 255))
-        calc(30.24 + 0.16 * clamp(0, -0.07455 * r - 0.25025 * g + 1.3248 * b, 255)));
+        calc(21.76 + 0.32 * clamp(0, 1.27545 * r - 0.25025 * g - 0.0252 * b, 255))
+        calc(21.76 + 0.32 * clamp(0, -0.07455 * r + 1.09975 * g - 0.0252 * b, 255))
+        calc(24.48 + 0.32 * clamp(0, -0.07455 * r - 0.25025 * g + 1.3248 * b, 255)));
       --md-face-math-bg: rgb(from var(--mn-root-bg, var(--primary-bg))
         calc(14.4 + 0.55 * clamp(0, 1.27545 * r - 0.25025 * g - 0.0252 * b, 255))
         calc(14.4 + 0.55 * clamp(0, -0.07455 * r + 1.09975 * g - 0.0252 * b, 255))
         calc(16.2 + 0.55 * clamp(0, -0.07455 * r - 0.25025 * g + 1.3248 * b, 255)));
       --md-face-nested-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)),
         rgb(from var(--glass-content-bg)
-          calc(26.88 + 0.16 * clamp(0, 1.27545 * r - 0.25025 * g - 0.0252 * b, 255))
-          calc(26.88 + 0.16 * clamp(0, -0.07455 * r + 1.09975 * g - 0.0252 * b, 255))
-          calc(30.24 + 0.16 * clamp(0, -0.07455 * r - 0.25025 * g + 1.3248 * b, 255)));
+          calc(21.76 + 0.32 * clamp(0, 1.27545 * r - 0.25025 * g - 0.0252 * b, 255))
+          calc(21.76 + 0.32 * clamp(0, -0.07455 * r + 1.09975 * g - 0.0252 * b, 255))
+          calc(24.48 + 0.32 * clamp(0, -0.07455 * r - 0.25025 * g + 1.3248 * b, 255)));
     }
   }
 }

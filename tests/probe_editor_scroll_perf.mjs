@@ -265,7 +265,7 @@ if (process.env.PERF_PRODUCT === '1') {
       const old = document.createElement('div');
       const dark = matchMedia('(prefers-color-scheme: dark)').matches;
       old.style.cssText = 'width:60px;height:60px;background:' +
-        (dark ? 'rgba(32,32,36,0.84)' : 'rgba(255,255,255,0.84)') +
+        (dark ? 'rgba(32,32,36,0.68)' : 'rgba(255,255,255,0.62)') +
         ';backdrop-filter:blur(24px) saturate(' + (dark ? '1.35' : '1.7') + ')';
       const neu = document.createElement('div');
       neu.style.cssText = 'width:60px;height:60px;background:var(--glass-content-bg)';
