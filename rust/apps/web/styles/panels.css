@@ -327,7 +327,7 @@
    本体承接；左右与页头钮镜像（横距 16、底距 7），胶
    囊横内距 18/纵内距 12、字 14 粗体，不写死宽高。 */
 .recycle-actions { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 7px); z-index: 3001; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; box-sizing: border-box; }
-.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--glass-control-fg); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-action-btn.restore { color: var(--color-accent); }
 .recycle-action-btn.purge { color: var(--color-danger); }
 .recycle-action-btn[disabled] { color: var(--text-secondary); cursor: default; }

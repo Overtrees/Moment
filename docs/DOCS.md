@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（750 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（752 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（335 份）
+### fix_* — 修复线（337 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -394,12 +394,14 @@
 - `fix_web_e2e_banner_slash_click_20261212.md` — Web 端到端双横幅 + 斜杠点按定因修复（2026-12-12）
 - `fix_web_e2e_sw_update_layout_20261211.md` — 线 R：生产域端到端异常两项（2026-12-11）
 - `fix_web_edge_blur_style_20261211.md` — Web 卡片/按钮边缘发糊核实修复（2026-12-11）
+- `fix_web_editor_icon_dark_20261214.md` — 线 O Web 编辑页深色按钮图标黑色根治（2026-12-14）
 - `fix_web_editor_scroll_bg_seam_20261204.md` — Web 编辑页滚动背景分割根治（.detail 整页高去 dvh、收敛 100vh）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
 - `fix_web_export_todo_align_20261204.md` — Web 导出待办行对齐（fix_web_export_todo_align_20261204）
 - `fix_web_fir_normal_2notes_20261212.md` — fir 正常模式只显 2 篇定因修复（2026-12-12）
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 - `fix_web_flush_window_20261211.md` — Web 落盘窗取最优（体检线7 · 裁定5，2026-12-11）
+- `fix_web_fold_button_edge_20261214.md` — Web 首页折叠/展开按钮边缘过厚根治（2026-12-14 线 P）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
 - `fix_web_imgtext_corner_20261214.md` — Web 图文卡拼接边直角+图片铺满（2026-12-14）
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告

@@ -12,7 +12,12 @@
 }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    button, input[type="button"], input[type="submit"], input[type="reset"] { -webkit-appearance: none; appearance: none; }
+    /* button 前景根治（fix_web_editor_icon_dark）：UA
+       按钮色不继承 body 深/浅前景，未逐面设 color 的
+       钮（编辑页 fab 等 currentColor 图标）恒落黑、
+       深色下不可见。全局 inherit 后各面自有 color
+       规则仍胜出（特异性更高），漏设面随主题走。 */
+    button, input[type="button"], input[type="submit"], input[type="reset"] { -webkit-appearance: none; appearance: none; color: inherit; }
     /* 根背景双写（apply_root_bg）：html/body 内联 background-color 为画布/带区
        权威路径（原版同款直写，内联优先于本规则）；下两条规则是内联未设时的
        默认层，变量 --mn-root-bg 为同值镜像（探针/Diag 量测面）。 */
@@ -964,7 +969,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .multi-sheet-scrim { position: fixed; inset: 0; z-index: 6000; background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
 .multi-sheet { width: 100%; max-width: 600px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px; box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 .multi-sheet-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); padding: 4px 10px 10px; }
-.multi-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 10px; cursor: pointer; border-radius: var(--radius-14); text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
+.multi-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 10px; cursor: pointer; color: var(--glass-control-fg); border-radius: var(--radius-14); text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
 .multi-row:active { transform: scale(0.975); background: var(--fill-accent-10); }
 .multi-row:disabled { opacity: 0.45; }
 .multi-badge { flex-shrink: 0; width: 34px; text-align: center; font-size: var(--font-11); font-weight: var(--font-weight-bold); color: var(--color-accent); }
