@@ -147,4 +147,81 @@ final class UndoBlocksRunner {
         SimScene.markReady("undo-blocks", after: 0.5)
     }
 }
+
+// 原子输入态溢出景（fix_ios_atom_input_
+// overflow）：四面型骨架单行起打长文本至
+// 折行，打字同拍量面层 vs 段帧——面宽须
+// 包住文本右缘+右内距（封顶容器）、面高
+// 包住段高、光标在面内。同拍量测不给
+// layoutSubviews 掩盖面层滞后。
+extension AuditMdRunner {
+    func planAtomInputOverflow() {
+        let cases: [(String, String)] = [
+            ("quote", "> 短"),
+            ("callout", "> [!note] 短"),
+            ("code", "```\nlet a"),
+            ("math", "$$x"),
+        ]
+        let long = " I'm going back hhjkhhhjijhh"
+            + " abcdefghijklmnopqrstuvwxyz"
+            + " 0123456789 longlonglong"
+        for (kind, seed) in cases {
+            step(0.9) {
+                self.ed.blocks = [
+                    self.para("am-anchor", "上行对照甲"),
+                    self.para("am-target", seed),
+                    self.para("am-below", "下行对照乙"),
+                ]
+                self.ed.beginMdEdit(self.target())
+            }
+            step(0.9) {
+                let b = self.target()
+                self.type(long, into: b)
+                // 同拍量测：type 返回即量，不等
+                // 下一布局拍。
+                var pass = false
+                var detail = "notv"
+                if let tv = self.ed.tvForBlock(b.id),
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let seg = rc.segmentFrames[b.id],
+                   let face = rc.faceLayers[b.id] {
+                    let wantW = min(
+                        tv.bounds.width,
+                        seg.maxX + T.mdFacePadH)
+                    let caretX = tv.selectedTextRange
+                        .map {
+                            tv.caretRect(for: $0.end)
+                                .maxX
+                        } ?? -1
+                    pass = face.frame.width
+                            >= wantW - 1
+                        && face.frame.height
+                            >= seg.height - 1
+                        && caretX
+                            <= face.frame.maxX + 1
+                    detail = "faceW="
+                        + "\(self.fmt(face.frame.width))"
+                        + " wantW=\(self.fmt(wantW))"
+                        + " segMaxX="
+                        + "\(self.fmt(seg.maxX))"
+                        + " tvW="
+                        + "\(self.fmt(tv.bounds.width))"
+                        + " faceH="
+                        + "\(self.fmt(face.frame.height))"
+                        + " segH="
+                        + "\(self.fmt(seg.height))"
+                        + " caretX="
+                        + "\(self.fmt(caretX))"
+                }
+                self.log("atom-overflow \(kind) "
+                    + "\(pass ? "PASS" : "FAIL") "
+                    + detail)
+                self.measure(
+                    "atom-overflow \(kind)", b)
+                self.snap("atom-overflow", kind)
+            }
+        }
+    }
+}
 #endif
