@@ -1,7 +1,8 @@
 // 探针（fix_md_enter_blur_commit_20261207）：AL-5 改判
 // 焦点转移即提交 + iOS 回车链根治。覆盖：斜杠选
-// heading/todo/codeBlock 打字后点下方段/他块 → 原块转
-// 渲染态（md-hit 在位、mdsrc 消失）；负对照同块移动
+// heading/todo 打字后点下方段/他块 → 原块转渲染态
+// （md-hit 在位、mdsrc 消失）；codeBlock 两节 2026-12-14
+// D 空段原子化改判（注血统，见节内）；负对照同块移动
 // 用法：node probe_md_blur_commit.mjs [base]
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 
@@ -78,6 +79,30 @@ async function slashPick(id, act) {
   await page.waitForTimeout(900);
   return (await editState())?.bid || null;
 }
+// 原子+面板形态状态（D 改判 codeBlock 节用）：原子面
+// 清单、面板草稿、语言 chip 行几何、光标所在段、全文。
+const atomState = () => page.evaluate(() => {
+  const wrap = document.querySelector('.mn-atom-editor-wrap');
+  const chipRow = document.querySelector('.mn-atom-variants');
+  const wr = wrap?.getBoundingClientRect();
+  const s = getSelection();
+  const n = s && s.rangeCount ? s.anchorNode : null;
+  const el = n && n.nodeType === 1 ? n : n?.parentElement;
+  return {
+    atoms: [...document.querySelectorAll('.editor-body span.mn-atom')]
+      .map((a) => a.className.replace('mn-atom ', '') + ':' + a.textContent),
+    panel: document.querySelector('.mn-atom-editor')?.value ?? null,
+    mdsrc: !!document.querySelector('.editor-body [data-btype="mdsrc"]'),
+    wrap: wr ? { x: wr.x, y: wr.y, w: wr.width, h: wr.height, right: wr.right, bottom: wr.bottom } : null,
+    chipRow: chipRow ? {
+      h: chipRow.getBoundingClientRect().height,
+      scrollW: chipRow.scrollWidth, clientW: chipRow.clientWidth,
+      chips: chipRow.querySelectorAll('button').length,
+    } : null,
+    selBid: el?.closest?.('[data-bid]')?.dataset?.bid || null,
+    body: document.querySelector('.editor-body')?.innerText || '',
+  };
+});
 // iOS 虚拟键盘回车模拟：keydown Unidentified/229（被组
 // 字守卫吞）+ beforeinput insertParagraph（主路）。
 const iosEnter = (isComposing) => page.evaluate((ic) => {
@@ -122,16 +147,68 @@ const iosEnter = (isComposing) => page.evaluate((ic) => {
   ok('todo 点下方段焦点转移提交', es === null && !!hit && hit.text.includes('待办甲'),
     JSON.stringify({ es, hit }));
 }
-// ---------- codeBlock 打字后点下方段 → 提交渲染 ----------
+// ---------- codeBlock 面板改字后点面板外下方段 → 提交落焦 ----------
+// 改判（2026-12-14 D 空段原子化，注血统）：空段斜杠
+// codeBlock 不再落围栏骨架源码态（旧口径打字后点下方
+// 段 mdsrc 焦点转移提交转 md-hit），改产代码原子+开面
+// 板改种子。真路径等价断言：产原子/面板种子、语言
+// chip 单行横滚不折行撑高面板（W4 根治：折行面板高
+// 416 盖下方十余段、点下方段误触 chip 改语言）、面板
+// 改字未提交、点面板外下方段（tail 露出部）失焦提交
+// 渲染含正文且光标落该段续打。
 {
-  const bid = await slashPick('bc-code', 'codeBlock');
+  await slashPick('bc-code', 'codeBlock');
+  let st = await atomState();
+  ok('codeBlock 空段产代码原子+面板种子 code、无围栏骨架',
+    st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.endsWith(':code'))
+      && st.panel === 'code' && !st.mdsrc,
+    JSON.stringify(st));
+  ok('codeBlock 语言 chip 单行横滚（行高一行、scrollW>clientW、面板不撑高）',
+    !!st.chipRow && st.chipRow.chips > 10 && st.chipRow.h <= 40
+      && st.chipRow.scrollW > st.chipRow.clientW
+      && !!st.wrap && st.wrap.h < 300,
+    JSON.stringify({ chipRow: st.chipRow, wrap: st.wrap }));
   await page.keyboard.type('let a = 1;');
   await page.waitForTimeout(600);
-  await page.click('[data-bid="bc-code-tail"]');
-  await waitRender(bid);
-  const es = await editState(); const hit = await hitOf(bid);
-  ok('codeBlock 点下方段焦点转移提交', es === null && !!hit && hit.text.includes('let a = 1;'),
-    JSON.stringify({ es, hit }));
+  st = await atomState();
+  ok('codeBlock 面板改字未提交：草稿在面板、原子仍种子',
+    st.panel === 'let a = 1;'
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.endsWith(':code')),
+    JSON.stringify(st));
+  // 点面板外下方段：tail 段被面板盖住左部，取露出部
+  // 中点真点（elementFromPoint 先验命中 tail 本体，
+  // 不点面板/chip 冒充下方段）。
+  const clickPt = await page.evaluate(() => {
+    const tail = document.querySelector('[data-bid="bc-code-tail"]');
+    const wrap = document.querySelector('.mn-atom-editor-wrap');
+    if (!tail || !wrap) return null;
+    const t = tail.getBoundingClientRect();
+    const w = wrap.getBoundingClientRect();
+    const x = w.right + (t.right - w.right) / 2;
+    const y = t.y + t.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, exposed: t.right - w.right,
+      hitBid: hit?.closest?.('[data-bid]')?.dataset?.bid || null,
+      hitCls: hit ? String(hit.className).slice(0, 40) : null };
+  });
+  ok('codeBlock 下方段露出部命中本体（非面板拦截）',
+    !!clickPt && clickPt.exposed > 20 && clickPt.hitBid === 'bc-code-tail',
+    JSON.stringify(clickPt));
+  await page.mouse.click(clickPt.x, clickPt.y);
+  await page.waitForTimeout(900);
+  st = await atomState();
+  ok('codeBlock 点面板外下方段失焦提交：渲染含正文、面板关闭、光标落下方段',
+    st.panel === null && !st.mdsrc
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.includes('let a = 1;'))
+      && st.selBid === 'bc-code-tail',
+    JSON.stringify(st));
+  await page.keyboard.type('尾字');
+  await page.waitForTimeout(600);
+  st = await atomState();
+  ok('codeBlock 提交后下方段续打落该段、原子正文保真',
+    st.body.includes('尾字') && st.selBid === 'bc-code-tail'
+      && st.atoms.some((a) => a.includes('let a = 1;') && !a.includes('尾字')),
+    JSON.stringify(st));
 }
 // ---------- 负对照：同块移动 / 开斜杠面板 / Shift+Enter 不提交 ----------
 {
@@ -243,18 +320,61 @@ const iosEnter = (isComposing) => page.evaluate((ic) => {
 }
 
 {
-  const bid = await slashPick('bc-code-enter', 'codeBlock');
+  // 改判（2026-12-14 D 空段原子化，注血统）：旧口径
+  // 围栏源码态非空行回车续行、空行回车提交；现短代码
+  // 原子面板单行口径——Shift+Enter 亦提交不换行、多行
+  // 粘入草稿在面板、Enter 提交折空格单行。等价断言锁
+  // 面板多行/提交口径，不再锁围栏续行。
+  await slashPick('bc-code-enter', 'codeBlock');
   await page.keyboard.type('let b = 2;');
   await page.waitForTimeout(600);
+  let st = await atomState();
+  ok('code-enter 面板改字未提交：草稿在面板、原子仍种子',
+    st.panel === 'let b = 2;'
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.endsWith(':code')),
+    JSON.stringify(st));
+  await page.keyboard.press('Shift+Enter'); // 单行口径：提交不换行
+  await page.waitForTimeout(800);
+  st = await atomState();
+  ok('code-enter Shift+Enter 提交不换行：渲染含正文、面板关闭',
+    st.panel === null && !st.mdsrc
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.includes('let b = 2;')),
+    JSON.stringify(st));
+  await page.keyboard.type('续');
+  await page.waitForTimeout(600);
+  st = await atomState();
+  ok('code-enter 提交后同行续打、原子正文保真',
+    st.body.includes('续')
+      && st.atoms.some((a) => a.includes('let b = 2;') && !a.includes('续')),
+    JSON.stringify(st));
+  // 多行口径：点原子重开面板，多行粘入草稿保换行，
+  // Enter 提交由 atomEdit 单点折空格成单行。
+  const atomPt = await page.evaluate(() => {
+    const a = document.querySelector('.editor-body span.mn-atom-code');
+    if (!a) return null;
+    const r = a.getBoundingClientRect();
+    return { x: r.x + Math.min(20, r.width / 2), y: r.y + r.height / 2 };
+  });
+  await page.mouse.click(atomPt.x, atomPt.y);
+  await page.waitForTimeout(800);
+  st = await atomState();
+  ok('code-enter 点原子重开面板（草稿=原子正文）',
+    st.panel === 'let b = 2;', JSON.stringify(st));
+  await page.keyboard.press('End');
+  await page.evaluate(() => document.execCommand('insertText', false, '\nline2'));
+  await page.waitForTimeout(500);
+  st = await atomState();
+  ok('code-enter 面板多行草稿保换行未提交',
+    st.panel === 'let b = 2;\nline2'
+      && st.atoms.some((a) => a.includes('let b = 2;') && !a.includes('line2')),
+    JSON.stringify(st));
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(700);
-  const es = await editState();
-  ok('负对照：code 非空行回车续行不提交',
-    es?.bid === bid && es.text.includes('let b = 2;\n'), JSON.stringify(es));
-  await page.keyboard.press('Enter'); // 空行提交
-  await waitRender(bid);
-  const hit = await hitOf(bid);
-  ok('code 空行回车提交', !!hit && hit.text.includes('let b = 2;'), JSON.stringify(hit));
+  await page.waitForTimeout(800);
+  st = await atomState();
+  ok('code-enter Enter 提交多行折空格单行、面板关闭',
+    st.panel === null
+      && st.atoms.some((a) => a.startsWith('mn-atom-code:') && a.includes('let b = 2; line2')),
+    JSON.stringify(st));
 }
 
 // ---------- CDP 真组字序列（ime-selftest 口径） ----------

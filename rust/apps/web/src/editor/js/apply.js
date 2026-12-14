@@ -576,10 +576,17 @@
     if (node.type === 'codeBlock') {
       const langs = ['', ...(labels.codeLangs || [])];
       if (codeLang && !langs.includes(codeLang)) langs.splice(1, 0, codeLang);
+      // 语言 chip 单行横滚：基类 flex-wrap:wrap 会击败
+      // overflowX，17 chip 在 220 宽面板内折成多行、
+      // 面板高 416 盖住下方十余段，点下方段误触 chip
+      // 改语言（2026-12-14 W4 实测）；nowrap+chip 不
+      // 收缩才是横滚真形态，面板只占一行 chip 高。
       chipRow.style.overflowX = 'auto';
+      chipRow.style.flexWrap = 'nowrap';
       langs.forEach((l) => {
         const chip = document.createElement('button');
         chip.type = 'button';
+        chip.style.flex = '0 0 auto';
         chip.textContent = l || labels.codeLangNone || 'Plain';
         chip.className = l === codeLang ? 'sel' : '';
         chip.setAttribute('aria-pressed', l === codeLang ? 'true' : 'false');
