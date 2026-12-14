@@ -214,6 +214,23 @@ else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
 
+# [6b] bindings Swift 引用的 uniffi 符号须在 C 头声明齐备（2026-12-14 I3 手加 Swift 绑定漏头文件，
+# 静态全绿而交叉编译/Actions 编译红；符号集差集锁机制，负对照删任一声明即红）。
+hdr_missing=$(python3 - <<'PYEOF'
+import re
+sw=open('../bindings/moment_ffi.swift').read()
+hd=open('../bindings/moment_ffiFFI.h').read()
+syms=set(re.findall(r'\b(?:uniffi_moment_ffi|ffi_moment_ffi)_[a-z0-9_]+',sw))
+decl=set(re.findall(r'\b(?:uniffi_moment_ffi|ffi_moment_ffi)_[a-z0-9_]+(?=\()',hd))
+print(' '.join(sorted(syms-decl)))
+PYEOF
+)
+if [ -z "$hdr_missing" ]; then
+  ok "bindings Swift uniffi 符号在 C 头声明齐备（[6b]）"
+else
+  bad "bindings C 头缺声明：$hdr_missing"
+fi
+
 echo "[7] 几何前提断言（数字依赖的结构前提，改一漏一即红）"
 # 标题胶囊横排不溢出的前提组：坞上限 W−124/W−204 只在页眉两段 Spacer 紧贴（minLength 0）时成立——
 # 0.9.35 长标题溢出定因即此账漏算。两处 Spacer 与公式必须同在。取段沿革：拆分 B13 后

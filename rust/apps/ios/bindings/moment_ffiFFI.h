@@ -536,6 +536,11 @@ RustBuffer uniffi_moment_ffi_fn_func_format_bytes(uint64_t bytes, RustCallStatus
 RustBuffer uniffi_moment_ffi_fn_func_inline_atom_md_line_children_json(RustBuffer line, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_INLINE_MARK_SPANS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_INLINE_MARK_SPANS_JSON
+RustBuffer uniffi_moment_ffi_fn_func_inline_mark_spans_json(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_KV_CHIP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_IS_KV_CHIP
 int8_t uniffi_moment_ffi_fn_func_is_kv_chip(RustBuffer text, RustCallStatus *_Nonnull out_status
@@ -554,6 +559,11 @@ RustBuffer uniffi_moment_ffi_fn_func_join_md_document_json(RustBuffer parts_json
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 int8_t uniffi_moment_ffi_fn_func_looks_like_math_expression(RustBuffer expr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MARKED_CHILDREN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MARKED_CHILDREN_JSON
+RustBuffer uniffi_moment_ffi_fn_func_marked_children_json(RustBuffer text, int8_t highlight_field, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_ALT
@@ -1182,6 +1192,12 @@ uint16_t uniffi_moment_ffi_checksum_func_inline_atom_md_line_children_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_MARK_SPANS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_INLINE_MARK_SPANS_JSON
+uint16_t uniffi_moment_ffi_checksum_func_inline_mark_spans_json(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_KV_CHIP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_IS_KV_CHIP
 uint16_t uniffi_moment_ffi_checksum_func_is_kv_chip(void
@@ -1203,6 +1219,12 @@ uint16_t uniffi_moment_ffi_checksum_func_join_md_document_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_LOOKS_LIKE_MATH_EXPRESSION
 uint16_t uniffi_moment_ffi_checksum_func_looks_like_math_expression(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MARKED_CHILDREN_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_MARKED_CHILDREN_JSON
+uint16_t uniffi_moment_ffi_checksum_func_marked_children_json(void
     
 );
 #endif
