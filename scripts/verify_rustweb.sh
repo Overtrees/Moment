@@ -6311,6 +6311,25 @@ print("✓ §107 撤销统一注册：doc 守望单源+系统/逐键分类+探�
 PYEOF107
 [ $? -ne 0 ] && FAIL=1
 
+# --- 108) 玻璃胶囊边缘单档锁（fix_web_fold_button_edge：
+# 展开钮/标签/备份钮原 1px border 叠 --glass-shadow 内描边
+# 0.5px 双层定界黑边显厚；全玻璃面统一 0.5px）---
+echo "§108 玻璃胶囊边缘单档（fix_web_fold_button_edge）"
+gate python3 - "$WEB" <<'PYEOF108'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+for css in (web / "styles").glob("*.css"):
+    if "border: 1px solid var(--glass-" in css.read_text(encoding="utf-8"):
+        fail.append(css.name + " 残留 1px 玻璃边")
+base = (web / "styles/base.css").read_text(encoding="utf-8")
+if ".expand-btn" not in base or "border: 0.5px solid var(--glass-control-border)" not in base:
+    fail.append("expand-btn 未对齐 0.5px")
+if fail:
+    print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §108 玻璃胶囊边缘单档：1px 玻璃边零残留、展开钮与卡面同 0.5px")
+PYEOF108
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
