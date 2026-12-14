@@ -319,7 +319,7 @@ final class EditorTextView: UITextView {
         // x 同行，防 y 落下行斜跨盖字（线X C3）。
         let upstream = offset > 0
             && offset == selectedRange.location
-            && selectionAffinity == .upstream
+            && selectionAffinity == .backward
         let line = (upstream ? lines.last {
             let s = fragStart
                 + $0.characterRange.location
