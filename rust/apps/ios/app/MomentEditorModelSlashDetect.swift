@@ -732,9 +732,9 @@ extension EditorModel {
             draft: BlockState.atomDraftText(atom),
             origDraft: BlockState.atomDraftText(atom),
             level: BlockState.atomLevel(atom),
+            lang: BlockState.atomLang(atom) ?? "",
             checked: BlockState.atomChecked(atom),
-            start: BlockState.atomStart(atom),
-            lang: BlockState.atomLang(atom) ?? "")
+            start: BlockState.atomStart(atom))
         DiagLog.shared.log(.info,
             "EDIT atom edit open \(block.id) "
             + "type=\(atomEdit?.type ?? "") "
