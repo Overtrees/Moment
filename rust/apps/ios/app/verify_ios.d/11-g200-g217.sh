@@ -7917,14 +7917,27 @@ need("KBW-4 ancestor-chain-backdrop",
      and "layer.backgroundColor = T.bgUI" in root
      and "APP backdrop chain page" in root)
 need("KBW-5 keyboard-window-backdrop",
-     "paintKeyboardWindow()" in root
-     and "APP keyboard backdrop page" in root
+     "paintKeyboardWindow(" in root
+     and "APP keyboard backdrop surface=" in root
      and "windowLevel.rawValue > 0" in root
      and 'n == "UIKeyboardItemContainerView"' in root
      and "v.frame.height" in root
      and "\n                w.backgroundColor = T.bgUI" not in root
      and 'contains("TrackingWindow")' not in root
      and 'contains("Keyboard")' not in root)
+# KBW-6/7（fix_ios_keyboard_corner_surface，
+# 2026-12-14 图文 sheet 圆角露页色）：底色认
+# 当前呈现面采样单源、恒涂页色形态退役；
+# 涂面只许键盘帧内两类，窗口/全屏层零涂。
+need("KBW-6 surface-sample-single-source",
+     "keyboardSurfaceColor(" in root
+     and "sampleStrip(" in root
+     and "presented:" in root
+     and "v.backgroundColor = T.bgUI" not in root)
+need("KBW-7 no-wide-paint",
+     'n == "_UIRemoteKeyboard"' in root
+     and "w.backgroundColor = color" not in root
+     and "layer.backgroundColor = color" not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -7936,7 +7949,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..5 键盘圆角露白根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源）"
+  ok "KBW-1..7 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi

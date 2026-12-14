@@ -54,6 +54,7 @@ extension ListView {
                     openHomeManyScene(
                         search: "不存在xyz")
                 case "home-search-kb": openHomeSearchKbScene()
+                case "imgtext-sheet-kb", "imgtext-sheet-kb-dark": openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
                 case "substitutes": openSubstitutesScene()
                 case "table-heading": openTableHeadingScene()
                 case "empty-code", "empty-code-edit":
