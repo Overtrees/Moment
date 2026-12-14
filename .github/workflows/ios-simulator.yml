@@ -205,7 +205,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *atom-tap-real*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
+          case "$AUDIT" in *atom-tap-real*|*mark-tap-real*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -1; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1 ) &
             IDB_PID=$! ;;
           esac
@@ -256,6 +256,28 @@ jobs:
                 echo "realtap expect $EXP"
                 echo "realtap opened $GOT"
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 9 ] && echo "ATOM TAP ALL MATCH 9/9" || { echo "ATOM TAP MISMATCH"; exit 1; }
+                ;;
+              mark-tap-real)
+                # 标记面逐面真触摸（线E）：8 面 idb
+                # tap，opened 型与 expect 逐一对应。
+                for i in $(seq 1 60); do [ "$(grep -a -c "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 8 ] && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                grep -a "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/marktap-targets.txt
+                while read -r line; do
+                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+                  TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  echo "idb tap $TX $TY $line"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+                  sleep 2
+                done < /tmp/marktap-targets.txt
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                EXP=$(grep -a "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
+                GOT=$(grep -a "marktap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*marktap opened //' | tr '\n' ' ')
+                echo "marktap expect $EXP"
+                echo "marktap opened $GOT"
+                [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 8 ] && echo "MARK TAP ALL MATCH 8/8" || { echo "MARK TAP MISMATCH"; exit 1; }
                 ;;
               existing-block)
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done

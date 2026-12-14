@@ -593,5 +593,106 @@ extension AuditMdRunner {
             self.mhbDump()
         }
     }
+
+    /// 标记面真触摸景（线E 2026-12-14）：图同
+    /// 形混排逐面中心 idb 真 tap，opened 型须
+    /// 与 expect 逐一对应（粗体/高亮/标签/链
+    /// 接/代码/删除/斜体+引用原子统一面板）。
+    func planMarkTapReal() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                BlockState(node: [
+                    "id": "mt9", "type": "paragraph",
+                    "children": [
+                        ["text": "Ttt "],
+                        ["id": "mt9q", "type": "quote",
+                         "children": [
+                            ["text": "The most"]]],
+                        ["text": "文字", "bold": true],
+                        ["text": "文字",
+                         "highlight": true],
+                        ["text": "Yy", "italic": true],
+                        ["text": " #文字 "],
+                        ["text": "x", "code": true],
+                        ["text": "7",
+                         "strikethrough": true],
+                        ["type": "link",
+                         "attrs": ["url":
+                            "https://example.com"],
+                         "children": [
+                            ["text": "链"]]],
+                    ]]),
+                self.para("mt-below", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(
+                    UIResponder
+                        .resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        step(1.5) {
+            guard let tv = self.ed.tvForBlock("mt9"),
+                  let b = self.ed.blocks.first(
+                    where: { $0.id == "mt9" })
+            else {
+                self.log("marktap mt9 tv=nil")
+                self.mhbDump()
+                return
+            }
+            let rc = tv.delegate as? RunCoordinator
+            let base = rc?.runMap.segment(
+                forBlockId: "mt9")?.range.location
+                ?? 0
+            for f in InlineTapFaces.faces(
+                blocks: [(b, base)]) {
+                guard let p0 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: f.storageRange
+                            .location),
+                      let p1 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: f.storageRange.location
+                            + f.storageRange.length),
+                      let tr = tv.textRange(
+                        from: p0, to: p1)
+                else { continue }
+                let r = tv.selectionRects(for: tr)
+                    .map(\.rect)
+                    .reduce(CGRect.null) {
+                        $0.union($1) }
+                let win = tv.convert(r, to: nil)
+                self.log("marktap target"
+                    + " expect=\(f.type)"
+                    + " x=\(Int(win.midX))"
+                    + " y=\(Int(win.midY))")
+            }
+            self.snap("marktap", "before")
+            self.mhbDump()
+        }
+        for _ in 0..<90 {
+            step(1) {
+                if let st = self.ed.atomEdit {
+                    self.log("marktap opened"
+                        + " \(st.type)")
+                    self.ed.atomEdit = nil
+                    UIApplication.shared.sendAction(
+                        #selector(
+                            UIResponder
+                                .resignFirstResponder),
+                        to: nil, from: nil,
+                        for: nil)
+                    self.mhbDump()
+                }
+            }
+        }
+        step(1) {
+            self.log("marktap after")
+            self.snap("marktap", "after")
+            self.mhbDump()
+        }
+    }
 }
 #endif

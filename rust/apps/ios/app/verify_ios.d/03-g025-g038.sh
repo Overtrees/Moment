@@ -1387,13 +1387,13 @@ if census @+ =5 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" 
 else
   bad "R31-8 隐式形状计数漂移"
 fi
-# R31-9 微装饰字面集封闭（0.9.52 定案保留；任务39 引用左条退役 1.5×2→0；2026-12-09 原子子编辑面板文本框底/描边 cornerRadius:10 ×2，10 档 3→5）：4×1 / 6×4 / 10×5 / 14×1 / 18×0，
+# R31-9 微装饰字面集封闭（0.9.52 定案保留；任务39 引用左条退役 1.5×2→0；2026-12-09 原子子编辑面板文本框底/描边 cornerRadius:10 ×2，10 档 3→5；2026-12-14 线E 链接 URL 位同式底/描边 ×2，10 档 5→7）：4×1 / 6×4 / 10×7 / 14×1 / 18×0，
 # 改判（2026-12-08 FailToast 整替徽章）：面板清除钮 contentShape RoundedRectangle(cornerRadius: 6)
 # 随面板退役，cornerRadius: 6 计 5→4。
 # 任一增减即红（防无声增殖）。改判（impl_dt_layout_resilience）：18 的唯一（照 SA78-2 合计式，
 # 不增棘轮存量）。再沿
 if census @+ =0F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ =4F 'cornerRadius: 6' \
-   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =5F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
+   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =7F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
    @. @+ =0F 'cornerRadius: 18' @f "$SRC" @f "$EVIEWALL" @. \
    && census @f "$EVIEWALL" 'cornerRadius: 4)' =1F 'cornerRadius: 14' =1F; then
   ok "R31-9 微装饰字面集计数锚（1.5=0/4/6/10/14/18=0）"

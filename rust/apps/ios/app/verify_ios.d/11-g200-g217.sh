@@ -8420,3 +8420,28 @@ if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
 else
   bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
 fi
+
+echo "[TAPFACE] 行内点按命中账单源锁（线E 2026-12-14）：原子+标记+标签三族同账认模型 runs、统一编辑框面板、miss 记面数/最近面；旧只认 atomKey 账零残留"
+TAPFACEOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+tv = src.get("MomentEditorTextView.swift","")
+hashf = src.get("MomentEditorHashtag.swift","")
+panels = src.get("MomentEditorViewPanels.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("TAPFACE-1 faces-single-source", "enum InlineTapFaces" in hashf and "InlineTapFaces.faces(" in tv and "Marks.atomKey" not in tv.split("func handleAtomTap")[-1])
+need("TAPFACE-2 mark-kinds-account", all(k in hashf for k in ['"_link", "link"','"highlight", "highlight"','"bold", "bold"','"strikethrough", "strikethrough"','"hashtag"']) and "HashtagScan.ranges(in: t)" in hashf)
+need("TAPFACE-3 unified-panel", "func openMarkEdit" in hashf and "func commitMarkEdit" in hashf and "ed.openMarkEdit(face: face)" in tv and "ed.openAtomEdit(block: face.block" in tv)
+need("TAPFACE-4 miss-diag-decision", "faces=" in tv and "nearest=" in tv and "EDIT inline tap hit" in tv)
+need("TAPFACE-5 writeback-drift-guard", "mark edit commit drift" in hashf and "st.origDraft" in hashf and "removeRunRange(b, start: lo" in hashf)
+need("TAPFACE-6 link-url-field", 'editor.atomEdit?.type == "link"' in panels and "editor.atomEdit?.url" in panels)
+print("TAPFACE FAIL: " + "; ".join(problems) if problems else "TAPFACE OK")
+PYEOF
+)
+if [ "$TAPFACEOUT" = "TAPFACE OK" ]; then
+  ok "TAPFACE-1..6 命中账三族/统一面板/miss决策/写回对账/链接URL"
+else
+  bad "TAPFACE 行内点按机制漂移：$TAPFACEOUT"
+fi

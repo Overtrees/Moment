@@ -104,9 +104,9 @@ final class AuditMdRunner {
         case "existing-block": planExistingBlock()
         case "existing-mix": planExistingMix()
         case "sel-pingpong": planSelPingpong()
-        case "caret-align": planCaretAlign()
-        case "enter-caret": planEnterCaret()
+        case "caret-align": planCaretAlign(); case "enter-caret": planEnterCaret()
         case "mix-head-bold": planMixHeadBold()
+        case "mark-tap-real": planMarkTapReal() // 线E
         default:
             planMix(lift: scene == "audit-md-lift")
         }

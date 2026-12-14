@@ -619,72 +619,77 @@ final class EditorTextView: UITextView {
             return false
         }
         let point = g.location(in: self)
-        // 命中只认面实际帧（fix/ios-atom-tap-
-        // accuracy 真机定因）：旧 charIndex 插入
-        // 点语义 frac>0 时前格亦算命中——点提示
-        // 左半 charIndex=提示格、frac>0，前格代
-        // 码枚举先到抢答；点引用同理开提示，极
-        // 少自身。插入点不是字形归属，整删该路；
-        // selectionRects 面帧 contains 单判据，
-        // 多面重叠取中心最近者。
+        // 命中账认模型 runs 单源（fix_ios_inline_
+        // tap_panel）：原子+标记+标签三族同账
+        // （InlineTapFaces），旧账只认 atomKey
+        // 致标记/标签面 tap miss 只落焦（真机
+        // 日志 2026-12-14 数十次）。面帧仍认
+        // selectionRects 实际帧 contains、多面
+        // 重叠取中心最近、热区随面收敛不扩边
+        // （fix/ios-atom-tap-accuracy 口径不变）。
+        let blocks: [(BlockState, Int)]
+        if let rc = runCoordinator {
+            blocks = rc.runMap.segments.map {
+                ($0.block, $0.range.location)
+            }
+        } else if let bid = navBlockId,
+                  let b = (ed.blocks.first(where: {
+                      $0.id == bid
+                  }) ?? ed.blocks.filter { $0.isList }
+                    .flatMap({ $0.itemStates })
+                    .first(where: { $0.id == bid })) {
+            blocks = [(b, 0)]
+        } else {
+            blocks = []
+        }
+        let faces = InlineTapFaces.faces(
+            blocks: blocks)
         var candidates:
-            [(Int, [String: Any], CGRect, CGFloat)] = []
-        let full = NSRange(
-            location: 0, length: textStorage.length)
-        textStorage.enumerateAttribute(
-            Marks.atomKey, in: full, options: []
-        ) { value, range, _ in
-            guard let json = value as? String,
-                  let data = json.data(using: .utf8),
-                  let atom = try? JSONSerialization
-                    .jsonObject(with: data)
-                    as? [String: Any],
-                  BlockState.isInlineAtom(atom),
+            [(InlineTapFace, CGRect, CGFloat)] = []
+        var nearest: (String, CGFloat)?
+        for f in faces {
+            guard f.storageRange.location
+                    + f.storageRange.length
+                    <= textStorage.length,
                   let p0 = position(
                     from: beginningOfDocument,
-                    offset: range.location),
+                    offset: f.storageRange.location),
                   let p1 = position(
                     from: beginningOfDocument,
-                    offset: range.location
-                        + range.length)
-            else { return }
-            let rect = selectionRects(
-                for: textRange(from: p0, to: p1)!)
+                    offset: f.storageRange.location
+                        + f.storageRange.length),
+                  let tr = textRange(from: p0, to: p1)
+            else { continue }
+            let rect = selectionRects(for: tr)
                 .map(\.rect)
-                .reduce(CGRect.null) { $0.union($1) }
-            // 热区随面收敛：只认面实际帧不扩边。
-            guard rect.contains(point) else { return }
+                .reduce(CGRect.null) {
+                    $0.union($1) }
+            if rect.isNull { continue }
             let dx = point.x - rect.midX
             let dy = point.y - rect.midY
-            candidates.append(
-                (range.location, atom, rect,
-                 dx * dx + dy * dy))
+            let d2 = dx * dx + dy * dy
+            if nearest == nil || d2 < nearest!.1 {
+                nearest = (f.type, d2)
+            }
+            guard rect.contains(point) else {
+                continue
+            }
+            candidates.append((f, rect, d2))
         }
-        let hit = candidates.min { $0.3 < $1.3 }
-            .map { ($0.0, $0.1, $0.2) }
-        guard let (hitIndex, atom, hitRect) = hit
+        guard let (face, hitRect, _) =
+            candidates.min(by: { $0.2 < $1.2 })
         else {
+            // miss 记决策账：面数/最近面型与距
+            // （pt），非事件可读断点。
+            let nd = nearest.map {
+                Int($0.1.squareRoot().rounded())
+            } ?? -1
             DiagLog.shared.log(.info,
                 "EDIT atom tap miss "
-                + "x=\(Int(point.x)) y=\(Int(point.y))")
-            return false
-        }
-        let block: BlockState?
-        if let rc = runCoordinator {
-            block = rc.runMap.locate(hitIndex)?.block
-        } else if let bid = navBlockId {
-            block = ed.blocks.first {
-                $0.id == bid
-            } ?? ed.blocks.filter { $0.isList }
-                .flatMap { $0.itemStates }
-                .first { $0.id == bid }
-        } else {
-            block = nil
-        }
-        guard let block else {
-            DiagLog.shared.log(.info,
-                "EDIT atom tap veto block=nil"
-                + " hit=\(hitIndex)")
+                + "x=\(Int(point.x)) y=\(Int(point.y)) "
+                + "faces=\(faces.count) "
+                + "nearest=\(nearest?.0 ?? "none")"
+                + "@\(nd)")
             return false
         }
         // 面板锚认被点面窗帧（滚动后 winMinY 陈
@@ -694,8 +699,17 @@ final class EditorTextView: UITextView {
         ed.slashAnchorX = win.minX
         ed.slashAnchorTopY = win.minY
         ed.slashAnchorBottomY = win.maxY
-        ed.slashAnchorBlockId = block.id
-        ed.openAtomEdit(block: block, atom: atom)
+        ed.slashAnchorBlockId = face.block.id
+        DiagLog.shared.log(.info,
+            "EDIT inline tap hit type=\(face.type) "
+            + "atom=\(face.isAtom ? 1 : 0) "
+            + "x=\(Int(point.x)) y=\(Int(point.y))")
+        if face.isAtom {
+            ed.openAtomEdit(block: face.block,
+                            atom: face.atom)
+        } else {
+            ed.openMarkEdit(face: face)
+        }
         return true
     }
 

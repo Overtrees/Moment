@@ -317,3 +317,241 @@ extension EditorModel {
         return ("rich", tags)
     }
 }
+
+// ── 行内点按命中账单源（fix_ios_inline_tap_
+// panel，用户 2026-12-14 裁定：同行混排原子
+// 块含标题/标签/粗体等，点击预览态统一编辑
+// 框面板）──
+// 定因（真机日志 2026-12-14_15-21，14:24-
+// 14:26 数十次 atom tap miss）：旧命中账只认
+// Marks.atomKey 原子面，标记 run（粗体/高亮/
+// 斜体/链接等）与标签字面段不在账内——点之
+// miss 后落焦移光标（caret=17/18 等标记偏移
+// 即证），无面板入口。审计线 B「编辑面标记
+// run 无死区」与日志冲突：落焦不等于进编辑
+// 面板，标记面是面板死区。
+// 整替：命中账认模型 runs 单源（不认涂装属
+// 性，骨架字面 **文字** 无标记键恒不入账、
+// 块级进源码口径不变）：原子 run、标记 run、
+// 纯文本 run 内标签段三族同账，面帧仍认
+// selectionRects 实际帧、热区随面收敛。
+struct InlineTapFace {
+    var block: BlockState
+    /// 原子型或标记型（bold/highlight/hashtag/
+    /// link/italic/code/strikethrough/underline/
+    /// sup/sub/wiki）。
+    var type: String
+    var isAtom: Bool
+    /// 存储串 UTF-16 区间（面帧换算）。
+    var storageRange: NSRange
+    /// 块内字符区间（标记写回定位）。
+    var charStart: Int
+    var charLen: Int
+    var draft: String
+    var atom: [String: Any] = [:]
+    var run: [String: Any] = [:]
+    var url: String = ""
+}
+
+enum InlineTapFaces {
+    /// 标记键 → 面型（优先序：链接>代码>高亮>
+    /// 粗>斜>删>下划>上下标>wiki；多标记 run
+    /// 一面一型，写回保全标记集）。
+    static let markKeys: [(String, String)] = [
+        ("_link", "link"), ("code", "code"),
+        ("highlight", "highlight"),
+        ("bold", "bold"), ("italic", "italic"),
+        ("strikethrough", "strikethrough"),
+        ("underline", "underline"),
+        ("sup", "sup"), ("sub", "sub"),
+        ("wiki", "wiki"),
+    ]
+
+    static func markType(
+        of run: [String: Any]) -> String? {
+        for (k, t) in markKeys {
+            if k == "_link" {
+                if let u = run[k] as? String,
+                   !u.isEmpty { return t }
+            } else if run[k] as? Bool == true {
+                return t
+            }
+        }
+        return nil
+    }
+
+    /// 逐块枚举命中面：base = 块在存储串的
+    /// UTF-16 起点（游程段 range.location，
+    /// 单块面 0）。
+    static func faces(
+        blocks: [(BlockState, Int)]
+    ) -> [InlineTapFace] {
+        var out: [InlineTapFace] = []
+        for (b, base) in blocks {
+            var charPos = 0
+            var utf16Pos = base
+            for r in b.runs {
+                let t = r["text"] as? String ?? ""
+                let cl = t.count
+                let ul = (t as NSString).length
+                defer {
+                    charPos += cl
+                    utf16Pos += ul
+                }
+                if cl == 0 { continue }
+                if let a = r["_atom"]
+                    as? [String: Any] {
+                    if BlockState.isInlineAtom(a),
+                       let ty = BlockKind
+                        .canonicalAtomType(a) {
+                        out.append(InlineTapFace(
+                            block: b, type: ty,
+                            isAtom: true,
+                            storageRange: NSRange(
+                                location: utf16Pos,
+                                length: ul),
+                            charStart: charPos,
+                            charLen: cl,
+                            draft: BlockState
+                                .atomDraftText(a),
+                            atom: a, run: r))
+                    }
+                    continue
+                }
+                if let mt = markType(of: r) {
+                    out.append(InlineTapFace(
+                        block: b, type: mt,
+                        isAtom: false,
+                        storageRange: NSRange(
+                            location: utf16Pos,
+                            length: ul),
+                        charStart: charPos,
+                        charLen: cl, draft: t,
+                        run: r,
+                        url: r["_link"] as? String
+                            ?? ""))
+                    continue
+                }
+                // 纯文本 run 内标签段（字面派生，
+                // HashtagScan 文法单源）。
+                for hr in HashtagScan.ranges(in: t) {
+                    let pre = (t as NSString)
+                        .substring(to: hr.location)
+                    let seg = (t as NSString)
+                        .substring(with: hr)
+                    out.append(InlineTapFace(
+                        block: b, type: "hashtag",
+                        isAtom: false,
+                        storageRange: NSRange(
+                            location: utf16Pos
+                                + hr.location,
+                            length: hr.length),
+                        charStart: charPos
+                            + pre.count,
+                        charLen: seg.count,
+                        draft: seg, run: r))
+                }
+            }
+        }
+        return out
+    }
+}
+
+extension EditorModel {
+    /// 标记面子编辑开启（与原子同面板单源
+    /// atomEdit 会话）：草稿 = 标记正文，链接
+    /// 附 URL 位。
+    func openMarkEdit(face: InlineTapFace) {
+        atomEdit = AtomEditState(
+            blockId: face.block.id, atomId: "",
+            type: face.type, variant: "",
+            draft: face.draft,
+            origDraft: face.draft,
+            markKind: face.type, url: face.url,
+            markStart: face.charStart,
+            markLen: face.charLen,
+            markRun: face.run)
+        DiagLog.shared.log(.info,
+            "EDIT mark edit open \(face.block.id) "
+            + "type=\(face.type) "
+            + "at=\(face.charStart)+\(face.charLen)")
+    }
+
+    /// 标记面提交：原区间整替为保标记集的新
+    /// run（链接 URL 同写、空 URL 摘链、标签
+    /// 去 # 即回纯文本）；草稿空 = 整删区间。
+    /// 定位先验原文对账，漂移则弃写记行（不
+    /// 盲写错位）。
+    func commitMarkEdit(_ st: AtomEditState) {
+        var found: BlockState?
+        if let b = blocks.first(
+            where: { $0.id == st.blockId }) {
+            found = b
+        } else {
+            for l in blocks where l.isList {
+                if let it = l.itemStates.first(
+                    where: { $0.id == st.blockId }) {
+                    found = it
+                    break
+                }
+            }
+        }
+        guard let b = found else {
+            DiagLog.shared.log(.warn,
+                "EDIT mark edit commit miss "
+                + "\(st.blockId)")
+            return
+        }
+        let chars = Array(b.text)
+        let lo = st.markStart
+        let hi = lo + st.markLen
+        guard lo >= 0, hi <= chars.count,
+              String(chars[lo..<hi]) == st.origDraft
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT mark edit commit drift "
+                + "\(b.id) type=\(st.markKind) "
+                + "at=\(lo)+\(st.markLen)")
+            return
+        }
+        pushHistory()
+        let draft = st.draft
+            .replacingOccurrences(of: "\r\n",
+                                  with: " ")
+            .replacingOccurrences(of: "\n",
+                                  with: " ")
+        removeRunRange(b, start: lo, len: st.markLen)
+        if !draft.isEmpty {
+            var nr = st.markRun
+            nr.removeValue(forKey: "_atom")
+            nr["text"] = draft
+            if st.markKind == "link" {
+                let u = st.url.trimmingCharacters(
+                    in: .whitespaces)
+                if u.isEmpty {
+                    nr.removeValue(forKey: "_link")
+                } else {
+                    nr["_link"] = u
+                }
+            }
+            if st.markKind == "hashtag",
+               !draft.hasPrefix("#") {
+                // 去 # 回纯文本：原 run 本无标记
+                // 键，nr 即纯文本 run。
+                nr = ["text": draft]
+            }
+            insertRun(b, at: lo, run: nr)
+        }
+        pendingCaretOffset = lo + draft.count
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingSelectionLength = 0
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT mark edit commit \(b.id) "
+            + "type=\(st.markKind) "
+            + "len=\(draft.count)")
+        presentRun(anchorId: b.id,
+                   reason: "mark-edit")
+    }
+}
