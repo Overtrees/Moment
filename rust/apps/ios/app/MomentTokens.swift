@@ -526,23 +526,13 @@ extension UIColor {
     }
 }
 
-/// 玻璃面（Web --glass-content 口径：材质模糊 + 染色 +
-/// 0.5px 边；无投影，与原版一致）。
-/// 圆角派生机制（0.9.52 卡片圆角根治，定案
-/// docs/reports/fix_card_radius.md）：全仓「面」半径
-/// 的唯一入口——值与 Web tokens.css --radius-* 逐值
-/// 同源；嵌套内面半径只许经 concentric 由外半径与
-/// 内边距派生，渲染点不再各自写死第二个数。旧况：
-/// 拾起面 liftFaceRadius 自维护第二张表且已漂移
-/// （图文/混排卡真面 22 而拾起框按 32、附件常态面
-/// 32 而框按 22、音乐丸态真面胶囊而框按 32），拾起
-/// 框与面不同心即用户点名的圆角不配。微装饰半径
-/// （≤6 的骨架条/键盘键/竖条等单元素、非嵌套面）
-/// 不入此表，逐项评估账见报告。
-/// 贴边面政策（plan_dynamic_radius.md §3.3）：本
-/// App 无自绘贴边面；将来自绘贴边面用 displayFlush
-/// 定值令牌 + concentric 派生，机型表不采纳、
-/// 屏角读取 SPI 永久排除。
+/// 玻璃面（Web --glass-content：材质模糊+染色+0.5px
+/// 边、无投影）。圆角派生（fix_card_radius 定案）：
+/// 全仓面半径唯一入口、与 Web --radius-* 逐值同源；
+/// 嵌套内面只许 concentric 派生，渲染点不写第二数
+/// （拾起面旧第二表漂移即圆角不配根因）。微装饰
+/// 半径（≤6 单元素）不入表。贴边面用 displayFlush
+/// + concentric，机型表/SPI 排除（plan_dynamic_radius）。
 enum Radius {
     /// --radius-22：图文卡/混排卡/gallery 网格与瓦/
     /// 图片面/视频面、附件文件行宽屏态。
@@ -909,38 +899,43 @@ struct ContentCard: ViewModifier {
     }
 }
 
-/// 浮层面（Web --glass-overlay 口径）：与 GlassCard
-/// 同栈（Material + glassOverlayTint 罩层）+ 0.5 边
-/// + 圆角裁切。菜单/导出/斜杠/卡菜单/底表专用；
-/// Web 的 --glass-overlay-shadow 变量从未定义、实
-/// 际无阴影，故此处同样无阴影。旧形态为实色底
-/// （overlayBg 已删）——那是 Web 在「不支持
-/// backdrop-filter」时的回退形态，不是支持形态，
-/// fix_glass_blur_census 改判入玻璃栈。
+/// 浮层面（Web --glass-overlay）：菜单/导出/斜杠/
+/// 卡菜单/确认底表专用，无阴影。26+ 系统玻璃直挂
+/// （tint 染调性、interactive 供钮面，
+/// fix_backup_dialog_glass：确认钮蓝调/定删钮红调
+/// tinted glass、取消钮中性玻璃）；旧系统 Material
+/// +罩层回退（tint 钮 0.78 染层保白字对比、中性
+/// 钮 glassOverlayTint，降低透明度系统自适应压实）。
 struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
+    var tint: Color? = nil
+    var interactive: Bool = false
     func body(content: Content) -> some View {
-        // 浮层同控件面：26+ 直挂不裁切（旧
-        // background+clipShape 裁镜面边整替）。
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular,
-                in: RoundedRectangle(cornerRadius: radius,
-                                     style: .continuous))
+            var glass = Glass.regular
+            if let tint { glass = glass.tint(tint) }
+            if interactive { glass = glass.interactive() }
+            if radius >= Radius.pill {
+                content.glassEffect(glass, in: Capsule())
+            } else {
+                content.glassEffect(glass,
+                    in: RoundedRectangle(cornerRadius: radius,
+                                         style: .continuous))
+            }
         } else {
+            let shape = RoundedRectangle(cornerRadius: radius)
             content
                 .background {
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(.ultraThinMaterial)
+                    shape.fill(.ultraThinMaterial)
                         .overlay {
-                            RoundedRectangle(cornerRadius: radius)
-                                .fill(T.glassOverlayTint) }
+                            shape.fill(tint?.opacity(0.78)
+                                       ?? T.glassOverlayTint) }
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: radius)
-                        .strokeBorder(T.overlayBorder,
-                                      lineWidth: 0.5)
+                    shape.strokeBorder(T.overlayBorder,
+                                       lineWidth: 0.5)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: radius))
+                .clipShape(shape)
         }
     }
 }
@@ -949,6 +944,11 @@ struct OverlayCard: ViewModifier {
 extension View {
     func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
         modifier(OverlayCard(radius: radius))
+    }
+    /// 弹窗钮玻璃单点：tint 主钮调性、nil 中性取消。
+    func dialogButtonGlass(tint: Color? = nil) -> some View {
+        modifier(OverlayCard(radius: Radius.pill,
+                             tint: tint, interactive: true))
     }
     func contentCard(radius: CGFloat = Radius.cardL) -> some View {
         modifier(ContentCard(radius: radius))

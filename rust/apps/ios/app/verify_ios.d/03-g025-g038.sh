@@ -1329,8 +1329,9 @@ else
   bad "R31-1 令牌缺失或修饰器数字半径回潮"
 fi
 # R31-2 手搓面对清零：28/30/999/20 的 Rounded-Rectangle 字面（含跨行形）全清；背景色底表改走
-# overlayCard(panel)——SRC 内 panel 档overlayCard 恰 3 处（首页吐司/备份吐司/底表）。
-if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999|20)([^0-9]|$)' AE @+ =3F \
+# overlayCard(panel)——panel 档 overlayCard 恰 4 处（首页吐司/备份吐司/背景底表/备份确认底表，
+# fix_backup_dialog_glass 确认底表面内容档改浮层档 3→4 改判）。
+if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999|20)([^0-9]|$)' AE @+ =4F \
    'overlayCard(radius: Radius.panel)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
   ok "R31-2 手搓 28 对清零 + 底表走 overlayCard(panel)"
 else
@@ -1378,9 +1379,11 @@ fi
 # 退役（toast 为 overlayCard 全宽条、无 Capsule），Capsule 9→8；Circle 9 不变。
 # 改判（2026-12-09 行内原子批）：原子子编辑面板 Capsule ×4（变体
 # chip/取消钮底/取消描边/保存钮底），Capsule 8→12；Circle 9 不变。
-if census @+ =12 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =10 \
+# 改判（fix_backup_dialog_glass 2026-12-14）：弹窗钮底/描边 Capsule 字面随
+# dialogButtonGlass 单点退役（原子面板/斜杠链接等 7 处），Capsule 12→5。
+if census @+ =5 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =10 \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
-  ok "R31-8 Capsule 12 / Circle 10 计数锚（头像圆裁切+1）"
+  ok "R31-8 Capsule 5 / Circle 10 计数锚（弹窗钮玻璃单点退役字面）"
 else
   bad "R31-8 隐式形状计数漂移"
 fi

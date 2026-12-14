@@ -1071,7 +1071,8 @@ if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
    'T.glassControlFallbackTint' PF 'LinearGradient(' PF 'in: Capsule()' PF \
    'reason=' PF 'osBelow26' PF \
    && census @f "$TOKENS" 'dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)' PF \
-   && census @e OCSEG7 "$OCSEG7" 'content.glassEffect(.regular,' PF \
+   && census @e OCSEG7 "$OCSEG7" 'var glass = Glass.regular' PF \
+        'glass.tint(tint)' PF 'glass.interactive()' PF \
         'Color.clear.glassEffect' AF; then
   ok "GL80-7 真机玻璃回退显形（低罩层+镜面边+Capsule形+浮层直挂+Diag分型）"
 else
@@ -1088,6 +1089,28 @@ if census @f "$STUBC" '_availability_version_check(1, &v)' PF \
   ok "GL80-8 可用性判定真实现（stub 转调 _availability_version_check + 阈值桩清零）"
 else
   bad "GL80-8 可用性判定漂移（stub.c 阈值桩复活或真实现缺位）"
+fi
+
+# GL80-9 弹窗玻璃单源（fix_backup_dialog_glass，用户 2026-12-14 真机图：备份确认弹窗实心
+# 白面+实心蓝钮）：①确认底表面走 overlayCard(panel) 浮层玻璃（备份/回收各 1，内容档
+# glassCard 面清零于两底表段）；②钮走 dialogButtonGlass 单点（主钮 tint accent/danger、
+# 取消/副钮中性），实心底字面（accent.opacity(0.86)/T.danger 实填/contentBg 钮底）在
+# 两底表段零残留；③斜杠链接/原子编辑面板钮同单点；④多选导出系统 sheet 不刷实心 T.bg。
+# 负对照：旧形态任一回潮即红（面 glassCard/钮实心底）。
+BKSEG=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' MomentSettingsBackup.swift)
+RCSEG=$(awk '/private var confirmSheet/,0' MomentRecycleBin.swift)
+if census @e BKSEG "$BKSEG" '.overlayCard(radius: Radius.panel)' =1F \
+        '.dialogButtonGlass(tint: T.accent)' =1F '.dialogButtonGlass()' =2F \
+        'glassCard' =0F 'accent.opacity(0.86)' =0F 'T.contentBg' =0F \
+   && census @e RCSEG "$RCSEG" '.overlayCard(radius: Radius.panel)' =1F \
+        '.dialogButtonGlass(tint: T.danger)' =1F '.dialogButtonGlass()' =1F \
+        'glassCard' =0F 'T.contentBg' =0F \
+   && census @+ =2 'dialogButtonGlass(tint: T.accent)' \
+        @f MomentEditorMenus.swift @f MomentEditorViewPanels.swift @. \
+   && census @f MomentHomeMultiSelect.swift '.background(T.bg)' =0F; then
+  ok "GL80-9 弹窗玻璃单源（底表浮层玻璃 + tinted glass 钮 + 实心底清零）"
+else
+  bad "GL80-9 弹窗玻璃漂移（面/钮回实心或单点缺位）"
 fi
 
 echo

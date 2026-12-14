@@ -478,7 +478,8 @@ extension ListView {
         }
         .frame(maxWidth: .infinity,
                alignment: .leading)
-        .background(T.bg)
+        // 系统 sheet 面（iOS 27 玻璃/旧系统材质）：
+        // 不刷实心 T.bg 盖系统面（fix_backup_dialog_glass）。
         .presentationDetents([.height(
             SubpageLayout.tier.sheetDetentH)])
         .presentationDragIndicator(.visible)
