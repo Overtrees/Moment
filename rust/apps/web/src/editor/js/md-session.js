@@ -184,7 +184,14 @@
       }
     });
     range.insertNode(frag);
-    if (lastNode) range.setStartAfter(lastNode);
+    if (lastNode && lastNode.nodeType === 3) {
+      range.setStart(lastNode, lastNode.textContent.length);
+    } else if (lastNode) {
+      // 尾节点为 <br>（粘贴以换行结尾）：其后元素边界
+      // 无几何锚，走文本锚单点（扩大审计同族）。
+      const [pn, po] = caretAnchorAfterEl(lastNode);
+      range.setStart(pn, po);
+    }
     range.collapse(true);
     if (sel) { sel.removeAllRanges(); sel.addRange(range); }
     el.dispatchEvent(new InputEvent('input', {

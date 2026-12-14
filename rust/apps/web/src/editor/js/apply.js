@@ -319,9 +319,12 @@
       const pos = el.__mnStrip ? el.__mnStrip.pos : (el.innerText || '').length;
       had = selectRange(el, pos, 0);
       if (!had) {
-        // 空宿段无文本节点：range 直落元素内
+        // 空宿段无文本节点：零宽文本锚（元素边界无几何
+        // 锚，扩大审计同族）
+        const t = document.createTextNode('\u200b');
+        el.appendChild(t);
         const r = document.createRange();
-        r.setStart(el, 0); r.collapse(true);
+        r.setStart(t, 0); r.collapse(true);
         const s2 = window.getSelection();
         s2.removeAllRanges(); s2.addRange(r);
         had = true;
@@ -1046,8 +1049,21 @@
     const idx = Array.prototype.indexOf.call(parent.childNodes, sp);
     const host = sp.closest('[data-bid]');
     sp.remove();
+    // 原位落点走文本锚（扩大审计同族）：元素边界无几何
+    // 锚、光标绘上行行首。认删除点紧邻节点形态落锚。
+    const next = parent.childNodes[Math.min(idx, parent.childNodes.length)] || null;
+    const prev = parent.childNodes[Math.min(idx, parent.childNodes.length) - 1] || null;
+    let pn, po;
+    if (next && next.nodeType === 3) { pn = next; po = 0; }
+    else if (next) { [pn, po] = caretAnchorBeforeEl(next); }
+    else if (prev && prev.nodeType === 3) { pn = prev; po = prev.textContent.length; }
+    else if (prev) { [pn, po] = caretAnchorAfterEl(prev); }
+    else {
+      const t = document.createTextNode('\u200b');
+      parent.appendChild(t); pn = t; po = 0;
+    }
     const r = document.createRange();
-    r.setStart(parent, Math.min(idx, parent.childNodes.length));
+    r.setStart(pn, po);
     r.collapse(true);
     const sel = window.getSelection();
     sel.removeAllRanges();

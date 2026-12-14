@@ -319,8 +319,12 @@
       r.setStart(an, ao);
       r.collapse(true);
     } else {
-      r.selectNodeContents(el);
-      r.collapse(!toEnd);
+      // 段首/段尾落点走 rangePoint 文本锚单点（扩大审
+      // 计同族）：selectNodeContents 折叠在段尾原子后/
+      // 段首原子前/空段均为元素边界无几何锚。
+      const [pn, po] = rangePoint(el, toEnd ? 1000000000 : 0);
+      r.setStart(pn, po);
+      r.collapse(true);
     }
     const sel = window.getSelection();
     sel.removeAllRanges();

@@ -77,6 +77,7 @@
    "probe_long_url_typing",
    "probe_md_todo_toggle",
    "probe_md_chain_edit_render",
+   "probe_insert_caret_multiline",
    "probe_menu_attach",
    "probe_multiselect",
    "probe_multiselect_selection",
@@ -1876,6 +1877,16 @@
    "level": "L3",
    "tier": "nightly",
    "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_insert_caret_multiline",
+   "file": "tests/probe_insert_caret_multiline.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
