@@ -1,14 +1,5 @@
-// 编辑页全面体检分面2 harness（audit/editor-ios-md，
-// 2026-12-11）：斜杠 26 项全链 + 同页混排量测。
-// 仅 sim 构建定义 MOMENT_SIM_SCREENSHOTS 时编入，
-// 生产包零残留（与 MomentSimScenes 同口径）。
-// 场景 audit-md-a=forge 13 项、audit-md-b=行内 8+
-// 卡片媒体 5、audit-md-mix=混排（pressing 截图）、
-// audit-md-lift=混排拾起态截图。量测行写
-// Documents/audit-md-<scene>.txt，workflow 经
-// simctl get_app_container 取回。驱动经具名入口
-// （updateSlash/applySlash/beginMdEdit/委托链键入/
-// 回车），真实触摸命中不在证据面（报告登记）。
+// 编辑页体检 harness（2026-12-11）：斜杠全链+混排量测，仅 sim 编入。
+// 量测行写 Documents/audit-md-<scene>.txt，workflow 取回判读。
 import Foundation
 import SwiftUI
 import UIKit
@@ -113,6 +104,7 @@ final class AuditMdRunner {
         case "first-line-quote": planFirstLineQuote()
         case "existing-block": planExistingBlock()
         case "existing-mix": planExistingMix()
+        case "sel-pingpong": planSelPingpong()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
@@ -985,6 +977,22 @@ final class AuditMdRunner {
             }
             self.snap("caret", "typed")
         }
+    }
+}
+
+extension AuditMdRunner { // sel-pingpong：真机 08-04 形态，13字普通末段下方真tap新建空段→真tap回caret13，乒乓计数 workflow 读 diag 定性。
+    func planSelPingpong() {
+        func dump() { let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]; try? lines.joined(separator: "\n").write(to: d.appendingPathComponent("audit-md-\(scene).txt"), atomically: true, encoding: .utf8) }
+        step(0.9) { self.ed.wantsInitialFocus = false; self.ed.blocks = [self.para("sp-plain", "普通文本段落甲乙丙丁戊己庚")]; self.ed.editingBlockId = nil; self.ed.focusBlockId = nil; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        stepWait(10, { guard let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator else { return false }; return rc.segmentFrames["sp-plain"] != nil && tv.window != nil }) { ok in
+            guard ok, let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["sp-plain"] else { self.log("selping FAIL no-tv"); dump(); return }
+            let w = tv.convert(f, to: nil); var caretX = w.maxX - 4
+            if let pos = tv.position(from: tv.beginningOfDocument, offset: 13) { caretX = tv.convert(tv.caretRect(for: pos), to: nil).minX - 4 }
+            self.log("selping target below x=\(Int(w.midX)) y=\(Int(w.maxY + 90))")
+            self.log("selping target plain x=\(Int(caretX)) y=\(Int(w.midY)) seg=\(self.fmt(w.minX)),\(self.fmt(w.minY)),\(self.fmt(w.width))x\(self.fmt(w.height))")
+            self.snap("selping", "before"); dump() }
+        for _ in 0..<60 { step(1) { self.log("selping poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil") sel=\(self.ed.tvForBlock("sp-plain")?.selectedRange.location ?? -1) blocks=\(self.ed.blocks.map(\.id).joined(separator: ","))"); dump() } }
+        step(0.5) { self.log("selping \(self.ed.editingBlockId == "sp-plain" ? "PASS settled" : "FAIL not-settled") edit=\(self.ed.editingBlockId ?? "nil")"); self.snap("selping", "after"); dump() }
     }
 }
 #endif
