@@ -107,6 +107,7 @@ final class AuditMdRunner {
         case "sel-pingpong": planSelPingpong()
         case "caret-align": planCaretAlign()
         case "enter-caret": planEnterCaret()
+        case "mix-head-bold": planMixHeadBold()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
