@@ -60,23 +60,24 @@ extension AuditMdRunner {
                    "traitItalic": 0, "traitMono": 0,
                    "stroke": 0, "bg": 0, "atomFace": 0]
         guard let b = mhbTarget(),
-              let tv = ed.tvForBlock(b.id) else {
+              let tv = ed.tvForBlock(b.id),
+              let at0 = tv.attributedText else {
             log("mhb \(tag) marks tv=nil")
             return acc
         }
         let seg = tv.runCoordinator?.runMap
             .segment(forBlockId: b.id)?.range
             ?? NSRange(location: 0,
-                       length: tv.attributedText.length)
+                       length: at0.length)
         let lo = max(0, seg.location)
-        let hi = min(tv.attributedText.length,
+        let hi = min(at0.length,
                      seg.location + seg.length)
         guard hi > lo else {
             log("mhb \(tag) marks seg-empty")
             return acc
         }
         let r = NSRange(location: lo, length: hi - lo)
-        let shown = (tv.attributedText.string
+        let shown = (at0.string
             as NSString).substring(with: r)
         acc["lit2star"] = shown.components(
             separatedBy: "**").count - 1
@@ -88,7 +89,7 @@ extension AuditMdRunner {
             of: "**", with: "")
         acc["lit1star"] = single.components(
             separatedBy: "*").count - 1
-        let at = tv.attributedText
+        let at = at0
         at.enumerateAttribute(
             .momentInlineMark, in: r
         ) { v, _, _ in
@@ -193,7 +194,7 @@ extension AuditMdRunner {
             .segment(forBlockId: b.id)?
             .range.location ?? 0
         let loc = min(base + offset,
-                      tv.attributedText.length)
+                      (tv.attributedText?.length ?? 0))
         if let pos = tv.position(
             from: tv.beginningOfDocument,
             offset: loc) {
@@ -211,12 +212,12 @@ extension AuditMdRunner {
             .segment(forBlockId: b.id)?.range
         let end = seg.map {
             $0.location + $0.length
-        } ?? tv.attributedText.length
+        } ?? (tv.attributedText?.length ?? 0)
         _ = tv.becomeFirstResponder()
         if let pos = tv.position(
             from: tv.beginningOfDocument,
             offset: min(end,
-                        tv.attributedText.length)) {
+                        (tv.attributedText?.length ?? 0))) {
             tv.selectedTextRange = tv.textRange(
                 from: pos, to: pos)
         }
