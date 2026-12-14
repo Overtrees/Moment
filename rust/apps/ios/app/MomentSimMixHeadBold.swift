@@ -515,7 +515,15 @@ extension AuditMdRunner {
             }
             let atoms = self.mhbAtoms(b)
             _ = self.mhbMarks(tag)
-            let pass = atoms == [want, secondWant]
+            // 骨架段物化单源（2026-12-14 合流
+            // 整档实测）：骨架行逐行升格，标题/
+            // 列表/引用行随新原子同段物化，精确
+            // 断言全序，不只认首两原子。
+            let wantAtoms = skeleton
+                ? [want, secondWant, "heading",
+                   "bulleted-list", "quote"]
+                : [want, secondWant]
+            let pass = atoms == wantAtoms
                 && b.text.contains("续文")
                 && self.ed.blocks.count == 3
             let verdict = !menuOk
@@ -523,7 +531,7 @@ extension AuditMdRunner {
                 : (pass ? "PASS" : "REPRODUCED")
             self.log("mhb \(tag) \(verdict)"
                 + " atoms=\(atoms.joined(separator: ","))"
-                + " want=\(want),\(secondWant)"
+                + " want=\(wantAtoms.joined(separator: ","))"
                 + " blocks=\(self.ed.blocks.count)"
                 + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
             self.snap("mhb-\(tag)", "final")
