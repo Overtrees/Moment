@@ -70,7 +70,7 @@
    绝对定位不入布局（编辑/预览高度零跳变）；无语言
    不出 chip。 */
 .markdown-render pre[data-lang], .editor-body pre[data-lang] { padding-right: 76px; }
-.markdown-render pre[data-lang]::after, .editor-body pre[data-lang]::after { content: attr(data-lang); position: absolute; top: 8px; right: 10px; padding: 1px 8px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); line-height: 1.5; pointer-events: none; }
+.markdown-render pre[data-lang]::after, .editor-body pre[data-lang]::after { content: attr(data-lang); position: absolute; top: 8px; right: 10px; padding: 1px 8px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); line-height: 1.5; pointer-events: none; }
 .editor-body .img-text-card { box-sizing: border-box; width: 100%; max-width: 100%; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-card .itc-img-wrap { width: 100%; line-height: 0; max-height: 468px; overflow: hidden; }
 /* 接缝分割线（fix_card_zone_divider）：无图态（空占位/加载/
@@ -526,7 +526,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: var(--font-family-mono); font-size: 0.88em; white-space: pre-wrap; }
 /* 代码原子语言 chip（I2）：data-lang 非空才出尾标，
    与 pre[data-lang] chip 同令牌小字。 */
-.mn-atom-code[data-lang]:not([data-lang=""])::after { content: attr(data-lang); margin-left: 6px; padding: 0 6px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); pointer-events: none; }
+.mn-atom-code[data-lang]:not([data-lang=""])::after { content: attr(data-lang); margin-left: 6px; padding: 0 6px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); pointer-events: none; }
 /* 原子化扩集逐型面（2026-12-12 除表格外全型）：面宽随
    文、inline-block 同行混排、命中只认面本身；标题字号
    走 MD 标题令牌、待办/列表带标记位、公式走数学面、
@@ -827,7 +827,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .slash-section-heading { padding: 6px 8px 4px; color: var(--text-secondary); font-size: var(--font-11); font-weight: var(--font-weight-bold); letter-spacing: 0.035em; text-transform: uppercase; border-top: 0.5px solid var(--border-color); }
     .slash-section-heading:first-child { border-top: 0; }
     .slash-shortcut { flex: 0 0 auto; max-width: 96px; overflow: hidden; padding: 3px 6px; border-radius: var(--radius-6); background: var(--fill-hover); color: var(--text-secondary); font: var(--font-11)/1.2 var(--font-family-mono); text-overflow: ellipsis; white-space: nowrap; }
-    .slash-recent-pill { flex: 0 0 auto; padding: 2px 6px; border: 0.5px solid var(--glass-control-border); border-radius: var(--radius-999); background: var(--glass-control-bg); color: var(--glass-label-color); font-size: var(--font-10); line-height: 1.25; }
+    .slash-recent-pill { flex: 0 0 auto; padding: 2px 6px; border: 0.5px solid var(--glass-control-border); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--glass-label-color); font-size: var(--font-10); line-height: 1.25; }
     .slash-match { padding: 0 2px; border-radius: var(--radius-3); background: var(--fill-accent-18); color: var(--text-main); font-weight: var(--font-weight-bold); }
     .slash-empty-state { padding: 24px 12px 20px; color: var(--text-secondary); font-size: var(--font-13); line-height: 1.5; text-align: center; }
     .slash-empty-state > svg { display: block; margin: 0 auto 8px; opacity: 0.45; }

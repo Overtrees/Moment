@@ -607,7 +607,7 @@ else:
 # 再改判：浅/深均 0.84；初改判 0.55/0.55、parity 代
 # 0.84/0.94）——只许在同款复刻处出现：面板卡
 # @supports 一处 + 两条提示条 @supports 各一处。
-for gv in ["rgba(255, 255, 255, 0.84)", "rgba(28, 28, 30, 0.84)"]:
+for gv in ["rgba(255, 255, 255, 0.80)", "rgba(28, 28, 30, 0.84)"]:
     n = html_nc.count(gv)
     if n != 3:
         print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰 3：卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
@@ -1229,11 +1229,11 @@ CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: 
 # 相对色段（@supports rgb(from …)）以 saturate 矩阵等价式对根色
 # 求值、静止像素逐值相等（probe_editor_scroll_perf 像素锁），
 # 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联前四值不变。
-[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.84)|rgba(32, 32, 36, 0.84)|rgb(from var(--mn-root-bg, var(--primary-bg))|rgb(from var(--mn-root-bg, var(--primary-bg))" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
+[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.62)|rgba(32, 32, 36, 0.68)|rgb(from var(--mn-root-bg, var(--primary-bg))|rgb(from var(--mn-root-bg, var(--primary-bg))" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
 KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
-[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.84)|rgba(56, 56, 60, 0.84)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
+[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.72)|rgba(56, 56, 60, 0.76)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
 OBG=$(grep -oE '\--glass-overlay-bg: [^;]+' "$TOK" | sed 's/--glass-overlay-bg: //' | paste -sd'|')
-[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.84)|rgba(28, 28, 30, 0.84)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
+[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.80)|rgba(28, 28, 30, 0.84)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
 CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
 [ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)|none" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
 KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
@@ -1244,7 +1244,7 @@ for CSSF in base.css editor.css panels.css; do
   WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
 done
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 用户再改判透出值（三档统一 16%、alpha 0.84）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 线Q分档（content .62/.68、control .72/.76、overlay .80/.84）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
 
 # --- 25) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案；节号沿革：本线自带 §24，0.9.69 合并时玻璃先到留 §24、本节改号 §25） ---
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
