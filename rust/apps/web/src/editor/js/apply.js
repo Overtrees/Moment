@@ -447,7 +447,11 @@
         sp.classList.add('mn-atom-todo');
         if (node.attrs && node.attrs.checked) sp.classList.add('mn-atom-todo-done');
       } else if (['bulleted-list', 'bulletList', 'bullet'].includes(node.type)) sp.classList.add('mn-atom-bullet');
-      else if (['numbered-list', 'numberList', 'number'].includes(node.type)) sp.classList.add('mn-atom-number');
+      else if (['numbered-list', 'numberList', 'number'].includes(node.type)) {
+        sp.classList.add('mn-atom-number');
+        // 编号面认 attrs.start（多项升格逐项递增，缺省 1）
+        sp.setAttribute('data-num', String((node.attrs && node.attrs.start) || 1));
+      }
       else if (node.type === 'divider') sp.classList.add('mn-atom-divider');
       else if (node.type === 'mathBlock') sp.classList.add('mn-atom-math');
       else if (node.type === 'formula') sp.classList.add('mn-atom-formula');
@@ -961,6 +965,28 @@
     }
     openFacePanel(face);
   }, true);
+  // 空段首插原子开面板（fix/web-slash-head-mix）：Rust
+  // op_convert 产原子后经 dom_set 回写活 DOM，面板须等
+  // 原子面落地再开——rAF 有界重试认 data-mn-atom id 身
+  // 份，不按文本/坐标反查（同文相邻不串面）。
+  window.__mnOpenAtomEditorById = (bid, atomId) => {
+    let tries = 0;
+    const attempt = () => {
+      const host = root.querySelector('[data-bid="' + bid + '"]');
+      const sp = host ? [...host.querySelectorAll('span.mn-atom')].find((s) => {
+        try { return JSON.parse(s.getAttribute('data-mn-atom')).id === atomId; }
+        catch (_) { return false; }
+      }) : null;
+      if (sp) {
+        openAtomEditor(sp);
+        mnNote('inline atom edit open via slash-head-insert id=' + atomId);
+        return;
+      }
+      if (++tries < 90) requestAnimationFrame(attempt);
+      else mnNote('inline atom edit open via slash-head-insert missed id=' + atomId);
+    };
+    attempt();
+  };
   // 编辑面链接点按落光标不导航（混排矩阵点不进根治）：
   // contenteditable 内 <a> 点击各引擎默认不一（Chromium
   // 导航），preventDefault 只压导航、mousedown 已落光标；

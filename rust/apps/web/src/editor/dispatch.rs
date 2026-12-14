@@ -650,18 +650,29 @@ pub(super) fn handle_bridge_msg(
             panel.set(None);
             // 媒体同走 op_convert：段中有他文落原子混排、
             // 空段落占位块本体（2026-12-12 原子化裁定）。
-            if let Some((target, src, off)) =
-                op_convert(&mut doc, bid, act, html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set)
-            {
-                // MD 双态应用（甲线 §2.5）：源码编辑态块是
-                // 非受控 EditableDiv（use_hook 锁初始 HTML），
-                // 同块换骨架必须 dom_set → __mnSetHtml 回写；
-                // 仅 sync_arm_md_focus_at 不够（MB-C 根因）。
-                // target 为源码段 id（表格拆段时非触发 bid）。
-                sync_arm_md_focus_sel(&target, off, md_seed_sel_len(act, &src, off));
-                if md_edit.read().as_deref() == Some(target.as_str()) {
-                    push_md_src_dom(&mut dom_set, &target, &src, off);
+            match op_convert(&mut doc, bid, act, html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set) {
+                Some(ConvertOutcome::Md(target, src, off)) => {
+                    // MD 双态应用（甲线 §2.5）：源码编辑态块是
+                    // 非受控 EditableDiv（use_hook 锁初始 HTML），
+                    // 同块换骨架必须 dom_set → __mnSetHtml 回写；
+                    // 仅 sync_arm_md_focus_at 不够（MB-C 根因）。
+                    // target 为源码段 id（表格拆段时非触发 bid）。
+                    sync_arm_md_focus_sel(&target, off, md_seed_sel_len(act, &src, off));
+                    if md_edit.read().as_deref() == Some(target.as_str()) {
+                        push_md_src_dom(&mut dom_set, &target, &src, off);
+                    }
                 }
+                Some(ConvertOutcome::AtomPanel(host, atom_id)) => {
+                    // 空段首插原子：开子编辑面板改种子
+                    // （fix/web-slash-head-mix）。
+                    let js = format!(
+                        "if (window.__mnOpenAtomEditorById) window.__mnOpenAtomEditorById({}, {});",
+                        serde_json::to_string(&host).unwrap_or_default(),
+                        serde_json::to_string(&atom_id).unwrap_or_default()
+                    );
+                    document::eval(&js);
+                }
+                None => {}
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }

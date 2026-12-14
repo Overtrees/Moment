@@ -165,15 +165,28 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    if let Some((target, src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set) {
-                        // MD 双态：非受控 mdsrc 换骨架须
-                        // dom_set 回写（与 dispatch slashApply
-                        // 同口径；仅 focus arm 不够，MB-C）。
-                        // target 为源码段 id（表格拆段时非触发 bid）。
-                        sync_arm_md_focus_sel(&target, off, md_seed_sel_len(&act, &src, off));
-                        if md_edit.read().as_deref() == Some(target.as_str()) {
-                            push_md_src_dom(&mut dom_set, &target, &src, off);
+                    match op_convert(&mut doc, &bid, &act, &html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set) {
+                        Some(ConvertOutcome::Md(target, src, off)) => {
+                            // MD 双态：非受控 mdsrc 换骨架须
+                            // dom_set 回写（与 dispatch slashApply
+                            // 同口径；仅 focus arm 不够，MB-C）。
+                            // target 为源码段 id（表格拆段时非触发 bid）。
+                            sync_arm_md_focus_sel(&target, off, md_seed_sel_len(&act, &src, off));
+                            if md_edit.read().as_deref() == Some(target.as_str()) {
+                                push_md_src_dom(&mut dom_set, &target, &src, off);
+                            }
                         }
+                        Some(ConvertOutcome::AtomPanel(host, atom_id)) => {
+                            // 空段首插原子：开子编辑面板改种子
+                            // （fix/web-slash-head-mix）。
+                            let js = format!(
+                                "if (window.__mnOpenAtomEditorById) window.__mnOpenAtomEditorById({}, {});",
+                                serde_json::to_string(&host).unwrap_or_default(),
+                                serde_json::to_string(&atom_id).unwrap_or_default()
+                            );
+                            document::eval(&js);
+                        }
+                        None => {}
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
                 });

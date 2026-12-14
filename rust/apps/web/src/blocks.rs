@@ -422,8 +422,9 @@ fn InlineNode(node: Node) -> Element {
                 .first()
                 .map(|it| it.children.clone().unwrap_or_default())
                 .unwrap_or_default();
+            let num = node.attrs.start.unwrap_or(1).to_string();
             return rsx! {
-                span { class: "{cls}", Inlines { nodes: item_kids } }
+                span { class: "{cls}", "data-num": "{num}", Inlines { nodes: item_kids } }
             };
         }
         if ty == "codeBlock" {
