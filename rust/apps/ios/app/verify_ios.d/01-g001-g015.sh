@@ -871,7 +871,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimScenes.swift",
                "MomentSimAuditMd.swift",
                "MomentSimAuditPlain.swift",
-               "MomentSimNext.swift"}
+               "MomentSimNext.swift",
+               "MomentSimMixHeadBold.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1234,7 +1235,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 217:
+       if "MomentSettingsAdvanced.swift" in ln) != 218:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

@@ -105,6 +105,7 @@ final class AuditMdRunner {
         case "existing-block": planExistingBlock()
         case "existing-mix": planExistingMix()
         case "sel-pingpong": planSelPingpong()
+        case "mix-head-bold": planMixHeadBold()
         default:
             planMix(lift: scene == "audit-md-lift")
         }

@@ -333,7 +333,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|home-search-kb|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|home-search-kb|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
@@ -342,6 +342,11 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
             case "$scene" in
               measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 30 || true ;;
+              mix-head-bold)
+                cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
+                grep -a "^mhb .* \(PASS\|REPRODUCED\|INCONCLUSIVE\)" "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                if grep -a -q "mhb .* REPRODUCED" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "MIX-HEAD-BOLD REPRODUCED"; exit 1; fi
+                if grep -a -q "mhb MATRIX-DONE" "$CONTAINER/Documents/audit-md-${scene}.txt" && ! grep -a -q "mhb .* INCONCLUSIVE" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "MIX-HEAD-BOLD NOT-REPRODUCED all-pass"; else echo "MIX-HEAD-BOLD INCONCLUSIVE"; exit 1; fi ;;
             esac
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"

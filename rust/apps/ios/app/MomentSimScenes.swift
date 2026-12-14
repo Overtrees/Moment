@@ -77,7 +77,7 @@ extension ListView {
                     openAuditPlainScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
-                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong":
+                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "mix-head-bold":
                     openAuditMdScene(scene)
                 case "first-line-enter":
                     openFirstLineEnterScene()
