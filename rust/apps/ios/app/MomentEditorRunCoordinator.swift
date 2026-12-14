@@ -1,22 +1,9 @@
 // ── 游程协调器（文本层原生化重构 S1/S3）──
-// RunTextView 的 UITextViewDelegate：与块协调器
-// (BlockTextView.Coordinator) 逐支同构的分发面，
-// 坐标经 RunMap 单点换算——
-//   · 块内变更：换算块内坐标后走块协调器同支
-//     （撤销检查点馈入 + 原生放行，didChange 单
-//     块同步 + InlineDerive 派生重涂）；
-//   · 结构键（回车/段首退格/块末前删）：换算后
-//     调 EditorModel 既有结构 op 单点（split-
-//     Block/headingEnter/exitEmptyBlock/merge*/
-//     insertLines/exitListItem，模型零改动）；
-//   · 跨段变更：新单点 replaceRunSpan（记
-//     EDIT replace run-span，替退役的 EDIT
-//     replace range）。
-// 选区/焦点面：editingBlockId 由光标归属派生、
-// 选区记行 EDIT sel run；长按分工的段级否决点
-// 在 shouldAllowSelectionPress（游程视图与拾
-// 起共用一视图，否决须按触点段裁决——块面否
-// 决点的段级等价形态，见该注）。
+// RunTextView 的 UITextViewDelegate：与块协调器逐支同构，坐标经 RunMap 单点换算。
+// 块内变更走块协调器同支（撤销检查点+原生放行、didChange 同步+派生重涂）；
+// 结构键调 EditorModel 既有结构 op 单点；跨段变更走 replaceRunSpan 单点。
+// 选区/焦点面：editingBlockId 由光标归属派生；长按段级否决在
+// shouldAllowSelectionPress（游程与拾起共用一视图，见该注）。
 
 import Foundation
 import SwiftUI
@@ -670,12 +657,20 @@ final class RunCoordinator: NSObject,
                 }
             }
             wasComposing = true
+            // 面层同拍跟随（fix_ios_atom_input_
+            // overflow）：面层只随 layoutSubviews
+            // 更新，单行打字高度不变布局拍不达、
+            // 面宽冻结、长文本溢出面外（真机引用
+            // 单行实证）。文本变更即布局事实，
+            // didChange 双支同拍 handleLayout。
+            handleLayout()
         }
         guard tv.markedTextRange == nil else { return }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，
         // 不再各持一份同步逻辑。
         flushUnsyncedEdit(tv, reason: "didChange")
+        handleLayout()
     }
     // ── 选区面 ─────────────────────────────────
 

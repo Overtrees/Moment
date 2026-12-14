@@ -106,6 +106,7 @@ final class AuditMdRunner {
         case "mark-tap-real": planMarkTapReal()
         case "md-mark-preview": planMdMarkPreview() // 线E+续
         case "slash-head": planSlashHead() // 线G
+        case "atom-input-overflow": planAtomInputOverflow() // 线R
         default:
             planMix(lift: scene == "audit-md-lift")
         }

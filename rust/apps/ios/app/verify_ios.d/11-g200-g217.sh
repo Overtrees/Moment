@@ -8577,3 +8577,28 @@ if [ "$DINOWHITEOUT" = "DINOWHITE OK" ]; then
 else
   bad "DINOWHITE 恐龙浅色白边机制漂移：$DINOWHITEOUT"
 fi
+
+echo "[ATOMOVERFLOW] 原子输入态面层跟随锁（线R 2026-12-14 真机引用单行溢出）：didChange组字/提交双支同拍handleLayout、面宽段帧派生封顶、模拟器atom-input-overflow四面型同拍量测景登记"
+ATOMOVERFLOWOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+coord = src.get("MomentEditorRunCoordinator.swift", "")
+decor = src.get("MomentEditorRunDecor.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+did = coord.split("func textViewDidChange(_ tv: UITextView)")[1].split("func textViewDidChangeSelection")[0] if "func textViewDidChange(_ tv: UITextView)" in coord else ""
+need("ATOMOVERFLOW-1 didchange-layout", did.count("handleLayout()") >= 2 and "wasComposing = true" in did and 'flushUnsyncedEdit(tv, reason: "didChange")' in did)
+need("ATOMOVERFLOW-2 face-geometry", "var width = frame.maxX + face.rightPad" in decor and "width: min(tv.bounds.width, width)" in decor)
+need("ATOMOVERFLOW-3 negative-layoutonly", "onLayoutSubviews" in src.get("MomentEditorRunView.swift", ""))
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimUndoBlocks.swift", "") + src.get("MomentSimAuditMd.swift", "")
+need("ATOMOVERFLOW-4 sim-scene", '"atom-input-overflow"' in scenes and "func planAtomInputOverflow()" in scenes and "atom-overflow \\(kind)" in scenes)
+need("ATOMOVERFLOW-5 four-kinds", all(k in scenes for k in ['("quote"', '("callout"', '("code"', '("math"']))
+print("ATOMOVERFLOW FAIL: " + "; ".join(problems) if problems else "ATOMOVERFLOW OK")
+PYEOF
+)
+if [ "$ATOMOVERFLOWOUT" = "ATOMOVERFLOW OK" ]; then
+  ok "ATOMOVERFLOW-1..5 didChange双支同拍布局/面几何封顶/四面型景登记"
+else
+  bad "ATOMOVERFLOW 原子输入态面层机制漂移：$ATOMOVERFLOWOUT"
+fi
