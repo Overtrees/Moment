@@ -417,7 +417,7 @@ struct BackupView: View {
                             : Lang.t("backup.import_msg")))
                         .font(FontFactory.font(size: f13, weight: .regular))
                         .lineSpacing(6)
-                        .foregroundStyle(T.textSecondary)
+                        .foregroundStyle(T.glassSubtitle)
                         .multilineTextAlignment(.center)
                         // 标题→消息 12、消息→按钮 12
                         // （M3，Web panels.css:213,214）。
@@ -440,7 +440,7 @@ struct BackupView: View {
                                         size: f12,
                                         weight: .regular))
                                     .foregroundStyle(
-                                        T.textSecondary)
+                                        T.glassSubtitle)
                                     .lineLimit(1)
                             }
                             if mp.conflicts.count > 6 {
@@ -449,7 +449,7 @@ struct BackupView: View {
                                         size: f12,
                                         weight: .regular))
                                     .foregroundStyle(
-                                        T.textSecondary)
+                                        T.glassSubtitle)
                             }
                         }
                         .frame(maxWidth: .infinity,
@@ -691,7 +691,7 @@ struct BackupView: View {
                     : Lang.t("backup.kind_restore")))
                 .font(FontFactory.font(size: f9, weight: .bold))
                 .textCase(.uppercase)
-                .foregroundStyle(T.textSecondary)
+                .foregroundStyle(T.glassSubtitle)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 // 玻璃面单点（GL80）：同 slash 最近丸，

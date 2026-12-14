@@ -308,7 +308,7 @@ struct HomeFloatingHeader: View {
                             .tracking(-0.1)
                             .foregroundStyle(T.glassLabel)
                     }
-                    .foregroundStyle(T.textSecondary)
+                    .foregroundStyle(T.glassSubtitle)
                     .padding(.horizontal, 18)
                     .frame(height: 66 * duo.chromeScale)
                     .glassControl(radius: Radius.pill)
@@ -344,11 +344,12 @@ struct HomeSearchFieldRow: View {
                 .font(FontFactory.font(size: searchIconIn, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: searchIconIn, height: searchIconIn)
-            TextField(Lang.t("search.placeholder"),
-                      text: Binding(
+            TextField("", text: Binding(
                 get: { nav.query },
                 set: { nav.query = $0
-                       library.search($0) }))
+                       library.search($0) }),
+                prompt: Text(Lang.t("search.placeholder"))
+                    .foregroundStyle(T.glassSubtitle))
                 .font(FontFactory.font(size: f15, weight: .regular))
                 .frame(width: fieldWidth,
                        height: 40 * duo.chromeScale)
@@ -379,7 +380,7 @@ struct HomeSearchFieldRow: View {
                     searchFocused.wrappedValue = false
                 } label: {
                     Image(systemName: Icons.xmarkCircleFill)
-                        .foregroundStyle(T.textSecondary)
+                        .foregroundStyle(T.glassSubtitle)
                 }
                 .accessibilityLabel(
                     Lang.t("empty.clear_search"))

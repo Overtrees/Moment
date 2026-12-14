@@ -96,6 +96,18 @@ enum T {
     /// 与 textSecondary 色值不同、不可代用（C-A6 前
     /// 提；线 4 C2 同面令牌缺口，设置族随批 E 收编）。
     static var glassLabel: Color { dyn(0x48494F, 0xD1D1D6) }
+    /// 玻璃面副标题/次级文（fix_ios_glass_subtitle_
+    /// contrast，用户 2026-12-14 真机图）：浮动玻璃
+    /// （glassControl/overlayCard）压任意内容底，
+    /// textSecondary 深色 #98989D 压中调备忘底对比
+    /// 仅约 1.25:1 近乎不可读；深色提至 #D8D8DE
+    /// （同底约 2.5:1、深玻璃约 10.4:1，仍低于主
+    /// 标题白保层级），浅色与 textSecondary 同值
+    /// #68686D 零回归。内容卡面/实底次级文不走本
+    /// 令牌（parity 面不动）。
+    static var glassSubtitle: Color {
+        dyn(0x68686D, 0xD8D8DE)
+    }
     /// 玻璃标签强调色（Web --glass-label-accent
     /// #005BBB/#72B7FF，tokens.css:54/251）：标签
     /// chip 文字专用（.glass-tag 口径）——与系统
@@ -130,13 +142,8 @@ enum T {
     static var glassControlFallbackTint: Color {
         dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)
     }
-    /// 玻璃罩层（浮层档）：同补偿口径。再改判三
-    /// 档统一透出 16%：t 浅 0.60 / 暗 0.543（同
-    /// 式同值）；初改判代（目标 45%）反推 −0.13 /
-    /// −0.29 钳 0，parity 补偿代曾为 0.60 /
-    /// 0.83。OverlayCard 专用（旧浮层走
-    /// overlayBg 实色、无材质，0.9.68 前与 Web
-    /// 「不支持模糊」回退形态同构而非支持形态）。
+    /// 玻璃罩层（浮层档）：三档统一透出 16%，
+    /// t 浅 0.60 / 暗 0.543。OverlayCard 专用。
     static var glassOverlayTint: Color {
         dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)
     }
@@ -204,11 +211,8 @@ enum T {
     /// 内容卡底（Web --glass-content-bg：实色白/深灰，
     /// 编辑器内卡片专用，与浮层玻璃的半透底分开）。
     static var contentBg: Color { dyn(0xFFFFFF, 0x202024) }
-    /// 边色/分隔/骨架线条（Web --border-color）。
-    /// 沿革：旧兼作骨架/封面占位底——占位面已随
-    /// fix_card_skeleton_face_color 改引卡面
-    /// 变量（contentBg / 玻璃合成），本令牌现只
-    /// 供边框、分隔线与骨架文字线条（字形占位）。
+    /// 边色/分隔/骨架线条（Web --border-color）：
+    /// 现只供边框、分隔线与骨架文字线条。
     static var borderSoft: Color {
         dynA(0x000000, 0.05, 0xFFFFFF, 0.10)
     }
@@ -220,12 +224,7 @@ enum T {
     static var fillHover: Color {
         dynA(0x7F7F7F, 0.06, 0x7F7F7F, 0.06)
     }
-    /// 微填充（Web --fill-subtle：斜杠链接输入框
-    /// 底）。沿革：旧兼作图文行图区/空瓦占位底，
-    /// 已随 fix_card_skeleton_face_color 改引
-    /// 卡面变量 contentBg、本令牌退出占位面；
-    /// 其 2 号变体（空瓦右格底）同批零消费、已
-    /// 删除（Web --fill-subtle-2 同步删除）。
+    /// 微填充（Web --fill-subtle：斜杠链接输入框底）。
     static var fillSubtle: Color {
         dynA(0x000000, 0.03, 0xFFFFFF, 0.04)
     }

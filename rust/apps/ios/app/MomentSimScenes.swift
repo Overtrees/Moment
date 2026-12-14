@@ -69,6 +69,7 @@ extension ListView {
                 case "statusbar-flip": openStatusBarFlipScene()
                 case "audit-plain": openAuditPlainScene()
                 case "undo-blocks": openUndoBlocksScene()
+                case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "md-mark-preview", "slash-head":
@@ -120,9 +121,8 @@ extension ListView {
         attempt(15)
     }
 
-    /// 首页满笔记场景：内存注入 18 篇今日文本
-    /// 笔记并展开子列，横屏 3 列网格填充判读。
-    /// 不落库（直插 memos 不 persist）。
+    /// 首页满笔记场景：内存注入 18 篇今日文本笔记
+    /// 并展开子列判读横屏网格。不落库。
     private func openHomeManyScene(
         search: String? = nil) {
         let titles = ["周末小旅行计划", "装修踩坑清单",

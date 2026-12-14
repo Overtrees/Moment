@@ -227,7 +227,7 @@ struct MdBlockView: View {
                             .font(FontFactory.font(
                                 size: 11, weight: .regular))
                             .foregroundStyle(
-                                T.textSecondary)
+                                T.glassSubtitle)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .glassControl(
