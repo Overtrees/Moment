@@ -229,6 +229,19 @@ pub(in crate::editor) fn use_bridge_loop(
                 "image": crate::i18n::t("slash.image"),
                 "gallery": crate::i18n::t("slash.gallery"),
                 "imageTextRow": crate::i18n::t("slash.image_text_row"),
+                // 行内面面板标题（2026-12-14 面板统一）：
+                // 标记型复用 slash.* 同源键，桥不手写文案。
+                "bold": crate::i18n::t("slash.bold"),
+                "italic": crate::i18n::t("slash.italic"),
+                "boldItalic": crate::i18n::t("slash.bold"),
+                "strikethrough": crate::i18n::t("slash.strikethrough"),
+                "highlight": crate::i18n::t("slash.highlight"),
+                "code": crate::i18n::t("slash.code"),
+                "hashtag": crate::i18n::t("slash.hashtag"),
+                "link": crate::i18n::t("slash.link"),
+                "wiki": crate::i18n::t("slash.link"),
+                "footnote": crate::i18n::t("aria.footnotes"),
+                "underline": crate::i18n::t("slash.bold"),
                 // 代码语言 chip 集（I2，core 单源序）+
                 // 无语言 chip 文案，桥不手写第二份。
                 "codeLangs": moment_core::CODE_LANG_CHIPS,

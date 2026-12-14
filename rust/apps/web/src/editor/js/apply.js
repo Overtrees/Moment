@@ -683,6 +683,284 @@
     mnNote('inline atom edit open type=' + node.type);
   };
   root.addEventListener('dblclick', openAtomEditor);
+  // 行内面面板统一（2026-12-14 用户裁定）：同行混排
+  // 原子/标记型单击预览面统一开编辑框面板（引用/提示
+  // 既有面板同形同语义）。覆盖粗/斜/粗斜/删/高亮/
+  // 行内代码/标签/链接/脚注/wiki/公式面 + 预览态原子
+  // 面（data-moment-atom，无 JSON 旧靠整选+冒泡进源码）。
+  // 命中判据单源 faceOf：认 DOM 身份与型，不经坐标反
+  // 查；触发主路 pointerup 手势内（iOS click 合成事件
+  // 非可信激活、进编辑链未达的同族根治，与画布落焦/
+  // 斜杠行激活同口径），click 兜底去重。回写双路：
+  // 预览面 markEdit op 按型+同型序位+旧文定位源码跨
+  // 度（core replace_inline_face 单源）；编辑面改面
+  // 文本节点后派 input 同步（标记元素保形、读回折字
+  // 面）。面外普通文本不经此路（预览进源码/编辑落光
+  // 标，canvas tapLand 显式兜底）。
+  const FACE_SEL = 'strong, em, s, del, code, u, '
+    + 'mark.moment-highlight, span.moment-highlight, '
+    + 'span.mn-tag-text, a, sup.footnote-ref, .math-inline, '
+    + 'span.mn-atom[data-moment-atom]';
+  function faceKind(el) {
+    if (!el || !el.tagName) return null;
+    const cls = el.classList;
+    if (cls.contains('mn-atom') && el.hasAttribute('data-moment-atom')) {
+      return 'atom:' + el.getAttribute('data-moment-atom');
+    }
+    if (cls.contains('mn-tag-text')) return 'hashtag';
+    if (cls.contains('moment-highlight')) return 'highlight';
+    if (cls.contains('footnote-ref')) return 'footnote';
+    if (cls.contains('math-inline')) return 'formula';
+    switch (el.tagName) {
+      case 'STRONG': {
+        const em = el.querySelector(':scope > em');
+        return em && em.textContent === el.textContent
+          ? 'boldItalic' : 'bold';
+      }
+      case 'EM': {
+        const st = el.querySelector(':scope > strong');
+        if (st && st.textContent === el.textContent) return 'boldItalic';
+        const p = el.parentElement;
+        if (p && p.tagName === 'STRONG'
+            && p.textContent === el.textContent) return null;
+        return 'italic';
+      }
+      case 'S': case 'DEL': return 'strikethrough';
+      case 'CODE': return 'code';
+      case 'U': return 'underline';
+      case 'A': {
+        if (el.closest('.footnote-ref')) return 'footnote';
+        if (cls.contains('moment-wiki-link')) return 'wiki';
+        if (cls.contains('footnote-backref')) return null;
+        return 'link';
+      }
+      default: return null;
+    }
+  }
+  function faceOf(target) {
+    if (!target || !target.closest) return null;
+    if (target.closest('#slash-panel, .mn-atom-editor-wrap, '
+        + 'button, input, textarea, .todo-checkbox, [role="checkbox"]')) {
+      return null;
+    }
+    const el = target.closest(FACE_SEL);
+    if (!el || !root.contains(el)) return null;
+    // 编辑面 typed 原子归既有 atom 面板（data-mn-atom
+    // JSON 身份），本路只接预览原子与标记面。
+    if (el.classList.contains('mn-atom')
+        && el.hasAttribute('data-mn-atom')) return null;
+    if (el.closest('span.mn-atom[data-mn-atom]')) return null;
+    if (el.closest('pre')) return null;
+    const hit = el.closest('.md-hit');
+    const host = el.closest('[data-bid]');
+    if (!hit && !host) return null;
+    if (host && ['mdsrc', 'codeBlock', 'musicInput']
+        .includes(host.dataset.btype)) return null;
+    if (!el.closest('.editor-body')) return null;
+    let faceEl = el;
+    let kind = faceKind(el);
+    if (!kind && el.tagName === 'EM' && el.parentElement
+        && el.parentElement.tagName === 'STRONG') {
+      faceEl = el.parentElement;
+      kind = 'boldItalic';
+    }
+    if (!kind) return null;
+    // 脚注面认 sup 本体（内层 a 同面不重复计数）。
+    if (kind === 'footnote') {
+      faceEl = el.closest('.footnote-ref') || el;
+    }
+    const scope = hit || host;
+    const faces = Array.from(scope.querySelectorAll(FACE_SEL))
+      .filter((f) => faceKind(f) === kind
+        && !(kind === 'footnote' && f.tagName === 'A'));
+    const occurrence = faces.indexOf(faceEl);
+    let oldInner = faceEl.textContent;
+    if (kind === 'footnote') {
+      const a = faceEl.querySelector('a') || faceEl;
+      const href = a.getAttribute && a.getAttribute('href') || '';
+      const m = href.match(/^#fn-(.+)$/);
+      if (m) oldInner = decodeURIComponent(m[1]);
+    }
+    if (kind === 'formula' && faceEl.dataset && faceEl.dataset.tex) {
+      oldInner = faceEl.dataset.tex;
+    }
+    return { el: faceEl, kind, occurrence, oldInner,
+      bid: hit ? (hit.dataset.bids || '').split(',')[0]
+        : host.dataset.bid,
+      preview: !!hit, host };
+  }
+  let facePanelEl = null;
+  const closeFacePanel = () => {
+    if (facePanelEl) { facePanelEl.remove(); facePanelEl = null; }
+  };
+  bridgeDisposers.push(closeFacePanel);
+  function openFacePanel(face) {
+    closeFacePanel();
+    closeAtomEditor();
+    const labels = window.__mnAtomLabels || {};
+    const titleText = labels[face.kind]
+      || labels[face.kind.replace('atom:', '')] || '';
+    const isCode = ['code', 'formula'].includes(face.kind)
+      || face.kind === 'atom:codeBlock';
+    const wrap = document.createElement('div');
+    wrap.className = 'mn-atom-editor-wrap';
+    wrap.setAttribute('role', 'dialog');
+    wrap.dataset.faceKind = face.kind;
+    const form = document.createElement('div');
+    form.className = 'slash-link-form';
+    const title = document.createElement('div');
+    title.className = 'slash-link-title';
+    title.textContent = titleText;
+    wrap.setAttribute('aria-label', titleText);
+    form.appendChild(title);
+    const ta = document.createElement('textarea');
+    ta.className = 'mn-atom-editor';
+    ta.value = face.oldInner;
+    ta.setAttribute('aria-label', titleText);
+    ta.rows = isCode ? 1
+      : Math.min(6, Math.max(1, ta.value.split('\n').length));
+    if (isCode) ta.style.fontFamily = 'var(--font-family-mono)';
+    form.appendChild(ta);
+    const actions = document.createElement('div');
+    actions.className = 'slash-link-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = labels.cancel || '';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'slash-link-submit';
+    saveBtn.textContent = labels.save || '';
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+    form.appendChild(actions);
+    wrap.appendChild(form);
+    const rect = face.el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(420, Math.max(220, rect.width), vw - 16);
+    wrap.style.width = width + 'px';
+    wrap.style.left = Math.min(Math.max(8, rect.left),
+      Math.max(8, vw - width - 8)) + 'px';
+    wrap.style.top = (rect.bottom + 6) + 'px';
+    document.body.appendChild(wrap);
+    facePanelEl = wrap;
+    const wrapH = wrap.getBoundingClientRect().height;
+    if (rect.bottom + 6 + wrapH > vh - 8) {
+      wrap.style.top = Math.max(8,
+        Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
+    }
+    ta.focus();
+    ta.select();
+    let done = false;
+    const commit = (save, via) => {
+      if (done) return;
+      done = true;
+      const text = ta.value;
+      closeFacePanel();
+      if (!save) {
+        mnNote('inline face edit cancelled kind=' + face.kind
+          + ' via=' + via);
+        return;
+      }
+      if (text === face.oldInner) {
+        mnNote('inline face edit unchanged kind=' + face.kind);
+        return;
+      }
+      if (face.preview) {
+        dioxus.send(JSON.stringify({
+          op: 'markEdit', id: face.bid, kind: face.kind,
+          occurrence: face.occurrence, old: face.oldInner, text,
+        }));
+      } else if (face.el.isConnected) {
+        if (text === '') face.el.remove();
+        else face.el.textContent = text;
+        const host = face.host;
+        if (host && host.isConnected) {
+          host.dispatchEvent(new InputEvent('input', {
+            bubbles: true, inputType: 'insertText', data: text,
+          }));
+        }
+      }
+      mnNote('inline face edit save kind=' + face.kind
+        + ' occ=' + face.occurrence + ' via=' + via
+        + ' preview=' + (face.preview ? 1 : 0));
+    };
+    [cancelBtn, saveBtn].forEach((b) => b.addEventListener(
+      'pointerdown', (pe) => pe.preventDefault()));
+    cancelBtn.addEventListener('click', () => commit(false, 'button'));
+    saveBtn.addEventListener('click', () => commit(true, 'button'));
+    ta.addEventListener('keydown', (ke) => {
+      ke.stopPropagation();
+      if (ke.key === 'Enter' && (!ke.shiftKey || isCode)
+          && !ke.isComposing) {
+        ke.preventDefault();
+        commit(true, 'enter');
+      } else if (ke.key === 'Escape') {
+        ke.preventDefault();
+        commit(false, 'esc');
+      }
+    });
+    const openedAt = Date.now();
+    ta.addEventListener('blur', (be) => {
+      if (be.relatedTarget && wrap.contains(be.relatedTarget)) return;
+      // pointerup 开面板后合成 click 的焦点转移会抢走
+      // textarea 焦点（落 md-hit/宿主），开后 600ms 内
+      // 的 blur 是该回声、不是用户离开：回焦不提交。
+      if (Date.now() - openedAt < 600) {
+        setTimeout(() => { if (facePanelEl === wrap) ta.focus(); }, 0);
+        return;
+      }
+      commit(true, 'blur');
+    });
+    mnNote('inline face edit open kind=' + face.kind
+      + ' occ=' + face.occurrence
+      + ' preview=' + (face.preview ? 1 : 0));
+  }
+  let facePress = null;
+  let faceTapDone = null;
+  root.addEventListener('pointerdown', (e) => {
+    facePress = null;
+    if ((e.isPrimary !== undefined && !e.isPrimary)
+        || (e.pointerType === 'mouse' && e.button !== 0)
+        || e.ctrlKey || e.metaKey) return;
+    const face = faceOf(e.target);
+    if (!face) return;
+    facePress = { face, x: e.clientX, y: e.clientY,
+      t: Date.now(), id: e.pointerId };
+  }, true);
+  root.addEventListener('pointerup', (e) => {
+    const p = facePress;
+    facePress = null;
+    if (!p || e.pointerId !== p.id) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dx * dx + dy * dy > 100 || Date.now() - p.t > 600) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && !sel.isCollapsed) return;
+    faceTapDone = { x: e.clientX, y: e.clientY, t: Date.now() };
+    e.preventDefault();
+    openFacePanel(p.face);
+  }, true);
+  root.addEventListener('pointercancel', () => { facePress = null; }, true);
+  root.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const face = faceOf(e.target);
+    if (!face) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (faceTapDone && Date.now() - faceTapDone.t <= 1000) {
+      const dx = e.clientX - faceTapDone.x;
+      const dy = e.clientY - faceTapDone.y;
+      if (dx * dx + dy * dy <= 4) {
+        // pointerup 已开面板：合成 click 只回焦编辑框，
+        // 不二次开、不让焦点落回面宿主触发 blur 提交。
+        const ta = facePanelEl
+          && facePanelEl.querySelector('textarea');
+        if (ta) { ta.focus(); ta.select(); }
+        return;
+      }
+    }
+    openFacePanel(face);
+  }, true);
   // 编辑面链接点按落光标不导航（混排矩阵点不进根治）：
   // contenteditable 内 <a> 点击各引擎默认不一（Chromium
   // 导航），preventDefault 只压导航、mousedown 已落光标；

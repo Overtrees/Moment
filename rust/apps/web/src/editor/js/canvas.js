@@ -454,9 +454,69 @@
     }
     if (off === null || typeof window.__mnFocusAtMount !== 'function') return;
     window.__mnFocusAtMount(p.bid, off);
+    // 显式落焦兜底（2026-12-14，与 iOS handleEditTap
+    // 同口径）：原生点按未把选区落进本段（iOS Safari
+    // 涂装元素 strong/mark/span/code 上未聚焦宿主）
+    // 时手势内同步落焦，不依赖原生 caret 投递；原生
+    // 已落本段则不干预（守卫只防重挂载丢焦）。
+    const anchorIn = sel && sel.rangeCount && sel.anchorNode
+      && el && el.contains(sel.anchorNode)
+      && document.activeElement
+      && (document.activeElement === el
+        || document.activeElement.contains(el));
+    if (!anchorIn && typeof window.__mnFocus === 'function') {
+      window.__mnFocus(p.bid, off);
+      mnNote('tap land explicit focus bid=' + p.bid + ' off=' + off);
+    }
     mnNote('tap land guard armed bid=' + p.bid + ' off=' + off);
   }, true);
   root.addEventListener('pointercancel', () => { tapLand = null; }, true);
+
+  // 预览面普通文本 pointerup 进源码（2026-12-14 面板
+  // 统一同批）：.md-hit 进入旧只挂 Dioxus onclick
+  // （click 阶段合成事件，iOS 非可信激活不带键盘/未
+  // 达同族），主路前移 pointerup 手势内发 mdEnter op
+  // （Rust 与 enter_md_source 同单点、幂等）。面面板
+  // （apply.js faceOf 命中）/checkbox/wiki 导航/链接
+  // 面不经此路；尾部空白带仍归上方捕获 click 的
+  // focusBelow 分流（内容底缘判据同口径先行）。
+  let mdHitPress = null;
+  root.addEventListener('pointerdown', (e) => {
+    mdHitPress = null;
+    if ((e.isPrimary !== undefined && !e.isPrimary)
+        || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const hit = t.closest('.md-hit');
+    if (!hit || !root.contains(hit)) return;
+    if (t.closest('input[type="checkbox"], .todo-checkbox, '
+        + '[role="checkbox"], a, strong, em, s, del, code, u, '
+        + 'mark.moment-highlight, span.moment-highlight, '
+        + 'span.mn-tag-text, sup.footnote-ref, .math-inline, '
+        + 'span.mn-atom')) return;
+    mdHitPress = { hit, x: e.clientX, y: e.clientY,
+      t: Date.now(), id: e.pointerId };
+  }, true);
+  root.addEventListener('pointerup', (e) => {
+    const p = mdHitPress;
+    mdHitPress = null;
+    if (!p || e.pointerId !== p.id) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dx * dx + dy * dy > 100 || Date.now() - p.t > 600) return;
+    const rect = p.hit.getBoundingClientRect();
+    let contentBottom = rect.top;
+    for (const child of p.hit.children) {
+      contentBottom = Math.max(
+        contentBottom, child.getBoundingClientRect().bottom);
+    }
+    if (contentBottom <= rect.top) contentBottom = rect.bottom;
+    if (e.clientY > contentBottom) return;
+    const bid = (p.hit.dataset.bids || '').split(',')[0];
+    if (!bid) return;
+    dioxus.send(JSON.stringify({ op: 'mdEnter', id: bid }));
+    mdNote('md preview pointerup enter bid=' + bid);
+  }, true);
+  root.addEventListener('pointercancel', () => { mdHitPress = null; }, true);
 
   // 原子块点击（原版 use-editor-dom.js 的边缘区语义）：插段
   // 边带按块型分档（卡片类右 15%、附件/链接卡左右 28px，
