@@ -255,6 +255,7 @@ jobs:
                 GOT=$(grep -a "realtap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*realtap opened //' | tr '\n' ' ')
                 echo "realtap expect $EXP"
                 echo "realtap opened $GOT"
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true; cat "audit-md-${scene}.txt" || true
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 9 ] && echo "ATOM TAP ALL MATCH 9/9" || { echo "ATOM TAP MISMATCH"; exit 1; }
                 ;;
               mark-tap-real)
@@ -277,6 +278,7 @@ jobs:
                 GOT=$(grep -a "marktap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*marktap opened //' | tr '\n' ' ')
                 echo "marktap expect $EXP"
                 echo "marktap opened $GOT"
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true; cat "audit-md-${scene}.txt" || true
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 8 ] && echo "MARK TAP ALL MATCH 8/8" || { echo "MARK TAP MISMATCH"; exit 1; }
                 ;;
               md-mark-preview)
@@ -294,8 +296,14 @@ jobs:
                 done < /tmp/mdprev-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                # 判据前先取回 audit txt+diag 全量入 artifact（合流 W3：verdict exit 在通用 cp 前，MISMATCH 时 txt 丢失无从定位）
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
+                cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
+                cat "audit-md-${scene}.txt" || true
                 GOT=$(grep -a "mdprev opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*mdprev opened //' | tr '\n' ' ')
                 echo "mdprev opened $GOT"
+                grep -a -q "mdprev commit src-preserved" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "mdprev commit OK" || echo "mdprev commit MISSING"
+                grep -a -q "mdprev plain-edit" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "mdprev plain-edit OK" || echo "mdprev plain-edit MISSING"
                 [ "$GOT" = "bold highlight hashtag link footnote " ] && grep -a -q "mdprev commit src-preserved" "$CONTAINER/Documents/audit-md-${scene}.txt" && grep -a -q "mdprev plain-edit" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "MD MARK PREVIEW ALL MATCH 5/5" || { echo "MD MARK PREVIEW MISMATCH"; exit 1; }
                 ;;
               existing-block)

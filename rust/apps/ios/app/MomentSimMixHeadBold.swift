@@ -772,9 +772,22 @@ extension AuditMdRunner {
             self.snap("mdprev", "before")
             self.mhbDump()
         }
+        // plain 判据认 editing 会话不认 focus 意图
+        // （合流 W3 定因）：beginMdEdit 同拍置
+        // editing=mp9（noteFocusSessionBegan）与
+        // focus=mp9，focus 是落焦意图、TV
+        // didBeginEditing 即退役清 nil（Run-
+        // Coordinator 聚焦意图退役单点），1s 轮询
+        // 必漏；editing 会话持续到辞焦、轮询可
+        // 靠。opened 序门（5 面全开后才认 plain，
+        // plain 为第 6 tap）防面 tap 期间会话误
+        // 认；闩锁防 editing 持续逐秒重记。
+        var mdOpened = 0
+        var mdPlainLogged = false
         for _ in 0..<90 {
             step(1) {
                 if let st = self.ed.atomEdit {
+                    mdOpened += 1
                     self.log("mdprev opened \(st.type)")
                     if st.type == "bold" {
                         self.ed.atomEdit?.draft = "粗改"
@@ -796,16 +809,38 @@ extension AuditMdRunner {
                         to: nil, from: nil,
                         for: nil)
                     self.mhbDump()
-                } else if self.ed.focusBlockId
+                } else if !mdPlainLogged,
+                          mdOpened >= 5,
+                          self.ed.editingBlockId
                             == "mp9" {
-                    self.log("mdprev plain-edit")
-                    self.ed.focusBlockId = nil
+                    mdPlainLogged = true
+                    self.log("mdprev plain-edit"
+                        + " editing=mp9 focus="
+                        + (self.ed.focusBlockId
+                           ?? "nil"))
                     self.mhbDump()
                 }
             }
         }
         step(1) {
-            self.log("mdprev after")
+            // 终态账：MISMATCH 时 txt 自带断点
+            // （opened 数/plain 闩/editing/focus/
+            // 面板残留/源码保否），不靠截图猜。
+            let txt = self.ed.blocks.first(
+                where: { $0.id == "mp9" })?.text ?? ""
+            self.log("mdprev after"
+                + " opened=\(mdOpened)"
+                + " plain=\(mdPlainLogged ? 1 : 0)"
+                + " editing="
+                + (self.ed.editingBlockId ?? "nil")
+                + " focus="
+                + (self.ed.focusBlockId ?? "nil")
+                + " panel="
+                + (self.ed.atomEdit?.type ?? "nil")
+                + " src="
+                + (txt.contains("**粗改**")
+                   ? "preserved" : "BROKEN")
+                + " text=[\(txt.replacingOccurrences(of: "\n", with: "⏎"))]")
             self.snap("mdprev", "after")
             self.mhbDump()
         }
