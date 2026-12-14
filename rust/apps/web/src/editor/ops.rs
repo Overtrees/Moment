@@ -2784,6 +2784,7 @@ fn materialize_mix_inner(
                     trimmed.trim_start_matches(['`', '~']),
                 ));
                 if let Some(l) = &lang {
+                    #[cfg(target_arch = "wasm32")]
                     diag::log(
                         "EDIT",
                         &format!("mix materialize code lang={l}"),
