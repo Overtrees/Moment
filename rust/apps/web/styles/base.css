@@ -284,11 +284,14 @@
        宽恒定、与原生 titleRow 的 mainW 对半口径一致。 */
     .img-card-title-text { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .img-text .m { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    /* 边缘与卡面同档 0.5px（fix_web_fold_button_edge：原 1px border
+       叠 --glass-shadow 内描边 0.5px 双层定界，黑边显厚；玻璃面
+       边缘统一 0.5px border + shadow 内描边，胶囊/标签/备份钮同） */
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
         background: var(--glass-control-bg); padding: 4px 10px; border-radius: var(--radius-14);
         font-size: 0.6875rem; color: var(--glass-label-color); font-family: inherit; flex-shrink: 0; white-space: nowrap; cursor: pointer;
-        border: 1px solid var(--glass-control-border);
+        border: 0.5px solid var(--glass-control-border);
     }
     .gap-16 { height: 16px; }
     .markdown-render {
@@ -474,7 +477,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .glass-tag {
     color: var(--glass-label-accent) !important;
     background: var(--glass-control-bg) !important;
-    border: 1px solid var(--glass-control-border) !important;
+    border: 0.5px solid var(--glass-control-border) !important;
 }
 .glass-label,
 .item-meta,

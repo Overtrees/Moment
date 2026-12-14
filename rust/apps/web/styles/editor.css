@@ -547,7 +547,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }
 .mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 4px; padding: 3px 14px; line-height: 1.35; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
 .mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }
-.mn-atom-imagetextrow { padding: 3px 12px 3px 30px; line-height: 1.35; position: relative; border: 1px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
+.mn-atom-imagetextrow { padding: 3px 12px 3px 30px; line-height: 1.35; position: relative; border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); }
 .mn-atom-imagetextrow::before { content: ""; position: absolute; left: 8px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 1.5px solid var(--text-secondary); border-radius: 4px; box-sizing: border-box; }
 .mn-atom::selection { background: var(--fill-accent-35); }
 /* 原子子编辑浮层（体检线2 与 iOS atomEditPanel 同序

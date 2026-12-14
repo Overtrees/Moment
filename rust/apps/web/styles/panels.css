@@ -128,7 +128,7 @@
 .backup-btn {
     background: var(--glass-control-bg);
     color: var(--text-main);
-    border: 1px solid var(--glass-control-border);
+    border: 0.5px solid var(--glass-control-border);
     border-radius: var(--radius-999);
     height: calc(44px * var(--chrome-scale));
     padding: 0 calc(18px * var(--chrome-scale));
