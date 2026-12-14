@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（746 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（747 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（332 份）
+### fix_* — 修复线（333 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -235,6 +235,7 @@
 - `fix_ios_caret_feel_20261212.md` — iOS 光标手感六项根治（2026-12-12）
 - `fix_ios_caret_tap_position_20261211.md` — iOS 光标点按落位（2026-12-11 21:24 用户实报）
 - `fix_ios_code_formula_insert_20261210.md` — iOS 代码/公式首次插入编辑态样式根治（2026-12-10）
+- `fix_ios_dino_dark_line12_20261214.md` — 线 L 恐龙头像深色线宽 12（2026-12-14）
 - `fix_ios_edit_face_topgap_20261210.md` — 编辑面顶距两态同账（2026-12-10）
 - `fix_ios_first_line_enter_jitter_20261211.md` — 首行回车抖动/移位 + 偶发块式灰面（2026-12-11）
 - `fix_ios_first_line_quote_20261213.md` — iOS 首行引用混排根治（2026-12-13）
