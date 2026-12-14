@@ -428,6 +428,15 @@ jobs:
             esac
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
+            if [ "$scene" = "slash-head" ]; then
+              # 空行行首斜杠逐型：五胶囊型产原子+面板+同行追加、
+              # 三续行型+表格块级；head/final 各 9 PASS、零 FAIL
+              cat "audit-md-${scene}.txt" || true
+              H=$(grep -a -c "slash-head .* head PASS" "audit-md-${scene}.txt" || true)
+              F=$(grep -a -cE "slash-head (quote|callout|codeBlock|formula|mathBlock|heading1|todo|bulletList|table) PASS" "audit-md-${scene}.txt" || true)
+              echo "SLASH-HEAD head=$H final=$F"
+              [ "$H" = "9" ] && [ "$F" = "9" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS 9/9" || { echo "SLASH-HEAD FAIL"; exit 1; }
+            fi
             if [ "$scene" = "undo-blocks" ]; then
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
               cat audit-undo-blocks.txt || true
