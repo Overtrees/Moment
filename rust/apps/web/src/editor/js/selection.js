@@ -30,13 +30,30 @@
   // 零宽空格不入源码真值：mdTextUpto 偏移剥除、Rust 侧
   // normalize_md_src_text 落模型剥除，打字落其前、落点
   // 全程连续。
-  function caretAnchorAfterSkel(span) {
-    let n = span.nextSibling;
-    while (n && n.nodeType !== 3 && n.tagName !== 'BR') n = n.nextSibling;
+  // 元素后光标锚（fix_web_caret_cover_text 扩围同机制）：
+  // 原子/标记面尾落点同骨架——停元素边界无几何锚，真机
+  // Safari 按含原子面的行盒绘光标（约两倍行高、压续打
+  // 首字，用户 2026-12-14 图）；锚恒落紧邻文本节点起点
+  // （涂装尾锚 ZWSP/续打正文在场即用），紧邻是元素或无
+  // 兄弟则建 ZWSP 锚——不越过相邻元素找文本（位置错位）。
+  function caretAnchorAfterEl(elm) {
+    let n = elm.nextSibling;
+    while (n && n.nodeType === 3 && n.textContent === '') n = n.nextSibling;
     if (n && n.nodeType === 3) return [n, 0];
     const t = document.createTextNode('\u200b');
-    span.parentNode.insertBefore(t, span.nextSibling);
+    elm.parentNode.insertBefore(t, elm.nextSibling);
     return [t, 0];
+  }
+  function caretAnchorAfterSkel(span) { return caretAnchorAfterEl(span); }
+  // 元素前光标锚：紧邻文本节点末尾；紧邻元素/无兄弟建
+  // ZWSP 锚落其末（打字落锚后、原子前，偏移剥锚同口径）。
+  function caretAnchorBeforeEl(elm) {
+    let n = elm.previousSibling;
+    while (n && n.nodeType === 3 && n.textContent === '') n = n.previousSibling;
+    if (n && n.nodeType === 3) return [n, n.textContent.length];
+    const t = document.createTextNode('\u200b');
+    elm.parentNode.insertBefore(t, elm);
+    return [t, 1];
   }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
   // → Range 端点 [node, off]
@@ -55,9 +72,8 @@
         const atom = n.parentElement && n.parentElement.closest
           ? n.parentElement.closest('span.mn-atom') : null;
         if (atom && atom.parentNode && rem <= n.textContent.length) {
-          const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
           return rem * 2 <= n.textContent.length
-            ? [atom.parentNode, idx] : [atom.parentNode, idx + 1];
+            ? caretAnchorBeforeEl(atom) : caretAnchorAfterEl(atom);
         }
         // 零宽光标锚不入源码坐标（mdTextUpto 剥除口径）：
         // 本映射须同口径跳锚计数、落点换回原始下标——
@@ -108,34 +124,27 @@
                 && outer === outer.parentElement.lastChild) {
               outer = outer.parentElement;
             }
-            if (outer.parentNode) {
-              const idx = Array.prototype.indexOf.call(
-                outer.parentNode.childNodes, outer);
-              return [outer.parentNode, idx + 1];
-            }
+            if (outer.parentNode) return caretAnchorAfterEl(outer);
           }
           return [n, n.textContent.length];
         }
         rem -= visLen;
       } else if (n.classList && n.classList.contains('mn-atom')
-          && n.textContent === '' && rem === 0 && n.parentNode) {
-        const idx = Array.prototype.indexOf.call(n.parentNode.childNodes, n);
-        return [n.parentNode, idx + 1];
-      } else if (n.tagName === 'BR') {
-        const parent = n.parentNode;
-        const idx = Array.prototype.indexOf.call(parent.childNodes, n);
-        if (rem === 0) return [parent, idx];
+          && n.textContent === '' && n.parentNode) {
+        // 空文原子占一格：偏移 0（规范落原子后）/1 均锚
+        // 原子后文本；更后偏移扣一格继续游走。
+        if (rem <= 1) return caretAnchorAfterEl(n);
         rem -= 1;
-        if (rem === 0) return [parent, idx + 1];
+      } else if (n.tagName === 'BR') {
+        if (rem === 0) return caretAnchorBeforeEl(n);
+        rem -= 1;
+        if (rem === 0) return caretAnchorAfterEl(n);
       }
     }
     if (lastText) {
       const atom = lastText.parentElement && lastText.parentElement.closest
         ? lastText.parentElement.closest('span.mn-atom') : null;
-      if (atom && atom.parentNode) {
-        const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
-        return [atom.parentNode, idx + 1];
-      }
+      if (atom && atom.parentNode) return caretAnchorAfterEl(atom);
       return [lastText, lastText.textContent.length];
     }
     return [el, 0];

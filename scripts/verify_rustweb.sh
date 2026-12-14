@@ -6392,6 +6392,46 @@ print("✓ §110 原子输入态不溢出：骨架/原子面/面板三面封顶�
 PYEOF110
 [ $? -ne 0 ] && FAIL=1
 
+# --- 111) 同行原子续打光标锚文本节点锁
+# （fix_web_caret_cover_text：/引用面板保存后落点停原子后
+# 元素边界，选区矩形为空、Safari 按含原子面行盒绘光标
+# 约两倍行高压续打首字。rangePoint 原子/标记/<br> 两侧
+# 与删原子/段缘/标记种子落点恒锚紧邻文本或 ZWSP 锚，
+# 元素边界落点零残留，探针逐型量光标高=正文行高）---
+echo "§111 原子续打光标锚（fix_web_caret_cover_text）"
+gate python3 - "$WEB" <<'PYEOF111'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
+      for n in ("selection.js", "apply.js", "core.js")}
+for needle in ("function caretAnchorAfterEl(elm)",
+               "function caretAnchorBeforeEl(elm)",
+               "caretAnchorBeforeEl(atom) : caretAnchorAfterEl(atom)",
+               "return caretAnchorAfterEl(outer);",
+               "return caretAnchorAfterEl(n);",
+               "if (rem === 0) return caretAnchorBeforeEl(n);",
+               "if (atom && atom.parentNode) return caretAnchorAfterEl(atom);"):
+    if needle not in js["selection.js"]:
+        fail.append("selection 缺 " + needle[:50])
+for bad in ("[atom.parentNode, idx", "[outer.parentNode, idx",
+            "return [parent, idx"):
+    if bad in js["selection.js"]:
+        fail.append("selection 元素边界落点残留 " + bad)
+for name, needle in (("apply.js", "caretAnchorBeforeEl(at)"),
+                     ("apply.js", "caretAnchorAfterEl(node)"),
+                     ("core.js", "caretAnchorAfterEl(el.lastChild)"),
+                     ("core.js", "caretAnchorBeforeEl(el.firstChild)")):
+    if needle not in js[name]:
+        fail.append(f"{name} 缺 {needle}")
+for probe_name in ("probe_caret_cover_text", "probe_caret_cover_seq"):
+    if not (web.parent.parent.parent / f"tests/{probe_name}.mjs").exists():
+        fail.append(f"探针 {probe_name} 未入册")
+if fail:
+    print("§111 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §111 原子续打光标锚：落点恒文本/ZWSP 锚+元素边界零残留+探针入册")
+PYEOF111
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

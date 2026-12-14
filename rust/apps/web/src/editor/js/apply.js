@@ -218,7 +218,8 @@
       r.selectNodeContents(node);
       mnNote('slash inline seed selected act=' + act + ' len=' + node.textContent.length);
     } else {
-      r.setStartAfter(node);
+      const [an, ao] = caretAnchorAfterEl(node);
+      r.setStart(an, ao);
       r.collapse(true);
     }
     sel2.removeAllRanges();
@@ -1046,8 +1047,15 @@
     const idx = Array.prototype.indexOf.call(parent.childNodes, sp);
     const host = sp.closest('[data-bid]');
     sp.remove();
+    // 落点锚文本节点（fix_web_caret_cover_text）：元素边界
+    // 无几何锚、真机光标按行盒绘过高压字。
+    const at = parent.childNodes[Math.min(idx, parent.childNodes.length - 1)];
+    const [an, ao] = !at ? [parent, 0]
+      : at.nodeType === 3 ? [at, idx >= parent.childNodes.length ? at.textContent.length : 0]
+      : idx >= parent.childNodes.length ? caretAnchorAfterEl(at)
+      : caretAnchorBeforeEl(at);
     const r = document.createRange();
-    r.setStart(parent, Math.min(idx, parent.childNodes.length));
+    r.setStart(an, ao);
     r.collapse(true);
     const sel = window.getSelection();
     sel.removeAllRanges();

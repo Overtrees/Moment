@@ -50,6 +50,8 @@
    "probe_block_compat",
    "probe_bottom_slot_stack",
    "probe_card_face_align",
+   "probe_caret_cover_seq",
+   "probe_caret_cover_text",
    "probe_click_dead",
    "probe_demo_backfill_import",
    "probe_diag_ui",
@@ -397,6 +399,26 @@
    "tier": "baseline",
    "live": true,
    "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_caret_cover_seq",
+   "file": "tests/probe_caret_cover_seq.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_caret_cover_text",
+   "file": "tests/probe_caret_cover_text.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
   },
