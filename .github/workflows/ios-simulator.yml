@@ -205,7 +205,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *atom-tap-real*|*caret-feel*|*existing-block*)
+          case "$AUDIT" in *atom-tap-real*|*caret-feel*|*existing-block*|*sel-pingpong*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -1; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1 ) &
             IDB_PID=$! ;;
           esac
@@ -284,6 +284,43 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; exit 1; }
+                ;;
+              sel-pingpong)
+                # 真机形态复现：below 真 tap 新建空段
+                # → plain 真 tap caret≈13。定性只认
+                # diag sel-step 乒乓计数：>40 交替=
+                # 产品死循环复现（红+标记）；落定
+                # PASS=未复现；超时无乒乓=场景时序
+                # 不定性（红+INCONCLUSIVE），三者分开。
+                for i in $(seq 1 60); do [ "$(grep -a -c "selping target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 2 ] && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                for tag in below plain; do
+                  LINE=$(grep -a -m1 "selping target $tag" "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
+                  echo "target $tag: $LINE"
+                  TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED $tag"
+                  sleep 4
+                  echo "--- diag after $tag"; grep -a -o "EDIT [^\"]*" "$CONTAINER/Library/Application Support/diag/today.json" 2>/dev/null | tail -15 || true
+                  echo "--- audit after $tag"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                done
+                sleep 6
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
+                PING=$(python3 -c "
+                import re
+                t=open('sim-diag.json',errors='ignore').read() if __import__('os').path.exists('sim-diag.json') else ''
+                seq=re.findall(r'EDIT sel-step enter sel=(\\d+) edit=(\\S+)',t)
+                alt=sum(1 for a,b in zip(seq,seq[1:]) if a[0]!=b[0] and a[1]!=b[1] and {a[0],b[0]}=={'13','14'})
+                print(alt)
+                " 2>/dev/null || echo 0)
+                echo "selping alternations=$PING"
+                grep -a -o "EDIT [^\"]*" sim-diag.json 2>/dev/null | grep -E "md below|deliver-step|tap-step|gesture=tap" | head -10 || true
+                if [ "${PING:-0}" -gt 40 ]; then echo "SEL-PINGPONG REPRODUCED alternations=$PING"; exit 1; fi
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                if grep -a -q "selping PASS settled" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "SEL-PINGPONG NOT-REPRODUCED settled"; else echo "SEL-PINGPONG INCONCLUSIVE timeout-no-pingpong"; exit 1; fi
                 ;;
               caret-feel)
                 for i in $(seq 1 60); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
