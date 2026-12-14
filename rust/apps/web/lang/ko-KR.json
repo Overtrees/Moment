@@ -172,6 +172,7 @@
   "editor.callout_seed": "팁 내용",
   "editor.quote_seed": "인용 텍스트",
   "editor.inline_seed": "텍스트",
+  "editor.code_lang_none": "언어 없음",
   "editor.link_seed": "링크 텍스트",
   "editor.list_seed": "목록 항목",
   "editor.table_col1": "열 1",

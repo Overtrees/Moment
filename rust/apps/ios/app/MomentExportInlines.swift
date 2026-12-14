@@ -152,10 +152,19 @@ enum ExportInlines {
                 // inline_html 同构）：包 <code>
                 // 转义直出，不递归标记/标签涂装
                 // （**/<tag>/# 逐字保真）。
+                // 语言 data-lang chip 面（I2，core
+                // inline_html 同形）；无语言恒旧形。
+                let lang = BlockState.atomLang(n)
                 return "<span class=\"mn-atom "
                     + "mn-atom-inline mn-atom-code\" "
-                    + "data-moment-atom=\"codeBlock\">"
-                    + "<code>"
+                    + "data-moment-atom=\"codeBlock\""
+                    + (lang.map {
+                        " data-lang=\"\($0)\""
+                    } ?? "")
+                    + ">"
+                    + (lang.map {
+                        "<code class=\"language-\($0)\">"
+                    } ?? "<code>")
                     + escapeText(
                         text: BlockState
                             .atomPlainText(n))

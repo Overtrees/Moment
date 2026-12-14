@@ -133,7 +133,8 @@ pub struct MemoLayout {
 
 /// 节点 attrs（原版节点工厂的字段位）：heading 的 level、
 /// todo 的 checked、媒体的 fileId、gallery 的 items、有序
-/// 列表的 start、行内链接的 href、图片直链的 url。§2.2 类
+/// 列表的 start、行内链接的 href、图片直链的 url、代码块
+/// （块级与行内原子同形）的 lang。§2.2 类
 /// 型化：主线只认本结构；未知键解析时忽略、不再往返，
 /// 类型不合值只在迁移通道归一。空 attrs 不落键（与编辑器
 /// 既有「attrs 删空整键移除」口径一致）。
@@ -157,6 +158,14 @@ pub struct Attrs {
     /// 原版形态；导出侧读取，本应用编辑器无此块的写路径）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// 代码语言（codeBlock 的 attrs.lang，块级与短代码原
+    /// 子同位；围栏 info 首词归一形，归一单源
+    /// inline_atom::normalize_code_lang）。存量无此键双读
+    /// 不迁移、缺失恒无语言；旧端不识此键时经不透明占位/
+    /// 原节点往返保真（iOS _atom 字典、Web Node 字段面），
+    /// 不落键时序列化与存量逐字一致。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
 }
 
 impl Attrs {
@@ -169,6 +178,7 @@ impl Attrs {
             && self.href.is_none()
             && self.url.is_none()
             && self.text.is_none()
+            && self.lang.is_none()
     }
 }
 
@@ -310,6 +320,11 @@ impl Node {
         }
         if let Some(t) = &self.attrs.text {
             n += t.len() as i64;
+        }
+        // 代码语言是内容元数据（同 href/url 面计），
+        // 非层级/勾选/序号类结构位。
+        if let Some(l) = &self.attrs.lang {
+            n += l.len() as i64;
         }
         if let Some(items) = &self.attrs.items {
             for e in items {

@@ -372,14 +372,36 @@ extension PdfDrawFlow {
             block: b)
         let k = scaleK
         let innerW = colW - 28 * k
+        // 语言尾标行（I2 chip 面）：右对齐小字行
+        // 入框高账，跨页分帧同先绘。
+        let langAttr: NSAttributedString? =
+            b.codeLang.map { lang in
+                let ps = NSMutableParagraphStyle()
+                ps.alignment = .right
+                return NSAttributedString(
+                    string: lang,
+                    attributes: [
+                        .font: FontFactory.baseFont(
+                            size: 11 * k),
+                        .foregroundColor:
+                            theme.textSecondary,
+                        .paragraphStyle: ps])
+            }
+        let langH = langAttr.map {
+            measureText($0, width: innerW)
+        } ?? 0
         let h = measureText(attr, width: innerW)
-        let total = h + 24
+        let total = h + langH + 24
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         // 跨页超高代码回落分帧绘（底随段）。
         if total > PdfDrawEngine.contentBottom
             - PdfDrawEngine.margin {
             let bg = theme.codeBg
+            if let langAttr {
+                flowText(langAttr, x: colX + 14 * k,
+                         width: innerW)
+            }
             flowText(attr, x: colX + 14 * k,
                      width: innerW) {
                 rect, isFirst, isLast in
@@ -415,6 +437,10 @@ extension PdfDrawFlow {
         c.setLineWidth(0.5)
         c.strokePath()
         advance(12)
+        if let langAttr {
+            flowText(langAttr, x: colX + 14 * k,
+                     width: innerW)
+        }
         flowText(attr, x: colX + 14 * k, width: innerW)
         advance(12 + 12)
     }

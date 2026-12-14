@@ -698,6 +698,26 @@ pub(super) fn handle_bridge_msg(
                         };
                         if !text.is_empty() {
                             let mut a = k.clone();
+                            // 代码语言 chip 落字段（I2）：桥
+                            // 随 atomEdit 带 lang（空串=清
+                            // 除），归一单源；未带恒保原值。
+                            if k.node_type.as_deref() == Some("codeBlock") {
+                                if let Some(raw) =
+                                    v.get("lang").and_then(|x| x.as_str())
+                                {
+                                    a.attrs.lang =
+                                        moment_core::normalize_code_lang(
+                                            Some(raw),
+                                        );
+                                    diag::log(
+                                        "EDIT",
+                                        &format!(
+                                            "inline code atom lang={}",
+                                            a.attrs.lang.as_deref().unwrap_or("-")
+                                        ),
+                                    );
+                                }
+                            }
                             if k.node_type.as_deref() == Some("callout") {
                                 if let Some(v) = v
                                     .get("calloutType")

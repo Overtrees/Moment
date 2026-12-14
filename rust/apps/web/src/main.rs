@@ -1285,7 +1285,7 @@ fn sample_data_at(now: i64) -> BackupFile {
         )
     };
     let code_atom = |id: &str, text: &str| {
-        moment_core::make_code_atom(Some(id.to_string()), text)
+        moment_core::make_code_atom(Some(id.to_string()), text, None)
     };
     // musicCard 无 children 键（旧形态即如此），单独构造。
     let music = |id: &str, url: &str| Node {

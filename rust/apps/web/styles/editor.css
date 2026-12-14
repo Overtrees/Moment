@@ -523,6 +523,9 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-callout-caution { background: var(--md-callout-caution-bg); }
 .mn-atom-callout-caution::before { content: "\2715"; color: var(--md-callout-caution-icon); }
 .mn-atom-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: var(--font-family-mono); font-size: 0.88em; white-space: pre-wrap; }
+/* 代码原子语言 chip（I2）：data-lang 非空才出尾标，
+   与 pre[data-lang] chip 同令牌小字。 */
+.mn-atom-code[data-lang]:not([data-lang=""])::after { content: attr(data-lang); margin-left: 6px; padding: 0 6px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); pointer-events: none; }
 /* 原子化扩集逐型面（2026-12-12 除表格外全型）：面宽随
    文、inline-block 同行混排、命中只认面本身；标题字号
    走 MD 标题令牌、待办/列表带标记位、公式走数学面、

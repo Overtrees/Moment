@@ -359,9 +359,11 @@ enum InlineAtomFace {
         let body = BlockState.atomBodyText(node)
         let scale = baseFont.pointSize / 16
         // 缓存键含逐型面决定字段（级别/勾选/起
-        // 始号/媒体件数/说明），任一变即重渲。
+        // 始号/媒体件数/说明/代码语言），任一变
+        // 即重渲。
         let keyParts: [String] = [
             type, variant, body,
+            BlockState.atomLang(node) ?? "",
             "\(BlockState.atomLevel(node))",
             BlockState.atomChecked(node) ? "1" : "0",
             "\(BlockState.atomStart(node))",
@@ -469,6 +471,14 @@ enum InlineAtomFace {
                    charWrap: isCode
                        || type == "formula"
                        || type == "mathBlock")
+            // 代码语言尾标（I2 chip 面）：次级色小
+            // 字随文，面宽测量含尾标不裁字。
+            if isCode, let lang = BlockState
+                .atomLang(node) {
+                append("  " + lang,
+                       Marks.dynFont(size: 11 * scale),
+                       T.textSecondaryUI)
+            }
         }
         // 领标宽：callout chip/quote 引号/逐型
         // 标记（H 级/勾选框/•/N./∑/ƒx/媒体图

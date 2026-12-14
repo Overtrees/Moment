@@ -1854,7 +1854,7 @@ fn is_todo_list_source(plain: &str) -> bool {
 
 pub(super) fn md_kind_name(plain: &str) -> &'static str {
     match crate::blocks::md_classify(plain) {
-        Some(crate::blocks::MdKind::Code(_)) => "code",
+        Some(crate::blocks::MdKind::Code { .. }) => "code",
         Some(crate::blocks::MdKind::List { .. }) => "list",
         Some(crate::blocks::MdKind::Callout { .. }) => "callout",
         Some(crate::blocks::MdKind::Heading { .. }) => "heading",

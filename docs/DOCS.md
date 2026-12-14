@@ -88,13 +88,14 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（730 份）与 docs/archive/（147 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（731 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（317 份）
+### fix_* — 修复线（318 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -276,6 +277,7 @@
 - `fix_mix_expand_f2_20261214.md` — 混排扩大根治 F2：iOS 物化接入面扩展（2026-12-14）
 - `fix_mix_expand_f3_web_20261214.md` — 混排扩大根治 F3：Web 物化对齐（2026-12-14）
 - `fix_mix_reg_i1_highlight_20261214.md` — 登记线 I1：highlight core Node 字段双端同批（2026-12-14）
+- `fix_mix_reg_i2_fence_lang_20261214.md` — 围栏语言 lang 字段全链（线 I2，2026-12-14）
 - `fix_mix_reg_i3_mark_grammar_20261214.md` — 线 I3：标记文法盲区换 core 解析器单源（2026-12-14）
 - `fix_multiselect_text_selection_conflict_20261204.md` — Web 多选与系统文本选择冲突（fix_multiselect_text_selection_conflict_20261204）
 - `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治

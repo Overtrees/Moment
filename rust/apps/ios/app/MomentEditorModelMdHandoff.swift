@@ -352,8 +352,15 @@ extension EditorModel {
                     + "atom-multiline \(b.id)")
                 return true
             }
+            // forge codeBlock 保既有代码原子语言
+            // （I2：expandedText 压平不丢 lang）。
+            let keepLang = act == "codeBlock"
+                ? b.runs.compactMap {
+                    ($0["_atom"] as? [String: Any])
+                        .flatMap(BlockState.atomLang)
+                }.first : nil
             var node = BlockState.makeInlineAtom(
-                type: act, text: body)
+                type: act, text: body, lang: keepLang)
             if act == "todo", b.checked {
                 var attrs = node["attrs"]
                     as? [String: Any] ?? [:]
@@ -615,6 +622,7 @@ extension EditorModel {
         var lineAtoms = 0
         var markCount = 0
         var exemptLines = 0
+        var codeLangs = 0
         // 发射一格：旧偏移映射落新位。
         func emit(_ c: Cell) {
             map[c.old] = outCells.count
@@ -815,12 +823,19 @@ extension EditorModel {
                         == true {
                     eff.removeLast()
                 }
-                // 围栏语言登记（F1）：codeBlock 节点无 lang 字段（core Attrs 无此位），语言不入原子、只保正文。
+                // 围栏语言收字段（I2，F1 登记收口）：
+                // 开行 info 首词归一入 attrs.lang。
                 if eff.count == 1 {
+                    let lang = BlockState
+                        .normalizeCodeLang(String(
+                            trimmed.drop(while: {
+                                $0 == "`" || $0 == "~"
+                            })))
+                    if lang != nil { codeLangs += 1 }
                     emitAtom(group, node: BlockState
                         .makeInlineAtom(
                             type: "codeBlock",
-                            text: eff[0]))
+                            text: eff[0], lang: lang))
                     if last < breaks.count {
                         emit(breaks[last])
                     }
@@ -922,7 +937,8 @@ extension EditorModel {
         DiagLog.shared.log(.info, "EDIT mix materialize \(b.id) "
             + "lineAtoms=\(lineAtoms) "
             + "marks=\(markCount) "
-            + "exempt=\(exemptLines) grammar=core-mark "
+            + "exempt=\(exemptLines) langs=\(codeLangs) "
+            + "grammar=core-mark "
             + "len=\(oldLen)->\(outCells.count)")
         return map
     }

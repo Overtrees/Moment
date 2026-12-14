@@ -205,10 +205,19 @@ fn write_atom_html(node: &Node, out: &mut String) {
     };
     match ty {
         "codeBlock" => {
-            out.push_str(
-                "<span class=\"mn-atom-inline mn-atom-code\" \
-                 data-moment-atom=\"codeBlock\"><code>",
-            );
+            // 语言落 data-lang（chip CSS 单源）+
+            // language- 类；无语言恒旧形。
+            match crate::inline_atom::code_lang(node) {
+                Some(l) => out.push_str(&format!(
+                    "<span class=\"mn-atom-inline mn-atom-code\" \
+                     data-moment-atom=\"codeBlock\" data-lang=\"{l}\">\
+                     <code class=\"language-{l}\">"
+                )),
+                None => out.push_str(
+                    "<span class=\"mn-atom-inline mn-atom-code\" \
+                     data-moment-atom=\"codeBlock\"><code>",
+                ),
+            }
             out.push_str(
                 &crate::escape::escape_text(&node.plain_text())
                     .replace('\n', "<br>"),

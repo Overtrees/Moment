@@ -25,7 +25,9 @@
 //!   顶层键；白名单外归一 note）。
 //! - 短代码原子（二期）：`{"type":"codeBlock","id":
 //!   "<可选>","children":[{"text":"<单行代码>"}]}`，与
-//!   块级 codeBlock 同形（无语言字段，块级亦无）；内文
+//!   块级 codeBlock 同形；语言位 attrs.lang（围栏 info
+//!   首词归一，2026-12-14 I2 字段化，存量无键双读不迁
+//!   移、无语言不落键逐字同存量）；内文
 //!   是字面量不是 MD——标记/链接形逐字保真、不解析、
 //!   不带标记位。多行代码维持块级：validate 对多行/
 //!   空/带标记子节点的代码原子报账，读面仍保真不拒读
@@ -60,7 +62,11 @@
 //! - `[[moment-quote:<内文 MD>]]`
 //! - `[[moment-callout:<variant>:<内文 MD>]]`
 //! - `[[moment-code:<单行代码字面>]]`（映射 codeBlock
-//!   原子；内文字面不作 MD 解析）
+//!   原子；内文字面不作 MD 解析）。带语言时走头 JSON 形
+//!   `[[moment-code:{"attrs":{"lang":"rust"}}\n<内文>]]`
+//!   （三期头形同族；无语言恒旧形逐字不变。导入认头须
+//!   首行恰为该形 JSON 对象——旧形内文首行恰为此 JSON
+//!   且带续行者会被认头，登记为保留语法同族边界）
 //! - 三期型：`[[moment-<slug>:<头 JSON>\n<内文>]]`
 //!   （内文空时无 `\n` 与内文段），slug = heading/
 //!   todo/bullet-list/number-list/math-block/formula/
@@ -195,13 +201,52 @@ pub fn make_callout_atom(id: Option<String>, variant: &str, children: Vec<Node>)
     }
 }
 
+/// 代码语言归一单源（围栏 info / attrs.lang / 子编辑
+/// chip / 导出围栏共用）：取首个空白分隔词（CommonMark
+/// info 首词即语言、余词为属性串不入字段，与 md 解析
+/// MdBlock::Code 同口径），大小写保留（chip/围栏原样
+/// 回显）；空/含反引号（围栏 info 非法形）/含引号尖括
+/// 号（HTML 属性面）/控制字符/超 64 字符回 None（无语
+/// 言形，正文恒保不丢字）。
+pub fn normalize_code_lang(raw: Option<&str>) -> Option<String> {
+    let tok = raw?.split_whitespace().next()?;
+    if tok.is_empty()
+        || tok.chars().count() > 64
+        || tok.chars().any(|c| {
+            c.is_control() || matches!(c, '`' | '"' | '\'' | '<' | '>' | '&')
+        })
+    {
+        return None;
+    }
+    Some(tok.to_string())
+}
+
+/// 节点的代码语言（attrs.lang 归一读；存量无键/非法
+/// 值恒 None 无语言面，读面不拒不改写）。
+pub fn code_lang(node: &Node) -> Option<String> {
+    normalize_code_lang(node.attrs.lang.as_deref())
+}
+
+/// 子编辑语言 chip 集单源（双端面板共用序；Web 经桥
+/// 注入、iOS 静态锁对账本表。集外存量语言由面板以当
+/// 前值 chip 承接、不在集内强改）。
+pub const CODE_LANG_CHIPS: [&str; 16] = [
+    "rust", "swift", "python", "javascript", "typescript", "go", "java",
+    "c", "cpp", "html", "css", "json", "markdown", "bash", "sql", "kotlin",
+];
+
 /// 构造短代码原子（规范形：type=codeBlock + 可选 id
-/// + 单个纯文本子节点，无语言字段）。不截断不改写：
+/// + 单个纯文本子节点；lang 归一后落 attrs.lang、无语
+/// 言不落 attrs 键与存量逐字一致）。不截断不改写：
 /// 多行/空内文由 validate 报账、插入面只产单行。
-pub fn make_code_atom(id: Option<String>, code: &str) -> Node {
+pub fn make_code_atom(id: Option<String>, code: &str, lang: Option<&str>) -> Node {
     Node {
         node_type: Some("codeBlock".into()),
         id,
+        attrs: Attrs {
+            lang: normalize_code_lang(lang),
+            ..Default::default()
+        },
         children: Some(vec![Node {
             text: Some(code.into()),
             ..Default::default()
@@ -553,6 +598,20 @@ fn validate_atom(
             }
         }
         _ if is_literal_atom_type(ty) => {
+            // 语言位只认 codeBlock 且须归一形（写面
+            // normalize_code_lang 单源）；其余字面型带
+            // lang/非归一值报账不改写（读面恒无语言）。
+            if let Some(raw) = &kid.attrs.lang {
+                if ty != "codeBlock"
+                    || normalize_code_lang(Some(raw)).as_deref()
+                        != Some(raw.as_str())
+                {
+                    issues.push(format!(
+                        "block {block_idx}: {ty} atom attrs.lang {raw:?} \
+                         not normalized code lang"
+                    ));
+                }
+            }
             let plain = kid.plain_text();
             if plain.is_empty() {
                 issues.push(format!(
@@ -717,13 +776,20 @@ pub fn atom_md_has_header(ty: &str) -> bool {
 
 /// 原子 → MD 扩展语法串。`header`：callout 为变体
 /// （先归一）、三期型为头 JSON 串（节点字段面，缺省
-/// `{}`）、quote/codeBlock 忽略。`inner_md` 为内文行
+/// `{}`）、codeBlock 带语言时为头 JSON（无语言/空头
+/// 恒旧形逐字不变）、quote 忽略。`inner_md` 为内文行
 /// 内 MD 源形（字面型为字面原文、列表为 list-item
 /// 子语法拼接，导出层折回后传入）。未知型回落 quote
 /// 旧形（调用方只传白名单型 + list-item）。
 pub fn atom_to_md(ty: &str, header: Option<&str>, inner_md: &str) -> String {
     match ty {
-        "codeBlock" => format!("[[moment-code:{}]]", escape_atom_inner(inner_md)),
+        "codeBlock" => match header.filter(|h| !h.is_empty() && *h != "{}") {
+            Some(head) => format!(
+                "[[moment-code:{}]]",
+                escape_atom_inner(&format!("{head}\n{inner_md}"))
+            ),
+            None => format!("[[moment-code:{}]]", escape_atom_inner(inner_md)),
+        },
         "callout" => format!(
             "[[moment-callout:{}:{}]]",
             normalize_callout_variant(header),
@@ -799,7 +865,40 @@ pub fn scan_atom_md_at(
     };
     let consumed = rest[..head_len].chars().count() + j + 2;
     match ty {
-        "quote" | "codeBlock" => Some((ty, None, payload, consumed)),
+        "quote" => Some((ty, None, payload, consumed)),
+        "codeBlock" => {
+            // 带语言头形：首行恰为 {"attrs":{"lang":…}}
+            // 形 JSON 对象（导出单源形）才认头，余恒旧
+            // 形字面（内文首行 JSON/冒号形不误吞）。
+            if let Some((head, inner)) = payload.split_once('\n') {
+                if let Ok(serde_json::Value::Object(obj)) =
+                    serde_json::from_str::<serde_json::Value>(head)
+                {
+                    let lang_ok = obj.len() == 1
+                        && obj
+                            .get("attrs")
+                            .and_then(|a| a.as_object())
+                            .is_some_and(|a| {
+                                a.len() == 1
+                                    && a.get("lang")
+                                        .and_then(|l| l.as_str())
+                                        .is_some_and(|l| {
+                                            normalize_code_lang(Some(l))
+                                                .is_some()
+                                        })
+                            });
+                    if lang_ok {
+                        return Some((
+                            ty,
+                            Some(head.to_string()),
+                            inner.to_string(),
+                            consumed,
+                        ));
+                    }
+                }
+            }
+            Some((ty, None, payload, consumed))
+        }
         "callout" => {
             // 变体段：小写字母串 + ':'；白名单外归一
             // note 仍成立（与块级 callout 读面同口
@@ -893,6 +992,15 @@ fn atom_seg_to_node(
                 _ => "",
             })
             .collect();
+        // 代码原子语言随头 JSON attrs.lang 落字段
+        // （归一单源）；math/formula 无语言位恒无。
+        if kind == "codeBlock" {
+            let lang = attrs
+                .get("attrs")
+                .and_then(|a| a.get("lang"))
+                .and_then(|l| l.as_str());
+            return make_code_atom(None, &literal, lang);
+        }
         return literal_atom(kind, None, &literal);
     }
     let mut kids = Vec::new();
@@ -1098,7 +1206,7 @@ mod tests {
         assert_eq!(back, doc);
         assert!(is_inline_atom_type("codeBlock"));
         assert_eq!(
-            serde_json::to_value(make_code_atom(Some("k1".into()), "let x = 1;"))
+            serde_json::to_value(make_code_atom(Some("k1".into()), "let x = 1;", None))
                 .unwrap(),
             json!({"type":"codeBlock","id":"k1",
                    "children":[{"text":"let x = 1;"}]})
@@ -1220,5 +1328,79 @@ mod tests {
             let chars: Vec<char> = bad.chars().collect();
             assert!(scan_atom_md_at(&chars, 0).is_none(), "{bad}");
         }
+    }
+
+    /// 围栏语言字段（I2 止损）：归一口径、存量无键双
+    /// 读逐字不变、带 lang 落 attrs、MD 头形往返、旧形
+    /// 内文不误认头（负对照）、validate 非归一报账。
+    #[test]
+    fn code_lang_field_roundtrip_and_stock_dual_read() {
+        assert_eq!(
+            normalize_code_lang(Some("rust ignore")),
+            Some("rust".into())
+        );
+        assert_eq!(normalize_code_lang(Some("  C++ ")), Some("C++".into()));
+        for bad in ["", "  ", "`rust`", "a\"b", "<x>"] {
+            assert_eq!(normalize_code_lang(Some(bad)), None, "{bad}");
+        }
+        assert_eq!(normalize_code_lang(None), None);
+        // 存量形：无 lang 不落 attrs 键，序列化逐字同旧。
+        let stock: Node = serde_json::from_value(
+            json!({"type":"codeBlock","id":"k0","children":[{"text":"x"}]}),
+        )
+        .unwrap();
+        assert_eq!(code_lang(&stock), None);
+        assert_eq!(
+            serde_json::to_value(&stock).unwrap(),
+            json!({"type":"codeBlock","id":"k0","children":[{"text":"x"}]})
+        );
+        // 带 lang：attrs.lang 落键、往返恒等、payload 计入。
+        let atom = make_code_atom(Some("k1".into()), "let x = 1;", Some("rust"));
+        assert_eq!(
+            serde_json::to_value(&atom).unwrap(),
+            json!({"type":"codeBlock","id":"k1","attrs":{"lang":"rust"},
+                   "children":[{"text":"let x = 1;"}]})
+        );
+        assert_eq!(code_lang(&atom).as_deref(), Some("rust"));
+        assert_eq!(atom.content_payload_bytes(), 10 + 4);
+        // MD 头形往返：导出形 → md_line_to_children 回字段。
+        let md = atom_to_md(
+            "codeBlock",
+            Some("{\"attrs\":{\"lang\":\"rust\"}}"),
+            "let x = 1;",
+        );
+        assert_eq!(
+            md,
+            "[[moment-code:{\"attrs\":{\"lang\":\"rust\"}}\\nlet x = 1;]]"
+        );
+        let kids = md_line_to_children(&format!("前 {md} 后"));
+        let back = kids
+            .iter()
+            .find(|n| n.block_type() == Some("codeBlock"))
+            .expect("code atom back");
+        assert_eq!(code_lang(back).as_deref(), Some("rust"));
+        assert_eq!(back.plain_text(), "let x = 1;");
+        // 无语言恒旧形；旧形导入无 lang（存量双读）。
+        assert_eq!(
+            atom_to_md("codeBlock", None, "x: i32"),
+            "[[moment-code:x: i32]]"
+        );
+        let old = md_line_to_children("[[moment-code:x: i32]]");
+        assert_eq!(code_lang(&old[0]), None);
+        assert_eq!(old[0].plain_text(), "x: i32");
+        // 负对照：内文首行 JSON 非头形/无续行不误认头。
+        for inner in ["{\"a\":1}", "{\"attrs\":{\"lang\":\"rust\"}}"] {
+            let md = atom_to_md("codeBlock", None, inner);
+            let kids = md_line_to_children(&md);
+            assert_eq!(kids[0].plain_text(), inner, "{inner}");
+            assert_eq!(code_lang(&kids[0]), None, "{inner}");
+        }
+        // validate：归一 lang 不报、非归一/异型带 lang 报。
+        let good = vec![para(vec![atom])];
+        assert!(validate_inline_atoms(&good).is_empty());
+        let mut bad_atom = make_code_atom(None, "x", None);
+        bad_atom.attrs.lang = Some("rust ignore".into());
+        let issues = validate_inline_atoms(&[para(vec![bad_atom])]);
+        assert_eq!(issues.len(), 1, "{issues:?}");
     }
 }

@@ -395,7 +395,12 @@
       if (!node) { sp.dataset.mnAtomFace = 'base'; return; }
       const labels = window.__mnAtomLabels || {};
       if (node.type === 'quote') sp.classList.add('mn-atom-quote');
-      else if (node.type === 'codeBlock') sp.classList.add('mn-atom-code');
+      else if (node.type === 'codeBlock') {
+        sp.classList.add('mn-atom-code');
+        // 语言 chip 面（I2）：attrs.lang → data-lang。
+        const lang = node.attrs && node.attrs.lang ? node.attrs.lang : '';
+        if (lang) sp.setAttribute('data-lang', lang);
+      }
       else if (node.type === 'callout') {
         const v = ['note', 'warning', 'tip', 'important', 'caution']
           .includes(node.calloutType) ? node.calloutType : 'note';
@@ -491,6 +496,10 @@
     const isCode = ['codeBlock','heading','heading1','heading2','heading3','formula'].includes(node.type);
     const variants = ['note', 'tip', 'warning', 'important', 'caution'];
     let variant = variants.includes(node.calloutType) ? node.calloutType : 'note';
+    // 代码语言 chip（I2）：当前值（集外原样承接）+
+    // 无语言 + core chip 集（桥注入单源序）。
+    let codeLang = node.type === 'codeBlock' && node.attrs && node.attrs.lang
+      ? node.attrs.lang : '';
     const wrap = document.createElement('div');
     wrap.className = 'mn-atom-editor-wrap';
     wrap.setAttribute('role', 'dialog');
@@ -521,6 +530,30 @@
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
           mnNote('inline atom edit variant=' + v);
+        });
+        chipRow.appendChild(chip);
+      });
+      form.appendChild(chipRow);
+    }
+    if (node.type === 'codeBlock') {
+      const langs = ['', ...(labels.codeLangs || [])];
+      if (codeLang && !langs.includes(codeLang)) langs.splice(1, 0, codeLang);
+      chipRow.style.overflowX = 'auto';
+      langs.forEach((l) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = l || labels.codeLangNone || 'Plain';
+        chip.className = l === codeLang ? 'sel' : '';
+        chip.setAttribute('aria-pressed', l === codeLang ? 'true' : 'false');
+        chip.addEventListener('pointerdown', (pe) => pe.preventDefault());
+        chip.addEventListener('click', () => {
+          codeLang = l;
+          chipRow.querySelectorAll('button').forEach((b) => {
+            const on = b === chip;
+            b.className = on ? 'sel' : '';
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          mnNote('inline atom edit lang=' + (l || '-'));
         });
         chipRow.appendChild(chip);
       });
@@ -580,9 +613,11 @@
         dioxus.send(JSON.stringify({
           op: 'atomEdit', id: host.dataset.bid, atomId: node.id, text,
           ...(node.type === 'callout' ? { calloutType: variant } : {}),
+          ...(node.type === 'codeBlock' ? { lang: codeLang } : {}),
         }));
         mnNote('inline atom edit save via=' + via + ' type=' + node.type
-          + (node.type === 'callout' ? ' variant=' + variant : ''));
+          + (node.type === 'callout' ? ' variant=' + variant : '')
+          + (node.type === 'codeBlock' ? ' lang=' + (codeLang || '-') : ''));
       } else {
         mnNote('inline atom edit cancelled via=' + via);
       }

@@ -57,7 +57,7 @@ fn md_est(kind: &crate::blocks::MdKind, source: &str) -> f64 {
     match kind {
         // 代码面：13px×1.6=20.8/行 + 上下内距 10×2
         // （宽屏 pre padding）+ 描边 1 + 尾距 4。
-        MdKind::Code(code) => code.lines().count().max(1) as f64 * 20.8 + 25.0,
+        MdKind::Code { code, .. } => code.lines().count().max(1) as f64 * 20.8 + 25.0,
         MdKind::Heading { level, text } => heading_est(*level, text),
         // 引用面：15px×1.6=24/行 + 上下内距 9×2
         // （宽屏 blockquote padding）+ 描边 1 + 尾距 4。
