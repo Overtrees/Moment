@@ -11,19 +11,19 @@ extension EditorModel {
     /// 仅 paragraph 入判据，缓存即有效分类。
     func mdKind(for block: BlockState) -> String {
         guard block.type == "paragraph" else { return "none" }
-        // 含行内原子段恒不进 MD 预览（Web
-        // has_inline_atom 门同口径，2026-12-12
-        // 混排矩阵真机定因）：预览管线只吃 text
-        // 解析、runs/_atom 无通道，同段再有 MD
-        // 信号（公式/粗体/标签）翻 rich 预览即
-        // 原子面消失只剩隐形占位格，点进编辑才
-        // 恢复。含原子段恒留游程编辑面，面与
-        // 点按子编辑恒在场；分类缓存不回填本判
+        // 含原子段恒不进 MD 预览（Web has_
+        // inline_atom 门同口径，2026-12-12 混排
+        // 矩阵真机定因；F1 判据收口 hasAtomRun
+        // 单点与导出 isMdSource 共用，真原子与
+        // 不透明原子同门——旧门只认 isInlineAtom
+        // 比 Web 窄）：预览管线只吃 text 解析、
+        // runs/_atom 无通道，同段再有 MD 信号
+        // （公式/粗体/标签）翻 rich 预览即原子
+        // 面消失只剩隐形占位格，点进编辑才恢
+        // 复。含原子段恒留游程编辑面，面与点按
+        // 子编辑恒在场；分类缓存不回填本判
         // （runs 变化不改 text 时缓存会陈旧）。
-        if block.runs.contains(where: {
-            ($0["_atom"] as? [String: Any])
-                .map(BlockState.isInlineAtom) == true
-        }) {
+        if block.hasAtomRun {
             DiagLog.shared.logOnce(
                 "atom-kind-gate-\(block.id)", .info,
                 "EDIT atom kind-gate none \(block.id)")
@@ -244,6 +244,11 @@ extension EditorModel {
     /// leave + 物化同点）；无活承载时（驱动/模
     /// 型路直调）同点收敛兜底，防会话悬空。
     func commitMdEdit(_ block: BlockState) {
+        // 提交边界物化（F2-1）：含原子段字面 MD
+        // 交接时物化；辞焦链 endEditingToPreview
+        // 同点兜底、二度调用无可物化零改动。
+        commitMaterializeMixSegment(
+            block, via: "mdcommit")
         DiagLog.shared.log(.info,
             "EDIT md commit \(block.id) "
             + "kind=\(mdKind(for: block))")

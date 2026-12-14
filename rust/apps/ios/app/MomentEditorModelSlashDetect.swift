@@ -305,18 +305,9 @@ extension EditorModel {
             + "anchorY=\(Int(slashAnchorTopY))")
     }
 
-    /// 活选区现取（套用执行时点）：聚焦文本视
-    /// 图的选区 → 字符口径 (块, 父表, 起点, 长
-    /// 度, 终点块)。游程面经 runMap.locate 换
-    /// 算：行内套用的 (start, len) 终点钳制在起
-    /// 始块内（行内套用不跨段，17:07 增补边
-    /// 界）；终点块另行带出供段级多段套用消费
-    /// （audit_md_menu_census_20261205：17:07
-    /// 裁定的「多段选区逐段套用」此前无消费
-    /// 方、段级套用恒只落首段，现由 apply-
-    /// SlashFromSelection 的 span 路承接，与
-    /// Web op_md_apply_span 同口径）；单块面
-    /// 终点块即本块。无活视图/无定位回 nil。
+    /// 活选区现取：字符口径 (块, 父表, 起点, 长
+    /// 度, 终点块)；行内套用终点钳制起始块内，
+    /// 终点块供多段套用。无活视图回 nil。
     func liveTextSelection() -> (block: BlockState,
         parentList: BlockState?, start: Int,
         len: Int, endBlock: BlockState?)? {
@@ -428,15 +419,9 @@ extension EditorModel {
         return (trailingParagraph(after: b), false)
     }
 
-    /// 斜杠命令执行·选区入口（入口②，17:12 增
-    /// 补）：选区条点项即套用——按活视图选区现
-    /// 取现算，快照以零长 token 预置（token 起
-    /// 点 = 选区起点），执行体读同一组 slash*
-    /// 字段：剥离恒空操作、选区修正恒等、行内
-    /// 包裹与段级 forge 与 token 路逐字同路，
-    /// 不另立第二套套用逻辑。段级项且选区跨多
-    /// 个顶层段落时走多段逐段套用（applyMdSpan，
-    /// 17:07 裁定）；行内项恒钳制起始块内。
+    /// 斜杠选区入口（入口②）：活选区现取现算、
+    /// 零长 token 快照，执行体同路；段级跨段走
+    /// applyMdSpan，行内项钳制起始块内。
     func applySlashFromSelection(_ act: String) {
         guard let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
@@ -458,39 +443,40 @@ extension EditorModel {
         slashTokenLen = 0
         slashSelStart = sel.start
         slashSelLen = sel.len
+        slashSession.appliedStart = -1
+        slashSession.appliedLen = 0
         executeSlash(act, target: sel.block,
                      parentList: sel.parentList,
                      via: "sel")
-        // 行内套用的选区保真（17:07 增补）：包裹
-        // 后选区保持罩住原文——执行体按 token 路
-        // 口径把落点收在原文之后，本入口按原文
-        // 区间重投（前缀位移 = 规格 sourcePrefix
-        // 长，行内插入统一字面标记轮4同源）。
-        // link 开表单不入此面。
+        // 行内套用的选区保真（F2-6）：回投读执行
+        // 体真实套用区间（appliedStart/Len，物化
+        // 剥定界/前缀位移已含），不再按规格
+        // sourcePrefix 推算——原子段标记落 runs
+        // 无前缀、物化先剥定界时旧式恒错移。执行
+        // 体未回写（如 formula 原子替换选区）不
+        // 重投、落点归执行体。link 开表单不入。
         let wrapActs: Set<String> = [
             "highlight", "formula", "hashtag",
             "bold", "italic", "code",
             "strikethrough",
         ]
-        if sel.len > 0, wrapActs.contains(act) {
-            let pre = SlashCmds.spec(act)?
-                .sourcePrefix.count ?? 0
-            pendingCaretOffset = sel.start + pre
-            pendingSelectionLength = sel.len
+        if sel.len > 0, wrapActs.contains(act),
+           slashSession.appliedStart >= 0 {
+            pendingCaretOffset
+                = slashSession.appliedStart
+            pendingSelectionLength
+                = slashSession.appliedLen
+            DiagLog.shared.log(.info,
+                "EDIT slash sel reproject \(act) "
+                + "at=\(slashSession.appliedStart) "
+                + "len=\(slashSession.appliedLen) "
+                + "src=applied \(sel.block.id)")
         }
     }
 
-    /// 多段选区逐段套用（17:07 裁定，audit_md_
-    /// menu_census_20261205 落地；Web op_md_
-    /// apply_span 同口径）：选区跨多个顶层段落
-    /// 时段级项逐段 forge——原子块/非段落块逐
-    /// 段跳过并计数入 Diag；逆序逐段处理使各
-    /// 段互不扰动、且末次 forge 落首段（编辑
-    /// 态/落点归首段，与 Web 单槽口径一致，余
-    /// 段呈渲染态、点入各自进编辑态）。历史只
-    /// 压一次、最近使用只记一次（与单段执行体
-    /// 同账）。可套用段不足两段回 false、调用
-    /// 方回落单段执行体原路。
+    /// 多段选区逐段套用（Web op_md_apply_span
+    /// 同口径）：逆序逐段 forge、落点归首段，
+    /// 历史/最近只记一次；不足两段回 false。
     @discardableResult
     private func applyMdSpan(_ act: String,
                              from: BlockState,
@@ -511,7 +497,19 @@ extension EditorModel {
         pushHistory()
         DiagLog.shared.log(.info,
             "EDIT md apply \(act) via=span")
+        var atomSkipped = 0
         for b in targets.reversed() {
+            // 多段 table/divider 入含原子段跳过
+            // （F2-3）：骨架压平丢原子禁行，余段
+            // 照常套用；其余项 forge 守卫原子化。
+            if (act == "table" || act == "divider"),
+               segmentHasInlineAtom(b) {
+                atomSkipped += 1
+                DiagLog.shared.log(.info,
+                    "EDIT md forge veto \(act) "
+                    + "atom-segment \(b.id) via=span")
+                continue
+            }
             slashTokenStart = b === from
                 ? firstCaret : 0
             slashTokenLen = 0
@@ -525,22 +523,15 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT md apply span \(act) "
             + "units=\(targets.count) "
-            + "skipped=\(range.count - targets.count)")
+            + "skipped=\(range.count - targets.count) "
+            + "atomSkipped=\(atomSkipped)")
         scheduleSave()
         return true
     }
 
-    /// 行内原子落点判定：触发段为 paragraph/
-    /// todo/list-item（斜杠可弹集）且 token 外
-    /// 尚有非空白内容、或选区非空且未罩满整段
-    /// 非空白区——有同行伙伴才混排；空段/整段
-    /// 选区回块级 forge。坐标全字符口径（原子
-    /// 占位一格，text 与 runs 同账）。代码内容
-    /// 门（二期）：选区展开文（既有原子压平同
-    /// plainRunSubstring 口径）去首尾空白后含
-    /// 换行 = 多行代码，不升格回围栏 forge；
-    /// 无选区种子恒单行、不受门。否决记 Diag
-    /// 决策行（去向可稽）。
+    /// 行内原子落点判定：有同行伙伴（token 外
+    /// 非空白/部分选区）才混排，空段/整段选区
+    /// 回 forge；代码选区多行不升格。
     func shouldInsertInlineAtom(
         _ b: BlockState, act: String) -> Bool {
         guard b.type == "paragraph"
@@ -686,6 +677,22 @@ extension EditorModel {
             act, on: b, seed: seed, via: via) {
             return
         }
+        // 混排物化（Rich/多行混合/已含原子段）：
+        // 原子落段前字面 MD 转真混排形态，落点/
+        // 选区按映射表换算（行首落点居升格原子
+        // 前、行尾居后）；无可物化零改动。
+        var at0 = slashTokenStart
+        if let map = materializeMixSegment(b) {
+            func m(_ x: Int) -> Int {
+                map[max(0, min(x, map.count - 1))]
+            }
+            if l > 0 {
+                let e = m(s + l)
+                s = m(s)
+                l = max(0, e - s)
+            }
+            at0 = m(at0)
+        }
         let body: String
         let at: Int
         if l > 0 {
@@ -695,7 +702,7 @@ extension EditorModel {
             at = s
         } else {
             body = seed
-            at = slashTokenStart
+            at = at0
         }
         let node = BlockState.makeInlineAtom(
             type: act, text: body)
@@ -936,6 +943,21 @@ extension EditorModel {
                                    tokenStart: linkTokenStart,
                                    tokenLen: linkTokenLen)
         (ls, ll) = trimmedSel(b, ls, ll)
+        // link 入含原子段先物化（F2-2）：既有字面
+        // MD 转真混排，选区/落点按表换算；无选区
+        // 种子落 _link runs（下方），不落字面
+        // [种子](url) 原始骨架。取消路零副作用
+        // 不变（物化只在提交成功后）。
+        let atomSeg = segmentHasInlineAtom(b)
+        var at = linkTokenStart
+        if let map = materializeAtomSegment(b) {
+            if ll > 0 {
+                let e = mapMixOffset(map, ls + ll)
+                ls = mapMixOffset(map, ls)
+                ll = max(0, e - ls)
+            }
+            at = mapMixOffset(map, at)
+        }
         linkSelStart = ls
         linkSelLen = ll
         if linkSelLen > 0 {
@@ -950,12 +972,23 @@ extension EditorModel {
             let esc = trimmed
                 .replacingOccurrences(of: "(", with: "%28")
                 .replacingOccurrences(of: ")", with: "%29")
-            // 链接文走语言包键、落盘纯文本；种子选中（①）：选 [] 内文。
+            // 链接文走语言包键、落盘纯文本；种子选中（①）。
             let seed = Lang.t(SlashCmds.spec("link")?.seedKey ?? "")
-            let literal = "[\(seed)](\(esc))"
-            insertRun(b, at: linkTokenStart,
-                      run: ["text": literal])
-            pendingCaretOffset = linkTokenStart + 1
+            if atomSeg {
+                // 原子段种子落 _link runs（F2-2）：
+                // childrenFrom 重组 link 节点，面恒
+                // 链接涂装不显字面骨架。
+                insertRun(b, at: at, run: [
+                    "text": seed, "_link": trimmed,
+                    "underline": true,
+                ])
+                pendingCaretOffset = at
+            } else {
+                let literal = "[\(seed)](\(esc))"
+                insertRun(b, at: at,
+                          run: ["text": literal])
+                pendingCaretOffset = at + 1
+            }
             pendingSelectionLength = seed.count
             DiagLog.shared.log(.info, "EDIT slash inline seed selected act=link len=\(seed.count) \(b.id)")
         }

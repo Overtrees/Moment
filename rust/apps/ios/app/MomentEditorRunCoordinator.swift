@@ -739,18 +739,12 @@ final class RunCoordinator: NSObject,
                     tv, for: caret.block)
             }
             if tv.isFirstResponder {
-                // 游程内焦点转移即提交（焦点转移
-                // 即提交口径的游程内面）：光标移他
-                // 段不经 didEndEditing，旧 MD 段的
-                // 编辑→预览迁移此前零记行、与失
-                // 焦 leave 不成对不可判读。转移拍
-                // 记判定行（原因 commit-other-
-                // block、去向段同行）；态迁移由
-                // editingBlockId 改写派生、尾随物
-                // 化归 didEndEditing 收口一趟
-                // （选区回调内插块会扰动本拍选区，
-                // 不在此物化）。组字期不判转移
-                // （marked 中间态非提交事实）。
+                // 游程内焦点转移即提交：光标移他段
+                // 不经 didEndEditing，转移拍记判定
+                // 行（commit-other-block）；态迁移
+                // 由 editingBlockId 改写派生、尾随
+                // 物化归 didEndEditing（选区回调内
+                // 插块扰选区）。组字期不判转移。
                 if tv.markedTextRange == nil,
                    let prev = ed.editingBlockId,
                    prev != caret.block.id,
@@ -808,7 +802,13 @@ final class RunCoordinator: NSObject,
                         }
                         DiagLog.shared.crumb("EDIT md transfer fired")
                     }
+                } else if tv.selectedRange.length == 0 {
+                    // 折叠转移经迁移单点（F2-1）。
+                    ed.landEditingSession(
+                        to: caret.block.id,
+                        via: "sel-transfer")
                 } else {
+                    // 非零选区在途不物化，交接承接。
                     ed.editingBlockId = caret.block.id
                 }
             }

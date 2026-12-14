@@ -209,7 +209,10 @@ enum Marks {
     /// 高亮口径（Web 定案）：==…== 是字面文本（编辑态保
     /// 留字面、渲染侧切 <mark>）；编辑面只给字面段加底色
     /// 反馈（--fill-highlight rgba(255,204,0,.25)），不改
-    /// 字体——避免回读把高亮误判成加粗。不入 runs 模型。
+    /// 字体——避免回读把高亮误判成加粗。字面 ==
+    /// 不入 runs 模型；runs highlight 键另经
+    /// momentRunMarks 专用键回读（F1），本字面
+    /// 底不打该键、回读不误认。
     static func applyHighlightTint(
         _ out: NSMutableAttributedString) {
         let s = out.string
@@ -499,6 +502,20 @@ enum Marks {
                 attrs[.baselineOffset] =
                     (sup ? 1 : -1) * base.pointSize * 0.35
             }
+            // 无可逆属性通道的 runs 标记打专用键
+            // 回读（F1）：highlight/wiki/sup/sub
+            // 底色/线型/字号基线皆与他标记同键冲
+            // 突或不可逆，runs(from:) 只认本键，
+            // 打字同步/种子替换 typingAttributes
+            // 采样（runs→attributed 重建）同路保。
+            let runMarks = ["highlight", "wiki",
+                            "sup", "sub"].filter {
+                r[$0] as? Bool ?? false
+            }
+            if !runMarks.isEmpty {
+                attrs[.momentRunMarks] =
+                    runMarks.joined(separator: ",")
+            }
             // 脚注双锚点（P1 双端对齐）：ref_id 供回链在
             // 串内反查字符区间、def id 供正文点按查定义
             // 块落点。两键只由 MdRender 产生（编辑面
@@ -647,7 +664,23 @@ enum Marks {
                     r["code"] = true
                 }
             }
-            if let u = attrs[.underlineStyle] as? Int, u != 0 {
+            // 专用键回读（F1）：highlight/wiki/
+            // sup/sub 只认 momentRunMarks，不从
+            // 底色/线型/基线反推（code/strike 底
+            // 与高亮底同键、wiki 虚线是呈现非下
+            // 划线标记——wiki 在位时下划线样式不
+            // 入 underline，防回读凭空增标记）。
+            let runMarks = (attrs[.momentRunMarks]
+                as? String ?? "")
+                .split(separator: ",").map(String.init)
+            for k in runMarks
+            where ["highlight", "wiki", "sup", "sub"]
+                .contains(k) {
+                r[k] = true
+            }
+            if !runMarks.contains("wiki"),
+               let u = attrs[.underlineStyle] as? Int,
+               u != 0 {
                 r["underline"] = true
             }
             if !suppressStrikethrough,
@@ -685,8 +718,10 @@ enum Marks {
     /// 复位为段基准（普通字重），种子一替换
     /// Bold/Italic/Strikethrough/Code 标记全
     /// 丢、渲染皆普通（Revyl 复测实证）；MD
-    /// 源码态与 Highlight/Formula 走字面标记
-    /// 不经本面、恒不受影响（双态载体不变）。
+    /// 源码态与 Formula 走字面标记不经本面；
+    /// 原子段 Highlight 已落 runs 标记，经
+    /// momentRunMarks 回读同路继承（F1 种子
+    /// 选中打字替换保高亮）。
     /// 采样：非空选区取选区首字（种子本体），
     /// 折叠光标取段内前一字、段首取首字，空段
     /// 回段基准；采样钳在 segment 内（游程面
@@ -696,7 +731,7 @@ enum Marks {
     /// MD 正文涂装原粗体位、完成态删除线抑制
     /// 同规），再经 attributed(runs:) 重建属
     /// 性——派生涂装（骨架弱化色/字号、hashtag
-    /// 蓝、高亮底）不入键入属性，字面派生族由
+    /// 蓝、字面高亮底）不入键入属性，字面派生族由
     /// repaint 按新文本重涂。代码块整段等宽是
     /// 段基准而非行内 code 标记，恒回基准防
     /// 0.85em 二次缩小。继承到标记时记行

@@ -95,8 +95,8 @@ want = [
     # spec(act)?.seedKey 余图文卡一处。
     # 改判（2026-12-10 CI 红修复）：斜杠表格项 table 臂种子读点增一，2→3。
     (em, "Lang.t(spec?.seedKey", 3),
-    # 原子分流 callout 规格读 + 图文卡一处，合计 2。
-    (em, "SlashCmds.spec(act)?.seedKey", 2),
+    # 原子分流 callout 规格读 + 图文卡一处 + F2 卡拆段占位一处，合计 3。
+    (em, "SlashCmds.spec(act)?.seedKey", 3),
     (em, 'SlashCmds.spec("link")?.seedKey', 1),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
@@ -6519,14 +6519,15 @@ need("RD253-20 seed-selected",
      and "pendingCaretOffset = at + mark.count"
          in slash
      and "act=link" in slash + detect)
-# RD253-21 改判（轮4统一字面，血统：普通段
-# runs 标记种子替换丢样式）：分流判据退役
-# 零残留（负对照），选区入口前缀位移同源。
+# RD253-21 改判（轮4统一字面 + F2-6）：分流
+# 判据退役零残留（负对照）；选区入口回投改
+# 读执行体真实区间，sourcePrefix 推算退役。
 need("RD253-21 inline-source-literal",
      "literalWrap" not in slash
      and "literalWrap" not in detect
      and "pasteStaysLiteral(b)" not in slash
-     and "sourcePrefix.count" in detect
+     and "sourcePrefix.count" not in detect
+     and "appliedStart" in detect
      and "pre + seed + suf" in slash)
 need("RD253-22 inline-marker-weaken",
      "inlineMarkSpans" in modelmd
@@ -8059,7 +8060,7 @@ all_s = "\n".join(src.values())
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "BlockState.isInlineAtom" in src.get("MomentEditorModelMd.swift",""))
+need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasAtomRun" in src.get("MomentEditorModelMd.swift","")) # F1 改判：判据收口 hasAtomRun 单点（真+不透明原子同门，Web has_inline_atom 同口径），旧 isInlineAtom 窄门退役
 need("MIX-2 plain-tap-fallback", "onPlainTap" in src.get("MomentMdViews.swift","") and "parent.onPlainTap?()" in all_s)
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
 need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
@@ -8155,4 +8156,69 @@ if [ "$CARETALIGNOUT" = "CARETALIGN OK" ]; then
   ok "CARETALIGN-1..5 光标基线居中/split落点pending"
 else
   bad "CARETALIGN 光标对齐机制漂移：$CARETALIGNOUT"
+fi
+
+echo "[MIXHEAD] 混排物化机制锁（fix_ios_mix_head_bold + F2 扩大根治 2026-12-14）：物化单点、原子段标记落 runs、表格/多行围栏逐行豁免、提交边界物化、斜杠缺口先物化、forge 守卫、卡拆段保文本、工具栏真实区间回投"
+MIXHEADOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+atom = src.get("MomentAtomKind.swift","")
+detect = src.get("MomentEditorModelSlashDetect.swift","")
+slash = src.get("MomentEditorModelSlash.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","")
+modelmd = src.get("MomentEditorModelMd.swift","")
+nav = src.get("MomentEditorModelNav.swift","")
+runcoord = src.get("MomentEditorRunCoordinator.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-1 materialize-single-point", "func materializeMixSegment(" in atom and "EDIT mix materialize " in atom)
+need("MIXHEAD-2 atom-insert-materializes", "materializeMixSegment(b)" in detect and detect.find("promoteSkeletonAtom(") < detect.find("materializeMixSegment(b)"))
+need("MIXHEAD-3 inline-mark-atom-segment", "func applyInlineMarkInAtomSegment(" in handoff and "applyInlineMarkInAtomSegment(act, on: b," in slash and "markRunRange(b, start: s, len: l, key: act)" in handoff)
+need("MIXHEAD-4 exempt-table-code", "exempt=" in atom and "emitVerbatim" in atom and "veto code-multiline" not in atom and "materialize veto" not in atom and "mdClassify(text: text" in atom)
+need("MIXHEAD-5 mark-kinds", all(k in handoff for k in ['"bold"', '"italic"', '"code"', '"strikethrough"', '"highlight"']) and 'type: "formula"' in atom)
+need("MIXHEAD-6 line-atom-kinds", all(k in atom for k in ['"heading\\(hashes)"', '"quote"', '"callout"', '"codeBlock"', '"todo"', '"bulletList"', '"numberList"', '"divider"', '"mathBlock"']))
+need("MIXHEAD-7 commit-boundary", "func commitMaterializeMixSegment(" in handoff and "commitMaterializeMixSegment(" in handoff and "via: \"handoff\"" in handoff and "via: \"mdcommit\"" in modelmd and "via: \"transfer\"" in nav and "EDIT mix commit skip marked" in handoff and "undo=fold" in handoff and "landEditingSession(" in runcoord and "sel-transfer" in runcoord)
+need("MIXHEAD-8 slash-gaps-materialize", "materializeAtomSegment(b)" in slash and "materializeAtomSegment(b)" in detect and "\"_link\": trimmed" in detect and "atom-materialize" in handoff and "materializeAtomSegment(b)" in atom and "sel-atom-preserve" in atom)
+need("MIXHEAD-9 forge-guard", "func forgeAtomSegmentGuard(" in handoff and "forgeAtomSegmentGuard(act, on: b)" in slash and "EDIT md forge veto" in handoff and "EDIT md forge atomize" in handoff and "atomSkipped" in detect and "segmentHasInlineAtom(target)" in slash)
+need("MIXHEAD-10 card-split", "func splitSegmentForCard(" in handoff and "EDIT card split" in handoff and slash.count("splitSegmentForCard(act, on: b)") == 2)
+need("MIXHEAD-11 exempt-unclosed-fence", "未闭合围栏按" in atom and "段尾闭合" in atom and "table_aligns" in atom)
+need("MIXHEAD-12 toolbar-applied-interval", "appliedStart" in nav and "slashSession.appliedStart = s" in slash + handoff and "src=applied" in detect and "sourcePrefix.count" not in detect)
+print("MIXHEAD FAIL: " + "; ".join(problems) if problems else "MIXHEAD OK")
+PYEOF
+)
+if [ "$MIXHEADOUT" = "MIXHEAD OK" ]; then
+  ok "MIXHEAD-1..12 混排物化/提交边界/forge守卫/卡拆段/豁免/真实区间"
+else
+  bad "MIXHEAD 混排物化机制漂移：$MIXHEADOUT"
+fi
+
+echo "[MIXHEAD-F1] 数据丢失三项锁（混排扩大 F1 审计实证）：highlight 回读专用键、导出 HTML/PDF 原子门与字面剥定界、callout 头行正文/numberList 起始号保真"
+MIXHEADF1OUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+marks = src.get("MomentMarks.swift","")
+inline = src.get("MomentEditorInline.swift","")
+hl = src.get("MomentEditorInlineHighlight.swift","")
+lib = src.get("MomentLibraryTypes.swift","")
+md = src.get("MomentEditorModelMd.swift","")
+blocks = src.get("MomentExportBlocks.swift","")
+pdf = src.get("MomentExportPdfDrawBlocks.swift","")
+atom = src.get("MomentAtomKind.swift","")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("MIXHEAD-13 highlight-roundtrip", "momentRunMarks" in inline and "attrs[.momentRunMarks]" in marks and "attrs[.momentRunMarks]" in marks.split("func runs(from")[-1] and ".momentRunMarks" in hl)
+need("MIXHEAD-14 runsEqual-full-keys", all(k in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] for k in ['"highlight"','"wiki"','"sup"','"sub"','"underline"']))
+need("MIXHEAD-15 export-atom-gate", "var hasAtomRun" in lib and "!b.hasAtomRun" in blocks and "block.hasAtomRun" in md and "!b.hasAtomRun" in pdf)
+need("MIXHEAD-16 pdf-per-run-strip", "ExportInlines.plain(runs: b.runs)" not in pdf and "func stripLiteralMarks(" in pdf and "inlineMarkSpans(text)" in pdf and 'r["_atom"] != nil' in pdf)
+need("MIXHEAD-17 callout-head-body", "stripDelims(tail)" in atom and "tail.isEmpty ? []" in atom)
+need("MIXHEAD-18 number-start-lang-register", 'a["start"] = start' in atom and "无 lang 字段" in atom)
+print("MIXHEAD-F1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-F1 OK")
+PYEOF
+)
+if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
+  ok "MIXHEAD-13..18 highlight回读/导出原子门/PDF剥定界/callout头行"
+else
+  bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
 fi

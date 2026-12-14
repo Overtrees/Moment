@@ -185,15 +185,10 @@ extension EditorModel {
         return lines
     }
 
-    /// MD 源段内容行走查结果（forge 换项的输入
-    /// 单点）：内容行集（runs + 源任务勾选态，
-    /// 与解析树呈现先序同序）与换项保真元数据
-    /// ——callout 头行原文（源首块为 Callout
-    /// 时，样式/自定义标题/折叠符的唯一载体）、
-    /// 代码围栏开行原文（源首块为 Code 时，语
-    /// 言标记的唯一载体）、首个有序列表起始号
-    /// （源首块为有序 List 时）。forge 消费三者
-    /// 使同项重选逐字幂等。
+    /// MD 源段内容行走查结果（forge 输入单点）：
+    /// 内容行集 + 换项保真元数据（callout 头行/
+    /// 代码围栏开行原文、有序起始号），同项重选
+    /// 逐字幂等。
     struct MdStrip {
         var lines: [(runs: [[String: Any]],
                       checked: Bool?)] = []
@@ -203,11 +198,8 @@ extension EditorModel {
     }
 
     /// MD 源段纯内容行（M-05/F-07）：md_parse_json
-    /// 全树递归走查（Heading/Para segs、Code/Math
-    /// 逐行、List 摊平带勾选、Quote/Callout 递归、
-    /// Divider 字面行）；混合块不丢尾/嵌套。树含
-    /// Table/Footnotes/未知回 nil 走源 runs 原路
-    /// （保内容优先）；非 MD 段回 nil。
+    /// 全树走查；树含 Table/Footnotes/未知回 nil
+    /// 走源 runs 原路，非 MD 段回 nil。
     func stripMdContent(_ b: BlockState)
         -> MdStrip? {
         // 回 nil 原因记行（决策可读：forge 走源
@@ -407,17 +399,11 @@ extension EditorModel {
         return promoted
     }
 
-    /// 行内斜杠命令：剥 token 后按修正选区包裹；
-    /// 无选区插入种子文并选中（打字替换种子）。
-    /// 载体统一字面标记（轮4）：bold/italic/code/
-    /// strikethrough 与 highlight/formula/hashtag
-    /// 同路落源码定界符（规格 sourcePrefix/Suffix
-    /// 单源），内文样式由 InlineDerive 派生单点
-    /// 恒涂——种子替换后标记仍在、样式同拍重涂。
-    /// 旧普通段 runs 标记路退役：种子替换靠
-    /// typingAttributes 继承，bold/italic/code
-    /// 字体 traits 丢失而 strike 独存（Revyl 复
-    /// 测），机制不统一。link 转链接表单。
+    /// 行内斜杠命令：剥 token 后按修正选区包裹，
+    /// 无选区插种子选中。载体统一字面标记（轮4，
+    /// 规格 sourcePrefix/Suffix 单源，InlineDerive
+    /// 恒涂）；含原子段五标记落 runs 标记、hashtag
+    /// 先物化（F2）。link 转链接表单。
     private func applyInlineSlash(_ act: String,
                                   on b: BlockState) {
         if act == "link" {
@@ -441,6 +427,22 @@ extension EditorModel {
                                  tokenStart: slashTokenStart,
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
+        // hashtag 入含原子段先物化（F2-2）：既有
+        // 字面 MD 转真混排，选区/落点按表换算；
+        // # 本身字面涂装形态不变。
+        var at0 = slashTokenStart
+        if act == "hashtag",
+           let map = materializeAtomSegment(b) {
+            if l > 0 {
+                let e = mapMixOffset(map, s + l)
+                s = mapMixOffset(map, s)
+                l = max(0, e - s)
+            }
+            at0 = mapMixOffset(map, at0)
+        }
+        // 原子段行内标记物化（助手单点 AtomKind）。
+        if applyInlineMarkInAtomSegment(act, on: b,
+            selStart: s, selLen: l) { return }
         let spec = SlashCmds.spec(act)
         if l > 0 {
             pendingSelectionLength = 0
@@ -450,16 +452,20 @@ extension EditorModel {
                 let mark = SlashCmds.spec(act)?
                     .sourcePrefix ?? "#"
                 insertRun(b, at: s, run: ["text": mark])
+                slashSession.appliedStart = s + mark.count
+                slashSession.appliedLen = l
                 pendingCaretOffset = s + l + mark.count
             } else {
                 let pre = spec?.sourcePrefix ?? ""
                 let suf = spec?.sourceSuffix ?? ""
                 insertRun(b, at: s + l, run: ["text": suf])
                 insertRun(b, at: s, run: ["text": pre])
+                slashSession.appliedStart = s + pre.count
+                slashSession.appliedLen = l
                 pendingCaretOffset = s + l + pre.count
             }
         } else {
-            let at = slashTokenStart
+            let at = at0
             // 种子选中（①）：caret=种子起点、selectionLength=种子长，经
             // 既有投递面落活选区（hashtag 选 # 后、字面选标记内）。
             if act == "hashtag" {
@@ -534,12 +540,8 @@ extension EditorModel {
                               target: BlockState,
                               parentList: BlockState?,
                               via: String) {
-        // 未知 act 首判否决（根治破坏性静默
-        // no-op）：旧形态先关会话、记最近、压
-        // 历史、剥 token、排落盘，switch default
-        // 才 break——原文被删且无从稽。现任何副
-        // 作用之前否决：不剥 token、不压历史、
-        // 不落盘、会话保留可重选，Diag 记否决行。
+        // 未知 act 首判否决：任何副作用之前否决，
+        // 不剥 token/不压历史/不落盘，会话保留。
         guard Self.slashKnownActs.contains(act)
         else {
             DiagLog.shared.log(.warn,
@@ -547,12 +549,8 @@ extension EditorModel {
                 + "via=\(via) \(target.id)")
             return
         }
-        // 组字查询清除（fix/slash-insert-atom-mix
-        // 模拟器 marked 轮实证）：面板点选时拼音
-        // 查询仍 marked，套用后 marked 提交回文本
-        // 致 /+查询复活、后续斜杠整行接管。套用
-        // 前清 marked（查询非正文），同步回模型
-        // 后 token 坐标不变。
+        // 组字查询清除：套用前清 marked（查询非
+        // 正文），防 /+查询复活；token 坐标不变。
         if let tv = tvForBlock(target.id),
            tv.markedTextRange != nil {
             tv.setMarkedText(
@@ -565,12 +563,8 @@ extension EditorModel {
         // 触发字符消费守卫：零长 token 而落点
         // 前有词界 / 时并入剥离（尾随 / 不残留）。
         consumeSlashTriggerIfNeeded(target)
-        // link 例外：表单在斜杠面板内原地替换列表，
-        // 会话保留到表单收口；最近使用也改到提交成功
-        // 时记录（Web 口径）。F-13：开表单不压历史、
-        // 不落盘——历史在提交时由 applyLink 压栈，
-        // 取消路径零副作用（原文不丢字、无幽灵撤销
-        // 步）。
+        // link 例外（F-13）：开表单不压历史/不落
+        // 盘，提交时 applyLink 压栈，取消零副作用。
         if act != "link" {
             invalidateSlashSession(
                 reason: "execute")
@@ -579,17 +573,9 @@ extension EditorModel {
         }
         DiagLog.shared.log(.info,
             "EDIT md apply \(act) via=\(via)")
-        // 行内原子插入（除表格外全型，2026-12-
-        // 12 裁定，项集 atomSlashActs 单源）：
-        // 段内有其他内容或部分选区时落行内原
-        // 子（同行混排），空段/整段选区维持块
-        // 级本体（forge/媒体块/formula 字面包
-        // 裹）；代码另过单行内容门（选区多行回
-        // 围栏 forge，shouldInsertInlineAtom 内
-        // 判）。列表项内 bullet/number 恒整表
-        // 换型优先（下方既有路），不升原子。
-        // formula 在行内集内，原子分流先于行内
-        // 包裹判定。
+        // 行内原子插入（atomSlashActs 单源）：有
+        // 同行伙伴落原子，空段/整段选区回块级本
+        // 体；列表项 bullet/number 整表换型优先。
         if Self.atomSlashActs.contains(act),
            !(parentList != nil
              && (act == "bulletList"
@@ -602,12 +588,26 @@ extension EditorModel {
                 "EDIT slash \(act) \(target.id)")
             return
         }
-        // table 恒块级：段中有他文拆段保文本
-        // （前后段原文保留、中间插表格段），
-        // 空段/整段选区走下方 forge 本体。
+        // table 恒块级：段中有他文拆段保文本；
+        // 含原子段整段选区亦拆段（F2-3，forge
+        // 压平丢原子禁行），空段走 forge 本体。
         if act == "table",
-           shouldInsertInlineAtom(target, act: act),
+           shouldInsertInlineAtom(target, act: act)
+               || segmentHasInlineAtom(target),
            splitSegmentForTable(target) {
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT slash \(act) \(target.id)")
+            return
+        }
+        // divider 入含原子段整段选区：原子插入保
+        // 内容（F2-3），不走 forge 压平整段。
+        if act == "divider",
+           segmentHasInlineAtom(target) {
+            slashSelStart = slashTokenStart
+            slashSelLen = 0
+            applyInlineAtomSlash(act, on: target,
+                                 via: via)
             scheduleSave()
             DiagLog.shared.log(.info,
                 "EDIT slash \(act) \(target.id)")
@@ -622,12 +622,8 @@ extension EditorModel {
         }
         removeRunRange(target, start: slashTokenStart,
                        len: slashTokenLen)
-        // 列表项 × 列表命令 = 整表换型（F-04 审计
-        // 建议、用户 2026-12-09 裁定按建议处理；Web
-        // convert_list_whole 早路同构）：只改父表
-        // type 并清 start，项集/序/runs 全保留，不
-        // 升格拆表；落点回触发项 token 起点（Web
-        // D-11 同位）。
+        // 列表项 × 列表命令 = 整表换型（F-04，convert_list_whole 早路同构）：
+        // 只改父表 type/清 start，项集全保留。
         if let list = parentList,
            act == "bulletList" || act == "numberList" {
             var n = list.node
@@ -656,13 +652,8 @@ extension EditorModel {
         if let list = parentList {
             b = promoteListItem(list: list, item: target)
         }
-        // MD 语法项（双态 forge 路，fix_editor_md_
-        // dual_state）：骨架构造单点 forgeMd——块
-        // 归一 paragraph + 骨架文本、落焦入编辑
-        // 态；旧类型转换路（convert 闭包 + 各转
-        // 换臂）整替退役。paragraph 项 = 脱骨架
-        // 回普通段（同路）。项集单源 mdForgeActs
-        // （选区多段套用的分流判据同读本集）。
+        // MD 语法项走 forgeMd 单点（mdForgeActs
+        // 单源）；paragraph = 脱骨架回普通段。
         if Self.mdForgeActs.contains(act) {
             // divider 选即渲染只属 token/浏览入
             // 口（Web op_convert 特例）；选区入口
@@ -700,6 +691,12 @@ extension EditorModel {
             }
             focusCaretEnd = false
         case "imgTextCard", "imageTextRow":
+            // imgTextCard 段内有文拆段保文本
+            // （F2-4），不整段换卡吞文。
+            if act == "imgTextCard",
+               splitSegmentForCard(act, on: b) {
+                break
+            }
             // 占位文案落数据（原版口径），尾随空段承接
             // 焦点（原子卡本身无文本面可落）。文案走
             // 语言包键（fix_seed_placeholder_i18n，
@@ -716,6 +713,10 @@ extension EditorModel {
             focusBlockId = p.id
             focusCaretEnd = false
         case "musicCard":
+            // musicCard 段内有文拆段保文本（F2-4）。
+            if splitSegmentForCard(act, on: b) {
+                break
+            }
             b.node = ["id": b.id, "type": "musicCard",
                       "status": "input", "url": ""]
             b.nodeVersion += 1
@@ -730,16 +731,10 @@ extension EditorModel {
             "EDIT slash \(act) \(b.id)")
     }
 
-    /// MD 骨架构造单点（设计 §5.3 forge）：源块
-    /// 内容行按项骨架包裹 → 块归一 paragraph →
-    /// 落焦入编辑态。三入口（token/选区/浏览）
-    /// 与编辑态内换项共用本点：源为 MD 段先剥
-    /// 旧骨架（stripMdContent 全树走查，换项不
-    /// 叠前缀、往返逐字不变、勾选随行集同源携
-    /// 带）；typed 块摘语义取纯文本行（todo 首
-    /// 行继承勾选）；列表项已由执行体升格。骨
-    /// 架只在此整串构造（§5.4 构造原子性），
-    /// 落点恒在骨架前缀之后。
+    /// MD 骨架构造单点（§5.3 forge）：内容行按
+    /// 项骨架包裹、块归一 paragraph、落焦编辑
+    /// 态；源 MD 段先剥旧骨架（stripMdContent，
+    /// 换项不叠前缀）。含原子段先过守卫（F2）。
     func forgeMd(_ act: String,
                          on b: BlockState,
                          dividerImmediate: Bool = true) {
@@ -750,6 +745,12 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT slash veto forge act=\(act) "
                 + "\(b.id)")
+            return
+        }
+        // 含原子段守卫（F2-2/3）：paragraph 先物
+        // 化、段级项原子化套用、table/divider/
+        // 多行 code/math 否决，骨架不包原子。
+        if forgeAtomSegmentGuard(act, on: b) {
             return
         }
         // 内容行集：(runs, 源任务勾选态) + 换项

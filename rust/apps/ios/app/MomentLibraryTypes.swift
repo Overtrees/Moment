@@ -316,6 +316,18 @@ final class BlockState: ObservableObject, Identifiable {
             && !body.contains("\r")
     }
 
+    /// 含原子 run 判据单点（F1，Web has_inline_
+    /// atom 同口径：任意 typed 非 link 子节点，
+    /// 真原子与不透明原子同入）：mdKind 预览门
+    /// 与导出 isMdSource 共用——含原子段 text
+    /// 只剩占位/展开面，MD 解析树无 runs/_atom
+    /// 通道，进树即原子正文丢只剩 U+FFFC。
+    var hasAtomRun: Bool {
+        runs.contains {
+            $0["_atom"] as? [String: Any] != nil
+        }
+    }
+
     /// 原子 callout 变体（节点形单点：顶层
     /// calloutType 优先、attrs 兜底，与块级
     /// calloutVariant 同读法；非法值回 note）。
@@ -480,8 +492,12 @@ final class BlockState: ObservableObject, Identifiable {
     static func runsEqual(_ a: [[String: Any]],
                           _ b: [[String: Any]]) -> Bool {
         guard a.count == b.count else { return false }
+        // 键全集（F1）：highlight/wiki/sup/sub
+        // 曾缺席——斜杠/物化只改高亮时误判未改、
+        // flushedNode 带回旧 children 不落盘。
         let keys = ["text", "bold", "italic", "underline",
-                    "strikethrough", "code"]
+                    "strikethrough", "code", "highlight",
+                    "wiki", "sup", "sub"]
         for i in a.indices {
             for k in keys {
                 let av = a[i][k], bv = b[i][k]
