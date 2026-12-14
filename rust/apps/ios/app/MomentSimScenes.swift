@@ -46,21 +46,16 @@ extension ListView {
                     }
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
-                case "home-many":
-                    openHomeManyScene()
-                case "home-search":
-                    openHomeManyScene(search: "")
+                case "home-many": openHomeManyScene()
+                case "home-search": openHomeManyScene(search: "")
                 case "home-search-hit":
                     openHomeManyScene(search: "旅行")
                 case "home-search-empty":
                     openHomeManyScene(
                         search: "不存在xyz")
-                case "home-search-kb":
-                    openHomeSearchKbScene()
-                case "substitutes":
-                    openSubstitutesScene()
-                case "table-heading":
-                    openTableHeadingScene()
+                case "home-search-kb": openHomeSearchKbScene()
+                case "substitutes": openSubstitutesScene()
+                case "table-heading": openTableHeadingScene()
                 case "empty-code", "empty-code-edit":
                     openEmptyCodeScene(scene)
                 case "code-chain-insert",
@@ -71,16 +66,13 @@ extension ListView {
                 case "scroll-short", "scroll-long":
                     openScrollScene(
                         long: scene == "scroll-long")
-                case "statusbar-flip":
-                    openStatusBarFlipScene()
-                case "audit-plain":
-                    openAuditPlainScene()
+                case "statusbar-flip": openStatusBarFlipScene()
+                case "audit-plain": openAuditPlainScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold":
                     openAuditMdScene(scene)
-                case "first-line-enter":
-                    openFirstLineEnterScene()
+                case "first-line-enter": openFirstLineEnterScene()
                 case "audit-mid4":
                     openAuditMid4Scene()
                 case "measure-kb":
@@ -101,8 +93,15 @@ extension ListView {
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":
-                    for m in library.memos.prefix(2) {
-                        library.softRemove(m)
+                    for m in library.memos.prefix(2) { library.softRemove(m) }
+                    nav.openSettings()
+                case "settings-permissions", "settings-backup",
+                     "settings-backup-export",
+                     "settings-backup-export-dark":
+                    if scene.hasSuffix("-dark") {
+                        UIApplication.shared.windows.first(
+                            where: { $0.isKeyWindow })?
+                            .overrideUserInterfaceStyle = .dark
                     }
                     nav.openSettings()
                 default:

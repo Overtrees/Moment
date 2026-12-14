@@ -40,6 +40,13 @@ struct BackupView: View {
     }
 
     final class BackupUI: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        init() {
+            if SimScene.current.hasPrefix("settings-backup-export") {
+                confirmExport = true
+            }
+        }
+        #endif
         @Published var confirmExport = false
         /// 备份重活进行中（audit_perf_data F5）：
         /// 导出/校验/导入在 Library.backupQueue

@@ -395,8 +395,12 @@ struct SettingsView: View {
         // 模拟器截图 harness（sim 构建专属旗，生产包
         // 不编入）：scene=recycle 时预置回收子页路由。
         init() {
-            if SimScene.current == "recycle" {
-                route = .recycle
+            switch SimScene.current {
+            case "recycle": route = .recycle
+            case "settings-permissions": route = .permissions
+            case "settings-backup", "settings-backup-export",
+                 "settings-backup-export-dark": route = .backup
+            default: break
             }
         }
         #endif
