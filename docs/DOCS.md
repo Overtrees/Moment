@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（733 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（734 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（320 份）
+### fix_* — 修复线（321 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -283,6 +283,7 @@
 - `fix_mix_reg_i3_mark_grammar_20261214.md` — 线 I3：标记文法盲区换 core 解析器单源（2026-12-14）
 - `fix_mix_reg_i4_atom_identity_20261214.md` — 原子身份与 children 标记保真（登记项 I4，2026-12-14）
 - `fix_mix_reg_i5_clipboard_materialize_20261214.md` — 登记线 I5：剪贴板 FFFC 原子身份恢复 + 未聚焦导入存量物化（2026-12-14）
+- `fix_mix_registered_parallel_20261214.md` — 登记线 I 五子线合流汇总（2026-12-14）
 - `fix_multiselect_text_selection_conflict_20261204.md` — Web 多选与系统文本选择冲突（fix_multiselect_text_selection_conflict_20261204）
 - `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
 - `fix_native_123_verdicts_20261205.md` — 123 线报告：0.9.122 装机判读四件未结项——代码层定因 + 根治落码
