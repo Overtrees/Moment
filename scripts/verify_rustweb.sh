@@ -6392,6 +6392,44 @@ print("✓ §110 原子输入态不溢出：骨架/原子面/面板三面封顶�
 PYEOF110
 [ $? -ne 0 ] && FAIL=1
 
+# --- 111) 插入原子/标记后光标几何锚锁（线 T：落点停
+# ce=false 原子 span 后元素边界无几何锚、WebKit 绘上行
+# 行首。rangePoint 面后/面前落点恒走文本锚单点
+# caretAnchorAfterEl/BeforeEl，禁回元素边界；探针多行
+# 逐型锁光标 rect 在目标段+续打同行）---
+echo "§111 插入后光标几何锚（fix_web_insert_caret_jump）"
+gate python3 - "$WEB" <<'PYEOF111'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+sel = (web / "src/editor/js/selection.js").read_text(encoding="utf-8")
+for needle in ("function caretAnchorAfterEl(el)",
+               "function caretAnchorBeforeEl(el)",
+               "? caretAnchorBeforeEl(atom) : caretAnchorAfterEl(atom)",
+               "if (outer.parentNode) return caretAnchorAfterEl(outer);",
+               "return caretAnchorAfterEl(n);",
+               "if (atom && atom.parentNode) return caretAnchorAfterEl(atom);"):
+    if needle not in sel:
+        fail.append("缺 " + needle[:60])
+for needle in ("caretAnchorBeforeEl(next)", "caretAnchorAfterEl(prev)"):
+    if needle not in (web / "src/editor/js/apply.js").read_text(encoding="utf-8"):
+        fail.append("删原子落点缺 " + needle)
+if "rangePoint(el, toEnd ? 1000000000 : 0)" not in (web / "src/editor/js/core.js").read_text(encoding="utf-8"):
+    fail.append("段缘落点未走 rangePoint 文本锚")
+if "caretAnchorAfterEl(lastNode)" not in (web / "src/editor/js/md-session.js").read_text(encoding="utf-8"):
+    fail.append("粘贴尾落点缺文本锚")
+for bad in ("[atom.parentNode, idx + 1]", "[outer.parentNode, idx + 1]",
+            "return [parent, idx]", "return [el, 0]"):
+    if bad in sel:
+        fail.append("元素边界落点残留 " + bad)
+probe = web.parent.parent.parent / "tests/probe_insert_caret_multiline.mjs"
+if not probe.exists():
+    fail.append("探针 probe_insert_caret_multiline 未入册")
+if fail:
+    print("§111 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §111 插入后光标几何锚：面后/面前文本锚单点+元素边界零残留+探针入册")
+PYEOF111
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

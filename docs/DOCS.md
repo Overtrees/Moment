@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（755 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（756 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（340 份）
+### fix_* — 修复线（341 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -411,6 +411,7 @@
 - `fix_web_import_render_20261203.md` — Web 导入后首渲停滞——定因与根治（2026-12-03）
 - `fix_web_inline_click_edit_20261214.md` — Web 同行混排点击进编辑根治 + 面板统一（2026-12-14）
 - `fix_web_inline_formula_align_20261212.md` — Web 行内公式垂直对齐根治（2026-12-12）
+- `fix_web_insert_caret_jump_20261214.md` — Web 插入样式/原子块后光标跳上行行首根治（线 T，2026-12-14）
 - `fix_web_landscape_rail_20261211.md` — Web 手机横屏右侧竖栏（2026-12-11）
 - `fix_web_language_card_gap_20261211.md` — Web 语言页卡片上下间距（2026-12-11）
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）

@@ -38,6 +38,31 @@
     span.parentNode.insertBefore(t, span.nextSibling);
     return [t, 0];
   }
+  // 原子/标记面后光标锚（线 T，2026-12-14 真机报插入
+  // 样式/原子块后光标跳上行行首）：落点停在 ce=false
+  // 原子 span 后的元素边界同样无几何锚（range rect
+  // 0,0、WebKit 绘到上行/上两行行首），逻辑偏移与续
+  // 打落点虽对、视觉光标错位。与骨架锚同机制：紧邻
+  // 文本节点起点即锚（涂装尾锚零宽空格在场时正是它）；
+  // 紧邻为元素/无兄弟则就地建零宽锚，绝不越过相邻面
+  // 找文本（会串到下一原子后）。零宽锚不入坐标真值
+  // （mdTextUpto/normalize 剥除口径同骨架锚）。
+  function caretAnchorAfterEl(el) {
+    const n = el.nextSibling;
+    if (n && n.nodeType === 3) return [n, 0];
+    const t = document.createTextNode('\u200b');
+    el.parentNode.insertBefore(t, el.nextSibling);
+    return [t, 0];
+  }
+  // 面前落点同理：紧邻文本尾即锚；无则面前建零宽锚、
+  // 落其后（视觉在面左缘，续打入锚后仍在面前）。
+  function caretAnchorBeforeEl(el) {
+    const n = el.previousSibling;
+    if (n && n.nodeType === 3) return [n, n.textContent.length];
+    const t = document.createTextNode('\u200b');
+    el.parentNode.insertBefore(t, el);
+    return [t, 1];
+  }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
   // → Range 端点 [node, off]
   function rangePoint(el, off) {
@@ -55,9 +80,8 @@
         const atom = n.parentElement && n.parentElement.closest
           ? n.parentElement.closest('span.mn-atom') : null;
         if (atom && atom.parentNode && rem <= n.textContent.length) {
-          const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
           return rem * 2 <= n.textContent.length
-            ? [atom.parentNode, idx] : [atom.parentNode, idx + 1];
+            ? caretAnchorBeforeEl(atom) : caretAnchorAfterEl(atom);
         }
         // 零宽光标锚不入源码坐标（mdTextUpto 剥除口径）：
         // 本映射须同口径跳锚计数、落点换回原始下标——
@@ -108,37 +132,33 @@
                 && outer === outer.parentElement.lastChild) {
               outer = outer.parentElement;
             }
-            if (outer.parentNode) {
-              const idx = Array.prototype.indexOf.call(
-                outer.parentNode.childNodes, outer);
-              return [outer.parentNode, idx + 1];
-            }
+            if (outer.parentNode) return caretAnchorAfterEl(outer);
           }
           return [n, n.textContent.length];
         }
         rem -= visLen;
       } else if (n.classList && n.classList.contains('mn-atom')
           && n.textContent === '' && rem === 0 && n.parentNode) {
-        const idx = Array.prototype.indexOf.call(n.parentNode.childNodes, n);
-        return [n.parentNode, idx + 1];
+        return caretAnchorAfterEl(n);
       } else if (n.tagName === 'BR') {
-        const parent = n.parentNode;
-        const idx = Array.prototype.indexOf.call(parent.childNodes, n);
-        if (rem === 0) return [parent, idx];
+        // BR 两侧同为元素边界无几何锚（扩大审计同族）：
+        // 前落紧邻文本尾/零宽锚，后落紧邻文本首/零宽锚。
+        if (rem === 0) return caretAnchorBeforeEl(n);
         rem -= 1;
-        if (rem === 0) return [parent, idx + 1];
+        if (rem === 0) return caretAnchorAfterEl(n);
       }
     }
     if (lastText) {
       const atom = lastText.parentElement && lastText.parentElement.closest
         ? lastText.parentElement.closest('span.mn-atom') : null;
-      if (atom && atom.parentNode) {
-        const idx = Array.prototype.indexOf.call(atom.parentNode.childNodes, atom);
-        return [atom.parentNode, idx + 1];
-      }
+      if (atom && atom.parentNode) return caretAnchorAfterEl(atom);
       return [lastText, lastText.textContent.length];
     }
-    return [el, 0];
+    // 空段无文本节点：元素边界 [el,0] 无几何锚（日志
+    // focus boundary off=0 实证），建零宽锚落其首。
+    const t = document.createTextNode('\u200b');
+    el.appendChild(t);
+    return [t, 0];
   }
   function posFromNode(el, node, off) {
     // 与 rangePoint 互逆的源码坐标（<br> 计 1）：旧口径
