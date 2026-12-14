@@ -6253,6 +6253,37 @@ print("✓ §106 SW 导航入口限定：缓存优先只供入口、任意路径
 PYEOF106
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- 107) 撤销统一注册锁（fix_web_undo_blocks：桥外直改
+# doc 的块/原子操作经 doc 守望统一入历史栈，逐消费方
+# 补压栈禁止回归）---
+echo "§107 撤销统一注册（fix_web_undo_blocks）"
+gate python3 - "$WEB" "$ROOT" <<'PYEOF107'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); root = pathlib.Path(sys.argv[2])
+fail = []
+hw = web / "src/editor/hooks/history_watch.rs"
+if not hw.exists():
+    fail.append("history_watch.rs 缺失")
+else:
+    t = hw.read_text(encoding="utf-8")
+    for needle in ("use_history_watch", "HistChange::System", "HistChange::TextField",
+                   "hist watch: registered", "classify_system_trail_and_card_meta"):
+        if needle not in t:
+            fail.append("history_watch 缺 " + needle)
+ed = (web / "src/editor.rs").read_text(encoding="utf-8")
+if "hooks::use_history_watch(doc, hist, hist_idx, hist_clock, layout_sig)" not in ed:
+    fail.append("editor.rs 未接线 use_history_watch")
+if not (root / "tests/probe_web_undo_blocks.mjs").exists():
+    fail.append("探针 tests/probe_web_undo_blocks.mjs 缺失")
+if "probe_web_undo_blocks" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
+    fail.append("l1_manifest 未登记 probe_web_undo_blocks")
+if fail:
+    print("§107 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §107 撤销统一注册：doc 守望单源+系统/逐键分类+探针入册")
+PYEOF107
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
