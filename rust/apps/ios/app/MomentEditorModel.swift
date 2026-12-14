@@ -731,6 +731,7 @@ final class EditorModel: ObservableObject {
             + "unknown=\(censusUnknown) "
             + "chars=\(censusChars) "
             + "init=\(censusInitMs)ms")
+        captureHistoryBaseline(via: "init")
     }
 
     /// 会话驻留注销（fix_img_skeleton_

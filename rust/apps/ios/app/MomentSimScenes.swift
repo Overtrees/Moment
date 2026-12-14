@@ -68,6 +68,7 @@ extension ListView {
                         long: scene == "scroll-long")
                 case "statusbar-flip": openStatusBarFlipScene()
                 case "audit-plain": openAuditPlainScene()
+                case "undo-blocks": openUndoBlocksScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "md-mark-preview", "slash-head":

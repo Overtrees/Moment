@@ -156,6 +156,15 @@ struct UndoHistoryCore<Payload> {
     /// 在两态之间完整可见）。
     var selDeriver: ((Payload, Payload) -> UndoSel?)?
 
+    /// 统一事务基线（fix_ios_undo_blocks）：最近
+    /// 已记账/已认领快照，落盘漏斗差分捕获未显式
+    /// 注册的结构变更；captureSuppress = 步进自身
+    /// 不捕获；lastTextFeedAt = 爆发窗免快照判据。
+    var baseline: Payload?
+    var baselineKey: String?
+    var captureSuppress = false
+    var lastTextFeedAt: Double = 0
+
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
     var undoDepth: Int { undoStack.count }

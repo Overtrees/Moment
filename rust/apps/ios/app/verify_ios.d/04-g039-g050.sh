@@ -1104,6 +1104,19 @@ if census @f "$EMODELALL" 'EDIT undo core ' =1 'merged=\\(history.mergedCount)' 
 else
   bad "E47-7 Diag 结果量缺失"
 fi
+# E47-9 统一事务捕获（fix_ios_undo_blocks）：落盘漏斗 scheduleSave/saveNow 基线差分记账
+# + 快照全集含背景 + 步进呈现直达。负对照：删 capture 调用/背景键/presentRun 任一即红。
+if census @f "$EMODELALL" 'func captureHistoryBaseline' =1 \
+   'captureHistoryBaseline(via: "scheduleSave")' =1 \
+   'captureHistoryBaseline(via: "saveNow")' =1 \
+   'captureHistoryBaseline(via: "undo")' =1 \
+   '"bgColor": bgColor' P '"bgImage": bgImageFileId' P \
+   'reason: "undo")' P 'reason: "redo")' P \
+   'EDIT undo capture via=' P; then
+  ok "E47-9 统一事务捕获 + 快照背景全集 + 步进呈现直达在位"
+else
+  bad "E47-9 统一事务捕获接线缺失"
+fi
 # E47-8 构建接线（仿 PC44-1）：MomentUndo.swift在 build-app2.sh 全遍登记（24 处 = 各遍输入 +
 # primary 遍）且 undo.o 恰 2 处（自有primary 遍产出 + 主链接行）。F-09
 # 一期新增（impl_cross_block_selection_p1.md /fix_statusbar_sampling.md /fix_image_card_load.md

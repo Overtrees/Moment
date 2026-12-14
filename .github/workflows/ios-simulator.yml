@@ -405,6 +405,8 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
+              undo-blocks)
+                wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" 120 || true ;;
               *) wait_ready "$UDID" "$scene" 30 || true ;;
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
@@ -418,6 +420,11 @@ jobs:
             esac
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
+            if [ "$scene" = "undo-blocks" ]; then
+              cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
+              cat audit-undo-blocks.txt || true
+              grep -a -q "DONE fails=0" audit-undo-blocks.txt && echo "UNDO-BLOCKS PASS" || { echo "UNDO-BLOCKS FAIL"; exit 1; }
+            fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
