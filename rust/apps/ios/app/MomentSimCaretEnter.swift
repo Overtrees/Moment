@@ -354,6 +354,13 @@ extension AuditMdRunner {
         step(0.8) {
             if act != "table" {
                 self.type("乙", into: self.target())
+                // 中间账：乙落点先落账，终判红时
+                // 分辨键入未落 vs 升格丢文。
+                let b = self.target()
+                self.log("slash-head \(act) typed"
+                    + " sel=\(self.ed.tvForBlock(b.id)?.selectedRange.location ?? -1)"
+                    + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
+                self.ceDump()
             }
         }
         step(0.6) {
@@ -373,14 +380,37 @@ extension AuditMdRunner {
                     .flatMap { BlockKind
                         .canonicalAtomType($0) }
             }
+            // 乙去向按形态判（Web probe 同口径）：
+            // 胶囊型乙为原子后普通文、forge 三型
+            // 乙在骨架内容里、升格后入宿主原子正
+            // 文——b.text 只剩 U+FFFC 占位格，查
+            // b.text 恒假红（audit 49300927569
+            // 三型 final FAIL 定因：oracle 错位非
+            // 产品丢字）。展开账逐 run 原子取正文。
+            let bodies = b.runs.compactMap {
+                ($0["_atom"] as? [String: Any])
+                    .map { BlockState.atomBodyText($0) }
+            }
+            let plain = b.runs.map { r in
+                (r["_atom"] as? [String: Any])
+                    .map { "<\(BlockState.atomBodyText($0))>" }
+                    ?? (r["text"] as? String ?? "")
+            }.joined()
+            let forge = ["heading1", "todo",
+                         "bulletList"].contains(act)
+            let yiKept = forge
+                ? (bodies.first?.contains("乙") ?? false)
+                : plain.contains("乙")
             let pass = act == "table"
                 ? atoms.isEmpty
                 : atoms == [want, "quote"]
-                    && b.text.contains("乙")
+                    && yiKept
                     && self.ed.atomEdit == nil
             self.log("slash-head \(act)"
                 + " \(pass ? "PASS" : "FAIL")"
                 + " atoms=\(atoms.joined(separator: ","))"
+                + " bodies=[\(bodies.joined(separator: "|"))]"
+                + " plain=[\(plain.replacingOccurrences(of: "\n", with: "⏎"))]"
                 + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
             self.snap("slash-head", act)
             self.ceDump()
