@@ -608,7 +608,10 @@ struct BlockRow: View {
                         ? 14
                         : block.type == "todo" ? 8 : 0)
         .padding(.trailing,
-                 block.type == "callout" || block.type == "quote"
+                 block.type == "codeBlock"
+                    && block.codeLang != nil
+                    ? 70
+                    : block.type == "callout" || block.type == "quote"
                     || block.type == "codeBlock"
                     ? 14
                     : block.type == "todo" ? 8 : 0)
@@ -629,6 +632,23 @@ struct BlockRow: View {
                     cornerRadius: T.mdFaceRadius)
                     .strokeBorder(T.mdFaceBorder,
                                   lineWidth: 0.5)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            // 块级代码语言 chip（I2，与 MD 预览
+            // Code 面同形；尾距预留在 trailing
+            // padding，chip 不压字）。
+            if block.type == "codeBlock",
+               let lang = block.codeLang {
+                Text(lang)
+                    .font(FontFactory.font(
+                        size: 11, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .glassControl(
+                        radius: T.mdFaceChipRadius)
+                    .padding(8)
             }
         }
         .overlay {

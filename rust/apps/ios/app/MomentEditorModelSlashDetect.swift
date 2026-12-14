@@ -736,7 +736,8 @@ extension EditorModel {
             draft: BlockState.atomBodyText(atom),
             level: BlockState.atomLevel(atom),
             checked: BlockState.atomChecked(atom),
-            start: BlockState.atomStart(atom))
+            start: BlockState.atomStart(atom),
+            lang: BlockState.atomLang(atom) ?? "")
         DiagLog.shared.log(.info,
             "EDIT atom edit open \(block.id) "
             + "type=\(atomEdit?.type ?? "") "
@@ -830,7 +831,9 @@ extension EditorModel {
                 level: st.level,
                 checked: st.checked,
                 start: st.start,
-                variant: st.variant)
+                variant: st.variant,
+                lang: st.type == "codeBlock"
+                    ? st.lang : nil)
             b.runs[hit.index] =
                 BlockState.inlineAtomRun(node)
             b.nodeVersion += 1
@@ -841,6 +844,7 @@ extension EditorModel {
                 + "variant=\(st.variant) "
                 + "level=\(st.level) "
                 + "checked=\(st.checked ? 1 : 0) "
+                + "lang=\(st.lang.isEmpty ? "-" : st.lang) "
                 + "len=\(draft.count)")
         }
         focusBlockId = b.id

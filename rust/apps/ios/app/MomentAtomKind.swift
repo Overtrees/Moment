@@ -1,16 +1,14 @@
-// 行内原子全型助手（除表格外全型原子化）：
-// 逐型节点形读/写单点（构造/取材/写回/标题
-// 键）+ 混排物化本体。型集 MomentBlockKind、
-// 面渲染 MomentMdFace、分流 Slash*、物化接入
-// 面 MomentEditorModelMdHandoff。
+// 行内原子全型助手（除表格外全型原子化）：逐型节点形
+// 读/写单点（构造/取材/写回/标题键）+ 混排物化本体。
+// 型集 MomentBlockKind、面渲染 MomentMdFace、分流
+// Slash*、物化接入面 MomentEditorModelMdHandoff。
 import Foundation
 
 extension BlockState {
     /// 原子标题级别（attrs.level 优先；别名型
     /// heading1/2/3 取尾数字；钳 1...3）。
     static func atomLevel(_ c: [String: Any]) -> Int {
-        if let l = (c["attrs"] as? [String: Any])?[
-            "level"] as? Int {
+        if let l = (c["attrs"] as? [String: Any])?["level"] as? Int {
             return min(3, max(1, l))
         }
         switch c["type"] as? String {
@@ -20,27 +18,22 @@ extension BlockState {
         }
     }
 
-    /// 原子待办勾选（attrs.checked，块级 todo
-    /// 同读法）。
+    /// 原子待办勾选（attrs.checked，块级 todo 同读法）。
     static func atomChecked(_ c: [String: Any]) -> Bool {
-        (c["attrs"] as? [String: Any])?["checked"]
-            as? Bool ?? false
+        (c["attrs"] as? [String: Any])?["checked"] as? Bool ?? false
     }
 
     /// 原子有序起始号（attrs.start，缺省 1）。
     static func atomStart(_ c: [String: Any]) -> Int {
-        let s = (c["attrs"] as? [String: Any])?[
-            "start"] as? Int ?? 1
+        let s = (c["attrs"] as? [String: Any])?["start"] as? Int ?? 1
         return max(1, s)
     }
 
     /// 原子媒体件数（gallery items 计数；image/
     /// imageTextRow 有源记 1、无源 0）。
-    static func atomMediaCount(
-        _ c: [String: Any]) -> Int {
+    static func atomMediaCount(_ c: [String: Any]) -> Int {
         let attrs = c["attrs"] as? [String: Any]
-        if let items = attrs?["items"]
-            as? [[String: Any]] {
+        if let items = attrs?["items"] as? [[String: Any]] {
             return items.count
         }
         let has = (attrs?["fileId"] as? String) != nil
@@ -50,47 +43,39 @@ extension BlockState {
         return has ? 1 : 0
     }
 
-    /// 原子正文取材单点（子编辑草稿/面文/导出
-    /// 共用）：divider 取装饰字（attrs.text）、
-    /// 媒体取说明（imageTextRow 顶层 text/
-    /// caption、image/gallery attrs.caption）、
-    /// 其余递归纯文本（列表原子 list-item 子
-    /// 递归同账）。
-    static func atomBodyText(_ c: [String: Any])
-        -> String {
+    /// 原子正文取材单点（子编辑草稿/面文/导出共用）：
+    /// divider 取装饰字（attrs.text）、媒体取说明
+    /// （imageTextRow 顶层 text/caption、image/gallery
+    /// attrs.caption）、其余递归纯文本（列表子递归同账）。
+    static func atomBodyText(_ c: [String: Any]) -> String {
         switch BlockKind.canonicalAtomType(c) {
         case "divider":
-            return (c["attrs"] as? [String: Any])?[
-                "text"] as? String
+            return (c["attrs"] as? [String: Any])?["text"] as? String
                 ?? c["text"] as? String ?? ""
         case "image", "gallery":
-            // 说明认顶层 caption（core 头 JSON
-            // 字段面），attrs.caption 旧形兼容读。
+            // 说明认顶层 caption（core 头 JSON 字段面），
+            // attrs.caption 旧形兼容读。
             let cap = (c["caption"] as? String)
-                ?? (c["attrs"] as? [String: Any])?[
-                    "caption"] as? String ?? ""
+                ?? (c["attrs"] as? [String: Any])?["caption"] as? String ?? ""
             return cap.isEmpty ? atomPlainText(c) : cap
         case "imageTextRow":
-            // 正文认 children 文本（core 同形），
-            // 顶层 text/caption 存量兼容读。
+            // 正文认 children 文本（core 同形），顶层
+            // text/caption 存量兼容读。
             let inner = atomPlainText(c)
             return inner.isEmpty
-                ? ((c["text"] as? String)
-                   ?? (c["caption"] as? String) ?? "")
+                ? ((c["text"] as? String) ?? (c["caption"] as? String) ?? "")
                 : inner
         default:
             return atomPlainText(c)
         }
     }
 
-    /// 空草稿整删型集：正文型清空 = 整删原子；
-    /// divider/媒体无正文语义，空草稿 = 去装
-    /// 饰/去说明、原子保留（删除走键盘整删）。
-    static func atomEmptyDeletes(
-        _ c: [String: Any]) -> Bool {
+    /// 空草稿整删型集：正文型清空 = 整删原子；divider/
+    /// 媒体无正文语义，空草稿 = 去装饰/去说明、原子
+    /// 保留（删除走键盘整删）。
+    static func atomEmptyDeletes(_ c: [String: Any]) -> Bool {
         switch BlockKind.canonicalAtomType(c) {
-        case "divider", "image", "gallery",
-             "imageTextRow":
+        case "divider", "image", "gallery", "imageTextRow":
             return false
         default:
             return true
@@ -98,8 +83,7 @@ extension BlockState {
     }
 
     /// 子编辑面板标题语言键（斜杠项键单源）。
-    static func atomTitleKey(
-        _ c: [String: Any]) -> String {
+    static func atomTitleKey(_ c: [String: Any]) -> String {
         switch BlockKind.canonicalAtomType(c) {
         case "callout": return "slash.callout"
         case "codeBlock": return "slash.code_block"
@@ -128,7 +112,8 @@ extension BlockState {
     static func makeAtomNode(act: String,
                              body: String,
                              variant: String,
-                             id: String?)
+                             id: String?,
+                             lang: String? = nil)
         -> [String: Any] {
         var n: [String: Any] = [
             "id": id ?? "a-" + UUID().uuidString
@@ -149,24 +134,20 @@ extension BlockState {
             kids()
         case "bulletList", "bulleted-list":
             n["type"] = "bulleted-list"
-            n["children"] = [[
-                "type": "list-item",
-                "children": [["text": body]],
-            ]]
+            n["children"] = [["type": "list-item",
+                              "children": [["text": body]]]]
         case "numberList", "numbered-list":
             n["type"] = "numbered-list"
             // start=1 缺省形不落键（core 同口径）。
             n["attrs"] = [String: Any]()
-            n["children"] = [[
-                "type": "list-item",
-                "children": [["text": body]],
-            ]]
+            n["children"] = [["type": "list-item",
+                              "children": [["text": body]]]]
         case "mathBlock", "formula":
             n["type"] = act
             kids()
         case "divider":
-            // 无内文型（core 定形）：装饰分割线
-            // 维持块级，原子不带 attrs.text。
+            // 无内文型（core 定形）：装饰分割线维持
+            // 块级，原子不带 attrs.text。
             n["type"] = "divider"
         case "image":
             n["type"] = "image"
@@ -174,8 +155,7 @@ extension BlockState {
             if !body.isEmpty { n["caption"] = body }
         case "gallery":
             n["type"] = "gallery"
-            n["attrs"] = [
-                "items": [[String: Any]]()]
+            n["attrs"] = ["items": [[String: Any]]()]
             if !body.isEmpty { n["caption"] = body }
         case "imageTextRow":
             n["type"] = "imageTextRow"
@@ -185,63 +165,66 @@ extension BlockState {
             n["type"] = "callout"
             n["calloutType"] = variant
             kids()
+        case "codeBlock":
+            n["type"] = "codeBlock"
+            // 语言落 attrs.lang（归一单点）；无语言
+            // 不落 attrs 键与存量逐字一致。
+            if let l = normalizeCodeLang(lang) {
+                n["attrs"] = ["lang": l]
+            }
+            kids()
         default:
-            // quote/codeBlock 及未知 act 兜底原形。
+            // quote 及未知 act 兜底原形。
             n["type"] = act
             kids()
         }
         return n
     }
 
-    /// 原子正文写回单点（子编辑提交/占位合并
-    /// 回收共用）：身份 id 与未编辑字段（媒体
-    /// items/fileId、callout 变体外字段）全保，
-    /// 逐型只换正文位；level/checked/start/
-    /// variant 由子编辑会话传入（nil = 不动）。
+    /// 原子正文写回单点（子编辑提交/占位合并回收
+    /// 共用）：身份 id 与未编辑字段（媒体 items/
+    /// fileId、callout 变体外字段）全保，逐型只换
+    /// 正文位；level/checked/start/variant/lang 由
+    /// 子编辑会话传入（nil = 不动，lang 空串=清除）。
     static func atomWithBody(
         _ atom: [String: Any], body: String,
         level: Int? = nil, checked: Bool? = nil,
-        start: Int? = nil,
-        variant: String? = nil) -> [String: Any] {
+        start: Int? = nil, variant: String? = nil,
+        lang: String? = nil) -> [String: Any] {
         var n = atom
         var attrs = n["attrs"] as? [String: Any] ?? [:]
         switch BlockKind.canonicalAtomType(atom) {
         case "heading":
             n["type"] = "heading"
-            attrs["level"] = min(
-                3, max(1, level ?? atomLevel(atom)))
+            attrs["level"] = min(3, max(1, level ?? atomLevel(atom)))
             n["attrs"] = attrs
             n["children"] = [["text": body]]
             n.removeValue(forKey: "text")
         case "todo":
-            attrs["checked"] = checked
-                ?? atomChecked(atom)
+            attrs["checked"] = checked ?? atomChecked(atom)
             n["attrs"] = attrs
             n["children"] = [["text": body]]
             n.removeValue(forKey: "text")
         case "bulleted-list", "numbered-list":
-            // 保 list-item 形：首子为 list-item
-            // 时只换其 children，余形直换。
-            if var first = (n["children"]
-                as? [[String: Any]])?.first,
-               first["type"] as? String
-                   == "list-item" {
+            // 保 list-item 形：首子为 list-item 时只换
+            // 其 children，余形直换。
+            if var first = (n["children"] as? [[String: Any]])?.first,
+               first["type"] as? String == "list-item" {
                 first["children"] = [["text": body]]
                 n["children"] = [first]
             } else {
                 n["children"] = [["text": body]]
             }
             n.removeValue(forKey: "text")
-            if BlockKind.canonicalAtomType(atom)
-                == "numbered-list" {
+            if BlockKind.canonicalAtomType(atom) == "numbered-list" {
                 let st = max(1, start ?? atomStart(atom))
                 if st > 1 { attrs["start"] = st }
                 else { attrs.removeValue(forKey: "start") }
                 n["attrs"] = attrs
             }
         case "divider":
-            // 无内文型：写回恒剥装饰位（core
-            // validate 口径，装饰维持块级）。
+            // 无内文型：写回恒剥装饰位（core validate
+            // 口径，装饰维持块级）。
             n["type"] = "divider"
             attrs.removeValue(forKey: "text")
             n["attrs"] = attrs.isEmpty ? nil : attrs
@@ -262,6 +245,19 @@ extension BlockState {
             if let variant { n["calloutType"] = variant }
             n["children"] = [["text": body]]
             n.removeValue(forKey: "text")
+        case "codeBlock":
+            // lang nil=保原值、空串=清除、值=归一落
+            // attrs.lang（子编辑 chip 单点）。
+            if let lang {
+                if let l = normalizeCodeLang(lang) {
+                    attrs["lang"] = l
+                } else {
+                    attrs.removeValue(forKey: "lang")
+                }
+                n["attrs"] = attrs.isEmpty ? nil : attrs
+            }
+            n["children"] = [["text": body]]
+            n.removeValue(forKey: "text")
         default:
             n["children"] = [["text": body]]
             n.removeValue(forKey: "text")
@@ -271,27 +267,23 @@ extension BlockState {
 }
 
 extension EditorModel {
-    /// 原子斜杠项集（除表格外全型，2026-12-12
-    /// 裁定）：段内有他文走行内原子、空段/整段
-    /// 选区回块级本体（forge/媒体块/公式字面
-    /// 包裹），分流判据 shouldInsertInlineAtom
-    /// 单点。table 不入集（段中拆段保文本，
-    /// splitSegmentForTable）；卡块冻结不入。
+    /// 原子斜杠项集（除表格外全型，2026-12-12 裁
+    /// 定）：段内有他文走行内原子、空段/整段选区回
+    /// 块级本体（forge/媒体块/公式字面包裹），分流
+    /// 判据 shouldInsertInlineAtom 单点。table 不入
+    /// 集（段中拆段保文本）；卡块冻结不入。
     static var atomSlashActs: Set<String> {
-        [
-            "quote", "callout", "codeBlock",
-            "heading1", "heading2", "heading3",
-            "todo", "bulletList", "numberList",
-            "mathBlock", "formula", "divider",
-            "image", "gallery", "imageTextRow",
-        ]
+        ["quote", "callout", "codeBlock",
+         "heading1", "heading2", "heading3",
+         "todo", "bulletList", "numberList",
+         "mathBlock", "formula", "divider",
+         "image", "gallery", "imageTextRow"]
     }
 
-    /// runs 字符区间切片（拆段保文本：标记/
-    /// _atom 身份随段走，边界 run 切分复制）。
+    /// runs 字符区间切片（拆段保文本：标记/_atom
+    /// 身份随段走，边界 run 切分复制）。
     func sliceRuns(_ runs: [[String: Any]],
-                   from: Int, to: Int)
-        -> [[String: Any]] {
+                   from: Int, to: Int) -> [[String: Any]] {
         var out: [[String: Any]] = []
         var pos = 0
         for r in runs {
@@ -301,9 +293,8 @@ extension EditorModel {
             let segE = min(pos + rl, to)
             if segS < segE {
                 var nr = r
-                nr["text"] = String(
-                    t.dropFirst(segS - pos)
-                        .prefix(segE - segS))
+                nr["text"] = String(t.dropFirst(segS - pos)
+                    .prefix(segE - segS))
                 out.append(nr)
             }
             pos += rl
@@ -311,27 +302,21 @@ extension EditorModel {
         return out
     }
 
-    /// table 段中拆段保文本（表格恒块级）：触
-    /// 发段有他文时不整段 forge 吞文——token
-    /// 剥离后按落点拆前后段（原文 runs 逐字
-    /// 保、原子身份随段），中间插表格骨架段
-    /// （选区文入表头、余种子表头同 forge 空
-    /// 段形），空侧不留空段。落焦表格段种子
-    /// 选中。仅顶层 paragraph/todo 宿主；其
-    /// 余回 false 走既有 forge。
-    func splitSegmentForTable(_ b: BlockState)
-        -> Bool {
-        guard b.type == "paragraph"
-                || b.type == "todo",
-              let idx = blocks.firstIndex(
-                where: { $0 === b })
+    /// table 段中拆段保文本（表格恒块级）：触发段有
+    /// 他文时不整段 forge 吞文——token 剥离后按落点
+    /// 拆前后段（原文 runs 逐字保、原子身份随段），
+    /// 中间插表格骨架段（选区文入表头、余种子表头
+    /// 同 forge 空段形），空侧不留空段。落焦表格段
+    /// 种子选中。仅顶层 paragraph/todo 宿主；其余回
+    /// false 走既有 forge。
+    func splitSegmentForTable(_ b: BlockState) -> Bool {
+        guard b.type == "paragraph" || b.type == "todo",
+              let idx = blocks.firstIndex(where: { $0 === b })
         else { return false }
-        removeRunRange(b, start: slashTokenStart,
-                       len: slashTokenLen)
+        removeRunRange(b, start: slashTokenStart, len: slashTokenLen)
         var (s, l) = adjustedSel(
             slashSelStart, slashSelLen,
-            tokenStart: slashTokenStart,
-            tokenLen: slashTokenLen)
+            tokenStart: slashTokenStart, tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
         // 选区含原子不压平入表头（F2-3）：选区
         // 文随前后段保全、表格按落点拆段插入。
@@ -564,6 +549,7 @@ extension EditorModel {
         var body = ""
         var variant = "note"
         var checked = false
+        var codeLang: String? = nil
         if shortQuote {
             hostAct = "quote"
             let t = b.text.trimmingCharacters(
@@ -629,13 +615,20 @@ extension EditorModel {
                 guard !body.contains("\n")
                 else { return false }
                 hostAct = "codeBlock"
+                // 围栏开行 info 首词收语言（I2）。
+                codeLang = BlockState.normalizeCodeLang(
+                    strip.codeFence.map {
+                        String($0.drop(while: {
+                            $0 == "`" || $0 == "~"
+                        }))
+                    })
             default:
                 hostAct = "divider"
             }
         }
         var host = BlockState.makeInlineAtom(
             type: hostAct, text: body,
-            variant: variant)
+            variant: variant, lang: codeLang)
         if hostAct == "todo", checked {
             var attrs = host["attrs"]
                 as? [String: Any] ?? [:]
@@ -738,6 +731,7 @@ extension EditorModel {
         var map = [Int](repeating: -1, count: oldLen + 1)
         var changed = false
         var lineAtoms = 0
+        var codeLangs = 0
         var markCount = 0
         var exemptLines = 0
         // 发射一格：旧偏移映射落新位。
@@ -884,12 +878,19 @@ extension EditorModel {
                         == true {
                     eff.removeLast()
                 }
-                // 围栏语言登记（F1）：codeBlock 节点无 lang 字段（core Attrs 无此位），语言不入原子、只保正文。
+                // 围栏语言收字段（I2，F1 登记收口）：
+                // 开行 info 首词归一入 attrs.lang。
                 if eff.count == 1 {
+                    let lang = BlockState
+                        .normalizeCodeLang(String(
+                            trimmed.drop(while: {
+                                $0 == "`" || $0 == "~"
+                            })))
+                    if lang != nil { codeLangs += 1 }
                     emitAtom(group, node: BlockState
                         .makeInlineAtom(
                             type: "codeBlock",
-                            text: eff[0]))
+                            text: eff[0], lang: lang))
                     if last < breaks.count {
                         emit(breaks[last])
                     }
@@ -991,7 +992,7 @@ extension EditorModel {
         DiagLog.shared.log(.info, "EDIT mix materialize \(b.id) "
             + "lineAtoms=\(lineAtoms) "
             + "marks=\(markCount) "
-            + "exempt=\(exemptLines) "
+            + "exempt=\(exemptLines) langs=\(codeLangs) "
             + "len=\(oldLen)->\(outCells.count)")
         return map
     }

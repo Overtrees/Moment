@@ -352,8 +352,15 @@ extension EditorModel {
                     + "atom-multiline \(b.id)")
                 return true
             }
+            // forge codeBlock 保既有代码原子语言
+            // （I2：expandedText 压平不丢 lang）。
+            let keepLang = act == "codeBlock"
+                ? b.runs.compactMap {
+                    ($0["_atom"] as? [String: Any])
+                        .flatMap(BlockState.atomLang)
+                }.first : nil
             var node = BlockState.makeInlineAtom(
-                type: act, text: body)
+                type: act, text: body, lang: keepLang)
             if act == "todo", b.checked {
                 var attrs = node["attrs"]
                     as? [String: Any] ?? [:]

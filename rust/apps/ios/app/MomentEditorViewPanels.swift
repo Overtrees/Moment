@@ -816,6 +816,28 @@ extension EditorView {
                     editor.atomEdit?.checked = v == "1"
                 }
             }
+            if editor.atomEdit?.type == "codeBlock" {
+                // 语言 chip（I2）：无语言 + core 集序
+                // 镜像 + 集外当前值承接，横滚不挤正文。
+                let cur = editor.atomEdit?.lang ?? ""
+                var langs = [""] + BlockState.codeLangChips
+                if !cur.isEmpty, !langs.contains(cur) {
+                    langs.insert(cur, at: 1)
+                }
+                ScrollView(.horizontal,
+                           showsIndicators: false) {
+                    atomChipRow(
+                        langs.map {
+                            ($0, $0.isEmpty
+                                ? Lang.t(
+                                    "editor.code_lang_none")
+                                : $0)
+                        },
+                        selected: cur) { v in
+                        editor.atomEdit?.lang = v
+                    }
+                }
+            }
             if editor.atomEdit?.type
                 == "numbered-list" {
                 HStack(spacing: 6) {

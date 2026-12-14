@@ -178,6 +178,8 @@ final class BlockState: ObservableObject, Identifiable {
     var level: Int {
         (node["attrs"] as? [String: Any])?["level"] as? Int ?? 2
     }
+    /// 块级代码语言（attrs.lang 归一读，I2）。
+    var codeLang: String? { Self.atomLang(node) }
 
     var calloutVariant: String {
         var v = node["calloutType"] as? String
@@ -344,19 +346,59 @@ final class BlockState: ObservableObject, Identifiable {
             ? l : "note"
     }
 
+    /// 代码语言归一单点（core normalize_code_lang
+    /// 同口径镜像，静态锁对账）：info 首词、大小写
+    /// 保留；空/反引号/引号尖括号/控制字符/超 64
+    /// 回 nil 无语言。
+    static func normalizeCodeLang(
+        _ raw: String?) -> String? {
+        guard let tok = raw?.split(
+            whereSeparator: { $0.isWhitespace })
+            .first.map(String.init),
+              !tok.isEmpty, tok.count <= 64,
+              !tok.contains(where: {
+                  $0.unicodeScalars.contains {
+                      CharacterSet.controlCharacters
+                          .contains($0)
+                  } || "`\"'<>&".contains($0)
+              })
+        else { return nil }
+        return tok
+    }
+
+    /// 节点代码语言（attrs.lang 归一读；存量无键
+    /// 恒 nil，块级与原子同读法）。
+    static func atomLang(
+        _ c: [String: Any]) -> String? {
+        normalizeCodeLang(
+            (c["attrs"] as? [String: Any])?["lang"]
+                as? String)
+    }
+
+    /// 子编辑语言 chip 集（core CODE_LANG_CHIPS
+    /// 同序镜像，静态锁对账；集外当前值面板承接）。
+    static let codeLangChips = [
+        "rust", "swift", "python", "javascript",
+        "typescript", "go", "java", "c", "cpp",
+        "html", "css", "json", "markdown", "bash",
+        "sql", "kotlin",
+    ]
+
     /// 行内原子节点构造单点（斜杠插入共用）：
     /// act → 规范节点形逐型映射在
     /// MomentAtomKind.makeAtomNode（heading
     /// attrs.level/todo attrs.checked/列表
-    /// list-item/媒体空源/divider 装饰字），
-    /// 零新字段——旧端以不透明占位保真读之。
+    /// list-item/媒体空源/divider 装饰字/codeBlock
+    /// attrs.lang），旧端以不透明占位保真读之。
     static func makeInlineAtom(type: String,
                                text: String,
                                variant: String = "note",
-                               id: String? = nil)
+                               id: String? = nil,
+                               lang: String? = nil)
         -> [String: Any] {
         makeAtomNode(act: type, body: text,
-                     variant: variant, id: id)
+                     variant: variant, id: id,
+                     lang: lang)
     }
 
     /// 原子 run 构造单点：text 恒一格占位字、

@@ -934,9 +934,11 @@ final class EditorModel: ObservableObject {
         var type: String
         var variant: String
         var draft: String
-        /// 逐型子编辑位：级别/勾选/起始号。
+        /// 逐型子编辑位：级别/勾选/起始号/代码语言
+        /// （lang 空串 = 无语言，chip 清除同义）。
         var level: Int = 2
         var checked: Bool = false; var start: Int = 1
+        var lang: String = ""
     }
     @Published var atomEdit: AtomEditState?
     /// 文本视图弱注册表（block.id → EditorTextView）：
