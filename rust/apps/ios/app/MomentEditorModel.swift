@@ -619,8 +619,8 @@ final class EditorModel: ObservableObject {
                 }
             }
         }
-        // MD 块级预览段的尾随空段物化（打开时先行一趟，
-        // 与 Web init 口径一致）。
+        // I5 未聚焦存量物化后尾随空段物化（打开先行）。
+        materializeImportedSegmentsOnOpen()
         materializeMdTrails()
         // 开篇预解码（fix_image_first_entry_flash）：
         // 本篇全部附件图 fid 在打开单点呈 Media-

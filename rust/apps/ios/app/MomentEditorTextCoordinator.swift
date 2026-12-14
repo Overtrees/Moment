@@ -365,6 +365,59 @@ extension BlockTextView {
                     suppressStrikethrough: suppress))
         }
 
+        /// 复制选区 runs 提取（I5 结构化载荷取
+        /// 材）：段基准字体回读标记（标题粗体不误
+        /// 入 bold），与 handlePaste 切分同口径。
+        func copyRuns(
+            _ attr: NSAttributedString,
+            range: NSRange) -> [[String: Any]]? {
+            Marks.runs(
+                from: attr,
+                base: Marks.baseFont(
+                    for: parent.block),
+                suppressStrikethrough:
+                    parent.block.type == "todo"
+                    && parent.block.checked)
+        }
+
+        /// 结构化粘贴（I5）：选区切 before/after
+        /// 交模型 splice 恢复原子身份；列表项宿主
+        /// 同承接（成卡分流的顶层限制不适用于身
+        /// 份恢复，项内原子合法）。
+        func handlePasteInlines(
+            children: [[String: Any]],
+            tv: UITextView) -> Bool {
+            guard let editor = parent.editor
+            else { return false }
+            let base = Marks.baseFont(
+                for: parent.block)
+            let suppress = parent.block.type
+                == "todo" && parent.block.checked
+            let full = tv.attributedText
+                ?? NSAttributedString()
+            let sel = tv.selectedRange
+            let beforeAttr = full
+                .attributedSubstring(from: NSRange(
+                    location: 0,
+                    length: sel.location))
+            let afterStart = sel.location
+                + sel.length
+            let afterAttr = full
+                .attributedSubstring(from: NSRange(
+                    location: afterStart,
+                    length: full.length
+                        - afterStart))
+            return editor.insertPastedInlines(
+                block: parent.block,
+                beforeRuns: Marks.runs(
+                    from: beforeAttr, base: base,
+                    suppressStrikethrough: suppress),
+                afterRuns: Marks.runs(
+                    from: afterAttr, base: base,
+                    suppressStrikethrough: suppress),
+                children: children)
+        }
+
         /// 斜杠量测 + 刷新单点：文本变更与纯选区移动
         /// 共用（audit_full_20261129 A-2）。斜杠面板触
         /// 发/过滤跟随文本与选区（块内任意位置 token，

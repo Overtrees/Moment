@@ -816,15 +816,43 @@
   // 已先行拦截时不会再产生本事件，两路不双发。
   root.addEventListener('cut', (e) => {
     const span = nativeSpan();
-    if (!span) return;
+    if (!span) {
+      // 单宿主含原子选区剪切（I5）：结构化双写后
+      // 原生删除（beforeinput/input 同步漏斗承接）。
+      const payload = clipPayloadFromSelection();
+      if (!payload || !e.clipboardData) return;
+      e.preventDefault();
+      clipWriteData(e.clipboardData, payload);
+      document.execCommand('delete');
+      return;
+    }
     e.preventDefault();
-    const t = spanText(span.ord);
-    if (t && e.clipboardData) e.clipboardData.setData('text/plain', t);
+    const payload = clipPayloadFromSelection();
+    if (payload && e.clipboardData) {
+      clipWriteData(e.clipboardData, payload);
+    } else {
+      const t = spanText(span.ord);
+      if (t && e.clipboardData) e.clipboardData.setData('text/plain', t);
+    }
     sendReplaceSpan(span, '', 'cut-ev');
   });
   root.addEventListener('copy', (e) => {
     const span = nativeSpan();
-    if (!span) return;
+    if (!span) {
+      // 单宿主含原子选区复制（I5）：结构化载荷 +
+      // 展开纯文本双写；无原子放行原生富文本。
+      const payload = clipPayloadFromSelection();
+      if (!payload || !e.clipboardData) return;
+      e.preventDefault();
+      clipWriteData(e.clipboardData, payload);
+      return;
+    }
+    const payload = clipPayloadFromSelection();
+    if (payload && e.clipboardData) {
+      e.preventDefault();
+      clipWriteData(e.clipboardData, payload);
+      return;
+    }
     const t = spanText(span.ord);
     if (!t || !e.clipboardData) return;
     e.preventDefault();
@@ -860,6 +888,28 @@
     // （图片粘贴等）时先把原生选区收拢到选区起点再放行
     // 下行既有分流（防带跨段选区进 caret 口径的粘贴路径）。
     const nspan = nativeSpan();
+    // 结构化载荷粘贴（I5）：恢复原子身份。音乐胶
+    // 囊/代码块宿主恒字面回落下方纯文本分流；跨段
+    // 选区随 replaceRange 载荷列恢复，单段走
+    // pasteInlines splice。
+    const clipPayload = clipReadPayload(cd);
+    if (clipPayload && el.dataset.btype !== 'musicInput'
+      && el.dataset.btype !== 'codeBlock') {
+      e.preventDefault();
+      if (nspan) {
+        sendReplaceSpan(nspan, clipPayload.plain, 'paste-structured', false, clipPayload);
+      } else {
+        const c = caretInfo(el);
+        dioxus.send(JSON.stringify({
+          op: 'pasteInlines', id: el.dataset.bid,
+          before: c.beforeHtml, after: c.afterHtml,
+          plain: clipPayload.plain, payload: clipPayload,
+        }));
+        mnNote('clip paste structured bid=' + el.dataset.bid
+          + ' plainLen=' + clipPayload.plain.length);
+      }
+      return;
+    }
     if (nspan) {
       const pt = cd.getData('text/plain');
       if (pt) { e.preventDefault(); sendReplaceSpan(nspan, pt, 'paste'); return; }

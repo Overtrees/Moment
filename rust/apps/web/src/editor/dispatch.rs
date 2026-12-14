@@ -523,6 +523,25 @@ pub(super) fn handle_bridge_msg(
             let from_start = v.get("fromStart").and_then(|x| x.as_bool()).unwrap_or(false);
             let to_end = v.get("toEnd").and_then(|x| x.as_bool()).unwrap_or(false);
             let sync = v.get("sync").map(|s| s.to_string());
+            // 结构化载荷（I5）：跨段选区粘贴含原子
+            // 载荷时校验后随列恢复身份；校验不过回
+            // 落纯文本 text（桥同供展开面）。
+            let insert_inlines = v.get("payload").and_then(|p| {
+                match super::clipmat::sanitize_clipboard_inlines(
+                    p,
+                    Some(text),
+                    &gen_id(),
+                ) {
+                    Ok(nodes) => Some(nodes),
+                    Err(why) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("clip paste reject why={why}"),
+                        );
+                        None
+                    }
+                }
+            });
             op_replace_range(
                 &mut doc,
                 a_bid,
@@ -530,6 +549,7 @@ pub(super) fn handle_bridge_msg(
                 f_bid,
                 f_off,
                 text,
+                insert_inlines,
                 enter,
                 from_start,
                 to_end,
@@ -946,6 +966,45 @@ pub(super) fn handle_bridge_msg(
                 .unwrap_or_default();
             op_paste_text(&mut doc, bid, before, after, &lines, &mut focus_req, &mut dom_set);
             persist.call(doc.read().clone(), title.read().clone(), data);
+        }
+        "pasteInlines" => {
+            // 结构化粘贴（I5）：载荷校验（plain 与
+            // 桥同供纯文本对账）过才 splice 恢复原
+            // 子身份；不过/字面宿主不落模型，桥已按
+            // 纯文本回落分流（本 op 只在校验预判过
+            // 时发，Rust 侧复验为真值门）。
+            let before = v.get("before").and_then(|x| x.as_str()).unwrap_or("");
+            let after = v.get("after").and_then(|x| x.as_str()).unwrap_or("");
+            let plain = v.get("plain").and_then(|x| x.as_str());
+            let payload = v.get("payload").and_then(|p| {
+                match super::clipmat::sanitize_clipboard_inlines(
+                    p,
+                    plain,
+                    &gen_id(),
+                ) {
+                    Ok(nodes) => Some(nodes),
+                    Err(why) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("clip paste reject why={why}"),
+                        );
+                        None
+                    }
+                }
+            });
+            if let Some(payload) = payload {
+                if super::clipmat::op_paste_inlines(
+                    &mut doc,
+                    bid,
+                    before,
+                    after,
+                    payload,
+                    &mut focus_req,
+                    &mut dom_set,
+                ) {
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                }
+            }
         }
         "pasteCard" => {
             let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("");

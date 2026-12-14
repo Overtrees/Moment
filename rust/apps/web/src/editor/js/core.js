@@ -174,6 +174,134 @@
     const offset = mdTextUpto(el, range.startContainer, range.startOffset).length;
     return { offset, collapsed: range.collapsed, beforeHtml: fragHtml(pre), afterHtml: fragHtml(post) };
   }
+  // ── 结构化剪贴板（I5 登记①）：含原子选区复制此前
+  // 只供展开纯文本，粘回身份丢失。载荷 schema 与 iOS
+  // ClipboardInlines 同形 {v,kind,plain,inlines}；
+  // 双通道写：自定义 MIME（copy 事件 setData /
+  // ClipboardItem 的 web 前缀形）+ text/html 属性载
+  // 体（data-moment-inlines=base64，正文可见展开面，
+  // 跨 App 粘贴只见正文不损毁），text/plain 恒同供。
+  const CLIP_MIME = 'application/x-moment-inlines+json';
+  function clipPlainOf(inlines) {
+    return (inlines || []).map((n) => {
+      if (n.type === 'link') return clipPlainOf(n.children || []);
+      if (n.type === 'divider') return (n.attrs && n.attrs.text) || n.text || '';
+      if (n.type === 'image' || n.type === 'gallery') {
+        if (n.caption) return n.caption;
+      }
+      if (n.type) {
+        return (n.text || '') + clipPlainOf(n.children || []);
+      }
+      return n.text || '';
+    }).join('');
+  }
+  // 选区 DOM → 行内列：span.mn-atom 认 data-mn-atom
+  // 原节点（身份真值），标记元素落 bool 键（高亮无
+  // Node 字段回裹 ==字面== 存储口径），链接落 link
+  // 节点，跨段 data-bid 边界落单 \n（D-1 口径）。
+  // 无原子回 null 走原生复制（富文本面不变）。
+  function clipPayloadFromSelection() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    const frag = sel.getRangeAt(0).cloneContents();
+    if (!frag.querySelector || !frag.querySelector('span.mn-atom')) return null;
+    const out = [];
+    let atoms = 0;
+    let seenBlock = false;
+    const pushText = (text, marks) => {
+      const t = (text || '').replace(/\u200b/g, '');
+      if (!t) return;
+      const node = Object.assign({ text: t }, marks);
+      const last = out[out.length - 1];
+      if (last && !last.type
+        && JSON.stringify(Object.keys(last).sort())
+          === JSON.stringify(Object.keys(node).sort())
+        && Object.keys(marks).every((k) => last[k] === node[k])) {
+        last.text += t;
+      } else out.push(node);
+    };
+    const walk = (node, marks) => {
+      if (node.nodeType === 3) { pushText(node.textContent, marks); return; }
+      if (node.nodeType !== 1) return;
+      if (node.classList && node.classList.contains('mn-atom')) {
+        try {
+          const atom = JSON.parse(node.getAttribute('data-mn-atom') || 'null');
+          if (atom && atom.type) { out.push(atom); atoms += 1; return; }
+        } catch (e) { mnErr('clip-atom-parse', e); }
+        pushText(node.textContent, marks);
+        return;
+      }
+      if (node.tagName === 'BR') { pushText('\n', {}); return; }
+      if (node.dataset && node.dataset.bid) {
+        if (seenBlock) pushText('\n', {});
+        seenBlock = true;
+      }
+      if (node.tagName === 'A') {
+        const kids = [];
+        const save = out.length;
+        node.childNodes.forEach((c) => walk(c, marks));
+        kids.push(...out.splice(save));
+        out.push({ type: 'link', attrs: { url: node.getAttribute('href') || '' }, children: kids });
+        return;
+      }
+      const next = Object.assign({}, marks);
+      if (node.tagName === 'B' || node.tagName === 'STRONG') next.bold = true;
+      else if (node.tagName === 'EM' || node.tagName === 'I') next.italic = true;
+      else if (node.tagName === 'S' || node.tagName === 'DEL' || node.tagName === 'STRIKE') next.strikethrough = true;
+      else if (node.tagName === 'CODE') next.code = true;
+      else if (node.tagName === 'U') next.underline = true;
+      else if (node.tagName === 'MARK' && node.classList.contains('moment-highlight')) {
+        pushText('==', {});
+        node.childNodes.forEach((c) => walk(c, marks));
+        pushText('==', {});
+        return;
+      }
+      node.childNodes.forEach((c) => walk(c, next));
+    };
+    frag.childNodes.forEach((c) => walk(c, {}));
+    if (!atoms || !out.length) return null;
+    const plain = clipPlainOf(out);
+    return { v: 1, kind: 'moment-inlines', plain, inlines: out, atoms };
+  }
+  function clipHtmlCarrier(payload) {
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const esc = payload.plain.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    return '<span data-moment-inlines="' + b64 + '">' + esc + '</span>';
+  }
+  // copy/cut 事件 DataTransfer 双通道写；回原子数。
+  function clipWriteData(dt, payload) {
+    dt.setData('text/plain', payload.plain);
+    try { dt.setData(CLIP_MIME, JSON.stringify(payload)); } catch (e) { mnErr('clip-mime', e); }
+    try { dt.setData('text/html', clipHtmlCarrier(payload)); } catch (e) { mnErr('clip-html', e); }
+    mnNote('clip copy structured atoms=' + payload.atoms + ' plainLen=' + payload.plain.length);
+    return payload.atoms;
+  }
+  // 粘贴读载荷：自定义 MIME 优先、html 载体兜底；
+  // plain 对账不过回 null 回落纯文本（Rust 复验）。
+  function clipReadPayload(cd) {
+    if (!cd) return null;
+    let raw = '';
+    try { raw = cd.getData(CLIP_MIME) || cd.getData('web ' + CLIP_MIME) || ''; } catch (_) {}
+    if (!raw) {
+      const html = cd.getData('text/html') || '';
+      const m = html.match(/data-moment-inlines="([A-Za-z0-9+/=]+)"/);
+      if (m) {
+        try { raw = decodeURIComponent(escape(atob(m[1]))); } catch (e) { mnErr('clip-carrier', e); }
+      }
+    }
+    if (!raw) return null;
+    try {
+      const p = JSON.parse(raw);
+      if (p.v !== 1 || p.kind !== 'moment-inlines'
+        || typeof p.plain !== 'string' || !Array.isArray(p.inlines)
+        || clipPlainOf(p.inlines) !== p.plain) {
+        mnNote('clip paste reject why=js-schema');
+        return null;
+      }
+      return p;
+    } catch (e) { mnErr('clip-parse', e); return null; }
+  }
   // 可编辑块序列（DOM 序 = 阅读序：单栏自上而下、双栏左栏
   // 后右栏，与原版 getBlocks 同序）。原子块不是
   // contenteditable，天然不在列内——原版单宿主里方向键同样

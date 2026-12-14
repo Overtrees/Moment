@@ -288,6 +288,28 @@
   }
   function copySpan(span) {
     const t = spanText(span.ord);
+    // 含原子跨段复制（I5）：ClipboardItem 双通道
+    // （web 自定义 MIME + html 载体 + plain），不
+    // 支持的引擎逐级回落 html/plain、纯文本。
+    const payload = clipPayloadFromSelection();
+    if (payload && navigator.clipboard && navigator.clipboard.write
+      && typeof ClipboardItem !== 'undefined') {
+      const json = JSON.stringify(payload);
+      const items = {
+        'text/plain': new Blob([payload.plain], { type: 'text/plain' }),
+        'text/html': new Blob([clipHtmlCarrier(payload)], { type: 'text/html' }),
+      };
+      items['web ' + CLIP_MIME] = new Blob([json], { type: CLIP_MIME });
+      navigator.clipboard.write([new ClipboardItem(items)])
+        .then(() => mnNote('clip copy structured atoms=' + payload.atoms
+          + ' plainLen=' + payload.plain.length + ' via=clipboard-item'))
+        .catch(() => {
+          delete items['web ' + CLIP_MIME];
+          navigator.clipboard.write([new ClipboardItem(items)])
+            .catch((e) => mnErr('clipboard', e));
+        });
+      return;
+    }
     if (t && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(t).catch((e) => mnErr('clipboard', e));
     }
@@ -295,10 +317,11 @@
   // replaceRange 发送单点（K5 契约不变）：端点 + 插入文本
   // + 回车标记 + 全文标记 + 先行全量同步。原生跨段选区驱
   // 动源的唯一发送点，op 字段逐字同形。
-  function sendReplaceOrd(ord, text, enter, fromStart, toEnd) {
+  function sendReplaceOrd(ord, text, enter, fromStart, toEnd, payload) {
     dioxus.send(JSON.stringify({
       op: 'replaceRange', aBid: ord[0].bid, aOff: ord[0].off, fBid: ord[1].bid, fOff: ord[1].off,
       text: text || '', enter: !!enter, fromStart: !!fromStart, toEnd: !!toEnd, sync: collectSync(),
+      payload: payload || undefined,
     }));
   }
   // 原生跨段选区的 replaceRange 发送：端点已由 nativeSpan
@@ -306,11 +329,11 @@
   // （outside_survives）未顶到该侧恒保留，与端点全指定时
   // 的可达状态逐字同果（model.rs 契约注）。决策记行走
   // mnNote（红线 9）：动作 + ord 端点 + 插入长度。
-  function sendReplaceSpan(span, text, why, enter) {
+  function sendReplaceSpan(span, text, why, enter, payload) {
     const ord = span.ord;
     mnNote('sel native-span edit ' + why + ' a=' + ord[0].bid + '@' + ord[0].off
       + ' f=' + ord[1].bid + '@' + ord[1].off + ' len=' + (text ? text.length : 0));
-    sendReplaceOrd(ord, text, enter, false, false);
+    sendReplaceOrd(ord, text, enter, false, false, payload);
   }
   // ═══ 跨段编辑守卫（S3：原生选点驱动）═══
   // 原生跨段选区在场时的编辑动作拦截：删除 / 回车 / 单字

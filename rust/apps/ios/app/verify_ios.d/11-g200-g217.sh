@@ -8192,3 +8192,41 @@ if [ "$MIXHEADF1OUT" = "MIXHEAD-F1 OK" ]; then
 else
   bad "MIXHEAD-F1 数据丢失机制漂移：$MIXHEADF1OUT"
 fi
+
+echo "[CLIPMAT] 剪贴板原子身份+未聚焦物化锁（登记线 I5 2026-12-14）：私有载荷双写/校验对账/续号/粘贴 splice/打开有界物化/双端同 schema"
+CLIPMATOUT=$(python3 - <<'PYEOF'
+import glob, os
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+clip = src.get("MomentEditorRunPaste.swift","")
+tv = src.get("MomentEditorTextView.swift","")
+model = src.get("MomentEditorModel.swift","")
+runpaste = src.get("MomentEditorRunPaste.swift","")
+coord = src.get("MomentEditorTextCoordinator.swift","")
+web = ""
+for p in ["../../web/src/editor/clipmat.rs",
+          "../../web/src/editor/js/core.js",
+          "../../web/src/editor/js/canvas.js",
+          "../../web/src/editor/js/selection.js",
+          "../../web/src/editor/dispatch.rs",
+          "../../web/src/editor.rs"]:
+    if os.path.exists(p):
+        web += open(p, encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("CLIPMAT-1 payload-dual-write", "com.canopies.moment.inlines" in clip and "public.utf8-plain-text" in clip and "setItems" in clip and "moment-inlines" in clip)
+need("CLIPMAT-2 copy-cut-structured", "writeAtomSelection" in tv and "override func cut" in tv and "deleteBackward()" in tv)
+need("CLIPMAT-3 paste-validate-renew", "plain-mismatch" in clip and "clipboard-mismatch" in clip and "blockOnlyTypes" in clip and "func renew" in clip and "readPasteboard" in tv)
+need("CLIPMAT-4 paste-splice-materialize", "func insertPastedInlines(" in clip and "materializeMixSegment(b)" in clip and "pasteStaysLiteral" in clip and "handlePasteInlines" in runpaste and "handlePasteInlines" in coord)
+need("CLIPMAT-5 open-bounded-materialize", "func materializeImportedSegmentsOnOpen(" in clip and "materializeImportedSegmentsOnOpen()" in model and "deferred=" in clip and "maxSegments = 200" in clip and "hasLiteralMdTrace" in clip)
+need("CLIPMAT-6 web-same-schema", "application/x-moment-inlines+json" in clip and "application/x-moment-inlines+json" in web and "data-moment-inlines" in web and "pasteInlines" in web and "sanitize_clipboard_inlines" in web)
+need("CLIPMAT-7 web-open-materialize", "materialize_atom_segments_on_open" in web and "mix open materialize" in web and "clipmat_open_materialize_bounded" in web)
+need("CLIPMAT-8 diag-decisions", "EDIT clip copy structured" in clip and "EDIT clip paste structured" in clip and "EDIT clip paste reject" in clip and "EDIT mix open materialize" in clip)
+print("CLIPMAT FAIL: " + "; ".join(problems) if problems else "CLIPMAT OK")
+PYEOF
+)
+if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
+  ok "CLIPMAT-1..8 剪贴板身份/校验续号/splice/打开有界物化/双端同schema"
+else
+  bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
+fi
