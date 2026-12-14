@@ -176,11 +176,12 @@ extension AuditMdRunner {
     func planEnterCaret() {
         step(0.9) {
             self.ed.wantsInitialFocus = false
+            // 真机 members 2->3：胶囊为 MD 骨架段
+            // 独立游程，普通段游程成员=2（首轮原子
+            // 同游程 3->4 未复现，v4 对齐骨架形）。
             self.ed.blocks = [
-                self.ceAtomPara("ce-code",
-                                "codeBlock", "The"),
-                self.ceAtomPara("ce-quote",
-                                "quote", "The"),
+                self.para("ce-code", "```\nThe\n```"),
+                self.para("ce-quote", "> The"),
                 self.para("ce-plain",
                           "Huddle明明你定个地名"
                           + "明给你打给你打，魔，"
