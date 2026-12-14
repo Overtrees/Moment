@@ -820,10 +820,11 @@ extension EditorView {
                 // 语言 chip（I2）：无语言 + core 集序
                 // 镜像 + 集外当前值承接，横滚不挤正文。
                 let cur = editor.atomEdit?.lang ?? ""
-                var langs = [""] + BlockState.codeLangChips
-                if !cur.isEmpty, !langs.contains(cur) {
-                    langs.insert(cur, at: 1)
-                }
+                let langs: [String] = [""] + (cur.isEmpty
+                    || BlockState.codeLangChips
+                        .contains(cur)
+                    ? [] : [cur])
+                    + BlockState.codeLangChips
                 ScrollView(.horizontal,
                            showsIndicators: false) {
                     atomChipRow(
