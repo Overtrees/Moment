@@ -924,19 +924,19 @@ final class EditorModel: ObservableObject {
         set { slashSession.anchorBlockId = newValue }
     }
     @Published var linkFormBlockId: String?
-    /// 行内子编辑会话：点按面开启、面板锚触发
-    /// 块，提交写回 runs（commitAtomEdit 单点）。
+    /// 行内子编辑会话：点按面开启，提交写回 runs。
     struct AtomEditState {
         var blockId: String; var atomId: String
         var type: String; var variant: String
         var draft: String; var origDraft: String = ""
-        /// 逐型子编辑位：级别/勾选/起始号/语言。
-        var level: Int = 2; var lang: String = ""
+        var level: Int = 2; var lang: String = "" // 级别/语言
         var checked: Bool = false; var start: Int = 1
-        // 标记面会话：markKind 非空=标记 run。
-        var markKind: String = ""; var url: String = ""
+        var markKind: String = ""; var url: String = "" // 标记面
         var markStart: Int = 0; var markLen: Int = 0
         var markRun: [String: Any] = [:] // 原标记集
+        // MD 预览源码 span 会话：srcFullLen>0=按 span 回写字面保源码。
+        var srcFullStart: Int = 0; var srcFullLen: Int = 0
+        var srcOrigFull: String = ""; var srcOrigUrl: String = ""
     }
     @Published var atomEdit: AtomEditState?
     /// 文本视图弱注册表（block.id → EditorTextView）：

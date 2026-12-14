@@ -775,7 +775,9 @@ extension EditorView {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
             Text(Lang.t(
-                editor.atomEdit?.markKind.isEmpty
+                editor.atomEdit?.type == "footnote"
+                ? "slash.footnote"
+                : editor.atomEdit?.markKind.isEmpty
                     == false
                 ? "slash.\(editor.atomEdit?.type ?? "bold")"
                 : BlockState.atomTitleKey([

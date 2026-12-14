@@ -134,7 +134,6 @@ enum MdRender {
         }
         return out
     }
-
     /// lineHeightFactor 非 nil 时行高按 CSS 口径
     /// 恒 factor×字号（minimumLineHeight 兑现，
     /// 表格令牌 T.mdTableLineHeight 消费）：覆盖
@@ -203,7 +202,6 @@ enum MdRender {
         }
         return m
     }
-
     /// 组是否需要交互：含链接（点按）或行内公式
     /// （附件）的组才开交互；无链无公式的组由承
     /// 载关交互，避免 UITextView 吞编辑块的长按
@@ -214,7 +212,6 @@ enum MdRender {
             $0["_link"] != nil || $0["mathTex"] != nil
         }
     }
-
     /// 段序列是否含行内公式段（承载 store 订阅
     /// 开关单源：MdSegsView 组与表格单元格共用，
     /// fix_math_display_link）。
@@ -242,7 +239,6 @@ enum MdRender {
         open(u)
     }
 }
-
 /// 呈现判读面注册表（fix_math_display_link）：
 /// 块 id → 各活承载的附件数。只由承载从其活
 /// UITextView 的当前 attributedText 同步——
@@ -252,13 +248,11 @@ enum MdRender {
 final class MdDisplayRegistry {
     static let shared = MdDisplayRegistry()
     private var byBlock: [String: [ObjectIdentifier: Int]] = [:]
-
     func sync(blockId: String?,
               token: ObjectIdentifier, attach: Int) {
         guard let blockId else { return }
         byBlock[blockId, default: [:]][token] = attach
     }
-
     func remove(token: ObjectIdentifier) {
         for k in Array(byBlock.keys) {
             byBlock[k]?.removeValue(forKey: token)
@@ -271,7 +265,6 @@ final class MdDisplayRegistry {
         return m.values.reduce(0, +)
     }
 }
-
 /// 宿主滚动面定位（P1 双端对齐 2026-12-07）：沿
 /// superview 链找外层 UIScrollView。UITextView 自身
 /// 是 UIScrollView 子类（承载恒 isScrollEnabled =
@@ -290,7 +283,6 @@ enum HostScroll {
         }
         return nil
     }
-
     /// 把 window 坐标矩形滚入视口顶部（Web 锚点跳转
     /// 语义：目标落顶部、留 12pt 呼吸距）；越界钳在
     /// 内容区间内。
@@ -309,7 +301,6 @@ enum HostScroll {
             animated: true)
     }
 }
-
 /// MD 脚注锚点表（P1 双端对齐）：Web 的 `<a href="#fn-x">`
 /// 与 `<a href="#fn-x-ref-1">` 是浏览器原生锚点，iOS
 /// 无此机制——正文点按与回链点按各需一条落点：
@@ -340,7 +331,6 @@ final class MdAnchorRegistry {
     func setDefFrame(_ id: String, _ frame: CGRect) {
         defFrames[id] = frame
     }
-
     func clearDefFrame(_ id: String) {
         defFrames.removeValue(forKey: id)
     }
@@ -495,9 +485,9 @@ struct MdTextGroupView: UIViewRepresentable {
     /// 既有调用点（表头/表体不传此参）零影响。
     var fitWidth: Bool = false // 任务21 预览面收宽
     var onMathTap: ((Int) -> Void)? = nil
-    /// 交互组普通点按回编辑（混排矩阵）：链接优先、
-    /// 公式走 onMathTap、其余落点经本回调回编辑。
-    var onPlainTap: (() -> Void)? = nil
+    /// 组字符点按（预览标记面板）：下标=渲染串
+    /// UTF16 位；非 nil 时承载开交互（不可选）。
+    var onCharTap: ((Int) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -520,6 +510,7 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.textColor = textColor
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
+            || onCharTap != nil
         tv.attributedText = attr
         context.coordinator.attach(to: tv, parent: self)
         MdDisplayRegistry.shared.sync(
@@ -543,6 +534,7 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.textColor = textColor
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
+            || onCharTap != nil
         // 换串即重挂脚注锚点（新串可能带新 ref；
         // 未换串且已挂则不重复扫）。
         let changed = Self.swap(tv, to: attr, via: "ui")
@@ -644,13 +636,14 @@ struct MdTextGroupView: UIViewRepresentable {
             UITapGestureRecognizer?
 
         func syncMathTap(_ tv: UITextView) {
-            if parent.onMathTap != nil || parent.onPlainTap != nil {
+            if parent.onMathTap != nil || parent.onCharTap != nil {
                 guard mathTapRecognizer == nil
                 else { return }
                 let g = UITapGestureRecognizer(
                     target: self,
                     action: #selector(handleMathTap(_:)))
-                g.cancelsTouchesInView = false
+                g.cancelsTouchesInView =
+                    parent.onCharTap != nil
                 tv.addGestureRecognizer(g)
                 mathTapRecognizer = g
             } else if let g = mathTapRecognizer {
@@ -676,17 +669,16 @@ struct MdTextGroupView: UIViewRepresentable {
                 fractionOfDistanceBetweenInsertionPoints: nil)
             guard let s = tv.attributedText else { return }
             guard idx < s.length else { return }
-            if s.attribute(.link, at: idx,
-                           effectiveRange: nil) != nil {
-                return
-            }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
                 effectiveRange: nil) as? Int,
                let onMathTap = parent.onMathTap {
                 onMathTap(n)
-            } else {
-                parent.onPlainTap?()
+            } else if let onCharTap = parent.onCharTap {
+                onCharTap(idx)
+            } else if s.attribute(.link, at: idx,
+                effectiveRange: nil) == nil {
+                // 无字符回调的旧路：链接优先、余回编辑。
             }
         }
         func attach(to tv: UITextView,
@@ -816,10 +808,13 @@ struct MdSegsView: View {
                                 wikiTap?(t)
                                 return .handled
                             }
-                            // 脚注引用（P1 双端对齐）：
-                            // Web 的 href="#fn-x" 锚点，
-                            // iOS 以 mnfn: 走同一链接
-                            // 通道，滚动由锚点表兑现。
+                            // 编辑宿主在位：链接/脚注点按
+                            // 由字符回调开面板承接（统一
+                            // 面板裁定），不打开/不滚动；
+                            // 无宿主纯呈现维持打开/锚点。
+                            if editor != nil {
+                                return .handled
+                            }
                             if url.scheme == "mnfn" {
                                 let rid = String(
                                     url.absoluteString
@@ -847,7 +842,11 @@ struct MdSegsView: View {
                                     tex: t.tex)
                             }
                             : nil,
-                        onPlainTap: editor != nil ? { editor?.beginMdEdit(block) } : nil)
+                        onCharTap: editor != nil ? { idx in
+                            editor?.handleMdPreviewCharTap(
+                                block, segs: g.segs,
+                                charIdx: idx, attr: builtAttr)
+                        } : nil)
                         .frame(maxWidth: fitWidth ? nil : .infinity,
                                alignment: .leading)
                 }

@@ -4,7 +4,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 extension EditorModel {
     /// 文本变化时跟随（Web 桥 processInput 口径）：光标
     /// 前最后一个「/」起、无空白至光标为 token（块内任意
@@ -258,7 +257,6 @@ extension EditorModel {
         slashSelStart = selStart
         slashSelLen = selLen
     }
-
     /// 斜杠面板·浏览入口（入口③，17:12 增补）：
     /// 仅光标无选区时由工具栏钮开面板——快照以
     /// 零长 token + 当前选区（或光标位）预置、
@@ -745,6 +743,7 @@ extension EditorModel {
         guard let st = atomEdit else { return }
         atomEdit = nil
         // 标记面分流写回单点 commitMarkEdit。
+        if st.srcFullLen > 0 { commitMdMarkEdit(st); return }
         if !st.markKind.isEmpty {
             commitMarkEdit(st)
             return

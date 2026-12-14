@@ -3,7 +3,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
     func openAuditMdScene(_ scene: String) {
@@ -19,7 +18,6 @@ extension ListView {
         }
     }
 }
-
 final class AuditMdRunner {
     static var retained: AuditMdRunner?
     let scene: String
@@ -106,7 +104,8 @@ final class AuditMdRunner {
         case "sel-pingpong": planSelPingpong()
         case "caret-align": planCaretAlign(); case "enter-caret": planEnterCaret()
         case "mix-head-bold": planMixHeadBold()
-        case "mark-tap-real": planMarkTapReal() // 线E
+        case "mark-tap-real": planMarkTapReal()
+        case "md-mark-preview": planMdMarkPreview() // 线E+续
         default:
             planMix(lift: scene == "audit-md-lift")
         }

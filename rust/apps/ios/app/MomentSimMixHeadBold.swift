@@ -694,5 +694,121 @@ extension AuditMdRunner {
             self.mhbDump()
         }
     }
+    // 纯标记 MD 预览段统一面板保源码（线 E 续作）：
+    // 预览态逐面真 tap 开面板，粗体提交改字面保
+    // ** 定界，普通文点按进编辑。
+    func planMdMarkPreview() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                self.para("mp9",
+                    "普通 **粗体** ==高亮== #标签 "
+                    + "[链接](https://example.com) "
+                    + "注[^1]\n\n[^1]: 出处文"),
+                self.para("mp-below", "下行对照乙"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.sendAction(
+                #selector(
+                    UIResponder
+                        .resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        step(1.5) {
+            func findTV(_ v: UIView) -> UITextView? {
+                if let tv = v as? UITextView,
+                   tv.attributedText?.string
+                       .contains("粗体") == true {
+                    return tv
+                }
+                for sub in v.subviews {
+                    if let r = findTV(sub) { return r }
+                }
+                return nil
+            }
+            guard let win = UIApplication.shared
+                    .connectedScenes
+                    .compactMap({ $0 as? UIWindowScene })
+                    .first?.windows.first,
+                  let tv = findTV(win),
+                  let str = tv.attributedText?.string
+            else {
+                self.log("mdprev tv=nil")
+                self.mhbDump()
+                return
+            }
+            let ns = str as NSString
+            let faces: [(String, String)] = [
+                ("bold", "粗体"),
+                ("highlight", "高亮"),
+                ("hashtag", "#标签"),
+                ("link", "链接"),
+                ("footnote", "1"),
+                ("plain", "普通"),
+            ]
+            for (expect, needle) in faces {
+                let r = ns.range(of: needle)
+                guard r.location != NSNotFound,
+                      let p0 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: r.location),
+                      let p1 = tv.position(
+                        from: tv.beginningOfDocument,
+                        offset: r.location + r.length),
+                      let tr = tv.textRange(
+                        from: p0, to: p1)
+                else { continue }
+                let rect = tv.selectionRects(for: tr)
+                    .map(\.rect)
+                    .reduce(CGRect.null) {
+                        $0.union($1) }
+                let w = tv.convert(rect, to: nil)
+                self.log("mdprev target"
+                    + " expect=\(expect)"
+                    + " x=\(Int(w.midX))"
+                    + " y=\(Int(w.midY))")
+            }
+            self.snap("mdprev", "before")
+            self.mhbDump()
+        }
+        for _ in 0..<90 {
+            step(1) {
+                if let st = self.ed.atomEdit {
+                    self.log("mdprev opened \(st.type)")
+                    if st.type == "bold" {
+                        self.ed.atomEdit?.draft = "粗改"
+                        self.ed.commitAtomEdit()
+                        let txt = self.ed.blocks.first(
+                            where: { $0.id == "mp9" })?
+                            .text ?? ""
+                        self.log("mdprev commit "
+                            + (txt.contains("**粗改**")
+                               ? "src-preserved"
+                               : "src-BROKEN " + txt))
+                    } else {
+                        self.ed.atomEdit = nil
+                    }
+                    UIApplication.shared.sendAction(
+                        #selector(
+                            UIResponder
+                                .resignFirstResponder),
+                        to: nil, from: nil,
+                        for: nil)
+                    self.mhbDump()
+                } else if self.ed.focusBlockId
+                            == "mp9" {
+                    self.log("mdprev plain-edit")
+                    self.ed.focusBlockId = nil
+                    self.mhbDump()
+                }
+            }
+        }
+        step(1) {
+            self.log("mdprev after")
+            self.snap("mdprev", "after")
+            self.mhbDump()
+        }
+    }
 }
 #endif

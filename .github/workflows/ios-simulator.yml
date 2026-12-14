@@ -205,7 +205,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *atom-tap-real*|*mark-tap-real*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
+          case "$AUDIT" in *atom-tap-real*|*mark-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -1; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -1 ) &
             IDB_PID=$! ;;
           esac
@@ -278,6 +278,25 @@ jobs:
                 echo "marktap expect $EXP"
                 echo "marktap opened $GOT"
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 8 ] && echo "MARK TAP ALL MATCH 8/8" || { echo "MARK TAP MISMATCH"; exit 1; }
+                ;;
+              md-mark-preview)
+                # 纯标记预览段逐面真触摸（线E续）：5 面开面板+普通文进编辑+粗体提交保源码。
+                for i in $(seq 1 60); do [ "$(grep -a -c "mdprev target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 6 ] && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                grep -a "mdprev target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/mdprev-targets.txt
+                while read -r line; do
+                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+                  TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  echo "idb tap $TX $TY $line"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+                  sleep 2
+                done < /tmp/mdprev-targets.txt
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                GOT=$(grep -a "mdprev opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*mdprev opened //' | tr '\n' ' ')
+                echo "mdprev opened $GOT"
+                [ "$GOT" = "bold highlight hashtag link footnote " ] && grep -a -q "mdprev commit src-preserved" "$CONTAINER/Documents/audit-md-${scene}.txt" && grep -a -q "mdprev plain-edit" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "MD MARK PREVIEW ALL MATCH 5/5" || { echo "MD MARK PREVIEW MISMATCH"; exit 1; }
                 ;;
               existing-block)
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
