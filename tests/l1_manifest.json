@@ -43,6 +43,7 @@
   "nightly": [
    "probe_a11y",
    "probe_attachment_open",
+   "probe_atom_input_overflow",
    "probe_avatar_button",
    "probe_backup_fresh",
    "probe_batch3",
@@ -1783,6 +1784,16 @@
    "name": "probe_mix_matrix",
    "file": "tests/probe_mix_matrix.mjs",
    "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_atom_input_overflow",
+   "file": "tests/probe_atom_input_overflow.mjs",
+   "level": "L2",
    "tier": "nightly",
    "live": true,
    "ios_slice": null,
