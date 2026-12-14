@@ -6311,6 +6311,43 @@ print("✓ §107 撤销统一注册：doc 守望单源+系统/逐键分类+探�
 PYEOF107
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- 108) 玻璃控件前景锁（fix_web_editor_icon_dark：编辑页
+# 返回/更多钮 currentColor 图标未设 color、button 不继承
+# body 前景落 UA 黑，深色玻璃上不可见。令牌单源
+# --glass-control-fg=text-main（iOS T.textMain 同调）+
+# 全局 button color inherit 根治漏设面）---
+echo "§108 玻璃控件前景（fix_web_editor_icon_dark）"
+gate python3 - "$WEB" <<'PYEOF108'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+def read(rel): return (web / rel).read_text(encoding="utf-8")
+tok, base, ed, pan = read("styles/tokens.css"), read("styles/base.css"), read("styles/editor.css"), read("styles/panels.css")
+exp = read("src/editor/export.rs")
+if tok.count("--glass-control-fg: var(--text-main);") != 1:
+    fail.append("令牌 --glass-control-fg 非单点 text-main")
+if "color: inherit" not in base.split("body {")[0]:
+    fail.append("全局 button color inherit 缺失")
+def block(css, sel):
+    m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
+    return m.group(1) if m else ""
+for name, css, sel in (("editor-fab", ed, ".editor-fab"), ("recycle-action-btn", pan, ".recycle-action-btn"), ("multi-row", base, ".multi-row")):
+    if "color: var(--glass-control-fg)" not in block(css, sel):
+        fail.append(name + " 未消费 --glass-control-fg")
+# 负对照：变体色不被基色吃掉（特异性更高仍在）
+for needle in (".recycle-action-btn.restore { color: var(--color-accent); }",
+               ".recycle-action-btn.purge { color: var(--color-danger); }",
+               ".glass-tag {"):
+    if needle not in pan and needle not in base:
+        fail.append("负对照缺 " + needle)
+if "--glass-control-fg:CanvasText" not in exp or "color:var(--glass-control-fg,CanvasText)" not in exp:
+    fail.append("导出头控件未同源 --glass-control-fg")
+if fail:
+    print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §108 玻璃控件前景：令牌单源+button inherit+三消费面+导出同源+变体负对照")
+PYEOF108
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

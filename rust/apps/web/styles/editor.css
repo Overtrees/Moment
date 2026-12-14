@@ -330,6 +330,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     backdrop-filter: var(--glass-control-filter);
     -webkit-backdrop-filter: var(--glass-control-filter);
     border: 0.5px solid var(--glass-control-border);
+    color: var(--glass-control-fg);
     cursor: pointer;
     padding: 0;
     touch-action: manipulation;

@@ -142,6 +142,16 @@
   --glass-control-border: rgba(0, 0, 0, 0.2);
   --glass-control-filter: blur(12px) saturate(1.5);
   --glass-label-color: #48494f;
+  /* 玻璃控件前景（fix_web_editor_icon_dark，用户
+     2026-12-14 截图问编辑页返回/更多钮深色为何黑）：
+     图标走 currentColor、.editor-fab 未设 color，
+     button 不继承 body 前景、落 UA 按钮黑，深色玻璃
+     上近乎不可见。前景单源引 --text-main，与 iOS
+     编辑页返回/更多钮 T.textMain（浅 #1A1A1A/深白）
+     同调；浅色与原 UA 黑近值零回归、深色转白。
+     消费面：.editor-fab/.recycle-action-btn/.multi-row
+     与导出头控件，锁 verify §108。 */
+  --glass-control-fg: var(--text-main);
   --glass-label-accent: #005bbb;
   --glass-focus-ring: #005bbb;
   /* 兼容尚未迁移的旧表面；新样式应使用上方语义令牌 */
