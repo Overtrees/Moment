@@ -8488,11 +8488,14 @@ need("SLASHHEAD-4 panel-open-diag", "let emptyHead = l == 0" in detect and "EDIT
 blocks = src.get("MomentEditorModelBlocks.swift","")
 need("SLASHHEAD-5 promote-per-item", "hosts.append(n)" in atom and 'attrs["checked"] = c' in atom and 'attrs["start"] = st' in atom and "EDIT atom continue" not in blocks)
 need("SLASHHEAD-6 sim-scene", '"slash-head"' in scenes and "func planSlashHead()" in scenes and "slash-head \\(act)" in scenes)
+# 乙去向 oracle（audit 49300927569 三型假红）：forge 乙升格入宿主原子正文、b.text 只剩占位，终判须查 atomBodyText 展开且 forge 查首原子正文，禁回 b.text.contains 凑判；中间 typed 账分辨键入未落/升格丢文。
+need("SLASHHEAD-7 yi-oracle-atom-body", "BlockState.atomBodyText($0)" in scenes and 'bodies.first?.contains("乙")' in scenes and 'b.text.contains("乙")' not in scenes)
+need("SLASHHEAD-8 typed-midlog", "slash-head \\(act) typed" in scenes and "bodies=[" in scenes)
 print("SLASHHEAD FAIL: " + "; ".join(problems) if problems else "SLASHHEAD OK")
 PYEOF
 )
 if [ "$SLASHHEADOUT" = "SLASHHEAD OK" ]; then
-  ok "SLASHHEAD-1..6 五型产原子/三型forge改判/升格逐项/真序列景登记"
+  ok "SLASHHEAD-1..8 五型产原子/三型forge改判/升格逐项/真序列景登记/乙正文oracle"
 else
   bad "SLASHHEAD 空段首插机制漂移：$SLASHHEADOUT"
 fi
