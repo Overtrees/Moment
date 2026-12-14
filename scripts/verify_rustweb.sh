@@ -1550,6 +1550,13 @@ ITCWRAP=$(grep '^\.editor-body \.img-text-card \.itc-img-wrap {' "$EDC")
 echo "$ITCWRAP" | grep -q '{ width: 100%;' || bad ".itc-img-wrap 缺 width: 100%"
 echo "$ITCWRAP" | grep -q 'max-height: 468px;' || bad ".itc-img-wrap 高钳应为 468px（与 img 侧同值）"
 grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover;' || bad ".itc-img-wrap img 几何四件漂移（width:100%/height:auto/max-height:468px/object-fit:cover）"
+# 拼接边直角+铺满锁（fix_web_imgtext_corner，2026-12-14 用户图）：
+# 通用 .editor-body img 的 radius-10/margin .4em 不得漏入图文图区
+# （上下卡图顶白边、左右行图右缘圆角露底）；图区 img 恒
+# margin:0/border-radius:0，外角靠卡 radius-22+overflow:hidden 裁。
+grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'margin: 0; border-radius: 0;' || bad ".itc-img-wrap img 缺 margin:0/border-radius:0（拼接边直角铺满）"
+grep '^\.editor-body \.img-text-row .itr-img img {' "$EDC" | grep -q 'margin: 0; border-radius: 0;' || bad ".itr-img img 缺 margin:0/border-radius:0（拼接边直角铺满）"
+grep -q '.itr-img img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0' "$WEB/src/editor/export.rs" || bad "导出 itr-img img 缺 margin:0/border-radius:0"
 # 任务36 改判：Blob 本体直呈、SVG 嗅探只读头部切片
 # （is_svg(&head)），typed 包装引用不拷贝。
 [ "$(grep -c 'blob_url_typed(&blob, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
