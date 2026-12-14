@@ -435,11 +435,11 @@ extension EditorView {
             Image(systemName: Icons.magnifyingglass)
                 .font(FontFactory.font(size: f28, weight: .regular))
                 .foregroundStyle(
-                    T.textSecondary.opacity(0.45))
+                    T.glassSubtitle.opacity(0.45))
                 .padding(.bottom, 8)
             Text(Lang.t("slash.no_match"))
                 .font(FontFactory.font(size: f13, weight: .regular))
-                .foregroundStyle(T.textSecondary)
+                .foregroundStyle(T.glassSubtitle)
             HStack(spacing: 4) {
                 Text(Lang.t("slash.empty_hint_lead"))
                 slashKbd("bt")
@@ -450,7 +450,7 @@ extension EditorView {
                 Text(Lang.t("slash.empty_hint_3"))
             }
             .font(FontFactory.font(size: f11, weight: .regular))
-            .foregroundStyle(T.textSecondary)
+            .foregroundStyle(T.glassSubtitle)
             .opacity(0.75)
             .padding(.top, 8)
         }
@@ -482,7 +482,7 @@ extension EditorView {
             .tracking(0.385)
             .textCase(.uppercase)
             .foregroundStyle(
-                T.textSecondary.opacity(0.8))
+                T.glassSubtitle.opacity(0.8))
             .padding(.horizontal, 8)
             .padding(.top, 6)
             .padding(.bottom, 4)
@@ -608,7 +608,7 @@ extension EditorView {
                     }
                     slashHlText(cmd.sub, query: query,
                                 size: f12, weight: .regular,
-                                color: T.textSecondary)
+                                color: T.glassSubtitle)
                         .lineLimit(1)
                 }
                 Spacer()
@@ -616,7 +616,7 @@ extension EditorView {
                     Text(cmd.shortcut)
                         .font(.system(size: f11,
                                       design: .monospaced))
-                        .foregroundStyle(T.textSecondary)
+                        .foregroundStyle(T.glassSubtitle)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
                         .background(
@@ -669,11 +669,12 @@ extension EditorView {
             Text(Lang.t("slash.link_form_title"))
                 .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
-            TextField("https://example.com",
-                      text: Binding(
+            TextField("", text: Binding(
                         get: { ui.linkDraft },
                         set: { ui.linkDraft = $0
-                               ui.linkError = false }))
+                               ui.linkError = false }),
+                      prompt: Text("https://example.com")
+                        .foregroundStyle(T.glassSubtitle))
                 .font(FontFactory.font(size: f14, weight: .regular))
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)

@@ -486,4 +486,47 @@ extension ListView {
         }
     }
 }
+
+// 玻璃副标题深/浅景（fix_ios_glass_subtitle_
+// contrast）：鼠尾草备忘底（复刻用户真机图
+// 中调底）+ 标题胶囊 meta + 斜杠面板副文，
+// 判读 glassSubtitle 深色可读/浅色不回归。
+extension ListView {
+    func openGlassSubtitleScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-glasssub",
+            "type": "paragraph",
+            "children": [[
+                "text": "玻璃胶囊副标题可读性对照正文，"
+                    + "标题胶囊与斜杠面板副文同景判读。"]],
+        ])
+        let now = Clock.isoNow()
+        var item = MemoItem(
+            id: "sim-glass-subtitle",
+            title: "无标题", pinned: false,
+            createdAt: now, updatedAt: now,
+            blocks: [blk])
+        item.raw["bgColor"] = "#C9D6C0"
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            ed.slashQuery = ""
+            ed.slashSel = 0
+            ed.slashBrowse = true
+            ed.slashBlockId = "sim-glasssub"
+            DiagLog.shared.log(.info,
+                "SIM glass-subtitle dark=\(dark ? 1 : 0)"
+                + " slash=open")
+        }
+    }
+}
 #endif

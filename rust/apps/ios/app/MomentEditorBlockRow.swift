@@ -643,7 +643,7 @@ struct BlockRow: View {
                 Text(lang)
                     .font(FontFactory.font(
                         size: 11, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
+                    .foregroundStyle(T.glassSubtitle)
                     .padding([.leading, .trailing], 8)
                     .padding(.vertical, 3)
                     .glassControl(

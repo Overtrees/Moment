@@ -621,7 +621,7 @@ struct RecycleBinView: View {
                         .font(FontFactory.font(
                             size: f13, weight: .regular))
                         .lineSpacing(6)
-                        .foregroundStyle(T.textSecondary)
+                        .foregroundStyle(T.glassSubtitle)
                         .multilineTextAlignment(.center)
                         .padding(.top, 12)
                     VStack(spacing: 10) {

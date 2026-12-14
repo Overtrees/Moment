@@ -737,7 +737,7 @@ private func titleCapsule(compact: Bool) -> some View {
                 .font(FontFactory.font(
                         size: f10 * duo.chromeScale,
                         weight: .regular))
-                .foregroundStyle(T.textSecondary)
+                .foregroundStyle(T.glassSubtitle)
                 .lineLimit(1)
         }
     }

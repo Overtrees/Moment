@@ -8491,3 +8491,33 @@ if [ "$SLASHHEADOUT" = "SLASHHEAD OK" ]; then
 else
   bad "SLASHHEAD 空段首插机制漂移：$SLASHHEADOUT"
 fi
+
+echo "[GLASSSUB] 玻璃面副标题深色对比锁（线K 2026-12-14）：glassSubtitle 令牌单源浅同 textSecondary/深提亮，浮动玻璃面次级文全消费、内容卡面负对照不串，模拟器深/浅景登记"
+GLASSSUBOUT=$(python3 - <<'PYEOF'
+import glob, re
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+tok = src.get("MomentTokens.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("GLASSSUB-1 token-values", "dyn(0x68686D, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
+need("GLASSSUB-2 light-no-regress", "dyn(0x68686D, 0x98989D)" in tok)
+consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
+ "MomentEditorViewPanels.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
+ "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift",
+ "MomentBlockViews.swift"]
+need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in consumers)
+     and sum(src.get(c, "").count("T.glassSubtitle") for c in consumers) >= 26)
+need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
+     and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+need("GLASSSUB-5 sim-scenes", '"glass-subtitle-dark"' in scenes and '"glass-subtitle-light"' in scenes
+     and "func openGlassSubtitleScene" in scenes)
+print("GLASSSUB FAIL: " + "; ".join(problems) if problems else "GLASSSUB OK")
+PYEOF
+)
+if [ "$GLASSSUBOUT" = "GLASSSUB OK" ]; then
+  ok "GLASSSUB-1..5 令牌单源/浅零回归/浮动玻璃消费/内容面负对照/深浅景"
+else
+  bad "GLASSSUB 玻璃副标题机制漂移：$GLASSSUBOUT"
+fi

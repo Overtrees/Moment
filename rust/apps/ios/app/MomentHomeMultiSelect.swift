@@ -387,7 +387,7 @@ extension ListView {
                 ["n": String(multiSelectedMemos.count)]))
                 .font(FontFactory.font(
                     size: groupFontSize, weight: .regular))
-                .foregroundStyle(T.textSecondary)
+                .foregroundStyle(T.glassSubtitle)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.28,
                                    dampingFraction: 0.86),

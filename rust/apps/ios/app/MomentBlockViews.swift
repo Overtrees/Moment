@@ -474,7 +474,7 @@ struct MusicPillView: View {
                     }
                 }),
                 prompt: Text(Lang.t("media.music_paste_hint"))
-                    .foregroundColor(T.textSecondary))
+                    .foregroundColor(T.glassSubtitle))
                 .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .autocorrectionDisabled()

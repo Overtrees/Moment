@@ -297,7 +297,7 @@ struct BgSheetView: View {
                         }
                         Text(Lang.t("bg.note"))
                             .font(FontFactory.font(size: f11, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
+                            .foregroundStyle(T.glassSubtitle)
                     }
                     .foregroundStyle(T.dangerBright)
                     .frame(maxWidth: .infinity)
@@ -594,7 +594,7 @@ extension EditorView {
             Text(Lang.t("export.pdf_file_note"))
                 .font(FontFactory.font(size: f10, weight: .regular))
                 .lineSpacing(f10 * 0.45)
-                .foregroundStyle(T.textSecondary)
+                .foregroundStyle(T.glassSubtitle)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
                 .padding(.horizontal, 5)
@@ -664,7 +664,7 @@ extension EditorView {
                         .foregroundStyle(T.textMain)
                     Text(detail)
                         .font(FontFactory.font(size: f11, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
+                        .foregroundStyle(T.glassSubtitle)
                 }
                 Spacer()
                 Text("›")
@@ -711,7 +711,7 @@ extension EditorView {
                     if let sub {
                         Text(sub)
                             .font(FontFactory.font(size: f11, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
+                            .foregroundStyle(T.glassSubtitle)
                     }
                 }
                 Spacer()
@@ -719,7 +719,7 @@ extension EditorView {
                     Text("›")
                         .font(FontFactory.font(size: f18, weight: .regular))
                         .foregroundStyle(
-                            T.textSecondary.opacity(0.45))
+                            T.glassSubtitle.opacity(0.45))
                 }
             }
             .padding(.horizontal, 10)
@@ -864,9 +864,11 @@ extension EditorView {
                 }
             }
             if editor.atomEdit?.type == "link" {
-                TextField("https://", text: Binding(
+                TextField("", text: Binding(
                     get: { editor.atomEdit?.url ?? "" },
-                    set: { editor.atomEdit?.url = $0 }))
+                    set: { editor.atomEdit?.url = $0 }),
+                    prompt: Text("https://")
+                        .foregroundStyle(T.glassSubtitle))
                     .font(FontFactory.font(
                         size: f13, weight: .regular,
                         mono: true))
