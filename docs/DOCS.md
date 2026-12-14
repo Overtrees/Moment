@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（737 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（745 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（323 份）
+### fix_* — 修复线（331 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -242,7 +242,9 @@
 - `fix_ios_formula_edit_box_20261210.md` — iOS 公式块类编辑框样式根治（2026-12-10）
 - `fix_ios_formula_trait_flash_20261211.md` — 公式闪面与浅深切换不即时根治（2026-12-11）
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
+- `fix_ios_inline_tap_panel_20261214.md` — iOS 同行混排点击统一编辑框面板（线 E，2026-12-14）
 - `fix_ios_keyboard_content_blank_20261212.md` — iOS 键盘升起内容全消失根治（2026-12-12）
+- `fix_ios_keyboard_corner_20261214.md` — iOS 键盘圆角外露根页面色统一根治（2026-12-14）
 - `fix_ios_keyboard_white_corners2_20261211.md` — iOS 键盘四角白色直角续修（线 P2，2026-12-11）
 - `fix_ios_keyboard_white_corners_20261211.md` — iOS 键盘四角白色直角根治（线 P，2026-12-11）
 - `fix_ios_keyboard_white_search_20261211.md` — 线 S：浅色首页搜索键盘左右两角白色（2026-12-11）
@@ -256,7 +258,9 @@
 - `fix_ios_sel_pingpong_20261214.md` — iOS 选区乒乓环卡死根治（2026-12-14）
 - `fix_ios_sim_bottleneck_20261211.md` — Actions ios-simulator 瓶颈根治（install+cargo，2026-12-11）
 - `fix_ios_simulator_speed_20261211.md` — Actions ios-simulator 加速盘点（2026-12-11）
+- `fix_ios_slash_head_mix_20261214.md` — iOS 空段斜杠首插同行混排根治（2026-12-14，线 G）
 - `fix_ios_topbar_scale_20261213.md` — iOS 全页顶栏动态尺寸审计（fix_ios_topbar_scale，2026-12-13）
+- `fix_ios_undo_blocks_20261214.md` — iOS 撤销/重做补齐块与原子（2026-12-14）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
 - `fix_l1_final_reds_20261208.md` — deploy 档 6 红修复（2026-12-08）
@@ -393,8 +397,10 @@
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 - `fix_web_flush_window_20261211.md` — Web 落盘窗取最优（体检线7 · 裁定5，2026-12-11）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
+- `fix_web_imgtext_corner_20261214.md` — Web 图文卡拼接边直角+图片铺满（2026-12-14）
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
 - `fix_web_import_render_20261203.md` — Web 导入后首渲停滞——定因与根治（2026-12-03）
+- `fix_web_inline_click_edit_20261214.md` — Web 同行混排点击进编辑根治 + 面板统一（2026-12-14）
 - `fix_web_inline_formula_align_20261212.md` — Web 行内公式垂直对齐根治（2026-12-12）
 - `fix_web_landscape_rail_20261211.md` — Web 手机横屏右侧竖栏（2026-12-11）
 - `fix_web_language_card_gap_20261211.md` — Web 语言页卡片上下间距（2026-12-11）
@@ -412,6 +418,7 @@
 - `fix_web_search_restore_original_20261211.md` — Web 首页搜索恢复原有形态（2026-12-11）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
 - `fix_web_seed_import_toast_20261212.md` — Web 替换导入后种子篇复活根治 + iOS 模拟器 CI 连红定因（2026-12-12）
+- `fix_web_slash_head_mix_20261214.md` — Web 行首斜杠插入无法同行混排根治（2026-12-14）
 - `fix_web_splash_icon_race_20261211.md` — Web 浅色开屏偶发深图标根治（2026-12-11）
 - `fix_web_storage_mode.md` — Web 存储模式判定根治（fix_web_storage_mode，2026-12-01）
 - `fix_web_storage_probes_red_20261212.md` — 存储三支探针红定因（2026-12-12）
@@ -420,6 +427,7 @@
 - `fix_web_tab_lock_occupied2_20261211.md` — Web 多标签占用仍误报 + 占用页页面色（2026-12-11，线 O2）
 - `fix_web_tag_derive_concat_20261204.md` — Web 标签派生取材修复线（fix_web_tag_derive_concat_20261204）
 - `fix_web_todo_bold_literal_20261209.md` — Web 真型待办粗体显字面 ** 根治（2026-12-09）
+- `fix_web_undo_blocks_20261214.md` — Web 撤销/重做补齐块与原子（2026-12-14）
 - `fix_web_weather_inject.md` — Web 生产天气 key 注入恢复 — 重新部署（fix/web-weather-inject）
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
