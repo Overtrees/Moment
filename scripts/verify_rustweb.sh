@@ -6327,6 +6327,8 @@ if ".expand-btn" not in base or "border: 0.5px solid var(--glass-control-border)
 if fail:
     print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §108 玻璃胶囊边缘单档：1px 玻璃边零残留、展开钮与卡面同 0.5px")
+PYEOF108
+[ $? -ne 0 ] && FAIL=1
 
 # --- 109) 玻璃控件前景锁（fix_web_editor_icon_dark：编辑页
 # 返回/更多钮 currentColor 图标未设 color、button 不继承
@@ -6361,7 +6363,7 @@ if "--glass-control-fg:CanvasText" not in exp or "color:var(--glass-control-fg,C
 if fail:
     print("§109 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §109 玻璃控件前景：令牌单源+button inherit+三消费面+导出同源+变体负对照")
-PYEOF108
+PYEOF109
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
