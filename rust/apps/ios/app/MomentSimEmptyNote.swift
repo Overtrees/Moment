@@ -248,16 +248,16 @@ final class EmptyNoteRunner {
                         .commitPendingDeletion(id: id)
                 }
             }
+            self.log("DONE lines=\(self.lines.count + 1)")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
             try? self.lines.joined(separator: "\n")
                 .write(
                     to: dir.appendingPathComponent(
-                        "empty-note.txt"),
+                        "audit-md-empty-note.txt"),
                     atomically: true,
                     encoding: .utf8)
-            self.log("DONE lines=\(self.lines.count)")
             SimScene.markReady("empty-note",
                                after: 0.5)
         }
