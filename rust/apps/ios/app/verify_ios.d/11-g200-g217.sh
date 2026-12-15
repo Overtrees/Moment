@@ -7941,10 +7941,11 @@ need("KBW-5 keyboard-window-backdrop",
 # 2026-12-14 图文 sheet 圆角露页色）：底色认
 # 当前呈现面采样单源、恒涂页色形态退役；
 # 涂面只许键盘帧内两类，窗口/全屏层零涂。
-need("KBW-6 surface-sample-single-source",
-     "keyboardSurfaceColor(" in root
-     and "sampleStrip(" in root
-     and "presented:" in root
+need("KBW-6 corner-transparent",
+     "keyboardSurfaceColor(" not in root
+     and "sampleStrip(" not in root
+     and "v.backgroundColor = .clear" in root
+     and "v.isOpaque = false" in root
      and "v.backgroundColor = T.bgUI" not in root)
 need("KBW-7 no-wide-paint",
      'n == "_UIRemoteKeyboard"' in root
@@ -7977,7 +7978,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..9 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
+  ok "KBW-1..9 透明圆角 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi

@@ -800,7 +800,8 @@ extension ListView {
                         || n == "_UIRemoteKeyboard"
                             + "PlaceholderView"),
                        v.frame.height < w.bounds.height,
-                       let c = v.backgroundColor {
+                       let c = v.backgroundColor,
+                       !v.isOpaque {
                         var r: CGFloat = 0
                         var g: CGFloat = 0
                         var b: CGFloat = 0
@@ -821,10 +822,9 @@ extension ListView {
         func check(_ label: String,
                    _ want: (Int, Int, Int)) {
             let got = paintedRGB()
+            _ = want // 透明圆角 clear rgb恒0
             let ok = got.map {
-                abs($0.0 - want.0) <= 28
-                    && abs($0.1 - want.1) <= 28
-                    && abs($0.2 - want.2) <= 28
+                $0.0 == 0 && $0.1 == 0 && $0.2 == 0
             } ?? false
             lines.append(
                 "kb-paint \(label) "

@@ -325,8 +325,16 @@ struct StatusBarRootContainer<Content: View>:
             }
             kbLastPaintAt = now
             if let frame { kbLastFrameTop = frame.minY }
-            let (color, source) = keyboardSurfaceColor(
-                frame: frame)
+            // 圆角透明根治（fix_ios_kb_corner_
+            // transparent，用户 2026-12-15 真机：
+            // 键盘左右上角页面背景色致直角）：
+            // 旧机制采样相邻面平色涂满容器矩形，
+            // 圆角外被平色填成直角、且与渐变/图
+            // 背景断层。整替为透明：容器/占位
+            // clear+非 opaque，圆角外透出应用窗
+            // 实际页面（背景延展键盘后），键盘
+            // 玻璃圆角形态完整。采样机制退役。
+            let source = "transparent"
             var painted = 0
             for w in UIApplication.shared.windows
             where w.windowLevel.rawValue > 0 {
@@ -338,124 +346,25 @@ struct StatusBarRootContainer<Content: View>:
                             + "PlaceholderView")
                         && v.frame.height
                             < w.bounds.height {
-                        v.backgroundColor = color
+                        v.backgroundColor = .clear
+                        v.isOpaque = false
                         painted += 1
                     }
                     v.subviews.forEach(walk)
                 }
                 walk(w)
             }
-            var r: CGFloat = 0, g: CGFloat = 0
-            var b: CGFloat = 0, a: CGFloat = 0
-            color.getRed(&r, green: &g, blue: &b,
-                         alpha: &a)
-            let key = "\(source)|\(Int(r * 255)),"
-                + "\(Int(g * 255)),\(Int(b * 255))"
-                + "|\(painted)"
+            let key = "\(source)|\(painted)"
             if painted > 0, key != kbLastLogKey {
                 kbLastLogKey = key
                 DiagLog.shared.log(.trace,
                     "APP keyboard backdrop surface="
-                    + "\(source) rgb=(\(Int(r * 255)),"
-                    + "\(Int(g * 255)),\(Int(b * 255)))"
-                    + " painted=\(painted)"
+                    + "\(source) painted=\(painted)"
                     + " reason=\(reason) style="
                     + (traitCollection
                         .userInterfaceStyle == .dark
                         ? "dark" : "light"))
             }
-        }
-
-        /// 当前呈现面色：应用窗键盘顶角上方两
-        /// 条带采样平均；面分类（presented 类名
-        /// /page）只入 Diag 账，色值只认采样。
-        private func keyboardSurfaceColor(
-            frame: CGRect?) -> (UIColor, String) {
-            let appWin = UIApplication.shared.windows
-                .first { $0.windowLevel.rawValue == 0
-                    && !$0.isHidden }
-            var surface = "page"
-            if let root = appWin?.rootViewController {
-                var top = root
-                while let p = top.presentedViewController {
-                    top = p
-                }
-                if top !== root {
-                    surface = "presented:"
-                        + String(describing: type(of: top))
-                }
-            }
-            guard let appWin, let frame,
-                  frame.minY > 16,
-                  frame.minY < appWin.bounds.height
-            else { return (T.bgUI, surface + "/fallback") }
-            let y = frame.minY - 9
-            let strips = [
-                CGRect(x: 2, y: y, width: 14, height: 7),
-                CGRect(x: appWin.bounds.width - 16,
-                       y: y, width: 14, height: 7),
-            ]
-            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0.0
-            for rect in strips {
-                guard let c = sampleStrip(
-                    layer: appWin.layer, rect: rect)
-                else { continue }
-                var r: CGFloat = 0, g: CGFloat = 0
-                var b: CGFloat = 0, a: CGFloat = 0
-                c.getRed(&r, green: &g, blue: &b,
-                         alpha: &a)
-                sr += Double(r); sg += Double(g)
-                sb += Double(b); n += 1
-            }
-            guard n > 0 else {
-                return (T.bgUI, surface + "/fallback")
-            }
-            return (UIColor(red: CGFloat(sr / n),
-                            green: CGFloat(sg / n),
-                            blue: CGFloat(sb / n),
-                            alpha: 1),
-                    surface + "/sample")
-        }
-
-        /// 条带平均色：离屏渲染应用窗图层在
-        /// rect 内的实际像素（预乘 alpha 加权，
-        /// 透明像素不计覆盖；覆盖过半才成色）。
-        private func sampleStrip(layer: CALayer,
-                                 rect: CGRect) -> UIColor? {
-            let cols = 14, rows = 7
-            let px = UnsafeMutablePointer<UInt8>
-                .allocate(capacity: cols * rows * 4)
-            defer { px.deallocate() }
-            px.initialize(repeating: 0,
-                          count: cols * rows * 4)
-            guard let ctx = CGContext(
-                data: px, width: cols, height: rows,
-                bitsPerComponent: 8,
-                bytesPerRow: cols * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo
-                    .premultipliedLast.rawValue)
-            else { return nil }
-            ctx.translateBy(x: 0, y: CGFloat(rows))
-            ctx.scaleBy(x: CGFloat(cols) / rect.width,
-                        y: -CGFloat(rows) / rect.height)
-            ctx.translateBy(x: -rect.minX, y: -rect.minY)
-            layer.render(in: ctx)
-            var sr = 0.0, sg = 0.0, sb = 0.0, sa = 0.0
-            for i in 0..<(cols * rows) {
-                let a = Double(px[i * 4 + 3]) / 255
-                guard a > 0.5 else { continue }
-                sr += Double(px[i * 4]) / 255
-                sg += Double(px[i * 4 + 1]) / 255
-                sb += Double(px[i * 4 + 2]) / 255
-                sa += a
-            }
-            guard sa > Double(cols * rows) / 2
-            else { return nil }
-            return UIColor(red: CGFloat(sr / sa),
-                           green: CGFloat(sg / sa),
-                           blue: CGFloat(sb / sa),
-                           alpha: 1)
         }
 
         deinit {
