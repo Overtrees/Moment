@@ -211,9 +211,21 @@ extension EditorModel {
             saveNow()
             library.clearEmptyNewNoteMarker(
                 id: item.id)
+            let cur = emptyNewNoteCurrentFingerprint()
+            func keys(_ s: String) -> [String: Any] {
+                (try? JSONSerialization.jsonObject(
+                    with: Data(s.utf8))) as? [String: Any] ?? [:]
+            }
+            let a = keys(session.fingerprint)
+            let b = keys(cur)
+            let diff = Set(a.keys).union(b.keys).filter {
+                String(describing: a[$0] ?? "")
+                    != String(describing: b[$0] ?? "")
+            }.sorted().joined(separator: ",")
             DiagLog.shared.log(.info,
                 "EDIT empty-new keep id=\(item.id)"
-                + " via=\(via) reason=diverged")
+                + " via=\(via) reason=diverged"
+                + " diff=\(diff)")
         }
     }
 }

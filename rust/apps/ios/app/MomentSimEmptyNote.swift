@@ -85,6 +85,20 @@ final class EmptyNoteRunner {
         EditorSeatRegistry.shared.currentEditor
     }
 
+    /// 真编辑入口：runs 与 node 同步（只改 node
+    /// 会被 flushedNode 以旧 runs 覆回，非真路径）。
+    func setText(_ text: String) {
+        guard let ed = editor,
+              let b = ed.blocks.first else { return }
+        b.runs = text.isEmpty ? [] : [["text": text]]
+        var n = b.node
+        n["children"] = text.isEmpty
+            ? [] : [["text": text]]
+        b.node = n
+        b.nodeVersion += 1
+        ed.scheduleSave()
+    }
+
     /// 新建一例：真漏斗打开，等在席对上号。
     func planCreate() {
         step(1.2) { self.createAndOpen() }
@@ -147,14 +161,7 @@ final class EmptyNoteRunner {
         // 3 只改正文保存（防抖落盘后退出）。
         planCreate()
         step(0.3) {
-            guard let ed = self.editor,
-                  let b = ed.blocks.first
-            else { return }
-            var n = b.node
-            n["children"] = [["text": "body-only"]]
-            b.node = n
-            b.nodeVersion += 1
-            ed.scheduleSave()
+            self.setText("body-only")
         }
         step(1.0) {}
         planCloseAndAssert("body-keep",
@@ -180,24 +187,10 @@ final class EmptyNoteRunner {
         // 6 编辑后删空回初始态：等值丢弃。
         planCreate()
         step(0.3) {
-            guard let ed = self.editor,
-                  let b = ed.blocks.first
-            else { return }
-            var n = b.node
-            n["children"] = [["text": "write-then-delete"]]
-            b.node = n
-            b.nodeVersion += 1
-            ed.scheduleSave()
+            self.setText("write-then-delete")
         }
         step(1.0) {
-            guard let ed = self.editor,
-                  let b = ed.blocks.first
-            else { return }
-            var n = b.node
-            n["children"] = [["text": ""]]
-            b.node = n
-            b.nodeVersion += 1
-            ed.scheduleSave()
+            self.setText("")
         }
         step(1.0) {}
         planCloseAndAssert("edit-delete-discard",
@@ -205,14 +198,7 @@ final class EmptyNoteRunner {
         // 7 只加标签保存（hashtag 正文文本）。
         planCreate()
         step(0.3) {
-            guard let ed = self.editor,
-                  let b = ed.blocks.first
-            else { return }
-            var n = b.node
-            n["children"] = [["text": "#tagonly"]]
-            b.node = n
-            b.nodeVersion += 1
-            ed.scheduleSave()
+            self.setText("#tagonly")
         }
         step(1.0) {}
         planCloseAndAssert("tag-keep",

@@ -505,6 +505,8 @@ jobs:
               [ "$P" = "10" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 10/10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
             fi
             if [ "$scene" = "empty-note" ]; then
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              grep -a -o 'EDIT empty-new[^"]*' sim-diag.json 2>/dev/null | tail -30 || true
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "empty-note .* PASS" "audit-md-${scene}.txt" || true)
               echo "EMPTY-NOTE pass=$P"
