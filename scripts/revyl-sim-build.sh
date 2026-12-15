@@ -129,10 +129,11 @@ xcrun actool --compile "$CARWORK/out" \
   --platform iphonesimulator \
   --minimum-deployment-target 17.0 \
   --app-icon AppIcon \
-  --target-device iphone --target-device ipad \
+  --target-device iphone \
+  --enable-icon-stack-fallback-generation NO \
   --output-partial-info-plist "$CARWORK/out/partial.plist" \
   --output-format human-readable-text \
-  "$CARWORK/AppIcon.icon" "$CARWORK/Assets.xcassets"
+  "$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon"
 cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
 }
 echo "== swift compile+link =="
