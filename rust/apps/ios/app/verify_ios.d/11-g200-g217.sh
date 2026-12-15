@@ -8893,7 +8893,9 @@ else
 fi
 
 # WRAPTAP 跨行样式面点按劫持锁（2026-12-15 真机 18:13 hashtag 跨行点续打仍开面板）：
-# 命中逐分片 contains、负对照 union 包围矩形回潮、wrap-tap-real 真触摸景登记。
+# 命中逐分片 contains、负对照 union 包围矩形回潮、wrap-tap-real 真触摸景登记；
+# 景几何自校准（run49525139824 393 宽 frags=1/plain x=436 越界）：探针 cap 派生
+# fill、plain 认续打字形实帧、几何自检记行，负对照固定 fill 与面端盲偏移回潮。
 WRAPOUT=$(python3 - <<'PYEOF'
 import glob
 all_src = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob("Moment*.swift")))
@@ -8904,11 +8906,16 @@ def need(name, cond):
 need("WRAPTAP-1 fragment-hit", "let frags = selectionRects(for: tr)" in tv and "frags.first(where:" in tv)
 need("WRAPTAP-2 negative-union", ".reduce(CGRect.null)" not in tv)
 need("WRAPTAP-3 scene", "func planWrapTapReal()" in all_src and '"wrap-tap-real"' in all_src)
+need("WRAPTAP-4 probe-cap-fill", "wraptap probe cap=" in all_src and "count: cap - 3" in all_src and "count: cap - 2" in all_src)
+need("WRAPTAP-5 plain-glyph-frame", "let plainRange = NSRange(" in all_src and "let pf = frags(plainRange)" in all_src)
+need("WRAPTAP-6 geometry-selfcheck", "wraptap geometry " in all_src and "union.contains(CGPoint(" in all_src)
+need("WRAPTAP-7 negative-fixed-fill", 'repeating: "哦", count: 19' not in all_src)
+need("WRAPTAP-8 negative-blind-offset", "maxX + 51" not in all_src)
 print("WRAPTAP FAIL: " + "; ".join(problems) if problems else "WRAPTAP OK")
 PYEOF
 )
 if [ "$WRAPOUT" = "WRAPTAP OK" ]; then
-  ok "WRAPTAP-1..3 跨行面逐分片命中/union负对照/wrap-tap-real景"
+  ok "WRAPTAP-1..8 跨行面逐分片命中/union负对照/wrap-tap-real景/探针cap派生fill/plain字形实帧/几何自检/固定fill与盲偏移负对照"
 else
   bad "WRAPTAP 跨行点按机制漂移：$WRAPOUT"
 fi

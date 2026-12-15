@@ -283,7 +283,7 @@ jobs:
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 8 ] && echo "MARK TAP ALL MATCH 8/8" || { echo "MARK TAP MISMATCH"; exit 1; }
                 ;;
               wrap-tap-real)
-                # 跨行样式面真触摸:4 目标 idb tap,opened 与 expect 对应且面 frags>=2。
+                # 跨行样式面真触摸:4 目标 idb tap,opened 与 expect 对应、面 frags>=2、景几何自检 ok×2 无 BAD（run49525139824:固定 fill 在 393 宽 frags=1/plain x=436 越界,景改探针 cap 自校准+plain 认字形实帧）。
                 for i in $(seq 1 60); do [ "$(grep -a -c "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
@@ -302,7 +302,8 @@ jobs:
                 echo "wraptap expect $EXP"
                 echo "wraptap opened $GOT"
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true; cat "audit-md-${scene}.txt" || true
-                [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 4 ] && ! grep -a "wraptap target" "audit-md-${scene}.txt" | grep -q "frags=1" && echo "WRAP TAP ALL MATCH 4/4" || { echo "WRAP TAP MISMATCH"; exit 1; }
+                GEO=$(grep -a -c "wraptap geometry ok" "audit-md-${scene}.txt" || true); echo "wraptap geometry ok=$GEO"
+                [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 4 ] && [ "$GEO" -eq 2 ] && ! grep -a -q "wraptap geometry BAD" "audit-md-${scene}.txt" && ! grep -a "wraptap target" "audit-md-${scene}.txt" | grep -q "frags=1" && echo "WRAP TAP ALL MATCH 4/4" || { echo "WRAP TAP MISMATCH"; exit 1; }
                 ;;
               md-mark-preview)
                 # 纯标记预览段逐面真触摸（线E续）：5 面开面板+普通文进编辑+粗体提交保源码。
