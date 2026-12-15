@@ -141,6 +141,15 @@ def scan_ios_sim_boot(text):
     禁 launch 30s alarm 直调（run 48999938224 整步
     142）；bootstatus -b 恒 142 不得作 booted 硬门。"""
     bad = []
+    # 并发分组锁（2026-12-15）：group 须含 event_name 与
+    # inputs.targets/audit，push 与 dispatch、不同拆分组合
+    # 不得同组互取消/串行（audit queued 72 分钟前科）。
+    grp = [ln for ln in text.splitlines()
+           if ln.strip().startswith("group: ios-simulator-")]
+    if len(grp) != 1 or "github.event_name" not in grp[0] \
+            or "inputs.targets" not in grp[0] \
+            or "inputs.audit" not in grp[0]:
+        bad.append("concurrency 分组未按 event+targets+audit 拆")
     if text.count("launch_app()") != 1:
         bad.append("launch_app 定义缺失/重复")
     if text.count('launch_app "$UDID"') != 2:

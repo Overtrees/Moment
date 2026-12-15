@@ -34,8 +34,14 @@ on:
 permissions:
   contents: write
 
+# 并发分组按 event+targets+audit 拆（2026-12-15 根治）：
+# 旧组只认 ref，push 核心景与 dispatch audit 同组互取消/
+# 串行排队（audit 第四轮 queued 约 72 分钟）。现 push 与
+# dispatch 分组、不同 targets/audit 组合各自成组可并行
+# 动态调度（形态矩阵拆 duo/iphone/ipad 分发、audit 拆景
+# 分发）；仅同 event+同组合新跑取消旧跑（陈旧取代）。
 concurrency:
-  group: ios-simulator-${{ github.ref }}
+  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}
   cancel-in-progress: true
 
 jobs:
