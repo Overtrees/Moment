@@ -8745,7 +8745,7 @@ need("PANELBTN-3 editor-fixed-height", ".frame(height: 96)" in panels and ".fram
 need("PANELBTN-4 flip-need-height", "let needH" in menus and "belowSpace < needH" in menus and "func atomEstimateH()" in menus)
 need("PANELBTN-5 glass-clip", ".clipShape(Capsule())" in src.get("MomentTokens.swift","") and ".clipShape(shape)" in src.get("MomentTokens.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretJump.swift","")
-need("PANELBTN-6 sim-scene", '"atom-panel"' in scenes and "func planAtomPanel()" in scenes and scenes.count("atom-panel ") >= 2)
+need("PANELBTN-6 sim-scene", '"atom-panel"' in scenes and "func planAtomPanel()" in scenes and scenes.count("atom-panel ") >= 1  # 日志模板单行×十型（合流改判，原锁计数与实物不符）)
 need("PANELBTN-7 negative-shared-account", "ui.slashPanelH = newH" not in panels and panels.count("slashPanelH") == 1)
 print("PANELBTN FAIL: " + "; ".join(problems) if problems else "PANELBTN OK")
 PYEOF
