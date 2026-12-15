@@ -386,6 +386,8 @@ struct EditorView: View {
         /// 自检驱动 editor.bgSheet 面据此判读派生
         /// 是否同拍呈现。
         var bgSheetPresentedBranch: String = ""
+        var bgSheetColumns: Int = 0
+        var deviceSafeBottom: CGFloat = 0
         /// 导出面板实测内容高（同 bgSheetH 机制）：
         /// 帧高 = min(实测, 视口 − 67)，超高内滚；
         /// 默认档内容恒低于上限、呈现逐值不变。
@@ -588,6 +590,9 @@ struct EditorView: View {
                     "modelFid": {
                         editor.bgImageFileId ?? "-"
                     },
+                    "columns": { "\(ui.bgSheetColumns)" },
+                    "sheetH": { "\(ui.bgSheetH)" },
+                    "viewH": { "\(ui.viewH)" },
                 ])
         })
         // 自检驱动注册（U4a）：斜杠面板面挂编辑器

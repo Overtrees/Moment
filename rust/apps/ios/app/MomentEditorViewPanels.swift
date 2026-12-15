@@ -127,6 +127,7 @@ struct BgSheetView: View {
                            "#d0e0e8", "#e8d0d4", "#fff3e0",
                            "#e8e0f0", "#f0e8d0"]
 
+    var bgColumns: Int { ui.viewH < 500 ? 8 : 4 }
     var body: some View {
         // Web .bg-sheet 全度量：padding 20（底 = 20 +
         // 安全区）、head 居中（标题 20/700 tracking
@@ -162,7 +163,7 @@ struct BgSheetView: View {
             // 44，成立。
             LazyVGrid(columns: Array(
                 repeating: GridItem(.flexible()),
-                count: ui.viewH < 500 ? 8 : 4),
+                count: bgColumns),
                       spacing: 12) {
                 ForEach(Self.bgColors, id: \.self) { hex in
                     Button {
@@ -330,6 +331,7 @@ struct BgSheetView: View {
             max(0, ui.viewH - 28)))
         .overlayCard(radius: Radius.panel)
         .onAppear {
+            ui.bgSheetColumns = bgColumns
             logDerive()
             reportBranch()
         }

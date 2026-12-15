@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -451,6 +451,22 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+              bg-popup-kb)
+                for i in $(seq 1 60); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                TX=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap more ok" || echo "idb tap more FAILED"
+                for i in $(seq 1 60); do grep -q -a "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap bgrow ok" || echo "idb tap bgrow FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
@@ -532,6 +548,12 @@ jobs:
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
               echo "CALLOUT-PARITY pass=$P"
               [ "$P" = "10" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 10/10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "bg-popup-kb" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "bgpop .* PASS" "audit-md-${scene}.txt" || true)
+              echo "BG-POPUP-KB pass=$P"
+              [ "$P" = "4" ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS 4/4" || { echo "BG-POPUP-KB FAIL"; exit 1; }
             fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true

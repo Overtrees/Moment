@@ -562,4 +562,104 @@ extension AuditMdRunner {
         }
     }
 }
+
+// 输入态弹窗挤压景（fix_ios_editor_popup_kb，
+// 用户 2026-12-15 真机图）：输入态真点更多→
+// 背景色，断言键盘收起、色圆 4 列、底表高随
+// 内容。workflow idb 真点两段坐标（本景落盘）。
+enum BgPopupProbe {
+    static var kbTop: CGFloat = 0
+    static var token: NSObjectProtocol?
+}
+extension AuditMdRunner {
+    func bgFlush() {
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").write(
+            to: dir.appendingPathComponent(
+                "audit-md-\(scene).txt"),
+            atomically: true, encoding: .utf8)
+    }
+    func planBgPopupKb() {
+        BgPopupProbe.token = NotificationCenter
+            .default.addObserver(
+                forName: UIResponder
+                    .keyboardWillChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let f = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? CGRect {
+                    let winH = UIApplication.shared
+                        .connectedScenes
+                        .compactMap { $0 as? UIWindowScene }
+                        .flatMap(\.windows)
+                        .first(where: \.isKeyWindow)?
+                        .bounds.height ?? 0
+                    BgPopupProbe.kbTop =
+                        f.minY < winH - 1 ? f.minY : 0
+                }
+            }
+        stepWait(30, {
+            BgPopupProbe.kbTop > 0
+                && self.ed.editingBlockId != nil
+        }) { ok in
+            let win = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let w = win?.bounds.width ?? 393
+            let top = win?.safeAreaInsets.top ?? 59
+            self.log("bgpop more x=\(Int(w - 39))"
+                + " y=\(Int(top + 30))"
+                + " kbTop=\(Int(BgPopupProbe.kbTop))"
+                + " editing=\(self.ed.editingBlockId ?? "nil")"
+                + " ok=\(ok ? 1 : 0)")
+            self.bgFlush()
+        }
+        stepWait(40, {
+            UITestRegistry.shared.entry(
+                id: "editor.menuPanel",
+                instance: "-")?.state["open"]?()
+                == "true"
+        }) { ok in
+            let e = UITestRegistry.shared.entry(
+                id: "editor.menuPanel", instance: "-")
+            let f = e?.frameInWindow() ?? .zero
+            self.log("bgpop bgrow"
+                + " x=\(Int(f.midX))"
+                + " y=\(Int(f.maxY - 25))"
+                + " menu=\(ok ? 1 : 0)"
+                + " kbTop=\(Int(BgPopupProbe.kbTop))")
+            self.bgFlush()
+        }
+        stepWait(40, {
+            UITestRegistry.shared.entry(
+                id: "editor.bgSheet",
+                instance: "-")?.state["open"]?()
+                == "true"
+        }) { ok in
+            self.log("bgpop sheet-open"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " kbTop=\(Int(BgPopupProbe.kbTop))")
+        }
+        step(1.2) {
+            let e = UITestRegistry.shared.entry(
+                id: "editor.bgSheet", instance: "-")
+            let cols = e?.state["columns"]?() ?? "?"
+            let h = Double(e?.state["sheetH"]?()
+                ?? "0") ?? 0
+            self.log("bgpop kb-dismissed"
+                + " \(BgPopupProbe.kbTop == 0 ? "PASS" : "FAIL")"
+                + " kbTop=\(Int(BgPopupProbe.kbTop))")
+            self.log("bgpop columns4"
+                + " \(cols == "4" ? "PASS" : "FAIL")"
+                + " cols=\(cols)")
+            self.log("bgpop sheet-height"
+                + " \(h > 0 && h < 460 ? "PASS" : "FAIL")"
+                + " sheetH=\(Int(h))")
+        }
+    }
+}
 #endif
