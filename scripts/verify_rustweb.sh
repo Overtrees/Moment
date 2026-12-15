@@ -4519,9 +4519,12 @@ def rd(p): return (root / p).read_text(encoding="utf-8")
 fail = []
 tok = rd("rust/apps/web/styles/tokens.css")
 for n in ("--inset-glass: inset 0 1px 1px rgba(255, 255, 255, 0.5)",
-          "--glass-inner-border: inset 0 0 0 0.5px var(--glass-content-border)",
-          "--glass-shadow: var(--inset-glass), var(--glass-inner-border)"):
+          "--glass-shadow: var(--inset-glass), 0 1px 3px rgba(0, 0, 0, 0.04)",
+          "--glass-shadow: var(--inset-glass), 0 1px 3px rgba(0, 0, 0, 0.3)"):
     if n not in tok: fail.append(f"tokens 缺 {n}")
+# 单层定界改判（fix_web_glass_edge_single_layer）：内描边
+# 与 border 双定界合成暗带，令牌整删零残留
+if "--glass-inner-border" in tok: fail.append("内描边令牌残留（双定界）")
 if "--glass-shadow: none" in tok or "--inset-glass: none" in tok:
     fail.append("边缘令牌回退恒 none（负对照）")
 base = rd("rust/apps/web/styles/base.css")
@@ -4535,7 +4538,7 @@ if "probe_web_edge_blur_style" not in rd("tests/l1_manifest.json"):
     fail.append("l1_manifest 未登记")
 if fail:
     print("§101 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §101 边缘定界：高光/内描边/卡影令牌单源+玻璃面分组消费+未定义令牌清零+探针入册")
+print("✓ §101 边缘定界：高光/卡影令牌单源+单层 border 定界（内描边退役）+玻璃面分组消费+探针入册")
 PYEOF101
 [ $? -ne 0 ] && FAIL=1
 
@@ -6363,9 +6366,25 @@ import re
 grp = re.search(r"\.list-item, \.img-card[^}]*box-shadow: var\(--glass-shadow\)", base, re.S)
 if not grp or ".expand-btn" in grp.group(0):
     fail.append("expand-btn 仍在 glass-shadow 组（与标签胶囊非同栈）")
+# 全玻璃面单层账（fix_web_glass_edge_single_layer）：shadow
+# 组全清单在册、内描边令牌全 styles 零残留、card-menu
+# 同走单源 shadow
+for sel in (".list-item", ".img-card", ".action-btn", ".page-title.compact",
+            ".glass-search-panel", ".glass-search-trigger", ".editor-fab",
+            ".editor-avatar-button", ".editor-title-capsule", ".export-back",
+            ".seg-btn", ".recycle-head-capsule", ".recycle-action-btn",
+            ".diag-export-btn", ".multi-bar", ".multi-sheet"):
+    if not grp or sel not in grp.group(0):
+        fail.append(f"glass-shadow 组缺 {sel}")
+for css in (web / "styles").glob("*.css"):
+    if "--glass-inner-border" in css.read_text(encoding="utf-8"):
+        fail.append(css.name + " 内描边令牌残留")
+editor = (web / "styles/editor.css").read_text(encoding="utf-8")
+if "box-shadow: var(--glass-shadow), 0 12px 32px" not in editor:
+    fail.append("card-menu-panel 未走单源 glass-shadow")
 if fail:
     print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §108 玻璃胶囊边缘单档：1px 零残留、展开钮 0.5px 单层与标签同栈")
+print("✓ §108 玻璃胶囊边缘单档：1px 零残留、全玻璃面单层 border 定界、内描边零残留")
 PYEOF108
 [ $? -ne 0 ] && FAIL=1
 
@@ -6631,6 +6650,34 @@ if fail:
     print("§115 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §115 原生选区锚规范化：三形态回文本锚+三钩+锚后/边界残留零+探针入册")
 PYEOF115
+[ $? -ne 0 ] && FAIL=1
+
+# --- 117) 标题胶囊副标题溢出锁（fix_web_title_capsule_
+# meta_overflow：meta 时间/字数是定宽输入，旧触发集漏
+# meta 文本变更，短标题下 meta 变宽胶囊不跟随、右缘硬
+# 裁。observer 兼听 meta 子树变更即 sync_width+ph=meta；
+# CSS meta ellipsis 作可用宽钳制守卫；探针入册）---
+echo "§117 标题胶囊副标题溢出（fix_web_title_capsule_meta_overflow）"
+gate python3 - "$WEB" <<'PYEOF117'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+tc = (web / "src/editor/title_controller.rs").read_text(encoding="utf-8")
+for needle in ("let mut meta_touched = false;",
+               "within(&t, &g.meta)",
+               "meta_touched = true;",
+               'g.log_geom("meta");'):
+    if needle not in tc: fail.append("title_controller 缺 " + needle)
+editor = (web / "styles/editor.css").read_text(encoding="utf-8")
+meta_rule = [l for l in editor.splitlines() if l.startswith(".editor-title-meta {")]
+if not meta_rule or "overflow: hidden" not in meta_rule[0] \
+        or "text-overflow: ellipsis" not in meta_rule[0]:
+    fail.append("editor-title-meta 缺 ellipsis 守卫")
+if not (web.parent.parent.parent / "tests/probe_title_capsule_meta.mjs").exists():
+    fail.append("探针 probe_title_capsule_meta 未入册")
+if fail:
+    print("§117 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §117 标题胶囊副标题：meta 变更重定宽单点+ellipsis 守卫+探针入册")
+PYEOF117
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

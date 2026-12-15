@@ -362,13 +362,16 @@
     }
 }
 
-/* 玻璃面边缘定界（fix_web_edge_blur_style）：卡片/
-   按钮/胶囊统一走 --glass-shadow 单源（顶缘高光+
-   底缘暗线+内描边+极淡卡影），与 0.5px border
-   双定界；多选描边/菜单浮层等自有 box-shadow 规则
-   在后覆写不受影响。卡内小胶囊 .expand-btn 不入组
-   （fix_web_fold_edge_device：白卡底上双定界合成暗带
-   显厚，与 .glass-tag 单层 border 同栈）。 */
+/* 玻璃面边缘定界（fix_web_edge_blur_style 恢复高光/
+   卡影；fix_web_glass_edge_single_layer 单层化）：
+   卡片/按钮/胶囊统一走 --glass-shadow 单源（顶缘
+   高光+底缘暗线+极淡卡影），定界只由各面 0.5px
+   border 一层承担——旧内描边与 border 双定界合成
+   暗带显厚（标题胶囊/返回/更多钮用户指图实报，
+   与折叠钮线 W 同病），内描边已整删。卡内小胶囊
+   .expand-btn/.glass-tag 本就单层 border 不入组，
+   全玻璃面同栈；多选描边/菜单浮层等自有
+   box-shadow 规则在后覆写不受影响。 */
 .list-item, .img-card, .action-btn, .page-title.compact,
 .glass-search-panel, .glass-search-trigger,
 .editor-fab, .editor-avatar-button, .editor-title-capsule,
