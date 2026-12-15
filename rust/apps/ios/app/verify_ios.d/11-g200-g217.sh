@@ -8732,8 +8732,6 @@ fi
 
 echo "[PANELBTN] 原子面板按钮溢出锁（线H 2026-12-15 真机Callout双钮半溢底缘）：三面板高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记/负对照共用账零残留"
 PANELBTNOUT=$(python3 - <<'PYEOF'
-echo "[CALLOUTPARITY] 提示原子样式统一锁（线I 2026-12-15 真机实报混排与单行不协调）：令牌单源派生紧凑档/chip玻璃底同源/行内圆角12/导出chip/景登记/负对照暗实底残留零"
-CALLOUTPARITYOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 problems = []
@@ -8756,6 +8754,15 @@ if [ "$PANELBTNOUT" = "PANELBTN OK" ]; then
   ok "PANELBTN-1..7 高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记"
 else
   bad "PANELBTN 面板按钮溢出机制漂移：$PANELBTNOUT"
+fi
+
+echo "[CALLOUTPARITY] 提示原子样式统一锁（线I 2026-12-15 真机实报混排与单行不协调）：令牌单源派生紧凑档/chip玻璃底同源/行内圆角12/导出chip/景登记/负对照暗实底残留零"
+CALLOUTPARITYOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
 face = src.get("MomentMdFace.swift", "")
 need("CALLOUTPARITY-1 tokens", all(k in face for k in ["mdFaceCalloutChipInline", "mdFaceCalloutGlyphInline", "mdFaceCalloutTitleInline", "mdFaceCalloutChipBgUI", "mdFaceInlineFaceRadius", "mdFaceInlinePadH", "mdFaceInlinePadV"]))
 need("CALLOUTPARITY-2 chip-glass", "T.mdFaceCalloutChipBgUI.setFill()" in face and "T.glassBorderUI.setStroke()" in face)
