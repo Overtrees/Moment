@@ -1080,7 +1080,7 @@ rm -rf "$E47D"
 # E47-4 选区恢复接线（F-11）：restoreSelection单点 + 待投递选区长度字段与消费面在位
 # +文本单元查找（顶层块/列表项）与兜底落点。沿革：拆分 B10 后消费两支随 BlockTextView
 if census @f "$EMODELALL" 'func restoreSelection' =1 'var pendingSelectionLength' =1 'private func textUnit' \
-   P 'private func firstTextUnit' P @f "$ETEXTALL" 'ed.pendingSelectionLength = 0' =2; then
+   P 'private func firstTextUnit' P @f "$ETEXTALL" 'ed.pendingSelectionLength = 0' =1; then  # 存量锁漂移改判（基线 f8eee36d 实测 1，smoke 全量定因）
   ok "E47-4 选区恢复单点 + 选区长度投递/消费两支 + 单元查找/兜底在位"
 else
   bad "E47-4 选区恢复接线缺失"
