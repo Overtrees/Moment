@@ -27,6 +27,38 @@ extension T {
     static let mdFaceChipRadius: CGFloat = 999
     /// callout 图标玻璃 chip 径。
     static let mdFaceCalloutChip: CGFloat = 24
+    /// callout 图标字形径（块面 chip 内）。
+    static let mdFaceCalloutGlyph: CGFloat = 13
+    /// callout 标题字号（块面）。
+    static let mdFaceCalloutTitleSize: CGFloat = 15
+    /// 混排紧凑档比例（线I 2026-12-15 统一：
+    /// 混排面与单行块面共用同一令牌源、按
+    /// 3/4 缩放——chip 24→18、字形 13→9.75、
+    /// 标题 15→14（1.1.9 定档）；面色/图标底/
+    /// 图标色/字色恒同源不分叉，旧混排 chip
+    /// 暗实底 mdFaceBgUI 与块面玻璃 chip 分叉
+    /// 即用户实报不协调主因）。
+    static let mdFaceCalloutChipInline: CGFloat =
+        mdFaceCalloutChip * 3 / 4
+    static let mdFaceCalloutGlyphInline: CGFloat =
+        mdFaceCalloutGlyph * 3 / 4
+    static let mdFaceCalloutTitleInline: CGFloat = 14
+    /// callout 图标 chip 底（块面玻璃控件罩
+    /// 同源：SwiftUI 面 glassControl、UIKit
+    /// 缘饰/混排栅格 glassControlTintUI、Web
+    /// --glass-control-bg、导出同变量）。
+    static var mdFaceCalloutChipBgUI: UIColor {
+        glassControlTintUI
+    }
+    /// 行内面圆角（引用/callout/标题/块公式
+    /// 混排档：块面 18 按行高缩放的紧凑值，
+    /// 双端同值 Web --md-face-inline-face-
+    /// radius；代码/行内公式恒 8 不随）。
+    static let mdFaceInlineFaceRadius: CGFloat = 12
+    /// 行内面内距（纵 3 定档不破行高、横 10，
+    /// 双端同值）。
+    static let mdFaceInlinePadH: CGFloat = 10
+    static let mdFaceInlinePadV: CGFloat = 3
     /// 块面横内距（现行 14 保留）。
     static let mdFacePadH: CGFloat = 14
     /// 块面纵内距（12，块公式面双端同值单源：
@@ -281,7 +313,7 @@ struct MdCalloutIconChip: View {
     @ScaledMetric(relativeTo: .body)
     private var chip: CGFloat = T.mdFaceCalloutChip
     @ScaledMetric(relativeTo: .body)
-    private var glyph: CGFloat = 13
+    private var glyph: CGFloat = T.mdFaceCalloutGlyph
     var body: some View {
         Image(systemName: icon)
             .font(FontFactory.font(size: glyph,
@@ -342,12 +374,12 @@ enum InlineAtomFace {
     private static let cache =
         NSCache<NSString, Box>()
 
-    static let padH: CGFloat = 10
+    static let padH: CGFloat = T.mdFaceInlinePadH
     /// 块间外距/侧（双端同值令牌，Web
     /// .mn-atom margin 同 4）：相邻块间 8，
     /// 光标落位在外距内不贴面边。
     static let gapH: CGFloat = 4
-    static let padV: CGFloat = 3
+    static let padV: CGFloat = T.mdFaceInlinePadV
     static let maxWidth: CGFloat = 320
 
     static func render(node: [String: Any],
@@ -423,7 +455,7 @@ enum InlineAtomFace {
                 style: .subheadline)
         }
         let titleFont = Marks.dynFont(
-            size: 14 * scale, weight: .bold,
+            size: T.mdFaceCalloutTitleInline * scale, weight: .bold,
             style: .subheadline)
         // 面内文：callout 标题领起、媒体 chip
         // 型名+件数+说明、divider 装饰字、余正
@@ -585,7 +617,7 @@ enum InlineAtomFace {
         let leadW: CGFloat
         switch type {
         case "callout":
-            leadW = 18 * scale + 6
+            leadW = T.mdFaceCalloutChipInline * scale + 6
         case "quote": leadW = 14
         case "heading": leadW = 30 * scale
         case "todo": leadW = 26 * scale
@@ -609,7 +641,7 @@ enum InlineAtomFace {
         let textW = ceil(min(measured.width,
                              maxTextW))
         let textH = ceil(measured.height)
-        let chip = 18 * scale
+        let chip = T.mdFaceCalloutChipInline * scale
         // divider 面：线—装饰—线，宽随装饰字
         // （下限 120 保证线段在场），高定档。
         let isDivider = type == "divider"
@@ -641,7 +673,7 @@ enum InlineAtomFace {
                     || isDivider
                     ? T.mdFaceInlineRadius
                     : isMedia ? height / 2
-                    : T.mdFaceRadius,
+                    : T.mdFaceInlineFaceRadius,
                 height / 2)
             let path = UIBezierPath(
                 roundedRect: rect.insetBy(dx: 0.25,
@@ -709,9 +741,9 @@ enum InlineAtomFace {
                 let circle = UIBezierPath(
                     ovalIn: chipRect.insetBy(
                         dx: 0.25, dy: 0.25))
-                T.mdFaceBgUI.setFill()
+                T.mdFaceCalloutChipBgUI.setFill()
                 circle.fill()
-                T.mdFaceBorderUI.setStroke()
+                T.glassBorderUI.setStroke()
                 circle.lineWidth = 0.5
                 circle.stroke()
                 let iconName: String
@@ -731,8 +763,12 @@ enum InlineAtomFace {
                     iconName = Icons.infoCircleFill
                 }
                 symbol(iconName,
-                       atX: chipRect.midX - 5 * scale,
-                       pointSize: 10 * scale,
+                       atX: chipRect.midX
+                           - T.mdFaceCalloutGlyphInline
+                           * scale / 2,
+                       pointSize:
+                           T.mdFaceCalloutGlyphInline
+                           * scale,
                        color: T.calloutAccentUI(variant))
             case "quote":
                 let mark = NSAttributedString(

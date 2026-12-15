@@ -712,7 +712,7 @@ extension RunCoordinator {
         let chipSize = FontFactory.scaledSize(
             T.mdFaceCalloutChip, style: .body)
         let glyphSize = FontFactory.scaledSize(
-            13, style: .body)
+            T.mdFaceCalloutGlyph, style: .body)
         let cfg = UIImage.SymbolConfiguration(
             pointSize: glyphSize, weight: .bold)
         icon.image = UIImage(
@@ -727,7 +727,7 @@ extension RunCoordinator {
                 height: chipSize)
             chip.layer.cornerRadius = chipSize / 2
             chip.backgroundColor =
-                T.glassControlTintUI
+                T.mdFaceCalloutChipBgUI
             chip.layer.borderColor =
                 T.glassBorderUI.cgColor
         }
@@ -735,7 +735,7 @@ extension RunCoordinator {
             x: 0, y: chipY, width: chipSize,
             height: chipSize)
         label.font = FontFactory.uiFont(
-            size: 15, weight: .bold,
+            size: T.mdFaceCalloutTitleSize, weight: .bold,
             style: .subheadline)
         label.textColor = UIColor(T.textMain)
         label.text = block.calloutTitle

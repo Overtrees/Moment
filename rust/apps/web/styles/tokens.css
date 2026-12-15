@@ -80,6 +80,10 @@
   --md-face-filter: var(--glass-content-filter);
   --md-face-radius: var(--radius-18);
   --md-face-inline-radius: var(--radius-8);
+  /* 行内面圆角（引用/callout/标题/块公式混排档，iOS mdFaceInlineFaceRadius 同值 12；线I 统一） */
+  --md-face-inline-face-radius: 12px;
+  --md-face-callout-chip: 24px;
+  --md-face-callout-chip-inline: 18px;
   --md-face-chip-radius: var(--radius-999);
   /* 表格令牌族（fix/table-style-parity：此前表格
      几何散写 editor.css/导出壳、行高靠继承容器
@@ -116,11 +120,11 @@
   --md-checkbox-check: #ffffff;
   /* callout 五色收敛语义色 8–10% 淡面（任务39：
      去描边留面色差定界，不再填充+描边双定界） */
-  --md-callout-note-bg: rgba(0, 122, 255, 0.08);
-  --md-callout-warning-bg: rgba(255, 149, 0, 0.10);
-  --md-callout-tip-bg: rgba(52, 199, 89, 0.10);
-  --md-callout-important-bg: rgba(175, 82, 222, 0.09);
-  --md-callout-caution-bg: rgba(224, 67, 58, 0.08);
+  --md-callout-note-bg: rgba(0, 122, 255, 0.07);
+  --md-callout-warning-bg: rgba(255, 149, 0, 0.09);
+  --md-callout-tip-bg: rgba(52, 199, 89, 0.09);
+  --md-callout-important-bg: rgba(175, 82, 222, 0.08);
+  --md-callout-caution-bg: rgba(224, 67, 58, 0.07);
   --md-callout-note-icon: #005bbb;
   --md-callout-warning-icon: #ad5f00;
   --md-callout-tip-icon: #1c7a34;
