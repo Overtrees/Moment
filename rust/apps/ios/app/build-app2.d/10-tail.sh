@@ -8,7 +8,7 @@ echo "objects ok"
   "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
 export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools/wasi-sdk/bin:/usr/lib/llvm-18/bin:$PATH
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
-  -fuse-ld=lld -Wl,-adhoc_codesign \
+  -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -Wl,-weak_framework,FoundationModels \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
@@ -83,11 +83,37 @@ python3 "$SKILL/scripts/check-macho.py" "$OUT/Moment"
 # 复核 bindings 期望 vs 产物 checksum 函数，硬停。
 python3 "$IOSDIR/../../../scripts/check_ffi_checksum_parity.py" \
   "$IOSDIR/bindings/moment_ffi.swift" "$OUT/Moment"
+# dead_strip 产物面核查：App Intents 类型靠
+# Metadata.appintents 按名运行时发现、代码零
+# 引用（MomentShortcuts/SummarizeNoteIntent），
+# 被摘即 Siri/快捷指令静默失效且源码锁全绿；
+# 链接后对未剥产物核类型名在元数据字符串面。
+python3 - "$OUT/Moment" <<'PYEOF'
+import sys
+data = open(sys.argv[1], "rb").read()
+want = [b"CreateNoteIntent", b"OpenNoteIntent",
+        b"SummarizeNoteIntent", b"MomentShortcuts",
+        b"NoteEntity", b"NoteEntityQuery"]
+missing = [w.decode() for w in want if w not in data]
+assert not missing, f"dead_strip ate AppIntents types: {missing}"
+print("appintents types survive dead_strip (6/6)")
+PYEOF
 
 APP=$OUT/Moment.app
 rm -rf "$APP" && mkdir -p "$APP"
-cp "$OUT/Moment" "$APP/Moment"
+# 包体瘦身 strip（2026-12-15）：check-macho 与
+# FFI parity 已在上方对未剥产物跑完（剥后符号
+# 面不存在、两门必红）；未剥副本留 $OUT 作
+# dSYM 侧档（无 -g 无 DWARF，符号化靠此副本
+# + nm 符号表），入包件 strip-all 后再走下方
+# entitle embed 重签（签名面以剥后字节为准）。
+cp "$OUT/Moment" "$OUT/Moment.unstripped"
+"$TC/usr/bin/llvm-nm" "$OUT/Moment" \
+  > "$OUT/Moment.symbols.txt" 2>/dev/null || true
+"$TC/usr/bin/llvm-objcopy" --strip-all \
+  "$OUT/Moment" "$APP/Moment"
 chmod 755 "$APP/Moment"
+echo "stripped: $(stat -c%s "$OUT/Moment") -> $(stat -c%s "$APP/Moment") (unstripped side archive in build/)"
 cat > "$APP/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -235,9 +261,20 @@ fi
 MJXSRC="$HERE/assets/mathjax"
 if [ -f "$MJXSRC/mathjax-svg.js" ]; then
   mkdir -p "$APP/mathjax"
-  cp "$MJXSRC/mathjax-svg.js" "$MJXSRC/VERSION" \
-    "$APP/mathjax/"
-  echo "mathjax asset injected (3.2.2)"
+  # 包体瘦身：明文 1.82MB 构建期压 raw DEFLATE
+  # 入包（运行时 NSData .zlib 解压，见
+  # MomentMathEngine bootstrap）；VERSION 原样
+  # 入包、sha 仍对仓内明文真源。
+  python3 - "$MJXSRC/mathjax-svg.js" \
+    "$APP/mathjax/mathjax-svg.js.deflate" <<'PYEOF'
+import sys, zlib
+src = open(sys.argv[1], "rb").read()
+c = zlib.compressobj(9, zlib.DEFLATED, -15)
+open(sys.argv[2], "wb").write(
+    c.compress(src) + c.flush())
+PYEOF
+  cp "$MJXSRC/VERSION" "$APP/mathjax/"
+  echo "mathjax asset injected (3.2.2, deflate)"
 else
   echo "mathjax asset NOT found, bundle without mathjax"
 fi
@@ -349,7 +386,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
   $COMMON -o "$OUT/liveops_widget_attr.o"
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
-  -fuse-ld=lld -Wl,-adhoc_codesign \
+  -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WidgetKit \
   -framework UIKit -framework Foundation \
@@ -357,6 +394,15 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
 python3 "$SKILL/scripts/check-macho.py" \
+  "$OUT/MomentLiveOpsWidget"
+# widget 同口径 strip（check 已对未剥产物跑）；
+# 未剥副本留侧档，捆绑开关开时拷入的即剥后件。
+cp "$OUT/MomentLiveOpsWidget" \
+  "$OUT/MomentLiveOpsWidget.unstripped"
+"$TC/usr/bin/llvm-objcopy" --strip-all \
+  "$OUT/MomentLiveOpsWidget" \
+  "$OUT/MomentLiveOpsWidget.stripped"
+mv "$OUT/MomentLiveOpsWidget.stripped" \
   "$OUT/MomentLiveOpsWidget"
 if [ "$BUNDLE_WIDGET_EXT" = 1 ]; then
 APPEX="$APP/PlugIns/MomentLiveOpsWidget.appex"

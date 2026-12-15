@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（771 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（773 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（355 份）
+### fix_* — 修复线（357 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -235,6 +235,7 @@
 - `fix_ios_audit_mid4_20261211.md` — 编辑页体检修复线3（iOS 中四项，2026-12-11）
 - `fix_ios_bold_caret_jump_head_20261215.md` — fix_ios_bold_caret_jump_head（线G，2026-12-15）
 - `fix_ios_callout_inline_style_parity_20261215.md` — 提示原子样式统一（线 I，2026-12-15）
+- `fix_ios_callout_parity2_20261215.md` — 提示原子样式二修（2026-12-15 12:26 真机实报）
 - `fix_ios_caret_align_enter_20261214.md` — iOS 光标垂直对齐与回车落点根治（2026-12-14）
 - `fix_ios_caret_anchor_audit_20261214.md` — fix_ios_caret_anchor_audit（线 X，2026-12-14）
 - `fix_ios_caret_feel_20261212.md` — iOS 光标手感六项根治（2026-12-12）
@@ -261,6 +262,7 @@
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_mix_expand_f1_20261214.md` — 混排扩大根治 F1：iOS 数据丢失三项（2026-12-14）
 - `fix_ios_mix_head_bold_20261214.md` — 混排两问题根治：行首混排与加粗原始骨架（2026-12-14）
+- `fix_ios_package_slim_20261215.md` — iOS 包体全套瘦身（2026-12-15，用户裁定全套含资产/mathjax）
 - `fix_ios_plain_tap_edit_20261211.md` — iOS 普通文本点按进编辑（线 Q，2026-12-11）
 - `fix_ios_quote_edit_exit_20261210.md` — iOS 引用编辑态直打自动退出修复（2026-12-10）
 - `fix_ios_remove_edit_bar_20261215.md` — iOS 半透明充能长条去除（线E，2026-12-15）

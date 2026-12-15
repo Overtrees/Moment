@@ -8782,3 +8782,29 @@ if [ "$CALLOUTPARITYOUT" = "CALLOUTPARITY OK" ]; then
 else
   bad "CALLOUTPARITY 提示原子样式统一机制漂移：$CALLOUTPARITYOUT"
 fi
+
+echo "[SLIM] 包体瘦身锁（2026-12-15 用户裁定全套）：-Osize 双链同档/dead_strip 双链/strip-all 入包+未剥侧档/check 与 parity 剥前跑/mathjax deflate/负对照 -Onone 与明文 js 入包零残留"
+SLIMOUT=$(python3 - <<'PYEOF'
+import glob
+build = open("build-app2.sh", encoding="utf-8").read()
+tail = open("build-app2.d/10-tail.sh", encoding="utf-8").read()
+sim = open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read()
+engine = open("MomentMathEngine.swift", encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("SLIM-1 osize-prod", "-parse-as-library -Osize" in build and "-parse-as-library -Onone" not in build)
+need("SLIM-2 osize-sim", "-Osize -Xlinker -dead_strip" in sim)
+need("SLIM-3 dead-strip", tail.count("-Wl,-dead_strip") == 2)
+need("SLIM-4 strip-side-archive", tail.count("--strip-all") == 2 and "Moment.unstripped" in tail and "Moment.symbols.txt" in tail)
+need("SLIM-5 checks-before-strip", tail.index("check-macho.py") < tail.index("--strip-all") and tail.index("check_ffi_checksum_parity") < tail.index("--strip-all"))
+need("SLIM-6 mathjax-deflate", "mathjax-svg.js.deflate" in tail and "mathjax-svg.js.deflate" in sim and "decompressed(using: .zlib)" in engine)
+need("SLIM-7 negative-plaintext", 'cp "$MJXSRC/mathjax-svg.js"' not in tail and 'test -s "$APP/mathjax/mathjax-svg.js"' not in sim)
+print("SLIM FAIL: " + "; ".join(problems) if problems else "SLIM OK")
+PYEOF
+)
+if [ "$SLIMOUT" = "SLIM OK" ]; then
+  ok "SLIM-1..7 -Osize双链/dead_strip/strip+侧档/剥前双门/mathjax deflate/负对照"
+else
+  bad "SLIM 包体瘦身机制漂移：$SLIMOUT"
+fi

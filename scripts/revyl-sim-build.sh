@@ -152,7 +152,7 @@ T_SWIFT=$SECONDS
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
   -I "$ROOT/rust/apps/ios/bindings" \
   -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
   "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
@@ -167,7 +167,7 @@ xcrun swiftc \
   -o "$APP/Moment"
 echo "PHASE swift elapsed=$((SECONDS-T_SWIFT))s"
 chmod 755 "$APP/Moment"
-# strip 本地符号（-Onone swift 符号表是大头）：install
+# strip 本地符号（swift 符号表是大头）：install
 # 拷贝/签名校验量随体积降；截图判读不需符号。
 ls -lh "$APP/Moment"
 xcrun strip -x "$APP/Moment" || strip -x "$APP/Moment"
@@ -191,7 +191,13 @@ cp "$APP_DIR/assets/native-splash/MomentSplash-light-vector.json" "$APP/"
 cp "$APP_DIR/assets/native-splash/MomentSplash-dark-vector.json" "$APP/"
 mkdir -p "$APP/lang" "$APP/mathjax"
 cp "$ROOT/rust/apps/web/lang"/*.json "$APP/lang/"
-cp "$APP_DIR/assets/mathjax/mathjax-svg.js" "$APP_DIR/assets/mathjax/VERSION" "$APP/mathjax/"
+python3 - "$APP_DIR/assets/mathjax/mathjax-svg.js" "$APP/mathjax/mathjax-svg.js.deflate" <<'PYEOF'
+import sys, zlib
+src = open(sys.argv[1], "rb").read()
+c = zlib.compressobj(9, zlib.DEFLATED, -15)
+open(sys.argv[2], "wb").write(c.compress(src) + c.flush())
+PYEOF
+cp "$APP_DIR/assets/mathjax/VERSION" "$APP/mathjax/"
 
 echo "== app size breakdown =="
 du -sh "$APP"; du -sh "$APP"/* | sort -rh | head -12
@@ -232,7 +238,7 @@ assert 'Show the weather' in body, body
 assert not any('\u4e00' <= c <= '\u9fff' for c in body), body
 print('en InfoPlist.strings OK (no CJK)')
 PYEOF
-test -s "$APP/mathjax/mathjax-svg.js"
+test -s "$APP/mathjax/mathjax-svg.js.deflate"
 test -s "$APP/MomentSplash-light-vector.json"
 test ! -e "$APP/PlugIns"
 ls -la "$APP"
