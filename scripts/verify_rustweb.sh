@@ -6689,6 +6689,44 @@ print("✓ §117 标题胶囊副标题：meta 变更重定宽+镜像量测+活�
 PYEOF117
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- 118) 九宫格组词预览光标压字锁
+# （fix_web_ime_composition_caret：混排原子后长拼音组
+# 词折行，iOS Safari IME marked text 与尾随 ZWSP 锚同
+# 节点时光标绘末字之前差一字。compositionstart 摘除光
+# 标正后方 ZWSP 锚（deleteData 保选区、空段唯一内容
+# 换 br 占位），compositionend 空节点恢复；组字型
+# inputType 不误复位组字标志、不误规范化选区）---
+echo "§118 九宫格组词光标锚（fix_web_ime_composition_caret）"
+gate python3 - "$WEB" <<'PYEOF118'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+sel = (web / "src/editor/js/selection.js").read_text(encoding="utf-8")
+md = (web / "src/editor/js/md-session.js").read_text(encoding="utf-8")
+for needle in ("function detachCompAnchor()",
+               "function restoreCompAnchor()",
+               "an.deleteData(off, 1);",
+               "an.replaceWith(document.createElement('br'));",
+               "detachCompAnchor();",
+               "root.addEventListener('compositionend', () => restoreCompAnchor());",
+               "ime caret anchor detach bid=",
+               "ime caret zwsp-after-caret",
+               "!/Composition/.test(e.inputType || '')"):
+    if needle not in sel:
+        fail.append("selection 缺 " + needle[:50])
+if "!/Composition/.test(e.inputType || '')" not in md:
+    fail.append("md-session input-stale 组字型守卫缺")
+# 负对照：data 整赋删锚（选区复位段首）零残留
+if "an.data = an.data.slice(0, off)" in sel:
+    fail.append("selection data 整赋删锚残留")
+if not (web.parent.parent.parent / "tests/probe_ime_composition_caret.mjs").exists():
+    fail.append("探针 probe_ime_composition_caret 未入册")
+if fail:
+    print("§118 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §118 组词光标锚：摘锚/恢复+br占位+组字型守卫+真组字探针入册")
+PYEOF118
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

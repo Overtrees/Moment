@@ -729,8 +729,15 @@
     if (!el) return;
     // 陈旧组字标志自愈：input 事件 isComposing=false 而
     // 桥标志 true = compositionend 已丢，复位后照常同步
-    // （旧口径在此吞掉全部后续输入同步）。
-    if (composing && e.isComposing === false) resetComposing('input-stale', el.dataset.bid);
+    // （旧口径在此吞掉全部后续输入同步）。inputType 带
+    // Composition 的是组字自有更新（部分 Safari 该拍
+    // isComposing 可为 false），误复位会让 processInput/
+    // 同步/重涂在 marked text 中途介入、扰动组字选区
+    // （九宫格组词光标压字排查同族守卫），不复位。
+    if (composing && e.isComposing === false
+        && !/Composition/.test(e.inputType || '')) {
+      resetComposing('input-stale', el.dataset.bid);
+    }
     if (composing) return;
     processInput(el);
   });
