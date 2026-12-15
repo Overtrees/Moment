@@ -976,7 +976,9 @@ extension ListView {
                     + "w=\(Int(f.width)) "
                     + "h=\(Int(f.height)) bg="
                     + rgb(v.backgroundColor)
-                    + " opaque=\(v.isOpaque ? 1 : 0)")
+                    + " opaque=\(v.isOpaque ? 1 : 0)"
+                    + " cr=\(Int(v.layer.cornerRadius))"
+                    + " mask=\(v.layer.masksToBounds ? 1 : 0)")
                 v.subviews.forEach { dump($0, d + 1) }
             }
             for w in UIApplication.shared.windows {
