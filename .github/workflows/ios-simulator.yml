@@ -422,7 +422,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|slash-head|edit-bar|caret-jump-head|atom-panel|home-search-kb|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
@@ -489,6 +489,11 @@ jobs:
               P=$(grep -a -c "atom-panel .* PASS" "audit-md-${scene}.txt" || true)
               echo "ATOM-PANEL pass=$P"
               [ "$P" = "10" ] && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS 10/10" || { echo "ATOM-PANEL FAIL"; exit 1; }
+            if [ "$scene" = "callout-parity" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
+              echo "CALLOUT-PARITY pass=$P"
+              [ "$P" = "6" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 6/6" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-paint-appearance" ]; then
               # 键盘圆角外观切换：深→浅/浅→深涂色跟随备忘底三拍 PASS、零 FAIL

@@ -181,6 +181,15 @@ enum ExportInlines {
                     + "data-callout-type=\"\(v)\" "
                     + "style=\"background:var("
                     + "--callout-\(v)-bg)\">"
+                    + "<span class=\"mn-atom-chip\" "
+                    + "style=\"color:var("
+                    + "--callout-\(v)-icon)\">"
+                    + (v == "tip" ? "\u{2713}"
+                       : v == "warning" ? "!"
+                       : v == "important" ? "\u{2605}"
+                       : v == "caution" ? "\u{2715}"
+                       : "i")
+                    + "</span>"
                     + "<span class=\"mn-atom-title\">"
                     + escapeText(text: title)
                     + "</span> " + inner + "</span>"

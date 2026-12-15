@@ -509,11 +509,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    文本自折；基线对齐同行文本。编辑面类名由桥装饰
    （apply.js decorateAtoms 按 data-mn-atom 派生）、只读
    面由 blocks::atom_face_class 出同名类，单口径。 */
-.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-radius); padding: 3px 8px; margin: 0 4px; line-height: 1.35; -webkit-user-select: all; user-select: all; }
-.mn-atom-quote { background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding-left: 20px; position: relative; }
-.mn-atom-quote::before { content: "\201C"; position: absolute; left: 7px; top: 0; color: var(--glass-label-accent); font-weight: var(--font-weight-bold); line-height: inherit; }
-.mn-atom-callout { padding-left: 22px; position: relative; }
-.mn-atom-callout::before { position: absolute; left: 7px; top: 0; font-weight: var(--font-weight-bold); line-height: inherit; }
+.mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--md-face-inline-face-radius); padding: 3px 10px; margin: 0 4px; line-height: 1.35; -webkit-user-select: all; user-select: all; }
+.mn-atom-quote { background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); padding-left: 24px; position: relative; font-size: 15px; }
+.mn-atom-quote::before { content: "\201C"; position: absolute; left: 8px; top: 0; color: var(--glass-label-accent); font-weight: var(--font-weight-bold); line-height: inherit; }
+.mn-atom-callout { padding-left: 34px; position: relative; font-size: var(--font-14); }
+.mn-atom-callout::before { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: var(--md-face-callout-chip-inline); height: var(--md-face-callout-chip-inline); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); font-weight: var(--font-weight-bold); font-size: 10px; line-height: 1; }
 .mn-atom-callout-note { background: var(--md-callout-note-bg); }
 .mn-atom-callout-note::before { content: "i"; color: var(--md-callout-note-icon); }
 .mn-atom-callout-warning { background: var(--md-callout-warning-bg); }
@@ -524,7 +524,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-callout-important::before { content: "\2605"; color: var(--md-callout-important-icon); }
 .mn-atom-callout-caution { background: var(--md-callout-caution-bg); }
 .mn-atom-callout-caution::before { content: "\2715"; color: var(--md-callout-caution-icon); }
-.mn-atom-code { background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: var(--font-family-mono); font-size: 0.88em; white-space: pre-wrap; }
+.mn-atom-code { border-radius: var(--md-face-inline-radius); background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: var(--font-family-mono); font-size: 13px; white-space: pre-wrap; }
 /* 代码原子语言 chip（I2）：data-lang 非空才出尾标，
    与 pre[data-lang] chip 同令牌小字。 */
 .mn-atom-code[data-lang]:not([data-lang=""])::after { content: attr(data-lang); margin-left: 6px; padding: 0 6px; border-radius: var(--md-face-chip-radius); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--md-text-muted); font-size: var(--font-11); pointer-events: none; }
@@ -533,7 +533,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    走 MD 标题令牌、待办/列表带标记位、公式走数学面、
    无文型（divider/image/gallery）以线/标签 chip 承载。 */
 .mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 4px; -webkit-user-select: all; user-select: all; }
-.mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); padding: 3px 10px; }
+.mn-atom-heading { font-weight: var(--font-weight-bold); letter-spacing: -0.02em; line-height: 1.28; background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-face-radius); padding: 3px 10px; }
 .mn-atom-heading1 { font-size: var(--md-heading-h1); line-height: 1.2; }
 .mn-atom-heading2 { font-size: var(--md-heading-h2); }
 .mn-atom-heading3 { font-size: var(--md-heading-h3); }
@@ -543,8 +543,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-todo-done::before { background: var(--color-accent); border-color: var(--color-accent); }
 .mn-atom-bullet::before { content: "\2022"; position: absolute; left: 10px; top: 0; font-weight: var(--font-weight-bold); }
 .mn-atom-number::before { content: attr(data-num) "."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
-.mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 3px 8px; line-height: 1.35; font-style: italic; }
-.mn-atom-math { padding: 3px 12px; border-radius: var(--md-face-radius); text-align: center; }
+.mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 3px 10px; line-height: 1.35; font-style: italic; }
+.mn-atom-math { padding: 3px 10px; border-radius: var(--md-face-inline-face-radius); text-align: center; }
 .mn-atom-divider { display: inline-block; width: 72px; max-width: 40%; height: 1px; vertical-align: middle; margin: 0 6px; padding: 0; background: linear-gradient(to right, transparent, var(--border-color), transparent); -webkit-user-select: all; user-select: all; }
 .mn-atom-image, .mn-atom-gallery { display: inline-block; box-sizing: border-box; max-width: 100%; vertical-align: baseline; margin: 0 4px; padding: 3px 14px; line-height: 1.35; border: 0.5px dashed var(--glass-content-border); border-radius: var(--radius-22); background: var(--glass-content-bg); color: var(--text-secondary); font-size: var(--font-13); -webkit-user-select: all; user-select: all; }
 .mn-atom-image::before, .mn-atom-gallery::before { content: attr(data-label); }

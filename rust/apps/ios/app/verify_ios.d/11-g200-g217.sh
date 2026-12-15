@@ -8731,6 +8731,8 @@ fi
 
 echo "[PANELBTN] 原子面板按钮溢出锁（线H 2026-12-15 真机Callout双钮半溢底缘）：三面板高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记/负对照共用账零残留"
 PANELBTNOUT=$(python3 - <<'PYEOF'
+echo "[CALLOUTPARITY] 提示原子样式统一锁（线I 2026-12-15 真机实报混排与单行不协调）：令牌单源派生紧凑档/chip玻璃底同源/行内圆角12/导出chip/景登记/负对照暗实底残留零"
+CALLOUTPARITYOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 problems = []
@@ -8753,4 +8755,20 @@ if [ "$PANELBTNOUT" = "PANELBTN OK" ]; then
   ok "PANELBTN-1..7 高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记"
 else
   bad "PANELBTN 面板按钮溢出机制漂移：$PANELBTNOUT"
+face = src.get("MomentMdFace.swift", "")
+need("CALLOUTPARITY-1 tokens", all(k in face for k in ["mdFaceCalloutChipInline", "mdFaceCalloutGlyphInline", "mdFaceCalloutTitleInline", "mdFaceCalloutChipBgUI", "mdFaceInlineFaceRadius", "mdFaceInlinePadH", "mdFaceInlinePadV"]))
+need("CALLOUTPARITY-2 chip-glass", "T.mdFaceCalloutChipBgUI.setFill()" in face and "T.glassBorderUI.setStroke()" in face)
+need("CALLOUTPARITY-3 radius-pad", "T.mdFaceInlineFaceRadius" in face and "static let padH: CGFloat = T.mdFaceInlinePadH" in face and "static let padV: CGFloat = T.mdFaceInlinePadV" in face)
+need("CALLOUTPARITY-4 block-same-source", "T.mdFaceCalloutChipBgUI" in src.get("MomentEditorRunLayout.swift","") and "T.mdFaceCalloutGlyph" in src.get("MomentEditorRunLayout.swift","") and "glassControl(radius: chip / 2)" in face)
+need("CALLOUTPARITY-5 export-chip", "mn-atom-chip" in src.get("MomentExportStyles.swift","") and "mn-atom-chip" in src.get("MomentExportInlines.swift","") and "--radius-md-inline-face" in src.get("MomentExportStyles.swift",""))
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCalloutParity.swift","")
+need("CALLOUTPARITY-6 sim-scene", '"callout-parity"' in scenes and "func planCalloutParity()" in scenes and scenes.count("callout-parity ") >= 6)
+need("CALLOUTPARITY-7 negative-dark-chip", "circle.fill()" in face and face.count("T.mdFaceBgUI.setFill()") == 1)
+print("CALLOUTPARITY FAIL: " + "; ".join(problems) if problems else "CALLOUTPARITY OK")
+PYEOF
+)
+if [ "$CALLOUTPARITYOUT" = "CALLOUTPARITY OK" ]; then
+  ok "CALLOUTPARITY-1..7 令牌单源/chip玻璃底/圆角内距/块面同源/导出chip/景登记"
+else
+  bad "CALLOUTPARITY 提示原子样式统一机制漂移：$CALLOUTPARITYOUT"
 fi

@@ -74,6 +74,8 @@ enum ExportTheme {
              css(T.mdTableSeparatorUI)),
             ("--radius-md-inline",
              "\(Int(T.mdFaceInlineRadius))px"),
+            ("--radius-md-inline-face",
+             "\(Int(T.mdFaceInlineFaceRadius))px"),
             ("--radius-md-highlight",
              "\(Int(T.mdFaceHighlightRadius))px"),
             ("--radius-22", "\(Int(Radius.cardS))px"),
@@ -434,10 +436,11 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .note-decorative-divider hr{flex:1;border:0;border-top:1px solid var(--border-color)}
 .note-divider{border:0;height:1px;background:linear-gradient(to right,transparent,var(--border-color),transparent);margin:6px 0}
 .mn-tag{color:var(--label-accent);background:var(--md-face-tag-bg);border-radius:999px;padding:1px 7px}
-.mn-atom{display:inline-block;margin:0 4px;max-width:100%;vertical-align:baseline;padding:6px 10px;border-radius:var(--radius-md-face);overflow-wrap:anywhere}
+.mn-atom{display:inline-block;margin:0 4px;max-width:100%;vertical-align:baseline;padding:3px 10px;border-radius:var(--radius-md-inline-face);overflow-wrap:anywhere}
 .mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);font-size:var(--font-quote);line-height:var(--line-quote);color:var(--text-main)}
 .mn-atom-mark{font-weight:700;color:var(--label-accent);margin-right:2px}
 .mn-atom-callout{font-size:var(--font-callout);line-height:var(--line-callout);color:var(--text-main)}
+.mn-atom-chip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:6px;border-radius:999px;background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:700;font-size:10px;line-height:1;vertical-align:-4px}
 .mn-atom-title{font-weight:700;font-size:var(--font-callout-title)}
 .mn-atom-code{background:var(--code-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-inline);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--font-code);color:var(--text-main);white-space:pre-wrap}
 .mn-atom-code code{background:none;padding:0;font-size:inherit}

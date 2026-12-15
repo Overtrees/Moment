@@ -4568,6 +4568,34 @@ print("✓ §104 同行混排种子篇：demo_studio 同页/同行/文本混排�
 PYEOF104
 [ $? -ne 0 ] && FAIL=1
 
+echo "§116 提示原子样式统一（fix_ios_callout_inline_style_parity）"
+gate python3 - "$WEB" <<'PYEOF116'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+tokens = (web / "styles/tokens.css").read_text(encoding="utf-8")
+editor = (web / "styles/editor.css").read_text(encoding="utf-8")
+export = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+for needle in ("--md-face-inline-face-radius: 12px",
+               "--md-face-callout-chip-inline: 18px",
+               "--md-callout-note-bg: rgba(0, 122, 255, 0.07)",
+               "--md-callout-warning-bg: rgba(255, 149, 0, 0.09)",
+               "--md-callout-tip-bg: rgba(52, 199, 89, 0.09)",
+               "--md-callout-important-bg: rgba(175, 82, 222, 0.08)",
+               "--md-callout-caution-bg: rgba(224, 67, 58, 0.07)"):
+    if needle not in tokens: fail.append("tokens 缺 " + needle)
+for needle in (".mn-atom-callout { padding-left: 34px;",
+               "width: var(--md-face-callout-chip-inline)",
+               "background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border)",
+               "border-radius: var(--md-face-inline-face-radius); padding: 3px 10px"):
+    if needle not in editor: fail.append("editor 缺 " + needle[:50])
+if "padding-left:22px" in export or "rgba(0,122,255,.08)" in export:
+    fail.append("export 旧混排形态残留")
+if fail:
+    print("§116 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §116 提示原子样式统一：chip玻璃圆+圆角12+内距3/10+面色双端同值")
+PYEOF116
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web
