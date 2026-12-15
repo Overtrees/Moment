@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（773 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（774 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（357 份）
+### fix_* — 修复线（358 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -229,6 +229,7 @@
 - `fix_imgtextcard_fill_corners.md` — 图文卡满宽 + 图区收口（fix_imgtextcard_fill_corners，2026-11-28）
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
+- `fix_ios_assets_car_slim_20261215.md` — Assets.car 更优方案穷举（2026-12-15，用户：保障清晰同时视觉无损）
 - `fix_ios_atom_input_overflow_20261214.md` — fix_ios_atom_input_overflow（线 R，2026-12-14）
 - `fix_ios_atom_panel_button_overflow_20261215.md` — iOS 原子面板按钮溢出根治（线H，2026-12-15）
 - `fix_ios_atom_tap_accuracy_20261213.md` — iOS 同行原子点错相邻样式根治（2026-12-13）
