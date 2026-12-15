@@ -6665,8 +6665,17 @@ tc = (web / "src/editor/title_controller.rs").read_text(encoding="utf-8")
 for needle in ("let mut meta_touched = false;",
                "within(&t, &g.meta)",
                "meta_touched = true;",
-               'g.log_geom("meta");'):
+               'g.log_geom("meta");',
+               # 二修：meta 量镜像不量本体+活节点重查+落定重定宽
+               "fn meta_mirror_w(&self) -> f64",
+               "fn live_meta(&mut self)",
+               "sync_mirror_font(&self.meta_mirror, &self.meta)",
+               'g.log_geom("fonts");',
+               "mw={mw:.1}"):
     if needle not in tc: fail.append("title_controller 缺 " + needle)
+# 负对照：Range 量 meta 本体旧路零残留
+if "meta_text_w(&self.meta)" in tc or "select_node_contents" in tc:
+    fail.append("title_controller Range 量 meta 本体残留")
 editor = (web / "styles/editor.css").read_text(encoding="utf-8")
 meta_rule = [l for l in editor.splitlines() if l.startswith(".editor-title-meta {")]
 if not meta_rule or "overflow: hidden" not in meta_rule[0] \
@@ -6676,7 +6685,7 @@ if not (web.parent.parent.parent / "tests/probe_title_capsule_meta.mjs").exists(
     fail.append("探针 probe_title_capsule_meta 未入册")
 if fail:
     print("§117 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §117 标题胶囊副标题：meta 变更重定宽单点+ellipsis 守卫+探针入册")
+print("✓ §117 标题胶囊副标题：meta 变更重定宽+镜像量测+活节点重查+ellipsis 守卫+真序列探针入册")
 PYEOF117
 [ $? -ne 0 ] && FAIL=1
 
