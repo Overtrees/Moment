@@ -53,7 +53,15 @@
 //! 漏此路，短标题下 meta 变宽后胶囊不跟随、副标题
 //! 右缘被胶囊 overflow 硬裁（用户 2026-12-15 指图
 //! 「上午 3:15 · 11字」实报；fix_web_title_capsule_
-//! meta_overflow）。
+//! meta_overflow）。二修（云端生产实测新戳仍省略
+//! 「上午 11:35 · …」、长标题变宽才完整）：meta 宽
+//! 改离屏镜像实测（字体逐拍同步 computed、文本取活
+//! 节点重查），不量带 ellipsis 裁剪的本体 Range——
+//! 本体量测在裁剪/祖先 transform/陈旧脱离节点三路
+//! 下失真归零，胶囊退化只按标题定宽；attach 后 rAF
+//! 与 fonts.ready 各补一拍落定重定宽；目标宽向上取
+//! 整免亚像素 ellipsis。Diag titleGeom 增 mw 字段
+//! （meta 镜像宽）供云端断点判读。
 //!
 //! 状态机：Idle → Editing ⇄ Composing → Committing →
 //! Idle。文本写回时机：compositionend（原文）、blur
@@ -104,6 +112,12 @@ struct Inner {
     /// 离屏镜像 span（挂 body，与 input 同字体，引擎实测
     /// 全文宽；attach 建、detach 摘）
     mirror: web_sys::HtmlElement,
+    /// meta 离屏镜像 span（与 meta 同字体逐拍同步，引擎
+    /// 实测 meta 全文宽；不量 meta 本体——ellipsis/裁剪/
+    /// 祖先 transform/陈旧节点都会让本体量测失真甚至归
+    /// 零，云端实测胶囊只按标题定宽、副标题省略，二修
+    /// fix_web_title_capsule_meta_measure）
+    meta_mirror: web_sys::HtmlElement,
     committed: String,
     /// 会话起始文本（Esc 还原的回退点，聚焦时快照）
     session_base: String,
@@ -215,22 +229,26 @@ fn measure_text(mirror: &web_sys::HtmlElement, text: &str) -> f64 {
     mirror.get_bounding_client_rect().width()
 }
 
-/// meta 行的文本宽（Range 量内容矩形）。是否计入定宽
-/// 由调用方按 computed display 判定（见 sync_width_for
-/// 的 meta_hidden）：不依赖 Range 对 display:none 内
-/// 容的量测结果——该结果随引擎口径变，WebKit 下不稳。
-fn meta_text_w(meta: &web_sys::Element) -> f64 {
-    let Some(doc) = window().and_then(|w| w.document()) else {
-        return 0.0;
-    };
-    let Ok(range) = doc.create_range() else {
-        return 0.0;
-    };
-    let node: &web_sys::Node = meta.unchecked_ref();
-    if range.select_node_contents(node).is_err() {
-        return 0.0;
+/// 把镜像字体同步到源元素当前 computed（chrome-scale
+/// 分档/字体回退变化后旧拷贝失真，逐拍同步保量测与
+/// 渲染同字体）。
+fn sync_mirror_font(mirror: &web_sys::HtmlElement, source: &web_sys::Element) {
+    if let Some(w) = window() {
+        if let Ok(Some(cs)) = w.get_computed_style(source) {
+            let ms = mirror.style();
+            for prop in [
+                "font-family",
+                "font-size",
+                "font-weight",
+                "font-style",
+                "letter-spacing",
+            ] {
+                if let Ok(v) = cs.get_property_value(prop) {
+                    let _ = ms.set_property(prop, &v);
+                }
+            }
+        }
     }
-    range.get_bounding_client_rect().width()
 }
 
 /// 点按落点捕获（调优，用户 2026-11-22 拍板，口径沿旧
@@ -351,8 +369,9 @@ impl Inner {
             .flatten()
             .map(|v| v as i64)
             .unwrap_or(-1);
+        let mw = self.meta_mirror_w();
         format!(
-            "titleGeom ph={ph} len={len} comp={comp} tw={:.1} cw={:.1} wsd={:.1} fs=14 sl={} sel={sel}",
+            "titleGeom ph={ph} len={len} comp={comp} tw={:.1} mw={mw:.1} cw={:.1} wsd={:.1} fs=14 sl={} sel={sel}",
             tw,
             cap_r.width(),
             gap_l - gap_r,
@@ -467,6 +486,44 @@ impl Inner {
         avail
     }
 
+    /// meta 活节点重查：框架重渲染可能替换 meta 元素，
+    /// attach 时的引用变陈旧脱离节点（量测归零、观察者
+    /// 认不到新节点变更）——每次定宽前按胶囊子树重查，
+    /// 变了就换引用。返回当前 meta 元素。
+    fn live_meta(&mut self) -> web_sys::Element {
+        if let Ok(Some(m)) = self.capsule.query_selector(".editor-title-meta") {
+            let cur: &web_sys::Node = self.meta.unchecked_ref();
+            let new: &web_sys::Node = m.unchecked_ref();
+            if !cur.is_same_node(Some(new)) {
+                self.meta = m;
+            }
+        }
+        self.meta.clone()
+    }
+
+    /// meta 全文宽（镜像实测）：字体逐拍同步 meta
+    /// computed，文本取活节点 textContent。量镜像不量
+    /// 本体——本体带 ellipsis/overflow 裁剪、祖先
+    /// transform 缩放、陈旧脱离节点三路都会让 Range
+    /// 量测失真（云端二修实报：胶囊只按标题定宽、副
+    /// 标题「上午 11:35 · …」省略，长标题变宽才完整）。
+    fn meta_mirror_w(&self) -> f64 {
+        sync_mirror_font(&self.meta_mirror, &self.meta);
+        let text = self.meta.text_content().unwrap_or_default();
+        measure_text(&self.meta_mirror, &text)
+    }
+
+    /// 定宽用 meta 宽：行态隐藏时不作下限（computed
+    /// display 判据），可见时镜像全文宽。
+    fn meta_width(&mut self) -> f64 {
+        self.live_meta();
+        if self.meta_hidden() {
+            0.0
+        } else {
+            self.meta_mirror_w()
+        }
+    }
+
     /// 定宽（胶囊 width 的唯一写者）：宽 = max(实时全文
     /// 宽, meta 宽) + 左右内距 + 边框（内距/边框按
     /// computed 实测，与 CSS 单值口径自动一致），钳
@@ -486,11 +543,7 @@ impl Inner {
         // 其文本宽不作内容下限（不为一行不可见文案留
         // 宽）。以 computed display 为判据，不靠 Range
         // 对 display:none 内容的量测（引擎口径不一）。
-        let meta_w = if self.meta_hidden() {
-            0.0
-        } else {
-            meta_text_w(&self.meta)
-        };
+        let meta_w = self.meta_width();
         let content = tw.max(meta_w);
         let pad_x = computed_px(&self.capsule, "padding-inline-start")
             + computed_px(&self.capsule, "padding-inline-end");
@@ -501,7 +554,9 @@ impl Inner {
             if v > 0.0 { v } else { 66.0 }
         };
         let avail = self.avail_width().max(min_w);
-        let target = (content + pad_x + border_x).clamp(min_w, avail);
+        // 向上取整：内容盒不小于内容宽，免亚像素取整
+        // 让 meta 差零点几 px 触发 ellipsis
+        let target = (content + pad_x + border_x).ceil().clamp(min_w, avail);
         let style = style_of(&self.capsule);
         let cur = style
             .get_property_value("width")
@@ -742,6 +797,30 @@ fn set_foreign_counter(n: u32) {
     }
 }
 
+
+/// 建离屏镜像 span：挂 body、字体拷源元素 computed。
+fn make_mirror(
+    doc: &web_sys::Document,
+    source: &web_sys::Element,
+) -> Option<web_sys::HtmlElement> {
+    let mirror: web_sys::HtmlElement = doc.create_element("span").ok()?.unchecked_into();
+    let ms = mirror.style();
+    let _ = ms.set_property("position", "fixed");
+    let _ = ms.set_property("left", "-9999px");
+    let _ = ms.set_property("top", "0");
+    let _ = ms.set_property("visibility", "hidden");
+    let _ = ms.set_property("white-space", "nowrap");
+    let _ = ms.set_property("pointer-events", "none");
+    sync_mirror_font(&mirror, source);
+    let _ = mirror.set_attribute("aria-hidden", "true");
+    if let Some(body) = doc.body() {
+        let body_node: &web_sys::Node = body.unchecked_ref();
+        let m_node: &web_sys::Node = mirror.unchecked_ref();
+        let _ = body_node.append_child(m_node);
+    }
+    Some(mirror)
+}
+
 impl TitleController {
     /// 在静态壳挂载后调用：定位标题元素、建离屏镜像、注
     /// 册全部监听与外来变更守卫、应用展示定宽。元素缺失
@@ -754,42 +833,7 @@ impl TitleController {
         let doc = window()?.document()?;
         let input_el = doc.get_element_by_id("editor-title-text")?;
 
-        // —— 离屏镜像 span（挂 body）：与 input 同字体，
-        // 全文宽走引擎实测。字体两态恒定，attach 时从
-        // input 的 computed 拷一次即可 ——
-        let mirror: web_sys::HtmlElement = doc.create_element("span").ok()?.unchecked_into();
-        {
-            let ms = mirror.style();
-            let _ = ms.set_property("position", "fixed");
-            let _ = ms.set_property("left", "-9999px");
-            let _ = ms.set_property("top", "0");
-            let _ = ms.set_property("visibility", "hidden");
-            let _ = ms.set_property("white-space", "nowrap");
-            let _ = ms.set_property("pointer-events", "none");
-            if let Some(w) = window() {
-                if let Ok(Some(cs)) = w.get_computed_style(&input_el) {
-                    for prop in [
-                        "font-family",
-                        "font-size",
-                        "font-weight",
-                        "font-style",
-                        "letter-spacing",
-                    ] {
-                        if let Ok(v) = cs.get_property_value(prop) {
-                            let _ = ms.set_property(prop, &v);
-                        }
-                    }
-                }
-            }
-            let _ = mirror.set_attribute("aria-hidden", "true");
-            if let Some(body) = doc.body() {
-                let body_node: &web_sys::Node = body.unchecked_ref();
-                let m_node: &web_sys::Node = mirror.unchecked_ref();
-                let _ = body_node.append_child(m_node);
-            }
-        }
-
-        let input: web_sys::HtmlInputElement = input_el.unchecked_into();
+        let input: web_sys::HtmlInputElement = input_el.clone().unchecked_into();
         // 初始显示值在此写入（壳不以 value 属性渲染
         // input——框架重执行会按 vnode 快照重写 value，
         // 见 title.rs 模块注）：按显示口径（空→「无标
@@ -799,6 +843,12 @@ impl TitleController {
         let dock = capsule.parent_element()?;
         let meta = capsule.query_selector(".editor-title-meta").ok()??;
 
+        // —— 离屏镜像 span（挂 body）：标题/meta 各一，
+        // 与源元素同字体、引擎实测全文宽（meta 量镜像
+        // 不量本体，见 meta_mirror_w 注） ——
+        let mirror = make_mirror(&doc, &input_el)?;
+        let meta_mirror = make_mirror(&doc, &meta)?;
+
         let inner = Rc::new(RefCell::new(Inner {
             input,
             capsule,
@@ -806,6 +856,7 @@ impl TitleController {
             dock_scrolled: class_has(&dock, "scrolled"),
             dock,
             mirror,
+            meta_mirror,
             session_base: committed.clone(),
             committed,
             on_commit,
@@ -1008,6 +1059,37 @@ impl TitleController {
         // 展示定宽（挂载即应用，与会话收尾共用同一公式；
         // 首写免 transition，见 sync_width）
         inner.borrow_mut().sync_width();
+        // 落定重定宽：attach 拍布局/字体可能未落定
+        // （进场 transform、字体回退、chrome-scale 分
+        // 档），量测偏小后无变更事件纠正——rAF 与
+        // fonts.ready 各补一拍 sync_width（公式自带
+        // 未变不写），二修云端副标题省略的时序面。
+        {
+            let rc = inner.clone();
+            let cb = Closure::once_into_js(move || {
+                if let Ok(mut g) = rc.try_borrow_mut() {
+                    g.sync_width();
+                }
+            });
+            if let Some(w) = window() {
+                let _ = w.request_animation_frame(cb.unchecked_ref());
+            }
+        }
+        {
+            let rc = inner.clone();
+            let cb = Closure::once(move |_: wasm_bindgen::JsValue| {
+                if let Ok(mut g) = rc.try_borrow_mut() {
+                    g.sync_width();
+                    g.log_geom("fonts");
+                }
+            });
+            if let Some(doc) = window().and_then(|w| w.document()) {
+                if let Ok(promise) = doc.fonts().ready() {
+                    let _ = promise.then(&cb);
+                    cb.forget();
+                }
+            }
+        }
 
         Some(TitleController { inner })
     }
@@ -1037,9 +1119,11 @@ impl TitleController {
                 l.closure.as_ref().unchecked_ref(),
             );
         }
-        let m_node: &web_sys::Node = g.mirror.unchecked_ref();
-        if let Some(parent) = m_node.parent_node() {
-            let _ = parent.remove_child(m_node);
+        for mir in [&g.mirror, &g.meta_mirror] {
+            let m_node: &web_sys::Node = mir.unchecked_ref();
+            if let Some(parent) = m_node.parent_node() {
+                let _ = parent.remove_child(m_node);
+            }
         }
         if let Some(w) = window() {
             let wv: &wasm_bindgen::JsValue = w.as_ref();

@@ -38,7 +38,7 @@ web-sys = { version = "0.3", features = [
     "DomStringList", "DomException", "Storage", "Navigator", "Clipboard", "Response",
     "Node", "Range", "Selection", "CssStyleDeclaration",
     "EventTarget", "MutationObserver", "MutationObserverInit", "MutationRecord",
-    "DomRect", "KeyboardEvent", "Location", "PointerEvent", "MouseEvent", "VisualViewport",
+    "DomRect", "FontFaceSet", "KeyboardEvent", "Location", "PointerEvent", "MouseEvent", "VisualViewport",
     "CompositionEvent", "ShareData", "FilePropertyBag",
     "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Crypto",
     # Blob.stream() 分块读（任务36 附件真流式，blobio 单点）。
