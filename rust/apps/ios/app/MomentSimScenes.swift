@@ -52,7 +52,7 @@ extension ListView {
                 case "home-search-empty":
                     openHomeManyScene(
                         search: "不存在xyz")
-                case "home-search-kb": openHomeSearchKbScene()
+                case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field": openHomeSearchKbScene(mode: scene)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
                 case "substitutes": openSubstitutesScene()
                 case "table-heading": openTableHeadingScene()
@@ -941,17 +941,62 @@ extension ListView {
     /// dump 全部窗口及顶层子视图类名/帧/底色
     /// （键盘圆角外白层归属判读），截图采样
     /// 四角像素 vs 页底 (218,227,240)。
-    private func openHomeSearchKbScene() {
+    private func openHomeSearchKbScene(mode: String = "home-search-kb") {
         // 判别景：应用窗涂红，圆角外三角变红=
         // 应用窗后景、白=键盘镜像层。
         UIApplication.shared.windows.first(
             where: { $0.windowLevel.rawValue == 0 })?
             .backgroundColor = .red
+        if mode == "kb-search-dark" {
+            UIApplication.shared.windows.first(
+                where: { $0.windowLevel.rawValue == 0 })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        if mode == "kb-plain-field" {
+            let vc = UIViewController()
+            vc.view.backgroundColor = .systemBlue
+            let f = UITextField(frame: CGRect(
+                x: 40, y: 120, width: 300, height: 44))
+            f.backgroundColor = .white
+            f.placeholder = "plain"
+            vc.view.addSubview(f)
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .rootViewController?
+                .present(vc, animated: false) {
+                    f.becomeFirstResponder()
+                }
+        }
         for i in 0..<12 {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 1.0
                     + Double(i) * 0.5) {
                 activateSearch()
+            }
+        }
+        if mode == "kb-search-accessory" {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 3) {
+                func find(_ v: UIView) -> UITextField? {
+                    if let f = v as? UITextField {
+                        return f
+                    }
+                    for s in v.subviews {
+                        if let r = find(s) { return r }
+                    }
+                    return nil
+                }
+                if let w = UIApplication.shared.windows
+                    .first(where: {
+                        $0.windowLevel.rawValue == 0
+                    }), let f = find(w) {
+                    let acc = UIView(frame: CGRect(
+                        x: 0, y: 0, width: 402,
+                        height: 1))
+                    acc.backgroundColor = .clear
+                    f.inputAccessoryView = acc
+                    f.reloadInputViews()
+                }
             }
         }
         DispatchQueue.main.asyncAfter(
@@ -1018,7 +1063,7 @@ extension ListView {
                 in: .userDomainMask)[0]
             try? lines.joined(separator: "\n").write(
                 to: dir.appendingPathComponent(
-                    "audit-md-home-search-kb.txt"),
+                    "audit-md-\(mode).txt"),
                 atomically: true, encoding: .utf8)
         }
     }
