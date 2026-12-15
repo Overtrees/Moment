@@ -348,6 +348,20 @@ struct StatusBarRootContainer<Content: View>:
                             < w.bounds.height {
                         v.backgroundColor = .clear
                         v.isOpaque = false
+                        // 远程键盘镜像层圆角外白填
+                        // （首页搜索/天气 SwiftUI
+                        // TextField 路径真机+模拟器
+                        // 实证：容器/占位已 clear，
+                        // 圆角外仍纯白——白在镜像
+                        // 内容层不在 bg）：顶角按
+                        // 玻璃半径 22 裁切，圆角外
+                        // 透出页面。编辑页深色本透
+                        // 明同裁无害。
+                        v.layer.cornerRadius = 22
+                        v.layer.maskedCorners = [
+                            .layerMinXMinYCorner,
+                            .layerMaxXMinYCorner]
+                        v.layer.masksToBounds = true
                         painted += 1
                     }
                     v.subviews.forEach(walk)
