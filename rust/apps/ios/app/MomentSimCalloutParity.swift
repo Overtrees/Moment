@@ -41,7 +41,7 @@ extension AuditMdRunner {
                 variant: "note", id: "cp-atom")
             let r = InlineAtomFace.render(
                 node: node,
-                baseFont: FontHub.baseFont(size: 16),
+                baseFont: FontFactory.baseFont(size: 16),
                 dark: false)
             let hOk = r.size.height <= 26
                 && r.size.height >= 20
