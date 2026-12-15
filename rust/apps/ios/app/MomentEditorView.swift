@@ -169,6 +169,22 @@ struct EditorView: View {
         /// 名，标记 onGeometryChange 回写、非
         /// Published 防滚动期重构）。
         var caretMarkerWinYByKey: [String: CGFloat] = [:]
+        /// 各滚动面 UIScrollView 弱注册（内容探针
+        /// 沿 superview 链认领回写、非 Published）：
+        /// 光标跟随按 delta 直调 contentOffset 的
+        /// 执行面（fix_ios_kb_caret_visibility，
+        /// 替 1pt 标记分数锚钳位——光标下方内容
+        /// 高时锚钳 0.95 过滚整页）。
+        final class WeakScrollBox {
+            weak var sv: UIScrollView?
+        }
+        var scrollViewByKey: [String: WeakScrollBox] = [:]
+        /// 用户手动滚动裁决账：最近手动滚动时刻
+        /// 与当时键盘是否在位；跟随动画窗内几何
+        /// 变化不记手动（followScrollUntil）。
+        var userScrollAt: TimeInterval = 0
+        var kbVisibleAtUserScroll = false
+        var followScrollUntil: TimeInterval = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {

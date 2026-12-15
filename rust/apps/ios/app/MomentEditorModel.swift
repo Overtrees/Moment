@@ -895,6 +895,11 @@ final class EditorModel: ObservableObject {
     /// 面：滚动跟随决策行与空段展开光标行判
     /// 定对账）。
     @Published var caretWinTop: CGFloat = 0
+    /// 最近光标事件时刻（选区/打字致矩形真变
+    /// 化时盖戳，fix_ios_kb_caret_visibility）：
+    /// 键盘帧变化跟随与用户手动滚动抢回的裁决
+    /// 量——手动滚动后无新光标事件，帧变不抢。
+    var caretEventAt: TimeInterval = 0
 
     /// 光标窗矩形喂入单点（体检线3 A3①）：
     /// 游程/块面选区回调、落点面、present 尾
@@ -910,10 +915,14 @@ final class EditorModel: ObservableObject {
         // 上方旧守卫留陈旧值不触发上行跟随。
         guard rect.height > 0, rect.minY.isFinite,
               rect.maxY.isFinite else { return }
+        var changed = false
         if abs(rect.maxY - caretWinBottom) > 0.5
-            { caretWinBottom = rect.maxY }
+            { caretWinBottom = rect.maxY; changed = true }
         if abs(rect.minY - caretWinTop) > 0.5
-            { caretWinTop = rect.minY }
+            { caretWinTop = rect.minY; changed = true }
+        if changed {
+            caretEventAt = CFAbsoluteTimeGetCurrent()
+        }
     }
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }
