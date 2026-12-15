@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（783 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（784 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -598,7 +598,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（100 份）
+### release_* — 发布线（101 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -702,6 +702,7 @@
 - `release_1.3.1.md` — 1.3.1 合流账（2026-12-15）
 - `release_1.3.2.md` — 1.3.2 合流账（2026-12-15）
 - `release_1.3.3.md` — 1.3.3 合流账（2026-12-15）
+- `release_1.3.6.md` — 1.3.6 合流账（2026-12-15）
 
 ### feat_* — 功能线（29 份）
 
