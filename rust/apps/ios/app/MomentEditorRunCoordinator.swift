@@ -211,7 +211,10 @@ final class RunCoordinator: NSObject,
     func textViewDidBeginEditing(_ tv: UITextView) {
         guard let ed = editor else { return }
         let caret = runMap.locate(tv.selectedRange.location)
-        let bid = caret?.block.id ?? members.first?.id ?? ""
+        // 会话归属认意图/既有编辑段优先（线G）：sel 陈旧 0 时 locate 落首段，防持焦转移拽首行。
+        let bid = ed.focusBlockId.flatMap { runMap.contains(blockId: $0) ? $0 : nil }
+            ?? ed.editingBlockId.flatMap { runMap.contains(blockId: $0) ? $0 : nil }
+            ?? caret?.block.id ?? members.first?.id ?? ""
         DiagLog.shared.log(.trace,
             "EDIT focus begin \(bid)")
         ed.noteFocusSessionBegan(bid)

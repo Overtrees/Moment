@@ -605,6 +605,34 @@ extension EditorModel {
             + "done=\(done ? 1 : 0)")
     }
 
+    /// 预览点按去向判据单点（线G，用户
+    /// 2026-12-15 真机：加粗后光标跳首行引用
+    /// 自动进编辑）：旧形态整盒 contentShape
+    /// 任意点（尾部/间隙空白、内容底缘上方的
+    /// 空带）恒 beginMdEdit，空白点按劫持他段
+    /// 编辑会话跳首行。现认墨迹帧：落点须在
+    /// 任一子块帧外扩 8/6pt 内才进编辑；内容
+    /// 底缘下尾带走 below；余空白 miss 不动作
+    /// （不劫持会话）。帧账未达（空）回落旧
+    /// 底缘判据，不误杀首拍点按。
+    enum MdPreviewTapVerdict: String {
+        case edit, below, miss
+    }
+    static func mdPreviewTapVerdict(
+        location: CGPoint, frames: [CGRect],
+        boxH: CGFloat) -> MdPreviewTapVerdict {
+        let bottom = frames.map(\.maxY).max() ?? boxH
+        if bottom > 0, location.y > bottom {
+            return .below
+        }
+        guard !frames.isEmpty else { return .edit }
+        let hit = frames.contains {
+            $0.insetBy(dx: -8, dy: -6)
+                .contains(location)
+        }
+        return hit ? .edit : .miss
+    }
+
     /// 点按预览回源码（Web 口径）：光标恒落源码末尾。
     func beginMdEdit(_ block: BlockState) {
         // 预览→编辑迁移记行（fix_math_render_

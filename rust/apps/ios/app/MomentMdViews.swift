@@ -652,11 +652,7 @@ struct MdTextGroupView: UIViewRepresentable {
             }
         }
 
-        /// 点按落点：字符下标 → mathTapIndex
-        /// 序号 → 回调。带 .link 的字符不走公
-        /// 式面（链接是显式作者动作目标、优先
-        /// 于公式回编辑）；序号缺失（非公式字
-        /// 符）静默不动作。
+        /// 点按落点：字符下标 → mathTapIndex 序号 → 回调；.link 字符不走公式面。
         @objc func handleMathTap(
             _ g: UITapGestureRecognizer) {
             guard let tv = textView else { return }
@@ -669,6 +665,10 @@ struct MdTextGroupView: UIViewRepresentable {
                 fractionOfDistanceBetweenInsertionPoints: nil)
             guard let s = tv.attributedText else { return }
             guard idx < s.length else { return }
+            // 字形命中守卫（线G）：characterIndex 对空白点钳制最近字符，落点须在行片段外扩 8/6pt 内，防空白误映射进编辑劫持会话。
+            var lineRect = tv.layoutManager.lineFragmentUsedRect(forGlyphAt: tv.layoutManager.glyphIndexForCharacter(at: idx), effectiveRange: nil)
+            lineRect.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; lineRect.origin.y += tv.textContainerInset.top
+            guard lineRect.insetBy(dx: -8, dy: -6).contains(g.location(in: tv)) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx)"); return }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
                 effectiveRange: nil) as? Int,
