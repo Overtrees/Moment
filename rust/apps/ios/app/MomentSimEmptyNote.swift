@@ -41,6 +41,15 @@ final class EmptyNoteRunner {
     func log(_ s: String) {
         lines.append(s)
         DiagLog.shared.log(.info, "EMPTYNOTE " + s)
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n")
+            .write(
+                to: dir.appendingPathComponent(
+                    "audit-md-empty-note.txt"),
+                atomically: true,
+                encoding: .utf8)
     }
 
     func step(_ delay: Double,
