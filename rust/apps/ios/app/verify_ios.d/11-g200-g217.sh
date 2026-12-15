@@ -8863,3 +8863,24 @@ if [ "$SLIMOUT" = "SLIM OK" ]; then
 else
   bad "SLIM 包体瘦身机制漂移：$SLIMOUT"
 fi
+
+echo "[PERMREFRESH] 权限授权后同拍刷新锁（2026-12-15 用户实报：推送授权后页内不显已授权、退页重进才显；根因 refreshOne(.notifications) 空操作、异步读只挂 refreshAll，授权回调重读落空）"
+PERMOUT=$(python3 - <<'PYEOF'
+src = open("MomentPermissions.swift", encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("PR-1 notify-async-in-refreshOne", src.count("getNotificationSettings") == 1 and "log: logResult" in src)
+need("PR-2 finish-logResult", "refreshOne(kind, logResult: true)" in src)
+need("PR-3 no-noop-branch", "异步读面，走 refreshAll" not in src)
+need("PR-4 refreshAll-loop", "where kind != .localNetwork" in src)
+# 拓展排查账：其余请求项回调均经 finishRequest 同步真读或委托/探针收口，无第二异步空读面
+need("PR-5 all-request-finish", src.count("finishRequest(kind)") >= 8 and "locationManagerDidChangeAuthorization" in src and "finishLan" in src)
+print("PERMREFRESH FAIL: " + "; ".join(problems) if problems else "PERMREFRESH OK")
+PYEOF
+)
+if [ "$PERMOUT" = "PERMREFRESH OK" ]; then
+  ok "PERMREFRESH-1..5 推送异步读入refreshOne单点/授权回调同拍刷新/空操作退役/全项回调收口账"
+else
+  bad "PERMREFRESH 权限刷新机制漂移：$PERMOUT"
+fi
