@@ -7947,6 +7947,22 @@ need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
          in trans)
+# KBW-8/9（fix_ios_kb_paint_appearance，
+# 2026-12-15 深→浅键盘两上角残留深色条）：
+# trait 拍即时采样采旧像素形态退役，涂色认
+# 布局落定去抖重采样单点（外观/背景/呈现面
+# 同入）；负对照 trait 内直涂零残留。
+need("KBW-8 settle-repaint-single-source",
+     "func scheduleKbRepaint" in root
+     and 'reason: "appearance"' in root
+     and 'reason: "layout-settle"' in root
+     and 'reason: "foreground"' in root
+     and "host.onLayout" in root
+     and "kbRepaintWork?.cancel()" in root)
+need("KBW-9 no-trait-immediate-sample",
+     root.count("paintKeyboardWindow(") == 4
+     and "kb-paint-appearance" in rd("MomentSimScenes.swift")
+     and "openKbPaintAppearanceScene" in rd("MomentSimCaretEnter.swift"))
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7954,7 +7970,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..7 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂）"
+  ok "KBW-1..9 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
