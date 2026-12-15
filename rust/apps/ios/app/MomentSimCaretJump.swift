@@ -619,14 +619,11 @@ extension AuditMdRunner {
             self.bgFlush()
         }
         stepWait(40, {
-            UITestRegistry.shared.entry(
-                id: "editor.menuPanel",
-                instance: "-")?.state["open"]?()
-                == "true"
+            EditorView.EditorUI.simCurrent?
+                .showMenu == true
         }) { ok in
-            let e = UITestRegistry.shared.entry(
-                id: "editor.menuPanel", instance: "-")
-            let f = e?.frameInWindow() ?? .zero
+            let f = EditorView.EditorUI.simCurrent?
+                .menuPanelFrame ?? .zero
             self.log("bgpop bgrow"
                 + " x=\(Int(f.midX))"
                 + " y=\(Int(f.maxY - 25))"
@@ -635,21 +632,19 @@ extension AuditMdRunner {
             self.bgFlush()
         }
         stepWait(40, {
-            UITestRegistry.shared.entry(
-                id: "editor.bgSheet",
-                instance: "-")?.state["open"]?()
-                == "true"
+            EditorView.EditorUI.simCurrent?
+                .showBgSheet == true
         }) { ok in
             self.log("bgpop sheet-open"
                 + " \(ok ? "PASS" : "FAIL")"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))")
         }
         step(1.2) {
-            let e = UITestRegistry.shared.entry(
-                id: "editor.bgSheet", instance: "-")
-            let cols = e?.state["columns"]?() ?? "?"
-            let h = Double(e?.state["sheetH"]?()
-                ?? "0") ?? 0
+            let ui = EditorView.EditorUI.simCurrent
+            let cols = ui.map {
+                "\($0.bgSheetColumns)"
+            } ?? "?"
+            let h = Double(ui?.bgSheetH ?? 0)
             self.log("bgpop kb-dismissed"
                 + " \(BgPopupProbe.kbTop == 0 ? "PASS" : "FAIL")"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))")
