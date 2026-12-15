@@ -748,8 +748,9 @@ else
 fi
 # F29-3 改判（123 件 1）：旧形态锁「附件栏零出现」（胶囊时代的反面口径）——附件条现为完成正路：
 # 锁安装单点（Accessory 文件内赋值恰一、Header/Menus 无第二安装面）+ 旧三字
+# 2026-12-15 改判：kb-accessory 对照景 sim-only 用 inputAccessoryView（MomentSimKbScenes），生产文件零残留口径不变、sim 景文件除外
 if census @f "$SRC" 'ToolbarItemGroup' =0F 'Button("完成")' =0F 'title: "完成"' =0F \
-   && [ "$(grep -cF 'inputAccessoryView' *.swift | awk -F: '{s+=$2} END {print s}')" = 0 ]; then
+   && [ "$(grep -cF 'inputAccessoryView' $(ls *.swift | grep -v '^MomentSim') | awk -F: '{s+=$2} END {print s}')" = 0 ]; then
   ok "F29-3 附件条整套退役（inputAccessoryView 零残留）+ 旧完成钮零残留"
 else
   bad "F29-3 附件残留或旧钮残留不符"
