@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 221)
+     build.count("MomentGestureHint.swift") == 222)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4886,7 +4886,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 224)
+     sh.count("swift-frontend -frontend -c") == 225  # 线I MomentSimCalloutParity 入册增一遍 224→225)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -7557,7 +7557,8 @@ import re as _re22
 need("MD22-1 code-table-fixed-height",
      len(_re22.findall(r"\.fixedSize\(horizontal: false,\s*vertical: true\)", md)) == 2)
 need("MD22-2 slash-content-height-frame",
-     menus.count("ui.slashPanelH = newH") == 2
+     menus.count("ui.slashPanelH = newH") == 1  # 线H高度账分离改判（atomPanelH 独立账，slash 只剩一处回写）
+     and menus.count("? ui.atomPanelH") >= 1
      and ".frame(maxHeight: maxH)" not in menus
      and menus.count("? ui.slashPanelH") >= 2)
 need("MD22-3 probe-rendered-derived",
