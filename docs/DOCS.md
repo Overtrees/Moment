@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（779 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（783 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（360 份）
+### fix_* — 修复线（363 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -271,8 +271,10 @@
 - `fix_ios_sim_bottleneck_20261211.md` — Actions ios-simulator 瓶颈根治（install+cargo，2026-12-11）
 - `fix_ios_simulator_speed_20261211.md` — Actions ios-simulator 加速盘点（2026-12-11）
 - `fix_ios_slash_head_mix_20261214.md` — iOS 空段斜杠首插同行混排根治（2026-12-14，线 G）
+- `fix_ios_splash_dither_20261215.md` — 深色开屏波浪纹根治（2026-12-15 真机）
 - `fix_ios_topbar_scale_20261213.md` — iOS 全页顶栏动态尺寸审计（fix_ios_topbar_scale，2026-12-13）
 - `fix_ios_undo_blocks_20261214.md` — iOS 撤销/重做补齐块与原子（2026-12-14）
+- `fix_ios_wrap_tap_face_20261215.md` — iOS 跨行样式面点按劫持根治（2026-12-15）
 - `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
 - `fix_known_red_20261207.md` — 存量 4 红根治（2026-12-07）
 - `fix_l1_final_reds_20261208.md` — deploy 档 6 红修复（2026-12-08）
@@ -701,13 +703,14 @@
 - `release_1.3.2.md` — 1.3.2 合流账（2026-12-15）
 - `release_1.3.3.md` — 1.3.3 合流账（2026-12-15）
 
-### feat_* — 功能线（28 份）
+### feat_* — 功能线（29 份）
 
 新功能的方案与落地记录。
 
 - `feat_avatar_longpress_gate.md` — 头像长按门禁 + 手势页引导补齐 — feat_avatar_longpress_gate
 - `feat_bg_blur_adaptive_veil.md` — 背景图模糊 + 自适应面纱（feat_bg_blur_adaptive_veil）
 - `feat_bg_image_option.md` — 背景图片可选项 · 方案 A 落地报告
+- `feat_cloud_ime_verify_20261215.md` — 云端拼音组词验证补齐（2026-12-15）
 - `feat_delim_autoclose.md` — 定界符内回车自动闭合（feat/delim-autoclose，随 0.9.91）
 - `feat_diag_archive_date_cards.md` — 历史归档日期卡片改版（feat_diag_archive_date_cards）
 - `feat_empty_new_note_discard_20261215.md` — 新建空笔记退出不保存（双端，2026-12-15）

@@ -1024,3 +1024,27 @@ detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
 停滞残留时主线当拍清扫，不重复点名。2026-12-08 实例：
 54 worktree / 52 分支清至 3 worktree / 5 分支，释放约
 76GB。
+
+### 8.17 云端拼音组词验证链（2026-12-15 补齐）
+
+云端浏览器是桌面 Chrome、无输入法插件，文本注入直接
+上屏、无组词预览，不得冒充九宫格验证。三层分工：
+
+1. **注入模拟（云端可跑）**：`scripts/cloud-ime-inject.js`
+   粘贴/求值进页面后 `__mnCloudIme.compose(steps, commit,
+   {keepPreview:true})`——事件序 compositionstart →
+   (compositionupdate → beforeinput → input)* → 上屏
+   beforeinput(insertText) → input → compositionend，
+   marked text 下划线 span 模拟 Safari 形态，九宫格
+   按键映射 `pinyinToKeys`。判据 `snapshot().caretAtMarkedEnd`
+   （caret rect 贴末字 rect 右缘、同行）+ 预览截图判读。
+2. **本地真组字序列**：`probe_ime_composition_caret`
+   （Chromium CDP `Input.imeSetComposition` + WebKit
+   合成序列）锁应用侧摘锚/恢复机制；`probe_cloud_ime_inject`
+   双引擎锁注入机制本身，`MN_CLOUD_IME_PROD=1` 对生产域
+   WebKit 实跑长拼音折行截图（本机 Chromium 出网受限、
+   WebKit 可达生产域）。
+3. **真九宫格终判**：只有真机 Safari / 内置浏览器接管
+   能产生真 marked text 亲和形态，注入模拟与 CDP 序列
+   均不替代；报绿须标层级（注入模拟 / CDP 真序列 /
+   真机），不得互相冒充。
