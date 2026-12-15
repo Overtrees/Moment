@@ -1,5 +1,7 @@
 # Assets.car 更优方案穷举（2026-12-15，用户：保障清晰同时视觉无损）
 
+> 状态：证据（2026-12-15）
+
 > 文档元信息：状态· 适用端· 最近核对 2026-12-15
 > 定位：Assets.car 5.66MB 的逐项构成与候选实测账；更新触发：图标源/accord/actool 口径变化。
 
@@ -67,3 +69,32 @@ car 形态须模拟器（27.2 三外观）+真机终判，旧版无设备
 只能靠 facet/rendition 结构账。
 3. 若不接受工具链 patch：appiconset 中值母版整替（1.185MB）
 或维持 iphone-only（2.94MB）。
+
+## 落码账（2026-12-15，用户裁定「合并+iphone-only」）
+
+- patched accord 入仓：`rust/apps/ios/tools/accord/`
+  （一行 patch + build_accord.sh + 版本账 README；上游
+  MiloLug/dine-accord v2.4.0 @405ddf99，二进制不入仓，
+  本机实建 sha256 83de5b2a… 与实验构建逐字同值，已装
+  ~/ios-native/bin/accord；未 patch 旧件留 .unpatched.bak）。
+- legacy 母版入 icon-src：`Assets.xcassets/AppIcon.
+  appiconset/{any,dark,tintable}.png`（202,529/123,530/
+  86,161 B），`icon-src/gen_legacy_icon.py` 可复现生成
+  （基线预渲染 extract→MedianFilter(3)→门），实测
+  SSIM180 any 0.999965/dark 0.999994/tintable 0.999996
+  （门 ≥0.99962）、maxdiff 7/6/7（门 ≤7），--check 复验过。
+- 构建：10-tail.sh 改合并形态（xcassets 文档序在前、
+  --xcode-version 26、fallback NO、iphone-only）。
+- 本地实测 car **802,040 B**（与穷举值逐字同），inspect
+  账：9 renditions，facet AppIcon Part245 Identifier=6849、
+  legacy Part220×3（any/dark Appearance1/tintable
+  Appearance10）Idiom=1、Idiom=2 零、图层 Part181×3、
+  LaunchBackground Color×2。负对照：未 patch accord 同
+  命令 218,648 B、Part220=0。截图与 inspect 账存
+  ~/workspace/your_files/car-merged/（仓外交付面）。
+- 锁：verify [8] 合并形态锁（facet/legacy 三外观/idiom
+  账/≤900,000B）+ SLIM-8..10（参数/文档序/iphone-only
+  负对照/patch 入仓）。
+- 未验：iPad 回落模拟器实证（归主线 audit；模拟器链真
+  actool 无 patch 语义，须注入生产 car 验）、旧系统真机
+  图标面（无设备，靠结构账）、三外观真机终判。

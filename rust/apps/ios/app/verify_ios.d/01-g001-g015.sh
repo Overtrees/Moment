@@ -305,10 +305,14 @@ echo "[8] 资源断言（图标/开屏：Assets.car 路线）"
 AST="assets"
 ISRC="icon-src"
 if [ -f "$ISRC/moment.icon/icon.json" ] \
-   && [ -f "$ISRC/Assets.xcassets/LaunchBackground.colorset/Contents.json" ]; then
-  ok "car 真源在位（moment.icon + LaunchBackground colorset）"
+   && [ -f "$ISRC/Assets.xcassets/LaunchBackground.colorset/Contents.json" ] \
+   && [ -f "$ISRC/Assets.xcassets/AppIcon.appiconset/any.png" ] \
+   && [ -f "$ISRC/Assets.xcassets/AppIcon.appiconset/dark.png" ] \
+   && [ -f "$ISRC/Assets.xcassets/AppIcon.appiconset/tintable.png" ] \
+   && [ -f "$ISRC/gen_legacy_icon.py" ]; then
+  ok "car 真源在位（moment.icon + colorset + legacy 中值母版三外观 + 生成脚本）"
 else
-  bad "car 真源缺失（icon-src/moment.icon 或 colorset）"
+  bad "car 真源缺失（moment.icon/colorset/appiconset 母版/gen_legacy_icon.py）"
 fi
 if [ -f "$AST/native-splash/MomentSplash-light-vector.json" ] \
    && [ -f "$AST/native-splash/MomentSplash-dark-vector.json" ]; then
@@ -331,15 +335,28 @@ if ls "$APPB"/AppIcon*.png >/dev/null 2>&1; then
 else
   ok "产物无散落 AppIcon*.png（car 不被遮蔽）"
 fi
-# car 内容：accord 在位时 inspect 核对三外观 +LaunchBackground 的 Color（colorset）rendition。
+# car 内容（合并形态锁，2026-12-15 用户裁定「合并+iphone-only」，
+# 账见 docs/reports/fix_ios_assets_car_slim_20261215.md）：accord
+# 在位时 inspect 核对——facet AppIcon=Part245 图层栈、legacy
+# Part220 三外观（any/dark/tintable）同 Identifier 并存、idiom
+# 账只有 Idiom=1（Idiom=2 零残留）、LaunchBackground colorset、
+# 体积上限 900000B（实测 802040；旧形态 5663560 必红）。负对
+# 照：未 patch accord 吞 legacy → Part220=0 红；fallback 回潮
+# → 体积与 Idiom=2 双红。
 ACCORD_BIN="$HOME/ios-native/bin/accord"
 if [ -x "$ACCORD_BIN" ] && [ -f "$APPB/Assets.car" ]; then
   INSPECT="$("$ACCORD_BIN" inspect "$APPB/Assets.car" 2>/dev/null)"
-  if census @e INSPECT "$INSPECT" 'UIAppearanceDark' P 'ISAppearanceTintable' P \
-     && census @e INSPECT "$INSPECT" 'Color.*"LaunchBackground"' P; then
-    ok "car 内容：LaunchBackground colorset + 图标深色/着色外观齐"
+  CARBYTES=$(wc -c < "$APPB/Assets.car" | tr -d ' ')
+  LEGACY220=$(printf '%s\n' "$INSPECT" | grep -c 'Part=220' || true)
+  IDIOM2=$(printf '%s\n' "$INSPECT" | grep -c 'Idiom=2' || true)
+  if census @e INSPECT "$INSPECT" 'facet "AppIcon": Element=85 Part=245' P \
+     'UIAppearanceDark' P 'ISAppearanceTintable' P 'Idiom=2' A \
+     && census @e INSPECT "$INSPECT" 'Color.*"LaunchBackground"' P \
+     && [ "$LEGACY220" -eq 3 ] && [ "$IDIOM2" -eq 0 ] \
+     && [ "$CARBYTES" -le 900000 ]; then
+    ok "car 合并形态：facet Part245 图层栈 + legacy Part220×3 三外观并存 + iphone-only（Idiom=2 零残留）+ colorset，${CARBYTES}B≤900000"
   else
-    bad "car 内容不全（colorset 或图标外观缺失）"
+    bad "car 合并形态漂移（bytes=$CARBYTES legacy220=$LEGACY220 idiom2=$IDIOM2；facet 须 Part245、legacy 三外观、iphone-only、≤900000B，未 patch accord 或 fallback 回潮）"
   fi
 fi
 # 状态栏声明口径（fix_statusbar_sampling 改判）：UIStatusBarStyle 保留 LightContent 只作开屏帧，

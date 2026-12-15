@@ -1,5 +1,7 @@
 # iOS 包体全套瘦身（2026-12-15，用户裁定全套含资产/mathjax）
 
+> 状态：证据（2026-12-15）
+
 基线 1.3.2/182：IPA 15,175,022 B，解压 38.4MB，真机 App 大小 44.1MB。
 主二进制 30.68MB（符号表 13.19MB、Swift -Onone 代码段 14.12MB）、
 Assets.car 5.66MB、mathjax-svg.js 1.82MB。
@@ -22,7 +24,7 @@ validate、appintents 元数据、widget check 全过。
 load 峰值 6.6；基线 -Onone 约 11 分钟同机无争抢口径）。模拟器链
 -Osize 单模块 WMO 编译时长待 Actions 首轮实测（job 上限 45min）。
 
-## Assets.car：无损压缩不存在，未落（待裁定）
+## Assets.car：无损压缩不存在（已由合并形态落码，见 fix_ios_assets_car_slim_20261215.md 落码账）
 
 accord 选项逐一实测（同源三外观图标+colorset）：
 - 现行口径 5,663,560 B；--compress-pngs 逐字节同值（渲染图

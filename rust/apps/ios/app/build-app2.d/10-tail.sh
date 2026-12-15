@@ -180,20 +180,27 @@ python3 "$HERE/../../../../scripts/gen_infoplist_strings.py" "$APP"
 "$ENTITLE" validate "$APP/Moment" --info "$APP/Info.plist"
 echo "entitlements embedded + validated (aps-environment)"
 
-# 应用图标 + 开屏底色（Assets.car 路线，2026-11-26
-# 定案）：真源在 icon-src/——moment.icon（Icon
-# Composer 三外观：浅/深/着色）+ Assets.xcassets
-# （LaunchBackground colorset，浅 #2379DC / 深
-# #1F1F21，与开屏底色同值）。用 accord（Linux 版
-# actool，~/ios-native/bin/accord）编译：.icon 包名
-# 即 catalog 内图标名，故先复制改名 AppIcon.icon
-# 对齐 CFBundleIconName=AppIcon（包内一字不动）。
-# 只把 Assets.car 装进 .app；accord 顺手吐的散落
-# AppIcon*.png 绝不入包（入包系统就按普通 PNG 图
-# 标处理、不读 car——技能 package.md 口径）。
-# accord 缺失时不中断构建，但 verify [8] 会红、
-# 出包门拦下。构建目录放 $OUT（/tmp 是 512M
-# tmpfs，car 中间产物会把它撑爆）。
+# 应用图标 + 开屏底色（Assets.car 合并形态，2026-12-15
+# 用户裁定「合并+iphone-only」，账见 docs/reports/
+# fix_ios_assets_car_slim_20261215.md）：真源在 icon-src/
+# ——moment.icon（Icon Composer 三外观图层栈，iOS 26+
+# 实时玻璃渲染消费）+ Assets.xcassets（LaunchBackground
+# colorset 浅 #2379DC / 深 #1F1F21 + AppIcon.appiconset
+# 中值去噪 legacy 扁平母版三外观，旧系统消费，生成法
+# icon-src/gen_legacy_icon.py）。编译须 patched accord
+# （关 fallback 时不跳过同名 appiconset，复刻 Xcode 26.0；
+# patch 与构建法入仓 rust/apps/ios/tools/accord/，未
+# patch 的 accord 会吞 legacy、verify [8] 红拦）。文档序
+# xcassets 在前：AppIcon facet=Part245 图层栈胜出，
+# legacy Part220 同 Identifier 并存。iphone-only：只出
+# idiom1，iPad 按 facet 回落消费（模拟器实证归 audit）。
+# .icon 包名即 catalog 内图标名，故先复制改名
+# AppIcon.icon 对齐 CFBundleIconName=AppIcon（包内一字
+# 不动）。只把 Assets.car 装进 .app；accord 顺手吐的散
+# 落 AppIcon*.png 绝不入包（入包系统就按普通 PNG 图标
+# 处理、不读 car——技能 package.md 口径）。accord 缺失
+# 时不中断构建，但 verify [8] 会红、出包门拦下。构建目
+# 录放 $OUT（/tmp 是 512M tmpfs，car 中间产物会撑爆）。
 ACCORD="$HOME/ios-native/bin/accord"
 CARWORK="$OUT/carbuild"
 if [ -x "$ACCORD" ] && [ -f "$HERE/icon-src/moment.icon/icon.json" ]; then
@@ -204,12 +211,14 @@ if [ -x "$ACCORD" ] && [ -f "$HERE/icon-src/moment.icon/icon.json" ]; then
     --platform iphoneos \
     --minimum-deployment-target 17.0 \
     --app-icon AppIcon \
-    --target-device iphone --target-device ipad \
+    --target-device iphone \
+    --xcode-version 26 \
+    --enable-icon-stack-fallback-generation NO \
     --output-partial-info-plist "$CARWORK/out/partial.plist" \
     --output-format human-readable-text \
-    "$CARWORK/AppIcon.icon" "$CARWORK/Assets.xcassets"
+    "$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon"
   cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
-  echo "Assets.car injected (icon 3 appearances + LaunchBackground colorset)"
+  echo "Assets.car injected (merged: layer stack Part245 + legacy Part220 x3, iphone-only, $(wc -c < "$APP/Assets.car" | tr -d ' ') B)"
 else
   echo "accord or icon-src NOT found, bundle without Assets.car"
 fi
