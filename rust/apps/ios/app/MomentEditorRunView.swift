@@ -524,12 +524,22 @@ struct RunTextView: UIViewRepresentable {
         targetId: String, coordinator: RunCoordinator
     ) {
         guard let target = memberBlocks.first(
-            where: { $0.id == targetId }) else { return }
+            where: { $0.id == targetId }) else {
+            DiagLog.shared.log(.warn,
+                "EDIT focus claim skip \(targetId) "
+                + "why=non-member")
+            return
+        }
         if coordinator.focusClaimFor != targetId {
             coordinator.focusClaimFor = targetId
             coordinator.focusClaimAttempts = 0
         }
-        guard tv.window != nil else { return }
+        guard tv.window != nil else {
+            DiagLog.shared.log(.warn,
+                "EDIT focus claim skip \(targetId) "
+                + "why=no-window")
+            return
+        }
         DiagLog.shared.crumb(
             "EDIT focus claim-step \(targetId) pre")
         let ok = tv.becomeFirstResponder()

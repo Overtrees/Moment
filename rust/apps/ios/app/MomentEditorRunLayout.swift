@@ -575,6 +575,7 @@ extension RunCoordinator {
                 // BlockId 不自随光标（fix_plain_
                 // text_enter_sync）。
                 ed.landEditingSession(to: fid, via: "deliver")
+                retireDeliveredFocus(ed, fid)
                 return
             }
             caretChar = ed.focusCaretEnd
@@ -613,12 +614,22 @@ extension RunCoordinator {
         // 每轮重投递、noteCaretWinBottom 每轮发
         // 布，环自持整页卡死。投递即消费，同步
         // 清零是消费语义本身；Diag 记决策。
+        retireDeliveredFocus(ed, fid)
         if ed.pendingCaretOffset != nil {
             ed.pendingCaretOffset = nil
             ed.pendingSelectionLength = 0
             DiagLog.shared.log(.trace,
                 "EDIT caret deliver consumed "
                 + "pending block=\(fid)")
+        }
+    }
+    /// 投递成功退役 focus 意图（公式后光标修复）：旧路 focus 长驻致 didEnd 误判转移、辞焦无光标。
+    private func retireDeliveredFocus(
+        _ ed: EditorModel, _ fid: String) {
+        if ed.focusBlockId == fid {
+            ed.focusBlockId = nil
+            DiagLog.shared.log(.info,
+                "EDIT focus retire delivered \(fid)")
         }
     }
     /// 缘饰呈现刷新（与布局量测分离，fix_run_
@@ -699,7 +710,6 @@ extension RunCoordinator {
         tv.addSubview(v)
         return v
     }
-
     /// 标题行呈现刷新（BlockRow callout 标题行
     /// 同值）：24 玻璃 chip 内 13 粗图标 +
     /// calloutAccent 色、标题 f15 粗、间距 8。
@@ -744,9 +754,7 @@ extension RunCoordinator {
             width: max(0, v.bounds.width - chipSize - 8),
             height: v.bounds.height)
     }
-
     // ── 拾起锚注册 ─────────────────────────────
-
     /// 成员块拾起锚注册（DragPressAnchor 的游程
     /// 版）：宿主 = 游程视图、命中帧 = 段盒（滚
     /// 动坐标系）、武装口径与 BlockRow.drag-
@@ -847,7 +855,6 @@ extension RunCoordinator {
                     }))
         }
     }
-
     /// 拾起四回调（EditorModel 拖拽核心的成员
     /// 路由；落位回弹的 reduceMotion 取行面环境
     /// 值 parent.reduceMotion）。
@@ -859,7 +866,6 @@ extension RunCoordinator {
         ed.dragPickupCore(block: seg.block, at: point,
                           pressStart: pressStart)
     }
-
     private func dragMove(id: String, dx: CGFloat,
                           dy: CGFloat) {
         guard let ed = editor,
@@ -867,7 +873,6 @@ extension RunCoordinator {
         else { return }
         ed.dragMoveCore(block: seg.block, dx: dx, dy: dy)
     }
-
     private func dragDrop(id: String) {
         guard let ed = editor,
               let seg = runMap.segment(forBlockId: id)
@@ -875,7 +880,6 @@ extension RunCoordinator {
         ed.dragDropCore(block: seg.block,
                         reduceMotion: parent.reduceMotion)
     }
-
     private func dragCancel(id: String) {
         // 任务34：取消回落弹簧（与 BlockRow
         // 同核心）；块已不在成员表时瞬时复位。
@@ -889,7 +893,6 @@ extension RunCoordinator {
             block: seg.block,
             reduceMotion: parent.reduceMotion)
     }
-
     /// 锚注销（dismantle 面）：引擎按滚动视图取
     /// （视图尚在层级时）；取不到时引擎行以宿主
     /// 弱引用 nil 自失效（shouldReceive 跳过）。
@@ -910,9 +913,7 @@ extension RunCoordinator {
         gestureEnginesArmed = false
     }
 }
-
 extension RunCoordinator {
-
     /// 段快照（拾起呈现面，设计稿 §3.6）：段盒
     /// 区域的文本图（段面饰/缘饰子视图同入镜、
     /// 页面底透明）——RunRow 在拾起瞬间捕获、
@@ -996,5 +997,4 @@ extension RunCoordinator {
         let scan = Self.inkScan(img)
         return (img, rect, scan.count, scan.rect)
     }
-
 }

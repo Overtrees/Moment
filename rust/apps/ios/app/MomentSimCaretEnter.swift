@@ -10,7 +10,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 #if MOMENT_SIM_SCREENSHOTS
 extension AuditMdRunner {
     func ceDump() {
@@ -22,7 +21,6 @@ extension AuditMdRunner {
                 "audit-md-\(scene).txt"),
             atomically: true, encoding: .utf8)
     }
-
     func ceAtomPara(_ id: String, _ type: String,
                     _ text: String) -> BlockState {
         BlockState(node: [
@@ -31,7 +29,6 @@ extension AuditMdRunner {
                 "id": id + "-a", "type": type,
                 "children": [["text": text]]]]])
     }
-
     /// 目标段窗坐标落账，workflow idb 真 tap。
     func ceTarget(_ bid: String, _ tag: String) {
         guard let tv = ed.tvForBlock(bid),
@@ -58,7 +55,6 @@ extension AuditMdRunner {
             + "\(fmt(w.width))x\(fmt(w.height))")
         snap("ce", tag + "-before"); ceDump()
     }
-
     func ceSel(_ tag: String) {
         let fid = ed.editingBlockId ?? "nil"
         let tv = ed.tvForBlock(fid)
@@ -69,7 +65,6 @@ extension AuditMdRunner {
             + ed.blocks.map(\.id).joined(separator: ","))
         ceDump()
     }
-
     // ── 景一：光标垂直对齐量测 ──
     func planCaretAlign() {
         step(0.9) {
@@ -103,7 +98,6 @@ extension AuditMdRunner {
         }
         step(1.2) { self.ceMeasure(); self.snap("ce", "align-after"); self.ceDump() }
     }
-
     func ceMeasure() {
         guard let tv = ed.tvForBlock("ca-plain"),
               let rc = tv.delegate as? RunCoordinator
@@ -171,7 +165,6 @@ extension AuditMdRunner {
         }
         ceDump()
     }
-
     // ── 景二：连续两次回车 split ──
     func planEnterCaret() {
         step(0.9) {
@@ -237,7 +230,6 @@ extension AuditMdRunner {
             step(1) { self.ceSel("poll") }
         }
     }
-
     /// 组字一字：marked 拼音后落字（真 IME 序），
     /// 落字走 insertText 委托链；失败回退 type()。
     func ceCompose(_ ch: String) {
@@ -261,10 +253,8 @@ extension AuditMdRunner {
         ceSel("typed-\(ch)")
         _ = b
     }
-
     static var ceBefore = -1
     static var ceIdsBefore: Set<String> = []
-
     /// 回车 split：记 before 后真回车；断言步
     /// 在 plan 队列中紧随（嵌套 step 会排到队尾，
     /// 首轮实证 verdict 迟到全程末）。
@@ -279,7 +269,6 @@ extension AuditMdRunner {
         }
         ceSel(tag + "-immediate")
     }
-
     func ceVerdict(_ tag: String) {
         let now = ed.editingBlockId ?? "nil"
         let sel = ed.tvForBlock(now)?
@@ -301,7 +290,6 @@ extension AuditMdRunner {
             + " new=\(newIds.joined(separator: ","))")
         snap("ce", tag); ceDump()
     }
-
     // ── slash-head：空段首插（线 G 续作，Web
     // 三型定案对齐）：胶囊五型产原子+面板+
     // 同行追加；标题/待办/列表保留块级 forge
@@ -315,7 +303,6 @@ extension AuditMdRunner {
             slashHeadCase(act)
         }
     }
-
     func slashHeadCase(_ act: String) {
         let want = act == "heading1" ? "heading"
             : act == "bulletList"
@@ -416,8 +403,6 @@ extension AuditMdRunner {
             self.ceDump()
         }
     }
-
-
     // ── edit-bar：半透明充能长条去除（线E，
     // 用户 2026-12-15 裁定）。五型胶囊行首插
     // 入→面板保存→置孤儿 pressingId（复刻真
@@ -479,7 +464,6 @@ extension AuditMdRunner {
             }
         }
     }
-
     /// 线X 光标锚审计景：forge 行列映射/空项退出
     /// 意图/意图代次防误清/caret 几何高，逐项 PASS。
     func planCaretAnchor() {
@@ -553,7 +537,52 @@ extension AuditMdRunner {
             self.ceDump()
         }
     }
-
+    /// 公式后光标景：公式段已持焦投递后 focus
+    /// 意图须退役（与认领路单账）；非 done 辞焦
+    /// 后 editing 清、转预览，不留无光标僵尸态。
+    func planFormulaCaret() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                self.para("fc-math", "$$122$$"),
+                self.para("fc-tail", "")]
+            self.ed.editingBlockId = "fc-math"
+            self.ed.focusBlockId = "fc-math"
+            self.ed.pendingCaretOffset = 7
+        }
+        stepWait(10, {
+            self.ed.tvForBlock("fc-math")?.window != nil
+        }) { ok in
+            guard ok, let tv = self.ed.tvForBlock("fc-math"),
+                  let rc = tv.delegate as? RunCoordinator
+            else {
+                self.log("formula-caret deliver FAIL no-tv")
+                self.ceDump(); return
+            }
+            _ = tv.becomeFirstResponder()
+            rc.deliverFocusCaret(tv)
+            let ok1 = tv.isFirstResponder
+                && self.ed.focusBlockId == nil
+                && self.ed.editingBlockId == "fc-math"
+                && tv.selectedRange.location == 7
+            self.log("formula-caret deliver "
+                + "\(ok1 ? "PASS" : "FAIL") fr="
+                + "\(tv.isFirstResponder ? 1 : 0) focus="
+                + "\(self.ed.focusBlockId ?? "nil") sel="
+                + "\(tv.selectedRange.location)")
+            self.snap("fc", "formula-caret")
+            _ = tv.resignFirstResponder()
+        }
+        step(0.8) {
+            let ok2 = self.ed.editingBlockId != "fc-math"
+            self.log("formula-caret resign "
+                + "\(ok2 ? "PASS" : "FAIL") editing="
+                + "\(self.ed.editingBlockId ?? "nil") focus="
+                + "\(self.ed.focusBlockId ?? "nil")")
+            self.snap("fc", "formula-caret-resign")
+            self.ceDump()
+        }
+    }
 }
 
 // 图文文本 sheet 键盘圆角景（fix_ios_keyboard_

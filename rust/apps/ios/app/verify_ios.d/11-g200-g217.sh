@@ -8657,6 +8657,21 @@ else
   bad "CARETANCHOR 光标锚机制漂移：$CARETANCHOROUT"
 fi
 
+echo "[FORMULACARET] 公式后光标锁（2026-12-15 真机）：投递成功退役focus意图与认领路单账/claim早退记因/formula-caret景登记"
+FORMULACARETOUT=$(python3 - <<'PYEOF'
+import glob
+src={p:open(p,encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_src="\n".join(src.values()); problems=[]
+def need(n,c):
+    if not c: problems.append(n)
+need("FORMULACARET-1 retire", all_src.count("retireDeliveredFocus(ed, fid)")>=2 and "EDIT focus retire delivered" in all_src)
+need("FORMULACARET-2 claim-skip-diag", "why=non-member" in all_src and "why=no-window" in all_src)
+need("FORMULACARET-3 scene", "func planFormulaCaret()" in all_src and '"formula-caret"' in all_src)
+print("FORMULACARET FAIL: "+"; ".join(problems) if problems else "FORMULACARET OK")
+PYEOF
+)
+if [ "$FORMULACARETOUT" = "FORMULACARET OK" ]; then ok "FORMULACARET-1..3 投递退役/claim记因/景登记"; else bad "FORMULACARET 机制漂移：$FORMULACARETOUT"; fi
+
 echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下行不上推）：键盘事实第二触发路/现取光标矩形/delta直调offset钳域/手动滚动不抢/面板开合重判/kb-avoid真点景登记"
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob
