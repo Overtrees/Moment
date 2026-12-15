@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（789 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（791 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（367 份）
+### fix_* — 修复线（368 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -253,6 +253,7 @@
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_ios_home_search_focus_diag_20261215.md` — 首页搜索胶囊弹不出键盘日志定性（2026-12-15）
 - `fix_ios_inline_tap_panel_20261214.md` — iOS 同行混排点击统一编辑框面板（线 E，2026-12-14）
+- `fix_ios_kb_corner_mirror_clip_20261215.md` — iOS 键盘圆角白填根治（2026-12-15）
 - `fix_ios_kb_corner_transparent_20261215.md` — iOS 键盘直角无圆角悬浮根治（2026-12-15）
 - `fix_ios_kb_paint_appearance_20261215.md` — fix_ios_kb_paint_appearance（2026-12-15）
 - `fix_ios_keyboard_content_blank_20261212.md` — iOS 键盘升起内容全消失根治（2026-12-12）
@@ -603,7 +604,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（101 份）
+### release_* — 发布线（102 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -708,6 +709,7 @@
 - `release_1.3.2.md` — 1.3.2 合流账（2026-12-15）
 - `release_1.3.3.md` — 1.3.3 合流账（2026-12-15）
 - `release_1.3.6.md` — 1.3.6 合流账（2026-12-15）
+- `release_1.3.7.md` — 1.3.7 合流账（2026-12-15）
 
 ### feat_* — 功能线（29 份）
 
