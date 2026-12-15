@@ -992,6 +992,25 @@ extension ListView {
                     + "bg=" + rgb(w.backgroundColor))
                 dump(w, 0)
             }
+            func ldump(_ l: CALayer, _ d: Int) {
+                guard d <= 6 else { return }
+                lines.append("L" + String(
+                    repeating: "  ", count: d)
+                    + "\(type(of: l)) f="
+                    + "\(Int(l.frame.minX)),"
+                    + "\(Int(l.frame.minY)),"
+                    + "\(Int(l.frame.width))x"
+                    + "\(Int(l.frame.height))"
+                    + " bg=\(String(describing: l.backgroundColor))"
+                    + " op=\(l.isOpaque ? 1 : 0)"
+                    + " cr=\(Int(l.cornerRadius))"
+                    + " contents=\(l.contents == nil ? 0 : 1)")
+                l.sublayers?.forEach { ldump($0, d + 1) }
+            }
+            for w in UIApplication.shared.windows
+            where w.windowLevel.rawValue > 0 {
+                ldump(w.layer, 0)
+            }
             lines.append("pageRGB=(218,227,240)")
             lines.append("DONE")
             let dir = FileManager.default.urls(
