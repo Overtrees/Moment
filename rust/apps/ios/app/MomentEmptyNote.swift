@@ -82,6 +82,15 @@ enum EmptyNote {
     private static func stripIds(_ v: Any) -> Any {
         if var d = v as? [String: Any] {
             d.removeValue(forKey: "id")
+            // 空文本子项归一：初始 [""] 与删空 []
+            // 内容等值（edit-delete audit 实证）。
+            if let kids = d["children"] as? [Any],
+               kids.allSatisfy({
+                   (($0 as? [String: Any])?["text"]
+                       as? String) == ""
+               }) {
+                d["children"] = [Any]()
+            }
             return d.mapValues { stripIds($0) }
         }
         if let a = v as? [Any] {
