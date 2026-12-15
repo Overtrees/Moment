@@ -890,7 +890,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimAuditPlain.swift",
                "MomentSimNext.swift",
                "MomentSimCaretEnter.swift",
-               "MomentSimMixHeadBold.swift"}
+               "MomentSimMixHeadBold.swift",
+               # 线 G 景分册（2026-12-15）：sim 夹具字面量面同性质豁免随立
+               "MomentSimCaretJump.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
