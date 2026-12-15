@@ -942,6 +942,11 @@ extension ListView {
     /// （键盘圆角外白层归属判读），截图采样
     /// 四角像素 vs 页底 (218,227,240)。
     private func openHomeSearchKbScene() {
+        // 判别景：应用窗涂红，圆角外三角变红=
+        // 应用窗后景、白=键盘镜像层。
+        UIApplication.shared.windows.first(
+            where: { $0.windowLevel.rawValue == 0 })?
+            .backgroundColor = .red
         for i in 0..<12 {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 1.0
