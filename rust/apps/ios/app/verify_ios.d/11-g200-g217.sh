@@ -7973,6 +7973,12 @@ need("KBW-9 no-trait-immediate-sample",
      root.count("paintKeyboardWindow(") == 4
      and "kb-paint-appearance" in rd("MomentSimScenes.swift")
      and "openKbPaintAppearanceScene" in rd("MomentSimCaretEnter.swift"))
+need("KBW-10 kbdiag-dump",
+     "func kbDiagDump()" in root
+     and '"KBDIAG begin style="' in root
+     and "kbDiagSig" in root
+     and "isReduceTransparencyEnabled" in root
+     and "firstResponder=" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7980,7 +7986,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..9 透明圆角 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
+  ok "KBW-1..10 透明圆角 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi

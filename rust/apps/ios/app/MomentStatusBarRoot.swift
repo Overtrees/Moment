@@ -368,6 +368,7 @@ struct StatusBarRootContainer<Content: View>:
                 }
                 walk(w)
             }
+            if force { kbDiagDump() }
             let key = "\(source)|\(painted)"
             if painted > 0, key != kbLastLogKey {
                 kbLastLogKey = key
@@ -378,6 +379,91 @@ struct StatusBarRootContainer<Content: View>:
                     + (traitCollection
                         .userInterfaceStyle == .dark
                         ? "dark" : "light"))
+            }
+        }
+
+
+        /// 键盘窗诊断账（用户 2026-12-15：真机
+        /// 日志定位白层归属）：didShow/settle
+        /// 强刷拍记完整窗账——窗/逐层子视图/
+        /// layer 类名帧底色 opaque 圆角裁切，
+        /// 首响应者类与外观/降低透明度同账，
+        /// 搜索/天气/编辑三路径同格式对照。
+        /// 纯诊断不改涂色；签名去重，树不变
+        /// 不重复记，限频防刷屏。
+        private var kbDiagSig = ""
+        private func kbDiagDump() {
+            func rgb(_ c: UIColor?) -> String {
+                guard let c else { return "nil" }
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                c.resolvedColor(with: traitCollection)
+                    .getRed(&r, green: &g, blue: &b,
+                            alpha: &a)
+                return "\(Int(r * 255)),"
+                    + "\(Int(g * 255)),"
+                    + "\(Int(b * 255)),"
+                    + String(format: "%.2f", a)
+            }
+            var lines: [String] = []
+            var frName = "none"
+            func findFR(_ v: UIView) {
+                if v.isFirstResponder {
+                    frName = "\(type(of: v))"
+                }
+                v.subviews.forEach(findFR)
+            }
+            UIApplication.shared.windows
+                .filter { $0.windowLevel.rawValue == 0 }
+                .forEach { findFR($0) }
+            lines.append(
+                "KBDIAG begin style="
+                + (traitCollection
+                    .userInterfaceStyle == .dark
+                    ? "dark" : "light")
+                + " reduceTransparency="
+                + (UIAccessibility
+                    .isReduceTransparencyEnabled
+                    ? "1" : "0")
+                + " kbTop=\(Int(kbLastFrameTop))"
+                + " firstResponder=" + frName)
+            func walk(_ v: UIView, _ d: Int) {
+                guard d <= 7, lines.count < 70
+                else { return }
+                let f = v.frame
+                lines.append(
+                    "KBDIAG "
+                    + String(repeating: " ", count: d)
+                    + "\(type(of: v)) "
+                    + "\(Int(f.minX)),\(Int(f.minY)) "
+                    + "\(Int(f.width))x"
+                    + "\(Int(f.height)) bg="
+                    + rgb(v.backgroundColor)
+                    + " op=\(v.isOpaque ? 1 : 0)"
+                    + " cr="
+                    + "\(Int(v.layer.cornerRadius))"
+                    + " mask="
+                    + "\(v.layer.masksToBounds ? 1 : 0)"
+                    + " lmask="
+                    + "\(v.layer.mask == nil ? 0 : 1)"
+                    + " contents="
+                    + "\(v.layer.contents == nil ? 0 : 1)")
+                v.subviews.forEach { walk($0, d + 1) }
+            }
+            for w in UIApplication.shared.windows {
+                lines.append(
+                    "KBDIAG WIN \(type(of: w)) level="
+                    + "\(w.windowLevel.rawValue) bg="
+                    + rgb(w.backgroundColor)
+                    + " op=\(w.isOpaque ? 1 : 0)")
+                walk(w, 0)
+            }
+            lines.append("KBDIAG end")
+            let sig = lines.joined(separator: "|")
+            guard sig != kbDiagSig else { return }
+            kbDiagSig = sig
+            for line in lines {
+                DiagLog.shared.log(.info, line)
             }
         }
 
