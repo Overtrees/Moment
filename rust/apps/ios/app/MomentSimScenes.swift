@@ -52,7 +52,7 @@ extension ListView {
                 case "home-search-empty":
                     openHomeManyScene(
                         search: "不存在xyz")
-                case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field": openHomeSearchKbScene(mode: scene)
+                case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field", "kb-search-underlay", "kb-search-fieldbg", "kb-search-windowbg": openHomeSearchKbScene(mode: scene)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
                 case "substitutes": openSubstitutesScene()
                 case "table-heading": openTableHeadingScene()
@@ -947,6 +947,23 @@ extension ListView {
         UIApplication.shared.windows.first(
             where: { $0.windowLevel.rawValue == 0 })?
             .backgroundColor = .red
+        if mode == "kb-search-windowbg" {
+            UIApplication.shared.windows.first(
+                where: { $0.windowLevel.rawValue == 0 })?
+                .backgroundColor = T.bgUI
+        }
+        if mode == "kb-search-underlay" {
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let rv = w.rootViewController?.view {
+                let u = UIView(frame: w.bounds)
+                u.backgroundColor = T.bgUI
+                u.isUserInteractionEnabled = false
+                rv.addSubview(u)
+                rv.sendSubviewToBack(u)
+            }
+        }
         if mode == "kb-search-dark" {
             UIApplication.shared.windows.first(
                 where: { $0.windowLevel.rawValue == 0 })?
@@ -974,7 +991,7 @@ extension ListView {
                 activateSearch()
             }
         }
-        if mode == "kb-search-accessory" {
+        if mode == "kb-search-accessory" || mode == "kb-search-fieldbg" {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 3) {
                 func find(_ v: UIView) -> UITextField? {
@@ -990,12 +1007,19 @@ extension ListView {
                     .first(where: {
                         $0.windowLevel.rawValue == 0
                     }), let f = find(w) {
+                    if mode == "kb-search-fieldbg" {
+                        f.backgroundColor = T.bgUI
+                        f.keyboardAppearance = .light
+                        f.reloadInputViews()
+                    }
                     let acc = UIView(frame: CGRect(
                         x: 0, y: 0, width: 402,
                         height: 1))
                     acc.backgroundColor = .clear
-                    f.inputAccessoryView = acc
-                    f.reloadInputViews()
+                    if mode == "kb-search-accessory" {
+                        f.inputAccessoryView = acc
+                        f.reloadInputViews()
+                    }
                 }
             }
         }
