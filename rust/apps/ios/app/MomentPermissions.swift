@@ -224,13 +224,6 @@ final class PermCenter: NSObject, ObservableObject,
         where kind != .localNetwork {
             refreshOne(kind)
         }
-        UNUserNotificationCenter.current()
-            .getNotificationSettings { [weak self] s in
-                self?.apply(.notifications,
-                            Self.mapNotify(
-                                s.authorizationStatus),
-                            log: false)
-            }
         // 本地网络复检门：已定论才自动活检
         // （已定论态下启动浏览不触发系统弹
         // 窗，与点按才请求不冲突）。
@@ -240,41 +233,56 @@ final class PermCenter: NSObject, ObservableObject,
         }
     }
 
-    private func refreshOne(_ kind: PermKind) {
+    /// 单项真读单点（同步/异步读面同收口）：
+    /// 推送为异步读面，回调同拍 apply——旧形态
+    /// 此处空操作、异步读只挂 refreshAll，授权
+    /// 回调 finishRequest 重读落空，页面恒显旧
+    /// 态须退页重进（用户 2026-12-15 实报）。
+    /// logResult 为请求收口记账（apply 单点记
+    /// 行，同步/异步同账）。
+    private func refreshOne(_ kind: PermKind,
+                            logResult: Bool = false) {
         switch kind {
         case .notifications:
-            // 异步读面，走 refreshAll 的专用回调。
-            break
+            UNUserNotificationCenter.current()
+                .getNotificationSettings {
+                    [weak self] s in
+                    self?.apply(
+                        .notifications,
+                        Self.mapNotify(
+                            s.authorizationStatus),
+                        log: logResult)
+                }
         case .location:
             apply(kind, Self.mapLocation(
-                locManager.authorizationStatus), log: false)
+                locManager.authorizationStatus), log: logResult)
         case .camera:
             let st = AVCaptureDevice.authorizationStatus(for: .video)
-            apply(kind, Self.mapAV(st), log: false)
+            apply(kind, Self.mapAV(st), log: logResult)
         case .photoRead:
             let st = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-            apply(kind, Self.mapPhoto(st), log: false)
+            apply(kind, Self.mapPhoto(st), log: logResult)
         case .photoAdd:
             let st = PHPhotoLibrary.authorizationStatus(for: .addOnly)
-            apply(kind, Self.mapPhoto(st), log: false)
+            apply(kind, Self.mapPhoto(st), log: logResult)
         case .microphone:
-            apply(kind, micStatus(), log: false)
+            apply(kind, micStatus(), log: logResult)
         case .faceID:
-            apply(kind, faceIDStatus(), log: false)
+            apply(kind, faceIDStatus(), log: logResult)
         case .localNetwork:
             break
         case .calendar:
             apply(kind, Self.mapEventKit(
                 EKEventStore.authorizationStatus(
-                    for: .event)), log: false)
+                    for: .event)), log: logResult)
         case .reminders:
             apply(kind, Self.mapEventKit(
                 EKEventStore.authorizationStatus(
-                    for: .reminder)), log: false)
+                    for: .reminder)), log: logResult)
         case .liveActivities:
-            apply(kind, liveStatus(), log: false)
+            apply(kind, liveStatus(), log: logResult)
         case .background, .pushEnv:
-            apply(kind, .declared, log: false)
+            apply(kind, .declared, log: logResult)
         }
     }
 
@@ -450,13 +458,7 @@ final class PermCenter: NSObject, ObservableObject,
     /// orization），不经此处。
     private func finishRequest(_ kind: PermKind) {
         DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.refreshOne(kind)
-            if let s = self.statuses[kind] {
-                DiagLog.shared.log(.info,
-                    "SET perm request kind=\(kind.token)"
-                    + " result=\(s.token)")
-            }
+            self?.refreshOne(kind, logResult: true)
         }
     }
 
