@@ -8672,6 +8672,21 @@ PYEOF
 )
 if [ "$FORMULACARETOUT" = "FORMULACARET OK" ]; then ok "FORMULACARET-1..3 投递退役/claim记因/景登记"; else bad "FORMULACARET 机制漂移：$FORMULACARETOUT"; fi
 
+echo "[SPLASHDITHER] 深色开屏渐变色带锁（2026-12-15 真机下半部波浪纹）：±1LSB确定性噪点平铺打散8-bit等高线/渐变色值不动"
+SPLASHDITHEROUT=$(python3 - <<'PYEOF'
+import pathlib
+src=pathlib.Path("MomentSplash.swift").read_text()
+problems=[]
+def need(name,cond):
+    if not cond: problems.append(name)
+need("SPLASHDITHER-1 tile", "enum SplashDither" in src and "resizingMode: .tile" in src)
+need("SPLASHDITHER-2 amplitude", "% 3" in src and "scale: 3" in src)
+need("SPLASHDITHER-3 overlay", "Image(uiImage: SplashDither.tile)" in src)
+print("SPLASHDITHER FAIL: "+"; ".join(problems) if problems else "SPLASHDITHER OK")
+PYEOF
+)
+if [ "$SPLASHDITHEROUT" = "SPLASHDITHER OK" ]; then ok "SPLASHDITHER-1..3 抖动瓦片/幅度/平铺"; else bad "SPLASHDITHER 机制漂移：$SPLASHDITHEROUT"; fi
+
 echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下行不上推）：键盘事实第二触发路/现取光标矩形/delta直调offset钳域/手动滚动不抢/面板开合重判/kb-avoid真点景登记"
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob

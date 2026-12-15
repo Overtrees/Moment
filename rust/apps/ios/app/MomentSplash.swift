@@ -95,9 +95,47 @@ private struct NativeSplashCanvas: View {
                 taglineContext.fill(artwork.tagline.path, with: .color(artwork.tagline.color))
             }
             .frame(width: size.width, height: size.height)
+            .overlay {
+                // 渐变抖动（fix_ios_splash_dither）：
+                // 深色斜向渐变全程仅 #131315→#29292B
+                // 约 22 灰阶、8-bit 量化成等高线色带
+                // （真机下半部波浪纹）；±1LSB 确定性
+                // 噪点平铺打散色带边界，不改渐变色值。
+                Image(uiImage: SplashDither.tile)
+                    .resizable(resizingMode: .tile)
+                    .allowsHitTesting(false)
+            }
             .clipped()
         }
     }
+}
+
+/// 开屏渐变抖动瓦片：128×128 确定性噪点，
+/// 每像素白/黑 alpha 0–2/255（±1LSB 级），
+/// scale=3 使 1 像素 = 1 设备像素平铺。
+private enum SplashDither {
+    static let tile: UIImage = {
+        let n = 128
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        var seed: UInt32 = 0x9E3779B9
+        for i in 0..<(n * n) {
+            seed = seed &* 1664525 &+ 1013904223
+            let white = (seed >> 31) == 1
+            let a = UInt8((seed >> 16) % 3)
+            // premultiplied：白像素分量 = alpha。
+            px[i * 4] = white ? a : 0
+            px[i * 4 + 1] = white ? a : 0
+            px[i * 4 + 2] = white ? a : 0
+            px[i * 4 + 3] = a
+        }
+        let ctx = CGContext(
+            data: &px, width: n, height: n,
+            bitsPerComponent: 8, bytesPerRow: n * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let img = ctx?.makeImage()
+        return UIImage(cgImage: img!, scale: 3, orientation: .up)
+    }()
 }
 
 private struct NativeSplashArtwork {
