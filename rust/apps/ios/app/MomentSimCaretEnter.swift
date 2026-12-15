@@ -417,6 +417,69 @@ extension AuditMdRunner {
         }
     }
 
+
+    // ── edit-bar：半透明充能长条去除（线E，
+    // 用户 2026-12-15 裁定）。五型胶囊行首插
+    // 入→面板保存→置孤儿 pressingId（复刻真
+    // 机残留态）→续打长无空格文本溢出换行；
+    // 断言段帧不越容器宽、段高已换行、段落
+    // 无编辑面层，截图判读无长条包裹。
+    func planEditBar() {
+        for act in ["quote", "callout",
+                    "codeBlock", "formula",
+                    "mathBlock"] {
+            step(0.8) { self.reset() }
+            step(0.8) {
+                self.type("/", into: self.target())
+            }
+            step(0.6) { self.ed.applySlash(act) }
+            step(0.8) {
+                if self.ed.atomEdit != nil {
+                    self.ed.atomEdit?.draft = "引用文字"
+                    self.ed.commitAtomEdit()
+                }
+                // 孤儿 pressingId 复刻：旧形态此态
+                // 呈现 pressBg 长条包裹整行。
+                self.ed.pressingId = self.target().id
+            }
+            step(0.8) {
+                self.type(
+                    "kkkkikkkijsfjjbuuhhhggggggggggggg"
+                    + "gfdfkkkkikkkijsfjjbuuhhhggggg",
+                    into: self.target())
+            }
+            step(0.8) {
+                let b = self.target()
+                var segW = -1.0, segH = -1.0
+                var tvW = -1.0, face = 1
+                if let tv = self.ed.tvForBlock(b.id),
+                   let rc = tv.delegate
+                       as? RunCoordinator {
+                    tvW = tv.bounds.width
+                    if let f = rc.segmentFrames[b.id] {
+                        segW = f.width; segH = f.height
+                    }
+                    face = rc.faceLayers[b.id] == nil
+                        ? 0 : 1
+                }
+                let pass = segW > 0
+                    && segW <= tvW + 1
+                    && segH > 40 && face == 0
+                self.log("edit-bar \(act)"
+                    + " \(pass ? "PASS" : "FAIL")"
+                    + " segW=\(Int(segW))"
+                    + " tvW=\(Int(tvW))"
+                    + " segH=\(Int(segH))"
+                    + " face=\(face)"
+                    + " pressing="
+                    + (self.ed.pressingId ?? "nil"))
+                self.snap("edit-bar", act)
+                self.ed.pressingId = nil
+                self.ceDump()
+            }
+        }
+    }
+
     /// 线X 光标锚审计景：forge 行列映射/空项退出
     /// 意图/意图代次防误清/caret 几何高，逐项 PASS。
     func planCaretAnchor() {

@@ -15,6 +15,14 @@ extension EditorModel {
     /// 按压充能置位（引擎 arm 回调）：预热拾
     /// 起触感生成器，充能面随 pressingId 呈现。
     func pressArm(id: String) {
+        // 编辑中段恒不 arm（线E 双守卫之二，引擎
+        // arm 时刻复检为之一）：pressingId 只属
+        // 拾起武装面，编辑会话内残留即孤儿呈现。
+        guard editingBlockId != id else {
+            DiagLog.shared.log(.trace,
+                "DRAG press arm skip editing id=\(id)")
+            return
+        }
         pressingId = id
         DragLift.Haptics.preparePickup()
     }

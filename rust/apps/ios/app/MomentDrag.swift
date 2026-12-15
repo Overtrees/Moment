@@ -284,6 +284,11 @@ final class DragPressEngine: NSObject,
                   !self.picked, !self.armed,
                   self.recognizer.state == .possible,
                   let row = self.rows[id] else { return }
+            // arm 时刻武装复检（线E）：延迟内进
+            // 编辑态的段不得 arm（孤儿 pressingId）。
+            if !row.enabled() {
+                cancelPressSession(reason: "disarmed-at-arm"); return
+            }
             let panState = self.scrollView?
                 .panGestureRecognizer.state
             if panState == .began || panState == .changed {

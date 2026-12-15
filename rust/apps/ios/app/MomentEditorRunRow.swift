@@ -95,45 +95,11 @@ struct RunRow: View {
                 editor: editor,
                 onChange: { editor.scheduleSave() },
                 reduceMotion: reduceMotion)
-            // 按压充能段面（任务34）：武装期段盒
-            // 压暗线性充能，与 BlockRow brightness
-            // 同口径；段盒未量到不呈现（确定性
-            // 回落，拾起反馈不受影响）。
-            if let pid = editor.pressingId,
-               slice.contains(where: { $0.id == pid }),
-               let tv = editor.tvForBlock(pid),
-               let rc = tv.delegate as? RunCoordinator,
-               let box = rc.segmentBoxes[pid] {
-                // 充能带与拾起框同留白归一（无面
-                // 段）：墨迹界近似 = 段文本帧 ∪ 缘
-                // 饰钮帧，框四边距墨恒定留白、短
-                // 行收宽；有面段维持段盒满宽。
-                let charge = chargeInsets(
-                    pid: pid, rc: rc, box: box,
-                    width: tv.bounds.width)
-                RoundedRectangle(cornerRadius:
-                        faceRadius(for: pid) == 0
-                        ? DragLift.previewRadius
-                        : faceRadius(for: pid))
-                    .fill(T.pressBg)
-                    .frame(
-                        width: tv.bounds.width
-                            + charge.leading
-                            + charge.trailing,
-                        height: box.height
-                            + charge.top
-                            + charge.bottom)
-                    .offset(x: -charge.leading,
-                            y: box.top - charge.top)
-                    .opacity(1)
-                    .animation(reduceMotion
-                                   ? nil
-                                   : .linear(duration:
-                                       DragLift
-                                           .pressChargeDuration),
-                               value: editor.pressingId)
-                    .allowsHitTesting(false)
-            }
+            // 按压充能长条已去除（用户 2026-12-15
+            // 裁定）：pressingId 孤儿时半透明长条
+            // 包裹整行、续打溢出后跳动包裹——游程
+            // 段不再呈现充能面，拾起反馈归快照浮
+            // 层+触感，BlockRow 亮度面不变。
             // 原位覆盖（拾起期）：被拖段原位以页面
             // 底覆盖、段高保留（快照浮层专责呈现）。
             if let did = editor.draggingId,
@@ -248,69 +214,6 @@ struct RunRow: View {
             where: { $0.id == id }) else { return 0 }
         return RunStyle.editFace(b) != nil
             ? T.mdFaceRadius : 0
-    }
-
-    /// 充能带四边外扩量：目标矩形派生——有
-    /// 面段 = 编辑面矩形（与 layoutFaceLayers
-    /// 同几何单源：段帧 ± padV、宽随文本右缘
-    /// +右内距封顶容器）；无面段 = 墨迹界外扩
-    /// previewPadH/V。旧形态把拾起框 insets
-    /// （框四边距墨归一、trailing 钳 -48）直
-    /// 套充能带宽公式 tvW+leading+trailing，
-    /// 短段恒满宽灰椭圆罩住窄面、点按视觉区
-    /// 与编辑面脱钩（空代码骨架真机实证）。
-    private func chargeInsets(
-        pid: String, rc: RunCoordinator,
-        box: (top: CGFloat, height: CGFloat),
-        width: CGFloat) -> EdgeInsets {
-        guard let frame = rc.segmentFrames[pid],
-              let b = members.first(
-                where: { $0.id == pid })
-        else {
-            return EdgeInsets(top: 0, leading: 0,
-                              bottom: 0, trailing: 0)
-        }
-        let target: CGRect
-        if let face = RunStyle.editFace(b) {
-            let titleH = b.type == "callout"
-                ? RunStyle.calloutTitleHeight() : 0
-            target = CGRect(
-                x: 0,
-                y: frame.minY - face.padV - titleH,
-                width: min(width,
-                           frame.maxX + face.rightPad),
-                height: frame.height
-                    + face.padV * 2 + titleH)
-        } else {
-            var ink = frame
-            ink.origin.y -= box.top
-            ink = CGRect(x: ink.minX,
-                         y: ink.minY + 6,
-                         width: ink.width,
-                         height: max(1, ink.height - 8))
-            if let btn = rc.edgeButtons[pid] {
-                var bf = btn.frame.insetBy(dx: 11, dy: 11)
-                bf.origin.y -= box.top
-                ink = ink.union(bf)
-            }
-            target = CGRect(
-                x: ink.minX - DragLift.previewPadH,
-                y: box.top + ink.minY
-                    - DragLift.previewPadV,
-                width: ink.width
-                    + DragLift.previewPadH * 2,
-                height: ink.height
-                    + DragLift.previewPadV * 2)
-        }
-        // 充能带帧公式：w=tvW+leading+trailing、
-        // x=-leading、y=box.top-top、
-        // h=box.height+top+bottom，反解四边。
-        let leading = -target.minX
-        let top = box.top - target.minY
-        return EdgeInsets(
-            top: top, leading: leading,
-            bottom: target.height - box.height - top,
-            trailing: target.width - width - leading)
     }
 
     /// 跨栏横移（P-08，BlockRow.rowDragOffsetX
