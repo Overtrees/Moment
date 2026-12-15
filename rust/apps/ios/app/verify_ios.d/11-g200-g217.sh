@@ -8728,3 +8728,29 @@ if [ "$CARETJUMPOUT" = "CARETJUMP OK" ]; then
 else
   bad "CARETJUMP 跳首行机制漂移：$CARETJUMPOUT"
 fi
+
+echo "[PANELBTN] 原子面板按钮溢出锁（线H 2026-12-15 真机Callout双钮半溢底缘）：三面板高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记/负对照共用账零残留"
+PANELBTNOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+menus = src.get("MomentEditorMenus.swift","")
+panels = src.get("MomentEditorViewPanels.swift","")
+need("PANELBTN-1 height-accounts-split", "atomPanelH" in src.get("MomentEditorView.swift","") and "linkPanelH" in src.get("MomentEditorView.swift","") and "ui.atomPanelH = total" in panels and "ui.linkPanelH = total" in menus)
+need("PANELBTN-2 buttons-pinned", "按钮行钉底" in panels and "按钮行钉底" in menus and panels.count("panelBtnFrameProbe") >= 1 and menus.count("panelBtnFrameProbe") >= 1)
+need("PANELBTN-3 editor-fixed-height", ".frame(height: 96)" in panels and ".frame(minHeight: 72)" not in panels)
+need("PANELBTN-4 flip-need-height", "let needH" in menus and "belowSpace < needH" in menus and "func atomEstimateH()" in menus)
+need("PANELBTN-5 glass-clip", ".clipShape(Capsule())" in src.get("MomentTokens.swift","") and ".clipShape(shape)" in src.get("MomentTokens.swift",""))
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretJump.swift","")
+need("PANELBTN-6 sim-scene", '"atom-panel"' in scenes and "func planAtomPanel()" in scenes and scenes.count("atom-panel ") >= 2)
+need("PANELBTN-7 negative-shared-account", "ui.slashPanelH = newH" not in panels and panels.count("slashPanelH") == 1)
+print("PANELBTN FAIL: " + "; ".join(problems) if problems else "PANELBTN OK")
+PYEOF
+)
+if [ "$PANELBTNOUT" = "PANELBTN OK" ]; then
+  ok "PANELBTN-1..7 高度账分离/按钮钉底/正文框定高/翻转认所需高/玻璃裁剪/景登记"
+else
+  bad "PANELBTN 面板按钮溢出机制漂移：$PANELBTNOUT"
+fi

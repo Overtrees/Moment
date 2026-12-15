@@ -96,15 +96,9 @@ enum T {
     /// 与 textSecondary 色值不同、不可代用（C-A6 前
     /// 提；线 4 C2 同面令牌缺口，设置族随批 E 收编）。
     static var glassLabel: Color { dyn(0x48494F, 0xD1D1D6) }
-    /// 玻璃面副标题/次级文（fix_ios_glass_subtitle_
-    /// contrast，用户 2026-12-14 真机图）：浮动玻璃
-    /// （glassControl/overlayCard）压任意内容底，
-    /// textSecondary 深色 #98989D 压中调备忘底对比
-    /// 仅约 1.25:1 近乎不可读；深色提至 #D8D8DE
-    /// （同底约 2.5:1、深玻璃约 10.4:1，仍低于主
-    /// 标题白保层级），浅色与 textSecondary 同值
-    /// #68686D 零回归。内容卡面/实底次级文不走本
-    /// 令牌（parity 面不动）。
+    /// 玻璃面副标题/次级文（2026-12-14 真机图）：
+    /// 深色 #D8D8DE（textSecondary 压玻璃面对比
+    /// 仅约 1.25:1），浅色同 textSecondary 零回归。
     static var glassSubtitle: Color {
         dyn(0x68686D, 0xD8D8DE)
     }
@@ -914,12 +908,17 @@ struct OverlayCard: ViewModifier {
     }
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
+            // 玻璃分支补裁剪与回退分支同规（线H）：
+            // glassEffect 不裁内容，超帧内容（面板
+            // 按钮行）曾溢出卡面底缘外呈现。
             if radius >= Radius.pill {
                 content.glassEffect(glass, in: Capsule())
+                    .clipShape(Capsule())
             } else {
-                content.glassEffect(glass,
-                    in: RoundedRectangle(cornerRadius: radius,
-                                         style: .continuous))
+                let shape = RoundedRectangle(
+                    cornerRadius: radius, style: .continuous)
+                content.glassEffect(glass, in: shape)
+                    .clipShape(shape)
             }
         } else {
             let shape = RoundedRectangle(cornerRadius: radius)

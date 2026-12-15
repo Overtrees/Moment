@@ -121,5 +121,101 @@ extension AuditMdRunner {
             self.ceDump()
         }
     }
+
+    // ── atom-panel：原子面板按钮溢出（线H，
+    // 2026-12-15 真机 Callout 面板双钮半溢底
+    // 缘）。锚行压下半屏逐型开面板，量测按钮
+    // 行帧恒在面板帧内（底 ≤ 面板底−10）且面
+    // 板不越屏底；callout 长草稿+深色复刻照
+    // 片形态，quote 浅色对照。
+    func planAtomPanel() {
+        let types = ["callout", "quote",
+                     "codeBlock", "formula",
+                     "mathBlock", "heading",
+                     "todo", "link", "bold",
+                     "footnote"]
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            var blocks: [BlockState] =
+                (0..<13).map {
+                    self.para("ap-fill-\($0)",
+                        "填充段落第\($0)行，把锚行压到下半屏。")
+                }
+            blocks.append(self.para(
+                "am-target", "锚行原子所在段"))
+            blocks += (0..<3).map {
+                self.para("ap-tail-\($0)",
+                    "下方长尾段落第\($0)行。")
+            }
+            self.ed.blocks = blocks
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        for t in types {
+            step(0.7) {
+                if t == "quote" {
+                    UIApplication.shared.windows
+                        .first(where: { $0.isKeyWindow })?
+                        .overrideUserInterfaceStyle =
+                        .light
+                }
+                self.ed.atomPanelFrame = nil
+                self.ed.atomPanelBtnFrame = nil
+                self.ed.atomEdit =
+                    EditorModel.AtomEditState(
+                        blockId: "am-target",
+                        atomId: "", type: t,
+                        variant: "note",
+                        draft: t == "callout"
+                            ? String(repeating:
+                                "提示内容长草稿溢出量测",
+                                count: 12)
+                            : "草稿文字",
+                        origDraft: "草稿文字",
+                        level: 2, lang: "swift",
+                        checked: false, start: 1,
+                        markKind: t == "bold"
+                            ? "bold" : "",
+                        url: t == "link"
+                            ? "https://example.com"
+                            : "")
+            }
+            stepWait(8, {
+                self.ed.atomPanelFrame != nil
+                    && self.ed.atomPanelBtnFrame
+                        != nil
+            }) { ok in
+                let pf = self.ed.atomPanelFrame
+                let bf = self.ed.atomPanelBtnFrame
+                let winH = UIApplication.shared
+                    .connectedScenes
+                    .compactMap { $0 as? UIWindowScene }
+                    .flatMap(\.windows)
+                    .first(where: \.isKeyWindow)?
+                    .bounds.height ?? 852
+                let pass = ok && pf != nil
+                    && bf != nil
+                    && bf!.maxY <= pf!.maxY - 10
+                    && bf!.minY >= pf!.minY
+                    && pf!.maxY <= winH - 8
+                    && bf!.height >= 40
+                self.log("atom-panel \(t)"
+                    + " \(pass ? "PASS" : "FAIL")"
+                    + " panelBottom="
+                    + "\(Int(pf?.maxY ?? -1))"
+                    + " btnBottom="
+                    + "\(Int(bf?.maxY ?? -1))"
+                    + " panelH="
+                    + "\(Int(pf?.height ?? -1))"
+                    + " winH=\(Int(winH))")
+                self.snap("atom-panel", t)
+                self.ed.atomEdit = nil
+                self.ceDump()
+            }
+        }
+    }
 }
 #endif
