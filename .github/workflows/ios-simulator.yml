@@ -464,6 +464,9 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
             case "$scene" in
               measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 30 || true ;;
+              kb-*|home-search-kb)
+                cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
+                grep -a -o 'KBDIAG[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -80 || true ;;
               mix-head-bold)
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 grep -a "^mhb .* \(PASS\|REPRODUCED\|INCONCLUSIVE\)" "$CONTAINER/Documents/audit-md-${scene}.txt" || true
