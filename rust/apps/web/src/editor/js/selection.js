@@ -279,9 +279,99 @@
   // 落锚后/边界后首字输入前先回文本锚，续打不落锚后、
   // 删除不先删隐形锚。组字中 beforeinput 是 IME 自有，
   // 不干预（组字起点由 compositionstart 钩规范化）。
+  // 事件 isComposing 在部分 Safari 组字更新拍可为 false，
+  // inputType 带 Composition 的一律按组字自有放行——误
+  // 规范化会动 marked text 选区（九宫格组词光标压字
+  // 排查同族守卫，fix_web_ime_composition_caret）。
   root.addEventListener('beforeinput', (e) => {
-    if (!e.isComposing) normalizeCaretAnchor('beforeinput:' + e.inputType);
+    if (!e.isComposing && !/Composition/.test(e.inputType || '')) {
+      normalizeCaretAnchor('beforeinput:' + e.inputType);
+    }
   }, true);
+  // 组字锚摘除（fix_web_ime_composition_caret，用户真机
+  // 2026-12-15 九宫格拼音组词预览：混排引用原子后长拼
+  // 音折行，蓝光标压第二行末字字形中间、差一字）。桌面
+  // Chromium CDP 真组字与 WebKit 合成组字同景均不复现
+  // （光标恒贴末字右缘），差异面只剩 iOS Safari IME：
+  // marked text 与尾随 ZWSP 锚同居一文本节点时，Safari
+  // 组字选区/光标亲和把 ZWSP 计入组字尾、光标绘在末字
+  // 之前。机制整替：组字开始即摘除光标正后方的 ZWSP 锚
+  // （marked 节点不带尾锚、与普通文本组字同形），组字
+  // 结束节点仍空（取消组字）才恢复锚保几何落点；已上
+  // 屏文本自身即锚、不恢复。摘除只动锚字符本身、光标
+  // 偏移不变；决策记 Diag 供真机日志判读。
+  let compAnchorNode = null;
+  let compAnchorParent = null;
+  function detachCompAnchor() {
+    compAnchorNode = null;
+    compAnchorParent = null;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.isCollapsed || !sel.anchorNode) return;
+    const an = sel.anchorNode;
+    if (an.nodeType !== 3 || !root.contains(an)) return;
+    if (an.textContent[sel.anchorOffset] !== '\u200b') return;
+    const el = nodeBlockEl(an);
+    const off = sel.anchorOffset;
+    // deleteData 而非 data 整赋：整赋会把节点内选区复位
+    // 到 0（双引擎探针实证，文本尾锚组字落段首）。
+    an.deleteData(off, 1);
+    if (an.data === '' && el && el.childNodes.length === 1) {
+      // 空段唯一内容摘后只剩空文本节点：Chromium IME 在
+      // 其上/空块上组字丢选区（探针实证），换 br 占位让
+      // IME 附着（marked 落 br 前），结束恢复重建锚节点。
+      compAnchorParent = an.parentNode;
+      an.replaceWith(document.createElement('br'));
+      const r = document.createRange();
+      r.setStart(compAnchorParent, 0);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } else {
+      compAnchorNode = an;
+    }
+    mnNote('ime caret anchor detach bid=' + (el ? el.dataset.bid : '-')
+      + ' off=' + off + ' nodeLen=' + an.data.length);
+  }
+  function restoreCompAnchor() {
+    const an = compAnchorNode;
+    const parent = compAnchorParent;
+    compAnchorNode = null;
+    compAnchorParent = null;
+    const sel = window.getSelection();
+    if (parent && root.contains(parent)) {
+      // br 占位恒摘（上屏后残留会入同步 HTML 成尾换行）。
+      parent.querySelectorAll(':scope > br').forEach((b) => b.remove());
+      if (parent.textContent.replace(/\u200b/g, '') !== '') {
+        mnNote('ime caret anchor restore skip committed');
+        return;
+      }
+      const t = document.createTextNode('\u200b');
+      parent.insertBefore(t, parent.firstChild);
+      if (sel && sel.anchorNode && parent.contains(sel.anchorNode)) {
+        const r = document.createRange();
+        r.setStart(t, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      mnNote('ime caret anchor restore empty');
+      return;
+    }
+    if (!an || !root.contains(an)) return;
+    if (an.data !== '') {
+      mnNote('ime caret anchor restore skip committed len=' + an.data.length);
+      return;
+    }
+    an.insertData(0, '\u200b');
+    if (sel && sel.anchorNode === an) {
+      const r = document.createRange();
+      r.setStart(an, 0);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+    mnNote('ime caret anchor restore empty');
+  }
   // 端点排序（文档序 = editableBlocks 阅读序）：原生跨段
   // 选区（nativeSpan）的唯一排序点，不另立第二套。
   function orderPair(a, f) {
@@ -511,6 +601,24 @@
     if (cspan) {
       mnNote('sel native-span compose-collapse f=' + cspan.f.bid + '@' + cspan.f.off);
       placeNativeAt(cspan.f);
+    }
+    // 锚摘除在规范化/收拢后：光标已回锚前，摘正后方
+    // ZWSP，marked text 落无尾锚节点（detachCompAnchor）。
+    detachCompAnchor();
+  });
+  // 组字结束恢复空锚（取消组字保几何落点）；组字更新拍
+  // 若光标后仍现 ZWSP（摘除漏网/IME 自带）记 Diag 决策
+  // 行，真机日志可判读锚是否计入组字尾。
+  root.addEventListener('compositionend', () => restoreCompAnchor());
+  root.addEventListener('compositionupdate', (e) => {
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode || sel.anchorNode.nodeType !== 3) return;
+    const an = sel.anchorNode;
+    if (an.textContent[sel.anchorOffset] === '\u200b'
+        || an.textContent[sel.focusOffset] === '\u200b') {
+      mnNote('ime caret zwsp-after-caret dataLen=' + (e.data ? e.data.length : 0)
+        + ' aOff=' + sel.anchorOffset + ' fOff=' + sel.focusOffset
+        + ' nodeLen=' + an.textContent.length);
     }
   });
 
