@@ -302,9 +302,16 @@
   // 偏移不变；决策记 Diag 供真机日志判读。
   let compAnchorNode = null;
   let compAnchorParent = null;
+  // node 形态锚节点的父/后兄弟：取消组字时 WebKit 会
+  // 把删空的锚节点一并摘出 DOM（标题骨架取消实证），
+  // 恢复须按原位重建，不能只认活节点。
+  let compAnchorHost = null;
+  let compAnchorNext = null;
   function detachCompAnchor() {
     compAnchorNode = null;
     compAnchorParent = null;
+    compAnchorHost = null;
+    compAnchorNext = null;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || !sel.isCollapsed || !sel.anchorNode) return;
     const an = sel.anchorNode;
@@ -315,7 +322,17 @@
     // deleteData 而非 data 整赋：整赋会把节点内选区复位
     // 到 0（双引擎探针实证，文本尾锚组字落段首）。
     an.deleteData(off, 1);
-    if (an.data === '' && el && el.childNodes.length === 1) {
+    // br 占位只许真空段：锚节点是块的唯一直接子节点。
+    // 标题骨架形态块内只有一个 .md-heading-line 包裹
+    // span（内含 md-skel + 独立 ZWSP 锚节点），旧判据
+    // 只看块子节点数=1 把它误判空段：锚换 br 后选区
+    // 复位到包裹 span 起点（骨架之前），marked text 落
+    // 段首、首段上屏丢失（bc-ime-confirm 回归实证）。
+    // 嵌套形态摘后留空文本节点、光标原地不动，与原子
+    // 后锚同形，IME 附着该节点组字。
+    const brForm = an.data === '' && el && an.parentNode === el
+      && el.childNodes.length === 1;
+    if (brForm) {
       // 空段唯一内容摘后只剩空文本节点：Chromium IME 在
       // 其上/空块上组字丢选区（探针实证），换 br 占位让
       // IME 附着（marked 落 br 前），结束恢复重建锚节点。
@@ -328,15 +345,22 @@
       sel.addRange(r);
     } else {
       compAnchorNode = an;
+      compAnchorHost = an.parentNode;
+      compAnchorNext = an.nextSibling;
     }
     mnNote('ime caret anchor detach bid=' + (el ? el.dataset.bid : '-')
-      + ' off=' + off + ' nodeLen=' + an.data.length);
+      + ' off=' + off + ' nodeLen=' + an.data.length
+      + ' form=' + (brForm ? 'br' : 'node'));
   }
-  function restoreCompAnchor() {
+  function restoreCompAnchor(e) {
     const an = compAnchorNode;
     const parent = compAnchorParent;
+    const host = compAnchorHost;
+    const next = compAnchorNext;
     compAnchorNode = null;
     compAnchorParent = null;
+    compAnchorHost = null;
+    compAnchorNext = null;
     const sel = window.getSelection();
     if (parent && root.contains(parent)) {
       // br 占位恒摘（上屏后残留会入同步 HTML 成尾换行）。
@@ -357,20 +381,44 @@
       mnNote('ime caret anchor restore empty');
       return;
     }
-    if (!an || !root.contains(an)) return;
-    if (an.data !== '') {
-      mnNote('ime caret anchor restore skip committed len=' + an.data.length);
+    if (!an) return;
+    // 上屏/取消以 compositionend data 为准：非空 = 已上
+    // 屏（落点文本自身即锚），不在空节点/原位再塞 ZWSP
+    // 分隔正文；空 = 取消，恢复锚保几何落点。
+    if (e && e.data) {
+      mnNote('ime caret anchor restore skip committed dataLen=' + e.data.length);
       return;
     }
-    an.insertData(0, '\u200b');
-    if (sel && sel.anchorNode === an) {
+    if (root.contains(an)) {
+      if (an.data !== '') {
+        mnNote('ime caret anchor restore skip committed len=' + an.data.length);
+        return;
+      }
+      an.insertData(0, '\u200b');
+      if (sel && sel.anchorNode === an) {
+        const r = document.createRange();
+        r.setStart(an, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      mnNote('ime caret anchor restore empty');
+      return;
+    }
+    // 锚节点已被引擎摘出（取消删空）：按摘除时记录的
+    // 父/后兄弟原位重建 ZWSP 锚，光标在该父内才回锚前
+    // （失焦提交路径光标已去他处，不抢）。
+    if (!host || !root.contains(host)) return;
+    const t = document.createTextNode('\u200b');
+    host.insertBefore(t, next && next.parentNode === host ? next : null);
+    if (sel && sel.anchorNode && host.contains(sel.anchorNode)) {
       const r = document.createRange();
-      r.setStart(an, 0);
+      r.setStart(t, 0);
       r.collapse(true);
       sel.removeAllRanges();
       sel.addRange(r);
     }
-    mnNote('ime caret anchor restore empty');
+    mnNote('ime caret anchor restore empty detached');
   }
   // 端点排序（文档序 = editableBlocks 阅读序）：原生跨段
   // 选区（nativeSpan）的唯一排序点，不另立第二套。
@@ -609,7 +657,7 @@
   // 组字结束恢复空锚（取消组字保几何落点）；组字更新拍
   // 若光标后仍现 ZWSP（摘除漏网/IME 自带）记 Diag 决策
   // 行，真机日志可判读锚是否计入组字尾。
-  root.addEventListener('compositionend', () => restoreCompAnchor());
+  root.addEventListener('compositionend', (e) => restoreCompAnchor(e));
   root.addEventListener('compositionupdate', (e) => {
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode || sel.anchorNode.nodeType !== 3) return;

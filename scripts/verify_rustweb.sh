@@ -6696,7 +6696,13 @@ PYEOF117
 # 节点时光标绘末字之前差一字。compositionstart 摘除光
 # 标正后方 ZWSP 锚（deleteData 保选区、空段唯一内容
 # 换 br 占位），compositionend 空节点恢复；组字型
-# inputType 不误复位组字标志、不误规范化选区）---
+# inputType 不误复位组字标志、不误规范化选区。回归锁
+# （bc-ime-confirm）：br 占位只许锚节点为块唯一直接子
+# 节点——标题骨架块内唯一子节点是 md-heading-line 包
+# 裹 span，旧判据误判空段、选区复位骨架前致组字落段
+# 首分段上屏丢字；嵌套形态留空节点 form=node 组字，
+# compositionend 以 data 判上屏/取消，取消删空脱离的
+# 锚节点按记录原位重建）---
 echo "§118 九宫格组词光标锚（fix_web_ime_composition_caret）"
 gate python3 - "$WEB" <<'PYEOF118'
 import pathlib, sys
@@ -6704,11 +6710,15 @@ web = pathlib.Path(sys.argv[1]); fail = []
 sel = (web / "src/editor/js/selection.js").read_text(encoding="utf-8")
 md = (web / "src/editor/js/md-session.js").read_text(encoding="utf-8")
 for needle in ("function detachCompAnchor()",
-               "function restoreCompAnchor()",
+               "function restoreCompAnchor(e)",
                "an.deleteData(off, 1);",
                "an.replaceWith(document.createElement('br'));",
                "detachCompAnchor();",
-               "root.addEventListener('compositionend', () => restoreCompAnchor());",
+               "root.addEventListener('compositionend', (e) => restoreCompAnchor(e));",
+               "an.parentNode === el",
+               "' form=' + (brForm ? 'br' : 'node')",
+               "ime caret anchor restore skip committed dataLen=",
+               "ime caret anchor restore empty detached",
                "ime caret anchor detach bid=",
                "ime caret zwsp-after-caret",
                "!/Composition/.test(e.inputType || '')"):
@@ -6719,11 +6729,15 @@ if "!/Composition/.test(e.inputType || '')" not in md:
 # 负对照：data 整赋删锚（选区复位段首）零残留
 if "an.data = an.data.slice(0, off)" in sel:
     fail.append("selection data 整赋删锚残留")
+# 负对照：旧 br 判据（只看块子节点数、标题骨架误判
+# 空段）零残留
+if "an.data === '' && el && el.childNodes.length === 1" in sel:
+    fail.append("selection 旧 br 空段误判据残留")
 if not (web.parent.parent.parent / "tests/probe_ime_composition_caret.mjs").exists():
     fail.append("探针 probe_ime_composition_caret 未入册")
 if fail:
     print("§118 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §118 组词光标锚：摘锚/恢复+br占位+组字型守卫+真组字探针入册")
+print("✓ §118 组词光标锚：摘锚/恢复+br占位真空段判据+嵌套骨架form=node+取消脱离重建+组字型守卫+真组字探针入册")
 PYEOF118
 [ $? -ne 0 ] && FAIL=1
 
