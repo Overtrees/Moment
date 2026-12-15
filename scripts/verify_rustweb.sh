@@ -6741,6 +6741,73 @@ print("✓ §118 组词光标锚：摘锚/恢复+br占位真空段判据+嵌套�
 PYEOF118
 [ $? -ne 0 ] && FAIL=1
 
+# --- 119) 新建未编辑不保存锁（用户 2026-12-15）---
+# 判据单源 new_note.rs 指纹（doc/title/bg/avatar 全字段
+# 等值，删空/撤销回初始同判）；新建延迟落盘（创建不写
+# 库、刷新关页无条），persist 漏斗门拦截全部 upsert 路
+# （等值跳过/曾落盘改道 delete 不进回收、偏离首落
+# 盘），全量写回剥离等值新建篇；退出（返回/wiki 换
+# 篇）结算丢弃或保存收口摘登记，存量篇永不因空删除。
+# 负对照：旧 typed 闩锁判据与 close-empty 锚零残留、
+# 创建路径不得再即时 persist。
+echo "§119 新建未编辑不保存（指纹等值丢弃+延迟落盘+漏斗门）"
+gate python3 - "$WEB" <<'PYEOF119'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+nn = (web / "src/new_note.rs").read_text(encoding="utf-8") if (web / "src/new_note.rs").exists() else ""
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+ed = (web / "src/editor.rs").read_text(encoding="utf-8")
+per = (web / "src/persist.rs").read_text(encoding="utf-8")
+foc = (web / "src/editor/hooks/focus.rs").read_text(encoding="utf-8")
+for needle in ("pub(crate) struct Fingerprint", "fn canonical_doc",
+               "fn diff_fields", "is_empty_para",
+               "creation_empty_para_equals_trail_and_rebuilt_empty",
+               "typed_then_deleted_equals_initial_but_structure_remains",
+               "each_field_deviation_is_named"):
+    if needle not in nn:
+        fail.append("new_note 缺 " + needle)
+for needle in ("mod new_note;", "register_new_note_gate",
+               "deferred persist (discard if unedited)",
+               "new note discard via=wiki-nav",
+               "new note keep via=wiki-nav",
+               "clear_new_note_gate(&close_id)"):
+    if needle not in main:
+        fail.append("main 缺 " + needle)
+for needle in ("new_note_fp: Option<crate::new_note::Fingerprint>",
+               "new note discard via=back", "new note keep via=back",
+               "use_new_note_watch"):
+    if needle not in ed:
+        fail.append("editor 缺 " + needle)
+for needle in ("fn gate_memo_delta", "fn gate_backup_full",
+               "pub fn register_new_note_gate",
+               "pub fn clear_new_note_gate",
+               "new note first persist",
+               "new note discard: fingerprint equal",
+               "new note discard: stripped from full save"):
+    if needle not in per:
+        fail.append("persist 缺 " + needle)
+# 漏斗接线：两写面入口必过门
+if per.count("gate_memo_delta(delta)") < 1:
+    fail.append("save_memo_delta 未过新建门")
+if per.count("gate_backup_full(backup)") < 1:
+    fail.append("save_backup_full 未过新建门")
+for needle in ("fn use_new_note_watch", "new note watch first persist",
+               "new note watch back to initial"):
+    if needle not in foc:
+        fail.append("focus 缺 " + needle)
+# 负对照：旧判据/旧锚零残留
+if "close empty memo" in ed or "close empty memo" in main:
+    fail.append("close empty memo 旧锚残留")
+if "let empty = is_new" in ed:
+    fail.append("旧 typed 闩锁空判据残留")
+if not (web.parent.parent.parent / "tests/probe_new_note_discard.mjs").exists():
+    fail.append("探针 probe_new_note_discard 未入册")
+if fail:
+    print("§119 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §119 新建未编辑不保存：指纹单源+延迟落盘+漏斗门+退出/换篇结算+守望补笔+真路径探针入册")
+PYEOF119
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

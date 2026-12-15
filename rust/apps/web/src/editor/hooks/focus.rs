@@ -39,6 +39,75 @@ let mut typed = use_signal(|| false);
     typed
 }
 
+/// 新建指纹守望（新建未编辑不保存，用户 2026-12-15）：
+/// 只在等值↔偏离跃迁时补一笔 persist，不逐键写——
+/// - 等值→偏离且从未落盘：补首笔 upsert。覆盖只改头像
+///   （信封笔无 upsert，延迟落盘下备忘本体不在库、头像
+///   会成孤儿）等不自带 upsert 的编辑路；正文/标题/背景
+///   路自带 upsert 时本笔与之同值合并（同键队列）。
+/// - 偏离→等值（删空/撤销回初始）：补一笔 persist，漏
+///   斗门见等值改道 delete 定删曾落盘副本——刷新关页在
+///   退出判定前发生也不留空篇。覆盖撤销等不自带
+///   persist 的回退路。
+/// 存量篇（initial=None）整 hook 不装 effect。指纹规范
+/// 化成本与 use_typed 的逐变序列化同级，且仅新建会话。
+#[allow(clippy::too_many_arguments)]
+pub(in crate::editor) fn use_new_note_watch(
+    initial: Option<crate::new_note::Fingerprint>,
+    memo_id: String,
+    doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    bg: Signal<Option<String>>,
+    avatar_url: Signal<Option<String>>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+) {
+    // hook 无条件调用（同 id 实例离页留槽、重开时 prop 可
+    // 由新建翻存量，条件 hook 会错位）；存量篇 effect 内
+    // 早退。
+    // 上一拍等值态（None = 挂载首拍，只登记不补笔：挂载
+    // 时等值是创建态、偏离是 wiki 换篇回来已编辑态，两
+    // 者都已由创建/换篇结算处置）。
+    let prev_equal = use_hook(|| std::rc::Rc::new(std::cell::Cell::new(None::<bool>)));
+    use_effect(move || {
+        let Some(initial) = &initial else {
+            return;
+        };
+        let now = crate::new_note::Fingerprint::of(
+            &doc.read(),
+            &title.read(),
+            &bg.read(),
+            &avatar_url.read(),
+        );
+        let equal = now == *initial;
+        let prev = prev_equal.replace(Some(equal));
+        match (prev, equal) {
+            (Some(true), false) => {
+                if !persist::new_note_persisted(&memo_id) {
+                    diag::log(
+                        "EDIT",
+                        &format!(
+                            "new note watch first persist id={memo_id} diff={}",
+                            now.diff_fields(&initial).join(",")
+                        ),
+                    );
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                }
+            }
+            (Some(false), true) => {
+                diag::log(
+                    "EDIT",
+                    &format!(
+                        "new note watch back to initial id={memo_id} (discard pending exit)"
+                    ),
+                );
+                persist.call(doc.read().clone(), title.read().clone(), data);
+            }
+            _ => {}
+        }
+    });
+}
+
 pub(in crate::editor) fn use_panel_fx(doc: Signal<Vec<Node>>, is_new: bool) -> PanelFx {
 let panel = use_signal(|| Option::<(String, String, f64, f64, f64)>::None);
 let focus_req = use_signal(|| Option::<(String, usize)>::None);
@@ -49,7 +118,7 @@ let focus_req = use_signal(|| Option::<(String, usize)>::None);
 // 文档恰为单个空段落的旧备忘打开时同样聚焦首段）。判
 // 定在挂载时用 use_hook 锁定（is_new 或初始文档为单个
 // 空段落），聚焦走既有 focus_req 通道、光标在段首。
-// 只动焦点不动文档：typed 口径与关空备忘删除不受影响。
+// 只动焦点不动文档：typed 口径与新建丢弃判定不受影响。
 let auto_focus_first = use_hook(|| -> Option<String> {
     let d = doc.read();
     let single_empty = d.len() == 1

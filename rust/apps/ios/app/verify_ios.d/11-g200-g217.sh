@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 222)
+     build.count("MomentGestureHint.swift") == 224)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4886,7 +4886,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 225)  # 线I MomentSimCalloutParity 入册增一遍 224→225
+     sh.count("swift-frontend -frontend -c") == 227)  # 空笔记两新文件入册增两遍 225→227
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8781,4 +8781,36 @@ if [ "$CALLOUTPARITYOUT" = "CALLOUTPARITY OK" ]; then
   ok "CALLOUTPARITY-1..9 令牌单源/chip玻璃包裹/圆角内距/块面同源/导出chip/景登记/图标居中/像素门"
 else
   bad "CALLOUTPARITY 提示原子样式统一机制漂移：$CALLOUTPARITYOUT"
+fi
+
+echo "[EMPTYNOTE] 新建空笔记退出不保存锁（用户2026-12-15）：指纹全字段+id归一/合成标题归一、仅新建漏斗武装、返回与宿主收口双点判丢弃、完成胶囊不判、已丢弃封死复活保存、硬删不进回收、meta标记+启动清理、景登记、build登记"
+EMPTYNOTEOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_src = "\n".join(src.values())
+build = "\n".join(open(p, encoding="utf-8").read() for p in glob.glob("build-app2.d/*.sh"))
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+en = src.get("MomentEmptyNote.swift", "")
+need("EMPTYNOTE-1 fingerprint-fields", all(k in en for k in ['"title": title', '"pinned": pinned', '"doc": stripIds(doc)', '"bgColor"', '"bgImage"', '"layout"', '"avatar"']) and "removeValue(forKey: \"id\")" in en)
+need("EMPTYNOTE-2 synthetic-title", "syntheticTitle" in en and "func noteTitleCommit" in en and "noteTitleCommit(trimmed:" in src.get("MomentEditorHeader.swift", ""))
+need("EMPTYNOTE-3 arm-only-create", all_src.count(".armEmptyNewNote(fingerprint:") == 1 and "armEmptyNewNote(fingerprint:" in src.get("MomentHomeListRows.swift", ""))
+need("EMPTYNOTE-4 close-points", 'closeSession(via: "back")' in src.get("MomentEditorHeader.swift", "") and 'closeSession(via: "session-end")' in src.get("MomentEditorTransitionHost.swift", "") and src.get("MomentEditorHeader.swift", "").count("closeSession(") == 1)
+need("EMPTYNOTE-5 no-resurrect", src.get("MomentEditorModelHistory.swift", "").count("emptyNewNote?.discarded") >= 3)
+need("EMPTYNOTE-6 hard-delete", "removeSilently(item)" in en and "commitPendingDeletion(id: id)" in en and "softRemove" not in en)
+need("EMPTYNOTE-7 marker-startup", "moment_empty_new_note_v1" in en and "runEmptyNewNoteStartupCleanup" in en and src.get("MomentLibraryLoad.swift", "").index("runEmptyNewNoteStartupCleanup()") < src.get("MomentLibraryLoad.swift", "").index("OrphanSweep.runAtLaunch("))
+need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty-new keep" in en and "EDIT empty-new startup" in en and '"EDIT empty-new discard"' in src.get("MomentDiagCoverage.swift", ""))
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
+need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 224 and build.count("MomentSimEmptyNote.swift") == 224 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
+need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
+print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
+PYEOF
+)
+if [ "$EMPTYNOTEOUT" = "EMPTYNOTE OK" ]; then
+  ok "EMPTYNOTE-1..12 指纹/武装单点/收口双点/防复活/硬删/标记启动清理/景/build登记"
+else
+  bad "EMPTYNOTE 新建空笔记丢弃机制漂移：$EMPTYNOTEOUT"
 fi

@@ -137,9 +137,11 @@ pub fn Editor(
     gen: Signal<u32>,
     on_close: EventHandler<()>,
     on_open_wiki: EventHandler<String>,
-    /// 本会话新建的备忘（原版 __isNewNote）：仅它适用「空白
-    /// 关闭即删除」，旧备忘清空后退出保留空壳（原版口径）。
-    is_new: bool,
+    /// 本会话新建备忘的创建指纹（None = 存量篇）：退出时
+    /// 现值指纹与之等值即未编辑、整条丢弃不保存（用户
+    /// 2026-12-15）；存量篇打开退出永不删。判据单源
+    /// crate::new_note，落盘漏斗门 persist 同指纹。
+    new_note_fp: Option<crate::new_note::Fingerprint>,
     /// 离页态（App 栈式交接）：关闭时本实例不卸载——App 把
     /// 它留在编辑器槽位、翻此 prop 在原地播 slideOut，出场
     /// 时长后由 App 统一卸载。进/出场动画由此 prop 派生
@@ -242,8 +244,9 @@ pub fn Editor(
     });
     let title = use_signal(|| memo.title.clone().unwrap_or_default());
     // 原版 hasTyped 的等价追踪：doc/title 任一偏离初始快照即
-    // 置位且不回落（打过字再删光也算 typed）。供「空白关闭即
-    // 删除」与空占位提示共用。
+    // 置位且不回落（打过字再删光也算 typed）。仅供空占位
+    // 提示；新建未编辑丢弃改走创建指纹等值判（new_note，
+    // 删空/撤销回初始同判等值，闩锁不再参与）。
     // 初始快照必须用 use_hook 锁定挂载值：组件体随每次重渲
     // 染重执行，若在此处直接 read 当前信号，「初始」会随输
     // 入同步漂移，typed 追踪与标题相等判定双双失效（实测：
@@ -263,6 +266,7 @@ pub fn Editor(
     let state_owner = use_hook(|| memo_id.clone()).clone();
     let typed = hooks::use_typed(doc, title, initial_doc_json.clone(), initial_title.clone());
 
+    let is_new = new_note_fp.is_some();
     let PanelFx { panel, focus_req, card_caret, slash_click, link_for, link_click, link_pos, media_req } = hooks::use_panel_fx(doc, is_new);
 
     let ExportSignals { mut show_export, export_closing, export_gen, export_anim, mut export_to_menu, ed_scroll } = hooks::use_export_signals();
@@ -364,6 +368,11 @@ pub fn Editor(
 
     hooks::use_typed_mark(typed);
 
+    // 新建指纹守望（等值↔偏离跃迁补笔，见 hooks/focus.rs
+    // use_new_note_watch）：只改头像的首落盘与删空回等值
+    // 的定删不依赖各编辑路自带 upsert。
+    hooks::use_new_note_watch(new_note_fp.clone(), memo_id.clone(), doc, title, bg, avatar_url, data, persist.clone());
+
     hooks::use_scheme_watch(scheme_tick, bg);
 
     // 背景色延伸到安全区（背景同步根治后）：根背景由 App 外
@@ -402,12 +411,17 @@ pub fn Editor(
 
     hooks::use_sheet_mirror(text_sheet, sheet_draft, sheet_edit);
 
-    // 返回：全量同步 → 落库 → 关页；空笔记（无文本、无卡片块、
-    // 无背景、标题为空）按原版规则关闭即删除
+    // 返回：全量同步 → 指纹判定 → 落库/丢弃 → 关页。本次
+    // 新建且现值指纹与创建指纹等值（未编辑，或编辑后删
+    // 空/撤销回初始态）整条丢弃不保存、不进回收页；偏离
+    // 任一字段照常保存；存量篇（new_note_fp=None）永不
+    // 因空删除。旧判据（typed 闩锁 + 无文本/无卡/无背景/
+    // 无头像/标题未改）整替：闩锁使删空回初始仍保存，
+    // 且字段枚举漏项即误判，指纹全字段等值单源收口。
     let go_back = {
         let memo_id = memo_id.clone();
         let state_owner = state_owner.clone();
-        let initial_title = initial_title.clone();
+        let new_note_fp = new_note_fp.clone();
         move |_| {
             // 标题未提交文本先行落定：Controller 只在失焦等
             // 时机写标题信号，点返回不触发标题失焦（iOS 点
@@ -416,7 +430,7 @@ pub fn Editor(
             blur_title_if_focused();
             let memo_id = memo_id.clone();
             let state_owner = state_owner.clone();
-            let initial_title = initial_title.clone();
+            let new_note_fp = new_note_fp.clone();
             spawn(async move {
                 let mut eval = document::eval(
                     "dioxus.send(window.__mnSyncAll ? JSON.stringify(window.__mnSyncAll()) : '{}');",
@@ -429,33 +443,38 @@ pub fn Editor(
                     }
                 }
                 doc.set(d.clone());
-                let has_text = d.iter().any(|b| !b.plain_text().trim().is_empty());
-                let has_card = d.iter().any(|b| {
-                    matches!(
-                        b.node_type.as_deref(),
-                        Some(
-                            "image"
-                                | "video"
-                                | "musicCard"
-                                | "attachment"
-                                | "link-card"
-                                | "gallery"
-                                | "divider"
-                        )
-                    )
-                });
-                let norm_title = |v: &str| {
-                    let t = v.trim();
-                    if t.is_empty() { crate::i18n::t("editor.untitled") } else { t.to_string() }
+                // 退出指纹（同步后 doc + 标题/背景/头像现
+                // 值）与创建指纹比对，决策记 Diag。
+                let discard = match &new_note_fp {
+                    Some(initial) => {
+                        let now = crate::new_note::Fingerprint::of(
+                            &d,
+                            &title.read(),
+                            &bg.read(),
+                            &avatar_url.read(),
+                        );
+                        if now == *initial {
+                            diag::log(
+                                "EDIT",
+                                &format!(
+                                    "new note discard via=back id={memo_id} fingerprint equal"
+                                ),
+                            );
+                            true
+                        } else {
+                            diag::log(
+                                "EDIT",
+                                &format!(
+                                    "new note keep via=back id={memo_id} diff={}",
+                                    now.diff_fields(initial).join(",")
+                                ),
+                            );
+                            false
+                        }
+                    }
+                    None => false,
                 };
-                let empty = is_new
-                    && !*typed.read()
-                    && !has_text
-                    && !has_card
-                    && bg.read().is_none()
-                    && avatar_url.read().is_none()
-                    && norm_title(&title.read()) == norm_title(&initial_title);
-                if empty {
+                if discard {
                     // 出场（栈式交接口径）：即刻 on_close——App
                     // 把本实例留在编辑器槽位翻 closing 播
                     // slideOut 并计时卸载（旧串行口径在此等待
@@ -471,15 +490,26 @@ pub fn Editor(
                     // 槽位键留存，删除后本实例改由离页条目持有
                     // 渲染（不再依赖 data 查得此备忘）。
                     on_close.call(());
-                    data.write()
-                        .memos
-                        .retain(|m| m.id.to_string() != memo_id);
-                    diag::log("EDIT", &format!("close empty memo -> deleted {memo_id}"));
+                    // 本体与头像条目同摘（等值时头像恒未改，
+                    // 摘除只防残留条目成孤儿）；delete 笔定
+                    // 删曾落盘副本（延迟落盘下通常无副本，
+                    // delete 幂等），不进回收页。
+                    let (envelope, avatar_removed) = {
+                        let mut d = data.write();
+                        d.memos.retain(|m| m.id.to_string() != memo_id);
+                        let removed = d
+                            .avatars
+                            .as_mut()
+                            .and_then(|a| a.as_object_mut())
+                            .map(|av| av.remove(&memo_id).is_some())
+                            .unwrap_or(false);
+                        (persist::Envelope::of(&d), removed)
+                    };
                     let delta = persist::MemoDelta {
                         upsert: None,
                         delete: Some(memo_id.clone()),
-                        avatars_changed: false,
-                        envelope: persist::Envelope::of(&data.read()),
+                        avatars_changed: avatar_removed,
+                        envelope,
                     };
                     save_memo_delta(&delta).await;
                     return;

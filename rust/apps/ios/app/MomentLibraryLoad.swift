@@ -364,6 +364,10 @@ extension Library {
                         // 度与端侧账，见
                         // MomentLaunch.swift 的
                         // OrphanSweep）。
+                        // 新建空笔记启动清理：上次死于
+                        // 新建会话内的未编辑篇在此收口
+                        // （孤儿扫之前，死篇头像同趟清）。
+                        self.runEmptyNewNoteStartupCleanup()
                         OrphanSweep.runAtLaunch(
                             library: self, ffi: lib)
                         // 回收自动清理（impl_recycle_

@@ -669,6 +669,203 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
     backup.memos.iter().find(|m| m.id.to_string() == id).cloned()
 }
 
+// ---- 新建未编辑不保存门（用户 2026-12-15）----
+// 机制：新建延迟落盘（创建只进内存 + 登记创建指纹，不
+// 写库），本门是 save_memo_delta / save_backup_full 两
+// 写面的单点漏斗守卫——全部 upsert 路径（自动保存、标
+// 题提交、背景、双栏落锚、wiki 换篇、退出保存）必经此
+// 处，逐路设防必漏，故收口漏斗：
+// - upsert 指纹与创建指纹等值：未编辑/删空回初始——从
+//   未落盘则整笔跳过（刷新关页自然无此条），曾落盘则
+//   改道 delete 定删（不进回收页）；
+// - upsert 指纹偏离：照常落盘并记 persisted（首笔偏离
+//   即新建篇的首次落盘，含只改背景/双栏等旁路笔；只改
+//   头像走信封笔无 upsert，由编辑器指纹守望补首笔）；
+// - delete 笔透传并清 persisted 记账。
+// 登记生命周期：创建时 register，退出编辑页结算（保
+// 存收口或丢弃）时 clear（main.rs on_close / wiki 换篇
+// 结算）；登记在册期间备忘恒在编辑会话内，列表面操作
+// （置顶/软删）够不着，不存在误拦存量篇的窗口。判据单
+// 源在 crate::new_note（指纹字段全集与规范化登记）。
+struct NewNoteGate {
+    initial: crate::new_note::Fingerprint,
+    persisted: bool,
+}
+
+thread_local! {
+    static NEW_NOTE_GATES: RefCell<HashMap<String, NewNoteGate>> =
+        RefCell::new(HashMap::new());
+}
+
+/// 创建登记：初始指纹入册（persisted=false，延迟落盘）。
+pub fn register_new_note_gate(id: &str, initial: crate::new_note::Fingerprint) {
+    NEW_NOTE_GATES.with(|g| {
+        g.borrow_mut().insert(
+            id.to_string(),
+            NewNoteGate {
+                initial,
+                persisted: false,
+            },
+        );
+    });
+}
+
+/// 退出结算摘登记（保存收口/丢弃两路同摘；摘后该篇即
+/// 存量口径，后续打开退出不删）。
+pub fn clear_new_note_gate(id: &str) {
+    NEW_NOTE_GATES.with(|g| {
+        g.borrow_mut().remove(id);
+    });
+}
+
+/// 该新建篇是否已落盘（编辑器守望判首笔补写用）。
+pub fn new_note_persisted(id: &str) -> bool {
+    NEW_NOTE_GATES.with(|g| g.borrow().get(id).map(|s| s.persisted).unwrap_or(false))
+}
+
+/// 漏斗判定：返回 Some(delta) 为改道后的落盘笔，None
+/// 为整笔跳过（等值且从未落盘）。非登记篇原样透传。
+fn gate_memo_delta(delta: &MemoDelta) -> Option<MemoDelta> {
+    if let Some(del_id) = &delta.delete {
+        NEW_NOTE_GATES.with(|g| {
+            if let Some(s) = g.borrow_mut().get_mut(del_id) {
+                s.persisted = false;
+            }
+        });
+        return Some(MemoDelta {
+            upsert: None,
+            delete: delta.delete.clone(),
+            avatars_changed: delta.avatars_changed,
+            envelope: delta.envelope.clone(),
+        });
+    }
+    let Some(memo) = &delta.upsert else {
+        return Some(MemoDelta {
+            upsert: None,
+            delete: None,
+            avatars_changed: delta.avatars_changed,
+            envelope: delta.envelope.clone(),
+        });
+    };
+    let id = memo.id.to_string();
+    let avatar = delta
+        .envelope
+        .avatars
+        .as_ref()
+        .and_then(|a| a.get(&id))
+        .and_then(|v| v.as_str());
+    let now = crate::new_note::Fingerprint::of_memo(memo, avatar);
+    let verdict = NEW_NOTE_GATES.with(|g| {
+        let mut gates = g.borrow_mut();
+        let gate = gates.get_mut(&id)?;
+        if now == gate.initial {
+            let was = gate.persisted;
+            gate.persisted = false;
+            Some((true, was, Vec::new()))
+        } else {
+            let first = !gate.persisted;
+            gate.persisted = true;
+            Some((false, first, now.diff_fields(&gate.initial)))
+        }
+    });
+    let Some((equal, flag, diff)) = verdict else {
+        // 非登记篇：原样透传（克隆信封，delta 本体借用）。
+        return Some(MemoDelta {
+            upsert: delta.upsert.clone(),
+            delete: None,
+            avatars_changed: delta.avatars_changed,
+            envelope: delta.envelope.clone(),
+        });
+    };
+    if equal {
+        if flag {
+            crate::diag::log(
+                "EDIT",
+                &format!("new note discard: fingerprint equal, persisted copy deleted id={id}"),
+            );
+            Some(MemoDelta {
+                upsert: None,
+                delete: Some(id),
+                avatars_changed: delta.avatars_changed,
+                envelope: delta.envelope.clone(),
+            })
+        } else {
+            crate::diag::trace(
+                "EDIT",
+                &format!("new note upsert skipped: fingerprint equal id={id}"),
+            );
+            None
+        }
+    } else {
+        if flag {
+            crate::diag::log(
+                "EDIT",
+                &format!(
+                    "new note first persist id={id} diff={}",
+                    diff.join(",")
+                ),
+            );
+        }
+        Some(MemoDelta {
+            upsert: delta.upsert.clone(),
+            delete: None,
+            avatars_changed: delta.avatars_changed,
+            envelope: delta.envelope.clone(),
+        })
+    }
+}
+
+/// 全量写回过滤：登记在册且指纹等值的新建篇不入全量快
+/// 照（防加载期归一/种子等全量笔把未编辑新建篇带落盘，
+/// 刷新后成存量空篇）；其头像条目同摘（等值即头像未
+/// 改，条目只可能是残留）。无命中时原样借用零克隆。
+fn gate_backup_full(
+    backup: &moment_core::BackupFile,
+) -> Option<moment_core::BackupFile> {
+    let drop_ids: Vec<String> = NEW_NOTE_GATES.with(|g| {
+        let gates = g.borrow();
+        if gates.is_empty() {
+            return Vec::new();
+        }
+        backup
+            .memos
+            .iter()
+            .filter(|m| {
+                let id = m.id.to_string();
+                gates.get(&id).is_some_and(|gate| {
+                    let avatar = backup
+                        .avatars
+                        .as_ref()
+                        .and_then(|a| a.get(&id))
+                        .and_then(|v| v.as_str());
+                    crate::new_note::Fingerprint::of_memo(m, avatar) == gate.initial
+                })
+            })
+            .map(|m| m.id.to_string())
+            .collect()
+    });
+    if drop_ids.is_empty() {
+        return None;
+    }
+    crate::diag::log(
+        "EDIT",
+        &format!(
+            "new note discard: stripped from full save ids={}",
+            drop_ids.join(",")
+        ),
+    );
+    let mut filtered = backup.clone();
+    filtered
+        .memos
+        .retain(|m| !drop_ids.contains(&m.id.to_string()));
+    if let Some(avatars) = filtered.avatars.as_mut().and_then(|a| a.as_object_mut()) {
+        for id in &drop_ids {
+            avatars.remove(id);
+        }
+    }
+    Some(filtered)
+}
+
 // ---- C2 保存世代适配层（core::save_gen 单源语义）----
 // 门面六写面全经本串行队列落地：四整表面（memo/
 // manifest 普通笔同键排队合并、连打只落终态；full/
@@ -909,6 +1106,16 @@ fn report_save_failure(what: &str, err: &JsValue) {
 /// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
 /// 单独写，防分叉）。
 pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
+    // 新建未编辑门（见 gate_memo_delta）：等值未落盘整笔
+    // 跳过（Ok 收口，非失败）；等值曾落盘改道 delete。
+    let gated;
+    let delta = match gate_memo_delta(delta) {
+        Some(d) => {
+            gated = d;
+            &gated
+        }
+        None => return Ok(()),
+    };
     // 门面单点写门（B-5 续项收口）：只读/阻断姿态下在
     // 路由之前短路拒绝——不分后端形态、不落任何一臂，
     // 拒写记行在 writes_blocked 单点。各臂内同名闸保留
@@ -961,6 +1168,15 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
 /// 全量写回（加载期归一收敛）。dual 同 delta 的主写 +
 /// 全量镜像口径。
 pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
+    // 新建未编辑门全量面（见 gate_backup_full）。
+    let gated;
+    let backup = match gate_backup_full(backup) {
+        Some(b) => {
+            gated = b;
+            &gated
+        }
+        None => backup,
+    };
     // 门面单点写门（同 save_memo_delta 注）。
     #[cfg(feature = "sqlite-backend")]
     {

@@ -91,7 +91,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（772 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（773 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -697,7 +697,7 @@
 - `release_1.3.0.md` — 1.3.0 出包账（2026-12-14）
 - `release_1.3.1.md` — 1.3.1 合流账（2026-12-15）
 
-### feat_* — 功能线（27 份）
+### feat_* — 功能线（28 份）
 
 新功能的方案与落地记录。
 
@@ -706,6 +706,7 @@
 - `feat_bg_image_option.md` — 背景图片可选项 · 方案 A 落地报告
 - `feat_delim_autoclose.md` — 定界符内回车自动闭合（feat/delim-autoclose，随 0.9.91）
 - `feat_diag_archive_date_cards.md` — 历史归档日期卡片改版（feat_diag_archive_date_cards）
+- `feat_empty_new_note_discard_20261215.md` — 新建空笔记退出不保存（双端，2026-12-15）
 - `feat_font_weight_system_two_grade.md` — 字重两档改判（feat_font_weight_system_two_grade）
 - `feat_gesture_avatar_merge_20261204.md` — 手势页头像条合并展示（原生面，2026-12-04）
 - `feat_gesture_avatar_merge_web_20261204.md` — 手势页头像条合并展示（Web 面，2026-12-04）

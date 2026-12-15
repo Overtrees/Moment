@@ -390,6 +390,7 @@ private func commitTitle() {
     let trimmed = ui.titleDraft.trimmingCharacters(
         in: .whitespacesAndNewlines)
     let final = trimmed.isEmpty ? Lang.t("editor.untitled") : trimmed
+    editor.noteTitleCommit(trimmed: trimmed, final: final)
     if final != editor.title {
         editor.pushHistory()
         editor.title = final
@@ -417,7 +418,7 @@ func toggleEditorMenu() {
 /// editor.view 的 close 动作同路。
 private func closeEditor() {
     commitTitle()
-    editor.saveNow()
+    editor.closeSession(via: "back")
     if let onBack { onBack() } else { dismiss() }
 }
 

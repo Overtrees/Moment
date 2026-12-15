@@ -114,6 +114,8 @@ extension ListView {
         withTransaction(tx) {
             let item = library.create()
             let ed = EditorModel(item: item, library: library)
+            ed.armEmptyNewNote(fingerprint: EmptyNote.fingerprint( // 新建空笔记武装
+                item: item, avatar: nil, syntheticTitle: nil))
             ed.wantsInitialFocus = true
             nav.editorHost.pushEditor(ed, kind: "create") {
                 item in openLinkedMemo(item)

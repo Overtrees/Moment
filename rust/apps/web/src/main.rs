@@ -20,6 +20,7 @@ mod i18n;
 mod imgsize;
 mod imgzoom;
 mod list;
+mod new_note;
 mod occupied_snapshot;
 mod persist;
 mod recycle;
@@ -2969,9 +2970,14 @@ fn App() -> Element {
     });
     let mut query = use_signal(String::new);
     let mut selected = use_signal(|| Option::<String>::None);
-    // 本会话新建的备忘 id 集（列表新建 / wiki 新建时登记，
-    // 编辑器关闭后注销）：供「空白关闭即删除」限定范围。
-    let mut new_ids = use_signal(HashSet::<String>::new);
+    // 本会话新建备忘登记（列表新建 / wiki 新建时登记创建
+    // 指纹，退出编辑页结算后注销）：供「新建未编辑不保
+    // 存」判据（指纹单源 new_note，漏斗门 persist）。
+    // 创建只进内存延迟落盘——首笔指纹偏离才写库，刷新/
+    // 关页时未编辑新建篇自然不存在（标记清理方案需第二
+    // 存储真值 + 冷启清扫 + 多标签仲裁，延迟落盘无此账）。
+    let mut new_ids =
+        use_signal(std::collections::HashMap::<String, new_note::Fingerprint>::new);
     let mut gen = use_signal(|| 0u32);
     // 子页面："" 列表/编辑 | settings 设置 | backup 备份 |
     // recycle 回收页（设置页数据区进入，与 backup 同级）
@@ -3819,10 +3825,10 @@ fn App() -> Element {
     // selected 保留至提交帧（见 Nav 提交语义），槽位全程
     // 由 selected 持有；无当前编辑而有离页条目时才由离页
     // 条目兜底持有——同一位置、同一键，实例不卸载（见
-    // LeavingEditor）。is_new 只供 go_back 的空备忘判定，
+    // LeavingEditor）。new_note_fp 只供 go_back 的新建丢弃判定，
     // 离页渲染不读。列表渲染与列表可见性一律以槽位是否
     // 在场为准（editor_slot.is_none()）：窗口内槽位在场
-    // 即不挂列表——空备忘关闭即删除后 data 已无此备忘，
+    // 即不挂列表——新建未编辑丢弃后 data 已无此备忘，
     // 以 data 查有无（旧 sel_memo 口径）判会误挂列表，
     // 串行时序下列表只能在提交帧随槽位释放同帧出现。
     let leaving_ed = leaving_editor.read().clone();
@@ -4034,11 +4040,17 @@ fn App() -> Element {
             }],
             ..Default::default()
         };
-        data.write().memos.push(memo.clone());
-        new_ids.write().insert(now.to_string());
-        diag::log("APP", &format!("new memo id={now}"));
-        let envelope = persist::Envelope::of(&data.read());
-        persist(memo, envelope);
+        // 新建延迟落盘（用户 2026-12-15）：只进内存 + 登记
+        // 创建指纹，不写库；首笔编辑偏离指纹时经 persist
+        // 漏斗门首落盘，未编辑退出/刷新即无此条。
+        let initial = new_note::Fingerprint::of_memo(&memo, None);
+        data.write().memos.push(memo);
+        new_ids.write().insert(now.to_string(), initial.clone());
+        persist::register_new_note_gate(&now.to_string(), initial);
+        diag::log(
+            "APP",
+            &format!("new memo id={now} deferred persist (discard if unedited)"),
+        );
         open_memo(now.to_string());
     };
 
@@ -4743,12 +4755,16 @@ fn App() -> Element {
                             data,
                             manifest,
                             gen,
-                            is_new: new_ids.read().contains(&sid),
+                            new_note_fp: new_ids.read().get(&sid).cloned(),
                             closing: *editor_closing.read(),
                             on_close: {
                                 let close_id = sid.clone();
                                 move |_| {
+                                    // 退出结算完成（go_back 已判
+                                    // 丢弃/保存）：摘新建登记与
+                                    // 漏斗门，该篇此后存量口径。
                                     new_ids.write().remove(&close_id);
+                                    persist::clear_new_note_gate(&close_id);
                                     // 串行同帧交换 + 提交点后移：登记
                                     // 离页条目并翻 closing——本实例留
                                     // 在槽位内以当前页身份在流内播
@@ -4777,6 +4793,101 @@ fn App() -> Element {
                             let requested = moment_core::wiki_nav_requested(&target);
                             if requested.is_empty() {
                                 return;
+                            }
+                            // 换篇即退出当前篇（路由切换面）：
+                            // 源篇是本次新建时在此结算——调用
+                            // 方（wiki 链接/反向链接）已先
+                            // persist 把 doc/title 写回总数
+                            // 据，指纹读总数据现值完整。等值
+                            // 未编辑整条丢弃（不进回收），偏
+                            // 离保存收口摘登记（此后存量口
+                            // 径）。旧口径换篇不结算：未编辑
+                            // 新建篇留在列表、且重开后初始快
+                            // 照漂移会误删只改标题的篇。
+                            if let Some(src) = selected.read().clone() {
+                                let initial =
+                                    new_ids.read().get(&src).cloned();
+                                if let Some(initial) = initial {
+                                    let now_fp = {
+                                        let d = data.read();
+                                        d.memos
+                                            .iter()
+                                            .find(|m| m.id.to_string() == src)
+                                            .map(|m| {
+                                                let avatar = d
+                                                    .avatars
+                                                    .as_ref()
+                                                    .and_then(|a| a.get(&src))
+                                                    .and_then(|v| v.as_str());
+                                                new_note::Fingerprint::of_memo(
+                                                    m, avatar,
+                                                )
+                                            })
+                                    };
+                                    new_ids.write().remove(&src);
+                                    match now_fp {
+                                        Some(fp) if fp == initial => {
+                                            diag::log(
+                                                "EDIT",
+                                                &format!(
+                                                    "new note discard via=wiki-nav id={src} fingerprint equal"
+                                                ),
+                                            );
+                                            let envelope = {
+                                                let mut d = data.write();
+                                                d.memos.retain(|m| {
+                                                    m.id.to_string() != src
+                                                });
+                                                if let Some(av) = d
+                                                    .avatars
+                                                    .as_mut()
+                                                    .and_then(|a| {
+                                                        a.as_object_mut()
+                                                    })
+                                                {
+                                                    av.remove(&src);
+                                                }
+                                                persist::Envelope::of(&d)
+                                            };
+                                            // 摘门延到 delete 落地后：
+                                            // 换篇前排队的等值 upsert
+                                            // 笔仍受门拦截，不复活已
+                                            // 丢弃篇（同键队列 delete
+                                            // 居后亦保终态）。
+                                            spawn(async move {
+                                                let delta =
+                                                    persist::MemoDelta {
+                                                        upsert: None,
+                                                        delete: Some(src.clone()),
+                                                        avatars_changed: true,
+                                                        envelope,
+                                                    };
+                                                let _ =
+                                                    persist::save_memo_delta(
+                                                        &delta,
+                                                    )
+                                                    .await;
+                                                persist::clear_new_note_gate(
+                                                    &src,
+                                                );
+                                            });
+                                        }
+                                        Some(fp) => {
+                                            diag::log(
+                                                "EDIT",
+                                                &format!(
+                                                    "new note keep via=wiki-nav id={src} diff={}",
+                                                    fp.diff_fields(&initial)
+                                                        .join(",")
+                                                ),
+                                            );
+                                            persist::clear_new_note_gate(&src);
+                                        }
+                                        None => {
+                                            persist::clear_new_note_gate(&src);
+                                        }
+                                    }
+                                }
                             }
                             let hit = {
                                 let data = data.read();
@@ -4818,11 +4929,25 @@ fn App() -> Element {
                                     }],
                                     ..Default::default()
                                 };
-                                data.write().memos.push(memo.clone());
-                                new_ids.write().insert(now.to_string());
-                                diag::log("WIKI", &format!("create '{requested}' id={now}"));
-                                let envelope = persist::Envelope::of(&data.read());
-                                persist(memo, envelope);
+                                // wiki 新建同延迟落盘口径（标题即
+                                // 创建指纹的一部分，未编辑退出
+                                // 同样不保存）。
+                                let initial =
+                                    new_note::Fingerprint::of_memo(&memo, None);
+                                data.write().memos.push(memo);
+                                new_ids
+                                    .write()
+                                    .insert(now.to_string(), initial.clone());
+                                persist::register_new_note_gate(
+                                    &now.to_string(),
+                                    initial,
+                                );
+                                diag::log(
+                                    "WIKI",
+                                    &format!(
+                                        "create '{requested}' id={now} deferred persist (discard if unedited)"
+                                    ),
+                                );
                                 open_memo(now.to_string());
                             }
                             },
