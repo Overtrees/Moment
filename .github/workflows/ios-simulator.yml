@@ -494,7 +494,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
               echo "CALLOUT-PARITY pass=$P"
-              [ "$P" = "6" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 6/6" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
+              [ "$P" = "10" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 10/10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-paint-appearance" ]; then
               # 键盘圆角外观切换：深→浅/浅→深涂色跟随备忘底三拍 PASS、零 FAIL
