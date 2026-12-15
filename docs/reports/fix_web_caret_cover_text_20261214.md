@@ -1,5 +1,7 @@
 # fix_web_caret_cover_text（2026-12-14 线 V）
 
+> 状态：证据层历史记录（修复报告）· 适用端 Web · 最近核对 2026-12-15
+
 用户 21:39 真机图：Web 空行行首 /插入引用块→面板保存→同行续打 h，
 蓝色光标约两倍行高、压在 h 上。日志 21:32:39 slash head atom insert
 quote、focus boundary off=4、dom set @4。

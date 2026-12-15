@@ -882,8 +882,7 @@ final class EditorModel: ObservableObject {
         get { slashSession.anchorX }
         set { slashSession.anchorX = newValue }
     }
-    /// 面板纵向锚（B-03）：触发行窗口上下缘 + 绑定
-    /// 块 id；锚缺失/异块时 slashLayer 回退块底公式。
+    /// 面板纵向锚（B-03）：触发行窗上下缘+块 id；缺失/异块回退块底公式。
     var slashAnchorTopY: CGFloat {
         get { slashSession.anchorTopY }
         set { slashSession.anchorTopY = newValue }
@@ -891,28 +890,16 @@ final class EditorModel: ObservableObject {
     /// 光标行底窗口 Y（滚动跟随判遮挡单源，
     /// updateSlash 入口无条件喂入）。
     @Published var caretWinBottom: CGFloat = 0
-    /// 光标行顶窗口 Y（与行底同点喂入，判读
-    /// 面：滚动跟随决策行与空段展开光标行判
-    /// 定对账）。
+    /// 光标行顶窗口 Y（与行底同点喂入：跟随决策与空段展开判定对账）。
     @Published var caretWinTop: CGFloat = 0
-    /// 最近光标事件时刻（选区/打字致矩形真变
-    /// 化时盖戳，fix_ios_kb_caret_visibility）：
-    /// 键盘帧变化跟随与用户手动滚动抢回的裁决
-    /// 量——手动滚动后无新光标事件，帧变不抢。
+    /// 最近光标事件时刻（矩形真变化盖戳，fix_ios_kb_caret_visibility）：
+    /// 键盘帧跟随与手动滚动抢回的裁决量——手动滚后无新事件，帧变不抢。
     var caretEventAt: TimeInterval = 0
-
-    /// 光标窗矩形喂入单点（体检线3 A3①）：
-    /// 游程/块面选区回调、落点面、present 尾
-    /// 与 updateSlash 共用——纯选区移动（点按/
-    /// 方向键，无文本变更）亦刷新行底，滚动
-    /// 跟随签名随之变化触发跟随；旧形态选区
-    /// 回调仅斜杠在位时经 refreshSlash 更新，
-    /// 同块下移到键盘下行不滚。同值不发布
-    /// （fix_ios_panel129_freeze：@Published
-    /// 无条件写同值自激 body 环）。
+    /// 光标窗矩形喂入单点（体检线3 A3①）：选区回调/落点/present 尾/
+    /// updateSlash 共用，纯选区移动亦刷新行底触发跟随（旧形态仅斜杠
+    /// 在位时更新，下移到键盘下行不滚）。同值不发布（防 body 自激环）。
     func noteCaretRect(_ rect: CGRect) {
-        // 负坐标不丢弃（光标手感线）：整行在窗
-        // 上方旧守卫留陈旧值不触发上行跟随。
+        // 负坐标不丢弃：整行在窗上方旧守卫留陈旧值不触发上行跟随。
         guard rect.height > 0, rect.minY.isFinite,
               rect.maxY.isFinite else { return }
         var changed = false
@@ -920,9 +907,7 @@ final class EditorModel: ObservableObject {
             { caretWinBottom = rect.maxY; changed = true }
         if abs(rect.minY - caretWinTop) > 0.5
             { caretWinTop = rect.minY; changed = true }
-        if changed {
-            caretEventAt = CFAbsoluteTimeGetCurrent()
-        }
+        if changed { caretEventAt = CFAbsoluteTimeGetCurrent() }
     }
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }

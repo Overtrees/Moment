@@ -1,5 +1,7 @@
 # fix_web_verify_zwsp（2026-12-14）
 
+> 状态：证据层历史记录（修复报告）· 适用端 Web · 最近核对 2026-12-15
+
 verify_live 戳 3e24b7449e（字节全等）L1 36 支 31 PASS 5 红分诊根治。
 上一戳 1b883a6a6b 36/36；本批新增 T/V 光标 ZWSP 锚
 （dccf3dbb/100443c0，合流 31d5ffff+4ba5a764）。

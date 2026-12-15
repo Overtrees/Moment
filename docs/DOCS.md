@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（760 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（763 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（345 份）
+### fix_* — 修复线（347 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -392,7 +392,6 @@
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
 - `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
 - `fix_web_caret_cover_text_20261214.md` — fix_web_caret_cover_text（2026-12-14 线 V）
-- `fix_web_head_atom_caret_cover_20261215.md` — 行首原子续打盖字+删空跳行末，原生选区锚规范化（2026-12-15 线 C）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_dino_blur_20261214.md` — 线 U Web 恐龙深色糊团（2026-12-14）
 - `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）
@@ -411,6 +410,7 @@
 - `fix_web_fold_edge_device_20261214.md` — Web 首页折叠钮真机黑边仍厚根治（2026-12-14 线 W）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
 - `fix_web_glass_tiers_20261214.md` — Web 毛玻璃分档恢复（线 Q，2026-12-14）
+- `fix_web_head_atom_caret_cover_20261215.md` — fix_web_head_atom_caret_cover（2026-12-15 线 C）
 - `fix_web_imgtext_corner_20261214.md` — Web 图文卡拼接边直角+图片铺满（2026-12-14）
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
 - `fix_web_import_render_20261203.md` — Web 导入后首渲停滞——定因与根治（2026-12-03）
@@ -443,7 +443,7 @@
 - `fix_web_tag_derive_concat_20261204.md` — Web 标签派生取材修复线（fix_web_tag_derive_concat_20261204）
 - `fix_web_todo_bold_literal_20261209.md` — Web 真型待办粗体显字面 ** 根治（2026-12-09）
 - `fix_web_undo_blocks_20261214.md` — Web 撤销/重做补齐块与原子（2026-12-14）
-- `fix_web_verify_zwsp_20261214.md` — Web verify_live 五红 ZWSP 锚分诊根治（2026-12-14）
+- `fix_web_verify_zwsp_20261214.md` — fix_web_verify_zwsp（2026-12-14）
 - `fix_web_weather_inject.md` — Web 生产天气 key 注入恢复 — 重新部署（fix/web-weather-inject）
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
@@ -585,7 +585,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（97 份）
+### release_* — 发布线（98 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -686,6 +686,7 @@
 - `release_1.1.9.md` — 1.1.9 出包账（2026-12-13）
 - `release_1.2.0.md` — 1.2.0 出包账（2026-12-14）
 - `release_1.3.0.md` — 1.3.0 出包账（2026-12-14）
+- `release_1.3.1.md` — 1.3.1 合流账（2026-12-15，进行中）
 
 ### feat_* — 功能线（27 份）
 

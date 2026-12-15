@@ -7858,8 +7858,12 @@ need("MID4-4 sel-note-caret",
      and runcoord.count("noteCaretWinBottom(tv)")
          >= 2
      and "ed.noteCaretRect" in textcoord)
+# 改判血统（2026-12-15 线 A 合流）：followCaret 双触发路
+# （caretScrollSig + kbFollowSig）×四滚动面 = 8 调用点，
+# 旧 ==4 单触发计数口径退役，判据强度不变。
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy") == 4
+     content.count("followCaret(proxy") == 8
+     and content.count("onChange(of: kbFollowSig)") == 4
      and 'surface: "col0"' in content
      and 'surface: "col1"' in content
      and 'surface: "flow"' in content
@@ -8618,7 +8622,10 @@ need("CARETANCHOR-1 intent-gen", "caretIntentGen" in src.get("MomentEditorModel.
 need("CARETANCHOR-2 no-unguarded-async-clear", "DispatchQueue.main.async {\n                ed.pendingCaretOffset = nil" not in all_src and "DispatchQueue.main.async {\n                    ed.pendingCaretOffset = nil" not in all_src)
 need("CARETANCHOR-3 delivery-clamp", all_src.count("max(0, endLoc - loc)") >= 1 and all_src.count("max(0, selEnd - caret") >= 2)
 need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorModelSlash.swift","") and "tokCol, lineLen" not in src.get("MomentEditorModelSlash.swift",""))
-need("CARETANCHOR-5 affinity", "selectionAffinity == .upstream" in src.get("MomentEditorTextView.swift",""))
+# 改判血统（2026-12-15 合流分诊）：线 X 落码用 .backward
+# （UITextView affinity 上游值），锁误写 .upstream 自入仓
+# 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
+need("CARETANCHOR-5 affinity", "selectionAffinity == .backward" in src.get("MomentEditorTextView.swift","") and "let upstream = offset > 0" in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
 need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)

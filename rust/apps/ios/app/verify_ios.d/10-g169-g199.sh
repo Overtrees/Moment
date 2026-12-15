@@ -1763,10 +1763,13 @@ echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装�
 # FR191-1 撤销单点本体：EMODEL 内定义恰一处，函数体含三元组清账（
 # focusBlockId/pendingCaretOffset/pendingSelection-Length）+ 撤销记行；清账点在 EMODEL 内
 FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
-if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 'focusBlockId = nil' =3 @e FR191BODY \
+# 改判血统（2026-12-15 合流分诊）：清账点实 4（revoke 单点 +
+# fallback none + focusClaimExhausted + musicCard 焦点迁移，
+# 皆合法异面），旧 =3 计数自基线 f8eee36d 即红；改锁 =4 防新增漂移。
+if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 'focusBlockId = nil' =4 @e FR191BODY \
    "$FR191BODY" 'focusBlockId = nil' P 'pendingCaretOffset = nil' P 'pendingSelectionLength = 0' P \
    'if let target, focusBlockId != target' P 'EDIT focus revoke' P; then
-  ok "FR191-1 撤销单点（定义恰一 + 三元组清账 + 目标限定守卫 + 记行 + 清账点恰二）"
+  ok "FR191-1 撤销单点（定义恰一 + 三元组清账 + 目标限定守卫 + 记行 + 清账点恰四）"
 else
   bad "FR191-1 撤销单点漂移"
 fi
