@@ -13,16 +13,12 @@ final class RunCoordinator: NSObject,
     UITextViewDelegate {
 
     var parent: RunTextView
-    /// 重载门签名（成员 id/类型/层级/版本/勾选
-    /// 逐块拼接 + 字体代次）：RunTextView.update-
-    /// UIView 的 runReloadGate 单点消费。
+    /// 重载门签名（成员逐块拼接+字体代次）：runReloadGate 单点消费。
     var lastSignature = ""
     var fontEpoch = -1
-    /// 持焦期间类别变更的待补重建旗（块协调器
-    /// 同名同义）。
+    /// 持焦期间类别变更的待补重建旗（块协调器同名同义）。
     var pendingFontRefresh = false
-    /// 聚焦请求认领账（块协调器同口径：请求换
-    /// 目标即归零、成功/耗尽同清）。
+    /// 聚焦请求认领账（换目标归零、成功/耗尽同清）。
     var focusClaimFor: String?
     var focusClaimAttempts = 0
     /// 落焦意图投递账（fix_run_present_
