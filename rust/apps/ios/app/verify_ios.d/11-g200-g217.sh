@@ -8765,18 +8765,20 @@ def need(name, cond):
     if not cond: problems.append(name)
 face = src.get("MomentMdFace.swift", "")
 need("CALLOUTPARITY-1 tokens", all(k in face for k in ["mdFaceCalloutChipInline", "mdFaceCalloutGlyphInline", "mdFaceCalloutTitleInline", "mdFaceCalloutChipBgUI", "mdFaceInlineFaceRadius", "mdFaceInlinePadH", "mdFaceInlinePadV"]))
-need("CALLOUTPARITY-2 chip-glass", "T.mdFaceCalloutChipBgUI.setFill()" in face and "T.glassBorderUI.setStroke()" in face)
+need("CALLOUTPARITY-2 chip-glass", "T.mdFaceCalloutChipBgUI.setFill()" in face and "drawLinearGradient" in face and "withAlphaComponent(0.18)" in face and "withAlphaComponent(0.10)" in face)
 need("CALLOUTPARITY-3 radius-pad", "T.mdFaceInlineFaceRadius" in face and "static let padH: CGFloat = T.mdFaceInlinePadH" in face and "static let padV: CGFloat = T.mdFaceInlinePadV" in face)
 need("CALLOUTPARITY-4 block-same-source", "T.mdFaceCalloutChipBgUI" in src.get("MomentEditorRunLayout.swift","") and "T.mdFaceCalloutGlyph" in src.get("MomentEditorRunLayout.swift","") and "glassControl(radius: chip / 2)" in face)
 need("CALLOUTPARITY-5 export-chip", "mn-atom-chip" in src.get("MomentExportStyles.swift","") and "mn-atom-chip" in src.get("MomentExportInlines.swift","") and "--radius-md-inline-face" in src.get("MomentExportStyles.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCalloutParity.swift","")
 need("CALLOUTPARITY-6 sim-scene", '"callout-parity"' in scenes and "func planCalloutParity()" in scenes and scenes.count("callout-parity ") >= 6)
-need("CALLOUTPARITY-7 negative-dark-chip", "circle.fill()" in face and face.count("T.mdFaceBgUI.setFill()") == 1)
+need("CALLOUTPARITY-7 negative-dark-chip", "circle.fill()" in face and face.count("T.mdFaceBgUI.setFill()") == 1 and "glassControlTintUI" not in face.split("mdFaceCalloutChipBgUI")[1].split("}")[0])
+need("CALLOUTPARITY-8 icon-center", "centerX: chipRect.midX" in face and "$0 - isz.width / 2" in face)
+need("CALLOUTPARITY-9 pixel-gate", "icon-center-" in scenes and "chip-glass-" in scenes and "calloutPixels" in scenes)
 print("CALLOUTPARITY FAIL: " + "; ".join(problems) if problems else "CALLOUTPARITY OK")
 PYEOF
 )
 if [ "$CALLOUTPARITYOUT" = "CALLOUTPARITY OK" ]; then
-  ok "CALLOUTPARITY-1..7 令牌单源/chip玻璃底/圆角内距/块面同源/导出chip/景登记"
+  ok "CALLOUTPARITY-1..9 令牌单源/chip玻璃包裹/圆角内距/块面同源/导出chip/景登记/图标居中/像素门"
 else
   bad "CALLOUTPARITY 提示原子样式统一机制漂移：$CALLOUTPARITYOUT"
 fi

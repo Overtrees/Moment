@@ -43,12 +43,23 @@ extension T {
     static let mdFaceCalloutGlyphInline: CGFloat =
         mdFaceCalloutGlyph * 3 / 4
     static let mdFaceCalloutTitleInline: CGFloat = 14
-    /// callout 图标 chip 底（块面玻璃控件罩
-    /// 同源：SwiftUI 面 glassControl、UIKit
-    /// 缘饰/混排栅格 glassControlTintUI、Web
-    /// --glass-control-bg、导出同变量）。
+    /// callout 图标 chip 底（玻璃包裹：块面
+    /// SwiftUI glassControl 系统玻璃；UIKit
+    /// 缘饰/混排栅格无材质通道，认控件回退
+    /// 玻璃罩 glassControlFallbackTint 同值
+    /// 浅白 0.10/深 38383C 0.18 + 镜面边，
+    /// 透出面色显玻璃——旧 glassControlTintUI
+    /// 实罩 0.60/0.543 无材质承托在背景图/
+    /// 深色面呈暗实圆，与块面玻璃圆分叉，
+    /// 用户 2026-12-15 12:26 真机实报二修）。
     static var mdFaceCalloutChipBgUI: UIColor {
-        glassControlTintUI
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x38383C)
+                    .withAlphaComponent(0.18)
+                : UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.10)
+        }
     }
     /// 行内面圆角（引用/callout/标题/块公式
     /// 混排档：块面 18 按行高缩放的紧凑值，
@@ -705,7 +716,8 @@ enum InlineAtomFace {
             func symbol(_ name: String,
                         atX x: CGFloat,
                         pointSize: CGFloat,
-                        color: UIColor) {
+                        color: UIColor,
+                        centerX: CGFloat? = nil) {
                 let conf = UIImage.SymbolConfiguration(
                     pointSize: pointSize, weight: .bold)
                 guard let icon = UIImage(
@@ -716,8 +728,14 @@ enum InlineAtomFace {
                             .alwaysOriginal)
                 else { return }
                 let isz = icon.size
+                // 居中认实际图宽：SF 图宽含侧轴承
+                // 大于 pointSize，按字形径居中恒
+                // 偏右 (isz.width-glyph)/2（用户
+                // 2026-12-15 真机实报图标偏右）。
+                let dx = centerX.map {
+                    $0 - isz.width / 2 } ?? x
                 icon.draw(in: CGRect(
-                    x: x, y: (height - isz.height) / 2,
+                    x: dx, y: (height - isz.height) / 2,
                     width: isz.width,
                     height: isz.height))
             }
@@ -743,9 +761,45 @@ enum InlineAtomFace {
                         dx: 0.25, dy: 0.25))
                 T.mdFaceCalloutChipBgUI.setFill()
                 circle.fill()
-                T.glassBorderUI.setStroke()
-                circle.lineWidth = 0.5
-                circle.stroke()
+                // 镜面边（GlassCard 回退玻璃同
+                // 配方：白 0.95→0.25→黑 0.10 斜
+                // 渐变 1pt），栅格无材质靠回退罩
+                // +镜面边显玻璃包裹，与块面系统
+                // 玻璃圆同语言。
+                ctx.cgContext.saveGState()
+                let ring = UIBezierPath(
+                    ovalIn: chipRect.insetBy(
+                        dx: 0.25, dy: 0.25))
+                ring.append(UIBezierPath(
+                    ovalIn: chipRect.insetBy(
+                        dx: 1.25, dy: 1.25)))
+                ring.usesEvenOddFillRule = true
+                ring.addClip()
+                if let grad = CGGradient(
+                    colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                    colors: [
+                        UIColor.white
+                            .withAlphaComponent(0.95)
+                            .cgColor,
+                        UIColor.white
+                            .withAlphaComponent(0.25)
+                            .cgColor,
+                        UIColor.black
+                            .withAlphaComponent(0.10)
+                            .cgColor,
+                    ] as CFArray,
+                    locations: [0, 0.5, 1]) {
+                    ctx.cgContext.drawLinearGradient(
+                        grad,
+                        start: CGPoint(
+                            x: chipRect.minX,
+                            y: chipRect.minY),
+                        end: CGPoint(
+                            x: chipRect.maxX,
+                            y: chipRect.maxY),
+                        options: [])
+                }
+                ctx.cgContext.restoreGState()
                 let iconName: String
                 switch variant {
                 case "tip":
@@ -763,13 +817,12 @@ enum InlineAtomFace {
                     iconName = Icons.infoCircleFill
                 }
                 symbol(iconName,
-                       atX: chipRect.midX
-                           - T.mdFaceCalloutGlyphInline
-                           * scale / 2,
+                       atX: chipRect.minX,
                        pointSize:
                            T.mdFaceCalloutGlyphInline
                            * scale,
-                       color: T.calloutAccentUI(variant))
+                       color: T.calloutAccentUI(variant),
+                       centerX: chipRect.midX)
             case "quote":
                 let mark = NSAttributedString(
                     string: "\u{201C}",
