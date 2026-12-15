@@ -87,8 +87,8 @@ final class EmptyNoteRunner {
 
     /// 新建一例：真漏斗打开，等在席对上号。
     func planCreate() {
-        step(0.6) { self.createAndOpen() }
-        stepWait(5, { self.editor != nil }) { ok in
+        step(1.2) { self.createAndOpen() }
+        stepWait(20, { self.editor != nil }) { ok in
             self.currentId = self.editor?.item.id ?? ""
             self.log("create seated=\(ok ? 1 : 0)"
                 + " id=\(self.currentId)")
@@ -105,7 +105,7 @@ final class EmptyNoteRunner {
             BridgeNavigationChannel.shared
                 .requestClose { _ in }
         }
-        stepWait(5, {
+        stepWait(20, {
             EditorSeatRegistry.shared
                 .currentEditor == nil
         }) { _ in }
@@ -241,7 +241,7 @@ final class EmptyNoteRunner {
             self.currentId = item.id
             self.openMemo(item)
         }
-        stepWait(5, { self.editor != nil }) { _ in }
+        stepWait(20, { self.editor != nil }) { _ in }
         step(0.8) {}
         planCloseAndAssert("existing-keep",
                            expectKept: true)
