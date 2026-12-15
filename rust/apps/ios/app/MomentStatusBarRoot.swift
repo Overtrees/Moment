@@ -348,12 +348,17 @@ struct StatusBarRootContainer<Content: View>:
                             < w.bounds.height {
                         v.backgroundColor = .clear
                         v.isOpaque = false
+                        // 注：顶角裁切已证伪退役
+                        // （远程镜像内容不受本地
+                        // mask 裁切）；根治认根
+                        // underlay 内容层，见 embed。
                         painted += 1
                     }
                     v.subviews.forEach(walk)
                 }
                 walk(w)
             }
+            if force { kbDiagDump() }
             let key = "\(source)|\(painted)"
             if painted > 0, key != kbLastLogKey {
                 kbLastLogKey = key
@@ -364,6 +369,91 @@ struct StatusBarRootContainer<Content: View>:
                     + (traitCollection
                         .userInterfaceStyle == .dark
                         ? "dark" : "light"))
+            }
+        }
+
+
+        /// 键盘窗诊断账（用户 2026-12-15：真机
+        /// 日志定位白层归属）：didShow/settle
+        /// 强刷拍记完整窗账——窗/逐层子视图/
+        /// layer 类名帧底色 opaque 圆角裁切，
+        /// 首响应者类与外观/降低透明度同账，
+        /// 搜索/天气/编辑三路径同格式对照。
+        /// 纯诊断不改涂色；签名去重，树不变
+        /// 不重复记，限频防刷屏。
+        private var kbDiagSig = ""
+        private func kbDiagDump() {
+            func rgb(_ c: UIColor?) -> String {
+                guard let c else { return "nil" }
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                c.resolvedColor(with: traitCollection)
+                    .getRed(&r, green: &g, blue: &b,
+                            alpha: &a)
+                return "\(Int(r * 255)),"
+                    + "\(Int(g * 255)),"
+                    + "\(Int(b * 255)),"
+                    + String(format: "%.2f", a)
+            }
+            var lines: [String] = []
+            var frName = "none"
+            func findFR(_ v: UIView) {
+                if v.isFirstResponder {
+                    frName = "\(type(of: v))"
+                }
+                v.subviews.forEach(findFR)
+            }
+            UIApplication.shared.windows
+                .filter { $0.windowLevel.rawValue == 0 }
+                .forEach { findFR($0) }
+            lines.append(
+                "KBDIAG begin style="
+                + (traitCollection
+                    .userInterfaceStyle == .dark
+                    ? "dark" : "light")
+                + " reduceTransparency="
+                + (UIAccessibility
+                    .isReduceTransparencyEnabled
+                    ? "1" : "0")
+                + " kbTop=\(Int(kbLastFrameTop))"
+                + " firstResponder=" + frName)
+            func walk(_ v: UIView, _ d: Int) {
+                guard d <= 7, lines.count < 70
+                else { return }
+                let f = v.frame
+                lines.append(
+                    "KBDIAG "
+                    + String(repeating: " ", count: d)
+                    + "\(type(of: v)) "
+                    + "\(Int(f.minX)),\(Int(f.minY)) "
+                    + "\(Int(f.width))x"
+                    + "\(Int(f.height)) bg="
+                    + rgb(v.backgroundColor)
+                    + " op=\(v.isOpaque ? 1 : 0)"
+                    + " cr="
+                    + "\(Int(v.layer.cornerRadius))"
+                    + " mask="
+                    + "\(v.layer.masksToBounds ? 1 : 0)"
+                    + " lmask="
+                    + "\(v.layer.mask == nil ? 0 : 1)"
+                    + " contents="
+                    + "\(v.layer.contents == nil ? 0 : 1)")
+                v.subviews.forEach { walk($0, d + 1) }
+            }
+            for w in UIApplication.shared.windows {
+                lines.append(
+                    "KBDIAG WIN \(type(of: w)) level="
+                    + "\(w.windowLevel.rawValue) bg="
+                    + rgb(w.backgroundColor)
+                    + " op=\(w.isOpaque ? 1 : 0)")
+                walk(w, 0)
+            }
+            lines.append("KBDIAG end")
+            let sig = lines.joined(separator: "|")
+            guard sig != kbDiagSig else { return }
+            kbDiagSig = sig
+            for line in lines {
+                DiagLog.shared.log(.info, line)
             }
         }
 
@@ -400,6 +490,25 @@ struct StatusBarRootContainer<Content: View>:
             // 明底在此冒充（已 clear 时本行无
             // 副作用）。
             host.view.backgroundColor = .clear
+            // 键盘圆角 underlay（fix_ios_kb_
+            // corner_underlay，2026-12-15 对照
+            // 实证）：远程键盘 backdrop 采样认
+            // 应用内容层绘制、不认 view/窗口
+            // backgroundColor——首页搜索/天气
+            // SwiftUI 路径内容区随键盘收缩，
+            // 圆角外回落外观白；plain/editor
+            // 内容满幅绘制则正常。根视图满幅
+            // 页底 underlay 子视图（动态色浅深
+            // 自适应）使键盘下恒有内容层绘制，
+            // 圆角外透页底。变体景实证：
+            // underlay 角 (218,227,240)=页底，
+            // fieldbg/windowbg 仍纯白。
+            let underlay = UIView(frame: view.bounds)
+            underlay.backgroundColor = T.bgUI
+            underlay.isUserInteractionEnabled = false
+            underlay.autoresizingMask =
+                [.flexibleWidth, .flexibleHeight]
+            view.addSubview(underlay)
             view.addSubview(host.view)
             host.view.frame = view.bounds
             host.view.autoresizingMask =
