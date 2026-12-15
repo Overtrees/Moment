@@ -732,12 +732,10 @@ struct ListView: View {
                             activateSearch()
                         },
                         "blurSearch": { _ in
-                            nav.searchCloseSrc = "system"
-                            searchFocused = false
+                            resignSearch(src: "system")
                         },
                         "submitSearch": { _ in
-                            nav.searchCloseSrc = "submit"
-                            searchFocused = false
+                            resignSearch(src: "submit")
                         },
                         "tapAvatar": { _ in
                             resignSearch()
@@ -908,6 +906,8 @@ struct ListView: View {
                     nav.searchCloseSrc = "system"
                 }
             }
+            .searchKeyboardHideSync(focused: searchFocused) {
+                resignSearch(src: "kbhide") }
             // 页眉紧凑态迁移打点两钩（APP home
             // compact / compactband）已随页眉迁入
             // HomeFloatingHeader（fix_home_scroll_

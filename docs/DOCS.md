@@ -88,7 +88,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（787 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（788 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -465,7 +465,7 @@
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 - `fix_workflow_concurrency_event_split_20261215.md` — workflow concurrency 按 event 分组根治（2026-12-15）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（71 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -511,6 +511,7 @@
 - `audit_home_other_deep.md` — 首页及非编辑页全面深挖审计（2026-11-27）
 - `audit_image_first_entry_flash.md` — 图片首入闪骨架 + 首启静默 全面排查与根治（fix/image-first-entry-flash）
 - `audit_independent_columns.md` — 宽屏独立滚动模式「真独立双栏容器」取证 + 差距审计
+- `audit_ios_home_search_chain_20261215.md` — iOS 首页搜索链路通读审计（2026-12-15）
 - `audit_katex_eval.md` — KaTeX 数学公式渲染立项评估（只读评估，未改任何代码）
 - `audit_landscape_wide.md` — 横屏 / 宽屏全页面 UIUX 审计（2026-11-27，只审未落码）
 - `audit_markdown_full.md` — 审计线 D：Markdown 完整适配核查 + 可优化点

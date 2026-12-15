@@ -1089,12 +1089,24 @@ fi
 # arm 后 0.5s 验键盘 willShow 见证，未升起辞焦→再置焦重试一次，用户主动收起不重试，
 # 辞焦路径 cancel 作废在途验证，字段重挂 onAppear 同路 arm。负对照：无验证门/无 cancel 即红。
 if census @e CAP30 "$CAP30" 'final class SearchFocusGate' PF 'verdict=ok' PF \
-   'verdict=retry' PF 'verdict=userDismiss' PF 'keyboardWillShowNotification' PF \
+   'verdict=retry' PF 'verdict=userDismiss' PF 'keyboardDidShowNotification' PF \
    'SearchFocusGate.shared.cancel()' PF 'SearchFocusGate.shared.arm' PF \
    @e ACT30 "$ACT30" 'SearchFocusGate.shared.arm' PF 'form=' PF; then
   ok "F30-27 置焦验证门（arm 验键盘/吞焦重试/主动收起不抢/辞焦 cancel/重挂 arm）"
 else
   bad "F30-27 置焦验证门漂移（疑退回单发无验证）"
+fi
+# F30-28 久置脱钩收敛（审计 2026-12-15）：willHide 丢失致 keyboardVisible 陈旧恒真
+# 误判 ok、FocusState 残留 true 触发钮不回来——didShow 见证+切后台清账+第一响应者
+# 实查+failed 复原触发钮+键盘落下 kbhide 同步收敛，五件缺一即红（负对照：退回
+# willShow 单源账或删 kbhide 路即红）。
+if census @e CAP30 "$CAP30" 'didEnterBackgroundNotification' PF 'searchFieldHoldsFocus' PF \
+   'verdict=failed-reset' PF 'keyboardSeen = false' PF \
+   'searchKeyboardHideSync' PF 'keyboardWillHideNotification' PF \
+   && census @f "$HOMEALL" 'resignSearch(src: "kbhide")' P; then
+  ok "F30-28 久置脱钩收敛（didShow见证/后台清账/FR实查/failed复原/kbhide同步）"
+else
+  bad "F30-28 久置脱钩收敛漂移"
 fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
