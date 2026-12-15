@@ -256,9 +256,12 @@ ok('B5 上方向键焦点仍在编辑面', !!act?.inEditor, JSON.stringify(act))
 console.log('B5 before', beforeArrow, 'after', JSON.stringify(act));
 // B6 保存重开往返一致
 await page.waitForTimeout(1500); // 落盘
-const beforeReload = (await blocks()).map((b) => b.text).join('|');
+// oracle 剥锚（2026-12-15 线 C 合流改判）：空段光标锚 ZWSP
+// 是编辑态 DOM 锚非内容，落盘不存；往返一致认剥锚后块文。
+const stripAnchor = (t) => t.replace(/\u200b/g, '');
+const beforeReload = (await blocks()).map((b) => stripAnchor(b.text)).join('|');
 await openMemo('mix-blocks');
-const afterReload = (await blocks()).map((b) => b.text).join('|');
+const afterReload = (await blocks()).map((b) => stripAnchor(b.text)).join('|');
 ok('B6 重开往返块文一致', beforeReload === afterReload,
   `before=${beforeReload}\nafter=${afterReload}`);
 await openMemo('mix-inline');

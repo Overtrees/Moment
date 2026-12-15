@@ -6550,7 +6550,7 @@ for name, src in js.items():
         fail.append(name + " innerHeight 判界残留")
 if "var(--mn-kb-h, 0px)" not in css:
     fail.append("editor.css 未消费 --mn-kb-h 底距")
-if "vy + vh - top - 8.0" not in render:
+if "vy + vh - top - 16.0" not in render:  # 边距 16 沿旧口径（合流 verify_live slash_anchor S3 定因：8 使面板底越 vh-14）
     fail.append("render 斜杠面板限高未走 vv 带底")
 if "calc(100dvh - {}px)" in render:
     fail.append("render 斜杠面板 100dvh 限高残留")

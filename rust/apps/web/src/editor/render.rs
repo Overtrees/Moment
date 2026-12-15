@@ -1321,7 +1321,7 @@ pub(super) fn SlashPanel(
     // 界走 vv 带底（vy+vh，fix_web_keyboard_caret_
     // visibility）：旧口径 100dvh 在覆盖式键盘下不变，
     // 面板底可越键盘顶被盖。
-    let max_h = (vy + vh - top - 8.0).clamp(120.0, 320.0);
+    let max_h = (vy + vh - top - 16.0).clamp(120.0, 320.0);
     let style = format!("left:{left}px;top:{top}px;width:{width}px;max-height:{max_h}px");
     if link_for.read().as_deref() == Some(bid.as_str()) {
         // 链接表单（斜杠审计 S8，原版口径）：预填 https:// 并
