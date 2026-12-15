@@ -713,10 +713,15 @@ extension EditorModel {
     }
 
     func scheduleSave() {
+        // 已丢弃的新建空笔记封死复活保存
+        // （onDisappear/防抖迟到工作项同守）。
+        if emptyNewNote?.discarded == true { return }
         captureHistoryBaseline(via: "scheduleSave")
         saveWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
+            guard let self,
+                  self.emptyNewNote?.discarded != true
+            else { return }
             self.library.persist(self.preparedItem())
             self.refreshLiveUpdatedAt()
         }
@@ -726,6 +731,7 @@ extension EditorModel {
     }
 
     func saveNow() {
+        if emptyNewNote?.discarded == true { return }
         captureHistoryBaseline(via: "saveNow")
         saveWork?.cancel()
         library.persist(preparedItem())

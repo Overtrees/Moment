@@ -470,6 +470,10 @@ final class EditorTransitionHost {
     }
 
     private func endSession(_ session: Session) {
+        // 会话真终点收口（手势返回/桥关闭/关联
+        // 替换同经此点，图片页压栈不达）：新建空
+        // 笔记在此判丢弃，存量篇 saveNow 不变。
+        session.editor.closeSession(via: "session-end")
         // 在飞兜底清（fix_create_transition_
         // flicker）：会话收口时其转场必已落定，
         // completion 万一未达也不许冻结滞留

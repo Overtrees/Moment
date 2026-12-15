@@ -287,8 +287,8 @@ await runPath('编辑→列表·现有', async (page) => {
     const lines = await page.evaluate(() => {
       try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
     });
-    ok('编辑→列表·现有 Diag 无 close-empty deleted 行',
-       !lines.some((l) => String(l).includes('close empty memo')),
+    ok('编辑→列表·现有 Diag 无 new-note discard 行（存量不删）',
+       !lines.some((l) => String(l).includes('new note discard')),
        `${lines.length} 行`);
   },
 });

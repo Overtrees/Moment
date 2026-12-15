@@ -24,7 +24,10 @@ pub(super) use bridge_wire::{
 pub(super) use cards_fx::{use_card_hydrate, use_card_retry, use_wiki_nav};
 pub(super) use columns::{use_columns, Columns};
 pub(super) use history_watch::use_history_watch;
-pub(super) use focus::{use_focus_requests, use_panel_fx, use_trail_materialize, use_typed, PanelFx};
+pub(super) use focus::{
+    use_focus_requests, use_new_note_watch, use_panel_fx, use_trail_materialize, use_typed,
+    PanelFx,
+};
 pub(super) use overlay::{use_esc_close, use_menu_signals, use_page_enter, MenuSignals};
 pub(super) use scroll::{use_scroll_watch, use_typed_mark};
 pub(super) use sheets_state::{

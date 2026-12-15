@@ -454,6 +454,7 @@ final class EditorModel: ObservableObject {
     /// 场全程重叠成两段感；现由转场宿主在转场
     /// completion 后开门，键盘在页面落定后单独升起。
     var wantsInitialFocus = false
+    var emptyNewNote: EmptyNewNoteSession? // 本次新建账（MomentEmptyNote，nil=存量篇）
 
     /// 转场认领门（0.9.50）：宿主在 push 转场落定后
     /// 经 openFocusGate 打开；门未开时块视图不认领。

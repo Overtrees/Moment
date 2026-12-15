@@ -29,6 +29,7 @@
    "probe_load_stock",
    "probe_bridge_kill",
    "probe_delete_undo",
+   "probe_new_note_discard",
    "probe_recycle_bin",
    "probe_dualwatch",
    "probe_char_kill_restore",
@@ -471,6 +472,16 @@
   {
    "name": "probe_delete_undo",
    "file": "tests/probe_delete_undo.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_new_note_discard",
+   "file": "tests/probe_new_note_discard.mjs",
    "level": "L1",
    "tier": "deploy",
    "live": true,
