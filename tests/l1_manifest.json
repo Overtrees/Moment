@@ -56,6 +56,7 @@
    "probe_caret_cover_text",
    "probe_caret_head_atom_delete",
    "probe_ime_composition_caret",
+   "probe_cloud_ime_inject",
    "probe_click_dead",
    "probe_demo_backfill_import",
    "probe_diag_ui",
@@ -452,6 +453,16 @@
   {
    "name": "probe_ime_composition_caret",
    "file": "tests/probe_ime_composition_caret.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_cloud_ime_inject",
+   "file": "tests/probe_cloud_ime_inject.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": false,

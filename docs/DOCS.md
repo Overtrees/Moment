@@ -91,7 +91,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（773 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（775 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -698,13 +698,14 @@
 - `release_1.3.1.md` — 1.3.1 合流账（2026-12-15）
 - `release_1.3.2.md` — 1.3.2 合流账（2026-12-15）
 
-### feat_* — 功能线（28 份）
+### feat_* — 功能线（29 份）
 
 新功能的方案与落地记录。
 
 - `feat_avatar_longpress_gate.md` — 头像长按门禁 + 手势页引导补齐 — feat_avatar_longpress_gate
 - `feat_bg_blur_adaptive_veil.md` — 背景图模糊 + 自适应面纱（feat_bg_blur_adaptive_veil）
 - `feat_bg_image_option.md` — 背景图片可选项 · 方案 A 落地报告
+- `feat_cloud_ime_verify_20261215.md` — 云端拼音组词验证补齐（2026-12-15）
 - `feat_delim_autoclose.md` — 定界符内回车自动闭合（feat/delim-autoclose，随 0.9.91）
 - `feat_diag_archive_date_cards.md` — 历史归档日期卡片改版（feat_diag_archive_date_cards）
 - `feat_empty_new_note_discard_20261215.md` — 新建空笔记退出不保存（双端，2026-12-15）
