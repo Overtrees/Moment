@@ -1557,7 +1557,11 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    并在此显式接管两态防回归。 */
 .editor-title-input:focus,
 .editor-title-input:focus-visible { outline: none; box-shadow: none; }
-.editor-title-meta { font-size: calc(var(--font-10) * var(--chrome-scale)); color: var(--text-secondary); pointer-events: none; display: block; width: 100%; text-align: center; line-height: 1.2; white-space: nowrap; }
+/* meta 截断守卫（fix_web_title_capsule_meta_overflow）：
+   胶囊宽按 max(标题, meta)+内距定宽、meta 变更即重定
+   宽（控制器 observer 单点）；可用宽钳制下 meta 仍超
+   内容盒时以省略号收尾，不再硬裁右缘。 */
+.editor-title-meta { font-size: calc(var(--font-10) * var(--chrome-scale)); color: var(--text-secondary); pointer-events: none; display: block; width: 100%; text-align: center; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 标题胶囊几何口径（用户口径重构）：内距只由
    .editor-title-capsule 的 padding 单值给出（两态同
    值，控制器永不写内距）；控制器只写胶囊 width 一项

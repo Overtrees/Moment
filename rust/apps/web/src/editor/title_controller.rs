@@ -46,7 +46,14 @@
 //! MutationObserver 兼听坞 class，翻转即以新布局可用
 //! 宽重跑 sync_width（写者仍唯一），并记 ph=dockflip
 //! 行；行态下 meta 被类规则隐藏，其文本宽不作胶囊内
-//! 容下限（按 computed display 判定）。
+//! 容下限（按 computed display 判定）。meta 文本本身
+//! 亦是定宽输入（时间/字数随正文编辑与时钟更新、框
+//! 架重渲染写回）：同 observer 兼听 meta 子树变更，
+//! 变更即重跑 sync_width 并记 ph=meta 行——旧触发集
+//! 漏此路，短标题下 meta 变宽后胶囊不跟随、副标题
+//! 右缘被胶囊 overflow 硬裁（用户 2026-12-15 指图
+//! 「上午 3:15 · 11字」实报；fix_web_title_capsule_
+//! meta_overflow）。
 //!
 //! 状态机：Idle → Editing ⇄ Composing → Committing →
 //! Idle。文本写回时机：compositionend（原文）、blur
@@ -930,6 +937,7 @@ impl TitleController {
             let obs_cb = Closure::wrap(Box::new(move |records: js_sys::Array| {
                 if let Ok(mut g) = rc.try_borrow_mut() {
                     let mut dock_touched = false;
+                    let mut meta_touched = false;
                     for rec in records.iter() {
                         let rec: web_sys::MutationRecord = rec.unchecked_into();
                         // 坞 class 记录不走外来变更守卫：坞类
@@ -943,12 +951,27 @@ impl TitleController {
                         };
                         if is_dock {
                             dock_touched = true;
+                        } else if rec
+                            .target()
+                            .map(|t| within(&t, &g.meta))
+                            .unwrap_or(false)
+                        {
+                            // meta 文本变更（时间/字数）是定
+                            // 宽输入的合法写者：不走外来守
+                            // 卫，置记号后统一重定宽（旧路
+                            // 只豁免不重算，meta 变宽溢出
+                            // 硬裁，见模块注）。
+                            meta_touched = true;
                         } else {
                             guard_record(&mut g, &rec);
                         }
                     }
                     if dock_touched {
                         g.on_dock_flip();
+                    }
+                    if meta_touched {
+                        g.sync_width();
+                        g.log_geom("meta");
                     }
                 }
             }) as Box<dyn FnMut(js_sys::Array)>);
