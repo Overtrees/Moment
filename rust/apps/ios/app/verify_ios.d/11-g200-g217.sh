@@ -7946,8 +7946,9 @@ need("KBW-6 corner-transparent",
      and "sampleStrip(" not in root
      and "v.backgroundColor = .clear" in root
      and "v.isOpaque = false" in root
-     and "v.layer.cornerRadius = 22" in root
-     and "v.layer.masksToBounds = true" in root
+     and "let underlay = UIView" in root
+     and "underlay.backgroundColor = T.bgUI" in root
+     and "v.layer.cornerRadius = 22" not in root
      and "v.backgroundColor = T.bgUI" not in root)
 need("KBW-7 no-wide-paint",
      'n == "_UIRemoteKeyboard"' in root

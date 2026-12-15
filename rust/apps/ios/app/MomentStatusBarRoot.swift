@@ -348,20 +348,10 @@ struct StatusBarRootContainer<Content: View>:
                             < w.bounds.height {
                         v.backgroundColor = .clear
                         v.isOpaque = false
-                        // 远程键盘镜像层圆角外白填
-                        // （首页搜索/天气 SwiftUI
-                        // TextField 路径真机+模拟器
-                        // 实证：容器/占位已 clear，
-                        // 圆角外仍纯白——白在镜像
-                        // 内容层不在 bg）：顶角按
-                        // 玻璃半径 22 裁切，圆角外
-                        // 透出页面。编辑页深色本透
-                        // 明同裁无害。
-                        v.layer.cornerRadius = 22
-                        v.layer.maskedCorners = [
-                            .layerMinXMinYCorner,
-                            .layerMaxXMinYCorner]
-                        v.layer.masksToBounds = true
+                        // 注：顶角裁切已证伪退役
+                        // （远程镜像内容不受本地
+                        // mask 裁切）；根治认根
+                        // underlay 内容层，见 embed。
                         painted += 1
                     }
                     v.subviews.forEach(walk)
@@ -500,6 +490,25 @@ struct StatusBarRootContainer<Content: View>:
             // 明底在此冒充（已 clear 时本行无
             // 副作用）。
             host.view.backgroundColor = .clear
+            // 键盘圆角 underlay（fix_ios_kb_
+            // corner_underlay，2026-12-15 对照
+            // 实证）：远程键盘 backdrop 采样认
+            // 应用内容层绘制、不认 view/窗口
+            // backgroundColor——首页搜索/天气
+            // SwiftUI 路径内容区随键盘收缩，
+            // 圆角外回落外观白；plain/editor
+            // 内容满幅绘制则正常。根视图满幅
+            // 页底 underlay 子视图（动态色浅深
+            // 自适应）使键盘下恒有内容层绘制，
+            // 圆角外透页底。变体景实证：
+            // underlay 角 (218,227,240)=页底，
+            // fieldbg/windowbg 仍纯白。
+            let underlay = UIView(frame: view.bounds)
+            underlay.backgroundColor = T.bgUI
+            underlay.isUserInteractionEnabled = false
+            underlay.autoresizingMask =
+                [.flexibleWidth, .flexibleHeight]
+            view.addSubview(underlay)
             view.addSubview(host.view)
             host.view.frame = view.bounds
             host.view.autoresizingMask =
