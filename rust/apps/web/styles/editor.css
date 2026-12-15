@@ -1309,7 +1309,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     scrollbar-gutter: stable;
     scroll-padding-block: 12px 24px;
     padding-top: 4px;
-    padding-bottom: 24px;
+    padding-bottom: calc(24px + var(--mn-kb-h, 0px));
   }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column[data-editor-column="left"] {
     padding-right: 16px;
@@ -1510,7 +1510,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    治，见 editor.rs 根节点注）；本层现仅为内容盒，高度
    口径不变。 */
 .detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
-.editor-pad { padding: calc(env(safe-area-inset-top) + 155px * var(--chrome-scale)) 16px calc(env(safe-area-inset-bottom) + 32px); }
+/* 键盘避让底距（fix_web_keyboard_caret_visibility）：--mn-kb-h
+   由桥按 visualViewport 带同步（覆盖式键盘高，键盘收起
+   撤变量回落 0）——文末行被键盘盖住时也有上推滚动余
+   量，光标可见性单源 ensureCaretVisible 按差值滚动。 */
+.editor-pad { padding: calc(env(safe-area-inset-top) + 155px * var(--chrome-scale)) 16px calc(env(safe-area-inset-bottom) + 32px + var(--mn-kb-h, 0px)); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }
 /* 常驻横幅底部避让（2026-12-07 fix_ephemeral_banner）：
    只读/会话横幅（.storage-readonly-banner，z 3900）常驻
@@ -1529,7 +1533,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    横幅不在场时类与变量同撤、内距回落原值逐值不变。
    层级关系不动（横幅 3900 < toast 5000 < 更新条 6000
    < 斜杠 9999）。 */
-body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bottom) + 32px + var(--mn-banner-h, 0px) + var(--mn-bottom-slot-lift, 0px) + 16px); }
+body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bottom) + 32px + var(--mn-kb-h, 0px) + var(--mn-banner-h, 0px) + var(--mn-bottom-slot-lift, 0px) + 16px); }
 /* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换）。
    两侧预留 = 顶行 inset 变量 + fab 宽 46（原写死 62 = 16 + 46 的
    派生化，fix_web_editor_toprow_safearea）：横屏 inset 增大时预留

@@ -6509,6 +6509,54 @@ print("✓ §113 可见偏移落点恒在尾锚前：visEndOfTextNode 单源+越
 PYEOF113
 [ $? -ne 0 ] && FAIL=1
 
+# --- 114) 键盘升起光标可见性锁
+# （fix_web_keyboard_caret_visibility：覆盖式键盘只缩 vv、
+# innerHeight 不变，旧 ensureVisible 拿 innerHeight 判界恒
+# 判可见、vv resize 无避让——下半屏打字行被键盘盖住不上
+# 推、文末行无上推余量、程序 focus 无 preventScroll 把宿
+# 主顶滚入视口致兼容 click 串邻段。机制单源 core
+# ensureCaretVisible：vv 带判界+差值滚正确滚动器+--mn-kb-h
+# 撑底距+focusHost preventScroll，触发面落焦/vv resize/
+# 折叠光标 selectionchange）---
+echo "§114 键盘升起光标可见性（fix_web_keyboard_caret_visibility）"
+gate python3 - "$WEB" <<'PYEOF114'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
+      for n in ("core.js", "apply.js", "selection.js", "md-session.js", "canvas.js", "drag.js")}
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
+               "function vvBand()", "function ensureCaretVisible(why)",
+               "function requestCaretVisible(why)",
+               "onGlobal(window.visualViewport, 'resize'",
+               "onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'))",
+               "'--mn-kb-h'"):
+    if needle not in js["core.js"]:
+        fail.append("core 缺 " + needle[:50])
+if "requestCaretVisible('focus')" not in js["apply.js"]:
+    fail.append("apply __mnFocus 未走 requestCaretVisible")
+if js["apply.js"].count("const band = vvBand();") != 2:
+    fail.append("apply 原子/面面板未双走 vvBand 钳制")
+for name, src in js.items():
+    if "hostOf(el).focus()" in src:
+        fail.append(name + " 程序 focus 无 preventScroll 残留")
+    if "innerHeight - 8" in src:
+        fail.append(name + " innerHeight 判界残留")
+if "var(--mn-kb-h, 0px)" not in css:
+    fail.append("editor.css 未消费 --mn-kb-h 底距")
+if "vy + vh - top - 8.0" not in render:
+    fail.append("render 斜杠面板限高未走 vv 带底")
+if "calc(100dvh - {}px)" in render:
+    fail.append("render 斜杠面板 100dvh 限高残留")
+if not (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").exists():
+    fail.append("探针 probe_keyboard_caret_visibility 未入册")
+if fail:
+    print("§114 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §114 键盘升起光标可见性：vv 带单源+preventScroll+kb 底距+旧判界零残留+探针入册")
+PYEOF114
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

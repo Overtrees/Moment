@@ -192,7 +192,7 @@
   function placeNativeAt(pos) {
     const el = root.querySelector('[data-bid="' + pos.bid + '"]');
     if (!el) return;
-    hostOf(el).focus();
+    focusHost(el);
     const p = rangePoint(el, pos.off);
     const r = document.createRange();
     r.setStart(p[0], p[1]);

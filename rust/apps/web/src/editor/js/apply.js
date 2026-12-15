@@ -105,7 +105,7 @@
     // editor.inline_seed，桥装载时由 Rust 按当前语言解析
     // 注入 window.__mnSeedInline，fix_factory_seed_
     // i18n_2）的包裹，光标落其后。
-    hostOf(el).focus();
+    focusHost(el);
     const sel = window.getSelection();
     let range = null;
     if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
@@ -261,7 +261,7 @@
   function applyInlineSource(act, el) {
     const mark = SRC_MARKS[act];
     if (!mark) return;
-    hostOf(el).focus();
+    focusHost(el);
     const sel = window.getSelection();
     let range = null;
     if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
@@ -310,7 +310,7 @@
     url = String(url).replace(/\(/g, '%28').replace(/\)/g, '%29');
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
-    hostOf(el).focus();
+    focusHost(el);
     let had = restoreSel(el);
     if (!had) {
       // W1 link 落点根治：表单获焦+strip 令牌后 savedRange
@@ -369,19 +369,12 @@
   };
   window.__mnFocus = (bid, offset, len) => {
     let tries = 0;
-    // 聚焦平滑（调优评估衔接项）：落点后一帧检查光标 rect，
-    // 出视口才做 block:'nearest' 最小滚动——原生 focus 滚动在
-    // 本应用的 Safari 标签页几何下有帧级闪烁/不到位风险；不给
-    // 块插入加高度动画（会与 contenteditable 光标打架）。
-    const ensureVisible = (el, range) => {
-      requestAnimationFrame(() => {
-        const rects = range.getClientRects();
-        const r = rects && rects.length ? rects[rects.length - 1] : el.getBoundingClientRect();
-        if (r && (r.bottom > window.innerHeight - 8 || r.top < 8)) {
-          el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        }
-      });
-    };
+    // 落点可见性走 core 单源 ensureCaretVisible（vv 带判
+    // 界+差值滚动，fix_web_keyboard_caret_visibility）：
+    // 旧内联 ensureVisible 拿 innerHeight 判界+scrollIntoView
+    // nearest，键盘覆盖式升起时恒判可见、光标被键盘盖住
+    // 不上推；不给块插入加高度动画（会与 contenteditable
+    // 光标打架）。
     const attempt = () => {
       const el = root.querySelector('[data-bid="' + bid + '"]');
       if (!el) {
@@ -392,7 +385,7 @@
       // 陷阱 2（S2）：先聚焦宿主、再在段落内以文本游走置
       // Range——段落自身非 contenteditable 时 el.focus()
       // 是空转（焦点不入、键盘不达）。
-      hostOf(el).focus();
+      focusHost(el);
       // 落点换算走 rangePoint 单点（源码坐标、<br> 计 1、
       // 空行落元素边界）：旧文本游走不计 <br> 且无法表达
       // 空行位置，/code 落点 4 被映射进闭合围栏第 1 字后，
@@ -415,7 +408,7 @@
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
-      ensureVisible(el, range);
+      requestCaretVisible('focus');
     };
     attempt();
   };
@@ -637,7 +630,8 @@
     // 溢翻上方、再钳 [8, vh-高-8]。
     const rect = sp.getBoundingClientRect();
     const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const band = vvBand();
+    const vh = band.bottom;
     const width = Math.min(420, Math.max(220, rect.width), vw - 16);
     wrap.style.width = width + 'px';
     wrap.style.left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8)) + 'px';
@@ -647,9 +641,9 @@
     atomEditorEl = wrap;
     const wrapH = wrap.getBoundingClientRect().height;
     if (rect.bottom + 6 + wrapH > vh - 8) {
-      wrap.style.top = Math.max(8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
+      wrap.style.top = Math.max(band.top + 8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
     }
-    ta.focus();
+    focusHost(ta);
     if (initialText !== undefined) {
       ta.setSelectionRange(ta.value.length, ta.value.length);
     } else ta.select();
@@ -851,7 +845,8 @@
     wrap.appendChild(form);
     const rect = face.el.getBoundingClientRect();
     const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const band = vvBand();
+    const vh = band.bottom;
     const width = Math.min(420, Math.max(220, rect.width), vw - 16);
     wrap.style.width = width + 'px';
     wrap.style.left = Math.min(Math.max(8, rect.left),
@@ -861,10 +856,10 @@
     facePanelEl = wrap;
     const wrapH = wrap.getBoundingClientRect().height;
     if (rect.bottom + 6 + wrapH > vh - 8) {
-      wrap.style.top = Math.max(8,
+      wrap.style.top = Math.max(band.top + 8,
         Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
     }
-    ta.focus();
+    focusHost(ta);
     ta.select();
     let done = false;
     const commit = (save, via) => {
@@ -922,7 +917,7 @@
       // textarea 焦点（落 md-hit/宿主），开后 600ms 内
       // 的 blur 是该回声、不是用户离开：回焦不提交。
       if (Date.now() - openedAt < 600) {
-        setTimeout(() => { if (facePanelEl === wrap) ta.focus(); }, 0);
+        setTimeout(() => { if (facePanelEl === wrap) focusHost(ta); }, 0);
         return;
       }
       commit(true, 'blur');
@@ -970,7 +965,7 @@
         // 不二次开、不让焦点落回面宿主触发 blur 提交。
         const ta = facePanelEl
           && facePanelEl.querySelector('textarea');
-        if (ta) { ta.focus(); ta.select(); }
+        if (ta) { focusHost(ta); ta.select(); }
         return;
       }
     }

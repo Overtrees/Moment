@@ -147,6 +147,123 @@
     return el.closest('[contenteditable]') || el;
   }
 
+  // ── 光标可见性单源（fix_web_keyboard_caret_visibility）──
+  // 病灶（2026-12-15 同族审计实测）：软键盘升起只缩
+  // visualViewport、innerHeight 不变（无 interactive-widget
+  // 的覆盖式键盘），旧 ensureVisible 拿 innerHeight 判界恒
+  // 判「可见」、vv resize 无任何光标避让监听——点正文下半
+  // 屏进编辑后键盘盖住打字行，页面不上推（探针量测：vv
+  // 852→500 后光标底缘超 vv 底缘 +44、scrollY 不动，续打
+  // 仍 +44）；文末行更无滚动余量（底距仅 safe+32，滚到
+  // 底光标底缘仍在 innerHeight-113、键盘顶之下）。且程序
+  // focus() 无 preventScroll 时浏览器把整游程宿主顶滚入
+  // 视口（scrollY 301→0），兼容 click 随之串到邻段。
+  // 机制整替：①程序聚焦恒 preventScroll（focusHost 单
+  // 点），滚动只归本机制按光标行几何决策；②判界恒走
+  // visualViewport 带 [offsetTop, offsetTop+height]（与斜
+  // 杠面板定位同口径），光标底缘越带底-12 / 顶缘越带顶
+  // +8 才按差值滚正确滚动器（独立双栏栏容器 / window）；
+  // ③键盘高同步为 --mn-kb-h 撑编辑页底距（editor.css 消
+  // 费），文末行也有上推余量；④触发面 = 程序落焦
+  // （__mnFocus）+ vv/window resize（键盘升降）+ 折叠光
+  // 标 selectionchange（打字换行/回车续行跟随）。用户主
+  // 动滚动不触发（scroll 不在触发面、非折叠选区不抢），
+  // 平台已自行揭示时差值 ≤0 恒空转、不与 Safari 双推。
+  function focusHost(el) {
+    const host = hostOf(el);
+    if (!host || !host.focus) return host;
+    try { host.focus({ preventScroll: true }); }
+    catch (_) { host.focus(); }
+    return host;
+  }
+  function vvBand() {
+    const vv = window.visualViewport;
+    if (vv && vv.height > 0) {
+      return { top: vv.offsetTop || 0, bottom: (vv.offsetTop || 0) + vv.height,
+        kb: Math.max(0, window.innerHeight - (vv.offsetTop || 0) - vv.height) };
+    }
+    return { top: 0, bottom: window.innerHeight, kb: 0 };
+  }
+  let kbVarLast = -1;
+  function syncKbVar() {
+    const kb = Math.round(vvBand().kb);
+    if (Math.abs(kb - kbVarLast) <= 1) return kb;
+    kbVarLast = kb;
+    if (kb > 0) document.documentElement.style.setProperty('--mn-kb-h', kb + 'px');
+    else document.documentElement.style.removeProperty('--mn-kb-h');
+    return kb;
+  }
+  bridgeDisposers.push(() => {
+    document.documentElement.style.removeProperty('--mn-kb-h');
+    kbVarLast = -1;
+  });
+  function caretFocusRect() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.focusNode || !root.contains(sel.focusNode)) return null;
+    try {
+      const probe = document.createRange();
+      probe.setStart(sel.focusNode, sel.focusOffset);
+      probe.collapse(true);
+      const rects = probe.getClientRects();
+      if (rects && rects.length) return rects[rects.length - 1];
+      const r = probe.getBoundingClientRect();
+      if (r && (r.height || r.top || r.bottom)) return r;
+    } catch (_) {}
+    const el = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
+    return el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+  }
+  function ensureCaretVisible(why) {
+    if (composing) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus')) return;
+    const rect = caretFocusRect();
+    if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
+    const band = vvBand();
+    let delta = 0;
+    if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
+    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
+    if (!delta || Math.abs(delta) < 1) return;
+    const anchorEl = sel.focusNode.nodeType === 1
+      ? sel.focusNode : sel.focusNode.parentElement;
+    const col = anchorEl && anchorEl.closest
+      ? anchorEl.closest('.editor-column') : null;
+    const colScrolls = col && col.scrollHeight > col.clientHeight + 1
+      && /auto|scroll/.test(getComputedStyle(col).overflowY);
+    if (colScrolls) {
+      col.scrollTop += delta;
+    } else {
+      // 编排滚动打标（与失焦回顶同口径）：免 Rust 侧
+      // 「滚动即关菜单」把斜杠/菜单链误关。
+      window.__mnProgScroll = { y: (window.scrollY || 0) + delta, until: Date.now() + 600 };
+      window.scrollBy(0, delta);
+    }
+    mnNote('caret visible scroll why=' + why
+      + ' delta=' + Math.round(delta)
+      + ' caretBottom=' + Math.round(rect.bottom)
+      + ' vvBottom=' + Math.round(band.bottom)
+      + ' kb=' + Math.round(band.kb)
+      + ' scroller=' + (colScrolls ? 'column' : 'window'));
+  }
+  let caretVisRaf = 0;
+  function requestCaretVisible(why) {
+    if (caretVisRaf) return;
+    caretVisRaf = requestAnimationFrame(() => {
+      caretVisRaf = 0;
+      syncKbVar();
+      ensureCaretVisible(why);
+    });
+  }
+  bridgeDisposers.push(() => {
+    if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
+    caretVisRaf = 0;
+  });
+  if (window.visualViewport) {
+    onGlobal(window.visualViewport, 'resize', () => requestCaretVisible('vv-resize'));
+  }
+  onGlobal(window, 'resize', () => requestCaretVisible('win-resize'));
+  onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'));
+  syncKbVar();
+
   function fragHtml(range) {
     const d = document.createElement('div');
     d.appendChild(range.cloneContents());
@@ -305,7 +422,7 @@
     return Array.from(root.querySelectorAll('[data-bid]')).filter((n) => n.isContentEditable);
   }
   function setCaretEdge(el, toEnd) {
-    hostOf(el).focus();
+    focusHost(el);
     const r = document.createRange();
     // 混合渲染：标题/引用标记零宽隐藏，段首落点钳到
     // 标记后（文字起点），防打字插到标记前破骨架。
@@ -341,7 +458,7 @@
     sel.addRange(r);
   }
   function setCaretByPoint(el, x, y) {
-    hostOf(el).focus();
+    focusHost(el);
     if (!document.caretRangeFromPoint) return false;
     const range = document.caretRangeFromPoint(x, y);
     if (!range || !el.contains(range.startContainer)) return false;

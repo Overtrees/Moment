@@ -878,7 +878,7 @@
             return;
           }
           if (typeof window.__mnFocus === 'function') window.__mnFocus(keepBid, keepOff);
-          else cur.focus();
+          else focusHost(cur);
         });
       });
     } else if (panel || el.dataset.slashPos) {
