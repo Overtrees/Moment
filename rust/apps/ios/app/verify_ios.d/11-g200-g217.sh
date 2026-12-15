@@ -8795,7 +8795,7 @@ def need(name, cond):
 en = src.get("MomentEmptyNote.swift", "")
 need("EMPTYNOTE-1 fingerprint-fields", all(k in en for k in ['"title": title', '"pinned": pinned', '"doc": stripIds(doc)', '"bgColor"', '"bgImage"', '"layout"', '"avatar"']) and "removeValue(forKey: \"id\")" in en)
 need("EMPTYNOTE-2 synthetic-title", "syntheticTitle" in en and "func noteTitleCommit" in en and "noteTitleCommit(trimmed:" in src.get("MomentEditorHeader.swift", ""))
-need("EMPTYNOTE-3 arm-only-create", all_src.count(".armEmptyNewNote(fingerprint:") == 1 and "armEmptyNewNote(fingerprint:" in src.get("MomentHomeListRows.swift", ""))
+need("EMPTYNOTE-3 arm-only-create", all_src.count(".armEmptyNewNote()") == 1 and "armEmptyNewNote()" in src.get("MomentHomeListRows.swift", ""))
 need("EMPTYNOTE-4 close-points", 'closeSession(via: "back")' in src.get("MomentEditorHeader.swift", "") and 'closeSession(via: "session-end")' in src.get("MomentEditorTransitionHost.swift", "") and src.get("MomentEditorHeader.swift", "").count("closeSession(") == 1)
 need("EMPTYNOTE-5 no-resurrect", src.get("MomentEditorModelHistory.swift", "").count("emptyNewNote?.discarded") >= 3)
 need("EMPTYNOTE-6 hard-delete", "removeSilently(item)" in en and "commitPendingDeletion(id: id)" in en and "softRemove" not in en)

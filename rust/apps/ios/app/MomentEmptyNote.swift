@@ -68,11 +68,9 @@ enum EmptyNote {
             ? "" : item.title
         return fingerprint(
             title: title,
-            doc: item.raw["doc"]
-                as? [[String: Any]]
-                ?? item.blocks.map {
-                    $0.flushedNode()
-                },
+            doc: item.blocks.map {
+                $0.flushedNode()
+            },
             bgColor: item.bgColor,
             bgImageFileId: item.bgImageFileId,
             layout: item.raw["layout"]
@@ -107,7 +105,14 @@ extension EditorModel {
     /// 初始指纹由新建篇本体算出、标记同点落
     /// meta——会话内退出判与杀进程后启动判共
     /// 用同一指纹值。
-    func armEmptyNewNote(fingerprint: String) {
+    func armEmptyNewNote() {
+        // 初始指纹认会话面当前值（与退出判同
+        // 面 flushedNode；raw doc 形态差曾致等
+        // 值恒假、pristine 不丢弃 audit 实证）。
+        emptyNewNote = EmptyNewNoteSession(
+            fingerprint: "")
+        let fingerprint =
+            emptyNewNoteCurrentFingerprint()
         emptyNewNote = EmptyNewNoteSession(
             fingerprint: fingerprint)
         library.armEmptyNewNoteMarker(
