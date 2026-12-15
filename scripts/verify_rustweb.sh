@@ -4936,8 +4936,13 @@ if editor.count("RunSegView {") != 3:
 # 桥三陷阱锚：hostOf 单点 / 光标段跟踪器 / 组字延后
 if "function hostOf(el)" not in ejs:
     bad("桥 hostOf 宿主映射单点缺失")
-if ejs.count("hostOf(el).focus()") < 6:
-    bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
+# 改判血统（2026-12-15 线 B 合流）：程序 focus 整替 focusHost(el)
+# 单源（preventScroll），旧 hostOf(el).focus() 计数口径退役；
+# 新锁 focusHost(el) 消费 ≥6 + 旧形态零残留负对照。
+if ejs.count("focusHost(el)") < 6:
+    bad(f"聚焦宿主口径应 ≥6 处 focusHost(el)（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('focusHost(el)')}")
+if "hostOf(el).focus()" in ejs:
+    bad("旧 hostOf(el).focus() 无 preventScroll 形态残留（线 B 改判负对照）")
 if "collapsed: sel.isCollapsed" not in ejs or "op: 'focusBlock'" not in ejs:
     bad("光标段跟踪器缺失（selectionchange → focusBlock）")
 # focus_req 落点消费须走挂载守卫（批七修复线）：一次性 __mnFocus
@@ -4973,7 +4978,7 @@ if "await readDiag(page)" in probe_rh:
 if probe_rh.count("readDiagExpect(page") < 5:
     bad(f"probe_run_host Diag 读点应 5 处全改判，实 {probe_rh.count('readDiagExpect(page')}")
 if not fail:
-    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 l1_manifest / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
+    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（focusHost 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 l1_manifest / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"
