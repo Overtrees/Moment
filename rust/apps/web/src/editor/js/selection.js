@@ -57,14 +57,17 @@
     return e;
   }
   // 元素前光标锚：紧邻文本节点可见末尾；紧邻元素/无兄弟
-  // 建 ZWSP 锚落其末（打字落锚后、原子前，偏移剥锚同口径）。
+  // 建 ZWSP 锚落锚前（打字落锚前、原子前，偏移剥锚同口
+  // 径）。旧口径落锚后 [t,1]：锚成可删字符，删空续打文
+  // 后再退格先删隐形锚、光标坠元素边界绘行末（线 C，
+  // 与 caretAnchorAfterEl 落锚前同口径整替）。
   function caretAnchorBeforeEl(elm) {
     let n = elm.previousSibling;
     while (n && n.nodeType === 3 && n.textContent === '') n = n.previousSibling;
     if (n && n.nodeType === 3) return [n, visEndOfTextNode(n)];
     const t = document.createTextNode('\u200b');
     elm.parentNode.insertBefore(t, elm);
-    return [t, 1];
+    return [t, 0];
   }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
   // → Range 端点 [node, off]
@@ -201,6 +204,84 @@
     sel.removeAllRanges();
     sel.addRange(r);
   }
+  // 选区锚规范化单点（线 C，2026-12-15 真机 Safari 复现：
+  // 行首引用原子后打字光标盖字、删空续打文后光标跳行末
+  // 右缘）。线 T/V/Y 只治程序落点（rangePoint 恒文本锚），
+  // 浏览器原生生成的折叠选区不在其内：点按原子后空白
+  // Safari/WebKit 落 [ZWSP 锚,1]（锚后），续打文落锚后、
+  // 光标亲和贴原子面绘盖字；删空后再退格删掉隐形 ZWSP
+  // 本体，锚坠 [段落 DIV,1] 元素边界无几何锚，Safari
+  // 按行盒绘行末（桌面 WebKit 实测 del-5 anchorType=1
+  // nRects=0 复刻）。原生删除/方向键/caretRangeFromPoint
+  // 同可产元素边界或原子内锚。规范化三形态恒回文本锚：
+  // ①元素边界→posFromNode+rangePoint 同坐标重落；②原子/
+  // 骨架面内文本锚→同坐标 rangePoint 钳近侧面外；③光标
+  // 恰在 ZWSP 锚后→移锚前（锚不可删、续打恒落锚前与
+  // 程序落点同形）。非折叠选区（整选原子）/源码态块/组
+  // 字中不干预；决策经 mnNote 记 Diag（形态+坐标+矩形）。
+  let caretNormBusy = false;
+  function normalizeCaretAnchor(why, force) {
+    if (caretNormBusy || (composing && !force)) return false;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.isCollapsed || !sel.anchorNode) return false;
+    const an = sel.anchorNode;
+    if (!root.contains(an)) return false;
+    let el = nodeBlockEl(an);
+    if (!el && an.nodeType === 1 && an.classList && an.classList.contains('run-host')) {
+      const kid = an.childNodes[Math.min(sel.anchorOffset, an.childNodes.length - 1)];
+      el = kid ? nodeBlockEl(kid) : null;
+    }
+    if (!el || !el.isContentEditable || isSrcBlock(el)) return false;
+    const host = hostOf(el);
+    if (!host || document.activeElement !== host) return false;
+    let pn = null, po = 0, form = null;
+    if (an.nodeType === 1) {
+      form = 'boundary';
+      const off = posFromNode(el, an, sel.anchorOffset);
+      [pn, po] = rangePoint(el, off);
+    } else if (an.nodeType === 3) {
+      const face = an.parentElement && an.parentElement.closest
+        ? an.parentElement.closest('span.mn-atom, .md-skel') : null;
+      if (face && el.contains(face)) {
+        form = 'in-face';
+        const off = posFromNode(el, an, sel.anchorOffset);
+        [pn, po] = rangePoint(el, off);
+      } else if (sel.anchorOffset > 0 && an.textContent[sel.anchorOffset - 1] === '\u200b') {
+        form = 'after-zwsp';
+        po = sel.anchorOffset;
+        while (po > 0 && an.textContent[po - 1] === '\u200b') po--;
+        pn = an;
+      } else if (an.textContent === '') {
+        form = 'empty-text';
+        const off = posFromNode(el, an, 0);
+        [pn, po] = rangePoint(el, off);
+      }
+    }
+    if (!form || (pn === an && po === sel.anchorOffset)) return false;
+    const fromOff = sel.anchorOffset;
+    caretNormBusy = true;
+    try {
+      const r = document.createRange();
+      r.setStart(pn, po);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      const rects = r.getClientRects();
+      const b = rects && rects.length ? rects[0] : null;
+      mnNote('caret anchor normalize why=' + why + ' form=' + form
+        + ' bid=' + el.dataset.bid + ' from=' + an.nodeName + '@' + fromOff
+        + ' rect=' + (b ? Math.round(b.left) + ',' + Math.round(b.top)
+          + ' h=' + Math.round(b.height) : 'none'));
+    } finally { caretNormBusy = false; }
+    return true;
+  }
+  // 输入前规范化（捕获相先于各 beforeinput 守卫）：点按
+  // 落锚后/边界后首字输入前先回文本锚，续打不落锚后、
+  // 删除不先删隐形锚。组字中 beforeinput 是 IME 自有，
+  // 不干预（组字起点由 compositionstart 钩规范化）。
+  root.addEventListener('beforeinput', (e) => {
+    if (!e.isComposing) normalizeCaretAnchor('beforeinput:' + e.inputType);
+  }, true);
   // 端点排序（文档序 = editableBlocks 阅读序）：原生跨段
   // 选区（nativeSpan）的唯一排序点，不另立第二套。
   function orderPair(a, f) {
@@ -419,6 +500,11 @@
   // 在下文（画布落焦节 / 按压状态机节），互不相干。
   // 组合输入开始前先收拢选区（删除会与 IME 抢占同一块 DOM）
   root.addEventListener('compositionstart', () => {
+    // 组字起点锚规范化（线 C）：marked text 落地前把锚后/
+    // 边界锚回文本锚，组字不落 ZWSP 锚后贴原子面。core
+    // 组字标志监听先行已置 composing，此处 force 放行本
+    // 拍（选区仍是组字前形态、移动安全）。
+    normalizeCaretAnchor('compositionstart', true);
     // 原生跨段选区（S3）：组字前收拢到焦端（焦点段 = 组
     // 字落点），防 IME 在跨段选区上直改 DOM 与模型分叉。
     const cspan = nativeSpan();
@@ -442,6 +528,9 @@
   let caretBid = null;
   onGlobal(document, 'selectionchange', () => {
     if (composing) return;
+    // 锚规范化（线 C）：点按/原生删除/方向键产出的边界/
+    // 锚后折叠选区即时回文本锚，不等首字输入才纠。
+    normalizeCaretAnchor('selectionchange');
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || !sel.anchorNode || !root.contains(sel.anchorNode)) return;
     const aEl = nodeBlockEl(sel.anchorNode);

@@ -465,6 +465,9 @@
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
+    // hit-test 可产元素边界/锚后锚（线 C）：落点即时规
+    // 范化回文本锚，方向键跨块落点不留边界亲和。
+    normalizeCaretAnchor('caret-by-point');
     return true;
   }
   // 光标所在行的矩形：折叠 range 在块尾（元素偏移形）时

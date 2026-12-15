@@ -392,6 +392,7 @@
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
 - `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
 - `fix_web_caret_cover_text_20261214.md` — fix_web_caret_cover_text（2026-12-14 线 V）
+- `fix_web_head_atom_caret_cover_20261215.md` — 行首原子续打盖字+删空跳行末，原生选区锚规范化（2026-12-15 线 C）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_dino_blur_20261214.md` — 线 U Web 恐龙深色糊团（2026-12-14）
 - `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）

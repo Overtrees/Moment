@@ -29,6 +29,9 @@
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(savedRange);
+      // 存档选区可为原生边界/锚后形态（线 C）：恢复即
+      // 规范化回文本锚，不把边界亲和带回编辑面。
+      normalizeCaretAnchor('restore-sel');
       return true;
     }
     return false;
@@ -351,7 +354,9 @@
         '[' + (window.__mnSeedLink || '') + '](' + url + ')');
       const r = sel.getRangeAt(0);
       r.insertNode(lit);
-      r.setStartAfter(lit);
+      // 字面尾落点锚文本节点内（线 C 扩大审计：setStartAfter
+      // 元素边界无几何锚，同族整替）。
+      r.setStart(lit, lit.textContent.length);
       r.collapse(true);
       sel.removeAllRanges();
       sel.addRange(r);

@@ -50,8 +50,10 @@
    "probe_block_compat",
    "probe_bottom_slot_stack",
    "probe_card_face_align",
+   "probe_caret_anchor_normalize",
    "probe_caret_cover_seq",
    "probe_caret_cover_text",
+   "probe_caret_head_atom_delete",
    "probe_click_dead",
    "probe_demo_backfill_import",
    "probe_diag_ui",
@@ -404,6 +406,16 @@
    "lock_contract": "behavior"
   },
   {
+   "name": "probe_caret_anchor_normalize",
+   "file": "tests/probe_caret_anchor_normalize.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_caret_cover_seq",
    "file": "tests/probe_caret_cover_seq.mjs",
    "level": "L1",
@@ -416,6 +428,16 @@
   {
    "name": "probe_caret_cover_text",
    "file": "tests/probe_caret_cover_text.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_caret_head_atom_delete",
+   "file": "tests/probe_caret_head_atom_delete.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,
