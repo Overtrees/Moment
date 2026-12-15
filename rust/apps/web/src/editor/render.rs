@@ -1317,11 +1317,12 @@ pub(super) fn SlashPanel(
     }
     // 动态限高（原版 slash-panel 内联口径）：上限随锚点位
     // 置收紧、面板永不溢出视口底——下半部带靠收缩而非翻
-    // 转解决；CSS 的静态 max-height:320 只作兜底。
-    let style = format!(
-        "left:{left}px;top:{top}px;width:{width}px;max-height:min(320px,calc(100dvh - {}px))",
-        top + 16.0
-    );
+    // 转解决；CSS 的静态 max-height:320 只作兜底。限高底
+    // 界走 vv 带底（vy+vh，fix_web_keyboard_caret_
+    // visibility）：旧口径 100dvh 在覆盖式键盘下不变，
+    // 面板底可越键盘顶被盖。
+    let max_h = (vy + vh - top - 8.0).clamp(120.0, 320.0);
+    let style = format!("left:{left}px;top:{top}px;width:{width}px;max-height:{max_h}px");
     if link_for.read().as_deref() == Some(bid.as_str()) {
         // 链接表单（斜杠审计 S8，原版口径）：预填 https:// 并
         // 聚焦全选；取消只退回命令列表（面板不关）；校验走 URL
