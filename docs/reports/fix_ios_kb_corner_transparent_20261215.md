@@ -1,5 +1,7 @@
 # iOS 键盘直角无圆角悬浮根治（2026-12-15）
 
+> 状态：证据（2026-12-15）
+
 用户真机：编辑页输入态键盘本身左右上角页面背景色、键盘呈直角无圆角悬浮；其他 app/系统键盘悬浮圆角正常。圆角外同色。
 
 定因：旧涂色机制采样相邻面平色涂满 UIKeyboardItemContainerView/_UIRemoteKeyboardPlaceholderView 矩形（线S/F），不透明平色填满圆角外，压掉系统键盘圆角悬浮形态呈直角。输入附件视图/keyboardAppearance 全仓无设置，非其因。
