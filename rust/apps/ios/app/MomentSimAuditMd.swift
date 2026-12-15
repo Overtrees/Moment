@@ -102,7 +102,7 @@ final class AuditMdRunner {
         case "sel-pingpong": planSelPingpong()
         case "caret-align": planCaretAlign(); case "enter-caret": planEnterCaret()
         case "mix-head-bold": planMixHeadBold()
-        case "mark-tap-real": planMarkTapReal()
+        case "mark-tap-real": planMarkTapReal(); case "wrap-tap-real": planWrapTapReal()
         case "md-mark-preview": planMdMarkPreview()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow()

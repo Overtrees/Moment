@@ -8107,7 +8107,7 @@ need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasA
 need("MIX-2 plain-tap-fallback", "onCharTap" in src.get("MomentMdViews.swift","") and "handleMdPreviewCharTap" in all_s and "md mark tap fallback" in all_s) # 线E续改判：普通点按回编辑并入字符点按分流（标记开面板/普通进编辑），旧 onPlainTap 退役
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
 need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
-need("MIX-10 atom-tap-face-only", "characterIndex(" not in src.get("MomentEditorTextView.swift","") and "candidates.min" in src.get("MomentEditorTextView.swift","") and "rect.contains(point)" in src.get("MomentEditorTextView.swift",""))
+need("MIX-10 atom-tap-face-only", "characterIndex(" not in src.get("MomentEditorTextView.swift","") and "candidates.min" in src.get("MomentEditorTextView.swift","") and "frags.first(where:" in src.get("MomentEditorTextView.swift",""))
 need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("MomentEditorTextView.swift","") and "热区随面收敛" in src.get("MomentEditorTextView.swift",""))
 need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))
 need("MIX-6 atom-table-split", "EDIT atom table split" in all_s and "atomSlashActs" in all_s)
@@ -8862,4 +8862,25 @@ if [ "$SLIMOUT" = "SLIM OK" ]; then
   ok "SLIM-1..10 -Osize双链/dead_strip/strip+侧档/剥前双门/mathjax deflate/负对照/car合并形态+iphone-only/patched accord入仓"
 else
   bad "SLIM 包体瘦身机制漂移：$SLIMOUT"
+fi
+
+# WRAPTAP 跨行样式面点按劫持锁（2026-12-15 真机 18:13 hashtag 跨行点续打仍开面板）：
+# 命中逐分片 contains、负对照 union 包围矩形回潮、wrap-tap-real 真触摸景登记。
+WRAPOUT=$(python3 - <<'PYEOF'
+import glob
+all_src = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob("Moment*.swift")))
+tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("WRAPTAP-1 fragment-hit", "let frags = selectionRects(for: tr)" in tv and "frags.first(where:" in tv)
+need("WRAPTAP-2 negative-union", ".reduce(CGRect.null)" not in tv)
+need("WRAPTAP-3 scene", "func planWrapTapReal()" in all_src and '"wrap-tap-real"' in all_src)
+print("WRAPTAP FAIL: " + "; ".join(problems) if problems else "WRAPTAP OK")
+PYEOF
+)
+if [ "$WRAPOUT" = "WRAPTAP OK" ]; then
+  ok "WRAPTAP-1..3 跨行面逐分片命中/union负对照/wrap-tap-real景"
+else
+  bad "WRAPTAP 跨行点按机制漂移：$WRAPOUT"
 fi

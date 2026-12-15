@@ -205,7 +205,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -281,6 +281,28 @@ jobs:
                 echo "marktap opened $GOT"
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true; cat "audit-md-${scene}.txt" || true
                 [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 8 ] && echo "MARK TAP ALL MATCH 8/8" || { echo "MARK TAP MISMATCH"; exit 1; }
+                ;;
+              wrap-tap-real)
+                # 跨行样式面真触摸:4 目标 idb tap,opened 与 expect 对应且面 frags>=2。
+                for i in $(seq 1 60); do [ "$(grep -a -c "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                grep -a "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/wraptap-targets.txt
+                while read -r line; do
+                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+                  TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  echo "idb tap $TX $TY $line"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+                  sleep 2
+                done < /tmp/wraptap-targets.txt
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                EXP=$(grep -a "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
+                GOT=$(grep -a "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*wraptap opened //' | tr '\n' ' ')
+                echo "wraptap expect $EXP"
+                echo "wraptap opened $GOT"
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true; cat "audit-md-${scene}.txt" || true
+                [ "$EXP" = "$GOT" ] && [ "$(echo $EXP | wc -w)" -eq 4 ] && ! grep -a "wraptap target" "audit-md-${scene}.txt" | grep -q "frags=1" && echo "WRAP TAP ALL MATCH 4/4" || { echo "WRAP TAP MISMATCH"; exit 1; }
                 ;;
               md-mark-preview)
                 # 纯标记预览段逐面真触摸（线E续）：5 面开面板+普通文进编辑+粗体提交保源码。

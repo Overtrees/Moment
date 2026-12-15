@@ -671,21 +671,29 @@ final class EditorTextView: UITextView {
                         + f.storageRange.length),
                   let tr = textRange(from: p0, to: p1)
             else { continue }
-            let rect = selectionRects(for: tr)
+            // 跨行面逐分片判（2026-12-15 真机
+            // 日志 18:13 hashtag at=15+3 跨行，
+            // 点次行续打 x=60..150 仍命中）：
+            // selectionRects 分片 union 成包围
+            // 矩形会覆盖次行面外文本，命中只认
+            // 实际字形分片，面外落原生光标。
+            let frags = selectionRects(for: tr)
                 .map(\.rect)
-                .reduce(CGRect.null) {
-                    $0.union($1) }
-            if rect.isNull { continue }
-            let dx = point.x - rect.midX
-            let dy = point.y - rect.midY
-            let d2 = dx * dx + dy * dy
+                .filter { !$0.isNull
+                    && $0.width > 0 }
+            if frags.isEmpty { continue }
+            let d2 = frags.map { r in
+                let dx = point.x - r.midX
+                let dy = point.y - r.midY
+                return dx * dx + dy * dy
+            }.min() ?? .greatestFiniteMagnitude
             if nearest == nil || d2 < nearest!.1 {
                 nearest = (f.type, d2)
             }
-            guard rect.contains(point) else {
-                continue
-            }
-            candidates.append((f, rect, d2))
+            guard let hit = frags.first(where: {
+                $0.contains(point)
+            }) else { continue }
+            candidates.append((f, hit, d2))
         }
         guard let (face, hitRect, _) =
             candidates.min(by: { $0.2 < $1.2 })
