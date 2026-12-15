@@ -967,7 +967,7 @@ extension ListView {
             }
             var lines: [String] = []
             func dump(_ v: UIView, _ d: Int) {
-                guard d <= 3 else { return }
+                guard d <= 9 else { return }
                 let f = v.frame
                 lines.append(
                     String(repeating: "  ", count: d)
