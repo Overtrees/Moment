@@ -127,7 +127,13 @@ struct BgSheetView: View {
                            "#d0e0e8", "#e8d0d4", "#fff3e0",
                            "#e8e0f0", "#f0e8d0"]
 
-    var bgColumns: Int { ui.viewH < 500 ? 8 : 4 }
+    // 8 列只许真横屏宽面（内宽 ≥436 容 44
+    // 色点+12 gap）；竖屏恒 4 列不重叠。
+    var bgColumns: Int {
+        ui.fullViewH < 500
+            && min(600, ui.viewW - 28) - 40 >= 436
+            ? 8 : 4
+    }
     var body: some View {
         // Web .bg-sheet 全度量：padding 20（底 = 20 +
         // 安全区）、head 居中（标题 20/700 tracking
@@ -312,7 +318,7 @@ struct BgSheetView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
-        .padding(.bottom, 20 + ui.safeBottom)
+        .padding(.bottom, 20 + ui.deviceSafeBottom)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(
             for: CGFloat.self
@@ -327,11 +333,15 @@ struct BgSheetView: View {
         .frame(height: min(
             ui.bgSheetH > 0
                 ? ui.bgSheetH
-                : (ui.viewH < 500 ? 240 : 300),
-            max(0, ui.viewH - 28)))
+                : (bgColumns == 8 ? 240 : 300),
+            max(0, ui.fullViewH - 28)))
         .overlayCard(radius: Radius.panel)
         .onAppear {
             ui.bgSheetColumns = bgColumns
+            DiagLog.shared.log(.info,
+                "EDIT bgsheet layout cols=\(bgColumns)"
+                + " fullH=\(Int(ui.fullViewH))"
+                + " sheetH=\(Int(ui.bgSheetH))")
             logDerive()
             reportBranch()
         }
@@ -486,7 +496,7 @@ extension EditorView {
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
                         : (ui.wide ? 322 : 272),
-                    max(200, ui.viewH - 67)))
+                    max(200, ui.fullViewH - 67)))
                 .overlayCard()
                 // 面板帧量测（U1 驱动 menuPanel
                 // 面的 frame/renderedH 通道）：非
@@ -623,7 +633,7 @@ extension EditorView {
         }
         .frame(width: 246, height: min(
             ui.exportPanelH > 0 ? ui.exportPanelH : 300,
-            max(160, ui.viewH - 67)))
+            max(160, ui.fullViewH - 67)))
         .overlayCard()
         .padding(.top, 59)
         .padding(.trailing, 16)
@@ -738,32 +748,6 @@ extension EditorView {
 }
 
 extension EditorView {
-    /// 原子子编辑 chip 行单点（变体/级别/勾
-    /// 选/步进共用面语言）。
-    func atomChipRow(
-        _ items: [(String, String)],
-        selected: String,
-        pick: @escaping (String) -> Void)
-        -> some View {
-        HStack(spacing: 6) {
-            ForEach(items, id: \.0) { item in
-                Button(item.1) { pick(item.0) }
-                    .accessibilityLabel(item.1)
-                    .font(FontFactory.font(
-                        size: f12, weight: .bold))
-                    .foregroundStyle(
-                        selected == item.0
-                        ? T.onAccent : T.textMain)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 32)
-                    .background(
-                        selected == item.0
-                        ? T.accent : T.fillHover,
-                        in: Capsule())
-            }
-        }
-    }
-
     /// 行内原子子编辑面板（除表格外全型）：标题
     /// 认原子型、逐型 chip、正文多行编辑、取消/
     /// 保存双钮；草稿清空语义见 commit 单点。

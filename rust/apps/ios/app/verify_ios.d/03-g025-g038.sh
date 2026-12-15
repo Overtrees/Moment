@@ -772,9 +772,9 @@ else
 fi
 # F29-6 改判（123 件 1）：胶囊动效锚（高度0.25/勾淡入 0.1）随展开机制退役摘除；余下判据不变——Diag
 # 两行（done 在 Accessory 段、expand/collapse 在 Header 段，EVIEWALL 合计
-if census @f "$EVIEWALL" 'EDIT donecapsule' =2F '#selector(UIResponder.resignFirstResponder)' =1F @e FIN29 \
+if census @f "$EVIEWALL" 'EDIT donecapsule' =2F '#selector(UIResponder.resignFirstResponder)' =2F @e FIN29 \
    "$FIN29" 'sendAction(' PF 'exitCardEdit(via: "done")' PF 'commitTitle' AF; then
-  ok "F29-6 Diag 两行/辞焦单路/完成单点在位"
+  ok "F29-6 Diag 两行/辞焦双单点(done+surface,2026-12-15改判)/完成单点在位"
 else
   bad "F29-6 完成动作链不符"
 fi
@@ -1703,8 +1703,8 @@ fi
 # DT36-6 面板/底表限高内滚三点：背景底表（实测高回写 bgSheetH 段内 ≥3 处 + 帧高上限 视口− 28）、
 # 导出面板（exportPanelH 同机制 + 上限视口 − 67）、链接表单（斜杠层 maxH 传入限高）。
 HDR36=$(cat "$EHEADER" "$EVIEW" MomentEditorViewPanels.swift MomentEditorViewContent.swift | awk '/^struct EditorHeaderView/,/^extension MemoItem/')
-if census @e HDR36 "$HDR36" 'ui.bgSheetH' '>=3F' @f "$EVIEWALL" 'ui.viewH - 28' =1F 'ui.exportPanelH' '>=3F' \
-   'ui.viewH - 67' '>=2F' 'linkFormPanel(maxH: maxH)' =1F; then
+if census @e HDR36 "$HDR36" 'ui.bgSheetH' '>=3F' @f "$EVIEWALL" 'ui.fullViewH - 28' =1F 'ui.exportPanelH' '>=3F' \
+   'ui.fullViewH - 67' '>=2F' 'linkFormPanel(maxH: maxH)' =1F; then
   ok "DT36-6 限高内滚三点（底表/导出面板/链接表单）"
 else
   bad "DT36-6 限高内滚接线缺失（底表/导出/链接表单）"

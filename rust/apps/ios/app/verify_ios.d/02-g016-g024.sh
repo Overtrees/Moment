@@ -1149,7 +1149,7 @@ else
 fi
 # J20-14 背景色底表矮高列数（审计 L-6）：viewH< 500 时 8 列 1 行，常态 4 列。沿革：拆分 B13
 # 后背景色底表随 EditorView迁 MomentEditorView.swift，改指 $EVIEW。
-if census @f "$EVIEWALL" 'ui.viewH < 500 ? 8 : 4' P; then
+if census @f "$EVIEWALL" 'ui.fullViewH < 500' P; then
   ok "J20-14 背景色底表矮高 8 列变体在位"
 else
   bad "J20-14 背景色底表矮高变体缺失"

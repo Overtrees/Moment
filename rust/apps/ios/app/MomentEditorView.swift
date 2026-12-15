@@ -308,6 +308,13 @@ struct EditorView: View {
         @Published var linkError = false
         var viewW: CGFloat = 0
         var viewH: CGFloat = 0
+        /// 满屏高（键盘收缩前）：viewH 是键盘
+        /// 收缩后编辑区高，弹窗限高/横屏判定认
+        /// 本量，防输入态 viewH<500 误判横屏
+        /// （fix_ios_editor_popup_kb）。
+        var fullViewH: CGFloat {
+            viewH + (kbVisible ? kbHeight : 0)
+        }
         /// 标题编辑会话起点快照（Esc 还原源）。
         @Published var titleBase = ""
         @Published var shareURL: URL?
@@ -549,7 +556,7 @@ struct EditorView: View {
                     "contentH": { "\(ui.menuPanelH)" },
                     "capped": {
                         ui.menuPanelH
-                            > max(200, ui.viewH - 67)
+                            > max(200, ui.fullViewH - 67)
                             ? "true" : "false"
                     },
                 ])
@@ -690,6 +697,8 @@ struct EditorView: View {
             // 落定）未到就打开，立即建整树。
             if open && !ui.menuBuilt { ui.menuBuilt = true }
         }
+        .modifier(SurfaceKbDismiss(
+            editor: editor, ui: ui))
         .onChange(of: editor.settleTick) { _ in
             // 菜单预建的落定触发面（A-7）：转场落定
             // 拍建整树，此后稳态打开带进出场动画；
@@ -719,6 +728,10 @@ struct EditorView: View {
                     syncWide(geo.size)
                     ui.safeBottom =
                         geo.safeAreaInsets.bottom
+                    if !ui.kbVisible {
+                        ui.deviceSafeBottom =
+                            ui.safeBottom
+                    }
                 }
                 .onChange(of: geo.size) { newSize in
                     syncWide(newSize)
@@ -731,6 +744,9 @@ struct EditorView: View {
                         editor.noteCreateKb()
                     }
                     ui.safeBottom = sb
+                    if !ui.kbVisible {
+                        ui.deviceSafeBottom = sb
+                    }
                     // 键盘可见边沿（完成胶囊触发源）
                     // 不在此发布：safeBottom 静息 = 设
                     // 备安全区（非 0），sb > 0 派生会

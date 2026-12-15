@@ -800,6 +800,33 @@ extension EditorView {
         }
     }
 
+    /// 原子子编辑 chip 行单点（变体/级别/勾
+    /// 选/步进共用面语言）。
+    func atomChipRow(
+        _ items: [(String, String)],
+        selected: String,
+        pick: @escaping (String) -> Void)
+        -> some View {
+        HStack(spacing: 6) {
+            ForEach(items, id: \.0) { item in
+                Button(item.1) { pick(item.0) }
+                    .accessibilityLabel(item.1)
+                    .font(FontFactory.font(
+                        size: f12, weight: .bold))
+                    .foregroundStyle(
+                        selected == item.0
+                        ? T.onAccent : T.textMain)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .background(
+                        selected == item.0
+                        ? T.accent : T.fillHover,
+                        in: Capsule())
+            }
+        }
+    }
+
+
     /// MD 悬浮条（恢复 122 mdBarLayer 形态、
     /// 用户 2026-12-06 裁定）：胶囊控件本身悬
     /// 浮于系统键盘上方、无条形底衬——有非零
@@ -969,3 +996,4 @@ extension EditorView {
     }
 
 }
+

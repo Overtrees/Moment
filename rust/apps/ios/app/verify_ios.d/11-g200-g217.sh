@@ -8948,3 +8948,32 @@ if [ "$PERMOUT" = "PERMREFRESH OK" ]; then
 else
   bad "PERMREFRESH 权限刷新机制漂移：$PERMOUT"
 fi
+
+echo "[BGPOP] 输入态弹窗挤压锁（2026-12-15 用户真机图：输入态点背景色键盘不收、色圆8列重叠、底表异常高大片空白；根因无文本面不收键盘+viewH/safeBottom键盘污染误判横屏）"
+BGPOPOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+hdr = src.get("MomentEditorHeader.swift", "")
+cap = src.get("MomentEditorHeaderCapsule.swift", "")
+pan = src.get("MomentEditorViewPanels.swift", "")
+view = src.get("MomentEditorView.swift", "")
+need("BGPOP-1 dismiss-single-point", hdr.count("func dismissKeyboardForSurface") == 1 and "EDIT kb dismiss surface=" in hdr and 'revokePendingFocusRequest(\n            via: "surface-' in hdr)
+need("BGPOP-2 surface-matrix", all(f'reason: "{r}"' in cap for r in ["menu","bgSheet","export","attach","avatar","avatarPicker","share"]) and "SurfaceKbDismiss(" in view)
+need("BGPOP-3 text-adjunct-keep", "dismissKeyboardForSurface" not in src.get("MomentEditorMenus.swift","") and "dismissKeyboardForSurface" not in pan)
+need("BGPOP-4 columns-width-gate", "ui.fullViewH < 500" in pan and ">= 436" in pan and "ui.viewH < 500 ? 8 : 4" not in pan)
+need("BGPOP-5 device-safe-bottom", "20 + ui.deviceSafeBottom" in pan and "20 + ui.safeBottom" not in pan and view.count("ui.deviceSafeBottom =") == 2)
+need("BGPOP-6 full-height-caps", "var fullViewH" in view and pan.count("ui.fullViewH - 67") == 2 and "ui.fullViewH - 28" in pan)
+need("BGPOP-7 sim-scene", '"bg-popup-kb"' in all_src and "func planBgPopupKb()" in all_src and all_src.count("bgpop ") >= 6)
+need("BGPOP-8 negative-no-exit-card", "exitCardEdit" not in hdr.split("func dismissKeyboardForSurface")[1].split("func finishEditingSession")[0])
+print("BGPOP FAIL: " + "; ".join(problems) if problems else "BGPOP OK")
+PYEOF
+)
+if [ "$BGPOPOUT" = "BGPOP OK" ]; then
+  ok "BGPOP-1..8 收键盘单点/无文本面矩阵/文本adjunct保留/列数宽门/设备底距/满高限高/景登记/不退卡编辑负对照"
+else
+  bad "BGPOP 输入态弹窗机制漂移：$BGPOPOUT"
+fi

@@ -140,3 +140,43 @@ var moreCapsule: some View {
 
 }
 
+
+/// 无文本面打开收键盘呈现层单点
+/// （fix_ios_editor_popup_kb）：全部入口经
+/// 状态位收口，不逐钮打补丁；文本 adjunct
+/// （斜杠/原子/链接/标题/音乐 URL）不在列。
+struct SurfaceKbDismiss: ViewModifier {
+    let editor: EditorModel
+    @ObservedObject var ui: EditorView.EditorUI
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: ui.showMenu) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "menu") } }
+            .onChange(of: ui.showBgSheet) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "bgSheet") } }
+            .onChange(of: ui.showExport) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "export") } }
+            .onChange(of: ui.showAttachChoice) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "attach") } }
+            .onChange(of: ui.showAvatarChoice) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "avatar") } }
+            .onChange(of: ui.showAvatarPicker) { o in
+                if o { editor
+                    .dismissKeyboardForSurface(
+                        reason: "avatarPicker") } }
+            .onChange(of: ui.shareURL) { u in
+                if u != nil { editor
+                    .dismissKeyboardForSurface(
+                        reason: "share") } }
+    }
+}
