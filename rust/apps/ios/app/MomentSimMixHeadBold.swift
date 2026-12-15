@@ -700,7 +700,7 @@ extension AuditMdRunner {
     /// 点次行面分片仍开面板。4 目标 idb tap：
     /// hashtag 分片/续打 plain/bold 分片/续打。
     func planWrapTapReal() {
-        let fill = String(repeating: "哦", count: 19)
+        let fill = String(repeating: "哦", count: 20)
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
@@ -727,15 +727,19 @@ extension AuditMdRunner {
                 to: nil, from: nil, for: nil)
         }
         step(1.5) {
+            // 游程宿主 tv 单枚承载两段，逐段取
+            // base（tvForBlock 只认宿主段）。
+            guard let tv = self.ed.tvForBlock("wt9")
+                    ?? self.ed.tvForBlock("wt8")
+            else {
+                self.log("wraptap tv=nil")
+                self.mhbDump()
+                return
+            }
             for bid in ["wt9", "wt8"] {
-                guard let tv = self.ed
-                        .tvForBlock(bid),
-                      let b = self.ed.blocks.first(
+                guard let b = self.ed.blocks.first(
                         where: { $0.id == bid })
-                else {
-                    self.log("wraptap \(bid) tv=nil")
-                    continue
-                }
+                else { continue }
                 let rc = tv.delegate
                     as? RunCoordinator
                 let base = rc?.runMap.segment(
