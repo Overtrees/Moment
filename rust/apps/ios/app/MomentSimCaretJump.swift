@@ -622,11 +622,28 @@ extension AuditMdRunner {
             EditorView.EditorUI.simCurrent?
                 .showMenu == true
         }) { ok in
-            let f = EditorView.EditorUI.simCurrent?
-                .menuPanelFrame ?? .zero
+            let ui = EditorView.EditorUI.simCurrent
+            let f = ui?.menuPanelFrame ?? .zero
+            // 背景行 = 面板末行：面板顶 = safeTop+56，
+            // 内容高 menuPanelH 实测，末行中心 =
+            // 顶+内容高-35（frame 受键盘期限高钳制，
+            // 不认 frame.maxY，run49549773672 实证
+            // 点中导出行）。
+            let win = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let top = (win?.safeAreaInsets.top ?? 62)
+                + 56
+            let bgY = top + (ui?.menuPanelH ?? 272)
+                - 35
             self.log("bgpop bgrow"
                 + " x=\(Int(f.midX))"
-                + " y=\(Int(f.maxY - 25))"
+                + " y=\(Int(bgY))"
+                + " frameY=\(Int(f.minY))"
+                + " frameH=\(Int(f.height))"
+                + " panelH=\(Int(ui?.menuPanelH ?? 0))"
                 + " menu=\(ok ? 1 : 0)"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))")
             self.bgFlush()
