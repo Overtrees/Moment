@@ -899,10 +899,10 @@ struct ListView: View {
             // 「键盘消失 ⇒ 胶囊回缩」的同源关系。
             .onChange(of: searchFocused) { open in
                 if open {
-                    DiagLog.shared.log(.trace,
+                    DiagLog.shared.log(.info,
                         "APP search capsule open")
                 } else {
-                    DiagLog.shared.log(.trace,
+                    DiagLog.shared.log(.info,
                         "APP search capsule close src="
                         + nav.searchCloseSrc)
                     nav.searchCloseSrc = "system"

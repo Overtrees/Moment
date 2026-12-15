@@ -1063,8 +1063,9 @@ fi
 # 无 tap=命中未达、有 tap 无 open=置焦未立）；触发层 Button 动作即此入口、按
 ACT30=$(awk '/func activateSearch\(\) \{/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 if census @e ACT30 "$ACT30" 'APP search capsule tap' PF 'searchFocused = true' PF @e CAP30 "$CAP30" \
-   'onActivateSearch()' PF '.buttonStyle(CardPressStyle())' PF; then
-  ok "F30-11 点按具名入口（tap 打点 + 置焦同闭包 + 真 Button 触发层；触发层经注入闭包到达同一入口，fix_home_scroll_perf）"
+   'onActivateSearch()' PF '.buttonStyle(CardPressStyle())' PF \
+   && python3 -c 'import sys; h=open(sys.argv[1]).read(); c=sys.argv[2]; ks=["APP search capsule tap","APP search capsule open"]; sys.exit(0 if all("log(.info" in h[max(0,h.index(k)-60):h.index(k)] for k in ks) and "log(.info" in c[max(0,c.index("verdict=ok")-60):c.index("verdict=ok")] else 1)' "$HOMEALL" "$CAP30"; then
+  ok "F30-11 点按具名入口（tap 打点 + 置焦同闭包 + 真 Button 触发层；全链 info 常开防 trace 默认关吞决策行，fix_ios_home_search_focus_diag）"
 else
   bad "F30-11 点按入口或打点缺失"
 fi

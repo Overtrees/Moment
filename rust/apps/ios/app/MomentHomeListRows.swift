@@ -86,8 +86,9 @@ extension ListView {
     /// 搜索展开具名入口：tap 行带 form 与 open/
     /// close 行构成定位链（无 tap=命中未达；有
     /// tap 无 verdict=ok 见 SearchFocusGate）。
+    /// 全链 info 常开（原 trace 默认关吞决策行）。
     func activateSearch() {
-        DiagLog.shared.log(.trace,
+        DiagLog.shared.log(.info,
             "APP search capsule tap form="
             + DuoChrome.shared.homeForm.rawValue)
         searchFocused = true

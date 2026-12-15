@@ -239,7 +239,7 @@ struct HomeFloatingHeader: View {
         // 根，fix_home_scroll_perf 随页眉迁入
         // （观察值只在本树内变化，触发面不变）。
         .onChange(of: compactP >= 1) { c in
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.log(.info,
                 "APP home compact \(c ? 1 : 0) "
                 + "offset=\(Int(scroll.offset))")
         }
@@ -425,6 +425,9 @@ final class SearchFocusGate {
     /// 置焦后调用（activateSearch 与字段重挂）：
     /// setFocused 为焦点真值写入口单点注入。
     func arm(setFocused: @escaping (Bool) -> Void) {
+        DiagLog.shared.log(.info,
+            "APP search focus arm kbVisible="
+            + "\(keyboardVisible ? 1 : 0)")
         generation += 1
         let gen = generation
         keyboardSeen = keyboardVisible
@@ -441,19 +444,19 @@ final class SearchFocusGate {
             guard let self, gen == self.generation
             else { return }
             if self.keyboardVisible {
-                DiagLog.shared.log(.trace,
+                DiagLog.shared.log(.info,
                     "APP search focus verdict=ok"
                     + " attempt=\(attempt)")
                 return
             }
             if self.keyboardSeen {
-                DiagLog.shared.log(.trace,
+                DiagLog.shared.log(.info,
                     "APP search focus "
                     + "verdict=userDismiss")
                 return
             }
             if attempt >= 2 {
-                DiagLog.shared.log(.trace,
+                DiagLog.shared.log(.info,
                     "APP search focus verdict=failed"
                     + " reason=noKeyboard")
                 return
