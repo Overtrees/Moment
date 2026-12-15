@@ -91,13 +91,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（768 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（770 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（352 份）
+### fix_* — 修复线（354 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -446,6 +446,8 @@
 - `fix_web_tab_lock_false_occupied_20261211.md` — Web 多标签锁定误报（2026-12-11，线 O）
 - `fix_web_tab_lock_occupied2_20261211.md` — Web 多标签占用仍误报 + 占用页页面色（2026-12-11，线 O2）
 - `fix_web_tag_derive_concat_20261204.md` — Web 标签派生取材修复线（fix_web_tag_derive_concat_20261204）
+- `fix_web_title_capsule_meta_glass_edge_20261215.md` — Web 标题胶囊副标题裁切 + 玻璃面黑边厚统一根治（2026-12-15）
+- `fix_web_title_capsule_meta_measure_20261215.md` — Web 标题胶囊副标题仍省略二修（2026-12-15）
 - `fix_web_todo_bold_literal_20261209.md` — Web 真型待办粗体显字面 ** 根治（2026-12-09）
 - `fix_web_undo_blocks_20261214.md` — Web 撤销/重做补齐块与原子（2026-12-14）
 - `fix_web_verify_zwsp_20261214.md` — fix_web_verify_zwsp（2026-12-14）
@@ -691,7 +693,7 @@
 - `release_1.1.9.md` — 1.1.9 出包账（2026-12-13）
 - `release_1.2.0.md` — 1.2.0 出包账（2026-12-14）
 - `release_1.3.0.md` — 1.3.0 出包账（2026-12-14）
-- `release_1.3.1.md` — 1.3.1 合流账（2026-12-15，进行中）
+- `release_1.3.1.md` — 1.3.1 合流账（2026-12-15）
 
 ### feat_* — 功能线（27 份）
 
