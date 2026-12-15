@@ -3,12 +3,9 @@ import Foundation
 import SwiftUI
 
 #if MOMENT_SIM_SCREENSHOTS
-/// 模拟器截图 harness（Actions 优先级2机位出图，
-/// 2026-12-10）：仅 sim 构建定义 MOMENT_SIM_
-/// SCREENSHOTS 时编入，生产包零残留。启动参数
-/// -momentScene <name> 驱动既有导航漏斗落到目标
-/// 面，workflow 等待后 simctl screenshot。
-enum SimScene {
+enum SimScene { // -momentScene 驱动导航漏斗
+    /// 单次账：onAppear 返回重触发覆盖量测。
+    static var launched = false
     static var current: String {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-momentScene"),
@@ -20,7 +17,10 @@ enum SimScene {
 
 extension ListView {
     func simScreenshotScene() {
+        guard !SimScene.launched else { return }
+        SimScene.launched = true
         let scene = SimScene.current
+        DiagLog.shared.log(.info, "SIM scene launch \(scene) once=1")
         if scene == "home" {
             SimScene.markReady(scene, after: 2)
             return

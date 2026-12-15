@@ -21,6 +21,27 @@ extension Library {
         if writeBlocked("delete") { return false }
         var memo = item.raw
         memo["id"] = item.id
+        // 新建篇 raw 未回填（persist 另组 JSON）：
+        // 缺 createdAt 致标记落盘被 core 拒、硬删
+        // 失败（empty-note pristine 实证）。缺键
+        // 以 item 本体补齐，不覆既有 raw 值。
+        if memo["createdAt"] == nil {
+            memo["createdAt"] = item.createdAt
+        }
+        if memo["updatedAt"] == nil {
+            memo["updatedAt"] = item.updatedAt
+        }
+        if memo["title"] == nil {
+            memo["title"] = item.title
+        }
+        if memo["pinned"] == nil {
+            memo["pinned"] = item.pinned
+        }
+        if memo["blocks"] == nil {
+            memo["blocks"] = item.blocks.map {
+                $0.flushedNode()
+            }
+        }
         if let atMs {
             memo["deletedAt"] = NSNumber(value: atMs)
         } else {

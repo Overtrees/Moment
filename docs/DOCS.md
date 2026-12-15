@@ -369,6 +369,7 @@
 - `fix_settings_reorg.md` — 设置页分区重组（fix_settings_reorg）
 - `fix_settings_step4_witness.md` — 设置步 4 见证红四轮裁定：产线迁模型层（fix_settings_step4_witness）
 - `fix_settings_tap_dead.md` — 设置页点按无呈现急修 — fix_settings_tap_dead
+- `fix_sim_scene_once_empty_note_20261215.md` — empty-note 模拟器景三跑卡 harness 根治（2026-12-15）
 - `fix_single_delete_crash.md` — 单删笔记闪退根治（fix_single_delete_crash）
 - `fix_slash_enter_webkit_20261208.md` — 斜杠真机异常：列表回车爆栈根治 + 标题骨架口径核账（2026-12-08）
 - `fix_slash_insert_atom_mix_20261212.md` — 斜杠插入同行原子整行接管 + 胶囊首插间距 + 种子同行点按（2026-12-12）
