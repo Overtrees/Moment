@@ -239,7 +239,7 @@ struct HomeFloatingHeader: View {
         // 根，fix_home_scroll_perf 随页眉迁入
         // （观察值只在本树内变化，触发面不变）。
         .onChange(of: compactP >= 1) { c in
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.log(.info,
                 "APP home compact \(c ? 1 : 0) "
                 + "offset=\(Int(scroll.offset))")
         }
@@ -406,12 +406,26 @@ struct HomeSearchFieldRow: View {
 final class SearchFocusGate {
     static let shared = SearchFocusGate()
     private var generation = 0
-    private var keyboardVisible = false
+    // 键盘在位账（审计 2026-12-15）：旧账只认
+    // willShow/willHide 通知单源——久置期间
+    // willHide 丢失（切后台/系统收键盘/转场吞
+    // 通知）后 keyboardVisible 陈旧恒真，arm
+    // 后 verify 误判 ok 不重试，点按死且无账；
+    // 杀 App 重进单例重置即恢复，与用户实报
+    // 形态吻合。根治三件：①见证改 didShow
+    // （willShow 只记升起意图、呈现中断不算
+    // 在位）；②切后台清账（回前台键盘若真在
+    // 位 didShow 重记，不在位不留陈旧真）；
+    // ③verify 认第一响应者实查（UITextField
+    // 持焦即 ok），通知账只作辅助——陈旧账
+    // 再也冒充不了置焦成功。
+    private(set) var keyboardVisible = false
     private var keyboardSeen = false
+    private(set) var retrying = false
     private init() {
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIResponder
-            .keyboardWillShowNotification,
+            .keyboardDidShowNotification,
             object: nil, queue: .main) { [weak self] _ in
             self?.keyboardVisible = true
             self?.keyboardSeen = true
@@ -421,53 +435,98 @@ final class SearchFocusGate {
             object: nil, queue: .main) { [weak self] _ in
             self?.keyboardVisible = false
         }
+        nc.addObserver(forName: UIApplication
+            .didEnterBackgroundNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            self?.keyboardVisible = false
+            self?.keyboardSeen = false
+        }
+    }
+    /// 第一响应者实查：sendAction 沿响应链找
+    /// 当前持焦者（公开 API 惯用法）。搜索字段
+    /// 底层 UITextField 持焦 = 置焦真成功，通知
+    /// 账陈旧/丢失都不影响判读。
+    private static func searchFieldHoldsFocus()
+        -> Bool {
+        final class Probe: NSObject {
+            var found: UIResponder?
+            @objc func capture(_ sender: Any?) {
+                found = sender as? UIResponder
+            }
+        }
+        let probe = Probe()
+        UIApplication.shared.sendAction(
+            #selector(Probe.capture(_:)),
+            to: nil, from: probe, for: nil)
+        return probe.found is UITextField
     }
     /// 置焦后调用（activateSearch 与字段重挂）：
     /// setFocused 为焦点真值写入口单点注入。
     func arm(setFocused: @escaping (Bool) -> Void) {
+        DiagLog.shared.log(.info,
+            "APP search focus arm kbVisible="
+            + "\(keyboardVisible ? 1 : 0)")
         generation += 1
         let gen = generation
-        keyboardSeen = keyboardVisible
+        // 见证只认 arm 后新升起：arm 前的在位账
+        // 可能陈旧，不得预置 seen 冒充用户收起。
+        keyboardSeen = false
+        retrying = false
         verify(gen: gen, attempt: 1,
                setFocused: setFocused)
     }
     /// 辞焦路径调用：作废在途验证，防收起后重试
     /// 把键盘抢回来。
-    func cancel() { generation += 1 }
+    func cancel() {
+        generation += 1
+        retrying = false
+    }
     private func verify(gen: Int, attempt: Int,
                         setFocused: @escaping (Bool) -> Void) {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.5) { [weak self] in
             guard let self, gen == self.generation
             else { return }
-            if self.keyboardVisible {
-                DiagLog.shared.log(.trace,
+            if Self.searchFieldHoldsFocus()
+                || (self.keyboardVisible
+                    && self.keyboardSeen) {
+                DiagLog.shared.log(.info,
                     "APP search focus verdict=ok"
                     + " attempt=\(attempt)")
                 return
             }
             if self.keyboardSeen {
-                DiagLog.shared.log(.trace,
+                DiagLog.shared.log(.info,
                     "APP search focus "
                     + "verdict=userDismiss")
                 return
             }
             if attempt >= 2 {
-                DiagLog.shared.log(.trace,
-                    "APP search focus verdict=failed"
-                    + " reason=noKeyboard")
+                // 两试皆吞：辞焦复原触发钮自愈状态
+                // （旧机制留展开态死胶囊、触发钮不
+                // 回来，用户无从再点）；下一次点按
+                // 走全新置焦链。
+                DiagLog.shared.log(.info,
+                    "APP search focus "
+                    + "verdict=failed-reset "
+                    + "reason=noKeyboard")
+                setFocused(false)
                 return
             }
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.log(.info,
                 "APP search focus verdict=retry"
                 + " reason=noKeyboard")
             // 同值再置 true 可能被焦点系统当无变化
             // 吞掉；先辞后置跨 runloop 强制重施加。
+            // retrying 标记供键盘落下同步路识别
+            // 内部辞焦，不误收胶囊。
+            self.retrying = true
             setFocused(false)
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) { [weak self] in
                 guard let self, gen == self.generation
                 else { return }
+                self.retrying = false
                 setFocused(true)
                 self.verify(gen: gen, attempt: 2,
                             setFocused: setFocused)
@@ -545,6 +604,37 @@ struct HomeSearchKeyboardCapsule: View {
                         .keyboardWillHideNotification)) { _ in
                     kb.bottom = 0
                 }
+            }
+        }
+    }
+}
+
+/// 键盘落下状态收敛修饰器（审计 2026-12-15）：
+/// scrollDismissesKeyboard(.interactively) 与
+/// 系统收键盘只辞第一响应者、不保证回写
+/// FocusState——焦点真值残留 true 时胶囊停展
+/// 开态、触发钮不回来，久置后点胶囊无键盘
+/// （杀 App 重进恢复）。键盘落下后宽限 0.4s
+/// （旋转重挂/重试内部辞焦除外）焦点仍 true
+/// 且键盘未回升，即认状态脱钩、经 resign
+/// 单点收敛复原触发钮，查询词保留。回车/
+/// 清除/导航辞焦在先时本路恒无操作。
+extension View {
+    func searchKeyboardHideSync(
+        focused: Bool,
+        resign: @escaping () -> Void) -> some View {
+        onReceive(NotificationCenter.default
+            .publisher(for: UIResponder
+                .keyboardWillHideNotification)) { _ in
+            guard focused else { return }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.4) {
+                guard focused,
+                      !SearchFocusGate.shared
+                          .keyboardVisible,
+                      !SearchFocusGate.shared.retrying
+                else { return }
+                resign()
             }
         }
     }
