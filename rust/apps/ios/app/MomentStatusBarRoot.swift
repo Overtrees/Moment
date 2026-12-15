@@ -51,10 +51,16 @@ final class StatusBarHostingController<Content: View>:
     /// 阅由 makeUIViewController 在创建时挂上、
     /// 随宿主存续（FontHub.traitOverrideSink）。
     var fontTraitSink: AnyCancellable?
+    /// 托管树布局落定回调（fix_ios_kb_paint_
+    /// appearance）：容器据此在键盘在位时去抖
+    /// 重采样键盘圆角涂色——外观/背景/呈现面
+    /// 变化后相邻面实际渲染色以布局落定为准。
+    var onLayout: (() -> Void)?
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         StatusBarEngine.shared.invalidate()
+        onLayout?()
     }
 }
 
@@ -157,8 +163,12 @@ struct StatusBarRootContainer<Content: View>:
                 .addObserver(
                     forName: UIApplication
                         .didBecomeActiveNotification,
-                    object: nil, queue: .main) { _ in
+                    object: nil, queue: .main) { [weak self] _ in
                     StatusBarEngine.shared.noteForeground()
+                    // 后台期外观可能已切换：回前台
+                    // 键盘在位则落定重采样涂色。
+                    self?.scheduleKbRepaint(
+                        reason: "foreground")
                 }
             // 线 S 定因（fix_ios_keyboard_white_
             // search，2026-12-11 模拟器量测 proven）：
@@ -198,7 +208,8 @@ struct StatusBarRootContainer<Content: View>:
                             self?.paintKeyboardWindow(
                                 frame: frame,
                                 force: name == UIResponder
-                                    .keyboardDidShowNotification)
+                                    .keyboardDidShowNotification,
+                                reason: "kb-note")
                             // sheet 与键盘同升时动画期
                             // 条带可能采到压暗面：落定
                             // 后强刷一次（帧顶未变才涂，
@@ -218,7 +229,8 @@ struct StatusBarRootContainer<Content: View>:
                                         else { return }
                                         paintKeyboardWindow(
                                             frame: frame,
-                                            force: true)
+                                            force: true,
+                                            reason: "kb-settle")
                                     }
                             }
                         })
@@ -230,6 +242,8 @@ struct StatusBarRootContainer<Content: View>:
                     object: nil, queue: .main
                 ) { [weak self] _ in
                     self?.kbLastFrameTop = -1
+                    self?.kbRepaintWork?.cancel()
+                    self?.kbRepaintWork = nil
                 })
         }
 
@@ -253,8 +267,51 @@ struct StatusBarRootContainer<Content: View>:
         private var kbLastPaintAt: TimeInterval = 0
         private var kbLastFrameTop: CGFloat = -1
         private var kbLastLogKey = ""
+        private var kbRepaintWork: DispatchWorkItem?
+        private var kbRepaintFirstAt: TimeInterval = 0
+        /// 落定重涂单点（fix_ios_kb_paint_
+        /// appearance，用户 2026-12-15 真机图：
+        /// 深→浅后键盘两上角残留深色条）：旧
+        /// trait 拍即时采样——traitCollection
+        /// DidChange 时 SwiftUI 子树尚未按新
+        /// colorScheme 重渲，layer.render 采到
+        /// 旧外观像素涂回；其后键盘帧不变，
+        /// changeFrame 非强刷按帧顶未动早退，
+        /// 永不重判。根治认布局落定：外观/
+        /// 背景色图/呈现面变化皆触发托管树
+        /// 布局，键盘在位时去抖 180ms 后强刷
+        /// 重采样（连续布局至多顺延 0.6s 不
+        /// 无限推迟）；trait/回前台同入本单
+        /// 点。涂面范围不变（两类+帧高守卫）。
+        func scheduleKbRepaint(reason: String) {
+            guard kbLastFrameTop > 0 else { return }
+            let now = CFAbsoluteTimeGetCurrent()
+            if kbRepaintWork == nil {
+                kbRepaintFirstAt = now
+            }
+            kbRepaintWork?.cancel()
+            let delay = min(0.18, max(0.02,
+                kbRepaintFirstAt + 0.6 - now))
+            let top = kbLastFrameTop
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                kbRepaintWork = nil
+                guard kbLastFrameTop > 0,
+                      abs(kbLastFrameTop - top) < 1
+                else { return }
+                paintKeyboardWindow(
+                    frame: CGRect(x: 0, y: top,
+                                  width: 0, height: 0),
+                    force: true, reason: reason)
+            }
+            kbRepaintWork = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay,
+                execute: work)
+        }
         private func paintKeyboardWindow(
-            frame: CGRect?, force: Bool) {
+            frame: CGRect?, force: Bool,
+            reason: String) {
             let now = CFAbsoluteTimeGetCurrent()
             // changeFrame 动画期高频：120ms 节流
             // （didShow 强刷落定色）；帧顶未动且
@@ -301,7 +358,11 @@ struct StatusBarRootContainer<Content: View>:
                     "APP keyboard backdrop surface="
                     + "\(source) rgb=(\(Int(r * 255)),"
                     + "\(Int(g * 255)),\(Int(b * 255)))"
-                    + " painted=\(painted)")
+                    + " painted=\(painted)"
+                    + " reason=\(reason) style="
+                    + (traitCollection
+                        .userInterfaceStyle == .dark
+                        ? "dark" : "light"))
             }
         }
 
@@ -410,6 +471,10 @@ struct StatusBarRootContainer<Content: View>:
 
         func embed(
             _ host: StatusBarHostingController<Content>) {
+            host.onLayout = { [weak self] in
+                self?.scheduleKbRepaint(
+                    reason: "layout-settle")
+            }
             addChild(host)
             // 同引擎侧：view 在本工具链 SDK 接
             // 口为 Optional，先 loadViewIfNeeded
@@ -496,17 +561,13 @@ struct StatusBarRootContainer<Content: View>:
                 != traitCollection.userInterfaceStyle {
                 StatusBarEngine.shared
                     .noteAppearanceChanged()
-                // 采样色为已解析静态色：键盘在位
-                // 时外观切换须按新外观重采样涂回
-                // （动态色旧机制自动跟随，采样机
-                // 制显式补此触发）。
-                if kbLastFrameTop > 0 {
-                    paintKeyboardWindow(
-                        frame: CGRect(
-                            x: 0, y: kbLastFrameTop,
-                            width: 0, height: 0),
-                        force: true)
-                }
+                // 采样色为已解析静态色：外观切换
+                // 须按新外观重采样涂回，但 trait
+                // 拍子树未重渲、即时采样采旧像素
+                // （真机残留深色条定因）——入落
+                // 定重涂单点，布局落定后强刷。
+                scheduleKbRepaint(
+                    reason: "appearance")
             } else {
                 StatusBarEngine.shared.noteTrait()
             }

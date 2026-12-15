@@ -422,7 +422,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|slash-head|edit-bar|home-search-kb|imgtext-sheet-kb*|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|slash-head|edit-bar|home-search-kb|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               audit-mid4)
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
@@ -476,6 +476,13 @@ jobs:
               P=$(grep -a -c "edit-bar .* PASS" "audit-md-${scene}.txt" || true)
               echo "EDIT-BAR pass=$P"
               [ "$P" = "5" ] && ! grep -a -q "edit-bar .* FAIL" "audit-md-${scene}.txt" && echo "EDIT-BAR PASS 5/5" || { echo "EDIT-BAR FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-paint-appearance" ]; then
+              # 键盘圆角外观切换：深→浅/浅→深涂色跟随备忘底三拍 PASS、零 FAIL
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kb-paint .* PASS" "audit-md-${scene}.txt" || true)
+              echo "KB-PAINT pass=$P"
+              [ "$P" = "3" ] && ! grep -a -q "kb-paint .* FAIL" "audit-md-${scene}.txt" && echo "KB-PAINT PASS 3/3" || { echo "KB-PAINT FAIL"; exit 1; }
             fi
             if [ "$scene" = "undo-blocks" ]; then
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true

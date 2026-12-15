@@ -724,6 +724,108 @@ extension ListView {
         DiagLog.shared.log(.info,
             "SIM dino-line dark=\(dark ? 1 : 0)")
     }
+
+    // 键盘圆角外观切换景（fix_ios_kb_paint_
+    // appearance）：深色升键盘→切浅色→量键盘
+    // 容器涂色须跟随浅色备忘底→切回深色同量。
+    // 备忘底 #C9D6C0：浅 (201,214,192)、深
+    // ×0.55 (111,118,106)，容差 28（条带采样
+    // 平均含边缘像素）。before 形态即用户照片
+    // 深色残留条，after 同景截图归 workflow。
+    func openKbPaintAppearanceScene() {
+        let win = UIApplication.shared.windows.first(
+            where: { $0.isKeyWindow })
+        win?.overrideUserInterfaceStyle = .dark
+        let blk = BlockState(node: [
+            "id": "sim-kbpaint",
+            "type": "paragraph",
+            "children": [[
+                "text": "键盘圆角外观切换量测正文，"
+                    + "深色升键盘后切浅色判读两上角。"]],
+        ])
+        let now = Clock.isoNow()
+        var item = MemoItem(
+            id: "sim-kb-paint", title: "无标题",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [blk])
+        item.raw["bgColor"] = "#C9D6C0"
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            ed.editingBlockId = "sim-kbpaint"
+            ed.focusBlockId = "sim-kbpaint"
+        }
+        var lines = ["scene=kb-paint-appearance"]
+        func paintedRGB() -> (Int, Int, Int)? {
+            for w in UIApplication.shared.windows
+            where w.windowLevel.rawValue > 0 {
+                var found: (Int, Int, Int)?
+                func walk(_ v: UIView) {
+                    let n = String(
+                        describing: type(of: v))
+                    if (n == "UIKeyboardItemContainerView"
+                        || n == "_UIRemoteKeyboard"
+                            + "PlaceholderView"),
+                       v.frame.height < w.bounds.height,
+                       let c = v.backgroundColor {
+                        var r: CGFloat = 0
+                        var g: CGFloat = 0
+                        var b: CGFloat = 0
+                        var a: CGFloat = 0
+                        c.getRed(&r, green: &g,
+                                 blue: &b, alpha: &a)
+                        found = (Int(r * 255),
+                                 Int(g * 255),
+                                 Int(b * 255))
+                    }
+                    v.subviews.forEach(walk)
+                }
+                walk(w)
+                if let found { return found }
+            }
+            return nil
+        }
+        func check(_ label: String,
+                   _ want: (Int, Int, Int)) {
+            let got = paintedRGB()
+            let ok = got.map {
+                abs($0.0 - want.0) <= 28
+                    && abs($0.1 - want.1) <= 28
+                    && abs($0.2 - want.2) <= 28
+            } ?? false
+            lines.append(
+                "kb-paint \(label) "
+                + (ok ? "PASS" : "FAIL")
+                + " rgb=\(got.map { "\($0)" } ?? "nil")"
+                + " want=\(want)")
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 4.5) {
+            check("dark-initial", (111, 118, 106))
+            win?.overrideUserInterfaceStyle = .light
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 7) {
+            check("dark-to-light", (201, 214, 192))
+            win?.overrideUserInterfaceStyle = .dark
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 9.5) {
+            check("light-to-dark", (111, 118, 106))
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-kb-paint-appearance.txt"),
+                atomically: true, encoding: .utf8)
+        }
+    }
 }
 
 // 键盘避让景（线A fix_ios_kb_caret_visibili-
