@@ -8897,6 +8897,9 @@ fi
 # 命中逐分片 contains、负对照 union 包围矩形回潮、wrap-tap-real 真触摸景登记；
 # 景几何自校准（run49525139824 393 宽 frags=1/plain x=436 越界）：探针 cap 派生
 # fill、plain 认续打字形实帧、几何自检记行，负对照固定 fill 与面端盲偏移回潮。
+# 宿主自建（audit49532294758 wt9 tv=nil/bold ok）：hashtag 段失焦 rich→preview
+# 无编辑宿主，景置 editing 建游程宿主+stepWait 物化等待，plain 序门认 caret 落
+# 续打区间保编辑态，负对照失焦量测/辞焦清会话回潮。
 WRAPOUT=$(python3 - <<'PYEOF'
 import glob
 all_src = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob("Moment*.swift")))
@@ -8912,11 +8915,15 @@ need("WRAPTAP-5 plain-glyph-frame", "let plainRange = NSRange(" in all_src and "
 need("WRAPTAP-6 geometry-selfcheck", "wraptap geometry " in all_src and "union.contains(CGPoint(" in all_src)
 need("WRAPTAP-7 negative-fixed-fill", 'repeating: "哦", count: 19' not in all_src)
 need("WRAPTAP-8 negative-blind-offset", "maxX + 51" not in all_src)
+cj = open("MomentSimCaretJump.swift", encoding="utf-8").read()
+wt = cj[cj.index("func planWrapTapReal()"):]
+need("WRAPTAP-9 editing-host-wait", 'self.ed.editingBlockId = "wt9"' in wt and wt.count("stepWait(8") >= 2 and "wraptap host " in wt and "host-timeout" in wt)
+need("WRAPTAP-10 plain-caret-gate", "plainCaretRanges[bid]" in wt and "tv.selectedRange.location" in wt and "> pr.location" in wt and "pendingPlain" in wt and wt.count("resignFirstResponder") == 2)
 print("WRAPTAP FAIL: " + "; ".join(problems) if problems else "WRAPTAP OK")
 PYEOF
 )
 if [ "$WRAPOUT" = "WRAPTAP OK" ]; then
-  ok "WRAPTAP-1..8 跨行面逐分片命中/union负对照/wrap-tap-real景/探针cap派生fill/plain字形实帧/几何自检/固定fill与盲偏移负对照"
+  ok "WRAPTAP-1..10 跨行面逐分片命中/union负对照/wrap-tap-real景/探针cap派生fill/plain字形实帧/几何自检/固定fill与盲偏移负对照/editing建宿主+stepWait/plain caret序门"
 else
   bad "WRAPTAP 跨行点按机制漂移：$WRAPOUT"
 fi

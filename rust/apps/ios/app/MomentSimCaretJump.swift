@@ -235,7 +235,29 @@ extension AuditMdRunner {
     /// plain 目标认续打字形 selectionRects 实
     /// 帧，不认算术偏移。几何逐项自检记行，
     /// 不成立记 BAD 由 workflow 硬门拒收。
+    /// 宿主自建（audit49532294758 二修定因）：
+    /// cap=23/winW=402 探针成立、bold ok，唯
+    /// wt9 tv=nil——非时序：hashtag 字面段经
+    /// effectiveMdKind 改判 rich，失焦段
+    /// mdSessionState=preview、RunFormation
+    /// 断游程走 MdPreviewView，编辑宿主根本
+    /// 不建、tv 永不注册（等多久都 nil）；
+    /// bold 为 run 标记、文本无 MD 语法
+    /// kind=none 恒 source 宿主，故独 wt9 缺。
+    /// 真机 18:13 劫持发生在编辑段内（编辑
+    /// 宿主 handleAtomTap 逐分片命中），景
+    /// 须同路：wt9 置 editing 建游程宿主，
+    /// 宿主物化（tv+window+段表）以 stepWait
+    /// 条件等待不认固定延时；面/plain 四 tap
+    /// 全程保编辑态不辞焦翻预览（翻预览既
+    /// 漂移后续坐标、plain 亦改测预览路而非
+    /// 劫持原路），plain 序门改认 caret 落
+    /// 续打区间（面 tap caret 至多落面末=
+    /// plain 起点，严格大于才认，残留会话
+    /// 不冒认）。
     func planWrapTapReal() {
+        var plainCaretRanges: [String: NSRange]
+            = [:]
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
@@ -250,8 +272,20 @@ extension AuditMdRunner {
                     .resignFirstResponder),
                 to: nil, from: nil, for: nil)
         }
-        step(1.5) {
+        stepWait(8, {
+            guard let tv = self.ed.tvForBlock("wt9"),
+                  tv.window != nil,
+                  let rc = tv.delegate
+                    as? RunCoordinator
+            else { return false }
+            return rc.runMap.segment(
+                forBlockId: "wt9") != nil
+        }) { hostOk in
             var cap = 0
+            if !hostOk {
+                self.log("wraptap geometry BAD"
+                    + " probe host-timeout")
+            }
             if let tv = self.ed.tvForBlock("wt9") {
                 let rc = tv.delegate
                     as? RunCoordinator
@@ -320,7 +354,13 @@ extension AuditMdRunner {
                     ]]),
                 self.para("wt-below", "下行对照乙"),
             ]
-            self.ed.editingBlockId = nil
+            // 建宿主：hashtag 段失焦恒 preview
+            // 无编辑宿主（定因见函数注），置
+            // editing 使 RunFormation 例外保游
+            // 程、mdSessionState=editing；focus
+            // 不置（不触发落焦认领/键盘，量测
+            // 坐标与首 tap 前形态一致）。
+            self.ed.editingBlockId = "wt9"
             self.ed.focusBlockId = nil
             UIApplication.shared.sendAction(
                 #selector(UIResponder
@@ -328,18 +368,46 @@ extension AuditMdRunner {
                 to: nil, from: nil, for: nil)
             self.mhbDump()
         }
-        step(1.5) {
+        stepWait(8, {
+            ["wt9", "wt8"].allSatisfy { bid in
+                guard let tv = self.ed
+                        .tvForBlock(bid),
+                      tv.window != nil,
+                      tv.bounds.width > 0,
+                      let rc = tv.delegate
+                        as? RunCoordinator
+                else { return false }
+                return rc.runMap.segment(
+                    forBlockId: bid) != nil
+            }
+        }) { hostOk in
+            if !hostOk {
+                self.log("wraptap geometry BAD"
+                    + " host-timeout")
+            }
             for bid in ["wt9", "wt8"] {
                 guard let tv = self.ed
                         .tvForBlock(bid),
                       let b = self.ed.blocks.first(
                         where: { $0.id == bid })
                 else {
-                    self.log("wraptap \(bid) tv=nil")
+                    self.log("wraptap \(bid) tv=nil"
+                        + " branch="
+                        + (self.ed.blocks.first(
+                            where: { $0.id == bid })
+                            .map {
+                                self.ed.mdBranch(
+                                    for: $0)
+                            } ?? "noblock"))
                     self.log("wraptap geometry BAD"
                         + " \(bid) tv=nil")
                     continue
                 }
+                self.log("wraptap host \(bid)"
+                    + " branch="
+                    + self.ed.mdBranch(for: b)
+                    + " kind="
+                    + self.ed.mdKind(for: b))
                 let rc = tv.delegate
                     as? RunCoordinator
                 let base = rc?.runMap.segment(
@@ -394,6 +462,8 @@ extension AuditMdRunner {
                     }
                     let plainRange = NSRange(
                         location: pLoc, length: 3)
+                    plainCaretRanges[bid]
+                        = plainRange
                     let pf = frags(plainRange)
                     guard let pFirst = pf.first
                     else {
@@ -436,9 +506,15 @@ extension AuditMdRunner {
             self.snap("wraptap", "before")
             self.mhbDump()
         }
-        // 序门：面开面板后辞焦清会话，plain 只
-        // 认同块续打点按新落的 editing/focus，
-        // 面 tap 残留会话不得冒认 plain。
+        // 序门：面开面板后只关面板、保编辑态
+        // （辞焦清会话会令 wt9 翻预览、漂移后
+        // 续坐标且 plain 改测预览路，见函数
+        // 注）；plain 只认 caret 新落续打区间
+        // （严格大于 plain 起点：面 tap caret
+        // 至多面末=plain 起点，残留会话/面落
+        // 点不冒认；plain tap 若被 union 劫持
+        // 开面板则记 opened 面型、序对不上
+        // workflow 硬门拒收）。
         var pendingPlain: String? = nil
         var faceOpened = 0
         var plainOpened = 0
@@ -450,27 +526,25 @@ extension AuditMdRunner {
                     self.log("wraptap opened"
                         + " \(st.type)")
                     self.ed.atomEdit = nil
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder
-                            .resignFirstResponder),
-                        to: nil, from: nil, for: nil)
-                    self.ed.editingBlockId = nil
-                    self.ed.focusBlockId = nil
                     self.mhbDump()
                 } else if let want = pendingPlain,
-                          (self.ed.editingBlockId
-                            == want
-                            || self.ed.focusBlockId
-                            == want) {
+                          let pr = plainCaretRanges[
+                            want],
+                          let tv = self.ed
+                            .tvForBlock(want),
+                          tv.selectedRange.location
+                            > pr.location,
+                          tv.selectedRange.location
+                            <= pr.location
+                                + pr.length {
                     plainOpened += 1
                     pendingPlain = nil
+                    // opened 行格式恒定（workflow
+                    // 逐词对序），caret 另行记账。
+                    self.log("wraptap plain-caret"
+                        + " \(want) caret="
+                        + "\(tv.selectedRange.location)")
                     self.log("wraptap opened plain")
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder
-                            .resignFirstResponder),
-                        to: nil, from: nil, for: nil)
-                    self.ed.editingBlockId = nil
-                    self.ed.focusBlockId = nil
                     self.mhbDump()
                 }
             }
