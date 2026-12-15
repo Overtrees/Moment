@@ -12,6 +12,12 @@
 // composition 事件 + insertText 替换（既有组字探针口
 // 径）；断言组字中 marked 节点无 ZWSP、光标贴末字右
 // 缘不压字、选词上屏文本保真、取消组字锚恢复。
+// 标题骨架嵌套形态（md-heading-line 包裹 span 内
+// md-skel+独立锚节点，bc-ime-confirm 回归）：分段
+// 上屏 biao→标、ti→题 须落骨架后成「# 标题」
+// （骨架尾空格 nbsp 承载、与真 DOM 同形），摘锚
+// form=node 不得误入空段 br 占位（选区复位骨架前
+// 致 marked 落段首、首段上屏丢）。
 import { webkit, chromium } from 'playwright-core';
 import { exe } from './lib/launch.mjs';
 import fs from 'fs';
@@ -29,6 +35,7 @@ body{margin:0;font-family:-apple-system,sans-serif}
 <div class="run-host" contenteditable id="h-atom"><div data-bid="p-atom">你定你的<span class="mn-atom mn-atom-quote" contenteditable="false">“ hey</span>​</div></div>
 <div class="run-host" contenteditable id="h-head"><div data-bid="p-head">​</div></div>
 <div class="run-host" contenteditable id="h-tail"><div data-bid="p-tail">普通文本​</div></div>
+<div class="run-host" contenteditable id="h-headskel"><div data-bid="p-headskel" data-btype="mdsrc"><span class="md-heading-line md-heading-h1"><span class="md-skel" contenteditable="false">#&nbsp;</span>​</span></div></div>
 <div class="run-host" contenteditable id="h-plain"><div data-bid="p-plain">普通文本</div></div>
 </div>`;
 const selJs = fs.readFileSync(
@@ -213,5 +220,112 @@ for (const engine of ['chromium', 'webkit']) {
   await runCase(engine, 'h-plain', '无锚负对照', false);
 }
 await runCancel();
+// 标题骨架嵌套形态分段上屏（bc-ime-confirm 回归锁）：
+// 块内唯一子节点是 .md-heading-line 包裹 span，旧 br
+// 判据误判空段、选区复位包裹起点，组字落段首。
+async function focusHeadSkel(page) {
+  await page.evaluate(() => {
+    const host = document.getElementById('h-headskel');
+    host.focus();
+    const zwsp = host.querySelector('.md-heading-line').lastChild;
+    const sel = getSelection();
+    const r = document.createRange();
+    r.setStart(zwsp, 0); r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+  });
+}
+const headState = (page) => page.evaluate(() => {
+  const blk = document.querySelector('[data-bid="p-headskel"]');
+  const sel = getSelection();
+  return { text: blk.textContent, brs: blk.querySelectorAll('br').length,
+    anchor: sel.anchorNode && sel.anchorNode.nodeType === 3 ? sel.anchorNode.textContent : null,
+    aOff: sel.anchorOffset, notes: window.__notes.slice() };
+});
+async function runHeadSkel(engineName) {
+  const browser = engineName === 'chromium'
+    ? await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] })
+    : await webkit.launch();
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+  const page = await ctx.newPage();
+  await setup(page);
+  await focusHeadSkel(page);
+  if (engineName === 'chromium') {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Input.imeSetComposition',
+      { text: 'biao', selectionStart: 4, selectionEnd: 4 });
+    await page.waitForTimeout(120);
+    let st = await headState(page);
+    ok('chromium 标题骨架组字落骨架后（marked 无 ZWSP、无 br）',
+      st.text === '#\u00a0biao' && st.brs === 0 && st.anchor === 'biao' && st.aOff === 4,
+      JSON.stringify(st));
+    await cdp.send('Input.insertText', { text: '标' });
+    await page.waitForTimeout(120);
+    st = await headState(page);
+    ok('chromium 标题骨架首段上屏落点（# 标、光标字后）',
+      st.text === '#\u00a0标' && st.anchor !== null && st.anchor.endsWith('标')
+        && st.aOff === st.anchor.length, JSON.stringify(st));
+    await cdp.send('Input.imeSetComposition',
+      { text: 'ti', selectionStart: 2, selectionEnd: 2 });
+    await page.waitForTimeout(120);
+    await cdp.send('Input.insertText', { text: '题' });
+    await page.waitForTimeout(120);
+  } else {
+    const seg = async (pinyin, ch) => {
+      await page.evaluate((p) => {
+        const ae = document.activeElement;
+        ae.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+        ae.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: p }));
+      }, pinyin);
+      await page.keyboard.insertText(pinyin);
+      await page.waitForTimeout(70);
+      for (let i = 0; i < pinyin.length; i++) await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(ch);
+      await page.evaluate((c) => document.activeElement.dispatchEvent(
+        new CompositionEvent('compositionend', { bubbles: true, data: c })), ch);
+      await page.waitForTimeout(70);
+    };
+    await seg('biao', '标');
+    let st = await headState(page);
+    ok('webkit 标题骨架首段上屏落点（# 标、光标字后）',
+      st.text === '#\u00a0标' && st.anchor !== null && st.anchor.endsWith('标')
+        && st.aOff === st.anchor.length, JSON.stringify(st));
+    await seg('ti', '题');
+  }
+  const st = await headState(page);
+  ok(engineName + ' 标题骨架分段上屏内容完整（# 标题、无 ZWSP/br）',
+    st.text === '#\u00a0标题' && st.brs === 0, JSON.stringify(st));
+  ok(engineName + ' 标题骨架摘锚 form=node（不误入 br 占位）',
+    st.notes.some((n) => n.includes('ime caret anchor detach') && n.includes('form=node'))
+      && !st.notes.some((n) => n.includes('form=br')),
+    st.notes.filter((n) => n.includes('ime caret')).join(' | '));
+  await browser.close();
+}
+// 标题骨架取消组字：空节点恢复 ZWSP 锚、光标回锚前、
+// 骨架不破、无 br 残留。
+async function runHeadSkelCancel() {
+  const browser = await webkit.launch();
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+  const page = await ctx.newPage();
+  await setup(page);
+  await focusHeadSkel(page);
+  await page.evaluate(() => document.activeElement.dispatchEvent(
+    new CompositionEvent('compositionstart', { bubbles: true, data: '' })));
+  await page.keyboard.insertText('ji');
+  await page.waitForTimeout(70);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.evaluate(() => document.activeElement.dispatchEvent(
+    new CompositionEvent('compositionend', { bubbles: true, data: '' })));
+  await page.waitForTimeout(120);
+  const st = await headState(page);
+  ok('webkit 标题骨架取消组字锚恢复（# +ZWSP、光标锚前、无 br）',
+    st.text === '#\u00a0\u200b' && st.anchor === '\u200b' && st.aOff === 0 && st.brs === 0,
+    JSON.stringify(st));
+  await browser.close();
+}
+await runHeadSkel('chromium');
+await runHeadSkel('webkit');
+await runHeadSkelCancel();
+
 if (fails.length) { console.error('FAIL ime composition caret', fails.join('; ')); process.exitCode = 1; }
 else console.log('PASS ime composition caret: detach/restore + caret at marked end, both engines');
