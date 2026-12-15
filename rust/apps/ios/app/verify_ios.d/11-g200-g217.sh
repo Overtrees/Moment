@@ -8814,3 +8814,37 @@ if [ "$EMPTYNOTEOUT" = "EMPTYNOTE OK" ]; then
 else
   bad "EMPTYNOTE 新建空笔记丢弃机制漂移：$EMPTYNOTEOUT"
 fi
+
+echo "[SLIM] 包体瘦身锁（2026-12-15 用户裁定全套）：-Osize 双链同档/dead_strip 双链/strip-all 入包+未剥侧档/check 与 parity 剥前跑/mathjax deflate/负对照 -Onone 与明文 js 入包零残留"
+SLIMOUT=$(python3 - <<'PYEOF'
+import glob
+build = open("build-app2.sh", encoding="utf-8").read()
+tail = open("build-app2.d/10-tail.sh", encoding="utf-8").read()
+sim = open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read()
+engine = open("MomentMathEngine.swift", encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("SLIM-1 osize-prod", "-parse-as-library -Osize" in build and "-parse-as-library -Onone" not in build)
+need("SLIM-2 osize-sim", "-Osize -Xlinker -dead_strip" in sim)
+need("SLIM-3 dead-strip", tail.count("-Wl,-dead_strip") == 2)
+need("SLIM-4 strip-side-archive", tail.count("--strip-all") == 2 and "Moment.unstripped" in tail and "Moment.symbols.txt" in tail)
+need("SLIM-5 checks-before-strip", tail.index("check-macho.py") < tail.index("--strip-all") and tail.index("check_ffi_checksum_parity") < tail.index("--strip-all"))
+need("SLIM-6 mathjax-deflate", "mathjax-svg.js.deflate" in tail and "mathjax-svg.js.deflate" in sim and "decompressed(using: .zlib)" in engine)
+need("SLIM-7 negative-plaintext", 'cp "$MJXSRC/mathjax-svg.js"' not in tail and 'test -s "$APP/mathjax/mathjax-svg.js"' not in sim)
+# Assets.car 合并形态（2026-12-15 用户裁定合并+iphone-only）：关 fallback +
+# xcode26 + 文档序 xcassets 在前 + iphone-only，负对照 ipad/fallback 回潮；
+# patched accord 真源入仓（patch+构建脚本），legacy 母版生成脚本在位。
+_carargs = tail[tail.index("--enable-icon-stack-fallback-generation NO"):] if "--enable-icon-stack-fallback-generation NO" in tail else ""
+need("SLIM-8 car-merged-args", "--xcode-version 26" in tail and '"$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon"' in _carargs)
+need("SLIM-9 car-iphone-only", "--target-device iphone \\" in tail and "--target-device ipad" not in tail)
+import os
+need("SLIM-10 accord-patch-in-repo", os.path.isfile("../tools/accord/accord-merged-icon.patch") and os.path.isfile("../tools/accord/build_accord.sh") and os.path.isfile("icon-src/gen_legacy_icon.py"))
+print("SLIM FAIL: " + "; ".join(problems) if problems else "SLIM OK")
+PYEOF
+)
+if [ "$SLIMOUT" = "SLIM OK" ]; then
+  ok "SLIM-1..10 -Osize双链/dead_strip/strip+侧档/剥前双门/mathjax deflate/负对照/car合并形态+iphone-only/patched accord入仓"
+else
+  bad "SLIM 包体瘦身机制漂移：$SLIMOUT"
+fi

@@ -101,17 +101,32 @@ final class MathJaxEngine {
     /// 形）+ 记行判读。
     private func bootstrap()
         -> Result<Void, MathRenderError> {
+        // 资产入包为 raw DEFLATE（包体瘦身：
+        // 1.82MB 明文 → 约 0.62MB；仓内真源仍
+        // 明文 js、构建期压缩，VERSION sha 对
+        // 明文）。NSData .zlib 解的即 raw
+        // DEFLATE（RFC1951，无 gzip 容器）。
         guard let url = Bundle.main.url(
-                forResource: "mathjax-svg",
-                withExtension: "js",
+                forResource: "mathjax-svg.js",
+                withExtension: "deflate",
                 subdirectory: "mathjax"),
-              let src = try? String(
-                contentsOf: url, encoding: .utf8),
+              let packed = try? Data(
+                contentsOf: url),
               let ctx = JSContext()
         else {
             dead = true
             DiagLog.shared.log(.error,
                 "MATH jsc init failed reason=asset")
+            return .failure(.jscInit)
+        }
+        guard let raw = try? (packed as NSData)
+                .decompressed(using: .zlib),
+              let src = String(
+                data: raw as Data, encoding: .utf8)
+        else {
+            dead = true
+            DiagLog.shared.log(.error,
+                "MATH jsc init failed reason=inflate")
             return .failure(.jscInit)
         }
         ctx.exceptionHandler = { [weak self] _, exc in

@@ -1655,9 +1655,19 @@ rm -rf "$MJ189D"
 MJ189V1="$(sed -n '1p' assets/mathjax/VERSION)"
 MJ189V2="$(sed -n '2p' assets/mathjax/VERSION)"
 MJ189SHA="$(sha256sum assets/mathjax/mathjax-svg.js | cut -d' ' -f1)"
-if census @f "$SH" 'mathjax asset injected' P 'cp "$MJXSRC/mathjax-svg.js" "$MJXSRC/VERSION"' P \
-   && [ "$MJ189V1" = "3.2.2" ] && [ "$MJ189V2" = "$MJ189SHA" ]; then
-  ok "MJ189-5 MathJax 资产对账（3.2.2 + sha256 + 构建拷贝）"
+MJ189RT="$(python3 -c '
+import zlib, hashlib
+src = open("assets/mathjax/mathjax-svg.js", "rb").read()
+c = zlib.compressobj(9, zlib.DEFLATED, -15)
+packed = c.compress(src) + c.flush()
+back = zlib.decompress(packed, -15)
+print(hashlib.sha256(back).hexdigest(), len(packed))
+')"
+if census @f "$SH" 'mathjax asset injected' P 'mathjax-svg.js.deflate' P 'cp "$MJXSRC/VERSION" "$APP/mathjax/"' P \
+   @f "$MENGINE" 'decompressed(using: .zlib)' P 'withExtension: "deflate"' P \
+   && [ "$MJ189V1" = "3.2.2" ] && [ "$MJ189V2" = "$MJ189SHA" ] \
+   && [ "${MJ189RT%% *}" = "$MJ189SHA" ]; then
+  ok "MJ189-5 MathJax 资产对账（3.2.2 + sha256 + deflate 入包往返恒等）"
 else
   bad "MJ189-5 资产对账漂移（v1=$MJ189V1 sha=$MJ189SHA）"
 fi

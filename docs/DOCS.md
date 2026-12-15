@@ -88,16 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-## 三、历史归档：docs/reports/（773 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（776 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（356 份）
+### fix_* — 修复线（358 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -229,6 +226,7 @@
 - `fix_imgtextcard_fill_corners.md` — 图文卡满宽 + 图区收口（fix_imgtextcard_fill_corners，2026-11-28）
 - `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
 - `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
+- `fix_ios_assets_car_slim_20261215.md` — Assets.car 更优方案穷举（2026-12-15，用户：保障清晰同时视觉无损）
 - `fix_ios_atom_input_overflow_20261214.md` — fix_ios_atom_input_overflow（线 R，2026-12-14）
 - `fix_ios_atom_panel_button_overflow_20261215.md` — iOS 原子面板按钮溢出根治（线H，2026-12-15）
 - `fix_ios_atom_tap_accuracy_20261213.md` — iOS 同行原子点错相邻样式根治（2026-12-13）
@@ -262,6 +260,7 @@
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_mix_expand_f1_20261214.md` — 混排扩大根治 F1：iOS 数据丢失三项（2026-12-14）
 - `fix_ios_mix_head_bold_20261214.md` — 混排两问题根治：行首混排与加粗原始骨架（2026-12-14）
+- `fix_ios_package_slim_20261215.md` — iOS 包体全套瘦身（2026-12-15，用户裁定全套含资产/mathjax）
 - `fix_ios_plain_tap_edit_20261211.md` — iOS 普通文本点按进编辑（线 Q，2026-12-11）
 - `fix_ios_quote_edit_exit_20261210.md` — iOS 引用编辑态直打自动退出修复（2026-12-10）
 - `fix_ios_remove_edit_bar_20261215.md` — iOS 半透明充能长条去除（线E，2026-12-15）

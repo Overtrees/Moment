@@ -1,0 +1,13 @@
+diff --git a/src/compiler.rs b/src/compiler.rs
+index 440bbc3..2a790bd 100644
+--- a/src/compiler.rs
++++ b/src/compiler.rs
+@@ -101,7 +101,7 @@ fn catalog_document(
+     );
+     catalog.target_devices = opts.target_devices.clone();
+     catalog.include_all_app_icons = opts.include_all_app_icons;
+-    catalog.skipped_app_icons = icon_names.to_vec();
++    catalog.skipped_app_icons = if opts.disable_icon_stack_fallback { Vec::new() } else { icon_names.to_vec() };
+     let (renditions, facets) = catalog.parse()?;
+     let renditions = car::gamut_variants(&renditions);
+     let mut doc = Document::default();

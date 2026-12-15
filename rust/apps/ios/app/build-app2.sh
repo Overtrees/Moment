@@ -43,7 +43,11 @@ if [ "${MOMENT_BRIDGE_TESTS:-0}" = "1" ]; then
 else
   echo "== build-app2: 生产包（Bridge 测试面不编入）=="
 fi
-COMMON="$BRIDGE_TEST_FLAG -target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
+# 包体瘦身（2026-12-15 用户裁定全套）：生产档
+# -Osize（原 -Onone 调试档，代码段与运行时性能
+# 同步受益）；模拟器链 revyl-sim-build.sh 同档，
+# audit 验的即生产优化档行为。
+COMMON="$BRIDGE_TEST_FLAG -target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Osize -I$MODS -I$IOSDIR/bindings $XCC"
 
 # FFI 静态库现编 + checksum 双侧奇偶门（0.9.133 真机
 # 闪退根治）：此前本链直接链接 target/ 存量
