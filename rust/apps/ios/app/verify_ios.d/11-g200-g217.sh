@@ -8672,6 +8672,20 @@ PYEOF
 )
 if [ "$FORMULACARETOUT" = "FORMULACARET OK" ]; then ok "FORMULACARET-1..3 投递退役/claim记因/景登记"; else bad "FORMULACARET 机制漂移：$FORMULACARETOUT"; fi
 
+echo "[SIMONCE] 模拟器景单次启动锁（2026-12-15 empty-note 三跑）：onAppear 重触发不得重开多例 runner"
+SIMONCEOUT=$(python3 - <<'PYEOF'
+import glob
+src={p:open(p,encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_src="\n".join(src.values()); problems=[]
+def need(n,c):
+    if not c: problems.append(n)
+need("SIMONCE-1 guard", "static var launched = false" in all_src and "guard !SimScene.launched else { return }" in all_src)
+need("SIMONCE-2 diag", "SIM scene launch" in all_src and "once=1" in all_src)
+print("SIMONCE FAIL: "+"; ".join(problems) if problems else "SIMONCE OK")
+PYEOF
+)
+if [ "$SIMONCEOUT" = "SIMONCE OK" ]; then ok "SIMONCE-1..2 单次启动门/Diag记账"; else bad "SIMONCE 机制漂移：$SIMONCEOUT"; fi
+
 echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下行不上推）：键盘事实第二触发路/现取光标矩形/delta直调offset钳域/手动滚动不抢/面板开合重判/kb-avoid真点景登记"
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob
