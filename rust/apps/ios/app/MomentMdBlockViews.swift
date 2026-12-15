@@ -982,16 +982,16 @@ struct MdPreviewView: View {
             let contentBottom = frameStore.frames
                 .values.map(\.maxY).max()
                 ?? frameStore.boxH
-            let below = contentBottom > 0
-                && value.location.y > contentBottom
-            DiagLog.shared.log(.trace,
-                "EDIT md tap \(block.id) "
-                + "y=\(Int(value.location.y)) "
-                + "bottom=\(Int(contentBottom)) "
-                + "-> \(below ? "below" : "edit")")
-            if below { editor.focusBelowMd(block) }
-            else if value.location.x < 48 { editor.beginMdEdit(block, mathStart: 0, openLen: 0, tex: "") }
-            else { editor.beginMdEdit(block) }
+            // 墨迹命中判据单点（线G）：空白带点按不劫持他段会话。
+            let verdict = EditorModel.mdPreviewTapVerdict(location: value.location, frames: Array(frameStore.frames.values), boxH: frameStore.boxH)
+            DiagLog.shared.log(.info, "EDIT md tap \(block.id) x=\(Int(value.location.x)) y=\(Int(value.location.y)) bottom=\(Int(contentBottom)) edit=\(editor.editingBlockId ?? "nil") -> \(verdict.rawValue)")
+            switch verdict {
+            case .below: editor.focusBelowMd(block)
+            case .miss: break
+            case .edit:
+                if value.location.x < 48 { editor.beginMdEdit(block, mathStart: 0, openLen: 0, tex: "") }
+                else { editor.beginMdEdit(block) }
+            }
         })
     }
 }

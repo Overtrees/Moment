@@ -512,6 +512,9 @@ extension EditorModel {
                 "EDIT mark edit commit drift "
                 + "\(b.id) type=\(st.markKind) "
                 + "at=\(lo)+\(st.markLen)")
+            // drift 弃写后落焦回原段（线G）：防面板辞焦后陈旧 focusBlockId 被认领跳他段。
+            focusBlockId = b.id; focusCaretEnd = false
+            pendingCaretOffset = min(max(lo, 0), chars.count); pendingSelectionLength = 0
             return
         }
         pushHistory()

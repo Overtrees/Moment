@@ -8705,3 +8705,26 @@ if [ "$EDITBAROUT" = "EDITBAR OK" ]; then
 else
   bad "EDITBAR 长条去除机制漂移：$EDITBAROUT"
 fi
+
+echo "[CARETJUMP] 加粗后跳首行锁（线G 2026-12-15 真机日志08:39）：预览墨迹命中判据/字符字形命中/mark drift落焦回原段/didBegin意图优先不回落首段/景登记"
+CARETJUMPOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("CARETJUMP-1 ink-verdict", "mdPreviewTapVerdict" in src.get("MomentEditorModelMd.swift","") and "case edit, below, miss" in src.get("MomentEditorModelMd.swift",""))
+need("CARETJUMP-2 gesture-uses-verdict", "mdPreviewTapVerdict(" in src.get("MomentMdBlockViews.swift","") and "case .miss:" in src.get("MomentMdBlockViews.swift",""))
+need("CARETJUMP-3 glyph-hit", "EDIT md char tap miss" in src.get("MomentMdViews.swift","") and "lineFragmentUsedRect" in src.get("MomentMdViews.swift",""))
+need("CARETJUMP-4 drift-focus", "drift 弃写后落焦回原段" in src.get("MomentEditorHashtag.swift",""))
+need("CARETJUMP-5 begin-intent-first", "会话归属认意图/既有编辑段优先" in src.get("MomentEditorRunCoordinator.swift",""))
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretJump.swift","")
+need("CARETJUMP-6 sim-scene", '"caret-jump-head"' in scenes and "func planCaretJumpHead()" in scenes and scenes.count("caret-jump ") >= 6)
+print("CARETJUMP FAIL: " + "; ".join(problems) if problems else "CARETJUMP OK")
+PYEOF
+)
+if [ "$CARETJUMPOUT" = "CARETJUMP OK" ]; then
+  ok "CARETJUMP-1..6 墨迹判据/字形命中/drift落焦/didBegin意图优先/景登记"
+else
+  bad "CARETJUMP 跳首行机制漂移：$CARETJUMPOUT"
+fi
