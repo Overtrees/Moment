@@ -92,8 +92,7 @@ final class EmptyNoteRunner {
               let b = ed.blocks.first else { return }
         b.runs = text.isEmpty ? [] : [["text": text]]
         var n = b.node
-        n["children"] = text.isEmpty
-            ? [] : [["text": text]]
+        n["children"] = [["text": text]]
         b.node = n
         b.nodeVersion += 1
         ed.scheduleSave()
