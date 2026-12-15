@@ -101,6 +101,13 @@ struct EditorView: View {
     }
 
     final class EditorUI: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        // 模拟器景直读通道（Bridge 注册表在 sim 包为
+        // 生产桩，景不得读注册表）：最近创建的
+        // EditorUI 弱引用，景读 showMenu/showBgSheet/
+        // menuPanelFrame/bgSheetColumns/bgSheetH。
+        static weak var simCurrent: EditorUI?
+        #endif
         @Published var showPhotoPicker = false
         @Published var showFilePicker = false
         @Published var showMenu = false
@@ -188,6 +195,9 @@ struct EditorView: View {
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
+            #if MOMENT_SIM_SCREENSHOTS
+            EditorUI.simCurrent = self
+            #endif
             let nc = NotificationCenter.default
             // 三通知同点喂入（体检线3 A1）：旧形态
             // 只听 WillShow/Hide，可见期切输入法/
