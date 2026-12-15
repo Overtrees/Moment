@@ -351,6 +351,14 @@ struct EditorView: View {
         /// 容高， cap)，纵向锚按帧高定顶边；0 = 尚
         /// 未量得，首帧走构成估高。
         @Published var slashPanelH: CGFloat = 0
+        /// 原子/链接面板内容实测高（线H 2026-12-15
+        /// 按钮溢出根治）：三面板高度账分离——旧
+        /// 形态共用 slashPanelH，前一面板（斜杠列
+        /// 表/标记面板）陈旧值定新面板帧高，内容
+        /// 高于帧高时按钮行溢出底缘。各面板只回
+        /// 写自有账，0 = 未量得走构成估高。
+        @Published var atomPanelH: CGFloat = 0
+        @Published var linkPanelH: CGFloat = 0
         /// 斜杠面板限高（cap）回写（U2 P3 扩展）：
         /// slashLayer 以与渲染同一 maxH 公式在既有
         /// onGeometryChange 量测点同点回写，供

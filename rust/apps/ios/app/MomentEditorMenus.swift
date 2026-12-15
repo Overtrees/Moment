@@ -228,10 +228,21 @@ extension EditorView {
             let panelW = slashPanelWidth(
                 viewW: geo.size.width)
             let viewH = geo.size.height
+            // 高度账按面板型分离（线H）：原子/链接
+            // 面板认自有实测/估高，不再吃斜杠列表
+            // 陈旧 slashPanelH 定帧（按钮溢出根因
+            // 之一）；斜杠列表账不变。
             let hRaw = min(
-                ui.slashPanelH > 0
-                    ? ui.slashPanelH
-                    : slashEstimateH(), 320)
+                editor.atomEdit != nil
+                    ? (ui.atomPanelH > 0
+                        ? ui.atomPanelH
+                        : atomEstimateH())
+                    : editor.linkFormBlockId != nil
+                        ? (ui.linkPanelH > 0
+                            ? ui.linkPanelH : 180)
+                        : (ui.slashPanelH > 0
+                            ? ui.slashPanelH
+                            : slashEstimateH()), 320)
             let anchored = blk != nil
                 && editor.slashAnchorBlockId == blk?.id
             let anchorTop = anchored
@@ -256,7 +267,17 @@ extension EditorView {
             // 上 10。输入行恒在面板外可视。
             let belowSpace = visBottom - 12 - belowTop
             let aboveSpace = anchorTop - 10 - 12
-            let flipped = belowSpace < 160
+            // 翻转判据（线H）：斜杠列表可内滚、保
+            // 输入行可视优先，阈值 160 不变；原子/
+            // 链接面板按钮行不可沉底，下方放不下
+            // 内容所需高（hRaw）且上方更宽裕即上
+            // 翻——旧 160 阈值下 callout 内容约
+            // 246、下方可用约 210 不翻、帧高封顶
+            // 210，按钮半溢面板底缘（真机照片）。
+            let needH = editor.atomEdit != nil
+                || editor.linkFormBlockId != nil
+                ? hRaw : 160
+            let flipped = belowSpace < needH
                 && aboveSpace > belowSpace
             let maxH = flipped
                 ? min(320, max(aboveSpace, 120))
@@ -359,6 +380,23 @@ extension EditorView {
             : 16 + CGFloat(headers) * 30
                 + CGFloat(cmds) * 48
         return min(max(est, 48), 320)
+    }
+
+    /// 原子面板首帧构成估高（线H，与 atomEdit-
+    /// Panel 布局同账）：内距 24 + 标题 20 +
+    /// 正文框 96 + 按钮行 44 + 行距 10/行；
+    /// chip 型（callout/heading/todo/codeBlock/
+    /// numbered-list）加 chip 行 32，link 型加
+    /// URL 行 40。实测 atomPanelH 回写后以实
+    /// 测为准，估高只定首帧与翻转所需高。
+    func atomEstimateH() -> CGFloat {
+        let t = editor.atomEdit?.type ?? "quote"
+        var h: CGFloat = 24 + 20 + 96 + 44 + 20
+        if ["callout", "heading", "todo",
+            "codeBlock", "numbered-list"]
+            .contains(t) { h += 42 }
+        if t == "link" { h += 50 }
+        return min(h, 320)
     }
 
     private func slashPanel(maxH: CGFloat) -> some View {
@@ -664,6 +702,10 @@ extension EditorView {
     // 挂滚动容器外层固定；默认档内容恒低于 maxH、
     // 呈现逐值不变。
     private func linkFormPanel(maxH: CGFloat) -> some View {
+        // 按钮行钉底（线H）：滚动区只含标题/输入/
+        // 错误行，限高时滚动区收缩、按钮恒在框内
+        // 可点，不再随内容溢出面板底缘。
+        VStack(alignment: .leading, spacing: 10) {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
             Text(Lang.t("slash.link_form_title"))
@@ -701,6 +743,18 @@ extension EditorView {
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.danger)
             }
+        }
+        // 内容自然高+按钮账回写 linkPanelH（线H，
+        // 同 atomPanelH 口径，封顶不测帧高）。
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: { newH in
+            let total = newH + 78
+            if abs(total - ui.linkPanelH) > 0.5 {
+                ui.linkPanelH = total
+            }
+        }
+        }
             HStack(spacing: 8) {
                 Spacer()
                 // 双钮同规（Web .slash-link-actions 口
@@ -724,26 +778,16 @@ extension EditorView {
                     .frame(minWidth: 76, minHeight: 44)
                     .dialogButtonGlass(tint: T.accent)
             }
+            .background { panelBtnFrameProbe }
         }
         .padding(12)
-        // 内容高实测回写（任务22，同 slashPanel
-        // 机制）：帧高 = min(内容高， maxH)；旧
-        // frame(maxHeight:) 任 ScrollView 贪高撑
-        // 满 cap，表单下方大片空白。
-        .onGeometryChange(
-            for: CGFloat.self
-        ) { proxy in
-            proxy.size.height
-        } action: { newH in
-            if abs(newH - ui.slashPanelH) > 0.5 {
-                ui.slashPanelH = newH
-            }
-        }
-        }
+        // 帧高 = min(所需高 linkPanelH， maxH)，
+        // 超限滚动区收缩、按钮钉底不溢（线H）。
         .frame(height: min(
-            ui.slashPanelH > 0
-                ? ui.slashPanelH : 180, maxH))
+            ui.linkPanelH > 0
+                ? ui.linkPanelH : 180, maxH))
         .overlayCard()
+        .background { panelFrameProbe }
         .onAppear { linkFieldFocused = true }
     }
 

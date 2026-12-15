@@ -933,6 +933,10 @@ final class EditorModel: ObservableObject {
         var srcOrigFull: String = ""; var srcOrigUrl: String = ""
     }
     @Published var atomEdit: AtomEditState?
+    /// 面板/按钮行帧量测通道（线H，非 @Published）：
+    /// 呈现处回写 window 系帧，景断言按钮在框内。
+    var atomPanelFrame: CGRect? = nil
+    var atomPanelBtnFrame: CGRect? = nil
     /// 文本视图弱注册表（block.id → EditorTextView）：
     /// 方向键落焦须直接对目标视图 becomeFirstRes-
     /// ponder + 定选区（手势/按键内同步，不走 focus-

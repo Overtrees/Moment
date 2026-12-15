@@ -762,16 +762,27 @@ extension EditorView {
         }
     }
 
-    /// 行内原子子编辑面板（除表格外全型）：
-    /// 标题认原子型（atomTitleKey 斜杠项键单
-    /// 源）、逐型 chip（callout 变体/heading
-    /// 级别/todo 勾选/numbered 起始号）、正文
-    /// 多行编辑（代码/tex 等宽 13、单行门输
-    /// 入折空格 commit 同归一）、取消/保存双
-    /// 钮。草稿清空：正文型整删、divider/媒
-    /// 体只去装饰/说明（commit 单点语义）。
+    /// 行内原子子编辑面板（除表格外全型）：标题
+    /// 认原子型、逐型 chip、正文多行编辑、取消/
+    /// 保存双钮；草稿清空语义见 commit 单点。
+    /// 面板/按钮行帧探针（线H）：window 系帧回
+    /// 写模型通道，景断言按钮底 ≤ 面板底−边距。
+    var panelFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelFrame = $0 } }
+    }
+    var panelBtnFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelBtnFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelBtnFrame = $0 } }
+    }
+
     func atomEditPanel(maxH: CGFloat)
         -> some View {
+        // 按钮行钉底（线H）：滚动区只含标题/chip/URL/
+        // 正文框，限高时滚动区收缩、双钮恒在框内。
+        VStack(alignment: .leading, spacing: 10) {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
             Text(Lang.t(
@@ -917,7 +928,9 @@ extension EditorView {
                     mono: ["codeBlock", "formula",
                            "mathBlock"].contains(
                             editor.atomEdit?.type ?? "")))
-                .frame(minHeight: 72)
+                // 正文框定高 96（线H）：旧 minHeight 72
+                // 弹性撑高抢高顶按钮出框；长草稿框内自滚。
+                .frame(height: 96)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)
                 .background(T.fillSubtle,
@@ -929,6 +942,18 @@ extension EditorView {
                                       lineWidth: 1)
                 }
                 .scrollContentBackground(.hidden)
+        }
+        // 内容自然高+按钮账（44+10+24）回写
+        // atomPanelH；测整面板封顶后长不回来。
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: { newH in
+            let total = newH + 78
+            if abs(total - ui.atomPanelH) > 0.5 {
+                ui.atomPanelH = total
+            }
+        }
+        }
             HStack(spacing: 8) {
                 Spacer()
                 Button(Lang.t("action.cancel")) {
@@ -952,22 +977,23 @@ extension EditorView {
                 .frame(minWidth: 76, minHeight: 44)
                 .dialogButtonGlass(tint: T.accent)
             }
+            .background { panelBtnFrameProbe }
         }
         .padding(12)
-        .onGeometryChange(
-            for: CGFloat.self
-        ) { proxy in
-            proxy.size.height
-        } action: { newH in
-            if abs(newH - ui.slashPanelH) > 0.5 {
-                ui.slashPanelH = newH
-            }
-        }
-        }
+        // 帧高 = min(所需高 atomPanelH， maxH)，
+        // 超限滚动区收缩、按钮钉底不溢（线H）。
         .frame(height: min(
-            ui.slashPanelH > 0
-                ? ui.slashPanelH : 220, maxH))
+            ui.atomPanelH > 0
+                ? ui.atomPanelH : atomEstimateH(), maxH))
         .overlayCard()
+        .background { panelFrameProbe }
+        .onAppear {
+            DiagLog.shared.log(.info,
+                "EDIT atom panel layout type="
+                + (editor.atomEdit?.type ?? "-")
+                + " maxH=\(Int(maxH))"
+                + " contentH=\(Int(ui.atomPanelH))")
+        }
     }
 
 }
