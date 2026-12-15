@@ -8630,3 +8630,28 @@ if [ "$CARETANCHOROUT" = "CARETANCHOR OK" ]; then
 else
   bad "CARETANCHOR 光标锚机制漂移：$CARETANCHOROUT"
 fi
+
+echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下行不上推）：键盘事实第二触发路/现取光标矩形/delta直调offset钳域/手动滚动不抢/面板开合重判/kb-avoid真点景登记"
+KBAVOIDOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+vc = src.get("MomentEditorViewContent.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == 4 and "ui.kbVisible" in vc and "ui.kbPad" in vc)
+need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tvForBlock(bid)" in vc)
+need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "adjustedContentInset.bottom" in vc and "clampShort=" in vc)
+need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
+need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
+need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 4)
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
+print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
+PYEOF
+)
+if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
+  ok "KBAVOID-1..7 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景"
+else
+  bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
+fi

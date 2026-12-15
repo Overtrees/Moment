@@ -67,7 +67,7 @@ final class AuditMdRunner {
                      para("am-target", ""),
                      para("am-below", "下行对照乙")])
         ed = EditorModel(item: item, library: library)
-        ed.wantsInitialFocus = true
+        ed.wantsInitialFocus = scene != "kb-avoid"
         push(ed)
         switch scene {
         case "audit-md-a":
@@ -105,8 +105,8 @@ final class AuditMdRunner {
         case "mark-tap-real": planMarkTapReal()
         case "md-mark-preview": planMdMarkPreview()
         case "slash-head": planSlashHead()
-        case "atom-input-overflow": planAtomInputOverflow() // 线R
-        case "caret-anchor": planCaretAnchor() // 线X
+        case "atom-input-overflow": planAtomInputOverflow()
+        case "caret-anchor": planCaretAnchor(); case "kb-avoid": planKbAvoid()
         default:
             planMix(lift: scene == "audit-md-lift")
         }

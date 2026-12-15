@@ -73,7 +73,7 @@ extension ListView {
                 case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
-                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor":
+                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor", "kb-avoid":
                     openAuditMdScene(scene)
                 case "first-line-enter": openFirstLineEnterScene()
                 case "audit-mid4":
