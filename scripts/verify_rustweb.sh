@@ -6509,6 +6509,49 @@ print("✓ §113 可见偏移落点恒在尾锚前：visEndOfTextNode 单源+越
 PYEOF113
 [ $? -ne 0 ] && FAIL=1
 
+# --- 114) 原生选区锚规范化锁（线 C：程序落点恒文本锚
+# 已由 §111-113 锁，但浏览器原生生成的折叠选区不在其
+# 内——点按原子后空白落 [ZWSP,1] 锚后，续打亲和贴原子
+# 面盖字；删空后再退格删隐形锚本体，锚坠元素边界绘行
+# 末。normalizeCaretAnchor 单点三形态（boundary/in-face/
+# after-zwsp）恒回文本锚，beforeinput 捕获/selectionchange/
+# compositionstart 三钩 + caret-by-point/restore-sel 同走；
+# caretAnchorBeforeEl 新建锚落锚前，link 字面尾锚文本内）---
+echo "§114 原生选区锚规范化（fix_web_head_atom_caret_cover）"
+gate python3 - "$WEB" <<'PYEOF114'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
+      for n in ("selection.js", "apply.js", "core.js")}
+for needle in ("function normalizeCaretAnchor(why, force)",
+               "form = 'boundary';", "form = 'in-face';",
+               "form = 'after-zwsp';",
+               "normalizeCaretAnchor('beforeinput:' + e.inputType)",
+               "normalizeCaretAnchor('compositionstart', true);",
+               "normalizeCaretAnchor('selectionchange');",
+               "caret anchor normalize why="):
+    if needle not in js["selection.js"]:
+        fail.append("selection 缺 " + needle[:50])
+for name, needle in (("core.js", "normalizeCaretAnchor('caret-by-point');"),
+                     ("apply.js", "normalizeCaretAnchor('restore-sel');"),
+                     ("apply.js", "r.setStart(lit, lit.textContent.length);")):
+    if needle not in js[name]:
+        fail.append(f"{name} 缺 {needle}")
+# 负对照：锚后新建锚与元素边界字面落点零残留
+if "return [t, 1];" in js["selection.js"]:
+    fail.append("selection caretAnchorBeforeEl 锚后落点残留 [t, 1]")
+if "r.setStartAfter(lit);" in js["apply.js"]:
+    fail.append("apply link 字面元素边界落点残留")
+for probe_name in ("probe_caret_anchor_normalize",
+                   "probe_caret_head_atom_delete"):
+    if not (web.parent.parent.parent / f"tests/{probe_name}.mjs").exists():
+        fail.append(f"探针 {probe_name} 未入册")
+if fail:
+    print("§114 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §114 原生选区锚规范化：三形态回文本锚+三钩+锚后/边界残留零+探针入册")
+PYEOF114
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
