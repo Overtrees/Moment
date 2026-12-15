@@ -106,7 +106,7 @@ final class AuditMdRunner {
         case "md-mark-preview": planMdMarkPreview()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow() // 线R
-        case "caret-anchor": planCaretAnchor() // 线X
+        case "caret-anchor": planCaretAnchor(); case "edit-bar": planEditBar() // 线X/E
         default:
             planMix(lift: scene == "audit-md-lift")
         }

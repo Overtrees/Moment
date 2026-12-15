@@ -6919,7 +6919,7 @@ need("RD253-53 pickup-polish",
      and "enum Haptics" in drag253
      and "onPressArm" in rd("MomentDrag.swift")
      and "pressArm(id:" in blockrow253
-     and "pressingId" in runrow253
+     and "pressingId" in blockrow253
      and "func dragCancelCore" in blockdrag253
      and "dragFallbackTarget(from: from)"
          in rd("MomentEditorModelDragExport.swift")
@@ -7721,10 +7721,12 @@ need("MD41-7 face-frame-converge",
      and "sizeLayoutSig" in coord
      and "NSIntersectionRange" in layout)
 row = rd("MomentEditorRunRow.swift")
-need("MD41-8 charge-face-rect",
-     "RunStyle.editFace(b) != nil" in row
-     and "target.width - width - leading" in row
-     and "DragLift.frameInsets(" not in row.split("func chargeInsets")[1].split("func ")[0])
+# MD41-8 改判（线E 2026-12-15 用户裁定去除充能长条）：
+# 原锁充能带面矩形几何，面已退役，改锁长条零残留。
+need("MD41-8 charge-bar-removed",
+     "chargeInsets" not in row
+     and ".fill(T.pressBg)" not in row
+     and "editor.pressingId" not in row)
 need("MD41-9 face-topgap",
      "faceRowGapExtra: CGFloat = 9" in runmap
      and "before += Self.faceRowGapExtra" in runmap
@@ -8629,4 +8631,29 @@ if [ "$CARETANCHOROUT" = "CARETANCHOR OK" ]; then
   ok "CARETANCHOR-1..7 意图代次/投递钳制/forge坐标/affinity/撤销单元/景登记"
 else
   bad "CARETANCHOR 光标锚机制漂移：$CARETANCHOROUT"
+fi
+
+echo "[EDITBAR] 半透明充能长条去除锁（线E 2026-12-15 用户裁定）：RunRow长条渲染/chargeInsets零残留、arm时刻武装复检+编辑中不arm双守卫、原子面/MD编辑面/选中描边保留、edit-bar五型景登记"
+EDITBAROUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+row = src.get("MomentEditorRunRow.swift", "")
+need("EDITBAR-1 bar-removed", ".fill(T.pressBg)" not in row and "chargeInsets" not in row and "editor.pressingId" not in row)
+need("EDITBAR-2 arm-recheck", "disarmed-at-arm" in src.get("MomentDrag.swift","") and "if !row.enabled()" in src.get("MomentDrag.swift",""))
+need("EDITBAR-3 arm-editing-guard", "press arm skip editing" in src.get("MomentEditorModelDragExport.swift","") and "guard editingBlockId != id" in src.get("MomentEditorModelDragExport.swift",""))
+need("EDITBAR-4 faces-kept", "layoutFaceLayers" in src.get("MomentEditorRunDecor.swift","") and "InlineAtomFace" in src.get("MomentMdFace.swift","") and "selectedBlockId == block.id" in src.get("MomentEditorBlockRow.swift","") and ".brightness(editor.pressingId" in src.get("MomentEditorBlockRow.swift",""))
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+need("EDITBAR-5 sim-scene", '"edit-bar"' in scenes and "func planEditBar()" in scenes and all(k in scenes for k in ['"quote"', '"callout"', '"codeBlock"', '"formula"', '"mathBlock"']))
+need("EDITBAR-6 negative-orphan-render", all_src.count(".fill(T.pressBg)") == 0)
+print("EDITBAR FAIL: " + "; ".join(problems) if problems else "EDITBAR OK")
+PYEOF
+)
+if [ "$EDITBAROUT" = "EDITBAR OK" ]; then
+  ok "EDITBAR-1..6 长条去除/arm双守卫/既定面保留/五型景登记"
+else
+  bad "EDITBAR 长条去除机制漂移：$EDITBAROUT"
 fi
