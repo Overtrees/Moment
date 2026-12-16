@@ -14,6 +14,24 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-clearhost") {
+            // 透明宿主判别（fix_ios_launch_
+            // underlay_spin）：藏产品 underlay，
+            // 只把根托管视图底色置 clear+非不透
+            // 明——角区透页底=backdrop 采样托管
+            // 视图绘制内容（SwiftUI 色层），角区
+            // 白=不采样。产品化候选：零外来子视
+            // 图，结构上不可能盖内容。
+            kbHideProductUnderlay()
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let rv = w.rootViewController?
+                    .view {
+                rv.backgroundColor = .clear
+                rv.isOpaque = false
+            }
+        }
         if mode.contains("-winred")
             || mode.contains("-rootred")
             || mode.contains("-conred")
