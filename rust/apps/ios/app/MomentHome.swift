@@ -99,13 +99,14 @@ struct ListView: View {
     @StateObject var memoIndexStore =
         MemoIndexStore()
     /// 搜索输入焦点 = 搜索胶囊展开态的单一真相
-    /// （Web onblur 收起同构）：胶囊开合只由此派
-    /// 生，任何让键盘消失的路径（回车 onSubmit、
-    /// 滚动收起、离开首页、清除）都经辞焦收敛到
-    /// 同一状态，不再有独立的开合标志可脱钩（旧
-    /// searchOpen 标志只有清除钮一个关写者，回车
-    /// 辞焦后胶囊永停展开态——用户实报）。
-    @FocusState var searchFocused: Bool
+    /// （Web onblur 收起同构）：开合只由此派生，
+    /// 一切收键盘路径经辞焦收敛同一状态。焦点
+    /// 身份按呈现面分 case（fix_search_rotate_
+    /// tap，机制注见 SearchFieldID）；Bool 派生
+    /// 保留既有消费口径，写经 setSearchFocus。
+    @FocusState var searchFocus: SearchFieldID?
+    var searchFocused: Bool { get { searchFocus != nil }
+        nonmutating set { setSearchFocus(newValue) } }
 
     /// 归组缓存键：归组的全部输入面——memos/manifest
     /// 版本（Library 写点同步 bump）、搜索命中集、语
@@ -649,12 +650,12 @@ struct ListView: View {
                     nav: nav,
                     library: library,
                     scroll: nav.scroll,
-                    searchFocused: $searchFocused,
+                    searchFocus: $searchFocus,
                     onResignSearch: { resignSearch() },
                     onActivateSearch: { activateSearch() })
                 HomeSearchKeyboardCapsule(
                     nav: nav, library: library,
-                    searchFocused: $searchFocused)
+                    searchFocus: $searchFocus)
                 // 撤销 toast 呈现面（feat_recycle_
                 // bin）：绑 undoToastId 呈现态而非待
                 // 删集——集是持久状态（回收页），

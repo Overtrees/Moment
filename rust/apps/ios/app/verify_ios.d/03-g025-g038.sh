@@ -806,9 +806,9 @@ AV30=$(awk '/^struct AvatarView/,/^extension Notification/' "$HOMEALL")
 CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SETALL")
 # F30-1 搜索胶囊单一真相 + 字段常驻：展开态由@FocusState 派生、旧 searchOpen
 # 标志的代码残留（声明/读写）零——注释中的历史记述不计；字段恒在层级：分支条件不得是焦点本身（同事
-if census @e LV "$LV" '@FocusState var searchFocused: Bool' PF @e CAP30 "$CAP30" 'if searchFocused {' AF \
-   'TextField(' =1F @f "$SRC" 'var searchOpen|nav\.searchOpen' =0E; then
-  ok "F30-1 胶囊焦点单源派生 + 字段常驻（旧标志零残留）"
+if census @e LV "$LV" '@FocusState var searchFocus: SearchFieldID?' PF '@FocusState var searchFocused: Bool' AF @e CAP30 "$CAP30" 'if searchFocused {' AF 'if !(searchFocus.wrappedValue != nil)' AF \
+   'TextField(' =1F '.focused(searchFocus, equals: fieldID)' PF @f "$HHDR" 'enum SearchFieldID' PF @f "$SRC" 'var searchOpen|nav\.searchOpen' =0E; then
+  ok "F30-1 胶囊焦点单源派生 + 字段常驻（枚举case定向/触发恒在/旧标志零残留）"
 else
   bad "F30-1 胶囊开合结构漂移（独立标志/焦点分支/字段非常驻）"
 fi
@@ -953,7 +953,7 @@ PYEOF
 )
 F30CODE=$?
 [ -n "$F30CENSUS" ] && echo "$F30CENSUS" | sed 's/^/  /'
-if census @e CAP30 "$CAP30" '.focused(searchFocused)' PF 'searchCloseSrc = "submit"' PF \
+if census @e CAP30 "$CAP30" '.focused(searchFocus, equals: fieldID)' PF 'searchCloseSrc = "submit"' PF \
    'searchCloseSrc = "clear"' PF && [ "$F30CODE" = 0 ]; then
   ok "F30-2 回车/清除/辞焦路径点名集齐全（15 点恒等，含竖栏双形态两点）"
 else
@@ -1054,7 +1054,7 @@ if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF 'if duo.
    '? 52 * duo.chromeScale : 0' PF '.frame(maxWidth: 560)' PF \
    'kb.bottom = f.height' PF 'geo.safeAreaInsets.bottom' PF \
    'UIScreen.main.bounds' =0F 'keyboardWillChangeFrameNotification' PF \
-   '.allowsHitTesting(searchFocused.wrappedValue)' PF @f "$HOMEALL" 'searchFocused = true' =1F \
+   '.allowsHitTesting((searchFocus.wrappedValue != nil))' PF @f "$HOMEALL" 'searchFocused = true' =1F \
    'safeAreaInset(edge: .bottom' =0F 'HomeSearchKeyboardCapsule(' PF; then
   ok "F30-10 字段常驻键盘胶囊（高派生/键盘帧贴键盘1/maxWidth560/overlay挂点/命中同源/置焦单点）"
 else
@@ -1170,6 +1170,19 @@ if census @f MomentSimKbCornerScenes.swift 'openSearchRotateScene' P \
   ok "F30-33 搜索旋转往返景（真点按三段/焦点探针/帧账）"
 else
   bad "F30-33 搜索旋转往返景漂移（景或探针/帧账缺失）"
+fi
+# F30-34 旋转后点按根治+展开同拍（fix_search_rotate_tap）：置焦写经
+# setSearchFocus 单点定向当前形态 case、新面字段 onAppear 认领 case、
+# 形态切换清键盘通知账（resetKeyboardAccount）、展开动画时长认键盘
+# 通知账（KeyboardAnimBox 同拍、写死 0.2s 零残留）。负对照：退回 Bool
+# 单绑定/删认领/删清账/写死时长即红。
+if census @f "$HHDR" 'func setSearchFocus' P 'resetKeyboardAccount' P \
+   'KeyboardAnimBox' P 'kbAnim.animation' P 'keyboardAnimationDurationUserInfoKey' P \
+   'fieldID: .inline' P 'fieldID: .capsule' P '.easeInOut(duration: 0.2)' A \
+   && census @f MomentDuoRail.swift 'resetKeyboardAccount()' P; then
+  ok "F30-34 旋转点按根治（case定向/认领/形态清账/动画同拍）"
+else
+  bad "F30-34 旋转点按机制漂移（定向/认领/清账/同拍缺失）"
 fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧

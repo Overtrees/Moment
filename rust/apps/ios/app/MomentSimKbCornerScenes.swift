@@ -312,19 +312,27 @@ extension ListView {
                 }
             }
         func field() -> UITextField? {
-            var hit: UITextField?
+            // 认最宽字段：窗内可有隐藏/零宽字段
+            // 先序命中会量错面（framesP1 wSeq
+            // 全 0 实证），搜索字段展开后恒为
+            // 窗内最宽 UITextField。
+            var best: UITextField?
+            var bestW: CGFloat = -1
             func find(_ v: UIView) {
-                if hit != nil { return }
                 if let f = v as? UITextField {
-                    hit = f
-                    return
+                    let w = f.convert(f.bounds,
+                                      to: nil).width
+                    if w > bestW {
+                        bestW = w
+                        best = f
+                    }
                 }
                 v.subviews.forEach(find)
             }
             UIApplication.shared.windows
                 .filter { $0.windowLevel == .normal }
                 .forEach(find)
-            return hit
+            return best
         }
         func frName() -> String {
             FirstResponderCapture.current = nil
@@ -365,6 +373,15 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 2.2) {
                 lines.append(probe.summary(tag))
+                if tag == "framesP1" {
+                    lines.append("search-rotate "
+                        + "framesGate "
+                        + (probe.over25 == 0
+                           && probe.maxMs <= 34
+                           ? "PASS" : "FAIL")
+                        + " over25=\(probe.over25)"
+                        + " maxMs=\(Int(probe.maxMs))")
+                }
                 flush()
             }
         }
@@ -603,6 +620,8 @@ final class RotateFrameProbe: NSObject {
     private var widths: [CGFloat] = []
     private var tops: [CGFloat] = []
     private var reader: (() -> (CGFloat, CGFloat))?
+    private(set) var over25 = 0
+    private(set) var maxMs: Double = 0
     func start(reader: @escaping () -> (CGFloat, CGFloat)) {
         self.reader = reader
         dts = []
@@ -634,6 +653,8 @@ final class RotateFrameProbe: NSObject {
         link = nil
         let over = dts.filter { $0 > 25 }.count
         let mx = dts.max() ?? 0
+        over25 = over
+        maxMs = mx
         // 落定：宽达终值 ±2 且 kbTop 稳定的
         // 首帧时刻（相对探针起）。
         var settle = -1.0

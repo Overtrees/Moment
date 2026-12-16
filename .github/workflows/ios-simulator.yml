@@ -380,7 +380,7 @@ jobs:
             local P
             P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
             echo "SEARCH-ROTATE pass=$P"
-            [ "$P" = "8" ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS 8/8" || { echo "SEARCH-ROTATE FAIL"; return 1; }
+            [ "$P" = "9" ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS 9/9" || { echo "SEARCH-ROTATE FAIL"; return 1; }
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
