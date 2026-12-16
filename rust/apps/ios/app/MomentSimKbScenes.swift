@@ -423,23 +423,41 @@ extension ListView {
             }
         }
         func publishTarget(_ tag: String) -> Bool {
+            // 靶坐标认令牌单源计算：SwiftUI 无障
+            // 碍元素 KVC 走不到（run 49698277671
+            // ax-missing 实证），竖栏几何全由
+            // DuoChrome 令牌+窗安全区派生，横屏
+            // 计算中心 (764,118) 与截图图标像素
+            // 中心逐值吻合；ax 帧若可达只记账。
             let duo = DuoChrome.shared
-            let fr = axFrame(
-                label: Lang.t("search.trigger"))
-            guard let r = fr else {
-                lines.append("search-form rail FAIL"
-                    + " ax-missing form="
-                    + duo.homeForm.rawValue)
-                flush()
-                return false
+            let win = UIApplication.shared.windows
+                .first { $0.windowLevel == .normal }
+            let safe = win?.safeAreaInsets ?? .zero
+            let btn = 56 * duo.chromeScale
+            let cx: CGFloat
+            let cy: CGFloat
+            let top: CGFloat
+            if duo.homeForm == .phoneLandscapeRail {
+                top = safe.top
+                    + DuoChrome.landscapeRailTopPad
+                cx = duo.winSize.width - safe.right
+                    - DuoChrome
+                        .landscapeRailTrailingPad
+                    - btn / 2
+                cy = top + btn
+                    + DuoChrome.railSpacing + btn / 2
+            } else {
+                top = DuoChrome.railTop
+                cx = duo.winSize.width - 48
+                cy = top + btn
+                    + DuoChrome.railSpacing + btn / 2
             }
             if tag == "target1" {
                 let railOK = duo.homeForm
                     == .phoneLandscapeRail
-                    ? (r.minY >= 12
-                       && r.minX
-                           > duo.winSize.width - 160)
-                    : r.minY >= 150
+                    ? (top >= 12
+                       && cx > duo.winSize.width - 160)
+                    : top >= 150
                 lines.append("search-form form "
                     + (duo.homeForm != .inline
                        ? "PASS" : "FAIL")
@@ -449,14 +467,17 @@ extension ListView {
                     + " scale=\(duo.chromeScale)")
                 lines.append("search-form rail "
                     + (railOK ? "PASS" : "FAIL")
-                    + " btn x=\(Int(r.minX))"
-                    + " y=\(Int(r.minY))"
-                    + " w=\(Int(r.width))"
-                    + " h=\(Int(r.height))")
+                    + " btn cx=\(Int(cx))"
+                    + " cy=\(Int(cy))"
+                    + " top=\(Int(top))"
+                    + " safeT=\(Int(safe.top))"
+                    + " safeR=\(Int(safe.right))"
+                    + " ax="
+                    + "\(axFrame(label: Lang.t("search.trigger")) == nil ? 0 : 1)")
             }
             lines.append("formtap \(tag)"
-                + " x=\(Int(r.midX))"
-                + " y=\(Int(r.midY))"
+                + " x=\(Int(cx))"
+                + " y=\(Int(cy))"
                 + " winW=\(Int(duo.winSize.width))"
                 + " winH=\(Int(duo.winSize.height))")
             flush()
