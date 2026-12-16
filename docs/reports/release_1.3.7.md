@@ -14,9 +14,9 @@
 - 搜索旋转死胶囊根治+展开同拍调优（本合流树合入，fix/ios-search-rotate-tap @ 76dfa027）：焦点身份枚举 case 收敛、形态切换清键盘账、触发恒在、胶囊变宽绑键盘时长同拍；CI 49846895887 全绿（SEARCH-ROTATE 9/9 含 framesGate over25=0、PORTRAIT 7/7、FORM 7/7、HOLD 5/5）。合流树 SZ216 拆 MomentSimSearchRotate 分册、遍数锚 232/235 改判注血统。账见 `fix_ios_search_rotate_tap_20261216.md`。
 - 合流树工程账：线 E 引入的 SZ216 体量超限四文件拆分（MomentEditorCaretFollow/MomentEditorMdBar/MomentSimKbAvoid/MomentSimSlashSeq，纯搬移零行为变更）、构建名单与 B16-1b 普查锚随迁（226→230）、DiagCoverage 认领随迁、KB256-1/RD253-38/MID4-5 随线 E 机制改判注血统。
 
-验证（合流树预备段，2026-12-16）：线 E 合入零冲突（DOCS §三索引重生成 796 份）；verify_docs 全过；verify_ios 静态段 1248 项通过，余 6 项为新 worktree 无构建产物（ipa/Assets.car/开屏向量/语言包/SG49-4 样本，待构建后复跑，与 main 基线同集）；KBAVOID-1..14 全过。整档 verify_ios+CI+同景图待线 D 合入后统一跑，未跑前不记全绿、不出包。
+验证（合流树整档，2026-12-17）：线 D/头像/搜索旋转三线合入（DOCS §三重生成、workflow 冲突取并集）；SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 两分册、遍数锚 232/235 改判注血统、KBW-17 跨文件访问锁新增；verify_docs 全过；verify_ios 整档 ALL PASS（含产物段，本地交叉编译 Moment-1.3.7-188.ipa 5,990,073 B，sha256 35ce73855645f343da6a1a86f2ea0fa2493ecd4596ccb6e35704b8a52a9322c7，核包：1.3.7/188/com.canopies.moment、无 PlugIns、KbBackdropChain 在包、underlay 零命中、src 分面在包、EDIT caret reveal 在位）；CI：iPhone 矩阵 run 49873183430 success（严格 27.2），线 D 四景 run 49828660293/49837427155、搜索 run 49846895887、头像 run 49813076483 均 success；全矩阵（Duo/iPad）run 49881109405 复跑中（前轮 Duo 设备 display port 基础设施失败、非产品红）。同景图在 `~/workspace/your_files/release-187-20261217/`（D 四景+角区放大、搜索旋转修复前后、188 CI 景）。证据层级：模拟器/CI 绿≠真机通过，真机终判归用户（见未验项）。
 
-未验项：真机终判全部未报——冷启开屏→首页全程、首页搜索/天气 Key 键盘白角、搜索自动收起（冷启/久置首点）、避让三路（点尾行/尾部空白建行/回车建行）与 EDIT caret reveal 行对账、横屏/Duo 形态；1.3.7/185 遗留三项（输入态弹窗收键盘与色圆布局、搜索久置弹键盘、搜索/天气键盘圆角）随本包一并终判；深色三项、iPad 图标回落截图、竖屏验证图未取得。
+未验项：真机终判全部未报——冷启开屏→首页全程、首页搜索/天气 Key 键盘白角（四角目视+`APP kb decision coverage=repr-surface src=search|weather` 三路对账+降低透明度开/关复核）、搜索自动收起（冷启/久置首点）、搜索旋转三点（回竖首点 capsule open+verdict=ok、竖屏展开同拍手感、横屏胶囊升起手感）、避让三路（点尾行/尾部空白建行/回车建行）与 EDIT caret reveal 行对账（clamped=0）、头像长按换图、横屏/Duo 形态；1.3.7/185 遗留三项（输入态弹窗收键盘与色圆布局、搜索久置弹键盘、搜索/天气键盘圆角）随本包一并终判；深色三项、iPad 图标回落截图未取得。
 
 ## 存量覆盖升级验证清单（1.3.6/184 → 1.3.7/188）
 
