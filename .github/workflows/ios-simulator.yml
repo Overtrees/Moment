@@ -629,7 +629,9 @@ jobs:
             ls -l "$APPDIR/Assets.car" 2>/dev/null | tee -a "icon-${label}.txt" || true
             xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
             bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
-            sleep 2; shot "$udid" "sim-${label}-springboard.png" || true
+            sleep 2
+            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" "LCD (primary)" || true
+            else shot "$udid" "sim-${label}-springboard.png" || true; fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; phase hinge-ready; fi
