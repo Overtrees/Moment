@@ -269,8 +269,11 @@ extension EditorView {
                 scope: scope, reason: reason)
             return
         }
-        ui.followRetryLeft = 0
+        // 就绪清账只清在途重试；预算在裁决收敛
+        // （无钳位残差）时才清零，钳位复检与就
+        // 绪重试共用同一有界账池防无界循环。
         ui.followRetryWork?.cancel()
+        ui.followRetryWork = nil
         guard rowBottom > rowTop else { return }
         let kbTop = ui.kbTopWinY
         let capsuleH = duoChrome.mdBarCapsuleH
@@ -286,7 +289,10 @@ extension EditorView {
             delta = rowBottom - targetBottom
         } else if rowTop < targetTop {
             delta = rowTop - targetTop
-        } else { return }
+        } else {
+            ui.followRetryLeft = 0
+            return
+        }
         let duration = reason == .keyboard
             ? ui.kbAnimDuration : 0.2
         ui.followScrollUntil =
@@ -327,6 +333,19 @@ extension EditorView {
                           .allowUserInteraction]) {
                 sv.contentOffset = CGPoint(
                     x: sv.contentOffset.x, y: clamped)
+            }
+            if want - clamped <= 0.5 {
+                ui.followRetryLeft = 0
+            } else {
+                // 钳位残差复检：钳制读的 contentSize
+                // 可能仍滞后布局一拍（几何落定触发
+                // 与 scrollView contentSize 入账的先
+                // 后不由本层保证），100ms 后重裁决收
+                // 敛残差，有界（与就绪重试同账池）。
+                // 用户手势滚动中不复检（不抢回）。
+                scheduleClampRecheck(
+                    proxy, surface: surface,
+                    scope: scope, reason: reason)
             }
             return
         }
@@ -383,19 +402,54 @@ extension EditorView {
         surface: String,
         scope: Range<Int>?,
         reason: CaretFollowReason) {
+        // 已有在途重试不重复扣账：多触发路同拍
+        // 涌入只认一拍，重试触发后由 followCaret
+        // 再判就绪（未就绪再排下一拍）。
+        guard ui.followRetryWork == nil else { return }
         if ui.followRetryLeft <= 0 {
             ui.followRetryLeft = 20
         }
         ui.followRetryLeft -= 1
         guard ui.followRetryLeft > 0 else { return }
-        ui.followRetryWork?.cancel()
         let work = DispatchWorkItem {
+            ui.followRetryWork = nil
             followCaret(proxy, surface: surface,
                         scope: scope, reason: reason)
         }
         ui.followRetryWork = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.05, execute: work)
+    }
+
+    /// 钳位残差复检排程：与就绪重试同账池
+    /// （followRetryLeft 20 拍有界），100ms 一
+    /// 拍等 contentSize 入账后重裁决；复检时
+    /// 用户正手势滚动则放弃（手动守卫同界，
+    /// 不抢回）。
+    func scheduleClampRecheck(
+        _ proxy: ScrollViewProxy,
+        surface: String,
+        scope: Range<Int>?,
+        reason: CaretFollowReason) {
+        guard ui.followRetryWork == nil else { return }
+        if ui.followRetryLeft <= 0 {
+            ui.followRetryLeft = 20
+        }
+        ui.followRetryLeft -= 1
+        guard ui.followRetryLeft > 0 else { return }
+        let work = DispatchWorkItem {
+            ui.followRetryWork = nil
+            if let sv = ui.scrollViewByKey[surface]?.sv,
+               sv.isDragging || sv.isTracking
+                || sv.isDecelerating {
+                return
+            }
+            followCaret(proxy, surface: surface,
+                        scope: scope, reason: reason)
+        }
+        ui.followRetryWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.1, execute: work)
     }
 
     // ── 行单元装配（文本层原生化重构）──────────
