@@ -174,14 +174,6 @@ extension ListView {
                 }
             }
         } else {
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 1) {
-                        tryOpen(left - 1)
-                    }
-                }
-            }
-            tryOpen(10)
-        } else {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 1.0) {
                 activateSearch()
