@@ -1049,6 +1049,22 @@ extension AuditMdRunner {
                 self.log("kbavoidtail target tv=nil FAIL")
                 return
             }
+            // 尾行滚入屏内下半部再发点按坐标（真
+            // 用户点尾行前尾行必在屏内；屏外坐标
+            // idb 点不到、景假红）。
+            if let sv = EditorView.EditorUI
+                .simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                let w0 = tv.convert(f, to: nil)
+                let dy = w0.maxY - 640
+                if dy > 0 {
+                    sv.setContentOffset(
+                        CGPoint(
+                            x: sv.contentOffset.x,
+                            y: sv.contentOffset.y + dy),
+                        animated: false)
+                }
+            }
             let win = tv.convert(f, to: nil)
             self.log("kbavoidtail target"
                 + " x=\(Int(win.minX + 40))"
@@ -1163,9 +1179,10 @@ extension AuditMdRunner {
         }
         step(1.2) { self.kbAvoidTailMeasure("guard") }
         step(0.6) {
-            // 尾部空白点按建行（场景二）：末块下
-            // 方热区坐标写盘供 workflow 第三点，
-            // 点按经 focusBelowMd 新建一行。
+            // 尾部空白点按建行（场景二）：先把末
+            // 块滚到键盘上方留出热区带，再发末块
+            // 下方热区坐标供 workflow 第三点，点
+            // 按经 focusBelowMd 新建一行。
             KbAvoidTailMid.blockCount =
                 self.ed.blocks.count
             guard let last = self.ed.blocks.last,
@@ -1177,6 +1194,19 @@ extension AuditMdRunner {
             else {
                 self.log("kbavoidtail blank none FAIL")
                 return
+            }
+            if let sv = EditorView.EditorUI
+                .simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                let w0 = tv.convert(f, to: nil)
+                let dy = w0.maxY - 420
+                if dy > 0 {
+                    sv.setContentOffset(
+                        CGPoint(
+                            x: sv.contentOffset.x,
+                            y: sv.contentOffset.y + dy),
+                        animated: false)
+                }
             }
             let win = tv.convert(f, to: nil)
             let y = min(win.maxY + 36,
@@ -1203,6 +1233,10 @@ extension AuditMdRunner {
             self.log("kbavoidtail blanktapped"
                 + " ok=\(ok ? 1 : 0)"
                 + " editing=\(self.ed.editingBlockId ?? "nil")")
+            if !ok {
+                self.log("kbavoidtail blank-create"
+                    + " FAIL notcreated")
+            }
         }
         step(1.5) { self.kbAvoidTailMeasure("blank") }
         step(0.6) {
