@@ -90,7 +90,14 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `2a2c930a62`**（部署树 HEAD `135b2fa`，
+- **Web 生产现行戳 `1689723aca`**（2026-12-16，main
+  `969a6cbe`）：图卡异步定高光标补推根治（geom-settle：
+  ResizeObserver 内容面几何落定触发补推、手动守卫不强拉
+  回、滚动量向外取整恒达 12 边距），verify_live
+  LIVE == ARCHIVE、deploy 37/37 全绿，账见
+  `fix_web_geom_settle_20261216.md`。此前戳 `fc78afa3e3`
+  为 2026-12-15 批（键盘避让/引用原子/标题胶囊/玻璃边/
+  九宫格组词）。再前 `2a2c930a62`（部署树 HEAD `135b2fa`，
   deployment `99b8d45d`）：重构全波次合流——行为锁
   W-a/W-b/W-c/W-d、存量 4 红根治、W1/I1 编辑会话、
   Phase 2 瘦身、Phase 3 文本下沉、Phase 4 消融、
