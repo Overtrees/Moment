@@ -14,6 +14,97 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        // 布局引导逐帧账（安全区排查③）：每
+        // 100ms 记容器安全区底+键盘引导顶，
+        // 查延迟一帧或偏差，落 kb-frames.txt
+        // 供 dump 并入。
+        for i in 0..<40 {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now()
+                    + Double(i) * 0.1) {
+                guard let w = UIApplication.shared
+                    .windows.first(where: {
+                        $0.windowLevel
+                            .rawValue == 0
+                    }), let cv = self
+                        .kbFindContainerView(w)
+                else { return }
+                let dir = FileManager.default.urls(
+                    for: .documentDirectory,
+                    in: .userDomainMask)[0]
+                let line = "KBFRAME t=\(i * 100)"
+                    + " saB="
+                    + "\(Int(cv.safeAreaInsets.bottom))"
+                    + " guideTop="
+                    + "\(Int(cv.keyboardLayoutGuide.layoutFrame.minY))"
+                    + " boundsH="
+                    + "\(Int(cv.bounds.height))\n"
+                let url = dir.appendingPathComponent(
+                    "kb-frames.txt")
+                if let h = try? FileHandle(
+                    forWritingTo: url) {
+                    h.seekToEndOfFile()
+                    h.write(Data(line.utf8))
+                    try? h.close()
+                } else {
+                    try? line.write(
+                        to: url, atomically: true,
+                        encoding: .utf8)
+                }
+            }
+        }
+        // 容器三查·升起前（安全区排查）：容器
+        // bounds vs 窗 bounds、安全区底、托管
+        // safeAreaRegions 含键盘否，升起前先记
+        // 一行，dump 时记升起后一行对照。
+        if let w = UIApplication.shared.windows
+            .first(where: {
+                $0.windowLevel.rawValue == 0
+            }), let cv = kbFindContainerView(w) {
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            let regions = (cv.subviews.first?
+                .value(forKey: "safeAreaRegions")
+                as? NSObject)?.description ?? "n/a"
+            try? ("CONTAINER3 pre boundsEq="
+                + (cv.bounds == w.bounds
+                    ? "1" : "0")
+                + " saBottom="
+                + "\(Int(cv.safeAreaInsets.bottom))"
+                + " hostRegions=" + regions)
+                .write(
+                    to: dir.appendingPathComponent(
+                        "kb-container3-pre.txt"),
+                    atomically: true,
+                    encoding: .utf8)
+        }
+        if mode.contains("-xhost") {
+            // 最小交叉对照：同一首页搜索面放纯
+            // UIHostingController 作根 VC（无容
+            // 器），唤起同一键盘量角区——仅容器
+            // 白则锁死容器/窗配置。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1) {
+                guard let w = UIApplication.shared
+                    .windows.first(where: {
+                        $0.windowLevel
+                            .rawValue == 0
+                    }) else { return }
+                let host = UIHostingController(
+                    rootView: ZStack {
+                        KbBackdropSurface()
+                            .frame(
+                                maxWidth: .infinity,
+                                maxHeight: .infinity)
+                            .ignoresSafeArea(
+                                [.container,
+                                 .keyboard])
+                        ListView(library: self.library)
+                    })
+                w.rootViewController = host
+            }
+        }
         if mode.contains("-bgonly") {
             // 采样规则判别（contents vs
             // backgroundColor-only）：容器只设
@@ -54,10 +145,16 @@ extension ListView {
                     cur.isOpaque = false
                     v = cur.superview
                 }
+                // trait 解析绘制（验收标准：随
+                // trait 变化重绘、非缓存静态色；
+                // 产品化须 traitCollectionDidChange
+                // 失效重绘，本景按当刻 trait 解析）。
                 let img = UIGraphicsImageRenderer(
                     size: CGSize(width: 4, height: 4)
                 ).image { ctx in
-                    T.bgUI.setFill()
+                    T.bgUI.resolvedColor(
+                        with: cv.traitCollection)
+                        .setFill()
                     ctx.fill(CGRect(
                         x: 0, y: 0,
                         width: 4, height: 4))
@@ -637,6 +734,29 @@ extension ListView {
             }
             geom("window", w)
             let cv = kbFindContainerView(w)
+            if let cv {
+                let regions = (cv.subviews.first?
+                    .value(forKey: "safeAreaRegions")
+                    as? NSObject)?.description
+                    ?? "n/a"
+                lines.append(
+                    "CONTAINER3 post boundsEq="
+                    + (cv.bounds == w.bounds
+                        ? "1" : "0")
+                    + " saBottom="
+                    + "\(Int(cv.safeAreaInsets.bottom))"
+                    + " hostRegions=" + regions)
+                let dir = FileManager.default.urls(
+                    for: .documentDirectory,
+                    in: .userDomainMask)[0]
+                if let pre = try? String(
+                    contentsOf: dir
+                        .appendingPathComponent(
+                            "kb-container3-pre.txt"),
+                    encoding: .utf8) {
+                    lines.append(pre)
+                }
+            }
             geom("container", cv)
             geom("rootVCView",
                  w.rootViewController?.view)
@@ -695,6 +815,75 @@ extension ListView {
                 }
             }
             walkLayer(w.layer, "win")
+            // 红线角区坐标归层：左上/右上/中上
+            // 三点逐点列覆盖层（自后向前），归
+            // 属三选一（绘制面/磨砂透出/裁切留
+            // 白）由层账实证。
+            for (tag, px) in [
+                ("L", 2.0),
+                ("R", Double(w.bounds.width) - 2),
+                ("M", Double(w.bounds.width) / 2),
+            ] {
+                let p = CGPoint(x: px, y: kbTop + 6)
+                func attr(
+                    _ l: CALayer, _ path: String) {
+                    let f = l.convert(
+                        l.bounds, to: w.layer)
+                    if f.contains(p), !l.isHidden,
+                       l.opacity > 0.01 {
+                        lines.append(
+                            "ATTR \(tag) \(path) "
+                            + "\(type(of: l)) "
+                            + "contents="
+                            + (l.contents != nil
+                                ? "1" : "0")
+                            + " bg="
+                            + rgb(l.backgroundColor
+                                .map {
+                                    UIColor(
+                                        cgColor: $0)
+                                })
+                            + " op="
+                            + (l.isOpaque
+                                ? "1" : "0")
+                            + " masks="
+                            + (l.masksToBounds
+                                ? "1" : "0")
+                            + " lcr="
+                            + "\(Int(l.cornerRadius))")
+                    }
+                    for (i, s) in (l.sublayers ?? [])
+                        .enumerated() {
+                        attr(s, path + "/\(i)")
+                    }
+                }
+                attr(w.layer, "win")
+            }
+            // 容器布局引导账：additionalSafeArea
+            // Insets 与 keyboardLayoutGuide 当刻
+            // 值（逐帧账见 KBFRAME 文件行）。
+            if let cv {
+                lines.append(
+                    "GUIDE addSA="
+                    + "\(Int(cv.safeAreaInsets.bottom))"
+                    + " kbGuideTop="
+                    + "\(Int(cv.keyboardLayoutGuide.layoutFrame.minY))"
+                    + " kbGuideH="
+                    + "\(Int(cv.keyboardLayoutGuide.layoutFrame.height))")
+                let dir = FileManager.default.urls(
+                    for: .documentDirectory,
+                    in: .userDomainMask)[0]
+                if let frames = try? String(
+                    contentsOf: dir
+                        .appendingPathComponent(
+                            "kb-frames.txt"),
+                    encoding: .utf8) {
+                    lines.append(
+                        contentsOf: frames
+                            .split(separator: "\n")
+                            .map { String($0) })
+                }
+            }
             // 全窗账（2026-12-16 四方向自查动态
             // 补查）：全部窗 level/frame+键盘窗
             // 子视图树，证无我方层垫键盘玻璃下、
@@ -733,6 +922,20 @@ extension ListView {
                             + rgb(v.backgroundColor)
                             + " op="
                             + (v.isOpaque ? "1" : "0")
+                            + " alpha="
+                            + String(
+                                format: "%.2f",
+                                v.alpha)
+                            + " hidden="
+                            + (v.isHidden ? "1" : "0")
+                            + " masks="
+                            + (v.layer.masksToBounds
+                                ? "1" : "0")
+                            + " clip="
+                            + (v.clipsToBounds
+                                ? "1" : "0")
+                            + " lcr="
+                            + "\(Int(v.layer.cornerRadius))"
                             + " contents="
                             + (v.layer.contents != nil
                                 ? "1" : "0")
