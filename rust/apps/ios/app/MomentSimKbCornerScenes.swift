@@ -356,8 +356,7 @@ extension ListView {
         // 超 25ms 帧数/落定时长）。
         let probe = RotateFrameProbe()
         func startFrames(_ tag: String) {
-            probe.start { [weak self] in
-                guard let self else { return (0, 0) }
+            probe.start {
                 let w = field().map {
                     $0.convert($0.bounds, to: nil)
                         .width } ?? 0
