@@ -869,14 +869,24 @@ if census @f "$APRESS" 'gr === recognizer' =2 'return gr === recognizer' P 'lp.c
 else
   bad "AP157-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
 fi
-# AP157-4 全程打点：认领/状态/装载/超时四行齐（[139] 零打点盲区根治的锁）。
-# 改判（impl_home_avatar_20261204）：记行改tag 插值分面（EDIT/HOME 共用识别器），判据随形改四行词干
+# AP157-4 全程打点：认领/状态/装载三行齐（[139] 零打点盲区根治的锁）。
+# 改判（impl_home_avatar_20261204）：记行改tag 插值分面（EDIT/HOME 共用识别器），判据随形改词干
 # + tag 默认 EDIT 锁判据不降。
+# 改判（fix_avatar_press_attach_20261216）：挂载机制整替为入窗事件驱动（didMoveToWindow/
+# didMoveToSuperview/layoutSubviews 三事件驱动裁决单点 syncAttach）——旧 5s 轮询等待与
+# timeout warn 退役（离屏预渲染实例永不入窗、旧路每冷启必刷假异常）；判据改锁新机制：
+# 三事件在位 + 裁决单点 + 在窗无宿主真异常 warn 行保留（决策点一行）；负对照：旧等待
+# 机制字符串（attach timeout/ViewTreeWait/treeWait/pendingAnchor/deadline）在 APRESS 全 0，
+# 任一回潮即轮询等待复辟。判据不降：打点三行与 tag 锁不变，异常行由「未入窗超时」改判
+# 「在窗无宿主」真异常。
 if census @f "$APRESS" 'avatar press target' P 'avatar press state=' P 'avatar press attached' P \
-   'avatar press attach timeout' P 'var tag: String = "EDIT"' P; then
-  ok "AP157-4 长按全程打点（target/state/attached/timeout 四行，tag 分面）"
+   'didMoveToWindow' P 'didMoveToSuperview' P 'func syncAttach' P \
+   'avatar press attach failed (in window, no host ancestor)' P \
+   'attach timeout' =0 'ViewTreeWait' =0 'treeWait' =0 'pendingAnchor' =0 'deadline' =0 \
+   'var tag: String = "EDIT"' P; then
+  ok "AP157-4 长按全程打点（target/state/attached 三行 + 入窗事件驱动挂载 + 在窗无宿主真异常行，旧等待零残留）"
 else
-  bad "AP157-4 长按打点缺行"
+  bad "AP157-4 长按打点/挂载机制缺行或旧等待回潮（timeout=$(grep -c 'attach timeout' "$APRESS") treeWait=$(grep -c 'treeWait' "$APRESS")）"
 fi
 # AP157-5 接线与旧载体零残留：锚点挂钮 +两单点（长按投递/点按分流）同体复用；SwiftUI
 # 长按调用形全文件归零。
