@@ -14,6 +14,26 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-clearhost2") {
+            // 祖先链透明判别：clearhost 只清根托
+            // 管视图时搜索角区仍白（平台宿主不
+            // 透明挡采样，run 49776770146）；
+            // 本景清容器→根托管全祖先链（含窗内
+            // 过渡/阴影视图）bg+不透明，窗底色
+            // 保持产品值。角区透页底=采样链通。
+            kbHideProductUnderlay()
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }) {
+                var v: UIView? = kbFindContainerView(w)
+                while let cur = v, cur !== w {
+                    cur.backgroundColor = .clear
+                    cur.isOpaque = false
+                    v = cur.superview
+                }
+            }
+        }
         if mode.contains("-clearhost") {
             // 透明宿主判别（fix_ios_launch_
             // underlay_spin）：藏产品 underlay，
@@ -124,7 +144,7 @@ extension ListView {
                     nav.openSettings()
                 }
             }
-            for i in 0..<8 {
+            for i in 0..<14 {
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 2.0
                         + Double(i) * 1.0) {
@@ -167,7 +187,9 @@ extension ListView {
             }
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 9) {
+            deadline: .now()
+                + (mode.contains("weather")
+                    ? 13 : 9)) {
             kbCorner2Dump(mode: mode)
         }
     }
