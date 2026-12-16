@@ -14,6 +14,29 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-bgonly") {
+            // 采样规则判别（contents vs
+            // backgroundColor-only）：容器只设
+            // backgroundColor=T.bgUI（无
+            // contents），祖先链清透明、藏背景
+            // 面。角区透页底=bgColor 面被采样；
+            // 白=backdrop 只认 contents 承载。
+            kbHideBackdropSurface()
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let cv = kbFindContainerView(w) {
+                var v: UIView? = cv.superview
+                while let cur = v, cur !== w {
+                    cur.backgroundColor = .clear
+                    cur.isOpaque = false
+                    v = cur.superview
+                }
+                cv.layer.contents = nil
+                cv.backgroundColor = T.bgUI
+                cv.isOpaque = true
+            }
+        }
         if mode.contains("-drawbg") {
             // 备选判别（同原理零序位风险）：容器
             // 视图自身 layer.contents 绘制 T.bgUI
@@ -198,6 +221,53 @@ extension ListView {
                 .present(vc, animated: false) {
                     f.becomeFirstResponder()
                 }
+        } else if mode.contains("editor") {
+            // 编辑页对照面（安全区排查三路对
+            // 照）：推编辑页+聚焦文本视图升键
+            // 盘，几何/角区账同口径 dump。
+            let now = Clock.isoNow()
+            let item = MemoItem(
+                id: "sim-kbgeom", title: "kb-geom",
+                pinned: false, createdAt: now,
+                updatedAt: now,
+                blocks: [BlockState(node: [
+                    "id": "sim-kbgeom-0",
+                    "type": "paragraph",
+                    "children": [[
+                        "text": "几何排查正文"]],
+                ])])
+            let ed = EditorModel(item: item,
+                                 library: library)
+            nav.editorHost.pushEditor(
+                ed, kind: "open") { item in
+                openLinkedMemo(item)
+            }
+            for i in 0..<10 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.5
+                        + Double(i) * 0.8) {
+                    func findTV(_ v: UIView)
+                        -> UITextView? {
+                        if let t = v as? UITextView {
+                            return t
+                        }
+                        for s in v.subviews {
+                            if let r = findTV(s) {
+                                return r
+                            }
+                        }
+                        return nil
+                    }
+                    if let w = UIApplication.shared
+                        .windows.first(where: {
+                            $0.windowLevel
+                                .rawValue == 0
+                        }), let tv = findTV(w),
+                       !tv.isFirstResponder {
+                        tv.becomeFirstResponder()
+                    }
+                }
+            }
         } else if mode.contains("weather") {
             for i in 0..<6 {
                 DispatchQueue.main.asyncAfter(
@@ -528,6 +598,99 @@ extension ListView {
                 + rgb(w.backgroundColor)
                 + " op=\(w.isOpaque ? 1 : 0)")
             dump(w, 0, 0)
+        }
+        // 几何账+角区点位图层账（2026-12-16
+        // 安全区排查）：关键视图 frame 与
+        // safeAreaInsets 逐条，角区点位（键盘
+        // 顶下 6pt、左缘 2pt）覆盖图层逐层列
+        // （contents 有无/bg/opaque/frame），
+        // 滚动面底色现值同账。
+        if let w = UIApplication.shared.windows
+            .first(where: {
+                $0.windowLevel.rawValue == 0
+            }) {
+            func geom(_ tag: String, _ v: UIView?) {
+                guard let v else {
+                    lines.append("GEOM \(tag) absent")
+                    return
+                }
+                let f = v.convert(v.bounds, to: w)
+                let sa = v.safeAreaInsets
+                lines.append(
+                    "GEOM \(tag) "
+                    + "\(type(of: v)) "
+                    + "win=\(Int(f.minX)),"
+                    + "\(Int(f.minY)) "
+                    + "\(Int(f.width))x"
+                    + "\(Int(f.height)) bottom="
+                    + "\(Int(f.maxY)) sa=t"
+                    + "\(Int(sa.top)) b"
+                    + "\(Int(sa.bottom)) l"
+                    + "\(Int(sa.left)) r"
+                    + "\(Int(sa.right)) bg="
+                    + rgb(v.backgroundColor)
+                    + " op=\(v.isOpaque ? 1 : 0)")
+            }
+            geom("window", w)
+            let cv = kbFindContainerView(w)
+            geom("container", cv)
+            geom("rootVCView",
+                 w.rootViewController?.view)
+            geom("innerHosting", cv?.subviews.first)
+            func firstScroll(_ v: UIView)
+                -> UIScrollView? {
+                if let s = v as? UIScrollView {
+                    return s
+                }
+                for s in v.subviews {
+                    if let r = firstScroll(s) {
+                        return r
+                    }
+                }
+                return nil
+            }
+            if let sv = firstScroll(w) {
+                geom("scroll", sv)
+                lines.append(
+                    "GEOM scrollContentBg="
+                    + rgb(sv.backgroundColor)
+                    + " insetB="
+                    + "\(Int(sv.contentInset.bottom))"
+                    + " adjB="
+                    + "\(Int(sv.adjustedContentInset.bottom))")
+            }
+            let kbTop = 546.0
+            let pt = CGPoint(x: 2, y: kbTop + 6)
+            func walkLayer(
+                _ l: CALayer, _ path: String) {
+                let f = l.convert(l.bounds, to: w.layer)
+                if f.contains(pt), !l.isHidden,
+                   l.opacity > 0.01 {
+                    lines.append(
+                        "CORNER-PT \(path) "
+                        + "\(type(of: l)) "
+                        + "contents="
+                        + (l.contents != nil
+                            ? "1" : "0")
+                        + " bg="
+                        + rgb(l.backgroundColor
+                            .map {
+                                UIColor(cgColor: $0)
+                            })
+                        + " op="
+                        + (l.isOpaque ? "1" : "0")
+                        + " frame="
+                        + "\(Int(f.minX)),"
+                        + "\(Int(f.minY)) "
+                        + "\(Int(f.width))x"
+                        + "\(Int(f.height))")
+                }
+                for (i, s) in (l.sublayers ?? [])
+                    .enumerated() {
+                    walkLayer(s, path + "/\(i)")
+                }
+            }
+            walkLayer(w.layer, "win")
         }
         lines.append("OPAQUE-LAYERS begin")
         lines.append(contentsOf: cornerHits)
