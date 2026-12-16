@@ -193,6 +193,18 @@ extension ListView {
                 }
             }
         }
+        if mode.contains("-off") {
+            // 全关键盘适配层对照（过度适配审计）：
+            // 键盘升起后逆转全部适配：删 underlay
+            // （页底大面）、祖先链/容器/窗底色复
+            // nil、键盘容器/占位复 opaque nil 底。
+            // 余下即系统默认行为，与适配全开同景
+            // 像素对照定每层去留。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 7) {
+                kbCorner2StripAdaptation()
+            }
+        }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 9) {
             kbCorner2Dump(mode: mode)
@@ -263,6 +275,43 @@ extension ListView {
             to: dir.appendingPathComponent(
                 "audit-md-\(mode).txt"),
             atomically: true, encoding: .utf8)
+    }
+    private func kbCorner2StripAdaptation() {
+        for w in UIApplication.shared.windows {
+            if w.windowLevel.rawValue == 0 {
+                w.backgroundColor = nil
+            }
+            func walk(_ v: UIView) {
+                let n = String(describing: type(of: v))
+                if n == "UIKeyboardItemContainerView"
+                    || n == "_UIRemoteKeyboard"
+                        + "PlaceholderView" {
+                    v.backgroundColor = nil
+                    v.isOpaque = true
+                }
+                // underlay/祖先链页底面：大面+
+                // 页底色者删/清（sim 判别专用）。
+                if v.bounds.width > 300,
+                   v.bounds.height > 300,
+                   let bg = v.backgroundColor {
+                    var r: CGFloat = 0, g: CGFloat = 0
+                    var b: CGFloat = 0, a: CGFloat = 0
+                    bg.resolvedColor(
+                        with: UITraitCollection(
+                            userInterfaceStyle: .light))
+                        .getRed(&r, green: &g, blue: &b,
+                                alpha: &a)
+                    if Int(r * 255) == 218,
+                       Int(g * 255) == 227,
+                       Int(b * 255) == 240 {
+                        v.backgroundColor = nil
+                        v.isHidden = true
+                    }
+                }
+                v.subviews.forEach(walk)
+            }
+            walk(w)
+        }
     }
 }
 #endif

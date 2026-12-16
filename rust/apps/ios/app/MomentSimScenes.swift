@@ -53,7 +53,7 @@ extension ListView {
                     openHomeManyScene(
                         search: "不存在xyz")
                 case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field", "kb-search-underlay", "kb-search-fieldbg", "kb-search-windowbg": openHomeSearchKbScene(mode: scene)
-                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark": openKbCorner2Scene(mode: scene)
+                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off": openKbCorner2Scene(mode: scene)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
                 case "substitutes": openSubstitutesScene()
                 case "table-heading": openTableHeadingScene()
