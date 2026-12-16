@@ -316,9 +316,13 @@ extension ListView {
                 // 本身归 gate 景重试账，不在此误杀。
                 if !SearchFocusGate.shared
                     .keyboardVisible {
+                    // 辞焦后等 hideSync 0.4s 宽限
+                    // 过再置焦（05:56 core 实证：
+                    // +0.3 置焦被 hideSync 辞回，
+                    // hold2 focused=0）。
                     self.searchFocused = false
                     DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 0.3) {
+                        deadline: .now() + 0.7) {
                         self.searchFocused = true
                     }
                 }
