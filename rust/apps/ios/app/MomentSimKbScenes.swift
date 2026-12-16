@@ -772,14 +772,14 @@ extension ListView {
                     && self.nav.query.contains("x")
             } extra: { " query=\(self.nav.query)" }
             DispatchQueue.main.asyncAfter(
-                deadline: .now() + 5.7) {
+                deadline: .now() + 9.0) {
                 self.resignSearch(src: "sim")
             }
-            sample("closed", 6.7) {
+            sample("closed", 10.0) {
                 !self.searchFocused
             }
             DispatchQueue.main.asyncAfter(
-                deadline: .now() + 7.2) { phase2() }
+                deadline: .now() + 10.5) { phase2() }
         }
         func waitInline(_ deadline: Date) {
             let duo = DuoChrome.shared
