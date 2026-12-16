@@ -19,3 +19,4 @@
 - `fix_readme_overhaul_20261202.md` — README 整体调优（2026-12-02）
 - `fix_readme_screenshots_20261202.md` — README 截图收尾（U1）— 五面逐份完整性判定、三面换新、两面待补拍
 - `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
+- `audit_specs_report.md` — 开发规范文档盘点与 Rust 版合规对比报告（2026-12-16 处置批补入）

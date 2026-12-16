@@ -18,6 +18,7 @@
 - 八、阶段二执行顺序与验收
 - 附录 A、逐份登记表
 - 附录 B、打包链逐份清单
+- 九、阶段二执行账
 
 ## 〇、结论先行
 
@@ -1388,3 +1389,184 @@ fix_seed_set_first_memo_removed_20261202 同名分叉：reports 版（68 行，�
 ### B.12 docs-governance（1 份）
 
 - docs/reports/audit_specs_report.md
+
+## 九、阶段二执行账（2026-12-16 执行）
+
+执行口径：移动不改名保裸名链接，路径形引用同步改指；每链结案核对门（现行口径承接点在位、链内无在途未结项）逐链过后执行。reports 795→637（打包 154、删除 3、seed 合并净移出 1），archive 147→310（含新链 INDEX 9 份）。
+
+### 9.1 打包归档逐份账（154 份）
+
+| 原路径 | 去向 | 理由 |
+|---|---|---|
+| docs/reports/merge_09114_20261204.md | docs/archive/release-legacy/merge_09114_20261204.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/merge_09115_20261204.md | docs/archive/release-legacy/merge_09115_20261204.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/merge_09116_20261204.md | docs/archive/release-legacy/merge_09116_20261204.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/merge_09117_20261204.md | docs/archive/release-legacy/merge_09117_20261204.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/merge_09118_20261205.md | docs/archive/release-legacy/merge_09118_20261205.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/merge_09119_20261205.md | docs/archive/release-legacy/merge_09119_20261205.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.100.md | docs/archive/release-legacy/release_0.9.100.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.101.md | docs/archive/release-legacy/release_0.9.101.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.102.md | docs/archive/release-legacy/release_0.9.102.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.103.md | docs/archive/release-legacy/release_0.9.103.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.104.md | docs/archive/release-legacy/release_0.9.104.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.105.md | docs/archive/release-legacy/release_0.9.105.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.106.md | docs/archive/release-legacy/release_0.9.106.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.107.md | docs/archive/release-legacy/release_0.9.107.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.108.md | docs/archive/release-legacy/release_0.9.108.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.109.md | docs/archive/release-legacy/release_0.9.109.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.110.md | docs/archive/release-legacy/release_0.9.110.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.111.md | docs/archive/release-legacy/release_0.9.111.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.112.md | docs/archive/release-legacy/release_0.9.112.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.113.md | docs/archive/release-legacy/release_0.9.113.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.114.md | docs/archive/release-legacy/release_0.9.114.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.115.md | docs/archive/release-legacy/release_0.9.115.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.116.md | docs/archive/release-legacy/release_0.9.116.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.117.md | docs/archive/release-legacy/release_0.9.117.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.118.md | docs/archive/release-legacy/release_0.9.118.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.119.md | docs/archive/release-legacy/release_0.9.119.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.120.md | docs/archive/release-legacy/release_0.9.120.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.121.md | docs/archive/release-legacy/release_0.9.121.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.122.md | docs/archive/release-legacy/release_0.9.122.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.123.md | docs/archive/release-legacy/release_0.9.123.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.124.md | docs/archive/release-legacy/release_0.9.124.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.125.md | docs/archive/release-legacy/release_0.9.125.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.126.md | docs/archive/release-legacy/release_0.9.126.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.127.md | docs/archive/release-legacy/release_0.9.127.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.128.md | docs/archive/release-legacy/release_0.9.128.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.129.md | docs/archive/release-legacy/release_0.9.129.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.130.md | docs/archive/release-legacy/release_0.9.130.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.131.md | docs/archive/release-legacy/release_0.9.131.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.132.md | docs/archive/release-legacy/release_0.9.132.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.133.md | docs/archive/release-legacy/release_0.9.133.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.54.md | docs/archive/release-legacy/release_0.9.54.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.55.md | docs/archive/release-legacy/release_0.9.55.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.56.md | docs/archive/release-legacy/release_0.9.56.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.57.md | docs/archive/release-legacy/release_0.9.57.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.58.md | docs/archive/release-legacy/release_0.9.58.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.59.md | docs/archive/release-legacy/release_0.9.59.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.60.md | docs/archive/release-legacy/release_0.9.60.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.61.md | docs/archive/release-legacy/release_0.9.61.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.62.md | docs/archive/release-legacy/release_0.9.62.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.63.md | docs/archive/release-legacy/release_0.9.63.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.64.md | docs/archive/release-legacy/release_0.9.64.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.65.md | docs/archive/release-legacy/release_0.9.65.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.66.md | docs/archive/release-legacy/release_0.9.66.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.67.md | docs/archive/release-legacy/release_0.9.67.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.68.md | docs/archive/release-legacy/release_0.9.68.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.69.md | docs/archive/release-legacy/release_0.9.69.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.70.md | docs/archive/release-legacy/release_0.9.70.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.71.md | docs/archive/release-legacy/release_0.9.71.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.72.md | docs/archive/release-legacy/release_0.9.72.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.73.md | docs/archive/release-legacy/release_0.9.73.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.74.md | docs/archive/release-legacy/release_0.9.74.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.75.md | docs/archive/release-legacy/release_0.9.75.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.76.md | docs/archive/release-legacy/release_0.9.76.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.77.md | docs/archive/release-legacy/release_0.9.77.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.78.md | docs/archive/release-legacy/release_0.9.78.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.79.md | docs/archive/release-legacy/release_0.9.79.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.80.md | docs/archive/release-legacy/release_0.9.80.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.81.md | docs/archive/release-legacy/release_0.9.81.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.82.md | docs/archive/release-legacy/release_0.9.82.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.83.md | docs/archive/release-legacy/release_0.9.83.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.84.md | docs/archive/release-legacy/release_0.9.84.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.85.md | docs/archive/release-legacy/release_0.9.85.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.86.md | docs/archive/release-legacy/release_0.9.86.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.87.md | docs/archive/release-legacy/release_0.9.87.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.88.md | docs/archive/release-legacy/release_0.9.88.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.89.md | docs/archive/release-legacy/release_0.9.89.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.90.md | docs/archive/release-legacy/release_0.9.90.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.91.md | docs/archive/release-legacy/release_0.9.91.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.92.md | docs/archive/release-legacy/release_0.9.92.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.93.md | docs/archive/release-legacy/release_0.9.93.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.94.md | docs/archive/release-legacy/release_0.9.94.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.95.md | docs/archive/release-legacy/release_0.9.95.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.96.md | docs/archive/release-legacy/release_0.9.96.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.97.md | docs/archive/release-legacy/release_0.9.97.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.98.md | docs/archive/release-legacy/release_0.9.98.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/release_0.9.99.md | docs/archive/release-legacy/release_0.9.99.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/verify_0.9.108_install_20261203.md | docs/archive/release-legacy/verify_0.9.108_install_20261203.md | 0.9.x 版本账全结案，CHANGELOG 分组索引承接；D4 只查 reports 现行版，1.x 23 份留 reports |
+| docs/reports/eval_bg_image_option.md | docs/archive/bg/eval_bg_image_option.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/feat_bg_blur_adaptive_veil.md | docs/archive/bg/feat_bg_blur_adaptive_veil.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/feat_bg_image_option.md | docs/archive/bg/feat_bg_image_option.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_apply_instant.md | docs/archive/bg/fix_bg_apply_instant.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_bottom_band_5.md | docs/archive/bg/fix_bg_bottom_band_5.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_bottom_edge.md | docs/archive/bg/fix_bg_bottom_edge.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_extreme_blur_band.md | docs/archive/bg/fix_bg_extreme_blur_band.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_first_entry_flash.md | docs/archive/bg/fix_bg_first_entry_flash.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_image_edges.md | docs/archive/bg/fix_bg_image_edges.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_sheet_remove_stale_20261204.md | docs/archive/bg/fix_bg_sheet_remove_stale_20261204.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_sheet_remove_stale_r2_20261204.md | docs/archive/bg/fix_bg_sheet_remove_stale_r2_20261204.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_bg_transition_flash.md | docs/archive/bg/fix_bg_transition_flash.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_light_bg_dae3f0.md | docs/archive/bg/fix_light_bg_dae3f0.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_web_bg_root_single_20261205.md | docs/archive/bg/fix_web_bg_root_single_20261205.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_web_bg_single_holder.md | docs/archive/bg/fix_web_bg_single_holder.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_web_editor_scroll_bg_seam_20261204.md | docs/archive/bg/fix_web_editor_scroll_bg_seam_20261204.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/fix_web_light_bg_dae3f0.md | docs/archive/bg/fix_web_light_bg_dae3f0.md | 背景子系统根单源收口、CONTEXT 已记不再另线；PDF 背景一件归 pdf 链不在此列 |
+| docs/reports/deploy_web_20261201.md | docs/archive/deploy-web/deploy_web_20261201.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_batch7_20261205.md | docs/archive/deploy-web/deploy_web_batch7_20261205.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_batch8_20261206.md | docs/archive/deploy-web/deploy_web_batch8_20261206.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch2_20261203.md | docs/archive/deploy-web/deploy_web_merge_batch2_20261203.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch3_20261203.md | docs/archive/deploy-web/deploy_web_merge_batch3_20261203.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch4_20261204.md | docs/archive/deploy-web/deploy_web_merge_batch4_20261204.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch5_20261204.md | docs/archive/deploy-web/deploy_web_merge_batch5_20261204.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch6_20261205.md | docs/archive/deploy-web/deploy_web_merge_batch6_20261205.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_merge_batch_20261203.md | docs/archive/deploy-web/deploy_web_merge_batch_20261203.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/deploy_web_scrolltrace_20261205.md | docs/archive/deploy-web/deploy_web_scrolltrace_20261205.md | 12-06 前部署批生产戳已被后续戳取代，里程碑入 CHANGELOG |
+| docs/reports/diagnose_addatt_imgpage.md | docs/archive/diagnose/diagnose_addatt_imgpage.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_attachment_open.md | docs/archive/diagnose/diagnose_attachment_open.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_bgsheet_after_att.md | docs/archive/diagnose/diagnose_bgsheet_after_att.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_click_dead_round2.md | docs/archive/diagnose/diagnose_click_dead_round2.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_list_cover.md | docs/archive/diagnose/diagnose_list_cover.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_music_twocol_align_20261202.md | docs/archive/diagnose/diagnose_music_twocol_align_20261202.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_persist_premutation_leak_20261202.md | docs/archive/diagnose/diagnose_persist_premutation_leak_20261202.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_settings_topbar.md | docs/archive/diagnose/diagnose_settings_topbar.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/diagnose_transition_consistency.md | docs/archive/diagnose/diagnose_transition_consistency.md | 11-24 前后确诊组，定因结论被后续 fix 承接，INDEX 注承接点 |
+| docs/reports/fix_editor_hashtag_pill_20261204.md | docs/archive/hashtag/fix_editor_hashtag_pill_20261204.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/fix_hashtag_enter_form_20261205.md | docs/archive/hashtag/fix_hashtag_enter_form_20261205.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/fix_hashtag_fullchain_20261204.md | docs/archive/hashtag/fix_hashtag_fullchain_20261204.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/fix_hashtag_list_surface_20261204.md | docs/archive/hashtag/fix_hashtag_list_surface_20261204.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/fix_pill_no_hash_20261205.md | docs/archive/hashtag/fix_pill_no_hash_20261205.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/fix_run_decor_todo_hashtag_20261205.md | docs/archive/hashtag/fix_run_decor_todo_hashtag_20261205.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/impl_card_tag_no_hash_20261204.md | docs/archive/hashtag/impl_card_tag_no_hash_20261204.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/restore_hashtag_20261204.md | docs/archive/hashtag/restore_hashtag_20261204.md | 胶囊/去#/全链映射 12-04→05 收口，Web 在途项已结（含游程 todo/hashtag 承接） |
+| docs/reports/audit_full_2026-11-27.md | docs/archive/audit-full-parts/audit_full_2026-11-27.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_20261129.md | docs/archive/audit-full-parts/audit_full_20261129.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_a_home.md | docs/archive/audit-full-parts/audit_full_a_home.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_b_editor.md | docs/archive/audit-full-parts/audit_full_b_editor.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_c_settings.md | docs/archive/audit-full-parts/audit_full_c_settings.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_d_media.md | docs/archive/audit-full-parts/audit_full_d_media.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/audit_full_e_platform.md | docs/archive/audit-full-parts/audit_full_e_platform.md | 与归档原始分片同源，结论被后续审计轮次与现行层承接；同批补链 INDEX 注明两层关系 |
+| docs/reports/repay_patch_debt_1.md | docs/archive/repay/repay_patch_debt_1.md | 补丁债偿还五批已偿还结案 |
+| docs/reports/repay_patch_debt_2.md | docs/archive/repay/repay_patch_debt_2.md | 补丁债偿还五批已偿还结案 |
+| docs/reports/repay_patch_debt_3.md | docs/archive/repay/repay_patch_debt_3.md | 补丁债偿还五批已偿还结案 |
+| docs/reports/repay_patch_debt_4.md | docs/archive/repay/repay_patch_debt_4.md | 补丁债偿还五批已偿还结案 |
+| docs/reports/repay_patch_debt_5.md | docs/archive/repay/repay_patch_debt_5.md | 补丁债偿还五批已偿还结案 |
+| docs/reports/feat_gesture_avatar_merge_20261204.md | docs/archive/gesture-avatar/feat_gesture_avatar_merge_20261204.md | 手势页头像条双端落地与首页头像派生 12-04 收口 |
+| docs/reports/feat_gesture_avatar_merge_web_20261204.md | docs/archive/gesture-avatar/feat_gesture_avatar_merge_web_20261204.md | 手势页头像条双端落地与首页头像派生 12-04 收口 |
+| docs/reports/feat_gesture_avatar_web_row_20261204.md | docs/archive/gesture-avatar/feat_gesture_avatar_web_row_20261204.md | 手势页头像条双端落地与首页头像派生 12-04 收口 |
+| docs/reports/impl_home_avatar_20261204.md | docs/archive/gesture-avatar/impl_home_avatar_20261204.md | 手势页头像条双端落地与首页头像派生 12-04 收口 |
+| docs/reports/audit_canvas_focus_gesture.md | docs/archive/editor-tap/audit_canvas_focus_gesture.md | 旧落焦/点按/拖动仲裁机制已被 12-05 游程化整替承接，INDEX 注承接机制 |
+| docs/reports/fix_editor_body_tap_focus_20261204.md | docs/archive/editor-tap/fix_editor_body_tap_focus_20261204.md | 旧落焦/点按/拖动仲裁机制已被 12-05 游程化整替承接，INDEX 注承接机制 |
+| docs/reports/fix_editor_selection_drag_arbitration_20261204.md | docs/archive/editor-tap/fix_editor_selection_drag_arbitration_20261204.md | 旧落焦/点按/拖动仲裁机制已被 12-05 游程化整替承接，INDEX 注承接机制 |
+| docs/reports/fix_editor_tap_session_20261204.md | docs/archive/editor-tap/fix_editor_tap_session_20261204.md | 旧落焦/点按/拖动仲裁机制已被 12-05 游程化整替承接，INDEX 注承接机制 |
+| docs/reports/fix_web_weather_inject.md | docs/archive/weather/fix_web_weather_inject.md | 天气链遗漏件补入既有链 |
+| docs/reports/proposals_optimization.md | docs/archive/landing/proposals_optimization.md | 总落码清单材料件（landing_plan 正文引用）补入既有链 |
+| docs/reports/audit_specs_report.md | docs/archive/docs-governance/audit_specs_report.md | 12-02 文档治理批材料件补入既有链；verify_docs 豁免表源路径同步改指 |
+
+### 9.2 删除逐份账（3 份）
+
+| 原路径 | 去向 | 理由与承接点 |
+|---|---|---|
+| docs/reports/audit_exit_bounce_progress.md | 删除 | 2026-11-23 停线版排查进度快照，退出过渡弹跳后续已根治；DOCS §二条目改处置注、verify_docs 豁免条目同步清理 |
+| docs/reports/fix_tails_cleanup_20261204.md | 删除 | 尾巴清零批过程账，桥景清理/英文版补齐/索引评估补全均已落地（英文三页在 docs/user/、索引评估见 docs-governance 链） |
+| docs/reports/doc_text_audit_20261207.md | 删除 | 12-07 文档文本审计，结论由本方案盘点与阶段二处置账承接 |
+
+### 9.3 合并账（1 组）
+
+| 原路径 | 去向 | 理由 |
+|---|---|---|
+| docs/reports/fix_seed_set_first_memo_removed_20261202.md | docs/archive/seed/fix_seed_set_first_memo_removed_20261202.md（替换旧版） | reports 版 68 行含第 6 节 Web 单独部署账为超集，archive 旧版 57 行为打包时旧版；同名覆盖后净删 1 份、§三重复登记清零，seed 链 INDEX 条目不变并加注 |
+
+### 9.4 链 INDEX 账
+
+新链 INDEX 8 份（release-legacy、bg、deploy-web、diagnose、hashtag、repay、gesture-avatar、editor-tap）+ audit-full-parts 补 INDEX 1 份（归档层唯一无 INDEX 链清零）；weather、landing、docs-governance 既有链 INDEX 补入条目。路径形引用改指 14 个文件（含 verify_rustweb.sh 注释一处判据路径）。

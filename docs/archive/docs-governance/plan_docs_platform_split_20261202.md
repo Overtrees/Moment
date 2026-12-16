@@ -50,7 +50,7 @@ TeX→MathML）改判分治（iOS 改 MathJax JSC-SVG）为现行先例。
 | 语言包内容 | 同治 | `docs/reports/plan_native_i18n.md`（五语各 268 键单源、原生复用 Web JSON 入 bundle） |
 | 语言默认解析 | 同规异法 | 同上（原生全新装跟随系统/存量 zh-CN 解析；Web 按需下载 + 缓存为 Web 面） |
 | 编辑器行为规格 | 同规异法 | `DESIGN.md` 一总则（行为等价优先）与四（编辑器口径） |
-| 开屏 | 同规异法 | `DESIGN.md` 八（总时长与原生有意分叉）；Web 单色+合成层呼吸见分支 `feat/web-splash-rust-page` 的 fix_web_splash_anim_root 与 opt_web_splash_pacing 两报告（待合流，合流后转正为仓内引用）；iOS 静态帧真源 `rust/apps/ios/app/icon-src/README.md`；原生开屏冻结见 `docs/reports/audit_full_20261129.md` B-4/B-5 登记 |
+| 开屏 | 同规异法 | `DESIGN.md` 八（总时长与原生有意分叉）；Web 单色+合成层呼吸见分支 `feat/web-splash-rust-page` 的 fix_web_splash_anim_root 与 opt_web_splash_pacing 两报告（待合流，合流后转正为仓内引用）；iOS 静态帧真源 `rust/apps/ios/app/icon-src/README.md`；原生开屏冻结见 `docs/archive/audit-full-parts/audit_full_20261129.md` B-4/B-5 登记 |
 | 根背景色/玻璃 16% | 同规异法 | `DESIGN.md` 八两条（#DAE3F0 原生令牌单源、Web 同步；玻璃两端同值 16%、实现值分端） |
 | 备忘背景图 | 分治 | `DESIGN.md` 八 BG173 条（明写「Web 无备忘背景图呈现面，本项为原生口径」） |
 | 文字大小 | 分治 | `DESIGN.md` 八设置结构条（「Web 文字大小保持自有三档，与原生有意分行」） |

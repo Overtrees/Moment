@@ -223,7 +223,7 @@ R52，断言随变更同行条为 R51（与 2026-12-05 起各报告的
 - MD 工具栏悬浮形态：胶囊控件本身悬浮于系统键盘上方、
   无条形底衬，显隐随键盘；停靠认键盘通知帧高单源
   （kbHeight），不从安全区派生。见
-  `docs/reports/release_0.9.125.md`。
+  `docs/archive/release-legacy/release_0.9.125.md`。
 - 游程单文本视图：正文连续文本块由游程单文本视图
   承载、原子块独立视图；呈现经单点收敛、成员集自
   模型真值解析。见 `docs/reports/fix_run_decor_carrier_20261205.md`
@@ -803,7 +803,7 @@ ZIP 导出/导入。
   帧高（kbHeight，与可见性同一通知单点喂入），
   不从安全区或其它几何量派生；可见性同理只认
   平台通知（与一.10 诊断口径同源）。证据见
-  `docs/reports/release_0.9.125.md`。
+  `docs/archive/release-legacy/release_0.9.125.md`。
 
 #### 42. 边界读必带长度守卫（proven，2026-12-06）
 
@@ -816,7 +816,7 @@ ZIP 导出/导入。
 - 规矩：一切按偏移读存储的调用点必须带长度守卫
   （起点 < 长度才读、越界走既有回落链）；同类读
   全仓扫描清零并配回归锁。证据见
-  `docs/reports/release_0.9.124.md`。
+  `docs/archive/release-legacy/release_0.9.124.md`。
 
 #### 43. 形态类指令先复述确认再整替（proven，2026-12-06）
 
@@ -830,7 +830,7 @@ ZIP 导出/导入。
   复述目标形态（承载面、显隐逻辑、与旧形态的
   异同）并核对无误再动手；复述与指令不一致时
   先停下确认，不带误读出货。证据见
-  `docs/reports/release_0.9.125.md`。
+  `docs/archive/release-legacy/release_0.9.125.md`。
 
 #### 44. 三树分叉是探针漂移温床（proven，2026-12-06）
 

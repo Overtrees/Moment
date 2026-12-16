@@ -4,7 +4,7 @@
 
 ## 一、本版内容
 
-119 装机三报（hashtag 不成胶囊+卡顿、待办勾选图标首入丢失+已办不变灰、拾起浮层空白椭圆）合并根治线 fix/run-decor-todo-hashtag-20261205 @ 3c67402f 单线合入。定因与落码详见 docs/reports/fix_run_decor_todo_hashtag_20261205.md：
+119 装机三报（hashtag 不成胶囊+卡顿、待办勾选图标首入丢失+已办不变灰、拾起浮层空白椭圆）合并根治线 fix/run-decor-todo-hashtag-20261205 @ 3c67402f 单线合入。定因与落码详见 docs/archive/hashtag/fix_run_decor_todo_hashtag_20261205.md：
 
 - 待办呈现三机制修复（proven）：勾选直达刷新、签名门不预消费、缘饰呈现每轮复位。
 - hashtag：派生分账（旧合并记账的振荡伪影消除）、枚举范围化与行号查询去全量（卡顿放大面）；胶囊绘制落点以新记行（frag factory / pilldraw）装机二分——本版为判读版，不预断。

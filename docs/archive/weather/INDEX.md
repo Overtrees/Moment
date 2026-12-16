@@ -16,3 +16,4 @@
 - `impl_weather_settings.md` — 设置页天气分组重构 · 落码报告
 - `impl_weather_tail.md` — 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
+- `fix_web_weather_inject.md` — Web 生产天气 key 注入恢复 — 重新部署（fix/web-weather-inject）（2026-12-16 处置批补入）

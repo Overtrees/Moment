@@ -4328,7 +4328,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 # --- 70) 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204，用户
 # 合流批四各线占用，本线取 §70；原生同规 [227] TH227） ---
-# 机制锁（判据见 docs/reports/impl_card_tag_no_hash_20261204.md）：
+# 机制锁（判据见 docs/archive/hashtag/impl_card_tag_no_hash_20261204.md）：
 #    （card_tag_label_no_hash：剥 #/截断对象/孤立 # 负对照/搜索复证；
 #    hashtag_value_search_mapping_web：搜索双形态，与 §68 同守）。
 echo "§70 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204）"

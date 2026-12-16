@@ -14,3 +14,5 @@
 - `fix_seed_scenario_ja_tw_rounds_20261202.md` — 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
 - `fix_seed_set_first_memo_removed_20261202.md` — 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
 - `fix_web_firstframe_sync_seed.md` — Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
+
+注：fix_seed_set_first_memo_removed_20261202 于 2026-12-16 处置批以 reports 超集版（68 行，含第 6 节 Web 单独部署账）替换打包时旧版，同名分叉清零。
