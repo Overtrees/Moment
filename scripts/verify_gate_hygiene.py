@@ -152,8 +152,15 @@ def scan_ios_sim_boot(text):
         bad.append("concurrency 分组未按 event+targets+audit 拆")
     if text.count("launch_app()") != 1:
         bad.append("launch_app 定义缺失/重复")
-    if text.count('launch_app "$UDID"') != 2:
+    # 行为锁（2026-12-16 改判）：audit 景循环新增
+    # launch_app 调用点后写死 ==2 误杀；不变量是
+    # 「一切 launch 经 launch_app 单源」——直调
+    # simctl launch 只许在定义内两行（bounded 60
+    # 首试+重试），调用点 >=2（audit/core 两分支）。
+    if text.count('launch_app "$UDID"') < 2:
         bad.append("audit/core 分支未走 launch_app")
+    if text.count("xcrun simctl launch") != 2:
+        bad.append("simctl launch 直调回潮（须 launch_app 单源）")
     if "bounded 30 xcrun simctl launch" in text:
         bad.append("launch 30s alarm 直调回潮（须 launch_app）")
     if "boot_ready" in text:
