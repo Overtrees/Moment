@@ -1109,6 +1109,20 @@ if census @e CAP30 "$CAP30" 'didEnterBackgroundNotification' PF 'searchFieldHold
 else
   bad "F30-28 久置脱钩收敛漂移"
 fi
+# F30-29 搜索键盘自动收起根治（用户 2026-12-16 真机）：第一响应者探针旧形
+# capture 挂 NSObject 子类+读 sender 双重恒假，verify 只剩 didShow 单源，冷升起
+# 超 0.5s 误判吞焦、重试辞焦杀升起中键盘。锁：捕获挂 UIResponder 扩展认 self、
+# verifying 在途账盖 attempt2 升起窗、旧窄标记零残留、保持景单次 activate。
+# 负对照：探针退回 Probe 形/删 verifying/景连发 activate 即红。
+if census @e CAP30 "$CAP30" 'momentCaptureFirstResponder' PF \
+   'FirstResponderCapture.current = self' PF 'verifying = true' PF \
+   '!SearchFocusGate.shared.verifying' PF \
+   && census @f "$HHDR" 'class Probe' A 'retrying' A \
+   @f MomentSimKbScenes.swift 'openSearchHoldScene' P; then
+  ok "F30-29 自动收起根治（FR探针认self/verifying在途账/保持景）"
+else
+  bad "F30-29 自动收起根治漂移（探针恒假或在途账缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9

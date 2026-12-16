@@ -389,6 +389,25 @@ struct HomeSearchFieldRow: View {
     }
 }
 
+/// 第一响应者捕获盒：sendAction(to:nil) 沿
+/// 响应链找实现者，方法须挂 UIResponder 扩
+/// 展、self 即第一响应者。旧探针把 capture
+/// 定义在 NSObject 子类 Probe 上且读 sender
+/// ——实现者不在响应链、sender 恒为传入的
+/// probe 本身，双重恒假，第一响应者实查从
+/// 未生效（2026-12-16 真机自动收起定因件
+/// 一：verify 只剩 didShow 单源，冷升起超
+/// 0.5s 即误判吞焦、重试辞焦杀升起中键盘）。
+final class FirstResponderCapture {
+    static var current: UIResponder?
+}
+extension UIResponder {
+    @objc func momentCaptureFirstResponder(
+        _ sender: Any?) {
+        FirstResponderCapture.current = self
+    }
+}
+
 /// 搜索置焦验证门（fix_search_focus_occasional，
 /// 用户 2026-12-11 真机偶发点搜索弹不出键盘）：
 /// 旧机制置焦单发无验证——FocusState=true 发出后
@@ -421,7 +440,13 @@ final class SearchFocusGate {
     // 再也冒充不了置焦成功。
     private(set) var keyboardVisible = false
     private var keyboardSeen = false
-    private(set) var retrying = false
+    /// 验证在途账：arm 起至终局 verdict 止。
+    /// 键盘落下同步路凭此识别内部辞焦窗（重试
+    /// 辞焦的 willHide 不得在 attempt2 升起窗
+    /// 内误收胶囊——旧窄标记只盖 0.05s 间
+    /// 隙，attempt2 升起期无防，2026-12-16
+    /// 真机自动收起放大器）。
+    private(set) var verifying = false
     private init() {
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIResponder
@@ -448,17 +473,13 @@ final class SearchFocusGate {
     /// 账陈旧/丢失都不影响判读。
     private static func searchFieldHoldsFocus()
         -> Bool {
-        final class Probe: NSObject {
-            var found: UIResponder?
-            @objc func capture(_ sender: Any?) {
-                found = sender as? UIResponder
-            }
-        }
-        let probe = Probe()
+        FirstResponderCapture.current = nil
         UIApplication.shared.sendAction(
-            #selector(Probe.capture(_:)),
-            to: nil, from: probe, for: nil)
-        return probe.found is UITextField
+            #selector(UIResponder
+                .momentCaptureFirstResponder(_:)),
+            to: nil, from: nil, for: nil)
+        return FirstResponderCapture.current
+            is UITextField
     }
     /// 置焦后调用（activateSearch 与字段重挂）：
     /// setFocused 为焦点真值写入口单点注入。
@@ -471,7 +492,7 @@ final class SearchFocusGate {
         // 见证只认 arm 后新升起：arm 前的在位账
         // 可能陈旧，不得预置 seen 冒充用户收起。
         keyboardSeen = false
-        retrying = false
+        verifying = true
         verify(gen: gen, attempt: 1,
                setFocused: setFocused)
     }
@@ -479,7 +500,7 @@ final class SearchFocusGate {
     /// 把键盘抢回来。
     func cancel() {
         generation += 1
-        retrying = false
+        verifying = false
     }
     private func verify(gen: Int, attempt: Int,
                         setFocused: @escaping (Bool) -> Void) {
@@ -487,15 +508,21 @@ final class SearchFocusGate {
             deadline: .now() + 0.5) { [weak self] in
             guard let self, gen == self.generation
             else { return }
-            if Self.searchFieldHoldsFocus()
+            let holds = Self.searchFieldHoldsFocus()
+            if holds
                 || (self.keyboardVisible
                     && self.keyboardSeen) {
+                self.verifying = false
                 DiagLog.shared.log(.info,
                     "APP search focus verdict=ok"
-                    + " attempt=\(attempt)")
+                    + " attempt=\(attempt)"
+                    + " holds=\(holds ? 1 : 0)"
+                    + " kb=\(self.keyboardVisible ? 1 : 0)"
+                    + " seen=\(self.keyboardSeen ? 1 : 0)")
                 return
             }
             if self.keyboardSeen {
+                self.verifying = false
                 DiagLog.shared.log(.info,
                     "APP search focus "
                     + "verdict=userDismiss")
@@ -506,6 +533,7 @@ final class SearchFocusGate {
                 // （旧机制留展开态死胶囊、触发钮不
                 // 回来，用户无从再点）；下一次点按
                 // 走全新置焦链。
+                self.verifying = false
                 DiagLog.shared.log(.info,
                     "APP search focus "
                     + "verdict=failed-reset "
@@ -518,15 +546,16 @@ final class SearchFocusGate {
                 + " reason=noKeyboard")
             // 同值再置 true 可能被焦点系统当无变化
             // 吞掉；先辞后置跨 runloop 强制重施加。
-            // retrying 标记供键盘落下同步路识别
-            // 内部辞焦，不误收胶囊。
-            self.retrying = true
+            // attempt2 见证清账：attempt1 的
+            // didShow 不得污染 attempt2 判读
+            // （seen 残留+visible 落下误判
+            // userDismiss、焦点残留键盘不在）。
+            self.keyboardSeen = false
             setFocused(false)
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) { [weak self] in
                 guard let self, gen == self.generation
                 else { return }
-                self.retrying = false
                 setFocused(true)
                 self.verify(gen: gen, attempt: 2,
                             setFocused: setFocused)
@@ -632,7 +661,7 @@ extension View {
                 guard focused,
                       !SearchFocusGate.shared
                           .keyboardVisible,
-                      !SearchFocusGate.shared.retrying
+                      !SearchFocusGate.shared.verifying
                 else { return }
                 resign()
             }

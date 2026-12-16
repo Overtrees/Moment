@@ -154,5 +154,61 @@ extension ListView {
                 atomically: true, encoding: .utf8)
         }
     }
+
+    /// 搜索键盘保持景（fix_search_kb_auto-
+    /// dismiss，用户 2026-12-16 真机：点搜索
+    /// 键盘升起后自动收起、再点正常）：单次
+    /// activateSearch 真入口（旧景 12 连发
+    /// activate 每 0.5s 重 arm，自动收起被连
+    /// 发掩盖、景绿假绿），升起后保持采样
+    /// 两拍、辞焦、再点保持两拍，逐拍断言
+    /// 焦点真值+键盘在位账。
+    func openSearchHoldScene() {
+        var lines: [String] = []
+        func sample(_ tag: String, _ delay: Double,
+                    expectOpen: Bool) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay) {
+                let open = self.searchFocused
+                    && SearchFocusGate.shared
+                        .keyboardVisible
+                let pass = expectOpen ? open
+                    : !self.searchFocused
+                lines.append("search-hold \(tag) "
+                    + (pass ? "PASS" : "FAIL")
+                    + " focused="
+                    + "\(self.searchFocused ? 1 : 0)"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)")
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.0) {
+            self.activateSearch()
+        }
+        sample("hold1", 2.5, expectOpen: true)
+        sample("hold2", 4.5, expectOpen: true)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5.0) {
+            self.resignSearch(src: "sim")
+        }
+        sample("closed", 6.0, expectOpen: false)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 6.5) {
+            self.activateSearch()
+        }
+        sample("rehold1", 8.0, expectOpen: true)
+        sample("rehold2", 10.0, expectOpen: true)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 10.5) {
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-search-hold.txt"),
+                atomically: true, encoding: .utf8)
+        }
+    }
 }
 #endif

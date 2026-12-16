@@ -93,6 +93,7 @@ extension ListView {
                     openNextPickerScene()
                 case "next-caret": openNextCaretScene()
                 case "next-search-kb": openNextSearchKbScene()
+                case "search-hold": openSearchHoldScene()
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":

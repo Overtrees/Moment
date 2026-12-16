@@ -467,7 +467,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -551,6 +551,12 @@ jobs:
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
               echo "CALLOUT-PARITY pass=$P"
               [ "$P" = "10" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 10/10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "search-hold" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "search-hold .* PASS" "audit-md-${scene}.txt" || true)
+              echo "SEARCH-HOLD pass=$P"
+              [ "$P" = "5" ] && ! grep -a -q "search-hold .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-HOLD PASS 5/5" || { echo "SEARCH-HOLD FAIL"; exit 1; }
             fi
             if [ "$scene" = "bg-popup-kb" ]; then
               cat "audit-md-${scene}.txt" || true
