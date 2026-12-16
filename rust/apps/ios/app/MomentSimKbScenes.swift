@@ -164,7 +164,23 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
-        if mode.contains("weather") {
+        if mode.contains("plain") {
+            // 纯 UIKit 对照：蓝底模态+字段置焦，
+            // 无 SwiftUI/无页底，量系统键盘角。
+            let vc = UIViewController()
+            vc.view.backgroundColor = .systemBlue
+            let f = UITextField(frame: CGRect(
+                x: 40, y: 120, width: 300, height: 44))
+            f.backgroundColor = .white
+            f.placeholder = "plain"
+            vc.view.addSubview(f)
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .rootViewController?
+                .present(vc, animated: false) {
+                    f.becomeFirstResponder()
+                }
+        } else if mode.contains("weather") {
             nav.openSettings()
             for i in 0..<6 {
                 DispatchQueue.main.asyncAfter(
