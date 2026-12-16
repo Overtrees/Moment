@@ -549,6 +549,34 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+              kb-avoid-tail)
+                for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                TX=$(grep -a -m 1 "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap $TX $TY"
+                export PATH=/tmp/idbvenv/bin:$PATH
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                for i in $(seq 1 60); do grep -q -a "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap mid $TX $TY"
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap mid ok" || echo "idb tap mid FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mid.png" || true
+                for i in $(seq 1 60); do grep -q -a "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap blank $TX $TY"
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
               bg-popup-kb)
                 for i in $(seq 1 60); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -643,6 +671,12 @@ jobs:
               P=$(grep -a -c "kbavoid .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID pass=$P"
               [ "$P" = "4" ] && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS 4/4" || { echo "KB-AVOID FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-avoid-tail" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kbavoidtail .* PASS" "audit-md-${scene}.txt" || true)
+              echo "KB-AVOID-TAIL pass=$P"
+              [ "$P" = "7" ] && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS 7/7" || { echo "KB-AVOID-TAIL FAIL"; exit 1; }
             fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，
