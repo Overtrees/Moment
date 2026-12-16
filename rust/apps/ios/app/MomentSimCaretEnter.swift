@@ -1162,6 +1162,49 @@ extension AuditMdRunner {
         }
         step(1.2) { self.kbAvoidTailMeasure("guard") }
         step(0.6) {
+            // 尾部空白点按建行（场景二）：末块下
+            // 方热区坐标写盘供 workflow 第三点，
+            // 点按经 focusBelowMd 新建一行。
+            KbAvoidTailMid.blockCount =
+                self.ed.blocks.count
+            guard let last = self.ed.blocks.last,
+                  let tv = self.ed.tvForBlock(last.id),
+                  tv.window != nil,
+                  let rc = tv.delegate
+                      as? RunCoordinator,
+                  let f = rc.segmentFrames[last.id]
+            else {
+                self.log("kbavoidtail blank none FAIL")
+                return
+            }
+            let win = tv.convert(f, to: nil)
+            let y = min(win.maxY + 36,
+                        KbAvoidProbe.kbTop - 24)
+            self.log("kbavoidtail blank"
+                + " x=\(Int(win.minX + 40))"
+                + " y=\(Int(y))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(40, {
+            self.ed.blocks.count
+                > KbAvoidTailMid.blockCount
+                && (self.ed.editingBlockId
+                    == self.ed.blocks.last?.id
+                    || self.ed.focusBlockId
+                        == self.ed.blocks.last?.id)
+        }) { ok in
+            self.log("kbavoidtail blanktapped"
+                + " ok=\(ok ? 1 : 0)"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+        }
+        step(1.5) { self.kbAvoidTailMeasure("blank") }
+        step(0.6) {
             let bid = self.ed.editingBlockId
                 ?? self.ed.focusBlockId ?? ""
             if let b = self.ed.blocks.first(
@@ -1227,6 +1270,7 @@ extension AuditMdRunner {
 
 enum KbAvoidTailMid {
     static var id = ""
+    static var blockCount = 0
 }
 
 #endif

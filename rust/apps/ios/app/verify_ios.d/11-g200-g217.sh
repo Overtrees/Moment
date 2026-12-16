@@ -8742,13 +8742,15 @@ scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swi
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
 need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == 5 and "guard ui.kbVisible else { return }" in vc)
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
-need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 6)
+need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
 need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
+need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorView.swift", ""))
+need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..11 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌"
+  ok "KBAVOID-1..13 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi

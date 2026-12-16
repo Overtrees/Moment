@@ -233,6 +233,7 @@ extension EditorView {
         // 光标行矩形现取（tv 在位恒真值）。
         var rowTop = editor.caretWinTop
         var rowBottom = editor.caretWinBottom
+        var rectReady = false
         if let tv = editor.tvForBlock(bid),
            tv.window != nil,
            let pos = tv.position(
@@ -241,11 +242,35 @@ extension EditorView {
                    + tv.selectedRange.length) {
             let r = tv.convert(
                 tv.caretRect(for: pos), to: nil)
-            if r.height > 0, r.minY.isFinite {
+            // 段帧就绪判据（场景二）：游程 tv 的
+            // 目标段未布局时 caretRect 不可信
+            // （回落矩形/旧段几何），认未就绪。
+            let segReady: Bool
+            if let rc = tv.delegate as? RunCoordinator {
+                segReady = rc.segmentFrames[bid] != nil
+            } else {
+                segReady = true
+            }
+            if r.height > 0, r.minY.isFinite, segReady {
                 rowTop = r.minY
                 rowBottom = r.maxY
+                rectReady = true
             }
         }
+        if !rectReady {
+            // 几何未就绪不裁决（存储矩形是旧行
+            // 几何、据此推滚必错位）：有界重试等
+            // 段帧/矩形就绪后重裁决，建行后 reveal
+            // 必达（fix_ios_kb_avoid_tail 场景二：
+            // 尾部点按建行后各触发路都赶在几何就
+            // 绪前、就绪后无触发，键盘全盖新行）。
+            scheduleFollowRetry(
+                proxy, surface: surface,
+                scope: scope, reason: reason)
+            return
+        }
+        ui.followRetryLeft = 0
+        ui.followRetryWork?.cancel()
         guard rowBottom > rowTop else { return }
         let kbTop = ui.kbTopWinY
         let capsuleH = duoChrome.mdBarCapsuleH
@@ -346,6 +371,31 @@ extension EditorView {
         guard ui.kbVisible else { return }
         followCaret(proxy, surface: surface,
                     scope: scope, reason: .keyboard)
+    }
+
+    /// reveal 几何就绪有界重试：50ms 一拍、
+    /// 至多 20 拍（1s，覆盖 focus claim+段帧
+    /// 布局+键盘动画窗）；就绪即由 followCaret
+    /// 清账。重试只等几何、不推滚，手动守卫在
+    /// 重裁决时同界生效。
+    func scheduleFollowRetry(
+        _ proxy: ScrollViewProxy,
+        surface: String,
+        scope: Range<Int>?,
+        reason: CaretFollowReason) {
+        if ui.followRetryLeft <= 0 {
+            ui.followRetryLeft = 20
+        }
+        ui.followRetryLeft -= 1
+        guard ui.followRetryLeft > 0 else { return }
+        ui.followRetryWork?.cancel()
+        let work = DispatchWorkItem {
+            followCaret(proxy, surface: surface,
+                        scope: scope, reason: reason)
+        }
+        ui.followRetryWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.05, execute: work)
     }
 
     // ── 行单元装配（文本层原生化重构）──────────
@@ -466,7 +516,19 @@ extension EditorView {
             // visibility）：跟随动画窗外的位置变化
             // 认用户滚动，键盘帧变跟随据此不抢回；
             // 窗内变化是跟随自身执行、不记。
-            if CFAbsoluteTimeGetCurrent()
+            // 手势分类（fix_ios_kb_avoid_tail 场
+            // 景二）：系统光标揭示滚动/布局调整同
+            // 样改 offset，旧口径一律记手动、守卫
+            // 误挡键盘路补推；只认真实拖拽手势期
+            // （拖拽/追踪/惯性）的位置变化为手动。
+            let userGesture = ui.scrollViewByKey
+                .values.contains {
+                    $0.sv?.isDragging == true
+                        || $0.sv?.isTracking == true
+                        || $0.sv?.isDecelerating == true
+                }
+            if userGesture,
+               CFAbsoluteTimeGetCurrent()
                 > ui.followScrollUntil {
                 ui.userScrollAt =
                     CFAbsoluteTimeGetCurrent()
