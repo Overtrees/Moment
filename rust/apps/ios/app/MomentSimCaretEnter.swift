@@ -920,6 +920,22 @@ extension AuditMdRunner {
                 self.log("kbavoid target tv=nil FAIL")
                 return
             }
+            // 目标行滚定下半部再发坐标：开页滚动
+            // 恢复可能晚于段帧就绪落位，先滚定后
+            // 发布防坐标与真点时刻错位（景假红）。
+            if let sv = EditorView.EditorUI
+                .simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                let w0 = tv.convert(f, to: nil)
+                let dy = w0.maxY - 775
+                if abs(dy) > 1 {
+                    sv.setContentOffset(
+                        CGPoint(
+                            x: sv.contentOffset.x,
+                            y: sv.contentOffset.y + dy),
+                        animated: false)
+                }
+            }
             let win = tv.convert(f, to: nil)
             self.log("kbavoid target"
                 + " x=\(Int(win.minX + 40))"
@@ -936,7 +952,7 @@ extension AuditMdRunner {
                     atomically: true, encoding: .utf8)
         }
         // workflow idb 真点窗口：等键盘升起+落焦。
-        stepWait(40, {
+        stepWait(80, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kba-target"
@@ -946,6 +962,13 @@ extension AuditMdRunner {
             self.log("kbavoid tapped ok=\(ok ? 1 : 0)"
                 + " kbTop=\(Int(KbAvoidProbe.kbTop))"
                 + " editing=\(self.ed.editingBlockId ?? "nil")")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
         }
         step(1.5) { self.kbAvoidMeasure("tap") }
         step(0.6) {
@@ -1144,7 +1167,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(40, {
+        stepWait(80, {
             self.ed.editingBlockId == KbAvoidTailMid.id
                 || self.ed.focusBlockId
                     == KbAvoidTailMid.id
@@ -1152,6 +1175,13 @@ extension AuditMdRunner {
             self.log("kbavoidtail midtapped"
                 + " ok=\(ok ? 1 : 0)"
                 + " editing=\(self.ed.editingBlockId ?? "nil")")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
         }
         step(1.5) { self.kbAvoidTailMeasure("mid") }
         step(0.6) {
@@ -1198,8 +1228,12 @@ extension AuditMdRunner {
             if let sv = EditorView.EditorUI
                 .simCurrent?
                 .scrollViewByKey["single"]?.sv {
+                // 末块滚到键盘顶缘上方约 46 处：新
+                // 建行落点在目标线之下，reveal 必须
+                // 真补推才达标（滚太高新行天然可
+                // 见、景测不到场景二）。
                 let w0 = tv.convert(f, to: nil)
-                let dy = w0.maxY - 420
+                let dy = w0.maxY - 500
                 if dy > 0 {
                     sv.setContentOffset(
                         CGPoint(
