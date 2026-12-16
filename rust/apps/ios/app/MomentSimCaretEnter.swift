@@ -800,7 +800,11 @@ extension ListView {
                 .first(where: {
                     $0.windowLevel.rawValue == 0
                 }), let rv = w.rootViewController?.view,
-                  let u = rv.subviews.first
+                  let u = rv.subviews.first(where: {
+                      $0.frame == rv.bounds
+                          && !$0.isUserInteractionEnabled
+                          && $0.backgroundColor != nil
+                  })
             else { return (false, nil) }
             var r: CGFloat = 0, g: CGFloat = 0
             var b: CGFloat = 0, a: CGFloat = 0
