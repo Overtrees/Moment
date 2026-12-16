@@ -991,6 +991,242 @@ extension AuditMdRunner {
             + " rowTop=\(Int(rowTop))")
         self.snap("kbavoid", tag)
     }
+
+    /// 尾行避让景（fix_ios_kb_avoid_tail，
+    /// 2026-12-16 真机：大图卡+尾行组合点尾行
+    /// 上推不足、光标行被键盘切掉约七成）：
+    /// 高内容在前、目标行恒为末行（下方无长尾
+    /// 段落、只有热区+底距），真点尾行→回车
+    /// 新建块→续打→真点中间行→手动滚走后打字
+    /// （caret 路恒跟随）→斜杠面板开合，逐面
+    /// 量光标行底与键盘顶间距并记滚动面钳制账
+    /// （contentH/boundsH/adjB/offset/maxY/
+    /// kbPad/kbHeight）供定因对账。
+    func planKbAvoidTail() {
+        KbAvoidProbe.token = NotificationCenter
+            .default.addObserver(
+                forName: UIResponder
+                    .keyboardWillChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let f = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? CGRect {
+                    let winH = UIApplication.shared
+                        .connectedScenes
+                        .compactMap { $0 as? UIWindowScene }
+                        .flatMap(\.windows)
+                        .first(where: \.isKeyWindow)?
+                        .bounds.height ?? 0
+                    KbAvoidProbe.kbTop =
+                        f.minY < winH - 1 ? f.minY : 0
+                }
+            }
+        step(0.9) {
+            var blocks: [BlockState] = (0..<11).map {
+                self.para("kbt-fill-\($0)",
+                    "高内容占位段落第\($0)行，模拟大图卡在前的纵向占位高度。")
+            }
+            blocks.append(self.para("kbt-target",
+                "尾行目标来咯来咯"))
+            self.ed.blocks = blocks
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+        }
+        stepWait(10, {
+            self.ed.tvForBlock("kbt-target")?.window
+                != nil
+                && (self.ed.tvForBlock("kbt-target")?
+                    .delegate as? RunCoordinator)?
+                    .segmentFrames["kbt-target"] != nil
+        }) { ok in
+            guard ok,
+                  let tv = self.ed
+                      .tvForBlock("kbt-target"),
+                  let rc = tv.delegate
+                      as? RunCoordinator,
+                  let f = rc.segmentFrames["kbt-target"]
+            else {
+                self.log("kbavoidtail target tv=nil FAIL")
+                return
+            }
+            let win = tv.convert(f, to: nil)
+            self.log("kbavoidtail target"
+                + " x=\(Int(win.minX + 40))"
+                + " y=\(Int(win.midY))"
+                + " rowBottom=\(Int(win.maxY))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(40, {
+            KbAvoidProbe.kbTop > 0
+                && (self.ed.editingBlockId
+                    == "kbt-target"
+                    || self.ed.focusBlockId
+                        == "kbt-target")
+        }) { ok in
+            self.log("kbavoidtail tapped ok=\(ok ? 1 : 0)"
+                + " kbTop=\(Int(KbAvoidProbe.kbTop))"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+        }
+        step(1.5) { self.kbAvoidTailMeasure("tap") }
+        step(0.6) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "kbt-target" }) {
+                self.type("\n", into: b)
+            }
+        }
+        step(1.2) { self.kbAvoidTailMeasure("enter") }
+        step(0.6) {
+            let bid = self.ed.editingBlockId
+                ?? self.ed.focusBlockId ?? ""
+            if let b = self.ed.blocks.first(
+                where: { $0.id == bid }) {
+                self.type("续行", into: b)
+            }
+        }
+        step(1.2) { self.kbAvoidTailMeasure("typing") }
+        step(0.6) {
+            // 中间行真点坐标：自尾向前找键盘上方
+            // 可见的填充行，写盘供 workflow 第二点。
+            let kbTop = KbAvoidProbe.kbTop
+            var picked: (String, CGRect)?
+            for i in stride(from: 10, through: 0,
+                            by: -1) {
+                let id = "kbt-fill-\(i)"
+                guard let tv = self.ed.tvForBlock(id),
+                      tv.window != nil,
+                      let rc = tv.delegate
+                          as? RunCoordinator,
+                      let f = rc.segmentFrames[id]
+                else { continue }
+                let win = tv.convert(f, to: nil)
+                if win.midY > 180,
+                   win.midY < kbTop - 80 {
+                    picked = (id, win)
+                    break
+                }
+            }
+            guard let (midId, win) = picked else {
+                self.log("kbavoidtail mid none FAIL")
+                return
+            }
+            KbAvoidTailMid.id = midId
+            self.log("kbavoidtail mid"
+                + " id=\(midId)"
+                + " x=\(Int(win.minX + 40))"
+                + " y=\(Int(win.midY))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(40, {
+            self.ed.editingBlockId == KbAvoidTailMid.id
+                || self.ed.focusBlockId
+                    == KbAvoidTailMid.id
+        }) { ok in
+            self.log("kbavoidtail midtapped"
+                + " ok=\(ok ? 1 : 0)"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+        }
+        step(1.5) { self.kbAvoidTailMeasure("mid") }
+        step(0.6) {
+            // 手动滚走：程序化上滚 120（探针记账
+            // 为手动滚动），随后打字走 caret 路须
+            // 恒跟随补推（守卫只挡键盘路抢回）。
+            if let sv = EditorUI.simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                sv.setContentOffset(
+                    CGPoint(x: sv.contentOffset.x,
+                            y: max(0,
+                                sv.contentOffset.y
+                                    - 120)),
+                    animated: false)
+            }
+        }
+        step(0.8) {
+            let bid = self.ed.editingBlockId
+                ?? self.ed.focusBlockId ?? ""
+            if let b = self.ed.blocks.first(
+                where: { $0.id == bid }) {
+                self.type("x", into: b)
+            }
+        }
+        step(1.2) { self.kbAvoidTailMeasure("guard") }
+        step(0.6) {
+            let bid = self.ed.editingBlockId
+                ?? self.ed.focusBlockId ?? ""
+            if let b = self.ed.blocks.first(
+                where: { $0.id == bid }) {
+                self.type("/", into: b)
+            }
+        }
+        stepWait(10, {
+            self.ed.slashBlockId != nil
+        }) { ok in
+            self.log("kbavoidtail panelopen"
+                + " ok=\(ok ? 1 : 0)")
+        }
+        step(1.2) { self.kbAvoidTailMeasure("panel") }
+    }
+
+    func kbAvoidTailMeasure(_ tag: String) {
+        let bid = self.ed.editingBlockId
+            ?? self.ed.focusBlockId ?? "kbt-target"
+        var rowTop: CGFloat = -1
+        var rowBottom: CGFloat = -1
+        if let tv = self.ed.tvForBlock(bid),
+           tv.window != nil,
+           let pos = tv.position(
+               from: tv.beginningOfDocument,
+               offset: tv.selectedRange.location
+                   + tv.selectedRange.length) {
+            let r = tv.convert(
+                tv.caretRect(for: pos), to: nil)
+            rowTop = r.minY
+            rowBottom = r.maxY
+        }
+        let kbTop = KbAvoidProbe.kbTop
+        let gap = kbTop - rowBottom
+        let visible = kbTop > 0 && rowBottom > 0
+            && gap >= 39 && rowTop >= 120
+        self.log("kbavoidtail \(tag)-visible "
+            + "\(visible ? "PASS" : "FAIL")"
+            + " rowTop=\(Int(rowTop))"
+            + " rowBottom=\(Int(rowBottom))"
+            + " kbTop=\(Int(kbTop))"
+            + " gap=\(Int(gap))")
+        if let ui = EditorUI.simCurrent,
+           let sv = ui.scrollViewByKey["single"]?.sv {
+            let maxY = max(
+                -sv.adjustedContentInset.top,
+                sv.contentSize.height
+                    + sv.adjustedContentInset.bottom
+                    - sv.bounds.height)
+            self.log("kbavoidtail \(tag)-metrics"
+                + " contentH=\(Int(sv.contentSize.height))"
+                + " boundsH=\(Int(sv.bounds.height))"
+                + " adjB=\(Int(sv.adjustedContentInset.bottom))"
+                + " offset=\(Int(sv.contentOffset.y))"
+                + " maxY=\(Int(maxY))"
+                + " kbPad=\(Int(ui.kbPad))"
+                + " kbHeight=\(Int(ui.kbHeight))"
+                + " kbTopUI=\(Int(ui.kbTopWinY))")
+        }
+        self.snap("kbavoidtail", tag)
+    }
+}
+
+enum KbAvoidTailMid {
+    static var id = ""
 }
 
 #endif
