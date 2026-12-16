@@ -167,6 +167,43 @@ final class AvatarPressRecognizer: NSObject,
 /// 先）并以本视图为命中帧源；自身不参与命中、
 /// 不持手势语义（语义在 AvatarPressRecognizer
 /// 与 EditorHeaderView 两单点）。
+///
+/// 挂载机制（fix_avatar_press_attach_20261216
+/// 整替）：旧路首帧 update 未入窗时注册 5s 轮询
+/// 等待、到期记 timeout warn——SwiftUI 离屏预
+/// 渲染实例永不入窗，每次冷启/回前台必刷一行
+/// 假异常（真机 12-15 日志 15 次、12-16 多次复
+/// 现），且入窗本有系统生命周期回调、轮询等待
+/// 是错机制。整替为事件驱动：锚点视图以
+/// didMoveToWindow/didMoveToSuperview/layout-
+/// Subviews 三事件驱动挂载裁决单点——入窗即
+/// 挂、离窗即摘、离屏实例不启动任何等待不记
+/// 行（收不到触摸的实例不挂载是正确终局而非
+/// 异常）；在窗却无宿主祖先才记 warn 真异常行。
+final class AvatarPressAnchorView: UIView {
+    weak var coordinator:
+        AvatarPressAnchor.Coordinator?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        coordinator?.syncAttach(view: self)
+    }
+
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        coordinator?.syncAttach(view: self)
+    }
+
+    /// 祖先被 SwiftUI 换父时锚点自身两回调不
+    /// 触发、但帧必变：布局事件兜底复核宿主身
+    /// 份（裁决单点内恒等检查，宿主未变即零动
+    /// 作，不构成轮询）。
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        coordinator?.syncAttach(view: self)
+    }
+}
+
 struct AvatarPressAnchor: UIViewRepresentable {
     /// 记行分面标签（默认 EDIT 与既有调用点逐字等
     /// 价；首页头像传 "HOME"，见识别器 tag 注）。
@@ -177,33 +214,38 @@ struct AvatarPressAnchor: UIViewRepresentable {
         Coordinator()
     }
 
-    func makeUIView(context: Context) -> UIView {
-        let v = UIView()
+    func makeUIView(context: Context)
+        -> AvatarPressAnchorView {
+        let v = AvatarPressAnchorView()
         v.backgroundColor = .clear
         v.isUserInteractionEnabled = false
+        v.coordinator = context.coordinator
         return v
     }
 
-    func updateUIView(_ v: UIView,
+    func updateUIView(_ v: AvatarPressAnchorView,
                       context: Context) {
-        context.coordinator.attach(anchor: self,
+        context.coordinator.update(anchor: self,
                                    view: v)
     }
 
     static func dismantleUIView(
-        _ v: UIView, coordinator: Coordinator) {
+        _ v: AvatarPressAnchorView,
+        coordinator: Coordinator) {
+        v.coordinator = nil
         coordinator.detach()
     }
 
     final class Coordinator {
         private var press: AvatarPressRecognizer?
         private weak var hostView: UIView?
-        /// 入树等待登记（DragPressAnchor 同纪
-        /// 律）：锚点未入窗时经 ViewTreeWait 等
-        /// 入窗后以最新 anchor 补装，不静默丢；
-        /// 等待期间 update 只刷新 pending。
-        private var treeWait: ViewTreeWait.Token?
-        private var pendingAnchor: AvatarPressAnchor?
+        /// 最新注册参数（update 每次刷新；入窗
+        /// 回调以此补装，恒最新一份）。
+        private var latest: AvatarPressAnchor?
+        /// 在窗无宿主祖先的真异常 warn 去重：同
+        /// 一入窗回合只记一行，离窗/挂载成功即
+        /// 复位（决策点保留一行、不刷屏）。
+        private var anomalyWarned = false
 
         /// 祖先链顶端（窗口下最高视图）：标题坞
         /// 头像钮与锚点的保证共同祖先——中间层
@@ -226,51 +268,45 @@ struct AvatarPressAnchor: UIViewRepresentable {
             return top
         }
 
-        func attach(anchor: AvatarPressAnchor,
+        func update(anchor: AvatarPressAnchor,
                     view: UIView) {
+            latest = anchor
             if press == nil {
                 press = AvatarPressRecognizer()
             }
             press?.onPress = anchor.onPress
             press?.tag = anchor.tag
             press?.frameSource = view
+            syncAttach(view: view)
+        }
+
+        /// 挂载裁决单点（update 与三生命周期事
+        /// 件共用）：未入窗（离屏预渲染/离窗）
+        /// 即摘识别器且不记行；在窗则认顶端宿
+        /// 主挂载（宿主变更先摘旧再挂新）；在
+        /// 窗却无宿主祖先（视图直挂窗口）是真
+        /// 异常、warn 一行留痕不静默。
+        func syncAttach(view: UIView) {
+            guard let latest else { return }
+            guard view.window != nil else {
+                if let host = hostView,
+                   let rec = press?.recognizer {
+                    host.removeGestureRecognizer(rec)
+                }
+                hostView = nil
+                anomalyWarned = false
+                return
+            }
             guard let host = topHost(from: view)
             else {
-                // 首帧 update 可能早于入窗：等入
-                // 窗后以最新 anchor 补装（超时落
-                // warn 行、不静默）。
-                pendingAnchor = anchor
-                if treeWait == nil {
-                    treeWait = ViewTreeWait.shared
-                        .wait(deadline: 5.0,
-                            condition: { [weak view] in
-                                view?.window != nil
-                            },
-                            action: { [weak self,
-                                       weak view] in
-                                guard let self,
-                                      let view,
-                                      let anchor =
-                                        self.pendingAnchor
-                                else { return }
-                                self.treeWait = nil
-                                self.attach(
-                                    anchor: anchor,
-                                    view: view)
-                            },
-                            onTimeout: {
-                                DiagLog.shared.log(
-                                    .warn,
-                                    "\(anchor.tag) avatar press attach timeout (no window)")
-                            })
+                if !anomalyWarned {
+                    anomalyWarned = true
+                    DiagLog.shared.log(.warn,
+                        "\(latest.tag) avatar press attach failed (in window, no host ancestor)")
                 }
                 return
             }
-            if let t = treeWait {
-                ViewTreeWait.shared.cancel(t)
-                treeWait = nil
-            }
-            pendingAnchor = nil
+            anomalyWarned = false
             if host !== hostView {
                 if let old = hostView,
                    let rec = press?.recognizer {
@@ -281,16 +317,13 @@ struct AvatarPressAnchor: UIViewRepresentable {
                     host.addGestureRecognizer(rec)
                 }
                 DiagLog.shared.log(.trace,
-                    "\(anchor.tag) avatar press attached")
+                    "\(latest.tag) avatar press attached")
             }
         }
 
         func detach() {
-            if let t = treeWait {
-                ViewTreeWait.shared.cancel(t)
-                treeWait = nil
-            }
-            pendingAnchor = nil
+            latest = nil
+            anomalyWarned = false
             if let host = hostView,
                let rec = press?.recognizer {
                 host.removeGestureRecognizer(rec)
