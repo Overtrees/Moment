@@ -33,7 +33,7 @@
 | docs/reports/（证据层） | 795 | 72,509 |
 | docs/archive/（归档层） | 147 | 19,791 |
 
-盘点期间并行线新增并已提交：`docs/redlines-audit-20261216.md`（289 行，红线盘点呈报账，合并落点由本线阶段二执行）、B 线 README 更新（bfb400ee）、A 线阶段回顾新期与 lessons 提炼稿（fb035470）。附录登记以基线为准 975 份（基线 974 + 红线盘点 1；A 线两文件在附录生成后提交，其落点与索引规划见第四节，逐份登记于阶段二补入）。
+盘点期间并行线新增并已提交：`docs/archive/docs-governance/redlines-audit-20261216.md`（289 行，红线盘点呈报账，合并落点由本线阶段二执行）、B 线 README 更新（bfb400ee）、A 线阶段回顾新期与 lessons 提炼稿（fb035470）。附录登记以基线为准 975 份（基线 974 + 红线盘点 1；A 线两文件在附录生成后提交，其落点与索引规划见第四节，逐份登记于阶段二补入）。
 
 核心结论四条：
 
@@ -66,7 +66,7 @@
 | `TESTING.md` | 442 | 核对 12-07 | 保留：§二脚本索引与 tests/ 实况逐项对账；量法定罪新例与桥景清单按 12-07 后新增场景补登 |
 | `docs/DOCS.md` | 1,122 | 核对 12-08 | 保留：§二阶段回顾加 A 线新期、主题链补 12-07→16（以 A 线回顾过账结果为据）、历史链归档节补新链、头部「四期阶段回顾」改五期；处置账新增 2026-12-16 批；§三打包/删除后脚本重生成（禁止手改） |
 | `docs/REGISTRY_CHECKLIST.md` | 41 | 核对 12-04 | 保留，补元信息：现头置块为「状态· 适用端·」无值形态，且不在 D5 现行层清单内（漏检）。阶段二补值并入 D5 清单 |
-| `docs/redlines-audit-20261216.md` | 289 | 12-16 新增 | 呈报账（并行线已提交）：元信息同为无值形态、不在 D5 清单。阶段二合并入红线总册后，本文件移入 docs/archive/docs-governance/ 打包；合并前先补元信息值 |
+| `docs/archive/docs-governance/redlines-audit-20261216.md` | 289 | 12-16 新增 | 呈报账（并行线已提交）：元信息同为无值形态、不在 D5 清单。阶段二合并入红线总册后，本文件移入 docs/archive/docs-governance/ 打包；合并前先补元信息值 |
 | `PUSH.md` | 8 | 核对 12-06 | 保留跳转页：推送流程已并入 `docs/WORKFLOW.md` 3.7，本页只防旧引用断链。删除收益为 8 行、代价为全仓改指，不删 |
 | `README.md` / `README.en.md` | 184 / 183 | B 线已更新 | B 线已提交更新（bfb400ee），本线不动正文；阶段二只核 `docs/DOCS.md` §一/§二链接与 B 线新版一致。用户向形态（无状态行）由 D5 守 |
 | `docs/retrospect-2026-11-21-27.md` | 243 | 核对 12-02 | 证据保留，正文不回改 |
@@ -83,7 +83,7 @@
 
 现行层共性问题三项：
 
-1. **元信息游离**：4 份文件头置块为「状态· 适用端·」无值形态且不在 D5 清单内（`docs/REGISTRY_CHECKLIST.md`、`docs/retrospect-2026-12-02-03.md`、rust/apps/ios/tools/accord/README.md、`docs/redlines-audit-20261216.md`），D5 漏检。阶段二补值 + 入清单，漏检面清零。
+1. **元信息游离**：4 份文件头置块为「状态· 适用端·」无值形态且不在 D5 清单内（`docs/REGISTRY_CHECKLIST.md`、`docs/retrospect-2026-12-02-03.md`、rust/apps/ios/tools/accord/README.md、`docs/archive/docs-governance/redlines-audit-20261216.md`），D5 漏检。阶段二补值 + 入清单，漏检面清零。
 2. **核对日期停滞**：现行层多数核对日期停在 12-02→12-08，而内容已多轮增补（`CONTEXT.md` 内容至 12-16、核对仍标 12-07）。阶段二对账后逐份更新核对日期。
 3. **状态单点漂移**：项目状态以 `CONTEXT.md` 为单点（`docs/WORKFLOW.md` §七自述不复述），但 `CONTEXT.md` iOS 面未跟随版本推进，单点本身过期。阶段二对账后，§七标题日期与 `CONTEXT.md` 同步更新。
 
@@ -222,7 +222,7 @@ fix_seed_set_first_memo_removed_20261202 同名分叉：reports 版（68 行，�
 | docs/DOCS.md | 1122 | 2026-12-16 | 655 | 现行·保留（补链+处置账+重生成） |
 | docs/REGISTRY_CHECKLIST.md | 41 | 2026-12-06 | 9 | 现行·保留（补元信息+入D5清单） |
 | docs/WORKFLOW.md | 1050 | 2026-12-15 | 32 | 现行·保留（§七对账+§八提炼） |
-| docs/redlines-audit-20261216.md | 289 | 2026-12-16 | 0 | 现行·保留（阶段二合并入红线总册后打包docs-governance） |
+| docs/archive/docs-governance/redlines-audit-20261216.md | 289 | 2026-12-16 | 0 | 现行·保留（阶段二合并入红线总册后打包docs-governance） |
 | docs/retrospect-2026-11-21-27.md | 243 | 2026-12-02 | 7 | 证据·保留 |
 | docs/retrospect-2026-11-25-12-02.md | 201 | 2026-12-02 | 6 | 证据·保留 |
 | docs/retrospect-2026-12-02-03.md | 116 | 2026-12-03 | 1 | 证据·保留（补元信息+入D5清单） |

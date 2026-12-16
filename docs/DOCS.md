@@ -91,7 +91,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（637 份）与 docs/archive/（310 份）
+## 三、历史归档：docs/reports/（637 份）与 docs/archive/（312 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -779,7 +779,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
 - `verify_web_slash_mix_matrix_20261212.md` — Web 斜杠全项 + 混排矩阵验证（2026-12-12）
 
-### docs/archive/ — 归档打包（310 份）
+### docs/archive/ — 归档打包（312 份）
 
 已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，分组与挂接文档见第二节「历史链归档」）；全面审计原始分片（audit-full-parts，2026-12-02 自 `docs/reports/audit_parts/` 整组移入）亦在此层。原文不动，只作证据回溯。
 
@@ -973,6 +973,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `impl_weather_settings.md`（`docs/archive/weather/`）— 设置页天气分组重构 · 落码报告
 - `impl_weather_tail.md`（`docs/archive/weather/`）— 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `landing_plan.md`（`docs/archive/landing/`）— Mynote 总落码清单（六线审计汇总）
+- `lessons-20261216.md`（`docs/archive/docs-governance/`）— 教训与可复用经验沉淀（2026-12-16）
 - `merge_09114_20261204.md`（`docs/archive/release-legacy/`）— 0.9.114 合流收尾报告（2026-12-04）
 - `merge_09115_20261204.md`（`docs/archive/release-legacy/`）— 0.9.115 合流账（2026-12-04）
 - `merge_09116_20261204.md`（`docs/archive/release-legacy/`）— 0.9.116 合流账（2026-12-04）
@@ -998,6 +999,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `plan_ui_selftest_driver.md`（`docs/archive/selftest/`）— 桥内 UI 自检驱动方案（App 内脚本化回路 + 几何量测 + Diag 证据）
 - `plan_weather_settings.md`（`docs/archive/weather/`）— 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `proposals_optimization.md`（`docs/archive/landing/`）— Mynote 优化方案提案（UIUX + 开发者）
+- `redlines-audit-20261216.md`（`docs/archive/docs-governance/`）— Moment 开发红线盘点与更新建议（2026-12-16）
 - `refactor_colorhex_consolidate.md`（`docs/archive/godfile-split/`）— Color(hex:) 收编报告（refactor_colorhex_consolidate，拆分附带收编 B17）
 - `refactor_home_split.md`（`docs/archive/godfile-split/`）— 上帝文件拆分 B15 落地记录（refactor_home_split）
 - `refactor_icons_single_source.md`（`docs/archive/godfile-split/`）— 图标集单源批落地记录（refactor/icons-single-source）

@@ -381,9 +381,7 @@ CUR_LAYER = [
     "docs/REGISTRY_CHECKLIST.md",
     "docs/retrospect-2026-12-02-03.md",
     "rust/apps/ios/tools/accord/README.md",
-    "docs/redlines-audit-20261216.md",
     "docs/retrospect-2026-12-07-16.md",
-    "docs/lessons-20261216.md",
     "docs/docs-restructure-plan-20261216.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
