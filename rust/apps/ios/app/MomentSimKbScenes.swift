@@ -544,8 +544,28 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 7.0) { phase2() }
         }
+        var rotateTries = 0
         func waitForm(_ deadline: Date) {
             let duo = DuoChrome.shared
+            // 横屏旋转认场景内几何请求：hinge
+            // orient 在部分 runner 静默失效
+            // （run 49700090291 win 恒 402x874），
+            // sim-only 场景自请求 landscapeLeft，
+            // Duo 形态非 inline 不触发。
+            if duo.homeForm == .inline,
+               duo.winSize.width > 0,
+               duo.winSize.width < duo.winSize.height,
+               rotateTries < 6 {
+                rotateTries += 1
+                if let ws = UIApplication.shared
+                    .connectedScenes
+                    .compactMap({ $0 as? UIWindowScene })
+                    .first {
+                    ws.requestGeometryUpdate(
+                        .iOS(interfaceOrientations:
+                            .landscapeLeft))
+                }
+            }
             if duo.homeForm != .inline,
                duo.winSize.width > 0 {
                 // 形态落定后等竖栏帧稳定再发靶。
