@@ -154,5 +154,115 @@ extension ListView {
                 atomically: true, encoding: .utf8)
         }
     }
+    // kb-corner2 判别景（2026-12-16 真机复发）：
+    // 量容器/underlay/host 帧底边 vs 键盘顶，
+    // 判 underlay 是否真延展到键盘之后。
+    func openKbCorner2Scene(mode: String) {
+        let dark = mode.hasSuffix("-dark")
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        if mode.contains("weather") {
+            nav.openSettings()
+            func tryOpen(_ left: Int) {
+                guard left > 0 else { return }
+                if let e = UITestRegistry.shared.entry(
+                    id: "settings.view", instance: "-"),
+                   let act = e.actions["openWeather"] {
+                    act(nil)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 2) {
+                        focusFirstField()
+                    }
+                } else {
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1) {
+                        tryOpen(left - 1)
+                    }
+                }
+            }
+            tryOpen(10)
+        } else {
+            for i in 0..<8 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.0
+                        + Double(i) * 0.5) {
+                    activateSearch()
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 9) {
+            kbCorner2Dump(mode: mode)
+        }
+    }
+
+    private func focusFirstField() {
+        func find(_ v: UIView) -> UITextField? {
+            if let f = v as? UITextField { return f }
+            for s in v.subviews {
+                if let r = find(s) { return r }
+            }
+            return nil
+        }
+        if let w = UIApplication.shared.windows.first(
+            where: { $0.windowLevel.rawValue == 0 }),
+           let f = find(w) {
+            f.becomeFirstResponder()
+        }
+    }
+
+    private func kbCorner2Dump(mode: String) {
+        func rgb(_ c: UIColor?) -> String {
+            guard let c else { return "nil" }
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            c.resolvedColor(
+                with: UITraitCollection(
+                    userInterfaceStyle:
+                        mode.hasSuffix("-dark")
+                        ? .dark : .light))
+                .getRed(&r, green: &g, blue: &b,
+                        alpha: &a)
+            return "(\(Int(r * 255)),\(Int(g * 255)),"
+                + "\(Int(b * 255)),"
+                + String(format: "%.2f", a) + ")"
+        }
+        var lines = ["scene=\(mode)"]
+        func dump(_ v: UIView, _ d: Int) {
+            guard d <= 7 else { return }
+            let wf = v.convert(v.bounds, to: nil)
+            lines.append(
+                String(repeating: "  ", count: d)
+                + "\(type(of: v)) win=\(Int(wf.minX)),"
+                + "\(Int(wf.minY)) \(Int(wf.width))x"
+                + "\(Int(wf.height)) bottom="
+                + "\(Int(wf.maxY)) bg="
+                + rgb(v.backgroundColor)
+                + " op=\(v.isOpaque ? 1 : 0)"
+                + " clip=\(v.clipsToBounds ? 1 : 0)"
+                + " lmask=\(v.layer.masksToBounds ? 1 : 0)"
+                + (v.isFirstResponder ? " FR" : ""))
+            v.subviews.forEach { dump($0, d + 1) }
+        }
+        for w in UIApplication.shared.windows {
+            lines.append("WIN \(type(of: w)) level="
+                + "\(w.windowLevel.rawValue) bounds="
+                + "\(Int(w.bounds.width))x"
+                + "\(Int(w.bounds.height)) bg="
+                + rgb(w.backgroundColor))
+            dump(w, 0)
+        }
+        lines.append("DONE")
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").write(
+            to: dir.appendingPathComponent(
+                "audit-md-\(mode).txt"),
+            atomically: true, encoding: .utf8)
+    }
 }
 #endif
