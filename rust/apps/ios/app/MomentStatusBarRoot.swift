@@ -54,6 +54,15 @@ final class StatusBarHostingController<Content: View>:
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         StatusBarEngine.shared.invalidate()
+        // 采样链重认（run 49812798987 实锤）：
+        // SwiftUI 布局后复位导航 HostingView
+        // 白底，容器布局清链时序赶不上；托管
+        // 布局在 SwiftUI 布局落定后触发，是
+        // 链重认的确定性时点。
+        if let w = view.window {
+            KbBackdropChain.clear(
+                window: w, trait: traitCollection)
+        }
     }
 }
 
@@ -72,6 +81,60 @@ final class StatusBarHostingController<Content: View>:
 /// 气×浅/深四景角区全红。底色认 T.bgUI 动
 /// 态色，identifier 供 kbDecisionLog 判定与
 /// 模拟器景断言认面（不认类名）。
+/// 采样链清理单点：面→窗祖先链+窗内满幅
+/// 前挡层全清底色+非不透明（窗本体除外，
+/// 窗底页色兜底）。三调用点收敛：容器布局
+/// （applyBackdrop）、面更新
+/// （updateUIView）、托管布局落定
+/// （StatusBarHostingController）——框架任
+/// 一时点复位宿主底色，下个调用点即收敛。
+enum KbBackdropChain {
+    static func findSurface(
+        _ v: UIView
+    ) -> UIView? {
+        if v.accessibilityIdentifier
+            == "kb-backdrop-surface" {
+            return v
+        }
+        for s in v.subviews {
+            if let f = findSurface(s) { return f }
+        }
+        return nil
+    }
+
+    static func clear(
+        window: UIWindow,
+        trait: UITraitCollection) {
+        let surface = findSurface(window)
+        if let surface {
+            var a: UIView? = surface.superview
+            while let cur = a, cur !== window {
+                cur.backgroundColor = .clear
+                cur.isOpaque = false
+                a = cur.superview
+            }
+        }
+        func front(_ v: UIView) {
+            if v !== window, v !== surface,
+               v.frame == window.bounds,
+               v.layer.contents == nil,
+               let bg = v.backgroundColor {
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                bg.resolvedColor(with: trait)
+                    .getRed(&r, green: &g,
+                            blue: &b, alpha: &a)
+                if a > 0.95 {
+                    v.backgroundColor = .clear
+                    v.isOpaque = false
+                }
+            }
+            v.subviews.forEach(front)
+        }
+        front(window)
+    }
+}
+
 struct KbBackdropSurface: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let v = UIView()
@@ -88,15 +151,11 @@ struct KbBackdropSurface: UIViewRepresentable {
         v.backgroundColor = T.bgUI
         // 采样链重认（run 49798323780 实锤）：
         // SwiftUI 更新会复位平台宿主不透明，
-        // 容器布局期清链赶不上复位时序；面自
-        // 身更新点同步清面→窗祖先链，与容器
-        // applyBackdrop 双点收敛。
-        var a: UIView? = v.superview
-        while let cur = a,
-              !(cur is UIWindow) {
-            cur.backgroundColor = .clear
-            cur.isOpaque = false
-            a = cur.superview
+        // 面自身更新点同步清链，与容器/托管
+        // 布局三点收敛（KbBackdropChain）。
+        if let w = v.window {
+            KbBackdropChain.clear(
+                window: w, trait: v.traitCollection)
         }
     }
 }
@@ -379,7 +438,8 @@ struct StatusBarRootContainer<Content: View>:
                     func front(_ v: UIView) {
                         guard chainBlocker.isEmpty
                         else { return }
-                        if v !== surface,
+                        if v !== window,
+                           v !== surface,
                            v.frame == window.bounds,
                            v.layer.contents == nil,
                            let bg = v.backgroundColor {
@@ -661,12 +721,10 @@ struct StatusBarRootContainer<Content: View>:
         /// 局期幂等重认链透明，防框架复位宿主
         /// 底色挡采样。
         private func applyBackdrop() {
-            // 采样链透明重认：容器→窗（不含窗）
-            // 祖先链+内托管视图全清底色+非不透
-            // 明，键盘 backdrop 采样直达
-            // KbBackdropSurface 背景面。只写属
-            // 性、不改层级，布局期幂等（框架复
-            // 位宿主底色时下趟布局收敛）。
+            // 采样链透明重认：容器→窗祖先链清
+            // 底色+非不透明，面祖先链与前挡层
+            // 认 KbBackdropChain 单点。只写属
+            // 性、不改层级，布局期幂等。
             guard let window = view?.window else {
                 view?.backgroundColor = .clear
                 view?.isOpaque = false
@@ -681,51 +739,9 @@ struct StatusBarRootContainer<Content: View>:
             if let inner = view?.subviews.first {
                 inner.isOpaque = false
             }
-            // 背景面祖先链同清（run 49792043321
-            // 实锤）：representable 的平台宿主
-            // 不透明（op=1 bg=nil）挡采样——判
-            // 别 3 红面是内托管直子、无宿主包裹
-            // 故通。面→窗全祖先清底色+非不透
-            // 明，采样直达面本体。
-            if let s = kbFindBackdropSurface(window) {
-                var a: UIView? = s.superview
-                while let cur = a, cur !== window {
-                    cur.backgroundColor = .clear
-                    cur.isOpaque = false
-                    a = cur.superview
-                }
-            }
-            // 前挡层同清（run 49802145692 角区
-            // 图层账实锤）：导航 HostingView 白
-            // 底满幅层在背景面前方，backdrop 取
-            // 前挡不透明面→角区白（判别景 strip
-            // 清全满幅底色故红面成立）。窗内满
-            // 幅、无 contents、底色不透明的背
-            // 景层全清（背景面本体除外）；卡片
-            // 等绘制面有 contents 或非满幅，不
-            // 受影响。布局期幂等重认，导航新建
-            // 宿主下趟布局收敛。
-            let surface = kbFindBackdropSurface(
-                window)
-            func clearFront(_ v: UIView) {
-                if v !== surface,
-                   v.frame == window.bounds,
-                   v.layer.contents == nil,
-                   let bg = v.backgroundColor {
-                    var r: CGFloat = 0, g: CGFloat = 0
-                    var b: CGFloat = 0, a: CGFloat = 0
-                    bg.resolvedColor(
-                        with: traitCollection)
-                        .getRed(&r, green: &g,
-                                blue: &b, alpha: &a)
-                    if a > 0.95 {
-                        v.backgroundColor = .clear
-                        v.isOpaque = false
-                    }
-                }
-                v.subviews.forEach(clearFront)
-            }
-            clearFront(window)
+            KbBackdropChain.clear(
+                window: window,
+                trait: traitCollection)
         }
 
         override func viewDidLayoutSubviews() {

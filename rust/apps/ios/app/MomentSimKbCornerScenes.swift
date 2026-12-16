@@ -1003,7 +1003,7 @@ extension ListView {
             if chainOK {
                 func front(_ v: UIView) {
                     guard chainOK else { return }
-                    if v !== sf,
+                    if v !== w, v !== sf,
                        v.frame == w.bounds,
                        v.layer.contents == nil,
                        let bg = v.backgroundColor {
