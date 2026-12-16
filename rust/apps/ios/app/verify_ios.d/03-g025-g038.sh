@@ -1123,6 +1123,18 @@ if census @e CAP30 "$CAP30" 'momentCaptureFirstResponder' PF \
 else
   bad "F30-29 自动收起根治漂移（探针恒假或在途账缺失）"
 fi
+# F30-30 横屏/Duo 搜索保持景（用户 2026-12-16 09:59 裁定横屏/Duo 也要
+# 模拟器验证+验证图）：竖栏搜索钮真点按靶发布（无障碍帧中心，workflow
+# idb HID tap，非 activateSearch 程序入口）、单次点按保持/输入/收起/再点
+# 保持、胶囊贴键盘间距与竖栏位置量测、形态非 inline 才发靶。负对照：
+# 删景/退回程序入口连发/删几何断言即红。
+if census @f MomentSimKbScenes.swift 'openSearchHoldFormScene' P \
+   'formtap' P 'gapToKb' P 'search-form rail' P \
+   && census @f MomentSimScenes.swift 'search-hold-form' P; then
+  ok "F30-30 横屏/Duo搜索保持景（真点按靶/保持输入再点/几何量测）"
+else
+  bad "F30-30 横屏/Duo搜索保持景漂移（景或真点按靶缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9
