@@ -382,7 +382,6 @@ CUR_LAYER = [
     "docs/retrospect-2026-12-02-03.md",
     "rust/apps/ios/tools/accord/README.md",
     "docs/retrospect-2026-12-07-16.md",
-    "docs/docs-restructure-plan-20261216.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
