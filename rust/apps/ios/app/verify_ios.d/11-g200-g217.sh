@@ -7935,25 +7935,37 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-need("KBW-1 container-backdrop",
-     "view?.backgroundColor = T.bgUI" in root
-     and "APP root backdrop bg=page" in root)
+need("KBW-1 chain-clear-backdrop",
+     "APP root backdrop bg=chain-clear" in root
+     and "cur.backgroundColor = .clear" in root
+     and "cur.isOpaque = false" in root
+     and "inner.isOpaque = false" in root)
 need("KBW-2 root-bg-keyboard-region",
      "[.container, .keyboard]" in app)
 # KBW-4..9 改判（fix_ios_kb_corner_white2，
 # 2026-12-16 判别实证）：祖先链涂色/键盘窗
 # 涂透明/落定重涂机器整删（开/关角区同白
-# 证非根因层）；满幅延展单层认窗根视图背
-# 部 underlay（backdrop 采样面内，红底景
-# 实证），容器内 underlay 旧位零残留。负
-# 对照：私有类名涂色形态全零残留。
-need("KBW-4 root-back-underlay",
-     "func installKbUnderlay()" in root
-     and "rootView.sendSubviewToBack(underlay)"
-         in root
-     and "underlay.backgroundColor = T.bgUI"
-         in root
-     and "APP kb underlay root-back" in root
+# 证非根因层）；满幅延展单层认 underlay
+# （backdrop 采样面内，红底景实证），容器
+# 内 underlay 旧位零残留。负对照：私有类
+# 名涂色形态全零残留。
+# KBW-4 再改判（fix_ios_launch_underlay_
+# spin，判别 3 run 49783164399 定案）：背
+# 景面认 SwiftUI 自有 representable（根
+# ZStack 背层 KbBackdropSurface，UIKit 绘
+# 制面被采样、SwiftUI 管序位结构上盖不了
+# 内容）；外来子视图安装形态全零残留（根
+# 背序位战已被 SwiftUI 每趟重钉证伪、窗背
+# 不采样）。负对照：任一外来安装形态回潮
+# 即红。
+need("KBW-4 repr-backdrop-surface",
+     "struct KbBackdropSurface" in root
+     and "kb-backdrop-surface" in root
+     and "KbBackdropSurface()" in app
+     and "installKbUnderlay" not in root
+     and "belowSubview" not in root
+     and "sendSubviewToBack" not in root
+     and "APP kb backdrop surface=repr" in root
      and "applyBackdrop()" in root)
 need("KBW-5 no-keyboard-paint",
      "paintKeyboardWindow" not in root
@@ -7968,9 +7980,9 @@ need("KBW-6 no-ancestor-chain",
      and "APP backdrop chain page" not in root
      and root.count("layer.backgroundColor = T.bgUI")
          == 0)
-need("KBW-7 no-container-underlay",
-     root.count("let underlay = UIView") == 1
-     and "view.addSubview(underlay)" not in root)
+need("KBW-7 no-foreign-underlay",
+     "let underlay = UIView" not in root
+     and "addSubview(underlay)" not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -7978,7 +7990,15 @@ need("KBW-3 hosts-clear-over-root",
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
-     and "kb-corner2-plain" in rd("MomentSimScenes.swift"))
+     and "kb-corner2-plain" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-rootred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-conred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-transred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-rootred2" in rd("MomentSimScenes.swift")
+     and "launch-underlay" in rd("MomentSimScenes.swift")
+     and "launch-underlay-top" in rd("MomentSimScenes.swift")
+     and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
 need("KBW-9 kbdiag-on-didshow",
      "keyboardDidShowNotification" in root
      and "kbDiagDump()" in root
@@ -7999,17 +8019,53 @@ need("KBW-10 kbdiag-dump",
 need("KBW-11 kb-decision-log",
      "func kbDecisionLog()" in root
      and "APP kb decision coverage=" in root
-     and "root-underlay" in root
-     and "opaque:" in root)
+     and "repr-surface" in root
+     and "opaque:" in root
+     and '" src=" + src' in root
+     and 'src = "weather"' in root
+     and 'src = "editor"' in root
+     and 'var src = "search"' in root
+     and "isSecureTextEntry" in root)
 need("KBW-12 kbdiag-gated",
      "moment.kbdiag.tree" in root)
-need("KBW-13 underlay-reinstall",
-     "u.superview === rootView" in root
-     and "underlay.isOpaque = true" in root
-     and "surface=window-root" in root)
-need("KBW-14 underlay-trait-log",
-     "APP kb underlay trait style=" in root
+# KBW-13 改判（fix_ios_launch_underlay_
+# spin）：背景面入窗账每窗一次（窗身份守
+# 卫），面本体不透明由 representable 认；
+# 负对照：删每窗守卫/不透明即红。
+need("KBW-13 surface-per-window-log",
+     "kbSurfaceWindow !== window" in root
+     and "noteKbSurfaceWindow()" in root
+     and "v.isOpaque = true" in root)
+need("KBW-14 backdrop-trait-log",
+     "APP kb backdrop trait style=" in root
      and "color=dynamic-reresolve" in root)
+# KBW-15..16 启动卡死根治锁（fix_ios_
+# launch_underlay_spin，真机验证日志定
+# 案 H1 盖层）：容器零层级变更（背景面归
+# SwiftUI 自有 representable），布局回调
+# 零层级变更；coverage 认背景面事实判定
+# （identifier+帧底延展+不透明，不认类名
+# 子串）。负对照：布局段注入 addSubview
+# 即红；删 identifier 判定即红。
+_layout_segs = root.split(
+    "override func viewDidLayoutSubviews()")[1:]
+_layout_clean = all(
+    "addSubview" not in seg.split("override func")[0]
+    and "insertSubview" not in seg.split("override func")[0]
+    and "removeFromSuperview" not in seg.split("override func")[0]
+    for seg in _layout_segs) and len(_layout_segs) >= 2
+need("KBW-15 no-layout-hierarchy",
+     "didMoveToWindow" in root
+     and "onMoveToWindow" in root
+     and "noteKbSurfaceWindow()" in root
+     and _layout_clean)
+need("KBW-16 coverage-surface-fact",
+     "func kbFindBackdropSurface(" in root
+     and root.count('"kb-backdrop-surface"') >= 2
+     and "none:no-surface" in root
+     and "none:hidden" in root
+     and "none:chain-opaque:" in root
+     and "surfaceBottom=" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8017,7 +8073,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..14 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/underlay重装/trait账）"
+  ok "KBW-1..16 键盘角区系统基线（根底单源/键盘区延展/承载透底/representable背景面单层/禁键盘窗涂色/禁祖先链/禁外来underlay/判别景注册/KBDIAG/分层决策账/全树开关化/每窗一次入窗账/trait账/布局零层级变更/背景面事实判定）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
