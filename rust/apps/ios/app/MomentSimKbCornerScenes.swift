@@ -14,6 +14,36 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-drawbg") {
+            // 备选判别（同原理零序位风险）：容器
+            // 视图自身 layer.contents 绘制 T.bgUI
+            // （无子视图），根托管+平台宿主清透
+            // 明、藏 representable 面。角区透页底
+            // =容器自绘面被采样。
+            kbHideBackdropSurface()
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let cv = kbFindContainerView(w) {
+                var v: UIView? = cv.superview
+                while let cur = v, cur !== w {
+                    cur.backgroundColor = .clear
+                    cur.isOpaque = false
+                    v = cur.superview
+                }
+                let img = UIGraphicsImageRenderer(
+                    size: CGSize(width: 4, height: 4)
+                ).image { ctx in
+                    T.bgUI.setFill()
+                    ctx.fill(CGRect(
+                        x: 0, y: 0,
+                        width: 4, height: 4))
+                }
+                cv.layer.contents = img.cgImage
+                cv.layer.contentsGravity = .resize
+                cv.isOpaque = true
+            }
+        }
         if mode.contains("-reprbg") {
             // 判别 3（编辑页同构路线）：内托管视
             // 图 index0 插满幅红 UIKit 面（仿根

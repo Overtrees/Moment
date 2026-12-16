@@ -35,13 +35,14 @@
 ## 修复（机制整替，不打补丁）
 
 - 根 ZStack 背层 `T.bg` 色层整替为 **KbBackdropSurface representable**（`MomentApp.swift` 根组装+`MomentStatusBarRoot.swift` 定义）：UIKit 视图 `backgroundColor=T.bgUI`（动态色浅深自适应）、`isOpaque=true`、不交互、`ignoresSafeArea([.container, .keyboard])` 满幅延展到键盘下。放置与序位归 SwiftUI 所有（ZStack 背层恒在内容之下），结构上不可能盖内容——盖层病源面（外来子视图序位战争）整体移除。
-- 容器零层级变更：`installKbUnderlay`/序位复位/orderOK/fail-safe 全退役（grep 零残留）；入窗单点只记背景面在位账（`APP kb backdrop surface=repr`，每窗一次窗身份守卫）；`viewDidLayoutSubviews` 只剩 applyBackdrop/noteLayout 既有只读/幂等项。容器底 T.bgUI 单行保留（状态栏带区采样与露底）。
-- `kbDecisionLog` coverage 改判背景面事实：identifier 认面+帧底延展到键盘顶之下+可见+不透明+底色不透明→`repr-surface`；缺失 `none:no-surface`、隐藏 `none:hidden`、帧不足 `none:frame`、半透明 `none:translucent`；决策行带 `surfaceBottom=`。不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。
+- 采样链透明（终局修正，run 49788351853 实锤）：backdrop 自后向前取首个不透明面，祖先链任一不透明层（根托管白底/平台宿主/容器页底）挡住背景面采样（面在位、判定 PASS、角区仍白）。`applyBackdrop` 链走容器→窗（不含窗）+内托管视图全清底色+非不透明，布局期幂等重认；窗底页色与背景面同色，视觉零变化。判别 3 红面成立的前提正是链全清——面与链缺一即白。
+- 容器零层级变更：`installKbUnderlay`/序位复位/orderOK/fail-safe 全退役（grep 零残留）；入窗单点只记背景面在位账（`APP kb backdrop surface=repr`，每窗一次窗身份守卫）；`viewDidLayoutSubviews` 只剩 applyBackdrop/noteLayout 既有只读/幂等项。
+- `kbDecisionLog` coverage 改判背景面+采样链双事实：identifier 认面+帧底延展到键盘顶之下+可见+不透明+底色不透明+祖先链全透明→`repr-surface`；缺失 `none:no-surface`、隐藏 `none:hidden`、帧不足 `none:frame`、半透明 `none:translucent`、链挡 `none:chain-opaque:<类名>`；决策行带 `surfaceBottom=`。不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。
 - 不回退容器内 underlay 旧位（矩阵实测不采样）；不叠两层（色层已由 representable 整替，单源 T.bgUI）。
 
 ## 断言（锁行为，负对照双红）
 
-- KBW-4 改判 representable 背景面（外来安装形态全零残留）；KBW-7 改判禁外来 underlay；KBW-11 改判 `repr-surface`；KBW-13 改判每窗一次入窗账；KBW-15 改判布局零层级变更（全部 `viewDidLayoutSubviews` 段内无 addSubview/insertSubview/removeFromSuperview）；KBW-16 改判背景面事实判定（identifier 认面）。负对照实测：布局段注入 addSubview→KBW-15 红；删 identifier 判定→KBW-16 红；恢复→绿。
+- KBW-4 改判 representable 背景面（外来安装形态全零残留）；KBW-7 改判禁外来 underlay；KBW-11 改判 `repr-surface`；KBW-13 改判每窗一次入窗账；KBW-15 改判布局零层级变更（全部 `viewDidLayoutSubviews` 段内无 addSubview/insertSubview/removeFromSuperview）；KBW-16 改判背景面+链双事实判定（identifier 认面+chain-opaque）；KBW-1 改判链透明。负对照实测：布局段注入 addSubview→KBW-15 红；删 identifier 判定→KBW-16 红；链改不透明→KBW-1 红；恢复→绿。
 - 冷启景 `launch-underlay`（sim）：+3s dump 根视图子视图序，断言 foreign=0（根内零外来满幅子视图，盖层形态结构性不存在）、surface=1（identifier 认面且帧满窗）、load 已完成；判定全认事实不认类名子串。workflow 门禁另加生产 Diag 背景面入窗行在位+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。负对照景 `launch-underlay-top`：藏背景面+开搜索升键盘，景判定须 FAIL、生产决策行须报 `none:hidden`、截屏角区须白，三面同红才算判定有效。
 - 键盘角区门禁（搜索/天气两面×浅/深）：kb-corner2 景 coverage/host 双 PASS+生产决策行 `coverage=repr-surface`+白带扫描两面纯白段=0（`scripts/kb_pixel_scan.py` whitesegs 空）。
 - 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后数字待终局回填。
