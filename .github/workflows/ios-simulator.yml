@@ -739,7 +739,7 @@ jobs:
               if python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; fi
               echo "LAUNCH-TOP NEGATIVE-CONTROL PASS"
             fi
-            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2)
+            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2)
               # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面
               # 满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop
               # 采样面内。winred 首跑实证窗级面不采样（角区白三角，
