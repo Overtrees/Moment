@@ -47,3 +47,22 @@
 ## 未验项
 
 真机终判归用户：冷启动/久置后首点搜索键盘升起保持、输入、收起、再点；横屏/Duo 键盘胶囊形态同验。模拟器景绿 ≠ 真机通过。
+
+## 过度适配审计（用户 2026-12-16 08:59 追加）
+
+结论：是，键盘适配已层叠。逐层账（机制 / 引入原因 / 删掉后果 / 可否整删）：
+
+| 层 | 引入原因 | 删掉后果 | 去留 |
+|---|---|---|---|
+| paintKeyboardWindow 私有类名遍历涂 clear + 120ms 节流 + settle 0.45s 强刷 + scheduleKbRepaint 去抖（MomentStatusBarRoot） | 采样涂色时代机器；采样已退役改透明，涂 clear 仍靠遍历私有类 | 容器/占位恢复系统默认底，圆角外可能再露白/直角（线 B 域，未实测） | 候选整删，须线 B 全关对照定 |
+| 根 underlay 满幅页底内容层 | 远程键盘 backdrop 采样认内容层绘制，首页/天气内容区随键盘收缩致白角 | 搜索/天气白角复发（已对照实验定因） | 保留，属「背景满幅延展」基线本体 |
+| KBDIAG 窗账 dump | 定位白层归属 | 无功能后果，丢诊断 | 定位收口后可整删 |
+| SearchFocusGate verify/retry/failed | 系统吞置焦偶发弹不出（2026-12-11 真机） | 吞焦时死点、无自愈；正常路径无影响（全关对照景证） | 保留但瘦身：探针修真后 holds 主判，didShow 降辅助；retry 只在真吞焦触发 |
+| keyboardVisible/Seen 双账 + 后台清账 | willHide 丢失陈旧恒真误判 ok | 通知账冒充成功 | 探针修真后可降为辅助账，删账须先证 holds 单账覆盖重挂/迁移 |
+| searchKeyboardHideSync 0.4s 宽限收敛 | 系统收键盘不回写 FocusState 残留展开态 | 若 FocusState 自同步则无后果 | 全关对照景 syshide-sync 采样定去留 |
+| dismissKeyboardForSurface 七面收口 | 无文本弹窗被键盘挤压 | 弹窗挤压复发 | 保留，单点非层叠 |
+| kbPad 去抖（编辑页） | 键盘避让抖动 | 编辑页避让抖 | 线 B/编辑域审计 |
+
+本次修复层数账：verifying 替换 retrying（净零新增层），探针整替恒假实现，未在旧层上叠守卫。收敛基线候选 = 背景满幅延展（underlay）+ 系统置焦单账（FocusState + 第一响应者实查）；paint 遍历/KBDIAG/hideSync 三层待对照实验定删。
+
+判别实验：`search-hold-raw` 全关对照景——直写 searchFocused 不经 gate arm/verify/retry，升起保持两拍 + 系统辞焦后 0.2s 采样 FocusState 自同步与否（hideSync 宽限 0.4s 未到）+ 直写再置焦保持两拍。与 `search-hold`（门开）同基线对照：两景同过 = 门非正常路径必需、只作吞焦保险；syshide-sync focused=0 = hideSync 可整删，=1 = 该层有存在理由。结果见回报 run 号。

@@ -210,5 +210,78 @@ extension ListView {
                 atomically: true, encoding: .utf8)
         }
     }
+
+    /// 全关对照景（过度适配审计判别实验）：
+    /// 直写 searchFocused 不经 SearchFocusGate
+    /// arm/verify/retry（搜索链可达最大关闭
+    /// 集），升起保持两拍；再系统辞焦
+    /// （resignFirstResponder 模拟 scroll-
+    /// Dismiss/系统收键盘），willHide 后
+    /// 0.2s 采样焦点真值——hideSync 宽限
+    /// 0.4s 未到，若 FocusState 已自同步
+    /// false 则 hideSync 层可整删；仍 true
+    /// 则该层有存在理由。末拍直写再置焦
+    /// 保持，证无门链二次点按同等正常。
+    func openSearchHoldRawScene() {
+        var lines: [String] = []
+        func sample(_ tag: String, _ delay: Double,
+                    _ pass: @escaping () -> Bool) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay) {
+                lines.append("search-raw \(tag) "
+                    + (pass() ? "PASS" : "FAIL")
+                    + " focused="
+                    + "\(self.searchFocused ? 1 : 0)"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)")
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.0) {
+            self.searchFocused = true
+        }
+        sample("hold1", 2.5) {
+            self.searchFocused && SearchFocusGate
+                .shared.keyboardVisible }
+        sample("hold2", 4.5) {
+            self.searchFocused && SearchFocusGate
+                .shared.keyboardVisible }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5.0) {
+            UIApplication.shared.sendAction(
+                #selector(UIResponder
+                    .resignFirstResponder),
+                to: nil, from: nil, for: nil)
+        }
+        // 判读行非 PASS/FAIL 门：focused 值
+        // 即 hideSync 去留证据，workflow 只
+        // 计数 hold/rehold 四拍。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5.2) {
+            lines.append("search-raw syshide-sync"
+                + " focused="
+                + "\(self.searchFocused ? 1 : 0)")
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 6.5) {
+            self.searchFocused = true
+        }
+        sample("rehold1", 8.0) {
+            self.searchFocused && SearchFocusGate
+                .shared.keyboardVisible }
+        sample("rehold2", 10.0) {
+            self.searchFocused && SearchFocusGate
+                .shared.keyboardVisible }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 10.5) {
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-search-hold-raw.txt"),
+                atomically: true, encoding: .utf8)
+        }
+    }
 }
 #endif
