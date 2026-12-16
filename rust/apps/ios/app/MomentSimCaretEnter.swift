@@ -805,7 +805,7 @@ extension ListView {
             var r: CGFloat = 0, g: CGFloat = 0
             var b: CGFloat = 0, a: CGFloat = 0
             u.backgroundColor?.resolvedColor(
-                with: w.traitCollection)
+                with: u.traitCollection)
                 .getRed(&r, green: &g, blue: &b,
                         alpha: &a)
             return (u.frame == rv.bounds,
