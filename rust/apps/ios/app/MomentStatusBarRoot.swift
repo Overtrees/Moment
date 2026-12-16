@@ -57,17 +57,49 @@ final class StatusBarHostingController<Content: View>:
     }
 }
 
+/// 键盘 backdrop 背景面（fix_ios_launch_
+/// underlay_spin 判别 3 定案）：根 ZStack 背
+/// 层的 UIKit 绘制面。远程键盘 backdrop 只采
+/// 样应用窗层级内的 UIKit 绘制面——SwiftUI
+/// 色层不采样（角区回落白）、窗背/过渡背/容
+/// 器背不采样、根背外来子视图采样但序位归
+/// SwiftUI 管理（每趟重钉平台宿主 index0，
+/// 外来子视图被顶到内容之上满幅盖内容，真
+/// 机盖层实锤）。本面由 SwiftUI 管放置与序
+/// 位（ZStack 背层恒在内容之下），结构上不
+/// 可能盖内容；采样判别实证（run
+/// 49783164399）：内托管 index0 红面搜索/天
+/// 气×浅/深四景角区全红。底色认 T.bgUI 动
+/// 态色，identifier 供 kbDecisionLog 判定与
+/// 模拟器景断言认面（不认类名）。
+struct KbBackdropSurface: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.backgroundColor = T.bgUI
+        v.isOpaque = true
+        v.isUserInteractionEnabled = false
+        v.accessibilityIdentifier =
+            "kb-backdrop-surface"
+        return v
+    }
+
+    func updateUIView(
+        _ v: UIView, context: Context) {
+        v.backgroundColor = T.bgUI
+    }
+}
+
 /// 容器视图（fix_ios_launch_underlay_spin）：
-/// 入窗事件单点——didMoveToWindow 是本容器唯
-/// 一允许变更窗口层级的时点（kb underlay 安
-/// 装）。布局回调（viewDidLayoutSubviews）内
-/// 零层级变更：上一构建在布局期向 SwiftUI 托管
-/// 视图插外来子视图，子视图序归 SwiftUI 管
-/// 理，更新重排时外来子视图被顶到内容之上
-/// 满幅盖内容（真机日志定案 H1 盖层；自旋
-/// 假说已被真机日志证伪：七会话每会话安装
-/// 恰一行、load 全完成）。入窗事件每窗至多
-/// 触发数次且不随布局频次放大。
+/// 入窗事件单点——didMoveToWindow 只记背景
+/// 面在位账（noteKbSurfaceWindow），本容器
+/// 不再向窗口层级插入任何外来子视图：上一
+/// 构建在布局期向 SwiftUI 托管视图插外来子
+/// 视图，子视图序归 SwiftUI 管理，更新重排
+/// 时外来子视图被顶到内容之上满幅盖内容
+/// （真机日志定案 H1 盖层；自旋假说已被真
+/// 机日志证伪：七会话每会话安装恰一行、
+/// load 全完成）。背景面改认 SwiftUI 自有
+/// KbBackdropSurface，容器零层级变更。
 private final class StatusBarContainerView:
     UIView {
     var onMoveToWindow: (() -> Void)?
@@ -150,7 +182,7 @@ struct StatusBarRootContainer<Content: View>:
         override func loadView() {
             let v = StatusBarContainerView()
             v.onMoveToWindow = { [weak self] in
-                self?.installKbUnderlay()
+                self?.noteKbSurfaceWindow()
             }
             view = v
         }
@@ -174,9 +206,9 @@ struct StatusBarRootContainer<Content: View>:
             // P2 祖先链逐层涂色已整删（2026-12-16
             // 判别实证 backgroundColor 非绘制面、
             // 键盘 backdrop 不采样）；满幅延展认
-            // 根背 underlay 单层（installKb
-            // Underlay，入窗单点安装），容器底
-            // 单行保留供带区采样与露底。
+            // 根 KbBackdropSurface 背景面（判别 3
+            // 定案，SwiftUI 自有 representable），
+            // 容器底单行保留供带区采样与露底。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
@@ -189,8 +221,8 @@ struct StatusBarRootContainer<Content: View>:
             // 键盘 backdrop 只采样应用窗层级内的
             // UIKit 绘制面；SwiftUI T.bg 色层与容
             // 器内 underlay 皆不在采样面内，角区回
-            // 落白。根治认满幅背景延展单层：根背 underlay（见 installKbUnderlay，
-            // 入窗单点安装），键盘玻璃半透明合成
+            // 落白。根治认满幅背景延展单层：根
+            // KbBackdropSurface（判别 3 定案），键盘玻璃半透明合成
             // 与角区透出全走系统行为。旧涂透明+落
             // 定重涂机器整删（判别景证其开/关角
             // 区同白，非根因层）。本观察只记帧顶
@@ -230,15 +262,17 @@ struct StatusBarRootContainer<Content: View>:
         /// 幅绘制面归属）、本地宿主层（宿主类
         /// 名层不透明覆盖判定）、外观与第一响
         /// 应者、键盘顶。判读口径：coverage=
-        /// root-underlay 即角区透页底走系统
-        /// 合成；coverage=covered:* 即 underlay
-        /// 盖内容异常（fix_ios_launch_underlay_
-        /// spin 补 z 序判定：旧口径只查 superview
-        /// +frame，盖住时账面仍报正常，属诊断
-        /// 缺口）；host=opaque:<类名> 即本地宿
-        /// 主兜底实锤（届时单点清该层）；全
-        /// clear 且 coverage 缺失即远程回落。只
-        /// 读判定不改层，清层须证据先行。
+        /// repr-surface 即背景面在位（identifier
+        /// +帧底延展+不透明事实判定，fix_ios_
+        /// launch_underlay_spin 改判：旧口径查
+        /// 外来子视图序位，序位战已被 SwiftUI
+        /// 每趟重钉证伪，背景面改认 SwiftUI 自
+        /// 有 representable）；coverage=none:*
+        /// 即背景面缺失/隐藏/帧不足；host=
+        /// opaque:<类名> 即本地宿主兜底实锤
+        /// （届时单点清该层）；全 clear 且
+        /// coverage 缺失即远程回落。只读判定不
+        /// 改层，清层须证据先行。
         private func kbDecisionLog() {
             var frName = "none"
             func findFR(_ v: UIView) {
@@ -278,37 +312,41 @@ struct StatusBarRootContainer<Content: View>:
                 findFR(w)
                 scanHost(w, 0)
             }
+            // 覆盖判定认背景面事实（fix_ios_
+            // launch_underlay_spin）：identifier
+            // 认 KbBackdropSurface 面，帧底须延
+            // 展到键盘顶之下（采样面在位）、可
+            // 见、不透明、底色不透明。不认类名
+            // 子串（线 B 假阴性教训：类名判定漏
+            // 判 UIKitPlatformViewHost）。
             let coverage: String
-            if let u = kbUnderlay,
-               let window = view?.window,
-               let rootView = window
-                   .rootViewController?.view {
-                if u.superview !== rootView {
-                    coverage = "none:removed"
-                } else if u.frame != rootView.bounds {
-                    coverage = "none:frame"
-                } else if let ui = rootView.subviews
-                        .firstIndex(of: u),
-                    let ci = rootView.subviews
-                        .firstIndex(where: {
-                            view === $0
-                                || (view?.isDescendant(
-                                    of: $0) ?? false)
-                        }),
-                    ui > ci {
-                    // 内容面认容器视图在根视图中的
-                    // 直子祖先（平台宿主）：underlay
-                    // 序在其上即盖内容（上一构建盖
-                    // 层形态），序位事实判定不认类
-                    // 名子串。
-                    coverage = "covered:z-above-content"
-                } else {
-                    coverage = "root-underlay"
+            var surfaceBottom = -1
+            if let window = view?.window,
+               let s = kbFindBackdropSurface(window) {
+                let f = s.convert(s.bounds, to: window)
+                surfaceBottom = Int(f.maxY)
+                var a: CGFloat = 0
+                if let bg = s.backgroundColor {
+                    var r: CGFloat = 0, g: CGFloat = 0
+                    var b: CGFloat = 0
+                    bg.resolvedColor(
+                        with: traitCollection)
+                        .getRed(&r, green: &g,
+                                blue: &b, alpha: &a)
                 }
-            } else if kbUnderlay == nil {
-                coverage = "none:no-underlay"
+                if s.isHidden || s.alpha < 0.95 {
+                    coverage = "none:hidden"
+                } else if f.maxY < kbLastFrameTop
+                    || f.width
+                        < window.bounds.width - 1 {
+                    coverage = "none:frame"
+                } else if !s.isOpaque || a < 0.95 {
+                    coverage = "none:translucent"
+                } else {
+                    coverage = "repr-surface"
+                }
             } else {
-                coverage = "none:misplaced"
+                coverage = "none:no-surface"
             }
             DiagLog.shared.log(.info,
                 "APP kb decision coverage="
@@ -319,7 +357,7 @@ struct StatusBarRootContainer<Content: View>:
                     .userInterfaceStyle == .dark
                     ? "dark" : "light")
                 + " kbTop=\(Int(kbLastFrameTop))"
-                + " installCount=\(kbInstallCount)"
+                + " surfaceBottom=\(surfaceBottom)"
                 + " firstResponder=" + frName)
         }
 
@@ -443,161 +481,51 @@ struct StatusBarRootContainer<Content: View>:
             self.host = host
         }
 
-        /// 回答者唯一性钉子：不向下转发询问。
-        /// 满幅背景延展单层（fix_ios_kb_corner_
-        /// white2 立层、fix_ios_launch_underlay_
-        /// spin 换安装机制）：underlay 挂根 VC
-        /// view 背部（index 0）。采样面判别矩阵
-        /// 实测（run 49759314974）：根背红面被
-        /// 键盘 backdrop 采样（角区纯红），窗
-        /// 背/过渡背/容器背皆不采样（角区回落
-        /// 白，窗级安装首跑白三角实锤）。帧认
-        /// 根 bounds 自适应，键盘下恒有 UIKit
-        /// 绘制面，角区透页底、玻璃半透明合成
-        /// 走系统。
-        ///
-        /// 安装机制（启动卡死根治）：只在容器视
-        /// 图 didMoveToWindow 单点调用——此时平
-        /// 台宿主已插入根视图，sendSubviewToBack
-        /// 后 underlay 恒 index 0，SwiftUI 更新
-        /// 不重插平台宿主（rootred2 三轮导航更
-        /// 新后序位实测恒定）。上一构建盖层根
-        /// 因是布局期安装抢在平台宿主插入之前，
-        /// 宿主以 index 0 插入把 underlay 顶到
-        /// 内容之上。每窗一次（窗身份+在位校
-        /// 验），同窗重复安装记 anomaly 行；安
-        /// 装后校验 index 0，非 0 记 anomaly 行
-        /// （盖层形态 Diag 可见，kbDecisionLog
-        /// 另有 z 序判定兜底）。布局期零层级变
-        /// 更，安装次数由入窗事件数上界锁定。
-        private var kbUnderlay: UIView?
-        private weak var kbInstalledWindow:
-            UIWindow?
-        private var kbInstallCount = 0
-        private func installKbUnderlay() {
+        /// 背景面入窗账（fix_ios_launch_
+        /// underlay_spin）：背景面本体是根
+        /// ZStack 的 KbBackdropSurface（SwiftUI
+        /// 管放置与序位），容器不安装任何外来
+        /// 子视图；入窗单点只记一行在位账
+        /// （每窗一次，窗身份守卫），供冷启景
+        /// 与真机日志认面。上一构建盖层根因是
+        /// 布局期向托管视图插外来子视图、序位
+        /// 被 SwiftUI 重排顶到内容之上；根背外
+        /// 来子视图虽被采样（矩阵实测），但
+        /// SwiftUI 每趟重钉平台宿主 index0
+        /// （run 49772131056 复位后仍 z=1），
+        /// 序位战打不赢——整替为 SwiftUI 自有
+        /// 背景面，结构上盖不了内容。
+        private weak var kbSurfaceWindow: UIWindow?
+        private func noteKbSurfaceWindow() {
             guard let window = view?.window,
-                  let rootView = window
-                      .rootViewController?.view
+                  kbSurfaceWindow !== window
             else { return }
-            if kbInstalledWindow === window,
-               let u = kbUnderlay,
-               u.superview === rootView {
-                return
-            }
-            if kbInstalledWindow === window {
-                DiagLog.shared.log(.info,
-                    "APP kb underlay anomaly reinstall"
-                    + " installCount="
-                    + "\(kbInstallCount + 1)"
-                    + " surface=root")
-            }
-            kbUnderlay?.removeFromSuperview()
-            let underlay = UIView(
-                frame: rootView.bounds)
-            underlay.backgroundColor = T.bgUI
-            underlay.isOpaque = true
-            underlay.isUserInteractionEnabled = false
-            underlay.autoresizingMask =
-                [.flexibleWidth, .flexibleHeight]
-            // 显式插入内容宿主之下（不认
-            // sendSubviewToBack 的背部所有权）：
-            // 内容面认容器视图在根视图中的直子
-            // 祖先（平台宿主），underlay 恒插其
-            // 下；祖先缺席时退 sendToBack。
-            if let ancestor = rootView.subviews
-                .first(where: {
-                    view === $0
-                        || (view?.isDescendant(of: $0)
-                            ?? false)
-                }) {
-                rootView.insertSubview(
-                    underlay, belowSubview: ancestor)
-            } else {
-                rootView.addSubview(underlay)
-                rootView.sendSubviewToBack(underlay)
-            }
-            kbUnderlay = underlay
-            kbInstalledWindow = window
-            kbInstallCount += 1
-            let zIndex = rootView.subviews
-                .firstIndex(of: underlay) ?? -1
-            if !kbUnderlayOrderOK() {
-                // fail-safe：序位不达标即移除
-                // underlay（角区回落白可接受，盖
-                // 内容不可接受）+ anomaly 账。
-                DiagLog.shared.log(.info,
-                    "APP kb underlay anomaly zorder"
-                    + " z=\(zIndex) surface=root"
-                    + " action=remove")
-                underlay.removeFromSuperview()
-                kbUnderlay = nil
-                kbInstalledWindow = nil
-                return
-            }
+            kbSurfaceWindow = window
             DiagLog.shared.log(.info,
-                "APP kb underlay install"
-                + " surface=root frame="
-                + "\(Int(rootView.bounds.width))x"
-                + "\(Int(rootView.bounds.height))"
-                + " z=\(zIndex)"
-                + " installCount=\(kbInstallCount)")
+                "APP kb backdrop surface=repr"
+                + " frame="
+                + "\(Int(window.bounds.width))x"
+                + "\(Int(window.bounds.height))")
         }
 
-        /// 序位不变量：underlay 在根视图中恒
-        /// 位于内容宿主（容器直子祖先）之下。
-        private func kbUnderlayOrderOK() -> Bool {
-            guard let u = kbUnderlay,
-                  let rootView = view?.window?
-                      .rootViewController?.view,
-                  u.superview === rootView,
-                  let ui = rootView.subviews
-                      .firstIndex(of: u),
-                  let ci = rootView.subviews
-                      .firstIndex(where: {
-                          view === $0
-                              || (view?.isDescendant(
-                                  of: $0) ?? false)
-                      })
-            else { return false }
-            return ui < ci
-        }
-
-        /// 出现面序位复检（非布局期）：序位被
-        /// 外力翻转时复位到内容宿主之下并记
-        /// anomaly；复位失败即 fail-safe 移除。
-        override func viewDidAppear(
-            _ animated: Bool
-        ) {
-            super.viewDidAppear(animated)
-            guard let u = kbUnderlay,
-                  let rootView = view?.window?
-                      .rootViewController?.view,
-                  u.superview === rootView
-            else { return }
-            if kbUnderlayOrderOK() { return }
-            if let ancestor = rootView.subviews
-                .first(where: {
-                    view === $0
-                        || (view?.isDescendant(of: $0)
-                            ?? false)
-                }) {
-                rootView.insertSubview(
-                    u, belowSubview: ancestor)
+        /// 认背景面：identifier 事实判定，不认
+        /// 类名子串（线 B 假阴性教训）。
+        private func kbFindBackdropSurface(
+            _ v: UIView
+        ) -> UIView? {
+            if v.accessibilityIdentifier
+                == "kb-backdrop-surface" {
+                return v
             }
-            if kbUnderlayOrderOK() {
-                DiagLog.shared.log(.info,
-                    "APP kb underlay anomaly zorder"
-                    + " action=reinsert-below-host")
-            } else {
-                DiagLog.shared.log(.info,
-                    "APP kb underlay anomaly zorder"
-                    + " action=remove")
-                u.removeFromSuperview()
-                kbUnderlay = nil
-                kbInstalledWindow = nil
+            for s in v.subviews {
+                if let f = kbFindBackdropSurface(s) {
+                    return f
+                }
             }
+            return nil
         }
 
+        /// 回答者唯一性钉子：不向下转发询问。
         override var childForStatusBarStyle:
             UIViewController? { nil }
 
@@ -618,70 +546,20 @@ struct StatusBarRootContainer<Content: View>:
             // 色（带区采样与露底面）；祖先链逐层
             // 涂色已删（backgroundColor 非绘制
             // 面、键盘 backdrop 不采样，判别实
-            // 证其不治角区，满幅延展认根背
-            // underlay 单层）。本函数只写底色属
+            // 证其不治角区，满幅延展认根
+            // KbBackdropSurface 背景面）。本函数只写底色属
             // 性、不改层级，布局期幂等。
             view?.backgroundColor = T.bgUI
         }
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
-            // 布局期零安装（fix_ios_launch_
-            // underlay_spin）：underlay 安装只认
-            // didMoveToWindow 单点，本回调只剩
-            // 底色幂等写+引擎布局送达+序位复位。
-            // 序位复位只重排既有 underlay（不新
-            // 建不安装）：SwiftUI 早期身份重建
-            // （开屏→根过渡）会把平台宿主以
-            // index 0 重插、underlay 顶到内容之
-            // 上（run 49766797765 冷启景实锤
-            // z=1），复位在同趟布局内收敛——复
-            // 位后序位达标即不再变更，宿主重插
-            // 只发生于身份重建而非每趟更新
-            // （rootred2 更新驱动实测），不构成
-            // 布局环；翻转计数熔断兜底。
+            // 布局期零层级变更（fix_ios_launch_
+            // underlay_spin）：背景面归 SwiftUI
+            // 自有 representable，本回调只剩底
+            // 色幂等写+引擎布局送达。
             applyBackdrop()
-            kbReassertUnderlayOrder()
             StatusBarEngine.shared.noteLayout()
-        }
-
-        /// 序位复位：underlay 被顶到内容宿主
-        /// 之上时复位其下；翻转超 3 次熔断移
-        /// 除（fail-safe，角区回落白可接受、
-        /// 盖内容不可接受）。
-        private var kbOrderFlips = 0
-        private func kbReassertUnderlayOrder() {
-            guard let u = kbUnderlay,
-                  let rootView = view?.window?
-                      .rootViewController?.view,
-                  u.superview === rootView
-            else { return }
-            if kbUnderlayOrderOK() { return }
-            kbOrderFlips += 1
-            if kbOrderFlips > 3 {
-                DiagLog.shared.log(.info,
-                    "APP kb underlay anomaly zorder"
-                    + " flips=\(kbOrderFlips)"
-                    + " action=remove")
-                u.removeFromSuperview()
-                kbUnderlay = nil
-                kbInstalledWindow = nil
-                return
-            }
-            if let ancestor = rootView.subviews
-                .first(where: {
-                    view === $0
-                        || (view?.isDescendant(of: $0)
-                            ?? false)
-                }) {
-                rootView.insertSubview(
-                    u, belowSubview: ancestor)
-            }
-            DiagLog.shared.log(.info,
-                "APP kb underlay anomaly zorder"
-                + " flips=\(kbOrderFlips)"
-                + " action=reinsert-below-host"
-                + " ok=\(kbUnderlayOrderOK() ? 1 : 0)")
         }
 
         /// 外观/特征变化送达（全应用唯一外观订
@@ -699,11 +577,11 @@ struct StatusBarRootContainer<Content: View>:
                 != traitCollection.userInterfaceStyle {
                 StatusBarEngine.shared
                     .noteAppearanceChanged()
-                // 外观切换决策账：underlay 认动态
+                // 外观切换决策账：背景面认动态
                 // 色 T.bgUI 自动重解（不重涂），记
                 // 一行供真机判读深→浅角区跟随。
                 DiagLog.shared.log(.info,
-                    "APP kb underlay trait style="
+                    "APP kb backdrop trait style="
                     + (traitCollection
                         .userInterfaceStyle == .dark
                         ? "dark" : "light")

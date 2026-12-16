@@ -7932,31 +7932,22 @@ need("KBW-2 root-bg-keyboard-region",
 # 内 underlay 旧位零残留。负对照：私有类
 # 名涂色形态全零残留。
 # KBW-4 再改判（fix_ios_launch_underlay_
-# spin，采样面矩阵 run 49759314974 定
-# 案）：安装面认根 VC view 背部——窗背/
-# 过渡背/容器背皆不在键盘 backdrop 采样
-# 面内（角区回落白），根背红面被采样；
-# 盖层根因是布局期安装抢在平台宿主插入
-# 之前，入窗单点安装（宿主已插入）后序
-# 位恒定（rootred2 更新驱动实测）。负对
-# 照：窗级安装形态零残留。
-need("KBW-4 root-back-underlay",
-     "func installKbUnderlay()" in root
-     and "belowSubview: ancestor" in root
-     and "rootView.sendSubviewToBack(underlay)"
-         in root
-     and "kbUnderlayOrderOK()" in root
-     and "action=remove" in root
-     and "action=reinsert-below-host" in root
-     and "underlay.backgroundColor = T.bgUI"
-         in root
-     and "APP kb underlay install" in root
-     and "surface=root" in root
-     and "window.addSubview(underlay)"
-         not in root
-     and "window.sendSubviewToBack(underlay)"
-         not in root
-     and "APP kb underlay anomaly zorder" in root
+# spin，判别 3 run 49783164399 定案）：背
+# 景面认 SwiftUI 自有 representable（根
+# ZStack 背层 KbBackdropSurface，UIKit 绘
+# 制面被采样、SwiftUI 管序位结构上盖不了
+# 内容）；外来子视图安装形态全零残留（根
+# 背序位战已被 SwiftUI 每趟重钉证伪、窗背
+# 不采样）。负对照：任一外来安装形态回潮
+# 即红。
+need("KBW-4 repr-backdrop-surface",
+     "struct KbBackdropSurface" in root
+     and "kb-backdrop-surface" in root
+     and "KbBackdropSurface()" in app
+     and "installKbUnderlay" not in root
+     and "belowSubview" not in root
+     and "sendSubviewToBack" not in root
+     and "APP kb backdrop surface=repr" in root
      and "applyBackdrop()" in root)
 need("KBW-5 no-keyboard-paint",
      "paintKeyboardWindow" not in root
@@ -7971,9 +7962,9 @@ need("KBW-6 no-ancestor-chain",
      and "APP backdrop chain page" not in root
      and root.count("layer.backgroundColor = T.bgUI")
          == 0)
-need("KBW-7 no-container-underlay",
-     root.count("let underlay = UIView") == 1
-     and "view.addSubview(underlay)" not in root)
+need("KBW-7 no-foreign-underlay",
+     "let underlay = UIView" not in root
+     and "addSubview(underlay)" not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -8010,52 +8001,47 @@ need("KBW-10 kbdiag-dump",
 need("KBW-11 kb-decision-log",
      "func kbDecisionLog()" in root
      and "APP kb decision coverage=" in root
-     and "root-underlay" in root
+     and "repr-surface" in root
      and "opaque:" in root)
 need("KBW-12 kbdiag-gated",
      "moment.kbdiag.tree" in root)
 # KBW-13 改判（fix_ios_launch_underlay_
-# spin）：旧「布局期重装」即卡死病源机
-# 制，整替为入窗单点每窗一次+安装计数
-# 账（superview 校验只作在位判据、不再
-# 触发布局期重装，布局零安装由 KBW-15
-# 锁）；负对照：删每窗守卫/计数即红。
-need("KBW-13 underlay-per-window-install",
-     "kbInstalledWindow === window" in root
-     and "u.superview === rootView" in root
-     and "kbInstallCount += 1" in root
-     and "installCount=" in root
-     and "underlay.isOpaque = true" in root)
-need("KBW-14 underlay-trait-log",
-     "APP kb underlay trait style=" in root
+# spin）：背景面入窗账每窗一次（窗身份守
+# 卫），面本体不透明由 representable 认；
+# 负对照：删每窗守卫/不透明即红。
+need("KBW-13 surface-per-window-log",
+     "kbSurfaceWindow !== window" in root
+     and "noteKbSurfaceWindow()" in root
+     and "v.isOpaque = true" in root)
+need("KBW-14 backdrop-trait-log",
+     "APP kb backdrop trait style=" in root
      and "color=dynamic-reresolve" in root)
 # KBW-15..16 启动卡死根治锁（fix_ios_
 # launch_underlay_spin，真机验证日志定
-# 案 H1 盖层）：安装只认 didMoveToWindow
-# 单点，布局回调零安装（只许序位复位
-# 重排+翻转熔断）；coverage 增
-# z 序判定（盖住报 covered 异常值）。负
-# 对照：把 installKbUnderlay 调用挪回
-# viewDidLayoutSubviews 段内即红（段内含
-# installKbUnderlay/addSubview 任一转红）。
+# 案 H1 盖层）：容器零层级变更（背景面归
+# SwiftUI 自有 representable），布局回调
+# 零层级变更；coverage 认背景面事实判定
+# （identifier+帧底延展+不透明，不认类名
+# 子串）。负对照：布局段注入 addSubview
+# 即红；删 identifier 判定即红。
 _layout_segs = root.split(
     "override func viewDidLayoutSubviews()")[1:]
 _layout_clean = all(
-    "installKbUnderlay" not in seg.split("override func")[0]
-    and "addSubview" not in seg.split("override func")[0]
-    and "UIView(" not in seg.split("override func")[0]
+    "addSubview" not in seg.split("override func")[0]
+    and "insertSubview" not in seg.split("override func")[0]
+    and "removeFromSuperview" not in seg.split("override func")[0]
     for seg in _layout_segs) and len(_layout_segs) >= 2
-need("KBW-15 no-layout-install",
+need("KBW-15 no-layout-hierarchy",
      "didMoveToWindow" in root
      and "onMoveToWindow" in root
-     and "kbReassertUnderlayOrder()" in root
-     and "kbOrderFlips" in root
+     and "noteKbSurfaceWindow()" in root
      and _layout_clean)
-need("KBW-16 coverage-zorder",
-     "covered:z-above-content" in root
-     and "firstIndex(of: u)" in root
-     and "isDescendant(" in root
-     and "none:removed" in root)
+need("KBW-16 coverage-surface-fact",
+     "func kbFindBackdropSurface(" in root
+     and root.count('"kb-backdrop-surface"') >= 2
+     and "none:no-surface" in root
+     and "none:hidden" in root
+     and "surfaceBottom=" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8063,7 +8049,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..16 键盘角区系统基线（根底单源/键盘区延展/承载透底/根背underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/每窗一次安装/trait账/布局零安装/z序覆盖判定）"
+  ok "KBW-1..16 键盘角区系统基线（根底单源/键盘区延展/承载透底/representable背景面单层/禁键盘窗涂色/禁祖先链/禁外来underlay/判别景注册/KBDIAG/分层决策账/全树开关化/每窗一次入窗账/trait账/布局零层级变更/背景面事实判定）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi

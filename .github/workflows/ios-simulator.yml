@@ -699,13 +699,13 @@ jobs:
             fi
             case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
               # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
-              # 生产 Diag 决策行 coverage=root-underlay 在位（采样面矩阵
-              # 定案根背安装），任一缺失即红；另加角区白带扫描两面
-              # 纯白段=0（kb_pixel_scan whitesegs 空）。
+              # 生产 Diag 决策行 coverage=repr-surface 在位（判别 3
+              # 定案 representable 背景面），任一缺失即红；另加角区
+              # 白带扫描两面纯白段=0（kb_pixel_scan whitesegs 空）。
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kb-corner2 .* PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              D=$(grep -a -c "APP kb decision coverage=root-underlay" sim-diag.json || true)
+              D=$(grep -a -c "APP kb decision coverage=repr-surface" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
               [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
@@ -717,33 +717,34 @@ jobs:
             esac
             if [ "$scene" = "launch-underlay" ]; then
               # 启动卡死根治冷启门禁（fix_ios_launch_underlay_spin）：
-              # 景内 z 序/计数/load 判定 PASS 恰 1 零 FAIL + 生产 Diag
-              # 窗级安装行在位且零 anomaly 重装 + 截屏内容像素在场
+              # 景内 foreign=0/surface=1/load 判定 PASS 恰 1 零 FAIL +
+              # 生产 Diag 背景面入窗行在位 + 截屏内容像素在场
               # （纯页底色=盖层形态，launch_content_scan 转红）。
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "launch-underlay PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              I=$(grep -a -c "APP kb underlay install surface=root" sim-diag.json || true)
-              A=$(grep -a -c "APP kb underlay anomaly reinstall" sim-diag.json || true)
-              echo "LAUNCH-UNDERLAY pass=$P install=$I anomaly=$A"
-              [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] && [ "$A" = "0" ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
+              I=$(grep -a -c "APP kb backdrop surface=repr" sim-diag.json || true)
+              echo "LAUNCH-UNDERLAY pass=$P surface=$I"
+              [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
             if [ "$scene" = "launch-underlay-top" ]; then
-              # 真序位负对照（线 B 假阴性前车）：underlay 顶窗顶层后
-              # 景判定须 FAIL、生产决策行须报 covered:z-above-content、
-              # 截屏像素须纯页底色（内容扫描转红）——三面同红才算
-              # z 判定有效，任一面假绿即门禁红。
+              # 背景面负对照（线 B 假阴性前车）：藏背景面后景判定须
+              # FAIL、生产决策行须报 none:hidden、截屏角区须白
+              # （白带扫描非空）——三面同红才算判定有效，任一面
+              # 假绿即门禁红。
               cat "audit-md-${scene}.txt" || true
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              C=$(grep -a -c "APP kb decision coverage=covered:z-above-content" sim-diag.json || true)
-              echo "LAUNCH-TOP covered=$C"
+              C=$(grep -a -c "APP kb decision coverage=none:hidden" sim-diag.json || true)
+              echo "LAUNCH-TOP hidden=$C"
               grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
-              if python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; fi
-              echo "LAUNCH-TOP NEGATIVE-CONTROL PASS"
+              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
+              cat kb-scan-top.txt
+              W=$(grep -a -c "whitesegs=\[\]" kb-scan-top.txt || true)
+              [ "$W" != "2" ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
             fi
             case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2|kb-corner2-search-clearhost|kb-corner2-weather-clearhost|kb-corner2-search-clearhost-dark|kb-corner2-weather-clearhost-dark|kb-corner2-search-clearhost2|kb-corner2-weather-clearhost2|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark)
               # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面

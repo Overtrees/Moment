@@ -21,7 +21,7 @@ extension ListView {
             // 祖先链透明。角区红=UIKit 绘制面进
             // 采样面，产品化换 T.bgUI representable
             // 背景（SwiftUI 管序位，无序位战争）。
-            kbHideProductUnderlay()
+            kbHideBackdropSurface()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
@@ -52,7 +52,7 @@ extension ListView {
             // 本景清容器→根托管全祖先链（含窗内
             // 过渡/阴影视图）bg+不透明，窗底色
             // 保持产品值。角区透页底=采样链通。
-            kbHideProductUnderlay()
+            kbHideBackdropSurface()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
@@ -73,7 +73,7 @@ extension ListView {
             // 视图绘制内容（SwiftUI 色层），角区
             // 白=不采样。产品化候选：零外来子视
             // 图，结构上不可能盖内容。
-            kbHideProductUnderlay()
+            kbHideBackdropSurface()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
@@ -102,7 +102,7 @@ extension ListView {
             // rootred2 另驱动 SwiftUI 更新（搜索
             // 开合/设置导航）后复量序位，验根背
             // 安装序位稳定性。
-            kbHideProductUnderlay()
+            kbHideBackdropSurface()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
@@ -267,109 +267,82 @@ extension ListView {
         walk(w)
     }
 
-    /// 藏产品 underlay（判别景专用）：窗/窗根
-    /// 两面满幅、无子视图、不交互的大面即产品
-    /// underlay 本体，藏之使红底判别不被产品
-    /// 层遮蔽判读。
-    private func kbHideProductUnderlay() {
+    /// 藏产品背景面（判别景专用）：identifier
+    /// 认 KbBackdropSurface 面并藏之，使红底
+    /// 判别不被产品层遮蔽判读。
+    private func kbHideBackdropSurface() {
         guard let w = UIApplication.shared.windows
             .first(where: {
                 $0.windowLevel.rawValue == 0
             }) else { return }
-        for v in w.subviews
-        where v.frame == w.bounds
-            && v.subviews.isEmpty
-            && !v.isUserInteractionEnabled {
-            v.isHidden = true
-        }
-        if let rv = w.rootViewController?.view {
-            for v in rv.subviews
-            where v.frame == rv.bounds
-                && v.subviews.isEmpty
-                && !v.isUserInteractionEnabled {
-                v.isHidden = true
-            }
-        }
+        kbFindBackdropSurface(w)?.isHidden = true
     }
 
-    /// 冷启 underlay 景（fix_ios_launch_
+    /// 认背景面：identifier 事实判定（与生产
+    /// kbDecisionLog 同口径）。
+    private func kbFindBackdropSurface(
+        _ v: UIView
+    ) -> UIView? {
+        if v.accessibilityIdentifier
+            == "kb-backdrop-surface" {
+            return v
+        }
+        for s in v.subviews {
+            if let f = kbFindBackdropSurface(s) {
+                return f
+            }
+        }
+        return nil
+    }
+
+    /// 冷启背景面景（fix_ios_launch_
     /// underlay_spin）：启动后 3s 量三不变量
-    /// ——underlay 根视图内恰一枚且 z=0、z 在
-    /// 内容宿主之下、首页数据就绪（didLoad）。
-    /// 判定全认序位事实（underlay index 与容
-    /// 器视图根直子祖先 index 比较），不认类
-    /// 名子串（线 B 探针认 "Hosting" 子串漏
+    /// ——根视图零外来满幅子视图（foreign=0，
+    /// 盖层形态结构性不存在）、背景面在位且
+    /// 帧满窗（identifier 认面）、首页数据就
+    /// 绪（didLoad）。判定全认事实（identifier
+    /// +帧+根子视图枚举），不认类名子串
+    /// （线 B 探针认 "Hosting" 子串漏
     /// UIKitPlatformViewHost 假阴性前车）。
-    /// topCover 负对照：把产品 underlay 顶到
-    /// 根顶层（真序位盖内容）+开搜索升键盘，
-    /// 景判定须 FAIL、生产决策行须报
-    /// covered:z-above-content、截屏像素须纯
-    /// 页底色——三面同红才算判定有效。
+    /// topCover 负对照：藏背景面+开搜索升键
+    /// 盘，景判定须 FAIL、生产决策行须报
+    /// none:hidden、截屏角区须白——三面同红
+    /// 才算判定有效。
     func openLaunchUnderlayScene(
         topCover: Bool = false
     ) {
         if topCover {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 1) {
-                if let w = UIApplication.shared
-                    .windows.first(where: {
-                        $0.windowLevel.rawValue == 0
-                    }), let rv = w.rootViewController?
-                        .view,
-                    let u = rv.subviews.first(
-                        where: {
-                            $0.frame == rv.bounds
-                                && $0.subviews.isEmpty
-                                && !$0
-                                    .isUserInteractionEnabled
-                                && $0.isOpaque
-                        }) {
-                    rv.bringSubviewToFront(u)
-                }
+                self.kbHideBackdropSurface()
                 self.activateSearch()
-            }
-            // 键盘升起触发 didShow 决策行落账后
-            // 收键盘：键盘在独立窗、其像素会污染
-            // 盖层像素负对照（run 49750832604
-            // frac=0.17 假绿实证），截屏须在键盘
-            // 收起后判 App 窗纯底色。
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 4.5) {
-                UIApplication.shared.windows
-                    .forEach { $0.endEditing(true) }
             }
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + (topCover ? 6 : 3)) {
             var lines = ["scene=launch-underlay"]
-            var underlayCount = 0
-            var zBelow = false
-            var frameOK = false
+            var foreign = -1
+            var surface = 0
             if let w = UIApplication.shared
                 .windows.first(where: {
                     $0.windowLevel.rawValue == 0
                 }), let rv = w.rootViewController?
                     .view {
-                let cands = rv.subviews.filter {
+                foreign = rv.subviews.filter {
                     $0.frame == rv.bounds
                         && $0.subviews.isEmpty
                         && !$0.isUserInteractionEnabled
                         && $0.isOpaque
-                }
-                underlayCount = cands.count
-                let container = kbFindContainerView(w)
-                if let u = cands.first,
-                   let ui = rv.subviews
-                       .firstIndex(of: u),
-                   let ci = rv.subviews
-                       .firstIndex(where: {
-                           container === $0
-                               || (container?
-                                   .isDescendant(of: $0)
-                                   ?? false)
-                       }) {
-                    zBelow = ui < ci && ui == 0
-                    frameOK = u.frame == rv.bounds
+                }.count
+                if let sf = kbFindBackdropSurface(w),
+                   !sf.isHidden {
+                    let f = sf.convert(
+                        sf.bounds, to: w)
+                    if f.width >= w.bounds.width - 1
+                        && f.height
+                            >= w.bounds.height - 1 {
+                        surface = 1
+                    }
                 }
                 for (i, v) in rv.subviews.enumerated() {
                     lines.append(
@@ -382,16 +355,16 @@ extension ListView {
                 }
             }
             lines.append(
-                "launch-underlay count="
-                + "\(underlayCount)")
+                "launch-underlay foreign="
+                + "\(foreign)")
             lines.append(
-                "launch-underlay zBelow="
-                + (zBelow ? "1" : "0"))
+                "launch-underlay surface="
+                + "\(surface)")
             lines.append(
                 "launch-underlay didLoad="
                 + (library.didLoad ? "1" : "0"))
-            let pass = underlayCount == 1
-                && zBelow && frameOK
+            let pass = foreign == 0
+                && surface == 1
                 && library.didLoad
             lines.append(
                 "launch-underlay "
@@ -511,32 +484,22 @@ extension ListView {
             + "\(cornerHits.count)")
         // 门禁判定行（2026-12-16 分层诊断验收
         // 判据，fix_ios_launch_underlay_spin 改
-        // 判）：coverage 认根背满幅不透明
-        // underlay 在位（父=根 VC view、帧=根
-        // bounds、z=0 且在容器直子祖先之下、
-        // 不交互）；host 认本地宿主类名层无不
-        // 透明覆盖。判别景不走门禁断言
-        // （workflow 侧排除）。
+        // 判）：coverage 认背景面在位
+        // （identifier 认 KbBackdropSurface、
+        // 可见、不透明、帧满窗）；host 认本地
+        // 宿主类名层无不透明覆盖。判别景不走
+        // 门禁断言（workflow 侧排除）。
         var coverageOK = false
         if let w = UIApplication.shared.windows
             .first(where: {
                 $0.windowLevel.rawValue == 0
-            }), let rv = w.rootViewController?.view,
-           let u = rv.subviews.first(where: {
-               $0.frame == rv.bounds
-                   && $0.isOpaque
-                   && !$0.isHidden
-                   && !$0.isUserInteractionEnabled
-                   && $0.subviews.isEmpty
-           }),
-           let ui = rv.subviews.firstIndex(of: u),
-           let container = kbFindContainerView(w),
-           let ci = rv.subviews.firstIndex(where: {
-               container === $0
-                   || container.isDescendant(of: $0)
-           }),
-           ui == 0, ui < ci {
-            coverageOK = true
+            }), let sf = kbFindBackdropSurface(w),
+           !sf.isHidden, sf.isOpaque {
+            let f = sf.convert(sf.bounds, to: w)
+            if f.width >= w.bounds.width - 1
+                && f.height >= w.bounds.height - 1 {
+                coverageOK = true
+            }
         }
         let hostOK = !cornerHits.contains {
             $0.contains("InputSet")
@@ -545,7 +508,7 @@ extension ListView {
         }
         lines.append("kb-corner2 coverage="
             + (coverageOK
-                ? "root-underlay PASS"
+                ? "repr-surface PASS"
                 : "missing FAIL"))
         lines.append("kb-corner2 host="
             + (hostOK ? "clear PASS" : "opaque FAIL"))
