@@ -66,7 +66,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -138,7 +138,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -212,7 +212,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -291,7 +291,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -363,7 +363,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -436,7 +436,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -507,7 +507,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -580,7 +580,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -652,7 +652,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
@@ -724,7 +724,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
-  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
+  "$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \

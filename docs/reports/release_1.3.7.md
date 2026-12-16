@@ -11,6 +11,7 @@
 - 线 E 编辑页键盘避让尾行根治（本合流树合入，fix/ios-kb-avoid-tail @ f90397a1）：场景一钳位读 contentSize 滞后一拍+落定无补推→落定补推+钳位残差复检收敛；场景二建行几何未就绪+系统揭示滚动误记手动→几何就绪有界重试+手势分类；边距令牌单源（kbCapsuleGap=1、caretRevealMargin=8）、L1 决策行 EDIT caret reveal；模拟器 kb-avoid-tail 7/7 + 回归 kb-avoid 4/4，KBAVOID 锁扩至 1..14。
 - 线 D 启动盖层+键盘白角面链双通根治（本合流树合入，fix/ios-launch-underlay-spin @ 2a4c755c）：installKbUnderlay 容器内插入外来子视图盖住 SwiftUI 托管内容（真机日志+模拟器像素闭环定案），underlay 机器整退役；白角定因为导航 HostingView 白底满幅层被 backdrop 取作采样面，修法为 KbBackdropSurface 承载面+KbBackdropChain 三点收敛清链（前挡判定排除窗本体）；严格 27.2 四景像素全达标（搜索/天气×浅/深角区=页底色、whitesegs=0，run 49828660293/49837427155）、冷启景三连 PASS、负对照红证链通达窗层；kb decision 行加 src= 分面字段（search/weather/editor）。定案账见 `fix_ios_launch_underlay_spin_20261216.md`。
 - 头像长按挂载超时根治（本合流树合入，fix/ios-avatar-press-attach @ 6aa8dce4）：锚点入窗等待 5s 轮询整替为生命周期事件驱动 syncAttach，离屏实例不等待不记假异常，旧 ViewTreeWait 机制退役零残留；CI 49813076483 success。
+- 搜索旋转死胶囊根治+展开同拍调优（本合流树合入，fix/ios-search-rotate-tap @ 76dfa027）：焦点身份枚举 case 收敛、形态切换清键盘账、触发恒在、胶囊变宽绑键盘时长同拍；CI 49846895887 全绿（SEARCH-ROTATE 9/9 含 framesGate over25=0、PORTRAIT 7/7、FORM 7/7、HOLD 5/5）。合流树 SZ216 拆 MomentSimSearchRotate 分册、遍数锚 232/235 改判注血统。账见 `fix_ios_search_rotate_tap_20261216.md`。
 - 合流树工程账：线 E 引入的 SZ216 体量超限四文件拆分（MomentEditorCaretFollow/MomentEditorMdBar/MomentSimKbAvoid/MomentSimSlashSeq，纯搬移零行为变更）、构建名单与 B16-1b 普查锚随迁（226→230）、DiagCoverage 认领随迁、KB256-1/RD253-38/MID4-5 随线 E 机制改判注血统。
 
 验证（合流树预备段，2026-12-16）：线 E 合入零冲突（DOCS §三索引重生成 796 份）；verify_docs 全过；verify_ios 静态段 1248 项通过，余 6 项为新 worktree 无构建产物（ipa/Assets.car/开屏向量/语言包/SG49-4 样本，待构建后复跑，与 main 基线同集）；KBAVOID-1..14 全过。整档 verify_ios+CI+同景图待线 D 合入后统一跑，未跑前不记全绿、不出包。
@@ -38,6 +39,7 @@
 
 - 修复打开应用时可能停在空白画面的问题
 - 修复首页搜索键盘升起后自动收起的问题
+- 修复横竖屏切换后首页搜索胶囊点按无反应的问题，搜索展开动画更跟手
 - 修复首页搜索与天气设置页键盘圆角处露出白边的问题
 - 修复编辑长笔记时点按最后一行、或在文末新建一行后，光标行被键盘遮挡的问题
 

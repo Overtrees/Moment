@@ -172,6 +172,11 @@ final class DuoChrome: ObservableObject {
         barTrailing = bar
         winSize = size
         if homeForm != prevForm {
+            // 形态切换清键盘通知账（旋转 churn
+            // 使 willHide/didShow 账跨形态陈旧，
+            // 见 SearchFocusGate 清账注）。
+            SearchFocusGate.shared
+                .resetKeyboardAccount()
             DiagLog.shared.log(.info,
                 "HOME form=\(homeForm.rawValue) "
                 + "searchMode="
