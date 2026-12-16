@@ -1,6 +1,6 @@
 # Web 编辑页图卡异步定高光标补推根治（线 F，2026-12-16）
 
-分支 `fix/web-geom-settle-reveal`，基线 `edb66471`。只动 Web 面（桥 JS + 静态门 + 探针 + 文档），未碰 iOS 文件。
+状态：证据。分支 `fix/web-geom-settle-reveal`，基线 `edb66471`。只动 Web 面（桥 JS + 静态门 + 探针 + 文档），未碰 iOS 文件。
 
 ## 缺陷与证据（线 E Web 同族审计 proven，本线复现确认）
 

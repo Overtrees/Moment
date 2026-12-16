@@ -88,13 +88,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（794 份）与 docs/archive/（147 份）
+## 三、历史归档：docs/reports/（795 份）与 docs/archive/（147 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（370 份）
+### fix_* — 修复线（371 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -425,6 +425,7 @@
 - `fix_web_fold_button_edge_20261214.md` — Web 首页折叠/展开按钮边缘过厚根治（2026-12-14 线 P）
 - `fix_web_fold_edge_device_20261214.md` — Web 首页折叠钮真机黑边仍厚根治（2026-12-14 线 W）
 - `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
+- `fix_web_geom_settle_20261216.md` — Web 编辑页图卡异步定高光标补推根治（线 F，2026-12-16）
 - `fix_web_glass_tiers_20261214.md` — Web 毛玻璃分档恢复（线 Q，2026-12-14）
 - `fix_web_head_atom_caret_cover_20261215.md` — fix_web_head_atom_caret_cover（2026-12-15 线 C）
 - `fix_web_ime_composition_caret_20261215.md` — Web 九宫格拼音组词预览光标压文本根治（2026-12-15）
