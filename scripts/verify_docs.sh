@@ -47,23 +47,19 @@ EXEMPT_TOKENS = {
     "CONNECTOR.md",
 }
 EXEMPT_FILE_TOKEN = {
-    # 全文存于工作区 .scratch-bounce/ 会话取证文件
-    # （已验在位）、未入仓；该报告自述为其落盘摘要。
-    ("docs/reports/audit_exit_bounce_progress.md",
-     "findings.md"),
     # 审计时点存在（0 字节空 lib 目标），经该审计
     # 定案于 a739862 删除，属删除记录。
     ("docs/reports/audit_slimming.md",
      "rust/apps/web/src/lib.rs"),
     # 审计时点旧名，现行名 docs/moment-visual-language.md
     # （项目改名后更名）。
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "docs/mynote-visual-language.md"),
     # 审计时点该文件在 docs/ 根，现行址
     # docs/reports/engineering-notes.md（2026-12-02
     # 覆盖排查降级移入证据层，见
     # audit_docs_coverage_20261202.md）。
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "docs/engineering-notes.md"),
     # 评估报告正文以 `.md` 指扩展名本身（「只计
     # `.md` 链接」），非文件引用；该报告属证据层、
@@ -72,15 +68,15 @@ EXEMPT_FILE_TOKEN = {
      ".md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
-    ("docs/reports/audit_specs_report.md", "SKILL.md"),
-    ("docs/reports/audit_specs_report.md", "AGENTS.md"),
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md", "SKILL.md"),
+    ("docs/archive/docs-governance/audit_specs_report.md", "AGENTS.md"),
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "CONTRIBUTING.md"),
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "docs/SKILL.md"),
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "rust/README.md"),
-    ("docs/reports/audit_specs_report.md",
+    ("docs/archive/docs-governance/audit_specs_report.md",
      "rust/apps/web/README.md"),
     # 历史记录：两文件为 xsel 虚拟选区层本体，随
     # 文本层原生化重构（2026-12-05）整段退役删除；
@@ -101,7 +97,7 @@ EXEMPT_FILE_TOKEN = {
      "scripts/gen_splash_svg.py"),
     ("docs/archive/splash/fix_web_splash_single_file.md",
      "rust/apps/web/src/splash_art.rs"),
-    ("docs/reports/fix_web_weather_inject.md",
+    ("docs/archive/weather/fix_web_weather_inject.md",
      "开发规范.md"),
     ("docs/reports/feat_web_scrolltrace_diag_20261205.md",
      "docs/reports/diag_web_bg_seam_redux_20261205.md"),
@@ -382,6 +378,10 @@ CUR_LAYER = [
     "rust/apps/sqlite-spike/SPIKE_REPORT.md",
     "rust/apps/ios/app/icon-src/README.md",
     "rust/crates/core/tests/fixtures/README.md",
+    "docs/REGISTRY_CHECKLIST.md",
+    "docs/retrospect-2026-12-02-03.md",
+    "rust/apps/ios/tools/accord/README.md",
+    "docs/retrospect-2026-12-07-16.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}

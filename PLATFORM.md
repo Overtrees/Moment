@@ -1,6 +1,6 @@
 # Moment（此刻）平台区分总则 — Web / iOS 治理分工
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-16
 > 定位：平台区分总则：议题归同治/同规异法/分治的判定框架与现行盘点表。
 > 事实源：议题归类以本文为唯一判定源；更新触发：议题新立项或改判归类时。
 
@@ -71,7 +71,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 - 单端独有的风险面（如 iOS 签名、Web 站点数据）在本端文档内
 闭环，不占用双端规范篇幅。
 
-## 三、现行盘点表（2026-12-07 对账）
+## 三、现行盘点表（2026-12-16 对账）
 
 类标：。两端做法各一句话，细节查
 权威文档。
@@ -103,9 +103,15 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 多人 / 同步 | 分治 | 不做同步后端（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
-| 测试与验证 | 分治 | tree 全量探针，Chromium/WebKit 口径分开标注 | smoke_ios 全量冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
-| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | tree 构建/冒烟/取包，测试签名 ipa 分发 | `docs/WORKFLOW.md` 三、5.3 |
+| 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
+| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
+| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/retrospect-2026-12-07-16.md` 三 |
+| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `docs/retrospect-2026-12-07-16.md` 二 |
+| 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/WORKFLOW.md` 8.17 |
+| 搜索形态 | 同规异法 | 首页右上原地展开、自动聚焦、Esc/失焦收起不清空 | 手机竖屏/iPad 原地向左展开；横屏/Duo 胶囊跟随键盘贴上方 | `DESIGN.md` 四；`docs/reports/fix_search_form_split_landscape_rail_20261211.md` |
+| 大屏动态尺寸 | 同规异法 | 折叠/平板/PC/超大屏同令牌档（1.0/1.18/1.3） | Duo/iPad 头像、标题胶囊与顶栏控件同令牌档放大 | `DESIGN.md` 四；`docs/reports/fix_ios_topbar_scale_20261213.md` |
+| 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
 | 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
 
 ## 四、文档标注规范（供现行文档逐份补标）

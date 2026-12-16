@@ -7,3 +7,4 @@
 链内文件：
 
 - `landing_plan.md` — Mynote 总落码清单（六线审计汇总）
+- `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）（2026-12-16 处置批补入）
