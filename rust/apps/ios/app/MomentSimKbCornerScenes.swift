@@ -14,19 +14,32 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
-        if mode.contains("-red") {
-            // 角区归属判别：窗根满幅红底，角红=
-            // 角区透应用内容（白来自应用白区），
-            // 角白=远程占位白填。
+        if mode.contains("-winred")
+            || mode.contains("-rootred")
+            || mode.contains("-red") {
+            // 采样面判别（fix_ios_launch_underlay_
+            // spin）：先藏产品 underlay，再在候选
+            // 面满幅红底——winred 挂 UIWindow 背
+            // 部、rootred/-red 挂窗根视图背部。角
+            // 红=该面在远程键盘 backdrop 采样面
+            // 内；角白=不在采样面。两面同景对照
+            // 定产品 underlay 安装面，不叠两层。
+            kbHideProductUnderlay()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
-                }), let rv = w.rootViewController?.view {
+                }) {
                 let u = UIView(frame: w.bounds)
                 u.backgroundColor = .red
                 u.isUserInteractionEnabled = false
-                rv.addSubview(u)
-                rv.sendSubviewToBack(u)
+                if mode.contains("-winred") {
+                    w.addSubview(u)
+                    w.sendSubviewToBack(u)
+                } else if let rv = w
+                    .rootViewController?.view {
+                    rv.addSubview(u)
+                    rv.sendSubviewToBack(u)
+                }
             }
         }
         if mode.contains("plain") {
@@ -97,6 +110,107 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 9) {
             kbCorner2Dump(mode: mode)
+        }
+    }
+
+    /// 藏产品 underlay（判别景专用）：窗/窗根
+    /// 两面满幅、无子视图、不交互的大面即产品
+    /// underlay 本体，藏之使红底判别不被产品
+    /// 层遮蔽判读。
+    private func kbHideProductUnderlay() {
+        guard let w = UIApplication.shared.windows
+            .first(where: {
+                $0.windowLevel.rawValue == 0
+            }) else { return }
+        for v in w.subviews
+        where v.frame == w.bounds
+            && v.subviews.isEmpty
+            && !v.isUserInteractionEnabled {
+            v.isHidden = true
+        }
+        if let rv = w.rootViewController?.view {
+            for v in rv.subviews
+            where v.frame == rv.bounds
+                && v.subviews.isEmpty
+                && !v.isUserInteractionEnabled {
+                v.isHidden = true
+            }
+        }
+    }
+
+    /// 冷启 underlay 景（fix_ios_launch_
+    /// underlay_spin）：启动后 3s 量三不变量
+    /// ——underlay 窗内恰一枚、z 在内容层之
+    /// 下、首页数据就绪（didLoad）。App 卡死
+    /// 时本景代码不执行、量测文件缺席，工作
+    /// 流以缺席判红（修复前同景对照）。
+    func openLaunchUnderlayScene() {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            var lines = ["scene=launch-underlay"]
+            var underlayCount = 0
+            var zBelow = false
+            var frameOK = false
+            if let w = UIApplication.shared
+                .windows.first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let rv = w.rootViewController?
+                    .view {
+                let cands = w.subviews.filter {
+                    $0.frame == w.bounds
+                        && $0.subviews.isEmpty
+                        && !$0.isUserInteractionEnabled
+                        && $0.isOpaque
+                }
+                underlayCount = cands.count
+                if let u = cands.first,
+                   let ui = w.subviews
+                       .firstIndex(of: u),
+                   let ri = w.subviews
+                       .firstIndex(of: rv) {
+                    zBelow = ui < ri
+                    frameOK = u.frame == w.bounds
+                }
+            }
+            if let w = UIApplication.shared
+                .windows.first(where: {
+                    $0.windowLevel.rawValue == 0
+                }) {
+                for (i, v) in w.subviews.enumerated() {
+                    lines.append(
+                        "launch-underlay subview"
+                        + " z=\(i) "
+                        + "\(type(of: v)) "
+                        + "\(Int(v.frame.width))x"
+                        + "\(Int(v.frame.height))"
+                        + " op=\(v.isOpaque ? 1 : 0)")
+                }
+            }
+            lines.append(
+                "launch-underlay count="
+                + "\(underlayCount)")
+            lines.append(
+                "launch-underlay zBelow="
+                + (zBelow ? "1" : "0"))
+            lines.append(
+                "launch-underlay didLoad="
+                + (library.didLoad ? "1" : "0"))
+            let pass = underlayCount == 1
+                && zBelow && frameOK
+                && library.didLoad
+            lines.append(
+                "launch-underlay "
+                + (pass ? "PASS" : "FAIL"))
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n")
+                .write(
+                    to: dir.appendingPathComponent(
+                        "audit-md-launch-underlay.txt"),
+                    atomically: true,
+                    encoding: .utf8)
         }
     }
 
@@ -199,19 +313,28 @@ extension ListView {
         lines.append("OPAQUE-LAYERS end count="
             + "\(cornerHits.count)")
         // 门禁判定行（2026-12-16 分层诊断验收
-        // 判据）：coverage 认窗根背部满幅不透明
-        // underlay 在位（父=rootView、帧=窗
-        // bounds、z 背部、不交互）；host 认本地
-        // 宿主类名层无不透明覆盖。off/red 判别
-        // 景不走门禁断言（workflow 侧排除）。
+        // 判据，fix_ios_launch_underlay_spin 改
+        // 判）：coverage 认窗口背部满幅不透明
+        // underlay 在位（父=window、帧=窗
+        // bounds、z 在窗根视图之下、不交互）；
+        // host 认本地宿主类名层无不透明覆盖。
+        // off/red/winred/rootred 判别景不走门
+        // 禁断言（workflow 侧排除）。
         var coverageOK = false
         if let w = UIApplication.shared.windows
             .first(where: {
                 $0.windowLevel.rawValue == 0
             }), let rv = w.rootViewController?.view,
-           let u = rv.subviews.first,
-           u.frame == rv.bounds, u.isOpaque,
-           !u.isUserInteractionEnabled {
+           let u = w.subviews.first(where: {
+               $0.frame == w.bounds
+                   && $0.isOpaque
+                   && !$0.isHidden
+                   && !$0.isUserInteractionEnabled
+                   && $0.subviews.isEmpty
+           }),
+           let ui = w.subviews.firstIndex(of: u),
+           let ri = w.subviews.firstIndex(of: rv),
+           ui < ri {
             coverageOK = true
         }
         let hostOK = !cornerHits.contains {
@@ -221,7 +344,7 @@ extension ListView {
         }
         lines.append("kb-corner2 coverage="
             + (coverageOK
-                ? "root-underlay PASS"
+                ? "window-underlay PASS"
                 : "missing FAIL"))
         lines.append("kb-corner2 host="
             + (hostOK ? "clear PASS" : "opaque FAIL"))

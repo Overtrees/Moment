@@ -835,8 +835,10 @@ extension SimScene {
         case "scroll-short", "scroll-long",
              "statusbar-flip":
             return 5
-        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance", "glass-subtitle-dark", "glass-subtitle-light", "dino-dark-line12", "dino-light-line22", "dino-light-white4", "kb-corner2-search", "kb-corner2-weather", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-search-dark", "kb-corner2-weather-dark":
+        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance", "glass-subtitle-dark", "glass-subtitle-light", "dino-dark-line12", "dino-light-line22", "dino-light-white4", "kb-corner2-search", "kb-corner2-weather", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-search-dark", "kb-corner2-weather-dark", "kb-corner2-search-winred", "kb-corner2-search-rootred":
             return 10
+        case "launch-underlay":
+            return 6
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
             return 6

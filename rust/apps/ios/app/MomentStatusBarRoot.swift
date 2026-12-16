@@ -57,6 +57,27 @@ final class StatusBarHostingController<Content: View>:
     }
 }
 
+/// 容器视图（fix_ios_launch_underlay_spin）：
+/// 入窗事件单点——didMoveToWindow 是本容器唯
+/// 一允许变更窗口层级的时点（kb underlay 安
+/// 装）。布局回调（viewDidLayoutSubviews）内
+/// 零层级变更：上一构建在布局期向 SwiftUI 托管
+/// 视图插外来子视图，子视图序归 SwiftUI 管
+/// 理，更新重排时外来子视图被顶到内容之上
+/// 满幅盖内容（真机日志定案 H1 盖层；自旋
+/// 假说已被真机日志证伪：七会话每会话安装
+/// 恰一行、load 全完成）。入窗事件每窗至多
+/// 触发数次且不随布局频次放大。
+private final class StatusBarContainerView:
+    UIView {
+    var onMoveToWindow: (() -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { onMoveToWindow?() }
+    }
+}
+
 /// 根容器呈现体：WindowGroup 根视图包一层本容
 /// 器，原根视图整体作 content 嵌入。
 struct StatusBarRootContainer<Content: View>:
@@ -126,6 +147,14 @@ struct StatusBarRootContainer<Content: View>:
         private var keyboardTokens:
             [NSObjectProtocol] = []
 
+        override func loadView() {
+            let v = StatusBarContainerView()
+            v.onMoveToWindow = { [weak self] in
+                self?.installKbUnderlay()
+            }
+            view = v
+        }
+
         override func viewDidLoad() {
             super.viewDidLoad()
             // 根底色单源（fix_ios_keyboard_white_
@@ -145,9 +174,9 @@ struct StatusBarRootContainer<Content: View>:
             // P2 祖先链逐层涂色已整删（2026-12-16
             // 判别实证 backgroundColor 非绘制面、
             // 键盘 backdrop 不采样）；满幅延展认
-            // 窗根 underlay 单层（installKb
-            // Underlay），容器底单行保留供带区
-            // 采样与露底。
+            // 窗口背部 underlay 单层（installKb
+            // Underlay，入窗单点安装），容器底
+            // 单行保留供带区采样与露底。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
@@ -157,16 +186,16 @@ struct StatusBarRootContainer<Content: View>:
                 }
             // 键盘角区系统基线（fix_ios_kb_corner_
             // white2，2026-12-16 判别实证）：远程
-            // 键盘 backdrop 只采样窗根视图层级内
-            // 的 UIKit 绘制面；SwiftUI T.bg 色层与
-            // 容器内 underlay 皆不在采样面内，角区
-            // 回落白。根治认满幅背景延展单层：窗
-            // 根视图背部 underlay（见
-            // installKbUnderlay），键盘玻璃半透
-            // 明合成与角区透出全走系统行为。旧涂
-            // 透明+落定重涂机器整删（判别景证其
-            // 开/关角区同白，非根因层）。本观察
-            // 只记帧顶+KBDIAG 账。
+            // 键盘 backdrop 只采样应用窗层级内的
+            // UIKit 绘制面；SwiftUI T.bg 色层与容
+            // 器内 underlay 皆不在采样面内，角区回
+            // 落白。根治认满幅背景延展单层：窗口
+            // 背部 underlay（见 installKbUnderlay，
+            // 入窗单点安装），键盘玻璃半透明合成
+            // 与角区透出全走系统行为。旧涂透明+落
+            // 定重涂机器整删（判别景证其开/关角
+            // 区同白，非根因层）。本观察只记帧顶
+            // +KBDIAG 账。
             keyboardTokens.append(
                 NotificationCenter.default.addObserver(
                     forName: UIResponder
@@ -202,11 +231,15 @@ struct StatusBarRootContainer<Content: View>:
         /// 幅绘制面归属）、本地宿主层（宿主类
         /// 名层不透明覆盖判定）、外观与第一响
         /// 应者、键盘顶。判读口径：coverage=
-        /// root-underlay 即角区透页底走系统合
-        /// 成；host=opaque:<类名> 即本地宿主兜
-        /// 底实锤（届时单点清该层）；全 clear
-        /// 且 coverage 缺失即远程回落。只读判
-        /// 定不改层，清层须证据先行。
+        /// window-underlay 即角区透页底走系统
+        /// 合成；coverage=covered:* 即 underlay
+        /// 盖内容异常（fix_ios_launch_underlay_
+        /// spin 补 z 序判定：旧口径只查 superview
+        /// +frame，盖住时账面仍报正常，属诊断
+        /// 缺口）；host=opaque:<类名> 即本地宿
+        /// 主兜底实锤（届时单点清该层）；全
+        /// clear 且 coverage 缺失即远程回落。只
+        /// 读判定不改层，清层须证据先行。
         private func kbDecisionLog() {
             var frName = "none"
             func findFR(_ v: UIView) {
@@ -248,11 +281,22 @@ struct StatusBarRootContainer<Content: View>:
             }
             let coverage: String
             if let u = kbUnderlay,
-               let window = view?.window,
-               u.superview
-                   === window.rootViewController?.view,
-               u.frame == window.bounds {
-                coverage = "root-underlay"
+               let window = view?.window {
+                if u.superview !== window {
+                    coverage = "none:removed"
+                } else if u.frame != window.bounds {
+                    coverage = "none:frame"
+                } else if let rv = window
+                    .rootViewController?.view,
+                    let ui = window.subviews
+                        .firstIndex(of: u),
+                    let ri = window.subviews
+                        .firstIndex(of: rv),
+                    ui > ri {
+                    coverage = "covered:z-above-content"
+                } else {
+                    coverage = "window-underlay"
+                }
             } else if kbUnderlay == nil {
                 coverage = "none:no-underlay"
             } else {
@@ -267,6 +311,7 @@ struct StatusBarRootContainer<Content: View>:
                     .userInterfaceStyle == .dark
                     ? "dark" : "light")
                 + " kbTop=\(Int(kbLastFrameTop))"
+                + " installCount=\(kbInstallCount)"
                 + " firstResponder=" + frName)
         }
 
@@ -392,41 +437,63 @@ struct StatusBarRootContainer<Content: View>:
 
         /// 回答者唯一性钉子：不向下转发询问。
         /// 满幅背景延展单层（fix_ios_kb_corner_
-        /// white2）：underlay 挂窗根视图背部
-        /// （远程键盘 backdrop 采样面内，判别
-        /// 景红底实证），帧认窗 bounds 自适应，
-        /// 键盘下恒有 UIKit 绘制面，角区透页
-        /// 底、玻璃半透明合成走系统。容器内
-        /// underlay 旧位不在采样面内已删。
+        /// white2 立层、fix_ios_launch_underlay_
+        /// spin 换安装机制）：underlay 挂 UIWindow
+        /// 背部（窗口子视图集不归 SwiftUI 管理，
+        /// 避开托管视图外来子视图清理面；采样
+        /// 面归属由 kb-corner2 winred/rootred 判
+        /// 别景实测，见修复报告），帧认窗 bounds
+        /// 自适应，键盘下恒有 UIKit 绘制面，角
+        /// 区透页底、玻璃半透明合成走系统。容
+        /// 器内 underlay 旧位不在采样面内已删。
+        ///
+        /// 安装机制（启动卡死根治）：只在容器视
+        /// 图 didMoveToWindow 单点调用，每窗一
+        /// 次（窗身份+在位校验）；同窗重复安装
+        /// （外来移除后重入窗）记 anomaly 行。
+        /// 布局期零层级变更——安装次数由入窗事
+        /// 件数上界锁定，不随布局频次放大；窗
+        /// 口子视图序由 UIKit 管理，根 VC view
+        /// 恒在 underlay 之上，盖内容结构上不
+        /// 可能（真机验证盖层定案，见报告）。
         private var kbUnderlay: UIView?
+        private weak var kbInstalledWindow:
+            UIWindow?
+        private var kbInstallCount = 0
         private func installKbUnderlay() {
-            guard let window = view?.window,
-                  let rootView = window
-                    .rootViewController?.view
+            guard let window = view?.window
             else { return }
-            // 根视图变更（场景重建）时旧 underlay
-            // 脱离采样面：superview 校验单点重装，
-            // 布局期幂等（在位即空转）。
-            if let u = kbUnderlay,
-               u.superview === rootView {
+            if kbInstalledWindow === window,
+               let u = kbUnderlay,
+               u.superview === window {
                 return
+            }
+            if kbInstalledWindow === window {
+                DiagLog.shared.log(.info,
+                    "APP kb underlay anomaly reinstall"
+                    + " installCount="
+                    + "\(kbInstallCount + 1)"
+                    + " surface=window")
             }
             kbUnderlay?.removeFromSuperview()
             let underlay = UIView(
-                frame: rootView.bounds)
+                frame: window.bounds)
             underlay.backgroundColor = T.bgUI
             underlay.isOpaque = true
             underlay.isUserInteractionEnabled = false
             underlay.autoresizingMask =
                 [.flexibleWidth, .flexibleHeight]
-            rootView.addSubview(underlay)
-            rootView.sendSubviewToBack(underlay)
+            window.addSubview(underlay)
+            window.sendSubviewToBack(underlay)
             kbUnderlay = underlay
+            kbInstalledWindow = window
+            kbInstallCount += 1
             DiagLog.shared.log(.info,
-                "APP kb underlay root-back frame="
-                + "\(Int(rootView.bounds.width))x"
-                + "\(Int(rootView.bounds.height))"
-                + " surface=window-root")
+                "APP kb underlay install"
+                + " surface=window frame="
+                + "\(Int(window.bounds.width))x"
+                + "\(Int(window.bounds.height))"
+                + " installCount=\(kbInstallCount)")
         }
 
         override var childForStatusBarStyle:
@@ -449,14 +516,19 @@ struct StatusBarRootContainer<Content: View>:
             // 色（带区采样与露底面）；祖先链逐层
             // 涂色已删（backgroundColor 非绘制
             // 面、键盘 backdrop 不采样，判别实
-            // 证其不治角区，满幅延展认窗根
-            // underlay 单层）。
+            // 证其不治角区，满幅延展认窗口背部
+            // underlay 单层）。本函数只写底色属
+            // 性、不改层级，布局期幂等。
             view?.backgroundColor = T.bgUI
         }
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
-            installKbUnderlay()
+            // 布局期零层级变更（fix_ios_launch_
+            // underlay_spin）：underlay 安装只认
+            // didMoveToWindow 单点，本回调只剩
+            // 底色幂等写+引擎布局送达，两者皆不
+            // 改视图层级、不触发再布局成环。
             applyBackdrop()
             StatusBarEngine.shared.noteLayout()
         }

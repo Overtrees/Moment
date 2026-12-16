@@ -7927,17 +7927,31 @@ need("KBW-2 root-bg-keyboard-region",
 # KBW-4..9 改判（fix_ios_kb_corner_white2，
 # 2026-12-16 判别实证）：祖先链涂色/键盘窗
 # 涂透明/落定重涂机器整删（开/关角区同白
-# 证非根因层）；满幅延展单层认窗根视图背
-# 部 underlay（backdrop 采样面内，红底景
-# 实证），容器内 underlay 旧位零残留。负
-# 对照：私有类名涂色形态全零残留。
-need("KBW-4 root-back-underlay",
+# 证非根因层）；满幅延展单层认 underlay
+# （backdrop 采样面内，红底景实证），容器
+# 内 underlay 旧位零残留。负对照：私有类
+# 名涂色形态全零残留。
+# KBW-4 再改判（fix_ios_launch_underlay_
+# spin，2026-12-16 真机日志定案）：安装面
+# 由窗根视图背部改 UIWindow 背部——托管视
+# 图子视图序归 SwiftUI 管理，外来子视图被
+# 顶到内容之上满幅盖内容（真机验证卡
+# 死）；窗口子视图序由 UIKit 管理、根 VC
+# view 恒在 underlay 之上，结构上盖不了内
+# 容。负对照：托管视图安装形态零残留。
+need("KBW-4 window-back-underlay",
      "func installKbUnderlay()" in root
-     and "rootView.sendSubviewToBack(underlay)"
+     and "window.sendSubviewToBack(underlay)"
          in root
+     and "window.addSubview(underlay)" in root
      and "underlay.backgroundColor = T.bgUI"
          in root
-     and "APP kb underlay root-back" in root
+     and "APP kb underlay install" in root
+     and "surface=window" in root
+     and "rootView.addSubview(underlay)"
+         not in root
+     and "rootView.sendSubviewToBack(underlay)"
+         not in root
      and "applyBackdrop()" in root)
 need("KBW-5 no-keyboard-paint",
      "paintKeyboardWindow" not in root
@@ -7954,7 +7968,9 @@ need("KBW-6 no-ancestor-chain",
          == 0)
 need("KBW-7 no-container-underlay",
      root.count("let underlay = UIView") == 1
-     and "view.addSubview(underlay)" not in root)
+     and "view.addSubview(underlay)" not in root
+     and "rootView.addSubview(underlay)"
+         not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -7962,7 +7978,11 @@ need("KBW-3 hosts-clear-over-root",
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
-     and "kb-corner2-plain" in rd("MomentSimScenes.swift"))
+     and "kb-corner2-plain" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-rootred" in rd("MomentSimScenes.swift")
+     and "launch-underlay" in rd("MomentSimScenes.swift")
+     and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
 need("KBW-9 kbdiag-on-didshow",
      "keyboardDidShowNotification" in root
      and "kbDiagDump()" in root
@@ -7983,17 +8003,47 @@ need("KBW-10 kbdiag-dump",
 need("KBW-11 kb-decision-log",
      "func kbDecisionLog()" in root
      and "APP kb decision coverage=" in root
-     and "root-underlay" in root
+     and "window-underlay" in root
      and "opaque:" in root)
 need("KBW-12 kbdiag-gated",
      "moment.kbdiag.tree" in root)
-need("KBW-13 underlay-reinstall",
-     "u.superview === rootView" in root
+# KBW-13 改判（fix_ios_launch_underlay_
+# spin）：旧「superview 校验布局期重装」即
+# 卡死病源机制，整替为入窗单点每窗一次+
+# 安装计数账；负对照：布局期重装形态
+# （u.superview === rootView）零残留。
+need("KBW-13 underlay-per-window-install",
+     "kbInstalledWindow === window" in root
+     and "kbInstallCount += 1" in root
+     and "installCount=" in root
      and "underlay.isOpaque = true" in root
-     and "surface=window-root" in root)
+     and "u.superview === rootView" not in root)
 need("KBW-14 underlay-trait-log",
      "APP kb underlay trait style=" in root
      and "color=dynamic-reresolve" in root)
+# KBW-15..16 启动卡死根治锁（fix_ios_
+# launch_underlay_spin，真机验证日志定
+# 案 H1 盖层）：安装只认 didMoveToWindow
+# 单点，布局回调零层级变更；coverage 增
+# z 序判定（盖住报 covered 异常值）。负
+# 对照：把 installKbUnderlay 调用挪回
+# viewDidLayoutSubviews 段内即红（段内含
+# installKbUnderlay/addSubview 任一转红）。
+_layout_segs = root.split(
+    "override func viewDidLayoutSubviews()")[1:]
+_layout_clean = all(
+    "installKbUnderlay" not in seg.split("override func")[0]
+    and "addSubview" not in seg.split("override func")[0]
+    for seg in _layout_segs) and len(_layout_segs) >= 2
+need("KBW-15 no-layout-install",
+     "didMoveToWindow" in root
+     and "onMoveToWindow" in root
+     and _layout_clean)
+need("KBW-16 coverage-zorder",
+     "covered:z-above-content" in root
+     and "firstIndex(of: u)" in root
+     and "firstIndex(of: rv)" in root
+     and "none:removed" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8001,7 +8051,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..14 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/underlay重装/trait账）"
+  ok "KBW-1..16 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗口背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/每窗一次安装/trait账/布局零安装/z序覆盖判定）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi

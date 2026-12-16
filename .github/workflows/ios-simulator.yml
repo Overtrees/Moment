@@ -586,7 +586,7 @@ jobs:
               search-hold-portrait)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_portrait || exit 1 ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -699,13 +699,41 @@ jobs:
             fi
             case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
               # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
-              # 生产 Diag 决策行 coverage=root-underlay 在位，任一缺失即红。
+              # 生产 Diag 决策行 coverage=window-underlay 在位（启动卡死
+              # 根治后安装面认 UIWindow 背部），任一缺失即红。
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kb-corner2 .* PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              D=$(grep -a -c "APP kb decision coverage=root-underlay" sim-diag.json || true)
+              D=$(grep -a -c "APP kb decision coverage=window-underlay" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
               [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] && echo "KB-CORNER2 PASS $scene" || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
+              ;;
+            esac
+            if [ "$scene" = "launch-underlay" ]; then
+              # 启动卡死根治冷启门禁（fix_ios_launch_underlay_spin）：
+              # 景内 z 序/计数/load 判定 PASS 恰 1 零 FAIL + 生产 Diag
+              # 窗级安装行在位且零 anomaly 重装 + 截屏内容像素在场
+              # （纯页底色=盖层形态，launch_content_scan 转红）。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "launch-underlay PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              I=$(grep -a -c "APP kb underlay install surface=window" sim-diag.json || true)
+              A=$(grep -a -c "APP kb underlay anomaly reinstall" sim-diag.json || true)
+              echo "LAUNCH-UNDERLAY pass=$P install=$I anomaly=$A"
+              [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] && [ "$A" = "0" ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
+              python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
+              echo "LAUNCH-UNDERLAY PASS"
+            fi
+            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred)
+              # 采样面判别（fix_ios_launch_underlay_spin）：winred 角红
+              # =UIWindow 背部在键盘 backdrop 采样面内（窗级安装定案
+              # 证据，门禁）；rootred 只报数作对照，不入门禁。
+              cat "audit-md-${scene}.txt" || true
+              if [ "$scene" = "kb-corner2-search-winred" ]; then
+                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "WINRED FAIL window-surface-not-sampled"; exit 1; }
+              else
+                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
+              fi
               ;;
             esac
             if [ "$scene" = "kb-paint-appearance" ]; then
