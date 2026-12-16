@@ -586,7 +586,7 @@ jobs:
               search-hold-portrait)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_portrait || exit 1 ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -723,6 +723,19 @@ jobs:
               [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] && [ "$A" = "0" ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
               python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
+            fi
+            if [ "$scene" = "launch-underlay-top" ]; then
+              # 真序位负对照（线 B 假阴性前车）：underlay 顶窗顶层后
+              # 景判定须 FAIL、生产决策行须报 covered:z-above-content、
+              # 截屏像素须纯页底色（内容扫描转红）——三面同红才算
+              # z 判定有效，任一面假绿即门禁红。
+              cat "audit-md-${scene}.txt" || true
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              C=$(grep -a -c "APP kb decision coverage=covered:z-above-content" sim-diag.json || true)
+              echo "LAUNCH-TOP covered=$C"
+              grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
+              if python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; fi
+              echo "LAUNCH-TOP NEGATIVE-CONTROL PASS"
             fi
             case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred)
               # 采样面判别（fix_ios_launch_underlay_spin）：winred 角红

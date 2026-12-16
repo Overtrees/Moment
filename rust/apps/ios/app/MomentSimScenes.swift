@@ -55,6 +55,7 @@ extension ListView {
                 case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field", "kb-search-underlay", "kb-search-fieldbg", "kb-search-windowbg": openHomeSearchKbScene(mode: scene)
                 case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-plain", "kb-corner2-plain-off", "kb-corner2-search-red", "kb-corner2-weather-red", "kb-corner2-search-winred", "kb-corner2-search-rootred": openKbCorner2Scene(mode: scene)
                 case "launch-underlay": openLaunchUnderlayScene()
+                case "launch-underlay-top": openLaunchUnderlayScene(topCover: true)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
                 case "substitutes": openSubstitutesScene()
                 case "table-heading": openTableHeadingScene()

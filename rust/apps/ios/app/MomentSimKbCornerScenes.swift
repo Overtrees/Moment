@@ -141,12 +141,40 @@ extension ListView {
     /// 冷启 underlay 景（fix_ios_launch_
     /// underlay_spin）：启动后 3s 量三不变量
     /// ——underlay 窗内恰一枚、z 在内容层之
-    /// 下、首页数据就绪（didLoad）。App 卡死
-    /// 时本景代码不执行、量测文件缺席，工作
-    /// 流以缺席判红（修复前同景对照）。
-    func openLaunchUnderlayScene() {
+    /// 下、首页数据就绪（didLoad）。判定全认
+    /// 序位事实（underlay index 与内容宿主窗
+    /// 直子祖先 index 比较），不认类名子串
+    /// （线 B 探针认 "Hosting" 子串漏
+    /// UIKitPlatformViewHost 假阴性前车）。
+    /// topCover 负对照：把产品 underlay 顶到
+    /// 窗顶层（真序位盖内容）+开搜索升键盘，
+    /// 景判定须 FAIL、生产决策行须报
+    /// covered:z-above-content、截屏像素须纯
+    /// 页底色——三面同红才算判定有效。
+    func openLaunchUnderlayScene(
+        topCover: Bool = false
+    ) {
+        if topCover {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1) {
+                if let w = UIApplication.shared
+                    .windows.first(where: {
+                        $0.windowLevel.rawValue == 0
+                    }), let u = w.subviews.first(
+                        where: {
+                            $0.frame == w.bounds
+                                && $0.subviews.isEmpty
+                                && !$0
+                                    .isUserInteractionEnabled
+                                && $0.isOpaque
+                        }) {
+                    w.bringSubviewToFront(u)
+                }
+                self.activateSearch()
+            }
+        }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 3) {
+            deadline: .now() + (topCover ? 6 : 3)) {
             var lines = ["scene=launch-underlay"]
             var underlayCount = 0
             var zBelow = false
@@ -211,7 +239,9 @@ extension ListView {
             try? lines.joined(separator: "\n")
                 .write(
                     to: dir.appendingPathComponent(
-                        "audit-md-launch-underlay.txt"),
+                        topCover
+                            ? "audit-md-launch-underlay-top.txt"
+                            : "audit-md-launch-underlay.txt"),
                     atomically: true,
                     encoding: .utf8)
         }

@@ -12,11 +12,11 @@
 - 每会话 `LAUNCH load` 全完成（open ~60ms、reload ~90–122ms、`SMOKE 冷启完成` 首帧 84–109ms、memos=19），`HOME grid 393x653` 已算——App 在底下完全活着，数据与首页构建正常。
 - 画面纯页底色（照片中心像素 (218,228,240)=T.bg、开屏蓝缺席）+ 状态栏白字（initialSurface=.splash 已落定）+ 无看门狗浮条（load 已完成，看门狗不触发）。
 
-机制：`installKbUnderlay()` 在 `viewDidLayoutSubviews` 内向 `window.rootViewController.view`（SwiftUI 托管视图 `_UIHostingView`）`addSubview`。托管视图子视图集归 SwiftUI 管理，更新重排/重插其托管子视图时，外来子视图被顶到内容之上；underlay 为 opaque 满幅页底色，盖住全部 SwiftUI 内容。`isUserInteractionEnabled=false` 使触摸穿透，App 交互与数据照常，画面只剩页底色。旧 `kbDecisionLog` coverage 只查 superview+frame、不查 z 序，盖层形态下仍报正常——门禁缺口。
+机制（线 B 模拟器复现闭环修正，run 49740655959）：`installKbUnderlay()` 向 `window.rootViewController.view`（SwiftUI 托管视图）`addSubview`+`sendSubviewToBack`。根视图子视图序恒为 `root[0]=UIKitPlatformViewHost`（平台托管视图恒居 index 0）、`root[1]=underlay`——`sendSubviewToBack` 的背部位置所有权不在安装方，盖层自首帧恒在位（六拍 dump 无翻转，非更新后顶上去）。underlay 为 opaque 满幅页底色，盖住全部 SwiftUI 内容；`isUserInteractionEnabled=false` 使触摸穿透（盲点搜索区键盘真升起、App 区仍纯底色），App 交互与数据照常。旧 `kbDecisionLog` coverage 只查 superview+frame、不查 z 序，且此前模拟器景从未做裸冷启像素判读——双门禁缺口使盖层在 27.2 模拟器内一直未被发现（旧「27.2 未触发」口径已推翻：27.2 裸冷启五拍内容区 100.0% 页底色、唯一色 1，与真机同象）。
 
 包体排除（线 C 取证 proven）：IPA 组件与上一版对账仅主二进制+Info.plist 不同、FFI parity 100/100、开屏资源齐全、景标记零入包。
 
-差异面：设备 iOS 27.3.0 触发托管视图重排，模拟器 27.2 未触发——模拟器复现不了旧盖层，修复有效性以「病源面结构性移除+z 序断言+白带扫描」为模拟器层证据，真机终判为决定层。
+差异面：模拟器 27.2 与真机 27.3.0 同象复现，版本非触发条件；修复有效性以「病源面结构性移除+z 序断言+裸冷启像素对照+白带扫描」为模拟器层证据，真机终判为决定层。
 
 ## 修复（机制整替，不打补丁）
 
@@ -27,7 +27,8 @@
 ## 断言（锁行为，负对照双红）
 
 - KBW-4 改判窗口背部安装（托管视图安装形态零残留）；KBW-13 改判每窗一次+安装计数（布局期重装形态 `u.superview === rootView` 零残留）；新增 KBW-15（全部 `viewDidLayoutSubviews` 段内无 installKbUnderlay/addSubview）、KBW-16（z 序判定在位）。负对照实测：把安装调用注入布局段→KBW-15 红；改掉 `covered:z-above-content`→KBW-16 红；恢复→绿。
-- 冷启景 `launch-underlay`（sim）：+3s dump window.subviews 序，断言安装计数面（窗内满幅不透明无子视图不交互大面恰 1）、z 在根 VC view 之下、帧=窗 bounds、load 已完成；workflow 门禁另加生产 Diag 窗级安装行在位+零 anomaly+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。
+- 冷启景 `launch-underlay`（sim）：+3s dump window.subviews 序，断言安装计数面（窗内满幅不透明无子视图不交互大面恰 1）、z 在内容宿主窗直子祖先之下（实测序=[underlay z0, UITransitionView z1]，根 VC view 在过渡视图内）、帧=窗 bounds、load 已完成；判定全认序位事实不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。workflow 门禁另加生产 Diag 窗级安装行在位+零 anomaly+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。真序位负对照景 `launch-underlay-top`：把产品 underlay 顶到窗顶层+开搜索升键盘，景判定须 FAIL、生产决策行须报 `covered:z-above-content`、截屏像素须纯页底色，三面同红才算 z 判定有效。
+- 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后同口径须显著下降且首页内容像素在场（见验证账）。
 - 采样面判别景 `kb-corner2-search-winred`/`-rootred`：藏产品 underlay 后在候选面满幅红底，`scripts/kb_red_scan.py` 扫角区红像素；winred 角红=UIWindow 背部在键盘 backdrop 采样面内（窗级安装采样证据，门禁），rootred 只报数对照。
 
 ## 验证账

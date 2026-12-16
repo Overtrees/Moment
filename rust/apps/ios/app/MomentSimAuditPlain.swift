@@ -839,6 +839,8 @@ extension SimScene {
             return 10
         case "launch-underlay":
             return 6
+        case "launch-underlay-top":
+            return 10
         case "first-line-enter", "audit-plain",
              "audit-md-mix", "audit-md-lift":
             return 6

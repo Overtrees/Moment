@@ -7982,6 +7982,7 @@ need("KBW-8 kb-scenes-registered",
      and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
      and "kb-corner2-search-rootred" in rd("MomentSimScenes.swift")
      and "launch-underlay" in rd("MomentSimScenes.swift")
+     and "launch-underlay-top" in rd("MomentSimScenes.swift")
      and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
 need("KBW-9 kbdiag-on-didshow",
      "keyboardDidShowNotification" in root
