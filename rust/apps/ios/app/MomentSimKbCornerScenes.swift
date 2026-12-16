@@ -500,9 +500,12 @@ extension ListView {
     /// +帧+根子视图枚举），不认类名子串
     /// （线 B 探针认 "Hosting" 子串漏
     /// UIKitPlatformViewHost 假阴性前车）。
-    /// topCover 负对照：藏背景面+开搜索升键
-    /// 盘，景判定须 FAIL、生产决策行须报
-    /// none:hidden、截屏角区须白——三面同红
+    /// topCover 负对照：藏背景面+窗底染红+
+    /// 开搜索升键盘，景判定须 FAIL、生产
+    /// 决策行须报 none:hidden、截屏角区须
+    /// 红（run 49816647218 实锤：链清后窗
+    /// 底色亦被采样，藏面角区仍页底色；
+    /// 染红证采样链通达窗层）——三面同判
     /// 才算判定有效。
     func openLaunchUnderlayScene(
         topCover: Bool = false
@@ -510,6 +513,12 @@ extension ListView {
         if topCover {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 1) {
+                if let w = UIApplication.shared
+                    .windows.first(where: {
+                        $0.windowLevel.rawValue == 0
+                    }) {
+                    w.backgroundColor = .red
+                }
                 self.kbHideBackdropSurface()
                 self.activateSearch()
             }
