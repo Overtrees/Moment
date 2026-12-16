@@ -691,6 +691,57 @@ extension ListView {
                 }
             }
             walkLayer(w.layer, "win")
+            // 全窗账（2026-12-16 四方向自查动态
+            // 补查）：全部窗 level/frame+键盘窗
+            // 子视图树，证无我方层垫键盘玻璃下、
+            // 键盘窗内无我方改动残留。
+            for (wi, win) in UIApplication.shared
+                .windows.enumerated() {
+                lines.append(
+                    "WINALL \(wi) "
+                    + "\(type(of: win)) level="
+                    + "\(win.windowLevel.rawValue) "
+                    + "frame="
+                    + "\(Int(win.frame.minX)),"
+                    + "\(Int(win.frame.minY)) "
+                    + "\(Int(win.frame.width))x"
+                    + "\(Int(win.frame.height)) bg="
+                    + rgb(win.backgroundColor)
+                    + " op=\(win.isOpaque ? 1 : 0)"
+                    + " key=\(win.isKeyWindow ? 1 : 0)")
+                if win.windowLevel.rawValue > 0 {
+                    func kwalk(
+                        _ v: UIView, _ d: Int) {
+                        guard d <= 8 else { return }
+                        let f = v.convert(
+                            v.bounds, to: win)
+                        lines.append(
+                            "KBWIN "
+                            + String(
+                                repeating: "  ",
+                                count: d)
+                            + "\(type(of: v)) "
+                            + "frame="
+                            + "\(Int(f.minX)),"
+                            + "\(Int(f.minY)) "
+                            + "\(Int(f.width))x"
+                            + "\(Int(f.height)) bg="
+                            + rgb(v.backgroundColor)
+                            + " op="
+                            + (v.isOpaque ? "1" : "0")
+                            + " contents="
+                            + (v.layer.contents != nil
+                                ? "1" : "0")
+                            + " id="
+                            + (v.accessibilityIdentifier
+                                ?? "-"))
+                        for s in v.subviews {
+                            kwalk(s, d + 1)
+                        }
+                    }
+                    kwalk(win, 0)
+                }
+            }
         }
         lines.append("OPAQUE-LAYERS begin")
         lines.append(contentsOf: cornerHits)
