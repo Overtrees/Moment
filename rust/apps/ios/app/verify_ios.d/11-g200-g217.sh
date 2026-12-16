@@ -8032,7 +8032,8 @@ need("KBW-14 underlay-trait-log",
 # KBW-15..16 启动卡死根治锁（fix_ios_
 # launch_underlay_spin，真机验证日志定
 # 案 H1 盖层）：安装只认 didMoveToWindow
-# 单点，布局回调零层级变更；coverage 增
+# 单点，布局回调零安装（只许序位复位
+# 重排+翻转熔断）；coverage 增
 # z 序判定（盖住报 covered 异常值）。负
 # 对照：把 installKbUnderlay 调用挪回
 # viewDidLayoutSubviews 段内即红（段内含
@@ -8042,10 +8043,13 @@ _layout_segs = root.split(
 _layout_clean = all(
     "installKbUnderlay" not in seg.split("override func")[0]
     and "addSubview" not in seg.split("override func")[0]
+    and "UIView(" not in seg.split("override func")[0]
     for seg in _layout_segs) and len(_layout_segs) >= 2
 need("KBW-15 no-layout-install",
      "didMoveToWindow" in root
      and "onMoveToWindow" in root
+     and "kbReassertUnderlayOrder()" in root
+     and "kbOrderFlips" in root
      and _layout_clean)
 need("KBW-16 coverage-zorder",
      "covered:z-above-content" in root

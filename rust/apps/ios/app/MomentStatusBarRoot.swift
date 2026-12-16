@@ -626,13 +626,62 @@ struct StatusBarRootContainer<Content: View>:
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
-            // 布局期零层级变更（fix_ios_launch_
+            // 布局期零安装（fix_ios_launch_
             // underlay_spin）：underlay 安装只认
             // didMoveToWindow 单点，本回调只剩
-            // 底色幂等写+引擎布局送达，两者皆不
-            // 改视图层级、不触发再布局成环。
+            // 底色幂等写+引擎布局送达+序位复位。
+            // 序位复位只重排既有 underlay（不新
+            // 建不安装）：SwiftUI 早期身份重建
+            // （开屏→根过渡）会把平台宿主以
+            // index 0 重插、underlay 顶到内容之
+            // 上（run 49766797765 冷启景实锤
+            // z=1），复位在同趟布局内收敛——复
+            // 位后序位达标即不再变更，宿主重插
+            // 只发生于身份重建而非每趟更新
+            // （rootred2 更新驱动实测），不构成
+            // 布局环；翻转计数熔断兜底。
             applyBackdrop()
+            kbReassertUnderlayOrder()
             StatusBarEngine.shared.noteLayout()
+        }
+
+        /// 序位复位：underlay 被顶到内容宿主
+        /// 之上时复位其下；翻转超 3 次熔断移
+        /// 除（fail-safe，角区回落白可接受、
+        /// 盖内容不可接受）。
+        private var kbOrderFlips = 0
+        private func kbReassertUnderlayOrder() {
+            guard let u = kbUnderlay,
+                  let rootView = view?.window?
+                      .rootViewController?.view,
+                  u.superview === rootView
+            else { return }
+            if kbUnderlayOrderOK() { return }
+            kbOrderFlips += 1
+            if kbOrderFlips > 3 {
+                DiagLog.shared.log(.info,
+                    "APP kb underlay anomaly zorder"
+                    + " flips=\(kbOrderFlips)"
+                    + " action=remove")
+                u.removeFromSuperview()
+                kbUnderlay = nil
+                kbInstalledWindow = nil
+                return
+            }
+            if let ancestor = rootView.subviews
+                .first(where: {
+                    view === $0
+                        || (view?.isDescendant(of: $0)
+                            ?? false)
+                }) {
+                rootView.insertSubview(
+                    u, belowSubview: ancestor)
+            }
+            DiagLog.shared.log(.info,
+                "APP kb underlay anomaly zorder"
+                + " flips=\(kbOrderFlips)"
+                + " action=reinsert-below-host"
+                + " ok=\(kbUnderlayOrderOK() ? 1 : 0)")
         }
 
         /// 外观/特征变化送达（全应用唯一外观订
