@@ -64,9 +64,8 @@ extension ListView {
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
-            let regions = (cv.subviews.first?
-                .value(forKey: "safeAreaRegions")
-                as? NSObject)?.description ?? "n/a"
+            let regions = kbSafeRegions(
+                cv.subviews.first)
             try? ("CONTAINER3 pre boundsEq="
                 + (cv.bounds == w.bounds
                     ? "1" : "0")
@@ -621,6 +620,19 @@ extension ListView {
         }
     }
 
+    /// safeAreaRegions 安全读取（KVC 前先
+    /// responds 守卫，防 NSUnknownKey 崩）。
+    private func kbSafeRegions(
+        _ v: UIView?
+    ) -> String {
+        guard let v,
+              v.responds(to: NSSelectorFromString(
+                  "safeAreaRegions"))
+        else { return "n/a" }
+        return (v.value(forKey: "safeAreaRegions")
+            as? NSObject)?.description ?? "n/a"
+    }
+
     private func kbCorner2Dump(mode: String) {
         func rgb(_ c: UIColor?) -> String {
             guard let c else { return "nil" }
@@ -735,10 +747,8 @@ extension ListView {
             geom("window", w)
             let cv = kbFindContainerView(w)
             if let cv {
-                let regions = (cv.subviews.first?
-                    .value(forKey: "safeAreaRegions")
-                    as? NSObject)?.description
-                    ?? "n/a"
+                let regions = kbSafeRegions(
+                    cv.subviews.first)
                 lines.append(
                     "CONTAINER3 post boundsEq="
                     + (cv.bounds == w.bounds
