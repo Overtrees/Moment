@@ -164,6 +164,21 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-red") {
+            // 角区归属判别：窗根满幅红底，角红=
+            // 角区透应用内容（白来自应用白区），
+            // 角白=远程占位白填。
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let rv = w.rootViewController?.view {
+                let u = UIView(frame: w.bounds)
+                u.backgroundColor = .red
+                u.isUserInteractionEnabled = false
+                rv.addSubview(u)
+                rv.sendSubviewToBack(u)
+            }
+        }
         if mode.contains("plain") {
             // 纯 UIKit 对照：蓝底模态+字段置焦，
             // 无 SwiftUI/无页底，量系统键盘角。
