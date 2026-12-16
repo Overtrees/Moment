@@ -51,16 +51,9 @@ final class StatusBarHostingController<Content: View>:
     /// 阅由 makeUIViewController 在创建时挂上、
     /// 随宿主存续（FontHub.traitOverrideSink）。
     var fontTraitSink: AnyCancellable?
-    /// 托管树布局落定回调（fix_ios_kb_paint_
-    /// appearance）：容器据此在键盘在位时去抖
-    /// 重采样键盘圆角涂色——外观/背景/呈现面
-    /// 变化后相邻面实际渲染色以布局落定为准。
-    var onLayout: (() -> Void)?
-
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         StatusBarEngine.shared.invalidate()
-        onLayout?()
     }
 }
 
@@ -149,240 +142,143 @@ struct StatusBarRootContainer<Content: View>:
             view?.backgroundColor = T.bgUI
             DiagLog.shared.log(.trace,
                 "APP root backdrop bg=page")
-            // P2 续修（fix_ios_keyboard_white_
-            // corners2，用户 2026-12-11 1.0.8 真机
-            // 依旧）：P 只涂容器层未除白——容器是
-            // WindowGroup 根视图的子控制器，键盘升
-            // 起时 SwiftUI 按键盘安全区收缩容器帧，
-            // 容器底根本不延展到键盘之后；键盘玻
-            // 璃圆角外露的是祖先层 WindowGroup 宿
-            // 主视图的系统白（窗口底色 T.bgUI 被其
-            // 不透明面盖住）。祖先链逐层同认 T.bgUI
-            // 单源，任一层露底皆页底色。
+            // P2 祖先链逐层涂色已整删（2026-12-16
+            // 判别实证 backgroundColor 非绘制面、
+            // 键盘 backdrop 不采样）；满幅延展认
+            // 窗根 underlay 单层（installKb
+            // Underlay），容器底单行保留供带区
+            // 采样与露底。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
                         .didBecomeActiveNotification,
                     object: nil, queue: .main) { [weak self] _ in
                     StatusBarEngine.shared.noteForeground()
-                    // 后台期外观可能已切换：回前台
-                    // 键盘在位则落定重采样涂色。
-                    self?.scheduleKbRepaint(
-                        reason: "foreground")
                 }
-            // 线 S 定因（fix_ios_keyboard_white_
-            // search，2026-12-11 模拟器量测 proven）：
-            // 应用窗全链已是页底色 (218,227,240)，
-            // 白角在键盘容器内——UITextEffectsWindow
-            // 的 UIKeyboardItemContainerView/
-            // _UIRemoteKeyboardPlaceholderView 底色
-            // nil 且 opaque，远程键盘玻璃圆角外由
-            // 系统填纯白 (255,255,255)，与标题/搜索
-            // 路径无关。只涂键盘区容器/占位两类
-            // （帧高小于窗高守卫），圆角外露页底色。
-            // 紧急续修（fix_ios_keyboard_content_
-            // blank，用户 2026-12-12 真机 1.1.0 实报
-            // 任一键盘升起内容全消失）：原实现给所有
-            // level>0 窗口及含 Keyboard/TrackingWindow
-            // 字样的视图刷不透明页底色——键盘窗与
-            // UITrackingWindowView 皆全屏透明层，刷
-            // 实色即整屏盖住应用内容，只剩键盘+背景
-            // （严格 27.2 两景复现：键盘上方像素唯一
-            // 色、窗账全屏 bg 不透明）。窗口与全屏层
-            // 永不涂，涂面收敛到键盘帧内两类。
-            for name in [UIResponder
-                            .keyboardWillShowNotification,
-                         UIResponder
-                            .keyboardDidShowNotification,
-                         UIResponder
-                            .keyboardWillChangeFrameNotification] {
-                keyboardTokens.append(
-                    NotificationCenter.default
-                        .addObserver(
-                            forName: name, object: nil,
-                            queue: .main) { [weak self] note in
-                            let frame = (note.userInfo?[
-                                UIResponder
-                                    .keyboardFrameEndUserInfoKey]
-                                as? NSValue)?.cgRectValue
-                            self?.paintKeyboardWindow(
-                                frame: frame,
-                                force: name == UIResponder
-                                    .keyboardDidShowNotification,
-                                reason: "kb-note")
-                            // sheet 与键盘同升时动画期
-                            // 条带可能采到压暗面：落定
-                            // 后强刷一次（帧顶未变才涂，
-                            // 键盘已收/已移位不误涂）。
-                            if name == UIResponder
-                                .keyboardDidShowNotification,
-                               let frame {
-                                DispatchQueue.main
-                                    .asyncAfter(
-                                        deadline: .now()
-                                            + 0.45) {
-                                        [weak self] in
-                                        guard let self,
-                                              abs(frame.minY
-                                                - kbLastFrameTop)
-                                                < 1
-                                        else { return }
-                                        paintKeyboardWindow(
-                                            frame: frame,
-                                            force: true,
-                                            reason: "kb-settle")
-                                    }
-                            }
-                        })
-            }
+            // 键盘角区系统基线（fix_ios_kb_corner_
+            // white2，2026-12-16 判别实证）：远程
+            // 键盘 backdrop 只采样窗根视图层级内
+            // 的 UIKit 绘制面；SwiftUI T.bg 色层与
+            // 容器内 underlay 皆不在采样面内，角区
+            // 回落白。根治认满幅背景延展单层：窗
+            // 根视图背部 underlay（见
+            // installKbUnderlay），键盘玻璃半透
+            // 明合成与角区透出全走系统行为。旧涂
+            // 透明+落定重涂机器整删（判别景证其
+            // 开/关角区同白，非根因层）。本观察
+            // 只记帧顶+KBDIAG 账。
             keyboardTokens.append(
                 NotificationCenter.default.addObserver(
                     forName: UIResponder
-                        .keyboardWillHideNotification,
+                        .keyboardDidShowNotification,
                     object: nil, queue: .main
-                ) { [weak self] _ in
-                    self?.kbLastFrameTop = -1
-                    self?.kbRepaintWork?.cancel()
-                    self?.kbRepaintWork = nil
+                ) { [weak self] note in
+                    let frame = (note.userInfo?[
+                        UIResponder
+                            .keyboardFrameEndUserInfoKey]
+                        as? NSValue)?.cgRectValue
+                    self?.kbLastFrameTop =
+                        frame?.minY ?? -1
+                    self?.kbDecisionLog()
+                    self?.kbDiagDump()
                 })
         }
 
-        // 键盘圆角底色跟随当前呈现面单源
-        // （fix_ios_keyboard_corner_surface，
-        // 用户 2026-12-14 真机图）：旧机制恒涂
-        // 页底色 T.bgUI——正文/搜索面正确，但
-        // 图文文本 sheet（系统白面）升键盘时
-        // 圆角外露灰蓝页色，与 sheet 面断层；
-        // 系统 picker/分享 sheet 内搜索、alert
-        // 压暗面、备忘自定义底色同病。根治不
-        // 逐面登记色值：采样应用窗在键盘顶角
-        // 正上方相邻条带的实际渲染色（状态栏
-        // 带区采样同族，条带仅 14×7×2 非整屏），
-        // 涂回键盘容器/占位两类——圆角外恒与
-        // 相邻面同色，未来新呈现面自动跟随。
-        // 采样失败回落 T.bgUI 并记账，不静默。
-        // 涂面范围不变（线 S/172 血统）：精确
-        // 两类 + 帧高小于窗高，窗口与全屏透明
-        // 层永不涂，防宽涂盖键盘内容复发。
-        private var kbLastPaintAt: TimeInterval = 0
         private var kbLastFrameTop: CGFloat = -1
-        private var kbLastLogKey = ""
-        private var kbRepaintWork: DispatchWorkItem?
-        private var kbRepaintFirstAt: TimeInterval = 0
-        /// 落定重涂单点（fix_ios_kb_paint_
-        /// appearance，用户 2026-12-15 真机图：
-        /// 深→浅后键盘两上角残留深色条）：旧
-        /// trait 拍即时采样——traitCollection
-        /// DidChange 时 SwiftUI 子树尚未按新
-        /// colorScheme 重渲，layer.render 采到
-        /// 旧外观像素涂回；其后键盘帧不变，
-        /// changeFrame 非强刷按帧顶未动早退，
-        /// 永不重判。根治认布局落定：外观/
-        /// 背景色图/呈现面变化皆触发托管树
-        /// 布局，键盘在位时去抖 180ms 后强刷
-        /// 重采样（连续布局至多顺延 0.6s 不
-        /// 无限推迟）；trait/回前台同入本单
-        /// 点。涂面范围不变（两类+帧高守卫）。
-        func scheduleKbRepaint(reason: String) {
-            guard kbLastFrameTop > 0 else { return }
-            let now = CFAbsoluteTimeGetCurrent()
-            if kbRepaintWork == nil {
-                kbRepaintFirstAt = now
-            }
-            kbRepaintWork?.cancel()
-            let delay = min(0.18, max(0.02,
-                kbRepaintFirstAt + 0.6 - now))
-            let top = kbLastFrameTop
-            let work = DispatchWorkItem { [weak self] in
-                guard let self else { return }
-                kbRepaintWork = nil
-                guard kbLastFrameTop > 0,
-                      abs(kbLastFrameTop - top) < 1
-                else { return }
-                paintKeyboardWindow(
-                    frame: CGRect(x: 0, y: top,
-                                  width: 0, height: 0),
-                    force: true, reason: reason)
-            }
-            kbRepaintWork = work
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + delay,
-                execute: work)
-        }
-        private func paintKeyboardWindow(
-            frame: CGRect?, force: Bool,
-            reason: String) {
-            let now = CFAbsoluteTimeGetCurrent()
-            // changeFrame 动画期高频：120ms 节流
-            // （didShow 强刷落定色）；帧顶未动且
-            // 非强刷不重采样。
-            if !force {
-                if now - kbLastPaintAt < 0.12 { return }
-                if let frame,
-                   abs(frame.minY - kbLastFrameTop) < 1 {
-                    return
-                }
-            }
-            kbLastPaintAt = now
-            if let frame { kbLastFrameTop = frame.minY }
-            // 圆角透明根治（fix_ios_kb_corner_
-            // transparent，用户 2026-12-15 真机：
-            // 键盘左右上角页面背景色致直角）：
-            // 旧机制采样相邻面平色涂满容器矩形，
-            // 圆角外被平色填成直角、且与渐变/图
-            // 背景断层。整替为透明：容器/占位
-            // clear+非 opaque，圆角外透出应用窗
-            // 实际页面（背景延展键盘后），键盘
-            // 玻璃圆角形态完整。采样机制退役。
-            let source = "transparent"
-            var painted = 0
-            for w in UIApplication.shared.windows
-            where w.windowLevel.rawValue > 0 {
-                func walk(_ v: UIView) {
-                    let n = String(
-                        describing: type(of: v))
-                    if (n == "UIKeyboardItemContainerView"
-                        || n == "_UIRemoteKeyboard"
-                            + "PlaceholderView")
-                        && v.frame.height
-                            < w.bounds.height {
-                        v.backgroundColor = .clear
-                        v.isOpaque = false
-                        // 注：顶角裁切已证伪退役
-                        // （远程镜像内容不受本地
-                        // mask 裁切）；根治认根
-                        // underlay 内容层，见 embed。
-                        painted += 1
-                    }
-                    v.subviews.forEach(walk)
-                }
-                walk(w)
-            }
-            if force { kbDiagDump() }
-            let key = "\(source)|\(painted)"
-            if painted > 0, key != kbLastLogKey {
-                kbLastLogKey = key
-                DiagLog.shared.log(.trace,
-                    "APP keyboard backdrop surface="
-                    + "\(source) painted=\(painted)"
-                    + " reason=\(reason) style="
-                    + (traitCollection
-                        .userInterfaceStyle == .dark
-                        ? "dark" : "light"))
-            }
-        }
-
 
         /// 键盘窗诊断账（用户 2026-12-15：真机
-        /// 日志定位白层归属）：didShow/settle
-        /// 强刷拍记完整窗账——窗/逐层子视图/
+        /// 日志定位白层归属）：didShow 拍记完整窗账——窗/逐层子视图/
         /// layer 类名帧底色 opaque 圆角裁切，
         /// 首响应者类与外观/降低透明度同账，
         /// 搜索/天气/编辑三路径同格式对照。
         /// 纯诊断不改涂色；签名去重，树不变
         /// 不重复记，限频防刷屏。
         private var kbDiagSig = ""
+
+        /// 键盘分层决策账（fix_ios_kb_corner_
+        /// white2 分层诊断覆盖，2026-12-16 代码
+        /// 层对账后落）：didShow 单行 info 常开
+        /// 记四层决策——绘制覆盖（采样面内满
+        /// 幅绘制面归属）、本地宿主层（宿主类
+        /// 名层不透明覆盖判定）、外观与第一响
+        /// 应者、键盘顶。判读口径：coverage=
+        /// root-underlay 即角区透页底走系统合
+        /// 成；host=opaque:<类名> 即本地宿主兜
+        /// 底实锤（届时单点清该层）；全 clear
+        /// 且 coverage 缺失即远程回落。只读判
+        /// 定不改层，清层须证据先行。
+        private func kbDecisionLog() {
+            var frName = "none"
+            func findFR(_ v: UIView) {
+                if v.isFirstResponder {
+                    frName = "\(type(of: v))"
+                }
+                v.subviews.forEach(findFR)
+            }
+            var hostVerdict = "clear"
+            func scanHost(_ v: UIView, _ d: Int) {
+                guard d <= 12,
+                      hostVerdict == "clear"
+                else { return }
+                let name =
+                    String(describing: type(of: v))
+                if (name.contains("InputSet")
+                    || name.contains("Keyboard")
+                    || name.contains("RemoteKeyboard"))
+                    && v.isOpaque,
+                   let bg = v.backgroundColor {
+                    var r: CGFloat = 0, g: CGFloat = 0
+                    var b: CGFloat = 0, a: CGFloat = 0
+                    bg.resolvedColor(
+                        with: traitCollection)
+                        .getRed(&r, green: &g,
+                                blue: &b, alpha: &a)
+                    if a > 0.95 {
+                        hostVerdict =
+                            "opaque:" + name
+                    }
+                }
+                v.subviews.forEach {
+                    scanHost($0, d + 1)
+                }
+            }
+            for w in UIApplication.shared.windows {
+                findFR(w)
+                scanHost(w, 0)
+            }
+            let coverage: String
+            if let u = kbUnderlay,
+               let window = view?.window,
+               u.superview
+                   === window.rootViewController?.view,
+               u.frame == window.bounds {
+                coverage = "root-underlay"
+            } else if kbUnderlay == nil {
+                coverage = "none:no-underlay"
+            } else {
+                coverage = "none:misplaced"
+            }
+            DiagLog.shared.log(.info,
+                "APP kb decision coverage="
+                + coverage
+                + " host=" + hostVerdict
+                + " style="
+                + (traitCollection
+                    .userInterfaceStyle == .dark
+                    ? "dark" : "light")
+                + " kbTop=\(Int(kbLastFrameTop))"
+                + " firstResponder=" + frName)
+        }
+
+        /// KBDIAG 全树账开关化（2026-12-16）：
+        /// 决策行常开（kbDecisionLog），全树
+        /// dump 默认关、UserDefaults
+        /// moment.kbdiag.tree 开启时才记，生产
+        /// 不常驻刷屏；真机定位白层归属时开。
         private func kbDiagDump() {
+            guard UserDefaults.standard.bool(
+                forKey: "moment.kbdiag.tree")
+            else { return }
             func rgb(_ c: UIColor?) -> String {
                 guard let c else { return "nil" }
                 var r: CGFloat = 0, g: CGFloat = 0
@@ -470,10 +366,6 @@ struct StatusBarRootContainer<Content: View>:
 
         func embed(
             _ host: StatusBarHostingController<Content>) {
-            host.onLayout = { [weak self] in
-                self?.scheduleKbRepaint(
-                    reason: "layout-settle")
-            }
             addChild(host)
             // 同引擎侧：view 在本工具链 SDK 接
             // 口为 Optional，先 loadViewIfNeeded
@@ -490,25 +382,6 @@ struct StatusBarRootContainer<Content: View>:
             // 明底在此冒充（已 clear 时本行无
             // 副作用）。
             host.view.backgroundColor = .clear
-            // 键盘圆角 underlay（fix_ios_kb_
-            // corner_underlay，2026-12-15 对照
-            // 实证）：远程键盘 backdrop 采样认
-            // 应用内容层绘制、不认 view/窗口
-            // backgroundColor——首页搜索/天气
-            // SwiftUI 路径内容区随键盘收缩，
-            // 圆角外回落外观白；plain/editor
-            // 内容满幅绘制则正常。根视图满幅
-            // 页底 underlay 子视图（动态色浅深
-            // 自适应）使键盘下恒有内容层绘制，
-            // 圆角外透页底。变体景实证：
-            // underlay 角 (218,227,240)=页底，
-            // fieldbg/windowbg 仍纯白。
-            let underlay = UIView(frame: view.bounds)
-            underlay.backgroundColor = T.bgUI
-            underlay.isUserInteractionEnabled = false
-            underlay.autoresizingMask =
-                [.flexibleWidth, .flexibleHeight]
-            view.addSubview(underlay)
             view.addSubview(host.view)
             host.view.frame = view.bounds
             host.view.autoresizingMask =
@@ -518,6 +391,44 @@ struct StatusBarRootContainer<Content: View>:
         }
 
         /// 回答者唯一性钉子：不向下转发询问。
+        /// 满幅背景延展单层（fix_ios_kb_corner_
+        /// white2）：underlay 挂窗根视图背部
+        /// （远程键盘 backdrop 采样面内，判别
+        /// 景红底实证），帧认窗 bounds 自适应，
+        /// 键盘下恒有 UIKit 绘制面，角区透页
+        /// 底、玻璃半透明合成走系统。容器内
+        /// underlay 旧位不在采样面内已删。
+        private var kbUnderlay: UIView?
+        private func installKbUnderlay() {
+            guard let window = view?.window,
+                  let rootView = window
+                    .rootViewController?.view
+            else { return }
+            // 根视图变更（场景重建）时旧 underlay
+            // 脱离采样面：superview 校验单点重装，
+            // 布局期幂等（在位即空转）。
+            if let u = kbUnderlay,
+               u.superview === rootView {
+                return
+            }
+            kbUnderlay?.removeFromSuperview()
+            let underlay = UIView(
+                frame: rootView.bounds)
+            underlay.backgroundColor = T.bgUI
+            underlay.isOpaque = true
+            underlay.isUserInteractionEnabled = false
+            underlay.autoresizingMask =
+                [.flexibleWidth, .flexibleHeight]
+            rootView.addSubview(underlay)
+            rootView.sendSubviewToBack(underlay)
+            kbUnderlay = underlay
+            DiagLog.shared.log(.info,
+                "APP kb underlay root-back frame="
+                + "\(Int(rootView.bounds.width))x"
+                + "\(Int(rootView.bounds.height))"
+                + " surface=window-root")
+        }
+
         override var childForStatusBarStyle:
             UIViewController? { nil }
 
@@ -530,36 +441,22 @@ struct StatusBarRootContainer<Content: View>:
         /// 与 viewDidLayoutSubviews 节流口径等价
         /// ——evaluate 幂等且廉价，翻转另有去抖与
         /// 驻留门把关，不会因布局频次抖动）。
-        /// 祖先链底色单源（P2）：容器→WindowGroup
-        /// 宿主视图→窗口逐层认 T.bgUI。布局期调用
-        /// （入窗/键盘升起收缩/旋转皆触发布局），
-        /// 幂等廉价；动态色浅深自适应不需重涂，
-        /// 重涂只防框架复位宿主底色。Diag 首记祖
-        /// 先类名供真机对账层账。
-        private var backdropLogged = false
+        /// 容器底单行（祖先链逐层涂色已删，见
+        /// viewDidLoad 账）：布局期幂等重认
+        /// T.bgUI，防框架复位宿主底色。
         private func applyBackdrop() {
-            guard let view else { return }
-            view.backgroundColor = T.bgUI
-            var ancestor = view.superview
-            while let layer = ancestor,
-                  !(layer is UIWindow) {
-                layer.backgroundColor = T.bgUI
-                ancestor = layer.superview
-            }
-            // 窗口底色归 LaunchChromeProbe 单点
-            // （开屏同源色→退出后 T.bgUI），此处不
-            // 抢写免开屏间隙帧色冲突。
-            if !backdropLogged, view.window != nil {
-                backdropLogged = true
-                DiagLog.shared.log(.trace,
-                    "APP backdrop chain page ancestor="
-                    + String(describing:
-                        type(of: view.superview as Any)))
-            }
+            // 根底色单源：容器底认 T.bgUI 动态
+            // 色（带区采样与露底面）；祖先链逐层
+            // 涂色已删（backgroundColor 非绘制
+            // 面、键盘 backdrop 不采样，判别实
+            // 证其不治角区，满幅延展认窗根
+            // underlay 单层）。
+            view?.backgroundColor = T.bgUI
         }
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
+            installKbUnderlay()
             applyBackdrop()
             StatusBarEngine.shared.noteLayout()
         }
@@ -579,13 +476,15 @@ struct StatusBarRootContainer<Content: View>:
                 != traitCollection.userInterfaceStyle {
                 StatusBarEngine.shared
                     .noteAppearanceChanged()
-                // 采样色为已解析静态色：外观切换
-                // 须按新外观重采样涂回，但 trait
-                // 拍子树未重渲、即时采样采旧像素
-                // （真机残留深色条定因）——入落
-                // 定重涂单点，布局落定后强刷。
-                scheduleKbRepaint(
-                    reason: "appearance")
+                // 外观切换决策账：underlay 认动态
+                // 色 T.bgUI 自动重解（不重涂），记
+                // 一行供真机判读深→浅角区跟随。
+                DiagLog.shared.log(.info,
+                    "APP kb underlay trait style="
+                    + (traitCollection
+                        .userInterfaceStyle == .dark
+                        ? "dark" : "light")
+                    + " color=dynamic-reresolve")
             } else {
                 StatusBarEngine.shared.noteTrait()
             }

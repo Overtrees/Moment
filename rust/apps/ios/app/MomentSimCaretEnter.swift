@@ -789,62 +789,60 @@ extension ListView {
             ed.focusBlockId = "sim-kbpaint"
         }
         var lines = ["scene=kb-paint-appearance"]
-        func paintedRGB() -> (Int, Int, Int)? {
-            for w in UIApplication.shared.windows
-            where w.windowLevel.rawValue > 0 {
-                var found: (Int, Int, Int)?
-                func walk(_ v: UIView) {
-                    let n = String(
-                        describing: type(of: v))
-                    if (n == "UIKeyboardItemContainerView"
-                        || n == "_UIRemoteKeyboard"
-                            + "PlaceholderView"),
-                       v.frame.height < w.bounds.height,
-                       let c = v.backgroundColor,
-                       !v.isOpaque {
-                        var r: CGFloat = 0
-                        var g: CGFloat = 0
-                        var b: CGFloat = 0
-                        var a: CGFloat = 0
-                        c.getRed(&r, green: &g,
-                                 blue: &b, alpha: &a)
-                        found = (Int(r * 255),
-                                 Int(g * 255),
-                                 Int(b * 255))
-                    }
-                    v.subviews.forEach(walk)
-                }
-                walk(w)
-                if let found { return found }
-            }
-            return nil
+        // 改判（fix_ios_kb_corner_white2）：
+        // 涂色机器已删，景锁新机制：窗根背部
+        // underlay 在位+动态色随外观、键盘容
+        // 器无涂色（bg nil）。角区像素由截图
+        // 边缘白带扫描外验。
+        func underlayState()
+            -> (present: Bool, rgb: (Int, Int, Int)?) {
+            guard let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let rv = w.rootViewController?.view,
+                  let u = rv.subviews.first(where: {
+                      $0.frame == rv.bounds
+                          && !$0.isUserInteractionEnabled
+                          && $0.backgroundColor != nil
+                  })
+            else { return (false, nil) }
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            u.backgroundColor?.resolvedColor(
+                with: u.traitCollection)
+                .getRed(&r, green: &g, blue: &b,
+                        alpha: &a)
+            return (u.frame == rv.bounds,
+                    (Int(r * 255), Int(g * 255),
+                     Int(b * 255)))
         }
         func check(_ label: String,
                    _ want: (Int, Int, Int)) {
-            let got = paintedRGB()
-            _ = want // 透明圆角 clear rgb恒0
-            let ok = got.map {
-                $0.0 == 0 && $0.1 == 0 && $0.2 == 0
-            } ?? false
+            let st = underlayState()
+            let ok = st.present
+                && st.rgb.map {
+                    $0.0 == want.0 && $0.1 == want.1
+                        && $0.2 == want.2
+                } ?? false
             lines.append(
                 "kb-paint \(label) "
                 + (ok ? "PASS" : "FAIL")
-                + " rgb=\(got.map { "\($0)" } ?? "nil")"
+                + " rgb=\(st.rgb.map { "\($0)" } ?? "nil")"
                 + " want=\(want)")
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 4.5) {
-            check("dark-initial", (111, 118, 106))
+            check("dark-initial", (0, 0, 0))
             win?.overrideUserInterfaceStyle = .light
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 7) {
-            check("dark-to-light", (201, 214, 192))
+            check("dark-to-light", (218, 227, 240))
             win?.overrideUserInterfaceStyle = .dark
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 9.5) {
-            check("light-to-dark", (111, 118, 106))
+            check("light-to-dark", (0, 0, 0))
             lines.append("DONE")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,

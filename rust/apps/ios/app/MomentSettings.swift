@@ -400,6 +400,9 @@ struct SettingsView: View {
             case "settings-permissions": route = .permissions
             case "settings-backup", "settings-backup-export",
                  "settings-backup-export-dark": route = .backup
+            case "kb-corner2-weather",
+                 "kb-corner2-weather-dark",
+                 "kb-corner2-weather-off": route = .weather
             default: break
             }
         }
