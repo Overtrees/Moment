@@ -6569,7 +6569,10 @@ PYEOF113
 # 主顶滚入视口致兼容 click 串邻段。机制单源 core
 # ensureCaretVisible：vv 带判界+差值滚正确滚动器+--mn-kb-h
 # 撑底距+focusHost preventScroll，触发面落焦/vv resize/
-# 折叠光标 selectionchange）---
+# 折叠光标 selectionchange；fix_web_geom_settle_reveal 扩
+# 触发面：ResizeObserver 内容面几何落定→geom-settle 补推
+# （键盘在位才裁决、手势手动守卫不强拉回、L1 决策行限
+# 频、观察器随桥清理断开），探针 C 场景+守卫+负对照）---
 echo "§114 键盘升起光标可见性（fix_web_keyboard_caret_visibility）"
 gate python3 - "$WEB" <<'PYEOF114'
 import pathlib, sys
@@ -6603,9 +6606,30 @@ if "calc(100dvh - {}px)" in render:
     fail.append("render 斜杠面板 100dvh 限高残留")
 if not (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").exists():
     fail.append("探针 probe_keyboard_caret_visibility 未入册")
+# geom-settle 几何落定补推锁（fix_web_geom_settle_reveal）：
+# 触发面/键盘在位门/手动守卫/限频决策行/清理断开逐项在场，
+# 探针含 C 场景、守卫与 MN_NEG_GEOM 负对照。
+for needle in ("requestCaretVisible('geom-settle')",
+               "new ResizeObserver",
+               "function scheduleGeomSettle()",
+               "function refreshGeomSurfaces()",
+               "geomManualScrollers",
+               "reason=user-scrolled",
+               "why === 'geom-settle'",
+               "geomRO.disconnect()",
+               "geomMO.disconnect()"):
+    if needle not in js["core.js"]:
+        fail.append("core geom-settle 缺 " + needle[:50])
+probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
+for needle in ("geom settle: image grow pushes caret back above kb",
+               "manual guard: geom grow does not steal scroll",
+               "MN_NEG_GEOM",
+               "dist geom grow pushes caret back above kb"):
+    if needle not in probe_src:
+        fail.append("探针 geom-settle 缺 " + needle[:50])
 if fail:
     print("§114 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §114 键盘升起光标可见性：vv 带单源+preventScroll+kb 底距+旧判界零残留+探针入册")
+print("✓ §114 键盘升起光标可见性：vv 带单源+preventScroll+kb 底距+geom-settle 几何补推/手动守卫+旧判界零残留+探针入册")
 PYEOF114
 [ $? -ne 0 ] && FAIL=1
 

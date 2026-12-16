@@ -6,6 +6,11 @@
 // focus() 无 preventScroll 把整游程宿主顶滚入视口、兼容
 // click 串邻段（旧 dist 实测 scrollY 301→0、点目标行落
 // p15；vv 852→500 后光标底缘超 vv 底 +44 且续打不推）。
+// 几何落定残余（fix_web_geom_settle_reveal）：键盘在位时
+// 上方图卡异步定高把光标顶出 vv 带（gap=-168）且无补
+// 推、续打才恢复——ResizeObserver 内容面观察+geom-settle
+// 补推根治，手动滚走守卫不强拉回；MN_NEG_GEOM=1 摘触发
+// 面复红作负对照。
 // 默认夹具模式：真桥 JS（六文件 concat 同生产拼接）+ 真
 // CSS 装进 WebKit，visualViewport 以假对象模拟覆盖式键盘
 // （height 缩、innerHeight 不变、派发 resize），真点按
@@ -36,6 +41,10 @@ if (!arg) {
     .map((f) => fs.readFileSync(path.join(webRoot, 'src', 'editor', 'js', f), 'utf8')).join('');
   const paras = [];
   for (let i = 0; i < 24; i++) paras.push(`<div class="blk-p ed-line" data-bid="kb-p${i}" data-btype="paragraph">填充段落第${i}行文字内容占位占位占位</div>`);
+  // 图卡异步定高面（fix_web_geom_settle_reveal）：真 img 载入
+  // 定高，C 段换更高自然尺寸 src 模拟图片异步落定。
+  const svgSrc = (h) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${h}"><rect width="800" height="${h}" fill="#3a7bd5"/></svg>`);
+  paras.push(`<div data-bid="kb-imgwrap"><img id="kb-img" alt="" style="width:100%;display:block" src="${svgSrc(520)}"></div>`);
   paras.push('<div class="blk-p ed-line" data-bid="kb-target" data-btype="paragraph">目标行<strong>粗体面</strong>点我编辑继续打字</div>');
   for (let i = 0; i < 24; i++) paras.push(`<div class="blk-p ed-line" data-bid="kb-a${i}" data-btype="paragraph">下方段落第${i}行大图原子占位文字</div>`);
   paras.push('<div class="blk-p ed-line" data-bid="kb-last" data-btype="paragraph">文末最后一行</div>');
@@ -53,10 +62,21 @@ if (!arg) {
     fake.width = 393; fake.height = 852; fake.offsetTop = 0; fake.offsetLeft = 0; fake.scale = 1;
     Object.defineProperty(window, 'visualViewport', { value: fake, configurable: true });
     window.__fakeVv = fake;
-    window.dioxus = { send: () => {} };
+    window.__notes = [];
+    window.dioxus = { send: (s) => { try { const o = JSON.parse(s); if (o && o.op === 'diagNote') window.__notes.push(o.note); } catch (_) {} } };
     window.__setKb = (h) => { fake.height = h; fake.dispatchEvent(new Event('resize')); };
   });
-  await page.evaluate((src) => { (0, eval)('(function(){' + src + '})()'); }, bridge);
+  // 负对照模式（MN_NEG_GEOM=1）：摘除 geom-settle 触发调用
+  // （ResizeObserver 与 MutationObserver 回落双路同断），C
+  // 场景须复红（光标被顶出 vv 带且无补推）。
+  const negGeom = process.env.MN_NEG_GEOM === '1';
+  const bridgeSrc = negGeom ? bridge.replace("requestCaretVisible('geom-settle')", "void 0") : bridge;
+  await page.evaluate((src) => { (0, eval)('(function(){' + src + '})()'); }, bridgeSrc);
+  const geomNotes = () => page.evaluate(() => window.__notes.filter((n) => n.includes('geom-settle')));
+  const growImg = (h) => page.evaluate((h) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${h}"><rect width="800" height="${h}" fill="#3a7bd5"/></svg>`;
+    document.getElementById('kb-img').src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }, h);
   const wait = (ms) => page.waitForTimeout(ms);
   const measure = (label) => page.evaluate((label) => {
     const sel = getSelection();
@@ -92,6 +112,19 @@ if (!arg) {
   check('kb rise pushes caret above vv bottom', m.over !== null && m.over <= -12 && m.innerH === 852, m);
   check('kb var synced', m.kbVar === '352px', m);
 
+  if (negGeom) {
+    await growImg(900);
+    await wait(700);
+    m = await measure('neg-geom-grow');
+    console.log(JSON.stringify(m));
+    check('neg-control: geom trigger off leaves caret covered', m.over !== null && m.over > -12, m);
+    await browser.close();
+    const badNeg = results.filter((r) => !r.ok);
+    if (badNeg.length) { console.error('FAIL neg-control: ' + badNeg.map((b) => b.name).join('; ')); process.exit(1); }
+    console.log('PASS neg-control (geom-settle off -> caret covered, mechanism red as expected)');
+    process.exit(0);
+  }
+
   await page.keyboard.type('续打续打续打续打续打续打续打');
   await wait(500);
   m = await measure('typing');
@@ -104,6 +137,41 @@ if (!arg) {
   m = await measure('enter-typing');
   console.log(JSON.stringify(m));
   check('enter+typing keeps caret visible', m.over !== null && m.over <= -12, m);
+
+  // C 图卡异步定高（fix_web_geom_settle_reveal）：键盘在位时
+  // 上方真 img 换更高自然尺寸（异步落定 +171px 量级），几何
+  // 落定补推须把光标行推回 vv 带内（gap>=12），不靠续打。
+  const syPreGrow = m.scrollY;
+  await growImg(900);
+  await wait(800);
+  m = await measure('geom-img-grow');
+  console.log(JSON.stringify(m));
+  check('geom settle: image grow pushes caret back above kb', m.over !== null && m.over <= -12 && m.scrollY > syPreGrow, { ...m, syPreGrow });
+  const notesAfterGrow = await geomNotes();
+  console.log(JSON.stringify({ label: 'geom-notes', notesAfterGrow }));
+  check('geom settle decision note logged', notesAfterGrow.some((n) => n.includes('caret visible scroll why=geom-settle')), notesAfterGrow);
+
+  // 手动滚走守卫：滚轮手势+上滚 240 后再长高，补推不强拉回；
+  // 续打（选区意图）后跟随恢复。
+  await page.evaluate(() => {
+    document.querySelector('[data-bid="kb-target"]').dispatchEvent(new WheelEvent('wheel', { deltaY: -240, bubbles: true, cancelable: true }));
+    window.scrollBy(0, -240);
+  });
+  await wait(300);
+  const syManual = (await measure('manual-scrolled')).scrollY;
+  await growImg(1200);
+  await wait(800);
+  m = await measure('geom-grow-manual-guard');
+  console.log(JSON.stringify(m));
+  check('manual guard: geom grow does not steal scroll', Math.abs(m.scrollY - syManual) <= 1 && m.over !== null && m.over > -12, { ...m, syManual });
+  const notesAfterGuard = await geomNotes();
+  console.log(JSON.stringify({ label: 'geom-guard-notes', notesAfterGuard }));
+  check('manual guard skip note logged', notesAfterGuard.some((n) => n.includes('reason=user-scrolled')), notesAfterGuard);
+  await page.keyboard.type('x');
+  await wait(600);
+  m = await measure('geom-after-type');
+  console.log(JSON.stringify(m));
+  check('typing after manual scroll restores caret follow', m.over !== null && m.over <= -12, m);
 
   const syBefore = m.scrollY;
   await page.evaluate(() => window.__setKb(520));
@@ -148,6 +216,8 @@ if (!arg) {
   check('face panel above kb', !!panel && panel.bottom <= panel.vvBottom - 7, panel);
   await page.keyboard.press('Escape');
   await wait(300);
+  const panelAfterEsc = await page.evaluate(() => !!document.querySelector('.mn-atom-editor-wrap'));
+  check('face panel closes on Escape', panelAfterEsc === false, { panelAfterEsc });
   await page.evaluate(() => window.__setKb(852));
   await wait(300);
 
@@ -233,6 +303,16 @@ if (!arg) {
   m = await measure('dist-typing');
   console.log(JSON.stringify(m));
   check('dist typing keeps caret visible', m.over !== null && m.over <= -12, m);
+  // 几何落定补推（真应用桥）：上方段落长高 240（图卡定高
+  // 等价几何变化），键盘模拟在位时补推须恢复 gap>=12。
+  const syPreGeom = m.scrollY;
+  await page.evaluate(() => {
+    document.querySelector('[data-bid="kb-p0"]').style.height = '260px';
+  });
+  await wait(900);
+  m = await measure('dist-geom-grow');
+  console.log(JSON.stringify(m));
+  check('dist geom grow pushes caret back above kb', m.over !== null && m.over <= -12 && m.scrollY > syPreGeom, { ...m, syPreGeom });
   if (server) server.close();
 }
 

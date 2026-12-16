@@ -166,9 +166,16 @@
   // ③键盘高同步为 --mn-kb-h 撑编辑页底距（editor.css 消
   // 费），文末行也有上推余量；④触发面 = 程序落焦
   // （__mnFocus）+ vv/window resize（键盘升降）+ 折叠光
-  // 标 selectionchange（打字换行/回车续行跟随）。用户主
-  // 动滚动不触发（scroll 不在触发面、非折叠选区不抢），
-  // 平台已自行揭示时差值 ≤0 恒空转、不与 Safari 双推。
+  // 标 selectionchange（打字换行/回车续行跟随）+ 内容几
+  // 何落定 geom-settle（fix_web_geom_settle_reveal：键盘
+  // 在位时上方内容异步定高——图片载入/占位转正/卡片骨架
+  // 转正/字体落定——把光标行顶出 vv 带，旧三触发面无一
+  // 覆盖、续打才恢复；ResizeObserver 守内容面高度、尾缘
+  // 防抖后单点重裁决）。用户手势滚走后 geom-settle 不强
+  // 拉回（手势分类守卫，见下），选区/落焦/键盘升降属光
+  // 标意图、清账后仍按既有触发面跟随；scroll 本身不在触
+  // 发面、非折叠选区不抢，平台已自行揭示时差值 ≤0 恒空
+  // 转、不与 Safari 双推。
   function focusHost(el) {
     const host = hostOf(el);
     if (!host || !host.focus) return host;
@@ -212,6 +219,56 @@
     const el = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
     return el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
   }
+  // 手动滚动守卫（geom-settle 专用，与 iOS KBAVOID 手势
+  // 分类同义）：只认手势期位移为手动滚动——滚轮、触摸纵
+  // 移、指针按压拖动、非编辑态翻页键；程序滚动与浏览器
+  // 滚动锚定不记账。按滚动器（window / 栏）记账，几何补
+  // 推只查光标所在滚动器；选区变化/落焦/键盘升降是光标
+  // 意图，清账后既有触发面照常跟随。
+  const geomManualScrollers = new Set();
+  const scrollerKeyOf = (el) => {
+    const col = el && el.closest ? el.closest('.editor-column') : null;
+    return col ? 'col:' + (col.dataset.editorColumn || 'col') : 'window';
+  };
+  const markManualScroll = (target) => {
+    if (target && root.contains(target)) geomManualScrollers.add(scrollerKeyOf(target));
+  };
+  onGlobal(window, 'wheel', (e) => markManualScroll(e.target), { passive: true });
+  let geomTouchY = null;
+  onGlobal(window, 'touchstart', (e) => {
+    geomTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+  }, { passive: true });
+  onGlobal(window, 'touchmove', (e) => {
+    const y = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    if (y !== null && geomTouchY !== null && Math.abs(y - geomTouchY) > 8) markManualScroll(e.target);
+  }, { passive: true });
+  onGlobal(window, 'touchend', () => { geomTouchY = null; }, { passive: true });
+  onGlobal(window, 'touchcancel', () => { geomTouchY = null; }, { passive: true });
+  let geomPtr = null;
+  onGlobal(window, 'pointerdown', (e) => { geomPtr = { y: e.clientY, t: e.target }; }, { passive: true });
+  onGlobal(window, 'pointermove', (e) => {
+    if (geomPtr && e.buttons && Math.abs(e.clientY - geomPtr.y) > 8) markManualScroll(geomPtr.t);
+  }, { passive: true });
+  onGlobal(window, 'pointerup', () => { geomPtr = null; }, { passive: true });
+  onGlobal(window, 'pointercancel', () => { geomPtr = null; }, { passive: true });
+  onGlobal(window, 'keydown', (e) => {
+    if (e.key !== 'PageDown' && e.key !== 'PageUp' && e.key !== 'Home' && e.key !== 'End') return;
+    const a = document.activeElement;
+    if (a && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+    geomManualScrollers.add('window');
+  });
+  // geom-settle 决策行（L1 编辑会话裁决单点，2026-12-07
+  // 分级）：只记裁决结果一行、同结果 1 秒限频，不记几何
+  // 流水、不扩相邻面。
+  let geomNoteLastAt = 0;
+  let geomNoteLastOutcome = '';
+  function geomDecisionNote(outcome, text) {
+    const now = Date.now();
+    if (outcome === geomNoteLastOutcome && now - geomNoteLastAt < 1000) return;
+    geomNoteLastOutcome = outcome;
+    geomNoteLastAt = now;
+    mnNote(text);
+  }
   function ensureCaretVisible(why) {
     if (composing) return;
     const sel = window.getSelection();
@@ -219,16 +276,35 @@
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
     const band = vvBand();
-    let delta = 0;
-    if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
-    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
-    if (!delta || Math.abs(delta) < 1) return;
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
     const col = anchorEl && anchorEl.closest
       ? anchorEl.closest('.editor-column') : null;
     const colScrolls = col && col.scrollHeight > col.clientHeight + 1
       && /auto|scroll/.test(getComputedStyle(col).overflowY);
+    if (why === 'geom-settle') {
+      // 几何补推只在键盘在位时裁决；无键盘时内容定高不
+      // 遮光标（vv 带即整视口），不抢滚动。
+      if (band.kb <= 0) return;
+      if (geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
+        geomDecisionNote('skip-manual', 'caret visible skip why=geom-settle reason=user-scrolled'
+          + ' caretBottom=' + Math.round(rect.bottom)
+          + ' vvBottom=' + Math.round(band.bottom)
+          + ' gap=' + Math.round(band.bottom - rect.bottom)
+          + ' kb=' + Math.round(band.kb)
+          + ' scroller=' + (colScrolls ? 'column' : 'window'));
+        return;
+      }
+    }
+    let delta = 0;
+    if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
+    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
+    if (!delta) return;
+    // 滚动量向外取整：分数像素布局（图片自然高折算等）
+    // 下原样滚动会被滚动器钳到整数、终局边距差 1px
+    // （gap=11 实测）；下滚 ceil / 上滚 floor 使终局边距
+    // 恒达令牌值（底 12 / 顶 8）。
+    delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
     if (colScrolls) {
       col.scrollTop += delta;
     } else {
@@ -237,31 +313,147 @@
       window.__mnProgScroll = { y: (window.scrollY || 0) + delta, until: Date.now() + 600 };
       window.scrollBy(0, delta);
     }
-    mnNote('caret visible scroll why=' + why
+    const after = caretFocusRect();
+    const noteText = 'caret visible scroll why=' + why
       + ' delta=' + Math.round(delta)
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
+      + ' gapAfter=' + (after ? Math.round(band.bottom - after.bottom) : -999)
       + ' kb=' + Math.round(band.kb)
-      + ' scroller=' + (colScrolls ? 'column' : 'window'));
+      + ' scroller=' + (colScrolls ? 'column' : 'window');
+    if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
+    else mnNote(noteText);
   }
   let caretVisRaf = 0;
+  let caretVisWhy = '';
   function requestCaretVisible(why) {
+    // 光标意图触发（选区/落焦/键盘升降）清手动守卫账；
+    // geom-settle 不清账（守卫正是为它设的）。
+    if (why !== 'geom-settle') geomManualScrollers.clear();
+    caretVisWhy = why;
     if (caretVisRaf) return;
     caretVisRaf = requestAnimationFrame(() => {
       caretVisRaf = 0;
+      const w = caretVisWhy;
+      caretVisWhy = '';
       syncKbVar();
-      ensureCaretVisible(why);
+      ensureCaretVisible(w);
     });
   }
   bridgeDisposers.push(() => {
     if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
     caretVisRaf = 0;
+    caretVisWhy = '';
   });
   if (window.visualViewport) {
     onGlobal(window.visualViewport, 'resize', () => requestCaretVisible('vv-resize'));
   }
   onGlobal(window, 'resize', () => requestCaretVisible('win-resize'));
   onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'));
+  // 内容几何落定观察（fix_web_geom_settle_reveal）：观察面
+  // = .editor-body + 其直子 + 各栏直子——单栏/流式双栏
+  // 由体与直子高度变化捕获，独立双栏栏高恒定、由栏直子
+  // （run-host/blk-wrap/list-wrap）高度变化捕获；图卡、
+  // 媒体、MD 预览、表格等异步定高最终都落到某个直子高
+  // 度上。图片自然尺寸预留（imgsize）只覆盖已知尺寸，
+  // 首次载入/解析失败/非图几何变化仍靠本机制兜底，故补
+  // 推为根治、预留为减负。高度变化经尾缘防抖（50ms 静
+  // 默、250ms 封顶）触发单点重裁决，补推只滚不改高、
+  // 无自激环。观察集随 DOM 增删由 MutationObserver 刷
+  // 新；无 ResizeObserver 的旧 WebKit 回落 MutationObserver
+  // + load 捕获同触发。
+  let geomSettleTimer = 0;
+  let geomSettleFirstAt = 0;
+  function scheduleGeomSettle() {
+    const now = Date.now();
+    if (!geomSettleFirstAt) geomSettleFirstAt = now;
+    if (geomSettleTimer) clearTimeout(geomSettleTimer);
+    const waitMs = Math.max(0, Math.min(50, 250 - (now - geomSettleFirstAt)));
+    geomSettleTimer = setTimeout(() => {
+      geomSettleTimer = 0;
+      geomSettleFirstAt = 0;
+      requestCaretVisible('geom-settle');
+    }, waitMs);
+  }
+  const geomHeights = new Map();
+  const geomObserved = new Set();
+  let geomRO = null;
+  let geomMO = null;
+  let geomRefreshRaf = 0;
+  function geomSurfaces() {
+    const out = [];
+    const body = root.querySelector('.editor-body');
+    if (!body) return out;
+    out.push(body);
+    for (const child of body.children) out.push(child);
+    body.querySelectorAll(':scope > .editor-column').forEach((colEl) => {
+      for (const child of colEl.children) out.push(child);
+    });
+    return out;
+  }
+  function refreshGeomSurfaces() {
+    if (!geomRO) return;
+    const next = new Set(geomSurfaces());
+    for (const el of Array.from(geomObserved)) {
+      if (!next.has(el) || !el.isConnected) {
+        geomRO.unobserve(el);
+        geomObserved.delete(el);
+        geomHeights.delete(el);
+      }
+    }
+    for (const el of next) {
+      if (!geomObserved.has(el)) {
+        geomObserved.add(el);
+        geomRO.observe(el);
+      }
+    }
+  }
+  if ('ResizeObserver' in window) {
+    geomRO = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const en of entries) {
+        const h = en.borderBoxSize && en.borderBoxSize[0]
+          ? en.borderBoxSize[0].blockSize : en.contentRect.height;
+        const prev = geomHeights.get(en.target);
+        geomHeights.set(en.target, h);
+        if (prev === undefined || Math.abs(h - prev) >= 1) changed = true;
+      }
+      if (changed) scheduleGeomSettle();
+    });
+    refreshGeomSurfaces();
+    if ('MutationObserver' in window) {
+      geomMO = new MutationObserver(() => {
+        if (geomRefreshRaf) return;
+        geomRefreshRaf = requestAnimationFrame(() => {
+          geomRefreshRaf = 0;
+          refreshGeomSurfaces();
+        });
+      });
+      geomMO.observe(root, { subtree: true, childList: true });
+    }
+  } else if ('MutationObserver' in window) {
+    geomMO = new MutationObserver(() => scheduleGeomSettle());
+    geomMO.observe(root, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ['style', 'class', 'src'],
+    });
+    root.addEventListener('load', scheduleGeomSettle, true);
+  }
+  bridgeDisposers.push(() => {
+    if (geomRO) geomRO.disconnect();
+    if (geomMO) geomMO.disconnect();
+    if (geomRefreshRaf) cancelAnimationFrame(geomRefreshRaf);
+    if (geomSettleTimer) clearTimeout(geomSettleTimer);
+    geomRO = null;
+    geomMO = null;
+    geomRefreshRaf = 0;
+    geomSettleTimer = 0;
+    geomSettleFirstAt = 0;
+    geomObserved.clear();
+    geomHeights.clear();
+    geomManualScrollers.clear();
+    root.removeEventListener('load', scheduleGeomSettle, true);
+  });
   syncKbVar();
 
   function fragHtml(range) {
