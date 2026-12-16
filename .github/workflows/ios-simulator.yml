@@ -566,6 +566,17 @@ jobs:
               echo "EMPTY-NOTE pass=$P"
               [ "$P" = "10" ] && ! grep -a -q "empty-note .* FAIL" "audit-md-${scene}.txt" && echo "EMPTY-NOTE PASS 10/10" || { echo "EMPTY-NOTE FAIL"; exit 1; }
             fi
+            case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
+              # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
+              # 生产 Diag 决策行 coverage=root-underlay 在位，任一缺失即红。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kb-corner2 .* PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              D=$(grep -a -c "APP kb decision coverage=root-underlay" sim-diag.json || true)
+              echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
+              [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] && echo "KB-CORNER2 PASS $scene" || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
+              ;;
+            esac
             if [ "$scene" = "kb-paint-appearance" ]; then
               # 键盘圆角外观切换：深→浅/浅→深涂色跟随备忘底三拍 PASS、零 FAIL
               cat "audit-md-${scene}.txt" || true

@@ -101,3 +101,19 @@
 ### 待验收清单（消费门禁）
 
 verify_ios 整档；严格 27.2 景 kb-paint/home-search-kb/kb-search-dark/kb-plain-field/天气 key/search-hold/bg-popup-kb；白带扫描（首页搜索+天气，竖屏/横屏/Duo 折展，浅/深，边缘纯白段=0、角区=页底）；真机终判归用户（日志看 APP kb decision 行）。
+
+### 第三份分析纳入（2026-12-16 12:54）
+
+- underlay 定性修正：必要适配、覆盖作用域错（不再算过度）。首页搜索态 underlay 逐项代码证据：父容器=窗根视图（`window.rootViewController.view`，StatusBarRoot installKbUnderlay）；帧=`rootView.bounds`+autoresizing 满幅，不随 SwiftUI keyboard safe area 收缩（UIKit 层在 SwiftUI 安全区体系之外）；裁剪：rootView 默认不裁剪（clipsToBounds/masksToBounds 皆默认关，代码未开），underlay 帧=父 bounds 无溢出可裁；z 序=`sendSubviewToBack` 背部第一层，内容在其上正常绘制、角区透出其绘制面；延伸至键盘 frame 下方：键盘 frame ⊂ 窗 bounds，满幅帧几何覆盖（判别景帧账 run 49687903050：402x874 bottom=874）。编辑页正常证明机制能工作，问题在首页路径无 UIKit 绘制面——窗根方案即解耦：背景绘制层（UIKit underlay）与内容避让层（SwiftUI kbPad/安全区）天然分离，禁止全局 ignoresSafeArea(.keyboard) 放出内容（现行仅 T.bg 色层 ignoresSafeArea [.container,.keyboard]，MomentApp:208，属色层非内容层，且已被实证不在采样面，保留作视觉底色不作采样依赖）。二选一裁决：窗根 UIKit 方案成立（红底景同位实证），不叠 SwiftUI 背景层第二层。
+- Diag 闭环判据：`APP kb decision coverage=root-underlay` 为验收判据，门禁景 workflow 断言此行在 diag 文件在位 + 景内 coverage/host 双 PASS。归属非 underlay→查裁剪/safe area；归属 underlay 仍白→回查玻璃采样/外观回落。
+- 旧补丁收口：settle/去抖重涂已删，A/B 白带对照见下；SearchFocusGate 单事实源收敛归线 A（holds 主判+didShow 辅助+verifying 账已合 main），本线不强改（代码证据：gate 不触背景层，改之只增合流冲突面，登记）；KBDIAG 已开关化；dismissKeyboardForSurface/kbPad 保留（用户裁定面/内容避让层）。
+- 适配性质：iOS 26/27 Liquid Glass 键盘 backdrop 采样回落的新适配（满幅绘制面进采样面）+ 旧层叠减法（涂色机器/重涂/祖先链整删）；underlay 保留并修正覆盖作用域。
+
+### A/B 白带对照（删层前后）
+
+| 面 | 删层前（旧基线图实测） | 删层后（本线门禁） |
+|---|---|---|
+| 横屏搜索 | 纯白带 y534–589（55px@3x） | 待门禁扫描 |
+| Duo 折叠搜索 | 纯白带 y1122–1177 | 待门禁扫描 |
+| Duo 展开搜索 | 纯白带 y1215–1270 | 待门禁扫描 |
+| 竖屏搜索/天气 | 真机白角（1.3.7 用户图） | 待门禁扫描 |

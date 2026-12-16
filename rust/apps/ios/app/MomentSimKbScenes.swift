@@ -348,6 +348,33 @@ extension ListView {
         lines.append(contentsOf: cornerHits)
         lines.append("OPAQUE-LAYERS end count="
             + "\(cornerHits.count)")
+        // 门禁判定行（2026-12-16 分层诊断验收
+        // 判据）：coverage 认窗根背部满幅不透明
+        // underlay 在位（父=rootView、帧=窗
+        // bounds、z 背部、不交互）；host 认本地
+        // 宿主类名层无不透明覆盖。off/red 判别
+        // 景不走门禁断言（workflow 侧排除）。
+        var coverageOK = false
+        if let w = UIApplication.shared.windows
+            .first(where: {
+                $0.windowLevel.rawValue == 0
+            }), let rv = w.rootViewController?.view,
+           let u = rv.subviews.first,
+           u.frame == rv.bounds, u.isOpaque,
+           !u.isUserInteractionEnabled {
+            coverageOK = true
+        }
+        let hostOK = !cornerHits.contains {
+            $0.contains("InputSet")
+                || $0.contains("Keyboard")
+                || $0.contains("RemoteKeyboard")
+        }
+        lines.append("kb-corner2 coverage="
+            + (coverageOK
+                ? "root-underlay PASS"
+                : "missing FAIL"))
+        lines.append("kb-corner2 host="
+            + (hostOK ? "clear PASS" : "opaque FAIL"))
         lines.append("DONE")
         let dir = FileManager.default.urls(
             for: .documentDirectory,
