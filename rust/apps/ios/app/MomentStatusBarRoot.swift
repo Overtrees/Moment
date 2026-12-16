@@ -436,9 +436,39 @@ struct StatusBarRootContainer<Content: View>:
             } else {
                 coverage = "none:no-surface"
             }
+            // 来源面判定（真机对账分面）：搜索
+            // TextField 与天气 SecureField 的
+            // firstResponder 同为 UIFieldEditor，
+            // 认宿主链事实——安全输入字段祖先=
+            // weather，文本视图=editor，余
+            // search。不靠 kbTop 猜面。
+            var src = "search"
+            func findSrc(_ v: UIView) {
+                if v.isFirstResponder {
+                    var a: UIView? = v
+                    while let cur = a {
+                        if let tf = cur
+                            as? UITextField,
+                           tf.isSecureTextEntry {
+                            src = "weather"
+                            return
+                        }
+                        if cur is UITextView {
+                            src = "editor"
+                            return
+                        }
+                        a = cur.superview
+                    }
+                }
+                v.subviews.forEach(findSrc)
+            }
+            for w in UIApplication.shared.windows {
+                findSrc(w)
+            }
             DiagLog.shared.log(.info,
                 "APP kb decision coverage="
                 + coverage
+                + " src=" + src
                 + " host=" + hostVerdict
                 + " style="
                 + (traitCollection

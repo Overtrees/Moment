@@ -8004,7 +8004,12 @@ need("KBW-11 kb-decision-log",
      "func kbDecisionLog()" in root
      and "APP kb decision coverage=" in root
      and "repr-surface" in root
-     and "opaque:" in root)
+     and "opaque:" in root
+     and '" src=" + src' in root
+     and 'src = "weather"' in root
+     and 'src = "editor"' in root
+     and 'var src = "search"' in root
+     and "isSecureTextEntry" in root)
 need("KBW-12 kbdiag-gated",
      "moment.kbdiag.tree" in root)
 # KBW-13 改判（fix_ios_launch_underlay_
