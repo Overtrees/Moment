@@ -1,13 +1,13 @@
 # 测试夹具说明
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-16
 > 定位：迁移通道回归语料（测试夹具）的来源与脱敏口径。
 > 事实源：夹具来源与脱敏口径以本文为准；更新触发：夹具增删或脱敏口径变化时。
 
 
 ## sample_memos.json / sample_flutter_memos.json / sample_manifest.json
 
-迁移通道的回归语料（T-3，见仓库根 `refactor_remove_compat.md` §3.3）。
+迁移通道的回归语料（T-3，见 `docs/reports/refactor_remove_compat.md` §3.3）。
 
 适用面：【双端 · 同治】——语料为 core 层双端共用，Web 经 WASM、
 iOS 经 UniFFI 消费同一迁移通道，同一套语料两端同验。
@@ -35,5 +35,5 @@ iOS 经 UniFFI 消费同一迁移通道，同一套语料两端同验。
 
 ## 其余夹具
 
-仓库根 `fixtures/` 下的 stock_oldform_persisted.json 等为浏览器
+`tests/fixtures/` 下的 stock_oldform_persisted.json 等为浏览器
 探针夹具，与本目录无关。

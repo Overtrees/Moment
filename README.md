@@ -22,7 +22,7 @@
 
 音乐链接贴进去自动变卡片——这种顺手的小惊喜，用着用着还会发现更多。
 
-「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用）。
+「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用，iOS 17 及以上）。
 
 ## 这个 App 想解决什么问题
 
@@ -53,7 +53,7 @@
 - 段落、标题、待办、引用、无序列表、有序列表、分割线、代码块、Callout 提示块
 - 图文卡片、图片卡片、画廊、文件附件（图片自动渲染，PDF / Word 等文件点击用系统方式打开或分享）、音乐卡片（粘贴链接或用斜杠命令插入，经代理服务联网抓取封面与信息，部分地区可能受限）
 - 标题胶囊：文本居中，点按即改，编辑时从中心弹性变宽
-- 斜杠命令面板：可插入排版块，支持搜索筛选和最近使用。两端的 Markdown 语法块（含标题、列表、待办、引用、代码、分割线、提示块、行内/块级公式等；卡片/媒体除外）采用编辑态 / 渲染态双态：插入后先出编辑态保留语法骨架，改文本后按回车渲染，点渲染结果可再编辑；分割线先出 `---`、回车再成线。Web 版预览态点待办勾选可翻勾且留在预览，点文字仍进编辑；导出 HTML 的勾选与界面同为圆圈
+- 斜杠命令面板：可插入排版块，支持搜索筛选和最近使用。两端的 Markdown 语法块（含标题、列表、待办、引用、代码、分割线、提示块、行内/块级公式等；卡片/媒体除外）采用编辑态 / 渲染态双态：插入后先出编辑态保留语法骨架，焦点离开本块（点到别处）即提交渲染，点渲染结果可再编辑；待办、列表、代码、公式按回车续项（空项 / 空行回车才提交），其余块回车即提交，Shift+Enter 只换行不提交；分割线先出 `---`、提交后成线。Web 版预览态点待办勾选可翻勾且留在预览，点文字仍进编辑；导出 HTML 的勾选与界面同为圆圈
 - Markdown 自动渲染（**粗体**、*斜体*、~~删除线~~、`行内代码`；应用内额外支持 ==高亮==、提示块、数学公式、脚注、上标与下标；[[双链]] 点按即可跳到对应笔记，引用了本篇的笔记会自动算出反向链接）
 - 加图和换图要先长按卡片进入编辑状态，才能添加、更换、删除图片——这是有意的防误触设计，头像换图同理（长按头像进入编辑状态再换）
 - 长按块可以拖动排序；正在编辑的块长按是选文字，不会误触发拖动
@@ -77,10 +77,11 @@ $$
 ### 👀 看
 
 - 首页按时间分组，支持置顶、展开 / 收起长分组，顶部搜索全文检索（中文、英文都能搜）
-- 手机竖屏是单栏时间流；横屏、平板与宽屏桌面上首页为三列方卡，宽度达到 1280px 起为四列。编辑器在足够宽时变双栏，窄横屏仍为单栏——双栏时两栏是各自独立的容器，可分别编辑、滚动与混排，任何块不整幅跨栏；保存、撤销 / 重做及导出保留从左到右的内容顺序
+- 手机竖屏是单栏时间流；横屏、平板与宽屏桌面上首页为三列方卡，宽度达到 1100px 起为四列。编辑器在足够宽时变双栏，窄横屏仍为单栏——双栏时两栏是各自独立的容器，可分别编辑、滚动与混排，任何块不整幅跨栏；保存、撤销 / 重做及导出保留从左到右的内容顺序
 - 点开图片进入图片页看原图，可双击或双指捏合缩放，GIF 自动播放
 - 图文卡会自动识别文件类型：图片显示原图，其他文件点击打开
 - 从编辑页返回时，首页从右侧跟随滑入
+- iOS 版与系统打通：笔记进入 Spotlight 系统搜索；App Intents 支持在快捷指令中打开 / 新建笔记；端侧 Foundation Models 在支持的系统与设备上提供摘要、标题与标签建议，不可用时自动降级、不影响记笔记
 
 ### 💾 存
 
@@ -147,21 +148,23 @@ $$
 
 ## 开发者向
 
-架构一句话：Web 与 iOS 共用同一个 Rust 核心（文档模型、存储、备份、公式都在核心里），Web 端用 Dioxus 把核心编译成 WebAssembly 跑在浏览器里，iOS 端是 SwiftUI 界面经 UniFFI 调用同一个核心。系统结构与数据流见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)，项目现状一页通览见 [`CONTEXT.md`](./CONTEXT.md)。
+架构一句话：Web 与 iOS 共用同一个 Rust 核心（文档模型、存储、备份、公式都在核心里），Web 端用 Dioxus 0.7 把核心编译成 WebAssembly 跑在浏览器里，iOS 端是 SwiftUI 界面经 UniFFI 调用同一个核心（bundle id `com.canopies.moment`，部署目标 iOS 17.0）。系统结构与数据流见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)，项目现状一页通览见 [`CONTEXT.md`](./CONTEXT.md)。
+
+Web 版静态资源全部随仓库交付、无运行时 CDN 依赖，Service Worker 预缓存本地资源，首次缓存后离线可编辑。天气查询、链接元数据与图片代理是联网服务（Cloudflare Workers），离线不可用，本地记笔记与存储不受影响。原 React 18 实现已完全退役、不再是生产运行形态；旧规格已降入证据层，现行口径以根规范为准（见 `docs/reports/engineering-notes.md` 等）。
 
 ### 按端办事
 
 | | Web | iOS |
 |---|---|---|
 | 构建 | `bash rust/apps/web/build.sh`（构建到 `dist/`） | 在构建机上跑 `rust/apps/ios/app/build-app2.sh` |
-| 验证 | `bash scripts/verify_rustweb.sh`（静态一致性检查）；`bash tests/run_all_tests.sh`（浏览器回归全量） | `rust/apps/ios/app/smoke_ios.sh`（全量冒烟，含静态门 `verify_ios.sh` 与核心测试） |
+| 验证 | `bash scripts/verify_rustweb.sh`（静态一致性检查）；`bash tests/run_all_tests.sh`（浏览器回归全量） | `rust/apps/ios/app/smoke_ios.sh`（出包门：默认按改动范围跑契约与相关断言，`--full` 全量，含静态门 `verify_ios.sh` 与核心测试） |
 | 部署 / 分发 | Web 版构建产物部署于 Cloudflare Pages | iOS 版以 .ipa 安装包形式分发 |
 | 流程细节 | [`CONTEXT.md`](./CONTEXT.md) 的「构建 / 验证 / 部署（一行版）」与 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) | 同左，出包纪律见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) |
 
 ### 两端实现有别的三处（效果一致，做法不同）
 
-- **本地存储**：Web 版以浏览器里的 SQLite（OPFS）为主存，并向 IndexedDB 差量镜像双写，冷启时对账；附件以文件形式存储。iOS 版是 App 内的 SQLite 单存。写路径与迁移纪律见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)。
-- **数学公式**：Web 版由 Rust 核心直接渲染为 MathML；iOS 版经 JavaScriptCore 内的 MathJax 渲染为 SVG。
+- **本地存储**：Web 版以浏览器里的 SQLite（OPFS SAHPool，存储在 Worker 中）为唯一主存（纯 SQLite 默认）；IndexedDB 只留 OPFS 不可用时的会话降级与 `?backend=idb` 救援 / 回滚入口，旧镜像不再更新；附件以文件形式存储。iOS 版是 App 内的 SQLite 单存。写路径与迁移纪律见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)。
+- **数学公式**：Web 版由 Rust 核心以纯 Rust 直接渲染为 MathML（无 KaTeX 运行时）；iOS 版经 JavaScriptCore 内的 MathJax 渲染为 SVG。
 - **开屏**：Web 版开屏总时长 1.5 秒（含就绪等待）；iOS 版用原生开屏，两端时长口径有意不同。
 
 开发规范见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)；测试矩阵见 [`TESTING.md`](./TESTING.md)。
@@ -172,7 +175,8 @@ $$
 
 - `rust/crates/core`（moment-core：文档模型、迁移、备份 ZIP、MathML 公式）、`rust/crates/storage`（moment-storage：SQLite / FTS5）、`rust/crates/ffi`（moment-ffi：UniFFI 接口面）
 - `rust/apps/web`（Dioxus Web 应用）、`rust/apps/storage-worker`（存储 Worker）、`rust/apps/ios`（SwiftUI 应用与其构建 / 冒烟脚本）、`rust/apps/sqlite-spike`（已退役，仅余 `SPIKE_REPORT.md`）
-- `docs/`（工作流、旧规格与 `reports/` 过程报告）、`scripts/`（静态门禁与检查）、`tests/`（浏览器回归探针）、`screenshots/`（界面预览图）
+- `docs/`（`DOCS.md` 总索引、`user/` 用户文档、WORKFLOW 工作流、`archive/` 旧规格、`reports/` 过程报告）、`scripts/`（静态门禁与检查）、`tests/`（浏览器回归探针）、`screenshots/`（界面预览图）
+- `bridge/relay`（中继 Worker）、`tools/`（探针与本地工具）、`.github/workflows/`（CI：Web 构建、iOS 模拟器、Assets.car 编译）
 
 ---
 

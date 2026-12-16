@@ -1,11 +1,12 @@
 # accord（patched）— Assets.car 合并形态工具链真源
 
-> **文档元信息**：状态· 适用端· 最近核对 2026-12-15
+> **文档元信息**：状态【现行】· 适用端【iOS】· 最近核对 2026-12-16
 > 定位：patched accord 的版本账与可复现构建法；更新触发：上游升级/patch 变化。
 
 Assets.car 合并形态（2026-12-15 用户裁定「合并+iphone-only」，
 账见 `docs/reports/fix_ios_assets_car_slim_20261215.md`）依赖
-accord 的一行 patch，本目录是其入仓留档：
+accord 的一行 patch，本目录是其入仓留档（资产侧真源与现行
+编译路径见 `rust/apps/ios/app/icon-src/README.md`）：
 
 - `accord-merged-icon.patch` — 唯一改动（`src/compiler.rs`
 一行）：`--enable-icon-stack-fallback-generation NO` 时不
