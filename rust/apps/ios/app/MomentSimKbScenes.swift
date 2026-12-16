@@ -205,9 +205,25 @@ extension ListView {
                 }
             }
         } else {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 1.0) {
-                activateSearch()
+            for i in 0..<12 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.0
+                        + Double(i) * 0.5) {
+                    // 已有字段第一响应者即停，
+                    // 防重复置焦触发收起（横屏形态
+                    // 落定晚于竖屏，须重试至落定）。
+                    func hasFR(_ v: UIView) -> Bool {
+                        if v.isFirstResponder {
+                            return true
+                        }
+                        return v.subviews.contains(
+                            where: hasFR)
+                    }
+                    let fr = UIApplication.shared
+                        .windows.contains(
+                            where: hasFR)
+                    if !fr { activateSearch() }
+                }
             }
         }
         if mode.contains("-off") {
