@@ -444,6 +444,10 @@ extension ListView {
                         while let cur = v, cur !== w {
                             if cur.isOpaque {
                                 chainOK = false
+                                lines.append(
+                                    "launch-underlay"
+                                    + " chainBlocker="
+                                    + "\(type(of: cur))")
                                 break
                             }
                             v = cur.superview

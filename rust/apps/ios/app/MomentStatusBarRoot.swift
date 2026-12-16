@@ -86,6 +86,18 @@ struct KbBackdropSurface: UIViewRepresentable {
     func updateUIView(
         _ v: UIView, context: Context) {
         v.backgroundColor = T.bgUI
+        // 采样链重认（run 49798323780 实锤）：
+        // SwiftUI 更新会复位平台宿主不透明，
+        // 容器布局期清链赶不上复位时序；面自
+        // 身更新点同步清面→窗祖先链，与容器
+        // applyBackdrop 双点收敛。
+        var a: UIView? = v.superview
+        while let cur = a,
+              !(cur is UIWindow) {
+            cur.backgroundColor = .clear
+            cur.isOpaque = false
+            a = cur.superview
+        }
     }
 }
 
