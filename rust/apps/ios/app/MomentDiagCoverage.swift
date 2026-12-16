@@ -107,6 +107,7 @@ enum DiagCoverage {
                     "MomentSimScenes.swift",
                     "MomentSimKbScenes.swift",
                     "MomentSimKbCornerScenes.swift",
+                    "MomentSimKbCornerDump.swift",
                     "MomentSimAuditMd.swift",
                     "MomentSimAuditPlain.swift",
                     "MomentSimNext.swift",
