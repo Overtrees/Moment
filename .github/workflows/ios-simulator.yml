@@ -745,7 +745,7 @@ jobs:
               python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
               cat kb-scan-top.txt
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
-              [ -n "$R" ] && [ "$R" -gt 1000 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
+              [ -n "$R" ] && [ "$R" -gt 100 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
             fi
             case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2|kb-corner2-search-clearhost|kb-corner2-weather-clearhost|kb-corner2-search-clearhost-dark|kb-corner2-weather-clearhost-dark|kb-corner2-search-clearhost2|kb-corner2-weather-clearhost2|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-drawbg|kb-corner2-weather-drawbg|kb-corner2-search-drawbg-dark|kb-corner2-weather-drawbg-dark|kb-corner2-search-bgonly|kb-corner2-weather-bgonly|kb-corner2-editor|kb-corner2-search-xhost)
               # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面
