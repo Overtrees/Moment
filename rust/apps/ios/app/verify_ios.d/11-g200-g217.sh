@@ -8039,6 +8039,14 @@ need("KBW-13 surface-per-window-log",
 need("KBW-14 backdrop-trait-log",
      "APP kb backdrop trait style=" in root
      and "color=dynamic-reresolve" in root)
+# KBW-17 sim 景跨文件访问锁（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump）：
+# Dump 分册跨文件调用 Scenes 三助手，private 即 sim 编译红（设备构建不编 sim 面、
+# 本地门禁测不出，CI 49854547194 实锤）。负对照：任一助手回 private 即红。
+need("KBW-17 sim-crossfile-access",
+     "func kbCorner2Dump" in rd("MomentSimKbCornerDump.swift")
+     and "private func kbFindContainerView" not in rd("MomentSimKbCornerScenes.swift")
+     and "private func kbFindBackdropSurface" not in rd("MomentSimKbCornerScenes.swift")
+     and "private func kbSafeRegions" not in rd("MomentSimKbCornerScenes.swift"))
 # KBW-15..16 启动卡死根治锁（fix_ios_
 # launch_underlay_spin，真机验证日志定
 # 案 H1 盖层）：容器零层级变更（背景面归

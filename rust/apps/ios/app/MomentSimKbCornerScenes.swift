@@ -423,7 +423,7 @@ extension ListView {
 
     /// 找容器视图（conred 判别专用）：VC 树
     /// 递归认 ContainerViewController 的 view。
-    private func kbFindContainerView(
+    func kbFindContainerView(
         _ w: UIWindow
     ) -> UIView? {
         func find(_ vc: UIViewController)
@@ -476,7 +476,7 @@ extension ListView {
 
     /// 认背景面：identifier 事实判定（与生产
     /// kbDecisionLog 同口径）。
-    private func kbFindBackdropSurface(
+    func kbFindBackdropSurface(
         _ v: UIView
     ) -> UIView? {
         if v.accessibilityIdentifier
@@ -631,7 +631,7 @@ extension ListView {
 
     /// safeAreaRegions 安全读取（KVC 前先
     /// responds 守卫，防 NSUnknownKey 崩）。
-    private func kbSafeRegions(
+    func kbSafeRegions(
         _ v: UIView?
     ) -> String {
         guard let v,
