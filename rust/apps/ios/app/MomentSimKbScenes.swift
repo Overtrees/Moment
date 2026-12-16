@@ -166,17 +166,14 @@ extension ListView {
         }
         if mode.contains("weather") {
             nav.openSettings()
-            func tryOpen(_ left: Int) {
-                guard left > 0 else { return }
-                if let e = UITestRegistry.shared.entry(
-                    id: "settings.view", instance: "-"),
-                   let act = e.actions["openWeather"] {
-                    act(nil)
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 2) {
-                        focusFirstField()
-                    }
-                } else {
+            for i in 0..<6 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.0
+                        + Double(i) * 1.0) {
+                    focusFirstField()
+                }
+            }
+        } else {
                     DispatchQueue.main.asyncAfter(
                         deadline: .now() + 1) {
                         tryOpen(left - 1)
@@ -185,12 +182,9 @@ extension ListView {
             }
             tryOpen(10)
         } else {
-            for i in 0..<8 {
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 1.0
-                        + Double(i) * 0.5) {
-                    activateSearch()
-                }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.0) {
+                activateSearch()
             }
         }
         if mode.contains("-off") {
