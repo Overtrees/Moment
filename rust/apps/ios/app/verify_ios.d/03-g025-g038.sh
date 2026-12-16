@@ -1109,6 +1109,45 @@ if census @e CAP30 "$CAP30" 'didEnterBackgroundNotification' PF 'searchFieldHold
 else
   bad "F30-28 久置脱钩收敛漂移"
 fi
+# F30-29 搜索键盘自动收起根治（用户 2026-12-16 真机）：第一响应者探针旧形
+# capture 挂 NSObject 子类+读 sender 双重恒假，verify 只剩 didShow 单源，冷升起
+# 超 0.5s 误判吞焦、重试辞焦杀升起中键盘。锁：捕获挂 UIResponder 扩展认 self、
+# verifying 在途账盖 attempt2 升起窗、旧窄标记零残留、保持景单次 activate。
+# 负对照：探针退回 Probe 形/删 verifying/景连发 activate 即红。
+if census @e CAP30 "$CAP30" 'momentCaptureFirstResponder' PF \
+   'FirstResponderCapture.current = self' PF 'verifying = true' PF \
+   '!SearchFocusGate.shared.verifying' PF \
+   && census @f "$HHDR" 'class Probe' A 'retrying' A \
+   @f MomentSimKbScenes.swift 'openSearchHoldScene' P; then
+  ok "F30-29 自动收起根治（FR探针认self/verifying在途账/保持景）"
+else
+  bad "F30-29 自动收起根治漂移（探针恒假或在途账缺失）"
+fi
+# F30-30 横屏/Duo 搜索保持景（用户 2026-12-16 09:59 裁定横屏/Duo 也要
+# 模拟器验证+验证图）：竖栏搜索钮真点按靶发布（无障碍帧中心，workflow
+# idb HID tap，非 activateSearch 程序入口）、单次点按保持/输入/收起/再点
+# 保持、胶囊贴键盘间距与竖栏位置量测、形态非 inline 才发靶。负对照：
+# 删景/退回程序入口连发/删几何断言即红。
+if census @f MomentSimKbScenes.swift 'openSearchHoldFormScene' P \
+   'formtap' P 'gapToKb' P 'search-form rail' P \
+   && census @f MomentSimScenes.swift 'search-hold-form' P; then
+  ok "F30-30 横屏/Duo搜索保持景（真点按靶/保持输入再点/几何量测）"
+else
+  bad "F30-30 横屏/Duo搜索保持景漂移（景或真点按靶缺失）"
+fi
+# F30-31 竖屏搜索保持景（用户 2026-12-16 11:07「竖屏呢」补线）：inline
+# 原地展开真点按（字段窗坐标靶，workflow idb HID tap，非 activateSearch
+# 程序入口）、升起保持/展开宽 140 量测/输入/收起/再点保持、保持图边缘列
+# 白带扫描记账。负对照：删景/退回程序入口/删宽量测或像素扫描即红。
+if census @f MomentSimKbScenes.swift 'openSearchHoldPortraitScene' P \
+   'porttap' P 'fieldW' P 'search-portrait form' P \
+   && census @f MomentSimScenes.swift 'search-hold-portrait' P \
+   && census @f ../../../../.github/workflows/ios-simulator.yml 'run_search_portrait' P 'kb_pixel_scan' P \
+   && census @f ../../../../scripts/kb_pixel_scan.py 'whitesegs' P; then
+  ok "F30-31 竖屏搜索保持景（真点按靶/保持宽140输入再点/白带扫描）"
+else
+  bad "F30-31 竖屏搜索保持景漂移（景或真点按靶/扫描缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9
