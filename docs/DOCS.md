@@ -253,6 +253,7 @@
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_ios_home_search_focus_diag_20261215.md` — 首页搜索胶囊弹不出键盘日志定性（2026-12-15）
 - `fix_ios_inline_tap_panel_20261214.md` — iOS 同行混排点击统一编辑框面板（线 E，2026-12-14）
+- `fix_ios_kb_avoid_tail_20261216.md` — iOS 编辑页键盘避让尾行残余根治（线 E，2026-12-16）
 - `fix_ios_kb_corner_mirror_clip_20261215.md` — iOS 键盘圆角白填根治（2026-12-15）
 - `fix_ios_kb_corner_transparent_20261215.md` — iOS 键盘直角无圆角悬浮根治（2026-12-15）
 - `fix_ios_kb_corner_white_20261216.md` — iOS 键盘白角复发根治（2026-12-16）

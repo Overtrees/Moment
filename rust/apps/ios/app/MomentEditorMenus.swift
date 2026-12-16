@@ -981,7 +981,9 @@ extension EditorView {
                 }
                 .frame(maxWidth: .infinity,
                        maxHeight: .infinity)
-                .padding(.bottom, ui.kbHeight + 1)
+                .padding(.bottom,
+                         ui.kbHeight
+                             + duoChrome.kbCapsuleGap)
             }
         }
         .ignoresSafeArea(.all, edges: .bottom)
