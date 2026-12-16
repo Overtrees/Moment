@@ -205,8 +205,19 @@ struct MomentApp: App {
                 // white_corners）：背景须延展到键盘
                 // 玻璃圆角之后，不靠默认 regions
                 // 口径，升起/收起动画期不露白。
-                T.bg.ignoresSafeArea(
-                    [.container, .keyboard])
+                // 背景面认 UIKit representable 绘制
+                // 面（fix_ios_launch_underlay_spin
+                // 判别 3 实证）：远程键盘 backdrop
+                // 只采样 UIKit 绘制面，SwiftUI 色层
+                // 不在采样面内（角区回落白）；本面
+                // 由 SwiftUI 管放置与序位（ZStack
+                // 背层恒在内容之下），无外来子视图
+                // 序位战争，结构上不可能盖内容。
+                KbBackdropSurface()
+                    .frame(maxWidth: .infinity,
+                           maxHeight: .infinity)
+                    .ignoresSafeArea(
+                        [.container, .keyboard])
                 // S2 分流：安全模式先渲染 RescueView、
                 // 不构建 ListView（判定已在 Library
                 // .init 完成）；开屏宿主只在正常模式

@@ -192,6 +192,12 @@ struct EditorView: View {
         var userScrollAt: TimeInterval = 0
         var kbVisibleAtUserScroll = false
         var followScrollUntil: TimeInterval = 0
+        /// reveal 几何就绪重试账（fix_ios_kb_
+        /// avoid_tail 场景二）：新建行落焦时光标
+        /// 几何（段帧/矩形）可能未就绪，跟随以有
+        /// 界重试等就绪再裁决，单飞取消旧账。
+        var followRetryWork: DispatchWorkItem?
+        var followRetryLeft: Int = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {

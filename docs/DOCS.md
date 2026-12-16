@@ -98,13 +98,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（637 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（639 份）与 docs/archive/（313 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（345 份）
+### fix_* — 修复线（348 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -247,6 +247,7 @@
 - `fix_ios_h3_flash_20261209.md` — iOS H3 完成渲染闪两行白条根治（2026-12-09）
 - `fix_ios_home_search_focus_diag_20261215.md` — 首页搜索胶囊弹不出键盘日志定性（2026-12-15）
 - `fix_ios_inline_tap_panel_20261214.md` — iOS 同行混排点击统一编辑框面板（线 E，2026-12-14）
+- `fix_ios_kb_avoid_tail_20261216.md` — iOS 编辑页键盘避让尾行残余根治（线 E，2026-12-16）
 - `fix_ios_kb_corner_mirror_clip_20261215.md` — iOS 键盘圆角白填根治（2026-12-15）
 - `fix_ios_kb_corner_transparent_20261215.md` — iOS 键盘直角无圆角悬浮根治（2026-12-15）
 - `fix_ios_kb_corner_white_20261216.md` — iOS 键盘白角复发根治（2026-12-16）
@@ -256,6 +257,7 @@
 - `fix_ios_keyboard_white_corners2_20261211.md` — iOS 键盘四角白色直角续修（线 P2，2026-12-11）
 - `fix_ios_keyboard_white_corners_20261211.md` — iOS 键盘四角白色直角根治（线 P，2026-12-11）
 - `fix_ios_keyboard_white_search_20261211.md` — 线 S：浅色首页搜索键盘左右两角白色（2026-12-11）
+- `fix_ios_launch_underlay_spin_20261216.md` — iOS 启动盖层卡死根治（2026-12-16）
 - `fix_ios_liquid_glass_20261210.md` — iOS Liquid Glass 未显形排查与修复（2026-12-10）
 - `fix_ios_md_blocks_audit_20261210.md` — iOS 全 Md 块同类异常统一排查（2026-12-10）
 - `fix_ios_mix_expand_f1_20261214.md` — 混排扩大根治 F1：iOS 数据丢失三项（2026-12-14）
@@ -267,6 +269,7 @@
 - `fix_ios_remove_edit_bar_20261215.md` — iOS 半透明充能长条去除（线E，2026-12-15）
 - `fix_ios_scroll_jank_press_state_20261211.md` — iOS 滚动卡顿/放大漂移/点按态乱触发根治（2026-12-11）
 - `fix_ios_search_kb_autodismiss_20261216.md` — iOS 搜索键盘升起后自动收起根治（2026-12-16）
+- `fix_ios_search_rotate_tap_20261216.md` — fix_search_rotate_tap — 搜索旋转后点按失效根治 + 展开同拍调优（2026-12-16）
 - `fix_ios_sel_pingpong_20261214.md` — iOS 选区乒乓环卡死根治（2026-12-14）
 - `fix_ios_sim_bottleneck_20261211.md` — Actions ios-simulator 瓶颈根治（install+cargo，2026-12-11）
 - `fix_ios_simulator_speed_20261211.md` — Actions ios-simulator 加速盘点（2026-12-11）
@@ -579,7 +582,7 @@
 - `impl_web_md_bistate_view_20261205.md` — Web MD 双态重构·乙线（渲染与点击交互）收口报告
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（23 份）
+### release_* — 发布线（22 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -604,8 +607,7 @@
 - `release_1.3.2.md` — 1.3.2 合流账（2026-12-15）
 - `release_1.3.3.md` — 1.3.3 合流账（2026-12-15）
 - `release_1.3.6.md` — 1.3.6 合流账（2026-12-15）
-- `release_1.3.7.md` — 1.3.7 合流账（2026-12-15）
-- `release_1.3.8.md` — 1.3.8 合流账（2026-12-16）
+- `release_1.3.7.md` — 1.3.7 合流账（2026-12-17，build 188 覆盖包）
 
 ### feat_* — 功能线（24 份）
 

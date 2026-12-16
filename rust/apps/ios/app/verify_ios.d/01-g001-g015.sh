@@ -907,10 +907,17 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimAuditPlain.swift",
                "MomentSimNext.swift",
                "MomentSimCaretEnter.swift",
+               # SZ216 拆分（合流 1.3.7/187）：kb 避让景/真斜杠景分册同性质豁免随迁
+               "MomentSimKbAvoid.swift",
+               "MomentSimSlashSeq.swift",
                "MomentSimMixHeadBold.swift",
                # 线 G 景分册（2026-12-15）：sim 夹具字面量面同性质豁免随立
                "MomentSimCaretJump.swift",
-               "MomentSimCalloutParity.swift"}
+               "MomentSimCalloutParity.swift",
+               # 线 D 白角判别景（2026-12-16）：sim 夹具字面量面（几何排查夹具正文）同性质豁免随立；SZ216 拆分 Dump 分册同性质随迁（2026-12-17 合流）
+               "MomentSimKbCornerScenes.swift",
+               "MomentSimKbCornerDump.swift",
+               "MomentSimSearchRotate.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1273,7 +1280,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 226:
+       if "MomentSettingsAdvanced.swift" in ln) != 232:  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

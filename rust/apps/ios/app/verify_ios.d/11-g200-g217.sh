@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 226)
+     build.count("MomentGestureHint.swift") == 232)  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4886,7 +4886,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 229)  # 空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228
+     sh.count("swift-frontend -frontend -c") == 235)  # 空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228；合流 1.3.7/187 SZ216 拆四文件入册增四遍 229→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册增两遍 233→235
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5994,7 +5994,7 @@ def rd(p):
         return ""
 import os
 view = rd("MomentEditorView.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
 header = rd("MomentEditorHeader.swift") + rd("MomentEditorHeaderCapsule.swift")  # SZ216 拆分合读
@@ -6013,7 +6013,7 @@ dragexport = rd("MomentEditorModelDragExport.swift")
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 diagcov = rd("MomentDiagCoverage.swift")
 cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
@@ -6029,11 +6029,17 @@ def need(name, cond):
 # 态、用户 2026-12-06 裁定）：Menus mdBar-
 # Layer 定义在位 + EditorView 宿主以 kbVisible
 # 把关挂载 + 停靠认 kbHeight 键盘真高（View
+# KB256-1 改判（合流 1.3.7/187，线 E 令牌单源）：
+# 底距字面量 ui.kbHeight + 1 退役，改认令牌消费
+# ui.kbHeight + duoChrome.kbCapsuleGap（令牌值 1、
+# 呈现逐值等价）+ 负对照字面量零残留；判据强度不变。
 need("KB256-1 floating-bar",
      "var mdBarLayer" in menus
      and "if ui.kbVisible" in view
      and "mdBarLayer" in view
-     and "ui.kbHeight + 1" in menus
+     and "duoChrome.kbCapsuleGap" in menus
+     and "ui.kbHeight + 1" not in menus
+     and "var kbCapsuleGap: CGFloat { 1 }" in rd("MomentDuoRail.swift")
      and ".ignoresSafeArea(.all, edges: .bottom)" in bar
      and "@Published var kbHeight" in view
      and "kbHeight = visible ? height : 0" in view)
@@ -6259,7 +6265,7 @@ def rd(p):
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 bar253 = (menus.split("var mdBarLayer", 1)[1]
           if "var mdBarLayer" in menus else "")
 diagcov = rd("MomentDiagCoverage.swift")
@@ -6561,7 +6567,7 @@ need("RD253-25 link-slash-suppress",
 # 形（游程失焦 via=endEditing + 转移 via=
 # commit-other-block 两提交点）。
 runview253 = rd("MomentEditorRunView.swift")
-viewcontent253 = rd("MomentEditorViewContent.swift")
+viewcontent253 = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 text253 = rd("MomentEditorText.swift")
 need("RD253-26 marker-lineheight",
      "font.lineHeight" in marks253
@@ -6673,7 +6679,7 @@ need("RD253-37 caret-enter",
 # typingAttributes 刷新单点 + 程序化落点两面
 # 同拍刷新（防 spacingBefore 残留步长 33/45）/
 # 滚动锚 1pt 标记不锚弹性热区 + 位移锚记行。
-content253 = rd("MomentEditorViewContent.swift")
+content253 = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 need("RD253-38 rhythm-scroll-anchor",
      "func refreshTypingAttributes(" in runcoord253
      and "in: tv.textStorage" in runcoord253
@@ -6688,15 +6694,17 @@ need("RD253-38 rhythm-scroll-anchor",
      and "caretMarkerWinYByKey" in content253
      and "kbTopWinY" in content253
      and "noteCaretWinBottom" in runlayout253
-     and "EDIT caret scroll" in content253
-     and "delta=" in content253)
+     and "EDIT caret reveal" in content253
+     and "EDIT caret scroll" not in content253
+     and "delta=" in content253
+     and "clamped=" in content253)  # RD253-38 改判（合流 1.3.7/187，线 E）：Diag 决策行更名 reveal 并增 clamped 字段，旧名零残留为负对照
 # RD253-39 面板卡死根治 + 控件裁定（2026-12-08
 # 真机四面卡死）：量测通道同值不发布（caretWin
 # Bottom/liveSel/height 三面守卫）/ pending 同拍
 # 消费清零无 async 饿死 / 面板动态高 belowSpace
 # 优先行下 / 浏览锚跟随 / 胶囊居中 + 选中条定宽
 # 4 槽 / 分享图标光学上移。
-menus253 = rd("MomentEditorMenus.swift")
+menus253 = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面
 slashdetect253 = rd("MomentEditorModelSlashDetect.swift")
 diagview253 = rd("MomentDiagView.swift")
 need("RD253-39 panel129-freeze",
@@ -6911,7 +6919,7 @@ need("RD253-52 pickup-uniform-scale",
 # 令牌单点 DragLift、按压充能 arm/end 双面、
 # 取消回落核心、落点刻度同源账、菜单弹簧入
 # 场。负对照：散写弹簧字面与瞬时取消路零残留。
-menus253 = rd("MomentEditorMenus.swift")
+menus253 = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面
 runlayout253 = rd("MomentEditorRunLayout.swift")
 need("RD253-53 pickup-polish",
      "static var liftSpring" in drag253
@@ -7011,8 +7019,9 @@ need("RD253-56 duo-rail-immersive",
      and "AvatarView(size: 72 * duo.chromeScale," in eh253
      and "var chromeScale" in rd("MomentDuoRail.swift")
      and "var titleLimit" in rd("MomentDuoRail.swift")
-     and "duoChrome.chromeScale" in rd(
-         "MomentEditorMenus.swift")
+     and "duoChrome.chromeScale" in (rd(
+         "MomentEditorMenus.swift") + rd(
+         "MomentEditorMdBar.swift"))  # SZ216 合读面：chromeScale 消费随 mdBarLayer 迁 MdBar
      and "hasRail ? 56" not in eh253
      and "avatarButton" not in rail253
      and "backButton" in rail253
@@ -7546,7 +7555,7 @@ import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 md = rd("MomentMdBlockViews.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 probes = rd("MomentBridgeUITestProbes.swift")
 problems = []
 def need(name, cond):
@@ -7824,13 +7833,13 @@ import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 eview = rd("MomentEditorView.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 duo = rd("MomentDuoRail.swift")
 nav = rd("MomentEditorModelNav.swift")
 runkeys = rd("MomentEditorRunKeys.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
 textcoord = rd("MomentEditorTextCoordinator.swift")
-content = rd("MomentEditorViewContent.swift")
+content = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 model = rd("MomentEditorModel.swift")
 ink = rd("MomentMdWidthCappedLayout.swift")
 mathv = rd("MomentMathViews.swift")
@@ -7864,8 +7873,15 @@ need("MID4-4 sel-note-caret",
 # 改判血统（2026-12-15 线 A 合流）：followCaret 双触发路
 # （caretScrollSig + kbFollowSig）×四滚动面 = 8 调用点，
 # 旧 ==4 单触发计数口径退役，判据强度不变。
+# MID4-5 改判（合流 1.3.7/187，线 E）：调用点
+# 8 触发面 + 3 重裁决漏斗（settleFollowCaret/
+# scheduleFollowRetry/scheduleClampRecheck）= 11，
+# 仍全汇 followCaret 单点裁决；settle 键盘门在位。
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy") == 8
+     content.count("followCaret(proxy") == 11
+     and "func settleFollowCaret(" in content
+     and "func scheduleFollowRetry(" in content
+     and "func scheduleClampRecheck(" in content
      and content.count("onChange(of: kbFollowSig)") == 4
      and 'surface: "col0"' in content
      and 'surface: "col1"' in content
@@ -7919,25 +7935,37 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-need("KBW-1 container-backdrop",
-     "view?.backgroundColor = T.bgUI" in root
-     and "APP root backdrop bg=page" in root)
+need("KBW-1 chain-clear-backdrop",
+     "APP root backdrop bg=chain-clear" in root
+     and "cur.backgroundColor = .clear" in root
+     and "cur.isOpaque = false" in root
+     and "inner.isOpaque = false" in root)
 need("KBW-2 root-bg-keyboard-region",
      "[.container, .keyboard]" in app)
 # KBW-4..9 改判（fix_ios_kb_corner_white2，
 # 2026-12-16 判别实证）：祖先链涂色/键盘窗
 # 涂透明/落定重涂机器整删（开/关角区同白
-# 证非根因层）；满幅延展单层认窗根视图背
-# 部 underlay（backdrop 采样面内，红底景
-# 实证），容器内 underlay 旧位零残留。负
-# 对照：私有类名涂色形态全零残留。
-need("KBW-4 root-back-underlay",
-     "func installKbUnderlay()" in root
-     and "rootView.sendSubviewToBack(underlay)"
-         in root
-     and "underlay.backgroundColor = T.bgUI"
-         in root
-     and "APP kb underlay root-back" in root
+# 证非根因层）；满幅延展单层认 underlay
+# （backdrop 采样面内，红底景实证），容器
+# 内 underlay 旧位零残留。负对照：私有类
+# 名涂色形态全零残留。
+# KBW-4 再改判（fix_ios_launch_underlay_
+# spin，判别 3 run 49783164399 定案）：背
+# 景面认 SwiftUI 自有 representable（根
+# ZStack 背层 KbBackdropSurface，UIKit 绘
+# 制面被采样、SwiftUI 管序位结构上盖不了
+# 内容）；外来子视图安装形态全零残留（根
+# 背序位战已被 SwiftUI 每趟重钉证伪、窗背
+# 不采样）。负对照：任一外来安装形态回潮
+# 即红。
+need("KBW-4 repr-backdrop-surface",
+     "struct KbBackdropSurface" in root
+     and "kb-backdrop-surface" in root
+     and "KbBackdropSurface()" in app
+     and "installKbUnderlay" not in root
+     and "belowSubview" not in root
+     and "sendSubviewToBack" not in root
+     and "APP kb backdrop surface=repr" in root
      and "applyBackdrop()" in root)
 need("KBW-5 no-keyboard-paint",
      "paintKeyboardWindow" not in root
@@ -7952,9 +7980,9 @@ need("KBW-6 no-ancestor-chain",
      and "APP backdrop chain page" not in root
      and root.count("layer.backgroundColor = T.bgUI")
          == 0)
-need("KBW-7 no-container-underlay",
-     root.count("let underlay = UIView") == 1
-     and "view.addSubview(underlay)" not in root)
+need("KBW-7 no-foreign-underlay",
+     "let underlay = UIView" not in root
+     and "addSubview(underlay)" not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
@@ -7962,7 +7990,15 @@ need("KBW-3 hosts-clear-over-root",
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
-     and "kb-corner2-plain" in rd("MomentSimScenes.swift"))
+     and "kb-corner2-plain" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-rootred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-conred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-transred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-rootred2" in rd("MomentSimScenes.swift")
+     and "launch-underlay" in rd("MomentSimScenes.swift")
+     and "launch-underlay-top" in rd("MomentSimScenes.swift")
+     and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
 need("KBW-9 kbdiag-on-didshow",
      "keyboardDidShowNotification" in root
      and "kbDiagDump()" in root
@@ -7983,17 +8019,61 @@ need("KBW-10 kbdiag-dump",
 need("KBW-11 kb-decision-log",
      "func kbDecisionLog()" in root
      and "APP kb decision coverage=" in root
-     and "root-underlay" in root
-     and "opaque:" in root)
+     and "repr-surface" in root
+     and "opaque:" in root
+     and '" src=" + src' in root
+     and 'src = "weather"' in root
+     and 'src = "editor"' in root
+     and 'var src = "search"' in root
+     and "isSecureTextEntry" in root)
 need("KBW-12 kbdiag-gated",
      "moment.kbdiag.tree" in root)
-need("KBW-13 underlay-reinstall",
-     "u.superview === rootView" in root
-     and "underlay.isOpaque = true" in root
-     and "surface=window-root" in root)
-need("KBW-14 underlay-trait-log",
-     "APP kb underlay trait style=" in root
+# KBW-13 改判（fix_ios_launch_underlay_
+# spin）：背景面入窗账每窗一次（窗身份守
+# 卫），面本体不透明由 representable 认；
+# 负对照：删每窗守卫/不透明即红。
+need("KBW-13 surface-per-window-log",
+     "kbSurfaceWindow !== window" in root
+     and "noteKbSurfaceWindow()" in root
+     and "v.isOpaque = true" in root)
+need("KBW-14 backdrop-trait-log",
+     "APP kb backdrop trait style=" in root
      and "color=dynamic-reresolve" in root)
+# KBW-17 sim 景跨文件访问锁（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump）：
+# Dump 分册跨文件调用 Scenes 三助手，private 即 sim 编译红（设备构建不编 sim 面、
+# 本地门禁测不出，CI 49854547194 实锤）。负对照：任一助手回 private 即红。
+need("KBW-17 sim-crossfile-access",
+     "func kbCorner2Dump" in rd("MomentSimKbCornerDump.swift")
+     and "private func kbFindContainerView" not in rd("MomentSimKbCornerScenes.swift")
+     and "private func kbFindBackdropSurface" not in rd("MomentSimKbCornerScenes.swift")
+     and "private func kbSafeRegions" not in rd("MomentSimKbCornerScenes.swift"))
+# KBW-15..16 启动卡死根治锁（fix_ios_
+# launch_underlay_spin，真机验证日志定
+# 案 H1 盖层）：容器零层级变更（背景面归
+# SwiftUI 自有 representable），布局回调
+# 零层级变更；coverage 认背景面事实判定
+# （identifier+帧底延展+不透明，不认类名
+# 子串）。负对照：布局段注入 addSubview
+# 即红；删 identifier 判定即红。
+_layout_segs = root.split(
+    "override func viewDidLayoutSubviews()")[1:]
+_layout_clean = all(
+    "addSubview" not in seg.split("override func")[0]
+    and "insertSubview" not in seg.split("override func")[0]
+    and "removeFromSuperview" not in seg.split("override func")[0]
+    for seg in _layout_segs) and len(_layout_segs) >= 2
+need("KBW-15 no-layout-hierarchy",
+     "didMoveToWindow" in root
+     and "onMoveToWindow" in root
+     and "noteKbSurfaceWindow()" in root
+     and _layout_clean)
+need("KBW-16 coverage-surface-fact",
+     "func kbFindBackdropSurface(" in root
+     and root.count('"kb-backdrop-surface"') >= 2
+     and "none:no-surface" in root
+     and "none:hidden" in root
+     and "none:chain-opaque:" in root
+     and "surfaceBottom=" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8001,7 +8081,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..14 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/underlay重装/trait账）"
+  ok "KBW-1..16 键盘角区系统基线（根底单源/键盘区延展/承载透底/representable背景面单层/禁键盘窗涂色/禁祖先链/禁外来underlay/判别景注册/KBDIAG/分层决策账/全树开关化/每窗一次入窗账/trait账/布局零层级变更/背景面事实判定）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
@@ -8522,7 +8602,7 @@ import glob, re
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 atom = src.get("MomentAtomKind.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8565,7 +8645,7 @@ need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in co
      and sum(src.get(c, "").count("T.glassSubtitle") for c in consumers) >= 26)
 need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
      and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("GLASSSUB-5 sim-scenes", '"glass-subtitle-dark"' in scenes and '"glass-subtitle-light"' in scenes
      and "func openGlassSubtitleScene" in scenes)
 print("GLASSSUB FAIL: " + "; ".join(problems) if problems else "GLASSSUB OK")
@@ -8591,7 +8671,7 @@ need("DINODARK-2 color-unchanged", "dyn(0x8A9BB0, 0xE5E7EB)" in tok and "T.iconM
 need("DINODARK-3 avatar-consume", "Self.strokeWidth(" in av and "colorScheme == .dark" in av and "lineWidth: 22" not in av)
 need("DINODARK-4 export-consume", "DinoView.strokeWidth(" in src.get("MomentExportPdfDraw.swift", "")
      and "setLineWidth(22" not in src.get("MomentExportPdfDraw.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("DINODARK-5 sim-scenes", '"dino-dark-line12"' in scenes and '"dino-light-line22"' in scenes
      and "func openDinoLineScene" in scenes)
 print("DINODARK FAIL: " + "; ".join(problems) if problems else "DINODARK OK")
@@ -8670,7 +8750,7 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
 need("CARETANCHOR-5 affinity", "selectionAffinity == .backward" in src.get("MomentEditorTextView.swift","") and "let upstream = offset > 0" in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
@@ -8728,7 +8808,7 @@ echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-vc = src.get("MomentEditorViewContent.swift", "")
+vc = src.get("MomentEditorViewContent.swift", "") + src.get("MomentEditorCaretFollow.swift", "")  # SZ216 拆分合读面（合流 1.3.7/187）：跟随机制迁 CaretFollow，判据不变
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8737,14 +8817,21 @@ need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tv
 need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "adjustedContentInset.bottom" in vc and "clampShort=" in vc)
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
 need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
-need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 4)
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 5)
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
+need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == 5 and "guard ui.kbVisible else { return }" in vc)
+need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
+need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
+need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
+need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorView.swift", ""))
+need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
+need("KBAVOID-14 clamp-recheck", "func scheduleClampRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleClampRecheck(" in vc)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..7 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景"
+  ok "KBAVOID-1..14 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi
@@ -8762,7 +8849,7 @@ need("EDITBAR-1 bar-removed", ".fill(T.pressBg)" not in row and "chargeInsets" n
 need("EDITBAR-2 arm-recheck", "disarmed-at-arm" in src.get("MomentDrag.swift","") and "if !row.enabled()" in src.get("MomentDrag.swift",""))
 need("EDITBAR-3 arm-editing-guard", "press arm skip editing" in src.get("MomentEditorModelDragExport.swift","") and "guard editingBlockId != id" in src.get("MomentEditorModelDragExport.swift",""))
 need("EDITBAR-4 faces-kept", "layoutFaceLayers" in src.get("MomentEditorRunDecor.swift","") and "InlineAtomFace" in src.get("MomentMdFace.swift","") and "selectedBlockId == block.id" in src.get("MomentEditorBlockRow.swift","") and ".brightness(editor.pressingId" in src.get("MomentEditorBlockRow.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("EDITBAR-5 sim-scene", '"edit-bar"' in scenes and "func planEditBar()" in scenes and all(k in scenes for k in ['"quote"', '"callout"', '"codeBlock"', '"formula"', '"mathBlock"']))
 need("EDITBAR-6 negative-orphan-render", all_src.count(".fill(T.pressBg)") == 0)
 print("EDITBAR FAIL: " + "; ".join(problems) if problems else "EDITBAR OK")
@@ -8870,7 +8957,8 @@ need("EMPTYNOTE-7 marker-startup", "moment_empty_new_note_v1" in en and "runEmpt
 need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty-new keep" in en and "EDIT empty-new startup" in en and '"EDIT empty-new discard"' in src.get("MomentDiagCoverage.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 226 and build.count("MomentSimEmptyNote.swift") == 226 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+# EMPTYNOTE-10 遍数锚（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 232 and build.count("MomentSimEmptyNote.swift") == 232 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")

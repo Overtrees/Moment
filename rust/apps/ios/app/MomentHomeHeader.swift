@@ -28,6 +28,29 @@ final class HomeScrollOffset: ObservableObject {
     @Published var offset: CGFloat = 0
 }
 
+/// 搜索字段身份（fix_search_rotate_tap）：inline
+/// 原地展开面与键盘胶囊面各一字段，焦点枚举
+/// case 定向活字段；形态迁移时新面字段按 case
+/// 认领焦点意图（见 HomeSearchFieldRow
+/// onAppear）。
+enum SearchFieldID: Hashable {
+    case inline, capsule
+}
+
+extension ListView {
+    /// 当前形态的搜索字段身份单点：置焦写与
+    /// 字段绑定同认此派生，禁散布形态谓词。
+    var currentSearchFieldID: SearchFieldID {
+        DuoChrome.shared.searchUsesKeyboardCapsule
+            ? .capsule : .inline
+    }
+    /// 焦点写入口单点：true 定向当前形态活
+    /// 字段 case、false 辞焦。
+    func setSearchFocus(_ on: Bool) {
+        searchFocus = on ? currentSearchFieldID : nil
+    }
+}
+
 /// 首页浮动页眉：左侧 72 头像即标题区（点进设置，
 /// 无大文本标题）+ 右侧 66 高两态搜索胶囊；滚动紧
 /// 凑时头像渐缩淡出、搜索隐藏、中央出现「此刻」胶
@@ -37,7 +60,7 @@ struct HomeFloatingHeader: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
     @ObservedObject var scroll: HomeScrollOffset
-    var searchFocused: FocusState<Bool>.Binding
+    var searchFocus: FocusState<SearchFieldID?>.Binding
     var onResignSearch: () -> Void
     var onActivateSearch: () -> Void
     @EnvironmentObject private var langStore: LangStore
@@ -47,6 +70,9 @@ struct HomeFloatingHeader: View {
     // Duo 竖栏在位（fix_duo_folded_immersive）：
     // 头像/搜索迁竖栏竖排，紧凑标题留内容区。
     @ObservedObject private var duo = DuoChrome.shared
+    // 键盘动画同拍账（展开动画时长认系统键盘
+    // 通知，见 KeyboardAnimBox）。
+    @StateObject private var kbAnim = KeyboardAnimBox()
 
     private var f15: CGFloat {
         FontFactory.scaledSize(15, style: .subheadline)
@@ -88,7 +114,7 @@ struct HomeFloatingHeader: View {
     /// 钮列淡出；紧凑「此刻」胶囊同既有口径。
     private var railBody: some View {
         ZStack(alignment: .topTrailing) {
-            if compactP >= 1 && !searchFocused.wrappedValue {
+            if compactP >= 1 && !(searchFocus.wrappedValue != nil) {
                 Button {
                     onResignSearch()
                     nav.openSettings()
@@ -134,9 +160,9 @@ struct HomeFloatingHeader: View {
             .offset(x: duo.homeForm == .duoRail
                     ? duo.barTrailing
                         + duo.railCenterOffsetX : 0)
-            .opacity(searchFocused.wrappedValue ? 0 : 1)
+            .opacity((searchFocus.wrappedValue != nil) ? 0 : 1)
             .allowsHitTesting(
-                !searchFocused.wrappedValue)
+                !(searchFocus.wrappedValue != nil))
         }
         .frame(maxWidth: .infinity, alignment: .topTrailing)
         // 竖栏列高 = 系统簇下顶距 188 + 头像 +
@@ -192,10 +218,24 @@ struct HomeFloatingHeader: View {
                 searchCapsule
                     .opacity(1 - compactP)
                     .allowsHitTesting(compactP < 1)
-                    // 搜索展开/收起交叉淡入（M5）：动
-                    // 画值 = 焦点派生展开态（单一真相）。
-                    .animation(.easeInOut(duration: 0.2),
-                               value: searchFocused.wrappedValue)
+                    // 搜索展开/收起与键盘同拍（M5+
+                    // fix_search_rotate_tap）：动画
+                    // 时长认键盘 willShow/willHide
+                    // 通知账、值 = 焦点派生展开态
+                    // （单一真相），宽与键盘升起
+                    // 同时长同曲线落定。
+                    .animation(kbAnim.animation,
+                               value: (searchFocus.wrappedValue != nil))
+                    .onReceive(NotificationCenter.default
+                        .publisher(for: UIResponder
+                            .keyboardWillShowNotification)) { n in
+                        kbAnim.capture(n)
+                    }
+                    .onReceive(NotificationCenter.default
+                        .publisher(for: UIResponder
+                            .keyboardWillHideNotification)) { n in
+                        kbAnim.capture(n)
+                    }
             }
             // 「此刻」小标题（Web 真值）：进度满才出现
             // （Web 为 visibility 阈值切换），呈现加
@@ -282,40 +322,49 @@ struct HomeFloatingHeader: View {
         ZStack(alignment: .leading) {
             HomeSearchFieldRow(
                 nav: nav, library: library,
-                searchFocused: searchFocused,
-                fieldWidth: searchFocused.wrappedValue
+                searchFocus: searchFocus,
+                fieldID: .inline,
+                fieldWidth: (searchFocus.wrappedValue != nil)
                     ? 140 * duo.chromeScale : 0)
                 .padding(.horizontal, 14)
                 .frame(height: 66 * duo.chromeScale)
                 .glassControl(radius: Radius.pill)
-                .opacity(searchFocused.wrappedValue
+                .opacity((searchFocus.wrappedValue != nil)
                          ? 1 : 0)
                 .allowsHitTesting(
-                    searchFocused.wrappedValue)
-            if !searchFocused.wrappedValue {
-                Button {
-                    onActivateSearch()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: Icons.magnifyingglass)
-                            .font(FontFactory.font(
-                                size: searchIconOut,
-                                weight: .bold))
-                            .frame(width: searchIconOut,
-                                   height: searchIconOut)
-                        Text(Lang.t("search.trigger"))
-                            .font(FontFactory.font(size: searchIconOut, weight: .regular))
-                            .tracking(-0.1)
-                            .foregroundStyle(T.glassLabel)
-                    }
-                    .foregroundStyle(T.glassSubtitle)
-                    .padding(.horizontal, 18)
-                    .frame(height: 66 * duo.chromeScale)
-                    .glassControl(radius: Radius.pill)
+                    (searchFocus.wrappedValue != nil))
+            // 触发钮恒在层级（fix_search_rotate_
+            // tap 顿挫根治件一）：旧 `if !focused`
+            // 条件移除使置焦同事务内结构 diff 与
+            // 宽动画同帧竞争（展开首帧顿挫+焦点
+            // 写被移除面吞没风险）；恒在+透明度/
+            // 命中切换与竖栏钮同式，过渡只剩宽
+            // 与透明度两条连续量。
+            Button {
+                onActivateSearch()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: Icons.magnifyingglass)
+                        .font(FontFactory.font(
+                            size: searchIconOut,
+                            weight: .bold))
+                        .frame(width: searchIconOut,
+                               height: searchIconOut)
+                    Text(Lang.t("search.trigger"))
+                        .font(FontFactory.font(size: searchIconOut, weight: .regular))
+                        .tracking(-0.1)
+                        .foregroundStyle(T.glassLabel)
                 }
-                .buttonStyle(CardPressStyle())
-                .transition(.opacity)
+                .foregroundStyle(T.glassSubtitle)
+                .padding(.horizontal, 18)
+                .frame(height: 66 * duo.chromeScale)
+                .glassControl(radius: Radius.pill)
             }
+            .buttonStyle(CardPressStyle())
+            .opacity((searchFocus.wrappedValue != nil)
+                     ? 0 : 1)
+            .allowsHitTesting(
+                !(searchFocus.wrappedValue != nil))
         }
     }
 }
@@ -329,7 +378,8 @@ struct HomeFloatingHeader: View {
 struct HomeSearchFieldRow: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
-    var searchFocused: FocusState<Bool>.Binding
+    var searchFocus: FocusState<SearchFieldID?>.Binding
+    var fieldID: SearchFieldID
     var fieldWidth: CGFloat?
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var duo = DuoChrome.shared
@@ -353,31 +403,39 @@ struct HomeSearchFieldRow: View {
                 .font(FontFactory.font(size: f15, weight: .regular))
                 .frame(width: fieldWidth,
                        height: 40 * duo.chromeScale)
-                .focused(searchFocused)
+                .focused(searchFocus, equals: fieldID)
                 .submitLabel(.search)
-                // 字段重挂验证（旋转/折展形态迁移新
-                // 面字段入层）：焦点意图在而键盘被迁移
-                // 吞掉时同路自愈，见 SearchFocusGate。
+                // 字段重挂认领（旋转/折展形态迁移新
+                // 面字段入层）：焦点意图在（任一 case）
+                // 即认领为本面 case 并 arm 验证——迁
+                // 移吞焦同路自愈，见 SearchFocusGate；
+                // 旧 Bool 单绑定下新面写 true 被焦点
+                // 引擎按已卸载旧字段身份回写 false
+                // （fix_search_rotate_tap）。
                 .onAppear {
-                    guard searchFocused.wrappedValue
+                    guard searchFocus.wrappedValue != nil
                     else { return }
+                    if searchFocus.wrappedValue != fieldID {
+                        searchFocus.wrappedValue = fieldID
+                    }
                     SearchFocusGate.shared.arm {
-                        searchFocused.wrappedValue = $0
+                        searchFocus.wrappedValue =
+                            $0 ? fieldID : nil
                     }
                 }
                 .onSubmit {
                     nav.searchCloseSrc = "submit"
                     SearchFocusGate.shared.cancel()
-                    searchFocused.wrappedValue = false
+                    searchFocus.wrappedValue = nil
                 }
-                .accessibilityHidden(!searchFocused.wrappedValue)
+                .accessibilityHidden(!(searchFocus.wrappedValue != nil))
             if !nav.query.isEmpty {
                 Button {
                     nav.query = ""
                     library.search("")
                     nav.searchCloseSrc = "clear"
                     SearchFocusGate.shared.cancel()
-                    searchFocused.wrappedValue = false
+                    searchFocus.wrappedValue = nil
                 } label: {
                     Image(systemName: Icons.xmarkCircleFill)
                         .foregroundStyle(T.glassSubtitle)
@@ -386,6 +444,29 @@ struct HomeSearchFieldRow: View {
                     Lang.t("empty.clear_search"))
             }
         }
+    }
+}
+
+/// 键盘动画时长账（fix_search_rotate_tap 顿挫
+/// 根治件二）：胶囊展开/收起动画认系统键盘
+/// willShow/willHide 的 animationDuration 同
+/// 拍驱动——旧写死 0.2s easeInOut 与键盘约
+/// 0.25s 升起错拍成两段顿挫（用户 2026-12-16
+/// 22:28 真机实报）。时长单点入账、两面
+/// （inline 展开/键盘胶囊高）同消费；曲线
+/// easeInOut 近似系统键盘曲线，时长同拍是
+/// 主因项。缺省 0.25（首帧无通知时）。
+final class KeyboardAnimBox: ObservableObject {
+    @Published var duration: Double = 0.25
+    func capture(_ n: Notification) {
+        if let d = n.userInfo?[UIResponder
+            .keyboardAnimationDurationUserInfoKey]
+            as? Double, d > 0 {
+            duration = d
+        }
+    }
+    var animation: Animation {
+        .easeInOut(duration: duration)
     }
 }
 
@@ -502,6 +583,18 @@ final class SearchFocusGate {
         generation += 1
         verifying = false
     }
+    /// 形态切换清账（fix_search_rotate_tap）：
+    /// 旋转/折展时键盘帧通知链 churn（willHide
+    /// 可吞、didShow 可重发），通知账跨形态不
+    /// 可信——真机 22:22:49 arm kbVisible=1
+    /// 陈旧（键盘已收、账面恒真）。形态一变
+    /// 即清在位/见证两账，键盘若真在位 didShow
+    /// 重记，不在位不留陈旧真；verify 另有第
+    /// 一响应者实查兜底，清账只去陈旧源。
+    func resetKeyboardAccount() {
+        keyboardVisible = false
+        keyboardSeen = false
+    }
     private func verify(gen: Int, attempt: Int,
                         setFocused: @escaping (Bool) -> Void) {
         DispatchQueue.main.asyncAfter(
@@ -583,19 +676,21 @@ final class KeyboardFrameBox: ObservableObject {
 struct HomeSearchKeyboardCapsule: View {
     @ObservedObject var nav: ListView.NavState
     @ObservedObject var library: Library
-    var searchFocused: FocusState<Bool>.Binding
+    var searchFocus: FocusState<SearchFieldID?>.Binding
     @ObservedObject private var duo = DuoChrome.shared
     @StateObject private var kb = KeyboardFrameBox()
+    @StateObject private var kbAnim = KeyboardAnimBox()
     var body: some View {
         if duo.searchUsesKeyboardCapsule {
             GeometryReader { geo in
             HomeSearchFieldRow(
                 nav: nav, library: library,
-                searchFocused: searchFocused,
+                searchFocus: searchFocus,
+                fieldID: .capsule,
                 fieldWidth: nil)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: 560)
-                .frame(height: searchFocused.wrappedValue
+                .frame(height: (searchFocus.wrappedValue != nil)
                        ? 52 * duo.chromeScale : 0)
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
@@ -605,14 +700,14 @@ struct HomeSearchKeyboardCapsule: View {
                 // 屏实证 UIScreen bounds 恒竖屏高、
                 // h−minY 把胶囊顶出屏顶，帧高同编
                 // 辑页 kbHeight 口径）。
-                .padding(.bottom, searchFocused.wrappedValue
+                .padding(.bottom, (searchFocus.wrappedValue != nil)
                          ? max(0, kb.bottom
                                - geo.safeAreaInsets.bottom)
                            + 1 : 0)
-                .opacity(searchFocused.wrappedValue ? 1 : 0)
-                .allowsHitTesting(searchFocused.wrappedValue)
-                .animation(.easeInOut(duration: 0.2),
-                           value: searchFocused.wrappedValue)
+                .opacity((searchFocus.wrappedValue != nil) ? 1 : 0)
+                .allowsHitTesting((searchFocus.wrappedValue != nil))
+                .animation(kbAnim.animation,
+                           value: (searchFocus.wrappedValue != nil))
                 .frame(maxWidth: .infinity,
                        maxHeight: .infinity,
                        alignment: .bottom)
@@ -630,8 +725,14 @@ struct HomeSearchKeyboardCapsule: View {
                 }
                 .onReceive(NotificationCenter.default
                     .publisher(for: UIResponder
-                        .keyboardWillHideNotification)) { _ in
+                        .keyboardWillHideNotification)) { n in
+                    kbAnim.capture(n)
                     kb.bottom = 0
+                }
+                .onReceive(NotificationCenter.default
+                    .publisher(for: UIResponder
+                        .keyboardWillShowNotification)) { n in
+                    kbAnim.capture(n)
                 }
             }
         }

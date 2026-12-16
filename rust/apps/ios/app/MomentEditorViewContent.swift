@@ -94,6 +94,13 @@ extension EditorView {
             .padding(.horizontal, 16)
             .padding(.top, duoChrome.editorTopPad)
             .padding(.bottom, 40 + ui.kbPad)
+            .onGeometryChange(for: CGFloat.self) {
+                geo in geo.size.height
+            } action: { _ in
+                settleFollowCaret(
+                    proxy, surface: "single",
+                    scope: nil)
+            }
         }
         .coordinateSpace(name: "editorScroll")
         .onGeometryChange(for: CGRect.self) { geo in
@@ -126,169 +133,6 @@ extension EditorView {
         // 现（量测逐值同为照片止于 825.7pt），整
         // 层下沉 UIKit 后退役，见 docs/reports/
         // fix_bg_bottom_band_5.md。
-    }
-
-    /// 滚动跟随 1pt 底标记（各滚动面一份，id
-    /// 按面名区分防 scrollTo 串面）：锚对象恒为
-    /// 本标记（旧形态锚 focusHotZone 弹性热区，
-    /// 分数锚点落在热区内部、最新行被顶至距胶
-    /// 囊约 279pt 空白，模拟器量测）。标记窗位
-    /// 回写供位移锚换算。
-    func caretScrollMarker(_ surface: String)
-        -> some View {
-        Color.clear
-            .frame(height: 1)
-            .id("caret-scroll-bottom-\(surface)")
-            .onGeometryChange(
-                for: CGFloat.self) { geo in
-                geo.frame(in: .global).minY
-            } action: { y in
-                ui.caretMarkerWinYByKey[surface] = y
-            }
-    }
-
-    /// 跟随触发源：caret=落焦/选区/打字/面板
-    /// 开合（恒跟随）；keyboard=键盘升起/帧变/
-    /// kbPad 落定（手动滚动后不抢回，见下守卫）。
-    enum CaretFollowReason { case caret, keyboard }
-
-    /// 滚动跟随光标单点（单列/flow 双栏/
-    /// independent 双栏共用）。触发双路
-    /// （fix_ios_kb_caret_visibility，2026-12-15
-    /// 真机：点正文最下行键盘升起页面不上推）：
-    /// 旧形态只挂 caretScrollSig，点按落焦与光
-    /// 标矩形喂入都在键盘通知前落定、跟随判读
-    /// 时 kbVisible 恒假直接返回，键盘升起后签
-    /// 名再无变化、永不重判——被点行沉键盘后。
-    /// 现键盘事实（可见/帧高/kbPad 落定）自成
-    /// kbFollowSig 第二触发路，升起同拍重判。
-    /// 光标行矩形现取 tv caretRect 窗位（不认
-    /// 存储值：手动滚动/跟随自身滚动后存储值陈
-    /// 旧，旧形态二次触发按陈旧行底重复滚动）；
-    /// tv 不在位回落存储值。执行按 delta 直调
-    /// UIScrollView contentOffset 并钳可滚域
-    /// （替 1pt 标记分数锚：光标下方有大图/长
-    /// 尾时标记窗位远在屏下、锚钳 0.95 过滚整
-    /// 页把光标行顶到页眉下）；滚动面未注册时
-    /// 回落标记锚旧路。余量 = 胶囊高（Duo-
-    /// Chrome mdBarCapsuleH 单源）+ 间距 1 +
-    /// 余量 8，行底恰停胶囊上方 8pt；动画认
-    /// 键盘通知时长与键盘同拍。手动滚动守卫：
-    /// 键盘在位时用户已手动滚动且其后无新光标
-    /// 事件，键盘帧变触发不抢回（落焦/打字走
-    /// caret 路恒跟随）。kbPad 落定再触发使可
-    /// 滚域不足时的钳位残差同序补滚（现取矩形
-    /// 保证幂等、已达标 delta=0 不动）。
-    func followCaret(_ proxy: ScrollViewProxy,
-                     surface: String,
-                     scope: Range<Int>?,
-                     reason: CaretFollowReason = .caret) {
-        guard let key = caretRowKey,
-              let bid = editor.editingBlockId
-                ?? editor.focusBlockId,
-              let idx = editor.blocks.firstIndex(
-                where: { $0.id == bid })
-        else { return }
-        if let scope, !scope.contains(idx) {
-            return
-        }
-        if reason == .keyboard,
-           ui.kbVisibleAtUserScroll,
-           ui.userScrollAt > editor.caretEventAt,
-           ui.userScrollAt > 0 {
-            DiagLog.shared.log(.trace,
-                "EDIT caret scroll skip surface="
-                + "\(surface) reason=userScrolled")
-            return
-        }
-        guard let win = ui.scrollWinByKey[surface],
-              win.height > 0
-        else { return }
-        // 光标行矩形现取（tv 在位恒真值）。
-        var rowTop = editor.caretWinTop
-        var rowBottom = editor.caretWinBottom
-        if let tv = editor.tvForBlock(bid),
-           tv.window != nil,
-           let pos = tv.position(
-               from: tv.beginningOfDocument,
-               offset: tv.selectedRange.location
-                   + tv.selectedRange.length) {
-            let r = tv.convert(
-                tv.caretRect(for: pos), to: nil)
-            if r.height > 0, r.minY.isFinite {
-                rowTop = r.minY
-                rowBottom = r.maxY
-            }
-        }
-        guard rowBottom > rowTop else { return }
-        let kbTop = ui.kbTopWinY
-        let capsuleH = duoChrome.mdBarCapsuleH
-        let targetBottom = kbTop
-            - (capsuleH + 1 + 8)
-        let targetTop = win.minY
-            + (surface.hasPrefix("col")
-               ? 8 : duoChrome.editorTopPad + 8)
-        let delta: CGFloat
-        if ui.kbVisible, kbTop > 0,
-           rowBottom > targetBottom {
-            delta = rowBottom - targetBottom
-        } else if rowTop < targetTop {
-            delta = rowTop - targetTop
-        } else { return }
-        let duration = reason == .keyboard
-            ? ui.kbAnimDuration : 0.2
-        ui.followScrollUntil =
-            CFAbsoluteTimeGetCurrent() + duration + 0.25
-        if let sv = ui.scrollViewByKey[surface]?.sv,
-           sv.window != nil {
-            let minY = -sv.adjustedContentInset.top
-            let maxY = max(minY,
-                sv.contentSize.height
-                    + sv.adjustedContentInset.bottom
-                    - sv.bounds.height)
-            let want = sv.contentOffset.y + delta
-            let clamped = min(max(want, minY), maxY)
-            DiagLog.shared.log(.trace,
-                "EDIT caret scroll key=\(key) "
-                + "surface=\(surface) "
-                + "reason=\(reason == .keyboard ? "kb" : "caret") "
-                + "dir=\(delta > 0 ? "down" : "up") "
-                + "rowTop=\(Int(rowTop)) "
-                + "rowBottom=\(Int(rowBottom)) "
-                + "kbTop=\(Int(kbTop)) "
-                + "target=\(Int(targetBottom)) "
-                + "delta=\(Int(delta)) "
-                + "offset=\(Int(sv.contentOffset.y))"
-                + "->\(Int(clamped)) "
-                + "clampShort=\(Int(want - clamped))")
-            UIView.animate(
-                withDuration: duration,
-                delay: 0,
-                options: [.curveEaseOut,
-                          .allowUserInteraction]) {
-                sv.contentOffset = CGPoint(
-                    x: sv.contentOffset.x, y: clamped)
-            }
-            return
-        }
-        // 回落：滚动面未注册（首帧竞态）走标记锚。
-        guard let markerY =
-                ui.caretMarkerWinYByKey[surface],
-              markerY > 0
-        else { return }
-        let anchorY = min(0.95, max(0.05,
-            (markerY - delta - win.minY)
-                / win.height))
-        DiagLog.shared.log(.trace,
-            "EDIT caret scroll key=\(key) "
-            + "surface=\(surface) fallback=marker "
-            + "delta=\(Int(delta)) "
-            + "markerY=\(Int(markerY))")
-        withAnimation(.easeOut(duration: duration)) {
-            proxy.scrollTo(
-                "caret-scroll-bottom-\(surface)",
-                anchor: UnitPoint(x: 0.5, y: anchorY))
-        }
     }
 
     // ── 行单元装配（文本层原生化重构）──────────
@@ -409,7 +253,19 @@ extension EditorView {
             // visibility）：跟随动画窗外的位置变化
             // 认用户滚动，键盘帧变跟随据此不抢回；
             // 窗内变化是跟随自身执行、不记。
-            if CFAbsoluteTimeGetCurrent()
+            // 手势分类（fix_ios_kb_avoid_tail 场
+            // 景二）：系统光标揭示滚动/布局调整同
+            // 样改 offset，旧口径一律记手动、守卫
+            // 误挡键盘路补推；只认真实拖拽手势期
+            // （拖拽/追踪/惯性）的位置变化为手动。
+            let userGesture = ui.scrollViewByKey
+                .values.contains {
+                    $0.sv?.isDragging == true
+                        || $0.sv?.isTracking == true
+                        || $0.sv?.isDecelerating == true
+                }
+            if userGesture,
+               CFAbsoluteTimeGetCurrent()
                 > ui.followScrollUntil {
                 ui.userScrollAt =
                     CFAbsoluteTimeGetCurrent()
@@ -699,6 +555,13 @@ extension EditorView {
                     }
                     .padding(.trailing, 16)
                     .padding(.bottom, 24 + ui.kbPad)
+                    .onGeometryChange(for: CGFloat.self) {
+                        geo in geo.size.height
+                    } action: { _ in
+                        settleFollowCaret(
+                            proxy, surface: "col0",
+                            scope: 0..<b)
+                    }
                     .background(EditorScrollSurfaceProbe(
                         surface: "col0", ui: ui))
                 }
@@ -740,6 +603,14 @@ extension EditorView {
                     }
                         .padding(.leading, gap + 15)
                         .padding(.bottom, 24 + ui.kbPad)
+                        .onGeometryChange(
+                            for: CGFloat.self) {
+                            geo in geo.size.height
+                        } action: { _ in
+                            settleFollowCaret(
+                                proxy, surface: "col1",
+                                scope: b..<n)
+                        }
                         .background(bandTriggerProbe)
                         .background(EditorScrollSurfaceProbe(
                             surface: "col1", ui: ui))
@@ -814,6 +685,13 @@ extension EditorView {
                 .padding(.horizontal, 16)
                 .padding(.top, duoChrome.editorTopPad)
                 .padding(.bottom, 24 + ui.kbPad)
+                .onGeometryChange(for: CGFloat.self) {
+                    geo in geo.size.height
+                } action: { _ in
+                    settleFollowCaret(
+                        proxy, surface: "flow",
+                        scope: nil)
+                }
                 .background(EditorScrollSurfaceProbe(
                     surface: "flow", ui: ui))
                 .frame(maxWidth: 1440)

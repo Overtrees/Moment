@@ -357,7 +357,7 @@ iOS 原生版于 2026-11-20 定案（阶段 1 spike 验证拼音、拖拽、
 - **1.3.1→1.3.7（181–185，12-15）**：键盘避让与光标锚三支（181）；用户定版跳 1.3.4/1.3.5 出 1.3.6/184（现行可用包）；三线合流 1.3.7/185。
 - **1.3.8/186（12-16，已撤销）**：真机启动盖层卡死终判不过，Release 与 tag 已删；修复包覆盖 1.3.7、build 187 单调递增（合流树预备完成未出包，白角定案后出 188）。
 
-逐版账指针：`release_1.0.1.md`、`release_1.0.2.md`、`release_1.0.3.md`、`release_1.0.4.md`、`release_1.0.6.md`、`release_1.0.7.md`、`release_1.0.8.md`、`release_1.0.9.md`、`release_1.1.0.md`、`release_1.1.2.md`、`release_1.1.3.md`、`release_1.1.6.md`、`release_1.1.8.md`、`release_1.1.9.md`、`release_1.2.0.md`、`release_1.3.0.md`、`release_1.3.1.md`、`release_1.3.2.md`、`release_1.3.3.md`、`release_1.3.6.md`、`release_1.3.7.md`、`release_1.3.8.md`（186 撤销账，合流时并入 187 覆盖包账）。0.9.x 逐版账已打包 `docs/archive/release-legacy/`。
+逐版账指针：`release_1.0.1.md`、`release_1.0.2.md`、`release_1.0.3.md`、`release_1.0.4.md`、`release_1.0.6.md`、`release_1.0.7.md`、`release_1.0.8.md`、`release_1.0.9.md`、`release_1.1.0.md`、`release_1.1.2.md`、`release_1.1.3.md`、`release_1.1.6.md`、`release_1.1.8.md`、`release_1.1.9.md`、`release_1.2.0.md`、`release_1.3.0.md`、`release_1.3.1.md`、`release_1.3.2.md`、`release_1.3.3.md`、`release_1.3.6.md`、`release_1.3.7.md`（187 覆盖包账，含 186 撤销账并入）。0.9.x 逐版账已打包 `docs/archive/release-legacy/`。
 
 ### 2026-12-07 · 0.9.127 — MD 预览 P1/P2/P3 十项整改（build 155）
 - 版本迭代至 0.9.127 / build 155。
