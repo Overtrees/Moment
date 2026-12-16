@@ -100,6 +100,8 @@ extension ListView {
                     openSearchHoldFormScene()
                 case "search-hold-portrait":
                     openSearchHoldPortraitScene()
+                case "search-rotate":
+                    openSearchRotateScene()
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":

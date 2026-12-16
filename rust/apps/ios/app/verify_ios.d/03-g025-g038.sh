@@ -1158,6 +1158,19 @@ if census @f MomentSimKbScenes.swift 'func waitKb' =2 'waitKb(18)' =5 \
 else
   bad "F30-32 搜索保持景条件等待漂移（固定拍回潮或waitKb缺失）"
 fi
+# F30-33 搜索旋转往返景（用户 2026-12-16 22:24 真机新报：竖屏正常→
+# 横屏正常→回竖屏点胶囊无反应）：真点按三段（竖/横/竖，workflow idb
+# HID tap，非 activateSearch 程序入口）、每段提交收起、回竖屏段焦点
+# 时间线探针（probeP2 判读置焦写被拒/后辞）、展开过渡帧账（framesP1/
+# P2 逐帧 dt+宽+kbTop）。负对照：删景/退回程序入口/删探针或帧账即红。
+if census @f MomentSimKbCornerScenes.swift 'openSearchRotateScene' P \
+   'rottap' P 'probeP2' P 'framesP2' P 'RotateFrameProbe' P \
+   && census @f MomentSimScenes.swift 'search-rotate' P \
+   && census @f ../../../../.github/workflows/ios-simulator.yml 'run_search_rotate' P; then
+  ok "F30-33 搜索旋转往返景（真点按三段/焦点探针/帧账）"
+else
+  bad "F30-33 搜索旋转往返景漂移（景或探针/帧账缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9

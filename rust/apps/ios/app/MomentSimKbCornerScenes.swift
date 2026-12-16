@@ -275,5 +275,387 @@ extension ListView {
             walk(w)
         }
     }
+
+    /// 搜索旋转往返景（用户 2026-12-16 22:24
+    /// 真机新报：竖屏点搜索正常→横屏正常→回
+    /// 竖屏点胶囊无反应）：真点按三段（idb
+    /// HID，workflow 驱动）+ 每段收起走提交路
+    /// 径 + 回竖屏段焦点时间线探针（0.1s 一拍
+    /// 记 focused/kb/第一响应者，判读置焦写
+    /// 被拒还是置焦后被辞）+ 展开过渡帧账
+    /// （CADisplayLink 逐帧 dt/字段宽/kbTop，
+    /// 22:28 顿挫调优量测面）。断言锁行为：
+    /// 三段 hold 恒 focused∧kbVisible。
+    func openSearchRotateScene() {
+        var lines: [String] = []
+        func flush(done: Bool = false) {
+            var out = lines
+            if done { out.append("DONE") }
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? out.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-search-rotate.txt"),
+                atomically: true, encoding: .utf8)
+        }
+        var kbTop: CGFloat = -1
+        let obs = NotificationCenter.default
+            .addObserver(
+                forName: UIResponder
+                    .keyboardDidChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let v = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? NSValue {
+                    kbTop = v.cgRectValue.minY
+                }
+            }
+        func field() -> UITextField? {
+            var hit: UITextField?
+            func find(_ v: UIView) {
+                if hit != nil { return }
+                if let f = v as? UITextField {
+                    hit = f
+                    return
+                }
+                v.subviews.forEach(find)
+            }
+            UIApplication.shared.windows
+                .filter { $0.windowLevel == .normal }
+                .forEach(find)
+            return hit
+        }
+        func frName() -> String {
+            FirstResponderCapture.current = nil
+            UIApplication.shared.sendAction(
+                #selector(UIResponder
+                    .momentCaptureFirstResponder(_:)),
+                to: nil, from: nil, for: nil)
+            guard let fr = FirstResponderCapture
+                .current else { return "none" }
+            return String(describing: type(of: fr))
+        }
+        func sample(_ tag: String, _ delay: Double,
+                    _ pass: @escaping () -> Bool,
+                    extra: @escaping () -> String
+                        = { "" }) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay) {
+                lines.append("search-rotate \(tag) "
+                    + (pass() ? "PASS" : "FAIL")
+                    + " focused="
+                    + "\(self.searchFocused ? 1 : 0)"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)"
+                    + " fr=" + frName() + extra())
+                flush()
+            }
+        }
+        // 帧账探针：展开过渡期逐帧 dt + 字段宽
+        // + kbTop，落定后汇总（帧数/最大帧/
+        // 超 25ms 帧数/落定时长）。
+        let probe = RotateFrameProbe()
+        func startFrames(_ tag: String) {
+            probe.start { [weak self] in
+                guard let self else { return (0, 0) }
+                let w = field().map {
+                    $0.convert($0.bounds, to: nil)
+                        .width } ?? 0
+                return (w, kbTop)
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2.2) {
+                lines.append(probe.summary(tag))
+                flush()
+            }
+        }
+        func publishTarget(_ tag: String) -> Bool {
+            let duo = DuoChrome.shared
+            var cx: CGFloat = -1, cy: CGFloat = -1
+            if duo.homeForm == .inline {
+                guard let f = field() else {
+                    lines.append("search-rotate \(tag)"
+                        + " FAIL no-field")
+                    flush(done: true)
+                    return false
+                }
+                let fr = f.convert(f.bounds, to: nil)
+                cx = fr.minX + 10
+                cy = fr.midY
+            } else {
+                // 竖栏钮坐标认令牌单源计算（同
+                // search-form 景：ax 帧 KVC 不可
+                // 达，几何由 DuoChrome 令牌+窗
+                // 安全区派生）。
+                let win = UIApplication.shared.windows
+                    .first { $0.windowLevel == .normal }
+                let safe = win?.safeAreaInsets ?? .zero
+                let btn = 56 * duo.chromeScale
+                cx = duo.winSize.width - safe.right
+                    - DuoChrome
+                        .landscapeRailTrailingPad
+                    - btn / 2
+                cy = safe.top
+                    + DuoChrome.landscapeRailTopPad
+                    + btn + DuoChrome.railSpacing
+                    + btn / 2
+            }
+            lines.append("rottap \(tag)"
+                + " x=\(Int(cx)) y=\(Int(cy))"
+                + " winW=\(Int(duo.winSize.width))"
+                + " winH=\(Int(duo.winSize.height))")
+            flush()
+            return true
+        }
+        func waitFocused(_ tag: String,
+                         _ deadline: Date,
+                         _ next: @escaping () -> Void) {
+            if self.searchFocused {
+                lines.append("rottap tapped\(tag)")
+                flush()
+                next()
+            } else if Date() > deadline {
+                lines.append("search-rotate hold\(tag)"
+                    + " FAIL tap-dead focused=0"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)"
+                    + " fr=" + frName())
+                NotificationCenter.default
+                    .removeObserver(obs)
+                flush(done: true)
+            } else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.1) {
+                    waitFocused(tag, deadline, next)
+                }
+            }
+        }
+        func closeSubmit(_ tag: String,
+                         _ next: @escaping () -> Void) {
+            // 提交路径同真机回车：先发
+            // editingDidEndOnExit 触发 onSubmit，
+            // 未收敛再走 resignSearch(src:submit)
+            // 同状态写并记 closeVia 判读面。
+            field()?.sendActions(
+                for: .editingDidEndOnExit)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.6) {
+                var via = "exit"
+                if self.searchFocused {
+                    self.resignSearch(src: "submit")
+                    via = "resign"
+                }
+                lines.append("search-rotate close\(tag)"
+                    + " via=" + via)
+                sample("closed\(tag)", 0.7) {
+                    !self.searchFocused
+                }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.2) { next() }
+            }
+        }
+        func rotate(landscape: Bool, formTag: String,
+                    _ next: @escaping () -> Void) {
+            var tries = 0
+            func step(_ deadline: Date) {
+                let duo = DuoChrome.shared
+                let ok = landscape
+                    ? duo.homeForm == .phoneLandscapeRail
+                    : (duo.homeForm == .inline
+                       && duo.winSize.height
+                           > duo.winSize.width)
+                if ok {
+                    lines.append("search-rotate "
+                        + "\(formTag) PASS form="
+                        + duo.homeForm.rawValue
+                        + " win="
+                        + "\(Int(duo.winSize.width))x"
+                        + "\(Int(duo.winSize.height))")
+                    flush()
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.0) { next() }
+                } else if Date() > deadline {
+                    lines.append("search-rotate "
+                        + "\(formTag) FAIL form="
+                        + duo.homeForm.rawValue)
+                    NotificationCenter.default
+                        .removeObserver(obs)
+                    flush(done: true)
+                } else {
+                    if tries < 8, let ws = UIApplication
+                        .shared.connectedScenes
+                        .compactMap({
+                            $0 as? UIWindowScene })
+                        .first {
+                        tries += 1
+                        ws.requestGeometryUpdate(
+                            .iOS(interfaceOrientations:
+                                landscape
+                                ? .landscapeLeft
+                                : .portrait))
+                    }
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.5) {
+                        step(deadline)
+                    }
+                }
+            }
+            step(Date().addingTimeInterval(25))
+        }
+        func phaseP2() {
+            // 回竖屏段焦点时间线：发布靶起 0.1s
+            // 一拍记 3s，判读置焦写被拒/后辞。
+            guard publishTarget("target3") else {
+                return
+            }
+            startFrames("framesP2")
+            let t0 = Date()
+            func probeStep() {
+                let dt = Date().timeIntervalSince(t0)
+                lines.append("search-rotate probeP2"
+                    + " t=\(String(format: "%.1f", dt))"
+                    + " focused="
+                    + "\(self.searchFocused ? 1 : 0)"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)"
+                    + " fr=" + frName())
+                flush()
+                if dt < 3.0 {
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.1) {
+                        probeStep()
+                    }
+                }
+            }
+            probeStep()
+            waitFocused("3",
+                        Date().addingTimeInterval(20)) {
+                sample("holdP2", 2.0) {
+                    self.searchFocused
+                        && SearchFocusGate.shared
+                            .keyboardVisible
+                } extra: { " kbTop=\(Int(kbTop))" }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 3.2) {
+                    NotificationCenter.default
+                        .removeObserver(obs)
+                    flush(done: true)
+                }
+            }
+        }
+        func phaseL() {
+            guard publishTarget("target2") else {
+                return
+            }
+            waitFocused("2",
+                        Date().addingTimeInterval(30)) {
+                sample("holdL1", 2.0) {
+                    self.searchFocused
+                        && SearchFocusGate.shared
+                            .keyboardVisible
+                } extra: { " kbTop=\(Int(kbTop))" }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 3.0) {
+                    closeSubmit("L1") {
+                        rotate(landscape: false,
+                               formTag: "formP2") {
+                            phaseP2()
+                        }
+                    }
+                }
+            }
+        }
+        func phaseP1() {
+            guard publishTarget("target1") else {
+                return
+            }
+            startFrames("framesP1")
+            waitFocused("1",
+                        Date().addingTimeInterval(30)) {
+                sample("holdP1", 2.0) {
+                    self.searchFocused
+                        && SearchFocusGate.shared
+                            .keyboardVisible
+                } extra: { " kbTop=\(Int(kbTop))" }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 3.0) {
+                    closeSubmit("P1") {
+                        rotate(landscape: true,
+                               formTag: "formL") {
+                            phaseL()
+                        }
+                    }
+                }
+            }
+        }
+        rotate(landscape: false, formTag: "formP1") {
+            phaseP1()
+        }
+    }
+}
+
+/// 旋转景帧账探针（sim 专用）：CADisplayLink
+/// 逐帧记 dt/字段宽/kbTop，汇总帧数、最大
+/// 帧、超 25ms 帧数与落定时长（宽与 kbTop
+/// 双稳时刻）。
+final class RotateFrameProbe: NSObject {
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    private var t0: CFTimeInterval = 0
+    private var dts: [Double] = []
+    private var widths: [CGFloat] = []
+    private var tops: [CGFloat] = []
+    private var reader: (() -> (CGFloat, CGFloat))?
+    func start(reader: @escaping () -> (CGFloat, CGFloat)) {
+        self.reader = reader
+        dts = []
+        widths = []
+        tops = []
+        last = 0
+        t0 = 0
+        link?.invalidate()
+        let l = CADisplayLink(
+            target: self,
+            selector: #selector(tick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+    @objc private func tick(_ l: CADisplayLink) {
+        if t0 == 0 { t0 = l.timestamp }
+        if last > 0 {
+            dts.append((l.timestamp - last) * 1000)
+        }
+        last = l.timestamp
+        if let r = reader {
+            let (w, t) = r()
+            widths.append(w)
+            tops.append(t)
+        }
+    }
+    func summary(_ tag: String) -> String {
+        link?.invalidate()
+        link = nil
+        let over = dts.filter { $0 > 25 }.count
+        let mx = dts.max() ?? 0
+        // 落定：宽达终值 ±2 且 kbTop 稳定的
+        // 首帧时刻（相对探针起）。
+        var settle = -1.0
+        if let wEnd = widths.last, let tEnd = tops.last {
+            for i in widths.indices
+            where abs(widths[i] - wEnd) <= 2
+                && abs(tops[i] - tEnd) <= 1 {
+                settle = Double(i) * (1000.0 / 60.0)
+                break
+            }
+        }
+        let wSeq = widths.enumerated()
+            .filter { $0.offset % 6 == 0 }
+            .map { "\(Int($0.element))" }
+            .joined(separator: ",")
+        return "search-rotate \(tag)"
+            + " frames=\(dts.count)"
+            + " maxMs=\(Int(mx))"
+            + " over25=\(over)"
+            + " settleMs=\(Int(settle))"
+            + " wSeq=" + wSeq
+    }
 }
 #endif

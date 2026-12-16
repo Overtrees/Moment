@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -332,6 +332,55 @@ jobs:
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
             echo "SEARCH-PORTRAIT pass=$P"
             [ "$P" = "7" ] && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS 7/7" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
+          }
+          # 搜索旋转往返景驱动（用户 2026-12-16
+          # 22:24 真机新报）：竖屏点→收起→横屏
+          # 点→收起→回竖屏点，三段 idb 真点按；
+          # 横屏段窗坐标未命中试旋转映射（同
+          # search-form 口径）。截图：P1 展开态+
+          # P2 终态（修复前收起死胶囊/修复后展
+          # 开+键盘）。帧账行随景文件回账。
+          run_search_rotate() {
+            local f="$CONTAINER/Documents/audit-md-search-rotate.txt"
+            for n in target1 target2 target3; do
+              for i in $(seq 1 60); do grep -a -q "rottap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              cat "$f" || true
+              local line TX TY WW WH
+              line=$(grep -a -m 1 "rottap $n " "$f" || true)
+              [ -n "$line" ] || { echo "SEARCH-ROTATE missing $n"; return 1; }
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/')
+              WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+              local tapped="tapped${n#target}"
+              echo "idb tap rotate $n window $TX $TY win ${WW}x${WH}"
+              idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+              for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
+                echo "idb tap rotate $n rotA $TY $((WW-TX))"
+                idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
+                for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              fi
+              if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
+                echo "idb tap rotate $n rotB $((WH-TY)) $TX"
+                idb ui tap --udid "$UDID" "$((WH-TY))" "$TX" || echo "idb tap FAILED"
+                for i in $(seq 1 6); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              fi
+              if [ "$n" = "target1" ]; then
+                for i in $(seq 1 20); do grep -a -q "search-rotate holdP1" "$f" 2>/dev/null && break; sleep 1; done
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p1.png" || true
+                ls -lh "sim-iphone-search-rotate-p1.png" || true
+              fi
+            done
+            wait_done "$f" 120 || true
+            cat "$f" || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p2.png" || true
+            ls -lh "sim-iphone-search-rotate-p2.png" || true
+            cp "$f" "audit-md-search-rotate.txt" 2>/dev/null || true
+            local P
+            P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
+            echo "SEARCH-ROTATE pass=$P"
+            [ "$P" = "8" ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS 8/8" || { echo "SEARCH-ROTATE FAIL"; return 1; }
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
@@ -616,6 +665,9 @@ jobs:
               search-hold-portrait)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_portrait || exit 1 ;;
+              search-rotate)
+                export PATH=/tmp/idbvenv/bin:$PATH
+                run_search_rotate || exit 1 ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
