@@ -18,17 +18,31 @@
 
 差异面：模拟器 27.2 与真机 27.3.0 同象复现，版本非触发条件；修复有效性以「病源面结构性移除+z 序断言+裸冷启像素对照+白带扫描」为模拟器层证据，真机终判为决定层。
 
+## 采样面判别矩阵（安装面定案）
+
+候选面满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop 采样面内（搜索面，run 49759314974；天气面同矩阵复验）：
+
+| 候选面 | 角区结果 | 结论 |
+|---|---|---|
+| UIWindow 背部（winred） | 无红；产品同位角区白三角（1638–1694px 纯白段，目视实锤） | 不采样 |
+| 过渡视图背部（transred） | 无红 | 不采样 |
+| 容器视图背部（conred） | 无红 | 不采样 |
+| 根 VC view 背部（rootred2） | 角区纯红（total_red=2715） | **采样** |
+
+序位稳定性：rootred2 三轮设置导航更新后 dump 序恒定 `root[0]=red underlay、root[1]=UIKitPlatformViewHost`——平台宿主插入后安装、SwiftUI 更新不重插宿主，序位稳定。上一构建盖层根因是布局期安装抢在平台宿主插入之前，宿主以 index 0 插入把 underlay 顶到内容之上。
+
 ## 修复（机制整替，不打补丁）
 
-- `MomentStatusBarRoot.swift`：underlay 安装整替为**窗口级安装**——容器视图 `StatusBarContainerView.didMoveToWindow` 单点调用 `installKbUnderlay()`，`window.addSubview`+`window.sendSubviewToBack`、帧=window.bounds 自适应、每窗一次（窗身份+在位校验，`kbInstallCount` 计数账，同窗重装记 `APP kb underlay anomaly reinstall` 行，安装行带 `surface=window installCount=N`）。窗口子视图序由 UIKit 管理、根 VC view 恒在 underlay 之上，结构上不可能盖内容。`viewDidLayoutSubviews` 零层级变更（只剩 applyBackdrop/noteLayout 既有只读/幂等项）。
-- `kbDecisionLog` coverage 补 z 序判定：underlay index < 根 VC view index 才报 `window-underlay`；盖住报 `covered:z-above-content`，被移除报 `none:removed`，帧不符 `none:frame`，无 underlay `none:no-underlay`；决策行带 `installCount=`。
-- 不回退容器内 underlay 旧位（真机已证伪：不在键盘 backdrop 采样面内）；不叠两层。
+- `MomentStatusBarRoot.swift`：underlay 安装整替为**根背安装+入窗单点**——容器视图 `StatusBarContainerView.didMoveToWindow` 单点调用 `installKbUnderlay()`（此时平台宿主已插入），`rootView.addSubview`+`rootView.sendSubviewToBack`、帧=rootView.bounds 自适应、每窗一次（窗身份+在位校验，`kbInstallCount` 计数账，同窗重装记 anomaly 行，安装后校验 index 0、非 0 记 `anomaly zorder` 行，安装行带 `surface=root z=N installCount=N`）。双约束同时成立：根背在采样面内（矩阵实测），且入窗时序保证 underlay 恒在平台宿主之下、更新不翻转（rootred2 实测）。`viewDidLayoutSubviews` 零层级变更（只剩 applyBackdrop/noteLayout 既有只读/幂等项）。
+- `kbDecisionLog` coverage 补 z 序判定：underlay index < 容器直子祖先（平台宿主）index 才报 `root-underlay`；盖住报 `covered:z-above-content`，被移除报 `none:removed`，帧不符 `none:frame`，无 underlay `none:no-underlay`；决策行带 `installCount=`。
+- 不回退容器内 underlay 旧位（矩阵实测不采样）；不叠两层。
 
 ## 断言（锁行为，负对照双红）
 
-- KBW-4 改判窗口背部安装（托管视图安装形态零残留）；KBW-13 改判每窗一次+安装计数（布局期重装形态 `u.superview === rootView` 零残留）；新增 KBW-15（全部 `viewDidLayoutSubviews` 段内无 installKbUnderlay/addSubview）、KBW-16（z 序判定在位）。负对照实测：把安装调用注入布局段→KBW-15 红；改掉 `covered:z-above-content`→KBW-16 红；恢复→绿。
-- 冷启景 `launch-underlay`（sim）：+3s dump window.subviews 序，断言安装计数面（窗内满幅不透明无子视图不交互大面恰 1）、z 在内容宿主窗直子祖先之下（实测序=[underlay z0, UITransitionView z1]，根 VC view 在过渡视图内）、帧=窗 bounds、load 已完成；判定全认序位事实不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。workflow 门禁另加生产 Diag 窗级安装行在位+零 anomaly+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。真序位负对照景 `launch-underlay-top`：把产品 underlay 顶到窗顶层+开搜索升键盘，景判定须 FAIL、生产决策行须报 `covered:z-above-content`、截屏像素须纯页底色，三面同红才算 z 判定有效。
-- 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后同口径须显著下降且首页内容像素在场（见验证账）。
+- KBW-4 改判根背安装（窗级安装形态零残留）；KBW-13 改判每窗一次+安装计数；新增 KBW-15（全部 `viewDidLayoutSubviews` 段内无 installKbUnderlay/addSubview）、KBW-16（z 序判定在位）。负对照实测：把安装调用注入布局段→KBW-15 红；改掉 `covered:z-above-content`→KBW-16 红；安装改窗级→KBW-4 红；恢复→绿。
+- 冷启景 `launch-underlay`（sim）：+3s dump 根视图子视图序，断言安装计数面（根内满幅不透明无子视图不交互大面恰 1 且 z=0）、z 在容器直子祖先之下、帧=根 bounds、load 已完成；判定全认序位事实不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。workflow 门禁另加生产 Diag 根背安装行在位+零 anomaly+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。真序位负对照景 `launch-underlay-top`：把产品 underlay 顶到根顶层+开搜索升键盘，景判定须 FAIL、生产决策行须报 `covered:z-above-content`、截屏像素须纯页底色，三面同红才算 z 判定有效（run 49754774760 三面同红实证）。
+- 键盘角区门禁（搜索/天气两面）：kb-corner2 景 coverage/host 双 PASS+生产决策行 `coverage=root-underlay`+白带扫描两面纯白段=0（`scripts/kb_pixel_scan.py` whitesegs 空）；采样判别 rootred2 两面红门禁（`scripts/kb_red_scan.py --gate`）。
+- 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后 bg% 48.9/唯一色 3473（run 49744646464 冷启景截屏同口径复算），首页内容像素在场。
 - 采样面判别景 `kb-corner2-search-winred`/`-rootred`：藏产品 underlay 后在候选面满幅红底，`scripts/kb_red_scan.py` 扫角区红像素；winred 角红=UIWindow 背部在键盘 backdrop 采样面内（窗级安装采样证据，门禁），rootred 只报数对照。
 
 ## 验证账

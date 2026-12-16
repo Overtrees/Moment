@@ -7942,9 +7942,12 @@ need("KBW-2 root-bg-keyboard-region",
 # 照：窗级安装形态零残留。
 need("KBW-4 root-back-underlay",
      "func installKbUnderlay()" in root
+     and "belowSubview: ancestor" in root
      and "rootView.sendSubviewToBack(underlay)"
          in root
-     and "rootView.addSubview(underlay)" in root
+     and "kbUnderlayOrderOK()" in root
+     and "action=remove" in root
+     and "action=reinsert-below-host" in root
      and "underlay.backgroundColor = T.bgUI"
          in root
      and "APP kb underlay install" in root

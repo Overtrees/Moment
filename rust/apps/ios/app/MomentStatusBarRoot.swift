@@ -499,17 +499,40 @@ struct StatusBarRootContainer<Content: View>:
             underlay.isUserInteractionEnabled = false
             underlay.autoresizingMask =
                 [.flexibleWidth, .flexibleHeight]
-            rootView.addSubview(underlay)
-            rootView.sendSubviewToBack(underlay)
+            // 显式插入内容宿主之下（不认
+            // sendSubviewToBack 的背部所有权）：
+            // 内容面认容器视图在根视图中的直子
+            // 祖先（平台宿主），underlay 恒插其
+            // 下；祖先缺席时退 sendToBack。
+            if let ancestor = rootView.subviews
+                .first(where: {
+                    view === $0
+                        || (view?.isDescendant(of: $0)
+                            ?? false)
+                }) {
+                rootView.insertSubview(
+                    underlay, belowSubview: ancestor)
+            } else {
+                rootView.addSubview(underlay)
+                rootView.sendSubviewToBack(underlay)
+            }
             kbUnderlay = underlay
             kbInstalledWindow = window
             kbInstallCount += 1
             let zIndex = rootView.subviews
                 .firstIndex(of: underlay) ?? -1
-            if zIndex != 0 {
+            if !kbUnderlayOrderOK() {
+                // fail-safe：序位不达标即移除
+                // underlay（角区回落白可接受，盖
+                // 内容不可接受）+ anomaly 账。
                 DiagLog.shared.log(.info,
                     "APP kb underlay anomaly zorder"
-                    + " z=\(zIndex) surface=root")
+                    + " z=\(zIndex) surface=root"
+                    + " action=remove")
+                underlay.removeFromSuperview()
+                kbUnderlay = nil
+                kbInstalledWindow = nil
+                return
             }
             DiagLog.shared.log(.info,
                 "APP kb underlay install"
@@ -518,6 +541,61 @@ struct StatusBarRootContainer<Content: View>:
                 + "\(Int(rootView.bounds.height))"
                 + " z=\(zIndex)"
                 + " installCount=\(kbInstallCount)")
+        }
+
+        /// 序位不变量：underlay 在根视图中恒
+        /// 位于内容宿主（容器直子祖先）之下。
+        private func kbUnderlayOrderOK() -> Bool {
+            guard let u = kbUnderlay,
+                  let rootView = view?.window?
+                      .rootViewController?.view,
+                  u.superview === rootView,
+                  let ui = rootView.subviews
+                      .firstIndex(of: u),
+                  let ci = rootView.subviews
+                      .firstIndex(where: {
+                          view === $0
+                              || (view?.isDescendant(
+                                  of: $0) ?? false)
+                      })
+            else { return false }
+            return ui < ci
+        }
+
+        /// 出现面序位复检（非布局期）：序位被
+        /// 外力翻转时复位到内容宿主之下并记
+        /// anomaly；复位失败即 fail-safe 移除。
+        override func viewDidAppear(
+            _ animated: Bool
+        ) {
+            super.viewDidAppear(animated)
+            guard let u = kbUnderlay,
+                  let rootView = view?.window?
+                      .rootViewController?.view,
+                  u.superview === rootView
+            else { return }
+            if kbUnderlayOrderOK() { return }
+            if let ancestor = rootView.subviews
+                .first(where: {
+                    view === $0
+                        || (view?.isDescendant(of: $0)
+                            ?? false)
+                }) {
+                rootView.insertSubview(
+                    u, belowSubview: ancestor)
+            }
+            if kbUnderlayOrderOK() {
+                DiagLog.shared.log(.info,
+                    "APP kb underlay anomaly zorder"
+                    + " action=reinsert-below-host")
+            } else {
+                DiagLog.shared.log(.info,
+                    "APP kb underlay anomaly zorder"
+                    + " action=remove")
+                u.removeFromSuperview()
+                kbUnderlay = nil
+                kbInstalledWindow = nil
+            }
         }
 
         override var childForStatusBarStyle:
