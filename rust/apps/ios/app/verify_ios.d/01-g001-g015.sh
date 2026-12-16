@@ -907,6 +907,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimAuditPlain.swift",
                "MomentSimNext.swift",
                "MomentSimCaretEnter.swift",
+               # SZ216 拆分（合流 1.3.7/187）：kb 避让景/真斜杠景分册同性质豁免随迁
+               "MomentSimKbAvoid.swift",
+               "MomentSimSlashSeq.swift",
                "MomentSimMixHeadBold.swift",
                # 线 G 景分册（2026-12-15）：sim 夹具字面量面同性质豁免随立
                "MomentSimCaretJump.swift",

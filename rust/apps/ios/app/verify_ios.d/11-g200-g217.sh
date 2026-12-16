@@ -5994,7 +5994,7 @@ def rd(p):
         return ""
 import os
 view = rd("MomentEditorView.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
 header = rd("MomentEditorHeader.swift") + rd("MomentEditorHeaderCapsule.swift")  # SZ216 拆分合读
@@ -6013,7 +6013,7 @@ dragexport = rd("MomentEditorModelDragExport.swift")
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 diagcov = rd("MomentDiagCoverage.swift")
 cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
@@ -6029,11 +6029,17 @@ def need(name, cond):
 # 态、用户 2026-12-06 裁定）：Menus mdBar-
 # Layer 定义在位 + EditorView 宿主以 kbVisible
 # 把关挂载 + 停靠认 kbHeight 键盘真高（View
+# KB256-1 改判（合流 1.3.7/187，线 E 令牌单源）：
+# 底距字面量 ui.kbHeight + 1 退役，改认令牌消费
+# ui.kbHeight + duoChrome.kbCapsuleGap（令牌值 1、
+# 呈现逐值等价）+ 负对照字面量零残留；判据强度不变。
 need("KB256-1 floating-bar",
      "var mdBarLayer" in menus
      and "if ui.kbVisible" in view
      and "mdBarLayer" in view
-     and "ui.kbHeight + 1" in menus
+     and "duoChrome.kbCapsuleGap" in menus
+     and "ui.kbHeight + 1" not in menus
+     and "var kbCapsuleGap: CGFloat { 1 }" in rd("MomentDuoRail.swift")
      and ".ignoresSafeArea(.all, edges: .bottom)" in bar
      and "@Published var kbHeight" in view
      and "kbHeight = visible ? height : 0" in view)
@@ -6259,7 +6265,7 @@ def rd(p):
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 bar253 = (menus.split("var mdBarLayer", 1)[1]
           if "var mdBarLayer" in menus else "")
 diagcov = rd("MomentDiagCoverage.swift")
@@ -6561,7 +6567,7 @@ need("RD253-25 link-slash-suppress",
 # 形（游程失焦 via=endEditing + 转移 via=
 # commit-other-block 两提交点）。
 runview253 = rd("MomentEditorRunView.swift")
-viewcontent253 = rd("MomentEditorViewContent.swift")
+viewcontent253 = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 text253 = rd("MomentEditorText.swift")
 need("RD253-26 marker-lineheight",
      "font.lineHeight" in marks253
@@ -6673,7 +6679,7 @@ need("RD253-37 caret-enter",
 # typingAttributes 刷新单点 + 程序化落点两面
 # 同拍刷新（防 spacingBefore 残留步长 33/45）/
 # 滚动锚 1pt 标记不锚弹性热区 + 位移锚记行。
-content253 = rd("MomentEditorViewContent.swift")
+content253 = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 need("RD253-38 rhythm-scroll-anchor",
      "func refreshTypingAttributes(" in runcoord253
      and "in: tv.textStorage" in runcoord253
@@ -6688,15 +6694,17 @@ need("RD253-38 rhythm-scroll-anchor",
      and "caretMarkerWinYByKey" in content253
      and "kbTopWinY" in content253
      and "noteCaretWinBottom" in runlayout253
-     and "EDIT caret scroll" in content253
-     and "delta=" in content253)
+     and "EDIT caret reveal" in content253
+     and "EDIT caret scroll" not in content253
+     and "delta=" in content253
+     and "clamped=" in content253)  # RD253-38 改判（合流 1.3.7/187，线 E）：Diag 决策行更名 reveal 并增 clamped 字段，旧名零残留为负对照
 # RD253-39 面板卡死根治 + 控件裁定（2026-12-08
 # 真机四面卡死）：量测通道同值不发布（caretWin
 # Bottom/liveSel/height 三面守卫）/ pending 同拍
 # 消费清零无 async 饿死 / 面板动态高 belowSpace
 # 优先行下 / 浏览锚跟随 / 胶囊居中 + 选中条定宽
 # 4 槽 / 分享图标光学上移。
-menus253 = rd("MomentEditorMenus.swift")
+menus253 = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面
 slashdetect253 = rd("MomentEditorModelSlashDetect.swift")
 diagview253 = rd("MomentDiagView.swift")
 need("RD253-39 panel129-freeze",
@@ -6911,7 +6919,7 @@ need("RD253-52 pickup-uniform-scale",
 # 令牌单点 DragLift、按压充能 arm/end 双面、
 # 取消回落核心、落点刻度同源账、菜单弹簧入
 # 场。负对照：散写弹簧字面与瞬时取消路零残留。
-menus253 = rd("MomentEditorMenus.swift")
+menus253 = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面
 runlayout253 = rd("MomentEditorRunLayout.swift")
 need("RD253-53 pickup-polish",
      "static var liftSpring" in drag253
@@ -7546,7 +7554,7 @@ import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 md = rd("MomentMdBlockViews.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 probes = rd("MomentBridgeUITestProbes.swift")
 problems = []
 def need(name, cond):
@@ -7824,13 +7832,13 @@ import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 eview = rd("MomentEditorView.swift")
-menus = rd("MomentEditorMenus.swift")
+menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 duo = rd("MomentDuoRail.swift")
 nav = rd("MomentEditorModelNav.swift")
 runkeys = rd("MomentEditorRunKeys.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift")
 textcoord = rd("MomentEditorTextCoordinator.swift")
-content = rd("MomentEditorViewContent.swift")
+content = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 model = rd("MomentEditorModel.swift")
 ink = rd("MomentMdWidthCappedLayout.swift")
 mathv = rd("MomentMathViews.swift")
@@ -7864,8 +7872,15 @@ need("MID4-4 sel-note-caret",
 # 改判血统（2026-12-15 线 A 合流）：followCaret 双触发路
 # （caretScrollSig + kbFollowSig）×四滚动面 = 8 调用点，
 # 旧 ==4 单触发计数口径退役，判据强度不变。
+# MID4-5 改判（合流 1.3.7/187，线 E）：调用点
+# 8 触发面 + 3 重裁决漏斗（settleFollowCaret/
+# scheduleFollowRetry/scheduleClampRecheck）= 11，
+# 仍全汇 followCaret 单点裁决；settle 键盘门在位。
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy") == 8
+     content.count("followCaret(proxy") == 11
+     and "func settleFollowCaret(" in content
+     and "func scheduleFollowRetry(" in content
+     and "func scheduleClampRecheck(" in content
      and content.count("onChange(of: kbFollowSig)") == 4
      and 'surface: "col0"' in content
      and 'surface: "col1"' in content
@@ -8522,7 +8537,7 @@ import glob, re
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 atom = src.get("MomentAtomKind.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8565,7 +8580,7 @@ need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in co
      and sum(src.get(c, "").count("T.glassSubtitle") for c in consumers) >= 26)
 need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
      and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("GLASSSUB-5 sim-scenes", '"glass-subtitle-dark"' in scenes and '"glass-subtitle-light"' in scenes
      and "func openGlassSubtitleScene" in scenes)
 print("GLASSSUB FAIL: " + "; ".join(problems) if problems else "GLASSSUB OK")
@@ -8591,7 +8606,7 @@ need("DINODARK-2 color-unchanged", "dyn(0x8A9BB0, 0xE5E7EB)" in tok and "T.iconM
 need("DINODARK-3 avatar-consume", "Self.strokeWidth(" in av and "colorScheme == .dark" in av and "lineWidth: 22" not in av)
 need("DINODARK-4 export-consume", "DinoView.strokeWidth(" in src.get("MomentExportPdfDraw.swift", "")
      and "setLineWidth(22" not in src.get("MomentExportPdfDraw.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("DINODARK-5 sim-scenes", '"dino-dark-line12"' in scenes and '"dino-light-line22"' in scenes
      and "func openDinoLineScene" in scenes)
 print("DINODARK FAIL: " + "; ".join(problems) if problems else "DINODARK OK")
@@ -8670,7 +8685,7 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
 need("CARETANCHOR-5 affinity", "selectionAffinity == .backward" in src.get("MomentEditorTextView.swift","") and "let upstream = offset > 0" in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
@@ -8728,7 +8743,7 @@ echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-vc = src.get("MomentEditorViewContent.swift", "")
+vc = src.get("MomentEditorViewContent.swift", "") + src.get("MomentEditorCaretFollow.swift", "")  # SZ216 拆分合读面（合流 1.3.7/187）：跟随机制迁 CaretFollow，判据不变
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8738,7 +8753,7 @@ need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "ad
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
 need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
 need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 5)
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
 need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == 5 and "guard ui.kbVisible else { return }" in vc)
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
@@ -8769,7 +8784,7 @@ need("EDITBAR-1 bar-removed", ".fill(T.pressBg)" not in row and "chargeInsets" n
 need("EDITBAR-2 arm-recheck", "disarmed-at-arm" in src.get("MomentDrag.swift","") and "if !row.enabled()" in src.get("MomentDrag.swift",""))
 need("EDITBAR-3 arm-editing-guard", "press arm skip editing" in src.get("MomentEditorModelDragExport.swift","") and "guard editingBlockId != id" in src.get("MomentEditorModelDragExport.swift",""))
 need("EDITBAR-4 faces-kept", "layoutFaceLayers" in src.get("MomentEditorRunDecor.swift","") and "InlineAtomFace" in src.get("MomentMdFace.swift","") and "selectedBlockId == block.id" in src.get("MomentEditorBlockRow.swift","") and ".brightness(editor.pressingId" in src.get("MomentEditorBlockRow.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("EDITBAR-5 sim-scene", '"edit-bar"' in scenes and "func planEditBar()" in scenes and all(k in scenes for k in ['"quote"', '"callout"', '"codeBlock"', '"formula"', '"mathBlock"']))
 need("EDITBAR-6 negative-orphan-render", all_src.count(".fill(T.pressBg)") == 0)
 print("EDITBAR FAIL: " + "; ".join(problems) if problems else "EDITBAR OK")

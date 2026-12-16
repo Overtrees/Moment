@@ -125,9 +125,11 @@ cat MomentEditorBlockRow.swift \
   MomentEditorView.swift \
   MomentEditorViewPanels.swift \
   MomentEditorViewContent.swift \
+  MomentEditorCaretFollow.swift \
   MomentEditorHeader.swift \
   MomentEditorHeaderCapsule.swift \
-  MomentEditorMenus.swift > "$EVIEWALL"
+  MomentEditorMenus.swift \
+  MomentEditorMdBar.swift > "$EVIEWALL"
 
 # 沿革：123 增补曾尾接 MomentEditorAccessory
 # （键盘附件条）；0.9.125 附件条退役、该文件删
