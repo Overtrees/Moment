@@ -95,6 +95,19 @@ final class DuoChrome: ObservableObject {
         32 * chromeScale
     }
 
+    /// 贴键盘胶囊底距键盘顶的间距单源：呈现面
+    /// （Menus mdBarLayer 底距）与滚动跟随目标
+    /// （ViewContent targetBottom）同消费，禁再
+    /// 各写字面量 1。
+    var kbCapsuleGap: CGFloat { 1 }
+
+    /// 光标行底与胶囊顶之间的避让余量单源：
+    /// 跟随目标 = kbTop − (胶囊高 + 间距 + 本
+    /// 余量)，行底恰停胶囊上方本值处
+    /// （fix_ios_kb_avoid_tail 令牌化，原内联
+    /// 常数 8 行为等价迁入）。
+    var caretRevealMargin: CGFloat { 8 }
+
     /// 标题截断位数随档放大：10 / 14 / 18，
     /// 与 chromeScale 同谓词（横屏手机 10、
     /// Duo 展开 14）。
