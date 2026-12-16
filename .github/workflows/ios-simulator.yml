@@ -275,6 +275,7 @@ jobs:
               if ! grep -a -q "formtap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap $label $n rotB $((WH-TY)) $TX"
                 idb ui tap --udid "$UDID" "$((WH-TY))" "$TX" || echo "idb tap FAILED"
+                for i in $(seq 1 5); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
             done
             wait_done "$f" 90 || true

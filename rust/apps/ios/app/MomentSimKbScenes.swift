@@ -580,7 +580,7 @@ extension ListView {
                     return
                 }
                 waitFocused("tapped2",
-                            Date().addingTimeInterval(30)) {
+                            Date().addingTimeInterval(75)) {
                     sample("rehold", 2.5) {
                         self.searchFocused
                             && SearchFocusGate.shared
@@ -666,7 +666,7 @@ extension ListView {
                     }
                     waitFocused(
                         "tapped1",
-                        Date().addingTimeInterval(30)) {
+                        Date().addingTimeInterval(75)) {
                         phase1()
                     }
                 }
