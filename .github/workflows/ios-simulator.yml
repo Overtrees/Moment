@@ -721,7 +721,7 @@ jobs:
               A=$(grep -a -c "APP kb underlay anomaly reinstall" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P install=$I anomaly=$A"
               [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] && [ "$A" = "0" ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
@@ -735,7 +735,7 @@ jobs:
               C=$(grep -a -c "APP kb decision coverage=covered:z-above-content" sim-diag.json || true)
               echo "LAUNCH-TOP covered=$C"
               grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               if python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; fi
               echo "LAUNCH-TOP NEGATIVE-CONTROL PASS"
             fi
@@ -744,7 +744,7 @@ jobs:
               # =UIWindow 背部在键盘 backdrop 采样面内（窗级安装定案
               # 证据，门禁）；rootred 只报数作对照，不入门禁。
               cat "audit-md-${scene}.txt" || true
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               if [ "$scene" = "kb-corner2-search-winred" ]; then
                 python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "WINRED FAIL window-surface-not-sampled"; exit 1; }
               else
