@@ -86,3 +86,4 @@
 
 模拟器实测补记：run 49688437714（audit=search-hold，修复后代码）hold1（activate 后 1.5s）focused=1 kb=0、hold2 focused=1 kb=1——冷键盘 didShow 迟于升起 >1.5s，远超旧 verify 0.5s 窗，旧机制在此必误判 retry 辞焦（定因时序实证）；修复后焦点未被收起、键盘随后在位。景 hold1 改判「焦点未自动收起」、kb 在位归 hold2。
 run 49691665205：search-hold PASS 5/5；search-raw hold2 kb=0（冷升起 >3.5s，景时序已后移复跑）、syshide-sync focused=1——系统辞焦后 0.2s FocusState 未自同步，hideSync 层有存在理由，不删。
+run 49694383688（audit=search-hold-raw，严格 27.2）success：SEARCH-RAW PASS 4/4（hold1 focused=1 kb=0、hold2 kb=1、syshide-sync focused=1、rehold1/2 kb=1）。全关对照结论：无 gate 正常路径同样升起保持，gate 只作吞焦保险；hideSync 有存在理由保留；paint/KBDIAG/underlay 去留归线 B 删层对照。
