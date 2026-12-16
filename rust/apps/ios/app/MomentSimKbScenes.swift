@@ -172,7 +172,9 @@ extension ListView {
                 let open = self.searchFocused
                     && SearchFocusGate.shared
                         .keyboardVisible
-                let pass = expectOpen ? open
+                let pass = tag == "hold1"
+                    ? self.searchFocused
+                    : expectOpen ? open
                     : !self.searchFocused
                 lines.append("search-hold \(tag) "
                     + (pass ? "PASS" : "FAIL")
@@ -185,7 +187,11 @@ extension ListView {
             deadline: .now() + 1.0) {
             self.activateSearch()
         }
-        sample("hold1", 2.5, expectOpen: true)
+        // hold1 只断焦点未被自动收起：冷键盘
+        // didShow 可迟于升起 1.5s（run
+        // 49688437714 实测 kb=0 focused=1），
+        // kb 在位断言归 hold2。
+        sample("hold1", 2.5, expectOpen: false)
         sample("hold2", 4.5, expectOpen: true)
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 5.0) {
