@@ -1,6 +1,6 @@
 # Moment（此刻）架构设计 — Rust 版结构与流向
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-07
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-16
 > 定位：Rust 版结构与流向：运行单元、数据怎么流、模块边界在哪；不写工程规矩与 UI 口径。
 > 事实源：系统结构与模块接缝以本文为准；更新触发：运行单元、数据流或模块边界变更时。
 
@@ -193,27 +193,30 @@ JSON）。块形约定（attrs 各字段的落点、段落形态承载
 
 ```
 解析序：URL ?backend= ＞ localStorage moment_backend_v1 ＞ 构建默认
-  - 带 sqlite-backend feature 的构建（生产）：默认 Dual
+  - 带 sqlite-backend feature 的构建（生产）：默认 Sqlite
+    （2026-12-08 用户裁定提前切换纯 SQLite 默认）
   - 无 feature 的构建：恒 Idb（Worker 后端不存在）
 ```
 
 各形态语义：
 
 - **Idb**：纯 IDB 分条读写。
-- **Dual**（观察期默认）：SQLite 主写 + IDB 差量镜像，
-  冷启对账收敛（见下）。
-- **Sqlite**：纯 SQLite，正式切换后的目标形态；当前仅作
-  开关位存在。
+- **Sqlite**（现行默认）：SQLite 单写，停 IDB 镜像写与
+  冷启备忘对账（附件孤儿回收仍异步跑）；IDB 只留 OPFS
+  不可用时的会话级降级与 `?backend=idb` 救援入口
+  （旧镜像冻结不再更新、回滚只能拿旧数据）。
+- **Dual**（仅显式值可达）：SQLite 主写 + IDB 差量镜像，
+  冷启对账收敛（见下）；观察期已结束、计数停计。
 
-消费面 → 落点（dual 下）：
+消费面 → 落点（sqlite 现行默认下）：
 
-| 操作 | 主写 | 镜像/备注 |
+| 操作 | 主写 | 备注 |
 |---|---|---|
 | `load_state` | Worker `load_all`（迁移编排后） | — |
-| `save_backup_delta` | Worker `save_sync` | IDB 分条增量镜像（同一 id 集合） |
-| `save_backup_full` | Worker `save_sync` | IDB 分条全量镜像 |
-| `save_all`（导入） | Worker `import_library` | IDB 全量镜像，两段提交 |
-| `save_manifest` | Worker meta | IDB kv 同写 |
+| `save_backup_delta` | Worker `save_sync` | 单写，不落 IDB 镜像 |
+| `save_backup_full` | Worker `save_sync` | 单写，不落 IDB 镜像 |
+| `save_all`（导入） | Worker `import_library` | 单事务全量替换 |
+| `save_manifest` | Worker meta | 单写 |
 | 附件 put/get | — | 恒走 IDB attachments 店（两形态同） |
 
 ### SAHPool / OPFS 落点与池解析
@@ -241,19 +244,22 @@ createSyncAccessHandle 步（handle）是真锁冲突 → Occupied；
   标记新于库戳时，先 replace 式再迁移（IDB→SQLite）
   再直读，清标记。隐私会话（OPFS 被 WebKit 政策性禁用）
   是此路的典型触发场景。
-- **Unavailable + Sqlite**：直接阻断页（镜像已停写，
-  只读呈现会误导），不进等待。
+- **Unavailable + Sqlite**：落会话级 IDB 降级续跑并
+  常驻横幅明示（旧阻断姿态已退役为不可达防御面）；
+  降级期写入经标记在 SQLite 恢复后冷启再迁移。
 
-### 双写与冷启对账
+### 双写与冷启对账（dual 显式形态保留机制）
 
-dual 保存的顺序不变量：Worker `save_sync` 先提交，
+现行默认 sqlite 不走双写；以下为 dual 显式形态的保留
+机制。dual 保存的顺序不变量：Worker `save_sync` 先提交，
 成功后把同一组 upserted/deleted 的 id 集合交给 IDB
 分条 delta 写落镜像。镜像失败**不**让编辑保存报错——
 置 mirror-dirty 标记 + Diag warn 行，一致性由冷启对账
 兜底。对账在列表首绘后异步执行：Worker `memo_hashes`
 （逐篇 FNV-1a 64、十进制字符串回传）对 IDB 组装读逐篇
 重序列化哈希，**以 SQLite 为准单向收敛** IDB，结果记
-Diag reconcile 行。观察期退出判据见
+Diag reconcile 行。观察期已于 2026-12-08 由用户裁定
+提前结束（出口判据未达成即切纯 SQLite 默认），见
 [`CONTEXT.md`](./CONTEXT.md) 当前状态节。
 
 ### 迁移通道
