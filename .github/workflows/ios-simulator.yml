@@ -742,7 +742,7 @@ jobs:
               echo "LAUNCH-TOP hidden=$C"
               grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
-              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
+              python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
               cat kb-scan-top.txt
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
               [ -n "$R" ] && [ "$R" -gt 1000 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
