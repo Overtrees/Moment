@@ -988,6 +988,37 @@ extension ListView {
             } else {
                 chainOK = false
             }
+            // 前挡判定同生产口径：满幅无
+            // contents 底色不透明层挡采样。
+            if chainOK {
+                func front(_ v: UIView) {
+                    guard chainOK else { return }
+                    if v !== sf,
+                       v.frame == w.bounds,
+                       v.layer.contents == nil,
+                       let bg = v.backgroundColor {
+                        var r: CGFloat = 0
+                        var g: CGFloat = 0
+                        var b: CGFloat = 0
+                        var a: CGFloat = 0
+                        bg.resolvedColor(
+                            with: UITraitCollection(
+                                userInterfaceStyle:
+                                    mode.hasSuffix(
+                                        "-dark")
+                                    ? .dark : .light))
+                            .getRed(&r, green: &g,
+                                    blue: &b,
+                                    alpha: &a)
+                        if a > 0.95 {
+                            chainOK = false
+                            return
+                        }
+                    }
+                    v.subviews.forEach(front)
+                }
+                front(w)
+            }
             if chainOK
                 && f.width >= w.bounds.width - 1
                 && f.height >= w.bounds.height - 1 {

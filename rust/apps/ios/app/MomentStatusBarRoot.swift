@@ -369,6 +369,41 @@ struct StatusBarRootContainer<Content: View>:
                    inner.isOpaque {
                     chainBlocker = "\(type(of: inner))"
                 }
+                // 前挡判定：窗内满幅无 contents
+                // 底色不透明层（导航 HostingView
+                // 白底类）挡采样，run
+                // 49802145692 图层账实锤。
+                if chainBlocker.isEmpty {
+                    let surface =
+                        kbFindBackdropSurface(window)
+                    func front(_ v: UIView) {
+                        guard chainBlocker.isEmpty
+                        else { return }
+                        if v !== surface,
+                           v.frame == window.bounds,
+                           v.layer.contents == nil,
+                           let bg = v.backgroundColor {
+                            var r: CGFloat = 0
+                            var g: CGFloat = 0
+                            var b: CGFloat = 0
+                            var a: CGFloat = 0
+                            bg.resolvedColor(
+                                with: traitCollection)
+                                .getRed(
+                                    &r, green: &g,
+                                    blue: &b,
+                                    alpha: &a)
+                            if a > 0.95 {
+                                chainBlocker =
+                                    "front:"
+                                    + "\(type(of: v))"
+                                return
+                            }
+                        }
+                        v.subviews.forEach(front)
+                    }
+                    front(window)
+                }
             }
             if let window = view?.window,
                let s = kbFindBackdropSurface(window) {
@@ -630,6 +665,37 @@ struct StatusBarRootContainer<Content: View>:
                     a = cur.superview
                 }
             }
+            // 前挡层同清（run 49802145692 角区
+            // 图层账实锤）：导航 HostingView 白
+            // 底满幅层在背景面前方，backdrop 取
+            // 前挡不透明面→角区白（判别景 strip
+            // 清全满幅底色故红面成立）。窗内满
+            // 幅、无 contents、底色不透明的背
+            // 景层全清（背景面本体除外）；卡片
+            // 等绘制面有 contents 或非满幅，不
+            // 受影响。布局期幂等重认，导航新建
+            // 宿主下趟布局收敛。
+            let surface = kbFindBackdropSurface(
+                window)
+            func clearFront(_ v: UIView) {
+                if v !== surface,
+                   v.frame == window.bounds,
+                   v.layer.contents == nil,
+                   let bg = v.backgroundColor {
+                    var r: CGFloat = 0, g: CGFloat = 0
+                    var b: CGFloat = 0, a: CGFloat = 0
+                    bg.resolvedColor(
+                        with: traitCollection)
+                        .getRed(&r, green: &g,
+                                blue: &b, alpha: &a)
+                    if a > 0.95 {
+                        v.backgroundColor = .clear
+                        v.isOpaque = false
+                    }
+                }
+                v.subviews.forEach(clearFront)
+            }
+            clearFront(window)
         }
 
         override func viewDidLayoutSubviews() {
