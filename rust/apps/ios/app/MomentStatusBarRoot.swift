@@ -291,8 +291,15 @@ struct StatusBarRootContainer<Content: View>:
                     let ui = window.subviews
                         .firstIndex(of: u),
                     let ri = window.subviews
-                        .firstIndex(of: rv),
+                        .firstIndex(where: {
+                            rv === $0
+                                || rv.isDescendant(of: $0)
+                        }),
                     ui > ri {
+                    // 内容面认根 VC view 的窗直子祖
+                    // 先（实测 UITransitionView 包
+                    // 裹根视图，非窗直子）：underlay
+                    // 序在其上即盖内容。
                     coverage = "covered:z-above-content"
                 } else {
                     coverage = "window-underlay"

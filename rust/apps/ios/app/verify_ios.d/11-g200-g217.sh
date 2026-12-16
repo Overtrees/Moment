@@ -8042,7 +8042,7 @@ need("KBW-15 no-layout-install",
 need("KBW-16 coverage-zorder",
      "covered:z-above-content" in root
      and "firstIndex(of: u)" in root
-     and "firstIndex(of: rv)" in root
+     and "rv.isDescendant(of: $0)" in root
      and "none:removed" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))

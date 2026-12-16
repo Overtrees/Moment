@@ -167,7 +167,10 @@ extension ListView {
                    let ui = w.subviews
                        .firstIndex(of: u),
                    let ri = w.subviews
-                       .firstIndex(of: rv) {
+                       .firstIndex(where: {
+                           rv === $0
+                               || rv.isDescendant(of: $0)
+                       }) {
                     zBelow = ui < ri
                     frameOK = u.frame == w.bounds
                 }
@@ -333,7 +336,9 @@ extension ListView {
                    && $0.subviews.isEmpty
            }),
            let ui = w.subviews.firstIndex(of: u),
-           let ri = w.subviews.firstIndex(of: rv),
+           let ri = w.subviews.firstIndex(where: {
+               rv === $0 || rv.isDescendant(of: $0)
+           }),
            ui < ri {
             coverageOK = true
         }
