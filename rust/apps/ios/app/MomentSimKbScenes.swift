@@ -599,5 +599,220 @@ extension ListView {
         }
         waitForm(Date().addingTimeInterval(25))
     }
+
+    /// 竖屏搜索保持景（用户 2026-12-16 11:07
+    /// 「竖屏呢」补线）：inline 原地展开形态
+    /// 真点按（字段窗坐标发布靶，workflow
+    /// idb HID tap，非 activateSearch 程序入
+    /// 口）→升起保持两拍→展开宽 140 量测→
+    /// 输入→辞焦收起→再点保持。键盘角区像
+    /// 素白带扫描由 workflow 对落定截图执行
+    /// （边缘列逐行，kbTop 记账供换算）。
+    func openSearchHoldPortraitScene() {
+        var lines: [String] = []
+        func flush(done: Bool = false) {
+            var out = lines
+            if done { out.append("DONE") }
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? out.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-search-hold-portrait.txt"),
+                atomically: true, encoding: .utf8)
+        }
+        var kbTop: CGFloat = -1
+        let obs = NotificationCenter.default
+            .addObserver(
+                forName: UIResponder
+                    .keyboardDidChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let v = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? NSValue {
+                    kbTop = v.cgRectValue.minY
+                }
+            }
+        func field() -> UITextField? {
+            var hit: UITextField?
+            func find(_ v: UIView) {
+                if hit != nil { return }
+                if let f = v as? UITextField {
+                    hit = f
+                    return
+                }
+                v.subviews.forEach(find)
+            }
+            UIApplication.shared.windows
+                .filter { $0.windowLevel == .normal }
+                .forEach(find)
+            return hit
+        }
+        func sample(_ tag: String, _ delay: Double,
+                    _ pass: @escaping () -> Bool,
+                    extra: @escaping () -> String
+                        = { "" }) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay) {
+                lines.append("search-portrait \(tag) "
+                    + (pass() ? "PASS" : "FAIL")
+                    + " focused="
+                    + "\(self.searchFocused ? 1 : 0)"
+                    + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)"
+                    + extra())
+                flush()
+            }
+        }
+        func waitFocused(_ tag: String,
+                         _ deadline: Date,
+                         _ next: @escaping () -> Void) {
+            if self.searchFocused {
+                lines.append("porttap \(tag)")
+                flush()
+                next()
+            } else if Date() > deadline {
+                lines.append("search-portrait \(tag)"
+                    + " FAIL tap-miss focused=0")
+                NotificationCenter.default
+                    .removeObserver(obs)
+                flush(done: true)
+            } else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.25) {
+                    waitFocused(tag, deadline, next)
+                }
+            }
+        }
+        func publishTarget(_ tag: String) -> Bool {
+            // 靶认字段窗坐标：未聚焦字段宽 0，
+            // 其 minX+10 落触发钮面内（钮与字段
+            // 行同 ZStack leading，钮面宽于字段
+            // 行）；midY 即胶囊纵心。窗坐标实测
+            // 派生，不猜文本宽。
+            guard let f = field() else {
+                lines.append("search-portrait \(tag)"
+                    + " FAIL no-field")
+                flush(done: true)
+                return false
+            }
+            let fr = f.convert(f.bounds, to: nil)
+            let duo = DuoChrome.shared
+            if tag == "target1" {
+                lines.append("search-portrait form "
+                    + (duo.homeForm == .inline
+                       && duo.winSize.height
+                           > duo.winSize.width
+                       ? "PASS" : "FAIL")
+                    + " form=" + duo.homeForm.rawValue
+                    + " win=\(Int(duo.winSize.width))"
+                    + "x\(Int(duo.winSize.height))"
+                    + " scale=\(duo.chromeScale)")
+            }
+            lines.append("porttap \(tag)"
+                + " x=\(Int(fr.minX + 10))"
+                + " y=\(Int(fr.midY))"
+                + " winW=\(Int(duo.winSize.width))"
+                + " winH=\(Int(duo.winSize.height))")
+            flush()
+            return true
+        }
+        func phase2() {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.8) {
+                guard publishTarget("target2") else {
+                    return
+                }
+                waitFocused("tapped2",
+                            Date().addingTimeInterval(30)) {
+                    sample("rehold", 2.5) {
+                        self.searchFocused
+                            && SearchFocusGate.shared
+                                .keyboardVisible
+                    } extra: {
+                        " kbTop=\(Int(kbTop))"
+                    }
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 3.5) {
+                        NotificationCenter.default
+                            .removeObserver(obs)
+                        flush(done: true)
+                    }
+                }
+            }
+        }
+        func phase1() {
+            sample("hold1", 1.5) { self.searchFocused }
+            sample("hold2", 3.5) {
+                self.searchFocused
+                    && SearchFocusGate.shared
+                        .keyboardVisible
+            } extra: { " kbTop=\(Int(kbTop))" }
+            sample("width", 3.7) {
+                guard let f = field() else {
+                    return false
+                }
+                let w = f.convert(f.bounds,
+                                  to: nil).width
+                return abs(w - 140
+                    * DuoChrome.shared.chromeScale)
+                    <= 3
+            } extra: {
+                let w = field().map {
+                    Int($0.convert($0.bounds,
+                                   to: nil).width)
+                } ?? -1
+                return " fieldW=\(w)"
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 4.2) {
+                field()?.insertText("x")
+            }
+            sample("typed", 5.0) {
+                self.searchFocused
+                    && self.nav.query.contains("x")
+            } extra: { " query=\(self.nav.query)" }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 5.7) {
+                self.resignSearch(src: "sim")
+            }
+            sample("closed", 6.7) {
+                !self.searchFocused
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 7.2) { phase2() }
+        }
+        func waitInline(_ deadline: Date) {
+            let duo = DuoChrome.shared
+            if duo.homeForm == .inline,
+               duo.winSize.height > duo.winSize.width,
+               field() != nil {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.0) {
+                    guard publishTarget("target1")
+                    else { return }
+                    waitFocused(
+                        "tapped1",
+                        Date().addingTimeInterval(30)) {
+                        phase1()
+                    }
+                }
+            } else if Date() > deadline {
+                lines.append("search-portrait form"
+                    + " FAIL form="
+                    + duo.homeForm.rawValue
+                    + " win=\(Int(duo.winSize.width))"
+                    + "x\(Int(duo.winSize.height))")
+                NotificationCenter.default
+                    .removeObserver(obs)
+                flush(done: true)
+            } else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.5) {
+                    waitInline(deadline)
+                }
+            }
+        }
+        waitInline(Date().addingTimeInterval(25))
+    }
 }
 #endif

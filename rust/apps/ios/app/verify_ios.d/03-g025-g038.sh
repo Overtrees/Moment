@@ -1135,6 +1135,19 @@ if census @f MomentSimKbScenes.swift 'openSearchHoldFormScene' P \
 else
   bad "F30-30 横屏/Duo搜索保持景漂移（景或真点按靶缺失）"
 fi
+# F30-31 竖屏搜索保持景（用户 2026-12-16 11:07「竖屏呢」补线）：inline
+# 原地展开真点按（字段窗坐标靶，workflow idb HID tap，非 activateSearch
+# 程序入口）、升起保持/展开宽 140 量测/输入/收起/再点保持、保持图边缘列
+# 白带扫描记账。负对照：删景/退回程序入口/删宽量测或像素扫描即红。
+if census @f MomentSimKbScenes.swift 'openSearchHoldPortraitScene' P \
+   'porttap' P 'fieldW' P 'search-portrait form' P \
+   && census @f MomentSimScenes.swift 'search-hold-portrait' P \
+   && census @f ../../../../.github/workflows/ios-simulator.yml 'run_search_portrait' P 'kb_pixel_scan' P \
+   && census @f ../../../../scripts/kb_pixel_scan.py 'whitesegs' P; then
+  ok "F30-31 竖屏搜索保持景（真点按靶/保持宽140输入再点/白带扫描）"
+else
+  bad "F30-31 竖屏搜索保持景漂移（景或真点按靶/扫描缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9

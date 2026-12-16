@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -287,6 +287,50 @@ jobs:
             P=$(grep -a -c "search-form .* PASS" "$f" || true)
             echo "SEARCH-FORM $label pass=$P"
             [ "$P" = "7" ] && ! grep -a -q "search-form .* FAIL" "$f" && echo "SEARCH-FORM $label PASS 7/7" || { echo "SEARCH-FORM $label FAIL"; return 1; }
+          }
+          # 竖屏搜索保持景驱动（用户 2026-12-16 11:07）：字段窗坐标靶
+          # idb 真点按两次；截图：点前收起态+落定保持态+再点保持态；
+          # 像素门：保持图边缘列 x=2/x=w-3 逐行白带扫描（kbTop 换算
+          # 窗口，白带段如实记账，白角修复归线 B，本门只锁扫描执行与
+          # 段账输出，不以白带存在判红）。
+          run_search_portrait() {
+            local f="$CONTAINER/Documents/audit-md-search-hold-portrait.txt"
+            for n in target1 target2; do
+              for i in $(seq 1 45); do grep -a -q "porttap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              cat "$f" || true
+              if [ "$n" = "target1" ]; then
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-collapsed.png" || true
+                ls -lh "sim-iphone-portrait-search-collapsed.png" || true
+              fi
+              local line TX TY
+              line=$(grep -a -m 1 "porttap $n " "$f" || true)
+              [ -n "$line" ] || { echo "SEARCH-PORTRAIT missing $n"; return 1; }
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              echo "idb tap portrait $n $TX $TY"
+              idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+              local tapped="tapped${n#target}"
+              for i in $(seq 1 15); do grep -a -q "porttap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              if [ "$n" = "target1" ]; then
+                sleep 5
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-hold.png" || true
+                ls -lh "sim-iphone-portrait-search-hold.png" || true
+              fi
+            done
+            wait_done "$f" 90 || true
+            cat "$f" || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-rehold.png" || true
+            ls -lh "sim-iphone-portrait-search-rehold.png" || true
+            cp "$f" "audit-md-search-hold-portrait.txt" 2>/dev/null || true
+            local KBTOP
+            KBTOP=$(grep -a -o 'kbTop=[0-9]*' "$f" | tail -1 | sed 's/kbTop=//')
+            echo "portrait kbTop=$KBTOP"
+            python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow || python3 -m pip install --quiet pillow
+            python3 scripts/kb_pixel_scan.py "sim-iphone-portrait-search-hold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
+            local P
+            P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
+            echo "SEARCH-PORTRAIT pass=$P"
+            [ "$P" = "7" ] && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS 7/7" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
@@ -538,6 +582,9 @@ jobs:
                     run_search_form iphone-landscape || exit 1
                     hinge -d "$UDID" orient portrait || true; sleep 2 ;;
                 esac ;;
+              search-hold-portrait)
+                export PATH=/tmp/idbvenv/bin:$PATH
+                run_search_portrait || exit 1 ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
