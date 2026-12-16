@@ -739,17 +739,16 @@ jobs:
               if python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; fi
               echo "LAUNCH-TOP NEGATIVE-CONTROL PASS"
             fi
-            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred)
-              # 采样面判别（fix_ios_launch_underlay_spin）：winred 角红
-              # =UIWindow 背部在键盘 backdrop 采样面内（窗级安装定案
-              # 证据，门禁）；rootred 只报数作对照，不入门禁。
+            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2)
+              # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面
+              # 满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop
+              # 采样面内。winred 首跑实证窗级面不采样（角区白三角，
+              # run 49754774760）；本轮矩阵定案后选定面转门禁，
+              # 本轮全报数。
               cat "audit-md-${scene}.txt" || true
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
-              if [ "$scene" = "kb-corner2-search-winred" ]; then
-                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "WINRED FAIL window-surface-not-sampled"; exit 1; }
-              else
-                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
-              fi
+              python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
+              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 || true
               ;;
             esac
             if [ "$scene" = "kb-paint-appearance" ]; then

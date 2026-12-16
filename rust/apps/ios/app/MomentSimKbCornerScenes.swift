@@ -16,14 +16,23 @@ extension ListView {
         }
         if mode.contains("-winred")
             || mode.contains("-rootred")
+            || mode.contains("-conred")
+            || mode.contains("-transred")
             || mode.contains("-red") {
             // 采样面判别（fix_ios_launch_underlay_
             // spin）：先藏产品 underlay，再在候选
             // 面满幅红底——winred 挂 UIWindow 背
-            // 部、rootred/-red 挂窗根视图背部。角
+            // 部、rootred/-red 挂窗根视图背部、
+            // conred 挂容器视图背部（托管视图之
+            // 下）、transred 挂过渡视图背部。角
             // 红=该面在远程键盘 backdrop 采样面
-            // 内；角白=不在采样面。两面同景对照
-            // 定产品 underlay 安装面，不叠两层。
+            // 内；角白=不在采样面。判别须剥离其
+            // 余满幅底色面（窗底/容器底/SwiftUI
+            // 色层），否则候选红被根层级页底遮
+            // 蔽、判别无效（winred 首跑实证）。
+            // rootred2 另驱动 SwiftUI 更新（搜索
+            // 开合/设置导航）后复量序位，验根背
+            // 安装序位稳定性。
             kbHideProductUnderlay()
             if let w = UIApplication.shared.windows
                 .first(where: {
@@ -32,13 +41,45 @@ extension ListView {
                 let u = UIView(frame: w.bounds)
                 u.backgroundColor = .red
                 u.isUserInteractionEnabled = false
+                u.tag = 0x5EED
                 if mode.contains("-winred") {
                     w.addSubview(u)
                     w.sendSubviewToBack(u)
+                } else if mode.contains("-conred") {
+                    if let cv = kbFindContainerView(w) {
+                        u.frame = cv.bounds
+                        cv.addSubview(u)
+                        cv.sendSubviewToBack(u)
+                    }
+                } else if mode.contains("-transred") {
+                    if let tv = w.subviews.first {
+                        u.frame = tv.bounds
+                        tv.addSubview(u)
+                        tv.sendSubviewToBack(u)
+                    }
                 } else if let rv = w
                     .rootViewController?.view {
+                    u.frame = rv.bounds
                     rv.addSubview(u)
                     rv.sendSubviewToBack(u)
+                }
+                kbStripFullFrameBgs(w, keep: u)
+                if mode.contains("rootred2") {
+                    for i in 0..<3 {
+                        let base = Double(i) * 2.0
+                        let t1: DispatchTime =
+                            .now() + 2.0 + base
+                        let t2: DispatchTime =
+                            .now() + 3.0 + base
+                        DispatchQueue.main.asyncAfter(
+                            deadline: t1) {
+                            self.nav.openSettings()
+                        }
+                        DispatchQueue.main.asyncAfter(
+                            deadline: t2) {
+                            self.nav.dest = nil
+                        }
+                    }
                 }
             }
         }
@@ -111,6 +152,48 @@ extension ListView {
             deadline: .now() + 9) {
             kbCorner2Dump(mode: mode)
         }
+    }
+
+    /// 找容器视图（conred 判别专用）：VC 树
+    /// 递归认 ContainerViewController 的 view。
+    private func kbFindContainerView(
+        _ w: UIWindow
+    ) -> UIView? {
+        func find(_ vc: UIViewController)
+            -> UIView? {
+            if String(describing: type(of: vc))
+                .contains("ContainerViewController") {
+                return vc.view
+            }
+            for c in vc.children {
+                if let v = find(c) { return v }
+            }
+            return nil
+        }
+        guard let root = w.rootViewController
+        else { return nil }
+        return find(root)
+    }
+
+    /// 剥离满幅底色面（判别景专用）：窗底色
+    /// 置 nil，窗内满幅视图（帧=窗 bounds 转
+    /// 换）底色置 clear+非不透明，候选红面
+    /// 除外——使角区像素只认候选面采样与否。
+    private func kbStripFullFrameBgs(
+        _ w: UIWindow, keep: UIView
+    ) {
+        w.backgroundColor = nil
+        func walk(_ v: UIView) {
+            if v !== keep, v !== w {
+                let f = v.convert(v.bounds, to: w)
+                if f == w.bounds {
+                    v.backgroundColor = .clear
+                    v.isOpaque = false
+                }
+            }
+            v.subviews.forEach(walk)
+        }
+        walk(w)
     }
 
     /// 藏产品 underlay（判别景专用）：窗/窗根
