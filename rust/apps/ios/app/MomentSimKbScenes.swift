@@ -196,8 +196,13 @@ extension ListView {
                     f.becomeFirstResponder()
                 }
         } else if mode.contains("weather") {
-            nav.openSettings()
             for i in 0..<6 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + Double(i) * 1.5) {
+                    nav.openSettings()
+                }
+            }
+            for i in 0..<8 {
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 2.0
                         + Double(i) * 1.0) {

@@ -643,6 +643,7 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-iphone-landscape-search-kb.txt 2>/dev/null || echo "MISSING landscape kb audit"
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-iphone-landscape-kbcorner2-search.png
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-iphone-landscape-kbcorner2-weather.png
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-kb-corner2-weather.txt" audit-md-iphone-landscape-kbcorner2-weather.txt 2>/dev/null || echo "MISSING landscape weather kb audit"
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
               relaunch "$udid" editor-mix; shot "$udid" sim-iphone-landscape-editor.png
             elif [ "$label" = "ipad" ]; then
