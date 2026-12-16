@@ -312,6 +312,13 @@ struct StatusBarRootContainer<Content: View>:
         private func paintKeyboardWindow(
             frame: CGRect?, force: Bool,
             reason: String) {
+            #if MOMENT_SIM_SCREENSHOTS
+            // kb-corner2 off 对照：全关键盘适配层，
+            // 键盘升起前即不涂，量系统基线。
+            if SimScene.current.contains("-off") {
+                return
+            }
+            #endif
             let now = CFAbsoluteTimeGetCurrent()
             // changeFrame 动画期高频：120ms 节流
             // （didShow 强刷落定色）；帧顶未动且

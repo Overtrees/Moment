@@ -186,6 +186,7 @@ extension ListView {
             // nil、键盘容器/占位复 opaque nil 底。
             // 余下即系统默认行为，与适配全开同景
             // 像素对照定每层去留。
+            kbCorner2StripAdaptation()
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 7) {
                 kbCorner2StripAdaptation()
