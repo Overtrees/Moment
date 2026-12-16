@@ -299,7 +299,11 @@ extension ListView {
                        Int(g * 255) == 227,
                        Int(b * 255) == 240 {
                         v.backgroundColor = nil
-                        v.isHidden = true
+                        // 只藏无子视图的 underlay 本体，
+                        // 宿主/祖先只清底色不藏内容。
+                        if v.subviews.isEmpty {
+                            v.isHidden = true
+                        }
                     }
                 }
                 v.subviews.forEach(walk)
