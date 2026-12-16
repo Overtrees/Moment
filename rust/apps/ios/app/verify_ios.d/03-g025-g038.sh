@@ -1163,7 +1163,8 @@ fi
 # HID tap，非 activateSearch 程序入口）、每段提交收起、回竖屏段焦点
 # 时间线探针（probeP2 判读置焦写被拒/后辞）、展开过渡帧账（framesP1/
 # P2 逐帧 dt+宽+kbTop）。负对照：删景/退回程序入口/删探针或帧账即红。
-if census @f MomentSimKbCornerScenes.swift 'openSearchRotateScene' P \
+# 景文件沿革：合流 1.3.7/188 SZ216 拆分，景自 MomentSimKbCornerScenes 迁 MomentSimSearchRotate，锁随迁、判据不变。
+if census @f MomentSimSearchRotate.swift 'openSearchRotateScene' P \
    'rottap' P 'probeP2' P 'framesP2' P 'RotateFrameProbe' P \
    && census @f MomentSimScenes.swift 'search-rotate' P \
    && census @f ../../../../.github/workflows/ios-simulator.yml 'run_search_rotate' P; then
