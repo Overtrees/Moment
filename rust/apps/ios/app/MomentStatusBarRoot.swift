@@ -166,7 +166,7 @@ struct StatusBarRootContainer<Content: View>:
             // 容器内 underlay 皆不在采样面内，角区
             // 回落白。根治认满幅背景延展单层：窗
             // 根视图背部 underlay（见
-            // viewDidMoveToWindow），键盘玻璃半透
+            // installKbUnderlay），键盘玻璃半透
             // 明合成与角区透出全走系统行为。旧涂
             // 透明+落定重涂机器整删（判别景证其
             // 开/关角区同白，非根因层）。本观察
@@ -318,9 +318,8 @@ struct StatusBarRootContainer<Content: View>:
         /// 底、玻璃半透明合成走系统。容器内
         /// underlay 旧位不在采样面内已删。
         private var kbUnderlay: UIView?
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window,
+        private func installKbUnderlay() {
+            guard let window = view?.window,
                   let rootView = window
                     .rootViewController?.view,
                   kbUnderlay == nil
@@ -370,6 +369,7 @@ struct StatusBarRootContainer<Content: View>:
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
+            installKbUnderlay()
             applyBackdrop()
             StatusBarEngine.shared.noteLayout()
         }

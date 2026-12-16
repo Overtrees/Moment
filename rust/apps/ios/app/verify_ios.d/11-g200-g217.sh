@@ -7932,7 +7932,7 @@ need("KBW-2 root-bg-keyboard-region",
 # 实证），容器内 underlay 旧位零残留。负
 # 对照：私有类名涂色形态全零残留。
 need("KBW-4 root-back-underlay",
-     "func viewDidMoveToWindow()" in root
+     "func installKbUnderlay()" in root
      and "rootView.sendSubviewToBack(underlay)"
          in root
      and "underlay.backgroundColor = T.bgUI"
