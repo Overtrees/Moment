@@ -699,14 +699,20 @@ jobs:
             fi
             case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
               # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
-              # 生产 Diag 决策行 coverage=window-underlay 在位（启动卡死
-              # 根治后安装面认 UIWindow 背部），任一缺失即红。
+              # 生产 Diag 决策行 coverage=root-underlay 在位（采样面矩阵
+              # 定案根背安装），任一缺失即红；另加角区白带扫描两面
+              # 纯白段=0（kb_pixel_scan whitesegs 空）。
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kb-corner2 .* PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              D=$(grep -a -c "APP kb decision coverage=window-underlay" sim-diag.json || true)
+              D=$(grep -a -c "APP kb decision coverage=root-underlay" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
-              [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] && echo "KB-CORNER2 PASS $scene" || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
+              [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
+              cat kb-scan-${scene}.txt
+              W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
+              [ "$W" = "2" ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
               ;;
             esac
             if [ "$scene" = "launch-underlay" ]; then
@@ -717,7 +723,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "launch-underlay PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
-              I=$(grep -a -c "APP kb underlay install surface=window" sim-diag.json || true)
+              I=$(grep -a -c "APP kb underlay install surface=root" sim-diag.json || true)
               A=$(grep -a -c "APP kb underlay anomaly reinstall" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P install=$I anomaly=$A"
               [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] && [ "$A" = "0" ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
@@ -747,7 +753,11 @@ jobs:
               # 本轮全报数。
               cat "audit-md-${scene}.txt" || true
               python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
-              python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
+              if [ "$scene" = "kb-corner2-search-rootred2" ] || [ "$scene" = "kb-corner2-weather-rootred2" ]; then
+                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
+              else
+                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
+              fi
               python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 || true
               ;;
             esac
