@@ -18,42 +18,43 @@
 
 差异面：模拟器 27.2 与真机 27.3.0 同象复现，版本非触发条件；修复有效性以「病源面结构性移除+z 序断言+裸冷启像素对照+白带扫描」为模拟器层证据，真机终判为决定层。
 
-## 采样面判别矩阵（安装面定案）
+## 采样面判别链（安装面定案，五轮实证）
 
-候选面满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop 采样面内（搜索面，run 49759314974；天气面同矩阵复验）：
+候选面满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop 采样面内：
 
-| 候选面 | 角区结果 | 结论 |
-|---|---|---|
-| UIWindow 背部（winred） | 无红；产品同位角区白三角（1638–1694px 纯白段，目视实锤） | 不采样 |
-| 过渡视图背部（transred） | 无红 | 不采样 |
-| 容器视图背部（conred） | 无红 | 不采样 |
-| 根 VC view 背部（rootred2） | 角区纯红（total_red=2715） | **采样** |
+| 轮次 | 候选 | 角区结果 | 结论 |
+|---|---|---|---|
+| 矩阵（搜索 run 49759314974、天气 run 49764924470） | 窗背/过渡背/容器背 | 无红（total_red=0） | 不采样 |
+| 矩阵 | 根 VC view 背部（rootred2） | 搜索 2715、天气 5772 纯红 | 采样 |
+| 根背产品化（run 49766797765、49772131056） | 根背外来子视图+序位复位 | 冷启景 z=1，复位后仍翻转 | SwiftUI 每趟重钉平台宿主 index0，序位战打不赢 |
+| 判别 2（run 49781249856） | 祖先链全透明（容器→根托管） | 搜索角仍白（1638–1694px 纯白段） | 导航 HostingView 不透明底挡采样，透明链不通 |
+| 判别 3（run 49783164399） | 内托管 index0 UIKit 红面（仿 representable 落位） | 搜索 2715/2652、天气 5772/5772（浅/深） | **采样定案** |
 
-序位稳定性：rootred2 三轮设置导航更新后 dump 序恒定 `root[0]=red underlay、root[1]=UIKitPlatformViewHost`——平台宿主插入后安装、SwiftUI 更新不重插宿主，序位稳定。上一构建盖层根因是布局期安装抢在平台宿主插入之前，宿主以 index 0 插入把 underlay 顶到内容之上。
+判别 3 与编辑页达标结构同构：UIKit 绘制面延展到键盘下即被采样；首页此前只有 SwiftUI 色层（随键盘安全区收缩），键盘下无 UIKit 绘制面。
 
 ## 修复（机制整替，不打补丁）
 
-- `MomentStatusBarRoot.swift`：underlay 安装整替为**根背安装+入窗单点**——容器视图 `StatusBarContainerView.didMoveToWindow` 单点调用 `installKbUnderlay()`（此时平台宿主已插入），`rootView.addSubview`+`rootView.sendSubviewToBack`、帧=rootView.bounds 自适应、每窗一次（窗身份+在位校验，`kbInstallCount` 计数账，同窗重装记 anomaly 行，安装后校验 index 0、非 0 记 `anomaly zorder` 行，安装行带 `surface=root z=N installCount=N`）。双约束同时成立：根背在采样面内（矩阵实测），且入窗时序保证 underlay 恒在平台宿主之下、更新不翻转（rootred2 实测）。`viewDidLayoutSubviews` 零层级变更（只剩 applyBackdrop/noteLayout 既有只读/幂等项）。
-- `kbDecisionLog` coverage 补 z 序判定：underlay index < 容器直子祖先（平台宿主）index 才报 `root-underlay`；盖住报 `covered:z-above-content`，被移除报 `none:removed`，帧不符 `none:frame`，无 underlay `none:no-underlay`；决策行带 `installCount=`。
-- 不回退容器内 underlay 旧位（矩阵实测不采样）；不叠两层。
+- 根 ZStack 背层 `T.bg` 色层整替为 **KbBackdropSurface representable**（`MomentApp.swift` 根组装+`MomentStatusBarRoot.swift` 定义）：UIKit 视图 `backgroundColor=T.bgUI`（动态色浅深自适应）、`isOpaque=true`、不交互、`ignoresSafeArea([.container, .keyboard])` 满幅延展到键盘下。放置与序位归 SwiftUI 所有（ZStack 背层恒在内容之下），结构上不可能盖内容——盖层病源面（外来子视图序位战争）整体移除。
+- 容器零层级变更：`installKbUnderlay`/序位复位/orderOK/fail-safe 全退役（grep 零残留）；入窗单点只记背景面在位账（`APP kb backdrop surface=repr`，每窗一次窗身份守卫）；`viewDidLayoutSubviews` 只剩 applyBackdrop/noteLayout 既有只读/幂等项。容器底 T.bgUI 单行保留（状态栏带区采样与露底）。
+- `kbDecisionLog` coverage 改判背景面事实：identifier 认面+帧底延展到键盘顶之下+可见+不透明+底色不透明→`repr-surface`；缺失 `none:no-surface`、隐藏 `none:hidden`、帧不足 `none:frame`、半透明 `none:translucent`；决策行带 `surfaceBottom=`。不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。
+- 不回退容器内 underlay 旧位（矩阵实测不采样）；不叠两层（色层已由 representable 整替，单源 T.bgUI）。
 
 ## 断言（锁行为，负对照双红）
 
-- KBW-4 改判根背安装（窗级安装形态零残留）；KBW-13 改判每窗一次+安装计数；新增 KBW-15（全部 `viewDidLayoutSubviews` 段内无 installKbUnderlay/addSubview）、KBW-16（z 序判定在位）。负对照实测：把安装调用注入布局段→KBW-15 红；改掉 `covered:z-above-content`→KBW-16 红；安装改窗级→KBW-4 红；恢复→绿。
-- 冷启景 `launch-underlay`（sim）：+3s dump 根视图子视图序，断言安装计数面（根内满幅不透明无子视图不交互大面恰 1 且 z=0）、z 在容器直子祖先之下、帧=根 bounds、load 已完成；判定全认序位事实不认类名子串（线 B 探针认 "Hosting" 子串漏 UIKitPlatformViewHost 假阴性前车）。workflow 门禁另加生产 Diag 根背安装行在位+零 anomaly+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。真序位负对照景 `launch-underlay-top`：把产品 underlay 顶到根顶层+开搜索升键盘，景判定须 FAIL、生产决策行须报 `covered:z-above-content`、截屏像素须纯页底色，三面同红才算 z 判定有效（run 49754774760 三面同红实证）。
-- 键盘角区门禁（搜索/天气两面）：kb-corner2 景 coverage/host 双 PASS+生产决策行 `coverage=root-underlay`+白带扫描两面纯白段=0（`scripts/kb_pixel_scan.py` whitesegs 空）；采样判别 rootred2 两面红门禁（`scripts/kb_red_scan.py --gate`）。
-- 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后 bg% 48.9/唯一色 3473（run 49744646464 冷启景截屏同口径复算），首页内容像素在场。
-- 采样面判别景 `kb-corner2-search-winred`/`-rootred`：藏产品 underlay 后在候选面满幅红底，`scripts/kb_red_scan.py` 扫角区红像素；winred 角红=UIWindow 背部在键盘 backdrop 采样面内（窗级安装采样证据，门禁），rootred 只报数对照。
+- KBW-4 改判 representable 背景面（外来安装形态全零残留）；KBW-7 改判禁外来 underlay；KBW-11 改判 `repr-surface`；KBW-13 改判每窗一次入窗账；KBW-15 改判布局零层级变更（全部 `viewDidLayoutSubviews` 段内无 addSubview/insertSubview/removeFromSuperview）；KBW-16 改判背景面事实判定（identifier 认面）。负对照实测：布局段注入 addSubview→KBW-15 红；删 identifier 判定→KBW-16 红；恢复→绿。
+- 冷启景 `launch-underlay`（sim）：+3s dump 根视图子视图序，断言 foreign=0（根内零外来满幅子视图，盖层形态结构性不存在）、surface=1（identifier 认面且帧满窗）、load 已完成；判定全认事实不认类名子串。workflow 门禁另加生产 Diag 背景面入窗行在位+截屏内容像素断言（`scripts/launch_content_scan.py`，纯页底色转红；负对照=真机卡死照片 frac=0.0000 红、内容图 0.51 绿）。负对照景 `launch-underlay-top`：藏背景面+开搜索升键盘，景判定须 FAIL、生产决策行须报 `none:hidden`、截屏角区须白，三面同红才算判定有效。
+- 键盘角区门禁（搜索/天气两面×浅/深）：kb-corner2 景 coverage/host 双 PASS+生产决策行 `coverage=repr-surface`+白带扫描两面纯白段=0（`scripts/kb_pixel_scan.py` whitesegs 空）。
+- 裸冷启像素对照（线 B 口径）：修复前内容区 bg% 100.0%/唯一色 1（run 49740655959 五拍）；修复后数字待终局回填。
 
 ## 验证账
 
 - primary 真编译（本地 swift-frontend，iPhoneOS27.2.sdk）：MomentStatusBarRoot / MomentSimScenes / MomentSimKbCornerScenes / MomentSimAuditPlain 四文件零 error（仅既有 traitCollectionDidChange 弃用 warning）。
 - verify_ios 定向：`verify_ios_select.sh 264` SELECT PASS，KBW-1..16 全绿。
 - Actions 模拟器景（严格 27.2）：待回填 run 号与白带扫描数值。
-- 真机终判归用户：修复包冷启首页可见、键盘角区无白、Diag 决策行 coverage=window-underlay。
+- 真机终判归用户：修复包冷启首页可见、键盘角区无白、Diag 决策行 coverage=repr-surface。
 
 ## 真机核查点
 
 1. 冷启（杀进程重开×3）：开屏→首页正常呈现，无纯页底色卡住。
-2. 首页搜索/天气 key 键盘升起：角区透页底无白块；Diag 决策行 `coverage=window-underlay`、安装行 `surface=window installCount=1`、无 anomaly 行。
+2. 首页搜索/天气 key 键盘升起：角区透页底无白块；Diag 决策行 `coverage=repr-surface`、入窗行 `APP kb backdrop surface=repr` 每会话恰一行。
 3. 横屏/Duo 形态键盘角区同查。

@@ -338,7 +338,28 @@ extension ListView {
                    !sf.isHidden {
                     let f = sf.convert(
                         sf.bounds, to: w)
-                    if f.width >= w.bounds.width - 1
+                    var chainOK = true
+                    if let cv = kbFindContainerView(w) {
+                        var v: UIView? = cv
+                        while let cur = v, cur !== w {
+                            if cur.isOpaque {
+                                chainOK = false
+                                break
+                            }
+                            v = cur.superview
+                        }
+                        if chainOK,
+                           let inner = cv.subviews
+                               .first,
+                           inner.isOpaque {
+                            chainOK = false
+                        }
+                    } else {
+                        chainOK = false
+                    }
+                    if chainOK
+                        && f.width
+                            >= w.bounds.width - 1
                         && f.height
                             >= w.bounds.height - 1 {
                         surface = 1
@@ -496,7 +517,28 @@ extension ListView {
             }), let sf = kbFindBackdropSurface(w),
            !sf.isHidden, sf.isOpaque {
             let f = sf.convert(sf.bounds, to: w)
-            if f.width >= w.bounds.width - 1
+            // 采样链全透明同判（任一不透明祖先
+            // 挡采样，run 49788351853 实锤）。
+            var chainOK = true
+            if let cv = kbFindContainerView(w) {
+                var v: UIView? = cv
+                while let cur = v, cur !== w {
+                    if cur.isOpaque {
+                        chainOK = false
+                        break
+                    }
+                    v = cur.superview
+                }
+                if chainOK,
+                   let inner = cv.subviews.first,
+                   inner.isOpaque {
+                    chainOK = false
+                }
+            } else {
+                chainOK = false
+            }
+            if chainOK
+                && f.width >= w.bounds.width - 1
                 && f.height >= w.bounds.height - 1 {
                 coverageOK = true
             }

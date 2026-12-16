@@ -7919,9 +7919,11 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-need("KBW-1 container-backdrop",
-     "view?.backgroundColor = T.bgUI" in root
-     and "APP root backdrop bg=page" in root)
+need("KBW-1 chain-clear-backdrop",
+     "APP root backdrop bg=chain-clear" in root
+     and "cur.backgroundColor = .clear" in root
+     and "cur.isOpaque = false" in root
+     and "inner.isOpaque = false" in root)
 need("KBW-2 root-bg-keyboard-region",
      "[.container, .keyboard]" in app)
 # KBW-4..9 改判（fix_ios_kb_corner_white2，
@@ -8041,6 +8043,7 @@ need("KBW-16 coverage-surface-fact",
      and root.count('"kb-backdrop-surface"') >= 2
      and "none:no-surface" in root
      and "none:hidden" in root
+     and "none:chain-opaque:" in root
      and "surfaceBottom=" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))

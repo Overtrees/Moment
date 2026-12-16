@@ -189,26 +189,28 @@ struct StatusBarRootContainer<Content: View>:
 
         override func viewDidLoad() {
             super.viewDidLoad()
-            // 根底色单源（fix_ios_keyboard_white_
-            // corners，用户 2026-12-11 真机实报）：
-            // 键盘升起时 SwiftUI 内容面随键盘安全区
-            // 收缩，键盘玻璃圆角外露出的即本容器
-            // 视图底——此前未设底色呈系统白，键盘
-            // 四角白色直角、收起动画期白块跟随。
-            // 底色认 T.bgUI（与根 T.bg/窗口底色同
-            // 源、动态色浅深自适应），宿主 clear
-            // 透出本底；编辑/图片承载 clear 同受
-            // 本底覆盖，键盘胶囊/工具栏同类面一并
-            // 收敛，不逐面补底。
-            view?.backgroundColor = T.bgUI
+            // 采样链透明（fix_ios_launch_
+            // underlay_spin 终局修正）：键盘
+            // backdrop 自后向前取首个不透明面——
+            // 祖先链任一不透明层（根托管白底/
+            // 平台宿主/容器页底）都会挡住背景面
+            // 采样（run 49788351853：面在位但角
+            // 区仍白实锤）。容器→窗（不含窗）祖
+            // 先链+内托管视图全清底色+非不透明，
+            // 采样直达 KbBackdropSurface；窗底
+            // 页色与背景面同色，视觉零变化，状
+            // 态栏带区采样透出背景面同色。
+            view?.backgroundColor = .clear
+            view?.isOpaque = false
             DiagLog.shared.log(.trace,
-                "APP root backdrop bg=page")
+                "APP root backdrop bg=chain-clear")
             // P2 祖先链逐层涂色已整删（2026-12-16
-            // 判别实证 backgroundColor 非绘制面、
-            // 键盘 backdrop 不采样）；满幅延展认
+            // 判别实证涂色非绘制面）；满幅延展认
             // 根 KbBackdropSurface 背景面（判别 3
-            // 定案，SwiftUI 自有 representable），
-            // 容器底单行保留供带区采样与露底。
+            // 定案，SwiftUI 自有 representable）+
+            // 祖先链透明（采样通道），两者缺一
+            // 角区即白（判别 2/3 与终局 run 三轮
+            // 实证）。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
@@ -312,15 +314,45 @@ struct StatusBarRootContainer<Content: View>:
                 findFR(w)
                 scanHost(w, 0)
             }
-            // 覆盖判定认背景面事实（fix_ios_
-            // launch_underlay_spin）：identifier
-            // 认 KbBackdropSurface 面，帧底须延
-            // 展到键盘顶之下（采样面在位）、可
-            // 见、不透明、底色不透明。不认类名
-            // 子串（线 B 假阴性教训：类名判定漏
-            // 判 UIKitPlatformViewHost）。
+            // 覆盖判定认背景面+采样链双事实
+            // （fix_ios_launch_underlay_spin）：
+            // identifier 认 KbBackdropSurface 面
+            // （帧底延展到键盘顶之下、可见、不
+            // 透明、底色不透明）且祖先链全透明
+            // （任一不透明层挡采样，run
+            // 49788351853 面在位角仍白实锤）。不
+            // 认类名子串（线 B 假阴性教训：类名
+            // 判定漏判 UIKitPlatformViewHost）。
             let coverage: String
             var surfaceBottom = -1
+            var chainBlocker = ""
+            if let window = view?.window {
+                var v: UIView? = view
+                while let cur = v, cur !== window {
+                    var a: CGFloat = 0
+                    if let bg = cur.backgroundColor {
+                        var r: CGFloat = 0
+                        var g: CGFloat = 0
+                        var b: CGFloat = 0
+                        bg.resolvedColor(
+                            with: traitCollection)
+                            .getRed(&r, green: &g,
+                                    blue: &b,
+                                    alpha: &a)
+                    }
+                    if cur.isOpaque || a > 0.05 {
+                        chainBlocker =
+                            "\(type(of: cur))"
+                        break
+                    }
+                    v = cur.superview
+                }
+                if chainBlocker.isEmpty,
+                   let inner = view?.subviews.first,
+                   inner.isOpaque {
+                    chainBlocker = "\(type(of: inner))"
+                }
+            }
             if let window = view?.window,
                let s = kbFindBackdropSurface(window) {
                 let f = s.convert(s.bounds, to: window)
@@ -342,6 +374,10 @@ struct StatusBarRootContainer<Content: View>:
                     coverage = "none:frame"
                 } else if !s.isOpaque || a < 0.95 {
                     coverage = "none:translucent"
+                } else if !chainBlocker.isEmpty {
+                    coverage =
+                        "none:chain-opaque:"
+                        + chainBlocker
                 } else {
                     coverage = "repr-surface"
                 }
@@ -497,6 +533,7 @@ struct StatusBarRootContainer<Content: View>:
         /// 背景面，结构上盖不了内容。
         private weak var kbSurfaceWindow: UIWindow?
         private func noteKbSurfaceWindow() {
+            applyBackdrop()
             guard let window = view?.window,
                   kbSurfaceWindow !== window
             else { return }
@@ -538,18 +575,30 @@ struct StatusBarRootContainer<Content: View>:
         /// 与 viewDidLayoutSubviews 节流口径等价
         /// ——evaluate 幂等且廉价，翻转另有去抖与
         /// 驻留门把关，不会因布局频次抖动）。
-        /// 容器底单行（祖先链逐层涂色已删，见
-        /// viewDidLoad 账）：布局期幂等重认
-        /// T.bgUI，防框架复位宿主底色。
+        /// 采样链透明（见 viewDidLoad 账）：布
+        /// 局期幂等重认链透明，防框架复位宿主
+        /// 底色挡采样。
         private func applyBackdrop() {
-            // 根底色单源：容器底认 T.bgUI 动态
-            // 色（带区采样与露底面）；祖先链逐层
-            // 涂色已删（backgroundColor 非绘制
-            // 面、键盘 backdrop 不采样，判别实
-            // 证其不治角区，满幅延展认根
-            // KbBackdropSurface 背景面）。本函数只写底色属
-            // 性、不改层级，布局期幂等。
-            view?.backgroundColor = T.bgUI
+            // 采样链透明重认：容器→窗（不含窗）
+            // 祖先链+内托管视图全清底色+非不透
+            // 明，键盘 backdrop 采样直达
+            // KbBackdropSurface 背景面。只写属
+            // 性、不改层级，布局期幂等（框架复
+            // 位宿主底色时下趟布局收敛）。
+            guard let window = view?.window else {
+                view?.backgroundColor = .clear
+                view?.isOpaque = false
+                return
+            }
+            var v: UIView? = view
+            while let cur = v, cur !== window {
+                cur.backgroundColor = .clear
+                cur.isOpaque = false
+                v = cur.superview
+            }
+            if let inner = view?.subviews.first {
+                inner.isOpaque = false
+            }
         }
 
         override func viewDidLayoutSubviews() {
