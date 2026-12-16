@@ -14,6 +14,37 @@ extension ListView {
                 where: { $0.isKeyWindow })?
                 .overrideUserInterfaceStyle = .dark
         }
+        if mode.contains("-reprbg") {
+            // 判别 3（编辑页同构路线）：内托管视
+            // 图 index0 插满幅红 UIKit 面（仿根
+            // ZStack 背景 representable 的落位）+
+            // 祖先链透明。角区红=UIKit 绘制面进
+            // 采样面，产品化换 T.bgUI representable
+            // 背景（SwiftUI 管序位，无序位战争）。
+            kbHideProductUnderlay()
+            if let w = UIApplication.shared.windows
+                .first(where: {
+                    $0.windowLevel.rawValue == 0
+                }), let cv = kbFindContainerView(w) {
+                var v: UIView? = cv
+                while let cur = v, cur !== w {
+                    cur.backgroundColor = .clear
+                    cur.isOpaque = false
+                    v = cur.superview
+                }
+                if let inner = cv.subviews.first {
+                    inner.isOpaque = false
+                    let r = UIView(
+                        frame: inner.bounds)
+                    r.backgroundColor = .red
+                    r.autoresizingMask = [
+                        .flexibleWidth,
+                        .flexibleHeight,
+                    ]
+                    inner.insertSubview(r, at: 0)
+                }
+            }
+        }
         if mode.contains("-clearhost2") {
             // 祖先链透明判别：clearhost 只清根托
             // 管视图时搜索角区仍白（平台宿主不
