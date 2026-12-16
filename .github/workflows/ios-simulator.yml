@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*launch-freeze*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -374,6 +374,21 @@ jobs:
           print(f"diag lines {label}={len(out)}")
           PYEOF
             cat "launch-diag-${label}.txt" || true
+            # z 序取证景：dump 根视图子视图序+触发 SwiftUI 更新复 dump；
+            # 盲点搜索区（idb 真点按）判 App 是否活着（键盘升起=触摸穿透）。
+            xcrun simctl terminate "$UDID" com.canopies.moment || true
+            clear_ready "$UDID"
+            rm -f "$CONTAINER/Documents/audit-md-launch-zorder.txt"
+            launch_app "$UDID" launch-zorder || true
+            wait_done "$CONTAINER/Documents/audit-md-launch-zorder.txt" 90 || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-launch-${label}-zorder.png" || true
+            cp "$CONTAINER/Documents/audit-md-launch-zorder.txt" "launch-zorder-${label}.txt" 2>/dev/null || echo "zorder missing $label"
+            cat "launch-zorder-${label}.txt" || true
+            export PATH=/tmp/idbvenv/bin:$PATH
+            idb ui tap --udid "$UDID" 345 115 || echo "blind tap FAILED $label"
+            sleep 3
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-launch-${label}-blindtap.png" || true
+            ls -lh "sim-launch-${label}-blindtap.png" || true
           }
           run_launch_freeze() {
             echo "LAUNCH-FREEZE fresh group"

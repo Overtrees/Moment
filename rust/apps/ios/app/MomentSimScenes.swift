@@ -94,6 +94,8 @@ extension ListView {
                     openNextPickerScene()
                 case "next-caret": openNextCaretScene()
                 case "next-search-kb": openNextSearchKbScene()
+                case "launch-zorder":
+                    openLaunchZOrderScene()
                 case "search-hold": openSearchHoldScene()
                 case "search-hold-raw": openSearchHoldRawScene()
                 case "search-hold-form":
@@ -943,6 +945,154 @@ extension ListView {
     }
 
 
+
+    /// 启动盖层 z 序取证景（2026-12-16 真机
+    /// 1.3.8 纯底色卡死，H1 定案对照）：冷启
+    /// 后逐拍 dump 窗层级（根视图子视图序、
+    /// underlay 候选 index vs 托管视图 index、
+    /// 盖层判定 covered=underlay 在托管视图
+    /// 之上），触发 SwiftUI 更新（外观切换、
+    /// 搜索升键盘）后复 dump 看序是否翻转。
+    /// 量测写 Documents/audit-md-launch-zorder.txt。
+    private func openLaunchZOrderScene() {
+        var lines: [String] = []
+        func flush() {
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n")
+                .write(
+                    to: dir.appendingPathComponent(
+                        "audit-md-launch-zorder.txt"),
+                    atomically: true,
+                    encoding: .utf8)
+        }
+        func log(_ s: String) {
+            lines.append(s)
+            DiagLog.shared.log(
+                .info, "SIM zorder " + s)
+            flush()
+        }
+        func rgb(_ c: UIColor?) -> String {
+            guard let c else { return "nil" }
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &b,
+                     alpha: &a)
+            return "\(Int(r * 255)),\(Int(g * 255)),"
+                + "\(Int(b * 255)),\(Int(a * 100))"
+        }
+        func dump(_ tag: String) {
+            log("== dump \(tag) t=\(Clock.ms())")
+            for w in UIApplication.shared.windows {
+                log("window level="
+                    + "\(w.windowLevel.rawValue) "
+                    + "frame=\(Int(w.bounds.width))x"
+                    + "\(Int(w.bounds.height)) "
+                    + "rootVC="
+                    + String(describing: type(
+                        of: w.rootViewController
+                            as Any)))
+                guard let root = w
+                    .rootViewController?.view
+                else { continue }
+                var hostIdx = -1
+                var underIdx = -1
+                for (i, v) in root.subviews
+                    .enumerated() {
+                    let name = String(
+                        describing: type(of: v))
+                    let isHost = name.contains(
+                        "Hosting")
+                        || v.subviews.contains {
+                            String(describing:
+                                type(of: $0))
+                                .contains("Hosting")
+                        }
+                    let isUnder = !v
+                        .isUserInteractionEnabled
+                        && v.frame == root.bounds
+                        && v.backgroundColor != nil
+                        && !isHost
+                    if isHost { hostIdx = i }
+                    if isUnder { underIdx = i }
+                    log("root[\(i)] \(name) "
+                        + "frame=\(Int(v.frame.minX)),"
+                        + "\(Int(v.frame.minY)),"
+                        + "\(Int(v.frame.width))x"
+                        + "\(Int(v.frame.height)) "
+                        + "opaque=\(v.isOpaque ? 1 : 0) "
+                        + "bg=\(rgb(v.backgroundColor)) "
+                        + "interact="
+                        + "\(v.isUserInteractionEnabled ? 1 : 0) "
+                        + "hidden=\(v.isHidden ? 1 : 0) "
+                        + "alpha=\(v.alpha) "
+                        + "host=\(isHost ? 1 : 0) "
+                        + "under=\(isUnder ? 1 : 0)")
+                    for (j, sv) in v.subviews
+                        .enumerated() {
+                        log("  [\(i).\(j)] "
+                            + String(describing:
+                                type(of: sv))
+                            + " frame="
+                            + "\(Int(sv.frame.width))x"
+                            + "\(Int(sv.frame.height)) "
+                            + "opaque="
+                            + "\(sv.isOpaque ? 1 : 0) "
+                            + "bg="
+                            + "\(rgb(sv.backgroundColor)) "
+                            + "interact="
+                            + "\(sv.isUserInteractionEnabled ? 1 : 0)")
+                    }
+                }
+                let covered = underIdx >= 0
+                    && hostIdx >= 0
+                    && underIdx > hostIdx
+                log("verdict \(tag) hostIdx="
+                    + "\(hostIdx) underIdx="
+                    + "\(underIdx) covered="
+                    + "\(covered ? 1 : 0)")
+            }
+        }
+        dump("t0-appear")
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            dump("t2-settled")
+            library.touchMemos()
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5) {
+                dump("after-touch")
+                let win = UIApplication.shared
+                    .windows.first {
+                        $0.isKeyWindow
+                    }
+                win?.overrideUserInterfaceStyle
+                    = .dark
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.5) {
+                    dump("after-dark")
+                    win?
+                        .overrideUserInterfaceStyle
+                        = .light
+                    DispatchQueue.main
+                        .asyncAfter(
+                            deadline: .now()
+                                + 1.5) {
+                        dump("after-light")
+                        activateSearch()
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline:
+                                    .now()
+                                    + 2.5) {
+                            dump("after-search-kb")
+                            log("DONE")
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /// 线 S 量测景：首页点搜索胶囊升真键盘，
     /// dump 全部窗口及顶层子视图类名/帧/底色
