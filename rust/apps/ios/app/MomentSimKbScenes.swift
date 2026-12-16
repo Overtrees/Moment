@@ -246,11 +246,11 @@ extension ListView {
             self.searchFocused = true
         }
         sample("hold1", 2.5) { self.searchFocused }
-        sample("hold2", 4.5) {
+        sample("hold2", 5.5) {
             self.searchFocused && SearchFocusGate
                 .shared.keyboardVisible }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 5.0) {
+            deadline: .now() + 6.0) {
             UIApplication.shared.sendAction(
                 #selector(UIResponder
                     .resignFirstResponder),
@@ -260,23 +260,23 @@ extension ListView {
         // 即 hideSync 去留证据，workflow 只
         // 计数 hold/rehold 四拍。
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 5.2) {
+            deadline: .now() + 6.2) {
             lines.append("search-raw syshide-sync"
                 + " focused="
                 + "\(self.searchFocused ? 1 : 0)")
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 6.5) {
+            deadline: .now() + 7.5) {
             self.searchFocused = true
         }
-        sample("rehold1", 8.0) {
+        sample("rehold1", 9.0) {
             self.searchFocused && SearchFocusGate
                 .shared.keyboardVisible }
-        sample("rehold2", 10.0) {
+        sample("rehold2", 11.0) {
             self.searchFocused && SearchFocusGate
                 .shared.keyboardVisible }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 10.5) {
+            deadline: .now() + 11.5) {
             lines.append("DONE")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
