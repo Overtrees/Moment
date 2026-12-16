@@ -1,24 +1,25 @@
-# 1.3.7 合流账（2026-12-16，build 187 覆盖包）
+# 1.3.7 合流账（2026-12-17，build 188 覆盖包）
 
-> 状态：证据层历史记录（release 报告）· 适用端 iOS · 最近核对 2026-12-16
+> 状态：证据层历史记录（release 报告）· 适用端 iOS · 最近核对 2026-12-17
 
-版本口径（用户 2026-12-16 15:06 裁定）：修复包直接覆盖 1.3.7 版本号与相关描述，1.3.8 去除。营销版本 1.3.7、build 187（接已撤销的 186 单调递增，防覆盖装机降级被拒）。原 1.3.7/185（2026-12-15 三线合流：白角 underlay、输入态弹窗、搜索链 Diag）与原 1.3.8/186（线 A 单线合流，2026-12-16 14:57 真机启动卡死终判不过、已撤销）的内容账并入本账，不再单独保留 release_1.3.8.md。
+版本口径（用户 2026-12-16 15:06 裁定）：修复包直接覆盖 1.3.7 版本号与相关描述，1.3.8 去除。营销版本 1.3.7、build 188（接已撤销的 186 单调递增，防覆盖装机降级被拒；验证包 187 二进制已被线 D 链修复取代、门禁迫改码重编 188）。原 1.3.7/185（2026-12-15 三线合流：白角 underlay、输入态弹窗、搜索链 Diag）与原 1.3.8/186（线 A 单线合流，2026-12-16 14:57 真机启动卡死终判不过、已撤销）的内容账并入本账，不再单独保留 release_1.3.8.md。
 
-合流内容（合流树 merge/1.3.7-187，基线 main 969024a1）：
+合流内容（合流树 merge/1.3.7-187，基线 main 38d1ad48）：
 
 - 线 A 搜索自动收起根治（已在基线）：第一响应者探针认 self、verifying 在途账替换 retrying、attempt2 见证清账；横屏/Duo 搜索保持真点按景 7/7。
-- 线 B 键盘白角（已在基线，安装面待线 D 定案替换）：删 paint 涂色机器、满幅 underlay 移窗根背部、KBW-11..14 锁；窗级面经 winred 实证不在键盘 backdrop 采样面内，采样面由线 D 五候选面矩阵定案后替换，不得回退容器内形态（1.3.7/185 真机已证伪）。
+- 线 B 键盘白角（已在基线，安装面已由线 D 定案替换）：删 paint 涂色机器、满幅 underlay 移窗根背部、KBW-11..14 锁；窗级面经 winred 实证不在键盘 backdrop 采样面内，不得回退容器内形态（1.3.7/185 真机已证伪）。
 - 线 E 编辑页键盘避让尾行根治（本合流树合入，fix/ios-kb-avoid-tail @ f90397a1）：场景一钳位读 contentSize 滞后一拍+落定无补推→落定补推+钳位残差复检收敛；场景二建行几何未就绪+系统揭示滚动误记手动→几何就绪有界重试+手势分类；边距令牌单源（kbCapsuleGap=1、caretRevealMargin=8）、L1 决策行 EDIT caret reveal；模拟器 kb-avoid-tail 7/7 + 回归 kb-avoid 4/4，KBAVOID 锁扩至 1..14。
-- 线 D 启动盖层根治（待合入，fix/ios-launch-underlay-spin @ c0d3605a，CI 两跑 in_progress）：installKbUnderlay 容器内插入外来子视图盖住 SwiftUI 托管内容（真机日志+模拟器像素闭环定案）；修法为结构上盖不了内容的安装面+z 序断言+冷启像素断言，采样面矩阵定案后合入。
+- 线 D 启动盖层+键盘白角面链双通根治（本合流树合入，fix/ios-launch-underlay-spin @ 2a4c755c）：installKbUnderlay 容器内插入外来子视图盖住 SwiftUI 托管内容（真机日志+模拟器像素闭环定案），underlay 机器整退役；白角定因为导航 HostingView 白底满幅层被 backdrop 取作采样面，修法为 KbBackdropSurface 承载面+KbBackdropChain 三点收敛清链（前挡判定排除窗本体）；严格 27.2 四景像素全达标（搜索/天气×浅/深角区=页底色、whitesegs=0，run 49828660293/49837427155）、冷启景三连 PASS、负对照红证链通达窗层；kb decision 行加 src= 分面字段（search/weather/editor）。定案账见 `fix_ios_launch_underlay_spin_20261216.md`。
+- 头像长按挂载超时根治（本合流树合入，fix/ios-avatar-press-attach @ 6aa8dce4）：锚点入窗等待 5s 轮询整替为生命周期事件驱动 syncAttach，离屏实例不等待不记假异常，旧 ViewTreeWait 机制退役零残留；CI 49813076483 success。
 - 合流树工程账：线 E 引入的 SZ216 体量超限四文件拆分（MomentEditorCaretFollow/MomentEditorMdBar/MomentSimKbAvoid/MomentSimSlashSeq，纯搬移零行为变更）、构建名单与 B16-1b 普查锚随迁（226→230）、DiagCoverage 认领随迁、KB256-1/RD253-38/MID4-5 随线 E 机制改判注血统。
 
 验证（合流树预备段，2026-12-16）：线 E 合入零冲突（DOCS §三索引重生成 796 份）；verify_docs 全过；verify_ios 静态段 1248 项通过，余 6 项为新 worktree 无构建产物（ipa/Assets.car/开屏向量/语言包/SG49-4 样本，待构建后复跑，与 main 基线同集）；KBAVOID-1..14 全过。整档 verify_ios+CI+同景图待线 D 合入后统一跑，未跑前不记全绿、不出包。
 
 未验项：真机终判全部未报——冷启开屏→首页全程、首页搜索/天气 Key 键盘白角、搜索自动收起（冷启/久置首点）、避让三路（点尾行/尾部空白建行/回车建行）与 EDIT caret reveal 行对账、横屏/Duo 形态；1.3.7/185 遗留三项（输入态弹窗收键盘与色圆布局、搜索久置弹键盘、搜索/天气键盘圆角）随本包一并终判；深色三项、iPad 图标回落截图、竖屏验证图未取得。
 
-## 存量覆盖升级验证清单（1.3.6/184 → 1.3.7/187）
+## 存量覆盖升级验证清单（1.3.6/184 → 1.3.7/188）
 
-装机路径：同 bundle id（com.canopies.moment）覆盖安装，不删 App；build 184→187 单调递增。数据面无 schema 变更（本合流 diff 不触 core/store），SQLite 存量原样沿用；SEED 门认 memoCount==0 且无标记才首填，存量库（memos=19）只盖戳不重填。
+装机路径：同 bundle id（com.canopies.moment）覆盖安装，不删 App；build 184→188 单调递增（验证包 187 已装机者 187→188 同样覆盖）。数据面无 schema 变更（本合流 diff 不触 core/store），SQLite 存量原样沿用；SEED 门认 memoCount==0 且无标记才首填，存量库（memos=19）只盖戳不重填。
 
 装机前：①导出一份备份留底；②记录当前 Diag 末尾 SMOKE 行（v=1.3.6、memos=19）。
 覆盖装机后逐项断言：
@@ -31,7 +32,7 @@
 
 ## GitHub Release v1.3.7 描述草稿（覆盖旧 Release 时用）
 
-此刻 Moment 1.3.7（build 187）
+此刻 Moment 1.3.7（build 188）
 
 本次更新：
 
