@@ -183,6 +183,32 @@ extension ListView {
                     + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)")
             }
         }
+        // 条件等待链（2026-12-16 合流 audit
+        // 实证 raw 景同病）：kb 在位拍有界
+        // 轮询等升起（≤9s）后 +1.5s 判保持，
+        // 后续拍随链后移，不赌固定时刻。
+        func waitKb(_ tries: Int,
+                    _ next: @escaping () -> Void) {
+            if SearchFocusGate.shared.keyboardVisible
+                || tries <= 0 {
+                next()
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                waitKb(tries - 1, next)
+            }
+        }
+        func finish() {
+            lines.append("DONE")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-search-hold.txt"),
+                atomically: true, encoding: .utf8)
+        }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 1.0) {
             self.activateSearch()
@@ -192,28 +218,33 @@ extension ListView {
         // 49688437714 实测 kb=0 focused=1），
         // kb 在位断言归 hold2。
         sample("hold1", 2.5, expectOpen: false)
-        sample("hold2", 4.5, expectOpen: true)
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 5.0) {
-            self.resignSearch(src: "sim")
-        }
-        sample("closed", 6.0, expectOpen: false)
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 6.5) {
-            self.activateSearch()
-        }
-        sample("rehold1", 8.0, expectOpen: true)
-        sample("rehold2", 10.0, expectOpen: true)
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 10.5) {
-            lines.append("DONE")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? lines.joined(separator: "\n").write(
-                to: dir.appendingPathComponent(
-                    "audit-md-search-hold.txt"),
-                atomically: true, encoding: .utf8)
+            deadline: .now() + 3.0) {
+            waitKb(18) {
+                sample("hold2", 1.5, expectOpen: true)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.0) {
+                    self.resignSearch(src: "sim")
+                    sample("closed", 1.0,
+                           expectOpen: false)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.5) {
+                        self.activateSearch()
+                        waitKb(18) {
+                            sample("rehold1", 0.5,
+                                   expectOpen: true)
+                            sample("rehold2", 2.5,
+                                   expectOpen: true)
+                            DispatchQueue.main
+                                .asyncAfter(
+                                    deadline: .now()
+                                        + 3.0) {
+                                    finish()
+                                }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -241,42 +272,25 @@ extension ListView {
                     + " kb=\(SearchFocusGate.shared.keyboardVisible ? 1 : 0)")
             }
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 1.0) {
-            self.searchFocused = true
+        // 条件等待链（2026-12-16 合流 audit
+        // 实证：冷键盘升起超 5.5s 固定拍误杀
+        // hold2，run 49720666254）：kb 在位
+        // 拍改有界轮询等升起（≤9s），升起后
+        // +1.5s 再判保持；后续拍随链后移，
+        // 不以固定时刻赌升起速度。
+        func waitKb(_ tries: Int,
+                    _ next: @escaping () -> Void) {
+            if SearchFocusGate.shared.keyboardVisible
+                || tries <= 0 {
+                next()
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                waitKb(tries - 1, next)
+            }
         }
-        sample("hold1", 2.5) { self.searchFocused }
-        sample("hold2", 5.5) {
-            self.searchFocused && SearchFocusGate
-                .shared.keyboardVisible }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 6.0) {
-            UIApplication.shared.sendAction(
-                #selector(UIResponder
-                    .resignFirstResponder),
-                to: nil, from: nil, for: nil)
-        }
-        // 判读行非 PASS/FAIL 门：focused 值
-        // 即 hideSync 去留证据，workflow 只
-        // 计数 hold/rehold 四拍。
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 6.2) {
-            lines.append("search-raw syshide-sync"
-                + " focused="
-                + "\(self.searchFocused ? 1 : 0)")
-        }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 7.5) {
-            self.searchFocused = true
-        }
-        sample("rehold1", 9.0) {
-            self.searchFocused && SearchFocusGate
-                .shared.keyboardVisible }
-        sample("rehold2", 11.0) {
-            self.searchFocused && SearchFocusGate
-                .shared.keyboardVisible }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 11.5) {
+        func finish() {
             lines.append("DONE")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
@@ -285,6 +299,60 @@ extension ListView {
                 to: dir.appendingPathComponent(
                     "audit-md-search-hold-raw.txt"),
                 atomically: true, encoding: .utf8)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.0) {
+            self.searchFocused = true
+        }
+        sample("hold1", 2.5) { self.searchFocused }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3.0) {
+            waitKb(18) {
+                sample("hold2", 1.5) {
+                    self.searchFocused
+                        && SearchFocusGate.shared
+                            .keyboardVisible }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.0) {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder
+                            .resignFirstResponder),
+                        to: nil, from: nil, for: nil)
+                    // 判读行非 PASS/FAIL 门：
+                    // focused 值即 hideSync
+                    // 去留证据，workflow 只
+                    // 计数 hold/rehold 四拍。
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.2) {
+                        lines.append(
+                            "search-raw syshide-sync"
+                            + " focused="
+                            + "\(self.searchFocused ? 1 : 0)")
+                    }
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.5) {
+                        self.searchFocused = true
+                        waitKb(18) {
+                            sample("rehold1", 0.5) {
+                                self.searchFocused
+                                    && SearchFocusGate
+                                        .shared
+                                        .keyboardVisible }
+                            sample("rehold2", 2.5) {
+                                self.searchFocused
+                                    && SearchFocusGate
+                                        .shared
+                                        .keyboardVisible }
+                            DispatchQueue.main
+                                .asyncAfter(
+                                    deadline: .now()
+                                        + 3.0) {
+                                    finish()
+                                }
+                        }
+                    }
+                }
+            }
         }
     }
 

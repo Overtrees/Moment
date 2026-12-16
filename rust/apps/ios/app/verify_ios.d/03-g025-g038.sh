@@ -1148,6 +1148,17 @@ if census @f MomentSimKbScenes.swift 'openSearchHoldPortraitScene' P \
 else
   bad "F30-31 竖屏搜索保持景漂移（景或真点按靶/扫描缺失）"
 fi
+# F30-32 搜索保持景条件等待（2026-12-16 合流 audit run 49720666254
+# 实证：冷键盘升起超固定拍 5.5s 误杀 search-raw hold2）：hold/raw
+# 两景 kb 在位拍须 waitKb 有界轮询等升起，后续拍随链后移；负对照：
+# 退回固定时刻 sample hold2 即红。
+if census @f MomentSimKbScenes.swift 'func waitKb' P 'waitKb(18)' P \
+   && ! grep -q 'sample("hold2", 5.5)' MomentSimKbScenes.swift \
+   && ! grep -q 'sample("hold2", 4.5' MomentSimKbScenes.swift; then
+  ok "F30-32 搜索保持景条件等待（waitKb有界轮询/固定拍退役）"
+else
+  bad "F30-32 搜索保持景条件等待漂移（固定拍回潮或waitKb缺失）"
+fi
 # F30-13 行 insets 单源锁（fix_home_card_spacing）：ListView 内每一行必须显式声明listRowInsets、
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9
