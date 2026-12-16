@@ -283,9 +283,13 @@
     const colScrolls = col && col.scrollHeight > col.clientHeight + 1
       && /auto|scroll/.test(getComputedStyle(col).overflowY);
     if (why === 'geom-settle') {
-      // 几何补推只在键盘在位时裁决；无键盘时内容定高不
-      // 遮光标（vv 带即整视口），不抢滚动。
-      if (band.kb <= 0) return;
+      // 几何补推只在编辑会话中裁决：覆盖式键盘在位
+      // （kb>0）或编辑宿主聚焦（resize 型键盘 vv 与
+      // innerHeight 同缩、kb 恒 0，靠聚焦判编辑会话）；
+      // 会话外（焦点已离开编辑器）定高不抢滚动。
+      const editing = band.kb > 0
+        || (document.activeElement && root.contains(document.activeElement));
+      if (!editing) return;
       if (geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
         geomDecisionNote('skip-manual', 'caret visible skip why=geom-settle reason=user-scrolled'
           + ' caretBottom=' + Math.round(rect.bottom)
