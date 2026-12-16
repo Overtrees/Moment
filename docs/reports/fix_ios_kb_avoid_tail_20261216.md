@@ -43,8 +43,9 @@
 
 - 修复前（基线 `edb66471`+景，run 49749412184，设备 boundsH=874、键盘高 328、kbTop=546）：tap 面 FAIL gap=−28（rowBottom=574，目标 505；offset=431 恰为 kbPad 落定前旧 maxY，clampShort=70，41−70≈−28 对数闭合，场景一复现）；enter/typing/mid/guard/panel PASS（enter 时键盘已升起、kbPad 已落定，钳制读落定值，修复前后同绿属预期）；blank 面当时几何过弱（新行天然可见）PASS，未测到场景二，已加强几何重跑（见下）。
 - 修复后首跑（run 49749417996）：tap gap=41 PASS（offset 501）、enter gap=40 PASS、typing 40、guard 145、blank 89、panel 83；mid 面点按未落（midtapped ok=0，景健壮性面，已加滚定发布+真点重试）；回归 `kb-avoid` tap 面点按未落（坐标发布后滚动恢复晚落位，景面，已修滚定发布+重试）。
-- 加强重跑（blank 新行落点压到目标线下、kb-avoid 滚定发布+重试，提交 `c02d43b0`）：复刻 run 49754315483 与修复 run 49754322856 在跑，终局数值待补入本节。push 事件 run 49754300009 为同提交重复跑，排队 15 分钟后被取消（job steps=0、无日志产物，未执行任何步），非景面非产品面。
-- 截屏（修复前后同景对照）：`~/workspace/your_files/kb-avoid-tail-20261216/`（before-tap/after-tap 等）。注：基线含键盘 underlay 盖层（线 D 修复对象），模拟器截图内容面被页底色盖层遮蔽、不可视判读；量测数值由 tv 几何现取，不受盖层影响。合流线 D 后同景图可视复核。
+- 加强重跑终局（提交 `c02d43b0`）：复刻 run 49754315483——tap FAIL gap=−28（同上）、**blank FAIL gap=9**（rowBottom=536、目标 505，offset=542、所需 573，残差 31≈短缺 32，场景二复现：建行后 reveal 按就绪前几何裁决、就绪后无触发）；修复 run 49754322856 **success**——kb-avoid-tail 7/7：tap gap=41、enter 40、typing 40、mid 153（midtapped ok=1）、guard 40、**blank gap=40（offset=573 恰达所需，场景二收敛）**、panel 40；回归 kb-avoid 4/4（tap/typing gap=41、noovershoot 双 PASS）。push 事件 run 49754300009 为同提交重复跑，排队约 15 分钟后被取消（job steps=0、无日志产物，未执行任何步），非景面非产品面。
+- primary 编译：run 49754322856 arm64-sim 构建步成功（本 VM 无 swiftc，Actions sim 构建承担 primary 真编译账）。定向门禁：KBAVOID 锁本地独立跑 `KBAVOID OK`（1..14）；负对照抹除钳位复检后 KBAVOID-14 如期转红。
+- 视觉证据处置：本分支基线含启动盖层缺陷，模拟器截屏内容区全为纯页底色、视觉证据不成立（几何量测数字由 tv 现取、不受盖层影响，仍成立）；盖层基线图已撤下不用。修复前证据以用户真机照片（2026-12-16 15:09 两张）为准。**合流后重拍清单（出包前必须交付）**：D+E 合入 main 后在修复基线重跑 kb-avoid-tail 景重拍同景图——场景一尾行点按、场景二尾部空白建行，修复后图须见光标行完整位于键盘顶缘之上并放大判读，图放 `~/workspace/your_files/kb-avoid-tail-20261216/`。
 
 模拟器层级说明：模拟器为全键盘（高 328），真机九宫格约 374，短缺量级随键盘高增长；模拟器判据锁终局间距行为，真机九宫格量级由机制对数+真机终判确认。图卡以高填充段几何等价复刻，未单独复刻真图卡异步定高景（落定补推触发覆盖定高路径）。
 
