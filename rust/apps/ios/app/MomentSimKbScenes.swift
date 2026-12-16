@@ -874,8 +874,12 @@ extension ListView {
             if duo.homeForm == .inline,
                duo.winSize.height > duo.winSize.width,
                field() != nil {
+                // 靶发布延时 2.5s：字段入层早于开
+                // 屏驻留地板（1.5s）落定，1.0s 发
+                // 靶时 idb tap 落开屏面被吞（run
+                // 49839852121 tap-miss 实证）。
                 DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 1.0) {
+                    deadline: .now() + 2.5) {
                     guard publishTarget("target1")
                     else { return }
                     waitFocused(
