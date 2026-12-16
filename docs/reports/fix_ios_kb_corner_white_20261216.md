@@ -57,3 +57,47 @@
 ## 未验/真机日志需求
 
 真机复现后回传 Diag 日志：看 `APP kb underlay root-back`（underlay 在位帧）与 `KBDIAG begin` 段（firstResponder、窗账 underlay 帧/bg、键盘容器帧）。若角区仍白，KBDIAG 窗账可判 underlay 是否被其他层盖住。
+
+## 代码层对账（2026-12-16 12:52 用户口径：模拟器停、代码层排查+落码+分层诊断）
+
+通读面：`MomentStatusBarRoot.swift` 全文、`MomentApp.swift` 根容器、`MomentHomeHeader.swift` 搜索路径、`MomentEditorTransition.swift` 编辑承载、`MomentSettingsWeather.swift` 天气字段。
+
+### 外部分析三来源裁决
+
+| 来源 | 裁决 | 代码证据 |
+|---|---|---|
+| ① 外层宿主（UIInputSetHostView 等）不透明兜底、旧类名清错层 | 排除（本地宿主兜底）；修正为远程回落 | 生产键盘宿主类名触点=0（grep：`UIKeyboardItemContainerView` 仅 Sim 判别景；键盘通知仅编辑避让/搜索门/诊断三处）。12-15 layer dump 本地宿主 clear；off 对照（全关适配）角区同白——本地宿主层非白源亦非治层。白底归属=远程 backdrop 采样面内无绘制时回落外观白（红底景角红实证采样面=窗根 UIKit 绘制面） |
+| ② underlay 白色/被键盘矩形截断 | 排除 | 白带像素 (255,255,255) vs underlay 色 T.bgUI 浅色 (218,227,240)；underlay 帧=rootView.bounds+autoresizing 满幅（StatusBarRoot installKbUnderlay），kbPad/避让只动内容滚动不裁 underlay（underlay 在窗根背部、非内容树） |
+| ③ settle/去抖重涂清错层 | 已退役零残留 | grep 生产 `paintKeyboardWindow`/`scheduleKbRepaint` 零命中；KBW-5 锁禁回归。现行键盘通知处理无重涂调度 |
+
+### 第二份分析三假说裁决
+
+| 假说 | 裁决 | 代码证据 |
+|---|---|---|
+| ① 搜索走不同宿主路径、旧类名没命中 | 修正成立：差异在绘制覆盖不在宿主类名 | 搜索=自定义 SwiftUI TextField+FocusState（HomeHeader searchCapsule/HomeSearchFieldRow），非 .searchable。编辑页=UIKit 承载+MemoBackgroundLayerView 帧=view.bounds 满幅 UIKit 绘制（EditorTransition:218-220,299-300）故角区达标；首页/天气 SwiftUI 托管，T.bg 色层虽 ignoresSafeArea [.container,.keyboard]（MomentApp:208）仍白——SwiftUI 色层与容器 backgroundColor 皆不在 backdrop 采样面（fieldbg/windowbg 变体实证） |
+| ② SearchFocusGate 双账重建时序 | 排除 | 白带在落定保持态全程在场（typed 后截图），gate 只在置焦后验焦/辞焦（HomeHeader:406-529），不触任何背景层；时间相关性不成立 |
+| ③ 搜索态专属白色层 | 排除 | 搜索态覆盖层仅玻璃胶囊（HomeHeader:281-320 glassControl、高 66、位于键盘上方）；首页无 kbPad 白层代码；白带几何在键盘矩形内圆角外，与胶囊位置无关 |
+| 「旧机制只覆盖编辑页」 | 修正 | 机制作用域全局（根容器 StatusBarRoot）；覆盖差异在绘制覆盖：编辑页自带满幅 UIKit 绘制面，首页/天气由根 underlay 进采样面补齐 |
+
+### 落码账（本轮，删层优先）
+
+- underlay 硬化：`isOpaque=true` 显式；superview 校验重装（根视图变更脱离采样面时单点重装，布局期幂等）；安装行带 `surface=window-root`。
+- 分层决策账 `kbDecisionLog`（didShow 单行 info 常开）：`APP kb decision coverage=<root-underlay|none:*> host=<clear|opaque:类名> style= kbTop= firstResponder=`——绘制覆盖/本地宿主层/外观/FR 四层。只读判定不清层（证据不支持清层；host=opaque 实锤时再单点清）。
+- KBDIAG 全树开关化：`moment.kbdiag.tree` 默认关，决策行常开，生产不常驻刷屏。
+- 外观切换账：trait style 变化记 `APP kb underlay trait style= color=dynamic-reresolve`（动态色自动重解不重涂）。
+- 注释漂移清理：P2 祖先链段、applyBackdrop 段与现行代码对齐。
+- 静态锁 KBW-11..14（决策行/开关门/重装校验/trait 账），负对照实测：删任一即红。KBW 整段本地实跑 `KBW OK`。
+
+### 分层诊断覆盖表
+
+| 层 | 决策点 | Diag 行 | 锁 |
+|---|---|---|---|
+| 绘制覆盖 | underlay 在窗根背部+帧覆盖窗 bounds | coverage=root-underlay / none:原因 | KBW-13 |
+| 宿主层 | 本地宿主类名层不透明覆盖判定（深度 12 扫描） | host=clear / opaque:类名 | KBW-11 |
+| underlay 安装 | 安装/重装+帧+采样面归属 | APP kb underlay root-back … surface=window-root | KBW-4/13 |
+| 外观切换 | style 变化动态色重解 | APP kb underlay trait style= | KBW-14 |
+| 全树账 | KBDIAG 树 dump（开关） | KBDIAG begin/end | KBW-10/12 |
+
+### 待验收清单（消费门禁）
+
+verify_ios 整档；严格 27.2 景 kb-paint/home-search-kb/kb-search-dark/kb-plain-field/天气 key/search-hold/bg-popup-kb；白带扫描（首页搜索+天气，竖屏/横屏/Duo 折展，浅/深，边缘纯白段=0、角区=页底）；真机终判归用户（日志看 APP kb decision 行）。

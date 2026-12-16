@@ -142,16 +142,12 @@ struct StatusBarRootContainer<Content: View>:
             view?.backgroundColor = T.bgUI
             DiagLog.shared.log(.trace,
                 "APP root backdrop bg=page")
-            // P2 续修（fix_ios_keyboard_white_
-            // corners2，用户 2026-12-11 1.0.8 真机
-            // 依旧）：P 只涂容器层未除白——容器是
-            // WindowGroup 根视图的子控制器，键盘升
-            // 起时 SwiftUI 按键盘安全区收缩容器帧，
-            // 容器底根本不延展到键盘之后；键盘玻
-            // 璃圆角外露的是祖先层 WindowGroup 宿
-            // 主视图的系统白（窗口底色 T.bgUI 被其
-            // 不透明面盖住）。祖先链逐层同认 T.bgUI
-            // 单源，任一层露底皆页底色。
+            // P2 祖先链逐层涂色已整删（2026-12-16
+            // 判别实证 backgroundColor 非绘制面、
+            // 键盘 backdrop 不采样）；满幅延展认
+            // 窗根 underlay 单层（installKb
+            // Underlay），容器底单行保留供带区
+            // 采样与露底。
             foregroundToken = NotificationCenter.default
                 .addObserver(
                     forName: UIApplication
@@ -183,6 +179,7 @@ struct StatusBarRootContainer<Content: View>:
                         as? NSValue)?.cgRectValue
                     self?.kbLastFrameTop =
                         frame?.minY ?? -1
+                    self?.kbDecisionLog()
                     self?.kbDiagDump()
                 })
         }
@@ -197,7 +194,91 @@ struct StatusBarRootContainer<Content: View>:
         /// 纯诊断不改涂色；签名去重，树不变
         /// 不重复记，限频防刷屏。
         private var kbDiagSig = ""
+
+        /// 键盘分层决策账（fix_ios_kb_corner_
+        /// white2 分层诊断覆盖，2026-12-16 代码
+        /// 层对账后落）：didShow 单行 info 常开
+        /// 记四层决策——绘制覆盖（采样面内满
+        /// 幅绘制面归属）、本地宿主层（宿主类
+        /// 名层不透明覆盖判定）、外观与第一响
+        /// 应者、键盘顶。判读口径：coverage=
+        /// root-underlay 即角区透页底走系统合
+        /// 成；host=opaque:<类名> 即本地宿主兜
+        /// 底实锤（届时单点清该层）；全 clear
+        /// 且 coverage 缺失即远程回落。只读判
+        /// 定不改层，清层须证据先行。
+        private func kbDecisionLog() {
+            var frName = "none"
+            func findFR(_ v: UIView) {
+                if v.isFirstResponder {
+                    frName = "\(type(of: v))"
+                }
+                v.subviews.forEach(findFR)
+            }
+            var hostVerdict = "clear"
+            func scanHost(_ v: UIView, _ d: Int) {
+                guard d <= 12,
+                      hostVerdict == "clear"
+                else { return }
+                let name =
+                    String(describing: type(of: v))
+                if (name.contains("InputSet")
+                    || name.contains("Keyboard")
+                    || name.contains("RemoteKeyboard"))
+                    && v.isOpaque,
+                   let bg = v.backgroundColor {
+                    var r: CGFloat = 0, g: CGFloat = 0
+                    var b: CGFloat = 0, a: CGFloat = 0
+                    bg.resolvedColor(
+                        with: traitCollection)
+                        .getRed(&r, green: &g,
+                                blue: &b, alpha: &a)
+                    if a > 0.95 {
+                        hostVerdict =
+                            "opaque:" + name
+                    }
+                }
+                v.subviews.forEach {
+                    scanHost($0, d + 1)
+                }
+            }
+            for w in UIApplication.shared.windows {
+                findFR(w)
+                scanHost(w, 0)
+            }
+            let coverage: String
+            if let u = kbUnderlay,
+               let window = view?.window,
+               u.superview
+                   === window.rootViewController?.view,
+               u.frame == window.bounds {
+                coverage = "root-underlay"
+            } else if kbUnderlay == nil {
+                coverage = "none:no-underlay"
+            } else {
+                coverage = "none:misplaced"
+            }
+            DiagLog.shared.log(.info,
+                "APP kb decision coverage="
+                + coverage
+                + " host=" + hostVerdict
+                + " style="
+                + (traitCollection
+                    .userInterfaceStyle == .dark
+                    ? "dark" : "light")
+                + " kbTop=\(Int(kbLastFrameTop))"
+                + " firstResponder=" + frName)
+        }
+
+        /// KBDIAG 全树账开关化（2026-12-16）：
+        /// 决策行常开（kbDecisionLog），全树
+        /// dump 默认关、UserDefaults
+        /// moment.kbdiag.tree 开启时才记，生产
+        /// 不常驻刷屏；真机定位白层归属时开。
         private func kbDiagDump() {
+            guard UserDefaults.standard.bool(
+                forKey: "moment.kbdiag.tree")
+            else { return }
             func rgb(_ c: UIColor?) -> String {
                 guard let c else { return "nil" }
                 var r: CGFloat = 0, g: CGFloat = 0
@@ -321,12 +402,20 @@ struct StatusBarRootContainer<Content: View>:
         private func installKbUnderlay() {
             guard let window = view?.window,
                   let rootView = window
-                    .rootViewController?.view,
-                  kbUnderlay == nil
+                    .rootViewController?.view
             else { return }
+            // 根视图变更（场景重建）时旧 underlay
+            // 脱离采样面：superview 校验单点重装，
+            // 布局期幂等（在位即空转）。
+            if let u = kbUnderlay,
+               u.superview === rootView {
+                return
+            }
+            kbUnderlay?.removeFromSuperview()
             let underlay = UIView(
                 frame: rootView.bounds)
             underlay.backgroundColor = T.bgUI
+            underlay.isOpaque = true
             underlay.isUserInteractionEnabled = false
             underlay.autoresizingMask =
                 [.flexibleWidth, .flexibleHeight]
@@ -336,7 +425,8 @@ struct StatusBarRootContainer<Content: View>:
             DiagLog.shared.log(.info,
                 "APP kb underlay root-back frame="
                 + "\(Int(rootView.bounds.width))x"
-                + "\(Int(rootView.bounds.height))")
+                + "\(Int(rootView.bounds.height))"
+                + " surface=window-root")
         }
 
         override var childForStatusBarStyle:
@@ -351,12 +441,9 @@ struct StatusBarRootContainer<Content: View>:
         /// 与 viewDidLayoutSubviews 节流口径等价
         /// ——evaluate 幂等且廉价，翻转另有去抖与
         /// 驻留门把关，不会因布局频次抖动）。
-        /// 祖先链底色单源（P2）：容器→WindowGroup
-        /// 宿主视图→窗口逐层认 T.bgUI。布局期调用
-        /// （入窗/键盘升起收缩/旋转皆触发布局），
-        /// 幂等廉价；动态色浅深自适应不需重涂，
-        /// 重涂只防框架复位宿主底色。Diag 首记祖
-        /// 先类名供真机对账层账。
+        /// 容器底单行（祖先链逐层涂色已删，见
+        /// viewDidLoad 账）：布局期幂等重认
+        /// T.bgUI，防框架复位宿主底色。
         private func applyBackdrop() {
             // 根底色单源：容器底认 T.bgUI 动态
             // 色（带区采样与露底面）；祖先链逐层
@@ -389,6 +476,15 @@ struct StatusBarRootContainer<Content: View>:
                 != traitCollection.userInterfaceStyle {
                 StatusBarEngine.shared
                     .noteAppearanceChanged()
+                // 外观切换决策账：underlay 认动态
+                // 色 T.bgUI 自动重解（不重涂），记
+                // 一行供真机判读深→浅角区跟随。
+                DiagLog.shared.log(.info,
+                    "APP kb underlay trait style="
+                    + (traitCollection
+                        .userInterfaceStyle == .dark
+                        ? "dark" : "light")
+                    + " color=dynamic-reresolve")
             } else {
                 StatusBarEngine.shared.noteTrait()
             }

@@ -7973,6 +7973,27 @@ need("KBW-10 kbdiag-dump",
      and "kbDiagSig" in root
      and "isReduceTransparencyEnabled" in root
      and "firstResponder=" in root)
+# KBW-11..14 分层诊断覆盖（2026-12-16 代码层
+# 对账落码）：didShow 决策行常开（绘制覆盖/
+# 宿主层/外观/FR 四层）、KBDIAG 全树开关化
+# 默认关、underlay 根变更重装+显式不透明、
+# 外观切换 trait 决策账。负对照：删决策行、
+# 去开关门、underlay 移出窗根校验、删 trait
+# 账任一即红。
+need("KBW-11 kb-decision-log",
+     "func kbDecisionLog()" in root
+     and "APP kb decision coverage=" in root
+     and "root-underlay" in root
+     and "opaque:" in root)
+need("KBW-12 kbdiag-gated",
+     "moment.kbdiag.tree" in root)
+need("KBW-13 underlay-reinstall",
+     "u.superview === rootView" in root
+     and "underlay.isOpaque = true" in root
+     and "surface=window-root" in root)
+need("KBW-14 underlay-trait-log",
+     "APP kb underlay trait style=" in root
+     and "color=dynamic-reresolve" in root)
 if problems:
     print("KBW FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -7980,7 +8001,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..10 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG）"
+  ok "KBW-1..14 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG/分层决策账/全树开关化/underlay重装/trait账）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
