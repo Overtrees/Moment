@@ -87,3 +87,25 @@
 模拟器实测补记：run 49688437714（audit=search-hold，修复后代码）hold1（activate 后 1.5s）focused=1 kb=0、hold2 focused=1 kb=1——冷键盘 didShow 迟于升起 >1.5s，远超旧 verify 0.5s 窗，旧机制在此必误判 retry 辞焦（定因时序实证）；修复后焦点未被收起、键盘随后在位。景 hold1 改判「焦点未自动收起」、kb 在位归 hold2。
 run 49691665205：search-hold PASS 5/5；search-raw hold2 kb=0（冷升起 >3.5s，景时序已后移复跑）、syshide-sync focused=1——系统辞焦后 0.2s FocusState 未自同步，hideSync 层有存在理由，不删。
 run 49694383688（audit=search-hold-raw，严格 27.2）success：SEARCH-RAW PASS 4/4（hold1 focused=1 kb=0、hold2 kb=1、syshide-sync focused=1、rehold1/2 kb=1）。全关对照结论：无 gate 正常路径同样升起保持，gate 只作吞焦保险；hideSync 有存在理由保留；paint/KBDIAG/underlay 去留归线 B 删层对照。
+
+## 横屏/Duo 模拟器验证（用户 2026-12-16 09:59 裁定）
+
+新景 `search-hold-form`（MomentSimKbScenes.openSearchHoldFormScene，sim-only）：竖栏搜索钮真点按（景按 DuoChrome 令牌单源+窗安全区发布钮中心坐标，workflow idb HID tap 两次，非 activateSearch 程序入口）→单次点按升起保持两拍（focused+kb 在位）→输入（query=x）→辞焦收起→再点保持；胶囊贴键盘间距（gapToKb，落定量测）与竖栏位置（钮顶距/中心）同拍断言。形态非 inline 才发靶，inline 超时 FAIL。断言 7 拍：form/rail/hold1/hold2/typed/closed/rehold。锁 F30-30（负对照：删景/退回程序入口/删几何断言即红），verify_ios F30-29/30 ✓、I5 CJK ✓。
+
+设备表证据：Actions 严格 27.2（Xcode 27.2/SDK 27.2，sim-versions.txt 硬断言），simctl 设备表含 iPhone Duo（sim-targets：duo iPhone Duo 6258D2C3、iphone iPhone 18 Pro E9A4AE21），Duo 折叠/展开两态均可达，无替代覆盖。
+
+实测（基线 a98902fc+80a13c29/de3f0a40/a5396d35）：
+
+| 形态 | run | 结果 | 量测 |
+|---|---|---|---|
+| iPhone 横屏 874x402 phoneLandscapeRail | 49703120897 success | PASS 7/7 | 钮中心 (764,118) top=20 safeR=62；kbTop=178 kbH=224 gapToKb=1（hold2/rehold 同） |
+| Duo 折叠 466x678 duoRail scale1.0 | 49700093932 success | PASS 7/7 | 钮中心 (418,286) top=188 safeR=84；kbTop=374 kbH=304 gapToKb=1 |
+| Duo 展开 951x669 duoRail scale1.18 | 49700093932 success | PASS 7/7 | 钮中心 (903,301) top=188；kbTop=405 kbH=264 gapToKb=0 |
+
+真点按证据：三形态 idb tap 窗坐标一次命中（tapped1/tapped2 标记），横屏未走旋转映射兜底。输入拍 query=x 焦点保持；收起拍 focused=0 kb=0；再点 rehold 焦点+键盘+间距复达标。
+
+验证图（2026-12-16 03:02 CST 取得，分支 fix/search-kb-autodismiss，Duo 图基线 de3f0a40、横屏图基线 a5396d35）：`~/workspace/your_files/search-form-20261216/` 六张——每形态点前竖栏图（*-rail.png，竖栏钮列不贴顶判读）+落定保持图（*-hold.png，胶囊贴键盘、键盘圆角、输入 x 在位判读）。判读：三形态胶囊底与键盘顶贴合（量测 gap 0~1），键盘顶角圆角外透出页底无白块（模拟器层），竖栏钮列横屏顶距 20、Duo 系统簇下方 188，与令牌账一致。
+
+过程红项（已根治、留账）：run 49698277671 ax-missing——SwiftUI 无障碍元素 KVC 走不到，靶坐标整替令牌单源计算（横屏计算中心 (764,118) 与截图图标像素中心逐值吻合）；run 49700090291 hinge orient 对 iPhone 静默失效（win 恒 402x874），横屏旋转改场景内 requestGeometryUpdate landscapeLeft（sim-only），Duo hinge open 正常。
+
+未验：真机横屏/Duo 首点保持与手感、真机键盘圆角（线 B 域）归用户终判；模拟器 PASS ≠ 真机通过。
