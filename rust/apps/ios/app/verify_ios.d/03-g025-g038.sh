@@ -1152,7 +1152,7 @@ fi
 # 实证：冷键盘升起超固定拍 5.5s 误杀 search-raw hold2）：hold/raw
 # 两景 kb 在位拍须 waitKb 有界轮询等升起，后续拍随链后移；负对照：
 # 退回固定时刻 sample hold2 即红。
-if census @f MomentSimKbScenes.swift 'func waitKb' =2 'waitKb(18)' =4 \
+if census @f MomentSimKbScenes.swift 'func waitKb' =2 'waitKb(18)' =5 \
      'sample("hold2", 5.5)' A 'sample("hold2", 4.5' A; then
   ok "F30-32 搜索保持景条件等待（waitKb有界轮询/固定拍退役）"
 else

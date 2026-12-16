@@ -308,6 +308,21 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 3.0) {
             waitKb(18) {
+                // 系统吞焦恢复（2026-12-16 audit
+                // 49724346151 实证：直写置焦被吞、
+                // kb 9s 未升）：模拟用户第二点
+                // （辞焦再置焦）后等升起再判保持
+                // ——对照景锁「升起后保持」，吞焦
+                // 本身归 gate 景重试账，不在此误杀。
+                if !SearchFocusGate.shared
+                    .keyboardVisible {
+                    self.searchFocused = false
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.3) {
+                        self.searchFocused = true
+                    }
+                }
+                waitKb(18) {
                 sample("hold2", 1.5) {
                     self.searchFocused
                         && SearchFocusGate.shared
@@ -351,6 +366,7 @@ extension ListView {
                                 }
                         }
                     }
+                }
                 }
             }
         }
