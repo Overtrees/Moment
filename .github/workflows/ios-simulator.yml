@@ -806,7 +806,10 @@ jobs:
               launch_app "$UDID" "$scene"
               wait_ready "$UDID" "$scene" 60 || exit 1
             fi
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
+            # 截屏 simctl 偶发挂死超 60s alarm
+            # （run 49766797258 home 景实锤）：
+            # 失败重试一次，文件仍须非空才过。
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
             test -s "sim-iphone-${scene}.png"
           done
           phase core-done
