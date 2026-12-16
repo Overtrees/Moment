@@ -89,7 +89,7 @@ Bridge 39,796」与本表 105,193 / 39,799 差 +121 / −3 行，
 
 - 现行版出包体积有记载：0.9.127 交付包 `Moment-0.9.127.ipa`
 **15,349,114 B**（md5 `bb05064d4692a414259f96775050cb9c`），
-出处 `docs/reports/release_0.9.127.md` §三。
+出处 `docs/archive/release-legacy/release_0.9.127.md` §三。
 - below-mid 批构建产物 `build/Moment-stage2.ipa`
 **15,360,589 B**（sha256 `3f154290b59c5f33…`），出处
 `docs/reports/fix_md_below_mid_parity_20261207.md` iOS 构建节；

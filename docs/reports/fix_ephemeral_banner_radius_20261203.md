@@ -51,4 +51,4 @@
 
 - 合流：本线 5728a9f4 快进合入 deploy/web-merge-batch3-20261203（基点生产尖 02cb8663），§63 与长按线 §64 在 verify_rustweb.sh 尾部双节并存、无撞号。
 - 全量：合流树 run_all 一次跑——verify_rustweb ALL PASS（§63 在位）；probe_banner_radius 在合流树与生产域各 ALL PASS 一次。
-- 部署：随三轮批上线，生产戳 ac9654c792（前戳 e54f17480d），终局报告见 docs/reports/deploy_web_merge_batch3_20261203.md。
+- 部署：随三轮批上线，生产戳 ac9654c792（前戳 e54f17480d），终局报告见 docs/archive/deploy-web/deploy_web_merge_batch3_20261203.md。

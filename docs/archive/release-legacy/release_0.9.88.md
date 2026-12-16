@@ -179,8 +179,8 @@ hit 等。
 ## 四、文档门禁尾巴（独立一笔）
 
 CI run 46403081452 唯一红步 = 文档门禁：
-docs/reports/feat_bg_image_option.md 引用主仓不存在
-的 docs/reports/eval_bg_image_option.md（评估报告原
+docs/archive/bg/feat_bg_image_option.md 引用主仓不存在
+的 docs/archive/bg/eval_bg_image_option.md（评估报告原
 件在 Moment-eval-bgimage worktree）。处置 = 评估报
 告补入主仓 docs/reports/ 收口引用，**独立一笔提交**
 （与本版功能提交分开、合流后落于 main），本节单列

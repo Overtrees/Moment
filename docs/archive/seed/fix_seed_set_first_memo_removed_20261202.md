@@ -55,3 +55,14 @@
 - **Web（部署后）**：探针四例全过（A/B/C/D）；生产面 Diag 抽查 `seed gate` 行在位。
 - **原生（出包装机后）**：① 全新安装首启恰 6 篇、无《第一篇备忘》；② 导入非空备份冷启篇集恰为备份集；③ 导入空备份/删光定删后冷启整集重播（Diag 有 `SEED plant empty library count=6`）；④ 存量升级首启：已有 welcome 篇保留不动、非空零播种（Diag 无 plant 行）。
 - **留账**：Web 诊断合流线在途——本线新增 Diag 字面两条（`seed gate memos=`、`seed planted (empty library, 6 memos)`）、退役一条（`seed demo backfilled (… memos)`），合流时请其 manifest 侧对齐（verify_rustweb 现行口径下无冲突、全绿）。
+
+## 6. Web 单独部署账（2026-12-02，用户裁定不等下一批）
+
+种子改判的 Web 面原在 main（4e3208db），生产分支 feat/web-splash-rust-page 的岔口（a1a41963，2026-12-01 06:39）早于其依赖的 [208] 机制（ca15779f，同日 10:41），故部署前先垫依赖栈、再合改判面，两笔移植提交：
+
+- d318cc8e：[208] 非 iOS 面移植——core `seed_demo_backfilled` 字段、storage meta 居所、storage-worker 桥接、web idb/settings/recycle 同行收口、探针 probe_demo_backfill_import 新建；iOS 面（MomentLibrary.swift / verify_ios.sh / UniFFI bindings）不合，原生线自有同名机制。
+- 00c8cc3d：种子改判 Web 面移植——main.rs 与 4e3208db 逐字一致、探针改判四例（§5 口径）、TESTING 登记改判；§54 普查 manifest 补登：boot-nav 行加 `seed gate memos={} settled={}` 与 `seed planted (empty library, 6 memos)` 两锚并注明行为面检测为探针四例（退役字面 `seed demo backfilled` 从未在 manifest 登记，无须摘除）。
+
+验证账：cargo test 全绿（moment-web 119、moment-core / moment-storage / moment-ffi 各套件 0 failed，seed_plant_tests 三测与 seed_tests 金标在内）；verify_rustweb.sh 全绿（§54 对账 44 条含新补登两锚）；生产构建 wasm 4,408,537 B（§8 预算 4,409,625 内）。探针四例对新 dist 实跑（无头 Chromium / Playwright，生产同型 COOP/COEP 服务头）：A 导入非空零回填 + 信封带收口戳 ✓ / B 非空零播种 + 再冷启幂等 ✓ / C 标记脱钩零回填 + 旧标记退役（回读 null）✓ / D 空库播种 6 篇整集 + 收口记账 + 再冷启零重播 ✓——ALL PASS。注记：首轮实跑曾因探针目标端口被无关遗留服务占用而打在旧 dist 上、四例半红，换端口并先验服务根 sw.js 版本戳后复跑全绿——量测面教训：跑探针前先验被测 dist 的版本戳在位。
+
+部署账：新戳 **6d35c82883**（归档 vault releases/6d35c82883，wasm md5 6d35c8288304f9a3d04ea3d246c66113）；staging 自线上现行 index 单进程提取 `__APP_CONFIG__` 注入块注入新 dist（双 key 长度 32/16、指纹与登记值吻合、注入后线上 index 复核 `__APP_CONFIG__` 恰 1 处）；deploy_api 部署至 canopies-moment（production，部署子域 7f9fb7f1.canopies-moment.pages.dev）；verify_live 主域 + 部署子域双 LIVE == ARCHIVE。线上 Diag 抽查：全新 profile 经 UI 真导入无戳夹具包后重载，Diag 实读 `APP seed gate memos=2 settled=true`（判定记行在位、导入强制收口在生产端到端成立；同趟 `seed guide refresh skipped: guide not in library`、`seed pin swap skipped: preconditions unmet` 两守卫跳过行同读）。

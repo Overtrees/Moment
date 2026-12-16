@@ -53,4 +53,4 @@
 
 - 合流：本线 169f3cb9 以合流笔 9244c91e 入 deploy/web-merge-batch4-20261204，verify 节 §66 在位。
 - 全量：probe_multiselect_selection 在合流树与生产域各 ALL PASS 一次（双引擎）；wasm 增量归因 +128 B。
-- 部署：随批四上线，生产戳 8c4edbb84a。终局报告见 docs/reports/deploy_web_merge_batch4_20261204.md。
+- 部署：随批四上线，生产戳 8c4edbb84a。终局报告见 docs/archive/deploy-web/deploy_web_merge_batch4_20261204.md。

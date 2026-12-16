@@ -12,7 +12,7 @@
 | b7a211c | 跨块选区一期 + 二期 | MomentXSel.swift / MomentXSelBridge.swift（新）、MomentApp.swift、build-app2.sh、verify_ios.sh、覆盖矩阵、impl_cross_block_selection_p1/p2.md（8 件） |
 | 07ed649 | 装机根治过渡处置 | build-app2.sh、verify_ios.sh、fix_install_signing_0958.md 附记（3 件） |
 | a76196e | bump 0.9.61 / build 88 | build-app2.sh（plist 两串）、MomentApp.swift（设置页版本串） |
-| 本笔 | 本报告 | docs/reports/release_0.9.61.md |
+| 本笔 | 本报告 | docs/archive/release-legacy/release_0.9.61.md |
 
 ## 二、内容摘要
 

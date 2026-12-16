@@ -1,6 +1,6 @@
 # Moment Rust Web 回归测试矩阵
 
-> **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-07
+> **文档元信息**：状态【现行】· 适用端【Web + 原生桥景】· 最近核对 2026-12-16
 > 定位：Rust Web 回归测试矩阵与守门清单：日常按改动点与联动消费方分流、全套与静态门入口；原生桥景测试面见第三节。
 > 事实源：Web 回归覆盖面以本文为准；更新触发：冒烟/探针增删或判据变更时。
 
@@ -314,6 +314,11 @@ probe_undo_granularity。
 | probe_pages_settings | 设置/备份/诊断双边只读审计 |
 | .scratch_slash_anchor / .scratch_slash_ancestor | 斜杠锚定量测（面板锚点与祖先链 containing block 判定） |
 | wide_orig_tmp / wide_run_tmp | 大屏双边对照量测（原版只读 / Rust 侧审计） |
+| scripts/verify_live.py | 部署判据：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
+| scripts/verify_docs.sh | 文档门 D1–D5（链接/引用/§三生成一致/release 一致/结构），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
+| scripts/cloud-ime-inject.js + probe_cloud_ime_inject | 云端拼音组词注入模拟（云端注入/本地真序列/真机三层不互冒，链形见 WORKFLOW 8.17） |
+| probe_caret_anchor_normalize / probe_caret_cover_seq | 选区锚规范化与原子续打盖字真序列探针（锁行为不锁代码） |
+| probe_attach_stream | 附件真流式探针（100MiB 入店峰值增量与存储满回滚） |
 
 > 2026-11-25 瘦身轮退役登记：probe_audit_indcols、probe_exit_anim、
 > probe_katex / probe_katex_eval、probe_md_orig / probe_md_rust、

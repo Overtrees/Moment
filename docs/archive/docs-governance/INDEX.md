@@ -19,3 +19,7 @@
 - `fix_readme_overhaul_20261202.md` — README 整体调优（2026-12-02）
 - `fix_readme_screenshots_20261202.md` — README 截图收尾（U1）— 五面逐份完整性判定、三面换新、两面待补拍
 - `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
+- `audit_specs_report.md` — 开发规范文档盘点与 Rust 版合规对比报告（2026-12-16 处置批补入）
+- `lessons-20261216.md` — 教训与可复用经验沉淀原稿（46 条已并入 DEVELOPMENT 第六章 51–96，2026-12-16 处置批打包）
+- `redlines-audit-20261216.md` — 红线盘点呈报账（A 类 16 条已入 DEVELOPMENT 红线总册 R53–R57 等，B 类 5 条待裁定登记，2026-12-16 处置批打包）
+- `docs-restructure-plan-20261216.md` — 文档体系盘点与精简重构方案（975 份逐份登记 + 阶段二执行账，2026-12-16 收口打包）
