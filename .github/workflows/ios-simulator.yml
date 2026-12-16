@@ -312,7 +312,7 @@ jobs:
               local tapped="tapped${n#target}"
               for i in $(seq 1 15); do grep -a -q "porttap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               if [ "$n" = "target1" ]; then
-                sleep 2
+                for i in $(seq 1 20); do grep -a -q "search-portrait hold2" "$f" 2>/dev/null && break; sleep 1; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-hold.png" || true
                 ls -lh "sim-iphone-portrait-search-hold.png" || true
               fi
