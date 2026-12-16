@@ -1142,7 +1142,8 @@ extension AuditMdRunner {
             // 手动滚走：程序化上滚 120（探针记账
             // 为手动滚动），随后打字走 caret 路须
             // 恒跟随补推（守卫只挡键盘路抢回）。
-            if let sv = EditorUI.simCurrent?
+            if let sv = EditorView.EditorUI
+                .simCurrent?
                 .scrollViewByKey["single"]?.sv {
                 sv.setContentOffset(
                     CGPoint(x: sv.contentOffset.x,
@@ -1247,22 +1248,31 @@ extension AuditMdRunner {
             + " rowBottom=\(Int(rowBottom))"
             + " kbTop=\(Int(kbTop))"
             + " gap=\(Int(gap))")
-        if let ui = EditorUI.simCurrent,
+        if let ui = EditorView.EditorUI.simCurrent,
            let sv = ui.scrollViewByKey["single"]?.sv {
+            let adj = sv.adjustedContentInset
             let maxY = max(
-                -sv.adjustedContentInset.top,
+                -adj.top,
                 sv.contentSize.height
-                    + sv.adjustedContentInset.bottom
+                    + adj.bottom
                     - sv.bounds.height)
+            let mContentH = Int(sv.contentSize.height)
+            let mBoundsH = Int(sv.bounds.height)
+            let mAdjB = Int(adj.bottom)
+            let mOffset = Int(sv.contentOffset.y)
+            let mMaxY = Int(maxY)
+            let mKbPad = Int(ui.kbPad)
+            let mKbH = Int(ui.kbHeight)
+            let mKbTop = Int(ui.kbTopWinY)
             self.log("kbavoidtail \(tag)-metrics"
-                + " contentH=\(Int(sv.contentSize.height))"
-                + " boundsH=\(Int(sv.bounds.height))"
-                + " adjB=\(Int(sv.adjustedContentInset.bottom))"
-                + " offset=\(Int(sv.contentOffset.y))"
-                + " maxY=\(Int(maxY))"
-                + " kbPad=\(Int(ui.kbPad))"
-                + " kbHeight=\(Int(ui.kbHeight))"
-                + " kbTopUI=\(Int(ui.kbTopWinY))")
+                + " contentH=\(mContentH)"
+                + " boundsH=\(mBoundsH)"
+                + " adjB=\(mAdjB)"
+                + " offset=\(mOffset)"
+                + " maxY=\(mMaxY)"
+                + " kbPad=\(mKbPad)"
+                + " kbHeight=\(mKbH)"
+                + " kbTopUI=\(mKbTop)")
         }
         self.snap("kbavoidtail", tag)
     }
