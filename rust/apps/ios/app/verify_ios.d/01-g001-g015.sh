@@ -1276,7 +1276,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 226:
+       if "MomentSettingsAdvanced.swift" in ln) != 230:  # 合流 1.3.7/187 SZ216 拆四文件入册 226→230
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
