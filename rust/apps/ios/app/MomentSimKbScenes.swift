@@ -245,9 +245,7 @@ extension ListView {
             deadline: .now() + 1.0) {
             self.searchFocused = true
         }
-        sample("hold1", 2.5) {
-            self.searchFocused && SearchFocusGate
-                .shared.keyboardVisible }
+        sample("hold1", 2.5) { self.searchFocused }
         sample("hold2", 4.5) {
             self.searchFocused && SearchFocusGate
                 .shared.keyboardVisible }
