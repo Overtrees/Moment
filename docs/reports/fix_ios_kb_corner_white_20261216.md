@@ -117,3 +117,15 @@ verify_ios 整档；严格 27.2 景 kb-paint/home-search-kb/kb-search-dark/kb-pl
 | Duo 折叠搜索 | 纯白带 y1122–1177 | 待门禁扫描 |
 | Duo 展开搜索 | 纯白带 y1215–1270 | 待门禁扫描 |
 | 竖屏搜索/天气 | 真机白角（1.3.7 用户图） | 待门禁扫描 |
+
+### 验证层级变更（2026-12-16 13:04 用户裁定：取消模拟器白带量测，转真机验证）
+
+白角验证层级改记：**代码层对账+静态门禁（verify_ios 整档含 KBW-1..14 与负对照），模拟器白带量测与验证图取消，真机终判归用户**。A/B 对照「删层后」列以真机终判填，不再出模拟器图。
+
+真机核查点（装包后逐项）：
+1. 首页搜索点开键盘：左右上角外侧透页底（灰蓝），无纯白三角/白带；横屏、Duo 折叠/展开同查。
+2. 天气页点 Key 输入框：同上（SecureField 截图抹白为系统防推断，不计）。
+3. 深色模式两面同查（深色回落黑与页底同色，白带本不显，查角区与页底一致）。
+4. 编辑页键盘角区不回归（原达标面）。
+5. Diag 判读：日志找 `APP kb decision coverage=root-underlay host=clear`——coverage 非 root-underlay 则查 underlay 归属（none:no-underlay=未安装、none:misplaced=根变更未重装）；host=opaque:<类名> 即本地宿主兜底实锤，回传日志单点清该层；coverage=root-underlay 且 host=clear 仍白，则回查玻璃采样/外观回落（reduceTransparency 同行在账）。深查时开 UserDefaults `moment.kbdiag.tree` 取 KBDIAG 全树账。
+6. 外观深→浅切换后键盘角区跟随（trait 账 `APP kb underlay trait`）。
