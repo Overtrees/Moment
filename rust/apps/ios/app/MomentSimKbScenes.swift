@@ -282,12 +282,24 @@ extension ListView {
                 + String(format: "%.2f", a) + ")"
         }
         var lines = ["scene=\(mode)"]
-        func dump(_ v: UIView, _ d: Int) {
-            guard d <= 7 else { return }
+        // 全层级账（2026-12-16 重启补账）：
+        // 深度 12+z 序+layer 圆角/遮罩，末尾角区
+        // 覆盖判定：键盘顶左右 60x60pt 角区内
+        // 不透明层逐条点名，关死「本地外层宿主
+        // 兜底白」一条；宿主类名（UIInputSet*、
+        // UIKeyboard*、远程占位）显式标记。
+        var cornerHits: [String] = []
+        func dump(_ v: UIView, _ d: Int, _ z: Int) {
+            guard d <= 12 else { return }
             let wf = v.convert(v.bounds, to: nil)
+            let name = String(describing: type(of: v))
+            let host = name.contains("InputSet")
+                || name.contains("Keyboard")
+                || name.contains("RemoteKeyboard")
+                || name.contains("InputView")
             lines.append(
                 String(repeating: "  ", count: d)
-                + "\(type(of: v)) win=\(Int(wf.minX)),"
+                + "\(name) z=\(z) win=\(Int(wf.minX)),"
                 + "\(Int(wf.minY)) \(Int(wf.width))x"
                 + "\(Int(wf.height)) bottom="
                 + "\(Int(wf.maxY)) bg="
@@ -295,17 +307,47 @@ extension ListView {
                 + " op=\(v.isOpaque ? 1 : 0)"
                 + " clip=\(v.clipsToBounds ? 1 : 0)"
                 + " lmask=\(v.layer.masksToBounds ? 1 : 0)"
+                + " lcr=\(Int(v.layer.cornerRadius))"
+                + (host ? " HOST" : "")
                 + (v.isFirstResponder ? " FR" : ""))
-            v.subviews.forEach { dump($0, d + 1) }
+            if v.isOpaque,
+               let bg = v.backgroundColor {
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                bg.resolvedColor(
+                    with: UITraitCollection(
+                        userInterfaceStyle:
+                            mode.hasSuffix("-dark")
+                            ? .dark : .light))
+                    .getRed(&r, green: &g,
+                            blue: &b, alpha: &a)
+                if a > 0.95 {
+                    cornerHits.append(
+                        "OPAQUE \(name) win="
+                        + "\(Int(wf.minX)),"
+                        + "\(Int(wf.minY)) "
+                        + "\(Int(wf.width))x"
+                        + "\(Int(wf.height)) bg="
+                        + rgb(bg))
+                }
+            }
+            for (i, s) in v.subviews.enumerated() {
+                dump(s, d + 1, i)
+            }
         }
         for w in UIApplication.shared.windows {
             lines.append("WIN \(type(of: w)) level="
                 + "\(w.windowLevel.rawValue) bounds="
                 + "\(Int(w.bounds.width))x"
                 + "\(Int(w.bounds.height)) bg="
-                + rgb(w.backgroundColor))
-            dump(w, 0)
+                + rgb(w.backgroundColor)
+                + " op=\(w.isOpaque ? 1 : 0)")
+            dump(w, 0, 0)
         }
+        lines.append("OPAQUE-LAYERS begin")
+        lines.append(contentsOf: cornerHits)
+        lines.append("OPAQUE-LAYERS end count="
+            + "\(cornerHits.count)")
         lines.append("DONE")
         let dir = FileManager.default.urls(
             for: .documentDirectory,
