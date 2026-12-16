@@ -327,7 +327,12 @@ struct StatusBarRootContainer<Content: View>:
             var surfaceBottom = -1
             var chainBlocker = ""
             if let window = view?.window {
-                var v: UIView? = view
+                // 链认面→窗全祖先（representable
+                // 平台宿主同在链内，run
+                // 49792043321 宿主挡采样实锤）。
+                var v: UIView? =
+                    kbFindBackdropSurface(window)?
+                        .superview ?? view
                 while let cur = v, cur !== window {
                     var a: CGFloat = 0
                     if let bg = cur.backgroundColor {
@@ -598,6 +603,20 @@ struct StatusBarRootContainer<Content: View>:
             }
             if let inner = view?.subviews.first {
                 inner.isOpaque = false
+            }
+            // 背景面祖先链同清（run 49792043321
+            // 实锤）：representable 的平台宿主
+            // 不透明（op=1 bg=nil）挡采样——判
+            // 别 3 红面是内托管直子、无宿主包裹
+            // 故通。面→窗全祖先清底色+非不透
+            // 明，采样直达面本体。
+            if let s = kbFindBackdropSurface(window) {
+                var a: UIView? = s.superview
+                while let cur = a, cur !== window {
+                    cur.backgroundColor = .clear
+                    cur.isOpaque = false
+                    a = cur.superview
+                }
             }
         }
 

@@ -370,7 +370,7 @@ extension ListView {
                         sf.bounds, to: w)
                     var chainOK = true
                     if let cv = kbFindContainerView(w) {
-                        var v: UIView? = cv
+                        var v: UIView? = sf.superview ?? cv
                         while let cur = v, cur !== w {
                             if cur.isOpaque {
                                 chainOK = false
@@ -551,7 +551,7 @@ extension ListView {
             // 挡采样，run 49788351853 实锤）。
             var chainOK = true
             if let cv = kbFindContainerView(w) {
-                var v: UIView? = cv
+                var v: UIView? = sf.superview ?? cv
                 while let cur = v, cur !== w {
                     if cur.isOpaque {
                         chainOK = false
