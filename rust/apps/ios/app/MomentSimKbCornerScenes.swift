@@ -172,6 +172,16 @@ extension ListView {
                 }
                 self.activateSearch()
             }
+            // 键盘升起触发 didShow 决策行落账后
+            // 收键盘：键盘在独立窗、其像素会污染
+            // 盖层像素负对照（run 49750832604
+            // frac=0.17 假绿实证），截屏须在键盘
+            // 收起后判 App 窗纯底色。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 4.5) {
+                UIApplication.shared.windows
+                    .forEach { $0.endEditing(true) }
+            }
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + (topCover ? 6 : 3)) {

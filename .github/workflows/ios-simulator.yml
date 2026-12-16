@@ -785,7 +785,18 @@ jobs:
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
             launch_app "$UDID" "$scene"
-            wait_ready "$UDID" "$scene" 25 || exit 1
+            # 冷 daemon 首启 ready 可超 25s（run
+            # 49744643164/49750831950 home 落定
+            # 超时，install 175s 同轮慢 runner）：
+            # 60s 有界+失败重拉一次，ready 仍须
+            # 真到达，不降判据只补时序余量。
+            if ! wait_ready "$UDID" "$scene" 60; then
+              echo "core $scene ready retry"
+              xcrun simctl terminate "$UDID" com.canopies.moment || true
+              clear_ready "$UDID"
+              launch_app "$UDID" "$scene"
+              wait_ready "$UDID" "$scene" 60 || exit 1
+            fi
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"
             test -s "sim-iphone-${scene}.png"
           done
