@@ -7924,56 +7924,49 @@ need("KBW-1 container-backdrop",
      and "APP root backdrop bg=page" in root)
 need("KBW-2 root-bg-keyboard-region",
      "[.container, .keyboard]" in app)
-need("KBW-4 ancestor-chain-backdrop",
-     "applyBackdrop()" in root
-     and "layer.backgroundColor = T.bgUI" in root
-     and "APP backdrop chain page" in root)
-need("KBW-5 keyboard-window-backdrop",
-     "paintKeyboardWindow(" in root
-     and "APP keyboard backdrop surface=" in root
-     and "windowLevel.rawValue > 0" in root
-     and 'n == "UIKeyboardItemContainerView"' in root
-     and "v.frame.height" in root
-     and "\n                w.backgroundColor = T.bgUI" not in root
-     and 'contains("TrackingWindow")' not in root
-     and 'contains("Keyboard")' not in root)
-# KBW-6/7（fix_ios_keyboard_corner_surface，
-# 2026-12-14 图文 sheet 圆角露页色）：底色认
-# 当前呈现面采样单源、恒涂页色形态退役；
-# 涂面只许键盘帧内两类，窗口/全屏层零涂。
-need("KBW-6 corner-transparent",
-     "keyboardSurfaceColor(" not in root
-     and "sampleStrip(" not in root
-     and "v.backgroundColor = .clear" in root
-     and "v.isOpaque = false" in root
-     and "let underlay = UIView" in root
-     and "underlay.backgroundColor = T.bgUI" in root
-     and "v.layer.cornerRadius = 22" not in root
-     and "v.backgroundColor = T.bgUI" not in root)
-need("KBW-7 no-wide-paint",
-     'n == "_UIRemoteKeyboard"' in root
-     and "w.backgroundColor = color" not in root
-     and "layer.backgroundColor = color" not in root)
+# KBW-4..9 改判（fix_ios_kb_corner_white2，
+# 2026-12-16 判别实证）：祖先链涂色/键盘窗
+# 涂透明/落定重涂机器整删（开/关角区同白
+# 证非根因层）；满幅延展单层认窗根视图背
+# 部 underlay（backdrop 采样面内，红底景
+# 实证），容器内 underlay 旧位零残留。负
+# 对照：私有类名涂色形态全零残留。
+need("KBW-4 root-back-underlay",
+     "func viewDidMoveToWindow()" in root
+     and "rootView.sendSubviewToBack(underlay)"
+         in root
+     and "underlay.backgroundColor = T.bgUI"
+         in root
+     and "APP kb underlay root-back" in root
+     and "applyBackdrop()" in root)
+need("KBW-5 no-keyboard-paint",
+     "paintKeyboardWindow" not in root
+     and "UIKeyboardItemContainerView" not in root
+     and "_UIRemoteKeyboard" not in root
+     and "scheduleKbRepaint" not in root
+     and "kbRepaintWork" not in root
+     and "APP keyboard backdrop surface="
+         not in root)
+need("KBW-6 no-ancestor-chain",
+     "backdropLogged" not in root
+     and "APP backdrop chain page" not in root
+     and root.count("layer.backgroundColor = T.bgUI")
+         == 0)
+need("KBW-7 no-container-underlay",
+     root.count("let underlay = UIView") == 1
+     and "view.addSubview(underlay)" not in root)
 need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
          in trans)
-# KBW-8/9（fix_ios_kb_paint_appearance，
-# 2026-12-15 深→浅键盘两上角残留深色条）：
-# trait 拍即时采样采旧像素形态退役，涂色认
-# 布局落定去抖重采样单点（外观/背景/呈现面
-# 同入）；负对照 trait 内直涂零残留。
-need("KBW-8 settle-repaint-single-source",
-     "func scheduleKbRepaint" in root
-     and 'reason: "appearance"' in root
-     and 'reason: "layout-settle"' in root
-     and 'reason: "foreground"' in root
-     and "host.onLayout" in root
-     and "kbRepaintWork?.cancel()" in root)
-need("KBW-9 no-trait-immediate-sample",
-     root.count("paintKeyboardWindow(") == 4
-     and "kb-paint-appearance" in rd("MomentSimScenes.swift")
-     and "openKbPaintAppearanceScene" in rd("MomentSimCaretEnter.swift"))
+need("KBW-8 kb-scenes-registered",
+     "kb-corner2-search" in rd("MomentSimScenes.swift")
+     and "kb-corner2-weather" in rd("MomentSimScenes.swift")
+     and "kb-corner2-plain" in rd("MomentSimScenes.swift"))
+need("KBW-9 kbdiag-on-didshow",
+     "keyboardDidShowNotification" in root
+     and "kbDiagDump()" in root
+     and "kb-paint-appearance" in rd("MomentSimScenes.swift"))
 need("KBW-10 kbdiag-dump",
      "func kbDiagDump()" in root
      and '"KBDIAG begin style="' in root
@@ -7987,7 +7980,7 @@ print("KBW OK")
 PYEOF
 )
 if [ "$KBWOUT" = "KBW OK" ]; then
-  ok "KBW-1..10 透明圆角 键盘圆角根治（根底单源/键盘区延展/承载透底/祖先链同源/键盘窗同源/呈现面采样单源/禁宽涂/落定重涂单源/禁trait即时采样）"
+  ok "KBW-1..10 键盘角区系统基线（根底单源/键盘区延展/承载透底/窗根背部underlay单层/禁键盘窗涂色/禁祖先链/禁容器内underlay/判别景注册/KBDIAG）"
 else
   bad "KBW 键盘露白机制漂移：$KBWOUT"
 fi
