@@ -1175,8 +1175,60 @@ jobs:
             # Duo 显示口无 "LCD (primary)" 名（四跑实证
             # display port 基础设施红）：折叠主屏认显示
             # id 1，与下方 Duo 折叠景同口径。
-            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" 1 || true
-            else shot "$udid" "sim-${label}-springboard.png" || true; fi
+            # 主屏截图 simctl io 偶发抖动（run 49985169398
+            # 首拍缺失整步红）：三重试吸收，终败仍硬红。
+            shot_retry() { # udid file display?
+              local i
+              for i in 1 2 3; do
+                if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+                else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+                [ -s "$2" ] && { sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"; return 0; }
+                echo "shot retry $i $2"; sleep 5
+              done
+              echo "::error::截图缺失 $2"; exit 1
+            }
+            if [ "$label" = "duo" ]; then shot_retry "$udid" "sim-${label}-springboard.png" 1
+            else shot_retry "$udid" "sim-${label}-springboard.png"; fi
+            # iPad 图标回落补景（2026-12-17 自验登记项）：上图为
+            # actool car（含 pad 档）基线；此处按生产链编译
+            # accord car（iphone-only，10-tail.sh 同参），核
+            # Idiom pad 零后注入 .app 重装，再拍主屏与基线
+            # 像素对照（在位/非占位/锐度同级），判生产 car
+            # 在 iPad 27.2 的回落渲染。
+            if [ "$label" = "ipad" ]; then
+              echo "== ipad icon prodcar injection =="
+              if [ ! -x "$HOME/ios-native/bin/accord" ]; then
+                bash rust/apps/ios/tools/accord/build_accord.sh 2>&1 | tail -3
+              fi
+              CARWORK=$(mktemp -d)
+              cp -R rust/apps/ios/app/icon-src/moment.icon "$CARWORK/AppIcon.icon"
+              cp -R rust/apps/ios/app/icon-src/Assets.xcassets "$CARWORK/Assets.xcassets"
+              "$HOME/ios-native/bin/accord" --compile "$CARWORK/out" \
+                --platform iphoneos \
+                --minimum-deployment-target 17.0 \
+                --app-icon AppIcon \
+                --target-device iphone \
+                --xcode-version 26 \
+                --enable-icon-stack-fallback-generation NO \
+                --output-partial-info-plist "$CARWORK/out/partial.plist" \
+                --output-format human-readable-text \
+                "$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon" 2>&1 | tail -3
+              ls -l "$CARWORK/out/Assets.car" | tee icon-ipad-prodcar.txt
+              xcrun assetutil --info "$CARWORK/out/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a icon-ipad-prodcar.txt || true
+              if grep -qiE 'Idiom"?\s*[:=]\s*"?pad|Idiom"?\s*[:=]\s*2([^0-9]|$)' icon-ipad-prodcar.txt; then
+                echo "::error::生产 car 含 pad 档，注入景前提不成立"; exit 1
+              fi
+              echo "prodcar idiom-pad zero confirmed" | tee -a icon-ipad-prodcar.txt
+              cp "$CARWORK/out/Assets.car" build-sim/Moment.app/Assets.car
+              bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
+              install_app "$udid" || exit 1
+              bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
+              sleep 3
+              shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
+              python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || python3 -m pip install --quiet pillow || true
+              python3 scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
+              python3 scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
+            fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; phase hinge-ready; fi
