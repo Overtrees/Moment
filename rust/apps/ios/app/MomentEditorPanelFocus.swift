@@ -152,6 +152,8 @@ extension EditorModel {
                         guard let self,
                               self.focusBlockId == bid
                                 || self.editingBlockId
+                                    == bid
+                                || self.slashBlockId
                                     == bid,
                               let tv = self
                                   .tvForBlock(bid)
