@@ -983,7 +983,10 @@ jobs:
             xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
             bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
             sleep 2
-            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" "LCD (primary)" || true
+            # Duo 显示口无 "LCD (primary)" 名（四跑实证
+            # display port 基础设施红）：折叠主屏认显示
+            # id 1，与下方 Duo 折叠景同口径。
+            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" 1 || true
             else shot "$udid" "sim-${label}-springboard.png" || true; fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
