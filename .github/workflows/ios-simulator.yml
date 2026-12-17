@@ -931,7 +931,21 @@ jobs:
               grep -a -o 'EDIT [^"]*\|APP [^"]*' sim-diag.json 2>/dev/null | tail -20 || true
               ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i moment | head -5 || echo "no Moment crash report in DiagnosticReports"
               find ~/Library/Developer/CoreSimulator/Devices/"$UDID" -name '*.ips' -mmin -30 2>/dev/null | head -5
-              for f in $(find ~/Library/Logs/DiagnosticReports ~/Library/Developer/CoreSimulator/Devices/"$UDID" -name '*[Mm]oment*.ips' -mmin -30 2>/dev/null | head -2); do echo "== $f"; head -c 3000 "$f"; echo; done
+              for f in $(find ~/Library/Logs/DiagnosticReports ~/Library/Developer/CoreSimulator/Devices/"$UDID" -name '*[Mm]oment*.ips' -mmin -30 2>/dev/null | head -2); do echo "== $f"; python3 - "$f" <<'PYEOF'
+              import json, sys
+              raw = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+              body = raw[raw.index("\n{") + 1:]
+              d = json.loads(body)
+              print("exception:", d.get("exception"))
+              print("termination:", d.get("termination"))
+              imgs = d.get("usedImages", [])
+              for t in d.get("threads", []):
+                  if t.get("triggered"):
+                      for fr in t.get("frames", [])[:30]:
+                          im = imgs[fr.get("imageIndex", 0)] if imgs else {}
+                          print(fr.get("symbol", "?"), "|", im.get("name", "?"), hex(fr.get("imageOffset", 0)))
+              PYEOF
+              done
               bounded 60 xcrun simctl io "$UDID" screenshot --display=3 "sim-iphone-${scene}-disp3.png" || true
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
