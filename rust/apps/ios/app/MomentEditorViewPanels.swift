@@ -211,6 +211,15 @@ struct BgSheetView: View {
                             && mirror.bgImageFileId == nil)
                         ? [.isButton, .isSelected]
                         : .isButton)
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .global)
+                    } action: { f in
+                        let idx = Self.bgColors.firstIndex(of: hex) ?? 0
+                        while ui.bgDotFrames.count <= idx {
+                            ui.bgDotFrames.append(.zero)
+                        }
+                        if ui.bgDotFrames[idx] != f { ui.bgDotFrames[idx] = f }
+                    }
                 }
             }
             .padding(.bottom, 16)
@@ -313,6 +322,11 @@ struct BgSheetView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(RowPressStyle(radius: 16))
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: { f in
+                    if ui.bgRemoveFrame != f { ui.bgRemoveFrame = f }
+                }
                 .padding(.top, 10)
             }
         }

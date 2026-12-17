@@ -674,4 +674,242 @@ extension AuditMdRunner {
         }
     }
 }
+
+// 背景色保持景（线 H，用户 2026-12-17 真机报
+// 8 色选后瞬间变回默认、图片正常）：真点按全
+// 链——更多→背景行→色点（workflow idb 逐个真
+// 点本景落盘坐标），逐色断言模型生效+落盘保持；
+// pop 重进回读保持；点色后 220ms 窗内立即 pop
+// 的生命周期竞态单独一支；图↔色互切不串、移除
+// 色回落默认。旧景（undo-blocks 等）直调
+// applyBgSheetColor 绕过关闭编排，本景只认真
+// 点按序列。
+extension AuditMdRunner {
+    private var bgcUI: EditorView.EditorUI? {
+        EditorView.EditorUI.simCurrent
+    }
+    private func bgcTap(_ tag: String,
+                        _ x: CGFloat, _ y: CGFloat) {
+        log("bgcolor tap tag=\(tag)"
+            + " x=\(Int(x)) y=\(Int(y))")
+        bgFlush()
+    }
+    private func bgcPersisted() -> String? {
+        library.memos.first {
+            $0.id == ed.item.id
+        }?.bgColor
+    }
+    /// 快轮询步（20ms）：rapidexit 支须在点按落
+    /// 定后 220ms 生效窗内 pop，stepWait 的
+    /// 250ms 轮询粒度不够。
+    private func stepFast(
+        _ timeout: Double,
+        _ cond: @escaping () -> Bool,
+        _ body: @escaping (Bool) -> Void) {
+        var left = max(1, Int(timeout / 0.02))
+        steps.append((0.02, {
+            if cond() { body(true); return true }
+            left -= 1
+            if left <= 0 { body(false); return true }
+            return false
+        }))
+    }
+    private func bgcOpenSheet(_ tag: String) {
+        stepWait(30, { self.bgcUI != nil }) { _ in
+            let win = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let w = win?.bounds.width ?? 393
+            let top = win?.safeAreaInsets.top ?? 59
+            self.bgcTap("more-\(tag)", w - 39,
+                        top + 30)
+        }
+        stepWait(30, {
+            self.bgcUI?.showMenu == true
+        }) { _ in
+            let ui = self.bgcUI
+            let f = ui?.menuPanelFrame ?? .zero
+            let win = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let top = (win?.safeAreaInsets.top ?? 62)
+                + 56
+            let bgY = top + (ui?.menuPanelH ?? 272)
+                - 35
+            self.bgcTap("bgrow-\(tag)", f.midX, bgY)
+        }
+        stepWait(30, {
+            guard let ui = self.bgcUI,
+                  ui.showBgSheet else { return false }
+            return ui.bgDotFrames.count >= 8
+                && ui.bgDotFrames[0].width > 0
+        }) { ok in
+            if !ok {
+                self.log("bgcolor sheet-\(tag) FAIL")
+                self.bgFlush()
+            }
+        }
+    }
+    private func bgcPick(_ idx: Int, _ tag: String) {
+        bgcOpenSheet(tag)
+        step(0.3) {
+            let f = self.bgcUI?.bgDotFrames[idx]
+                ?? .zero
+            self.bgcTap("dot-\(tag)", f.midX, f.midY)
+        }
+        let hex = BgSheetView.bgColors[idx]
+        stepWait(8, { self.ed.bgColor == hex }) { ok in
+            self.log("bgcolor c\(idx) applied"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        step(1.4) {
+            let p = self.bgcPersisted()
+            self.log("bgcolor c\(idx) persisted"
+                + " \(p == hex ? "PASS" : "FAIL")"
+                + " stored=\(p ?? "nil")")
+            self.bgFlush()
+        }
+    }
+    private func bgcPop() {
+        EditorHostingController.active?
+            .navigationController?
+            .popViewController(animated: true)
+    }
+    private func bgcRepush() {
+        stepWait(20, {
+            EditorHostingController.active == nil
+        }) { _ in
+            guard let item = self.library.memos
+                .first(where: {
+                    $0.id == self.ed.item.id
+                }) else { return }
+            let fresh = EditorModel(
+                item: item, library: self.library)
+            fresh.wantsInitialFocus = false
+            self.ed = fresh
+            self.pushEditor?(fresh)
+        }
+        stepWait(20, {
+            EditorHostingController.active != nil
+        }) { _ in }
+    }
+    func planBgColorHold() {
+        stepWait(30, { self.bgcUI != nil }) { ok in
+            self.log("bgcolor setup"
+                + " \(ok ? "ok" : "FAIL")"
+                + " memo=\(self.ed.item.id)")
+            self.bgFlush()
+        }
+        for i in 0..<8 { bgcPick(i, "c\(i)") }
+        // 重进回读：pop 后以落盘项重建模型 push，
+        // 认 init 回读值（真重进同路）。
+        step(0.5) { self.bgcPop() }
+        bgcRepush()
+        let hex7 = BgSheetView.bgColors[7]
+        stepWait(8, { self.ed.bgColor == hex7 }) { ok in
+            self.log("bgcolor reenter"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        // 生命周期竞态：点色落定（bgClosing 置位）
+        // 后立即 pop，生效若依赖 220ms 后回调+
+        // 防抖落盘，本支必红。
+        bgcOpenSheet("rx")
+        step(0.3) {
+            let f = self.bgcUI?.bgDotFrames[3]
+                ?? .zero
+            self.bgcTap("dot-rx", f.midX, f.midY)
+        }
+        stepFast(6, {
+            self.bgcUI?.bgClosing == true
+        }) { ok in
+            self.log("bgcolor rx-tap"
+                + " \(ok ? "landed" : "FAIL")")
+            self.bgFlush()
+            self.bgcPop()
+        }
+        bgcRepush()
+        let hex3 = BgSheetView.bgColors[3]
+        stepWait(8, { self.ed.bgColor == hex3 }) { ok in
+            self.log("bgcolor rapidexit"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        // 图↔色互切不串（选图回程在 sim 无真
+        // picker，setBgImage 为选图落值同单点）。
+        step(0.3) {
+            self.ed.setBgImage("fid-bgcolor-sim")
+            let ok = self.ed.bgImageFileId
+                == "fid-bgcolor-sim"
+            self.log("bgcolor img-set"
+                + " \(ok ? "PASS" : "FAIL")")
+            self.bgFlush()
+        }
+        bgcOpenSheet("ic")
+        step(0.3) {
+            let f = self.bgcUI?.bgDotFrames[1]
+                ?? .zero
+            self.bgcTap("dot-ic", f.midX, f.midY)
+        }
+        let hex1 = BgSheetView.bgColors[1]
+        stepWait(8, {
+            self.ed.bgColor == hex1
+                && self.ed.bgImageFileId == nil
+        }) { ok in
+            self.log("bgcolor img-to-color"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")"
+                + " fid=\(self.ed.bgImageFileId ?? "nil")")
+            self.bgFlush()
+        }
+        step(0.3) {
+            self.ed.setBgImage("fid-bgcolor-sim")
+            let ok = self.ed.bgImageFileId != nil
+                && self.ed.bgColor == hex1
+            self.log("bgcolor color-kept"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        step(0.3) {
+            self.ed.setBgImage(nil)
+            let ok = self.ed.bgImageFileId == nil
+                && self.ed.bgColor == hex1
+            self.log("bgcolor img-remove"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        // 移除色回落默认（真点移除钮）。
+        bgcOpenSheet("rm")
+        stepWait(10, {
+            (self.bgcUI?.bgRemoveFrame?.width ?? 0)
+                > 0
+        }) { _ in
+            let f = self.bgcUI?.bgRemoveFrame ?? .zero
+            self.bgcTap("remove", f.midX, f.midY)
+        }
+        stepWait(8, { self.ed.bgColor == nil }) { ok in
+            self.log("bgcolor remove-applied"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        step(1.4) {
+            let p = self.bgcPersisted()
+            self.log("bgcolor remove-persisted"
+                + " \(p == nil ? "PASS" : "FAIL")"
+                + " stored=\(p ?? "nil")")
+            self.bgFlush()
+        }
+    }
+}
 #endif

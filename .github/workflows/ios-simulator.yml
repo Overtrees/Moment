@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -644,6 +644,28 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+              bg-color-hold)
+                export PATH=/tmp/idbvenv/bin:$PATH
+                TAPPED=0
+                for i in $(seq 1 150); do
+                  F="$CONTAINER/Documents/audit-md-${scene}.txt"
+                  if [ -f "$F" ]; then
+                    N=$(grep -a -c "bgcolor tap " "$F" || true)
+                    if [ "$N" -gt "$TAPPED" ]; then
+                      TAPPED=$((TAPPED+1))
+                      LINE=$(grep -a "bgcolor tap " "$F" | sed -n "${TAPPED}p")
+                      TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
+                      TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
+                      echo "idb tap $LINE"
+                      idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                      sleep 1
+                    fi
+                    grep -a -q "DONE lines=" "$F" && break
+                  fi
+                  sleep 2
+                done
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-end.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 60 || true ;;
               search-hold-form)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 case ",$TARGETS," in
@@ -776,6 +798,12 @@ jobs:
               P=$(grep -a -c "bgpop .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-POPUP-KB pass=$P"
               [ "$P" = "4" ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS 4/4" || { echo "BG-POPUP-KB FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "bg-color-hold" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
+              echo "BG-COLOR-HOLD pass=$P"
+              [ "$P" = "24" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 24/24" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
             fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true

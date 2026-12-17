@@ -22,6 +22,9 @@ final class AuditMdRunner {
     let scene: String
     let library: Library
     var ed: EditorModel!
+    /// push 入口保活（bg-color-hold 重进断言用：
+    /// pop 后以落盘项重建模型再 push）。
+    var pushEditor: ((EditorModel) -> Void)?
     var lines: [String] = []
     var steps: [(Double, () -> Bool)] = []
 
@@ -58,7 +61,22 @@ final class AuditMdRunner {
         ])
     }
 
-    func start(push: (EditorModel) -> Void) {
+    func start(push: @escaping (EditorModel) -> Void) {
+        pushEditor = push
+        // bg-color-hold 须真库项（落盘/重进回读
+        // 断言认 memos 镜像）：走 library.create
+        // 建真篇，其余景沿合成项。
+        if scene == "bg-color-hold" {
+            let item = library.create()
+            ed = EditorModel(item: item,
+                             library: library)
+            ed.wantsInitialFocus = false
+            push(ed)
+            planBgColorHold()
+            step(0, { self.flush() })
+            runNext()
+            return
+        }
         let item = MemoItem(
             id: "sim-audit-md", title: scene,
             pinned: false, createdAt: Clock.isoNow(),
