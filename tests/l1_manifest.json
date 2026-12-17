@@ -183,13 +183,14 @@
    "boot_probe",
    "probe_char_card_guard",
    "probe_diag_decision_coverage",
+   "probe_editor_scroll_perf",
+   "probe_editor_web_matrix",
+   "probe_imgcard_exif",
    "probe_inline_geometry",
    "probe_safearea",
    "probe_scroll_perf",
-   "probe_editor_scroll_perf",
    "probe_splash_anim_webkit",
-   "probe_splash_swupdate",
-   "probe_editor_web_matrix"
+   "probe_splash_swupdate"
   ]
  },
  "retired_20261207": [
@@ -498,6 +499,16 @@
    "file": "tests/probe_delete_undo.mjs",
    "level": "L1",
    "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_imgcard_exif",
+   "file": "tests/probe_imgcard_exif.mjs",
+   "level": "L2",
+   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",

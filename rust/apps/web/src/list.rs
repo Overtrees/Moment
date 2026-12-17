@@ -655,8 +655,18 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                             // BlobMedia 同点同式）：同
                             // 代际内封面/块面互达；失
                             // 败不入、沿重试/停语义。
+                            // 尺寸同次解析回填（线 Q）：
+                            // 旧形态恒记 None，封面先行
+                            // 解析的 fid 在块面命中缓存
+                            // 即无预留几何（BlobMedia 命
+                            // 中支不重解析），图高随载
+                            // 入跳变、补推位移失据。
+                            let size = crate::blobio::image_size_blob(&b).await;
+                            if let Some((w, h)) = size {
+                                crate::imgsize::record_fid_size(&fid, w, h);
+                            }
                             crate::blocks::record_media(
-                                &fid, g, u.clone(), None);
+                                &fid, g, u.clone(), size);
                             if *load_serial.peek() == serial {
                                 url.set(Some(u));
                             } else {
