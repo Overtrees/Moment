@@ -923,6 +923,13 @@ jobs:
             fi
             if [ "$scene" = "bg-color-hold" ]; then
               cat "audit-md-${scene}.txt" || true
+              # 崩溃判别账（run 49993063357 景停滞无重试）：
+              # 进程存活 + Diag 尾行 + 崩溃报告清单入日志，
+              # 区分产品崩溃/景停滞/点按落空。
+              xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i moment || echo "moment process NOT RUNNING"
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              grep -a -o 'EDIT [^"]*\|APP [^"]*' sim-diag.json 2>/dev/null | tail -20 || true
+              ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -8 || true
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
               [ "$P" = "33" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 33/33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
