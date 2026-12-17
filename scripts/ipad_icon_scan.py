@@ -106,9 +106,15 @@ def verdict(prod_path, actool_path):
             print(f"ICON-FALLBACK FAIL {tag} bbox={m['w']}x{m['h']} out-of-band")
             ok = False
         d = max(abs(m["center"][i] - MASTER[i]) for i in range(3))
-        if d > 12:
+        if d > 16:
             print(f"ICON-FALLBACK FAIL {tag} center={m['center']} delta={d}")
             ok = False
+    # 同轮互差：回落渲染须与 pad 档同轮渲染逐值接近
+    # （玻璃合成轮间漂移 ±13 实证，绝对阈单独判会误红基线）
+    mutual = max(abs(prod["center"][i] - act["center"][i]) for i in range(3))
+    if mutual > 6:
+        print(f"ICON-FALLBACK FAIL mutual-center prod={prod['center']} actool={act['center']} delta={mutual}")
+        ok = False
     ratio = prod["sharp"] / max(act["sharp"], 0.001)
     if ratio < 0.75:
         print(f"ICON-FALLBACK FAIL sharpness ratio={ratio:.3f} prod={prod['sharp']:.2f} actool={act['sharp']:.2f}")
