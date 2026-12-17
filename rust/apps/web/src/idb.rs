@@ -97,7 +97,7 @@ async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, J
             let on_timeout = Closure::once_into_js(move || {
                 crate::diag::log_warn(
                     "IDB",
-                    &format!("open timeout what={what2} after {OPEN_TIMEOUT_MS}ms"),
+                    &format!("open timeout what={what2} after {OPEN_TIMEOUT_MS}ms src=idb"),
                 );
                 let _ = rj2.call1(
                     &JsValue::UNDEFINED,
@@ -114,7 +114,7 @@ async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, J
     // 不等满超时（连接复用后本页不再自堵，见 open_db）。
     let req_b = req.clone();
     let on_blocked = Closure::once_into_js(move |_: JsValue| {
-        crate::diag::log_warn("IDB", "open blocked by another connection");
+        crate::diag::log_warn("IDB", "open blocked by another connection src=idb");
         let _ = req_b;
     });
     req.set_onblocked(Some(on_blocked.unchecked_ref()));
@@ -273,7 +273,7 @@ async fn migrate_legacy_db() -> &'static str {
             crate::diag::log(
                 "IDB",
                 &format!(
-                    "rename migration failed, {} this session: {e:?}",
+                    "rename migration failed, {} this session: {e:?} src=idb",
                     if timed_out { "use new db name" } else { "keep legacy db" }
                 ),
             );
@@ -300,7 +300,7 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
         let _ = delete_db(&factory, LEGACY_DB_NAME).await;
         // 搬运子支记行（feat_web_diag_decision_coverage）：
         // 此前 Ok(None) 静默，与「没跑搬运」不可分。
-        crate::diag::log("IDB", "rename skipped: legacy db has no stores, probe db removed");
+        crate::diag::log("IDB", "rename skipped: legacy db has no stores, probe db removed src=idb");
         return Ok(None);
     }
     // 新库已有信封 = 上次搬运已提交，仅补删旧库。
@@ -313,7 +313,7 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
         // 此前同记 migrated kv=0、不可分辨。
         crate::diag::log(
             "IDB",
-            "rename already committed: meta present in new db, legacy removed only",
+            "rename already committed: meta present in new db, legacy removed only src=idb",
         );
         return Ok(Some((0, 0, 0)));
     }
@@ -775,7 +775,7 @@ pub async fn has_library_data() -> bool {
         crate::diag::log_once(
             "idb-has-library-open-failed",
             "IDB",
-            "has_library_data: open failed, reporting false",
+            "has_library_data: open failed, reporting false src=idb",
         );
         return false;
     };
@@ -825,7 +825,7 @@ pub async fn load_state() -> Option<(String, String)> {
             // 附后决策记行（feat_web_diag_decision_coverage）。
             crate::diag::log(
                 "IDB",
-                &format!("load_state: {} entries outside order table, appended by id", rest.len()),
+                &format!("load_state: {} entries outside order table, appended by id src=idb", rest.len()),
             );
         }
         ordered.extend(rest.into_iter().map(|(_, raw)| raw));
@@ -850,7 +850,7 @@ pub async fn load_state() -> Option<(String, String)> {
                 ),
             }
         }
-        None => crate::diag::log("IDB", "split-migrate skipped (legacy unparseable)"),
+        None => crate::diag::log("IDB", "split-migrate skipped (legacy unparseable) src=idb"),
     }
     Some((legacy, manifest))
 }
@@ -866,7 +866,7 @@ pub async fn save_all(
 ) -> Result<(), JsValue> {
     let split = split_backup_json(memos_json).ok_or_else(|| {
         // 拒绝支记行（feat_web_diag_decision_coverage）。
-        crate::diag::log_warn("IDB", "save_all rejected: memos_json unsplittable");
+        crate::diag::log_warn("IDB", "save_all rejected: memos_json unsplittable src=idb");
         JsValue::from_str("save_all: memos_json unsplittable")
     })?;
     let order_json = serde_json::to_string(&split.order).unwrap_or_else(|_| "[]".to_string());

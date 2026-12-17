@@ -124,7 +124,7 @@ pub async fn wait_splash_gone() {
         }
         crate::weather::sleep_ms(100).await;
     }
-    diag::log("PERF", "deferred init gate timeout, proceeding");
+    diag::log("PERF", "deferred init gate timeout, proceeding src=warmup");
 }
 
 /// App 挂载时注册一次（use_hook 调用）：先等开屏退场，
@@ -143,12 +143,12 @@ pub fn spawn_idle_warmup(page: Signal<&'static str>, selected: Signal<Option<Str
                 Ok(via) => diag::log_once(
                     "warmup-idle-via",
                     "PERF",
-                    &format!("warmup idle via {via}"),
+                    &format!("warmup idle via {via} src=warmup"),
                 ),
                 Err(_) => {
                     diag::log(
                         "PERF",
-                        &format!("warmup aborted at stage {stage} (idle wait failed)"),
+                        &format!("warmup aborted at stage {stage} (idle wait failed) src=warmup"),
                     );
                     return;
                 }
@@ -156,7 +156,7 @@ pub fn spawn_idle_warmup(page: Signal<&'static str>, selected: Signal<Option<Str
             if !page.peek().is_empty() || selected.peek().is_some() {
                 diag::log(
                     "PERF",
-                    &format!("warmup aborted at stage {stage} (left list)"),
+                    &format!("warmup aborted at stage {stage} (left list) src=warmup"),
                 );
                 return;
             }

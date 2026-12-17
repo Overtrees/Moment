@@ -218,7 +218,7 @@ impl BlobReader {
             crate::diag::log_once(
                 "blob-stream-fallback",
                 "ATTACH",
-                "blob stream unavailable, slice-chunk read fallback",
+                "blob stream unavailable, slice-chunk read fallback src=blobio",
             );
         }
         Self {

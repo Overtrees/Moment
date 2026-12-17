@@ -45,7 +45,7 @@ pub(super) fn hist_push(
         h[idx] = snap;
         hist.set(h);
         hist_clock.set((now, true));
-        diag::log_once("hist-coalesce", "EDIT", "undo point coalesced (600ms window)");
+        diag::log_once("hist-coalesce", "EDIT", "undo point coalesced (600ms window) src=editor-ops");
         return;
     }
     h.truncate(idx + 1);
@@ -101,7 +101,7 @@ pub(super) fn step_undo(
     if idx == 0 {
         // 栈底无步可撤（feat_web_diag_decision_coverage）：
         // 此前静默返回，用户连按撤销无任何痕迹可查。
-        diag::log_once("undo-noop", "EDIT", "undo noop: at oldest snapshot");
+        diag::log_once("undo-noop", "EDIT", "undo noop: at oldest snapshot src=editor-ops");
         hist.set(h);
         hist_idx.set(idx);
         return;
@@ -125,9 +125,9 @@ pub(super) fn step_undo(
         }
         restore_focus(&nd, focus_req, focus);
         persist.call(nd, title.read().clone(), data);
-        diag::log("EDIT", &format!("undo -> snapshot {idx}"));
+        diag::log("EDIT", &format!("undo -> snapshot {idx} src=editor-ops"));
     } else {
-        diag::log_warn("EDIT", &format!("undo snapshot {idx} parse failed, step dropped"));
+        diag::log_warn("EDIT", &format!("undo snapshot {idx} parse failed, step dropped src=editor-ops"));
     }
     hist.set(h);
     hist_idx.set(idx);
@@ -175,11 +175,11 @@ pub(super) fn step_redo(
         hist.set(h);
         hist_idx.set(top);
         // 分叉无步可重做记行（feat_web_diag_decision_coverage）
-        diag::log("EDIT", "redo noop: history forked by new input");
+        diag::log("EDIT", "redo noop: history forked by new input src=editor-ops");
         return; // 已分叉：新输入即最新状态，无旧未来可重做
     }
     if idx + 1 >= h.len() {
-        diag::log_once("redo-noop", "EDIT", "redo noop: at newest snapshot");
+        diag::log_once("redo-noop", "EDIT", "redo noop: at newest snapshot src=editor-ops");
     }
     if idx + 1 < h.len() {
         let snap = h[idx + 1].clone();
@@ -201,11 +201,11 @@ pub(super) fn step_redo(
             restore_focus(&nd, focus_req, focus);
             hist_idx.set(idx + 1);
             persist.call(nd, title.read().clone(), data);
-            diag::log("EDIT", &format!("redo -> snapshot {}", idx + 1));
+            diag::log("EDIT", &format!("redo -> snapshot {} src=editor-ops", idx + 1));
         } else {
             diag::log_warn(
                 "EDIT",
-                &format!("redo snapshot {} parse failed, step dropped", idx + 1),
+                &format!("redo snapshot {} parse failed, step dropped src=editor-ops", idx + 1),
             );
         }
     }
@@ -246,7 +246,7 @@ pub(super) fn op_move_block(
     let Some(Loc::Top(start)) = find_loc(&d, &ids[0]) else {
         diag::log(
             "EDIT",
-            &format!("move block abort: head {} not top-level", ids[0]),
+            &format!("move block abort: head {} not top-level src=editor-ops", ids[0]),
         );
         return;
     };
@@ -257,7 +257,7 @@ pub(super) fn op_move_block(
             .all(|(node, id)| node.id.as_deref() == Some(id.as_str()))
     });
     if !contiguous {
-        diag::log("EDIT", "move block abort: ids not contiguous");
+        diag::log("EDIT", "move block abort: ids not contiguous src=editor-ops");
         return;
     }
     if to >= start && to <= start + n {
@@ -2258,7 +2258,7 @@ pub(super) fn op_md_apply(
     if inlines_have_atom(inlines) {
         diag::log(
             "EDIT",
-            &format!("md forge veto atom segment {bid} -> {act}"),
+            &format!("md forge veto atom segment {bid} -> {act} src=editor-ops"),
         );
         return None;
     }
@@ -3576,7 +3576,7 @@ pub(super) fn op_convert(
         if inlines_have_atom(&inlines) {
             diag::log(
                 "EDIT",
-                &format!("divider forge veto atom segment {bid}"),
+                &format!("divider forge veto atom segment {bid} src=editor-ops"),
             );
             return None;
         }
@@ -3694,7 +3694,7 @@ pub(super) fn op_convert(
         if inlines_have_atom(&inlines) {
             diag::log(
                 "EDIT",
-                &format!("formula forge veto atom segment {bid}"),
+                &format!("formula forge veto atom segment {bid} src=editor-ops"),
             );
             return None;
         }
@@ -3714,7 +3714,7 @@ pub(super) fn op_convert(
                 return Some(ConvertOutcome::Md(bid.to_string(), src, pos + 1));
             }
         }
-        diag::log("EDIT", &format!("md formula skipped: host not paragraph {bid}"));
+        diag::log("EDIT", &format!("md formula skipped: host not paragraph {bid} src=editor-ops"));
         return None;
     }
 
@@ -3860,27 +3860,27 @@ pub(super) async fn handle_media_files(
     // 此前任一前置缺失都静默返回、选图无反应无从查起；
     // req 缺失是空闲常态（log_once），环境面缺失是真故障。
     let Some(req) = media_req.read().clone() else {
-        diag::log_once("media-no-req", "EDIT", "media files dropped: no pending request");
+        diag::log_once("media-no-req", "EDIT", "media files dropped: no pending request src=editor-ops");
         return;
     };
     media_req.set(None);
     let Some(window) = web_sys::window() else {
-        diag::log_warn("EDIT", "media files dropped: no window");
+        diag::log_warn("EDIT", "media files dropped: no window src=editor-ops");
         return;
     };
     let Some(document) = window.document() else {
-        diag::log_warn("EDIT", "media files dropped: no document");
+        diag::log_warn("EDIT", "media files dropped: no document src=editor-ops");
         return;
     };
     let Some(input) = document
         .get_element_by_id("file-media")
         .and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().ok())
     else {
-        diag::log_warn("EDIT", "media files dropped: #file-media input missing");
+        diag::log_warn("EDIT", "media files dropped: #file-media input missing src=editor-ops");
         return;
     };
     let Some(file_list) = input.files() else {
-        diag::log_warn("EDIT", "media files dropped: input has no file list");
+        diag::log_warn("EDIT", "media files dropped: input has no file list src=editor-ops");
         return;
     };
     // 先快照后复位：#file-media 为常驻 input，value 不复位则同
@@ -3959,7 +3959,7 @@ pub(super) async fn handle_media_files(
         crate::failtoast::notice_warn(&crate::i18n::t("attach.storage_full"), None);
     }
     if fids.is_empty() {
-        diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
+        diag::log("EDIT", "media files dropped: none usable (rejected or failed) src=editor-ops");
         return;
     }
     let mut d = doc.read().clone();
@@ -3977,7 +3977,7 @@ pub(super) async fn handle_media_files(
                 // 此前字节已存 IDB 却静默弃置、无从对账。
                 diag::log_warn(
                     "EDIT",
-                    &format!("set image discarded: block {bid} gone ({} files orphaned)", fids.len()),
+                    &format!("set image discarded: block {bid} gone ({} files orphaned) src=editor-ops", fids.len()),
                 );
             }
         }
@@ -4001,7 +4001,7 @@ pub(super) async fn handle_media_files(
                                 diag::log_warn(
                                     "EDIT",
                                     &format!(
-                                        "gallery pick slot {i} out of range (len {}) for {bid}",
+                                        "gallery pick slot {i} out of range (len {}) for {bid} src=editor-ops",
                                         items.len()
                                     ),
                                 );
@@ -4019,14 +4019,14 @@ pub(super) async fn handle_media_files(
                 } else {
                     diag::log_warn(
                         "EDIT",
-                        &format!("gallery pick discarded: block {bid} has no items form"),
+                        &format!("gallery pick discarded: block {bid} has no items form src=editor-ops"),
                     );
                 }
                 diag::log("EDIT", &format!("gallery pick {bid} index={index:?}"));
             } else {
                 diag::log_warn(
                     "EDIT",
-                    &format!("gallery pick discarded: block {bid} gone ({} files orphaned)", fids.len()),
+                    &format!("gallery pick discarded: block {bid} gone ({} files orphaned) src=editor-ops", fids.len()),
                 );
             }
         }
@@ -4326,14 +4326,14 @@ pub(super) fn op_md_toggle_task(
 ) -> bool {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
-        diag::log("EDIT", &format!("md task toggle miss block {bid}"));
+        diag::log("EDIT", &format!("md task toggle miss block {bid} src=editor-ops"));
         return false;
     };
     let plain = node_at(&d, loc).plain_text();
     let Some(out) = moment_core::md_toggle_task(&plain, ordinal) else {
         diag::log(
             "EDIT",
-            &format!("md task toggle {bid} ord={ordinal} miss"),
+            &format!("md task toggle {bid} ord={ordinal} miss src=editor-ops"),
         );
         return false;
     };

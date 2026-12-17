@@ -86,7 +86,7 @@ pub(super) fn slash_record_recent(act: &str) {
             &serde_json::to_string(&ids).unwrap_or_default(),
         );
     }
-    diag::log("EDIT", &format!("slash recent <- {}", ids[0]));
+    diag::log("EDIT", &format!("slash recent <- {} src=editor-render", ids[0]));
 }
 
 /// 合并列表预览（M6）：组内各段修剪文本 join('\n') 后走
@@ -436,7 +436,7 @@ pub(super) fn RunPara(
                                     set_attr(n, "checked", json!(!cur));
                                     doc.set(d.clone());
                                     persist.call(d, title.read().clone(), data);
-                                    diag::log("EDIT", &format!("todo toggle {bid} -> {}", !cur));
+                                    diag::log("EDIT", &format!("todo toggle {bid} -> {} src=editor-render", !cur));
                                 }
                             }
                         },
@@ -770,7 +770,7 @@ pub(super) fn EditorBlock(
                                     set_attr(n, "checked", json!(!cur));
                                     doc.set(d.clone());
                                     persist.call(d, title.read().clone(), data);
-                                    diag::log("EDIT", &format!("todo toggle {bid} -> {}", !cur));
+                                    diag::log("EDIT", &format!("todo toggle {bid} -> {} src=editor-render", !cur));
                                 }
                             }
                         },

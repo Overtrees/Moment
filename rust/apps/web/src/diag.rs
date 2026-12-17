@@ -637,28 +637,28 @@ fn drain_rescue_log() {
                         log(
                             "RESCUE",
                             &format!(
-                                "repair boot at={at} (sw unregistered, caches cleared) outcome={o} sw={sw} caches={caches}"
+                                "repair boot at={at} (sw unregistered, caches cleared) outcome={o} sw={sw} caches={caches} src=rescue"
                             ),
                         );
                     }
                     None => log(
                         "RESCUE",
-                        &format!("repair boot at={at} (sw unregistered, caches cleared)"),
+                        &format!("repair boot at={at} (sw unregistered, caches cleared) src=rescue"),
                     ),
                 }
             }
             "export" => log("RESCUE", &format!("diagnostics exported at={at}")),
             "backend" => {
                 let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
-                log("RESCUE", &format!("backend switch at={at} v={v}"));
+                log("RESCUE", &format!("backend switch at={at} v={v} src=rescue"));
             }
             "watchdog" => {
                 let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
-                log("RESCUE", &format!("watchdog {v} at={at}"));
+                log("RESCUE", &format!("watchdog {v} at={at} src=rescue"));
             }
             "panel" => {
                 let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
-                log("RESCUE", &format!("panel opened at={at} via={v}"));
+                log("RESCUE", &format!("panel opened at={at} via={v} src=rescue"));
             }
             _ => {}
         }
@@ -940,7 +940,7 @@ fn push_archive(a: DiagArchive) {
     }
     persist_archives();
     if let Some(day) = dropped {
-        log_warn("DIAG", &format!("archive cap, dropped oldest day={day}"));
+        log_warn("DIAG", &format!("archive cap, dropped oldest day={day} src=diag"));
     }
 }
 
@@ -1534,6 +1534,6 @@ pub fn export_log(stamp: &str, lines: &[String]) {
     if delivered {
         log("DIAG", &format!("export ok {fname} {size}B (download)"));
     } else {
-        log("DIAG", &format!("export err {fname} download-failed"));
+        log("DIAG", &format!("export err {fname} download-failed src=diag"));
     }
 }

@@ -84,15 +84,15 @@ use_effect(move || {
                 } else if card_menu.read().is_some() {
                     // 卡片浮层菜单/编辑态（卡片交互专项）：
                     // 先关菜单，其次退出编辑态。
-                    diag::log("EDIT", "esc -> card-menu");
+                    diag::log("EDIT", "esc -> card-menu src=editor-overlay");
                     card_menu.set(None);
                 } else if let Some(b) = ce_esc {
                     card_edit.set(None);
-                    diag::log("EDIT", &format!("card edit exit {b} (esc)"));
+                    diag::log("EDIT", &format!("card edit exit {b} (esc) src=editor-overlay"));
                 } else if *show_export.read() {
                     // 原版 Esc 关导出面板走 closeExportPanel
                     // 动画并把焦点还给 ••• 按钮
-                    diag::log("EDIT", "esc -> export");
+                    diag::log("EDIT", "esc -> export src=editor-overlay");
                     animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, false);
                 } else if *menu_open.read() {
                     diag::log("EDIT", "esc -> menu");

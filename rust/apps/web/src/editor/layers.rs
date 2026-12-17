@@ -604,7 +604,7 @@ pub(super) fn MenuLayer(
                 }
                 if opened == 0 {
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_blocked"), None);
-                    diag::log("EDIT", "export pdf blocked by popup blocker");
+                    diag::log("EDIT", "export pdf blocked by popup blocker src=editor-layers");
                     return;
                 }
                 diag::log("EDIT", "export pdf window opened");
@@ -621,7 +621,7 @@ pub(super) fn MenuLayer(
                     );
                     let _ = close_eval.recv::<Value>().await;
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
-                    diag::log("EDIT", "export pdf collect failed, window closed");
+                    diag::log("EDIT", "export pdf collect failed, window closed src=editor-layers");
                     return;
                 }
                 let files = if assets.snapshot_html.is_none() {
@@ -650,7 +650,7 @@ pub(super) fn MenuLayer(
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
-                    diag::log("EDIT", "export pdf window gone before write");
+                    diag::log("EDIT", "export pdf window gone before write src=editor-layers");
                 }
             });
         }

@@ -3378,9 +3378,11 @@ for ln, raw in enumerate(mpath.read_text(encoding="utf-8").splitlines(), 1):
     if not line or line.startswith("#"):
         continue
     parts = [p.strip() for p in line.split("|")]
-    if len(parts) != 5:
-        bad(f"清单第 {ln} 行字段数 != 5: {line[:60]}")
+    if len(parts) not in (5, 6):
+        bad(f"清单第 {ln} 行字段数 != 5/6: {line[:60]}")
         continue
+    if len(parts) == 5:
+        parts.append("")
     entries.append((ln, *parts))
 if len(entries) < 30:
     bad(f"清单条目过少（{len(entries)} < 30），疑被截断")
@@ -3388,7 +3390,7 @@ claimed = {}
 def anchor_re(anchor):
     parts = re.split(r"\{[^}]*\}", anchor)
     return re.compile(".*?".join(re.escape(p) for p in parts))
-for ln, module, files_s, anchors_s, checks_s, note in entries:
+for ln, module, files_s, anchors_s, checks_s, note, exempt_s in entries:
     files = [f.strip() for f in files_s.split(",") if f.strip()]
     texts = {}
     for rel in files:
@@ -3445,8 +3447,135 @@ for p in sorted(src.rglob("*")):
         rel = str(p.relative_to(src))
         if rel not in claimed:
             bad(f"源文件未被清单认领: src/{rel}")
+
+# B3 src 全域普查（2026-12-17 改判）：L1 记行点
+# = 非 trace 级 diag 记行点（Rust log/log_warn/
+# log_err/log_once/push_line + JS mnNote）中，fmt
+# 命中任一认领模块 decision 锚或决策词表者。每点
+# 须 fmt 含 src= 来源面字段，或命中清单第六段
+# srcExempt 登记锚；豁免锚须实存于一个无 src 的
+# L1 点且理由非空（过期豁免判红）。trace 级属
+# L3 流水、分级豁免不入普查。负对照：摘任一
+# src= → 恰红一；给已有 src 的点加豁免 → 过期
+# 豁免恰红一；新增决策词行不带 src 不登记 → 恰红一。
+SRC_KW = ["discard","skip","deny","stale","drop","frozen","notrun","reject","suppress","gate","coalesce","defer","abort","veto","fallback","degrade","expire","timeout","miss","decision","verdict","reveal","blocked","hold","retry","cancel","ignore","bail","unavailable","failed","noop","skipped","discarded","rejected","aborted","deferred"]
+LEVEL = {"log": "info", "log_once": "info", "log_warn": "warn",
+         "log_err": "error", "log_err_full": "error", "trace": "trace"}
+
+def paired(text, open_idx):
+    depth = 0; i = open_idx
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            i += 1
+            while i < len(text):
+                if text[i] == "\\": i += 2; continue
+                if text[i] == '"': i += 1; break
+                i += 1
+            continue
+        if c == "(": depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return len(text)
+
+def str_lits(span):
+    out = []; i = 0
+    while i < len(span):
+        if span[i] == '"':
+            j = i + 1; buf = []
+            while j < len(span):
+                if span[j] == "\\":
+                    buf.append(span[j+1] if j+1 < len(span) else ""); j += 2; continue
+                if span[j] == '"': break
+                buf.append(span[j]); j += 1
+            out.append("".join(buf)); i = j + 1; continue
+        i += 1
+    return out
+
+claims = {}
+for ln, module, files_s, anchors_s, checks_s, note, exempt_s in entries:
+    files = [f.strip() for f in files_s.split(",") if f.strip()]
+    anchors = [a.strip() for a in anchors_s.split(";") if a.strip()]
+    exempts = []
+    for item in [x.strip() for x in exempt_s.split(";") if x.strip()]:
+        if "»" not in item:
+            bad(f"[{module}] srcExempt 缺理由分隔: {item[:60]}")
+            continue
+        ea, er = item.split("»", 1)
+        if not er.strip():
+            bad(f"[{module}] srcExempt 理由为空: {item[:60]}")
+        exempts.append(ea)
+    for f in files:
+        claims.setdefault(f, []).append((module, anchors, exempts))
+
+exempt_used = set()
+for p in sorted(src.rglob("*")):
+    if not p.is_file() or p.suffix not in (".rs", ".js"):
+        continue
+    rel = str(p.relative_to(src))
+    text = p.read_text(encoding="utf-8")
+    sites = []
+    if p.suffix == ".rs":
+        pat = re.compile(r"(?:diag::)?(log_warn|log_err_full|log_err|log_once|log|trace|push_line)\s*\(")
+        for m in pat.finditer(text):
+            ls = text.rfind("\n", 0, m.start()) + 1
+            if re.search(r"\bfn\s*$", text[ls:m.start()]):
+                continue
+            fn = m.group(1)
+            en = paired(text, m.end() - 1)
+            span = text[m.start():en + 1]
+            lits = str_lits(span)
+            if fn == "push_line":
+                lm = re.search(r"Level::(Info|Warn|Error|Trace)", span)
+                level = {"Info": "info", "Warn": "warn", "Error": "error", "Trace": "trace"}[lm.group(1)] if lm else "info"
+                fmt = "".join(t for t in lits if not re.fullmatch(r"[A-Z][A-Z0-9_]{1,15}", t))
+            else:
+                level = LEVEL[fn]
+                if fn == "log_once":
+                    fmt = "".join(lits[2:]) if len(lits) > 2 else "".join(lits[1:])
+                elif lits and re.fullmatch(r"[A-Z][A-Z0-9_]{1,15}", lits[0]):
+                    fmt = "".join(lits[1:])
+                else:
+                    fmt = "".join(lits)
+            sites.append((text.count("\n", 0, m.start()) + 1, level, fmt))
+    else:
+        for m in re.finditer(r"mnNote\s*\(", text):
+            en = paired(text, m.end() - 1)
+            span = text[m.start():en + 1]
+            lits = []
+            for sm in re.finditer(r"'([^']*)'|\"([^\"]*)\"|`([^`]*)`", span):
+                lits.append(next(g for g in sm.groups() if g is not None))
+            sites.append((text.count("\n", 0, m.start()) + 1, "info", "".join(lits)))
+    file_claims = claims.get(rel, [])
+    for line, level, fmt in sites:
+        if level == "trace":
+            continue
+        hit_a = any(anchor_re(a).search(fmt)
+                    for _, anchors, _ in file_claims for a in anchors)
+        low = fmt.lower()
+        is_kw = any(re.search(r"\b" + k, low) for k in SRC_KW)
+        if not (hit_a or is_kw):
+            continue
+        if "src=" in fmt:
+            continue
+        hit_e = [(mod, ea) for mod, _, exempts in file_claims
+                 for ea in exempts if anchor_re(ea).search(fmt)]
+        if hit_e:
+            exempt_used.update(hit_e)
+            continue
+        bad(f"src/{rel}:{line} L1 记行点缺 src: {fmt[:60]}")
+for ln, module, files_s, anchors_s, checks_s, note, exempt_s in entries:
+    for item in [x.strip() for x in exempt_s.split(";") if x.strip()]:
+        if "»" not in item:
+            continue
+        ea = item.split("»", 1)[0]
+        if (module, ea) not in exempt_used:
+            bad(f"[{module}] srcExempt 过期或锚失效: {ea[:60]}")
+
 if not fail:
-    print(f"✓ §54 诊断决策覆盖：清单 {len(entries)} 条 × 锚实存/检测路径真实 双向对账 + src 全文件认领 + 空锚必注")
+    print(f"✓ §54 诊断决策覆盖：清单 {len(entries)} 条 × 锚实存/检测路径真实 双向对账 + src 全文件认领 + 空锚必注 + B3 src 全域普查（L1 点 src 齐全/豁免有效）")
 sys.exit(1 if fail else 0)
 PYEOF
 

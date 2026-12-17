@@ -619,7 +619,7 @@ pub fn BlobMedia(
                         // Blob URL 构造失败记行（feat_web_diag_decision_coverage）。
                         crate::diag::log(
                             "ATT",
-                            &format!("blob url construct failed {fid}, placeholder kept"),
+                            &format!("blob url construct failed {fid}, placeholder kept src=blocks-media"),
                         );
                     }
                     media.set(url.map(|u| (u, size)));
@@ -630,7 +630,7 @@ pub fn BlobMedia(
                     crate::diag::log(
                         "ATT",
                         &format!(
-                            "blob load discarded: stale serial for {fid} (gen {g})"
+                            "blob load discarded: stale serial for {fid} (gen {g}) src=blocks-media"
                         ),
                     );
                 }
@@ -936,7 +936,7 @@ pub fn AttachmentFileRow(
                 if let Some(f) = file.read().clone() {
                     open_js_file(&f, &share_name, &fid);
                 } else if *settled.read() {
-                    crate::diag::log_warn("ATT", &format!("open {fid} -> missing"));
+                    crate::diag::log_warn("ATT", &format!("open {fid} -> missing src=blocks-media"));
                 } else {
                     let mime_c = mime_click.clone();
                     spawn(async move {
@@ -963,7 +963,7 @@ pub fn AttachmentFileRow(
                                 }
                             }
                             None => {
-                                crate::diag::log_warn("ATT", &format!("open {fid} -> missing"));
+                                crate::diag::log_warn("ATT", &format!("open {fid} -> missing src=blocks-media"));
                             }
                         }
                     });
@@ -1666,7 +1666,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
             crate::diag::log_once(
                 &format!("unknown-block-{ty}"),
                 "RENDER",
-                &format!("unknown block type {ty} degraded to text"),
+                &format!("unknown block type {ty} degraded to text src=blocks-media"),
             );
             let text = node.plain_text();
             rsx! { div { class: "blk-p", "{text}" } }
@@ -1771,7 +1771,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         crate::diag::log_once(
                             &format!("md-link-blocked-{href}"),
                             "RENDER",
-                            &format!("md link blocked by protocol whitelist: {href}"),
+                            &format!("md link blocked by protocol whitelist: {href} src=blocks-media"),
                         );
                     }
                     if safe.is_empty() {
@@ -1792,7 +1792,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         crate::diag::log_once(
                             &format!("md-img-blocked-{src}"),
                             "RENDER",
-                            &format!("md image blocked by protocol whitelist: {src}"),
+                            &format!("md image blocked by protocol whitelist: {src} src=blocks-media"),
                         );
                     }
                     let safe = safe_image_url(src);
@@ -1928,7 +1928,7 @@ fn math_fail_diag(tex: &str, err: &str) {
         ),
         "MATH",
         &format!(
-            "render failed: {err}; tex={}",
+            "render failed: {err}; tex={} src=blocks-media",
             tex.chars().take(60).collect::<String>()
         ),
     );

@@ -87,7 +87,7 @@ pub(in crate::editor) fn use_new_note_watch(
                     diag::log(
                         "EDIT",
                         &format!(
-                            "new note watch first persist id={memo_id} diff={}",
+                            "new note watch first persist id={memo_id} diff={} src=new-note",
                             now.diff_fields(&initial).join(",")
                         ),
                     );
@@ -98,7 +98,7 @@ pub(in crate::editor) fn use_new_note_watch(
                 diag::log(
                     "EDIT",
                     &format!(
-                        "new note watch back to initial id={memo_id} (discard pending exit)"
+                        "new note watch back to initial id={memo_id} (discard pending exit) src=new-note"
                     ),
                 );
                 persist.call(doc.read().clone(), title.read().clone(), data);
@@ -159,7 +159,7 @@ let auto_focus_first = use_hook(|| -> Option<String> {
                         diag::trace("EDIT", &format!("auto focus first paragraph {fid}"));
                     }
                     _ => {
-                        diag::log("EDIT", "auto focus skipped: bridge not ready");
+                        diag::log("EDIT", "auto focus skipped: bridge not ready src=editor-focus");
                     }
                 }
             });
@@ -247,13 +247,13 @@ use_effect(move || {
                     diag::log_once(
                         &format!("focus-req-ok-{bid}"),
                         "EDIT",
-                        &format!("focus req applied {bid}@{off}"),
+                        &format!("focus req applied {bid}@{off} src=editor-focus"),
                     );
                 }
                 _ => {
                     diag::log_warn(
                         "EDIT",
-                        &format!("focus req dropped {bid}@{off}: bridge not ready"),
+                        &format!("focus req dropped {bid}@{off}: bridge not ready src=editor-focus"),
                     );
                 }
             }
@@ -288,7 +288,7 @@ use_effect(move || {
                 _ => {
                     diag::log_warn(
                         "EDIT",
-                        &format!("dom set dropped {bid}@{off}: bridge not ready"),
+                        &format!("dom set dropped {bid}@{off}: bridge not ready src=editor-focus"),
                     );
                 }
             }

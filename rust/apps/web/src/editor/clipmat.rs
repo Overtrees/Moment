@@ -229,11 +229,11 @@ pub(super) fn op_paste_inlines(
 ) -> bool {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
-        diag::log("EDIT", &format!("pasteInlines: block not found {bid}"));
+        diag::log("EDIT", &format!("pasteInlines: block not found {bid} src=editor-clipmat"));
         return false;
     };
     if node_at(&d, loc).block_type() == Some("codeBlock") {
-        diag::log("EDIT", &format!("clip paste literal-host {bid} type=codeBlock"));
+        diag::log("EDIT", &format!("clip paste literal-host {bid} type=codeBlock src=editor-clipmat"));
         return false;
     }
     let atoms = payload
@@ -260,7 +260,7 @@ pub(super) fn op_paste_inlines(
     focus_req.set(Some((bid.to_string(), caret)));
     diag::log(
         "EDIT",
-        &format!("clip paste structured {bid} atoms={atoms} caret={caret}"),
+        &format!("clip paste structured {bid} atoms={atoms} caret={caret} src=editor-clipmat"),
     );
     true
 }

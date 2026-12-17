@@ -89,14 +89,14 @@ pub(in crate::editor) fn use_card_retry(
                 if !url.is_empty() {
                     doc.set(d.clone());
                     persist.call(d, title.read().clone(), data);
-                    diag::log("CARD", &format!("retry {bid}"));
+                    diag::log("CARD", &format!("retry {bid} src=editor-cards-fx"));
                     spawn_resolve_card(doc, bid, url, title, data, persist.clone(), None, None);
                 } else {
                     // 无 url 无从重试（feat_web_diag_decision_coverage）
-                    diag::log("CARD", &format!("retry skipped {bid}: no url"));
+                    diag::log("CARD", &format!("retry skipped {bid}: no url src=editor-cards-fx"));
                 }
             } else {
-                diag::log("CARD", &format!("retry skipped {bid}: block gone"));
+                diag::log("CARD", &format!("retry skipped {bid}: block gone src=editor-cards-fx"));
             }
         }
     });

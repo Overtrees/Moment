@@ -242,7 +242,7 @@ fn mark_held(pool: &str, via: &str) {
     });
     crate::diag::log(
         "SQLITE",
-        &format!("tab lock held pool={pool} via={via}"),
+        &format!("tab lock held pool={pool} via={via} src=tab-lock"),
     );
 }
 
@@ -254,7 +254,7 @@ fn queue_for_grant(locks: &JsValue, pool: &str) {
         mark_held(&pool_owned, "grant");
         crate::diag::log(
             "SQLITE",
-            &format!("tab lock granted pool={pool_owned} (holder released)"),
+            &format!("tab lock granted pool={pool_owned} (holder released) src=tab-lock"),
         );
         wake("lock-grant");
         hold_promise()
@@ -316,7 +316,7 @@ fn queue_for_grant(locks: &JsValue, pool: &str) {
                 st.queued = false;
                 st.abort = None;
             });
-            crate::diag::log_warn("SQLITE", "tab lock queue request failed, polling fallback");
+            crate::diag::log_warn("SQLITE", "tab lock queue request failed, polling fallback src=tab-lock");
         }
     }
 }
@@ -343,7 +343,7 @@ pub async fn claim(pool: &str) -> Claim {
     let Some(locks) = locks_api() else {
         crate::diag::log(
             "SQLITE",
-            "tab lock unavailable (no web locks), polling fallback",
+            "tab lock unavailable (no web locks), polling fallback src=tab-lock",
         );
         return Claim::Unavailable;
     };
@@ -381,7 +381,7 @@ pub async fn claim(pool: &str) -> Claim {
     args.push(&opts);
     args.push(cb.as_ref());
     if request_fn.apply(&locks, &args).is_err() {
-        crate::diag::log_warn("SQLITE", "tab lock claim request failed, polling fallback");
+        crate::diag::log_warn("SQLITE", "tab lock claim request failed, polling fallback src=tab-lock");
         return Claim::Unavailable;
     }
     cb.forget();
@@ -394,7 +394,7 @@ pub async fn claim(pool: &str) -> Claim {
         Some("queued") => {
             crate::diag::log(
                 "SQLITE",
-                &format!("tab lock queued pool={pool} (holder alive)"),
+                &format!("tab lock queued pool={pool} (holder alive) src=tab-lock"),
             );
             queue_for_grant(&locks, pool);
             Claim::Queued
@@ -421,7 +421,7 @@ pub fn release_queue() {
                 let _ = f.unchecked_into::<js_sys::Function>().call0(&a);
             }
         }
-        crate::diag::log("SQLITE", "tab lock queue released (leaving occupied wait)");
+        crate::diag::log("SQLITE", "tab lock queue released (leaving occupied wait) src=tab-lock");
     }
 }
 
@@ -438,7 +438,7 @@ pub fn release_all() {
     });
     if let Some(resolve) = resolve {
         let _ = resolve.call1(&JsValue::UNDEFINED, &JsValue::UNDEFINED);
-        crate::diag::log("SQLITE", "tab lock released (not becoming holder)");
+        crate::diag::log("SQLITE", "tab lock released (not becoming holder) src=tab-lock");
     }
 }
 

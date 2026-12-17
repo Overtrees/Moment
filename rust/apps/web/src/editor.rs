@@ -236,7 +236,7 @@ pub fn Editor(
             diag::log(
                 "EDIT",
                 &format!(
-                    "mix open materialize scanned={ms} changed={mc} deferred={md} (open)"
+                    "mix open materialize scanned={ms} changed={mc} deferred={md} (open) src=editor-md"
                 ),
             );
         }
@@ -457,7 +457,7 @@ pub fn Editor(
                             diag::log(
                                 "EDIT",
                                 &format!(
-                                    "new note discard via=back id={memo_id} fingerprint equal"
+                                    "new note discard via=back id={memo_id} fingerprint equal src=new-note"
                                 ),
                             );
                             true
@@ -465,7 +465,7 @@ pub fn Editor(
                             diag::log(
                                 "EDIT",
                                 &format!(
-                                    "new note keep via=back id={memo_id} diff={}",
+                                    "new note keep via=back id={memo_id} diff={} src=new-note",
                                     now.diff_fields(initial).join(",")
                                 ),
                             );
@@ -650,7 +650,7 @@ pub fn Editor(
             &format!("col-boundary-{boundary_src}-{boundary}"),
             "EDIT",
             &format!(
-                "columns boundary={boundary} via={boundary_src} doc={}",
+                "columns boundary={boundary} via={boundary_src} doc={} src=editor-columns",
                 doc_snapshot.len()
             ),
         );

@@ -85,7 +85,7 @@ let persist = PersistHandle(std::rc::Rc::new({
         }
         tail_cell.set(0);
         persist.call(doc.read().clone(), title.read().clone(), data);
-        diag::log("EDIT", &format!("pending input persisted (open recovery x{n})"));
+        diag::log("EDIT", &format!("pending input persisted (open recovery x{n}) src=editor-bridge-wire"));
     });
 }
     PersistFx { persist }
@@ -285,7 +285,7 @@ pub(in crate::editor) fn use_bridge_loop(
                     );
                 }
             }
-            diag::log("EDIT", "bridge channel closed");
+            diag::log("EDIT", "bridge channel closed src=editor-bridge-wire");
         });
     });
 }

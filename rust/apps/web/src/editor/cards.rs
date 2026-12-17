@@ -56,7 +56,7 @@ pub(super) fn spawn_resolve_card(
             persist.call(d, title.read().clone(), data);
             diag::log(
                 "CARD",
-                &format!("resolve {bid} -> {}", if ready { "ready" } else { "error" }),
+                &format!("resolve {bid} -> {} src=editor-cards", if ready { "ready" } else { "error" }),
             );
             // 音乐输入解析路径的光标落点（原版
             // focusCaretBelowResolvedCard）：卡片下方不是现成
@@ -196,7 +196,7 @@ pub(super) fn op_music_input(
     }
     doc.set(d.clone());
     persist.call(d, title.read().clone(), data);
-    diag::log("CARD", &format!("music input resolve {bid} <- {url}"));
+    diag::log("CARD", &format!("music input resolve {bid} <- {url} src=editor-cards"));
     diag::trace("CARD", &format!("skeleton {bid}"));
     card_caret.set(Some(bid.to_string()));
     spawn_resolve_card(

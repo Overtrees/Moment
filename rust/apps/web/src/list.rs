@@ -467,7 +467,7 @@ pub(crate) fn cover_source(memo: &Memo, manifest_raw: &str) -> Option<CoverSourc
                 &format!("cover-none-{}", memo.id),
                 "APP",
                 &format!(
-                    "cover none {}: candidates present, none usable",
+                    "cover none {}: candidates present, none usable src=home-cover",
                     memo.id
                 ),
             );
@@ -640,7 +640,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                         crate::diag::log_once(
                             &format!("cover-gate-{fid}"),
                             "APP",
-                            &format!("cover stop {fid}: manifest type {t} not image"),
+                            &format!("cover stop {fid}: manifest type {t} not image src=home-cover"),
                         );
                         resolved = true;
                         break;
@@ -663,7 +663,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                                 crate::diag::log_once(
                                     &format!("cover-stale-{fid}"),
                                     "APP",
-                                    &format!("cover discarded: stale serial for {fid}"),
+                                    &format!("cover discarded: stale serial for {fid} src=home-cover"),
                                 );
                             }
                         }
@@ -674,7 +674,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                         crate::diag::log_once(
                             &format!("cover-missing-{fid}"),
                             "APP",
-                            &format!("cover stop {fid}: no manifest type, bytes missing"),
+                            &format!("cover stop {fid}: no manifest type, bytes missing src=home-cover"),
                         );
                         resolved = true;
                         break;
@@ -690,7 +690,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                 crate::diag::log_once(
                     &format!("cover-retries-{fid}"),
                     "APP",
-                    &format!("cover stop {fid}: bytes missing after 5 retries"),
+                    &format!("cover stop {fid}: bytes missing after 5 retries src=home-cover"),
                 );
             }
         });
@@ -1055,7 +1055,7 @@ pub(crate) fn MemoRow(
                             // 本行（原版同理读 gesture ref 现值）。
                             if *suppress.read() { suppress.set(false); return; }
                             if *off.read() != 0 {
-                                diag::log("APP", &format!("row open-state tap noop {mid}"));
+                                diag::log("APP", &format!("row open-state tap noop {mid} src=home"));
                                 return;
                             }
                             if *moved.read() { moved.set(false); return; }
@@ -1855,7 +1855,7 @@ pub(crate) fn multi_export_go(
                         );
                     }
                     Err(e) => {
-                        diag::log("APP", &format!("multi export zip failed: {e}"));
+                        diag::log("APP", &format!("multi export zip failed: {e} src=home-multi"));
                     }
                 }
             }
@@ -1934,7 +1934,7 @@ pub(crate) fn multi_export_go(
                 }
                 if opened == 0 {
                     crate::failtoast::notice_warn(&i18n::t("export.pdf_blocked"), None);
-                    diag::log("APP", "multi export pdf blocked by popup blocker");
+                    diag::log("APP", "multi export pdf blocked by popup blocker src=home-multi");
                     return;
                 }
                 let js = ex::print_onepage_js(&serde_json::to_string(&html).unwrap_or_default());
@@ -1942,7 +1942,7 @@ pub(crate) fn multi_export_go(
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
                     crate::failtoast::notice_warn(&i18n::t("export.pdf_failed"), None);
-                    diag::log("APP", "multi export pdf window gone before write");
+                    diag::log("APP", "multi export pdf window gone before write src=home-multi");
                     return;
                 }
                 diag::log(
