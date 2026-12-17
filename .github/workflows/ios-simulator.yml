@@ -824,6 +824,11 @@ jobs:
                 echo "idb longpress $TX $TY"
                 idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb longpress ok" || echo "idb longpress FAILED"
                 for i in $(seq 1 30); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                if ! grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                  echo "re-longpress $TX $TY"
+                  idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb re-longpress ok" || echo "idb re-longpress FAILED"
+                fi
+                for i in $(seq 1 90); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
