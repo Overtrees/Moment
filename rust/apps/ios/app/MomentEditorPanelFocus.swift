@@ -103,13 +103,21 @@ extension EditorModel {
         prePanelCaret = nil
         if let (bid, off, len) = target {
             let cap = blockById(bid)?.text.count ?? 0
-            focusBlockId = bid
             focusCaretEnd = false
             pendingCaretOffset = min(max(off, 0), cap)
             pendingSelectionLength = max(0, len)
-            // 同拍呈现投递：面板辞焦后仅写意图靠
-            // 认领管线在斜杠在位时不达（link-cancel
-            // 景实证 fr=0），present 单点同拍落焦。
+            // 同拍落焦：面板辞焦后 tv 非第一响应者，
+            // deliverFocusCaret 以 isFirstResponder
+            // 为门、认领管线在斜杠在位时不达（link-
+            // cancel 景实证 fr=0）。先夺焦（didBegin
+            // 退役旧意图），再写 focusBlockId 并同
+            // 拍 present 投递 pending；夺焦失败时
+            // focusBlockId 在位、认领管线有界重试。
+            if let tv = tvForBlock(bid),
+               !tv.isFirstResponder {
+                tv.becomeFirstResponder()
+            }
+            focusBlockId = bid
             presentRun(anchorId: bid,
                        reason: "panel-close")
         }

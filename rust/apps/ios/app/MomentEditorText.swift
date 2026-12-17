@@ -116,6 +116,8 @@ struct BlockTextView: UIViewRepresentable {
         // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
         tv.textStorage.delegate = context.coordinator
+        context.coordinator.attrShadow =
+            RunLayoutSig.shadow(tv.textStorage)
         // 行内标签为纯属性涂装（HT236 改判）：无
         // 布局委托安装面——片段用系统默认类，涂
         // 装单点见 MomentEditorHashtag.swift。
