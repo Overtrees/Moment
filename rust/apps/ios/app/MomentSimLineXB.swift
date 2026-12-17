@@ -248,6 +248,7 @@ extension AuditMdRunner {
         var tvWaitLogged = false
         var target2Done = false
         var finalLogged = false
+        var lastFreshPoint: CGPoint?
         // 逐面新鲜目标点：面间编辑↔预览切换会
         // 改上方块高，景始一次性目标点在后段面
         // 陈旧落错块（CI 50068487145 fallback
@@ -360,22 +361,40 @@ extension AuditMdRunner {
                     faceWait = 0
                 }
                 if !target2Done, faceWait >= 2 {
-                    target2Done = true
-                    if let p = freshPoint(face.name) {
-                        self.log("linexb target2 "
-                            + "\(face.name) "
-                            + "x=\(Int(p.x)) "
-                            + "y=\(Int(p.y)) "
-                            + "expect=\(face.expect)")
-                    } else {
-                        self.log("linexb target2 "
-                            + "\(face.name) miss")
+                    // 布局落定判据：新鲜点连续两
+                    // tick 不变才记账（面间编辑↔
+                    // 预览切换动画未落定时点会漂，
+                    // CI 50089290645 table 面点按
+                    // 落空实证）；20 tick 未稳则记
+                    // 当前点兜底。
+                    let p = freshPoint(face.name)
+                    let stable = p != nil
+                        && lastFreshPoint != nil
+                        && abs(p!.x
+                            - lastFreshPoint!.x) < 1
+                        && abs(p!.y
+                            - lastFreshPoint!.y) < 1
+                    lastFreshPoint = p
+                    if stable || faceWait > 20 {
+                        target2Done = true
+                        if let p {
+                            self.log("linexb target2 "
+                                + "\(face.name) "
+                                + "x=\(Int(p.x)) "
+                                + "y=\(Int(p.y)) "
+                                + "expect="
+                                + "\(face.expect)")
+                        } else {
+                            self.log("linexb target2 "
+                                + "\(face.name) miss")
+                        }
+                        // log 只入内存，须即时落盘
+                        // CI 才读得到（CI
+                        // 50076706858：target2 随
+                        // verdict 才刷盘，CI 全程
+                        // 回落旧 target）。
+                        self.mhbDump()
                     }
-                    // log 只入内存，须即时落盘 CI
-                    // 才读得到（CI 50076706858：
-                    // target2 随 verdict 才刷盘，
-                    // CI 全程回落旧 target）。
-                    self.mhbDump()
                 }
                 func finish(_ ok: Bool,
                             _ detail: String) {
@@ -399,6 +418,7 @@ extension AuditMdRunner {
                     sawEditing = false
                     tvWaitLogged = false
                     target2Done = false
+                    lastFreshPoint = nil
                     // 末面完成即记总账并落盘：循环
                     // 余 tick 不该挡 CI 读总账（900
                     // tick 尾巴超 wait_done 窗，
