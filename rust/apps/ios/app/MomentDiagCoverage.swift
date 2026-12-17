@@ -271,6 +271,7 @@ enum DiagCoverage {
             surfaces: ["editor.view",
                        "editor.blockRow",
                        "editor.menuPanel",
+                       "editor.moreBtn",
                        "editor.bgSheet",
                        "editor.slashPanel",
                        "editor.cardMenu",

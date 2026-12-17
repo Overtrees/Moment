@@ -80,6 +80,23 @@ var moreCapsule: some View {
                        height: 46 * duo.chromeScale)
                 .contentShape(Rectangle())
         }
+        // ••• 钮帧量测（自检 editor.moreBtn 面
+        // frame 通道）：非 @Published 回写，不
+        // 触发重演算，与 menuPanelFrame 同纪律。
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        ui.moreBtnFrame =
+                            geo.frame(in: .global)
+                    }
+                    .onChange(
+                        of: geo.frame(in: .global)
+                    ) { f in
+                        ui.moreBtnFrame = f
+                    }
+            }
+        }
         Button {
             editor.finishEditingSession()
         } label: {
@@ -135,6 +152,33 @@ var moreCapsule: some View {
     .onChange(of: expanded) { ex in
         DiagLog.shared.log(.trace,
             "EDIT donecapsule \(ex ? "expand" : "collapse")")
+    }
+    // 自检驱动注册：••• 钮面锚点随胶囊挂载
+    // ——frame 读 moreBtnFrame 量测通道（真点
+    // 坐标认实测帧），tap 与页眉钮同写
+    // ui.showMenu 一个状态位。
+    .background(moreBtnAnchor)
+}
+
+/// ••• 钮面锚点（editor.moreBtn）：帧量测
+/// 通道 + tap 动作（与 toggleEditorMenu 同
+/// 写 showMenu 单状态位）。
+var moreBtnAnchor: some View {
+    UITestAnchor(providesFrame: true) {
+        UITestSurfaceEntry(
+            id: "editor.moreBtn", kind: "button",
+            instance: "-",
+            frameInWindow: { ui.moreBtnFrame },
+            actions: [
+                "tap": { _ in
+                    ui.showMenu.toggle()
+                },
+            ],
+            state: [
+                "open": {
+                    ui.showMenu ? "true" : "false"
+                },
+            ])
     }
 }
 

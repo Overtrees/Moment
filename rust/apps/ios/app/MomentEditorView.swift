@@ -419,6 +419,14 @@ struct EditorView: View {
         /// 检驱动 menuPanel 面的 frame/renderedH
         /// 来源（U1）。
         var menuPanelFrame: CGRect? = nil
+        /// ••• 钮帧（window 坐标，钮面 Geometry-
+        /// Reader 回写，非 @Published 量测通道）：
+        /// 自检驱动 editor.moreBtn 面的 frame
+        /// 来源——真点坐标认实测帧，不认安全区
+        /// 估式（Duo 双屏窗 safeAreaInsets 与
+        /// 布局安全区脱钩，估式落空实证 CI
+        /// 50030099753）。
+        var moreBtnFrame: CGRect? = nil
     }
 
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：

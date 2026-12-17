@@ -65,16 +65,33 @@ extension AuditMdRunner {
     }
     func bgcOpenSheet(_ tag: String,
                               _ attempt: Int = 0) {
-        stepWait(30, { self.bgcUI != nil }) { _ in
-            let win = UIApplication.shared
-                .connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first(where: \.isKeyWindow)
-            let w = win?.bounds.width ?? 393
-            let top = win?.safeAreaInsets.top ?? 59
-            self.bgcTap("more-\(tag)", w - 39,
-                        top + 30)
+        stepWait(30, {
+            guard let f = self.bgcUI?.moreBtnFrame
+            else { return false }
+            return f.width > 0 && f.height > 0
+        }) { _ in
+            // ••• 真点认钮实测帧中心（editor.
+            // moreBtn 量测通道）：安全区估式在
+            // Duo 双屏窗与布局安全区脱钩落空
+            // （CI 50030099753 定因）。
+            if let f = self.bgcUI?.moreBtnFrame,
+               f.width > 0 {
+                self.log("bgcolor more-frame tag=\(tag)"
+                    + " f=\(Int(f.minX)),\(Int(f.minY))"
+                    + ",\(Int(f.width))x\(Int(f.height))")
+                self.bgFlush()
+                self.bgcTap("more-\(tag)", f.midX, f.midY)
+            } else {
+                let win = UIApplication.shared
+                    .connectedScenes
+                    .compactMap { $0 as? UIWindowScene }
+                    .flatMap(\.windows)
+                    .first(where: \.isKeyWindow)
+                let w = win?.bounds.width ?? 393
+                let top = win?.safeAreaInsets.top ?? 59
+                self.bgcTap("more-\(tag)", w - 39,
+                            top + 30)
+            }
         }
         stepWait(30, {
             guard let ui = self.bgcUI,
