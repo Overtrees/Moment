@@ -326,7 +326,7 @@ jobs:
             local KBTOP
             KBTOP=$(grep -a -o 'kbTop=[0-9]*' "$f" | tail -1 | sed 's/kbTop=//')
             echo "portrait kbTop=$KBTOP"
-            python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow || python3 -m pip install --quiet pillow
+            python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow --break-system-packages || python3 -m pip install --quiet pillow --break-system-packages
             python3 scripts/kb_pixel_scan.py "sim-iphone-portrait-search-rehold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
